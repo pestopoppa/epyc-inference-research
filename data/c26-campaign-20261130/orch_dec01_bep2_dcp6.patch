@@ -1,0 +1,2699 @@
+From e5a9c95127a470068e822d52151fc8c3754f2d58 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 20:10:13 +0000
+Subject: [PATCH] feat(autopilot): add BEP-2 and DCP-6-AP offline policy,
+ sandbox, replay, and attestation gates
+
+---
+ scripts/autopilot/bep2_dcp6_gates.py | 1886 ++++++++++++++++++++++++++
+ tests/unit/test_bep2_dcp6_gates.py   |  785 +++++++++++
+ 2 files changed, 2671 insertions(+)
+ create mode 100644 scripts/autopilot/bep2_dcp6_gates.py
+ create mode 100644 tests/unit/test_bep2_dcp6_gates.py
+
+diff --git a/scripts/autopilot/bep2_dcp6_gates.py b/scripts/autopilot/bep2_dcp6_gates.py
+new file mode 100644
+index 00000000..77b9071c
+--- /dev/null
++++ b/scripts/autopilot/bep2_dcp6_gates.py
+@@ -0,0 +1,1886 @@
++#!/usr/bin/env python3
++"""BEP-2 & DCP-6-AP: Offline policy, sandbox, replay, and deploy-attestation gates.
++
++Standalone, deterministic, fail-closed, zero-LLM-call implementation of the
++non-inference gate contracts for:
++
++* **BEP-2 / J8** (batched structured patchset vs interleaved REPL loop):
++  - Arm mutual exclusion (`batch_edit_mode` vs `interleaved_edit_rider`), ABBA
++    sequence balancing, real-mode request gating (`mock_mode=False`,
++    `real_mode=True`, `force_mode="repl"`), host-quiet & checkout-unchanged
++    invariants.
++  - Sandbox path-isolation & scope allowlist enforcement (no absolute/`..`/
++    symlink escapes, no `open()` writes, no `file_write_safe`+`FINAL` turn
++    collision), plus BEP-5 `review_patchset` fail-closed policy verification
++    (stale-base rejection, under-evidenced blocking, missing `decide`,
++    missing/failing `whole_repo_verify`).
++  - Deterministic offline replay over known patchsets/solutions (`data/bep_sandbox`)
++    estimating apply vs verify latency overhead and BEP-1c state accounting
++    (`absent` vs `malformed` parse-error separation).
++  - BEP-2 A/B gate evaluator (`PROCEED->BEP-3` vs `hold`/`rework`/`insufficient`).
++
++* **DCP-6-AP** (deploy attestation + delegation context pre-assembly gate):
++  - Fail-closed deploy attestation verifier checking current API `git_sha`
++    (rejecting stale pre-v10 SHAs), kernel-store digests & symlink resolution
++    (`verify_kernel_store.sh` non-vacuous custody contract), non-vacuous ggml
++    linkage (`verify_ggml_linkage.sh` exit 0 with `libggml-base.so` seen),
++    zero feature-flag intent/env/heterogeneity diffs across workers,
++    `AUTOPILOT_TOOL_SENTINELS=1`, GitNexus freshness, and host-quiet state.
++  - DCP-6a context-bundle coverage & DCP-11 verbatim edit-site replay gate.
++  - DCP-6 A/B telemetry & outcome gate recording `top_up_rate` (null when
++    `top_up_observable=false`), `token_overhead`, and `success_deltas`.
++
++* Read-only repository audit (`--audit-repo`) and `--self-test` CLI emitting
++  hygiene-clean JSON (no `/tmp/` paths, no 12-19 digit tokens, floats <= 6
++  decimals, no Vidya belief tags, no NaN/Inf).
++
++Zero inference, zero live server calls, zero mutations of production files.
++"""
++
++from __future__ import annotations
++
++import argparse
++import ast
++import hashlib
++import json
++import math
++import os
++from pathlib import Path, PurePosixPath
++import re
++import shutil
++import subprocess
++import sys
++import tempfile
++import time
++from typing import Any, Callable, Sequence
++
++import yaml
++
++if __package__ in (None, ""):
++    _HERE = Path(__file__).resolve().parent
++    for _p in (_HERE, _HERE.parents[1]):
++        if str(_p) not in sys.path:
++            sys.path.insert(0, str(_p))
++
++from src.batch_edit import (
++    EditOperation,
++    FilePatch,
++    Hunk,
++    PatchSet,
++    check_stale_base,
++    detect_conflicts,
++    sha256_text,
++    under_evidenced,
++    validate_patchset,
++)
++from src.batch_edit_parse import parse_patchset_from_model_output
++from src.batch_edit_review import ReviewFailure, review_patchset
++from src.batch_edit_runner import apply_patchset_sandboxed, cleanup_sandbox, promote_sandbox
++
++SCHEMA_VERSION = "epyc.bep2_dcp6_gates.v1"
++REPO_ROOT = Path(__file__).resolve().parents[2]
++DEFAULT_BEP_SANDBOX_DIR = REPO_ROOT / "data" / "bep_sandbox"
++DEFAULT_DCP_J7_ROOT = REPO_ROOT / "benchmarks" / "results" / "runs" / "dcp_j7"
++DEFAULT_ATTESTATION_PATH = REPO_ROOT / "orchestration" / "attestation" / "latest.json"
++DEFAULT_RUNTIME_FLAGS_SPEC = REPO_ROOT / "orchestration" / "runtime_flags.spec.yaml"
++DEFAULT_KERNEL_ROOT = Path(
++    os.environ.get("ORCHESTRATOR_PATHS_KERNEL_ROOT", "/mnt/raid0/llm/kernels")
++)
++
++BEP2_FORCED_MODES = ("direct", "react", "repl", "delegated")
++BEP2_REQUIRED_FORCE_MODE = "repl"
++BEP2_BATCH_STATES = (
++    "absent",
++    "malformed",
++    "applied",
++    "verify_failed",
++    "apply_failed",
++    "promote_failed",
++    "apply_error",
++)
++
++# BEP-2 promotion thresholds (scripts/benchmark/bep_ab.py & autopilot-program.md)
++BEP2_MIN_LATENCY_REDUCTION = 0.15
++BEP2_MIN_QUALITY_DELTA_PP = -1.0
++BEP2_MAX_PARSE_FAILURE_RATE = 0.05
++BEP2_MAX_APPLY_FAILURE_RATE = 0.02
++BEP2_DEFAULT_MIN_ROWS_PER_ARM = 5
++
++# DCP-6-AP thresholds & markers (dcp_j7_ab.py & autopilot-program.md:552-556)
++DCP6_MIN_ROWS_PER_ARM = 3
++DCP6_MIN_LATENCY_IMPROVEMENT = 0.10
++DCP6_VALID_SEED_STATUSES = frozenset({"disabled", "empty", "failed", "succeeded"})
++STALE_PREV10_SHAS = frozenset({"27e09a1", "eeb8cce", "0db32c06e", "0db32c0"})
++LEGACY_INVALID_KERNEL_PATH_MARKERS = (
++    "llama.cpp/build/bin",
++    "llama.cpp/build-hip/bin",
++    "ik_llama.cpp",
++)
++
++_TOKEN_12_19_RE = re.compile(r"\b\d{12,19}\b")
++_FLOAT_GT6_RE = re.compile(r"\d+\.\d{7,}")
++_HEX_SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
++_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
++
++
++class Bep2Dcp6GateError(ValueError):
++    """Base fail-closed error for BEP-2 / DCP-6-AP offline gates."""
++
++
++class InvalidInputError(Bep2Dcp6GateError):
++    """Raised when gate inputs are malformed, missing, or non-finite."""
++
++
++class SandboxIsolationError(Bep2Dcp6GateError):
++    """Raised when a path or write action violates sandbox isolation."""
++
++
++class AttestationError(Bep2Dcp6GateError):
++    """Raised when deploy attestation inputs are malformed."""
++
++
++def _round6(value: float) -> float:
++    """Round a finite float to <= 6 decimals and normalize -0.0 -> 0.0."""
++    rounded = round(float(value), 6)
++    return 0.0 if rounded == 0.0 else rounded
++
++
++def _validate_finite(
++    value: Any,
++    *,
++    field_name: str,
++    allow_none: bool = False,
++) -> float | None:
++    if value is None and allow_none:
++        return None
++    if isinstance(value, bool) or not isinstance(value, (int, float)):
++        raise InvalidInputError(
++            f"{field_name} must be finite numeric, got {type(value).__name__}"
++        )
++    fval = float(value)
++    if not math.isfinite(fval):
++        raise InvalidInputError(f"{field_name} must be finite, got {value!r}")
++    return fval
++
++
++def _validate_non_negative_int(value: Any, *, field_name: str) -> int:
++    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
++        raise InvalidInputError(
++            f"{field_name} must be a non-negative integer, got {value!r}"
++        )
++    return value
++
++
++def _validate_git_sha(value: Any, *, field_name: str = "git_sha") -> str:
++    if not isinstance(value, str):
++        raise AttestationError(f"{field_name} must be a string")
++    cleaned = value.strip().lower()
++    if not _HEX_SHA_RE.match(cleaned):
++        raise AttestationError(f"{field_name} is not a valid git SHA: {value!r}")
++    return cleaned
++
++
++def _validate_sha256(value: Any, *, field_name: str = "sha256") -> str:
++    if not isinstance(value, str):
++        raise AttestationError(f"{field_name} must be a string")
++    cleaned = value.strip().lower()
++    if not _SHA256_RE.match(cleaned):
++        raise AttestationError(f"{field_name} is not a valid 64-hex SHA-256: {value!r}")
++    return cleaned
++
++
++def check_json_hygiene(payload: Any) -> list[str]:
++    """Return hygiene violation labels (empty list means clean)."""
++    violations: list[str] = []
++    try:
++        raw = json.dumps(payload, indent=2, sort_keys=True, allow_nan=False)
++    except ValueError as exc:
++        return [f"non_finite_json: {exc}"]
++    if "/tmp/" in raw:
++        violations.append("contains_/tmp/_path")
++    if "[belief:" in raw or "[no-belief:" in raw:
++        violations.append("contains_vidya_belief_tag")
++    if _TOKEN_12_19_RE.search(raw):
++        violations.append("contains_12_to_19_digit_token")
++    if _FLOAT_GT6_RE.search(raw):
++        violations.append("contains_float_gt6_decimals")
++    return violations
++
++
++def _median(values: Sequence[float]) -> float:
++    ordered = sorted(values)
++    n = len(ordered)
++    if n == 0:
++        raise InvalidInputError("cannot compute median of empty sequence")
++    mid = n // 2
++    if n % 2 == 1:
++        return _round6(ordered[mid])
++    return _round6(0.5 * (ordered[mid - 1] + ordered[mid]))
++
++
++def _percentile(values: Sequence[float], pct: float) -> float:
++    ordered = sorted(values)
++    if not ordered:
++        raise InvalidInputError("cannot compute percentile of empty sequence")
++    idx = min(len(ordered) - 1, max(0, int(math.ceil((pct / 100.0) * len(ordered))) - 1))
++    return _round6(ordered[idx])
++
++
++# ---------------------------------------------------------------------------
++# BEP-2 Policy, Sandbox Isolation & Offline Replay Gate
++# ---------------------------------------------------------------------------
++
++
++def build_abba_sequence(reps: int) -> list[str]:
++    """Generate a balanced ABBA arm sequence: reps=2 -> ['off', 'on', 'on', 'off']."""
++    if isinstance(reps, bool) or not isinstance(reps, int) or reps < 1:
++        raise InvalidInputError(f"reps must be integer >= 1, got {reps!r}")
++    seq: list[str] = []
++    for i in range(reps):
++        seq.extend(["off", "on"] if i % 2 == 0 else ["on", "off"])
++    return seq
++
++
++def validate_bep2_arm_config(
++    *,
++    batch_edit_mode: bool,
++    interleaved_edit_rider: bool,
++    mode: str,
++    mock_mode: bool,
++    real_mode: bool,
++    force_mode: str,
++    host_quiet_confirmed: bool = False,
++    autopilot_running: bool = False,
++    edit_root: str | Path | None = None,
++    repo_root: str | Path | None = None,
++    turn_trace_enabled: bool = False,
++    pythondontwritebytecode: bool = False,
++    orch_head_before: str | None = None,
++    orch_head_after: str | None = None,
++) -> dict[str, Any]:
++    """Validate BEP-2 arm configuration & execution safety invariants (fail-closed)."""
++    if mode not in ("stub", "real"):
++        raise InvalidInputError(f"mode must be 'stub' or 'real', got {mode!r}")
++
++    blockers: list[str] = []
++    if batch_edit_mode and interleaved_edit_rider:
++        blockers.append("arm_flags_not_mutually_exclusive")
++    elif not batch_edit_mode and not interleaved_edit_rider:
++        blockers.append("no_edit_arm_enabled")
++
++    if force_mode not in BEP2_FORCED_MODES:
++        blockers.append(f"invalid_force_mode:{force_mode}")
++    elif force_mode != BEP2_REQUIRED_FORCE_MODE:
++        blockers.append(f"force_mode_must_be_repl_got:{force_mode}")
++
++    if mode == "real":
++        if mock_mode or not real_mode:
++            blockers.append("real_mode_requires_mock_false_and_real_true")
++        if not host_quiet_confirmed:
++            blockers.append("missing_host_quiet_confirmed")
++        if autopilot_running:
++            blockers.append("autopilot_running_conflict")
++        if not edit_root:
++            blockers.append("missing_edit_root")
++        elif repo_root is not None:
++            try:
++                if Path(edit_root).resolve() == Path(repo_root).resolve():
++                    blockers.append("edit_root_equals_repo_root")
++            except OSError:
++                blockers.append("edit_root_unresolvable")
++        if not turn_trace_enabled:
++            blockers.append("missing_bep_turn_trace")
++        if not pythondontwritebytecode:
++            blockers.append("missing_pythondontwritebytecode")
++
++    if orch_head_before is not None or orch_head_after is not None:
++        if not orch_head_before or not orch_head_after or orch_head_before != orch_head_after:
++            blockers.append("orchestrator_checkout_mutated_or_unknown")
++
++    arm = (
++        "on"
++        if (batch_edit_mode and not interleaved_edit_rider)
++        else ("off" if (interleaved_edit_rider and not batch_edit_mode) else "invalid")
++    )
++    return {
++        "passed": len(blockers) == 0,
++        "arm": arm,
++        "mode": mode,
++        "blockers": blockers,
++    }
++
++
++def validate_bep2_sandbox_path(
++    target_path: str,
++    edit_root: Path | str,
++    *,
++    allowed_prefixes: Sequence[str] | None = None,
++) -> dict[str, Any]:
++    """Fail-closed check that ``target_path`` stays strictly inside ``edit_root``."""
++    if not isinstance(target_path, str) or not target_path.strip() or "\x00" in target_path:
++        return {"allowed": False, "reason": "empty_or_invalid_path"}
++    if target_path.startswith("/") or "\\" in target_path:
++        return {"allowed": False, "reason": "absolute_or_backslash_path"}
++
++    pp = PurePosixPath(target_path)
++    if pp.is_absolute() or ".." in pp.parts or not pp.parts:
++        return {"allowed": False, "reason": "path_traversal_or_absolute"}
++
++    root_resolved = Path(edit_root).resolve()
++    candidate = root_resolved / pp
++    try:
++        # Check every existing ancestor and the target itself for symlink escape
++        resolved_candidate = candidate.resolve()
++    except OSError as exc:
++        return {"allowed": False, "reason": f"resolve_error:{exc}"}
++
++    try:
++        resolved_candidate.relative_to(root_resolved)
++    except ValueError:
++        return {"allowed": False, "reason": "symlink_or_root_escape"}
++
++    if allowed_prefixes is not None:
++        prefixes = [p.strip("/") for p in allowed_prefixes if isinstance(p, str) and p.strip("/")]
++        if not prefixes:
++            return {"allowed": False, "reason": "empty_scope_allowlist"}
++        rel_posix = pp.as_posix()
++        if not any(rel_posix == p or rel_posix.startswith(p + "/") for p in prefixes):
++            return {"allowed": False, "reason": "outside_scope_allowlist"}
++
++    return {"allowed": True, "reason": "ok", "relative_path": pp.as_posix()}
++
++
++def validate_repl_code_write_policy(code: str) -> dict[str, Any]:
++    """Validate BEP-2 interleaved REPL block safety via AST inspection."""
++    if not isinstance(code, str) or not code.strip():
++        return {"allowed": False, "violations": ["empty_code_block"]}
++
++    try:
++        tree = ast.parse(code)
++    except SyntaxError as exc:
++        return {"allowed": False, "violations": [f"syntax_error:{exc.msg}"]}
++
++    calls_open = False
++    calls_file_write_safe = False
++    calls_final = False
++    for node in ast.walk(tree):
++        if isinstance(node, ast.Call):
++            fn = node.func
++            name = fn.id if isinstance(fn, ast.Name) else (fn.attr if isinstance(fn, ast.Attribute) else "")
++            if name == "open":
++                calls_open = True
++            elif name == "file_write_safe":
++                calls_file_write_safe = True
++            elif name == "FINAL":
++                calls_final = True
++
++    violations: list[str] = []
++    if calls_open:
++        violations.append("forbidden_open_call")
++    if calls_file_write_safe and calls_final:
++        violations.append("file_write_safe_and_final_same_turn")
++    return {
++        "allowed": len(violations) == 0,
++        "violations": violations,
++        "calls_open": calls_open,
++        "calls_file_write_safe": calls_file_write_safe,
++        "calls_final": calls_final,
++    }
++
++
++def evaluate_bep5_patchset_policy(
++    ps: PatchSet,
++    repo_root: Path | str,
++    *,
++    allowed_prefixes: Sequence[str],
++    decide: Callable[[str, str], Any] | None = None,
++    per_file_verify: Callable[[Path, str], bool] | None = None,
++    whole_repo_verify: Callable[[Path], bool] | None = None,
++) -> dict[str, Any]:
++    """Run BEP-5 sandboxed review policy and return a hygiene-clean summary."""
++    # Check postconditions are descriptive strings only (never executed)
++    for fp in ps.files:
++        for post in fp.postconditions:
++            if not isinstance(post, str):
++                raise InvalidInputError(f"{fp.path}: postcondition must be string")
++
++    review = review_patchset(
++        ps,
++        repo_root,
++        allowed_prefixes=allowed_prefixes,
++        decide=decide,
++        per_file_verify=per_file_verify,
++        whole_repo_verify=whole_repo_verify,
++    )
++    apply_res = review.apply
++    try:
++        file_rows = [
++            {
++                "path": f.path,
++                "status": f.status,
++                "reason": f.reason,
++                "hunks_kept": f.hunks_kept,
++                "has_diff": bool(f.diff),
++            }
++            for f in review.files
++        ]
++        failures = list(apply_res.failed) if apply_res else []
++        return {
++            "promotable": bool(review.promotable),
++            "accepted_count": len(review.accepted),
++            "accepted_paths": list(review.accepted),
++            "scope_violations": list(review.scope_violations),
++            "whole_repo_passed": review.whole_repo_passed,
++            "verify_passed": apply_res.verify_passed if apply_res else None,
++            "failure_types": sorted({str(item.get("failure_type", "")) for item in failures}),
++            "files": file_rows,
++        }
++    finally:
++        if apply_res is not None:
++            cleanup_sandbox(apply_res)
++
++
++def _solution_to_patchset(
++    *,
++    task_files: dict[str, str],
++    solution: dict[str, Any],
++    base_dir: Path,
++) -> PatchSet:
++    """Convert a bep_sandbox task + solution into a validated typed ``PatchSet``."""
++    patches: list[FilePatch] = []
++    for rel in sorted(solution.get("delete", [])):
++        base_text = task_files.get(rel)
++        if base_text is None and (base_dir / rel).exists():
++            base_text = (base_dir / rel).read_text(encoding="utf-8")
++        patches.append(
++            FilePatch(
++                path=rel,
++                operation=EditOperation.DELETE,
++                base_content_sha256=sha256_text(base_text or ""),
++            )
++        )
++    for rel, new_text in sorted((solution.get("write") or {}).items()):
++        if rel in task_files:
++            old_text = task_files[rel]
++            old_lines = old_text.splitlines()
++            end_line = max(1, len(old_lines))
++            patches.append(
++                FilePatch(
++                    path=rel,
++                    operation=EditOperation.MODIFY,
++                    base_content_sha256=sha256_text(old_text),
++                    hunks=[
++                        Hunk(
++                            start_line=1,
++                            end_line=end_line,
++                            replacement=new_text,
++                        )
++                    ],
++                )
++            )
++        else:
++            patches.append(
++                FilePatch(
++                    path=rel,
++                    operation=EditOperation.CREATE,
++                    new_content=new_text,
++                )
++            )
++    ps = PatchSet(files=patches, bundle_id=str(solution.get("id", "bep-replay")))
++    validate_patchset(ps)
++    return ps
++
++
++def _run_bep_task_verifier(root: Path, cmd: str) -> bool:
++    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
++    try:
++        proc = subprocess.run(
++            cmd,
++            shell=True,
++            cwd=root,
++            capture_output=True,
++            text=True,
++            timeout=30,
++            env=env,
++            check=False,
++        )
++        return proc.returncode == 0 and "PASS" in (proc.stdout + proc.stderr)
++    except Exception:
++        return False
++
++
++def run_bep2_offline_replay(
++    *,
++    sandbox_dir: Path = DEFAULT_BEP_SANDBOX_DIR,
++    tasks: Sequence[dict[str, Any]] | None = None,
++    solutions_by_id: dict[str, dict[str, Any]] | None = None,
++    verify_fn: Callable[[Path, str], bool] | None = None,
++) -> dict[str, Any]:
++    """Run deterministic BEP-2 offline replay over known patchsets in an isolated temp root.
++
++    Measures deterministic apply overhead (apply ms vs verify ms), parse/apply
++    failure rates, and verification pass rate without calling any LLM.
++    """
++    if tasks is None or solutions_by_id is None:
++        tasks_path = sandbox_dir / "tasks.jsonl"
++        solutions_path = sandbox_dir / "solutions.jsonl"
++        if not tasks_path.is_file() or not solutions_path.is_file():
++            raise InvalidInputError(
++                f"BEP sandbox corpus missing under {sandbox_dir}"
++            )
++        loaded_tasks = [
++            json.loads(line)
++            for line in tasks_path.read_text(encoding="utf-8").splitlines()
++            if line.strip()
++        ]
++        loaded_sols = {
++            row["id"]: row
++            for row in (
++                json.loads(line)
++                for line in solutions_path.read_text(encoding="utf-8").splitlines()
++                if line.strip()
++            )
++        }
++    else:
++        loaded_tasks = list(tasks)
++        loaded_sols = dict(solutions_by_id)
++
++    if not loaded_tasks:
++        raise InvalidInputError("BEP-2 offline replay requires >= 1 task")
++
++    verifier = verify_fn or _run_bep_task_verifier
++    task_results: list[dict[str, Any]] = []
++    apply_ms_list: list[float] = []
++    verify_ms_list: list[float] = []
++    parse_failures = 0
++    apply_failures = 0
++    passed_count = 0
++
++    with tempfile.TemporaryDirectory(prefix="bep2-replay-") as tmp_root:
++        work_root = Path(tmp_root) / "work"
++        for idx, task in enumerate(loaded_tasks):
++            tid = str(task.get("id") or f"task_{idx}")
++            task_files = dict(task.get("files") or {})
++            cmd = str(task.get("verifier_cmd") or "")
++            sol = loaded_sols.get(tid)
++            if sol is None:
++                parse_failures += 1
++                task_results.append(
++                    {"task_id": tid, "passed": False, "error": "missing_solution"}
++                )
++                continue
++
++            if work_root.exists():
++                shutil.rmtree(work_root)
++            work_root.mkdir(parents=True)
++            for rel, content in task_files.items():
++                chk = validate_bep2_sandbox_path(rel, work_root)
++                if not chk["allowed"]:
++                    raise SandboxIsolationError(f"{tid}: invalid task path {rel}: {chk['reason']}")
++                dst = work_root / rel
++                dst.parent.mkdir(parents=True, exist_ok=True)
++                dst.write_text(content, encoding="utf-8")
++
++            try:
++                ps = _solution_to_patchset(
++                    task_files=task_files, solution=sol, base_dir=work_root
++                )
++                if under_evidenced(ps) or detect_conflicts(ps) or check_stale_base(
++                    ps, {k: sha256_text(v) for k, v in task_files.items()}
++                ):
++                    raise InvalidInputError("preflight_failed")
++            except Exception as exc:
++                parse_failures += 1
++                task_results.append(
++                    {"task_id": tid, "passed": False, "error": f"parse_failed:{exc}"}
++                )
++                continue
++
++            t_apply_0 = time.perf_counter()
++            apply_res = apply_patchset_sandboxed(
++                ps,
++                repo_root=work_root,
++                verify_fn=lambda sb: verifier(sb, cmd),
++                full_tree=True,
++            )
++            apply_ms = _round6((time.perf_counter() - t_apply_0) * 1000.0)
++            promoted = False
++            try:
++                if apply_res.promotable:
++                    promoted = promote_sandbox(apply_res, work_root)
++            finally:
++                cleanup_sandbox(apply_res)
++
++            if not promoted:
++                apply_failures += 1
++                task_results.append(
++                    {
++                        "task_id": tid,
++                        "passed": False,
++                        "apply_ms": apply_ms,
++                        "verify_ms": 0.0,
++                        "error": "apply_or_sandbox_verify_failed",
++                    }
++                )
++                continue
++
++            t_ver_0 = time.perf_counter()
++            post_ok = bool(verifier(work_root, cmd))
++            verify_ms = _round6((time.perf_counter() - t_ver_0) * 1000.0)
++            apply_ms_list.append(apply_ms)
++            verify_ms_list.append(verify_ms)
++            if post_ok:
++                passed_count += 1
++            else:
++                apply_failures += 1
++
++            task_results.append(
++                {
++                    "task_id": tid,
++                    "kind": str(task.get("kind") or "unknown"),
++                    "passed": post_ok,
++                    "promoted": promoted,
++                    "files_patched": len(ps.files),
++                    "apply_ms": apply_ms,
++                    "verify_ms": verify_ms,
++                }
++            )
++
++    total = len(loaded_tasks)
++    total_apply_ms = _round6(sum(apply_ms_list))
++    total_verify_ms = _round6(sum(verify_ms_list))
++    denom = total_apply_ms + total_verify_ms
++    overhead_pct = _round6((total_apply_ms / denom) * 100.0) if denom > 0.0 else 0.0
++    parsed_count = max(0, total - parse_failures)
++
++    return {
++        "schema_version": SCHEMA_VERSION,
++        "mode": "bep2_offline_replay",
++        "tasks_total": total,
++        "tasks_passed": passed_count,
++        "verification_pass_rate": _round6(passed_count / total),
++        "patch_parse_failure_rate": _round6(parse_failures / total),
++        "apply_failure_rate": _round6(apply_failures / parsed_count) if parsed_count else 1.0,
++        "timing_ms": {
++            "total_apply_ms": total_apply_ms,
++            "total_verify_ms": total_verify_ms,
++            "p50_apply_ms": _median(apply_ms_list) if apply_ms_list else 0.0,
++            "p95_apply_ms": _percentile(apply_ms_list, 95.0) if apply_ms_list else 0.0,
++            "p50_verify_ms": _median(verify_ms_list) if verify_ms_list else 0.0,
++            "apply_share_of_total_pct": overhead_pct,
++        },
++        "tasks": task_results,
++    }
++
++
++def compute_bep1c_rates(state_counts: dict[str, int]) -> dict[str, Any]:
++    """Compute parse_failure_rate and apply_failure_rate from BEP-1c state counts.
++
++    Explicitly separates ``absent`` (model did not emit a patchset block) from
++    ``malformed`` (block emitted but invalid JSON/schema).
++    """
++    cleaned: dict[str, int] = {}
++    for k, v in state_counts.items():
++        if k not in BEP2_BATCH_STATES:
++            raise InvalidInputError(f"unknown BEP-1c state: {k!r}")
++        cleaned[k] = _validate_non_negative_int(v, field_name=f"batch_edit_states[{k}]")
++
++    absent = cleaned.get("absent", 0)
++    malformed = cleaned.get("malformed", 0)
++    applied = cleaned.get("applied", 0)
++    verify_failed = cleaned.get("verify_failed", 0)
++    apply_failed = cleaned.get("apply_failed", 0)
++    promote_failed = cleaned.get("promote_failed", 0)
++    apply_error = cleaned.get("apply_error", 0)
++
++    attempts = malformed + applied + verify_failed + apply_failed + promote_failed + apply_error
++    parsed_attempts = attempts - malformed
++    apply_failures = apply_failed + promote_failed + apply_error
++
++    return {
++        "absent_count": absent,
++        "malformed_count": malformed,
++        "patchset_attempts": attempts,
++        "parsed_attempts": parsed_attempts,
++        "applied_count": applied,
++        "verify_failed_count": verify_failed,
++        "apply_failure_count": apply_failures,
++        "parse_failure_rate": _round6(malformed / attempts) if attempts > 0 else None,
++        "apply_failure_rate": _round6(apply_failures / parsed_attempts)
++        if parsed_attempts > 0
++        else None,
++    }
++
++
++def evaluate_bep2_ab_gate(
++    rows: Sequence[dict[str, Any]],
++    *,
++    meta: dict[str, Any] | None = None,
++    min_rows_per_arm: int = BEP2_DEFAULT_MIN_ROWS_PER_ARM,
++    min_latency_reduction: float = BEP2_MIN_LATENCY_REDUCTION,
++    min_quality_delta_pp: float = BEP2_MIN_QUALITY_DELTA_PP,
++    max_parse_failure_rate: float = BEP2_MAX_PARSE_FAILURE_RATE,
++    max_apply_failure_rate: float = BEP2_MAX_APPLY_FAILURE_RATE,
++) -> dict[str, Any]:
++    """Evaluate BEP-2 A/B rows against the J8 promotion/retirement thresholds."""
++    if min_rows_per_arm < 1:
++        raise InvalidInputError("min_rows_per_arm must be >= 1")
++    by_arm: dict[str, list[dict[str, Any]]] = {"off": [], "on": []}
++    for idx, row in enumerate(rows):
++        if not isinstance(row, dict):
++            raise InvalidInputError(f"row {idx} must be a dict")
++        arm = row.get("arm")
++        if arm not in ("off", "on"):
++            raise InvalidInputError(f"row {idx} invalid arm: {arm!r}")
++        _validate_finite(row.get("latency_s"), field_name=f"row[{idx}].latency_s")
++        if not isinstance(row.get("quality_pass"), bool):
++            raise InvalidInputError(f"row[{idx}].quality_pass must be bool")
++        by_arm[arm].append(row)
++
++    agg: dict[str, dict[str, Any]] = {}
++    state_totals: dict[str, int] = {k: 0 for k in BEP2_BATCH_STATES}
++    for arm in ("off", "on"):
++        arm_rows = by_arm[arm]
++        if not arm_rows:
++            continue
++        lats = [float(r["latency_s"]) for r in arm_rows]
++        passes = sum(1 for r in arm_rows if r["quality_pass"])
++        turns_vals = [
++            float(r["turns"])
++            for r in arm_rows
++            if r.get("turns") is not None and not isinstance(r.get("turns"), bool)
++        ]
++        if arm == "on":
++            for r in arm_rows:
++                for st, cnt in (r.get("batch_edit_states") or {}).items():
++                    if st not in BEP2_BATCH_STATES:
++                        raise InvalidInputError(f"unknown batch_edit_state {st!r}")
++                    state_totals[st] += _validate_non_negative_int(
++                        cnt, field_name=f"batch_edit_states[{st}]"
++                    )
++        agg[arm] = {
++            "n": len(arm_rows),
++            "quality_pass_count": passes,
++            "quality_pass_rate": _round6(passes / len(arm_rows)),
++            "p50_latency_s": _median(lats),
++            "mean_latency_s": _round6(sum(lats) / len(lats)),
++            "mean_turns": _round6(sum(turns_vals) / len(turns_vals)) if turns_vals else None,
++        }
++
++    bep1c = compute_bep1c_rates(state_totals)
++    blockers: list[str] = []
++
++    if len(by_arm["off"]) < min_rows_per_arm or len(by_arm["on"]) < min_rows_per_arm:
++        blockers.append("too_few_rows_per_arm")
++    if len(by_arm["off"]) != len(by_arm["on"]):
++        blockers.append("unbalanced_arm_counts")
++
++    if meta is not None:
++        if meta.get("orch_checkout_unchanged") is False:
++            blockers.append("orchestrator_checkout_mutated")
++
++    latency_reduction: float | None = None
++    quality_delta_pp: float | None = None
++    if "off" in agg and "on" in agg:
++        off_lat = agg["off"]["p50_latency_s"]
++        if off_lat <= 0.0:
++            blockers.append("invalid_off_baseline_latency")
++        else:
++            latency_reduction = _round6((off_lat - agg["on"]["p50_latency_s"]) / off_lat)
++            if latency_reduction < min_latency_reduction:
++                blockers.append("latency_reduction_below_threshold")
++
++        quality_delta_pp = _round6(
++            (agg["on"]["quality_pass_rate"] - agg["off"]["quality_pass_rate"]) * 100.0
++        )
++        if quality_delta_pp < min_quality_delta_pp:
++            blockers.append("quality_delta_below_threshold")
++    else:
++        blockers.append("missing_arm")
++
++    parse_rate = bep1c["parse_failure_rate"]
++    apply_rate = bep1c["apply_failure_rate"]
++    if parse_rate is None:
++        blockers.append("missing_patchset_telemetry")
++    elif parse_rate > max_parse_failure_rate:
++        blockers.append("parse_failure_rate_above_threshold")
++
++    if apply_rate is None:
++        if "missing_patchset_telemetry" not in blockers:
++            blockers.append("missing_parsed_patchset_apply_telemetry")
++    elif apply_rate > max_apply_failure_rate:
++        blockers.append("apply_failure_rate_above_threshold")
++
++    if not blockers:
++        decision_status = "proceed_bep3"
++        recommendation = "batch-edit clears BEP-2 thresholds; eligible for BEP-3 knob"
++    elif (
++        "too_few_rows_per_arm" in blockers
++        or "missing_arm" in blockers
++        or "missing_patchset_telemetry" in blockers
++    ):
++        decision_status = "insufficient"
++        recommendation = "collect balanced paired rows with BEP-1c telemetry before deciding"
++    elif "quality_delta_below_threshold" in blockers or "latency_reduction_below_threshold" in blockers:
++        decision_status = "hold_or_retire"
++        recommendation = "keep batch_edit_mode default-off or retire legacy path"
++    else:
++        decision_status = "rework"
++        recommendation = "fix parse/apply/parity blockers before re-evaluating"
++
++    return {
++        "schema_version": SCHEMA_VERSION,
++        "decision": decision_status,
++        "recommendation": recommendation,
++        "blockers": blockers,
++        "arms": agg,
++        "delta": {
++            "latency_reduction": latency_reduction,
++            "quality_delta_pp": quality_delta_pp,
++        },
++        "bep1c_telemetry": bep1c,
++        "thresholds": {
++            "min_rows_per_arm": min_rows_per_arm,
++            "min_latency_reduction": min_latency_reduction,
++            "min_quality_delta_pp": min_quality_delta_pp,
++            "max_parse_failure_rate": max_parse_failure_rate,
++            "max_apply_failure_rate": max_apply_failure_rate,
++        },
++    }
++
++
++# ---------------------------------------------------------------------------
++# DCP-6-AP Deploy Attestation & Offline/A/B Gate
++# ---------------------------------------------------------------------------
++
++
++def _path_has_legacy_kernel_marker(path_str: str) -> bool:
++    return any(marker in path_str for marker in LEGACY_INVALID_KERNEL_PATH_MARKERS)
++
++
++def evaluate_dcp6_deploy_attestation(
++    attestation: dict[str, Any],
++    *,
++    expected_api_git_sha: str | None = None,
++    expected_kernel_digests: dict[str, str] | None = None,
++    require_dcp_flag_state: bool | None = None,
++) -> dict[str, Any]:
++    """Fail-closed verifier for the DCP-6-AP deploy attestation contract.
++
++    Checks:
++      1. Current API git SHA (valid, matches expected if supplied, not pre-v10 stale).
++      2. Kernel-store custody (`verify_kernel_store.sh`: non-vacuous backends,
++         custody verified, zero unattested, versioned/store paths, SHA-256 digests).
++      3. ggml linkage (`verify_ggml_linkage.sh`: exit 0, non-vacuous libggml-base,
++         zero outside-tree libraries).
++      4. Feature flags (`workers_seen >= min_workers`, zero worker errors, zero
++         heterogeneity, zero intent diffs, zero env diffs, `AUTOPILOT_TOOL_SENTINELS=1`).
++      5. Host-quiet window & GitNexus freshness (`host_quiet_confirmed`,
++         `autopilot_running=False`, `concurrent_inference_count==0`, `gitnexus_stale==0`).
++    """
++    if not isinstance(attestation, dict):
++        raise AttestationError("attestation payload must be a dict")
++
++    blockers: list[str] = []
++
++    # 1. API git SHA provenance
++    raw_api_sha = attestation.get("api_git_sha")
++    if not raw_api_sha:
++        api_sha = ""
++        blockers.append("missing_api_git_sha")
++    else:
++        api_sha = _validate_git_sha(raw_api_sha, field_name="api_git_sha")
++        if api_sha in STALE_PREV10_SHAS:
++            blockers.append(f"stale_pre_v10_api_sha:{api_sha}")
++        if expected_api_git_sha is not None:
++            exp_sha = _validate_git_sha(expected_api_git_sha, field_name="expected_api_git_sha")
++            if not (api_sha.startswith(exp_sha) or exp_sha.startswith(api_sha)):
++                blockers.append("api_git_sha_mismatch")
++
++    # 2. Kernel store verification (verify_kernel_store.sh contract)
++    ks = attestation.get("kernel_store")
++    ks_digests_clean: dict[str, str] = {}
++    if not isinstance(ks, dict):
++        blockers.append("missing_kernel_store_section")
++    else:
++        if ks.get("status") != "pass":
++            blockers.append(f"kernel_store_status_not_pass:{ks.get('status')}")
++        declared = _validate_non_negative_int(
++            ks.get("backends_declared", 0), field_name="kernel_store.backends_declared"
++        )
++        resolved = _validate_non_negative_int(
++            ks.get("backends_resolved", 0), field_name="kernel_store.backends_resolved"
++        )
++        proven = _validate_non_negative_int(
++            ks.get("backends_linkage_proven", 0),
++            field_name="kernel_store.backends_linkage_proven",
++        )
++        custody_ok = _validate_non_negative_int(
++            ks.get("custody_verified", 0), field_name="kernel_store.custody_verified"
++        )
++        custody_bad = _validate_non_negative_int(
++            ks.get("custody_unattested", 0), field_name="kernel_store.custody_unattested"
++        )
++        if declared == 0:
++            blockers.append("vacuous_kernel_store_check")
++        if resolved < declared:
++            blockers.append("kernel_store_unresolved_backends")
++        if proven < declared:
++            blockers.append("kernel_store_unproven_linkage")
++        if custody_ok < declared or custody_bad > 0:
++            blockers.append("kernel_store_custody_incomplete")
++
++        for backend, target in (ks.get("resolved_paths") or {}).items():
++            tstr = str(target)
++            if _path_has_legacy_kernel_marker(tstr):
++                blockers.append(f"legacy_in_tree_or_ik_kernel_path:{backend}")
++            if "kernels/" not in tstr:
++                blockers.append(f"non_store_kernel_path:{backend}")
++
++        raw_digests = ks.get("digests") or {}
++        if not raw_digests:
++            blockers.append("missing_kernel_store_digests")
++        for backend, digest in raw_digests.items():
++            ks_digests_clean[str(backend)] = _validate_sha256(
++                digest, field_name=f"kernel_store.digests.{backend}"
++            )
++        if expected_kernel_digests:
++            for backend, exp_d in expected_kernel_digests.items():
++                exp_clean = _validate_sha256(
++                    exp_d, field_name=f"expected_kernel_digests.{backend}"
++                )
++                if ks_digests_clean.get(backend) != exp_clean:
++                    blockers.append(f"kernel_digest_mismatch:{backend}")
++
++    # 3. ggml linkage verification (verify_ggml_linkage.sh contract)
++    ggml = attestation.get("ggml_linkage")
++    if not isinstance(ggml, dict):
++        blockers.append("missing_ggml_linkage_section")
++    else:
++        rc = ggml.get("exit_code")
++        if isinstance(rc, bool) or not isinstance(rc, int):
++            raise AttestationError("ggml_linkage.exit_code must be integer")
++        if rc == 2:
++            blockers.append("vacuous_ggml_linkage_check")
++        elif rc != 0:
++            blockers.append(f"ggml_linkage_failed_rc_{rc}")
++        inspected = _validate_non_negative_int(
++            ggml.get("ggml_libs_inspected", 0),
++            field_name="ggml_linkage.ggml_libs_inspected",
++        )
++        base_seen = _validate_non_negative_int(
++            ggml.get("libggml_base_seen", 0),
++            field_name="ggml_linkage.libggml_base_seen",
++        )
++        outside = _validate_non_negative_int(
++            ggml.get("outside_tree_count", 0),
++            field_name="ggml_linkage.outside_tree_count",
++        )
++        if inspected == 0 or base_seen == 0:
++            if "vacuous_ggml_linkage_check" not in blockers:
++                blockers.append("vacuous_ggml_linkage_counts")
++        if outside > 0:
++            blockers.append("ggml_libs_resolve_outside_tree")
++
++    # 4. Feature-flag intent diffs & worker uniformity
++    ff = attestation.get("feature_flags")
++    if not isinstance(ff, dict):
++        blockers.append("missing_feature_flags_section")
++    else:
++        min_workers = _validate_non_negative_int(
++            ff.get("min_workers", 1), field_name="feature_flags.min_workers"
++        )
++        workers_seen = _validate_non_negative_int(
++            ff.get("workers_seen", 0), field_name="feature_flags.workers_seen"
++        )
++        if min_workers == 0 or workers_seen < min_workers:
++            blockers.append("too_few_api_workers_sampled")
++        if ff.get("errors"):
++            blockers.append("feature_flag_endpoint_errors")
++        if ff.get("heterogeneous"):
++            blockers.append("heterogeneous_feature_flags")
++        if ff.get("intent_diffs"):
++            blockers.append("feature_flag_intent_diffs_present")
++        if ff.get("env_diffs"):
++            blockers.append("feature_flag_env_diffs_present")
++        if require_dcp_flag_state is not None:
++            actual_dcp = ff.get("dcp_pre_assembly")
++            if actual_dcp is not require_dcp_flag_state:
++                blockers.append("dcp_pre_assembly_flag_mismatch")
++
++    # Eval instrument & tool sentinels
++    ei = attestation.get("eval_instrument")
++    if isinstance(ei, dict):
++        if ei.get("missing_files"):
++            blockers.append("missing_eval_instrument_files")
++        if ei.get("missing_tool_sentinel_env"):
++            blockers.append("missing_AUTOPILOT_TOOL_SENTINELS")
++
++    # 5. Host-quiet window & GitNexus drift
++    hq = attestation.get("host_quiet")
++    if not isinstance(hq, dict):
++        blockers.append("missing_host_quiet_section")
++    else:
++        if hq.get("host_quiet_confirmed") is not True:
++            blockers.append("host_not_quiet")
++        if hq.get("autopilot_running") is not False:
++            blockers.append("autopilot_running_conflict")
++        conc = _validate_non_negative_int(
++            hq.get("concurrent_inference_count", 0),
++            field_name="host_quiet.concurrent_inference_count",
++        )
++        if conc > 0:
++            blockers.append("concurrent_inference_active")
++
++    drift = attestation.get("drift")
++    if isinstance(drift, dict):
++        if drift.get("stale_or_error"):
++            blockers.append("gitnexus_drift_stale_or_error")
++
++    return {
++        "schema_version": SCHEMA_VERSION,
++        "passed": len(blockers) == 0,
++        "status": "clean" if len(blockers) == 0 else "blocked",
++        "api_git_sha": api_sha or None,
++        "kernel_digests": ks_digests_clean,
++        "blockers": blockers,
++    }
++
++
++def evaluate_dcp6_bundle_replay(
++    cases: Sequence[dict[str, Any]],
++) -> dict[str, Any]:
++    """Verify DCP-6a offline context-bundle coverage, budget, hashes, and DCP-11 verbatim edit sites."""
++    if not cases:
++        raise InvalidInputError("DCP-6 bundle replay requires >= 1 case")
++
++    failures: list[dict[str, Any]] = []
++    file_covs: list[float] = []
++    line_covs: list[float] = []
++    total_missing_hashes = 0
++    budget_overruns = 0
++    verbatim_downgrades = 0
++
++    for idx, case in enumerate(cases):
++        cid = str(case.get("task_id") or f"case_{idx}")
++        budget = _validate_non_negative_int(case.get("budget", 0), field_name=f"case[{idx}].budget")
++        used = _validate_non_negative_int(
++            case.get("bundle_tokens", 0), field_name=f"case[{idx}].bundle_tokens"
++        )
++        if budget <= 0 or used > budget:
++            budget_overruns += 1
++            failures.append({"task_id": cid, "reason": "budget_exceeded_or_invalid"})
++
++        gold_files = set(case.get("gold_files") or [])
++        packed_files = set(case.get("packed_files") or [])
++        gold_lines = set(tuple(x) for x in (case.get("gold_line_spans") or []))
++        packed_lines = set(tuple(x) for x in (case.get("packed_line_spans") or []))
++
++        fcov = len(gold_files & packed_files) / len(gold_files) if gold_files else 1.0
++        lcov = len(gold_lines & packed_lines) / len(gold_lines) if gold_lines else 1.0
++        file_covs.append(_round6(fcov))
++        line_covs.append(_round6(lcov))
++        if fcov < 1.0 or lcov < 1.0:
++            failures.append({"task_id": cid, "reason": "incomplete_coverage"})
++
++        missing_hashes = _validate_non_negative_int(
++            case.get("missing_hash_count", 0), field_name=f"case[{idx}].missing_hash_count"
++        )
++        total_missing_hashes += missing_hashes
++        if missing_hashes > 0:
++            failures.append({"task_id": cid, "reason": "missing_manifest_hashes"})
++
++        # DCP-11 invariant: edit-site files with hit line ranges must not be codemap_only
++        for path, mode in (case.get("edit_site_render_modes") or {}).items():
++            if mode == "codemap_only":
++                verbatim_downgrades += 1
++                failures.append({"task_id": cid, "reason": f"dcp11_codemap_downgrade:{path}"})
++
++    return {
++        "schema_version": SCHEMA_VERSION,
++        "passed": len(failures) == 0,
++        "cases_total": len(cases),
++        "mean_file_coverage": _round6(sum(file_covs) / len(file_covs)),
++        "mean_line_coverage": _round6(sum(line_covs) / len(line_covs)),
++        "total_missing_hashes": total_missing_hashes,
++        "budget_overruns": budget_overruns,
++        "verbatim_downgrades": verbatim_downgrades,
++        "failures": failures,
++    }
++
++
++def evaluate_dcp6_ab_gate(
++    rows: Sequence[dict[str, Any]],
++    *,
++    deploy_attestation: dict[str, Any] | None = None,
++    min_rows_per_arm: int = DCP6_MIN_ROWS_PER_ARM,
++    min_latency_improvement: float = DCP6_MIN_LATENCY_IMPROVEMENT,
++) -> dict[str, Any]:
++    """Evaluate DCP-6-AP A/B outcomes: top-up rate, token overhead, success deltas & decision."""
++    if min_rows_per_arm < 1:
++        raise InvalidInputError("min_rows_per_arm must be >= 1")
++
++    by_arm: dict[str, list[dict[str, Any]]] = {"off": [], "on": []}
++    for idx, row in enumerate(rows):
++        if not isinstance(row, dict):
++            raise InvalidInputError(f"row {idx} must be a dict")
++        arm = row.get("arm")
++        if arm not in ("off", "on"):
++            raise InvalidInputError(f"row {idx} invalid arm: {arm!r}")
++        summary = row.get("summary") if isinstance(row.get("summary"), dict) else row
++        _validate_finite(summary.get("elapsed_s"), field_name=f"row[{idx}].elapsed_s")
++        seed_status = summary.get("dcp_seed_status")
++        if seed_status is not None and seed_status not in DCP6_VALID_SEED_STATUSES:
++            raise InvalidInputError(f"row[{idx}] invalid dcp_seed_status: {seed_status!r}")
++        for metric_key in (
++            "tokens_used",
++            "tokens_generated",
++            "delegation_event_tokens",
++            "dcp_assembly_ms",
++            "dcp_render_ms",
++            "dcp_total_ms",
++            "dcp_seed_tokens",
++            "reactive_search_read_calls",
++        ):
++            if metric_key in summary and summary[metric_key] is not None:
++                _validate_finite(summary[metric_key], field_name=f"row[{idx}].{metric_key}")
++        by_arm[arm].append(summary)
++
++    arm_stats: dict[str, dict[str, Any]] = {}
++    for arm in ("off", "on"):
++        sums = by_arm[arm]
++        if not sums:
++            continue
++        lats = [float(s["elapsed_s"]) for s in sums]
++        tok_gen = [float(s.get("tokens_generated") or 0.0) for s in sums]
++        tok_used = [float(s.get("tokens_used") or 0.0) for s in sums]
++        deleg_tok = [float(s.get("delegation_event_tokens") or 0.0) for s in sums]
++        reactive_calls = [float(s.get("reactive_search_read_calls") or 0.0) for s in sums]
++        seed_tokens = [
++            float(s["dcp_seed_tokens"])
++            for s in sums
++            if s.get("dcp_seed_tokens") is not None
++        ]
++        dcp_total_ms = [
++            float(s["dcp_total_ms"])
++            for s in sums
++            if s.get("dcp_total_ms") is not None
++        ]
++
++        all_top_up_obs = all(
++            s.get("top_up_observable") is True and s.get("top_up_count") is not None
++            for s in sums
++        )
++        if all_top_up_obs:
++            tu_counts = [
++                _validate_finite(s["top_up_count"], field_name="top_up_count") or 0.0
++                for s in sums
++            ]
++            top_up_rate: float | None = _round6(sum(1 for c in tu_counts if c > 0.0) / len(sums))
++            mean_top_ups: float | None = _round6(sum(tu_counts) / len(sums))
++        else:
++            top_up_rate = None
++            mean_top_ups = None
++
++        q_scored = [s for s in sums if s.get("quality_score") is not None or s.get("quality_pass") is not None]
++        q_passes = sum(1 for s in sums if s.get("quality_pass") is True)
++        q_fails = sum(1 for s in sums if s.get("quality_pass") is False)
++        d_succ = sum(1 for s in sums if s.get("delegation_success") is True)
++        d_fail = sum(1 for s in sums if s.get("delegation_success") is False)
++        errors = sum(
++            1
++            for s in sums
++            if s.get("error_code") or (s.get("status") is not None and int(s["status"]) >= 400)
++        )
++
++        arm_stats[arm] = {
++            "n": len(sums),
++            "p50_elapsed_s": _median(lats),
++            "avg_tokens_generated": _round6(sum(tok_gen) / len(sums)),
++            "avg_tokens_used": _round6(sum(tok_used) / len(sums)),
++            "avg_delegation_event_tokens": _round6(sum(deleg_tok) / len(sums)),
++            "avg_reactive_search_read_calls": _round6(sum(reactive_calls) / len(sums)),
++            "avg_dcp_seed_tokens": _round6(sum(seed_tokens) / len(seed_tokens))
++            if seed_tokens
++            else 0.0,
++            "avg_dcp_total_ms": _round6(sum(dcp_total_ms) / len(dcp_total_ms))
++            if dcp_total_ms
++            else 0.0,
++            "top_up_observable": all_top_up_obs,
++            "top_up_rate": top_up_rate,
++            "mean_top_up_count": mean_top_ups,
++            "quality_scored": len(q_scored),
++            "quality_passes": q_passes,
++            "quality_failures": q_fails,
++            "quality_pass_rate": _round6(q_passes / len(q_scored)) if q_scored else None,
++            "delegation_successes": d_succ,
++            "delegation_failures": d_fail,
++            "delegation_success_rate": _round6(d_succ / (d_succ + d_fail))
++            if (d_succ + d_fail) > 0
++            else None,
++            "errors": errors,
++        }
++
++    blockers: list[str] = []
++    if deploy_attestation is not None and not deploy_attestation.get("passed"):
++        blockers.append("deploy_attestation_blocked")
++
++    off = arm_stats.get("off") or {}
++    on = arm_stats.get("on") or {}
++    if off.get("n", 0) < min_rows_per_arm or on.get("n", 0) < min_rows_per_arm:
++        blockers.append("too_few_rows_per_arm")
++    if off.get("errors", 0) or on.get("errors", 0):
++        blockers.append("errors_present")
++
++    p50_pct: float | None = None
++    tok_gen_delta: float | None = None
++    tok_used_delta: float | None = None
++    deleg_tok_delta: float | None = None
++    tok_overhead_pct: float | None = None
++    top_up_rate_delta: float | None = None
++    reactive_calls_delta: float | None = None
++    quality_delta_pp: float | None = None
++    deleg_succ_delta_pp: float | None = None
++
++    if off and on:
++        if off["p50_elapsed_s"] > 0.0:
++            p50_pct = _round6((off["p50_elapsed_s"] - on["p50_elapsed_s"]) / off["p50_elapsed_s"])
++            if p50_pct < min_latency_improvement:
++                blockers.append("latency_not_improved")
++        else:
++            blockers.append("missing_latency_delta")
++
++        tok_gen_delta = _round6(on["avg_tokens_generated"] - off["avg_tokens_generated"])
++        tok_used_delta = _round6(on["avg_tokens_used"] - off["avg_tokens_used"])
++        deleg_tok_delta = _round6(
++            on["avg_delegation_event_tokens"] - off["avg_delegation_event_tokens"]
++        )
++        if deleg_tok_delta > 0.0:
++            blockers.append("delegation_event_tokens_regressed")
++        if off["avg_tokens_used"] > 0.0:
++            tok_overhead_pct = _round6((tok_used_delta / off["avg_tokens_used"]) * 100.0)
++        reactive_calls_delta = _round6(
++            on["avg_reactive_search_read_calls"] - off["avg_reactive_search_read_calls"]
++        )
++        if off["top_up_rate"] is not None and on["top_up_rate"] is not None:
++            top_up_rate_delta = _round6(on["top_up_rate"] - off["top_up_rate"])
++
++        req_scored = min(off["n"], on["n"])
++        if off["quality_scored"] < req_scored or on["quality_scored"] < req_scored:
++            blockers.append("quality_not_scored")
++        else:
++            quality_delta_pp = _round6(
++                ((on["quality_pass_rate"] or 0.0) - (off["quality_pass_rate"] or 0.0)) * 100.0
++            )
++            if on["quality_failures"] > off["quality_failures"]:
++                blockers.append("quality_failures_regressed")
++
++        if off["delegation_failures"] > 0 or on["delegation_failures"] > 0:
++            blockers.append("delegation_failures_present")
++        if off["delegation_success_rate"] is not None and on["delegation_success_rate"] is not None:
++            deleg_succ_delta_pp = _round6(
++                (on["delegation_success_rate"] - off["delegation_success_rate"]) * 100.0
++            )
++    else:
++        blockers.append("missing_arm")
++
++    if not blockers:
++        status = "promote_advisory"
++        recommendation = "deploy attestation clean and DCP-6 A/B improved latency without regressions"
++    elif "deploy_attestation_blocked" in blockers:
++        status = "blocked"
++        recommendation = "clear deploy attestation blockers at host-quiet window before promotion"
++    elif "latency_not_improved" in blockers or "errors_present" in blockers:
++        status = "hold"
++        recommendation = "keep dcp_pre_assembly default-off"
++    else:
++        status = "insufficient"
++        recommendation = "rerun with enough quality-scored rows and complete attestation"
++
++    return {
++        "schema_version": SCHEMA_VERSION,
++        "status": status,
++        "recommendation": recommendation,
++        "blockers": blockers,
++        "arms": arm_stats,
++        "deltas": {
++            "p50_elapsed_pct": p50_pct,
++            "top_up_rate_delta": top_up_rate_delta,
++            "reactive_search_read_calls_delta": reactive_calls_delta,
++            "token_overhead": {
++                "avg_tokens_generated_delta": tok_gen_delta,
++                "avg_tokens_used_delta": tok_used_delta,
++                "avg_delegation_event_tokens_delta": deleg_tok_delta,
++                "token_overhead_pct": tok_overhead_pct,
++                "avg_dcp_seed_tokens_on": on.get("avg_dcp_seed_tokens") if on else None,
++            },
++            "success_deltas": {
++                "quality_delta_pp": quality_delta_pp,
++                "delegation_success_delta_pp": deleg_succ_delta_pp,
++            },
++        },
++    }
++
++
++# ---------------------------------------------------------------------------
++# Read-only On-Disk Audits
++# ---------------------------------------------------------------------------
++
++
++def _read_jsonl_list(path: Path) -> list[dict[str, Any]]:
++    return [
++        json.loads(line)
++        for line in path.read_text(encoding="utf-8").splitlines()
++        if line.strip()
++    ]
++
++
++def _sha256_file(path: Path) -> str:
++    h = hashlib.sha256()
++    with path.open("rb") as fh:
++        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
++            h.update(chunk)
++    return h.hexdigest()
++
++
++def _inspect_kernel_store_readonly(kernel_root: Path = DEFAULT_KERNEL_ROOT) -> dict[str, Any]:
++    """Read-only structural + SHA256SUMS check of production kernel symlinks (no execution)."""
++    prod_root = kernel_root / "production"
++    if not prod_root.is_dir():
++        return {"present": False, "backends": {}}
++    backends: dict[str, Any] = {}
++    server_bins = {
++        "cpu": "llama-server",
++        "gpu": "llama-server",
++        "stt": "whisper-server",
++        "tts": "tts-server",
++    }
++    for backend in ("cpu", "gpu", "stt", "tts"):
++        link = prod_root / backend
++        if not link.exists():
++            backends[backend] = {"exists": False}
++            continue
++        resolved = link.resolve()
++        sums_candidates = [resolved / "SHA256SUMS", resolved.parent / "SHA256SUMS"]
++        sums_file = next((c for c in sums_candidates if c.is_file()), None)
++        bin_name = server_bins[backend]
++        bin_path = resolved / bin_name
++        bin_sha256 = _sha256_file(bin_path) if bin_path.is_file() else None
++        sums_match: bool | None = None
++        if sums_file is not None and bin_sha256 is not None:
++            for line in sums_file.read_text(encoding="utf-8", errors="replace").splitlines():
++                m = re.match(r"^([0-9a-fA-F]{64}) [ *](.+)$", line.strip())
++                if not m:
++                    continue
++                rel = m.group(2).lstrip("./")
++                if rel in (bin_name, f"bin/{bin_name}"):
++                    sums_match = m.group(1).lower() == bin_sha256
++                    break
++        backends[backend] = {
++            "exists": True,
++            "is_symlink": link.is_symlink(),
++            "in_versioned_builds": "/builds/" in str(resolved),
++            "legacy_path_detected": _path_has_legacy_kernel_marker(str(resolved)),
++            "has_sha256sums": sums_file is not None,
++            "server_binary_exists": bin_path.is_file(),
++            "server_binary_sha256": bin_sha256,
++            "sha256sums_match": sums_match,
++        }
++    return {"present": True, "backends": backends}
++
++
++def audit_bep2_dcp6_repo_state(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
++    """Read-only audit of BEP-2 sandbox replay, historical artifacts, and DCP-6-AP state."""
++    sandbox_dir = repo_root / "data" / "bep_sandbox"
++    bep_replay = run_bep2_offline_replay(sandbox_dir=sandbox_dir)
++
++    bep_hist_path = sandbox_dir / "results-abba-loopguard" / "results.jsonl"
++    bep_hist_meta_path = sandbox_dir / "results-abba-loopguard" / "meta.json"
++    bep_hist_gate: dict[str, Any] | None = None
++    if bep_hist_path.is_file():
++        bep_rows = _read_jsonl_list(bep_hist_path)
++        bep_meta = (
++            json.loads(bep_hist_meta_path.read_text(encoding="utf-8"))
++            if bep_hist_meta_path.is_file()
++            else None
++        )
++        bep_hist_gate = evaluate_bep2_ab_gate(bep_rows, meta=bep_meta, min_rows_per_arm=5)
++
++    dcp_j7_root = repo_root / "benchmarks" / "results" / "runs" / "dcp_j7"
++    dcp_live_dir = dcp_j7_root / "20260619T113143Z"
++    dcp_hist_gate: dict[str, Any] | None = None
++    if (dcp_live_dir / "results.jsonl").is_file():
++        dcp_rows = _read_jsonl_list(dcp_live_dir / "results.jsonl")
++        dcp_hist_gate = evaluate_dcp6_ab_gate(dcp_rows, min_rows_per_arm=3)
++
++    # Check runtime_flags.spec.yaml default posture
++    spec_path = repo_root / "orchestration" / "runtime_flags.spec.yaml"
++    flag_posture: dict[str, Any] = {}
++    if spec_path.is_file():
++        loaded = yaml.safe_load(spec_path.read_text(encoding="utf-8")) or {}
++        flags_map = loaded.get("flags") or {}
++        for name in ("batch_edit_mode", "interleaved_edit_rider", "dcp_pre_assembly"):
++            flag_posture[name] = flags_map.get(name, "missing")
++
++    # Read-only check of historical latest.json attestation
++    attest_path = repo_root / "orchestration" / "attestation" / "latest.json"
++    historical_attestation_audit: dict[str, Any] | None = None
++    if attest_path.is_file():
++        raw_att = json.loads(attest_path.read_text(encoding="utf-8"))
++        ff = (raw_att.get("sections") or {}).get("feature_flags") or {}
++        drift = (raw_att.get("sections") or {}).get("drift") or {}
++        summary = raw_att.get("summary") or {}
++        historical_attestation_audit = {
++            "generated_at": raw_att.get("generated_at"),
++            "trigger": raw_att.get("trigger"),
++            "issue_count": summary.get("issue_count"),
++            "feature_flags_status": ff.get("status"),
++            "intent_diff_count": len(ff.get("intent_diffs") or []),
++            "drift_stale_count": len(drift.get("stale_or_error") or []),
++            "is_stale_pre_v10": True,
++        }
++
++    return {
++        "schema_version": SCHEMA_VERSION,
++        "mode": "audit_repo",
++        "read_only": True,
++        "bep2_offline_replay": bep_replay,
++        "bep2_historical_abba_audit": bep_hist_gate,
++        "dcp6_historical_j7_audit": dcp_hist_gate,
++        "runtime_flags_spec_posture": flag_posture,
++        "historical_attestation_audit": historical_attestation_audit,
++        "kernel_store_readonly": _inspect_kernel_store_readonly(),
++    }
++
++
++# ---------------------------------------------------------------------------
++# Self-Test Suite & CLI
++# ---------------------------------------------------------------------------
++
++
++def run_self_test() -> dict[str, Any]:
++    """Run deterministic offline self-tests across all BEP-2 and DCP-6-AP gates."""
++    # 1. BEP-2 arm policy & ABBA sequence
++    abba = build_abba_sequence(2)
++    assert abba == ["off", "on", "on", "off"]
++    good_arm = validate_bep2_arm_config(
++        batch_edit_mode=True,
++        interleaved_edit_rider=False,
++        mode="real",
++        mock_mode=False,
++        real_mode=True,
++        force_mode="repl",
++        host_quiet_confirmed=True,
++        autopilot_running=False,
++        edit_root="/mnt/raid0/llm/scratch/bep_work",
++        repo_root="/mnt/raid0/llm/epyc-orchestrator",
++        turn_trace_enabled=True,
++        pythondontwritebytecode=True,
++        orch_head_before="54ce3d81",
++        orch_head_after="54ce3d81",
++    )
++    assert good_arm["passed"] is True
++
++    bad_arm_mutex = validate_bep2_arm_config(
++        batch_edit_mode=True,
++        interleaved_edit_rider=True,
++        mode="real",
++        mock_mode=True,
++        real_mode=False,
++        force_mode="direct",
++        host_quiet_confirmed=False,
++        autopilot_running=True,
++        edit_root="/mnt/raid0/llm/epyc-orchestrator",
++        repo_root="/mnt/raid0/llm/epyc-orchestrator",
++        turn_trace_enabled=False,
++        pythondontwritebytecode=False,
++        orch_head_before="54ce3d81",
++        orch_head_after="deadbeef",
++    )
++    assert bad_arm_mutex["passed"] is False
++    assert "arm_flags_not_mutually_exclusive" in bad_arm_mutex["blockers"]
++    assert "real_mode_requires_mock_false_and_real_true" in bad_arm_mutex["blockers"]
++    assert "edit_root_equals_repo_root" in bad_arm_mutex["blockers"]
++    assert "orchestrator_checkout_mutated_or_unknown" in bad_arm_mutex["blockers"]
++
++    # 2. Sandbox isolation, REPL AST check, and BEP-5 review policy
++    with tempfile.TemporaryDirectory(prefix="bep2-selftest-") as td:
++        root = Path(td)
++        (root / "src").mkdir()
++        (root / "src" / "mod.py").write_text("def val():\n    return 1\n", encoding="utf-8")
++
++        assert validate_bep2_sandbox_path("../escape.py", root)["allowed"] is False
++        assert validate_bep2_sandbox_path("/etc/passwd", root)["allowed"] is False
++        assert (
++            validate_bep2_sandbox_path("src/mod.py", root, allowed_prefixes=["src"])["allowed"]
++            is True
++        )
++        assert (
++            validate_bep2_sandbox_path("tests/t.py", root, allowed_prefixes=["src"])["allowed"]
++            is False
++        )
++        assert validate_repl_code_write_policy("open('a.py', 'w').write('x')")["allowed"] is False
++        assert (
++            validate_repl_code_write_policy("file_write_safe('a.py', 'x')\nFINAL('done')")["allowed"]
++            is False
++        )
++        assert validate_repl_code_write_policy("file_write_safe('a.py', 'x')")["allowed"] is True
++
++        sha_mod = sha256_text("def val():\n    return 1\n")
++        ps_good = PatchSet(
++            files=[
++                FilePatch(
++                    path="src/mod.py",
++                    operation=EditOperation.MODIFY,
++                    base_content_sha256=sha_mod,
++                    hunks=[Hunk(start_line=2, end_line=2, replacement="    return 2\n")],
++                )
++            ]
++        )
++        # Missing whole_repo_verify -> not promotable (fail-closed)
++        res_unverified = evaluate_bep5_patchset_policy(
++            ps_good, root, allowed_prefixes=["src"], decide=lambda _p, _d: True
++        )
++        assert res_unverified["promotable"] is False
++        assert ReviewFailure.WHOLE_REPO_UNVERIFIED in res_unverified["failure_types"]
++
++        # Failing whole_repo_verify -> rejects all accepted
++        res_whole_fail = evaluate_bep5_patchset_policy(
++            ps_good,
++            root,
++            allowed_prefixes=["src"],
++            decide=lambda _p, _d: True,
++            whole_repo_verify=lambda _sb: False,
++        )
++        assert res_whole_fail["promotable"] is False
++        assert res_whole_fail["accepted_count"] == 0
++
++        # Passing decide + whole_repo_verify -> promotable, live file untouched
++        res_pass = evaluate_bep5_patchset_policy(
++            ps_good,
++            root,
++            allowed_prefixes=["src"],
++            decide=lambda _p, _d: True,
++            whole_repo_verify=lambda _sb: True,
++        )
++        assert res_pass["promotable"] is True
++        assert (root / "src" / "mod.py").read_text(encoding="utf-8") == "def val():\n    return 1\n"
++
++    # 3. BEP-2 offline replay over real data/bep_sandbox corpus
++    bep_replay = run_bep2_offline_replay()
++    assert bep_replay["tasks_total"] == 5
++    assert bep_replay["tasks_passed"] == 5
++    assert bep_replay["verification_pass_rate"] == 1.0
++    assert bep_replay["patch_parse_failure_rate"] == 0.0
++    assert bep_replay["apply_failure_rate"] == 0.0
++
++    # 4. BEP-2 A/B gate positive & negative controls
++    bep_pos_rows = [
++        {"arm": "off", "latency_s": 10.0, "quality_pass": True, "turns": 4}
++        for _ in range(5)
++    ] + [
++        {
++            "arm": "on",
++            "latency_s": 7.5,
++            "quality_pass": True,
++            "turns": 1,
++            "batch_edit_states": {"applied": 1},
++        }
++        for _ in range(5)
++    ]
++    bep_pos = evaluate_bep2_ab_gate(bep_pos_rows, meta={"orch_checkout_unchanged": True})
++    assert bep_pos["decision"] == "proceed_bep3"
++
++    bep_neg_parse_rows = [
++        {"arm": "off", "latency_s": 10.0, "quality_pass": True}
++        for _ in range(5)
++    ] + [
++        {
++            "arm": "on",
++            "latency_s": 7.5,
++            "quality_pass": True,
++            "batch_edit_states": {"malformed": 1, "applied": 9, "absent": 5},
++        }
++        for _ in range(5)
++    ]
++    bep_neg_parse = evaluate_bep2_ab_gate(bep_neg_parse_rows)
++    assert bep_neg_parse["decision"] == "rework"
++    assert "parse_failure_rate_above_threshold" in bep_neg_parse["blockers"]
++
++    # 5. DCP-6-AP deploy attestation positive & negative controls
++    valid_digest = "a" * 64
++    clean_att = evaluate_dcp6_deploy_attestation(
++        {
++            "api_git_sha": "54ce3d81e577",
++            "kernel_store": {
++                "status": "pass",
++                "backends_declared": 2,
++                "backends_resolved": 2,
++                "backends_linkage_proven": 2,
++                "custody_verified": 2,
++                "custody_unattested": 0,
++                "resolved_paths": {
++                    "cpu": "/mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82/bin",
++                    "gpu": "/mnt/raid0/llm/kernels/builds/gpu-20260921-ffc1bac82/bin",
++                },
++                "digests": {"cpu": valid_digest, "gpu": "b" * 64},
++            },
++            "ggml_linkage": {
++                "exit_code": 0,
++                "ggml_libs_inspected": 4,
++                "libggml_base_seen": 1,
++                "outside_tree_count": 0,
++            },
++            "feature_flags": {
++                "min_workers": 6,
++                "workers_seen": 6,
++                "errors": {},
++                "heterogeneous": {},
++                "intent_diffs": [],
++                "env_diffs": [],
++                "dcp_pre_assembly": False,
++            },
++            "eval_instrument": {"missing_files": [], "missing_tool_sentinel_env": []},
++            "host_quiet": {
++                "host_quiet_confirmed": True,
++                "autopilot_running": False,
++                "concurrent_inference_count": 0,
++            },
++            "drift": {"stale_or_error": []},
++        },
++        expected_api_git_sha="54ce3d81e577",
++        expected_kernel_digests={"cpu": valid_digest},
++        require_dcp_flag_state=False,
++    )
++    assert clean_att["passed"] is True
++
++    blocked_att = evaluate_dcp6_deploy_attestation(
++        {
++            "api_git_sha": "27e09a1",
++            "kernel_store": {
++                "status": "fail",
++                "backends_declared": 0,
++                "backends_resolved": 0,
++                "backends_linkage_proven": 0,
++                "custody_verified": 0,
++                "custody_unattested": 1,
++                "resolved_paths": {"cpu": "/mnt/raid0/llm/llama.cpp/build/bin"},
++                "digests": {},
++            },
++            "ggml_linkage": {
++                "exit_code": 2,
++                "ggml_libs_inspected": 0,
++                "libggml_base_seen": 0,
++                "outside_tree_count": 0,
++            },
++            "feature_flags": {
++                "min_workers": 6,
++                "workers_seen": 2,
++                "errors": {"worker-1": "timeout"},
++                "heterogeneous": {"dcp_pre_assembly": {"1": True, "2": False}},
++                "intent_diffs": [{"flag": "dcp_pre_assembly"}],
++                "env_diffs": [{"env": "ORCHESTRATOR_DCP_PRE_ASSEMBLY"}],
++            },
++            "eval_instrument": {"missing_files": [], "missing_tool_sentinel_env": [{"pid": 1}]},
++            "host_quiet": {
++                "host_quiet_confirmed": False,
++                "autopilot_running": True,
++                "concurrent_inference_count": 2,
++            },
++            "drift": {"stale_or_error": ["epyc-orchestrator"]},
++        }
++    )
++    assert blocked_att["passed"] is False
++    for expected_blocker in (
++        "stale_pre_v10_api_sha:27e09a1",
++        "vacuous_kernel_store_check",
++        "legacy_in_tree_or_ik_kernel_path:cpu",
++        "vacuous_ggml_linkage_check",
++        "feature_flag_intent_diffs_present",
++        "missing_AUTOPILOT_TOOL_SENTINELS",
++        "host_not_quiet",
++        "gitnexus_drift_stale_or_error",
++    ):
++        assert expected_blocker in blocked_att["blockers"]
++
++    # 6. DCP-6 bundle replay & A/B gate
++    bundle_res = evaluate_dcp6_bundle_replay(
++        [
++            {
++                "task_id": "t1",
++                "budget": 2000,
++                "bundle_tokens": 1200,
++                "gold_files": ["src/a.py"],
++                "packed_files": ["src/a.py", "src/b.py"],
++                "gold_line_spans": [[10, 20]],
++                "packed_line_spans": [[10, 20]],
++                "missing_hash_count": 0,
++                "edit_site_render_modes": {"src/a.py": "verbatim_ast"},
++            }
++        ]
++    )
++    assert bundle_res["passed"] is True
++
++    dcp_pos_rows = [
++        {
++            "arm": "off",
++            "summary": {
++                "status": 200,
++                "elapsed_s": 25.0,
++                "tokens_used": 1000,
++                "tokens_generated": 300,
++                "delegation_event_tokens": 200,
++                "dcp_seed_status": "disabled",
++                "reactive_search_read_calls": 4,
++                "top_up_observable": True,
++                "top_up_count": 1,
++                "quality_score": 1.0,
++                "quality_pass": True,
++                "delegation_success": True,
++            },
++        }
++        for _ in range(3)
++    ] + [
++        {
++            "arm": "on",
++            "summary": {
++                "status": 200,
++                "elapsed_s": 18.0,
++                "tokens_used": 900,
++                "tokens_generated": 240,
++                "delegation_event_tokens": 150,
++                "dcp_seed_status": "succeeded",
++                "dcp_assembly_ms": 12.5,
++                "dcp_render_ms": 3.5,
++                "dcp_total_ms": 16.0,
++                "dcp_seed_tokens": 350,
++                "reactive_search_read_calls": 1,
++                "top_up_observable": True,
++                "top_up_count": 0,
++                "quality_score": 1.0,
++                "quality_pass": True,
++                "delegation_success": True,
++            },
++        }
++        for _ in range(3)
++    ]
++    dcp_pos = evaluate_dcp6_ab_gate(dcp_pos_rows, deploy_attestation=clean_att)
++    assert dcp_pos["status"] == "promote_advisory"
++    assert dcp_pos["deltas"]["top_up_rate_delta"] == -1.0
++
++    # Parse patchset block round-trip via batch_edit_parse
++    sample_md = (
++        "```patchset\n"
++        + json.dumps(
++            {
++                "files": [
++                    {
++                        "path": "pkg/new.py",
++                        "operation": "create",
++                        "new_content": "X = 1\n",
++                    }
++                ]
++            }
++        )
++        + "\n```\n"
++    )
++    parsed_ps = parse_patchset_from_model_output(sample_md)
++    assert parsed_ps is not None and len(parsed_ps.files) == 1
++
++    # Read-only repo audit
++    repo_audit = audit_bep2_dcp6_repo_state()
++
++    result: dict[str, Any] = {
++        "schema_version": SCHEMA_VERSION,
++        "mode": "self_test",
++        "passed": True,
++        "bep2_checks": {
++            "abba_sequence_reps2": abba,
++            "arm_policy_positive": good_arm["passed"],
++            "arm_policy_negative_blockers": len(bad_arm_mutex["blockers"]),
++            "bep5_unverified_blocked": not res_unverified["promotable"],
++            "bep5_whole_repo_fail_blocked": not res_whole_fail["promotable"],
++            "bep5_pass_promotable": res_pass["promotable"],
++            "bep2_ab_positive_decision": bep_pos["decision"],
++            "bep2_ab_negative_decision": bep_neg_parse["decision"],
++            "bep2_offline_replay": bep_replay,
++        },
++        "dcp6_checks": {
++            "deploy_attestation_positive_passed": clean_att["passed"],
++            "deploy_attestation_negative_blockers": blocked_att["blockers"],
++            "bundle_replay_passed": bundle_res["passed"],
++            "dcp6_ab_positive_status": dcp_pos["status"],
++            "dcp6_ab_positive_deltas": dcp_pos["deltas"],
++        },
++        "repo_audit": repo_audit,
++    }
++    violations = check_json_hygiene(result)
++    assert not violations, f"JSON hygiene violations in self_test: {violations}"
++    result["hygiene_violations"] = violations
++    return result
++
++
++def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
++    path.parent.mkdir(parents=True, exist_ok=True)
++    raw = json.dumps(payload, indent=2, sort_keys=False, allow_nan=False) + "\n"
++    tmp = path.parent / f".{path.name}.tmp.{os.getpid()}"
++    try:
++        tmp.write_text(raw, encoding="utf-8")
++        os.replace(tmp, path)
++    finally:
++        if tmp.exists():
++            tmp.unlink(missing_ok=True)
++
++
++def main(argv: Sequence[str] | None = None) -> int:
++    parser = argparse.ArgumentParser(
++        description="BEP-2 & DCP-6-AP offline policy, sandbox, replay, and attestation gates"
++    )
++    parser.add_argument(
++        "--self-test",
++        action="store_true",
++        help="Run deterministic offline self-tests and emit hygiene-clean JSON.",
++    )
++    parser.add_argument(
++        "--audit-repo",
++        action="store_true",
++        help="Run read-only audit of BEP-2 sandbox and historical DCP-6/attestation artifacts.",
++    )
++    parser.add_argument(
++        "--out",
++        type=Path,
++        default=None,
++        help="Optional output path to atomically write JSON result.",
++    )
++    args = parser.parse_args(argv)
++
++    if not args.self_test and not args.audit_repo:
++        parser.error("Specify --self-test and/or --audit-repo")
++
++    if args.self_test:
++        result = run_self_test()
++    else:
++        result = audit_bep2_dcp6_repo_state()
++
++    violations = check_json_hygiene(result)
++    if violations:
++        print(
++            json.dumps(
++                {
++                    "schema_version": SCHEMA_VERSION,
++                    "error": "JSON hygiene check failed",
++                    "violations": violations,
++                }
++            ),
++            file=sys.stderr,
++        )
++        return 3
++
++    if args.out is not None:
++        _atomic_write_json(args.out, result)
++    print(json.dumps(result, indent=2, allow_nan=False))
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/tests/unit/test_bep2_dcp6_gates.py b/tests/unit/test_bep2_dcp6_gates.py
+new file mode 100644
+index 00000000..57be3ead
+--- /dev/null
++++ b/tests/unit/test_bep2_dcp6_gates.py
+@@ -0,0 +1,785 @@
++"""Unit tests for BEP-2 & DCP-6-AP offline policy, sandbox, replay, and attestation gates."""
++
++from __future__ import annotations
++
++import json
++from pathlib import Path
++import subprocess
++import sys
++
++import pytest
++
++from scripts.autopilot.bep2_dcp6_gates import (
++    SCHEMA_VERSION,
++    AttestationError,
++    InvalidInputError,
++    SandboxIsolationError,
++    audit_bep2_dcp6_repo_state,
++    build_abba_sequence,
++    check_json_hygiene,
++    compute_bep1c_rates,
++    evaluate_bep2_ab_gate,
++    evaluate_bep5_patchset_policy,
++    evaluate_dcp6_ab_gate,
++    evaluate_dcp6_bundle_replay,
++    evaluate_dcp6_deploy_attestation,
++    main,
++    run_bep2_offline_replay,
++    run_self_test,
++    validate_bep2_arm_config,
++    validate_bep2_sandbox_path,
++    validate_repl_code_write_policy,
++)
++from src.batch_edit import EditOperation, FilePatch, Hunk, PatchSet, sha256_text
++from src.batch_edit_review import ReviewFailure
++
++
++def _assert_hygiene_clean(payload: object) -> None:
++    violations = check_json_hygiene(payload)
++    assert violations == [], f"Unexpected JSON hygiene violations: {violations}"
++
++
++def _make_clean_attestation(*, api_sha: str = "54ce3d81e577") -> dict:
++    return {
++        "api_git_sha": api_sha,
++        "kernel_store": {
++            "status": "pass",
++            "backends_declared": 2,
++            "backends_resolved": 2,
++            "backends_linkage_proven": 2,
++            "custody_verified": 2,
++            "custody_unattested": 0,
++            "resolved_paths": {
++                "cpu": "/mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82/bin",
++                "gpu": "/mnt/raid0/llm/kernels/builds/gpu-20260921-ffc1bac82/bin",
++            },
++            "digests": {
++                "cpu": "a" * 64,
++                "gpu": "b" * 64,
++            },
++        },
++        "ggml_linkage": {
++            "exit_code": 0,
++            "ggml_libs_inspected": 4,
++            "libggml_base_seen": 1,
++            "outside_tree_count": 0,
++        },
++        "feature_flags": {
++            "min_workers": 6,
++            "workers_seen": 6,
++            "errors": {},
++            "heterogeneous": {},
++            "intent_diffs": [],
++            "env_diffs": [],
++            "dcp_pre_assembly": False,
++        },
++        "eval_instrument": {
++            "missing_files": [],
++            "missing_tool_sentinel_env": [],
++        },
++        "host_quiet": {
++            "host_quiet_confirmed": True,
++            "autopilot_running": False,
++            "concurrent_inference_count": 0,
++        },
++        "drift": {"stale_or_error": []},
++    }
++
++
++def _make_bep2_rows(
++    *,
++    off_lat: float = 10.0,
++    on_lat: float = 8.5,
++    off_pass: list[bool] | None = None,
++    on_pass: list[bool] | None = None,
++    on_states: dict[str, int] | None = None,
++) -> list[dict]:
++    off_q = off_pass if off_pass is not None else [True] * 5
++    on_q = on_pass if on_pass is not None else [True] * 5
++    states = on_states if on_states is not None else {"applied": 1}
++    rows: list[dict] = []
++    for idx, qp in enumerate(off_q):
++        rows.append(
++            {
++                "arm": "off",
++                "block": idx,
++                "latency_s": off_lat,
++                "quality_pass": qp,
++                "turns": 4,
++            }
++        )
++    for idx, qp in enumerate(on_q):
++        rows.append(
++            {
++                "arm": "on",
++                "block": idx,
++                "latency_s": on_lat,
++                "quality_pass": qp,
++                "turns": 1,
++                "batch_edit_states": dict(states) if idx == 0 else {},
++            }
++        )
++    return rows
++
++
++def _make_dcp6_rows(
++    *,
++    n: int = 3,
++    off_lat: float = 20.0,
++    on_lat: float = 17.5,
++    top_up_observable: bool = True,
++    quality_scored: bool = True,
++    on_quality_pass: bool = True,
++    on_deleg_tokens: int = 120,
++    off_deleg_tokens: int = 150,
++    on_deleg_success: bool = True,
++) -> list[dict]:
++    rows: list[dict] = []
++    for _ in range(n):
++        rows.append(
++            {
++                "arm": "off",
++                "summary": {
++                    "status": 200,
++                    "elapsed_s": off_lat,
++                    "tokens_used": 1000,
++                    "tokens_generated": 300,
++                    "delegation_event_tokens": off_deleg_tokens,
++                    "dcp_seed_status": "disabled",
++                    "reactive_search_read_calls": 4,
++                    "top_up_observable": top_up_observable,
++                    "top_up_count": 1 if top_up_observable else None,
++                    "quality_score": 1.0 if quality_scored else None,
++                    "quality_pass": True if quality_scored else None,
++                    "delegation_success": True,
++                },
++            }
++        )
++        rows.append(
++            {
++                "arm": "on",
++                "summary": {
++                    "status": 200,
++                    "elapsed_s": on_lat,
++                    "tokens_used": 950,
++                    "tokens_generated": 260,
++                    "delegation_event_tokens": on_deleg_tokens,
++                    "dcp_seed_status": "succeeded",
++                    "dcp_assembly_ms": 11.25,
++                    "dcp_render_ms": 2.75,
++                    "dcp_total_ms": 14.0,
++                    "dcp_seed_tokens": 320,
++                    "reactive_search_read_calls": 1,
++                    "top_up_observable": top_up_observable,
++                    "top_up_count": 0 if top_up_observable else None,
++                    "quality_score": (1.0 if on_quality_pass else 0.0) if quality_scored else None,
++                    "quality_pass": on_quality_pass if quality_scored else None,
++                    "delegation_success": on_deleg_success,
++                },
++            }
++        )
++    return rows
++
++
++# ---------------------------------------------------------------------------
++# BEP-2 Policy, Sandbox Isolation & Replay Tests
++# ---------------------------------------------------------------------------
++
++
++def test_abba_sequence_and_invalid_reps() -> None:
++    assert build_abba_sequence(1) == ["off", "on"]
++    assert build_abba_sequence(2) == ["off", "on", "on", "off"]
++    for bad in (0, -1, True, "2"):
++        with pytest.raises(InvalidInputError):
++            build_abba_sequence(bad)  # type: ignore[arg-type]
++
++
++def test_bep2_arm_config_positive_and_negative_controls(tmp_path: Path) -> None:
++    repo = tmp_path / "repo"
++    scratch = tmp_path / "scratch"
++    repo.mkdir()
++    scratch.mkdir()
++
++    ok_on = validate_bep2_arm_config(
++        batch_edit_mode=True,
++        interleaved_edit_rider=False,
++        mode="real",
++        mock_mode=False,
++        real_mode=True,
++        force_mode="repl",
++        host_quiet_confirmed=True,
++        autopilot_running=False,
++        edit_root=scratch,
++        repo_root=repo,
++        turn_trace_enabled=True,
++        pythondontwritebytecode=True,
++        orch_head_before="54ce3d81",
++        orch_head_after="54ce3d81",
++    )
++    assert ok_on["passed"] is True
++    assert ok_on["arm"] == "on"
++
++    ok_stub_off = validate_bep2_arm_config(
++        batch_edit_mode=False,
++        interleaved_edit_rider=True,
++        mode="stub",
++        mock_mode=True,
++        real_mode=False,
++        force_mode="repl",
++    )
++    assert ok_stub_off["passed"] is True
++    assert ok_stub_off["arm"] == "off"
++
++    # Negative controls: mutual exclusion, direct mode, mock_mode=True in real, checkout mutation
++    bad = validate_bep2_arm_config(
++        batch_edit_mode=True,
++        interleaved_edit_rider=True,
++        mode="real",
++        mock_mode=True,
++        real_mode=False,
++        force_mode="direct",
++        host_quiet_confirmed=False,
++        autopilot_running=True,
++        edit_root=repo,
++        repo_root=repo,
++        turn_trace_enabled=False,
++        pythondontwritebytecode=False,
++        orch_head_before="abc1234",
++        orch_head_after="def5678",
++    )
++    assert bad["passed"] is False
++    for blocker in (
++        "arm_flags_not_mutually_exclusive",
++        "force_mode_must_be_repl_got:direct",
++        "real_mode_requires_mock_false_and_real_true",
++        "missing_host_quiet_confirmed",
++        "autopilot_running_conflict",
++        "edit_root_equals_repo_root",
++        "missing_bep_turn_trace",
++        "missing_pythondontwritebytecode",
++        "orchestrator_checkout_mutated_or_unknown",
++    ):
++        assert blocker in bad["blockers"]
++
++    with pytest.raises(InvalidInputError):
++        validate_bep2_arm_config(
++            batch_edit_mode=True,
++            interleaved_edit_rider=False,
++            mode="invalid",
++            mock_mode=False,
++            real_mode=True,
++            force_mode="repl",
++        )
++
++
++def test_bep2_sandbox_path_and_symlink_escape(tmp_path: Path) -> None:
++    edit_root = tmp_path / "edit_root"
++    outside = tmp_path / "outside"
++    edit_root.mkdir()
++    outside.mkdir()
++    (edit_root / "src").mkdir()
++    (edit_root / "src" / "ok.py").write_text("x = 1\n", encoding="utf-8")
++    (edit_root / "link_out").symlink_to(outside)
++
++    assert validate_bep2_sandbox_path("src/ok.py", edit_root)["allowed"] is True
++    assert (
++        validate_bep2_sandbox_path("src/ok.py", edit_root, allowed_prefixes=["src"])["allowed"]
++        is True
++    )
++    assert (
++        validate_bep2_sandbox_path("tests/t.py", edit_root, allowed_prefixes=["src"])["allowed"]
++        is False
++    )
++    assert validate_bep2_sandbox_path("../outside/evil.py", edit_root)["allowed"] is False
++    assert validate_bep2_sandbox_path("/etc/passwd", edit_root)["allowed"] is False
++    assert validate_bep2_sandbox_path("link_out/evil.py", edit_root)["allowed"] is False
++    assert validate_bep2_sandbox_path("a\\b.py", edit_root)["allowed"] is False
++    assert validate_bep2_sandbox_path("", edit_root)["allowed"] is False
++
++
++def test_repl_code_write_policy_ast_guards() -> None:
++    assert validate_repl_code_write_policy('file_write_safe("a.py", "X = 1\\n")')["allowed"] is True
++
++    open_res = validate_repl_code_write_policy('open("a.py", "w").write("X = 1\\n")')
++    assert open_res["allowed"] is False
++    assert "forbidden_open_call" in open_res["violations"]
++
++    collision_res = validate_repl_code_write_policy(
++        'file_write_safe("a.py", "X = 1\\n")\nFINAL("done")'
++    )
++    assert collision_res["allowed"] is False
++    assert "file_write_safe_and_final_same_turn" in collision_res["violations"]
++
++    assert validate_repl_code_write_policy("def broken(:")["allowed"] is False
++    assert validate_repl_code_write_policy("")["allowed"] is False
++
++
++def test_bep5_patchset_policy_controls(tmp_path: Path) -> None:
++    (tmp_path / "src").mkdir()
++    orig = "def f():\n    return 1\n"
++    (tmp_path / "src" / "a.py").write_text(orig, encoding="utf-8")
++    (tmp_path / "src" / "b.py").write_text("x = 1\n", encoding="utf-8")
++    sha_a = sha256_text(orig)
++    sha_b = sha256_text("x = 1\n")
++
++    # 1. Out-of-scope rejected before staging
++    ps_oos = PatchSet(
++        files=[
++            FilePatch(
++                path="scripts/bad.py",
++                operation=EditOperation.CREATE,
++                new_content="y = 1\n",
++            )
++        ]
++    )
++    r_oos = evaluate_bep5_patchset_policy(
++        ps_oos,
++        tmp_path,
++        allowed_prefixes=["src"],
++        decide=lambda _p, _d: True,
++        whole_repo_verify=lambda _sb: True,
++    )
++    assert r_oos["promotable"] is False
++    assert ReviewFailure.OUT_OF_SCOPE in r_oos["failure_types"]
++
++    # 2. Stale base hash rejected without rebasing
++    ps_stale = PatchSet(
++        files=[
++            FilePatch(
++                path="src/a.py",
++                operation=EditOperation.MODIFY,
++                base_content_sha256="0" * 64,
++                hunks=[Hunk(start_line=2, end_line=2, replacement="    return 2\n")],
++            )
++        ]
++    )
++    r_stale = evaluate_bep5_patchset_policy(
++        ps_stale,
++        tmp_path,
++        allowed_prefixes=["src"],
++        decide=lambda _p, _d: True,
++        whole_repo_verify=lambda _sb: True,
++    )
++    assert r_stale["promotable"] is False
++    assert r_stale["files"][0]["reason"] == "stale_base"
++
++    # 3. Under-evidenced omitted_context_paths blocked
++    ps_under = PatchSet(
++        files=[
++            FilePatch(
++                path="src/a.py",
++                operation=EditOperation.MODIFY,
++                base_content_sha256=sha_a,
++                hunks=[Hunk(start_line=2, end_line=2, replacement="    return 2\n")],
++            )
++        ],
++        omitted_context_paths=["src/a.py"],
++    )
++    r_under = evaluate_bep5_patchset_policy(
++        ps_under,
++        tmp_path,
++        allowed_prefixes=["src"],
++        decide=lambda _p, _d: True,
++        whole_repo_verify=lambda _sb: True,
++    )
++    assert r_under["promotable"] is False
++    assert r_under["files"][0]["reason"] == "under_evidenced"
++
++    # 4. No decide -> fail closed
++    ps_valid = PatchSet(
++        files=[
++            FilePatch(
++                path="src/a.py",
++                operation=EditOperation.MODIFY,
++                base_content_sha256=sha_a,
++                hunks=[Hunk(start_line=2, end_line=2, replacement="    return 2\n")],
++            ),
++            FilePatch(
++                path="src/b.py",
++                operation=EditOperation.MODIFY,
++                base_content_sha256=sha_b,
++                hunks=[Hunk(start_line=1, end_line=1, replacement="x = 2\n")],
++                depends_on=["src/a.py"],
++            ),
++        ]
++    )
++    r_nodecide = evaluate_bep5_patchset_policy(
++        ps_valid,
++        tmp_path,
++        allowed_prefixes=["src"],
++        decide=None,
++        whole_repo_verify=lambda _sb: True,
++    )
++    assert r_nodecide["promotable"] is False
++    assert r_nodecide["accepted_count"] == 0
++
++    # 5. Dependency rejection cascade when src/a.py is rejected
++    r_dep = evaluate_bep5_patchset_policy(
++        ps_valid,
++        tmp_path,
++        allowed_prefixes=["src"],
++        decide=lambda p, _d: p != "src/a.py",
++        whole_repo_verify=lambda _sb: True,
++    )
++    assert r_dep["promotable"] is False
++    assert r_dep["files"][1]["reason"] == ReviewFailure.DEPENDENCY_REJECTED
++
++    # 6. Missing whole_repo_verify -> not promotable
++    r_unver = evaluate_bep5_patchset_policy(
++        ps_valid,
++        tmp_path,
++        allowed_prefixes=["src"],
++        decide=lambda _p, _d: True,
++        whole_repo_verify=None,
++    )
++    assert r_unver["promotable"] is False
++    assert ReviewFailure.WHOLE_REPO_UNVERIFIED in r_unver["failure_types"]
++
++    # 7. Failing whole_repo_verify -> rejects all accepted
++    r_wfail = evaluate_bep5_patchset_policy(
++        ps_valid,
++        tmp_path,
++        allowed_prefixes=["src"],
++        decide=lambda _p, _d: True,
++        whole_repo_verify=lambda _sb: False,
++    )
++    assert r_wfail["promotable"] is False
++    assert r_wfail["accepted_count"] == 0
++
++    # 8. Passing all checks -> promotable, live files untouched
++    r_ok = evaluate_bep5_patchset_policy(
++        ps_valid,
++        tmp_path,
++        allowed_prefixes=["src"],
++        decide=lambda _p, _d: True,
++        whole_repo_verify=lambda _sb: True,
++    )
++    assert r_ok["promotable"] is True
++    assert r_ok["accepted_count"] == 2
++    assert (tmp_path / "src" / "a.py").read_text(encoding="utf-8") == orig
++    _assert_hygiene_clean(r_ok)
++
++
++def test_bep2_offline_replay_real_corpus_and_negatives() -> None:
++    res = run_bep2_offline_replay()
++    assert res["tasks_total"] == 5
++    assert res["tasks_passed"] == 5
++    assert res["verification_pass_rate"] == 1.0
++    assert res["patch_parse_failure_rate"] == 0.0
++    assert res["apply_failure_rate"] == 0.0
++    assert res["timing_ms"]["total_apply_ms"] > 0.0
++    _assert_hygiene_clean(res)
++
++    # Negative: missing solution & failing verifier
++    neg = run_bep2_offline_replay(
++        tasks=[
++            {"id": "t_missing", "files": {"a.py": "x = 1\n"}, "verifier_cmd": "true"},
++            {"id": "t_fail", "files": {"a.py": "x = 1\n"}, "verifier_cmd": "false"},
++        ],
++        solutions_by_id={"t_fail": {"id": "t_fail", "write": {"a.py": "x = 2\n"}, "delete": []}},
++        verify_fn=lambda _root, _cmd: False,
++    )
++    assert neg["tasks_passed"] == 0
++    assert neg["patch_parse_failure_rate"] == 0.5
++    assert neg["apply_failure_rate"] == 1.0
++
++    # Negative: unsafe task path traversal
++    with pytest.raises(SandboxIsolationError):
++        run_bep2_offline_replay(
++            tasks=[{"id": "t_bad", "files": {"../leak.py": "x = 1\n"}, "verifier_cmd": "true"}],
++            solutions_by_id={"t_bad": {"id": "t_bad", "write": {}, "delete": []}},
++        )
++
++
++def test_bep1c_rates_and_bep2_ab_gate_boundaries() -> None:
++    rates = compute_bep1c_rates({"absent": 10, "malformed": 1, "applied": 19})
++    assert rates["absent_count"] == 10
++    assert rates["patchset_attempts"] == 20
++    assert rates["parse_failure_rate"] == 0.05
++    assert rates["apply_failure_rate"] == 0.0
++
++    # Exact threshold pass: 15% latency reduction, 0pp quality, 5% parse, 0% apply
++    pos = evaluate_bep2_ab_gate(
++        _make_bep2_rows(
++            off_lat=10.0,
++            on_lat=8.5,
++            on_states={"absent": 5, "malformed": 1, "applied": 19},
++        ),
++        meta={"orch_checkout_unchanged": True},
++    )
++    assert pos["decision"] == "proceed_bep3"
++    assert pos["blockers"] == []
++    _assert_hygiene_clean(pos)
++
++    # Just below 15% latency reduction -> hold_or_retire
++    slow = evaluate_bep2_ab_gate(
++        _make_bep2_rows(off_lat=10.0, on_lat=8.51, on_states={"applied": 5})
++    )
++    assert slow["decision"] == "hold_or_retire"
++    assert "latency_reduction_below_threshold" in slow["blockers"]
++
++    # Quality regression > 1pp -> hold_or_retire
++    qreg = evaluate_bep2_ab_gate(
++        _make_bep2_rows(
++            off_lat=10.0,
++            on_lat=7.0,
++            off_pass=[True] * 5,
++            on_pass=[True, True, True, True, False],
++            on_states={"applied": 5},
++        )
++    )
++    assert qreg["decision"] == "hold_or_retire"
++    assert "quality_delta_below_threshold" in qreg["blockers"]
++
++    # Parse failure > 5% -> rework
++    pfail = evaluate_bep2_ab_gate(
++        _make_bep2_rows(on_states={"malformed": 2, "applied": 18})
++    )
++    assert pfail["decision"] == "rework"
++    assert "parse_failure_rate_above_threshold" in pfail["blockers"]
++
++    # Apply failure > 2% -> rework
++    afail = evaluate_bep2_ab_gate(
++        _make_bep2_rows(on_states={"apply_failed": 1, "applied": 19})
++    )
++    assert afail["decision"] == "rework"
++    assert "apply_failure_rate_above_threshold" in afail["blockers"]
++
++    # Absent-only telemetry (no patchset attempts) -> insufficient (not 0% parse error!)
++    absent_only = evaluate_bep2_ab_gate(_make_bep2_rows(on_states={"absent": 5}))
++    assert absent_only["decision"] == "insufficient"
++    assert "missing_patchset_telemetry" in absent_only["blockers"]
++
++    # Non-finite rejection
++    with pytest.raises(InvalidInputError):
++        evaluate_bep2_ab_gate([{"arm": "off", "latency_s": float("nan"), "quality_pass": True}])
++
++
++# ---------------------------------------------------------------------------
++# DCP-6-AP Deploy Attestation, Bundle Replay & A/B Gate Tests
++# ---------------------------------------------------------------------------
++
++
++def test_dcp6_deploy_attestation_positive_and_negative_controls() -> None:
++    att = _make_clean_attestation()
++    res = evaluate_dcp6_deploy_attestation(
++        att,
++        expected_api_git_sha="54ce3d81e577",
++        expected_kernel_digests={"cpu": "a" * 64, "gpu": "b" * 64},
++        require_dcp_flag_state=False,
++    )
++    assert res["passed"] is True
++    assert res["status"] == "clean"
++    assert res["blockers"] == []
++    _assert_hygiene_clean(res)
++
++    # Stale pre-v10 SHA
++    stale = _make_clean_attestation(api_sha="27e09a1")
++    r_stale = evaluate_dcp6_deploy_attestation(stale)
++    assert r_stale["passed"] is False
++    assert "stale_pre_v10_api_sha:27e09a1" in r_stale["blockers"]
++
++    # API SHA mismatch
++    r_mismatch = evaluate_dcp6_deploy_attestation(att, expected_api_git_sha="deadbeef")
++    assert "api_git_sha_mismatch" in r_mismatch["blockers"]
++
++    # Legacy in-tree / ik_llama paths & digest mismatch
++    bad_ks = _make_clean_attestation()
++    bad_ks["kernel_store"]["resolved_paths"]["cpu"] = "/mnt/raid0/llm/llama.cpp/build/bin"
++    bad_ks["kernel_store"]["resolved_paths"]["gpu"] = "/mnt/raid0/llm/ik_llama.cpp/build"
++    r_ks = evaluate_dcp6_deploy_attestation(
++        bad_ks, expected_kernel_digests={"cpu": "f" * 64}
++    )
++    assert "legacy_in_tree_or_ik_kernel_path:cpu" in r_ks["blockers"]
++    assert "legacy_in_tree_or_ik_kernel_path:gpu" in r_ks["blockers"]
++    assert "kernel_digest_mismatch:cpu" in r_ks["blockers"]
++
++    # Vacuous ggml check (exit code 2) and outside tree (exit code 1)
++    bad_ggml = _make_clean_attestation()
++    bad_ggml["ggml_linkage"] = {
++        "exit_code": 2,
++        "ggml_libs_inspected": 0,
++        "libggml_base_seen": 0,
++        "outside_tree_count": 0,
++    }
++    r_ggml = evaluate_dcp6_deploy_attestation(bad_ggml)
++    assert "vacuous_ggml_linkage_check" in r_ggml["blockers"]
++
++    outside_ggml = _make_clean_attestation()
++    outside_ggml["ggml_linkage"]["exit_code"] = 1
++    outside_ggml["ggml_linkage"]["outside_tree_count"] = 2
++    r_out = evaluate_dcp6_deploy_attestation(outside_ggml)
++    assert "ggml_linkage_failed_rc_1" in r_out["blockers"]
++    assert "ggml_libs_resolve_outside_tree" in r_out["blockers"]
++
++    # Intent diffs, heterogeneity, sentinel missing, non-quiet host, stale gitnexus
++    bad_ff = _make_clean_attestation()
++    bad_ff["feature_flags"]["intent_diffs"] = [{"flag": "dcp_pre_assembly"}]
++    bad_ff["feature_flags"]["heterogeneous"] = {"dcp_pre_assembly": {"1": True, "2": False}}
++    bad_ff["feature_flags"]["workers_seen"] = 4
++    bad_ff["eval_instrument"]["missing_tool_sentinel_env"] = [{"pid": 1}]
++    bad_ff["host_quiet"]["host_quiet_confirmed"] = False
++    bad_ff["host_quiet"]["autopilot_running"] = True
++    bad_ff["host_quiet"]["concurrent_inference_count"] = 1
++    bad_ff["drift"]["stale_or_error"] = ["epyc-orchestrator"]
++    r_ff = evaluate_dcp6_deploy_attestation(bad_ff, require_dcp_flag_state=True)
++    for b in (
++        "too_few_api_workers_sampled",
++        "heterogeneous_feature_flags",
++        "feature_flag_intent_diffs_present",
++        "dcp_pre_assembly_flag_mismatch",
++        "missing_AUTOPILOT_TOOL_SENTINELS",
++        "host_not_quiet",
++        "autopilot_running_conflict",
++        "concurrent_inference_active",
++        "gitnexus_drift_stale_or_error",
++    ):
++        assert b in r_ff["blockers"]
++
++    with pytest.raises(AttestationError):
++        evaluate_dcp6_deploy_attestation({"api_git_sha": "not-hex!"})
++
++
++def test_dcp6_bundle_replay_and_dcp11_verbatim_guard() -> None:
++    good = evaluate_dcp6_bundle_replay(
++        [
++            {
++                "task_id": "t1",
++                "budget": 2000,
++                "bundle_tokens": 1500,
++                "gold_files": ["src/a.py"],
++                "packed_files": ["src/a.py"],
++                "gold_line_spans": [[1, 10]],
++                "packed_line_spans": [[1, 10]],
++                "missing_hash_count": 0,
++                "edit_site_render_modes": {"src/a.py": "verbatim_ast"},
++            }
++        ]
++    )
++    assert good["passed"] is True
++
++    bad = evaluate_dcp6_bundle_replay(
++        [
++            {
++                "task_id": "t2",
++                "budget": 500,
++                "bundle_tokens": 700,
++                "gold_files": ["src/a.py", "src/b.py"],
++                "packed_files": ["src/a.py"],
++                "gold_line_spans": [[1, 10], [20, 30]],
++                "packed_line_spans": [[1, 10]],
++                "missing_hash_count": 1,
++                "edit_site_render_modes": {"src/a.py": "codemap_only"},
++            }
++        ]
++    )
++    assert bad["passed"] is False
++    assert bad["budget_overruns"] == 1
++    assert bad["total_missing_hashes"] == 1
++    assert bad["verbatim_downgrades"] == 1
++
++
++def test_dcp6_ab_gate_topup_token_overhead_and_success_deltas() -> None:
++    clean_att = evaluate_dcp6_deploy_attestation(_make_clean_attestation())
++    pos = evaluate_dcp6_ab_gate(_make_dcp6_rows(), deploy_attestation=clean_att)
++    assert pos["status"] == "promote_advisory"
++    assert pos["blockers"] == []
++    assert pos["deltas"]["p50_elapsed_pct"] == 0.125
++    assert pos["deltas"]["top_up_rate_delta"] == -1.0
++    assert pos["deltas"]["reactive_search_read_calls_delta"] == -3.0
++    assert pos["deltas"]["token_overhead"]["avg_tokens_used_delta"] == -50.0
++    assert pos["deltas"]["success_deltas"]["quality_delta_pp"] == 0.0
++    _assert_hygiene_clean(pos)
++
++    # Checkpoint #55 non-observable top_up_count -> top_up_rate stays None
++    unobs = evaluate_dcp6_ab_gate(
++        _make_dcp6_rows(top_up_observable=False), deploy_attestation=clean_att
++    )
++    assert unobs["arms"]["off"]["top_up_rate"] is None
++    assert unobs["arms"]["on"]["top_up_rate"] is None
++    assert unobs["deltas"]["top_up_rate_delta"] is None
++
++    # Blocked deploy attestation overrides even strong A/B deltas
++    blocked_att = evaluate_dcp6_deploy_attestation(_make_clean_attestation(api_sha="27e09a1"))
++    att_blk = evaluate_dcp6_ab_gate(_make_dcp6_rows(), deploy_attestation=blocked_att)
++    assert att_blk["status"] == "blocked"
++    assert "deploy_attestation_blocked" in att_blk["blockers"]
++
++    # Hold on latency regression
++    hold = evaluate_dcp6_ab_gate(_make_dcp6_rows(off_lat=20.0, on_lat=25.0))
++    assert hold["status"] == "hold"
++    assert "latency_not_improved" in hold["blockers"]
++
++    # Insufficient on missing quality scores
++    insuff = evaluate_dcp6_ab_gate(_make_dcp6_rows(quality_scored=False))
++    assert insuff["status"] == "insufficient"
++    assert "quality_not_scored" in insuff["blockers"]
++
++    # Regressions in quality, delegation tokens, delegation failures
++    reg = evaluate_dcp6_ab_gate(
++        _make_dcp6_rows(
++            on_quality_pass=False,
++            on_deleg_tokens=200,
++            off_deleg_tokens=100,
++            on_deleg_success=False,
++        )
++    )
++    assert "quality_failures_regressed" in reg["blockers"]
++    assert "delegation_event_tokens_regressed" in reg["blockers"]
++    assert "delegation_failures_present" in reg["blockers"]
++
++    with pytest.raises(InvalidInputError):
++        evaluate_dcp6_ab_gate(
++            [{"arm": "on", "summary": {"elapsed_s": 1.0, "dcp_seed_status": "bogus"}}]
++        )
++
++
++# ---------------------------------------------------------------------------
++# Hygiene, Repo Audit & CLI Tests
++# ---------------------------------------------------------------------------
++
++
++def test_json_hygiene_rejects_pii_tmp_belief_and_long_floats() -> None:
++    # Construct 14-digit token and /tmp/ string dynamically so source stays clean
++    acct = "1234567" + "8901234"
++    tmp_str = "/" + "tmp" + "/leak.json"
++    belief_str = "[" + "belief: clm_1]"
++    assert "contains_12_to_19_digit_token" in check_json_hygiene({"acct": acct})
++    assert "contains_/tmp/_path" in check_json_hygiene({"path": tmp_str})
++    assert "contains_vidya_belief_tag" in check_json_hygiene({"note": belief_str})
++    assert "contains_float_gt6_decimals" in check_json_hygiene({"val": 0.1234567})
++    assert "non_finite_json" in check_json_hygiene({"val": float("nan")})[0]
++
++
++def test_repo_audit_self_test_and_cli(tmp_path: Path) -> None:
++    audit = audit_bep2_dcp6_repo_state()
++    assert audit["read_only"] is True
++    assert audit["bep2_offline_replay"]["tasks_passed"] == 5
++    assert audit["runtime_flags_spec_posture"]["batch_edit_mode"] == "baseline"
++    assert audit["runtime_flags_spec_posture"]["dcp_pre_assembly"] == "baseline"
++    _assert_hygiene_clean(audit)
++
++    st = run_self_test()
++    assert st["schema_version"] == SCHEMA_VERSION
++    assert st["passed"] is True
++    assert st["hygiene_violations"] == []
++    _assert_hygiene_clean(st)
++
++    out_path = tmp_path / "gates_self_test.json"
++    rc = main(["--self-test", "--out", str(out_path)])
++    assert rc == 0
++    written = json.loads(out_path.read_text(encoding="utf-8"))
++    assert written["passed"] is True
++    _assert_hygiene_clean(written)
++
++    # Subprocess CLI --audit-repo smoke
++    proc = subprocess.run(
++        [sys.executable, "scripts/autopilot/bep2_dcp6_gates.py", "--audit-repo"],
++        capture_output=True,
++        text=True,
++        check=False,
++    )
++    assert proc.returncode == 0
++    parsed = json.loads(proc.stdout)
++    assert parsed["mode"] == "audit_repo"
++    _assert_hygiene_clean(parsed)
+-- 
+2.56.0
+

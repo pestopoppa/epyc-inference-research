@@ -1,0 +1,393 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "BEP2-DCP6-GATES-NONINF",
+  "date_utc": "2026-12-01T20:10:28Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_source": "handoffs/active/autopilot-program.md:544-556",
+  "box_ids": [
+    "BEP-2",
+    "DCP-6-AP"
+  ],
+  "task_class": "non-inference",
+  "live_llama_server_launched": false,
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "pushed": false,
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-bep2-dcp6-20261201",
+  "branch": "feat/dec01-bep2-dcp6",
+  "base_commit_sha": "54ce3d81e5775999efc903edf81370b20a340512",
+  "commit_sha": "e5a9c95127a470068e822d52151fc8c3754f2d58",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_bep2_dcp6.patch",
+  "patch_sha256": "dca29a8bebdea62ce21bd87453fd0e82234ede56c16cffc853ca420cdb69cbfd",
+  "touched_files": [
+    {
+      "path": "scripts/autopilot/bep2_dcp6_gates.py",
+      "sha256": "fc7ea0098ba32e9fa5740721866514f378b1c00397cacdf90892bd4fa53e663a",
+      "lines": 1886
+    },
+    {
+      "path": "tests/unit/test_bep2_dcp6_gates.py",
+      "sha256": "f87aaac3e5bb25a7d67ea00c2586e58024c801f49ced283a73126c012b33f201",
+      "lines": 785
+    }
+  ],
+  "disjointness_untouched": [
+    "scripts/autopilot/ap55_arm_guard.py",
+    "scripts/autopilot/dgm_provenance.py",
+    "scripts/autopilot/seq_shinka_bandit.py",
+    "src/routing/",
+    "scripts/audit/",
+    "src/features.py",
+    "orchestration/runtime_flags.spec.yaml",
+    "src/tools/",
+    "src/security/",
+    "scripts/coordination/",
+    "src/typed_decisions/gguf_graft.py"
+  ],
+  "verification": {
+    "ruff_check": "All checks passed! (0 errors)",
+    "pytest_command": "PYTHONPATH=. /workspace/repos/epyc-orchestrator/.venv/bin/python -m pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_bep2_dcp6_gates.py",
+    "pytest_passed": 12,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "pytest_serial": true,
+    "gate_schema": "epyc.bep2_dcp6_gates.v1"
+  },
+  "done_when_audit": {
+    "bep2_offline_replay_5_of_5_passed": true,
+    "bep2_arm_mutual_exclusion_and_repl_force_mode_enforced": true,
+    "bep2_sandbox_path_and_bep5_whole_repo_verify_enforced": true,
+    "bep2_bep1c_absent_vs_malformed_separation": true,
+    "bep2_ab_thresholds_checked": {
+      "min_latency_reduction": 0.15,
+      "min_quality_delta_pp": -1.0,
+      "max_parse_failure_rate": 0.05,
+      "max_apply_failure_rate": 0.02
+    },
+    "dcp6_deploy_attestation_checks_api_sha_kernel_store_ggml_flags_host_quiet": true,
+    "dcp6_non_vacuity_ggml_and_kernel_store_enforced": true,
+    "dcp6_stale_prev10_shas_and_legacy_kernel_paths_rejected": true,
+    "dcp6_records_top_up_rate_token_overhead_and_success_deltas": true,
+    "dcp6_honest_null_top_up_when_unobservable": true,
+    "inference_half_remains_open_pending_host_quiet_window": true
+  },
+  "self_test": {
+    "schema_version": "epyc.bep2_dcp6_gates.v1",
+    "mode": "self_test",
+    "passed": true,
+    "bep2_checks": {
+      "abba_sequence_reps2": [
+        "off",
+        "on",
+        "on",
+        "off"
+      ],
+      "arm_policy_positive": true,
+      "arm_policy_negative_blockers": 9,
+      "bep5_unverified_blocked": true,
+      "bep5_whole_repo_fail_blocked": true,
+      "bep5_pass_promotable": true,
+      "bep2_ab_positive_decision": "proceed_bep3",
+      "bep2_ab_negative_decision": "rework",
+      "bep2_offline_replay": {
+        "schema_version": "epyc.bep2_dcp6_gates.v1",
+        "mode": "bep2_offline_replay",
+        "tasks_total": 5,
+        "tasks_passed": 5,
+        "verification_pass_rate": 1.0,
+        "patch_parse_failure_rate": 0.0,
+        "apply_failure_rate": 0.0,
+        "timing_ms": {
+          "total_apply_ms": 55.687357,
+          "total_verify_ms": 43.436873,
+          "p50_apply_ms": 10.709314,
+          "p95_apply_ms": 12.712241,
+          "p50_verify_ms": 8.666566,
+          "apply_share_of_total_pct": 56.179359
+        },
+        "tasks": [
+          {
+            "task_id": "t1_create_util",
+            "kind": "create",
+            "passed": true,
+            "promoted": true,
+            "files_patched": 1,
+            "apply_ms": 10.320378,
+            "verify_ms": 7.987777
+          },
+          {
+            "task_id": "t2_add_and_use",
+            "kind": "multi_file_modify_dependency",
+            "passed": true,
+            "promoted": true,
+            "files_patched": 2,
+            "apply_ms": 11.663006,
+            "verify_ms": 8.235861
+          },
+          {
+            "task_id": "t3_method_and_caller",
+            "kind": "multi_file_modify_dependency",
+            "passed": true,
+            "promoted": true,
+            "files_patched": 1,
+            "apply_ms": 10.282418,
+            "verify_ms": 9.634019
+          },
+          {
+            "task_id": "t4_rename_module",
+            "kind": "rename_and_update_import",
+            "passed": true,
+            "promoted": true,
+            "files_patched": 3,
+            "apply_ms": 12.712241,
+            "verify_ms": 8.666566
+          },
+          {
+            "task_id": "t5_bugfix",
+            "kind": "single_file_modify",
+            "passed": true,
+            "promoted": true,
+            "files_patched": 1,
+            "apply_ms": 10.709314,
+            "verify_ms": 8.91265
+          }
+        ]
+      }
+    },
+    "dcp6_checks": {
+      "deploy_attestation_positive_passed": true,
+      "deploy_attestation_negative_blockers": [
+        "stale_pre_v10_api_sha:27e09a1",
+        "kernel_store_status_not_pass:fail",
+        "vacuous_kernel_store_check",
+        "kernel_store_custody_incomplete",
+        "legacy_in_tree_or_ik_kernel_path:cpu",
+        "non_store_kernel_path:cpu",
+        "missing_kernel_store_digests",
+        "vacuous_ggml_linkage_check",
+        "too_few_api_workers_sampled",
+        "feature_flag_endpoint_errors",
+        "heterogeneous_feature_flags",
+        "feature_flag_intent_diffs_present",
+        "feature_flag_env_diffs_present",
+        "missing_AUTOPILOT_TOOL_SENTINELS",
+        "host_not_quiet",
+        "autopilot_running_conflict",
+        "concurrent_inference_active",
+        "gitnexus_drift_stale_or_error"
+      ],
+      "bundle_replay_passed": true,
+      "dcp6_ab_positive_status": "promote_advisory",
+      "dcp6_ab_positive_deltas": {
+        "p50_elapsed_pct": 0.28,
+        "top_up_rate_delta": -1.0,
+        "reactive_search_read_calls_delta": -3.0,
+        "token_overhead": {
+          "avg_tokens_generated_delta": -60.0,
+          "avg_tokens_used_delta": -100.0,
+          "avg_delegation_event_tokens_delta": -50.0,
+          "token_overhead_pct": -10.0,
+          "avg_dcp_seed_tokens_on": 350.0
+        },
+        "success_deltas": {
+          "quality_delta_pp": 0.0,
+          "delegation_success_delta_pp": 0.0
+        }
+      }
+    },
+    "repo_audit": {
+      "schema_version": "epyc.bep2_dcp6_gates.v1",
+      "mode": "audit_repo",
+      "read_only": true,
+      "bep2_offline_replay": {
+        "schema_version": "epyc.bep2_dcp6_gates.v1",
+        "mode": "bep2_offline_replay",
+        "tasks_total": 5,
+        "tasks_passed": 5,
+        "verification_pass_rate": 1.0,
+        "patch_parse_failure_rate": 0.0,
+        "apply_failure_rate": 0.0,
+        "timing_ms": {
+          "total_apply_ms": 56.068693,
+          "total_verify_ms": 40.904267,
+          "p50_apply_ms": 10.599722,
+          "p95_apply_ms": 12.946754,
+          "p50_verify_ms": 8.026807,
+          "apply_share_of_total_pct": 57.818894
+        },
+        "tasks": [
+          {
+            "task_id": "t1_create_util",
+            "kind": "create",
+            "passed": true,
+            "promoted": true,
+            "files_patched": 1,
+            "apply_ms": 10.502511,
+            "verify_ms": 8.026807
+          },
+          {
+            "task_id": "t2_add_and_use",
+            "kind": "multi_file_modify_dependency",
+            "passed": true,
+            "promoted": true,
+            "files_patched": 2,
+            "apply_ms": 11.623066,
+            "verify_ms": 8.145799
+          },
+          {
+            "task_id": "t3_method_and_caller",
+            "kind": "multi_file_modify_dependency",
+            "passed": true,
+            "promoted": true,
+            "files_patched": 1,
+            "apply_ms": 10.599722,
+            "verify_ms": 8.905239
+          },
+          {
+            "task_id": "t4_rename_module",
+            "kind": "rename_and_update_import",
+            "passed": true,
+            "promoted": true,
+            "files_patched": 3,
+            "apply_ms": 12.946754,
+            "verify_ms": 7.869496
+          },
+          {
+            "task_id": "t5_bugfix",
+            "kind": "single_file_modify",
+            "passed": true,
+            "promoted": true,
+            "files_patched": 1,
+            "apply_ms": 10.39664,
+            "verify_ms": 7.956926
+          }
+        ]
+      },
+      "bep2_historical_abba_audit": null,
+      "dcp6_historical_j7_audit": {
+        "schema_version": "epyc.bep2_dcp6_gates.v1",
+        "status": "hold",
+        "recommendation": "keep dcp_pre_assembly default-off",
+        "blockers": [
+          "latency_not_improved",
+          "quality_not_scored"
+        ],
+        "arms": {
+          "off": {
+            "n": 3,
+            "p50_elapsed_s": 20.219,
+            "avg_tokens_generated": 352.0,
+            "avg_tokens_used": 352.0,
+            "avg_delegation_event_tokens": 166.333333,
+            "avg_reactive_search_read_calls": 0.0,
+            "avg_dcp_seed_tokens": 0.0,
+            "avg_dcp_total_ms": 0.0,
+            "top_up_observable": false,
+            "top_up_rate": null,
+            "mean_top_up_count": null,
+            "quality_scored": 0,
+            "quality_passes": 0,
+            "quality_failures": 0,
+            "quality_pass_rate": null,
+            "delegation_successes": 3,
+            "delegation_failures": 0,
+            "delegation_success_rate": 1.0,
+            "errors": 0
+          },
+          "on": {
+            "n": 3,
+            "p50_elapsed_s": 32.628,
+            "avg_tokens_generated": 247.333333,
+            "avg_tokens_used": 247.333333,
+            "avg_delegation_event_tokens": 0.0,
+            "avg_reactive_search_read_calls": 0.0,
+            "avg_dcp_seed_tokens": 0.0,
+            "avg_dcp_total_ms": 0.0,
+            "top_up_observable": false,
+            "top_up_rate": null,
+            "mean_top_up_count": null,
+            "quality_scored": 0,
+            "quality_passes": 0,
+            "quality_failures": 0,
+            "quality_pass_rate": null,
+            "delegation_successes": 3,
+            "delegation_failures": 0,
+            "delegation_success_rate": 1.0,
+            "errors": 0
+          }
+        },
+        "deltas": {
+          "p50_elapsed_pct": -0.61373,
+          "top_up_rate_delta": null,
+          "reactive_search_read_calls_delta": 0.0,
+          "token_overhead": {
+            "avg_tokens_generated_delta": -104.666667,
+            "avg_tokens_used_delta": -104.666667,
+            "avg_delegation_event_tokens_delta": -166.333333,
+            "token_overhead_pct": -29.734849,
+            "avg_dcp_seed_tokens_on": 0.0
+          },
+          "success_deltas": {
+            "quality_delta_pp": null,
+            "delegation_success_delta_pp": 0.0
+          }
+        }
+      },
+      "runtime_flags_spec_posture": {
+        "batch_edit_mode": "baseline",
+        "interleaved_edit_rider": "baseline",
+        "dcp_pre_assembly": "baseline"
+      },
+      "historical_attestation_audit": null,
+      "kernel_store_readonly": {
+        "present": true,
+        "backends": {
+          "cpu": {
+            "exists": true,
+            "is_symlink": true,
+            "in_versioned_builds": true,
+            "legacy_path_detected": false,
+            "has_sha256sums": true,
+            "server_binary_exists": true,
+            "server_binary_sha256": "4483bcfc92c5c3bb0005df31e1c668cb565d49f7b40ba94f4df5a126cbbb648c",
+            "sha256sums_match": true
+          },
+          "gpu": {
+            "exists": true,
+            "is_symlink": true,
+            "in_versioned_builds": true,
+            "legacy_path_detected": false,
+            "has_sha256sums": true,
+            "server_binary_exists": true,
+            "server_binary_sha256": "2b49713f0e3c022132393bf302dab954a1e2c1974b91c28d01ce2d192abdfa7b",
+            "sha256sums_match": true
+          },
+          "stt": {
+            "exists": true,
+            "is_symlink": true,
+            "in_versioned_builds": false,
+            "legacy_path_detected": false,
+            "has_sha256sums": false,
+            "server_binary_exists": true,
+            "server_binary_sha256": "82aa8b569b7c8ee031f7a8bba6b21425b760654ea05e1d99991067d5d9bd9c7b",
+            "sha256sums_match": null
+          },
+          "tts": {
+            "exists": true,
+            "is_symlink": true,
+            "in_versioned_builds": false,
+            "legacy_path_detected": false,
+            "has_sha256sums": false,
+            "server_binary_exists": true,
+            "server_binary_sha256": "369fc2f1de88e41f4459e1f56c0e962035e20984acf0ea2d4678f602232ff654",
+            "sha256sums_match": null
+          }
+        }
+      }
+    },
+    "hygiene_violations": []
+  }
+}
