@@ -1,0 +1,388 @@
+{
+  "schema": "epyc.tu_hr_1_audit.v1",
+  "task_id": "TU-HR-1",
+  "handoff": "/workspace/handoffs/active/benchmark-suites.md",
+  "handoff_lines": "673-682",
+  "timestamp_utc": "2026-12-01T12:12:00Z",
+  "mode": "read_only_source_and_trace_audit",
+  "zero_gpu_zero_inference": true,
+  "commits": {
+    "epyc-orchestrator": "907040b27c9b98f34f907aba3131b8095d572278",
+    "epyc-inference-research": "d83f48f59d4331e5b786956873d18edb5370659a"
+  },
+  "report_path": "/workspace/repos/epyc-inference-research/docs/reports/tu-hr-1-tool-call-rendering-audit-20261201.md",
+  "feature_flag_defaults": {
+    "source": "/workspace/repos/epyc-orchestrator/src/features.py",
+    "thinking_roles_chat_lane": {"default": false, "lines": "284,951"},
+    "tool_call_parse_error_retry": {"default": false, "lines": "363,1061"},
+    "tool_call_arg_leak_guard": {"default": false, "lines": "364,1062"},
+    "tool_selector": {"default": false, "lines": "416,1066"},
+    "codemode_prompt_v2": {"default": false, "lines": "432,1082"},
+    "codemode_stubs": {"default": false, "lines": "433,1083"}
+  },
+  "served_roles": [
+    {
+      "role": "frontdoor",
+      "host_role": "frontdoor",
+      "ports": [8070, 8080, 8180],
+      "model_id": "Qwen3.6-35B-A3B-MTP-Q8_0",
+      "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "architecture": "qwen35moe",
+      "launch_flags": [
+        "--jinja",
+        "--reasoning off",
+        "--chat-template-file /mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+        "--flash-attn on",
+        "-ctk q8_0 -ctv q8_0",
+        "--spec-type draft-mtp --spec-draft-n-max 4 --draft-p-min 0.75"
+      ],
+      "chat_template_kwargs": {"preserve_thinking": true, "enable_thinking": false},
+      "api_route": {
+        "client_tool_mode": "/v1/chat/completions",
+        "repl_and_chat_mode": "/v1/chat/completions",
+        "routing_source": "static_chat_completions_roles (src/chat_completions_roles.py:49-69)"
+      },
+      "tools_forwarding": {
+        "v1_x_tool_mode_client": "verbatim (llama_server.py:990-996; narrowed only if ORCHESTRATOR_TOOL_SELECTOR is on)",
+        "v1_default_repl": "flattened via _format_native_tools_for_repl into CALL('tool', ...) house prompt (openai_compat.py:461-499)",
+        "chat_endpoint": "caller tools ignored (chat.py:248-257); house REPL tool_registry.yaml"
+      },
+      "parser_authority": {
+        "client_tool_mode": "llama-server chat.cpp + native_tool_parse.detect_loss (Hermes JSON only; XML uninspected)",
+        "repl_mode": "orchestrator Python AST REPLEnvironment (CALL/TOOL)"
+      },
+      "template_authority": "overridden_epyc_built_terse_v1",
+      "served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "upstream_template_sha256": "e84f32a23fdda27689f868aa4a1a5621f41133e51a48d7f3efcbea2839574259",
+      "upstream_ref": "Qwen/Qwen3.6-35B-A3B",
+      "verified_identity": true
+    },
+    {
+      "role": "worker_general",
+      "host_role": "frontdoor",
+      "ports": [8070, 8080, 8180],
+      "model_id": "Qwen3.6-35B-A3B-MTP-Q8_0",
+      "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "architecture": "qwen35moe",
+      "launch_flags": ["inherits frontdoor :8070/:8080/:8180 (--jinja, --reasoning off, --chat-template-file 1443ea9ab4bb...jinja)"],
+      "chat_template_kwargs": {"enable_thinking": false},
+      "api_route": {"client_tool_mode": "/v1/chat/completions", "repl_and_chat_mode": "/v1/chat/completions"},
+      "tools_forwarding": {
+        "v1_x_tool_mode_client": "verbatim",
+        "v1_default_repl": "flattened into CALL(...) house prompt",
+        "chat_endpoint": "ignored; house REPL"
+      },
+      "parser_authority": {"client_tool_mode": "llama-server chat.cpp", "repl_mode": "Python AST REPLEnvironment"},
+      "template_authority": "overridden_epyc_built_terse_v1",
+      "served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "verified_identity": true
+    },
+    {
+      "role": "worker_explore",
+      "host_role": "frontdoor",
+      "ports": [8070, 8080, 8180],
+      "model_id": "Qwen3.6-35B-A3B-MTP-Q8_0",
+      "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "architecture": "qwen35moe",
+      "launch_flags": ["inherits frontdoor :8070/:8080/:8180"],
+      "api_route": {"client_tool_mode": "/v1/chat/completions", "repl_and_chat_mode": "/v1/chat/completions"},
+      "tools_forwarding": {"v1_x_tool_mode_client": "verbatim", "v1_default_repl": "flattened into CALL(...)", "chat_endpoint": "ignored; house REPL"},
+      "parser_authority": {"client_tool_mode": "llama-server chat.cpp", "repl_mode": "Python AST REPLEnvironment"},
+      "template_authority": "overridden_epyc_built_terse_v1",
+      "served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "verified_identity": true
+    },
+    {
+      "role": "worker_math",
+      "host_role": "frontdoor",
+      "ports": [8070, 8080, 8180],
+      "model_id": "Qwen3.6-35B-A3B-MTP-Q8_0",
+      "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "architecture": "qwen35moe",
+      "launch_flags": ["inherits frontdoor :8070/:8080/:8180"],
+      "api_route": {"client_tool_mode": "/v1/chat/completions", "repl_and_chat_mode": "/v1/chat/completions"},
+      "tools_forwarding": {"v1_x_tool_mode_client": "verbatim", "v1_default_repl": "flattened into CALL(...)", "chat_endpoint": "ignored; house REPL"},
+      "parser_authority": {"client_tool_mode": "llama-server chat.cpp", "repl_mode": "Python AST REPLEnvironment"},
+      "template_authority": "overridden_epyc_built_terse_v1",
+      "served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "verified_identity": true
+    },
+    {
+      "role": "worker_summarize",
+      "host_role": "frontdoor",
+      "ports": [8070, 8080, 8180],
+      "model_id": "Qwen3.6-35B-A3B-MTP-Q8_0",
+      "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "architecture": "qwen35moe",
+      "launch_flags": ["inherits frontdoor :8070/:8080/:8180"],
+      "api_route": {"client_tool_mode": "/v1/chat/completions", "repl_and_chat_mode": "/v1/chat/completions"},
+      "tools_forwarding": {"v1_x_tool_mode_client": "verbatim", "v1_default_repl": "flattened into CALL(...)", "chat_endpoint": "ignored; house REPL"},
+      "parser_authority": {"client_tool_mode": "llama-server chat.cpp", "repl_mode": "Python AST REPLEnvironment"},
+      "template_authority": "overridden_epyc_built_terse_v1",
+      "served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "verified_identity": true
+    },
+    {
+      "role": "toolrunner",
+      "host_role": "frontdoor",
+      "ports": [8070, 8080, 8180],
+      "model_id": "Qwen3.6-35B-A3B-MTP-Q8_0",
+      "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "architecture": "qwen35moe",
+      "launch_flags": ["inherits frontdoor :8070/:8080/:8180"],
+      "api_route": {"client_tool_mode": "/v1/chat/completions", "repl_and_chat_mode": "/v1/chat/completions"},
+      "tools_forwarding": {"v1_x_tool_mode_client": "verbatim", "v1_default_repl": "flattened into CALL(...)", "chat_endpoint": "ignored; house REPL"},
+      "parser_authority": {"client_tool_mode": "llama-server chat.cpp", "repl_mode": "Python AST REPLEnvironment"},
+      "template_authority": "overridden_epyc_built_terse_v1",
+      "served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "verified_identity": true
+    },
+    {
+      "role": "worker",
+      "host_role": "frontdoor",
+      "ports": [8070],
+      "model_id": "Qwen3.6-35B-A3B-MTP-Q8_0",
+      "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "architecture": "qwen35moe",
+      "launch_flags": ["alias_of frontdoor (:8070); note: stack_priors.yaml worker record compiles chat_template_file=None, served_template_sha256=None"],
+      "chat_template_kwargs": {"enable_thinking": false},
+      "api_route": {"client_tool_mode": "/v1/chat/completions", "repl_and_chat_mode": "/v1/chat/completions"},
+      "tools_forwarding": {"v1_x_tool_mode_client": "verbatim", "v1_default_repl": "flattened into CALL(...)", "chat_endpoint": "ignored; house REPL"},
+      "parser_authority": {"client_tool_mode": "llama-server chat.cpp", "repl_mode": "Python AST REPLEnvironment"},
+      "template_authority": "overridden_epyc_built_terse_v1 (inherited from :8070 host; unpinned on worker prior key)",
+      "served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "verified_identity": true
+    },
+    {
+      "role": "architect_critic",
+      "host_role": "architect_critic",
+      "ports": [8083],
+      "model_id": "Qwen3.8-27B-Q8_0",
+      "model_path": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+      "architecture": "qwen35",
+      "launch_flags": [
+        "--jinja",
+        "--chat-template-file /mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+        "--device ROCm0 -ngl all -fa on -b 512 -ub 512 -ctk q8_0 -ctv q8_0 --kv-unified --no-cache-idle-slots --ctx-checkpoints 32",
+        "--spec-type draft-dflash --spec-draft-n-max 7",
+        "(no --reasoning flag)"
+      ],
+      "chat_template_kwargs": {"preserve_thinking": true, "enable_thinking": true, "reasoning_effort": "medium"},
+      "api_route": {
+        "client_tool_mode": "/v1/chat/completions (forced by _chat_payload in llama_server.py:566)",
+        "repl_and_chat_mode": "/completion when thinking_roles_chat_lane=False (default); /v1/chat/completions when True",
+        "routing_source": "thinking_chat_lane_roles (src/chat_completions_roles.py:176-195)"
+      },
+      "tools_forwarding": {
+        "v1_x_tool_mode_client": "verbatim",
+        "v1_default_repl": "flattened into CALL(...) + client-side _TEMPLATE_QWEN_CHATML on /completion",
+        "chat_endpoint": "ignored; client-side _TEMPLATE_QWEN_CHATML on /completion"
+      },
+      "parser_authority": {"client_tool_mode": "llama-server chat.cpp", "repl_mode": "Python AST REPLEnvironment"},
+      "template_authority": "overridden_epyc_built_terse_v1 (client mode); orchestrator_chatml_fallback (/completion default)",
+      "served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "upstream_template_sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041",
+      "upstream_ref": "Qwen/Qwen3.8-27B",
+      "verified_identity": true
+    },
+    {
+      "role": "coder_escalation",
+      "host_role": "architect_critic",
+      "ports": [8083],
+      "model_id": "Qwen3.8-27B-Q8_0",
+      "model_path": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+      "architecture": "qwen35",
+      "launch_flags": ["alias_of architect_critic (:8083)"],
+      "chat_template_kwargs": {"enable_thinking": true, "reasoning_effort": "medium"},
+      "api_route": {
+        "client_tool_mode": "/v1/chat/completions",
+        "repl_and_chat_mode": "/completion (thinking_roles_chat_lane=False default)"
+      },
+      "tools_forwarding": {
+        "v1_x_tool_mode_client": "verbatim",
+        "v1_default_repl": "flattened into CALL(...) + _TEMPLATE_QWEN_CHATML on /completion",
+        "chat_endpoint": "ignored; _TEMPLATE_QWEN_CHATML on /completion"
+      },
+      "parser_authority": {"client_tool_mode": "llama-server chat.cpp", "repl_mode": "Python AST REPLEnvironment"},
+      "template_authority": "overridden_epyc_built_terse_v1 (client mode); orchestrator_chatml_fallback (/completion default)",
+      "served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "verified_identity": true
+    },
+    {
+      "role": "ingest_long_context",
+      "host_role": "architect_critic",
+      "ports": [8083],
+      "model_id": "Qwen3.8-27B-Q8_0",
+      "model_path": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+      "architecture": "qwen35",
+      "launch_flags": ["alias_of architect_critic (:8083)"],
+      "chat_template_kwargs": {"enable_thinking": true, "reasoning_effort": "medium"},
+      "api_route": {
+        "client_tool_mode": "/v1/chat/completions",
+        "repl_and_chat_mode": "/completion (thinking_roles_chat_lane=False default)"
+      },
+      "tools_forwarding": {
+        "v1_x_tool_mode_client": "verbatim",
+        "v1_default_repl": "flattened into CALL(...) + _TEMPLATE_QWEN_CHATML on /completion",
+        "chat_endpoint": "ignored; _TEMPLATE_QWEN_CHATML on /completion"
+      },
+      "parser_authority": {"client_tool_mode": "llama-server chat.cpp", "repl_mode": "Python AST REPLEnvironment"},
+      "template_authority": "overridden_epyc_built_terse_v1 (client mode); orchestrator_chatml_fallback (/completion default)",
+      "served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "verified_identity": true
+    },
+    {
+      "role": "architect_general",
+      "host_role": "architect_general",
+      "ports": [8074],
+      "model_id": "Qwen3.8-Flash-Next-UD-IQ4_XS",
+      "model_path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+      "architecture": "qwen4exp",
+      "launch_flags": [
+        "--jinja",
+        "--reasoning off",
+        "--flash-attn on --mlock --no-mmap --ctx-checkpoints 32",
+        "--spec-type draft-mtp --spec-draft-n-max 4 --draft-p-min 0.5",
+        "(no --chat-template-file)"
+      ],
+      "chat_template_kwargs": {"preserve_thinking": true, "enable_thinking": false},
+      "api_route": {
+        "client_tool_mode": "/v1/chat/completions",
+        "repl_and_chat_mode": "/v1/chat/completions (static_chat_completions_roles)"
+      },
+      "tools_forwarding": {
+        "v1_x_tool_mode_client": "verbatim",
+        "v1_default_repl": "flattened into CALL(...) house prompt",
+        "chat_endpoint": "ignored; house REPL"
+      },
+      "parser_authority": {"client_tool_mode": "llama-server chat.cpp", "repl_mode": "Python AST REPLEnvironment"},
+      "template_authority": "gguf_embedded_unsloth_patched_not_stock",
+      "served_template_sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce",
+      "upstream_template_sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041",
+      "upstream_ref": "Qwen/Qwen3.8-Flash-Next",
+      "verified_identity": true
+    },
+    {
+      "role": "worker_vision",
+      "host_role": "worker_vision",
+      "ports": [8086],
+      "model_id": "Qwen3-VL-30B-A3B-Instruct",
+      "model_path": "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+      "architecture": "qwen3vlmoe",
+      "launch_flags": [
+        "--mmproj .../mmproj-Qwen3-VL-30B-A3B-Instruct-F16.gguf",
+        "-np 1 -c 16384 --flash-attn on -ctk q8_0 -ctv q8_0 --image-min-tokens 1024 --cache-ram 0",
+        "(NO --jinja, stack_priors.py:2587 compiles jinja=false)"
+      ],
+      "chat_template_kwargs": null,
+      "api_route": {
+        "client_tool_mode": "REFUSED HTTP 400 for image inputs (openai_compat.py:1627-1631)",
+        "vision_route": "direct httpx POST to :8086/v1/chat/completions (chat_vision.py:434,701)"
+      },
+      "tools_forwarding": {
+        "direct_vl": "none",
+        "vision_react": "flattened VISION_TOOL_DESCRIPTIONS into text prompt 'Action: tool_name(...)' (chat_vision.py:645-687)"
+      },
+      "parser_authority": "orchestrator regex r'(\\w+)\\((.*)\\)$' (chat_vision.py:553)",
+      "template_authority": "UNVERIFIED",
+      "served_template_sha256": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4",
+      "upstream_template_sha256": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4",
+      "upstream_ref": "Qwen/Qwen3-VL-30B-A3B-Instruct",
+      "verified_identity": false,
+      "unverified_reason": "server_mode pins vendor-identical GGUF template 3636d0f0bd6b, but _build_vision_command never passes --jinja and stack_priors compiles jinja=false"
+    },
+    {
+      "role": "vision_escalation",
+      "host_role": "worker_vision",
+      "ports": [8086],
+      "model_id": "Qwen3-VL-30B-A3B-Instruct",
+      "model_path": "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+      "architecture": "qwen3vlmoe",
+      "launch_flags": ["alias_of worker_vision (:8086); NO --jinja"],
+      "api_route": {"vision_route": "direct httpx POST to :8086/v1/chat/completions (chat_vision.py)"},
+      "tools_forwarding": {"vision_react": "flattened Action: text prompt"},
+      "parser_authority": "orchestrator regex (chat_vision.py:553)",
+      "template_authority": "UNVERIFIED",
+      "verified_identity": false,
+      "unverified_reason": "alias of worker_vision launched without --jinja"
+    },
+    {
+      "role": "dev",
+      "host_role": "dev",
+      "ports": [],
+      "model_id": "Qwen2.5-Coder-0.5B-Instruct-Q8_0",
+      "model_path": "/mnt/raid0/llm/models/Qwen2.5-Coder-0.5B-Instruct-Q8_0.gguf",
+      "architecture": "qwen2",
+      "launch_flags": ["-np 4 -c 4096 -t 16 --flash-attn on (NO --jinja, NO --chat-template-file)"],
+      "api_route": {"default": "/completion with _TEMPLATE_QWEN_CHATML"},
+      "tools_forwarding": {"native": "unsupported without --jinja"},
+      "parser_authority": "REPL / raw completion",
+      "template_authority": "UNVERIFIED",
+      "verified_identity": false,
+      "unverified_reason": "dev-only launcher branch omits --jinja and template pins"
+    }
+  ],
+  "unserved_or_retired_families": [
+    {
+      "family": "gemma4",
+      "status": "retired_and_deleted_20260923",
+      "template_authority": "UNVERIFIED",
+      "evidence": "epyc-orchestrator/orchestration/model_registry.yaml:551-558, 2845, 3525"
+    },
+    {
+      "family": "qwen2.5_workers",
+      "status": "retired_or_disabled (worker_pool.enabled=false; 32B deleted 2026-11-02; only 0.5B draft and dev remain)",
+      "template_authority": "UNVERIFIED",
+      "evidence": "epyc-orchestrator/orchestration/model_registry.yaml:285-367, 3152, 3957"
+    },
+    {
+      "family": "glm_5_2",
+      "status": "research_only_not_served_in_orchestrator",
+      "template_authority": "UNVERIFIED",
+      "evidence": "absent from epyc-orchestrator/orchestration/model_registry.yaml server_mode"
+    },
+    {
+      "family": "deepseek",
+      "status": "research_only_or_deleted_or_draft_only",
+      "template_authority": "UNVERIFIED",
+      "evidence": "epyc-orchestrator/orchestration/model_registry.yaml:773-777; absent from server_mode"
+    },
+    {
+      "family": "inkling",
+      "status": "research_only_not_served_in_orchestrator",
+      "template_authority": "UNVERIFIED",
+      "evidence": "absent from epyc-orchestrator/orchestration/model_registry.yaml; research artifact INK2-PORT-2D.json:116"
+    }
+  ],
+  "trace_and_log_scan": {
+    "dispatch_jsonl": {
+      "path": "/workspace/repos/epyc-orchestrator/logs/dispatch/dispatch.jsonl",
+      "records_scanned": 739,
+      "native_tool_parse_loss_count": 60,
+      "attribution": "all 60 on http://test:8080 (unit test fixture runs 2026-12-01T07:07Z..07:22Z)"
+    },
+    "tool_call_audit_jsonl": {
+      "path": "/workspace/repos/epyc-orchestrator/logs/tool_call_audit.jsonl",
+      "records_scanned": 526,
+      "error_count": 0
+    },
+    "seeding_diagnostics_jsonl": {
+      "path": "/workspace/repos/epyc-orchestrator/logs/seeding_diagnostics.jsonl",
+      "records_scanned": 3187,
+      "anomaly_counts": {
+        "repl_no_tools": 690,
+        "format_violation": 104,
+        "tool_discovery_missing": 81,
+        "function_repr_leak": 5,
+        "malformed_delegation": 2,
+        "delegation_format_error": 1,
+        "think_tag_leak": 1
+      },
+      "schema_shift_unknown_tool_hits": 0
+    },
+    "research_logs_and_results": {
+      "status": "no_live_schema_shift_traces_found",
+      "notes": "GoTo(...)/GoToLocation(...)/goto_dresser() appear only as problem-statement examples in handoffs and intake_index.yaml"
+    }
+  }
+}

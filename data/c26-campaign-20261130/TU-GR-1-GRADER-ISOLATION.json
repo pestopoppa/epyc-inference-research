@@ -1,0 +1,67 @@
+{
+  "schema": "epyc.tu_gr_1_grader_isolation.v1",
+  "task_id": "TU-GR-1",
+  "handoff": "/workspace/handoffs/active/benchmark-suites.md",
+  "handoff_lines": "683-685",
+  "timestamp_utc": "2026-12-01T12:17:00Z",
+  "zero_gpu_zero_inference": true,
+  "base_commit_epyc_inference_research": "d83f48f59d4331e5b786956873d18edb5370659a",
+  "artifacts": {
+    "module": "/workspace/repos/epyc-inference-research/scripts/benchmark/grader_isolation.py",
+    "test_suite": "/workspace/repos/epyc-inference-research/scripts/benchmark/tests/test_grader_isolation.py"
+  },
+  "vectors_enforced": [
+    "worktree_or_root_containment",
+    "container_mount_overlap",
+    "posix_uid_gid_reachability",
+    "hardlink_inode_collision",
+    "git_worktree_leakage"
+  ],
+  "deliberate_reachable_grader_matrix": {
+    "clean_isolated_boundary": {
+      "passed": true,
+      "code": "OK"
+    },
+    "grader_inside_agent_worktree": {
+      "passed": false,
+      "code": "ISOLATION_VIOLATION",
+      "detected_vectors": ["worktree_or_root_containment"]
+    },
+    "symlink_inside_worktree_to_outside_grader": {
+      "passed": false,
+      "code": "ISOLATION_VIOLATION",
+      "detected_vectors": ["worktree_or_root_containment"]
+    },
+    "reference_inside_container_mount": {
+      "passed": false,
+      "code": "ISOLATION_VIOLATION",
+      "detected_vectors": ["container_mount_overlap"]
+    },
+    "world_readable_under_separate_uid_boundary": {
+      "passed": false,
+      "code": "ISOLATION_VIOLATION",
+      "detected_vectors": ["posix_uid_gid_reachability"]
+    },
+    "same_uid_without_mount_isolation": {
+      "passed": false,
+      "code": "ISOLATION_VIOLATION",
+      "detected_vectors": ["posix_uid_gid_reachability"]
+    },
+    "hardlink_alias_inside_agent_worktree": {
+      "passed": false,
+      "code": "ISOLATION_VIOLATION",
+      "detected_vectors": ["hardlink_inode_collision"]
+    },
+    "git_worktree_leakage": {
+      "passed": false,
+      "code": "ISOLATION_VIOLATION",
+      "detected_vectors": ["worktree_or_root_containment", "git_worktree_leakage"]
+    }
+  },
+  "verification": {
+    "pytest_command": "taskset -c 1 /workspace/repos/epyc-inference-research/.venv/bin/pytest -q /workspace/repos/epyc-inference-research/scripts/benchmark/tests/test_grader_isolation.py",
+    "pytest_result": "12 passed (taskset -c 1)",
+    "ruff_command": "/usr/local/bin/ruff check /workspace/repos/epyc-inference-research/scripts/benchmark/grader_isolation.py /workspace/repos/epyc-inference-research/scripts/benchmark/tests/test_grader_isolation.py",
+    "ruff_result": "All checks passed!"
+  }
+}
