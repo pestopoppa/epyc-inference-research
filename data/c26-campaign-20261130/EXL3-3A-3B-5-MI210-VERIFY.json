@@ -1,0 +1,620 @@
+{
+  "schema": "epyc.non_inference_receipt.v1",
+  "receipt_id": "EXL3-3A-3B-5-MI210-VERIFY",
+  "campaign": "c26-campaign-20261130",
+  "task_ids": [
+    "EXL3-3a",
+    "EXL3-3b",
+    "EXL3-5"
+  ],
+  "handoff_ref": "/workspace/handoffs/active/quantization-and-low-bit.md#L64-L80",
+  "date_utc": "2026-12-01T11:58:11.802743+00:00",
+  "inference_executed": false,
+  "gpu_execution": true,
+  "git": {
+    "repo": "epyc-inference-research",
+    "head_sha": "9a9b89a14ff4f1136853fc863884881d58cb8ccb",
+    "exl3_gfx90a_dirty": false,
+    "exl3_gfx90a_status": []
+  },
+  "authority": {
+    "mode": "inference_owner",
+    "holder": "inference",
+    "task_id": "EXL3-3A-3B-5-MI210-VERIFY",
+    "campaign_id": "owner:inference:EXL3-3A-3B-5-MI210-VERIFY",
+    "physical_claim_provider": "autokernel.resource.device_claim.gpu_device_claim",
+    "config_path": "/workspace/coordination/session-bus/config.yaml",
+    "config_sha256": "b9862cfe494ff51c19b5c4d7297103d5d73b991852407e483202c18530f88711",
+    "role_policy_path": "/workspace/agents/inference-main.md",
+    "role_policy_sha256": "b343743a2f6e08c5690f467c8fc770d84a9f86f0bb96a77d198aacc102400bc7"
+  },
+  "preflight_rocm_smi_showpids": {
+    "returncode": 0,
+    "stdout": "============================ ROCm System Management Interface ============================\n===================================== KFD Processes ======================================\nNo KFD PIDs currently running\n==========================================================================================\n================================== End of ROCm SMI Log ===================================",
+    "stderr": "",
+    "kfd_proc_pids": [],
+    "kfd_pids_observed": false
+  },
+  "post_rocm_smi_showpids": {
+    "returncode": 0,
+    "stdout": "============================ ROCm System Management Interface ============================\n===================================== KFD Processes ======================================\nNo KFD PIDs currently running\n==========================================================================================\n================================== End of ROCm SMI Log ===================================",
+    "stderr": "",
+    "kfd_proc_pids": [],
+    "kfd_pids_observed": false
+  },
+  "build": {
+    "schema": "epyc.exl3.gfx90a.build.v1",
+    "target": "gfx90a:xnack-:sramecc+",
+    "wavefront_size": 64,
+    "code_object_version": 5,
+    "xnack": "off",
+    "sramecc": "on",
+    "compiler": "HIP version: 6.2.41133-dd7f95766\nAMD clang version 18.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-6.2.0 24292 26466ce804ac523b398608f17388eb6d605a3f09)\nTarget: x86_64-unknown-linux-gnu\nThread model: posix\nInstalledDir: /opt/rocm/lib/llvm/bin\nConfiguration file: /opt/rocm/lib/llvm/bin/clang++.cfg",
+    "compiler_binary_sha256": "d7abf6eb6db27e3ead0be22aed5688b51ea4ab64831476f68434087155a68b21",
+    "flags": [
+      "-std=c++17",
+      "-O2",
+      "--offload-arch=gfx90a:xnack-:sramecc+",
+      "-mcode-object-version=5",
+      "-ffp-contract=off",
+      "-fno-fast-math"
+    ],
+    "rebuilt_at_launch": false,
+    "source_sha256": {
+      "README.md": "30f1e45829de64c253db03c7454cd99ff6c4a69baecfde4d6cc0d687ec4de2d0",
+      "build.py": "1c8792a7d82c67a23c8695a76c2640a78b9235718731742b5fd8d014e57fec21",
+      "claimed_run.py": "8c646c2474fd8d0a3a9f6c241dd19364a942cb262587784650aeaca5395ffe05",
+      "contract.hpp": "5d80212c331e3a163fa02e5777be2efb3be670d054a67f510e67c6f13d520dbc",
+      "fixtures.py": "a1a5b53c61d8930874b1f62a796597e822f22b6613c127a8887033350534d17b",
+      "kernels.hip": "e822fd0be94b19e99c22198639290bda8b416b87c64ae8b48d84c7670e69c8a9",
+      "oracle_envelope.py": "c41944bc9a1f7de35f33d9e7a00cebd95250cd6a1dd106e7489039ee2fc60598",
+      "runtime.hpp": "3f8e18aa773ff5517037e54f4ad5330b4a19eda7a09eab1bf57b8435d4fa8a11",
+      "test_claimed_run.py": "cb2ad9aef83c4d46c0aff412c1d6de4166de681308f6ea25b9f7db715a0a3047",
+      "test_contract.cpp": "21152002dea590559f58a22aecaea25ae4da4288fafa375f011e33912957eed6",
+      "test_runtime.hip": "0d36e9e7db354786da444b23f85b83fc8c36d904dde29f943ac96fb9c61a1971",
+      "verify_host.py": "31024e467c9a27af21ae5babf43931f6d0698014c6c377a47a929aa4bd489770"
+    },
+    "artifact_sha256": {
+      "kernels.o": "8998c9994f338610712e334f6fdd521a40feb4df09ad28516c879cb617be3509",
+      "kernels.hsaco": "ffacd1ffbe25499925c4919e1e37f75fdbf000e4a73a215843e93f2a91d2eece",
+      "disassembly.txt": "715db3a5e105a94ca694e0d0bdbb914abb1ac2a8f46105e4fd562d49691d1edd",
+      "code-object-metadata.txt": "370fa2d34a6a9446e5e8347dc2b0b2a08a403745d09e9f9602a4464a59c26d10",
+      "test_contract": "f405bd4ae4a90ba37c06125ad153990bf9bfd71919e9bac297ed4a54bb16483e",
+      "test_runtime": "7febaef9373b0587860e04e21d7c760fdc31fe3a0b4ea85ca2c707209c5149ec"
+    },
+    "mfma_instruction_count": 8,
+    "mul_u24_instruction_count": 120,
+    "codebook_probe_mul_u24_count": 4,
+    "codebook_probe_mul_lo_u32_count": 0,
+    "max_private_segment_fixed_size": 0,
+    "static_assertions_passed": true
+  },
+  "exl3_3b_5_synthetic": {
+    "returncode": 0,
+    "runtime_stderr": "",
+    "device_properties": {
+      "device": "gfx90a:sramecc+:xnack-",
+      "wavefront": 64
+    },
+    "residency": {
+      "started": "2026-12-01T11:57:53.659377+00:00",
+      "ended": "2026-12-01T11:58:05.575542+00:00",
+      "in_window_residency": true,
+      "teardown_pid_absent": true,
+      "sample_count": 579,
+      "teardown_sample_count": 1,
+      "peak_vram_used_bytes": 357326848,
+      "claim_id": "akd-85a71916ff324740",
+      "device_id": "mi210_0"
+    },
+    "verifier": {
+      "row_id": "0c1b43d2a9941134bf8c6633d3e09798430c2c8e4061e3631dd187dfde50e95a",
+      "self_sha256": "5105c0cdb4f18f56eca8d8992d39303bb05997e4bddcdb15db223abc45c3ef24",
+      "attestation_sha256": "85daeaa89a2dc00a9192797046b0661eb50ec21f503055521e495ead3aac718b",
+      "fixture_sha256": "0d36e9e7db354786da444b23f85b83fc8c36d904dde29f943ac96fb9c61a1971",
+      "read_set_sha256": "d2f6fb8aefabf2ad68c1017b1b17577a4e327cb0ad35753cd6831ec49b44c2ff",
+      "path": "standalone_operators",
+      "comparator": "portable_fp32_oracle",
+      "verdict": "pass"
+    },
+    "procedural_fp16_u24_and_wave64_lane_map": {
+      "proposition": "procedural_fp16_u24_and_wave64_lane_map",
+      "status": "pass",
+      "state_cases": 131072,
+      "packed_cases": 69632,
+      "mfma_cells": 1024,
+      "swiglu_outlier_fp32": "pass"
+    },
+    "sushi_multiseed_parity_and_mutations": {
+      "proposition": "sushi_multiseed_parity_and_mutations",
+      "seeds": 4,
+      "rms_factor": 3,
+      "mutations": [
+        "window",
+        "codeword"
+      ],
+      "outlier_finite": true,
+      "status": "pass"
+    },
+    "dispatch_named_path_coverage": {
+      "proposition": "dispatch_named_path_coverage",
+      "launch_counts": {
+        "unified": 124,
+        "grouped": 16,
+        "batched_fallback": 12,
+        "small_row_fallback": 200,
+        "single_expert_fallback": 236
+      }
+    },
+    "standalone_gfx90a_synthetic_operators": {
+      "proposition": "standalone_gfx90a_synthetic_operators",
+      "status": "pass",
+      "assertions": 587557,
+      "real_fixture_parity": "not_run",
+      "full_model_inference": false
+    },
+    "all_5_moe_paths_launched": true
+  },
+  "exl3_3a_real_fixtures": {
+    "real-mul1-k3": {
+      "manifest_path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/exl3/fixtures/real-mul1-k3/manifest.json",
+      "artifact_sha256": "f189398706a86a4bb0aa10755716e9f794d85effa61b0d4704eef081ba1441b7",
+      "codebook": "mul1",
+      "K": 3,
+      "shape": [
+        3,
+        128,
+        128
+      ],
+      "w_subnormal_count": 58,
+      "x_subnormal_count": 0,
+      "returncode": 0,
+      "runtime_stderr": "",
+      "residency": {
+        "started": "2026-12-01T11:58:05.725849+00:00",
+        "ended": "2026-12-01T11:58:06.346705+00:00",
+        "in_window_residency": true,
+        "teardown_pid_absent": true,
+        "sample_count": 27,
+        "teardown_sample_count": 1,
+        "peak_vram_used_bytes": 289476608,
+        "claim_id": "akd-a963fcda09e84627",
+        "device_id": "mi210_0"
+      },
+      "overall_verifier": {
+        "row_id": "33948db5a647ed3a67aacd4914f5c55380e3b057c9b8c3fb77db9fa621976629",
+        "self_sha256": "c91d1010702ee5d34fe01a7c2d969bf3e2033ebb525e926a071a462c23df845b",
+        "attestation_sha256": "a39f9892b0898709567783b2ad2c1d94ed90020d01a81e3f9df73f553e22cfcf",
+        "fixture_sha256": "0d36e9e7db354786da444b23f85b83fc8c36d904dde29f943ac96fb9c61a1971",
+        "read_set_sha256": "7d3e5f92a112ee4f391a430e0f5a18cb52da2a6d250b10758f2a3f2d6735cdcf",
+        "path": "standalone_operators",
+        "comparator": "portable_fp32_oracle",
+        "verdict": "pass"
+      },
+      "split_propositions": {
+        "gemv_exact_fp32_envelope": {
+          "verifier": {
+            "row_id": "48061c7d60d5078a05e725adef58d854d2eca78da65b64c712e4c9bfb5fd734f",
+            "self_sha256": "544284bbd652a29d994be920fd90ff62d520e4902fdaefd28738c05953deacdd",
+            "attestation_sha256": "c2a63a2a6377a081b975bc96fb1c7455b8ae2a6a76a76e29f3f9735342d627ef",
+            "fixture_sha256": "0d36e9e7db354786da444b23f85b83fc8c36d904dde29f943ac96fb9c61a1971",
+            "read_set_sha256": "c9fcb35e8fe4d9e8fdaa881bad1fe744adbc4d221fa4bc0b7ace8a052e84ed27",
+            "path": "wave64_gemv_materialized_fp32",
+            "comparator": "canonical_fp32_fma_oracle",
+            "verdict": "pass"
+          },
+          "metrics": {
+            "abs_tol": 1e-05,
+            "all_finite": true,
+            "count": 384,
+            "exact_match": true,
+            "fail_count": 0,
+            "first_fail_index": null,
+            "max_abs_err": 0.0,
+            "max_rel_err": 0.0,
+            "proposition": "gemv_exact_fp32_envelope",
+            "reason": "ok",
+            "rel_tol": 0.0001,
+            "require_exact": false,
+            "status": "pass",
+            "worst_index": 0
+          }
+        },
+        "mfma_fp16_input_envelope": {
+          "verifier": {
+            "row_id": "fbd4f31d1087e86730d75741809246fd80ccb0f2a014166acd5d0f5210bcaff7",
+            "self_sha256": "c33d40f8bb948db43053657e333c14abccffa0afac9e19bbe641c94ec49d3873",
+            "attestation_sha256": "581b8f9576d5c8a711c9d79f9761058125b83805014a984157e1cdecf6d9dcf1",
+            "fixture_sha256": "0d36e9e7db354786da444b23f85b83fc8c36d904dde29f943ac96fb9c61a1971",
+            "read_set_sha256": "0208cadbedb94005cba929e807f7908e2515c4480b761494d1eb109dba416c65",
+            "path": "mfma_prefill_fp16_input_fp32_acc",
+            "comparator": "fp16_ftz_aware_k_scaled_oracle",
+            "verdict": "pass"
+          },
+          "metrics": {
+            "all_finite": true,
+            "bound_fail_count": 0,
+            "c_in": 1,
+            "check_fp16_oracle": true,
+            "count": 384,
+            "first_bound_fail_index": null,
+            "first_oracle_fail_index": null,
+            "fp16_min_normal": 6.103515625e-05,
+            "fp16_oracle_abs_tol": 1e-06,
+            "k_dim": 128,
+            "max_abs_err_vs_fp16_ftz": 1.4901161193847656e-08,
+            "max_abs_err_vs_fp16_no_ftz": 3.5956501960754395e-05,
+            "max_abs_err_vs_golden": 3.5956501960754395e-05,
+            "max_analytical_bound_ratio": 0.1983791588397226,
+            "max_kern_summand_rel": 0.00012272427495694827,
+            "max_l2_cs_ratio": 0.15259674722221342,
+            "max_sqrtk_l2_ratio": 0.01348777434347957,
+            "oracle_fail_count": 0,
+            "parity_ceiling_summand_rel": 0.00049591064453125,
+            "proposition": "mfma_fp16_input_envelope",
+            "reason": "ok",
+            "rms_comp": 2.7188374625143462e-05,
+            "rms_factor": 3.0,
+            "rms_kern": 2.002163747717579e-05,
+            "rms_pass": true,
+            "status": "pass",
+            "u_fp16": 0.00048828125,
+            "u_fp32": 5.960464477539063e-08,
+            "worst_index": 138
+          }
+        }
+      },
+      "device_runtime_records": [
+        {
+          "device": "gfx90a:sramecc+:xnack-",
+          "wavefront": 64
+        },
+        {
+          "proposition": "materialized_weight_fp32_fma_v1",
+          "fixture_sha256": "f189398706a86a4bb0aa10755716e9f794d85effa61b0d4704eef081ba1441b7",
+          "codebook": 2,
+          "K": 3,
+          "compute": "gemv",
+          "exact": true,
+          "status": "pass"
+        },
+        {
+          "proposition": "materialized_weight_fp32_fma_v1",
+          "fixture_sha256": "f189398706a86a4bb0aa10755716e9f794d85effa61b0d4704eef081ba1441b7",
+          "codebook": 2,
+          "K": 3,
+          "compute": "mfma",
+          "kern_max": 0.000122724,
+          "ceiling": 0.000495911,
+          "rms_kern": 2.00216e-05,
+          "rms_comp": 2.71881e-05,
+          "mutations_rejected": true,
+          "status": "pass"
+        },
+        {
+          "proposition": "fused_activation_transform",
+          "fixture_sha256": "f189398706a86a4bb0aa10755716e9f794d85effa61b0d4704eef081ba1441b7",
+          "status": "pass_against_fused_reference",
+          "materialized_max_abs_difference": 5.80512e-05,
+          "mfma_fused_kern_max": 1.14155e-08
+        },
+        {
+          "proposition": "standalone_gfx90a_synthetic_operators",
+          "status": "pass",
+          "assertions": 1046,
+          "real_fixture_parity": "single_fixture_pass",
+          "full_model_inference": false
+        }
+      ]
+    },
+    "real-mul1-k4": {
+      "manifest_path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/exl3/fixtures/real-mul1-k4/manifest.json",
+      "artifact_sha256": "7dfeee0011fc13e8001c628aa47548e1094c784e497f006fcb812ca27ee03591",
+      "codebook": "mul1",
+      "K": 4,
+      "shape": [
+        3,
+        128,
+        128
+      ],
+      "w_subnormal_count": 55,
+      "x_subnormal_count": 0,
+      "returncode": 0,
+      "runtime_stderr": "",
+      "residency": {
+        "started": "2026-12-01T11:58:07.722504+00:00",
+        "ended": "2026-12-01T11:58:08.276372+00:00",
+        "in_window_residency": true,
+        "teardown_pid_absent": true,
+        "sample_count": 27,
+        "teardown_sample_count": 1,
+        "peak_vram_used_bytes": 289472512,
+        "claim_id": "akd-e811c5eea86949a0",
+        "device_id": "mi210_0"
+      },
+      "overall_verifier": {
+        "row_id": "050a7fa74ea3f8f4d8dc8ae166e4af6e3033dbec7027beab0d531e3d9f27b1ba",
+        "self_sha256": "ba063e2e6e79c6b1765f7a4c804851e454beced01a5a7d49a48220e42724de6b",
+        "attestation_sha256": "c25d8e550c44121021962e2904478fca9443ea66aec35b00393a019399f41ad0",
+        "fixture_sha256": "0d36e9e7db354786da444b23f85b83fc8c36d904dde29f943ac96fb9c61a1971",
+        "read_set_sha256": "b56409d16ecbd1fe0108e201aa2cff67141e86584f1b657d74fcae7508f9c968",
+        "path": "standalone_operators",
+        "comparator": "portable_fp32_oracle",
+        "verdict": "pass"
+      },
+      "split_propositions": {
+        "gemv_exact_fp32_envelope": {
+          "verifier": {
+            "row_id": "60a611e7be13fde9bc84769e5b51e964dd4aee690ac75a8b1855d79d522fe8d6",
+            "self_sha256": "0b13ee7e823ce0ccc51cf9e83d017b9fa2580019e8ccc38fd8210456d2e3038f",
+            "attestation_sha256": "ac239836d8598ad9c8e3264b2b9deb7b5bd891edc27c689601abadb73e51c8c9",
+            "fixture_sha256": "0d36e9e7db354786da444b23f85b83fc8c36d904dde29f943ac96fb9c61a1971",
+            "read_set_sha256": "9c7734d63fc4a312e4c8fb0829c0e5215b5d41df40f1e46b9a7b585b6b819488",
+            "path": "wave64_gemv_materialized_fp32",
+            "comparator": "canonical_fp32_fma_oracle",
+            "verdict": "pass"
+          },
+          "metrics": {
+            "abs_tol": 1e-05,
+            "all_finite": true,
+            "count": 384,
+            "exact_match": true,
+            "fail_count": 0,
+            "first_fail_index": null,
+            "max_abs_err": 0.0,
+            "max_rel_err": 0.0,
+            "proposition": "gemv_exact_fp32_envelope",
+            "reason": "ok",
+            "rel_tol": 0.0001,
+            "require_exact": false,
+            "status": "pass",
+            "worst_index": 0
+          }
+        },
+        "mfma_fp16_input_envelope": {
+          "verifier": {
+            "row_id": "1a2818f5af197c31da6823693687203def4ecc86ef47dfc626980e7fcad179c5",
+            "self_sha256": "d25a55abbef9f7db0aec5cbd4081bddcc802a5c17cb328298ce9f6cc546d9f7b",
+            "attestation_sha256": "e0c7ac190682e930da34681e13a34175ed5478eb312cff05455b99e8b1fc78b6",
+            "fixture_sha256": "0d36e9e7db354786da444b23f85b83fc8c36d904dde29f943ac96fb9c61a1971",
+            "read_set_sha256": "b04d2eba0e6af7fad5c08be8dcac338a30307dffdfb2a2b7f8a393370c1eb045",
+            "path": "mfma_prefill_fp16_input_fp32_acc",
+            "comparator": "fp16_ftz_aware_k_scaled_oracle",
+            "verdict": "pass"
+          },
+          "metrics": {
+            "all_finite": true,
+            "bound_fail_count": 0,
+            "c_in": 1,
+            "check_fp16_oracle": true,
+            "count": 384,
+            "first_bound_fail_index": null,
+            "first_oracle_fail_index": null,
+            "fp16_min_normal": 6.103515625e-05,
+            "fp16_oracle_abs_tol": 1e-06,
+            "k_dim": 128,
+            "max_abs_err_vs_fp16_ftz": 3.725290298461914e-09,
+            "max_abs_err_vs_fp16_no_ftz": 2.9772520065307617e-05,
+            "max_abs_err_vs_golden": 2.9772520065307617e-05,
+            "max_analytical_bound_ratio": 0.17357486370002506,
+            "max_kern_summand_rel": 0.0001041565881179332,
+            "max_l2_cs_ratio": 0.14737896926851446,
+            "max_sqrtk_l2_ratio": 0.013026583571756295,
+            "oracle_fail_count": 0,
+            "parity_ceiling_summand_rel": 0.00049591064453125,
+            "proposition": "mfma_fp16_input_envelope",
+            "reason": "ok",
+            "rms_comp": 2.6576117287049086e-05,
+            "rms_factor": 3.0,
+            "rms_kern": 1.9468445729487852e-05,
+            "rms_pass": true,
+            "status": "pass",
+            "u_fp16": 0.00048828125,
+            "u_fp32": 5.960464477539063e-08,
+            "worst_index": 87
+          }
+        }
+      },
+      "device_runtime_records": [
+        {
+          "device": "gfx90a:sramecc+:xnack-",
+          "wavefront": 64
+        },
+        {
+          "proposition": "materialized_weight_fp32_fma_v1",
+          "fixture_sha256": "7dfeee0011fc13e8001c628aa47548e1094c784e497f006fcb812ca27ee03591",
+          "codebook": 2,
+          "K": 4,
+          "compute": "gemv",
+          "exact": true,
+          "status": "pass"
+        },
+        {
+          "proposition": "materialized_weight_fp32_fma_v1",
+          "fixture_sha256": "7dfeee0011fc13e8001c628aa47548e1094c784e497f006fcb812ca27ee03591",
+          "codebook": 2,
+          "K": 4,
+          "compute": "mfma",
+          "kern_max": 0.000104157,
+          "ceiling": 0.000495911,
+          "rms_kern": 1.94684e-05,
+          "rms_comp": 2.6576e-05,
+          "mutations_rejected": true,
+          "status": "pass"
+        },
+        {
+          "proposition": "fused_activation_transform",
+          "fixture_sha256": "7dfeee0011fc13e8001c628aa47548e1094c784e497f006fcb812ca27ee03591",
+          "status": "pass_against_fused_reference",
+          "materialized_max_abs_difference": 7.44201e-05,
+          "mfma_fused_kern_max": 1.40002e-08
+        },
+        {
+          "proposition": "standalone_gfx90a_synthetic_operators",
+          "status": "pass",
+          "assertions": 1046,
+          "real_fixture_parity": "single_fixture_pass",
+          "full_model_inference": false
+        }
+      ]
+    },
+    "real-mcg-k4": {
+      "manifest_path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/exl3/fixtures/real-mcg-k4/manifest.json",
+      "artifact_sha256": "a81cdba92cfe35b9b0db3e27e3ca1e89b209d53937bbd484016fd04eb21e28f1",
+      "codebook": "mcg",
+      "K": 4,
+      "shape": [
+        3,
+        128,
+        128
+      ],
+      "w_subnormal_count": 41,
+      "x_subnormal_count": 0,
+      "returncode": 0,
+      "runtime_stderr": "",
+      "residency": {
+        "started": "2026-12-01T11:58:09.558438+00:00",
+        "ended": "2026-12-01T11:58:10.108373+00:00",
+        "in_window_residency": true,
+        "teardown_pid_absent": true,
+        "sample_count": 27,
+        "teardown_sample_count": 2,
+        "peak_vram_used_bytes": 289480704,
+        "claim_id": "akd-5c298b6623f74b68",
+        "device_id": "mi210_0"
+      },
+      "overall_verifier": {
+        "row_id": "3c262baed20f748ff4e55451772e49d312201c915df665f0bba8429f3f6e4c82",
+        "self_sha256": "b91f9797ef4ec699efb151e86569e0201f92d85fd3ce914b95b7a40efe7c8130",
+        "attestation_sha256": "3718c17d081d984b66f8045909e0ec6c25d8829281d6b39bd4bdbd5c3f909ada",
+        "fixture_sha256": "0d36e9e7db354786da444b23f85b83fc8c36d904dde29f943ac96fb9c61a1971",
+        "read_set_sha256": "0edd90a2402eef49dc4b89310e1385355ebc49c16ad62cf109141955aa3773a4",
+        "path": "standalone_operators",
+        "comparator": "portable_fp32_oracle",
+        "verdict": "pass"
+      },
+      "split_propositions": {
+        "gemv_exact_fp32_envelope": {
+          "verifier": {
+            "row_id": "7e6f7e6018354a3c70b75ae8b2ca0e4f26ee9c2743ac110fa9884668553d2382",
+            "self_sha256": "cfc201a33e24ea99b2ea9cb7a2c78a3aa42321df71b23c2ffcf0a58fd7ac9fa0",
+            "attestation_sha256": "880a38c6f89a0d6e8d7de9b5876bffed830cc3006f46b6123f2eaa9d72c3b62f",
+            "fixture_sha256": "0d36e9e7db354786da444b23f85b83fc8c36d904dde29f943ac96fb9c61a1971",
+            "read_set_sha256": "aa7717c49edad638684dcb9b695ea62b514b0136c91998a74c43eea0eafc8e36",
+            "path": "wave64_gemv_materialized_fp32",
+            "comparator": "canonical_fp32_fma_oracle",
+            "verdict": "pass"
+          },
+          "metrics": {
+            "abs_tol": 1e-05,
+            "all_finite": true,
+            "count": 384,
+            "exact_match": true,
+            "fail_count": 0,
+            "first_fail_index": null,
+            "max_abs_err": 0.0,
+            "max_rel_err": 0.0,
+            "proposition": "gemv_exact_fp32_envelope",
+            "reason": "ok",
+            "rel_tol": 0.0001,
+            "require_exact": false,
+            "status": "pass",
+            "worst_index": 0
+          }
+        },
+        "mfma_fp16_input_envelope": {
+          "verifier": {
+            "row_id": "b6efbfa4950b8aec00ff97e38f8d4e54bf38e45a28df525d33b6354fff64fe44",
+            "self_sha256": "5b4941f878a6f92e04fd744dc2fbb9b45945526224418167f6a206f8da2d1a7f",
+            "attestation_sha256": "cef99199a66d4a94c0572cf31923eaac4065985bd1864f80d9a97598f72b9ad3",
+            "fixture_sha256": "0d36e9e7db354786da444b23f85b83fc8c36d904dde29f943ac96fb9c61a1971",
+            "read_set_sha256": "4e0f37f758d4443e4fecd28c0920a3c227a44fede9d049e1f7463505536ad097",
+            "path": "mfma_prefill_fp16_input_fp32_acc",
+            "comparator": "fp16_ftz_aware_k_scaled_oracle",
+            "verdict": "pass"
+          },
+          "metrics": {
+            "all_finite": true,
+            "bound_fail_count": 0,
+            "c_in": 1,
+            "check_fp16_oracle": true,
+            "count": 384,
+            "first_bound_fail_index": null,
+            "first_oracle_fail_index": null,
+            "fp16_min_normal": 6.103515625e-05,
+            "fp16_oracle_abs_tol": 1e-06,
+            "k_dim": 128,
+            "max_abs_err_vs_fp16_ftz": 7.450580596923828e-09,
+            "max_abs_err_vs_fp16_no_ftz": 4.424154758453369e-05,
+            "max_abs_err_vs_golden": 4.424154758453369e-05,
+            "max_analytical_bound_ratio": 0.14359660836492788,
+            "max_kern_summand_rel": 8.315133651070022e-05,
+            "max_l2_cs_ratio": 0.11054819517308057,
+            "max_sqrtk_l2_ratio": 0.009771172306852403,
+            "oracle_fail_count": 0,
+            "parity_ceiling_summand_rel": 0.00049591064453125,
+            "proposition": "mfma_fp16_input_envelope",
+            "reason": "ok",
+            "rms_comp": 2.9513419209800896e-05,
+            "rms_factor": 3.0,
+            "rms_kern": 1.2448616469231569e-05,
+            "rms_pass": true,
+            "status": "pass",
+            "u_fp16": 0.00048828125,
+            "u_fp32": 5.960464477539063e-08,
+            "worst_index": 322
+          }
+        }
+      },
+      "device_runtime_records": [
+        {
+          "device": "gfx90a:sramecc+:xnack-",
+          "wavefront": 64
+        },
+        {
+          "proposition": "materialized_weight_fp32_fma_v1",
+          "fixture_sha256": "a81cdba92cfe35b9b0db3e27e3ca1e89b209d53937bbd484016fd04eb21e28f1",
+          "codebook": 1,
+          "K": 4,
+          "compute": "gemv",
+          "exact": true,
+          "status": "pass"
+        },
+        {
+          "proposition": "materialized_weight_fp32_fma_v1",
+          "fixture_sha256": "a81cdba92cfe35b9b0db3e27e3ca1e89b209d53937bbd484016fd04eb21e28f1",
+          "codebook": 1,
+          "K": 4,
+          "compute": "mfma",
+          "kern_max": 8.31513e-05,
+          "ceiling": 0.000495911,
+          "rms_kern": 1.24487e-05,
+          "rms_comp": 2.95135e-05,
+          "mutations_rejected": true,
+          "status": "pass"
+        },
+        {
+          "proposition": "fused_activation_transform",
+          "fixture_sha256": "a81cdba92cfe35b9b0db3e27e3ca1e89b209d53937bbd484016fd04eb21e28f1",
+          "status": "pass_against_fused_reference",
+          "materialized_max_abs_difference": 8.53837e-05,
+          "mfma_fused_kern_max": 9.647e-09
+        },
+        {
+          "proposition": "standalone_gfx90a_synthetic_operators",
+          "status": "pass",
+          "assertions": 1046,
+          "real_fixture_parity": "single_fixture_pass",
+          "full_model_inference": false
+        }
+      ]
+    }
+  },
+  "overall_verdicts": {
+    "EXL3_3b_teardown_guard": "pass",
+    "EXL3_5_mixed_k_moe_5_paths": "pass",
+    "EXL3_3a_real_fixtures_gemv_exact": "pass",
+    "EXL3_3a_real_fixtures_mfma_envelope": "pass",
+    "all_passed": true
+  }
+}
