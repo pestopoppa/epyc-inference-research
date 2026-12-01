@@ -1,0 +1,222 @@
+{
+  "binary": "/mnt/raid0/llm/kernels/builds/gpu-20261130-ce91b69d2-c26/bin/llama-server",
+  "commit": "ce91b69d2",
+  "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "legs": [
+    {
+      "rep": 1,
+      "kvonly": 0,
+      "depth": "d1k",
+      "prompt_n": 1014,
+      "n_pred": 128,
+      "tg_tps": 133.64,
+      "pp_tps": 1930.44,
+      "draft_accepted": 75,
+      "draft_n": 102,
+      "sha12": "3cb538b66482",
+      "log_witness": [
+        "0.00.048.800 I srv    load_model: loading model '/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf'"
+      ]
+    },
+    {
+      "rep": 1,
+      "kvonly": 0,
+      "depth": "d8k",
+      "prompt_n": 8124,
+      "n_pred": 128,
+      "tg_tps": 138.89,
+      "pp_tps": 2473.48,
+      "draft_accepted": 78,
+      "draft_n": 95,
+      "sha12": "6d04784bd6d6",
+      "log_witness": [
+        "0.00.048.800 I srv    load_model: loading model '/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf'"
+      ]
+    },
+    {
+      "rep": 1,
+      "kvonly": 1,
+      "depth": "d1k",
+      "prompt_n": 1014,
+      "n_pred": 128,
+      "tg_tps": 138.26,
+      "pp_tps": 2055.89,
+      "draft_accepted": 77,
+      "draft_n": 97,
+      "sha12": "fa53f8ffcec2",
+      "log_witness": [
+        "0.01.317.975 I srv    load_model: loading model '/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf'",
+        "llama_graph_mtp: KV-only catch-up path ran (PR #31750 + qwen4exp, il=40, n_tokens=498, LLAMA_MTP_KV_ONLY_CATCHUP=1)"
+      ]
+    },
+    {
+      "rep": 1,
+      "kvonly": 1,
+      "depth": "d8k",
+      "prompt_n": 8124,
+      "n_pred": 128,
+      "tg_tps": 140.4,
+      "pp_tps": 2528.57,
+      "draft_accepted": 79,
+      "draft_n": 93,
+      "sha12": "6d04784bd6d6",
+      "log_witness": [
+        "0.01.317.975 I srv    load_model: loading model '/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf'",
+        "llama_graph_mtp: KV-only catch-up path ran (PR #31750 + qwen4exp, il=40, n_tokens=498, LLAMA_MTP_KV_ONLY_CATCHUP=1)"
+      ]
+    },
+    {
+      "rep": 2,
+      "kvonly": 1,
+      "depth": "d1k",
+      "prompt_n": 1014,
+      "n_pred": 128,
+      "tg_tps": 131.28,
+      "pp_tps": 2060.93,
+      "draft_accepted": 77,
+      "draft_n": 98,
+      "sha12": "0f2580111008",
+      "log_witness": [
+        "0.01.376.222 I srv    load_model: loading model '/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf'",
+        "llama_graph_mtp: KV-only catch-up path ran (PR #31750 + qwen4exp, il=40, n_tokens=498, LLAMA_MTP_KV_ONLY_CATCHUP=1)"
+      ]
+    },
+    {
+      "rep": 2,
+      "kvonly": 1,
+      "depth": "d8k",
+      "prompt_n": 8124,
+      "n_pred": 128,
+      "tg_tps": 121.62,
+      "pp_tps": 2596.88,
+      "draft_accepted": 75,
+      "draft_n": 103,
+      "sha12": "f9a6e90f09bf",
+      "log_witness": [
+        "0.01.376.222 I srv    load_model: loading model '/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf'",
+        "llama_graph_mtp: KV-only catch-up path ran (PR #31750 + qwen4exp, il=40, n_tokens=498, LLAMA_MTP_KV_ONLY_CATCHUP=1)"
+      ]
+    },
+    {
+      "rep": 2,
+      "kvonly": 0,
+      "depth": "d1k",
+      "prompt_n": 1014,
+      "n_pred": 128,
+      "tg_tps": 121.41,
+      "pp_tps": 1810.32,
+      "draft_accepted": 74,
+      "draft_n": 105,
+      "sha12": "3c15195dad52",
+      "log_witness": [
+        "0.01.306.571 I srv    load_model: loading model '/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf'"
+      ]
+    },
+    {
+      "rep": 2,
+      "kvonly": 0,
+      "depth": "d8k",
+      "prompt_n": 8124,
+      "n_pred": 128,
+      "tg_tps": 123.2,
+      "pp_tps": 2538.59,
+      "draft_accepted": 73,
+      "draft_n": 108,
+      "sha12": "cf9914826257",
+      "log_witness": [
+        "0.01.306.571 I srv    load_model: loading model '/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf'"
+      ]
+    },
+    {
+      "rep": 3,
+      "kvonly": 0,
+      "depth": "d1k",
+      "prompt_n": 1014,
+      "n_pred": 128,
+      "tg_tps": 130.2,
+      "pp_tps": 1836.32,
+      "draft_accepted": 80,
+      "draft_n": 93,
+      "sha12": "2319315b41c0",
+      "log_witness": [
+        "0.01.246.277 I srv    load_model: loading model '/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf'"
+      ]
+    },
+    {
+      "rep": 3,
+      "kvonly": 0,
+      "depth": "d8k",
+      "prompt_n": 8124,
+      "n_pred": 128,
+      "tg_tps": 131.41,
+      "pp_tps": 2537.25,
+      "draft_accepted": 77,
+      "draft_n": 98,
+      "sha12": "13fc0746f280",
+      "log_witness": [
+        "0.01.246.277 I srv    load_model: loading model '/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf'"
+      ]
+    },
+    {
+      "rep": 3,
+      "kvonly": 1,
+      "depth": "d1k",
+      "prompt_n": 1014,
+      "n_pred": 128,
+      "tg_tps": 141.32,
+      "pp_tps": 1984.33,
+      "draft_accepted": 79,
+      "draft_n": 94,
+      "sha12": "b5dcc29c9566",
+      "log_witness": [
+        "0.01.373.080 I srv    load_model: loading model '/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf'",
+        "llama_graph_mtp: KV-only catch-up path ran (PR #31750 + qwen4exp, il=40, n_tokens=498, LLAMA_MTP_KV_ONLY_CATCHUP=1)"
+      ]
+    },
+    {
+      "rep": 3,
+      "kvonly": 1,
+      "depth": "d8k",
+      "prompt_n": 8124,
+      "n_pred": 128,
+      "tg_tps": 140.77,
+      "pp_tps": 2602.72,
+      "draft_accepted": 80,
+      "draft_n": 91,
+      "sha12": "c637cfd957b3",
+      "log_witness": [
+        "0.01.373.080 I srv    load_model: loading model '/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf'",
+        "llama_graph_mtp: KV-only catch-up path ran (PR #31750 + qwen4exp, il=40, n_tokens=498, LLAMA_MTP_KV_ONLY_CATCHUP=1)"
+      ]
+    }
+  ],
+  "summary": {
+    "d1k": {
+      "kvonly_0_mean_tg": 128.42,
+      "kvonly_1_mean_tg": 136.95,
+      "delta_pct": 6.65,
+      "unique_shas": [
+        "0f2580111008",
+        "2319315b41c0",
+        "3c15195dad52",
+        "3cb538b66482",
+        "b5dcc29c9566",
+        "fa53f8ffcec2"
+      ],
+      "bit_exact_all6": false
+    },
+    "d8k": {
+      "kvonly_0_mean_tg": 131.17,
+      "kvonly_1_mean_tg": 134.26,
+      "delta_pct": 2.36,
+      "unique_shas": [
+        "13fc0746f280",
+        "6d04784bd6d6",
+        "c637cfd957b3",
+        "cf9914826257",
+        "f9a6e90f09bf"
+      ],
+      "bit_exact_all6": false
+    }
+  }
+}

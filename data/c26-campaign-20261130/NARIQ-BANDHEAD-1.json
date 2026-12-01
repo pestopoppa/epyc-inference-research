@@ -1,0 +1,584 @@
+{
+  "schema": "epyc.non_inference_receipt.v1",
+  "task_id": "NARIQ-BANDHEAD-1",
+  "campaign": "c26-campaign-20261130",
+  "date_utc": "2026-12-01",
+  "handoff_ref": "/workspace/handoffs/active/quantization-and-low-bit.md#L253-L256",
+  "companion_tasks": [
+    "QUANT-HEAD-1 (/workspace/handoffs/active/quantization-and-low-bit.md#L161)"
+  ],
+  "intake_refs": [
+    "intake-2721",
+    "intake-2733"
+  ],
+  "inference_executed": false,
+  "served_q38fn_audit": {
+    "trunk_shards": [
+      "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+      "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf",
+      "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00003-of-00003.gguf"
+    ],
+    "mtp_shared_path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+    "total_tensors_trunk": 1224,
+    "total_tensors_mtp": 32,
+    "output_weight": {
+      "shape": [
+        2560,
+        248320
+      ],
+      "dtype": "Q6_K",
+      "ggml_type_id": 14,
+      "row_bytes": 2100,
+      "bytes": 521472000,
+      "mb": 521.472,
+      "gb": 0.5215,
+      "tied_to_token_embd": false,
+      "band_divisibility_16_rows": 15520,
+      "k_block_aligned_256": true
+    },
+    "token_embd_weight": {
+      "shape": [
+        2560,
+        248320
+      ],
+      "dtype": "Q8_0",
+      "ggml_type_id": 8,
+      "row_bytes": 2720,
+      "bytes": 675430400,
+      "per_token_read_bytes": 2720
+    },
+    "active_bytes_per_token": {
+      "served_ud_iq4xs_trunk_total_bytes": 5838691840,
+      "served_ud_iq4xs_trunk_total_gb": 5.8387,
+      "trunk_dense_bytes": 4147719680,
+      "trunk_routed_experts_10_of_512_bytes": 1162496000,
+      "trunk_output_hc_bytes": 7004160,
+      "trunk_output_weight_bytes": 521472000,
+      "output_weight_share_of_served_ud_trunk_pct": 8.93,
+      "handoff_4_16gb_basis_note": "4.16 GB/token in cpu-decode-roofline-program.md:L391 is the uniform IQ4_XS (bartowski) recipe (2.344 dense + 1.296 routed + 0.521 head); actual served UD-IQ4_XS is 5.8387 GB/token (confirmed in q38p1-c13-20261117-r3). Output.weight is 12.54% of 4.16 GB and 8.93% of 5.8387 GB.",
+      "mtp_draft_excl_head_bytes": 153976832,
+      "mtp_draft_incl_borrowed_head_bytes": 675448832,
+      "output_weight_share_of_mtp_draft_pct": 77.2
+    },
+    "cpu_profiler_baselines": {
+      "roofline_L398_prebios_lm_head_bw": "139 GB/s (94% of 153 GB/s pre-BIOS read-BW ceiling; single large GEMV vs 40% small GEMVs)",
+      "q38fn_perop_profile_d1k_48t": {
+        "draft_lm_head_ms": 6.906,
+        "draft_share_pct": 7.42,
+        "trunk_lm_head_ms": 1.935,
+        "trunk_share_pct": 2.08,
+        "combined_lm_head_ms": 8.841,
+        "combined_share_pct": 9.49
+      },
+      "q38fn_perop_profile_d32k_48t": {
+        "draft_lm_head_ms": 5.931,
+        "draft_share_pct": 4.38,
+        "trunk_lm_head_ms": 1.922,
+        "trunk_share_pct": 1.42,
+        "combined_lm_head_ms": 7.853,
+        "combined_share_pct": 5.81
+      },
+      "q38fn_perop_profile_d64k_48t": {
+        "draft_lm_head_ms": 5.346,
+        "draft_share_pct": 3.67,
+        "trunk_lm_head_ms": 2.423,
+        "trunk_share_pct": 1.66,
+        "combined_lm_head_ms": 7.769,
+        "combined_share_pct": 5.33
+      },
+      "q6k_head_callcost_24t": {
+        "wall_us": 3910,
+        "thr_max_over_mean": 1.029,
+        "dispatch_share_pct": 0.47,
+        "bw_gb_s": 133.4,
+        "note": "instruction-bound Q6_K dequant at 1.13-1.19x byte floor"
+      }
+    }
+  },
+  "per_band_pricing_table": [
+    {
+      "arm": "baseline_16_Q6_K",
+      "bands": [
+        {
+          "bands_of_16": 16,
+          "rows": 248320,
+          "dtype": "Q6_K",
+          "bpw": 6.5625,
+          "row_bytes": 2100,
+          "bytes": 521472000,
+          "mb": 521.472
+        }
+      ],
+      "head_bytes": 521472000,
+      "head_mb": 521.472,
+      "bytes_saved_vs_q6k_head": 0,
+      "gb_saved": 0.0,
+      "head_reduction_pct": 0.0,
+      "saving_pct_of_4_16gb_uniform_baseline": 0.0,
+      "saving_pct_of_5_84gb_served_ud_trunk": 0.0,
+      "saving_pct_of_675mb_mtp_draft_step": 0.0,
+      "implied_d1k_mtp_decode_speedup_pct_upper_bound": 0.0
+    },
+    {
+      "arm": "uniform_0_16_Q4_K_QUANT_HEAD_1",
+      "bands": [
+        {
+          "bands_of_16": 16,
+          "rows": 248320,
+          "dtype": "Q4_K",
+          "bpw": 4.5,
+          "row_bytes": 1440,
+          "bytes": 357580800,
+          "mb": 357.581
+        }
+      ],
+      "head_bytes": 357580800,
+      "head_mb": 357.581,
+      "bytes_saved_vs_q6k_head": 163891200,
+      "gb_saved": 0.1639,
+      "head_reduction_pct": 31.43,
+      "saving_pct_of_4_16gb_uniform_baseline": 3.94,
+      "saving_pct_of_5_84gb_served_ud_trunk": 2.81,
+      "saving_pct_of_675mb_mtp_draft_step": 24.26,
+      "implied_d1k_mtp_decode_speedup_pct_upper_bound": 3.07
+    },
+    {
+      "arm": "uniform_0_16_IQ4_XS",
+      "bands": [
+        {
+          "bands_of_16": 16,
+          "rows": 248320,
+          "dtype": "IQ4_XS",
+          "bpw": 4.25,
+          "row_bytes": 1360,
+          "bytes": 337715200,
+          "mb": 337.715
+        }
+      ],
+      "head_bytes": 337715200,
+      "head_mb": 337.715,
+      "bytes_saved_vs_q6k_head": 183756800,
+      "gb_saved": 0.1838,
+      "head_reduction_pct": 35.24,
+      "saving_pct_of_4_16gb_uniform_baseline": 4.42,
+      "saving_pct_of_5_84gb_served_ud_trunk": 3.15,
+      "saving_pct_of_675mb_mtp_draft_step": 27.21,
+      "implied_d1k_mtp_decode_speedup_pct_upper_bound": 3.46
+    },
+    {
+      "arm": "banded_8_8_Q6_K_Q4_K",
+      "bands": [
+        {
+          "bands_of_16": 8,
+          "rows": 124160,
+          "dtype": "Q6_K",
+          "bpw": 6.5625,
+          "row_bytes": 2100,
+          "bytes": 260736000,
+          "mb": 260.736
+        },
+        {
+          "bands_of_16": 8,
+          "rows": 124160,
+          "dtype": "Q4_K",
+          "bpw": 4.5,
+          "row_bytes": 1440,
+          "bytes": 178790400,
+          "mb": 178.79
+        }
+      ],
+      "head_bytes": 439526400,
+      "head_mb": 439.526,
+      "bytes_saved_vs_q6k_head": 81945600,
+      "gb_saved": 0.0819,
+      "head_reduction_pct": 15.71,
+      "saving_pct_of_4_16gb_uniform_baseline": 1.97,
+      "saving_pct_of_5_84gb_served_ud_trunk": 1.4,
+      "saving_pct_of_675mb_mtp_draft_step": 12.13,
+      "implied_d1k_mtp_decode_speedup_pct_upper_bound": 1.51
+    },
+    {
+      "arm": "banded_4_12_Q6_K_Q4_K_handoff_assumption",
+      "bands": [
+        {
+          "bands_of_16": 4,
+          "rows": 62080,
+          "dtype": "Q6_K",
+          "bpw": 6.5625,
+          "row_bytes": 2100,
+          "bytes": 130368000,
+          "mb": 130.368
+        },
+        {
+          "bands_of_16": 12,
+          "rows": 186240,
+          "dtype": "Q4_K",
+          "bpw": 4.5,
+          "row_bytes": 1440,
+          "bytes": 268185600,
+          "mb": 268.186
+        }
+      ],
+      "head_bytes": 398553600,
+      "head_mb": 398.554,
+      "bytes_saved_vs_q6k_head": 122918400,
+      "gb_saved": 0.1229,
+      "head_reduction_pct": 23.57,
+      "saving_pct_of_4_16gb_uniform_baseline": 2.95,
+      "saving_pct_of_5_84gb_served_ud_trunk": 2.11,
+      "saving_pct_of_675mb_mtp_draft_step": 18.2,
+      "implied_d1k_mtp_decode_speedup_pct_upper_bound": 2.29
+    },
+    {
+      "arm": "banded_4_12_Q6_K_IQ4_XS",
+      "bands": [
+        {
+          "bands_of_16": 4,
+          "rows": 62080,
+          "dtype": "Q6_K",
+          "bpw": 6.5625,
+          "row_bytes": 2100,
+          "bytes": 130368000,
+          "mb": 130.368
+        },
+        {
+          "bands_of_16": 12,
+          "rows": 186240,
+          "dtype": "IQ4_XS",
+          "bpw": 4.25,
+          "row_bytes": 1360,
+          "bytes": 253286400,
+          "mb": 253.286
+        }
+      ],
+      "head_bytes": 383654400,
+      "head_mb": 383.654,
+      "bytes_saved_vs_q6k_head": 137817600,
+      "gb_saved": 0.1378,
+      "head_reduction_pct": 26.43,
+      "saving_pct_of_4_16gb_uniform_baseline": 3.31,
+      "saving_pct_of_5_84gb_served_ud_trunk": 2.36,
+      "saving_pct_of_675mb_mtp_draft_step": 20.4,
+      "implied_d1k_mtp_decode_speedup_pct_upper_bound": 2.57
+    },
+    {
+      "arm": "banded_2_14_Q6_K_Q4_K",
+      "bands": [
+        {
+          "bands_of_16": 2,
+          "rows": 31040,
+          "dtype": "Q6_K",
+          "bpw": 6.5625,
+          "row_bytes": 2100,
+          "bytes": 65184000,
+          "mb": 65.184
+        },
+        {
+          "bands_of_16": 14,
+          "rows": 217280,
+          "dtype": "Q4_K",
+          "bpw": 4.5,
+          "row_bytes": 1440,
+          "bytes": 312883200,
+          "mb": 312.883
+        }
+      ],
+      "head_bytes": 378067200,
+      "head_mb": 378.067,
+      "bytes_saved_vs_q6k_head": 143404800,
+      "gb_saved": 0.1434,
+      "head_reduction_pct": 27.5,
+      "saving_pct_of_4_16gb_uniform_baseline": 3.45,
+      "saving_pct_of_5_84gb_served_ud_trunk": 2.46,
+      "saving_pct_of_675mb_mtp_draft_step": 21.23,
+      "implied_d1k_mtp_decode_speedup_pct_upper_bound": 2.68
+    },
+    {
+      "arm": "banded_2_14_Q6_K_IQ4_XS",
+      "bands": [
+        {
+          "bands_of_16": 2,
+          "rows": 31040,
+          "dtype": "Q6_K",
+          "bpw": 6.5625,
+          "row_bytes": 2100,
+          "bytes": 65184000,
+          "mb": 65.184
+        },
+        {
+          "bands_of_16": 14,
+          "rows": 217280,
+          "dtype": "IQ4_XS",
+          "bpw": 4.25,
+          "row_bytes": 1360,
+          "bytes": 295500800,
+          "mb": 295.501
+        }
+      ],
+      "head_bytes": 360684800,
+      "head_mb": 360.685,
+      "bytes_saved_vs_q6k_head": 160787200,
+      "gb_saved": 0.1608,
+      "head_reduction_pct": 30.83,
+      "saving_pct_of_4_16gb_uniform_baseline": 3.87,
+      "saving_pct_of_5_84gb_served_ud_trunk": 2.75,
+      "saving_pct_of_675mb_mtp_draft_step": 23.8,
+      "implied_d1k_mtp_decode_speedup_pct_upper_bound": 3.01
+    },
+    {
+      "arm": "banded_1_3_12_Q8_0_Q6_K_Q4_K",
+      "bands": [
+        {
+          "bands_of_16": 1,
+          "rows": 15520,
+          "dtype": "Q8_0",
+          "bpw": 8.5,
+          "row_bytes": 2720,
+          "bytes": 42214400,
+          "mb": 42.214
+        },
+        {
+          "bands_of_16": 3,
+          "rows": 46560,
+          "dtype": "Q6_K",
+          "bpw": 6.5625,
+          "row_bytes": 2100,
+          "bytes": 97776000,
+          "mb": 97.776
+        },
+        {
+          "bands_of_16": 12,
+          "rows": 186240,
+          "dtype": "Q4_K",
+          "bpw": 4.5,
+          "row_bytes": 1440,
+          "bytes": 268185600,
+          "mb": 268.186
+        }
+      ],
+      "head_bytes": 408176000,
+      "head_mb": 408.176,
+      "bytes_saved_vs_q6k_head": 113296000,
+      "gb_saved": 0.1133,
+      "head_reduction_pct": 21.73,
+      "saving_pct_of_4_16gb_uniform_baseline": 2.72,
+      "saving_pct_of_5_84gb_served_ud_trunk": 1.94,
+      "saving_pct_of_675mb_mtp_draft_step": 16.77,
+      "implied_d1k_mtp_decode_speedup_pct_upper_bound": 2.11
+    },
+    {
+      "arm": "banded_2_6_8_Q6_K_Q4_K_Q3_K",
+      "bands": [
+        {
+          "bands_of_16": 2,
+          "rows": 31040,
+          "dtype": "Q6_K",
+          "bpw": 6.5625,
+          "row_bytes": 2100,
+          "bytes": 65184000,
+          "mb": 65.184
+        },
+        {
+          "bands_of_16": 6,
+          "rows": 93120,
+          "dtype": "Q4_K",
+          "bpw": 4.5,
+          "row_bytes": 1440,
+          "bytes": 134092800,
+          "mb": 134.093
+        },
+        {
+          "bands_of_16": 8,
+          "rows": 124160,
+          "dtype": "Q3_K",
+          "bpw": 3.4375,
+          "row_bytes": 1100,
+          "bytes": 136576000,
+          "mb": 136.576
+        }
+      ],
+      "head_bytes": 335852800,
+      "head_mb": 335.853,
+      "bytes_saved_vs_q6k_head": 185619200,
+      "gb_saved": 0.1856,
+      "head_reduction_pct": 35.6,
+      "saving_pct_of_4_16gb_uniform_baseline": 4.46,
+      "saving_pct_of_5_84gb_served_ud_trunk": 3.18,
+      "saving_pct_of_675mb_mtp_draft_step": 27.48,
+      "implied_d1k_mtp_decode_speedup_pct_upper_bound": 3.5
+    },
+    {
+      "arm": "banded_2_6_8_Q6_K_IQ4_XS_IQ3_XXS",
+      "bands": [
+        {
+          "bands_of_16": 2,
+          "rows": 31040,
+          "dtype": "Q6_K",
+          "bpw": 6.5625,
+          "row_bytes": 2100,
+          "bytes": 65184000,
+          "mb": 65.184
+        },
+        {
+          "bands_of_16": 6,
+          "rows": 93120,
+          "dtype": "IQ4_XS",
+          "bpw": 4.25,
+          "row_bytes": 1360,
+          "bytes": 126643200,
+          "mb": 126.643
+        },
+        {
+          "bands_of_16": 8,
+          "rows": 124160,
+          "dtype": "IQ3_XXS",
+          "bpw": 3.0625,
+          "row_bytes": 980,
+          "bytes": 121676800,
+          "mb": 121.677
+        }
+      ],
+      "head_bytes": 313504000,
+      "head_mb": 313.504,
+      "bytes_saved_vs_q6k_head": 207968000,
+      "gb_saved": 0.208,
+      "head_reduction_pct": 39.88,
+      "saving_pct_of_4_16gb_uniform_baseline": 5.0,
+      "saving_pct_of_5_84gb_served_ud_trunk": 3.56,
+      "saving_pct_of_675mb_mtp_draft_step": 30.79,
+      "implied_d1k_mtp_decode_speedup_pct_upper_bound": 3.93
+    },
+    {
+      "arm": "banded_2_4_6_4_Q6_K_Q4_K_Q3_K_Q2_K",
+      "bands": [
+        {
+          "bands_of_16": 2,
+          "rows": 31040,
+          "dtype": "Q6_K",
+          "bpw": 6.5625,
+          "row_bytes": 2100,
+          "bytes": 65184000,
+          "mb": 65.184
+        },
+        {
+          "bands_of_16": 4,
+          "rows": 62080,
+          "dtype": "Q4_K",
+          "bpw": 4.5,
+          "row_bytes": 1440,
+          "bytes": 89395200,
+          "mb": 89.395
+        },
+        {
+          "bands_of_16": 6,
+          "rows": 93120,
+          "dtype": "Q3_K",
+          "bpw": 3.4375,
+          "row_bytes": 1100,
+          "bytes": 102432000,
+          "mb": 102.432
+        },
+        {
+          "bands_of_16": 4,
+          "rows": 62080,
+          "dtype": "Q2_K",
+          "bpw": 2.625,
+          "row_bytes": 840,
+          "bytes": 52147200,
+          "mb": 52.147
+        }
+      ],
+      "head_bytes": 309158400,
+      "head_mb": 309.158,
+      "bytes_saved_vs_q6k_head": 212313600,
+      "gb_saved": 0.2123,
+      "head_reduction_pct": 40.71,
+      "saving_pct_of_4_16gb_uniform_baseline": 5.1,
+      "saving_pct_of_5_84gb_served_ud_trunk": 3.64,
+      "saving_pct_of_675mb_mtp_draft_step": 31.43,
+      "implied_d1k_mtp_decode_speedup_pct_upper_bound": 4.02
+    },
+    {
+      "arm": "banded_1_3_8_4_Q8_0_Q4_K_IQ3_XXS_Q2_K",
+      "bands": [
+        {
+          "bands_of_16": 1,
+          "rows": 15520,
+          "dtype": "Q8_0",
+          "bpw": 8.5,
+          "row_bytes": 2720,
+          "bytes": 42214400,
+          "mb": 42.214
+        },
+        {
+          "bands_of_16": 3,
+          "rows": 46560,
+          "dtype": "Q4_K",
+          "bpw": 4.5,
+          "row_bytes": 1440,
+          "bytes": 67046400,
+          "mb": 67.046
+        },
+        {
+          "bands_of_16": 8,
+          "rows": 124160,
+          "dtype": "IQ3_XXS",
+          "bpw": 3.0625,
+          "row_bytes": 980,
+          "bytes": 121676800,
+          "mb": 121.677
+        },
+        {
+          "bands_of_16": 4,
+          "rows": 62080,
+          "dtype": "Q2_K",
+          "bpw": 2.625,
+          "row_bytes": 840,
+          "bytes": 52147200,
+          "mb": 52.147
+        }
+      ],
+      "head_bytes": 283084800,
+      "head_mb": 283.085,
+      "bytes_saved_vs_q6k_head": 238387200,
+      "gb_saved": 0.2384,
+      "head_reduction_pct": 45.71,
+      "saving_pct_of_4_16gb_uniform_baseline": 5.73,
+      "saving_pct_of_5_84gb_served_ud_trunk": 4.08,
+      "saving_pct_of_675mb_mtp_draft_step": 35.29,
+      "implied_d1k_mtp_decode_speedup_pct_upper_bound": 4.54
+    }
+  ],
+  "gather_and_permutation_cost_avx512": {
+    "n_vocab": 248320,
+    "logits_bytes": 993280,
+    "inv_perm_bytes": 993280,
+    "l3_cache_lines_touched": 15520,
+    "zmm_16wide_vectors": 15520,
+    "merged_band_dispatch_overhead_note": "Do NOT dispatch 16 separate ggml_mul_mat ops per step (16x2 = 32 graph/quant barriers ~ 60-100 us at 48-96T). Merge contiguous same-dtype probability bands into 2-4 physical band tensors (e.g., band_hi Q6_K [2560, 62080] + band_lo Q4_K [2560, 186240]), paying only 1 extra mul_mat (~4-6 us barrier) plus concatenation/gather.",
+    "full_vocab_unpermutation_avx512": {
+      "operation": "logits_out[i] = logits_perm[inv_perm[i]] via _mm512_i32gather_epi32 (or scatter logits_out[perm[j]] = logits_perm[j])",
+      "footprint_per_array_kib": 970.0,
+      "cache_residency": "970 KiB logits_perm + 970 KiB inv_perm + 970 KiB logits_out = 2.84 MiB total; fits 100% in Zen 5 CCD L3 (32 MiB/CCD, 384 MiB total L3) and mostly in L2.",
+      "estimated_time_parallel_48t_96t_us": "5-15 us (2,586-5,173 elements/thread, 162-323 ZMM gathers/thread + 1 OpenMP barrier ~2-3 us)",
+      "estimated_time_single_thread_us": "45-80 us (15,520 vpgatherdd instructions, ~12-20 cycles/gather at 4 GHz)",
+      "net_vs_band_saving": "At 4/12 Q6_K/Q4_K (-122.9 MB), DRAM saving is ~250 us at 485 GB/s (or ~800 us at 153 GB/s); 5-15 us parallel gather is 2-6% of the head saving."
+    },
+    "zero_copy_greedy_topk_option": "If sampler/selector only needs argmax or top-k (e.g., MTP greedy draft or temperature=0 verify), map winning local indices via perm[idx] at O(1) (< 1 us) with zero full-vocab gather; incompatible with full-vocab KLD/logprobs unless callers accept permutation."
+  },
+  "mtp_shared_slab_handling": {
+    "mechanism_source": [
+      "/mnt/raid0/llm/llama.cpp/src/llama-model-loader.cpp#L1088-L1145",
+      "/mnt/raid0/llm/llama.cpp/src/llama-model-loader.cpp#L1360-L1362",
+      "/mnt/raid0/llm/llama.cpp/src/models/qwen4exp.cpp#L119-L129",
+      "/mnt/raid0/llm/llama.cpp/src/models/qwen4exp.cpp#L458-L460",
+      "/mnt/raid0/llm/llama.cpp/src/models/qwen4exp.cpp#L582-L586"
+    ],
+    "current_contract": "mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf sets qwen4exp.nextn_shared_target_tensors=1 and omits token_embd.weight and output.weight. borrow_shared_tensor() borrows both tensors from model_shared by exact name and exact shape {n_embd=2560, n_vocab=248320}. In graph_mtp, tok_embd uses model.tok_embd (Q8_0, untied) and lm_head uses head_w = model.output (Q6_K).",
+    "critical_constraint_if_output_permuted": "Because token_embd.weight (Q8_0) and per_layer_token_embd.weight (PLE, 28.8 GB) are UNTIED from output.weight, keep token_embd.weight unpermuted in canonical token order (it only reads 1 row = 2,720 B/token). However, graph_mtp directly shares model.output: if output.weight rows are reordered into probability bands, BOTH trunk graph (qwen4exp.cpp:415) AND MTP graph_mtp (qwen4exp.cpp:586) must share the banded head AND apply the same inverse-permutation gather (or carry the banded wrapper inside a shared custom tensor/op), otherwise MTP draft logits would have scrambled token IDs and collapse acceptance.",
+    "why_sharing_is_required": "output.weight is 77.20% of an MTP draft step (521.5 MB of 675.4 MB) and draft/MUL_MAT:lm_head is 7.42% of d1k decode time vs 2.08% for trunk lm_head. Decoupling MTP onto a non-shared Q8_0/Q6_K head forfeits ~78% of the d1k lm_head wall saving and adds 1.3 GB RAM."
+  },
+  "disposition_and_comparison_with_QUANT_HEAD_1": {
+    "recommendation": "Run QUANT-HEAD-1 (uniform Q4_K output.weight, 357.58 MB, -163.89 MB = -31.43% head) FIRST. Uniform Q4_K saves 33% more bytes than 4/12 Q6_K/Q4_K (-122.92 MB) with ZERO vocab permutation, ZERO extra ggml_mul_mat dispatch, ZERO gather cost, and ZERO changes to borrow_shared_tensor or qwen4exp.cpp. Only pursue NARIQ-BANDHEAD (4/12 Q6_K/Q4_K or 2/6/8 Q6_K/IQ4_XS/IQ3_XXS) if uniform Q4_K fails QUANT-HEAD-1's KLD / 6-task quality gate; even then, realistic end-to-end CPU decode speedup at d1k MTP is ~2.2-3.3% (upper bound), shrinking to ~1.2-2.0% at d32k-d64k."
+  }
+}
