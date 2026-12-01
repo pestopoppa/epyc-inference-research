@@ -1,0 +1,113 @@
+{
+  "schema": "epyc.post1129_numa_topology.nodes23.v1",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "timestamp_utc": "2026-12-01T14:57:56.315634+00:00",
+  "build_sha": "dc7f6eb49",
+  "region": "Nodes 2+3 (cores 48-95)",
+  "models": {
+    "a3b_q8": {
+      "quarter_24t_node2_local": {
+        "nommap": {
+          "pp512": 270.478,
+          "tg128": 25.602
+        },
+        "mmap": {
+          "pp512": 270.159,
+          "tg128": 21.478
+        }
+      },
+      "quarter_24t_node2_interleave_all": {
+        "nommap": {
+          "pp512": 281.539,
+          "tg128": 30.516
+        },
+        "mmap": {
+          "pp512": 274.235,
+          "tg128": 21.716
+        }
+      },
+      "half_48t_nodes23_local": {
+        "nommap": {
+          "pp512": 423.217,
+          "tg128": 28.424
+        },
+        "mmap": {
+          "pp512": 409.576,
+          "tg128": 23.04
+        }
+      },
+      "half_48t_nodes23_interleave_23": {
+        "nommap": {
+          "pp512": 425.409,
+          "tg128": 40.787
+        },
+        "mmap": {
+          "pp512": 411.504,
+          "tg128": 20.581
+        }
+      },
+      "half_48t_nodes23_interleave_all": {
+        "nommap": {
+          "pp512": 411.733,
+          "tg128": 43.239
+        },
+        "mmap": {
+          "pp512": 364.076,
+          "tg128": 20.313
+        }
+      }
+    },
+    "q38fn_iq4xs": {
+      "quarter_24t_node2_local": {
+        "nommap": {
+          "pp512": 80.311,
+          "tg128": 13.12
+        },
+        "mmap": {
+          "pp512": 75.631,
+          "tg128": 13.135
+        }
+      },
+      "quarter_24t_node2_interleave_all": {
+        "nommap": {
+          "pp512": 80.492,
+          "tg128": 16.115
+        },
+        "mmap": {
+          "pp512": 81.307,
+          "tg128": 13.199
+        }
+      },
+      "half_48t_nodes23_local": {
+        "nommap": {
+          "pp512": 125.522,
+          "tg128": 14.532
+        },
+        "mmap": {
+          "pp512": 118.384,
+          "tg128": 13.966
+        }
+      },
+      "half_48t_nodes23_interleave_23": {
+        "nommap": {
+          "pp512": 125.557,
+          "tg128": 21.181
+        },
+        "mmap": {
+          "pp512": 127.778,
+          "tg128": 13.565
+        }
+      },
+      "half_48t_nodes23_interleave_all": {
+        "nommap": {
+          "pp512": 129.233,
+          "tg128": 20.065
+        },
+        "mmap": {
+          "pp512": 128.906,
+          "tg128": 13.605
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,2627 @@
+{
+  "schema": "epyc.toc_cmp14_enable_decision.v1",
+  "task_id": "TOC-CMP-14",
+  "handoff_row": "RTG-08",
+  "handoff_anchor": "handoffs/active/context-and-token-economy.md:41",
+  "generated_at_utc": "2026-12-01T15:10:35Z",
+  "mode": "offline_code_and_receipt_audit",
+  "live_inference_executed": false,
+  "gpu_touched": false,
+  "flag_inventory_and_wiring": {
+    "orchestrator_root": "/workspace/repos/epyc-orchestrator",
+    "orchestrator_head": "75c2c8bf6f922c61db42cfc7a510f6d53ea1bba1",
+    "compaction_quality_flag_count": 6,
+    "flags": [
+      {
+        "name": "two_level_condensation",
+        "group": "compaction_quality_set",
+        "default_test": false,
+        "default_prod": false,
+        "env_var": "TWO_LEVEL_CONDENSATION",
+        "prefixed_env_var": "ORCHESTRATOR_FEATURE_TWO_LEVEL_CONDENSATION",
+        "legacy_env_var": "ORCHESTRATOR_TWO_LEVEL_CONDENSATION",
+        "description": "CF Phase 1: granular + deep consolidation",
+        "declared_dependencies": [],
+        "spec_yaml_posture": "baseline",
+        "prod_wave_override": null,
+        "runtime_flags_json_override": null,
+        "effective_prod_intent": false,
+        "prompt_mutation_risk": "HIGH_PROMPT_PATH_SWITCH",
+        "behavior_summary": "Replaces per-2-turn re-summarization in _maybe_refresh_session_summary with _refresh_two_level_summary (granular blocks + consolidate_segment + [Session History \u2014 Two-Level] prompt formatting). Required gate to reach all other CF-3c/compaction-quality branches; forbidden confounder in context_arm_ab.",
+        "source_call_sites": [
+          {
+            "rel_path": "src/graph/context_arm_ab.py",
+            "line_number": 80,
+            "snippet": "'two_level_condensation', 'session_scratchpad', 'tool_result_clearing')"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 175,
+            "snippet": "use_two_level = _get_features().two_level_condensation"
+          }
+        ],
+        "test_call_sites": [
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 169,
+            "snippet": "two_level_condensation=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 212,
+            "snippet": "two_level_condensation=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 277,
+            "snippet": "set_features(Features(two_level_condensation=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 377,
+            "snippet": "state = await _run_compaction(Features(two_level_condensation=True, compaction_shadow=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 394,
+            "snippet": "two_level_condensation=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 405,
+            "snippet": "state = await _run_compaction(Features(two_level_condensation=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 410,
+            "snippet": "Features(two_level_condensation=True, role_aware_compaction=True, helpfulness_scoring=True)"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 419,
+            "snippet": "set_features(Features(two_level_condensation=True, compaction_shadow=True))"
+          }
+        ],
+        "features_py_line": 201,
+        "enforced_in_features_validate": false,
+        "source_call_site_count": 2,
+        "test_call_site_count": 8
+      },
+      {
+        "name": "segment_cache_dedup",
+        "group": "compaction_quality_set",
+        "default_test": false,
+        "default_prod": false,
+        "env_var": "SEGMENT_CACHE_DEDUP",
+        "prefixed_env_var": "ORCHESTRATOR_FEATURE_SEGMENT_CACHE_DEDUP",
+        "legacy_env_var": "ORCHESTRATOR_SEGMENT_CACHE_DEDUP",
+        "description": "CF Phase 1+: hash-based dedup",
+        "declared_dependencies": [],
+        "spec_yaml_posture": "baseline",
+        "prod_wave_override": null,
+        "runtime_flags_json_override": null,
+        "effective_prod_intent": false,
+        "prompt_mutation_risk": "LOW_CACHE_WITHIN_TWO_LEVEL",
+        "behavior_summary": "Within _refresh_two_level_summary, hashes pending_granular_blocks via SegmentCache to skip duplicate consolidate_segment LLM calls.",
+        "source_call_sites": [
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 266,
+            "snippet": "use_cache = _get_features().segment_cache_dedup"
+          }
+        ],
+        "test_call_sites": [
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 170,
+            "snippet": "segment_cache_dedup=True,"
+          }
+        ],
+        "features_py_line": 202,
+        "enforced_in_features_validate": false,
+        "source_call_site_count": 1,
+        "test_call_site_count": 1
+      },
+      {
+        "name": "helpfulness_scoring",
+        "group": "compaction_quality_set",
+        "default_test": false,
+        "default_prod": false,
+        "env_var": "HELPFULNESS_SCORING",
+        "prefixed_env_var": "ORCHESTRATOR_FEATURE_HELPFULNESS_SCORING",
+        "legacy_env_var": "ORCHESTRATOR_HELPFULNESS_SCORING",
+        "description": "CF Phase 2c: heuristic helpfulness scoring",
+        "declared_dependencies": [],
+        "spec_yaml_posture": "baseline",
+        "prod_wave_override": null,
+        "runtime_flags_json_override": null,
+        "effective_prod_intent": false,
+        "prompt_mutation_risk": "HIGH_DESTRUCTIVE_COMPACTION_GATE",
+        "behavior_summary": "Within _refresh_two_level_summary (when len(consolidated_segments) > 4 and role_aware_compaction is ON and compaction_shadow is OFF), gates overwriting seg.consolidated with '[Compacted] {first_sentence}', altering rendered prompts.",
+        "source_call_sites": [
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 352,
+            "snippet": "if compactable and (_get_features().helpfulness_scoring or shadow):"
+          }
+        ],
+        "test_call_sites": [
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 214,
+            "snippet": "helpfulness_scoring=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 397,
+            "snippet": "helpfulness_scoring=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 410,
+            "snippet": "Features(two_level_condensation=True, role_aware_compaction=True, helpfulness_scoring=True)"
+          }
+        ],
+        "features_py_line": 203,
+        "enforced_in_features_validate": false,
+        "source_call_site_count": 1,
+        "test_call_site_count": 3
+      },
+      {
+        "name": "process_reward_telemetry",
+        "group": "compaction_quality_set",
+        "default_test": false,
+        "default_prod": false,
+        "env_var": "PROCESS_REWARD_TELEMETRY",
+        "prefixed_env_var": "ORCHESTRATOR_FEATURE_PROCESS_REWARD_TELEMETRY",
+        "legacy_env_var": "ORCHESTRATOR_PROCESS_REWARD_TELEMETRY",
+        "description": "CF Phase 3a: process reward telemetry",
+        "declared_dependencies": [],
+        "spec_yaml_posture": "baseline",
+        "prod_wave_override": null,
+        "runtime_flags_json_override": null,
+        "effective_prod_intent": false,
+        "prompt_mutation_risk": "LOW_METADATA_ONLY",
+        "behavior_summary": "Within _refresh_two_level_summary, computes RewardSignals via compute_reward_signals(seg_records) and stores segment.reward_signals without mutating rendered prompt text.",
+        "source_call_sites": [
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 321,
+            "snippet": "if _get_features().process_reward_telemetry:"
+          }
+        ],
+        "test_call_sites": [
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 171,
+            "snippet": "process_reward_telemetry=True,"
+          }
+        ],
+        "features_py_line": 204,
+        "enforced_in_features_validate": false,
+        "source_call_site_count": 1,
+        "test_call_site_count": 1
+      },
+      {
+        "name": "role_aware_compaction",
+        "group": "compaction_quality_set",
+        "default_test": false,
+        "default_prod": false,
+        "env_var": "ROLE_AWARE_COMPACTION",
+        "prefixed_env_var": "ORCHESTRATOR_FEATURE_ROLE_AWARE_COMPACTION",
+        "legacy_env_var": "ORCHESTRATOR_ROLE_AWARE_COMPACTION",
+        "description": "CF Phase 3b: role-aware profiles",
+        "declared_dependencies": [],
+        "spec_yaml_posture": "baseline",
+        "prod_wave_override": null,
+        "runtime_flags_json_override": null,
+        "effective_prod_intent": false,
+        "prompt_mutation_risk": "HIGH_DESTRUCTIVE_COMPACTION_GATE",
+        "behavior_summary": "Within _refresh_two_level_summary (when len(consolidated_segments) > 4 and helpfulness_scoring is ON and compaction_shadow is OFF), selects per-role CompactionProfile and overwrites seg.consolidated with '[Compacted] ...' stubs; also creates CompactionQualityMonitor inside the overwrite branch.",
+        "source_call_sites": [
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 338,
+            "snippet": "(_get_features().role_aware_compaction or shadow)"
+          }
+        ],
+        "test_call_sites": [
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 213,
+            "snippet": "role_aware_compaction=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 396,
+            "snippet": "role_aware_compaction=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 410,
+            "snippet": "Features(two_level_condensation=True, role_aware_compaction=True, helpfulness_scoring=True)"
+          }
+        ],
+        "features_py_line": 205,
+        "enforced_in_features_validate": false,
+        "source_call_site_count": 1,
+        "test_call_site_count": 3
+      },
+      {
+        "name": "compaction_shadow",
+        "group": "compaction_quality_set",
+        "default_test": false,
+        "default_prod": false,
+        "env_var": "COMPACTION_SHADOW",
+        "prefixed_env_var": "ORCHESTRATOR_FEATURE_COMPACTION_SHADOW",
+        "legacy_env_var": "ORCHESTRATOR_COMPACTION_SHADOW",
+        "description": "RTG-08 option C: non-mutating compaction shadow; computes role-aware compaction + helpfulness and creates the quality monitor but never writes seg.consolidated. Still requires two_level_condensation to be reached",
+        "declared_dependencies": [],
+        "spec_yaml_posture": "baseline",
+        "prod_wave_override": null,
+        "runtime_flags_json_override": null,
+        "effective_prod_intent": false,
+        "prompt_mutation_risk": "NONE_WHEN_ISOLATED_BUT_REQUIRES_TWO_LEVEL",
+        "behavior_summary": "RTG-08 Option C non-mutating shadow (235188cd): computes CompactionProfile + segment_helpfulness, populates TaskState.compaction_shadow_stubs (never rendered), creates CompactionQualityMonitor, and counts hypothetical reference misses without writing seg.consolidated (wins even if role_aware_compaction/helpfulness_scoring are ON). Still unreachable unless two_level_condensation=True and session_log=True.",
+        "source_call_sites": [
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 334,
+            "snippet": "# compaction_shadow: compute everything below but never write"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 336,
+            "snippet": "shadow = _get_features().compaction_shadow"
+          },
+          {
+            "rel_path": "src/graph/state.py",
+            "line_number": 183,
+            "snippet": "# compaction_shadow: would-be \"[Compacted]\" stubs keyed by \"start-end\" string (JSON-safe); never rendered."
+          }
+        ],
+        "test_call_sites": [
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 337,
+            "snippet": "# --- RTG-08 option C: compaction_shadow (non-mutating) ---------------------"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 377,
+            "snippet": "state = await _run_compaction(Features(two_level_condensation=True, compaction_shadow=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 395,
+            "snippet": "compaction_shadow=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 419,
+            "snippet": "set_features(Features(two_level_condensation=True, compaction_shadow=True))"
+          }
+        ],
+        "features_py_line": 206,
+        "enforced_in_features_validate": false,
+        "source_call_site_count": 3,
+        "test_call_site_count": 4
+      },
+      {
+        "name": "session_log",
+        "group": "related_session_and_ab_flags",
+        "default_test": false,
+        "default_prod": true,
+        "env_var": "SESSION_LOG",
+        "prefixed_env_var": "ORCHESTRATOR_FEATURE_SESSION_LOG",
+        "legacy_env_var": "ORCHESTRATOR_SESSION_LOG",
+        "description": "Append-only processing journal",
+        "declared_dependencies": [],
+        "spec_yaml_posture": "baseline",
+        "prod_wave_override": null,
+        "runtime_flags_json_override": {
+          "set_by": "api:127.0.0.1",
+          "ts": "2026-07-03T08:19:31+00:00",
+          "value": false
+        },
+        "effective_prod_intent": true,
+        "prompt_mutation_risk": "MODERATE_PREREQUISITE",
+        "behavior_summary": "Initializes TaskState.session_log_path and records TurnRecord entries; _maybe_refresh_session_summary exits early if session_log_path or session_log_records is empty. Currently overridden to false in live runtime_flags.json.",
+        "source_call_sites": [
+          {
+            "rel_path": "src/graph/context_arm_ab.py",
+            "line_number": 76,
+            "snippet": "if not (flags.session_log and flags.output_spill_to_file and flags.trajectory_artifact"
+          },
+          {
+            "rel_path": "src/graph/context_arm_ab.py",
+            "line_number": 288,
+            "snippet": "from src.graph.session_log import _session_summary_worker_role"
+          },
+          {
+            "rel_path": "src/graph/context_arm_ab.py",
+            "line_number": 751,
+            "snippet": "from src.graph.session_log import _session_summary_worker_role"
+          },
+          {
+            "rel_path": "src/graph/langgraph/state.py",
+            "line_number": 303,
+            "snippet": "from src.graph.session_log import CompactionQualityMonitor"
+          },
+          {
+            "rel_path": "src/graph/langgraph/state.py",
+            "line_number": 334,
+            "snippet": "from src.graph.session_log import CompactionQualityMonitor"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 32,
+            "snippet": "if not _get_features().session_log:"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 36,
+            "snippet": "from src.graph.session_log import session_log_path"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 134,
+            "snippet": "from src.graph.session_log import append_turn_record, build_turn_record"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 187,
+            "snippet": "from src.graph.session_log import ("
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 215,
+            "snippet": "from src.graph.session_log import build_session_summary_deterministic"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 225,
+            "snippet": "from src.graph.session_log import ("
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 264,
+            "snippet": "from src.graph.session_log import SegmentCache"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 274,
+            "snippet": "from src.graph.session_log import ConsolidatedSegment, _extract_topic_tags"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 301,
+            "snippet": "from src.graph.session_log import ConsolidatedSegment, _extract_topic_tags"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 322,
+            "snippet": "from src.graph.session_log import compute_reward_signals"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 341,
+            "snippet": "from src.graph.session_log import ("
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 387,
+            "snippet": "from src.graph.session_log import extract_identifiers"
+          },
+          {
+            "rel_path": "src/prompt_builders/turn_memory.py",
+            "line_number": 8,
+            "snippet": "What production carried before this flag (checked 2026-11-18): only ``session_log`` (``src/graph/session_log.py``): a"
+          },
+          {
+            "rel_path": "src/session_analytics.py",
+            "line_number": 171,
+            "snippet": "records: List of TurnRecord objects (from session_log)."
+          }
+        ],
+        "test_call_sites": [
+          {
+            "rel_path": "tests/integration/test_execute_turn.py",
+            "line_number": 467,
+            "snippet": "\"\"\"Each turn should append to session_log_records when session_log enabled.\"\"\""
+          },
+          {
+            "rel_path": "tests/integration/test_execute_turn.py",
+            "line_number": 470,
+            "snippet": "set_features(Features(session_log=True))"
+          },
+          {
+            "rel_path": "tests/integration/test_graph_harness_replay.py",
+            "line_number": 29,
+            "snippet": "\"\"\"``session_log._IN_PYTEST`` is frozen at IMPORT time. When another test module imports ``src.graph.session_log``"
+          },
+          {
+            "rel_path": "tests/integration/test_graph_harness_replay.py",
+            "line_number": 32,
+            "snippet": "from src.graph import session_log"
+          },
+          {
+            "rel_path": "tests/integration/test_graph_harness_replay.py",
+            "line_number": 33,
+            "snippet": "monkeypatch.setattr(session_log, \"_IN_PYTEST\", True)"
+          },
+          {
+            "rel_path": "tests/integration/test_observability.py",
+            "line_number": 314,
+            "snippet": "from src.graph.session_log import CompactionQualityMonitor"
+          },
+          {
+            "rel_path": "tests/test_langgraph_durable_resume.py",
+            "line_number": 209,
+            "snippet": "from src.graph.session_log import CompactionQualityMonitor"
+          },
+          {
+            "rel_path": "tests/unit/test_context_fold_digest.py",
+            "line_number": 23,
+            "snippet": "set_features(Features(session_log=True, session_log_verbatim=True, context_arm_ab=True, context_fold_digest=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_context_fold_digest.py",
+            "line_number": 62,
+            "snippet": "set_features(Features(session_log=True, session_log_verbatim=True, context_arm_ab=True, output_spill_to_file=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_control_token_assemblers.py",
+            "line_number": 64,
+            "snippet": "\"graph/session_log.py::consolidate_segment\": \"build_consolidation_prompt neutralises\","
+          },
+          {
+            "rel_path": "tests/unit/test_control_token_assemblers.py",
+            "line_number": 65,
+            "snippet": "\"graph/session_log.py::summarize_session_with_worker\": \"build_session_summary_prompt / build_scratchpad_extraction_prompt neutralise\","
+          },
+          {
+            "rel_path": "tests/unit/test_control_token_assemblers.py",
+            "line_number": 292,
+            "snippet": "from src.graph.session_log import ("
+          },
+          {
+            "rel_path": "tests/unit/test_control_token_assemblers.py",
+            "line_number": 399,
+            "snippet": "from src.graph.session_log import build_consolidation_prompt"
+          },
+          {
+            "rel_path": "tests/unit/test_control_token_assemblers.py",
+            "line_number": 424,
+            "snippet": "from src.graph.session_log import consolidate_segment"
+          },
+          {
+            "rel_path": "tests/unit/test_grep_history.py",
+            "line_number": 21,
+            "snippet": "set_features(Features(session_log=True, session_log_verbatim=True, context_arm_ab=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_langgraph_phase2.py",
+            "line_number": 174,
+            "snippet": "from src.graph.session_log import CompactionQualityMonitor"
+          },
+          {
+            "rel_path": "tests/unit/test_langgraph_phase2.py",
+            "line_number": 197,
+            "snippet": "from src.graph.session_log import CompactionQualityMonitor"
+          },
+          {
+            "rel_path": "tests/unit/test_repl_executor.py",
+            "line_number": 178,
+            "snippet": "set_features(Features(context_arm_ab=True, trajectory_artifact=True, session_log=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_session_analytics.py",
+            "line_number": 12,
+            "snippet": "# Mock TurnRecord for testing (avoids importing session_log)"
+          },
+          {
+            "rel_path": "tests/unit/test_session_log.py",
+            "line_number": 1,
+            "snippet": "\"\"\"Tests for session_log.py \u2014 TurnRecord, ConsolidatedSegment, two-level condensation,"
+          },
+          {
+            "rel_path": "tests/unit/test_session_log.py",
+            "line_number": 8,
+            "snippet": "from src.graph.session_log import ("
+          },
+          {
+            "rel_path": "tests/unit/test_session_log.py",
+            "line_number": 265,
+            "snippet": "ids = extract_identifiers(\"Called src.graph.session_log module\")"
+          },
+          {
+            "rel_path": "tests/unit/test_session_log.py",
+            "line_number": 266,
+            "snippet": "assert \"src.graph.session_log\" in ids"
+          },
+          {
+            "rel_path": "tests/unit/test_session_log_summary_role.py",
+            "line_number": 4,
+            "snippet": "sibling fixes 5b4f6838/cc401c08/f41f9564): session_log.py raw-keyed"
+          },
+          {
+            "rel_path": "tests/unit/test_session_log_summary_role.py",
+            "line_number": 16,
+            "snippet": "from src.graph.session_log import ("
+          },
+          {
+            "rel_path": "tests/unit/test_session_log_summary_role.py",
+            "line_number": 55,
+            "snippet": "\"src.graph.session_log._session_summary_worker_role\","
+          },
+          {
+            "rel_path": "tests/unit/test_session_log_summary_role.py",
+            "line_number": 71,
+            "snippet": "\"src.graph.session_log._session_summary_worker_role\","
+          },
+          {
+            "rel_path": "tests/unit/test_session_scratchpad.py",
+            "line_number": 6,
+            "snippet": "from src.graph.session_log import ("
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 9,
+            "snippet": "from src.graph.session_log import ConsolidatedSegment, ScratchpadEntry, TurnRecord"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 30,
+            "snippet": "set_features(Features(session_log=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 33,
+            "snippet": "with patch(\"src.graph.session_log.session_log_path\", return_value=\"<ephemeral_tmp>/session_task-123.md\"):"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 38,
+            "snippet": "with patch(\"src.graph.session_log.session_log_path\", side_effect=AssertionError(\"should not be called\")):"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 49,
+            "snippet": "patch(\"src.graph.session_log.build_turn_record\", return_value=built) as build_record,"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 50,
+            "snippet": "patch(\"src.graph.session_log.append_turn_record\") as append_turn_record,"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 103,
+            "snippet": "\"src.graph.session_log.summarize_session_with_worker\","
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 107,
+            "snippet": "\"src.graph.session_log.prune_scratchpad\","
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 133,
+            "snippet": "\"src.graph.session_log.summarize_session_with_worker\","
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 137,
+            "snippet": "\"src.graph.session_log.build_session_summary_deterministic\","
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 159,
+            "snippet": "with patch(\"src.graph.session_log.summarize_session_with_worker\", new=AsyncMock()) as summarize:"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 186,
+            "snippet": "patch(\"src.graph.session_log.build_granular_summary\", return_value=\"new granular\"),"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 187,
+            "snippet": "patch(\"src.graph.session_log.should_consolidate\", return_value=\"boundary\"),"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 188,
+            "snippet": "patch(\"src.graph.session_log.SegmentCache\") as segment_cache_cls,"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 189,
+            "snippet": "patch(\"src.graph.session_log.compute_reward_signals\", return_value={\"reward\": 1}) as reward_signals,"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 238,
+            "snippet": "patch(\"src.graph.session_log.build_granular_summary\", return_value=\"newest granular\"),"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 239,
+            "snippet": "patch(\"src.graph.session_log.should_consolidate\", return_value=\"boundary\"),"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 240,
+            "snippet": "patch(\"src.graph.session_log.get_compaction_profile\", return_value=fake_profile),"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 242,
+            "snippet": "\"src.graph.session_log.segment_helpfulness\","
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 247,
+            "snippet": "patch(\"src.graph.session_log.CompactionQualityMonitor\", return_value=monitor),"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 275,
+            "snippet": "from src.graph.session_log import CompactionQualityMonitor"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 295,
+            "snippet": "patch(\"src.graph.session_log.build_granular_summary\", return_value=\"newest granular\"),"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 296,
+            "snippet": "patch(\"src.graph.session_log.should_consolidate\", return_value=None),"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 360,
+            "snippet": "patch(\"src.graph.session_log.build_granular_summary\", return_value=\"newest granular\"),"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 361,
+            "snippet": "patch(\"src.graph.session_log.should_consolidate\", return_value=\"boundary\"),"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 362,
+            "snippet": "patch(\"src.graph.session_log.get_compaction_profile\", return_value=fake_profile),"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 364,
+            "snippet": "\"src.graph.session_log.segment_helpfulness\","
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 417,
+            "snippet": "from src.graph.session_log import CompactionQualityMonitor"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 436,
+            "snippet": "patch(\"src.graph.session_log.build_granular_summary\", return_value=\"g\"),"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 437,
+            "snippet": "patch(\"src.graph.session_log.should_consolidate\", return_value=None),"
+          },
+          {
+            "rel_path": "tests/unit/test_toc_cmp_arm_prose_frozen.py",
+            "line_number": 36,
+            "snippet": "session_log=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_toc_mp1_artifact_pointers.py",
+            "line_number": 31,
+            "snippet": "set_features(Features(output_spill_to_file=True, session_compaction_llm_index=False, session_log=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_toc_mp1_artifact_pointers.py",
+            "line_number": 39,
+            "snippet": "monkeypatch.setattr('src.graph.session_log.session_log_path',"
+          },
+          {
+            "rel_path": "tests/unit/test_toc_mp2i_context_arms.py",
+            "line_number": 26,
+            "snippet": "set_features(Features(session_log=True, session_log_verbatim=True, context_arm_ab=True, output_spill_to_file=True, trajectory_artifact=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 102,
+            "snippet": "session_log=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 191,
+            "snippet": "session_log=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 227,
+            "snippet": "session_log=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 267,
+            "snippet": "session_log=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 318,
+            "snippet": "session_log=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 364,
+            "snippet": "session_log=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 405,
+            "snippet": "session_log=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 507,
+            "snippet": "session_log=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 654,
+            "snippet": "# 7. Session log prompt block: session_log=True, session_log_verbatim=False, trace_navigation_tools=False"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 657,
+            "snippet": "session_log=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 688,
+            "snippet": "session_log=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_verbatim_with_compaction.py",
+            "line_number": 32,
+            "snippet": "session_log=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_verbatim_with_compaction.py",
+            "line_number": 111,
+            "snippet": "session_log=True,"
+          },
+          {
+            "rel_path": "tests/unit/toc_mp2i_prompt_capture.py",
+            "line_number": 25,
+            "snippet": "set_features(Features(session_log=True, output_spill_to_file=True))"
+          }
+        ],
+        "features_py_line": 187,
+        "enforced_in_features_validate": false,
+        "source_call_site_count": 19,
+        "test_call_site_count": 76
+      },
+      {
+        "name": "session_compaction",
+        "group": "related_session_and_ab_flags",
+        "default_test": false,
+        "default_prod": true,
+        "env_var": "SESSION_COMPACTION",
+        "prefixed_env_var": "ORCHESTRATOR_FEATURE_SESSION_COMPACTION",
+        "legacy_env_var": "ORCHESTRATOR_SESSION_COMPACTION",
+        "description": "Summarize old context",
+        "declared_dependencies": [],
+        "spec_yaml_posture": "baseline",
+        "prod_wave_override": null,
+        "runtime_flags_json_override": {
+          "set_by": "api:127.0.0.1",
+          "ts": "2026-07-03T20:55:32+00:00",
+          "value": true
+        },
+        "effective_prod_intent": true,
+        "prompt_mutation_risk": "HIGH_CONTEXT_COMPACTION",
+        "behavior_summary": "Enables TaskState.context index/spill compaction in src/graph/compaction.py (separate path from _refresh_two_level_summary; forbidden confounder in context_arm_ab).",
+        "source_call_sites": [
+          {
+            "rel_path": "src/graph/compaction.py",
+            "line_number": 329,
+            "snippet": "if not force and not _get_features().session_compaction:"
+          },
+          {
+            "rel_path": "src/graph/context_arm_ab.py",
+            "line_number": 79,
+            "snippet": "conflicts = [name for name in ('session_compaction', 'session_compaction_llm_index',"
+          }
+        ],
+        "test_call_sites": [
+          {
+            "rel_path": "tests/integration/test_ufh14_b1_graph.py",
+            "line_number": 62,
+            "snippet": "set_features(Features(session_compaction=True, repl_compaction=True))"
+          },
+          {
+            "rel_path": "tests/integration/test_ufh14_b1_graph.py",
+            "line_number": 78,
+            "snippet": "set_features(Features(session_compaction=True, repl_compaction=True))"
+          },
+          {
+            "rel_path": "tests/integration/test_ufh14_b1_graph.py",
+            "line_number": 90,
+            "snippet": "set_features(Features(session_compaction=True, repl_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/integration/test_ufh14_b1_graph.py",
+            "line_number": 105,
+            "snippet": "set_features(Features(session_compaction=True, repl_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/integration/test_ufh14_b1_graph.py",
+            "line_number": 152,
+            "snippet": "set_features(Features(session_compaction=True, repl_compaction=True))"
+          },
+          {
+            "rel_path": "tests/integration/test_ufh14_b1_graph.py",
+            "line_number": 198,
+            "snippet": "set_features(Features(session_compaction=True))        # compaction asked for, REPL path retired"
+          },
+          {
+            "rel_path": "tests/integration/test_ufh14_b1_graph.py",
+            "line_number": 208,
+            "snippet": "set_features(Features(session_compaction=True, repl_compaction=True))"
+          },
+          {
+            "rel_path": "tests/integration/test_ufh14_b1_graph.py",
+            "line_number": 232,
+            "snippet": "set_features(Features(session_compaction=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_compaction_failed_action_ledger.py",
+            "line_number": 182,
+            "snippet": "session_compaction=True, session_compaction_llm_index=False, context_arm_ab=False,"
+          },
+          {
+            "rel_path": "tests/unit/test_concept_integration.py",
+            "line_number": 393,
+            "snippet": "assert \"session_compaction\" in summary"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 229,
+            "snippet": "\"\"\"Does nothing when session_compaction=False.\"\"\""
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 232,
+            "snippet": "set_features(Features(session_compaction=False))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 251,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 271,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 300,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 319,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 365,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 395,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 424,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 461,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 498,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 527,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 556,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_overflow_handling.py",
+            "line_number": 728,
+            "snippet": "feat.return_value.session_compaction = False"
+          },
+          {
+            "rel_path": "tests/unit/test_features.py",
+            "line_number": 57,
+            "snippet": "assert f.session_compaction is False"
+          },
+          {
+            "rel_path": "tests/unit/test_features.py",
+            "line_number": 259,
+            "snippet": "assert f.session_compaction is True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 384,
+            "snippet": "mock_feat.return_value.session_compaction = False"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 396,
+            "snippet": "mock_feat.return_value.session_compaction = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 409,
+            "snippet": "mock_feat.return_value.session_compaction = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 435,
+            "snippet": "mock_feat.return_value.session_compaction = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 474,
+            "snippet": "mock_feat.return_value.session_compaction = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 517,
+            "snippet": "mock_feat.return_value.session_compaction = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 554,
+            "snippet": "mock_feat.return_value.session_compaction = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 591,
+            "snippet": "mock_feat.return_value.session_compaction = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 620,
+            "snippet": "mock_feat.return_value.session_compaction = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 658,
+            "snippet": "mock_feat.return_value.session_compaction = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 697,
+            "snippet": "mock_feat.return_value.session_compaction = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 732,
+            "snippet": "mock_feat.return_value.session_compaction = True"
+          },
+          {
+            "rel_path": "tests/unit/test_hil_ab_sidecar.py",
+            "line_number": 33,
+            "snippet": "compaction_policy={\"session_compaction\": False})"
+          },
+          {
+            "rel_path": "tests/unit/test_hil_ab_sidecar.py",
+            "line_number": 68,
+            "snippet": "assert \"session_compaction\" in pol and len(hs.compaction_policy_digest(pol)) == 64"
+          },
+          {
+            "rel_path": "tests/unit/test_runtime_flag_spec.py",
+            "line_number": 234,
+            "snippet": "flag = \"session_compaction\""
+          },
+          {
+            "rel_path": "tests/unit/test_runtime_flag_spec.py",
+            "line_number": 247,
+            "snippet": "flag = \"session_compaction\""
+          },
+          {
+            "rel_path": "tests/unit/test_runtime_flag_spec.py",
+            "line_number": 259,
+            "snippet": "flag = \"session_compaction\""
+          },
+          {
+            "rel_path": "tests/unit/test_runtime_flag_spec.py",
+            "line_number": 272,
+            "snippet": "flag = \"session_compaction\""
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 366,
+            "snippet": "session_compaction=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 407,
+            "snippet": "session_compaction=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 640,
+            "snippet": "# 6. Compaction: session_compaction=True, session_log_verbatim=False, trace_navigation_tools=False"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 643,
+            "snippet": "session_compaction=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 725,
+            "snippet": "assert defaults.session_compaction is False"
+          },
+          {
+            "rel_path": "tests/unit/test_verbatim_with_compaction.py",
+            "line_number": 20,
+            "snippet": "\"\"\"Normal-compaction fixture: session_compaction on, context_arm_ab off.\"\"\""
+          },
+          {
+            "rel_path": "tests/unit/test_verbatim_with_compaction.py",
+            "line_number": 34,
+            "snippet": "session_compaction=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_verbatim_with_compaction.py",
+            "line_number": 51,
+            "snippet": "\"\"\"Verbatim log written via _record_session_turn alongside unforced session_compaction;"
+          },
+          {
+            "rel_path": "tests/unit/test_verbatim_with_compaction.py",
+            "line_number": 107,
+            "snippet": "\"\"\"With an otherwise-valid arm setup, session_compaction confounder is refused.\"\"\""
+          },
+          {
+            "rel_path": "tests/unit/test_verbatim_with_compaction.py",
+            "line_number": 114,
+            "snippet": "session_compaction=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_verbatim_with_compaction.py",
+            "line_number": 120,
+            "snippet": "with pytest.raises(ValueError, match=\"session_compaction\"):"
+          }
+        ],
+        "features_py_line": 186,
+        "enforced_in_features_validate": false,
+        "source_call_site_count": 2,
+        "test_call_site_count": 55
+      },
+      {
+        "name": "session_scratchpad",
+        "group": "related_session_and_ab_flags",
+        "default_test": false,
+        "default_prod": true,
+        "env_var": "SESSION_SCRATCHPAD",
+        "prefixed_env_var": "ORCHESTRATOR_FEATURE_SESSION_SCRATCHPAD",
+        "legacy_env_var": "ORCHESTRATOR_SESSION_SCRATCHPAD",
+        "description": "Model-extracted semantic insights",
+        "declared_dependencies": [],
+        "spec_yaml_posture": "baseline",
+        "prod_wave_override": null,
+        "runtime_flags_json_override": {
+          "set_by": "api:127.0.0.1",
+          "ts": "2026-07-05T08:03:56+00:00",
+          "value": true
+        },
+        "effective_prod_intent": true,
+        "prompt_mutation_risk": "MODERATE_LEGACY_SUMMARY_ADDON",
+        "behavior_summary": "Extracts semantic insights in legacy per-2-turn worker summary path and injects [Key Insights] in _session_log_prompt_block; forbidden confounder in context_arm_ab.",
+        "source_call_sites": [
+          {
+            "rel_path": "src/graph/context_arm_ab.py",
+            "line_number": 80,
+            "snippet": "'two_level_condensation', 'session_scratchpad', 'tool_result_clearing')"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 184,
+            "snippet": "use_scratchpad = _get_features().session_scratchpad"
+          }
+        ],
+        "test_call_sites": [
+          {
+            "rel_path": "tests/unit/test_session_scratchpad.py",
+            "line_number": 202,
+            "snippet": "\"\"\"When session_scratchpad is disabled, no scratchpad extraction should occur.\"\"\""
+          },
+          {
+            "rel_path": "tests/unit/test_session_scratchpad.py",
+            "line_number": 205,
+            "snippet": "f = Features(session_scratchpad=False)"
+          },
+          {
+            "rel_path": "tests/unit/test_session_scratchpad.py",
+            "line_number": 206,
+            "snippet": "assert f.session_scratchpad is False"
+          },
+          {
+            "rel_path": "tests/unit/test_session_scratchpad.py",
+            "line_number": 207,
+            "snippet": "assert \"session_scratchpad\" in f.summary()"
+          },
+          {
+            "rel_path": "tests/unit/test_session_scratchpad.py",
+            "line_number": 208,
+            "snippet": "assert f.summary()[\"session_scratchpad\"] is False"
+          },
+          {
+            "rel_path": "tests/unit/test_session_scratchpad.py",
+            "line_number": 214,
+            "snippet": "f = Features(session_scratchpad=True)"
+          },
+          {
+            "rel_path": "tests/unit/test_session_scratchpad.py",
+            "line_number": 215,
+            "snippet": "assert f.session_scratchpad is True"
+          },
+          {
+            "rel_path": "tests/unit/test_session_scratchpad.py",
+            "line_number": 216,
+            "snippet": "assert f.summary()[\"session_scratchpad\"] is True"
+          },
+          {
+            "rel_path": "tests/unit/test_session_summary.py",
+            "line_number": 90,
+            "snippet": "set_features(Features(session_scratchpad=True))"
+          }
+        ],
+        "features_py_line": 191,
+        "enforced_in_features_validate": false,
+        "source_call_site_count": 2,
+        "test_call_site_count": 9
+      },
+      {
+        "name": "session_log_verbatim",
+        "group": "related_session_and_ab_flags",
+        "default_test": false,
+        "default_prod": false,
+        "env_var": "SESSION_LOG_VERBATIM",
+        "prefixed_env_var": "ORCHESTRATOR_FEATURE_SESSION_LOG_VERBATIM",
+        "legacy_env_var": "ORCHESTRATOR_SESSION_LOG_VERBATIM",
+        "description": "Verbatim experiment history",
+        "declared_dependencies": [],
+        "spec_yaml_posture": "baseline",
+        "prod_wave_override": null,
+        "runtime_flags_json_override": null,
+        "effective_prod_intent": false,
+        "prompt_mutation_risk": "LOW_AUDIT_CAPTURE_UNLESS_AB",
+        "behavior_summary": "Records verbatim turn output/error via context_arm_ab.record_turn; prerequisite for context_arm_ab.",
+        "source_call_sites": [
+          {
+            "rel_path": "src/graph/compaction.py",
+            "line_number": 463,
+            "snippet": "if getattr(flags, \"session_log_verbatim\", False) is True:"
+          },
+          {
+            "rel_path": "src/graph/context_arm_ab.py",
+            "line_number": 74,
+            "snippet": "if not flags.session_log_verbatim:"
+          },
+          {
+            "rel_path": "src/graph/context_arm_ab.py",
+            "line_number": 75,
+            "snippet": "raise ValueError('context_arm_ab requires session_log_verbatim')"
+          },
+          {
+            "rel_path": "src/graph/context_arm_ab.py",
+            "line_number": 127,
+            "snippet": "if not features().session_log_verbatim:"
+          },
+          {
+            "rel_path": "src/graph/file_artifacts.py",
+            "line_number": 138,
+            "snippet": "verbatim log / spill artifact when ``session_log_verbatim`` is enabled) that"
+          },
+          {
+            "rel_path": "src/graph/file_artifacts.py",
+            "line_number": 158,
+            "snippet": "if getattr(flags, \"session_log_verbatim\", False) is True:"
+          },
+          {
+            "rel_path": "src/graph/helpers.py",
+            "line_number": 571,
+            "snippet": "Active only when ``session_log_verbatim`` is enabled. Prefers exact recorded byte offsets"
+          },
+          {
+            "rel_path": "src/graph/helpers.py",
+            "line_number": 578,
+            "snippet": "if getattr(_get_features(), \"session_log_verbatim\", False) is not True:"
+          },
+          {
+            "rel_path": "src/graph/helpers.py",
+            "line_number": 693,
+            "snippet": "byte-offset recovery pointer when ``session_log_verbatim`` is enabled)."
+          },
+          {
+            "rel_path": "src/graph/helpers.py",
+            "line_number": 1579,
+            "snippet": "and getattr(_get_features(), \"session_log_verbatim\", False) is True"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 116,
+            "snippet": "if _get_features().session_log_verbatim is True:"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 460,
+            "snippet": "if getattr(flags, \"session_log_verbatim\", False) is True:"
+          },
+          {
+            "rel_path": "src/prompt_builders/turn_memory.py",
+            "line_number": 10,
+            "snippet": "plus verbatim history only under the experimental ``context_arm_ab``/``session_log_verbatim`` flags. No default path"
+          }
+        ],
+        "test_call_sites": [
+          {
+            "rel_path": "tests/unit/test_context_fold_digest.py",
+            "line_number": 23,
+            "snippet": "set_features(Features(session_log=True, session_log_verbatim=True, context_arm_ab=True, context_fold_digest=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_context_fold_digest.py",
+            "line_number": 62,
+            "snippet": "set_features(Features(session_log=True, session_log_verbatim=True, context_arm_ab=True, output_spill_to_file=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_grep_history.py",
+            "line_number": 21,
+            "snippet": "set_features(Features(session_log=True, session_log_verbatim=True, context_arm_ab=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_repl_executor.py",
+            "line_number": 179,
+            "snippet": "session_log_verbatim=True, output_spill_to_file=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_toc_cmp_arm_prose_frozen.py",
+            "line_number": 37,
+            "snippet": "session_log_verbatim=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_toc_mp2i_context_arms.py",
+            "line_number": 26,
+            "snippet": "set_features(Features(session_log=True, session_log_verbatim=True, context_arm_ab=True, output_spill_to_file=True, trajectory_artifact=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 103,
+            "snippet": "session_log_verbatim=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 192,
+            "snippet": "session_log_verbatim=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 228,
+            "snippet": "session_log_verbatim=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 268,
+            "snippet": "session_log_verbatim=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 319,
+            "snippet": "session_log_verbatim=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 361,
+            "snippet": "# (a) session_log_verbatim=True, trace_navigation_tools=False -> pointer present, NO grep_history!"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 365,
+            "snippet": "session_log_verbatim=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 402,
+            "snippet": "# (b) session_log_verbatim=True, trace_navigation_tools=True -> grep_history registered & named!"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 406,
+            "snippet": "session_log_verbatim=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 508,
+            "snippet": "session_log_verbatim=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 611,
+            "snippet": "# 2. Tool clearing: tool_result_clearing=True, session_log_verbatim=False"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 612,
+            "snippet": "set_features(Features(tool_result_clearing=True, session_log_verbatim=False))"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 622,
+            "snippet": "# 4. Spill: output_spill_to_file=True, session_log_verbatim=False"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 624,
+            "snippet": "set_features(Features(output_spill_to_file=True, session_log_verbatim=False))"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 640,
+            "snippet": "# 6. Compaction: session_compaction=True, session_log_verbatim=False, trace_navigation_tools=False"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 644,
+            "snippet": "session_log_verbatim=False,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 654,
+            "snippet": "# 7. Session log prompt block: session_log=True, session_log_verbatim=False, trace_navigation_tools=False"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 658,
+            "snippet": "session_log_verbatim=False,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 689,
+            "snippet": "session_log_verbatim=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 721,
+            "snippet": "assert defaults.session_log_verbatim is False"
+          },
+          {
+            "rel_path": "tests/unit/test_verbatim_with_compaction.py",
+            "line_number": 33,
+            "snippet": "session_log_verbatim=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_verbatim_with_compaction.py",
+            "line_number": 112,
+            "snippet": "session_log_verbatim=True,"
+          }
+        ],
+        "features_py_line": 188,
+        "enforced_in_features_validate": false,
+        "source_call_site_count": 13,
+        "test_call_site_count": 28
+      },
+      {
+        "name": "context_arm_ab",
+        "group": "related_session_and_ab_flags",
+        "default_test": false,
+        "default_prod": false,
+        "env_var": "CONTEXT_ARM_AB",
+        "prefixed_env_var": "ORCHESTRATOR_FEATURE_CONTEXT_ARM_AB",
+        "legacy_env_var": "ORCHESTRATOR_CONTEXT_ARM_AB",
+        "description": "Context compression experiment arms",
+        "declared_dependencies": [
+          "session_log_verbatim"
+        ],
+        "spec_yaml_posture": "baseline",
+        "prod_wave_override": null,
+        "runtime_flags_json_override": null,
+        "effective_prod_intent": false,
+        "prompt_mutation_risk": "HIGH_EXPERIMENT_ROUTER",
+        "behavior_summary": "Routes _session_log_prompt_block to context_arm_ab.render (TOC-CMP-4 / CF-AB-1 arms) and returns early from _maybe_refresh_session_summary. Explicitly rejects two_level_condensation, session_compaction, session_scratchpad, tool_result_clearing.",
+        "source_call_sites": [
+          {
+            "rel_path": "src/api/routes/chat_pipeline/repl_executor.py",
+            "line_number": 484,
+            "snippet": "if _episode_features().context_arm_ab:"
+          },
+          {
+            "rel_path": "src/api/routes/chat_pipeline/repl_executor.py",
+            "line_number": 872,
+            "snippet": "if _get_features().context_arm_ab:"
+          },
+          {
+            "rel_path": "src/graph/compaction.py",
+            "line_number": 109,
+            "snippet": "if features().context_arm_ab is True:"
+          },
+          {
+            "rel_path": "src/graph/compaction.py",
+            "line_number": 110,
+            "snippet": "from src.graph.context_arm_ab import settings"
+          },
+          {
+            "rel_path": "src/graph/compaction.py",
+            "line_number": 325,
+            "snippet": "if _get_features().context_arm_ab is True:"
+          },
+          {
+            "rel_path": "src/graph/compaction.py",
+            "line_number": 326,
+            "snippet": "from src.graph.context_arm_ab import boundary"
+          },
+          {
+            "rel_path": "src/graph/context_arm_ab.py",
+            "line_number": 72,
+            "snippet": "if not flags.context_arm_ab:"
+          },
+          {
+            "rel_path": "src/graph/context_arm_ab.py",
+            "line_number": 75,
+            "snippet": "raise ValueError('context_arm_ab requires session_log_verbatim')"
+          },
+          {
+            "rel_path": "src/graph/context_arm_ab.py",
+            "line_number": 112,
+            "snippet": "if features().context_arm_ab is True and not state.history_task_start_s:"
+          },
+          {
+            "rel_path": "src/graph/context_fold_digest.py",
+            "line_number": 6,
+            "snippet": "Two arms, both gated by the ``context_fold_digest`` flag on top of ``context_arm_ab``:"
+          },
+          {
+            "rel_path": "src/graph/graph.py",
+            "line_number": 65,
+            "snippet": "from src.graph.context_arm_ab import start_task"
+          },
+          {
+            "rel_path": "src/graph/graph.py",
+            "line_number": 117,
+            "snippet": "from src.graph.context_arm_ab import start_task"
+          },
+          {
+            "rel_path": "src/graph/helpers.py",
+            "line_number": 1522,
+            "snippet": "if _timing_features().context_arm_ab is True:"
+          },
+          {
+            "rel_path": "src/graph/helpers.py",
+            "line_number": 1528,
+            "snippet": "if (_timing_features().context_arm_ab is True and deps.repl is not None"
+          },
+          {
+            "rel_path": "src/graph/helpers.py",
+            "line_number": 1601,
+            "snippet": "if getattr(_feats, \"context_arm_ab\", False) is True or ("
+          },
+          {
+            "rel_path": "src/graph/helpers.py",
+            "line_number": 1673,
+            "snippet": "if _get_features().context_arm_ab is True:"
+          },
+          {
+            "rel_path": "src/graph/helpers.py",
+            "line_number": 1781,
+            "snippet": "if _get_features().context_arm_ab is True:"
+          },
+          {
+            "rel_path": "src/graph/helpers.py",
+            "line_number": 1900,
+            "snippet": "if _get_features().context_arm_ab is True:"
+          },
+          {
+            "rel_path": "src/graph/helpers.py",
+            "line_number": 1901,
+            "snippet": "from src.graph.context_arm_ab import settings as _context_arm_settings"
+          },
+          {
+            "rel_path": "src/graph/helpers.py",
+            "line_number": 2510,
+            "snippet": "if _get_features().context_arm_ab is True:"
+          },
+          {
+            "rel_path": "src/graph/langgraph/graph.py",
+            "line_number": 145,
+            "snippet": "from src.graph.context_arm_ab import start_task"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 24,
+            "snippet": "if _get_features().context_arm_ab is True:"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 90,
+            "snippet": "experimental = _get_features().context_arm_ab is True"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 117,
+            "snippet": "from src.graph.context_arm_ab import record_turn"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 168,
+            "snippet": "if _features().context_arm_ab is True:"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 441,
+            "snippet": "if getattr(flags, \"context_arm_ab\", False) is True:"
+          },
+          {
+            "rel_path": "src/graph/session_summary.py",
+            "line_number": 442,
+            "snippet": "from src.graph.context_arm_ab import render"
+          },
+          {
+            "rel_path": "src/graph/trajectory_artifact.py",
+            "line_number": 372,
+            "snippet": "if features().context_arm_ab is True:"
+          },
+          {
+            "rel_path": "src/graph/trajectory_artifact.py",
+            "line_number": 429,
+            "snippet": "if flags.context_arm_ab is True:"
+          },
+          {
+            "rel_path": "src/graph/trajectory_artifact.py",
+            "line_number": 642,
+            "snippet": "if features().context_arm_ab is True:"
+          },
+          {
+            "rel_path": "src/graph/trajectory_artifact.py",
+            "line_number": 643,
+            "snippet": "from src.graph.context_arm_ab import settings"
+          },
+          {
+            "rel_path": "src/prompt_builders/turn_memory.py",
+            "line_number": 10,
+            "snippet": "plus verbatim history only under the experimental ``context_arm_ab``/``session_log_verbatim`` flags. No default path"
+          },
+          {
+            "rel_path": "src/repl_environment/environment.py",
+            "line_number": 771,
+            "snippet": "if features().context_arm_ab is True and absolute in self._session_read_artifacts:"
+          },
+          {
+            "rel_path": "src/repl_environment/environment.py",
+            "line_number": 1149,
+            "snippet": "if features().context_arm_ab is True:"
+          },
+          {
+            "rel_path": "src/repl_environment/environment.py",
+            "line_number": 1150,
+            "snippet": "from src.graph.context_arm_ab import settings"
+          },
+          {
+            "rel_path": "src/repl_environment/file_exploration.py",
+            "line_number": 383,
+            "snippet": "if (features().context_arm_ab is True and file_path is not None"
+          }
+        ],
+        "test_call_sites": [
+          {
+            "rel_path": "tests/unit/test_compaction_failed_action_ledger.py",
+            "line_number": 182,
+            "snippet": "session_compaction=True, session_compaction_llm_index=False, context_arm_ab=False,"
+          },
+          {
+            "rel_path": "tests/unit/test_context_fold_digest.py",
+            "line_number": 9,
+            "snippet": "from src.graph import context_arm_ab as ab"
+          },
+          {
+            "rel_path": "tests/unit/test_context_fold_digest.py",
+            "line_number": 23,
+            "snippet": "set_features(Features(session_log=True, session_log_verbatim=True, context_arm_ab=True, context_fold_digest=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_context_fold_digest.py",
+            "line_number": 57,
+            "snippet": "assert 'context_arm_ab' in spec.dependencies"
+          },
+          {
+            "rel_path": "tests/unit/test_context_fold_digest.py",
+            "line_number": 62,
+            "snippet": "set_features(Features(session_log=True, session_log_verbatim=True, context_arm_ab=True, output_spill_to_file=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_grep_history.py",
+            "line_number": 9,
+            "snippet": "from src.graph import context_arm_ab as ab"
+          },
+          {
+            "rel_path": "tests/unit/test_grep_history.py",
+            "line_number": 21,
+            "snippet": "set_features(Features(session_log=True, session_log_verbatim=True, context_arm_ab=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_repl_executor.py",
+            "line_number": 178,
+            "snippet": "set_features(Features(context_arm_ab=True, trajectory_artifact=True, session_log=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_repl_executor.py",
+            "line_number": 1595,
+            "snippet": "lambda: SimpleNamespace(final_schema_validation=True, context_arm_ab=False),"
+          },
+          {
+            "rel_path": "tests/unit/test_toc_cmp_arm_prose_frozen.py",
+            "line_number": 21,
+            "snippet": "from src.graph import context_arm_ab as ab"
+          },
+          {
+            "rel_path": "tests/unit/test_toc_cmp_arm_prose_frozen.py",
+            "line_number": 38,
+            "snippet": "context_arm_ab=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_toc_mp2i_context_arms.py",
+            "line_number": 12,
+            "snippet": "from src.graph import context_arm_ab as ab"
+          },
+          {
+            "rel_path": "tests/unit/test_toc_mp2i_context_arms.py",
+            "line_number": 26,
+            "snippet": "set_features(Features(session_log=True, session_log_verbatim=True, context_arm_ab=True, output_spill_to_file=True, trajectory_artifact=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_toc_mp2i_context_arms.py",
+            "line_number": 106,
+            "snippet": "set_features(Features(context_arm_ab=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 28,
+            "snippet": "from src.graph import context_arm_ab as ab"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 509,
+            "snippet": "context_arm_ab=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 690,
+            "snippet": "context_arm_ab=True,"
+          },
+          {
+            "rel_path": "tests/unit/test_utm_b2_recovery_pointers.py",
+            "line_number": 723,
+            "snippet": "assert defaults.context_arm_ab is False"
+          },
+          {
+            "rel_path": "tests/unit/test_verbatim_with_compaction.py",
+            "line_number": 11,
+            "snippet": "from src.graph import context_arm_ab as ab"
+          },
+          {
+            "rel_path": "tests/unit/test_verbatim_with_compaction.py",
+            "line_number": 20,
+            "snippet": "\"\"\"Normal-compaction fixture: session_compaction on, context_arm_ab off.\"\"\""
+          },
+          {
+            "rel_path": "tests/unit/test_verbatim_with_compaction.py",
+            "line_number": 113,
+            "snippet": "context_arm_ab=True,"
+          }
+        ],
+        "features_py_line": 189,
+        "enforced_in_features_validate": false,
+        "source_call_site_count": 36,
+        "test_call_site_count": 21
+      },
+      {
+        "name": "session_compaction_llm_index",
+        "group": "related_session_and_ab_flags",
+        "default_test": false,
+        "default_prod": false,
+        "env_var": "SESSION_COMPACTION_LLM_INDEX",
+        "prefixed_env_var": "ORCHESTRATOR_FEATURE_SESSION_COMPACTION_LLM_INDEX",
+        "legacy_env_var": "ORCHESTRATOR_SESSION_COMPACTION_LLM_INDEX",
+        "description": "UFH14-B1: LLM-written compaction index (worker_general, input capped to its window); off = deterministic index, since TaskState.context is not rendered into turn prompts",
+        "declared_dependencies": [],
+        "spec_yaml_posture": "baseline",
+        "prod_wave_override": null,
+        "runtime_flags_json_override": null,
+        "effective_prod_intent": false,
+        "prompt_mutation_risk": "MODERATE_COMPACTION_INDEX",
+        "behavior_summary": "Uses worker_general LLM compaction index inside src/graph/compaction.py; forbidden confounder in context_arm_ab.",
+        "source_call_sites": [
+          {
+            "rel_path": "src/graph/compaction.py",
+            "line_number": 417,
+            "snippet": "# ``session_compaction_llm_index`` is on (for a future renderer), and then"
+          },
+          {
+            "rel_path": "src/graph/compaction.py",
+            "line_number": 420,
+            "snippet": "if _get_features().session_compaction_llm_index is True:"
+          },
+          {
+            "rel_path": "src/graph/context_arm_ab.py",
+            "line_number": 79,
+            "snippet": "conflicts = [name for name in ('session_compaction', 'session_compaction_llm_index',"
+          }
+        ],
+        "test_call_sites": [
+          {
+            "rel_path": "tests/integration/test_ufh14_b1_graph.py",
+            "line_number": 90,
+            "snippet": "set_features(Features(session_compaction=True, repl_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/integration/test_ufh14_b1_graph.py",
+            "line_number": 105,
+            "snippet": "set_features(Features(session_compaction=True, repl_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_compaction_failed_action_ledger.py",
+            "line_number": 182,
+            "snippet": "session_compaction=True, session_compaction_llm_index=False, context_arm_ab=False,"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 251,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 271,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 300,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 319,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 365,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 395,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 424,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 461,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 498,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 527,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_context_compactor.py",
+            "line_number": 556,
+            "snippet": "set_features(Features(session_compaction=True, session_compaction_llm_index=True))"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 397,
+            "snippet": "mock_feat.return_value.session_compaction_llm_index = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 410,
+            "snippet": "mock_feat.return_value.session_compaction_llm_index = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 436,
+            "snippet": "mock_feat.return_value.session_compaction_llm_index = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 475,
+            "snippet": "mock_feat.return_value.session_compaction_llm_index = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 518,
+            "snippet": "mock_feat.return_value.session_compaction_llm_index = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 555,
+            "snippet": "mock_feat.return_value.session_compaction_llm_index = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 592,
+            "snippet": "mock_feat.return_value.session_compaction_llm_index = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 621,
+            "snippet": "mock_feat.return_value.session_compaction_llm_index = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 659,
+            "snippet": "mock_feat.return_value.session_compaction_llm_index = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 698,
+            "snippet": "mock_feat.return_value.session_compaction_llm_index = True"
+          },
+          {
+            "rel_path": "tests/unit/test_graph_compaction_budgets.py",
+            "line_number": 733,
+            "snippet": "mock_feat.return_value.session_compaction_llm_index = True"
+          },
+          {
+            "rel_path": "tests/unit/test_toc_mp1_artifact_pointers.py",
+            "line_number": 31,
+            "snippet": "set_features(Features(output_spill_to_file=True, session_compaction_llm_index=False, session_log=True))"
+          }
+        ],
+        "features_py_line": 342,
+        "enforced_in_features_validate": false,
+        "source_call_site_count": 3,
+        "test_call_site_count": 26
+      },
+      {
+        "name": "compaction_failed_action_ledger",
+        "group": "related_session_and_ab_flags",
+        "default_test": false,
+        "default_prod": false,
+        "env_var": "COMPACTION_FAILED_ACTION_LEDGER",
+        "prefixed_env_var": "ORCHESTRATOR_FEATURE_COMPACTION_FAILED_ACTION_LEDGER",
+        "legacy_env_var": "ORCHESTRATOR_COMPACTION_FAILED_ACTION_LEDGER",
+        "description": "HAR-COMPACT-LEDGER-1 (DMC-5 integrity, intake-2875): session compaction keeps every failed tool-call line verbatim in a ledger block and restores pinned pointers (paths, IDs, numbers) byte-exact when the compacted text lost them. Logic in src/graph/compaction.py::apply_integrity. Off = unchanged compaction output",
+        "declared_dependencies": [],
+        "spec_yaml_posture": "baseline",
+        "prod_wave_override": null,
+        "runtime_flags_json_override": null,
+        "effective_prod_intent": false,
+        "prompt_mutation_risk": "MODERATE_COMPACTION_INTEGRITY",
+        "behavior_summary": "HAR-COMPACT-LEDGER-1: preserves failed tool-call lines and pinned pointers across src/graph/compaction.py compaction.",
+        "source_call_sites": [
+          {
+            "rel_path": "src/graph/compaction.py",
+            "line_number": 179,
+            "snippet": "# --- HAR-COMPACT-LEDGER-1 (flag ``compaction_failed_action_ledger``, default off) ---------------"
+          },
+          {
+            "rel_path": "src/graph/compaction.py",
+            "line_number": 477,
+            "snippet": "if getattr(flags, \"compaction_failed_action_ledger\", False) is True:"
+          }
+        ],
+        "test_call_sites": [
+          {
+            "rel_path": "tests/unit/test_compaction_failed_action_ledger.py",
+            "line_number": 165,
+            "snippet": "assert Features().compaction_failed_action_ledger is False"
+          },
+          {
+            "rel_path": "tests/unit/test_compaction_failed_action_ledger.py",
+            "line_number": 183,
+            "snippet": "session_token_budget=False, compaction_failed_action_ledger=flag,"
+          }
+        ],
+        "features_py_line": 343,
+        "enforced_in_features_validate": false,
+        "source_call_site_count": 2,
+        "test_call_site_count": 2
+      },
+      {
+        "name": "context_compression",
+        "group": "related_session_and_ab_flags",
+        "default_test": false,
+        "default_prod": false,
+        "env_var": "CONTEXT_COMPRESSION",
+        "prefixed_env_var": "ORCHESTRATOR_FEATURE_CONTEXT_COMPRESSION",
+        "legacy_env_var": "ORCHESTRATOR_CONTEXT_COMPRESSION",
+        "description": "B2: protected-zone compression",
+        "declared_dependencies": [],
+        "spec_yaml_posture": "baseline",
+        "prod_wave_override": null,
+        "runtime_flags_json_override": null,
+        "effective_prod_intent": false,
+        "prompt_mutation_risk": "MODERATE_V1_HISTORY_COMPRESSION",
+        "behavior_summary": "B2 protected-zone context compression on /v1/chat/completions history (>8 messages).",
+        "source_call_sites": [
+          {
+            "rel_path": "src/api/routes/openai_compat.py",
+            "line_number": 253,
+            "snippet": "if not (_feat().context_compression and len(history_messages) > 8):"
+          },
+          {
+            "rel_path": "src/api/routes/openai_compat.py",
+            "line_number": 261,
+            "snippet": "from src.context_compression import ContextCompressor"
+          },
+          {
+            "rel_path": "src/context_assembly.py",
+            "line_number": 4,
+            "snippet": "side of context engineering (`context_compression.py` / context folding own the *evict* side):"
+          },
+          {
+            "rel_path": "src/context_assembly.py",
+            "line_number": 13,
+            "snippet": "`context_manager.py` / `context_compression.py` convention rather than a new `src/context/`"
+          },
+          {
+            "rel_path": "src/context_compression.py",
+            "line_number": 23,
+            "snippet": "Guarded by ``features().context_compression``."
+          }
+        ],
+        "test_call_sites": [
+          {
+            "rel_path": "tests/unit/test_context_compression.py",
+            "line_number": 3,
+            "snippet": "from src.context_compression import ("
+          },
+          {
+            "rel_path": "tests/unit/test_context_compression.py",
+            "line_number": 120,
+            "snippet": "from src.context_compression import _REPL_OUTPUT_RE"
+          },
+          {
+            "rel_path": "tests/unit/test_openai_compat_compression_fallback.py",
+            "line_number": 20,
+            "snippet": "import src.context_compression as context_compression_module"
+          }
+        ],
+        "features_py_line": 244,
+        "enforced_in_features_validate": false,
+        "source_call_site_count": 5,
+        "test_call_site_count": 3
+      }
+    ],
+    "session_summary_gate_lines": {
+      "context_arm_ab_early_return": 24,
+      "session_log_empty_guard": 170,
+      "two_level_condensation_branch": 175,
+      "segment_cache_dedup_branch": 266,
+      "process_reward_telemetry_branch": 321,
+      "compaction_shadow_gate": 336,
+      "min_segments_gt_4_gate": 339,
+      "helpfulness_scoring_gate": 352,
+      "monitor_construction_line": 378,
+      "reference_miss_audit_line": 412
+    },
+    "context_arm_ab_confounders": [
+      "session_compaction",
+      "session_compaction_llm_index",
+      "two_level_condensation",
+      "session_scratchpad",
+      "tool_result_clearing"
+    ],
+    "monitor_and_shadow_symbol_sites": {
+      "CompactionQualityMonitor": [
+        {
+          "rel_path": "src/graph/langgraph/state.py",
+          "line_number": 303,
+          "snippet": "from src.graph.session_log import CompactionQualityMonitor"
+        },
+        {
+          "rel_path": "src/graph/langgraph/state.py",
+          "line_number": 305,
+          "snippet": "if not isinstance(val, CompactionQualityMonitor):"
+        },
+        {
+          "rel_path": "src/graph/langgraph/state.py",
+          "line_number": 308,
+          "snippet": "\"CompactionQualityMonitor or None\""
+        },
+        {
+          "rel_path": "src/graph/langgraph/state.py",
+          "line_number": 334,
+          "snippet": "from src.graph.session_log import CompactionQualityMonitor"
+        },
+        {
+          "rel_path": "src/graph/langgraph/state.py",
+          "line_number": 338,
+          "snippet": "val = CompactionQualityMonitor.from_dict(val)"
+        },
+        {
+          "rel_path": "src/graph/session_log.py",
+          "line_number": 564,
+          "snippet": "class CompactionQualityMonitor:"
+        },
+        {
+          "rel_path": "src/graph/session_log.py",
+          "line_number": 638,
+          "snippet": "def from_dict(cls, d: dict[str, Any]) -> \"CompactionQualityMonitor\":"
+        },
+        {
+          "rel_path": "src/graph/session_summary.py",
+          "line_number": 342,
+          "snippet": "CompactionQualityMonitor,"
+        },
+        {
+          "rel_path": "src/graph/session_summary.py",
+          "line_number": 378,
+          "snippet": "state.compaction_quality_monitor = CompactionQualityMonitor()"
+        },
+        {
+          "rel_path": "src/graph/state.py",
+          "line_number": 182,
+          "snippet": "compaction_quality_monitor: Any = None  # CompactionQualityMonitor instance"
+        },
+        {
+          "rel_path": "tests/integration/test_observability.py",
+          "line_number": 314,
+          "snippet": "from src.graph.session_log import CompactionQualityMonitor"
+        },
+        {
+          "rel_path": "tests/integration/test_observability.py",
+          "line_number": 317,
+          "snippet": "state.compaction_quality_monitor = CompactionQualityMonitor()"
+        },
+        {
+          "rel_path": "tests/test_langgraph_durable_resume.py",
+          "line_number": 209,
+          "snippet": "from src.graph.session_log import CompactionQualityMonitor"
+        },
+        {
+          "rel_path": "tests/test_langgraph_durable_resume.py",
+          "line_number": 216,
+          "snippet": "monitor = CompactionQualityMonitor()"
+        },
+        {
+          "rel_path": "tests/test_langgraph_durable_resume.py",
+          "line_number": 254,
+          "snippet": "assert isinstance(restored.compaction_quality_monitor, CompactionQualityMonitor)"
+        },
+        {
+          "rel_path": "tests/unit/test_langgraph_phase2.py",
+          "line_number": 174,
+          "snippet": "from src.graph.session_log import CompactionQualityMonitor"
+        },
+        {
+          "rel_path": "tests/unit/test_langgraph_phase2.py",
+          "line_number": 177,
+          "snippet": "monitor = CompactionQualityMonitor()"
+        },
+        {
+          "rel_path": "tests/unit/test_langgraph_phase2.py",
+          "line_number": 197,
+          "snippet": "from src.graph.session_log import CompactionQualityMonitor"
+        },
+        {
+          "rel_path": "tests/unit/test_langgraph_phase2.py",
+          "line_number": 212,
+          "snippet": "assert isinstance(state.compaction_quality_monitor, CompactionQualityMonitor)"
+        },
+        {
+          "rel_path": "tests/unit/test_session_log.py",
+          "line_number": 13,
+          "snippet": "CompactionQualityMonitor,"
+        },
+        {
+          "rel_path": "tests/unit/test_session_log.py",
+          "line_number": 509,
+          "snippet": "mon = CompactionQualityMonitor()"
+        },
+        {
+          "rel_path": "tests/unit/test_session_log.py",
+          "line_number": 518,
+          "snippet": "mon = CompactionQualityMonitor()"
+        },
+        {
+          "rel_path": "tests/unit/test_session_log.py",
+          "line_number": 522,
+          "snippet": "restored = CompactionQualityMonitor.from_dict(d)"
+        },
+        {
+          "rel_path": "tests/unit/test_session_log.py",
+          "line_number": 529,
+          "snippet": "mon = CompactionQualityMonitor()"
+        },
+        {
+          "rel_path": "tests/unit/test_session_log.py",
+          "line_number": 542,
+          "snippet": "legacy = CompactionQualityMonitor.from_dict("
+        },
+        {
+          "rel_path": "tests/unit/test_session_summary.py",
+          "line_number": 247,
+          "snippet": "patch(\"src.graph.session_log.CompactionQualityMonitor\", return_value=monitor),"
+        },
+        {
+          "rel_path": "tests/unit/test_session_summary.py",
+          "line_number": 275,
+          "snippet": "from src.graph.session_log import CompactionQualityMonitor"
+        },
+        {
+          "rel_path": "tests/unit/test_session_summary.py",
+          "line_number": 279,
+          "snippet": "monitor = CompactionQualityMonitor()"
+        },
+        {
+          "rel_path": "tests/unit/test_session_summary.py",
+          "line_number": 417,
+          "snippet": "from src.graph.session_log import CompactionQualityMonitor"
+        },
+        {
+          "rel_path": "tests/unit/test_session_summary.py",
+          "line_number": 421,
+          "snippet": "monitor = CompactionQualityMonitor()"
+        }
+      ],
+      "compaction_quality_monitor": [
+        {
+          "rel_path": "src/graph/decision_gates.py",
+          "line_number": 418,
+          "snippet": "quality_monitor = ctx.state.compaction_quality_monitor"
+        },
+        {
+          "rel_path": "src/graph/langgraph/state.py",
+          "line_number": 192,
+          "snippet": "compaction_quality_monitor: dict[str, int] | None"
+        },
+        {
+          "rel_path": "src/graph/langgraph/state.py",
+          "line_number": 302,
+          "snippet": "elif f.name == \"compaction_quality_monitor\" and val is not None:"
+        },
+        {
+          "rel_path": "src/graph/langgraph/state.py",
+          "line_number": 307,
+          "snippet": "\"compaction_quality_monitor must be a \""
+        },
+        {
+          "rel_path": "src/graph/langgraph/state.py",
+          "line_number": 333,
+          "snippet": "if key == \"compaction_quality_monitor\" and val is not None:"
+        },
+        {
+          "rel_path": "src/graph/langgraph/state.py",
+          "line_number": 337,
+          "snippet": "raise TypeError(\"checkpointed compaction_quality_monitor must be a dict\")"
+        },
+        {
+          "rel_path": "src/graph/session_summary.py",
+          "line_number": 377,
+          "snippet": "if state.compaction_quality_monitor is None:"
+        },
+        {
+          "rel_path": "src/graph/session_summary.py",
+          "line_number": 378,
+          "snippet": "state.compaction_quality_monitor = CompactionQualityMonitor()"
+        },
+        {
+          "rel_path": "src/graph/session_summary.py",
+          "line_number": 379,
+          "snippet": "state.compaction_quality_monitor.record_compaction(len(to_compact))"
+        },
+        {
+          "rel_path": "src/graph/session_summary.py",
+          "line_number": 384,
+          "snippet": "state.compaction_quality_monitor is not None"
+        },
+        {
+          "rel_path": "src/graph/session_summary.py",
+          "line_number": 412,
+          "snippet": "state.compaction_quality_monitor.record_reference_miss()"
+        },
+        {
+          "rel_path": "src/graph/session_summary.py",
+          "line_number": 418,
+          "snippet": "state.compaction_quality_monitor.miss_rate * 100,"
+        },
+        {
+          "rel_path": "src/graph/state.py",
+          "line_number": 182,
+          "snippet": "compaction_quality_monitor: Any = None  # CompactionQualityMonitor instance"
+        },
+        {
+          "rel_path": "tests/integration/test_observability.py",
+          "line_number": 317,
+          "snippet": "state.compaction_quality_monitor = CompactionQualityMonitor()"
+        },
+        {
+          "rel_path": "tests/integration/test_observability.py",
+          "line_number": 327,
+          "snippet": "monitor = state.compaction_quality_monitor"
+        },
+        {
+          "rel_path": "tests/integration/test_observability.py",
+          "line_number": 335,
+          "snippet": "assert state.compaction_quality_monitor is None"
+        },
+        {
+          "rel_path": "tests/integration/test_observability.py",
+          "line_number": 337,
+          "snippet": "assert state.compaction_quality_monitor is None"
+        },
+        {
+          "rel_path": "tests/test_langgraph_durable_resume.py",
+          "line_number": 219,
+          "snippet": "task_state.compaction_quality_monitor = monitor"
+        },
+        {
+          "rel_path": "tests/test_langgraph_durable_resume.py",
+          "line_number": 242,
+          "snippet": "assert snapshot.values[\"compaction_quality_monitor\"] == {"
+        },
+        {
+          "rel_path": "tests/test_langgraph_durable_resume.py",
+          "line_number": 254,
+          "snippet": "assert isinstance(restored.compaction_quality_monitor, CompactionQualityMonitor)"
+        },
+        {
+          "rel_path": "tests/test_langgraph_durable_resume.py",
+          "line_number": 255,
+          "snippet": "assert restored.compaction_quality_monitor.to_dict() == monitor.to_dict()"
+        },
+        {
+          "rel_path": "tests/unit/test_langgraph_phase2.py",
+          "line_number": 180,
+          "snippet": "state.compaction_quality_monitor = monitor"
+        },
+        {
+          "rel_path": "tests/unit/test_langgraph_phase2.py",
+          "line_number": 183,
+          "snippet": "assert lg[\"compaction_quality_monitor\"] == {"
+        },
+        {
+          "rel_path": "tests/unit/test_langgraph_phase2.py",
+          "line_number": 193,
+          "snippet": "assert isinstance(lg[\"compaction_quality_monitor\"], dict)"
+        },
+        {
+          "rel_path": "tests/unit/test_langgraph_phase2.py",
+          "line_number": 202,
+          "snippet": "\"compaction_quality_monitor\": {"
+        },
+        {
+          "rel_path": "tests/unit/test_langgraph_phase2.py",
+          "line_number": 212,
+          "snippet": "assert isinstance(state.compaction_quality_monitor, CompactionQualityMonitor)"
+        },
+        {
+          "rel_path": "tests/unit/test_langgraph_phase2.py",
+          "line_number": 213,
+          "snippet": "assert state.compaction_quality_monitor.to_dict() == {"
+        },
+        {
+          "rel_path": "tests/unit/test_langgraph_phase2.py",
+          "line_number": 368,
+          "snippet": "skip = _SKIP_TO_LG | _CONFIG_FIELDS | {\"segment_cache\", \"compaction_quality_monitor\"}"
+        },
+        {
+          "rel_path": "tests/unit/test_session_summary.py",
+          "line_number": 292,
+          "snippet": "state.compaction_quality_monitor = monitor"
+        },
+        {
+          "rel_path": "tests/unit/test_session_summary.py",
+          "line_number": 381,
+          "snippet": "monitor = state.compaction_quality_monitor"
+        },
+        {
+          "rel_path": "tests/unit/test_session_summary.py",
+          "line_number": 401,
+          "snippet": "assert state.compaction_quality_monitor is not None"
+        },
+        {
+          "rel_path": "tests/unit/test_session_summary.py",
+          "line_number": 407,
+          "snippet": "assert state.compaction_quality_monitor is None"
+        },
+        {
+          "rel_path": "tests/unit/test_session_summary.py",
+          "line_number": 431,
+          "snippet": "compaction_quality_monitor=monitor,"
+        }
+      ],
+      "compaction_shadow_stubs": [
+        {
+          "rel_path": "src/graph/session_summary.py",
+          "line_number": 335,
+          "snippet": "# seg.consolidated (would-be stubs go to state.compaction_shadow_stubs)."
+        },
+        {
+          "rel_path": "src/graph/session_summary.py",
+          "line_number": 364,
+          "snippet": "if f\"{seg.turn_range[0]}-{seg.turn_range[1]}\" not in state.compaction_shadow_stubs"
+        },
+        {
+          "rel_path": "src/graph/session_summary.py",
+          "line_number": 373,
+          "snippet": "state.compaction_shadow_stubs[f\"{seg.turn_range[0]}-{seg.turn_range[1]}\"] = stub"
+        },
+        {
+          "rel_path": "src/graph/session_summary.py",
+          "line_number": 394,
+          "snippet": "if shadow_stub := state.compaction_shadow_stubs.get(f\"{seg.turn_range[0]}-{seg.turn_range[1]}\"):"
+        },
+        {
+          "rel_path": "src/graph/state.py",
+          "line_number": 184,
+          "snippet": "compaction_shadow_stubs: dict = field(default_factory=dict)"
+        },
+        {
+          "rel_path": "tests/unit/test_session_summary.py",
+          "line_number": 384,
+          "snippet": "assert set(state.compaction_shadow_stubs) == {\"1-1\", \"2-2\"}"
+        },
+        {
+          "rel_path": "tests/unit/test_session_summary.py",
+          "line_number": 388,
+          "snippet": "json.dumps(_state_to_dict_full(state)[\"compaction_shadow_stubs\"])"
+        },
+        {
+          "rel_path": "tests/unit/test_session_summary.py",
+          "line_number": 408,
+          "snippet": "assert state.compaction_shadow_stubs == {}"
+        },
+        {
+          "rel_path": "tests/unit/test_session_summary.py",
+          "line_number": 413,
+          "snippet": "assert state.compaction_shadow_stubs == {}"
+        },
+        {
+          "rel_path": "tests/unit/test_session_summary.py",
+          "line_number": 432,
+          "snippet": "compaction_shadow_stubs={\"1-1\": \"[Compacted] full text.\"},"
+        }
+      ]
+    },
+    "structural_findings": {
+      "all_6_compaction_quality_flags_default_off_test_and_prod": true,
+      "none_in_production_feature_wave_overrides": true,
+      "all_spec_yaml_baseline": true,
+      "live_runtime_flags_json_disables_session_log": true,
+      "compaction_shadow_dependency_enforced_in_validate": false,
+      "two_level_condensation_conflicts_with_toc_cmp4_context_arm_ab": true,
+      "telemetry_export_sink_beyond_log_and_checkpoint_present": false
+    }
+  },
+  "retained_receipts_and_toc_cmp4": {
+    "toc_cmp4_preregistration": {
+      "present": true,
+      "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/TOC-CMP-4-PREREGISTRATION.json",
+      "sha256": "9d3a5c470da034ce267bf437231fc285105dc4241430682c4d7db85ebb353a3f",
+      "schema": "epyc.toc_cmp4_preregistration_receipt.v1",
+      "preregistered_design": {
+        "primary_endpoint": "blocked_actions_per_step",
+        "primary_direction": "lower_is_better",
+        "mde": 0.1,
+        "alpha": 0.05,
+        "multiplicity_adjustment": "holm_bonferroni_3_contrasts",
+        "min_paired_points_per_model": 30,
+        "repeats_range": [
+          8,
+          12
+        ],
+        "arms": [
+          "raw_tail",
+          "summary",
+          "fifo"
+        ],
+        "strata": [
+          "early",
+          "middle",
+          "late"
+        ],
+        "bootstrap_replicates": 10000,
+        "bootstrap_method": "boundary_stratified_paired_cluster",
+        "co_primary_metrics": [
+          "pass_pow_3",
+          "pass_at_1_accuracy",
+          "non_termination_rate"
+        ]
+      }
+    },
+    "cf3c_retained_receipts": [
+      {
+        "id": "cf3c_pilot",
+        "rel_path": "docs/research/cf3c-pilot-results-20261118.md",
+        "present": true,
+        "sha256": "658158cbeefe6944752536e0372328e60862203e41d89eafc9d124ae3d7797a5",
+        "title": "CF-3c paired continuation pilot results"
+      },
+      {
+        "id": "cf3c_active_and_task",
+        "rel_path": "docs/research/cf3c-active-and-task-results-20261118.md",
+        "present": true,
+        "sha256": "1e3c23b3dcef32e6a8e17e3e6f675ac869e948ca8c54dcd9753b2e9597da4398",
+        "title": "CF-3c active-evidence and task-level continuation results"
+      },
+      {
+        "id": "cf3c_task_suite_r2",
+        "rel_path": "docs/research/cf3c-task-suite-results-20261118.md",
+        "present": true,
+        "sha256": "289d01a463ab7b9ad1ddcd36598ad088d1ba6235122be6471b85c70bc4e7d108",
+        "title": "CF-3c native REPL task-suite results"
+      },
+      {
+        "id": "cf3c_binding_qualification",
+        "rel_path": "docs/research/cf3c-binding-qualification-20261119.md",
+        "present": true,
+        "sha256": "95dc11e32f67619796ad1339fde951c4cfac50f61aaeba90165fcebd2ceec3fd",
+        "title": "CF-3c binding qualification: failed native recovery witness"
+      }
+    ],
+    "cf3c_evidence_scope_note": "Retained CF-3c pilot (18/18 cells), active-evidence (18/18), task-level (18/18), task-suite r2 (24/24 with 0 A1/A2 activations), and binding qualification (cf3c-binding-20261119 FAIL on missing native recovery witness, 0 official cells) exercised observation-masking/history-retention arms (A0, A1-k4/8/12, A2, A3). Zero retained CF-3c runs exercised two_level_condensation, role_aware_compaction, helpfulness_scoring, compaction_shadow, or CompactionQualityMonitor in live traffic."
+  },
+  "operator_decision_package": {
+    "recommended_interim": "OPTION_A_DEFER_HOLD_OFF",
+    "recommended_target": "OPTION_C_COMPACTION_SHADOW_POST_STACK_AND_TOCCMP4",
+    "rejected_option": "OPTION_B_LIVE_DESTRUCTIVE_COMPACTION",
+    "recommendation_summary": "Hold Option A (all 6 flags OFF) now and throughout TOC-CMP-4 context_arm_ab runs (since two_level_condensation is an explicit context_arm_ab confounder). At stack relaunch / post-TOC-CMP-4, execute Option C (compaction_shadow=True + two_level_condensation=True + session_log=True on scoped non-AB canary traffic), treating two_level_condensation itself as an explicit CF-3c A1-class behavior change and adding a durable CompactionQualityMonitor telemetry sink + Features.validate() dependency guard before reading live miss_rate. Reject Option B.",
+    "pre_enable_checklist_for_option_c": [
+      "Keep all 6 compaction-quality flags False during TOC-CMP-4 context_arm_ab runs.",
+      "Resolve live runtime_flags.json session_log=false override (detected=True) on canary profile.",
+      "Add durable JSONL/metrics export for CompactionQualityMonitor (currently log.info + checkpoint dict only).",
+      "Optionally enforce compaction_shadow -> two_level_condensation in Features.validate().",
+      "Pin canary posture in orchestration/runtime_flags.spec.yaml with operator reason when enabled."
+    ],
+    "options": [
+      {
+        "option_id": "A",
+        "title": "Defer \u2014 hold all compaction-quality flags OFF (interim safe posture)",
+        "flag_settings": {
+          "two_level_condensation": false,
+          "segment_cache_dedup": false,
+          "helpfulness_scoring": false,
+          "process_reward_telemetry": false,
+          "role_aware_compaction": false,
+          "compaction_shadow": false
+        },
+        "runtime_behavior_change": false,
+        "telemetry_yield": "none (CompactionQualityMonitor remains unconstructed in live runs)",
+        "toc_cmp4_interaction": "Fully compatible: keeps two_level_condensation=False so context_arm_ab confounder check never triggers during TOC-CMP-4 3-arm runs.",
+        "tradeoffs": {
+          "pros": [
+            "Zero risk of silent prompt degradation or unbaselined summary-path switch.",
+            "Zero extra worker_general LLM calls from consolidate_segment.",
+            "Preserves clean isolation for TOC-CMP-4 confirmatory matrix."
+          ],
+          "cons": [
+            "CF-3c live quality-monitor validation remains blocked.",
+            "Detector fix (921f71d1) and compaction_shadow (235188cd) yield no live telemetry."
+          ]
+        },
+        "rollback_guarantee": "No-op; matches current code defaults (default_prod=False) and orchestration/runtime_flags.spec.yaml (baseline)."
+      },
+      {
+        "option_id": "B",
+        "title": "Flip destructive compaction flags ON live",
+        "flag_settings": {
+          "two_level_condensation": true,
+          "role_aware_compaction": true,
+          "helpfulness_scoring": true,
+          "compaction_shadow": false,
+          "session_log": true
+        },
+        "runtime_behavior_change": true,
+        "telemetry_yield": "Constructs CompactionQualityMonitor only after len(consolidated_segments) > 4 and at least one segment is overwritten with a '[Compacted] {first_sentence}' stub.",
+        "toc_cmp4_interaction": "INCOMPATIBLE while context_arm_ab is active: context_arm_ab raises ValueError if two_level_condensation=True.",
+        "tradeoffs": {
+          "pros": [
+            "Exercises live compaction + CompactionQualityMonitor miss_rate counters."
+          ],
+          "cons": [
+            "NOT shadow: switches session-summary path at session_summary.py:175 from per-2-turn re-summarization to two-level consolidation.",
+            "Destructively overwrites rendered seg.consolidated with single-sentence stubs outside free_zone_ratio without any pre-established quality baseline.",
+            "Conflates three behavioral changes (two_level_condensation, role_aware_compaction, helpfulness_scoring) with one telemetry measurement.",
+            "Requires overriding live runtime_flags.json session_log=false -> true."
+          ]
+        },
+        "rollback_guarantee": "Flags revert cleanly via POST /config or env + API reload, but already-checkpointed in-flight LangGraph TaskState rows retain '[Compacted]' stubs in consolidated_segments for the remainder of those sessions."
+      },
+      {
+        "option_id": "C",
+        "title": "Enable non-mutating compaction_shadow (landed in 235188cd) in controlled canary",
+        "flag_settings": {
+          "two_level_condensation": true,
+          "compaction_shadow": true,
+          "role_aware_compaction": false,
+          "helpfulness_scoring": false,
+          "session_log": true
+        },
+        "runtime_behavior_change": true,
+        "telemetry_yield": "Populates TaskState.compaction_shadow_stubs (never rendered), initializes CompactionQualityMonitor on hypothetical compaction, and logs CF-3c reference misses against the would-be stub without mutating seg.consolidated.",
+        "toc_cmp4_interaction": "Must NOT be co-enabled on TOC-CMP-4 context_arm_ab requests (two_level_condensation is in context_arm_ab confounder exclusions); schedule on non-AB canary traffic or after TOC-CMP-4.",
+        "tradeoffs": {
+          "pros": [
+            "Code already landed on origin/main (235188cd) with 4 unit tests in test_session_summary.py.",
+            "Never mutates seg.consolidated; shadow overrides role_aware_compaction/helpfulness_scoring.",
+            "Eliminates destructive stubbing risk while validating CompactionQualityMonitor."
+          ],
+          "cons": [
+            "Still requires two_level_condensation=True (changes session summary format to [Session History \u2014 Two-Level] and invokes consolidate_segment worker calls) unless shadow is re-hosted onto the legacy summary path.",
+            "Requires session_log=True (currently false in runtime_flags.json).",
+            "CompactionQualityMonitor currently only logs via log.info and persists in TaskState / LangGraph checkpoints (no dedicated JSONL/Prometheus sink yet).",
+            "Features.validate() does not enforce compaction_shadow -> two_level_condensation."
+          ]
+        },
+        "rollback_guarantee": "Instant, clean rollback via POST /config or env=0 + API reload. Because seg.consolidated is never overwritten, disabling compaction_shadow + two_level_condensation leaves zero corrupted prompt history even in resumed sessions."
+      },
+      {
+        "option_id": "D",
+        "title": "Offline replay over stored session logs and trajectory artifacts",
+        "flag_settings": {
+          "two_level_condensation": false,
+          "segment_cache_dedup": false,
+          "helpfulness_scoring": false,
+          "process_reward_telemetry": false,
+          "role_aware_compaction": false,
+          "compaction_shadow": false
+        },
+        "runtime_behavior_change": false,
+        "telemetry_yield": "Offline CompactionQualityMonitor miss-rate estimates on replayed multi-turn logs; does not verify live worker consolidate_segment or LangGraph checkpoint wiring.",
+        "toc_cmp4_interaction": "Fully compatible: zero runtime flag changes.",
+        "tradeoffs": {
+          "pros": [
+            "Zero production risk, deterministic, repeatable offline.",
+            "Can benchmark thresholds/profiles before any live canary."
+          ],
+          "cons": [
+            "Blocked on stored multi-turn session-log/trajectory corpus availability (trajectory_artifact is default False and runtime_flags.json has session_log=false).",
+            "Does not validate live orchestrator wiring (CF-3c live quality-monitor validation)."
+          ]
+        },
+        "rollback_guarantee": "Read-only offline evaluation; zero runtime state changes."
+      }
+    ]
+  }
+}
