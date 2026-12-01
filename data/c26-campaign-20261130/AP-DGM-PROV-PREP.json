@@ -1,0 +1,217 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "AP-DGM-PROV-PREP",
+  "date_utc": "2026-12-01T19:51:57Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_source": "handoffs/active/autopilot-program.md:316",
+  "box_id": "AP-DGM-PROV",
+  "task_class": "non-inference",
+  "live_llama_server_launched": false,
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "pushed": false,
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-ap-dgm-prov-20261201",
+  "branch": "feat/dec01-ap-dgm-prov",
+  "base_commit_sha": "3b85be782605d5f49e2f24d474587ea463b919f7",
+  "commit_sha": "571d20de9a43c5959b351559df27429a0e1d529f",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_ap_dgm_prov.patch",
+  "patch_sha256": "2169681c2fb3b5dc7b51d3dfdf9822388379bfbd509d395b5587a84e652efbcc",
+  "touched_files": [
+    {
+      "path": "scripts/autopilot/dgm_provenance.py",
+      "sha256": "b93621d7b8b45001e5679f57c1031b099baed1491eb1ccbf4e0b52ec3dcad2b3",
+      "lines": 1306
+    },
+    {
+      "path": "tests/unit/test_ap_dgm_provenance.py",
+      "sha256": "c9a4c8dfe8b26d407c0024ee98ae58588443ef230c81dc858197b7223452f9ee",
+      "lines": 549
+    }
+  ],
+  "disjointness_untouched": [
+    "scripts/audit/",
+    "src/features.py",
+    "orchestration/runtime_flags.spec.yaml",
+    "src/tools/",
+    "src/security/",
+    "scripts/coordination/",
+    "src/typed_decisions/gguf_graft.py"
+  ],
+  "verification": {
+    "ruff_check": "All checks passed! (0 errors)",
+    "pytest_command": "PYTHONPATH=. /workspace/repos/epyc-orchestrator/.venv/bin/python -m pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_ap_dgm_provenance.py",
+    "pytest_passed": 28,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "pytest_serial": true,
+    "provenance_schema": "epyc.ap_dgm_provenance.v1"
+  },
+  "self_test": {
+    "schema_version": "epyc.ap_dgm_provenance.v1",
+    "mode": "self_test",
+    "passed": true,
+    "order_invariant_digest": true,
+    "jsonl_roundtrip_digest_match": true,
+    "ancestor_chain_trial_5": [
+      0,
+      1,
+      3,
+      5
+    ],
+    "fail_closed_rejections": {
+      "duplicate_id": true,
+      "orphan_parent": true,
+      "self_loop": true,
+      "two_node_cycle": true,
+      "non_finite_metric": true
+    },
+    "diversity_metrics": {
+      "schema_version": "epyc.ap_dgm_provenance.v1",
+      "total_nodes": 6,
+      "valid_nodes": 5,
+      "kept_nodes": 4,
+      "root_count": 2,
+      "leaf_count": 3,
+      "max_depth": 3,
+      "mean_depth": 1.333333,
+      "branching_factor_mean": 1.333333,
+      "root_clade_sizes": {
+        "0": 5,
+        "4": 1
+      },
+      "root_clade_shannon_entropy": 0.450561,
+      "root_clade_normalized_entropy": 0.650022,
+      "effective_clades_simpson": 1.384615,
+      "species_counts": {
+        "gepa_optimizer": 1,
+        "numeric_swarm": 2,
+        "seeder": 3
+      },
+      "species_shannon_entropy": 1.011404,
+      "unique_mutation_signatures": 5,
+      "archive_unique_mutation_ratio": 0.833333,
+      "lineage_novel_mutation_count": 5,
+      "lineage_novel_mutation_rate": 0.833333,
+      "archive_digest": "72c8c88b8da13cf028afd1519896f24290e868eb18ef78fcfaccb68b646637cf"
+    }
+  },
+  "audit_journal": {
+    "schema_version": "epyc.ap_dgm_provenance.v1",
+    "mode": "audit_journal",
+    "read_only": true,
+    "shards": [
+      {
+        "file": "autopilot_journal.jsonl",
+        "bytes": 18257825,
+        "sha256": "1c5a665922de5c81c53cc6dd4218a9597123c1a1d42347344104683758f70dbc"
+      },
+      {
+        "file": "autopilot_journal_1.jsonl",
+        "bytes": 19801823,
+        "sha256": "9f9fd39b8ed1db90b073782b9fe4c57a368b6c6e9c9bef6d4819b4b98aec408a"
+      }
+    ],
+    "missing_shards": [],
+    "ledger_event_counts": {
+      "baseline_promotion": 1,
+      "journal_snapshot": 7,
+      "supersession": 10
+    },
+    "total_trial_rows": 1372,
+    "parsed_trial_nodes": 1372,
+    "corrupt_line_count": 0,
+    "parse_error_count": 0,
+    "strict_dag_valid": false,
+    "strict_dag_error": "OrphanParentError: Orphan parent_id 184 for trial_id 185",
+    "anomalies": {
+      "duplicate_trial_ids": [],
+      "orphan_parent_count": 2,
+      "orphan_parent_edges": [
+        {
+          "trial_id": 185,
+          "parent_id": 184,
+          "parent_source": "legacy_parent_trial"
+        },
+        {
+          "trial_id": 1472,
+          "parent_id": 1462,
+          "parent_source": "legacy_parent_trial"
+        }
+      ],
+      "forward_parent_count": 1,
+      "forward_parent_edges": [
+        {
+          "trial_id": 0,
+          "parent_id": 568
+        }
+      ],
+      "cycle_detected": false,
+      "cycle_witness": null
+    },
+    "provenance_capture_readiness": {
+      "parent_source_counts": {
+        "legacy_parent_trial": 1143,
+        "root": 229
+      },
+      "explicit_lineage_rows": 0,
+      "selection_menu_captured_rows": 0,
+      "planner_proposal_menu_captured_rows": 0,
+      "decoding_declared_rows": 0,
+      "holdout_declared_rows": 0
+    },
+    "clean_subgraph_metrics": {
+      "schema_version": "epyc.ap_dgm_provenance.v1",
+      "total_nodes": 1372,
+      "valid_nodes": 1009,
+      "kept_nodes": 225,
+      "root_count": 231,
+      "leaf_count": 232,
+      "max_depth": 637,
+      "mean_depth": 159.349854,
+      "branching_factor_mean": 1.000877,
+      "root_clade_shannon_entropy": 2.665498,
+      "root_clade_normalized_entropy": 0.489764,
+      "effective_clades_simpson": 3.469794,
+      "species_counts": {
+        "(killed)": 113,
+        "code_mutation": 1,
+        "consult_gate": 1,
+        "consult_gate_probe": 1,
+        "evolution_manager": 1,
+        "gepa_optimize": 1,
+        "numeric_swarm": 361,
+        "numeric_trial": 20,
+        "planner_coordinator": 8,
+        "prompt_forge": 29,
+        "prompt_mutation": 2,
+        "seed_batch": 20,
+        "seeder": 597,
+        "structural_experiment": 11,
+        "structural_lab": 205,
+        "structural_prune": 1
+      },
+      "species_shannon_entropy": 1.517647,
+      "unique_mutation_signatures": 419,
+      "archive_unique_mutation_ratio": 0.305394,
+      "lineage_novel_mutation_count": 657,
+      "lineage_novel_mutation_rate": 0.478863,
+      "archive_digest": "85c6ae223ea954327bc34eb4a97658fe1efff8f9566cc740765529126fb531fb",
+      "top_10_root_clade_sizes": {
+        "189": 725,
+        "1279": 63,
+        "705": 56,
+        "919": 51,
+        "581": 46,
+        "1167": 46,
+        "1023": 37,
+        "518": 16,
+        "997": 16,
+        "1442": 13
+      },
+      "total_root_clades": 231
+    }
+  }
+}
