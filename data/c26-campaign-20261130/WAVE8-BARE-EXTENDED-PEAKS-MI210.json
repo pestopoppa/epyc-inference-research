@@ -1,0 +1,31 @@
+{
+  "schema": "epyc.wave8.bare_extended_peaks.mi210.v1",
+  "timestamp_utc": "2026-12-01T22:22:52Z",
+  "commit": "0x66962c18f",
+  "a3b_mtp_bare": {
+    "np8": {
+      "sum_tps": 273.575763,
+      "agg_tps": 167.486982,
+      "per_slot_tps": 34.19697,
+      "tot_tok": 768,
+      "wall_s": 4.585431,
+      "sha12_slot0": "0xe3303f6ad384"
+    },
+    "np16": {
+      "sum_tps": 334.768163,
+      "agg_tps": 194.46494,
+      "per_slot_tps": 20.92301,
+      "tot_tok": 1536,
+      "wall_s": 7.898596,
+      "sha12_slot0": "0x44cfe23d29c1"
+    }
+  },
+  "q27b_df2_d32k_bare": {
+    "prompt_n": 37322,
+    "tg_tps": 80.500816,
+    "pp_tps": 804.570318,
+    "wall_s": 48.042599,
+    "sha12": "0x5a452628a44a"
+  },
+  "verdict": "PASS_WAVE8_BARE_EXTENDED_PEAKS_MI210"
+}
