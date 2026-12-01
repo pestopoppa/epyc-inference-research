@@ -1,0 +1,1894 @@
+{
+  "done_when_checks": {
+    "fail_open_controls_empty_unparseable_header_same_commit_git_error_tested": true,
+    "guard_aa_conditionality_untouched": true,
+    "loop_net_code_lines_reduced": true,
+    "per_stage_keep_path_breakdown_from_real_kept_rows_filed": true,
+    "reprofile_executed_on_overlapping_hotspot_keep_tested": true,
+    "reprofile_skipped_with_reason_on_disjoint_hotspot_keep_tested": true
+  },
+  "file_sha256": {
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/history_replay/ak_keep_timing_report.py": "9c22cc3d0aca0e70ddbeb60d873d3842133906f9622f2f45319a2bbb84e45c26",
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/history_replay/test_ak_keep_timing_report.py": "44493d347de3d52ae8e9c0b98884f1ef4f9c2b9c7c8c8caaaae67a18682bdeb1",
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/reprofile_gate.py": "bd2a114859149a49a5477fb5d04ec70e4d0048a7c24f47815497780ac92caf87",
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/run.py": "09ec6b9131a8b0b6bb2ff89a3ff5e8cfda6a0f32b3c5676b66a6d6f2974d5f9c",
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_reprofile_gate.py": "5c665dabd2b54e0d62d31a8d76e97a7b92e84ba0b0fc984f582ea9045304da3c",
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/reprofile_gate.py": "91e94519c152adab2647b656d96645ec05f6931fe3e564ca74fa86c41ae2eb25",
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/test_reprofile_gate_core.py": "23d226d8c22ea19ab3611fa30f67104cde885e80c89c6d4f703221fd05078eb7"
+  },
+  "forensic_keep_path_breakdown": {
+    "ds41-b0ba": {
+      "keep_timing_summarize": {
+        "duplicate_builds": [],
+        "keep_total_s": 11384.794,
+        "keeps_timed": 4,
+        "keeps_untimed": 2,
+        "schema": "epyc.autokernel.keep_path_timing.v1.report",
+        "stages": {
+          "accumulate_initial_compare": {
+            "max_s": 2219.898,
+            "median_s": 2219.898,
+            "n": 1,
+            "skipped": 0,
+            "total_s": 2219.898
+          },
+          "anchor_build_and_guard_digest": {
+            "max_s": 108.667,
+            "median_s": 108.667,
+            "n": 1,
+            "skipped": 0,
+            "total_s": 108.667
+          },
+          "anchor_build_guard_and_aa": {
+            "max_s": 2413.026,
+            "median_s": 2325.479,
+            "n": 3,
+            "skipped": 0,
+            "total_s": 7042.793
+          },
+          "anchor_guard_aa": {
+            "max_s": null,
+            "median_s": null,
+            "n": 0,
+            "skipped": 1,
+            "total_s": 0.0
+          },
+          "node_reprofile": {
+            "max_s": 272.39,
+            "median_s": 270.925,
+            "n": 4,
+            "skipped": 0,
+            "total_s": 1082.605
+          },
+          "post_reprofile_tail_and_commit": {
+            "max_s": 0.923,
+            "median_s": 0.526,
+            "n": 4,
+            "skipped": 0,
+            "total_s": 2.026
+          },
+          "reprofile_cpu": {
+            "max_s": 233.273,
+            "median_s": 232.27,
+            "n": 4,
+            "skipped": 0,
+            "total_s": 928.806
+          }
+        }
+      },
+      "keeps": [
+        {
+          "aa_skipped": false,
+          "head": "67118ec69c59",
+          "mechanism_id": "akm-ds41-solo-small-three-row-runs",
+          "recorded_at": "2026-10-05T07:10:30.140979Z",
+          "rowid": 4,
+          "stages_s": {
+            "anchor_build_guard_and_aa": 2413.026,
+            "node_reprofile": 272.39,
+            "post_reprofile_tail_and_commit": 0.05,
+            "reprofile_cpu": 230.992
+          },
+          "total_s": 2916.458
+        },
+        {
+          "aa_skipped": false,
+          "head": "16b7bba8bd2b",
+          "mechanism_id": "akm-ds41-small-concat-solo-runs",
+          "recorded_at": "2026-10-05T17:59:20.495627Z",
+          "rowid": 16,
+          "stages_s": {
+            "anchor_build_guard_and_aa": 2304.288,
+            "node_reprofile": 272.306,
+            "post_reprofile_tail_and_commit": 0.9,
+            "reprofile_cpu": 231.834
+          },
+          "total_s": 2809.327
+        },
+        {
+          "aa_skipped": false,
+          "head": "bc39d82db266",
+          "mechanism_id": "akm-ds41-small-sumrows-solo",
+          "recorded_at": "2026-10-05T21:27:56.570848Z",
+          "rowid": 18,
+          "stages_s": {
+            "accumulate_initial_compare": 2219.898,
+            "anchor_build_guard_and_aa": 2325.479,
+            "node_reprofile": 268.365,
+            "post_reprofile_tail_and_commit": 0.153,
+            "reprofile_cpu": 233.273
+          },
+          "total_s": 5047.168
+        },
+        {
+          "aa_skipped": true,
+          "head": "c40c7d18c7e0",
+          "mechanism_id": "akm-ds41-verify-bounded-flat-expert-slabs",
+          "recorded_at": "2026-10-05T23:53:26.504867Z",
+          "rowid": 25,
+          "stages_s": {
+            "anchor_build_and_guard_digest": 108.667,
+            "anchor_guard_aa": null,
+            "node_reprofile": 269.544,
+            "post_reprofile_tail_and_commit": 0.923,
+            "reprofile_cpu": 232.707
+          },
+          "total_s": 611.841
+        }
+      ],
+      "label": "ds41-b0ba",
+      "reconstructed_keeps": 4,
+      "runtime_keeps": 2,
+      "source_keeps": 4,
+      "store_dir": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427",
+      "unreconstructed_keeps": 2
+    },
+    "ds41-main": {
+      "keep_timing_summarize": {
+        "duplicate_builds": [],
+        "keep_total_s": 109164.839,
+        "keeps_timed": 21,
+        "keeps_untimed": 1,
+        "schema": "epyc.autokernel.keep_path_timing.v1.report",
+        "stages": {
+          "accumulate_initial_compare": {
+            "max_s": 11871.167,
+            "median_s": 2120.745,
+            "n": 19,
+            "skipped": 0,
+            "total_s": 48687.279
+          },
+          "accumulate_serving_bundle_gate": {
+            "max_s": 2165.187,
+            "median_s": 2106.884,
+            "n": 3,
+            "skipped": 0,
+            "total_s": 6326.434
+          },
+          "anchor_build_and_guard_digest": {
+            "max_s": 113.317,
+            "median_s": 113.317,
+            "n": 1,
+            "skipped": 0,
+            "total_s": 113.317
+          },
+          "anchor_build_guard_and_aa": {
+            "max_s": 2992.086,
+            "median_s": 2209.202,
+            "n": 20,
+            "skipped": 0,
+            "total_s": 43956.775
+          },
+          "anchor_guard_aa": {
+            "max_s": null,
+            "median_s": null,
+            "n": 0,
+            "skipped": 1,
+            "total_s": 0.0
+          },
+          "node_reprofile": {
+            "max_s": 274.536,
+            "median_s": 260.042,
+            "n": 21,
+            "skipped": 0,
+            "total_s": 5306.828
+          },
+          "post_reprofile_tail_and_commit": {
+            "max_s": 24.988,
+            "median_s": 0.098,
+            "n": 21,
+            "skipped": 0,
+            "total_s": 49.521
+          },
+          "reprofile_cpu": {
+            "max_s": 247.122,
+            "median_s": 231.597,
+            "n": 21,
+            "skipped": 0,
+            "total_s": 4724.69
+          }
+        }
+      },
+      "keeps": [
+        {
+          "aa_skipped": false,
+          "head": "cafb59c3bf67",
+          "mechanism_id": "akm-ds41-gemm4xn-2x-unroll",
+          "recorded_at": "2026-09-26T17:41:10.243350Z",
+          "rowid": 47,
+          "stages_s": {
+            "accumulate_initial_compare": 2154.94,
+            "anchor_build_guard_and_aa": 2992.086,
+            "node_reprofile": 264.371,
+            "post_reprofile_tail_and_commit": 0.106,
+            "reprofile_cpu": 221.529
+          },
+          "total_s": 5633.031
+        },
+        {
+          "aa_skipped": false,
+          "head": "c0ef3961327b",
+          "mechanism_id": "akm-ds41-dense-q8-tb-prefetch",
+          "recorded_at": "2026-09-27T08:11:34.769294Z",
+          "rowid": 58,
+          "stages_s": {
+            "accumulate_initial_compare": 2260.331,
+            "anchor_build_guard_and_aa": 2671.039,
+            "node_reprofile": 273.144,
+            "post_reprofile_tail_and_commit": 0.093,
+            "reprofile_cpu": 231.448
+          },
+          "total_s": 5436.055
+        },
+        {
+          "aa_skipped": false,
+          "head": "47b6865de43f",
+          "mechanism_id": "akm-ds41-q4k-x4t-weight-prefetch",
+          "recorded_at": "2026-09-27T22:13:39.886442Z",
+          "rowid": 66,
+          "stages_s": {
+            "accumulate_initial_compare": 2151.314,
+            "anchor_build_guard_and_aa": 2390.308,
+            "node_reprofile": 263.472,
+            "post_reprofile_tail_and_commit": 0.091,
+            "reprofile_cpu": 224.076
+          },
+          "total_s": 5029.261
+        },
+        {
+          "aa_skipped": false,
+          "head": "a1faab471e83",
+          "mechanism_id": "akm-ds41-q4k-x4t-weight-prefetch",
+          "recorded_at": "2026-09-28T01:15:08.028965Z",
+          "rowid": 69,
+          "stages_s": {
+            "accumulate_initial_compare": 2167.671,
+            "accumulate_serving_bundle_gate": 2165.187,
+            "anchor_build_guard_and_aa": 2225.958,
+            "node_reprofile": 261.483,
+            "post_reprofile_tail_and_commit": 7.782,
+            "reprofile_cpu": 219.393
+          },
+          "total_s": 7047.473
+        },
+        {
+          "aa_skipped": false,
+          "head": "14386242a446",
+          "mechanism_id": "akm-ds41-dense-q8-offset-vnni",
+          "recorded_at": "2026-09-28T18:25:11.820255Z",
+          "rowid": 83,
+          "stages_s": {
+            "accumulate_initial_compare": 2202.966,
+            "anchor_build_guard_and_aa": 2290.427,
+            "node_reprofile": 265.767,
+            "post_reprofile_tail_and_commit": 0.11,
+            "reprofile_cpu": 229.457
+          },
+          "total_s": 4988.727
+        },
+        {
+          "aa_skipped": false,
+          "head": "0c8b896ee1b1",
+          "mechanism_id": "akm-ds41-gemm4xn-4x-unroll",
+          "recorded_at": "2026-09-29T07:03:31.671428Z",
+          "rowid": 96,
+          "stages_s": {
+            "accumulate_initial_compare": 2239.724,
+            "anchor_build_guard_and_aa": 2329.191,
+            "node_reprofile": 274.536,
+            "post_reprofile_tail_and_commit": 0.121,
+            "reprofile_cpu": 239.061
+          },
+          "total_s": 5082.632
+        },
+        {
+          "aa_skipped": false,
+          "head": "053c3bd82d00",
+          "mechanism_id": "akm-ds41-dense-q8-tinyblas-zmm-widen",
+          "recorded_at": "2026-09-29T18:07:18.128339Z",
+          "rowid": 160,
+          "stages_s": {
+            "accumulate_initial_compare": 2059.065,
+            "accumulate_serving_bundle_gate": 2054.363,
+            "anchor_build_guard_and_aa": 2154.742,
+            "node_reprofile": 252.857,
+            "post_reprofile_tail_and_commit": 13.663,
+            "reprofile_cpu": 222.909
+          },
+          "total_s": 6757.599
+        },
+        {
+          "aa_skipped": false,
+          "head": "7acd34a8cdd2",
+          "mechanism_id": "akm-ds41-dense-q8-seed-accum",
+          "recorded_at": "2026-09-29T20:44:11.483072Z",
+          "rowid": 166,
+          "stages_s": {
+            "accumulate_initial_compare": 2057.834,
+            "anchor_build_guard_and_aa": 2147.025,
+            "node_reprofile": 256.31,
+            "post_reprofile_tail_and_commit": 0.092,
+            "reprofile_cpu": 218.921
+          },
+          "total_s": 4680.182
+        },
+        {
+          "aa_skipped": false,
+          "head": "1ef72c228766",
+          "mechanism_id": "akm-ds41-q4k-x4t-zmm-widen",
+          "recorded_at": "2026-09-30T01:46:37.941394Z",
+          "rowid": 170,
+          "stages_s": {
+            "accumulate_initial_compare": 11871.167,
+            "anchor_build_guard_and_aa": 2151.24,
+            "node_reprofile": 254.004,
+            "post_reprofile_tail_and_commit": 0.116,
+            "reprofile_cpu": 224.042
+          },
+          "total_s": 14500.568
+        },
+        {
+          "aa_skipped": false,
+          "head": "6f8e232aa41f",
+          "mechanism_id": "akm-ds41-dense-q8-bscale-cvtph",
+          "recorded_at": "2026-09-30T07:18:48.836951Z",
+          "rowid": 177,
+          "stages_s": {
+            "accumulate_initial_compare": 2120.745,
+            "anchor_build_guard_and_aa": 2208.562,
+            "node_reprofile": 262.748,
+            "post_reprofile_tail_and_commit": 0.09,
+            "reprofile_cpu": 236.655
+          },
+          "total_s": 4828.801
+        },
+        {
+          "aa_skipped": false,
+          "head": "ad897994322e",
+          "mechanism_id": "akm-ds41-mmid-flat-qact-rows",
+          "recorded_at": "2026-09-30T10:53:22.177429Z",
+          "rowid": 183,
+          "stages_s": {
+            "accumulate_initial_compare": 2132.545,
+            "anchor_build_guard_and_aa": 2214.018,
+            "node_reprofile": 262.187,
+            "post_reprofile_tail_and_commit": 0.092,
+            "reprofile_cpu": 231.597
+          },
+          "total_s": 4840.439
+        },
+        {
+          "aa_skipped": false,
+          "head": "9b148baab705",
+          "mechanism_id": "akm-ds41-mmid-verify-flat-slabs",
+          "recorded_at": "2026-09-30T18:12:40.564538Z",
+          "rowid": 227,
+          "stages_s": {
+            "accumulate_initial_compare": 2093.292,
+            "anchor_build_guard_and_aa": 2223.486,
+            "node_reprofile": 260.451,
+            "post_reprofile_tail_and_commit": 0.089,
+            "reprofile_cpu": 232.901
+          },
+          "total_s": 4810.219
+        },
+        {
+          "aa_skipped": false,
+          "head": "2bd177a76f81",
+          "mechanism_id": "akm-ds41-dense-q8-two-row-tail-tiles",
+          "recorded_at": "2026-09-30T20:24:39.562588Z",
+          "rowid": 239,
+          "stages_s": {
+            "accumulate_initial_compare": 2078.198,
+            "anchor_build_guard_and_aa": 2188.319,
+            "node_reprofile": 256.499,
+            "post_reprofile_tail_and_commit": 0.098,
+            "reprofile_cpu": 232.65
+          },
+          "total_s": 4755.764
+        },
+        {
+          "aa_skipped": false,
+          "head": "e038b28f169e",
+          "mechanism_id": "akm-ds41-dense-q8-zmm-pair-unroll",
+          "recorded_at": "2026-10-01T00:16:45.538044Z",
+          "rowid": 250,
+          "stages_s": {
+            "accumulate_initial_compare": 2108.531,
+            "anchor_build_guard_and_aa": 2209.841,
+            "node_reprofile": 260.042,
+            "post_reprofile_tail_and_commit": 0.091,
+            "reprofile_cpu": 239.109
+          },
+          "total_s": 4817.613
+        },
+        {
+          "aa_skipped": false,
+          "head": "dca32b0e3441",
+          "mechanism_id": "akm-ds41-mmid-deduplicate-empty-selection",
+          "recorded_at": "2026-10-01T02:52:40.866969Z",
+          "rowid": 254,
+          "stages_s": {
+            "accumulate_initial_compare": 2098.937,
+            "accumulate_serving_bundle_gate": 2106.884,
+            "anchor_build_guard_and_aa": 2202.271,
+            "node_reprofile": 259.27,
+            "post_reprofile_tail_and_commit": 24.988,
+            "reprofile_cpu": 239.874
+          },
+          "total_s": 6932.224
+        },
+        {
+          "aa_skipped": false,
+          "head": "27973c34ef06",
+          "mechanism_id": "akm-ds41-q4k-activation-metadata-reuse",
+          "recorded_at": "2026-10-03T04:59:14.796421Z",
+          "rowid": 285,
+          "stages_s": {
+            "accumulate_initial_compare": 1265.574,
+            "anchor_build_guard_and_aa": 1317.612,
+            "node_reprofile": 174.982,
+            "post_reprofile_tail_and_commit": 0.043,
+            "reprofile_cpu": 154.265
+          },
+          "total_s": 2912.476
+        },
+        {
+          "aa_skipped": false,
+          "head": "b3e0b090209a",
+          "mechanism_id": "akm-ds41-q8-rn3-single-pair-loop",
+          "recorded_at": "2026-10-03T15:17:26.900716Z",
+          "rowid": 302,
+          "stages_s": {
+            "accumulate_initial_compare": 1469.259,
+            "anchor_build_guard_and_aa": 1602.923,
+            "node_reprofile": 193.471,
+            "post_reprofile_tail_and_commit": 0.052,
+            "reprofile_cpu": 176.558
+          },
+          "total_s": 3442.263
+        },
+        {
+          "aa_skipped": false,
+          "head": "511f4b637baa",
+          "mechanism_id": "akm-ds41-rmsnorm-eight-double-chains",
+          "recorded_at": "2026-10-03T21:40:43.561753Z",
+          "rowid": 320,
+          "stages_s": {
+            "accumulate_initial_compare": 1999.232,
+            "anchor_build_guard_and_aa": 2096.655,
+            "node_reprofile": 250.025,
+            "post_reprofile_tail_and_commit": 0.069,
+            "reprofile_cpu": 233.284
+          },
+          "total_s": 4579.264
+        },
+        {
+          "aa_skipped": true,
+          "head": "eb2a0df61886",
+          "mechanism_id": "akm-ds41-rmsnorm-single-pass-output",
+          "recorded_at": "2026-10-03T23:03:52.795643Z",
+          "rowid": 331,
+          "stages_s": {
+            "anchor_build_and_guard_digest": 113.317,
+            "anchor_guard_aa": null,
+            "node_reprofile": 252.555,
+            "post_reprofile_tail_and_commit": 0.821,
+            "reprofile_cpu": 234.784
+          },
+          "total_s": 601.477
+        },
+        {
+          "aa_skipped": false,
+          "head": "7ef803926107",
+          "mechanism_id": "akm-ds41-dense-qact-flat-block-partition",
+          "recorded_at": "2026-10-04T01:02:12.924775Z",
+          "rowid": 344,
+          "stages_s": {
+            "anchor_build_guard_and_aa": 2097.041,
+            "node_reprofile": 247.219,
+            "post_reprofile_tail_and_commit": 0.815,
+            "reprofile_cpu": 235.055
+          },
+          "total_s": 2580.13
+        },
+        {
+          "aa_skipped": false,
+          "head": "dd6c9cdbdf85",
+          "mechanism_id": "akm-ds41-mmid-qact-block-partition",
+          "recorded_at": "2026-10-04T04:37:38.629354Z",
+          "rowid": 382,
+          "stages_s": {
+            "accumulate_initial_compare": 2155.954,
+            "anchor_build_guard_and_aa": 2244.031,
+            "node_reprofile": 261.435,
+            "post_reprofile_tail_and_commit": 0.099,
+            "reprofile_cpu": 247.122
+          },
+          "total_s": 4908.641
+        }
+      ],
+      "label": "ds41-main",
+      "reconstructed_keeps": 21,
+      "runtime_keeps": 1,
+      "source_keeps": 21,
+      "store_dir": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store",
+      "unreconstructed_keeps": 1
+    },
+    "gpu-loop-memory": {
+      "keep_timing_summarize": {
+        "duplicate_builds": [],
+        "keep_total_s": 17537.39,
+        "keeps_timed": 16,
+        "keeps_untimed": 16,
+        "schema": "epyc.autokernel.keep_path_timing.v1.report",
+        "stages": {
+          "anchor_guard_aa_device_s": {
+            "max_s": 1726.666,
+            "median_s": 700.131,
+            "n": 7,
+            "skipped": 0,
+            "total_s": 6829.317
+          },
+          "headline": {
+            "max_s": 1808.501,
+            "median_s": 199.336,
+            "n": 12,
+            "skipped": 0,
+            "total_s": 5298.209
+          },
+          "reprofile_and_post_headline": {
+            "max_s": 1831.541,
+            "median_s": 1.599,
+            "n": 16,
+            "skipped": 0,
+            "total_s": 5409.866
+          }
+        }
+      },
+      "keeps": [
+        {
+          "aa_skipped": false,
+          "head": "dd161d519d07",
+          "mechanism_id": "akm-q8-1-graph-local-reuse",
+          "recorded_at": "2026-08-30T21:26:44.948656Z",
+          "rowid": 790,
+          "stages_s": {
+            "reprofile_and_post_headline": 1.601
+          },
+          "total_s": 1.601
+        },
+        {
+          "aa_skipped": false,
+          "head": "4925b2084acc",
+          "mechanism_id": "akm-mmvq-fixed-1536-unroll",
+          "recorded_at": "2026-08-30T22:35:52.548834Z",
+          "rowid": 810,
+          "stages_s": {
+            "reprofile_and_post_headline": 1.523
+          },
+          "total_s": 1.523
+        },
+        {
+          "aa_skipped": false,
+          "head": "cb6173725876",
+          "mechanism_id": "akm-rmsnorm-1536-float4-384",
+          "recorded_at": "2026-08-31T14:32:05.620454Z",
+          "rowid": 1123,
+          "stages_s": {
+            "headline": 198.822,
+            "reprofile_and_post_headline": 1.534
+          },
+          "total_s": 200.356
+        },
+        {
+          "aa_skipped": false,
+          "head": "aba5a8155cdd",
+          "mechanism_id": "akm-q6k-paired-scale-pk-fma",
+          "recorded_at": "2026-08-31T15:54:39.603422Z",
+          "rowid": 1151,
+          "stages_s": {
+            "headline": 197.883,
+            "reprofile_and_post_headline": 1.607
+          },
+          "total_s": 199.49
+        },
+        {
+          "aa_skipped": false,
+          "head": "32fad0188a16",
+          "mechanism_id": "akm-rmsnorm-1536-direct-mul-index",
+          "recorded_at": "2026-08-31T19:17:11.235059Z",
+          "rowid": 1250,
+          "stages_s": {
+            "headline": 195.662,
+            "reprofile_and_post_headline": 1.621
+          },
+          "total_s": 197.283
+        },
+        {
+          "aa_skipped": false,
+          "head": "48a004cd2b3a",
+          "mechanism_id": "akm-mmvq-gfx90a-dense-wide-launch",
+          "recorded_at": "2026-09-01T02:06:17.299179Z",
+          "rowid": 1317,
+          "stages_s": {
+            "headline": 199.68,
+            "reprofile_and_post_headline": 1.646
+          },
+          "total_s": 201.326
+        },
+        {
+          "aa_skipped": false,
+          "head": "c0d42d81c155",
+          "mechanism_id": "akm-q8-1-graph-tensor-cache-owned-pool",
+          "recorded_at": "2026-09-01T05:37:44.518629Z",
+          "rowid": 1388,
+          "stages_s": {
+            "headline": 198.991,
+            "reprofile_and_post_headline": 1.596
+          },
+          "total_s": 200.587
+        },
+        {
+          "aa_skipped": false,
+          "head": "1f7f36e4566e",
+          "mechanism_id": "akm-q4k-halfwave-dpp-final-reduce",
+          "recorded_at": "2026-09-01T06:21:56.716230Z",
+          "rowid": 1403,
+          "stages_s": {
+            "headline": 197.917,
+            "reprofile_and_post_headline": 1.574
+          },
+          "total_s": 199.491
+        },
+        {
+          "aa_skipped": false,
+          "head": "9e18beb00368",
+          "mechanism_id": "akm-q6k-single-row-dpp-final-reduce",
+          "recorded_at": "2026-09-01T07:19:25.269460Z",
+          "rowid": 1415,
+          "stages_s": {
+            "headline": 197.471,
+            "reprofile_and_post_headline": 1.515
+          },
+          "total_s": 198.985
+        },
+        {
+          "aa_skipped": false,
+          "head": "7d2ea88b551a",
+          "mechanism_id": "akm-cdna2-q4k-b8-mmvq-crossover",
+          "recorded_at": "2026-09-01T13:04:44.028221Z",
+          "rowid": 1445,
+          "stages_s": {
+            "anchor_guard_aa_device_s": 384.802,
+            "headline": 414.567,
+            "reprofile_and_post_headline": 0.882
+          },
+          "total_s": 800.25
+        },
+        {
+          "aa_skipped": false,
+          "head": "db18f3937767",
+          "mechanism_id": "akm-fattn-gfx90a-eight-wave-vkq",
+          "recorded_at": "2026-09-01T18:49:16.438865Z",
+          "rowid": 1507,
+          "stages_s": {
+            "anchor_guard_aa_device_s": 365.307,
+            "headline": 405.434,
+            "reprofile_and_post_headline": 1.419
+          },
+          "total_s": 772.16
+        },
+        {
+          "aa_skipped": false,
+          "head": "732389d6d9d0",
+          "mechanism_id": "akm-q4k-b4-weight-block-hoist",
+          "recorded_at": "2026-09-01T20:03:14.317108Z",
+          "rowid": 1537,
+          "stages_s": {
+            "anchor_guard_aa_device_s": 326.048,
+            "headline": 385.088,
+            "reprofile_and_post_headline": 1.402
+          },
+          "total_s": 712.538
+        },
+        {
+          "aa_skipped": false,
+          "head": "b0eb4fab4729",
+          "mechanism_id": "akm-cdna2-q8-b4-mmvq-route",
+          "recorded_at": "2026-09-03T15:26:35.420781Z",
+          "rowid": 1997,
+          "stages_s": {
+            "anchor_guard_aa_device_s": 700.131,
+            "headline": 898.193,
+            "reprofile_and_post_headline": 5.638
+          },
+          "total_s": 1603.962
+        },
+        {
+          "aa_skipped": false,
+          "head": "1d1f825dce12",
+          "mechanism_id": "akm-cdna2-q8-b1-eight-warp-four-row",
+          "recorded_at": "2026-09-06T23:18:29.995905Z",
+          "rowid": 2154,
+          "stages_s": {
+            "anchor_guard_aa_device_s": 1726.666,
+            "reprofile_and_post_headline": 1831.541
+          },
+          "total_s": 3558.207
+        },
+        {
+          "aa_skipped": false,
+          "head": "fe881991f465",
+          "mechanism_id": "akm-cdna2-q8-b1-singlepass-vdr4",
+          "recorded_at": "2026-09-07T02:46:22.828207Z",
+          "rowid": 2170,
+          "stages_s": {
+            "anchor_guard_aa_device_s": 1647.057,
+            "reprofile_and_post_headline": 1765.799
+          },
+          "total_s": 3412.856
+        },
+        {
+          "aa_skipped": false,
+          "head": "bff30cebee0d",
+          "mechanism_id": "akm-cdna2-q8-single-x4-load",
+          "recorded_at": "2026-09-07T21:51:41.200946Z",
+          "rowid": 2306,
+          "stages_s": {
+            "anchor_guard_aa_device_s": 1679.306,
+            "headline": 1808.501,
+            "reprofile_and_post_headline": 1788.968
+          },
+          "total_s": 5276.775
+        }
+      ],
+      "label": "gpu-loop-memory",
+      "reconstructed_keeps": 16,
+      "runtime_keeps": 0,
+      "source_keeps": 32,
+      "store_dir": "/mnt/raid0/llm/autokernel/loop-memory",
+      "unreconstructed_keeps": 16
+    },
+    "q38fn-b0ba": {
+      "keep_timing_summarize": {
+        "duplicate_builds": [],
+        "keep_total_s": 11710.205,
+        "keeps_timed": 9,
+        "keeps_untimed": 1,
+        "schema": "epyc.autokernel.keep_path_timing.v1.report",
+        "stages": {
+          "accumulate_initial_compare": {
+            "max_s": 1646.932,
+            "median_s": 283.557,
+            "n": 3,
+            "skipped": 0,
+            "total_s": 2208.414
+          },
+          "accumulate_serving_bundle_gate": {
+            "max_s": 2488.446,
+            "median_s": 2488.446,
+            "n": 1,
+            "skipped": 0,
+            "total_s": 2488.446
+          },
+          "anchor_build_and_guard_digest": {
+            "max_s": 114.187,
+            "median_s": 114.187,
+            "n": 1,
+            "skipped": 0,
+            "total_s": 114.187
+          },
+          "anchor_build_guard_and_aa": {
+            "max_s": 488.376,
+            "median_s": 392.783,
+            "n": 8,
+            "skipped": 0,
+            "total_s": 3250.189
+          },
+          "anchor_guard_aa": {
+            "max_s": null,
+            "median_s": null,
+            "n": 0,
+            "skipped": 1,
+            "total_s": 0.0
+          },
+          "longctx_reprofile": {
+            "max_s": 665.407,
+            "median_s": 662.005,
+            "n": 4,
+            "skipped": 0,
+            "total_s": 2644.472
+          },
+          "node_reprofile": {
+            "max_s": 77.618,
+            "median_s": 76.568,
+            "n": 9,
+            "skipped": 0,
+            "total_s": 691.229
+          },
+          "post_reprofile_tail_and_commit": {
+            "max_s": 2.061,
+            "median_s": 0.914,
+            "n": 9,
+            "skipped": 0,
+            "total_s": 6.9
+          },
+          "reprofile_cpu": {
+            "max_s": 34.584,
+            "median_s": 34.15,
+            "n": 9,
+            "skipped": 0,
+            "total_s": 306.368
+          }
+        }
+      },
+      "keeps": [
+        {
+          "aa_skipped": false,
+          "head": "51c3754789f7",
+          "mechanism_id": "akm-cpu-solo-verify-five-rows",
+          "recorded_at": "2026-10-05T10:28:41.713719Z",
+          "rowid": 4,
+          "stages_s": {
+            "anchor_build_guard_and_aa": 488.376,
+            "node_reprofile": 77.618,
+            "post_reprofile_tail_and_commit": 0.051,
+            "reprofile_cpu": 34.191
+          },
+          "total_s": 600.236
+        },
+        {
+          "aa_skipped": false,
+          "head": "802bf9ac6397",
+          "mechanism_id": "akm-cpu-q8-proportional-stream-placement",
+          "recorded_at": "2026-10-05T11:57:11.305513Z",
+          "rowid": 7,
+          "stages_s": {
+            "anchor_build_guard_and_aa": 387.956,
+            "node_reprofile": 76.433,
+            "post_reprofile_tail_and_commit": 0.866,
+            "reprofile_cpu": 33.23
+          },
+          "total_s": 498.486
+        },
+        {
+          "aa_skipped": false,
+          "head": "71976e8a36a0",
+          "mechanism_id": "akm-cpu-q8-verify-five-single-pass",
+          "recorded_at": "2026-10-05T19:07:02.638178Z",
+          "rowid": 11,
+          "stages_s": {
+            "accumulate_initial_compare": 283.557,
+            "anchor_build_guard_and_aa": 395.141,
+            "node_reprofile": 77.252,
+            "post_reprofile_tail_and_commit": 0.08,
+            "reprofile_cpu": 33.885
+          },
+          "total_s": 789.914
+        },
+        {
+          "aa_skipped": false,
+          "head": "385998e10a52",
+          "mechanism_id": "akm-cpu-float-narrow-m-column-jobs",
+          "recorded_at": "2026-10-06T01:29:08.537914Z",
+          "rowid": 19,
+          "stages_s": {
+            "anchor_build_guard_and_aa": 392.524,
+            "node_reprofile": 76.855,
+            "post_reprofile_tail_and_commit": 0.948,
+            "reprofile_cpu": 33.642
+          },
+          "total_s": 503.969
+        },
+        {
+          "aa_skipped": false,
+          "head": "0b982f1d56b9",
+          "mechanism_id": "akm-cpu-mmid-flat-activation-blocks",
+          "recorded_at": "2026-10-06T04:48:37.199713Z",
+          "rowid": 37,
+          "stages_s": {
+            "anchor_build_guard_and_aa": 390.178,
+            "node_reprofile": 76.19,
+            "post_reprofile_tail_and_commit": 0.919,
+            "reprofile_cpu": 34.225
+          },
+          "total_s": 501.512
+        },
+        {
+          "aa_skipped": false,
+          "head": "e530a831e858",
+          "mechanism_id": "akm-cpu-q8-next-tile-prefetch",
+          "recorded_at": "2026-10-08T04:18:32.357426Z",
+          "rowid": 116,
+          "stages_s": {
+            "accumulate_initial_compare": 1646.932,
+            "anchor_build_guard_and_aa": 413.443,
+            "longctx_reprofile": 664.205,
+            "node_reprofile": 77.336,
+            "post_reprofile_tail_and_commit": 0.084,
+            "reprofile_cpu": 34.584
+          },
+          "total_s": 2836.584
+        },
+        {
+          "aa_skipped": false,
+          "head": "03ed5d471c9d",
+          "mechanism_id": "akm-cpu-solo-concat-verify-five",
+          "recorded_at": "2026-10-08T10:18:31.201452Z",
+          "rowid": 144,
+          "stages_s": {
+            "anchor_build_guard_and_aa": 389.53,
+            "longctx_reprofile": 665.407,
+            "node_reprofile": 76.44,
+            "post_reprofile_tail_and_commit": 0.914,
+            "reprofile_cpu": 34.454
+          },
+          "total_s": 1166.746
+        },
+        {
+          "aa_skipped": false,
+          "head": "b308133e28ed",
+          "mechanism_id": "akm-cpu-iq3s-grid-gather",
+          "recorded_at": "2026-10-08T12:27:15.917676Z",
+          "rowid": 152,
+          "stages_s": {
+            "anchor_build_guard_and_aa": 393.041,
+            "longctx_reprofile": 659.806,
+            "node_reprofile": 76.568,
+            "post_reprofile_tail_and_commit": 0.977,
+            "reprofile_cpu": 34.007
+          },
+          "total_s": 1164.399
+        },
+        {
+          "aa_skipped": true,
+          "head": "acde471c280b",
+          "mechanism_id": "akm-cpu-dense-verify-flat-quant-blocks",
+          "recorded_at": "2026-10-08T14:32:06.655195Z",
+          "rowid": 158,
+          "stages_s": {
+            "accumulate_initial_compare": 277.925,
+            "accumulate_serving_bundle_gate": 2488.446,
+            "anchor_build_and_guard_digest": 114.187,
+            "anchor_guard_aa": null,
+            "longctx_reprofile": 655.054,
+            "node_reprofile": 76.537,
+            "post_reprofile_tail_and_commit": 2.061,
+            "reprofile_cpu": 34.15
+          },
+          "total_s": 3648.359
+        }
+      ],
+      "label": "q38fn-b0ba",
+      "reconstructed_keeps": 9,
+      "runtime_keeps": 1,
+      "source_keeps": 9,
+      "store_dir": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427",
+      "unreconstructed_keeps": 1
+    }
+  },
+  "guard_aa_conditionality_modified": false,
+  "handoff_anchor": "handoffs/active/autokernel-loop.md:53-59",
+  "inference_executed": false,
+  "keep_path_timing_provenance": {
+    "autokernel_hold_date": "2026-11-09",
+    "keep_timing_module_landed_commit": "2fd17033f",
+    "keep_timing_module_landed_date": "2026-11-07",
+    "latest_real_kept_row_utc": "2026-10-08T14:32:06.655195Z",
+    "stores_with_ge_3_forensic_reconstructed_keeps": 4,
+    "stores_with_ge_3_native_timed_keeps": 0
+  },
+  "loop_code_budget_delta": {
+    "loop_net_code_lines_delta": -10,
+    "loop_reprofile_gate_code_lines_after": 5,
+    "loop_reprofile_gate_code_lines_before": 33,
+    "loop_run_py_code_lines_after": 6841,
+    "loop_run_py_code_lines_before": 6823,
+    "loop_total_blank_lines": 16800,
+    "loop_total_code_lines_after": 130497,
+    "loop_total_code_lines_before": 130507,
+    "loop_total_prose_lines": 20809,
+    "note": "Moving pure hotspot-overlap logic to autokernel/reprofile_gate.py and keeping loop/reprofile_gate.py as a 5-line re-export shim yielded a net -10 code-line reduction inside loop/."
+  },
+  "native_keep_timing_scan": {
+    "aggregate_summary": {
+      "duplicate_builds": [],
+      "keep_total_s": 0,
+      "keeps_timed": 0,
+      "keeps_untimed": 70,
+      "schema": "epyc.autokernel.keep_path_timing.v1.report",
+      "stages": {}
+    },
+    "latest_kept_at_utc": "2026-10-08T14:32:06.655195Z",
+    "run_aborted_with_keep_timing": 0,
+    "stores": [
+      {
+        "anchor_guard_excursion_rows": 0,
+        "anchor_verified_rows": 0,
+        "champion_vs_production_rows": 0,
+        "keep_timing_summary": {
+          "duplicate_builds": [],
+          "keep_total_s": 0,
+          "keeps_timed": 0,
+          "keeps_untimed": 0,
+          "schema": "epyc.autokernel.keep_path_timing.v1.report",
+          "stages": {}
+        },
+        "kept_rows": 0,
+        "label": "campaigns/ak-27b-gpu-verify-20261004/store",
+        "latest_kept_at": null,
+        "run_aborted_rows": 0,
+        "run_aborted_with_keep_timing": 0,
+        "store_dir": "/mnt/raid0/llm/autokernel/campaigns/ak-27b-gpu-verify-20261004/store",
+        "total_rows": 13
+      },
+      {
+        "anchor_guard_excursion_rows": 3,
+        "anchor_verified_rows": 18,
+        "champion_vs_production_rows": 0,
+        "keep_timing_summary": {
+          "duplicate_builds": [],
+          "keep_total_s": 0,
+          "keeps_timed": 0,
+          "keeps_untimed": 22,
+          "schema": "epyc.autokernel.keep_path_timing.v1.report",
+          "stages": {}
+        },
+        "kept_rows": 22,
+        "label": "ds41-main",
+        "latest_kept_at": "2026-10-04T04:37:38.629354Z",
+        "run_aborted_rows": 0,
+        "run_aborted_with_keep_timing": 0,
+        "store_dir": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store",
+        "total_rows": 385
+      },
+      {
+        "anchor_guard_excursion_rows": 0,
+        "anchor_verified_rows": 4,
+        "champion_vs_production_rows": 0,
+        "keep_timing_summary": {
+          "duplicate_builds": [],
+          "keep_total_s": 0,
+          "keeps_timed": 0,
+          "keeps_untimed": 6,
+          "schema": "epyc.autokernel.keep_path_timing.v1.report",
+          "stages": {}
+        },
+        "kept_rows": 6,
+        "label": "ds41-b0ba",
+        "latest_kept_at": "2026-10-07T04:09:10.480665Z",
+        "run_aborted_rows": 0,
+        "run_aborted_with_keep_timing": 0,
+        "store_dir": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427",
+        "total_rows": 444
+      },
+      {
+        "anchor_guard_excursion_rows": 0,
+        "anchor_verified_rows": 0,
+        "champion_vs_production_rows": 0,
+        "keep_timing_summary": {
+          "duplicate_builds": [],
+          "keep_total_s": 0,
+          "keeps_timed": 0,
+          "keeps_untimed": 0,
+          "schema": "epyc.autokernel.keep_path_timing.v1.report",
+          "stages": {}
+        },
+        "kept_rows": 0,
+        "label": "campaigns/ak-ds41-cpu-decode-20260923/store-run9d-cor-5a60152ae",
+        "latest_kept_at": null,
+        "run_aborted_rows": 0,
+        "run_aborted_with_keep_timing": 0,
+        "store_dir": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-run9d-cor-5a60152ae",
+        "total_rows": 5
+      },
+      {
+        "anchor_guard_excursion_rows": 0,
+        "anchor_verified_rows": 0,
+        "champion_vs_production_rows": 0,
+        "keep_timing_summary": {
+          "duplicate_builds": [],
+          "keep_total_s": 0,
+          "keeps_timed": 0,
+          "keeps_untimed": 0,
+          "schema": "epyc.autokernel.keep_path_timing.v1.report",
+          "stages": {}
+        },
+        "kept_rows": 0,
+        "label": "campaigns/ak-q38fn-cpu-decode-20261003/store",
+        "latest_kept_at": null,
+        "run_aborted_rows": 0,
+        "run_aborted_with_keep_timing": 0,
+        "store_dir": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store",
+        "total_rows": 0
+      },
+      {
+        "anchor_guard_excursion_rows": 1,
+        "anchor_verified_rows": 8,
+        "champion_vs_production_rows": 0,
+        "keep_timing_summary": {
+          "duplicate_builds": [],
+          "keep_total_s": 0,
+          "keeps_timed": 0,
+          "keeps_untimed": 10,
+          "schema": "epyc.autokernel.keep_path_timing.v1.report",
+          "stages": {}
+        },
+        "kept_rows": 10,
+        "label": "q38fn-b0ba",
+        "latest_kept_at": "2026-10-08T14:32:06.655195Z",
+        "run_aborted_rows": 1,
+        "run_aborted_with_keep_timing": 0,
+        "store_dir": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427",
+        "total_rows": 337
+      },
+      {
+        "anchor_guard_excursion_rows": 0,
+        "anchor_verified_rows": 0,
+        "champion_vs_production_rows": 0,
+        "keep_timing_summary": {
+          "duplicate_builds": [],
+          "keep_total_s": 0,
+          "keeps_timed": 0,
+          "keeps_untimed": 0,
+          "schema": "epyc.autokernel.keep_path_timing.v1.report",
+          "stages": {}
+        },
+        "kept_rows": 0,
+        "label": "fulltest-20261109",
+        "latest_kept_at": null,
+        "run_aborted_rows": 0,
+        "run_aborted_with_keep_timing": 0,
+        "store_dir": "/mnt/raid0/llm/autokernel/fulltest-20261109",
+        "total_rows": 2
+      },
+      {
+        "anchor_guard_excursion_rows": 0,
+        "anchor_verified_rows": 17,
+        "champion_vs_production_rows": 12,
+        "keep_timing_summary": {
+          "duplicate_builds": [],
+          "keep_total_s": 0,
+          "keeps_timed": 0,
+          "keeps_untimed": 32,
+          "schema": "epyc.autokernel.keep_path_timing.v1.report",
+          "stages": {}
+        },
+        "kept_rows": 32,
+        "label": "gpu-loop-memory",
+        "latest_kept_at": "2026-09-07T21:51:41.200946Z",
+        "run_aborted_rows": 4,
+        "run_aborted_with_keep_timing": 0,
+        "store_dir": "/mnt/raid0/llm/autokernel/loop-memory",
+        "total_rows": 2397
+      },
+      {
+        "anchor_guard_excursion_rows": 0,
+        "anchor_verified_rows": 0,
+        "champion_vs_production_rows": 0,
+        "keep_timing_summary": {
+          "duplicate_builds": [],
+          "keep_total_s": 0,
+          "keeps_timed": 0,
+          "keeps_untimed": 0,
+          "schema": "epyc.autokernel.keep_path_timing.v1.report",
+          "stages": {}
+        },
+        "kept_rows": 0,
+        "label": "proof-q38fn-20261109",
+        "latest_kept_at": null,
+        "run_aborted_rows": 0,
+        "run_aborted_with_keep_timing": 0,
+        "store_dir": "/mnt/raid0/llm/autokernel/proof-q38fn-20261109",
+        "total_rows": 0
+      },
+      {
+        "anchor_guard_excursion_rows": 0,
+        "anchor_verified_rows": 0,
+        "champion_vs_production_rows": 0,
+        "keep_timing_summary": {
+          "duplicate_builds": [],
+          "keep_total_s": 0,
+          "keeps_timed": 0,
+          "keeps_untimed": 0,
+          "schema": "epyc.autokernel.keep_path_timing.v1.report",
+          "stages": {}
+        },
+        "kept_rows": 0,
+        "label": "proof-q38fn-r4-20261109",
+        "latest_kept_at": null,
+        "run_aborted_rows": 0,
+        "run_aborted_with_keep_timing": 0,
+        "store_dir": "/mnt/raid0/llm/autokernel/proof-q38fn-r4-20261109",
+        "total_rows": 1
+      },
+      {
+        "anchor_guard_excursion_rows": 0,
+        "anchor_verified_rows": 0,
+        "champion_vs_production_rows": 0,
+        "keep_timing_summary": {
+          "duplicate_builds": [],
+          "keep_total_s": 0,
+          "keeps_timed": 0,
+          "keeps_untimed": 0,
+          "schema": "epyc.autokernel.keep_path_timing.v1.report",
+          "stages": {}
+        },
+        "kept_rows": 0,
+        "label": "proof-q38fn-r5-20261110",
+        "latest_kept_at": null,
+        "run_aborted_rows": 0,
+        "run_aborted_with_keep_timing": 0,
+        "store_dir": "/mnt/raid0/llm/autokernel/proof-q38fn-r5-20261110",
+        "total_rows": 3
+      },
+      {
+        "anchor_guard_excursion_rows": 0,
+        "anchor_verified_rows": 0,
+        "champion_vs_production_rows": 0,
+        "keep_timing_summary": {
+          "duplicate_builds": [],
+          "keep_total_s": 0,
+          "keeps_timed": 0,
+          "keeps_untimed": 0,
+          "schema": "epyc.autokernel.keep_path_timing.v1.report",
+          "stages": {}
+        },
+        "kept_rows": 0,
+        "label": "proof-q38fn-r6-20261112",
+        "latest_kept_at": null,
+        "run_aborted_rows": 0,
+        "run_aborted_with_keep_timing": 0,
+        "store_dir": "/mnt/raid0/llm/autokernel/proof-q38fn-r6-20261112",
+        "total_rows": 3
+      },
+      {
+        "anchor_guard_excursion_rows": 0,
+        "anchor_verified_rows": 0,
+        "champion_vs_production_rows": 0,
+        "keep_timing_summary": {
+          "duplicate_builds": [],
+          "keep_total_s": 0,
+          "keeps_timed": 0,
+          "keeps_untimed": 0,
+          "schema": "epyc.autokernel.keep_path_timing.v1.report",
+          "stages": {}
+        },
+        "kept_rows": 0,
+        "label": "reaper-diag-q38fn-20261109",
+        "latest_kept_at": null,
+        "run_aborted_rows": 0,
+        "run_aborted_with_keep_timing": 0,
+        "store_dir": "/mnt/raid0/llm/autokernel/reaper-diag-q38fn-20261109",
+        "total_rows": 0
+      }
+    ],
+    "stores_scanned": 13,
+    "total_experiment_rows": 3590,
+    "total_kept_rows": 70
+  },
+  "prior_9da82199c_defect_audit": {
+    "commit": "9da82199ce534a71c6e8be8f46d7807c6ad5f0e5",
+    "defects_fixed": [
+      "C++ demangled perf symbols like 'void (anonymous namespace)::tinyBLAS_Q0_AVX<...>::gemm4xN<3>(...)' split at '(anonymous namespace)' into C++ keyword 'void', falsely skipping 12 real tinyBLAS_Q0_AVX/gemm4xN hotspot keeps and falsely reprofiling 3 disjoint rmsnorm/qact keeps containing 'void'.",
+      "Missing shared header/include (.h/.hpp/.cuh/.inc/.inl/.def/.tcc) and build-config (CMakeLists.txt/*.cmake/Makefile) fail-open check.",
+      "Missing unified-diff structural/binary parse validation (unparseable lines like '+foo' could falsely trigger skip).",
+      "Missing hotspot source file-path overlap matching.",
+      "Missing same-commit guard (prior_commit == keep_head) so runtime-recipe keeps could falsely skip on the prior source commit's diff.",
+      "Missing GPU serving (direct_launch) and legacy bench (hotspot_rows) reprofile gating in _reprofile, and unguarded _git exceptions.",
+      "KeepTimer.skip now records structured reprofile_skipped=True and reason_code='disjoint_hotspot' alongside the detailed reason string."
+    ]
+  },
+  "recorded_at": "2026-12-01T04:06:01Z",
+  "repos": {
+    "epyc-inference-research": {
+      "head": "78fe194d7a05c2941fb7599e2297df33877b41a9",
+      "modified_files": [
+        "scripts/kernel_rnd/autokernel/loop/reprofile_gate.py",
+        "scripts/kernel_rnd/autokernel/loop/run.py",
+        "scripts/kernel_rnd/autokernel/loop/test_reprofile_gate.py"
+      ],
+      "new_files": [
+        "scripts/kernel_rnd/autokernel/reprofile_gate.py",
+        "scripts/kernel_rnd/autokernel/test_reprofile_gate_core.py",
+        "scripts/kernel_rnd/autokernel/history_replay/ak_keep_timing_report.py",
+        "scripts/kernel_rnd/autokernel/history_replay/test_ak_keep_timing_report.py"
+      ]
+    }
+  },
+  "retrospective_reprofile_gate_replay": {
+    "by_store": {
+      "ds41-b0ba": {
+        "evaluated_keeps": 4,
+        "measured_reprofile_total_s": 2011.411,
+        "reprofile_wall_saved_pct": 100.0,
+        "reprofile_wall_saved_s": 2011.411,
+        "reprofiled_overlap": 0,
+        "skip_rate_pct": 100.0,
+        "skipped_disjoint": 4
+      },
+      "ds41-main": {
+        "evaluated_keeps": 20,
+        "measured_reprofile_total_s": 9532.115,
+        "reprofile_wall_saved_pct": 36.2,
+        "reprofile_wall_saved_s": 3447.759,
+        "reprofiled_overlap": 13,
+        "skip_rate_pct": 35.0,
+        "skipped_disjoint": 7
+      },
+      "q38fn-b0ba": {
+        "evaluated_keeps": 9,
+        "measured_reprofile_total_s": 3642.069,
+        "reprofile_wall_saved_pct": 72.6,
+        "reprofile_wall_saved_s": 2645.144,
+        "reprofiled_overlap": 3,
+        "skip_rate_pct": 66.7,
+        "skipped_disjoint": 6
+      }
+    },
+    "evaluated_keeps": 33,
+    "keeps": [
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/llamafile/sgemm.cpp"
+        ],
+        "decision": "reprofile",
+        "head": "cafb59c3bf67",
+        "matched_symbols": [
+          "tinyBLAS_Q0_AVX"
+        ],
+        "measured_reprofile_s": 485.9,
+        "mechanism_id": "akm-ds41-gemm4xn-2x-unroll",
+        "reason_code": "hotspot_symbol_overlap",
+        "rowid": 47,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/llamafile/sgemm.cpp"
+        ],
+        "decision": "reprofile",
+        "head": "c0ef3961327b",
+        "matched_symbols": [
+          "tinyBLAS_Q0_AVX"
+        ],
+        "measured_reprofile_s": 504.592,
+        "mechanism_id": "akm-ds41-dense-q8-tb-prefetch",
+        "reason_code": "hotspot_symbol_overlap",
+        "rowid": 58,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp"
+        ],
+        "decision": "reprofile",
+        "head": "47b6865de43f",
+        "matched_symbols": [
+          "mul_mat_qX_K_q8_2_X4_T"
+        ],
+        "measured_reprofile_s": 487.548,
+        "mechanism_id": "akm-ds41-q4k-x4t-weight-prefetch",
+        "reason_code": "hotspot_symbol_overlap",
+        "rowid": 66,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp"
+        ],
+        "decision": "reprofile",
+        "head": "a1faab471e83",
+        "matched_symbols": [
+          "mul_mat_qX_K_q8_2_X4_T"
+        ],
+        "measured_reprofile_s": 480.876,
+        "mechanism_id": "akm-ds41-q4k-x4t-weight-prefetch",
+        "reason_code": "hotspot_symbol_overlap",
+        "rowid": 69,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/llamafile/sgemm.cpp"
+        ],
+        "decision": "reprofile",
+        "head": "14386242a446",
+        "matched_symbols": [
+          "tinyBLAS_Q0_AVX"
+        ],
+        "measured_reprofile_s": 495.224,
+        "mechanism_id": "akm-ds41-dense-q8-offset-vnni",
+        "reason_code": "hotspot_symbol_overlap",
+        "rowid": 83,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/llamafile/sgemm.cpp"
+        ],
+        "decision": "reprofile",
+        "head": "0c8b896ee1b1",
+        "matched_symbols": [
+          "tinyBLAS_Q0_AVX"
+        ],
+        "measured_reprofile_s": 513.597,
+        "mechanism_id": "akm-ds41-gemm4xn-4x-unroll",
+        "reason_code": "hotspot_symbol_overlap",
+        "rowid": 96,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/llamafile/sgemm.cpp"
+        ],
+        "decision": "reprofile",
+        "head": "053c3bd82d00",
+        "matched_symbols": [
+          "tinyBLAS_Q0_AVX"
+        ],
+        "measured_reprofile_s": 475.766,
+        "mechanism_id": "akm-ds41-dense-q8-tinyblas-zmm-widen",
+        "reason_code": "hotspot_symbol_overlap",
+        "rowid": 160,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/llamafile/sgemm.cpp"
+        ],
+        "decision": "reprofile",
+        "head": "7acd34a8cdd2",
+        "matched_symbols": [
+          "tinyBLAS_Q0_AVX"
+        ],
+        "measured_reprofile_s": 475.231,
+        "mechanism_id": "akm-ds41-dense-q8-seed-accum",
+        "reason_code": "hotspot_symbol_overlap",
+        "rowid": 166,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp"
+        ],
+        "decision": "reprofile",
+        "head": "1ef72c228766",
+        "matched_symbols": [
+          "mul_mat_qX_K_q8_2_X4_T"
+        ],
+        "measured_reprofile_s": 478.046,
+        "mechanism_id": "akm-ds41-q4k-x4t-zmm-widen",
+        "reason_code": "hotspot_symbol_overlap",
+        "rowid": 170,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp"
+        ],
+        "decision": "skip",
+        "head": "ad897994322e",
+        "matched_symbols": [],
+        "measured_reprofile_s": 493.784,
+        "mechanism_id": "akm-ds41-mmid-flat-qact-rows",
+        "reason_code": "disjoint_hotspot",
+        "rowid": 183,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp"
+        ],
+        "decision": "skip",
+        "head": "9b148baab705",
+        "matched_symbols": [],
+        "measured_reprofile_s": 493.352,
+        "mechanism_id": "akm-ds41-mmid-verify-flat-slabs",
+        "reason_code": "disjoint_hotspot",
+        "rowid": 227,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/llamafile/sgemm.cpp"
+        ],
+        "decision": "reprofile",
+        "head": "2bd177a76f81",
+        "matched_symbols": [
+          "tinyBLAS_Q0_AVX"
+        ],
+        "measured_reprofile_s": 489.149,
+        "mechanism_id": "akm-ds41-dense-q8-two-row-tail-tiles",
+        "reason_code": "hotspot_symbol_overlap",
+        "rowid": 239,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/llamafile/sgemm.cpp"
+        ],
+        "decision": "reprofile",
+        "head": "e038b28f169e",
+        "matched_symbols": [
+          "tinyBLAS_Q0_AVX"
+        ],
+        "measured_reprofile_s": 499.151,
+        "mechanism_id": "akm-ds41-dense-q8-zmm-pair-unroll",
+        "reason_code": "hotspot_symbol_overlap",
+        "rowid": 250,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp"
+        ],
+        "decision": "skip",
+        "head": "dca32b0e3441",
+        "matched_symbols": [],
+        "measured_reprofile_s": 499.144,
+        "mechanism_id": "akm-ds41-mmid-deduplicate-empty-selection",
+        "reason_code": "disjoint_hotspot",
+        "rowid": 254,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp"
+        ],
+        "decision": "reprofile",
+        "head": "27973c34ef06",
+        "matched_symbols": [
+          "mul_mat_qX_K_q8_2_X4_T"
+        ],
+        "measured_reprofile_s": 329.247,
+        "mechanism_id": "akm-ds41-q4k-activation-metadata-reuse",
+        "reason_code": "hotspot_symbol_overlap",
+        "rowid": 285,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/llamafile/sgemm.cpp"
+        ],
+        "decision": "reprofile",
+        "head": "b3e0b090209a",
+        "matched_symbols": [
+          "tinyBLAS_Q0_AVX"
+        ],
+        "measured_reprofile_s": 370.029,
+        "mechanism_id": "akm-ds41-q8-rn3-single-pair-loop",
+        "reason_code": "hotspot_symbol_overlap",
+        "rowid": 302,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/ops.cpp"
+        ],
+        "decision": "skip",
+        "head": "511f4b637baa",
+        "matched_symbols": [],
+        "measured_reprofile_s": 483.309,
+        "mechanism_id": "akm-ds41-rmsnorm-eight-double-chains",
+        "reason_code": "disjoint_hotspot",
+        "rowid": 320,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/ops.cpp"
+        ],
+        "decision": "skip",
+        "head": "eb2a0df61886",
+        "matched_symbols": [],
+        "measured_reprofile_s": 487.339,
+        "mechanism_id": "akm-ds41-rmsnorm-single-pass-output",
+        "reason_code": "disjoint_hotspot",
+        "rowid": 331,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/ggml-cpu.c"
+        ],
+        "decision": "skip",
+        "head": "7ef803926107",
+        "matched_symbols": [],
+        "measured_reprofile_s": 482.274,
+        "mechanism_id": "akm-ds41-dense-qact-flat-block-partition",
+        "reason_code": "disjoint_hotspot",
+        "rowid": 344,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp"
+        ],
+        "decision": "skip",
+        "head": "dd6c9cdbdf85",
+        "matched_symbols": [],
+        "measured_reprofile_s": 508.557,
+        "mechanism_id": "akm-ds41-mmid-qact-block-partition",
+        "reason_code": "disjoint_hotspot",
+        "rowid": 382,
+        "store": "ds41-main"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/ggml-cpu.c"
+        ],
+        "decision": "skip",
+        "head": "67118ec69c59",
+        "matched_symbols": [],
+        "measured_reprofile_s": 503.382,
+        "mechanism_id": "akm-ds41-solo-small-three-row-runs",
+        "reason_code": "disjoint_hotspot",
+        "rowid": 4,
+        "store": "ds41-b0ba"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/ggml-cpu.c"
+        ],
+        "decision": "skip",
+        "head": "16b7bba8bd2b",
+        "matched_symbols": [],
+        "measured_reprofile_s": 504.14,
+        "mechanism_id": "akm-ds41-small-concat-solo-runs",
+        "reason_code": "disjoint_hotspot",
+        "rowid": 16,
+        "store": "ds41-b0ba"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/ggml-cpu.c"
+        ],
+        "decision": "skip",
+        "head": "bc39d82db266",
+        "matched_symbols": [],
+        "measured_reprofile_s": 501.638,
+        "mechanism_id": "akm-ds41-small-sumrows-solo",
+        "reason_code": "disjoint_hotspot",
+        "rowid": 18,
+        "store": "ds41-b0ba"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp"
+        ],
+        "decision": "skip",
+        "head": "c40c7d18c7e0",
+        "matched_symbols": [],
+        "measured_reprofile_s": 502.251,
+        "mechanism_id": "akm-ds41-verify-bounded-flat-expert-slabs",
+        "reason_code": "disjoint_hotspot",
+        "rowid": 25,
+        "store": "ds41-b0ba"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/ggml-cpu.c"
+        ],
+        "decision": "skip",
+        "head": "51c3754789f7",
+        "matched_symbols": [],
+        "measured_reprofile_s": 111.809,
+        "mechanism_id": "akm-cpu-solo-verify-five-rows",
+        "reason_code": "disjoint_hotspot",
+        "rowid": 4,
+        "store": "q38fn-b0ba"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/llamafile/sgemm.cpp"
+        ],
+        "decision": "reprofile",
+        "head": "802bf9ac6397",
+        "matched_symbols": [
+          "tinyBLAS_Q0_AVX"
+        ],
+        "measured_reprofile_s": 109.663,
+        "mechanism_id": "akm-cpu-q8-proportional-stream-placement",
+        "reason_code": "hotspot_symbol_overlap",
+        "rowid": 7,
+        "store": "q38fn-b0ba"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/llamafile/sgemm.cpp"
+        ],
+        "decision": "reprofile",
+        "head": "71976e8a36a0",
+        "matched_symbols": [
+          "gemm4xN",
+          "tinyBLAS_Q0_AVX"
+        ],
+        "measured_reprofile_s": 111.137,
+        "mechanism_id": "akm-cpu-q8-verify-five-single-pass",
+        "reason_code": "hotspot_symbol_overlap",
+        "rowid": 11,
+        "store": "q38fn-b0ba"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/llamafile/sgemm.cpp"
+        ],
+        "decision": "skip",
+        "head": "385998e10a52",
+        "matched_symbols": [],
+        "measured_reprofile_s": 110.497,
+        "mechanism_id": "akm-cpu-float-narrow-m-column-jobs",
+        "reason_code": "disjoint_hotspot",
+        "rowid": 19,
+        "store": "q38fn-b0ba"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp"
+        ],
+        "decision": "skip",
+        "head": "0b982f1d56b9",
+        "matched_symbols": [],
+        "measured_reprofile_s": 110.415,
+        "mechanism_id": "akm-cpu-mmid-flat-activation-blocks",
+        "reason_code": "disjoint_hotspot",
+        "rowid": 37,
+        "store": "q38fn-b0ba"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/llamafile/sgemm.cpp"
+        ],
+        "decision": "reprofile",
+        "head": "e530a831e858",
+        "matched_symbols": [
+          "tinyBLAS_Q0_AVX"
+        ],
+        "measured_reprofile_s": 776.125,
+        "mechanism_id": "akm-cpu-q8-next-tile-prefetch",
+        "reason_code": "hotspot_symbol_overlap",
+        "rowid": 116,
+        "store": "q38fn-b0ba"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/ggml-cpu.c"
+        ],
+        "decision": "skip",
+        "head": "03ed5d471c9d",
+        "matched_symbols": [],
+        "measured_reprofile_s": 776.301,
+        "mechanism_id": "akm-cpu-solo-concat-verify-five",
+        "reason_code": "disjoint_hotspot",
+        "rowid": 144,
+        "store": "q38fn-b0ba"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/iqk/iqk_gemm_iquants.cpp"
+        ],
+        "decision": "skip",
+        "head": "b308133e28ed",
+        "matched_symbols": [],
+        "measured_reprofile_s": 770.381,
+        "mechanism_id": "akm-cpu-iq3s-grid-gather",
+        "reason_code": "disjoint_hotspot",
+        "rowid": 152,
+        "store": "q38fn-b0ba"
+      },
+      {
+        "changed_paths": [
+          "ggml/src/ggml-cpu/ggml-cpu.c"
+        ],
+        "decision": "skip",
+        "head": "acde471c280b",
+        "matched_symbols": [],
+        "measured_reprofile_s": 765.741,
+        "mechanism_id": "akm-cpu-dense-verify-flat-quant-blocks",
+        "reason_code": "disjoint_hotspot",
+        "rowid": 158,
+        "store": "q38fn-b0ba"
+      }
+    ],
+    "measured_reprofile_total_s": 15185.595,
+    "reprofile_wall_saved_pct": 53.4,
+    "reprofile_wall_saved_s": 8104.314,
+    "reprofiled_overlap": 16,
+    "skip_rate_pct": 51.5,
+    "skipped_disjoint": 17
+  },
+  "schema": "epyc.autokernel.task_receipt.v1",
+  "status": "DONE",
+  "summary": "Scanned all 13 AutoKernel SQLite campaign stores via keep_timing.read_store + keep_timing.summarize (0 native timed keeps / 70 untimed keeps because keep_timing.py landed in 2fd17033f on 2026-11-07 after the latest real kept row on 2026-10-08 and prior to op-ak-hold on 2026-11-09); reconstructed the real per-stage keep-path breakdown across 50 real kept rows (34/34 CPU source keeps across ds41-main, ds41-b0ba, q38fn-b0ba + 16 post-guard GPU keeps in loop-memory) plus 5 unpruned anchor clean builds (median 102.2s); fixed a production-breaking C++ demangled symbol bug in 9da82199c where '(anonymous namespace)::' parsed as 'void' and falsely skipped 12 real tinyBLAS_Q0_AVX/gemm4xN hotspot keeps while falsely reprofiling 3 disjoint rmsnorm/qact keeps; moved pure hotspot-overlap gating outside loop/ to autokernel/reprofile_gate.py with header/build-file and unparseable-diff fail-open controls, hotspot file-path matching, runtime-keep same-commit guard, and GPU serving + legacy bench coverage in run._reprofile (shrinking loop/ by -10 code lines).",
+  "task_id": "AK-EVAL-KEEPTIME",
+  "unpruned_clean_builds": {
+    "builds": [
+      {
+        "anchor_gen": "anchor-gen-007",
+        "duration_s": 102.329,
+        "ended_at": "2026-09-29T16:16:23.470+00:00",
+        "started_at": "2026-09-29T16:14:41.141+00:00",
+        "store_label": "ds41-main"
+      },
+      {
+        "anchor_gen": "anchor-gen-022",
+        "duration_s": 115.576,
+        "ended_at": "2026-10-04T03:17:46.179+00:00",
+        "started_at": "2026-10-04T03:15:50.604+00:00",
+        "store_label": "ds41-main"
+      },
+      {
+        "anchor_gen": "anchor-gen-004",
+        "duration_s": 101.479,
+        "ended_at": "2026-10-05T23:44:56.748+00:00",
+        "started_at": "2026-10-05T23:43:15.269+00:00",
+        "store_label": "ds41-b0ba"
+      },
+      {
+        "anchor_gen": "anchor-gen-009",
+        "duration_s": 102.212,
+        "ended_at": "2026-10-08T13:33:01.109+00:00",
+        "started_at": "2026-10-08T13:31:18.898+00:00",
+        "store_label": "q38fn-b0ba"
+      },
+      {
+        "anchor_gen": "anchor-gen-010",
+        "duration_s": 101.481,
+        "ended_at": "2026-10-22T16:11:29.926+00:00",
+        "started_at": "2026-10-22T16:09:48.446+00:00",
+        "store_label": "q38fn-b0ba"
+      },
+      {
+        "anchor_gen": "anchor-gen-020",
+        "duration_s": 1307.601,
+        "ended_at": "2026-09-07T01:47:21.559+00:00",
+        "started_at": "2026-09-07T01:25:33.958+00:00",
+        "store_label": "gpu-loop-memory"
+      },
+      {
+        "anchor_gen": "anchor-gen-021",
+        "duration_s": 1373.307,
+        "ended_at": "2026-09-07T20:21:46.019+00:00",
+        "started_at": "2026-09-07T19:58:52.713+00:00",
+        "store_label": "gpu-loop-memory"
+      }
+    ],
+    "count": 7,
+    "median_s": 102.329
+  },
+  "verification": {
+    "pytest": {
+      "command": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q scripts/kernel_rnd/autokernel/test_reprofile_gate_core.py scripts/kernel_rnd/autokernel/loop/test_reprofile_gate.py scripts/kernel_rnd/autokernel/loop/test_keep_timing.py scripts/kernel_rnd/autokernel/loop/test_loop_cpu_profile.py scripts/kernel_rnd/autokernel/loop/test_run_args_split.py scripts/kernel_rnd/autokernel/loop/test_tail_timing.py scripts/kernel_rnd/autokernel/test_check_regrowth_guards.py scripts/kernel_rnd/autokernel/history_replay/test_ak_keep_timing_report.py",
+      "returncode": 0,
+      "summary": "139 passed, 11 subtests passed in 17.27s"
+    },
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check <6 new/modified files> + run.py edited region",
+      "new_and_shim_files_issues": 0,
+      "returncode": 0,
+      "run_py_edited_reprofile_region_issues": 0
+    }
+  }
+}

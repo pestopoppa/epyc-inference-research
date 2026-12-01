@@ -3721,19 +3721,19 @@ def _reprofile(*,
     the next hypothesis should aim at. A continuous run that profiled once would
     spend hours aiming at a distribution it had already altered.
     """
+    from . import reprofile_gate
+    head = current_anchor_commit[0] if current_anchor_commit else None
+    wt = getattr(args, "worktree", None)
     if cpu_launch():
-        from . import cpu_profile, reprofile_gate
-        # AK-EVAL-KEEPTIME: a keep whose diff misses every profiled hotspot symbol
-        # cannot have moved them; the retained observation stands, skip logged.
-        head = current_anchor_commit[0]
+        from . import cpu_profile
+        # AK-EVAL-KEEPTIME: reuse retained observation when kept diff misses hotspots.
         prior = (cpu_profile_observation.get("hotspots")
                  if cpu_profile_observation.get("status") == "observed" else None)
-        reason = reprofile_gate.skip_reason(
-            _git(args.worktree, "diff", f"{head}^", head) if head and prior else "", prior)
+        reason = reprofile_gate.maybe_skip_reprofile(
+            git_fn=_git, worktree=wt, head=head, hotspots=prior,
+            observation=cpu_profile_observation, keep_timer=keep_timer,
+            stage="reprofile_cpu", skip_fn=reprofile_gate.skip_reason)
         if reason is not None:
-            cpu_profile_observation["reprofile_skipped"] = {"keep_head": head, "reason": reason}
-            if keep_timer is not None and keep_timer[0] is not None:
-                keep_timer[0].skip("reprofile_cpu", reason, commit=head)
             print(f"profile   reprofile skipped: {reason}")
             return
         cpu_profile_observation.clear()
@@ -3779,6 +3779,15 @@ def _reprofile(*,
         longctx_reprofile()
         return
     if direct_launch():
+        prior = (hotspot_rows if gpu_profile_observation.get("status") == "observed"
+                 and hotspot_rows else None)
+        reason = reprofile_gate.maybe_skip_reprofile(
+            git_fn=_git, worktree=wt, head=head, hotspots=prior,
+            observation=gpu_profile_observation, keep_timer=keep_timer,
+            stage="reprofile_gpu", skip_fn=reprofile_gate.skip_reason)
+        if reason is not None:
+            print(f"profile   GPU reprofile skipped: {reason}")
+            return
         # G2: the target's OWN server under rocprofv3 (whole life, windows cut by
         # timestamp marks), one anchor launch per anchor change, cached by anchor +
         # execution digest + request digest. mi210_0 is held for this run's life;
@@ -3801,9 +3810,17 @@ def _reprofile(*,
                   f"legacy bench profile not substituted")
             return
         gpu_profile_observation.update(view)
+        gpu_profile_observation["anchor_commit"] = current_anchor_commit[0]
         hotspot_rows[:] = rows
         print(f"profile   GPU serving {'reused' if view.get('cached') else 'captured'}; "
               f"primary {view['primary_window']}; {len(rows)} kernels; record {view['record']}")
+        return
+    reason = reprofile_gate.maybe_skip_reprofile(
+        git_fn=_git, worktree=wt, head=head, hotspots=hotspot_rows,
+        observation=None, keep_timer=keep_timer,
+        stage="reprofile_bench", skip_fn=reprofile_gate.skip_reason)
+    if reason is not None:
+        print(f"profile   reprofile skipped: {reason}")
         return
     try:
         with cpu_measurement_window():
