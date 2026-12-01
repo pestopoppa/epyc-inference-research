@@ -1,0 +1,184 @@
+{
+  "schema": "epyc.wrapup_fsguard_and_trash_sweep.v1",
+  "created_utc": "2026-12-01T05:46:50Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "mode": "non_inference_tooling_hardening",
+  "gpu_or_cpu_inference_executed": false,
+  "d9_scripts_coordination_modified": false,
+  "repo_heads": {
+    "epyc_root": "df28226474808abfc27de6c49fd7caa59583d92f",
+    "epyc_orchestrator": "67c6d3254bcddf5ecf38dd55a7e8bd5c41990ec7",
+    "epyc_inference_research": "c1921cf8785a50dc9710ef27871d58d78d22231e"
+  },
+  "boxes": [
+    {
+      "task_id": "WRAPUP-LEASE-FSGUARD",
+      "source_anchor": "handoffs/active/coordination-and-churn-pipeline.md:71-74",
+      "verdict": "CLOSED",
+      "d9_required": false,
+      "summary": "Replaced shell `rm -f -- \"$WRAPUP_TOKEN_FILE\"` and `rmdir -- \"$WRAPUP_TOKEN_DIR\"` in agents/commands/wrap-up.md bootstrap block with fail-closed helper scripts/safety/wrapup_token_cleanup.py so acquire, release, and token cleanup run in one bash call under INC-20260823 filesystem containment hook with no EPYC_FS_ACK.",
+      "files_modified": [
+        "agents/commands/wrap-up.md"
+      ],
+      "symlink_verified": ".claude/commands/wrap-up.md -> ../../agents/commands/wrap-up.md",
+      "files_created": [
+        "scripts/safety/wrapup_token_cleanup.py",
+        "tests/test_wrapup_lease_fsguard.py"
+      ],
+      "verification": {
+        "ruff": "All checks passed",
+        "pytest": "12 passed (6/6 test_wrapup_lease_fsguard.py + 6/6 tests/coordination/test_concurrent_wrapup.py)",
+        "containment_hook_without_ack": "rc=0 (negative control with legacy rm -f var target refused rc=2)",
+        "destructive_scratch_hook": "rc=0"
+      }
+    },
+    {
+      "task_id": "PM-TRASH-SWEEP-ROBUST",
+      "source_anchor": "handoffs/active/coordination-and-churn-pipeline.md:84-86",
+      "verdict": "CLOSED",
+      "d9_required": false,
+      "script_path": "scripts/safety/trash-sweep.sh",
+      "prior_commit_basis": "89b6efdc4711c947e7ae6643def21fd8b3b6ca98",
+      "summary": "Verified scripts/safety/trash-sweep.sh sits outside scripts/coordination/ (no D9 barrier) and hardened four remaining gaps over 89b6efdc: (1) chmod -R u+rX within trash before symlink inspection on non-traversable user-owned 0444/0000 dirs while staying read-only in --dry-run; (2) fail-closed readlink + !readable/!executable check closing a realpath -m bypass where an outside symlink inside a 0444 dir escaped refusal; (3) JSON-escaped TRASH_SWEEP_SKIP audit log records on skipped entries; (4) non-pipefail du -sb size capture and stat failure guard.",
+      "files_modified": [
+        "scripts/safety/trash-sweep.sh",
+        "tests/test_trash_sweep.py"
+      ],
+      "verification": {
+        "bash_n": "rc=0",
+        "ruff": "All checks passed",
+        "pytest": "44 passed (13/13 test_trash_sweep.py + 4/4 test_guarded_rm.py + 21/21 test_disk_guards.py + 6/6 non-JanitorQuietHostSkip test_keeper_reap_ws58_disk.py)"
+      }
+    },
+    {
+      "task_id": "TF-ACCEPT-CD-CLEANUP",
+      "source_anchor": "handoffs/active/churn-pipeline.md:70",
+      "verdict": "CLOSED",
+      "d9_required": false,
+      "summary": "Added deterministic surgical YAML acceptance rewriter scripts/handoffs/cleanup_brief_accept_cd.py with DIFF-GATE k-mismatch awareness (--skip-orphaned). Rewrote 79/86 committed briefs failing taskflow/brief.py rule (f) to worktree-relative commands (0 remaining eligible rule-f failures; 0 uncommitted briefs existed). Left 7 briefs with pre-existing DIFF-GATE k-mismatch (orphaned/box_text_sha mismatch) untouched so index_state.py --check stays at 0 problem(s).",
+      "counts": {
+        "total_committed_briefs": 450,
+        "uncommitted_briefs": 0,
+        "initial_rule_f_failures": 86,
+        "rewritten_to_worktree_relative": 79,
+        "skipped_preexisting_diff_gate_k_mismatch": 7,
+        "remaining_eligible_rule_f_failures": 0
+      },
+      "files_created": [
+        "scripts/handoffs/cleanup_brief_accept_cd.py",
+        "tests/test_brief_accept_cd_cleanup.py"
+      ],
+      "rewritten_briefs": [
+        "handoffs/active/briefs/CM-2.md",
+        "handoffs/active/briefs/CM-3.md",
+        "handoffs/active/briefs/CM-5.md",
+        "handoffs/active/briefs/CODEMODE-REL-FLIP.md",
+        "handoffs/active/briefs/CP3.md",
+        "handoffs/active/briefs/CS-21.md",
+        "handoffs/active/briefs/CT-19-INJPOLICY-RELOAD.md",
+        "handoffs/active/briefs/EV-21.md",
+        "handoffs/active/briefs/EXL3-3b.md",
+        "handoffs/active/briefs/GGUF-RECIPE-SCORER.md",
+        "handoffs/active/briefs/HG-1.md",
+        "handoffs/active/briefs/HG-2.md",
+        "handoffs/active/briefs/HG-5.md",
+        "handoffs/active/briefs/HIL-15b.md",
+        "handoffs/active/briefs/HIL-18.md",
+        "handoffs/active/briefs/HIL-LB1a.md",
+        "handoffs/active/briefs/HS-19d.P0.md",
+        "handoffs/active/briefs/HS-OD-4.md",
+        "handoffs/active/briefs/HSF-2.md",
+        "handoffs/active/briefs/KPF-22.md",
+        "handoffs/active/briefs/KPF-23.md",
+        "handoffs/active/briefs/LB-3.md",
+        "handoffs/active/briefs/LOOP-61.md",
+        "handoffs/active/briefs/LOOP-62.md",
+        "handoffs/active/briefs/LOOP-63.md",
+        "handoffs/active/briefs/LOOP-64.md",
+        "handoffs/active/briefs/LOOP-65.md",
+        "handoffs/active/briefs/LOOP-66.md",
+        "handoffs/active/briefs/LOOP-67.md",
+        "handoffs/active/briefs/LOOP-68.md",
+        "handoffs/active/briefs/LOOP-69.md",
+        "handoffs/active/briefs/LOOP-70.md",
+        "handoffs/active/briefs/LOOP-72.md",
+        "handoffs/active/briefs/LOOP-73.md",
+        "handoffs/active/briefs/LOOP-74.md",
+        "handoffs/active/briefs/LOOP-75.md",
+        "handoffs/active/briefs/LOOP-76.md",
+        "handoffs/active/briefs/LOOP-77.md",
+        "handoffs/active/briefs/LOOP-78.md",
+        "handoffs/active/briefs/LOOP-80.md",
+        "handoffs/active/briefs/LOOP-81.md",
+        "handoffs/active/briefs/LOOP-82.md",
+        "handoffs/active/briefs/LOOP-83.md",
+        "handoffs/active/briefs/LOOP-84.md",
+        "handoffs/active/briefs/LOOP-85.md",
+        "handoffs/active/briefs/LOOP-86.md",
+        "handoffs/active/briefs/LOOP-87.md",
+        "handoffs/active/briefs/LOOP-88.md",
+        "handoffs/active/briefs/LOOP-89.md",
+        "handoffs/active/briefs/LOOP-90.md",
+        "handoffs/active/briefs/LOOP-91.md",
+        "handoffs/active/briefs/LOOP-92.md",
+        "handoffs/active/briefs/MM-5.md",
+        "handoffs/active/briefs/NARIQ-KLD-MASK-1.md",
+        "handoffs/active/briefs/NIB2-102.md",
+        "handoffs/active/briefs/PREFIX-GROUP-POLICY.md",
+        "handoffs/active/briefs/QUANT-LOOPCHK-1.md",
+        "handoffs/active/briefs/REPL-EMB-2.3.md",
+        "handoffs/active/briefs/REPL-EMB-2.8a.md",
+        "handoffs/active/briefs/REPL-EMB-4.1.md",
+        "handoffs/active/briefs/REPL-EMB-R2.md",
+        "handoffs/active/briefs/REPL-EMB-R3.md",
+        "handoffs/active/briefs/REPL-EMB-R4.md",
+        "handoffs/active/briefs/RM-3.md",
+        "handoffs/active/briefs/RM-4.md",
+        "handoffs/active/briefs/RM-6.md",
+        "handoffs/active/briefs/RM-7.md",
+        "handoffs/active/briefs/RTE-LOG-1.md",
+        "handoffs/active/briefs/SELECTOR-HARDEN.md",
+        "handoffs/active/briefs/STACK-UP-RELOAD-QUEUE.md",
+        "handoffs/active/briefs/TU-GR-1.md",
+        "handoffs/active/briefs/TU-HR-1.md",
+        "handoffs/active/briefs/UFH-21.md",
+        "handoffs/active/briefs/UFH14-B1d.md",
+        "handoffs/active/briefs/UFH14-B1e.md",
+        "handoffs/active/briefs/UFH14-B4b.md",
+        "handoffs/active/briefs/UFH14-B4d.md",
+        "handoffs/active/briefs/UFH14-LB6.md",
+        "handoffs/active/briefs/WP-15.md"
+      ],
+      "skipped_preexisting_k_mismatch_briefs": [
+        "handoffs/active/briefs/CS-20.p1.md",
+        "handoffs/active/briefs/CS-20.p2.md",
+        "handoffs/active/briefs/CS-20.p3.md",
+        "handoffs/active/briefs/CS-20.p4.md",
+        "handoffs/active/briefs/LOOP-79.md",
+        "handoffs/active/briefs/NUMA-DECOUPLE-1.md",
+        "handoffs/active/briefs/TOOLPERM-DENY-DEFAULT.md"
+      ],
+      "verification": {
+        "ruff": "All checks passed",
+        "cleanup_check_skip_orphaned": "rc=0 (Would rewrite 0/450 briefs; skipped_orphaned: 7; remaining rule (f): 0)",
+        "pytest": "7/7 test_brief_accept_cd_cleanup.py passed",
+        "index_state_check": "rc=0 (0 problem(s))"
+      }
+    }
+  ],
+  "file_sha256": {
+    "agents/commands/wrap-up.md": "25f9f42db61b5a487e97f21bd1e36dc7c3101e4f96ab7cc166bead14faa9b890",
+    "scripts/safety/wrapup_token_cleanup.py": "ea8df2e280ef8c458528d38e7ff3a8e2b466b64db2edc8d665e277cb3a91d08a",
+    "tests/test_wrapup_lease_fsguard.py": "ce95760a00ce47aed6019e23b882323de440772eff08a397fb7d4c26863b5853",
+    "scripts/safety/trash-sweep.sh": "02913278504e82eaaca457d77c6757ff73eaead979a3ba6de0d925b12bf969cf",
+    "tests/test_trash_sweep.py": "bb905d8f1f8992fcaee2d609f3d4a0a71c95f0a8c2ba8c01096c1cd577ee3560",
+    "scripts/handoffs/cleanup_brief_accept_cd.py": "ce0c4dfb440e5813a25a8622f742fde5aea69308472fb8da0df9253c3932fa77",
+    "tests/test_brief_accept_cd_cleanup.py": "b91fefd06178d302da5dc69f1175844a2cba57ca0577db9a1fcd0dcbd334e24c"
+  },
+  "combined_validation": {
+    "ruff_check_all_5_python_files": "PASS (0 errors)",
+    "bash_n_trash_sweep": "PASS (rc=0)",
+    "pytest_combined_57_tests": "57 passed in 11.11s",
+    "index_state_check": "rc=0 (0 problem(s))"
+  }
+}
