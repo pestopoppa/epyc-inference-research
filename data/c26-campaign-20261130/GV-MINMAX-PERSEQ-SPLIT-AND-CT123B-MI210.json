@@ -1,0 +1,578 @@
+{
+  "schema": "epyc.wave4.gv_minmax_and_ct123b_mi210.v1",
+  "timestamp_utc": "2026-12-01T18:12:48Z",
+  "commit": "0x243a429a9",
+  "llama_version": 10857,
+  "bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r5-wave4-ct123b-gvminmax-20261201/build-hip/bin",
+  "stage1_tbo_rocm0": {
+    "SUM_ROWS": {
+      "rc": 0,
+      "passed": 4,
+      "total": 4
+    },
+    "SOFT_MAX": {
+      "rc": 0,
+      "passed": 212,
+      "total": 212
+    },
+    "FLASH_ATTN_EXT": {
+      "rc": 0,
+      "passed": 3446,
+      "total": 3446
+    }
+  },
+  "stage2_ct123b_live_probe": {
+    "safe_default_off": {
+      "env_LLAMA_CHAT_INPUT_PARSE_SPECIAL": "0",
+      "chat_prompt_tokens": 85,
+      "raw_completion_prompt_n": 9
+    },
+    "legacy_parse_special_on": {
+      "env_LLAMA_CHAT_INPUT_PARSE_SPECIAL": "1",
+      "chat_prompt_tokens": 69,
+      "raw_completion_prompt_n": 9
+    },
+    "literal_token_expansion_delta": 16,
+    "safe_neutralises_special_tokens": true
+  },
+  "stage3_gv_minmax_abba": {
+    "runs": [
+      {
+        "arm": "A1_off",
+        "minmax": "0",
+        "mixes": {
+          "skew_512x3_32k": {
+            "mix": "skew_512x3_32k",
+            "target_lengths": [
+              512,
+              512,
+              512,
+              32768
+            ],
+            "primed_prompt_n": [
+              452,
+              452,
+              452,
+              30938
+            ],
+            "slot_cache_n": [
+              452,
+              452,
+              452,
+              30938
+            ],
+            "wall_s": 6.782573,
+            "agg_tps": 75.48758,
+            "sum_slot_tps": 89.454883,
+            "slot_tg_tps": [
+              22.315739,
+              20.810535,
+              20.274899,
+              26.05371
+            ],
+            "slot_shas": [
+              "0xe2028c1de0c9",
+              "0x6a60736eb56d",
+              "0x922735e3164e",
+              "0x0da9f000dd6a"
+            ],
+            "mean_acc": 0.454636,
+            "vram_gib": 42.890186
+          },
+          "skew_1k_4k_16k_32k": {
+            "mix": "skew_1k_4k_16k_32k",
+            "target_lengths": [
+              1024,
+              4096,
+              16384,
+              32768
+            ],
+            "primed_prompt_n": [
+              1008,
+              4082,
+              16560,
+              33198
+            ],
+            "slot_cache_n": [
+              1008,
+              4082,
+              16560,
+              33198
+            ],
+            "wall_s": 6.285818,
+            "agg_tps": 81.4532,
+            "sum_slot_tps": 103.897727,
+            "slot_tg_tps": [
+              23.67991,
+              25.131272,
+              28.219168,
+              26.867377
+            ],
+            "slot_shas": [
+              "0x4beed8d5b426",
+              "0x8d05c792fd48",
+              "0x6b75ef7b8c0e",
+              "0xaeeef66cd9f7"
+            ],
+            "mean_acc": 0.591248,
+            "vram_gib": 42.892849
+          },
+          "skew_3600x3_16k": {
+            "mix": "skew_3600x3_16k",
+            "target_lengths": [
+              3600,
+              3600,
+              3600,
+              16384
+            ],
+            "primed_prompt_n": [
+              3429,
+              3429,
+              3429,
+              15711
+            ],
+            "slot_cache_n": [
+              3429,
+              3429,
+              3429,
+              15711
+            ],
+            "wall_s": 5.539141,
+            "agg_tps": 92.433106,
+            "sum_slot_tps": 112.830288,
+            "slot_tg_tps": [
+              30.893234,
+              24.843129,
+              30.653249,
+              26.440676
+            ],
+            "slot_shas": [
+              "0x825e4bb23580",
+              "0x33ca17021b4f",
+              "0xb4404c37fa5f",
+              "0x4723808848cd"
+            ],
+            "mean_acc": 0.610373,
+            "vram_gib": 42.89526
+          }
+        }
+      },
+      {
+        "arm": "B1_on",
+        "minmax": "1",
+        "mixes": {
+          "skew_512x3_32k": {
+            "mix": "skew_512x3_32k",
+            "target_lengths": [
+              512,
+              512,
+              512,
+              32768
+            ],
+            "primed_prompt_n": [
+              452,
+              452,
+              452,
+              30938
+            ],
+            "slot_cache_n": [
+              452,
+              452,
+              452,
+              30938
+            ],
+            "wall_s": 6.885401,
+            "agg_tps": 74.360224,
+            "sum_slot_tps": 87.763538,
+            "slot_tg_tps": [
+              21.877578,
+              20.451688,
+              19.929115,
+              25.505157
+            ],
+            "slot_shas": [
+              "0xe2028c1de0c9",
+              "0x6a60736eb56d",
+              "0x922735e3164e",
+              "0x0da9f000dd6a"
+            ],
+            "mean_acc": 0.454636,
+            "vram_gib": 42.890186
+          },
+          "skew_1k_4k_16k_32k": {
+            "mix": "skew_1k_4k_16k_32k",
+            "target_lengths": [
+              1024,
+              4096,
+              16384,
+              32768
+            ],
+            "primed_prompt_n": [
+              1008,
+              4082,
+              16560,
+              33198
+            ],
+            "slot_cache_n": [
+              1008,
+              4082,
+              16560,
+              33198
+            ],
+            "wall_s": 5.862976,
+            "agg_tps": 87.32766,
+            "sum_slot_tps": 103.392226,
+            "slot_tg_tps": [
+              23.943207,
+              25.163207,
+              27.680482,
+              26.60533
+            ],
+            "slot_shas": [
+              "0x4beed8d5b426",
+              "0x8d05c792fd48",
+              "0x6b75ef7b8c0e",
+              "0xaeeef66cd9f7"
+            ],
+            "mean_acc": 0.591248,
+            "vram_gib": 42.89278
+          },
+          "skew_3600x3_16k": {
+            "mix": "skew_3600x3_16k",
+            "target_lengths": [
+              3600,
+              3600,
+              3600,
+              16384
+            ],
+            "primed_prompt_n": [
+              3429,
+              3429,
+              3429,
+              15711
+            ],
+            "slot_cache_n": [
+              3429,
+              3429,
+              3429,
+              15711
+            ],
+            "wall_s": 6.253942,
+            "agg_tps": 81.868361,
+            "sum_slot_tps": 99.822416,
+            "slot_tg_tps": [
+              27.469521,
+              21.968464,
+              26.823281,
+              23.56115
+            ],
+            "slot_shas": [
+              "0x825e4bb23580",
+              "0x33ca17021b4f",
+              "0xb4404c37fa5f",
+              "0x4723808848cd"
+            ],
+            "mean_acc": 0.610373,
+            "vram_gib": 42.895035
+          }
+        }
+      },
+      {
+        "arm": "B2_on",
+        "minmax": "1",
+        "mixes": {
+          "skew_512x3_32k": {
+            "mix": "skew_512x3_32k",
+            "target_lengths": [
+              512,
+              512,
+              512,
+              32768
+            ],
+            "primed_prompt_n": [
+              452,
+              452,
+              452,
+              30938
+            ],
+            "slot_cache_n": [
+              452,
+              452,
+              452,
+              30938
+            ],
+            "wall_s": 6.954235,
+            "agg_tps": 73.624203,
+            "sum_slot_tps": 86.69544,
+            "slot_tg_tps": [
+              21.64392,
+              20.197162,
+              19.672934,
+              25.181424
+            ],
+            "slot_shas": [
+              "0xe2028c1de0c9",
+              "0x6a60736eb56d",
+              "0x922735e3164e",
+              "0x0da9f000dd6a"
+            ],
+            "mean_acc": 0.454636,
+            "vram_gib": 42.890316
+          },
+          "skew_1k_4k_16k_32k": {
+            "mix": "skew_1k_4k_16k_32k",
+            "target_lengths": [
+              1024,
+              4096,
+              16384,
+              32768
+            ],
+            "primed_prompt_n": [
+              1008,
+              4082,
+              16560,
+              33198
+            ],
+            "slot_cache_n": [
+              1008,
+              4082,
+              16560,
+              33198
+            ],
+            "wall_s": 6.21311,
+            "agg_tps": 82.40639,
+            "sum_slot_tps": 103.746973,
+            "slot_tg_tps": [
+              23.726745,
+              25.160764,
+              28.043983,
+              26.815481
+            ],
+            "slot_shas": [
+              "0x4beed8d5b426",
+              "0x8d05c792fd48",
+              "0x6b75ef7b8c0e",
+              "0xaeeef66cd9f7"
+            ],
+            "mean_acc": 0.591248,
+            "vram_gib": 42.892757
+          },
+          "skew_3600x3_16k": {
+            "mix": "skew_3600x3_16k",
+            "target_lengths": [
+              3600,
+              3600,
+              3600,
+              16384
+            ],
+            "primed_prompt_n": [
+              3429,
+              3429,
+              3429,
+              15711
+            ],
+            "slot_cache_n": [
+              3429,
+              3429,
+              3429,
+              15711
+            ],
+            "wall_s": 6.132509,
+            "agg_tps": 83.489489,
+            "sum_slot_tps": 109.827605,
+            "slot_tg_tps": [
+              30.48257,
+              23.818704,
+              29.855474,
+              25.670857
+            ],
+            "slot_shas": [
+              "0x825e4bb23580",
+              "0x33ca17021b4f",
+              "0xb4404c37fa5f",
+              "0x4723808848cd"
+            ],
+            "mean_acc": 0.610373,
+            "vram_gib": 42.894978
+          }
+        }
+      },
+      {
+        "arm": "A2_off",
+        "minmax": "0",
+        "mixes": {
+          "skew_512x3_32k": {
+            "mix": "skew_512x3_32k",
+            "target_lengths": [
+              512,
+              512,
+              512,
+              32768
+            ],
+            "primed_prompt_n": [
+              452,
+              452,
+              452,
+              30938
+            ],
+            "slot_cache_n": [
+              452,
+              452,
+              452,
+              30938
+            ],
+            "wall_s": 6.736501,
+            "agg_tps": 76.003851,
+            "sum_slot_tps": 89.647266,
+            "slot_tg_tps": [
+              22.336398,
+              20.860101,
+              20.311834,
+              26.138933
+            ],
+            "slot_shas": [
+              "0xe2028c1de0c9",
+              "0x6a60736eb56d",
+              "0x922735e3164e",
+              "0x0da9f000dd6a"
+            ],
+            "mean_acc": 0.454636,
+            "vram_gib": 42.890171
+          },
+          "skew_1k_4k_16k_32k": {
+            "mix": "skew_1k_4k_16k_32k",
+            "target_lengths": [
+              1024,
+              4096,
+              16384,
+              32768
+            ],
+            "primed_prompt_n": [
+              1008,
+              4082,
+              16560,
+              33198
+            ],
+            "slot_cache_n": [
+              1008,
+              4082,
+              16560,
+              33198
+            ],
+            "wall_s": 6.243754,
+            "agg_tps": 82.001944,
+            "sum_slot_tps": 101.917583,
+            "slot_tg_tps": [
+              23.276858,
+              24.642842,
+              27.675897,
+              26.321986
+            ],
+            "slot_shas": [
+              "0x4beed8d5b426",
+              "0x8d05c792fd48",
+              "0x6b75ef7b8c0e",
+              "0xaeeef66cd9f7"
+            ],
+            "mean_acc": 0.591248,
+            "vram_gib": 42.892612
+          },
+          "skew_3600x3_16k": {
+            "mix": "skew_3600x3_16k",
+            "target_lengths": [
+              3600,
+              3600,
+              3600,
+              16384
+            ],
+            "primed_prompt_n": [
+              3429,
+              3429,
+              3429,
+              15711
+            ],
+            "slot_cache_n": [
+              3429,
+              3429,
+              3429,
+              15711
+            ],
+            "wall_s": 5.780307,
+            "agg_tps": 88.576617,
+            "sum_slot_tps": 107.948065,
+            "slot_tg_tps": [
+              29.403657,
+              23.747928,
+              29.218528,
+              25.577952
+            ],
+            "slot_shas": [
+              "0x825e4bb23580",
+              "0x33ca17021b4f",
+              "0xb4404c37fa5f",
+              "0x4723808848cd"
+            ],
+            "mean_acc": 0.610373,
+            "vram_gib": 42.895073
+          }
+        }
+      }
+    ],
+    "summary": {
+      "skew_512x3_32k": {
+        "off_agg_tps": 75.745715,
+        "on_agg_tps": 73.992213,
+        "agg_ratio": 0.97685,
+        "off_sum_slot_tps": 89.551074,
+        "on_sum_slot_tps": 87.229489,
+        "sum_slot_ratio": 0.974075,
+        "sha_match_slots": 4
+      },
+      "skew_1k_4k_16k_32k": {
+        "off_agg_tps": 81.727572,
+        "on_agg_tps": 84.867025,
+        "agg_ratio": 1.038414,
+        "off_sum_slot_tps": 102.907655,
+        "on_sum_slot_tps": 103.569599,
+        "sum_slot_ratio": 1.006432,
+        "sha_match_slots": 4
+      },
+      "skew_3600x3_16k": {
+        "off_agg_tps": 90.504862,
+        "on_agg_tps": 82.678925,
+        "agg_ratio": 0.91353,
+        "off_sum_slot_tps": 110.389176,
+        "on_sum_slot_tps": 104.825011,
+        "sum_slot_ratio": 0.949595,
+        "sha_match_slots": 4
+      }
+    }
+  },
+  "stage4_gv_minmax_trace": {
+    "off": {
+      "void gv_fattn_kernel<true, true, true, false, 1, false>": {
+        "calls": 592,
+        "total_ms": 206.206318,
+        "mean_us": 348.321483
+      },
+      "gv_merge_kernel": {
+        "calls": 592,
+        "total_ms": 7.708678,
+        "mean_us": 13.021416
+      }
+    },
+    "on": {
+      "void gv_fattn_kernel<true, true, true, false, 1, false>": {
+        "calls": 592,
+        "total_ms": 205.88345,
+        "mean_us": 347.776098
+      },
+      "gv_merge_kernel": {
+        "calls": 592,
+        "total_ms": 7.680062,
+        "mean_us": 12.973078
+      }
+    }
+  },
+  "verdict": "PASS_WAVE4_MI210_LIVE"
+}

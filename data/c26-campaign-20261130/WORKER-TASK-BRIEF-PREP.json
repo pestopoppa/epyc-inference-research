@@ -1,0 +1,111 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "WORKER-TASK-BRIEF-PREP",
+  "handoff_sources": [
+    "handoffs/active/harness-program.md:211-213",
+    "docs/design/task-brief-layer.md",
+    "scripts/coordination/taskflow/brief.py",
+    "scripts/coordination/taskflow/schema.py"
+  ],
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-worker-task-brief-20261201",
+  "branch": "feat/dec01-worker-task-brief",
+  "base_head_sha": "68196fcec5f47c01e5f1563b76cf203e3cb55af8",
+  "commit_sha": "fa2ca8e35cf1a942adf858642f11ea52c99736b8",
+  "pushed": false,
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_worker_task_brief.patch",
+  "patch_sha256": "ac0b793bd1917d961a8457cce0dbdc720e5621062ae9dc3be8aa946acb7ee190",
+  "verdict": "PASS",
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "worker_task_brief_contract": {
+    "feature_flag": "worker_task_brief",
+    "env_vars": [
+      "ORCHESTRATOR_WORKER_TASK_BRIEF",
+      "ORCHESTRATOR_FEATURE_WORKER_TASK_BRIEF"
+    ],
+    "default_test": false,
+    "default_prod": false,
+    "module": "src/proactive_delegation/worker_task_brief.py",
+    "reexported_from": "src/proactive_delegation/__init__.py",
+    "interfaces": [
+      "WorkerTaskBrief",
+      "AcceptanceCheckResult",
+      "validate_where_entry",
+      "validate_acceptance_command",
+      "render_worker_task_brief_block",
+      "is_worker_task_brief_enabled",
+      "attach_worker_task_brief_to_prompt",
+      "run_worker_brief_acceptance"
+    ],
+    "behavior_when_off": "attach_worker_task_brief_to_prompt returns task_prompt byte-identically; zero live dispatch mutation",
+    "schema_constraints": {
+      "where": "non-empty list of repo:path[@rev][::symbol][#L<a>[-<b>]] entries without parent-directory traversal",
+      "approach": "non-empty string with 1..5 non-empty lines",
+      "acceptance": "single-line bare argv command; refuses cd/pushd/popd, -C repo-path overrides, shell wrappers (-c), and unquoted shell metacharacters",
+      "non_goals": "list of non-empty strings",
+      "tier": "one of ('local', 'luna', 'terra', 'sol')"
+    },
+    "prefix_stability": "render_worker_task_brief_block emits deterministic ## WORKER TASK BRIEF / WHERE / APPROACH / ACCEPTANCE / NON-GOALS / TIER block; attach_worker_task_brief_to_prompt places it strictly after stable_prefix without mutating prefix bytes",
+    "acceptance_runner": "subprocess.run(..., shell=False) bounded by timeout_s in (0, 180.0] and max_output_chars tail truncation, returning AcceptanceCheckResult(passed, returncode, duration_ms, stdout_tail, stderr_tail, refusal_reason)"
+  },
+  "files_touched": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/runtime_flags.spec.yaml",
+      "action": "modified",
+      "sha256": "27e2cae5d58adc4e0d9b7d0b49216ea9a4e0e917e4525cc3be97bbdbd82f52a7"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/features.py",
+      "action": "modified",
+      "sha256": "140d7e4e16bc2b1a2c20a63ad27e27c7fcc576a8e3658b4dbe307b9c7158dd18"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/proactive_delegation/__init__.py",
+      "action": "modified",
+      "sha256": "0a9021dffb2fbefd12c546e329f174d794a0a95e53cb4eaa54739fe187f9fc18"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/proactive_delegation/worker_task_brief.py",
+      "action": "created",
+      "sha256": "f0fee75932c54af882f41e75bd4cc4881b0e604943101200b86b561cfd163252"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_worker_task_brief.py",
+      "action": "created",
+      "sha256": "054d41df7180057923da65d56e4e14cc3f858674127cf2039b261345cecb25c8"
+    }
+  ],
+  "verification": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check src/features.py src/proactive_delegation/__init__.py src/proactive_delegation/worker_task_brief.py tests/unit/test_worker_task_brief.py",
+      "exit_code": 0
+    },
+    "runtime_flags_spec_sync": {
+      "command": ".venv/bin/python scripts/validate/runtime_flags_drift.py --sync-spec",
+      "exit_code": 0
+    },
+    "pytest_combined": {
+      "command": "PYTHONPATH=. .venv/bin/pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_worker_task_brief.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py",
+      "passed": 124,
+      "failed": 0,
+      "skipped": 0
+    },
+    "pytest_per_file": {
+      "tests/unit/test_worker_task_brief.py": 54,
+      "tests/unit/test_features.py": 48,
+      "tests/unit/test_runtime_flag_spec.py": 22,
+      "tests/unit/test_boundary_laundering_lint.py": 8
+    }
+  }
+}
