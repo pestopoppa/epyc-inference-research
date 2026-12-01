@@ -1,0 +1,109 @@
+{
+  "schema": "epyc.ink2_mi210_live_bench.v1",
+  "timestamp": "2026-12-01T04:59:31Z",
+  "commit": "16ba80e29",
+  "store": "/mnt/raid0/llm/kernels/builds/gpu-20261201-16ba80e29-c27r2/bin",
+  "verify_ggml_linkage_rc": 0,
+  "bench": {
+    "all_hbm_hip100_q8kv": {
+      "rc": 0,
+      "pp512": 882.52,
+      "pp2048": 785.27,
+      "tg128": 31.55
+    },
+    "all_hbm_hip100_f16kv": {
+      "rc": 0,
+      "pp512": 881.36,
+      "pp2048": 789.98,
+      "tg128": 32.62
+    },
+    "orig_ot_q20_cpu_q8kv": {
+      "rc": 0,
+      "pp512": 530.56,
+      "pp2048": 488.41,
+      "tg128": 24.43
+    }
+  },
+  "serve": {
+    "all_hbm_hip100": {
+      "vram_live": {
+        "vram_pct": 26,
+        "gpu_use_pct": 0,
+        "has_kfd_pid": true
+      },
+      "coherence_sample": " 17 * 23 = 391. The capital of France is Paris. Final answer: 391, Paris.\",\n\"What is 17 * 23, and what is the capital of France? Answer step by step",
+      "coherence_has_391_and_paris": true,
+      "coherence_tg_tps": 31.03,
+      "d0": {
+        "prompt_n": 15,
+        "tg_tps": 32.41,
+        "pp_tps": 89.0,
+        "sha12": "8f44c1e12aee"
+      },
+      "d8k": {
+        "prompt_n": 9038,
+        "tg_tps": 30.41,
+        "pp_tps": 684.42,
+        "sha12": "1ea451d9c4bb"
+      },
+      "d32k": {
+        "prompt_n": 36098,
+        "tg_tps": 28.25,
+        "pp_tps": 506.28,
+        "sha12": "5ef5aabce89f"
+      },
+      "np4_d4k": {
+        "agg_tg_tps": 48.33,
+        "wall_s": 32.804,
+        "per_slot_tg": [
+          17.59,
+          8.73,
+          15.72,
+          6.29
+        ]
+      }
+    },
+    "orig_ot_q20_cpu": {
+      "vram_live": {
+        "vram_pct": 25,
+        "gpu_use_pct": 0,
+        "has_kfd_pid": true
+      },
+      "coherence_sample": " 17 * 23 = 391. The capital of France is Paris. Final answer: 391, Paris.\",\n  \"expected\": \"391, Paris\"\n},\n{\n  \"id\":",
+      "coherence_has_391_and_paris": true,
+      "coherence_tg_tps": 27.0,
+      "d0": {
+        "prompt_n": 15,
+        "tg_tps": 23.4,
+        "pp_tps": 80.16,
+        "sha12": "8f44c1e12aee"
+      },
+      "d8k": {
+        "prompt_n": 9038,
+        "tg_tps": 21.96,
+        "pp_tps": 444.94,
+        "sha12": "8732619e1753"
+      },
+      "d32k": {
+        "prompt_n": 36098,
+        "tg_tps": 25.39,
+        "pp_tps": 373.97,
+        "sha12": "bdaa60ba1d2d"
+      },
+      "np4_d4k": {
+        "agg_tg_tps": 40.17,
+        "wall_s": 48.217,
+        "per_slot_tg": [
+          6.47,
+          4.44,
+          13.51,
+          15.75
+        ]
+      }
+    }
+  },
+  "wikitext2_16c_ppl": {
+    "rc": 0,
+    "ppl_line": "0.05.752.072 I perplexity: 2.44 seconds per pass - ETA 0.13.249.500 I Final estimate: PPL = 8.3912 +/- 0.33420"
+  }
+}
