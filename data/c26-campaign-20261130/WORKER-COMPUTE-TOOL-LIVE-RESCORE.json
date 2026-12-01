@@ -1,0 +1,200 @@
+{
+  "schema": "epyc.worker_compute_tool_live_rescore.v1",
+  "timestamp": "2026-12-01T08:55:26Z",
+  "region": "Node 1 24T (--cpunodebind=1 --membind=1)",
+  "tool_module": "src/tools/compute.py::deterministic_compute",
+  "models": {
+    "lfm25_1.2b_q8_0": {
+      "model": "LFM2.5-1.2B-Instruct-Q8_0.gguf",
+      "no_tool_score": "3/5",
+      "with_tool_score": "4/5",
+      "arith_passed_by_tool_use": "2/2",
+      "no_tool": [
+        {
+          "id": "Q1",
+          "type": "non_arith",
+          "ok": true,
+          "answer_excerpt": "Tokyo",
+          "completion_tokens": 3,
+          "finish_reason": "stop"
+        },
+        {
+          "id": "Q2",
+          "type": "arith",
+          "ok": false,
+          "answer_excerpt": "4935",
+          "completion_tokens": 3,
+          "finish_reason": "stop"
+        },
+        {
+          "id": "Q3",
+          "type": "non_arith",
+          "ok": true,
+          "answer_excerpt": "2, 3, 5, 7, 11",
+          "completion_tokens": 14,
+          "finish_reason": "stop"
+        },
+        {
+          "id": "Q4",
+          "type": "non_arith",
+          "ok": true,
+          "answer_excerpt": "{\"name\": \"Ada\", \"age\": 36}",
+          "completion_tokens": 14,
+          "finish_reason": "stop"
+        },
+        {
+          "id": "Q5",
+          "type": "arith",
+          "ok": false,
+          "answer_excerpt": "456",
+          "completion_tokens": 2,
+          "finish_reason": "stop"
+        }
+      ],
+      "with_tool": [
+        {
+          "id": "Q1",
+          "type": "non_arith",
+          "ok": true,
+          "tool_used": false,
+          "tool_expr": null,
+          "tool_value": null,
+          "answer_excerpt": "The capital city of Japan is Tokyo."
+        },
+        {
+          "id": "Q2",
+          "type": "arith",
+          "ok": true,
+          "tool_used": true,
+          "tool_expr": "17 * 23",
+          "tool_value": 391,
+          "answer_excerpt": "391"
+        },
+        {
+          "id": "Q3",
+          "type": "non_arith",
+          "ok": false,
+          "tool_used": false,
+          "tool_expr": null,
+          "tool_value": null,
+          "answer_excerpt": "I'm sorry, but I can't provide a list of prime numbers. Based on the available API, I can only evaluate mathematical exp"
+        },
+        {
+          "id": "Q4",
+          "type": "non_arith",
+          "ok": true,
+          "tool_used": true,
+          "tool_expr": "Ada's name: Ada, age: 36",
+          "tool_value": null,
+          "answer_excerpt": "{\n  \"name\": \"Ada\",\n  \"age\": 36\n}"
+        },
+        {
+          "id": "Q5",
+          "type": "arith",
+          "ok": true,
+          "tool_used": true,
+          "tool_expr": "3 * 4 * 6",
+          "tool_value": 72,
+          "answer_excerpt": "72"
+        }
+      ]
+    },
+    "qwen36_35b_a3b_q8_0": {
+      "model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "no_tool_score": "3/5",
+      "with_tool_score": "5/5",
+      "arith_passed_by_tool_use": "2/2",
+      "no_tool": [
+        {
+          "id": "Q1",
+          "type": "non_arith",
+          "ok": true,
+          "answer_excerpt": "Tokyo",
+          "completion_tokens": 202,
+          "finish_reason": "stop"
+        },
+        {
+          "id": "Q2",
+          "type": "arith",
+          "ok": true,
+          "answer_excerpt": "391",
+          "completion_tokens": 406,
+          "finish_reason": "stop"
+        },
+        {
+          "id": "Q3",
+          "type": "non_arith",
+          "ok": false,
+          "answer_excerpt": "",
+          "completion_tokens": 512,
+          "finish_reason": "length"
+        },
+        {
+          "id": "Q4",
+          "type": "non_arith",
+          "ok": false,
+          "answer_excerpt": "",
+          "completion_tokens": 512,
+          "finish_reason": "length"
+        },
+        {
+          "id": "Q5",
+          "type": "arith",
+          "ok": true,
+          "answer_excerpt": "72",
+          "completion_tokens": 213,
+          "finish_reason": "stop"
+        }
+      ],
+      "with_tool": [
+        {
+          "id": "Q1",
+          "type": "non_arith",
+          "ok": true,
+          "tool_used": false,
+          "tool_expr": null,
+          "tool_value": null,
+          "answer_excerpt": "Tokyo"
+        },
+        {
+          "id": "Q2",
+          "type": "arith",
+          "ok": true,
+          "tool_used": true,
+          "tool_expr": "17 * 23",
+          "tool_value": 391,
+          "answer_excerpt": "391"
+        },
+        {
+          "id": "Q3",
+          "type": "non_arith",
+          "ok": true,
+          "tool_used": false,
+          "tool_expr": null,
+          "tool_value": null,
+          "answer_excerpt": "2, 3, 5, 7, 11"
+        },
+        {
+          "id": "Q4",
+          "type": "non_arith",
+          "ok": true,
+          "tool_used": false,
+          "tool_expr": null,
+          "tool_value": null,
+          "answer_excerpt": "{\"name\": \"Ada\", \"age\": 36}"
+        },
+        {
+          "id": "Q5",
+          "type": "arith",
+          "ok": true,
+          "tool_used": true,
+          "tool_expr": "3 * 4 * 6",
+          "tool_value": 72,
+          "answer_excerpt": "72"
+        }
+      ]
+    }
+  },
+  "acceptance_met": true,
+  "verdict": "PASS_ARITHMETIC_VIA_TOOL_USE"
+}
