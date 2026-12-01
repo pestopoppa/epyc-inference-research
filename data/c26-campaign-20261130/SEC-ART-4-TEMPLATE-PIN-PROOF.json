@@ -1,0 +1,529 @@
+{
+  "task": "SEC-ART-4",
+  "generated_at": "2026-12-01T10:52:00.226202+00:00",
+  "commits": {
+    "epyc_root": "2419be9dc69fffaa095d989f805bf0c7a406d948",
+    "epyc_orchestrator": "907040b27c9b98f34f907aba3131b8095d572278",
+    "epyc_inference_research": "80a7c4779135fe322b56493e6aea2b0cea46c102"
+  },
+  "strict_switches": {
+    "lean_template_pins_strict": false,
+    "master_template_pins_strict": false,
+    "lean_pins_strict": false,
+    "master_pins_strict": false
+  },
+  "validators": {
+    "orchestrator_validate_all_lean_errors": [],
+    "orchestrator_check_template_pins_lean": {
+      "malformed": [],
+      "missing": []
+    },
+    "orchestrator_check_template_pins_master": {
+      "malformed": [],
+      "missing": [
+        "server_mode.architect_coding.chat_template.served_template_sha256",
+        "server_mode.ocr_pdf_lighton.chat_template.served_template_sha256",
+        "server_mode.qwen25_coder_32b_q4km.chat_template.served_template_sha256",
+        "server_mode.sd_server.chat_template.served_template_sha256",
+        "server_mode.tts_server.chat_template.served_template_sha256"
+      ]
+    },
+    "research_validate_model_registry_exit_code": 0,
+    "research_validate_model_registry_errors": 0,
+    "research_validate_model_registry_warnings": 56
+  },
+  "active_lineup_pin_matrix": {
+    "frontdoor": {
+      "server_role": "frontdoor",
+      "binding": "server_mode.direct",
+      "ports": [
+        8070,
+        8080,
+        8180
+      ],
+      "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "effective_source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+      "template_bytes": 25808,
+      "actual_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "priors_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "lean_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "master_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "all_pins_64hex": true,
+      "actual_equals_all_pins": true,
+      "named_gguf_templates": {}
+    },
+    "worker_summarize": {
+      "server_role": "frontdoor",
+      "binding": "server_mode.shared_with",
+      "ports": [
+        8070,
+        8080,
+        8180
+      ],
+      "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "effective_source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+      "template_bytes": 25808,
+      "actual_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "priors_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "lean_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "master_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "all_pins_64hex": true,
+      "actual_equals_all_pins": true,
+      "named_gguf_templates": {}
+    },
+    "worker_general": {
+      "server_role": "frontdoor",
+      "binding": "server_mode.shared_with",
+      "ports": [
+        8070,
+        8080,
+        8180
+      ],
+      "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "effective_source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+      "template_bytes": 25808,
+      "actual_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "priors_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "lean_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "master_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "all_pins_64hex": true,
+      "actual_equals_all_pins": true,
+      "named_gguf_templates": {}
+    },
+    "worker_explore": {
+      "server_role": "frontdoor",
+      "binding": "server_mode.shared_with",
+      "ports": [
+        8070,
+        8080,
+        8180
+      ],
+      "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "effective_source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+      "template_bytes": 25808,
+      "actual_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "priors_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "lean_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "master_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "all_pins_64hex": true,
+      "actual_equals_all_pins": true,
+      "named_gguf_templates": {}
+    },
+    "worker_math": {
+      "server_role": "frontdoor",
+      "binding": "server_mode.shared_with",
+      "ports": [
+        8070,
+        8080,
+        8180
+      ],
+      "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "effective_source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+      "template_bytes": 25808,
+      "actual_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "priors_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "lean_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "master_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "all_pins_64hex": true,
+      "actual_equals_all_pins": true,
+      "named_gguf_templates": {}
+    },
+    "toolrunner": {
+      "server_role": "frontdoor",
+      "binding": "server_mode.shared_with",
+      "ports": [
+        8070,
+        8080,
+        8180
+      ],
+      "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "effective_source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+      "template_bytes": 25808,
+      "actual_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "priors_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "lean_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "master_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "all_pins_64hex": true,
+      "actual_equals_all_pins": true,
+      "named_gguf_templates": {}
+    },
+    "architect_general": {
+      "server_role": "architect_general",
+      "binding": "server_mode.direct",
+      "ports": [
+        8074
+      ],
+      "model_path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+      "effective_source": "gguf:/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+      "template_bytes": 9993,
+      "actual_sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce",
+      "priors_served_template_sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce",
+      "lean_served_template_sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce",
+      "master_served_template_sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce",
+      "all_pins_64hex": true,
+      "actual_equals_all_pins": true,
+      "named_gguf_templates": {}
+    },
+    "architect_critic": {
+      "server_role": "architect_critic",
+      "binding": "server_mode.direct",
+      "ports": [
+        8083
+      ],
+      "model_path": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+      "effective_source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+      "template_bytes": 25808,
+      "actual_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "priors_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "lean_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "master_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "all_pins_64hex": true,
+      "actual_equals_all_pins": true,
+      "named_gguf_templates": {}
+    },
+    "coder_escalation": {
+      "server_role": "architect_critic",
+      "binding": "stack_manifest.alias->server_mode.direct",
+      "ports": [
+        8083
+      ],
+      "model_path": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+      "effective_source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+      "template_bytes": 25808,
+      "actual_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "priors_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "lean_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "master_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "all_pins_64hex": true,
+      "actual_equals_all_pins": true,
+      "named_gguf_templates": {}
+    },
+    "ingest_long_context": {
+      "server_role": "architect_critic",
+      "binding": "stack_manifest.alias->server_mode.direct",
+      "ports": [
+        8083
+      ],
+      "model_path": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+      "effective_source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+      "template_bytes": 25808,
+      "actual_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "priors_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "lean_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "master_served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "all_pins_64hex": true,
+      "actual_equals_all_pins": true,
+      "named_gguf_templates": {}
+    },
+    "worker_vision": {
+      "server_role": "worker_vision",
+      "binding": "server_mode.direct",
+      "ports": [
+        8086
+      ],
+      "model_path": "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+      "effective_source": "gguf:/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+      "template_bytes": 5292,
+      "actual_sha256": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4",
+      "priors_served_template_sha256": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4",
+      "lean_served_template_sha256": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4",
+      "master_served_template_sha256": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4",
+      "all_pins_64hex": true,
+      "actual_equals_all_pins": true,
+      "named_gguf_templates": {}
+    },
+    "vision_escalation": {
+      "server_role": "worker_vision",
+      "binding": "server_mode.shared_with",
+      "ports": [
+        8086
+      ],
+      "model_path": "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+      "effective_source": "gguf:/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+      "template_bytes": 5292,
+      "actual_sha256": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4",
+      "priors_served_template_sha256": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4",
+      "lean_served_template_sha256": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4",
+      "master_served_template_sha256": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4",
+      "all_pins_64hex": true,
+      "actual_equals_all_pins": true,
+      "named_gguf_templates": {}
+    }
+  },
+  "active_lineup_summary": {
+    "total_chat_vision_roles": 12,
+    "pinned_64hex_count": 12,
+    "actual_matches_pinned_count": 12,
+    "template_less_roles_exempt": [
+      "embedder",
+      "embedder_1",
+      "embedder_2",
+      "embedder_3",
+      "embedder_4",
+      "embedder_5",
+      "embedder_granite_97m_r2",
+      "embedder_multilingual_e5_base",
+      "embedder_bge_m3",
+      "worker_fast"
+    ],
+    "server_mode_worker_alias": {
+      "lean_server_mode_alias_of": "frontdoor",
+      "stack_priors_note": "server_mode.worker compiled as alias=true with served_template_sha256=None, never launched directly because port 8070 launches HOT_SERVERS[0].roles[0] == 'frontdoor'"
+    }
+  },
+  "queried_retired_roles": {
+    "qwen25_coder_32b_q4km": {
+      "in_lean_registry": false,
+      "in_stack_priors": false,
+      "in_process_layout": false,
+      "master_role_deprecated": true,
+      "master_server_mode_deprecated": true,
+      "deprecated_date": "2026-11-02",
+      "deprecated_reason": "Qwen2.5-Coder-32B-Instruct-Q4_K_M GGUF (19.9 GB) deleted 2026-11-02 in an operator-approved disk reclaim; no live role bound (coder_escalation moved to Qwen3.8-27B on :8083; this row was a preserved former-coder_escalation record, not in process_layout). Benchmark history (2025-12-16 spec-dec 5.4x) kept below as provenance.",
+      "master_served_template_sha256": null,
+      "gguf_on_disk": false,
+      "model_path_ref": "lmstudio-community/Qwen2.5-Coder-32B-Instruct-GGUF/Qwen2.5-Coder-32B-Instruct-Q4_K_M.gguf"
+    },
+    "reap_25b": {
+      "in_lean_registry": false,
+      "in_stack_priors": false,
+      "in_process_layout": false,
+      "master_role_deprecated": true,
+      "master_server_mode_deprecated": true,
+      "deprecated_date": "2026-10-28",
+      "deprecated_reason": "REAP-25B Q4_K_M GGUF deleted 2026-10-28 in the operator-approved disk reclaim (REVIEW-ws58 section 3); catalogue-only row, no live role bound. Archive note: /mnt/raid0/llm/archive/retired-models-20261028.md",
+      "master_served_template_sha256": "5a38bfa05833266240066aedc497decc9b00cc0d3e3b8cceea98cf530196ab06",
+      "gguf_on_disk": false,
+      "model_path_ref": "bartowski/cerebras_Qwen3-Coder-REAP-25B-A3B-GGUF/cerebras_Qwen3-Coder-REAP-25B-A3B-Q4_K_M.gguf"
+    },
+    "architect_coding": {
+      "in_lean_registry": false,
+      "in_stack_priors": false,
+      "in_process_layout": false,
+      "master_role_deprecated": true,
+      "master_server_mode_deprecated": true,
+      "deprecated_date": "2026-05-27",
+      "deprecated_reason": "Role removed in the 2026-05 production stack consolidation; model REAP-246B deprecated + GGUF deleted 2026-05-27, original 480B never on local disk. Removed from escalation chains.",
+      "master_served_template_sha256": null,
+      "gguf_on_disk": false,
+      "model_path_ref": "lmstudio-community/Qwen3-Coder-480B-A35B-Instruct-GGUF/Qwen3-Coder-480B-A35B-Instruct-Q4_K_M-00001-of-00008.gguf"
+    }
+  },
+  "master_non_lineup_server_mode": {
+    "dev": {
+      "in_lean_registry": false,
+      "port": null,
+      "model": null,
+      "gguf_exists_on_disk": false,
+      "master_served_template_sha256": null,
+      "actual_sha256": null
+    },
+    "document_formalizer": {
+      "in_lean_registry": false,
+      "port": 9001,
+      "model": "/mnt/raid0/llm/models/LightOnOCR-2-1B-bbox-Q4_K_M.gguf",
+      "gguf_exists_on_disk": true,
+      "master_served_template_sha256": "0942a43ee0ba48a608814e0b40ac9cb70bcc29ea72f19c84b1bf2597f05aa2bd",
+      "actual_sha256": "0942a43ee0ba48a608814e0b40ac9cb70bcc29ea72f19c84b1bf2597f05aa2bd"
+    },
+    "image_worker": {
+      "in_lean_registry": false,
+      "port": null,
+      "model": null,
+      "gguf_exists_on_disk": false,
+      "master_served_template_sha256": null,
+      "actual_sha256": null
+    },
+    "nextplaid_code": {
+      "in_lean_registry": false,
+      "port": 8088,
+      "model": "lightonai/LateOn-Code",
+      "gguf_exists_on_disk": false,
+      "master_served_template_sha256": null,
+      "actual_sha256": null
+    },
+    "nextplaid_docs": {
+      "in_lean_registry": false,
+      "port": 8089,
+      "model": "lightonai/GTE-ModernColBERT-v1",
+      "gguf_exists_on_disk": false,
+      "master_served_template_sha256": null,
+      "actual_sha256": null
+    },
+    "ocr_pdf_lighton": {
+      "in_lean_registry": false,
+      "port": 9003,
+      "model": "/mnt/raid0/llm/models/LightOnOCR-2-1B-bbox-F16.gguf",
+      "gguf_exists_on_disk": true,
+      "master_served_template_sha256": null,
+      "actual_sha256": "0942a43ee0ba48a608814e0b40ac9cb70bcc29ea72f19c84b1bf2597f05aa2bd"
+    },
+    "sd_server": {
+      "in_lean_registry": false,
+      "port": 8190,
+      "model": "ernie-image-turbo-Q8_0.gguf",
+      "gguf_exists_on_disk": false,
+      "master_served_template_sha256": null,
+      "actual_sha256": null
+    },
+    "tts_server": {
+      "in_lean_registry": false,
+      "port": 9002,
+      "model": "qwen-talker-0.6b-base-Q8_0.gguf + qwen-tokenizer-12hz-Q8_0.gguf",
+      "gguf_exists_on_disk": false,
+      "master_served_template_sha256": null,
+      "actual_sha256": null
+    },
+    "voice_server": {
+      "in_lean_registry": false,
+      "port": 9000,
+      "model": "large-v3-turbo",
+      "gguf_exists_on_disk": false,
+      "master_served_template_sha256": null,
+      "actual_sha256": null
+    }
+  },
+  "build_server_command_live_checks": {
+    "frontdoor": {
+      "status": "PASS",
+      "source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+      "sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551"
+    },
+    "architect_critic": {
+      "status": "PASS",
+      "source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+      "sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551"
+    },
+    "architect_general": {
+      "status": "PASS",
+      "source": "gguf:/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+      "sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce"
+    },
+    "coder_escalation": {
+      "status": "PASS",
+      "source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+      "sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551"
+    },
+    "ingest_long_context": {
+      "status": "PASS",
+      "source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+      "sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551"
+    },
+    "toolrunner": {
+      "status": "PASS",
+      "source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+      "sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551"
+    },
+    "worker_general": {
+      "status": "PASS",
+      "source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+      "sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551"
+    },
+    "worker_math": {
+      "status": "PASS",
+      "source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+      "sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551"
+    },
+    "worker_summarize": {
+      "status": "PASS",
+      "source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+      "sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551"
+    },
+    "worker_vision": {
+      "status": "PASS",
+      "source": "gguf:/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+      "sha256": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4"
+    },
+    "vision_escalation": {
+      "status": "PASS",
+      "source": "gguf:/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+      "sha256": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4"
+    },
+    "eval_batch_frontdoor_warm_lane": {
+      "status": "FAIL_OMITTED_CHAT_TEMPLATE_FILE_FLAG",
+      "exception": "TemplatePinError",
+      "error": "template sha256 55d4931433fe502b794226ee7f4d206a6bdd436ac9f80eb7d8ebb4c639f9ea0c != pinned 1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551 for role 'frontdoor' (gguf:/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf)",
+      "finding": "Builder omits _append_runtime_serving_flags(cmd, flags) so --chat-template-file is missing from argv and verify_launch_argv checks GGUF embedded template against frontdoor file pin"
+    },
+    "worker_pool_explore_mode": {
+      "status": "FAIL_OMITTED_CHAT_TEMPLATE_FILE_FLAG",
+      "exception": "TemplatePinError",
+      "error": "template sha256 55d4931433fe502b794226ee7f4d206a6bdd436ac9f80eb7d8ebb4c639f9ea0c != pinned 1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551 for role 'worker_general' (gguf:/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf)",
+      "finding": "Builder omits _append_runtime_serving_flags(cmd, flags) so --chat-template-file is missing from argv and verify_launch_argv checks GGUF embedded template against frontdoor file pin"
+    }
+  },
+  "one_byte_mutation_refusal_proof": {
+    "chat_template_file_unmodified_pass": {
+      "passed": true,
+      "role": "frontdoor",
+      "expected_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "actual_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "bytes": 25808,
+      "popen_calls": 0
+    },
+    "chat_template_file_1byte_modified_refusal": {
+      "refused": true,
+      "exception_class": "TemplatePinError",
+      "error_message": "template sha256 43a903dd75e4edd5d7e2b14eca9d4614520e7fb5a3771c5fa217d0db2149cec9 != pinned 1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551 for role 'frontdoor' (file:/mnt/raid0/llm/tmp/c26-campaign-20261130/sec_art_4_proof/template.jinja)",
+      "expected_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "actual_sha256": "43a903dd75e4edd5d7e2b14eca9d4614520e7fb5a3771c5fa217d0db2149cec9",
+      "both_64hex_cited": true,
+      "byte_offset": 10,
+      "orig_byte": 109,
+      "flipped_byte": 108,
+      "popen_calls": 0
+    },
+    "embedded_gguf_unmodified_pass": {
+      "passed": true,
+      "role": "architect_general",
+      "expected_sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce",
+      "bytes": 9993,
+      "popen_calls": 0
+    },
+    "embedded_gguf_1byte_modified_refusal": {
+      "refused": true,
+      "exception_class": "TemplatePinError",
+      "error_message": "template sha256 948deb09b88e0f55a0fe90fb563f4a522e16e978a63412ba1b167097204cb867 != pinned 12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce for role 'architect_general' (gguf:/mnt/raid0/llm/tmp/c26-campaign-20261130/sec_art_4_proof/arch_1byte_mod.gguf)",
+      "expected_sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce",
+      "actual_sha256": "948deb09b88e0f55a0fe90fb563f4a522e16e978a63412ba1b167097204cb867",
+      "both_64hex_cited": true,
+      "byte_offset": 15,
+      "popen_calls": 0
+    },
+    "scratch_dir_deleted": true
+  },
+  "serial_pytest_results": {
+    "epyc_orchestrator": {
+      "command": ".venv/bin/pytest --tb=short tests/unit/test_artifact_integrity.py tests/unit/test_launcher_artifact_integrity.py tests/unit/test_artifact_scripts.py tests/unit/test_apply_registry_integrity_pins.py tests/unit/test_artifact_review_gate.py tests/unit/test_backfill_registry_artifact_pins.py tests/unit/test_registry_artifact_pins.py tests/unit/test_registry_validator.py tests/unit/test_template_provenance_bytes.py tests/unit/test_template_store.py tests/unit/test_stack_template_launch_gate.py tests/unit/test_default_template_topology_parity.py tests/unit/test_ev5_launcher_guard_parity.py",
+      "passed": 194,
+      "failed": 0,
+      "skipped": 0,
+      "xdist_used": false
+    },
+    "epyc_inference_research_with_orchestrator_venv_jinja2": {
+      "command": "/workspace/repos/epyc-orchestrator/.venv/bin/pytest --tb=short scripts/test_validate_model_registry_templates.py scripts/test_epyc_qwen3x_v2_template.py",
+      "passed": 42,
+      "failed": 0,
+      "skipped": 0,
+      "xdist_used": false
+    },
+    "epyc_inference_research_own_venv": {
+      "command": ".venv/bin/pytest --tb=short scripts/test_validate_model_registry_templates.py scripts/test_epyc_qwen3x_v2_template.py",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 1,
+      "skip_reason": "jinja2 optional importorskip in research .venv",
+      "xdist_used": false
+    }
+  },
+  "verdict": {
+    "sec_art_4_offline_code_pins_and_refusal_proof": "PASS",
+    "sec_art_4_ready_to_tick_box": false,
+    "reasons_not_yet_ticked": [
+      "SEC-ART-POST-f: template_pins_strict is still false in master and lean model_registry.yaml (stack-change flip required for strict missing-pin enforcement; note lean & stack_priors WERE recompiled 2026-11-30T23:25:20Z so pins already reach build_server_command)",
+      "SEC-ART-POST-d: live llama-server launch proof (startup banner + live refusal on scratch copy) awaits next server start",
+      "Launcher secondary-builder gap: _build_eval_batch_frontdoor_command (:18070) and _build_worker_general_command (worker_pool_mode) omit _append_runtime_serving_flags(cmd, flags) so --chat-template-file is absent and build_server_command fails with TemplatePinError against frontdoor's file pin"
+    ],
+    "master_non_lineup_note": "ocr_pdf_lighton (:9003, non-lean, LightOnOCR-2-1B-bbox-F16.gguf) lacks served_template_sha256 in master (actual GGUF header sha256: 0942a43ee0ba48a608814e0b40ac9cb70bcc29ea72f19c84b1bf2597f05aa2bd)"
+  }
+}
