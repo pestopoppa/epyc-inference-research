@@ -1,0 +1,340 @@
+{
+  "schema_version": "epyc.kvq_causal_leak_gate.v1",
+  "task_id": "KVQ-CAUSAL-LEAK-GATE-1",
+  "task_ref": "P8",
+  "handoff_ref": "handoffs/active/quantization-and-low-bit.md",
+  "source_ref": "scripts/benchmark/kvq_causal_leak_gate.py",
+  "gpu_touched": false,
+  "c27_r3_structural_immunity": {
+    "commit": "dc7f6eb49",
+    "flash_attn_default_flag": "-fa on",
+    "v_trans_when_fa_on": false,
+    "status": "structurally_immune",
+    "source_anchors": [
+      {
+        "file": "src/llama-model.cpp",
+        "line": 2456,
+        "expression": "/* attn_v_trans */ !cparams.flash_attn",
+        "note": "Also identically set for hybrid_idx (line 2476) and hybrid (line 2497)."
+      },
+      {
+        "file": "src/llama-kv-cache.cpp",
+        "lines": "1489-1496",
+        "expression": "if (!v_trans) { ggml_view_4d(ctx, v, hparams.n_embd_head_v(il), hparams.n_head_kv(il), n_kv, ns, ...); }",
+        "note": "When v_trans == false, V is contiguous along head_dim (ne[0]=n_embd_head_v); 32-element Q8_0/Q4_0/IQ4_NL blocks pack 32 features of a single token (zero cross-token scale sharing)."
+      }
+    ]
+  },
+  "gate_thresholds": {
+    "test_a_max_abs_bleed": 0.0,
+    "test_b_flip_mult_vs_f16": 1.5,
+    "test_b_kl_mult_vs_f16": 4.0,
+    "test_c_max_abs_dnll": 0.0001,
+    "sub_5bit_token_axis_diagonal_rule": "Mandatory FP16 or BF16 unquantized diagonal tile (b_i == b_j)"
+  },
+  "fixtures": [
+    {
+      "fixture_id": "c27_r3_head_dim_blocked_q4",
+      "name": "head_dim_q4_v_trans_false",
+      "passed": true,
+      "policy_check": {
+        "passed": true,
+        "policy_name": "head_dim_q4_v_trans_false",
+        "reason": "head_dim_local (v_trans=false): strictly token-local blocks, zero cross-token scale sharing.",
+        "structurally_immune": true
+      },
+      "policy": {
+        "name": "head_dim_q4_v_trans_false",
+        "bits": 4,
+        "v_trans": false,
+        "diagonal_dtype": "quantized",
+        "causal_boundary_mode": "head_dim_local",
+        "block_size": 32
+      },
+      "tests": {
+        "A": {
+          "test": "A_suffix_v_intervention",
+          "passed": true,
+          "seq_len": 1024,
+          "block_size": 32,
+          "suffix_scale": 1024.0,
+          "cuts_tested": 32,
+          "at_risk_interior_cuts": 31,
+          "leaked_cuts_count": 0,
+          "leaked_interior_cuts_count": 0,
+          "interior_leak_detection_rate": 0.0,
+          "max_abs_bleed": 0.0,
+          "max_l2_bleed": 0.0,
+          "sample_leaked_cuts": []
+        },
+        "B": {
+          "test": "B_full_vs_prefix_consistency",
+          "passed": true,
+          "comparisons": 124,
+          "top1_flips": 0,
+          "top1_flip_rate": 0.0,
+          "mean_kl": 2.3615252424745437e-17,
+          "max_kl": 7.970714114545653e-16,
+          "max_allowed_flip_rate": 0.0001,
+          "max_allowed_mean_kl": 1e-07
+        },
+        "C": {
+          "test": "C_matx_parallel_vs_ar_nll",
+          "passed": true,
+          "sequences": 4,
+          "nll_parallel": 4.86464589,
+          "nll_ar": 4.86464589,
+          "abs_dnll": 0.0,
+          "max_seq_abs_dnll": 0.0,
+          "gate_max_abs_dnll": 0.0001
+        }
+      },
+      "f16_reference_test_c_abs_dnll": 0.0
+    },
+    {
+      "fixture_id": "planted_1block_leaky_q4",
+      "name": "leaky_token_axis_q4_block3",
+      "passed": false,
+      "policy_check": {
+        "passed": false,
+        "policy_name": "leaky_token_axis_q4_block3",
+        "reason": "Rejected: shared_token_block on token-axis V leaks masked future tokens through shared block scales across the causal boundary.",
+        "structurally_immune": false
+      },
+      "policy": {
+        "name": "leaky_token_axis_q4_block3",
+        "bits": 4,
+        "v_trans": true,
+        "diagonal_dtype": "quantized",
+        "causal_boundary_mode": "shared_token_block",
+        "block_size": 32
+      },
+      "tests": {
+        "A": {
+          "test": "A_suffix_v_intervention",
+          "passed": false,
+          "seq_len": 1024,
+          "block_size": 32,
+          "suffix_scale": 1024.0,
+          "cuts_tested": 32,
+          "at_risk_interior_cuts": 31,
+          "leaked_cuts_count": 1,
+          "leaked_interior_cuts_count": 1,
+          "interior_leak_detection_rate": 0.032258,
+          "max_abs_bleed": 0.05664131751630909,
+          "max_l2_bleed": 0.5820016668982367,
+          "sample_leaked_cuts": [
+            118
+          ]
+        },
+        "B": {
+          "test": "B_full_vs_prefix_consistency",
+          "passed": false,
+          "comparisons": 124,
+          "top1_flips": 0,
+          "top1_flip_rate": 0.0,
+          "mean_kl": 7.376848771959846e-07,
+          "max_kl": 6.683206735695998e-05,
+          "max_allowed_flip_rate": 0.0001,
+          "max_allowed_mean_kl": 1e-07
+        },
+        "C": {
+          "test": "C_matx_parallel_vs_ar_nll",
+          "passed": false,
+          "sequences": 4,
+          "nll_parallel": 4.86510722,
+          "nll_ar": 4.86499485,
+          "abs_dnll": 0.00011236222666255458,
+          "max_seq_abs_dnll": 0.0008859667967007212,
+          "gate_max_abs_dnll": 0.0001
+        }
+      },
+      "f16_reference_test_c_abs_dnll": 0.0
+    },
+    {
+      "fixture_id": "full_leaky_token_axis_q4",
+      "name": "leaky_token_axis_q4",
+      "passed": false,
+      "policy_check": {
+        "passed": false,
+        "policy_name": "leaky_token_axis_q4",
+        "reason": "Rejected: shared_token_block on token-axis V leaks masked future tokens through shared block scales across the causal boundary.",
+        "structurally_immune": false
+      },
+      "policy": {
+        "name": "leaky_token_axis_q4",
+        "bits": 4,
+        "v_trans": true,
+        "diagonal_dtype": "quantized",
+        "causal_boundary_mode": "shared_token_block",
+        "block_size": 32
+      },
+      "tests": {
+        "A": {
+          "test": "A_suffix_v_intervention",
+          "passed": false,
+          "seq_len": 1024,
+          "block_size": 32,
+          "suffix_scale": 1024.0,
+          "cuts_tested": 32,
+          "at_risk_interior_cuts": 31,
+          "leaked_cuts_count": 31,
+          "leaked_interior_cuts_count": 31,
+          "interior_leak_detection_rate": 1.0,
+          "max_abs_bleed": 0.7289807549139441,
+          "max_l2_bleed": 3.82471574480016,
+          "sample_leaked_cuts": [
+            1,
+            40,
+            79,
+            118,
+            157,
+            164,
+            203,
+            242
+          ]
+        },
+        "B": {
+          "test": "B_full_vs_prefix_consistency",
+          "passed": false,
+          "comparisons": 124,
+          "top1_flips": 10,
+          "top1_flip_rate": 0.08064516129032258,
+          "mean_kl": 8.994486773301944e-05,
+          "max_kl": 0.0034712210018431585,
+          "max_allowed_flip_rate": 0.0001,
+          "max_allowed_mean_kl": 1e-07
+        },
+        "C": {
+          "test": "C_matx_parallel_vs_ar_nll",
+          "passed": false,
+          "sequences": 4,
+          "nll_parallel": 4.86644422,
+          "nll_ar": 4.86485815,
+          "abs_dnll": 0.0015860709335235867,
+          "max_seq_abs_dnll": 0.006389965684858723,
+          "gate_max_abs_dnll": 0.0001
+        }
+      },
+      "f16_reference_test_c_abs_dnll": 0.0
+    },
+    {
+      "fixture_id": "causal_diag_fp16_token_axis_q4",
+      "name": "causal_diag_fp16_token_axis_q4",
+      "passed": true,
+      "policy_check": {
+        "passed": true,
+        "policy_name": "causal_diag_fp16_token_axis_q4",
+        "reason": "<=4-bit token-axis V approved with mandatory FP16 unquantized block-diagonal tile (b_i == b_j).",
+        "structurally_immune": true
+      },
+      "policy": {
+        "name": "causal_diag_fp16_token_axis_q4",
+        "bits": 4,
+        "v_trans": true,
+        "diagonal_dtype": "fp16",
+        "causal_boundary_mode": "unquantized_diagonal",
+        "block_size": 32
+      },
+      "tests": {
+        "A": {
+          "test": "A_suffix_v_intervention",
+          "passed": true,
+          "seq_len": 1024,
+          "block_size": 32,
+          "suffix_scale": 1024.0,
+          "cuts_tested": 32,
+          "at_risk_interior_cuts": 31,
+          "leaked_cuts_count": 0,
+          "leaked_interior_cuts_count": 0,
+          "interior_leak_detection_rate": 0.0,
+          "max_abs_bleed": 0.0,
+          "max_l2_bleed": 0.0,
+          "sample_leaked_cuts": []
+        },
+        "B": {
+          "test": "B_full_vs_prefix_consistency",
+          "passed": true,
+          "comparisons": 124,
+          "top1_flips": 0,
+          "top1_flip_rate": 0.0,
+          "mean_kl": 2.6439928822151996e-17,
+          "max_kl": 8.396012036543963e-16,
+          "max_allowed_flip_rate": 0.0001,
+          "max_allowed_mean_kl": 1e-07
+        },
+        "C": {
+          "test": "C_matx_parallel_vs_ar_nll",
+          "passed": true,
+          "sequences": 4,
+          "nll_parallel": 4.86470808,
+          "nll_ar": 4.86470808,
+          "abs_dnll": 0.0,
+          "max_seq_abs_dnll": 0.0,
+          "gate_max_abs_dnll": 0.0001
+        }
+      },
+      "f16_reference_test_c_abs_dnll": 0.0
+    },
+    {
+      "fixture_id": "causal_diag_bf16_token_axis_q4",
+      "name": "causal_diag_bf16_token_axis_q4",
+      "passed": true,
+      "policy_check": {
+        "passed": true,
+        "policy_name": "causal_diag_bf16_token_axis_q4",
+        "reason": "<=4-bit token-axis V approved with mandatory BF16 unquantized block-diagonal tile (b_i == b_j).",
+        "structurally_immune": true
+      },
+      "policy": {
+        "name": "causal_diag_bf16_token_axis_q4",
+        "bits": 4,
+        "v_trans": true,
+        "diagonal_dtype": "bf16",
+        "causal_boundary_mode": "unquantized_diagonal",
+        "block_size": 32
+      },
+      "tests": {
+        "A": {
+          "test": "A_suffix_v_intervention",
+          "passed": true,
+          "seq_len": 1024,
+          "block_size": 32,
+          "suffix_scale": 1024.0,
+          "cuts_tested": 32,
+          "at_risk_interior_cuts": 31,
+          "leaked_cuts_count": 0,
+          "leaked_interior_cuts_count": 0,
+          "interior_leak_detection_rate": 0.0,
+          "max_abs_bleed": 0.0,
+          "max_l2_bleed": 0.0,
+          "sample_leaked_cuts": []
+        },
+        "B": {
+          "test": "B_full_vs_prefix_consistency",
+          "passed": true,
+          "comparisons": 124,
+          "top1_flips": 0,
+          "top1_flip_rate": 0.0,
+          "mean_kl": 3.9010026457863166e-17,
+          "max_kl": 9.023225154577988e-16,
+          "max_allowed_flip_rate": 0.0001,
+          "max_allowed_mean_kl": 1e-07
+        },
+        "C": {
+          "test": "C_matx_parallel_vs_ar_nll",
+          "passed": true,
+          "sequences": 4,
+          "nll_parallel": 4.86470742,
+          "nll_ar": 4.86470742,
+          "abs_dnll": 0.0,
+          "max_seq_abs_dnll": 0.0,
+          "gate_max_abs_dnll": 0.0001
+        }
+      },
+      "f16_reference_test_c_abs_dnll": 0.0
+    }
+  ],
+  "content_sha256": "dd5330b74a0c2709e5785a7d4a68a7741f2ce2dba9277cab73fa3d00dee3e59f",
+  "elapsed_s": 7.8532
+}

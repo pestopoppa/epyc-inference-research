@@ -1,0 +1,84 @@
+{
+  "task_id": "EV-THINKLEAK-PARSER-GUARD-1",
+  "priority": "P13",
+  "date": "2026-12-01",
+  "status": "READY_TO_CLOSE",
+  "worktree": "/mnt/raid0/llm/worktrees/orch-dec01-harness-p12-p13-20261201",
+  "branch": "feat/dec01-harness-p12-p13",
+  "changes": [
+    "scripts/benchmark/debug_scorer.py: added ThinkStripResult, strip_think_blocks_with_telemetry(), strip_think_blocks(), MIT think-leakage THINK_LEAK_MARKERS + think_leak_text_stats() + summarize_think_leakage(), and arm-bucketed think_leak_stats()/reset_think_leak_stats(); replaced naive re.sub('<think>.*?</think>') at score_answer() and _normalize_choice_text().",
+    "scripts/benchmark/run_e8_quality_baseline_reseed.py: wired _normalized_scorer_answer() to debug_scorer.strip_think_blocks().",
+    "scripts/benchmark/j12_think_loop_probe.py: wired MIT MARKERS and frac_think_close_no_open / frac_unclosed_think telemetry onto enable_thinking=false probe rows and summary.",
+    "scripts/autopilot/eval_tower.py: forwarded thinking_off / _completion_tokens metadata in _score_generation and recorded think_leak_telemetry + frac_think_close_no_open in _aggregate details.",
+    "tests/unit/test_thinkleak_parser_guard.py: 16 unit tests covering clean, matched, nested, stray-</think>, unclosed-<think>, case-insensitive tags, scorer integration, MIT MARKERS, arm-bucketed telemetry, and j12 probe summary."
+  ],
+  "verification": {
+    "pytest_command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q tests/unit/test_thinkleak_parser_guard.py tests/unit/test_j12_think_loop_probe.py tests/unit/test_debug_scorer_*.py tests/unit/test_eval_tower_rel1_honesty_guards.py tests/unit/test_eval_pipeline_scoring.py",
+    "pytest_result": "217 passed, 3 skipped (existing test_debug_scorer_hard_fail.py skips); 16/16 passed in test_thinkleak_parser_guard.py"
+  },
+  "offline_replay": {
+    "notes": "Read-only offline replay across retained orchestrator diagnostics, research eval JSONs, orchestrator reports, and orchestrator benchmark JSONs. No retained logs exhibited raw stray </think> or unclosed <think> tags (0 score deltas on retained rows), while MIT reflection-word leakage markers appeared at 2.76%-5.94% across retained diagnostic/eval cohorts.",
+    "cohorts": {
+      "epyc_orchestrator_logs_seeding_diagnostics": {
+        "path": "/workspace/repos/epyc-orchestrator/logs/seeding_diagnostics.jsonl",
+        "n_samples": 2536,
+        "n_with_marker": 70,
+        "frac_with_marker": 0.027602523659305992,
+        "total_markers": 295,
+        "markers_per_sample": 0.11632492113564669,
+        "markers_per_1k": 0.19019692796500892,
+        "token_samples": 2499,
+        "total_tokens": 1551024,
+        "frac_think_open": 0.0003943217665615142,
+        "frac_think_close": 0.0003943217665615142,
+        "frac_think_close_no_open": 0.0,
+        "frac_unclosed_think": 0.0,
+        "changed_strip_count": 0,
+        "scoreable_checked": 2075,
+        "score_deltas": 0
+      },
+      "epyc_inference_research_benchmarks_results_eval": {
+        "path": "/workspace/repos/epyc-inference-research/benchmarks/results/eval",
+        "n_samples": 1061,
+        "n_with_marker": 63,
+        "frac_with_marker": 0.05937794533459001,
+        "total_markers": 163,
+        "markers_per_sample": 0.1536286522148916,
+        "markers_per_1k": 0.7650642560102133,
+        "token_samples": 1061,
+        "total_tokens": 213054,
+        "frac_think_open": 0.0,
+        "frac_think_close": 0.0,
+        "frac_think_close_no_open": 0.0,
+        "frac_unclosed_think": 0.0,
+        "changed_strip_count": 0,
+        "score_deltas": 0
+      },
+      "epyc_orchestrator_reports_jsonl": {
+        "path": "/workspace/repos/epyc-orchestrator/orchestration/reports",
+        "n_samples": 120,
+        "n_with_marker": 0,
+        "frac_with_marker": 0.0,
+        "frac_think_close_no_open": 0.0,
+        "frac_unclosed_think": 0.0,
+        "changed_strip_count": 0,
+        "score_deltas": 0
+      },
+      "epyc_inference_research_benchmarks_results_orchestrator": {
+        "path": "/workspace/repos/epyc-inference-research/benchmarks/results/orchestrator",
+        "n_samples": 183,
+        "n_with_marker": 9,
+        "frac_with_marker": 0.04918032786885246,
+        "total_markers": 34,
+        "markers_per_sample": 0.18579234972677597,
+        "markers_per_1k": 1.815269620928991,
+        "token_samples": 54,
+        "total_tokens": 18730,
+        "frac_think_open": 0.0,
+        "frac_think_close": 0.0,
+        "frac_think_close_no_open": 0.0,
+        "frac_unclosed_think": 0.0
+      }
+    }
+  }
+}

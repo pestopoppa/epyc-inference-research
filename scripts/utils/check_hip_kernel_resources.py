@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -53,6 +54,13 @@ DEFAULT_TARGET = "hipv4-amdgcn-amd-amdhsa--gfx90a"
 DEFAULT_OBJCOPY = "objcopy"
 DEFAULT_BUNDLER = "/opt/rocm/llvm/bin/clang-offload-bundler"
 DEFAULT_READELF = "/opt/rocm/llvm/bin/llvm-readelf"
+DEFAULT_OBJDUMP = "/opt/rocm/llvm/bin/llvm-objdump"
+DEFAULT_CPU_OBJDUMP = "/opt/AMD/aocc-compiler-5.0.0/bin/llvm-objdump"
+DEFAULT_LLVM_MCA = "/opt/AMD/aocc-compiler-5.0.0/bin/llvm-mca"
+DEFAULT_DISASM_FILTER = (
+    r"mul_mat_q|mul_mat_vec_q|flash_attn|gv7|gdn|delta_net|mmq|mmvq|q8_skinny|q8mf|q8pc"
+)
+DEFAULT_CPU_MCA_FILTER = r"iqk|gemm|mul_mat"
 
 OFFLOAD_BUNDLE_MAGIC = b"__CLANG_OFFLOAD_BUNDLE__"
 COMPRESSED_BUNDLE_MAGIC = b"CCOB"
@@ -478,17 +486,28 @@ def filter_kernels(
     return [k for k in kernels if rx.search(k.name)]
 
 
-def _extract_amdgpu_yaml_docs(notes_text: str) -> list[str]:
-    """Extract `--- ...` AMDGPU metadata YAML blocks while stripping verbose `.args:` trees."""
-    docs: list[str] = []
+def _extract_amdgpu_yaml_docs_with_files(
+    notes_text: str, default_file: str | None = None
+) -> list[tuple[str, str | None]]:
+    """Extract `(yaml_doc, co_file)` pairs from `llvm-readelf --notes` output."""
+    docs: list[tuple[str, str | None]] = []
     cur_doc: list[str] | None = None
+    cur_file: str | None = default_file
     skip_indent: int | None = None
 
     for line in notes_text.splitlines():
         stripped = line.strip()
+        if line.startswith("File: "):
+            if cur_doc:
+                docs.append(("\n".join(cur_doc), cur_file))
+                cur_doc = None
+            cur_file = line[6:].strip() or default_file
+            skip_indent = None
+            continue
+
         if stripped == "---":
             if cur_doc:
-                docs.append("\n".join(cur_doc))
+                docs.append(("\n".join(cur_doc), cur_file))
             cur_doc = []
             skip_indent = None
             continue
@@ -496,13 +515,9 @@ def _extract_amdgpu_yaml_docs(notes_text: str) -> list[str]:
         if cur_doc is None:
             continue
 
-        if (
-            stripped == "..."
-            or line.startswith("File:")
-            or line.startswith("Displaying notes found")
-        ):
+        if stripped == "..." or line.startswith("Displaying notes found"):
             if cur_doc:
-                docs.append("\n".join(cur_doc))
+                docs.append(("\n".join(cur_doc), cur_file))
             cur_doc = None
             skip_indent = None
             continue
@@ -528,17 +543,24 @@ def _extract_amdgpu_yaml_docs(notes_text: str) -> list[str]:
         cur_doc.append(line)
 
     if cur_doc:
-        docs.append("\n".join(cur_doc))
+        docs.append(("\n".join(cur_doc), cur_file))
 
     return docs
 
 
-def parse_elf_notes_text(
-    notes_text: str, origin: str | None = None
-) -> list[KernelResource]:
-    """Parse `llvm-readelf --notes` NT_AMDGPU_METADATA output into KernelResource records."""
-    results: list[KernelResource] = []
-    for doc_str in _extract_amdgpu_yaml_docs(notes_text):
+def _extract_amdgpu_yaml_docs(notes_text: str) -> list[str]:
+    """Extract `--- ...` AMDGPU metadata YAML blocks while stripping verbose `.args:` trees."""
+    return [doc for doc, _ in _extract_amdgpu_yaml_docs_with_files(notes_text)]
+
+
+def _parse_elf_notes_with_files(
+    notes_text: str, origin: str | None = None, default_file: str | None = None
+) -> list[tuple[KernelResource, str | None]]:
+    """Parse `llvm-readelf --notes` output into `(KernelResource, co_file)` pairs."""
+    results: list[tuple[KernelResource, str | None]] = []
+    for doc_str, co_file in _extract_amdgpu_yaml_docs_with_files(
+        notes_text, default_file=default_file
+    ):
         if "amdhsa.kernels" not in doc_str:
             continue
         try:
@@ -589,26 +611,32 @@ def parse_elf_notes_text(
             else:
                 includes_agpr = vgpr_count > GFX90A_MAX_ARCH_VGPRS
 
-            results.append(
-                KernelResource.build(
-                    name=name_str,
-                    vgpr_count=vgpr_count,
-                    agpr_count=agpr_count,
-                    sgpr_count=sgpr_count,
-                    scratch_size=scratch_size,
-                    lds_bytes=lds_bytes,
-                    vgpr_spill=vgpr_spill,
-                    sgpr_spill=sgpr_spill,
-                    uses_dynamic_stack=uses_dynamic_stack,
-                    wavefront_size=wavefront_size,
-                    max_flat_workgroup_size=max_wg_int,
-                    vgpr_count_includes_agpr=includes_agpr,
-                    source="elf_notes",
-                    target=target_str,
-                    origin=origin,
-                )
+            kr = KernelResource.build(
+                name=name_str,
+                vgpr_count=vgpr_count,
+                agpr_count=agpr_count,
+                sgpr_count=sgpr_count,
+                scratch_size=scratch_size,
+                lds_bytes=lds_bytes,
+                vgpr_spill=vgpr_spill,
+                sgpr_spill=sgpr_spill,
+                uses_dynamic_stack=uses_dynamic_stack,
+                wavefront_size=wavefront_size,
+                max_flat_workgroup_size=max_wg_int,
+                vgpr_count_includes_agpr=includes_agpr,
+                source="elf_notes",
+                target=target_str,
+                origin=origin,
             )
+            results.append((kr, co_file))
     return results
+
+
+def parse_elf_notes_text(
+    notes_text: str, origin: str | None = None
+) -> list[KernelResource]:
+    """Parse `llvm-readelf --notes` NT_AMDGPU_METADATA output into KernelResource records."""
+    return [k for k, _ in _parse_elf_notes_with_files(notes_text, origin=origin)]
 
 
 def parse_opt_yaml_text(
@@ -732,15 +760,25 @@ def split_offload_bundles(data: bytes) -> list[tuple[bytes, list[str] | None]]:
     bundles: list[tuple[bytes, list[str] | None]] = []
     pos = 0
     n = len(data)
+    no_raw = False
+    no_ccob = False
 
     while pos < n:
-        idx_raw = data.find(OFFLOAD_BUNDLE_MAGIC, pos)
-        idx_ccob = data.find(COMPRESSED_BUNDLE_MAGIC, pos)
+        idx_raw = -1 if no_raw else data.find(OFFLOAD_BUNDLE_MAGIC, pos)
+        if idx_raw == -1:
+            no_raw = True
+        idx_ccob = -1 if no_ccob else data.find(COMPRESSED_BUNDLE_MAGIC, pos)
+        if idx_ccob == -1:
+            no_ccob = True
 
-        candidates = [i for i in (idx_raw, idx_ccob) if i != -1]
-        if not candidates:
+        if idx_raw == -1 and idx_ccob == -1:
             break
-        idx = min(candidates)
+        if idx_raw == -1:
+            idx = idx_ccob
+        elif idx_ccob == -1:
+            idx = idx_raw
+        else:
+            idx = idx_raw if idx_raw < idx_ccob else idx_ccob
 
         if idx == idx_raw:
             if idx + 32 > n:
@@ -882,15 +920,16 @@ def _extract_embedded_amdgpu_elfs(
     return blobs
 
 
-def _run_readelf_notes_batched(
+def _run_readelf_notes_batched_with_files(
     co_files: list[str],
     readelf: str,
     origin: str,
     batch_size: int = 256,
-) -> list[KernelResource]:
-    results: list[KernelResource] = []
+) -> list[tuple[KernelResource, str | None]]:
+    results: list[tuple[KernelResource, str | None]] = []
     for i in range(0, len(co_files), batch_size):
         batch = co_files[i : i + batch_size]
+        default_file = batch[0] if len(batch) == 1 else None
         proc = subprocess.run(
             [readelf, "--notes", *batch],
             capture_output=True,
@@ -898,7 +937,11 @@ def _run_readelf_notes_batched(
             check=False,
         )
         if proc.returncode == 0 and proc.stdout:
-            results.extend(parse_elf_notes_text(proc.stdout, origin=origin))
+            results.extend(
+                _parse_elf_notes_with_files(
+                    proc.stdout, origin=origin, default_file=default_file
+                )
+            )
         elif len(batch) > 1:
             # Isolate bad object so valid code objects still parse cleanly.
             for single in batch:
@@ -909,11 +952,29 @@ def _run_readelf_notes_batched(
                     check=False,
                 )
                 if sp.returncode == 0 and sp.stdout:
-                    results.extend(parse_elf_notes_text(sp.stdout, origin=origin))
+                    results.extend(
+                        _parse_elf_notes_with_files(
+                            sp.stdout, origin=origin, default_file=single
+                        )
+                    )
     return results
 
 
-def _unbundle_fatbin_bytes(
+def _run_readelf_notes_batched(
+    co_files: list[str],
+    readelf: str,
+    origin: str,
+    batch_size: int = 256,
+) -> list[KernelResource]:
+    return [
+        k
+        for k, _ in _run_readelf_notes_batched_with_files(
+            co_files, readelf=readelf, origin=origin, batch_size=batch_size
+        )
+    ]
+
+
+def _unbundle_fatbin_bytes_to_files(
     fatbin_bytes: bytes,
     target: str,
     bundler: str,
@@ -922,7 +983,7 @@ def _unbundle_fatbin_bytes(
     origin: str,
     td: str,
     prefix: str,
-) -> list[KernelResource]:
+) -> list[tuple[KernelResource, str | None]]:
     bundles = split_offload_bundles(fatbin_bytes)
     if not bundles:
         return []
@@ -972,10 +1033,35 @@ def _unbundle_fatbin_bytes(
 
     if not co_files:
         return []
-    return _run_readelf_notes_batched(co_files, readelf=readelf, origin=origin)
+    return _run_readelf_notes_batched_with_files(co_files, readelf=readelf, origin=origin)
 
 
-def extract_from_binary(
+def _unbundle_fatbin_bytes(
+    fatbin_bytes: bytes,
+    target: str,
+    bundler: str,
+    readelf: str,
+    workers: int,
+    origin: str,
+    td: str,
+    prefix: str,
+) -> list[KernelResource]:
+    return [
+        k
+        for k, _ in _unbundle_fatbin_bytes_to_files(
+            fatbin_bytes,
+            target=target,
+            bundler=bundler,
+            readelf=readelf,
+            workers=workers,
+            origin=origin,
+            td=td,
+            prefix=prefix,
+        )
+    ]
+
+
+def _extract_from_binary_impl(
     path: Path,
     *,
     target: str = DEFAULT_TARGET,
@@ -984,8 +1070,12 @@ def extract_from_binary(
     readelf: str = DEFAULT_READELF,
     workers: int = 16,
     scan_embedded_co: bool = True,
-) -> list[KernelResource]:
-    """Extract NT_AMDGPU_METADATA kernel resources from a .so, executable, .co, or .hipfb."""
+    disasm_audit: bool = False,
+    disasm_filter: str | None = None,
+    disasm_max_kernels: int = 40,
+    objdump: str = DEFAULT_OBJDUMP,
+) -> tuple[list[KernelResource], dict[str, Any] | None]:
+    """Extract NT_AMDGPU_METADATA and optionally run read-only gfx90a disasm audit."""
     if not path.exists():
         raise FileNotFoundError(f"Input binary not found: {path}")
 
@@ -994,21 +1084,37 @@ def extract_from_binary(
         head = f.read(64)
 
     readelf_bin = _resolve_tool(readelf, ("llvm-readelf", "readelf"))
+    objdump_bin = (
+        _resolve_tool(objdump, ("llvm-objdump",)) if disasm_audit else None
+    )
+
+    def _finalize(pairs: list[tuple[KernelResource, str | None]]) -> tuple[list[KernelResource], dict[str, Any] | None]:
+        kernels = [k for k, _ in pairs]
+        if not disasm_audit or objdump_bin is None:
+            return kernels, None
+        audit = _run_disasm_audit_on_pairs(
+            pairs,
+            objdump_bin=objdump_bin,
+            disasm_filter=disasm_filter,
+            max_kernels=disasm_max_kernels,
+        )
+        return kernels, audit
 
     # Case 1: Standalone AMDGPU code object (.co / unbundled .o)
     if len(head) >= 20 and head[:4] == ELF_MAGIC:
         e_machine = struct.unpack_from("<H", head, 18)[0]
         if e_machine == EM_AMDGPU:
-            return _run_readelf_notes_batched(
+            pairs = _run_readelf_notes_batched_with_files(
                 [str(real_path)], readelf=readelf_bin, origin=f"{path.name}:co"
             )
+            return _finalize(pairs)
 
     # Case 2: Raw offload bundle (.hipfb / extracted .hip_fatbin)
     if head.startswith(OFFLOAD_BUNDLE_MAGIC) or head.startswith(COMPRESSED_BUNDLE_MAGIC):
         bundler_bin = _resolve_tool(bundler, ("clang-offload-bundler",))
         raw = real_path.read_bytes()
         with tempfile.TemporaryDirectory(prefix="hip_res_") as td:
-            return _unbundle_fatbin_bytes(
+            pairs = _unbundle_fatbin_bytes_to_files(
                 raw,
                 target=target,
                 bundler=bundler_bin,
@@ -1018,10 +1124,10 @@ def extract_from_binary(
                 td=td,
                 prefix="raw",
             )
+            return _finalize(pairs)
 
     # Case 3: Host ELF (.so / executable / .o) containing .hip_fatbin* and/or embedded .co blobs
     if len(head) >= 4 and head[:4] == ELF_MAGIC:
-        objcopy_bin = _resolve_tool(objcopy, ("llvm-objcopy", "objcopy"))
         bundler_bin = _resolve_tool(bundler, ("clang-offload-bundler",))
         sections = _list_elf_sections(real_path, readelf_bin)
         fatbin_sections = [s for s in sections if s[0].startswith(".hip_fatbin")]
@@ -1029,26 +1135,40 @@ def extract_from_binary(
             # Try standard section name once in case readelf -S formatting differed
             fatbin_sections = [(".hip_fatbin", 0, 0)]
 
-        results: list[KernelResource] = []
+        file_size = real_path.stat().st_size
+        pairs = []
         with tempfile.TemporaryDirectory(prefix="hip_res_") as td:
-            for sec_idx, (sec_name, _off, _sz) in enumerate(fatbin_sections):
-                fb_path = os.path.join(td, f"fatbin_{sec_idx}.bin")
-                proc = subprocess.run(
-                    [
-                        objcopy_bin,
-                        f"--only-section={sec_name}",
-                        "-O",
-                        "binary",
-                        str(real_path),
-                        fb_path,
-                    ],
-                    capture_output=True,
-                    check=False,
-                )
-                if proc.returncode == 0 and os.path.exists(fb_path) and os.path.getsize(fb_path) > 0:
-                    fb_bytes = Path(fb_path).read_bytes()
-                    results.extend(
-                        _unbundle_fatbin_bytes(
+            for sec_idx, (sec_name, sec_off, sec_sz) in enumerate(fatbin_sections):
+                fb_bytes: bytes = b""
+                if sec_sz > 0 and sec_off >= 0 and (sec_off + sec_sz) <= file_size:
+                    with real_path.open("rb") as f:
+                        f.seek(sec_off)
+                        fb_bytes = f.read(sec_sz)
+                else:
+                    objcopy_bin = _resolve_tool(objcopy, ("llvm-objcopy", "objcopy"))
+                    fb_path = os.path.join(td, f"fatbin_{sec_idx}.bin")
+                    proc = subprocess.run(
+                        [
+                            objcopy_bin,
+                            f"--only-section={sec_name}",
+                            "-O",
+                            "binary",
+                            str(real_path),
+                            fb_path,
+                        ],
+                        capture_output=True,
+                        check=False,
+                    )
+                    if (
+                        proc.returncode == 0
+                        and os.path.exists(fb_path)
+                        and os.path.getsize(fb_path) > 0
+                    ):
+                        fb_bytes = Path(fb_path).read_bytes()
+
+                if fb_bytes:
+                    pairs.extend(
+                        _unbundle_fatbin_bytes_to_files(
                             fb_bytes,
                             target=target,
                             bundler=bundler_bin,
@@ -1072,16 +1192,40 @@ def extract_from_binary(
                         emb_files.append(p)
                         emb_idx += 1
                 if emb_files:
-                    results.extend(
-                        _run_readelf_notes_batched(
+                    pairs.extend(
+                        _run_readelf_notes_batched_with_files(
                             emb_files,
                             readelf=readelf_bin,
                             origin=f"{path.name}:embedded_co",
                         )
                     )
-        return results
+            return _finalize(pairs)
 
     raise ValueError(f"Unsupported binary format (not ELF or clang offload bundle): {path}")
+
+
+def extract_from_binary(
+    path: Path,
+    *,
+    target: str = DEFAULT_TARGET,
+    objcopy: str = DEFAULT_OBJCOPY,
+    bundler: str = DEFAULT_BUNDLER,
+    readelf: str = DEFAULT_READELF,
+    workers: int = 16,
+    scan_embedded_co: bool = True,
+) -> list[KernelResource]:
+    """Extract NT_AMDGPU_METADATA kernel resources from a .so, executable, .co, or .hipfb."""
+    kernels, _ = _extract_from_binary_impl(
+        path,
+        target=target,
+        objcopy=objcopy,
+        bundler=bundler,
+        readelf=readelf,
+        workers=workers,
+        scan_embedded_co=scan_embedded_co,
+        disasm_audit=False,
+    )
+    return kernels
 
 
 def load_baseline_json(path: Path) -> dict[str, KernelResource]:
@@ -1411,6 +1555,806 @@ def format_gate_report(report: GateReport) -> str:
     return "\n".join(lines)
 
 
+def compute_gfx90a_cliff_headroom(kernel: KernelResource) -> dict[str, Any]:
+    """Compute exact CDNA2 (gfx90a) VGPR/AGPR and 64 KiB LDS occupancy cliff headroom."""
+    vgpr_waves = kernel.vgpr_waves_per_simd_gfx90a
+    lds_waves = kernel.lds_waves_per_simd_gfx90a
+    current_waves = kernel.max_waves_per_simd_gfx90a
+
+    if vgpr_waves <= 0:
+        vgpr_to_next_drop = 0
+        next_vgpr_drop_waves = 0
+    else:
+        max_total_for_tier = (
+            (GFX90A_VGPR_BUDGET_PER_SIMD // vgpr_waves) // GFX90A_VGPR_GRANULARITY
+        ) * GFX90A_VGPR_GRANULARITY
+        total_room = max(0, max_total_for_tier - kernel.total_vgpr_count)
+        arch_room = max(0, GFX90A_MAX_ARCH_VGPRS - kernel.arch_vgpr_count)
+        vgpr_to_next_drop = min(total_room, arch_room)
+        probe_vgpr = compute_gfx90a_occupancy(
+            vgpr_count=kernel.arch_vgpr_count + vgpr_to_next_drop + 1,
+            agpr_count=kernel.agpr_count,
+            sgpr_count=kernel.sgpr_count,
+            lds_bytes=kernel.lds_bytes,
+            wavefront_size=kernel.wavefront_size,
+            max_flat_workgroup_size=kernel.max_flat_workgroup_size,
+            vgpr_count_includes_agpr=False,
+        )
+        next_vgpr_drop_waves = probe_vgpr["vgpr_waves_per_simd_gfx90a"]
+
+    wf = kernel.wavefront_size if kernel.wavefront_size > 0 else 64
+    wg = (
+        kernel.max_flat_workgroup_size
+        if (kernel.max_flat_workgroup_size and kernel.max_flat_workgroup_size > 0)
+        else 256
+    )
+    waves_per_wg = max(1, (wg + wf - 1) // wf)
+
+    if lds_waves <= 0:
+        lds_to_next_drop = 0
+        next_lds_drop_waves = 0
+    else:
+        min_total_waves_cu = (lds_waves - 1) * GFX90A_SIMDS_PER_CU + 1
+        min_wgs_needed = (min_total_waves_cu + waves_per_wg - 1) // waves_per_wg
+        max_lds_for_tier = (
+            (GFX90A_LDS_BYTES_PER_CU // max(1, min_wgs_needed)) // GFX90A_LDS_GRANULARITY
+        ) * GFX90A_LDS_GRANULARITY
+        lds_to_next_drop = max(0, max_lds_for_tier - kernel.lds_bytes)
+        probe_lds = compute_gfx90a_occupancy(
+            vgpr_count=kernel.arch_vgpr_count,
+            agpr_count=kernel.agpr_count,
+            sgpr_count=kernel.sgpr_count,
+            lds_bytes=kernel.lds_bytes + lds_to_next_drop + 1,
+            wavefront_size=kernel.wavefront_size,
+            max_flat_workgroup_size=wg,
+            vgpr_count_includes_agpr=False,
+        )
+        next_lds_drop_waves = probe_lds["lds_waves_per_simd_gfx90a"]
+
+    if current_waves <= 0:
+        limiter = "overflow"
+    elif current_waves == GFX90A_MAX_WAVES_PER_SIMD:
+        limiter = "max"
+    else:
+        limiters: list[str] = []
+        if kernel.vgpr_waves_per_simd_gfx90a == current_waves:
+            limiters.append("agpr_vgpr" if kernel.agpr_count > 0 else "vgpr")
+        if kernel.lds_waves_per_simd_gfx90a == current_waves:
+            limiters.append("lds")
+        if kernel.sgpr_waves_per_simd_gfx90a == current_waves:
+            limiters.append("sgpr")
+        limiter = "+".join(limiters) if limiters else "compiler"
+
+    return {
+        "current_waves_per_simd": current_waves,
+        "vgpr_waves_per_simd": vgpr_waves,
+        "lds_waves_per_simd": lds_waves,
+        "vgpr_to_next_drop": vgpr_to_next_drop,
+        "next_vgpr_drop_waves": next_vgpr_drop_waves,
+        "lds_to_next_drop": lds_to_next_drop,
+        "next_lds_drop_waves": next_lds_drop_waves,
+        "occupancy_limiter": limiter,
+    }
+
+
+_AMDGPU_FUNC_HDR_RX = re.compile(r"^(?:[0-9a-fA-F]+\s+)?<([^>]+)>:\s*$")
+_AMDGPU_PC_COMMENT_RX = re.compile(r"//\s*([0-9a-fA-F]+):")
+_AMDGPU_PC_PREFIX_RX = re.compile(r"^([0-9a-fA-F]+):\s+")
+_AMDGPU_BRANCH_TARGET_OFF_RX = re.compile(r"<([^+>]+)(?:\+0x([0-9a-fA-F]+))?>")
+_WAITCNT_VMCNT_RX = re.compile(r"\bvmcnt\((\d+)\)")
+_WAITCNT_LGKMCNT_RX = re.compile(r"\blgkmcnt\((\d+)\)")
+
+
+def parse_gfx90a_disasm_text(
+    disasm_text: str,
+    resource_map: dict[str, KernelResource] | None = None,
+) -> list[dict[str, Any]]:
+    """Parse read-only `llvm-objdump -d --mcpu=gfx90a` text into per-kernel waitcnt/MFMA/cliff metrics."""
+    functions: dict[str, list[tuple[int | None, str, str, str]]] = {}
+    cur_fn: str | None = None
+    in_text = True
+
+    for raw_line in disasm_text.splitlines():
+        s = raw_line.strip()
+        if not s:
+            continue
+        if s.startswith("Disassembly of section "):
+            in_text = ".text" in s
+            cur_fn = None
+            continue
+        if not in_text:
+            continue
+        m_fn = _AMDGPU_FUNC_HDR_RX.match(s)
+        if m_fn:
+            cand = m_fn.group(1)
+            if cand.endswith(".kd"):
+                cur_fn = None
+            else:
+                cur_fn = cand
+                functions.setdefault(cur_fn, [])
+            continue
+        if cur_fn is None or s.startswith("/") or s.startswith("file format"):
+            continue
+
+        pc: int | None = None
+        m_pc_cmt = _AMDGPU_PC_COMMENT_RX.search(s)
+        if m_pc_cmt:
+            pc = int(m_pc_cmt.group(1), 16)
+        code_part = s.split("//", 1)[0].split(";", 1)[0].strip()
+        m_pc_pfx = _AMDGPU_PC_PREFIX_RX.match(code_part)
+        if m_pc_pfx:
+            if pc is None:
+                pc = int(m_pc_pfx.group(1), 16)
+            code_part = code_part[m_pc_pfx.end() :].strip()
+        if not code_part or code_part.startswith("."):
+            continue
+        parts = code_part.split(None, 1)
+        mnemonic = parts[0].lower()
+        operands = parts[1] if len(parts) > 1 else ""
+        # Skip raw data words if objdump falls through padding
+        if mnemonic.startswith("0x"):
+            continue
+        functions[cur_fn].append((pc, mnemonic, operands, s))
+
+    records: list[dict[str, Any]] = []
+    for name in sorted(functions.keys()):
+        insts = functions[name]
+        total = len(insts)
+        if total == 0:
+            continue
+
+        base_pc = insts[0][0]
+        pc_to_idx: dict[int, int] = {}
+        for idx, (pc, _, _, _) in enumerate(insts):
+            if pc is not None:
+                pc_to_idx[pc] = idx
+
+        hot_indices: set[int] = set()
+        waitcnt_total = 0
+        vmcnt0 = 0
+        lgkmcnt0 = 0
+        vmcnt_nz = 0
+        lgkmcnt_nz = 0
+        acc_read = 0
+        acc_write = 0
+        scratch_load = 0
+        scratch_store = 0
+        mfma_count = 0
+        buf_load = 0
+        glob_load = 0
+        lds_read = 0
+        lds_write = 0
+
+        for idx, (pc, mnem, ops, full_line) in enumerate(insts):
+            if mnem == "s_waitcnt":
+                waitcnt_total += 1
+                m_vm = _WAITCNT_VMCNT_RX.search(ops)
+                if m_vm:
+                    if int(m_vm.group(1)) == 0:
+                        vmcnt0 += 1
+                    else:
+                        vmcnt_nz += 1
+                m_lg = _WAITCNT_LGKMCNT_RX.search(ops)
+                if m_lg:
+                    if int(m_lg.group(1)) == 0:
+                        lgkmcnt0 += 1
+                    else:
+                        lgkmcnt_nz += 1
+            elif mnem.startswith("v_accvgpr_read"):
+                acc_read += 1
+            elif mnem.startswith("v_accvgpr_write"):
+                acc_write += 1
+            elif mnem.startswith("scratch_load"):
+                scratch_load += 1
+            elif mnem.startswith("scratch_store"):
+                scratch_store += 1
+            elif mnem.startswith("v_mfma_"):
+                mfma_count += 1
+            elif mnem.startswith("buffer_load"):
+                buf_load += 1
+            elif mnem.startswith("global_load"):
+                glob_load += 1
+            elif mnem.startswith("ds_read"):
+                lds_read += 1
+            elif mnem.startswith("ds_write"):
+                lds_write += 1
+
+            # Backward branch detection for hot inner loops
+            if mnem == "s_branch" or mnem.startswith("s_cbranch_"):
+                target_idx: int | None = None
+                m_tgt = _AMDGPU_BRANCH_TARGET_OFF_RX.search(full_line)
+                if m_tgt and m_tgt.group(1) == name:
+                    rel_off = int(m_tgt.group(2), 16) if m_tgt.group(2) else 0
+                    if base_pc is not None and (base_pc + rel_off) in pc_to_idx:
+                        cand_idx = pc_to_idx[base_pc + rel_off]
+                        if cand_idx <= idx:
+                            target_idx = cand_idx
+                elif ops.strip().startswith("-"):
+                    # Signed negative branch immediate (in dwords)
+                    try:
+                        imm = int(ops.strip().split()[0], 0)
+                        if imm < 0:
+                            target_idx = max(0, idx + imm)
+                    except ValueError:
+                        target_idx = None
+                if target_idx is not None and target_idx <= idx:
+                    for h in range(target_idx, idx + 1):
+                        hot_indices.add(h)
+
+        hot_vmcnt0 = 0
+        hot_lgkmcnt0 = 0
+        hot_mfma = 0
+        hot_loads = 0
+        for h in hot_indices:
+            _pc, mnem, ops, _fl = insts[h]
+            if mnem == "s_waitcnt":
+                m_vm = _WAITCNT_VMCNT_RX.search(ops)
+                if m_vm and int(m_vm.group(1)) == 0:
+                    hot_vmcnt0 += 1
+                m_lg = _WAITCNT_LGKMCNT_RX.search(ops)
+                if m_lg and int(m_lg.group(1)) == 0:
+                    hot_lgkmcnt0 += 1
+            elif mnem.startswith("v_mfma_"):
+                hot_mfma += 1
+            elif mnem.startswith("buffer_load") or mnem.startswith("global_load"):
+                hot_loads += 1
+
+        acc_total = acc_read + acc_write
+        mem_loads = buf_load + glob_load
+        scratch_total = scratch_load + scratch_store
+        scale = 100.0 / total
+
+        rec: dict[str, Any] = {
+            "name": name,
+            "family": _classify_disasm_family(name),
+            "total_instructions": total,
+            "waitcnt_total": waitcnt_total,
+            "waitcnt_vmcnt0_count": vmcnt0,
+            "waitcnt_vmcnt0_per_100": round(vmcnt0 * scale, 3),
+            "waitcnt_lgkmcnt0_count": lgkmcnt0,
+            "waitcnt_lgkmcnt0_per_100": round(lgkmcnt0 * scale, 3),
+            "waitcnt_vmcnt_nonzero_count": vmcnt_nz,
+            "waitcnt_lgkmcnt_nonzero_count": lgkmcnt_nz,
+            "accvgpr_read_count": acc_read,
+            "accvgpr_write_count": acc_write,
+            "accvgpr_copy_count": acc_total,
+            "accvgpr_copy_per_100": round(acc_total * scale, 3),
+            "scratch_load_count": scratch_load,
+            "scratch_store_count": scratch_store,
+            "scratch_inst_count": scratch_total,
+            "mfma_count": mfma_count,
+            "mfma_per_100": round(mfma_count * scale, 3),
+            "buffer_load_count": buf_load,
+            "global_load_count": glob_load,
+            "mem_load_count": mem_loads,
+            "lds_read_count": lds_read,
+            "lds_write_count": lds_write,
+            "mfma_to_load_ratio": round(mfma_count / mem_loads, 3) if mem_loads > 0 else None,
+            "hot_loop_instructions": len(hot_indices),
+            "hot_loop_vmcnt0_count": hot_vmcnt0,
+            "hot_loop_lgkmcnt0_count": hot_lgkmcnt0,
+            "hot_loop_mfma_count": hot_mfma,
+            "hot_loop_mem_load_count": hot_loads,
+        }
+        if resource_map and name in resource_map:
+            kr = resource_map[name]
+            rec["vgpr_count"] = kr.vgpr_count
+            rec["agpr_count"] = kr.agpr_count
+            rec["total_vgpr_count"] = kr.total_vgpr_count
+            rec["sgpr_count"] = kr.sgpr_count
+            rec["lds_bytes"] = kr.lds_bytes
+            rec["scratch_size"] = kr.scratch_size
+            rec["cliff_headroom"] = compute_gfx90a_cliff_headroom(kr)
+        records.append(rec)
+    return records
+
+
+def _classify_disasm_family(name: str) -> str:
+    nl = name.lower()
+    if "gv7" in nl:
+        return "gv7"
+    if "gdn" in nl or "delta_net" in nl:
+        return "gdn"
+    if "mul_mat_vec_q" in nl or "mmvq" in nl:
+        return "mmvq"
+    if any(tok in nl for tok in ("mul_mat_q", "mmq", "q8_skinny", "q8sk", "q8mf", "q8pc")):
+        return "mmq"
+    if "flash_attn" in nl or "fattn" in nl:
+        return "fa"
+    return "other"
+
+
+def _run_disasm_audit_on_pairs(
+    pairs: list[tuple[KernelResource, str | None]],
+    *,
+    objdump_bin: str,
+    disasm_filter: str | None,
+    max_kernels: int,
+) -> dict[str, Any]:
+    rx = re.compile(disasm_filter) if disasm_filter else None
+    worst_by_name: dict[str, tuple[KernelResource, str]] = {}
+    for kr, co_path in pairs:
+        if co_path is None:
+            continue
+        if rx is not None and not rx.search(kr.name):
+            continue
+        prev = worst_by_name.get(kr.name)
+        if prev is None or _worst_case_rank(kr) > _worst_case_rank(prev[0]):
+            worst_by_name[kr.name] = (kr, co_path)
+
+    matched_total = len(worst_by_name)
+    ordered = sorted(
+        worst_by_name.values(),
+        key=lambda item: (
+            -item[0].scratch_size,
+            -item[0].total_vgpr_count,
+            -item[0].lds_bytes,
+            item[0].name,
+        ),
+    )
+    if max_kernels > 0 and len(ordered) > max_kernels:
+        buckets: dict[str, list[tuple[KernelResource, str]]] = {
+            fam: [] for fam in ("gv7", "mmq", "mmvq", "fa", "gdn", "other")
+        }
+        for item in ordered:
+            buckets[_classify_disasm_family(item[0].name)].append(item)
+        selected: list[tuple[KernelResource, str]] = []
+        while len(selected) < max_kernels:
+            progressed = False
+            for fam in ("gv7", "mmq", "mmvq", "fa", "gdn", "other"):
+                if buckets[fam]:
+                    selected.append(buckets[fam].pop(0))
+                    progressed = True
+                    if len(selected) >= max_kernels:
+                        break
+            if not progressed:
+                break
+        ordered = selected
+
+    by_co: dict[str, list[str]] = {}
+    res_map: dict[str, KernelResource] = {}
+    for kr, co_path in ordered:
+        by_co.setdefault(co_path, []).append(kr.name)
+        res_map[kr.name] = kr
+
+    audited: list[dict[str, Any]] = []
+    for co_path in sorted(by_co.keys()):
+        syms = sorted(by_co[co_path])
+        proc = subprocess.run(
+            [
+                objdump_bin,
+                "-d",
+                "--mcpu=gfx90a",
+                "--no-show-raw-insn",
+                f"--disassemble-symbols={','.join(syms)}",
+                co_path,
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout:
+            audited.extend(parse_gfx90a_disasm_text(proc.stdout, resource_map=res_map))
+
+    audited.sort(key=lambda r: r["name"])
+    return {
+        "mcpu": "gfx90a",
+        "read_only": True,
+        "disasm_filter": disasm_filter,
+        "matched_candidates": matched_total,
+        "audited_count": len(audited),
+        "summary": {
+            "total_instructions": sum(r["total_instructions"] for r in audited),
+            "total_vmcnt0": sum(r["waitcnt_vmcnt0_count"] for r in audited),
+            "total_lgkmcnt0": sum(r["waitcnt_lgkmcnt0_count"] for r in audited),
+            "total_accvgpr_copies": sum(r["accvgpr_copy_count"] for r in audited),
+            "total_scratch_insts": sum(r["scratch_inst_count"] for r in audited),
+            "total_mfma": sum(r["mfma_count"] for r in audited),
+            "kernels_with_scratch_insts": sum(1 for r in audited if r["scratch_inst_count"] > 0),
+            "kernels_with_accvgpr_copies": sum(1 for r in audited if r["accvgpr_copy_count"] > 0),
+        },
+        "kernels": audited,
+    }
+
+
+_X86_FUNC_HDR_RX = re.compile(r"^(?:[0-9a-fA-F]+\s+)?<([^>]+)>:\s*$")
+_X86_BRANCH_RX = re.compile(r"^j[a-z]+$")
+_X86_BRANCH_OFF_RX = re.compile(r"<([^+>]+)(?:\+0x([0-9a-fA-F]+))?>")
+_X86_SKIP_FOR_MCA_PREFIXES = ("j", "call", "ret", "endbr", "nop", "int3", "ud2", "bnd")
+_X86_FMA_RX = re.compile(r"^v?fn?(?:madd|msub|maddsub|msubadd)")
+_X86_VNNI_RX = re.compile(r"^vpdp(?:busd|busds|wssd|wssds|buud|bsud)")
+_X86_SHUFFLE_RX = re.compile(
+    r"^v(?:perm|pshuf|shuf|palignr|punpck|extract|insert|pbroadcast|broadcast)"
+)
+_X86_STACK_MEM_RX = re.compile(r"\(%r(?:sp|bp)\)")
+
+
+def extract_x86_hot_loop_and_stats(asm_text: str) -> dict[str, Any]:
+    """Parse x86-64 disassembly, compute static AVX-512/ZMM mix, and extract hot inner loop."""
+    inst_lines: list[tuple[str, str, str, bool]] = []
+    # Each entry: (clean_inst_for_mca, mnemonic, full_operands, is_ctrl)
+    sym_name: str | None = None
+    offsets_by_idx: dict[int, int] = {}
+    backward_ranges: list[tuple[int, int]] = []
+    # Track symbol-relative offsets if objdump prints <sym+0xOFF> or leading hex addr
+    cur_addrs: list[int | None] = []
+
+    for raw in asm_text.splitlines():
+        s = raw.strip()
+        if not s or s.startswith("Disassembly") or s.startswith("/") or s.startswith("file format"):
+            continue
+        m_fn = _X86_FUNC_HDR_RX.match(s)
+        if m_fn:
+            if sym_name is None:
+                sym_name = m_fn.group(1)
+            continue
+
+        code = s.split("#", 1)[0].strip()
+        addr: int | None = None
+        m_addr = re.match(r"^([0-9a-fA-F]+):\s+(.*)$", code)
+        if m_addr:
+            addr = int(m_addr.group(1), 16)
+            code = m_addr.group(2).strip()
+        if not code:
+            continue
+        parts = code.split(None, 1)
+        mnem = parts[0].lower()
+        ops = parts[1] if len(parts) > 1 else ""
+        is_ctrl = mnem.startswith(_X86_SKIP_FOR_MCA_PREFIXES)
+        idx = len(inst_lines)
+        inst_lines.append((code, mnem, ops, is_ctrl))
+        cur_addrs.append(addr)
+        if addr is not None:
+            offsets_by_idx[addr] = idx
+
+        if _X86_BRANCH_RX.match(mnem):
+            tgt_addr: int | None = None
+            m_hex = re.match(r"^(?:0x)?([0-9a-fA-F]+)\b", ops.strip())
+            if m_hex:
+                tgt_addr = int(m_hex.group(1), 16)
+            if tgt_addr is not None and addr is not None and tgt_addr < addr:
+                t_idx = offsets_by_idx.get(tgt_addr)
+                if t_idx is not None and 4 <= (idx - t_idx + 1) <= 200:
+                    backward_ranges.append((t_idx, idx))
+            elif sym_name:
+                m_off = _X86_BRANCH_OFF_RX.search(ops)
+                if m_off and m_off.group(1) == sym_name:
+                    # Estimate offset when leading addr absent (approx 4B/inst)
+                    off = int(m_off.group(2), 16) if m_off.group(2) else 0
+                    est_cur = idx * 4
+                    if off < est_cur:
+                        est_t = min(idx, max(0, off // 4))
+                        if 4 <= (idx - est_t + 1) <= 200:
+                            backward_ranges.append((est_t, idx))
+
+    total = len(inst_lines)
+    zmm_total = sum(1 for _, _, ops, _ in inst_lines if "%zmm" in ops)
+    ymm_total = sum(1 for _, _, ops, _ in inst_lines if "%ymm" in ops)
+    xmm_total = sum(1 for _, _, ops, _ in inst_lines if "%xmm" in ops)
+    fma_total = sum(1 for _, mnem, _, _ in inst_lines if _X86_FMA_RX.match(mnem))
+    vnni_total = sum(1 for _, mnem, _, _ in inst_lines if _X86_VNNI_RX.match(mnem))
+    shuf_total = sum(1 for _, mnem, _, _ in inst_lines if _X86_SHUFFLE_RX.match(mnem))
+
+    # Choose hottest loop window (highest ZMM/vector density)
+    best_slice: tuple[int, int] = (0, min(total, 64))
+    if backward_ranges:
+        def _score_range(rng: tuple[int, int]) -> tuple[int, int, int]:
+            a, b = rng
+            sub = inst_lines[a : b + 1]
+            z = sum(1 for _, _, ops, ic in sub if not ic and "%zmm" in ops)
+            v = sum(1 for _, _, ops, ic in sub if not ic and ("%zmm" in ops or "%ymm" in ops))
+            return (z, v, -(b - a))
+
+        a, b = max(backward_ranges, key=_score_range)
+        best_slice = (a, b + 1)
+    elif total > 64:
+        best_score = (-1, -1)
+        for start in range(0, total - 31, 16):
+            end = min(total, start + 64)
+            sub = inst_lines[start:end]
+            z = sum(1 for _, _, ops, ic in sub if not ic and "%zmm" in ops)
+            v = sum(1 for _, _, ops, ic in sub if not ic and ("%zmm" in ops or "%ymm" in ops))
+            if (z, v) > best_score:
+                best_score = (z, v)
+                best_slice = (start, end)
+
+    hot_entries = [
+        entry for entry in inst_lines[best_slice[0] : best_slice[1]] if not entry[3]
+    ]
+    if not hot_entries:
+        hot_entries = [entry for entry in inst_lines if not entry[3]][:64]
+
+    hot_asm_lines = [entry[0] for entry in hot_entries]
+    hot_zmm = sum(1 for _, _, ops, _ in hot_entries if "%zmm" in ops)
+    hot_fma = sum(1 for _, mnem, _, _ in hot_entries if _X86_FMA_RX.match(mnem))
+    hot_vnni = sum(1 for _, mnem, _, _ in hot_entries if _X86_VNNI_RX.match(mnem))
+    hot_shuf = sum(1 for _, mnem, _, _ in hot_entries if _X86_SHUFFLE_RX.match(mnem))
+    hot_spill = sum(
+        1
+        for _, mnem, ops, _ in hot_entries
+        if _X86_STACK_MEM_RX.search(ops) and mnem not in ("push", "pushq", "pop", "popq")
+    )
+
+    return {
+        "symbol": sym_name or "",
+        "total_instructions": total,
+        "zmm_instructions": zmm_total,
+        "zmm_share_pct": round(100.0 * zmm_total / total, 2) if total else 0.0,
+        "ymm_instructions": ymm_total,
+        "xmm_instructions": xmm_total,
+        "fma_instructions": fma_total,
+        "vnni_instructions": vnni_total,
+        "shuffle_perm_instructions": shuf_total,
+        "hot_loop_instructions": len(hot_entries),
+        "hot_loop_zmm_instructions": hot_zmm,
+        "hot_loop_fma_instructions": hot_fma,
+        "hot_loop_vnni_instructions": hot_vnni,
+        "hot_loop_shuffle_perm_instructions": hot_shuf,
+        "hot_loop_stack_spill_mem_ops": hot_spill,
+        "hot_loop_selection": "backward_branch" if backward_ranges else "peak_vector_window",
+        "hot_loop_asm": "\n".join(hot_asm_lines),
+    }
+
+
+def parse_llvm_mca_output(mca_text: str) -> dict[str, Any]:
+    """Parse `llvm-mca -mcpu=znver5` summary & per-port resource pressure output."""
+    scalars: dict[str, float | int | None] = {
+        "iterations": None,
+        "instructions": None,
+        "total_cycles": None,
+        "total_uops": None,
+        "dispatch_width": None,
+        "uops_per_cycle": None,
+        "ipc": None,
+        "block_rthroughput": None,
+    }
+    int_keys = {
+        "Iterations": "iterations",
+        "Instructions": "instructions",
+        "Total Cycles": "total_cycles",
+        "Total uOps": "total_uops",
+        "Dispatch Width": "dispatch_width",
+    }
+    float_keys = {
+        "uOps Per Cycle": "uops_per_cycle",
+        "IPC": "ipc",
+        "Block RThroughput": "block_rthroughput",
+    }
+
+    lines = mca_text.splitlines()
+    resources: dict[str, str] = {}
+    pressure_by_resource: dict[str, float] = {}
+    in_resources = False
+    in_iter_pressure = False
+    iter_cols: list[str] = []
+
+    res_rx = re.compile(r"^\[([^\]]+)\]\s+-\s+(\S+)")
+    for line in lines:
+        s = line.strip()
+        if ":" in s and not s.startswith("["):
+            k, v = s.split(":", 1)
+            k = k.strip()
+            v = v.strip()
+            if k in int_keys and v:
+                try:
+                    scalars[int_keys[k]] = int(v)
+                except ValueError:
+                    pass
+            elif k in float_keys and v:
+                try:
+                    scalars[float_keys[k]] = float(v)
+                except ValueError:
+                    pass
+
+        if s == "Resources:":
+            in_resources = True
+            in_iter_pressure = False
+            continue
+        if s == "Resource pressure per iteration:":
+            in_resources = False
+            in_iter_pressure = True
+            iter_cols = []
+            continue
+        if s.startswith("Resource pressure by instruction:"):
+            in_iter_pressure = False
+            in_resources = False
+            continue
+
+        if in_resources:
+            m = res_rx.match(s)
+            if m:
+                resources[m.group(1)] = m.group(2)
+        elif in_iter_pressure and s:
+            if not iter_cols and s.startswith("["):
+                iter_cols = re.findall(r"\[([^\]]+)\]", s)
+            elif iter_cols:
+                vals = s.split()
+                for col_id, raw_val in zip(iter_cols, vals):
+                    rname = resources.get(col_id, col_id)
+                    val = 0.0 if raw_val == "-" else float(raw_val)
+                    pressure_by_resource[rname] = round(
+                        pressure_by_resource.get(rname, 0.0) + val, 3
+                    )
+                in_iter_pressure = False
+
+    fp03 = round(
+        sum(pressure_by_resource.get(f"Zn4FP{i}", 0.0) for i in range(4)), 3
+    )
+    agu = round(
+        sum(pressure_by_resource.get(f"Zn4AGU{i}", 0.0) for i in range(3)), 3
+    )
+    alu = round(
+        sum(pressure_by_resource.get(f"Zn4ALU{i}", 0.0) for i in range(4)), 3
+    )
+    fp45 = round(pressure_by_resource.get("Zn4FP45", 0.0), 3)
+    lsu = round(
+        pressure_by_resource.get("Zn4LSU", 0.0)
+        + pressure_by_resource.get("Zn4Load", 0.0)
+        + pressure_by_resource.get("Zn4Store", 0.0),
+        3,
+    )
+
+    bottleneck_res = None
+    bottleneck_val = 0.0
+    for rname, val in sorted(pressure_by_resource.items()):
+        if val > bottleneck_val:
+            bottleneck_val = val
+            bottleneck_res = rname
+
+    return {
+        **scalars,
+        "port_pressure": {
+            "agu": agu,
+            "alu": alu,
+            "fp0_3": fp03,
+            "fp45": fp45,
+            "lsu": lsu,
+            "by_resource": dict(sorted(pressure_by_resource.items())),
+            "bottleneck_resource": bottleneck_res,
+            "bottleneck_cycles_per_iter": round(bottleneck_val, 3),
+        },
+    }
+
+
+def run_cpu_mca_audit(
+    cpu_lib_path: Path,
+    *,
+    symbol_filter: str | None = DEFAULT_CPU_MCA_FILTER,
+    max_symbols: int = 12,
+    cpu_objdump: str = DEFAULT_CPU_OBJDUMP,
+    llvm_mca: str = DEFAULT_LLVM_MCA,
+) -> dict[str, Any]:
+    """Run read-only Zen 5 `llvm-objdump` + `llvm-mca -mcpu=znver5` audit on `libggml-cpu.so`."""
+    if not cpu_lib_path.exists():
+        raise FileNotFoundError(f"CPU library not found: {cpu_lib_path}")
+
+    objdump_bin = _resolve_tool(cpu_objdump, ("llvm-objdump", "objdump"))
+    nm_bin = _resolve_tool("nm", ("llvm-nm",))
+    mca_bin: str | None
+    try:
+        mca_bin = _resolve_tool(llvm_mca, ("llvm-mca",))
+    except FileNotFoundError:
+        mca_bin = None
+
+    nm_proc = subprocess.run(
+        [nm_bin, "--defined-only", "-S", str(cpu_lib_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if nm_proc.returncode != 0:
+        raise RuntimeError(f"nm failed on {cpu_lib_path}: {nm_proc.stderr.strip()}")
+
+    rx = re.compile(symbol_filter) if symbol_filter else None
+    candidates: list[tuple[int, int, str]] = []
+    seen_syms: set[str] = set()
+    for line in nm_proc.stdout.splitlines():
+        parts = line.split()
+        if len(parts) < 4:
+            continue
+        _addr, sz_hex, sym_type, sym_name = parts[0], parts[1], parts[2], parts[3]
+        if sym_type not in ("T", "t") or sym_name.endswith(".cold"):
+            continue
+        if rx is not None and not rx.search(sym_name):
+            continue
+        if sym_name in seen_syms:
+            continue
+        seen_syms.add(sym_name)
+        try:
+            sz = int(sz_hex, 16)
+        except ValueError:
+            sz = 0
+        # Prioritize explicit AVX/ZMM/LUT/IQK kernels alongside larger hot functions
+        avx_prio = 1 if any(k in sym_name for k in ("lut_avx", "mxfp4", "iq3", "iq4", "q8_0", "iqk_fa", "gemm")) else 0
+        candidates.append((avx_prio, sz, sym_name))
+
+    candidates.sort(key=lambda item: (-item[0], -item[1], item[2]))
+    selected = candidates[:max_symbols] if max_symbols > 0 else candidates
+
+    use_llvm_objdump = "llvm-objdump" in os.path.basename(objdump_bin)
+    is_gnu_objdump = not use_llvm_objdump
+    symbols_out: list[dict[str, Any]] = []
+
+    for _prio, sym_sz, sym_name in selected:
+        if use_llvm_objdump:
+            cmd = [
+                objdump_bin,
+                "-d",
+                "--mcpu=znver5",
+                "--no-show-raw-insn",
+                "--no-leading-addr",
+                f"--disassemble-symbols={sym_name}",
+                str(cpu_lib_path),
+            ]
+        else:
+            cmd = [
+                objdump_bin,
+                "-d",
+                "--no-show-raw-insn",
+                f"--disassemble={sym_name}",
+                str(cpu_lib_path),
+            ]
+        d_proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        if d_proc.returncode != 0 or not d_proc.stdout:
+            continue
+        stats = extract_x86_hot_loop_and_stats(d_proc.stdout)
+        hot_asm = stats.pop("hot_loop_asm")
+        stats["symbol"] = sym_name
+        stats["symbol_size_bytes"] = sym_sz
+
+        if mca_bin is not None and hot_asm.strip():
+            mca_proc = subprocess.run(
+                [mca_bin, "-mcpu=znver5", "--iterations=100"],
+                input=hot_asm,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if mca_proc.returncode == 0 and mca_proc.stdout:
+                stats["mca"] = parse_llvm_mca_output(mca_proc.stdout)
+            else:
+                stats["mca"] = {
+                    "error": (mca_proc.stderr or "llvm-mca failed").strip()[:200]
+                }
+        else:
+            stats["mca"] = None
+        symbols_out.append(stats)
+
+    symbols_out.sort(key=lambda s: s["symbol"])
+    ipcs = [
+        s["mca"]["ipc"]
+        for s in symbols_out
+        if isinstance(s.get("mca"), dict) and s["mca"].get("ipc") is not None
+    ]
+    rthroughputs = [
+        s["mca"]["block_rthroughput"]
+        for s in symbols_out
+        if isinstance(s.get("mca"), dict)
+        and s["mca"].get("block_rthroughput") is not None
+    ]
+
+    return {
+        "mcpu": "znver5",
+        "read_only": True,
+        "cpu_library": str(cpu_lib_path),
+        "objdump_backend": "objdump" if is_gnu_objdump else "llvm-objdump",
+        "llvm_mca_available": mca_bin is not None,
+        "llvm_mca_binary": mca_bin,
+        "cpu_mca_filter": symbol_filter,
+        "matched_candidates": len(candidates),
+        "audited_count": len(symbols_out),
+        "summary": {
+            "zmm_enabled_symbols": sum(1 for s in symbols_out if s["zmm_instructions"] > 0),
+            "mean_ipc": round(sum(ipcs) / len(ipcs), 3) if ipcs else None,
+            "max_block_rthroughput": round(max(rthroughputs), 3) if rthroughputs else None,
+            "total_hot_loop_stack_spills": sum(
+                s["hot_loop_stack_spill_mem_ops"] for s in symbols_out
+            ),
+        },
+        "symbols": symbols_out,
+    }
+
+
 def build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         description=(
@@ -1478,39 +2422,142 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--objcopy", default=DEFAULT_OBJCOPY, help="Path to objcopy binary.")
     p.add_argument("--bundler", default=DEFAULT_BUNDLER, help="Path to clang-offload-bundler.")
     p.add_argument("--readelf", default=DEFAULT_READELF, help="Path to llvm-readelf.")
+    p.add_argument("--objdump", default=DEFAULT_OBJDUMP, help="Path to AMDGPU llvm-objdump.")
+    p.add_argument(
+        "--disasm-audit",
+        action="store_true",
+        help="Opt-in read-only gfx90a static disassembly audit (waitcnt/accvgpr/cliff headroom).",
+    )
+    p.add_argument(
+        "--disasm-filter",
+        default=DEFAULT_DISASM_FILTER,
+        help=f"Regex filter for --disasm-audit kernels (default: {DEFAULT_DISASM_FILTER}).",
+    )
+    p.add_argument(
+        "--disasm-max-kernels",
+        type=int,
+        default=40,
+        help="Max kernels to disassemble under --disasm-audit (0 = unlimited, default: 40).",
+    )
+    p.add_argument(
+        "--cpu-mca-audit",
+        type=Path,
+        default=None,
+        help="Opt-in read-only Zen 5 llvm-mca companion audit over libggml-cpu.so.",
+    )
+    p.add_argument(
+        "--cpu-mca-filter",
+        default=DEFAULT_CPU_MCA_FILTER,
+        help=f"Regex filter for --cpu-mca-audit symbols (default: {DEFAULT_CPU_MCA_FILTER}).",
+    )
+    p.add_argument(
+        "--cpu-mca-max-symbols",
+        type=int,
+        default=12,
+        help="Max CPU symbols to analyze under --cpu-mca-audit (0 = unlimited, default: 12).",
+    )
+    p.add_argument(
+        "--cpu-objdump",
+        default=DEFAULT_CPU_OBJDUMP,
+        help="Path to x86-64 llvm-objdump/objdump for --cpu-mca-audit.",
+    )
+    p.add_argument(
+        "--llvm-mca",
+        default=DEFAULT_LLVM_MCA,
+        help="Path to llvm-mca binary for --cpu-mca-audit.",
+    )
+    p.add_argument(
+        "--deterministic",
+        action="store_true",
+        help="Omit wall-clock elapsed_s from JSON payload for byte-identical deterministic hashes.",
+    )
     p.add_argument("--quiet", action="store_true", help="Suppress human-readable table output.")
     return p
+
+
+def _merge_disasm_audits(audits: list[dict[str, Any]], disasm_filter: str | None) -> dict[str, Any]:
+    by_name: dict[str, dict[str, Any]] = {}
+    matched_total = 0
+    for a in audits:
+        matched_total += a.get("matched_candidates", 0)
+        for k in a.get("kernels", []):
+            prev = by_name.get(k["name"])
+            if prev is None or k["total_instructions"] > prev["total_instructions"]:
+                by_name[k["name"]] = k
+    merged = sorted(by_name.values(), key=lambda r: r["name"])
+    return {
+        "mcpu": "gfx90a",
+        "read_only": True,
+        "disasm_filter": disasm_filter,
+        "matched_candidates": matched_total,
+        "audited_count": len(merged),
+        "summary": {
+            "total_instructions": sum(r["total_instructions"] for r in merged),
+            "total_vmcnt0": sum(r["waitcnt_vmcnt0_count"] for r in merged),
+            "total_lgkmcnt0": sum(r["waitcnt_lgkmcnt0_count"] for r in merged),
+            "total_accvgpr_copies": sum(r["accvgpr_copy_count"] for r in merged),
+            "total_scratch_insts": sum(r["scratch_inst_count"] for r in merged),
+            "total_mfma": sum(r["mfma_count"] for r in merged),
+            "kernels_with_scratch_insts": sum(1 for r in merged if r["scratch_inst_count"] > 0),
+            "kernels_with_accvgpr_copies": sum(1 for r in merged if r["accvgpr_copy_count"] > 0),
+        },
+        "kernels": merged,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
 
-    if not args.inputs and args.opt_yaml_dir is None:
-        parser.error("Provide at least one input binary or --opt-yaml-dir.")
+    if not args.inputs and args.opt_yaml_dir is None and args.cpu_mca_audit is None:
+        parser.error("Provide at least one input binary, --opt-yaml-dir, or --cpu-mca-audit.")
 
     t0 = time.perf_counter()
     raw_kernels: list[KernelResource] = []
     sources: list[str] = []
+    disasm_audits: list[dict[str, Any]] = []
+    cpu_mca_report: dict[str, Any] | None = None
+
+    effective_disasm_filter = args.disasm_filter
+    if args.filter_regex and args.disasm_audit:
+        effective_disasm_filter = (
+            f"(?=.*(?:{args.filter_regex}))(?:{args.disasm_filter})"
+            if args.disasm_filter
+            else args.filter_regex
+        )
 
     try:
         for inp in args.inputs:
             p = Path(inp)
             sources.append(str(p))
-            raw_kernels.extend(
-                extract_from_binary(
-                    p,
-                    target=args.target,
-                    objcopy=args.objcopy,
-                    bundler=args.bundler,
-                    readelf=args.readelf,
-                    workers=args.workers,
-                    scan_embedded_co=not args.no_scan_embedded_co,
-                )
+            ks, d_audit = _extract_from_binary_impl(
+                p,
+                target=args.target,
+                objcopy=args.objcopy,
+                bundler=args.bundler,
+                readelf=args.readelf,
+                workers=args.workers,
+                scan_embedded_co=not args.no_scan_embedded_co,
+                disasm_audit=args.disasm_audit,
+                disasm_filter=effective_disasm_filter,
+                disasm_max_kernels=args.disasm_max_kernels,
+                objdump=args.objdump,
             )
+            raw_kernels.extend(ks)
+            if d_audit is not None:
+                disasm_audits.append(d_audit)
         if args.opt_yaml_dir is not None:
             sources.append(str(args.opt_yaml_dir))
             raw_kernels.extend(extract_from_opt_yaml_path(args.opt_yaml_dir))
+        if args.cpu_mca_audit is not None:
+            sources.append(str(args.cpu_mca_audit))
+            cpu_mca_report = run_cpu_mca_audit(
+                args.cpu_mca_audit,
+                symbol_filter=args.cpu_mca_filter,
+                max_symbols=args.cpu_mca_max_symbols,
+                cpu_objdump=args.cpu_objdump,
+                llvm_mca=args.llvm_mca,
+            )
     except Exception as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return EXIT_ERROR
@@ -1544,13 +2591,25 @@ def main(argv: list[str] | None = None) -> int:
         "target": args.target,
         "inputs": sources,
         "filter": args.filter_regex,
-        "elapsed_s": round(elapsed_s, 4),
         "raw_kernel_entries": len(raw_kernels),
         "summary": summary,
         "kernels": [k.to_dict() for k in kernels],
     }
+    if not args.deterministic:
+        payload["elapsed_s"] = round(elapsed_s, 4)
     if gate_report is not None:
         payload["gate"] = gate_report.to_dict()
+    if args.disasm_audit:
+        payload["disasm_audit"] = _merge_disasm_audits(
+            disasm_audits, effective_disasm_filter
+        )
+    if cpu_mca_report is not None:
+        payload["cpu_mca_audit"] = cpu_mca_report
+
+    canonical_body = {k: v for k, v in payload.items() if k != "elapsed_s"}
+    payload["content_sha256"] = hashlib.sha256(
+        json.dumps(canonical_body, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
 
     if args.json_out:
         serialized = json.dumps(payload, indent=2)
@@ -1562,15 +2621,32 @@ def main(argv: list[str] | None = None) -> int:
             out_path.write_text(serialized + "\n", encoding="utf-8")
 
     if not args.quiet and args.json_out != "-":
-        print(
-            f"Extracted {summary['total_kernels']} unique kernels "
-            f"({len(raw_kernels)} entries) in {elapsed_s:.3f}s | "
-            f"agpr>0: {summary['nonzero_agpr']}, scratch>0: {summary['nonzero_scratch']}, "
-            f"vspill>0: {summary['nonzero_vgpr_spill']}, sspill>0: {summary['nonzero_sgpr_spill']}, "
-            f"dynstack: {summary['dynamic_stack']}"
-        )
+        if kernels or args.inputs or args.opt_yaml_dir is not None:
+            print(
+                f"Extracted {summary['total_kernels']} unique kernels "
+                f"({len(raw_kernels)} entries) in {elapsed_s:.3f}s | "
+                f"agpr>0: {summary['nonzero_agpr']}, scratch>0: {summary['nonzero_scratch']}, "
+                f"vspill>0: {summary['nonzero_vgpr_spill']}, sspill>0: {summary['nonzero_sgpr_spill']}, "
+                f"dynstack: {summary['dynamic_stack']}"
+            )
         if kernels:
             print(format_table(kernels, top=args.top, sort_key=args.sort))
+        if "disasm_audit" in payload:
+            da = payload["disasm_audit"]
+            ds = da["summary"]
+            print(
+                f"\nDISASM AUDIT (gfx90a): audited={da['audited_count']}/{da['matched_candidates']} | "
+                f"insts={ds['total_instructions']}, vmcnt(0)={ds['total_vmcnt0']}, "
+                f"lgkmcnt(0)={ds['total_lgkmcnt0']}, accvgpr_cp={ds['total_accvgpr_copies']}, "
+                f"scratch_insts={ds['total_scratch_insts']}, mfma={ds['total_mfma']}"
+            )
+        if cpu_mca_report is not None:
+            cs = cpu_mca_report["summary"]
+            print(
+                f"\nCPU MCA AUDIT (znver5): audited={cpu_mca_report['audited_count']}/{cpu_mca_report['matched_candidates']} | "
+                f"llvm_mca={cpu_mca_report['llvm_mca_available']}, zmm_syms={cs['zmm_enabled_symbols']}, "
+                f"mean_ipc={cs['mean_ipc']}, max_rthroughput={cs['max_block_rthroughput']}"
+            )
         if gate_report is not None:
             print()
             print(format_gate_report(gate_report))

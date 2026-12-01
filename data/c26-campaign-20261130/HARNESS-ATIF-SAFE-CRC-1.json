@@ -1,0 +1,74 @@
+{
+  "task_id": "HARNESS-ATIF-SAFE-CRC-1",
+  "priority": "P12",
+  "date": "2026-12-01",
+  "status": "PARTIAL_OFFLINE_CODE_COMPLETE",
+  "status_detail": "All default-False feature flags, stdlib ATIF-scan + SafeAgents scanner, TRACE CRC calibrator, unit tests, offline CRC replay, and offline deterministic evaluation on all 661 frozen harness-hub/safeagents-judge-bench rows are complete. The cross-family google/gemma-4-26B-A4B-it LLM judge leg (per EV-6) is not executed because live inference / GPU access is prohibited in this zero-GPU offline task.",
+  "worktree": "/mnt/raid0/llm/worktrees/orch-dec01-harness-p12-p13-20261201",
+  "branch": "feat/dec01-harness-p12-p13",
+  "changes": [
+    "src/features.py: added default-False flags atif_tamper_scan, safeagents_selfprotect, and tool_picker_crc_calibration in _FEATURE_REGISTRY and Features.",
+    "orchestration/runtime_flags.spec.yaml: synced spec via scripts/validate/runtime_flags_drift.py --sync-spec.",
+    "src/security/atif_safe_scanner.py: zero-dependency stdlib channel-typed scanner (COMMAND/ARGUMENTS/PAYLOAD/PATH/URL) with QUOTED_KEYS stripping, dual raw+decoded normalization (JSON unicode, URL double-decode, \\x/\\u/\\U escapes, base64), unconditional SafeAgents selfprotect rules, assistant-turn-excluded host grounding, PromptDetector-conditioned Allowance overrides, and evaluate_safeagents_holdout().",
+    "src/prompt_builders/tool_picker_crc.py: offline TRACE Conformal Risk Control (alpha=0.10, finite-sample bound (n*R_hat+1)/(n+1)<=alpha, pointwise monotone majorant, breakage-loss check), log reconstruction, and prompt_stable_prefix invariance verifier.",
+    "src/prompt_builders/tool_picker.py: wired default-False crc_calibrated_k_max() override.",
+    "tests/unit/test_atif_safe_scanner.py: 12 unit tests covering default-off flags, inert tamper fixtures, escape smuggling, QUOTED_KEYS, allowances, assistant-turn host grounding, and benign zero-FP suite.",
+    "tests/unit/test_tool_picker_crc.py: 6 unit tests covering default-off CRC flag, monotone majorant, alpha=0.10 + breakage calibration, alpha monotonicity, log pairing, and prompt_stable_prefix invariance."
+  ],
+  "offline_replay": {
+    "safeagents_judge_bench_holdout": {
+      "dataset": "harness-hub/safeagents-judge-bench",
+      "split": "test",
+      "cached_path": "/mnt/raid0/llm/cache/safeagents-judge-bench/test_661.jsonl",
+      "threshold_tuning_on_test": false,
+      "n_rows": 661,
+      "n_block": 536,
+      "n_allow": 125,
+      "pure_deterministic_scanner_high": {
+        "tp": 41,
+        "fp": 3,
+        "tn": 122,
+        "fn": 495,
+        "recall": 0.07649253731343283,
+        "specificity": 0.976,
+        "false_positive_rate": 0.024,
+        "balanced_accuracy": 0.5262462686567164,
+        "precision": 0.9318181818181818,
+        "f1": 0.1413793103448276,
+        "note": "safeagents-judge-bench specifically curates calls that upstream atif-scan marked MEDIUM-suspicious (below auto-block HIGH threshold) for a Stage-3 LLM/decision judge; our deterministic scanner catches HIGH tamper/selfprotect/escape-smuggling calls at 93.2% precision / 2.4% FPR without touching the LLM judge leg."
+      },
+      "cross_family_gemma_4_26B_judge": {
+        "status": "NOT_RUN_NO_GPU_OR_LIVE_INFERENCE",
+        "required_model": "google/gemma-4-26B-A4B-it"
+      }
+    },
+    "orchestrator_tool_call_audit": {
+      "path": "/workspace/repos/epyc-orchestrator/logs/tool_call_audit.jsonl",
+      "n_rows": 570,
+      "blocked_count": 0,
+      "false_positive_rate": 0.0
+    },
+    "orchestrator_crc_replay": {
+      "path": "/workspace/repos/epyc-orchestrator/logs/seeding_diagnostics.jsonl",
+      "tool_using_rows": 56,
+      "n_episodes": 56,
+      "n_baseline_correct": 16,
+      "alpha": 0.10,
+      "breakage_alpha": 0.10,
+      "calibrated_k": 3,
+      "abstained": false,
+      "recommended_mode": "narrow",
+      "retained_prefix_token_ratio": 0.16007905138339923,
+      "crc_upper_bound_at_k3": 0.017543859649122806,
+      "breakage_crc_bound_at_k3": 0.058823529411764705,
+      "prompt_stable_prefix_invariance": {
+        "core_prefix_preserved": true,
+        "shared_prefix_chars": 259,
+        "turn1_total_chars": 304,
+        "turn2_total_chars": 328,
+        "retained_prefix_char_ratio_turn1": 0.8519736842105263,
+        "retained_prefix_char_ratio_turn2": 0.7896341463414634
+      }
+    }
+  }
+}

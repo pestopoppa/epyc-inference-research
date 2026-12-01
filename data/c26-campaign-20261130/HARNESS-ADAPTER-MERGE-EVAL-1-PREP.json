@@ -1,0 +1,46 @@
+{
+  "task_id": "HARNESS-ADAPTER-MERGE-EVAL-1-PREP",
+  "priority": "P11",
+  "date": "2026-12-01",
+  "status": "READY_FOR_LIVE_EXECUTION_AFTER_ASSET_FETCH",
+  "prep_verdict": "PREP_COMPLETE_ZERO_GPU",
+  "script_path": "/workspace/repos/epyc-inference-research/scripts/benchmark/harness_adapter_merge_eval.py",
+  "test_path": "/workspace/repos/epyc-inference-research/tests/test_harness_adapter_merge_eval.py",
+  "local_inventory": {
+    "present": {
+      "Qwen3.8-27B-Q8_0.gguf": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf (28 GiB)",
+      "Qwen3.8-27B-DFlash2-Q8_0.gguf": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf (2.0 GiB)",
+      "convert_hf_to_gguf.py": "/mnt/raid0/llm/llama.cpp/convert_hf_to_gguf.py",
+      "llama_quantize": "/mnt/raid0/llm/llama.cpp/build/bin/llama-quantize",
+      "gguf_python_pkg": true
+    },
+    "missing_for_live_merge": {
+      "Qwen/Qwen3.8-27B_bf16_safetensors": "~54 GiB HF safetensors not on local disk",
+      "harness-hub/Qwen3.8-27B-super-adapter": "~1.91 GiB F32 LoRA (rev a7300a2a) not on local disk",
+      "harness-hub/Qwen3.8-27B-opencode-adapted": "~0.64 GiB BF16 LoRA not on local disk",
+      "python_peft_stack": "torch, transformers, peft, safetensors not installed in research/orchestrator venvs"
+    },
+    "disk_headroom": {
+      "mount": "/mnt/raid0/llm/models",
+      "free_gib": 235.98,
+      "estimated_sequential_peak_gib": 164.0,
+      "sufficient_sequential_headroom": true,
+      "note": "Sequential per-adapter cleanup fits in 235.98 GiB free; keeping both adapters BF16 intermediates simultaneously (~220+ GiB) would exceed safe headroom without worktree disk reclaim."
+    }
+  },
+  "enforced_gates": {
+    "runtime_lora_forbidden": true,
+    "export_lora_f16_forbidden": true,
+    "qualified_task_filter": "drops always-pass and always-fail pairs",
+    "stop_on_futility": {
+      "min_pass1_gain_pp": 5.0,
+      "max_dflash2_relative_drop": 0.15
+    }
+  },
+  "verification": {
+    "pytest_command": "taskset -c 1 /workspace/repos/epyc-inference-research/.venv/bin/pytest -q tests/test_harness_adapter_merge_eval.py",
+    "pytest_result": "5 passed in 0.04s",
+    "ruff_result": "All checks passed!",
+    "dry_run_exit_code": 0
+  }
+}

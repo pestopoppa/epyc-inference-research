@@ -712,3 +712,239 @@ def test_gate_fails_on_lds_occupancy_cliff_and_cli_exit_code(tmp_path: Path) -> 
     assert "REGRESSION GATE [FAIL]" in proc.stdout
     assert "occupancy_drop" in proc.stdout
 
+
+# ---------------------------------------------------------------------------
+# 3. P4 read-only gfx90a disassembly audit & Zen 5 llvm-mca companion tests
+# ---------------------------------------------------------------------------
+
+
+SYNTHETIC_GFX90A_DISASM = """\
+/mock/co0.o:\tfile format elf64-amdgpu
+
+Disassembly of section .text:
+
+00000000000a1000 <_ZL10gv7_kernelILi2EEvPKc>:
+\ts_load_dwordx4 s[0:3], s[4:5], 0x0                         // 0000000a1000: C0060002 00000000
+\ts_waitcnt lgkmcnt(0)                                       // 0000000a1008: BF8CC07F
+\tbuffer_load_dwordx4 v[0:3], v4, s[0:3], 0 offen            // 0000000a100C: E0501000 80000400
+\tglobal_load_dwordx4 v[4:7], v[8:9], off                    // 0000000a1014: DC548000 047F0008
+\ts_waitcnt vmcnt(1) lgkmcnt(1)                              // 0000000a101C: BF8C0171
+\tds_read_b128 v[10:13], v14                                 // 0000000a1020: D8FA0000 0A00000E
+\ts_waitcnt lgkmcnt(0)                                       // 0000000a1028: BF8CC07F
+\ts_waitcnt vmcnt(0)                                         // 0000000a102C: BF8C0F70
+\tv_accvgpr_write_b32 a0, v0                                 // 0000000a1030: D3D80000 00000100
+\tv_mfma_f32_16x16x16_f16 a[0:3], v[0:1], v[10:11], a[0:3]   // 0000000a1038: D3C40000 00000A00
+\tv_mfma_f32_16x16x16_f16 a[0:3], v[2:3], v[12:13], a[0:3]   // 0000000a1040: D3C40000 00000C02
+\tv_accvgpr_read_b32 v15, a0                                 // 0000000a1048: D3D9000F 00000000
+\tscratch_load_dword v16, off, s6                            // 0000000a1050: DC504000 10060000
+\tscratch_store_dword off, v16, s6                           // 0000000a1058: DC704000 00061000
+\ts_add_i32 s7, s7, 1                                        // 0000000a1060: 81078107
+\ts_cmp_lt_i32 s7, 16                                        // 0000000a1064: BF048007
+\ts_cbranch_scc1 65526                                       // 0000000a1068: BF85FFF6 <_ZL10gv7_kernelILi2EEvPKc+0x2c>
+\ts_endpgm                                                   // 0000000a106C: BF810000
+"""
+
+
+SYNTHETIC_X86_DISASM = """\
+/mock/libggml-cpu.so:\tfile format elf64-x86-64
+
+Disassembly of section .text:
+
+<_Z28gemm_q4_b32_8x8_q8_0_lut_avxI13block_mxfp4x8EviPfmPKvS3_iiDv4_x>:
+\tendbr64
+\tpushq\t%rbp
+\tmovq\t%rsp, %rbp
+1000:\tvmovdqu8\t(%rdi), %zmm0
+1006:\tvpermb\t%zmm1, %zmm0, %zmm2
+100c:\tvpdpbusd\t%zmm2, %zmm3, %zmm4
+1012:\tvfmadd231ps\t%zmm4, %zmm5, %zmm6
+1018:\tvmovups\t64(%rsp), %zmm7
+1020:\taddq\t$0x20, %rdi
+1024:\tdecq\t%rcx
+1027:\tjne\t1000 <_Z28gemm_q4_b32_8x8_q8_0_lut_avxI13block_mxfp4x8EviPfmPKvS3_iiDv4_x+0x10>
+\tpopq\t%rbp
+\tretq
+"""
+
+
+SYNTHETIC_LLVM_MCA_OUTPUT = """\
+Iterations:        100
+Instructions:      500
+Total Cycles:      225
+Total uOps:        600
+
+Dispatch Width:    6
+uOps Per Cycle:    2.67
+IPC:               2.22
+Block RThroughput: 2.25
+
+
+Instruction Info:
+[1]: #uOps
+
+Resources:
+[0]   - Zn4AGU0
+[1]   - Zn4AGU1
+[2]   - Zn4AGU2
+[3]   - Zn4ALU0
+[4]   - Zn4ALU1
+[5]   - Zn4ALU2
+[6]   - Zn4ALU3
+[7]   - Zn4BRU1
+[8]   - Zn4FP0
+[9]   - Zn4FP1
+[10]  - Zn4FP2
+[11]  - Zn4FP3
+[12.0] - Zn4FP45
+[12.1] - Zn4FP45
+[13]  - Zn4FPSt
+[14.0] - Zn4LSU
+[14.1] - Zn4LSU
+[14.2] - Zn4LSU
+[15.0] - Zn4Load
+[15.1] - Zn4Load
+[15.2] - Zn4Load
+[16.0] - Zn4Store
+[16.1] - Zn4Store
+
+
+Resource pressure per iteration:
+[0]    [1]    [2]    [3]    [4]    [5]    [6]    [7]    [8]    [9]    [10]   [11]   [12.0] [12.1] [13]   [14.0] [14.1] [14.2] [15.0] [15.1] [15.2] [16.0] [16.1]
+0.33   0.33   0.34   0.50   0.50    -      -      -     1.25   1.25   1.00   0.50   0.50   0.50    -     0.33   0.33   0.34   0.33   0.33   0.34    -      -
+
+Resource pressure by instruction:
+"""
+
+
+def test_gfx90a_cliff_headroom_and_disasm_parser() -> None:
+    kr = mod.KernelResource.build(
+        name="_ZL10gv7_kernelILi2EEvPKc",
+        vgpr_count=120,
+        agpr_count=0,
+        sgpr_count=44,
+        lds_bytes=17152,
+        max_flat_workgroup_size=256,
+    )
+    cliff = mod.compute_gfx90a_cliff_headroom(kr)
+    # 120 VGPRs -> 4 waves/SIMD (max 128 -> +8 headroom before drop to 3 waves)
+    assert cliff["vgpr_waves_per_simd"] == 4
+    assert cliff["vgpr_to_next_drop"] == 8
+    assert cliff["next_vgpr_drop_waves"] == 3
+    # 17152 B LDS -> 3 waves/SIMD (max 21504 B -> +4352 B headroom before drop to 2 waves)
+    assert cliff["lds_waves_per_simd"] == 3
+    assert cliff["lds_to_next_drop"] == 4352
+    assert cliff["next_lds_drop_waves"] == 2
+    assert cliff["occupancy_limiter"] == "lds"
+
+    recs = mod.parse_gfx90a_disasm_text(SYNTHETIC_GFX90A_DISASM, resource_map={kr.name: kr})
+    assert len(recs) == 1
+    r = recs[0]
+    assert r["family"] == "gv7"
+    assert r["total_instructions"] == 18
+    assert r["waitcnt_total"] == 4
+    assert r["waitcnt_vmcnt0_count"] == 1
+    assert r["waitcnt_lgkmcnt0_count"] == 2
+    assert r["waitcnt_vmcnt_nonzero_count"] == 1
+    assert r["waitcnt_lgkmcnt_nonzero_count"] == 1
+    assert r["waitcnt_vmcnt0_per_100"] == pytest.approx(5.556, abs=1e-3)
+    assert r["waitcnt_lgkmcnt0_per_100"] == pytest.approx(11.111, abs=1e-3)
+    assert r["accvgpr_read_count"] == 1
+    assert r["accvgpr_write_count"] == 1
+    assert r["accvgpr_copy_count"] == 2
+    assert r["scratch_load_count"] == 1
+    assert r["scratch_store_count"] == 1
+    assert r["scratch_inst_count"] == 2
+    assert r["mfma_count"] == 2
+    assert r["buffer_load_count"] == 1
+    assert r["global_load_count"] == 1
+    assert r["mem_load_count"] == 2
+    assert r["lds_read_count"] == 1
+    assert r["mfma_to_load_ratio"] == pytest.approx(1.0)
+    # Backward branch +0x2c (0x102c) -> 0x1068 covers 10 instructions including vmcnt(0), 2x MFMA
+    assert r["hot_loop_instructions"] == 10
+    assert r["hot_loop_vmcnt0_count"] == 1
+    assert r["hot_loop_mfma_count"] == 2
+    assert r["cliff_headroom"] == cliff
+
+
+def test_x86_hot_loop_and_llvm_mca_parser() -> None:
+    stats = mod.extract_x86_hot_loop_and_stats(SYNTHETIC_X86_DISASM)
+    assert stats["hot_loop_selection"] == "backward_branch"
+    assert stats["total_instructions"] == 13
+    assert stats["zmm_instructions"] == 5
+    assert stats["zmm_share_pct"] == pytest.approx(100.0 * 5 / 13, abs=0.05)
+    assert stats["fma_instructions"] == 1
+    assert stats["vnni_instructions"] == 1
+    assert stats["shuffle_perm_instructions"] == 1
+    assert stats["hot_loop_stack_spill_mem_ops"] == 1
+    assert "vfmadd231ps" in stats["hot_loop_asm"]
+    assert "jne" not in stats["hot_loop_asm"]
+
+    mca = mod.parse_llvm_mca_output(SYNTHETIC_LLVM_MCA_OUTPUT)
+    assert mca["iterations"] == 100
+    assert mca["ipc"] == pytest.approx(2.22)
+    assert mca["block_rthroughput"] == pytest.approx(2.25)
+    assert mca["port_pressure"]["fp0_3"] == pytest.approx(4.0)
+    assert mca["port_pressure"]["fp45"] == pytest.approx(1.0)
+    assert mca["port_pressure"]["agu"] == pytest.approx(1.0)
+    assert mca["port_pressure"]["lsu"] == pytest.approx(2.0)
+    assert mca["port_pressure"]["bottleneck_resource"] in ("Zn4FP0", "Zn4FP1")
+    assert mca["port_pressure"]["bottleneck_cycles_per_iter"] == pytest.approx(1.25)
+
+
+def test_cpu_mca_audit_degrades_gracefully_when_llvm_mca_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_so = tmp_path / "libggml-cpu.so"
+    fake_so.write_bytes(b"\x7fELF")
+
+    def _fake_resolve(configured: str, fallbacks: tuple[str, ...]) -> str:
+        if "llvm-mca" in configured or "llvm-mca" in fallbacks:
+            raise FileNotFoundError("llvm-mca missing")
+        if "nm" in configured or "nm" in fallbacks:
+            return "/usr/bin/nm"
+        return "/usr/bin/objdump"
+
+    class _Proc:
+        def __init__(self, returncode: int, stdout: str, stderr: str = "") -> None:
+            self.returncode = returncode
+            self.stdout = stdout
+            self.stderr = stderr
+
+    def _fake_run(cmd: list[str], **kwargs: object) -> _Proc:
+        if "nm" in cmd[0]:
+            return _Proc(
+                0,
+                "00000000000a1000 00000000000a0080 T _Z28gemm_q4_b32_8x8_q8_0_lut_avxI13block_mxfp4x8EviPfmPKvS3_iiDv4_x\n",
+            )
+        return _Proc(0, SYNTHETIC_X86_DISASM)
+
+    monkeypatch.setattr(mod, "_resolve_tool", _fake_resolve)
+    monkeypatch.setattr(mod.subprocess, "run", _fake_run)
+
+    report = mod.run_cpu_mca_audit(fake_so)
+    assert report["llvm_mca_available"] is False
+    assert report["audited_count"] == 1
+    assert report["symbols"][0]["zmm_instructions"] == 5
+    assert report["symbols"][0]["mca"] is None
+
+
+def test_deterministic_json_output_hash_matches(tmp_path: Path) -> None:
+    yaml_dir = tmp_path / "yaml"
+    yaml_dir.mkdir()
+    (yaml_dir / "tu.opt.yaml").write_text(
+        _make_opt_yaml(func="_Z9det_checkPf", sgpr=32, vgpr=64, occ=8),
+        encoding="utf-8",
+    )
+    out1 = tmp_path / "r1.json"
+    out2 = tmp_path / "r2.json"
+    assert mod.main(["--opt-yaml-dir", str(yaml_dir), "--deterministic", "--json-out", str(out1), "--quiet"]) == 0
+    assert mod.main(["--opt-yaml-dir", str(yaml_dir), "--deterministic", "--json-out", str(out2), "--quiet"]) == 0
+    b1 = out1.read_bytes()
+    b2 = out2.read_bytes()
+    assert b1 == b2
+    p1 = json.loads(b1.decode("utf-8"))
+    assert "elapsed_s" not in p1
+    assert len(p1["content_sha256"]) == 64
+
+
