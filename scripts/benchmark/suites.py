@@ -61,6 +61,7 @@ class Suite:
     description: str
     questions: list[Question]
     inference_params: dict[str, Any]
+    suite_metadata: dict[str, Any] = field(default_factory=dict)
 
 
 def _iter_prompt_items(prompts: Any) -> Iterator[tuple[str, dict[str, Any]]]:
@@ -175,8 +176,9 @@ def _load_adapter_suite(name: str) -> Optional[Suite]:
     if adapter is None:
         return None
 
+    raw_items = list(adapter.extract_all())
     questions = []
-    for item in adapter.extract_all():
+    for item in raw_items:
         qid = str(item.get("id") or f"{name}_{len(questions):04d}")
         questions.append(
             Question(
@@ -203,6 +205,9 @@ def _load_adapter_suite(name: str) -> Optional[Suite]:
     # M-12 B3: adapters may pin their own generation parameters. Anything they do not pin
     # falls through to get_inference_params' defaults, which the harness records per row.
     inference_params = dict(getattr(adapter, "inference_params", None) or {})
+    suite_metadata: dict[str, Any] = {}
+    if hasattr(adapter, "build_receipt_context"):
+        suite_metadata = adapter.build_receipt_context(raw_items)
     return Suite(
         name=name,
         version=1,
@@ -210,6 +215,7 @@ def _load_adapter_suite(name: str) -> Optional[Suite]:
         description=f"{name} dataset adapter suite",
         questions=questions,
         inference_params=inference_params,
+        suite_metadata=suite_metadata,
     )
 
 

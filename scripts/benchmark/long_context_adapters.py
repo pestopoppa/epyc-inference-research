@@ -537,6 +537,8 @@ BEAM_RETRIEVED_HEADER = (
     "The following are excerpts retrieved from the history of your conversation with "
     "the user.\n\n")
 BEAM_NO_EXCERPTS = "(no excerpts retrieved)"
+BEAM_CANONICAL_READER_INSTRUCTION = "---\n\nUser: {question}\nclosed_book=false"
+BEAM_CLOSED_BOOK_ENV = "BEAM_CLOSED_BOOK"
 
 
 def beam_context_kind_of_prompt(prompt: str) -> str:
@@ -846,6 +848,54 @@ class BEAMAdapter(BaseAdapter):
         if self.context_mode in (BEAM_CONTEXT_FULL, BEAM_CONTEXT_PROFILE):
             return None
         return getattr(self._retriever, "name", None) or "injected"
+
+    @staticmethod
+    def canonical_prompt_sha256(*, closed_book: bool = False) -> str:
+        """Deterministic SHA-256 of the shared BEAM reader turn/instruction template."""
+        template = (
+            BEAM_CANONICAL_READER_INSTRUCTION
+            if not closed_book
+            else "---\n\nUser: {question}\nclosed_book=true"
+        )
+        return hashlib.sha256(template.encode("utf-8")).hexdigest()
+
+    def build_receipt_context(self, items: list[dict] | None = None) -> dict[str, Any]:
+        """Collect dataset, ingest, and prompt-contract metadata for ``beam_run_receipt.json``."""
+        from beam_prerun_checklist import (
+            compute_required_min_max_tokens_by_ability,
+            sha256_file,
+        )
+
+        self._ensure_loaded()
+        parquet = self._parquet_files()
+        ds_path = parquet[0] if parquet else self._data_dir
+        ds_sha = sha256_file(parquet[0]) if parquet and parquet[0].is_file() else None
+        roles_seen = sorted(
+            {
+                role
+                for manifest in self._ingest_manifest.values()
+                for role in (manifest.get("role_counts") or {})
+                if role and role != "(empty)"
+            }
+        )
+        # Keep standard ["user", "assistant", ...] ordering when both are present.
+        ordered_roles = [r for r in ("user", "assistant") if r in roles_seen] + [
+            r for r in roles_seen if r not in ("user", "assistant")
+        ]
+        closed_book = os.environ.get(BEAM_CLOSED_BOOK_ENV, "").strip() in ("1", "true", "True")
+        return {
+            "arm": self.context_mode,
+            "split": self._split,
+            "beam_source": self.source_kind,
+            "ingest_roles": ordered_roles,
+            "chunking": CHUNKING,
+            "retrieval_budget": int(self._retrieval_top_k),
+            "dataset_path": str(ds_path),
+            "dataset_sha256": ds_sha,
+            "closed_book": closed_book,
+            "prompt_sha256": self.canonical_prompt_sha256(closed_book=closed_book),
+            "required_min_max_tokens_by_ability": compute_required_min_max_tokens_by_ability(items),
+        }
 
     def provenance(self, conversation_id: str | None = None) -> dict:
         record = {

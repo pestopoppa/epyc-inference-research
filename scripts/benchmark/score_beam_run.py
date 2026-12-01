@@ -136,6 +136,8 @@ def main() -> int:
     parser.add_argument("--check-dataset", action="store_true",
                         help="Check every record against the local BEAM dataset")
     parser.add_argument("--data-dir", type=Path, default=None)
+    parser.add_argument("--receipt-json", type=Path, default=None,
+                        help="Optional beam_run_receipt.json to propagate alongside --out-json")
     belief = parser.add_argument_group("belief kernel (SC68)")
     belief.add_argument("--belief-measurements", action="store_true",
                         help="Write belief_measurements.jsonl beside --out-json")
@@ -162,6 +164,16 @@ def main() -> int:
     if args.out_json:
         args.out_json.parent.mkdir(parents=True, exist_ok=True)
         args.out_json.write_text(json.dumps(scored, indent=2) + "\n")
+        receipt_src = args.receipt_json or (args.judged.parent / "beam_run_receipt.json")
+        if receipt_src.is_file():
+            receipt_obj = json.loads(receipt_src.read_text(encoding="utf-8"))
+            if scored["summary"].get("judge_model"):
+                receipt_obj["judge_model"] = scored["summary"]["judge_model"]
+            if scored["summary"].get("fold"):
+                receipt_obj["eval_fold"] = scored["summary"]["fold"]
+            (args.out_json.parent / "beam_run_receipt.json").write_text(
+                json.dumps(receipt_obj, indent=2) + "\n", encoding="utf-8"
+            )
 
     if args.belief_measurements:
         if not args.out_json:

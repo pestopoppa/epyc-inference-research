@@ -1180,6 +1180,61 @@ def _run_speed_question(
 PINNED_GENERATION_SUITES = frozenset({"tulving_episodic", "beam"})
 
 
+def maybe_write_beam_run_receipt(
+    results_manager: ResultsManager,
+    run_id: str,
+    role: str,
+    model_path: str,
+    suite,
+    params: dict,
+    *,
+    judge_model: Optional[str] = None,
+) -> Optional[Path]:
+    """Emit ``beam_run_receipt.json`` into the run directory for M-12c BEAM runs."""
+    if getattr(suite, "name", None) != "beam":
+        return None
+    meta = dict(getattr(suite, "suite_metadata", None) or {})
+    if not meta:
+        return None
+    from beam_prerun_checklist import write_beam_run_receipt
+
+    reader_model = (
+        os.environ.get("READER_MODEL")
+        or (Path(model_path).stem if model_path else role)
+    )
+    resolved_judge = (
+        judge_model
+        or os.environ.get("BEAM_JUDGE_MODEL")
+        or os.environ.get("JUDGE_MODEL")
+        or None
+    )
+    return write_beam_run_receipt(
+        results_manager.get_run_dir(run_id),
+        arm=str(meta.get("arm") or "full"),
+        reader_model=str(reader_model),
+        judge_model=resolved_judge,
+        max_tokens=int(params.get("max_tokens", 2048)),
+        prompt_sha256=str(meta["prompt_sha256"]),
+        closed_book=bool(meta.get("closed_book", False)),
+        ingest_roles=list(meta.get("ingest_roles") or []),
+        chunking=str(meta.get("chunking") or "pair_chunk"),
+        retrieval_budget=int(meta.get("retrieval_budget", 10)),
+        dataset_path=str(meta["dataset_path"]),
+        dataset_sha256=meta.get("dataset_sha256"),
+        eval_fold="beam_macro",
+        temperature=float(params.get("temperature", 0.0)),
+        enable_thinking=params.get("enable_thinking"),
+        required_min_max_tokens_by_ability=meta.get("required_min_max_tokens_by_ability"),
+        extra={
+            "run_id": run_id,
+            "model_role": role,
+            "model_path": model_path,
+            "split": meta.get("split"),
+            "beam_source": meta.get("beam_source"),
+        },
+    )
+
+
 def _run_quality_question(
     executor: Executor,
     results_manager: ResultsManager,
@@ -1784,6 +1839,11 @@ def run_benchmark(
 
                 suite = sdata["suite"]
                 params = sdata["params"]
+
+                if not dry_run:
+                    maybe_write_beam_run_receipt(
+                        results_manager, run_id, role, model_path, suite, params
+                    )
 
                 for question in suite.questions:
                     stats["total"] += 1

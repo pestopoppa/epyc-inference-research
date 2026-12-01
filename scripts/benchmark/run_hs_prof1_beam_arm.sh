@@ -93,6 +93,9 @@ if not (isinstance(r, dict) and r.get("beam")):
 print("beam rows:", len(r["beam"]))
 PYEOF
     printf '%s\n' "$result" > "$OUT_DIR/arm_${arm}.result.path"
+    if [[ -f "$RESULTS_ROOT/runs/$run_id/beam_run_receipt.json" ]]; then
+      cp "$RESULTS_ROOT/runs/$run_id/beam_run_receipt.json" "$OUT_DIR/receipt_${arm}.json"
+    fi
     log "arm $arm -> $result"
   done
   log "reader phase done. NEXT (launcher step): stop the reader (captured pid), start the judge, then PHASE=judge."
@@ -197,7 +200,9 @@ PYEOF
   for arm in "${ARMS[@]}"; do
     proof
     "$PY" judge_beam_run.py "$(cat "$OUT_DIR/arm_${arm}.result.path")" --out-json "$OUT_DIR/judged_${arm}.json" "${JARGS[@]}"
-    "$PY" score_beam_run.py "$OUT_DIR/judged_${arm}.json" --out-json "$OUT_DIR/scored_${arm}.json" --check-dataset
+    SARGS=(--out-json "$OUT_DIR/scored_${arm}.json" --check-dataset)
+    [[ ! -f "$OUT_DIR/receipt_${arm}.json" ]] || SARGS+=(--receipt-json "$OUT_DIR/receipt_${arm}.json")
+    "$PY" score_beam_run.py "$OUT_DIR/judged_${arm}.json" "${SARGS[@]}"
   done
   "$PY" hs_prof1_profile_arms.py table --out-dir "$OUT_DIR" --out "$OUT_DIR/table.json" "${TARGS[@]}"
   log "judge phase done: $OUT_DIR/table.json"
