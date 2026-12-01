@@ -1,0 +1,827 @@
+{
+  "schema": "epyc.td32_post_e18_omega_sweep.v1",
+  "task_id": "TD-32",
+  "handoff_ref": "handoffs/active/routing-program.md:46-58",
+  "generated_at_utc": "2026-12-01T15:03:00.038120+00:00",
+  "execution_constraints": {
+    "zero_gpu_touches": true,
+    "zero_live_inference": true,
+    "sqlite_read_only_uri": true,
+    "eras_strictly_separated": true
+  },
+  "verdict": "STOP_FUTILITY_INSUFFICIENT_POST_E18_ROWS",
+  "omega_perf_grid": [
+    0.0,
+    0.25,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "minimum_post_e18_rows_gate": 50,
+  "active_lineup_roles_count": 11,
+  "active_lineup_roles": [
+    "architect_critic",
+    "architect_general",
+    "coder_escalation",
+    "frontdoor",
+    "ingest_long_context",
+    "toolrunner",
+    "vision_escalation",
+    "worker_general",
+    "worker_math",
+    "worker_summarize",
+    "worker_vision"
+  ],
+  "rtg_dur_1_baselines_summary": {
+    "candidate_protocol_id": "RTG09-DURATION-BASELINE-v2",
+    "candidate_models_covered": [
+      "qwen3.6-35b-a3b-mtp-q8_0"
+    ],
+    "candidate_roles_covered": [
+      "frontdoor"
+    ],
+    "legacy_protocol_id": "RTG09-DURATION-BASELINE-v1",
+    "legacy_roles_count": 10
+  },
+  "episodic_db_audit": {
+    "db_path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/repl_memory/sessions/episodic.db",
+    "read_only_uri": true,
+    "e18_boundary_utc": "2026-09-24T10:02:39Z",
+    "post_0723_lineup_boundary_utc": "2026-07-23T10:39:40Z",
+    "total_rows_all_tables": 745433,
+    "memories_table_rows": 64515,
+    "legacy_appendonly_table_rows": 680918,
+    "legacy_appendonly_max_ts": "2026-07-23T00:00:49.910743+00:00",
+    "pre_e18_excluded_rows_all_tables": 745310,
+    "pre_e18_excluded_memories_rows": 64392,
+    "pre_e18_excluded_routing_rows_all_tables": 739083,
+    "pre_e18_excluded_routing_memories_rows": 62624,
+    "post_e18_memories_rows_total": 123,
+    "post_e18_memories_by_action_type": {
+      "escalation": 1,
+      "exploration": 56,
+      "persona": 21,
+      "plan_review": 1,
+      "routing": 44
+    },
+    "post_e18_excluded_nonlineup_routing_rows": 0,
+    "post_e18_qualifying_routing_rows": 44,
+    "post_e18_qualifying_action_counts": {
+      "architect_critic": 1,
+      "frontdoor": 26,
+      "frontdoor:direct": 6,
+      "frontdoor:repl": 11
+    },
+    "post_e18_qualifying_rows_sample": [
+      {
+        "id": "582fefc6-86d9-4567-bd07-4b09715d589f",
+        "action": "frontdoor",
+        "base_role": "frontdoor",
+        "q_value": 0.941297,
+        "created_at": "2026-09-24T10:13:52.740411+00:00",
+        "updated_at": "2026-09-24T19:48:06.344641+00:00",
+        "outcome": "success"
+      },
+      {
+        "id": "be8593b9-5dd6-4242-98c2-46b5bbe1f4bb",
+        "action": "frontdoor",
+        "base_role": "frontdoor",
+        "q_value": 0.999983,
+        "created_at": "2026-09-24T11:52:57.777767+00:00",
+        "updated_at": "2026-09-25T00:00:05.213579+00:00",
+        "outcome": "success"
+      },
+      {
+        "id": "b8cf5027-7502-4da2-8bb9-d8fd56b48342",
+        "action": "frontdoor",
+        "base_role": "frontdoor",
+        "q_value": 0.645814,
+        "created_at": "2026-09-24T12:48:01.292880+00:00",
+        "updated_at": "2026-09-25T00:00:04.909992+00:00",
+        "outcome": "success"
+      },
+      {
+        "id": "dca62817-1f83-46f0-93aa-eb8937cdc9c3",
+        "action": "frontdoor",
+        "base_role": "frontdoor",
+        "q_value": 0.999995,
+        "created_at": "2026-10-01T03:06:52.391943+00:00",
+        "updated_at": "2026-10-01T03:08:33.206185+00:00",
+        "outcome": "success"
+      },
+      {
+        "id": "e4967f3a-78f8-43ea-9b87-7a86d71978e6",
+        "action": "frontdoor",
+        "base_role": "frontdoor",
+        "q_value": 0.999983,
+        "created_at": "2026-10-01T03:06:53.023628+00:00",
+        "updated_at": "2026-10-01T13:06:03.139589+00:00",
+        "outcome": "success"
+      }
+    ]
+  },
+  "progress_log_audit": {
+    "post_e18_routing_decision_events": 77,
+    "post_e18_eligible_decisions": 42,
+    "pre_e18_post0723_routing_decision_events": 10938,
+    "pre_e18_post0723_eligible_decisions": 7217
+  },
+  "post_e18_sweep": {
+    "executed": false,
+    "reason": "post_e18_qualifying_routing_rows=44 < minimum_threshold=50 (progress log post-E18 eligible=42); stop-on-futility triggered per routing-program.md:47",
+    "qualifying_rows": 44,
+    "minimum_threshold": 50,
+    "sweeps": [],
+    "pareto_frontier": []
+  },
+  "synthetic_control": {
+    "purpose": "Validate omega_perf sweep & RTG-DUR-1 duration-cost math cleanly off-DB.",
+    "n_synthetic_decisions": 60,
+    "cost_lambda_duration": 0.2,
+    "rtg_dur_1_frontdoor_anchor_s": {
+      "p50_s": 2.017,
+      "p90_s": 13.28
+    },
+    "sweeps": [
+      {
+        "omega_perf": 0.0,
+        "omega_cost": 1.0,
+        "tau": 1.0,
+        "eligible_decisions": 60,
+        "mean_q": 0.766667,
+        "mean_normalized_cost": 0.025071,
+        "mean_score": -0.010029,
+        "mean_margin": 0.2087,
+        "flip_rate_vs_baseline": 0.0,
+        "flip_rate_vs_chosen": 0.0,
+        "action_counts": {
+          "frontdoor": 60
+        },
+        "action_shares": {
+          "frontdoor": 1.0
+        },
+        "pareto_frontier": true
+      },
+      {
+        "omega_perf": 0.25,
+        "omega_cost": 0.75,
+        "tau": 1.0,
+        "eligible_decisions": 60,
+        "mean_q": 0.766667,
+        "mean_normalized_cost": 0.025071,
+        "mean_score": 0.375812,
+        "mean_margin": 0.114858,
+        "flip_rate_vs_baseline": 0.0,
+        "flip_rate_vs_chosen": 0.0,
+        "action_counts": {
+          "frontdoor": 60
+        },
+        "action_shares": {
+          "frontdoor": 1.0
+        },
+        "pareto_frontier": true
+      },
+      {
+        "omega_perf": 0.5,
+        "omega_cost": 0.5,
+        "tau": 1.0,
+        "eligible_decisions": 60,
+        "mean_q": 0.84,
+        "mean_normalized_cost": 0.351242,
+        "mean_score": 0.769752,
+        "mean_margin": 0.028842,
+        "flip_rate_vs_baseline": 0.333333,
+        "flip_rate_vs_chosen": 0.333333,
+        "action_counts": {
+          "architect_general": 20,
+          "frontdoor": 40
+        },
+        "action_shares": {
+          "architect_general": 0.333333,
+          "frontdoor": 0.666667
+        },
+        "pareto_frontier": true
+      },
+      {
+        "omega_perf": 0.75,
+        "omega_cost": 0.25,
+        "tau": 1.0,
+        "eligible_decisions": 60,
+        "mean_q": 0.906667,
+        "mean_normalized_cost": 0.829754,
+        "mean_score": 1.277025,
+        "mean_margin": 0.058731,
+        "flip_rate_vs_baseline": 1.0,
+        "flip_rate_vs_chosen": 1.0,
+        "action_counts": {
+          "architect_general": 40,
+          "coder_escalation": 20
+        },
+        "action_shares": {
+          "architect_general": 0.666667,
+          "coder_escalation": 0.333333
+        },
+        "pareto_frontier": true
+      },
+      {
+        "omega_perf": 1.0,
+        "omega_cost": 0.0,
+        "tau": 1.0,
+        "eligible_decisions": 60,
+        "mean_q": 0.916667,
+        "mean_normalized_cost": 1.0,
+        "mean_score": 1.833333,
+        "mean_margin": 0.133333,
+        "flip_rate_vs_baseline": 1.0,
+        "flip_rate_vs_chosen": 1.0,
+        "action_counts": {
+          "architect_general": 60
+        },
+        "action_shares": {
+          "architect_general": 1.0
+        },
+        "pareto_frontier": true
+      }
+    ],
+    "pareto_frontier": [
+      {
+        "omega_perf": 0.0,
+        "omega_cost": 1.0,
+        "tau": 1.0,
+        "eligible_decisions": 60,
+        "mean_q": 0.766667,
+        "mean_normalized_cost": 0.025071,
+        "mean_score": -0.010029,
+        "mean_margin": 0.2087,
+        "flip_rate_vs_baseline": 0.0,
+        "flip_rate_vs_chosen": 0.0,
+        "action_counts": {
+          "frontdoor": 60
+        },
+        "action_shares": {
+          "frontdoor": 1.0
+        },
+        "pareto_frontier": true
+      },
+      {
+        "omega_perf": 0.25,
+        "omega_cost": 0.75,
+        "tau": 1.0,
+        "eligible_decisions": 60,
+        "mean_q": 0.766667,
+        "mean_normalized_cost": 0.025071,
+        "mean_score": 0.375812,
+        "mean_margin": 0.114858,
+        "flip_rate_vs_baseline": 0.0,
+        "flip_rate_vs_chosen": 0.0,
+        "action_counts": {
+          "frontdoor": 60
+        },
+        "action_shares": {
+          "frontdoor": 1.0
+        },
+        "pareto_frontier": true
+      },
+      {
+        "omega_perf": 0.5,
+        "omega_cost": 0.5,
+        "tau": 1.0,
+        "eligible_decisions": 60,
+        "mean_q": 0.84,
+        "mean_normalized_cost": 0.351242,
+        "mean_score": 0.769752,
+        "mean_margin": 0.028842,
+        "flip_rate_vs_baseline": 0.333333,
+        "flip_rate_vs_chosen": 0.333333,
+        "action_counts": {
+          "architect_general": 20,
+          "frontdoor": 40
+        },
+        "action_shares": {
+          "architect_general": 0.333333,
+          "frontdoor": 0.666667
+        },
+        "pareto_frontier": true
+      },
+      {
+        "omega_perf": 0.75,
+        "omega_cost": 0.25,
+        "tau": 1.0,
+        "eligible_decisions": 60,
+        "mean_q": 0.906667,
+        "mean_normalized_cost": 0.829754,
+        "mean_score": 1.277025,
+        "mean_margin": 0.058731,
+        "flip_rate_vs_baseline": 1.0,
+        "flip_rate_vs_chosen": 1.0,
+        "action_counts": {
+          "architect_general": 40,
+          "coder_escalation": 20
+        },
+        "action_shares": {
+          "architect_general": 0.666667,
+          "coder_escalation": 0.333333
+        },
+        "pareto_frontier": true
+      },
+      {
+        "omega_perf": 1.0,
+        "omega_cost": 0.0,
+        "tau": 1.0,
+        "eligible_decisions": 60,
+        "mean_q": 0.916667,
+        "mean_normalized_cost": 1.0,
+        "mean_score": 1.833333,
+        "mean_margin": 0.133333,
+        "flip_rate_vs_baseline": 1.0,
+        "flip_rate_vs_chosen": 1.0,
+        "action_counts": {
+          "architect_general": 60
+        },
+        "action_shares": {
+          "architect_general": 1.0
+        },
+        "pareto_frontier": true
+      }
+    ]
+  },
+  "reference_controls_pre_e18": {
+    "era_quarantine": "E9..pre-E18 tokens/sec-only reward era (2026-07-23T10:39:40Z .. 2026-09-24T10:02:39Z); NEVER mixed with post-E18.",
+    "cost_lambda": 0.15,
+    "eligible_decisions": 7217,
+    "sweeps": [
+      {
+        "omega_perf": 0.0,
+        "omega_cost": 1.0,
+        "tau": 1.0,
+        "eligible_decisions": 7217,
+        "mean_q": 0.986141,
+        "mean_normalized_cost": 0.541278,
+        "mean_score": -0.162383,
+        "mean_margin": 0.010777,
+        "flip_rate_vs_baseline": 0.019953,
+        "flip_rate_vs_chosen": 0.026881,
+        "action_counts": {
+          "architect_general": 268,
+          "architect_general:direct": 1,
+          "coder_escalation": 349,
+          "coder_escalation:direct": 1,
+          "frontdoor": 5635,
+          "frontdoor:direct": 84,
+          "ingest_long_context": 187,
+          "plan_review:add": 37,
+          "plan_review:drop": 43,
+          "plan_review:ok": 5,
+          "plan_review:reroute": 1,
+          "toolrunner": 7,
+          "worker_general": 333,
+          "worker_math": 2,
+          "worker_vision": 264
+        },
+        "action_shares": {
+          "architect_general": 0.037135,
+          "architect_general:direct": 0.000139,
+          "coder_escalation": 0.048358,
+          "coder_escalation:direct": 0.000139,
+          "frontdoor": 0.780795,
+          "frontdoor:direct": 0.011639,
+          "ingest_long_context": 0.025911,
+          "plan_review:add": 0.005127,
+          "plan_review:drop": 0.005958,
+          "plan_review:ok": 0.000693,
+          "plan_review:reroute": 0.000139,
+          "toolrunner": 0.00097,
+          "worker_general": 0.046141,
+          "worker_math": 0.000277,
+          "worker_vision": 0.03658
+        },
+        "pareto_frontier": true
+      },
+      {
+        "omega_perf": 0.25,
+        "omega_cost": 0.75,
+        "tau": 1.0,
+        "eligible_decisions": 7217,
+        "mean_q": 0.993323,
+        "mean_normalized_cost": 0.547517,
+        "mean_score": 0.37347,
+        "mean_margin": 0.011737,
+        "flip_rate_vs_baseline": 0.003741,
+        "flip_rate_vs_chosen": 0.025357,
+        "action_counts": {
+          "architect_general": 316,
+          "architect_general:direct": 1,
+          "coder_escalation": 358,
+          "coder_escalation:direct": 1,
+          "frontdoor": 5529,
+          "frontdoor:direct": 84,
+          "ingest_long_context": 195,
+          "plan_review:add": 38,
+          "plan_review:drop": 40,
+          "plan_review:ok": 5,
+          "plan_review:reroute": 1,
+          "toolrunner": 32,
+          "worker_general": 344,
+          "worker_math": 1,
+          "worker_vision": 272
+        },
+        "action_shares": {
+          "architect_general": 0.043786,
+          "architect_general:direct": 0.000139,
+          "coder_escalation": 0.049605,
+          "coder_escalation:direct": 0.000139,
+          "frontdoor": 0.766108,
+          "frontdoor:direct": 0.011639,
+          "ingest_long_context": 0.02702,
+          "plan_review:add": 0.005265,
+          "plan_review:drop": 0.005542,
+          "plan_review:ok": 0.000693,
+          "plan_review:reroute": 0.000139,
+          "toolrunner": 0.004434,
+          "worker_general": 0.047665,
+          "worker_math": 0.000139,
+          "worker_vision": 0.037689
+        },
+        "pareto_frontier": true
+      },
+      {
+        "omega_perf": 0.5,
+        "omega_cost": 0.5,
+        "tau": 1.0,
+        "eligible_decisions": 7217,
+        "mean_q": 0.99369,
+        "mean_normalized_cost": 0.549069,
+        "mean_score": 0.91133,
+        "mean_margin": 0.013599,
+        "flip_rate_vs_baseline": 0.0,
+        "flip_rate_vs_chosen": 0.02217,
+        "action_counts": {
+          "architect_general": 317,
+          "architect_general:direct": 1,
+          "coder_escalation": 358,
+          "coder_escalation:direct": 1,
+          "frontdoor": 5502,
+          "frontdoor:direct": 84,
+          "ingest_long_context": 199,
+          "plan_review:add": 38,
+          "plan_review:drop": 40,
+          "plan_review:ok": 5,
+          "plan_review:reroute": 1,
+          "toolrunner": 37,
+          "worker_general": 352,
+          "worker_math": 1,
+          "worker_vision": 281
+        },
+        "action_shares": {
+          "architect_general": 0.043924,
+          "architect_general:direct": 0.000139,
+          "coder_escalation": 0.049605,
+          "coder_escalation:direct": 0.000139,
+          "frontdoor": 0.762367,
+          "frontdoor:direct": 0.011639,
+          "ingest_long_context": 0.027574,
+          "plan_review:add": 0.005265,
+          "plan_review:drop": 0.005542,
+          "plan_review:ok": 0.000693,
+          "plan_review:reroute": 0.000139,
+          "toolrunner": 0.005127,
+          "worker_general": 0.048774,
+          "worker_math": 0.000139,
+          "worker_vision": 0.038936
+        },
+        "pareto_frontier": true
+      },
+      {
+        "omega_perf": 0.75,
+        "omega_cost": 0.25,
+        "tau": 1.0,
+        "eligible_decisions": 7217,
+        "mean_q": 0.993943,
+        "mean_normalized_cost": 0.551507,
+        "mean_score": 1.449551,
+        "mean_margin": 0.015463,
+        "flip_rate_vs_baseline": 0.006097,
+        "flip_rate_vs_chosen": 0.028267,
+        "action_counts": {
+          "architect_general": 319,
+          "architect_general:direct": 1,
+          "coder_escalation": 359,
+          "coder_escalation:direct": 1,
+          "frontdoor": 5465,
+          "frontdoor:direct": 84,
+          "ingest_long_context": 208,
+          "plan_review:add": 38,
+          "plan_review:drop": 40,
+          "plan_review:ok": 5,
+          "plan_review:reroute": 1,
+          "toolrunner": 39,
+          "worker_general": 359,
+          "worker_math": 1,
+          "worker_vision": 297
+        },
+        "action_shares": {
+          "architect_general": 0.044201,
+          "architect_general:direct": 0.000139,
+          "coder_escalation": 0.049744,
+          "coder_escalation:direct": 0.000139,
+          "frontdoor": 0.75724,
+          "frontdoor:direct": 0.011639,
+          "ingest_long_context": 0.028821,
+          "plan_review:add": 0.005265,
+          "plan_review:drop": 0.005542,
+          "plan_review:ok": 0.000693,
+          "plan_review:reroute": 0.000139,
+          "toolrunner": 0.005404,
+          "worker_general": 0.049744,
+          "worker_math": 0.000139,
+          "worker_vision": 0.041153
+        },
+        "pareto_frontier": true
+      },
+      {
+        "omega_perf": 1.0,
+        "omega_cost": 0.0,
+        "tau": 1.0,
+        "eligible_decisions": 7217,
+        "mean_q": 0.994013,
+        "mean_normalized_cost": 0.559396,
+        "mean_score": 1.988025,
+        "mean_margin": 0.017121,
+        "flip_rate_vs_baseline": 0.025911,
+        "flip_rate_vs_chosen": 0.048081,
+        "action_counts": {
+          "architect_general": 329,
+          "architect_general:direct": 1,
+          "coder_escalation": 376,
+          "coder_escalation:direct": 1,
+          "frontdoor": 5360,
+          "frontdoor:direct": 84,
+          "ingest_long_context": 225,
+          "plan_review:add": 38,
+          "plan_review:drop": 43,
+          "plan_review:ok": 5,
+          "plan_review:reroute": 1,
+          "toolrunner": 39,
+          "worker_general": 382,
+          "worker_math": 1,
+          "worker_vision": 332
+        },
+        "action_shares": {
+          "architect_general": 0.045587,
+          "architect_general:direct": 0.000139,
+          "coder_escalation": 0.052099,
+          "coder_escalation:direct": 0.000139,
+          "frontdoor": 0.742691,
+          "frontdoor:direct": 0.011639,
+          "ingest_long_context": 0.031176,
+          "plan_review:add": 0.005265,
+          "plan_review:drop": 0.005958,
+          "plan_review:ok": 0.000693,
+          "plan_review:reroute": 0.000139,
+          "toolrunner": 0.005404,
+          "worker_general": 0.052931,
+          "worker_math": 0.000139,
+          "worker_vision": 0.046002
+        },
+        "pareto_frontier": true
+      }
+    ],
+    "pareto_frontier": [
+      {
+        "omega_perf": 0.0,
+        "omega_cost": 1.0,
+        "tau": 1.0,
+        "eligible_decisions": 7217,
+        "mean_q": 0.986141,
+        "mean_normalized_cost": 0.541278,
+        "mean_score": -0.162383,
+        "mean_margin": 0.010777,
+        "flip_rate_vs_baseline": 0.019953,
+        "flip_rate_vs_chosen": 0.026881,
+        "action_counts": {
+          "architect_general": 268,
+          "architect_general:direct": 1,
+          "coder_escalation": 349,
+          "coder_escalation:direct": 1,
+          "frontdoor": 5635,
+          "frontdoor:direct": 84,
+          "ingest_long_context": 187,
+          "plan_review:add": 37,
+          "plan_review:drop": 43,
+          "plan_review:ok": 5,
+          "plan_review:reroute": 1,
+          "toolrunner": 7,
+          "worker_general": 333,
+          "worker_math": 2,
+          "worker_vision": 264
+        },
+        "action_shares": {
+          "architect_general": 0.037135,
+          "architect_general:direct": 0.000139,
+          "coder_escalation": 0.048358,
+          "coder_escalation:direct": 0.000139,
+          "frontdoor": 0.780795,
+          "frontdoor:direct": 0.011639,
+          "ingest_long_context": 0.025911,
+          "plan_review:add": 0.005127,
+          "plan_review:drop": 0.005958,
+          "plan_review:ok": 0.000693,
+          "plan_review:reroute": 0.000139,
+          "toolrunner": 0.00097,
+          "worker_general": 0.046141,
+          "worker_math": 0.000277,
+          "worker_vision": 0.03658
+        },
+        "pareto_frontier": true
+      },
+      {
+        "omega_perf": 0.25,
+        "omega_cost": 0.75,
+        "tau": 1.0,
+        "eligible_decisions": 7217,
+        "mean_q": 0.993323,
+        "mean_normalized_cost": 0.547517,
+        "mean_score": 0.37347,
+        "mean_margin": 0.011737,
+        "flip_rate_vs_baseline": 0.003741,
+        "flip_rate_vs_chosen": 0.025357,
+        "action_counts": {
+          "architect_general": 316,
+          "architect_general:direct": 1,
+          "coder_escalation": 358,
+          "coder_escalation:direct": 1,
+          "frontdoor": 5529,
+          "frontdoor:direct": 84,
+          "ingest_long_context": 195,
+          "plan_review:add": 38,
+          "plan_review:drop": 40,
+          "plan_review:ok": 5,
+          "plan_review:reroute": 1,
+          "toolrunner": 32,
+          "worker_general": 344,
+          "worker_math": 1,
+          "worker_vision": 272
+        },
+        "action_shares": {
+          "architect_general": 0.043786,
+          "architect_general:direct": 0.000139,
+          "coder_escalation": 0.049605,
+          "coder_escalation:direct": 0.000139,
+          "frontdoor": 0.766108,
+          "frontdoor:direct": 0.011639,
+          "ingest_long_context": 0.02702,
+          "plan_review:add": 0.005265,
+          "plan_review:drop": 0.005542,
+          "plan_review:ok": 0.000693,
+          "plan_review:reroute": 0.000139,
+          "toolrunner": 0.004434,
+          "worker_general": 0.047665,
+          "worker_math": 0.000139,
+          "worker_vision": 0.037689
+        },
+        "pareto_frontier": true
+      },
+      {
+        "omega_perf": 0.5,
+        "omega_cost": 0.5,
+        "tau": 1.0,
+        "eligible_decisions": 7217,
+        "mean_q": 0.99369,
+        "mean_normalized_cost": 0.549069,
+        "mean_score": 0.91133,
+        "mean_margin": 0.013599,
+        "flip_rate_vs_baseline": 0.0,
+        "flip_rate_vs_chosen": 0.02217,
+        "action_counts": {
+          "architect_general": 317,
+          "architect_general:direct": 1,
+          "coder_escalation": 358,
+          "coder_escalation:direct": 1,
+          "frontdoor": 5502,
+          "frontdoor:direct": 84,
+          "ingest_long_context": 199,
+          "plan_review:add": 38,
+          "plan_review:drop": 40,
+          "plan_review:ok": 5,
+          "plan_review:reroute": 1,
+          "toolrunner": 37,
+          "worker_general": 352,
+          "worker_math": 1,
+          "worker_vision": 281
+        },
+        "action_shares": {
+          "architect_general": 0.043924,
+          "architect_general:direct": 0.000139,
+          "coder_escalation": 0.049605,
+          "coder_escalation:direct": 0.000139,
+          "frontdoor": 0.762367,
+          "frontdoor:direct": 0.011639,
+          "ingest_long_context": 0.027574,
+          "plan_review:add": 0.005265,
+          "plan_review:drop": 0.005542,
+          "plan_review:ok": 0.000693,
+          "plan_review:reroute": 0.000139,
+          "toolrunner": 0.005127,
+          "worker_general": 0.048774,
+          "worker_math": 0.000139,
+          "worker_vision": 0.038936
+        },
+        "pareto_frontier": true
+      },
+      {
+        "omega_perf": 0.75,
+        "omega_cost": 0.25,
+        "tau": 1.0,
+        "eligible_decisions": 7217,
+        "mean_q": 0.993943,
+        "mean_normalized_cost": 0.551507,
+        "mean_score": 1.449551,
+        "mean_margin": 0.015463,
+        "flip_rate_vs_baseline": 0.006097,
+        "flip_rate_vs_chosen": 0.028267,
+        "action_counts": {
+          "architect_general": 319,
+          "architect_general:direct": 1,
+          "coder_escalation": 359,
+          "coder_escalation:direct": 1,
+          "frontdoor": 5465,
+          "frontdoor:direct": 84,
+          "ingest_long_context": 208,
+          "plan_review:add": 38,
+          "plan_review:drop": 40,
+          "plan_review:ok": 5,
+          "plan_review:reroute": 1,
+          "toolrunner": 39,
+          "worker_general": 359,
+          "worker_math": 1,
+          "worker_vision": 297
+        },
+        "action_shares": {
+          "architect_general": 0.044201,
+          "architect_general:direct": 0.000139,
+          "coder_escalation": 0.049744,
+          "coder_escalation:direct": 0.000139,
+          "frontdoor": 0.75724,
+          "frontdoor:direct": 0.011639,
+          "ingest_long_context": 0.028821,
+          "plan_review:add": 0.005265,
+          "plan_review:drop": 0.005542,
+          "plan_review:ok": 0.000693,
+          "plan_review:reroute": 0.000139,
+          "toolrunner": 0.005404,
+          "worker_general": 0.049744,
+          "worker_math": 0.000139,
+          "worker_vision": 0.041153
+        },
+        "pareto_frontier": true
+      },
+      {
+        "omega_perf": 1.0,
+        "omega_cost": 0.0,
+        "tau": 1.0,
+        "eligible_decisions": 7217,
+        "mean_q": 0.994013,
+        "mean_normalized_cost": 0.559396,
+        "mean_score": 1.988025,
+        "mean_margin": 0.017121,
+        "flip_rate_vs_baseline": 0.025911,
+        "flip_rate_vs_chosen": 0.048081,
+        "action_counts": {
+          "architect_general": 329,
+          "architect_general:direct": 1,
+          "coder_escalation": 376,
+          "coder_escalation:direct": 1,
+          "frontdoor": 5360,
+          "frontdoor:direct": 84,
+          "ingest_long_context": 225,
+          "plan_review:add": 38,
+          "plan_review:drop": 43,
+          "plan_review:ok": 5,
+          "plan_review:reroute": 1,
+          "toolrunner": 39,
+          "worker_general": 382,
+          "worker_math": 1,
+          "worker_vision": 332
+        },
+        "action_shares": {
+          "architect_general": 0.045587,
+          "architect_general:direct": 0.000139,
+          "coder_escalation": 0.052099,
+          "coder_escalation:direct": 0.000139,
+          "frontdoor": 0.742691,
+          "frontdoor:direct": 0.011639,
+          "ingest_long_context": 0.031176,
+          "plan_review:add": 0.005265,
+          "plan_review:drop": 0.005958,
+          "plan_review:ok": 0.000693,
+          "plan_review:reroute": 0.000139,
+          "toolrunner": 0.005404,
+          "worker_general": 0.052931,
+          "worker_math": 0.000139,
+          "worker_vision": 0.046002
+        },
+        "pareto_frontier": true
+      }
+    ]
+  }
+}

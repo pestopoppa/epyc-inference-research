@@ -1,0 +1,945 @@
+{
+  "schema": "epyc.depth_env_1_envelope.v1",
+  "task_id": "DEPTH-ENV-1",
+  "handoff_ref": "handoffs/active/cpu-decode-roofline-program.md:165",
+  "generated_at_utc": "2026-12-01T15:02:03.602264+00:00",
+  "execution_constraints": {
+    "zero_gpu_touches": true,
+    "zero_live_inference": true,
+    "table_only_no_flag_changes": true,
+    "eras_explicitly_separated": true
+  },
+  "authoritative_cpu_era": "E22-cpu-membw-ddr5-5600-20261129",
+  "historical_reference_eras": [
+    "pre-reset-20261020",
+    "pre-E22-gpu-reference"
+  ],
+  "target_depths": [
+    "1k",
+    "16k",
+    "32k",
+    "48k",
+    "64k",
+    "128k"
+  ],
+  "models_under_launch_flag_exploration": [
+    "Qwen3.8-Flash-Next 125B CPU 48T/96T",
+    "Qwen3.6-35B-A3B CPU 24T/48T",
+    "Qwen3.8-27B Q8_0 MI210",
+    "Qwen3.8-Flash-Next Hybrid MI210+16T"
+  ],
+  "source_lineage_notes": {
+    "kvu_12_6_status": "KVU-12.6 (handoffs/active/kv-cache-program.md:693) remains open with no completed E22 depth throughput receipt; docs/reports/kv-cache/kvu126-* retain prep/impact/gauge-custody records only.",
+    "q38fn_depth_record_20261020": "repos/epyc-inference-research/data/q38fn-threads-depth-20261020/summary.json covers 512/8192/32768/65536/131072 on cpu-20261004-b0ba1d427 and is isolated under explicit era pre-reset-20261020 (quarantined from E22 comparisons).",
+    "vkq2_16k_64k_reference": "Pre-reset CPU-FA-VKQ-2 (2026-11-04) measured 16k/64k hybrid vs legacy CPU FA on pre-reset DDR5; superseded under E22 by POST1129-IQK-FA-Q38FN-NODES23.json and Q38FN-DRAFT-FA-WINDOW.json."
+  },
+  "summary": {
+    "row_count": 12,
+    "total_cells": 72,
+    "e22_measured_cells": 20,
+    "e22_unmeasured_cells": 28
+  },
+  "rows": [
+    {
+      "row_id": "q38fn-cpu-48t-e22-c27r3",
+      "model": "Qwen3.8-Flash-Next-UD-IQ4_XS (125B)",
+      "topology": "CPU 48T (Nodes 2+3, --cpunodebind=2,3 --membind=2,3)",
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "regime": "served_mtp_fa_split_kv",
+      "cells": {
+        "1k": {
+          "status": "MEASURED",
+          "pp_tps": 122.41,
+          "tg_tps": 23.06,
+          "prompt_n": 1022,
+          "source_commit": "dc7f6eb49",
+          "binary_id": "cpu-20261201-dc7f6eb49-c27r3",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/POST1129-CPU-NONWEIGHT-LEVERS-NODES23.json",
+          "notes": "arm=nonweight_win10_on, MTP, Nodes 2+3 48T; 4-block ABBA mean"
+        },
+        "16k": {
+          "status": "MEASURED",
+          "pp_tps": 117.92,
+          "tg_tps": 22.88,
+          "prompt_n": 21979,
+          "source_commit": "ce91b69d2",
+          "binary_id": "cpu-20261130-ce91b69d2-c26",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/c26_post1129_specdec_recal_q38fn_48t_nodes23.json",
+          "notes": "arm=D4_p0.50 (p=21979), C26 pre-C27r3 MTP recal on Nodes 2+3 48T"
+        },
+        "32k": {
+          "status": "MEASURED",
+          "pp_tps": 88.24,
+          "tg_tps": 18.01,
+          "prompt_n": 32006,
+          "source_commit": "dc7f6eb49",
+          "binary_id": "cpu-20261201-dc7f6eb49-c27r3",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/POST1129-IQK-FA-Q38FN-NODES23.json",
+          "notes": "arm=fa_split_kv (GGML_IQK_FA=0 adopted policy), Nodes 2+3 48T"
+        },
+        "48k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        },
+        "64k": {
+          "status": "MEASURED",
+          "pp_tps": 93.61,
+          "tg_tps": 18.02,
+          "prompt_n": 58574,
+          "source_commit": "dc7f6eb49",
+          "binary_id": "cpu-20261201-dc7f6eb49-c27r3",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/POST1129-IQK-FA-Q38FN-NODES23.json",
+          "notes": "arm=fa_split_kv (GGML_IQK_FA=0 adopted policy), p=58574, Nodes 2+3 48T"
+        },
+        "128k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "UNMEASURED under E22; see separate pre-reset-20261020 Q38FN depth row."
+        }
+      }
+    },
+    {
+      "row_id": "q38fn-cpu-48t-e22-full-c27",
+      "model": "Qwen3.8-Flash-Next-UD-IQ4_XS (125B)",
+      "topology": "CPU 48T (Nodes 2+3, --interleave=2,3)",
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "regime": "served_mtp_full_c27_sparse_fa",
+      "cells": {
+        "1k": {
+          "status": "MEASURED",
+          "pp_tps": 113.98,
+          "tg_tps": 25.99,
+          "prompt_n": 1156,
+          "source_commit": "a57f61826",
+          "binary_id": "c27-a57f61826",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/Q38FN-DRAFT-FA-WINDOW.json",
+          "notes": "arm=FULL_C27 (sparse FA top_k=2051), Nodes 2+3 48T"
+        },
+        "16k": {
+          "status": "MEASURED",
+          "pp_tps": 111.25,
+          "tg_tps": 16.44,
+          "prompt_n": 20177,
+          "source_commit": "a57f61826",
+          "binary_id": "c27-a57f61826",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/c27_vs_v10_cpu_48t_gate_nodes23.json",
+          "notes": "arm=c27 q38fn_serve_mtp_d4_p050, p=20177, Nodes 2+3 48T"
+        },
+        "32k": {
+          "status": "MEASURED",
+          "pp_tps": 110.16,
+          "tg_tps": 23.41,
+          "prompt_n": 34976,
+          "source_commit": "a57f61826",
+          "binary_id": "c27-a57f61826",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/Q38FN-DRAFT-FA-WINDOW.json",
+          "notes": "arm=FULL_C27 (sparse FA top_k=2051), p=34976, Nodes 2+3 48T"
+        },
+        "48k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        },
+        "64k": {
+          "status": "MEASURED",
+          "pp_tps": 99.81,
+          "tg_tps": 20.08,
+          "prompt_n": 69936,
+          "source_commit": "a57f61826",
+          "binary_id": "c27-a57f61826",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/Q38FN-DRAFT-FA-WINDOW.json",
+          "notes": "arm=FULL_C27 (sparse FA top_k=2051), p=69936, Nodes 2+3 48T"
+        },
+        "128k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "UNMEASURED under E22; see separate pre-reset-20261020 Q38FN depth row."
+        }
+      }
+    },
+    {
+      "row_id": "q38fn-cpu-96t-e22",
+      "model": "Qwen3.8-Flash-Next-UD-IQ4_XS (125B)",
+      "topology": "CPU 96T (whole-host)",
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "regime": "served_mtp",
+      "cells": {
+        "1k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No committed E22 96T Q38FN served context-depth JSON retained in epyc-inference-research/data/; see pre-reset-20261020 96T row for historical shape only."
+        },
+        "16k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No committed E22 96T Q38FN served context-depth JSON retained in epyc-inference-research/data/; see pre-reset-20261020 96T row for historical shape only."
+        },
+        "32k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No committed E22 96T Q38FN served context-depth JSON retained in epyc-inference-research/data/; see pre-reset-20261020 96T row for historical shape only."
+        },
+        "48k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No committed E22 96T Q38FN served context-depth JSON retained in epyc-inference-research/data/; see pre-reset-20261020 96T row for historical shape only."
+        },
+        "64k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No committed E22 96T Q38FN served context-depth JSON retained in epyc-inference-research/data/; see pre-reset-20261020 96T row for historical shape only."
+        },
+        "128k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No committed E22 96T Q38FN served context-depth JSON retained in epyc-inference-research/data/; see pre-reset-20261020 96T row for historical shape only."
+        }
+      }
+    },
+    {
+      "row_id": "q38fn-cpu-48t-prereset",
+      "model": "Qwen3.8-Flash-Next-UD-IQ4_XS (125B)",
+      "topology": "CPU 48T (-t48 -tb48, taskset 0-95 interleave=all)",
+      "era": "pre-reset-20261020",
+      "regime": "served_mtp_f16_kv_prereset",
+      "cells": {
+        "1k": {
+          "status": "MEASURED",
+          "pp_tps": 163.58,
+          "tg_tps": 32.82,
+          "prompt_n": 512,
+          "source_commit": "b0ba1d427",
+          "binary_id": "cpu-20261004-b0ba1d427",
+          "era": "pre-reset-20261020",
+          "source_receipt": "repos/epyc-inference-research/data/q38fn-threads-depth-20261020/summary.json",
+          "notes": "depth=512 (nearest shallow anchor to 1k; 4096-tok prefill tail); pre-2026-11-29 DDR5-5600 reset (quarantined vs E22)"
+        },
+        "16k": {
+          "status": "UNMEASURED_PRE_RESET",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "pre-reset-20261020",
+          "source_receipt": null,
+          "notes": "Not swept in q38fn-threads-depth-20261020 (swept 512/8k/32k/64k/128k)."
+        },
+        "32k": {
+          "status": "MEASURED",
+          "pp_tps": 116.92,
+          "tg_tps": 29.73,
+          "prompt_n": 32768,
+          "source_commit": "b0ba1d427",
+          "binary_id": "cpu-20261004-b0ba1d427",
+          "era": "pre-reset-20261020",
+          "source_receipt": "repos/epyc-inference-research/data/q38fn-threads-depth-20261020/summary.json",
+          "notes": "depth=32768 via slot restore; pre-2026-11-29 DDR5-5600 reset (quarantined vs E22)"
+        },
+        "48k": {
+          "status": "UNMEASURED_PRE_RESET",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "pre-reset-20261020",
+          "source_receipt": null,
+          "notes": "Not swept in q38fn-threads-depth-20261020 (swept 512/8k/32k/64k/128k)."
+        },
+        "64k": {
+          "status": "MEASURED",
+          "pp_tps": 93.68,
+          "tg_tps": 25.08,
+          "prompt_n": 65536,
+          "source_commit": "b0ba1d427",
+          "binary_id": "cpu-20261004-b0ba1d427",
+          "era": "pre-reset-20261020",
+          "source_receipt": "repos/epyc-inference-research/data/q38fn-threads-depth-20261020/summary.json",
+          "notes": "depth=65536 via slot restore; pre-2026-11-29 DDR5-5600 reset (quarantined vs E22)"
+        },
+        "128k": {
+          "status": "MEASURED",
+          "pp_tps": 72.41,
+          "tg_tps": 15.9,
+          "prompt_n": 131072,
+          "source_commit": "b0ba1d427",
+          "binary_id": "cpu-20261004-b0ba1d427",
+          "era": "pre-reset-20261020",
+          "source_receipt": "repos/epyc-inference-research/data/q38fn-threads-depth-20261020/summary.json",
+          "notes": "depth=131072 via slot restore; pre-2026-11-29 DDR5-5600 reset (quarantined vs E22)"
+        }
+      }
+    },
+    {
+      "row_id": "q38fn-cpu-t48-tb96-prereset",
+      "model": "Qwen3.8-Flash-Next-UD-IQ4_XS (125B)",
+      "topology": "CPU 48T/96T (-t48 -tb96, taskset 0-95 interleave=all)",
+      "era": "pre-reset-20261020",
+      "regime": "served_mtp_f16_kv_prereset",
+      "cells": {
+        "1k": {
+          "status": "MEASURED",
+          "pp_tps": 197.63,
+          "tg_tps": 36.9,
+          "prompt_n": 512,
+          "source_commit": "b0ba1d427",
+          "binary_id": "cpu-20261004-b0ba1d427",
+          "era": "pre-reset-20261020",
+          "source_receipt": "repos/epyc-inference-research/data/q38fn-threads-depth-20261020/summary.json",
+          "notes": "depth=512 (nearest shallow anchor to 1k; 4096-tok prefill tail); pre-2026-11-29 DDR5-5600 reset (quarantined vs E22)"
+        },
+        "16k": {
+          "status": "UNMEASURED_PRE_RESET",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "pre-reset-20261020",
+          "source_receipt": null,
+          "notes": "Not swept in q38fn-threads-depth-20261020 (swept 512/8k/32k/64k/128k)."
+        },
+        "32k": {
+          "status": "MEASURED",
+          "pp_tps": 116.42,
+          "tg_tps": 29.6,
+          "prompt_n": 32768,
+          "source_commit": "b0ba1d427",
+          "binary_id": "cpu-20261004-b0ba1d427",
+          "era": "pre-reset-20261020",
+          "source_receipt": "repos/epyc-inference-research/data/q38fn-threads-depth-20261020/summary.json",
+          "notes": "depth=32768 via slot restore; pre-2026-11-29 DDR5-5600 reset (quarantined vs E22)"
+        },
+        "48k": {
+          "status": "UNMEASURED_PRE_RESET",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "pre-reset-20261020",
+          "source_receipt": null,
+          "notes": "Not swept in q38fn-threads-depth-20261020 (swept 512/8k/32k/64k/128k)."
+        },
+        "64k": {
+          "status": "MEASURED",
+          "pp_tps": 94.25,
+          "tg_tps": 25.13,
+          "prompt_n": 65536,
+          "source_commit": "b0ba1d427",
+          "binary_id": "cpu-20261004-b0ba1d427",
+          "era": "pre-reset-20261020",
+          "source_receipt": "repos/epyc-inference-research/data/q38fn-threads-depth-20261020/summary.json",
+          "notes": "depth=65536 via slot restore; pre-2026-11-29 DDR5-5600 reset (quarantined vs E22)"
+        },
+        "128k": {
+          "status": "MEASURED",
+          "pp_tps": 72.65,
+          "tg_tps": 16.87,
+          "prompt_n": 131072,
+          "source_commit": "b0ba1d427",
+          "binary_id": "cpu-20261004-b0ba1d427",
+          "era": "pre-reset-20261020",
+          "source_receipt": "repos/epyc-inference-research/data/q38fn-threads-depth-20261020/summary.json",
+          "notes": "depth=131072 via slot restore; pre-2026-11-29 DDR5-5600 reset (quarantined vs E22)"
+        }
+      }
+    },
+    {
+      "row_id": "q38fn-cpu-96t-prereset",
+      "model": "Qwen3.8-Flash-Next-UD-IQ4_XS (125B)",
+      "topology": "CPU 96T (-t96 -tb96, taskset 0-95 interleave=all)",
+      "era": "pre-reset-20261020",
+      "regime": "served_mtp_f16_kv_prereset",
+      "cells": {
+        "1k": {
+          "status": "MEASURED",
+          "pp_tps": 211.33,
+          "tg_tps": 36.03,
+          "prompt_n": 512,
+          "source_commit": "b0ba1d427",
+          "binary_id": "cpu-20261004-b0ba1d427",
+          "era": "pre-reset-20261020",
+          "source_receipt": "repos/epyc-inference-research/data/q38fn-threads-depth-20261020/summary.json",
+          "notes": "depth=512 (nearest shallow anchor to 1k; 4096-tok prefill tail); pre-2026-11-29 DDR5-5600 reset (quarantined vs E22)"
+        },
+        "16k": {
+          "status": "UNMEASURED_PRE_RESET",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "pre-reset-20261020",
+          "source_receipt": null,
+          "notes": "Not swept in q38fn-threads-depth-20261020 (swept 512/8k/32k/64k/128k)."
+        },
+        "32k": {
+          "status": "MEASURED",
+          "pp_tps": 113.31,
+          "tg_tps": 28.96,
+          "prompt_n": 32768,
+          "source_commit": "b0ba1d427",
+          "binary_id": "cpu-20261004-b0ba1d427",
+          "era": "pre-reset-20261020",
+          "source_receipt": "repos/epyc-inference-research/data/q38fn-threads-depth-20261020/summary.json",
+          "notes": "depth=32768 via slot restore; pre-2026-11-29 DDR5-5600 reset (quarantined vs E22)"
+        },
+        "48k": {
+          "status": "UNMEASURED_PRE_RESET",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "pre-reset-20261020",
+          "source_receipt": null,
+          "notes": "Not swept in q38fn-threads-depth-20261020 (swept 512/8k/32k/64k/128k)."
+        },
+        "64k": {
+          "status": "MEASURED",
+          "pp_tps": 91.99,
+          "tg_tps": 19.74,
+          "prompt_n": 65536,
+          "source_commit": "b0ba1d427",
+          "binary_id": "cpu-20261004-b0ba1d427",
+          "era": "pre-reset-20261020",
+          "source_receipt": "repos/epyc-inference-research/data/q38fn-threads-depth-20261020/summary.json",
+          "notes": "depth=65536 via slot restore; pre-2026-11-29 DDR5-5600 reset (quarantined vs E22)"
+        },
+        "128k": {
+          "status": "MEASURED",
+          "pp_tps": 71.32,
+          "tg_tps": 16.99,
+          "prompt_n": 131072,
+          "source_commit": "b0ba1d427",
+          "binary_id": "cpu-20261004-b0ba1d427",
+          "era": "pre-reset-20261020",
+          "source_receipt": "repos/epyc-inference-research/data/q38fn-threads-depth-20261020/summary.json",
+          "notes": "depth=131072 via slot restore; pre-2026-11-29 DDR5-5600 reset (quarantined vs E22)"
+        }
+      }
+    },
+    {
+      "row_id": "a3b-cpu-24t-e22",
+      "model": "Qwen3.6-35B-A3B-MTP-Q8_0",
+      "topology": "CPU 24T (Node 1 local, cores 24-47)",
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "regime": "served_local_node1",
+      "cells": {
+        "1k": {
+          "status": "MEASURED",
+          "pp_tps": 234.55,
+          "tg_tps": 30.77,
+          "prompt_n": 954,
+          "source_commit": "dc7f6eb49",
+          "binary_id": "cpu-20261201-dc7f6eb49-c27r3",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/POST1129-NUMA-PLACEMENT-24T-NODE1.json",
+          "notes": "arm=local_node1 (MTP, adopted local NUMA), Node 1 24T"
+        },
+        "16k": {
+          "status": "MEASURED",
+          "pp_tps": 231.03,
+          "tg_tps": 23.96,
+          "prompt_n": 16380,
+          "source_commit": "dc7f6eb49",
+          "binary_id": "cpu-20261201-dc7f6eb49-c27r3",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/POST1129-NUMA-PLACEMENT-24T-NODE1.json",
+          "notes": "arm=local_node1 (MTP), p=16380, Node 1 24T"
+        },
+        "32k": {
+          "status": "MEASURED",
+          "pp_tps": 175.04,
+          "tg_tps": 20.06,
+          "prompt_n": 32736,
+          "source_commit": "dc7f6eb49",
+          "binary_id": "cpu-20261201-dc7f6eb49-c27r3",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/POST1129-NUMA-PLACEMENT-24T-NODE1.json",
+          "notes": "arm=local_node1 (MTP), p=32736, Node 1 24T"
+        },
+        "48k": {
+          "status": "MEASURED_APPROX_DEPTH",
+          "pp_tps": 183.37,
+          "tg_tps": 20.22,
+          "prompt_n": 46551,
+          "source_commit": "dc7f6eb49",
+          "binary_id": "cpu-20261201-dc7f6eb49-c27r3",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/POST1129-CPU-SPECDEC-RECAL-A3B-24T-D32K-NODE1.json",
+          "notes": "a3b_q8_plain at actual prompt_n=46551 (~45.5k, stored in d32k_arms; MTP_d2 at prompt_n=48735 is 174.93 pp / 13.90 tg; iqk_fa_on MTP at p=47279 is 175.62 pp / 13.98 tg)"
+        },
+        "64k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        },
+        "128k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        }
+      }
+    },
+    {
+      "row_id": "a3b-cpu-48t-e22",
+      "model": "Qwen3.6-35B-A3B-MTP-Q8_0",
+      "topology": "CPU 48T (Nodes 2+3)",
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "regime": "served_mtp_np1_and_np4",
+      "cells": {
+        "1k": {
+          "status": "MEASURED_APPROX_DEPTH",
+          "pp_tps": 434.04,
+          "tg_tps": 41.15,
+          "prompt_n": 4423,
+          "source_commit": "ce91b69d2",
+          "binary_id": "cpu-20261130-ce91b69d2-c26",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/c26_cpu_fa_splitkv_maxn_48t_nodes23.json",
+          "notes": "np=1 d4k anchor (p=4423, split_kv=1), Nodes 2+3 48T; 1k exact unmeasured"
+        },
+        "16k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        },
+        "32k": {
+          "status": "MEASURED",
+          "pp_tps": 262.4,
+          "tg_tps": 20.28,
+          "prompt_n": 35968,
+          "source_commit": "ce91b69d2",
+          "binary_id": "cpu-20261130-ce91b69d2-c26",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/c26_cpu_fa_splitkv_maxn_48t_nodes23.json",
+          "notes": "np=4 aggregate across 4x8992=35968 KV tokens (split_kv=1, mean slot tg=5.07); np=1 d32k unmeasured at 48T"
+        },
+        "48k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        },
+        "64k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        },
+        "128k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        }
+      }
+    },
+    {
+      "row_id": "27b-q8-mi210-e22",
+      "model": "Qwen3.8-27B-Q8_0",
+      "topology": "MI210 GPU (ROCm0)",
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "regime": "served_dflash2_and_bench",
+      "cells": {
+        "1k": {
+          "status": "MEASURED_APPROX_DEPTH",
+          "pp_tps": 830.63,
+          "tg_tps": 92.06,
+          "prompt_n": 4006,
+          "source_commit": "a4dec2d77",
+          "binary_id": "gpu-c26-sublayer-a4dec2d77",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/c26_gdn_arm1_sublayer_verdict.json",
+          "notes": "d4k anchor (p=4006, DFlash2 sublayer=1); det_on_p00 at p=3453 is 863.93 pp / 65.52 tg (repos/epyc-inference-research/data/c26-campaign-20261130/c26_step37a_det_27b_champion_smoke.json)"
+        },
+        "16k": {
+          "status": "MEASURED",
+          "pp_tps": 845.25,
+          "tg_tps": 82.83,
+          "prompt_n": 15786,
+          "source_commit": "a4dec2d77",
+          "binary_id": "gpu-c26-sublayer-a4dec2d77",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/c26_gdn_arm1_sublayer_verdict.json",
+          "notes": "DFlash2 sublayer=1 at p=15786; det_on_p00 at p=14658 is 860.43 pp / 66.26 tg (repos/epyc-inference-research/data/c26-campaign-20261130/c26_step37a_det_27b_champion_smoke.json)"
+        },
+        "32k": {
+          "status": "MEASURED",
+          "pp_tps": null,
+          "tg_tps": 23.94,
+          "prompt_n": 32768,
+          "source_commit": "dc7f6eb49",
+          "binary_id": "gpu-20261201-dc7f6eb49-c27r3",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/VATTN-LIMITER-1-AND-Q8-MULTICOL-MI210.json",
+          "notes": "plain llama-bench depth_x_width_sweep (n_prompt=1, no DFlash2); pp not swept"
+        },
+        "48k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        },
+        "64k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        },
+        "128k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "UNMEASURED in E22 C26/C27 receipts; see pre-E22-gpu-reference row (HBM2e unchanged)."
+        }
+      }
+    },
+    {
+      "row_id": "27b-q8-mi210-pre-e22-ref",
+      "model": "Qwen3.8-27B-Q8_0",
+      "topology": "MI210 GPU (ROCm0, long-ctx ref)",
+      "era": "pre-E22-gpu-reference",
+      "regime": "long_context_128k_ref",
+      "cells": {
+        "1k": {
+          "status": "UNMEASURED_PRE_RESET",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "pre-E22-gpu-reference",
+          "source_receipt": null,
+          "notes": "Reference row covers 128k->500k long-context regime only."
+        },
+        "16k": {
+          "status": "UNMEASURED_PRE_RESET",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "pre-E22-gpu-reference",
+          "source_receipt": null,
+          "notes": "Reference row covers 128k->500k long-context regime only."
+        },
+        "32k": {
+          "status": "UNMEASURED_PRE_RESET",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "pre-E22-gpu-reference",
+          "source_receipt": null,
+          "notes": "Reference row covers 128k->500k long-context regime only."
+        },
+        "48k": {
+          "status": "UNMEASURED_PRE_RESET",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "pre-E22-gpu-reference",
+          "source_receipt": null,
+          "notes": "Reference row covers 128k->500k long-context regime only."
+        },
+        "64k": {
+          "status": "UNMEASURED_PRE_RESET",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "pre-E22-gpu-reference",
+          "source_receipt": null,
+          "notes": "Reference row covers 128k->500k long-context regime only."
+        },
+        "128k": {
+          "status": "MEASURED",
+          "pp_tps": 576.3,
+          "tg_tps": 17.0,
+          "prompt_n": 128000,
+          "source_commit": "pre-E22-gpu-ref",
+          "binary_id": "pre-E22-mi210-hbm2e-ref",
+          "era": "pre-E22-gpu-reference",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/KV-EVICT-COST-2.json",
+          "notes": "REF-GPU-27B-LONGCTX-128K-500K (HBM2e unchanged across 2026-11-29 DDR5 reset; cites long-context-program.md:248; tg_deep at 500k=7.0 t/s)"
+        }
+      }
+    },
+    {
+      "row_id": "q38fn-hybrid-mi210-16t-e22",
+      "model": "Qwen3.8-Flash-Next-UD-IQ4_XS (125B)",
+      "topology": "Hybrid MI210 + Node 0 16T (cores 0-15)",
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "regime": "served_mtp_ncmoe10_cache6g",
+      "cells": {
+        "1k": {
+          "status": "MEASURED",
+          "pp_tps": 118.71,
+          "tg_tps": 76.68,
+          "prompt_n": null,
+          "source_commit": "dc7f6eb49",
+          "binary_id": "hybrid-20261201-dc7f6eb49-c27r3",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/C24-MOE-CACHE-CPUSHARE-Q38FN-HYBRID-MI210.json",
+          "notes": "arm=q38fn_mtp_ncmoe10_cache6g_cs0p0 (-ncmoe 10 --moe-cache-mib 6144 --moe-cache-cpu-share 0.0, peak_tg=80.536); 3 short prompts (prompt_n not logged in receipt)"
+        },
+        "16k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        },
+        "32k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        },
+        "48k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        },
+        "64k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        },
+        "128k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        }
+      }
+    },
+    {
+      "row_id": "q38fn-hybrid-mi210-48t-e22-ref",
+      "model": "Qwen3.8-Flash-Next-UD-IQ4_XS (125B)",
+      "topology": "Hybrid MI210 + 48T (cores 0-47, comparator)",
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "regime": "served_dflash2_ncmoe6",
+      "cells": {
+        "1k": {
+          "status": "MEASURED",
+          "pp_tps": 530.65,
+          "tg_tps": 62.68,
+          "prompt_n": 1054,
+          "source_commit": "dd7a383ab",
+          "binary_id": "cpu+gpu-20261130-858ab4376-c26+",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/c26_step35g_lid_recheck_q38fn.json",
+          "notes": "MI210 + 48T (0-47), -ncmoe 6, DFlash2 (#35g); included as distinct 48T hybrid comparator"
+        },
+        "16k": {
+          "status": "MEASURED_APPROX_DEPTH",
+          "pp_tps": 607.82,
+          "tg_tps": 59.16,
+          "prompt_n": 24948,
+          "source_commit": "dd7a383ab",
+          "binary_id": "cpu+gpu-20261130-858ab4376-c26+",
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": "repos/epyc-inference-research/data/c26-campaign-20261130/c26_step35g_lid_recheck_q38fn.json",
+          "notes": "d24k (p=24948) on MI210 + 48T (0-47), -ncmoe 6, DFlash2 (#35g)"
+        },
+        "32k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        },
+        "48k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        },
+        "64k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        },
+        "128k": {
+          "status": "UNMEASURED_E22",
+          "pp_tps": null,
+          "tg_tps": null,
+          "prompt_n": null,
+          "source_commit": null,
+          "binary_id": null,
+          "era": "E22-cpu-membw-ddr5-5600-20261129",
+          "source_receipt": null,
+          "notes": "No retained measurement at this depth in this era/topology."
+        }
+      }
+    }
+  ],
+  "markdown_table": "| Model | Topology | Era | 1k (pp / tg) | 16k (pp / tg) | 32k (pp / tg) | 48k (pp / tg) | 64k (pp / tg) | 128k (pp / tg) | Commits / Binaries |\n|---|---|---|---:|---:|---:|---:|---:|---:|---|\n| Qwen3.8-Flash-Next-UD-IQ4_XS (125B) | CPU 48T (Nodes 2+3, --cpunodebind=2,3 --membind=2,3) | `E22-cpu-membw-ddr5-5600-20261129` | 122.4 / 23.06 | 117.9 / 22.88 | 88.2 / 18.01 | `UNMEASURED_E22` | 93.6 / 18.02 | `UNMEASURED_E22` | ce91b69d2 (`cpu-20261130-ce91b69d2-c26`); dc7f6eb49 (`cpu-20261201-dc7f6eb49-c27r3`) |\n| Qwen3.8-Flash-Next-UD-IQ4_XS (125B) | CPU 48T (Nodes 2+3, --interleave=2,3) | `E22-cpu-membw-ddr5-5600-20261129` | 114.0 / 25.99 | 111.2 / 16.44 | 110.2 / 23.41 | `UNMEASURED_E22` | 99.8 / 20.08 | `UNMEASURED_E22` | a57f61826 (`c27-a57f61826`) |\n| Qwen3.8-Flash-Next-UD-IQ4_XS (125B) | CPU 96T (whole-host) | `E22-cpu-membw-ddr5-5600-20261129` | `UNMEASURED_E22` | `UNMEASURED_E22` | `UNMEASURED_E22` | `UNMEASURED_E22` | `UNMEASURED_E22` | `UNMEASURED_E22` | \u2014 |\n| Qwen3.8-Flash-Next-UD-IQ4_XS (125B) | CPU 48T (-t48 -tb48, taskset 0-95 interleave=all) | `pre-reset-20261020` | 163.6 / 32.82 | `UNMEASURED_PRE_RESET` | 116.9 / 29.73 | `UNMEASURED_PRE_RESET` | 93.7 / 25.08 | 72.4 / 15.90 | b0ba1d427 (`cpu-20261004-b0ba1d427`) |\n| Qwen3.8-Flash-Next-UD-IQ4_XS (125B) | CPU 48T/96T (-t48 -tb96, taskset 0-95 interleave=all) | `pre-reset-20261020` | 197.6 / 36.90 | `UNMEASURED_PRE_RESET` | 116.4 / 29.60 | `UNMEASURED_PRE_RESET` | 94.2 / 25.13 | 72.7 / 16.87 | b0ba1d427 (`cpu-20261004-b0ba1d427`) |\n| Qwen3.8-Flash-Next-UD-IQ4_XS (125B) | CPU 96T (-t96 -tb96, taskset 0-95 interleave=all) | `pre-reset-20261020` | 211.3 / 36.03 | `UNMEASURED_PRE_RESET` | 113.3 / 28.96 | `UNMEASURED_PRE_RESET` | 92.0 / 19.74 | 71.3 / 16.99 | b0ba1d427 (`cpu-20261004-b0ba1d427`) |\n| Qwen3.6-35B-A3B-MTP-Q8_0 | CPU 24T (Node 1 local, cores 24-47) | `E22-cpu-membw-ddr5-5600-20261129` | 234.6 / 30.77 | 231.0 / 23.96 | 175.0 / 20.06 | 183.4 / 20.22 (p=46551) | `UNMEASURED_E22` | `UNMEASURED_E22` | dc7f6eb49 (`cpu-20261201-dc7f6eb49-c27r3`) |\n| Qwen3.6-35B-A3B-MTP-Q8_0 | CPU 48T (Nodes 2+3) | `E22-cpu-membw-ddr5-5600-20261129` | 434.0 / 41.15 (p=4423) | `UNMEASURED_E22` | 262.4 / 20.28 | `UNMEASURED_E22` | `UNMEASURED_E22` | `UNMEASURED_E22` | ce91b69d2 (`cpu-20261130-ce91b69d2-c26`) |\n| Qwen3.8-27B-Q8_0 | MI210 GPU (ROCm0) | `E22-cpu-membw-ddr5-5600-20261129` | 830.6 / 92.06 (p=4006) | 845.2 / 82.83 | n/a / 23.94 | `UNMEASURED_E22` | `UNMEASURED_E22` | `UNMEASURED_E22` | a4dec2d77 (`gpu-c26-sublayer-a4dec2d77`); dc7f6eb49 (`gpu-20261201-dc7f6eb49-c27r3`) |\n| Qwen3.8-27B-Q8_0 | MI210 GPU (ROCm0, long-ctx ref) | `pre-E22-gpu-reference` | `UNMEASURED_PRE_RESET` | `UNMEASURED_PRE_RESET` | `UNMEASURED_PRE_RESET` | `UNMEASURED_PRE_RESET` | `UNMEASURED_PRE_RESET` | 576.3 / 17.00 | pre-E22-gpu-ref (`pre-E22-mi210-hbm2e-ref`) |\n| Qwen3.8-Flash-Next-UD-IQ4_XS (125B) | Hybrid MI210 + Node 0 16T (cores 0-15) | `E22-cpu-membw-ddr5-5600-20261129` | 118.7 / 76.68 | `UNMEASURED_E22` | `UNMEASURED_E22` | `UNMEASURED_E22` | `UNMEASURED_E22` | `UNMEASURED_E22` | dc7f6eb49 (`hybrid-20261201-dc7f6eb49-c27r3`) |\n| Qwen3.8-Flash-Next-UD-IQ4_XS (125B) | Hybrid MI210 + 48T (cores 0-47, comparator) | `E22-cpu-membw-ddr5-5600-20261129` | 530.6 / 62.68 | 607.8 / 59.16 (p=24948) | `UNMEASURED_E22` | `UNMEASURED_E22` | `UNMEASURED_E22` | `UNMEASURED_E22` | dd7a383ab (`cpu+gpu-20261130-858ab4376-c26+`) |\n"
+}
