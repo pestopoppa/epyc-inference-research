@@ -1,0 +1,704 @@
+{
+  "base_commit_sha": "b39e2259f5d02f7da168ed1aa113b1a0c2ca8c89",
+  "box_id": "EV-31",
+  "branch": "feat/dec01-ev31-cross-fleet",
+  "canonical_repo": "epyc-inference-research",
+  "commit_sha": "1e31c967c0644c681984ab15afa8140228379cce",
+  "date_utc": "2026-12-01",
+  "disjointness_untouched": [
+    "scripts/benchmark/ev14_*",
+    "scripts/benchmark/ev15a_*",
+    "scripts/benchmark/ev16_*",
+    "scripts/benchmark/ap_alfworld_*",
+    "scripts/kernel_rnd/autokernel/loop/",
+    "scripts/coordination/",
+    "handoffs/"
+  ],
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "handoff_source": "handoffs/active/eval-tower-program.md:98",
+  "live_llama_server_launched": false,
+  "network_downloads_executed": false,
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_ev31_cross_fleet.patch",
+  "patch_sha256": "f486d6668d46f82cf45b5243da7e56fb238e65e3c3562804ea9ad227090e55cf",
+  "pushed": false,
+  "receipt_id": "EV31-CROSS-FLEET-SCHEDULER",
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "self_test_summary": {
+    "contract_version": "ev31.cross_fleet_scheduler.v1",
+    "era": "E22-cpu-membw-ddr5-5600-20261129",
+    "hygiene_issues": [],
+    "negative_guard_probes": {
+      "cpu_smt_collision": {
+        "refused": true,
+        "violation_codes": [
+          "cpu_set_collision",
+          "numa_node_collision"
+        ]
+      },
+      "numa_node0_overlap": {
+        "refused": true,
+        "violation_codes": [
+          "numa_node_collision"
+        ]
+      },
+      "port_collision": {
+        "refused": true,
+        "violation_codes": [
+          "port_collision"
+        ]
+      },
+      "quiet_host_barrier": {
+        "refused": true,
+        "violation_codes": [
+          "cpu_set_collision",
+          "numa_node_collision",
+          "quiet_host_barrier_violation"
+        ]
+      },
+      "ram_node_overcommit": {
+        "refused": true,
+        "violation_codes": [
+          "ram_node_overcommit"
+        ]
+      },
+      "vram_and_gpu_collision": {
+        "refused": true,
+        "violation_codes": [
+          "gpu_device_collision",
+          "vram_overcommit"
+        ]
+      }
+    },
+    "partitioned_slice_summary": {
+      "arm_count": 4,
+      "campaign_id": "ev31-partitioned-4shape-slice",
+      "invariants_valid": true,
+      "max_concurrent_arms": 3,
+      "parallel_makespan_s": 600.0,
+      "serial_makespan_s": 1260.0,
+      "speedup_vs_serial": 2.1
+    },
+    "reference_campaign": {
+      "arm_count": 9,
+      "campaign_id": "ev31-reference-heterogeneous-rebaseline",
+      "concurrency_timeline": [
+        {
+          "active_arm_ids": [
+            "arm_cpu_full_96t_rebaseline"
+          ],
+          "active_gpu_devices": [],
+          "active_numa_nodes": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "active_physical_cores_count": 96,
+          "active_ports": [
+            8070
+          ],
+          "active_ram_gb": 384.0,
+          "active_vram_gb": 0.0,
+          "concurrency": 1,
+          "end_s": 600.0,
+          "start_s": 0.0
+        },
+        {
+          "active_arm_ids": [
+            "arm_cpu_half23_48t_rebaseline",
+            "arm_cpu_q1_24t_rebaseline",
+            "arm_mi210_100pct_vram_rebaseline"
+          ],
+          "active_gpu_devices": [
+            "mi210_0"
+          ],
+          "active_numa_nodes": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "active_physical_cores_count": 88,
+          "active_ports": [
+            8083,
+            8085,
+            8086
+          ],
+          "active_ram_gb": 352.0,
+          "active_vram_gb": 64.0,
+          "concurrency": 3,
+          "end_s": 900.0,
+          "start_s": 600.0
+        },
+        {
+          "active_arm_ids": [
+            "arm_cpu_q1_24t_rebaseline",
+            "arm_mi210_100pct_vram_rebaseline"
+          ],
+          "active_gpu_devices": [
+            "mi210_0"
+          ],
+          "active_numa_nodes": [
+            0,
+            1
+          ],
+          "active_physical_cores_count": 40,
+          "active_ports": [
+            8083,
+            8085
+          ],
+          "active_ram_gb": 160.0,
+          "active_vram_gb": 64.0,
+          "concurrency": 2,
+          "end_s": 960.0,
+          "start_s": 900.0
+        },
+        {
+          "active_arm_ids": [
+            "arm_abba_q1_A1",
+            "arm_mi210_100pct_vram_rebaseline"
+          ],
+          "active_gpu_devices": [
+            "mi210_0"
+          ],
+          "active_numa_nodes": [
+            0,
+            1
+          ],
+          "active_physical_cores_count": 40,
+          "active_ports": [
+            8083,
+            8091
+          ],
+          "active_ram_gb": 128.0,
+          "active_vram_gb": 64.0,
+          "concurrency": 2,
+          "end_s": 1020.0,
+          "start_s": 960.0
+        },
+        {
+          "active_arm_ids": [
+            "arm_abba_q1_A1",
+            "arm_cpu_node0_tail_eval"
+          ],
+          "active_gpu_devices": [],
+          "active_numa_nodes": [
+            0,
+            1
+          ],
+          "active_physical_cores_count": 32,
+          "active_ports": [
+            8084,
+            8091
+          ],
+          "active_ram_gb": 96.0,
+          "active_vram_gb": 0.0,
+          "concurrency": 2,
+          "end_s": 1050.0,
+          "start_s": 1020.0
+        },
+        {
+          "active_arm_ids": [
+            "arm_abba_q1_B1",
+            "arm_cpu_node0_tail_eval"
+          ],
+          "active_gpu_devices": [],
+          "active_numa_nodes": [
+            0,
+            1
+          ],
+          "active_physical_cores_count": 32,
+          "active_ports": [
+            8084,
+            8092
+          ],
+          "active_ram_gb": 96.0,
+          "active_vram_gb": 0.0,
+          "concurrency": 2,
+          "end_s": 1140.0,
+          "start_s": 1050.0
+        },
+        {
+          "active_arm_ids": [
+            "arm_abba_q1_B2",
+            "arm_cpu_node0_tail_eval"
+          ],
+          "active_gpu_devices": [],
+          "active_numa_nodes": [
+            0,
+            1
+          ],
+          "active_physical_cores_count": 32,
+          "active_ports": [
+            8084,
+            8093
+          ],
+          "active_ram_gb": 96.0,
+          "active_vram_gb": 0.0,
+          "concurrency": 2,
+          "end_s": 1200.0,
+          "start_s": 1140.0
+        },
+        {
+          "active_arm_ids": [
+            "arm_abba_q1_B2"
+          ],
+          "active_gpu_devices": [],
+          "active_numa_nodes": [
+            1
+          ],
+          "active_physical_cores_count": 24,
+          "active_ports": [
+            8093
+          ],
+          "active_ram_gb": 64.0,
+          "active_vram_gb": 0.0,
+          "concurrency": 1,
+          "end_s": 1230.0,
+          "start_s": 1200.0
+        },
+        {
+          "active_arm_ids": [
+            "arm_abba_q1_A2"
+          ],
+          "active_gpu_devices": [],
+          "active_numa_nodes": [
+            1
+          ],
+          "active_physical_cores_count": 24,
+          "active_ports": [
+            8094
+          ],
+          "active_ram_gb": 64.0,
+          "active_vram_gb": 0.0,
+          "concurrency": 1,
+          "end_s": 1320.0,
+          "start_s": 1230.0
+        }
+      ],
+      "contract_version": "ev31.cross_fleet_scheduler.v1",
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "host_topology": {
+        "canonical_partitions": {
+          "cpu_full_96t": {
+            "cpu_list": "0-95",
+            "default_requires_quiet_host": true,
+            "gpu_devices": [],
+            "max_ram_gb": 1152.0,
+            "max_vram_gb": 0.0,
+            "numa_nodes": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "silicon_class": "cpu_full_96t"
+          },
+          "cpu_node0_16_23": {
+            "cpu_list": "16-23",
+            "default_requires_quiet_host": false,
+            "gpu_devices": [],
+            "max_ram_gb": 288.0,
+            "max_vram_gb": 0.0,
+            "numa_nodes": [
+              0
+            ],
+            "silicon_class": "cpu_node0_upper_8t"
+          },
+          "cpu_node1_24_47": {
+            "cpu_list": "24-47",
+            "default_requires_quiet_host": false,
+            "gpu_devices": [],
+            "max_ram_gb": 288.0,
+            "max_vram_gb": 0.0,
+            "numa_nodes": [
+              1
+            ],
+            "silicon_class": "cpu_quarter_24t"
+          },
+          "cpu_nodes23_48_95": {
+            "cpu_list": "48-95",
+            "default_requires_quiet_host": false,
+            "gpu_devices": [],
+            "max_ram_gb": 576.0,
+            "max_vram_gb": 0.0,
+            "numa_nodes": [
+              2,
+              3
+            ],
+            "silicon_class": "cpu_half_48t"
+          },
+          "mi210_node0_0_15": {
+            "cpu_list": "0-15",
+            "default_requires_quiet_host": false,
+            "gpu_devices": [
+              "mi210_0"
+            ],
+            "max_ram_gb": 288.0,
+            "max_vram_gb": 64.0,
+            "numa_nodes": [
+              0
+            ],
+            "silicon_class": "mi210_100pct_vram"
+          }
+        },
+        "gpu_vram_gb": {
+          "mi210_0": 64.0
+        },
+        "host_model": "AMD EPYC 9655 + AMD Instinct MI210",
+        "logical_threads": 192,
+        "node_ram_gb": {
+          "0": 288.0,
+          "1": 288.0,
+          "2": 288.0,
+          "3": 288.0
+        },
+        "numa_nodes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "physical_cores": 96,
+        "total_ram_gb": 1152.0,
+        "total_vram_gb": 64.0
+      },
+      "invariants": {
+        "checked_rules": [
+          "arm_spec_and_duration_integrity",
+          "dependency_dag_and_abba_order",
+          "quiet_host_exclusive_barrier",
+          "paired_abba_non_overlap",
+          "disjoint_ports",
+          "disjoint_physical_cpu_sets",
+          "disjoint_numa_nodes",
+          "disjoint_gpu_devices",
+          "sweep_vram_capacity",
+          "sweep_ram_capacity"
+        ],
+        "valid": true,
+        "violations": []
+      },
+      "max_concurrent_arms": 3,
+      "parallel_makespan_s": 1320.0,
+      "peak_physical_cores": 96,
+      "peak_ram_gb": 384.0,
+      "peak_vram_gb": 64.0,
+      "protocol_mode": "mixed_quiet_and_partitioned",
+      "quiet_host_windows": [
+        {
+          "arm_id": "arm_cpu_full_96t_rebaseline",
+          "duration_s": 600.0,
+          "end_s": 600.0,
+          "start_s": 0.0
+        }
+      ],
+      "scheduled_arms": [
+        {
+          "abba_group": null,
+          "abba_order": null,
+          "arm_id": "arm_cpu_full_96t_rebaseline",
+          "cpu_list": "0-95",
+          "depends_on": [],
+          "duration_s": 600.0,
+          "end_s": 600.0,
+          "eval_mode": "timing_quiet",
+          "gpu_devices": [],
+          "model_name": "DeepSeek-V4-Q4_K_M-96T",
+          "numa_nodes": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "partition_id": "cpu_full_96t",
+          "physical_cores_count": 96,
+          "ports": [
+            8070
+          ],
+          "protocol_mode": "solo",
+          "ram_by_node": {
+            "0": 96.0,
+            "1": 96.0,
+            "2": 96.0,
+            "3": 96.0
+          },
+          "ram_gb": 384.0,
+          "requires_quiet_host": true,
+          "role": "architect_general",
+          "start_s": 0.0,
+          "vram_gb": 0.0
+        },
+        {
+          "abba_group": null,
+          "abba_order": null,
+          "arm_id": "arm_cpu_half23_48t_rebaseline",
+          "cpu_list": "48-95",
+          "depends_on": [],
+          "duration_s": 300.0,
+          "end_s": 900.0,
+          "eval_mode": "timing_partitioned",
+          "gpu_devices": [],
+          "model_name": "Qwen3.6-35B-A3B-Q8_0-48T",
+          "numa_nodes": [
+            2,
+            3
+          ],
+          "partition_id": "cpu_nodes23_48_95",
+          "physical_cores_count": 48,
+          "ports": [
+            8086
+          ],
+          "protocol_mode": "partitioned",
+          "ram_by_node": {
+            "2": 96.0,
+            "3": 96.0
+          },
+          "ram_gb": 192.0,
+          "requires_quiet_host": false,
+          "role": "frontdoor",
+          "start_s": 600.0,
+          "vram_gb": 0.0
+        },
+        {
+          "abba_group": null,
+          "abba_order": null,
+          "arm_id": "arm_cpu_q1_24t_rebaseline",
+          "cpu_list": "24-47",
+          "depends_on": [],
+          "duration_s": 360.0,
+          "end_s": 960.0,
+          "eval_mode": "timing_partitioned",
+          "gpu_devices": [],
+          "model_name": "Qwen3.8-Flash-Next-IQ4_XS-24T",
+          "numa_nodes": [
+            1
+          ],
+          "partition_id": "cpu_node1_24_47",
+          "physical_cores_count": 24,
+          "ports": [
+            8085
+          ],
+          "protocol_mode": "partitioned",
+          "ram_by_node": {
+            "1": 96.0
+          },
+          "ram_gb": 96.0,
+          "requires_quiet_host": false,
+          "role": "worker_general",
+          "start_s": 600.0,
+          "vram_gb": 0.0
+        },
+        {
+          "abba_group": null,
+          "abba_order": null,
+          "arm_id": "arm_mi210_100pct_vram_rebaseline",
+          "cpu_list": "0-15",
+          "depends_on": [],
+          "duration_s": 420.0,
+          "end_s": 1020.0,
+          "eval_mode": "timing_partitioned",
+          "gpu_devices": [
+            "mi210_0"
+          ],
+          "model_name": "Qwen3.8-27B-Q8_0+DFlash2",
+          "numa_nodes": [
+            0
+          ],
+          "partition_id": "mi210_node0_0_15",
+          "physical_cores_count": 16,
+          "ports": [
+            8083
+          ],
+          "protocol_mode": "partitioned",
+          "ram_by_node": {
+            "0": 64.0
+          },
+          "ram_gb": 64.0,
+          "requires_quiet_host": false,
+          "role": "architect_critic",
+          "start_s": 600.0,
+          "vram_gb": 64.0
+        },
+        {
+          "abba_group": "abba_q1_placement",
+          "abba_order": 0,
+          "arm_id": "arm_abba_q1_A1",
+          "cpu_list": "24-47",
+          "depends_on": [],
+          "duration_s": 90.0,
+          "end_s": 1050.0,
+          "eval_mode": "paired_abba",
+          "gpu_devices": [],
+          "model_name": "A3B-Q8_0-Node1-A1",
+          "numa_nodes": [
+            1
+          ],
+          "partition_id": "cpu_node1_24_47",
+          "physical_cores_count": 24,
+          "ports": [
+            8091
+          ],
+          "protocol_mode": "paired_abba",
+          "ram_by_node": {
+            "1": 64.0
+          },
+          "ram_gb": 64.0,
+          "requires_quiet_host": false,
+          "role": "worker_abba_anchor",
+          "start_s": 960.0,
+          "vram_gb": 0.0
+        },
+        {
+          "abba_group": null,
+          "abba_order": null,
+          "arm_id": "arm_cpu_node0_tail_eval",
+          "cpu_list": "16-23",
+          "depends_on": [],
+          "duration_s": 180.0,
+          "end_s": 1200.0,
+          "eval_mode": "non_timing",
+          "gpu_devices": [],
+          "model_name": "NonTiming-Verifier-8T",
+          "numa_nodes": [
+            0
+          ],
+          "partition_id": "cpu_node0_16_23",
+          "physical_cores_count": 8,
+          "ports": [
+            8084
+          ],
+          "protocol_mode": "partitioned",
+          "ram_by_node": {
+            "0": 32.0
+          },
+          "ram_gb": 32.0,
+          "requires_quiet_host": false,
+          "role": "eval_harness",
+          "start_s": 1020.0,
+          "vram_gb": 0.0
+        },
+        {
+          "abba_group": "abba_q1_placement",
+          "abba_order": 1,
+          "arm_id": "arm_abba_q1_B1",
+          "cpu_list": "24-47",
+          "depends_on": [],
+          "duration_s": 90.0,
+          "end_s": 1140.0,
+          "eval_mode": "paired_abba",
+          "gpu_devices": [],
+          "model_name": "A3B-Q8_0-Node1-B1",
+          "numa_nodes": [
+            1
+          ],
+          "partition_id": "cpu_node1_24_47",
+          "physical_cores_count": 24,
+          "ports": [
+            8092
+          ],
+          "protocol_mode": "paired_abba",
+          "ram_by_node": {
+            "1": 64.0
+          },
+          "ram_gb": 64.0,
+          "requires_quiet_host": false,
+          "role": "worker_abba_candidate",
+          "start_s": 1050.0,
+          "vram_gb": 0.0
+        },
+        {
+          "abba_group": "abba_q1_placement",
+          "abba_order": 2,
+          "arm_id": "arm_abba_q1_B2",
+          "cpu_list": "24-47",
+          "depends_on": [],
+          "duration_s": 90.0,
+          "end_s": 1230.0,
+          "eval_mode": "paired_abba",
+          "gpu_devices": [],
+          "model_name": "A3B-Q8_0-Node1-B2",
+          "numa_nodes": [
+            1
+          ],
+          "partition_id": "cpu_node1_24_47",
+          "physical_cores_count": 24,
+          "ports": [
+            8093
+          ],
+          "protocol_mode": "paired_abba",
+          "ram_by_node": {
+            "1": 64.0
+          },
+          "ram_gb": 64.0,
+          "requires_quiet_host": false,
+          "role": "worker_abba_candidate",
+          "start_s": 1140.0,
+          "vram_gb": 0.0
+        },
+        {
+          "abba_group": "abba_q1_placement",
+          "abba_order": 3,
+          "arm_id": "arm_abba_q1_A2",
+          "cpu_list": "24-47",
+          "depends_on": [],
+          "duration_s": 90.0,
+          "end_s": 1320.0,
+          "eval_mode": "paired_abba",
+          "gpu_devices": [],
+          "model_name": "A3B-Q8_0-Node1-A2",
+          "numa_nodes": [
+            1
+          ],
+          "partition_id": "cpu_node1_24_47",
+          "physical_cores_count": 24,
+          "ports": [
+            8094
+          ],
+          "protocol_mode": "paired_abba",
+          "ram_by_node": {
+            "1": 64.0
+          },
+          "ram_gb": 64.0,
+          "requires_quiet_host": false,
+          "role": "worker_abba_anchor",
+          "start_s": 1230.0,
+          "vram_gb": 0.0
+        }
+      ],
+      "scheduling_policy": "LPT_DETERMINISTIC_DISJOINT_NUMA",
+      "serial_makespan_s": 2220.0,
+      "speedup_vs_serial": 1.681818,
+      "time_saved_pct": 40.540541,
+      "time_saved_s": 900.0
+    },
+    "self_test_passed": true
+  },
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "task_class": "non-inference",
+  "touched_files": [
+    {
+      "lines": 1816,
+      "path": "scripts/benchmark/ev31_cross_fleet_scheduler.py",
+      "sha256": "0217b8ac5c701b3a1889be7009edd72a95b74ffa3cc0374034f4a6f993d34482"
+    },
+    {
+      "lines": 559,
+      "path": "tests/test_ev31_cross_fleet_scheduler.py",
+      "sha256": "5cb19649660fbf8c0f2d8b5fe024bf6e3fd10470ec71fb53683498f700f3f45b"
+    }
+  ],
+  "verification": {
+    "pytest_cmd": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_ev31_cross_fleet_scheduler.py",
+    "pytest_failed": 0,
+    "pytest_passed": 10,
+    "pytest_skipped": 0,
+    "regrowth_guard_violations": 0,
+    "regrowth_guards_cmd": "python3 scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+    "ruff_cmd": "/usr/local/bin/ruff check scripts/benchmark/ev31_cross_fleet_scheduler.py tests/test_ev31_cross_fleet_scheduler.py",
+    "ruff_errors": 0
+  },
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-ev31-cross-fleet-20261201"
+}
