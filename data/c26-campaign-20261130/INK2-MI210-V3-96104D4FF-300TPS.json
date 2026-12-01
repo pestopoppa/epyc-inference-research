@@ -1,0 +1,502 @@
+{
+  "schema": "epyc.ink2_v3_300tps.mi210.v1",
+  "timestamp_utc": "2026-12-01T14:24:07.765629+00:00",
+  "commit": "96104d4ff",
+  "base_v2_commit": "7615e2f7a",
+  "model": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+  "drafter": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf",
+  "tbo_mul_mat_id_wpr2": {
+    "rc": 0,
+    "passed": true,
+    "wall_s": 58.01,
+    "tail": "ggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nAK_SEED_SCHEME=ak-served-shape-fnv1a64-casekey-v1"
+  },
+  "llama_bench": {
+    "v2_revert": {
+      "pp4": 116.031,
+      "pp8": 149.222,
+      "pp16": 197.671,
+      "pp24": 192.356,
+      "pp32": 238.585,
+      "tg128": 59.928
+    },
+    "v3_default": {
+      "pp4": 113.333,
+      "pp8": 164.218,
+      "pp16": 193.631,
+      "pp24": 198.492,
+      "pp32": 231.13,
+      "tg128": 59.52
+    },
+    "v3_wpr2": {
+      "pp4": 104.823,
+      "pp8": 146.609,
+      "pp16": 187.332,
+      "pp24": 206.499,
+      "pp32": 241.02,
+      "tg128": 60.175
+    }
+  },
+  "served_matrix": {
+    "v2_revert_np1_dspark_n3": {
+      "status": "OK",
+      "np": 1,
+      "med_tg_ts": 42.841,
+      "peak_tg_ts": 45.148,
+      "mean_acc": 0.7465,
+      "peak_vram_gib": 13.738,
+      "shas": [
+        "0x43c0c674b5e6",
+        "0xd310ec99b976",
+        "0x0492fbe46f19",
+        "0xa991f5024bba"
+      ]
+    },
+    "v3_default_np1_dspark_n3": {
+      "status": "OK",
+      "np": 1,
+      "med_tg_ts": 49.733,
+      "peak_tg_ts": 57.328,
+      "mean_acc": 0.7541,
+      "peak_vram_gib": 13.742,
+      "shas": [
+        "0x43c0c674b5e6",
+        "0xd310ec99b976",
+        "0x153e198fc312",
+        "0xa991f5024bba"
+      ]
+    },
+    "v3_wpr2_np1_dspark_n3": {
+      "status": "OK",
+      "np": 1,
+      "med_tg_ts": 45.178,
+      "peak_tg_ts": 51.2,
+      "mean_acc": 0.7541,
+      "peak_vram_gib": 13.744,
+      "shas": [
+        "0x43c0c674b5e6",
+        "0xd310ec99b976",
+        "0x153e198fc312",
+        "0xa991f5024bba"
+      ]
+    },
+    "v3_default_np1_dspark_n5": {
+      "status": "OK",
+      "np": 1,
+      "med_tg_ts": 59.594,
+      "peak_tg_ts": 69.387,
+      "mean_acc": 0.6089,
+      "peak_vram_gib": 13.744,
+      "shas": [
+        "0x9f2caeafa1e2",
+        "0x7632a2b3d500",
+        "0xb7e8f910b58a",
+        "0x6cb240fdfbb4"
+      ]
+    },
+    "v2_revert_np4_dspark_n3": {
+      "status": "OK",
+      "np": 4,
+      "wall_s": 12.645,
+      "total_toks": 1024,
+      "agg_wall_ts": 80.979,
+      "sum_slot_tg_ts": 105.63,
+      "per_slot_tg_ts": [
+        29.29,
+        21.63,
+        26.37,
+        28.34
+      ],
+      "mean_acc": 0.7313,
+      "peak_vram_gib": 17.8,
+      "shas": [
+        "0x9f4d7ec6de68",
+        "0x68aa82a02333",
+        "0xb5c430d83ed6",
+        "0x15b780a9c4c0"
+      ]
+    },
+    "v3_default_np4_dspark_n3": {
+      "status": "OK",
+      "np": 4,
+      "wall_s": 12.378,
+      "total_toks": 1024,
+      "agg_wall_ts": 82.728,
+      "sum_slot_tg_ts": 104.48,
+      "per_slot_tg_ts": [
+        27.86,
+        22.17,
+        25.84,
+        28.61
+      ],
+      "mean_acc": 0.7453,
+      "peak_vram_gib": 17.806,
+      "shas": [
+        "0xc246c09283fb",
+        "0xc26e65cfd671",
+        "0x326bd8076851",
+        "0xa991f5024bba"
+      ]
+    },
+    "v3_wpr0_np4_dspark_n3": {
+      "status": "OK",
+      "np": 4,
+      "wall_s": 11.695,
+      "total_toks": 1024,
+      "agg_wall_ts": 87.555,
+      "sum_slot_tg_ts": 109.14,
+      "per_slot_tg_ts": [
+        29.59,
+        23.6,
+        26.92,
+        29.03
+      ],
+      "mean_acc": 0.7451,
+      "peak_vram_gib": 17.802,
+      "shas": [
+        "0x1e315aed69ca",
+        "0x75a5b1562904",
+        "0xc92f22a56116",
+        "0x5f95916719a5"
+      ]
+    },
+    "v3_default_np4_dspark_n5": {
+      "status": "OK",
+      "np": 4,
+      "wall_s": 12.624,
+      "total_toks": 1024,
+      "agg_wall_ts": 81.116,
+      "sum_slot_tg_ts": 103.15,
+      "per_slot_tg_ts": [
+        28.74,
+        21.77,
+        27.47,
+        25.17
+      ],
+      "mean_acc": 0.6197,
+      "peak_vram_gib": 17.83,
+      "shas": [
+        "0x21aa233c02ed",
+        "0x15db22d6ea99",
+        "0xd3a2f3cdf50f",
+        "0x237c851478f6"
+      ]
+    },
+    "v3_default_np4_plain": {
+      "status": "OK",
+      "np": 4,
+      "wall_s": 7.684,
+      "total_toks": 1024,
+      "agg_wall_ts": 133.265,
+      "sum_slot_tg_ts": 147.58,
+      "per_slot_tg_ts": [
+        36.73,
+        36.79,
+        37.06,
+        37.0
+      ],
+      "mean_acc": null,
+      "peak_vram_gib": 15.169,
+      "shas": [
+        "0x1e8136ddf186",
+        "0x1f3cdc744ba5",
+        "0xfa8673621db8",
+        "0xc5bb2cf59d48"
+      ]
+    },
+    "v3_default_np8_plain": {
+      "status": "OK",
+      "np": 8,
+      "wall_s": 16.419,
+      "total_toks": 2048,
+      "agg_wall_ts": 124.736,
+      "sum_slot_tg_ts": 134.56,
+      "per_slot_tg_ts": [
+        16.73,
+        16.74,
+        16.84,
+        16.76,
+        16.85,
+        16.87,
+        16.89,
+        16.88
+      ],
+      "mean_acc": null,
+      "peak_vram_gib": 15.731,
+      "shas": [
+        "0x4461453440f6",
+        "0xb7fbed0d13e4",
+        "0x2c76a7a58e46",
+        "0xa19ca8b22809",
+        "0x9c8d4b0ee68b",
+        "0x3c55e3b70170",
+        "0x4d0397a243c7",
+        "0x0aae21085dfb"
+      ]
+    },
+    "v3_default_np8_dspark_n3": {
+      "status": "OK",
+      "np": 8,
+      "wall_s": 16.849,
+      "total_toks": 2048,
+      "agg_wall_ts": 121.548,
+      "sum_slot_tg_ts": 158.01,
+      "per_slot_tg_ts": [
+        21.24,
+        16.34,
+        22.62,
+        21.54,
+        19.95,
+        18.23,
+        18.84,
+        19.25
+      ],
+      "mean_acc": 0.7226,
+      "peak_vram_gib": 18.584,
+      "shas": [
+        "0x910b20fc42b7",
+        "0x5f82ce9c0e1c",
+        "0x9e5609a5d16a",
+        "0xc19d9b1644d5",
+        "0x0123ab1487ef",
+        "0x0535a4582f85",
+        "0xe8a570268884",
+        "0x337f51c4b519"
+      ]
+    },
+    "v3_default_np8_dspark_n5": {
+      "status": "OK",
+      "np": 8,
+      "wall_s": 17.606,
+      "total_toks": 2048,
+      "agg_wall_ts": 116.322,
+      "sum_slot_tg_ts": 150.12,
+      "per_slot_tg_ts": [
+        21.53,
+        15.8,
+        20.32,
+        17.42,
+        19.27,
+        17.99,
+        20.67,
+        17.12
+      ],
+      "mean_acc": 0.6046,
+      "peak_vram_gib": 18.648,
+      "shas": [
+        "0xa49b7c041a59",
+        "0x2b0ba42a0540",
+        "0x25b16dc9d433",
+        "0x4763f61d8b8f",
+        "0x38ed300829f3",
+        "0xf233c99118b7",
+        "0x9b76e2e9f29a",
+        "0x221d5c373dd2"
+      ]
+    },
+    "v3_wpr0_np8_dspark_n3": {
+      "status": "LOAD_FAILED",
+      "error": "Server died (srv_v3_wpr0_np8_dspark_n3.log): [moe-wsum-fold] MOE_WSUM_FOLD enabled\n0.00.065.640 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)\n0.00.065.682 E srv  llama_server: draft-dspark currently requires --parallel 1; multi-slot mode is disabled pending resolution of llama.cpp issue #26741 (set LLAMA_DSPARK_ALLOW_MULTI_SLOT=1 to test)\n"
+    },
+    "v3_default_np1_dspark_n7": {
+      "status": "OK",
+      "np": 1,
+      "med_tg_ts": 57.04,
+      "peak_tg_ts": 60.314,
+      "mean_acc": 0.5131,
+      "peak_vram_gib": 13.752,
+      "shas": [
+        "0xa188aef4471e",
+        "0xd310ec99b976",
+        "0x529c2ab81dd0",
+        "0x90dcbd376c84"
+      ]
+    },
+    "v3_default_np1_dspark_n9": {
+      "status": "OK",
+      "np": 1,
+      "med_tg_ts": 94.665,
+      "peak_tg_ts": 102.458,
+      "mean_acc": 0.5131,
+      "peak_vram_gib": 13.76,
+      "shas": [
+        "0xa188aef4471e",
+        "0xd310ec99b976",
+        "0x529c2ab81dd0",
+        "0x90dcbd376c84"
+      ]
+    },
+    "v3_default_np1_dspark_n7_p0": {
+      "status": "OK",
+      "np": 1,
+      "med_tg_ts": 59.505,
+      "peak_tg_ts": 66.48,
+      "mean_acc": 0.5131,
+      "peak_vram_gib": 13.752,
+      "shas": [
+        "0xa188aef4471e",
+        "0xd310ec99b976",
+        "0x529c2ab81dd0",
+        "0x90dcbd376c84"
+      ]
+    },
+    "v3_batch0_np4_dspark_n3": {
+      "status": "OK",
+      "np": 4,
+      "wall_s": 9.058,
+      "total_toks": 1024,
+      "agg_wall_ts": 113.051,
+      "sum_slot_tg_ts": 143.18,
+      "per_slot_tg_ts": [
+        37.67,
+        30.68,
+        34.89,
+        39.94
+      ],
+      "mean_acc": 0.7364,
+      "peak_vram_gib": 17.8,
+      "shas": [
+        "0xc246c09283fb",
+        "0x9b99df9287a6",
+        "0xec943627ada0",
+        "0xa991f5024bba"
+      ]
+    },
+    "v3_wpr2_np4_dspark_n3": {
+      "status": "OK",
+      "np": 4,
+      "wall_s": 12.609,
+      "total_toks": 1024,
+      "agg_wall_ts": 81.213,
+      "sum_slot_tg_ts": 103.41,
+      "per_slot_tg_ts": [
+        27.69,
+        21.74,
+        25.57,
+        28.41
+      ],
+      "mean_acc": 0.7453,
+      "peak_vram_gib": 17.806,
+      "shas": [
+        "0xc246c09283fb",
+        "0xc26e65cfd671",
+        "0x326bd8076851",
+        "0xa991f5024bba"
+      ]
+    },
+    "v3_default_np4_dspark_n7": {
+      "status": "OK",
+      "np": 4,
+      "wall_s": 14.15,
+      "total_toks": 1024,
+      "agg_wall_ts": 72.368,
+      "sum_slot_tg_ts": 99.48,
+      "per_slot_tg_ts": [
+        25.36,
+        19.44,
+        26.42,
+        28.26
+      ],
+      "mean_acc": 0.511,
+      "peak_vram_gib": 17.856,
+      "shas": [
+        "0x0764d6172bcc",
+        "0xb515c8994abc",
+        "0xeaad6a3fcb01",
+        "0x90dcbd376c84"
+      ]
+    },
+    "v3_default_np6_dspark_n5": {
+      "status": "OK",
+      "np": 6,
+      "wall_s": 14.354,
+      "total_toks": 1536,
+      "agg_wall_ts": 107.007,
+      "sum_slot_tg_ts": 132.65,
+      "per_slot_tg_ts": [
+        24.55,
+        19.29,
+        23.49,
+        21.9,
+        22.33,
+        21.09
+      ],
+      "mean_acc": 0.6099,
+      "peak_vram_gib": 18.237,
+      "shas": [
+        "0xafbaa496c8bb",
+        "0xd15e43ea74e8",
+        "0x35ae2669148a",
+        "0x0e12616fe5c0",
+        "0x8cb469e2ec35",
+        "0x5c390d93343e"
+      ]
+    },
+    "v3_default_np8_dspark_n7": {
+      "status": "OK",
+      "np": 8,
+      "wall_s": 20.049,
+      "total_toks": 2048,
+      "agg_wall_ts": 102.15,
+      "sum_slot_tg_ts": 136.85,
+      "per_slot_tg_ts": [
+        17.74,
+        13.68,
+        20.21,
+        19.98,
+        14.02,
+        18.52,
+        17.45,
+        15.25
+      ],
+      "mean_acc": 0.501,
+      "peak_vram_gib": 18.707,
+      "shas": [
+        "0x46f6fe767f00",
+        "0xfbd02d30d4b6",
+        "0xe7e9257285ba",
+        "0x90dcbd376c84",
+        "0x5fbd6b46d69a",
+        "0xd4292e5ec691",
+        "0x9a20a8035e18",
+        "0xa804fd2ca619"
+      ]
+    },
+    "v3_wpr0_np8_dspark_n5": {
+      "status": "OK",
+      "np": 8,
+      "wall_s": 21.328,
+      "total_toks": 2048,
+      "agg_wall_ts": 96.024,
+      "sum_slot_tg_ts": 130.15,
+      "per_slot_tg_ts": [
+        18.31,
+        13.18,
+        18.08,
+        15.97,
+        13.07,
+        20.28,
+        16.55,
+        14.71
+      ],
+      "mean_acc": 0.5852,
+      "peak_vram_gib": 18.648,
+      "shas": [
+        "0x079e7f0d1be1",
+        "0xae9bc37fe3dc",
+        "0xc7a4ccd8ad27",
+        "0x34fe76c291b6",
+        "0xd378d4a465b9",
+        "0x1d3d1ac9b295",
+        "0x81a18a1e968a",
+        "0xa1fed6a61bac"
+      ]
+    }
+  },
+  "parity": {
+    "np1_v3_eq_v2_n3": false,
+    "np4_v3_eq_v2_n3": false,
+    "np4_v3_eq_batch0_n3": false
+  },
+  "multislot_updated_utc": "2026-12-01T14:32:50.553205+00:00"
+}
