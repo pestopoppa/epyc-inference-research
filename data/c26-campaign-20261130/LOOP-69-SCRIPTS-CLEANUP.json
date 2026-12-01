@@ -1,0 +1,397 @@
+{
+  "schema": "epyc.loop_69.v1",
+  "task_id": "LOOP-69",
+  "handoff": "handoffs/active/engineering-hygiene-backlog.md",
+  "handoff_line": 187,
+  "mode": "non_inference_adversarial_review_rebase_and_verification",
+  "gpu_or_cpu_inference_executed": false,
+  "created_utc": "2026-12-01T18:11:48.583204+00:00",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-loop69-scripts-cleanup-20261201",
+  "branch": "feat/dec01-loop69-scripts-cleanup",
+  "base_sha": "52c5a0b2058a6335baff786094be197d37c1e61a",
+  "head_sha": "4dadc5693613b5725a151d362b129f7c6de45ada",
+  "source_branches": {
+    "reviewed": "origin/refactor/scripts-cleanup-reviewed-01a16fc3 (6efa5626)",
+    "raw": "origin/refactor/scripts-cleanup (592047f0)",
+    "fork_base": "84f6f6f15f713d21098dbad2b153d32f8cc13624"
+  },
+  "patch": {
+    "path": "repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_loop69_scripts_cleanup.patch",
+    "sha256": "cabe218cfbea11789fd8baf2a074f03c0b8a57efeab1be9c913bcba91f3efe5c",
+    "bytes": 1992214
+  },
+  "commits_landed": [
+    {
+      "sha": "46c1de37",
+      "full_sha": "46c1de37a85dc015c4196678b3e6fc6fdd7d8be4",
+      "subject": "scripts: delete name-pattern-kill scripts, add a no-pkill guard (A5-M1)"
+    },
+    {
+      "sha": "d5caf8b6",
+      "full_sha": "d5caf8b640d767e9c94f8c5103d5c8bf90bfef35",
+      "subject": "reembed: launch the kernel-store llama-server with its LD path and a log (A5-06)"
+    },
+    {
+      "sha": "773cc3ff",
+      "full_sha": "773cc3ff8da85b3f88a2ea8b365dd76353137a6a",
+      "subject": "gpu-shadow-lane: drop the v8 binary pin; record the store binary's identity (A5-07)"
+    },
+    {
+      "sha": "bff0860f",
+      "full_sha": "bff0860fe3a57b7838bfb8e6e548ebd9bad6725c",
+      "subject": "seeding: one _diagnostic_kwargs for first-pass and retry diagnostics (A5-04)"
+    },
+    {
+      "sha": "6a10f963",
+      "full_sha": "6a10f96336a0dab20f359c14e1545869ab0cee50",
+      "subject": "stack-log-banner: warn on every swallowed failure; drop a stale sidecar (A5-12)"
+    },
+    {
+      "sha": "549a517e",
+      "full_sha": "549a517ed4d91fc312be964f09aca1fdb02c7fbe",
+      "subject": "preflight-gate: report a corrupt contention matrix as unreadable, not drift (A5-22)"
+    },
+    {
+      "sha": "9681774d",
+      "full_sha": "9681774dc21f3efce686d3ab4b4ee0f10e5f6e63",
+      "subject": "test(preflight): pin alias-aware role port scope"
+    },
+    {
+      "sha": "441055f2",
+      "full_sha": "441055f2acb30e3264aed61f0b5132935e452c16",
+      "subject": "mtmd: resolve llama-mtmd-cli from the kernel store only; one launch env (A5-M2)"
+    },
+    {
+      "sha": "2c8324f2",
+      "full_sha": "2c8324f24e148b24ec2c78efe7fc4cda072cc781",
+      "subject": "benchmark: delete the retired E8 quality-baseline chain (A5-01, A6-19)"
+    },
+    {
+      "sha": "83a6e2c3",
+      "full_sha": "83a6e2c30ff7608e2e8bd1c033cd04b39b7be14a",
+      "subject": "benchmark: delete scripts/benchmark/deprecated/ and the question_pool.py shadow copy (A5-11)"
+    },
+    {
+      "sha": "daa7958e",
+      "full_sha": "daa7958e59ac1eaeb521ab56e9f001654930ac1b",
+      "subject": "fix(system-card): point trust boundary to research question pool"
+    },
+    {
+      "sha": "d2fe352b",
+      "full_sha": "d2fe352bb11d210ae0104b73b79adada0dd1a267",
+      "subject": "docs(autopilot): retain research question pool trust boundary"
+    },
+    {
+      "sha": "f6af8435",
+      "full_sha": "f6af843525e78696ce34689cd4a14bb0ce10c45e",
+      "subject": "scripts: remove confirmed dead verifier and TOON harness (A5-23)"
+    },
+    {
+      "sha": "e035fe0c",
+      "full_sha": "e035fe0caf4b2626197810e2bd6ef716f98221ff",
+      "subject": "docs(config): remove stale fork reference from prewarm contract"
+    },
+    {
+      "sha": "c7fcaeea",
+      "full_sha": "c7fcaeea305c6a98422dc1856710fcdaf7368432",
+      "subject": "scripts: remove unconsumed Python library fork and coverage gates (A5-02, A5-21)"
+    },
+    {
+      "sha": "e549c60f",
+      "full_sha": "e549c60f9f1a340ec246060970b9dfded3f0ee09",
+      "subject": "style(test): trim AP3 contract file terminator"
+    },
+    {
+      "sha": "f76e2e6a",
+      "full_sha": "f76e2e6a1487c6759032aadc0317a758d6e7311a",
+      "subject": "test(coverage): retain live floors and cover live seeding modules"
+    },
+    {
+      "sha": "360aefa0",
+      "full_sha": "360aefa0a3e4cacdee76fc7b5d7cf3c84b33126c",
+      "subject": "refactor(server): remove dead v2 launcher path"
+    },
+    {
+      "sha": "6f0a8c79",
+      "full_sha": "6f0a8c798133d584d6a452de9bb5d681b26509fc",
+      "subject": "style(LOOP-69): fix unused imports and ambiguous loop var in modified files"
+    },
+    {
+      "sha": "43408560",
+      "full_sha": "4340856081db26023ddf6d189defc66c534d9d12",
+      "subject": "test(stack-log-banner): reconcile sidecar-dropped assertion with stack_priors_declared fallback"
+    },
+    {
+      "sha": "4dadc569",
+      "full_sha": "4dadc5693613b5725a151d362b129f7c6de45ada",
+      "subject": "build(Makefile): drop retired operator_candidates shfmt exclusion (A5-01)"
+    }
+  ],
+  "decisions": {
+    "kept_ported": [
+      {
+        "id": "A5-M1",
+        "source": "e008bea2",
+        "note": "Deleted kill_seeding.sh, start_servers.sh (superseding 4cd6622f log-append tweak on dead script), start_orchestrator_test.sh; updated model_server.py hint; added test_scripts_no_name_pattern_kill.py adapted to ignore Python comments/AST docstrings and critic_suite.py anti-pattern rubric fixture."
+      },
+      {
+        "id": "A5-06",
+        "source": "485a6947",
+        "note": "Ported kernel-store server_binary('cpu'), compose_ld_library_path, per-port log, early-exit check, and try-guarded spawn onto HEAD reembed_episodic_store.py while preserving a214650a canonical_epd3 and updating 0bb12c59 test assertion."
+      },
+      {
+        "id": "A5-07",
+        "source": "34b0721f",
+        "note": "Dropped v8 binary pin in gpu-shadow-lane while preserving f38a2379 draft_n_max=2 operator update."
+      },
+      {
+        "id": "A5-04",
+        "source": "179befed",
+        "note": "Unified _diagnostic_kwargs for first-pass and retry diagnostics in seed_specialist_routing.py while preserving 1e90d8c7 EV-24 guard."
+      },
+      {
+        "id": "A5-12",
+        "source": "ade6e5fd",
+        "note": "Warned on swallowed failures and unlinked stale sidecar in stack_log_banner.py; skipped source_clone.py per Rule 1; reconciled test_stack_log_banner.py with HEAD stack_priors_declared fallback while also verifying absent under empty _declared_identity."
+      },
+      {
+        "id": "A5-22+9b447d99",
+        "source": "bd3afab1,9b447d99",
+        "note": "Distinguished unreadable contention matrix from drift in preflight_gate.py and pinned alias-aware role port scope in test_preflight_gate.py while preserving a5690950 comments."
+      },
+      {
+        "id": "A5-M2",
+        "source": "5ff881c6",
+        "note": "Resolved llama-mtmd-cli strictly from kernel store with unified mtmd_subprocess_env while preserving df0fd72b in scripts/lib/env.sh."
+      },
+      {
+        "id": "A5-01/A6-19",
+        "source": "adedd305",
+        "note": "Deleted 39 retired E8 quality-baseline chain files per OP-19 (0 active callers in O/R/ROOT scripts; retained bench_core_claim.py markers per OP-19 orchestrator_guard; dropped stale SHFMT_SCRIPTS operator_candidates exclusion from Makefile)."
+      },
+      {
+        "id": "A5-11",
+        "source": "592047f0",
+        "note": "Finished WIP deletion of scripts/benchmark/deprecated/{memrl_learning_loop,seed_specialist_routing_v1}.py, stale shadow scripts/benchmark/question_pool.py, and test_question_pool_yaml_only.py; dropped deprecated excludes in pyproject.toml and stack_change_guard.py and retired R5 guard in test_epd3_r5_r6_r8.py."
+      },
+      {
+        "id": "trust-boundary-docs",
+        "source": "4339012d,976970a2",
+        "note": "Pointed gen_system_card.py, program.md, and system_card.md trust boundary to research question_pool.py."
+      },
+      {
+        "id": "A5-23",
+        "source": "0b2932e7",
+        "note": "Deleted confirmed dead verify_worker_general_gemma4.py and scripts/toon/ab_test_harness.py."
+      },
+      {
+        "id": "A5-02/A5-21+docs",
+        "source": "90f040e3,a04ad1ab,094cbc5b",
+        "note": "Deleted unconsumed scripts/lib/{executor,executor_paths,onboard,output_parser,registry,scorer,temperature_optimizer}.py fork and 7 dedicated test files; kept scripts/lib/epyc_root.py; updated Makefile, pyproject.toml, check_orchestrator_slice_coverage.py, config_applicator.py, test_ap3_prewarm_registry_contract.py, test_spec_off_bitwise_roles.py."
+      },
+      {
+        "id": "coverage-slice",
+        "source": "308a9530",
+        "note": "Updated Makefile coverage-orchestrator-slice with live seeding/debug_scorer suites while retaining test_seed_specialist_routing_v2_helpers.py because A5-05 was skipped."
+      },
+      {
+        "id": "dead-v2-launcher",
+        "source": "6efa5626",
+        "note": "Removed dead LLAMA_SERVER_V2/_V2_ROLES/KV_HADAMARD_ROLES/_append_cpu_only_device_args from orchestrator_stack.py, stack_manifest.py, stack_paths.py, stack_priors.py and added test_seeding_coverage_contracts.py; skipped source_clone.py per Rule 1."
+      },
+      {
+        "id": "ruff-hygiene",
+        "source": "6f0a8c79",
+        "note": "Cleaned 3 pre-existing ruff errors (MODE_MTP_OFF unused import in gpu_shadow_lane_stage0.py, Path unused import in test_ap3_prewarm_registry_contract.py, ambiguous var l in test_stack_log_banner.py)."
+      }
+    ],
+    "skipped": [
+      {
+        "id": "LOOP-63/LOOP-66",
+        "commits": [
+          "268322ab",
+          "04ccc727",
+          "ef7b0d3b",
+          "5884910d",
+          "2ca891c0",
+          "5e1922c1",
+          "87540dae",
+          "5e392a3c"
+        ],
+        "reason": "Duplicate LOOP-63 (already merged in 0dbb4a4b) / LOOP-66 test-isolation baseline touching off-limits tests/conftest.py and tests/fixtures/ni63_capacity_child/source_clone.py (Rule 1)."
+      },
+      {
+        "id": "source_clone_hunks",
+        "commits": [
+          "ade6e5fd",
+          "6efa5626"
+        ],
+        "reason": "Strict Rule 1 prohibits editing tests/fixtures/ni63_capacity_child/source_clone.py; HEAD already records live source bytes in materialize_source_clone."
+      },
+      {
+        "id": "A5-05",
+        "commits": [
+          "4ae03332"
+        ],
+        "reason": "Adversarial grep on HEAD proved tests/unit/test_ev24_gaia_web_egress_guard.py:439 (landed in 1e90d8c7 on 2026-12-01) actively imports seed_specialist_routing_v2 and invokes mod.run_batch_3way(...). Per LOOP-69 rule, skipped deleting seed_specialist_routing_v2.py, test_seed_specialist_routing_v2_helpers.py, and its coverage/quiet-window entries."
+      }
+    ]
+  },
+  "adversarial_reference_audit": {
+    "repos_searched": [
+      "repos/epyc-orchestrator (HEAD 52c5a0b2)",
+      "epyc-root scripts/ and tests/",
+      "repos/epyc-inference-research scripts/ and tests/"
+    ],
+    "findings": {
+      "A5-M1": "0 active callers in O/R/ROOT scripts; model_server.py hint updated; root test_start_orchestrator_test.sh tests root's own script.",
+      "A5-01_A6-19": "0 active callers in O/R/ROOT scripts; OP-19 retired E8 chain; bench_core_claim.py process marker retained per OP-19; Makefile SHFMT_SCRIPTS exclusion removed.",
+      "A5-05": "BLOCKED BY ACTIVE TEST ON HEAD: tests/unit/test_ev24_gaia_web_egress_guard.py:439 (commit 1e90d8c7) imports seed_specialist_routing_v2 -> SKIPPED deletion.",
+      "A5-11": "0 active callers in O/R/ROOT scripts; live callers use _load_research_benchmark_module('question_pool') targeting epyc-inference-research/scripts/benchmark/question_pool.py.",
+      "A5-23": "0 active callers in O/R/ROOT scripts or tests.",
+      "A5-02_A5-21": "0 active callers in O/R/ROOT scripts; scripts/lib/epyc_root.py retained; negative contract test in test_ap3_prewarm_registry_contract.py and allowlist in test_spec_off_bitwise_roles.py updated."
+    }
+  },
+  "files": {
+    "added_count": 2,
+    "modified_count": 44,
+    "deleted_count": 62,
+    "added": [
+      "tests/unit/test_scripts_no_name_pattern_kill.py",
+      "tests/unit/test_seeding_coverage_contracts.py"
+    ],
+    "modified": [
+      "Makefile",
+      "docs/gpu-shadow-lane.md",
+      "orchestration/gpu_shadow_lane_tenancy.yaml",
+      "pyproject.toml",
+      "scripts/analysis/check_orchestrator_slice_coverage.py",
+      "scripts/autopilot/config_applicator.py",
+      "scripts/autopilot/gen_system_card.py",
+      "scripts/autopilot/operator_seed_e8_operational_baseline.py",
+      "scripts/autopilot/program.md",
+      "scripts/autopilot/system_card.md",
+      "scripts/benchmark/seed_specialist_routing.py",
+      "scripts/graph_router/reembed_episodic_store.py",
+      "scripts/lib/__init__.py",
+      "scripts/lib/env.sh",
+      "scripts/server/gpu_shadow_lane.py",
+      "scripts/server/gpu_shadow_lane_preflight.py",
+      "scripts/server/gpu_shadow_lane_stage0.py",
+      "scripts/server/gpu_shadow_lane_tenancy.py",
+      "scripts/server/orchestrator_stack.py",
+      "scripts/server/preflight_gate.py",
+      "scripts/server/stack_log_banner.py",
+      "scripts/server/stack_manifest.py",
+      "scripts/server/stack_paths.py",
+      "scripts/validate/stack_change_guard.py",
+      "src/inference/model_server.py",
+      "src/registry/stack_priors.py",
+      "src/services/lightonocr_llama_server.py",
+      "src/services/mtmd_probe.py",
+      "src/vision/analyzers/vl_describe.py",
+      "tests/test_preflight_gate.py",
+      "tests/unit/test_ap3_prewarm_registry_contract.py",
+      "tests/unit/test_build_server_command_helpers.py",
+      "tests/unit/test_epd3_r5_r6_r8.py",
+      "tests/unit/test_etr4_rubric_threshold_source_guard.py",
+      "tests/unit/test_gpu_shadow_lane_p2.py",
+      "tests/unit/test_gpu_shadow_lane_preflight.py",
+      "tests/unit/test_infra_failed_disposition.py",
+      "tests/unit/test_lightonocr_llama_server.py",
+      "tests/unit/test_mtmd_probe.py",
+      "tests/unit/test_reembed_episodic_store.py",
+      "tests/unit/test_seed_specialist_routing_main_and_retry.py",
+      "tests/unit/test_spec_off_bitwise_roles.py",
+      "tests/unit/test_stack_log_banner.py",
+      "tests/unit/test_stack_manifest_imports.py"
+    ],
+    "deleted": [
+      "docs/guides/e8-quality-baseline-reseed.md",
+      "scripts/benchmark/complete_e8_quality_baseline_v5_final_c1.py",
+      "scripts/benchmark/deprecated/memrl_learning_loop.py",
+      "scripts/benchmark/deprecated/seed_specialist_routing_v1.py",
+      "scripts/benchmark/e8_terminal_seal.py",
+      "scripts/benchmark/final_c1_retry.py",
+      "scripts/benchmark/final_c1_validator.py",
+      "scripts/benchmark/finalize_e8_quality_baseline_v5_recovery_r2.py",
+      "scripts/benchmark/kill_seeding.sh",
+      "scripts/benchmark/operator_candidates/README.md",
+      "scripts/benchmark/operator_candidates/apply_e8_quality_baseline_state_v5_candidate.py",
+      "scripts/benchmark/operator_candidates/collect_e8_quality_baseline_v5.sh",
+      "scripts/benchmark/operator_candidates/prepare_e8_quality_baseline_v5_candidate.sh",
+      "scripts/benchmark/operator_candidates/ratify_and_apply_e8_quality_baseline_v5.sh",
+      "scripts/benchmark/prepare_e8_quality_baseline_v5_partial_r2_mixed_tail_c1_successor.py",
+      "scripts/benchmark/prepare_e8_quality_baseline_v5_partial_r2_mixed_tail_repair.py",
+      "scripts/benchmark/prepare_e8_quality_baseline_v5_partial_r2_race_retry.py",
+      "scripts/benchmark/prepare_e8_quality_baseline_v5_partial_r2_successor.py",
+      "scripts/benchmark/question_pool.py",
+      "scripts/benchmark/recover_e8_quality_baseline_v5_partial_r2.py",
+      "scripts/benchmark/repair_e8_quality_baseline_multirow.py",
+      "scripts/benchmark/resume_e8_quality_baseline_v5.py",
+      "scripts/benchmark/run_e8_quality_baseline_reseed.py",
+      "scripts/benchmark/run_e8_quality_baseline_v5.py",
+      "scripts/benchmark/terminalize_e8_quality_baseline_source.py",
+      "scripts/benchmark/terminalize_e8_quality_baseline_v5_composite_source.py",
+      "scripts/benchmark/terminalize_e8_quality_baseline_v5_partial_r2_successor.py",
+      "scripts/benchmark/validate_e8_quality_baseline_v5.py",
+      "scripts/lib/executor.py",
+      "scripts/lib/executor_paths.py",
+      "scripts/lib/onboard.py",
+      "scripts/lib/output_parser.py",
+      "scripts/lib/registry.py",
+      "scripts/lib/scorer.py",
+      "scripts/lib/temperature_optimizer.py",
+      "scripts/server/start_servers.sh",
+      "scripts/server/verify_worker_general_gemma4.py",
+      "scripts/session/start_orchestrator_test.sh",
+      "scripts/toon/ab_test_harness.py",
+      "tests/unit/test_benchmark_executor.py",
+      "tests/unit/test_benchmark_executor_additional.py",
+      "tests/unit/test_benchmark_executor_branching.py",
+      "tests/unit/test_e8_composite_source_terminalizer.py",
+      "tests/unit/test_e8_final_c1_retry.py",
+      "tests/unit/test_e8_multirow_repair.py",
+      "tests/unit/test_e8_quality_baseline_reseed.py",
+      "tests/unit/test_e8_quality_baseline_v5.py",
+      "tests/unit/test_e8_quality_baseline_v5_final_c1_completion.py",
+      "tests/unit/test_e8_quality_baseline_v5_mixed_tail_c1_successor.py",
+      "tests/unit/test_e8_quality_baseline_v5_mixed_tail_repair.py",
+      "tests/unit/test_e8_quality_baseline_v5_partial_r2_race_retry.py",
+      "tests/unit/test_e8_quality_baseline_v5_partial_r2_recovery.py",
+      "tests/unit/test_e8_quality_baseline_v5_partial_r2_successor.py",
+      "tests/unit/test_e8_quality_baseline_v5_partial_resume.py",
+      "tests/unit/test_e8_quality_baseline_v5_recovery_finalizer.py",
+      "tests/unit/test_e8_quality_baseline_v5_terminalizer.py",
+      "tests/unit/test_e8_terminal_seal.py",
+      "tests/unit/test_executor_registry_failure_paths.py",
+      "tests/unit/test_question_pool_yaml_only.py",
+      "tests/unit/test_script_lib_onboard.py",
+      "tests/unit/test_script_lib_output_parser.py",
+      "tests/unit/test_script_lib_registry.py"
+    ]
+  },
+  "verification": {
+    "off_limits_files_touched": 0,
+    "ruff_check_modified_and_added_py": {
+      "files_checked": 39,
+      "errors": 0
+    },
+    "pytest_affected_suites_core1": {
+      "command": "taskset -c 1 .venv/bin/pytest -q -p no:cacheprovider -o addopts='' (50 explicit files + test_debug_scorer_*.py)",
+      "passed": 1362,
+      "skipped": 4,
+      "failed": 0,
+      "duration_s": 530.95
+    },
+    "pytest_guard_suites_core1": {
+      "command": "taskset -c 1 .venv/bin/pytest -q -p no:cacheprovider -o addopts='' tests/unit/test_spec_off_bitwise_roles.py tests/unit/test_stack_change_guard.py -k 'not test_no_serving_path_opts_in and not test_shape_class_import_failure_is_could_not_check'",
+      "passed": 191,
+      "deselected": 2,
+      "failed": 0,
+      "duration_s": 77.31,
+      "preexisting_base_head_failures_note": "Verified on base HEAD 52c5a0b2 that test_no_serving_path_opts_in (docstring needle in off-limits src/llm_primitives/inference.py:473) and test_shape_class_import_failure_is_could_not_check (LOOP-64 StackPriorsCompileError in stack_priors.py:2188) both fail identically before LOOP-69."
+    }
+  }
+}
