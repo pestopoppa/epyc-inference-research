@@ -1,0 +1,565 @@
+From 311f073acbb91fbc1e2562a3c3faefe710ea1a32 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 15:47:25 +0000
+Subject: [PATCH] feat(DRAFT-SEL-2): migrate architect_general and
+ frontdoor/worker to drafters:
+
+---
+ orchestration/model_registry.yaml             | 104 ++++++++--
+ orchestration/stack_topology.yaml             |  14 +-
+ .../test_gpu_shadow_lane_compile_contract.py  |  20 +-
+ tests/unit/test_registry_compiler.py          |   4 +-
+ .../test_scg_priors_warm_and_draft_sel_2.py   | 195 +++++++++++++++++-
+ tests/unit/test_stack_change_pipeline.py      |   3 +-
+ 6 files changed, 309 insertions(+), 31 deletions(-)
+
+diff --git a/orchestration/model_registry.yaml b/orchestration/model_registry.yaml
+index 5b31a709..ff85f35d 100644
+--- a/orchestration/model_registry.yaml
++++ b/orchestration/model_registry.yaml
+@@ -2776,11 +2776,18 @@ server_mode:
+     - 8180
+     acceleration:
+       type: speculative_decoding
++      lookup: false
++      corpus_retrieval: false
+       spec_type: draft-mtp
++      draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
+       draft_max: 4
+       draft_p_min: 0.75
+-      lookup: false
+-      corpus_retrieval: false
++      k: 4
++      drafter_selection:
++        server: frontdoor
++        model_role: qwen36_35b_a3b_mtp_q8_local
++        drafter: mtp
++        source: stack_topology.drafter_selection
+     throughput: 40.22
+     previous_model: Qwen3.5-35B-A3B-UD-Q4_K_M.gguf
+   coder_escalation:
+@@ -2846,11 +2853,19 @@ server_mode:
+     acceleration:
+       type: none
+       inherits_spec_from: frontdoor
++      lookup: false
++      corpus_retrieval: false
+       spec_type: draft-mtp
++      draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
+       draft_max: 4
+       draft_p_min: 0.75
+-      lookup: false
+-      corpus_retrieval: false
++      k: 4
++      drafter_selection:
++        server: frontdoor
++        model_role: qwen36_35b_a3b_mtp_q8_local
++        drafter: mtp
++        source: stack_topology.drafter_selection
++        inherited_by: worker
+     throughput: 40.22
+   worker_vision:
+     url: http://localhost:8086
+@@ -3004,11 +3019,17 @@ server_mode:
+     tier: hot
+     acceleration:
+       type: speculative_decoding
++      lookup: false
+       spec_type: draft-mtp
++      draft_model: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
+       draft_max: 4
+       draft_p_min: 0.5
+-      draft_model: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
+-      lookup: false
++      k: 4
++      drafter_selection:
++        server: architect_general
++        model_role: qwen38_flash_next_ud_iq4xs_local
++        drafter: mtp
++        source: stack_topology.drafter_selection
+     recipe:
+       recipe_id: qwen38-flash-next-cpu-mtp
+       module: epyc-inference-research/scripts/lib/qwen38_flash_next_recipe.py
+@@ -3105,12 +3126,18 @@ roles:
+     - ingest
+     acceleration:
+       type: speculative_decoding
++      lookup: false
++      corpus_retrieval: false
+       spec_type: draft-mtp
++      draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
+       draft_max: 4
+       draft_p_min: 0.75
+-      draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
+-      lookup: false
+-      corpus_retrieval: false
++      k: 4
++      drafter_selection:
++        server: frontdoor
++        model_role: qwen36_35b_a3b_mtp_q8_local
++        drafter: mtp
++        source: stack_topology.drafter_selection
+     performance:
+       baseline_tps: null
+       optimized_tps: 40.22
+@@ -3345,11 +3372,6 @@ roles:
+     - reasoning
+     acceleration:
+       type: speculative_decoding
+-      spec_type: draft-mtp
+-      draft_model: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
+-      draft_max: 4
+-      draft_p_min: 0.5
+-      k: 4
+       p_split: 0
+       lookup: false
+       kv_cache:
+@@ -3357,6 +3379,16 @@ roles:
+         type_v: f16
+       recipe_id: qwen38-flash-next-cpu-mtp
+       benchmarked: 2026-09-14
++      spec_type: draft-mtp
++      draft_model: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
++      draft_max: 4
++      draft_p_min: 0.5
++      k: 4
++      drafter_selection:
++        server: architect_general
++        model_role: qwen38_flash_next_ud_iq4xs_local
++        drafter: mtp
++        source: stack_topology.drafter_selection
+     performance:
+       baseline_tps: 27.893
+       optimized_tps: 43.281
+@@ -3563,6 +3595,12 @@ roles:
+       draft_max: 4
+       draft_p_min: 0.75
+       k: 4
++      drafter_selection:
++        server: frontdoor
++        model_role: qwen36_35b_a3b_mtp_q8_local
++        drafter: mtp
++        source: stack_topology.drafter_selection
++        inherited_by: worker_general
+     constraints:
+       forbid:
+       - prompt_lookup
+@@ -3640,6 +3678,12 @@ roles:
+       draft_max: 4
+       draft_p_min: 0.75
+       k: 4
++      drafter_selection:
++        server: frontdoor
++        model_role: qwen36_35b_a3b_mtp_q8_local
++        drafter: mtp
++        source: stack_topology.drafter_selection
++        inherited_by: worker_math
+     performance:
+       baseline_tps: 12.44
+       optimized_tps: 48.5
+@@ -3864,6 +3908,18 @@ roles:
+     acceleration:
+       type: none
+       lookup: false
++      inherits_spec_from: frontdoor
++      spec_type: draft-mtp
++      draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
++      draft_max: 4
++      draft_p_min: 0.75
++      k: 4
++      drafter_selection:
++        server: frontdoor
++        model_role: qwen36_35b_a3b_mtp_q8_local
++        drafter: mtp
++        source: stack_topology.drafter_selection
++        inherited_by: worker_summarize
+     performance:
+       baseline_tps: null
+       optimized_tps: 40.22
+@@ -3938,12 +3994,18 @@ roles:
+     acceleration:
+       type: none
+       inherits_spec_from: frontdoor
++      lookup: false
+       spec_type: draft-mtp
+       draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
+       draft_max: 4
+       draft_p_min: 0.75
+       k: 4
+-      lookup: false
++      drafter_selection:
++        server: frontdoor
++        model_role: qwen36_35b_a3b_mtp_q8_local
++        drafter: mtp
++        source: stack_topology.drafter_selection
++        inherited_by: toolrunner
+     performance:
+       baseline_tps: 43.4
+       optimized_tps: 43.4
+@@ -4096,6 +4158,12 @@ roles:
+       - kv_cache_quantisation
+       reason: Deepest context ever SERVED on this model is 8192 and deepest ever BENCHED is d4096; :8074 declares 262144, so a load proof at the served shape is required before cutover. No critic-suite
+         or long-context quality gate has ever been run on qwen4exp. KV quantisation is refused by the recipe's own assert_kv_f16().
++    drafters:
++      mtp:
++        spec_type: draft-mtp
++        draft_model: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
++        draft_max: 4
++        draft_p_min: 0.5
+     memory:
+       residency: hot
+       pinned: true
+@@ -4260,6 +4328,12 @@ roles:
+       forbid:
+       - production_stack_registration_without_mtp_quality_gate
+       reason: GPU-side numbers are observation-grade until P-GPU-1 ratification; role admission needs the role quality gates.
++    drafters:
++      mtp:
++        spec_type: draft-mtp
++        draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
++        draft_max: 4
++        draft_p_min: 0.75
+     memory:
+       residency: cold
+       pinned: false
+diff --git a/orchestration/stack_topology.yaml b/orchestration/stack_topology.yaml
+index 114b9639..63af3987 100644
+--- a/orchestration/stack_topology.yaml
++++ b/orchestration/stack_topology.yaml
+@@ -74,6 +74,13 @@ drafter_selection:
+   # (2026-11-24; the AutoKernel identity recipe ...-dflash2-np4.json is NOT the served shape):
+   # epyc-inference-research/artifacts/serving-recipes/qwen3.8-27b-q8-gpu-dflash2-np4-served.json
+   architect_critic: dflash2
++  # Qwen3.8-Flash-Next UD-IQ4_XS on :8074 (CPU). Shared-Q8_0 MTP sidecar head
++  # (roles.qwen38_flash_next_ud_iq4xs_local.drafters.mtp).
++  architect_general: mtp
++  # Qwen3.6-35B-A3B-MTP-Q8_0 on :8070/:8080/:8180 (CPU). Self-drafting MTP
++  # (roles.qwen36_35b_a3b_mtp_q8_local.drafters.mtp). Never list `worker` here
++  # because `worker` is an alias on `frontdoor`.
++  frontdoor: mtp
+ 
+ # =============================================================================
+ # PER-ROLE NUMA WIRING — "which CPUs and how many threads each role gets"
+@@ -262,10 +269,9 @@ numa_config:
+     mlock: true
+     numa_pre_evict_gib: 40   # INF-70/C7 CPU role: force even interleave (see header)
+     numactl_policy: interleave=all   # wraps launch with `numactl --interleave=all --`
+-    # 2026-06-26 v6 cutover: draft_max 24->4. The 24 was sweep-verified for the OLD Qwen3.5-0.8B
+-    # EXTERNAL draft; the critic uses NEXTN self-draft (draft-mtp), whose bench-optimal
+-    # n-max is 4 (the +58-89% session bench). 24 over-drafts the NEXTN head (~25% accept, wasteful).
+-    spec_overrides: {draft_max: 4, p_split: 0}
++    # spec_overrides {draft_max: 4, p_split: 0} retired (DRAFT-SEL-2): folded into
++    # roles.qwen38_flash_next_ud_iq4xs_local.drafters.mtp.draft_max (4) and selected via
++    # drafter_selection.architect_general: mtp above.
+     # ⚠ This single full instance spans ALL FOUR CPU regions, so while it runs it
+     # serializes the whole CPU NUMA topology (see the region-lock note above).
+     # That is a ROUTING-FREQUENCY cost, not a residency cost — which is why the
+diff --git a/tests/unit/test_gpu_shadow_lane_compile_contract.py b/tests/unit/test_gpu_shadow_lane_compile_contract.py
+index ea359f95..43f24bd3 100644
+--- a/tests/unit/test_gpu_shadow_lane_compile_contract.py
++++ b/tests/unit/test_gpu_shadow_lane_compile_contract.py
+@@ -114,27 +114,33 @@ class TestLaunchMetaContract:
+ # Stage 2: lean registry projection
+ # ---------------------------------------------------------------------------
+ class TestLeanCompile:
+-    def _write_master(self, tmp_path: Path) -> Path:
++    def _write_master(self, tmp_path: Path) -> tuple[Path, Path]:
+         master = tmp_path / "master.yaml"
+         master.write_text(yaml.safe_dump(FIXTURE_MASTER), encoding="utf-8")
+-        return master
++        topology = tmp_path / "stack_topology.yaml"
++        topology.write_text("{}\n", encoding="utf-8")
++        return master, topology
+ 
+     def test_key_absent_lean_is_byte_identical_to_pre_contract(self, tmp_path):
+-        master = self._write_master(tmp_path)
++        master, topology = self._write_master(tmp_path)
+         active = active_roles_from_launch_meta(LANE_META_WITHOUT_KEY)
+-        lean = compile_lean(master, active)
++        lean = compile_lean(master, active, topology_path=topology)
+         # Pre-contract semantics reproduced inline: launcher_only skipped,
+         # aliases included — no tenant additions.
+         legacy_active = {"frontdoor"}
+-        legacy = compile_lean(master, legacy_active)
++        legacy = compile_lean(master, legacy_active, topology_path=topology)
+         assert yaml.safe_dump(lean, sort_keys=True) == yaml.safe_dump(
+             legacy, sort_keys=True
+         )
+         assert TENANT not in lean["roles"]
+ 
+     def test_key_present_projects_tenant_role(self, tmp_path):
+-        master = self._write_master(tmp_path)
+-        lean = compile_lean(master, active_roles_from_launch_meta(LANE_META_WITH_KEY))
++        master, topology = self._write_master(tmp_path)
++        lean = compile_lean(
++            master,
++            active_roles_from_launch_meta(LANE_META_WITH_KEY),
++            topology_path=topology,
++        )
+         assert TENANT in lean["roles"]
+         assert lean["roles"][TENANT]["model"]["kv_cache"] == {
+             "type_k": "f16",
+diff --git a/tests/unit/test_registry_compiler.py b/tests/unit/test_registry_compiler.py
+index 64d9d56f..594c5cfa 100644
+--- a/tests/unit/test_registry_compiler.py
++++ b/tests/unit/test_registry_compiler.py
+@@ -87,6 +87,8 @@ def test_compile_lean_keeps_alias_records_when_active_roles_include_aliases(
+     }
+     master_path = tmp_path / "model_registry.yaml"
+     master_path.write_text(yaml.safe_dump(master), encoding="utf-8")
++    topology_path = tmp_path / "stack_topology.yaml"
++    topology_path.write_text("{}\n", encoding="utf-8")
+ 
+     active = active_roles_from_launch_meta(
+         {
+@@ -95,7 +97,7 @@ def test_compile_lean_keeps_alias_records_when_active_roles_include_aliases(
+             }
+         }
+     )
+-    lean = compile_lean(master_path, active)
++    lean = compile_lean(master_path, active, topology_path=topology_path)
+ 
+     assert set(lean["server_mode"]) == {
+         "frontdoor",
+diff --git a/tests/unit/test_scg_priors_warm_and_draft_sel_2.py b/tests/unit/test_scg_priors_warm_and_draft_sel_2.py
+index 24b83685..5b5069db 100644
+--- a/tests/unit/test_scg_priors_warm_and_draft_sel_2.py
++++ b/tests/unit/test_scg_priors_warm_and_draft_sel_2.py
+@@ -20,13 +20,19 @@ from src import cli_orch
+ from src.api.routes import health as health_route
+ from src.registry import registry_validator as rv
+ from src.registry.drafter_selection import (
++    DRAFTER_FIELDS,
+     audit_legacy_drafter_fields,
++    check_lean,
+     check_legacy_drafter_conflicts,
++    load_drafter_selection,
++    resolve,
+ )
++from src.registry.registry_compiler import active_roles_from_launch_meta, compile_lean
+ from src.registry.registry_loader import RegistryLoader
+ from src.registry.stack_priors import (
+     _serving_record,
+     _stack_manifest_info,
++    compile_stack_priors,
+     live_stack_default_launch_role_records,
+     live_stack_role_records,
+     live_stack_slot_query_ports,
+@@ -394,14 +400,197 @@ def test_live_lean_registry_passes_validation_and_audit_has_zero_conflicts() ->
+     report_b = audit_legacy_drafter_fields(lean, topology_path=LIVE_TOPOLOGY_PATH)
+     assert report_a == report_b
+     assert report_a["summary"]["conflicts_count"] == 0
+-    assert report_a["roles"]["qwen38_27b_q8_local"]["classification"] == "modern_drafters_owner"
+-    assert report_a["server_mode"]["architect_critic"]["classification"] == "modern_projected"
++    assert report_a["summary"]["legacy_hand_carried_servers"] == 0
++    assert report_a["summary"]["legacy_hand_carried_roles"] == 0
++    assert report_a["summary"]["deprecated_legacy_roles"] == 0
++    assert report_a["summary"]["modern_drafters_models"] == 3
++    assert report_a["summary"]["projected_servers"] == 6
++    for owner in (
++        "qwen38_27b_q8_local",
++        "qwen38_flash_next_ud_iq4xs_local",
++        "qwen36_35b_a3b_mtp_q8_local",
++    ):
++        assert report_a["roles"][owner]["classification"] == "modern_drafters_owner"
++    for projected_server in (
++        "architect_critic",
++        "architect_general",
++        "coder_escalation",
++        "frontdoor",
++        "ingest_long_context",
++        "worker",
++    ):
++        assert report_a["server_mode"][projected_server]["classification"] == "modern_projected"
+     # Frontdoor aliases must no longer carry stale draft_qwen25 / draft_qwen3_coder_0_75b fields
+-    for alias in ("worker_math", "toolrunner", "worker_general"):
++    for alias in ("worker_math", "toolrunner", "worker_general", "worker_summarize"):
+         acc = lean["roles"][alias]["acceleration"]
+         assert "draft_role" not in acc
+         assert acc["inherits_spec_from"] == "frontdoor"
+         assert acc["draft_max"] == 4 and acc["k"] == 4
++        assert acc["drafter_selection"]["drafter"] == "mtp"
++        assert acc["drafter_selection"]["inherited_by"] == alias
++
++
++def test_draft_sel_2_zero_legacy_warnings_and_topology_selection(tmp_path: Path) -> None:
++    """Master view extracted from live lean compiles with 0 LEGACY drafter warnings."""
++    from scripts.server.stack_manifest import ROLE_LAUNCH_META
++
++    lean = yaml.safe_load(LIVE_REGISTRY_PATH.read_text(encoding="utf-8"))
++    topology = yaml.safe_load(LIVE_TOPOLOGY_PATH.read_text(encoding="utf-8"))
++    selection = load_drafter_selection(LIVE_TOPOLOGY_PATH)
++    assert selection == {
++        "architect_critic": "dflash2",
++        "architect_general": "mtp",
++        "frontdoor": "mtp",
++    }
++    assert "spec_overrides" not in (topology.get("numa_config") or {}).get("architect_general", {})
++    assert check_lean(lean, selection) == []
++
++    # Reconstruct pre-projection master view (same stripping contract as autokernel_enrollment).
++    master = copy.deepcopy(lean)
++    for section in ("server_mode", "roles"):
++        for row in (master.get(section) or {}).values():
++            accel = row.get("acceleration") if isinstance(row, dict) else None
++            if not isinstance(accel, dict) or "drafter_selection" not in accel:
++                continue
++            launching = "inherited_by" not in accel["drafter_selection"]
++            for key in (*DRAFTER_FIELDS, "drafter_selection", "inherits_spec_from"):
++                accel.pop(key, None)
++            if section == "server_mode" and launching:
++                row.pop("draft_model", None)
++
++    active = active_roles_from_launch_meta(ROLE_LAUNCH_META)
++    res = resolve(master, active, selection)
++    assert res.errors == []
++    assert res.warnings == []
++    assert [w for w in res.warnings if "LEGACY drafter" in w] == []
++    assert res.selected == {
++        "architect_critic": {
++            "model_role": "qwen38_27b_q8_local",
++            "drafter": "dflash2",
++            "source": "stack_topology.drafter_selection",
++        },
++        "architect_general": {
++            "model_role": "qwen38_flash_next_ud_iq4xs_local",
++            "drafter": "mtp",
++            "source": "stack_topology.drafter_selection",
++        },
++        "frontdoor": {
++            "model_role": "qwen36_35b_a3b_mtp_q8_local",
++            "drafter": "mtp",
++            "source": "stack_topology.drafter_selection",
++        },
++    }
++    master_path = _write_yaml(tmp_path / "master.yaml", master)
++    compiled = compile_lean(master_path, active, LIVE_TOPOLOGY_PATH)
++    assert compiled["server_mode"] == lean["server_mode"]
++
++
++def test_draft_sel_2_launch_argv_parity_for_migrated_servers(
++    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
++) -> None:
++    """Migrated drafters: declarations produce exact launch-argv parity for
++    architect_general, frontdoor, and worker/worker_general without mutating stack_priors.yaml.
++    """
++    from scripts.server import orchestrator_stack as oss
++
++    live_priors_path = REPO_ROOT / "orchestration" / "derived" / "stack_priors.yaml"
++    live_priors = yaml.safe_load(live_priors_path.read_text(encoding="utf-8"))
++    reg = RegistryLoader(LIVE_REGISTRY_PATH, validate_paths=False)
++
++    def _spec_flags(cmd: list[str]) -> dict[str, str | None]:
++        def _val(flag: str) -> str | None:
++            if flag not in cmd:
++                return None
++            idx = cmd.index(flag)
++            return cmd[idx + 1] if idx + 1 < len(cmd) else None
++
++        return {
++            "spec_type": _val("--spec-type"),
++            "draft_model": _val("-md"),
++            "draft_n_max": _val("--spec-draft-n-max"),
++            "draft_p_min": _val("--draft-p-min"),
++        }
++
++    baseline_cmds = {
++        "architect_general": oss.build_server_command(
++            reg.get_role("architect_general"), 8074, numa_instance=0, prepare_runtime_dirs=False
++        ),
++        "frontdoor_8070": oss.build_server_command(
++            reg.get_role("frontdoor"), 8070, numa_instance=0, prepare_runtime_dirs=False
++        ),
++        "frontdoor_8080": oss.build_server_command(
++            reg.get_role("frontdoor"), 8080, numa_instance=1, prepare_runtime_dirs=False
++        ),
++        "frontdoor_8180": oss.build_server_command(
++            reg.get_role("frontdoor"), 8180, numa_instance=2, prepare_runtime_dirs=False
++        ),
++        "worker_general": oss.build_server_command(
++            reg.get_role("worker_general"), 8070, numa_instance=0, prepare_runtime_dirs=False
++        ),
++    }
++
++    assert _spec_flags(baseline_cmds["architect_general"]) == {
++        "spec_type": "draft-mtp",
++        "draft_model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
++        "draft_n_max": "4",
++        "draft_p_min": "0.5",
++    }
++    for fd_key in ("frontdoor_8070", "frontdoor_8080", "frontdoor_8180"):
++        assert _spec_flags(baseline_cmds[fd_key]) == {
++            "spec_type": "draft-mtp",
++            "draft_model": None,  # self-draft MTP shares -m path; -md suppressed
++            "draft_n_max": "4",
++            "draft_p_min": "0.75",
++        }
++    assert _spec_flags(baseline_cmds["worker_general"]) == {
++        "spec_type": None,
++        "draft_model": None,
++        "draft_n_max": None,
++        "draft_p_min": None,
++    }
++
++    # Recompile stack_priors into tmp_path from migrated registry + descriptors and verify parity.
++    compiled_priors = compile_stack_priors(
++        registry_path=LIVE_REGISTRY_PATH,
++        descriptor_path=REPO_ROOT / "orchestration" / "model_descriptors.yaml",
++        allow_incomplete=True,
++        check_duration_baselines=False,
++    )
++    for role in (
++        "architect_general",
++        "frontdoor",
++        "worker",
++        "worker_general",
++        "worker_math",
++        "toolrunner",
++        "worker_summarize",
++    ):
++        assert (
++            compiled_priors["roles"][role]["serving"]["launch"]["runtime"]["flags"]["spec"]
++            == live_priors["roles"][role]["serving"]["launch"]["runtime"]["flags"]["spec"]
++        ), role
++    assert compiled_priors["roles"]["worker"]["serving"]["launch"]["primary_roles"] == ["frontdoor"]
++
++    temp_priors_path = _write_yaml(tmp_path / "stack_priors.yaml", compiled_priors)
++    monkeypatch.setattr(oss, "STACK_PRIORS_PATH", temp_priors_path)
++    migrated_cmds = {
++        "architect_general": oss.build_server_command(
++            reg.get_role("architect_general"), 8074, numa_instance=0, prepare_runtime_dirs=False
++        ),
++        "frontdoor_8070": oss.build_server_command(
++            reg.get_role("frontdoor"), 8070, numa_instance=0, prepare_runtime_dirs=False
++        ),
++        "frontdoor_8080": oss.build_server_command(
++            reg.get_role("frontdoor"), 8080, numa_instance=1, prepare_runtime_dirs=False
++        ),
++        "frontdoor_8180": oss.build_server_command(
++            reg.get_role("frontdoor"), 8180, numa_instance=2, prepare_runtime_dirs=False
++        ),
++        "worker_general": oss.build_server_command(
++            reg.get_role("worker_general"), 8070, numa_instance=0, prepare_runtime_dirs=False
++        ),
++    }
++    assert migrated_cmds == baseline_cmds
+ 
+ 
+ def _base_legacy_registry() -> dict:
+diff --git a/tests/unit/test_stack_change_pipeline.py b/tests/unit/test_stack_change_pipeline.py
+index 5e05d53c..013010c2 100644
+--- a/tests/unit/test_stack_change_pipeline.py
++++ b/tests/unit/test_stack_change_pipeline.py
+@@ -1023,7 +1023,8 @@ def test_lean_check_judges_committed_content_not_the_gitignored_cache_key(tmp_pa
+     master = _registry(tmp_path / "master" / "model_registry.yaml")
+     lean = tmp_path / "orchestration" / "model_registry.yaml"
+     roles = {"frontdoor"}
+-    _write_yaml(lean, compile_lean(master, roles))
++    topology = tmp_path / "orchestration" / "stack_topology.yaml"
++    _write_yaml(lean, compile_lean(master, roles, topology_path=topology))
+     config = StackChangePipelineConfig(
+         mode="check", repo_root=tmp_path, lean_registry=lean, research_registry=master, roles=roles
+     )
+-- 
+2.56.0
+

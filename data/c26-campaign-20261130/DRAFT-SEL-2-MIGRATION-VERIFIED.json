@@ -1,0 +1,160 @@
+{
+  "schema": "epyc.draft_sel_2_migration_verified.v1",
+  "generated_date": "2026-12-01",
+  "handoff_source": "handoffs/active/stack-lifecycle-program.md",
+  "box_id": "DRAFT-SEL-2",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "inference_executed": false,
+  "gpu_touched": false,
+  "repo_heads": {
+    "epyc_root": "6e171078a",
+    "epyc_orchestrator_base": "fa0e1b77",
+    "epyc_orchestrator_branch": "feat/dec01-draft-sel-2-migrate",
+    "epyc_orchestrator_commit": "311f073acbb91fbc1e2562a3c3faefe710ea1a32",
+    "epyc_inference_research": "871f21ef3"
+  },
+  "patch_export": {
+    "path": "repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_draft_sel_2_migrate.patch",
+    "bytes": 23581,
+    "sha256": "2dc86e013a60f1a0e41e2fe150b4e26e5b3ccfa6ac308319dbcff2fd597085ea"
+  },
+  "stack_priors_untouched": true,
+  "migration_changes": {
+    "orchestration/stack_topology.yaml": [
+      "Added drafter_selection.architect_general: mtp and drafter_selection.frontdoor: mtp alongside existing architect_critic: dflash2 (worker stays omitted as an alias on frontdoor).",
+      "Retired numa_config.architect_general.spec_overrides {draft_max: 4, p_split: 0} (folded into roles.qwen38_flash_next_ud_iq4xs_local.drafters.mtp.draft_max)."
+    ],
+    "orchestration/model_registry.yaml": [
+      "Added roles.qwen38_flash_next_ud_iq4xs_local.drafters.mtp (spec_type=draft-mtp, draft_model=/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf, draft_max=4, draft_p_min=0.5).",
+      "Added roles.qwen36_35b_a3b_mtp_q8_local.drafters.mtp (spec_type=draft-mtp, draft_model=Qwen3.6-35B-A3B-MTP-Q8_0.gguf, draft_max=4, draft_p_min=0.75).",
+      "Projected k=4 and drafter_selection stamps onto server_mode.architect_general, roles.architect_general, server_mode.frontdoor, roles.frontdoor, and frontdoor aliases (server_mode.worker, roles.worker_general, roles.worker_math, roles.worker_summarize, roles.toolrunner)."
+    ],
+    "tests": [
+      "Updated tests/unit/test_scg_priors_warm_and_draft_sel_2.py with assertions for legacy_hand_carried_servers==0, conflicts_count==0, 0 LEGACY drafter warnings, and launch-argv parity across architect_general, frontdoor, and worker/worker_general.",
+      "Passed isolated empty topology_path to synthetic frontdoor compile_lean fixtures in tests/unit/test_registry_compiler.py, tests/unit/test_gpu_shadow_lane_compile_contract.py, and tests/unit/test_stack_change_pipeline.py."
+    ]
+  },
+  "before_after_audit": {
+    "before": {
+      "server_mode_count": 7,
+      "roles_count": 16,
+      "modern_drafters_models": 1,
+      "projected_servers": 3,
+      "legacy_hand_carried_servers": 3,
+      "legacy_hand_carried_roles": 7,
+      "deprecated_legacy_roles": 0,
+      "clean_roles": 5,
+      "conflicts_count": 0,
+      "legacy_drafter_warnings_count": 2,
+      "legacy_drafter_warning_servers": [
+        "architect_general",
+        "frontdoor"
+      ]
+    },
+    "after": {
+      "server_mode_count": 7,
+      "roles_count": 16,
+      "modern_drafters_models": 3,
+      "projected_servers": 6,
+      "legacy_hand_carried_servers": 0,
+      "legacy_hand_carried_roles": 0,
+      "deprecated_legacy_roles": 0,
+      "clean_roles": 4,
+      "conflicts_count": 0,
+      "legacy_drafter_warnings_count": 0,
+      "legacy_drafter_warning_servers": [],
+      "validate_all_errors": [],
+      "check_lean_errors": [],
+      "drafter_selection": {
+        "architect_critic": "dflash2",
+        "architect_general": "mtp",
+        "frontdoor": "mtp"
+      }
+    }
+  },
+  "launch_argv_parity": {
+    "architect_general": {
+      "port": 8074,
+      "argv_identical": true,
+      "spec_flags": {
+        "spec_type": "draft-mtp",
+        "draft_model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+        "spec_draft_n_max": "4",
+        "draft_p_min": "0.5"
+      }
+    },
+    "frontdoor": {
+      "ports": [
+        8070,
+        8080,
+        8180
+      ],
+      "argv_identical": true,
+      "spec_flags": {
+        "spec_type": "draft-mtp",
+        "draft_model": null,
+        "spec_draft_n_max": "4",
+        "draft_p_min": "0.75"
+      },
+      "note": "Self-draft MTP shares -m path so -md is suppressed identically before and after migration."
+    },
+    "worker": {
+      "host": "frontdoor",
+      "worker_general_argv_identical": true,
+      "compiled_priors_spec_identical_for": [
+        "worker",
+        "worker_general",
+        "worker_math",
+        "toolrunner",
+        "worker_summarize"
+      ]
+    }
+  },
+  "validation": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check tests/unit/test_scg_priors_warm_and_draft_sel_2.py tests/unit/test_registry_compiler.py tests/unit/test_gpu_shadow_lane_compile_contract.py tests/unit/test_stack_change_pipeline.py",
+      "exit_code": 0,
+      "output": "All checks passed!"
+    },
+    "pytest_serial_required": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_scg_priors_warm_and_draft_sel_2.py tests/unit/test_drafter_selection.py tests/unit/test_draft_sel_2b_residuals.py tests/unit/test_registry_loader.py tests/unit/test_registry_validator.py tests/unit/test_build_server_command_helpers.py tests/unit/test_stack_change_guard.py",
+      "passed": 337,
+      "failed": 0,
+      "warnings": 3,
+      "duration_s": 115.54
+    },
+    "pytest_serial_compiler_and_pipeline": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_registry_compiler.py tests/unit/test_gpu_shadow_lane_compile_contract.py tests/unit/test_stack_change_pipeline.py",
+      "passed": 70,
+      "failed": 0,
+      "warnings": 3,
+      "duration_s": 100.23
+    }
+  },
+  "changed_files": {
+    "orchestration/model_registry.yaml": {
+      "bytes": 207511,
+      "sha256": "3eeb42b3134c702668e22c93d6d76a024db416e39971f156924917b2c1737421"
+    },
+    "orchestration/stack_topology.yaml": {
+      "bytes": 23870,
+      "sha256": "b97a23da2686c736605ce0f1c2cf40e791f5ceefb0f47b509806a7d1a76b93fb"
+    },
+    "tests/unit/test_scg_priors_warm_and_draft_sel_2.py": {
+      "bytes": 29352,
+      "sha256": "e4329ef736ff7d3fa5bae1022e6579f804196b6a20c2e1e6193b82c5793ca1ee"
+    },
+    "tests/unit/test_registry_compiler.py": {
+      "bytes": 8464,
+      "sha256": "7cae0b29fb08f828cc4016c13b533c1cdda71af86913c9b9a59e38699bb3386e"
+    },
+    "tests/unit/test_gpu_shadow_lane_compile_contract.py": {
+      "bytes": 22582,
+      "sha256": "e0875bc702ea2c0b2bf329464b667d08f29b591b1377b546bc3da25dbec3245d"
+    },
+    "tests/unit/test_stack_change_pipeline.py": {
+      "bytes": 50551,
+      "sha256": "1178bb0976269177a80bbe22f8556911331736fb15796d62bc0542f7a55101cc"
+    }
+  }
+}
