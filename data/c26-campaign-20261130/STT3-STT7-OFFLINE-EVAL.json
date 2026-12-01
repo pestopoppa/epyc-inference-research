@@ -1,0 +1,871 @@
+{
+  "base_commit_sha": "c819cdd197d7578ae73f707e349452d27a2c5ed8",
+  "box_id": "CS-8.STT3 / STT7 (INF-79)",
+  "branch": "feat/dec01-stt3-stt7-eval",
+  "canonical_repo": "epyc-inference-research",
+  "commit_sha": "f77c5d06839af08392afcd5e7ae23f4e3ce9c9cf",
+  "date_utc": "2026-12-01T20:10:27Z",
+  "disjointness_untouched": [
+    "scripts/benchmark/stt5_*",
+    "scripts/benchmark/dar_lat_*",
+    "scripts/benchmark/ap_dgm_sel_*",
+    "scripts/benchmark/ev14_*",
+    "scripts/benchmark/ev15a_*",
+    "scripts/benchmark/ev16_*",
+    "scripts/benchmark/ev31_*",
+    "scripts/benchmark/ap_alfworld_*",
+    "C27-R5-CANONICAL*",
+    "scripts/kernel_rnd/autokernel/loop/",
+    "scripts/coordination/",
+    "handoffs/"
+  ],
+  "done_when_audit": {
+    "cli_modes": [
+      "--self-test",
+      "--replay-json",
+      "--out"
+    ],
+    "fail_closed_degenerate_and_malformed_inputs": true,
+    "stt3_empty_transcript_and_hallucination_loop_refusal": true,
+    "stt3_frozen_whisper_production_speech_v1_pin_and_paired_ci": true,
+    "stt3_pause_clip_silent_tail_drop_refusal": true,
+    "stt3_rtf_p95_latency_gate_implemented": true,
+    "stt3_wer_cer_gate_implemented": true,
+    "stt7_linear_latency_and_rtf_curve_verified": true,
+    "stt7_mae_mape_r2_computed_for_latency_and_rtf": true,
+    "stt7_ood_duration_and_slope_intercept_drift_checks": true,
+    "zero_disjoint_boundary_violations": true
+  },
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "frozen_trees_untouched": [
+    "/mnt/raid0/llm/whisper.cpp",
+    "/mnt/raid0/llm/qwentts.cpp"
+  ],
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "handoff_source": "handoffs/active/speech-and-multimodal.md:224,262",
+  "live_speech_server_launched": false,
+  "network_downloads_executed": false,
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_stt3_stt7_eval.patch",
+  "patch_sha256": "f56cf11a971b731856cddc043eb65df6c84df5d502a55af5b0c9a7b7c9b5741e",
+  "pushed": false,
+  "receipt_id": "STT3-STT7-OFFLINE-EVAL",
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "self_test_summary": {
+    "checks": {
+      "all_negative_probes_refused": true,
+      "stt3_baseline_pass": true,
+      "stt3_planted_empty_refused": true,
+      "stt3_planted_frozen_pin_refused": true,
+      "stt3_planted_hallucination_loop_refused": true,
+      "stt3_planted_rtf_latency_failed": true,
+      "stt3_planted_silent_tail_drop_refused": true,
+      "stt3_planted_wer_cer_failed": true,
+      "stt7_analytical_pass": true,
+      "stt7_fitted_pass": true,
+      "stt7_planted_ood_detected": true,
+      "stt7_planted_slope_drift_detected": true
+    },
+    "contract_version": "epyc.stt3_stt7_offline_eval.v1",
+    "era": "E22-cpu-membw-ddr5-5600-20261129",
+    "hygiene_violations": [],
+    "inference_executed": false,
+    "mode": "self_test",
+    "negative_guard_probes": {
+      "empty_stt3_utterances": {
+        "reason": "STT3 requires non-empty candidate and reference utterances",
+        "refused": true
+      },
+      "empty_stt7_eval_samples": {
+        "reason": "STT7 requires non-empty eval_samples",
+        "refused": true
+      },
+      "nan_duration_utt": {
+        "reason": "utterance[bad_nan].audio_duration_s must be finite, got nan",
+        "refused": true
+      },
+      "placeholder_pcm_sha256": {
+        "reason": "utterance[bad_sha].pcm_sha256 is a placeholder digest: '0000000000000000000000000000000000000000000000000000000000000000'",
+        "refused": true
+      },
+      "rewritten_with_reference_refused": {
+        "reason": "utterance 'bad_rw' declares rewritten_with_reference=True and is refused",
+        "refused": true
+      },
+      "zero_variance_stt7_ols": {
+        "reason": "OLS latency fit impossible: zero duration variance",
+        "refused": true
+      }
+    },
+    "self_test_passed": true,
+    "stt3_passing_eval": {
+      "candidate_arm": {
+        "arm_id": "crispasr_whisper_large_v3_turbo_f16",
+        "beam_size": 1,
+        "best_of": 1,
+        "branch": "experimental-stt3",
+        "device": "cpu",
+        "ggml_version": "0.26.0",
+        "kv_dtype": "f16",
+        "model_id": "whisper-large-v3-turbo",
+        "prompt_enabled": false,
+        "quant": "f16",
+        "runner_commit": "2aa8d76600000000000000000000000000000000",
+        "runner_id": "crispasr",
+        "served_from_cache": false,
+        "temperature": 0.0,
+        "vad_enabled": false
+      },
+      "candidate_summary": {
+        "aggregate_rtf": 0.099505,
+        "hallucination_loop_count": 0,
+        "latency_max_ms": 1580.0,
+        "latency_p50_ms": 705.0,
+        "latency_p95_ms": 1257.0,
+        "n_ok": 18,
+        "n_utterances": 18,
+        "per_duration_stratum": {
+          "10-20s": {
+            "aggregate_rtf": 0.087071,
+            "latency_p50_ms": 1080.0,
+            "latency_p95_ms": 1188.0,
+            "n": 3,
+            "rtf_p50": 0.087097,
+            "rtf_p95": 0.088536
+          },
+          "5-10s": {
+            "aggregate_rtf": 0.107618,
+            "latency_p50_ms": 720.0,
+            "latency_p95_ms": 868.0,
+            "n": 9,
+            "rtf_p50": 0.109859,
+            "rtf_p95": 0.115195
+          },
+          "<5s": {
+            "aggregate_rtf": 0.122596,
+            "latency_p50_ms": 500.0,
+            "latency_p95_ms": 556.0,
+            "n": 5,
+            "rtf_p50": 0.121739,
+            "rtf_p95": 0.1395
+          },
+          ">=20s": {
+            "aggregate_rtf": 0.075238,
+            "latency_p50_ms": 1580.0,
+            "latency_p95_ms": 1580.0,
+            "n": 1,
+            "rtf_p50": 0.075238,
+            "rtf_p95": 0.075238
+          }
+        },
+        "pooled_cer_pct": 0.107411,
+        "pooled_wer_ci95_pct": [
+          0.0,
+          1.987422
+        ],
+        "pooled_wer_pct": 0.662252,
+        "rtf_max": 0.14375,
+        "rtf_p50": 0.11118,
+        "rtf_p95": 0.125687,
+        "silent_tail_drop_count": 0,
+        "taxonomy": {
+          "decode_error": 0,
+          "empty": 0,
+          "numeral_uncovered": 0,
+          "ok": 18,
+          "repetition_loop": 0,
+          "unknown_marker": 0
+        },
+        "total_audio_s": 141.4,
+        "total_wall_s": 14.07
+      },
+      "correctness_passed": true,
+      "decode_options_comparison": {
+        "beam_size_match": true,
+        "best_of_match": true,
+        "kv_dtype_candidate": "f16",
+        "kv_dtype_reference": "f16",
+        "prompt_match": true,
+        "temperature_match": true,
+        "vad_match": true
+      },
+      "derived_repetition_envelope": 1.0,
+      "failure_reasons": [],
+      "frozen_reference_pin_audit": {
+        "expected_branch": "production-speech-v1",
+        "expected_commit": "b307379226d93d9c5ed790d7cea0626613c0ef4b",
+        "expected_ggml_version": "0.18.0",
+        "expected_stable_path": "/mnt/raid0/llm/kernels/production/stt",
+        "observed_branch": "production-speech-v1",
+        "observed_commit": "b307379226d93d9c5ed790d7cea0626613c0ef4b",
+        "observed_ggml_version": "0.18.0",
+        "passed": true,
+        "reasons": [],
+        "served_from_cache": false
+      },
+      "gate": "STT3",
+      "gate_checks": {
+        "aggregate_rtf_within_threshold": true,
+        "cer_parity_within_threshold": true,
+        "cer_within_threshold": true,
+        "decode_error_refusal": true,
+        "empty_transcript_refusal": true,
+        "frozen_reference_pin_valid": true,
+        "hallucination_loop_refusal": true,
+        "p95_latency_within_threshold": true,
+        "p95_rtf_within_threshold": true,
+        "paired_wer_ci_contains_zero_all_languages": true,
+        "required_parity_languages_present": true,
+        "silent_tail_drop_refusal": true,
+        "token_identity_above_floor": true,
+        "wer_within_threshold": true
+      },
+      "missing_required_parity_languages": [],
+      "normaliser_id": "stt_norm/v1",
+      "normaliser_sha256": "5120f730370d92e0c8901ce63d5a3a32f379d7b676c0a28b842baf338ff03931",
+      "overall_token_identical_fraction": 1.0,
+      "parity_passed": true,
+      "passed": true,
+      "per_language_parity": {
+        "de": {
+          "candidate_cer_pct": 0.0,
+          "candidate_wer_pct": 0.0,
+          "cer_delta_pp": 0.0,
+          "ci95_contains_zero": true,
+          "differing_utterance_count": 0,
+          "differing_utterance_ids": [],
+          "n_paired_ok": 4,
+          "n_unpaired_excluded": 0,
+          "n_utterances": 4,
+          "paired_wer_delta": {
+            "confidence": 0.95,
+            "interval_pp": [
+              0.0,
+              0.0
+            ],
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_differing_utterances": 0,
+            "n_paired": 4,
+            "point_delta_pp": 0.0,
+            "resamples": 400,
+            "seed": 42
+          },
+          "raw_token_id_identical_fraction": null,
+          "reference_cer_pct": 0.0,
+          "reference_wer_pct": 0.0,
+          "token_identical_count": 4,
+          "token_identical_fraction": 1.0
+        },
+        "en": {
+          "candidate_cer_pct": 0.303951,
+          "candidate_wer_pct": 1.851852,
+          "cer_delta_pp": 0.0,
+          "ci95_contains_zero": true,
+          "differing_utterance_count": 0,
+          "differing_utterance_ids": [],
+          "n_paired_ok": 6,
+          "n_unpaired_excluded": 0,
+          "n_utterances": 6,
+          "paired_wer_delta": {
+            "confidence": 0.95,
+            "interval_pp": [
+              0.0,
+              0.0
+            ],
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_differing_utterances": 0,
+            "n_paired": 6,
+            "point_delta_pp": 0.0,
+            "resamples": 400,
+            "seed": 42
+          },
+          "raw_token_id_identical_fraction": null,
+          "reference_cer_pct": 0.303951,
+          "reference_wer_pct": 1.851852,
+          "token_identical_count": 6,
+          "token_identical_fraction": 1.0
+        },
+        "fr": {
+          "candidate_cer_pct": 0.0,
+          "candidate_wer_pct": 0.0,
+          "cer_delta_pp": 0.0,
+          "ci95_contains_zero": true,
+          "differing_utterance_count": 0,
+          "differing_utterance_ids": [],
+          "n_paired_ok": 4,
+          "n_unpaired_excluded": 0,
+          "n_utterances": 4,
+          "paired_wer_delta": {
+            "confidence": 0.95,
+            "interval_pp": [
+              0.0,
+              0.0
+            ],
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_differing_utterances": 0,
+            "n_paired": 4,
+            "point_delta_pp": 0.0,
+            "resamples": 400,
+            "seed": 42
+          },
+          "raw_token_id_identical_fraction": null,
+          "reference_cer_pct": 0.0,
+          "reference_wer_pct": 0.0,
+          "token_identical_count": 4,
+          "token_identical_fraction": 1.0
+        },
+        "it": {
+          "candidate_cer_pct": 0.0,
+          "candidate_wer_pct": 0.0,
+          "cer_delta_pp": 0.0,
+          "ci95_contains_zero": true,
+          "differing_utterance_count": 0,
+          "differing_utterance_ids": [],
+          "n_paired_ok": 4,
+          "n_unpaired_excluded": 0,
+          "n_utterances": 4,
+          "paired_wer_delta": {
+            "confidence": 0.95,
+            "interval_pp": [
+              0.0,
+              0.0
+            ],
+            "method": "utterance_paired_percentile_bootstrap",
+            "n_differing_utterances": 0,
+            "n_paired": 4,
+            "point_delta_pp": 0.0,
+            "resamples": 400,
+            "seed": 42
+          },
+          "raw_token_id_identical_fraction": null,
+          "reference_cer_pct": 0.0,
+          "reference_wer_pct": 0.0,
+          "token_identical_count": 4,
+          "token_identical_fraction": 1.0
+        }
+      },
+      "reference_arm": {
+        "arm_id": "whisper_cpp_production_speech_v1",
+        "beam_size": 1,
+        "best_of": 1,
+        "branch": "production-speech-v1",
+        "device": "cpu",
+        "ggml_version": "0.18.0",
+        "kv_dtype": "f16",
+        "model_id": "whisper-large-v3-turbo",
+        "prompt_enabled": false,
+        "quant": "f16",
+        "runner_commit": "b307379226d93d9c5ed790d7cea0626613c0ef4b",
+        "runner_id": "whisper.cpp",
+        "served_from_cache": false,
+        "temperature": 0.0,
+        "vad_enabled": false
+      },
+      "reference_summary": {
+        "aggregate_rtf": 0.102758,
+        "hallucination_loop_count": 0,
+        "latency_max_ms": 1650.0,
+        "latency_p50_ms": 730.0,
+        "latency_p95_ms": 1301.5,
+        "n_ok": 18,
+        "n_utterances": 18,
+        "per_duration_stratum": {
+          "10-20s": {
+            "aggregate_rtf": 0.089974,
+            "latency_p50_ms": 1120.0,
+            "latency_p95_ms": 1228.0,
+            "n": 3,
+            "rtf_p50": 0.090323,
+            "rtf_p95": 0.091206
+          },
+          "5-10s": {
+            "aggregate_rtf": 0.110697,
+            "latency_p50_ms": 740.0,
+            "latency_p95_ms": 892.0,
+            "n": 9,
+            "rtf_p50": 0.112676,
+            "rtf_p95": 0.11828
+          },
+          "<5s": {
+            "aggregate_rtf": 0.126923,
+            "latency_p50_ms": 520.0,
+            "latency_p95_ms": 576.0,
+            "n": 5,
+            "rtf_p50": 0.125,
+            "rtf_p95": 0.145217
+          },
+          ">=20s": {
+            "aggregate_rtf": 0.078571,
+            "latency_p50_ms": 1650.0,
+            "latency_p95_ms": 1650.0,
+            "n": 1,
+            "rtf_p50": 0.078571,
+            "rtf_p95": 0.078571
+          }
+        },
+        "pooled_cer_pct": 0.107411,
+        "pooled_wer_ci95_pct": [
+          0.0,
+          1.987422
+        ],
+        "pooled_wer_pct": 0.662252,
+        "rtf_max": 0.15,
+        "rtf_p50": 0.114097,
+        "rtf_p95": 0.129674,
+        "silent_tail_drop_count": 0,
+        "taxonomy": {
+          "decode_error": 0,
+          "empty": 0,
+          "numeral_uncovered": 0,
+          "ok": 18,
+          "repetition_loop": 0,
+          "unknown_marker": 0
+        },
+        "total_audio_s": 141.4,
+        "total_wall_s": 14.53
+      },
+      "speed_passed": true,
+      "speed_rank_eligible": true,
+      "thresholds": {
+        "bootstrap_resamples": 400,
+        "bootstrap_seed": 42,
+        "envelope_margin": 1.0,
+        "max_abs_cer_delta_pp": 2.0,
+        "max_cer_pct": 3.0,
+        "max_consecutive_unigram_repeat": 5,
+        "max_decode_error_count": 0,
+        "max_empty_count": 0,
+        "max_ngram_repeat_count": 4,
+        "max_p95_latency_ms": 1500.0,
+        "max_p95_rtf": 0.35,
+        "max_repetition_loop_count": 0,
+        "max_rtf": 0.35,
+        "max_silent_tail_drop_count": 0,
+        "max_wer_pct": 5.0,
+        "min_token_identical_fraction": 0.95,
+        "normaliser_id": "stt_norm/v1",
+        "require_all_parity_languages": true,
+        "require_frozen_reference_pin": true,
+        "require_paired_ci_contains_zero": true
+      },
+      "verdict": "PASS"
+    },
+    "stt3_planted_regressions": {
+      "empty_transcript": {
+        "failure_reasons": [
+          "empty_transcript_refusal",
+          "aggregate_rtf_within_threshold",
+          "p95_rtf_within_threshold",
+          "p95_latency_within_threshold",
+          "token_identity_above_floor"
+        ],
+        "speed_rank_eligible": false,
+        "verdict": "FAIL"
+      },
+      "frozen_pin_mismatch": {
+        "failure_reasons": [
+          "frozen_reference_pin_valid",
+          "reference branch 'main-unfrozen' != frozen 'production-speech-v1'",
+          "reference commit 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef' != frozen 'b307379226d93d9c5ed790d7cea0626613c0ef4b'"
+        ],
+        "verdict": "FAIL"
+      },
+      "hallucination_loop": {
+        "failure_reasons": [
+          "hallucination_loop_refusal",
+          "aggregate_rtf_within_threshold",
+          "p95_rtf_within_threshold",
+          "p95_latency_within_threshold",
+          "token_identity_above_floor"
+        ],
+        "speed_rank_eligible": false,
+        "verdict": "FAIL"
+      },
+      "rtf_latency": {
+        "failure_reasons": [
+          "p95_rtf_within_threshold",
+          "p95_latency_within_threshold"
+        ],
+        "latency_p95_ms": 2505.0,
+        "rtf_p95": 0.661458,
+        "verdict": "FAIL"
+      },
+      "silent_tail_drop": {
+        "failure_reasons": [
+          "silent_tail_drop_refusal",
+          "cer_within_threshold",
+          "aggregate_rtf_within_threshold",
+          "p95_rtf_within_threshold",
+          "p95_latency_within_threshold",
+          "cer_parity_within_threshold",
+          "token_identity_above_floor"
+        ],
+        "speed_rank_eligible": false,
+        "verdict": "FAIL"
+      },
+      "wer_cer": {
+        "failure_reasons": [
+          "wer_within_threshold",
+          "cer_within_threshold",
+          "aggregate_rtf_within_threshold",
+          "p95_rtf_within_threshold",
+          "p95_latency_within_threshold",
+          "paired_wer_ci_contains_zero_all_languages",
+          "cer_parity_within_threshold",
+          "token_identity_above_floor"
+        ],
+        "pooled_cer_pct": 23.415682,
+        "pooled_wer_pct": 29.139073,
+        "verdict": "FAIL"
+      }
+    },
+    "stt7_analytical_eval": {
+      "drift_summary": {
+        "intercept_abs_drift_s": 0.000482,
+        "intercept_drift_detected": false,
+        "intercept_rel_drift": 0.003443,
+        "slope_abs_drift": 3.1e-05,
+        "slope_drift_detected": false,
+        "slope_rel_drift": 0.000682
+      },
+      "eval_fit": {
+        "duration_max_s": 25.5,
+        "duration_min_s": 2.0,
+        "intercept_s": 0.140482,
+        "n": 10,
+        "residual_std_s": 0.002745,
+        "se_intercept_s": 0.001594,
+        "se_slope": 0.000107,
+        "slope": 0.044969
+      },
+      "failure_reasons": [],
+      "gate": "STT7",
+      "gate_checks": {
+        "intercept_drift_within_threshold": true,
+        "latency_mae_within_threshold": true,
+        "latency_mape_within_threshold": true,
+        "latency_r2_above_floor": true,
+        "ood_fraction_within_threshold": true,
+        "rtf_mae_within_threshold": true,
+        "rtf_mape_within_threshold": true,
+        "rtf_r2_above_floor": true,
+        "slope_drift_within_threshold": true
+      },
+      "in_distribution_fit": {
+        "duration_max_s": 25.5,
+        "duration_min_s": 2.0,
+        "intercept_s": 0.140482,
+        "n": 10,
+        "residual_std_s": 0.002745,
+        "se_intercept_s": 0.001594,
+        "se_slope": 0.000107,
+        "slope": 0.044969
+      },
+      "in_distribution_latency_metrics": {
+        "mae": 0.0023,
+        "mape_pct": 0.460014,
+        "max_abs_error": 0.004,
+        "mean_signed_error": -0.0001,
+        "n": 10,
+        "p95_abs_error": 0.00355,
+        "r2": 0.999954,
+        "rmse": 0.00247
+      },
+      "latency_metrics": {
+        "mae": 0.0023,
+        "mape_pct": 0.460014,
+        "max_abs_error": 0.004,
+        "mean_signed_error": -0.0001,
+        "n": 10,
+        "p95_abs_error": 0.00355,
+        "r2": 0.999954,
+        "rmse": 0.00247
+      },
+      "model": {
+        "calibration_duration_range_s": [
+          1.5,
+          26.0
+        ],
+        "calibration_fit": null,
+        "formula": "wall_s = intercept_s + slope * audio_duration_s; rtf = intercept_s / audio_duration_s + slope",
+        "intercept_s": 0.14,
+        "slope": 0.045,
+        "source": "analytical"
+      },
+      "ood_summary": {
+        "n_in_distribution": 10,
+        "n_ood": 0,
+        "n_total": 10,
+        "ood_detected": false,
+        "ood_fraction": 0.0,
+        "ood_sample_ids": []
+      },
+      "passed": true,
+      "per_duration_stratum": {
+        "10-20s": {
+          "latency_mae_s": 0.001667,
+          "n": 3,
+          "ood_count": 0,
+          "rtf_mae": 0.000112
+        },
+        "5-10s": {
+          "latency_mae_s": 0.002667,
+          "n": 3,
+          "ood_count": 0,
+          "rtf_mae": 0.000357
+        },
+        "<5s": {
+          "latency_mae_s": 0.0025,
+          "n": 2,
+          "ood_count": 0,
+          "rtf_mae": 0.000969
+        },
+        ">=20s": {
+          "latency_mae_s": 0.0025,
+          "n": 2,
+          "ood_count": 0,
+          "rtf_mae": 0.000102
+        }
+      },
+      "rtf_metrics": {
+        "mae": 0.000355,
+        "mape_pct": 0.460014,
+        "max_abs_error": 0.001,
+        "mean_signed_error": -2e-06,
+        "n": 10,
+        "p95_abs_error": 0.000972,
+        "r2": 0.99938,
+        "rmse": 0.000489
+      },
+      "thresholds": {
+        "max_intercept_abs_drift_s": 0.03,
+        "max_intercept_rel_drift": 0.1,
+        "max_latency_mae_s": 0.05,
+        "max_latency_mape_pct": 5.0,
+        "max_ood_fraction": 0.0,
+        "max_rtf_mae": 0.01,
+        "max_rtf_mape_pct": 5.0,
+        "max_slope_abs_drift": 0.01,
+        "max_slope_rel_drift": 0.1,
+        "max_supported_duration_s": 30.0,
+        "min_latency_r2": 0.98,
+        "min_rtf_r2": 0.95
+      },
+      "verdict": "PASS"
+    },
+    "stt7_fitted_eval": {
+      "drift_summary": {
+        "intercept_abs_drift_s": 0.000157,
+        "intercept_drift_detected": false,
+        "intercept_rel_drift": 0.001117,
+        "slope_abs_drift": 2e-06,
+        "slope_drift_detected": false,
+        "slope_rel_drift": 4.8e-05
+      },
+      "eval_fit": {
+        "duration_max_s": 25.5,
+        "duration_min_s": 2.0,
+        "intercept_s": 0.140482,
+        "n": 10,
+        "residual_std_s": 0.002745,
+        "se_intercept_s": 0.001594,
+        "se_slope": 0.000107,
+        "slope": 0.044969
+      },
+      "failure_reasons": [],
+      "gate": "STT7",
+      "gate_checks": {
+        "intercept_drift_within_threshold": true,
+        "latency_mae_within_threshold": true,
+        "latency_mape_within_threshold": true,
+        "latency_r2_above_floor": true,
+        "ood_fraction_within_threshold": true,
+        "rtf_mae_within_threshold": true,
+        "rtf_mape_within_threshold": true,
+        "rtf_r2_above_floor": true,
+        "slope_drift_within_threshold": true
+      },
+      "in_distribution_fit": {
+        "duration_max_s": 25.5,
+        "duration_min_s": 2.0,
+        "intercept_s": 0.140482,
+        "n": 10,
+        "residual_std_s": 0.002745,
+        "se_intercept_s": 0.001594,
+        "se_slope": 0.000107,
+        "slope": 0.044969
+      },
+      "in_distribution_latency_metrics": {
+        "mae": 0.002333,
+        "mape_pct": 0.468392,
+        "max_abs_error": 0.00388,
+        "mean_signed_error": -0.00013,
+        "n": 10,
+        "p95_abs_error": 0.003508,
+        "r2": 0.999954,
+        "rmse": 0.002459
+      },
+      "latency_metrics": {
+        "mae": 0.002333,
+        "mape_pct": 0.468392,
+        "max_abs_error": 0.00388,
+        "mean_signed_error": -0.00013,
+        "n": 10,
+        "p95_abs_error": 0.003508,
+        "r2": 0.999954,
+        "rmse": 0.002459
+      },
+      "model": {
+        "calibration_duration_range_s": [
+          1.5,
+          26.0
+        ],
+        "calibration_fit": {
+          "duration_max_s": 26.0,
+          "duration_min_s": 1.5,
+          "intercept_s": 0.140325,
+          "n": 10,
+          "residual_std_s": 0.002904,
+          "se_intercept_s": 0.001592,
+          "se_slope": 0.000114,
+          "slope": 0.044971
+        },
+        "formula": "wall_s = intercept_s + slope * audio_duration_s; rtf = intercept_s / audio_duration_s + slope",
+        "intercept_s": 0.140325,
+        "slope": 0.044971,
+        "source": "fitted_ols"
+      },
+      "ood_summary": {
+        "n_in_distribution": 10,
+        "n_ood": 0,
+        "n_total": 10,
+        "ood_detected": false,
+        "ood_fraction": 0.0,
+        "ood_sample_ids": []
+      },
+      "passed": true,
+      "per_duration_stratum": {
+        "10-20s": {
+          "latency_mae_s": 0.00171,
+          "n": 3,
+          "ood_count": 0,
+          "rtf_mae": 0.000114
+        },
+        "5-10s": {
+          "latency_mae_s": 0.002706,
+          "n": 3,
+          "ood_count": 0,
+          "rtf_mae": 0.000366
+        },
+        "<5s": {
+          "latency_mae_s": 0.002517,
+          "n": 2,
+          "ood_count": 0,
+          "rtf_mae": 0.000999
+        },
+        ">=20s": {
+          "latency_mae_s": 0.002521,
+          "n": 2,
+          "ood_count": 0,
+          "rtf_mae": 0.000102
+        }
+      },
+      "rtf_metrics": {
+        "mae": 0.000364,
+        "mape_pct": 0.468392,
+        "max_abs_error": 0.001134,
+        "mean_signed_error": 2e-05,
+        "n": 10,
+        "p95_abs_error": 0.001013,
+        "r2": 0.99934,
+        "rmse": 0.000505
+      },
+      "thresholds": {
+        "max_intercept_abs_drift_s": 0.03,
+        "max_intercept_rel_drift": 0.1,
+        "max_latency_mae_s": 0.05,
+        "max_latency_mape_pct": 5.0,
+        "max_ood_fraction": 0.0,
+        "max_rtf_mae": 0.01,
+        "max_rtf_mape_pct": 5.0,
+        "max_slope_abs_drift": 0.01,
+        "max_slope_rel_drift": 0.1,
+        "max_supported_duration_s": 30.0,
+        "min_latency_r2": 0.98,
+        "min_rtf_r2": 0.95
+      },
+      "verdict": "PASS"
+    },
+    "stt7_planted_regressions": {
+      "ood_duration": {
+        "failure_reasons": [
+          "latency_mae_within_threshold",
+          "latency_r2_above_floor",
+          "rtf_r2_above_floor",
+          "ood_fraction_within_threshold",
+          "slope_drift_within_threshold",
+          "intercept_drift_within_threshold"
+        ],
+        "ood_summary": {
+          "n_in_distribution": 10,
+          "n_ood": 2,
+          "n_total": 12,
+          "ood_detected": true,
+          "ood_fraction": 0.166667,
+          "ood_sample_ids": [
+            "ood_38s",
+            "ood_45s"
+          ]
+        },
+        "verdict": "FAIL"
+      },
+      "slope_drift": {
+        "drift_summary": {
+          "intercept_abs_drift_s": 0.000325,
+          "intercept_drift_detected": false,
+          "intercept_rel_drift": 0.002318,
+          "slope_abs_drift": 0.065029,
+          "slope_drift_detected": true,
+          "slope_rel_drift": 1.445995
+        },
+        "failure_reasons": [
+          "latency_mae_within_threshold",
+          "latency_mape_within_threshold",
+          "latency_r2_above_floor",
+          "rtf_mae_within_threshold",
+          "rtf_mape_within_threshold",
+          "rtf_r2_above_floor",
+          "slope_drift_within_threshold"
+        ],
+        "verdict": "FAIL"
+      }
+    },
+    "task_class": "non-inference"
+  },
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "task_class": "non-inference",
+  "touched_files": [
+    {
+      "lines": 2381,
+      "path": "scripts/benchmark/stt3_stt7_offline_eval.py",
+      "sha256": "51f2e582d505aa79ea85b01633e66909b26c23e9fa04b2e0f94768a7604a6935"
+    },
+    {
+      "lines": 482,
+      "path": "tests/test_stt3_stt7_offline_eval.py",
+      "sha256": "c8913cc989abf59fb5804253f9f2c2777b105d5d382f4dd205a8d4cd85aae464"
+    }
+  ],
+  "verification": {
+    "hygiene_passed": true,
+    "pytest_cmd": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_stt3_stt7_offline_eval.py",
+    "pytest_failed": 0,
+    "pytest_passed": 13,
+    "pytest_skipped": 0,
+    "regrowth_guard_violations": 0,
+    "regrowth_guards_cmd": "python3 scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+    "ruff_cmd": "/usr/local/bin/ruff check scripts/benchmark/stt3_stt7_offline_eval.py tests/test_stt3_stt7_offline_eval.py",
+    "ruff_errors": 0
+  },
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-stt3-stt7-eval-20261201"
+}
