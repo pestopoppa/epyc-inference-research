@@ -1,0 +1,680 @@
+{
+  "timestamp": "2026-11-30T23:22:30Z",
+  "store": "/mnt/raid0/llm/kernels/builds/gpu-20261130-ce91b69d2-c26/bin",
+  "commit": "ce91b69d2",
+  "kld": {
+    "rf6_base": {
+      "ppl": 7.4673,
+      "ppl_se": 0.29446,
+      "witness_lines": [
+        "ggml_cuda_fattn_gqa_verify: C15-GV-BW variant ran (prefetch_depth=1 lds_alias=1 smem=27648)",
+        "0.09.193.367 W ggml_cuda_fattn_gqa_verify: GQA-packed verify attention ran (call 1)",
+        "0.09.193.373 W ggml_cuda_fattn_gqa_verify: pipelined K/V load variant ran (call 1)",
+        "0.09.193.373 W ggml_cuda_fattn_gqa_verify: C15-GV-BW variant ran (prefetch_depth=1 lds_alias=1 smem=27648)",
+        "0.09.193.376 W ggml_cuda_fattn_gqa_verify: GGML_HIP_GV_PREFETCH_LATE prefetch-overlap path ran (call 1)"
+      ]
+    },
+    "rf6_aa": {
+      "max_kld": 6.1e-05,
+      "witness_lines": [
+        "ggml_cuda_fattn_gqa_verify: C15-GV-BW variant ran (prefetch_depth=1 lds_alias=1 smem=27648)",
+        "0.04.866.264 W ggml_cuda_fattn_gqa_verify: GQA-packed verify attention ran (call 1)",
+        "0.04.866.267 W ggml_cuda_fattn_gqa_verify: pipelined K/V load variant ran (call 1)",
+        "0.04.866.268 W ggml_cuda_fattn_gqa_verify: C15-GV-BW variant ran (prefetch_depth=1 lds_alias=1 smem=27648)",
+        "0.04.866.271 W ggml_cuda_fattn_gqa_verify: GGML_HIP_GV_PREFETCH_LATE prefetch-overlap path ran (call 1)"
+      ]
+    },
+    "rf7_vs_rf6": {
+      "max_kld": 0.164149,
+      "witness_lines": [
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)"
+      ]
+    }
+  },
+  "np4_legs": [
+    {
+      "mode": "np4",
+      "rf": 7,
+      "rep": 1,
+      "np": 4,
+      "depths": {
+        "np4_d4k": {
+          "wall_s": 24.24,
+          "mean_slot_tg": 29.25,
+          "sum_slot_tg": 116.99,
+          "agg_wall_tg": 21.12,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 58.0,
+          "p_n": [
+            3852,
+            3852,
+            3852,
+            3852
+          ],
+          "shas": [
+            "501c77b8",
+            "ca96f80e",
+            "84cd307d",
+            "84cd307d"
+          ]
+        },
+        "np4_d4k_repeat": {
+          "wall_s": 28.63,
+          "mean_slot_tg": 27.71,
+          "sum_slot_tg": 110.85,
+          "agg_wall_tg": 17.88,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 58.0,
+          "p_n": [
+            3852,
+            3852,
+            3852,
+            3852
+          ],
+          "shas": [
+            "501c77b8",
+            "f4b5d6e0",
+            "84cd307d",
+            "84cd307d"
+          ]
+        },
+        "np4_d8k": {
+          "wall_s": 53.55,
+          "mean_slot_tg": 20.66,
+          "sum_slot_tg": 82.64,
+          "agg_wall_tg": 9.56,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 58.0,
+          "p_n": [
+            8052,
+            8052,
+            8052,
+            8052
+          ],
+          "shas": [
+            "fa5258d8",
+            "1712db52",
+            "f24a6963",
+            "653a7065"
+          ]
+        }
+      },
+      "rf7_witness": [
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)"
+      ]
+    },
+    {
+      "mode": "np4",
+      "rf": 6,
+      "rep": 1,
+      "np": 4,
+      "depths": {
+        "np4_d4k": {
+          "wall_s": 24.27,
+          "mean_slot_tg": 29.04,
+          "sum_slot_tg": 116.17,
+          "agg_wall_tg": 21.1,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 58.0,
+          "p_n": [
+            3852,
+            3852,
+            3852,
+            3852
+          ],
+          "shas": [
+            "501c77b8",
+            "ca96f80e",
+            "84cd307d",
+            "84cd307d"
+          ]
+        },
+        "np4_d8k": {
+          "wall_s": 55.97,
+          "mean_slot_tg": 20.31,
+          "sum_slot_tg": 81.24,
+          "agg_wall_tg": 9.15,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 58.0,
+          "p_n": [
+            8052,
+            8052,
+            8052,
+            8052
+          ],
+          "shas": [
+            "45374566",
+            "fc6017b3",
+            "798d5499",
+            "653a7065"
+          ]
+        }
+      },
+      "rf7_witness": []
+    },
+    {
+      "mode": "np4",
+      "rf": 6,
+      "rep": 2,
+      "np": 4,
+      "depths": {
+        "np4_d4k": {
+          "wall_s": 24.36,
+          "mean_slot_tg": 27.2,
+          "sum_slot_tg": 108.8,
+          "agg_wall_tg": 21.02,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 58.0,
+          "p_n": [
+            3852,
+            3852,
+            3852,
+            3852
+          ],
+          "shas": [
+            "501c77b8",
+            "f4b5d6e0",
+            "84cd307d",
+            "84cd307d"
+          ]
+        },
+        "np4_d8k": {
+          "wall_s": 56.54,
+          "mean_slot_tg": 19.48,
+          "sum_slot_tg": 77.9,
+          "agg_wall_tg": 9.06,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 58.0,
+          "p_n": [
+            8052,
+            8052,
+            8052,
+            8052
+          ],
+          "shas": [
+            "45374566",
+            "1712db52",
+            "798d5499",
+            "653a7065"
+          ]
+        }
+      },
+      "rf7_witness": []
+    },
+    {
+      "mode": "np4",
+      "rf": 7,
+      "rep": 2,
+      "np": 4,
+      "depths": {
+        "np4_d4k": {
+          "wall_s": 24.22,
+          "mean_slot_tg": 30.61,
+          "sum_slot_tg": 122.45,
+          "agg_wall_tg": 21.14,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 58.0,
+          "p_n": [
+            3852,
+            3852,
+            3852,
+            3852
+          ],
+          "shas": [
+            "501c77b8",
+            "f4b5d6e0",
+            "84cd307d",
+            "84cd307d"
+          ]
+        },
+        "np4_d8k": {
+          "wall_s": 51.05,
+          "mean_slot_tg": 20.41,
+          "sum_slot_tg": 81.65,
+          "agg_wall_tg": 10.03,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 58.0,
+          "p_n": [
+            8052,
+            8052,
+            8052,
+            8052
+          ],
+          "shas": [
+            "45374566",
+            "1712db52",
+            "91351837",
+            "653a7065"
+          ]
+        }
+      },
+      "rf7_witness": [
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)"
+      ]
+    },
+    {
+      "mode": "np4",
+      "rf": 7,
+      "rep": 3,
+      "np": 4,
+      "depths": {
+        "np4_d4k": {
+          "wall_s": 24.43,
+          "mean_slot_tg": 27.36,
+          "sum_slot_tg": 109.45,
+          "agg_wall_tg": 20.95,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 58.0,
+          "p_n": [
+            3852,
+            3852,
+            3852,
+            3852
+          ],
+          "shas": [
+            "501c77b8",
+            "f4b5d6e0",
+            "84cd307d",
+            "84cd307d"
+          ]
+        },
+        "np4_d8k": {
+          "wall_s": 56.53,
+          "mean_slot_tg": 19.4,
+          "sum_slot_tg": 77.61,
+          "agg_wall_tg": 9.06,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 58.0,
+          "p_n": [
+            8052,
+            8052,
+            8052,
+            8052
+          ],
+          "shas": [
+            "45374566",
+            "1712db52",
+            "798d5499",
+            "653a7065"
+          ]
+        }
+      },
+      "rf7_witness": [
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)"
+      ]
+    },
+    {
+      "mode": "np4",
+      "rf": 6,
+      "rep": 3,
+      "np": 4,
+      "depths": {
+        "np4_d4k": {
+          "wall_s": 24.47,
+          "mean_slot_tg": 27.5,
+          "sum_slot_tg": 110.01,
+          "agg_wall_tg": 20.92,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 58.0,
+          "p_n": [
+            3852,
+            3852,
+            3852,
+            3852
+          ],
+          "shas": [
+            "83124536",
+            "f4b5d6e0",
+            "84cd307d",
+            "84cd307d"
+          ]
+        },
+        "np4_d8k": {
+          "wall_s": 54.03,
+          "mean_slot_tg": 19.44,
+          "sum_slot_tg": 77.75,
+          "agg_wall_tg": 9.48,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 58.0,
+          "p_n": [
+            8052,
+            8052,
+            8052,
+            8052
+          ],
+          "shas": [
+            "fa5258d8",
+            "fc6017b3",
+            "798d5499",
+            "653a7065"
+          ]
+        }
+      },
+      "rf7_witness": []
+    }
+  ],
+  "np1_legs": [
+    {
+      "mode": "np1",
+      "rf": 7,
+      "rep": 1,
+      "np": 1,
+      "depths": {
+        "np1_d4k": {
+          "wall_s": 5.51,
+          "mean_slot_tg": 127.67,
+          "sum_slot_tg": 127.67,
+          "agg_wall_tg": 23.23,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 51.0,
+          "p_n": [
+            3852
+          ],
+          "shas": [
+            "83124536"
+          ]
+        },
+        "np1_d32k": {
+          "wall_s": 39.72,
+          "mean_slot_tg": 101.59,
+          "sum_slot_tg": 101.59,
+          "agg_wall_tg": 3.22,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 51.0,
+          "p_n": [
+            32208
+          ],
+          "shas": [
+            "13d57985"
+          ]
+        }
+      },
+      "rf7_witness": [
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)"
+      ]
+    },
+    {
+      "mode": "np1",
+      "rf": 6,
+      "rep": 1,
+      "np": 1,
+      "depths": {
+        "np1_d4k": {
+          "wall_s": 5.57,
+          "mean_slot_tg": 120.1,
+          "sum_slot_tg": 120.1,
+          "agg_wall_tg": 22.96,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 51.0,
+          "p_n": [
+            3852
+          ],
+          "shas": [
+            "83124536"
+          ]
+        },
+        "np1_d32k": {
+          "wall_s": 39.79,
+          "mean_slot_tg": 97.5,
+          "sum_slot_tg": 97.5,
+          "agg_wall_tg": 3.22,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 51.0,
+          "p_n": [
+            32208
+          ],
+          "shas": [
+            "e49f1ab9"
+          ]
+        }
+      },
+      "rf7_witness": []
+    },
+    {
+      "mode": "np1",
+      "rf": 6,
+      "rep": 2,
+      "np": 1,
+      "depths": {
+        "np1_d4k": {
+          "wall_s": 5.53,
+          "mean_slot_tg": 126.12,
+          "sum_slot_tg": 126.12,
+          "agg_wall_tg": 23.16,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 51.0,
+          "p_n": [
+            3852
+          ],
+          "shas": [
+            "83124536"
+          ]
+        },
+        "np1_d32k": {
+          "wall_s": 39.72,
+          "mean_slot_tg": 102.51,
+          "sum_slot_tg": 102.51,
+          "agg_wall_tg": 3.22,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 51.0,
+          "p_n": [
+            32208
+          ],
+          "shas": [
+            "e49f1ab9"
+          ]
+        }
+      },
+      "rf7_witness": []
+    },
+    {
+      "mode": "np1",
+      "rf": 7,
+      "rep": 2,
+      "np": 1,
+      "depths": {
+        "np1_d4k": {
+          "wall_s": 5.56,
+          "mean_slot_tg": 122.24,
+          "sum_slot_tg": 122.24,
+          "agg_wall_tg": 23.01,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 51.0,
+          "p_n": [
+            3852
+          ],
+          "shas": [
+            "83124536"
+          ]
+        },
+        "np1_d32k": {
+          "wall_s": 39.89,
+          "mean_slot_tg": 101.25,
+          "sum_slot_tg": 101.25,
+          "agg_wall_tg": 3.21,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 51.0,
+          "p_n": [
+            32208
+          ],
+          "shas": [
+            "13d57985"
+          ]
+        }
+      },
+      "rf7_witness": [
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)"
+      ]
+    }
+  ],
+  "summary": {
+    "np4_d4k_rf7": 116.3,
+    "np4_d4k_rf6": 111.66,
+    "np4_d4k_ratio": 1.0415,
+    "np4_d8k_rf7": 80.63,
+    "np4_d8k_rf6": 78.96,
+    "np4_d8k_ratio": 1.0211,
+    "np1_d4k_rf7": 124.95,
+    "np1_d4k_rf6": 123.11,
+    "np1_d4k_ratio": 1.015,
+    "np1_d32k_rf7": 101.42,
+    "np1_d32k_rf6": 100.0,
+    "np1_d32k_ratio": 1.0141,
+    "same_split_b2b_exact": false,
+    "rf7_d4k_3rep_exact": false,
+    "rf7_d8k_3rep_exact": false,
+    "np1_guard_pass": true
+  },
+  "same_split_op_det": {
+    "np4_d4k_same_split4": {
+      "rf7": {
+        "n_q": 8,
+        "n_kv": 4096,
+        "n_seq": 4,
+        "reps": 10,
+        "bit_exact": 10,
+        "hash": "db62a3540a78d18a",
+        "witness": [
+          "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=4 tiles=3/3 n_vseq=4 R=48 chunks/split=64)",
+          "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=4 tiles=3/3 n_vseq=4 R=48 chunks/split=64)"
+        ]
+      },
+      "rf6": {
+        "n_q": 8,
+        "n_kv": 4096,
+        "n_seq": 4,
+        "reps": 10,
+        "bit_exact": 10,
+        "hash": "673206b6850a7f13",
+        "witness": [
+          "ggml_cuda_fattn_gqa_verify: C15-GV-BW variant ran (prefetch_depth=1 lds_alias=1 smem=27648)",
+          "ggml_cuda_fattn_gqa_verify: C15-GV-BW variant ran (prefetch_depth=1 lds_alias=1 smem=27648)"
+        ]
+      },
+      "rf7_vs_rf6": {
+        "n_elems": 196608,
+        "diff_elems": 196605,
+        "max_abs": 1.960783265531063e-05,
+        "rel": 0.0010960997356825712
+      }
+    },
+    "np4_d4k_auto_split": {
+      "rf7": {
+        "n_q": 8,
+        "n_kv": 4096,
+        "n_seq": 4,
+        "reps": 10,
+        "bit_exact": 10,
+        "hash": "db62a3540a78d18a",
+        "witness": [
+          "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=4 tiles=3/3 n_vseq=4 R=48 chunks/split=64)",
+          "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=4 tiles=3/3 n_vseq=4 R=48 chunks/split=64)"
+        ]
+      },
+      "rf6": {
+        "n_q": 8,
+        "n_kv": 4096,
+        "n_seq": 4,
+        "reps": 10,
+        "bit_exact": 10,
+        "hash": "673206b6850a7f13",
+        "witness": [
+          "ggml_cuda_fattn_gqa_verify: C15-GV-BW variant ran (prefetch_depth=1 lds_alias=1 smem=27648)",
+          "ggml_cuda_fattn_gqa_verify: C15-GV-BW variant ran (prefetch_depth=1 lds_alias=1 smem=27648)"
+        ]
+      },
+      "rf7_vs_rf6": {
+        "n_elems": 196608,
+        "diff_elems": 196605,
+        "max_abs": 1.960783265531063e-05,
+        "rel": 0.0010960997356825712
+      }
+    },
+    "np4_d16k_same_split8": {
+      "rf7": {
+        "n_q": 8,
+        "n_kv": 16384,
+        "n_seq": 4,
+        "reps": 10,
+        "bit_exact": 10,
+        "hash": "16efab323f5bce9b",
+        "witness": [
+          "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=3 splits=6 tiles=3/1 n_vseq=4 R=48 chunks/split=171)",
+          "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=3 splits=6 tiles=3/1 n_vseq=4 R=48 chunks/split=171)"
+        ]
+      },
+      "rf6": {
+        "n_q": 8,
+        "n_kv": 16384,
+        "n_seq": 4,
+        "reps": 10,
+        "bit_exact": 10,
+        "hash": "a68c1846cd9d2496",
+        "witness": [
+          "ggml_cuda_fattn_gqa_verify: C15-GV-BW variant ran (prefetch_depth=1 lds_alias=1 smem=27648)",
+          "ggml_cuda_fattn_gqa_verify: C15-GV-BW variant ran (prefetch_depth=1 lds_alias=1 smem=27648)"
+        ]
+      },
+      "rf7_vs_rf6": {
+        "n_elems": 196608,
+        "diff_elems": 196604,
+        "max_abs": 9.693321771919727e-06,
+        "rel": 0.0018050852216252792
+      }
+    },
+    "np4_d16k_auto_split": {
+      "rf7": {
+        "n_q": 8,
+        "n_kv": 16384,
+        "n_seq": 4,
+        "reps": 10,
+        "bit_exact": 10,
+        "hash": "16efab323f5bce9b",
+        "witness": [
+          "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=3 splits=6 tiles=3/1 n_vseq=4 R=48 chunks/split=171)",
+          "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=3 splits=6 tiles=3/1 n_vseq=4 R=48 chunks/split=171)"
+        ]
+      },
+      "rf6": {
+        "n_q": 8,
+        "n_kv": 16384,
+        "n_seq": 4,
+        "reps": 10,
+        "bit_exact": 10,
+        "hash": "a68c1846cd9d2496",
+        "witness": [
+          "ggml_cuda_fattn_gqa_verify: C15-GV-BW variant ran (prefetch_depth=1 lds_alias=1 smem=27648)",
+          "ggml_cuda_fattn_gqa_verify: C15-GV-BW variant ran (prefetch_depth=1 lds_alias=1 smem=27648)"
+        ]
+      },
+      "rf7_vs_rf6": {
+        "n_elems": 196608,
+        "diff_elems": 196604,
+        "max_abs": 9.693321771919727e-06,
+        "rel": 0.0018050852216252792
+      }
+    }
+  },
+  "kld_full": {
+    "rf6_aa": {
+      "mean_kld": 0.0,
+      "max_kld": 6.1e-05,
+      "same_top_p_pct": 99.975
+    },
+    "rf7_prec0_vs_rf6": {
+      "mean_kld": 0.000504,
+      "mean_kld_se": 4.9e-05,
+      "max_kld": 0.164149,
+      "ppl_ratio": 0.999013,
+      "same_top_p_pct": 98.873
+    },
+    "rf7_prec2_vs_rf6": {
+      "mean_kld": 0.000626,
+      "mean_kld_se": 9e-05,
+      "max_kld": 0.305528,
+      "ppl_ratio": 1.000978,
+      "same_top_p_pct": 98.775
+    }
+  },
+  "verdict": "KEEP"
+}

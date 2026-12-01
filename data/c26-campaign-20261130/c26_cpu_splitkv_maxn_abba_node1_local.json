@@ -1,0 +1,128 @@
+{
+  "timestamp": "2026-12-01T01:08:36Z",
+  "commit": "ce91b69d2",
+  "legs": [
+    {
+      "maxn": 32,
+      "rep": 1,
+      "depths": {
+        "d6k": {
+          "sha": "8584a576571824fe",
+          "prompt_n": 6212,
+          "pp": 272.12,
+          "tg": 25.22
+        },
+        "d24k": {
+          "sha": "4d2ed23d4bd9ceca",
+          "prompt_n": 24702,
+          "pp": 248.0,
+          "tg": 23.14
+        }
+      }
+    },
+    {
+      "maxn": 8,
+      "rep": 1,
+      "depths": {
+        "d6k": {
+          "sha": "8584a576571824fe",
+          "prompt_n": 6212,
+          "pp": 269.96,
+          "tg": 25.16
+        },
+        "d24k": {
+          "sha": "4d2ed23d4bd9ceca",
+          "prompt_n": 24702,
+          "pp": 246.38,
+          "tg": 23.14
+        }
+      }
+    },
+    {
+      "maxn": 8,
+      "rep": 2,
+      "depths": {
+        "d6k": {
+          "sha": "8584a576571824fe",
+          "prompt_n": 6212,
+          "pp": 266.55,
+          "tg": 24.85
+        },
+        "d24k": {
+          "sha": "4d2ed23d4bd9ceca",
+          "prompt_n": 24702,
+          "pp": 231.98,
+          "tg": 23.28
+        }
+      }
+    },
+    {
+      "maxn": 32,
+      "rep": 2,
+      "depths": {
+        "d6k": {
+          "sha": "8584a576571824fe",
+          "prompt_n": 6212,
+          "pp": 269.77,
+          "tg": 24.92
+        },
+        "d24k": {
+          "sha": "4d2ed23d4bd9ceca",
+          "prompt_n": 24702,
+          "pp": 248.17,
+          "tg": 23.14
+        }
+      }
+    },
+    {
+      "maxn": 32,
+      "rep": 3,
+      "depths": {
+        "d6k": {
+          "sha": "8584a576571824fe",
+          "prompt_n": 6212,
+          "pp": 272.27,
+          "tg": 25.52
+        },
+        "d24k": {
+          "sha": "4d2ed23d4bd9ceca",
+          "prompt_n": 24702,
+          "pp": 247.41,
+          "tg": 21.47
+        }
+      }
+    },
+    {
+      "maxn": 8,
+      "rep": 3,
+      "depths": {
+        "d6k": {
+          "sha": "8584a576571824fe",
+          "prompt_n": 6212,
+          "pp": 271.54,
+          "tg": 24.77
+        },
+        "d24k": {
+          "sha": "4d2ed23d4bd9ceca",
+          "prompt_n": 24702,
+          "pp": 248.62,
+          "tg": 23.52
+        }
+      }
+    }
+  ],
+  "summary": {
+    "d6k_maxn32_tg": 25.22,
+    "d6k_maxn8_tg": 24.93,
+    "d6k_ratio": 1.0116,
+    "d24k_maxn32_tg": 22.58,
+    "d24k_maxn8_tg": 23.31,
+    "d24k_ratio": 0.9687,
+    "d6k_shas": [
+      "8584a576571824fe"
+    ],
+    "d24k_shas": [
+      "4d2ed23d4bd9ceca"
+    ]
+  }
+}

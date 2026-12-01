@@ -1,0 +1,97 @@
+{
+  "task_id": "C26-GDN-SUBLAYER-AND-MFMA-SMOKE",
+  "arm": "arm2_gdn_chunked_ozaki_bf16x2_mfma",
+  "base_commit": "ce91b69d2",
+  "verdict": "DROP_FUTILITY",
+  "reason": "Parity gate PASSED (5/5 normal + weak_erasure cases S_rel=5.11e-6..7.33e-6 <= 1e-5; ROCm0 test-backend-ops GATED_DELTA_NET 329/329 PASS; 0 extra LDS / 0 spills / 2.67x fewer MFMA cycles). However, hit stop-on-futility (op < 1.10x): isolated op L=2048 0.919x (2.232 vs 2.052 ms), L=8192 1.006x (8.893 vs 8.948 ms); even 1-slice OZAKI=2 was 1.009x. Paired 27B Q8_0 llama-bench ABBA confirmed end-to-end flat/slightly slower: pp2048 947.20 vs 954.21 (-0.73%), pp8192 919.46 vs 933.10 (-1.46%), tg128 27.44 vs 27.28 (+0.59%). Root cause: C8-6 T_c=64 chunked GDN is bound by sequential intra-chunk WY/recurrence latency & memory, not MFMA throughput. Reverted +650-line patch cleanly from experimental tree; archived at c26_gdn_ozaki_arm2_dropped.patch.",
+  "isolated_op_parity_and_latency": "=== PART 1: GDN PARITY VS EXACT FP32 RECURRENT REFERENCE (gate: OZAKI=1 S_rel <= 1e-5) ===\ncase                     ozaki      O_rel      S_rel      O_max      S_max  calls fnv1a64          status\nnormal_S128_L2048            0  8.916e-07  1.168e-06  1.602e-07  1.639e-06      1 f90c264160272a6e PASS\nnormal_S128_L2048            1  6.750e-06  5.107e-06  1.132e-06  4.917e-06      1 f2dca9f60032ddfa PASS\nnormal_S128_L2048            2  3.672e-03  1.639e-03  4.595e-04  1.156e-03      1 bafbdb5fec615789 INFO\nweak_erasure_S128_L2048      0  6.508e-07  6.006e-07  2.384e-07  2.623e-06      1 010b01778b8f928f PASS\nweak_erasure_S128_L2048      1  8.112e-06  6.783e-06  2.388e-06  2.256e-05      1 3a2a8762e20c727c PASS\nweak_erasure_S128_L2048      2  2.725e-03  2.072e-03  9.647e-04  5.484e-03      1 47abb0d75fe1c5fc INFO\nnormal_S128_L8192            0  9.220e-07  1.927e-06  1.825e-07  1.401e-06      1 5693967615fb445a PASS\nnormal_S128_L8192            1  6.763e-06  5.441e-06  1.043e-06  3.934e-06      1 80fbd28fe2345ccb PASS\nnormal_S128_L8192            2  3.678e-03  1.587e-03  4.508e-04  1.044e-03      1 5bcb5ff57dc1e850 INFO\nweak_erasure_S128_L8192      0  6.610e-07  5.817e-07  2.310e-07  2.742e-06      1 144836edabfb3496 PASS\nweak_erasure_S128_L8192      1  8.174e-06  6.824e-06  2.295e-06  1.699e-05      1 e7f8a8f653c22ffb PASS\nweak_erasure_S128_L8192      2  2.725e-03  2.084e-03  8.486e-04  5.809e-03      1 57c1e771d1938f95 INFO\nweak_erasure_S64_L260K4      0  4.441e-07  4.315e-07  2.086e-07  1.669e-06      1 d56fcf71b92c2173 PASS\nweak_erasure_S64_L260K4      1  8.333e-06  7.327e-06  3.040e-06  2.420e-05      1 55738ca5dda67d63 PASS\nweak_erasure_S64_L260K4      2  3.324e-03  2.240e-03  1.274e-03  6.183e-03      1 b40bfa6a9ce11492 INFO\n\n=== PART 2: PREFILL LATENCY (Qwen3.8-27B: S_v=128, H_k=16, H_v=48, n_seqs=1, reps=10) ===\nL        ozaki     med_ms     min_ms    mean_ms     TFLOPS   speedup   O_rel_v0   S_rel_v0\n2048         0     2.0515     2.0274     2.0527      6.281    1.000x  0.000e+00  0.000e+00\n2048         1     2.2324     2.1830     2.2331      5.772    0.919x  8.115e-06  6.799e-06\n2048         2     2.1487     2.1419     2.1536      5.997    0.955x  2.734e-03  2.078e-03\n8192         0     8.9481     8.7489     9.8067      5.760    1.000x  0.000e+00  0.000e+00\n8192         1     8.8928     8.6467     9.0005      5.796    1.006x  8.176e-06  6.815e-06\n8192         2     8.8690     8.7348     8.9648      5.811    1.009x  2.726e-03  2.082e-03\n\nOVERALL_OZAKI1_GATE: PASS\n",
+  "tbo_rocm0_gated_delta_net": {
+    "ozaki_1": "329/329 PASS",
+    "ozaki_0": "329/329 PASS"
+  },
+  "e2e_27b_q8_0_abba": {
+    "legs": [
+      {
+        "rep": 1,
+        "ozaki": 0,
+        "pp2048": 982.87,
+        "pp8192": 956.82,
+        "tg128": 30.61,
+        "witness": []
+      },
+      {
+        "rep": 1,
+        "ozaki": 1,
+        "pp2048": 970.84,
+        "pp8192": 925.02,
+        "tg128": 30.69,
+        "witness": []
+      },
+      {
+        "rep": 1,
+        "ozaki": 2,
+        "pp2048": 946.13,
+        "pp8192": 917.75,
+        "tg128": 27.91,
+        "witness": []
+      },
+      {
+        "rep": 2,
+        "ozaki": 2,
+        "pp2048": 938.37,
+        "pp8192": 917.06,
+        "tg128": 26.64,
+        "witness": []
+      },
+      {
+        "rep": 2,
+        "ozaki": 1,
+        "pp2048": 936.99,
+        "pp8192": 916.33,
+        "tg128": 26.23,
+        "witness": []
+      },
+      {
+        "rep": 2,
+        "ozaki": 0,
+        "pp2048": 939.56,
+        "pp8192": 920.73,
+        "tg128": 25.68,
+        "witness": []
+      },
+      {
+        "rep": 3,
+        "ozaki": 0,
+        "pp2048": 940.2,
+        "pp8192": 921.74,
+        "tg128": 25.54,
+        "witness": []
+      },
+      {
+        "rep": 3,
+        "ozaki": 1,
+        "pp2048": 933.78,
+        "pp8192": 917.04,
+        "tg128": 25.4,
+        "witness": []
+      }
+    ],
+    "summary": {
+      "ozaki_0": {
+        "pp2048": 954.21,
+        "pp8192": 933.1,
+        "tg128": 27.28
+      },
+      "ozaki_1": {
+        "pp2048": 947.2,
+        "pp8192": 919.46,
+        "tg128": 27.44
+      },
+      "ozaki_2": {
+        "pp2048": 942.25,
+        "pp8192": 917.4,
+        "tg128": 27.27
+      }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "timestamp": "2026-11-30T23:44:53Z",
+  "commit": "ce91b69d2",
+  "trials": 64,
+  "cases": {
+    "skinny_attn_kv_M5": {
+      "M": 5,
+      "N": 1024,
+      "K": 5120,
+      "reps": 64,
+      "bit_exact": 64,
+      "hash": "86985fa8eaf92678",
+      "max_abs_vs_cpu": 0.003530502,
+      "rel_vs_cpu": 0.0004941575,
+      "divergence": "0/64"
+    },
+    "skinny_attn_kv_M8": {
+      "M": 8,
+      "N": 1024,
+      "K": 5120,
+      "reps": 64,
+      "bit_exact": 64,
+      "hash": "2668a5b37a1e359d",
+      "max_abs_vs_cpu": 0.004370928,
+      "rel_vs_cpu": 0.0006117902,
+      "divergence": "0/64"
+    },
+    "skinny_attn_kv_M16": {
+      "M": 16,
+      "N": 1024,
+      "K": 5120,
+      "reps": 64,
+      "bit_exact": 64,
+      "hash": "069f5ab36c318c76",
+      "max_abs_vs_cpu": 0.004513264,
+      "rel_vs_cpu": 0.0005502796,
+      "divergence": "0/64"
+    },
+    "q8_mf6_M8": {
+      "M": 8,
+      "N": 5120,
+      "K": 6144,
+      "reps": 64,
+      "bit_exact": 64,
+      "hash": "3f04648aa0c2f2a9",
+      "max_abs_vs_cpu": 0.02938545,
+      "rel_vs_cpu": 0.002667108,
+      "divergence": "0/64"
+    }
+  }
+}

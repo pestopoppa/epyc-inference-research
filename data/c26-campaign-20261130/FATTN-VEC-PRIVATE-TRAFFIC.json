@@ -1,0 +1,1327 @@
+{
+  "schema": "epyc.fattn_vec_private_traffic_audit.v1",
+  "task_id": "FATTN-VEC-PRIVATE-TRAFFIC",
+  "handoff_row": "INF-48",
+  "handoff_anchor": "handoffs/active/rocm-kernel-authoring.md:246-248",
+  "audited_at_utc": "2026-12-01T01:07:39Z",
+  "audit_mode": "offline_read_only_retained_trace_and_code_object_audit_zero_gpu_execution",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verdict": "DO_NOT_DESIGN",
+  "engineering_recommendation": {
+    "decision": "DO_NOT_DESIGN",
+    "disposition": "DROP_REPLACEMENT_KERNEL_DESIGN_AND_CLOSE_BOX",
+    "summary": "Do NOT design a replacement two-column vector attention kernel for MI210 A3B. Although ISA loop analysis proves the 144 B private frame IS genuinely hot per dispatch on frozen v10 (567 fixed-offset s[0:3] scratch ops inside the main KV loop caused by LLVM SROA defeat from dynamic threadIdx.y/tid indexing in fattn-vec.cuh:388-419,521, inflating per-dispatch latency ~2.54x from 68.84 us to 174.67 us), (1) the entire 33-hit total-kernel ceiling in decode_np4 is only 5.764244 ms (0.2437% of panel wall, 0.2802% of GPU time, 0.3765% of decode phase) -- 2.23x to 3.45x below the owner's 0.84% GPU floor (2.66x to 4.10x below the 1.0% served gate); (2) the later four-request holdout window (later_np4, 768-token prompts) has 0 hits (0.0000 ms, 0.0000%); and (3) C26 (ce91b69d2) already intercepts A3B D=256 f16 KV Q->ne[1]==2 with gv_fattn_kernel (GGML_CUDA_FA_GQA_VERIFY=1 default ON, gv_min_nq(f16)=2, 0 B private scratch, 0 spills), confirmed by 0 hits of flash_attn_ext_vec<256, 2> across all 8 retained C18/C21 A3B trace windows.",
+    "optional_non_mi210_upstream_note": "Because the 144 B frame is purely an LLVM SROA artifact (0 register spills) from dynamic indexing of VKQ[j=threadIdx.y] in the dead sinks branch (fattn-vec.cuh:388-419) and KQ_max[tid]/KQ_sum[tid] at L521, a 5-line compile-time unroll guard (if (j == threadIdx.y) inside #pragma unroll for j=0..ncols) would eliminate the 144 B frame for non-gv fallback shapes (e.g. D=128/256 with sinks or GGML_CUDA_FA_GQA_VERIFY=0), but this is NOT justified as a custom MI210 served-A3B kernel project."
+  },
+  "reference_inputs": {
+    "fattn_private_segment_readme": "/workspace/research/deep-dives/fattn-private-segment-20261127/README.md",
+    "fattn_private_segment_join_json": "/workspace/research/deep-dives/fattn-private-segment-20261127/join.json",
+    "fattn_private_segment_join_sha256": "6de51c39984e6c1d31801f5366999298c29c58e9743f5094f310a2f1b01b99f4",
+    "census_requests_json": "/workspace/research/deep-dives/mi210-matmul-census-20261127/requests.json",
+    "census_requests_sha256": "252733966e4a9303b2f566db7e8dd9d90b0b6e85bb0438ba82d6be66e979567d",
+    "census_run_json": "/workspace/research/deep-dives/mi210-matmul-census-20261127/run.json",
+    "native_kernel_trace_csv": "/mnt/raid0/llm/tmp/codex-mi210-matmul-census-20261127/out/native/a3b-v10_kernel_trace.csv",
+    "native_kernel_trace_sha256": "562a3675cce00639f3a5b817ecf65427ca2d2239a757b04caf2c4d288da576e6",
+    "c26_resources_json": "/mnt/raid0/llm/kernels/builds/gpu-20261130-ce91b69d2-c26/resources.json",
+    "c26_resources_sha256": "5b35d6e2f62b2fee47580227cf5d5f8c8942fb568f89b126bc52c4cc502ec745"
+  },
+  "code_object_match": {
+    "production_v10": {
+      "commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+      "store": "/mnt/raid0/llm/kernels/builds/gpu-20260921-ffc1bac82",
+      "library_realpath": "/mnt/raid0/llm/kernels/builds/gpu-20260921-ffc1bac82/bin/libggml-hip.so.0.16.0",
+      "library_sha256": "f26a166b8ea3089d19a395ae00afa22e917df8eba71ca6ef4be5235d65ea8079",
+      "code_object_file_offset": 52703232,
+      "code_object_file_offset_hex": "0x3243000",
+      "code_object_bytes": 276280,
+      "code_object_sha256": "258c5042ffc4c20d6a2b679eddd84184a607e9d1ba4c1ec6994e55b90df14b37",
+      "mangled_symbol": "_ZL18flash_attn_ext_vecILi256ELi2EL9ggml_type1ELS0_1ELb0ELb0EEvPKcS2_S2_S2_S2_PKiPfP15HIP_vector_typeIfLj2EEffffjfiS6_IjLj3EEiiiiiiiiiiiliiliiiiil",
+      "demangled_symbol": "void flash_attn_ext_vec<256, 2, (ggml_type)1, (ggml_type)1, false, false>(char const*, char const*, char const*, char const*, char const*, int const*, float*, HIP_vector_type<float, 2u>*, float, float, float, float, unsigned int, float, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, long, int, int, long, int, int, int, int, int, long)",
+      "elf_note_metadata": {
+        "agpr_count": 0,
+        "vgpr_count": 118,
+        "sgpr_count": 68,
+        "sgpr_spill_count": 0,
+        "vgpr_spill_count": 0,
+        "private_segment_fixed_size": 144,
+        "group_segment_fixed_size": 8704,
+        "wavefront_size": 64,
+        "max_flat_workgroup_size": 128,
+        "uses_dynamic_stack": false,
+        "kernarg_segment_size": 464
+      },
+      "isa_analysis": {
+        "total_instructions": 3709,
+        "flat_memory_instructions": 0,
+        "device_call_instructions": 0,
+        "total_private_scratch_instructions": 711,
+        "scratch_op_counts": {
+          "buffer_load_dword": 346,
+          "buffer_store_dword": 365
+        },
+        "scratch_descriptor_registers": {
+          "s[0:3]": 711
+        },
+        "distinct_immediate_offsets_count": 36,
+        "min_immediate_offset_bytes": 0,
+        "max_immediate_offset_bytes": 140,
+        "back_edges": [
+          {
+            "start_pc_hex": "0x35fc0",
+            "end_pc_hex": "0x39500",
+            "branch_op": "s_cbranch_vccnz",
+            "instruction_count": 2044,
+            "global_load_instructions": 103,
+            "lds_ds_instructions": 70,
+            "scratch_buffer_load_instructions": 282,
+            "scratch_buffer_store_instructions": 285,
+            "scratch_offen_instructions": 0
+          },
+          {
+            "start_pc_hex": "0x35fc0",
+            "end_pc_hex": "0x39524",
+            "branch_op": "s_branch",
+            "instruction_count": 2051,
+            "global_load_instructions": 104,
+            "lds_ds_instructions": 70,
+            "scratch_buffer_load_instructions": 282,
+            "scratch_buffer_store_instructions": 285,
+            "scratch_offen_instructions": 0
+          }
+        ],
+        "main_kv_loop": {
+          "start_pc_hex": "0x35fc0",
+          "end_pc_hex": "0x39524",
+          "branch_op": "s_branch",
+          "instruction_count": 2051,
+          "global_load_instructions": 104,
+          "lds_ds_instructions": 70,
+          "scratch_buffer_load_instructions": 282,
+          "scratch_buffer_store_instructions": 285,
+          "scratch_offen_instructions": 0
+        },
+        "region_breakdown": {
+          "pre_kv_loop_fixed": {
+            "loads": 0,
+            "stores": 32,
+            "total": 32
+          },
+          "in_kv_loop_fixed": {
+            "loads": 282,
+            "stores": 285,
+            "total": 567
+          },
+          "post_kv_loop_fixed": {
+            "loads": 48,
+            "stores": 32,
+            "total": 80
+          },
+          "post_kv_loop_offen_sinks_branch": {
+            "loads": 16,
+            "stores": 16,
+            "total": 32,
+            "pc_range_hex": [
+              "0x39574",
+              "0x39850"
+            ]
+          }
+        }
+      },
+      "manifest_sha256_key": "bin/libggml-hip.so.0.16.0",
+      "manifest_sha256_verified": true
+    },
+    "c26_candidate": {
+      "commit": "ce91b69d29330832656eed11601d61fab54f571a",
+      "store": "/mnt/raid0/llm/kernels/builds/gpu-20261130-ce91b69d2-c26",
+      "resources_json_sha256": "5b35d6e2f62b2fee47580227cf5d5f8c8942fb568f89b126bc52c4cc502ec745",
+      "resources_json_entry_vec_d256_ncols2_f16": {
+        "name": "_ZL18flash_attn_ext_vecILi256ELi2EL9ggml_type1ELS0_1ELb0ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+        "vgpr_count": 122,
+        "agpr_count": 0,
+        "arch_vgpr_count": 122,
+        "total_vgpr_count": 122,
+        "sgpr_count": 77,
+        "scratch_size": 144,
+        "lds_bytes": 8704,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "uses_dynamic_stack": false,
+        "wavefront_size": 64,
+        "max_waves_per_simd_gfx90a": 4,
+        "vgpr_waves_per_simd_gfx90a": 4,
+        "sgpr_waves_per_simd_gfx90a": 8,
+        "lds_waves_per_simd_gfx90a": 4,
+        "vgpr_count_includes_agpr": true,
+        "source": "elf_notes",
+        "max_flat_workgroup_size": 128,
+        "target": "amdgcn-amd-amdhsa--gfx90a",
+        "origin": "libggml-hip.so:.hip_fatbin"
+      },
+      "resources_json_entry_vec_d256_ncols1_f16_contrast": {
+        "name": "_ZL18flash_attn_ext_vecILi256ELi1EL9ggml_type1ELS0_1ELb0ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+        "vgpr_count": 97,
+        "agpr_count": 0,
+        "arch_vgpr_count": 97,
+        "total_vgpr_count": 97,
+        "sgpr_count": 63,
+        "scratch_size": 0,
+        "lds_bytes": 8448,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "uses_dynamic_stack": false,
+        "wavefront_size": 64,
+        "max_waves_per_simd_gfx90a": 4,
+        "vgpr_waves_per_simd_gfx90a": 4,
+        "sgpr_waves_per_simd_gfx90a": 8,
+        "lds_waves_per_simd_gfx90a": 4,
+        "vgpr_count_includes_agpr": true,
+        "source": "elf_notes",
+        "max_flat_workgroup_size": 128,
+        "target": "amdgcn-amd-amdhsa--gfx90a",
+        "origin": "libggml-hip.so:.hip_fatbin"
+      },
+      "resources_json_gv_fattn_f16_replacement_entries": [
+        {
+          "name": "_ZL15gv_fattn_kernelILb0ELb0ELb0ELb0ELi1ELb0EEvPKcS1_S1_S1_PfP15HIP_vector_typeIfLj2EEfiiiiiiillllllllllliPKil",
+          "vgpr_count": 152,
+          "agpr_count": 0,
+          "sgpr_count": 78,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "lds_bytes": 264,
+          "max_waves_per_simd_gfx90a": 3
+        },
+        {
+          "name": "_ZL15gv_fattn_kernelILb0ELb0ELb0ELb1ELi1ELb0EEvPKcS1_S1_S1_PfP15HIP_vector_typeIfLj2EEfiiiiiiillllllllllliPKil",
+          "vgpr_count": 153,
+          "agpr_count": 0,
+          "sgpr_count": 82,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "lds_bytes": 264,
+          "max_waves_per_simd_gfx90a": 3
+        },
+        {
+          "name": "_ZL15gv_fattn_kernelILb0ELb1ELb0ELb0ELi1ELb0EEvPKcS1_S1_S1_PfP15HIP_vector_typeIfLj2EEfiiiiiiillllllllllliPKil",
+          "vgpr_count": 210,
+          "agpr_count": 0,
+          "sgpr_count": 78,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "lds_bytes": 264,
+          "max_waves_per_simd_gfx90a": 2
+        },
+        {
+          "name": "_ZL15gv_fattn_kernelILb0ELb1ELb0ELb1ELi1ELb0EEvPKcS1_S1_S1_PfP15HIP_vector_typeIfLj2EEfiiiiiiillllllllllliPKil",
+          "vgpr_count": 212,
+          "agpr_count": 0,
+          "sgpr_count": 82,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "lds_bytes": 264,
+          "max_waves_per_simd_gfx90a": 2
+        }
+      ],
+      "all_c26_flash_attn_ext_vec_with_nonzero_scratch_count": 22,
+      "all_c26_flash_attn_ext_vec_with_nonzero_scratch": [
+        {
+          "name": "_ZL18flash_attn_ext_vecILi128ELi2EL9ggml_type1ELS0_1ELb0ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 80,
+          "vgpr_count": 108,
+          "vgpr_spill": 0,
+          "lds_bytes": 4608
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi128ELi2EL9ggml_type1ELS0_1ELb1ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 80,
+          "vgpr_count": 112,
+          "vgpr_spill": 0,
+          "lds_bytes": 4608
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi128ELi2EL9ggml_type30ELS0_30ELb0ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 80,
+          "vgpr_count": 146,
+          "vgpr_spill": 0,
+          "lds_bytes": 4608
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi128ELi2EL9ggml_type30ELS0_30ELb1ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 80,
+          "vgpr_count": 149,
+          "vgpr_spill": 0,
+          "lds_bytes": 4608
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi256ELi2EL9ggml_type1ELS0_1ELb0ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 144,
+          "vgpr_count": 122,
+          "vgpr_spill": 0,
+          "lds_bytes": 8704
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi256ELi2EL9ggml_type1ELS0_1ELb1ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 144,
+          "vgpr_count": 124,
+          "vgpr_spill": 0,
+          "lds_bytes": 8704
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi256ELi2EL9ggml_type2ELS0_2ELb0ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 48,
+          "vgpr_count": 208,
+          "vgpr_spill": 0,
+          "lds_bytes": 2560
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi256ELi2EL9ggml_type2ELS0_2ELb1ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 48,
+          "vgpr_count": 211,
+          "vgpr_spill": 0,
+          "lds_bytes": 2560
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi256ELi2EL9ggml_type30ELS0_30ELb0ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 144,
+          "vgpr_count": 174,
+          "vgpr_spill": 0,
+          "lds_bytes": 8704
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi256ELi2EL9ggml_type30ELS0_30ELb1ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 144,
+          "vgpr_count": 177,
+          "vgpr_spill": 0,
+          "lds_bytes": 8704
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi256ELi2EL9ggml_type8ELS0_8ELb0ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 48,
+          "vgpr_count": 197,
+          "vgpr_spill": 0,
+          "lds_bytes": 2560
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi256ELi2EL9ggml_type8ELS0_8ELb1ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 48,
+          "vgpr_count": 200,
+          "vgpr_spill": 0,
+          "lds_bytes": 2560
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi64ELi1EL9ggml_type1ELS0_1ELb1ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 16,
+          "vgpr_count": 37,
+          "vgpr_spill": 0,
+          "lds_bytes": 0
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi64ELi1EL9ggml_type2ELS0_2ELb1ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 16,
+          "vgpr_count": 37,
+          "vgpr_spill": 0,
+          "lds_bytes": 0
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi64ELi1EL9ggml_type30ELS0_30ELb1ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 16,
+          "vgpr_count": 37,
+          "vgpr_spill": 0,
+          "lds_bytes": 0
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi64ELi1EL9ggml_type8ELS0_8ELb1ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 16,
+          "vgpr_count": 37,
+          "vgpr_spill": 0,
+          "lds_bytes": 0
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi64ELi2EL9ggml_type1ELS0_1ELb0ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 48,
+          "vgpr_count": 124,
+          "vgpr_spill": 0,
+          "lds_bytes": 2560
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi64ELi2EL9ggml_type1ELS0_1ELb1ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 16,
+          "vgpr_count": 37,
+          "vgpr_spill": 0,
+          "lds_bytes": 0
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi64ELi2EL9ggml_type2ELS0_2ELb1ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 16,
+          "vgpr_count": 37,
+          "vgpr_spill": 0,
+          "lds_bytes": 0
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi64ELi2EL9ggml_type30ELS0_30ELb0ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 48,
+          "vgpr_count": 126,
+          "vgpr_spill": 0,
+          "lds_bytes": 2560
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi64ELi2EL9ggml_type30ELS0_30ELb1ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 16,
+          "vgpr_count": 37,
+          "vgpr_spill": 0,
+          "lds_bytes": 0
+        },
+        {
+          "name": "_ZL18flash_attn_ext_vecILi64ELi2EL9ggml_type8ELS0_8ELb1ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+          "scratch_size": 16,
+          "vgpr_count": 37,
+          "vgpr_spill": 0,
+          "lds_bytes": 0
+        }
+      ],
+      "library_realpath": "/mnt/raid0/llm/kernels/builds/gpu-20261130-ce91b69d2-c26/bin/libggml-hip.so.0.16.0",
+      "library_sha256": "d3ed601554c51213b826cd6cdf0073ba38fd1814c77f38202434e3a32244557c",
+      "code_object_file_offset": 60588032,
+      "code_object_file_offset_hex": "0x39c8000",
+      "code_object_bytes": 318040,
+      "code_object_sha256": "4c7fe870a0f7020c515abc3e42abfabbe91db38d8cabfe5a5a397edb2affe291",
+      "mangled_symbol": "_ZL18flash_attn_ext_vecILi256ELi2EL9ggml_type1ELS0_1ELb0ELb0EEvPKcS2_S2_S2_S2_PKiPKhPfP15HIP_vector_typeIfLj2EEffffjfiS8_IjLj3EEiiiiiiiiiiiliiliiiill",
+      "demangled_symbol": "void flash_attn_ext_vec<256, 2, (ggml_type)1, (ggml_type)1, false, false>(char const*, char const*, char const*, char const*, char const*, int const*, unsigned char const*, float*, HIP_vector_type<float, 2u>*, float, float, float, float, unsigned int, float, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, long, int, int, long, int, int, int, int, long, long)",
+      "elf_note_metadata": {
+        "agpr_count": 0,
+        "vgpr_count": 122,
+        "sgpr_count": 77,
+        "sgpr_spill_count": 0,
+        "vgpr_spill_count": 0,
+        "private_segment_fixed_size": 144,
+        "group_segment_fixed_size": 8704,
+        "wavefront_size": 64,
+        "max_flat_workgroup_size": 128,
+        "uses_dynamic_stack": false,
+        "kernarg_segment_size": 472
+      },
+      "isa_analysis": {
+        "total_instructions": 3819,
+        "flat_memory_instructions": 17,
+        "device_call_instructions": 0,
+        "total_private_scratch_instructions": 701,
+        "scratch_op_counts": {
+          "buffer_load_dword": 336,
+          "buffer_store_dword": 365
+        },
+        "scratch_descriptor_registers": {
+          "s[0:3]": 701
+        },
+        "distinct_immediate_offsets_count": 36,
+        "min_immediate_offset_bytes": 0,
+        "max_immediate_offset_bytes": 140,
+        "back_edges": [
+          {
+            "start_pc_hex": "0x41d3c",
+            "end_pc_hex": "0x41dcc",
+            "branch_op": "s_cbranch_execz",
+            "instruction_count": 34,
+            "global_load_instructions": 0,
+            "lds_ds_instructions": 0,
+            "scratch_buffer_load_instructions": 0,
+            "scratch_buffer_store_instructions": 0,
+            "scratch_offen_instructions": 0
+          },
+          {
+            "start_pc_hex": "0x41d3c",
+            "end_pc_hex": "0x41ddc",
+            "branch_op": "s_cbranch_execz",
+            "instruction_count": 38,
+            "global_load_instructions": 0,
+            "lds_ds_instructions": 0,
+            "scratch_buffer_load_instructions": 0,
+            "scratch_buffer_store_instructions": 0,
+            "scratch_offen_instructions": 0
+          },
+          {
+            "start_pc_hex": "0x3f940",
+            "end_pc_hex": "0x42e64",
+            "branch_op": "s_cbranch_vccnz",
+            "instruction_count": 2037,
+            "global_load_instructions": 96,
+            "lds_ds_instructions": 22,
+            "scratch_buffer_load_instructions": 272,
+            "scratch_buffer_store_instructions": 285,
+            "scratch_offen_instructions": 0
+          },
+          {
+            "start_pc_hex": "0x3f940",
+            "end_pc_hex": "0x42e88",
+            "branch_op": "s_branch",
+            "instruction_count": 2044,
+            "global_load_instructions": 96,
+            "lds_ds_instructions": 22,
+            "scratch_buffer_load_instructions": 272,
+            "scratch_buffer_store_instructions": 285,
+            "scratch_offen_instructions": 0
+          }
+        ],
+        "main_kv_loop": {
+          "start_pc_hex": "0x3f940",
+          "end_pc_hex": "0x42e88",
+          "branch_op": "s_branch",
+          "instruction_count": 2044,
+          "global_load_instructions": 96,
+          "lds_ds_instructions": 22,
+          "scratch_buffer_load_instructions": 272,
+          "scratch_buffer_store_instructions": 285,
+          "scratch_offen_instructions": 0
+        },
+        "region_breakdown": {
+          "pre_kv_loop_fixed": {
+            "loads": 0,
+            "stores": 32,
+            "total": 32
+          },
+          "in_kv_loop_fixed": {
+            "loads": 272,
+            "stores": 285,
+            "total": 557
+          },
+          "post_kv_loop_fixed": {
+            "loads": 48,
+            "stores": 32,
+            "total": 80
+          },
+          "post_kv_loop_offen_sinks_branch": {
+            "loads": 16,
+            "stores": 16,
+            "total": 32,
+            "pc_range_hex": [
+              "0x42ed8",
+              "0x431b8"
+            ]
+          }
+        }
+      },
+      "manifest_sha256_key": "libggml-hip.so.0.16.0",
+      "manifest_sha256_verified": true
+    },
+    "source_root_cause_attribution": {
+      "source_file": "ggml/src/ggml-cuda/fattn-vec.cuh",
+      "lines": {
+        "VKQ_declaration": "L132 (half2 VKQ[ncols][(D/2)/nthreads_V] = {{{0.0f, 0.0f}}})",
+        "KQ_max_KQ_sum_declarations": "L139-140 (float KQ_max[ncols]; float KQ_sum[ncols])",
+        "sinks_dynamic_index_defeating_sroa": "L388-419 (const int j = j0 + threadIdx.y; VKQ[j][0..15] *= KQ_max_scale_h2)",
+        "dst_meta_dynamic_index_defeating_sroa": "L520-522 (make_float2(KQ_max[tid], KQ_sum[tid]))"
+      },
+      "exact_frame_layout_bytes": {
+        "total_bytes": 144,
+        "VKQ_2x16_half2_bytes": 128,
+        "KQ_max_2_float_bytes": 8,
+        "KQ_sum_2_float_bytes": 8,
+        "formula_verification_across_c26_resources": {
+          "D64_ncols2_f16": "2*(32/8)*4 + 16 = 48 B (observed: 48 B)",
+          "D128_ncols2_f16": "2*(64/8)*4 + 16 = 80 B (observed: 80 B)",
+          "D256_ncols2_f16": "2*(128/8)*4 + 16 = 144 B (observed: 144 B)",
+          "D256_ncols2_q8_0": "2*(128/32)*4 + 16 = 48 B (observed: 48 B)",
+          "D256_ncols1_f16": "ncols=1 constant j=0 -> SROA to VGPRs -> 0 B (observed: 0 B)"
+        }
+      },
+      "vgpr_spill_count": 0,
+      "sgpr_spill_count": 0,
+      "sinks_runtime_on_a3b": "sinks == nullptr (Qwen3.6-35B-A3B has no attention sinks; 16+16 offen ops never execute at runtime, yet their presence in IR prevents SROA and injects 567 v10 / 557 C26 fixed-offset scratch ops into the main KV loop)."
+    },
+    "c26_dispatch_interception": {
+      "dispatch_site": "ggml/src/ggml-cuda/fattn.cu:647 -> ggml/src/ggml-cuda/fattn-gqa-verify.cu:56-62,1714-1778",
+      "knob": "GGML_CUDA_FA_GQA_VERIFY=1 (default ON), gv_min_nq(kv_q8_0=false)=2",
+      "effect_on_a3b_q_ne1_eq_2": "All served A3B D=256 f16-KV Q->ne[1]==2 dispatches (with K->ne[1] % 256 == 0, 16-B aligned, no sinks/ALiBi/softcap) are intercepted by gv_fattn_kernel (0 B private scratch, 0 VGPR spills). flash_attn_ext_vec<256, 2> is unreachable on default C26 served A3B.",
+      "retained_c18_c21_a3b_trace_verification": [
+        {
+          "series": "C18 A3B",
+          "trace_file": "/mnt/raid0/llm/tmp/ak-c18-a3b-mtp-trace-gpu-20261122/out/tr-OFF-r0.window.csv.gz",
+          "gv_fattn_hits": 429,
+          "gv_fattn_mean_us": 66.96,
+          "vec_d256_ncols1_hits": 114,
+          "vec_d256_ncols2_hits": 0
+        },
+        {
+          "series": "C18 A3B",
+          "trace_file": "/mnt/raid0/llm/tmp/ak-c18-a3b-mtp-trace-gpu-20261122/out/tr-OFF-r1.window.csv.gz",
+          "gv_fattn_hits": 429,
+          "gv_fattn_mean_us": 68.37,
+          "vec_d256_ncols1_hits": 114,
+          "vec_d256_ncols2_hits": 0
+        },
+        {
+          "series": "C18 A3B",
+          "trace_file": "/mnt/raid0/llm/tmp/ak-c18-a3b-mtp-trace-gpu-20261122/out/tr-ON-r0.window.csv.gz",
+          "gv_fattn_hits": 440,
+          "gv_fattn_mean_us": 69.57,
+          "vec_d256_ncols1_hits": 117,
+          "vec_d256_ncols2_hits": 0
+        },
+        {
+          "series": "C18 A3B",
+          "trace_file": "/mnt/raid0/llm/tmp/ak-c18-a3b-mtp-trace-gpu-20261122/out/tr-ON-r1.window.csv.gz",
+          "gv_fattn_hits": 429,
+          "gv_fattn_mean_us": 66.61,
+          "vec_d256_ncols1_hits": 114,
+          "vec_d256_ncols2_hits": 0
+        },
+        {
+          "series": "C21 A3B",
+          "trace_file": "/mnt/raid0/llm/tmp/ak-c21-census-refresh-gpu-20261124/out/tra-OFF-r0.window.csv.gz",
+          "gv_fattn_hits": 418,
+          "gv_fattn_mean_us": 66.39,
+          "vec_d256_ncols1_hits": 122,
+          "vec_d256_ncols2_hits": 0
+        },
+        {
+          "series": "C21 A3B",
+          "trace_file": "/mnt/raid0/llm/tmp/ak-c21-census-refresh-gpu-20261124/out/tra-OFF-r1.window.csv.gz",
+          "gv_fattn_hits": 429,
+          "gv_fattn_mean_us": 68.0,
+          "vec_d256_ncols1_hits": 125,
+          "vec_d256_ncols2_hits": 0
+        },
+        {
+          "series": "C21 A3B",
+          "trace_file": "/mnt/raid0/llm/tmp/ak-c21-census-refresh-gpu-20261124/out/tra-ON-r0.window.csv.gz",
+          "gv_fattn_hits": 418,
+          "gv_fattn_mean_us": 65.95,
+          "vec_d256_ncols1_hits": 122,
+          "vec_d256_ncols2_hits": 0
+        },
+        {
+          "series": "C21 A3B",
+          "trace_file": "/mnt/raid0/llm/tmp/ak-c21-census-refresh-gpu-20261124/out/tra-ON-r1.window.csv.gz",
+          "gv_fattn_hits": 418,
+          "gv_fattn_mean_us": 68.52,
+          "vec_d256_ncols1_hits": 122,
+          "vec_d256_ncols2_hits": 0
+        }
+      ]
+    }
+  },
+  "retained_window_comparison": {
+    "hit_window_decode_np4": {
+      "request_count": 4,
+      "input_token_counts": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "draft_n_per_request": [
+        46,
+        47,
+        45,
+        43
+      ],
+      "draft_n_accepted_per_request": [
+        40,
+        39,
+        40,
+        41
+      ],
+      "predicted_ms_per_request": [
+        1507.068,
+        1531.088,
+        1506.722,
+        1445.075
+      ],
+      "prompt_ms_per_request": [
+        815.682,
+        815.462,
+        814.916,
+        815.237
+      ],
+      "api_request_rounds": 96,
+      "panel_wall_ms": 2365.771763,
+      "panel_gpu_dispatch_ms": 2057.496249,
+      "main_attention_hits": 369,
+      "main_attention_ms": 35.600033,
+      "auxiliary_attention_ms": 5.622485,
+      "all_attention_incl_aux_ms": 41.222518,
+      "vec_d256_ncols2_hits": 33,
+      "vec_d256_ncols2_duration_ns": 5764244,
+      "vec_d256_ncols2_duration_ms": 5.764244,
+      "vec_d256_ncols2_pct_of_main_attention": 16.1917,
+      "vec_d256_ncols2_pct_of_all_attention": 13.9832,
+      "vec_d256_ncols2_pct_of_gpu_dispatch": 0.2802,
+      "vec_d256_ncols2_pct_of_panel_wall": 0.2437,
+      "vec_d256_ncols2_pct_of_max_predicted_ms": 0.3765,
+      "vec_d256_ncols2_ms_per_api_round": 0.060044,
+      "max_prompt_ms": 815.682,
+      "max_predicted_ms": 1531.088,
+      "main_attention_kernels": {
+        "_ZL18flash_attn_ext_f16ILi256ELi16ELi4ELi64EfLb0EEvPKcS1_S1_S1_S1_PKiPfP15HIP_vector_typeIfLj2EEffffjfiS5_IjLj3EEiiiiiiiiiiiliiliiiiil.kd": {
+          "hits": 284,
+          "sum_duration_ns": 26256217,
+          "sum_duration_ms": 26.256217,
+          "min_us": 52.961,
+          "median_us": 64.481,
+          "mean_us": 92.451,
+          "max_us": 798.572,
+          "private_bytes": [
+            0
+          ],
+          "lds_bytes": [
+            25344
+          ],
+          "workgroup_geometries": [
+            {
+              "workgroups_xyz": [
+                1,
+                3,
+                64
+              ],
+              "total_workgroups": 192,
+              "threads_per_workgroup_xyz": [
+                64,
+                4,
+                1
+              ],
+              "lds_bytes": 25344,
+              "private_bytes": 0,
+              "hits": 231
+            },
+            {
+              "workgroups_xyz": [
+                1,
+                3,
+                32
+              ],
+              "total_workgroups": 96,
+              "threads_per_workgroup_xyz": [
+                64,
+                4,
+                1
+              ],
+              "lds_bytes": 25344,
+              "private_bytes": 0,
+              "hits": 21
+            },
+            {
+              "workgroups_xyz": [
+                32,
+                2,
+                64
+              ],
+              "total_workgroups": 4096,
+              "threads_per_workgroup_xyz": [
+                64,
+                4,
+                1
+              ],
+              "lds_bytes": 25344,
+              "private_bytes": 0,
+              "hits": 11
+            },
+            {
+              "workgroups_xyz": [
+                1,
+                2,
+                64
+              ],
+              "total_workgroups": 128,
+              "threads_per_workgroup_xyz": [
+                64,
+                4,
+                1
+              ],
+              "lds_bytes": 25344,
+              "private_bytes": 0,
+              "hits": 11
+            },
+            {
+              "workgroups_xyz": [
+                1,
+                3,
+                16
+              ],
+              "total_workgroups": 48,
+              "threads_per_workgroup_xyz": [
+                64,
+                4,
+                1
+              ],
+              "lds_bytes": 25344,
+              "private_bytes": 0,
+              "hits": 10
+            }
+          ]
+        },
+        "_ZL18flash_attn_ext_vecILi256ELi1EL9ggml_type1ELS0_1ELb0ELb0EEvPKcS2_S2_S2_S2_PKiPfP15HIP_vector_typeIfLj2EEffffjfiS6_IjLj3EEiiiiiiiiiiiliiliiiiil.kd": {
+          "hits": 52,
+          "sum_duration_ns": 3579572,
+          "sum_duration_ms": 3.579572,
+          "min_us": 65.281,
+          "median_us": 68.961,
+          "mean_us": 68.838,
+          "max_us": 72.801,
+          "private_bytes": [
+            0
+          ],
+          "lds_bytes": [
+            8448
+          ],
+          "workgroup_geometries": [
+            {
+              "workgroups_xyz": [
+                1,
+                3,
+                64
+              ],
+              "total_workgroups": 192,
+              "threads_per_workgroup_xyz": [
+                32,
+                4,
+                1
+              ],
+              "lds_bytes": 8448,
+              "private_bytes": 0,
+              "hits": 44
+            },
+            {
+              "workgroups_xyz": [
+                1,
+                3,
+                16
+              ],
+              "total_workgroups": 48,
+              "threads_per_workgroup_xyz": [
+                32,
+                4,
+                1
+              ],
+              "lds_bytes": 8448,
+              "private_bytes": 0,
+              "hits": 5
+            },
+            {
+              "workgroups_xyz": [
+                1,
+                3,
+                32
+              ],
+              "total_workgroups": 96,
+              "threads_per_workgroup_xyz": [
+                32,
+                4,
+                1
+              ],
+              "lds_bytes": 8448,
+              "private_bytes": 0,
+              "hits": 3
+            }
+          ]
+        },
+        "_ZL18flash_attn_ext_vecILi256ELi2EL9ggml_type1ELS0_1ELb0ELb0EEvPKcS2_S2_S2_S2_PKiPfP15HIP_vector_typeIfLj2EEffffjfiS6_IjLj3EEiiiiiiiiiiiliiliiiiil.kd": {
+          "hits": 33,
+          "sum_duration_ns": 5764244,
+          "sum_duration_ms": 5.764244,
+          "min_us": 168.962,
+          "median_us": 173.282,
+          "mean_us": 174.674,
+          "max_us": 192.003,
+          "private_bytes": [
+            144
+          ],
+          "lds_bytes": [
+            8704
+          ],
+          "workgroup_geometries": [
+            {
+              "workgroups_xyz": [
+                1,
+                3,
+                16
+              ],
+              "total_workgroups": 48,
+              "threads_per_workgroup_xyz": [
+                32,
+                4,
+                1
+              ],
+              "lds_bytes": 8704,
+              "private_bytes": 144,
+              "hits": 32
+            },
+            {
+              "workgroups_xyz": [
+                1,
+                3,
+                64
+              ],
+              "total_workgroups": 192,
+              "threads_per_workgroup_xyz": [
+                32,
+                4,
+                1
+              ],
+              "lds_bytes": 8704,
+              "private_bytes": 144,
+              "hits": 1
+            }
+          ]
+        }
+      },
+      "hit_window_tail_bounds_ms_from_panel_start": {
+        "first_hit_offset_ms": 2202.57,
+        "last_hit_offset_ms": 2364.494,
+        "tail_span_ms": 162.097,
+        "panel_span_ms": 2365.772,
+        "request_end_offsets_ms": [
+          2341.695,
+          2365.772,
+          2340.791,
+          2279.554
+        ]
+      },
+      "trigger_mechanism": "All 33 hits occur in the final 162.1 ms tail (2202.6..2364.7 ms of 2365.8 ms) when 3 of 4 requests have odd draft_n (47, 45, 43 under MTP n_max=2), clipping their terminal draft to 1 token so the verify forward runs with Q->ne[1]=2 (32 hits at wgs=(1,3,16) + 1 hit at wgs=(1,3,64)).",
+      "sub_geometry_durations_us": {
+        "wgs_1x3x16_48wgs": {
+          "hits": 32,
+          "min_us": 168.96,
+          "median_us": 173.12,
+          "mean_us": 174.13,
+          "max_us": 183.36
+        },
+        "wgs_1x3x64_192wgs": {
+          "hits": 1,
+          "duration_us": 192.0
+        }
+      }
+    },
+    "later_zero_hit_window_later_np4": {
+      "request_count": 4,
+      "input_token_counts": [
+        768,
+        768,
+        768,
+        768
+      ],
+      "draft_n_per_request": [
+        44,
+        46,
+        42,
+        42
+      ],
+      "draft_n_accepted_per_request": [
+        41,
+        40,
+        41,
+        42
+      ],
+      "predicted_ms_per_request": [
+        1413.263,
+        1453.622,
+        1345.805,
+        1306.799
+      ],
+      "prompt_ms_per_request": [
+        1317.951,
+        1318.339,
+        1423.957,
+        614.546
+      ],
+      "api_request_rounds": 92,
+      "panel_wall_ms": 2773.833771,
+      "panel_gpu_dispatch_ms": 2533.710384,
+      "main_attention_hits": 376,
+      "main_attention_ms": 47.855097,
+      "auxiliary_attention_ms": 7.005219,
+      "all_attention_incl_aux_ms": 54.860316,
+      "vec_d256_ncols2_hits": 0,
+      "vec_d256_ncols2_duration_ns": 0,
+      "vec_d256_ncols2_duration_ms": 0.0,
+      "vec_d256_ncols2_pct_of_main_attention": 0.0,
+      "vec_d256_ncols2_pct_of_all_attention": 0.0,
+      "vec_d256_ncols2_pct_of_gpu_dispatch": 0.0,
+      "vec_d256_ncols2_pct_of_panel_wall": 0.0,
+      "vec_d256_ncols2_pct_of_max_predicted_ms": 0.0,
+      "vec_d256_ncols2_ms_per_api_round": 0.0,
+      "max_prompt_ms": 1423.957,
+      "max_predicted_ms": 1453.622,
+      "main_attention_kernels": {
+        "_ZL18flash_attn_ext_f16ILi256ELi16ELi4ELi64EfLb0EEvPKcS1_S1_S1_S1_PKiPfP15HIP_vector_typeIfLj2EEffffjfiS5_IjLj3EEiiiiiiiiiiiliiliiiiil.kd": {
+          "hits": 318,
+          "sum_duration_ns": 43758237,
+          "sum_duration_ms": 43.758237,
+          "min_us": 51.52,
+          "median_us": 93.282,
+          "mean_us": 137.605,
+          "max_us": 650.089,
+          "private_bytes": [
+            0
+          ],
+          "lds_bytes": [
+            25344
+          ],
+          "workgroup_geometries": [
+            {
+              "workgroups_xyz": [
+                1,
+                3,
+                64
+              ],
+              "total_workgroups": 192,
+              "threads_per_workgroup_xyz": [
+                64,
+                4,
+                1
+              ],
+              "lds_bytes": 25344,
+              "private_bytes": 0,
+              "hits": 243
+            },
+            {
+              "workgroups_xyz": [
+                33,
+                2,
+                48
+              ],
+              "total_workgroups": 3168,
+              "threads_per_workgroup_xyz": [
+                64,
+                4,
+                1
+              ],
+              "lds_bytes": 25344,
+              "private_bytes": 0,
+              "hits": 11
+            },
+            {
+              "workgroups_xyz": [
+                16,
+                2,
+                32
+              ],
+              "total_workgroups": 1024,
+              "threads_per_workgroup_xyz": [
+                64,
+                4,
+                1
+              ],
+              "lds_bytes": 25344,
+              "private_bytes": 0,
+              "hits": 11
+            },
+            {
+              "workgroups_xyz": [
+                15,
+                3,
+                32
+              ],
+              "total_workgroups": 1440,
+              "threads_per_workgroup_xyz": [
+                64,
+                4,
+                1
+              ],
+              "lds_bytes": 25344,
+              "private_bytes": 0,
+              "hits": 11
+            },
+            {
+              "workgroups_xyz": [
+                33,
+                3,
+                16
+              ],
+              "total_workgroups": 1584,
+              "threads_per_workgroup_xyz": [
+                64,
+                4,
+                1
+              ],
+              "lds_bytes": 25344,
+              "private_bytes": 0,
+              "hits": 11
+            },
+            {
+              "workgroups_xyz": [
+                1,
+                4,
+                16
+              ],
+              "total_workgroups": 64,
+              "threads_per_workgroup_xyz": [
+                64,
+                4,
+                1
+              ],
+              "lds_bytes": 25344,
+              "private_bytes": 0,
+              "hits": 11
+            },
+            {
+              "workgroups_xyz": [
+                1,
+                4,
+                32
+              ],
+              "total_workgroups": 128,
+              "threads_per_workgroup_xyz": [
+                64,
+                4,
+                1
+              ],
+              "lds_bytes": 25344,
+              "private_bytes": 0,
+              "hits": 10
+            },
+            {
+              "workgroups_xyz": [
+                1,
+                3,
+                32
+              ],
+              "total_workgroups": 96,
+              "threads_per_workgroup_xyz": [
+                64,
+                4,
+                1
+              ],
+              "lds_bytes": 25344,
+              "private_bytes": 0,
+              "hits": 10
+            }
+          ]
+        },
+        "_ZL18flash_attn_ext_vecILi256ELi1EL9ggml_type1ELS0_1ELb0ELb0EEvPKcS2_S2_S2_S2_PKiPfP15HIP_vector_typeIfLj2EEffffjfiS6_IjLj3EEiiiiiiiiiiiliiliiiiil.kd": {
+          "hits": 58,
+          "sum_duration_ns": 4096860,
+          "sum_duration_ms": 4.09686,
+          "min_us": 64.961,
+          "median_us": 70.401,
+          "mean_us": 70.636,
+          "max_us": 74.561,
+          "private_bytes": [
+            0
+          ],
+          "lds_bytes": [
+            8448
+          ],
+          "workgroup_geometries": [
+            {
+              "workgroups_xyz": [
+                1,
+                4,
+                64
+              ],
+              "total_workgroups": 256,
+              "threads_per_workgroup_xyz": [
+                32,
+                4,
+                1
+              ],
+              "lds_bytes": 8448,
+              "private_bytes": 0,
+              "hits": 42
+            },
+            {
+              "workgroups_xyz": [
+                1,
+                4,
+                16
+              ],
+              "total_workgroups": 64,
+              "threads_per_workgroup_xyz": [
+                32,
+                4,
+                1
+              ],
+              "lds_bytes": 8448,
+              "private_bytes": 0,
+              "hits": 13
+            },
+            {
+              "workgroups_xyz": [
+                1,
+                4,
+                32
+              ],
+              "total_workgroups": 128,
+              "threads_per_workgroup_xyz": [
+                32,
+                4,
+                1
+              ],
+              "lds_bytes": 8448,
+              "private_bytes": 0,
+              "hits": 2
+            },
+            {
+              "workgroups_xyz": [
+                1,
+                3,
+                32
+              ],
+              "total_workgroups": 96,
+              "threads_per_workgroup_xyz": [
+                32,
+                4,
+                1
+              ],
+              "lds_bytes": 8448,
+              "private_bytes": 0,
+              "hits": 1
+            }
+          ]
+        }
+      },
+      "zero_hit_mechanism": "All 4 concurrent 768-token requests had even draft_n (44, 46, 42, 42 under MTP n_max=2), so zero Q->ne[1]==2 verify forwards occurred; all 376 main attention dispatches ran on 0-private-byte kernels (318 WMMA + 58 vec ncols=1)."
+    },
+    "all_six_native_panels_summary": {
+      "panel_names": [
+        "prefill256",
+        "prefill1024",
+        "decode_np1",
+        "decode_np4",
+        "later_np1",
+        "later_np4"
+      ],
+      "per_panel_vec2_hits": {
+        "prefill256": 0,
+        "prefill1024": 0,
+        "decode_np1": 0,
+        "decode_np4": 33,
+        "later_np1": 0,
+        "later_np4": 0
+      },
+      "per_panel_vec2_ms": {
+        "prefill256": 0.0,
+        "prefill1024": 0.0,
+        "decode_np1": 0.0,
+        "decode_np4": 5.764244,
+        "later_np1": 0.0,
+        "later_np4": 0.0
+      },
+      "combined_six_panel_wall_ms": 7431.823,
+      "combined_six_panel_gpu_ms": 6474.24,
+      "combined_six_panel_main_attention_hits": 1468,
+      "combined_six_panel_vec2_hits": 33,
+      "combined_six_panel_vec2_ms": 5.764244,
+      "combined_six_panel_vec2_pct_of_gpu": 0.089,
+      "combined_six_panel_vec2_pct_of_wall": 0.0776
+    },
+    "outside_panel_warmup_hits_disclosure": {
+      "hits": 21,
+      "wgs": [
+        1,
+        1,
+        16
+      ],
+      "vec_d256_ncols2_median_us": 176.96,
+      "vec_d256_ncols2_mean_us": 178.18,
+      "vec_d256_ncols1_same_warmup_median_us": 69.44,
+      "wmma_same_warmup_median_us": 59.52,
+      "note": "Excluded from the 6 timed request panels (preceded prefill256 by ~1.6 s); corroborates ~2.55x per-dispatch latency overhead even at 1 KV iteration (gridDim.y=1)."
+    }
+  },
+  "dynamic_scratch_contribution_and_measurement_limit": {
+    "explicit_measurement_limit": {
+      "hardware_pmc_counters_available": false,
+      "trace_collection_flags": "rocprofv3 -M --kernel-trace --output-format csv (kernel timestamps, grids, LDS/private metadata ONLY)",
+      "missing_pmc_counters": [
+        "SQ_INSTS_SCRATCH",
+        "TCP_TCC_READ_REQ_sum",
+        "TCP_TCC_WRITE_REQ_sum",
+        "TCC_EA_RDREQ_sum",
+        "TCC_EA_WRREQ_sum",
+        "FETCH_SIZE",
+        "WRITE_SIZE",
+        "MemUnitBusy",
+        "MemUnitStalled"
+      ],
+      "retained_counter_corpus_checked": "Zero retained MI210 counter CSVs in /mnt/raid0/llm/tmp dispatched flash_attn_ext_vec<256, 2>; C22 limiter/RF6/RF7 counter rows profile 27B Q8_0 gv_fattn_kernel/gv_rf_kernel.",
+      "implication": "Exact hardware-measured scratch bytes hitting L1 TCP vs L2 TCC vs HBM and exact nanoseconds attributable purely to scratch stalls cannot be directly extracted from retained PMC data."
+    },
+    "architectural_dynamic_scratch_traffic_bounds": {
+      "total_workgroups_across_33_hits": 1728,
+      "total_wave64s_across_33_hits": 3456,
+      "total_threads_across_33_hits": 221184,
+      "per_wave64_private_footprint_bytes": 9216,
+      "per_wg_private_footprint_bytes": 18432,
+      "mi210_l1_tcp_cache_bytes_per_cu": 16384,
+      "mi210_l2_tcc_cache_bytes_total": 8388608,
+      "cache_residency_analysis": "144 B/lane * 128 threads = 18 KiB/WG exceeds MI210's 16 KiB L1 TCP cache per CU even at 1 WG/CU, forcing private-segment traffic out of L1 TCP into L2 TCC. Across 48 active WGs (864 KiB) or 192 active WGs (3.46 MiB), the aggregate private footprint fits within MI210's 8 MiB L2 TCC (L2-resident, not HBM-bound).",
+      "executed_non_loop_scratch_dwords_per_thread": 112,
+      "executed_in_loop_scratch_dwords_per_thread_per_128key_iter": 567,
+      "unexecuted_sinks_offen_dwords_per_thread": 32,
+      "lower_bound_1_iter_per_wg_kv_le_384": {
+        "mean_kv_loop_iterations_per_wg": 1.0,
+        "scratch_dwords_per_thread": 679.0,
+        "scratch_bytes_per_thread": 2716.0,
+        "scratch_kib_per_wg": 339.5,
+        "kv_global_read_kib_per_wg": 128.0,
+        "scratch_to_kv_global_read_ratio": 2.652,
+        "total_issued_scratch_mb_across_33_hits": 600.736,
+        "total_issued_scratch_mib_across_33_hits": 572.906,
+        "total_kv_global_read_mb_across_33_hits": 226.492
+      },
+      "expected_decode_np4_tail_5_over_3_iters_per_wg_kv_576": {
+        "mean_kv_loop_iterations_per_wg": 1.6667,
+        "scratch_dwords_per_thread": 1057.0,
+        "scratch_bytes_per_thread": 4228.0,
+        "scratch_kib_per_wg": 528.5,
+        "kv_global_read_kib_per_wg": 213.33,
+        "scratch_to_kv_global_read_ratio": 2.477,
+        "total_issued_scratch_mb_across_33_hits": 935.166,
+        "total_issued_scratch_mib_across_33_hits": 891.844,
+        "total_kv_global_read_mb_across_33_hits": 377.487
+      },
+      "upper_bound_2_iters_per_wg_kv_le_768": {
+        "mean_kv_loop_iterations_per_wg": 2.0,
+        "scratch_dwords_per_thread": 1246.0,
+        "scratch_bytes_per_thread": 4984.0,
+        "scratch_kib_per_wg": 623.0,
+        "kv_global_read_kib_per_wg": 256.0,
+        "scratch_to_kv_global_read_ratio": 2.434,
+        "total_issued_scratch_mb_across_33_hits": 1102.381,
+        "total_issued_scratch_mib_across_33_hits": 1051.312,
+        "total_kv_global_read_mb_across_33_hits": 452.985
+      }
+    },
+    "empirical_per_dispatch_latency_contrast_separate_from_total_ceiling": {
+      "warning": "Observational cross-kernel timing contrast (NOT a PMC scratch-stall measurement); includes both scratch traffic and non-scratch ncols=2 instruction/work differences.",
+      "decode_np4_vec_d256_ncols2_mean_us": 174.67,
+      "decode_np4_vec_d256_ncols2_median_us": 173.28,
+      "decode_np4_vec_d256_ncols1_mean_us": 68.84,
+      "decode_np4_vec_d256_ncols1_median_us": 68.96,
+      "decode_np4_wmma_decode_median_us": 64.48,
+      "implied_excess_vs_ncols1_us_per_dispatch": 105.84,
+      "implied_excess_vs_wmma_us_per_dispatch": 110.19,
+      "implied_excess_vs_ncols1_total_ms_across_33_hits": 3.4926,
+      "implied_excess_vs_wmma_total_ms_across_33_hits": 3.6364,
+      "implied_excess_pct_of_decode_np4_wall": [
+        0.1476,
+        0.1537
+      ],
+      "implied_excess_pct_of_decode_np4_gpu": [
+        0.1697,
+        0.1767
+      ]
+    },
+    "total_kernel_ceiling_retained_separately": {
+      "decode_np4_total_kernel_ceiling_ns": 5764244,
+      "decode_np4_total_kernel_ceiling_ms": 5.764244,
+      "pct_of_decode_np4_main_attention": 16.1917,
+      "pct_of_decode_np4_all_attention_incl_aux": 13.9832,
+      "pct_of_decode_np4_gpu_dispatch": 0.2802,
+      "pct_of_decode_np4_panel_wall": 0.2437,
+      "pct_of_decode_np4_max_predicted_ms": 0.3765,
+      "later_np4_total_kernel_ceiling_ms": 0.0,
+      "later_np4_pct_of_panel_wall": 0.0,
+      "owner_served_gate_thresholds_pct": {
+        "gpu_floor_pct": 0.84,
+        "served_gate_pct": 1.0
+      },
+      "passes_served_gate_even_at_100pct_kernel_elimination": false,
+      "headroom_shortfall_ratio_vs_0_84pct_gpu_floor": {
+        "decode_np4_wall": 3.45,
+        "decode_np4_gpu": 3.0,
+        "decode_np4_decode_phase": 2.23,
+        "later_np4": "infinite (0 hits)"
+      }
+    }
+  }
+}
