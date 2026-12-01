@@ -1,0 +1,106 @@
+{
+  "schema": "epyc.hyg_prose_to_lint_and_ak_checklist.v1",
+  "task_id": "HYG-PROSE-TO-LINT-AND-AK-CHECKLIST-1",
+  "handoff_source": "handoffs/active/engineering-hygiene-backlog.md:150",
+  "generated_at_utc": "2026-12-01T13:24:19Z",
+  "epyc_root_head": "9878b84fc",
+  "epyc_inference_research_head": "087712e37",
+  "intake_provenance": [
+    "intake-3109",
+    "intake-3106"
+  ],
+  "guardrails": {
+    "inference_executed": false,
+    "gpu_touched": false,
+    "git_commit_created": false,
+    "epyc_root_untouched": true,
+    "epyc_orchestrator_untouched": true,
+    "handoff_indices_untouched": true,
+    "autokernel_loop_untouched": true,
+    "zero_ephemeral_tmp_paths": true,
+    "zero_12_to_19_digit_numeric_literals": true
+  },
+  "deliverables": {
+    "ci_lint_module": "scripts/checks/hygiene_prose_to_lint.py",
+    "unit_tests": "tests/test_hygiene_prose_to_lint.py",
+    "checklist_doc": "docs/guides/e22-mi210-experiment-hygiene-checklist.md",
+    "receipt": "data/c26-campaign-20261130/HYG-PROSE-TO-LINT-AND-AK-CHECKLIST-1.json"
+  },
+  "enforced_ci_rules": [
+    {
+      "rule_id": "HYG001",
+      "name": "broad-process-pattern-kill",
+      "incidents": [
+        "INC-20260731-broad-process-pattern-kills",
+        "INC-20261109-autopilot-refresh-process-faults"
+      ],
+      "agents_md_ref": "AGENTS.md § Process Management",
+      "enforcement": "Disallows pkill, killall, and name-pattern pgrep in shell/Python while allowing PID-scoped selectors (-P/-s/-g/-t/-F without pattern operand)."
+    },
+    {
+      "rule_id": "HYG002",
+      "name": "stale-llama-build-bin-or-ldd-proof",
+      "incidents": [
+        "INC-20260731-ggml-linkage-silent-cpu-fallback",
+        "INC-20261024-false-completions-rc126-and-wrong-binary"
+      ],
+      "agents_md_ref": "AGENTS.md § Repository Map & § Debugging",
+      "enforcement": "Disallows hardcoded pre-v10 in-tree llama.cpp/epyc-llama/ik_llama.cpp build(-hip)?/bin paths and direct ldd checks on llama/HIP binaries outside verify_ggml_linkage.sh / verify_build_linkage.sh."
+    },
+    {
+      "rule_id": "HYG003",
+      "name": "frozen-kernel-mutation-or-hook-bypass",
+      "incidents": [
+        "INC-20260706-iqk-missing-subsystem",
+        "INC-20260816-git-clean-shared-clone",
+        "INC-20260929-piped-gate-push"
+      ],
+      "agents_md_ref": "AGENTS.md § Experimental Kernel Workflow & Production-Kernel Immutability",
+      "enforcement": "Disallows git clean without -n/--dry-run, git --no-verify bypasses, writes/builds targeting frozen v10 kernel store or production-* branches, and piped gates/pushes without set -o pipefail or PIPESTATUS."
+    },
+    {
+      "rule_id": "HYG004",
+      "name": "unsafe-sed-or-glob-rm",
+      "incidents": [
+        "INC-20261107-sed-empty-line-number",
+        "INC-20261004-glob-rm-deleted-receipt-evidence"
+      ],
+      "agents_md_ref": "INCIDENT_LOG.md § INC-20261107 & § INC-20261004",
+      "enforcement": "Disallows sed -i with unchecked shell-variable line addresses and recursive rm -rf with unquoted wildcard globs."
+    },
+    {
+      "rule_id": "HYG005",
+      "name": "ephemeral-tmp-or-quarantined-vidya-tag",
+      "incidents": [
+        "AGENTS-20261129-vidya-belief-quarantine",
+        "INC-20261004-glob-rm-deleted-receipt-evidence"
+      ],
+      "agents_md_ref": "AGENTS.md § 2026-11-29 Reset Directive & pre-commit durability",
+      "enforcement": "Disallows standalone ephemeral OS temp paths in durable JSON/Markdown/YAML artifacts and quarantined Vidya belief tags under vidya-belief-quarantine."
+    }
+  ],
+  "checklist_summary": {
+    "path": "docs/guides/e22-mi210-experiment-hygiene-checklist.md",
+    "line_count": 42,
+    "line_limit": 80,
+    "target_cpu_era": "E22-cpu-membw-ddr5-5600-20261129",
+    "target_gpu_arch": "gfx90a",
+    "excluded_zen2_geforce_inversions": [
+      "MS-03",
+      "MS-17",
+      "MS-04",
+      "MS-14",
+      "PL-07",
+      "PF-07"
+    ]
+  },
+  "verification": {
+    "pytest_cmd": "taskset -c 1 /workspace/repos/epyc-inference-research/.venv/bin/pytest -q -p no:cacheprovider tests/test_hygiene_prose_to_lint.py",
+    "pytest_passed": 12,
+    "pytest_total": 12,
+    "ruff_cmd": "/usr/local/bin/ruff check scripts/checks/hygiene_prose_to_lint.py tests/test_hygiene_prose_to_lint.py",
+    "ruff_passed": true,
+    "corpus_smoke_files_scanned": 279,
+    "corpus_smoke_findings": 0
+  }
+}
