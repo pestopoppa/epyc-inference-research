@@ -1,0 +1,67 @@
+{
+  "schema": "te3-teprea2-manifest-freeze-receipt/v1",
+  "date": "2026-12-01",
+  "handoff": "/mnt/raid0/llm/epyc-root/handoffs/active/thesis-experiment-orchestrator-vs-strongest-model.md",
+  "boxes": {
+    "TE-3": {
+      "line": 46,
+      "done_when_met": true,
+      "checks": {
+        "runner_verified": true,
+        "tap_consultant_device_seconds_aggregator": true,
+        "v1_transport_and_opencode_deviation_recorded": true,
+        "suite_sha256_sidecar_frozen": true,
+        "frozen_at_launch_sha256_verified": true,
+        "op66_decision_rule_untouched": true,
+        "suite_395_sha256_untouched": true
+      }
+    },
+    "TE-pre-A2": {
+      "line": 86,
+      "done_when_met": true,
+      "checks": {
+        "a2_escalation_trigger_named_in_manifest": "x_escalation=auto Q-value + review-gate trigger post-RI-23 (pinned target architect_general; post-RI-18c active direct-stage trigger: quality_escalation)",
+        "registered_consultant_answers_variant_documented": "ufh13-a2-consultant-answers-v1 (A2_consultant_answers; modifies_frozen_op66_rule=false)",
+        "pre_archswap_q_value_confound_declared": true,
+        "q_store_newest_date": "2026-09-24",
+        "prop6_confound_id": "prop6_pre_archswap_q_store"
+      }
+    }
+  },
+  "offline_only": true,
+  "inference_calls": 0,
+  "files_created": [
+    "/mnt/raid0/llm/epyc-inference-research/scripts/benchmark/thesis_ufh13/manifest.py",
+    "/mnt/raid0/llm/epyc-inference-research/scripts/benchmark/thesis_ufh13/tap_aggregator.py",
+    "/mnt/raid0/llm/epyc-inference-research/scripts/benchmark/thesis_ufh13/tests/test_te3_te_pre_a2.py",
+    "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/thesis_ufh13_manifest/run_manifest.json",
+    "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/thesis_ufh13_manifest/suite_questions.sha256",
+    "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/thesis_ufh13_manifest/FROZEN-AT-LAUNCH.sha256",
+    "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/TE3-TEPREA2-MANIFEST-FREEZE.json"
+  ],
+  "files_modified": [
+    "/mnt/raid0/llm/epyc-inference-research/scripts/benchmark/thesis_ufh13/run_thesis.py",
+    "/mnt/raid0/llm/epyc-inference-research/scripts/benchmark/thesis_ufh13/README.md"
+  ],
+  "frozen_bundle": {
+    "freeze_dir": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/thesis_ufh13_manifest",
+    "run_id": "ufh13-c26-frozen-launch",
+    "frozen_at": "2026-12-01T11:40:00+00:00",
+    "orchestrator_commit": "907040b27c9b98f34f907aba3131b8095d572278",
+    "research_commit_base": "7a21ea8b20d4f879b3ba95e9153e0b19087641c1",
+    "manifest_sha256": "6b65a03bb85452ad3fe2b179b0e44a8f1b080f167b69085d4e2905203ba14afc",
+    "suite_sidecar_sha256": "fe0fbdc636b4a22c282c342c0ad7ebc9f7595229d78a34b4d570a298f92a317d",
+    "frozen_at_launch_sha256": "fcee586ee72a366232a48a731eee2efd639d41b8ad0381cbf83597b1a369b797",
+    "suite_sha256": "1532906b4a754673937027e73e2023d8eee7ed5d08f084c207a60ac81460adb1",
+    "scorer_sha256": "4a1498cdd59c21b2e01415888b219ef529c4caf9ba24306e0285a305d298fbfd",
+    "pilot_pool_sha256": "0898013e86b365d89cf941205e19e3843d4d3cd21f869d4db917496f030aa3c5",
+    "sha256sum_strict_check": "PASS (5/5 FROZEN-AT-LAUNCH.sha256 + 1/1 suite_questions.sha256)"
+  },
+  "verification": {
+    "pytest_command": "/workspace/repos/epyc-orchestrator/.venv/bin/pytest -v /workspace/repos/epyc-inference-research/scripts/benchmark/thesis_ufh13/",
+    "pytest_result": "59 passed, 0 failed, 0 skipped (1 anyio deprecation warning) in 1.53s",
+    "ruff_command": "/workspace/repos/epyc-orchestrator/.venv/bin/ruff check /workspace/repos/epyc-inference-research/scripts/benchmark/thesis_ufh13/",
+    "ruff_result": "All checks passed!",
+    "git_commit_or_push": false
+  }
+}

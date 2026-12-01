@@ -56,21 +56,27 @@ python3 scripts/benchmark/thesis_ufh13/run_thesis.py run \
     --out /mnt/raid0/llm/tmp/ufh13/run-<date> --run-id run-<date> --seed 42 \
     --orchestrator-commit <sha>
 
-# zero network
+# zero network: freeze / verify launch manifest, score, pilot-report
+python3 scripts/benchmark/thesis_ufh13/run_thesis.py freeze-manifest \
+    --out data/c26-campaign-20261130/thesis_ufh13_manifest \
+    --run-id ufh13-c26-frozen-launch --orchestrator-commit <sha>
+python3 scripts/benchmark/thesis_ufh13/run_thesis.py verify-manifest \
+    --out data/c26-campaign-20261130/thesis_ufh13_manifest
 python3 scripts/benchmark/thesis_ufh13/run_thesis.py score --out /mnt/raid0/llm/tmp/ufh13/run-<date>
 python3 scripts/benchmark/thesis_ufh13/run_thesis.py pilot-report --out /mnt/raid0/llm/tmp/ufh13/pilot-<date>
 
 # tests (no inference)
-python3 -m unittest scripts/benchmark/thesis_ufh13/tests/test_thesis_ufh13.py
+pytest scripts/benchmark/thesis_ufh13/tests/
 ```
 
-`--transport opencode` runs each item through headless OpenCode, which is the pre-registered harness.
-It passes the prompt on stdin and puts the arm's keys into the plugin's `staticKeys`. The receipts
-come from the tap `v1_escalation` events, joined on the OpenCode session id. Two limits apply:
+Per TE-3a (a), `--transport v1` is the chosen transport (recording the deviation from the
+superseded OpenCode headless driver) because `/v1` pins `temperature=0`, `seed=42`, and
+`max_tokens=16384` per request while the OpenCode epyc plugin forwards only `x_*` keys.
+`--transport opencode` remains available offline-tested only.
 
-- It has been tested offline only.
-- The plugin forwards only `x_*` keys, so it cannot pin seed or temperature. This must be settled
-  before the TE-3 freeze.
+`tap_aggregator.py` (`aggregate_tap_consultant_seconds`) aggregates consultant device-seconds
+across structured tap `v1_escalation` receipts and `timings` events (`(prompt_ms + gen_ms) / 1000`),
+including rotated `inference_tap_events.jsonl.<n>` files and cross-checks.
 
 ## Pilot (`pilot_pool.py`): outside the frozen 395 by construction
 
@@ -141,4 +147,4 @@ Alongside the frozen OP-66 decision rule (unchanged), `score.json` emits three n
   4. `Delta_y_star`: Proposition 7 net coordination yield `TP_catch_rate * V_defect - FP_reject_rate * C_rework - C_review_dev_sec` (pooled and by suite).
   5. `gamma_hat`: Proposition 3 / §8 log-log scaling exponent `log Q(m) = log A + gamma_hat * log m` over explicit `fanout_arms` when declared or effective team size `A1 -> A2`, compared against Ord (2026) `[0.48, 0.68]`.
 - **`contamination_guard`** (`emit_results.py` / `emit_robustness.py` discipline): fails closed with `ContaminationError` (subclass of `IncompleteRun`) on missing arms, unexpected arms or item IDs, duplicate / `avg@k` sample-census contamination, mismatched task counts across arms, placeholder rows, torn/corrupted JSONL lines, mixed `run_id`s, or generation length truncation (`finish_reason == "length"` / `truncated == True`), unless explicitly waived (`--allow-incomplete`, `--allow-truncation`).
-- **`confounds`**: `build_manifest` and `score.json` explicitly record the Proposition 6 pre-ARCHSWAP confound note (A2 escalation Q-values newest `2026-09-24` vs ARCHSWAP `2026-09-28`) unless `--q-store-post-archswap` clears it.
+- **`confounds` & `a2_escalation_trigger` (`manifest.py`)**: `build_manifest` and `score.json` explicitly record the Proposition 6 pre-ARCHSWAP confound note (A2 escalation Q-values newest `2026-09-24` vs ARCHSWAP `2026-09-28`) unless `--q-store-post-archswap` clears it. Per TE-pre-A2, `run_manifest.json` also names the A2 escalation trigger explicitly (`x_escalation=auto` Q-value + review-gate trigger post-RI-23, `RI-18c` removal note, and `architect_general` pin) and documents the registered `A2_consultant_answers` variant without modifying the frozen OP-66 rule. `freeze-manifest` writes deterministic `run_manifest.json`, `suite_questions.sha256`, and `FROZEN-AT-LAUNCH.sha256`.

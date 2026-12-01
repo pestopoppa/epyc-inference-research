@@ -1,0 +1,6 @@
+6b65a03bb85452ad3fe2b179b0e44a8f1b080f167b69085d4e2905203ba14afc  run_manifest.json
+fe0fbdc636b4a22c282c342c0ad7ebc9f7595229d78a34b4d570a298f92a317d  suite_questions.sha256
+1532906b4a754673937027e73e2023d8eee7ed5d08f084c207a60ac81460adb1  /mnt/raid0/llm/epyc-inference-research/data/kernel-v8-candidate/quality-gate/run-20260725T204443Z-fullcontract-both-mode/questions.json
+4a1498cdd59c21b2e01415888b219ef529c4caf9ba24306e0285a305d298fbfd  /mnt/raid0/llm/epyc-inference-research/scripts/benchmark/answer_scoring.py
+0898013e86b365d89cf941205e19e3843d4d3cd21f869d4db917496f030aa3c5  /mnt/raid0/llm/epyc-inference-research/data/ufh13-thesis/pilot_pool.json
+# schema=ufh13-frozen-at-launch/v1 run_id=ufh13-c26-frozen-launch frozen_at=2026-12-01T11:40:00+00:00

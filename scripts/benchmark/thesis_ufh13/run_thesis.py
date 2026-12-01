@@ -42,6 +42,16 @@ if __package__ in (None, ""):
 
 from .arms import ARMS, ENABLE_THINKING, GENERATION  # noqa: E402
 from .coordination import prop6_confound_note  # noqa: E402
+from .manifest import (  # noqa: E402
+    MANIFEST_SCHEMA,
+    SUITE_SIDECAR_NAME,
+    a2_escalation_trigger_spec,
+    collect_freeze_provenance,
+    decision_rule_freeze_spec,
+    freeze_manifest,
+    transport_deviation_note,
+    verify_frozen_manifest,
+)
 from .records import (  # noqa: E402
     MANIFEST_NAME,
     RECORD_SCHEMA,
@@ -93,16 +103,20 @@ def schedule(items: list[Item], arms: list[str], seed: int) -> list[tuple[str, I
 
 def build_manifest(args: argparse.Namespace, *, pilot: bool, arms: list[str],
                    items: list[Item], transport: Transport,
-                   pilot_pool_sha256: str | None = None) -> dict[str, Any]:
+                   pilot_pool_sha256: str | None = None,
+                   provenance: dict[str, Any] | None = None) -> dict[str, Any]:
     prereg = Path(args.preregistration) if args.preregistration else None
     q_store_retrained = bool(getattr(args, "q_store_post_archswap", False))
     q_store_date = getattr(args, "q_store_newest_date", None)
+    a2_variant = str(getattr(args, "a2_variant", "baseline") or "baseline")
     confound = (
         prop6_confound_note(q_store_retrained=q_store_retrained, q_store_newest_date=q_store_date)
         if q_store_date
         else prop6_confound_note(q_store_retrained=q_store_retrained)
     )
-    return {
+    transport_desc = transport.describe()
+    manifest: dict[str, Any] = {
+        "manifest_schema": MANIFEST_SCHEMA,
         "pilot_pool_sha256": pilot_pool_sha256,
         "pilot_items_composition": composition(items) if pilot else None,
         "runner": RUNNER_VERSION,
@@ -116,15 +130,23 @@ def build_manifest(args: argparse.Namespace, *, pilot: bool, arms: list[str],
         "items": [item.item_id for item in items],
         "suite_path": str(SUITE_PATH),
         "suite_sha256": SUITE_SHA256,
+        "suite_sidecar_name": SUITE_SIDECAR_NAME,
         "scorer_path": str(SCORER_PATH),
         "scorer_sha256": file_sha256(SCORER_PATH),
         "preregistration_path": str(prereg) if prereg else None,
         "preregistration_sha256": file_sha256(prereg) if prereg and prereg.is_file() else None,
         "orchestrator_commit": args.orchestrator_commit,
         "research_commit": _git_head(Path(__file__).resolve().parent),
-        "transport": transport.describe(),
+        "transport": transport_desc,
+        "transport_deviation": transport_deviation_note(transport_desc),
+        "decision_rule_freeze": decision_rule_freeze_spec(),
         "confounds": [confound],
     }
+    if "A2" in arms:
+        manifest["a2_escalation_trigger"] = a2_escalation_trigger_spec(a2_variant=a2_variant)
+    if provenance is not None:
+        manifest["provenance"] = provenance
+    return manifest
 
 
 # Fields that must match on resume (a changed one is a different experiment).
@@ -263,6 +285,8 @@ def _common(p: argparse.ArgumentParser) -> None:
                    help="mark A2 escalation Q-values as retrained post-ARCHSWAP (clears Prop. 6 confound)")
     p.add_argument("--q-store-newest-date", default=None,
                    help="newest episodic Q-store date recorded in the Prop. 6 confound entry")
+    p.add_argument("--a2-variant", choices=("baseline", "consultant_answers"), default="baseline",
+                   help="A2 escalation trigger variant recorded in manifest (never alters OP-66)")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -270,6 +294,16 @@ def main(argv: list[str] | None = None) -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("plan")
+    p_freeze = sub.add_parser("freeze-manifest")
+    _common(p_freeze)
+    p_freeze.add_argument("--frozen-at", default=None,
+                          help="optional deterministic freeze timestamp recorded in manifest")
+    p_freeze.add_argument("--model-registry",
+                          default="/mnt/raid0/llm/epyc-orchestrator/orchestration/model_registry.yaml")
+    p_freeze.add_argument("--episodic-db",
+                          default="/mnt/raid0/llm/epyc-orchestrator/orchestration/repl_memory/sessions/episodic.db")
+    p_verify = sub.add_parser("verify-manifest")
+    p_verify.add_argument("--out", required=True, help="frozen manifest directory to verify")
     p_pilot = sub.add_parser("pilot")
     p_pilot.add_argument("n", type=int)
     _common(p_pilot)
@@ -295,6 +329,29 @@ def main(argv: list[str] | None = None) -> int:
         print(f"generation {GENERATION}; enable_thinking {ENABLE_THINKING}")
         print("checks the operator of the run confirms: v1_escalation flag ON; API restarted "
               "after the TE-1 commits; role swap applied and serving proved (TE-2); tap on.")
+        return 0
+    if args.cmd == "freeze-manifest":
+        out = Path(args.out)
+        items = load_suite()
+        transport = make_transport(args, out)
+        provenance = collect_freeze_provenance(
+            model_registry_path=Path(args.model_registry) if args.model_registry else None,
+            episodic_db_path=Path(args.episodic_db) if args.episodic_db else None,
+        )
+        manifest = build_manifest(
+            args,
+            pilot=False,
+            arms=list(ARMS),
+            items=items,
+            transport=transport,
+            provenance=provenance,
+        )
+        summary = freeze_manifest(out, manifest, frozen_at=args.frozen_at)
+        print(json.dumps(summary, indent=2, sort_keys=True))
+        return 0
+    if args.cmd == "verify-manifest":
+        result = verify_frozen_manifest(Path(args.out))
+        print(json.dumps(result, indent=2, sort_keys=True))
         return 0
     if args.cmd == "score":
         result = score_run(
