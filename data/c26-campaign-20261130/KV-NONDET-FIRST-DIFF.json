@@ -1,0 +1,3706 @@
+{
+  "schema": "epyc.kv_nondet_first_diff.v1",
+  "task_id": "KV-NONDET-FIRST-DIFF",
+  "handoff_ref": "handoffs/active/kv-cache-program.md:739-741",
+  "generated_at_utc": "2026-12-01T04:57:02Z",
+  "execution_constraints": {
+    "live_inference_run": false,
+    "compiles_run": false,
+    "frozen_v10_untouched": true,
+    "analysis_mode": "offline_retained_receipts_and_source_audit"
+  },
+  "prompt_sha": "cdee8925c6964611586f9e0f80bb23c13eb96d32dbbeb54bd7ba33e449e421ec",
+  "repeat_pair": {
+    "primary_replay_id": "c26_27b_champ_d16k_det_on",
+    "primary_summary": {
+      "status": "evaluated",
+      "arm_a": "det_on_p00 (d16k, M=8 full verify)",
+      "arm_b": "det_on_p50 (d16k, M=1..7 truncated verify)",
+      "prompt_n": 14658,
+      "n_predict": 160,
+      "full_width_p00": {
+        "n_runs": 5,
+        "n_pairs": 10,
+        "unique_shas": [
+          "44ddf0aa6e5c5be1"
+        ],
+        "n_unique_shas": 1,
+        "mismatches_vs_first": 0,
+        "pairwise_mismatches": 0,
+        "within_width_variation_detected": false,
+        "draft_n": 371,
+        "draft_acc": 104,
+        "mean_tg_tps": 66.26
+      },
+      "truncated_width_p50": {
+        "n_runs": 5,
+        "n_pairs": 10,
+        "unique_shas": [
+          "fcfa45cabb0fe589"
+        ],
+        "n_unique_shas": 1,
+        "mismatches_vs_first": 0,
+        "pairwise_mismatches": 0,
+        "within_width_variation_detected": false,
+        "draft_n": 190,
+        "draft_acc": 97,
+        "mean_tg_tps": 57.13
+      },
+      "within_width_variation_detected": false
+    },
+    "within_width_nondeterminism_replays": [
+      "c26_27b_champ_d16k_det_off",
+      "c26_27b_champ_d4k_det_off",
+      "longctx_28k_bisect_p0",
+      "longctx_28k_bisect_p1",
+      "longctx_28k_bisect_p2",
+      "longctx_28k_bisect_p3",
+      "longctx_28k_bisect_p4",
+      "longctx_28k_bisect_p5",
+      "spec_id_noise_gpu_m1_m2_vs_ns1_m1",
+      "spec_id_noise2_gpu_arm_a_skinny_on",
+      "df2_launch_nondet_7k_arm_c_vs_arm_a",
+      "determ_knob_r2_off_atomic",
+      "second_ctx_v5i_bisect_skinny0",
+      "c26_op_splitk_q8_skinny_det",
+      "c26_op_splitk_q8_mf6_det",
+      "c26_op_splitk_q8_pc_det",
+      "cpu_q38fn_spec_id_noise_np4_concurrent"
+    ],
+    "deterministic_within_width_replays": [
+      "c26_27b_champ_d16k_det_on",
+      "c26_27b_champ_d4k_det_on",
+      "spec_id_noise_gpu_ns1_ns2_vs_ns4",
+      "spec_id_noise2_gpu_arm_b_skinny_off",
+      "determ_knob_r2_on_deterministic",
+      "c26_op_splitk_q8_mf3_det",
+      "cpu_q38fn_54k_batch_invariance",
+      "cpu_q38fn_spec_id_noise_np1_width_diff",
+      "cpu_ch31_node13_route0_cb_eval",
+      "cpu_ch31_node13_route4_pinned_cb_eval"
+    ]
+  },
+  "width_pair": {
+    "primary_replay_id": "c26_27b_champ_d16k_det_on",
+    "primary_summary": {
+      "status": "evaluated",
+      "arm_narrow": "det_on_p50 (p_min=0.50, mean_draft_n=190.0)",
+      "arm_wide": "det_on_p00 (p_min=0.0, mean_draft_n=371.0)",
+      "width_narrow": "M in 1..7 (DFlash2 p_min=0.50 truncated verify)",
+      "width_wide": "M=8 (DFlash2 p_min=0.0 full-block verify)",
+      "unique_shas_narrow": [
+        "fcfa45cabb0fe589"
+      ],
+      "unique_shas_wide": [
+        "44ddf0aa6e5c5be1"
+      ],
+      "cross_pairs_differing": 25,
+      "cross_pairs_total": 25,
+      "width_dependent_difference_detected": true,
+      "first_diff_token_idx": null
+    },
+    "clean_width_dependent_replays": [
+      "c26_27b_champ_d16k_det_on",
+      "spec_id_noise_gpu_ns1_ns2_vs_ns4",
+      "cpu_q38fn_54k_batch_invariance",
+      "cpu_q38fn_spec_id_noise_np1_width_diff",
+      "cpu_ch31_node13_route0_cb_eval"
+    ],
+    "confounded_cross_width_replays": [
+      "c26_27b_champ_d16k_det_off",
+      "c26_27b_champ_d4k_det_off",
+      "spec_id_noise_gpu_m1_m2_vs_ns1_m1",
+      "df2_launch_nondet_7k_arm_c_vs_arm_a",
+      "cpu_q38fn_spec_id_noise_np4_concurrent"
+    ],
+    "missing_cross_width_arm_replays": [
+      "longctx_28k_bisect_p0",
+      "longctx_28k_bisect_p1",
+      "longctx_28k_bisect_p2",
+      "longctx_28k_bisect_p3",
+      "longctx_28k_bisect_p4",
+      "longctx_28k_bisect_p5",
+      "spec_id_noise2_gpu_arm_a_skinny_on",
+      "spec_id_noise2_gpu_arm_b_skinny_off",
+      "determ_knob_r2_off_atomic",
+      "determ_knob_r2_on_deterministic",
+      "second_ctx_v5i_bisect_skinny0",
+      "c26_op_splitk_q8_skinny_det",
+      "c26_op_splitk_q8_mf3_det",
+      "c26_op_splitk_q8_mf6_det",
+      "c26_op_splitk_q8_pc_det"
+    ]
+  },
+  "first_different_op": null,
+  "located_ops_across_replays": [
+    {
+      "replay_id": "c26_op_splitk_q8_skinny_det",
+      "classification": "within_width_nondeterminism",
+      "first_different_op": "MUL_MAT(Q8_0, F32) q8sk_mul_mat [M=8, N=1024, K=5120]"
+    },
+    {
+      "replay_id": "c26_op_splitk_q8_mf6_det",
+      "classification": "within_width_nondeterminism",
+      "first_different_op": "MUL_MAT(Q8_0, F32) q8mf6_mul_mat [M=8, N=5120, K=6144]"
+    },
+    {
+      "replay_id": "c26_op_splitk_q8_pc_det",
+      "classification": "within_width_nondeterminism",
+      "first_different_op": "MUL_MAT(Q8_0, F32) q8pc_mul_mat [M=8, N=5120, K=6144]"
+    },
+    {
+      "replay_id": "cpu_ch31_node13_route0_cb_eval",
+      "classification": "width_dependent_route_difference",
+      "first_different_op": "node_13 (MUL_MAT blk.0.attn_qkv.weight q8_0 ne=1024,6144,1,1)"
+    }
+  ],
+  "reduction_route": {
+    "primary_replay_route": {
+      "device": "MI210",
+      "era": "c26",
+      "kv_type": "q8_0",
+      "widths_evaluated": [
+        1,
+        4,
+        8
+      ],
+      "active_routes": [
+        "GGML_CUDA_MUL_MAT_CASCADE",
+        "Q8_MF6_AND_Q8_PC",
+        "Q8_SKINNY",
+        "MMVQ",
+        "FATTN_GV_RF7"
+      ],
+      "atomic_nondeterminism_sources": [],
+      "deterministic_barriers_active": [
+        "GGML_HIP_Q8_SKINNY_DET=1 last-CTA agent-scope ticket barrier (mmq-q8-skinny.cu:270-325)",
+        "GGML_HIP_Q8_MF_DET=1 q8mf6_det_epilogue agent-scope ticket barrier (mmq-q8-mf.cu:2018-2093)"
+      ],
+      "cross_width_route_transitions": [
+        "GPU Q8_0 <=6 MiB width 1->8: MMVQ (nwarps=4/8 at n=1, 2 at n=2..4) -> Q8_SKINNY (M=5..16)",
+        "GPU MMVQ width 1->8: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)",
+        "GPU VATTN_RF=7 width 1->8: R=gqa*G changes nrt=ceil(R/16) (1->2->3), mt (1->2->3 at n_kv>=16384), wg_per_cu (2->1), and n_splits"
+      ],
+      "source_refs": [
+        "ggml/src/ggml-cuda/ggml-cuda.cu:2150-2262",
+        "ggml/src/ggml-cuda/mmq-q8-mf.cu:134-141",
+        "ggml/src/ggml-cuda/mmq-q8-mf.cu:2018-2093",
+        "ggml/src/ggml-cuda/mmq-q8-mf.cu:2212",
+        "ggml/src/ggml-cuda/mmq-q8-mf.cu:2259",
+        "ggml/src/ggml-cuda/mmq-q8-mf.cu:2626",
+        "ggml/src/ggml-cuda/mmq-q8-mf.cu:2801-2823",
+        "ggml/src/ggml-cuda/mmq-q8-mf.cu:2874",
+        "ggml/src/ggml-cuda/mmq-q8-mf.cu:3029",
+        "ggml/src/ggml-cuda/mmq-q8-skinny.cu:58",
+        "ggml/src/ggml-cuda/mmq-q8-skinny.cu:71-85",
+        "ggml/src/ggml-cuda/mmq-q8-skinny.cu:155-160",
+        "ggml/src/ggml-cuda/mmq-q8-skinny.cu:260-325",
+        "ggml/src/ggml-cuda/mmvq.cu:817-870",
+        "ggml/src/ggml-cuda/mmvq.cu:947-984",
+        "ggml/src/ggml-cuda/fattn-gqa-verify.cu:56-62",
+        "ggml/src/ggml-cuda/fattn-gqa-verify.cu:1812-1865"
+      ],
+      "dispatch_witnesses": [
+        "[ggml_cuda_q8ip] coalesced 16 I8PC + 0 V5I stage-packed concat weight(s) in place",
+        "ggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G3 gdn gate add+softplus+mul fused path ran (call 1, GGML_CUDA_AK_TF2_G3=1)",
+        "ggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G5 gated rms_norm+mul+silu*mul fused path ran (call 1, GGML_CUDA_AK_TF2_G5=1)",
+        "GDN_FUSED_COLS: ggml_cuda_gdn_fused column width 2 ran (S_v 128, n_tokens 2, K 8)",
+        "GDN_FUSED: ggml_cuda_gdn_fused GDN-FUSED-VARIANT float2-reduction gated delta-net ran (call 1, n_tokens 2, K 8, state f32, GGML_HIP_GDN_FUSED=1)",
+        "ggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G2 swiglu into the q8mf6 down-proj pre-pass fused path ran (call 1, GGML_CUDA_AK_TF2_G2=1)",
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)",
+        "ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)"
+      ]
+    },
+    "catalog": {
+      "GGML_CUDA_MUL_MAT_CASCADE": {
+        "kernel_family": "ggml_cuda_mul_mat dispatch priority cascade",
+        "device": "MI210 (gfx90a / CDNA2)",
+        "width_eligibility": "all M >= 1 (dispatches Q8_W8_INPLACE -> Q8_MF_INPLACE -> MMQ_Q8_INPLACE -> CUBLAS_Q8_INPLACE -> MMVF_CHUNK -> MMVF -> MMF -> Q8_W8 -> Q8_MF -> Q8_WVSK -> Q8_SKINNY -> MMVQ -> MMQ -> CUBLAS)",
+        "within_width_deterministic_c21": false,
+        "within_width_deterministic_c26_c27": true,
+        "cross_width_invariant": false,
+        "reduction_geometry": "width-dependent kernel transition across M=1, M=2..4, M=5..8, M=9..16, M=17..32, M>32",
+        "atomic_hazard": "delegated to selected downstream GEMM kernel",
+        "deterministic_fix": "C26 #37a/#37b default-ON ticket barriers in q8_skinny and q8_mf/q8_pc",
+        "c21_source_refs": [
+          "ggml/src/ggml-cuda/ggml-cuda.cu:2075-2079"
+        ],
+        "c26_c27_source_refs": [
+          "ggml/src/ggml-cuda/ggml-cuda.cu:2150-2262"
+        ]
+      },
+      "Q8_SKINNY": {
+        "kernel_family": "q8sk_mul_mat (small Q8_0 weights <= 6 MiB, e.g. 27B attn_kv 1024x5120, ssm_ab 48x5120, DFlash2 selector 256x5120)",
+        "device": "MI210 (gfx90a / CDNA2)",
+        "width_eligibility": "M in [5..16] (GGML_HIP_Q8_SKINNY_MIN=5 .. MAX=16), Q8_0 weight <= 6 MiB",
+        "within_width_deterministic_c21": false,
+        "within_width_deterministic_c26_c27": true,
+        "cross_width_invariant": false,
+        "reduction_geometry": "persistent stream-K LDS-DMA 1-wave WGs over 16x(8*32) work items; split tiles flushed across waves",
+        "atomic_hazard": "C21/C22/DET=0: unordered f32 global_atomic_add_f32 (unsafeAtomicAdd) across waves into pre-zeroed dst",
+        "deterministic_fix": "C26 #37a (3e74a8ef1): default-ON GGML_HIP_Q8_SKINNY_DET=1 non-blocking last-CTA agent-scope release/acquire ticket barrier summing partials in ascending WG order gg=g0..g1",
+        "c21_source_refs": [
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:68-82",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:236-243"
+        ],
+        "c26_c27_source_refs": [
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:58",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:71-85",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:155-160",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:260-325"
+        ]
+      },
+      "Q8_MF6_AND_Q8_PC": {
+        "kernel_family": "q8mf6_mul_mat / q8pc_mul_mat / q8pc_mul_mat_m32 (V5 4-WG/CU half-tile packed Q8_0 & I8PC per-channel int8)",
+        "device": "MI210 (gfx90a / CDNA2)",
+        "width_eligibility": "M in [1..16] (or M in [17..32] for q8pc_m32) when GGML_HIP_Q8_MF=6 + INPLACE=1|2 (default MIN=1 for V5I/champion)",
+        "within_width_deterministic_c21": false,
+        "within_width_deterministic_c26_c27": true,
+        "cross_width_invariant": false,
+        "reduction_geometry": "persistent stream-K 4-WG/CU 32-row half-tile units; boundary half-tiles split across adjacent WGs (fixed order at M<=16 under DET=1, switches to q8pc_m32 at M=17..32)",
+        "atomic_hazard": "C21/C22/DET=0: unordered f32 unsafeAtomicAdd on split (!full) half-tiles into pre-zeroed dst",
+        "deterministic_fix": "C26 #37b (50154e299): default-ON GGML_HIP_Q8_MF_DET=1 q8mf6_det_epilogue non-blocking last-CTA agent-scope ticket barrier with ordered gg=g0..g1 glc loads",
+        "c21_source_refs": [
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:1303-1313",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:1450-1455"
+        ],
+        "c26_c27_source_refs": [
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:134-141",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2018-2093",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2212",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2259",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2626",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2801-2823",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2874",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:3029"
+        ]
+      },
+      "Q8_MF3": {
+        "kernel_family": "V3 2-WG/CU 3-stage stream-K small-M Q8_0 (GGML_HIP_Q8_MF=3 / INPLACE=0 fallback)",
+        "device": "MI210 (gfx90a / CDNA2)",
+        "width_eligibility": "M in [mmin..16] (> 6 MiB Q8_0 weights)",
+        "within_width_deterministic_c21": true,
+        "within_width_deterministic_c26_c27": true,
+        "cross_width_invariant": false,
+        "reduction_geometry": "stream-K boundary partials reduced in fixed ascending WG order via release/acquire fences (no f32 atomics)",
+        "atomic_hazard": "none (fixed WG-order combine; verified 0-bit diff det vs atomic)",
+        "deterministic_fix": "deterministic by construction",
+        "c21_source_refs": [
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:566"
+        ],
+        "c26_c27_source_refs": [
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:644-655",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:902-926"
+        ]
+      },
+      "Q8_WVSK": {
+        "kernel_family": "q8wv_mul_mat (wvSplitK-style Q8_0 GEMV for large weights > 6 MiB)",
+        "device": "MI210 (gfx90a / CDNA2)",
+        "width_eligibility": "M in [5..11] default ([5..16] with GGML_HIP_Q8_WVSK_MAX=16), Q8_0 weight > 6 MiB",
+        "within_width_deterministic_c21": true,
+        "within_width_deterministic_c26_c27": true,
+        "cross_width_invariant": false,
+        "reduction_geometry": "in-wave 64-lane split-K reduced with fixed 6-step DPP tree (row_shr 8/4/2, wave_shr 1, row_bcast 15/31); UNRL=2 at M<=5 vs UNRL=1 at M>5 and LDS page P shrinks with M",
+        "atomic_hazard": "none (no cross-wave split-K, no atomics)",
+        "deterministic_fix": "deterministic by construction",
+        "c21_source_refs": [
+          "ggml/src/ggml-cuda/mmq-q8-wvsk.cu:8-16"
+        ],
+        "c26_c27_source_refs": [
+          "ggml/src/ggml-cuda/mmq-q8-wvsk.cu:14-48"
+        ]
+      },
+      "MMVQ": {
+        "kernel_family": "mul_mat_vec_q (quantized GEMV fallback for small M <= MMVQ_MAX_BATCH_SIZE)",
+        "device": "MI210 (gfx90a / CDNA2)",
+        "width_eligibility": "ne11 <= 8 (or fallback when Q8_SKINNY=0 / M=1..4 below Q8_SKINNY/WVSK min)",
+        "within_width_deterministic_c21": true,
+        "within_width_deterministic_c26_c27": true,
+        "cross_width_invariant": false,
+        "reduction_geometry": "MMVQ_PARAMETERS_GCN calc_nwarps changes cross-warp K-split with ncols_dst: Q8_0 n=1 uses nwarps=8 (4-row small_k) or 4, n=2..4 uses nwarps=2 (rpb=4 at n=4), n=5..8 uses nwarps=1",
+        "atomic_hazard": "none (block-local shared-memory warp reduction)",
+        "deterministic_fix": "within-width deterministic; cross-width invariance would require pinning nwarps & rpb across n=1..16",
+        "c21_source_refs": [
+          "ggml/src/ggml-cuda/mmvq.cu:813-866"
+        ],
+        "c26_c27_source_refs": [
+          "ggml/src/ggml-cuda/mmvq.cu:817-870",
+          "ggml/src/ggml-cuda/mmvq.cu:947-984"
+        ]
+      },
+      "MMQ": {
+        "kernel_family": "mul_mat_q (quantized tiled matrix multiply for M > MMVQ_MAX_BATCH_SIZE / prefill)",
+        "device": "MI210 (gfx90a / CDNA2)",
+        "width_eligibility": "ne11 > MMVQ_MAX_BATCH_SIZE (or packed MMQ_Q8_INPLACE for prefill)",
+        "within_width_deterministic_c21": true,
+        "within_width_deterministic_c26_c27": true,
+        "cross_width_invariant": false,
+        "reduction_geometry": "mmq_select_J picks tile width J in {8..128} from ncols_opt; stream-K uses deterministic tmp_fixup buffer without float atomics, but tile J and K-partition boundaries vary with ne11",
+        "atomic_hazard": "none (stream-K fixup pass is ordered)",
+        "deterministic_fix": "within-width deterministic; cross-width invariance requires fixed J and fixed K-split",
+        "c21_source_refs": [
+          "ggml/src/ggml-cuda/mmq.cu:82-104"
+        ],
+        "c26_c27_source_refs": [
+          "ggml/src/ggml-cuda/mmq.cu:82-104",
+          "ggml/src/ggml-cuda/mmq.cuh:172",
+          "ggml/src/ggml-cuda/mmq.cuh:904-905",
+          "ggml/src/ggml-cuda/mmq.cuh:962-1045"
+        ]
+      },
+      "ROCBLAS_GEMM": {
+        "kernel_family": "ggml_cuda_mul_mat_cublas (hipBLAS / rocBLAS Tensile GEMM for F16/BF16/F32 and large-M)",
+        "device": "MI210 (gfx90a / CDNA2)",
+        "width_eligibility": "non-quantized weights (e.g. F16/BF16 drafter projections) or large prefill M",
+        "within_width_deterministic_c21": false,
+        "within_width_deterministic_c26_c27": false,
+        "cross_width_invariant": false,
+        "reduction_geometry": "Tensile picks (m,n,k)-dependent GEMM solution and global-split-U; default handle leaves rocblas_atomics_allowed unless GGML_DETERMINISTIC=1",
+        "atomic_hazard": "rocblas_atomics_allowed permits split-U atomic reduction on select Tensile solutions",
+        "deterministic_fix": "rocblas_set_atomics_mode(h, rocblas_atomics_not_allowed) under GGML_DETERMINISTIC=1 (validated in ak-determ-knob-gpu-r2-20261122)",
+        "c21_source_refs": [
+          "ggml/src/ggml-cuda/common.cuh:1529",
+          "ggml/src/ggml-cuda/ggml-cuda.cu:1724-1739"
+        ],
+        "c26_c27_source_refs": [
+          "ggml/src/ggml-cuda/ggml-cuda.cu:1746-1806",
+          "ggml/src/ggml-cuda/ggml-cuda.cu:1823-1859"
+        ]
+      },
+      "FATTN_GV_RF7": {
+        "kernel_family": "ggml_cuda_fattn_gqa_verify RF7 (GGML_HIP_VATTN_RF=7 wave-independent split-K q8_0 verify attention)",
+        "device": "MI210 (gfx90a / CDNA2)",
+        "width_eligibility": "hd=256, q8_0 KV, R = gqa*G <= 192, n_q >= gv_min_nq(q8_0)=1",
+        "within_width_deterministic_c21": true,
+        "within_width_deterministic_c26_c27": true,
+        "cross_width_invariant": false,
+        "reduction_geometry": "R = gqa*G -> nrt = ceil(R/16) changes with n_q (on 27B gqa=6: n_q=1..2 -> nrt=1, n_q=3..5 -> nrt=2, n_q=6..8 -> nrt=3); at n_kv>=16384 mt switches 1->2->3 and wg_per_cu drops 2->1; n_splits = min(max(1,(wg_per_cu*nsm)/(n_head_kv*nrt_grid*n_vseq)), max(1,n_chunks/(4*GV7_WAVES))) changes KV chunk boundaries and ordered LSE merge order with n_q",
+        "atomic_hazard": "none (two-pass Opart/MLpart ordered LSE merge in s=0..n_splits-1)",
+        "deterministic_fix": "within-width deterministic; cross-width invariance requires pinning GGML_CUDA_FA_GQA_VERIFY_SPLITS and GGML_HIP_VATTN_RF7_MT=0",
+        "c21_source_refs": [
+          "ggml/src/ggml-cuda/fattn-gqa-verify.cu:56-62"
+        ],
+        "c26_c27_source_refs": [
+          "ggml/src/ggml-cuda/fattn-gqa-verify.cu:56-62",
+          "ggml/src/ggml-cuda/fattn-gqa-verify.cu:1812-1865"
+        ]
+      },
+      "FATTN_VEC_TILE_MMA": {
+        "kernel_family": "launch_fattn (fattn-vec vs fattn-tile vs fattn-mma-f16 / CK-tile prefill)",
+        "device": "MI210 (gfx90a / CDNA2)",
+        "width_eligibility": "f16 KV at n_q=1 (gv_min_nq=2 routes n_q=1 to fattn-vec, n_q>=2 to gv), or non-gv heads / prefill n_q > 16",
+        "within_width_deterministic_c21": true,
+        "within_width_deterministic_c26_c27": true,
+        "cross_width_invariant": false,
+        "reduction_geometry": "fattn.cu switches VEC (n_q<=1..2) -> TILE -> MMA_F16 (Q->ne[1] >= CDNA_D256_MMA_MIN_ROWS=9); launch_fattn wave-efficiency search picks parallel_blocks from ntiles_dst(n_q), shifting KV chunk boundaries and LSE combine order",
+        "atomic_hazard": "none (ordered parallel_blocks combine / stream-K fixup)",
+        "deterministic_fix": "within-width deterministic; for f16 KV n_q=1 vs verify, GGML_CUDA_FA_GQA_VERIFY_MIN_NQ=1 aligns kernel family",
+        "c21_source_refs": [
+          "ggml/src/ggml-cuda/fattn-common.cuh:1514-1594",
+          "ggml/src/ggml-cuda/fattn.cu:645-777"
+        ],
+        "c26_c27_source_refs": [
+          "ggml/src/ggml-cuda/fattn.cu:645-777",
+          "ggml/src/ggml-cuda/fattn-common.cuh:1513-1612"
+        ]
+      },
+      "CPU_MATMUL_WIDTH_ROUTE": {
+        "kernel_family": "ggml-cpu / IQK / llamafile width-dependent GEMV vs GEMM dispatch (generic-vecdot vs batched tile)",
+        "device": "EPYC Zen 5 CPU",
+        "width_eligibility": "n=1 (rowexact_n=1 / vec_dot) vs n>=2 (batched GEMM / IQK multi-column kernel)",
+        "within_width_deterministic_c21": true,
+        "within_width_deterministic_c26_c27": true,
+        "cross_width_invariant": false,
+        "reduction_geometry": "fixed-thread chunk assignment is within-width bit-exact at np=1, but n=1 vs n>=2 switches vec_dot/GEMM tile and K-reduction order (localized to node_13 blk.0.attn_qkv.weight in CH-31-DEF1)",
+        "atomic_hazard": "none (no float atomics in CPU matmul)",
+        "deterministic_fix": "within-width deterministic at np=1; rowexact_n=4 fixed route eliminates cross-width diff in CH-31-DEF1",
+        "c21_source_refs": [
+          "ggml/src/ggml-cpu/ggml-cpu.c:620",
+          "ggml/src/ggml-cpu/ggml-cpu.c:754"
+        ],
+        "c26_c27_source_refs": [
+          "ggml/src/ggml-cpu/ggml-cpu.c:620",
+          "ggml/src/ggml-cpu/ggml-cpu.c:754"
+        ]
+      },
+      "CPU_CONCURRENT_KV_LAYOUT": {
+        "kernel_family": "llama_kv_cache::find_slot / get_n_kv physical KV-cell hole placement under np>=4 concurrent rollback",
+        "device": "EPYC Zen 5 CPU",
+        "width_eligibility": "np >= 2 concurrent slots with variable-depth speculative seq_rm rollback",
+        "within_width_deterministic_c21": false,
+        "within_width_deterministic_c26_c27": false,
+        "cross_width_invariant": false,
+        "reduction_geometry": "HTTP arrival timing + rollback depth creates timing-dependent KV-cell holes and different physical cell order / n_kv padding -> softmax/FA accumulation order shifts",
+        "atomic_hazard": "none (state/layout timing hazard, not kernel atomics)",
+        "deterministic_fix": "fresh server or seq_rm + defrag per identity request (gate-side control)",
+        "c21_source_refs": [
+          "src/llama-kv-cache.cpp:916",
+          "src/llama-kv-cache.cpp:1322"
+        ],
+        "c26_c27_source_refs": [
+          "src/llama-kv-cache.cpp:916",
+          "src/llama-kv-cache.cpp:1322"
+        ]
+      }
+    },
+    "key_c26_c27_findings": [
+      "Within-width GPU nondeterminism on 27B DFlash2 had TWO independent unordered f32 unsafeAtomicAdd sources: mmq-q8-skinny.cu (M=5..16, <=6 MiB, C21:242) and mmq-q8-mf.cu V5/I8PC split half-tiles (GGML_HIP_Q8_MF=6, C21:1454). Both are eliminated to 0/20 drift (and 64/64 op trials, 0 bits diff under 0xa5 poison) by C26 default-ON agent-scope last-CTA ticket barriers GGML_HIP_Q8_SKINNY_DET=1 (#37a, 3e74a8ef1) + GGML_HIP_Q8_MF_DET=1 (#37b, 50154e299).",
+      "Once within-width atomics are eliminated in C26+, cross-width divergence cleanly isolates on long context: at d16k (prompt_n=14658), det_on_p00 (M=8 full verify, 5/5 bit-exact 44ddf0aa6e5c5be1) and det_on_p50 (M=1..7 truncated verify, 5/5 bit-exact fcfa45cabb0fe589) reproducibly diverge across two independent launches without any within-width drift.",
+      "New C26/C27 FA finding: unlike legacy C21 gv (width-invariant n_splits for q8_0 KV at n_q=1..16), GGML_HIP_VATTN_RF=7 (fattn-gqa-verify.cu:1812-1865) derives nrt=ceil(gqa*G/16), multi-tile mt in {1,2,3} (switching at n_kv>=16384), wg_per_cu in {1,2}, and n_splits from n_q \u2014 joining MMVQ calc_nwarps (mmvq.cu:817-870), Q8_SKINNY vs MMVQ transition at M=4->5, Q8_WVSK page/UNRL change, and MMQ tile-J selection as width-dependent GPU reduction routes.",
+      "On CPU (Zen 5), np=1 repeats are 0/64 (Q38FN SPEC-ID-NOISE) and 0.0 dlogit bitwise exact (54,329-token Q38FN b1 vs b1rep), whereas cross-width switching causes 36/64 token divergence (NS1-M1) and max |dlogit|=2.147 at b=2; CH-31-DEF1 cb_eval directly localizes CPU width-switched first divergence to node_13 (MUL_MAT blk.0.attn_qkv.weight q8_0 1024x6144), cleared to 0/1127 nodes by pinned route=4."
+    ]
+  },
+  "summary": {
+    "total_replays": 27,
+    "classification_counts": {
+      "width_dependent_route_difference": 5,
+      "within_width_plus_cross_width_confounded": 5,
+      "deterministic_exact_match": 5,
+      "within_width_nondeterminism": 12
+    },
+    "missing_input_counts": {
+      "cb_eval_node_hash_trace": 21,
+      "per_token_logits_and_ids_not_retained": 10,
+      "width_1_nospec_arm_not_in_champion_smoke": 4,
+      "width_1_nospec_arm_not_run_in_bisect": 6,
+      "ns4_repeat_launch_not_captured": 1,
+      "atomic_free_skinny_arm_not_in_c19_row": 1,
+      "width_1_nospec_arm_not_run_in_noise2": 2,
+      "spec_id_noise2_arm_c_38de04b3a_not_built_or_run": 2,
+      "width_1_nospec_arm_not_run_in_determ_knob_r2": 2,
+      "embedded_test_prompt_bytes_not_exported_in_receipt": 1,
+      "width_1_nospec_arm_not_run": 1,
+      "single_op_synthetic_tensor_no_text_prompt": 4,
+      "cross_width_column_slice_comparison_not_in_op_receipt": 4,
+      "per_slot_kv_cell_hole_dump_not_retained": 1,
+      "rowexact_prompt_text_bytes_not_exported_in_receipt": 2
+    },
+    "gpu_cb_eval_node_hash_status": "NOT_CAPTURED_ON_DISK (SPEC-ID-NOISE-2 Arm C build script for 38de04b3a LLAMA_NODE_HASH_LOG was prepared 2026-11-24 but never built or executed; first_different_op is null on all full-model GPU replays)",
+    "holdout_policy": "Prompts p4 and p5 (offsets 56000, 70000) of the 6-prompt 28k-char long_ctx corpus are tagged held_out_later_prompt per KV-NONDET-FIRST-DIFF brief."
+  },
+  "replays": [
+    {
+      "replay_id": "c26_27b_champ_d16k_det_on",
+      "title": "C26+ 27B DFlash2 champion d16k (p=14658) det_on: fixed-width repeat & p00-vs-p50 cross-width",
+      "prompt_sha": "cdee8925c6964611586f9e0f80bb23c13eb96d32dbbeb54bd7ba33e449e421ec",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "det_on_p00 (d16k, M=8 full verify)",
+        "arm_b": "det_on_p50 (d16k, M=1..7 truncated verify)",
+        "prompt_n": 14658,
+        "n_predict": 160,
+        "full_width_p00": {
+          "n_runs": 5,
+          "n_pairs": 10,
+          "unique_shas": [
+            "44ddf0aa6e5c5be1"
+          ],
+          "n_unique_shas": 1,
+          "mismatches_vs_first": 0,
+          "pairwise_mismatches": 0,
+          "within_width_variation_detected": false,
+          "draft_n": 371,
+          "draft_acc": 104,
+          "mean_tg_tps": 66.26
+        },
+        "truncated_width_p50": {
+          "n_runs": 5,
+          "n_pairs": 10,
+          "unique_shas": [
+            "fcfa45cabb0fe589"
+          ],
+          "n_unique_shas": 1,
+          "mismatches_vs_first": 0,
+          "pairwise_mismatches": 0,
+          "within_width_variation_detected": false,
+          "draft_n": 190,
+          "draft_acc": 97,
+          "mean_tg_tps": 57.13
+        },
+        "within_width_variation_detected": false
+      },
+      "width_pair": {
+        "status": "evaluated",
+        "arm_narrow": "det_on_p50 (p_min=0.50, mean_draft_n=190.0)",
+        "arm_wide": "det_on_p00 (p_min=0.0, mean_draft_n=371.0)",
+        "width_narrow": "M in 1..7 (DFlash2 p_min=0.50 truncated verify)",
+        "width_wide": "M=8 (DFlash2 p_min=0.0 full-block verify)",
+        "unique_shas_narrow": [
+          "fcfa45cabb0fe589"
+        ],
+        "unique_shas_wide": [
+          "44ddf0aa6e5c5be1"
+        ],
+        "cross_pairs_differing": 25,
+        "cross_pairs_total": 25,
+        "width_dependent_difference_detected": true,
+        "first_diff_token_idx": null
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c26",
+        "kv_type": "q8_0",
+        "widths_evaluated": [
+          1,
+          4,
+          8
+        ],
+        "active_routes": [
+          "GGML_CUDA_MUL_MAT_CASCADE",
+          "Q8_MF6_AND_Q8_PC",
+          "Q8_SKINNY",
+          "MMVQ",
+          "FATTN_GV_RF7"
+        ],
+        "atomic_nondeterminism_sources": [],
+        "deterministic_barriers_active": [
+          "GGML_HIP_Q8_SKINNY_DET=1 last-CTA agent-scope ticket barrier (mmq-q8-skinny.cu:270-325)",
+          "GGML_HIP_Q8_MF_DET=1 q8mf6_det_epilogue agent-scope ticket barrier (mmq-q8-mf.cu:2018-2093)"
+        ],
+        "cross_width_route_transitions": [
+          "GPU Q8_0 <=6 MiB width 1->8: MMVQ (nwarps=4/8 at n=1, 2 at n=2..4) -> Q8_SKINNY (M=5..16)",
+          "GPU MMVQ width 1->8: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)",
+          "GPU VATTN_RF=7 width 1->8: R=gqa*G changes nrt=ceil(R/16) (1->2->3), mt (1->2->3 at n_kv>=16384), wg_per_cu (2->1), and n_splits"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cuda/ggml-cuda.cu:2150-2262",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:134-141",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2018-2093",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2212",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2259",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2626",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2801-2823",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2874",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:3029",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:58",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:71-85",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:155-160",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:260-325",
+          "ggml/src/ggml-cuda/mmvq.cu:817-870",
+          "ggml/src/ggml-cuda/mmvq.cu:947-984",
+          "ggml/src/ggml-cuda/fattn-gqa-verify.cu:56-62",
+          "ggml/src/ggml-cuda/fattn-gqa-verify.cu:1812-1865"
+        ],
+        "dispatch_witnesses": [
+          "[ggml_cuda_q8ip] coalesced 16 I8PC + 0 V5I stage-packed concat weight(s) in place",
+          "ggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G3 gdn gate add+softplus+mul fused path ran (call 1, GGML_CUDA_AK_TF2_G3=1)",
+          "ggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G5 gated rms_norm+mul+silu*mul fused path ran (call 1, GGML_CUDA_AK_TF2_G5=1)",
+          "GDN_FUSED_COLS: ggml_cuda_gdn_fused column width 2 ran (S_v 128, n_tokens 2, K 8)",
+          "GDN_FUSED: ggml_cuda_gdn_fused GDN-FUSED-VARIANT float2-reduction gated delta-net ran (call 1, n_tokens 2, K 8, state f32, GGML_HIP_GDN_FUSED=1)",
+          "ggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G2 swiglu into the q8mf6 down-proj pre-pass fused path ran (call 1, GGML_CUDA_AK_TF2_G2=1)",
+          "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)",
+          "ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)"
+        ]
+      },
+      "classification": "width_dependent_route_difference",
+      "missing_inputs": [
+        "cb_eval_node_hash_trace",
+        "per_token_logits_and_ids_not_retained",
+        "width_1_nospec_arm_not_in_champion_smoke"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "c26_step37a_det_27b_champion_smoke",
+        "commit": "858ab4376+50154e299",
+        "artifact_ref": "repos/epyc-inference-research/data/c26-campaign-20261130/c26_step37a_det_27b_champion_smoke.json",
+        "receipt_sha256": "aaf53c331fa7c9f66a07ff77dbd1c1cd82c306306fdb7033933192b4bdb6ce9f"
+      }
+    },
+    {
+      "replay_id": "c26_27b_champ_d16k_det_off",
+      "title": "C26+ 27B DFlash2 champion d16k (p=14658) det_off: fixed-width repeat & p00-vs-p50 cross-width",
+      "prompt_sha": "cdee8925c6964611586f9e0f80bb23c13eb96d32dbbeb54bd7ba33e449e421ec",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "det_off_p00 (d16k, M=8 full verify)",
+        "arm_b": "det_off_p50 (d16k, M=1..7 truncated verify)",
+        "prompt_n": 14658,
+        "n_predict": 160,
+        "full_width_p00": {
+          "n_runs": 5,
+          "n_pairs": 10,
+          "unique_shas": [
+            "44ddf0aa6e5c5be1",
+            "4be374f5c59f0e56",
+            "ca33b992d6ded4b4",
+            "fcfa45cabb0fe589"
+          ],
+          "n_unique_shas": 4,
+          "mismatches_vs_first": 3,
+          "pairwise_mismatches": 9,
+          "within_width_variation_detected": true,
+          "draft_n": 387,
+          "draft_acc": 103,
+          "mean_tg_tps": 63.33
+        },
+        "truncated_width_p50": {
+          "n_runs": 5,
+          "n_pairs": 10,
+          "unique_shas": [
+            "fcfa45cabb0fe589"
+          ],
+          "n_unique_shas": 1,
+          "mismatches_vs_first": 0,
+          "pairwise_mismatches": 0,
+          "within_width_variation_detected": false,
+          "draft_n": 191,
+          "draft_acc": 97,
+          "mean_tg_tps": 57.49
+        },
+        "within_width_variation_detected": true
+      },
+      "width_pair": {
+        "status": "evaluated",
+        "arm_narrow": "det_off_p50 (p_min=0.50, mean_draft_n=190.6)",
+        "arm_wide": "det_off_p00 (p_min=0.0, mean_draft_n=398.4)",
+        "width_narrow": "M in 1..7 (DFlash2 p_min=0.50 truncated verify)",
+        "width_wide": "M=8 (DFlash2 p_min=0.0 full-block verify)",
+        "unique_shas_narrow": [
+          "fcfa45cabb0fe589"
+        ],
+        "unique_shas_wide": [
+          "44ddf0aa6e5c5be1",
+          "4be374f5c59f0e56",
+          "ca33b992d6ded4b4",
+          "fcfa45cabb0fe589"
+        ],
+        "cross_pairs_differing": 15,
+        "cross_pairs_total": 25,
+        "width_dependent_difference_detected": true,
+        "first_diff_token_idx": null
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c26",
+        "kv_type": "q8_0",
+        "widths_evaluated": [
+          1,
+          4,
+          8
+        ],
+        "active_routes": [
+          "GGML_CUDA_MUL_MAT_CASCADE",
+          "Q8_MF6_AND_Q8_PC",
+          "Q8_SKINNY",
+          "MMVQ",
+          "FATTN_GV_RF7"
+        ],
+        "atomic_nondeterminism_sources": [
+          "mmq-q8-skinny.cu unsafeAtomicAdd stream-K wave flush (M=5..16, <=6 MiB)",
+          "mmq-q8-mf.cu V5/I8PC unsafeAtomicAdd split half-tile flush (GGML_HIP_Q8_MF=6)"
+        ],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "GPU Q8_0 <=6 MiB width 1->8: MMVQ (nwarps=4/8 at n=1, 2 at n=2..4) -> Q8_SKINNY (M=5..16)",
+          "GPU MMVQ width 1->8: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)",
+          "GPU VATTN_RF=7 width 1->8: R=gqa*G changes nrt=ceil(R/16) (1->2->3), mt (1->2->3 at n_kv>=16384), wg_per_cu (2->1), and n_splits"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cuda/ggml-cuda.cu:2150-2262",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:134-141",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2018-2093",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2212",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2259",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2626",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2801-2823",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2874",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:3029",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:58",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:71-85",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:155-160",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:260-325",
+          "ggml/src/ggml-cuda/mmvq.cu:817-870",
+          "ggml/src/ggml-cuda/mmvq.cu:947-984",
+          "ggml/src/ggml-cuda/fattn-gqa-verify.cu:56-62",
+          "ggml/src/ggml-cuda/fattn-gqa-verify.cu:1812-1865"
+        ],
+        "dispatch_witnesses": [
+          "[ggml_cuda_q8ip] coalesced 16 I8PC + 0 V5I stage-packed concat weight(s) in place",
+          "ggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G3 gdn gate add+softplus+mul fused path ran (call 1, GGML_CUDA_AK_TF2_G3=1)",
+          "ggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G5 gated rms_norm+mul+silu*mul fused path ran (call 1, GGML_CUDA_AK_TF2_G5=1)",
+          "GDN_FUSED_COLS: ggml_cuda_gdn_fused column width 2 ran (S_v 128, n_tokens 2, K 8)",
+          "GDN_FUSED: ggml_cuda_gdn_fused GDN-FUSED-VARIANT float2-reduction gated delta-net ran (call 1, n_tokens 2, K 8, state f32, GGML_HIP_GDN_FUSED=1)",
+          "ggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G2 swiglu into the q8mf6 down-proj pre-pass fused path ran (call 1, GGML_CUDA_AK_TF2_G2=1)",
+          "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)",
+          "ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)"
+        ]
+      },
+      "classification": "within_width_plus_cross_width_confounded",
+      "missing_inputs": [
+        "cb_eval_node_hash_trace",
+        "per_token_logits_and_ids_not_retained",
+        "width_1_nospec_arm_not_in_champion_smoke"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "c26_step37a_det_27b_champion_smoke",
+        "commit": "858ab4376+50154e299",
+        "artifact_ref": "repos/epyc-inference-research/data/c26-campaign-20261130/c26_step37a_det_27b_champion_smoke.json",
+        "receipt_sha256": "aaf53c331fa7c9f66a07ff77dbd1c1cd82c306306fdb7033933192b4bdb6ce9f"
+      }
+    },
+    {
+      "replay_id": "c26_27b_champ_d4k_det_on",
+      "title": "C26+ 27B DFlash2 champion d4k (p=3453) det_on: fixed-width repeat & p00-vs-p50 cross-width",
+      "prompt_sha": "dbd70d530c27f174ec1d98ab6c278d012537856ffcbe905f424e4e2bc7d2f0dd",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "det_on_p00 (d4k, M=8 full verify)",
+        "arm_b": "det_on_p50 (d4k, M=1..7 truncated verify)",
+        "prompt_n": 3453,
+        "n_predict": 160,
+        "full_width_p00": {
+          "n_runs": 5,
+          "n_pairs": 10,
+          "unique_shas": [
+            "617073da4df5af7e"
+          ],
+          "n_unique_shas": 1,
+          "mismatches_vs_first": 0,
+          "pairwise_mismatches": 0,
+          "within_width_variation_detected": false,
+          "draft_n": 376,
+          "draft_acc": 102,
+          "mean_tg_tps": 65.52
+        },
+        "truncated_width_p50": {
+          "n_runs": 5,
+          "n_pairs": 10,
+          "unique_shas": [
+            "617073da4df5af7e"
+          ],
+          "n_unique_shas": 1,
+          "mismatches_vs_first": 0,
+          "pairwise_mismatches": 0,
+          "within_width_variation_detected": false,
+          "draft_n": 185,
+          "draft_acc": 95,
+          "mean_tg_tps": 57.51
+        },
+        "within_width_variation_detected": false
+      },
+      "width_pair": {
+        "status": "evaluated",
+        "arm_narrow": "det_on_p50 (p_min=0.50, mean_draft_n=185.0)",
+        "arm_wide": "det_on_p00 (p_min=0.0, mean_draft_n=376.0)",
+        "width_narrow": "M in 1..7 (DFlash2 p_min=0.50 truncated verify)",
+        "width_wide": "M=8 (DFlash2 p_min=0.0 full-block verify)",
+        "unique_shas_narrow": [
+          "617073da4df5af7e"
+        ],
+        "unique_shas_wide": [
+          "617073da4df5af7e"
+        ],
+        "cross_pairs_differing": 0,
+        "cross_pairs_total": 25,
+        "width_dependent_difference_detected": false,
+        "first_diff_token_idx": null
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c26",
+        "kv_type": "q8_0",
+        "widths_evaluated": [
+          1,
+          4,
+          8
+        ],
+        "active_routes": [
+          "GGML_CUDA_MUL_MAT_CASCADE",
+          "Q8_MF6_AND_Q8_PC",
+          "Q8_SKINNY",
+          "MMVQ",
+          "FATTN_GV_RF7"
+        ],
+        "atomic_nondeterminism_sources": [],
+        "deterministic_barriers_active": [
+          "GGML_HIP_Q8_SKINNY_DET=1 last-CTA agent-scope ticket barrier (mmq-q8-skinny.cu:270-325)",
+          "GGML_HIP_Q8_MF_DET=1 q8mf6_det_epilogue agent-scope ticket barrier (mmq-q8-mf.cu:2018-2093)"
+        ],
+        "cross_width_route_transitions": [
+          "GPU Q8_0 <=6 MiB width 1->8: MMVQ (nwarps=4/8 at n=1, 2 at n=2..4) -> Q8_SKINNY (M=5..16)",
+          "GPU MMVQ width 1->8: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)",
+          "GPU VATTN_RF=7 width 1->8: R=gqa*G changes nrt=ceil(R/16) (1->2->3), mt (1->2->3 at n_kv>=16384), wg_per_cu (2->1), and n_splits"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cuda/ggml-cuda.cu:2150-2262",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:134-141",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2018-2093",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2212",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2259",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2626",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2801-2823",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2874",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:3029",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:58",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:71-85",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:155-160",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:260-325",
+          "ggml/src/ggml-cuda/mmvq.cu:817-870",
+          "ggml/src/ggml-cuda/mmvq.cu:947-984",
+          "ggml/src/ggml-cuda/fattn-gqa-verify.cu:56-62",
+          "ggml/src/ggml-cuda/fattn-gqa-verify.cu:1812-1865"
+        ],
+        "dispatch_witnesses": [
+          "[ggml_cuda_q8ip] coalesced 16 I8PC + 0 V5I stage-packed concat weight(s) in place",
+          "ggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G3 gdn gate add+softplus+mul fused path ran (call 1, GGML_CUDA_AK_TF2_G3=1)",
+          "ggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G5 gated rms_norm+mul+silu*mul fused path ran (call 1, GGML_CUDA_AK_TF2_G5=1)",
+          "GDN_FUSED_COLS: ggml_cuda_gdn_fused column width 2 ran (S_v 128, n_tokens 2, K 8)",
+          "GDN_FUSED: ggml_cuda_gdn_fused GDN-FUSED-VARIANT float2-reduction gated delta-net ran (call 1, n_tokens 2, K 8, state f32, GGML_HIP_GDN_FUSED=1)",
+          "ggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G2 swiglu into the q8mf6 down-proj pre-pass fused path ran (call 1, GGML_CUDA_AK_TF2_G2=1)",
+          "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)",
+          "ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)"
+        ]
+      },
+      "classification": "deterministic_exact_match",
+      "missing_inputs": [
+        "cb_eval_node_hash_trace",
+        "per_token_logits_and_ids_not_retained",
+        "width_1_nospec_arm_not_in_champion_smoke"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "c26_step37a_det_27b_champion_smoke",
+        "commit": "858ab4376+50154e299",
+        "artifact_ref": "repos/epyc-inference-research/data/c26-campaign-20261130/c26_step37a_det_27b_champion_smoke.json",
+        "receipt_sha256": "aaf53c331fa7c9f66a07ff77dbd1c1cd82c306306fdb7033933192b4bdb6ce9f"
+      }
+    },
+    {
+      "replay_id": "c26_27b_champ_d4k_det_off",
+      "title": "C26+ 27B DFlash2 champion d4k (p=3453) det_off: fixed-width repeat & p00-vs-p50 cross-width",
+      "prompt_sha": "dbd70d530c27f174ec1d98ab6c278d012537856ffcbe905f424e4e2bc7d2f0dd",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "det_off_p00 (d4k, M=8 full verify)",
+        "arm_b": "det_off_p50 (d4k, M=1..7 truncated verify)",
+        "prompt_n": 3453,
+        "n_predict": 160,
+        "full_width_p00": {
+          "n_runs": 5,
+          "n_pairs": 10,
+          "unique_shas": [
+            "0a1f5c24f0175c29",
+            "617073da4df5af7e"
+          ],
+          "n_unique_shas": 2,
+          "mismatches_vs_first": 1,
+          "pairwise_mismatches": 4,
+          "within_width_variation_detected": true,
+          "draft_n": 385,
+          "draft_acc": 101,
+          "mean_tg_tps": 67.87
+        },
+        "truncated_width_p50": {
+          "n_runs": 5,
+          "n_pairs": 10,
+          "unique_shas": [
+            "0a1f5c24f0175c29",
+            "e81b14127a32bb3e"
+          ],
+          "n_unique_shas": 2,
+          "mismatches_vs_first": 4,
+          "pairwise_mismatches": 4,
+          "within_width_variation_detected": true,
+          "draft_n": 193,
+          "draft_acc": 96,
+          "mean_tg_tps": 59.16
+        },
+        "within_width_variation_detected": true
+      },
+      "width_pair": {
+        "status": "evaluated",
+        "arm_narrow": "det_off_p50 (p_min=0.50, mean_draft_n=182.6)",
+        "arm_wide": "det_off_p00 (p_min=0.0, mean_draft_n=379.0)",
+        "width_narrow": "M in 1..7 (DFlash2 p_min=0.50 truncated verify)",
+        "width_wide": "M=8 (DFlash2 p_min=0.0 full-block verify)",
+        "unique_shas_narrow": [
+          "0a1f5c24f0175c29",
+          "e81b14127a32bb3e"
+        ],
+        "unique_shas_wide": [
+          "0a1f5c24f0175c29",
+          "617073da4df5af7e"
+        ],
+        "cross_pairs_differing": 9,
+        "cross_pairs_total": 25,
+        "width_dependent_difference_detected": true,
+        "first_diff_token_idx": null
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c26",
+        "kv_type": "q8_0",
+        "widths_evaluated": [
+          1,
+          4,
+          8
+        ],
+        "active_routes": [
+          "GGML_CUDA_MUL_MAT_CASCADE",
+          "Q8_MF6_AND_Q8_PC",
+          "Q8_SKINNY",
+          "MMVQ",
+          "FATTN_GV_RF7"
+        ],
+        "atomic_nondeterminism_sources": [
+          "mmq-q8-skinny.cu unsafeAtomicAdd stream-K wave flush (M=5..16, <=6 MiB)",
+          "mmq-q8-mf.cu V5/I8PC unsafeAtomicAdd split half-tile flush (GGML_HIP_Q8_MF=6)"
+        ],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "GPU Q8_0 <=6 MiB width 1->8: MMVQ (nwarps=4/8 at n=1, 2 at n=2..4) -> Q8_SKINNY (M=5..16)",
+          "GPU MMVQ width 1->8: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)",
+          "GPU VATTN_RF=7 width 1->8: R=gqa*G changes nrt=ceil(R/16) (1->2->3), mt (1->2->3 at n_kv>=16384), wg_per_cu (2->1), and n_splits"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cuda/ggml-cuda.cu:2150-2262",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:134-141",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2018-2093",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2212",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2259",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2626",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2801-2823",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2874",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:3029",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:58",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:71-85",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:155-160",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:260-325",
+          "ggml/src/ggml-cuda/mmvq.cu:817-870",
+          "ggml/src/ggml-cuda/mmvq.cu:947-984",
+          "ggml/src/ggml-cuda/fattn-gqa-verify.cu:56-62",
+          "ggml/src/ggml-cuda/fattn-gqa-verify.cu:1812-1865"
+        ],
+        "dispatch_witnesses": [
+          "[ggml_cuda_q8ip] coalesced 16 I8PC + 0 V5I stage-packed concat weight(s) in place",
+          "ggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G3 gdn gate add+softplus+mul fused path ran (call 1, GGML_CUDA_AK_TF2_G3=1)",
+          "ggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G5 gated rms_norm+mul+silu*mul fused path ran (call 1, GGML_CUDA_AK_TF2_G5=1)",
+          "GDN_FUSED_COLS: ggml_cuda_gdn_fused column width 2 ran (S_v 128, n_tokens 2, K 8)",
+          "GDN_FUSED: ggml_cuda_gdn_fused GDN-FUSED-VARIANT float2-reduction gated delta-net ran (call 1, n_tokens 2, K 8, state f32, GGML_HIP_GDN_FUSED=1)",
+          "ggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G2 swiglu into the q8mf6 down-proj pre-pass fused path ran (call 1, GGML_CUDA_AK_TF2_G2=1)",
+          "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)",
+          "ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)"
+        ]
+      },
+      "classification": "within_width_plus_cross_width_confounded",
+      "missing_inputs": [
+        "cb_eval_node_hash_trace",
+        "per_token_logits_and_ids_not_retained",
+        "width_1_nospec_arm_not_in_champion_smoke"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "c26_step37a_det_27b_champion_smoke",
+        "commit": "858ab4376+50154e299",
+        "artifact_ref": "repos/epyc-inference-research/data/c26-campaign-20261130/c26_step37a_det_27b_champion_smoke.json",
+        "receipt_sha256": "aaf53c331fa7c9f66a07ff77dbd1c1cd82c306306fdb7033933192b4bdb6ce9f"
+      }
+    },
+    {
+      "replay_id": "longctx_28k_bisect_p0",
+      "title": "GPU-27B-LONGCTX-SECOND-NONDET 28k-char prompt 0 (offset=0): BASE vs SKINNY0 4-run bisect",
+      "prompt_sha": "fa85ea133b0732ad0926bcce8e5a1b036e50b74df8e45a4896f944e15a80a6de",
+      "corpus_sha256": "21cfa5e5374dd9c8864c9b716abe51f716d8b6d41919df4721978744fb59566c",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "BASE (GGML_HIP_Q8_MF_INPLACE=0, GGML_HIP_Q8_SKINNY=1 atomic)",
+        "arm_b": "SKINNY0 (GGML_HIP_Q8_MF_INPLACE=0, GGML_HIP_Q8_SKINNY=0 fallback)",
+        "width_label": "DFlash2 n_max=7 verify (M=1..8, np=1, 28k-char prompt)",
+        "base_atomic_repeat": {
+          "n_runs": 4,
+          "n_pairs": 6,
+          "unique_shas": [
+            "0bcb03cf5121c24a",
+            "a00c3f633f57a4a4"
+          ],
+          "n_unique_shas": 2,
+          "mismatches_vs_first": 2,
+          "pairwise_mismatches": 4,
+          "within_width_variation_detected": true
+        },
+        "skinny0_control_repeat": {
+          "n_runs": 4,
+          "n_pairs": 6,
+          "unique_shas": [
+            "a00c3f633f57a4a4"
+          ],
+          "n_unique_shas": 1,
+          "mismatches_vs_first": 0,
+          "pairwise_mismatches": 0,
+          "within_width_variation_detected": false
+        },
+        "other_bisect_arms": {
+          "GDNCH0": {
+            "n_runs": 4,
+            "n_pairs": 6,
+            "unique_shas": [
+              "0bcb03cf5121c24a",
+              "a00c3f633f57a4a4"
+            ],
+            "n_unique_shas": 2,
+            "mismatches_vs_first": 1,
+            "pairwise_mismatches": 3,
+            "within_width_variation_detected": true
+          },
+          "H20OFF": {
+            "n_runs": 4,
+            "n_pairs": 6,
+            "unique_shas": [
+              "a00c3f633f57a4a4"
+            ],
+            "n_unique_shas": 1,
+            "mismatches_vs_first": 0,
+            "pairwise_mismatches": 0,
+            "within_width_variation_detected": false
+          },
+          "GVSPLIT1": {
+            "n_runs": 4,
+            "n_pairs": 6,
+            "unique_shas": [
+              "a00c3f633f57a4a4"
+            ],
+            "n_unique_shas": 1,
+            "mismatches_vs_first": 0,
+            "pairwise_mismatches": 0,
+            "within_width_variation_detected": false
+          }
+        },
+        "skinny0_vs_base_same_width_route_diff": false,
+        "g3_off_vs_off2_diverged": true,
+        "base_within_width_variation_detected": true,
+        "any_skinny_on_arm_diverged": true,
+        "within_width_variation_detected": true,
+        "cleared_by_skinny0": true
+      },
+      "width_pair": {
+        "status": "missing_inputs",
+        "arm_narrow": null,
+        "arm_wide": "BASE / SKINNY0 (DFlash2 verify M=1..8)",
+        "width_narrow": null,
+        "width_wide": "M=1..8",
+        "width_dependent_difference_detected": null,
+        "reason": "GPU-27B-LONGCTX-SECOND-NONDET bisect ran fixed-width DFlash2 verify arms only; no paired width-1 (nospec) arm was executed on these 6 28k-char prompts"
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c22",
+        "kv_type": "q8_0",
+        "widths_evaluated": [
+          1,
+          5,
+          8
+        ],
+        "active_routes": [
+          "GGML_CUDA_MUL_MAT_CASCADE",
+          "Q8_MF3",
+          "Q8_WVSK",
+          "Q8_SKINNY",
+          "MMVQ",
+          "FATTN_VEC_TILE_MMA"
+        ],
+        "atomic_nondeterminism_sources": [
+          "mmq-q8-skinny.cu unsafeAtomicAdd stream-K wave flush (M=5..16, <=6 MiB)"
+        ],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "GPU Q8_0 <=6 MiB width 1->8: MMVQ (nwarps=4/8 at n=1, 2 at n=2..4) -> Q8_SKINNY (M=5..16)",
+          "GPU MMVQ width 1->8: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)",
+          "GPU FA width 1->8: fattn_vec / fattn_tile / gv switch and parallel_blocks(ntiles_dst) split change"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cuda/ggml-cuda.cu:2075-2079",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:566",
+          "ggml/src/ggml-cuda/mmq-q8-wvsk.cu:8-16",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:68-82",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:236-243",
+          "ggml/src/ggml-cuda/mmvq.cu:813-866",
+          "ggml/src/ggml-cuda/fattn-common.cuh:1514-1594",
+          "ggml/src/ggml-cuda/fattn.cu:645-777"
+        ],
+        "dispatch_witnesses": [
+          "ggml_cuda_q8_mf: V3 2-WG/CU 3-stage stream-K small-M Q8_0 path ran (call 1, GGML_HIP_Q8_MF=3, int8 mfma_i32_16x16x16i8, slc=1, repack=0)",
+          "GDN_FUSED_COLS: ggml_cuda_gdn_fused column width 2 ran (S_v 128, n_tokens 2, K 8)",
+          "GDN_FUSED: ggml_cuda_gdn_fused GDN-FUSED-VARIANT float2-reduction gated delta-net ran (call 1, n_tokens 2, K 8, state f32, GGML_HIP_GDN_FUSED=1)",
+          "ggml_cuda_fattn_gqa_verify: GQA-packed verify attention ran (call 1)",
+          "ggml_cuda_fattn_gqa_verify: pipelined K/V load variant ran (call 1)",
+          "ggml_cuda_fattn_gqa_verify: GGML_HIP_GV_PREFETCH_LATE prefetch-overlap path ran (call 1)",
+          "ggml_cuda_top_k_fast: GGML_HIP_TOPK_FAST multi-block top-k ran (call 1, ncols=248320 k=16 nrows=2 nb=122)",
+          "ggml_cuda_h20: vectorized q8_0->f16 src0 convert ran",
+          "ggml_cuda_h20: vectorized f32->f16 src1 convert ran",
+          "ggml_cuda_h20: GGML_HIP_H20_REUSE src1 f16 reuse hit",
+          "ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)",
+          "ggml_cuda_fa_ck: gfx90a CK-tile hd256 fp16 path ran (call 1) node=node_288 causal n_q=512 H=24 H_kv=4 n_kv=512 L=512 kv=q8_0 [ck_tile fmha_fwd d256 fp16 batch b128x128x32x256x32x256 qr row pssk mask(bottom-right causal) [ck rocm-6.2.4]] via embedded clang-24 code object (C8-4-H18, no scratch)",
+          "ggml_cuda_q8_skinny: gfx90a skinny-M Q8_0 split-K path ran (call 1, reduce=atomic, stream-k lds-dma)"
+        ]
+      },
+      "classification": "within_width_nondeterminism",
+      "missing_inputs": [
+        "width_1_nospec_arm_not_run_in_bisect",
+        "cb_eval_node_hash_trace",
+        "per_token_logits_and_ids_not_retained"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "ak-27b-longctx-nondet-bisect-gpu-20261125",
+        "commit": "de93797dc",
+        "artifact_ref": "out/RESULT.json",
+        "receipt_sha256": "f36603300f41c6b919cf6096400ce8ff0ef8198de277ba8c8f1fa1d0825abcc8",
+        "trigger_row_id": "ak-c22-df2-devhandoff-gate-gpu-20261125-g3",
+        "trigger_receipt_sha256": "c34cfba33a15b83958040f9184387c881328c4d1c8ccd11ba9dbd250f91cbe81",
+        "g3_bisect_prompt_sha_overlap_count": 4
+      }
+    },
+    {
+      "replay_id": "longctx_28k_bisect_p1",
+      "title": "GPU-27B-LONGCTX-SECOND-NONDET 28k-char prompt 1 (offset=14000): BASE vs SKINNY0 4-run bisect",
+      "prompt_sha": "e9ae552933e26943fd95c3d4fe543d7728861bdb4081c4292b13eca6f99665c4",
+      "corpus_sha256": "21cfa5e5374dd9c8864c9b716abe51f716d8b6d41919df4721978744fb59566c",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "BASE (GGML_HIP_Q8_MF_INPLACE=0, GGML_HIP_Q8_SKINNY=1 atomic)",
+        "arm_b": "SKINNY0 (GGML_HIP_Q8_MF_INPLACE=0, GGML_HIP_Q8_SKINNY=0 fallback)",
+        "width_label": "DFlash2 n_max=7 verify (M=1..8, np=1, 28k-char prompt)",
+        "base_atomic_repeat": {
+          "n_runs": 4,
+          "n_pairs": 6,
+          "unique_shas": [
+            "462e02d5db779128",
+            "5abfae261bfaec6e",
+            "9528435c81c7ebec",
+            "f5dea76fde1de76d"
+          ],
+          "n_unique_shas": 4,
+          "mismatches_vs_first": 3,
+          "pairwise_mismatches": 6,
+          "within_width_variation_detected": true
+        },
+        "skinny0_control_repeat": {
+          "n_runs": 4,
+          "n_pairs": 6,
+          "unique_shas": [
+            "c4a517b4be85be95"
+          ],
+          "n_unique_shas": 1,
+          "mismatches_vs_first": 0,
+          "pairwise_mismatches": 0,
+          "within_width_variation_detected": false
+        },
+        "other_bisect_arms": {
+          "GDNCH0": {
+            "n_runs": 4,
+            "n_pairs": 6,
+            "unique_shas": [
+              "25d8853c7ed1db28",
+              "8865c56c23964fbc",
+              "9528435c81c7ebec",
+              "bc53f39b2438792e"
+            ],
+            "n_unique_shas": 4,
+            "mismatches_vs_first": 3,
+            "pairwise_mismatches": 6,
+            "within_width_variation_detected": true
+          },
+          "H20OFF": {
+            "n_runs": 4,
+            "n_pairs": 6,
+            "unique_shas": [
+              "0de0ae9a766e1805",
+              "0fca9b0125153f24",
+              "36b2f6e3efc13634",
+              "462e02d5db779128"
+            ],
+            "n_unique_shas": 4,
+            "mismatches_vs_first": 3,
+            "pairwise_mismatches": 6,
+            "within_width_variation_detected": true
+          },
+          "GVSPLIT1": {
+            "n_runs": 4,
+            "n_pairs": 6,
+            "unique_shas": [
+              "462e02d5db779128",
+              "5e22a568859343bd",
+              "8865c56c23964fbc",
+              "c4a517b4be85be95"
+            ],
+            "n_unique_shas": 4,
+            "mismatches_vs_first": 3,
+            "pairwise_mismatches": 6,
+            "within_width_variation_detected": true
+          }
+        },
+        "skinny0_vs_base_same_width_route_diff": true,
+        "g3_off_vs_off2_diverged": true,
+        "base_within_width_variation_detected": true,
+        "any_skinny_on_arm_diverged": true,
+        "within_width_variation_detected": true,
+        "cleared_by_skinny0": true
+      },
+      "width_pair": {
+        "status": "missing_inputs",
+        "arm_narrow": null,
+        "arm_wide": "BASE / SKINNY0 (DFlash2 verify M=1..8)",
+        "width_narrow": null,
+        "width_wide": "M=1..8",
+        "width_dependent_difference_detected": null,
+        "reason": "GPU-27B-LONGCTX-SECOND-NONDET bisect ran fixed-width DFlash2 verify arms only; no paired width-1 (nospec) arm was executed on these 6 28k-char prompts"
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c22",
+        "kv_type": "q8_0",
+        "widths_evaluated": [
+          1,
+          5,
+          8
+        ],
+        "active_routes": [
+          "GGML_CUDA_MUL_MAT_CASCADE",
+          "Q8_MF3",
+          "Q8_WVSK",
+          "Q8_SKINNY",
+          "MMVQ",
+          "FATTN_VEC_TILE_MMA"
+        ],
+        "atomic_nondeterminism_sources": [
+          "mmq-q8-skinny.cu unsafeAtomicAdd stream-K wave flush (M=5..16, <=6 MiB)"
+        ],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "GPU Q8_0 <=6 MiB width 1->8: MMVQ (nwarps=4/8 at n=1, 2 at n=2..4) -> Q8_SKINNY (M=5..16)",
+          "GPU MMVQ width 1->8: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)",
+          "GPU FA width 1->8: fattn_vec / fattn_tile / gv switch and parallel_blocks(ntiles_dst) split change"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cuda/ggml-cuda.cu:2075-2079",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:566",
+          "ggml/src/ggml-cuda/mmq-q8-wvsk.cu:8-16",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:68-82",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:236-243",
+          "ggml/src/ggml-cuda/mmvq.cu:813-866",
+          "ggml/src/ggml-cuda/fattn-common.cuh:1514-1594",
+          "ggml/src/ggml-cuda/fattn.cu:645-777"
+        ],
+        "dispatch_witnesses": [
+          "ggml_cuda_q8_mf: V3 2-WG/CU 3-stage stream-K small-M Q8_0 path ran (call 1, GGML_HIP_Q8_MF=3, int8 mfma_i32_16x16x16i8, slc=1, repack=0)",
+          "GDN_FUSED_COLS: ggml_cuda_gdn_fused column width 2 ran (S_v 128, n_tokens 2, K 8)",
+          "GDN_FUSED: ggml_cuda_gdn_fused GDN-FUSED-VARIANT float2-reduction gated delta-net ran (call 1, n_tokens 2, K 8, state f32, GGML_HIP_GDN_FUSED=1)",
+          "ggml_cuda_fattn_gqa_verify: GQA-packed verify attention ran (call 1)",
+          "ggml_cuda_fattn_gqa_verify: pipelined K/V load variant ran (call 1)",
+          "ggml_cuda_fattn_gqa_verify: GGML_HIP_GV_PREFETCH_LATE prefetch-overlap path ran (call 1)",
+          "ggml_cuda_top_k_fast: GGML_HIP_TOPK_FAST multi-block top-k ran (call 1, ncols=248320 k=16 nrows=2 nb=122)",
+          "ggml_cuda_h20: vectorized q8_0->f16 src0 convert ran",
+          "ggml_cuda_h20: vectorized f32->f16 src1 convert ran",
+          "ggml_cuda_h20: GGML_HIP_H20_REUSE src1 f16 reuse hit",
+          "ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)",
+          "ggml_cuda_fa_ck: gfx90a CK-tile hd256 fp16 path ran (call 1) node=node_288 causal n_q=512 H=24 H_kv=4 n_kv=512 L=512 kv=q8_0 [ck_tile fmha_fwd d256 fp16 batch b128x128x32x256x32x256 qr row pssk mask(bottom-right causal) [ck rocm-6.2.4]] via embedded clang-24 code object (C8-4-H18, no scratch)",
+          "ggml_cuda_q8_skinny: gfx90a skinny-M Q8_0 split-K path ran (call 1, reduce=atomic, stream-k lds-dma)"
+        ]
+      },
+      "classification": "within_width_nondeterminism",
+      "missing_inputs": [
+        "width_1_nospec_arm_not_run_in_bisect",
+        "cb_eval_node_hash_trace",
+        "per_token_logits_and_ids_not_retained"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "ak-27b-longctx-nondet-bisect-gpu-20261125",
+        "commit": "de93797dc",
+        "artifact_ref": "out/RESULT.json",
+        "receipt_sha256": "f36603300f41c6b919cf6096400ce8ff0ef8198de277ba8c8f1fa1d0825abcc8",
+        "trigger_row_id": "ak-c22-df2-devhandoff-gate-gpu-20261125-g3",
+        "trigger_receipt_sha256": "c34cfba33a15b83958040f9184387c881328c4d1c8ccd11ba9dbd250f91cbe81",
+        "g3_bisect_prompt_sha_overlap_count": 4
+      }
+    },
+    {
+      "replay_id": "longctx_28k_bisect_p2",
+      "title": "GPU-27B-LONGCTX-SECOND-NONDET 28k-char prompt 2 (offset=28000): BASE vs SKINNY0 4-run bisect",
+      "prompt_sha": "083fe30fa89649c4bfa6e89a492ea6bd77abaa6359383f488040c7eb9515c594",
+      "corpus_sha256": "21cfa5e5374dd9c8864c9b716abe51f716d8b6d41919df4721978744fb59566c",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "BASE (GGML_HIP_Q8_MF_INPLACE=0, GGML_HIP_Q8_SKINNY=1 atomic)",
+        "arm_b": "SKINNY0 (GGML_HIP_Q8_MF_INPLACE=0, GGML_HIP_Q8_SKINNY=0 fallback)",
+        "width_label": "DFlash2 n_max=7 verify (M=1..8, np=1, 28k-char prompt)",
+        "base_atomic_repeat": {
+          "n_runs": 4,
+          "n_pairs": 6,
+          "unique_shas": [
+            "36592b09b457031c",
+            "6cda1ac493ef2c0b",
+            "dbe30b2f9d0ee682"
+          ],
+          "n_unique_shas": 3,
+          "mismatches_vs_first": 3,
+          "pairwise_mismatches": 5,
+          "within_width_variation_detected": true
+        },
+        "skinny0_control_repeat": {
+          "n_runs": 4,
+          "n_pairs": 6,
+          "unique_shas": [
+            "7fdea5df17c93b8c"
+          ],
+          "n_unique_shas": 1,
+          "mismatches_vs_first": 0,
+          "pairwise_mismatches": 0,
+          "within_width_variation_detected": false
+        },
+        "other_bisect_arms": {
+          "GDNCH0": {
+            "n_runs": 4,
+            "n_pairs": 6,
+            "unique_shas": [
+              "1519226065f795a0",
+              "2f34c6fe31dad9f3",
+              "e7fc73a56148f923",
+              "edd0be27287617f4"
+            ],
+            "n_unique_shas": 4,
+            "mismatches_vs_first": 3,
+            "pairwise_mismatches": 6,
+            "within_width_variation_detected": true
+          },
+          "H20OFF": {
+            "n_runs": 4,
+            "n_pairs": 6,
+            "unique_shas": [
+              "41db7c349b7f16a6",
+              "6cda1ac493ef2c0b",
+              "733fc8428884a527"
+            ],
+            "n_unique_shas": 3,
+            "mismatches_vs_first": 2,
+            "pairwise_mismatches": 5,
+            "within_width_variation_detected": true
+          },
+          "GVSPLIT1": {
+            "n_runs": 4,
+            "n_pairs": 6,
+            "unique_shas": [
+              "1519226065f795a0",
+              "88c28dbebad2a8e1",
+              "9fe1af0ddf590f9d",
+              "b17cc38783d4753a"
+            ],
+            "n_unique_shas": 4,
+            "mismatches_vs_first": 3,
+            "pairwise_mismatches": 6,
+            "within_width_variation_detected": true
+          }
+        },
+        "skinny0_vs_base_same_width_route_diff": true,
+        "g3_off_vs_off2_diverged": true,
+        "base_within_width_variation_detected": true,
+        "any_skinny_on_arm_diverged": true,
+        "within_width_variation_detected": true,
+        "cleared_by_skinny0": true
+      },
+      "width_pair": {
+        "status": "missing_inputs",
+        "arm_narrow": null,
+        "arm_wide": "BASE / SKINNY0 (DFlash2 verify M=1..8)",
+        "width_narrow": null,
+        "width_wide": "M=1..8",
+        "width_dependent_difference_detected": null,
+        "reason": "GPU-27B-LONGCTX-SECOND-NONDET bisect ran fixed-width DFlash2 verify arms only; no paired width-1 (nospec) arm was executed on these 6 28k-char prompts"
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c22",
+        "kv_type": "q8_0",
+        "widths_evaluated": [
+          1,
+          5,
+          8
+        ],
+        "active_routes": [
+          "GGML_CUDA_MUL_MAT_CASCADE",
+          "Q8_MF3",
+          "Q8_WVSK",
+          "Q8_SKINNY",
+          "MMVQ",
+          "FATTN_VEC_TILE_MMA"
+        ],
+        "atomic_nondeterminism_sources": [
+          "mmq-q8-skinny.cu unsafeAtomicAdd stream-K wave flush (M=5..16, <=6 MiB)"
+        ],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "GPU Q8_0 <=6 MiB width 1->8: MMVQ (nwarps=4/8 at n=1, 2 at n=2..4) -> Q8_SKINNY (M=5..16)",
+          "GPU MMVQ width 1->8: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)",
+          "GPU FA width 1->8: fattn_vec / fattn_tile / gv switch and parallel_blocks(ntiles_dst) split change"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cuda/ggml-cuda.cu:2075-2079",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:566",
+          "ggml/src/ggml-cuda/mmq-q8-wvsk.cu:8-16",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:68-82",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:236-243",
+          "ggml/src/ggml-cuda/mmvq.cu:813-866",
+          "ggml/src/ggml-cuda/fattn-common.cuh:1514-1594",
+          "ggml/src/ggml-cuda/fattn.cu:645-777"
+        ],
+        "dispatch_witnesses": [
+          "ggml_cuda_q8_mf: V3 2-WG/CU 3-stage stream-K small-M Q8_0 path ran (call 1, GGML_HIP_Q8_MF=3, int8 mfma_i32_16x16x16i8, slc=1, repack=0)",
+          "GDN_FUSED_COLS: ggml_cuda_gdn_fused column width 2 ran (S_v 128, n_tokens 2, K 8)",
+          "GDN_FUSED: ggml_cuda_gdn_fused GDN-FUSED-VARIANT float2-reduction gated delta-net ran (call 1, n_tokens 2, K 8, state f32, GGML_HIP_GDN_FUSED=1)",
+          "ggml_cuda_fattn_gqa_verify: GQA-packed verify attention ran (call 1)",
+          "ggml_cuda_fattn_gqa_verify: pipelined K/V load variant ran (call 1)",
+          "ggml_cuda_fattn_gqa_verify: GGML_HIP_GV_PREFETCH_LATE prefetch-overlap path ran (call 1)",
+          "ggml_cuda_top_k_fast: GGML_HIP_TOPK_FAST multi-block top-k ran (call 1, ncols=248320 k=16 nrows=2 nb=122)",
+          "ggml_cuda_h20: vectorized q8_0->f16 src0 convert ran",
+          "ggml_cuda_h20: vectorized f32->f16 src1 convert ran",
+          "ggml_cuda_h20: GGML_HIP_H20_REUSE src1 f16 reuse hit",
+          "ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)",
+          "ggml_cuda_fa_ck: gfx90a CK-tile hd256 fp16 path ran (call 1) node=node_288 causal n_q=512 H=24 H_kv=4 n_kv=512 L=512 kv=q8_0 [ck_tile fmha_fwd d256 fp16 batch b128x128x32x256x32x256 qr row pssk mask(bottom-right causal) [ck rocm-6.2.4]] via embedded clang-24 code object (C8-4-H18, no scratch)",
+          "ggml_cuda_q8_skinny: gfx90a skinny-M Q8_0 split-K path ran (call 1, reduce=atomic, stream-k lds-dma)"
+        ]
+      },
+      "classification": "within_width_nondeterminism",
+      "missing_inputs": [
+        "width_1_nospec_arm_not_run_in_bisect",
+        "cb_eval_node_hash_trace",
+        "per_token_logits_and_ids_not_retained"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "ak-27b-longctx-nondet-bisect-gpu-20261125",
+        "commit": "de93797dc",
+        "artifact_ref": "out/RESULT.json",
+        "receipt_sha256": "f36603300f41c6b919cf6096400ce8ff0ef8198de277ba8c8f1fa1d0825abcc8",
+        "trigger_row_id": "ak-c22-df2-devhandoff-gate-gpu-20261125-g3",
+        "trigger_receipt_sha256": "c34cfba33a15b83958040f9184387c881328c4d1c8ccd11ba9dbd250f91cbe81",
+        "g3_bisect_prompt_sha_overlap_count": 4
+      }
+    },
+    {
+      "replay_id": "longctx_28k_bisect_p3",
+      "title": "GPU-27B-LONGCTX-SECOND-NONDET 28k-char prompt 3 (offset=42000): BASE vs SKINNY0 4-run bisect",
+      "prompt_sha": "c8def041e64e0d1b0b39ef22c65c9faca260f1fd5a75d43d7786a893ff2202ac",
+      "corpus_sha256": "21cfa5e5374dd9c8864c9b716abe51f716d8b6d41919df4721978744fb59566c",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "BASE (GGML_HIP_Q8_MF_INPLACE=0, GGML_HIP_Q8_SKINNY=1 atomic)",
+        "arm_b": "SKINNY0 (GGML_HIP_Q8_MF_INPLACE=0, GGML_HIP_Q8_SKINNY=0 fallback)",
+        "width_label": "DFlash2 n_max=7 verify (M=1..8, np=1, 28k-char prompt)",
+        "base_atomic_repeat": {
+          "n_runs": 4,
+          "n_pairs": 6,
+          "unique_shas": [
+            "1304cc284c728f46",
+            "a6bc6491d67fd985",
+            "b2a37ab8bfacb229",
+            "d449524fbe2ceb00"
+          ],
+          "n_unique_shas": 4,
+          "mismatches_vs_first": 3,
+          "pairwise_mismatches": 6,
+          "within_width_variation_detected": true
+        },
+        "skinny0_control_repeat": {
+          "n_runs": 4,
+          "n_pairs": 6,
+          "unique_shas": [
+            "b2a37ab8bfacb229"
+          ],
+          "n_unique_shas": 1,
+          "mismatches_vs_first": 0,
+          "pairwise_mismatches": 0,
+          "within_width_variation_detected": false
+        },
+        "other_bisect_arms": {
+          "GDNCH0": {
+            "n_runs": 4,
+            "n_pairs": 6,
+            "unique_shas": [
+              "4997e140abc667b0",
+              "a6bc6491d67fd985",
+              "b2a37ab8bfacb229",
+              "d52da5ef7e43b47b"
+            ],
+            "n_unique_shas": 4,
+            "mismatches_vs_first": 3,
+            "pairwise_mismatches": 6,
+            "within_width_variation_detected": true
+          },
+          "H20OFF": {
+            "n_runs": 4,
+            "n_pairs": 6,
+            "unique_shas": [
+              "1304cc284c728f46",
+              "15c714ef3f90db48",
+              "dd3029e06375af46"
+            ],
+            "n_unique_shas": 3,
+            "mismatches_vs_first": 2,
+            "pairwise_mismatches": 5,
+            "within_width_variation_detected": true
+          },
+          "GVSPLIT1": {
+            "n_runs": 4,
+            "n_pairs": 6,
+            "unique_shas": [
+              "2263e45d98751d2f",
+              "43d7534ab5a33b21",
+              "8e7206d2c9df82f4",
+              "b2a37ab8bfacb229"
+            ],
+            "n_unique_shas": 4,
+            "mismatches_vs_first": 3,
+            "pairwise_mismatches": 6,
+            "within_width_variation_detected": true
+          }
+        },
+        "skinny0_vs_base_same_width_route_diff": false,
+        "g3_off_vs_off2_diverged": false,
+        "base_within_width_variation_detected": true,
+        "any_skinny_on_arm_diverged": true,
+        "within_width_variation_detected": true,
+        "cleared_by_skinny0": true
+      },
+      "width_pair": {
+        "status": "missing_inputs",
+        "arm_narrow": null,
+        "arm_wide": "BASE / SKINNY0 (DFlash2 verify M=1..8)",
+        "width_narrow": null,
+        "width_wide": "M=1..8",
+        "width_dependent_difference_detected": null,
+        "reason": "GPU-27B-LONGCTX-SECOND-NONDET bisect ran fixed-width DFlash2 verify arms only; no paired width-1 (nospec) arm was executed on these 6 28k-char prompts"
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c22",
+        "kv_type": "q8_0",
+        "widths_evaluated": [
+          1,
+          5,
+          8
+        ],
+        "active_routes": [
+          "GGML_CUDA_MUL_MAT_CASCADE",
+          "Q8_MF3",
+          "Q8_WVSK",
+          "Q8_SKINNY",
+          "MMVQ",
+          "FATTN_VEC_TILE_MMA"
+        ],
+        "atomic_nondeterminism_sources": [
+          "mmq-q8-skinny.cu unsafeAtomicAdd stream-K wave flush (M=5..16, <=6 MiB)"
+        ],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "GPU Q8_0 <=6 MiB width 1->8: MMVQ (nwarps=4/8 at n=1, 2 at n=2..4) -> Q8_SKINNY (M=5..16)",
+          "GPU MMVQ width 1->8: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)",
+          "GPU FA width 1->8: fattn_vec / fattn_tile / gv switch and parallel_blocks(ntiles_dst) split change"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cuda/ggml-cuda.cu:2075-2079",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:566",
+          "ggml/src/ggml-cuda/mmq-q8-wvsk.cu:8-16",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:68-82",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:236-243",
+          "ggml/src/ggml-cuda/mmvq.cu:813-866",
+          "ggml/src/ggml-cuda/fattn-common.cuh:1514-1594",
+          "ggml/src/ggml-cuda/fattn.cu:645-777"
+        ],
+        "dispatch_witnesses": [
+          "ggml_cuda_q8_mf: V3 2-WG/CU 3-stage stream-K small-M Q8_0 path ran (call 1, GGML_HIP_Q8_MF=3, int8 mfma_i32_16x16x16i8, slc=1, repack=0)",
+          "GDN_FUSED_COLS: ggml_cuda_gdn_fused column width 2 ran (S_v 128, n_tokens 2, K 8)",
+          "GDN_FUSED: ggml_cuda_gdn_fused GDN-FUSED-VARIANT float2-reduction gated delta-net ran (call 1, n_tokens 2, K 8, state f32, GGML_HIP_GDN_FUSED=1)",
+          "ggml_cuda_fattn_gqa_verify: GQA-packed verify attention ran (call 1)",
+          "ggml_cuda_fattn_gqa_verify: pipelined K/V load variant ran (call 1)",
+          "ggml_cuda_fattn_gqa_verify: GGML_HIP_GV_PREFETCH_LATE prefetch-overlap path ran (call 1)",
+          "ggml_cuda_top_k_fast: GGML_HIP_TOPK_FAST multi-block top-k ran (call 1, ncols=248320 k=16 nrows=2 nb=122)",
+          "ggml_cuda_h20: vectorized q8_0->f16 src0 convert ran",
+          "ggml_cuda_h20: vectorized f32->f16 src1 convert ran",
+          "ggml_cuda_h20: GGML_HIP_H20_REUSE src1 f16 reuse hit",
+          "ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)",
+          "ggml_cuda_fa_ck: gfx90a CK-tile hd256 fp16 path ran (call 1) node=node_288 causal n_q=512 H=24 H_kv=4 n_kv=512 L=512 kv=q8_0 [ck_tile fmha_fwd d256 fp16 batch b128x128x32x256x32x256 qr row pssk mask(bottom-right causal) [ck rocm-6.2.4]] via embedded clang-24 code object (C8-4-H18, no scratch)",
+          "ggml_cuda_q8_skinny: gfx90a skinny-M Q8_0 split-K path ran (call 1, reduce=atomic, stream-k lds-dma)"
+        ]
+      },
+      "classification": "within_width_nondeterminism",
+      "missing_inputs": [
+        "width_1_nospec_arm_not_run_in_bisect",
+        "cb_eval_node_hash_trace",
+        "per_token_logits_and_ids_not_retained"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "ak-27b-longctx-nondet-bisect-gpu-20261125",
+        "commit": "de93797dc",
+        "artifact_ref": "out/RESULT.json",
+        "receipt_sha256": "f36603300f41c6b919cf6096400ce8ff0ef8198de277ba8c8f1fa1d0825abcc8",
+        "trigger_row_id": "ak-c22-df2-devhandoff-gate-gpu-20261125-g3",
+        "trigger_receipt_sha256": "c34cfba33a15b83958040f9184387c881328c4d1c8ccd11ba9dbd250f91cbe81",
+        "g3_bisect_prompt_sha_overlap_count": 4
+      }
+    },
+    {
+      "replay_id": "longctx_28k_bisect_p4",
+      "title": "GPU-27B-LONGCTX-SECOND-NONDET 28k-char prompt 4 (offset=56000): BASE vs SKINNY0 4-run bisect",
+      "prompt_sha": "91d49d1f4868754ea6f8b441f1e595a57fd6e10f5d36d7c05314764fa760d572",
+      "corpus_sha256": "21cfa5e5374dd9c8864c9b716abe51f716d8b6d41919df4721978744fb59566c",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "BASE (GGML_HIP_Q8_MF_INPLACE=0, GGML_HIP_Q8_SKINNY=1 atomic)",
+        "arm_b": "SKINNY0 (GGML_HIP_Q8_MF_INPLACE=0, GGML_HIP_Q8_SKINNY=0 fallback)",
+        "width_label": "DFlash2 n_max=7 verify (M=1..8, np=1, 28k-char prompt)",
+        "base_atomic_repeat": {
+          "n_runs": 4,
+          "n_pairs": 6,
+          "unique_shas": [
+            "1c2a4fc5f90f0afa",
+            "c0a3e80c9d30f934",
+            "c465ec9aa55f059b"
+          ],
+          "n_unique_shas": 3,
+          "mismatches_vs_first": 2,
+          "pairwise_mismatches": 5,
+          "within_width_variation_detected": true
+        },
+        "skinny0_control_repeat": {
+          "n_runs": 4,
+          "n_pairs": 6,
+          "unique_shas": [
+            "1cf598ed68ea9c3c"
+          ],
+          "n_unique_shas": 1,
+          "mismatches_vs_first": 0,
+          "pairwise_mismatches": 0,
+          "within_width_variation_detected": false
+        },
+        "other_bisect_arms": {
+          "GDNCH0": {
+            "n_runs": 4,
+            "n_pairs": 6,
+            "unique_shas": [
+              "c465ec9aa55f059b",
+              "e120a2719e42b958"
+            ],
+            "n_unique_shas": 2,
+            "mismatches_vs_first": 1,
+            "pairwise_mismatches": 3,
+            "within_width_variation_detected": true
+          },
+          "H20OFF": {
+            "n_runs": 4,
+            "n_pairs": 6,
+            "unique_shas": [
+              "c465ec9aa55f059b"
+            ],
+            "n_unique_shas": 1,
+            "mismatches_vs_first": 0,
+            "pairwise_mismatches": 0,
+            "within_width_variation_detected": false
+          },
+          "GVSPLIT1": {
+            "n_runs": 4,
+            "n_pairs": 6,
+            "unique_shas": [
+              "7b265b882a663a86",
+              "c465ec9aa55f059b"
+            ],
+            "n_unique_shas": 2,
+            "mismatches_vs_first": 1,
+            "pairwise_mismatches": 3,
+            "within_width_variation_detected": true
+          }
+        },
+        "skinny0_vs_base_same_width_route_diff": true,
+        "g3_off_vs_off2_diverged": true,
+        "base_within_width_variation_detected": true,
+        "any_skinny_on_arm_diverged": true,
+        "within_width_variation_detected": true,
+        "cleared_by_skinny0": true
+      },
+      "width_pair": {
+        "status": "missing_inputs",
+        "arm_narrow": null,
+        "arm_wide": "BASE / SKINNY0 (DFlash2 verify M=1..8)",
+        "width_narrow": null,
+        "width_wide": "M=1..8",
+        "width_dependent_difference_detected": null,
+        "reason": "GPU-27B-LONGCTX-SECOND-NONDET bisect ran fixed-width DFlash2 verify arms only; no paired width-1 (nospec) arm was executed on these 6 28k-char prompts"
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c22",
+        "kv_type": "q8_0",
+        "widths_evaluated": [
+          1,
+          5,
+          8
+        ],
+        "active_routes": [
+          "GGML_CUDA_MUL_MAT_CASCADE",
+          "Q8_MF3",
+          "Q8_WVSK",
+          "Q8_SKINNY",
+          "MMVQ",
+          "FATTN_VEC_TILE_MMA"
+        ],
+        "atomic_nondeterminism_sources": [
+          "mmq-q8-skinny.cu unsafeAtomicAdd stream-K wave flush (M=5..16, <=6 MiB)"
+        ],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "GPU Q8_0 <=6 MiB width 1->8: MMVQ (nwarps=4/8 at n=1, 2 at n=2..4) -> Q8_SKINNY (M=5..16)",
+          "GPU MMVQ width 1->8: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)",
+          "GPU FA width 1->8: fattn_vec / fattn_tile / gv switch and parallel_blocks(ntiles_dst) split change"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cuda/ggml-cuda.cu:2075-2079",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:566",
+          "ggml/src/ggml-cuda/mmq-q8-wvsk.cu:8-16",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:68-82",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:236-243",
+          "ggml/src/ggml-cuda/mmvq.cu:813-866",
+          "ggml/src/ggml-cuda/fattn-common.cuh:1514-1594",
+          "ggml/src/ggml-cuda/fattn.cu:645-777"
+        ],
+        "dispatch_witnesses": [
+          "ggml_cuda_q8_mf: V3 2-WG/CU 3-stage stream-K small-M Q8_0 path ran (call 1, GGML_HIP_Q8_MF=3, int8 mfma_i32_16x16x16i8, slc=1, repack=0)",
+          "GDN_FUSED_COLS: ggml_cuda_gdn_fused column width 2 ran (S_v 128, n_tokens 2, K 8)",
+          "GDN_FUSED: ggml_cuda_gdn_fused GDN-FUSED-VARIANT float2-reduction gated delta-net ran (call 1, n_tokens 2, K 8, state f32, GGML_HIP_GDN_FUSED=1)",
+          "ggml_cuda_fattn_gqa_verify: GQA-packed verify attention ran (call 1)",
+          "ggml_cuda_fattn_gqa_verify: pipelined K/V load variant ran (call 1)",
+          "ggml_cuda_fattn_gqa_verify: GGML_HIP_GV_PREFETCH_LATE prefetch-overlap path ran (call 1)",
+          "ggml_cuda_top_k_fast: GGML_HIP_TOPK_FAST multi-block top-k ran (call 1, ncols=248320 k=16 nrows=2 nb=122)",
+          "ggml_cuda_h20: vectorized q8_0->f16 src0 convert ran",
+          "ggml_cuda_h20: vectorized f32->f16 src1 convert ran",
+          "ggml_cuda_h20: GGML_HIP_H20_REUSE src1 f16 reuse hit",
+          "ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)",
+          "ggml_cuda_fa_ck: gfx90a CK-tile hd256 fp16 path ran (call 1) node=node_288 causal n_q=512 H=24 H_kv=4 n_kv=512 L=512 kv=q8_0 [ck_tile fmha_fwd d256 fp16 batch b128x128x32x256x32x256 qr row pssk mask(bottom-right causal) [ck rocm-6.2.4]] via embedded clang-24 code object (C8-4-H18, no scratch)",
+          "ggml_cuda_q8_skinny: gfx90a skinny-M Q8_0 split-K path ran (call 1, reduce=atomic, stream-k lds-dma)"
+        ]
+      },
+      "classification": "within_width_nondeterminism",
+      "missing_inputs": [
+        "width_1_nospec_arm_not_run_in_bisect",
+        "cb_eval_node_hash_trace",
+        "per_token_logits_and_ids_not_retained"
+      ],
+      "holdout_status": "held_out_later_prompt",
+      "provenance": {
+        "row_id": "ak-27b-longctx-nondet-bisect-gpu-20261125",
+        "commit": "de93797dc",
+        "artifact_ref": "out/RESULT.json",
+        "receipt_sha256": "f36603300f41c6b919cf6096400ce8ff0ef8198de277ba8c8f1fa1d0825abcc8",
+        "trigger_row_id": "ak-c22-df2-devhandoff-gate-gpu-20261125-g3",
+        "trigger_receipt_sha256": "c34cfba33a15b83958040f9184387c881328c4d1c8ccd11ba9dbd250f91cbe81",
+        "g3_bisect_prompt_sha_overlap_count": 4
+      }
+    },
+    {
+      "replay_id": "longctx_28k_bisect_p5",
+      "title": "GPU-27B-LONGCTX-SECOND-NONDET 28k-char prompt 5 (offset=70000): BASE vs SKINNY0 4-run bisect",
+      "prompt_sha": "2165a46b9ba7cd5438677e140f69d0f77de14771c17080b8200de26eeef119f7",
+      "corpus_sha256": "21cfa5e5374dd9c8864c9b716abe51f716d8b6d41919df4721978744fb59566c",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "BASE (GGML_HIP_Q8_MF_INPLACE=0, GGML_HIP_Q8_SKINNY=1 atomic)",
+        "arm_b": "SKINNY0 (GGML_HIP_Q8_MF_INPLACE=0, GGML_HIP_Q8_SKINNY=0 fallback)",
+        "width_label": "DFlash2 n_max=7 verify (M=1..8, np=1, 28k-char prompt)",
+        "base_atomic_repeat": {
+          "n_runs": 4,
+          "n_pairs": 6,
+          "unique_shas": [
+            "4ad20dd54e677c5e"
+          ],
+          "n_unique_shas": 1,
+          "mismatches_vs_first": 0,
+          "pairwise_mismatches": 0,
+          "within_width_variation_detected": false
+        },
+        "skinny0_control_repeat": {
+          "n_runs": 4,
+          "n_pairs": 6,
+          "unique_shas": [
+            "4ad20dd54e677c5e"
+          ],
+          "n_unique_shas": 1,
+          "mismatches_vs_first": 0,
+          "pairwise_mismatches": 0,
+          "within_width_variation_detected": false
+        },
+        "other_bisect_arms": {
+          "GDNCH0": {
+            "n_runs": 4,
+            "n_pairs": 6,
+            "unique_shas": [
+              "4ad20dd54e677c5e",
+              "8de29443e05bcd39"
+            ],
+            "n_unique_shas": 2,
+            "mismatches_vs_first": 1,
+            "pairwise_mismatches": 3,
+            "within_width_variation_detected": true
+          },
+          "H20OFF": {
+            "n_runs": 4,
+            "n_pairs": 6,
+            "unique_shas": [
+              "4ad20dd54e677c5e"
+            ],
+            "n_unique_shas": 1,
+            "mismatches_vs_first": 0,
+            "pairwise_mismatches": 0,
+            "within_width_variation_detected": false
+          },
+          "GVSPLIT1": {
+            "n_runs": 4,
+            "n_pairs": 6,
+            "unique_shas": [
+              "12cc104a1e013c74",
+              "4ad20dd54e677c5e"
+            ],
+            "n_unique_shas": 2,
+            "mismatches_vs_first": 1,
+            "pairwise_mismatches": 3,
+            "within_width_variation_detected": true
+          }
+        },
+        "skinny0_vs_base_same_width_route_diff": false,
+        "g3_off_vs_off2_diverged": false,
+        "base_within_width_variation_detected": false,
+        "any_skinny_on_arm_diverged": true,
+        "within_width_variation_detected": true,
+        "cleared_by_skinny0": true
+      },
+      "width_pair": {
+        "status": "missing_inputs",
+        "arm_narrow": null,
+        "arm_wide": "BASE / SKINNY0 (DFlash2 verify M=1..8)",
+        "width_narrow": null,
+        "width_wide": "M=1..8",
+        "width_dependent_difference_detected": null,
+        "reason": "GPU-27B-LONGCTX-SECOND-NONDET bisect ran fixed-width DFlash2 verify arms only; no paired width-1 (nospec) arm was executed on these 6 28k-char prompts"
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c22",
+        "kv_type": "q8_0",
+        "widths_evaluated": [
+          1,
+          5,
+          8
+        ],
+        "active_routes": [
+          "GGML_CUDA_MUL_MAT_CASCADE",
+          "Q8_MF3",
+          "Q8_WVSK",
+          "Q8_SKINNY",
+          "MMVQ",
+          "FATTN_VEC_TILE_MMA"
+        ],
+        "atomic_nondeterminism_sources": [
+          "mmq-q8-skinny.cu unsafeAtomicAdd stream-K wave flush (M=5..16, <=6 MiB)"
+        ],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "GPU Q8_0 <=6 MiB width 1->8: MMVQ (nwarps=4/8 at n=1, 2 at n=2..4) -> Q8_SKINNY (M=5..16)",
+          "GPU MMVQ width 1->8: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)",
+          "GPU FA width 1->8: fattn_vec / fattn_tile / gv switch and parallel_blocks(ntiles_dst) split change"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cuda/ggml-cuda.cu:2075-2079",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:566",
+          "ggml/src/ggml-cuda/mmq-q8-wvsk.cu:8-16",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:68-82",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:236-243",
+          "ggml/src/ggml-cuda/mmvq.cu:813-866",
+          "ggml/src/ggml-cuda/fattn-common.cuh:1514-1594",
+          "ggml/src/ggml-cuda/fattn.cu:645-777"
+        ],
+        "dispatch_witnesses": [
+          "ggml_cuda_q8_mf: V3 2-WG/CU 3-stage stream-K small-M Q8_0 path ran (call 1, GGML_HIP_Q8_MF=3, int8 mfma_i32_16x16x16i8, slc=1, repack=0)",
+          "GDN_FUSED_COLS: ggml_cuda_gdn_fused column width 2 ran (S_v 128, n_tokens 2, K 8)",
+          "GDN_FUSED: ggml_cuda_gdn_fused GDN-FUSED-VARIANT float2-reduction gated delta-net ran (call 1, n_tokens 2, K 8, state f32, GGML_HIP_GDN_FUSED=1)",
+          "ggml_cuda_fattn_gqa_verify: GQA-packed verify attention ran (call 1)",
+          "ggml_cuda_fattn_gqa_verify: pipelined K/V load variant ran (call 1)",
+          "ggml_cuda_fattn_gqa_verify: GGML_HIP_GV_PREFETCH_LATE prefetch-overlap path ran (call 1)",
+          "ggml_cuda_top_k_fast: GGML_HIP_TOPK_FAST multi-block top-k ran (call 1, ncols=248320 k=16 nrows=2 nb=122)",
+          "ggml_cuda_h20: vectorized q8_0->f16 src0 convert ran",
+          "ggml_cuda_h20: vectorized f32->f16 src1 convert ran",
+          "ggml_cuda_h20: GGML_HIP_H20_REUSE src1 f16 reuse hit",
+          "ggml_cuda_gdn_chunked: C8-6 chunked WY gated delta-net prefill ran (call 1, chunk 64, fp32 MFMA, nc 16)",
+          "ggml_cuda_fa_ck: gfx90a CK-tile hd256 fp16 path ran (call 1) node=node_288 causal n_q=512 H=24 H_kv=4 n_kv=512 L=512 kv=q8_0 [ck_tile fmha_fwd d256 fp16 batch b128x128x32x256x32x256 qr row pssk mask(bottom-right causal) [ck rocm-6.2.4]] via embedded clang-24 code object (C8-4-H18, no scratch)",
+          "ggml_cuda_q8_skinny: gfx90a skinny-M Q8_0 split-K path ran (call 1, reduce=atomic, stream-k lds-dma)"
+        ]
+      },
+      "classification": "within_width_nondeterminism",
+      "missing_inputs": [
+        "width_1_nospec_arm_not_run_in_bisect",
+        "cb_eval_node_hash_trace",
+        "per_token_logits_and_ids_not_retained"
+      ],
+      "holdout_status": "held_out_later_prompt",
+      "provenance": {
+        "row_id": "ak-27b-longctx-nondet-bisect-gpu-20261125",
+        "commit": "de93797dc",
+        "artifact_ref": "out/RESULT.json",
+        "receipt_sha256": "f36603300f41c6b919cf6096400ce8ff0ef8198de277ba8c8f1fa1d0825abcc8",
+        "trigger_row_id": "ak-c22-df2-devhandoff-gate-gpu-20261125-g3",
+        "trigger_receipt_sha256": "c34cfba33a15b83958040f9184387c881328c4d1c8ccd11ba9dbd250f91cbe81",
+        "g3_bisect_prompt_sha_overlap_count": 4
+      }
+    },
+    {
+      "replay_id": "spec_id_noise_gpu_ns1_ns2_vs_ns4",
+      "title": "27B MI210 nospec fixed-width repeat (NS1-NS2: 0/64) vs cross-width np=4 (NS1-NS4: 22/64)",
+      "prompt_sha": "438288dccabd75b7b347b323b7455e0e2f3557b2baf704d23d3d5d4f36de6e44",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "NS1 (nospec, np=1, width=1)",
+        "arm_b": "NS2 (nospec, np=1, width=1)",
+        "width_label": "n=1 nospec",
+        "n_prompts": 64,
+        "n_diverged": 0,
+        "div_rate": 0.0,
+        "earliest_first_diff_token_idx": null,
+        "sample_divergences": [],
+        "dl5_q99": 0.0,
+        "dm_q99": 0.0,
+        "margin_class_hist": {},
+        "within_width_variation_detected": false
+      },
+      "width_pair": {
+        "status": "evaluated",
+        "arm_narrow": "NS1 (nospec, np=1, width=1)",
+        "arm_wide": "NS4 (nospec, np=4, concurrent width 1..4)",
+        "width_narrow": "n=1 (np=1)",
+        "width_wide": "n=1..4 (np=4)",
+        "n_prompts": 64,
+        "n_diverged": 22,
+        "div_rate": 0.3438,
+        "earliest_first_diff_token_idx": 7,
+        "sample_divergences": [
+          {
+            "prompt": 4,
+            "first_diff_token_idx": 54,
+            "tok_a": 393,
+            "tok_b": 198
+          },
+          {
+            "prompt": 6,
+            "first_diff_token_idx": 127,
+            "tok_a": 13,
+            "tok_b": 271
+          },
+          {
+            "prompt": 7,
+            "first_diff_token_idx": 47,
+            "tok_a": 1380,
+            "tok_b": 381
+          },
+          {
+            "prompt": 12,
+            "first_diff_token_idx": 112,
+            "tok_a": 279,
+            "tok_b": 836
+          },
+          {
+            "prompt": 13,
+            "first_diff_token_idx": 77,
+            "tok_a": 26,
+            "tok_b": 13
+          }
+        ],
+        "dl5_q99": 0.34964,
+        "dm_q99": 0.416049,
+        "margin_class_hist": {
+          "NEAR01": 21,
+          "NEAR05": 1
+        },
+        "width_dependent_difference_detected": true
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c19",
+        "kv_type": "q8_0",
+        "widths_evaluated": [
+          1,
+          4
+        ],
+        "active_routes": [
+          "GGML_CUDA_MUL_MAT_CASCADE",
+          "MMVQ",
+          "FATTN_VEC_TILE_MMA"
+        ],
+        "atomic_nondeterminism_sources": [],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "GPU MMVQ width 1->4: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)",
+          "GPU FA width 1->4: fattn_vec / fattn_tile / gv switch and parallel_blocks(ntiles_dst) split change"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cuda/ggml-cuda.cu:2075-2079",
+          "ggml/src/ggml-cuda/mmvq.cu:813-866",
+          "ggml/src/ggml-cuda/fattn-common.cuh:1514-1594",
+          "ggml/src/ggml-cuda/fattn.cu:645-777"
+        ],
+        "dispatch_witnesses": []
+      },
+      "classification": "width_dependent_route_difference",
+      "missing_inputs": [
+        "cb_eval_node_hash_trace",
+        "ns4_repeat_launch_not_captured"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "ak-spec-id-noise-27b-dflash2-gpu-20261123",
+        "commit": "37c3322d0",
+        "artifact_ref": "out/RESULT.json",
+        "receipt_sha256": "64d96cc37bd933ad85f63840a3a29140009b399fbe4c1a84995b6515e08172de"
+      }
+    },
+    {
+      "replay_id": "spec_id_noise_gpu_m1_m2_vs_ns1_m1",
+      "title": "27B MI210 DFlash2 verify repeat (M1-M2: 20/64) vs cross-width (NS1-M1: 16/64, M1-M4a: 20/64)",
+      "prompt_sha": "438288dccabd75b7b347b323b7455e0e2f3557b2baf704d23d3d5d4f36de6e44",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "M1 (DFlash2 verify, np=1, width=1..8)",
+        "arm_b": "M2 (DFlash2 verify, np=1, width=1..8)",
+        "width_label": "DFlash2 verify M=1..8",
+        "m1_vs_m2": {
+          "n_prompts": 64,
+          "n_diverged": 20,
+          "div_rate": 0.3125,
+          "earliest_first_diff_token_idx": 1,
+          "sample_divergences": [
+            {
+              "prompt": 2,
+              "first_diff_token_idx": 82,
+              "tok_a": 76,
+              "tok_b": 33922
+            },
+            {
+              "prompt": 4,
+              "first_diff_token_idx": 54,
+              "tok_a": 393,
+              "tok_b": 198
+            },
+            {
+              "prompt": 5,
+              "first_diff_token_idx": 63,
+              "tok_a": 315,
+              "tok_b": 334
+            },
+            {
+              "prompt": 7,
+              "first_diff_token_idx": 1,
+              "tok_a": 271,
+              "tok_b": 198
+            },
+            {
+              "prompt": 11,
+              "first_diff_token_idx": 38,
+              "tok_a": 37630,
+              "tok_b": 5706
+            }
+          ],
+          "dl5_q99": 0.30258,
+          "dm_q99": 0.34366,
+          "margin_class_hist": {
+            "NEAR01": 18,
+            "NEAR05": 2
+          }
+        },
+        "m4a_vs_m4b": {
+          "n_prompts": 64,
+          "n_diverged": 21,
+          "div_rate": 0.3281,
+          "earliest_first_diff_token_idx": 13,
+          "sample_divergences": [
+            {
+              "prompt": 3,
+              "first_diff_token_idx": 98,
+              "tok_a": 28803,
+              "tok_b": 8
+            },
+            {
+              "prompt": 4,
+              "first_diff_token_idx": 54,
+              "tok_a": 198,
+              "tok_b": 393
+            },
+            {
+              "prompt": 5,
+              "first_diff_token_idx": 63,
+              "tok_a": 315,
+              "tok_b": 316
+            },
+            {
+              "prompt": 13,
+              "first_diff_token_idx": 27,
+              "tok_a": 303,
+              "tok_b": 440
+            },
+            {
+              "prompt": 18,
+              "first_diff_token_idx": 91,
+              "tok_a": 5313,
+              "tok_b": 3010
+            }
+          ],
+          "dl5_q99": 0.298706,
+          "dm_q99": 0.401364,
+          "margin_class_hist": {
+            "NEAR01": 21
+          }
+        },
+        "within_width_variation_detected": true
+      },
+      "width_pair": {
+        "status": "evaluated",
+        "arm_narrow": "NS1 (nospec, np=1, width=1)",
+        "arm_wide": "M1 (DFlash2 verify, np=1, width=1..8) / M4a (np=4)",
+        "width_narrow": "n=1",
+        "width_wide": "M=1..8 (np=1) and np=4",
+        "ns1_vs_m1": {
+          "n_prompts": 64,
+          "n_diverged": 16,
+          "div_rate": 0.25,
+          "earliest_first_diff_token_idx": 1,
+          "sample_divergences": [
+            {
+              "prompt": 1,
+              "first_diff_token_idx": 91,
+              "tok_a": 318,
+              "tok_b": 198
+            },
+            {
+              "prompt": 3,
+              "first_diff_token_idx": 98,
+              "tok_a": 8,
+              "tok_b": 28803
+            },
+            {
+              "prompt": 6,
+              "first_diff_token_idx": 127,
+              "tok_a": 13,
+              "tok_b": 271
+            },
+            {
+              "prompt": 7,
+              "first_diff_token_idx": 1,
+              "tok_a": 198,
+              "tok_b": 271
+            },
+            {
+              "prompt": 11,
+              "first_diff_token_idx": 38,
+              "tok_a": 5706,
+              "tok_b": 37630
+            }
+          ],
+          "dl5_q99": 0.288176,
+          "dm_q99": 0.372101,
+          "margin_class_hist": {
+            "NEAR01": 15,
+            "NEAR05": 1
+          }
+        },
+        "m1_vs_m4a": {
+          "n_prompts": 64,
+          "n_diverged": 20,
+          "div_rate": 0.3125,
+          "earliest_first_diff_token_idx": 15,
+          "sample_divergences": [
+            {
+              "prompt": 1,
+              "first_diff_token_idx": 91,
+              "tok_a": 198,
+              "tok_b": 318
+            },
+            {
+              "prompt": 4,
+              "first_diff_token_idx": 54,
+              "tok_a": 393,
+              "tok_b": 198
+            },
+            {
+              "prompt": 11,
+              "first_diff_token_idx": 38,
+              "tok_a": 37630,
+              "tok_b": 5706
+            },
+            {
+              "prompt": 12,
+              "first_diff_token_idx": 110,
+              "tok_a": 85426,
+              "tok_b": 22873
+            },
+            {
+              "prompt": 13,
+              "first_diff_token_idx": 27,
+              "tok_a": 440,
+              "tok_b": 303
+            }
+          ],
+          "dl5_q99": 0.331841,
+          "dm_q99": 0.412754,
+          "margin_class_hist": {
+            "NEAR01": 19,
+            "NEAR05": 1
+          }
+        },
+        "width_dependent_difference_detected": true
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c19",
+        "kv_type": "q8_0",
+        "widths_evaluated": [
+          1,
+          8
+        ],
+        "active_routes": [
+          "GGML_CUDA_MUL_MAT_CASCADE",
+          "Q8_SKINNY",
+          "Q8_WVSK",
+          "MMVQ",
+          "FATTN_VEC_TILE_MMA"
+        ],
+        "atomic_nondeterminism_sources": [
+          "mmq-q8-skinny.cu unsafeAtomicAdd stream-K wave flush (M=5..16, <=6 MiB)"
+        ],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "GPU Q8_0 <=6 MiB width 1->8: MMVQ (nwarps=4/8 at n=1, 2 at n=2..4) -> Q8_SKINNY (M=5..16)",
+          "GPU MMVQ width 1->8: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)",
+          "GPU FA width 1->8: fattn_vec / fattn_tile / gv switch and parallel_blocks(ntiles_dst) split change"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cuda/ggml-cuda.cu:2075-2079",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:68-82",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:236-243",
+          "ggml/src/ggml-cuda/mmq-q8-wvsk.cu:8-16",
+          "ggml/src/ggml-cuda/mmvq.cu:813-866",
+          "ggml/src/ggml-cuda/fattn-common.cuh:1514-1594",
+          "ggml/src/ggml-cuda/fattn.cu:645-777"
+        ],
+        "dispatch_witnesses": []
+      },
+      "classification": "within_width_plus_cross_width_confounded",
+      "missing_inputs": [
+        "cb_eval_node_hash_trace",
+        "atomic_free_skinny_arm_not_in_c19_row"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "ak-spec-id-noise-27b-dflash2-gpu-20261123",
+        "commit": "37c3322d0",
+        "artifact_ref": "out/RESULT.json",
+        "receipt_sha256": "64d96cc37bd933ad85f63840a3a29140009b399fbe4c1a84995b6515e08172de"
+      }
+    },
+    {
+      "replay_id": "spec_id_noise2_gpu_arm_a_skinny_on",
+      "title": "SPEC-ID-NOISE-2 Arm A (C21 98ff8a42a, Q8_SKINNY=1 atomic, 4 launches x 64 prompts)",
+      "prompt_sha": "438288dccabd75b7b347b323b7455e0e2f3557b2baf704d23d3d5d4f36de6e44",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "A1..A4 (C21 default GGML_HIP_Q8_SKINNY=1 atomic, 4 launches)",
+        "arm_b": "all 6 pairwise launch pairs (A1..A4)",
+        "width_label": "DFlash2 verify M=1..8 (np=1)",
+        "pairs": {
+          "A1-A2": {
+            "n_prompts": 64,
+            "n_diverged": 18,
+            "div_rate": 0.2812,
+            "earliest_first_diff_token_idx": 1,
+            "sample_divergences": [
+              {
+                "prompt": 2,
+                "first_diff_token_idx": 82,
+                "tok_a": 33922,
+                "tok_b": 76
+              },
+              {
+                "prompt": 3,
+                "first_diff_token_idx": 98,
+                "tok_a": 8,
+                "tok_b": 28803
+              },
+              {
+                "prompt": 4,
+                "first_diff_token_idx": 54,
+                "tok_a": 198,
+                "tok_b": 393
+              },
+              {
+                "prompt": 6,
+                "first_diff_token_idx": 127,
+                "tok_a": 13,
+                "tok_b": 271
+              },
+              {
+                "prompt": 11,
+                "first_diff_token_idx": 61,
+                "tok_a": 53031,
+                "tok_b": 3
+              }
+            ]
+          },
+          "A1-A3": {
+            "n_prompts": 64,
+            "n_diverged": 17,
+            "div_rate": 0.2656,
+            "earliest_first_diff_token_idx": 1,
+            "sample_divergences": [
+              {
+                "prompt": 1,
+                "first_diff_token_idx": 91,
+                "tok_a": 318,
+                "tok_b": 198
+              },
+              {
+                "prompt": 3,
+                "first_diff_token_idx": 98,
+                "tok_a": 8,
+                "tok_b": 28803
+              },
+              {
+                "prompt": 4,
+                "first_diff_token_idx": 54,
+                "tok_a": 198,
+                "tok_b": 393
+              },
+              {
+                "prompt": 6,
+                "first_diff_token_idx": 127,
+                "tok_a": 13,
+                "tok_b": 271
+              },
+              {
+                "prompt": 11,
+                "first_diff_token_idx": 61,
+                "tok_a": 53031,
+                "tok_b": 3
+              }
+            ]
+          },
+          "A1-A4": {
+            "n_prompts": 64,
+            "n_diverged": 17,
+            "div_rate": 0.2656,
+            "earliest_first_diff_token_idx": 1,
+            "sample_divergences": [
+              {
+                "prompt": 2,
+                "first_diff_token_idx": 82,
+                "tok_a": 33922,
+                "tok_b": 76
+              },
+              {
+                "prompt": 3,
+                "first_diff_token_idx": 98,
+                "tok_a": 8,
+                "tok_b": 28803
+              },
+              {
+                "prompt": 11,
+                "first_diff_token_idx": 38,
+                "tok_a": 5706,
+                "tok_b": 37630
+              },
+              {
+                "prompt": 12,
+                "first_diff_token_idx": 112,
+                "tok_a": 279,
+                "tok_b": 836
+              },
+              {
+                "prompt": 20,
+                "first_diff_token_idx": 97,
+                "tok_a": 62,
+                "tok_b": 5150
+              }
+            ]
+          },
+          "A2-A3": {
+            "n_prompts": 64,
+            "n_diverged": 16,
+            "div_rate": 0.25,
+            "earliest_first_diff_token_idx": 1,
+            "sample_divergences": [
+              {
+                "prompt": 1,
+                "first_diff_token_idx": 91,
+                "tok_a": 318,
+                "tok_b": 198
+              },
+              {
+                "prompt": 2,
+                "first_diff_token_idx": 82,
+                "tok_a": 76,
+                "tok_b": 33922
+              },
+              {
+                "prompt": 4,
+                "first_diff_token_idx": 101,
+                "tok_a": 16492,
+                "tok_b": 54152
+              },
+              {
+                "prompt": 12,
+                "first_diff_token_idx": 112,
+                "tok_a": 836,
+                "tok_b": 279
+              },
+              {
+                "prompt": 20,
+                "first_diff_token_idx": 118,
+                "tok_a": 5150,
+                "tok_b": 62
+              }
+            ]
+          },
+          "A2-A4": {
+            "n_prompts": 64,
+            "n_diverged": 14,
+            "div_rate": 0.2188,
+            "earliest_first_diff_token_idx": 1,
+            "sample_divergences": [
+              {
+                "prompt": 4,
+                "first_diff_token_idx": 54,
+                "tok_a": 393,
+                "tok_b": 198
+              },
+              {
+                "prompt": 6,
+                "first_diff_token_idx": 127,
+                "tok_a": 271,
+                "tok_b": 13
+              },
+              {
+                "prompt": 11,
+                "first_diff_token_idx": 38,
+                "tok_a": 5706,
+                "tok_b": 37630
+              },
+              {
+                "prompt": 12,
+                "first_diff_token_idx": 123,
+                "tok_a": 494,
+                "tok_b": 3294
+              },
+              {
+                "prompt": 20,
+                "first_diff_token_idx": 57,
+                "tok_a": 279,
+                "tok_b": 393
+              }
+            ]
+          },
+          "A3-A4": {
+            "n_prompts": 64,
+            "n_diverged": 18,
+            "div_rate": 0.2812,
+            "earliest_first_diff_token_idx": 22,
+            "sample_divergences": [
+              {
+                "prompt": 1,
+                "first_diff_token_idx": 91,
+                "tok_a": 198,
+                "tok_b": 318
+              },
+              {
+                "prompt": 2,
+                "first_diff_token_idx": 82,
+                "tok_a": 33922,
+                "tok_b": 76
+              },
+              {
+                "prompt": 4,
+                "first_diff_token_idx": 54,
+                "tok_a": 393,
+                "tok_b": 198
+              },
+              {
+                "prompt": 6,
+                "first_diff_token_idx": 127,
+                "tok_a": 271,
+                "tok_b": 13
+              },
+              {
+                "prompt": 11,
+                "first_diff_token_idx": 38,
+                "tok_a": 5706,
+                "tok_b": 37630
+              }
+            ]
+          }
+        },
+        "max_pair_diverged": 18,
+        "within_width_variation_detected": true
+      },
+      "width_pair": {
+        "status": "missing_inputs",
+        "arm_narrow": null,
+        "arm_wide": "A1..A4 / B1..B3 (DFlash2 verify M=1..8)",
+        "width_narrow": null,
+        "width_wide": "M=1..8",
+        "width_dependent_difference_detected": null,
+        "reason": "SPEC-ID-NOISE-2 ran verify-only Arms A and B on C21; no width-1 nospec arm was included and Arm C (cb_eval LLAMA_NODE_HASH_LOG @ 38de04b3a) was never built or run"
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c21",
+        "kv_type": "q8_0",
+        "widths_evaluated": [
+          1,
+          5,
+          8
+        ],
+        "active_routes": [
+          "GGML_CUDA_MUL_MAT_CASCADE",
+          "Q8_SKINNY",
+          "Q8_WVSK",
+          "MMVQ"
+        ],
+        "atomic_nondeterminism_sources": [
+          "mmq-q8-skinny.cu unsafeAtomicAdd stream-K wave flush (M=5..16, <=6 MiB)"
+        ],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "GPU Q8_0 <=6 MiB width 1->8: MMVQ (nwarps=4/8 at n=1, 2 at n=2..4) -> Q8_SKINNY (M=5..16)",
+          "GPU MMVQ width 1->8: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cuda/ggml-cuda.cu:2075-2079",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:68-82",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:236-243",
+          "ggml/src/ggml-cuda/mmq-q8-wvsk.cu:8-16",
+          "ggml/src/ggml-cuda/mmvq.cu:813-866"
+        ],
+        "dispatch_witnesses": []
+      },
+      "classification": "within_width_nondeterminism",
+      "missing_inputs": [
+        "width_1_nospec_arm_not_run_in_noise2",
+        "cb_eval_node_hash_trace",
+        "spec_id_noise2_arm_c_38de04b3a_not_built_or_run"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "ak-spec-id-noise2-27b-dflash2-gpu-20261124",
+        "commit": "98ff8a42a",
+        "artifact_ref": "out/RESULT.json",
+        "receipt_sha256": "45a978f77a9cdb12ec84071175a0b85269f70a154164fb15adf6b3f167dc9a25"
+      }
+    },
+    {
+      "replay_id": "spec_id_noise2_gpu_arm_b_skinny_off",
+      "title": "SPEC-ID-NOISE-2 Arm B (C21 98ff8a42a, Q8_SKINNY=0 fallback, 3 launches x 64 prompts: 0/64 repeat, 16/64 vs A1)",
+      "prompt_sha": "438288dccabd75b7b347b323b7455e0e2f3557b2baf704d23d3d5d4f36de6e44",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "B1..B3 (C21 GGML_HIP_Q8_SKINNY=0 fallback, 3 launches)",
+        "arm_b": "all 3 pairwise launch pairs (B1..B3)",
+        "width_label": "DFlash2 verify M=1..8 (np=1)",
+        "pairs": {
+          "B1-B2": {
+            "n_prompts": 64,
+            "n_diverged": 0,
+            "div_rate": 0.0,
+            "earliest_first_diff_token_idx": null,
+            "sample_divergences": []
+          },
+          "B1-B3": {
+            "n_prompts": 64,
+            "n_diverged": 0,
+            "div_rate": 0.0,
+            "earliest_first_diff_token_idx": null,
+            "sample_divergences": []
+          },
+          "B2-B3": {
+            "n_prompts": 64,
+            "n_diverged": 0,
+            "div_rate": 0.0,
+            "earliest_first_diff_token_idx": null,
+            "sample_divergences": []
+          }
+        },
+        "max_pair_diverged": 0,
+        "cross_route_vs_A1_same_width": {
+          "B1": 16,
+          "B2": 16,
+          "B3": 16
+        },
+        "within_width_variation_detected": false
+      },
+      "width_pair": {
+        "status": "missing_inputs",
+        "arm_narrow": null,
+        "arm_wide": "A1..A4 / B1..B3 (DFlash2 verify M=1..8)",
+        "width_narrow": null,
+        "width_wide": "M=1..8",
+        "width_dependent_difference_detected": null,
+        "reason": "SPEC-ID-NOISE-2 ran verify-only Arms A and B on C21; no width-1 nospec arm was included and Arm C (cb_eval LLAMA_NODE_HASH_LOG @ 38de04b3a) was never built or run"
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c21",
+        "kv_type": "q8_0",
+        "widths_evaluated": [
+          1,
+          5,
+          8
+        ],
+        "active_routes": [
+          "GGML_CUDA_MUL_MAT_CASCADE",
+          "Q8_WVSK",
+          "MMVQ",
+          "MMQ"
+        ],
+        "atomic_nondeterminism_sources": [],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "GPU Q8_0 <=6 MiB width 1->8: MMVQ (nwarps=4/8 at n=1, 2 at n=2..4) -> Q8_SKINNY (M=5..16)",
+          "GPU MMVQ width 1->8: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cuda/ggml-cuda.cu:2075-2079",
+          "ggml/src/ggml-cuda/mmq-q8-wvsk.cu:8-16",
+          "ggml/src/ggml-cuda/mmvq.cu:813-866",
+          "ggml/src/ggml-cuda/mmq.cu:82-104"
+        ],
+        "dispatch_witnesses": []
+      },
+      "classification": "deterministic_exact_match",
+      "missing_inputs": [
+        "width_1_nospec_arm_not_run_in_noise2",
+        "cb_eval_node_hash_trace",
+        "spec_id_noise2_arm_c_38de04b3a_not_built_or_run"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "ak-spec-id-noise2-27b-dflash2-gpu-20261124",
+        "commit": "98ff8a42a",
+        "artifact_ref": "out/RESULT.json",
+        "receipt_sha256": "45a978f77a9cdb12ec84071175a0b85269f70a154164fb15adf6b3f167dc9a25"
+      }
+    },
+    {
+      "replay_id": "df2_launch_nondet_7k_arm_c_vs_arm_a",
+      "title": "GPU-27B-DF2-LAUNCH-NONDET (C17, 7.4k prompt, f16 KV): width-1 target-only (0/15) vs DFlash2 verify (bimodal, first_diff k=4)",
+      "prompt_sha": "c3364d97d33129a5bd5247cc8d9e0d3116d4fd36feb0fa0e49f41c101353ca7b",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "Arm C (target-only, width=1, 6 fresh launches)",
+        "arm_b": "Arm A (DFlash2 verify, width=1..8, 6 fresh launches)",
+        "width_label": "width=1 vs DFlash2 verify (30k-char ~7.4k-token prompt, f16 KV)",
+        "arm_c_width1": {
+          "n_runs": 6,
+          "n_pairs": 15,
+          "pairwise_mismatches": 0,
+          "max_pairwise_kld": 0.0,
+          "unimodal": true
+        },
+        "arm_a_verify": {
+          "n_runs": 6,
+          "n_pairs": 15,
+          "pairwise_mismatches": 8,
+          "max_pairwise_kld": 0.0100445,
+          "unimodal": false
+        },
+        "within_width_variation_detected": true
+      },
+      "width_pair": {
+        "status": "evaluated",
+        "arm_narrow": "Arm C (target-only width=1, unimodal 0/15)",
+        "arm_wide": "Arm A (DFlash2 verify width=1..8, bimodal 8/15)",
+        "width_narrow": "n=1",
+        "width_wide": "M=1..8",
+        "n_verify_runs_differing_from_width1": 4,
+        "n_verify_runs_total": 6,
+        "first_diff_token_idx": 4,
+        "width_dependent_difference_detected": true
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c17",
+        "kv_type": "f16",
+        "widths_evaluated": [
+          1,
+          8
+        ],
+        "active_routes": [
+          "GGML_CUDA_MUL_MAT_CASCADE",
+          "Q8_SKINNY",
+          "MMVQ",
+          "FATTN_VEC_TILE_MMA",
+          "ROCBLAS_GEMM"
+        ],
+        "atomic_nondeterminism_sources": [
+          "mmq-q8-skinny.cu unsafeAtomicAdd stream-K wave flush (M=5..16, <=6 MiB)"
+        ],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "GPU Q8_0 <=6 MiB width 1->8: MMVQ (nwarps=4/8 at n=1, 2 at n=2..4) -> Q8_SKINNY (M=5..16)",
+          "GPU MMVQ width 1->8: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)",
+          "GPU FA width 1->8: fattn_vec / fattn_tile / gv switch and parallel_blocks(ntiles_dst) split change"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cuda/ggml-cuda.cu:2075-2079",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:68-82",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:236-243",
+          "ggml/src/ggml-cuda/mmvq.cu:813-866",
+          "ggml/src/ggml-cuda/fattn-common.cuh:1514-1594",
+          "ggml/src/ggml-cuda/fattn.cu:645-777",
+          "ggml/src/ggml-cuda/common.cuh:1529",
+          "ggml/src/ggml-cuda/ggml-cuda.cu:1724-1739"
+        ],
+        "dispatch_witnesses": []
+      },
+      "classification": "within_width_plus_cross_width_confounded",
+      "missing_inputs": [
+        "cb_eval_node_hash_trace"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "ak-27b-df2-launch-nondet-gpu-20261121",
+        "commit": "1b83c6967",
+        "artifact_ref": "out/RESULT.json",
+        "receipt_sha256": "fe2e0b41d6de749730ec2bc4fb8211a213fef4ccf0c6b969f587e8ac32ada982"
+      }
+    },
+    {
+      "replay_id": "determ_knob_r2_off_atomic",
+      "title": "GGML-DETERMINISTIC-KNOB r2 OFF arm (V5I + Q8_SKINNY atomics: 7/16 repeat divergence)",
+      "prompt_sha": "d4694def99f590b6833827cb38a729bac345cf0ca52070f48ed15124b0fc3928",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "OFF (V5I GGML_HIP_Q8_MF=6 + Q8_SKINNY atomic, 3 launches x 8 prompts)",
+        "arm_b": "OFF repeat launches",
+        "width_label": "DFlash2 verify M=1..8 (f16 KV)",
+        "aa_ratio_str": "7/16",
+        "n_diverged": 7,
+        "earliest_first_diff_token_idx": 29,
+        "margin_range_nat": [
+          0.005913,
+          0.188824
+        ],
+        "within_width_variation_detected": true
+      },
+      "width_pair": {
+        "status": "missing_inputs",
+        "arm_narrow": null,
+        "arm_wide": "OFF / ON (DFlash2 verify M=1..8, V5I env)",
+        "width_narrow": null,
+        "width_wide": "M=1..8",
+        "width_dependent_difference_detected": null,
+        "reason": "ak-determ-knob-gpu-r2-20261122 evaluated fixed-width DFlash2 verify OFF vs ON only; no width-1 nospec arm was run"
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c17",
+        "kv_type": "f16",
+        "widths_evaluated": [
+          1,
+          8
+        ],
+        "active_routes": [
+          "Q8_MF6_AND_Q8_PC",
+          "Q8_SKINNY",
+          "ROCBLAS_GEMM",
+          "FATTN_VEC_TILE_MMA"
+        ],
+        "atomic_nondeterminism_sources": [
+          "mmq-q8-skinny.cu unsafeAtomicAdd stream-K wave flush (M=5..16, <=6 MiB)",
+          "mmq-q8-mf.cu V5/I8PC unsafeAtomicAdd split half-tile flush (GGML_HIP_Q8_MF=6)"
+        ],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "GPU Q8_0 <=6 MiB width 1->8: MMVQ (nwarps=4/8 at n=1, 2 at n=2..4) -> Q8_SKINNY (M=5..16)",
+          "GPU MMVQ width 1->8: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)",
+          "GPU FA width 1->8: fattn_vec / fattn_tile / gv switch and parallel_blocks(ntiles_dst) split change"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:1303-1313",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:1450-1455",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:68-82",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:236-243",
+          "ggml/src/ggml-cuda/common.cuh:1529",
+          "ggml/src/ggml-cuda/ggml-cuda.cu:1724-1739",
+          "ggml/src/ggml-cuda/fattn-common.cuh:1514-1594",
+          "ggml/src/ggml-cuda/fattn.cu:645-777"
+        ],
+        "dispatch_witnesses": []
+      },
+      "classification": "within_width_nondeterminism",
+      "missing_inputs": [
+        "width_1_nospec_arm_not_run_in_determ_knob_r2",
+        "cb_eval_node_hash_trace"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "ak-determ-knob-gpu-r2-20261122",
+        "commit": "bef2e4c7d",
+        "artifact_ref": "out/RESULT.json",
+        "receipt_sha256": "f4054ba88073801070af4c44fc36b9b5e5908c7130b6f79fce4656fa649527bf"
+      }
+    },
+    {
+      "replay_id": "determ_knob_r2_on_deterministic",
+      "title": "GGML-DETERMINISTIC-KNOB r2 ON arm (GGML_DETERMINISTIC=1: 0/16 repeat, 6/24 vs OFF)",
+      "prompt_sha": "d4694def99f590b6833827cb38a729bac345cf0ca52070f48ed15124b0fc3928",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "ON (GGML_DETERMINISTIC=1: V5 ticket + skinny off + rocblas_atomics_not_allowed, 3 launches x 8 prompts)",
+        "arm_b": "ON repeat launches",
+        "width_label": "DFlash2 verify M=1..8 (f16 KV)",
+        "aa_ratio_str": "0/16",
+        "n_diverged": 0,
+        "cross_route_on_vs_off_str": "6/24",
+        "cross_route_on_vs_off_n_diverged": 6,
+        "on_off_ms_round_ratio_ci95": [
+          2.41505,
+          2.39935,
+          2.43075
+        ],
+        "within_width_variation_detected": false
+      },
+      "width_pair": {
+        "status": "missing_inputs",
+        "arm_narrow": null,
+        "arm_wide": "OFF / ON (DFlash2 verify M=1..8, V5I env)",
+        "width_narrow": null,
+        "width_wide": "M=1..8",
+        "width_dependent_difference_detected": null,
+        "reason": "ak-determ-knob-gpu-r2-20261122 evaluated fixed-width DFlash2 verify OFF vs ON only; no width-1 nospec arm was run"
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c17",
+        "kv_type": "f16",
+        "widths_evaluated": [
+          1,
+          8
+        ],
+        "active_routes": [
+          "Q8_MF6_AND_Q8_PC",
+          "MMVQ",
+          "ROCBLAS_GEMM",
+          "FATTN_VEC_TILE_MMA"
+        ],
+        "atomic_nondeterminism_sources": [],
+        "deterministic_barriers_active": [
+          "GGML_DETERMINISTIC=1 (fixed WG-order V5 ticket + skinny disabled + rocblas_atomics_not_allowed)"
+        ],
+        "cross_width_route_transitions": [
+          "GPU Q8_0 <=6 MiB width 1->8: MMVQ (nwarps=4/8 at n=1, 2 at n=2..4) -> Q8_SKINNY (M=5..16)",
+          "GPU MMVQ width 1->8: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)",
+          "GPU FA width 1->8: fattn_vec / fattn_tile / gv switch and parallel_blocks(ntiles_dst) split change"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:1303-1313",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:1450-1455",
+          "ggml/src/ggml-cuda/mmvq.cu:813-866",
+          "ggml/src/ggml-cuda/common.cuh:1529",
+          "ggml/src/ggml-cuda/ggml-cuda.cu:1724-1739",
+          "ggml/src/ggml-cuda/fattn-common.cuh:1514-1594",
+          "ggml/src/ggml-cuda/fattn.cu:645-777"
+        ],
+        "dispatch_witnesses": []
+      },
+      "classification": "deterministic_exact_match",
+      "missing_inputs": [
+        "width_1_nospec_arm_not_run_in_determ_knob_r2",
+        "cb_eval_node_hash_trace"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "ak-determ-knob-gpu-r2-20261122",
+        "commit": "bef2e4c7d",
+        "artifact_ref": "out/RESULT.json",
+        "receipt_sha256": "f4054ba88073801070af4c44fc36b9b5e5908c7130b6f79fce4656fa649527bf"
+      }
+    },
+    {
+      "replay_id": "second_ctx_v5i_bisect_skinny0",
+      "title": "GPU-27B-SECOND-CONTEXT-NONDET (SKINNY=0): V5I INPLACE=1 atomic (1,3/4 AA) cleared by INPLACE=0 -> V3 (0,0/4)",
+      "prompt_sha": null,
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "BASE (GGML_HIP_Q8_SKINNY=0, GGML_HIP_Q8_MF=6, INPLACE=1 atomic V5I)",
+        "arm_b": "INPLACE0 (GGML_HIP_Q8_SKINNY=0, GGML_HIP_Q8_MF_INPLACE=0 -> V3 fixed-order)",
+        "width_label": "DFlash2 AA identity test (4 embedded prompts, SKINNY=0)",
+        "aa_mismatches_by_arm": {
+          "BASE": [
+            1,
+            3
+          ],
+          "INPLACE0": [
+            0,
+            0
+          ],
+          "GRAPHS0": [
+            3,
+            4
+          ],
+          "GDNF0": [
+            3,
+            2
+          ]
+        },
+        "within_width_variation_detected": true,
+        "cleared_by_inplace0": true
+      },
+      "width_pair": {
+        "status": "missing_inputs",
+        "arm_narrow": null,
+        "arm_wide": "BASE / INPLACE0 (DFlash2 verify M=1..8)",
+        "width_narrow": null,
+        "width_wide": "M=1..8",
+        "width_dependent_difference_detected": null,
+        "reason": "AA bisect only; no width-1 nospec comparison arm"
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c22",
+        "kv_type": "q8_0",
+        "widths_evaluated": [
+          1,
+          8
+        ],
+        "active_routes": [
+          "Q8_MF6_AND_Q8_PC",
+          "Q8_MF3"
+        ],
+        "atomic_nondeterminism_sources": [
+          "mmq-q8-mf.cu V5/I8PC unsafeAtomicAdd split half-tile flush (GGML_HIP_Q8_MF=6)"
+        ],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "GPU Q8_0 <=6 MiB width 1->8: MMVQ (nwarps=4/8 at n=1, 2 at n=2..4) -> Q8_SKINNY (M=5..16)",
+          "GPU MMVQ width 1->8: calc_nwarps changes K-split (n=1: nwarps=8/4 -> n=2..4: nwarps=2 -> n=5..8: nwarps=1)"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:1303-1313",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:1450-1455",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:566"
+        ],
+        "dispatch_witnesses": []
+      },
+      "classification": "within_width_nondeterminism",
+      "missing_inputs": [
+        "embedded_test_prompt_bytes_not_exported_in_receipt",
+        "width_1_nospec_arm_not_run",
+        "cb_eval_node_hash_trace"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "ak-27b-second-ctx-nondet-bisect-gpu-20261125",
+        "commit": "de93797dc",
+        "artifact_ref": "out/RESULT.json",
+        "receipt_sha256": "76144b9e104ef5f0b0894fe9ee1b4f2d5ea076cb84eb161a4ac532a547bebdca"
+      }
+    },
+    {
+      "replay_id": "c26_op_splitk_q8_skinny_det",
+      "title": "C26 isolated single-op q8_skinny_det (M=8 N=1024 K=5120): DET=1 vs DET=0 atomic tensor bit-diff & 0xa5/tamper controls",
+      "prompt_sha": null,
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "q8_skinny_det deterministic (DET=1, reps=10, bit_exact=10/10, hash=2668a5b37a1e359d)",
+        "arm_b": "q8_skinny_det legacy atomic (DET=0, reps=2, bit_exact=1/2, hash=ed6ae1978d8d9490)",
+        "width_label": "M=8, N=1024, K=5120 (isolated single-op MUL_MAT)",
+        "det_bit_exact": "10/10",
+        "det_64trial_audit": "0/64",
+        "atomic_bit_exact": "1/2",
+        "det_vs_atomic_bit_diff": {
+          "n_elems": 8192,
+          "diff_elems": 5699,
+          "total_bits_diff": 12734,
+          "first_diff_idx": 0,
+          "first_xor_hex": "0xfe",
+          "max_abs_diff": 9.53674e-07,
+          "rel_diff": 1.33468e-07,
+          "bit_identical": false
+        },
+        "poison_0xa5_bit_identical": true,
+        "planted_1bit_tamper_caught": true,
+        "within_width_variation_detected": true,
+        "cleared_by_det_ticket": true
+      },
+      "width_pair": {
+        "status": "missing_inputs",
+        "arm_narrow": null,
+        "arm_wide": "M=8 single-op tensor control",
+        "width_narrow": null,
+        "width_wide": "M=8",
+        "width_dependent_difference_detected": null,
+        "reason": "Isolated single-op poison/tamper receipt tested M=8 only (64-trial skinny audit also covered M=5,8,16 independently without cross-M column slice comparison)"
+      },
+      "first_different_op": "MUL_MAT(Q8_0, F32) q8sk_mul_mat [M=8, N=1024, K=5120]",
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c26",
+        "kv_type": "none",
+        "widths_evaluated": [
+          8
+        ],
+        "active_routes": [
+          "Q8_SKINNY"
+        ],
+        "atomic_nondeterminism_sources": [],
+        "deterministic_barriers_active": [
+          "GGML_HIP_Q8_SKINNY_DET=1 last-CTA agent-scope ticket barrier (mmq-q8-skinny.cu:270-325)"
+        ],
+        "cross_width_route_transitions": [],
+        "source_refs": [
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:58",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:71-85",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:155-160",
+          "ggml/src/ggml-cuda/mmq-q8-skinny.cu:260-325"
+        ],
+        "dispatch_witnesses": [
+          "ggml_cuda_q8_skinny: gfx90a skinny-M Q8_0 split-K path ran (call 1, reduce=det-ticket, stream-k lds-dma)",
+          "ggml_cuda_q8_skinny: gfx90a skinny-M Q8_0 split-K path ran (call 1, reduce=atomic, stream-k lds-dma)"
+        ]
+      },
+      "classification": "within_width_nondeterminism",
+      "missing_inputs": [
+        "single_op_synthetic_tensor_no_text_prompt",
+        "cross_width_column_slice_comparison_not_in_op_receipt"
+      ],
+      "holdout_status": "op_level_control",
+      "provenance": {
+        "row_id": "c26_splitk_det_poison_tamper_receipt",
+        "commit": "ce91b69d2",
+        "artifact_ref": "repos/epyc-inference-research/data/c26-campaign-20261130/c26_splitk_det_poison_tamper_receipt.json",
+        "receipt_sha256": "e1a316abdcd732c38a531ddafb8d328e524bc8e81984c88e33f6722cd3ff18c8"
+      }
+    },
+    {
+      "replay_id": "c26_op_splitk_q8_mf3_det",
+      "title": "C26 isolated single-op q8_mf3_det (M=8 N=5120 K=6144): DET=1 vs DET=0 atomic tensor bit-diff & 0xa5/tamper controls",
+      "prompt_sha": null,
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "q8_mf3_det deterministic (DET=1, reps=10, bit_exact=10/10, hash=dc61c4435bc25ce6)",
+        "arm_b": "q8_mf3_det legacy atomic (DET=0, reps=2, bit_exact=2/2, hash=dc61c4435bc25ce6)",
+        "width_label": "M=8, N=5120, K=6144 (isolated single-op MUL_MAT)",
+        "det_bit_exact": "10/10",
+        "det_64trial_audit": null,
+        "atomic_bit_exact": "2/2",
+        "det_vs_atomic_bit_diff": {
+          "n_elems": 40960,
+          "diff_elems": 0,
+          "total_bits_diff": 0,
+          "first_diff_idx": null,
+          "first_xor_hex": "0x0",
+          "max_abs_diff": 0.0,
+          "rel_diff": 0.0,
+          "bit_identical": true
+        },
+        "poison_0xa5_bit_identical": true,
+        "planted_1bit_tamper_caught": true,
+        "within_width_variation_detected": false,
+        "cleared_by_det_ticket": true
+      },
+      "width_pair": {
+        "status": "missing_inputs",
+        "arm_narrow": null,
+        "arm_wide": "M=8 single-op tensor control",
+        "width_narrow": null,
+        "width_wide": "M=8",
+        "width_dependent_difference_detected": null,
+        "reason": "Isolated single-op poison/tamper receipt tested M=8 only (64-trial skinny audit also covered M=5,8,16 independently without cross-M column slice comparison)"
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c26",
+        "kv_type": "none",
+        "widths_evaluated": [
+          8
+        ],
+        "active_routes": [
+          "Q8_MF3"
+        ],
+        "atomic_nondeterminism_sources": [],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [],
+        "source_refs": [
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:644-655",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:902-926"
+        ],
+        "dispatch_witnesses": [
+          "ggml_cuda_q8_mf: V3 2-WG/CU 3-stage stream-K small-M Q8_0 path ran (call 1, GGML_HIP_Q8_MF=3, int8 mfma_i32_16x16x16i8, slc=0, repack=0)",
+          "ggml_cuda_q8_mf: V3 2-WG/CU 3-stage stream-K small-M Q8_0 path ran (call 1, GGML_HIP_Q8_MF=3, int8 mfma_i32_16x16x16i8, slc=0, repack=0)"
+        ]
+      },
+      "classification": "deterministic_exact_match",
+      "missing_inputs": [
+        "single_op_synthetic_tensor_no_text_prompt",
+        "cross_width_column_slice_comparison_not_in_op_receipt"
+      ],
+      "holdout_status": "op_level_control",
+      "provenance": {
+        "row_id": "c26_splitk_det_poison_tamper_receipt",
+        "commit": "ce91b69d2",
+        "artifact_ref": "repos/epyc-inference-research/data/c26-campaign-20261130/c26_splitk_det_poison_tamper_receipt.json",
+        "receipt_sha256": "e1a316abdcd732c38a531ddafb8d328e524bc8e81984c88e33f6722cd3ff18c8"
+      }
+    },
+    {
+      "replay_id": "c26_op_splitk_q8_mf6_det",
+      "title": "C26 isolated single-op q8_mf6_det (M=8 N=5120 K=6144): DET=1 vs DET=0 atomic tensor bit-diff & 0xa5/tamper controls",
+      "prompt_sha": null,
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "q8_mf6_det deterministic (DET=1, reps=10, bit_exact=10/10, hash=3f04648aa0c2f2a9)",
+        "arm_b": "q8_mf6_det legacy atomic (DET=0, reps=2, bit_exact=1/2, hash=41d3daae76a1a574)",
+        "width_label": "M=8, N=5120, K=6144 (isolated single-op MUL_MAT)",
+        "det_bit_exact": "10/10",
+        "det_64trial_audit": "0/64",
+        "atomic_bit_exact": "1/2",
+        "det_vs_atomic_bit_diff": {
+          "n_elems": 40960,
+          "diff_elems": 6397,
+          "total_bits_diff": 13530,
+          "first_diff_idx": 1,
+          "first_xor_hex": "0x60",
+          "max_abs_diff": 9.53674e-07,
+          "rel_diff": 8.65887e-08,
+          "bit_identical": false
+        },
+        "poison_0xa5_bit_identical": true,
+        "planted_1bit_tamper_caught": true,
+        "within_width_variation_detected": true,
+        "cleared_by_det_ticket": true
+      },
+      "width_pair": {
+        "status": "missing_inputs",
+        "arm_narrow": null,
+        "arm_wide": "M=8 single-op tensor control",
+        "width_narrow": null,
+        "width_wide": "M=8",
+        "width_dependent_difference_detected": null,
+        "reason": "Isolated single-op poison/tamper receipt tested M=8 only (64-trial skinny audit also covered M=5,8,16 independently without cross-M column slice comparison)"
+      },
+      "first_different_op": "MUL_MAT(Q8_0, F32) q8mf6_mul_mat [M=8, N=5120, K=6144]",
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c26",
+        "kv_type": "none",
+        "widths_evaluated": [
+          8
+        ],
+        "active_routes": [
+          "Q8_MF6_AND_Q8_PC"
+        ],
+        "atomic_nondeterminism_sources": [],
+        "deterministic_barriers_active": [
+          "GGML_HIP_Q8_MF_DET=1 q8mf6_det_epilogue agent-scope ticket barrier (mmq-q8-mf.cu:2018-2093)"
+        ],
+        "cross_width_route_transitions": [],
+        "source_refs": [
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:134-141",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2018-2093",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2212",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2259",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2626",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2801-2823",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2874",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:3029"
+        ],
+        "dispatch_witnesses": [
+          "ggml_cuda_q8ip: in-place Q8_0 stage-contiguous repack enabled (GGML_HIP_Q8_MF_INPLACE=2, MF=6)",
+          "ggml_cuda_q8ip: packed 1 Q8_0 tensors in place (31.9 MiB; last  6144x5120)",
+          "ggml_cuda_q8_mf: V5 4-WG/CU half-tile packed path ran (call 1, GGML_HIP_Q8_MF=6, P=2, slc=0, reduce=det-ticket, ggml-cuda: V5 4-WG/CU half-tile packed Q8_0 small-M kernel (GGML_HIP_Q8_MF=6))",
+          "ggml_cuda_q8ip: packed 2 Q8_0 tensors in place (63.8 MiB; last  6144x5120)",
+          "ggml_cuda_q8ip: in-place Q8_0 stage-contiguous repack enabled (GGML_HIP_Q8_MF_INPLACE=2, MF=6)",
+          "ggml_cuda_q8ip: packed 1 Q8_0 tensors in place (31.9 MiB; last  6144x5120)",
+          "ggml_cuda_q8_mf: V5 4-WG/CU half-tile packed path ran (call 1, GGML_HIP_Q8_MF=6, P=2, slc=0, reduce=atomic, ggml-cuda: V5 4-WG/CU half-tile packed Q8_0 small-M kernel (GGML_HIP_Q8_MF=6))",
+          "ggml_cuda_q8ip: packed 2 Q8_0 tensors in place (63.8 MiB; last  6144x5120)"
+        ]
+      },
+      "classification": "within_width_nondeterminism",
+      "missing_inputs": [
+        "single_op_synthetic_tensor_no_text_prompt",
+        "cross_width_column_slice_comparison_not_in_op_receipt"
+      ],
+      "holdout_status": "op_level_control",
+      "provenance": {
+        "row_id": "c26_splitk_det_poison_tamper_receipt",
+        "commit": "ce91b69d2",
+        "artifact_ref": "repos/epyc-inference-research/data/c26-campaign-20261130/c26_splitk_det_poison_tamper_receipt.json",
+        "receipt_sha256": "e1a316abdcd732c38a531ddafb8d328e524bc8e81984c88e33f6722cd3ff18c8"
+      }
+    },
+    {
+      "replay_id": "c26_op_splitk_q8_pc_det",
+      "title": "C26 isolated single-op q8_pc_det (M=8 N=5120 K=6144): DET=1 vs DET=0 atomic tensor bit-diff & 0xa5/tamper controls",
+      "prompt_sha": null,
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "q8_pc_det deterministic (DET=1, reps=10, bit_exact=10/10, hash=a755f2bf32e9dc2c)",
+        "arm_b": "q8_pc_det legacy atomic (DET=0, reps=2, bit_exact=1/2, hash=ef26df410e766129)",
+        "width_label": "M=8, N=5120, K=6144 (isolated single-op MUL_MAT)",
+        "det_bit_exact": "10/10",
+        "det_64trial_audit": null,
+        "atomic_bit_exact": "1/2",
+        "det_vs_atomic_bit_diff": {
+          "n_elems": 40960,
+          "diff_elems": 22686,
+          "total_bits_diff": 50044,
+          "first_diff_idx": 0,
+          "first_xor_hex": "0x1",
+          "max_abs_diff": 1.43051e-06,
+          "rel_diff": 1.30125e-07,
+          "bit_identical": false
+        },
+        "poison_0xa5_bit_identical": true,
+        "planted_1bit_tamper_caught": true,
+        "within_width_variation_detected": true,
+        "cleared_by_det_ticket": true
+      },
+      "width_pair": {
+        "status": "missing_inputs",
+        "arm_narrow": null,
+        "arm_wide": "M=8 single-op tensor control",
+        "width_narrow": null,
+        "width_wide": "M=8",
+        "width_dependent_difference_detected": null,
+        "reason": "Isolated single-op poison/tamper receipt tested M=8 only (64-trial skinny audit also covered M=5,8,16 independently without cross-M column slice comparison)"
+      },
+      "first_different_op": "MUL_MAT(Q8_0, F32) q8pc_mul_mat [M=8, N=5120, K=6144]",
+      "reduction_route": {
+        "device": "MI210",
+        "era": "c26",
+        "kv_type": "none",
+        "widths_evaluated": [
+          8
+        ],
+        "active_routes": [
+          "Q8_MF6_AND_Q8_PC"
+        ],
+        "atomic_nondeterminism_sources": [],
+        "deterministic_barriers_active": [
+          "GGML_HIP_Q8_MF_DET=1 q8mf6_det_epilogue agent-scope ticket barrier (mmq-q8-mf.cu:2018-2093)"
+        ],
+        "cross_width_route_transitions": [],
+        "source_refs": [
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:134-141",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2018-2093",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2212",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2259",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2626",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2801-2823",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:2874",
+          "ggml/src/ggml-cuda/mmq-q8-mf.cu:3029"
+        ],
+        "dispatch_witnesses": [
+          "ggml_cuda_q8ip: in-place Q8_0 stage-contiguous repack enabled (GGML_HIP_Q8_MF_INPLACE=2, MF=6)",
+          "ggml_cuda_q8pc: I8PC per-channel int8 requant enabled (ggml-cuda: I8PC per-output-channel int8 requant layout + q8pc_mul_mat (GGML_HIP_I8PC))",
+          "ggml_cuda_q8pc: requantized 1 Q8_0 tensors to I8PC per-channel int8 (last  6144x5120)",
+          "ggml_cuda_q8ip: packed 1 Q8_0 tensors in place (31.9 MiB; last  6144x5120)",
+          "ggml_cuda_q8ip: in-place Q8_0 stage-contiguous repack enabled (GGML_HIP_Q8_MF_INPLACE=2, MF=6)",
+          "ggml_cuda_q8pc: I8PC per-channel int8 requant enabled (ggml-cuda: I8PC per-output-channel int8 requant layout + q8pc_mul_mat (GGML_HIP_I8PC))",
+          "ggml_cuda_q8pc: requantized 1 Q8_0 tensors to I8PC per-channel int8 (last  6144x5120)",
+          "ggml_cuda_q8ip: packed 1 Q8_0 tensors in place (31.9 MiB; last  6144x5120)"
+        ]
+      },
+      "classification": "within_width_nondeterminism",
+      "missing_inputs": [
+        "single_op_synthetic_tensor_no_text_prompt",
+        "cross_width_column_slice_comparison_not_in_op_receipt"
+      ],
+      "holdout_status": "op_level_control",
+      "provenance": {
+        "row_id": "c26_splitk_det_poison_tamper_receipt",
+        "commit": "ce91b69d2",
+        "artifact_ref": "repos/epyc-inference-research/data/c26-campaign-20261130/c26_splitk_det_poison_tamper_receipt.json",
+        "receipt_sha256": "e1a316abdcd732c38a531ddafb8d328e524bc8e81984c88e33f6722cd3ff18c8"
+      }
+    },
+    {
+      "replay_id": "cpu_q38fn_54k_batch_invariance",
+      "title": "Q38FN CPU 54,329-token long-context: b1==b1rep (0.0 bitwise) vs b2/b4/b8 (max |dlogit|=2.147)",
+      "prompt_sha": "fa4e0d6bea9c47b307178094b5bd48ef325d84e3aa007e16a31aa74ac4a9dec4",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "b1 (serial width=1, 54,329-token prompt)",
+        "arm_b": "b1rep (serial width=1 repeat, 3 windows x 8 positions)",
+        "width_label": "CPU b=1 (72T, f16 KV, FA on)",
+        "aa_bitwise_equal": true,
+        "max_abs_dlogit": 0.0,
+        "within_width_variation_detected": false
+      },
+      "width_pair": {
+        "status": "evaluated",
+        "arm_narrow": "b1 (width=1)",
+        "arm_wide": "b2 / b4 / b8 (batch widths 2, 4, 8)",
+        "width_narrow": "b=1",
+        "width_wide": "b=2,4,8",
+        "max_abs_dlogit_by_mode": {
+          "b2": 2.14724,
+          "b4": 2.14724,
+          "b8": 2.14724
+        },
+        "worst_max_abs_dlogit": 2.14724,
+        "large_starts_at_batch": 2,
+        "windows": [
+          {
+            "start": 8,
+            "predicts_gen": [
+              8,
+              15
+            ],
+            "b1rep_max_abs_dlogit": 0.0,
+            "b2_max_abs_dlogit": 0.810472,
+            "b2_top1_agree": 8,
+            "b4_max_abs_dlogit": 0.822441,
+            "b8_max_abs_dlogit": 0.868764
+          },
+          {
+            "start": 28,
+            "predicts_gen": [
+              28,
+              35
+            ],
+            "b1rep_max_abs_dlogit": 0.0,
+            "b2_max_abs_dlogit": 1.7493,
+            "b2_top1_agree": 8,
+            "b4_max_abs_dlogit": 1.7493,
+            "b8_max_abs_dlogit": 1.64918
+          },
+          {
+            "start": 40,
+            "predicts_gen": [
+              40,
+              47
+            ],
+            "b1rep_max_abs_dlogit": 0.0,
+            "b2_max_abs_dlogit": 2.14724,
+            "b2_top1_agree": 7,
+            "b4_max_abs_dlogit": 2.14724,
+            "b8_max_abs_dlogit": 2.14724
+          }
+        ],
+        "width_dependent_difference_detected": true
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "CPU (EPYC Zen 5 72T)",
+        "era": "c22",
+        "kv_type": "f16",
+        "widths_evaluated": [
+          1,
+          2,
+          4,
+          8
+        ],
+        "active_routes": [
+          "CPU_MATMUL_WIDTH_ROUTE"
+        ],
+        "atomic_nondeterminism_sources": [],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "CPU width 1 vs 8: generic-vecdot (n=1) -> batched matmul/IQK tile (n>=8)"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cpu/ggml-cpu.c:620",
+          "ggml/src/ggml-cpu/ggml-cpu.c:754"
+        ],
+        "dispatch_witnesses": []
+      },
+      "classification": "width_dependent_route_difference",
+      "missing_inputs": [
+        "cb_eval_node_hash_trace"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "ak-q38fn-batch-invariance-cpu-20261124",
+        "commit": "9e8dc418d",
+        "artifact_ref": "out/RESULT.json",
+        "receipt_sha256": "abfdfbe7c9339d8d0a0aecfda36a0826286fbe4a03c6c4f35e174f8595c1b24a"
+      }
+    },
+    {
+      "replay_id": "cpu_q38fn_spec_id_noise_np1_width_diff",
+      "title": "Q38FN CPU np=1: fixed-width NS1-NS2 (0/64) & M1-M2 (0/64) vs cross-width NS1-M1 (36/64)",
+      "prompt_sha": "438288dccabd75b7b347b323b7455e0e2f3557b2baf704d23d3d5d4f36de6e44",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "NS1-NS2 (width=1, np=1: 0/64)",
+        "arm_b": "M1-M2 (MTP verify, np=1: 0/64)",
+        "width_label": "CPU np=1 (both fixed-width arms deterministic)",
+        "ns1_vs_ns2": {
+          "n_prompts": 64,
+          "n_diverged": 0,
+          "div_rate": 0.0
+        },
+        "m1_vs_m2": {
+          "n_prompts": 64,
+          "n_diverged": 0,
+          "div_rate": 0.0
+        },
+        "within_width_variation_detected": false
+      },
+      "width_pair": {
+        "status": "evaluated",
+        "arm_narrow": "NS1 (nospec width=1, np=1)",
+        "arm_wide": "M1 (MTP verify width=1..5, np=1)",
+        "width_narrow": "n=1",
+        "width_wide": "M=1..5 (MTP)",
+        "n_prompts": 64,
+        "n_diverged": 36,
+        "div_rate": 0.5625,
+        "width_dependent_difference_detected": true
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "CPU (EPYC Zen 5)",
+        "era": "c19",
+        "kv_type": "f16",
+        "widths_evaluated": [
+          1,
+          5
+        ],
+        "active_routes": [
+          "CPU_MATMUL_WIDTH_ROUTE"
+        ],
+        "atomic_nondeterminism_sources": [],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "CPU width 1 vs 5: generic-vecdot (n=1) -> batched matmul/IQK tile (n>=5)"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cpu/ggml-cpu.c:620",
+          "ggml/src/ggml-cpu/ggml-cpu.c:754"
+        ],
+        "dispatch_witnesses": []
+      },
+      "classification": "width_dependent_route_difference",
+      "missing_inputs": [
+        "cb_eval_node_hash_trace"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "ak-spec-id-noise-q38fn-cpu-20261123-r2",
+        "commit": "a6a32c135",
+        "artifact_ref": "out/RESULT.json",
+        "receipt_sha256": "2776afefe0e27db178acd858267cd384230f0e750a00ffa79b8daf19f9bf140f"
+      }
+    },
+    {
+      "replay_id": "cpu_q38fn_spec_id_noise_np4_concurrent",
+      "title": "Q38FN CPU np=4 concurrent: M4a-M4b repeat (35/64) & M1-M4a cross-np (41/64)",
+      "prompt_sha": "438288dccabd75b7b347b323b7455e0e2f3557b2baf704d23d3d5d4f36de6e44",
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "M4a (MTP verify, np=4 concurrent)",
+        "arm_b": "M4b (MTP verify, np=4 concurrent fresh launch)",
+        "width_label": "CPU np=4 concurrent unified KV",
+        "n_prompts": 64,
+        "n_diverged": 35,
+        "div_rate": 0.5469,
+        "within_width_variation_detected": true
+      },
+      "width_pair": {
+        "status": "evaluated",
+        "arm_narrow": "M1 (MTP, np=1)",
+        "arm_wide": "M4a (MTP, np=4)",
+        "width_narrow": "np=1",
+        "width_wide": "np=4",
+        "n_prompts": 64,
+        "n_diverged": 41,
+        "div_rate": 0.6406,
+        "width_dependent_difference_detected": true
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "CPU (EPYC Zen 5)",
+        "era": "c19",
+        "kv_type": "f16",
+        "widths_evaluated": [
+          1,
+          4
+        ],
+        "active_routes": [
+          "CPU_MATMUL_WIDTH_ROUTE",
+          "CPU_CONCURRENT_KV_LAYOUT"
+        ],
+        "atomic_nondeterminism_sources": [],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "CPU width 1 vs 4: generic-vecdot (n=1) -> batched matmul/IQK tile (n>=4)"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cpu/ggml-cpu.c:620",
+          "ggml/src/ggml-cpu/ggml-cpu.c:754",
+          "src/llama-kv-cache.cpp:916",
+          "src/llama-kv-cache.cpp:1322"
+        ],
+        "dispatch_witnesses": []
+      },
+      "classification": "within_width_plus_cross_width_confounded",
+      "missing_inputs": [
+        "cb_eval_node_hash_trace",
+        "per_slot_kv_cell_hole_dump_not_retained"
+      ],
+      "holdout_status": "primary_diagnostic",
+      "provenance": {
+        "row_id": "ak-spec-id-noise-q38fn-cpu-20261123-r2",
+        "commit": "a6a32c135",
+        "artifact_ref": "out/RESULT.json",
+        "receipt_sha256": "2776afefe0e27db178acd858267cd384230f0e750a00ffa79b8daf19f9bf140f"
+      }
+    },
+    {
+      "replay_id": "cpu_ch31_node13_route0_cb_eval",
+      "title": "CH-31-DEF1 CPU cb_eval route=0 (seqs=1 vs seqs=4): first_different_op localized to node_13",
+      "prompt_sha": null,
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "solo_r0 (seqs=1, route=0)",
+        "arm_b": "solo_r4 (seqs=1, route=4)",
+        "width_label": "CPU seqs=1 (Qwen3.5-0.8B Q8_0, 24T)",
+        "n_nodes_differing": 0,
+        "max_abs_dlogit": 0.0,
+        "within_width_variation_detected": false
+      },
+      "width_pair": {
+        "status": "evaluated",
+        "arm_narrow": "solo_r0 (seqs=1, route=0)",
+        "arm_wide": "batch_{0..3}_r0 (seqs=4, default width-switched route=0, 16 rows)",
+        "width_narrow": "seqs=1",
+        "width_wide": "seqs=4",
+        "n_batch_rows": 16,
+        "first_different_nodes_observed": [
+          "node_13"
+        ],
+        "max_abs_dlogit": 0.2584,
+        "width_dependent_difference_detected": true
+      },
+      "first_different_op": "node_13 (MUL_MAT blk.0.attn_qkv.weight q8_0 ne=1024,6144,1,1)",
+      "reduction_route": {
+        "device": "CPU (EPYC Zen 5 24T)",
+        "era": "c5",
+        "kv_type": "f16",
+        "widths_evaluated": [
+          1,
+          4
+        ],
+        "active_routes": [
+          "CPU_MATMUL_WIDTH_ROUTE"
+        ],
+        "atomic_nondeterminism_sources": [],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "CPU width 1 vs 4: generic-vecdot (n=1) -> batched matmul/IQK tile (n>=4)"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cpu/ggml-cpu.c:620",
+          "ggml/src/ggml-cpu/ggml-cpu.c:754"
+        ],
+        "dispatch_witnesses": [
+          "ch31 node_13 route=generic-vecdot rowexact_n=0 (default width switch)"
+        ]
+      },
+      "classification": "width_dependent_route_difference",
+      "missing_inputs": [
+        "rowexact_prompt_text_bytes_not_exported_in_receipt"
+      ],
+      "holdout_status": "cb_eval_reference_control",
+      "provenance": {
+        "row_id": "akx-ch31-node13-route-cap4096-r2-20261104",
+        "commit": "c72ec82f5",
+        "artifact_ref": "RESULT.json",
+        "receipt_sha256": "26e30ae10abe7d81dc0dab51e166c5911e8114090761d1ed127f2e310ca736dc"
+      }
+    },
+    {
+      "replay_id": "cpu_ch31_node13_route4_pinned_cb_eval",
+      "title": "CH-31-DEF1 CPU cb_eval route=4 pinned (seqs=1 vs seqs=4): 0/1127 nodes differ, 0.0 dlogit",
+      "prompt_sha": null,
+      "repeat_pair": {
+        "status": "evaluated",
+        "arm_a": "solo_r0 (seqs=1, route=0)",
+        "arm_b": "solo_r4 (seqs=1, route=4)",
+        "width_label": "CPU seqs=1 (Qwen3.5-0.8B Q8_0, 24T)",
+        "n_nodes_differing": 0,
+        "max_abs_dlogit": 0.0,
+        "within_width_variation_detected": false
+      },
+      "width_pair": {
+        "status": "evaluated",
+        "arm_narrow": "solo_r4 (seqs=1, route=4)",
+        "arm_wide": "batch_{0..3}_r4 (seqs=4, pinned rowexact route=4, 16 rows)",
+        "width_narrow": "seqs=1",
+        "width_wide": "seqs=4",
+        "n_batch_rows": 16,
+        "n_nodes_differing": 0,
+        "max_abs_dlogit": 0.0,
+        "width_dependent_difference_detected": false
+      },
+      "first_different_op": null,
+      "reduction_route": {
+        "device": "CPU (EPYC Zen 5 24T)",
+        "era": "c5",
+        "kv_type": "f16",
+        "widths_evaluated": [
+          1,
+          4
+        ],
+        "active_routes": [
+          "CPU_MATMUL_WIDTH_ROUTE"
+        ],
+        "atomic_nondeterminism_sources": [],
+        "deterministic_barriers_active": [],
+        "cross_width_route_transitions": [
+          "CPU width 1 vs 4: generic-vecdot (n=1) -> batched matmul/IQK tile (n>=4)"
+        ],
+        "source_refs": [
+          "ggml/src/ggml-cpu/ggml-cpu.c:620",
+          "ggml/src/ggml-cpu/ggml-cpu.c:754"
+        ],
+        "dispatch_witnesses": [
+          "ch31 node_13 route=generic-vecdot rowexact_n=4 (pinned invariant route)"
+        ]
+      },
+      "classification": "deterministic_exact_match",
+      "missing_inputs": [
+        "rowexact_prompt_text_bytes_not_exported_in_receipt"
+      ],
+      "holdout_status": "cb_eval_reference_control",
+      "provenance": {
+        "row_id": "akx-ch31-node13-route-cap4096-r2-20261104",
+        "commit": "c72ec82f5",
+        "artifact_ref": "RESULT.json",
+        "receipt_sha256": "26e30ae10abe7d81dc0dab51e166c5911e8114090761d1ed127f2e310ca736dc"
+      }
+    }
+  ]
+}
