@@ -1,0 +1,1943 @@
+diff --git a/orchestration/repl_memory/hybrid_router.py b/orchestration/repl_memory/hybrid_router.py
+index 1d788ab3..f1c6d2bd 100644
+--- a/orchestration/repl_memory/hybrid_router.py
++++ b/orchestration/repl_memory/hybrid_router.py
+@@ -303,6 +303,24 @@ class HybridRouter:
+                 emit_uncertainty_shadow(self.last_decision_meta)
+         except Exception:
+             logger.debug("URE-1 uncertainty shadow hook failed", exc_info=True)
++        try:
++            from src.features import features as _features
++            if _features().cache_affinity_session_stickiness:
++                self._merge_decision_meta(
++                    {
++                        "cache_affinity_bonus": round(
++                            float(getattr(top[0], "cache_affinity", 0.0)), 6
++                        ) if top else 0.0,
++                        "cold_reprefill_tokens": int(
++                            getattr(top[0], "cold_reprefill_tokens", 0)
++                        ) if top else 0,
++                        "cache_affinity_server_key": str(
++                            getattr(top[0], "cache_affinity_server_key", "")
++                        ) if top else "",
++                    }
++                )
++        except Exception:
++            logger.debug("TD-33 cache affinity meta hook failed", exc_info=True)
+         try:
+             from src.features import features as _features
+             if _features().ure_uncertainty_escalation:
+@@ -314,6 +332,33 @@ class HybridRouter:
+         except Exception:
+             logger.debug("URE-1 uncertainty escalation shadow hook failed", exc_info=True)
+ 
++    def apply_session_stickiness(
++        self,
++        stickiness_state: Any,
++        candidate_role: str,
++        *,
++        quality_gap: float = 0.0,
++        prompt_tokens: int = 0,
++        server_urls: Optional[Dict[str, str]] = None,
++        candidate_slot_id: int = 0,
++    ) -> Any:
++        """Apply TD-33 session-stickiness hysteresis using retriever config knobs."""
++        from src.routing.cache_affinity import evaluate_session_stickiness
++
++        cfg = getattr(self.retriever, "config", None)
++        return evaluate_session_stickiness(
++            stickiness_state,
++            candidate_role,
++            quality_gap=quality_gap,
++            prompt_tokens=prompt_tokens,
++            server_urls=server_urls or getattr(self.retriever, "_server_urls", None),
++            candidate_slot_id=candidate_slot_id,
++            escalation_threshold=float(getattr(cfg, "stickiness_escalation_threshold", 0.15)),
++            cache_affinity_weight=float(getattr(cfg, "cache_affinity_weight", 0.0)),
++            cold_reprefill_penalty_weight=float(getattr(cfg, "cold_reprefill_penalty_weight", 0.0)),
++            reference_tokens=int(getattr(cfg, "cold_reprefill_reference_tokens", 8192)),
++        )
++
+     def _get_adaptive_graph_weight(self) -> float:
+         """Compute adaptive blend weight based on episodic store size.
+ 
+diff --git a/orchestration/repl_memory/retrieval_config.py b/orchestration/repl_memory/retrieval_config.py
+index d50f52ed..369217fc 100644
+--- a/orchestration/repl_memory/retrieval_config.py
++++ b/orchestration/repl_memory/retrieval_config.py
+@@ -52,7 +52,9 @@ class RetrievalResult:
+     failure_penalty: float = 0.0  # Risk score from failure graph (0-1)
+     hypothesis_confidence: float = 1.0  # Confidence from hypothesis graph (0-1)
+     adjusted_score: float = 0.0  # Final score after graph adjustments
+-    cache_affinity: float = 0.0  # Bonus for warm KV cache on same role (0-0.15)
++    cache_affinity: float = 0.0  # Bonus for warm KV cache on physical (server_url, slot_id) (0.0 when disabled/weight=0)
++    cold_reprefill_tokens: int = 0  # Estimated cold re-prefill tokens if switched off warm (server_url, slot_id)
++    cache_affinity_server_key: str = ""  # Canonical "server_url#slot_id" affinity key
+     warnings: List[str] = field(default_factory=list)  # Low-confidence warnings
+ 
+ 
+@@ -105,6 +107,17 @@ class RetrievalConfig:
+     warm_probability_miss: float = field(default_factory=lambda: _retr_cfg().warm_probability_miss)
+     warm_cost_fallback_s: float = field(default_factory=lambda: _retr_cfg().warm_cost_fallback_s)
+     cold_cost_fallback_s: float = field(default_factory=lambda: _retr_cfg().cold_cost_fallback_s)
++    # TD-33 physical (server_url, slot_id) cache-affinity + stickiness (reward weights default 0.0)
++    cache_affinity_weight: float = field(default_factory=lambda: _retr_cfg().cache_affinity_weight)
++    cold_reprefill_penalty_weight: float = field(
++        default_factory=lambda: _retr_cfg().cold_reprefill_penalty_weight
++    )
++    stickiness_escalation_threshold: float = field(
++        default_factory=lambda: _retr_cfg().stickiness_escalation_threshold
++    )
++    cold_reprefill_reference_tokens: int = field(
++        default_factory=lambda: _retr_cfg().cold_reprefill_reference_tokens
++    )
+ 
+ 
+ @dataclass
+diff --git a/orchestration/repl_memory/retriever.py b/orchestration/repl_memory/retriever.py
+index f12b83a9..52c58cdc 100644
+--- a/orchestration/repl_memory/retriever.py
++++ b/orchestration/repl_memory/retriever.py
+@@ -99,6 +99,9 @@ class TwoPhaseRetriever:
+         self.config = config or RetrievalConfig()
+         self._state_lock = threading.RLock()
+         self._last_role_used: Optional[str] = None
++        self._last_server_slot: Optional[Any] = None  # ServerSlotKey when TD-33 active
++        self._last_prefix_tokens: int = 0
++        self._server_urls: Optional[Dict[str, str]] = None
+         self._risk_budget_stats: Dict[str, int] = {"events": 0, "abstains": 0}
+ 
+     def _extract_role_from_memory(self, memory: MemoryEntry) -> str:
+@@ -113,13 +116,72 @@ class TwoPhaseRetriever:
+             first = first.split(":", 1)[0]
+         return first
+ 
++    def _resolve_memory_server_slot(self, memory: MemoryEntry) -> Any:
++        """Resolve physical (server_url, slot_id) for a candidate memory."""
++        from src.routing.cache_affinity import ServerSlotKey, resolve_server_slot
++
++        context = memory.context or {}
++        slot_id = int(context.get("slot_id", 0) or 0)
++        explicit_url = str(context.get("server_url", "") or "").strip()
++        if explicit_url:
++            return ServerSlotKey(server_url=explicit_url, slot_id=slot_id)
++        role = self._extract_role_from_memory(memory)
++        return resolve_server_slot(role, server_urls=self._server_urls, slot_id=slot_id)
++
++    def _score_memory_cache_affinity(self, memory: MemoryEntry) -> Tuple[float, float, int, str]:
++        """Return (net_adj, bonus, cold_reprefill_tokens, server_key) for TD-33.
++
++        Inert (0.0, 0.0, 0, "") when ``cache_affinity_session_stickiness`` is False.
++        """
++        from src.routing.cache_affinity import (
++            cache_affinity_stickiness_enabled,
++            score_server_slot_affinity,
++        )
++
++        if not cache_affinity_stickiness_enabled():
++            return 0.0, 0.0, 0, ""
++
++        context = memory.context or {}
++        cand_key = self._resolve_memory_server_slot(memory)
++        with self._state_lock:
++            warm_key = self._last_server_slot
++            default_prompt_tokens = self._last_prefix_tokens
++        prompt_tokens = int(context.get("prompt_tokens", default_prompt_tokens) or default_prompt_tokens)
++        est = score_server_slot_affinity(
++            cand_key,
++            warm_key=warm_key,
++            prompt_tokens=prompt_tokens,
++            cache_affinity_weight=float(getattr(self.config, "cache_affinity_weight", 0.0)),
++            cold_reprefill_penalty_weight=float(
++                getattr(self.config, "cold_reprefill_penalty_weight", 0.0)
++            ),
++            reference_tokens=int(getattr(self.config, "cold_reprefill_reference_tokens", 8192)),
++            enabled=True,
++        )
++        return (
++            est.net_affinity_adjustment,
++            est.cache_affinity_bonus,
++            est.cold_reprefill_tokens,
++            est.server_key,
++        )
++
+     def _estimate_cost_components(self, memory: MemoryEntry) -> Tuple[float, float, float]:
+         """Estimate (p_warm, warm_cost_s, cold_cost_s) for an action."""
++        from src.routing.cache_affinity import cache_affinity_stickiness_enabled
++
+         context = memory.context or {}
+         role = self._extract_role_from_memory(memory)
+         with self._state_lock:
+             last_role = self._last_role_used
+-        if role and last_role and role == last_role:
++            last_slot = self._last_server_slot
++
++        if cache_affinity_stickiness_enabled() and last_slot is not None:
++            cand_slot = self._resolve_memory_server_slot(memory)
++            is_warm = cand_slot == last_slot
++        else:
++            is_warm = bool(role and last_role and role == last_role)
++
++        if is_warm:
+             p_warm = self.config.warm_probability_hit
+         else:
+             p_warm = self.config.warm_probability_miss
+@@ -325,6 +387,10 @@ class TwoPhaseRetriever:
+                 pref_perf=pref_perf,
+                 pref_cost=pref_cost,
+             )
++            aff_adj, aff_bonus, cold_tokens, aff_server_key = self._score_memory_cache_affinity(
++                memory
++            )
++            selection = selection + aff_adj
+ 
+             results.append(
+                 RetrievalResult(
+@@ -347,6 +413,9 @@ class TwoPhaseRetriever:
+                     routing_perf_term=perf_term,
+                     routing_cost_term=cost_term,
+                     routing_preference_active=pref_active or cost_tau != 1.0,
++                    cache_affinity=aff_bonus,
++                    cold_reprefill_tokens=cold_tokens,
++                    cache_affinity_server_key=aff_server_key,
+                 )
+             )
+ 
+@@ -379,14 +448,46 @@ class TwoPhaseRetriever:
+ 
+         return None
+ 
+-    def update_last_role(self, role: str) -> None:
+-        """Update the last-used role for cache affinity tracking.
+-
+-        Call this after each routing decision to enable Phase 2.5
+-        cache affinity bonus on the next retrieval.
+-        """
++    def update_last_role(
++        self,
++        role: str,
++        *,
++        server_url: Optional[str] = None,
++        slot_id: int = 0,
++        prefix_tokens: int = 0,
++    ) -> None:
++        """Update the last-used role (and physical server/slot when TD-33 active)."""
+         with self._state_lock:
+             self._last_role_used = role
++            from src.routing.cache_affinity import (
++                ServerSlotKey,
++                cache_affinity_stickiness_enabled,
++                resolve_server_slot,
++            )
++
++            if cache_affinity_stickiness_enabled():
++                if server_url:
++                    self._last_server_slot = ServerSlotKey(server_url=server_url, slot_id=slot_id)
++                elif role:
++                    self._last_server_slot = resolve_server_slot(
++                        role, server_urls=self._server_urls, slot_id=slot_id
++                    )
++                if prefix_tokens > 0:
++                    self._last_prefix_tokens = int(prefix_tokens)
++
++    def update_last_server_slot(
++        self,
++        server_url: str,
++        slot_id: int = 0,
++        prefix_tokens: int = 0,
++    ) -> None:
++        """Explicitly update the physical ``(server_url, slot_id)`` KV cache anchor."""
++        from src.routing.cache_affinity import ServerSlotKey
++
++        with self._state_lock:
++            self._last_server_slot = ServerSlotKey(server_url=server_url, slot_id=slot_id)
++            if prefix_tokens >= 0:
++                self._last_prefix_tokens = int(prefix_tokens)
+ 
+     def should_use_learned(
+         self,
+@@ -825,6 +926,10 @@ class GraphEnhancedRetriever(TwoPhaseRetriever):
+                 pref_perf=pref_perf,
+                 pref_cost=pref_cost,
+             )
++            aff_adj, aff_bonus, cold_tokens, aff_server_key = self._score_memory_cache_affinity(
++                memory
++            )
++            selection = selection + aff_adj
+             # Calculate adjusted score
+             adjusted_score = selection * (1 - failure_penalty) * hypothesis_confidence
+ 
+@@ -849,6 +954,9 @@ class GraphEnhancedRetriever(TwoPhaseRetriever):
+                     failure_penalty=failure_penalty,
+                     hypothesis_confidence=hypothesis_confidence,
+                     adjusted_score=adjusted_score,
++                    cache_affinity=aff_bonus,
++                    cold_reprefill_tokens=cold_tokens,
++                    cache_affinity_server_key=aff_server_key,
+                     warnings=warnings,
+                 )
+             )
+diff --git a/orchestration/runtime_flags.spec.yaml b/orchestration/runtime_flags.spec.yaml
+index 62da0d79..61f07d65 100644
+--- a/orchestration/runtime_flags.spec.yaml
++++ b/orchestration/runtime_flags.spec.yaml
+@@ -59,6 +59,7 @@ flags:
+   batch_edit_mode: baseline
+   binding_routing: baseline
+   broker_v6_kernel_floor: baseline
++  cache_affinity_session_stickiness: baseline
+   caching: baseline
+   cascading_tool_policy: baseline
+   chat_finish_reason: baseline
+diff --git a/scripts/benchmark/codemode_ab/eval_cm5_handles.py b/scripts/benchmark/codemode_ab/eval_cm5_handles.py
+new file mode 100644
+index 00000000..966b8bfd
+--- /dev/null
++++ b/scripts/benchmark/codemode_ab/eval_cm5_handles.py
+@@ -0,0 +1,237 @@
++"""Deterministic offline evaluation for CM-5 handle persistence and handle-vs-peek savings.
++
++Proves without inference:
++1. Handles survive a real ``SQLiteSessionStore`` checkpoint save -> reload -> branch fork ->
++   ``REPLEnvironment.restore()`` cycle (with 256 KiB per-value / 1 MiB total caps and
++   failed-cell rollback isolation).
++2. Token/character savings of handle-reference (``store`` / ``load`` / ``handles``) vs
++   repeated ``peek`` re-reads across representative multi-turn large-output payloads.
++"""
++
++from __future__ import annotations
++
++import json
++import math
++import tempfile
++from dataclasses import asdict, dataclass
++from pathlib import Path
++from typing import Any
++
++from src.features import reset_features
++from src.repl_environment.codemode_tools import (
++    ENV_HANDLES,
++    MAX_TOTAL_BYTES,
++    MAX_VALUE_BYTES,
++    HandleStore,
++)
++from src.repl_environment.environment import REPLEnvironment
++from src.session.models import Session
++from src.session.persister import SessionPersister
++from src.session.protocol import normalize_checkpoint_for_repl_restore
++from src.session.sqlite_store import SQLiteSessionStore
++
++
++@dataclass(frozen=True)
++class PayloadEvalRow:
++    name: str
++    payload_bytes: int
++    reread_turns: int
++    peek_chars: int
++    handle_chars: int
++    chars_saved: int
++    char_savings_pct: float
++    peek_est_tokens: int
++    handle_est_tokens: int
++    tokens_saved: int
++    token_savings_pct: float
++
++
++def _est_tokens(chars: int) -> int:
++    # Standard 4-chars-per-token deterministic estimator matching rough prompt accounting.
++    return max(1, int(math.ceil(max(0, chars) / 4.0)))
++
++
++def evaluate_handle_vs_peek_savings(
++    payload_specs: list[tuple[str, int, int]] | None = None,
++) -> dict[str, Any]:
++    """Compare prompt-injected character/token cost of ``peek`` re-reads vs ``store``/``load`` handles.
++
++    Args:
++        payload_specs: Optional list of ``(name, payload_bytes, reread_turns)`` tuples.
++            All payloads stay within the CM-5 per-value cap (256 KiB).
++    """
++    specs = payload_specs or [
++        ("grep_scan_4k", 4 * 1024, 3),
++        ("ast_index_16k", 16 * 1024, 4),
++        ("log_bundle_48k", 48 * 1024, 4),
++        ("trace_dump_96k", 96 * 1024, 5),
++        ("corpus_slice_180k", 180 * 1024, 5),
++    ]
++
++    hs = HandleStore()
++    rows: list[PayloadEvalRow] = []
++    for name, target_bytes, reread_turns in specs:
++        hs.begin_cell()
++        # Construct deterministic JSON object slightly under target_bytes.
++        pad_len = max(64, target_bytes - 64)
++        payload = {"name": name, "items": ["x" * pad_len]}
++        handle_ref = hs.store(name, payload)
++        hs.commit()
++
++        raw_json = hs.snapshot()[name]
++        payload_chars = len(raw_json)
++        assert len(raw_json.encode("utf-8")) <= MAX_VALUE_BYTES
++
++        # Baseline (peek re-read): each turn re-reading the chunk surfaces payload_chars
++        # in the REPL observation fed back into the model prompt.
++        peek_call_overhead = len(f"print(peek(0, {payload_chars}))")
++        peek_chars = reread_turns * (payload_chars + peek_call_overhead)
++
++        # Handle reference: turn 1 prints the compact handle reference + handle catalog size;
++        # subsequent turns pass the handle name / load() inside code without echoing payload bytes.
++        catalog_line = json.dumps({name: len(raw_json.encode("utf-8"))})
++        per_ref_chars = len(handle_ref) + len(f"load({handle_ref!r})")
++        handle_chars = len(handle_ref) + len(catalog_line) + max(0, reread_turns - 1) * per_ref_chars
++
++        chars_saved = max(0, peek_chars - handle_chars)
++        peek_toks = _est_tokens(peek_chars)
++        handle_toks = _est_tokens(handle_chars)
++        toks_saved = max(0, peek_toks - handle_toks)
++
++        rows.append(
++            PayloadEvalRow(
++                name=name,
++                payload_bytes=len(raw_json.encode("utf-8")),
++                reread_turns=reread_turns,
++                peek_chars=peek_chars,
++                handle_chars=handle_chars,
++                chars_saved=chars_saved,
++                char_savings_pct=round(100.0 * chars_saved / max(1, peek_chars), 6),
++                peek_est_tokens=peek_toks,
++                handle_est_tokens=handle_toks,
++                tokens_saved=toks_saved,
++                token_savings_pct=round(100.0 * toks_saved / max(1, peek_toks), 6),
++            )
++        )
++
++    total_peek_chars = sum(r.peek_chars for r in rows)
++    total_handle_chars = sum(r.handle_chars for r in rows)
++    total_chars_saved = sum(r.chars_saved for r in rows)
++    total_peek_tokens = sum(r.peek_est_tokens for r in rows)
++    total_handle_tokens = sum(r.handle_est_tokens for r in rows)
++    total_tokens_saved = sum(r.tokens_saved for r in rows)
++
++    return {
++        "max_value_bytes": MAX_VALUE_BYTES,
++        "max_total_bytes": MAX_TOTAL_BYTES,
++        "scenario_count": len(rows),
++        "total_peek_chars": total_peek_chars,
++        "total_handle_chars": total_handle_chars,
++        "total_chars_saved": total_chars_saved,
++        "char_savings_pct": round(100.0 * total_chars_saved / max(1, total_peek_chars), 6),
++        "total_peek_est_tokens": total_peek_tokens,
++        "total_handle_est_tokens": total_handle_tokens,
++        "total_tokens_saved": total_tokens_saved,
++        "token_savings_pct": round(100.0 * total_tokens_saved / max(1, total_peek_tokens), 6),
++        "rows": [asdict(r) for r in rows],
++    }
++
++
++def verify_sqlite_branch_checkpoint_roundtrip(work_dir: Path | None = None) -> dict[str, Any]:
++    """Exercise real SQLiteSessionStore save -> reload -> branch fork -> REPL restore."""
++    import os
++
++    prev_handles = os.environ.get(ENV_HANDLES)
++    prev_replay = os.environ.get("ORCHESTRATOR_REPLAY_RECORDING")
++    os.environ[ENV_HANDLES] = "1"
++    os.environ["ORCHESTRATOR_REPLAY_RECORDING"] = "0"
++    reset_features()
++    tmp_ctx = tempfile.TemporaryDirectory() if work_dir is None else None
++    root = Path(tmp_ctx.name) if tmp_ctx is not None else Path(work_dir)
++    try:
++        db_path = root / "sessions.db"
++        emb_path = root / "session_embeddings.npy"
++        store1 = SQLiteSessionStore(db_path=db_path, embeddings_path=emb_path)
++        session = Session.create(name="cm5-branch-eval", project="eval")
++        store1.create_session(session)
++        persister = SessionPersister(store1, session.id)
++
++        repl = REPLEnvironment(context="cm5 evaluation context")
++        r1 = repl.execute(
++            "h1 = store('scan_a', {'rows': list(range(500)), 'tag': 'v1'})\n"
++            "h2 = store('scan_b', {'summary': 'ok', 'n': 42})"
++        )
++        assert not r1.error, f"unexpected cell error: {r1.error}"
++        # Failing cell must roll back its handle mutation.
++        r2 = repl.execute("store('rolled_back', {'bad': True})\nraise RuntimeError('boom')")
++        assert r2.error is not None
++        assert "rolled_back" not in repl._handle_store.handles()
++
++        cp = persister.save_checkpoint(repl, trigger="explicit")
++        assert cp.handle_store is not None
++        assert set(cp.handle_store) == {"scan_a", "scan_b"}
++        store1.close()
++
++        # Re-open a fresh SQLiteSessionStore and branch via fork_task_id + build_resume_context.
++        store2 = SQLiteSessionStore(db_path=db_path, embeddings_path=emb_path)
++        resume_ctx = store2.build_resume_context(session.id)
++        assert resume_ctx is not None and resume_ctx.checkpoint is not None
++        forked_task_id = resume_ctx.session.fork_task_id()
++        store2.update_session(resume_ctx.session)
++
++        payload, diag = normalize_checkpoint_for_repl_restore(resume_ctx.checkpoint.to_dict())
++        assert "handle_store" in payload
++
++        branch_a = REPLEnvironment(context="cm5 evaluation context", task_id=forked_task_id)
++        branch_a.restore(payload)
++        branch_b = REPLEnvironment(context="cm5 evaluation context", task_id=f"{session.id}__b2")
++        branch_b.restore(payload)
++
++        out_a = branch_a.execute("print(len(load('handle:scan_a')['rows']), load('scan_b')['n'])")
++        assert not out_a.error and out_a.output.strip() == "500 42"
++
++        # Mutate branch_a and fail a cell in branch_a; verify branch_b and SQLite stay clean.
++        branch_a.execute("store('scan_b', {'summary': 'branch_a_only', 'n': 99})")
++        branch_a.execute("store('failed_branch_write', 1)\n1/0")
++        assert branch_b._handle_store.load("scan_b") == {"summary": "ok", "n": 42}
++        assert "failed_branch_write" not in branch_a._handle_store.handles()
++
++        reloaded_cp = store2.get_latest_checkpoint(session.id)
++        assert reloaded_cp is not None and reloaded_cp.handle_store is not None
++        assert json.loads(reloaded_cp.handle_store["scan_b"]) == {"summary": "ok", "n": 42}
++        store2.close()
++
++        return {
++            "sqlite_roundtrip_ok": True,
++            "branch_fork_isolation_ok": True,
++            "failed_cell_rollback_ok": True,
++            "restored_handle_keys": sorted(payload["handle_store"].keys()),
++            "protocol_compat_mode": diag["compat_mode"],
++            "forked_task_id": forked_task_id,
++        }
++    finally:
++        if tmp_ctx is not None:
++            tmp_ctx.cleanup()
++        if prev_handles is None:
++            os.environ.pop(ENV_HANDLES, None)
++        else:
++            os.environ[ENV_HANDLES] = prev_handles
++        if prev_replay is None:
++            os.environ.pop("ORCHESTRATOR_REPLAY_RECORDING", None)
++        else:
++            os.environ["ORCHESTRATOR_REPLAY_RECORDING"] = prev_replay
++        reset_features()
++
++
++def run_cm5_offline_eval() -> dict[str, Any]:
++    """Run both SQLite branch-checkpoint round-trip and handle-vs-peek savings eval."""
++    roundtrip = verify_sqlite_branch_checkpoint_roundtrip()
++    savings = evaluate_handle_vs_peek_savings()
++    return {
++        "roundtrip": roundtrip,
++        "handle_vs_peek": savings,
++    }
++
++
++if __name__ == "__main__":
++    print(json.dumps(run_cm5_offline_eval(), indent=2, sort_keys=True))
+diff --git a/src/api/routes/chat_pipeline/repl_executor.py b/src/api/routes/chat_pipeline/repl_executor.py
+index 9e58dce6..0c83583e 100644
+--- a/src/api/routes/chat_pipeline/repl_executor.py
++++ b/src/api/routes/chat_pipeline/repl_executor.py
+@@ -727,6 +727,13 @@ async def _execute_repl_body(
+         # it, so a preamble placed only there never reached the model.
+         root_prompt = f"{root_prompt}\n\n{_schema_preamble}"
+ 
++    _cache_affinity_bonus = 0.0
++    if _get_features().cache_affinity_session_stickiness:
++        _router = getattr(state, "hybrid_router", None)
++        _meta = getattr(_router, "last_decision_meta", None) if _router is not None else None
++        if isinstance(_meta, dict):
++            _cache_affinity_bonus = float(_meta.get("cache_affinity_bonus", 0.0) or 0.0)
++
+     task_state = TaskState(
+         task_id=task_id,
+         prompt=root_prompt,
+@@ -739,6 +746,7 @@ async def _execute_repl_body(
+         tool_required=routing.tool_required,
+         tool_hint=routing.tool_hint,
+         difficulty_band=routing.difficulty_band,
++        cache_affinity_bonus=_cache_affinity_bonus,
+     )
+     # UFH14-B1 F2: wall-time forced-answer point (None unless repl_answer_force
+     # is on and the request has a deadline).
+@@ -1083,6 +1091,12 @@ async def _execute_repl_body(
+             session = session_store.get_session(session_id)
+             if session:
+                 repl_checkpoint = repl.checkpoint()
++                raw_handle_store = repl_checkpoint.get("handle_store")
++                handle_store = (
++                    {str(k): str(v) for k, v in raw_handle_store.items()}
++                    if isinstance(raw_handle_store, dict)
++                    else None
++                )
+                 checkpoint = Checkpoint(
+                     id=str(uuid.uuid4()),
+                     session_id=session_id,
+@@ -1099,6 +1113,7 @@ async def _execute_repl_body(
+                     skipped_user_globals=repl_checkpoint.get("skipped_user_globals", []),
+                     code_log=list(repl_checkpoint.get("code_log", []) or []),
+                     code_log_metrics=dict(repl_checkpoint.get("code_log_metrics", {}) or {}),
++                    handle_store=handle_store,
+                     protocol_version=1,
+                 )
+                 if session_lease is not None:
+diff --git a/src/config/__init__.py b/src/config/__init__.py
+index aa9d7cf7..8e61d34b 100644
+--- a/src/config/__init__.py
++++ b/src/config/__init__.py
+@@ -327,6 +327,10 @@ if PYDANTIC_SETTINGS_AVAILABLE:
+         warm_probability_miss: float = 0.2
+         warm_cost_fallback_s: float = 1.0
+         cold_cost_fallback_s: float = 3.0
++        cache_affinity_weight: float = 0.0
++        cold_reprefill_penalty_weight: float = 0.0
++        stickiness_escalation_threshold: float = 0.15
++        cold_reprefill_reference_tokens: int = 8192
+ 
+         model_config = SettingsConfigDict(
+             env_prefix="ORCHESTRATOR_MEMRL_RETRIEVAL_",
+@@ -922,6 +926,10 @@ def get_config() -> OrchestratorConfigData:
+                 warm_probability_miss=settings.memrl_retrieval.warm_probability_miss,
+                 warm_cost_fallback_s=settings.memrl_retrieval.warm_cost_fallback_s,
+                 cold_cost_fallback_s=settings.memrl_retrieval.cold_cost_fallback_s,
++                cache_affinity_weight=settings.memrl_retrieval.cache_affinity_weight,
++                cold_reprefill_penalty_weight=settings.memrl_retrieval.cold_reprefill_penalty_weight,
++                stickiness_escalation_threshold=settings.memrl_retrieval.stickiness_escalation_threshold,
++                cold_reprefill_reference_tokens=settings.memrl_retrieval.cold_reprefill_reference_tokens,
+             ),
+             think_harder=ThinkHarderConfigData(
+                 min_expected_roi=settings.think_harder.min_expected_roi,
+diff --git a/src/config/models.py b/src/config/models.py
+index 1b96d9c0..a4eb34a3 100644
+--- a/src/config/models.py
++++ b/src/config/models.py
+@@ -1461,6 +1461,12 @@ class MemRLRetrievalConfigData:
+     warm_probability_miss: float = 0.2
+     warm_cost_fallback_s: float = 1.0
+     cold_cost_fallback_s: float = 3.0
++    # TD-33: physical (server_url, slot_id) cache-affinity + stickiness knobs.
++    # Reward weights MUST land at 0.0 (live reward changes are human-only era decisions).
++    cache_affinity_weight: float = 0.0
++    cold_reprefill_penalty_weight: float = 0.0
++    stickiness_escalation_threshold: float = 0.15
++    cold_reprefill_reference_tokens: int = 8192
+ 
+ 
+ @dataclass
+diff --git a/src/features.py b/src/features.py
+index 81326299..9ea84dbb 100644
+--- a/src/features.py
++++ b/src/features.py
+@@ -605,6 +605,10 @@ _FEATURE_REGISTRY: tuple[FeatureSpec, ...] = (
+     FeatureSpec("consult_integration_metrics", False, False, "CONSULT_INTEGRATION_METRICS", "P4-1: emit consult integration-quality metrics (advice_adopted_correctly, issue_catch_rate, false_block_rate, downstream_answer_quality_delta, contention_impact_tax) via harness_schema; zero writes when off (default off)", env_on="1", env_off="0"),
+     # EV-16 / S3-EV-02 (eval-tower-program.md:208): fail-closed validity gate for AUTOPILOT_RUBRIC_JUDGE_ROLES (default OFF).
+     FeatureSpec("autopilot_rubric_judge_validity_gate", False, False, "RUBRIC_JUDGE_VALIDITY_GATE", "EV-16 (S3-EV-02): fail-closed gate requiring a passing fine-grained/swapped-pairwise controlled-perturbation validity receipt before AUTOPILOT_RUBRIC_JUDGE_ROLES scores quality-axis items (default off)", env_name="AUTOPILOT_RUBRIC_JUDGE_VALIDITY_GATE", env_on="1", env_off="0"),
++    # TD-33 (routing-program.md:84-86): physical (server_url, slot_id) KV cache-affinity bonus,
++    # cold re-prefill penalty estimate, and anti-flapping session-stickiness hysteresis.
++    # Default OFF in test and prod; reward weights default to 0.0 per instrument_eras.yaml.
++    FeatureSpec("cache_affinity_session_stickiness", False, False, "CACHE_AFFINITY_SESSION_STICKINESS", "TD-33: physical (server_url, slot_id) KV cache-affinity bonus, cold re-prefill penalty estimate, and anti-flapping session-stickiness hysteresis (default off; reward weights default to 0.0)", env_on="1", env_off="0"),
+     # Debug/Development
+     FeatureSpec("mock_mode", True, False, "MOCK_MODE", "Mock mode for safety"),
+ )
+@@ -1218,6 +1222,7 @@ class Features:
+     dc1_resume_preamble_telemetry: bool = False  # D-c1: paired resume-preamble sizing & post-resume re-derivation telemetry (default off)
+     consult_integration_metrics: bool = False  # P4-1: emit consult integration-quality metrics via harness_schema (default off)
+     autopilot_rubric_judge_validity_gate: bool = False  # EV-16: fail-closed validity gate for AUTOPILOT_RUBRIC_JUDGE_ROLES (default off)
++    cache_affinity_session_stickiness: bool = False  # TD-33: physical (server_url, slot_id) cache-affinity + session stickiness (default off)
+ 
+     # Debug/Development
+     mock_mode: bool = True  # Default to mock mode for safety
+diff --git a/src/repl_environment/codemode_tools.py b/src/repl_environment/codemode_tools.py
+index a37192a3..7fd9aca4 100644
+--- a/src/repl_environment/codemode_tools.py
++++ b/src/repl_environment/codemode_tools.py
+@@ -22,7 +22,6 @@ so with no flag set nothing here is installed and the REPL globals are byte-iden
+ from __future__ import annotations
+ 
+ import json
+-import os
+ import re
+ from collections.abc import Callable, Mapping, Sequence
+ from typing import Any
+@@ -256,7 +255,28 @@ class HandleStore:
+         return dict(self._data)
+ 
+     def restore(self, snap: Mapping[str, str] | None) -> None:
+-        self._data, self._staged = dict(snap or {}), {}
++        if snap is None:
++            self._data, self._staged = {}, {}
++            return
++        validated: dict[str, str] = {}
++        total = 0
++        for name, raw in snap.items():
++            if not isinstance(name, str) or not _NAME.match(name):
++                raise ValueError("handle name must match [A-Za-z_][A-Za-z0-9_.-]{0,63}")
++            if not isinstance(raw, str):
++                raise ValueError(f"handle {name!r} snapshot value must be a JSON string")
++            try:
++                json.loads(raw)
++            except (TypeError, ValueError) as e:
++                raise ValueError(f"handle {name!r} snapshot is not valid JSON: {e}") from e
++            size = len(raw.encode())
++            if size > self.max_value:
++                raise ValueError(f"value is {size} bytes; the per-value cap is {self.max_value}")
++            total += size
++            if total > self.max_total:
++                raise ValueError(f"store would hold {total} bytes; the total cap is {self.max_total}")
++            validated[name] = raw
++        self._data, self._staged = validated, {}
+ 
+ 
+ def replay_default_on(environ: Mapping[str, str] | None = None) -> bool:
+diff --git a/src/routing/__init__.py b/src/routing/__init__.py
+index aaafe5be..45c62811 100644
+--- a/src/routing/__init__.py
++++ b/src/routing/__init__.py
+@@ -2,6 +2,20 @@
+ 
+ from __future__ import annotations
+ 
++from src.routing.cache_affinity import (
++    CacheAffinityEstimate,
++    PrefixSlotRegistry,
++    ServerSlotKey,
++    SessionStickinessState,
++    StickinessDecision,
++    cache_affinity_stickiness_enabled,
++    evaluate_session_stickiness,
++    load_kv_slot_retention_policy,
++    normalize_server_url,
++    prefix_digest,
++    resolve_server_slot,
++    score_server_slot_affinity,
++)
+ from src.routing.uncertainty_escalation import (
+     CalibrationReport,
+     UncertaintyCalibrator,
+@@ -15,13 +29,25 @@ from src.routing.uncertainty_escalation import (
+ )
+ 
+ __all__ = [
++    "CacheAffinityEstimate",
+     "CalibrationReport",
++    "PrefixSlotRegistry",
++    "ServerSlotKey",
++    "SessionStickinessState",
++    "StickinessDecision",
+     "UncertaintyCalibrator",
+     "UncertaintyEstimate",
+     "UncertaintyWeights",
+     "assess_routing_uncertainty",
++    "cache_affinity_stickiness_enabled",
+     "calibrate_uncertainty",
+     "compute_uncertainty",
+     "emit_uncertainty_escalation_shadow",
++    "evaluate_session_stickiness",
++    "load_kv_slot_retention_policy",
++    "normalize_server_url",
++    "prefix_digest",
++    "resolve_server_slot",
++    "score_server_slot_affinity",
+     "uncertainty_escalation_enabled",
+ ]
+diff --git a/src/routing/cache_affinity.py b/src/routing/cache_affinity.py
+new file mode 100644
+index 00000000..298f965b
+--- /dev/null
++++ b/src/routing/cache_affinity.py
+@@ -0,0 +1,488 @@
++"""Physical (server_url, slot_id) KV cache-affinity & session-stickiness (TD-33).
++
++Key principles (``handoffs/active/routing-program.md:84-86``):
++1. Roles share one physical server per model in the 4-model lineup, so cache
++   affinity is keyed by physical ``(server_url, slot_id)``, NOT by role name.
++2. Live reward weights land at ``0.0`` (reward weight changes are human-only
++   ``instrument_eras.yaml`` decisions), and all active behavior is strictly
++   gated behind ``features().cache_affinity_session_stickiness`` (default ``False``).
++3. Session stickiness applies anti-flapping hysteresis across turns: keep the
++   current role unless ``quality_gap > escalation_threshold + cold_reprefill_penalty``,
++   eliminating cache thrash and tracking cold re-prefill tokens saved vs incurred.
++"""
++
++from __future__ import annotations
++
++import hashlib
++import logging
++import threading
++from dataclasses import dataclass, field
++from pathlib import Path
++from typing import Any, Mapping
++
++logger = logging.getLogger(__name__)
++
++_DEFAULT_KV_RETENTION_POLICY_PATH = (
++    Path(__file__).resolve().parents[2] / "orchestration" / "kv_slot_retention_policy.yaml"
++)
++
++
++def cache_affinity_stickiness_enabled() -> bool:
++    """Return True iff ``features().cache_affinity_session_stickiness`` is enabled."""
++    try:
++        from src.features import features as _get_features
++
++        return bool(_get_features().cache_affinity_session_stickiness)
++    except Exception:  # noqa: BLE001 - fail closed when features unavailable
++        return False
++
++
++def normalize_server_url(url: str | None) -> str:
++    """Canonicalize a backend server URL so role aliases map to one physical server."""
++    raw = str(url or "").strip()
++    if not raw:
++        return ""
++    return raw.rstrip("/").lower()
++
++
++@dataclass(frozen=True)
++class ServerSlotKey:
++    """Canonical physical cache identity: ``(server_url, slot_id)``."""
++
++    server_url: str
++    slot_id: int = 0
++
++    def __post_init__(self) -> None:
++        object.__setattr__(self, "server_url", normalize_server_url(self.server_url))
++        object.__setattr__(self, "slot_id", max(0, int(self.slot_id)))
++
++    @property
++    def canonical(self) -> str:
++        return f"{self.server_url}#{self.slot_id}"
++
++
++def resolve_server_slot(
++    role: str,
++    *,
++    server_urls: Mapping[str, str] | None = None,
++    slot_id: int = 0,
++) -> ServerSlotKey:
++    """Resolve a logical role name to its physical ``(server_url, slot_id)`` key."""
++    role_key = str(role or "").strip()
++    urls = server_urls
++    if urls is None:
++        try:
++            from src.config import get_config
++
++            urls = get_config().server_urls.as_dict()
++        except Exception:  # noqa: BLE001
++            urls = {}
++
++    url = ""
++    if isinstance(urls, Mapping) and role_key:
++        url = str(urls.get(role_key, "") or "")
++    if not url and role_key:
++        url = f"role://{role_key}"
++    return ServerSlotKey(server_url=url, slot_id=slot_id)
++
++
++def load_kv_slot_retention_policy(path: Path | None = None) -> dict[str, Any]:
++    """Read ``orchestration/kv_slot_retention_policy.yaml`` with safe defaults."""
++    target = path or _DEFAULT_KV_RETENTION_POLICY_PATH
++    safe_default: dict[str, Any] = {
++        "version": 1,
++        "unlink_on_terminal": True,
++        "sweep": {"enabled": False, "min_age_minutes": 60, "interval_minutes": 10},
++    }
++    if not target.exists():
++        return safe_default
++    try:
++        import yaml
++
++        loaded = yaml.safe_load(target.read_text(encoding="utf-8"))
++        if isinstance(loaded, dict):
++            return loaded
++    except Exception as exc:  # noqa: BLE001
++        logger.debug("Falling back to default kv_slot_retention_policy: %s", exc)
++    return safe_default
++
++
++def prefix_digest(prefix_text: str) -> str:
++    """Deterministic prefix fingerprint for warm-KV slot matching."""
++    if not prefix_text:
++        return ""
++    return hashlib.sha256(prefix_text.encode("utf-8", errors="surrogatepass")).hexdigest()[:16]
++
++
++@dataclass(frozen=True)
++class CacheAffinityEstimate:
++    """Physical ``(server_url, slot_id)`` cache-affinity & cold re-prefill estimate."""
++
++    server_key: str
++    server_url: str
++    slot_id: int
++    warm_hit: bool
++    matched_prefix_tokens: int
++    prompt_tokens: int
++    cold_reprefill_tokens: int
++    prefix_overlap_ratio: float
++    cache_affinity_bonus: float
++    cold_reprefill_penalty: float
++    net_affinity_adjustment: float
++
++
++@dataclass
++class _SlotPrefixEntry:
++    prefix_hash: str
++    prefix_tokens: int
++    role: str
++    turn_seq: int
++
++
++class PrefixSlotRegistry:
++    """Bounded per-(session, server_url, slot_id) KV prefix cache tracker."""
++
++    def __init__(self, max_entries: int = 256) -> None:
++        self.max_entries = max(1, int(max_entries))
++        self._lock = threading.RLock()
++        self._entries: dict[tuple[str, str, int], _SlotPrefixEntry] = {}
++        self._seq = 0
++
++    def record(
++        self,
++        *,
++        session_id: str,
++        server_key: ServerSlotKey,
++        prefix_hash: str,
++        prefix_tokens: int,
++        role: str = "",
++    ) -> None:
++        with self._lock:
++            self._seq += 1
++            k = (str(session_id or "default"), server_key.server_url, server_key.slot_id)
++            if k not in self._entries and len(self._entries) >= self.max_entries:
++                oldest_key = min(self._entries, key=lambda key: self._entries[key].turn_seq)
++                self._entries.pop(oldest_key, None)
++            self._entries[k] = _SlotPrefixEntry(
++                prefix_hash=prefix_hash,
++                prefix_tokens=max(0, int(prefix_tokens)),
++                role=str(role or ""),
++                turn_seq=self._seq,
++            )
++
++    def match(
++        self,
++        *,
++        session_id: str,
++        server_key: ServerSlotKey,
++        prefix_hash: str = "",
++        prompt_tokens: int = 0,
++    ) -> tuple[bool, int]:
++        with self._lock:
++            entry = self._entries.get(
++                (str(session_id or "default"), server_key.server_url, server_key.slot_id)
++            )
++            if entry is None:
++                return False, 0
++            if prefix_hash and entry.prefix_hash and entry.prefix_hash != prefix_hash:
++                return False, 0
++            matched = min(max(0, int(prompt_tokens)), entry.prefix_tokens) if prompt_tokens else entry.prefix_tokens
++            return matched > 0, matched
++
++
++def score_server_slot_affinity(
++    candidate_key: ServerSlotKey,
++    *,
++    warm_key: ServerSlotKey | None = None,
++    prompt_tokens: int = 0,
++    matched_prefix_tokens: int | None = None,
++    cache_affinity_weight: float = 0.0,
++    cold_reprefill_penalty_weight: float = 0.0,
++    reference_tokens: int = 8192,
++    enabled: bool | None = None,
++) -> CacheAffinityEstimate:
++    """Score cache-affinity bonus and cold re-prefill penalty for ``candidate_key``.
++
++    When ``enabled`` (defaults to ``cache_affinity_stickiness_enabled()``) is ``False``,
++    returns zero bonus and zero penalty so callers stay 100% invariant.
++    """
++    active = cache_affinity_stickiness_enabled() if enabled is None else bool(enabled)
++    p_tokens = max(0, int(prompt_tokens))
++    ref_tokens = max(1, int(reference_tokens))
++
++    if not active:
++        return CacheAffinityEstimate(
++            server_key=candidate_key.canonical,
++            server_url=candidate_key.server_url,
++            slot_id=candidate_key.slot_id,
++            warm_hit=False,
++            matched_prefix_tokens=0,
++            prompt_tokens=p_tokens,
++            cold_reprefill_tokens=0,
++            prefix_overlap_ratio=0.0,
++            cache_affinity_bonus=0.0,
++            cold_reprefill_penalty=0.0,
++            net_affinity_adjustment=0.0,
++        )
++
++    is_warm = warm_key is not None and candidate_key == warm_key
++    if matched_prefix_tokens is not None:
++        matched = max(0, min(p_tokens, int(matched_prefix_tokens)))
++    else:
++        matched = p_tokens if is_warm else 0
++
++    cold_tokens = max(0, p_tokens - matched)
++    overlap_ratio = (matched / p_tokens) if p_tokens > 0 else (1.0 if is_warm else 0.0)
++    cold_ratio = min(1.0, cold_tokens / ref_tokens) if cold_tokens > 0 else 0.0
++
++    bonus = max(0.0, float(cache_affinity_weight)) * overlap_ratio
++    penalty = max(0.0, float(cold_reprefill_penalty_weight)) * cold_ratio
++    return CacheAffinityEstimate(
++        server_key=candidate_key.canonical,
++        server_url=candidate_key.server_url,
++        slot_id=candidate_key.slot_id,
++        warm_hit=is_warm or matched > 0,
++        matched_prefix_tokens=matched,
++        prompt_tokens=p_tokens,
++        cold_reprefill_tokens=cold_tokens,
++        prefix_overlap_ratio=round(overlap_ratio, 6),
++        cache_affinity_bonus=round(bonus, 6),
++        cold_reprefill_penalty=round(penalty, 6),
++        net_affinity_adjustment=round(bonus - penalty, 6),
++    )
++
++
++@dataclass
++class SessionStickinessState:
++    """Mutable per-session sticky routing state across conversation turns."""
++
++    session_id: str = ""
++    current_role: str = ""
++    server_url: str = ""
++    slot_id: int = 0
++    prefix_tokens: int = 0
++    turn_count: int = 0
++    cumulative_cold_reprefill_tokens: int = 0
++    cold_reprefill_tokens_saved: int = 0
++    switches: int = 0
++    flaps_prevented: int = 0
++    role_trace: list[str] = field(default_factory=list)
++
++
++@dataclass(frozen=True)
++class StickinessDecision:
++    """Outcome of evaluating session stickiness + cache-affinity hysteresis."""
++
++    selected_role: str
++    candidate_role: str
++    current_role: str
++    kept_sticky: bool
++    switched: bool
++    same_physical_slot: bool
++    quality_gap: float
++    escalation_threshold: float
++    cold_reprefill_penalty: float
++    effective_threshold: float
++    cold_reprefill_tokens: int
++    cold_reprefill_tokens_saved: int
++    cache_affinity_bonus: float
++    reason: str
++
++
++def evaluate_session_stickiness(
++    state: SessionStickinessState,
++    candidate_role: str,
++    *,
++    quality_gap: float = 0.0,
++    prompt_tokens: int = 0,
++    matched_prefix_tokens_on_candidate: int | None = None,
++    server_urls: Mapping[str, str] | None = None,
++    candidate_slot_id: int = 0,
++    escalation_threshold: float = 0.15,
++    cache_affinity_weight: float = 0.0,
++    cold_reprefill_penalty_weight: float = 0.0,
++    reference_tokens: int = 8192,
++    enabled: bool | None = None,
++) -> StickinessDecision:
++    """Keep ``state.current_role`` across turns unless ``quality_gap`` beats hysteresis.
++
++    Switch rule when active:
++        ``switched = quality_gap > escalation_threshold + cold_reprefill_penalty``
++
++    When ``candidate_role`` maps to the same physical ``(server_url, slot_id)`` as
++    ``state.current_role``, ``cold_reprefill_tokens`` is 0 (shared server KV prefix).
++    When ``enabled`` is False (default flag off), returns ``candidate_role`` unchanged
++    with zero bonus and zero penalty.
++    """
++    active = cache_affinity_stickiness_enabled() if enabled is None else bool(enabled)
++    cand_role = str(candidate_role or "").strip()
++    curr_role = str(state.current_role or "").strip()
++    p_tokens = max(0, int(prompt_tokens))
++    q_gap = float(quality_gap)
++    base_thresh = max(0.0, float(escalation_threshold))
++
++    cand_key = resolve_server_slot(cand_role, server_urls=server_urls, slot_id=candidate_slot_id)
++    if state.server_url:
++        curr_key = ServerSlotKey(server_url=state.server_url, slot_id=state.slot_id)
++    elif curr_role:
++        curr_key = resolve_server_slot(curr_role, server_urls=server_urls, slot_id=state.slot_id)
++    else:
++        curr_key = cand_key
++
++    if not active:
++        return StickinessDecision(
++            selected_role=cand_role,
++            candidate_role=cand_role,
++            current_role=curr_role,
++            kept_sticky=bool(curr_role and cand_role == curr_role),
++            switched=bool(curr_role and cand_role != curr_role),
++            same_physical_slot=(curr_key == cand_key),
++            quality_gap=q_gap,
++            escalation_threshold=base_thresh,
++            cold_reprefill_penalty=0.0,
++            effective_threshold=base_thresh,
++            cold_reprefill_tokens=0,
++            cold_reprefill_tokens_saved=0,
++            cache_affinity_bonus=0.0,
++            reason="flag_off",
++        )
++
++    state.turn_count += 1
++
++    # First turn / uninitialized session state.
++    if not curr_role:
++        state.current_role = cand_role
++        state.server_url = cand_key.server_url
++        state.slot_id = cand_key.slot_id
++        state.prefix_tokens = p_tokens
++        state.role_trace.append(cand_role)
++        return StickinessDecision(
++            selected_role=cand_role,
++            candidate_role=cand_role,
++            current_role="",
++            kept_sticky=False,
++            switched=False,
++            same_physical_slot=True,
++            quality_gap=q_gap,
++            escalation_threshold=base_thresh,
++            cold_reprefill_penalty=0.0,
++            effective_threshold=base_thresh,
++            cold_reprefill_tokens=0,
++            cold_reprefill_tokens_saved=0,
++            cache_affinity_bonus=0.0,
++            reason="initial_turn",
++        )
++
++    same_slot = curr_key == cand_key
++    warm_est = score_server_slot_affinity(
++        curr_key,
++        warm_key=curr_key,
++        prompt_tokens=p_tokens,
++        matched_prefix_tokens=p_tokens,
++        cache_affinity_weight=cache_affinity_weight,
++        cold_reprefill_penalty_weight=cold_reprefill_penalty_weight,
++        reference_tokens=reference_tokens,
++        enabled=True,
++    )
++
++    if cand_role == curr_role:
++        state.prefix_tokens = max(state.prefix_tokens, p_tokens)
++        state.role_trace.append(curr_role)
++        return StickinessDecision(
++            selected_role=curr_role,
++            candidate_role=cand_role,
++            current_role=curr_role,
++            kept_sticky=True,
++            switched=False,
++            same_physical_slot=True,
++            quality_gap=q_gap,
++            escalation_threshold=base_thresh,
++            cold_reprefill_penalty=0.0,
++            effective_threshold=base_thresh,
++            cold_reprefill_tokens=0,
++            cold_reprefill_tokens_saved=0,
++            cache_affinity_bonus=warm_est.cache_affinity_bonus,
++            reason="same_role_warm_hit",
++        )
++
++    # Candidate differs from current role.
++    matched_on_cand = (
++        p_tokens
++        if same_slot and matched_prefix_tokens_on_candidate is None
++        else matched_prefix_tokens_on_candidate
++    )
++    cand_est = score_server_slot_affinity(
++        cand_key,
++        warm_key=curr_key,
++        prompt_tokens=p_tokens,
++        matched_prefix_tokens=matched_on_cand,
++        cache_affinity_weight=cache_affinity_weight,
++        cold_reprefill_penalty_weight=cold_reprefill_penalty_weight,
++        reference_tokens=reference_tokens,
++        enabled=True,
++    )
++
++    effective_threshold = round(base_thresh + cand_est.cold_reprefill_penalty, 6)
++    if q_gap > effective_threshold:
++        state.current_role = cand_role
++        state.server_url = cand_key.server_url
++        state.slot_id = cand_key.slot_id
++        state.prefix_tokens = p_tokens
++        state.switches += 1
++        state.cumulative_cold_reprefill_tokens += cand_est.cold_reprefill_tokens
++        state.role_trace.append(cand_role)
++        return StickinessDecision(
++            selected_role=cand_role,
++            candidate_role=cand_role,
++            current_role=curr_role,
++            kept_sticky=False,
++            switched=True,
++            same_physical_slot=same_slot,
++            quality_gap=q_gap,
++            escalation_threshold=base_thresh,
++            cold_reprefill_penalty=cand_est.cold_reprefill_penalty,
++            effective_threshold=effective_threshold,
++            cold_reprefill_tokens=cand_est.cold_reprefill_tokens,
++            cold_reprefill_tokens_saved=0,
++            cache_affinity_bonus=cand_est.cache_affinity_bonus,
++            reason="quality_gap_exceeded_hysteresis",
++        )
++
++    # Hold sticky role to prevent flapping / cold re-prefill thrash.
++    saved = cand_est.cold_reprefill_tokens
++    state.flaps_prevented += 1
++    state.cold_reprefill_tokens_saved += saved
++    state.prefix_tokens = max(state.prefix_tokens, p_tokens)
++    state.role_trace.append(curr_role)
++    return StickinessDecision(
++        selected_role=curr_role,
++        candidate_role=cand_role,
++        current_role=curr_role,
++        kept_sticky=True,
++        switched=False,
++        same_physical_slot=same_slot,
++        quality_gap=q_gap,
++        escalation_threshold=base_thresh,
++        cold_reprefill_penalty=cand_est.cold_reprefill_penalty,
++        effective_threshold=effective_threshold,
++        cold_reprefill_tokens=0,
++        cold_reprefill_tokens_saved=saved,
++        cache_affinity_bonus=warm_est.cache_affinity_bonus,
++        reason="stickiness_held_below_threshold",
++    )
++
++
++__all__ = [
++    "CacheAffinityEstimate",
++    "PrefixSlotRegistry",
++    "ServerSlotKey",
++    "SessionStickinessState",
++    "StickinessDecision",
++    "cache_affinity_stickiness_enabled",
++    "evaluate_session_stickiness",
++    "load_kv_slot_retention_policy",
++    "normalize_server_url",
++    "prefix_digest",
++    "resolve_server_slot",
++    "score_server_slot_affinity",
++]
+diff --git a/src/session/models.py b/src/session/models.py
+index d7d06935..78491e42 100644
+--- a/src/session/models.py
++++ b/src/session/models.py
+@@ -420,13 +420,16 @@ class Checkpoint:
+     # D-c1: bounded per-step code log and counterfactual sizing metrics.
+     code_log: list[dict[str, Any]] = field(default_factory=list)
+     code_log_metrics: dict[str, Any] = field(default_factory=dict)
++    # CM-5: optional branch-replayed handle store snapshot ({name: json_str}).
++    # None when ORCHESTRATOR_REPL_HANDLES was off (zero overhead).
++    handle_store: dict[str, str] | None = None
+     # Session checkpoint payload protocol version for restore compatibility.
+     # 0 indicates legacy payloads that did not persist explicit version metadata.
+     protocol_version: int = 1
+ 
+     def to_dict(self) -> dict[str, Any]:
+         """Serialize for storage."""
+-        return {
++        payload = {
+             "id": self.id,
+             "session_id": self.session_id,
+             "created_at": self.created_at.isoformat(),
+@@ -444,10 +447,19 @@ class Checkpoint:
+             "code_log_metrics": self.code_log_metrics,
+             "protocol_version": self.protocol_version,
+         }
++        if self.handle_store is not None:
++            payload["handle_store"] = dict(self.handle_store)
++        return payload
+ 
+     @classmethod
+     def from_dict(cls, data: dict[str, Any]) -> Checkpoint:
+         """Deserialize from storage."""
++        raw_handle_store = data.get("handle_store")
++        handle_store = (
++            {str(k): str(v) for k, v in raw_handle_store.items()}
++            if isinstance(raw_handle_store, dict)
++            else None
++        )
+         return cls(
+             id=data["id"],
+             session_id=data["session_id"],
+@@ -464,6 +476,7 @@ class Checkpoint:
+             pickled_globals=data.get("pickled_globals", {}) or {},
+             code_log=list(data.get("code_log") or []),
+             code_log_metrics=dict(data.get("code_log_metrics") or {}),
++            handle_store=handle_store,
+             protocol_version=int(data.get("protocol_version", 0) or 0),
+         )
+ 
+diff --git a/src/session/persister.py b/src/session/persister.py
+index c2fa8a1b..806000ed 100644
+--- a/src/session/persister.py
++++ b/src/session/persister.py
+@@ -207,6 +207,13 @@ class SessionPersister:
+                 )
+                 skipped_user_globals.extend(evicted_user_globals)
+ 
++        raw_handle_store = repl_checkpoint.get("handle_store")
++        handle_store = (
++            {str(k): str(v) for k, v in raw_handle_store.items()}
++            if isinstance(raw_handle_store, dict)
++            else None
++        )
++
+         checkpoint = Checkpoint(
+             id=str(uuid.uuid4()),
+             session_id=self.session_id,
+@@ -223,6 +230,7 @@ class SessionPersister:
+             skipped_user_globals=skipped_user_globals,
+             code_log=list(repl_checkpoint.get("code_log", []) or []),
+             code_log_metrics=dict(repl_checkpoint.get("code_log_metrics", {}) or {}),
++            handle_store=handle_store,
+         )
+ 
+         # Save to store
+diff --git a/src/session/protocol.py b/src/session/protocol.py
+index 62eea352..9f8305c5 100644
+--- a/src/session/protocol.py
++++ b/src/session/protocol.py
+@@ -65,6 +65,7 @@ CHECKPOINT_RESTORE_OPTIONAL_FIELDS = (
+     "pickled_globals",
+     "code_log",
+     "code_log_metrics",
++    "handle_store",
+ )
+ 
+ 
+@@ -112,6 +113,8 @@ def normalize_checkpoint_for_repl_restore(
+     normalized.setdefault("pickled_globals", {})
+     normalized.setdefault("code_log", [])
+     normalized.setdefault("code_log_metrics", {})
++    if normalized.get("handle_store") is None:
++        normalized.pop("handle_store", None)
+ 
+     missing_required = [
+         key for key in CHECKPOINT_RESTORE_REQUIRED_FIELDS
+diff --git a/src/session/sqlite_store.py b/src/session/sqlite_store.py
+index 1bc48745..d849fa89 100644
+--- a/src/session/sqlite_store.py
++++ b/src/session/sqlite_store.py
+@@ -221,6 +221,23 @@ def _json_col(row: Any, name: str) -> dict:
+     return value if isinstance(value, dict) else {}
+ 
+ 
++def _optional_json_dict_col(row: Any, name: str) -> dict[str, str] | None:
++    """Read an optional JSON dict column where SQL NULL means absent (None)."""
++    try:
++        raw = row[name]
++    except (IndexError, KeyError):
++        return None
++    if raw is None or raw == "":
++        return None
++    try:
++        value = json.loads(raw)
++    except (TypeError, ValueError):
++        return None
++    if not isinstance(value, dict):
++        return None
++    return {str(k): str(v) for k, v in value.items()}
++
++
+ def _json_list_col(row: Any, name: str) -> list:
+     """Read a JSON list column, tolerating rows from before the column existed."""
+     try:
+@@ -435,7 +452,8 @@ class SQLiteSessionStore(BaseSessionStore):
+                     skipped_user_globals TEXT DEFAULT '[]',
+                     pickled_globals TEXT DEFAULT '{}',
+                     code_log TEXT DEFAULT '[]',
+-                    code_log_metrics TEXT DEFAULT '{}'
++                    code_log_metrics TEXT DEFAULT '{}',
++                    handle_store TEXT DEFAULT NULL
+                 )
+             """)
+ 
+@@ -549,6 +567,8 @@ class SQLiteSessionStore(BaseSessionStore):
+             conn.execute("ALTER TABLE checkpoints ADD COLUMN code_log TEXT DEFAULT '[]'")
+         if "code_log_metrics" not in columns:
+             conn.execute("ALTER TABLE checkpoints ADD COLUMN code_log_metrics TEXT DEFAULT '{}'")
++        if "handle_store" not in columns:
++            conn.execute("ALTER TABLE checkpoints ADD COLUMN handle_store TEXT DEFAULT NULL")
+ 
+         msg_columns = {
+             (row["name"] if isinstance(row, sqlite3.Row) else row[1])
+@@ -2012,8 +2032,8 @@ class SQLiteSessionStore(BaseSessionStore):
+                     id, session_id, created_at, context_hash, artifacts,
+                     execution_count, exploration_calls, message_count, trigger,
+                     user_globals, variable_lineage, skipped_user_globals,
+-                    pickled_globals, code_log, code_log_metrics
+-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
++                    pickled_globals, code_log, code_log_metrics, handle_store
++                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 """,
+                 (
+                     checkpoint.id,
+@@ -2031,6 +2051,11 @@ class SQLiteSessionStore(BaseSessionStore):
+                     json.dumps(checkpoint.pickled_globals),
+                     json.dumps(checkpoint.code_log),
+                     json.dumps(checkpoint.code_log_metrics),
++                    (
++                        json.dumps(checkpoint.handle_store)
++                        if checkpoint.handle_store is not None
++                        else None
++                    ),
+                 ),
+             )
+             conn.execute(
+@@ -2174,6 +2199,7 @@ class SQLiteSessionStore(BaseSessionStore):
+             pickled_globals=_json_col(row, "pickled_globals"),
+             code_log=_json_list_col(row, "code_log"),
+             code_log_metrics=_json_col(row, "code_log_metrics"),
++            handle_store=_optional_json_dict_col(row, "handle_store"),
+         )
+ 
+     def get_latest_checkpoint(self, session_id: str) -> Checkpoint | None:
+diff --git a/tests/unit/test_cm5_handles_and_td33_affinity.py b/tests/unit/test_cm5_handles_and_td33_affinity.py
+new file mode 100644
+index 00000000..9dc81520
+--- /dev/null
++++ b/tests/unit/test_cm5_handles_and_td33_affinity.py
+@@ -0,0 +1,528 @@
++"""Unit tests for CM-5 SQLite branch-checkpoint handle persistence & TD-33 cache affinity."""
++
++from __future__ import annotations
++
++import json
++import sqlite3
++from datetime import datetime, timezone
++from unittest.mock import MagicMock
++
++import numpy as np
++import pytest
++
++from orchestration.repl_memory.episodic_store import MemoryEntry
++from orchestration.repl_memory.hybrid_router import HybridRouter
++from orchestration.repl_memory.retrieval_config import RetrievalConfig
++from orchestration.repl_memory.retriever import (
++    GraphEnhancedRetriever,
++    RuleBasedRouter,
++    TwoPhaseRetriever,
++)
++from scripts.benchmark.codemode_ab.eval_cm5_handles import (
++    evaluate_handle_vs_peek_savings,
++    run_cm5_offline_eval,
++)
++from src.api.models.responses import ChatResponse
++from src.config import get_config, reset_config
++from src.features import Features, features, reset_features
++from src.graph.state import TaskState
++from src.repl_environment.codemode_tools import (
++    ENV_HANDLES,
++    MAX_TOTAL_BYTES,
++    MAX_VALUE_BYTES,
++    HandleStore,
++)
++from src.repl_environment.environment import REPLEnvironment
++from src.routing.cache_affinity import (
++    PrefixSlotRegistry,
++    ServerSlotKey,
++    SessionStickinessState,
++    evaluate_session_stickiness,
++    load_kv_slot_retention_policy,
++    resolve_server_slot,
++    score_server_slot_affinity,
++)
++from src.session.models import Checkpoint, Session
++from src.session.persister import SessionPersister
++from src.session.protocol import normalize_checkpoint_for_repl_restore
++from src.session.sqlite_store import SQLiteSessionStore
++
++
++@pytest.fixture(autouse=True)
++def _reset_env(monkeypatch):
++    reset_features()
++    reset_config()
++    monkeypatch.delenv(ENV_HANDLES, raising=False)
++    monkeypatch.delenv("ORCHESTRATOR_REPLAY_RECORDING", raising=False)
++    monkeypatch.delenv("ORCHESTRATOR_CACHE_AFFINITY_SESSION_STICKINESS", raising=False)
++    monkeypatch.delenv("ORCHESTRATOR_FEATURE_CACHE_AFFINITY_SESSION_STICKINESS", raising=False)
++    yield
++    reset_features()
++    reset_config()
++
++
++# =============================================================================
++# CM-5: Handle Store SQLite Branch-Checkpoint Persistence & Handle-vs-Peek Eval
++# =============================================================================
++
++
++class TestCM5HandlePersistenceAndEval:
++    def test_checkpoint_model_and_protocol_handle_store_roundtrip(self):
++        now = datetime.now(timezone.utc)
++        plain = Checkpoint(
++            id="cp_plain",
++            session_id="sess1",
++            created_at=now,
++            context_hash="sha256:0",
++            artifacts={},
++            execution_count=1,
++            exploration_calls=0,
++            message_count=1,
++            trigger="explicit",
++        )
++        plain_dict = plain.to_dict()
++        assert "handle_store" not in plain_dict
++        norm_plain, _ = normalize_checkpoint_for_repl_restore(plain_dict)
++        assert "handle_store" not in norm_plain
++        assert Checkpoint.from_dict(plain_dict).handle_store is None
++
++        # Explicit None in raw payload is stripped during normalization (zero overhead).
++        norm_none, _ = normalize_checkpoint_for_repl_restore({**plain_dict, "handle_store": None})
++        assert "handle_store" not in norm_none
++
++        # Populated handle store round-trips cleanly.
++        with_hs = Checkpoint(
++            id="cp_hs",
++            session_id="sess1",
++            created_at=now,
++            context_hash="sha256:1",
++            artifacts={},
++            execution_count=2,
++            exploration_calls=1,
++            message_count=2,
++            trigger="explicit",
++            handle_store={"chunk": json.dumps({"n": 7})},
++        )
++        d = with_hs.to_dict()
++        assert d["handle_store"] == {"chunk": '{"n": 7}'}
++        assert Checkpoint.from_dict(d).handle_store == {"chunk": '{"n": 7}'}
++        norm_hs, _ = normalize_checkpoint_for_repl_restore(d)
++        assert norm_hs["handle_store"] == {"chunk": '{"n": 7}'}
++
++    def test_sqlite_schema_migration_tolerates_legacy_db_without_handle_store(self, tmp_path):
++        db_path = tmp_path / "legacy.db"
++        emb_path = tmp_path / "legacy_emb.npy"
++        with sqlite3.connect(db_path) as conn:
++            conn.execute(
++                """
++                CREATE TABLE sessions (
++                    id TEXT PRIMARY KEY, name TEXT, project TEXT, status TEXT DEFAULT 'active',
++                    created_at TEXT NOT NULL, last_active TEXT NOT NULL,
++                    last_checkpoint_at TEXT, message_count INTEGER DEFAULT 0,
++                    working_directory TEXT, task_id TEXT, resume_count INTEGER DEFAULT 0,
++                    lineage TEXT, embedding_id INTEGER, summary TEXT, last_topic TEXT
++                )
++                """
++            )
++            conn.execute(
++                """
++                CREATE TABLE checkpoints (
++                    id TEXT PRIMARY KEY,
++                    session_id TEXT NOT NULL,
++                    created_at TEXT NOT NULL,
++                    context_hash TEXT NOT NULL,
++                    artifacts TEXT NOT NULL,
++                    execution_count INTEGER DEFAULT 0,
++                    exploration_calls INTEGER DEFAULT 0,
++                    message_count INTEGER DEFAULT 0,
++                    trigger TEXT NOT NULL
++                )
++                """
++            )
++            conn.execute(
++                "INSERT INTO sessions (id, created_at, last_active) VALUES (?, ?, ?)",
++                ("legacy_s", datetime.now(timezone.utc).isoformat(), datetime.now(timezone.utc).isoformat()),
++            )
++            conn.execute(
++                "INSERT INTO checkpoints VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
++                ("legacy_cp", "legacy_s", datetime.now(timezone.utc).isoformat(), "h", "{}", 1, 0, 1, "turns"),
++            )
++            conn.commit()
++
++        store = SQLiteSessionStore(db_path=db_path, embeddings_path=emb_path)
++        cp = store.get_latest_checkpoint("legacy_s")
++        assert cp is not None
++        assert cp.handle_store is None
++        store.close()
++
++    def test_sqlite_branch_checkpoint_roundtrip_caps_and_zero_overhead_when_off(self, tmp_path, monkeypatch):
++        db_path = tmp_path / "sessions.db"
++        emb_path = tmp_path / "session_embeddings.npy"
++
++        # 1) Handles OFF: zero overhead, handle_store stays None in SQLite and REPL.
++        store_off = SQLiteSessionStore(db_path=db_path, embeddings_path=emb_path)
++        sess_off = Session.create(name="off-session")
++        store_off.create_session(sess_off)
++        persister_off = SessionPersister(store_off, sess_off.id)
++        repl_off = REPLEnvironment(context="plain context")
++        repl_off.execute("x = 123")
++        cp_off = persister_off.save_checkpoint(repl_off, trigger="explicit")
++        assert cp_off.handle_store is None
++        reloaded_off = store_off.get_latest_checkpoint(sess_off.id)
++        assert reloaded_off is not None and reloaded_off.handle_store is None
++        norm_off, _ = normalize_checkpoint_for_repl_restore(reloaded_off.to_dict())
++        repl_off_restored = REPLEnvironment(context="plain context")
++        repl_off_restored.restore(norm_off)
++        assert getattr(repl_off_restored, "_handle_store", None) is None
++        store_off.close()
++
++        # 2) Handles ON: real SQLite round-trip + branch fork + failed-cell rollback + caps.
++        monkeypatch.setenv(ENV_HANDLES, "1")
++        monkeypatch.setenv("ORCHESTRATOR_REPLAY_RECORDING", "0")
++        reset_features()
++
++        store1 = SQLiteSessionStore(db_path=db_path, embeddings_path=emb_path)
++        sess = Session.create(name="handles-session")
++        store1.create_session(sess)
++        persister = SessionPersister(store1, sess.id)
++
++        repl = REPLEnvironment(context="handles context")
++        ok = repl.execute("h = store('alpha', {'items': [1, 2, 3]})\nstore('beta', 'ok')")
++        assert not ok.error
++        # Failed cell must not mutate persisted handle store.
++        bad = repl.execute("store('corrupt', {'bad': True})\nraise ValueError('fail cell')")
++        assert bad.error is not None
++        assert "corrupt" not in repl._handle_store.handles()
++
++        # Value cap (256 KiB) and total cap (1 MiB) enforcement on store() and restore().
++        hs_cap = HandleStore()
++        assert hs_cap.max_value == 256 * 1024
++        assert hs_cap.max_total == 1024 * 1024
++        with pytest.raises(ValueError, match="per-value cap"):
++            hs_cap.store("too_big", "a" * MAX_VALUE_BYTES)
++        hs_cap.begin_cell()
++        for i in range(4):
++            hs_cap.store(f"chunk_{i}", "b" * (240 * 1024))
++        with pytest.raises(ValueError, match="total cap"):
++            hs_cap.store("overflow", "c" * (128 * 1024))
++        hs_cap.rollback()
++
++        with pytest.raises(ValueError, match="per-value cap"):
++            hs_cap.restore({"oversized": json.dumps("z" * MAX_VALUE_BYTES)})
++        with pytest.raises(ValueError, match="total cap"):
++            hs_cap.restore(
++                {
++                    f"p_{i}": json.dumps("x" * (240 * 1024))
++                    for i in range(5)
++                }
++            )
++
++        cp = persister.save_checkpoint(repl, trigger="explicit")
++        assert cp.handle_store is not None
++        assert set(cp.handle_store) == {"alpha", "beta"}
++        store1.close()
++
++        # Re-open fresh SQLiteSessionStore and restore onto two forked branches.
++        store2 = SQLiteSessionStore(db_path=db_path, embeddings_path=emb_path)
++        resume = store2.build_resume_context(sess.id)
++        assert resume is not None and resume.checkpoint is not None
++        fork_id = resume.session.fork_task_id()
++        store2.update_session(resume.session)
++        payload, _ = normalize_checkpoint_for_repl_restore(resume.checkpoint.to_dict())
++
++        branch1 = REPLEnvironment(context="handles context", task_id=fork_id)
++        branch1.restore(payload)
++        branch2 = REPLEnvironment(context="handles context", task_id=f"{sess.id}__b2")
++        branch2.restore(payload)
++
++        assert branch1.execute("print(load('handle:alpha')['items'])").output.strip() == "[1, 2, 3]"
++        branch1.execute("store('beta', 'branch1_only')")
++        assert branch2._handle_store.load("beta") == "ok"
++        assert json.loads(store2.get_latest_checkpoint(sess.id).handle_store["beta"]) == "ok"
++
++        # Restoring a handle-less checkpoint onto a handles-enabled branch clears its store.
++        branch1.restore(norm_off)
++        assert branch1._handle_store.handles() == {}
++        store2.close()
++
++    def test_cm5_offline_eval_handle_vs_peek_savings(self):
++        report = run_cm5_offline_eval()
++        assert report["roundtrip"]["sqlite_roundtrip_ok"] is True
++        assert report["roundtrip"]["branch_fork_isolation_ok"] is True
++        assert report["roundtrip"]["failed_cell_rollback_ok"] is True
++
++        hvp = report["handle_vs_peek"]
++        assert hvp["max_value_bytes"] == MAX_VALUE_BYTES == 256 * 1024
++        assert hvp["max_total_bytes"] == MAX_TOTAL_BYTES == 1024 * 1024
++        assert hvp["scenario_count"] == 5
++        assert hvp["total_handle_chars"] < hvp["total_peek_chars"]
++        assert hvp["total_handle_est_tokens"] < hvp["total_peek_est_tokens"]
++        assert hvp["token_savings_pct"] > 95.0
++
++        # Deterministic check on repeated invocation.
++        assert evaluate_handle_vs_peek_savings() == hvp
++
++
++# =============================================================================
++# TD-33: Server/Slot Cache-Affinity Bonus & Session-Stickiness Hysteresis
++# =============================================================================
++
++
++def _make_mock_store_and_embedder(entries: list[MemoryEntry]):
++    store = MagicMock()
++    store.retrieve_by_similarity.return_value = entries
++    embedder = MagicMock()
++    embedder.embed_task_ir.return_value = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32)
++    return store, embedder
++
++
++def _make_entry(eid: str, role: str, q_value: float, sim: float = 0.9, context: dict | None = None) -> MemoryEntry:
++    ctx = {"role": role, "elapsed_seconds": 2.0}
++    if context:
++        ctx.update(context)
++    return MemoryEntry(
++        id=eid,
++        action=f"{role}:repl",
++        action_type="routing",
++        context=ctx,
++        outcome="success",
++        q_value=q_value,
++        embedding=np.array([sim, (1.0 - sim**2) ** 0.5, 0.0, 0.0], dtype=np.float32),
++        update_count=5,
++        similarity_score=sim,
++    )
++
++
++class TestTD33CacheAffinityAndStickiness:
++    def test_flag_and_weights_default_to_off_and_zero(self):
++        f = Features()
++        assert f.cache_affinity_session_stickiness is False
++        assert features().cache_affinity_session_stickiness is False
++
++        cfg = RetrievalConfig()
++        assert cfg.cache_affinity_weight == 0.0
++        assert cfg.cold_reprefill_penalty_weight == 0.0
++        assert cfg.stickiness_escalation_threshold == 0.15
++
++        app_cfg = get_config().memrl_retrieval
++        assert app_cfg.cache_affinity_weight == 0.0
++        assert app_cfg.cold_reprefill_penalty_weight == 0.0
++
++        assert TaskState().cache_affinity_bonus == 0.0
++        assert (
++            ChatResponse(
++                answer="ok", turns=1, elapsed_seconds=0.1, mock_mode=True
++            ).cache_affinity_bonus
++            == 0.0
++        )
++
++    def test_kv_slot_retention_policy_loads_cleanly(self):
++        policy = load_kv_slot_retention_policy()
++        assert policy["version"] == 1
++        assert policy["unlink_on_terminal"] is True
++
++    def test_flag_off_and_weight_zero_invariance(self, monkeypatch):
++        entries = [
++            _make_entry("e1", "frontdoor", q_value=0.82, context={"prompt_tokens": 4096}),
++            _make_entry("e2", "coder_escalation", q_value=0.80, context={"prompt_tokens": 4096}),
++        ]
++        store, embedder = _make_mock_store_and_embedder(entries)
++
++        # Baseline: flag OFF.
++        retr_off = TwoPhaseRetriever(store, embedder, RetrievalConfig(cache_affinity_weight=0.15))
++        retr_off._server_urls = {
++            "frontdoor": "http://localhost:8080",
++            "coder_escalation": "http://localhost:8083",
++        }
++        retr_off.update_last_role("frontdoor")
++        res_off = retr_off.retrieve_for_routing({"objective": "write python"})
++        assert all(r.cache_affinity == 0.0 for r in res_off)
++        assert all(r.cold_reprefill_tokens == 0 for r in res_off)
++
++        # Stickiness helper is a pure pass-through when flag is OFF.
++        st_off = SessionStickinessState(session_id="s1", current_role="frontdoor", server_url="http://localhost:8080")
++        dec_off = evaluate_session_stickiness(
++            st_off,
++            "coder_escalation",
++            quality_gap=0.01,
++            prompt_tokens=4096,
++            server_urls=retr_off._server_urls,
++            cache_affinity_weight=0.15,
++            cold_reprefill_penalty_weight=0.10,
++        )
++        assert dec_off.selected_role == "coder_escalation"
++        assert dec_off.cache_affinity_bonus == 0.0
++        assert dec_off.cold_reprefill_penalty == 0.0
++        assert dec_off.reason == "flag_off"
++
++        # Flag ON, but weights == 0.0 (instrument_eras.yaml invariance): selection_score unchanged!
++        monkeypatch.setenv("ORCHESTRATOR_CACHE_AFFINITY_SESSION_STICKINESS", "1")
++        reset_features()
++        retr_w0 = TwoPhaseRetriever(
++            store,
++            embedder,
++            RetrievalConfig(cache_affinity_weight=0.0, cold_reprefill_penalty_weight=0.0),
++        )
++        retr_w0._server_urls = retr_off._server_urls
++        retr_w0.update_last_role("frontdoor", prefix_tokens=4096)
++        res_w0 = retr_w0.retrieve_for_routing({"objective": "write python"})
++        assert [round(r.selection_score, 8) for r in res_w0] == [
++            round(r.selection_score, 8) for r in res_off
++        ]
++        assert all(r.cache_affinity == 0.0 for r in res_w0)
++
++        # HybridRouter metadata remains unchanged when flag OFF.
++        monkeypatch.delenv("ORCHESTRATOR_CACHE_AFFINITY_SESSION_STICKINESS")
++        reset_features()
++        hr_off = HybridRouter(retr_off, RuleBasedRouter([]))
++        hr_off.route({"objective": "write python"})
++        assert "cache_affinity_bonus" not in hr_off.last_decision_meta
++
++    def test_physical_server_slot_affinity_shares_warm_hit_across_co_hosted_roles(self, monkeypatch):
++        monkeypatch.setenv("ORCHESTRATOR_CACHE_AFFINITY_SESSION_STICKINESS", "1")
++        reset_features()
++
++        # 4-model lineup: frontdoor & worker_general share :8080; architect_general is on :8084.
++        server_urls = {
++            "frontdoor": "http://localhost:8080/",
++            "worker_general": "http://localhost:8080",
++            "architect_general": "http://localhost:8084",
++        }
++        k_fd = resolve_server_slot("frontdoor", server_urls=server_urls, slot_id=0)
++        k_worker = resolve_server_slot("worker_general", server_urls=server_urls, slot_id=0)
++        k_worker_slot1 = resolve_server_slot("worker_general", server_urls=server_urls, slot_id=1)
++        k_arch = resolve_server_slot("architect_general", server_urls=server_urls, slot_id=0)
++
++        assert k_fd == k_worker == ServerSlotKey("http://localhost:8080", 0)
++        assert k_fd != k_worker_slot1
++        assert k_fd != k_arch
++
++        est_same_server = score_server_slot_affinity(
++            k_worker,
++            warm_key=k_fd,
++            prompt_tokens=4096,
++            cache_affinity_weight=0.12,
++            cold_reprefill_penalty_weight=0.10,
++        )
++        assert est_same_server.warm_hit is True
++        assert est_same_server.cold_reprefill_tokens == 0
++        assert est_same_server.cache_affinity_bonus == pytest.approx(0.12)
++        assert est_same_server.cold_reprefill_penalty == 0.0
++
++        est_other_slot = score_server_slot_affinity(
++            k_worker_slot1,
++            warm_key=k_fd,
++            prompt_tokens=4096,
++            cache_affinity_weight=0.12,
++            cold_reprefill_penalty_weight=0.10,
++            reference_tokens=8192,
++        )
++        assert est_other_slot.warm_hit is False
++        assert est_other_slot.cold_reprefill_tokens == 4096
++        assert est_other_slot.cache_affinity_bonus == 0.0
++        assert est_other_slot.cold_reprefill_penalty == pytest.approx(0.05)
++
++        # Verify TwoPhaseRetriever, GraphEnhancedRetriever, and HybridRouter metadata.
++        entries = [
++            _make_entry("m_arch1", "architect_general", q_value=0.84, context={"prompt_tokens": 4096}),
++            _make_entry("m_worker1", "worker_general", q_value=0.80, context={"prompt_tokens": 4096}),
++            _make_entry("m_worker2", "worker_general", q_value=0.79, context={"prompt_tokens": 4096}),
++        ]
++        store, embedder = _make_mock_store_and_embedder(entries)
++        cfg = RetrievalConfig(
++            cache_affinity_weight=0.15,
++            cold_reprefill_penalty_weight=0.10,
++            cold_reprefill_reference_tokens=8192,
++        )
++        retr = TwoPhaseRetriever(store, embedder, cfg)
++        retr._server_urls = server_urls
++        retr.update_last_role("frontdoor", prefix_tokens=4096)
++        ranked = retr.retrieve_for_routing({"objective": "implement cache affinity"})
++        assert ranked[0].memory.action == "worker_general:repl"
++        assert ranked[0].cache_affinity == pytest.approx(0.15)
++        assert ranked[0].cold_reprefill_tokens == 0
++        assert ranked[0].p_warm == cfg.warm_probability_hit
++        assert ranked[2].memory.action == "architect_general:repl"
++        assert ranked[2].cache_affinity == 0.0
++        assert ranked[2].cold_reprefill_tokens == 4096
++        assert ranked[2].p_warm == cfg.warm_probability_miss
++
++        graph_retr = GraphEnhancedRetriever(store, embedder, config=cfg)
++        graph_retr._server_urls = server_urls
++        graph_retr.update_last_role("frontdoor", prefix_tokens=4096)
++        g_ranked = graph_retr.retrieve_for_routing({"objective": "implement cache affinity"})
++        assert g_ranked[0].cache_affinity == pytest.approx(0.15)
++        assert g_ranked[0].cold_reprefill_tokens == 0
++
++        hr = HybridRouter(retr, RuleBasedRouter([]))
++        chosen, strategy = hr.route({"objective": "implement cache affinity"})
++        assert chosen == ["worker_general"]
++        assert strategy == "learned"
++        assert hr.last_decision_meta["cache_affinity_bonus"] == pytest.approx(0.15)
++        assert hr.last_decision_meta["cold_reprefill_tokens"] == 0
++        assert hr.last_decision_meta["cache_affinity_server_key"] == "http://localhost:8080#0"
++
++    def test_session_stickiness_hysteresis_prevents_flapping_and_accounts_reprefill(self, monkeypatch):
++        monkeypatch.setenv("ORCHESTRATOR_CACHE_AFFINITY_SESSION_STICKINESS", "1")
++        reset_features()
++
++        server_urls = {
++            "frontdoor": "http://localhost:8080",
++            "coder_escalation": "http://localhost:8083",
++            "architect_general": "http://localhost:8084",
++        }
++        retr = TwoPhaseRetriever(
++            MagicMock(),
++            MagicMock(),
++            RetrievalConfig(
++                cache_affinity_weight=0.10,
++                cold_reprefill_penalty_weight=0.10,
++                stickiness_escalation_threshold=0.15,
++                cold_reprefill_reference_tokens=8192,
++            ),
++        )
++        retr._server_urls = server_urls
++        hr = HybridRouter(retr, RuleBasedRouter([]))
++
++        state = SessionStickinessState(session_id="conv-42")
++        # Turn 1: starts on frontdoor.
++        d1 = hr.apply_session_stickiness(state, "frontdoor", prompt_tokens=4096)
++        assert d1.selected_role == "frontdoor"
++        assert d1.cold_reprefill_tokens == 0
++
++        # Turn 2: candidate wants coder_escalation, quality_gap=0.18 <= 0.15 + 0.05 (0.20) -> HELD!
++        d2 = hr.apply_session_stickiness(state, "coder_escalation", quality_gap=0.18, prompt_tokens=4096)
++        assert d2.selected_role == "frontdoor"
++        assert d2.kept_sticky is True
++        assert d2.switched is False
++        assert d2.effective_threshold == pytest.approx(0.20)
++        assert d2.cold_reprefill_tokens == 0
++        assert d2.cold_reprefill_tokens_saved == 4096
++
++        # Turn 3: another marginal flap toward architect_general (gap=0.19 <= 0.20) -> HELD!
++        d3 = hr.apply_session_stickiness(state, "architect_general", quality_gap=0.19, prompt_tokens=4096)
++        assert d3.selected_role == "frontdoor"
++        assert state.flaps_prevented == 2
++        assert state.cold_reprefill_tokens_saved == 8192
++        assert state.cumulative_cold_reprefill_tokens == 0
++
++        # Turn 4: strong quality_gap=0.28 > 0.20 -> ESCALATE / SWITCH!
++        d4 = hr.apply_session_stickiness(state, "coder_escalation", quality_gap=0.28, prompt_tokens=4096)
++        assert d4.selected_role == "coder_escalation"
++        assert d4.switched is True
++        assert d4.kept_sticky is False
++        assert d4.cold_reprefill_tokens == 4096
++        assert state.switches == 1
++        assert state.cumulative_cold_reprefill_tokens == 4096
++        assert state.server_url == "http://localhost:8083"
++
++        # PrefixSlotRegistry tracks bounded slot entries.
++        reg = PrefixSlotRegistry(max_entries=2)
++        k1 = resolve_server_slot("frontdoor", server_urls=server_urls, slot_id=0)
++        k2 = resolve_server_slot("coder_escalation", server_urls=server_urls, slot_id=0)
++        k3 = resolve_server_slot("architect_general", server_urls=server_urls, slot_id=0)
++        reg.record(session_id="s1", server_key=k1, prefix_hash="aaa", prefix_tokens=1000, role="frontdoor")
++        reg.record(session_id="s1", server_key=k2, prefix_hash="bbb", prefix_tokens=2000, role="coder_escalation")
++        reg.record(session_id="s1", server_key=k3, prefix_hash="ccc", prefix_tokens=3000, role="architect_general")
++        assert reg.match(session_id="s1", server_key=k1, prefix_hash="aaa") == (False, 0)
++        assert reg.match(session_id="s1", server_key=k3, prefix_hash="ccc", prompt_tokens=2500) == (True, 2500)

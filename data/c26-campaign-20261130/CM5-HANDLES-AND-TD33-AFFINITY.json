@@ -1,0 +1,174 @@
+{
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-cm5-td33-20261201",
+  "branch": "feat/dec01-cm5-td33",
+  "commit_sha": "6fd79141b0cd7659b3d8ef025d90cf2ba1a331db",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_cm5_td33.patch",
+  "patch_sha256": "674a242363bb4bbd86c1db0038b1944a21ecc67fdfd1747484b9d1a6eb196dbf",
+  "files_changed": [
+    "orchestration/repl_memory/hybrid_router.py",
+    "orchestration/repl_memory/retrieval_config.py",
+    "orchestration/repl_memory/retriever.py",
+    "orchestration/runtime_flags.spec.yaml",
+    "scripts/benchmark/codemode_ab/eval_cm5_handles.py",
+    "src/api/routes/chat_pipeline/repl_executor.py",
+    "src/config/__init__.py",
+    "src/config/models.py",
+    "src/features.py",
+    "src/repl_environment/codemode_tools.py",
+    "src/routing/__init__.py",
+    "src/routing/cache_affinity.py",
+    "src/session/models.py",
+    "src/session/persister.py",
+    "src/session/protocol.py",
+    "src/session/sqlite_store.py",
+    "tests/unit/test_cm5_handles_and_td33_affinity.py"
+  ],
+  "cm5": {
+    "flag": "ORCHESTRATOR_REPL_HANDLES",
+    "flag_default": false,
+    "sqlite_checkpoint_persistence": {
+      "checkpoint_field": "handle_store",
+      "default_value": null,
+      "sqlite_column": "checkpoints.handle_store",
+      "schema_migration_added": true,
+      "zero_overhead_when_off": true,
+      "max_value_bytes": 262144,
+      "max_total_bytes": 1048576,
+      "sqlite_roundtrip_ok": true,
+      "branch_fork_isolation_ok": true,
+      "failed_cell_rollback_ok": true,
+      "protocol_compat_mode": "exact",
+      "restored_handle_keys": [
+        "scan_a",
+        "scan_b"
+      ]
+    },
+    "handle_vs_peek_eval": {
+      "scenario_count": 5,
+      "total_peek_chars": 1687517,
+      "total_handle_chars": 1040,
+      "total_chars_saved": 1686477,
+      "char_savings_pct": 99.938371,
+      "total_peek_est_tokens": 421881,
+      "total_handle_est_tokens": 262,
+      "total_tokens_saved": 421619,
+      "token_savings_pct": 99.937897,
+      "rows": [
+        {
+          "name": "grep_scan_4k",
+          "payload_bytes": 4071,
+          "reread_turns": 3,
+          "peek_chars": 12273,
+          "handle_chars": 133,
+          "chars_saved": 12140,
+          "char_savings_pct": 98.91632,
+          "peek_est_tokens": 3069,
+          "handle_est_tokens": 34,
+          "tokens_saved": 3035,
+          "token_savings_pct": 98.892147
+        },
+        {
+          "name": "ast_index_16k",
+          "payload_bytes": 16360,
+          "reread_turns": 4,
+          "peek_chars": 65524,
+          "handle_chars": 188,
+          "chars_saved": 65336,
+          "char_savings_pct": 99.713082,
+          "peek_est_tokens": 16381,
+          "handle_est_tokens": 47,
+          "tokens_saved": 16334,
+          "token_savings_pct": 99.713082
+        },
+        {
+          "name": "log_bundle_48k",
+          "payload_bytes": 49129,
+          "reread_turns": 4,
+          "peek_chars": 196600,
+          "handle_chars": 196,
+          "chars_saved": 196404,
+          "char_savings_pct": 99.900305,
+          "peek_est_tokens": 49150,
+          "handle_est_tokens": 49,
+          "tokens_saved": 49101,
+          "token_savings_pct": 99.900305
+        },
+        {
+          "name": "trace_dump_96k",
+          "payload_bytes": 98281,
+          "reread_turns": 5,
+          "peek_chars": 491510,
+          "handle_chars": 246,
+          "chars_saved": 491264,
+          "char_savings_pct": 99.94995,
+          "peek_est_tokens": 122878,
+          "handle_est_tokens": 62,
+          "tokens_saved": 122816,
+          "token_savings_pct": 99.949543
+        },
+        {
+          "name": "corpus_slice_180k",
+          "payload_bytes": 184300,
+          "reread_turns": 5,
+          "peek_chars": 921610,
+          "handle_chars": 277,
+          "chars_saved": 921333,
+          "char_savings_pct": 99.969944,
+          "peek_est_tokens": 230403,
+          "handle_est_tokens": 70,
+          "tokens_saved": 230333,
+          "token_savings_pct": 99.969618
+        }
+      ]
+    }
+  },
+  "td33": {
+    "flag": "ORCHESTRATOR_CACHE_AFFINITY_SESSION_STICKINESS",
+    "feature_name": "cache_affinity_session_stickiness",
+    "flag_default": false,
+    "runtime_flags_spec_synced": true,
+    "default_weights": {
+      "cache_affinity_weight": 0.0,
+      "cold_reprefill_penalty_weight": 0.0,
+      "stickiness_escalation_threshold": 0.15,
+      "cold_reprefill_reference_tokens": 8192
+    },
+    "physical_keying": "(server_url, slot_id)",
+    "flag_off_byte_identical": true,
+    "weight_zero_invariant": true,
+    "stickiness_hysteresis_verified": {
+      "flaps_prevented": 2,
+      "cold_reprefill_tokens_saved": 8192,
+      "switches_above_threshold": 1,
+      "cumulative_cold_reprefill_tokens": 4096
+    }
+  },
+  "verification": {
+    "ruff_errors": 0,
+    "pytest_serial_single_core": true,
+    "pytest_passed": 379,
+    "pytest_failed": 0,
+    "pytest_new_suite_passed": 9,
+    "pytest_files_count": 18,
+    "pytest_suites": [
+      "tests/unit/test_cm5_handles_and_td33_affinity.py",
+      "tests/unit/test_codemode_cm45.py",
+      "tests/unit/test_codemode_repl_tools.py",
+      "tests/integration/test_codemode_handles_replay.py",
+      "tests/unit/test_session_models.py",
+      "tests/unit/test_session_protocol.py",
+      "tests/unit/test_session_lease.py",
+      "tests/unit/test_sqlite_store_extended.py",
+      "tests/unit/test_sqlite_store_embedding_refusal.py",
+      "tests/unit/test_features.py",
+      "tests/unit/test_flag_surface.py",
+      "tests/unit/test_runtime_flag_spec.py",
+      "tests/unit/test_retrieval.py",
+      "tests/unit/test_retriever_helpers.py",
+      "tests/unit/test_retriever_risk_gate.py",
+      "tests/unit/test_routing_models.py",
+      "tests/unit/test_chat_routing.py",
+      "tests/unit/test_prefix_len_router.py"
+    ]
+  }
+}
