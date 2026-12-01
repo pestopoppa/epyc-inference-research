@@ -26,9 +26,16 @@ it into a prompt is a separate, planner-facing change.
 """
 from __future__ import annotations
 
-from typing import Any, Iterable, Mapping
+import argparse
+import json
+from pathlib import Path
+import sqlite3
+import sys
+from typing import Any, Iterable, Mapping, Sequence
 
 SCHEMA = "reflexion.v1"
+REPORT_SCHEMA = "epyc.autokernel.reflexion_gpa_report.v1"
+C4_TELEMETRY_FILENAMES = ("c4-rule-telemetry.jsonl", "c4_rule_telemetry.jsonl")
 DIRECTIONS = ("improve", "no_change", "regress")
 LIST_KEYS = ("lessons", "avoid_patterns", "try_patterns")
 MAX_ITEMS = 5
@@ -159,3 +166,166 @@ def broadcast_view(rows: Iterable[Mapping[str, Any]], limit: int = 10) -> dict:
                 if item not in out[key]:
                     out[key].append(item)
     return out
+
+
+def _empty_estimate_vs_achieved(*, status: str = "absent",
+                                error: str | None = None) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "schema": "epyc.autokernel.c4_rule_telemetry_fold.v1",
+        "status": status,
+        "n": 0,
+        "mean_rel_error": None,
+        "worst_rel_error": None,
+        "tasks": 0,
+        "tasks_measured": 0,
+        "rules": {},
+        "note": "mean_rel_error is NOT the accuracy of any single prediction; read worst_rel_error",
+    }
+    if error is not None:
+        out["error"] = error
+    return out
+
+
+def _normalize_c4_fold(fold_data: Mapping[str, Any]) -> dict[str, Any]:
+    """Extract GPA estimate-vs-achieved statistics from a C4 fold or error summary."""
+    err = fold_data.get("estimate_error")
+    err_map = err if isinstance(err, Mapping) else fold_data
+    n = int(err_map.get("n") or 0)
+    mean_rel = err_map.get("mean_rel_error", err_map.get("mean"))
+    worst_rel = err_map.get("worst_rel_error", err_map.get("worst"))
+    rules_in = fold_data.get("rules")
+    rules_out: dict[str, Any] = {}
+    if isinstance(rules_in, Mapping):
+        for rule_id, row in sorted(rules_in.items()):
+            if isinstance(row, Mapping) and isinstance(row.get("estimate_error"), Mapping):
+                rules_out[str(rule_id)] = dict(row["estimate_error"])
+    return {
+        "schema": str(fold_data.get("schema") or "epyc.autokernel.c4_rule_telemetry_fold.v1"),
+        "status": "present" if n > 0 else "empty",
+        "n": n,
+        "mean_rel_error": mean_rel if n > 0 else None,
+        "worst_rel_error": worst_rel if n > 0 else None,
+        "tasks": int(fold_data.get("tasks") or 0),
+        "tasks_measured": int(fold_data.get("tasks_measured") or 0),
+        "rules": rules_out,
+        "note": str(fold_data.get("note")
+                    or "mean_rel_error is NOT the accuracy of any single prediction; read worst_rel_error"),
+    }
+
+
+def resolve_estimate_vs_achieved(
+    *,
+    c4_fold: Mapping[str, Any] | None = None,
+    c4_records: Iterable[Any] | None = None,
+    c4_telemetry_paths: Sequence[Path | str] | None = None,
+) -> dict[str, Any]:
+    """Resolve RVP-C4-11 GPA estimate-vs-achieved stats; never invents absent telemetry."""
+    if c4_fold is not None:
+        return _normalize_c4_fold(c4_fold)
+    from .. import c4_rule_telemetry
+
+    try:
+        if c4_records is not None:
+            records = [
+                r if isinstance(r, c4_rule_telemetry.RuleRecord)
+                else c4_rule_telemetry.RuleRecord.from_dict(r)
+                for r in c4_records
+            ]
+            return _normalize_c4_fold(c4_rule_telemetry.fold(records))
+        if c4_telemetry_paths is not None:
+            existing = [Path(p) for p in c4_telemetry_paths if Path(p).is_file()]
+            if not existing:
+                return _empty_estimate_vs_achieved(status="absent")
+            records = c4_rule_telemetry.load_records(existing)
+            return _normalize_c4_fold(c4_rule_telemetry.fold(records))
+    except Exception as exc:
+        return _empty_estimate_vs_achieved(
+            status="error", error=f"{type(exc).__name__}: {exc}")
+    return _empty_estimate_vs_achieved(status="absent")
+
+
+def diagnosis_and_estimate_report(
+    rows: Iterable[Mapping[str, Any]],
+    *,
+    c4_fold: Mapping[str, Any] | None = None,
+    c4_records: Iterable[Any] | None = None,
+    c4_telemetry_paths: Sequence[Path | str] | None = None,
+) -> dict[str, Any]:
+    """AK-PM-17-S3: report reflexion.diagnosis_accuracy next to RVP-C4-11 estimate-vs-achieved."""
+    return {
+        "schema": REPORT_SCHEMA,
+        "diagnosis_accuracy": diagnosis_accuracy(rows),
+        "estimate_vs_achieved": resolve_estimate_vs_achieved(
+            c4_fold=c4_fold,
+            c4_records=c4_records,
+            c4_telemetry_paths=c4_telemetry_paths,
+        ),
+    }
+
+
+def format_report(report: Mapping[str, Any]) -> str:
+    """Human-readable side-by-side summary of diagnosis_accuracy and estimate_vs_achieved."""
+    diag = report.get("diagnosis_accuracy") or {}
+    est = report.get("estimate_vs_achieved") or {}
+    acc = f"{diag['accuracy']:.1%}" if diag.get("accuracy") is not None else "n/a"
+    cov = f"{diag['coverage']:.1%}" if diag.get("coverage") is not None else "null"
+    mean_err = (f"{est['mean_rel_error']:.1%}"
+                if est.get("mean_rel_error") is not None else "n/a")
+    worst_err = (f"{est['worst_rel_error']:.1%}"
+                 if est.get("worst_rel_error") is not None else "n/a")
+    return (
+        f"diagnosis_accuracy: {acc} ({diag.get('correct', 0)}/{diag.get('known', 0)} known, "
+        f"rows={diag.get('rows', 0)}, coverage={cov}) | "
+        f"estimate_vs_achieved [{est.get('status', 'absent')}]: "
+        f"n={est.get('n', 0)}, mean_rel_error={mean_err}, worst_rel_error={worst_err}"
+    )
+
+
+def default_c4_telemetry_paths(store_root: Path | str) -> list[Path]:
+    root = Path(store_root)
+    return [root / name for name in C4_TELEMETRY_FILENAMES if (root / name).is_file()]
+
+
+def load_store_rows(store_root: Path | str) -> list[dict[str, Any]]:
+    """Read attempt JSON payloads from <store_root>/experiments.db (read-only)."""
+    db_path = Path(store_root) / "experiments.db"
+    if not db_path.is_file():
+        return []
+    conn = sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True, timeout=30)
+    try:
+        rows = []
+        for (payload,) in conn.execute("SELECT payload FROM experiments ORDER BY rowid"):
+            try:
+                obj = json.loads(payload)
+            except (TypeError, json.JSONDecodeError):
+                continue
+            if isinstance(obj, dict):
+                rows.append(obj)
+        return rows
+    finally:
+        conn.close()
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Report reflexion diagnosis_accuracy next to GPA estimate-vs-achieved.")
+    parser.add_argument("store_root", type=Path)
+    parser.add_argument("--c4-telemetry", nargs="*", type=Path, default=None)
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    paths = (list(args.c4_telemetry) if args.c4_telemetry is not None
+             else default_c4_telemetry_paths(args.store_root))
+    report = diagnosis_and_estimate_report(
+        load_store_rows(args.store_root),
+        c4_telemetry_paths=paths or None,
+    )
+    if args.json:
+        json.dump(report, sys.stdout, indent=2, sort_keys=True)
+        sys.stdout.write("\n")
+    else:
+        print(format_report(report))
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())

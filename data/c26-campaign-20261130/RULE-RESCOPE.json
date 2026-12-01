@@ -1,0 +1,85 @@
+{
+  "task_id": "RULE-RESCOPE",
+  "handoff": "handoffs/active/speculative-decoding.md:249-253",
+  "track": "INF-50",
+  "date_utc": "2026-12-01",
+  "status": "READY_TO_CLOSE",
+  "verdict": "RESCOPED_THREE_REGIME_RULE",
+  "zero_gpu_zero_inference": true,
+  "superseded_unqualified_rule": {
+    "source": "handoffs/completed/mi210-serving-program.md:1129",
+    "origin_doc": "fable5-window2-findings-05c-mi210-lever-category-matrix",
+    "original_claim": "All spec-dec levers (L8/L10/L11/L12/L13) are a single-stream story; gain degrades toward zero as batch rises; MTP is fundamentally a B=1 lever."
+  },
+  "contradicting_sources": [
+    {
+      "id": "rtx6kpro-mtp-concurrency",
+      "source": "docs/research-intake/rtx6kpro-20260907.md",
+      "observation": "External MTP speedup stays flat across concurrency (+51.5% C1 -> +52.3% C32)."
+    },
+    {
+      "id": "df2-5-concurrency-grid",
+      "source": "handoffs/archived/2026-11-pre-reset/speculative-decoding.md:2193-2206",
+      "observation": "Qwen3.8-27B Q8_0 + DFlash2 scales +28.4% -> +48.9% -> +47.0% -> +47.8% over MTP across 1/2/4/8 in-flight (70.0 -> 117.2 -> 153.6 -> 155.0 t/s vs plain 26.6 -> 58.0 t/s), with flat per-slot acceptance (0.6205 -> 0.6294)."
+    },
+    {
+      "id": "q8-multicol-gemv-1-np4",
+      "source": "repos/epyc-inference-research/data/c26-campaign-20261130/Q8-MULTICOL-GEMV-1-EFC36F1B9-MI210.json",
+      "observation": "Extending q8wv_multicol MFMA16 to ncols=9..16 lifts pp12 +49.4% (158.04 -> 236.18 t/s) and pp16 +42.2% (212.46 -> 302.16 t/s), delivering +9.56% on served np=4 27B+DFlash2 (71.03 -> 77.82 agg t/s) while np=1 stays -0.43%..-1.96%."
+    }
+  ],
+  "regime_matrix": {
+    "regime_a_gpu_moe_mtp": {
+      "label": "GPU-MoE / gemma4 & A3B MTP",
+      "rule": "Single-stream / neutral-to-degrading at batch (original fable5 rule holds here).",
+      "mechanism": "Verifying np*(1+X) tokens widens the routed active-expert union across slots, reading nearly all experts per layer and saturating expert-MMQ/compute; plain MoE aggregate scales directly (408.3 t/s @ B32 on 35B-A3B, 1548 t/s @ B128 on gemma-26B-A4B).",
+      "evidence": [
+        "handoffs/completed/mi210-serving-program.md:1049-1062",
+        "wiki/moe-optimization.md:69"
+      ]
+    },
+    "regime_b_dense_gpu_block_drafter": {
+      "label": "Dense GPU block drafters (e.g. Qwen3.8-27B Q8_0 + DFlash2, Inkling-2-Mini + DSpark)",
+      "rule": "Scales across np=1..8 while verify M=np*(1+X) stays on weight-reuse multi-column/MFMA16 paths and drafter overhead stays bounded.",
+      "mechanism": "Dense layers already read 100% of weights per pass; batching verify across np slots amortizes the weight sweep into higher arithmetic intensity (M=9..16+ MFMA16/q8wv_multicol removes the M>8 MMQ cliff).",
+      "evidence": [
+        "handoffs/archived/2026-11-pre-reset/speculative-decoding.md:2193-2206",
+        "repos/epyc-inference-research/data/c26-campaign-20261130/Q8-MULTICOL-GEMV-1-EFC36F1B9-MI210.json",
+        "repos/epyc-inference-research/data/c26-campaign-20261130/VATTN-LIMITER-1-AND-Q8-MULTICOL-MI210.json",
+        "repos/epyc-inference-research/data/c26-campaign-20261130/INK2-MI210-7615E2F7A-DSPARK-DIAG.json",
+        "docs/design/champion-max-performance-20260908.md"
+      ],
+      "key_metrics": {
+        "df2_5_agg_tps": {"np1": 70.0, "np2": 117.2, "np4": 153.6, "np8": 155.0},
+        "q8_multicol_gemv_1_np4_agg_tps": {"base": 71.03, "mfma16": 77.82, "gain_pct": 9.56},
+        "q8_multicol_gemv_1_pp16_tps": {"base": 212.46, "mfma16": 302.16, "cand_eff_gbs": 548.6},
+        "ink2_np4_dspark_nmax3_kvu_cpybatch_tps": 91.56
+      }
+    },
+    "regime_c_cpu_multistream_e22": {
+      "label": "CPU multi-stream MTP / DSpark under E22 (DDR5-5600 + DF channel interleave)",
+      "rule": "Single-instance np=1 MTP pays strongly on E22; multi-stream np>1 is dual-bounded by NUMA DRAM bandwidth and MoE active-expert union.",
+      "mechanism": "E22 restores 117.8-124.8 GB/s (24T), 248.8 GB/s (48T), 485.9-539.3 GB/s (96T). Per-instance spec-dec thrives when DRAM BW is uncontended, whereas np>1 expands MoE expert union across slots and rapidly hits NUMA channel saturation.",
+      "evidence": [
+        "repos/epyc-inference-research/data/c26-campaign-20261130/c26_post1129_specdec_recal_q38fn_48t_nodes23.json",
+        "repos/epyc-inference-research/data/c26-campaign-20261130/c26_post1129_specdec_recal_a3b_24t_node1.json",
+        "repos/epyc-inference-research/data/c26-campaign-20261130/B5-SPECDEC-QUANTKV-A3B-CPU-NODE1.json",
+        "handoffs/active/speculative-decoding.md:280"
+      ],
+      "key_metrics": {
+        "q38fn_48t_d4_p050_tps": {"d4k": 20.69, "d16k": 22.88},
+        "a3b_24t_d4k_d4_p075_tps": 27.12,
+        "ds41f_np4_sum_slot_tps": 47.36
+      }
+    }
+  },
+  "artifacts_written": [
+    "repos/epyc-inference-research/docs/reports/rule-rescope-specdec-concurrency-20261201.md",
+    "repos/epyc-inference-research/data/c26-campaign-20261130/RULE-RESCOPE.json",
+    "wiki/speculative-decoding.md",
+    "wiki/moe-optimization.md",
+    "wiki/local-inference.md",
+    "wiki/hardware-optimization.md"
+  ],
+  "notes": "handoffs/active/speculative-decoding.md and handoffs/completed/* left untouched per worker isolation constraints; RULE-RESCOPE is ready for coordinator tick."
+}

@@ -36,6 +36,8 @@ from pathlib import Path
 import tempfile
 from typing import Any, Mapping, Sequence
 
+from . import reflexion
+
 STATUS_SCHEMA = "epyc.autokernel.loop_status.v1"
 PROCESS_IDENTITY_SCHEMA = "epyc.autokernel.loop_process_identity.v1"
 STATUS_FILENAME = "loop-status.json"
@@ -368,7 +370,9 @@ def write(store_root: Path, *, state: str, epoch: str, campaign_id: str,
           scope_gap_error: Mapping[str, str] | None = None,
           source_identity: str | None = None,
           no_measurement_alarm_n: int = NO_MEASUREMENT_ALARM_N,
-          keep_rate_alarm_window: int = KEEP_RATE_ALARM_WINDOW) -> Path:
+          keep_rate_alarm_window: int = KEEP_RATE_ALARM_WINDOW,
+          c4_telemetry_paths: Sequence[Path | str] | None = None,
+          c4_fold: Mapping[str, Any] | None = None) -> Path:
     """Atomically publish the loop's current standing.
 
     `uncovered_gap` (2026-10-06 autonomy self-check, `roofline_coverage.py`): the
@@ -394,6 +398,12 @@ def write(store_root: Path, *, state: str, epoch: str, campaign_id: str,
     measured = sum(counts.get(key, 0)
                    for key in ("kept", "measured_null", "regression", "keep_candidate",
                                "runtime_observed"))
+    resolved_c4_paths = (
+        list(c4_telemetry_paths)
+        if c4_telemetry_paths is not None
+        else (reflexion.default_c4_telemetry_paths(store_root)
+              if c4_fold is None else None)
+    )
     body = {
         "schema": STATUS_SCHEMA,
         "generated_at": _now(),
@@ -432,6 +442,13 @@ def write(store_root: Path, *, state: str, epoch: str, campaign_id: str,
         # run-level prevalence visible beside the disposition/rejection telemetry.
         "abstain_rate": (counts.get("abstained", 0) / len(outcomes)
                          if outcomes else 0.0),
+        # AK-PM-17-S3: report reflexion diagnosis_accuracy beside RVP-C4-11
+        # GPA estimate-vs-achieved without inventing undeclared diagnoses.
+        "reflexion_gpa": reflexion.diagnosis_and_estimate_report(
+            outcomes,
+            c4_fold=c4_fold,
+            c4_telemetry_paths=resolved_c4_paths,
+        ),
         "stagnation": {
             **stagnation_signal(outcomes),
             "target_id": ((target or {}).get("target_id")

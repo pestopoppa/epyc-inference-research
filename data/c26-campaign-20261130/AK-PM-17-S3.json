@@ -1,0 +1,64 @@
+{
+  "task_id": "AK-PM-17-S3",
+  "handoff": "handoffs/active/autokernel-loop.md:168-170",
+  "date_utc": "2026-12-01",
+  "status": "READY_TO_CLOSE",
+  "verdict": "ALL_CLAUSES_LANDED_OFFLINE_VERIFIED",
+  "zero_gpu_zero_inference": true,
+  "clauses": {
+    "ak_pm_17_s2_dependency": {
+      "status": "LANDED_PRIOR",
+      "evidence": [
+        "handoffs/archived/2026-11-pre-reset/autokernel-loop.md:4164",
+        "repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/actor_render.py:612-617",
+        "repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_reflexion.py:61-73"
+      ]
+    },
+    "rvp_c4_11_estimate_vs_achieved": {
+      "status": "LANDED_PRIOR",
+      "evidence": [
+        "repos/epyc-inference-research/scripts/kernel_rnd/autokernel/profile_report.py:143,542",
+        "repos/epyc-inference-research/scripts/kernel_rnd/autokernel/c4_rule_telemetry.py:11-14,164-223",
+        "repos/epyc-inference-research/scripts/kernel_rnd/autokernel/controller/arena_cell_runner.py:3043,3085",
+        "repos/epyc-inference-research/scripts/kernel_rnd/autokernel/test_c4_live3.py",
+        "repos/epyc-inference-research/scripts/kernel_rnd/autokernel/test_c4_9_wiring.py"
+      ]
+    },
+    "loop_record_side": {
+      "status": "LANDED_PRIOR",
+      "evidence": [
+        "repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/reflexion.py",
+        "repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/loop.py:661",
+        "repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/actors.py:3440",
+        "repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_loop.py:58-100"
+      ]
+    },
+    "diagnosis_accuracy_reported_next_to_estimate_vs_achieved": {
+      "status": "LANDED_20261201",
+      "evidence": [
+        "repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/reflexion.py",
+        "repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/status.py",
+        "repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_ak_pm17_s3_reflexion_gpa_report.py"
+      ],
+      "schema": "epyc.autokernel.reflexion_gpa_report.v1",
+      "status_field": "reflexion_gpa",
+      "backward_compatibility": "Preserves null accuracy/coverage (or coverage=0.0 when reflexion rows exist without expected_outcome) and status='absent'|'empty' with n=0 and null errors when C4 telemetry is absent/unmeasured; malformed C4 telemetry degrades observe-only to status='error' without raising."
+    }
+  },
+  "custody_check": {
+    "run_py_untouched": true,
+    "loop_py_untouched": true,
+    "test_discard_invariant_filtered_pass": "23 passed, 3 deselected (actor_render.py, actors.py, critic_provenance.py are pre-existing upstream AST mismatches untouched by this task)"
+  },
+  "checks": {
+    "ruff": "All checks passed! on reflexion.py, status.py, test_ak_pm17_s3_reflexion_gpa_report.py",
+    "pytest_targeted": "242 passed, 8 subtests passed in 15.55s across test_ak_pm17_s3_reflexion_gpa_report.py, test_reflexion.py, test_status.py, test_status_durability.py, test_serial_status.py, test_r18e_observation.py, test_anchor.py, test_pending_hypotheses.py, test_loop.py, test_c4_live3.py, test_c4_9_wiring.py"
+  },
+  "artifacts_written": [
+    "repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/reflexion.py",
+    "repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/status.py",
+    "repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_ak_pm17_s3_reflexion_gpa_report.py",
+    "repos/epyc-inference-research/data/c26-campaign-20261130/AK-PM-17-S3.json"
+  ],
+  "notes": "All AK-PM-17-S3 code, reporting, and test clauses are satisfied. Sibling AK-PM-17-S1's live-coverage >0% clause remains gated on launching a live loop run (outside AK-PM-17-S3)."
+}
