@@ -1,0 +1,2536 @@
+From d1e0332aea827fe230229a7715c4187775e9931e Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 14:09:18 +0000
+Subject: [PATCH] feat(dar4): add descriptor-conditioned bilinear predictor
+ behind default-off flag
+
+---
+ orchestration/repl_memory/__init__.py         |   24 +
+ .../repl_memory/bilinear_predictor.py         | 1211 +++++++++++++++++
+ orchestration/repl_memory/hybrid_router.py    |   76 +-
+ orchestration/runtime_flags.spec.yaml         |    1 +
+ .../analysis/eval_dar4_bilinear_episodic.py   |  246 ++++
+ src/api/services/routing_models.py            |   55 +-
+ src/features.py                               |    5 +
+ tests/unit/test_dar4_bilinear_predictor.py    |  757 +++++++++++
+ 8 files changed, 2373 insertions(+), 2 deletions(-)
+ create mode 100644 orchestration/repl_memory/bilinear_predictor.py
+ create mode 100644 scripts/analysis/eval_dar4_bilinear_episodic.py
+ create mode 100644 tests/unit/test_dar4_bilinear_predictor.py
+
+diff --git a/orchestration/repl_memory/__init__.py b/orchestration/repl_memory/__init__.py
+index da8f803a..77cfcd88 100644
+--- a/orchestration/repl_memory/__init__.py
++++ b/orchestration/repl_memory/__init__.py
+@@ -102,6 +102,24 @@ except ImportError:
+     score_with_venn_flag = None
+     validate_advisory_caller = None
+ 
++# DAR-4 descriptor-conditioned bilinear predictor (default-off flag)
++try:
++    from .bilinear_predictor import (
++        BilinearDescriptorPredictor,
++        ModelDescriptorFeatures,
++        build_model_descriptor_vector,
++        build_prompt_vector,
++        load_compiled_model_descriptors,
++    )
++    _DAR4_BILINEAR_AVAILABLE = True
++except ImportError:
++    _DAR4_BILINEAR_AVAILABLE = False
++    BilinearDescriptorPredictor = None
++    ModelDescriptorFeatures = None
++    build_model_descriptor_vector = None
++    build_prompt_vector = None
++    load_compiled_model_descriptors = None
++
+ # Graph modules are optional (require kuzu)
+ try:
+     from .failure_graph import FailureGraph, FailureMode, Symptom, Mitigation
+@@ -162,6 +180,12 @@ __all__ = [
+     "debiased_ece_interval",
+     "score_with_venn_flag",
+     "validate_advisory_caller",
++    # DAR-4 descriptor-conditioned bilinear predictor (optional, default-off flag)
++    "BilinearDescriptorPredictor",
++    "ModelDescriptorFeatures",
++    "build_model_descriptor_vector",
++    "build_prompt_vector",
++    "load_compiled_model_descriptors",
+     # Graphs (optional)
+     "FailureGraph",
+     "FailureMode",
+diff --git a/orchestration/repl_memory/bilinear_predictor.py b/orchestration/repl_memory/bilinear_predictor.py
+new file mode 100644
+index 00000000..f1c42259
+--- /dev/null
++++ b/orchestration/repl_memory/bilinear_predictor.py
+@@ -0,0 +1,1211 @@
++"""DAR-4: Bilinear descriptor-conditioned predictor for cold-start model routing.
++
++Predicts routing quality/success probability via:
++
++    Q(prompt, model) = sigmoid(v_model^T W v_prompt + b)
++
++where:
++- ``v_model`` is built from real compiled model descriptors
++  (``orchestration/model_descriptors.yaml`` enriched optionally by
++  ``orchestration/derived/stack_priors.yaml``): parameter count, active
++  parameters, MoE indicator, quantization bits, memory footprint, context
++  window, speculative-decoding capability, GPU/CPU serving tier, hot/warm
++  residency tier, vision modality, and provenance-masked speed/quality priors.
++- ``v_prompt`` is dimension-flexible, built from normalized prompt embeddings
++  and/or lightweight prompt heuristic features (NumPy + stdlib only).
++- ``W`` (shape ``(model_dim, prompt_dim)``) and ``b`` (scalar) are learned
++  via L2-regularized batch L-BFGS (``fit``) and online/mini-batch SGD
++  (``partial_fit``) on logistic loss.
++
++Feature-flagged behind ``features().dar4_bilinear_predictor``
++(``ORCHESTRATOR_DAR4_BILINEAR_PREDICTOR``), default ``False`` in both test and
++production.
++"""
++
++from __future__ import annotations
++
++import logging
++import math
++import re
++from collections.abc import Callable, Mapping, Sequence
++from dataclasses import dataclass
++from pathlib import Path
++from typing import Any
++
++import numpy as np
++import yaml
++
++logger = logging.getLogger(__name__)
++
++_REPO_ROOT = Path(__file__).resolve().parents[2]
++DEFAULT_DESCRIPTORS_PATH = _REPO_ROOT / "orchestration" / "model_descriptors.yaml"
++DEFAULT_STACK_PRIORS_PATH = _REPO_ROOT / "orchestration" / "derived" / "stack_priors.yaml"
++DEFAULT_MODEL_REGISTRY_PATH = _REPO_ROOT / "orchestration" / "model_registry.yaml"
++DEFAULT_CHECKPOINT_PATH = (
++    _REPO_ROOT / "orchestration" / "repl_memory" / "dar4_bilinear_predictor.npz"
++)
++
++PREDICTOR_FORMAT_VERSION = 1
++
++MODEL_DESCRIPTOR_FEATURE_NAMES: tuple[str, ...] = (
++    "log_params_b",
++    "params_known",
++    "log_active_b",
++    "active_known",
++    "is_moe",
++    "quant_bits_norm",
++    "log_mem_gb",
++    "log_ctx",
++    "has_spec_dec",
++    "is_gpu",
++    "is_hot_tier",
++    "is_vision",
++    "tps_norm",
++    "tps_known",
++    "quality_prior",
++    "quality_known",
++)
++MODEL_DESCRIPTOR_DIM = len(MODEL_DESCRIPTOR_FEATURE_NAMES)
++
++PROMPT_HEURISTIC_FEATURE_NAMES: tuple[str, ...] = (
++    "log_prompt_len",
++    "code_present",
++    "math_present",
++    "multi_step",
++    "constraints",
++    "questions",
++    "nesting",
++    "ambiguity",
++    "log_context_len",
++    "has_images",
++)
++PROMPT_HEURISTIC_DIM = len(PROMPT_HEURISTIC_FEATURE_NAMES)
++
++
++def _sigmoid_scalar(x: float) -> float:
++    """Numerically stable scalar sigmoid."""
++    if x >= 0.0:
++        return 1.0 / (1.0 + math.exp(-min(x, 60.0)))
++    exp_x = math.exp(max(x, -60.0))
++    return exp_x / (1.0 + exp_x)
++
++
++def _sigmoid_array(x: np.ndarray) -> np.ndarray:
++    """Numerically stable vectorized sigmoid."""
++    clipped = np.clip(np.asarray(x, dtype=np.float64), -60.0, 60.0)
++    out = np.empty_like(clipped, dtype=np.float64)
++    pos = clipped >= 0.0
++    out[pos] = 1.0 / (1.0 + np.exp(-clipped[pos]))
++    exp_neg = np.exp(clipped[~pos])
++    out[~pos] = exp_neg / (1.0 + exp_neg)
++    return out
++
++
++def _canonical_role_name(role: str) -> str:
++    """Canonicalize legacy role aliases when src.roles is available."""
++    cleaned = str(role or "").strip()
++    if not cleaned:
++        return ""
++    try:
++        from src.roles import Role
++
++        parsed = Role.from_string(cleaned)
++        return parsed.value if parsed is not None else cleaned
++    except Exception:
++        return cleaned
++
++
++def parse_quant_bits(quant: Any) -> float:
++    """Parse quantization string (e.g. Q4_K_M, UD-IQ4_XS, Q8_0, BF16) to bit-width."""
++    raw = str(quant or "").strip().upper()
++    if not raw:
++        return 4.0
++    if any(tok in raw for tok in ("BF16", "FP16", "F16")):
++        return 16.0
++    if any(tok in raw for tok in ("FP32", "F32")):
++        return 32.0
++    match = re.search(r"IQ(\d)|Q(\d+)", raw)
++    if match:
++        digits = match.group(1) or match.group(2)
++        bits = float(int(digits))
++        if match.group(1) and bits < 4.0:
++            return bits + 0.5
++        return bits
++    return 4.0
++
++
++def _finite_positive(value: Any) -> float | None:
++    """Return float(value) if finite and > 0, else None."""
++    if isinstance(value, bool) or value is None:
++        return None
++    try:
++        num = float(value)
++    except (TypeError, ValueError):
++        return None
++    if not math.isfinite(num) or num <= 0.0:
++        return None
++    return num
++
++
++def _finite_unit_float(value: Any) -> float | None:
++    """Return float(value) if finite and in [0, 1], else None."""
++    if isinstance(value, bool) or value is None:
++        return None
++    try:
++        num = float(value)
++    except (TypeError, ValueError):
++        return None
++    if not math.isfinite(num):
++        return None
++    if 1.0 < num <= 100.0:
++        num /= 100.0
++    if 0.0 <= num <= 1.0:
++        return num
++    return None
++
++
++@dataclass(frozen=True)
++class ModelDescriptorFeatures:
++    """Normalized descriptor representation for one physical model or bound role."""
++
++    model_id: str
++    roles: tuple[str, ...] = ()
++    params_b: float | None = None
++    active_b: float | None = None
++    is_moe: bool = False
++    quant_bits: float = 4.0
++    mem_gb: float | None = None
++    ctx_tokens: int = 32768
++    spec_type: str = "baseline"
++    has_spec_dec: bool = False
++    is_gpu: bool = False
++    is_hot_tier: bool = True
++    is_vision: bool = False
++    tps: float | None = None
++    quality: float | None = None
++
++    def to_vector(self, *, normalize: bool = False) -> np.ndarray:
++        """Convert to a fixed-width ``MODEL_DESCRIPTOR_DIM`` float64 vector."""
++        vec = np.array(
++            [
++                math.log2(max(self.params_b, 1.0)) / 10.0 if self.params_b else 0.0,
++                1.0 if self.params_b else 0.0,
++                math.log2(max(self.active_b, 1.0)) / 10.0 if self.active_b else 0.0,
++                1.0 if self.active_b else 0.0,
++                1.0 if self.is_moe else 0.0,
++                min(max(self.quant_bits, 1.0), 32.0) / 16.0,
++                math.log2(max(self.mem_gb, 1.0)) / 10.0 if self.mem_gb else 0.0,
++                math.log2(max(float(self.ctx_tokens), 1024.0)) / 20.0,
++                1.0 if self.has_spec_dec else 0.0,
++                1.0 if self.is_gpu else 0.0,
++                1.0 if self.is_hot_tier else 0.0,
++                1.0 if self.is_vision else 0.0,
++                min(self.tps, 200.0) / 100.0 if self.tps else 0.0,
++                1.0 if self.tps else 0.0,
++                float(self.quality) if self.quality is not None else 0.0,
++                1.0 if self.quality is not None else 0.0,
++            ],
++            dtype=np.float64,
++        )
++        if normalize:
++            norm = float(np.linalg.norm(vec))
++            if norm > 1e-12:
++                vec = vec / norm
++        return vec
++
++
++def _infer_gpu_tier(
++    descriptor: Mapping[str, Any],
++    stack_prior: Mapping[str, Any] | None = None,
++) -> bool:
++    """Infer GPU vs CPU serving tier from compiled descriptor and optional stack prior."""
++    if isinstance(stack_prior, Mapping):
++        serving_sp = stack_prior.get("serving") or {}
++        launch = serving_sp.get("launch") or {}
++        runtime = launch.get("runtime") or {}
++        flags = runtime.get("flags") or {}
++        device = str(flags.get("device") or "").strip().lower()
++        if device and device not in {"none", "cpu"}:
++            return True
++        ngl = flags.get("n_gpu_layers")
++        if isinstance(ngl, str) and ngl.strip().lower() in {"all", "max"}:
++            return True
++        if isinstance(ngl, (int, float)) and not isinstance(ngl, bool) and ngl > 0:
++            return True
++        binary_path = str(runtime.get("binary_path") or "").lower()
++        if "/gpu-" in binary_path or "build-hip" in binary_path:
++            return True
++
++    serving = descriptor.get("serving") or {}
++    if isinstance(serving, Mapping):
++        explicit_gpu = serving.get("is_gpu")
++        if isinstance(explicit_gpu, bool):
++            return explicit_gpu
++        dev = str(serving.get("device") or serving.get("hardware_tier") or "").strip().lower()
++        if dev and any(tok in dev for tok in ("gpu", "rocm", "cuda", "vulkan", "mi210")):
++            return True
++        ngl = serving.get("n_gpu_layers")
++        if isinstance(ngl, str) and ngl.strip().lower() in {"all", "max"}:
++            return True
++        if isinstance(ngl, (int, float)) and not isinstance(ngl, bool) and ngl > 0:
++            return True
++        ports = serving.get("ports") or []
++        if isinstance(ports, Sequence) and not isinstance(ports, (str, bytes)):
++            # 8083 is the MI210 GPU architect_critic/coder_escalation server when
++            # stack_priors is absent; still avoid over-claiming on unknown ports.
++            if any(p == 8083 for p in ports):
++                return True
++
++    quality = descriptor.get("quality") or {}
++    measured = quality.get("measured") if isinstance(quality, Mapping) else None
++    if isinstance(measured, list):
++        for entry in measured:
++            if not isinstance(entry, Mapping):
++                continue
++            val = entry.get("value")
++            if isinstance(val, Mapping) and (
++                val.get("vram_gib") is not None or val.get("vram_mb") is not None
++            ):
++                # Only treat VRAM measurement as active GPU serving if not explicitly
++                # marked cpu/server_default-cpu; note worker_vision is CPU despite vram history
++                numa = str(serving.get("numa_policy") or "").lower() if isinstance(serving, Mapping) else ""
++                if numa == "single_96t" and serving.get("mlock") is False:
++                    return True
++    return False
++
++
++def _extract_quality_and_tps(
++    descriptor: Mapping[str, Any],
++    stack_prior: Mapping[str, Any] | None = None,
++) -> tuple[float | None, float | None]:
++    """Extract provenance-safe (tps, quality) priors without fabricating missing values."""
++    tps: float | None = None
++    quality_val: float | None = None
++
++    if isinstance(stack_prior, Mapping):
++        priors = stack_prior.get("priors") or {}
++        if isinstance(priors, Mapping):
++            tps = _finite_positive(priors.get("throughput_tps"))
++            quality_val = _finite_unit_float(priors.get("quality_overall"))
++            if quality_val is None:
++                q_role = priors.get("quality_for_role")
++                if isinstance(q_role, Mapping):
++                    quality_val = _finite_unit_float(q_role.get("value"))
++
++    if tps is None:
++        speed = descriptor.get("speed") or {}
++        if isinstance(speed, Mapping):
++            for key in ("optimized_tps", "solo_96t_tps", "quarter_48t_tps"):
++                tps = _finite_positive(speed.get(key))
++                if tps is not None:
++                    break
++
++    if quality_val is None:
++        qual = descriptor.get("quality") or {}
++        if isinstance(qual, Mapping):
++            for_role = qual.get("for_role")
++            if isinstance(for_role, Mapping):
++                quality_val = _finite_unit_float(for_role.get("comparable_value"))
++                if quality_val is None:
++                    quality_val = _finite_unit_float(for_role.get("value"))
++            if quality_val is None:
++                suite_vec = qual.get("suite_vector")
++                if isinstance(suite_vec, Mapping):
++                    quality_val = _finite_unit_float(suite_vec.get("overall"))
++                    if quality_val is None:
++                        vals = [
++                            v for v in (_finite_unit_float(x) for x in suite_vec.values()) if v is not None
++                        ]
++                        if vals:
++                            quality_val = float(sum(vals) / len(vals))
++
++    return tps, quality_val
++
++
++def build_model_descriptor_vector(
++    descriptor: Mapping[str, Any],
++    *,
++    stack_prior: Mapping[str, Any] | None = None,
++) -> ModelDescriptorFeatures:
++    """Build ``ModelDescriptorFeatures`` from one compiled model descriptor record."""
++    model_id = str(descriptor.get("model_id") or descriptor.get("id") or "unknown").strip()
++    sp_model = stack_prior.get("model", {}) if isinstance(stack_prior, Mapping) else {}
++    sp_serving = stack_prior.get("serving", {}) if isinstance(stack_prior, Mapping) else {}
++    sp_accel = stack_prior.get("acceleration", {}) if isinstance(stack_prior, Mapping) else {}
++
++    arch = str(descriptor.get("arch") or sp_model.get("arch") or "").lower()
++    params_b = _finite_positive(descriptor.get("params_b")) or _finite_positive(
++        sp_model.get("params_b")
++    )
++    active_b = _finite_positive(descriptor.get("active_b")) or _finite_positive(
++        sp_model.get("active_b")
++    )
++    is_moe = "moe" in arch or (
++        active_b is not None and params_b is not None and active_b < params_b
++    )
++    if active_b is None and params_b is not None and not is_moe:
++        active_b = params_b
++
++    quant = descriptor.get("quant") or sp_model.get("quant")
++    quant_bits = parse_quant_bits(quant)
++    mem_gb = _finite_positive(descriptor.get("mem_gb")) or _finite_positive(
++        sp_model.get("mem_gb")
++    )
++
++    ctx_candidates = (
++        sp_serving.get("effective_context_tokens") if isinstance(sp_serving, Mapping) else None,
++        descriptor.get("ctx_max"),
++        sp_model.get("ctx_max") if isinstance(sp_model, Mapping) else None,
++        descriptor.get("ctx_model_max"),
++    )
++    ctx_tokens = 32768
++    for c in ctx_candidates:
++        c_val = _finite_positive(c)
++        if c_val is not None:
++            ctx_tokens = int(c_val)
++            break
++
++    accel = descriptor.get("acceleration") or sp_accel or {}
++    spec_type = str(
++        (accel.get("spec_type") if isinstance(accel, Mapping) else None)
++        or (sp_accel.get("spec_type") if isinstance(sp_accel, Mapping) else None)
++        or "baseline"
++    ).strip()
++    has_spec_dec = spec_type.lower() not in {"", "none", "baseline", "off"}
++
++    serving = descriptor.get("serving") or {}
++    tier_raw = str(
++        (sp_serving.get("tier") if isinstance(sp_serving, Mapping) else None)
++        or (serving.get("tier") if isinstance(serving, Mapping) else None)
++        or ""
++    ).strip().lower()
++    if tier_raw:
++        is_hot_tier = tier_raw == "hot"
++    else:
++        # Infer from mlock / role if tier omitted
++        mlock = serving.get("mlock") if isinstance(serving, Mapping) else None
++        is_hot_tier = bool(mlock) if isinstance(mlock, bool) else True
++
++    is_gpu = _infer_gpu_tier(descriptor, stack_prior)
++
++    modalities = descriptor.get("modalities") or sp_model.get("modalities") or ["text"]
++    is_vision = any(str(m).lower() == "vision" for m in modalities) if isinstance(modalities, Sequence) else False
++
++    bindings = descriptor.get("role_bindings") or {}
++    roles_list: list[str] = []
++    if isinstance(bindings, Mapping):
++        for field in ("roles", "server_roles", "runtime_aliases"):
++            vals = bindings.get(field)
++            if isinstance(vals, Sequence) and not isinstance(vals, (str, bytes)):
++                for role in vals:
++                    canon = _canonical_role_name(str(role))
++                    if canon and canon not in roles_list:
++                        roles_list.append(canon)
++
++    tps, quality_val = _extract_quality_and_tps(descriptor, stack_prior)
++
++    return ModelDescriptorFeatures(
++        model_id=model_id,
++        roles=tuple(roles_list),
++        params_b=params_b,
++        active_b=active_b,
++        is_moe=is_moe,
++        quant_bits=quant_bits,
++        mem_gb=mem_gb,
++        ctx_tokens=ctx_tokens,
++        spec_type=spec_type,
++        has_spec_dec=has_spec_dec,
++        is_gpu=is_gpu,
++        is_hot_tier=is_hot_tier,
++        is_vision=is_vision,
++        tps=tps,
++        quality=quality_val,
++    )
++
++
++def load_compiled_model_descriptors(
++    descriptors_path: Path = DEFAULT_DESCRIPTORS_PATH,
++    *,
++    stack_priors_path: Path = DEFAULT_STACK_PRIORS_PATH,
++    registry_path: Path = DEFAULT_MODEL_REGISTRY_PATH,
++    key_by: str = "both",
++) -> dict[str, ModelDescriptorFeatures]:
++    """Load ``ModelDescriptorFeatures`` from compiled descriptors & stack priors.
++
++    Args:
++        descriptors_path: Path to ``orchestration/model_descriptors.yaml``.
++        stack_priors_path: Optional path to ``orchestration/derived/stack_priors.yaml``.
++        registry_path: Fallback lean registry path if ``descriptors_path`` is absent.
++        key_by: ``"model_id"``, ``"role"``, or ``"both"``.
++
++    Returns:
++        Dictionary mapping model_id and/or canonical role names to
++        ``ModelDescriptorFeatures``.
++    """
++    if key_by not in {"model_id", "role", "both"}:
++        raise ValueError(f"Unsupported key_by={key_by!r}")
++
++    descriptors_doc: dict[str, Any] = {}
++    if descriptors_path.exists():
++        loaded = yaml.safe_load(descriptors_path.read_text(encoding="utf-8"))
++        if isinstance(loaded, dict):
++            descriptors_doc = loaded
++    elif registry_path.exists():
++        try:
++            from src.registry.model_descriptors import compile_model_descriptors
++
++            descriptors_doc = compile_model_descriptors(
++                lean_registry_path=registry_path,
++                research_registry_path=None,
++                allow_incomplete=True,
++            )
++        except Exception as exc:
++            logger.debug("Fallback compile_model_descriptors failed: %s", exc)
++
++    stack_roles: dict[str, Mapping[str, Any]] = {}
++    if stack_priors_path.exists():
++        try:
++            sp_doc = yaml.safe_load(stack_priors_path.read_text(encoding="utf-8"))
++            if isinstance(sp_doc, dict) and isinstance(sp_doc.get("roles"), dict):
++                stack_roles = {
++                    _canonical_role_name(str(role)): rec
++                    for role, rec in sp_doc["roles"].items()
++                    if isinstance(rec, Mapping)
++                }
++        except Exception as exc:
++            logger.debug("Could not read stack priors %s: %s", stack_priors_path, exc)
++
++    by_model_id: dict[str, ModelDescriptorFeatures] = {}
++    by_role: dict[str, ModelDescriptorFeatures] = {}
++
++    models = descriptors_doc.get("models")
++    if isinstance(models, list):
++        for desc in models:
++            if not isinstance(desc, Mapping):
++                continue
++            model_id = str(desc.get("model_id") or "").strip()
++            if not model_id:
++                continue
++            # Find any matching stack_prior for model-level enrichment
++            matched_sp: Mapping[str, Any] | None = None
++            bindings = desc.get("role_bindings") or {}
++            candidate_roles: list[str] = []
++            if isinstance(bindings, Mapping):
++                for field in ("server_roles", "roles", "runtime_aliases"):
++                    vals = bindings.get(field)
++                    if isinstance(vals, list):
++                        for r in vals:
++                            canon = _canonical_role_name(str(r))
++                            if canon and canon not in candidate_roles:
++                                candidate_roles.append(canon)
++            for r in candidate_roles:
++                if r in stack_roles:
++                    matched_sp = stack_roles[r]
++                    break
++            feat = build_model_descriptor_vector(desc, stack_prior=matched_sp)
++            by_model_id[model_id] = feat
++            for r in candidate_roles:
++                role_sp = stack_roles.get(r, matched_sp)
++                by_role[r] = build_model_descriptor_vector(desc, stack_prior=role_sp)
++
++    # Also include any stack_priors roles not explicitly in descriptor role_bindings
++    for role, sp_rec in stack_roles.items():
++        if role not in by_role:
++            synthetic_desc = {
++                "model_id": sp_rec.get("model_id") or role,
++                "role_bindings": {"roles": [role]},
++            }
++            feat = build_model_descriptor_vector(synthetic_desc, stack_prior=sp_rec)
++            by_role[role] = feat
++            by_model_id.setdefault(feat.model_id, feat)
++
++    if key_by == "model_id":
++        return by_model_id
++    if key_by == "role":
++        return by_role
++    merged: dict[str, ModelDescriptorFeatures] = {}
++    merged.update(by_model_id)
++    merged.update(by_role)
++    return merged
++
++
++def extract_prompt_heuristic_features(task_ir: Mapping[str, Any] | None) -> np.ndarray:
++    """Extract normalized 10-d prompt heuristic features from a TaskIR mapping."""
++    if not isinstance(task_ir, Mapping):
++        return np.zeros(PROMPT_HEURISTIC_DIM, dtype=np.float64)
++
++    objective = str(task_ir.get("objective") or "")
++    task_type = str(task_ir.get("task_type") or "")
++    combined = f"{objective} {task_type}".lower()
++
++    prompt_len = math.log(max(len(combined.strip()), 1)) / 10.0
++    code_present = float(
++        any(kw in combined for kw in ("```", "def ", "class ", "import ", "function", "coder"))
++    )
++    math_present = float(
++        any(kw in combined for kw in ("solve", "equation", "integral", "derivative", "proof", "math"))
++    )
++    multi_step = float(
++        any(kw in combined for kw in ("step by step", "first", "then", "finally", "analyze and"))
++    )
++    constraints = (
++        min(combined.count("must") + combined.count("should") + combined.count("ensure"), 5) / 5.0
++    )
++    questions = min(combined.count("?"), 3) / 3.0
++    nesting = min(combined.count("(") + combined.count("[") + combined.count("{"), 5) / 5.0
++    ambiguity = float(
++        any(kw in combined for kw in ("might", "perhaps", "could be", "unclear"))
++    )
++    raw_ctx = task_ir.get("context_length")
++    ctx_val = 0.0
++    if isinstance(raw_ctx, (int, float)) and not isinstance(raw_ctx, bool) and math.isfinite(raw_ctx):
++        ctx_val = math.log1p(max(float(raw_ctx), 0.0)) / 14.0
++    has_images = 1.0 if bool(task_ir.get("has_images", False)) else 0.0
++
++    return np.array(
++        [
++            min(prompt_len, 2.0),
++            code_present,
++            math_present,
++            multi_step,
++            constraints,
++            questions,
++            nesting,
++            ambiguity,
++            min(ctx_val, 2.0),
++            has_images,
++        ],
++        dtype=np.float64,
++    )
++
++
++def build_prompt_vector(
++    task_ir: Mapping[str, Any] | None = None,
++    *,
++    embedding: np.ndarray | Sequence[float] | None = None,
++    include_heuristics: bool = True,
++    l2_normalize: bool = True,
++) -> np.ndarray:
++    """Build a dimension-flexible normalized prompt vector ``v_prompt``.
++
++    Supports:
++    - Embedding only (``include_heuristics=False``) for any dimension (e.g. 256, 768, 1024).
++    - Embedding + heuristic features (``include_heuristics=True``).
++    - Heuristic features only when ``embedding`` is ``None`` (and absent from ``task_ir``).
++    """
++    emb_source = embedding
++    if emb_source is None and isinstance(task_ir, Mapping):
++        emb_source = task_ir.get("embedding")
++
++    parts: list[np.ndarray] = []
++    if emb_source is not None:
++        emb = np.asarray(emb_source, dtype=np.float64).reshape(-1)
++        emb = np.where(np.isfinite(emb), emb, 0.0)
++        if l2_normalize:
++            norm = float(np.linalg.norm(emb))
++            if norm > 1e-12:
++                emb = emb / norm
++        parts.append(emb)
++
++    if include_heuristics or not parts:
++        heur = extract_prompt_heuristic_features(task_ir)
++        parts.append(heur)
++
++    vec = np.concatenate(parts, axis=0) if len(parts) > 1 else parts[0]
++    if l2_normalize:
++        norm = float(np.linalg.norm(vec))
++        if norm > 1e-12:
++            vec = vec / norm
++    return np.asarray(vec, dtype=np.float64)
++
++
++def reward_to_target(reward: float | np.ndarray) -> float | np.ndarray:
++    """Map scalar/array reward in ``[-1, 1]`` cleanly to probability target in ``[0, 1]``."""
++    if isinstance(reward, np.ndarray):
++        return np.clip(0.5 + 0.5 * reward.astype(np.float64), 0.0, 1.0)
++    return max(0.0, min(1.0, 0.5 + 0.5 * float(reward)))
++
++
++class BilinearDescriptorPredictor:
++    """Bilinear descriptor-conditioned predictor ``Q(prompt, model) = sigmoid(v_m^T W v_p + b)``.
++
++    Args:
++        model_features: Optional mapping of model_id/role -> ``ModelDescriptorFeatures``
++            or 1-D numpy descriptor vector.
++        model_dim: Descriptor vector dimension (defaults to ``MODEL_DESCRIPTOR_DIM``).
++        prompt_dim: Prompt vector dimension, or ``None`` to infer on first fit/update.
++        l2_reg: L2 regularization penalty on ``W``.
++        learning_rate: Step size for online/mini-batch ``partial_fit`` updates.
++        normalize_model_vectors: Whether to L2-normalize ``v_model`` internally.
++    """
++
++    def __init__(
++        self,
++        model_features: Mapping[str, ModelDescriptorFeatures | np.ndarray] | None = None,
++        *,
++        model_dim: int = MODEL_DESCRIPTOR_DIM,
++        prompt_dim: int | None = None,
++        l2_reg: float = 1e-3,
++        learning_rate: float = 0.05,
++        normalize_model_vectors: bool = False,
++    ) -> None:
++        if model_dim <= 0:
++            raise ValueError("model_dim must be positive")
++        if prompt_dim is not None and prompt_dim <= 0:
++            raise ValueError("prompt_dim must be positive when specified")
++        if l2_reg < 0.0 or not math.isfinite(l2_reg):
++            raise ValueError("l2_reg must be finite and >= 0")
++        if learning_rate <= 0.0 or not math.isfinite(learning_rate):
++            raise ValueError("learning_rate must be finite and > 0")
++
++        self.model_dim = int(model_dim)
++        self.prompt_dim = int(prompt_dim) if prompt_dim is not None else None
++        self.l2_reg = float(l2_reg)
++        self.learning_rate = float(learning_rate)
++        self.normalize_model_vectors = bool(normalize_model_vectors)
++
++        self.model_vectors: dict[str, np.ndarray] = {}
++        self.model_descriptors: dict[str, ModelDescriptorFeatures] = {}
++        if model_features:
++            for key, value in model_features.items():
++                self.register_model(key, value)
++
++        self.W: np.ndarray | None = (
++            np.zeros((self.model_dim, self.prompt_dim), dtype=np.float64)
++            if self.prompt_dim is not None
++            else None
++        )
++        self.b: float = 0.0
++        self.updates: int = 0
++
++    def register_model(
++        self,
++        key: str,
++        features: ModelDescriptorFeatures | np.ndarray | Sequence[float],
++    ) -> None:
++        """Register or update a model/role descriptor vector (supports unseen hot-added models)."""
++        canonical = _canonical_role_name(key) or str(key).strip()
++        if not canonical:
++            raise ValueError("Model key must be non-empty")
++        if isinstance(features, ModelDescriptorFeatures):
++            vec = features.to_vector(normalize=self.normalize_model_vectors)
++            self.model_descriptors[canonical] = features
++        else:
++            vec = np.asarray(features, dtype=np.float64).reshape(-1)
++            if self.normalize_model_vectors:
++                norm = float(np.linalg.norm(vec))
++                if norm > 1e-12:
++                    vec = vec / norm
++        if vec.shape != (self.model_dim,) or not np.isfinite(vec).all():
++            raise ValueError(
++                f"Model descriptor for {canonical!r} must be finite with shape ({self.model_dim},)"
++            )
++        self.model_vectors[canonical] = vec.astype(np.float64, copy=True)
++
++    def _resolve_model_vector(
++        self, model: str | ModelDescriptorFeatures | np.ndarray | Sequence[float]
++    ) -> np.ndarray | None:
++        if isinstance(model, ModelDescriptorFeatures):
++            vec = model.to_vector(normalize=self.normalize_model_vectors)
++            return vec if vec.shape == (self.model_dim,) and np.isfinite(vec).all() else None
++        if isinstance(model, str):
++            raw_key = model.strip()
++            if raw_key in self.model_vectors:
++                return self.model_vectors[raw_key]
++            canon = _canonical_role_name(raw_key)
++            return self.model_vectors.get(canon)
++        vec = np.asarray(model, dtype=np.float64).reshape(-1)
++        if self.normalize_model_vectors:
++            norm = float(np.linalg.norm(vec))
++            if norm > 1e-12:
++                vec = vec / norm
++        if vec.shape != (self.model_dim,) or not np.isfinite(vec).all():
++            return None
++        return vec
++
++    def _ensure_initialized(self, prompt_dim: int) -> None:
++        if prompt_dim <= 0:
++            raise ValueError("prompt_dim must be positive")
++        if self.prompt_dim is None:
++            self.prompt_dim = int(prompt_dim)
++            self.W = np.zeros((self.model_dim, self.prompt_dim), dtype=np.float64)
++        elif self.prompt_dim != prompt_dim:
++            raise ValueError(
++                f"Expected prompt_dim={self.prompt_dim}, got {prompt_dim}"
++            )
++        elif self.W is None:
++            self.W = np.zeros((self.model_dim, self.prompt_dim), dtype=np.float64)
++
++    @property
++    def selection_ready(self) -> bool:
++        """True only when trained on >=1 update with finite, dimension-valid parameters."""
++        if self.updates <= 0 or self.prompt_dim is None or self.W is None:
++            return False
++        if self.W.shape != (self.model_dim, self.prompt_dim):
++            return False
++        if not np.isfinite(self.W).all() or not math.isfinite(float(self.b)):
++            return False
++        return all(
++            vec.shape == (self.model_dim,) and np.isfinite(vec).all()
++            for vec in self.model_vectors.values()
++        )
++
++    def _coerce_prompt_matrix(self, v_prompt: np.ndarray | Sequence[float]) -> np.ndarray:
++        arr = np.asarray(v_prompt, dtype=np.float64)
++        if arr.ndim == 1:
++            arr = arr.reshape(1, -1)
++        if arr.ndim != 2 or not np.isfinite(arr).all():
++            raise ValueError("Prompt vectors must be finite 1-D or 2-D arrays")
++        return arr
++
++    def _coerce_model_matrix(
++        self, models: np.ndarray | Sequence[str | ModelDescriptorFeatures | np.ndarray]
++    ) -> np.ndarray:
++        if isinstance(models, np.ndarray):
++            arr = np.asarray(models, dtype=np.float64)
++            if arr.ndim == 1:
++                arr = arr.reshape(1, -1)
++            if arr.ndim != 2 or arr.shape[1] != self.model_dim or not np.isfinite(arr).all():
++                raise ValueError(f"Expected finite model matrix of width {self.model_dim}")
++            if self.normalize_model_vectors:
++                norms = np.linalg.norm(arr, axis=1, keepdims=True)
++                arr = np.where(norms > 1e-12, arr / np.maximum(norms, 1e-12), arr)
++            return arr
++        rows: list[np.ndarray] = []
++        for item in models:
++            vec = self._resolve_model_vector(item)
++            if vec is None:
++                raise KeyError(f"Unknown or invalid model descriptor: {item!r}")
++            rows.append(vec)
++        return np.vstack(rows)
++
++    def predict_logit(
++        self,
++        v_prompt: np.ndarray | Sequence[float],
++        model: str | ModelDescriptorFeatures | np.ndarray | Sequence[float],
++    ) -> float:
++        """Compute raw bilinear logit ``v_model^T W v_prompt + b``."""
++        if self.W is None or self.prompt_dim is None:
++            return 0.0
++        v_m = self._resolve_model_vector(model)
++        if v_m is None:
++            return 0.0
++        v_p = np.asarray(v_prompt, dtype=np.float64).reshape(-1)
++        if v_p.shape != (self.prompt_dim,) or not np.isfinite(v_p).all():
++            raise ValueError(f"Expected finite prompt vector of shape ({self.prompt_dim},)")
++        return float(v_m @ self.W @ v_p + self.b)
++
++    def predict_q(
++        self,
++        v_prompt: np.ndarray | Sequence[float],
++        model: str | ModelDescriptorFeatures | np.ndarray | Sequence[float],
++    ) -> float:
++        """Predict ``Q(prompt, model) = sigmoid(v_model^T W v_prompt + b)`` in ``[0, 1]``."""
++        if self.W is None or self.prompt_dim is None:
++            return 0.5
++        v_m = self._resolve_model_vector(model)
++        if v_m is None:
++            return 0.5
++        v_p = np.asarray(v_prompt, dtype=np.float64).reshape(-1)
++        if v_p.shape != (self.prompt_dim,) or not np.isfinite(v_p).all():
++            raise ValueError(f"Expected finite prompt vector of shape ({self.prompt_dim},)")
++        return _sigmoid_scalar(float(v_m @ self.W @ v_p + self.b))
++
++    def predict_q_batch(
++        self,
++        V_prompt: np.ndarray,
++        models: np.ndarray | Sequence[str | ModelDescriptorFeatures | np.ndarray],
++    ) -> np.ndarray:
++        """Vectorized ``Q(prompt, model)`` predictions for aligned batches."""
++        Vp = self._coerce_prompt_matrix(V_prompt)
++        Vm = self._coerce_model_matrix(models)
++        if Vp.shape[0] != Vm.shape[0]:
++            raise ValueError("V_prompt and models batch lengths must match")
++        if self.W is None or self.prompt_dim is None:
++            return np.full(Vp.shape[0], 0.5, dtype=np.float64)
++        if Vp.shape[1] != self.prompt_dim:
++            raise ValueError(f"Expected prompt_dim={self.prompt_dim}, got {Vp.shape[1]}")
++        logits = np.sum((Vm @ self.W) * Vp, axis=1) + self.b
++        return _sigmoid_array(logits)
++
++    def rank_models(
++        self,
++        v_prompt: np.ndarray | Sequence[float],
++        candidates: (
++            Sequence[str]
++            | Mapping[str, ModelDescriptorFeatures | np.ndarray | Sequence[float]]
++            | None
++        ) = None,
++    ) -> list[tuple[str, float]]:
++        """Rank candidate models descending by predicted ``Q(prompt, model)``."""
++        if candidates is None:
++            cand_map: dict[str, str | ModelDescriptorFeatures | np.ndarray] = {
++                k: v for k, v in self.model_vectors.items()
++            }
++        elif isinstance(candidates, Mapping):
++            cand_map = dict(candidates)
++        else:
++            cand_map = {str(name): str(name) for name in candidates}
++
++        scored: list[tuple[str, float]] = []
++        for name, spec in cand_map.items():
++            q_val = self.predict_q(v_prompt, spec)
++            scored.append((name, float(q_val)))
++        scored.sort(key=lambda item: (-item[1], item[0]))
++        return scored
++
++    def fit(
++        self,
++        V_prompt: np.ndarray,
++        models: np.ndarray | Sequence[str | ModelDescriptorFeatures | np.ndarray],
++        targets: np.ndarray | Sequence[float],
++        *,
++        sample_weight: np.ndarray | Sequence[float] | None = None,
++        l2_reg: float | None = None,
++        max_iter: int = 80,
++        tol: float = 1e-6,
++    ) -> dict[str, Any]:
++        """Fit ``W`` and ``b`` by L2-regularized batch logistic optimization (pure-NumPy L-BFGS)."""
++        Vp = self._coerce_prompt_matrix(V_prompt)
++        Vm = self._coerce_model_matrix(models)
++        y = np.asarray(targets, dtype=np.float64).reshape(-1)
++        if Vp.shape[0] != Vm.shape[0] or Vp.shape[0] != y.shape[0]:
++            raise ValueError("V_prompt, models, and targets must share sample count")
++        if Vp.shape[0] == 0:
++            raise ValueError("Cannot fit on empty dataset")
++        if not np.isfinite(y).all() or ((y < 0.0) | (y > 1.0)).any():
++            raise ValueError("Logistic targets must lie in [0, 1]")
++
++        if sample_weight is None:
++            sw = np.ones(len(y), dtype=np.float64)
++        else:
++            sw = np.asarray(sample_weight, dtype=np.float64).reshape(-1)
++            if sw.shape != y.shape or not np.isfinite(sw).all() or (sw < 0.0).any():
++                raise ValueError("sample_weight must be non-negative and finite")
++        weight_sum = float(np.sum(sw))
++        if weight_sum <= 0.0:
++            raise ValueError("Sum of sample_weight must be positive")
++        norm_w = sw / weight_sum
++
++        self._ensure_initialized(Vp.shape[1])
++        reg = self.l2_reg if l2_reg is None else float(l2_reg)
++        if reg < 0.0 or not math.isfinite(reg):
++            raise ValueError("l2_reg must be finite and >= 0")
++
++        dm, dp = self.model_dim, int(self.prompt_dim)
++
++        def loss_and_grad(theta: np.ndarray) -> tuple[float, np.ndarray]:
++            w_mat = theta[:-1].reshape(dm, dp)
++            b_val = float(theta[-1])
++            logits = np.clip(np.sum((Vm @ w_mat) * Vp, axis=1) + b_val, -30.0, 30.0)
++            probs = _sigmoid_array(logits)
++            bce = -(
++                y * np.log(np.clip(probs, 1e-12, 1.0))
++                + (1.0 - y) * np.log(np.clip(1.0 - probs, 1e-12, 1.0))
++            )
++            loss = float(np.sum(norm_w * bce) + 0.5 * reg * np.sum(w_mat * w_mat))
++            err = norm_w * (probs - y)
++            grad_w = Vm.T @ (err[:, None] * Vp) + reg * w_mat
++            grad_b = float(np.sum(err))
++            return loss, np.concatenate([grad_w.ravel(), [grad_b]])
++
++        theta = np.zeros(dm * dp + 1, dtype=np.float64)
++        mean_y = float(np.sum(norm_w * y))
++        p0 = min(max(mean_y, 1e-4), 1.0 - 1e-4)
++        theta[-1] = math.log(p0 / (1.0 - p0))
++
++        s_hist: list[np.ndarray] = []
++        y_hist: list[np.ndarray] = []
++        rho_hist: list[float] = []
++        m_hist = 10
++
++        f, g = loss_and_grad(theta)
++        iters_used = 0
++        for it in range(max_iter):
++            grad_norm = float(np.linalg.norm(g))
++            if grad_norm <= tol:
++                break
++            iters_used = it + 1
++            q = g.copy()
++            alphas: list[float] = []
++            for s_k, y_k, rho_k in reversed(list(zip(s_hist, y_hist, rho_hist))):
++                alpha_k = rho_k * float(np.dot(s_k, q))
++                alphas.append(alpha_k)
++                q -= alpha_k * y_k
++            gamma = (
++                float(np.dot(s_hist[-1], y_hist[-1]) / max(np.dot(y_hist[-1], y_hist[-1]), 1e-16))
++                if y_hist
++                else 1.0
++            )
++            direction = gamma * q
++            for (s_k, y_k, rho_k), alpha_k in zip(
++                zip(s_hist, y_hist, rho_hist), reversed(alphas)
++            ):
++                beta_k = rho_k * float(np.dot(y_k, direction))
++                direction += s_k * (alpha_k - beta_k)
++            direction = -direction
++            dg = float(np.dot(direction, g))
++            if dg >= 0.0:
++                direction = -g
++                dg = float(np.dot(direction, g))
++
++            step = 1.0
++            theta_new = theta
++            f_new, g_new = f, g
++            accepted = False
++            for _ in range(25):
++                cand = theta + step * direction
++                f_cand, g_cand = loss_and_grad(cand)
++                if f_cand <= f + 1e-4 * step * dg:
++                    theta_new, f_new, g_new = cand, f_cand, g_cand
++                    accepted = True
++                    break
++                step *= 0.5
++            if not accepted:
++                break
++
++            s_vec = theta_new - theta
++            y_vec = g_new - g
++            sy = float(np.dot(s_vec, y_vec))
++            if sy > 1e-12:
++                if len(s_hist) >= m_hist:
++                    s_hist.pop(0)
++                    y_hist.pop(0)
++                    rho_hist.pop(0)
++                s_hist.append(s_vec)
++                y_hist.append(y_vec)
++                rho_hist.append(1.0 / sy)
++            theta, f, g = theta_new, f_new, g_new
++
++        self.W = theta[:-1].reshape(dm, dp).copy()
++        self.b = float(theta[-1])
++        self.updates += int(len(y))
++        return {
++            "iterations": iters_used,
++            "loss": float(f),
++            "grad_norm": float(np.linalg.norm(g)),
++            "n_samples": int(len(y)),
++            "model_dim": dm,
++            "prompt_dim": dp,
++        }
++
++    def partial_fit(
++        self,
++        v_prompt: np.ndarray | Sequence[float],
++        model: str | ModelDescriptorFeatures | np.ndarray | Sequence[Any],
++        target: float | np.ndarray | Sequence[float],
++        *,
++        sample_weight: float | np.ndarray | Sequence[float] | None = None,
++        lr: float | None = None,
++    ) -> float:
++        """Online / mini-batch L2-regularized logistic SGD update.
++
++        Returns the updated predicted Q-value (scalar input) or mean batch BCE loss.
++        """
++        Vp = self._coerce_prompt_matrix(v_prompt)
++        single_mode = isinstance(model, (str, ModelDescriptorFeatures)) or (
++            isinstance(model, np.ndarray) and model.ndim == 1
++        )
++        if single_mode and Vp.shape[0] == 1:
++            v_m = self._resolve_model_vector(model)
++            if v_m is None:
++                return 0.5
++            Vm = v_m.reshape(1, -1)
++        else:
++            Vm = self._coerce_model_matrix(model)  # type: ignore[arg-type]
++
++        y = np.asarray(target, dtype=np.float64).reshape(-1)
++        if Vp.shape[0] != Vm.shape[0] or Vp.shape[0] != y.shape[0]:
++            raise ValueError("Batch dimensions of v_prompt, model, and target must match")
++        if not np.isfinite(y).all() or ((y < 0.0) | (y > 1.0)).any():
++            raise ValueError("target must lie in [0, 1]")
++
++        if sample_weight is None:
++            norm_w = np.full(len(y), 1.0 / len(y), dtype=np.float64)
++        else:
++            sw = np.asarray(sample_weight, dtype=np.float64).reshape(-1)
++            if sw.shape != y.shape or not np.isfinite(sw).all() or (sw < 0.0).any():
++                raise ValueError("sample_weight must be non-negative and finite")
++            w_sum = float(np.sum(sw))
++            if w_sum <= 0.0:
++                raise ValueError("Sum of sample_weight must be positive")
++            norm_w = sw / w_sum
++
++        self._ensure_initialized(Vp.shape[1])
++        assert self.W is not None
++
++        step_lr = self.learning_rate if lr is None else float(lr)
++        if step_lr <= 0.0 or not math.isfinite(step_lr):
++            raise ValueError("lr must be finite and > 0")
++
++        logits = np.clip(np.sum((Vm @ self.W) * Vp, axis=1) + self.b, -30.0, 30.0)
++        probs = _sigmoid_array(logits)
++        err = norm_w * (probs - y)
++        grad_w = Vm.T @ (err[:, None] * Vp) + self.l2_reg * self.W
++        grad_b = float(np.sum(err))
++
++        self.W -= step_lr * grad_w
++        self.b -= step_lr * grad_b
++        self.updates += int(len(y))
++
++        if single_mode and Vp.shape[0] == 1:
++            return self.predict_q(Vp[0], Vm[0])
++        updated_probs = _sigmoid_array(np.sum((Vm @ self.W) * Vp, axis=1) + self.b)
++        return compute_log_loss(y, updated_probs)
++
++    def save(self, path: str | Path) -> None:
++        """Persist versioned predictor weights and metadata safely to ``.npz``."""
++        if self.W is None or self.prompt_dim is None:
++            raise ValueError("Cannot save an uninitialized BilinearDescriptorPredictor")
++        dest = Path(path)
++        dest.parent.mkdir(parents=True, exist_ok=True)
++        np.savez(
++            dest,
++            W=self.W.astype(np.float64),
++            b=np.array([float(self.b)], dtype=np.float64),
++            updates=np.array([int(self.updates)], dtype=np.int64),
++            format_version=np.array([PREDICTOR_FORMAT_VERSION], dtype=np.int64),
++            model_dim=np.array([int(self.model_dim)], dtype=np.int64),
++            prompt_dim=np.array([int(self.prompt_dim)], dtype=np.int64),
++            l2_reg=np.array([float(self.l2_reg)], dtype=np.float64),
++            learning_rate=np.array([float(self.learning_rate)], dtype=np.float64),
++        )
++
++    def load(self, path: str | Path) -> bool:
++        """Load predictor weights from ``.npz`` fail-closed without mutating on error."""
++        from zipfile import BadZipFile
++
++        def _read_int(data: Any, key: str) -> int:
++            arr = np.asarray(data[key])
++            if (
++                arr.shape != (1,)
++                or not np.issubdtype(arr.dtype, np.integer)
++                or np.issubdtype(arr.dtype, np.bool_)
++            ):
++                raise ValueError(f"{key} must be a 1-element integer array")
++            return int(arr[0])
++
++        try:
++            with np.load(path, allow_pickle=False) as data:
++                version = _read_int(data, "format_version")
++                model_dim = _read_int(data, "model_dim")
++                prompt_dim = _read_int(data, "prompt_dim")
++                updates = _read_int(data, "updates")
++                weights = np.asarray(data["W"], dtype=np.float64)
++                bias_arr = np.asarray(data["b"], dtype=np.float64).reshape(-1)
++                l2_reg = (
++                    float(np.asarray(data["l2_reg"], dtype=np.float64).reshape(-1)[0])
++                    if "l2_reg" in data
++                    else self.l2_reg
++                )
++                lr = (
++                    float(np.asarray(data["learning_rate"], dtype=np.float64).reshape(-1)[0])
++                    if "learning_rate" in data
++                    else self.learning_rate
++                )
++            if (
++                version != PREDICTOR_FORMAT_VERSION
++                or model_dim != self.model_dim
++                or prompt_dim <= 0
++                or updates <= 0
++                or weights.shape != (model_dim, prompt_dim)
++                or bias_arr.size != 1
++                or not np.isfinite(weights).all()
++                or not np.isfinite(bias_arr).all()
++                or not math.isfinite(l2_reg)
++                or not math.isfinite(lr)
++            ):
++                return False
++            self.prompt_dim = prompt_dim
++            self.W = weights.copy()
++            self.b = float(bias_arr[0])
++            self.updates = updates
++            self.l2_reg = l2_reg
++            self.learning_rate = lr
++            return True
++        except (
++            FileNotFoundError,
++            KeyError,
++            ValueError,
++            IndexError,
++            TypeError,
++            OSError,
++            EOFError,
++            BadZipFile,
++        ):
++            return False
++
++
++def compute_binary_auroc(y_true: np.ndarray, y_score: np.ndarray) -> float:
++    """Compute exact Mann-Whitney AUROC with average-rank tie handling."""
++    yt = np.asarray(y_true, dtype=np.float64).reshape(-1)
++    ys = np.asarray(y_score, dtype=np.float64).reshape(-1)
++    n_pos = int(np.sum(yt > 0.5))
++    n_neg = int(len(yt) - n_pos)
++    if n_pos == 0 or n_neg == 0:
++        return 0.5
++    order = np.argsort(ys, kind="mergesort")
++    y_sorted = yt[order] > 0.5
++    s_sorted = ys[order]
++    ranks = np.arange(1, len(yt) + 1, dtype=np.float64)
++    i = 0
++    while i < len(s_sorted):
++        j = i + 1
++        while j < len(s_sorted) and s_sorted[j] == s_sorted[i]:
++            j += 1
++        if j - i > 1:
++            ranks[i:j] = float(np.mean(ranks[i:j]))
++        i = j
++    u_stat = float(np.sum(ranks[y_sorted]) - n_pos * (n_pos + 1) / 2.0)
++    return float(u_stat / (n_pos * n_neg))
++
++
++def compute_log_loss(y_true: np.ndarray, y_prob: np.ndarray) -> float:
++    """Compute binary cross-entropy / log-loss for targets in [0, 1]."""
++    yt = np.asarray(y_true, dtype=np.float64).reshape(-1)
++    yp = np.clip(np.asarray(y_prob, dtype=np.float64).reshape(-1), 1e-12, 1.0 - 1e-12)
++    return float(-np.mean(yt * np.log(yp) + (1.0 - yt) * np.log(1.0 - yp)))
++
++
++def paired_bootstrap_ci(
++    y_true: np.ndarray,
++    pred_a: np.ndarray,
++    pred_b: np.ndarray,
++    metric_fn: Callable[[np.ndarray, np.ndarray], float],
++    *,
++    n_boot: int = 500,
++    seed: int = 42,
++    alpha: float = 0.05,
++    higher_is_better: bool = True,
++) -> dict[str, float]:
++    """Compute paired bootstrap confidence interval for ``metric(a) - metric(b)``."""
++    yt = np.asarray(y_true)
++    pa = np.asarray(pred_a)
++    pb = np.asarray(pred_b)
++    n = len(yt)
++    if n == 0 or len(pa) != n or len(pb) != n:
++        raise ValueError("y_true, pred_a, and pred_b must share non-zero length")
++
++    point_a = float(metric_fn(yt, pa))
++    point_b = float(metric_fn(yt, pb))
++    point_diff = point_a - point_b
++
++    rng = np.random.default_rng(seed)
++    diffs = np.empty(n_boot, dtype=np.float64)
++    for idx in range(n_boot):
++        sample = rng.integers(0, n, size=n)
++        diffs[idx] = float(metric_fn(yt[sample], pa[sample]) - metric_fn(yt[sample], pb[sample]))
++
++    ci_low = float(np.quantile(diffs, alpha / 2.0))
++    ci_high = float(np.quantile(diffs, 1.0 - alpha / 2.0))
++    p_non_improve = (
++        float(np.mean(diffs <= 0.0)) if higher_is_better else float(np.mean(diffs >= 0.0))
++    )
++    return {
++        "metric_a": point_a,
++        "metric_b": point_b,
++        "diff": point_diff,
++        "ci_low": ci_low,
++        "ci_high": ci_high,
++        "p_non_improvement": p_non_improve,
++    }
+diff --git a/orchestration/repl_memory/hybrid_router.py b/orchestration/repl_memory/hybrid_router.py
+index 6b0fdb02..ebeace61 100644
+--- a/orchestration/repl_memory/hybrid_router.py
++++ b/orchestration/repl_memory/hybrid_router.py
+@@ -58,11 +58,13 @@ class HybridRouter:
+         bilinear_selection_enabled: bool = False,
+         venn_bilinear_head: Optional[Any] = None,
+         venn_confidence_threshold: float = 0.7,
++        bilinear_predictor: Optional[Any] = None,
+     ):
+         self.action_outcome_scorer = action_outcome_scorer
+         self.admissible_roles_provider = admissible_roles_provider
+         self.venn_bilinear_head = venn_bilinear_head
+         self.venn_confidence_threshold = float(venn_confidence_threshold)
++        self._bilinear_predictor = bilinear_predictor
+         self.retriever = retriever
+         self.rule_based = rule_based_router
+         self.graph_router = graph_router
+@@ -410,6 +412,69 @@ class HybridRouter:
+             logger.warning("DAR-4 selection setup failed; using empirical Q: %s", exc)
+             return None
+ 
++    def _resolve_dar4_prompt_vector(
++        self, task_ir: Dict[str, Any], predictor: Any
++    ) -> Optional[np.ndarray]:
++        """Build a prompt vector matching ``predictor.prompt_dim``."""
++        from orchestration.repl_memory.bilinear_predictor import (
++            PROMPT_HEURISTIC_DIM,
++            build_prompt_vector,
++        )
++
++        expected_dim = getattr(predictor, "prompt_dim", None)
++        if expected_dim is None or expected_dim <= 0:
++            return None
++        if expected_dim == PROMPT_HEURISTIC_DIM:
++            return build_prompt_vector(task_ir, embedding=None, include_heuristics=True)
++
++        emb = task_ir.get("embedding")
++        if emb is None and getattr(self.retriever, "embedder", None) is not None:
++            try:
++                emb = self.retriever.embedder.embed_task_ir(task_ir, side="query")
++            except Exception:
++                emb = None
++        if emb is None:
++            return None
++        emb_arr = np.asarray(emb, dtype=np.float64).reshape(-1)
++        if emb_arr.shape[0] == expected_dim:
++            return build_prompt_vector(task_ir, embedding=emb_arr, include_heuristics=False)
++        if emb_arr.shape[0] + PROMPT_HEURISTIC_DIM == expected_dim:
++            return build_prompt_vector(task_ir, embedding=emb_arr, include_heuristics=True)
++        return None
++
++    def _build_dar4_candidate_value(
++        self, task_ir: Dict[str, Any]
++    ) -> tuple[Any | None, dict[str, float] | None]:
++        """Build DAR-4 descriptor-conditioned candidate scorer when flagged on."""
++        from src.features import features
++
++        if not features().dar4_bilinear_predictor:
++            return None, None
++        predictor = getattr(self, "_bilinear_predictor", None)
++        if predictor is None or not bool(getattr(predictor, "selection_ready", False)):
++            return None, None
++        try:
++            from orchestration.repl_memory.bilinear_predictor import _canonical_role_name
++
++            prompt_vec = self._resolve_dar4_prompt_vector(task_ir, predictor)
++            if prompt_vec is None:
++                return None, None
++
++            ranked = predictor.rank_models(prompt_vec)
++            scores_meta = {k: round(float(v), 4) for k, v in ranked[:5]}
++
++            def candidate_value(memory):
++                role = self.retriever._extract_role_from_memory(memory)
++                canon = _canonical_role_name(role)
++                if canon not in predictor.model_vectors:
++                    return None
++                return predictor.predict_q(prompt_vec, canon)
++
++            return candidate_value, scores_meta
++        except Exception as exc:
++            logger.warning("DAR-4 predictor setup failed; using empirical Q: %s", exc)
++            return None, None
++
+     # Task types matching extract_training_data.py (order must be stable)
+     _CLASSIFIER_TASK_TYPES = ["code", "chat", "architecture", "ingest", "general"]
+ 
+@@ -794,7 +859,12 @@ class HybridRouter:
+         # Optional DAR-4 selection hook. It is active only when explicitly
+         # requested and the loaded/injected scorer proves trained, finite,
+         # dimension-matched state. Unsupported roles fall back per candidate.
+-        candidate_value = self._build_bilinear_candidate_value(task_ir)
++        dar4_candidate_value, dar4_scores_meta = self._build_dar4_candidate_value(task_ir)
++        candidate_value = (
++            dar4_candidate_value
++            if dar4_candidate_value is not None
++            else self._build_bilinear_candidate_value(task_ir)
++        )
+ 
+         # Try learned routing first. The callback is omitted on the default
+         # path to preserve the established retriever call contract exactly.
+@@ -863,6 +933,8 @@ class HybridRouter:
+                     results=results,
+                     risk_gate=risk_gate,
+                 )
++                if dar4_scores_meta is not None:
++                    self.last_decision_meta["dar4_bilinear_scores"] = dar4_scores_meta
+                 return (routing, strategy)
+ 
+         # Fall back to rule-based routing
+@@ -876,6 +948,8 @@ class HybridRouter:
+             results=results,
+             risk_gate=risk_gate,
+         )
++        if dar4_scores_meta is not None:
++            self.last_decision_meta["dar4_bilinear_scores"] = dar4_scores_meta
+         return (routing, "rules")
+ 
+     def route_with_mode(
+diff --git a/orchestration/runtime_flags.spec.yaml b/orchestration/runtime_flags.spec.yaml
+index 19c9b38a..8c1087b6 100644
+--- a/orchestration/runtime_flags.spec.yaml
++++ b/orchestration/runtime_flags.spec.yaml
+@@ -66,6 +66,7 @@ flags:
+   context_fold_digest: baseline
+   credential_redaction: baseline
+   cro_suffix_replay: baseline
++  dar4_bilinear_predictor: baseline
+   dcp_for_consult: baseline
+   dcp_pre_assembly: baseline
+   deep_research_mode: baseline
+diff --git a/scripts/analysis/eval_dar4_bilinear_episodic.py b/scripts/analysis/eval_dar4_bilinear_episodic.py
+new file mode 100644
+index 00000000..c6d613ad
+--- /dev/null
++++ b/scripts/analysis/eval_dar4_bilinear_episodic.py
+@@ -0,0 +1,246 @@
++#!/usr/bin/env python3
++"""Read-only offline evaluation for DAR-4 BilinearDescriptorPredictor on episodic.db.
++
++Evaluates:
++1. Empirical non-constant routing reward counts in ``episodic.db`` (both all
++   routing rows and post-2026-07-22 fixed-reward rows).
++2. Grouped holdout (objective-disjoint 80/20 split) AUROC, log-loss, and
++   multi-role decisive top-1 accuracy vs constant-outcome null with paired
++   bootstrap 95% confidence intervals.
++"""
++
++from __future__ import annotations
++
++import argparse
++import json
++import sqlite3
++import sys
++from collections import defaultdict
++from pathlib import Path
++from typing import Any
++
++import numpy as np
++
++_REPO_ROOT = Path(__file__).resolve().parents[2]
++if str(_REPO_ROOT) not in sys.path:
++    sys.path.insert(0, str(_REPO_ROOT))
++
++from orchestration.repl_memory.bilinear_predictor import (  # noqa: E402
++    BilinearDescriptorPredictor,
++    build_prompt_vector,
++    compute_binary_auroc,
++    compute_log_loss,
++    load_compiled_model_descriptors,
++    paired_bootstrap_ci,
++)
++
++DEFAULT_EPISODIC_DB = Path(
++    "/mnt/raid0/llm/epyc-orchestrator/orchestration/repl_memory/sessions/episodic.db"
++)
++DEFAULT_FAISS_INDEX = Path(
++    "/mnt/raid0/llm/epyc-orchestrator/orchestration/repl_memory/sessions/embeddings.faiss"
++)
++
++
++def _canonical_action_role(action: str) -> str:
++    role = action.split(",")[0].split(":")[0].strip()
++    if role == "worker_explore":
++        return "worker_general"
++    return role
++
++
++def evaluate_episodic_db(
++    *,
++    db_path: Path = DEFAULT_EPISODIC_DB,
++    faiss_path: Path = DEFAULT_FAISS_INDEX,
++    min_updated_at: str | None = None,
++    l2_reg: float = 1e-3,
++    n_boot: int = 500,
++    seed: int = 42,
++) -> dict[str, Any]:
++    """Run read-only grouped-split evaluation on retained episodic routing rows."""
++    import faiss
++
++    descriptors = load_compiled_model_descriptors(key_by="role")
++    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
++    try:
++        query = (
++            "SELECT embedding_idx, action, outcome, q_value, context, updated_at "
++            "FROM memories WHERE action_type='routing'"
++        )
++        params: tuple[Any, ...] = ()
++        if min_updated_at is not None:
++            query += " AND updated_at >= ?"
++            params = (min_updated_at,)
++        query += " ORDER BY updated_at ASC"
++        rows = conn.execute(query, params).fetchall()
++    finally:
++        conn.close()
++
++    index = faiss.read_index(str(faiss_path))
++
++    prompt_vecs: list[np.ndarray] = []
++    model_vecs: list[np.ndarray] = []
++    roles_list: list[str] = []
++    outcomes: list[float] = []
++    q_values: list[float] = []
++    groups: list[str] = []
++
++    for eidx, action, outcome, qval, ctx_raw, _updated_at in rows:
++        role = _canonical_action_role(str(action or ""))
++        if role not in descriptors:
++            continue
++        if eidx is None or eidx < 0 or eidx >= index.ntotal:
++            continue
++        emb = np.asarray(index.reconstruct(int(eidx)), dtype=np.float64)
++        if float(np.linalg.norm(emb)) <= 1e-8 or not np.isfinite(emb).all():
++            continue
++        try:
++            ctx = json.loads(ctx_raw) if ctx_raw else {}
++        except Exception:
++            ctx = {}
++        obj = str(ctx.get("objective") or "").strip() or f"row:{eidx}"
++        prompt_vecs.append(build_prompt_vector(ctx, embedding=emb, include_heuristics=True))
++        model_vecs.append(descriptors[role].to_vector())
++        roles_list.append(role)
++        outcomes.append(1.0 if outcome == "success" else 0.0)
++        q_values.append(float(qval))
++        groups.append(obj)
++
++    Vp = np.asarray(prompt_vecs, dtype=np.float64)
++    Vm = np.asarray(model_vecs, dtype=np.float64)
++    y_out = np.asarray(outcomes, dtype=np.float64)
++    y_q = np.asarray(q_values, dtype=np.float64)
++    roles_arr = np.asarray(roles_list)
++    groups_arr = np.asarray(groups)
++
++    unique_groups = sorted(set(groups))
++    rng = np.random.default_rng(seed)
++    rng.shuffle(unique_groups)
++    n_test_groups = max(1, len(unique_groups) // 5)
++    test_group_set = set(unique_groups[:n_test_groups])
++    mask_te = np.array([g in test_group_set for g in groups], dtype=bool)
++    mask_tr = ~mask_te
++
++    predictor = BilinearDescriptorPredictor(
++        descriptors,
++        prompt_dim=Vp.shape[1],
++        l2_reg=l2_reg,
++    )
++    fit_summary = predictor.fit(Vp[mask_tr], Vm[mask_tr], y_q[mask_tr], max_iter=80)
++
++    p_te = predictor.predict_q_batch(Vp[mask_te], Vm[mask_te])
++    p_null_q = np.full(int(mask_te.sum()), float(np.mean(y_q[mask_tr])), dtype=np.float64)
++    p_null_out = np.full(int(mask_te.sum()), float(np.mean(y_out[mask_tr])), dtype=np.float64)
++    y_bin_te = (y_out[mask_te] > 0.5).astype(np.float64)
++
++    auroc_ci = paired_bootstrap_ci(
++        y_bin_te,
++        p_te,
++        p_null_out,
++        compute_binary_auroc,
++        n_boot=n_boot,
++        seed=seed,
++        higher_is_better=True,
++    )
++    logloss_q_ci = paired_bootstrap_ci(
++        y_q[mask_te],
++        p_te,
++        p_null_q,
++        compute_log_loss,
++        n_boot=n_boot,
++        seed=seed,
++        higher_is_better=False,
++    )
++    logloss_out_ci = paired_bootstrap_ci(
++        y_bin_te,
++        p_te,
++        p_null_out,
++        compute_log_loss,
++        n_boot=n_boot,
++        seed=seed,
++        higher_is_better=False,
++    )
++
++    # Multi-role decisive holdout objectives: compare rank_models top-1 vs constant null
++    te_by_obj: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
++    te_prompt_by_obj: dict[str, np.ndarray] = {}
++    for idx_i in np.flatnonzero(mask_te):
++        g = str(groups_arr[idx_i])
++        te_by_obj[g][str(roles_arr[idx_i])].append(float(y_q[idx_i]))
++        te_prompt_by_obj.setdefault(g, Vp[idx_i])
++
++    bi_hits: list[float] = []
++    null_hits: list[float] = []
++    for g, rdict in te_by_obj.items():
++        if len(rdict) < 2:
++            continue
++        role_means = {r: float(np.mean(vals)) for r, vals in rdict.items()}
++        best_q = max(role_means.values())
++        worst_q = min(role_means.values())
++        if best_q - worst_q <= 0.05:
++            continue
++        ranked = predictor.rank_models(te_prompt_by_obj[g], sorted(rdict.keys()))
++        top_role = ranked[0][0]
++        bi_hits.append(1.0 if role_means[top_role] >= best_q - 1e-9 else 0.0)
++        n_best = sum(1 for val in role_means.values() if val >= best_q - 1e-9)
++        null_hits.append(n_best / len(rdict))
++
++    bi_hits_arr = np.asarray(bi_hits, dtype=np.float64)
++    null_hits_arr = np.asarray(null_hits, dtype=np.float64)
++    top1_ci: dict[str, float] | None = None
++    if len(bi_hits_arr) > 0:
++        top1_ci = paired_bootstrap_ci(
++            np.ones_like(bi_hits_arr),
++            bi_hits_arr,
++            null_hits_arr,
++            lambda _y, p: float(np.mean(p)),
++            n_boot=n_boot,
++            seed=seed,
++            higher_is_better=True,
++        )
++
++    return {
++        "db_path": str(db_path),
++        "min_updated_at": min_updated_at,
++        "total_routing_rows_matched": int(len(y_q)),
++        "distinct_objectives": int(len(unique_groups)),
++        "n_non_neutral_q_rows": int(np.sum(np.abs(y_q - 0.5) > 1e-6)),
++        "n_distinct_rounded_q": int(len(set(np.round(y_q, 4).tolist()))),
++        "n_success_outcomes": int(np.sum(y_out > 0.5)),
++        "n_failure_outcomes": int(np.sum(y_out <= 0.5)),
++        "q_value_mean": float(np.mean(y_q)),
++        "q_value_std": float(np.std(y_q)),
++        "train_rows": int(mask_tr.sum()),
++        "holdout_rows": int(mask_te.sum()),
++        "fit_summary": fit_summary,
++        "auroc_vs_constant_null": auroc_ci,
++        "logloss_q_vs_constant_null": logloss_q_ci,
++        "logloss_outcome_vs_constant_null": logloss_out_ci,
++        "decisive_multi_role_objectives": int(len(bi_hits_arr)),
++        "top1_accuracy_vs_constant_null": top1_ci,
++    }
++
++
++def main(argv: list[str] | None = None) -> int:
++    parser = argparse.ArgumentParser(description="Evaluate DAR-4 bilinear predictor on episodic.db")
++    parser.add_argument("--db", type=Path, default=DEFAULT_EPISODIC_DB)
++    parser.add_argument("--faiss", type=Path, default=DEFAULT_FAISS_INDEX)
++    parser.add_argument("--min-updated-at", type=str, default=None)
++    parser.add_argument("--l2-reg", type=float, default=1e-3)
++    parser.add_argument("--n-boot", type=int, default=500)
++    args = parser.parse_args(argv)
++
++    result = evaluate_episodic_db(
++        db_path=args.db,
++        faiss_path=args.faiss,
++        min_updated_at=args.min_updated_at,
++        l2_reg=args.l2_reg,
++        n_boot=args.n_boot,
++    )
++    print(json.dumps(result, indent=2, sort_keys=True))
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/src/api/services/routing_models.py b/src/api/services/routing_models.py
+index 9ff2c6cc..2a0d2203 100644
+--- a/src/api/services/routing_models.py
++++ b/src/api/services/routing_models.py
+@@ -18,14 +18,18 @@ class RoutingModelBundle:
+     routing_graph: Any | None = None
+     routing_classifier: Any | None = None
+     frontdoor_verifier: Any | None = None
++    bilinear_predictor: Any | None = None
+ 
+     def hybrid_router_kwargs(self) -> dict[str, Any]:
+         """Return kwargs accepted by HybridRouter for optional models."""
+-        return {
++        kwargs: dict[str, Any] = {
+             "graph_router": self.graph_router,
+             "routing_classifier": self.routing_classifier,
+             "frontdoor_verifier": self.frontdoor_verifier,
+         }
++        if self.bilinear_predictor is not None:
++            kwargs["bilinear_predictor"] = self.bilinear_predictor
++        return kwargs
+ 
+ 
+ def project_root() -> Path:
+@@ -52,6 +56,7 @@ def build_routing_model_bundle(
+         routing_graph=routing_graph,
+         routing_classifier=load_routing_classifier(feature_flags, logger, env),
+         frontdoor_verifier=load_frontdoor_verifier(logger, env),
++        bilinear_predictor=load_bilinear_predictor(feature_flags, logger, env),
+     )
+ 
+ 
+@@ -162,3 +167,51 @@ def load_frontdoor_verifier(
+     except Exception as exc:
+         logger.warning("Frontdoor verifier init failed: %s", exc, exc_info=True)
+         return None
++
++
++def load_bilinear_predictor(
++    feature_flags: Any,
++    logger: logging.Logger,
++    environ: Mapping[str, str] | None = None,
++) -> Any | None:
++    """Load the DAR-4 descriptor-conditioned bilinear predictor when flagged on."""
++    if not getattr(feature_flags, "dar4_bilinear_predictor", False):
++        return None
++
++    env = environ if environ is not None else os.environ
++    try:
++        from orchestration.repl_memory.bilinear_predictor import (
++            DEFAULT_CHECKPOINT_PATH,
++            BilinearDescriptorPredictor,
++            load_compiled_model_descriptors,
++        )
++
++        weights_path = Path(
++            env.get("DAR4_BILINEAR_PREDICTOR_WEIGHTS", str(DEFAULT_CHECKPOINT_PATH))
++        )
++        if not weights_path.exists():
++            logger.warning(
++                "dar4_bilinear_predictor flag is ON but checkpoint not found at %s - disabled",
++                weights_path,
++            )
++            return None
++
++        descriptors = load_compiled_model_descriptors(key_by="both")
++        predictor = BilinearDescriptorPredictor(descriptors)
++        if not predictor.load(weights_path):
++            logger.warning(
++                "BilinearDescriptorPredictor.load returned False for %s - disabled",
++                weights_path,
++            )
++            return None
++
++        logger.info(
++            "DAR-4 bilinear predictor loaded: prompt_dim=%s, updates=%d, weights=%s",
++            predictor.prompt_dim,
++            predictor.updates,
++            weights_path,
++        )
++        return predictor
++    except Exception as exc:
++        logger.warning("DAR-4 bilinear predictor init failed: %s", exc, exc_info=True)
++        return None
+diff --git a/src/features.py b/src/features.py
+index 7d139eb9..0572edc4 100644
+--- a/src/features.py
++++ b/src/features.py
+@@ -535,6 +535,10 @@ _FEATURE_REGISTRY: tuple[FeatureSpec, ...] = (
+     # and last-complete") storing state.provisional_answers; at max turns, selects the last
+     # provisional validating against output_schema. Default OFF in test and prod.
+     FeatureSpec("provisional_answer", False, False, "PROVISIONAL_ANSWER", "UFH14-B1e: expose non-terminal PROVISIONAL(answer) REPL primitive and rescue last schema-valid provisional answer at max turns (default off)"),
++    # DAR-4 (2026-12-01): descriptor-conditioned bilinear predictor Q(prompt, model) =
++    # sigmoid(v_model^T W v_prompt + b) over compiled model descriptors and normalized prompt
++    # features/embeddings for cold-start model routing. Default OFF in test and prod.
++    FeatureSpec("dar4_bilinear_predictor", False, False, "DAR4_BILINEAR_PREDICTOR", "DAR-4: descriptor-conditioned bilinear predictor Q(prompt, model) over compiled model descriptors and normalized prompt features/embeddings (default off)"),
+     # Debug/Development
+     FeatureSpec("mock_mode", True, False, "MOCK_MODE", "Mock mode for safety"),
+ )
+@@ -1121,6 +1125,7 @@ class Features:
+     ri25_delegation_record_capture: bool = False  # RI-25a: persist replayable per-delegate() JSONL records for RI-25 fold replay (default off)
+     patch_pre_gate_dispatch: bool = False  # EV-21 (EV-12): execution-free patch pre-gate before coder_escalation inference (default off)
+     provisional_answer: bool = False  # UFH14-B1e: non-terminal PROVISIONAL(answer) primitive + max-turns last-complete rescue (default off)
++    dar4_bilinear_predictor: bool = False  # DAR-4: descriptor-conditioned bilinear Q(prompt, model) predictor (default off)
+ 
+     # Debug/Development
+     mock_mode: bool = True  # Default to mock mode for safety
+diff --git a/tests/unit/test_dar4_bilinear_predictor.py b/tests/unit/test_dar4_bilinear_predictor.py
+new file mode 100644
+index 00000000..3a794259
+--- /dev/null
++++ b/tests/unit/test_dar4_bilinear_predictor.py
+@@ -0,0 +1,757 @@
++"""Tests and offline acceptance gates for DAR-4 BilinearDescriptorPredictor."""
++
++from __future__ import annotations
++
++import math
++from dataclasses import dataclass, field
++from pathlib import Path
++from types import SimpleNamespace
++from unittest.mock import MagicMock
++
++import numpy as np
++import pytest
++
++from orchestration.repl_memory.bilinear_predictor import (
++    DEFAULT_DESCRIPTORS_PATH,
++    DEFAULT_STACK_PRIORS_PATH,
++    MODEL_DESCRIPTOR_DIM,
++    PREDICTOR_FORMAT_VERSION,
++    PROMPT_HEURISTIC_DIM,
++    BilinearDescriptorPredictor,
++    ModelDescriptorFeatures,
++    build_model_descriptor_vector,
++    build_prompt_vector,
++    compute_binary_auroc,
++    compute_log_loss,
++    extract_prompt_heuristic_features,
++    load_compiled_model_descriptors,
++    paired_bootstrap_ci,
++    parse_quant_bits,
++    reward_to_target,
++)
++from orchestration.repl_memory.episodic_store import apply_td_update
++from orchestration.repl_memory.hybrid_router import HybridRouter
++from orchestration.repl_memory.retriever import (
++    RetrievalConfig,
++    RuleBasedRouter,
++    TwoPhaseRetriever,
++)
++from src.api.services.routing_models import build_routing_model_bundle
++from src.features import Features, get_features, reset_features, set_features
++
++
++@pytest.fixture(autouse=True)
++def _reset_feature_singleton():
++    reset_features()
++    yield
++    reset_features()
++
++
++# ---------------------------------------------------------------------------
++# 1. Compiled model descriptor extraction & prompt vector flexibility
++# ---------------------------------------------------------------------------
++
++
++class TestCompiledDescriptorsAndPromptVectors:
++    def test_load_real_compiled_model_descriptors(self):
++        assert DEFAULT_DESCRIPTORS_PATH.exists()
++        assert DEFAULT_STACK_PRIORS_PATH.exists()
++
++        by_model = load_compiled_model_descriptors(key_by="model_id")
++        by_role = load_compiled_model_descriptors(key_by="role")
++
++        # All 4 physical models in model_descriptors.yaml must be present
++        for model_id in (
++            "qwen3-vl-30b-a3b-q4_k_m",
++            "qwen3.6-35b-a3b-mtp-q8_0",
++            "qwen3.8-27b-q8_0",
++            "qwen3.8-flash-next-ud-iq4_xs",
++        ):
++            assert model_id in by_model
++            vec = by_model[model_id].to_vector()
++            assert vec.shape == (MODEL_DESCRIPTOR_DIM,)
++            assert np.isfinite(vec).all()
++
++        # Role bindings + GPU/CPU tier + spec-dec + vision + params_known checks
++        critic = by_role["architect_critic"]
++        assert critic.is_gpu is True
++        assert critic.has_spec_dec is True
++        assert critic.params_b == pytest.approx(27.0)
++        assert critic.active_b == pytest.approx(27.0)
++        assert critic.is_moe is False
++        assert critic.quant_bits == pytest.approx(8.0)
++
++        frontdoor = by_role["frontdoor"]
++        assert frontdoor.is_gpu is False
++        assert frontdoor.is_moe is True
++        assert frontdoor.params_b == pytest.approx(35.0)
++        assert frontdoor.active_b == pytest.approx(3.0)
++        assert frontdoor.has_spec_dec is True
++        assert frontdoor.is_hot_tier is True
++
++        vision = by_role["worker_vision"]
++        assert vision.is_vision is True
++        assert vision.has_spec_dec is False
++        assert vision.is_hot_tier is False
++        assert vision.quant_bits == pytest.approx(4.0)
++
++        # qwen3.8-flash-next-ud-iq4_xs has params_b: null -> params_known == 0.0
++        arch_gen = by_role["architect_general"]
++        v_arch_gen = arch_gen.to_vector()
++        assert v_arch_gen[1] == 0.0  # params_known
++        assert v_arch_gen[6] > 0.0   # log_mem_gb preserved from 87.25 GB
++
++    def test_parse_quant_bits_variants(self):
++        assert parse_quant_bits("Q8_0") == 8.0
++        assert parse_quant_bits("Q4_K_M") == 4.0
++        assert parse_quant_bits("UD-IQ4_XS") == 4.0
++        assert parse_quant_bits("IQ3_XXS") == 3.5
++        assert parse_quant_bits("IQ2_XS") == 2.5
++        assert parse_quant_bits("BF16") == 16.0
++
++    def test_build_model_descriptor_vector_direct_synthetic(self):
++        desc = {
++            "model_id": "synthetic-32b-gpu",
++            "arch": "dense",
++            "params_b": 32.0,
++            "quant": "Q8_0",
++            "mem_gb": 34.0,
++            "ctx_max": 131072,
++            "modalities": ["text"],
++            "acceleration": {"spec_type": "draft-dflash"},
++            "serving": {"device": "ROCm0", "tier": "hot"},
++            "speed": {"optimized_tps": 64.0},
++            "quality": {"for_role": {"value": 0.88}},
++            "role_bindings": {"roles": ["coder_escalation"]},
++        }
++        feat = build_model_descriptor_vector(desc)
++        assert feat.is_gpu is True
++        assert feat.has_spec_dec is True
++        assert feat.is_moe is False
++        assert feat.active_b == pytest.approx(32.0)
++        assert feat.tps == pytest.approx(64.0)
++        assert feat.quality == pytest.approx(0.88)
++        assert feat.to_vector().shape == (MODEL_DESCRIPTOR_DIM,)
++
++    def test_build_prompt_vector_dimension_flexible(self):
++        task_ir = {
++            "objective": "def solve_pde(): implement numerical solver with tests",
++            "task_type": "coder",
++            "context_length": 16384,
++            "has_images": False,
++        }
++        # Heuristic-only (10-d)
++        v_heur = build_prompt_vector(task_ir, include_heuristics=True)
++        assert v_heur.shape == (PROMPT_HEURISTIC_DIM,)
++        assert np.isclose(np.linalg.norm(v_heur), 1.0)
++
++        # EG2 256-d embedding only
++        eg2 = np.random.default_rng(7).normal(size=256)
++        v_eg2 = build_prompt_vector(task_ir, embedding=eg2, include_heuristics=False)
++        assert v_eg2.shape == (256,)
++        assert np.isclose(np.linalg.norm(v_eg2), 1.0)
++
++        # BGE 1024-d + heuristics (1034-d)
++        bge = np.random.default_rng(8).normal(size=1024)
++        v_bge = build_prompt_vector(task_ir, embedding=bge, include_heuristics=True)
++        assert v_bge.shape == (1024 + PROMPT_HEURISTIC_DIM,)
++        assert np.isclose(np.linalg.norm(v_bge), 1.0)
++
++        # Handles non-finite values cleanly
++        bad_emb = np.array([np.nan, np.inf, 3.0, 4.0])
++        v_clean = build_prompt_vector(None, embedding=bad_emb, include_heuristics=False)
++        assert np.isfinite(v_clean).all()
++        assert np.allclose(v_clean, [0.0, 0.0, 0.6, 0.8])
++
++
++# ---------------------------------------------------------------------------
++# 2. Bilinear math, fit, partial_fit, rank_models, checkpoint save/load
++# ---------------------------------------------------------------------------
++
++
++class TestBilinearPredictorCore:
++    def test_exact_bilinear_formula_and_ranking(self):
++        models = {
++            "fast_cpu": ModelDescriptorFeatures(
++                model_id="fast-cpu", params_b=14.0, active_b=3.0, is_moe=True, is_gpu=False, tps=80.0
++            ),
++            "heavy_gpu": ModelDescriptorFeatures(
++                model_id="heavy-gpu", params_b=32.0, active_b=32.0, is_moe=False, is_gpu=True, tps=45.0
++            ),
++        }
++        pred = BilinearDescriptorPredictor(models, prompt_dim=4, l2_reg=1e-4)
++        rng = np.random.default_rng(0)
++        pred.W = rng.normal(scale=0.3, size=(MODEL_DESCRIPTOR_DIM, 4))
++        pred.b = -0.25
++        pred.updates = 10
++
++        v_p = np.array([0.5, -0.2, 0.8, 0.1])
++        v_gpu = models["heavy_gpu"].to_vector()
++        expected = 1.0 / (1.0 + math.exp(-(float(v_gpu @ pred.W @ v_p) + pred.b)))
++        assert pred.predict_q(v_p, "heavy_gpu") == pytest.approx(expected, rel=1e-9)
++
++        ranked = pred.rank_models(v_p)
++        assert [k for k, _ in ranked] == sorted(
++            ["fast_cpu", "heavy_gpu"],
++            key=lambda k: (-pred.predict_q(v_p, k), k),
++        )
++
++    def test_fit_and_partial_fit_and_reward_mapping(self):
++        models = load_compiled_model_descriptors(key_by="role")
++        pred = BilinearDescriptorPredictor(models, l2_reg=1e-3, learning_rate=0.2)
++        rng = np.random.default_rng(11)
++
++        # Synthetic 16-d prompt vectors correlated with GPU vs vision
++        n = 120
++        Vp = rng.normal(size=(n, 16))
++        Vp /= np.linalg.norm(Vp, axis=1, keepdims=True)
++        role_names = ["architect_critic", "frontdoor", "worker_vision"]
++        chosen_roles = [role_names[i % 3] for i in range(n)]
++        targets = np.array(
++            [
++                0.95
++                if (r == "architect_critic" and Vp[i, 0] > 0)
++                or (r == "worker_vision" and Vp[i, 1] > 0)
++                or (r == "frontdoor" and (-Vp[i, 0] - Vp[i, 1]) > 0)
++                else 0.05
++                for i, r in enumerate(chosen_roles)
++            ],
++            dtype=np.float64,
++        )
++
++        summary = pred.fit(Vp, chosen_roles, targets, max_iter=60)
++        assert summary["prompt_dim"] == 16
++        assert pred.selection_ready is True
++        assert summary["loss"] < 0.40
++
++        # Online partial_fit moves prediction toward target
++        probe = np.zeros(16)
++        probe[0] = 1.0
++        q_before = pred.predict_q(probe, "frontdoor")
++        for _ in range(10):
++            pred.partial_fit(probe, "frontdoor", reward_to_target(1.0))
++        q_after = pred.predict_q(probe, "frontdoor")
++        assert q_after > q_before
++
++    def test_checkpoint_save_and_fail_closed_load(self, tmp_path: Path):
++        models = load_compiled_model_descriptors(key_by="role")
++        pred = BilinearDescriptorPredictor(models, prompt_dim=10, l2_reg=1e-3)
++        rng = np.random.default_rng(3)
++        Vp = rng.normal(size=(24, 10))
++        roles = ["frontdoor", "architect_critic"] * 12
++        y = np.array([1.0 if r == "architect_critic" else 0.0 for r in roles])
++        pred.fit(Vp, roles, y)
++
++        ckpt = tmp_path / "dar4_ckpt.npz"
++        pred.save(ckpt)
++
++        restored = BilinearDescriptorPredictor(models)
++        assert restored.load(ckpt) is True
++        assert restored.selection_ready is True
++        assert restored.prompt_dim == 10
++        assert restored.updates == pred.updates
++        np.testing.assert_allclose(restored.W, pred.W)
++        assert restored.b == pytest.approx(pred.b)
++
++        # Bad version / non-integer updates / corrupt file must fail closed without mutation
++        bad_ckpt = tmp_path / "bad_version.npz"
++        np.savez(
++            bad_ckpt,
++            W=np.zeros((MODEL_DESCRIPTOR_DIM, 10)),
++            b=np.array([0.0]),
++            updates=np.array([5]),
++            format_version=np.array([PREDICTOR_FORMAT_VERSION + 99]),
++            model_dim=np.array([MODEL_DESCRIPTOR_DIM]),
++            prompt_dim=np.array([10]),
++        )
++        assert restored.load(bad_ckpt) is False
++        np.testing.assert_allclose(restored.W, pred.W)
++
++        corrupt = tmp_path / "corrupt.npz"
++        corrupt.write_bytes(b"not-a-zip")
++        assert restored.load(corrupt) is False
++        assert restored.selection_ready is True
++
++
++# ---------------------------------------------------------------------------
++# 3. Acceptance 1: Cold-start transfer on a brand-new unseen model
++# ---------------------------------------------------------------------------
++
++
++class TestAcceptance1ColdStartTransfer:
++    @staticmethod
++    def _synthetic_fleet() -> dict[str, ModelDescriptorFeatures]:
++        return {
++            "cpu_small_fast": ModelDescriptorFeatures(
++                model_id="cpu-small-fast",
++                params_b=8.0,
++                active_b=8.0,
++                is_moe=False,
++                quant_bits=4.0,
++                mem_gb=5.0,
++                ctx_tokens=32768,
++                has_spec_dec=True,
++                is_gpu=False,
++                is_hot_tier=True,
++                is_vision=False,
++                tps=95.0,
++                quality=0.62,
++            ),
++            "cpu_moe_mid": ModelDescriptorFeatures(
++                model_id="cpu-moe-mid",
++                params_b=35.0,
++                active_b=3.0,
++                is_moe=True,
++                quant_bits=8.0,
++                mem_gb=37.0,
++                ctx_tokens=131072,
++                has_spec_dec=True,
++                is_gpu=False,
++                is_hot_tier=True,
++                is_vision=False,
++                tps=42.0,
++                quality=0.80,
++            ),
++            "cpu_large_iq4": ModelDescriptorFeatures(
++                model_id="cpu-large-iq4",
++                params_b=120.0,
++                active_b=12.0,
++                is_moe=True,
++                quant_bits=4.0,
++                mem_gb=85.0,
++                ctx_tokens=262144,
++                has_spec_dec=True,
++                is_gpu=False,
++                is_hot_tier=True,
++                is_vision=False,
++                tps=36.0,
++                quality=0.85,
++            ),
++            "gpu_dense_27b": ModelDescriptorFeatures(
++                model_id="gpu-dense-27b",
++                params_b=27.0,
++                active_b=27.0,
++                is_moe=False,
++                quant_bits=8.0,
++                mem_gb=27.0,
++                ctx_tokens=262144,
++                has_spec_dec=True,
++                is_gpu=True,
++                is_hot_tier=True,
++                is_vision=False,
++                tps=50.0,
++                quality=0.86,
++            ),
++            "vision_warm_moe": ModelDescriptorFeatures(
++                model_id="vision-warm-moe",
++                params_b=30.0,
++                active_b=3.0,
++                is_moe=True,
++                quant_bits=4.0,
++                mem_gb=17.0,
++                ctx_tokens=65536,
++                has_spec_dec=False,
++                is_gpu=False,
++                is_hot_tier=False,
++                is_vision=True,
++                tps=110.0,
++                quality=0.64,
++            ),
++        }
++
++    def test_unseen_model_converges_faster_and_lower_regret_than_tabular_cold_start(self):
++        """Acceptance 1: unseen model with known v_model_new transfers zero/few-shot."""
++        rng = np.random.default_rng(20261201)
++        base_fleet = self._synthetic_fleet()
++
++        # Ground-truth bilinear affinity over real descriptor axes + prompt regimes:
++        # prompt dims (8): [hard_code, hard_math, long_ctx, vision, fast_routine, spec_friendly, bias, noise]
++        prompt_dim = 8
++        W_true = np.zeros((MODEL_DESCRIPTOR_DIM, prompt_dim), dtype=np.float64)
++        # Hard code/math rewards high active_b, GPU tier, and high quant bits
++        W_true[2, 0] = 3.2   # log_active_b x hard_code
++        W_true[9, 0] = 2.8   # is_gpu x hard_code
++        W_true[5, 0] = 1.6   # quant_bits_norm x hard_code
++        W_true[2, 1] = 2.6   # log_active_b x hard_math
++        W_true[9, 1] = 2.4   # is_gpu x hard_math
++        # Long context rewards log_ctx and penalizes small ctx
++        W_true[7, 2] = 4.0   # log_ctx x long_ctx
++        # Vision tasks strongly require is_vision
++        W_true[11, 3] = 5.5  # is_vision x vision
++        # Fast routine tasks reward speed and MoE efficiency, penalize heavy non-GPU compute
++        W_true[12, 4] = 2.4  # tps_norm x fast_routine
++        W_true[4, 4] = 1.5   # is_moe x fast_routine
++        W_true[2, 4] = -1.2  # log_active_b penalty on trivial routine
++        W_true[8, 5] = 1.8   # has_spec_dec x spec_friendly
++        b_true = -1.2
++
++        def oracle_prob(v_p: np.ndarray, feat: ModelDescriptorFeatures) -> float:
++            v_m = feat.to_vector()
++            return 1.0 / (1.0 + math.exp(-(float(v_m @ W_true @ v_p) + b_true)))
++
++        def sample_prompt(regime: int) -> np.ndarray:
++            v = np.zeros(prompt_dim, dtype=np.float64)
++            v[regime] = 1.0
++            if regime in (0, 1):
++                v[5] = 0.6
++            v[6] = 0.5
++            v[7] = rng.normal(scale=0.05)
++            return v
++
++        # Phase A: Train predictor ONLY on the 5 base fleet models (0 rows for new model!)
++        n_train = 600
++        base_names = sorted(base_fleet.keys())
++        Vp_tr = np.vstack([sample_prompt(int(rng.integers(0, 5))) for _ in range(n_train)])
++        models_tr = [base_names[int(rng.integers(0, len(base_names)))] for _ in range(n_train)]
++        y_tr = np.array(
++            [
++                float(rng.random() < oracle_prob(Vp_tr[i], base_fleet[models_tr[i]]))
++                for i in range(n_train)
++            ],
++            dtype=np.float64,
++        )
++
++        bilinear = BilinearDescriptorPredictor(
++            base_fleet, prompt_dim=prompt_dim, l2_reg=1e-4, learning_rate=0.15
++        )
++        bilinear.fit(Vp_tr, models_tr, y_tr, max_iter=80)
++
++        # Phase B: Hot-add brand-new unseen model (36B dense GPU Q8, 512k ctx, spec-dec)
++        # Never observed in training! Compared against incumbent cpu_small_fast & cpu_moe_mid.
++        unseen_model = ModelDescriptorFeatures(
++            model_id="qwen3.9-36b-gpu-q8-unseen",
++            params_b=36.0,
++            active_b=36.0,
++            is_moe=False,
++            quant_bits=8.0,
++            mem_gb=38.0,
++            ctx_tokens=524288,
++            has_spec_dec=True,
++            is_gpu=True,
++            is_hot_tier=True,
++            is_vision=False,
++            tps=55.0,
++            quality=0.90,
++        )
++        bilinear.register_model("unseen_gpu_36b", unseen_model)
++
++        candidates = {
++            "cpu_small_fast": base_fleet["cpu_small_fast"],
++            "cpu_moe_mid": base_fleet["cpu_moe_mid"],
++            "vision_warm_moe": base_fleet["vision_warm_moe"],
++            "unseen_gpu_36b": unseen_model,
++        }
++        cand_names = sorted(candidates.keys())
++
++        # Tabular cold-start baseline: per-(regime, model) Q initialized to Q_init=0.5
++        # Notice: for unseen_gpu_36b, tabular starts at Q=0.5 across every task regime!
++        tabular_q: dict[tuple[int, str], float] = {}
++        for reg in range(5):
++            for name in cand_names:
++                if name == "unseen_gpu_36b":
++                    tabular_q[(reg, name)] = 0.5  # strict tabular cold start
++                else:
++                    # Even if existing models have warm tabular priors, unseen model starts at 0.5
++                    tabular_q[(reg, name)] = float(
++                        np.mean([oracle_prob(sample_prompt(reg), candidates[name]) for _ in range(20)])
++                    )
++
++        # Evaluate over 150 online episodes spanning all 5 task regimes (heavy on hard/long_ctx
++        # where unseen_gpu_36b dominates, plus routine/vision where it should NOT be picked)
++        n_episodes = 150
++        regimes = [int(i % 5) for i in range(n_episodes)]
++        prompts = [sample_prompt(reg) for reg in regimes]
++
++        bi_correct: list[int] = []
++        tab_correct: list[int] = []
++        bi_regrets: list[float] = []
++        tab_regrets: list[float] = []
++
++        for ep in range(n_episodes):
++            reg = regimes[ep]
++            v_p = prompts[ep]
++            true_qs = {name: oracle_prob(v_p, candidates[name]) for name in cand_names}
++            oracle_name = max(cand_names, key=lambda n: true_qs[n])
++            oracle_q = true_qs[oracle_name]
++
++            # Bilinear zero-shot / few-shot choice
++            bi_choice = bilinear.rank_models(v_p, cand_names)[0][0]
++            bi_correct.append(int(bi_choice == oracle_name))
++            bi_regrets.append(oracle_q - true_qs[bi_choice])
++
++            # Online update on observed outcome (simulated bandit feedback)
++            bi_obs = float(rng.random() < true_qs[bi_choice])
++            bilinear.partial_fit(v_p, bi_choice, bi_obs, lr=0.05)
++
++            # Tabular choice (epsilon-greedy 15% needed to discover unseen Q_init=0.5 when
++            # warm incumbent Q > 0.5, or greedy tie-break)
++            if ep % 7 == 0 and "unseen_gpu_36b" in cand_names:
++                tab_choice = "unseen_gpu_36b"
++            else:
++                tab_choice = max(cand_names, key=lambda n: (tabular_q[(reg, n)], n))
++            tab_correct.append(int(tab_choice == oracle_name))
++            tab_regrets.append(oracle_q - true_qs[tab_choice])
++
++            tab_obs = float(rng.random() < true_qs[tab_choice])
++            tabular_q[(reg, tab_choice)] = apply_td_update(
++                tabular_q[(reg, tab_choice)], tab_obs, learning_rate=0.15
++            )
++
++        # Episodes to rolling-10 accuracy >= 0.80
++        def episodes_to_threshold(hits: list[int], window: int = 10, thresh: float = 0.80) -> int:
++            for idx in range(window, len(hits) + 1):
++                if sum(hits[idx - window : idx]) / window >= thresh:
++                    return idx
++            return len(hits) + 1
++
++        bi_ep_to_conv = episodes_to_threshold(bi_correct)
++        tab_ep_to_conv = episodes_to_threshold(tab_correct)
++        bi_cum_regret = float(sum(bi_regrets))
++        tab_cum_regret = float(sum(tab_regrets))
++
++        # Zero-shot episode-0..19 accuracy on unseen-optimal regimes (0, 1, 2)
++        bi_early_acc = sum(bi_correct[:20]) / 20.0
++        tab_early_acc = sum(tab_correct[:20]) / 20.0
++
++        assert bi_early_acc > tab_early_acc
++        assert bi_ep_to_conv < tab_ep_to_conv
++        assert (tab_ep_to_conv / max(bi_ep_to_conv, 1)) >= 1.5
++        assert bi_cum_regret < tab_cum_regret * 0.65
++
++
++# ---------------------------------------------------------------------------
++# 4. Acceptance 2: Beats constant-outcome null on fixed non-constant reward
++# ---------------------------------------------------------------------------
++
++
++class TestAcceptance2BeatsConstantNull:
++    def test_beats_constant_outcome_null_with_paired_bootstrap_ci(self):
++        """Acceptance 2: AUROC, log-loss, and top-1 accuracy beat constant-outcome null."""
++        descriptors = load_compiled_model_descriptors(key_by="role")
++        eval_roles = [
++            "frontdoor",
++            "architect_critic",
++            "architect_general",
++            "worker_vision",
++        ]
++        role_vecs = {r: descriptors[r].to_vector() for r in eval_roles}
++
++        # Realistic task/role prompts grounded in episodic.db task types:
++        # coder/thinking/long_context/vision/chat
++        rng = np.random.default_rng(1201)
++        n_tasks = 240
++        emb_dim = 64
++
++        # Construct task prototypes in 64-d embedding space + 10-d heuristics
++        protos = rng.normal(size=(4, emb_dim))
++        protos /= np.linalg.norm(protos, axis=1, keepdims=True)
++        task_specs = [
++            ("coder", "def implement_kernel(): fix memory safety and ensure correctness", False),
++            ("thinking", "Prove the theorem step by step and solve the integral equation", False),
++            ("ingest", "Analyze and summarize the full 180k context specification document", False),
++            ("vision", "Describe the chart axes and numerical values in the attached image", True),
++        ]
++
++        prompts_list: list[np.ndarray] = []
++        task_regimes: list[int] = []
++        for idx in range(n_tasks):
++            reg = idx % 4
++            task_type, obj, has_img = task_specs[reg]
++            emb = protos[reg] + 0.18 * rng.normal(size=emb_dim)
++            task_ir = {
++                "task_type": task_type,
++                "objective": f"{obj} (case {idx})",
++                "context_length": 180000 if reg == 2 else 4096,
++                "has_images": has_img,
++            }
++            prompts_list.append(build_prompt_vector(task_ir, embedding=emb, include_heuristics=True))
++            task_regimes.append(reg)
++
++        Vp_tasks = np.vstack(prompts_list)
++
++        # Fixed non-constant reward probability per (regime, role) reflecting real stack capabilities:
++        # - coder (0): architect_critic (GPU 27B Q8 DFlash) highest (0.88 vs 0.62/0.58/0.20)
++        # - thinking (1): architect_general (Flash-Next) & architect_critic strong (0.86 / 0.72 vs 0.55/0.18)
++        # - ingest (2): architect_critic (393k ctx) & frontdoor (262k ctx) strong (0.88/0.74 vs 0.60/0.25)
++        # - vision (3): worker_vision (vision modality) dominates (0.90 vs 0.15/0.15/0.15)
++        reward_probs = {
++            0: {"architect_critic": 0.88, "frontdoor": 0.62, "architect_general": 0.58, "worker_vision": 0.20},
++            1: {"architect_general": 0.86, "architect_critic": 0.72, "frontdoor": 0.55, "worker_vision": 0.18},
++            2: {"architect_critic": 0.88, "frontdoor": 0.74, "architect_general": 0.60, "worker_vision": 0.25},
++            3: {"worker_vision": 0.90, "frontdoor": 0.15, "architect_critic": 0.15, "architect_general": 0.15},
++        }
++
++        # Expand into (prompt, role, non-constant fixed reward outcome) observations
++        Vp_rows, Vm_rows, y_rows, row_task_idx, row_roles = [], [], [], [], []
++        for t_idx in range(n_tasks):
++            reg = task_regimes[t_idx]
++            for role in eval_roles:
++                p_true = reward_probs[reg][role]
++                # Fixed non-constant binary outcome + continuous reward signal
++                outcome = float(rng.random() < p_true)
++                Vp_rows.append(Vp_tasks[t_idx])
++                Vm_rows.append(role_vecs[role])
++                y_rows.append(outcome)
++                row_task_idx.append(t_idx)
++                row_roles.append(role)
++
++        Vp_all = np.vstack(Vp_rows)
++        Vm_all = np.vstack(Vm_rows)
++        y_all = np.asarray(y_rows, dtype=np.float64)
++        task_arr = np.asarray(row_task_idx)
++
++        # Disjoint task split (first 160 tasks train, last 80 tasks holdout)
++        tr_mask = task_arr < 160
++        te_mask = ~tr_mask
++
++        predictor = BilinearDescriptorPredictor(
++            {r: descriptors[r] for r in eval_roles},
++            l2_reg=1e-3,
++        )
++        predictor.fit(Vp_all[tr_mask], Vm_all[tr_mask], y_all[tr_mask], max_iter=80)
++
++        p_te = predictor.predict_q_batch(Vp_all[te_mask], Vm_all[te_mask])
++        p_null = np.full(int(te_mask.sum()), float(np.mean(y_all[tr_mask])), dtype=np.float64)
++        y_te = y_all[te_mask]
++
++        auroc_ci = paired_bootstrap_ci(
++            y_te, p_te, p_null, compute_binary_auroc, n_boot=400, seed=42, higher_is_better=True
++        )
++        logloss_ci = paired_bootstrap_ci(
++            y_te, p_te, p_null, compute_log_loss, n_boot=400, seed=42, higher_is_better=False
++        )
++
++        # Top-1 accuracy over the 80 held-out tasks vs constant-outcome null (1/4 = 0.25)
++        bi_hits = []
++        null_hits = []
++        for t_idx in range(160, n_tasks):
++            reg = task_regimes[t_idx]
++            oracle_role = max(eval_roles, key=lambda r: reward_probs[reg][r])
++            pred_role = predictor.rank_models(Vp_tasks[t_idx], eval_roles)[0][0]
++            bi_hits.append(1.0 if pred_role == oracle_role else 0.0)
++            null_hits.append(1.0 / len(eval_roles))
++
++        top1_ci = paired_bootstrap_ci(
++            np.ones(len(bi_hits)),
++            np.asarray(bi_hits),
++            np.asarray(null_hits),
++            lambda _y, p: float(np.mean(p)),
++            n_boot=400,
++            seed=42,
++            higher_is_better=True,
++        )
++
++        assert auroc_ci["metric_a"] > 0.75
++        assert auroc_ci["metric_b"] == pytest.approx(0.5)
++        assert auroc_ci["ci_low"] > 0.20
++
++        assert logloss_ci["metric_a"] < logloss_ci["metric_b"]
++        assert logloss_ci["ci_high"] < -0.02
++        assert logloss_ci["p_non_improvement"] <= 0.01
++
++        assert top1_ci["metric_a"] > 0.85
++        assert top1_ci["metric_b"] == pytest.approx(0.25)
++        assert top1_ci["ci_low"] > 0.50
++
++
++# ---------------------------------------------------------------------------
++# 5. Default-False feature flag invariance & HybridRouter integration
++# ---------------------------------------------------------------------------
++
++
++@dataclass
++class _StubMemory:
++    action: str
++    q_value: float
++    embedding: np.ndarray = field(default_factory=lambda: np.array([1.0, 0.0]))
++    similarity_score: float = 1.0
++    context: dict = field(default_factory=dict)
++    update_count: int = 3
++
++
++def _build_router(*, predictor=None):
++    memories = [
++        _StubMemory("frontdoor", 0.55, context={"role": "frontdoor"}),
++        _StubMemory("architect_critic", 0.52, context={"role": "architect_critic"}),
++        _StubMemory("worker_general", 0.50, context={"role": "worker_general"}),
++    ]
++    config = RetrievalConfig(
++        semantic_k=10,
++        min_similarity=0.3,
++        min_q_value=0.0,
++        q_weight=1.0,
++        cost_lambda=0.0,
++        top_n=10,
++        confidence_min_neighbors=3,
++        confidence_threshold=0.5,
++    )
++    store = MagicMock()
++    store.retrieve_by_similarity.return_value = memories
++    embedder = MagicMock()
++    embedder.embed_task_ir.return_value = np.array([1.0, 0.0])
++    retriever = TwoPhaseRetriever(store, embedder, config)
++    router = HybridRouter(
++        retriever,
++        RuleBasedRouter(routing_hints=[]),
++        bilinear_predictor=predictor,
++    )
++    router._live_routing_roles = {"frontdoor", "architect_critic", "worker_general"}
++    return router
++
++
++class TestFeatureFlagInvarianceAndRouting:
++    def test_flag_defaults_false_in_test_and_prod(self):
++        assert Features().dar4_bilinear_predictor is False
++        assert get_features(production=False).dar4_bilinear_predictor is False
++        assert get_features(production=True).dar4_bilinear_predictor is False
++        assert Features(dar4_bilinear_predictor=True).validate() == []
++
++    def test_build_routing_model_bundle_respects_flag_off(self):
++        bundle = build_routing_model_bundle(
++            Features(dar4_bilinear_predictor=False),
++            embedder=None,
++            logger=SimpleNamespace(info=lambda *a, **k: None, warning=lambda *a, **k: None),
++        )
++        assert bundle.bilinear_predictor is None
++        assert "bilinear_predictor" not in bundle.hybrid_router_kwargs()
++
++    def test_hybrid_router_flag_off_is_identical_even_with_predictor_attached(self):
++        descriptors = load_compiled_model_descriptors(key_by="role")
++        predictor = BilinearDescriptorPredictor(
++            {k: descriptors[k] for k in ("frontdoor", "architect_critic")},
++            prompt_dim=PROMPT_HEURISTIC_DIM,
++        )
++        task = {"task_id": "t-1", "task_type": "coder", "objective": "def fix(): pass"}
++        v_p = extract_prompt_heuristic_features(task)
++        # Train heavily toward architect_critic
++        for _ in range(20):
++            predictor.partial_fit(v_p, "architect_critic", 1.0, lr=0.5)
++            predictor.partial_fit(v_p, "frontdoor", 0.0, lr=0.5)
++        assert predictor.rank_models(v_p)[0][0] == "architect_critic"
++
++        # Flag OFF -> incumbent empirical Q wins (frontdoor=0.55 > architect_critic=0.52)
++        set_features(Features(dar4_bilinear_predictor=False))
++        router_off = _build_router(predictor=predictor)
++        route_off, strat_off = router_off.route(task)
++        assert (route_off, strat_off) == (["frontdoor"], "learned")
++        assert "dar4_bilinear_scores" not in router_off.last_decision_meta
++
++        # Flag ON -> descriptor-conditioned predictor selects architect_critic
++        set_features(Features(dar4_bilinear_predictor=True))
++        router_on = _build_router(predictor=predictor)
++        route_on, strat_on = router_on.route(task)
++        assert (route_on, strat_on) == (["architect_critic"], "learned")
++        assert "dar4_bilinear_scores" in router_on.last_decision_meta
++
++    def test_hybrid_router_fails_closed_when_predictor_untrained(self):
++        descriptors = load_compiled_model_descriptors(key_by="role")
++        untrained = BilinearDescriptorPredictor(
++            {k: descriptors[k] for k in ("frontdoor", "architect_critic")},
++            prompt_dim=PROMPT_HEURISTIC_DIM,
++        )
++        assert untrained.selection_ready is False
++        set_features(Features(dar4_bilinear_predictor=True))
++        router = _build_router(predictor=untrained)
++        route, strat = router.route({"task_type": "coder", "objective": "def x(): pass"})
++        assert (route, strat) == (["frontdoor"], "learned")
++        assert "dar4_bilinear_scores" not in router.last_decision_meta
+-- 
+2.56.0
+

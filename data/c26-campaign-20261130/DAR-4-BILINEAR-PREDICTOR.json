@@ -1,0 +1,225 @@
+{
+  "schema": "epyc.dar4_bilinear_predictor.v1",
+  "task_id": "DAR-4",
+  "handoff_path": "handoffs/active/routing-program.md",
+  "handoff_line": 96,
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T14:09:37Z",
+  "verdict": "PASS",
+  "live_llm_inference_executed": false,
+  "gpu_touched": false,
+  "git": {
+    "worktree": "/mnt/raid0/llm/worktrees/orch-dec01-dar4-20261201",
+    "branch": "feat/dec01-dar4",
+    "base_commit": "907040b27c9b98f34f907aba3131b8095d572278",
+    "commit_sha": "d1e0332aea827fe230229a7715c4187775e9931e",
+    "pushed": false,
+    "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_dar4_bilinear.patch",
+    "patch_sha256": "b25d4f3d6111a50142afd7f886075b4c9f946bd08410be884707788f3bbda20f",
+    "patch_bytes": 104899
+  },
+  "feature_flag": {
+    "name": "dar4_bilinear_predictor",
+    "default_test": false,
+    "default_prod": false,
+    "env_vars": [
+      "ORCHESTRATOR_DAR4_BILINEAR_PREDICTOR",
+      "ORCHESTRATOR_FEATURE_DAR4_BILINEAR_PREDICTOR"
+    ],
+    "runtime_flags_spec_entry": "dar4_bilinear_predictor: baseline",
+    "flag_off_parity": "Returns None immediately in HybridRouter._build_dar4_candidate_value and load_bilinear_predictor when OFF; zero extra work and identical incumbent routing."
+  },
+  "model_architecture": {
+    "formula": "Q(prompt, model) = sigmoid(v_model^T W v_prompt + b)",
+    "model_descriptor_dim": 16,
+    "prompt_dim": "dimension-flexible (10-d heuristics, N-d embedding, or (N+10)-d combined)",
+    "optimizer": "L2-regularized pure-NumPy L-BFGS (fit) + online/mini-batch logistic SGD (partial_fit)",
+    "external_ml_deps": "none beyond numpy and stdlib",
+    "descriptor_sources": [
+      "orchestration/model_descriptors.yaml",
+      "orchestration/derived/stack_priors.yaml"
+    ]
+  },
+  "acceptance_1_cold_start_transfer": {
+    "test": "tests/unit/test_dar4_bilinear_predictor.py::TestAcceptance1ColdStartTransfer::test_unseen_model_converges_faster_and_lower_regret_than_tabular_cold_start",
+    "unseen_model_id": "qwen3.9-36b-gpu-q8-unseen",
+    "bilinear_episodes_to_80pct_rolling10": 10,
+    "tabular_episodes_to_80pct_rolling10": 78,
+    "convergence_speedup_factor": 7.8,
+    "bilinear_early_20ep_accuracy": 1.0,
+    "tabular_early_20ep_accuracy": 0.45,
+    "bilinear_cumulative_regret_150ep": 0.0,
+    "tabular_cumulative_regret_150ep": 15.2238,
+    "cumulative_regret_reduction_pct": 100.0
+  },
+  "acceptance_2_beats_constant_outcome_null": {
+    "episodic_db_readonly_post_20260722": {
+      "db_path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/repl_memory/sessions/episodic.db",
+      "total_routing_rows_matched": 31807,
+      "n_non_neutral_q_rows": 31753,
+      "n_distinct_rounded_q": 614,
+      "n_success_outcomes": 25241,
+      "n_failure_outcomes": 6566,
+      "distinct_objectives": 811,
+      "train_rows": 25249,
+      "holdout_rows": 6558,
+      "auroc_bilinear": 0.604278,
+      "auroc_null": 0.5,
+      "auroc_diff": 0.104278,
+      "auroc_95ci": [
+        0.083599,
+        0.123547
+      ],
+      "logloss_outcome_bilinear": 0.368644,
+      "logloss_outcome_null": 0.394914,
+      "logloss_outcome_diff": -0.02627,
+      "logloss_outcome_95ci": [
+        -0.032661,
+        -0.018973
+      ],
+      "logloss_q_bilinear": 0.388536,
+      "logloss_q_null": 0.394791,
+      "logloss_q_diff": -0.006255,
+      "logloss_q_95ci": [
+        -0.011718,
+        -0.001351
+      ],
+      "decisive_multi_role_objectives": 15,
+      "top1_accuracy_bilinear": 0.866667,
+      "top1_accuracy_null": 0.5,
+      "top1_diff": 0.366667,
+      "top1_95ci": [
+        0.188889,
+        0.511111
+      ]
+    },
+    "episodic_db_readonly_all_routing": {
+      "total_routing_rows_matched": 62667,
+      "n_non_neutral_q_rows": 55172,
+      "n_distinct_rounded_q": 1195,
+      "n_success_outcomes": 47896,
+      "n_failure_outcomes": 14771,
+      "distinct_objectives": 7740,
+      "train_rows": 50310,
+      "holdout_rows": 12357,
+      "auroc_bilinear": 0.745429,
+      "auroc_null": 0.5,
+      "auroc_diff": 0.245429,
+      "auroc_95ci": [
+        0.234889,
+        0.254859
+      ],
+      "logloss_outcome_bilinear": 0.517836,
+      "logloss_outcome_null": 0.54091,
+      "logloss_outcome_diff": -0.023074,
+      "logloss_outcome_95ci": [
+        -0.029146,
+        -0.016913
+      ],
+      "logloss_q_bilinear": 0.430363,
+      "logloss_q_null": 0.452656,
+      "logloss_q_diff": -0.022293,
+      "logloss_q_95ci": [
+        -0.025225,
+        -0.01945
+      ],
+      "decisive_multi_role_objectives": 379,
+      "top1_accuracy_bilinear": 0.530343,
+      "top1_accuracy_null": 0.476561,
+      "top1_diff": 0.053782,
+      "top1_95ci": [
+        0.014225,
+        0.096744
+      ]
+    },
+    "unit_suite_compiled_descriptor_benchmark": {
+      "test": "tests/unit/test_dar4_bilinear_predictor.py::TestAcceptance2BeatsConstantNull::test_beats_constant_outcome_null_with_paired_bootstrap_ci",
+      "auroc_bilinear": 0.775392,
+      "auroc_null": 0.5,
+      "auroc_95ci": [
+        0.221418,
+        0.323421
+      ],
+      "logloss_bilinear": 0.586994,
+      "logloss_null": 0.689887,
+      "logloss_95ci": [
+        -0.170389,
+        -0.028445
+      ],
+      "top1_accuracy_bilinear": 1.0,
+      "top1_accuracy_null": 0.25,
+      "top1_95ci": [
+        0.75,
+        0.75
+      ]
+    }
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/repl_memory/bilinear_predictor.py",
+      "sha256": "e0641bb54a29d403f931dc20ea383b6ccbdcf40f44fa1be1c8d12b2aa748ff5a"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/analysis/eval_dar4_bilinear_episodic.py",
+      "sha256": "11886d5189b00e6e96d27bb8ec8057d2f7b0160cea9d8202a5b1008416befa35"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_dar4_bilinear_predictor.py",
+      "sha256": "6882bf1c946f69f6dc90ebcd86d9657bf697839799c9fc52b7c75396ef7c45cf"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/repl_memory/__init__.py",
+      "sha256": "f5b97d42a21d7f0fb539fdb6f2e0ef3aefbd5c03d1a36267ce0043e57c499b43"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/repl_memory/hybrid_router.py",
+      "sha256": "40a6fc5548a83d3c55f39da807697976da6eb68dfb4c86e2a5e3c8ed8abded74"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/runtime_flags.spec.yaml",
+      "sha256": "edb3b4e70190a6efcec867887636b44fd1a6bab8bd8dc332ecb83af65559a6a1"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/services/routing_models.py",
+      "sha256": "0be999f8fca8932273cfb4d425ed90b9b98a95ba9666dbd7084dfe41ac8bd9f1"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/features.py",
+      "sha256": "50e2b781cf9c83357efa163fe3dafec72649aec558286be14e18e502d0752a4d"
+    }
+  ],
+  "verification": {
+    "ruff": {
+      "command": "/usr/local/bin/ruff check orchestration/repl_memory/bilinear_predictor.py orchestration/repl_memory/__init__.py orchestration/repl_memory/hybrid_router.py src/features.py src/api/services/routing_models.py scripts/analysis/eval_dar4_bilinear_episodic.py tests/unit/test_dar4_bilinear_predictor.py",
+      "exit_code": 0,
+      "output": "All checks passed!"
+    },
+    "pytest": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_dar4_bilinear_predictor.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_runtime_flags.py tests/unit/test_routing_models.py tests/unit/test_bilinear_scorer.py tests/unit/test_bilinear_selection.py tests/unit/test_retriever_helpers.py tests/unit/test_retriever_risk_gate.py tests/unit/test_q_scorer.py tests/unit/test_episodic_store.py tests/unit/test_venn_bilinear_head.py",
+      "exit_code": 0,
+      "passed": 319,
+      "failed": 0,
+      "warnings": 6,
+      "elapsed_s": 689.86
+    },
+    "stack_change_guard": "OK: source artifacts match the pins in orchestration/derived/stack_priors.yaml (staged scope)"
+  },
+  "hygiene_checks": {
+    "main_repo_untouched": true,
+    "handoffs_active_untouched": true,
+    "gguf_graft_untouched": true,
+    "gguf_graft_sha256": "c3b95049258f82b1e760bb0d42dc4cb834374a2470e5ca3b5d60186d44299464",
+    "zero_tmp_paths": true,
+    "zero_12_19_digit_strings": true
+  }
+}
