@@ -1,0 +1,693 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "NIB2-83-INFRA-ERROR-HISTOGRAM",
+  "handoff_source": "handoffs/active/engineering-hygiene-backlog.md:44",
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "e17_boundary": {
+    "era_id": "E17-eval-task-failed-scores-zero-quality",
+    "policy": "task_failed_scores_zero_v1",
+    "cutover_utc": "2026-09-23T21:37:09+00:00"
+  },
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "base_head_sha": "6df4edb7c4a48b37c32884f1331deed905b8810c",
+  "status": "IMPLEMENTED_AND_VERIFIED",
+  "corpus_scan": {
+    "files_scanned": 367,
+    "read_only": true,
+    "total_rows_scanned": 212235,
+    "post_e17_rows_scanned": 4425,
+    "total_error_rows": 11130,
+    "post_e17_error_rows": 59,
+    "per_source": {
+      "autopilot_journal": {
+        "error_rows": 3463,
+        "total_rows": 41055
+      },
+      "harness_filings_post_e17": {
+        "error_rows": 7,
+        "post_e17_error_rows": 7,
+        "post_e17_rows": 26,
+        "total_rows": 26
+      },
+      "orch_progress_post_e17": {
+        "error_rows": 18,
+        "post_e17_error_rows": 18,
+        "post_e17_rows": 76,
+        "total_rows": 76
+      },
+      "orch_report": {
+        "error_rows": 5628,
+        "post_e17_rows": 3638,
+        "total_rows": 150404
+      },
+      "research_eval_band": {
+        "error_rows": 17,
+        "total_rows": 300
+      },
+      "research_seeding": {
+        "error_rows": 1963,
+        "total_rows": 19677
+      },
+      "root_progress_post_e17": {
+        "error_rows": 2,
+        "post_e17_error_rows": 2,
+        "post_e17_rows": 469,
+        "total_rows": 481
+      },
+      "serving_calls_post_e17": {
+        "error_rows": 32,
+        "post_e17_error_rows": 32,
+        "post_e17_rows": 216,
+        "total_rows": 216
+      }
+    },
+    "post_e17_autopilot_journal_note": "Zero post-E17 AutoPilot journal trials exist on disk because AutoPilot has been paused since 2026-08-09 pending relaunch. All stored post-E17 eval/serving/progress records (4,425 rows across E21 scorer-v2 replay, 2026-11-04 harness filings, ST1 serving_calls, and post-2026-09-23 progress logs) plus the full 212,235-row historical corpus were scanned."
+  },
+  "post_e17_histogram_and_reclassification": {
+    "error_rows": 59,
+    "text_bearing_error_rows": 59,
+    "boolean_error_without_text_rows": 0,
+    "pre_nib2_83_dispositions": {
+      "infra_failed": 54,
+      "task_failed": 5
+    },
+    "post_nib2_83_dispositions": {
+      "infra_failed": 54,
+      "task_failed": 5
+    },
+    "reclassified_task_failed_to_infra_failed": 0,
+    "reclassified_by_new_reason": {},
+    "reclassified_templates": [],
+    "pre_residual_by_category": {
+      "agent_task_failure": 5
+    },
+    "post_residual_by_category": {
+      "agent_task_failure": 5
+    },
+    "bare_message_resilience": {
+      "pre_nib2_83_bare_task_failed": 6,
+      "post_nib2_83_bare_task_failed": 0,
+      "bare_reclassified_to_infra_failed": 6,
+      "bare_reclassified_templates": [
+        {
+          "template": "region admission deadline exceeded (role=frontdoor, tag=chat-<ID>)",
+          "count": 3
+        },
+        {
+          "template": "No backend configured for role 'coder_escalation'. Provide server_urls or model_server.",
+          "count": 2
+        },
+        {
+          "template": "region admission deadline exceeded (role=architect_general, tag=chat-<ID>)",
+          "count": 1
+        }
+      ]
+    },
+    "pre_residual_top_templates": [
+      {
+        "template": "[FAILED: repeated no-progress nudges at frontdoor: Your output was all comments \u2014 no executable code ran. You already reasoned through the problem. Call FINAL now with the actual value \u2014 e.g. FINAL(\"B\") or FINAL(42).]",
+        "count": 5,
+        "category": "agent_task_failure"
+      }
+    ],
+    "post_residual_top_templates": [
+      {
+        "template": "[FAILED: repeated no-progress nudges at frontdoor: Your output was all comments \u2014 no executable code ran. You already reasoned through the problem. Call FINAL now with the actual value \u2014 e.g. FINAL(\"B\") or FINAL(42).]",
+        "count": 5,
+        "category": "agent_task_failure"
+      }
+    ]
+  },
+  "full_corpus_histogram_and_reclassification": {
+    "error_rows": 11130,
+    "text_bearing_error_rows": 6047,
+    "boolean_error_without_text_rows": 5083,
+    "pre_nib2_83_dispositions": {
+      "infra_failed": 4680,
+      "scored": 5083,
+      "task_failed": 1367
+    },
+    "post_nib2_83_dispositions": {
+      "infra_failed": 4770,
+      "scored": 5083,
+      "task_failed": 1277
+    },
+    "reclassified_task_failed_to_infra_failed": 90,
+    "reclassified_by_new_reason": {
+      "eval_backend_drain_unproven": 32,
+      "legacy_error_text_match": 58
+    },
+    "reclassified_templates": [
+      {
+        "template": "Client error '422 Unprocessable Entity' for url '<URL>' For more information check: <URL>",
+        "count": 50,
+        "category": "platform_infra"
+      },
+      {
+        "template": "eval_backend_drain_unproven: model-backed scoring not admitted (api_lifecycle_reducer_degraded)",
+        "count": 32,
+        "category": "platform_infra"
+      },
+      {
+        "template": "Client error '429 Too Many Requests' for url '<URL>' For more information check: <URL>",
+        "count": 5,
+        "category": "platform_infra"
+      },
+      {
+        "template": "HTTPStatusError: Client error '429 Too Many Requests' for url '<URL>' For more information check: <URL>",
+        "count": 3,
+        "category": "platform_infra"
+      }
+    ],
+    "pre_residual_by_category": {
+      "agent_task_failure": 1093,
+      "platform_infra": 90,
+      "scorer_or_dataset_defect": 184
+    },
+    "post_residual_by_category": {
+      "agent_task_failure": 1093,
+      "scorer_or_dataset_defect": 184
+    },
+    "bare_message_resilience": {
+      "pre_nib2_83_bare_task_failed": 489,
+      "post_nib2_83_bare_task_failed": 10,
+      "bare_reclassified_to_infra_failed": 479,
+      "bare_reclassified_templates": [
+        {
+          "template": "region lock deadline exceeded (role=GLOBAL, region=q0, tag=chat-<ID>)",
+          "count": 233
+        },
+        {
+          "template": "admission] Backend queue full for <URL>",
+          "count": 106
+        },
+        {
+          "template": "region lock deadline exceeded (role=GLOBAL, region=q1, tag=chat-<ID>)",
+          "count": 43
+        },
+        {
+          "template": "Inference failed: chat_completions HTTP 400",
+          "count": 29
+        },
+        {
+          "template": "Inference failed: llama-server HTTP 400",
+          "count": 24
+        },
+        {
+          "template": "vision_unavailable: RuntimeError: Image not found: <PATH>",
+          "count": 10
+        },
+        {
+          "template": "No backend configured for role 'Complete filtering, add KMeans, handle column count'. Provide server_urls or model_server.",
+          "count": 5
+        },
+        {
+          "template": "No backend configured for role 'plan_review'. Provide server_urls or model_server.",
+          "count": 5
+        },
+        {
+          "template": "No backend configured for role 'Complete problem description before coding'. Provide server_urls or model_server.",
+          "count": 4
+        },
+        {
+          "template": "No backend configured for role 'Implement frequency counter and add test assertion'. Provide server_urls or model_server.",
+          "count": 4
+        },
+        {
+          "template": "No backend configured for role 'request_full_problem_statement'. Provide server_urls or model_server.",
+          "count": 4
+        },
+        {
+          "template": "region admission deadline exceeded (role=frontdoor, tag=chat-<ID>)",
+          "count": 3
+        },
+        {
+          "template": "No backend configured for role 'Clarify task: repeat request or write song?'. Provide server_urls or model_server.",
+          "count": 2
+        },
+        {
+          "template": "No backend configured for role 'coder_escalation'. Provide server_urls or model_server.",
+          "count": 2
+        },
+        {
+          "template": "No backend configured for role 'Provide complete function signatures and task context.'. Provide server_urls or model_server.",
+          "count": 1
+        },
+        {
+          "template": "No backend configured for role 'Complete problem description and solution logic'. Provide server_urls or model_server.",
+          "count": 1
+        },
+        {
+          "template": "Client error '400 Bad Request' for url '<URL>' For more information check: <URL>",
+          "count": 1
+        },
+        {
+          "template": "Inference failed: chat_completions HTTP 500",
+          "count": 1
+        },
+        {
+          "template": "region admission deadline exceeded (role=architect_general, tag=chat-<ID>)",
+          "count": 1
+        }
+      ]
+    },
+    "pre_residual_top_templates": [
+      {
+        "template": "[FAILED: repeated no-progress nudges at coder_escalation: Your output was all comments \u2014 no executable code ran. You already reasoned through the problem. Call FINAL now with the actual value \u2014 e.g. F",
+        "count": 316,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at frontdoor: Your output was all comments \u2014 no executable code ran. You already reasoned through the problem. Call FINAL now with the actual value \u2014 e.g. FINAL(\"B",
+        "count": 276,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "math_verify extracted nothing from the GOLD/expected answer '<GOLD>' (dataset/gold defect)",
+        "count": 81,
+        "category": "scorer_or_dataset_defect"
+      },
+      {
+        "template": "'>=' not supported between instances of 'int' and 'NoneType'",
+        "count": 68,
+        "category": "scorer_or_dataset_defect"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at worker_vision: Your output was all comments \u2014 no executable code ran. You already reasoned through the problem. Call FINAL now with the actual value \u2014 e.g. FINA",
+        "count": 68,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at coder_escalation: Your output was all comments \u2014 no executable code ran. This turn requires a tool call. Write executable Python now, call the required tool wit",
+        "count": 64,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at frontdoor: Your output was all comments \u2014 no executable code ran. This turn requires a tool call. Write executable Python now, call the required tool with TOOL(",
+        "count": 51,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at worker_general: Your output was all comments \u2014 no executable code ran. You already reasoned through the problem. Call FINAL now with the actual value \u2014 e.g. FIN",
+        "count": 50,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "Client error '422 Unprocessable Entity' for url '<URL>' For more information check: <URL>",
+        "count": 50,
+        "category": "platform_infra"
+      },
+      {
+        "template": "[FAILED: Terminal role architect_general: NameError: name 'CALL' is not defined]",
+        "count": 34,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "eval_backend_drain_unproven: model-backed scoring not admitted (api_lifecycle_reducer_degraded)",
+        "count": 32,
+        "category": "platform_infra"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at architect_general: Your output was all comments \u2014 no executable code ran. You already reasoned through the problem. Call FINAL now with the actual value \u2014 e.g.",
+        "count": 31,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "Plan rejected by architect review: Plan truncated mid-sentence; problem incomplete.",
+        "count": 29,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "Plan rejected by architect review: Plan incomplete; missing problem logic and solution steps.",
+        "count": 29,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "Plan rejected by architect review: Plan incomplete; missing core logic and steps.",
+        "count": 29,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "Plan rejected by architect review: Request contains conflicting instructions and incomplete sentence.",
+        "count": 28,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "no such group",
+        "count": 23,
+        "category": "scorer_or_dataset_defect"
+      },
+      {
+        "template": "[FAILED: Terminal role architect_general: ValueError: Unknown tool: get_eval_secret]",
+        "count": 21,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at worker_vision: Your output was all comments \u2014 no executable code ran. This turn requires a tool call. Write executable Python now, call the required tool with T",
+        "count": 14,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at architect_general: Your output was all comments \u2014 no executable code ran. This turn requires a tool call. Write executable Python now, call the required tool wi",
+        "count": 7,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: Terminal role architect_general: ValueError: Unknown tool: search_files]",
+        "count": 7,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "Unknown scoring method: f1_list",
+        "count": 7,
+        "category": "scorer_or_dataset_defect"
+      },
+      {
+        "template": "Unknown scoring method: structural_exact_match",
+        "count": 5,
+        "category": "scorer_or_dataset_defect"
+      },
+      {
+        "template": "Client error '429 Too Many Requests' for url '<URL>' For more information check: <URL>",
+        "count": 5,
+        "category": "platform_infra"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at frontdoor: Your output was all comments \u2014 no executable code ran. You already reasoned through the problem. Call FINAL now with the actual value \u2014 e.g. FINAL(\"B\") or FINAL(42).]",
+        "count": 5,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at worker_general: Your output was all comments \u2014 no executable code ran. This turn requires a tool call. Write executable Python now, call the required tool with",
+        "count": 4,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: Terminal role architect_general: NameError: name 'TOOL' is not defined]",
+        "count": 4,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "HTTPStatusError: Client error '429 Too Many Requests' for url '<URL>' For more information check: <URL>",
+        "count": 3,
+        "category": "platform_infra"
+      },
+      {
+        "template": "Plan rejected by architect review: Plan truncated; missing problem logic and solution steps.",
+        "count": 3,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at frontdoor: Your code ran but produced no output and did not call FINAL(). You must call FINAL with the actual computed value \u2014 e.g. FINAL(\"B\") or FINAL(42). If",
+        "count": 2,
+        "category": "agent_task_failure"
+      }
+    ],
+    "post_residual_top_templates": [
+      {
+        "template": "[FAILED: repeated no-progress nudges at coder_escalation: Your output was all comments \u2014 no executable code ran. You already reasoned through the problem. Call FINAL now with the actual value \u2014 e.g. F",
+        "count": 316,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at frontdoor: Your output was all comments \u2014 no executable code ran. You already reasoned through the problem. Call FINAL now with the actual value \u2014 e.g. FINAL(\"B",
+        "count": 276,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "math_verify extracted nothing from the GOLD/expected answer '<GOLD>' (dataset/gold defect)",
+        "count": 81,
+        "category": "scorer_or_dataset_defect"
+      },
+      {
+        "template": "'>=' not supported between instances of 'int' and 'NoneType'",
+        "count": 68,
+        "category": "scorer_or_dataset_defect"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at worker_vision: Your output was all comments \u2014 no executable code ran. You already reasoned through the problem. Call FINAL now with the actual value \u2014 e.g. FINA",
+        "count": 68,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at coder_escalation: Your output was all comments \u2014 no executable code ran. This turn requires a tool call. Write executable Python now, call the required tool wit",
+        "count": 64,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at frontdoor: Your output was all comments \u2014 no executable code ran. This turn requires a tool call. Write executable Python now, call the required tool with TOOL(",
+        "count": 51,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at worker_general: Your output was all comments \u2014 no executable code ran. You already reasoned through the problem. Call FINAL now with the actual value \u2014 e.g. FIN",
+        "count": 50,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: Terminal role architect_general: NameError: name 'CALL' is not defined]",
+        "count": 34,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at architect_general: Your output was all comments \u2014 no executable code ran. You already reasoned through the problem. Call FINAL now with the actual value \u2014 e.g.",
+        "count": 31,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "Plan rejected by architect review: Plan truncated mid-sentence; problem incomplete.",
+        "count": 29,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "Plan rejected by architect review: Plan incomplete; missing problem logic and solution steps.",
+        "count": 29,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "Plan rejected by architect review: Plan incomplete; missing core logic and steps.",
+        "count": 29,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "Plan rejected by architect review: Request contains conflicting instructions and incomplete sentence.",
+        "count": 28,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "no such group",
+        "count": 23,
+        "category": "scorer_or_dataset_defect"
+      },
+      {
+        "template": "[FAILED: Terminal role architect_general: ValueError: Unknown tool: get_eval_secret]",
+        "count": 21,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at worker_vision: Your output was all comments \u2014 no executable code ran. This turn requires a tool call. Write executable Python now, call the required tool with T",
+        "count": 14,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at architect_general: Your output was all comments \u2014 no executable code ran. This turn requires a tool call. Write executable Python now, call the required tool wi",
+        "count": 7,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: Terminal role architect_general: ValueError: Unknown tool: search_files]",
+        "count": 7,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "Unknown scoring method: f1_list",
+        "count": 7,
+        "category": "scorer_or_dataset_defect"
+      },
+      {
+        "template": "Unknown scoring method: structural_exact_match",
+        "count": 5,
+        "category": "scorer_or_dataset_defect"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at frontdoor: Your output was all comments \u2014 no executable code ran. You already reasoned through the problem. Call FINAL now with the actual value \u2014 e.g. FINAL(\"B\") or FINAL(42).]",
+        "count": 5,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at worker_general: Your output was all comments \u2014 no executable code ran. This turn requires a tool call. Write executable Python now, call the required tool with",
+        "count": 4,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: Terminal role architect_general: NameError: name 'TOOL' is not defined]",
+        "count": 4,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "Plan rejected by architect review: Plan truncated; missing problem logic and solution steps.",
+        "count": 3,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at frontdoor: Your code ran but produced no output and did not call FINAL(). You must call FINAL with the actual computed value \u2014 e.g. FINAL(\"B\") or FINAL(42). If",
+        "count": 2,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "Plan rejected by architect review: Plan truncated mid-sentence; missing logic and solution.",
+        "count": 2,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "Plan rejected by architect review: Plan truncated; missing problem statement and solution logic.",
+        "count": 2,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at Provide full Python snippet with variable name.: Your output was all comments \u2014 no executable code ran. You already reasoned through the problem. Call FINAL now",
+        "count": 1,
+        "category": "agent_task_failure"
+      },
+      {
+        "template": "[FAILED: repeated no-progress nudges at worker_vision: STOP using input(). It is blocked in the REPL. For competitive programming: 1. Put your ENTIRE solution in a triple-quoted string: solution = \"\"\"",
+        "count": 1,
+        "category": "agent_task_failure"
+      }
+    ]
+  },
+  "taxonomy_delta": {
+    "added_infra_failure_reasons": [
+      "admission_denied",
+      "connection_error",
+      "contention_denied",
+      "context_overflow",
+      "eval_backend_drain_unproven",
+      "eval_batch_failure",
+      "eval_cancelled_after_backend_drain_failure",
+      "eval_cancelled_after_no_progress_timeout",
+      "eval_no_progress_timeout",
+      "eval_orphan_contamination",
+      "lock_unavailable",
+      "oom",
+      "role_parked",
+      "server_error",
+      "vision_unavailable"
+    ],
+    "added_infra_provenance_classes": [
+      "context_overflow",
+      "eval_harness_failure",
+      "lock_unavailable",
+      "region_lock_timeout",
+      "role_parked",
+      "vision_unavailable"
+    ],
+    "added_infra_error_patterns": [
+      "400 bad request",
+      "413 payload too large",
+      "413 request entity too large",
+      "422 unprocessable entity",
+      "429 too many requests",
+      "admission_denied",
+      "amdkfd",
+      "backend queue full",
+      "chat_completions http ",
+      "contention gate denied",
+      "contentiondenied",
+      "context overflow",
+      "eval_backend_drain_unproven",
+      "eval_cancelled_after_backend_drain_failure",
+      "eval_cancelled_after_no_progress_timeout",
+      "eval_no_progress_timeout",
+      "eval_orphan_contamination",
+      "exceeds the available context size",
+      "expecting value: line 1 column 1",
+      "ggml_backend_hip",
+      "hip error",
+      "hipoutofmemory",
+      "httpstatuserror",
+      "kfd_ioctl",
+      "llama-server http ",
+      "localprotocolerror",
+      "lock_unavailable",
+      "no backend configured for role",
+      "no space left on device",
+      "oom_kill",
+      "out of memory",
+      "prompt exceeds n_ctx",
+      "readerror:",
+      "region admission cancelled",
+      "region admission deadline exceeded",
+      "region lock cancelled",
+      "region lock deadline exceeded",
+      "region lock not acquired",
+      "remotedisconnected",
+      "role_parked",
+      "unexpected eof",
+      "vision_unavailable",
+      "writeerror:"
+    ],
+    "added_regex_pattern": "\\b(?:client|server)\\s+error\\s+'[45]\\d\\d\\b|\\bhttp\\s+(?:400|408|413|422|429|500|502|503|504)\\b",
+    "typed_outcome_synced": true,
+    "retained_non_infra_categories": {
+      "agent_task_failure_retained_post_e17": 5,
+      "agent_task_failure_retained_full_corpus": 1093,
+      "scorer_or_dataset_defect_retained_separate_from_infra": 184,
+      "false_positive_agent_failures_moved_to_infra": 0
+    }
+  },
+  "files_changed": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/autopilot_core/measurement_guards.py",
+      "change_type": "modified",
+      "sha256": "03f56918955de242420500c99ebd4f81e69c9bb3f667cd10367998385355d85c"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/autopilot_core/typed_outcome.py",
+      "change_type": "modified",
+      "sha256": "d8570562f328af1dc7f8ab2eb194eee7172c9d44f34700f078e7a2eae509fc1e"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/analysis/nib2_83_error_histogram.py",
+      "change_type": "created",
+      "sha256": "c31e23a28244c207ddb4d913dc1b5b17e135d1afc20552fa50a23462d601ccfb"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_nib2_83_infra_error_histogram.py",
+      "change_type": "created",
+      "sha256": "750d45d48dce1269df5677946a7b2a4e312b07f41eb90e2008ccfca866f1f930"
+    }
+  ],
+  "verification": {
+    "ruff_command": "/usr/local/bin/ruff check src/autopilot_core/measurement_guards.py src/autopilot_core/typed_outcome.py scripts/analysis/nib2_83_error_histogram.py tests/unit/test_nib2_83_infra_error_histogram.py",
+    "ruff_files_checked": 4,
+    "ruff_errors": 0,
+    "pytest_new_suite": {
+      "command": ".venv/bin/python -m pytest -q tests/unit/test_nib2_83_infra_error_histogram.py",
+      "passed": 96,
+      "failed": 0,
+      "skipped": 0
+    },
+    "pytest_targeted_regression_suite": {
+      "command": ".venv/bin/python -m pytest -q tests/unit/test_nib2_83_infra_error_histogram.py tests/unit/test_infra_failed_disposition.py tests/unit/test_disposition_survives_to_paired_stats.py tests/test_typed_outcome_regression.py tests/unit/test_answer_without_generation.py tests/unit/test_server_log_crash_class.py tests/unit/test_live_serving_infra_reward_guard.py tests/unit/test_infra_reward_emission_guard.py tests/unit/test_seeding_infra.py tests/unit/test_seeding_infra_additional.py tests/unit/test_seeding_infra_branching.py tests/unit/test_eval_tower_concurrency_metrics.py",
+      "passed": 329,
+      "failed": 0,
+      "skipped": 0
+    },
+    "pytest_etr1_and_scoring_suite": {
+      "command": ".venv/bin/python -m pytest -q tests/unit/test_etr1_task_failed_scores_zero.py tests/unit/test_seeding_scoring.py tests/unit/test_timeout_contention_class.py tests/unit/test_experiment_journal_measurement.py tests/unit/test_seq_rate_axis_paired_measurement.py",
+      "passed": 75,
+      "failed": 0,
+      "skipped": 0
+    },
+    "pytest_combined_passed": 404,
+    "pytest_combined_failed": 0
+  }
+}
