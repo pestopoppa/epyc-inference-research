@@ -1,0 +1,127 @@
+diff --git a/scripts/coordination/rowflow/estimate_history.py b/scripts/coordination/rowflow/estimate_history.py
+index 4deb43f..c5bf8b7 100644
+--- a/scripts/coordination/rowflow/estimate_history.py
++++ b/scripts/coordination/rowflow/estimate_history.py
+@@ -127,7 +127,8 @@ def samples(flags: str = FLAGS) -> list[dict[str, Any]]:
+                 start = None
+         end = _ts(ended.get("time"))
+         wall = round(end - start, 1) if start is not None and end is not None and end >= start else None
+-        manifest = _load_json(os.path.join(flags, "ready", rid + ".json")) or {}
++        manifest = (_load_json(os.path.join(flags, "ready", rid + ".json"))
++                    or _load_json(os.path.join(flags, "ready", ".withdrawn", rid + ".json")) or {})
+         filed = _load_json(os.path.join(flags, "filing-done", rid + ".verdict.json")) or {}
+         est = manifest.get("estimate_s") or ended.get("estimated_wall_s")
+         try:
+@@ -166,6 +167,57 @@ def table(recs: Iterable[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+     return out
+ 
+ 
++def classify_overrun(wall_s: float | None, estimate_s: float | None, *, factor: float = OVERRUN) -> dict[str, Any]:
++    """Fail-closed overrun check: flags wall_s > factor * estimate_s (default 1.5x)."""
++    if (wall_s is None or estimate_s is None or not math.isfinite(wall_s) or not math.isfinite(estimate_s)
++            or wall_s < 0 or estimate_s <= 0 or factor <= 0):
++        return {"valid": False, "overrun_flag": False, "overrun_ratio": None, "overrun_threshold_s": None}
++    thr = estimate_s * factor
++    return {"valid": True, "overrun_flag": wall_s > thr, "overrun_ratio": round(wall_s / estimate_s, 4),
++            "overrun_threshold_s": math.ceil(thr)}
++
++
++def suggest_from_table(table_path: str, row_id: str, *, units: int | None = None,
++                       unit_key: str | None = None) -> dict[str, Any] | None:
++    """Resolve estimate suggestion from a compiled AKPL-P0 estimate table JSON (by family or unit_key)."""
++    doc = _load_json(table_path)
++    if not isinstance(doc, dict):
++        return None
++    fams = doc.get("families") if isinstance(doc.get("families"), dict) else {}
++    aliases = doc.get("exact_family_aliases") if isinstance(doc.get("exact_family_aliases"), dict) else {}
++    by_uk = doc.get("by_unit_key") if isinstance(doc.get("by_unit_key"), dict) else {}
++    policy = doc.get("policy") if isinstance(doc.get("policy"), dict) else {}
++    min_s = int(policy.get("min_samples", MIN_SAMPLES))
++    margin = float(policy.get("margin_factor", MARGIN))
++    ov_fac = float(policy.get("overrun_factor", OVERRUN))
++    exact = family_of(row_id)
++    norm = re.sub(r"-r\d+[a-z0-9]*$", "", exact, flags=re.I) or exact
++    bucket, kind, name = None, None, None
++    for cand in (norm, exact, aliases.get(exact)):
++        if cand and isinstance(fams.get(cand), dict) and int(fams[cand].get("n") or 0) >= min_s and fams[cand].get("p75_s"):
++            bucket, kind, name = fams[cand], "family", cand
++            break
++    if bucket is None and unit_key and isinstance(by_uk.get(unit_key), dict):
++        b = by_uk[unit_key]
++        if int(b.get("n") or 0) >= min_s and b.get("p75_s"):
++            bucket, kind, name = b, "unit_key", unit_key
++    if bucket is None:
++        return None
++    if units and int(bucket.get("per_unit_n") or 0) >= min_s and bucket.get("per_unit_p75_s"):
++        est = math.ceil(units * float(bucket["per_unit_p75_s"]) * margin)
++        just = (f"history {kind}:{name} n={bucket['per_unit_n']}: {units} units x {bucket['per_unit_p75_s']} s/unit p75 "
++                f"x {margin} margin = {est} s")
++    else:
++        est = math.ceil(float(bucket["p75_s"]) * margin)
++        just = f"history {kind}:{name} n={bucket['n']}: p75 wall {bucket['p75_s']} s x {margin} margin = {est} s"
++    return {"schema": SCHEMA, "source_kind": kind, "family": name if kind == "family" else norm,
++            "unit_key": name if kind == "unit_key" else unit_key, "estimate_s": est,
++            "estimate_justification": just, "overrun_threshold_s": math.ceil(est * ov_fac),
++            "n": bucket["n"], "p50_s": bucket.get("p50_s"), "p75_s": bucket.get("p75_s"),
++            "p90_s": bucket.get("p90_s"), "per_unit_p75_s": bucket.get("per_unit_p75_s"),
++            "overruns": bucket.get("overruns_declared", bucket.get("overruns", 0))}
++
++
+ def suggest(row_id: str, *, units: int | None = None, flags: str = FLAGS,
+             recs: list[dict[str, Any]] | None = None) -> dict[str, Any] | None:
+     """Suggested estimate for a new row from its family's history, or None (< MIN_SAMPLES).
+diff --git a/scripts/coordination/rowflow/mk_ak_row.py b/scripts/coordination/rowflow/mk_ak_row.py
+index 252a756..790a09b 100644
+--- a/scripts/coordination/rowflow/mk_ak_row.py
++++ b/scripts/coordination/rowflow/mk_ak_row.py
+@@ -1770,24 +1770,29 @@ def polar_seal(rowdir, names):
+ ESTIMATE_HISTORY_DIR = HERE
+ 
+ 
+-def history_suggestion(row_id: str, units: int | None = None, flags: str | None = None):
+-    """estimate_history.suggest() for this row's family, or None (no / too little history)."""
++def history_suggestion(row_id: str, units: int | None = None, flags: str | None = None, *,
++                       estimate_table: str | None = None, unit_key: str | None = None):
++    """estimate_history.suggest() / suggest_from_table() for this row, or None (< 3 runs)."""
+     sys.path.insert(0, os.path.normpath(ESTIMATE_HISTORY_DIR))
+     try:
+         import estimate_history
+     finally:
+         sys.path.pop(0)
++    if estimate_table:
++        return estimate_history.suggest_from_table(estimate_table, row_id, units=units, unit_key=unit_key)
+     kw = {"flags": flags} if flags else {}
+     return estimate_history.suggest(row_id, units=units, **kw)
+ 
+ 
+ def resolve_estimate(a) -> tuple:
+     """(estimate_s, justification). A measured `--units x --unit-s` always wins; without it the
+-    default is estimate-from-history (family p75 x 1.25, or units x per-unit p75 x 1.25)."""
++    default is estimate-from-history (compiled `--estimate-table` or live family p75 x 1.25)."""
+     if a.units and a.unit_s:
+         est = math.ceil(a.units * a.unit_s * 1.25)
+         return est, f"{a.units} units x {a.unit_s} s measured x 1.25 margin = {est} s"
+-    sug = history_suggestion(a.row_id, a.units, getattr(a, "flags", None))
++    est_tbl = getattr(a, "estimate_table", None) or os.environ.get("AK_ESTIMATE_TABLE")
++    sug = history_suggestion(a.row_id, a.units, getattr(a, "flags", None),
++                             estimate_table=est_tbl, unit_key=getattr(a, "unit_key", None))
+     if not sug:
+         return None, ("no measured estimate (--units N --unit-s S) and no estimate-from-history "
+                       "for this row family (needs >= 3 completed runs)")
+@@ -1854,6 +1859,7 @@ def polar_scaffold(a, fetch=None) -> int:
+             "regions": regions, "claim_cpus": claim, "verdict_by": "agent",
+             "launcher": f"{d}/launch.sh", "result_path": f"{d}/out/RESULT.json", "result_format": "json",
+             "scratch_root": d, "workdir": d, "stop_file": f"{d}/STOP", "estimate_s": est,
++            "overrun_threshold_s": math.ceil(est * 1.5), "overrun_factor": 1.5,
+             "min_window_s": math.ceil(est * 0.8), "declared_threads": a.threads,
+             "estimate_justification": just,
+             "handoff_task": f"{os.path.basename(a.handoff)}:{a.box}", "model": a.model,
+@@ -1887,6 +1893,8 @@ def polar_main(argv=None, fetch=None) -> int:
+     n.add_argument("--units", type=int, help="units of work; with --unit-s a measured estimate")
+     n.add_argument("--unit-s", type=float, help="measured seconds per unit; omit to default to estimate-from-history")
+     n.add_argument("--flags", help="compute-flags root for estimate-from-history (default: the live one)")
++    n.add_argument("--estimate-table", help="AKPL-P0 compiled estimate-from-history table JSON")
++    n.add_argument("--unit-key", help="AKPL-P0 fallback unit_key bucket when family has < 3 runs")
+     n.add_argument("--model", required=True)
+     n.add_argument("--fix-ref", metavar="STORE:REASON", help="new kernel store and reason for the fix")
+     n.add_argument("--futility", help="stop-on-futility rule text")
