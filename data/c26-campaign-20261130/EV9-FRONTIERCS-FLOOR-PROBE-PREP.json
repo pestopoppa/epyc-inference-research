@@ -1,0 +1,84 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "EV9-FRONTIERCS-FLOOR-PROBE-PREP",
+  "handoff_source": "handoffs/active/eval-tower-program.md:115",
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "canonical_repo": "epyc-inference-research",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-ev9-frontiercs-probe-20261201",
+  "branch": "feat/dec01-ev9-frontiercs-probe",
+  "base_head_sha": "a33ae9baf1e70662accd327dd11c4d3526dc3a07",
+  "commit_sha": "52ca3d82627539a1b75543c49ff28f52e37f2559",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_ev9_frontiercs_probe.patch",
+  "patch_sha256": "87f3a27a7e45e5c31910d3b92d36a65313df21d051bf40f316b3906a2f38f045",
+  "verdict": "PASS",
+  "status": "PREP_COMPLETE_ZERO_GPU",
+  "protocol_contract": {
+    "protocol_id": "epyc.ev9.frontiercs_floor_probe.v1",
+    "upstream_source": "FrontierCS (arXiv:2512.15699)",
+    "upstream_version_note": "paper_v1=156_problems (107 algorithmic + 49 research); frontiercs_1.0=240_tasks / 172_algorithmic; upstream ships no seeds, variance, or significance testing",
+    "ranking_permitted": false,
+    "default_seed": 42,
+    "default_temperature": 0.0,
+    "default_repeats": 1,
+    "default_max_problems": 10,
+    "floor_thresholds": {
+      "pass_discriminative_min_mean_score": 0.1,
+      "pass_discriminative_min_nonzero_problems": 2,
+      "fail_near_zero_max_mean_score": 0.05
+    },
+    "sandbox_isolation": "subprocess.run(shell=False, timeout=eval_timeout_sec) with python -I, clean env, RLIMIT_CORE/FSIZE/CPU/DATA, zero eval/exec in coordinator"
+  },
+  "dataset_staging_check": {
+    "checked_paths": [
+      "/mnt/raid0/llm/datasets/",
+      "/mnt/raid0/llm/datasets/BENCHMARKS.md",
+      "/workspace/repos/epyc-inference-research/"
+    ],
+    "staged_frontiercs_dataset_present": false,
+    "notes": "No FrontierCS dataset directory or archive staged on local disk; harness supports --dataset-dir when staged and ships deterministic builtin_floor_probe_10 algorithmic suite for offline/live floor probing."
+  },
+  "files_changed": [
+    {
+      "repo": "epyc-inference-research",
+      "path": "scripts/benchmark/frontiercs_floor_probe.py",
+      "change_type": "created",
+      "lines": 1969,
+      "sha256": "5e46c25371851b119f15528ad38fb3e24044af313e095e20311500f8da324ac9"
+    },
+    {
+      "repo": "epyc-inference-research",
+      "path": "tests/test_frontiercs_floor_probe.py",
+      "change_type": "created",
+      "lines": 425,
+      "sha256": "2e73a211d83ff5177f9f61c715d84704879e929e9d5f6b20b066ae5713d5a004"
+    }
+  ],
+  "verification": {
+    "ruff": {
+      "command": "/usr/local/bin/ruff check scripts/benchmark/frontiercs_floor_probe.py tests/test_frontiercs_floor_probe.py",
+      "files_checked": 2,
+      "errors": 0
+    },
+    "pytest": {
+      "command": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_frontiercs_floor_probe.py",
+      "collected": 9,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0
+    },
+    "regrowth_guards": {
+      "command": "python3 scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+      "violations": 0
+    },
+    "cli_dry_run": {
+      "command": "/workspace/repos/epyc-inference-research/.venv/bin/python scripts/benchmark/frontiercs_floor_probe.py --dry-run",
+      "exit_code": 0,
+      "n_problems": 10,
+      "sandbox_self_check_passed": true,
+      "dry_run_wall_ms": 26.269184
+    }
+  }
+}
