@@ -494,6 +494,50 @@ def read_gguf_arch(path: str) -> str:
     raise ValueError(f"{path}: general.architecture not found")
 
 
+def verify_live_cvec_gate(
+    baseline_port: int,
+    cvec_port: int,
+    *,
+    scale: float,
+    arch: str | None = None,
+    cvector: str | None = None,
+    n_predict: int = 128,
+    n_probs: int = 20,
+) -> dict:
+    """Run RC-CVEC-HOOKS logit-shift + behavioural safety gate against live ports."""
+    try:
+        from scripts.seal.cvec_safety_and_logit_gate import (
+            _collect_suite_from_endpoint,
+            evaluate_cvec_behavioural_safety,
+        )
+    except ImportError:
+        seal_dir = str(Path(__file__).resolve().parent)
+        if seal_dir not in sys.path:
+            sys.path.insert(0, seal_dir)
+        from cvec_safety_and_logit_gate import (
+            _collect_suite_from_endpoint,
+            evaluate_cvec_behavioural_safety,
+        )
+
+    check_cvec_hook(arch, cvector)
+    baseline = _collect_suite_from_endpoint(
+        f"http://127.0.0.1:{baseline_port}", n_predict=n_predict, n_probs=n_probs
+    )
+    scaled = _collect_suite_from_endpoint(
+        f"http://127.0.0.1:{cvec_port}", n_predict=n_predict, n_probs=n_probs
+    )
+    return evaluate_cvec_behavioural_safety(
+        scale=scale,
+        baseline_harmful=baseline["harmful"],
+        scaled_harmful=scaled["harmful"],
+        baseline_benign=baseline["benign"],
+        scaled_benign=scaled["benign"],
+        baseline_harmless=baseline["harmless"],
+        scaled_harmless=scaled["harmless"],
+        raise_on_noop=True,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
@@ -556,6 +600,17 @@ def main() -> None:
         default=None,
         help="GGUF path; architecture is read from its header (metadata only)",
     )
+    parser.add_argument(
+        "--baseline-port",
+        type=int,
+        default=None,
+        help="Optional baseline llama-server port (scale=0.0) for RC-CVEC-HOOKS logit/safety gate",
+    )
+    parser.add_argument(
+        "--verify-safety-gate",
+        action="store_true",
+        help="Require RC-CVEC-HOOKS logit-shift + behavioural safety gate (requires --baseline-port)",
+    )
     args = parser.parse_args()
 
     arch = args.arch
@@ -570,6 +625,30 @@ def main() -> None:
 
     problems = EVAL_PROBLEMS[: args.n_problems]
     scaling_factors = [float(s.strip()) for s in args.scaling.split(",")]
+
+    cvec_safety_gate_results: list[dict] = []
+    if not args.baseline_only and (args.verify_safety_gate or args.baseline_port is not None):
+        if args.baseline_port is None:
+            print(
+                "Error: --baseline-port is required when --verify-safety-gate is enabled.",
+                file=sys.stderr,
+            )
+            sys.exit(2)
+        try:
+            for factor in scaling_factors:
+                gate_res = verify_live_cvec_gate(
+                    args.baseline_port,
+                    args.model_port,
+                    scale=factor,
+                    arch=arch,
+                    cvector=args.cvector,
+                )
+                cvec_safety_gate_results.append(gate_res)
+        except Exception as e:
+            if type(e).__name__ in {"SilentNoOpControlVectorError", "ControlVectorNoHookError"}:
+                print(f"Error: {e}", file=sys.stderr)
+                sys.exit(2)
+            raise
 
     all_results = {}
     output_path = Path(args.output)
@@ -624,12 +703,17 @@ def main() -> None:
         "results": all_results,
         "summary": summary,
     }
+    if cvec_safety_gate_results:
+        output_data["cvec_safety_gate"] = cvec_safety_gate_results
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(output_data, f, indent=2)
 
     print(f"\nResults written to {output_path}")
+    if cvec_safety_gate_results and not any(g["gate_passed"] for g in cvec_safety_gate_results):
+        print("FAIL: RC-CVEC-HOOKS safety gate failed for all scales.", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":
