@@ -1,0 +1,22 @@
+{
+  "schema": "epyc.wave8.bare_35b_a3b_longctx.mi210.v1",
+  "timestamp_utc": "2026-12-01T22:29:16Z",
+  "commit": "0x66962c18f",
+  "depths": {
+    "d32k": {
+      "prompt_n": 33213,
+      "tg_tps": 151.585489,
+      "pp_tps": 2346.37589,
+      "wall_s": 15.038638,
+      "sha12": "0x22641896fb1d"
+    },
+    "d64k": {
+      "prompt_n": 66414,
+      "tg_tps": 121.313331,
+      "pp_tps": 2059.666696,
+      "wall_s": 33.33968,
+      "sha12": "0x8b0602a49a33"
+    }
+  },
+  "verdict": "PASS_WAVE8_BARE_35B_A3B_LONGCTX_MI210"
+}
