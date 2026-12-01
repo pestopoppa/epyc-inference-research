@@ -1,0 +1,210 @@
+{
+  "schema": "epyc.w4_consumer_migration_state.v1",
+  "generated_date": "2026-12-01",
+  "handoff_source": "handoffs/active/stack-lifecycle-program.md:30",
+  "row_id": "RTG-36",
+  "box_id": "W4",
+  "repo_heads": {
+    "epyc_root": "d5a7bb942",
+    "epyc_orchestrator": "d451cadc",
+    "epyc_inference_research": "75edfa2f3"
+  },
+  "inference_executed": false,
+  "git_commit_created": false,
+  "forbidden_paths_modified": [],
+  "manifest_path": "repos/epyc-orchestrator/orchestration/stack_change_surface_manifest.yaml",
+  "validator_path": "repos/epyc-orchestrator/scripts/validate/stack_change_guard.py",
+  "one_command_pending_invocation": "uv run python scripts/validate/stack_change_guard.py --list-pending",
+  "one_command_pending_json_invocation": "uv run python scripts/validate/stack_change_guard.py --list-pending --surface-inventory-format json",
+  "one_command_pending_output": "pending_consumer_surfaces: 1\n  - planner_prompt_guidance (owner=autopilot-instrumentation, classification=generated, refs=scripts/autopilot/program.md, scripts/autopilot/autopilot.py, scripts/autopilot/gen_system_card.py)",
+  "migration_state_enum": [
+    "migrated",
+    "degraded_fallback",
+    "pending"
+  ],
+  "migration_state_counts": {
+    "migrated": 3,
+    "degraded_fallback": 9,
+    "pending": 1,
+    "total": 13
+  },
+  "self_contained_migration_completed": {
+    "surface_id": "dashboard_status_system_cards",
+    "file": "repos/epyc-orchestrator/src/api/routes/dashboard.py",
+    "before": "Hardcoded _GPU_RESIDENT_ROLES frozenset({'architect_critic', 'coder_escalation', 'ingest_long_context', 'worker_vision', 'vision_escalation'}) never consulted stack_priors.yaml and had drifted (worker_vision and vision_escalation run on CPU with device='none', cpu_shape_class='half').",
+    "after": "Added _gpu_resident_roles() deriving GPU-resident roles from orchestration/derived/stack_priors.yaml (serving.launch.runtime.flags.device not in {'', 'none', 'cpu'} or entry.cpu_shape_class == 'gpu_host_lane'), with mtime-keyed cache and explicit _FALLBACK_GPU_RESIDENT_ROLES degraded fallback when stack_priors.yaml is unavailable. Used inside _region_locks_payload()."
+  },
+  "per_entry_audit": [
+    {
+      "surface_id": "q_scorer_priors",
+      "classification": "typed_consumer",
+      "migration_state": "degraded_fallback",
+      "implementation_refs": [
+        "orchestration/repl_memory/q_scorer.py",
+        "tests/unit/test_q_scorer.py"
+      ],
+      "code_evidence": "Primary loader stack_prior_q_scorer_priors_by_role() reads orchestration/derived/stack_priors.yaml via src.registry.stack_priors and validate_live_q_scorer_prior_sources() rejects PRIOR_SOURCE_DEGRADED_FALLBACK on live roles; explicit degraded fallback tables FALLBACK_BASELINE_TPS_BY_ROLE, BASELINE_QUALITY_BY_MODEL, FALLBACK_MEMORY_COST_BY_ROLE, and _fallback_q_scorer_priors() remain for offline/replay/missing-priors mode."
+    },
+    {
+      "surface_id": "seeding_reward_priors",
+      "classification": "typed_consumer",
+      "migration_state": "degraded_fallback",
+      "implementation_refs": [
+        "scripts/benchmark/seeding_types.py",
+        "scripts/benchmark/seeding_rewards.py",
+        "scripts/benchmark/seeding_infra.py"
+      ],
+      "code_evidence": "seeding_rewards.py reads live throughput and architect roles from stack_priors.yaml via stack_prior_throughput_by_role() and stack_prior_architect_reward_roles(), retaining explicit degraded fallbacks FALLBACK_THROUGHPUT_BY_ROLE (gated by allow_degraded_fallback) and FALLBACK_ARCHITECT_REWARD_ROLES. seeding_types.py derives ROLE_PORT, HEAVY_PORTS, MODEL_PORTS, DEFAULT_ROLES, and discover_active_roles() from stack_priors.yaml first, retaining _read_registry_topology(), _discover_default_roles_fallback(), _EMERGENCY_DEFAULT_ROLES_FALLBACK, and ROLE_COST_TIER as degraded fallbacks."
+    },
+    {
+      "surface_id": "routing_prior_consumers",
+      "classification": "typed_consumer",
+      "migration_state": "degraded_fallback",
+      "implementation_refs": [
+        "orchestration/repl_memory/routing_classifier.py",
+        "scripts/graph_router/action_space.py",
+        "src/api/services/routing_models.py"
+      ],
+      "code_evidence": "scripts/graph_router/action_space.py load_live_canonical_actions() reads live_stack_role_ids() from stack_priors.yaml and falls back to DEGRADED_CANONICAL_ACTIONS with a warning when stack_priors.yaml is unavailable, while LEGACY_FRONTDOOR_ACTIONS and SEED_FRONTDOOR_ACTIONS remap historical replay labels. routing_classifier.py delegates normalization to action_space.normalize_action; routing_models.py loads optional model bundles with no static role/port tables."
+    },
+    {
+      "surface_id": "admission_policy",
+      "classification": "typed_consumer",
+      "migration_state": "degraded_fallback",
+      "implementation_refs": [
+        "src/api/admission.py",
+        "orchestration/repl_memory/q_scorer.py"
+      ],
+      "code_evidence": "src/api/admission.py _load_default_limits() derives per-URL slot limits from live_stack_serving_slot_limits(STACK_PRIORS_PATH), with explicit degraded fallback _limits_from_stack_manifest() / FALLBACK_LIMITS computed from stack_manifest.HOT_SERVERS, SERIAL_ROLES, and WARM_SERVERS; q_scorer.py also retains explicit FALLBACK_* degraded tables."
+    },
+    {
+      "surface_id": "lock_tap_policy",
+      "classification": "typed_consumer",
+      "migration_state": "migrated",
+      "implementation_refs": [
+        "src/runtime/inference_lock.py",
+        "src/runtime/inference_tap.py",
+        "src/inference_lock.py",
+        "src/inference_tap.py"
+      ],
+      "code_evidence": "src/runtime/inference_lock.py lock_role_sets() calls live_stack_lock_role_sets() from stack_priors.yaml and _degraded_lock_roles_from_stack_manifest() returns None (degrading fail-closed to empty frozensets). src/runtime/inference_tap.py safe_non_stream_roles() calls live_stack_safe_non_stream_roles() from stack_priors.yaml and _degraded_safe_non_stream_roles_from_stack_manifest() returns None (degrading fail-closed to _all_known_roles() from Role). src/inference_lock.py and src/inference_tap.py are pure alias shims."
+    },
+    {
+      "surface_id": "config_model_catalog",
+      "classification": "typed_consumer",
+      "migration_state": "degraded_fallback",
+      "implementation_refs": [
+        "src/config/models.py",
+        "src/session/models.py",
+        "src/registry/stack_priors.py"
+      ],
+      "code_evidence": "src/config/models.py ServerURLsConfig resolves URLs via _stack_prior_server_urls() (validated runtime/env selected servers -> live_stack_serving_url_values() -> _stack_manifest_server_urls()), retaining _LEGACY_SERVER_URL_FALLBACKS (recomputed against master by check_shared_with_derivations.py) and _RUNTIME_SELECTED_ROLE_ALIASES as explicit degraded fallbacks; TimeoutsConfig reads model_registry.yaml with integer fallbacks; VisionConfig documents offline llama-mtmd-cli defaults. src/session/models.py holds session dataclasses only."
+    },
+    {
+      "surface_id": "health_preflight_probes",
+      "classification": "generated",
+      "migration_state": "degraded_fallback",
+      "implementation_refs": [
+        "scripts/autopilot/preflight_audit.py",
+        "scripts/server/stack_commands.py",
+        "scripts/server/stack_processes.py"
+      ],
+      "code_evidence": "scripts/autopilot/preflight_audit.py _model_server_targets() derives health targets from live_stack_role_records(stack_priors_path) with explicit degraded fallback _fallback_model_server_targets() from stack_manifest HOT_SERVERS/WARM_SERVERS/ROLE_LAUNCH_META. scripts/server/stack_commands.py _scan_known_ports() and cmd_status() use _stack_prior_serving_ports() / _stack_prior_launch_contracts() plus stack_manifest; stack_processes.py holds generic PID/port helpers."
+    },
+    {
+      "surface_id": "launch_maps",
+      "classification": "generated",
+      "migration_state": "degraded_fallback",
+      "implementation_refs": [
+        "scripts/server/stack_manifest.py",
+        "scripts/server/orchestrator_stack.py",
+        "scripts/server/stack_commands.py"
+      ],
+      "code_evidence": "scripts/server/stack_manifest.py computes HOT_SERVERS, WARM_SERVERS, PORT_MAP, ROLE_LAUNCH_META, and LAUNCH_* maps from launch_manifest.yaml, stack_topology.yaml, and model_registry.yaml, retaining FALLBACK_SLOTS / fallback_slots_for_mode() as explicit manifest:fallback_slots.* degraded fallbacks. scripts/server/orchestrator_stack.py builds launch commands from _stack_prior_launch() with explicit _WORKER_GENERAL_DEGRADED_FALLBACK."
+    },
+    {
+      "surface_id": "dashboard_status_system_cards",
+      "classification": "generated",
+      "migration_state": "degraded_fallback",
+      "implementation_refs": [
+        "src/api/routes/dashboard.py",
+        "src/api/routes/dashboard_topology.py",
+        "scripts/autopilot/gen_system_card.py"
+      ],
+      "code_evidence": "src/api/routes/dashboard.py _gpu_resident_roles() now derives GPU-resident roles from stack_priors.yaml with explicit _FALLBACK_GPU_RESIDENT_ROLES degraded fallback. src/api/routes/dashboard_topology.py derives _PORT_HINTS from _stack_prior_port_hints() and stack_manifest.AUX_SERVICES. scripts/autopilot/gen_system_card.py renders role tables from stack_priors.yaml with explicit COMPILED_REGISTRY_FALLBACK_SOURCE and DEGRADED_REGISTRY_FALLBACK_SOURCE fallbacks."
+    },
+    {
+      "surface_id": "planner_prompt_guidance",
+      "classification": "generated",
+      "migration_state": "pending",
+      "implementation_refs": [
+        "scripts/autopilot/program.md",
+        "scripts/autopilot/autopilot.py",
+        "scripts/autopilot/gen_system_card.py"
+      ],
+      "code_evidence": "While gen_system_card.py and autopilot.py:_slot_query_ports() read stack_priors.yaml, autopilot.py:6663-6665 still hardcodes 'Qwen3.8-27B on :8083' inside the planner slot_compact schema prompt, autopilot.py:8681 _FALLBACK_SLOT_QUERY_PORTS still retains 'worker': [8072], and scripts/autopilot/program.md (a human-only file inside the eval trust boundary per line 95) retains static prose references to specific models/roles (lines 227-228, 387-414, 574-576). Kept pending for harness-owner/operator scrubbing."
+    },
+    {
+      "surface_id": "procedure_role_enums",
+      "classification": "generated",
+      "migration_state": "migrated",
+      "implementation_refs": [
+        "orchestration/procedures/add_model_to_registry.yaml",
+        "orchestration/procedure.schema.json",
+        "scripts/registry/sync_procedure_role_enums.py"
+      ],
+      "code_evidence": "scripts/registry/sync_procedure_role_enums.py regenerates both role enums strictly from stack_priors.yaml (stack_prior_role_choices and stack_prior_permission_role_choices) with no hardcoded fallback role lists, and validate_procedure_role_enums() in stack_change_guard.py enforces exact parity."
+    },
+    {
+      "surface_id": "generated_stack_docs",
+      "classification": "generated",
+      "migration_state": "degraded_fallback",
+      "implementation_refs": [
+        "docs/generated/current_stack_summary.md",
+        "scripts/registry/render_stack_summary.py",
+        "docs/reference/stack-truth-precedence.md"
+      ],
+      "code_evidence": "scripts/registry/render_stack_summary.py renders docs/generated/current_stack_summary.md from stack_priors.yaml primary while retaining COMPILED_REGISTRY_FALLBACK_SOURCE and DEGRADED_REGISTRY_FALLBACK_SOURCE fallbacks when stack_priors.yaml is unavailable. docs/reference/stack-truth-precedence.md defines the precedence contract."
+    },
+    {
+      "surface_id": "runtime_attestation",
+      "classification": "generated",
+      "migration_state": "migrated",
+      "implementation_refs": [
+        "scripts/server/stack_commands.py",
+        "scripts/registry/stack_change_pipeline.py",
+        "tests/unit/test_orchestrator_stack_reload.py"
+      ],
+      "code_evidence": "scripts/server/stack_commands.py _stack_prior_launch_contracts() and _declared_runtime_field_paths() derive attested runtime fields directly from stack_priors.yaml launch.requirements and launch.runtime against _RUNTIME_FIELD_CHECKS with no hardcoded model/role/port fallback table; scripts/registry/stack_change_pipeline.py executes runtime_attestation_warnings() and promotion gates."
+    }
+  ],
+  "changed_files": [
+    "repos/epyc-orchestrator/orchestration/stack_change_surface_manifest.yaml",
+    "repos/epyc-orchestrator/scripts/validate/stack_change_guard.py",
+    "repos/epyc-orchestrator/src/api/routes/dashboard.py",
+    "repos/epyc-orchestrator/tests/unit/test_stack_change_guard.py",
+    "repos/epyc-orchestrator/tests/unit/test_dashboard_helpers.py",
+    "repos/epyc-inference-research/data/c26-campaign-20261130/W4-CONSUMER-MIGRATION-STATE.json"
+  ],
+  "validation": {
+    "pytest_targeted": {
+      "command": ".venv/bin/pytest -q tests/unit/test_stack_change_guard.py tests/unit/test_stack_change_pipeline.py tests/unit/test_stack_change_pipeline_simulated_fixtures.py tests/unit/test_sync_procedure_role_enums.py tests/unit/test_dashboard_route_html.py tests/unit/test_dashboard_helpers.py -k \"not test_optimization_brief_is_threaded_cached_and_fails_open\"",
+      "passed": 368,
+      "failed": 0,
+      "deselected": 1,
+      "deselected_reason": "Pre-existing @pytest.mark.asyncio test in test_dashboard_helpers.py; pytest-asyncio is not installed in .venv.",
+      "guard_only_command": ".venv/bin/pytest -q tests/unit/test_stack_change_guard.py",
+      "guard_only_passed": 160,
+      "guard_only_failed": 0
+    },
+    "ruff": {
+      "command_clean": ".venv/bin/ruff check scripts/validate/stack_change_guard.py tests/unit/test_stack_change_guard.py tests/unit/test_dashboard_helpers.py",
+      "clean_errors": 0,
+      "dashboard_py_preexisting_note": ".venv/bin/ruff check src/api/routes/dashboard.py reports 1 pre-existing F401 unused import (HTMLResponse at line 39); 0 lint issues in lines added/modified by this change."
+    },
+    "cli_checks": {
+      "list_pending_rc": 0,
+      "list_pending_json_rc": 0
+    }
+  }
+}
