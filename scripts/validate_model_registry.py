@@ -170,6 +170,40 @@ def check_template_date_pins(data: dict) -> tuple[list[tuple[str, str]], list[tu
     return errors, warnings
 
 
+def check_retired_drafter_residuals(data: dict) -> list[tuple[str, str]]:
+    """DRAFT-SEL-2b: reject retired top-level `dflash_drafters` and alias `draft_model*`."""
+    errors: list[tuple[str, str]] = []
+    if "dflash_drafters" in data:
+        errors.append((
+            "RETIRED_DFLASH_DRAFTERS",
+            "top-level 'dflash_drafters' section is retired (DRAFT-SEL-2b): "
+            "fold active drafters onto roles.<model_role>.drafters or delete it",
+        ))
+    server_mode = data.get("server_mode") or {}
+    if not isinstance(server_mode, dict):
+        return errors
+    aliases: dict[str, str] = {}
+    for host, cfg in server_mode.items():
+        if isinstance(cfg, dict):
+            for alias in cfg.get("shared_with") or []:
+                aliases[str(alias)] = str(host)
+            alias_of = cfg.get("alias_of")
+            if isinstance(alias_of, str) and alias_of and host not in aliases:
+                aliases[str(host)] = alias_of
+    for alias, host in sorted(aliases.items()):
+        cfg = server_mode.get(alias)
+        if not isinstance(cfg, dict):
+            continue
+        for key in ("draft_model", "draft_model_path"):
+            if key in cfg:
+                errors.append((
+                    "STALE_ALIAS_DRAFT_MODEL",
+                    f"server_mode.{alias}.{key} is a stale alias field (DRAFT-SEL-2b; "
+                    f"alias on '{host}'); delete it",
+                ))
+    return errors
+
+
 def validate(registry_path: str) -> tuple[list, list]:
     reg = ModelRegistry(registry_path)
     data = reg.data
@@ -288,6 +322,9 @@ def validate(registry_path: str) -> tuple[list, list]:
     date_errors, date_warnings = check_template_date_pins(data)
     errors += date_errors
     warnings += date_warnings
+
+    # --- Check 8 (DRAFT-SEL-2b): reject retired top-level dflash_drafters and alias draft_model* ---
+    errors += check_retired_drafter_residuals(data)
 
     return errors, warnings
 

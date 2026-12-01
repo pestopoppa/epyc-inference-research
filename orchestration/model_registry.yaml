@@ -1216,10 +1216,10 @@ server_mode:
       worker_summarize. Not a distinct model and not a distinct server."
     model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
     model_path: /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf
-    draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf   # MTP self-draft = same file; launcher omits -md.
-                                                 # The EXTERNAL gemma drafter is gone with gemma
-                                                 # and is orphaned — see the deprecation marker on
-                                                 # roles.draft_gemma4_26b_a4b_assistant_q8.
+    # draft_model REMOVED (DRAFT-SEL-2b): alias_of frontdoor inherits frontdoor's
+    # self-drafting MTP; no separate draft_model belongs on an alias row.
+    # The EXTERNAL gemma drafter is gone with gemma and is orphaned — see the
+    # deprecation marker on roles.draft_gemma4_26b_a4b_assistant_q8.
     chat_template_kwargs:
       enable_thinking: false  # Qwen3.6 thinking OFF (lean parity; +33pp empirically) — MANDATORY
                               # on this artifact: without it the model returns 0 visible chars.
@@ -13829,31 +13829,9 @@ observations:
       - scripts/server/orchestrator_stack.py
       - docs/reference/agent-config/ORCHESTRATION_DEBUG_PLAYBOOK.md
 
-# =============================================================================
-# DFlash Drafters — Block Diffusion Speculative Decoding
-# =============================================================================
-# Pre-downloaded HuggingFace safetensors (pre-GGUF conversion).
-# Phase 1 of dflash-block-diffusion-speculation handoff converts these to GGUF.
-# See: epyc-root/handoffs/active/dflash-block-diffusion-speculation.md
-
-dflash_drafters:
-  Qwen3-8B-DFlash-b16:
-    path: /mnt/raid0/llm/cache/dflash/Qwen3-8B-DFlash-b16
-    source: z-lab/Qwen3-8B-DFlash-b16
-    params: 1B
-    block_size: 16
-    target_model: Qwen3-8B
-    format: safetensors  # pre-GGUF conversion
-    status: downloaded
-
-  Qwen3-Coder-30B-A3B-DFlash:
-    path: /mnt/raid0/llm/cache/dflash/Qwen3-Coder-30B-A3B-DFlash
-    source: z-lab/Qwen3-Coder-30B-A3B-DFlash
-    params: 0.5B
-    block_size: 16
-    target_model: Qwen3-Coder-30B-A3B
-    format: safetensors  # pre-GGUF conversion
-    status: downloaded
+# (DRAFT-SEL-2b) Top-level `dflash_drafters` section retired & deleted: neither Qwen3-8B
+# nor Qwen3-Coder-30B-A3B is rostered/served, and dflash-block-diffusion-speculation.md
+# concluded NOT viable on CPU with Q4_K_M (2026-03-18).
 
 # =============================================================================
 # Serving floors — measured run-to-run noise floors, keyed by role (AKX-AUTO-6 / floor registry)

@@ -1,0 +1,167 @@
+{
+  "schema": "epyc.draft_sel_2b_residuals.v1",
+  "generated_date": "2026-12-01",
+  "handoff_source": "handoffs/active/stack-lifecycle-program.md:109-115",
+  "package_reference": "/mnt/raid0/llm/archive/scratch-evidence-20261125/stack-change-hygiene-20261003/PACKAGE.md",
+  "repo_heads": {
+    "epyc_root": "17b8d8078",
+    "epyc_orchestrator": "02c06456",
+    "epyc_inference_research": "3611cda3a"
+  },
+  "inference_executed": false,
+  "git_commit_created": false,
+  "residuals": {
+    "1_top_level_dflash_drafters": {
+      "disposition": "deleted_and_guarded",
+      "targets": [
+        "Qwen3-8B-DFlash-b16",
+        "Qwen3-Coder-30B-A3B-DFlash"
+      ],
+      "evidence": [
+        "Neither Qwen3-8B nor Qwen3-Coder-30B-A3B is rostered in server_mode, process_layout, escalation_chains, or routing_hints.",
+        "handoffs/completed/dflash-block-diffusion-speculation.md concluded 2026-03-18: DFlash not viable on CPU Q4_K_M.",
+        "Zero runtime consumers read top-level dflash_drafters; entries were pre-GGUF safetensors downloads.",
+        "Deleted top-level dflash_drafters section from research master and orchestrator lean registries, removed 'dflash_drafters' from registry_compiler._KEEP_SECTIONS_FULL, and added fail-closed rejection in drafter_selection._check_retired_drafter_residuals and research validate_model_registry.check_retired_drafter_residuals."
+      ]
+    },
+    "2_qwen38_27b_q8_gpu_mtp_recipe": {
+      "disposition": "reconciled",
+      "recipe_path": "epyc-inference-research/artifacts/serving-recipes/qwen3.8-27b-q8-gpu-mtp.json",
+      "evidence": [
+        "Previous recipe passed external sidecar drafter=/mnt/raid0/llm/models/mtp-Qwen3.8-27B-Q8_0.gguf with ngld=99, mismatching production self-drafting MTP in roles.qwen38_27b_q8_local.drafters.mtp (draft_model=/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf, draft_max=4).",
+        "Reconciled spec_decode to {\"type\": \"draft-mtp\", \"draft_n_max\": 4} matching qwen3.6-35b-a3b-q8-gpu-mtp.json and autokernel.loop.serving.Recipe self-draft semantics (no -md, no -ngld).",
+        "Verified Recipe.from_dict(...).server_argv(...) omits -md and -ngld and emits --spec-type draft-mtp --spec-draft-n-max 4."
+      ]
+    },
+    "3_server_mode_worker_draft_model": {
+      "disposition": "deleted_and_guarded",
+      "target_path": "server_mode.worker.draft_model",
+      "evidence": [
+        "server_mode.worker is an alias_of: frontdoor row (also listed in server_mode.frontdoor.shared_with) and launches no process or drafter of its own.",
+        "No other alias row in server_mode carries top-level draft_model or draft_model_path.",
+        "Deleted stale draft_model from server_mode.worker in both research master and orchestrator lean registries.",
+        "Wired fail-closed validation rejecting top-level draft_model/draft_model_path on any server_mode alias row (via shared_with or alias_of) in drafter_selection.resolve, drafter_selection.check_lean (invoked by registry_validator.validate_all), and research validate_model_registry.check_retired_drafter_residuals, plus stripped alias draft_model* in drafter_selection.project."
+      ]
+    },
+    "4_package_a5_gemma_rows": {
+      "disposition": "explicitly_declined_and_guarded",
+      "rows": {
+        "deprecated_retired": [
+          "roles.gemma4_26b_a4b_q4km_mtp",
+          "roles.gemma4_26b_a4b_orig_q4km_local",
+          "roles.supergemma4_31b_q4km"
+        ],
+        "unserved_catalogue": [
+          "roles.gemma4_31b_q4km_mtp"
+        ]
+      },
+      "evidence": [
+        "Three rows (gemma4_26b_a4b_q4km_mtp, gemma4_26b_a4b_orig_q4km_local, supergemma4_31b_q4km) are marked deprecated: true as historical/retired records.",
+        "gemma4_31b_q4km_mtp is an unserved tier B research/catalogue row (not in server_mode, process_layout, escalation_chains, or routing_hints) retaining May 2026 CPU measurement metadata (ubatch: 512, draft_role: draft_gemma4_31b_assistant_q8) and referenced by scripts/analysis/reviewer_pool_gen.py.",
+        "None of the four gemma rows are compiled into orchestrator lean orchestration/model_registry.yaml or served by any runtime server_mode entry.",
+        "Preserved in master with explicit regression guards proving deprecated/unserved state and exclusion from lean."
+      ]
+    }
+  },
+  "changed_files": {
+    "epyc_orchestrator": {
+      "orchestration/model_registry.yaml": {
+        "change": "modified",
+        "bytes": 204869,
+        "sha256": "3f0952ea3e8f125384ecb3fea68fbde42152234d97b9dbc77181c77f2ab0a947"
+      },
+      "src/registry/drafter_selection.py": {
+        "change": "modified",
+        "bytes": 20185,
+        "sha256": "80a6c1b46fa0c99e4f880d63a231b48ae97ac73aa49f3672361757b17036f054"
+      },
+      "src/registry/registry_compiler.py": {
+        "change": "modified",
+        "bytes": 21934,
+        "sha256": "d6353f33ebf67e5fee30f41fb74f1d33d26bee4235217292c9ca077cb4f4ed7b"
+      },
+      "tests/unit/test_draft_sel_2b_residuals.py": {
+        "change": "created",
+        "bytes": 12198,
+        "sha256": "b245ca30914582db8417fc8cf64c8f7ee086270f3943efa2b58e19860d1fac45"
+      }
+    },
+    "epyc_inference_research": {
+      "orchestration/model_registry.yaml": {
+        "change": "modified",
+        "bytes": 822666,
+        "sha256": "7374df8656bba12b5163593f2d959af638626ed0544a9583fb285046ad542798"
+      },
+      "scripts/validate_model_registry.py": {
+        "change": "modified",
+        "bytes": 17310,
+        "sha256": "593b594ee619406724b20c4f36aa97056c720ec9d23a69f098156905f515e1f5"
+      },
+      "artifacts/serving-recipes/qwen3.8-27b-q8-gpu-mtp.json": {
+        "change": "modified",
+        "bytes": 537,
+        "sha256": "ffb1f44bd533ca1bf39b083b2e8f5e0fc4e719380c77162dcee95b36d40128fc"
+      }
+    }
+  },
+  "verification": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check src/registry/drafter_selection.py src/registry/registry_compiler.py tests/unit/test_draft_sel_2b_residuals.py ../epyc-inference-research/scripts/validate_model_registry.py",
+      "files_checked": 4,
+      "errors": 0,
+      "status": "PASS"
+    },
+    "orchestrator_pytest_standalone": {
+      "file": "tests/unit/test_draft_sel_2b_residuals.py",
+      "passed": 10,
+      "failed": 0
+    },
+    "orchestrator_pytest_registry_and_guard": {
+      "files": [
+        "tests/unit/test_draft_sel_2b_residuals.py",
+        "tests/unit/test_drafter_selection.py",
+        "tests/unit/test_registry_compiler.py",
+        "tests/unit/test_registry_compiler_serving_floors.py",
+        "tests/unit/test_registry_validator.py",
+        "tests/unit/test_stack_change_guard.py"
+      ],
+      "passed": 225,
+      "failed": 0
+    },
+    "orchestrator_pytest_broader_registry_and_stack": {
+      "files": [
+        "tests/unit/test_stack_manifest_imports.py",
+        "tests/unit/test_stackchg_8083_batch.py",
+        "tests/unit/test_full_slot_demotion.py",
+        "tests/unit/test_dispatch_placement_state_machine.py",
+        "tests/unit/test_cli_orch.py",
+        "tests/unit/test_autopilot_preflight_audit.py",
+        "tests/unit/test_stack_priors_compiler.py",
+        "tests/unit/test_registry_loader.py",
+        "tests/unit/test_build_server_command_helpers.py"
+      ],
+      "passed": 303,
+      "failed": 0
+    },
+    "orchestrator_registry_validator_cli": {
+      "command": ".venv/bin/python src/registry/registry_validator.py orchestration/model_registry.yaml",
+      "exit_code": 0,
+      "status": "OK"
+    },
+    "research_validate_model_registry_cli": {
+      "command": "python3 scripts/validate_model_registry.py",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 56
+    },
+    "research_pytest": {
+      "files": [
+        "scripts/test_validate_model_registry_templates.py",
+        "scripts/validate/test_check_evidence_durability.py",
+        "scripts/kernel_rnd/autokernel/loop/test_selfdraft_recipe.py"
+      ],
+      "passed": 90,
+      "failed": 0
+    }
+  }
+}
