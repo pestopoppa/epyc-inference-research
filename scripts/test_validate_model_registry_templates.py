@@ -63,3 +63,27 @@ def test_this_checkouts_master_registry_lineup_is_covered():
     errors, _ = vmr.validate(path)
     assert not [e for e in errors if e[0] in ("MISSING_TEMPLATE_PROVENANCE", "BAD_TEMPLATE_PIN", "TEMPLATE_DIFF_MISSING")]
     assert reg["server_mode"]["frontdoor"]["chat_template"]["served_template_sha256"]
+
+
+def test_template_reads_date_warning_and_pin_suppression():
+    data = {
+        "server_mode": {
+            "unpinned": {"model": "/m/a.gguf", "chat_template": {"template_reads_date": True}},
+            "unpinned_alias": {"alias_of": "unpinned"},
+            "pinned": {
+                "model": "/m/b.gguf",
+                "chat_template": {"template_reads_date": True},
+                "chat_template_kwargs": {"date_string": "2026-01-01"},
+            },
+            "pinned_alias": {"alias_of": "pinned"},
+            "clean": {"model": "/m/c.gguf", "chat_template": {"template_reads_date": False}},
+            "malformed": {"model": "/m/d.gguf", "chat_template": {"template_reads_date": "true"}},
+        }
+    }
+    errs, warns = vmr.check_template_date_pins(data)
+    assert [e[0] for e in errs] == ["BAD_TEMPLATE_DATE_FLAG"]
+    assert "malformed" in errs[0][1]
+    assert len(warns) == 2
+    assert all(w[0] == "UNPINNED_TEMPLATE_DATE" for w in warns)
+    assert any("'unpinned'" in w[1] for w in warns)
+    assert any("'unpinned_alias'" in w[1] for w in warns)

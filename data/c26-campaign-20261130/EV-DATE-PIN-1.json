@@ -1,0 +1,410 @@
+{
+  "schema": "epyc.ev_date_pin_1.v1",
+  "task_id": "EV-DATE-PIN-1",
+  "handoff_row": "EVL-14",
+  "mode": "non_inference_template_date_provenance_and_validator_guard",
+  "gpu_or_cpu_inference_executed": false,
+  "created_utc": "2026-12-01T04:40:48.865067+00:00",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "prior_commit_audited": "20b75c141678c2a8467b30d9dfcada456bb60da3",
+  "llama_cpp_wall_clock_tokens": {
+    "canonical_three": [
+      "strftime_now",
+      "date_string",
+      "datetime"
+    ],
+    "source_anchors": [
+      "common/chat.cpp:2548 (ctx['datetime'])",
+      "common/chat.cpp:2549 (ctx['date_string'])",
+      "common/jinja/value.cpp:370 (strftime_now)"
+    ],
+    "additional_aliases_scanned": [
+      "current_date",
+      "today_date",
+      "now()"
+    ],
+    "pin_key": "server_mode.<role>.chat_template_kwargs.date_string"
+  },
+  "gaps_closed_beyond_20b75c14": [
+    "Fixed _DATE_READ_RE in src/registry/artifact_integrity.py to match bare `\\bdatetime\\b` (llama.cpp ctx['datetime'] string variable) rather than only `datetime\\.`.",
+    "Updated scripts/validate/apply_registry_integrity_pins.py to carry boolean `template_reads_date` (both true and false as YAML booleans, idempotent, conflict-preserving) from template_provenance / backfill plan rows.",
+    "Added check_template_date_pins() to src/registry/registry_validator.py (orchestrator lean validator) and scripts/validate_model_registry.py (research master validator) to warn on unpinned `template_reads_date: true` (direct and alias-inherited roles) and error on non-boolean shapes.",
+    "Fixed pre-existing test regression in tests/unit/test_artifact_scripts.py introduced by 20b75c14's alias rows in backfill_template_pins.plan()."
+  ],
+  "deliverables": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/registry/artifact_integrity.py",
+      "bytes": 27441,
+      "sha256": "7b6f26445a357a759eefedd4c5c15095a833ce38ca74663e5512c64e54b77988"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/registry/registry_validator.py",
+      "bytes": 30540,
+      "sha256": "ff06f1b7b15f8d1bcc56425f0a8d1fe558209b21f15ce1b930cab955f67a62f2"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/validate/template_provenance.py",
+      "bytes": 7816,
+      "sha256": "8e8c27f53ea15c660f2088a8e34a3835c3361c4becb53acbb5c7ed21ef5c032d"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/validate/apply_registry_integrity_pins.py",
+      "bytes": 10982,
+      "sha256": "a5f682204411eac120f8f152b52f3c3358ef4cfdd730c24eeffbe4e333d889f0"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/validate/backfill_template_pins.py",
+      "bytes": 5083,
+      "sha256": "30a53edd8da8b9dc71fc1ffe2c6ba049773635040b11ce4d57208b26eced8ca7"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_template_provenance_bytes.py",
+      "bytes": 11456,
+      "sha256": "87a5a1628e234ff0ceb1314feab419b5de9c150b8ae7f46249a8a71f8cf046d1"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_apply_registry_integrity_pins.py",
+      "bytes": 7308,
+      "sha256": "1341550abbe54e1df796aa0a690ec6fe224ff3a9cc02ccf65580248da8664ea0"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_artifact_scripts.py",
+      "bytes": 5246,
+      "sha256": "076fe1ae84e082d4b9d86bb77dce6c28d4871d1be8a55bd62b825f1129daf28d"
+    },
+    {
+      "repo": "epyc-inference-research",
+      "path": "scripts/validate_model_registry.py",
+      "bytes": 15702,
+      "sha256": "caf16beb46f9f7369d1f54034e73ee81d95b8fe4042a8b8580e07ff35c230895"
+    },
+    {
+      "repo": "epyc-inference-research",
+      "path": "scripts/test_validate_model_registry_templates.py",
+      "bytes": 4003,
+      "sha256": "37add44a81c1ee47604c1e7b5b6fe26190583fd79af047689c2b14e361140bb3"
+    }
+  ],
+  "served_templates_modified": false,
+  "lean_registry_scan": {
+    "registry": "epyc-orchestrator/orchestration/model_registry.yaml",
+    "n_pinned_roles": 4,
+    "n_alias_roles": 3,
+    "all_template_reads_date_false": true,
+    "validator_date_pin_malformed": [],
+    "validator_date_pin_warnings": [],
+    "rows": [
+      {
+        "role": "architect_critic",
+        "gguf": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+        "bytes": 25808,
+        "served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+        "template_reads_date": false,
+        "date_pinned": false,
+        "status": "pin"
+      },
+      {
+        "role": "architect_general",
+        "gguf": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "source": "gguf:/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "bytes": 9993,
+        "served_template_sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce",
+        "template_reads_date": false,
+        "date_pinned": false,
+        "status": "pin"
+      },
+      {
+        "role": "frontdoor",
+        "gguf": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+        "source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+        "bytes": 25808,
+        "served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+        "template_reads_date": false,
+        "date_pinned": false,
+        "status": "pin"
+      },
+      {
+        "role": "worker_vision",
+        "gguf": "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+        "source": "gguf:/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+        "bytes": 5292,
+        "served_template_sha256": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4",
+        "template_reads_date": false,
+        "date_pinned": false,
+        "status": "pin"
+      },
+      {
+        "role": "coder_escalation",
+        "status": "alias",
+        "alias_of": "architect_critic",
+        "template_reads_date": false,
+        "date_pinned": false
+      },
+      {
+        "role": "ingest_long_context",
+        "status": "alias",
+        "alias_of": "architect_critic",
+        "template_reads_date": false,
+        "date_pinned": false
+      },
+      {
+        "role": "worker",
+        "status": "alias",
+        "alias_of": "frontdoor",
+        "template_reads_date": false,
+        "date_pinned": false
+      }
+    ]
+  },
+  "master_registry_scan": {
+    "registry": "epyc-inference-research/orchestration/model_registry.yaml",
+    "n_pinned_on_disk": 6,
+    "n_alias_roles": 3,
+    "n_missing_catalogue_gguf": 5,
+    "all_on_disk_template_reads_date_false": true,
+    "rows": [
+      {
+        "role": "architect_coding",
+        "gguf": "/mnt/raid0/llm/models/Qwen3-Coder-480B-A35B-Instruct-Q4_K_M.gguf",
+        "status": "missing_gguf"
+      },
+      {
+        "role": "architect_critic",
+        "gguf": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+        "bytes": 25808,
+        "served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+        "template_reads_date": false,
+        "date_pinned": false,
+        "status": "pin"
+      },
+      {
+        "role": "architect_general",
+        "gguf": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "source": "gguf:/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "bytes": 9993,
+        "served_template_sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce",
+        "template_reads_date": false,
+        "date_pinned": false,
+        "status": "pin"
+      },
+      {
+        "role": "document_formalizer",
+        "gguf": "/mnt/raid0/llm/models/LightOnOCR-2-1B-bbox-Q4_K_M.gguf",
+        "source": "gguf:/mnt/raid0/llm/models/LightOnOCR-2-1B-bbox-Q4_K_M.gguf",
+        "bytes": 720,
+        "served_template_sha256": "0942a43ee0ba48a608814e0b40ac9cb70bcc29ea72f19c84b1bf2597f05aa2bd",
+        "template_reads_date": false,
+        "date_pinned": false,
+        "status": "pin"
+      },
+      {
+        "role": "frontdoor",
+        "gguf": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+        "source": "file:/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+        "bytes": 25808,
+        "served_template_sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+        "template_reads_date": false,
+        "date_pinned": false,
+        "status": "pin"
+      },
+      {
+        "role": "ocr_pdf_lighton",
+        "gguf": "/mnt/raid0/llm/models/LightOnOCR-2-1B-bbox-F16.gguf",
+        "source": "gguf:/mnt/raid0/llm/models/LightOnOCR-2-1B-bbox-F16.gguf",
+        "bytes": 720,
+        "served_template_sha256": "0942a43ee0ba48a608814e0b40ac9cb70bcc29ea72f19c84b1bf2597f05aa2bd",
+        "template_reads_date": false,
+        "date_pinned": false,
+        "status": "pin"
+      },
+      {
+        "role": "qwen25_coder_32b_q4km",
+        "gguf": "/mnt/raid0/llm/models/Qwen2.5-Coder-32B-Instruct-Q4_K_M.gguf",
+        "status": "missing_gguf"
+      },
+      {
+        "role": "reap_25b",
+        "gguf": "/mnt/raid0/llm/models/bartowski/cerebras_Qwen3-Coder-REAP-25B-A3B-GGUF/cerebras_Qwen3-Coder-REAP-25B-A3B-Q4_K_M.gguf",
+        "status": "missing_gguf"
+      },
+      {
+        "role": "sd_server",
+        "gguf": "/mnt/raid0/llm/models/ernie-image-turbo-Q8_0.gguf",
+        "status": "missing_gguf"
+      },
+      {
+        "role": "tts_server",
+        "gguf": "/mnt/raid0/llm/models/qwen-talker-0.6b-base-Q8_0.gguf + qwen-tokenizer-12hz-Q8_0.gguf",
+        "status": "missing_gguf"
+      },
+      {
+        "role": "worker_vision",
+        "gguf": "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+        "source": "gguf:/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+        "bytes": 5292,
+        "served_template_sha256": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4",
+        "template_reads_date": false,
+        "date_pinned": false,
+        "status": "pin"
+      },
+      {
+        "role": "coder_escalation",
+        "status": "alias",
+        "alias_of": "architect_critic",
+        "template_reads_date": false,
+        "date_pinned": false
+      },
+      {
+        "role": "ingest_long_context",
+        "status": "alias",
+        "alias_of": "architect_critic",
+        "template_reads_date": false,
+        "date_pinned": false
+      },
+      {
+        "role": "worker",
+        "status": "alias",
+        "alias_of": "frontdoor",
+        "template_reads_date": false,
+        "date_pinned": false
+      }
+    ]
+  },
+  "standalone_chat_template_files_scan": [
+    {
+      "file": "deepseek-v41-flash-epyc-v1.jinja",
+      "bytes": 12011,
+      "sha256": "4cab67bd5c8e33f4a06c0bd5f81d454fc9820ff2d288490ef990e609ee4bc7a8",
+      "template_reads_date": false,
+      "matched_tokens": []
+    },
+    {
+      "file": "epyc-qwen3x-v1-terse.jinja",
+      "bytes": 25808,
+      "sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "template_reads_date": false,
+      "matched_tokens": []
+    },
+    {
+      "file": "epyc-qwen3x-v1.jinja",
+      "bytes": 24659,
+      "sha256": "faaecb215031c149c169e113800d69497b2dd9451602b82069d13aec651d8c15",
+      "template_reads_date": false,
+      "matched_tokens": []
+    },
+    {
+      "file": "sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+      "bytes": 25808,
+      "sha256": "1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551",
+      "template_reads_date": false,
+      "matched_tokens": []
+    },
+    {
+      "file": "sha256/925def46621a41f233403e5199be4b8a596ea5cecd747586ff256d7032da0c91.jinja",
+      "bytes": 23458,
+      "sha256": "925def46621a41f233403e5199be4b8a596ea5cecd747586ff256d7032da0c91",
+      "template_reads_date": false,
+      "matched_tokens": []
+    }
+  ],
+  "on_disk_gguf_corpus_positive_control": {
+    "ggufs_scanned": 260,
+    "ggufs_reading_date": 1,
+    "matches": [
+      {
+        "gguf": "Llama-3.2-1B-Instruct-f16.gguf",
+        "served": false,
+        "matched_tokens": [
+          "date_string",
+          "strftime_now"
+        ]
+      }
+    ]
+  },
+  "synthetic_token_probes": [
+    {
+      "probe": "strftime_now",
+      "template_reads_date": true,
+      "matched_tokens": [
+        "strftime_now"
+      ]
+    },
+    {
+      "probe": "date_string",
+      "template_reads_date": true,
+      "matched_tokens": [
+        "date_string"
+      ]
+    },
+    {
+      "probe": "datetime_bare",
+      "template_reads_date": true,
+      "matched_tokens": [
+        "datetime"
+      ]
+    },
+    {
+      "probe": "datetime_attr",
+      "template_reads_date": true,
+      "matched_tokens": [
+        "datetime",
+        "now()"
+      ]
+    },
+    {
+      "probe": "current_date",
+      "template_reads_date": true,
+      "matched_tokens": [
+        "current_date"
+      ]
+    },
+    {
+      "probe": "today_date",
+      "template_reads_date": true,
+      "matched_tokens": [
+        "today_date"
+      ]
+    },
+    {
+      "probe": "now_call",
+      "template_reads_date": true,
+      "matched_tokens": [
+        "now()"
+      ]
+    },
+    {
+      "probe": "clean_template",
+      "template_reads_date": false,
+      "matched_tokens": []
+    }
+  ],
+  "checks": {
+    "ruff_exit_code": 0,
+    "orchestrator_pytest_files": [
+      "tests/unit/test_template_provenance_bytes.py",
+      "tests/unit/test_apply_registry_integrity_pins.py",
+      "tests/unit/test_registry_validator.py",
+      "tests/unit/test_registry_artifact_pins.py",
+      "tests/unit/test_artifact_integrity.py",
+      "tests/unit/test_artifact_scripts.py"
+    ],
+    "orchestrator_pytest_passed": 102,
+    "orchestrator_pytest_failed": 0,
+    "research_pytest_files": [
+      "scripts/test_validate_model_registry_templates.py"
+    ],
+    "research_pytest_passed": 6,
+    "research_pytest_failed": 0,
+    "registry_validator_cli_exit_code": 0
+  }
+}

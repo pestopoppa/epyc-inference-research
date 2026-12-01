@@ -122,6 +122,54 @@ def check_template_provenance(data: dict, deployable: set[str], repo_root: Path 
     return errors
 
 
+def check_template_date_pins(data: dict) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    """EV-DATE-PIN-1: warn when a role's chat_template.template_reads_date is true without date_string."""
+    errors: list[tuple[str, str]] = []
+    warnings: list[tuple[str, str]] = []
+    server_mode = data.get("server_mode") or {}
+    if not isinstance(server_mode, dict):
+        return errors, warnings
+
+    def _date_pinned(role_name: str) -> bool:
+        rcfg = server_mode.get(role_name)
+        ctk = rcfg.get("chat_template_kwargs") if isinstance(rcfg, dict) else None
+        return isinstance(ctk, dict) and bool(ctk.get("date_string"))
+
+    reads_by_role: dict[str, bool] = {}
+    for role, cfg in sorted(server_mode.items()):
+        if not isinstance(cfg, dict):
+            continue
+        block = cfg.get("chat_template")
+        if not isinstance(block, dict) or "template_reads_date" not in block:
+            continue
+        val = block.get("template_reads_date")
+        if not isinstance(val, bool):
+            errors.append(
+                ("BAD_TEMPLATE_DATE_FLAG", f"role '{role}': chat_template.template_reads_date={val!r} must be boolean")
+            )
+            continue
+        reads_by_role[role] = val
+
+    for role, cfg in sorted(server_mode.items()):
+        if not isinstance(cfg, dict):
+            continue
+        alias_of = cfg.get("alias_of") if isinstance(cfg.get("alias_of"), str) else None
+        reads = reads_by_role.get(role)
+        if reads is None and alias_of:
+            reads = reads_by_role.get(alias_of)
+        if reads is not True:
+            continue
+        if not (_date_pinned(role) or (bool(alias_of) and _date_pinned(alias_of))):
+            warnings.append(
+                (
+                    "UNPINNED_TEMPLATE_DATE",
+                    f"role '{role}': chat_template.template_reads_date is true without "
+                    f"server_mode.{role}.chat_template_kwargs.date_string pinned",
+                )
+            )
+    return errors, warnings
+
+
 def validate(registry_path: str) -> tuple[list, list]:
     reg = ModelRegistry(registry_path)
     data = reg.data
@@ -235,6 +283,11 @@ def validate(registry_path: str) -> tuple[list, list]:
 
     # --- Check 6 (SEC-ART-5, docstring class 5): template provenance for deployable GGUF-serving roles ---
     errors += check_template_provenance(data, deployable)
+
+    # --- Check 7 (EV-DATE-PIN-1): warn on unpinned wall-clock date-reading chat templates ---
+    date_errors, date_warnings = check_template_date_pins(data)
+    errors += date_errors
+    warnings += date_warnings
 
     return errors, warnings
 
