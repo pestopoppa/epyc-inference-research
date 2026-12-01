@@ -1,0 +1,109 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "EV15A-READOUT-FORMULAS",
+  "handoff_sources": [
+    "handoffs/active/eval-tower-program.md:182"
+  ],
+  "intake_discussions": [
+    "intake-1162",
+    "intake-1169",
+    "intake-1170"
+  ],
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "canonical_repo": "epyc-inference-research",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-ev15a-readout-20261201",
+  "branch": "feat/dec01-ev15a-readout",
+  "base_head_sha": "a81c2caf63b5350921e7d95faea506fe0786fe02",
+  "commit_sha": "85339f2c1dbbb7d0aee8a173dce6015511e7b90b",
+  "pushed": false,
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_ev15a_readout.patch",
+  "patch_sha256": "858d68e5e1c8bc58bc6c44829dbde1244d95cd660dc2f887b9dc50c3c654d15d",
+  "verdict": "PASS",
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "files_changed": [
+    {
+      "repo": "epyc-inference-research",
+      "path": "scripts/benchmark/ev15a_readout_formulas.py",
+      "change_type": "created",
+      "lines": 1043,
+      "sha256": "e3a7061c9fb91d5f1bb460bd6b597180ad316ea753639b7dcc4eb559126ce03b"
+    },
+    {
+      "repo": "epyc-inference-research",
+      "path": "tests/test_ev15a_readout_formulas.py",
+      "change_type": "created",
+      "lines": 420,
+      "sha256": "039906910db06323405f0ddb321f9094e03375c496c89d313a43d06c9d0e8ba8"
+    }
+  ],
+  "done_when_audit": {
+    "eight_table3_formulas_clean_room": true,
+    "table3_readouts": [
+      "mode",
+      "mean",
+      "rounded_mean",
+      "median",
+      "first_percentile",
+      "risk_averse_mean",
+      "quantile_integral",
+      "probability_of_superiority"
+    ],
+    "auxiliary_clean_room_helpers": [
+      "expected_value",
+      "preaggregate_order_swap",
+      "extract_guarded_score_distribution"
+    ],
+    "four_port_defects_fixed": {
+      "arbitrary_leading_batch_dims": true,
+      "float32_and_float64_preserved": true,
+      "caller_arrays_immutable": true,
+      "bounded_simplex_validation": true
+    },
+    "golden_property_fixtures": {
+      "k5_ram_sign_flip_mean": 0.25,
+      "k5_ram_sign_flip_ram": -0.103553,
+      "k5_sign_flip_verified": true,
+      "k9_quantile_integral": 0.1,
+      "k9_probability_of_superiority": -0.04,
+      "k9_sign_disagreement_verified": true,
+      "historical_intake1169_raw_vectors_note": "Raw numeric arrays from intake-1169 are absent from the research tree; hand-verified K=5 and K=9 fixtures satisfy both documented sign properties."
+    },
+    "ev15c_guards_absorbed": {
+      "guard1_reasoning_token_at_position_zero": true,
+      "guard2_generation_chat_template_misalignment": true,
+      "guarded_readout_wrapper": "readout_with_score_position_guard"
+    },
+    "zero_unlicensed_reference_code": true,
+    "zero_disjoint_boundary_violations": true
+  },
+  "verification": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check scripts/benchmark/ev15a_readout_formulas.py tests/test_ev15a_readout_formulas.py",
+      "files_checked": 2,
+      "errors": 0
+    },
+    "pytest": {
+      "command": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_ev15a_readout_formulas.py",
+      "collected": 22,
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0
+    },
+    "regrowth_guards": {
+      "command": "python3 scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+      "violations": 0
+    },
+    "cli_self_test": {
+      "command": "/workspace/repos/epyc-inference-research/.venv/bin/python scripts/benchmark/ev15a_readout_formulas.py --self-test",
+      "exit_code": 0,
+      "verdict": "PASS",
+      "hygiene_violations": 0,
+      "wall_ms": 2.154034
+    }
+  }
+}
