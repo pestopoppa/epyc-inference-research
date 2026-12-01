@@ -1,0 +1,2130 @@
+diff --git a/orchestration/runtime_flags.spec.yaml b/orchestration/runtime_flags.spec.yaml
+index 9affa671..cc722401 100644
+--- a/orchestration/runtime_flags.spec.yaml
++++ b/orchestration/runtime_flags.spec.yaml
+@@ -82,6 +82,7 @@ flags:
+   dar4_bilinear_predictor: baseline
+   datafilter_tool_sanitizer: baseline
+   dc1_resume_preamble_telemetry: baseline
++  dcp_colbert_prior_decisions: baseline
+   dcp_for_consult: baseline
+   dcp_pre_assembly: baseline
+   deep_research_mode: baseline
+@@ -98,6 +99,7 @@ flags:
+   episodic_source_filter: baseline
+   episodic_source_label: baseline
+   escalation_compression: baseline
++  ev_depth_escalation_gate: baseline
+   eval_batch_serving: baseline
+   exec_containment: baseline
+   exec_write_flags: baseline
+diff --git a/src/api/routes/chat_delegation.py b/src/api/routes/chat_delegation.py
+index 9120ed78..3c819f1a 100644
+--- a/src/api/routes/chat_delegation.py
++++ b/src/api/routes/chat_delegation.py
+@@ -269,6 +269,10 @@ def _maybe_dcp_seed_context(
+     code_search_fn,
+     base_ctx: str,
+     budget: int = 2000,
++    prior_decisions_fn=None,
++    prior_decisions_budget: int = 400,
++    prior_decisions_timeout_ms: float = 250.0,
++    telemetry_out: dict[str, Any] | None = None,
+ ) -> str:
+     """DCP-4 (J7): advisory delegation context pre-assembly (flag-gated, default off).
+ 
+@@ -276,16 +280,26 @@ def _maybe_dcp_seed_context(
+     `query` (so the specialist sees it upfront → fewer reactive top-ups), or `base_ctx`
+     unchanged when the flag is off OR assembly fails. Advisory only: reactive discovery in
+     the specialist REPL stays fully enabled; this is a seed, not a context firewall.
++    When both ``dcp_pre_assembly`` and ``dcp_colbert_prior_decisions`` are enabled
++    (TOC-CMP-13), also retrieves bounded ColBERT KB prior decisions within the shared
++    token budget and records structured telemetry in ``telemetry_out``.
+     Handoff: handoffs/active/delegation-context-preassembly.md (DCP-4).
+     """
+     from src.features import features as _get_features
+ 
+-    if not _get_features().dcp_pre_assembly:
++    flags = _get_features()
++    if not getattr(flags, "dcp_pre_assembly", False):
+         return base_ctx
++
++    prior_decisions_enabled = bool(getattr(flags, "dcp_colbert_prior_decisions", False))
+     try:
+         from pathlib import Path as _Path
+ 
+-        from src.context_discovery import assemble_delegation_bundle, render_bundle
++        from src.context_discovery import (
++            assemble_delegation_bundle,
++            assemble_prior_decisions_context,
++            render_bundle,
++        )
+         from src.repl_environment.task_root import get_task_root
+ 
+         # BEP/DCP harness (Phase 1, #10): DCP bundle bodies come from the scratch task-root when
+@@ -299,19 +313,63 @@ def _maybe_dcp_seed_context(
+             except Exception:
+                 return None
+ 
+-        bundle = assemble_delegation_bundle(
+-            query,
+-            budget=budget,
+-            code_search_fn=code_search_fn,
+-            file_reader_fn=_file_reader_fn,
+-        )
+-        # CT-12.3c: the rendered bundle is raw repository file content.
+-        seed = neutralise_control_tokens(render_bundle(bundle, file_reader_fn=_file_reader_fn))
++        prior_seed = ""
++        code_budget = budget
++        if prior_decisions_enabled:
++            try:
++                pd_res = assemble_prior_decisions_context(
++                    query,
++                    budget=min(max(0, int(prior_decisions_budget)), max(0, int(budget))),
++                    timeout_ms=prior_decisions_timeout_ms,
++                    kb_query_fn=prior_decisions_fn,
++                    neutralise_fn=neutralise_control_tokens,
++                )
++                prior_seed = pd_res.rendered
++                code_budget = max(0, int(budget) - pd_res.tokens)
++                meta = pd_res.telemetry_dict()
++            except Exception as exc:  # noqa: BLE001 — fail closed on prior decisions
++                log.debug("DCP-13 prior decisions skipped: %s", exc)
++                meta = {
++                    "prior_decisions_source": "colbert_kb",
++                    "prior_decisions_count": 0,
++                    "prior_decisions_tokens": 0,
++                    "prior_decisions_ms": 0.0,
++                    "prior_decisions_status": "error",
++                }
++            if isinstance(telemetry_out, dict):
++                telemetry_out.update(meta)
++            log.info(
++                "DCP-13 prior_decisions source=%s count=%s tokens=%s ms=%s status=%s",
++                meta["prior_decisions_source"],
++                meta["prior_decisions_count"],
++                meta["prior_decisions_tokens"],
++                meta["prior_decisions_ms"],
++                meta["prior_decisions_status"],
++            )
++
++        seed = ""
++        if code_budget > 0:
++            bundle = assemble_delegation_bundle(
++                query,
++                budget=code_budget,
++                code_search_fn=code_search_fn,
++                file_reader_fn=_file_reader_fn,
++            )
++            # CT-12.3c: the rendered bundle is raw repository file content.
++            seed = neutralise_control_tokens(render_bundle(bundle, file_reader_fn=_file_reader_fn))
++
++        combined_parts: list[str] = []
+         if seed:
++            combined_parts.append(seed)
++        if prior_seed:
++            combined_parts.append(f"[DCP prior decisions]\n{prior_seed}")
++        combined_seed = "\n\n".join(combined_parts)
++
++        if combined_seed:
+             return (
+-                f"{base_ctx}\n\n[DCP pre-assembled context]\n{seed}".strip()
++                f"{base_ctx}\n\n[DCP pre-assembled context]\n{combined_seed}".strip()
+                 if base_ctx
+-                else seed
++                else combined_seed
+             )
+     except Exception as e:  # noqa: BLE001 — advisory; never block delegation
+         log.debug("DCP-4 pre-assembly skipped: %s", e)
+@@ -421,11 +479,20 @@ def _run_specialist_loop(
+         # DCP-4 (J7): advisory pre-assembled code bundle (flag-gated, default off).
+         # No-op (returns corpus_ctx unchanged) when dcp_pre_assembly is off; otherwise seeds
+         # the specialist with relevant code via the same ColGREP the REPL uses reactively.
++        _dcp_prior_telemetry: dict[str, Any] = {}
+         corpus_ctx = _maybe_dcp_seed_context(
+             q_for_specialist,
+             code_search_fn=lambda q, limit=20: deleg_repl._code_search(q, limit=limit),  # noqa: SLF001
+             base_ctx=corpus_ctx,
++            telemetry_out=_dcp_prior_telemetry,
+         )
++        if _dcp_prior_telemetry:
++            phase_tool_timings.append(
++                {
++                    "tool_name": "_dcp_prior_decisions",
++                    "dcp_prior_decisions": _dcp_prior_telemetry,
++                }
++            )
+ 
+         for _turn in range(max_delegate_turns):
+             elapsed_s = time.perf_counter() - specialist_started
+@@ -1125,7 +1192,17 @@ def _architect_delegated_answer_inner(
+                 "delegate_mode": delegate_mode,
+             }
+         )
+-        stats["tool_timings"].extend(phase_tool_timings)
++        filtered_tool_timings: list[dict] = []
++        for timing_entry in phase_tool_timings:
++            if (
++                isinstance(timing_entry, dict)
++                and timing_entry.get("tool_name") == "_dcp_prior_decisions"
++                and isinstance(timing_entry.get("dcp_prior_decisions"), dict)
++            ):
++                stats["dcp_prior_decisions"] = dict(timing_entry["dcp_prior_decisions"])
++            else:
++                filtered_tool_timings.append(timing_entry)
++        stats["tool_timings"].extend(filtered_tool_timings)
+         # Delegation telemetry
+         report_text = final_report or ""
+         failed_prefixes = (
+diff --git a/src/api/routes/chat_pipeline/delegation_stage.py b/src/api/routes/chat_pipeline/delegation_stage.py
+index d9758765..fc564d9c 100644
+--- a/src/api/routes/chat_pipeline/delegation_stage.py
++++ b/src/api/routes/chat_pipeline/delegation_stage.py
+@@ -61,7 +61,7 @@ def _delegation_diagnostics(
+     cache_lookups = int(delegation_stats.get("delegation_cache_lookups", 0) or 0)
+     cache_hits = int(delegation_stats.get("delegation_cache_hits", 0) or 0)
+     cache_misses = int(delegation_stats.get("delegation_cache_misses", 0) or 0)
+-    return {
++    diag = {
+         "architect_role": architect_role,
+         "loops": int(delegation_stats.get("loops", 0) or 0),
+         "phases_count": len(delegation_stats.get("phases", []) or []),
+@@ -83,6 +83,14 @@ def _delegation_diagnostics(
+         "avg_prompt_ms": avg_prompt_ms,
+         "avg_gen_ms": avg_gen_ms,
+     }
++    prior_decisions = delegation_stats.get("dcp_prior_decisions")
++    if isinstance(prior_decisions, dict) and prior_decisions:
++        diag["prior_decisions_source"] = prior_decisions.get("prior_decisions_source")
++        diag["prior_decisions_count"] = prior_decisions.get("prior_decisions_count")
++        diag["prior_decisions_tokens"] = prior_decisions.get("prior_decisions_tokens")
++        diag["prior_decisions_ms"] = prior_decisions.get("prior_decisions_ms")
++        diag["prior_decisions_status"] = prior_decisions.get("prior_decisions_status")
++    return diag
+ 
+ 
+ def _execute_delegated(
+diff --git a/src/context_assembly.py b/src/context_assembly.py
+index 9ba50c35..cc4a34df 100644
+--- a/src/context_assembly.py
++++ b/src/context_assembly.py
+@@ -36,9 +36,10 @@ class InclusionMode:
+ class SourceKind:
+     GITNEXUS = "gitnexus"
+     COLGREP = "colgrep"
++    COLBERT_KB = "colbert_kb"
+     DIRECT_READ = "direct_read"
+     MANUAL_SEED = "manual_seed"
+-    ALL = ("gitnexus", "colgrep", "direct_read", "manual_seed")
++    ALL = ("gitnexus", "colgrep", "colbert_kb", "direct_read", "manual_seed")
+ 
+ 
+ # ─── line ranges (1-indexed, inclusive) ──────────────────────────────────────────
+diff --git a/src/context_discovery.py b/src/context_discovery.py
+index 923e7489..8cb01898 100644
+--- a/src/context_discovery.py
++++ b/src/context_discovery.py
+@@ -22,10 +22,15 @@ dispatcher) is DCP-4 — a reviewed hook, since it touches the live delegation p
+ from __future__ import annotations
+ 
+ import ast
++from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
+ import hashlib
+ import json
++import logging
+ import math
++import os
++import time
+ from dataclasses import dataclass, field
++from typing import Any, Callable
+ 
+ from src.context_assembly import (
+     Candidate,
+@@ -498,3 +503,296 @@ def render_bundle(
+             continue
+         blocks.append(f"### {e.path} ({e.mode})\n{text}")
+     return "\n\n".join(blocks)
++
++
++# ─── TOC-CMP-13: ColBERT KB optional prior-decisions source ─────────────────────
++
++_log = logging.getLogger(__name__)
++_DEFAULT_COLBERT_KB_URL = "http://localhost:8089"
++
++
++@dataclass(frozen=True)
++class PriorDecisionHit:
++    """Normalized prior-decision snippet retrieved from ColBERT KB."""
++
++    doc_id: str
++    title: str
++    snippet: str
++    score: float = 0.0
++    line_range: tuple[int, int] | None = None
++
++
++@dataclass
++class PriorDecisionsResult:
++    """Bounded, fail-closed prior-decisions retrieval + packing result."""
++
++    hits: list[PriorDecisionHit] = field(default_factory=list)
++    bundle: ContextBundle | None = None
++    rendered: str = ""
++    source: str = SourceKind.COLBERT_KB
++    count: int = 0
++    tokens: int = 0
++    elapsed_ms: float = 0.0
++    status: str = "empty"
++
++    def telemetry_dict(self) -> dict[str, Any]:
++        """Return structured TOC-CMP-13 telemetry fields."""
++        return {
++            "prior_decisions_source": self.source,
++            "prior_decisions_count": self.count,
++            "prior_decisions_tokens": self.tokens,
++            "prior_decisions_ms": round(self.elapsed_ms, 3),
++            "prior_decisions_status": self.status,
++        }
++
++
++def _normalize_prior_decision_hits(raw: Any) -> list[PriorDecisionHit]:
++    """Normalize heterogeneous ColBERT KB hits (kb_rag or NextPLAID) into PriorDecisionHit."""
++    if raw is None:
++        return []
++    if isinstance(raw, dict):
++        raw = raw.get("results") or raw.get("matches") or []
++    if not isinstance(raw, (list, tuple)):
++        return []
++    hits: list[PriorDecisionHit] = []
++    seen: set[tuple[str, str]] = set()
++    for idx, item in enumerate(raw):
++        if isinstance(item, PriorDecisionHit):
++            if not item.snippet.strip():
++                continue
++            key = (item.doc_id, item.snippet)
++            if key not in seen:
++                seen.add(key)
++                hits.append(item)
++            continue
++        if not isinstance(item, dict):
++            continue
++        snippet = str(
++            item.get("snippet") or item.get("text") or item.get("content") or ""
++        ).strip()
++        if not snippet:
++            continue
++        doc_id = str(
++            item.get("file") or item.get("path") or item.get("doc_id") or f"kb_decision_{idx}"
++        ).strip()
++        raw_heading = item.get("heading_path")
++        if isinstance(raw_heading, (list, tuple)):
++            title = " > ".join(str(p) for p in raw_heading if str(p).strip())
++        else:
++            title = str(item.get("title") or raw_heading or "").strip()
++        lr_raw = item.get("line_range")
++        line_range: tuple[int, int] | None = None
++        if (
++            isinstance(lr_raw, (list, tuple))
++            and len(lr_raw) == 2
++            and isinstance(lr_raw[0], int)
++            and isinstance(lr_raw[1], int)
++        ):
++            line_range = (lr_raw[0], lr_raw[1])
++        score = _finite_score_or_zero(item.get("score", item.get("relevance", 0.0)))
++        key = (doc_id, snippet)
++        if key in seen:
++            continue
++        seen.add(key)
++        hits.append(
++            PriorDecisionHit(
++                doc_id=doc_id,
++                title=title,
++                snippet=snippet,
++                score=score,
++                line_range=line_range,
++            )
++        )
++    hits.sort(key=lambda h: (-h.score, h.doc_id, h.title))
++    return hits
++
++
++def _default_colbert_kb_query(query: str, top_k: int) -> list[dict[str, Any]]:
++    """Query the live ColBERT docs server (:8089) or local ``kb_rag`` index.
++
++    Raises ConnectionError/RuntimeError when unavailable so the bounded wrapper
++    records ``status="unavailable"`` and fails closed to an empty list.
++    """
++    docs_url = os.environ.get("ORCHESTRATOR_DCP_COLBERT_KB_URL", _DEFAULT_COLBERT_KB_URL)
++    try:
++        from next_plaid_client import NextPlaidClient  # type: ignore[import-not-found]
++        from next_plaid_client.models import SearchParams  # type: ignore[import-not-found]
++
++        client = NextPlaidClient(docs_url)
++        health = client.health()
++        if getattr(health, "status", None) == "healthy":
++            res = client.search_with_encoding(
++                "docs", queries=[query], params=SearchParams(top_k=max(1, int(top_k)))
++            )
++            hits: list[dict[str, Any]] = []
++            if getattr(res, "results", None):
++                qr = res.results[0]
++                for _doc_id, score, meta in zip(qr.document_ids, qr.scores, qr.metadata):
++                    snippet = str(meta.get("snippet") or meta.get("text") or "").strip()
++                    if not snippet:
++                        continue
++                    hits.append(
++                        {
++                            "file": meta.get("file", "docs"),
++                            "heading_path": meta.get("heading_path") or meta.get("unit_name") or [],
++                            "snippet": snippet,
++                            "score": float(score),
++                        }
++                    )
++            return hits
++    except ImportError:
++        pass
++    except (ConnectionError, TimeoutError, OSError):
++        pass
++    except Exception as exc:
++        _log.debug("NextPLAID docs query unavailable (%s): %s", type(exc).__name__, exc)
++
++    from src.retrieval import kb_rag
++
++    catalog_path = kb_rag.DEFAULT_INDEX_DIR / "catalog.sqlite"
++    if not catalog_path.exists() and kb_rag.query.__module__ == "src.retrieval.kb_rag":
++        raise ConnectionError(f"ColBERT KB unavailable (no NextPLAID or index at {kb_rag.DEFAULT_INDEX_DIR})")
++    return kb_rag.query(query, top_k=max(1, int(top_k)))
++
++
++def _format_prior_decision_block(
++    hit: PriorDecisionHit,
++    *,
++    neutralise_fn: Callable[[str], str] | None = None,
++) -> str:
++    header = f"### [prior_decision] {hit.doc_id}"
++    if hit.title:
++        header = f"{header} ({hit.title})"
++    body = neutralise_fn(hit.snippet) if neutralise_fn is not None else hit.snippet
++    return f"{header}\n{body}"
++
++
++def retrieve_colbert_prior_decisions(
++    query: str,
++    *,
++    top_k: int = 4,
++    timeout_ms: float = 250.0,
++    kb_query_fn: Callable[[str, int], Any] | None = None,
++) -> tuple[list[PriorDecisionHit], str, float]:
++    """Retrieve prior decisions from ColBERT KB under a strict latency cap.
++
++    Never raises: timeouts, connection failures, and malformed payloads fail
++    closed to ``([], status, elapsed_ms)``.
++    """
++    started = time.perf_counter()
++    if not isinstance(query, str) or not query.strip() or top_k <= 0 or timeout_ms <= 0:
++        return [], "empty", (time.perf_counter() - started) * 1000.0
++
++    fn = kb_query_fn if kb_query_fn is not None else _default_colbert_kb_query
++    ex = ThreadPoolExecutor(max_workers=1, thread_name_prefix="dcp_colbert_kb")
++    fut = None
++    try:
++        fut = ex.submit(fn, query, int(top_k))
++        raw = fut.result(timeout=max(0.001, float(timeout_ms) / 1000.0))
++        elapsed_ms = (time.perf_counter() - started) * 1000.0
++        if raw is None:
++            return [], "unavailable", elapsed_ms
++        hits = _normalize_prior_decision_hits(raw)
++        return hits, ("ok" if hits else "empty"), elapsed_ms
++    except FuturesTimeoutError:
++        if fut is not None:
++            fut.cancel()
++        return [], "timeout", (time.perf_counter() - started) * 1000.0
++    except (ConnectionError, TimeoutError, OSError, FileNotFoundError):
++        return [], "unavailable", (time.perf_counter() - started) * 1000.0
++    except Exception as exc:  # noqa: BLE001 — fail-closed advisory retriever
++        _log.debug("DCP-13 ColBERT KB prior-decisions retrieval failed: %s", exc)
++        return [], "error", (time.perf_counter() - started) * 1000.0
++    finally:
++        ex.shutdown(wait=False, cancel_futures=True)
++
++
++def pack_prior_decisions(
++    hits: list[PriorDecisionHit],
++    budget: int,
++    *,
++    token_estimator=conservative_char_estimator,
++    neutralise_fn: Callable[[str], str] | None = None,
++) -> tuple[ContextBundle, str]:
++    """Pack prior-decision hits using the existing DCP ``pack_to_budget`` packer."""
++    effective_budget = max(0, int(budget))
++    if not hits or effective_budget <= 0:
++        return ContextBundle(budget=effective_budget), ""
++
++    candidates: list[Candidate] = []
++    rendered_by_path: dict[str, str] = {}
++    for idx, hit in enumerate(hits):
++        block = _format_prior_decision_block(hit, neutralise_fn=neutralise_fn)
++        entry_path = f"prior_decision/{idx}:{hit.doc_id}"
++        cost = token_estimator(block + "\n\n")
++        rendered_by_path[entry_path] = block
++        candidates.append(
++            Candidate(
++                path=entry_path,
++                priority=hit.score,
++                cost_full=cost,
++                cost_slices=cost,
++                cost_codemap=cost,
++                desired_mode=InclusionMode.FULL,
++                content_sha256=hashlib.sha256(block.encode("utf-8")).hexdigest(),
++                source=SourceKind.COLBERT_KB,
++            )
++        )
++
++    bundle = pack_to_budget(candidates, effective_budget)
++    blocks = [
++        rendered_by_path[e.path]
++        for e in bundle.included()
++        if e.path in rendered_by_path
++    ]
++    return bundle, "\n\n".join(blocks)
++
++
++def assemble_prior_decisions_context(
++    query: str,
++    *,
++    budget: int = 400,
++    top_k: int = 4,
++    timeout_ms: float = 250.0,
++    kb_query_fn: Callable[[str, int], Any] | None = None,
++    token_estimator=conservative_char_estimator,
++    neutralise_fn: Callable[[str], str] | None = None,
++) -> PriorDecisionsResult:
++    """Retrieve and budget-pack ColBERT KB prior decisions (fail-closed)."""
++    hits, status, elapsed_ms = retrieve_colbert_prior_decisions(
++        query,
++        top_k=top_k,
++        timeout_ms=timeout_ms,
++        kb_query_fn=kb_query_fn,
++    )
++    if not hits:
++        return PriorDecisionsResult(
++            hits=[],
++            bundle=ContextBundle(budget=max(0, int(budget))),
++            rendered="",
++            source=SourceKind.COLBERT_KB,
++            count=0,
++            tokens=0,
++            elapsed_ms=elapsed_ms,
++            status=status,
++        )
++
++    bundle, rendered = pack_prior_decisions(
++        hits,
++        budget,
++        token_estimator=token_estimator,
++        neutralise_fn=neutralise_fn,
++    )
++    included_count = len(bundle.included())
++    used_tokens = bundle.total_tokens()
++    final_status = "ok" if included_count > 0 else "budget_exhausted"
++    return PriorDecisionsResult(
++        hits=hits,
++        bundle=bundle,
++        rendered=rendered,
++        source=SourceKind.COLBERT_KB,
++        count=included_count,
++        tokens=used_tokens,
++        elapsed_ms=elapsed_ms,
++        status=final_status,
++    )
+diff --git a/src/features.py b/src/features.py
+index f5935b4f..7560ec54 100644
+--- a/src/features.py
++++ b/src/features.py
+@@ -304,6 +304,7 @@ _FEATURE_REGISTRY: tuple[FeatureSpec, ...] = (
+     FeatureSpec("interleaved_edit_rider", False, False, "INTERLEAVED_EDIT_RIDER", "BEP-2 baseline: per-turn rider instructing coder/architect to apply interleaved file edits (vs answering in prose); experiment-only, default-off"),
+     FeatureSpec("dcp_pre_assembly", False, False, "DCP_PRE_ASSEMBLY", "DCP-4 (J7): advisory delegation context pre-assembly — seed the specialist with a budget-bounded code bundle; reactive discovery stays on; default-off"),
+     FeatureSpec("dcp_for_consult", False, False, "DCP_FOR_CONSULT", "Internal consults may reuse DCP pre-assembled context; requires dcp_pre_assembly", ("dcp_pre_assembly",)),
++    FeatureSpec("dcp_colbert_prior_decisions", False, False, "DCP_COLBERT_PRIOR_DECISIONS", "TOC-CMP-13: optional fail-closed ColBERT KB prior-decisions retriever source in delegation context pre-assembly; requires dcp_pre_assembly (default off)", ("dcp_pre_assembly",)),
+     FeatureSpec("review_before_commit_consult", False, False, "REVIEW_BEFORE_COMMIT_CONSULT", "P2 internal interaction: architect_general review_before_commit consult at the edit-transaction seam"),
+     FeatureSpec("review_before_commit_targeted_gate", False, False, "REVIEW_BEFORE_COMMIT_TARGETED_GATE", "J17: restrict review_before_commit consults to high-risk edit shapes"),
+     # RTE-Prefix (repl-turn-efficiency): render the fixed sections (task,
+@@ -616,6 +617,8 @@ _FEATURE_REGISTRY: tuple[FeatureSpec, ...] = (
+     # boundary-only "data, not instructions" sentence. Both default OFF in test and prod.
+     FeatureSpec("control_token_neutraliser", False, False, "CONTROL_TOKEN_NEUTRALISER", "CT-12.3(a): orchestrator-side control-token neutraliser at untrusted content boundaries with off/warn/neutralise modes (defaults to warn when enabled; default off)"),
+     FeatureSpec("architect_boundary_sentence", False, False, "ARCHITECT_BOUNDARY_SENTENCE", "CT-21: inject architect-only boundary-only 'data, not instructions' sentence for architect roles (default off)"),
++    # TOC-CMP-9 (2026-12-01): expected-value depth escalation gate behind default-off flag.
++    FeatureSpec("ev_depth_escalation_gate", False, False, "EV_DEPTH_ESCALATION_GATE", "TOC-CMP-9: expected-value depth escalation gate requiring P(fail)*rescue_value - (1-P(fail))*harm_if_correct > cost_multiplier with depth-2 measured-threshold guard and fail-closed bindings (default off)"),
+     # Debug/Development
+     FeatureSpec("mock_mode", True, False, "MOCK_MODE", "Mock mode for safety"),
+ )
+@@ -1054,6 +1057,7 @@ class Features:
+     interleaved_edit_rider: bool = False  # BEP-2 baseline: per-turn interleaved-edit rider (experiment-only)
+     dcp_pre_assembly: bool = False  # DCP-4 (J7): advisory delegation context pre-assembly (seed bundle)
+     dcp_for_consult: bool = False  # P2 consult may reuse DCP seed context; requires dcp_pre_assembly
++    dcp_colbert_prior_decisions: bool = False  # TOC-CMP-13: ColBERT KB prior-decisions source in DCP; requires dcp_pre_assembly
+     review_before_commit_consult: bool = False  # P2 edit-transaction consult seam; default-off
+     review_before_commit_targeted_gate: bool = False  # J17 targeted high-risk edit-shape consult gate
+ 
+@@ -1233,6 +1237,7 @@ class Features:
+     autopilot_rubric_judge_validity_gate: bool = False  # EV-16: fail-closed validity gate for AUTOPILOT_RUBRIC_JUDGE_ROLES (default off)
+     control_token_neutraliser: bool = False  # CT-12.3(a): orchestrator control-token neutraliser with off/warn/neutralise modes (default off)
+     architect_boundary_sentence: bool = False  # CT-21: architect-only boundary-only 'data, not instructions' sentence (default off)
++    ev_depth_escalation_gate: bool = False  # TOC-CMP-9: expected-value depth escalation gate (default off)
+ 
+     # Debug/Development
+     mock_mode: bool = True  # Default to mock mode for safety
+@@ -1294,6 +1299,8 @@ class Features:
+             errors.append("skill_injection_scan feature requires injection_scanning feature")
+         if self.dcp_for_consult and not self.dcp_pre_assembly:
+             errors.append("dcp_for_consult feature requires dcp_pre_assembly feature")
++        if self.dcp_colbert_prior_decisions and not self.dcp_pre_assembly:
++            errors.append("dcp_colbert_prior_decisions feature requires dcp_pre_assembly feature")
+ 
+         # Compaction quality flag-set consistency guards (TOC-CMP-14 / CF-3c)
+         if self.compaction_shadow and not self.two_level_condensation:
+diff --git a/src/graph/decision_gates.py b/src/graph/decision_gates.py
+index 59eb0850..c7283112 100644
+--- a/src/graph/decision_gates.py
++++ b/src/graph/decision_gates.py
+@@ -28,6 +28,29 @@ log = logging.getLogger(__name__)
+ Ctx = GraphRunContext[TaskState, TaskDeps]
+ 
+ 
++def _check_ev_depth_escalation_gate(ctx: Ctx, next_tier: Role | None = None) -> bool:
++    """TOC-CMP-9: expected-value depth escalation gate hook (default off).
++
++    Zero behavior change and zero artifact mutations when
++    ``features().ev_depth_escalation_gate`` is False.
++    """
++    from src.features import features as _get_features
++
++    if not getattr(_get_features(), "ev_depth_escalation_gate", False):
++        return True
++
++    resolved_tier = next_tier
++    if resolved_tier is None:
++        raw_role = getattr(ctx.state, "current_role", None)
++        role_obj = raw_role if isinstance(raw_role, Role) else Role.from_string(str(raw_role or ""))
++        if role_obj is not None:
++            resolved_tier = role_obj.escalates_to()
++
++    from src.graph.depth_escalation_gate import evaluate_ctx_depth_escalation_gate
++
++    return evaluate_ctx_depth_escalation_gate(ctx, next_tier=resolved_tier).admitted
++
++
+ def _admit_early_abort_escalation(ctx: Ctx) -> bool:
+     """Apply the shared budget and role-cycle gate for first-strike aborts.
+ 
+@@ -44,7 +67,9 @@ def _admit_early_abort_escalation(ctx: Ctx) -> bool:
+ 
+     if _get_features().harness_failure_ratio_guard and _harness_failure_ratio_tripped(state):
+         return False
+-    return not _detect_role_cycle_impl(state.role_history)
++    if _detect_role_cycle_impl(state.role_history):
++        return False
++    return _check_ev_depth_escalation_gate(ctx)
+ 
+ 
+ def _is_infra_failure(artifacts: dict) -> bool:
+@@ -146,7 +171,9 @@ def _should_escalate(
+             "anyof",
+             "allof",
+         )
+-        return any(p in lower for p in capability_patterns)
++        if not any(p in lower for p in capability_patterns):
++            return False
++        return _check_ev_depth_escalation_gate(ctx, next_tier)
+ 
+     # No target to escalate to
+     if next_tier is None:
+@@ -165,7 +192,9 @@ def _should_escalate(
+         return False
+ 
+     # Retries exhausted → escalate
+-    return state.consecutive_failures >= cfg.max_retries
++    if state.consecutive_failures < cfg.max_retries:
++        return False
++    return _check_ev_depth_escalation_gate(ctx, next_tier)
+ 
+ 
+ def _should_retry(ctx: Ctx, error_category: ErrorCategory) -> bool:
+diff --git a/src/graph/depth_escalation_gate.py b/src/graph/depth_escalation_gate.py
+new file mode 100644
+index 00000000..9849b328
+--- /dev/null
++++ b/src/graph/depth_escalation_gate.py
+@@ -0,0 +1,799 @@
++"""TOC-CMP-9: Expected-value conditional depth escalation gate.
++
++Implements the prospective, default-off orchestrator policy specified in
++``docs/design/conditional-depth-gate-contract.md``:
++
++* Requires ``P(fail) * rescue_value - (1 - P(fail)) * harm_if_correct > cost_multiplier``
++  in consistent base-attempt cost units (strictly greater; equality denies).
++* Rejects malformed, missing, nonfinite, boolean, or out-of-range inputs and
++  unknown or mismatched role/model/depth/revision bindings (fail-closed).
++* Restricts transitions to a single next-depth step (`d -> d + 1`) up to
++  depth 2 (`target_depth > 2` and skipped depths stay unavailable).
++* Holds target depth 2 behind an explicitly bound retained measured threshold
++  (`Depth2MeasuredEvidence`); a boolean ``measured`` flag is insufficient.
++"""
++
++from __future__ import annotations
++
++import logging
++import math
++from dataclasses import asdict, dataclass
++from typing import Any, Mapping
++
++log = logging.getLogger(__name__)
++
++_UNKNOWN_SENTINELS = frozenset({"", "unknown", "none", "null", "n/a", "na"})
++_VALID_THRESHOLD_METRICS = frozenset(
++    {"net_expected_value", "expected_rescue", "p_base_fail", "observed_value"}
++)
++
++
++@dataclass(frozen=True)
++class DepthPolicyBinding:
++    """Authoritative policy binding for a single depth transition."""
++
++    target_role: str
++    model_id: str
++    current_depth: int
++    target_depth: int
++    calibration_revision: str
++    valuation_revision: str
++    cost_revision: str
++
++
++@dataclass(frozen=True)
++class DepthRequestBinding:
++    """Per-request binding matched against ``DepthPolicyBinding``."""
++
++    target_role: str
++    model_id: str
++    current_depth: int
++    target_depth: int
++    calibration_revision: str
++    valuation_revision: str | None = None
++    cost_revision: str | None = None
++
++
++@dataclass(frozen=True)
++class Depth2MeasuredEvidence:
++    """Retained measured threshold evidence required for target depth 2."""
++
++    evidence_id: str
++    target_role: str
++    model_id: str
++    current_depth: int
++    target_depth: int
++    measured_threshold: float
++    threshold_metric: str = "net_expected_value"
++    observed_value: float | None = None
++
++
++@dataclass(frozen=True)
++class DepthGateDecision:
++    """Structured outcome of evaluating the EV depth escalation gate."""
++
++    admitted: bool
++    status: str
++    reason: str
++    preserve_legacy: bool = False
++    denied_by: str | None = None
++    current_depth: int | None = None
++    target_depth: int | None = None
++    p_base_fail: float | None = None
++    rescue_value: float | None = None
++    cost_multiplier: float | None = None
++    harm_if_correct: float | None = None
++    expected_rescue: float | None = None
++    expected_harm: float | None = None
++    net_expected_value: float | None = None
++    ev_passed: bool | None = None
++    depth2_threshold_passed: bool | None = None
++    policy_binding: dict[str, Any] | None = None
++    request_binding: dict[str, Any] | None = None
++    evidence_id: str | None = None
++
++    def to_trace_dict(self) -> dict[str, Any]:
++        """Serialize gate inputs, bindings, EV terms, and denial reason for traces."""
++        return asdict(self)
++
++
++def calibrated_p_fail_from_success(p_success: Any, *, is_calibrated: bool = False) -> float:
++    """Convert an explicitly calibrated ``COMP_r(x)`` success probability to ``p_base_fail``.
++
++    Rejects raw competence scores, rankings, margins, or AUCs (``is_calibrated``
++    must be ``True``), as well as booleans, nonfinite values, and values outside
++    ``[0, 1]``.
++    """
++    if is_calibrated is not True:
++        raise ValueError("uncalibrated competence/ranking/margin score cannot be used as probability")
++    val, err = _validate_unit_float(p_success, name="p_success", min_val=0.0, max_val=1.0)
++    if err is not None or val is None:
++        raise ValueError(err or "invalid p_success")
++    return 1.0 - val
++
++
++def _validate_unit_float(
++    value: Any,
++    *,
++    name: str,
++    min_val: float = 0.0,
++    max_val: float | None = None,
++) -> tuple[float | None, str | None]:
++    if value is None:
++        return None, f"missing_{name}"
++    if isinstance(value, bool):
++        return None, f"boolean_{name}"
++    if not isinstance(value, (int, float)):
++        return None, f"non_numeric_{name}"
++    try:
++        fval = float(value)
++    except (TypeError, ValueError, OverflowError):
++        return None, f"non_numeric_{name}"
++    if not math.isfinite(fval):
++        return None, f"nonfinite_{name}"
++    if fval < min_val:
++        return None, f"negative_or_below_min_{name}"
++    if max_val is not None and fval > max_val:
++        return None, f"above_max_{name}"
++    return fval, None
++
++
++def _validate_nonbool_int(value: Any, *, name: str) -> tuple[int | None, str | None]:
++    if value is None:
++        return None, f"missing_{name}"
++    if isinstance(value, bool) or not isinstance(value, int):
++        return None, f"invalid_int_{name}"
++    return int(value), None
++
++
++def _validate_token(value: Any, *, name: str) -> tuple[str | None, str | None]:
++    if not isinstance(value, str):
++        return None, f"missing_or_non_str_{name}"
++    cleaned = value.strip()
++    if cleaned.lower() in _UNKNOWN_SENTINELS:
++        return None, f"unknown_{name}"
++    return cleaned, None
++
++
++def _coerce_policy_binding(raw: DepthPolicyBinding | Mapping[str, Any] | None) -> tuple[DepthPolicyBinding | None, str | None]:
++    if raw is None:
++        return None, "missing_policy_binding"
++    if isinstance(raw, DepthPolicyBinding):
++        data: Mapping[str, Any] = asdict(raw)
++    elif isinstance(raw, Mapping):
++        data = raw
++    else:
++        return None, "malformed_policy_binding"
++
++    target_role, err = _validate_token(data.get("target_role"), name="policy.target_role")
++    if err:
++        return None, err
++    model_id, err = _validate_token(data.get("model_id"), name="policy.model_id")
++    if err:
++        return None, err
++    current_depth, err = _validate_nonbool_int(data.get("current_depth"), name="policy.current_depth")
++    if err:
++        return None, err
++    target_depth, err = _validate_nonbool_int(data.get("target_depth"), name="policy.target_depth")
++    if err:
++        return None, err
++    calibration_revision, err = _validate_token(
++        data.get("calibration_revision"), name="policy.calibration_revision"
++    )
++    if err:
++        return None, err
++    valuation_revision, err = _validate_token(
++        data.get("valuation_revision"), name="policy.valuation_revision"
++    )
++    if err:
++        return None, err
++    cost_revision, err = _validate_token(
++        data.get("cost_revision"), name="policy.cost_revision"
++    )
++    if err:
++        return None, err
++    assert target_role and model_id and calibration_revision and valuation_revision and cost_revision
++    assert current_depth is not None and target_depth is not None
++    if current_depth < 0 or target_depth < 0:
++        return None, "negative_policy_depth"
++    return (
++        DepthPolicyBinding(
++            target_role=target_role,
++            model_id=model_id,
++            current_depth=current_depth,
++            target_depth=target_depth,
++            calibration_revision=calibration_revision,
++            valuation_revision=valuation_revision,
++            cost_revision=cost_revision,
++        ),
++        None,
++    )
++
++
++def _coerce_request_binding(
++    raw: DepthRequestBinding | DepthPolicyBinding | Mapping[str, Any] | None,
++) -> tuple[DepthRequestBinding | None, str | None]:
++    if raw is None:
++        return None, "missing_request_binding"
++    if isinstance(raw, (DepthRequestBinding, DepthPolicyBinding)):
++        data: Mapping[str, Any] = asdict(raw)
++    elif isinstance(raw, Mapping):
++        data = raw
++    else:
++        return None, "malformed_request_binding"
++
++    target_role, err = _validate_token(data.get("target_role"), name="request.target_role")
++    if err:
++        return None, err
++    model_id, err = _validate_token(data.get("model_id"), name="request.model_id")
++    if err:
++        return None, err
++    current_depth, err = _validate_nonbool_int(data.get("current_depth"), name="request.current_depth")
++    if err:
++        return None, err
++    target_depth, err = _validate_nonbool_int(data.get("target_depth"), name="request.target_depth")
++    if err:
++        return None, err
++    calibration_revision, err = _validate_token(
++        data.get("calibration_revision"), name="request.calibration_revision"
++    )
++    if err:
++        return None, err
++
++    val_rev_raw = data.get("valuation_revision")
++    val_rev: str | None = None
++    if val_rev_raw is not None:
++        val_rev, err = _validate_token(val_rev_raw, name="request.valuation_revision")
++        if err:
++            return None, err
++
++    cost_rev_raw = data.get("cost_revision")
++    cost_rev: str | None = None
++    if cost_rev_raw is not None:
++        cost_rev, err = _validate_token(cost_rev_raw, name="request.cost_revision")
++        if err:
++            return None, err
++
++    assert target_role and model_id and calibration_revision
++    assert current_depth is not None and target_depth is not None
++    if current_depth < 0 or target_depth < 0:
++        return None, "negative_request_depth"
++    return (
++        DepthRequestBinding(
++            target_role=target_role,
++            model_id=model_id,
++            current_depth=current_depth,
++            target_depth=target_depth,
++            calibration_revision=calibration_revision,
++            valuation_revision=val_rev,
++            cost_revision=cost_rev,
++        ),
++        None,
++    )
++
++
++def _coerce_depth2_evidence(
++    raw: Depth2MeasuredEvidence | Mapping[str, Any] | None,
++) -> tuple[Depth2MeasuredEvidence | None, str | None, str | None]:
++    """Return ``(evidence, status, reason)`` for depth-2 evidence validation."""
++    if raw is None:
++        return None, "unavailable", "depth2_evidence_missing"
++
++    if isinstance(raw, Depth2MeasuredEvidence):
++        data: Mapping[str, Any] = asdict(raw)
++    elif isinstance(raw, Mapping):
++        data = raw
++    else:
++        return None, "unavailable", "depth2_evidence_malformed"
++
++    if "measured" in data and "evidence_id" not in data and "measured_threshold" not in data:
++        return None, "unavailable", "depth2_evidence_insufficient_measured_bool_only"
++
++    evidence_id, err = _validate_token(data.get("evidence_id"), name="evidence_id")
++    if err:
++        return None, "unavailable", f"depth2_{err}"
++
++    target_role, err = _validate_token(data.get("target_role"), name="evidence.target_role")
++    if err:
++        return None, "binding_mismatch", f"depth2_{err}"
++    model_id, err = _validate_token(data.get("model_id"), name="evidence.model_id")
++    if err:
++        return None, "binding_mismatch", f"depth2_{err}"
++    cur_depth, err = _validate_nonbool_int(data.get("current_depth"), name="evidence.current_depth")
++    if err:
++        return None, "invalid_input", f"depth2_{err}"
++    tgt_depth, err = _validate_nonbool_int(data.get("target_depth"), name="evidence.target_depth")
++    if err:
++        return None, "invalid_input", f"depth2_{err}"
++
++    metric = data.get("threshold_metric", "net_expected_value")
++    if not isinstance(metric, str) or metric not in _VALID_THRESHOLD_METRICS:
++        return None, "invalid_input", "depth2_invalid_threshold_metric"
++
++    max_thresh = 1.0 if metric == "p_base_fail" else None
++    threshold, err = _validate_unit_float(
++        data.get("measured_threshold"),
++        name="depth2_measured_threshold",
++        min_val=0.0,
++        max_val=max_thresh,
++    )
++    if err:
++        return None, "invalid_input", err
++
++    obs_raw = data.get("observed_value")
++    obs_val: float | None = None
++    if obs_raw is not None:
++        obs_val, err = _validate_unit_float(obs_raw, name="depth2_observed_value", min_val=0.0)
++        if err:
++            return None, "invalid_input", err
++    elif metric == "observed_value":
++        return None, "invalid_input", "missing_depth2_observed_value"
++
++    assert evidence_id and target_role and model_id
++    assert cur_depth is not None and tgt_depth is not None and threshold is not None
++    return (
++        Depth2MeasuredEvidence(
++            evidence_id=evidence_id,
++            target_role=target_role,
++            model_id=model_id,
++            current_depth=cur_depth,
++            target_depth=tgt_depth,
++            measured_threshold=threshold,
++            threshold_metric=metric,
++            observed_value=obs_val,
++        ),
++        None,
++        None,
++    )
++
++
++def evaluate_depth_escalation_gate(
++    *,
++    enabled: bool,
++    p_base_fail: Any = None,
++    rescue_value: Any = None,
++    cost_multiplier: Any = None,
++    harm_if_correct: Any = 0.0,
++    policy_binding: DepthPolicyBinding | Mapping[str, Any] | None = None,
++    request_binding: DepthRequestBinding | DepthPolicyBinding | Mapping[str, Any] | None = None,
++    depth_evidence: Depth2MeasuredEvidence | Mapping[str, Any] | None = None,
++) -> DepthGateDecision:
++    """Evaluate the conditional expected-value depth escalation gate.
++
++    Fail-closed on every error path when ``enabled=True``. When ``enabled=False``,
++    returns ``status="disabled"`` with ``preserve_legacy=True`` without altering
++    existing depth behavior.
++    """
++    if not enabled:
++        return DepthGateDecision(
++            admitted=False,
++            status="disabled",
++            reason="ev_depth_escalation_gate_disabled",
++            preserve_legacy=True,
++        )
++
++    # 1. Validate numeric inputs strictly (reject None, bool, NaN, inf, out-of-range).
++    p_fail, err = _validate_unit_float(p_base_fail, name="p_base_fail", min_val=0.0, max_val=1.0)
++    if err is not None or p_fail is None:
++        return DepthGateDecision(
++            admitted=False,
++            status="invalid_input",
++            reason=err or "invalid_p_base_fail",
++            denied_by="invalid_input",
++        )
++    r_val, err = _validate_unit_float(rescue_value, name="rescue_value", min_val=0.0)
++    if err is not None or r_val is None:
++        return DepthGateDecision(
++            admitted=False,
++            status="invalid_input",
++            reason=err or "invalid_rescue_value",
++            denied_by="invalid_input",
++            p_base_fail=p_fail,
++        )
++    c_mult, err = _validate_unit_float(cost_multiplier, name="cost_multiplier", min_val=0.0)
++    if err is not None or c_mult is None:
++        return DepthGateDecision(
++            admitted=False,
++            status="invalid_input",
++            reason=err or "invalid_cost_multiplier",
++            denied_by="invalid_input",
++            p_base_fail=p_fail,
++            rescue_value=r_val,
++        )
++    h_val, err = _validate_unit_float(harm_if_correct, name="harm_if_correct", min_val=0.0)
++    if err is not None or h_val is None:
++        return DepthGateDecision(
++            admitted=False,
++            status="invalid_input",
++            reason=err or "invalid_harm_if_correct",
++            denied_by="invalid_input",
++            p_base_fail=p_fail,
++            rescue_value=r_val,
++            cost_multiplier=c_mult,
++        )
++
++    # 2. Validate policy and request bindings.
++    policy, p_err = _coerce_policy_binding(policy_binding)
++    req, r_err = _coerce_request_binding(request_binding)
++    policy_dict = asdict(policy) if policy is not None else None
++    req_dict = asdict(req) if req is not None else None
++
++    if p_err is not None or policy is None:
++        status = "invalid_input" if p_err and ("invalid_int" in p_err or "negative_" in p_err) else "binding_mismatch"
++        return DepthGateDecision(
++            admitted=False,
++            status=status,
++            reason=p_err or "invalid_policy_binding",
++            denied_by=status,
++            p_base_fail=p_fail,
++            rescue_value=r_val,
++            cost_multiplier=c_mult,
++            harm_if_correct=h_val,
++            policy_binding=policy_dict,
++            request_binding=req_dict,
++        )
++
++    if r_err is not None or req is None:
++        status = "invalid_input" if r_err and ("invalid_int" in r_err or "negative_" in r_err) else "binding_mismatch"
++        return DepthGateDecision(
++            admitted=False,
++            status=status,
++            reason=r_err or "invalid_request_binding",
++            denied_by=status,
++            p_base_fail=p_fail,
++            rescue_value=r_val,
++            cost_multiplier=c_mult,
++            harm_if_correct=h_val,
++            policy_binding=policy_dict,
++            request_binding=req_dict,
++        )
++
++    # Check depth transition availability before or alongside binding checks:
++    # Target depth > 2 or skipped depth (target != current + 1) is unavailable.
++    if req.target_depth != req.current_depth + 1:
++        return DepthGateDecision(
++            admitted=False,
++            status="unavailable",
++            reason="skipped_or_non_unit_depth_transition",
++            denied_by="unavailable",
++            current_depth=req.current_depth,
++            target_depth=req.target_depth,
++            p_base_fail=p_fail,
++            rescue_value=r_val,
++            cost_multiplier=c_mult,
++            harm_if_correct=h_val,
++            policy_binding=policy_dict,
++            request_binding=req_dict,
++        )
++
++    if req.target_depth > 2:
++        return DepthGateDecision(
++            admitted=False,
++            status="unavailable",
++            reason="target_depth_gt_2_unavailable",
++            denied_by="unavailable",
++            current_depth=req.current_depth,
++            target_depth=req.target_depth,
++            p_base_fail=p_fail,
++            rescue_value=r_val,
++            cost_multiplier=c_mult,
++            harm_if_correct=h_val,
++            policy_binding=policy_dict,
++            request_binding=req_dict,
++        )
++
++    if req.target_depth < 1:
++        return DepthGateDecision(
++            admitted=False,
++            status="unavailable",
++            reason="invalid_target_depth",
++            denied_by="unavailable",
++            current_depth=req.current_depth,
++            target_depth=req.target_depth,
++            p_base_fail=p_fail,
++            rescue_value=r_val,
++            cost_multiplier=c_mult,
++            harm_if_correct=h_val,
++            policy_binding=policy_dict,
++            request_binding=req_dict,
++        )
++
++    # Check request <-> policy binding equality.
++    mismatches: list[str] = []
++    if req.target_role != policy.target_role:
++        mismatches.append("target_role")
++    if req.model_id != policy.model_id:
++        mismatches.append("model_id")
++    if req.current_depth != policy.current_depth or req.target_depth != policy.target_depth:
++        mismatches.append("depth_transition")
++    if req.calibration_revision != policy.calibration_revision:
++        mismatches.append("calibration_revision")
++    if req.valuation_revision is not None and req.valuation_revision != policy.valuation_revision:
++        mismatches.append("valuation_revision")
++    if req.cost_revision is not None and req.cost_revision != policy.cost_revision:
++        mismatches.append("cost_revision")
++
++    if mismatches:
++        return DepthGateDecision(
++            admitted=False,
++            status="binding_mismatch",
++            reason=f"binding_mismatch:{','.join(mismatches)}",
++            denied_by="binding_mismatch",
++            current_depth=req.current_depth,
++            target_depth=req.target_depth,
++            p_base_fail=p_fail,
++            rescue_value=r_val,
++            cost_multiplier=c_mult,
++            harm_if_correct=h_val,
++            policy_binding=policy_dict,
++            request_binding=req_dict,
++        )
++
++    # 3. For depth 2, validate separately bound retained measured evidence.
++    ev2: Depth2MeasuredEvidence | None = None
++    if req.target_depth == 2:
++        ev2, ev_status, ev_reason = _coerce_depth2_evidence(depth_evidence)
++        if ev2 is None:
++            return DepthGateDecision(
++                admitted=False,
++                status=ev_status or "unavailable",
++                reason=ev_reason or "depth2_evidence_unavailable",
++                denied_by=ev_status or "unavailable",
++                current_depth=req.current_depth,
++                target_depth=req.target_depth,
++                p_base_fail=p_fail,
++                rescue_value=r_val,
++                cost_multiplier=c_mult,
++                harm_if_correct=h_val,
++                policy_binding=policy_dict,
++                request_binding=req_dict,
++            )
++        if (
++            ev2.target_role != req.target_role
++            or ev2.model_id != req.model_id
++            or ev2.current_depth != 1
++            or ev2.target_depth != 2
++        ):
++            return DepthGateDecision(
++                admitted=False,
++                status="binding_mismatch",
++                reason="depth2_evidence_binding_mismatch",
++                denied_by="binding_mismatch",
++                current_depth=req.current_depth,
++                target_depth=req.target_depth,
++                p_base_fail=p_fail,
++                rescue_value=r_val,
++                cost_multiplier=c_mult,
++                harm_if_correct=h_val,
++                policy_binding=policy_dict,
++                request_binding=req_dict,
++                evidence_id=ev2.evidence_id,
++            )
++
++    # 4. Expected-value comparison (strict >; equality denies).
++    expected_rescue = p_fail * r_val
++    expected_harm = (1.0 - p_fail) * h_val
++    net_ev = expected_rescue - expected_harm
++    ev_passed = net_ev > c_mult
++
++    if req.target_depth == 1:
++        if not ev_passed:
++            reason = (
++                "harm_adjusted_ev_not_strictly_greater_than_cost"
++                if (expected_harm > 0.0 and expected_rescue > c_mult)
++                else "ev_not_strictly_greater_than_cost"
++            )
++            return DepthGateDecision(
++                admitted=False,
++                status="denied",
++                reason=reason,
++                denied_by="ev_inequality",
++                current_depth=req.current_depth,
++                target_depth=req.target_depth,
++                p_base_fail=p_fail,
++                rescue_value=r_val,
++                cost_multiplier=c_mult,
++                harm_if_correct=h_val,
++                expected_rescue=expected_rescue,
++                expected_harm=expected_harm,
++                net_expected_value=net_ev,
++                ev_passed=False,
++                depth2_threshold_passed=None,
++                policy_binding=policy_dict,
++                request_binding=req_dict,
++            )
++        return DepthGateDecision(
++            admitted=True,
++            status="admitted",
++            reason="admitted_depth_1",
++            denied_by=None,
++            current_depth=req.current_depth,
++            target_depth=req.target_depth,
++            p_base_fail=p_fail,
++            rescue_value=r_val,
++            cost_multiplier=c_mult,
++            harm_if_correct=h_val,
++            expected_rescue=expected_rescue,
++            expected_harm=expected_harm,
++            net_expected_value=net_ev,
++            ev_passed=True,
++            depth2_threshold_passed=None,
++            policy_binding=policy_dict,
++            request_binding=req_dict,
++        )
++
++    # 5. Depth 2: require BOTH EV comparison and separately bound measured threshold.
++    assert ev2 is not None
++    if ev2.threshold_metric == "p_base_fail":
++        metric_val = p_fail
++    elif ev2.threshold_metric == "expected_rescue":
++        metric_val = expected_rescue
++    elif ev2.threshold_metric == "observed_value":
++        assert ev2.observed_value is not None
++        metric_val = ev2.observed_value
++    else:
++        metric_val = net_ev
++
++    threshold_passed = metric_val >= ev2.measured_threshold
++
++    if (not ev_passed) and (not threshold_passed):
++        return DepthGateDecision(
++            admitted=False,
++            status="denied",
++            reason="ev_and_depth2_measured_threshold_failed",
++            denied_by="ev_inequality_and_depth2_threshold",
++            current_depth=req.current_depth,
++            target_depth=req.target_depth,
++            p_base_fail=p_fail,
++            rescue_value=r_val,
++            cost_multiplier=c_mult,
++            harm_if_correct=h_val,
++            expected_rescue=expected_rescue,
++            expected_harm=expected_harm,
++            net_expected_value=net_ev,
++            ev_passed=False,
++            depth2_threshold_passed=False,
++            policy_binding=policy_dict,
++            request_binding=req_dict,
++            evidence_id=ev2.evidence_id,
++        )
++    if not ev_passed:
++        return DepthGateDecision(
++            admitted=False,
++            status="denied",
++            reason="ev_not_strictly_greater_than_cost",
++            denied_by="ev_inequality",
++            current_depth=req.current_depth,
++            target_depth=req.target_depth,
++            p_base_fail=p_fail,
++            rescue_value=r_val,
++            cost_multiplier=c_mult,
++            harm_if_correct=h_val,
++            expected_rescue=expected_rescue,
++            expected_harm=expected_harm,
++            net_expected_value=net_ev,
++            ev_passed=False,
++            depth2_threshold_passed=True,
++            policy_binding=policy_dict,
++            request_binding=req_dict,
++            evidence_id=ev2.evidence_id,
++        )
++    if not threshold_passed:
++        return DepthGateDecision(
++            admitted=False,
++            status="denied",
++            reason="depth2_measured_threshold_not_met",
++            denied_by="depth2_measured_threshold",
++            current_depth=req.current_depth,
++            target_depth=req.target_depth,
++            p_base_fail=p_fail,
++            rescue_value=r_val,
++            cost_multiplier=c_mult,
++            harm_if_correct=h_val,
++            expected_rescue=expected_rescue,
++            expected_harm=expected_harm,
++            net_expected_value=net_ev,
++            ev_passed=True,
++            depth2_threshold_passed=False,
++            policy_binding=policy_dict,
++            request_binding=req_dict,
++            evidence_id=ev2.evidence_id,
++        )
++
++    return DepthGateDecision(
++        admitted=True,
++        status="admitted",
++        reason="admitted_depth_2",
++        denied_by=None,
++        current_depth=req.current_depth,
++        target_depth=req.target_depth,
++        p_base_fail=p_fail,
++        rescue_value=r_val,
++        cost_multiplier=c_mult,
++        harm_if_correct=h_val,
++        expected_rescue=expected_rescue,
++        expected_harm=expected_harm,
++        net_expected_value=net_ev,
++        ev_passed=True,
++        depth2_threshold_passed=True,
++        policy_binding=policy_dict,
++        request_binding=req_dict,
++        evidence_id=ev2.evidence_id,
++    )
++
++
++def evaluate_ctx_depth_escalation_gate(
++    ctx: Any,
++    *,
++    next_tier: Any = None,
++) -> DepthGateDecision:
++    """Graph-context adapter for ``evaluate_depth_escalation_gate``.
++
++    When ``ev_depth_escalation_gate`` is OFF, callers must short-circuit before
++    calling this helper so zero artifacts are touched. When ON, reads the gate
++    payload from ``ctx.state.artifacts['depth_escalation_gate_input']`` (or
++    ``'ev_depth_gate'``), records the structured decision into
++    ``ctx.state.artifacts['depth_escalation_gate']`` and
++    ``ctx.state.artifacts['depth_escalation_gate_history']``, and fails closed
++    on missing/invalid/mismatched/unavailable inputs.
++    """
++    state = getattr(ctx, "state", None)
++    artifacts = getattr(state, "artifacts", None)
++    payload = None
++    if isinstance(artifacts, dict):
++        payload = artifacts.get("depth_escalation_gate_input")
++        if payload is None:
++            payload = artifacts.get("ev_depth_gate")
++
++    if not isinstance(payload, Mapping):
++        decision = evaluate_depth_escalation_gate(enabled=True)
++    else:
++        req_binding = payload.get("request_binding")
++        if req_binding is None and next_tier is not None and state is not None:
++            model_id = payload.get("model_id")
++            cal_rev = payload.get("calibration_revision")
++            if model_id is not None and cal_rev is not None:
++                cur_d = getattr(state, "escalation_count", 0)
++                req_binding = {
++                    "target_role": str(next_tier),
++                    "model_id": model_id,
++                    "current_depth": cur_d,
++                    "target_depth": cur_d + 1,
++                    "calibration_revision": cal_rev,
++                }
++        decision = evaluate_depth_escalation_gate(
++            enabled=True,
++            p_base_fail=payload.get("p_base_fail"),
++            rescue_value=payload.get("rescue_value"),
++            cost_multiplier=payload.get("cost_multiplier"),
++            harm_if_correct=payload.get("harm_if_correct", 0.0),
++            policy_binding=payload.get("policy_binding"),
++            request_binding=req_binding,
++            depth_evidence=payload.get("depth_evidence"),
++        )
++
++    trace_record = decision.to_trace_dict()
++    if isinstance(artifacts, dict):
++        artifacts["depth_escalation_gate"] = trace_record
++        history = artifacts.get("depth_escalation_gate_history")
++        if not isinstance(history, list):
++            history = []
++            artifacts["depth_escalation_gate_history"] = history
++        history.append(trace_record)
++
++    if not decision.admitted:
++        log.warning(
++            "TOC-CMP-9 ev_depth_escalation_gate denied escalation: status=%s reason=%s denied_by=%s",
++            decision.status,
++            decision.reason,
++            decision.denied_by,
++        )
++    else:
++        log.info(
++            "TOC-CMP-9 ev_depth_escalation_gate admitted escalation: depth=%s->%s net_ev=%.4f cost=%.4f",
++            decision.current_depth,
++            decision.target_depth,
++            decision.net_expected_value or 0.0,
++            decision.cost_multiplier or 0.0,
++        )
++    return decision
+diff --git a/tests/unit/test_toc_cmp9_and_cmp13.py b/tests/unit/test_toc_cmp9_and_cmp13.py
+new file mode 100644
+index 00000000..b748aadd
+--- /dev/null
++++ b/tests/unit/test_toc_cmp9_and_cmp13.py
+@@ -0,0 +1,667 @@
++"""Unit tests for TOC-CMP-9 (EV depth escalation gate) and TOC-CMP-13 (ColBERT KB prior decisions in DCP)."""
++
++from __future__ import annotations
++
++import math
++import time
++from types import SimpleNamespace
++
++import pytest
++
++from src.api.routes import chat_delegation as CD
++from src.api.routes.chat_pipeline.delegation_stage import _delegation_diagnostics
++from src.context_assembly import SourceKind, conservative_char_estimator
++from src.context_discovery import (
++    PriorDecisionHit,
++    assemble_prior_decisions_context,
++    pack_prior_decisions,
++    retrieve_colbert_prior_decisions,
++)
++from src.escalation import ErrorCategory
++from src.features import Features, get_features, reset_features
++from src.graph.decision_gates import _admit_early_abort_escalation, _should_escalate
++from src.graph.depth_escalation_gate import (
++    Depth2MeasuredEvidence,
++    DepthPolicyBinding,
++    DepthRequestBinding,
++    calibrated_p_fail_from_success,
++    evaluate_depth_escalation_gate,
++)
++from src.graph.state import GraphConfig, TaskDeps, TaskState
++from src.roles import Role
++
++
++@pytest.fixture(autouse=True)
++def _reset_feature_singleton():
++    reset_features()
++    yield
++    reset_features()
++
++
++def _policy(
++    *,
++    target_role: str = "coder_escalation",
++    model_id: str = "qwen38-27b-q8@sha256:abc",
++    current_depth: int = 0,
++    target_depth: int = 1,
++    calibration_revision: str = "cal-v1",
++    valuation_revision: str = "val-v1",
++    cost_revision: str = "cost-v1",
++) -> DepthPolicyBinding:
++    return DepthPolicyBinding(
++        target_role=target_role,
++        model_id=model_id,
++        current_depth=current_depth,
++        target_depth=target_depth,
++        calibration_revision=calibration_revision,
++        valuation_revision=valuation_revision,
++        cost_revision=cost_revision,
++    )
++
++
++def _request(
++    *,
++    target_role: str = "coder_escalation",
++    model_id: str = "qwen38-27b-q8@sha256:abc",
++    current_depth: int = 0,
++    target_depth: int = 1,
++    calibration_revision: str = "cal-v1",
++    valuation_revision: str | None = "val-v1",
++    cost_revision: str | None = "cost-v1",
++) -> DepthRequestBinding:
++    return DepthRequestBinding(
++        target_role=target_role,
++        model_id=model_id,
++        current_depth=current_depth,
++        target_depth=target_depth,
++        calibration_revision=calibration_revision,
++        valuation_revision=valuation_revision,
++        cost_revision=cost_revision,
++    )
++
++
++def _esc_ctx(
++    *,
++    current_role: Role = Role.FRONTDOOR,
++    escalation_count: int = 0,
++    consecutive_failures: int = 2,
++    max_escalations: int = 2,
++    max_retries: int = 2,
++    artifacts: dict | None = None,
++    last_error: str = "boom",
++) -> SimpleNamespace:
++    cfg = GraphConfig(max_retries=max_retries, max_escalations=max_escalations)
++    state = TaskState(
++        task_id="toc-cmp9-test",
++        current_role=current_role,
++        escalation_count=escalation_count,
++        consecutive_failures=consecutive_failures,
++        last_error=last_error,
++        artifacts=dict(artifacts or {}),
++    )
++    deps = TaskDeps(config=cfg)
++    return SimpleNamespace(state=state, deps=deps)
++
++
++# ─── TOC-CMP-9: Feature flag & contract offline acceptance tests ──────────────────
++
++
++class TestTocCmp9DepthEscalationGate:
++    def test_feature_flag_defaults_off_and_env_toggle(self, monkeypatch):
++        f = Features()
++        assert f.ev_depth_escalation_gate is False
++        assert get_features(production=False).ev_depth_escalation_gate is False
++        assert get_features(production=True).ev_depth_escalation_gate is False
++        monkeypatch.setenv("ORCHESTRATOR_EV_DEPTH_ESCALATION_GATE", "1")
++        assert get_features(production=True).ev_depth_escalation_gate is True
++
++    def test_policy_disabled_preserves_legacy(self):
++        dec = evaluate_depth_escalation_gate(enabled=False)
++        assert dec.status == "disabled"
++        assert dec.preserve_legacy is True
++        assert dec.admitted is False
++
++    def test_admit_depth_1_strict_ev(self):
++        dec = evaluate_depth_escalation_gate(
++            enabled=True,
++            p_base_fail=0.8,
++            rescue_value=40.0,
++            cost_multiplier=25.0,
++            policy_binding=_policy(),
++            request_binding=_request(),
++        )
++        assert dec.admitted is True
++        assert dec.status == "admitted"
++        assert dec.expected_rescue == pytest.approx(32.0)
++        assert dec.net_expected_value == pytest.approx(32.0)
++        assert dec.ev_passed is True
++
++    @pytest.mark.parametrize(
++        "p_fail,rescue_val,cost_mult",
++        [
++            (0.625, 40.0, 25.0),  # 0.625 * 40 == 25 -> equality denies
++            (0.0, 40.0, 0.0),     # 0 * 40 == 0 -> equality denies
++            (1.0, 40.0, 41.0),    # 1 * 40 < 41 -> deny even with certain base failure
++        ],
++    )
++    def test_ev_inequality_denies_equality_and_negative_margin(self, p_fail, rescue_val, cost_mult):
++        dec = evaluate_depth_escalation_gate(
++            enabled=True,
++            p_base_fail=p_fail,
++            rescue_value=rescue_val,
++            cost_multiplier=cost_mult,
++            policy_binding=_policy(),
++            request_binding=_request(),
++        )
++        assert dec.admitted is False
++        assert dec.status == "denied"
++        assert dec.denied_by == "ev_inequality"
++        assert dec.ev_passed is False
++
++    def test_harm_to_already_correct_answers_deducted(self):
++        # Without harm: 0.8 * 40 = 32 > 25 (admitted)
++        # With harm_if_correct = 40: expected_harm = (1 - 0.8) * 40 = 8 -> net_ev = 24 <= 25 (denied)
++        dec = evaluate_depth_escalation_gate(
++            enabled=True,
++            p_base_fail=0.8,
++            rescue_value=40.0,
++            cost_multiplier=25.0,
++            harm_if_correct=40.0,
++            policy_binding=_policy(),
++            request_binding=_request(),
++        )
++        assert dec.admitted is False
++        assert dec.status == "denied"
++        assert dec.denied_by == "ev_inequality"
++        assert dec.expected_harm == pytest.approx(8.0)
++        assert dec.net_expected_value == pytest.approx(24.0)
++        assert "harm_adjusted" in dec.reason
++
++    @pytest.mark.parametrize(
++        "kwargs",
++        [
++            {"p_base_fail": float("nan")},
++            {"p_base_fail": float("inf")},
++            {"p_base_fail": -0.01},
++            {"p_base_fail": 1.01},
++            {"p_base_fail": True},
++            {"p_base_fail": None},
++            {"rescue_value": float("nan")},
++            {"rescue_value": float("inf")},
++            {"rescue_value": -1.0},
++            {"rescue_value": False},
++            {"cost_multiplier": float("nan")},
++            {"cost_multiplier": -0.5},
++            {"cost_multiplier": True},
++            {"harm_if_correct": -1.0},
++            {"harm_if_correct": float("inf")},
++            {"harm_if_correct": True},
++        ],
++    )
++    def test_invalid_inputs_fail_closed(self, kwargs):
++        base = {
++            "enabled": True,
++            "p_base_fail": 0.8,
++            "rescue_value": 40.0,
++            "cost_multiplier": 25.0,
++            "harm_if_correct": 0.0,
++            "policy_binding": _policy(),
++            "request_binding": _request(),
++        }
++        base.update(kwargs)
++        dec = evaluate_depth_escalation_gate(**base)
++        assert dec.admitted is False
++        assert dec.status == "invalid_input"
++        assert dec.denied_by == "invalid_input"
++
++    @pytest.mark.parametrize(
++        "req_override",
++        [
++            {"target_role": "architect_general"},
++            {"model_id": "other-model"},
++            {"calibration_revision": "cal-v2"},
++            {"valuation_revision": "val-v2"},
++            {"cost_revision": "cost-v2"},
++            {"target_role": "unknown"},
++            {"model_id": ""},
++        ],
++    )
++    def test_binding_mismatches_and_unknown_fail_closed(self, req_override):
++        req_data = {
++            "target_role": "coder_escalation",
++            "model_id": "qwen38-27b-q8@sha256:abc",
++            "current_depth": 0,
++            "target_depth": 1,
++            "calibration_revision": "cal-v1",
++            "valuation_revision": "val-v1",
++            "cost_revision": "cost-v1",
++        }
++        req_data.update(req_override)
++        dec = evaluate_depth_escalation_gate(
++            enabled=True,
++            p_base_fail=0.8,
++            rescue_value=40.0,
++            cost_multiplier=25.0,
++            policy_binding=_policy(),
++            request_binding=req_data,
++        )
++        assert dec.admitted is False
++        assert dec.status == "binding_mismatch"
++
++    def test_depth_transition_mismatch_between_request_and_policy(self):
++        dec = evaluate_depth_escalation_gate(
++            enabled=True,
++            p_base_fail=0.8,
++            rescue_value=40.0,
++            cost_multiplier=25.0,
++            policy_binding=_policy(current_depth=0, target_depth=1),
++            request_binding=_request(current_depth=1, target_depth=2),
++        )
++        assert dec.admitted is False
++        assert dec.status == "binding_mismatch"
++
++    def test_depth2_without_evidence_and_measured_bool_only_unavailable(self):
++        pol2 = _policy(current_depth=1, target_depth=2)
++        req2 = _request(current_depth=1, target_depth=2)
++        # Missing evidence
++        dec_missing = evaluate_depth_escalation_gate(
++            enabled=True,
++            p_base_fail=0.95,
++            rescue_value=200.0,
++            cost_multiplier=96.0,
++            policy_binding=pol2,
++            request_binding=req2,
++            depth_evidence=None,
++        )
++        assert dec_missing.admitted is False
++        assert dec_missing.status == "unavailable"
++
++        # Boolean named `measured` is explicitly insufficient per contract
++        dec_bool = evaluate_depth_escalation_gate(
++            enabled=True,
++            p_base_fail=0.95,
++            rescue_value=200.0,
++            cost_multiplier=96.0,
++            policy_binding=pol2,
++            request_binding=req2,
++            depth_evidence={"measured": True},
++        )
++        assert dec_bool.admitted is False
++        assert dec_bool.status == "unavailable"
++        assert "measured_bool_only" in dec_bool.reason
++
++    def test_depth2_ev_and_threshold_separate_conditions(self):
++        pol2 = _policy(current_depth=1, target_depth=2)
++        req2 = _request(current_depth=1, target_depth=2)
++        ev2 = Depth2MeasuredEvidence(
++            evidence_id="artifacts/eval/depth2-cal-20261201.json",
++            target_role="coder_escalation",
++            model_id="qwen38-27b-q8@sha256:abc",
++            current_depth=1,
++            target_depth=2,
++            measured_threshold=120.0,
++            threshold_metric="net_expected_value",
++        )
++
++        # EV passes (0.8*200 = 160 > 96), threshold passes (160 >= 120) -> ADMIT
++        admit = evaluate_depth_escalation_gate(
++            enabled=True,
++            p_base_fail=0.8,
++            rescue_value=200.0,
++            cost_multiplier=96.0,
++            policy_binding=pol2,
++            request_binding=req2,
++            depth_evidence=ev2,
++        )
++        assert admit.admitted is True
++        assert admit.status == "admitted"
++        assert admit.ev_passed is True
++        assert admit.depth2_threshold_passed is True
++        assert admit.evidence_id == ev2.evidence_id
++
++        # EV fails (0.5*200 = 100 <= 110), threshold fails too (100 < 120)
++        deny_both = evaluate_depth_escalation_gate(
++            enabled=True,
++            p_base_fail=0.5,
++            rescue_value=200.0,
++            cost_multiplier=110.0,
++            policy_binding=pol2,
++            request_binding=req2,
++            depth_evidence=ev2,
++        )
++        assert deny_both.admitted is False
++        assert deny_both.status == "denied"
++        assert deny_both.ev_passed is False
++
++        # EV passes (0.55*200 = 110 > 96), measured threshold fails (110 < 120) -> DENY on threshold
++        deny_thresh = evaluate_depth_escalation_gate(
++            enabled=True,
++            p_base_fail=0.55,
++            rescue_value=200.0,
++            cost_multiplier=96.0,
++            policy_binding=pol2,
++            request_binding=req2,
++            depth_evidence=ev2,
++        )
++        assert deny_thresh.admitted is False
++        assert deny_thresh.status == "denied"
++        assert deny_thresh.ev_passed is True
++        assert deny_thresh.depth2_threshold_passed is False
++        assert deny_thresh.denied_by == "depth2_measured_threshold"
++
++    def test_depth2_evidence_binding_mismatch_rejected(self):
++        pol2 = _policy(current_depth=1, target_depth=2)
++        req2 = _request(current_depth=1, target_depth=2)
++        wrong_ev = Depth2MeasuredEvidence(
++            evidence_id="ev-other",
++            target_role="architect_general",  # mismatch
++            model_id="qwen38-27b-q8@sha256:abc",
++            current_depth=1,
++            target_depth=2,
++            measured_threshold=10.0,
++        )
++        dec = evaluate_depth_escalation_gate(
++            enabled=True,
++            p_base_fail=0.9,
++            rescue_value=200.0,
++            cost_multiplier=96.0,
++            policy_binding=pol2,
++            request_binding=req2,
++            depth_evidence=wrong_ev,
++        )
++        assert dec.admitted is False
++        assert dec.status == "binding_mismatch"
++
++    @pytest.mark.parametrize("cur_d,tgt_d", [(2, 3), (0, 2), (1, 1), (1, 0)])
++    def test_depth_gt_2_or_skipped_unavailable(self, cur_d, tgt_d):
++        dec = evaluate_depth_escalation_gate(
++            enabled=True,
++            p_base_fail=0.99,
++            rescue_value=500.0,
++            cost_multiplier=1.0,
++            policy_binding=_policy(current_depth=cur_d, target_depth=tgt_d),
++            request_binding=_request(current_depth=cur_d, target_depth=tgt_d),
++        )
++        assert dec.admitted is False
++        assert dec.status == "unavailable"
++
++    def test_calibrated_p_fail_conversion(self):
++        with pytest.raises(ValueError, match="uncalibrated"):
++            calibrated_p_fail_from_success(0.8, is_calibrated=False)
++        with pytest.raises(ValueError):
++            calibrated_p_fail_from_success(math.nan, is_calibrated=True)
++        assert calibrated_p_fail_from_success(0.25, is_calibrated=True) == pytest.approx(0.75)
++
++    def test_decision_gates_hook_flag_off_is_byte_identical(self, monkeypatch):
++        monkeypatch.setattr(
++            "src.features.features",
++            lambda: SimpleNamespace(
++                harness_failure_ratio_guard=False,
++                ev_depth_escalation_gate=False,
++            ),
++        )
++        ctx = _esc_ctx(artifacts={})
++        assert _should_escalate(ctx, ErrorCategory.CODE, Role.CODER_ESCALATION) is True
++        assert ctx.state.artifacts == {}
++        assert _admit_early_abort_escalation(ctx) is True
++        assert ctx.state.artifacts == {}
++
++    def test_decision_gates_hook_flag_on_fail_closed_and_admit(self, monkeypatch):
++        monkeypatch.setattr(
++            "src.features.features",
++            lambda: SimpleNamespace(
++                harness_failure_ratio_guard=False,
++                ev_depth_escalation_gate=True,
++            ),
++        )
++        # Missing gate payload -> fails closed and records trace
++        ctx_missing = _esc_ctx(artifacts={})
++        assert _should_escalate(ctx_missing, ErrorCategory.CODE, Role.CODER_ESCALATION) is False
++        assert ctx_missing.state.artifacts["depth_escalation_gate"]["status"] == "invalid_input"
++        assert _admit_early_abort_escalation(ctx_missing) is False
++
++        # Valid depth-1 payload -> admitted on normal, schema, and early-abort
++        valid_payload = {
++            "p_base_fail": 0.8,
++            "rescue_value": 40.0,
++            "cost_multiplier": 25.0,
++            "policy_binding": _policy(target_role=str(Role.CODER_ESCALATION)),
++            "request_binding": _request(target_role=str(Role.CODER_ESCALATION)),
++        }
++        ctx_ok = _esc_ctx(
++            artifacts={"depth_escalation_gate_input": valid_payload},
++            last_error="schema mismatch on field x",
++        )
++        assert _should_escalate(ctx_ok, ErrorCategory.CODE, Role.CODER_ESCALATION) is True
++        assert ctx_ok.state.artifacts["depth_escalation_gate"]["status"] == "admitted"
++        assert _should_escalate(ctx_ok, ErrorCategory.SCHEMA, Role.CODER_ESCALATION) is True
++        assert _admit_early_abort_escalation(ctx_ok) is True
++
++
++# ─── TOC-CMP-13: ColBERT KB prior decisions in DCP pre-assembly ───────────────
++
++
++class TestTocCmp13ColbertPriorDecisions:
++    def test_feature_flag_defaults_and_dependency(self, monkeypatch):
++        f = Features()
++        assert f.dcp_colbert_prior_decisions is False
++        assert get_features(production=False).dcp_colbert_prior_decisions is False
++        assert get_features(production=True).dcp_colbert_prior_decisions is False
++
++        bad = Features(dcp_colbert_prior_decisions=True, dcp_pre_assembly=False)
++        errs = bad.validate()
++        assert any("dcp_colbert_prior_decisions" in e and "dcp_pre_assembly" in e for e in errs)
++
++        ok = Features(dcp_colbert_prior_decisions=True, dcp_pre_assembly=True)
++        assert not any("dcp_colbert_prior_decisions" in e for e in ok.validate())
++
++        monkeypatch.setenv("ORCHESTRATOR_DCP_COLBERT_PRIOR_DECISIONS", "1")
++        assert get_features(production=True).dcp_colbert_prior_decisions is True
++
++    def test_flag_off_zero_call_invariance(self, monkeypatch, tmp_path):
++        (tmp_path / "a.py").write_text("X = 1\n")
++        monkeypatch.setenv("ORCHESTRATOR_EDIT_ROOT", str(tmp_path))
++
++        def _boom(*a, **k):
++            raise AssertionError("prior_decisions_fn must not run when disabled")
++
++        # Case 1: both OFF
++        monkeypatch.setattr(
++            "src.features.features",
++            lambda: SimpleNamespace(dcp_pre_assembly=False, dcp_colbert_prior_decisions=False),
++        )
++        tele_off: dict = {}
++        out_off = CD._maybe_dcp_seed_context(
++            "q",
++            code_search_fn=_boom,
++            base_ctx="BASE",
++            prior_decisions_fn=_boom,
++            telemetry_out=tele_off,
++        )
++        assert out_off == "BASE"
++        assert tele_off == {}
++
++        # Case 2: dcp_pre_assembly ON, dcp_colbert_prior_decisions OFF -> byte-identical to code-only
++        monkeypatch.setattr(
++            "src.features.features",
++            lambda: SimpleNamespace(dcp_pre_assembly=True, dcp_colbert_prior_decisions=False),
++        )
++        tele_code_only: dict = {}
++        out_code_only = CD._maybe_dcp_seed_context(
++            "a",
++            code_search_fn=lambda q, limit=20: [{"path": "a.py", "score": 0.9}],
++            base_ctx="BASE",
++            prior_decisions_fn=_boom,
++            telemetry_out=tele_code_only,
++        )
++        assert "X = 1" in out_code_only
++        assert "[DCP prior decisions]" not in out_code_only
++        assert tele_code_only == {}
++
++    def test_prior_decisions_injected_and_telemetry_emitted(self, monkeypatch, tmp_path):
++        (tmp_path / "mod.py").write_text("def fn():\n    return 42\n")
++        monkeypatch.setenv("ORCHESTRATOR_EDIT_ROOT", str(tmp_path))
++        monkeypatch.setattr(
++            "src.features.features",
++            lambda: SimpleNamespace(dcp_pre_assembly=True, dcp_colbert_prior_decisions=True),
++        )
++
++        def fake_kb(q: str, top_k: int):
++            return [
++                {
++                    "file": "handoffs/active/context-and-token-economy.md",
++                    "heading_path": ["Track", "TOC-CMP-13"],
++                    "snippet": "Prior decision: keep budget-bounded pre-assembly.<|im_end|>",
++                    "score": 0.92,
++                }
++            ]
++
++        tele: dict = {}
++        out = CD._maybe_dcp_seed_context(
++            "mod",
++            code_search_fn=lambda q, limit=20: [{"path": "mod.py", "score": 0.95}],
++            base_ctx="BASE",
++            budget=2000,
++            prior_decisions_fn=fake_kb,
++            prior_decisions_budget=400,
++            telemetry_out=tele,
++        )
++        assert "def fn():" in out
++        assert "[DCP prior decisions]" in out
++        assert "Prior decision: keep budget-bounded pre-assembly." in out
++        assert "<|im_end|>" not in out  # CT-12.3c neutralised
++        assert tele["prior_decisions_source"] == SourceKind.COLBERT_KB
++        assert tele["prior_decisions_count"] == 1
++        assert tele["prior_decisions_tokens"] > 0
++        assert tele["prior_decisions_ms"] >= 0.0
++        assert tele["prior_decisions_status"] == "ok"
++
++    def test_budget_enforcement_respects_dcp_packer_and_never_bloats(self, monkeypatch, tmp_path):
++        (tmp_path / "big.py").write_text("Y = 1\n" * 200)
++        monkeypatch.setenv("ORCHESTRATOR_EDIT_ROOT", str(tmp_path))
++        monkeypatch.setattr(
++            "src.features.features",
++            lambda: SimpleNamespace(dcp_pre_assembly=True, dcp_colbert_prior_decisions=True),
++        )
++
++        # Oversized hit exceeds prior_decisions_budget -> excluded by pack_to_budget
++        oversized = [
++            PriorDecisionHit(
++                doc_id="docs/large.md",
++                title="Large",
++                snippet="word " * 500,
++                score=0.9,
++            )
++        ]
++        bundle, rendered = pack_prior_decisions(oversized, budget=100)
++        assert bundle.total_tokens() == 0
++        assert bundle.included() == []
++        assert rendered == ""
++
++        # Mixed hits: first fits, second fits or gets excluded, total strictly <= budget
++        res = assemble_prior_decisions_context(
++            "query",
++            budget=120,
++            kb_query_fn=lambda q, k: [
++                {"file": "d1.md", "snippet": "short decision one", "score": 0.9},
++                {"file": "d2.md", "snippet": "x " * 400, "score": 0.8},
++            ],
++        )
++        assert res.count == 1
++        assert res.tokens <= 120
++        assert res.status == "ok"
++
++        # When total DCP budget is tight (e.g. 150 tokens), code + prior decisions stay <= budget
++        tele: dict = {}
++        seed = CD._maybe_dcp_seed_context(
++            "big",
++            code_search_fn=lambda q, limit=20: [{"path": "big.py", "score": 0.9}],
++            base_ctx="",
++            budget=150,
++            prior_decisions_fn=lambda q, k: [
++                {"file": "d1.md", "snippet": "small prior decision", "score": 0.9},
++            ],
++            prior_decisions_budget=100,
++            telemetry_out=tele,
++        )
++        assert tele["prior_decisions_tokens"] <= 100
++        assert conservative_char_estimator(seed) <= 200  # header + bounded seed
++
++    def test_timeout_and_unavailable_fail_closed(self, monkeypatch, tmp_path):
++        (tmp_path / "mod.py").write_text("Z = 3\n")
++        monkeypatch.setenv("ORCHESTRATOR_EDIT_ROOT", str(tmp_path))
++        monkeypatch.setattr(
++            "src.features.features",
++            lambda: SimpleNamespace(dcp_pre_assembly=True, dcp_colbert_prior_decisions=True),
++        )
++
++        # 1. Timeout must fail closed promptly without raising
++        def _slow_kb(q: str, k: int):
++            time.sleep(0.5)
++            return [{"file": "late.md", "snippet": "too late", "score": 1.0}]
++
++        tele_timeout: dict = {}
++        t0 = time.perf_counter()
++        out_timeout = CD._maybe_dcp_seed_context(
++            "mod",
++            code_search_fn=lambda q, limit=20: [{"path": "mod.py", "score": 0.9}],
++            base_ctx="BASE",
++            prior_decisions_fn=_slow_kb,
++            prior_decisions_timeout_ms=30.0,
++            telemetry_out=tele_timeout,
++        )
++        elapsed = time.perf_counter() - t0
++        assert elapsed < 0.35
++        assert "Z = 3" in out_timeout
++        assert "[DCP prior decisions]" not in out_timeout
++        assert tele_timeout["prior_decisions_status"] == "timeout"
++        assert tele_timeout["prior_decisions_count"] == 0
++        assert tele_timeout["prior_decisions_tokens"] == 0
++
++        # 2. Unavailable KB server (ConnectionError) fails closed
++        def _down_kb(q: str, k: int):
++            raise ConnectionError("nextplaid-docs :8089 down")
++
++        tele_down: dict = {}
++        out_down = CD._maybe_dcp_seed_context(
++            "mod",
++            code_search_fn=lambda q, limit=20: [{"path": "mod.py", "score": 0.9}],
++            base_ctx="BASE",
++            prior_decisions_fn=_down_kb,
++            telemetry_out=tele_down,
++        )
++        assert "Z = 3" in out_down
++        assert "[DCP prior decisions]" not in out_down
++        assert tele_down["prior_decisions_status"] == "unavailable"
++        assert tele_down["prior_decisions_count"] == 0
++
++        # 3. Unexpected exception fails closed
++        hits, status, _ms = retrieve_colbert_prior_decisions(
++            "q", kb_query_fn=lambda q, k: (_ for _ in ()).throw(RuntimeError("boom"))
++        )
++        assert hits == []
++        assert status == "error"
++
++    def test_delegation_diagnostics_surfaces_telemetry_only_when_present(self):
++        diag_off = _delegation_diagnostics("architect_general", ["architect_general"], [], {})
++        assert "prior_decisions_source" not in diag_off
++
++        diag_on = _delegation_diagnostics(
++            "architect_general",
++            ["architect_general"],
++            [],
++            {
++                "dcp_prior_decisions": {
++                    "prior_decisions_source": "colbert_kb",
++                    "prior_decisions_count": 2,
++                    "prior_decisions_tokens": 140,
++                    "prior_decisions_ms": 12.5,
++                    "prior_decisions_status": "ok",
++                }
++            },
++        )
++        assert diag_on["prior_decisions_source"] == "colbert_kb"
++        assert diag_on["prior_decisions_count"] == 2
++        assert diag_on["prior_decisions_tokens"] == 140
++        assert diag_on["prior_decisions_ms"] == 12.5
++        assert diag_on["prior_decisions_status"] == "ok"

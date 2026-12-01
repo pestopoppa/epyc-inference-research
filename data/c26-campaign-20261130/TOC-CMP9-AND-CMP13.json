@@ -1,0 +1,111 @@
+{
+  "branch": "feat/dec01-toc-cmp9-cmp13",
+  "commit_sha": "4693fac175e0671038056561f3054f7465551d09",
+  "feature_flags": [
+    {
+      "default_prod": false,
+      "default_test": false,
+      "depends_on": [],
+      "env_var": "ORCHESTRATOR_EV_DEPTH_ESCALATION_GATE",
+      "name": "ev_depth_escalation_gate",
+      "task_id": "TOC-CMP-9"
+    },
+    {
+      "default_prod": false,
+      "default_test": false,
+      "depends_on": [
+        "dcp_pre_assembly"
+      ],
+      "env_var": "ORCHESTRATOR_DCP_COLBERT_PRIOR_DECISIONS",
+      "name": "dcp_colbert_prior_decisions",
+      "task_id": "TOC-CMP-13"
+    }
+  ],
+  "handoff": "handoffs/active/context-and-token-economy.md",
+  "items": {
+    "TOC-CMP-13": {
+      "handoff_line": 107,
+      "module": "src/context_discovery.py",
+      "requires_flag": "dcp_pre_assembly",
+      "sub_flag": "dcp_colbert_prior_decisions",
+      "telemetry_fields": [
+        "prior_decisions_source",
+        "prior_decisions_count",
+        "prior_decisions_tokens",
+        "prior_decisions_ms",
+        "prior_decisions_status"
+      ]
+    },
+    "TOC-CMP-9": {
+      "contract": "docs/design/conditional-depth-gate-contract.md",
+      "flag": "ev_depth_escalation_gate",
+      "handoff_lines": "180-181",
+      "hook_sites": [
+        "src/graph/decision_gates.py::_should_escalate",
+        "src/graph/decision_gates.py::_admit_early_abort_escalation"
+      ],
+      "module": "src/graph/depth_escalation_gate.py"
+    }
+  },
+  "orchestrator_base_head": "a214650a",
+  "patch_path": "data/c26-campaign-20261130/orch_dec01_toc_cmp9_cmp13.patch",
+  "patch_sha256": "bf7be0fea291974c237e9e694dd85b14d679b1efd38bc687705937e483e3fef0",
+  "schema": "epyc.orchestrator.task_receipt.v1",
+  "task_ids": [
+    "TOC-CMP-9",
+    "TOC-CMP-13"
+  ],
+  "touched_files": [
+    {
+      "path": "epyc-orchestrator/orchestration/runtime_flags.spec.yaml",
+      "sha256": "bf64ca6fb6817b8e4858134b02b2339ee8161d1f8ebfc16ec112ea234d414592"
+    },
+    {
+      "path": "epyc-orchestrator/src/features.py",
+      "sha256": "bbcc9ff685110c9162860f41ef45282623e742f32921022aabdda007cb9cbea3"
+    },
+    {
+      "path": "epyc-orchestrator/src/graph/depth_escalation_gate.py",
+      "sha256": "b7dcfeaab0ae0c5a70472af66e0bb417bb46aa5d7df46e0eb058c4d06ef6cbe6"
+    },
+    {
+      "path": "epyc-orchestrator/src/graph/decision_gates.py",
+      "sha256": "8d69207e8a0ef75162dabcafabe094fb30d0d1a95255888f024348f6c5b6b80c"
+    },
+    {
+      "path": "epyc-orchestrator/src/context_assembly.py",
+      "sha256": "307fb2426e41e9a36783e8d8325a1bcaa4d34a7d003b6cec15ed4e82685753fa"
+    },
+    {
+      "path": "epyc-orchestrator/src/context_discovery.py",
+      "sha256": "d3cc4740325a1bcaa4d34a7d003b6cec15ed4e82685753fa3560c17852332086"
+    },
+    {
+      "path": "epyc-orchestrator/src/api/routes/chat_delegation.py",
+      "sha256": "e46beee43f8cb0e6b068e67a72a02a92f64483c4becd3b8d42ab29753f16fbf0"
+    },
+    {
+      "path": "epyc-orchestrator/src/api/routes/chat_pipeline/delegation_stage.py",
+      "sha256": "4242c1764206933050acb050b699e4e7e618f28573aae458e019db772a8223c1"
+    },
+    {
+      "path": "epyc-orchestrator/tests/unit/test_toc_cmp9_and_cmp13.py",
+      "sha256": "4681e454542b8b0af2c0c90258af623d1e6d6b4fd0dce3593b3a15da958883f2"
+    }
+  ],
+  "verification": {
+    "new_unit_test_file": "tests/unit/test_toc_cmp9_and_cmp13.py",
+    "new_unit_tests_passed": 47,
+    "pytest_compatible_suites_failed": 0,
+    "pytest_compatible_suites_passed": 435,
+    "pytest_compatible_suites_skipped": 1,
+    "pytest_sync_graph_deselected_asyncio": 16,
+    "pytest_sync_graph_failed": 0,
+    "pytest_sync_graph_passed": 139,
+    "pytest_total_passed": 574,
+    "ruff_exit_code": 0,
+    "runtime_flags_drift_coverage_gaps": 0
+  },
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-toc-cmp9-cmp13-20261201",
+  "zero_inference": true
+}
