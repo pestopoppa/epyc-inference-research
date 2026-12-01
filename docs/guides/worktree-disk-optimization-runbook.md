@@ -78,9 +78,22 @@ python3 /workspace/repos/epyc-inference-research/scripts/utils/create_lean_workt
 
 Because `/dev/md127` is `ext4`, `FICLONE` fails with `EOPNOTSUPP`. Placing a **sparse loopback XFS image** (`reflink=1`) at `/mnt/raid0/llm/worktrees-xfs.img` and mounting it at `/mnt/raid0/llm/worktrees-cow` gives `89–96%` CoW deduplication **without repartitioning `/dev/md127`**. Both the **seed clone** (`seeds/`) and **linked worktrees** (`worktrees/`) **must reside inside `/mnt/raid0/llm/worktrees-cow`** so `FICLONE` never hits `EXDEV`.
 
-### 3.1 One-Time Host Root Setup (Copy-Paste)
+### 3.1 One-Time Host Root Setup & Container Mount Sequence (Copy-Paste)
+
+> **Container bind-propagation note (verified on `epyc-root`):** On the host, `/mnt/raid0` (`/dev/md127`, `ext4`) is `shared:124` and `/mnt/raid0/llm` is a subdirectory (not a mountpoint), while Docker mounts `/mnt/raid0/llm -> /mnt/raid0/llm` into the `epyc-root` container with `prop=rprivate`. Therefore:
+> 1. **Activate the host XFS loop mount FIRST** (Steps 1–5 below). Do **not** bind an empty directory before the XFS mount is active, and do not rely on `docker restart` (propagation is fixed at container creation).
+> 2. **Add the dedicated child bind** to `/mnt/raid0/llm/epyc-root/.devcontainer/devcontainer.json` (`mounts` array):
+>    ```json
+>    "source=/mnt/raid0/llm,target=/mnt/raid0/llm,type=bind",
+>    "source=/mnt/raid0/llm/worktrees-cow,target=/mnt/raid0/llm/worktrees-cow,type=bind",
+>    ```
+>    *(Tighter and preferred over changing `/mnt/raid0/llm` to `bind-propagation=rshared`.)*
+> 3. **Recreate the `epyc-root` container** (at a clean checkpoint when no live GPU/CPU jobs are running) and verify `FSTYPE=xfs` inside the container via `findmnt -T`.
 
 ```bash
+# 0. Verify host filesystem & propagation (-T queries the containing mountpoint)
+findmnt -T /mnt/raid0/llm -o TARGET,SOURCE,FSTYPE,PROPAGATION
+
 # 1. Install XFS tools (and git-coworktree if packaged / via cargo)
 sudo apt-get update && sudo apt-get install -y xfsprogs
 
@@ -90,10 +103,16 @@ sudo truncate -s 200G /mnt/raid0/llm/worktrees-xfs.img
 # 3. Format with XFS reflink=1 and CRC metadata
 sudo mkfs.xfs -m reflink=1,crc=1 /mnt/raid0/llm/worktrees-xfs.img
 
-# 4. Mount with loop,noatime and hand ownership to node:node
+# 4. Mount with loop,noatime and hand ownership to uid/gid 1000:1000 (node:node)
 sudo mkdir -p /mnt/raid0/llm/worktrees-cow
 sudo mount -o loop,noatime /mnt/raid0/llm/worktrees-xfs.img /mnt/raid0/llm/worktrees-cow
-sudo chown -R node:node /mnt/raid0/llm/worktrees-cow
+sudo chown -R 1000:1000 /mnt/raid0/llm/worktrees-cow
+
+# 5. Persist across reboots (/etc/fstab or systemd mount unit below), then add the dedicated
+#    child bind in .devcontainer/devcontainer.json and RECREATE the epyc-root container.
+# 6. Verify XFS visibility inside the recreated container:
+#    docker exec epyc-root findmnt -T /mnt/raid0/llm/worktrees-cow -o TARGET,SOURCE,FSTYPE,PROPAGATION
+#    # expect FSTYPE=xfs
 ```
 
 ### 3.2 Persist Across Reboots (`/etc/fstab` or `systemd` Mount Unit)
