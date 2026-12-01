@@ -416,47 +416,47 @@ def test_real_main_consumes_lifecycle_across_failures_and_artifact_write():
     assert artifact_writes[0].lineno < success_closes[0].lineno
 
 
-def test_accumulator_projection_is_validity_gated_and_recovery_refuses_startup():
+def _project_accumulator(monkeypatch, validity):
+    """Call the real run._accumulator_state with fakes; no source reading."""
+    from types import SimpleNamespace
+    from . import accumulate, run
+    monkeypatch.setattr(accumulate, "effective_measurement_validity", lambda bundle, store: validity)
+    monkeypatch.setattr(accumulate, "gate_trigger", lambda *a, **k: None)
+    monkeypatch.setattr(run, "_floor_registry_receipt", lambda: {})
+    bundle = SimpleNamespace(compounded_bench_pct=2.12345, keeps=["a"], tip="t",
+                             keeps_since_serving_gate=1)
+    policy = SimpleNamespace(fire_threshold_pct=lambda floor: 4.0, fire_multiple=2,
+                             every_keeps=8)
+    return run._accumulator_state(
+        lambda: "recipe", lambda: 1.0, policy, (bundle,), SimpleNamespace(store=Path(".")),
+        ["cor"], lambda: None, lambda: None, lambda: "pct", [None])
+
+
+def test_accumulator_projection_is_validity_gated(monkeypatch):
+    from . import accumulate
+    current = _project_accumulator(monkeypatch, accumulate.MEASUREMENT_CURRENT)
+    assert current["measurement_validity"] == accumulate.MEASUREMENT_CURRENT
+    assert current["compounded_bench_pct"] == 2.123
+    assert current["historical_compounded_bench_pct"] is None
+    assert current["progress_fraction"] == round(2.123 / 4.0, 4)
+    stale = _project_accumulator(monkeypatch, "stale")
+    assert stale["measurement_validity"] == "stale"
+    assert stale["compounded_bench_pct"] is None
+    assert stale["historical_compounded_bench_pct"] == 2.123
+    assert stale["progress_fraction"] is None
+
+
+def test_accumulator_state_none_without_serving_tier():
+    from . import run
+    assert run._accumulator_state(lambda: None, None, None, None, None, None,
+                                  None, None, None, None) is None
+
+
+def test_bundle_recovery_refuses_startup():
     source = (Path(__file__).resolve().parent / "run.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
     main = next(node for node in tree.body
                 if isinstance(node, ast.FunctionDef) and node.name == "_main")
-    accumulator = next(node for node in ast.walk(main)
-                       if isinstance(node, ast.FunctionDef)
-                       and node.name == "accumulator_state")
-    projection = next(node.value for node in ast.walk(accumulator)
-                      if isinstance(node, ast.Return)
-                      and isinstance(node.value, ast.Dict))
-    projected = {key.value: value for key, value in zip(projection.keys, projection.values)
-                 if isinstance(key, ast.Constant) and isinstance(key.value, str)}
-
-    assert isinstance(projected["measurement_validity"], ast.Name)
-    assert projected["measurement_validity"].id == "validity"
-    current_gain = projected["compounded_bench_pct"]
-    historical_gain = projected["historical_compounded_bench_pct"]
-    assert isinstance(current_gain, ast.Name) and current_gain.id == "comp"
-    assert isinstance(historical_gain, ast.Name) and historical_gain.id == "historical_comp"
-    assignments = {target.id: node.value for node in ast.walk(accumulator)
-                   if isinstance(node, ast.Assign)
-                   for target in node.targets if isinstance(target, ast.Name)}
-    assert isinstance(assignments["validity"], ast.Call)
-    assert _ast_name(assignments["validity"].func) == "accumulate.effective_measurement_validity"
-    validity_gate = assignments["measurement_current"]
-    assert isinstance(validity_gate, ast.Compare)
-    assert isinstance(validity_gate.left, ast.Name) and validity_gate.left.id == "validity"
-    assert _ast_name(validity_gate.comparators[0]) == "accumulate.MEASUREMENT_CURRENT"
-    assert isinstance(validity_gate.ops[0], ast.Eq)
-    current_gain = assignments[current_gain.id]
-    historical_gain = assignments[historical_gain.id]
-    assert isinstance(current_gain, ast.IfExp)
-    assert _ast_name(current_gain.test) == "measurement_current"
-    assert isinstance(current_gain.orelse, ast.Constant) and current_gain.orelse.value is None
-    assert isinstance(historical_gain, ast.IfExp)
-    assert _ast_name(historical_gain.test) == "measurement_current"
-    assert isinstance(historical_gain.body, ast.Constant) and historical_gain.body.value is None
-    assert isinstance(historical_gain.orelse, ast.Call)
-    assert _ast_name(historical_gain.orelse.func) == "round"
-
     recovery = [node for node in ast.walk(main) if isinstance(node, ast.Try)
                 and any(_ast_name(call.func) == "accumulate.load_bundle"
                         for call in _calls(node))

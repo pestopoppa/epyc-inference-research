@@ -41,6 +41,8 @@ import os
 from pathlib import Path
 import stat
 import subprocess
+
+from . import gitutil
 import sys
 
 #: THE single champion branch, as of the 2026-08-31 reconciliation. This name changes
@@ -73,8 +75,7 @@ class StartupRefused(SystemExit):
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(repo), *args],
-                          capture_output=True, text=True, timeout=600)
+    return gitutil.git(repo, *args, check=False)
 
 
 def verify_worktree(worktree: Path, branch: str) -> str:

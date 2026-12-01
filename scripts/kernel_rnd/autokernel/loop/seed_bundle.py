@@ -32,6 +32,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+from . import gitutil
 from . import accumulate, bench, instruments, pool, serving, status
 
 
@@ -46,8 +47,10 @@ def measure(cor_build: Path, tip_build: Path, model: Path, *, pairs: int,
 
 
 def _git(worktree: Path, *args: str) -> str:
-    return subprocess.run(["git", "-C", str(worktree), *args],
-                          capture_output=True, text=True, check=True).stdout.strip()
+    try:
+        return gitutil.git_out(worktree, *args)
+    except RuntimeError as exc:
+        raise subprocess.CalledProcessError(1, ["git", *args], stderr=str(exc)) from exc
 
 
 def is_ancestor(worktree: Path, ancestor: str, descendant: str) -> bool:

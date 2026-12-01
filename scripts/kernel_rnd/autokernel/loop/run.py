@@ -100,6 +100,7 @@ from . import (accumulate, actors, anchor, archive, bench, champion, claim, gate
                dispatch_guard, heartbeat, hotspots, loop, serving, serving_beliefs,
                integrity, heldout_serving, lineage_beliefs, lineage_capture, pool, production, status, surface_fold,
                surface_validation)
+from . import gitutil
 from . import exact_lane, hip_launch_proof, keep_timing, variance_keep
 from . import floor_selfcheck
 from . import tail_timing
@@ -2254,8 +2255,7 @@ def refuse_uncalibrated_keep(surface: str, calibrated: bool, comparison) -> None
 
 
 def _git(repo: Path, *args: str) -> str:
-    return subprocess.run(["git", "-C", str(repo), *args],
-                          capture_output=True, text=True, timeout=600).stdout.strip()
+    return gitutil.git_out(repo, *args, check=False)
 
 
 def _write_custody_record(store: Path, kind: str, row: dict) -> Path:
