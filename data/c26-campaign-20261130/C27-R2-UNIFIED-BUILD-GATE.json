@@ -1,0 +1,401 @@
+{
+  "schema": "epyc.c27_r2_unified_build_gate.v1",
+  "candidate": "C27-r2-20261201-unified",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T04:27:30Z",
+  "verdict": "PASS",
+  "execution_constraints": {
+    "cpu_pinning": "taskset -c 16-23",
+    "build_jobs": 8,
+    "gpu_execution": false,
+    "hip_compile_only": true,
+    "frozen_v10_untouched": true,
+    "handoffs_sha256sums_coordination_untouched": true,
+    "one_feature_per_commit_rule": "V6R-4b / OP-58 preserved (7 cherry-picked commits since C26, 2 new atop C27 a57f61826, zero squashing)"
+  },
+  "git_integration": {
+    "branch": "llama.cpp-experimental-c24-tier1-20261129",
+    "c26_anchor_commit": "ce91b69d29330832656eed11601d61fab54f571a",
+    "c27_base_commit": "a57f61826c9dae56789ac5e6e1e61dc259191331",
+    "c27_base_short_commit": "a57f61826",
+    "head_commit": "16ba80e29e7f9c2298c3d1125436f425940a94ea",
+    "head_short_commit": "16ba80e29",
+    "llama_build_number": 10824,
+    "newly_folded_commits_atop_c27": [
+      {
+        "order": 6,
+        "feature_id": "KPF-RESTORE-RECOVERY",
+        "source_branch": "c27-kpf-restore-recovery",
+        "original_sha": "9b661b59b249151524c3983b7d938bdfca687eb4",
+        "original_short_sha": "9b661b59b",
+        "new_sha": "8483823181673944877e5e59e0c80e79c6c140a7",
+        "new_short_sha": "848382318",
+        "subject": "fix(state): destination-only error recovery and explicit commit/discard for device checkpoints (KPF-RESTORE-RECOVERY)",
+        "clean_cherry_pick": true
+      },
+      {
+        "order": 7,
+        "feature_id": "C27-INKLING2-LOOP",
+        "source_branch": "c27-inkling2-loop",
+        "original_sha": "3fc357e07dc07911d71b145271a91b6375d169d7",
+        "original_short_sha": "3fc357e07",
+        "new_sha": "16ba80e29e7f9c2298c3d1125436f425940a94ea",
+        "new_short_sha": "16ba80e29",
+        "subject": "inkling2: add inkling2_loop loader, looped-core graph, #32704 scale hook & #32752 chunked mask",
+        "clean_cherry_pick": true
+      }
+    ],
+    "prior_c27_commits_preserved": [
+      "435c582ac ggml-hip: C26 Arm 1 fused 10-op GDN decode/verify sub-layer (GGML_HIP_GDN_SUBLAYER=1)",
+      "1c50f1899 perplexity: add optional per-token --kld-mask for masked KLD/EAR (NARIQ-KLD-MASK-1)",
+      "d320dc1a6 fix(qwen35): latch final Euler loop pass in t_layer_inp (C26-ABI-BUG-1)",
+      "0696fe0b1 fix(memory): enforce sequential equal split in hybrid-iswa when n_rs_seq > 0 (C26-ABI-BUG-2)",
+      "a57f61826 fix(speculative): route HC target n_layer DFlash tap to t_layer_inp (C26-ABI-BUG-3)"
+    ]
+  },
+  "kernel_store": {
+    "cpu": {
+      "root": "/mnt/raid0/llm/kernels/builds/cpu-20261201-16ba80e29-c27r2",
+      "bin_dir": "/mnt/raid0/llm/kernels/builds/cpu-20261201-16ba80e29-c27r2/bin",
+      "build_identity": "/mnt/raid0/llm/kernels/builds/cpu-20261201-16ba80e29-c27r2/BUILD-IDENTITY.json",
+      "sha256sums_path": "/mnt/raid0/llm/kernels/builds/cpu-20261201-16ba80e29-c27r2/SHA256SUMS",
+      "sha256sums_sha256": "0fe110390b9296cc49e9a4ec23fc74b1ef7fdb6602a868259eb918b87ef1445d",
+      "staged_regular_files": 37,
+      "cmake_parity_vs_c27": "0-line CMakeCache option diff against cpu-20261201-a57f61826-c27",
+      "key_artifact_sha256": {
+        "libggml-base.so.0.16.0": "7a930b2bcaa117582bed789f0dcc3a17309ac67a1518fc8e0d7a4b3f0a935e6a",
+        "libggml-cpu.so.0.16.0": "b04a90c00255e9abcc8667cbb0788b0bea209762819569b5cee37e3b36903516",
+        "libggml.so.0.16.0": "9e0462c4ab280992163ca585af2ea3476f79d457b134a6b4212268f13d62e7e9",
+        "libllama.so.0.0.10824": "9b36af79080040be83a87bc4a289d61441f7fb6e98498db78583d5f43bc0b277",
+        "libllama-common.so.0.0.10824": "631b7f9178bd3eb84f765088d4bbf086f6e161fdb05990e6d9c1253258b4af4b",
+        "libllama-perplexity-impl.so": "6702c3c3d561a7c150360e1ab3cbe426cdb19850df0a80b5e59107e6e31049f6",
+        "llama-server": "da8877bd9e7a72496807c48938809929325e02ae147e067f25653f31c1b4bc00",
+        "llama-bench": "c405442363cb5e182fa88939f378e07612bc215b84dd67e4eeb728ecd9b9753d",
+        "llama-perplexity": "c3be12ac6e4a424f5325e03c3e4dec78573ef92f1cd14cc2b5e8f0266847a7d2",
+        "llama-completion": "fb262ce02ab9867cd9f18dbc352c4fc3a52dd4ff8a7f8c002fa36408fd62e2f6",
+        "llama-quantize": "9a23d3d441851cb501b75cfbff8866cb7a21162077b367cfdce0dc08bb467fbc",
+        "test-inkling2-schema": "7a17f6a73369cf1c938cadfe031da7fb3c86ea7600500118cda8fe3c852cdc8f",
+        "test-kpf-restore-recovery": "5d1a9d7a76ba37962e6e4d6d9144dedca223baf6e572fd84538e0bdf5fb5c0cb",
+        "test-llama-archs": "34a22c1fc8c49b55dc1067029855b1980c473de1b1631c60a8da8bce8fed60fb"
+      }
+    },
+    "gpu": {
+      "root": "/mnt/raid0/llm/kernels/builds/gpu-20261201-16ba80e29-c27r2",
+      "bin_dir": "/mnt/raid0/llm/kernels/builds/gpu-20261201-16ba80e29-c27r2/bin",
+      "build_identity": "/mnt/raid0/llm/kernels/builds/gpu-20261201-16ba80e29-c27r2/BUILD-IDENTITY.json",
+      "sha256sums_path": "/mnt/raid0/llm/kernels/builds/gpu-20261201-16ba80e29-c27r2/SHA256SUMS",
+      "sha256sums_sha256": "bc5b2004015f1f86d574849e1757c1d7b7a11288efbeb5f3801e28f0977ff901",
+      "resources_json_path": "/mnt/raid0/llm/kernels/builds/gpu-20261201-16ba80e29-c27r2/resources.json",
+      "resources_json_sha256": "f38de81cc3eecb354506ff9a18ff717df0192d1f017787defe162fa906d78158",
+      "target_arch": "gfx90a",
+      "staged_regular_files": 25,
+      "cmake_parity_vs_c27": "0-line CMakeCache option diff against gpu-20261201-a57f61826-c27",
+      "key_artifact_sha256": {
+        "libggml-base.so.0.16.0": "5a7172799558a1b24065e7c31b0b7aa0ba3aaf09cb629e9677d2992e2fdc830e",
+        "libggml-cpu.so.0.16.0": "309274e63484db2017cad2cbe1311a0dde4b0c15c3eb8a400e6ee7aadd61e669",
+        "libggml-hip.so.0.16.0": "68af45fb06ab0a446b360fb54abfb21e278fcd8337ecfcbd22967ecaf9096579",
+        "libggml.so.0.16.0": "0cb1742381d4db1b7447ca5384d0bdf7fc1638d1ed705813342350805a0d80d6",
+        "libllama.so.0.0.10824": "dcb6277d8cc81d3845c76cc45b64b658c5e9d27d8f81ffd85210dee8a9edd0be",
+        "libllama-common.so.0.0.10824": "3f1c46723c2ebc82521c20ee91fba8d741ab28dc52f7312ba2e11cda4643ef55",
+        "libllama-perplexity-impl.so": "e0c151030094326d57fde6dee83fb49dc7cdf675286ee2dc4311fbde04f864a1",
+        "llama-server": "c1219235e54020c1e411e593d088818ad827550508bf2b2e78062cf6253f1d57",
+        "llama-bench": "37432648ca911b6a312f52d1fa67aff836a00a5c3e620e1bddf661d01eab4396",
+        "llama-perplexity": "2480121fda299cac124c552be6551c46e9f1c4d1641063b3a6ee327a775ce149",
+        "llama-quantize": "5acd1101034a5c10fcc0851ec1f5cd0d832b81308370466f136682b42bab871c",
+        "test-backend-ops": "3638499be394a2b837a31b8f1a252397297c63510f16b3ddafa4911e475596a5",
+        "test_gdn_sublayer_parity": "f26d7651d4571e5f6295e93e02af7d5b332a72b05007b5128a973eadf05a1f31"
+      }
+    }
+  },
+  "content_freshness_proofs": {
+    "status": "PASS",
+    "cpu": {
+      "libggml_base_embedded_sha": "16ba80e29",
+      "libllama_common_embedded_sha": "16ba80e29",
+      "llama_server_version_line": "version: 10824 (16ba80e29)",
+      "kld_mask_in_llama_perplexity_help": "--kld-mask, --kl-divergence-mask FNAME"
+    },
+    "gpu": {
+      "libggml_base_embedded_sha": "16ba80e29",
+      "libllama_common_embedded_sha": "16ba80e29",
+      "libllama_inkling2_loop_symbols": [
+        "_ZTV25llama_model_inkling2_loop",
+        "_ZNK25llama_model_inkling2_loop12n_layer_physEv",
+        "_ZN25llama_model_inkling2_loop5graphD2Ev"
+      ],
+      "libllama_kpf_recovery_symbols": [
+        "_ZN13llama_context18state_seq_set_dataEiPKhmj",
+        "device memory buffer mismatch",
+        "unexpectedly reached end of buffer"
+      ],
+      "libggml_hip_gdn_sublayer_symbols": [
+        "GGML_HIP_GDN_SUBLAYER",
+        "GGML_HIP_GDN_SUBLAYER_CTAS",
+        "GGML_HIP_GDN_SUBLAYER_DEBUG"
+      ],
+      "llama_server_runpath": "$ORIGIN:/opt/rocm/lib",
+      "gpu_execution_performed": false
+    }
+  },
+  "verify_ggml_linkage": {
+    "script": "/workspace/repos/epyc-inference-research/scripts/utils/verify_ggml_linkage.sh",
+    "status": "PASS",
+    "cpu": {
+      "expect_dir": "/mnt/raid0/llm/kernels/builds/cpu-20261201-16ba80e29-c27r2/bin",
+      "exit_code": 0,
+      "checked_count": 18,
+      "passed_count": 18,
+      "binaries": [
+        "llama-server",
+        "llama-bench",
+        "llama-perplexity",
+        "llama-quantize",
+        "llama-cli",
+        "llama-completion",
+        "llama-imatrix",
+        "llama-batched-bench",
+        "llama-tokenize",
+        "test-backend-ops",
+        "test-inkling2-schema",
+        "test-kpf-restore-recovery",
+        "test-kld-mask",
+        "test-gdn-sublayer-plan",
+        "test-hybrid-iswa-rs-split",
+        "test-qwen35-euler-layer-inp",
+        "test-dflash-hc-last-layer",
+        "test-llama-archs"
+      ]
+    },
+    "gpu": {
+      "expect_dir": "/mnt/raid0/llm/kernels/builds/gpu-20261201-16ba80e29-c27r2/bin",
+      "exit_code": 0,
+      "checked_count": 11,
+      "passed_count": 11,
+      "binaries": [
+        "llama-server",
+        "llama-bench",
+        "llama-perplexity",
+        "llama-quantize",
+        "llama-cli",
+        "llama-completion",
+        "llama-imatrix",
+        "llama-batched-bench",
+        "llama-tokenize",
+        "test-backend-ops",
+        "test_gdn_sublayer_parity"
+      ]
+    }
+  },
+  "hip_static_resource_gate": {
+    "script": "/workspace/repos/epyc-inference-research/scripts/utils/check_hip_kernel_resources.py",
+    "target": "hipv4-amdgcn-amd-amdhsa--gfx90a",
+    "baseline_resources_json": "/mnt/raid0/llm/kernels/builds/gpu-20261201-a57f61826-c27/resources.json",
+    "candidate_library": "/mnt/raid0/llm/kernels/builds/gpu-20261201-16ba80e29-c27r2/bin/libggml-hip.so",
+    "candidate_resources_json": "/mnt/raid0/llm/kernels/builds/gpu-20261201-16ba80e29-c27r2/resources.json",
+    "exit_code": 0,
+    "status": "PASS",
+    "summary": {
+      "total_kernels": 6489,
+      "raw_kernel_entries": 7540,
+      "matched_count": 6489,
+      "baseline_count": 6489,
+      "candidate_count": 6489,
+      "new_kernels_count": 0,
+      "removed_kernels_count": 0,
+      "violations_count": 0,
+      "improvements_count": 0,
+      "new_vgpr_spills": 0,
+      "new_sgpr_spills": 0,
+      "new_scratch_kernels": 0,
+      "nonzero_agpr": 665,
+      "nonzero_scratch": 2333,
+      "nonzero_vgpr_spill": 179,
+      "nonzero_sgpr_spill": 839,
+      "dynamic_stack": 0,
+      "max_total_vgpr": 512,
+      "max_scratch_size": 5600,
+      "max_lds_bytes": 65536,
+      "min_waves_per_simd_gfx90a": 1
+    }
+  },
+  "cpu_unit_tests": {
+    "status": "PASS",
+    "cpu_pinning": "taskset -c 16-23",
+    "parallel_jobs": 4,
+    "passed": 14,
+    "failed": 0,
+    "total": 14,
+    "wall_sec": 4.75,
+    "kpf_restore_recovery_cases": {
+      "total_cases": 78,
+      "passed_cases": 78,
+      "failed_cases": 0,
+      "valid_count": 13,
+      "failure_cases_tested": 65,
+      "failed_destination_removed": true,
+      "survivor_hash_equal": true,
+      "deferred_writes_after_failure": 0
+    },
+    "inkling2_schema_suites": {
+      "passed": 6,
+      "failed": 0,
+      "suites": [
+        "test_reject_pr32187_schema",
+        "test_log_scale_floor_guard",
+        "test_quant_f32_exclusions",
+        "test_swa_wrap_pos_gather_sizing",
+        "test_inkling2_loop_schema_and_scales",
+        "test_inkling2_loop_decode_and_chunked_mask"
+      ]
+    },
+    "tests": [
+      { "name": "test-dflash-dev-select", "status": "PASSED", "sec": 0.30 },
+      { "name": "test-dflash-hc-last-layer", "status": "PASSED", "sec": 0.14 },
+      { "name": "test-inkling2-schema", "status": "PASSED", "sec": 0.51 },
+      { "name": "test-kld-mask", "status": "PASSED", "sec": 0.01 },
+      { "name": "test-qwen4exp-fused-rope", "status": "PASSED", "sec": 0.53 },
+      { "name": "test-qwen35-euler-layer-inp", "status": "PASSED", "sec": 0.10 },
+      { "name": "test-hybrid-iswa-rs-split", "status": "PASSED", "sec": 0.01 },
+      { "name": "test-dsv41-dspark-rollback", "status": "PASSED", "sec": 0.00 },
+      { "name": "test-batch-alloc", "status": "PASSED", "sec": 0.00 },
+      { "name": "test-dsv41-dspark-width", "status": "PASSED", "sec": 0.00 },
+      { "name": "test-kld-ear", "status": "PASSED", "sec": 0.01 },
+      { "name": "test-gdn-sublayer-plan", "status": "PASSED", "sec": 0.62 },
+      { "name": "test-kpf-restore-recovery", "status": "PASSED", "sec": 0.13 },
+      { "name": "test-llama-archs", "status": "PASSED", "sec": 4.21 }
+    ]
+  },
+  "verify_llama_cpp": {
+    "script": "/workspace/scripts/session/verify_llama_cpp.sh",
+    "exit_code": 0,
+    "status": "PASS",
+    "production_branch": "production-consolidated-v10",
+    "production_commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+    "production_version": "10303 (ffc1bac82)",
+    "production_cpu_store": "/mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82/bin",
+    "production_gpu_store": "/mnt/raid0/llm/kernels/builds/gpu-20260921-ffc1bac82/bin",
+    "production_cpu_server_sha256": "4483bcfc92c5c3bb0005df31e1c668cb565d49f7b40ba94f4df5a126cbbb648c",
+    "production_gpu_server_sha256": "2b49713f0e3c022132393bf302dab954a1e2c1974b91c28d01ce2d192abdfa7b"
+  },
+  "inkling2_mini_hip100_prep": {
+    "q2_0_hip_audit": {
+      "q2_0_type_id": 42,
+      "q2_0_definition": [
+        "ggml/include/ggml.h:432 (GGML_TYPE_Q2_0 = 42)",
+        "ggml/src/ggml-common.h:187-192 (QK2_0 = 64, struct block_q2_0 = 18 bytes: fp16 d + 16B 2-bit qs)",
+        "ggml/src/ggml.c:720-727 (type traits table)",
+        "ggml/src/ggml-quants.c:439-457 (dequantize_row_q2_0: y[j] = ((int)q - 1) * d for q in {0,1,2,3})"
+      ],
+      "hip_cuda_support_status": "UNSUPPORTED (0 occurrences of GGML_TYPE_Q2_0 anywhere in ggml/src/ggml-cuda/)",
+      "hip_rejection_sites": [
+        "ggml/src/ggml-cuda/ggml-cuda.cu:6206-6260 (ggml_backend_cuda_device_supports_op MUL_MAT/MUL_MAT_ID switch omits GGML_TYPE_Q2_0 -> default: return false at line 6259)",
+        "ggml/src/ggml-cuda/mmq.cu:15-80,452-479 (ggml_cuda_should_use_mmq omits GGML_TYPE_Q2_0)",
+        "ggml/src/ggml-cuda/mmvq.cu:435-485,2470-2605 (mul_mat_vec_q omits GGML_TYPE_Q2_0)"
+      ],
+      "remaining_14_model_types_hip_supported": true,
+      "remaining_14_model_types": [
+        "F32 (478)",
+        "BF16 (57, incl. token_embd.weight GET_ROWS at ggml-cuda.cu:6269)",
+        "Q8_0 (11)",
+        "Q4_K (22)",
+        "Q5_K (29, incl. output.weight)",
+        "Q6_K (49)",
+        "IQ2_XXS (6)",
+        "IQ2_XS (2)",
+        "IQ3_XXS (6)",
+        "IQ1_S (3)",
+        "IQ4_NL (21, the other 21 ffn_down_exps.weight layers)",
+        "IQ3_S (4)",
+        "IQ2_S (3)",
+        "IQ4_XS (10)"
+      ],
+      "kquant_incompatibility_note": "blk.{0,1,3}.ffn_down_exps.weight has ne[0]=1152 (1152 % 256 = 128 != 0), so QK_K=256 types (Q4_K, Q2_K, IQ3_S, IQ4_XS) cannot represent these tensors; only QK=32 types (Q4_0, IQ4_NL, Q8_0, etc.) divide ne[0]=1152.",
+      "target_type_selected": "Q4_0 (GGML_TYPE_Q4_0 = 2, QK4_0 = 32, 18 bytes/block = 4.5 bpw)",
+      "target_type_rationale": "Bit-exact lossless mathematical embedding from Q2_0 (64-weight block_q2_0 -> two 32-weight block_q4_0 blocks with identical FP16 scale d and nibble q4 = q2 + 7 in {7,8,9,10} => (q4 - 8) * d == (q2 - 1) * d -> 0.0 max_abs_err, 0.0 RMSE), unconditionally enabled on CDNA2/gfx90a MFMA MMQ (mmq.cu:508-513) and MMVQ (mmvq.cu:435,2477) with zero fallback and only +0.267 GiB footprint delta.",
+      "llama_quantize_tensor_type_file_note": "llama-quantize accepts --tensor-type-file (tools/quantize/quantize.cpp:432) and skips cur_type==new_type (src/llama-quant.cpp:1186), but COPY ignores --tensor-type and non-COPY modes require enumerating all 704 tensors while still rewriting metadata and using lossy F32 requantization. A dedicated surgical GGUF converter preserves all 66 KVs and 701/704 tensors byte-for-byte with 0.0-error exact Q2_0->Q4_0 embedding."
+    },
+    "surgical_converter": {
+      "script": "/workspace/repos/epyc-inference-research/scripts/models/gguf_surgical_tensor_requant.py",
+      "tests": "/workspace/repos/epyc-inference-research/tests/test_gguf_surgical_tensor_requant.py",
+      "ruff_check": "PASS (0 errors)",
+      "pytest": "PASS (5/5 passed in 0.07s)"
+    },
+    "converted_gguf": {
+      "source_model": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+      "source_sha256": "8a3515374c3cd9b65a1677b17e805bb1e32df8e98756e5f0d2fe1837d62aa4cb",
+      "source_bytes": "11_425_259_648",
+      "output_filename": "Inkling-2-Mini-GSQ-RCO-IQ3_S-hip100.gguf",
+      "output_staging_area": "raid0 c26-campaign-20261130 scratch directory",
+      "output_sha256": "d96f8636afa769056c5c5a342035697b42627f725c2b85df4ee8291eda2be632",
+      "output_bytes": "11_711_914_112",
+      "output_gib": 10.9076,
+      "size_delta_bytes": 286654464,
+      "size_delta_gib": 0.267,
+      "kv_count": 66,
+      "kv_bytes_preserved_exact": 11932007,
+      "total_tensors": 704,
+      "converted_tensor_count": 3,
+      "untouched_tensor_count": 701,
+      "untouched_byte_for_byte_verified": true,
+      "untouched_aggregate_sha256": "150fa60db87ba4031edbea6cf3db16c3e2d0f5e0eba4bfc6e65943b9cae6942c",
+      "q2_0_tensors_remaining": 0,
+      "converted_tensors": [
+        {
+          "name": "blk.0.ffn_down_exps.weight",
+          "dims": [1152, 2304, 128],
+          "src_type": "Q2_0",
+          "dst_type": "Q4_0",
+          "src_bytes": 95551488,
+          "dst_bytes": 191102976,
+          "conversion_mode": "exact_q2_0_to_q4_0",
+          "ggml_verified_rows": 4096,
+          "max_abs_err": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "name": "blk.1.ffn_down_exps.weight",
+          "dims": [1152, 2304, 128],
+          "src_type": "Q2_0",
+          "dst_type": "Q4_0",
+          "src_bytes": 95551488,
+          "dst_bytes": 191102976,
+          "conversion_mode": "exact_q2_0_to_q4_0",
+          "ggml_verified_rows": 4096,
+          "max_abs_err": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "name": "blk.3.ffn_down_exps.weight",
+          "dims": [1152, 2304, 128],
+          "src_type": "Q2_0",
+          "dst_type": "Q4_0",
+          "src_bytes": 95551488,
+          "dst_bytes": 191102976,
+          "conversion_mode": "exact_q2_0_to_q4_0",
+          "ggml_verified_rows": 4096,
+          "max_abs_err": 0.0,
+          "rmse": 0.0
+        }
+      ]
+    },
+    "cpu_8core_smoke": {
+      "status": "PASS",
+      "binary": "/mnt/raid0/llm/kernels/builds/cpu-20261201-16ba80e29-c27r2/bin/llama-completion",
+      "command_flags": "taskset -c 16-23 llama-completion -ngl 0 -t 8 -c 2048 -n 32 --temp 0 --seed 42 -no-cnv --no-display-prompt",
+      "ot_override_needed": false,
+      "prompt": "Question: What is 17 * 23, and what is the capital of France? Answer step by step:",
+      "output_text": " 17 * 23 = 391. The capital of France is Paris. Final answer: 391, Paris.\",\n\"What is 17",
+      "exact_arithmetic_verified": true,
+      "coherent_no_nan_or_garbage": true,
+      "load_time_ms": 950.23,
+      "prompt_tokens": 23,
+      "prompt_eval_ms": 768.40,
+      "prompt_eval_tok_s": 29.93,
+      "decode_runs": 31,
+      "decode_eval_ms": 2966.54,
+      "decode_ms_per_tok": 95.69,
+      "decode_tok_s": 10.45,
+      "graphs_reused": 30
+    }
+  }
+}
