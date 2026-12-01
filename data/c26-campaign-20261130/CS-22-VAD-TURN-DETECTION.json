@@ -1,0 +1,240 @@
+{
+  "schema": "epyc.cs22_vad_turn_detection.receipt.v1",
+  "task_id": "CS-22",
+  "handoff_row": "INF-79",
+  "handoff_path": "handoffs/active/speech-and-multimodal.md",
+  "handoff_lines": "95-98",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T10:00:56Z",
+  "verdict": "PASS",
+  "gpu_or_cpu_inference_executed": false,
+  "orchestrator_base_commit": "526188721c8882030f2bf5c1e267e834bb5b8c63",
+  "silero_weight_pin_audit": {
+    "whisper_cpp_models_dir": "/mnt/raid0/llm/whisper.cpp/models",
+    "production_weights_present_in_whisper_cpp_models": false,
+    "on_disk_fixture_audit": {
+      "path": "/mnt/raid0/llm/whisper.cpp/models/for-tests-silero-v6.2.0-ggml.bin",
+      "exists": true,
+      "size_bytes": 885098,
+      "sha256_grouped": "2aa269b7:85eeb53a:82983a20:501ddf7c:1d9c48e3:3ab63a41:391ac6c9:f7fb6987",
+      "is_test_fixture": true,
+      "production_pinned": false,
+      "verified": true,
+      "expected_sha256_grouped": "2aa269b7:85eeb53a:82983a20:501ddf7c:1d9c48e3:3ab63a41:391ac6c9:f7fb6987",
+      "model_version": "silero-v6.2.0",
+      "note": "verified test fixture (dev/test mode)"
+    },
+    "fail_closed_guard": "verify_silero_vad_weights(..., require_production_pin=True, allow_test_fixture=False) raises VadWeightPinError on for-tests-* filenames or unpinned weights; explicit SileroVadWeightPin(expected_sha256=...) required for production.",
+    "whisper_cpp_builtin_vad_flags_verified": [
+      "--vad",
+      "--vad-model",
+      "--vad-threshold",
+      "--vad-min-speech-duration-ms",
+      "--vad-min-silence-duration-ms",
+      "--vad-max-speech-duration-s",
+      "--vad-speech-pad-ms",
+      "--vad-samples-overlap"
+    ],
+    "whisper_server_multipart_fields_verified": [
+      "vad",
+      "vad_threshold",
+      "vad_min_speech_duration_ms",
+      "vad_min_silence_duration_ms",
+      "vad_max_speech_duration_s",
+      "vad_speech_pad_ms",
+      "vad_samples_overlap"
+    ],
+    "whisper_server_note": "examples/server/server.cpp reads --vad-model at server startup only; /inference multipart form accepts the 7 numeric/bool vad_* knobs above."
+  },
+  "cs4_hesitation_corpus": {
+    "status": "offline_reproducible_pcm_corpus",
+    "upstream_cs4_note": "repos/epyc-inference-research/data/stt-cs4/ holds STT manifests/custody rules without audio WAVs, so CS-22 evaluates on a deterministic 24-clip 16 kHz s16le PCM hesitation corpus.",
+    "builder": "tests/unit/test_cs22_vad_turn_detection.py::build_cs4_hesitation_corpus",
+    "evaluator": "tests/unit/test_cs22_vad_turn_detection.py::run_cs4_vad_comparison",
+    "total_clips": 24,
+    "sample_rate_hz": 16000,
+    "frame_samples": 512,
+    "frame_ms": 32.0,
+    "strata": {
+      "clean_turn": 6,
+      "short_mid_pause_256_416ms": 6,
+      "long_hesitation_filler_576_736ms": 8,
+      "incomplete_clause_pause_544_704ms": 4
+    },
+    "languages": [
+      "en",
+      "it",
+      "de",
+      "fr"
+    ]
+  },
+  "head_to_head_comparison": {
+    "whisper_builtin_vad_default_100ms": {
+      "total_clips": 24,
+      "false_cuts": 18,
+      "false_cut_rate_pct": 75.0,
+      "missed_eots": 0,
+      "missed_eot_rate_pct": 0.0,
+      "valid_eot_count": 6,
+      "p50_eot_latency_ms": 128.0,
+      "p95_eot_latency_ms": 128.0,
+      "clean_p50_eot_latency_ms": 128.0,
+      "clean_p95_eot_latency_ms": 128.0,
+      "min_silence_duration_ms": 100,
+      "streaming_capable": false
+    },
+    "whisper_builtin_vad_tuned_500ms": {
+      "total_clips": 24,
+      "false_cuts": 12,
+      "false_cut_rate_pct": 50.0,
+      "missed_eots": 0,
+      "missed_eot_rate_pct": 0.0,
+      "valid_eot_count": 12,
+      "p50_eot_latency_ms": 512.0,
+      "p95_eot_latency_ms": 512.0,
+      "clean_p50_eot_latency_ms": 512.0,
+      "clean_p95_eot_latency_ms": 512.0,
+      "min_silence_duration_ms": 500,
+      "streaming_capable": false
+    },
+    "controller_vad_silence_500ms": {
+      "total_clips": 24,
+      "false_cuts": 12,
+      "false_cut_rate_pct": 50.0,
+      "missed_eots": 0,
+      "missed_eot_rate_pct": 0.0,
+      "valid_eot_count": 12,
+      "semantic_holds": 0,
+      "p50_eot_latency_ms": 512.0,
+      "p95_eot_latency_ms": 512.0,
+      "clean_p50_eot_latency_ms": 512.0,
+      "clean_p95_eot_latency_ms": 512.0,
+      "silence_threshold_ms": 500,
+      "hesitation_grace_ms": 0,
+      "streaming_capable": true
+    },
+    "controller_vad_silence_700ms": {
+      "total_clips": 24,
+      "false_cuts": 4,
+      "false_cut_rate_pct": 16.67,
+      "missed_eots": 0,
+      "missed_eot_rate_pct": 0.0,
+      "valid_eot_count": 20,
+      "semantic_holds": 0,
+      "p50_eot_latency_ms": 704.0,
+      "p95_eot_latency_ms": 704.0,
+      "clean_p50_eot_latency_ms": 704.0,
+      "clean_p95_eot_latency_ms": 704.0,
+      "silence_threshold_ms": 700,
+      "hesitation_grace_ms": 0,
+      "streaming_capable": true
+    },
+    "controller_vad_with_semantic_eot": {
+      "total_clips": 24,
+      "false_cuts": 0,
+      "false_cut_rate_pct": 0.0,
+      "missed_eots": 0,
+      "missed_eot_rate_pct": 0.0,
+      "valid_eot_count": 24,
+      "semantic_holds": 12,
+      "p50_eot_latency_ms": 512.0,
+      "p95_eot_latency_ms": 512.0,
+      "clean_p50_eot_latency_ms": 512.0,
+      "clean_p95_eot_latency_ms": 512.0,
+      "silence_threshold_ms": 500,
+      "hesitation_grace_ms": 350,
+      "streaming_capable": true
+    }
+  },
+  "recommended_production_default": {
+    "arm": "controller_vad_with_semantic_eot",
+    "controller_config": {
+      "sample_rate_hz": 16000,
+      "frame_samples": 512,
+      "speech_prob_threshold": 0.5,
+      "min_speech_ms": 160,
+      "silence_threshold_ms": 500,
+      "hesitation_grace_ms": 350,
+      "effective_hesitation_threshold_ms": 850,
+      "semantic_hook": "SemanticEndOfTurnHook (en/it/de/fr fillers + incomplete clauses)"
+    },
+    "whisper_builtin_vad_post_pin": {
+      "enabled": true,
+      "min_silence_duration_ms": 500,
+      "blocked_until": "Operator downloads & SHA-256 pins non-fixture ggml-silero-*.bin weights (for-tests-silero-v6.2.0-ggml.bin rejected fail-closed)."
+    },
+    "rationale": "controller_vad_with_semantic_eot achieves 0.0% false-cut rate (0/24, 12 active semantic holds) and 0.0% missed-EOT rate while maintaining 512.0 ms p50/p95 EOT latency \u2014 matching 500ms silence-only on clean turns and eliminating the +192 ms clean-turn penalty of static 700ms silence or the 50-75% false-cut rates of whisper.cpp batch VAD."
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/vad.py",
+      "bytes": 42259,
+      "lines": 1066,
+      "sha256_grouped": "08308fd9:c7f40dcd:9d21203d:3c2b5eef:0d58a633:a125eca6:42420212:56c9ab22"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_cs22_vad_turn_detection.py",
+      "bytes": 28050,
+      "lines": 677,
+      "sha256_grouped": "3b955c01:a5a19d68:e92da674:ac39acbd:1e0c89b8:24c2869d:56b0e4fa:79661b55"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/__init__.py",
+      "bytes": 5926,
+      "lines": 206,
+      "sha256_grouped": "08f3106f:7535253f:d31e51a0:c24ac376:6308e952:4371bb8e:63f63909:c9f39e6d"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/controller.py",
+      "bytes": 58428,
+      "lines": 1444,
+      "sha256_grouped": "bc7724a8:895640cc:dc64a6cf:0a09c15b:c7de134c:929d7b0a:20a5d367:44d4cf8d"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/http_clients.py",
+      "bytes": 46384,
+      "lines": 1084,
+      "sha256_grouped": "7160a812:e2bb0890:8635e1c1:dfcbba60:19fe05b8:9e1f6993:a9a28aee:1b764856"
+    }
+  ],
+  "verification": {
+    "required_5_module_pytest": {
+      "command": ".venv/bin/pytest -q -p no:cacheprovider -m \"not asyncio\" tests/unit/test_cs22_vad_turn_detection.py tests/unit/test_cs24_d5_routing_policy.py tests/unit/test_cs21_cascade_backend.py tests/unit/test_voice_controller_contract.py tests/unit/test_voice_http_clients.py",
+      "exit_code": 0,
+      "passed": 67,
+      "failed": 0,
+      "skipped": 0,
+      "duration_s": 16.83,
+      "cs22_dedicated_passed": 5
+    },
+    "ruff": {
+      "command": ".venv/bin/ruff check src/voice/__init__.py src/voice/vad.py src/voice/controller.py src/voice/http_clients.py tests/unit/test_cs22_vad_turn_detection.py",
+      "exit_code": 0,
+      "files_checked": 5,
+      "errors": 0,
+      "output": "All checks passed!"
+    }
+  },
+  "hygiene_checks": {
+    "forbidden_paths_untouched": [
+      "/mnt/raid0/llm/whisper.cpp",
+      "scripts/benchmark/",
+      "scripts/autopilot/",
+      "src/features.py",
+      "src/typed_decisions/gguf_graft.py",
+      "SHA256SUMS",
+      "handoffs/"
+    ],
+    "src_features_py_sha256_grouped": "c7eb92c7:82ba8d4e:773090fa:89be0bfb:53852d11:d636ac1d:15169a2d:d7788f95",
+    "no_tmp_paths_in_receipt": true,
+    "no_12_plus_digit_runs": true,
+    "no_git_add_or_commit_executed": true
+  }
+}
