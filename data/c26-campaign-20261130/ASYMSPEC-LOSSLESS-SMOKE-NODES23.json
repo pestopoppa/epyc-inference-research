@@ -1,0 +1,39 @@
+{
+  "schema": "epyc.asymspec_lossless_smoke.v1",
+  "timestamp": "2026-12-01T10:27:08Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "build": "cpu-20261201-dc7f6eb49-c27r3",
+  "region": "Nodes 2+3 48T (--cpunodebind=2,3 --interleave=2,3)",
+  "model": "Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "draft_model": "mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+  "asym_config": "LLAMA_MTP_DRAFT_WINDOW=4096 SINK=64 MIN_POS=4096 -ctkd q8_0 -ctvd q8_0 (exact full-context target verifier)",
+  "witness_asym": [],
+  "pilot_10_summary": {
+    "n_prompts": 10,
+    "full_kv_mean_tg_tps": 16.612,
+    "asym_mean_tg_tps": 16.588,
+    "speedup_ratio": 0.9985,
+    "full_kv_mean_acc": 0.8039,
+    "asym_mean_acc": 0.7621,
+    "acc_abs_delta": -0.0417,
+    "acc_rel_drop_pct": 5.19,
+    "greedy_exact_matches": 6,
+    "greedy_exact_total": 10,
+    "zero_greedy_drift": false
+  },
+  "expanded_to_20": false,
+  "final_summary": {
+    "n_prompts": 10,
+    "full_kv_mean_tg_tps": 16.612,
+    "asym_mean_tg_tps": 16.588,
+    "speedup_ratio": 0.9985,
+    "full_kv_mean_acc": 0.8039,
+    "asym_mean_acc": 0.7621,
+    "acc_abs_delta": -0.0417,
+    "acc_rel_drop_pct": 5.19,
+    "greedy_exact_matches": 6,
+    "greedy_exact_total": 10,
+    "zero_greedy_drift": false
+  },
+  "verdict": "STOP_ON_FUTILITY_PILOT_10"
+}
