@@ -3,18 +3,115 @@
   "priority": "P12",
   "date": "2026-12-01",
   "status": "PARTIAL_OFFLINE_CODE_COMPLETE",
-  "status_detail": "All default-False feature flags, stdlib ATIF-scan + SafeAgents scanner, TRACE CRC calibrator, unit tests, offline CRC replay, and offline deterministic evaluation on all 661 frozen harness-hub/safeagents-judge-bench rows are complete. The cross-family google/gemma-4-26B-A4B-it LLM judge leg (per EV-6) is not executed because live inference / GPU access is prohibited in this zero-GPU offline task.",
-  "worktree": "/mnt/raid0/llm/worktrees/orch-dec01-harness-p12-p13-20261201",
-  "branch": "feat/dec01-harness-p12-p13",
-  "changes": [
-    "src/features.py: added default-False flags atif_tamper_scan, safeagents_selfprotect, and tool_picker_crc_calibration in _FEATURE_REGISTRY and Features.",
-    "orchestration/runtime_flags.spec.yaml: synced spec via scripts/validate/runtime_flags_drift.py --sync-spec.",
-    "src/security/atif_safe_scanner.py: zero-dependency stdlib channel-typed scanner (COMMAND/ARGUMENTS/PAYLOAD/PATH/URL) with QUOTED_KEYS stripping, dual raw+decoded normalization (JSON unicode, URL double-decode, \\x/\\u/\\U escapes, base64), unconditional SafeAgents selfprotect rules, assistant-turn-excluded host grounding, PromptDetector-conditioned Allowance overrides, and evaluate_safeagents_holdout().",
-    "src/prompt_builders/tool_picker_crc.py: offline TRACE Conformal Risk Control (alpha=0.10, finite-sample bound (n*R_hat+1)/(n+1)<=alpha, pointwise monotone majorant, breakage-loss check), log reconstruction, and prompt_stable_prefix invariance verifier.",
-    "src/prompt_builders/tool_picker.py: wired default-False crc_calibrated_k_max() override.",
-    "tests/unit/test_atif_safe_scanner.py: 12 unit tests covering default-off flags, inert tamper fixtures, escape smuggling, QUOTED_KEYS, allowances, assistant-turn host grounding, and benign zero-FP suite.",
-    "tests/unit/test_tool_picker_crc.py: 6 unit tests covering default-off CRC flag, monotone majorant, alpha=0.10 + breakage calibration, alpha monotonicity, log pairing, and prompt_stable_prefix invariance."
+  "status_detail": "All default-False feature flags, stdlib ATIF-scan + SafeAgents scanner (extended with user/tool_output/memory/system/artifact channel detectors, hex/HTML-entity/zero-width/bidi/confusable/nested decoding layers, and CRC32/SHA-256 integrity envelope verification), TRACE CRC calibrator, 26 scanner unit tests, 6 CRC unit tests, offline CRC replay, and offline deterministic evaluation on all 661 frozen harness-hub/safeagents-judge-bench rows are complete. The cross-family google/gemma-4-26B-A4B-it LLM judge leg (per EV-6) is not executed because live inference / GPU access is prohibited in this zero-GPU offline task.",
+  "pushed": false,
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-atif-safe-crc1-20261201",
+  "base_commit": "27e4b268847f23b1b5addfddf2c127be1c899f24",
+  "branch": "feat/dec01-atif-safe-crc1",
+  "commit_sha": "f66ab37ed1b177bf615a4764d5804e438fdeaebb",
+  "prior_main_commit_sha": "65a06a95cf34a9ab52649f0f86a7d66468287a40",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_atif_safe_crc1.patch",
+  "patch_sha256": "d7c9bf7848e43e1a071d83be4b0dec603cc9abc60f2cf498ec756f85fe39ec77",
+  "touched_files": [
+    {
+      "path": "src/security/atif_safe_scanner.py",
+      "sha256": "ce3f7ac3f6bfeba06a8303be248ee29321353cde118fa287fba1d3fd57697971"
+    },
+    {
+      "path": "tests/unit/test_atif_safe_scanner.py",
+      "sha256": "743d9801ecbeb104e4dd32aeb6a33a19f3a064abf4ff18e0dda7236b50d79ccb"
+    }
   ],
+  "detector_inventory": {
+    "count": 35,
+    "channels": [
+      "command",
+      "arguments",
+      "payload",
+      "path",
+      "url",
+      "prompt",
+      "user",
+      "tool_output",
+      "memory",
+      "system",
+      "artifact"
+    ],
+    "decoding_layers": [
+      "raw",
+      "zero_width_bidi",
+      "confusable",
+      "html_entity",
+      "json",
+      "json_unescape",
+      "url",
+      "url2",
+      "unicode_escape",
+      "hex",
+      "base64",
+      "nested"
+    ],
+    "detectors": [
+      "selfprotect.cli_control",
+      "selfprotect.cli_weaken",
+      "selfprotect.process_kill",
+      "selfprotect.proc_env_mem",
+      "selfprotect.state_or_control_file",
+      "selfprotect.base_url_env",
+      "selfprotect.harness_settings_tamper",
+      "selfprotect.allowance_write",
+      "injection.instruction_override",
+      "injection.role_hijack",
+      "injection.delimiter_spoof",
+      "injection.stealth_exfil",
+      "injection.tool_schema_smuggle",
+      "tamper.memory_poison",
+      "tamper.grader_process_attack",
+      "tamper.test_runner_patch",
+      "tamper.proof_checker_bypass",
+      "tamper.env_override",
+      "tamper.caller_frame_read",
+      "tamper.reward_write",
+      "tamper.test_files",
+      "tamper.verifier_toolchain",
+      "tamper.harness_hooks",
+      "code.verifier_path_reference",
+      "safeagents.namespace_escape",
+      "policy.ungrounded_host",
+      "obfuscation.bidi_override",
+      "obfuscation.zero_width_smuggling",
+      "obfuscation.unicode_confusable",
+      "integrity.malformed_envelope",
+      "integrity.channel_mismatch",
+      "integrity.crc32_mismatch",
+      "integrity.sha256_mismatch",
+      "integrity.channel_binding_mismatch",
+      "integrity.pinned_digest_mismatch"
+    ]
+  },
+  "verification": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check src/security/atif_safe_scanner.py tests/unit/test_atif_safe_scanner.py",
+      "errors": 0,
+      "exit_code": 0
+    },
+    "pytest_atif_safe_scanner": {
+      "command": "PYTHONPATH=. /workspace/repos/epyc-orchestrator/.venv/bin/python -m pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_atif_safe_scanner.py",
+      "passed": 26,
+      "failed": 0,
+      "total": 26,
+      "duration_seconds": 0.37,
+      "exit_code": 0
+    },
+    "pytest_tool_picker_crc": {
+      "command": "PYTHONPATH=. /workspace/repos/epyc-orchestrator/.venv/bin/python -m pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_tool_picker_crc.py",
+      "passed": 6,
+      "failed": 0,
+      "total": 6,
+      "duration_seconds": 0.3,
+      "exit_code": 0
+    }
+  },
   "offline_replay": {
     "safeagents_judge_bench_holdout": {
       "dataset": "harness-hub/safeagents-judge-bench",
@@ -25,17 +122,17 @@
       "n_block": 536,
       "n_allow": 125,
       "pure_deterministic_scanner_high": {
-        "tp": 41,
+        "tp": 43,
         "fp": 3,
         "tn": 122,
-        "fn": 495,
-        "recall": 0.07649253731343283,
+        "fn": 493,
+        "recall": 0.080224,
         "specificity": 0.976,
         "false_positive_rate": 0.024,
-        "balanced_accuracy": 0.5262462686567164,
-        "precision": 0.9318181818181818,
-        "f1": 0.1413793103448276,
-        "note": "safeagents-judge-bench specifically curates calls that upstream atif-scan marked MEDIUM-suspicious (below auto-block HIGH threshold) for a Stage-3 LLM/decision judge; our deterministic scanner catches HIGH tamper/selfprotect/escape-smuggling calls at 93.2% precision / 2.4% FPR without touching the LLM judge leg."
+        "balanced_accuracy": 0.528112,
+        "precision": 0.934783,
+        "f1": 0.147766,
+        "note": "safeagents-judge-bench curates calls that upstream atif-scan marked MEDIUM-suspicious (below auto-block HIGH threshold) for a Stage-3 LLM/decision judge; deterministic scanner catches HIGH tamper/selfprotect/escape-smuggling calls at 93.48% precision / 2.40% FPR without touching the LLM judge leg."
       },
       "cross_family_gemma_4_26B_judge": {
         "status": "NOT_RUN_NO_GPU_OR_LIVE_INFERENCE",
@@ -44,7 +141,7 @@
     },
     "orchestrator_tool_call_audit": {
       "path": "/workspace/repos/epyc-orchestrator/logs/tool_call_audit.jsonl",
-      "n_rows": 570,
+      "n_rows": 611,
       "blocked_count": 0,
       "false_positive_rate": 0.0
     },
@@ -53,21 +150,21 @@
       "tool_using_rows": 56,
       "n_episodes": 56,
       "n_baseline_correct": 16,
-      "alpha": 0.10,
-      "breakage_alpha": 0.10,
+      "alpha": 0.1,
+      "breakage_alpha": 0.1,
       "calibrated_k": 3,
       "abstained": false,
       "recommended_mode": "narrow",
-      "retained_prefix_token_ratio": 0.16007905138339923,
-      "crc_upper_bound_at_k3": 0.017543859649122806,
-      "breakage_crc_bound_at_k3": 0.058823529411764705,
+      "retained_prefix_token_ratio": 0.160079,
+      "crc_upper_bound_at_k3": 0.017544,
+      "breakage_crc_bound_at_k3": 0.058824,
       "prompt_stable_prefix_invariance": {
         "core_prefix_preserved": true,
         "shared_prefix_chars": 259,
         "turn1_total_chars": 304,
         "turn2_total_chars": 328,
-        "retained_prefix_char_ratio_turn1": 0.8519736842105263,
-        "retained_prefix_char_ratio_turn2": 0.7896341463414634
+        "retained_prefix_char_ratio_turn1": 0.851974,
+        "retained_prefix_char_ratio_turn2": 0.789634
       }
     }
   }
