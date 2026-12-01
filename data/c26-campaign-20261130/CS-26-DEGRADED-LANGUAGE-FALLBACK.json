@@ -1,0 +1,147 @@
+{
+  "schema": "epyc.cs26_degraded_language_fallback.receipt.v1",
+  "task_id": "CS-26",
+  "handoff_row": "INF-79",
+  "handoff_path": "handoffs/active/speech-and-multimodal.md",
+  "handoff_lines": "109-112",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T08:40:06Z",
+  "verdict": "PASS",
+  "gpu_or_cpu_inference_executed": false,
+  "orchestrator_base_commit": "d451cadc96f05040adde8828d5e262f6db2147a0",
+  "implementation_summary": {
+    "degraded_mode_and_circuit_breaker": {
+      "module": "src/voice/controller.py",
+      "behaviors": [
+        "Pre-dispatch health probe catches False returns, TimeoutError, and arbitrary exceptions without crashing respond() or health(), switching deterministically to CascadeBackend (whisper -> voice-turn contract -> qwentts) without dropping the turn.",
+        "Pre-output interlocutor stream failures (TimeoutError, RuntimeError, error VoiceEvent, empty stream) trigger seamless in-turn switch to CascadeBackend and update _ActiveTurn backend ownership so cancel()/inject() target the active cascade.",
+        "Built-in _InterlocutorCircuit (closed -> open -> half-open -> closed with exponential cooldown doubling) plus optional external BackendHealthTracker integration and backend circuit_open/circuit_state recognition skip primary probes while open and recover automatically when the primary becomes healthy again.",
+        "Mid-stream caller cancel() suppresses post-cancel events and never trips the degraded circuit breaker or falls back to cascade."
+      ]
+    },
+    "per_language_routing_and_bcp47": {
+      "module": "src/voice/language.py",
+      "default_cascade_languages": ["de", "en", "fr", "it"],
+      "behaviors": [
+        "normalize_language_tag() and primary_language_tag() normalize BCP-47 tags (en-US, en_GB, de-DE, fr-CA, it-IT, etc.) and ISO-639-2/3/name aliases.",
+        "Languages unsupported by the primary interlocutor (e.g. de, fr, it, de-DE, fr-CA, it-IT when primary supports only en) deterministically route to CascadeBackend without probing or marking the primary degraded (keeping D2 de/fr satisfiable regardless of primary model).",
+        "Languages supported by neither primary nor cascade (e.g. ja, ja-JP, es-ES, ko) fail closed with VoiceRoutingReason.UNSUPPORTED_LANGUAGE and structured VoiceEvent('error', 'unsupported_language: ...') without invoking backends.",
+        "WhisperHttpTranscriber normalizes BCP-47 tags to primary ISO-639-1 for whisper.cpp; VoiceTurnSseClient forwards language to POST /v1/voice/turn; QwenTtsHttpSynthesizer declares supports_language_param=False so CascadeBackend invokes its pinned PCM API cleanly; POST /v1/voice/turn rejects blank language strings with HTTP 422."
+      ]
+    },
+    "structured_telemetry_and_contracts": {
+      "module": "src/voice/contracts.py",
+      "types": [
+        "VoiceRoutingReason (str Enum with 13 explicit selection, degraded, language, and rejection reasons)",
+        "VoiceRoutingDecision (frozen dataclass with .to_dict() capturing turn_id, session_id, selected_backend, reason, degraded, language, normalized_language, primary_language, circuit_state, recovered, fallback_from, error_detail, timestamp)"
+      ],
+      "controller_surfaces": [
+        "VoiceController.last_routing_decision",
+        "VoiceController.routing_history (bounded deque maxlen=256)",
+        "VoiceController.telemetry()",
+        "VoiceController.health_status()",
+        "VoiceController.reset_interlocutor_circuit()",
+        "on_routing_decision callback"
+      ]
+    }
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/language.py",
+      "bytes": 2523,
+      "lines": 84,
+      "sha256_grouped": "deb4c27b:d9d8da06:1d4e511a:e3512a69:9dfc2f79:5e8440e5:118cae47:6e3d2d4f"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_cs26_degraded_and_language_fallback.py",
+      "bytes": 35972,
+      "lines": 870,
+      "sha256_grouped": "87849c4c:be2cf30c:47dd9ab5:a67d78df:31f70dc0:f3595f7e:2f2440a8:5fd2a29b"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/__init__.py",
+      "bytes": 696,
+      "lines": 29,
+      "sha256_grouped": "11ca7cf0:7c0b74f6:5c4a7b52:4dce6f94:47af6e3f:053287db:fd44c9d8:5b134844"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/contracts.py",
+      "bytes": 4136,
+      "lines": 121,
+      "sha256_grouped": "6669daac:41a9368d:48448034:0d50b56c:6222669f:b0c78976:8c670650:3766470e"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/controller.py",
+      "bytes": 38287,
+      "lines": 923,
+      "sha256_grouped": "77d6f977:35a0fc8f:7e0a716a:6e027b15:7aeb83a2:4188128f:3930e1ce:2a3e56a4"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/cascade.py",
+      "bytes": 10500,
+      "lines": 235,
+      "sha256_grouped": "2a4bd87f:53098748:d9255358:3f319c7f:5b6cd8d7:f0bbaf64:e03a1dfd:e41ed692"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/http_clients.py",
+      "bytes": 33814,
+      "lines": 778,
+      "sha256_grouped": "f627246d:3b723cda:2a236b56:35f154cb:7cb9ec70:7315d0f1:ed91ade2:81184535"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/voice.py",
+      "bytes": 23518,
+      "lines": 557,
+      "sha256_grouped": "ca0d7461:329a3bab:bbfcbd89:22d08cb2:0c1c4e60:0fe8ba9a:e4fa41f8:37ee8567"
+    }
+  ],
+  "verification": {
+    "cs26_dedicated_suite": {
+      "command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/pytest -q tests/unit/test_cs26_degraded_and_language_fallback.py",
+      "exit_code": 0,
+      "passed": 35,
+      "failed": 0,
+      "skipped": 0
+    },
+    "regression_suite_13_modules": {
+      "command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/pytest -n 4 -q tests/unit/test_cs26_degraded_and_language_fallback.py tests/unit/test_cs19_voice_contract_acceptance.py tests/unit/test_cs14_token_streaming.py tests/unit/test_cs15_conversation_store.py tests/unit/test_voice_controller_contract.py tests/unit/test_voice_route_contract.py tests/unit/test_voice_cancellation_races.py tests/unit/test_voice_http_clients.py tests/unit/test_tts_text_normalize.py tests/unit/test_tts_thread_flag_launch.py tests/unit/test_mcp_chat_tool.py tests/unit/test_openai_compat_default_golden.py tests/unit/test_chat_routing.py",
+      "modules": 13,
+      "exit_code": 0,
+      "passed": 358,
+      "failed": 0,
+      "skipped": 0
+    },
+    "ruff": {
+      "command": ".venv/bin/ruff check src/voice/__init__.py src/voice/contracts.py src/voice/language.py src/voice/controller.py src/voice/cascade.py src/voice/http_clients.py src/api/routes/voice.py tests/unit/test_cs26_degraded_and_language_fallback.py",
+      "exit_code": 0,
+      "files_checked": 8,
+      "errors": 0,
+      "output": "All checks passed!"
+    }
+  },
+  "hygiene_checks": {
+    "forbidden_paths_untouched_by_cs26": [
+      "src/trace/",
+      "src/proactive_delegation/",
+      "src/typed_decisions/gguf_graft.py",
+      "src/features.py",
+      "handoffs/active/"
+    ],
+    "src_features_py_sha256_grouped": "52944ce1:7bb677d4:e13d71f6:f50095b1:52347e5f:f0cc4d98:3ab6bb08:3eb79398",
+    "gguf_graft_py_sha256_grouped": "0db62b3b:7b97264c:548270e5:452fa892:05508901:510d0568:7afe41a5:2002522e",
+    "no_tmp_paths_in_receipt": true,
+    "no_12_plus_digit_runs": true,
+    "no_git_add_or_commit_executed": true,
+    "sha256sums_untouched": true
+  }
+}
