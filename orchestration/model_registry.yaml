@@ -994,6 +994,11 @@ server_mode:
       # `kv_kib_per_token_f16()` (commit 44d7516a). DO NOT "restore" the block_count form.
       kv_kib_per_token_f16: 20.0            # qwen35moe: 41 blocks / full_attention_interval 4
                                             # = 10 KV layers x 2 kv-heads x (256+256) x 2 / 1024
+      kv_bytes_per_token: 10880
+      kv_bytes_per_token_by_dtype:
+        f16: 20480
+        q8_0: 10880
+        q4_0: 5760
     chat_template_kwargs:
       preserve_thinking: true
       enable_thinking: false  # Qwen3.6 thinking OFF for task suites (lean parity; +33pp empirically)
@@ -1318,6 +1323,11 @@ server_mode:
                                    # minus the 1.50 GiB of f16 KV it was then holding at -c 16384.
                                    # Weights+mmproj on disk are 17.28+1.01 = 18.29 GiB, so ~0.97 GiB
                                    # is graph/image-preprocessing buffers.
+      kv_bytes_per_token: 52224
+      kv_bytes_per_token_by_dtype:
+        f16: 98304
+        q8_0: 52224
+        q4_0: 27648
     shared_with: [vision_escalation]
     description: Vision — Qwen3-VL-30B-A3B-Instruct Q4_K_M on MI210 (MMMU-250 63.6% vs Qwen2.5-VL-7B 52.4%, +11.2 pp, paired exact McNemar p=0.0011)
     model:
@@ -1758,6 +1768,11 @@ server_mode:
                                      # ⚠ 2026-09-22: the note there calling its "at 262144 ctx"
                                      # provenance impossible is ITSELF WRONG and is corrected in
                                      # place; it relied on the 260.0 rate.
+      kv_bytes_per_token: 34816
+      kv_bytes_per_token_by_dtype:
+        f16: 65536
+        q8_0: 34816
+        q4_0: 18432
     # ── 2026-09-22: MEDIUM REASONING EFFORT (operator ruling C1) ──────────────────
     # NOTHING IS INVENTED HERE. `chat_template_kwargs` is the existing deployment-time block
     # (registry_loader.get_role_chat_template_kwargs() reads it from server_mode, NOT from
@@ -2030,6 +2045,19 @@ server_mode:
       # ever benchmarked is d4096; everything above that is arithmetic, not measurement.
       kv_kib_per_token_f16_measured: 24.0
       kv_kib_per_token_f16_mtp_head_observed: 9.0
+      kv_bytes_per_token: 33792
+      kv_bytes_per_token_by_dtype:
+        f16: 33792
+        q8_0: 17952
+        q4_0: 9504
+      kv_bytes_per_token_trunk_only_by_dtype:
+        f16: 24576
+        q8_0: 13056
+        q4_0: 6912
+      kv_bytes_per_token_qsa_indexer_by_dtype:
+        f16: 9216
+        q8_0: 4896
+        q4_0: 2592
     chat_template_kwargs:
       preserve_thinking: true
       enable_thinking: false
@@ -9131,6 +9159,30 @@ roles:
     - reasoning
     - ingest
     acceleration:
+      optimal_gpu_serving:
+        date: '2026-12-01'
+        kernel: C27-r5 (857d70ad1)
+        device: MI210+CPU16T (ROCm0)
+        kv_quant:
+          k: q8_0
+          v: q8_0
+        kv_layers: 12
+        kv_bytes_per_token: 17952
+        kv_bytes_per_token_by_dtype:
+          f16: 33792
+          q8_0: 17952
+          q4_0: 9504
+        kv_bytes_per_token_trunk_only_by_dtype:
+          f16: 24576
+          q8_0: 13056
+          q4_0: 6912
+        kv_bytes_per_token_qsa_indexer_by_dtype:
+          f16: 9216
+          q8_0: 4896
+          q4_0: 2592
+        forbidden_nps:
+        - 2
+        kv_source: gguf_header+c27r5_vram_verified
       type: speculative_decoding
       spec_type: draft-mtp
       recipe_id: qwen38-flash-next-cpu-mtp
@@ -11857,6 +11909,18 @@ roles:
           --device ROCm0 -ngl all -fa on --reasoning off
           --spec-type draft-mtp --spec-draft-n-max 8
         decode_t_s: 55.46
+        kv_quant:
+          k: q8_0
+          v: q8_0
+        kv_layers: 16
+        kv_bytes_per_token: 34816
+        kv_bytes_per_token_by_dtype:
+          f16: 65536
+          q8_0: 34816
+          q4_0: 18432
+        dflash2_kv_bytes_per_token_unbounded: 0
+        dflash2_swa_window: 2048
+        kv_source: gguf_header+c27r5_vram_verified
       # HISTORY ONLY since DRAFT-SEL-1 (2026-10-01): the selectable list is `drafters` below.
       # The 2026-08-20 "cannot run on v9" note is superseded: DFlash2 is in the v10
       # production kernel (champion merge 5c278648a, an ancestor of ffc1bac82;
@@ -12008,6 +12072,16 @@ roles:
           --spec-type draft-mtp --spec-draft-n-max 4
         decode_t_s: 104.0
         grade: observation  # pre-P-GPU-1; not decision-gating
+        kv_quant:
+          k: f16
+          v: f16
+        kv_layers: 10
+        kv_bytes_per_token: 20480
+        kv_bytes_per_token_by_dtype:
+          f16: 20480
+          q8_0: 10880
+          q4_0: 5760
+        kv_source: gguf_header
       gpu_spec_depth_sweep_observation: >
         2026-07-20 MI210 draft-depth sweep on production-consolidated-v7
         (`10098 6ad45fa3f`, build-hip) at production sampling (temp 0.6,
