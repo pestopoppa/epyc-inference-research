@@ -1,0 +1,96 @@
+{
+  "alias": "DS41-C94",
+  "backends_implemented": {
+    "cgroup2_leaf": "ephemeral /sys/fs/cgroup/<unit> leaf entered pre-exec + atomic cgroup.kill + rmdir cleanup",
+    "pdeathsig_pgid": "PR_SET_PDEATHSIG(SIGKILL) + start_new_session=True + /proc/<pid>/stat tree census + os.killpg + pidfd-verified death",
+    "sigkill_parent_protection": "caller -> supervisor (death-pipe POLLHUP + PR_SET_PDEATHSIG(SIGTERM)) -> child -> cookie-less/setsid() grandchildren",
+    "systemd_user_scope": "systemd-run --user --scope --unit=<unit> --property=CollectMode=inactive-or-failed + systemctl --user stop <unit>"
+  },
+  "created_utc": "2026-12-01T13:15:39Z",
+  "deliverables": {
+    "module": "scripts/kernel_rnd/autokernel/cgroup_scope.py",
+    "receipt": "data/c26-campaign-20261130/DS41-W34-C94-CGROUP-SCOPE.json",
+    "tests": "tests/test_ds41_w34_cgroup_scope.py"
+  },
+  "execution_constraints": {
+    "git_commit_or_push_executed": false,
+    "gpu_touches": 0,
+    "live_inference_executed": false,
+    "loop_files_modified": false,
+    "never_uses_pkill_or_pgrep": true,
+    "op_ak_hold_respected": true,
+    "zero_tmp_paths": true
+  },
+  "handoff": "handoffs/active/deepseek-v41-flash-evaluation.md:286",
+  "host_capability_probe": {
+    "cgroup2_leaf_creatable": true,
+    "cgroup2_mounted": true,
+    "cgroup_kill_available": true,
+    "cgroup_leaf_error": null,
+    "cgroup_parent": "/sys/fs/cgroup",
+    "cgroup_self_path": "/",
+    "kernel_release": "6.8.0-149-generic",
+    "machine": "x86_64",
+    "pid": 2890408,
+    "pidfd_open_available": true,
+    "pr_set_pdeathsig_available": true,
+    "prctl_get_pdeathsig_ok": true,
+    "procfs_available": true,
+    "recommended_backend": "cgroup2_leaf",
+    "schema": "epyc.autokernel.cgroup_scope_probe.v1",
+    "setpriv_binary": "/usr/bin/setpriv",
+    "systemctl_binary": "/usr/bin/systemctl",
+    "systemd_run_binary": "/usr/bin/systemd-run",
+    "systemd_user_error": "Failed to connect to bus: No medium found",
+    "systemd_user_scope_available": false,
+    "uid": 1000
+  },
+  "loop_integration_hooks": {
+    "module": "scripts/kernel_rnd/autokernel/cgroup_scope.py",
+    "non_invasive": true,
+    "schema": "epyc.autokernel.cgroup_scope_integration.v1",
+    "target_call_sites": [
+      {
+        "file": "scripts/kernel_rnd/autokernel/loop/ak_check.py",
+        "function": "run_bounded",
+        "hook": "Replace direct subprocess.Popen + _pdeathsig_prefix() with ScopedSubprocessRunner(backend='auto').popen_scope(command, ...) so a SIGKILLed ak-check or run.py reaps cookie-less cc1plus/test-backend-ops trees.",
+        "lines": "762-796"
+      },
+      {
+        "file": "scripts/kernel_rnd/autokernel/loop/actors.py",
+        "function": "_run_stoppable_in",
+        "hook": "Wrap subprocess.Popen inside ScopedSubprocessRunner.popen_scope() alongside procguard.current().call_scope(), closing the gap for setsid() tool subshells.",
+        "lines": "834-890"
+      },
+      {
+        "file": "scripts/kernel_rnd/autokernel/loop/serving.py",
+        "function": "_measure_once",
+        "hook": "Launch llama-server via ScopedSubprocessRunner.popen_scope() so a SIGKILLed run.py never leaves a port-holding or CPU-burning llama-server orphan.",
+        "lines": "1293-1315"
+      },
+      {
+        "file": "scripts/kernel_rnd/autokernel/loop/procguard.py",
+        "function": "Guard.call_scope",
+        "hook": "Keep AK_PROC_SCOPE provenance cookie for cross-process census/MeasurementWatch while delegating hard process-tree containment to cgroup_scope.ScopedSubprocessRunner.",
+        "lines": "472-494"
+      }
+    ]
+  },
+  "repo": "repos/epyc-inference-research",
+  "schema": "epyc.autokernel.ds41_w34_cgroup_scope_receipt.v1",
+  "task_id": "DS41-W-34",
+  "verification": {
+    "ds41_w34_tests_passed": [
+      "test_probe_host_cgroup_capabilities_non_failing",
+      "test_systemd_scope_command_and_mock_teardown",
+      "test_sigkilled_parent_reaps_cookieless_setsid_grandchild_pdeathsig_pgid",
+      "test_sigkilled_parent_reaps_cookieless_grandchild_cgroup2_leaf",
+      "test_run_in_scope_timeout_kills_descendants",
+      "test_no_pkill_or_pgrep_and_loop_integration_hooks"
+    ],
+    "pytest_command": "taskset -c 1 /workspace/repos/epyc-inference-research/.venv/bin/pytest -q -p no:cacheprovider tests/test_ds41_w34_cgroup_scope.py tests/test_akx_all35_profiler_refinement.py",
+    "pytest_result": "18 passed in 1.45s",
+    "ruff_command": "/usr/local/bin/ruff check scripts/kernel_rnd/autokernel/cgroup_scope.py scripts/kernel_rnd/autokernel/profiler_refinement.py tests/test_ds41_w34_cgroup_scope.py tests/test_akx_all35_profiler_refinement.py",
+    "ruff_result": "All checks passed!"
+  }
+}
