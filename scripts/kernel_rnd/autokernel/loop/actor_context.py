@@ -75,7 +75,7 @@ from pathlib import Path
 import re
 import time
 import uuid
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping, Sequence
 
 from . import figure_lint
 from .actor_context_json import (  # noqa: F401  (re-exported)
@@ -143,6 +143,16 @@ REQUIRED_SECTIONS = {
 }
 #: Sub-headings listed per file-only markdown section (file:line jump table).
 TOC_MAX_HEADINGS = 40
+#: Per-attempt digest catalog (`AK-ATTEMPT-DIGEST-1`, intake-2874 context folding):
+#: full attempt records live under `ATTEMPTS_DIR` in the per-call bundle directory.
+ATTEMPTS_DIR = "attempts"
+DIGEST_NOTE_MAX_CHARS = 55
+_STALE_MAGNITUDE_FIELDS = frozenset({"effect_fraction", "exact_effect", "target_effect"})
+_FAILED_ATTEMPT_STATUSES = frozenset({
+    "abstained", "authoring_failed", "authoring_harness_failure", "authoring_refused",
+    "bench_failed", "hypothesis_retired", "lane_error", "patch_rounds_exhausted",
+    "refused_at_formation", "runtime_refused", "scope_blocked", "screened_out",
+})
 
 _JSON_BLOCK = re.compile(r"```json\n(.*)\n```", re.S)
 _HEADING = re.compile(r"^(#{1,4}) (.+)$")
@@ -320,6 +330,115 @@ def _must_read(section_key: str, heading: str) -> bool:
                 or (section_key == "program_strategy" and _LEARNINGS_HEADING.match(heading)))
 
 
+def _attempt_is_stale(row: Mapping[str, Any]) -> bool:
+    return (bool(row.get("stale_epoch")) or (row.get("same_epoch") is False)
+            or bool(row.get("magnitude_redacted")))
+
+
+def _attempt_record_for_file(row: Mapping[str, Any]) -> dict[str, Any]:
+    """Copy one attempt dict without touching redacted cross-epoch magnitude fields."""
+    stale = _attempt_is_stale(row)
+    out: dict[str, Any] = {}
+    for key in row:
+        out[key] = None if (stale and key in _STALE_MAGNITUDE_FIELDS) else row[key]
+    if stale:
+        out.setdefault("magnitude_redacted", True)
+    return out
+
+
+def _dedupe_attempts(attempts: Iterable[Mapping[str, Any]] | None) -> list[Mapping[str, Any]]:
+    if not attempts:
+        return []
+    out: list[Mapping[str, Any]] = []
+    seen: set[tuple[str, Any]] = set()
+    for row in attempts:
+        if not isinstance(row, Mapping):
+            continue
+        aid = row.get("attempt_id")
+        key = ("id", str(aid)) if aid else ("obj", id(row))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(row)
+    return out
+
+
+def _attempt_rel_path(index_1based: int, total: int) -> str:
+    width = max(3, len(str(max(1, total))))
+    return f"{ATTEMPTS_DIR}/{index_1based:0{width}d}.json"
+
+
+def _attempt_digest_entry(row: Mapping[str, Any], target_ref: str, *,
+                          mode: str = "variable") -> str:
+    """Format one 2-3 sentence digest for an attempt plus its per-call record path."""
+    mech = str(row.get("mechanism_id") or "").strip() or "(unlabeled)"
+    status = str(row.get("status") or "").strip() or "unknown"
+    if _attempt_is_stale(row):
+        outcome = "stale-epoch"
+    else:
+        eff = row.get("effect_fraction")
+        outcome = (f"{eff * 100:+.2f}%" if isinstance(eff, (int, float))
+                   and not isinstance(eff, bool) else "unmeasured")
+    surf = str(row.get("target_surface") or "").strip()
+    sym = str(row.get("target_symbol") or "").strip()
+    surf_short = surf.rsplit("/", 1)[-1] if surf else ""
+    loc = f"{surf_short}::{sym}" if (surf_short and sym) else (surf_short or sym)
+    s1 = f"- Tried {mech}" + (f" ({loc})" if loc else "") + f": {status}, {outcome}."
+
+    raw_note = (
+        (row.get("refusal_reason") if status in _FAILED_ATTEMPT_STATUSES else None)
+        or row.get("statement")
+        or row.get("falsifier")
+        or row.get("refusal_reason")
+        or ""
+    )
+    note = re.sub(r"\s+", " ", str(raw_note)).strip()
+    if len(note) > DIGEST_NOTE_MAX_CHARS:
+        note = note[:DIGEST_NOTE_MAX_CHARS - 3].rstrip() + "..."
+    if note:
+        if not note.endswith((".", "!", "?")):
+            note += "."
+        s2 = f" {note}"
+    else:
+        s2 = ""
+    s3 = f" Record: {target_ref}." if mode == "orchestrator" else f" File: {target_ref}."
+    return s1 + s2 + s3
+
+
+def _write_attempt_files(directory: Path,
+                         attempt_list: list[Mapping[str, Any]]) -> list[tuple[Mapping[str, Any], str]]:
+    """Write one full JSON record per past attempt under `directory/attempts/`."""
+    if not attempt_list:
+        return []
+    (directory / ATTEMPTS_DIR).mkdir()
+    total = len(attempt_list)
+    entries: list[tuple[Mapping[str, Any], str]] = []
+    for idx, row in enumerate(attempt_list, 1):
+        rel = _attempt_rel_path(idx, total)
+        record = _attempt_record_for_file(row)
+        (directory / rel).write_text(
+            json.dumps(record, indent=2, sort_keys=True, default=str) + "\n",
+            encoding="utf-8",
+        )
+        entries.append((row, rel))
+    return entries
+
+
+def _attempt_catalog_block(attempt_entries: Sequence[tuple[Mapping[str, Any], str]], *,
+                           mode: str = "variable") -> list[str]:
+    if not attempt_entries:
+        return []
+    header = (f"Attempt digest catalog ({len(attempt_entries)} attempts; full records in "
+              "`context.json('attempts')`):" if mode == "orchestrator" else
+              f"Attempt digest catalog ({len(attempt_entries)} attempts; full records in "
+              f"`{ATTEMPTS_DIR}/`):")
+    lines = [header]
+    for row, ref in attempt_entries:
+        lines.append(_attempt_digest_entry(row, ref, mode=mode))
+    lines.append("")
+    return lines
+
+
 @dataclass
 class Bundle:
     """One materialized call: where it lives, the index prompt text, its files."""
@@ -328,6 +447,7 @@ class Bundle:
     index: str
     files: dict[str, dict[str, Any]] = field(default_factory=dict)
     inline_chars: int = 0
+    folded_sections: frozenset[str] = field(default_factory=frozenset)
 
     def seal(self, prompt: str) -> None:
         """Bind the bundle to the exact prompt sent (`manifest.json`): the call
@@ -342,7 +462,8 @@ class Bundle:
             "inline_equivalent_prompt_chars": len(prompt) - len(self.index) + self.inline_chars,
             "context_chars": self.inline_chars,
             "index_chars": len(self.index),
-            "sections": [{"key": s.key, "chars": len(s.text), "inline": s.inline}
+            "sections": [{"key": s.key, "chars": len(s.text),
+                          "inline": s.inline and s.key not in self.folded_sections}
                          for s in self.sections],
             "files": self.files,
         }
@@ -351,7 +472,8 @@ class Bundle:
 
 
 def materialize(context_text: str, parent: Path, *, role: str, scope,
-                lane: Path | None = None) -> Bundle:
+                lane: Path | None = None,
+                attempts: Iterable[Mapping[str, Any]] | None = None) -> Bundle:
     """Write one call's bundle under `parent/` and return its index prompt text.
     `lane` (lane guard on) makes the target card name it as THE source tree.
 
@@ -377,21 +499,27 @@ def materialize(context_text: str, parent: Path, *, role: str, scope,
             if payload is not None:
                 payloads[section.key] = payload
                 explode(payload, directory / "json" / section.key)
+    attempt_list = _dedupe_attempts(attempts)
+    attempt_entries = _write_attempt_files(directory, attempt_list)
+    folded = frozenset({"already_tried"}) if attempt_entries else frozenset()
     from .scratch import MARKER
     for path in sorted(p for p in directory.rglob("*") if p.is_file() and p.name != MARKER):
         data = path.read_bytes()
         files[str(path.relative_to(directory))] = {
             "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
-    index = _index_text(directory, rows, payloads, lane=lane)
+    index = _index_text(directory, rows, payloads, lane=lane,
+                        attempt_entries=attempt_entries, folded=folded)
     (directory / "INDEX.md").write_text(index, encoding="utf-8")
     return Bundle(directory=directory, sections=sections, index=index, files=files,
-                  inline_chars=len(context_text))
+                  inline_chars=len(context_text), folded_sections=folded)
 
 
 def _index_text(directory: Path, rows: list[tuple[Section, str]],
-                payloads: dict[str, Any], *, lane: Path | None = None) -> str:
+                payloads: dict[str, Any], *, lane: Path | None = None,
+                attempt_entries: Sequence[tuple[Mapping[str, Any], str]] = (),
+                folded: frozenset[str] = frozenset()) -> str:
     total = sum(len(s.text) for s, _ in rows)
-    on_disk = sum(len(s.text) for s, _ in rows if not s.inline)
+    on_disk = sum(len(s.text) for s, _ in rows if not s.inline or s.key in folded)
     out = [
         "## Context bundle — VARIABLE mode: most of it is on disk, not in this prompt",
         f"Bundle directory: `{directory}`",
@@ -408,7 +536,7 @@ def _index_text(directory: Path, rows: list[tuple[Section, str]],
     ]
     must: list[str] = []
     for section, rel in rows:
-        if section.inline:
+        if section.inline and section.key not in folded:
             continue
         if section.key == "inbox":
             must.append(f"- `{rel}` — operator suggestions for this campaign (read it all)")
@@ -429,7 +557,8 @@ def _index_text(directory: Path, rows: list[tuple[Section, str]],
         if section.key in payloads:
             extra = (f" (+ `json/{section.key}/`)" if _is_dir(payloads[section.key], 0)
                      else f" (+ `json/{section.key}.json`)")
-        placement = ("INLINE" if section.inline else
+        placement = ("file + digest catalog" if section.key in folded else
+                     "INLINE" if section.inline else
                      "file + summary" if section.summarized else "file")
         out.append(f"| {n} | {section.key} | `{rel}`{extra} | {len(section.text):,} | "
                    f"{section.text.count(chr(10))} | {placement} |")
@@ -456,12 +585,13 @@ def _index_text(directory: Path, rows: list[tuple[Section, str]],
         out.extend(card)
         out.append("")
     out.extend(_unsourced_block([sec for sec, _rel in rows]))
+    out.extend(_attempt_catalog_block(attempt_entries, mode="variable"))
     out.append("=== INLINE sections (verbatim) ===")
     out.append("")
     index = "\n".join(out)
     parts = []
     for section, rel in rows:
-        if section.inline:
+        if section.inline and section.key not in folded:
             parts.append(section.text)
         elif section.summarized:
             head = section_summary(section)
@@ -510,6 +640,7 @@ class OrchestratorBundle:
     payload: dict[str, Any]
     index: str
     inline_chars: int = 0
+    folded_sections: frozenset[str] = field(default_factory=frozenset)
 
     def seal(self, prompt: str, *, role: str | None = None) -> None:
         """Bind the payload to the exact prompt sent (its `manifest`, echoed by digest
@@ -524,18 +655,22 @@ class OrchestratorBundle:
             "inline_equivalent_prompt_chars": len(prompt) - len(self.index) + self.inline_chars,
             "context_chars": self.inline_chars,
             "index_chars": len(self.index),
-            "sections": [{"key": s.key, "chars": len(s.text), "inline": s.inline}
+            "sections": [{"key": s.key, "chars": len(s.text),
+                          "inline": s.inline and s.key not in self.folded_sections}
                          for s in self.sections],
         }
 
 
 def orchestrator_bundle(context_text: str, *, role: str,
-                        lane: Path | str | None = None) -> OrchestratorBundle:
+                        lane: Path | str | None = None,
+                        attempts: Iterable[Mapping[str, Any]] | None = None) -> OrchestratorBundle:
     """Split `render_context`'s text into the orchestrator payload (every section,
     verbatim, in order: the section texts concatenate back to `context_text`) and the
     index the prompt carries instead (required reading, JSON keys, target card, and the
     same evidence-chosen INLINE set as file-variable mode)."""
     sections = split_sections(context_text)
+    attempt_list = _dedupe_attempts(attempts)
+    folded = frozenset({"already_tried"}) if attempt_list else frozenset()
     payloads: dict[str, Any] = {}
     entries = []
     for section in sections:
@@ -545,17 +680,36 @@ def orchestrator_bundle(context_text: str, *, role: str,
         about = SECTION_ABOUT.get(section.key, "")
         entries.append({"name": section.key, "text": section.text,
                         "kind": "json" if payload is not None else "text",
-                        "inline": section.inline, "description": about})
-    index = _orch_index_text(sections, payloads, lane=lane)
+                        "inline": section.inline and section.key not in folded,
+                        "description": about})
+    attempt_entries: list[tuple[Mapping[str, Any], str]] = []
+    if attempt_list:
+        attempts_payload = [_attempt_record_for_file(r) for r in attempt_list]
+        entries.append({
+            "name": "attempts",
+            "text": ("```json\n"
+                     + json.dumps(attempts_payload, indent=2, sort_keys=True, default=str)
+                     + "\n```\n"),
+            "kind": "json",
+            "inline": False,
+            "description": "full records for every past attempt",
+        })
+        attempt_entries = [(row, f"context.json('attempts')[{i}]")
+                           for i, row in enumerate(attempt_list)]
+    index = _orch_index_text(sections, payloads, lane=lane,
+                             attempt_entries=attempt_entries, folded=folded)
     return OrchestratorBundle(sections=sections,
                               payload={"schema": ORCH_BUNDLE_SCHEMA, "sections": entries},
-                              index=index, inline_chars=len(context_text))
+                              index=index, inline_chars=len(context_text),
+                              folded_sections=folded)
 
 
 def _orch_index_text(sections: list[Section], payloads: dict[str, Any], *,
-                     lane: Path | str | None = None) -> str:
+                     lane: Path | str | None = None,
+                     attempt_entries: Sequence[tuple[Mapping[str, Any], str]] = (),
+                     folded: frozenset[str] = frozenset()) -> str:
     total = sum(len(s.text) for s in sections)
-    held = sum(len(s.text) for s in sections if not s.inline)
+    held = sum(len(s.text) for s in sections if not s.inline or s.key in folded)
     out = [
         "## Context bundle -- ORCHESTRATOR mode: it is the REPL variable `context`",
         f"The full planning context is {total:,} chars in {len(sections)} sections. The "
@@ -570,7 +724,7 @@ def _orch_index_text(sections: list[Section], payloads: dict[str, Any], *,
     ]
     must: list[str] = []
     for section in sections:
-        if section.inline:
+        if section.inline and section.key not in folded:
             continue
         if section.key == "inbox":
             must.append("- `inbox` -- operator suggestions for this campaign (read it all)")
@@ -598,12 +752,13 @@ def _orch_index_text(sections: list[Section], payloads: dict[str, Any], *,
         out.extend(card)
         out.append("")
     out.extend(_unsourced_block(sections))
+    out.extend(_attempt_catalog_block(attempt_entries, mode="orchestrator"))
     out.append("=== INLINE sections (verbatim) ===")
     out.append("")
     index = "\n".join(out)
     parts = []
     for section in sections:
-        if section.inline:
+        if section.inline and section.key not in folded:
             parts.append(section.text)
         elif section.summarized:
             head = section_summary(section)
@@ -617,7 +772,8 @@ def _orch_index_text(sections: list[Section], payloads: dict[str, Any], *,
     return index + "".join(parts).rstrip("\n")
 
 
-__all__ = ["ARM_SUFFIX", "BUNDLE_DIR", "Bundle", "GUARDED_BUILD_LABEL", "INLINE_SECTIONS", "JSON_SECTIONS", "MODES",
+__all__ = ["ARM_SUFFIX", "ATTEMPTS_DIR", "BUNDLE_DIR", "Bundle", "DIGEST_NOTE_MAX_CHARS",
+           "GUARDED_BUILD_LABEL", "INLINE_SECTIONS", "JSON_SECTIONS", "MODES",
            "REQUIRED_SECTIONS", "SECTION_HEADERS", "SUMMARY_SECTIONS", "Section", "explode",
            "implode", "json_payload", "materialize", "section_summary", "split_sections",
            "target_card", "ORCH_ARM_SUFFIX", "ORCH_BUNDLE_SCHEMA", "ORCH_MODE",

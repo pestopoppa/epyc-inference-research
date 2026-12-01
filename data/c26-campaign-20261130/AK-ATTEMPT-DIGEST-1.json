@@ -1,0 +1,173 @@
+{
+  "comparison": {
+    "attempts_visible_after": 63.7,
+    "attempts_visible_after_max": 272,
+    "attempts_visible_after_total": 151728,
+    "attempts_visible_before": 18.44,
+    "attempts_visible_before_max": 60,
+    "attempts_visible_before_total": 43926,
+    "growth_pct": 9.286,
+    "index_chars_after": 33529.11,
+    "index_chars_after_median": 29034.0,
+    "index_chars_after_total": 79866345,
+    "index_chars_before": 30680.01,
+    "index_chars_before_median": 29193.0,
+    "index_chars_before_total": 73079795
+  },
+  "handoff": "handoffs/active/autokernel-loop.md",
+  "invariants": {
+    "budget_max_growth_pct": 10.0,
+    "budget_met": true,
+    "digest_sentence_violations": 0,
+    "missing_attempt_files": 0
+  },
+  "journal_digest": {
+    "composite_sha256": "473b003404cfcffaf7f3e602dd13736b30d3808c2381d12fc9da03c3ecc373c2",
+    "episodes_replayed": 58,
+    "experiments_db_files": 7,
+    "inputs": [
+      {
+        "bytes": 274432,
+        "entry_count": 13,
+        "kind": "experiments_db",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-27b-gpu-verify-20261004/store/experiments.db",
+        "sha256": "aa0e5f5a9d7ddb869a9cb8660db15f9cdfa138b67bdd0533f9c1b7ff3d3cfe70"
+      },
+      {
+        "bytes": 1139998720,
+        "entry_count": 444,
+        "kind": "experiments_db",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/experiments.db",
+        "sha256": "7a2bf2ecc51cb97af3491155e621e02c40e28bd0ea73785c8016f2e33e93aded"
+      },
+      {
+        "bytes": 69632,
+        "entry_count": 5,
+        "kind": "experiments_db",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-run9d-cor-5a60152ae/experiments.db",
+        "sha256": "b31369b08e1d6d6d5856408965dfccb6cdcd654c06dc70cd6a5c9f80afbab834"
+      },
+      {
+        "bytes": 4290445312,
+        "entry_count": 385,
+        "kind": "experiments_db",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/experiments.db",
+        "sha256": "b7a409a698255cd7fe83dbf5c774cc958dc239efb69e4d67df02026be99cbc01"
+      },
+      {
+        "bytes": 317218816,
+        "entry_count": 337,
+        "kind": "experiments_db",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/experiments.db",
+        "sha256": "aea4cf3e9332c3c134295fd2614e13e59b2b9773e101978f900b5e08cb2fc998"
+      },
+      {
+        "bytes": 28672,
+        "entry_count": 0,
+        "kind": "experiments_db",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store/experiments.db",
+        "sha256": "127f6be15ba4fd038d9b40bdb3dc7bc87a01724beae88a56891e9e951a6fbf50"
+      },
+      {
+        "bytes": 9011200,
+        "entry_count": 2397,
+        "kind": "experiments_db",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/experiments.db",
+        "sha256": "7f0509beada296550a229c8c8e5ab8587df9442a7743d8f7349caabc4a6a96ee"
+      }
+    ],
+    "iterations_replayed": 2382
+  },
+  "per_store": [
+    {
+      "attempts_visible_after_mean": 6.0,
+      "attempts_visible_after_total": 78,
+      "attempts_visible_before_mean": 6.0,
+      "attempts_visible_before_total": 78,
+      "epochs": 1,
+      "growth_pct": -15.412,
+      "index_chars_after_mean": 18264.46,
+      "index_chars_after_total": 237438,
+      "index_chars_before_mean": 21592.15,
+      "index_chars_before_total": 280698,
+      "iterations": 13,
+      "store": "/mnt/raid0/llm/autokernel/campaigns/ak-27b-gpu-verify-20261004/store/experiments.db"
+    },
+    {
+      "attempts_visible_after_mean": 50.9,
+      "attempts_visible_after_total": 13897,
+      "attempts_visible_before_mean": 12.51,
+      "attempts_visible_before_total": 3416,
+      "epochs": 6,
+      "growth_pct": -9.624,
+      "index_chars_after_mean": 23865.82,
+      "index_chars_after_total": 6515369,
+      "index_chars_before_mean": 26407.39,
+      "index_chars_before_total": 7209218,
+      "iterations": 273,
+      "store": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/experiments.db"
+    },
+    {
+      "attempts_visible_after_mean": 2.0,
+      "attempts_visible_after_total": 10,
+      "attempts_visible_before_mean": 2.0,
+      "attempts_visible_before_total": 10,
+      "epochs": 1,
+      "growth_pct": -0.762,
+      "index_chars_after_mean": 17449.2,
+      "index_chars_after_total": 87246,
+      "index_chars_before_mean": 17583.2,
+      "index_chars_before_total": 87916,
+      "iterations": 5,
+      "store": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-run9d-cor-5a60152ae/experiments.db"
+    },
+    {
+      "attempts_visible_after_mean": 18.09,
+      "attempts_visible_after_total": 6603,
+      "attempts_visible_before_mean": 10.49,
+      "attempts_visible_before_total": 3828,
+      "epochs": 21,
+      "growth_pct": -29.069,
+      "index_chars_after_mean": 21022.63,
+      "index_chars_after_total": 7673259,
+      "index_chars_before_mean": 29638.06,
+      "index_chars_before_total": 10817892,
+      "iterations": 365,
+      "store": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/experiments.db"
+    },
+    {
+      "attempts_visible_after_mean": 18.07,
+      "attempts_visible_after_total": 2999,
+      "attempts_visible_before_mean": 9.46,
+      "attempts_visible_before_total": 1571,
+      "epochs": 10,
+      "growth_pct": -8.609,
+      "index_chars_after_mean": 21037.02,
+      "index_chars_after_total": 3492145,
+      "index_chars_before_mean": 23018.59,
+      "index_chars_before_total": 3821086,
+      "iterations": 166,
+      "store": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/experiments.db"
+    },
+    {
+      "attempts_visible_after_mean": 82.14,
+      "attempts_visible_after_total": 128141,
+      "attempts_visible_before_mean": 22.45,
+      "attempts_visible_before_total": 35023,
+      "epochs": 19,
+      "growth_pct": 21.623,
+      "index_chars_after_mean": 39654.42,
+      "index_chars_after_total": 61860888,
+      "index_chars_before_mean": 32604.48,
+      "index_chars_before_total": 50862985,
+      "iterations": 1560,
+      "store": "/mnt/raid0/llm/autokernel/loop-memory/experiments.db"
+    }
+  ],
+  "schema": "epyc.autokernel.attempt_digest_replay.v1",
+  "sources": [
+    "intake-2874"
+  ],
+  "task_id": "AK-ATTEMPT-DIGEST-1",
+  "zero_inference": true
+}

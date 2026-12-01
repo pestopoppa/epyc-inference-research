@@ -3032,7 +3032,8 @@ class AgentPlanner:
             from . import actor_context
             try:
                 bundle = actor_context.orchestrator_bundle(
-                    text, role=role, lane=Path(self.workspace) if self.seat.lane_guard else None)
+                    text, role=role, lane=Path(self.workspace) if self.seat.lane_guard else None,
+                    attempts=context.get("prior_experiments"))
             except (OSError, ValueError) as exc:
                 # Same degrade as the `variable` branch: inline text, unsuffixed arm.
                 import sys
@@ -3047,7 +3048,8 @@ class AgentPlanner:
             bundle = actor_context.materialize(
                 text, Path(self.workspace).parent / actor_context.BUNDLE_DIR, role=role,
                 scope=_scratch_scope(self.workspace),
-                lane=Path(self.workspace) if self.seat.lane_guard else None)
+                lane=Path(self.workspace) if self.seat.lane_guard else None,
+                attempts=context.get("prior_experiments"))
         except (OSError, ValueError) as exc:
             import sys
             print(f"actor context: variable bundle refused ({type(exc).__name__}: {exc}); "

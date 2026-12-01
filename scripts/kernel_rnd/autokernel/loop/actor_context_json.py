@@ -45,6 +45,7 @@ def explode(value: Any, path: Path, *, depth: int = 0) -> None:
     """Write `value` at `path` (a `.json` file, or a directory with `_index.json`
     naming its children in order). Lossless: `implode(path) == value`."""
     if not _is_dir(value, depth):
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.with_name(path.name + ".json").write_text(_dump(value) + "\n", encoding="utf-8")
         return
     path.mkdir(parents=True, exist_ok=True)

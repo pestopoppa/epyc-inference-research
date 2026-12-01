@@ -830,5 +830,160 @@ class OrchestratorVariableMode(unittest.TestCase):
         self.assertEqual(stats["totals"]["tool_calls"], 3 + 3, "scout reads fold into the totals")
 
 
+class AttemptDigestCatalogTests(unittest.TestCase):
+    """AK-ATTEMPT-DIGEST-1: per-attempt digest catalog and per-call attempt files."""
+
+    @staticmethod
+    def _sample_attempts(n: int = 25) -> list[dict]:
+        rows = []
+        for i in range(n):
+            status = ("kept" if i == 0 else
+                      "regression" if i % 4 == 0 else
+                      "refused_at_formation" if i % 3 == 0 else
+                      "measured_null")
+            rows.append({
+                "attempt_id": f"att-{i:04d}-deadbeef",
+                "recorded_at": f"2026-10-05T00:{i:02d}:00Z",
+                "mechanism_id": f"akm-attempt-{i:02d}",
+                "status": status,
+                "target_surface": "ggml/src/ggml-cpu/ops.c",
+                "target_symbol": f"compute_fn_{i:02d}",
+                "statement": f"Mechanism hypothesis {i:02d} adjusting vector accumulation width",
+                "falsifier": f"Measured throughput fails to beat anchor on shape {i:02d}",
+                "refusal_reason": f"Repeated failed variant on shape {i:02d}" if status == "refused_at_formation" else None,
+                "effect_fraction": 0.025 if status == "kept" else (-0.012 if status == "regression" else 0.001),
+                "same_epoch": True,
+                "stale_epoch": False,
+            })
+        return rows
+
+    def test_materialize_writes_all_attempts_files_and_digests_beyond_recency_window(self):
+        attempts = self._sample_attempts(25)
+        ctx = {
+            "target": {"recipe": {"backend": "cpu"}},
+            "program": "directive",
+            "cpu_profile": {"status": "unavailable", "reason": "none"},
+            "prior_experiments": attempts,
+        }
+        text = actors.render_context(ctx)
+        # Render context alone truncates non-pinned rows at limit=12 (regressions > 12 dropped).
+        self.assertNotIn("akm-attempt-20", text)
+        self.assertNotIn("akm-attempt-15", text)
+        from autokernel.loop import scratch
+        with tempfile.TemporaryDirectory() as tmp:
+            reg = scratch.ScratchRegistry(Path(tmp) / "scratch", {"run_id": "t"}, 0)
+            with reg.scope("call", "planner") as scope:
+                bundle = actor_context.materialize(
+                    text, Path(tmp), role="planner", scope=scope, attempts=attempts)
+                files = sorted((bundle.directory / "sections").iterdir())
+                self.assertEqual("".join(f.read_text(encoding="utf-8") for f in files), text)
+                attempt_files = sorted((bundle.directory / actor_context.ATTEMPTS_DIR).iterdir())
+                self.assertEqual(len(attempt_files), 25)
+                for i in range(1, 26):
+                    rel = f"attempts/{i:03d}.json"
+                    self.assertIn(rel, bundle.files)
+                    self.assertIn(f"File: {rel}.", bundle.index)
+                    self.assertIn(f"akm-attempt-{i - 1:02d}", bundle.index)
+                    rec = json.loads((bundle.directory / rel).read_text(encoding="utf-8"))
+                    self.assertEqual(rec["attempt_id"], f"att-{i - 1:04d}-deadbeef")
+                    self.assertIn("statement", rec)
+                # Every catalog digest line has 2-4 sentences.
+                catalog_lines = [
+                    line for line in bundle.index.splitlines()
+                    if line.startswith("- Tried ")
+                ]
+                self.assertEqual(len(catalog_lines), 25)
+                for line in catalog_lines:
+                    sentences = [s for s in line.split(". ") if s.strip()]
+                    self.assertGreaterEqual(len(sentences), 2, line)
+                    self.assertLessEqual(len(sentences), 4, line)
+                self.assertIn("| already_tried |", bundle.index)
+                self.assertIn("file + digest catalog", bundle.index)
+                bundle.seal("HEAD\n" + bundle.index)
+                manifest = json.loads((bundle.directory / "manifest.json").read_text(encoding="utf-8"))
+                at_sec = next(s for s in manifest["sections"] if s["key"] == "already_tried")
+                self.assertFalse(at_sec["inline"])
+                self.assertIn("attempts/025.json", manifest["files"])
+
+    def test_stale_epoch_magnitude_trap_is_never_read(self):
+        class _TrapDict(dict):
+            def __getitem__(self, k):
+                if k in ("effect_fraction", "exact_effect", "target_effect"):
+                    raise AssertionError(f"forbidden read of {k}")
+                return super().__getitem__(k)
+
+            def get(self, k, default=None):
+                if k in ("effect_fraction", "exact_effect", "target_effect"):
+                    raise AssertionError(f"forbidden read of {k}")
+                return super().get(k, default)
+
+        trapped = _TrapDict({
+            "attempt_id": "att-stale-1",
+            "mechanism_id": "akm-stale",
+            "status": "measured_null",
+            "statement": "Cross-epoch attempt",
+            "effect_fraction": 0.99,
+            "same_epoch": False,
+            "stale_epoch": True,
+        })
+        from autokernel.loop import scratch
+        with tempfile.TemporaryDirectory() as tmp:
+            reg = scratch.ScratchRegistry(Path(tmp) / "scratch", {"run_id": "t"}, 0)
+            with reg.scope("call", "planner") as scope:
+                bundle = actor_context.materialize(
+                    "## Already tried\n(nothing yet)\n", Path(tmp),
+                    role="planner", scope=scope, attempts=[trapped])
+                self.assertIn("stale-epoch", bundle.index)
+                rec = json.loads((bundle.directory / "attempts/001.json").read_text(encoding="utf-8"))
+                self.assertTrue(rec["magnitude_redacted"])
+                self.assertIsNone(rec["effect_fraction"])
+        orch_bundle = actor_context.orchestrator_bundle(
+            "## Already tried\n(nothing yet)\n", role="planner", attempts=[trapped])
+        self.assertIn("stale-epoch", orch_bundle.index)
+
+    def test_orchestrator_bundle_with_attempts_adds_json_section_and_catalog(self):
+        attempts = self._sample_attempts(18)
+        text = actors.render_context({"target": {"recipe": {"backend": "cpu"}},
+                                      "prior_experiments": attempts})
+        bundle = actor_context.orchestrator_bundle(text, role="planner", attempts=attempts)
+        names = [e["name"] for e in bundle.payload["sections"]]
+        self.assertEqual(names[-1], "attempts")
+        att_entry = bundle.payload["sections"][-1]
+        self.assertEqual(att_entry["kind"], "json")
+        self.assertFalse(att_entry["inline"])
+        parsed = json.loads(OrchestratorVariableMode.FENCE.search(att_entry["text"]).group(1))
+        self.assertEqual(len(parsed), 18)
+        self.assertIn("akm-attempt-17", bundle.index)
+        self.assertIn("context.json('attempts')[17]", bundle.index)
+
+    def test_agent_planner_variable_mode_passes_prior_experiments_to_bundle(self):
+        attempts = self._sample_attempts(20)
+        seen = {}
+
+        def run(prompt, **kw):
+            seen["prompt"] = prompt
+            seen["bundles"] = sorted((ws.parent / actor_context.BUNDLE_DIR).glob("*"))
+            seen["attempt_files"] = sorted((seen["bundles"][0] / "attempts").iterdir())
+            return HYPOTHESIS
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp) / "workers" / "lane0"
+            ws.mkdir(parents=True)
+            planner = actors.AgentPlanner(
+                workspace=ws,
+                backend=actors.backend_for("q/m", "high"),
+                seat=actors.ActorSeat(bounded=False, context_mode="variable"),
+            )
+            with mock.patch.object(actors, "_run_agent", side_effect=run):
+                planner.propose({
+                    "target": {"recipe": {"backend": "cpu"}},
+                    "cpu_profile": {"status": "unavailable", "reason": "none"},
+                    "prior_experiments": attempts,
+                })
+        self.assertEqual(len(seen["attempt_files"]), 20)
+        self.assertIn("akm-attempt-19", seen["prompt"])
+        self.assertIn("File: attempts/020.json.", seen["prompt"])
+
+
 if __name__ == "__main__":
     unittest.main()
