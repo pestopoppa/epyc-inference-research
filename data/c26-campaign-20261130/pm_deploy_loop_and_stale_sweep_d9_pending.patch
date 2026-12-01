@@ -1,0 +1,1270 @@
+diff --git a/scripts/coordination/rowflow/deploy_rowflow.sh b/scripts/coordination/rowflow/deploy_rowflow.sh
+index 9353b53e3..5cf9439e2 100755
+--- a/scripts/coordination/rowflow/deploy_rowflow.sh
++++ b/scripts/coordination/rowflow/deploy_rowflow.sh
+@@ -188,9 +188,11 @@ else
+ fi
+ 
+ TS=$(date -u +%Y%m%dT%H%M%SZ)
++RAND_HEX=$(od -An -N3 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n' || printf '%04x' "$RANDOM")
++RUN_ID=${DEPLOY_RUN_ID:-${TS}-$$-${RAND_HEX}}
+ mkdir -p "$SCRATCH"
+ STAGE=$(mktemp -d "$SCRATCH/deploy-$TS-XXXX")
+-echo "deploy_rowflow: ref=$REF sha=$SHA stage=$STAGE"
++echo "deploy_rowflow: ref=$REF sha=$SHA run_id=$RUN_ID stage=$STAGE"
+ rmdir "$STAGE"
+ git -C "$REPO" worktree add --detach -q "$STAGE" "$SHA"
+ cleanup_stage() {
+@@ -250,10 +252,10 @@ for t in "$STAGE"/scripts/coordination/tests/test_rowflow*.py "$STAGE"/scripts/c
+   [ -f "$t" ] && UNIT+=("$t")
+ done
+ echo "deploy_rowflow: unit tests (${#UNIT[@]} files)"
+-if ! (cd "$STAGE" && "${GATE_PREFIX[@]}" python3 -m pytest -q -p no:cacheprovider "${UNIT[@]}" > "$SCRATCH/deploy-$TS-unit.log" 2>&1); then
+-  tail -30 "$SCRATCH/deploy-$TS-unit.log"; echo "REFUSED: unit tests failed ($SCRATCH/deploy-$TS-unit.log); nothing installed" >&2; exit 1
++if ! (cd "$STAGE" && "${GATE_PREFIX[@]}" python3 -m pytest -q -p no:cacheprovider "${UNIT[@]}" > "$SCRATCH/deploy-$RUN_ID-unit.log" 2>&1); then
++  tail -30 "$SCRATCH/deploy-$RUN_ID-unit.log"; echo "REFUSED: unit tests failed ($SCRATCH/deploy-$RUN_ID-unit.log); nothing installed" >&2; exit 1
+ fi
+-tail -1 "$SCRATCH/deploy-$TS-unit.log"
++tail -1 "$SCRATCH/deploy-$RUN_ID-unit.log"
+ # NIB2-108 scan gate: a deployed script the repo hook would refuse (delete primitive + literal scratch root) can never be run by an agent
+ for pub in "${ENTRIES[@]}"; do
+   src=${SRC_OF[$pub]}; case "$src" in *.sh) interp=bash ;; *.py) interp=python3 ;; *) continue ;; esac
+@@ -264,12 +266,57 @@ for pub in "${ENTRIES[@]}"; do
+ done
+ REPLAY_DIR="$STAGE/scripts/coordination/tests/replay"
+ echo "deploy_rowflow: replay gate (harness $REPLAY_DIR)"
+-if ! ROWFLOW_CANDIDATE="$CAND" REPLAY_SCRATCH="$STAGE/.replay-scratch" "${GATE_PREFIX[@]}" python3 -m pytest -q -p no:cacheprovider "$REPLAY_DIR/test_replay_gate.py" > "$SCRATCH/deploy-$TS-replay.log" 2>&1; then
+-  sed -n "/^\(FAILED\|E  \)/p" "$SCRATCH/deploy-$TS-replay.log" | sed -n 1,30p; echo "REFUSED: replay gate failed ($SCRATCH/deploy-$TS-replay.log); nothing installed" >&2; exit 1
++if ! ROWFLOW_CANDIDATE="$CAND" REPLAY_SCRATCH="$STAGE/.replay-scratch" "${GATE_PREFIX[@]}" python3 -m pytest -q -p no:cacheprovider "$REPLAY_DIR/test_replay_gate.py" > "$SCRATCH/deploy-$RUN_ID-replay.log" 2>&1; then
++  sed -n "/^\(FAILED\|E  \)/p" "$SCRATCH/deploy-$RUN_ID-replay.log" | sed -n 1,30p; echo "REFUSED: replay gate failed ($SCRATCH/deploy-$RUN_ID-replay.log); nothing installed" >&2; exit 1
+ fi
+-tail -1 "$SCRATCH/deploy-$TS-replay.log"
++tail -1 "$SCRATCH/deploy-$RUN_ID-replay.log"
+ if [ "$CHECK_ONLY" = 1 ]; then echo "deploy_rowflow: --check-only: gates PASS, nothing installed"; exit 0; fi
+ 
++write_deployed_json() {
++  mkdir -p "$BIN"
++  ROWFLOW_EMERGENCY="$EMERGENCY" ROWFLOW_FROZEN_TOUCHED="${FROZEN_TOUCHED[*]:-}" ROWFLOW_FROZEN_AT="$FROZEN_AT" \
++  ROWFLOW_RUN_ID="$RUN_ID" ROWFLOW_INSTALLED="${ENTRIES[*]:-}" python3 - "$BIN/DEPLOYED.json" "$REF" "$SHA" "$TS" "$FLAGS" "$@" <<'PY'
++import hashlib, json, os, sys
++out, ref, sha, ts, flags, *changed = sys.argv[1:]
++try:
++    prev = json.load(open(out))
++except (OSError, ValueError):
++    prev = {}
++elog = list(prev.get("emergency_log") or [])
++reason, touched = os.environ.get("ROWFLOW_EMERGENCY", ""), os.environ.get("ROWFLOW_FROZEN_TOUCHED", "").split()
++emergency = {"reason": reason, "files": touched, "at": ts, "sha": sha} if (reason and touched) else None
++if emergency:
++    elog.append(emergency)
++files = {f: hashlib.sha256(open(os.path.join(flags, f), "rb").read()).hexdigest()
++         for f in os.environ.get("ROWFLOW_INSTALLED", "").split() if os.path.isfile(os.path.join(flags, f))}
++json.dump({"ref": ref, "sha": sha, "at": ts, "run_id": os.environ.get("ROWFLOW_RUN_ID"), "changed": changed, "files": files, "gate": "unit+replay PASS",
++           "manifest": "scripts/coordination/INSTALL.manifest",
++           "frozen": {"files": ["filler_run15.sh"], "at": os.environ.get("ROWFLOW_FROZEN_AT"),
++                      "exit": "rowflow2 passes its shadow week (docs/design/rowflow2-20261105.md)",
++                      "unfrozen": {"files": ["rowflow.py", "publish_row.py"], "at": "2026-11-10", "by": "operator: Lift freeze on 2, keep engine"}},
++           "emergency": emergency, "emergency_log": elog},
++          open(out + ".part", "w"), indent=1, sort_keys=True)
++os.replace(out + ".part", out)
++PY
++}
++
++verify_deployed_sha() {
++  python3 - "$BIN/DEPLOYED.json" "$SHA" <<'PY'
++import json, sys
++path, target = sys.argv[1], sys.argv[2]
++try:
++    with open(path) as f:
++        rec = json.load(f)
++except (OSError, ValueError) as exc:
++    print(f"POST-DEPLOY FAIL: cannot read {path}: {exc}", file=sys.stderr)
++    sys.exit(1)
++actual = rec.get("sha") if isinstance(rec, dict) else None
++if not isinstance(actual, str) or actual != target:
++    print(f"POST-DEPLOY FAIL: {path} sha={actual!r} != target={target!r}", file=sys.stderr)
++    sys.exit(1)
++PY
++}
++
+ # ---- 3. guard
+ CHANGED=()
+ GUARD_NAMES=()   # deploy-guard speaks bin/rowflow basenames (rowflow.ENGINE_REREAD)
+@@ -278,7 +325,16 @@ for f in "${ENTRIES[@]}"; do
+     CHANGED+=("$f"); [ "${f#bin/rowflow/}" != "$f" ] && GUARD_NAMES+=("${f#bin/rowflow/}")
+   fi
+ done
+-[ ${#CHANGED[@]} -gt 0 ] || { echo "deploy_rowflow: $FLAGS already equals $MANIFEST_REL @ $SHA"; exit 0; }
++if [ ${#CHANGED[@]} -eq 0 ]; then
++  if verify_deployed_sha 2>/dev/null; then
++    echo "deploy_rowflow: $FLAGS already equals $MANIFEST_REL @ $SHA (DEPLOYED.json verified)"
++    exit 0
++  fi
++  write_deployed_json
++  verify_deployed_sha || { echo "POST-DEPLOY FAIL: DEPLOYED.json sha mismatch for $SHA" >&2; exit 3; }
++  echo "deploy_rowflow: $FLAGS already equals $MANIFEST_REL @ $SHA; DEPLOYED.json updated and verified ($SHA)"
++  exit 0
++fi
+ # no-hold deploys (operator 2026-11-07): rows armed by a snapshot-aware keeper run their own engine copy
+ # (<flags>/dryrun/<id>/engine/), so only LEGACY open grants - pollers that still read bin/rowflow/ - can block a change to
+ # a file a running poller re-reads (rowflow.ENGINE_REREAD). The candidate's own deploy_guard decides.
+@@ -293,6 +349,11 @@ fi
+ 
+ # ---- 4. install
+ T0=$(date -u +%s)
++DEPLOYED_BAK=""
++if [ -f "$BIN/DEPLOYED.json" ]; then
++  DEPLOYED_BAK="$SCRATCH/DEPLOYED.json.bak-$RUN_ID"
++  cp -p "$BIN/DEPLOYED.json" "$DEPLOYED_BAK"
++fi
+ for f in "${CHANGED[@]}"; do
+   src="$STAGE/${SRC_OF[$f]}"; dst="$FLAGS/$f"
+   mkdir -p "$(dirname "$dst")"
+@@ -303,30 +364,7 @@ for f in "${CHANGED[@]}"; do
+   [ "$(sha256sum < "$src")" = "$(sha256sum < "$dst")" ] || { echo "INSTALL VERIFY FAILED: $f" >&2; exit 2; }
+   echo "  installed $f (backup $(basename "$f").bak-$TS-deploy)"
+ done
+-ROWFLOW_EMERGENCY="$EMERGENCY" ROWFLOW_FROZEN_TOUCHED="${FROZEN_TOUCHED[*]:-}" ROWFLOW_FROZEN_AT="$FROZEN_AT" \
+-ROWFLOW_INSTALLED="${ENTRIES[*]}" python3 - "$BIN/DEPLOYED.json" "$REF" "$SHA" "$TS" "$FLAGS" "${CHANGED[@]}" <<'PY'
+-import hashlib, json, os, sys
+-out, ref, sha, ts, flags, *changed = sys.argv[1:]
+-try:
+-    prev = json.load(open(out))
+-except (OSError, ValueError):
+-    prev = {}
+-elog = list(prev.get("emergency_log") or [])
+-reason, touched = os.environ.get("ROWFLOW_EMERGENCY", ""), os.environ.get("ROWFLOW_FROZEN_TOUCHED", "").split()
+-emergency = {"reason": reason, "files": touched, "at": ts, "sha": sha} if (reason and touched) else None
+-if emergency:
+-    elog.append(emergency)
+-files = {f: hashlib.sha256(open(os.path.join(flags, f), "rb").read()).hexdigest()
+-         for f in os.environ.get("ROWFLOW_INSTALLED", "").split() if os.path.isfile(os.path.join(flags, f))}
+-json.dump({"ref": ref, "sha": sha, "at": ts, "changed": changed, "files": files, "gate": "unit+replay PASS",
+-           "manifest": "scripts/coordination/INSTALL.manifest",
+-           "frozen": {"files": ["filler_run15.sh"], "at": os.environ.get("ROWFLOW_FROZEN_AT"),
+-                      "exit": "rowflow2 passes its shadow week (docs/design/rowflow2-20261105.md)",
+-                      "unfrozen": {"files": ["rowflow.py", "publish_row.py"], "at": "2026-11-10", "by": "operator: Lift freeze on 2, keep engine"}},
+-           "emergency": emergency, "emergency_log": elog},
+-          open(out + ".part", "w"), indent=1, sort_keys=True)
+-os.replace(out + ".part", out)
+-PY
++write_deployed_json "${CHANGED[@]}"
+ 
+ # ---- 6. verify
+ rollback() {
+@@ -334,6 +372,9 @@ rollback() {
+   for f in "${CHANGED[@]}"; do
+     if [ -f "$FLAGS/$f.bak-$TS-deploy" ]; then cp -p "$FLAGS/$f.bak-$TS-deploy" "$FLAGS/$f.part" && mv -f "$FLAGS/$f.part" "$FLAGS/$f"; fi
+   done
++  if [ -n "$DEPLOYED_BAK" ] && [ -f "$DEPLOYED_BAK" ]; then
++    cp -p "$DEPLOYED_BAK" "$BIN/DEPLOYED.json.part" && mv -f "$BIN/DEPLOYED.json.part" "$BIN/DEPLOYED.json"
++  fi
+   echo "deploy_rowflow: ROLLED BACK to the $TS backups" >&2
+ }
+ echo "deploy_rowflow: waiting up to ${VERIFY_S}s for a keeper SNAPSHOT after the install"
+@@ -364,7 +405,14 @@ PY
+ )
+   SNAP=${NEW% *}; BAD=${NEW#* }
+   if [ "$BAD" -gt 0 ]; then echo "POST-DEPLOY FAIL: $BAD traceback line(s) in $LOG" >&2; rollback; exit 3; fi
+-  if [ "$SNAP" -gt 0 ]; then echo "deploy_rowflow: OK - $SNAP SNAPSHOT line(s) since install, no traceback; $SHA live"; exit 0; fi
++  if [ "$SNAP" -gt 0 ]; then
++    if ! verify_deployed_sha; then
++      rollback
++      exit 3
++    fi
++    echo "deploy_rowflow: OK - $SNAP SNAPSHOT line(s) since install, no traceback; $SHA live"
++    exit 0
++  fi
+   if [ "$(date -u +%s)" -ge "$DEADLINE" ]; then echo "POST-DEPLOY FAIL: no keeper SNAPSHOT within ${VERIFY_S}s" >&2; rollback; exit 3; fi
+   sleep 10
+ done
+diff --git a/scripts/coordination/rowflow/deploy_when_drained.sh b/scripts/coordination/rowflow/deploy_when_drained.sh
+index 6f0126962..9e34e6f48 100755
+--- a/scripts/coordination/rowflow/deploy_when_drained.sh
++++ b/scripts/coordination/rowflow/deploy_when_drained.sh
+@@ -2,20 +2,26 @@
+ # deploy_when_drained.sh - wait until no LEGACY grant reads the live engine, then deploy rowflow. NO admission hold
+ # (operator 2026-11-07 "no-hold deploys": a global HOLD-ADMISSIONS idled q2, q3 and the GPU for hours).
+ #
+-#   timeout 28800 deploy_when_drained.sh [--reason "<text>"] [--poll-s 30] [--repo /path/to/main-clone]
++#   timeout 28800 deploy_when_drained.sh [--reason "<text>"] [--poll-s 30] [--repo /path/to/main-clone] [--ref origin/main] [--no-fetch]
+ #
+ # Rows armed by a snapshot-aware keeper run their own engine copy (<flags>/dryrun/<id>/engine/), so they never block a
+ # deploy and nothing has to drain. Only LEGACY grants (pollers armed before the snapshot keeper, which still re-read
+ # bin/rowflow/) are waited for; admissions continue the whole time.
+-# 1. fresh detached worktree at origin/main (removed on every exit)
++# 0. acquire single-loop flock ($FLAGS/.deploy_when_drained.lock; second concurrent loop refused, rc 79)
++#    and open unique per-loop log ($LOG_DIR/deploy-loop-$RUN_ID.log)
++# 1. fresh detached worktree at <ref> (removed on every exit)
+ # 2. wait until `rowflow.py legacy-grants` (from that worktree) prints nothing
+-# 3. run  deploy_rowflow.sh --repo <fresh worktree> --ref origin/main --emergency "<reason>"
+-# Nothing under <flags> is created or removed by this script (no HOLD-ADMISSIONS, no HOLD_* link).
++# 3. run  deploy_rowflow.sh --repo <fresh worktree> --ref HEAD --emergency "<reason>"
++# 4. verify $FLAGS/bin/rowflow/DEPLOYED.json sha == target SHA before reporting success
++# Nothing under <flags> is created or removed as a hold by this script (no HOLD-ADMISSIONS, no HOLD_* link).
+ set -euo pipefail
+ 
+ FLAGS=${ROWFLOW_FLAGS:-/mnt/raid0/llm/tmp/compute-flags}
+ REPO=/workspace
++REF=origin/main
+ POLL=30
++NO_FETCH=${DEPLOY_NO_FETCH:-0}
++DEPLOY_SCRIPT=${DEPLOY_SCRIPT:-}
+ REASON="operator 2026-11-07: rowflow deploy (no-hold)"
+ while [ $# -gt 0 ]; do
+   case "$1" in
+@@ -23,37 +29,95 @@ while [ $# -gt 0 ]; do
+     --owner) shift 2 ;;   # accepted for compatibility; there is no hold to own
+     --poll-s) POLL=$2; shift 2 ;;
+     --repo) REPO=$2; shift 2 ;;
++    --ref) REF=$2; shift 2 ;;
++    --no-fetch) NO_FETCH=1; shift ;;
++    --deploy-script) DEPLOY_SCRIPT=$2; shift 2 ;;
+     *) echo "unknown arg $1" >&2; exit 64 ;;
+   esac
+ done
++
++LOCK_FILE=${DEPLOY_LOOP_LOCK_FILE:-$FLAGS/.deploy_when_drained.lock}
++mkdir -p "$(dirname "$LOCK_FILE")"
++exec 8>"$LOCK_FILE"
++if ! flock -n 8; then
++  echo "REFUSED: another deploy_when_drained.sh loop holds $LOCK_FILE (only one deploy loop may run); retry when it ends" >&2
++  exit 79
++fi
++
+ ts() { date -u +%FT%TZ; }
++TS_COMPACT=$(date -u +%Y%m%dT%H%M%SZ)
++RAND_HEX=$(od -An -N4 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n' || printf '%04x%04x' "$RANDOM" "$RANDOM")
++RUN_ID=${DEPLOY_RUN_ID:-${TS_COMPACT}-$$-${RAND_HEX}}
++LOG_DIR=${DEPLOY_LOG_DIR:-${REPLAY_SCRATCH:-/mnt/raid0/llm/tmp/rowflow-replay}}
++mkdir -p "$LOG_DIR"
++LOOP_LOG=${DEPLOY_LOOP_LOG:-$LOG_DIR/deploy-loop-$RUN_ID.log}
++log() {
++  local line
++  line="$(ts) [run_id=$RUN_ID] $*"
++  printf '%s\n' "$line"
++  printf '%s\n' "$line" >> "$LOOP_LOG"
++}
++
+ FRESH=""
+ cleanup() {
+   local rc=$?
+   trap - EXIT INT TERM HUP
+   [ -z "$FRESH" ] || git -C "$REPO" worktree remove --force "$FRESH" >/dev/null 2>&1 || true
+-  echo "$(ts) deploy_when_drained: exit $rc"
++  log "deploy_when_drained: exit $rc (log=$LOOP_LOG)"
+   exit "$rc"
+ }
+ trap cleanup EXIT
+ trap 'exit 143' INT TERM HUP
+ 
+-git -C "$REPO" fetch -q origin
++if [ "$NO_FETCH" != 1 ]; then
++  git -C "$REPO" fetch -q origin
++fi
+ FRESH=$(mktemp -u "${REPLAY_SCRATCH:-/mnt/raid0/llm/tmp/rowflow-replay}/dwd-XXXXXX")
+ mkdir -p "$(dirname "$FRESH")"
+-git -C "$REPO" worktree add --detach -q "$FRESH" origin/main
+-echo "$(ts) deploy_when_drained: fresh worktree $FRESH at $(git -C "$FRESH" rev-parse --short HEAD); admissions continue (no hold)"
++git -C "$REPO" worktree add --detach -q "$FRESH" "$REF"
++TARGET_SHA=$(git -C "$FRESH" rev-parse HEAD)
++log "deploy_when_drained: fresh worktree $FRESH at $(git -C "$FRESH" rev-parse --short HEAD) target_sha=$TARGET_SHA; admissions continue (no hold)"
+ 
+ last=""
+ while :; do
+   legacy=$(ROWFLOW_FLAGS="$FLAGS" python3 -I "$FRESH/scripts/coordination/rowflow/rowflow.py" --flags "$FLAGS" legacy-grants | tr '\n' ' ')
+   [ -z "${legacy// /}" ] && break
+-  [ "$legacy" = "$last" ] || echo "$(ts) deploy_when_drained: waiting for legacy grant(s) on the live engine: $legacy"   # log on change only
++  [ "$legacy" = "$last" ] || log "deploy_when_drained: waiting for legacy grant(s) on the live engine: $legacy"   # log on change only
+   last=$legacy
+   sleep "$POLL"
+ done
+-echo "$(ts) deploy_when_drained: no legacy grant reads the live engine; deploying"
++log "deploy_when_drained: no legacy grant reads the live engine; deploying"
++RUNNER=${DEPLOY_SCRIPT:-$FRESH/scripts/coordination/rowflow/deploy_rowflow.sh}
+ rc=0
+-bash "$FRESH/scripts/coordination/rowflow/deploy_rowflow.sh" --repo "$FRESH" --ref HEAD --emergency "$REASON" || rc=$?
+-echo "$(ts) deploy_when_drained: deploy_rowflow exit $rc"
+-exit "$rc"
++set +e
++DEPLOY_RUN_ID="$RUN_ID" bash "$RUNNER" --repo "$FRESH" --ref HEAD --emergency "$REASON" 2>&1 | tee -a "$LOOP_LOG"
++rc=${PIPESTATUS[0]}
++set -e
++log "deploy_when_drained: deploy_rowflow exit $rc"
++if [ "$rc" -ne 0 ]; then
++  exit "$rc"
++fi
++
++DEPLOYED_JSON="$FLAGS/bin/rowflow/DEPLOYED.json"
++if ! VERIFY_MSG=$(python3 - "$DEPLOYED_JSON" "$TARGET_SHA" <<'PY' 2>&1
++import json, sys
++path, target = sys.argv[1], sys.argv[2]
++try:
++    with open(path) as f:
++        rec = json.load(f)
++except (OSError, ValueError) as exc:
++    print(f"DEPLOY VERIFY FAILED: cannot read {path}: {exc}")
++    sys.exit(4)
++actual = rec.get("sha") if isinstance(rec, dict) else None
++if not isinstance(actual, str) or actual != target:
++    print(f"DEPLOY VERIFY FAILED: {path} sha={actual!r} != target={target!r}")
++    sys.exit(4)
++print(f"VERIFIED DEPLOYED.json sha={actual}")
++PY
++); then
++  log "deploy_when_drained: $VERIFY_MSG"
++  echo "$VERIFY_MSG" >&2
++  exit 4
++fi
++log "deploy_when_drained: $VERIFY_MSG"
++exit 0
+diff --git a/scripts/coordination/rowflow/notify.py b/scripts/coordination/rowflow/notify.py
+index b45dfa8be..b3b753821 100644
+--- a/scripts/coordination/rowflow/notify.py
++++ b/scripts/coordination/rowflow/notify.py
+@@ -457,7 +457,7 @@ def _bus_send(rec, owner, action, flags=LIVE_FLAGS):
+ # and leave as ONE batched line at the next allowed moment (push_tick, every keeper tick). Escalation: a pushed key not acked
+ # (rowflow.py alerts --ack) after PUSH_ESCALATE_S is pushed once to PUSH_ESCALATE_TO. Every failure is swallowed.
+ PUSH_KINDS = frozenset({"smoke-fail", "smoke-fail-stale", "queued-smoke-orphaned", "queued-smoke-dropped", "ak-harness-failure", "family-parked",
+-                        "gpu-host-foreign", "tick-refused"})
++                        "gpu-host-foreign", "tick-refused", "stale-row"})
+ PUSH_MIN_INTERVAL_S = 60
+ PUSH_ESCALATE_S = 15 * 60
+ PUSH_ESCALATE_TO = "pipeline-mgmt"
+diff --git a/scripts/coordination/rowflow/owner_watch.py b/scripts/coordination/rowflow/owner_watch.py
+index d8430ee87..ba5b113be 100644
+--- a/scripts/coordination/rowflow/owner_watch.py
++++ b/scripts/coordination/rowflow/owner_watch.py
+@@ -9,14 +9,24 @@ keeper calls check() each tick:
+                                                                                  (re-armed when the heartbeat is fresh again)
+     owner has live rows and NO <owner>.hb (never ran the watcher)            -> one INFO log line, no alert
+ 
+-State: <flags>/state/owner-watch/.alerted.json. Never raises into the keeper (the caller wraps it too)."""
++State: <flags>/state/owner-watch/.alerted.json. Never raises into the keeper (the caller wraps it too).
++
++Also provides stale_row_sweep() (PM-STALE-ROW-SWEEP): flags rows that have been `stopped` or `smoke-queued`
++for more than STALE_ROW_S (6 h) with an explicit owner alert via notify.emit."""
+ from __future__ import annotations
+ 
++import argparse
++import datetime as dt
++import glob
++import hashlib
+ import json
+ import os
++import re
++import sys
+ import time
+ 
+ STALE_S = 600
++STALE_ROW_S = 6 * 3600
+ 
+ 
+ def hb_dir(flags):
+@@ -44,6 +54,242 @@ def _save(p, d):
+     os.replace(tmp, p)
+ 
+ 
++def _iso_epoch(val):
++    if not isinstance(val, str) or not val.strip():
++        return None
++    try:
++        return dt.datetime.fromisoformat(val.strip().replace("Z", "+00:00")).timestamp()
++    except ValueError:
++        return None
++
++
++def _pid_alive(pid):
++    try:
++        pid = int(pid)
++    except (TypeError, ValueError):
++        return False
++    try:
++        st = open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[0]
++        return st != "Z"
++    except OSError:
++        return False
++
++
++def _is_terminal_or_withdrawn(flags, rid):
++    dd = os.path.join(flags, "dryrun", rid)
++    return any(os.path.exists(p) for p in (
++        os.path.join(flags, "grants", rid + ".complete"),
++        os.path.join(flags, "filing-done", rid + ".FILED"),
++        os.path.join(dd, ".withdrawn"),
++        os.path.join(dd, ".superseded"),
++        os.path.join(flags, "withdrawn", rid + ".json"),
++        os.path.join(flags, "ready", ".withdrawn", rid + ".json"),
++        os.path.join(flags, "ready", ".withdrawn", rid + ".pending.json"),
++        os.path.join(flags, "ready", ".superseded", rid + ".json"),
++    ))
++
++
++def _resolve_stop_path(d, rf_mod=None):
++    if rf_mod is not None and hasattr(rf_mod, "resolve_stop_path"):
++        try:
++            return rf_mod.resolve_stop_path(d)
++        except Exception:  # noqa: BLE001
++            pass
++    sf = str((d or {}).get("stop_file") or "")
++    if sf.startswith("/") and "$" not in sf and "`" not in sf:
++        return os.path.normpath(sf)
++    return None
++
++
++def _ended_stopped_info(ended_path):
++    try:
++        lines = open(ended_path, errors="replace").read(4096).splitlines()
++    except OSError:
++        return None
++    if not lines:
++        return None
++    first = lines[0].strip()
++    if not (re.search(r"(^|\s)rc=75(\s|$)", first) and re.search(r"(^|\s)reason=stopped(\s|$)", first)):
++        return None
++    t_match = re.search(r"(?:^|\s)time=(\S+)", first)
++    at = _iso_epoch(t_match.group(1)) if t_match else None
++    if at is None:
++        try:
++            at = os.path.getmtime(ended_path)
++        except OSError:
++            return None
++    owner = None
++    for ln in lines[1:]:
++        if ln.startswith("owner="):
++            owner = ln.split("=", 1)[1].strip() or None
++            break
++    return at, owner
++
++
++def _already_alerted(notify_mod, flags, kind, rid, disc):
++    try:
++        if notify_mod is not None and hasattr(notify_mod, "_marker") and hasattr(notify_mod, "event_key"):
++            return os.path.exists(notify_mod._marker(flags, notify_mod.event_key(kind, rid, disc)))
++    except Exception:  # noqa: BLE001
++        pass
++    return False
++
++
++def _sha256_file(path):
++    try:
++        with open(path, "rb") as f:
++            return hashlib.sha256(f.read()).hexdigest()
++    except OSError:
++        return None
++
++
++def stale_row_sweep(flags, allrows=None, now=None, threshold_s=STALE_ROW_S, notify_mod=None, log=print, emit=None, rf_mod=None):
++    """Flag rows that have been `stopped` or `smoke-queued` for > threshold_s (default 6 h) to their owners."""
++    now = time.time() if now is None else float(now)
++    threshold_s = float(threshold_s)
++    if rf_mod is None:
++        try:
++            import rowflow as rf_mod  # noqa: PLC0415
++        except ImportError:
++            rf_mod = None
++    if emit is None:
++        if notify_mod is not None:
++            emit = notify_mod.emit
++        else:
++            import notify as _notify  # noqa: PLC0415
++            notify_mod = _notify
++            emit = _notify.emit
++
++    if allrows is None:
++        rows_map = {}
++        for p in sorted(glob.glob(os.path.join(flags, "ready", "*.json"))):
++            if ".withdrawn" in os.path.basename(p):
++                continue
++            d = _load(p)
++            rid = d.get("id")
++            if isinstance(rid, str) and rid:
++                rows_map[rid] = d
++    else:
++        rows_map = dict(allrows)
++
++    alerted = []
++    seen_sq = set()
++    for name in ("SMOKE-QUEUED.json", "GPU-SMOKE-QUEUED.json"):
++        for qp in sorted(glob.glob(os.path.join(flags, "dryrun", "*", name))):
++            rid = os.path.basename(os.path.dirname(qp))
++            if rid in seen_sq:
++                continue
++            if (_is_terminal_or_withdrawn(flags, rid)
++                    or os.path.exists(os.path.join(flags, "grants", rid + ".ended"))
++                    or os.path.exists(os.path.join(flags, "grants", rid + ".grant"))):
++                continue
++            run_rec = _load(os.path.join(flags, "dryrun", rid, "RUNNING.json"))
++            if run_rec and _pid_alive(run_rec.get("pid")):
++                continue
++            qd = _load(qp)
++            manifest = (rows_map.get(rid)
++                        or _load(os.path.join(flags, "dryrun", rid, "unpublished.json"))
++                        or (qd.get("spec") if isinstance(qd.get("spec"), dict) else {}))
++            lp = ((manifest.get("launcher") or {}).get("path") if isinstance(manifest, dict) else None) or ""
++            pass_rec = _load(os.path.join(flags, "dryrun", rid, "PASS.json"))
++            if pass_rec and lp and os.path.isfile(lp) and pass_rec.get("launcher_sha256") == _sha256_file(lp):
++                continue
++            at = _iso_epoch(qd.get("queued_at"))
++            if at is None:
++                try:
++                    at = os.path.getmtime(qp)
++                except OSError:
++                    continue
++            age_s = now - at
++            if age_s <= threshold_s:
++                continue
++            owner = str((qd.get("spec") or {}).get("owner") or (manifest or {}).get("owner") or "")
++            disc = f"smoke-queued:{int(at)}"
++            seen_sq.add(rid)
++            if _already_alerted(notify_mod, flags, "stale-row", rid, disc):
++                continue
++            age_h = age_s / 3600.0
++            msg = (f"STALE-ROW {rid} (owner {owner or '?'}): smoke-queued for {age_h:.1f}h "
++                   f"(> {threshold_s / 3600:g}h); inspect `rowflow.py status {rid}` or withdraw")
++            try:
++                emit(flags, "stale-row", rid, disc, msg, "warning", owner,
++                     {"state": "smoke-queued", "marker": qp, "age_s": int(age_s),
++                      "age_h": round(age_h, 2), "threshold_s": int(threshold_s), "owner": owner})
++                log(f"STALE-ROW {rid} state=smoke-queued age={age_h:.1f}h owner={owner or '?'}")
++                alerted.append({"id": rid, "state": "smoke-queued", "owner": owner, "age_s": int(age_s), "marker": qp})
++            except Exception as e:  # noqa: BLE001
++                log(f"STALE-ROW {rid} (smoke-queued): notify failed: {type(e).__name__}: {e}")
++
++    seen_stopped = set()
++    for rid, d in sorted(rows_map.items()):
++        if not isinstance(d, dict):
++            continue
++        if (_is_terminal_or_withdrawn(flags, rid)
++                or os.path.exists(os.path.join(flags, "grants", rid + ".ended"))
++                or os.path.exists(os.path.join(flags, "grants", rid + ".grant"))):
++            continue
++        sf = _resolve_stop_path(d, rf_mod=rf_mod)
++        if not sf or not os.path.exists(sf):
++            continue
++        try:
++            at = os.path.getmtime(sf)
++        except OSError:
++            continue
++        age_s = now - at
++        if age_s <= threshold_s:
++            continue
++        owner = str(d.get("owner") or "")
++        disc = f"stopped:{int(at)}"
++        seen_stopped.add(rid)
++        if _already_alerted(notify_mod, flags, "stale-row", rid, disc):
++            continue
++        age_h = age_s / 3600.0
++        msg = (f"STALE-ROW {rid} (owner {owner or '?'}): stopped for {age_h:.1f}h "
++               f"(> {threshold_s / 3600:g}h, stop_file={sf}); remove STOP file or withdraw `rowflow.py withdraw {rid}`")
++        try:
++            emit(flags, "stale-row", rid, disc, msg, "warning", owner,
++                 {"state": "stopped", "stop_file": sf, "age_s": int(age_s),
++                  "age_h": round(age_h, 2), "threshold_s": int(threshold_s), "owner": owner})
++            log(f"STALE-ROW {rid} state=stopped age={age_h:.1f}h owner={owner or '?'}")
++            alerted.append({"id": rid, "state": "stopped", "owner": owner, "age_s": int(age_s), "stop_file": sf})
++        except Exception as e:  # noqa: BLE001
++            log(f"STALE-ROW {rid} (stopped): notify failed: {type(e).__name__}: {e}")
++
++    for ep in sorted(glob.glob(os.path.join(flags, "grants", "*.ended"))):
++        rid = os.path.basename(ep)[:-6]
++        if (rid in seen_stopped or _is_terminal_or_withdrawn(flags, rid)
++                or os.path.exists(os.path.join(flags, "grants", rid + ".grant"))):
++            continue
++        info = _ended_stopped_info(ep)
++        if info is None:
++            continue
++        at, ended_owner = info
++        d = rows_map.get(rid) or _load(os.path.join(flags, "dryrun", rid, "unpublished.json"))
++        if not isinstance(d, dict) or not d.get("resumable"):
++            continue
++        age_s = now - at
++        if age_s <= threshold_s:
++            continue
++        owner = str(ended_owner or d.get("owner") or "")
++        disc = f"stopped:{int(at)}"
++        seen_stopped.add(rid)
++        if _already_alerted(notify_mod, flags, "stale-row", rid, disc):
++            continue
++        age_h = age_s / 3600.0
++        msg = (f"STALE-ROW {rid} (owner {owner or '?'}): stopped (resumable rc=75) for {age_h:.1f}h "
++               f"(> {threshold_s / 3600:g}h); resume `rowflow.py resume {rid}` or withdraw")
++        try:
++            emit(flags, "stale-row", rid, disc, msg, "warning", owner,
++                 {"state": "stopped", "ended_file": ep, "age_s": int(age_s),
++                  "age_h": round(age_h, 2), "threshold_s": int(threshold_s), "owner": owner})
++            log(f"STALE-ROW {rid} state=stopped age={age_h:.1f}h owner={owner or '?'}")
++            alerted.append({"id": rid, "state": "stopped", "owner": owner, "age_s": int(age_s), "ended_file": ep})
++        except Exception as e:  # noqa: BLE001
++            log(f"STALE-ROW {rid} (stopped): notify failed: {type(e).__name__}: {e}")
++
++    return alerted
++
++
+ def check(flags, allrows, notify_mod=None, log=print, now=None):
+     """Returns the list of owners alerted this call."""
+     now = time.time() if now is None else now
+@@ -80,3 +326,20 @@ def check(flags, allrows, notify_mod=None, log=print, now=None):
+     if new != {"dead": dict(st.get("dead") or {}), "info_logged": sorted(st.get("info_logged") or [])}:
+         _save(_state_path(flags), new)
+     return alerted
++
++
++def main(argv=None):
++    ap = argparse.ArgumentParser(description="Owner watcher liveness + stale-row (>6h stopped/smoke-queued) sweep")
++    ap.add_argument("--flags", default=os.environ.get("ROWFLOW_FLAGS", "/mnt/raid0/llm/tmp/compute-flags"))
++    ap.add_argument("--threshold-h", type=float, default=STALE_ROW_S / 3600.0)
++    ap.add_argument("--json", action="store_true")
++    a = ap.parse_args(argv)
++    logs = []
++    res = stale_row_sweep(a.flags, threshold_s=a.threshold_h * 3600.0, log=logs.append if a.json else print)
++    if a.json:
++        print(json.dumps({"stale_rows": res, "logs": logs}, indent=1))
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/coordination/rowflow/rowflow.py b/scripts/coordination/rowflow/rowflow.py
+index ffd246cb5..fddf352f6 100755
+--- a/scripts/coordination/rowflow/rowflow.py
++++ b/scripts/coordination/rowflow/rowflow.py
+@@ -11458,6 +11458,7 @@ def allocate(flags, keeper_log=None, log=print, dry=False):
+         try:  # AK RCA 2026-11-24 item 6b: OWNER-WATCHER-DEAD (owner_watch.py)
+             import owner_watch  # noqa: PLC0415
+             owner_watch.check(flags, allrows, notify_mod=notify, log=log)
++            owner_watch.stale_row_sweep(flags, allrows=allrows, notify_mod=notify, log=log, rf_mod=sys.modules[__name__])
+         except Exception as e:  # noqa: BLE001
+             log(f"OWNER-WATCHER check failed: {type(e).__name__}: {e}")
+         idle_violation(flags, free, [c for c in cands if c["id"] not in res_held], out, mem_available_gib(), gpu_open, held_ports, log, util=util)
+@@ -12141,6 +12142,9 @@ def main(argv=None):
+     s.add_argument("--json", action="store_true"); s.add_argument("rows", nargs="*")
+     sub.add_parser("legacy-grants", help="ids of open grants whose poller still reads the live engine path (one per line)")
+     sub.add_parser("gpu-batch", help="run the queued GPU smokes now if the GPU is free (any session; the allocator does the same every tick)")
++    s = sub.add_parser("stale-sweep", help="flag rows stopped or smoke-queued for > 6 h to their owners")
++    s.add_argument("--threshold-h", type=float, default=6.0)
++    s.add_argument("--json", action="store_true")
+     s = sub.add_parser("alerts", help="read the inference mailbox (<flags>/notify/inbox/inference.jsonl); --ack <key> marks one handled")
+     s.add_argument("--since", help="ISO time, e.g. 2026-11-05T07:00:00Z"); s.add_argument("--row", help="row-id glob")
+     s.add_argument("--unacked", action="store_true"); s.add_argument("--json", action="store_true")
+@@ -12351,6 +12355,20 @@ def main(argv=None):
+             for rid in legacy_open_grants(a.flags):
+                 print(rid)
+             return 0
++        if a.cmd == "stale-sweep":
++            import owner_watch  # noqa: PLC0415
++            logs = []
++            res = owner_watch.stale_row_sweep(
++                a.flags,
++                allrows=rows(a.flags),
++                threshold_s=a.threshold_h * 3600.0,
++                notify_mod=notify,
++                log=logs.append if a.json else print,
++                rf_mod=sys.modules[__name__],
++            )
++            if a.json:
++                print(json.dumps({"stale_rows": res, "logs": logs}, indent=1))
++            return 0
+     except Refused as e:
+         print(f"REFUSED: {e}")
+         return 2
+diff --git a/scripts/coordination/tests/test_deploy_loop.py b/scripts/coordination/tests/test_deploy_loop.py
+new file mode 100644
+index 000000000..e9c44a73e
+--- /dev/null
++++ b/scripts/coordination/tests/test_deploy_loop.py
+@@ -0,0 +1,354 @@
++#!/usr/bin/env python3
++"""PM-SINGLE-DEPLOY-LOOP tests: single-loop flock refusal, unique per-loop run IDs/logs, and DEPLOYED.json SHA verification."""
++from __future__ import annotations
++
++import fcntl
++import json
++import os
++import re
++import shutil
++import subprocess
++import time
++from pathlib import Path
++
++HERE = Path(__file__).resolve().parent
++COORD = HERE.parent
++DEPLOY_LOOP = COORD / "rowflow" / "deploy_when_drained.sh"
++DEPLOY_ROWFLOW = COORD / "rowflow" / "deploy_rowflow.sh"
++
++
++def _git(repo: Path, *args: str) -> str:
++    return subprocess.run(
++        ["git", "-C", str(repo), "-c", "user.name=Test", "-c", "user.email=test@example.com", *args],
++        check=True,
++        capture_output=True,
++        text=True,
++    ).stdout.strip()
++
++
++def _init_repo(root: Path) -> tuple[Path, str]:
++    repo = root / "repo"
++    repo.mkdir()
++    _git(repo, "init", "-q")
++    rf_dir = repo / "scripts" / "coordination" / "rowflow"
++    shutil.copytree(COORD / "rowflow", rf_dir, ignore=shutil.ignore_patterns("__pycache__", "*.bak*"))
++    # Minimal stub rowflow.py so legacy-grants exits 0 with empty stdout
++    (rf_dir / "rowflow.py").write_text(
++        "#!/usr/bin/env python3\nimport sys\nif 'legacy-grants' in sys.argv:\n    sys.exit(0)\n"
++    )
++    (rf_dir / "x.txt").write_text("v1\n")
++    (repo / "scripts" / "coordination" / "INSTALL.manifest").write_text(
++        "bin/rowflow/x.txt scripts/coordination/rowflow/x.txt data\n"
++    )
++    replay = repo / "scripts" / "coordination" / "tests" / "replay"
++    replay.mkdir(parents=True, exist_ok=True)
++    (replay / "test_replay_gate.py").write_text("def test_ok():\n    assert True\n")
++    (repo / "scripts" / "coordination" / "tests" / "test_rowflow_ok.py").write_text(
++        "def test_ok():\n    assert True\n"
++    )
++    _git(repo, "add", "-A")
++    _git(repo, "commit", "-q", "-m", "init")
++    sha = _git(repo, "rev-parse", "HEAD")
++    return repo, sha
++
++
++def _make_python_stub(stub_dir: Path) -> None:
++    stub_dir.mkdir(exist_ok=True)
++    real_py = shutil.which("python3")
++    (stub_dir / "python3").write_text(
++        '#!/bin/bash\n'
++        'if [ "${1:-}" = "-m" ] && [ "${2:-}" = "pytest" ]; then\n'
++        '  echo "1 passed in 0.01s"; exit 0\n'
++        'fi\n'
++        'case "${1:-}" in */destructive_scratch_scan.py) exit 0 ;; esac\n'
++        f'exec "{real_py}" "$@"\n'
++    )
++    (stub_dir / "python3").chmod(0o755)
++
++
++def test_second_concurrent_deploy_loop_refused_by_flock(tmp_path: Path) -> None:
++    repo, _ = _init_repo(tmp_path)
++    flags = tmp_path / "flags"
++    scratch = tmp_path / "scratch"
++    flags.mkdir()
++    scratch.mkdir()
++    lock_file = flags / ".deploy_when_drained.lock"
++
++    fd = os.open(lock_file, os.O_CREAT | os.O_RDWR)
++    fcntl.flock(fd, fcntl.LOCK_EX)
++    try:
++        res = subprocess.run(
++            [
++                "bash",
++                str(DEPLOY_LOOP),
++                "--repo",
++                str(repo),
++                "--ref",
++                "HEAD",
++                "--no-fetch",
++                "--poll-s",
++                "0",
++            ],
++            env=dict(os.environ, ROWFLOW_FLAGS=str(flags), REPLAY_SCRATCH=str(scratch)),
++            capture_output=True,
++            text=True,
++            timeout=30,
++        )
++    finally:
++        os.close(fd)
++
++    assert res.returncode == 79, res.stdout + res.stderr
++    assert "another deploy_when_drained.sh loop holds" in res.stderr
++    assert not list(scratch.glob("deploy-loop-*.log"))
++
++
++def test_deploy_loop_lock_released_and_unique_run_ids_in_logs(tmp_path: Path) -> None:
++    repo, sha = _init_repo(tmp_path)
++    flags = tmp_path / "flags"
++    scratch = tmp_path / "scratch"
++    (flags / "bin" / "rowflow").mkdir(parents=True)
++    scratch.mkdir()
++
++    # Stub deploy script that writes DEPLOYED.json matching target sha
++    stub_deploy = tmp_path / "stub_deploy.sh"
++    stub_deploy.write_text(
++        "#!/bin/bash\n"
++        "set -euo pipefail\n"
++        f'mkdir -p "{flags}/bin/rowflow"\n'
++        f'printf \'{{"sha": "{sha}", "run_id": "%s"}}\\n\' "${{DEPLOY_RUN_ID:-}}" > "{flags}/bin/rowflow/DEPLOYED.json"\n'
++        'echo "stub deploy run_id=${DEPLOY_RUN_ID:-none}"\n'
++    )
++    stub_deploy.chmod(0o755)
++
++    env = dict(
++        os.environ,
++        ROWFLOW_FLAGS=str(flags),
++        REPLAY_SCRATCH=str(scratch),
++        DEPLOY_LOG_DIR=str(scratch),
++    )
++    env.pop("DEPLOY_RUN_ID", None)
++    env.pop("DEPLOY_LOOP_LOG", None)
++
++    r1 = subprocess.run(
++        [
++            "bash",
++            str(DEPLOY_LOOP),
++            "--repo",
++            str(repo),
++            "--ref",
++            "HEAD",
++            "--no-fetch",
++            "--poll-s",
++            "0",
++            "--deploy-script",
++            str(stub_deploy),
++        ],
++        env=env,
++        capture_output=True,
++        text=True,
++        timeout=30,
++    )
++    r2 = subprocess.run(
++        [
++            "bash",
++            str(DEPLOY_LOOP),
++            "--repo",
++            str(repo),
++            "--ref",
++            "HEAD",
++            "--no-fetch",
++            "--poll-s",
++            "0",
++            "--deploy-script",
++            str(stub_deploy),
++        ],
++        env=env,
++        capture_output=True,
++        text=True,
++        timeout=30,
++    )
++
++    assert r1.returncode == 0, r1.stdout + r1.stderr
++    assert r2.returncode == 0, r2.stdout + r2.stderr
++
++    logs = sorted(scratch.glob("deploy-loop-*.log"))
++    assert len(logs) == 2, f"expected 2 distinct per-loop logs, got {logs}"
++    assert logs[0].name != logs[1].name
++
++    id1 = re.search(r"\[run_id=([^\]]+)\]", logs[0].read_text()).group(1)
++    id2 = re.search(r"\[run_id=([^\]]+)\]", logs[1].read_text()).group(1)
++    assert id1 != id2
++    assert id1 in logs[0].name
++    assert id2 in logs[1].name
++
++
++def test_deploy_loop_requires_deployed_json_sha_match(tmp_path: Path) -> None:
++    repo, sha = _init_repo(tmp_path)
++    flags = tmp_path / "flags"
++    scratch = tmp_path / "scratch"
++    (flags / "bin" / "rowflow").mkdir(parents=True)
++    scratch.mkdir()
++    deployed = flags / "bin" / "rowflow" / "DEPLOYED.json"
++
++    env = dict(os.environ, ROWFLOW_FLAGS=str(flags), REPLAY_SCRATCH=str(scratch))
++    env.pop("DEPLOY_RUN_ID", None)
++    env.pop("DEPLOY_LOOP_LOG", None)
++
++    # 1) Missing DEPLOYED.json -> fails even when deploy script exits 0
++    noop_deploy = tmp_path / "noop_deploy.sh"
++    noop_deploy.write_text("#!/bin/bash\nexit 0\n")
++    noop_deploy.chmod(0o755)
++    res_missing = subprocess.run(
++        [
++            "bash",
++            str(DEPLOY_LOOP),
++            "--repo",
++            str(repo),
++            "--ref",
++            "HEAD",
++            "--no-fetch",
++            "--poll-s",
++            "0",
++            "--deploy-script",
++            str(noop_deploy),
++        ],
++        env=env,
++        capture_output=True,
++        text=True,
++        timeout=30,
++    )
++    assert res_missing.returncode == 4, res_missing.stdout + res_missing.stderr
++    assert "DEPLOY VERIFY FAILED" in res_missing.stderr
++
++    # 2) Mismatched DEPLOYED.json SHA -> fails
++    deployed.write_text(json.dumps({"sha": "0" * 40}))
++    res_mismatch = subprocess.run(
++        [
++            "bash",
++            str(DEPLOY_LOOP),
++            "--repo",
++            str(repo),
++            "--ref",
++            "HEAD",
++            "--no-fetch",
++            "--poll-s",
++            "0",
++            "--deploy-script",
++            str(noop_deploy),
++        ],
++        env=env,
++        capture_output=True,
++        text=True,
++        timeout=30,
++    )
++    assert res_mismatch.returncode == 4, res_mismatch.stdout + res_mismatch.stderr
++    assert "DEPLOY VERIFY FAILED" in res_mismatch.stderr
++    assert sha in res_mismatch.stderr
++
++    # 3) Matching DEPLOYED.json SHA -> succeeds
++    match_deploy = tmp_path / "match_deploy.sh"
++    match_deploy.write_text(
++        f'#!/bin/bash\nprintf \'{{"sha": "{sha}"}}\\n\' > "{deployed}"\n'
++    )
++    match_deploy.chmod(0o755)
++    res_match = subprocess.run(
++        [
++            "bash",
++            str(DEPLOY_LOOP),
++            "--repo",
++            str(repo),
++            "--ref",
++            "HEAD",
++            "--no-fetch",
++            "--poll-s",
++            "0",
++            "--deploy-script",
++            str(match_deploy),
++        ],
++        env=env,
++        capture_output=True,
++        text=True,
++        timeout=30,
++    )
++    assert res_match.returncode == 0, res_match.stdout + res_match.stderr
++    assert f"VERIFIED DEPLOYED.json sha={sha}" in res_match.stdout
++
++
++def test_deploy_rowflow_unique_gate_logs_and_deployed_sha_check(tmp_path: Path) -> None:
++    repo, sha = _init_repo(tmp_path)
++    flags = tmp_path / "flags"
++    scratch = tmp_path / "scratch"
++    stub_bin = tmp_path / "stub"
++    (flags / "bin" / "rowflow").mkdir(parents=True)
++    scratch.mkdir()
++    _make_python_stub(stub_bin)
++
++    # Pre-seed a future SNAPSHOT timestamp in keeper log so verify passes deterministically
++    future_ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 60))
++    (flags / "ws58-calendar-keeper.log").write_text(f"{future_ts} SNAPSHOT free=q0 busy= cands=0 assigned=0\n")
++
++    env = dict(
++        os.environ,
++        ROWFLOW_FLAGS=str(flags),
++        REPLAY_SCRATCH=str(scratch),
++        PATH=str(stub_bin) + os.pathsep + os.environ["PATH"],
++    )
++    env.pop("DEPLOY_RUN_ID", None)
++
++    # Run 1: installs x.txt and writes DEPLOYED.json with sha and run_id
++    r1 = subprocess.run(
++        [
++            "bash",
++            str(DEPLOY_ROWFLOW),
++            "--repo",
++            str(repo),
++            "--ref",
++            "HEAD",
++            "--no-light-claim",
++            "--verify-s",
++            "5",
++        ],
++        env=env,
++        capture_output=True,
++        text=True,
++        timeout=60,
++    )
++    assert r1.returncode == 0, r1.stdout + r1.stderr
++    rec = json.loads((flags / "bin" / "rowflow" / "DEPLOYED.json").read_text())
++    assert rec["sha"] == sha
++    assert rec.get("run_id")
++
++    # Tamper DEPLOYED.json to an older ancestor SHA while manifest files still match, then re-run:
++    # deploy_rowflow must refresh & verify DEPLOYED.json to target SHA.
++    (repo / "scripts" / "coordination" / "rowflow" / "note.txt").write_text("bump\n")
++    _git(repo, "add", "-A")
++    _git(repo, "commit", "-q", "-m", "doc bump")
++    sha2 = _git(repo, "rev-parse", "HEAD")
++    (flags / "bin" / "rowflow" / "DEPLOYED.json").write_text(json.dumps({"sha": sha}))
++    # Run 2 immediately in the same/next second -> distinct unit/replay log files and updated DEPLOYED.json
++    r2 = subprocess.run(
++        [
++            "bash",
++            str(DEPLOY_ROWFLOW),
++            "--repo",
++            str(repo),
++            "--ref",
++            "HEAD",
++            "--no-light-claim",
++            "--verify-s",
++            "5",
++        ],
++        env=env,
++        capture_output=True,
++        text=True,
++        timeout=60,
++    )
++    assert r2.returncode == 0, r2.stdout + r2.stderr
++    rec2 = json.loads((flags / "bin" / "rowflow" / "DEPLOYED.json").read_text())
++    assert rec2["sha"] == sha2
++    unit_logs = sorted(scratch.glob("deploy-*-unit.log"))
++    replay_logs = sorted(scratch.glob("deploy-*-replay.log"))
++    assert len(unit_logs) == 2
++    assert len(replay_logs) == 2
++    assert unit_logs[0].name != unit_logs[1].name
++    assert replay_logs[0].name != replay_logs[1].name
+diff --git a/scripts/coordination/tests/test_stale_row_sweep.py b/scripts/coordination/tests/test_stale_row_sweep.py
+new file mode 100644
+index 000000000..55c2a7cbb
+--- /dev/null
++++ b/scripts/coordination/tests/test_stale_row_sweep.py
+@@ -0,0 +1,234 @@
++#!/usr/bin/env python3
++"""PM-STALE-ROW-SWEEP tests: rows stopped or smoke-queued > 6 h emit owner alerts; <= 6 h are not flagged."""
++from __future__ import annotations
++
++import datetime as dt
++import json
++import os
++import subprocess
++import sys
++from pathlib import Path
++from unittest import mock
++
++HERE = Path(__file__).resolve().parent
++ROWFLOW_DIR = HERE.parent / "rowflow"
++sys.path.insert(0, str(ROWFLOW_DIR))
++
++import notify  # noqa: E402
++import owner_watch  # noqa: E402
++import rowflow as rf  # noqa: E402
++
++
++def _wj(path: Path, data: dict) -> None:
++    path.parent.mkdir(parents=True, exist_ok=True)
++    path.write_text(json.dumps(data))
++
++
++def _iso(epoch: float) -> str:
++    return dt.datetime.fromtimestamp(epoch, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
++
++
++def test_smoke_queued_boundary_6h_not_flagged_and_over_6h_alerts_owner(tmp_path: Path) -> None:
++    flags = str(tmp_path)
++    t0 = 1_800_000_000.0
++    rid_cpu = "cpu-sq-row"
++    rid_gpu = "gpu-sq-row"
++    _wj(tmp_path / "dryrun" / rid_cpu / "SMOKE-QUEUED.json", {
++        "id": rid_cpu,
++        "queued_at": _iso(t0),
++        "spec": {"owner": "autokernel"},
++    })
++    _wj(tmp_path / "dryrun" / rid_gpu / "GPU-SMOKE-QUEUED.json", {
++        "id": rid_gpu,
++        "queued_at": _iso(t0),
++        "spec": {"owner": "eval-owner"},
++    })
++
++    sent = []
++    emit = lambda *a, **k: sent.append((a[1], a[2], a[4], a[6], a[7])) or {"ok": True}
++
++    # Exactly 6 h (<= 6 h): must NOT flag
++    assert owner_watch.stale_row_sweep(flags, now=t0 + 6 * 3600, log=lambda _: None, emit=emit) == []
++    assert sent == []
++
++    # 6 h + 1 s (> 6 h): MUST emit explicit owner alerts for both
++    res = owner_watch.stale_row_sweep(flags, now=t0 + 6 * 3600 + 1, log=lambda _: None, emit=emit)
++    assert {(r["id"], r["state"], r["owner"]) for r in res} == {
++        (rid_cpu, "smoke-queued", "autokernel"),
++        (rid_gpu, "smoke-queued", "eval-owner"),
++    }
++    assert len(sent) == 2
++    for kind, rid, summary, owner, detail in sent:
++        assert kind == "stale-row"
++        assert owner in ("autokernel", "eval-owner")
++        assert owner in summary
++        assert detail["state"] == "smoke-queued"
++        assert detail["age_s"] == 6 * 3600 + 1
++
++
++def test_stopped_row_boundary_6h_not_flagged_and_over_6h_alerts_owner(tmp_path: Path) -> None:
++    flags = str(tmp_path)
++    t0 = 1_800_000_000.0
++
++    # 1) Stopped via literal stop_file in ready/<id>.json
++    rid1 = "stopped-literal"
++    sf1 = tmp_path / "row1.STOP"
++    sf1.write_text("stop\n")
++    os.utime(sf1, (t0, t0))
++    _wj(tmp_path / "ready" / f"{rid1}.json", {
++        "schema": rf.SCHEMA,
++        "id": rid1,
++        "owner": "autokernel",
++        "stop_file": str(sf1),
++    })
++
++    # 2) Stopped via $D/x.STOP launcher idiom
++    rid2 = "stopped-dollar-d"
++    row2_dir = tmp_path / "row2"
++    row2_dir.mkdir()
++    launcher2 = row2_dir / "run.sh"
++    launcher2.write_text('#!/bin/bash\nD=$(cd "$(dirname "$0")" && pwd)\nexec filler --stop "$D/x.STOP"\n')
++    sf2 = row2_dir / "x.STOP"
++    sf2.write_text("stop\n")
++    os.utime(sf2, (t0, t0))
++    _wj(tmp_path / "ready" / f"{rid2}.json", {
++        "schema": rf.SCHEMA,
++        "id": rid2,
++        "owner": "kernel-team",
++        "launcher": {"path": str(launcher2)},
++    })
++
++    # 3) Stopped via resumable grants/<id>.ended rc=75 reason=stopped
++    rid3 = "stopped-resumable"
++    _wj(tmp_path / "ready" / f"{rid3}.json", {
++        "schema": rf.SCHEMA,
++        "id": rid3,
++        "owner": "resumable-owner",
++        "resumable": True,
++    })
++    (tmp_path / "grants").mkdir(exist_ok=True)
++    (tmp_path / "grants" / f"{rid3}.ended").write_text(
++        f"rc=75 time={_iso(t0)} reason=stopped\nowner=resumable-owner\n"
++    )
++
++    sent = []
++    emit = lambda *a, **k: sent.append((a[1], a[2], a[4], a[6], a[7])) or {"ok": True}
++
++    # At <= 6 h: nothing flagged
++    assert owner_watch.stale_row_sweep(flags, now=t0 + 6 * 3600, log=lambda _: None, emit=emit, rf_mod=rf) == []
++    assert sent == []
++
++    # At > 6 h: all three stopped rows emit owner alerts
++    res = owner_watch.stale_row_sweep(flags, now=t0 + 6 * 3600 + 10, log=lambda _: None, emit=emit, rf_mod=rf)
++    assert {(r["id"], r["state"], r["owner"]) for r in res} == {
++        (rid1, "stopped", "autokernel"),
++        (rid2, "stopped", "kernel-team"),
++        (rid3, "stopped", "resumable-owner"),
++    }
++    assert len(sent) == 3
++    for kind, _rid, summary, owner, detail in sent:
++        assert kind == "stale-row"
++        assert detail["state"] == "stopped"
++        assert owner in summary
++
++
++def test_real_notify_emit_writes_alert_inbox_and_deduplicates(tmp_path: Path) -> None:
++    flags = str(tmp_path)
++    t0 = 1_800_000_000.0
++    rid = "stale-real-notify"
++    sf = tmp_path / "real.STOP"
++    sf.write_text("stop\n")
++    os.utime(sf, (t0, t0))
++    _wj(tmp_path / "ready" / f"{rid}.json", {
++        "schema": rf.SCHEMA,
++        "id": rid,
++        "owner": "autokernel",
++        "stop_file": str(sf),
++    })
++
++    assert "stale-row" in notify.PUSH_KINDS
++
++    with mock.patch.object(notify, "_bus_send", return_value="skipped:test"):
++        first = owner_watch.stale_row_sweep(
++            flags, now=t0 + 7 * 3600, notify_mod=notify, log=lambda _: None, rf_mod=rf
++        )
++        second = owner_watch.stale_row_sweep(
++            flags, now=t0 + 7 * 3600 + 120, notify_mod=notify, log=lambda _: None, rf_mod=rf
++        )
++
++    assert len(first) == 1
++    assert first[0]["id"] == rid
++    assert first[0]["owner"] == "autokernel"
++    assert second == []  # deduplicated per episode
++
++    alerts = [json.loads(line) for line in (tmp_path / "rowflow-alerts.jsonl").read_text().splitlines()]
++    assert [(a["kind"], a["row_id"], a["row_owner"], a["detail"]["state"]) for a in alerts] == [
++        ("stale-row", rid, "autokernel", "stopped")
++    ]
++    inbox = [json.loads(line) for line in Path(notify.inbox_path(flags)).read_text().splitlines()]
++    assert [(a["kind"], a["row_id"], a["owner"]) for a in inbox] == [("stale-row", rid, "autokernel")]
++
++
++def test_rowflow_cli_stale_sweep_subcommand(tmp_path: Path) -> None:
++    flags = str(tmp_path)
++    old_t = 1_000_000_000.0
++    _wj(tmp_path / "dryrun" / "sq-cli-rf" / "SMOKE-QUEUED.json", {
++        "id": "sq-cli-rf", "queued_at": _iso(old_t), "spec": {"owner": "rf-owner"},
++    })
++    proc = subprocess.run(
++        [sys.executable, str(ROWFLOW_DIR / "rowflow.py"), "--flags", flags, "stale-sweep", "--json"],
++        env=dict(os.environ, ROWFLOW_SESSION_BUS="/nonexistent"),
++        capture_output=True,
++        text=True,
++        timeout=30,
++    )
++    assert proc.returncode == 0, proc.stdout + proc.stderr
++    payload = json.loads(proc.stdout)
++    assert [(r["id"], r["state"], r["owner"]) for r in payload["stale_rows"]] == [
++        ("sq-cli-rf", "smoke-queued", "rf-owner")
++    ]
++
++
++def test_withdrawn_done_or_live_running_rows_not_flagged_and_cli_works(tmp_path: Path) -> None:
++    flags = str(tmp_path)
++    old_t = 1_000_000_000.0  # far older than 6h
++
++    # Withdrawn smoke-queued -> ignored
++    _wj(tmp_path / "dryrun" / "sq-withdrawn" / "SMOKE-QUEUED.json", {
++        "id": "sq-withdrawn", "queued_at": _iso(old_t), "spec": {"owner": "autokernel"},
++    })
++    (tmp_path / "dryrun" / "sq-withdrawn" / ".withdrawn").mkdir(parents=True)
++
++    # Live running smoke -> ignored
++    _wj(tmp_path / "dryrun" / "sq-live" / "SMOKE-QUEUED.json", {
++        "id": "sq-live", "queued_at": _iso(old_t), "spec": {"owner": "autokernel"},
++    })
++    _wj(tmp_path / "dryrun" / "sq-live" / "RUNNING.json", {"id": "sq-live", "pid": os.getpid()})
++
++    # Done stopped row -> ignored
++    sf_done = tmp_path / "done.STOP"
++    sf_done.write_text("stop\n")
++    os.utime(sf_done, (old_t, old_t))
++    _wj(tmp_path / "ready" / "done-row.json", {
++        "schema": rf.SCHEMA, "id": "done-row", "owner": "autokernel", "stop_file": str(sf_done),
++    })
++    (tmp_path / "grants").mkdir(exist_ok=True)
++    (tmp_path / "grants" / "done-row.complete").write_text("complete\n")
++
++    # One real stale smoke-queued row -> flagged via CLI
++    _wj(tmp_path / "dryrun" / "sq-stale-cli" / "SMOKE-QUEUED.json", {
++        "id": "sq-stale-cli", "queued_at": _iso(old_t), "spec": {"owner": "cli-owner"},
++    })
++
++    proc = subprocess.run(
++        [sys.executable, str(ROWFLOW_DIR / "owner_watch.py"), "--flags", flags, "--json"],
++        env=dict(os.environ, ROWFLOW_SESSION_BUS="/nonexistent"),
++        capture_output=True,
++        text=True,
++        timeout=30,
++    )
++    assert proc.returncode == 0, proc.stdout + proc.stderr
++    payload = json.loads(proc.stdout)
++    assert [(r["id"], r["state"], r["owner"]) for r in payload["stale_rows"]] == [
++        ("sq-stale-cli", "smoke-queued", "cli-owner")
++    ]
