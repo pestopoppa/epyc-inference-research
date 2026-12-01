@@ -1,0 +1,82 @@
+{
+  "task_id": "D-g",
+  "title": "Durable Uncertain External Side-Effect Journal and Crash-Recovery Gate",
+  "generated_at": "2026-12-01T13:40:00Z",
+  "status": "IMPLEMENTED_AND_VERIFIED_ON_ISOLATED_BRANCH",
+  "worktree": "/mnt/raid0/llm/worktrees/orch-dec01-dg-cfi2-20261201",
+  "branch": "feat/dec01-dg-cfi2",
+  "commit_sha": "b9f3ff95708bc88f1bea4eb26a1b004d5344290b",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_dg_side_effect_journal.patch",
+  "patch_sha256": "3a577e78743942ae8257d031638f3bb54f78ee28338aa205ef09494670f2ecda",
+  "runtime_flag": {
+    "name": "side_effect_journal",
+    "env_var": "ORCHESTRATOR_SIDE_EFFECT_JOURNAL",
+    "default_test": false,
+    "default_prod": false,
+    "spec_synced": true
+  },
+  "files_changed": [
+    "src/session/side_effect_journal.py",
+    "src/session/__init__.py",
+    "src/session/sqlite_store.py",
+    "src/repl_environment/context.py",
+    "src/features.py",
+    "orchestration/runtime_flags.spec.yaml",
+    "tests/unit/test_dg_side_effect_journal.py"
+  ],
+  "implementation_contract": {
+    "storage": "SQLite WAL (PRAGMA journal_mode=WAL, synchronous=FULL) append-only ledger table side_effect_journal with BEGIN IMMEDIATE transactions",
+    "recorded_fields": [
+      "seq",
+      "entry_id",
+      "action_id",
+      "idempotency_key",
+      "session_id",
+      "tool",
+      "normalized_args_hash",
+      "attempt_number",
+      "state",
+      "reconciliation_policy",
+      "created_at",
+      "updated_at",
+      "result_ref",
+      "evidence_ref",
+      "resolution",
+      "fencing_token",
+      "metadata_json"
+    ],
+    "states": [
+      "prepared",
+      "dispatched",
+      "confirmed",
+      "failed",
+      "uncertain",
+      "reconciled"
+    ],
+    "reconciliation_policies": [
+      "probe",
+      "require_explicit_resolution",
+      "safe_retry_idempotent"
+    ],
+    "crash_recovery_invariants": [
+      "Persist prepared before dispatch and dispatched before calling external side effect; persist confirmed/failed after return.",
+      "reconcile_pending/resume_gate transitions dispatched actions to uncertain and never blindly replays.",
+      "probe policy runs read-only external-state probe; require_explicit_resolution refuses automatic replay until explicit retry/skip resolution.",
+      "Reconciliation appends a reconciled row while retaining the original uncertain row untouched."
+    ]
+  },
+  "fixtures_verified": [
+    "fixture_1_crash_before_dispatch_prepared_resume_and_abort",
+    "fixture_2_crash_after_dispatch_before_effect_completes",
+    "fixture_3_crash_after_external_effect_before_confirmation_zero_double_exec",
+    "fixture_4_duplicate_callback_delivery_preserves_original_evidence",
+    "fixture_5_non_idempotent_mutating_tool_refuses_blind_replay_and_retains_uncertain"
+  ],
+  "verification": {
+    "pytest_command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_dg_side_effect_journal.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_persister.py tests/unit/test_session_lease.py tests/unit/test_session_models.py tests/unit/test_session_protocol.py tests/unit/test_repl_write_dedupe.py",
+    "pytest_passed": 158,
+    "pytest_failed": 0,
+    "ruff_command": "/usr/local/bin/ruff check src/session/side_effect_journal.py src/session/__init__.py src/session/sqlite_store.py src/repl_environment/context.py src/features.py tests/unit/test_dg_side_effect_journal.py",
+    "ruff_status": "All checks passed!"
+  }
+}

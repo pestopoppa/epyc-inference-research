@@ -1,0 +1,2126 @@
+From b9f3ff95708bc88f1bea4eb26a1b004d5344290b Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 13:39:44 +0000
+Subject: [PATCH] feat(session): add D-g durable uncertain side-effect journal
+ and resume gate
+
+---
+ orchestration/runtime_flags.spec.yaml     |    1 +
+ src/features.py                           |    4 +
+ src/repl_environment/context.py           |   36 +
+ src/session/__init__.py                   |   39 +
+ src/session/side_effect_journal.py        | 1314 +++++++++++++++++++++
+ src/session/sqlite_store.py               |   25 +-
+ tests/unit/test_dg_side_effect_journal.py |  582 +++++++++
+ 7 files changed, 2000 insertions(+), 1 deletion(-)
+ create mode 100644 src/session/side_effect_journal.py
+ create mode 100644 tests/unit/test_dg_side_effect_journal.py
+
+diff --git a/orchestration/runtime_flags.spec.yaml b/orchestration/runtime_flags.spec.yaml
+index 19c9b38a..570a4fb5 100644
+--- a/orchestration/runtime_flags.spec.yaml
++++ b/orchestration/runtime_flags.spec.yaml
+@@ -179,6 +179,7 @@ flags:
+   session_scratchpad: baseline
+   session_token_budget: baseline
+   shepherd_edit_confinement: baseline
++  side_effect_journal: baseline
+   side_effect_tracking: baseline
+   skill_injection_scan: baseline
+   skillbank: baseline
+diff --git a/src/features.py b/src/features.py
+index 7d139eb9..b2b65207 100644
+--- a/src/features.py
++++ b/src/features.py
+@@ -535,6 +535,9 @@ _FEATURE_REGISTRY: tuple[FeatureSpec, ...] = (
+     # and last-complete") storing state.provisional_answers; at max turns, selects the last
+     # provisional validating against output_schema. Default OFF in test and prod.
+     FeatureSpec("provisional_answer", False, False, "PROVISIONAL_ANSWER", "UFH14-B1e: expose non-terminal PROVISIONAL(answer) REPL primitive and rescue last schema-valid provisional answer at max turns (default off)"),
++    # D-g (2026-12-01): durable per-action external side-effect journal + crash-recovery gate.
++    # Default OFF in test and prod; off = unchanged legacy execution/resume behavior.
++    FeatureSpec("side_effect_journal", False, False, "SIDE_EFFECT_JOURNAL", "D-g: durable WAL journal + crash-recovery reconciliation gate for external/mutating side effects (default off)"),
+     # Debug/Development
+     FeatureSpec("mock_mode", True, False, "MOCK_MODE", "Mock mode for safety"),
+ )
+@@ -1121,6 +1124,7 @@ class Features:
+     ri25_delegation_record_capture: bool = False  # RI-25a: persist replayable per-delegate() JSONL records for RI-25 fold replay (default off)
+     patch_pre_gate_dispatch: bool = False  # EV-21 (EV-12): execution-free patch pre-gate before coder_escalation inference (default off)
+     provisional_answer: bool = False  # UFH14-B1e: non-terminal PROVISIONAL(answer) primitive + max-turns last-complete rescue (default off)
++    side_effect_journal: bool = False  # D-g: durable WAL journal + crash-recovery reconciliation gate for external/mutating side effects (default off)
+ 
+     # Debug/Development
+     mock_mode: bool = True  # Default to mock mode for safety
+diff --git a/src/repl_environment/context.py b/src/repl_environment/context.py
+index 2bf76194..864401f7 100644
+--- a/src/repl_environment/context.py
++++ b/src/repl_environment/context.py
+@@ -628,6 +628,42 @@ class _ContextMixin:
+             _tool_obj = getattr(self.tool_registry, "_tools", {}).get(tool_name) \
+                 if isinstance(getattr(self.tool_registry, "_tools", None), dict) else None
+             if _tool_obj is not None and self._tool_budget_bucket(_tool_obj) == "write":
++                _se_journal = getattr(self, "_side_effect_journal", None)
++                if _se_journal is not None:
++                    from src.features import features as _get_features
++
++                    if _get_features().side_effect_journal:
++                        from src.session.side_effect_journal import (
++                            ReconciliationPolicy,
++                            compute_idempotency_key,
++                            hash_normalized_args,
++                        )
++
++                        _sess_id = str(
++                            getattr(self, "session_id", None)
++                            or getattr(self, "task_id", None)
++                            or "default"
++                        )
++                        _scope = str(getattr(self, "_side_effect_scope_key", "") or "")
++                        _args_hash = hash_normalized_args(kwargs)
++                        _idemp = compute_idempotency_key(
++                            _sess_id, tool_name, _args_hash, scope_key=_scope
++                        )
++                        _exec_res = _se_journal.execute_action(
++                            session_id=_sess_id,
++                            tool=tool_name,
++                            args=kwargs,
++                            fn=lambda: self._dispatch_tool(tool_name, **kwargs),
++                            idempotency_key=_idemp,
++                            reconciliation_policy=ReconciliationPolicy.REQUIRE_EXPLICIT_RESOLUTION,
++                        )
++                        if _exec_res.deduplicated:
++                            from src.repl_environment.write_dedupe import MESSAGE as _DEDUPE_MSG
++
++                            _result = _DEDUPE_MSG.format(name=tool_name)
++                        else:
++                            _result = _exec_res.result
++                        return _result
+                 from src.repl_environment.write_dedupe import guarded_call, _sha
+ 
+                 _res = guarded_call(
+diff --git a/src/session/__init__.py b/src/session/__init__.py
+index 61dd267b..ad698645 100644
+--- a/src/session/__init__.py
++++ b/src/session/__init__.py
+@@ -32,6 +32,26 @@ from src.session.models import (
+ )
+ from src.session.persister import IdleMonitor, SessionPersister
+ from src.session.protocol import SessionStore
++from src.session.side_effect_journal import (
++    ActionExecutionResult,
++    ActionState,
++    CallbackResult,
++    DuplicateSideEffectError,
++    InvalidTransitionError,
++    JournalEntry,
++    ProbeResult,
++    ReconciliationPolicy,
++    ReconciliationRecord,
++    ResolutionDecision,
++    ResumeGateResult,
++    SideEffectConflictError,
++    SideEffectJournal,
++    SideEffectJournalError,
++    UncertainSideEffectError,
++    compute_idempotency_key,
++    hash_normalized_args,
++    normalize_args,
++)
+ from src.session.sqlite_store import SessionEmbeddingsRefused, SQLiteSessionStore
+ 
+ logger = logging.getLogger(__name__)
+@@ -42,6 +62,25 @@ __all__ = [
+     # Implementation
+     "SQLiteSessionStore",
+     "SessionEmbeddingsRefused",
++    # Side-effect journal (D-g)
++    "SideEffectJournal",
++    "ActionState",
++    "ReconciliationPolicy",
++    "ResolutionDecision",
++    "JournalEntry",
++    "ProbeResult",
++    "CallbackResult",
++    "ReconciliationRecord",
++    "ResumeGateResult",
++    "ActionExecutionResult",
++    "SideEffectJournalError",
++    "UncertainSideEffectError",
++    "DuplicateSideEffectError",
++    "SideEffectConflictError",
++    "InvalidTransitionError",
++    "normalize_args",
++    "hash_normalized_args",
++    "compute_idempotency_key",
+     # Document caching
+     "DocumentCache",
+     "get_document_cache",
+diff --git a/src/session/side_effect_journal.py b/src/session/side_effect_journal.py
+new file mode 100644
+index 00000000..4e711621
+--- /dev/null
++++ b/src/session/side_effect_journal.py
+@@ -0,0 +1,1314 @@
++"""Durable per-action side-effect journal for crash-safe resume (D-g).
++
++Tracks external and mutating actions across process crashes so resume never
++blindly replays an action whose external effect may already have occurred.
++
++Lifecycle & invariants
++----------------------
++1. **Persist before dispatch**: ``prepare()`` durably commits a ``prepared`` row
++   (SQLite WAL + ``PRAGMA synchronous=FULL``) BEFORE dispatch begins, then
++   ``mark_dispatched()`` durably commits ``dispatched`` BEFORE calling the
++   external side effect, and ``confirm()`` / ``fail()`` commits terminal
++   evidence AFTER return.
++2. **Append-only history**: Every transition appends a new immutable row with
++   its own ``entry_id`` and monotonic ``seq``. Crash recovery marks
++   in-flight ``dispatched`` actions as ``uncertain``; reconciliation appends a
++   ``reconciled`` row and RETAINS the original ``uncertain`` row untouched.
++3. **Never blindly replay**: When an action is ``uncertain``, ``resume_gate()`` /
++   ``reconcile_pending()`` either runs a registered read-only external-state
++   ``probe`` (for ``probe`` policy) or refuses automatic replay until an
++   explicit ``retry`` / ``skip`` resolution is recorded (mandatory for
++   ``require_explicit_resolution`` non-idempotent mutating tools).
++4. **Idempotent callback deduplication**: Duplicate terminal callbacks do not
++   mutate or overwrite original terminal evidence.
++"""
++
++from __future__ import annotations
++
++import hashlib
++import json
++import logging
++import sqlite3
++import threading
++import uuid
++from dataclasses import dataclass, field
++from datetime import datetime, timezone
++from enum import Enum
++from pathlib import Path
++from typing import Any, Callable
++
++from src.session.lease import check_fence
++
++logger = logging.getLogger(__name__)
++
++
++class ActionState(str, Enum):
++    """Lifecycle states for a journaled external side effect."""
++
++    PREPARED = "prepared"
++    DISPATCHED = "dispatched"
++    CONFIRMED = "confirmed"
++    FAILED = "failed"
++    UNCERTAIN = "uncertain"
++    RECONCILED = "reconciled"
++
++
++class ReconciliationPolicy(str, Enum):
++    """How crash recovery resolves an ``uncertain`` action."""
++
++    PROBE = "probe"
++    REQUIRE_EXPLICIT_RESOLUTION = "require_explicit_resolution"
++    SAFE_RETRY_IDEMPOTENT = "safe_retry_idempotent"
++
++
++class ResolutionDecision(str, Enum):
++    """Outcome recorded on a ``reconciled`` journal row."""
++
++    RETRY = "retry"
++    SKIP = "skip"
++    CONFIRMED_EXTERNAL = "confirmed_external"
++    FAILED_EXTERNAL = "failed_external"
++    ABORTED_UNSENT = "aborted_unsent"
++    ABSENT_EXTERNAL_SAFE_TO_RETRY = "absent_external_safe_to_retry"
++
++
++_RETRYABLE_RESOLUTIONS = frozenset({
++    ResolutionDecision.RETRY.value,
++    ResolutionDecision.ABSENT_EXTERNAL_SAFE_TO_RETRY.value,
++})
++
++_TERMINAL_CONFIRMED_RESOLUTIONS = frozenset({
++    ResolutionDecision.CONFIRMED_EXTERNAL.value,
++})
++
++_TERMINAL_NON_RETRYABLE_RESOLUTIONS = frozenset({
++    ResolutionDecision.SKIP.value,
++    ResolutionDecision.CONFIRMED_EXTERNAL.value,
++    ResolutionDecision.FAILED_EXTERNAL.value,
++    ResolutionDecision.ABORTED_UNSENT.value,
++})
++
++
++class SideEffectJournalError(RuntimeError):
++    """Base error for durable side-effect journal operations."""
++
++
++class UncertainSideEffectError(SideEffectJournalError):
++    """Raised when attempting to replay an unresolved ``uncertain`` or ``dispatched`` action."""
++
++    def __init__(self, entry: "JournalEntry", message: str | None = None) -> None:
++        self.entry = entry
++        super().__init__(
++            message
++            or (
++                f"Action {entry.action_id!r} (tool={entry.tool!r}, state={entry.state.value}) "
++                "cannot be blindly replayed; reconcile via probe or explicit resolution first."
++            )
++        )
++
++
++class DuplicateSideEffectError(SideEffectJournalError):
++    """Raised when preparing an action whose idempotency key already completed."""
++
++    def __init__(self, entry: "JournalEntry", message: str | None = None) -> None:
++        self.entry = entry
++        super().__init__(
++            message
++            or (
++                f"Action {entry.action_id!r} (idempotency_key={entry.idempotency_key!r}) "
++                f"already reached {entry.state.value}."
++            )
++        )
++
++
++class SideEffectConflictError(SideEffectJournalError):
++    """Raised when an existing action/idempotency key is reused with different tool or args."""
++
++
++class InvalidTransitionError(SideEffectJournalError):
++    """Raised on an invalid state transition in the side-effect journal."""
++
++
++class _ClosingSQLiteConnection(sqlite3.Connection):
++    """SQLite connection that deterministically closes on context-manager exit."""
++
++    def __exit__(
++        self,
++        exc_type: type[BaseException] | None,
++        exc_value: BaseException | None,
++        traceback: Any,
++    ) -> bool | None:
++        try:
++            return super().__exit__(exc_type, exc_value, traceback)
++        finally:
++            self.close()
++
++
++def _utc_now_iso() -> str:
++    return datetime.now(timezone.utc).isoformat()
++
++
++def normalize_args(args: Any) -> str:
++    """Serialize tool arguments canonically for stable hashing."""
++    payload = {} if args is None else args
++    return json.dumps(
++        payload,
++        sort_keys=True,
++        separators=(",", ":"),
++        ensure_ascii=True,
++        default=str,
++    )
++
++
++def hash_normalized_args(args: Any) -> str:
++    """Compute canonical SHA-256 hex digest of normalized tool arguments."""
++    return hashlib.sha256(normalize_args(args).encode("utf-8")).hexdigest()
++
++
++def compute_idempotency_key(
++    session_id: str,
++    tool: str,
++    normalized_args_hash: str,
++    *,
++    scope_key: str = "",
++) -> str:
++    """Derive a deterministic idempotency key from session, tool, args hash, and optional scope."""
++    raw = json.dumps(
++        {
++            "session_id": session_id,
++            "tool": tool,
++            "normalized_args_hash": normalized_args_hash,
++            "scope_key": scope_key,
++        },
++        sort_keys=True,
++        separators=(",", ":"),
++        ensure_ascii=True,
++    )
++    return f"idem_{hashlib.sha256(raw.encode('utf-8')).hexdigest()[:32]}"
++
++
++@dataclass(frozen=True)
++class JournalEntry:
++    """One immutable append-only row in ``side_effect_journal``."""
++
++    seq: int
++    entry_id: str
++    action_id: str
++    idempotency_key: str
++    session_id: str
++    tool: str
++    normalized_args_hash: str
++    attempt_number: int
++    state: ActionState
++    reconciliation_policy: ReconciliationPolicy
++    created_at: str
++    updated_at: str
++    result_ref: str | None = None
++    evidence_ref: str | None = None
++    resolution: str | None = None
++    fencing_token: int | None = None
++    metadata: dict[str, Any] = field(default_factory=dict)
++
++    def to_dict(self) -> dict[str, Any]:
++        return {
++            "seq": self.seq,
++            "entry_id": self.entry_id,
++            "action_id": self.action_id,
++            "idempotency_key": self.idempotency_key,
++            "session_id": self.session_id,
++            "tool": self.tool,
++            "normalized_args_hash": self.normalized_args_hash,
++            "attempt_number": self.attempt_number,
++            "state": self.state.value,
++            "reconciliation_policy": self.reconciliation_policy.value,
++            "created_at": self.created_at,
++            "updated_at": self.updated_at,
++            "result_ref": self.result_ref,
++            "evidence_ref": self.evidence_ref,
++            "resolution": self.resolution,
++            "fencing_token": self.fencing_token,
++            "metadata": dict(self.metadata),
++        }
++
++    @classmethod
++    def from_row(cls, row: sqlite3.Row) -> "JournalEntry":
++        raw_meta = row["metadata_json"] or "{}"
++        try:
++            meta = json.loads(raw_meta)
++            if not isinstance(meta, dict):
++                meta = {}
++        except Exception:
++            meta = {}
++        return cls(
++            seq=int(row["seq"]),
++            entry_id=str(row["entry_id"]),
++            action_id=str(row["action_id"]),
++            idempotency_key=str(row["idempotency_key"]),
++            session_id=str(row["session_id"]),
++            tool=str(row["tool"]),
++            normalized_args_hash=str(row["normalized_args_hash"]),
++            attempt_number=int(row["attempt_number"]),
++            state=ActionState(str(row["state"])),
++            reconciliation_policy=ReconciliationPolicy(str(row["reconciliation_policy"])),
++            created_at=str(row["created_at"]),
++            updated_at=str(row["updated_at"]),
++            result_ref=row["result_ref"],
++            evidence_ref=row["evidence_ref"],
++            resolution=row["resolution"],
++            fencing_token=row["fencing_token"],
++            metadata=meta,
++        )
++
++
++@dataclass(frozen=True)
++class ProbeResult:
++    """Outcome returned by a read-only external-state probe during crash recovery."""
++
++    observed: bool | None
++    result_ref: str | None = None
++    evidence_ref: str | None = None
++    resolution: str | None = None
++    metadata: dict[str, Any] = field(default_factory=dict)
++
++
++ProbeFn = Callable[[JournalEntry], ProbeResult]
++
++
++@dataclass(frozen=True)
++class CallbackResult:
++    """Return payload for ``confirm()`` / ``fail()`` including duplicate-delivery detection."""
++
++    entry: JournalEntry
++    deduplicated: bool
++    conflict: bool = False
++
++
++@dataclass(frozen=True)
++class ReconciliationRecord:
++    """Per-action outcome produced during ``reconcile_pending()`` / ``resume_gate()``."""
++
++    action_id: str
++    prior_state: ActionState
++    uncertain_entry: JournalEntry | None
++    reconciled_entry: JournalEntry | None
++    final_state: ActionState
++    outcome: str
++
++
++@dataclass(frozen=True)
++class ResumeGateResult:
++    """Summary returned by ``reconcile_pending()`` and ``resume_gate()``."""
++
++    session_id: str | None
++    allowed: bool
++    uncertain_actions: list[JournalEntry]
++    prepared_actions: list[JournalEntry]
++    reconciled_actions: list[JournalEntry]
++    records: list[ReconciliationRecord]
++
++
++@dataclass(frozen=True)
++class ActionExecutionResult:
++    """Return payload of ``execute_action()``."""
++
++    executed: bool
++    deduplicated: bool
++    entry: JournalEntry
++    result: Any = None
++
++
++def _coerce_policy(policy: ReconciliationPolicy | str) -> ReconciliationPolicy:
++    if isinstance(policy, ReconciliationPolicy):
++        return policy
++    return ReconciliationPolicy(str(policy))
++
++
++def _coerce_resolution(decision: ResolutionDecision | str) -> ResolutionDecision:
++    if isinstance(decision, ResolutionDecision):
++        return decision
++    return ResolutionDecision(str(decision))
++
++
++class SideEffectJournal:
++    """SQLite WAL-backed durable append-only journal for external side effects."""
++
++    def __init__(self, db_path: Path | str) -> None:
++        self.db_path = Path(db_path)
++        self.db_path.parent.mkdir(parents=True, exist_ok=True)
++        self._lock = threading.RLock()
++        self._probes: dict[str, ProbeFn] = {}
++        self._init_db()
++
++    def _connect(self) -> sqlite3.Connection:
++        conn = sqlite3.connect(
++            self.db_path,
++            timeout=30.0,
++            isolation_level=None,
++            factory=_ClosingSQLiteConnection,
++        )
++        conn.row_factory = sqlite3.Row
++        conn.execute("PRAGMA busy_timeout=30000")
++        conn.execute("PRAGMA synchronous=FULL")
++        return conn
++
++    def _init_db(self) -> None:
++        with self._lock, self._connect() as conn:
++            conn.execute("PRAGMA journal_mode=WAL")
++            conn.execute("PRAGMA synchronous=FULL")
++            conn.execute("""
++                CREATE TABLE IF NOT EXISTS side_effect_journal (
++                    seq INTEGER PRIMARY KEY AUTOINCREMENT,
++                    entry_id TEXT UNIQUE NOT NULL,
++                    action_id TEXT NOT NULL,
++                    idempotency_key TEXT NOT NULL,
++                    session_id TEXT NOT NULL,
++                    tool TEXT NOT NULL,
++                    normalized_args_hash TEXT NOT NULL,
++                    attempt_number INTEGER NOT NULL,
++                    state TEXT NOT NULL,
++                    reconciliation_policy TEXT NOT NULL,
++                    created_at TEXT NOT NULL,
++                    updated_at TEXT NOT NULL,
++                    result_ref TEXT,
++                    evidence_ref TEXT,
++                    resolution TEXT,
++                    fencing_token INTEGER,
++                    metadata_json TEXT NOT NULL DEFAULT '{}'
++                )
++            """)
++            conn.execute(
++                "CREATE INDEX IF NOT EXISTS idx_sej_action_seq "
++                "ON side_effect_journal(action_id, seq)"
++            )
++            conn.execute(
++                "CREATE INDEX IF NOT EXISTS idx_sej_session_seq "
++                "ON side_effect_journal(session_id, seq)"
++            )
++            conn.execute(
++                "CREATE INDEX IF NOT EXISTS idx_sej_idemp_seq "
++                "ON side_effect_journal(idempotency_key, seq)"
++            )
++
++    def register_probe(self, tool: str, probe: ProbeFn) -> None:
++        """Register a read-only external-state probe for ``tool``."""
++        with self._lock:
++            self._probes[tool] = probe
++
++    def _maybe_check_fence(
++        self,
++        conn: sqlite3.Connection,
++        session_id: str,
++        fencing_token: int | None,
++        enforce_fence: bool,
++    ) -> None:
++        if not enforce_fence:
++            return
++        has_lease_table = conn.execute(
++            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='session_leases'"
++        ).fetchone()
++        if has_lease_table is not None:
++            check_fence(conn, session_id, fencing_token)
++
++    def _latest_row_conn(
++        self, conn: sqlite3.Connection, *, action_id: str | None = None, idempotency_key: str | None = None
++    ) -> JournalEntry | None:
++        if action_id is not None:
++            row = conn.execute(
++                "SELECT * FROM side_effect_journal WHERE action_id = ? ORDER BY seq DESC LIMIT 1",
++                (action_id,),
++            ).fetchone()
++            if row is not None:
++                return JournalEntry.from_row(row)
++        if idempotency_key is not None:
++            row = conn.execute(
++                "SELECT * FROM side_effect_journal WHERE idempotency_key = ? ORDER BY seq DESC LIMIT 1",
++                (idempotency_key,),
++            ).fetchone()
++            if row is not None:
++                return JournalEntry.from_row(row)
++        return None
++
++    def _insert_row_conn(
++        self,
++        conn: sqlite3.Connection,
++        *,
++        action_id: str,
++        idempotency_key: str,
++        session_id: str,
++        tool: str,
++        normalized_args_hash: str,
++        attempt_number: int,
++        state: ActionState,
++        reconciliation_policy: ReconciliationPolicy,
++        created_at: str,
++        updated_at: str,
++        result_ref: str | None = None,
++        evidence_ref: str | None = None,
++        resolution: str | None = None,
++        fencing_token: int | None = None,
++        metadata: dict[str, Any] | None = None,
++    ) -> JournalEntry:
++        entry_id = f"sej_{uuid.uuid4().hex}"
++        meta_json = json.dumps(metadata or {}, sort_keys=True, default=str)
++        cur = conn.execute(
++            """
++            INSERT INTO side_effect_journal (
++                entry_id, action_id, idempotency_key, session_id, tool,
++                normalized_args_hash, attempt_number, state, reconciliation_policy,
++                created_at, updated_at, result_ref, evidence_ref, resolution,
++                fencing_token, metadata_json
++            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
++            """,
++            (
++                entry_id,
++                action_id,
++                idempotency_key,
++                session_id,
++                tool,
++                normalized_args_hash,
++                attempt_number,
++                state.value,
++                reconciliation_policy.value,
++                created_at,
++                updated_at,
++                result_ref,
++                evidence_ref,
++                resolution,
++                fencing_token,
++                meta_json,
++            ),
++        )
++        row = conn.execute(
++            "SELECT * FROM side_effect_journal WHERE seq = ?",
++            (cur.lastrowid,),
++        ).fetchone()
++        assert row is not None
++        return JournalEntry.from_row(row)
++
++    def prepare(
++        self,
++        *,
++        session_id: str,
++        tool: str,
++        args: Any = None,
++        normalized_args_hash: str | None = None,
++        action_id: str | None = None,
++        idempotency_key: str | None = None,
++        reconciliation_policy: ReconciliationPolicy | str = ReconciliationPolicy.REQUIRE_EXPLICIT_RESOLUTION,
++        evidence_ref: str | None = None,
++        fencing_token: int | None = None,
++        enforce_fence: bool = False,
++        metadata: dict[str, Any] | None = None,
++    ) -> JournalEntry:
++        """Durably persist a ``prepared`` record BEFORE any dispatch."""
++        policy = _coerce_policy(reconciliation_policy)
++        args_hash = normalized_args_hash or hash_normalized_args(args)
++        if action_id is None and idempotency_key is None:
++            generated = f"act_{uuid.uuid4().hex}"
++            action_id = generated
++            idempotency_key = generated
++        elif action_id is None:
++            action_id = idempotency_key
++        elif idempotency_key is None:
++            idempotency_key = action_id
++
++        assert action_id is not None and idempotency_key is not None
++        now = _utc_now_iso()
++
++        with self._lock, self._connect() as conn:
++            conn.execute("BEGIN IMMEDIATE")
++            try:
++                self._maybe_check_fence(conn, session_id, fencing_token, enforce_fence)
++                existing = self._latest_row_conn(
++                    conn, action_id=action_id, idempotency_key=idempotency_key
++                )
++                if existing is not None:
++                    if existing.tool != tool or existing.normalized_args_hash != args_hash:
++                        raise SideEffectConflictError(
++                            f"Conflict for action_id={action_id!r} / idempotency_key={idempotency_key!r}: "
++                            f"existing=({existing.tool}, {existing.normalized_args_hash}) "
++                            f"!= requested=({tool}, {args_hash})"
++                        )
++                    if existing.state == ActionState.CONFIRMED or (
++                        existing.state == ActionState.RECONCILED
++                        and existing.resolution in _TERMINAL_NON_RETRYABLE_RESOLUTIONS
++                    ):
++                        raise DuplicateSideEffectError(existing)
++                    if existing.state in (ActionState.DISPATCHED, ActionState.UNCERTAIN):
++                        raise UncertainSideEffectError(existing)
++                    if existing.state == ActionState.PREPARED:
++                        conn.execute("COMMIT")
++                        return existing
++                    # FAILED or RECONCILED(retry): start a new attempt
++                    attempt_number = existing.attempt_number + 1
++                    created_at = existing.created_at
++                    resolved_action_id = existing.action_id
++                    resolved_idemp = existing.idempotency_key
++                else:
++                    attempt_number = 1
++                    created_at = now
++                    resolved_action_id = action_id
++                    resolved_idemp = idempotency_key
++
++                entry = self._insert_row_conn(
++                    conn,
++                    action_id=resolved_action_id,
++                    idempotency_key=resolved_idemp,
++                    session_id=session_id,
++                    tool=tool,
++                    normalized_args_hash=args_hash,
++                    attempt_number=attempt_number,
++                    state=ActionState.PREPARED,
++                    reconciliation_policy=policy,
++                    created_at=created_at,
++                    updated_at=now,
++                    evidence_ref=evidence_ref,
++                    fencing_token=fencing_token,
++                    metadata=metadata,
++                )
++                conn.execute("COMMIT")
++                return entry
++            except Exception:
++                conn.execute("ROLLBACK")
++                raise
++
++    def mark_dispatched(
++        self,
++        action_id: str,
++        *,
++        attempt_number: int | None = None,
++        evidence_ref: str | None = None,
++        fencing_token: int | None = None,
++        enforce_fence: bool = False,
++        metadata: dict[str, Any] | None = None,
++    ) -> JournalEntry:
++        """Transition a ``prepared`` action to ``dispatched`` BEFORE external invocation."""
++        now = _utc_now_iso()
++        with self._lock, self._connect() as conn:
++            conn.execute("BEGIN IMMEDIATE")
++            try:
++                latest = self._latest_row_conn(conn, action_id=action_id)
++                if latest is None:
++                    raise InvalidTransitionError(f"Unknown action_id {action_id!r}")
++                self._maybe_check_fence(conn, latest.session_id, fencing_token, enforce_fence)
++                if latest.state != ActionState.PREPARED:
++                    raise InvalidTransitionError(
++                        f"Cannot mark_dispatched from state {latest.state.value} for {action_id!r}"
++                    )
++                if attempt_number is not None and latest.attempt_number != attempt_number:
++                    raise InvalidTransitionError(
++                        f"Attempt mismatch for {action_id!r}: expected {attempt_number}, got {latest.attempt_number}"
++                    )
++                merged_meta = dict(latest.metadata)
++                if metadata:
++                    merged_meta.update(metadata)
++                entry = self._insert_row_conn(
++                    conn,
++                    action_id=latest.action_id,
++                    idempotency_key=latest.idempotency_key,
++                    session_id=latest.session_id,
++                    tool=latest.tool,
++                    normalized_args_hash=latest.normalized_args_hash,
++                    attempt_number=latest.attempt_number,
++                    state=ActionState.DISPATCHED,
++                    reconciliation_policy=latest.reconciliation_policy,
++                    created_at=latest.created_at,
++                    updated_at=now,
++                    evidence_ref=evidence_ref if evidence_ref is not None else latest.evidence_ref,
++                    fencing_token=fencing_token if fencing_token is not None else latest.fencing_token,
++                    metadata=merged_meta,
++                )
++                conn.execute("COMMIT")
++                return entry
++            except Exception:
++                conn.execute("ROLLBACK")
++                raise
++
++    def confirm(
++        self,
++        action_id: str,
++        *,
++        result_ref: str | None = None,
++        evidence_ref: str | None = None,
++        callback_id: str | None = None,
++        fencing_token: int | None = None,
++        enforce_fence: bool = False,
++        metadata: dict[str, Any] | None = None,
++    ) -> CallbackResult:
++        """Record terminal ``confirmed`` evidence; deduplicate duplicate callback deliveries."""
++        now = _utc_now_iso()
++        with self._lock, self._connect() as conn:
++            conn.execute("BEGIN IMMEDIATE")
++            try:
++                latest = self._latest_row_conn(conn, action_id=action_id)
++                if latest is None:
++                    raise InvalidTransitionError(f"Unknown action_id {action_id!r}")
++                self._maybe_check_fence(conn, latest.session_id, fencing_token, enforce_fence)
++
++                if latest.state == ActionState.CONFIRMED or (
++                    latest.state == ActionState.RECONCILED
++                    and latest.resolution in _TERMINAL_CONFIRMED_RESOLUTIONS
++                ):
++                    conn.execute("COMMIT")
++                    return CallbackResult(entry=latest, deduplicated=True, conflict=False)
++
++                if latest.state == ActionState.FAILED or (
++                    latest.state == ActionState.RECONCILED
++                    and latest.resolution in _TERMINAL_NON_RETRYABLE_RESOLUTIONS
++                ):
++                    conn.execute("COMMIT")
++                    return CallbackResult(entry=latest, deduplicated=True, conflict=True)
++
++                if latest.state != ActionState.DISPATCHED:
++                    raise InvalidTransitionError(
++                        f"Cannot confirm from state {latest.state.value} for {action_id!r}"
++                    )
++
++                merged_meta = dict(latest.metadata)
++                if metadata:
++                    merged_meta.update(metadata)
++                if callback_id is not None:
++                    merged_meta["callback_id"] = callback_id
++
++                entry = self._insert_row_conn(
++                    conn,
++                    action_id=latest.action_id,
++                    idempotency_key=latest.idempotency_key,
++                    session_id=latest.session_id,
++                    tool=latest.tool,
++                    normalized_args_hash=latest.normalized_args_hash,
++                    attempt_number=latest.attempt_number,
++                    state=ActionState.CONFIRMED,
++                    reconciliation_policy=latest.reconciliation_policy,
++                    created_at=latest.created_at,
++                    updated_at=now,
++                    result_ref=result_ref,
++                    evidence_ref=evidence_ref,
++                    fencing_token=fencing_token if fencing_token is not None else latest.fencing_token,
++                    metadata=merged_meta,
++                )
++                conn.execute("COMMIT")
++                return CallbackResult(entry=entry, deduplicated=False, conflict=False)
++            except Exception:
++                conn.execute("ROLLBACK")
++                raise
++
++    def fail(
++        self,
++        action_id: str,
++        *,
++        result_ref: str | None = None,
++        evidence_ref: str | None = None,
++        error: str | None = None,
++        fencing_token: int | None = None,
++        enforce_fence: bool = False,
++        metadata: dict[str, Any] | None = None,
++    ) -> CallbackResult:
++        """Record terminal ``failed`` evidence; preserve existing terminal evidence on duplicates."""
++        now = _utc_now_iso()
++        with self._lock, self._connect() as conn:
++            conn.execute("BEGIN IMMEDIATE")
++            try:
++                latest = self._latest_row_conn(conn, action_id=action_id)
++                if latest is None:
++                    raise InvalidTransitionError(f"Unknown action_id {action_id!r}")
++                self._maybe_check_fence(conn, latest.session_id, fencing_token, enforce_fence)
++
++                if latest.state == ActionState.FAILED or (
++                    latest.state == ActionState.RECONCILED
++                    and latest.resolution == ResolutionDecision.FAILED_EXTERNAL.value
++                ):
++                    conn.execute("COMMIT")
++                    return CallbackResult(entry=latest, deduplicated=True, conflict=False)
++
++                if latest.state == ActionState.CONFIRMED or (
++                    latest.state == ActionState.RECONCILED
++                    and latest.resolution in _TERMINAL_NON_RETRYABLE_RESOLUTIONS
++                ):
++                    conn.execute("COMMIT")
++                    return CallbackResult(entry=latest, deduplicated=True, conflict=True)
++
++                if latest.state not in (ActionState.PREPARED, ActionState.DISPATCHED):
++                    raise InvalidTransitionError(
++                        f"Cannot fail from state {latest.state.value} for {action_id!r}"
++                    )
++
++                merged_meta = dict(latest.metadata)
++                if metadata:
++                    merged_meta.update(metadata)
++                if error is not None:
++                    merged_meta["error"] = error
++
++                entry = self._insert_row_conn(
++                    conn,
++                    action_id=latest.action_id,
++                    idempotency_key=latest.idempotency_key,
++                    session_id=latest.session_id,
++                    tool=latest.tool,
++                    normalized_args_hash=latest.normalized_args_hash,
++                    attempt_number=latest.attempt_number,
++                    state=ActionState.FAILED,
++                    reconciliation_policy=latest.reconciliation_policy,
++                    created_at=latest.created_at,
++                    updated_at=now,
++                    result_ref=result_ref,
++                    evidence_ref=evidence_ref,
++                    fencing_token=fencing_token if fencing_token is not None else latest.fencing_token,
++                    metadata=merged_meta,
++                )
++                conn.execute("COMMIT")
++                return CallbackResult(entry=entry, deduplicated=False, conflict=False)
++            except Exception:
++                conn.execute("ROLLBACK")
++                raise
++
++    def mark_uncertain(
++        self,
++        action_id: str,
++        *,
++        evidence_ref: str | None = None,
++        metadata: dict[str, Any] | None = None,
++    ) -> JournalEntry:
++        """Mark an in-flight ``dispatched`` action as ``uncertain`` (append-only)."""
++        now = _utc_now_iso()
++        with self._lock, self._connect() as conn:
++            conn.execute("BEGIN IMMEDIATE")
++            try:
++                latest = self._latest_row_conn(conn, action_id=action_id)
++                if latest is None:
++                    raise InvalidTransitionError(f"Unknown action_id {action_id!r}")
++                if latest.state == ActionState.UNCERTAIN:
++                    conn.execute("COMMIT")
++                    return latest
++                if latest.state != ActionState.DISPATCHED:
++                    raise InvalidTransitionError(
++                        f"Cannot mark_uncertain from state {latest.state.value} for {action_id!r}"
++                    )
++                merged_meta = dict(latest.metadata)
++                if metadata:
++                    merged_meta.update(metadata)
++                entry = self._insert_row_conn(
++                    conn,
++                    action_id=latest.action_id,
++                    idempotency_key=latest.idempotency_key,
++                    session_id=latest.session_id,
++                    tool=latest.tool,
++                    normalized_args_hash=latest.normalized_args_hash,
++                    attempt_number=latest.attempt_number,
++                    state=ActionState.UNCERTAIN,
++                    reconciliation_policy=latest.reconciliation_policy,
++                    created_at=latest.created_at,
++                    updated_at=now,
++                    result_ref=latest.result_ref,
++                    evidence_ref=evidence_ref or "crash_recovery:dispatched_without_confirmation",
++                    fencing_token=latest.fencing_token,
++                    metadata=merged_meta,
++                )
++                conn.execute("COMMIT")
++                return entry
++            except Exception:
++                conn.execute("ROLLBACK")
++                raise
++
++    def _append_reconciled(
++        self,
++        action_id: str,
++        *,
++        expected_state: ActionState,
++        decision: ResolutionDecision | str,
++        result_ref: str | None = None,
++        evidence_ref: str | None = None,
++        operator: str | None = None,
++        metadata: dict[str, Any] | None = None,
++    ) -> JournalEntry:
++        resolved = _coerce_resolution(decision)
++        now = _utc_now_iso()
++        with self._lock, self._connect() as conn:
++            conn.execute("BEGIN IMMEDIATE")
++            try:
++                latest = self._latest_row_conn(conn, action_id=action_id)
++                if latest is None:
++                    raise InvalidTransitionError(f"Unknown action_id {action_id!r}")
++                if latest.state != expected_state:
++                    raise InvalidTransitionError(
++                        f"Expected {expected_state.value} for {action_id!r}, got {latest.state.value}"
++                    )
++                merged_meta = dict(latest.metadata)
++                if metadata:
++                    merged_meta.update(metadata)
++                if operator is not None:
++                    merged_meta["operator"] = operator
++                entry = self._insert_row_conn(
++                    conn,
++                    action_id=latest.action_id,
++                    idempotency_key=latest.idempotency_key,
++                    session_id=latest.session_id,
++                    tool=latest.tool,
++                    normalized_args_hash=latest.normalized_args_hash,
++                    attempt_number=latest.attempt_number,
++                    state=ActionState.RECONCILED,
++                    reconciliation_policy=latest.reconciliation_policy,
++                    created_at=latest.created_at,
++                    updated_at=now,
++                    result_ref=result_ref if result_ref is not None else latest.result_ref,
++                    evidence_ref=evidence_ref,
++                    resolution=resolved.value,
++                    fencing_token=latest.fencing_token,
++                    metadata=merged_meta,
++                )
++                conn.execute("COMMIT")
++                return entry
++            except Exception:
++                conn.execute("ROLLBACK")
++                raise
++
++    def resolve_uncertain(
++        self,
++        action_id: str,
++        *,
++        decision: ResolutionDecision | str,
++        result_ref: str | None = None,
++        evidence_ref: str | None = None,
++        operator: str | None = None,
++        metadata: dict[str, Any] | None = None,
++    ) -> JournalEntry:
++        """Explicitly reconcile an ``uncertain`` action, appending ``reconciled`` and keeping ``uncertain``."""
++        resolved = _coerce_resolution(decision)
++        if resolved not in (
++            ResolutionDecision.RETRY,
++            ResolutionDecision.SKIP,
++            ResolutionDecision.CONFIRMED_EXTERNAL,
++            ResolutionDecision.FAILED_EXTERNAL,
++            ResolutionDecision.ABSENT_EXTERNAL_SAFE_TO_RETRY,
++        ):
++            raise InvalidTransitionError(f"Unsupported uncertain resolution: {resolved.value}")
++        return self._append_reconciled(
++            action_id,
++            expected_state=ActionState.UNCERTAIN,
++            decision=resolved,
++            result_ref=result_ref,
++            evidence_ref=evidence_ref,
++            operator=operator,
++            metadata=metadata,
++        )
++
++    def abort_prepared(
++        self,
++        action_id: str,
++        *,
++        evidence_ref: str | None = None,
++        metadata: dict[str, Any] | None = None,
++    ) -> JournalEntry:
++        """Abort an unsent ``prepared`` action cleanly without dispatch."""
++        return self._append_reconciled(
++            action_id,
++            expected_state=ActionState.PREPARED,
++            decision=ResolutionDecision.ABORTED_UNSENT,
++            evidence_ref=evidence_ref or "crash_recovery:aborted_before_dispatch",
++            metadata=metadata,
++        )
++
++    def get_latest(self, action_id: str) -> JournalEntry | None:
++        with self._lock, self._connect() as conn:
++            return self._latest_row_conn(conn, action_id=action_id)
++
++    def get_by_idempotency_key(self, idempotency_key: str) -> list[JournalEntry]:
++        with self._lock, self._connect() as conn:
++            rows = conn.execute(
++                "SELECT * FROM side_effect_journal WHERE idempotency_key = ? ORDER BY seq ASC",
++                (idempotency_key,),
++            ).fetchall()
++            return [JournalEntry.from_row(r) for r in rows]
++
++    def get_history(self, action_id: str) -> list[JournalEntry]:
++        with self._lock, self._connect() as conn:
++            rows = conn.execute(
++                "SELECT * FROM side_effect_journal WHERE action_id = ? ORDER BY seq ASC",
++                (action_id,),
++            ).fetchall()
++            return [JournalEntry.from_row(r) for r in rows]
++
++    def list_actions(
++        self,
++        session_id: str | None = None,
++        *,
++        states: tuple[ActionState, ...] | None = None,
++    ) -> list[JournalEntry]:
++        """Return the latest row per ``action_id`` (optionally filtered by session and states)."""
++        with self._lock, self._connect() as conn:
++            where_parts = []
++            params: list[Any] = []
++            if session_id is not None:
++                where_parts.append("session_id = ?")
++                params.append(session_id)
++            where_sql = f"WHERE {' AND '.join(where_parts)}" if where_parts else ""
++            rows = conn.execute(
++                f"""
++                SELECT s.*
++                FROM side_effect_journal s
++                INNER JOIN (
++                    SELECT action_id, MAX(seq) AS max_seq
++                    FROM side_effect_journal
++                    {where_sql}
++                    GROUP BY action_id
++                ) latest ON s.action_id = latest.action_id AND s.seq = latest.max_seq
++                ORDER BY s.seq ASC
++                """,
++                params,
++            ).fetchall()
++        entries = [JournalEntry.from_row(r) for r in rows]
++        if states is not None:
++            wanted = set(states)
++            entries = [e for e in entries if e.state in wanted]
++        return entries
++
++    def can_dispatch(self, action_id: str) -> tuple[bool, str]:
++        """Return whether ``action_id`` is eligible to dispatch now."""
++        latest = self.get_latest(action_id)
++        if latest is None:
++            return True, "new_action"
++        if latest.state == ActionState.PREPARED:
++            return True, "prepared_never_dispatched"
++        if latest.state == ActionState.DISPATCHED:
++            return False, "dispatched_in_flight"
++        if latest.state == ActionState.UNCERTAIN:
++            return False, "uncertain_requires_reconciliation"
++        if latest.state == ActionState.CONFIRMED:
++            return False, "already_confirmed"
++        if latest.state == ActionState.FAILED:
++            return True, "retry_after_failure"
++        if latest.state == ActionState.RECONCILED:
++            if latest.resolution in _RETRYABLE_RESOLUTIONS:
++                return True, f"reconciled_{latest.resolution}"
++            return False, f"reconciled_{latest.resolution or 'terminal'}"
++        return False, f"unknown_state_{latest.state.value}"
++
++    def reconcile_pending(
++        self,
++        session_id: str | None = None,
++        *,
++        probes: dict[str, ProbeFn] | None = None,
++        allow_safe_idempotent_retry: bool = False,
++        abort_prepared: bool = False,
++    ) -> ResumeGateResult:
++        """Recover pending actions after a crash without blindly replaying uncertain effects."""
++        pending = self.list_actions(
++            session_id,
++            states=(ActionState.PREPARED, ActionState.DISPATCHED, ActionState.UNCERTAIN),
++        )
++        uncertain_actions: list[JournalEntry] = []
++        prepared_actions: list[JournalEntry] = []
++        reconciled_actions: list[JournalEntry] = []
++        records: list[ReconciliationRecord] = []
++
++        for entry in pending:
++            prior_state = entry.state
++
++            if entry.state == ActionState.PREPARED:
++                if abort_prepared:
++                    rec_entry = self.abort_prepared(entry.action_id)
++                    reconciled_actions.append(rec_entry)
++                    records.append(
++                        ReconciliationRecord(
++                            action_id=entry.action_id,
++                            prior_state=prior_state,
++                            uncertain_entry=None,
++                            reconciled_entry=rec_entry,
++                            final_state=ActionState.RECONCILED,
++                            outcome="aborted_unsent",
++                        )
++                    )
++                else:
++                    prepared_actions.append(entry)
++                    records.append(
++                        ReconciliationRecord(
++                            action_id=entry.action_id,
++                            prior_state=prior_state,
++                            uncertain_entry=None,
++                            reconciled_entry=None,
++                            final_state=ActionState.PREPARED,
++                            outcome="safe_to_resume",
++                        )
++                    )
++                continue
++
++            uncertain_entry = entry
++            if entry.state == ActionState.DISPATCHED:
++                uncertain_entry = self.mark_uncertain(entry.action_id)
++
++            probe_fn = (probes or {}).get(uncertain_entry.tool) or self._probes.get(uncertain_entry.tool)
++            policy = uncertain_entry.reconciliation_policy
++
++            if policy == ReconciliationPolicy.REQUIRE_EXPLICIT_RESOLUTION:
++                uncertain_actions.append(uncertain_entry)
++                records.append(
++                    ReconciliationRecord(
++                        action_id=uncertain_entry.action_id,
++                        prior_state=prior_state,
++                        uncertain_entry=uncertain_entry,
++                        reconciled_entry=None,
++                        final_state=ActionState.UNCERTAIN,
++                        outcome="awaiting_explicit_resolution",
++                    )
++                )
++                continue
++
++            if policy == ReconciliationPolicy.PROBE or (
++                policy == ReconciliationPolicy.SAFE_RETRY_IDEMPOTENT and probe_fn is not None
++            ):
++                if probe_fn is None:
++                    uncertain_actions.append(uncertain_entry)
++                    records.append(
++                        ReconciliationRecord(
++                            action_id=uncertain_entry.action_id,
++                            prior_state=prior_state,
++                            uncertain_entry=uncertain_entry,
++                            reconciled_entry=None,
++                            final_state=ActionState.UNCERTAIN,
++                            outcome="missing_probe",
++                        )
++                    )
++                    continue
++
++                try:
++                    probe_res = probe_fn(uncertain_entry)
++                except Exception as exc:
++                    logger.warning(
++                        "Side-effect probe failed for action_id=%s tool=%s: %s",
++                        uncertain_entry.action_id,
++                        uncertain_entry.tool,
++                        exc,
++                    )
++                    uncertain_actions.append(uncertain_entry)
++                    records.append(
++                        ReconciliationRecord(
++                            action_id=uncertain_entry.action_id,
++                            prior_state=prior_state,
++                            uncertain_entry=uncertain_entry,
++                            reconciled_entry=None,
++                            final_state=ActionState.UNCERTAIN,
++                            outcome="probe_error",
++                        )
++                    )
++                    continue
++
++                if probe_res.observed is True:
++                    decision = probe_res.resolution or ResolutionDecision.CONFIRMED_EXTERNAL.value
++                    rec_entry = self.resolve_uncertain(
++                        uncertain_entry.action_id,
++                        decision=decision,
++                        result_ref=probe_res.result_ref,
++                        evidence_ref=probe_res.evidence_ref or "probe:observed_external_effect",
++                        metadata=probe_res.metadata,
++                    )
++                    reconciled_actions.append(rec_entry)
++                    records.append(
++                        ReconciliationRecord(
++                            action_id=uncertain_entry.action_id,
++                            prior_state=prior_state,
++                            uncertain_entry=uncertain_entry,
++                            reconciled_entry=rec_entry,
++                            final_state=ActionState.RECONCILED,
++                            outcome="confirmed_external",
++                        )
++                    )
++                elif probe_res.observed is False:
++                    decision = (
++                        probe_res.resolution
++                        or ResolutionDecision.ABSENT_EXTERNAL_SAFE_TO_RETRY.value
++                    )
++                    rec_entry = self.resolve_uncertain(
++                        uncertain_entry.action_id,
++                        decision=decision,
++                        result_ref=probe_res.result_ref,
++                        evidence_ref=probe_res.evidence_ref or "probe:absent_external_effect",
++                        metadata=probe_res.metadata,
++                    )
++                    reconciled_actions.append(rec_entry)
++                    records.append(
++                        ReconciliationRecord(
++                            action_id=uncertain_entry.action_id,
++                            prior_state=prior_state,
++                            uncertain_entry=uncertain_entry,
++                            reconciled_entry=rec_entry,
++                            final_state=ActionState.RECONCILED,
++                            outcome="safe_to_retry",
++                        )
++                    )
++                else:
++                    uncertain_actions.append(uncertain_entry)
++                    records.append(
++                        ReconciliationRecord(
++                            action_id=uncertain_entry.action_id,
++                            prior_state=prior_state,
++                            uncertain_entry=uncertain_entry,
++                            reconciled_entry=None,
++                            final_state=ActionState.UNCERTAIN,
++                            outcome="probe_inconclusive",
++                        )
++                    )
++                continue
++
++            # SAFE_RETRY_IDEMPOTENT without probe
++            if allow_safe_idempotent_retry:
++                rec_entry = self.resolve_uncertain(
++                    uncertain_entry.action_id,
++                    decision=ResolutionDecision.RETRY,
++                    evidence_ref="policy:safe_retry_idempotent",
++                )
++                reconciled_actions.append(rec_entry)
++                records.append(
++                    ReconciliationRecord(
++                        action_id=uncertain_entry.action_id,
++                        prior_state=prior_state,
++                        uncertain_entry=uncertain_entry,
++                        reconciled_entry=rec_entry,
++                        final_state=ActionState.RECONCILED,
++                        outcome="safe_to_retry",
++                    )
++                )
++            else:
++                uncertain_actions.append(uncertain_entry)
++                records.append(
++                    ReconciliationRecord(
++                        action_id=uncertain_entry.action_id,
++                        prior_state=prior_state,
++                        uncertain_entry=uncertain_entry,
++                        reconciled_entry=None,
++                        final_state=ActionState.UNCERTAIN,
++                        outcome="awaiting_explicit_resolution",
++                    )
++                )
++
++        return ResumeGateResult(
++            session_id=session_id,
++            allowed=len(uncertain_actions) == 0,
++            uncertain_actions=uncertain_actions,
++            prepared_actions=prepared_actions,
++            reconciled_actions=reconciled_actions,
++            records=records,
++        )
++
++    def resume_gate(
++        self,
++        session_id: str | None = None,
++        *,
++        probes: dict[str, ProbeFn] | None = None,
++        allow_safe_idempotent_retry: bool = False,
++        abort_prepared: bool = False,
++    ) -> ResumeGateResult:
++        """Gate session resume on reconciling any pending/uncertain side effects."""
++        return self.reconcile_pending(
++            session_id,
++            probes=probes,
++            allow_safe_idempotent_retry=allow_safe_idempotent_retry,
++            abort_prepared=abort_prepared,
++        )
++
++    def execute_action(
++        self,
++        *,
++        session_id: str,
++        tool: str,
++        args: Any,
++        fn: Callable[[], Any],
++        action_id: str | None = None,
++        idempotency_key: str | None = None,
++        reconciliation_policy: ReconciliationPolicy | str = ReconciliationPolicy.REQUIRE_EXPLICIT_RESOLUTION,
++        result_ref_fn: Callable[[Any], str | None] | None = None,
++        evidence_ref_fn: Callable[[Any], str | None] | None = None,
++        is_failure_fn: Callable[[Any], bool] | None = None,
++        fencing_token: int | None = None,
++        enforce_fence: bool = False,
++        metadata: dict[str, Any] | None = None,
++    ) -> ActionExecutionResult:
++        """Execute ``fn`` guarded by durable ``prepared -> dispatched -> confirmed|failed`` journaling."""
++        args_hash = hash_normalized_args(args)
++        lookup_key = idempotency_key or action_id
++        lookup_action = action_id or idempotency_key
++
++        if lookup_action is not None or lookup_key is not None:
++            with self._lock, self._connect() as conn:
++                existing = self._latest_row_conn(
++                    conn, action_id=lookup_action, idempotency_key=lookup_key
++                )
++            if existing is not None:
++                if existing.tool != tool or existing.normalized_args_hash != args_hash:
++                    raise SideEffectConflictError(
++                        f"Conflict for action_id={lookup_action!r} / idempotency_key={lookup_key!r}"
++                    )
++                if existing.state == ActionState.CONFIRMED or (
++                    existing.state == ActionState.RECONCILED
++                    and existing.resolution in _TERMINAL_NON_RETRYABLE_RESOLUTIONS
++                ):
++                    return ActionExecutionResult(
++                        executed=False,
++                        deduplicated=True,
++                        entry=existing,
++                        result=None,
++                    )
++                if existing.state in (ActionState.DISPATCHED, ActionState.UNCERTAIN):
++                    raise UncertainSideEffectError(existing)
++
++        prep = self.prepare(
++            session_id=session_id,
++            tool=tool,
++            normalized_args_hash=args_hash,
++            action_id=action_id,
++            idempotency_key=idempotency_key,
++            reconciliation_policy=reconciliation_policy,
++            fencing_token=fencing_token,
++            enforce_fence=enforce_fence,
++            metadata=metadata,
++        )
++        self.mark_dispatched(
++            prep.action_id,
++            attempt_number=prep.attempt_number,
++            fencing_token=fencing_token,
++            enforce_fence=enforce_fence,
++        )
++
++        try:
++            result = fn()
++        except Exception as exc:
++            cb = self.fail(
++                prep.action_id,
++                evidence_ref=f"exception:{type(exc).__name__}",
++                error=str(exc)[:500],
++                fencing_token=fencing_token,
++                enforce_fence=enforce_fence,
++            )
++            raise
++
++        failed = is_failure_fn(result) if is_failure_fn is not None else _default_is_failure(result)
++        r_ref = result_ref_fn(result) if result_ref_fn is not None else None
++        e_ref = evidence_ref_fn(result) if evidence_ref_fn is not None else None
++
++        if failed:
++            cb = self.fail(
++                prep.action_id,
++                result_ref=r_ref,
++                evidence_ref=e_ref or "tool_returned_failure",
++                fencing_token=fencing_token,
++                enforce_fence=enforce_fence,
++            )
++        else:
++            cb = self.confirm(
++                prep.action_id,
++                result_ref=r_ref,
++                evidence_ref=e_ref or "tool_returned_ok",
++                fencing_token=fencing_token,
++                enforce_fence=enforce_fence,
++            )
++        return ActionExecutionResult(
++            executed=True,
++            deduplicated=False,
++            entry=cb.entry,
++            result=result,
++        )
++
++
++def _default_is_failure(result: Any) -> bool:
++    if getattr(result, "ok", True) is False:
++        return True
++    return isinstance(result, str) and result.lstrip().startswith("[ERROR")
+diff --git a/src/session/sqlite_store.py b/src/session/sqlite_store.py
+index dedde58e..e2807e1c 100644
+--- a/src/session/sqlite_store.py
++++ b/src/session/sqlite_store.py
+@@ -33,6 +33,7 @@ from src.session.models import (
+     ConversationSemanticState,
+     Finding,
+     FindingSource,
++    ResumeContext,
+     Session,
+     SessionConversationSummary,
+     SessionMessage,
+@@ -41,6 +42,7 @@ from src.session.models import (
+ )
+ from src.session.lease import SessionLeaseManager, check_fence
+ from src.session.protocol import BaseSessionStore, WhereFilter
++from src.session.side_effect_journal import SideEffectJournal
+ 
+ logger = logging.getLogger(__name__)
+ MAX_CONVERSATION_MESSAGES = 200
+@@ -313,6 +315,8 @@ class SQLiteSessionStore(BaseSessionStore):
+         # Cross-process ownership (D-f): uvicorn runs several worker processes,
+         # so session ownership lives in the shared database, not in a mutex.
+         self.leases = SessionLeaseManager(self.db_path)
++        # Durable uncertain external side-effect journal (D-g).
++        self.side_effects = SideEffectJournal(self.db_path)
+ 
+         # Load or create embeddings array. A refused file (dimension mismatch /
+         # unreadable) is KEPT UNTOUCHED and the store opens with embeddings
+@@ -2496,9 +2500,28 @@ class SQLiteSessionStore(BaseSessionStore):
+         return cache.cache_result(file_path, result, track_in_session=True)
+ 
+     # =========================================================================
+-    # Lifecycle
++    # Resume & Lifecycle
+     # =========================================================================
+ 
++    def build_resume_context(self, session_id: str) -> ResumeContext | None:
++        """Build resume context and surface any pending uncertain side effects (D-g)."""
++        context = super().build_resume_context(session_id)
++        if context is None:
++            return None
++        from src.features import features
++
++        if features().side_effect_journal:
++            gate = self.side_effects.resume_gate(session_id)
++            if not gate.allowed:
++                for entry in gate.uncertain_actions:
++                    context.warnings.append(
++                        f"Uncertain external side effect pending reconciliation: "
++                        f"action_id={entry.action_id} tool={entry.tool} "
++                        f"policy={entry.reconciliation_policy.value}"
++                    )
++                context.context_summary = context.format_for_injection()
++        return context
++
+     def close(self) -> None:
+         """Close the store and flush embeddings to disk."""
+         # Flush embeddings
+diff --git a/tests/unit/test_dg_side_effect_journal.py b/tests/unit/test_dg_side_effect_journal.py
+new file mode 100644
+index 00000000..2a802ad0
+--- /dev/null
++++ b/tests/unit/test_dg_side_effect_journal.py
+@@ -0,0 +1,582 @@
++"""Unit tests for D-g durable uncertain external side-effect journal."""
++
++from __future__ import annotations
++
++import json
++from types import SimpleNamespace
++
++import pytest
++
++from src.features import reset_features
++from src.repl_environment.context import _ContextMixin
++from src.session import (
++    ActionState,
++    DuplicateSideEffectError,
++    ProbeResult,
++    ReconciliationPolicy,
++    ResolutionDecision,
++    SideEffectConflictError,
++    SideEffectJournal,
++    SQLiteSessionStore,
++    Session,
++    UncertainSideEffectError,
++    compute_idempotency_key,
++    hash_normalized_args,
++    normalize_args,
++)
++
++
++@pytest.fixture(autouse=True)
++def _reset_feature_singleton():
++    reset_features()
++    yield
++    reset_features()
++
++
++def test_canonical_args_hash_and_conflict_detection(tmp_path):
++    db = tmp_path / "journal.db"
++    j = SideEffectJournal(db)
++
++    h1 = hash_normalized_args({"b": 2, "a": [1, 2]})
++    h2 = hash_normalized_args({"a": [1, 2], "b": 2})
++    assert h1 == h2
++    assert len(h1) == 64
++    assert normalize_args(None) == "{}"
++
++    j.prepare(
++        session_id="sess-1",
++        tool="create_ticket",
++        args={"a": 1, "b": 2},
++        action_id="act-1",
++        idempotency_key="idem-1",
++    )
++    with pytest.raises(SideEffectConflictError):
++        j.prepare(
++            session_id="sess-1",
++            tool="create_ticket",
++            args={"a": 999, "b": 2},
++            action_id="act-1",
++            idempotency_key="idem-1",
++        )
++
++
++def test_fixture_1_crash_before_dispatch_prepared_resume_and_abort(tmp_path):
++    """Fixture 1: crash before dispatch (`prepared` -> safe to resume/abort without duplicate)."""
++    db = tmp_path / "f1.db"
++    j1 = SideEffectJournal(db)
++
++    prep = j1.prepare(
++        session_id="sess-f1",
++        tool="post_webhook",
++        args={"url": "https://example.invalid/hook", "payload": {"k": 1}},
++        action_id="act-f1-resume",
++        idempotency_key="idem-f1-resume",
++        reconciliation_policy=ReconciliationPolicy.REQUIRE_EXPLICIT_RESOLUTION,
++    )
++    assert prep.state == ActionState.PREPARED
++    assert prep.attempt_number == 1
++    assert prep.created_at.endswith("+00:00")
++    assert prep.updated_at.endswith("+00:00")
++
++    # Simulate process crash & restart before dispatch ever occurred
++    j2 = SideEffectJournal(db)
++    gate = j2.resume_gate("sess-f1")
++    assert gate.allowed is True
++    assert len(gate.uncertain_actions) == 0
++    assert len(gate.prepared_actions) == 1
++    assert gate.prepared_actions[0].action_id == "act-f1-resume"
++    assert gate.records[0].outcome == "safe_to_resume"
++
++    # Resuming execution runs the external side effect exactly once
++    calls = []
++
++    def do_call():
++        calls.append("executed")
++        return {"status": "ok", "id": "wh_1"}
++
++    res = j2.execute_action(
++        session_id="sess-f1",
++        tool="post_webhook",
++        args={"url": "https://example.invalid/hook", "payload": {"k": 1}},
++        fn=do_call,
++        action_id="act-f1-resume",
++        idempotency_key="idem-f1-resume",
++        result_ref_fn=lambda r: r["id"],
++    )
++    assert res.executed is True
++    assert res.deduplicated is False
++    assert res.entry.state == ActionState.CONFIRMED
++    assert res.entry.attempt_number == 1
++    assert res.entry.result_ref == "wh_1"
++    assert len(calls) == 1
++
++    with pytest.raises(DuplicateSideEffectError):
++        j2.prepare(
++            session_id="sess-f1",
++            tool="post_webhook",
++            args={"url": "https://example.invalid/hook", "payload": {"k": 1}},
++            action_id="act-f1-resume",
++            idempotency_key="idem-f1-resume",
++        )
++
++    # Also verify aborting a prepared action after crash never dispatches it
++    j2.prepare(
++        session_id="sess-f1",
++        tool="post_webhook",
++        args={"url": "https://example.invalid/hook", "payload": {"k": 2}},
++        action_id="act-f1-abort",
++        idempotency_key="idem-f1-abort",
++    )
++    j3 = SideEffectJournal(db)
++    abort_gate = j3.reconcile_pending("sess-f1", abort_prepared=True)
++    assert abort_gate.allowed is True
++    assert len(abort_gate.reconciled_actions) == 1
++    assert abort_gate.reconciled_actions[0].resolution == ResolutionDecision.ABORTED_UNSENT.value
++    assert [e.state for e in j3.get_history("act-f1-abort")] == [
++        ActionState.PREPARED,
++        ActionState.RECONCILED,
++    ]
++
++
++def test_fixture_2_crash_after_dispatch_before_effect_completes(tmp_path):
++    """Fixture 2: crash after dispatch before effect completes (`dispatched` -> `uncertain` -> probed/resolved)."""
++    db = tmp_path / "f2.db"
++    j1 = SideEffectJournal(db)
++
++    j1.prepare(
++        session_id="sess-f2",
++        tool="deploy_artifact",
++        args={"artifact": "v1"},
++        action_id="act-f2",
++        idempotency_key="idem-f2",
++        reconciliation_policy=ReconciliationPolicy.PROBE,
++    )
++    disp = j1.mark_dispatched("act-f2")
++    assert disp.state == ActionState.DISPATCHED
++
++    # Simulated crash before remote side effect took place
++    j2 = SideEffectJournal(db)
++
++    # First, without a probe or with an inconclusive probe, resume must NOT allow blind replay
++    inconclusive_gate = j2.resume_gate(
++        "sess-f2",
++        probes={"deploy_artifact": lambda _e: ProbeResult(observed=None, evidence_ref="probe:timeout")},
++    )
++    assert inconclusive_gate.allowed is False
++    assert len(inconclusive_gate.uncertain_actions) == 1
++    assert inconclusive_gate.uncertain_actions[0].state == ActionState.UNCERTAIN
++
++    with pytest.raises(UncertainSideEffectError):
++        j2.execute_action(
++            session_id="sess-f2",
++            tool="deploy_artifact",
++            args={"artifact": "v1"},
++            fn=lambda: "should-not-run",
++            action_id="act-f2",
++            idempotency_key="idem-f2",
++            reconciliation_policy=ReconciliationPolicy.PROBE,
++        )
++
++    # Now probe observes effect did NOT happen externally
++    external_executions = 0
++
++    def probe_absent(entry):
++        assert entry.state == ActionState.UNCERTAIN
++        return ProbeResult(observed=False, evidence_ref="probe:not_deployed")
++
++    gate = j2.reconcile_pending("sess-f2", probes={"deploy_artifact": probe_absent})
++    assert gate.allowed is True
++    assert len(gate.reconciled_actions) == 1
++    assert gate.reconciled_actions[0].resolution == ResolutionDecision.ABSENT_EXTERNAL_SAFE_TO_RETRY.value
++
++    # Original uncertain row is retained untouched alongside appended reconciled row
++    hist = j2.get_history("act-f2")
++    assert [h.state for h in hist] == [
++        ActionState.PREPARED,
++        ActionState.DISPATCHED,
++        ActionState.UNCERTAIN,
++        ActionState.RECONCILED,
++    ]
++    assert hist[2].evidence_ref == "crash_recovery:dispatched_without_confirmation"
++    assert hist[3].evidence_ref == "probe:not_deployed"
++
++    # Now explicit retry proceeds as attempt_number=2 and confirms
++    def run_deploy():
++        nonlocal external_executions
++        external_executions += 1
++        return "deployed_ok"
++
++    res = j2.execute_action(
++        session_id="sess-f2",
++        tool="deploy_artifact",
++        args={"artifact": "v1"},
++        fn=run_deploy,
++        action_id="act-f2",
++        idempotency_key="idem-f2",
++        reconciliation_policy=ReconciliationPolicy.PROBE,
++        result_ref_fn=lambda r: r,
++    )
++    assert res.executed is True
++    assert res.entry.state == ActionState.CONFIRMED
++    assert res.entry.attempt_number == 2
++    assert external_executions == 1
++
++
++def test_fixture_3_crash_after_external_effect_before_confirmation_zero_double_exec(tmp_path):
++    """Fixture 3: crash after external effect succeeded, before confirmation recorded -> probe detects -> reconciled, 0 double execution."""
++    db = tmp_path / "f3.db"
++    j1 = SideEffectJournal(db)
++    external_store: list[dict[str, str]] = []
++
++    j1.prepare(
++        session_id="sess-f3",
++        tool="charge_once",
++        args={"order_id": "ord-42", "amount": 100},
++        action_id="act-f3",
++        idempotency_key="idem-f3",
++        reconciliation_policy=ReconciliationPolicy.PROBE,
++    )
++    j1.mark_dispatched("act-f3")
++    # External effect executes and succeeds, then process crashes BEFORE j1.confirm()!
++    external_store.append({"idempotency_key": "idem-f3", "tx_id": "tx_9001"})
++
++    # Restart after crash
++    j2 = SideEffectJournal(db)
++
++    def probe_external(entry):
++        hit = next((x for x in external_store if x["idempotency_key"] == entry.idempotency_key), None)
++        if hit:
++            return ProbeResult(
++                observed=True,
++                result_ref=hit["tx_id"],
++                evidence_ref="external_ledger:tx_9001",
++            )
++        return ProbeResult(observed=False)
++
++    gate = j2.resume_gate("sess-f3", probes={"charge_once": probe_external})
++    assert gate.allowed is True
++    assert len(gate.uncertain_actions) == 0
++    assert len(gate.reconciled_actions) == 1
++    assert gate.reconciled_actions[0].state == ActionState.RECONCILED
++    assert gate.reconciled_actions[0].resolution == ResolutionDecision.CONFIRMED_EXTERNAL.value
++    assert gate.reconciled_actions[0].result_ref == "tx_9001"
++    assert gate.reconciled_actions[0].evidence_ref == "external_ledger:tx_9001"
++
++    hist = j2.get_history("act-f3")
++    assert [h.state for h in hist] == [
++        ActionState.PREPARED,
++        ActionState.DISPATCHED,
++        ActionState.UNCERTAIN,
++        ActionState.RECONCILED,
++    ]
++
++    # Re-issuing execute_action must deduplicate with ZERO double execution
++    res = j2.execute_action(
++        session_id="sess-f3",
++        tool="charge_once",
++        args={"order_id": "ord-42", "amount": 100},
++        fn=lambda: external_store.append({"idempotency_key": "idem-f3", "tx_id": "tx_DUP"}),
++        action_id="act-f3",
++        idempotency_key="idem-f3",
++        reconciliation_policy=ReconciliationPolicy.PROBE,
++    )
++    assert res.executed is False
++    assert res.deduplicated is True
++    assert res.entry.result_ref == "tx_9001"
++    assert len(external_store) == 1
++
++
++def test_fixture_4_duplicate_callback_delivery_preserves_original_evidence(tmp_path):
++    """Fixture 4: duplicate callback delivery deduplicates and preserves original terminal evidence."""
++    db = tmp_path / "f4.db"
++    j = SideEffectJournal(db)
++
++    j.prepare(
++        session_id="sess-f4",
++        tool="send_email",
++        args={"to": "user@example.com"},
++        action_id="act-f4",
++        idempotency_key="idem-f4",
++    )
++    j.mark_dispatched("act-f4")
++
++    first = j.confirm(
++        "act-f4",
++        result_ref="msg_001",
++        evidence_ref="smtp_250_ok",
++        callback_id="cb-1",
++    )
++    assert first.deduplicated is False
++    assert first.conflict is False
++    assert first.entry.state == ActionState.CONFIRMED
++
++    # Duplicate confirm callback arrives with different callback_id / payload
++    dup_confirm = j.confirm(
++        "act-f4",
++        result_ref="msg_999_overwrite_attempt",
++        evidence_ref="smtp_dup",
++        callback_id="cb-2",
++    )
++    assert dup_confirm.deduplicated is True
++    assert dup_confirm.conflict is False
++    assert dup_confirm.entry == first.entry
++    assert dup_confirm.entry.result_ref == "msg_001"
++    assert dup_confirm.entry.evidence_ref == "smtp_250_ok"
++    assert dup_confirm.entry.metadata["callback_id"] == "cb-1"
++
++    # Conflicting late fail callback also preserves original terminal evidence
++    dup_fail = j.fail("act-f4", evidence_ref="late_timeout", error="timeout")
++    assert dup_fail.deduplicated is True
++    assert dup_fail.conflict is True
++    assert dup_fail.entry == first.entry
++
++    hist = j.get_history("act-f4")
++    assert len(hist) == 3
++    assert [h.state for h in hist] == [
++        ActionState.PREPARED,
++        ActionState.DISPATCHED,
++        ActionState.CONFIRMED,
++    ]
++
++
++def test_fixture_5_non_idempotent_mutating_tool_refuses_blind_replay_and_retains_uncertain(tmp_path):
++    """Fixture 5: non-idempotent mutating tool refuses blind replay on `uncertain` and retains original row."""
++    db = tmp_path / "f5.db"
++    j1 = SideEffectJournal(db)
++
++    j1.prepare(
++        session_id="sess-f5",
++        tool="mutate_balance",
++        args={"account": "acct-1", "delta": -50},
++        action_id="act-f5-skip",
++        idempotency_key="idem-f5-skip",
++        reconciliation_policy=ReconciliationPolicy.REQUIRE_EXPLICIT_RESOLUTION,
++    )
++    j1.mark_dispatched("act-f5-skip")
++
++    # Also test a second non-idempotent action that will be explicitly resolved as retry
++    j1.prepare(
++        session_id="sess-f5",
++        tool="mutate_balance",
++        args={"account": "acct-2", "delta": -25},
++        action_id="act-f5-retry",
++        idempotency_key="idem-f5-retry",
++        reconciliation_policy=ReconciliationPolicy.REQUIRE_EXPLICIT_RESOLUTION,
++    )
++    j1.mark_dispatched("act-f5-retry")
++
++    # Simulate crash & restart
++    j2 = SideEffectJournal(db)
++    # Even if allow_safe_idempotent_retry=True and a probe dict is passed,
++    # REQUIRE_EXPLICIT_RESOLUTION must NEVER blindly replay or auto-reconcile!
++    gate = j2.resume_gate(
++        "sess-f5",
++        probes={"mutate_balance": lambda _e: ProbeResult(observed=False)},
++        allow_safe_idempotent_retry=True,
++    )
++    assert gate.allowed is False
++    assert {e.action_id for e in gate.uncertain_actions} == {"act-f5-skip", "act-f5-retry"}
++
++    allowed, reason = j2.can_dispatch("act-f5-skip")
++    assert allowed is False
++    assert reason == "uncertain_requires_reconciliation"
++
++    invocations = 0
++    with pytest.raises(UncertainSideEffectError):
++        j2.execute_action(
++            session_id="sess-f5",
++            tool="mutate_balance",
++            args={"account": "acct-1", "delta": -50},
++            fn=lambda: invocations + 1,
++            action_id="act-f5-skip",
++            idempotency_key="idem-f5-skip",
++            reconciliation_policy=ReconciliationPolicy.REQUIRE_EXPLICIT_RESOLUTION,
++        )
++    with pytest.raises(UncertainSideEffectError):
++        j2.prepare(
++            session_id="sess-f5",
++            tool="mutate_balance",
++            args={"account": "acct-1", "delta": -50},
++            action_id="act-f5-skip",
++            idempotency_key="idem-f5-skip",
++        )
++    assert invocations == 0
++
++    # Snapshot original uncertain rows before explicit resolution
++    orig_skip_uncertain = j2.get_latest("act-f5-skip")
++    orig_retry_uncertain = j2.get_latest("act-f5-retry")
++    assert orig_skip_uncertain is not None and orig_skip_uncertain.state == ActionState.UNCERTAIN
++    assert orig_retry_uncertain is not None and orig_retry_uncertain.state == ActionState.UNCERTAIN
++
++    # Explicit SKIP resolution appends `reconciled` and retains original `uncertain` row untouched
++    rec_skip = j2.resolve_uncertain(
++        "act-f5-skip",
++        decision=ResolutionDecision.SKIP,
++        evidence_ref="operator:manual_skip",
++        operator="alice",
++    )
++    assert rec_skip.state == ActionState.RECONCILED
++    assert rec_skip.resolution == "skip"
++    skip_hist = j2.get_history("act-f5-skip")
++    assert [h.state for h in skip_hist] == [
++        ActionState.PREPARED,
++        ActionState.DISPATCHED,
++        ActionState.UNCERTAIN,
++        ActionState.RECONCILED,
++    ]
++    assert skip_hist[2] == orig_skip_uncertain
++
++    # After SKIP, execute_action deduplicates and does not run
++    skip_exec = j2.execute_action(
++        session_id="sess-f5",
++        tool="mutate_balance",
++        args={"account": "acct-1", "delta": -50},
++        fn=lambda: "should-not-run",
++        action_id="act-f5-skip",
++        idempotency_key="idem-f5-skip",
++    )
++    assert skip_exec.executed is False
++    assert skip_exec.deduplicated is True
++
++    # Explicit RETRY resolution appends `reconciled`, retains `uncertain`, then allows attempt 2
++    rec_retry = j2.resolve_uncertain(
++        "act-f5-retry",
++        decision=ResolutionDecision.RETRY,
++        evidence_ref="operator:manual_retry_ok",
++        operator="alice",
++    )
++    assert rec_retry.state == ActionState.RECONCILED
++    assert rec_retry.resolution == "retry"
++    retry_hist = j2.get_history("act-f5-retry")
++    assert retry_hist[2] == orig_retry_uncertain
++    assert retry_hist[3] == rec_retry
++
++    retry_exec = j2.execute_action(
++        session_id="sess-f5",
++        tool="mutate_balance",
++        args={"account": "acct-2", "delta": -25},
++        fn=lambda: "applied_attempt_2",
++        action_id="act-f5-retry",
++        idempotency_key="idem-f5-retry",
++        reconciliation_policy=ReconciliationPolicy.REQUIRE_EXPLICIT_RESOLUTION,
++        result_ref_fn=lambda r: r,
++    )
++    assert retry_exec.executed is True
++    assert retry_exec.entry.state == ActionState.CONFIRMED
++    assert retry_exec.entry.attempt_number == 2
++    assert retry_exec.entry.result_ref == "applied_attempt_2"
++
++    # Resume gate now passes cleanly
++    final_gate = j2.resume_gate("sess-f5")
++    assert final_gate.allowed is True
++
++
++def test_sqlite_session_store_resume_gate_flag_gated(tmp_path, monkeypatch):
++    """Integration with SQLiteSessionStore.build_resume_context behind ORCHESTRATOR_SIDE_EFFECT_JOURNAL."""
++    db_path = tmp_path / "sessions.db"
++    emb_path = tmp_path / "session_embeddings.npy"
++    store = SQLiteSessionStore(db_path=db_path, embeddings_path=emb_path, embedding_dim=8)
++    sess = Session.create(name="dg-resume-test")
++    store.create_session(sess)
++
++    store.side_effects.prepare(
++        session_id=sess.id,
++        tool="external_mutate",
++        args={"x": 1},
++        action_id="act-sess-1",
++    )
++    store.side_effects.mark_dispatched("act-sess-1")
++
++    # Flag off (default): build_resume_context unchanged, no side-effect warning
++    reset_features()
++    ctx_off = store.build_resume_context(sess.id)
++    assert ctx_off is not None
++    assert not any("Uncertain external side effect" in w for w in ctx_off.warnings)
++
++    # Flag on: build_resume_context runs resume_gate -> marks uncertain & warns
++    monkeypatch.setenv("ORCHESTRATOR_SIDE_EFFECT_JOURNAL", "1")
++    reset_features()
++    ctx_on = store.build_resume_context(sess.id)
++    assert ctx_on is not None
++    assert any("act-sess-1" in w and "Uncertain external side effect" in w for w in ctx_on.warnings)
++    assert store.side_effects.get_latest("act-sess-1").state == ActionState.UNCERTAIN
++
++    # Lease fencing check when enforce_fence=True
++    lease = store.leases.acquire(sess.id, label="worker-1")
++    with pytest.raises(Exception):
++        store.side_effects.prepare(
++            session_id=sess.id,
++            tool="external_mutate",
++            args={"x": 2},
++            action_id="act-fenced",
++            fencing_token=lease.fencing_token + 99,
++            enforce_fence=True,
++        )
++    ok_entry = store.side_effects.prepare(
++        session_id=sess.id,
++        tool="external_mutate",
++        args={"x": 2},
++        action_id="act-fenced",
++        fencing_token=lease.fencing_token,
++        enforce_fence=True,
++    )
++    assert ok_entry.fencing_token == lease.fencing_token
++    store.leases.release(lease)
++    store.close()
++
++
++def test_repl_invoke_tool_integration_behind_flag(tmp_path, monkeypatch):
++    """Integration with _ContextMixin._invoke_tool write-bucket tools when flag is enabled."""
++    db_path = tmp_path / "repl_journal.db"
++    journal = SideEffectJournal(db_path)
++
++    class Env(_ContextMixin):
++        def __init__(self):
++            self.session_id = "sess-repl"
++            self.task_id = "task-repl"
++            self._side_effect_journal = journal
++            self._side_effect_scope_key = "turn-1"
++            self.tool_registry = SimpleNamespace(
++                _tools={
++                    "write_file_tool": SimpleNamespace(side_effects=["modifies_files"]),
++                }
++            )
++            self._tool_invocations = 0
++            self.calls = 0
++
++        def _dispatch_tool(self, name, **kw):
++            self.calls += 1
++            return f"ok:{kw['path']}"
++
++    monkeypatch.setenv("ORCHESTRATOR_SIDE_EFFECT_JOURNAL", "1")
++    reset_features()
++    env = Env()
++
++    assert env._invoke_tool("write_file_tool", path="a.txt") == "ok:a.txt"
++    assert env.calls == 1
++    # Duplicate call in same scope deduplicates without re-executing
++    assert "DUPLICATE_WRITE_SKIPPED" in env._invoke_tool("write_file_tool", path="a.txt")
++    assert env.calls == 1
++
++    # Simulate an unconfirmed crash for turn-2 and verify _invoke_tool refuses blind replay
++    env._side_effect_scope_key = "turn-2"
++    args_hash = hash_normalized_args({"path": "b.txt"})
++    idemp = compute_idempotency_key("sess-repl", "write_file_tool", args_hash, scope_key="turn-2")
++    journal.prepare(
++        session_id="sess-repl",
++        tool="write_file_tool",
++        args={"path": "b.txt"},
++        idempotency_key=idemp,
++        reconciliation_policy=ReconciliationPolicy.REQUIRE_EXPLICIT_RESOLUTION,
++    )
++    journal.mark_dispatched(idemp)
++
++    with pytest.raises(UncertainSideEffectError):
++        env._invoke_tool("write_file_tool", path="b.txt")
++    assert env.calls == 1
++
++    # Verify JSON roundtrip on JournalEntry
++    latest = journal.get_latest(idemp)
++    assert latest is not None
++    encoded = json.dumps(latest.to_dict())
++    assert idemp in encoded
+-- 
+2.56.0
+
