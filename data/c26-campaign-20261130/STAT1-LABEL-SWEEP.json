@@ -1,0 +1,66 @@
+{
+  "schema": "epyc.campaign_receipt.v1",
+  "box_ids": ["STAT-1-SWEEP", "LABEL-SWEEP"],
+  "absorbed_boxes": [
+    "STAT-1-SWEEP",
+    "SCALE-1",
+    "CLOSE-4",
+    "WRAP-1",
+    "WRAP-9(b)",
+    "WRAP-12",
+    "WRAP-13",
+    "CLS-RECT-1"
+  ],
+  "handoff": "handoffs/active/cpu-decode-roofline-program.md",
+  "handoff_line": 201,
+  "timestamp_utc": "2026-12-01T11:48:00Z",
+  "status": "complete_pending_parent_tick",
+  "checkbox_ticked": false,
+  "files_modified": [
+    "/workspace/handoffs/active/cpu-decode-roofline-program.md",
+    "/workspace/wiki/hardware-optimization.md",
+    "/workspace/wiki/benchmark-methodology.md",
+    "/workspace/wiki/inference-serving.md",
+    "/workspace/wiki/quantization.md",
+    "/workspace/wiki/speculative-decoding.md"
+  ],
+  "sweep_coverage": {
+    "1_per_prompt_paired_invalid_method": "Annotated 117-of-120 / 120-of-120 / 60-of-60 / 117/120 / 120/120 / 60/60 paired wins / per-prompt ratios as INVALID METHOD (pseudo-replication; unit = arm/launch) while preserving original numbers.",
+    "2_cold_absolutes_hot_cold_offset": "Marked pre-2026-09-07 cold absolutes (33.370, 35.407, 23.870, 23.16, 23.623, 12.0184, 20.5891, 12.366, 12.591, ~21.21 t/s, ≈36.9 t/s projection) with hot/cold scale offset +4.36%.",
+    "3_champion_vs_pristine_recipe_to_recipe": "Annotated champion-vs-pristine ratios (1.4834x, 1.6934x, 1.7151x, 1.71275, 1.4993x, 1.5149x, 2.1857x, 1.8255x, 2.167x) as recipe-to-recipe, not knob-controlled.",
+    "4_retracted_framings": "Marked '2 MB THP boundary' and universal /3 (÷3 / ÷2.71) plain->served haircut RETRACTED (÷3 noted as barrier-class only in wiki/hardware-optimization.md).",
+    "5_superseded_figures": "Annotated 1.4993x, 1.5149x, 23.16 t/s, 1.876x, build-10221 (and 33.370 / 35.407 / 1.4834x / 1.6934x / 1.7151x) as SUPERSEDED without swapping retired numbers.",
+    "6_prod1_prose_recipe": "Verified and recorded /proc/PID/environ readback (champion3/runs/Q_C3_r1.env): 23.16 t/s build-10221 arms passed no -fa flag (auto) and did NOT export GGML_FA_SPLIT_KV=0, vs codified qwen38_flash_next_recipe.py.",
+    "7_headline_bin_r1_10303_delta": "Relabelled 27.893 / 43.281 / 43.2807 / 2.1857x / 1.8255x / >=117% / >=81% champion arms with two-commit instrumentation delta bin-r1 10303 (inf70/retest1-fix1 @ 2516c9807) vs ef81196d5 (10301); fixed build 10241 misattribution on wiki/inference-serving.md.",
+    "8_coherent_salad_synthetic_ids": "Re-cited INF-70 classify.py chat-path COHERENT/SALAD/SHORT labels as synthetic-id labels per CLS-RECT-1 (replaced by coherence_gate) in cpu-decode-roofline-program.md, wiki/benchmark-methodology.md, and wiki/speculative-decoding.md."
+  },
+  "verification": {
+    "grep_sweep_check": {
+      "scope": ["handoffs/active/*.md (non-index)", "wiki/*.md"],
+      "total_hits": 126,
+      "unannotated_hits": 0,
+      "categories": {
+        "retired_ratios": 48,
+        "retired_absolutes": 28,
+        "bin_r1_10303_headlines": 21,
+        "per_prompt_paired": 14,
+        "thp_boundary_haircut": 6,
+        "coherent_salad_inf70": 6,
+        "prod1_prose": 3
+      }
+    },
+    "index_state_check": {
+      "command": "python3 /workspace/scripts/handoffs/index_state.py --check",
+      "exit_code": 0,
+      "problems": 0,
+      "diff_gate": "0 touched open box(es), 0 failing a/f/k, 0 error(s)"
+    },
+    "wiki_lint": {
+      "command": "/workspace/repos/epyc-orchestrator/.venv/bin/python /workspace/.claude/skills/project-wiki/scripts/lint_wiki.py --only wiki_structure,broken_links",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 0
+    }
+  },
+  "git_commit_performed": false
+}
