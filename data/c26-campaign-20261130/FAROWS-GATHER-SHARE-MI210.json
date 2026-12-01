@@ -1,0 +1,468 @@
+{
+  "schema": "epyc.farows_gather_share.mi210.v1",
+  "timestamp_utc": "2026-12-01T16:28:18Z",
+  "model": "Qwen3.8-27B-Q8_0 + DFlash2-Q8_0",
+  "shape": {
+    "np": 4,
+    "ctx_total": 163840,
+    "ctx_per_slot_target": 32768,
+    "kv_type": "q8_0",
+    "n_requests": 5
+  },
+  "arms": {
+    "c27r3_gather_baseline": {
+      "requests": [
+        {
+          "sha12": "0xf197a3aff793",
+          "prompt_n": 20788,
+          "predicted_n": 64,
+          "pp_tps": 541.37,
+          "tg_tps": 2.76,
+          "acc": 0.3411
+        },
+        {
+          "sha12": "0xe0df64b4b33c",
+          "prompt_n": 20788,
+          "predicted_n": 64,
+          "pp_tps": 617.88,
+          "tg_tps": 43.19,
+          "acc": 0.3162
+        },
+        {
+          "sha12": "0xfa0e24ff37ab",
+          "prompt_n": 20788,
+          "predicted_n": 64,
+          "pp_tps": 849.11,
+          "tg_tps": 1.2,
+          "acc": 0.3162
+        },
+        {
+          "sha12": "0x8ccb5f934998",
+          "prompt_n": 20788,
+          "predicted_n": 64,
+          "pp_tps": 576.39,
+          "tg_tps": 1.28,
+          "acc": 0.3162
+        },
+        {
+          "sha12": "0xd6933ac35f94",
+          "prompt_n": 20788,
+          "predicted_n": 64,
+          "pp_tps": 1020.28,
+          "tg_tps": 63.11,
+          "acc": 0.375
+        }
+      ],
+      "rocprof_stats": {
+        "csv_found": true,
+        "total_kernel_ms": 113350.33,
+        "gather_share_pct": 0.1351,
+        "fa_share_pct": 13.912,
+        "gather_kernels": [
+          {
+            "name": "void k_get_rows_float<float, float>(float const*, int const*, float*, long, long, HIP_vector_type<unsigned int, 3u>, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long)",
+            "calls": 13300,
+            "total_ms": 138.212,
+            "pct": 0.1219
+          },
+          {
+            "name": "void k_get_rows<32, 1, &(dequantize_q8_0(void const*, long, int, HIP_vector_type<float, 2u>&)), float>(void const*, int const*, float*, long, long, HIP_vector_type<unsigned int, 3u>, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long)",
+            "calls": 1175,
+            "total_ms": 9.215,
+            "pct": 0.0081
+          },
+          {
+            "name": "ggml_cuda_fattn_rows_gather_mask(__half const*, __half*, int const*, int, int, long, long)",
+            "calls": 992,
+            "total_ms": 5.79,
+            "pct": 0.0051
+          }
+        ],
+        "fa_kernels": [
+          {
+            "name": "void flash_attn_ext_f16<256, 16, 4, 64, float, false>(char const*, char const*, char const*, char const*, char const*, int const*, unsigned char const*, float*, HIP_vector_type<float, 2u>*, float, float, float, float, unsigned int, float, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, long, int, int, long, int, int, int, int, long, long)",
+            "calls": 560,
+            "total_ms": 15095.102,
+            "pct": 13.32
+          },
+          {
+            "name": "void gv_fattn_kernel<true, true, true, true, 1, false>(char const*, char const*, char const*, char const*, float*, HIP_vector_type<float, 2u>*, float, int, int, int, int, int, int, int, long, long, long, long, long, long, long, long, long, long, long, int, int const*, long)",
+            "calls": 992,
+            "total_ms": 353.366,
+            "pct": 0.3117
+          },
+          {
+            "name": "void flash_attn_combine_results<256>(float const*, HIP_vector_type<float, 2u> const*, float*, int)",
+            "calls": 560,
+            "total_ms": 111.134,
+            "pct": 0.098
+          },
+          {
+            "name": "void flash_attn_mask_to_KV_live<16>(__half const*, unsigned char*, int, int, int, long, long)",
+            "calls": 905,
+            "total_ms": 88.793,
+            "pct": 0.0783
+          },
+          {
+            "name": "flash_attn_convert_live_q8_0_f16(void const*, __half*, unsigned char const*, int, int, long, int)",
+            "calls": 1120,
+            "total_ms": 75.706,
+            "pct": 0.0668
+          },
+          {
+            "name": "void flash_attn_ext_f16<128, 16, 4, 64, float, false>(char const*, char const*, char const*, char const*, char const*, int const*, unsigned char const*, float*, HIP_vector_type<float, 2u>*, float, float, float, float, unsigned int, float, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, long, int, int, long, int, int, int, int, long, long)",
+            "calls": 140,
+            "total_ms": 17.943,
+            "pct": 0.0158
+          },
+          {
+            "name": "void flash_attn_ext_f16<128, 16, 8, 128, float, false>(char const*, char const*, char const*, char const*, char const*, int const*, unsigned char const*, float*, HIP_vector_type<float, 2u>*, float, float, float, float, unsigned int, float, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, long, int, int, long, int, int, int, int, long, long)",
+            "calls": 205,
+            "total_ms": 14.745,
+            "pct": 0.013
+          },
+          {
+            "name": "ggml_cuda_fattn_rows_gather_mask(__half const*, __half*, int const*, int, int, long, long)",
+            "calls": 992,
+            "total_ms": 5.79,
+            "pct": 0.0051
+          },
+          {
+            "name": "void flash_attn_combine_results<128>(float const*, HIP_vector_type<float, 2u> const*, float*, int)",
+            "calls": 350,
+            "total_ms": 3.473,
+            "pct": 0.0031
+          },
+          {
+            "name": "void flash_attn_ext_vec<128, 2, (ggml_type)1, (ggml_type)1, false, false>(char const*, char const*, char const*, char const*, char const*, int const*, unsigned char const*, float*, HIP_vector_type<float, 2u>*, float, float, float, float, unsigned int, float, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, long, int, int, long, int, int, int, int, long, long)",
+            "calls": 5,
+            "total_ms": 0.188,
+            "pct": 0.0002
+          }
+        ],
+        "top_kernels": [
+          {
+            "name": "Cijk_Alik_Bljk_HSS_BH_MT256x160x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA2_GLVWB2_GRCGA1_GRCGB1_GRPM1_GRVW2_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR9_PKA0_SIA3_SLW1_SS0_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW4_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT2_160_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG128_2_1_WGM1",
+            "calls": 7344,
+            "total_ms": 26037.23,
+            "pct": 22.97
+          },
+          {
+            "name": "Cijk_Alik_Bljk_HSS_BH_MT64x64x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR9_PKA0_SIA3_SLW1_SS0_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW4_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT1_32_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG64_4_1_WGM1",
+            "calls": 2368,
+            "total_ms": 16479.35,
+            "pct": 14.54
+          },
+          {
+            "name": "Cijk_Alik_Bljk_HSS_BH_MT64x32x64_MI16x16x16x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR5_PKA0_SIA3_SLW1_SS0_SU32_SUM0_SUS128_SCIUI1_SPO0_SRVW4_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT2_16_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG32_8_1_WGM2",
+            "calls": 2640,
+            "total_ms": 15476.816,
+            "pct": 13.65
+          },
+          {
+            "name": "void flash_attn_ext_f16<256, 16, 4, 64, float, false>(char const*, char const*, char const*, char const*, char const*, int const*, unsigned char const*, float*, HIP_vector_type<float, 2u>*, float, float, float, float, unsigned int, float, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, long, int, int, long, int, int, int, int, long, long)",
+            "calls": 560,
+            "total_ms": 15095.102,
+            "pct": 13.32
+          },
+          {
+            "name": "void gdn_ch_scan<128, 1, float>(float const*, float const*, float const*, float const*, float const*, float const*, float const*, float const*, float*, float*, long, long, int, int, int, int, long, long, long, long, long, long, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float, long)",
+            "calls": 2640,
+            "total_ms": 4541.532,
+            "pct": 4.01
+          },
+          {
+            "name": "Cijk_Alik_Bljk_HSS_BH_MT160x128x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA4_GLVWB4_GRCGA1_GRCGB1_GRPM1_GRVW4_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR9_PKA0_SIA3_SLW1_SS0_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW0_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT5_32_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG32_8_1_WGM1",
+            "calls": 3248,
+            "total_ms": 4291.099,
+            "pct": 3.79
+          },
+          {
+            "name": "Cijk_Alik_Bljk_HSS_BH_MT160x256x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA2_GLVWB2_GRCGA1_GRCGB1_GRPM1_GRVW2_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR9_PKA0_SIA3_SLW1_SS0_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW0_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT5_64_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB2_VFLRP0_WSGRA1_WSGRB1_WS64_WG32_8_1_WGM15",
+            "calls": 1152,
+            "total_ms": 4228.251,
+            "pct": 3.73
+          },
+          {
+            "name": "h20_q8_0_packed_to_f16_vec(void const*, __half*, long, int)",
+            "calls": 20151,
+            "total_ms": 3297.269,
+            "pct": 2.91
+          },
+          {
+            "name": "Cijk_Alik_Bljk_HSS_BH_MT128x96x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR9_PKA0_SIA3_SLW1_SS0_SU32_SUM0_SUS128_SCIUI1_SPO0_SRVW4_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT1_96_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG128_2_1_WGM15",
+            "calls": 2448,
+            "total_ms": 2992.631,
+            "pct": 2.64
+          },
+          {
+            "name": "void ck_tile::kentry<256, 1, ck_tile::FmhaFwdKernel<ck_tile::FmhaFwdTilePartitioner<ck_tile::TileFmhaShape<ck_tile::sequence<128, 128, 32, 256, 32, 256>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, true> >, ck_tile::BlockFmhaPipelineQRKSVS<ck_tile::BlockFmhaPipelineProblem<_Float16, _Float16, _Float16, float, float, _Float16, float, _Float16, float, _Float16, ck_tile::TileFmhaShape<ck_tile::sequence<128, 128, 32, 256, 32, 256>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, true>, false, ck_tile::SimplifiedGenericAttentionMask<true>, ck_tile::TileFmhaTraits<true, true, false, false, (ck_tile::BlockAttentionBiasEnum)0, false, false, -1> >, ck_tile::BlockFmhaPipelineQXKSVSCustomPolicy<true, false, false, 1, 1> >, ck_tile::Default2DEpilogue<ck_tile::Default2DEpilogueProblem<float, _Float16, true, false>, void> >, ck_tile::FmhaFwdKernel<ck_tile::FmhaFwdTilePartitioner<ck_tile::TileFmhaShape<ck_tile::sequence<128, 128, 32, 256, 32, 256>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, true> >, ck_tile::BlockFmhaPipelineQRKSVS<ck_tile::BlockFmhaPipelineProblem<_Float16, _Float16, _Float16, float, float, _Float16, float, _Float16, float, _Float16, ck_tile::TileFmhaShape<ck_tile::sequence<128, 128, 32, 256, 32, 256>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, true>, false, ck_tile::SimplifiedGenericAttentionMask<true>, ck_tile::TileFmhaTraits<true, true, false, false, (ck_tile::BlockAttentionBiasEnum)0, false, false, -1> >, ck_tile::BlockFmhaPipelineQXKSVSCustomPolicy<true, false, false, 1, 1> >, ck_tile::Default2DEpilogue<ck_tile::Default2DEpilogueProblem<float, _Float16, true, false>, void> >::FmhaFwdBatchModeKargs>(ck_tile::FmhaFwdKernel<ck_tile::FmhaFwdTilePartitioner<ck_tile::TileFmhaShape<ck_tile::sequence<128, 128, 32, 256, 32, 256>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, true> >, ck_tile::BlockFmhaPipelineQRKSVS<ck_tile::BlockFmhaPipelineProblem<_Float16, _Float16, _Float16, float, float, _Float16, float, _Float16, float, _Float16, ck_tile::TileFmhaShape<ck_tile::sequence<128, 128, 32, 256, 32, 256>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, true>, false, ck_tile::SimplifiedGenericAttentionMask<true>, ck_tile::TileFmhaTraits<true, true, false, false, (ck_tile::BlockAttentionBiasEnum)0, false, false, -1> >, ck_tile::BlockFmhaPipelineQXKSVSCustomPolicy<true, false, false, 1, 1> >, ck_tile::Default2DEpilogue<ck_tile::Default2DEpilogueProblem<float, _Float16, true, false>, void> >, ck_tile::FmhaFwdKernel<ck_tile::FmhaFwdTilePartitioner<ck_tile::TileFmhaShape<ck_tile::sequence<128, 128, 32, 256, 32, 256>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, true> >, ck_tile::BlockFmhaPipelineQRKSVS<ck_tile::BlockFmhaPipelineProblem<_Float16, _Float16, _Float16, float, float, _Float16, float, _Float16, float, _Float16, ck_tile::TileFmhaShape<ck_tile::sequence<128, 128, 32, 256, 32, 256>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, true>, false, ck_tile::SimplifiedGenericAttentionMask<true>, ck_tile::TileFmhaTraits<true, true, false, false, (ck_tile::BlockAttentionBiasEnum)0, false, false, -1> >, ck_tile::BlockFmhaPipelineQXKSVSCustomPolicy<true, false, false, 1, 1> >, ck_tile::Default2DEpilogue<ck_tile::Default2DEpilogueProblem<float, _Float16, true, false>, void> >::FmhaFwdBatchModeKargs)",
+            "calls": 320,
+            "total_ms": 2359.461,
+            "pct": 2.08
+          },
+          {
+            "name": "void concat_non_cont<unsigned int, 0>(char const*, char const*, char*, long, long, long, long, unsigned long, unsigned long, unsigned long, unsigned long, long, long, long, long, unsigned long, unsigned long, unsigned long, unsigned long, long, long, long, long, unsigned long, unsigned long, unsigned long, unsigned long)",
+            "calls": 2640,
+            "total_ms": 2136.232,
+            "pct": 1.88
+          },
+          {
+            "name": "void q8mf6_mul_mat_det<2, 0>(char const*, unsigned int, char const*, unsigned int, int, int, int, int, float*, long, float*, unsigned int*)",
+            "calls": 25200,
+            "total_ms": 2013.041,
+            "pct": 1.78
+          },
+          {
+            "name": "void gdn_ch_prep<128>(float const*, float const*, float const*, float const*, float*, float*, float*, long, int, int, int, long, long, long, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float)",
+            "calls": 2640,
+            "total_ms": 1312.723,
+            "pct": 1.16
+          },
+          {
+            "name": "void unary_gated_op_kernel<&(op_silu(float)), float>(float const*, float const*, float*, long, long, long, long)",
+            "calls": 4672,
+            "total_ms": 1269.764,
+            "pct": 1.12
+          },
+          {
+            "name": "void ak_add_rms_norm_mul_f32<1024>(float const*, float const*, float*, float*, float const*, int, float)",
+            "calls": 17399,
+            "total_ms": 1165.684,
+            "pct": 1.03
+          }
+        ]
+      }
+    },
+    "c27r4_p1_kvrows_inplace": {
+      "requests": [
+        {
+          "sha12": "0xf197a3aff793",
+          "prompt_n": 20788,
+          "predicted_n": 64,
+          "pp_tps": 625.9,
+          "tg_tps": 45.02,
+          "acc": 0.3411
+        },
+        {
+          "sha12": "0xe0df64b4b33c",
+          "prompt_n": 20788,
+          "predicted_n": 64,
+          "pp_tps": 368.93,
+          "tg_tps": 1.29,
+          "acc": 0.3162
+        },
+        {
+          "sha12": "0xfa0e24ff37ab",
+          "prompt_n": 20788,
+          "predicted_n": 64,
+          "pp_tps": 544.03,
+          "tg_tps": 2.78,
+          "acc": 0.3162
+        },
+        {
+          "sha12": "0x0a14bd146a40",
+          "prompt_n": 20788,
+          "predicted_n": 64,
+          "pp_tps": 770.97,
+          "tg_tps": 1.18,
+          "acc": 0.3233
+        },
+        {
+          "sha12": "0xd6933ac35f94",
+          "prompt_n": 20788,
+          "predicted_n": 64,
+          "pp_tps": 1019.95,
+          "tg_tps": 62.93,
+          "acc": 0.375
+        }
+      ],
+      "rocprof_stats": {
+        "csv_found": true,
+        "total_kernel_ms": 116838.15,
+        "gather_share_pct": 0.1317,
+        "fa_share_pct": 16.5919,
+        "gather_kernels": [
+          {
+            "name": "void k_get_rows_float<float, float>(float const*, int const*, float*, long, long, HIP_vector_type<unsigned int, 3u>, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long)",
+            "calls": 13104,
+            "total_ms": 139.192,
+            "pct": 0.1191
+          },
+          {
+            "name": "void k_get_rows<32, 1, &(dequantize_q8_0(void const*, long, int, HIP_vector_type<float, 2u>&)), float>(void const*, int const*, float*, long, long, HIP_vector_type<unsigned int, 3u>, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long)",
+            "calls": 1143,
+            "total_ms": 9.074,
+            "pct": 0.0078
+          },
+          {
+            "name": "ggml_cuda_fattn_rows_gather_mask(__half const*, __half*, int const*, int, int, long, long)",
+            "calls": 960,
+            "total_ms": 5.654,
+            "pct": 0.0048
+          }
+        ],
+        "fa_kernels": [
+          {
+            "name": "void flash_attn_ext_f16<256, 16, 4, 64, float, false>(char const*, char const*, char const*, char const*, char const*, int const*, unsigned char const*, float*, HIP_vector_type<float, 2u>*, float, float, float, float, unsigned int, float, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, long, int, int, long, int, int, int, int, long, long)",
+            "calls": 688,
+            "total_ms": 18666.925,
+            "pct": 15.98
+          },
+          {
+            "name": "void gv_fattn_kernel<true, true, true, true, 1, false>(char const*, char const*, char const*, char const*, float*, HIP_vector_type<float, 2u>*, float, int, int, int, int, int, int, int, long, long, long, long, long, long, long, long, long, long, long, int, int const*, long)",
+            "calls": 960,
+            "total_ms": 351.099,
+            "pct": 0.3005
+          },
+          {
+            "name": "void flash_attn_combine_results<256>(float const*, HIP_vector_type<float, 2u> const*, float*, int)",
+            "calls": 688,
+            "total_ms": 137.074,
+            "pct": 0.1173
+          },
+          {
+            "name": "void flash_attn_mask_to_KV_live<16>(__half const*, unsigned char*, int, int, int, long, long)",
+            "calls": 1023,
+            "total_ms": 96.938,
+            "pct": 0.083
+          },
+          {
+            "name": "flash_attn_convert_live_q8_0_f16(void const*, __half*, unsigned char const*, int, int, long, int)",
+            "calls": 1376,
+            "total_ms": 86.296,
+            "pct": 0.0739
+          },
+          {
+            "name": "void flash_attn_ext_f16<128, 16, 4, 64, float, false>(char const*, char const*, char const*, char const*, char const*, int const*, unsigned char const*, float*, HIP_vector_type<float, 2u>*, float, float, float, float, unsigned int, float, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, long, int, int, long, int, int, int, int, long, long)",
+            "calls": 145,
+            "total_ms": 19.269,
+            "pct": 0.0165
+          },
+          {
+            "name": "void flash_attn_ext_f16<128, 16, 8, 128, float, false>(char const*, char const*, char const*, char const*, char const*, int const*, unsigned char const*, float*, HIP_vector_type<float, 2u>*, float, float, float, float, unsigned int, float, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, long, int, int, long, int, int, int, int, long, long)",
+            "calls": 190,
+            "total_ms": 14.757,
+            "pct": 0.0126
+          },
+          {
+            "name": "ggml_cuda_fattn_rows_gather_mask(__half const*, __half*, int const*, int, int, long, long)",
+            "calls": 960,
+            "total_ms": 5.654,
+            "pct": 0.0048
+          },
+          {
+            "name": "void flash_attn_combine_results<128>(float const*, HIP_vector_type<float, 2u> const*, float*, int)",
+            "calls": 340,
+            "total_ms": 3.563,
+            "pct": 0.0031
+          },
+          {
+            "name": "void flash_attn_ext_vec<128, 2, (ggml_type)1, (ggml_type)1, false, false>(char const*, char const*, char const*, char const*, char const*, int const*, unsigned char const*, float*, HIP_vector_type<float, 2u>*, float, float, float, float, unsigned int, float, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, long, int, int, long, int, int, int, int, long, long)",
+            "calls": 5,
+            "total_ms": 0.184,
+            "pct": 0.0002
+          }
+        ],
+        "top_kernels": [
+          {
+            "name": "Cijk_Alik_Bljk_HSS_BH_MT256x160x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA2_GLVWB2_GRCGA1_GRCGB1_GRPM1_GRVW2_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR9_PKA0_SIA3_SLW1_SS0_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW4_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT2_160_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG128_2_1_WGM1",
+            "calls": 7344,
+            "total_ms": 26375.81,
+            "pct": 22.57
+          },
+          {
+            "name": "void flash_attn_ext_f16<256, 16, 4, 64, float, false>(char const*, char const*, char const*, char const*, char const*, int const*, unsigned char const*, float*, HIP_vector_type<float, 2u>*, float, float, float, float, unsigned int, float, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, long, int, int, long, int, int, int, int, long, long)",
+            "calls": 688,
+            "total_ms": 18666.925,
+            "pct": 15.98
+          },
+          {
+            "name": "Cijk_Alik_Bljk_HSS_BH_MT64x64x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR9_PKA0_SIA3_SLW1_SS0_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW4_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT1_32_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG64_4_1_WGM1",
+            "calls": 2304,
+            "total_ms": 16259.546,
+            "pct": 13.92
+          },
+          {
+            "name": "Cijk_Alik_Bljk_HSS_BH_MT64x32x64_MI16x16x16x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR5_PKA0_SIA3_SLW1_SS0_SU32_SUM0_SUS128_SCIUI1_SPO0_SRVW4_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT2_16_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG32_8_1_WGM2",
+            "calls": 2640,
+            "total_ms": 15645.663,
+            "pct": 13.39
+          },
+          {
+            "name": "void gdn_ch_scan<128, 1, float>(float const*, float const*, float const*, float const*, float const*, float const*, float const*, float const*, float*, float*, long, long, int, int, int, int, long, long, long, long, long, long, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float, long)",
+            "calls": 2640,
+            "total_ms": 4603.127,
+            "pct": 3.94
+          },
+          {
+            "name": "Cijk_Alik_Bljk_HSS_BH_MT160x256x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA2_GLVWB2_GRCGA1_GRCGB1_GRPM1_GRVW2_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR9_PKA0_SIA3_SLW1_SS0_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW0_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT5_64_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB2_VFLRP0_WSGRA1_WSGRB1_WS64_WG32_8_1_WGM15",
+            "calls": 1216,
+            "total_ms": 4493.217,
+            "pct": 3.85
+          },
+          {
+            "name": "Cijk_Alik_Bljk_HSS_BH_MT160x128x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA4_GLVWB4_GRCGA1_GRCGB1_GRPM1_GRVW4_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR9_PKA0_SIA3_SLW1_SS0_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW0_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT5_32_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG32_8_1_WGM1",
+            "calls": 3248,
+            "total_ms": 4356.987,
+            "pct": 3.73
+          },
+          {
+            "name": "h20_q8_0_packed_to_f16_vec(void const*, __half*, long, int)",
+            "calls": 20151,
+            "total_ms": 3355.053,
+            "pct": 2.87
+          },
+          {
+            "name": "Cijk_Alik_Bljk_HSS_BH_MT128x96x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR9_PKA0_SIA3_SLW1_SS0_SU32_SUM0_SUS128_SCIUI1_SPO0_SRVW4_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT1_96_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG128_2_1_WGM15",
+            "calls": 2448,
+            "total_ms": 3029.816,
+            "pct": 2.59
+          },
+          {
+            "name": "void concat_non_cont<unsigned int, 0>(char const*, char const*, char*, long, long, long, long, unsigned long, unsigned long, unsigned long, unsigned long, long, long, long, long, unsigned long, unsigned long, unsigned long, unsigned long, long, long, long, long, unsigned long, unsigned long, unsigned long, unsigned long)",
+            "calls": 2640,
+            "total_ms": 2156.648,
+            "pct": 1.85
+          },
+          {
+            "name": "void q8mf6_mul_mat_det<2, 0>(char const*, unsigned int, char const*, unsigned int, int, int, int, int, float*, long, float*, unsigned int*)",
+            "calls": 24342,
+            "total_ms": 1958.508,
+            "pct": 1.68
+          },
+          {
+            "name": "void ck_tile::kentry<256, 1, ck_tile::FmhaFwdKernel<ck_tile::FmhaFwdTilePartitioner<ck_tile::TileFmhaShape<ck_tile::sequence<128, 128, 32, 256, 32, 256>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, true> >, ck_tile::BlockFmhaPipelineQRKSVS<ck_tile::BlockFmhaPipelineProblem<_Float16, _Float16, _Float16, float, float, _Float16, float, _Float16, float, _Float16, ck_tile::TileFmhaShape<ck_tile::sequence<128, 128, 32, 256, 32, 256>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, true>, false, ck_tile::SimplifiedGenericAttentionMask<true>, ck_tile::TileFmhaTraits<true, true, false, false, (ck_tile::BlockAttentionBiasEnum)0, false, false, -1> >, ck_tile::BlockFmhaPipelineQXKSVSCustomPolicy<true, false, false, 1, 1> >, ck_tile::Default2DEpilogue<ck_tile::Default2DEpilogueProblem<float, _Float16, true, false>, void> >, ck_tile::FmhaFwdKernel<ck_tile::FmhaFwdTilePartitioner<ck_tile::TileFmhaShape<ck_tile::sequence<128, 128, 32, 256, 32, 256>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, true> >, ck_tile::BlockFmhaPipelineQRKSVS<ck_tile::BlockFmhaPipelineProblem<_Float16, _Float16, _Float16, float, float, _Float16, float, _Float16, float, _Float16, ck_tile::TileFmhaShape<ck_tile::sequence<128, 128, 32, 256, 32, 256>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, true>, false, ck_tile::SimplifiedGenericAttentionMask<true>, ck_tile::TileFmhaTraits<true, true, false, false, (ck_tile::BlockAttentionBiasEnum)0, false, false, -1> >, ck_tile::BlockFmhaPipelineQXKSVSCustomPolicy<true, false, false, 1, 1> >, ck_tile::Default2DEpilogue<ck_tile::Default2DEpilogueProblem<float, _Float16, true, false>, void> >::FmhaFwdBatchModeKargs>(ck_tile::FmhaFwdKernel<ck_tile::FmhaFwdTilePartitioner<ck_tile::TileFmhaShape<ck_tile::sequence<128, 128, 32, 256, 32, 256>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, true> >, ck_tile::BlockFmhaPipelineQRKSVS<ck_tile::BlockFmhaPipelineProblem<_Float16, _Float16, _Float16, float, float, _Float16, float, _Float16, float, _Float16, ck_tile::TileFmhaShape<ck_tile::sequence<128, 128, 32, 256, 32, 256>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, true>, false, ck_tile::SimplifiedGenericAttentionMask<true>, ck_tile::TileFmhaTraits<true, true, false, false, (ck_tile::BlockAttentionBiasEnum)0, false, false, -1> >, ck_tile::BlockFmhaPipelineQXKSVSCustomPolicy<true, false, false, 1, 1> >, ck_tile::Default2DEpilogue<ck_tile::Default2DEpilogueProblem<float, _Float16, true, false>, void> >, ck_tile::FmhaFwdKernel<ck_tile::FmhaFwdTilePartitioner<ck_tile::TileFmhaShape<ck_tile::sequence<128, 128, 32, 256, 32, 256>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, true> >, ck_tile::BlockFmhaPipelineQRKSVS<ck_tile::BlockFmhaPipelineProblem<_Float16, _Float16, _Float16, float, float, _Float16, float, _Float16, float, _Float16, ck_tile::TileFmhaShape<ck_tile::sequence<128, 128, 32, 256, 32, 256>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, ck_tile::sequence<4, 1, 1>, ck_tile::sequence<32, 32, 16>, true>, false, ck_tile::SimplifiedGenericAttentionMask<true>, ck_tile::TileFmhaTraits<true, true, false, false, (ck_tile::BlockAttentionBiasEnum)0, false, false, -1> >, ck_tile::BlockFmhaPipelineQXKSVSCustomPolicy<true, false, false, 1, 1> >, ck_tile::Default2DEpilogue<ck_tile::Default2DEpilogueProblem<float, _Float16, true, false>, void> >::FmhaFwdBatchModeKargs)",
+            "calls": 192,
+            "total_ms": 1371.603,
+            "pct": 1.17
+          },
+          {
+            "name": "void gdn_ch_prep<128>(float const*, float const*, float const*, float const*, float*, float*, float*, long, int, int, int, long, long, long, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float)",
+            "calls": 2640,
+            "total_ms": 1336.867,
+            "pct": 1.14
+          },
+          {
+            "name": "void unary_gated_op_kernel<&(op_silu(float)), float>(float const*, float const*, float*, long, long, long, long)",
+            "calls": 4672,
+            "total_ms": 1285.205,
+            "pct": 1.1
+          },
+          {
+            "name": "void ak_add_rms_norm_mul_f32<1024>(float const*, float const*, float*, float*, float const*, int, float)",
+            "calls": 17145,
+            "total_ms": 1179.254,
+            "pct": 1.01
+          }
+        ]
+      }
+    }
+  },
+  "summary": {
+    "c27r3_gather_share_pct": 0.1351,
+    "c27r4_p1_gather_share_pct": 0.1317,
+    "threshold_pct": 3.0
+  },
+  "verdict": "CLOSE_BELOW_3PCT_THRESHOLD"
+}
