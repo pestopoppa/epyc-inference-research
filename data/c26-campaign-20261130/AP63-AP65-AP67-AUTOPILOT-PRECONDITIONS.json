@@ -1,0 +1,237 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "AP63-AP65-AP67-AUTOPILOT-PRECONDITIONS",
+  "handoff_sources": [
+    "handoffs/active/autopilot-program.md:266",
+    "handoffs/active/autopilot-program.md:276",
+    "handoffs/active/autopilot-program.md:281"
+  ],
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-ap63-ap65-ap67-20261201",
+  "branch": "feat/dec01-ap63-ap65-ap67",
+  "base_head_sha": "631cf38806b214538e476f03283e565d718d0549",
+  "commit_sha": "6311d3c7edb60fa7fb3d9db76e3bd9c300d6264f",
+  "pushed": false,
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_ap63_ap65_ap67.patch",
+  "patch_sha256": "1adb3c0ff0c84a043b2738acc75c5aab9efd152a46c8010b2506cb5231c9ee0b",
+  "verdict": "PASS",
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "ap63_a_contract": {
+    "feature_flag": "autopilot_explicit_parent_id",
+    "env_vars": [
+      "AUTOPILOT_EXPLICIT_PARENT_ID",
+      "ORCHESTRATOR_FEATURE_EXPLICIT_PARENT_ID"
+    ],
+    "default_test": false,
+    "default_prod": false,
+    "modules": [
+      "scripts/autopilot/experiment_journal.py",
+      "scripts/autopilot/autopilot.py"
+    ],
+    "additive_fields": [
+      "JournalEntry.run_manifest_sha256",
+      "JournalEntry.parent_id"
+    ],
+    "interfaces": [
+      "JournalEntry.effective_parent_id",
+      "resolve_parent_id",
+      "resolve_explicit_trial_parent"
+    ],
+    "behavior_when_off": "Preserves legacy same-species heuristic parent_trial and config_diff; parent_id stays None while existing run_manifest and lineage fields remain intact and legacy rows load without backfill.",
+    "behavior_when_on": "Stamps explicit parent_id from action.parent_id or select_lineage_parent()['parent_trial_id'] onto JournalEntry and uses it for parent_trial/config_diff instead of the same-species heuristic; resolve_parent_id(entry) prefers parent_id -> lineage.parent_trial_id -> legacy parent_trial."
+  },
+  "ap65_empirical_decision_package": {
+    "feature_flag": "autopilot_proxy_check_enforce",
+    "env_vars": [
+      "AUTOPILOT_PROXY_CHECK_ENFORCE",
+      "ORCHESTRATOR_FEATURE_PROXY_CHECK_ENFORCE"
+    ],
+    "default_test": false,
+    "default_prod": false,
+    "module": "scripts/autopilot/safety_gate.py",
+    "interfaces": [
+      "proxy_check_leg",
+      "proxy_check_warnings",
+      "SafetyGate.check",
+      "verdict_from_evidence"
+    ],
+    "recommendation": "KEEP_WARNING_ONLY_BY_DEFAULT_WITH_OPT_IN_CALIBRATED_THRESHOLD_GATE",
+    "rationale": [
+      "Retained autopilot journal shards contain 1372 trial rows and 18 ledger events (1147 rows with eval_details.per_suite_quality, 598 rows with per_suite_counts covering 12066 suite-count observations).",
+      "Per-suite sample support is sparse in the retained shards: min n=1, median n=2.0, max n=35, with 85.88% of suite observations having n < 5 (PER_SUITE_BINDING_MIN_COUNT=5) and 96.81% having n < 10. On a 0-3 scoring scale, single-question flips on n=1..3 suites produce +/-1.0 to +/-3.0 suite deltas.",
+      "Against the Tier-1 rolling frontier incumbent (880 compared rows, 57 frontier trials), proxy_check_warnings triggers on 147 trials (16.70%), including 10 frontier trials (17.54% of Tier-1 frontier points). However, 141 of those 147 triggers (95.92%) had overall quality_delta <= 0 (speed/cost Pareto tradeoffs or regressions), and only 6 had overall quality_delta > 0 (only 1 frontier trial, trial_id=809, q_delta=+0.060).",
+      "Against Tier-0 rolling frontier incumbent (232 compared rows, 27 frontier trials), proxy_check_warnings triggers on 48 trials (20.69%), including 10 frontier trials, with 0 trials having overall quality_delta > 0.",
+      "Against orchestration/autopilot_baseline.yaml T1 per_suite_quality_by_tier[1] (885 compared rows), proxy_check_warnings triggers on 9 trials (1.02%), 0 frontier, all 9 having min_decline <= -2.40 and 13-14 declined suites (single-suite gains 0.300..1.500, median 0.900).",
+      "Across the 24 tier_stratified_equal_thirds_v1_seed_42_n50 rotation-era trials (rot73 n=5 mean 1.6680 std 0.0588; rot74 n=15 mean 1.4527 std 0.0481; rot75 n=4 mean 1.8594 std 0.0616), draw-boundary mean quality swings were -0.2153 (rot73->rot74) and +0.4067 (rot74->rot75), while AP-70 (S3-AP-08) live paired K-boundary observer rows remain 0 in the retained shards.",
+      "Binding _proxy_check unconditionally would reject 17.54% of Tier-1 frontier speed/cost tradeoffs; keeping default-False warning-only and binding opt-in only when overall_delta > 0.0 AND single-suite gain >= 0.30 AND declined_suites >= 2 AND sum_declined <= -0.50 isolates true single-suite quality-gaming proxies (1/880 rolling Tier-1 trials, trial_id=709, 0 frontier trials dropped)."
+    ],
+    "calibrated_opt_in_thresholds": {
+      "overall_quality_delta_gt": 0.0,
+      "max_improved_suites": 1,
+      "min_single_suite_gain": 0.3,
+      "min_declined_suites": 2,
+      "max_total_declined_delta": -0.5,
+      "violation_category": "proxy_only_improvement"
+    },
+    "empirical_journal_summary": {
+      "shards": [
+        {
+          "path": "orchestration/autopilot_journal.jsonl",
+          "sha256": "1c5a665922de5c81c53cc6dd4218a9597123c1a1d42347344104683758f70dbc",
+          "lines": 883
+        },
+        {
+          "path": "orchestration/autopilot_journal_1.jsonl",
+          "sha256": "9f9fd39b8ed1db90b073782b9fe4c57a368b6c6e9c9bef6d4819b4b98aec408a",
+          "lines": 507
+        }
+      ],
+      "total_trial_rows": 1372,
+      "total_ledger_events": 18,
+      "rows_with_per_suite_quality": 1147,
+      "per_suite_counts": {
+        "observations": 12066,
+        "min": 1,
+        "median": 2.0,
+        "max": 35,
+        "pct_lt_5": 85.88,
+        "pct_lt_10": 96.81
+      },
+      "tier1_rolling_frontier": {
+        "compared": 880,
+        "frontier_total": 57,
+        "proxy_warnings_triggered": 147,
+        "triggered_frontier": 10,
+        "triggered_overall_q_up": 6,
+        "enforced_at_calibrated_threshold": 1,
+        "enforced_frontier": 0,
+        "enforced_trial_ids": [
+          709
+        ]
+      },
+      "tier0_rolling_frontier": {
+        "compared": 232,
+        "frontier_total": 27,
+        "proxy_warnings_triggered": 48,
+        "triggered_frontier": 10,
+        "triggered_overall_q_up": 0
+      },
+      "tier1_baseline_yaml": {
+        "compared": 885,
+        "proxy_warnings_triggered": 9,
+        "triggered_frontier": 0,
+        "single_suite_gain_min": 0.3,
+        "single_suite_gain_median": 0.9,
+        "single_suite_gain_max": 1.5,
+        "worst_suite_decline_min": -3.0,
+        "worst_suite_decline_median": -3.0,
+        "worst_suite_decline_max": -2.4
+      },
+      "rotation_era_draws": {
+        "rot73": {
+          "n_trials": 5,
+          "mean_quality": 1.668,
+          "std_quality": 0.0588
+        },
+        "rot74": {
+          "n_trials": 15,
+          "mean_quality": 1.4527,
+          "std_quality": 0.0481
+        },
+        "rot75": {
+          "n_trials": 4,
+          "mean_quality": 1.8594,
+          "std_quality": 0.0616
+        },
+        "boundary_rot73_to_rot74_diff": -0.2153,
+        "boundary_rot74_to_rot75_diff": 0.4067,
+        "ap70_paired_k_boundary_rows": 0
+      }
+    }
+  },
+  "ap67_contract": {
+    "feature_flag": "autopilot_planner_numeric_tell",
+    "env_vars": [
+      "AUTOPILOT_PLANNER_NUMERIC_TELL",
+      "ORCHESTRATOR_FEATURE_PLANNER_NUMERIC_TELL"
+    ],
+    "default_test": false,
+    "default_prod": false,
+    "modules": [
+      "scripts/autopilot/species/numeric_swarm.py",
+      "scripts/autopilot/actions.py"
+    ],
+    "interfaces": [
+      "NumericSwarm.record_planner_trial",
+      "finalize_numeric_trial",
+      "_finalize_planner_numeric_trial",
+      "_fill_planner_params_from_preimage"
+    ],
+    "behavior_when_off": "AUTOPILOT_PLANNER_NUMERIC_TELL off: explicit planner numeric trials never set _current_planner_numeric_trial and never call record_planner_trial.",
+    "behavior_when_on": "When a 1-param explicit planner trial lands on a multi-param surface, _action_numeric_trial captures the full-surface live preimage before applying params and _finalize_planner_numeric_trial passes it to record_planner_trial, filling untouched params from live attested values without ever substituting 0.0. Missing or unattested preimage params fail closed (status='skipped' with missing param reason recorded in result.details['planner_numeric_tell']). Planner failures (excluded, infra/scoring failed, unmeasured, retry_not_revert, non-ok/non-slo_miss outcome_class) are never told to the sampler."
+  },
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/features.py",
+      "sha256": "a26a5ecfa0e038e4ec223b388206262062d66e7cdf3f26cdcc8a674379d52069"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/runtime_flags.spec.yaml",
+      "sha256": "e5b98bfa3e6ab7ea76d83992882d93bf96806c94c5c2c988ab123b8cb55bd6b5"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/autopilot/experiment_journal.py",
+      "sha256": "1ddce1d70447d8ace6fae47d49bd619fba309a7386616a6a5a5b7bb5f63e3f30"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/autopilot/autopilot.py",
+      "sha256": "ef4ce37c92ed8be2c9c4f1d7bf8bb9a28aa9d15acd48845bc6da716df234cfa9"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/autopilot/safety_gate.py",
+      "sha256": "3ba5fd16d7147f1c55a4958c569a608313511af779f4256fbcda7e40d65b4252"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/autopilot/species/numeric_swarm.py",
+      "sha256": "e148d28c941f059bf952db3becb71da09a06247a6bfc3efdb49985d1e4fdcd06"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/autopilot/actions.py",
+      "sha256": "b75478ee3d49c2913a51f37012b9ad673d8801f418488a2d860b1913dd2fb6ce"
+    }
+  ],
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_ap63_ap65_ap67.py",
+      "sha256": "4c49442e559963686459c43930f3da4f8ddf9f1ce7c9a5f488b1791d24beea25"
+    }
+  ],
+  "verification": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check src/features.py scripts/autopilot/experiment_journal.py scripts/autopilot/autopilot.py scripts/autopilot/safety_gate.py scripts/autopilot/species/numeric_swarm.py scripts/autopilot/actions.py tests/unit/test_ap63_ap65_ap67.py",
+      "exit_code": 0,
+      "result": "All checks passed!"
+    },
+    "pytest_serial_single_process": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_ap63_ap65_ap67.py tests/unit/test_autopilot_numeric_apply.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_ap63_run_manifest_lineage.py tests/unit/test_ap67_planner_numeric_tell.py tests/unit/test_safety_gate_b9_gate.py tests/unit/test_safety_gate_pure_verdict.py tests/unit/test_experiment_journal_measurement.py",
+      "exit_code": 0,
+      "passed": 175,
+      "failed": 0,
+      "duration_s": 57.66
+    }
+  }
+}

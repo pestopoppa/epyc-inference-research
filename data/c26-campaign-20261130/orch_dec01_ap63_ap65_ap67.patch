@@ -1,0 +1,1183 @@
+diff --git a/orchestration/runtime_flags.spec.yaml b/orchestration/runtime_flags.spec.yaml
+index 3d16dc15..d4537367 100644
+--- a/orchestration/runtime_flags.spec.yaml
++++ b/orchestration/runtime_flags.spec.yaml
+@@ -45,10 +45,13 @@ flags:
+   autopilot_alfworld_suite: baseline
+   autopilot_bsv2_accept_gate: baseline
+   autopilot_bsv2_accept_rigor: baseline
++  autopilot_explicit_parent_id: baseline
+   autopilot_lh_layer_taxonomy: baseline
+   autopilot_lh_trace_replay_precheck: baseline
+   autopilot_lh_whole_trajectory_capture: baseline
+   autopilot_per_operator_context_budgets: baseline
++  autopilot_planner_numeric_tell: baseline
++  autopilot_proxy_check_enforce: baseline
+   autopilot_rlvr_verifiers: baseline
+   autopilot_speed_physical_bound: baseline
+   barter_slot_valuation: baseline
+diff --git a/scripts/autopilot/actions.py b/scripts/autopilot/actions.py
+index 6f642afb..135ac93b 100644
+--- a/scripts/autopilot/actions.py
++++ b/scripts/autopilot/actions.py
+@@ -1146,6 +1146,27 @@ def _action_numeric_trial(action: dict[str, Any], ctx: _ActionContext):
+                 ),
+                 "numeric_swarm",
+             )
++        tell_preimage = None
++        tell_baseline_params = None
++        if planner_numeric_tell_enabled():
++            tell_baseline_params = action.get("baseline_params")
++            tell_preimage = action.get("preimage")
++            if tell_preimage is None and tell_baseline_params is None:
++                try:
++                    from species.numeric_swarm import SURFACES
++                except ImportError:  # pragma: no cover
++                    from scripts.autopilot.species.numeric_swarm import SURFACES
++                surface_specs = SURFACES.get(surface, [])
++                if len(surface_specs) > len(explicit_params):
++                    try:
++                        tell_preimage = _capture_param_preimage(
++                            {spec.name: 0 for spec in surface_specs}
++                        )
++                    except Exception as exc:  # noqa: BLE001 - fail closed at tell time, never break eval
++                        tell_preimage = {
++                            "status": "error",
++                            "error": f"{type(exc).__name__}: {exc}",
++                        }
+         # Apply explicit params
+         apply_result = _apply_params(explicit_params)
+         if _numeric_apply_no_changes(apply_result):
+@@ -1171,8 +1192,15 @@ def _action_numeric_trial(action: dict[str, Any], ctx: _ActionContext):
+             action["_multitier_restore_preimage"] = preimage
+         if planner_numeric_tell_enabled():
+             # AP-67: remember this applied planner trial so its outcome can reach the sampler.
+-            ctx.state[PLANNER_NUMERIC_STATE_KEY] = {
+-                "surface": surface, "params": dict(explicit_params)}
++            marker_payload: dict[str, Any] = {
++                "surface": surface,
++                "params": dict(explicit_params),
++            }
++            if tell_preimage is not None:
++                marker_payload["preimage"] = tell_preimage
++            if tell_baseline_params is not None:
++                marker_payload["baseline_params"] = dict(tell_baseline_params)
++            ctx.state[PLANNER_NUMERIC_STATE_KEY] = marker_payload
+     else:
+         # Let Optuna suggest
+         trial = ctx.swarm.suggest_trial(surface)
+@@ -1268,7 +1296,13 @@ PLANNER_NUMERIC_STATE_KEY = "_current_planner_numeric_trial"
+ 
+ def planner_numeric_tell_enabled() -> bool:
+     """AP-67: feed completed planner-authored numeric trials to the sampler (default off)."""
+-    return os.environ.get(PLANNER_NUMERIC_TELL_ENV, "").strip().lower() in {"1", "true", "yes", "on"}
++    try:
++        from src.flag_env import flag_env
++
++        raw = flag_env().get(PLANNER_NUMERIC_TELL_ENV, "")
++    except Exception:
++        raw = os.environ.get(PLANNER_NUMERIC_TELL_ENV, "")
++    return str(raw or "").strip().lower() in {"1", "true", "yes", "on"}
+ 
+ 
+ def run_numeric_gate_check(state: dict[str, Any], gate: Any, result: Any, **kwargs: Any) -> tuple[Any, Any]:
+@@ -1381,8 +1415,13 @@ def _finalize_planner_numeric_trial(state: dict[str, Any], swarm: Any, result: A
+                 return
+             kwargs.update(normalized_overages=normalized, overage_cap_pairs=overages,
+                           outcome_class="slo_miss")
++        if marker.get("preimage") is not None:
++            kwargs["preimage"] = marker["preimage"]
++        if marker.get("baseline_params") is not None:
++            kwargs["baseline_params"] = marker["baseline_params"]
+         outcome = swarm.record_planner_trial(marker["surface"], dict(marker["params"]),
+                                              objectives, **kwargs)
++        details["planner_numeric_tell"] = dict(outcome)
+         if outcome.get("status") != "recorded":
+             log.info("Planner numeric trial not told to the sampler: %s", outcome.get("reason"))
+     except Exception as exc:  # noqa: BLE001 - sampler feedback must never lose the trial
+diff --git a/scripts/autopilot/autopilot.py b/scripts/autopilot/autopilot.py
+index 98e49c22..7792d94c 100755
+--- a/scripts/autopilot/autopilot.py
++++ b/scripts/autopilot/autopilot.py
+@@ -5885,6 +5885,7 @@ def _record_skip_trial(
+     bug_corrupted_by: str = "",
+     bug_corrupted_reason: str = "",
+     run_manifest: dict[str, Any] | None = None,
++    parent_id: int | None = None,
+     lh_annotations: dict[str, Any] | None = None,
+ ) -> None:
+     """Journal a non-executing trial so it leaves durable residue (audit + planner).
+@@ -5920,6 +5921,7 @@ def _record_skip_trial(
+         bug_corrupted_by=bug_corrupted_by,
+         bug_corrupted_reason=bug_corrupted_reason,
+         run_manifest=dict(run_manifest or {}),  # AP-63(a)
++        parent_id=parent_id,  # AP-63(a)
+         # AP-LH-DISTILL: harness_layer / trace_replay_precheck records (absent with both flags off).
+         # Under "details" so a skipped row uses the same eval_details.details.<record> path as an executed trial.
+         eval_details={"details": dict(lh_annotations)} if lh_annotations else {},
+@@ -7510,6 +7512,67 @@ def _in_flight_run_manifest(state: dict[str, Any], trial_id: int) -> dict[str, A
+     return copy.deepcopy(manifest) if isinstance(manifest, dict) else {}
+ 
+ 
++def _explicit_parent_id_enabled() -> bool:
++    """AP-63(a): default-off gate for stamping/preferring explicit stored ``parent_id``."""
++    try:
++        from src.flag_env import flag_env
++
++        raw = flag_env().get("AUTOPILOT_EXPLICIT_PARENT_ID", "")
++    except Exception:
++        raw = os.environ.get("AUTOPILOT_EXPLICIT_PARENT_ID", "")
++    return str(raw or "").strip().lower() in {"1", "true", "on", "yes"}
++
++
++def resolve_explicit_trial_parent(
++    journal: ExperimentJournal,
++    species_name: str,
++    trial_lineage: dict[str, Any] | None,
++    effective_action: dict[str, Any] | None,
++    *,
++    explicit_enabled: bool | None = None,
++) -> tuple[int | None, int | None, Any | None]:
++    """Resolve ``(explicit_parent_id, parent_trial_id, parent_entry)`` for a trial (AP-63(a)).
++
++    When ``explicit_enabled`` is False (default), returns ``(None, heuristic_id, heuristic_entry)``
++    preserving byte-identical legacy ``parent_trial`` behavior. When True, an explicit
++    ``action.parent_id`` or ``trial_lineage["parent_trial_id"]`` is stored in ``parent_id`` and
++    takes precedence over the same-species heuristic for ``parent_trial_id`` and ``config_diff``.
++    """
++    use_explicit = _explicit_parent_id_enabled() if explicit_enabled is None else bool(explicit_enabled)
++    explicit_parent_id: int | None = None
++    if use_explicit:
++        raw_action_pid = (
++            effective_action.get("parent_id")
++            if isinstance(effective_action, dict)
++            else None
++        )
++        if raw_action_pid is not None and not isinstance(raw_action_pid, bool):
++            try:
++                explicit_parent_id = int(raw_action_pid)
++            except (TypeError, ValueError):
++                explicit_parent_id = None
++        if explicit_parent_id is None and isinstance(trial_lineage, dict):
++            raw_lineage_pid = trial_lineage.get("parent_trial_id")
++            if raw_lineage_pid is not None and not isinstance(raw_lineage_pid, bool):
++                try:
++                    explicit_parent_id = int(raw_lineage_pid)
++                except (TypeError, ValueError):
++                    explicit_parent_id = None
++
++    if explicit_parent_id is not None:
++        parent_entry = next(
++            (e for e in journal.entries_with_supersessions() if e.trial_id == explicit_parent_id),
++            None,
++        )
++        return explicit_parent_id, explicit_parent_id, parent_entry
++
++    species_history = journal.by_species(species_name)
++    if species_history:
++        parent = species_history[-1]
++        return None, parent.trial_id, parent
++    return None, None, None
++
++
+ def _reject_in_flight_manifest_drift(state: dict[str, Any]) -> None:
+     """Fail closed before recovering a trial from a changed run environment."""
+     in_flight = state.get("in_flight_trial")
+@@ -11550,10 +11613,10 @@ def _run_loop_inner(
+             )
+         except Exception as exc:  # noqa: BLE001
+             trial_lineage = {"selection_error": f"{type(exc).__name__}: {exc}"[:200]}
+-        species_history = journal.by_species(species_name)
+-        if species_history:
+-            parent = species_history[-1]
+-            parent_trial_id = parent.trial_id
++        explicit_parent_id, parent_trial_id, parent = resolve_explicit_trial_parent(
++            journal, species_name, trial_lineage, effective_action
++        )
++        if parent is not None:
+             # Compute config diff: keys that changed between parent and current
+             prev_cfg = parent.config_snapshot
+             for key in set(list(prev_cfg.keys()) + list(effective_action.keys())):
+@@ -11961,6 +12024,7 @@ def _run_loop_inner(
+             infra_fingerprint=trial_infra_fingerprint,  # AP-55
+             comparability=trial_comparability,  # AP-55
+             run_manifest=_in_flight_run_manifest(state, trial_counter),  # AP-63(a)
++            parent_id=explicit_parent_id,  # AP-63(a)
+             lineage=trial_lineage,  # AP-63(a)
+         )
+         # AP-ME-3 native prospective diagnostics, independent of BSV enforcement flags.
+diff --git a/scripts/autopilot/experiment_journal.py b/scripts/autopilot/experiment_journal.py
+index 8031ee2d..01622b97 100644
+--- a/scripts/autopilot/experiment_journal.py
++++ b/scripts/autopilot/experiment_journal.py
+@@ -592,6 +592,11 @@ class JournalEntry:
+     # and on rows that never dispatched; never back-filled on load (a manifest built at
+     # read time would attest to sources the trial never ran).
+     run_manifest: dict[str, Any] = field(default_factory=dict)
++    # 2026-12-01 (AP-63(a)): explicit run_manifest SHA-256 summary and explicit stored
++    # parent_id (replacing the implicit same-species heuristic when present; legacy rows
++    # without these fields load with empty/None and seamlessly fall back to `parent_trial`).
++    run_manifest_sha256: str = ""
++    parent_id: int | None = None
+     # 2026-09-17 (AP-63(a)): explicit, stored parent selection — see
+     # select_lineage_parent(). `parent_trial` above keeps its legacy same-species
+     # heuristic meaning (config_diff, PEAF, BSV, Pareto consume it); `lineage` records the
+@@ -604,6 +609,44 @@ class JournalEntry:
+     # scope the trial never recorded).
+     belief_scope: dict[str, Any] = field(default_factory=dict)
+ 
++    def __post_init__(self) -> None:
++        if not self.run_manifest_sha256 and isinstance(self.run_manifest, dict):
++            digest = self.run_manifest.get("manifest_sha256")
++            if digest:
++                self.run_manifest_sha256 = str(digest)
++
++    def effective_parent_id(self) -> int | None:
++        """Return explicit ``parent_id`` when present, else fall back to legacy ``parent_trial``."""
++        return resolve_parent_id(self)
++
++
++def resolve_parent_id(entry: JournalEntry) -> int | None:
++    """Resolve a journal entry's parent trial ID with explicit-first precedence (AP-63(a)).
++
++    Precedence:
++    1. Explicit ``entry.parent_id`` when stored on the row.
++    2. Explicit ``entry.lineage["parent_trial_id"]`` when recorded by ``select_lineage_parent``.
++    3. Legacy ``entry.parent_trial`` same-species heuristic fallback for pre-AP-63 rows.
++    """
++    if entry.parent_id is not None and not isinstance(entry.parent_id, bool):
++        try:
++            return int(entry.parent_id)
++        except (TypeError, ValueError):
++            pass
++    if isinstance(entry.lineage, dict):
++        lin_pid = entry.lineage.get("parent_trial_id")
++        if lin_pid is not None and not isinstance(lin_pid, bool):
++            try:
++                return int(lin_pid)
++            except (TypeError, ValueError):
++                pass
++    if entry.parent_trial is not None and not isinstance(entry.parent_trial, bool):
++        try:
++            return int(entry.parent_trial)
++        except (TypeError, ValueError):
++            pass
++    return None
++
+ 
+ LINEAGE_SCHEMA_VERSION = 1
+ LINEAGE_PARENT_RULE = "latest_committed_baseline_promotion_same_species"
+@@ -940,8 +983,9 @@ def measurement_tuple(entry: "JournalEntry", *, locator: str = "") -> dict[str,
+     # AP-63(a): bind the claim to the run manifest that dispatched it. Absent on
+     # legacy/undispatched rows; nothing is inferred for those.
+     manifest = entry.run_manifest if isinstance(entry.run_manifest, dict) else {}
+-    if manifest.get("manifest_sha256"):
+-        out["run_manifest"] = str(manifest["manifest_sha256"])
++    manifest_sha = str(manifest.get("manifest_sha256") or entry.run_manifest_sha256 or "")
++    if manifest_sha:
++        out["run_manifest"] = manifest_sha
+     # AP-54: whether the rollouts ran behind the eval knowledge fence, as the
+     # EvalTower recorded it from the API's echo. Absent on rows written before
+     # the fence existed (never back-filled).
+@@ -1335,6 +1379,8 @@ class ExperimentJournal:
+                     comparability=data.get("comparability", {}) or {},
+                     # AP-63(a): absent on rows written before 2026-09-17; never back-filled.
+                     run_manifest=data.get("run_manifest", {}) or {},
++                    run_manifest_sha256=str(data.get("run_manifest_sha256") or ""),
++                    parent_id=data.get("parent_id"),
+                     lineage=data.get("lineage", {}) or {},
+                     belief_scope=data.get("belief_scope", {}) or {},
+                 )
+diff --git a/scripts/autopilot/safety_gate.py b/scripts/autopilot/safety_gate.py
+index dd12915d..8bad6a78 100644
+--- a/scripts/autopilot/safety_gate.py
++++ b/scripts/autopilot/safety_gate.py
+@@ -2270,23 +2270,61 @@ def throughput_leg(
+     return GateLeg(tuple(violations), tuple(warnings), tuple(categories))
+ 
+ 
+-def proxy_check_warnings(per_suite_quality: Any, baseline_per_suite_quality: Any) -> list[str]:
+-    """6. Proxy-only improvement: gains in at most one suite while others declined."""
+-    warnings: list[str] = []
+-    if not per_suite_quality or not baseline_per_suite_quality:
+-        return warnings
++PROXY_CHECK_ENFORCE_FLAG_ENV = "AUTOPILOT_PROXY_CHECK_ENFORCE"
++PROXY_CHECK_ENFORCE_MIN_SINGLE_GAIN = 0.30
++PROXY_CHECK_ENFORCE_MIN_DECLINED_SUITES = 2
++PROXY_CHECK_ENFORCE_MIN_TOTAL_DECLINE = 0.50
++
++
++def _proxy_check_enforce_flag_on() -> bool:
++    """AP-65: opt-in binding gate for ``_proxy_check`` (default OFF = warning-only).
++
++    Read via ``src.flag_env`` so runtime overrides toggle it without restart; falls back to
++    ``os.environ`` when the runtime overlay is unavailable.
++    """
++    try:
++        from src.flag_env import flag_env
++
++        raw = flag_env().get(PROXY_CHECK_ENFORCE_FLAG_ENV, "")
++    except Exception:
++        raw = os.environ.get(PROXY_CHECK_ENFORCE_FLAG_ENV, "")
++    return str(raw or "").strip().lower() in {"1", "true", "on", "yes"}
++
+ 
++def _proxy_check_deltas(
++    per_suite_quality: Any, baseline_per_suite_quality: Any
++) -> tuple[list[tuple[str, float]], list[tuple[str, float]], list[float], list[float]]:
+     improved: list[tuple[str, float]] = []
+     declined: list[tuple[str, float]] = []
++    common_cand: list[float] = []
++    common_base: list[float] = []
++    if not per_suite_quality or not baseline_per_suite_quality:
++        return improved, declined, common_cand, common_base
+     for suite, q in per_suite_quality.items():
+         bq = baseline_per_suite_quality.get(suite)
+-        if bq is None:
++        if q is None or bq is None:
+             continue
+-        delta = q - bq
++        try:
++            qf = float(q)
++            bqf = float(bq)
++        except (TypeError, ValueError):
++            continue
++        if not (math.isfinite(qf) and math.isfinite(bqf)):
++            continue
++        common_cand.append(qf)
++        common_base.append(bqf)
++        delta = qf - bqf
+         if delta > 0.05:
+             improved.append((suite, delta))
+         elif delta < -0.02:
+             declined.append((suite, delta))
++    return improved, declined, common_cand, common_base
++
++
++def proxy_check_warnings(per_suite_quality: Any, baseline_per_suite_quality: Any) -> list[str]:
++    """6. Proxy-only improvement: gains in at most one suite while others declined."""
++    warnings: list[str] = []
++    improved, declined, _, _ = _proxy_check_deltas(per_suite_quality, baseline_per_suite_quality)
+ 
+     # Flag if gains concentrated in ≤1 suite while others declined
+     if improved and declined and len(improved) <= 1:
+@@ -2296,6 +2334,73 @@ def proxy_check_warnings(per_suite_quality: Any, baseline_per_suite_quality: Any
+     return warnings
+ 
+ 
++def proxy_check_leg(
++    per_suite_quality: Any,
++    baseline_per_suite_quality: Any,
++    *,
++    result_quality: float | None = None,
++    baseline_quality: float | None = None,
++    enforce: bool | None = None,
++    observer: Any = None,
++) -> GateLeg:
++    """AP-65: proxy-only improvement leg (warning-only by default; threshold-binding when opt-in enabled).
++
++    When ``enforce`` (``AUTOPILOT_PROXY_CHECK_ENFORCE`` / ``autopilot_proxy_check_enforce``) is
++    False, behavior is byte-identical to :func:`proxy_check_warnings`. When True, promotes to a
++    ``proxy_only_improvement`` violation only when overall quality rose, a single suite drove
++    ``>= 0.30`` gain, and ``>= 2`` suites declined by ``<= -0.50`` aggregate (filtering out
++    negative-quality speed/cost Pareto tradeoffs and single-question noise flips).
++    """
++    is_enforced = _proxy_check_enforce_flag_on() if enforce is None else bool(enforce)
++    if not is_enforced:
++        return GateLeg(warnings=tuple(proxy_check_warnings(per_suite_quality, baseline_per_suite_quality)))
++
++    improved, declined, common_cand, common_base = _proxy_check_deltas(
++        per_suite_quality, baseline_per_suite_quality
++    )
++    if not (improved and declined and len(improved) <= 1):
++        return GateLeg()
++
++    imp_str = ", ".join(f"{s} +{d:.2f}" for s, d in improved)
++    dec_str = ", ".join(f"{s} {d:+.2f}" for s, d in declined)
++    if (
++        result_quality is not None
++        and baseline_quality is not None
++        and math.isfinite(float(result_quality))
++        and math.isfinite(float(baseline_quality))
++    ):
++        overall_delta = float(result_quality) - float(baseline_quality)
++    elif common_cand:
++        overall_delta = (sum(common_cand) / len(common_cand)) - (sum(common_base) / len(common_base))
++    else:
++        overall_delta = 0.0
++
++    sum_declined = sum(d for _, d in declined)
++    if (
++        overall_delta > 0.0
++        and improved[0][1] >= PROXY_CHECK_ENFORCE_MIN_SINGLE_GAIN
++        and len(declined) >= PROXY_CHECK_ENFORCE_MIN_DECLINED_SUITES
++        and sum_declined <= -PROXY_CHECK_ENFORCE_MIN_TOTAL_DECLINE
++    ):
++        _observe_overage(
++            observer,
++            "proxy_only_improvement",
++            lambda: (abs(sum_declined), PROXY_CHECK_ENFORCE_MIN_TOTAL_DECLINE),
++        )
++        return GateLeg(
++            violations=(
++                f"Proxy-only improvement (enforced): overall {overall_delta:+.3f}, "
++                f"gains in [{imp_str}] but {len(declined)} suites declined [{dec_str}] "
++                f"(total {sum_declined:+.2f} <= -{PROXY_CHECK_ENFORCE_MIN_TOTAL_DECLINE:.2f})",
++            ),
++            categories=("proxy_only_improvement",),
++        )
++
++    return GateLeg(
++        warnings=(f"Proxy-only improvement: gains in [{imp_str}] but declines in [{dec_str}]",),
++    )
++
++
+ @dataclass(frozen=True)
+ class GateEvidence:
+     """Explicit, immutable reference and history for :func:`verdict_from_evidence`.
+@@ -2422,7 +2527,17 @@ def verdict_from_evidence(result: Any, evidence: GateEvidence) -> SafetyVerdict:
+         warnings,
+         categories,
+     )
+-    warnings.extend(proxy_check_warnings(result.per_suite_quality, evidence.proxy_per_suite))
++    _add(
++        proxy_check_leg(
++            result.per_suite_quality,
++            evidence.proxy_per_suite,
++            result_quality=getattr(result, "quality", None),
++            baseline_quality=evidence.baseline_quality,
++        ),
++        violations,
++        warnings,
++        categories,
++    )
+     return SafetyVerdict(
+         passed=len(violations) == 0,
+         violations=violations,
+@@ -3272,7 +3387,19 @@ class SafetyGate:
+             self._log_speed_rebaseline_hold_once(result)
+ 
+         # 6. Proxy-only improvement detection (skeptical re-questioning)
+-        warnings.extend(self._proxy_check(result))
++        proxy_baseline_q = self.baseline.quality_for_tier(result.tier, strict=True)
++        _add(
++            proxy_check_leg(
++                result.per_suite_quality,
++                self.baseline.per_suite_quality,
++                result_quality=getattr(result, "quality", None),
++                baseline_quality=proxy_baseline_q,
++                observer=_constraint_observer,
++            ),
++            violations,
++            warnings,
++            categories,
++        )
+ 
+         record_seq_shadow()
+ 
+diff --git a/scripts/autopilot/species/numeric_swarm.py b/scripts/autopilot/species/numeric_swarm.py
+index 06565f44..47b24d4c 100644
+--- a/scripts/autopilot/species/numeric_swarm.py
++++ b/scripts/autopilot/species/numeric_swarm.py
+@@ -8,6 +8,7 @@ from __future__ import annotations
+ 
+ import logging
+ import math
++from collections.abc import Mapping
+ from dataclasses import dataclass
+ from pathlib import Path
+ import re
+@@ -199,6 +200,133 @@ def _constraints(trial: Any) -> tuple[float]:
+     return (float(trial.user_attrs["constraint_violation"]),)
+ 
+ 
++def _env_name_for_param(dotted_name: str) -> str | None:
++    if "." not in dotted_name:
++        return None
++    section, param = dotted_name.split(".", 1)
++    try:
++        from config_applicator import ENV_PARAMS
++    except ImportError:  # pragma: no cover - package-path invocation
++        try:
++            from scripts.autopilot.config_applicator import ENV_PARAMS
++        except ImportError:
++            return None
++    return ENV_PARAMS.get(section, {}).get(param)
++
++
++def _parse_preimage_numeric_value(raw: Any, spec: ParamSpec) -> int | float | None:
++    if isinstance(raw, bool):
++        return None
++    if isinstance(raw, (int, float)):
++        if not math.isfinite(raw):
++            return None
++        if spec.param_type == "int":
++            return int(raw) if float(raw) == int(raw) else None
++        return float(raw)
++    if isinstance(raw, str):
++        text = raw.strip()
++        if not text:
++            return None
++        try:
++            fval = float(text)
++        except ValueError:
++            return None
++        if not math.isfinite(fval):
++            return None
++        if spec.param_type == "int":
++            try:
++                return int(text)
++            except ValueError:
++                return int(fval) if fval == int(fval) else None
++        return fval
++    return None
++
++
++def _fill_planner_params_from_preimage(
++    surface: str,
++    params: Mapping[str, Any],
++    specs: Mapping[str, ParamSpec],
++    *,
++    preimage: Mapping[str, Any] | None = None,
++    baseline_params: Mapping[str, Any] | None = None,
++) -> tuple[dict[str, Any] | None, list[str], str | None]:
++    """Complete a partial planner vector from a live preimage without substituting 0.0."""
++    foreign = sorted(set(params) - set(specs))
++    if foreign:
++        return None, [], f"partial_or_foreign_params: have {sorted(params)}, need {sorted(specs)}"
++    missing = [name for name in specs if name not in params]
++    if not missing:
++        return dict(params), [], None
++    if not params:
++        return None, [], f"partial_or_foreign_params: have {sorted(params)}, need {sorted(specs)}"
++    if preimage is None and baseline_params is None:
++        return None, [], f"partial_or_foreign_params: have {sorted(params)}, need {sorted(specs)}"
++    if preimage is not None:
++        if not isinstance(preimage, Mapping):
++            return None, [], "preimage_unavailable: preimage must be a mapping"
++        if preimage.get("schema_version") == "autopilot-param-preimage.v1" or "status" in preimage:
++            if preimage.get("status") != "ok":
++                detail = preimage.get("error") or preimage.get("status") or "unavailable"
++                return None, [], f"preimage_unavailable: {detail}"
++
++    param_values = (
++        preimage.get("param_values")
++        if isinstance(preimage, Mapping) and isinstance(preimage.get("param_values"), Mapping)
++        else {}
++    )
++    env_map = (
++        preimage.get("env")
++        if isinstance(preimage, Mapping) and isinstance(preimage.get("env"), Mapping)
++        else {}
++    )
++    filled = dict(params)
++    filled_names: list[str] = []
++    still_missing: list[str] = []
++    unparseable: list[str] = []
++
++    for name in missing:
++        found = False
++        raw_val: Any = None
++        if isinstance(baseline_params, Mapping) and name in baseline_params:
++            raw_val = baseline_params[name]
++            found = True
++        elif name in param_values:
++            raw_val = param_values[name]
++            found = True
++        elif isinstance(preimage, Mapping) and name in preimage:
++            raw_val = preimage[name]
++            found = True
++        else:
++            env_name = _env_name_for_param(name)
++            if env_name and env_name in env_map:
++                rec = env_map[env_name]
++                if (
++                    isinstance(rec, Mapping)
++                    and rec.get("present") is True
++                    and rec.get("value") is not None
++                ):
++                    raw_val = rec["value"]
++                    found = True
++        if not found:
++            still_missing.append(name)
++            continue
++        parsed = _parse_preimage_numeric_value(raw_val, specs[name])
++        if parsed is None:
++            unparseable.append(name)
++            continue
++        filled[name] = parsed
++        filled_names.append(name)
++
++    if still_missing or unparseable:
++        parts = []
++        if still_missing:
++            parts.append(f"missing={sorted(still_missing)}")
++        if unparseable:
++            parts.append(f"invalid={sorted(unparseable)}")
++        return None, [], f"incomplete_preimage_missing_params: {surface} ({', '.join(parts)})"
++    return filled, sorted(filled_names), None
++
++
+ class NumericSwarm:
+     """Species 1: Optuna-based multi-objective parameter optimization."""
+ 
+@@ -358,20 +486,23 @@ class NumericSwarm:
+                              overage_cap_pairs: list[tuple[float, float]] | None = None,
+                              outcome_class: str | None = None,
+                              cost_tier_observed_count: int,
+-                             reliability_observed_count: int) -> dict[str, Any]:
++                             reliability_observed_count: int,
++                             preimage: Mapping[str, Any] | None = None,
++                             baseline_params: Mapping[str, Any] | None = None) -> dict[str, Any]:
+         """AP-67: tell the surface study about a COMPLETED planner-authored trial.
+ 
+         The explicit-params branch applies and evaluates without ``study.ask``/``tell``, so NSGA-II
+         never saw LLM trials. A finished one is added as a COMPLETE trial tagged ``source=planner``
+         with the same native-qualified provenance and constraint attributes ``report_result``
+-        writes. Only a FULL-vector, in-bounds, correctly typed trial is added: a partial vector
+-        would shrink the sampler's intersection search space, and an out-of-bounds value is not
+-        representable in the study. Anything else returns ``{"status": "skipped", ...}`` and the
+-        study is untouched. Failures are never injected here (infeasible/failed planner trials
+-        stay out until separately decided).
++        writes. A partial vector on a multi-param surface is filled fail-closed from a provided
++        live ``preimage`` / ``baseline_params`` (failing closed if any surface param is missing
++        rather than substituting 0.0). Anything unrepresentable returns ``{"status": "skipped", ...}``
++        and the study is untouched. Failures are never injected here.
+         """
+         if surface not in SURFACES:
+             return {"status": "skipped", "reason": f"unknown surface: {surface}"}
++        if outcome_class is not None and outcome_class not in {"ok", "slo_miss"}:
++            return {"status": "skipped", "reason": f"planner_failure_not_told: outcome_class={outcome_class}"}
+         if len(objectives) != 4 or not all(math.isfinite(v) for v in objectives):
+             return {"status": "skipped", "reason": "objectives must contain four finite values"}
+         if (type(cost_tier_observed_count) is not int or cost_tier_observed_count <= 0
+@@ -382,13 +513,15 @@ class NumericSwarm:
+         if any(not math.isfinite(x) or x < 0 for x in overages):
+             return {"status": "skipped", "reason": "normalized overages must be finite and nonnegative"}
+         specs = {spec.name: spec for spec in SURFACES[surface]}
+-        if set(params) != set(specs):
+-            return {"status": "skipped",
+-                    "reason": f"partial_or_foreign_params: have {sorted(params)}, need {sorted(specs)}"}
++        resolved_params, filled_names, fill_err = _fill_planner_params_from_preimage(
++            surface, params, specs, preimage=preimage, baseline_params=baseline_params
++        )
++        if fill_err is not None or resolved_params is None:
++            return {"status": "skipped", "reason": fill_err or "incomplete_preimage"}
+         distributions: dict[str, Any] = {}
+         values: dict[str, Any] = {}
+         for name, spec in specs.items():
+-            raw = params[name]
++            raw = resolved_params[name]
+             if isinstance(raw, bool) or not isinstance(raw, (int, float)) or not math.isfinite(raw):
+                 return {"status": "skipped", "reason": f"non-numeric value for {name}"}
+             if spec.param_type == "int":
+@@ -409,19 +542,27 @@ class NumericSwarm:
+             violation = math.nextafter(0.0, 1.0)
+         violation = min(violation, math.nextafter(1.0, 0.0))
+         study = self._get_study(surface)
++        user_attrs: dict[str, Any] = {
++            "source": "planner", "objective_source": "native_qualified",
++            "constraint_violation": violation, "normalized_overages": overages,
++            "overage_cap_pairs": overage_cap_pairs or [],
++            "cost_tier_observed_count": cost_tier_observed_count,
++            "reliability_observed_count": reliability_observed_count,
++            "cost_source": "reported_cost_tier_estimate",
++            "outcome_class": outcome_class or ("slo_miss" if total else "ok"),
++        }
++        if filled_names:
++            user_attrs["planner_explicit_params"] = sorted(params)
++            user_attrs["preimage_filled_params"] = filled_names
+         trial = self._optuna.trial.create_trial(
+             params=values, distributions=distributions, values=list(objectives),
+-            user_attrs={
+-                "source": "planner", "objective_source": "native_qualified",
+-                "constraint_violation": violation, "normalized_overages": overages,
+-                "overage_cap_pairs": overage_cap_pairs or [],
+-                "cost_tier_observed_count": cost_tier_observed_count,
+-                "reliability_observed_count": reliability_observed_count,
+-                "cost_source": "reported_cost_tier_estimate",
+-                "outcome_class": outcome_class or ("slo_miss" if total else "ok")},
++            user_attrs=user_attrs,
+         )
+         study.add_trial(trial)
+-        return {"status": "recorded", "surface": surface, "trial_number": len(study.trials) - 1}
++        out: dict[str, Any] = {"status": "recorded", "surface": surface, "trial_number": len(study.trials) - 1}
++        if filled_names:
++            out["filled_from_preimage"] = filled_names
++        return out
+ 
+     def mark_failed(self, surface: str, trial_number: int, reason: str = "") -> None:
+         """Terminate a non-answer without presenting it as optimizer evidence."""
+diff --git a/src/features.py b/src/features.py
+index c3722013..31d49229 100644
+--- a/src/features.py
++++ b/src/features.py
+@@ -429,6 +429,9 @@ _FEATURE_REGISTRY: tuple[FeatureSpec, ...] = (
+     FeatureSpec("autopilot_rlvr_verifiers", False, False, "RLVR_VERIFIERS", "AP-27 (W-23): formalize EvalTower T0/T1/T2 EvalResult/QuestionResult records through deterministic EvalTowerRLVRVerifier into bounded scalar + decomposed RLVRRewardSignal with SHA-256 digests; observe-only on SafetyGate/journal, zero SafetyGate accept-path mutation when off (default off)", env_name="AUTOPILOT_RLVR_VERIFIERS", env_on="1", env_off="0"),
+     # AP-ME-1: per-operator context budgets for ShortTermMemory.
+     FeatureSpec("autopilot_per_operator_context_budgets", False, False, "PER_OPERATOR_CONTEXT_BUDGETS", "AP-ME-1: per-operator character/token context budgets, deterministic priority eviction, and budget telemetry on ShortTermMemory (env AUTOPILOT_PER_OPERATOR_CONTEXT_BUDGETS); off = byte-identical legacy STM summary (default off)", env_name="AUTOPILOT_PER_OPERATOR_CONTEXT_BUDGETS", env_on="1", env_off="0"),
++    FeatureSpec("autopilot_explicit_parent_id", False, False, "EXPLICIT_PARENT_ID", "AP-63(a): stamp explicit parent_id from select_lineage_parent (or action.parent_id) onto JournalEntry and use it for parent_trial/config_diff instead of the legacy same-species heuristic; default off = legacy heuristic parent_trial", env_name="AUTOPILOT_EXPLICIT_PARENT_ID", env_on="1", env_off="0"),
++    FeatureSpec("autopilot_proxy_check_enforce", False, False, "PROXY_CHECK_ENFORCE", "AP-65: promote SafetyGate._proxy_check from warning-only to a binding violation (proxy_only_improvement) when overall quality improves on 1 suite (>=0.30) while >=2 suites decline (total <=-0.50); default off = warning-only", env_name="AUTOPILOT_PROXY_CHECK_ENFORCE", env_on="1", env_off="0"),
++    FeatureSpec("autopilot_planner_numeric_tell", False, False, "PLANNER_NUMERIC_TELL", "AP-67: feed completed explicit planner-authored numeric trials (including 1-param trials on multi-param surfaces filled fail-closed from live preimage) into NumericSwarm's NSGA-II study; default off", env_name="AUTOPILOT_PLANNER_NUMERIC_TELL", env_on="1", env_off="0"),
+     FeatureSpec("tool_surface_cap", False, False, "TOOL_SURFACE_CAP","UFH14-TOOLS-1: list_tools() shows only the per-role allowlist (orchestration/tool_surface_allowlist.yaml); the rest stay callable and list_tools(deferred=True) shows them"),
+     FeatureSpec("tool_selector_shadow", False, False, "TOOL_SELECTOR_SHADOW", "C2 shadow rerank beside the applied picker pick (logs the one-shot decision-model choice, never applied); needs tool_selector; costs one worker call per selection", ("tool_selector",), env_parse=_env_in("oneshot"), env_on="oneshot", env_off="off"),
+     FeatureSpec("repl_explicit_final", True, True, "REPL_EXPLICIT_FINAL", "codemode fix 1: a one-line REPL tool/exploration call is never auto-wrapped as FINAL(...) (ORCHESTRATOR_REPL_EXPLICIT_FINAL unset/tools); off = legacy wrap of every single-line expression", env_parse=_env_not_in("0", "false", "off", "no"), env_on="tools", env_off="0"),
+@@ -1134,6 +1137,9 @@ class Features:
+     autopilot_speed_physical_bound: bool = False  # AP-72: per-model physical speed ceiling in SafetyGate (default off)
+     autopilot_rlvr_verifiers: bool = False  # AP-27 (W-23): deterministic EvalTower T0/T1/T2 RLVR verifiers (default off)
+     autopilot_per_operator_context_budgets: bool = False  # AP-ME-1: per-operator STM budgets & priority eviction (default off)
++    autopilot_explicit_parent_id: bool = False  # AP-63(a): explicit stored parent_id precedence over same-species heuristic (default off)
++    autopilot_proxy_check_enforce: bool = False  # AP-65: opt-in thresholded binding violation for SafetyGate._proxy_check (default off)
++    autopilot_planner_numeric_tell: bool = False  # AP-67: tell completed explicit planner numeric trials to NumericSwarm (default off)
+     tool_surface_cap: bool = False  # UFH14-TOOLS-1: per-role list_tools allowlist, deferred rest (default off)
+     repl_explicit_final: bool = True
+     repl_explicit_final_strict: bool = False
+diff --git a/tests/unit/test_ap63_ap65_ap67.py b/tests/unit/test_ap63_ap65_ap67.py
+new file mode 100644
+index 00000000..07b33988
+--- /dev/null
++++ b/tests/unit/test_ap63_ap65_ap67.py
+@@ -0,0 +1,443 @@
++"""Unit tests for AP-63(a), AP-65, and AP-67 autopilot preconditions."""
++
++from __future__ import annotations
++
++import json
++import sys
++from pathlib import Path
++
++import pytest
++
++REPO_ROOT = Path(__file__).resolve().parents[2]
++sys.path.insert(0, str(REPO_ROOT))
++sys.path.insert(0, str(REPO_ROOT / "scripts" / "autopilot"))
++
++import actions  # noqa: E402
++import autopilot  # noqa: E402
++import config_applicator  # noqa: E402
++import safety_gate  # noqa: E402
++from experiment_journal import (  # noqa: E402
++    ExperimentJournal,
++    JournalEntry,
++    measurement_tuple,
++    resolve_parent_id,
++)
++from run_manifest import build_run_manifest  # noqa: E402
++from species import numeric_swarm  # noqa: E402
++from src.features import Features, reset_features  # noqa: E402
++
++
++@pytest.fixture(autouse=True)
++def _reset_feature_cache():
++    reset_features()
++    yield
++    reset_features()
++
++
++def _entry(trial_id: int, species: str = "seeder", **kw) -> JournalEntry:
++    base = dict(
++        trial_id=trial_id,
++        timestamp="2026-12-01T00:00:00+00:00",
++        species=species,
++        action_type="seed_batch",
++        tier=1,
++        quality=2.0,
++        speed=10.0,
++        cost=0.1,
++        reliability=1.0,
++        pareto_status="frontier",
++    )
++    base.update(kw)
++    return JournalEntry(**base)
++
++
++def _promote(journal: ExperimentJournal, trial_id: int) -> None:
++    journal.append_baseline_promotion_event(
++        source_trial_id=trial_id,
++        tier=1,
++        previous_quality=1.0,
++        new_quality=2.0,
++        reason="test",
++        proof={},
++        result_metrics={},
++        baseline_state={},
++    )
++
++
++# ── AP-63(a): manifest stamping + explicit parent_id precedence ─────────────
++
++
++def test_ap63_default_flag_off():
++    assert Features().autopilot_explicit_parent_id is False
++    assert autopilot._explicit_parent_id_enabled() is False
++
++
++def test_ap63_manifest_and_parent_id_round_trip(tmp_path: Path):
++    src = tmp_path / "src.py"
++    src.write_text("x = 1\n", encoding="utf-8")
++    manifest = build_run_manifest(
++        source_paths={"autopilot": src},
++        task={"type": "seed_batch"},
++        evaluator={"class": "EvalTower", "url": "http://127.0.0.1:8000"},
++    )
++    journal = ExperimentJournal(journal_dir=tmp_path / "journal", segment_snapshots=False)
++    journal.record(_entry(0, run_manifest=manifest, parent_id=42, parent_trial=99))
++
++    reloaded = ExperimentJournal(journal_dir=tmp_path / "journal", segment_snapshots=False)
++    row = reloaded.all_entries()[0]
++    assert row.run_manifest == manifest
++    assert row.run_manifest_sha256 == manifest["manifest_sha256"]
++    assert row.measurement["run_manifest"] == manifest["manifest_sha256"]
++    assert row.parent_id == 42
++    assert row.parent_trial == 99
++    assert resolve_parent_id(row) == 42
++    assert row.effective_parent_id() == 42
++
++
++def test_ap63_explicit_parent_id_precedence_and_legacy_fallback(tmp_path: Path, monkeypatch):
++    journal = ExperimentJournal(journal_dir=tmp_path / "journal", segment_snapshots=False)
++    journal.record(_entry(0, config_snapshot={"k": "promoted"}))
++    _promote(journal, 0)
++    # Trial 1 is newer same-species, NOT promoted (heuristic would pick 1).
++    journal.record(_entry(1, config_snapshot={"k": "unpromoted"}))
++
++    # Flag OFF (default): heuristic wins and explicit parent_id stays None.
++    monkeypatch.delenv("AUTOPILOT_EXPLICIT_PARENT_ID", raising=False)
++    lin = {"parent_trial_id": 0}
++    pid_off, ptid_off, pentry_off = autopilot.resolve_explicit_trial_parent(
++        journal, "seeder", lin, {"type": "seed_batch"}
++    )
++    assert pid_off is None
++    assert ptid_off == 1
++    assert pentry_off is not None and pentry_off.trial_id == 1
++
++    # Flag ON: explicit parent_id from lineage or action wins over heuristic.
++    monkeypatch.setenv("AUTOPILOT_EXPLICIT_PARENT_ID", "1")
++    pid_on, ptid_on, pentry_on = autopilot.resolve_explicit_trial_parent(
++        journal, "seeder", lin, {"type": "seed_batch"}
++    )
++    assert pid_on == 0
++    assert ptid_on == 0
++    assert pentry_on is not None and pentry_on.trial_id == 0
++
++    pid_act, ptid_act, pentry_act = autopilot.resolve_explicit_trial_parent(
++        journal, "seeder", lin, {"type": "seed_batch", "parent_id": 0}
++    )
++    assert pid_act == 0 and ptid_act == 0 and pentry_act.trial_id == 0
++
++    # Legacy JSONL row without parent_id or run_manifest_sha256 loads cleanly and falls back.
++    jsonl = next((tmp_path / "journal").glob("*.jsonl"))
++    rows = [json.loads(line) for line in jsonl.read_text().splitlines() if line.strip()]
++    for r in rows:
++        if "trial_id" in r:
++            r.pop("parent_id", None)
++            r.pop("run_manifest_sha256", None)
++            r.pop("run_manifest", None)
++            r.pop("lineage", None)
++            r["parent_trial"] = 7
++    jsonl.write_text("".join(json.dumps(r) + "\n" for r in rows))
++    legacy = ExperimentJournal(journal_dir=tmp_path / "journal", segment_snapshots=False).all_entries()[1]
++    assert legacy.parent_id is None
++    assert legacy.run_manifest_sha256 == ""
++    assert legacy.parent_trial == 7
++    assert resolve_parent_id(legacy) == 7
++    assert "run_manifest" not in measurement_tuple(legacy)
++
++
++# ── AP-65: _proxy_check default warning-only + opt-in thresholded gate ──────
++
++
++def _proxy_gate(tmp_path: Path) -> safety_gate.SafetyGate:
++    gate = safety_gate.SafetyGate(baseline_path=tmp_path / "absent.yaml", use_sequential=False)
++    gate.baseline.quality = 1.67
++    gate.baseline.baselines_by_tier = {1: 1.67}
++    gate.baseline.per_suite_quality = {"easy": 1.0, "hard_a": 2.0, "hard_b": 2.0}
++    gate.baseline.per_suite_quality_by_tier = {1: {"easy": 1.0, "hard_a": 2.0, "hard_b": 2.0}}
++    gate.baseline.frontdoor_speed = 10.0
++    return gate
++
++
++def test_ap65_default_off_stays_warning_only(tmp_path: Path, monkeypatch):
++    monkeypatch.delenv("AUTOPILOT_PROXY_CHECK_ENFORCE", raising=False)
++    assert Features().autopilot_proxy_check_enforce is False
++    gate = _proxy_gate(tmp_path)
++    cand = safety_gate.EvalResult(
++        tier=1,
++        quality=1.80,
++        speed=12.0,
++        cost=0.1,
++        reliability=1.0,
++        per_suite_quality={"easy": 2.0, "hard_a": 1.91, "hard_b": 1.91},
++        routing_distribution={"worker": 1.0},
++    )
++    verdict = gate.check(cand)
++    assert verdict.passed is True
++    assert any("Proxy-only improvement" in w for w in verdict.warnings)
++    assert "proxy_only_improvement" not in verdict.categories
++
++
++def test_ap65_opt_in_enforce_binds_above_threshold_and_respects_tradeoffs(tmp_path: Path, monkeypatch):
++    monkeypatch.setenv("AUTOPILOT_PROXY_CHECK_ENFORCE", "1")
++    gate = _proxy_gate(tmp_path)
++
++    # Binding case: overall +0.13, 1 suite +1.00 >= 0.30, 2 suites -0.30 each (sum -0.60 <= -0.50).
++    # Note: per-suite drops are -0.09 (> -0.10) or sparse so per_suite_regression doesn't mask it.
++    gate.baseline.per_suite_quality_by_tier = {1: {"easy": 1.0, "hard_a": 2.0, "hard_b": 2.0}}
++    gate.baseline.per_suite_counts_by_tier = {1: {"easy": 2, "hard_a": 2, "hard_b": 2}}
++    proxy_cand = safety_gate.EvalResult(
++        tier=1,
++        quality=1.80,
++        speed=12.0,
++        cost=0.1,
++        reliability=1.0,
++        per_suite_quality={"easy": 2.0, "hard_a": 1.7, "hard_b": 1.7},
++        per_suite_counts={"easy": 2, "hard_a": 2, "hard_b": 2},
++        routing_distribution={"worker": 1.0},
++    )
++    ev = safety_gate.gate_evidence_from(gate, proxy_cand)
++    pure = safety_gate.verdict_from_evidence(proxy_cand, ev)
++    verdict = gate.check(proxy_cand)
++    assert verdict.passed is False
++    assert "proxy_only_improvement" in verdict.categories
++    assert any("Proxy-only improvement (enforced)" in v for v in verdict.violations)
++    assert (pure.passed, pure.violations, pure.warnings, pure.categories) == (
++        verdict.passed, verdict.violations, verdict.warnings, verdict.categories
++    )
++
++    # Non-binding case 1: negative overall quality delta (e.g. speed/cost Pareto tradeoff) stays warning-only.
++    tradeoff = safety_gate.EvalResult(
++        tier=1,
++        quality=1.60,  # >= 95% of 1.67 so no aggregate regression violation, but overall_delta < 0
++        speed=25.0,
++        cost=0.05,
++        reliability=1.0,
++        per_suite_quality={"easy": 2.0, "hard_a": 1.7, "hard_b": 1.7},
++        per_suite_counts={"easy": 2, "hard_a": 2, "hard_b": 2},
++        routing_distribution={"worker": 1.0},
++    )
++    tv = gate.check(tradeoff)
++    assert tv.passed is True
++    assert "proxy_only_improvement" not in tv.categories
++    assert any("Proxy-only improvement" in w for w in tv.warnings)
++
++    # Non-binding case 2: single declined suite (n_declined=1 < 2) stays warning-only.
++    one_dec = safety_gate.EvalResult(
++        tier=1,
++        quality=1.80,
++        speed=12.0,
++        cost=0.1,
++        reliability=1.0,
++        per_suite_quality={"easy": 2.0, "hard_a": 1.7, "hard_b": 2.0},
++        per_suite_counts={"easy": 2, "hard_a": 2, "hard_b": 2},
++        routing_distribution={"worker": 1.0},
++    )
++    ov = gate.check(one_dec)
++    assert ov.passed is True
++    assert "proxy_only_improvement" not in ov.categories
++    assert any("Proxy-only improvement" in w for w in ov.warnings)
++
++
++# ── AP-67: multi-param planner numeric tell with live preimage fill ─────────
++
++
++THINK_HARDER_ENV_PREIMAGE = {
++    "schema_version": config_applicator.PARAM_PREIMAGE_SCHEMA,
++    "status": "ok",
++    "reversible": True,
++    "source_pid": 1234,
++    "params": [
++        "think_harder.cot_roi_threshold",
++        "think_harder.min_expected_roi",
++        "think_harder.token_budget_max",
++        "think_harder.token_budget_min",
++    ],
++    "hot_swap": {},
++    "env": {
++        "ORCHESTRATOR_THINK_HARDER_MIN_EXPECTED_ROI": {"present": True, "value": "0.02"},
++        "ORCHESTRATOR_THINK_HARDER_TOKEN_BUDGET_MIN": {"present": True, "value": "1024"},
++        "ORCHESTRATOR_THINK_HARDER_TOKEN_BUDGET_MAX": {"present": True, "value": "4096"},
++        "ORCHESTRATOR_THINK_HARDER_COT_ROI_THRESHOLD": {"present": True, "value": "0.3"},
++    },
++}
++
++
++def test_ap67_single_param_and_multi_param_with_complete_preimage(tmp_path: Path, monkeypatch):
++    assert Features().autopilot_planner_numeric_tell is False
++    monkeypatch.setenv("AUTOPILOT_PLANNER_NUMERIC_TELL", "1")
++    swarm = numeric_swarm.NumericSwarm(db_path=tmp_path / "numeric.db")
++    gate = safety_gate.SafetyGate(baseline_path=tmp_path / "absent.yaml", use_sequential=False)
++
++    class Tower:
++        def hybrid_eval(self):
++            return safety_gate.EvalResult(
++                tier=1,
++                quality=2.1,
++                speed=20.0,
++                cost=0.1,
++                reliability=1.0,
++                n_questions=1,
++                eval_wall_s=2.0,
++                question_results=[{"qid": "q1"}],
++                details={"cost_tier_observed_count": 1, "reliability_observed_count": 1},
++            )
++
++    def _patch_apply_and_preimage(monkeypatch, preimage_payload):
++        for name in ("scripts.autopilot.autopilot", "autopilot"):
++            mod = sys.modules.get(name)
++            if mod is not None:
++                monkeypatch.setattr(mod, "apply_params", lambda _p: {"status": "ok"})
++        for name in ("scripts.autopilot.actions", "actions"):
++            mod = sys.modules.get(name)
++            if mod is not None:
++                monkeypatch.setattr(mod, "_capture_param_preimage", lambda _p: dict(preimage_payload))
++
++    _patch_apply_and_preimage(monkeypatch, THINK_HARDER_ENV_PREIMAGE)
++
++    # 1. Single-param surface still works end-to-end.
++    state_one: dict = {}
++    res_one, _ = autopilot.dispatch_action(
++        {"type": "numeric_trial", "surface": "chat_pipeline", "params": {"chat.try_cheap_first_q_threshold": 0.6}},
++        seeder=None, swarm=swarm, forge=None, lab=None, tower=Tower(),
++        gate=gate, archive=None, journal=None, state=state_one,
++    )
++    verdict_one, obs_one = actions.run_numeric_gate_check(state_one, gate, res_one)
++    actions.finalize_numeric_trial(state_one, swarm, res_one, verdict_one, gate, observation=obs_one)
++    assert len(swarm._get_study("chat_pipeline").trials) == 1
++    assert res_one.details["planner_numeric_tell"]["status"] == "recorded"
++
++    # 2. 1-param explicit planner trial on 4-param surface fills untouched params from live preimage.
++    state_multi: dict = {}
++    res_multi, _ = autopilot.dispatch_action(
++        {"type": "numeric_trial", "surface": "think_harder", "params": {"think_harder.min_expected_roi": 0.05}},
++        seeder=None, swarm=swarm, forge=None, lab=None, tower=Tower(),
++        gate=gate, archive=None, journal=None, state=state_multi,
++    )
++    verdict_multi, obs_multi = actions.run_numeric_gate_check(state_multi, gate, res_multi)
++    actions.finalize_numeric_trial(state_multi, swarm, res_multi, verdict_multi, gate, observation=obs_multi)
++
++    study = swarm._get_study("think_harder")
++    assert len(study.trials) == 1
++    t = study.trials[0]
++    assert t.state.name == "COMPLETE"
++    assert t.user_attrs["source"] == "planner"
++    assert t.user_attrs["planner_explicit_params"] == ["think_harder.min_expected_roi"]
++    assert t.user_attrs["preimage_filled_params"] == [
++        "think_harder.cot_roi_threshold",
++        "think_harder.token_budget_max",
++        "think_harder.token_budget_min",
++    ]
++    assert t.params == {
++        "think_harder.min_expected_roi": 0.05,
++        "think_harder.token_budget_min": 1024,
++        "think_harder.token_budget_max": 4096,
++        "think_harder.cot_roi_threshold": 0.3,
++    }
++    assert res_multi.details["planner_numeric_tell"]["status"] == "recorded"
++
++    # NSGA-II continues suggesting full 4-param vectors cleanly after ingesting the planner trial.
++    sug = swarm.suggest_trial("think_harder")
++    assert set(sug["params"]) == set(t.params)
++
++
++def test_ap67_fail_closed_on_incomplete_preimage_no_zero_fill(tmp_path: Path, monkeypatch):
++    monkeypatch.setenv("AUTOPILOT_PLANNER_NUMERIC_TELL", "1")
++    swarm = numeric_swarm.NumericSwarm(db_path=tmp_path / "numeric.db")
++    gate = safety_gate.SafetyGate(baseline_path=tmp_path / "absent.yaml", use_sequential=False)
++
++    incomplete = json.loads(json.dumps(THINK_HARDER_ENV_PREIMAGE))
++    incomplete["env"]["ORCHESTRATOR_THINK_HARDER_COT_ROI_THRESHOLD"] = {"present": False, "value": None}
++
++    # Direct record_planner_trial refuses incomplete preimage and never substitutes 0.0.
++    out = swarm.record_planner_trial(
++        "think_harder",
++        {"think_harder.min_expected_roi": 0.05},
++        (2.0, 10.0, -0.1, 1.0),
++        cost_tier_observed_count=1,
++        reliability_observed_count=1,
++        preimage=incomplete,
++    )
++    assert out["status"] == "skipped"
++    assert "incomplete_preimage_missing_params" in out["reason"]
++    assert "think_harder.cot_roi_threshold" in out["reason"]
++    assert len(swarm._get_study("think_harder").trials) == 0
++
++    # End-to-end dispatch -> finalize also records the fail-closed reason without touching study.
++    class Tower:
++        def hybrid_eval(self):
++            return safety_gate.EvalResult(
++                tier=1, quality=2.1, speed=20.0, cost=0.1, reliability=1.0,
++                n_questions=1, eval_wall_s=2.0, question_results=[{"qid": "q1"}],
++                details={"cost_tier_observed_count": 1, "reliability_observed_count": 1},
++            )
++
++    for name in ("scripts.autopilot.autopilot", "autopilot"):
++        mod = sys.modules.get(name)
++        if mod is not None:
++            monkeypatch.setattr(mod, "apply_params", lambda _p: {"status": "ok"})
++    for name in ("scripts.autopilot.actions", "actions"):
++        mod = sys.modules.get(name)
++        if mod is not None:
++            monkeypatch.setattr(mod, "_capture_param_preimage", lambda _p: incomplete)
++    state: dict = {}
++    res, _ = autopilot.dispatch_action(
++        {"type": "numeric_trial", "surface": "think_harder", "params": {"think_harder.min_expected_roi": 0.05}},
++        seeder=None, swarm=swarm, forge=None, lab=None, tower=Tower(),
++        gate=gate, archive=None, journal=None, state=state,
++    )
++    verdict, obs = actions.run_numeric_gate_check(state, gate, res)
++    actions.finalize_numeric_trial(state, swarm, res, verdict, gate, observation=obs)
++    assert len(swarm._get_study("think_harder").trials) == 0
++    assert res.details["planner_numeric_tell"]["status"] == "skipped"
++    assert "think_harder.cot_roi_threshold" in res.details["planner_numeric_tell"]["reason"]
++
++
++def test_ap67_strict_refusal_to_tell_planner_failures(tmp_path: Path, monkeypatch):
++    monkeypatch.setenv("AUTOPILOT_PLANNER_NUMERIC_TELL", "1")
++    swarm = numeric_swarm.NumericSwarm(db_path=tmp_path / "numeric.db")
++
++    # 1. Direct refusal of failure outcome classes on record_planner_trial.
++    for cls in ("startup", "preflight", "runtime", "unknown", "failed", "infeasible"):
++        out = swarm.record_planner_trial(
++            "think_harder",
++            {"think_harder.min_expected_roi": 0.05},
++            (0.0, 0.0, -1.0, 0.0),
++            outcome_class=cls,
++            cost_tier_observed_count=1,
++            reliability_observed_count=1,
++            preimage=THINK_HARDER_ENV_PREIMAGE,
++        )
++        assert out["status"] == "skipped"
++        assert "planner_failure_not_told" in out["reason"]
++
++    # 2. finalize_numeric_trial refuses infra/scoring failure, unmeasured, retry_not_revert, excluded, and bare failed verdict.
++    base_marker = {
++        "surface": "think_harder",
++        "params": {"think_harder.min_expected_roi": 0.05},
++        "preimage": THINK_HARDER_ENV_PREIMAGE,
++    }
++    cases = [
++        (dict(infra_failed_count=1), safety_gate.SafetyVerdict(passed=True), {}),
++        (dict(scoring_failed_count=1), safety_gate.SafetyVerdict(passed=True), {}),
++        (dict(quality_measured=False), safety_gate.SafetyVerdict(passed=True), {}),
++        ({}, safety_gate.SafetyVerdict(passed=False, reliability_blocked=True), {}),
++        ({}, safety_gate.SafetyVerdict(passed=True), {"excluded": True}),
++        ({}, safety_gate.SafetyVerdict(passed=False, violations=["boom"]), {"observation": None}),
++    ]
++    for res_kw, verdict, fin_kw in cases:
++        res = safety_gate.EvalResult(
++            tier=1,
++            quality=1.0,
++            speed=10.0,
++            cost=0.1,
++            reliability=1.0,
++            details={
++                "cost_tier_observed_count": 1,
++                "reliability_observed_count": 1,
++                "numeric_trial_applied_params": {"think_harder.min_expected_roi": 0.05},
++            },
++            **res_kw,
++        )
++        state = {actions.PLANNER_NUMERIC_STATE_KEY: dict(base_marker)}
++        actions.finalize_numeric_trial(state, swarm, res, verdict, None, **fin_kw)
++        assert actions.PLANNER_NUMERIC_STATE_KEY not in state
++    assert len(swarm._get_study("think_harder").trials) == 0
