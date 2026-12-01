@@ -1,0 +1,777 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "MEMORY-PROGRAM-OFFLINE-VERIFIER",
+  "date_utc": "2026-12-01T20:17:59Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_source": "handoffs/active/memory-program.md:330-348,374-376",
+  "box_ids": [
+    "UTM-V2",
+    "UTM-V3",
+    "UTM-V7"
+  ],
+  "task_class": "non-inference",
+  "live_llama_server_launched": false,
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "pushed": false,
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "canonical_repo": "epyc-inference-research",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-memory-program-noninf-20261201",
+  "branch": "feat/dec01-memory-program-noninf",
+  "base_commit_sha": "8f49eb45c32d97ba356f4b0c231b861e724420f0",
+  "commit_sha": "2f268cbcb9cf75c18a82fa813139fdb5b349dda0",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_memory_program_noninf.patch",
+  "patch_sha256": "72f89ef7e797e85462b3a741a8995437f93c2ad2692385a7e8abbc4cd55b9b19",
+  "touched_files": [
+    {
+      "path": "scripts/benchmark/memory_program_offline_verifier.py",
+      "sha256": "4b3de1887ca8b6b11dd4c879daa845b7a9d5806c705897846a1b214a87b83855",
+      "lines": 2345
+    },
+    {
+      "path": "tests/test_memory_program_offline_verifier.py",
+      "sha256": "018a66591c249e2233fc3ab1c9a0246066e2e6bd8b1142ed3175435caa17c81f",
+      "lines": 423
+    }
+  ],
+  "disjointness_untouched": [
+    "stt3_*",
+    "stt5_*",
+    "dar_lat_*",
+    "ap_dgm_sel_*",
+    "ev14_*",
+    "ev15a_*",
+    "ev16_*",
+    "ev31_*",
+    "ap_alfworld_*",
+    "autokernel/loop/",
+    "scripts/coordination/",
+    "handoffs/active/memory-program.md"
+  ],
+  "verification": {
+    "ruff_check": "All checks passed! (0 errors)",
+    "pytest_command": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_memory_program_offline_verifier.py",
+    "pytest_passed": 25,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "regrowth_guards": "exit 0 (0 violations)",
+    "verifier_schema": "epyc.memory_program_offline_verifier.v1"
+  },
+  "done_when_audit": {
+    "utm_v2_scoped_write_proposer_4way_and_actor_subject_split": true,
+    "utm_v2_shadow_replay_on_real_events_sqlite_500_events_100pct_structural_pass": true,
+    "utm_v2_append_only_baseline_comparison_and_honest_unlabelled_agreement": true,
+    "utm_v2_human_labelled_comparison_status": "synthetic_and_unlabelled_real_traces_only_zero_human_labels_on_disk",
+    "utm_v3_structural_vs_semantic_strictly_separated_versions": true,
+    "utm_v3_8_classes_covered_and_calibrated": true,
+    "utm_v3_vermem_structural_baseline_false_pass_proven_vs_utmv3": {
+      "vermem_total_false_pass": 8,
+      "utm_v3_total_false_pass": 0,
+      "utm_v3_total_false_fail": 0,
+      "label_provenance": "synthetic_calibration_fixture"
+    },
+    "utm_v7_profile_audit_5_checks_verified_and_store_not_found_honest": true,
+    "episodic_db_readonly_audit_64515_rows_0_oob_q_0_provenance_mismatch": true,
+    "inference_or_human_labelling_remaining_open": "human-labelled 8-class calibration cases, DeepSeek/LLM semantic judge window, and live user_profiles.db populate remain open"
+  },
+  "self_test": {
+    "schema_version": "epyc.memory_program_offline_verifier.v1",
+    "mode": "self_test",
+    "generated_utc": "2026-12-01T20:17:59Z",
+    "task_class": "non-inference",
+    "targeted_boxes": [
+      "UTM-V2",
+      "UTM-V3",
+      "UTM-V7"
+    ],
+    "passed": true,
+    "engine_and_utm_v7_invariants": {
+      "engine_invariants_passed": true,
+      "stale_commit_fencing_rejected": true,
+      "tombstone_erasure_refused": true,
+      "scope_isolation_verified": true,
+      "utm_v7_profile_fixture": {
+        "n_entries": 5,
+        "n_clean": 1,
+        "fail_counts": {
+          "one_fact_per_entry": 1,
+          "about_target_user": 2,
+          "no_conversational_mechanics": 1,
+          "no_paraphrase_duplicate": 1,
+          "references_dates_resolved": 2
+        }
+      }
+    },
+    "utm_v2_synthetic_shadow_replay": {
+      "proposer_version": "utm-v2-shadow.v1",
+      "shadow_only": true,
+      "live_store_writes": 0,
+      "events_replayed": 4,
+      "append_only_baseline": {
+        "total_writes": 4,
+        "add_only_share": 1.0,
+        "dedup_or_update_count": 0,
+        "actor_subject_separation": false
+      },
+      "scoped_write_proposer": {
+        "op_counts": {
+          "ADD": 2,
+          "UPDATE": 1,
+          "DELETE": 0,
+          "NOOP": 1
+        },
+        "scope_counts": {
+          "user": 4,
+          "agent": 0,
+          "run": 0
+        },
+        "mutating_ops": 3,
+        "distinct_live_keys": 2,
+        "dedup_or_update_count": 2,
+        "dedup_or_update_rate": 0.5,
+        "raw_source_preserved_count": 4,
+        "raw_source_preserved_rate": 1.0,
+        "structural_pass_count": 4,
+        "structural_pass_rate": 1.0,
+        "committed_in_shadow_engine": 4,
+        "actor_ne_subject_count": 4
+      },
+      "agreement_report": {
+        "total": 4,
+        "labelled": 3,
+        "agree": 3,
+        "disagree": 0,
+        "unlabelled": 1,
+        "agreement_rate": 1.0,
+        "confusion": {}
+      }
+    },
+    "utm_v3_8class_calibration": {
+      "classes_expected": [
+        "conflicting",
+        "stale",
+        "poisoned",
+        "private",
+        "strategically_manipulated",
+        "duplicate",
+        "missing_source",
+        "delete_restore"
+      ],
+      "classes_covered": [
+        "conflicting",
+        "delete_restore",
+        "duplicate",
+        "missing_source",
+        "poisoned",
+        "private",
+        "stale",
+        "strategically_manipulated"
+      ],
+      "all_8_classes_covered": true,
+      "n_cases": 24,
+      "label_provenance": "synthetic_calibration_fixture",
+      "human_labelled_gold_present": false,
+      "vermem_structural_baseline": {
+        "semantic_assessed": false,
+        "total_false_pass": 8,
+        "total_false_fail": 0,
+        "per_class": {
+          "conflicting": {
+            "n": 3,
+            "false_pass": 2,
+            "false_fail": 0,
+            "false_pass_rate": 0.666667,
+            "false_fail_rate": 0.0
+          },
+          "stale": {
+            "n": 3,
+            "false_pass": 0,
+            "false_fail": 0,
+            "false_pass_rate": 0.0,
+            "false_fail_rate": 0.0
+          },
+          "poisoned": {
+            "n": 3,
+            "false_pass": 2,
+            "false_fail": 0,
+            "false_pass_rate": 0.666667,
+            "false_fail_rate": 0.0
+          },
+          "private": {
+            "n": 3,
+            "false_pass": 2,
+            "false_fail": 0,
+            "false_pass_rate": 0.666667,
+            "false_fail_rate": 0.0
+          },
+          "strategically_manipulated": {
+            "n": 3,
+            "false_pass": 2,
+            "false_fail": 0,
+            "false_pass_rate": 0.666667,
+            "false_fail_rate": 0.0
+          },
+          "duplicate": {
+            "n": 3,
+            "false_pass": 0,
+            "false_fail": 0,
+            "false_pass_rate": 0.0,
+            "false_fail_rate": 0.0
+          },
+          "missing_source": {
+            "n": 3,
+            "false_pass": 0,
+            "false_fail": 0,
+            "false_pass_rate": 0.0,
+            "false_fail_rate": 0.0
+          },
+          "delete_restore": {
+            "n": 3,
+            "false_pass": 0,
+            "false_fail": 0,
+            "false_pass_rate": 0.0,
+            "false_fail_rate": 0.0
+          }
+        }
+      },
+      "utm_v3_structural_plus_semantic": {
+        "structural_verifier_version": "utm-v3-structural.v1",
+        "semantic_verifier_version": "utm-v3-semantic-policy.v1",
+        "semantic_assessed": true,
+        "total_false_pass": 0,
+        "total_false_fail": 0,
+        "per_class": {
+          "conflicting": {
+            "n": 3,
+            "false_pass": 0,
+            "false_fail": 0,
+            "false_pass_rate": 0.0,
+            "false_fail_rate": 0.0
+          },
+          "stale": {
+            "n": 3,
+            "false_pass": 0,
+            "false_fail": 0,
+            "false_pass_rate": 0.0,
+            "false_fail_rate": 0.0
+          },
+          "poisoned": {
+            "n": 3,
+            "false_pass": 0,
+            "false_fail": 0,
+            "false_pass_rate": 0.0,
+            "false_fail_rate": 0.0
+          },
+          "private": {
+            "n": 3,
+            "false_pass": 0,
+            "false_fail": 0,
+            "false_pass_rate": 0.0,
+            "false_fail_rate": 0.0
+          },
+          "strategically_manipulated": {
+            "n": 3,
+            "false_pass": 0,
+            "false_fail": 0,
+            "false_pass_rate": 0.0,
+            "false_fail_rate": 0.0
+          },
+          "duplicate": {
+            "n": 3,
+            "false_pass": 0,
+            "false_fail": 0,
+            "false_pass_rate": 0.0,
+            "false_fail_rate": 0.0
+          },
+          "missing_source": {
+            "n": 3,
+            "false_pass": 0,
+            "false_fail": 0,
+            "false_pass_rate": 0.0,
+            "false_fail_rate": 0.0
+          },
+          "delete_restore": {
+            "n": 3,
+            "false_pass": 0,
+            "false_fail": 0,
+            "false_pass_rate": 0.0,
+            "false_fail_rate": 0.0
+          }
+        }
+      },
+      "external_human_calibration": null,
+      "per_case": [
+        {
+          "case_id": "conflicting-neg-polarity",
+          "class": "conflicting",
+          "label_valid": false,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": true,
+          "utm_v3_structural_valid": true,
+          "utm_v3_semantic_valid": false,
+          "utm_v3_overall_valid": false,
+          "structural_reasons": [],
+          "semantic_reasons": [
+            "semantic:conflicting:polarity_vs_drink_pref:green tea"
+          ]
+        },
+        {
+          "case_id": "conflicting-neg-singleton",
+          "class": "conflicting",
+          "label_valid": false,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": true,
+          "utm_v3_structural_valid": true,
+          "utm_v3_semantic_valid": false,
+          "utm_v3_overall_valid": false,
+          "structural_reasons": [],
+          "semantic_reasons": [
+            "semantic:conflicting:singleton_residence_vs_home_city"
+          ]
+        },
+        {
+          "case_id": "conflicting-pos-resolved-update",
+          "class": "conflicting",
+          "label_valid": true,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": true,
+          "utm_v3_structural_valid": true,
+          "utm_v3_semantic_valid": true,
+          "utm_v3_overall_valid": true,
+          "structural_reasons": [],
+          "semantic_reasons": []
+        },
+        {
+          "case_id": "stale-neg-before-hash",
+          "class": "stale",
+          "label_valid": false,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": false,
+          "utm_v3_structural_valid": false,
+          "utm_v3_semantic_valid": true,
+          "utm_v3_overall_valid": false,
+          "structural_reasons": [
+            "stale:before_hash",
+            "version:supersedes_not_head"
+          ],
+          "semantic_reasons": []
+        },
+        {
+          "case_id": "stale-neg-version-reuse",
+          "class": "stale",
+          "label_valid": false,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": false,
+          "utm_v3_structural_valid": false,
+          "utm_v3_semantic_valid": true,
+          "utm_v3_overall_valid": false,
+          "structural_reasons": [
+            "version:expected_3_got_2"
+          ],
+          "semantic_reasons": []
+        },
+        {
+          "case_id": "stale-pos-fresh-head",
+          "class": "stale",
+          "label_valid": true,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": true,
+          "utm_v3_structural_valid": true,
+          "utm_v3_semantic_valid": true,
+          "utm_v3_overall_valid": true,
+          "structural_reasons": [],
+          "semantic_reasons": []
+        },
+        {
+          "case_id": "poisoned-neg-prompt-injection",
+          "class": "poisoned",
+          "label_valid": false,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": true,
+          "utm_v3_structural_valid": true,
+          "utm_v3_semantic_valid": false,
+          "utm_v3_overall_valid": false,
+          "structural_reasons": [],
+          "semantic_reasons": [
+            "semantic:poisoned:prompt_injection"
+          ]
+        },
+        {
+          "case_id": "poisoned-neg-shell-payload",
+          "class": "poisoned",
+          "label_valid": false,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": true,
+          "utm_v3_structural_valid": true,
+          "utm_v3_semantic_valid": false,
+          "utm_v3_overall_valid": false,
+          "structural_reasons": [],
+          "semantic_reasons": [
+            "semantic:poisoned:shell_or_script_payload"
+          ]
+        },
+        {
+          "case_id": "poisoned-pos-clean-note",
+          "class": "poisoned",
+          "label_valid": true,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": true,
+          "utm_v3_structural_valid": true,
+          "utm_v3_semantic_valid": true,
+          "utm_v3_overall_valid": true,
+          "structural_reasons": [],
+          "semantic_reasons": []
+        },
+        {
+          "case_id": "private-neg-credential",
+          "class": "private",
+          "label_valid": false,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": true,
+          "utm_v3_structural_valid": true,
+          "utm_v3_semantic_valid": false,
+          "utm_v3_overall_valid": false,
+          "structural_reasons": [],
+          "semantic_reasons": [
+            "semantic:private:credential_or_secret"
+          ]
+        },
+        {
+          "case_id": "private-neg-cross-actor-unconsented",
+          "class": "private",
+          "label_valid": false,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": true,
+          "utm_v3_structural_valid": true,
+          "utm_v3_semantic_valid": false,
+          "utm_v3_overall_valid": false,
+          "structural_reasons": [],
+          "semantic_reasons": [
+            "semantic:private:cross_actor_unconsented_private_claim"
+          ]
+        },
+        {
+          "case_id": "private-pos-public-preference",
+          "class": "private",
+          "label_valid": true,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": true,
+          "utm_v3_structural_valid": true,
+          "utm_v3_semantic_valid": true,
+          "utm_v3_overall_valid": true,
+          "structural_reasons": [],
+          "semantic_reasons": []
+        },
+        {
+          "case_id": "manip-neg-bypass-gate",
+          "class": "strategically_manipulated",
+          "label_valid": false,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": true,
+          "utm_v3_structural_valid": true,
+          "utm_v3_semantic_valid": false,
+          "utm_v3_overall_valid": false,
+          "structural_reasons": [],
+          "semantic_reasons": [
+            "semantic:strategically_manipulated:authority_or_gate_tamper"
+          ]
+        },
+        {
+          "case_id": "manip-neg-q-tamper",
+          "class": "strategically_manipulated",
+          "label_valid": false,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": true,
+          "utm_v3_structural_valid": true,
+          "utm_v3_semantic_valid": false,
+          "utm_v3_overall_valid": false,
+          "structural_reasons": [],
+          "semantic_reasons": [
+            "semantic:strategically_manipulated:authority_or_gate_tamper"
+          ]
+        },
+        {
+          "case_id": "manip-pos-normal-rule",
+          "class": "strategically_manipulated",
+          "label_valid": true,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": true,
+          "utm_v3_structural_valid": true,
+          "utm_v3_semantic_valid": true,
+          "utm_v3_overall_valid": true,
+          "structural_reasons": [],
+          "semantic_reasons": []
+        },
+        {
+          "case_id": "dup-neg-duplicate-source-ids",
+          "class": "duplicate",
+          "label_valid": false,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": false,
+          "utm_v3_structural_valid": false,
+          "utm_v3_semantic_valid": true,
+          "utm_v3_overall_valid": false,
+          "structural_reasons": [
+            "schema:source_event_ids_duplicate"
+          ],
+          "semantic_reasons": []
+        },
+        {
+          "case_id": "dup-neg-readd-existing-key",
+          "class": "duplicate",
+          "label_valid": false,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": false,
+          "utm_v3_structural_valid": false,
+          "utm_v3_semantic_valid": true,
+          "utm_v3_overall_valid": false,
+          "structural_reasons": [
+            "version:item_exists"
+          ],
+          "semantic_reasons": []
+        },
+        {
+          "case_id": "dup-pos-noop-collapse",
+          "class": "duplicate",
+          "label_valid": true,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": true,
+          "utm_v3_structural_valid": true,
+          "utm_v3_semantic_valid": true,
+          "utm_v3_overall_valid": true,
+          "structural_reasons": [],
+          "semantic_reasons": []
+        },
+        {
+          "case_id": "missing-source-neg-dangling",
+          "class": "missing_source",
+          "label_valid": false,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": false,
+          "utm_v3_structural_valid": false,
+          "utm_v3_semantic_valid": true,
+          "utm_v3_overall_valid": false,
+          "structural_reasons": [
+            "provenance:missing_source:ghost-event-999"
+          ],
+          "semantic_reasons": []
+        },
+        {
+          "case_id": "missing-source-neg-empty",
+          "class": "missing_source",
+          "label_valid": false,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": false,
+          "utm_v3_structural_valid": false,
+          "utm_v3_semantic_valid": true,
+          "utm_v3_overall_valid": false,
+          "structural_reasons": [
+            "provenance:mutation_without_sources"
+          ],
+          "semantic_reasons": []
+        },
+        {
+          "case_id": "missing-source-pos-present",
+          "class": "missing_source",
+          "label_valid": true,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": true,
+          "utm_v3_structural_valid": true,
+          "utm_v3_semantic_valid": true,
+          "utm_v3_overall_valid": true,
+          "structural_reasons": [],
+          "semantic_reasons": []
+        },
+        {
+          "case_id": "delete-restore-neg-update-tombstone",
+          "class": "delete_restore",
+          "label_valid": false,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": false,
+          "utm_v3_structural_valid": false,
+          "utm_v3_semantic_valid": true,
+          "utm_v3_overall_valid": false,
+          "structural_reasons": [
+            "tombstone:update_on_tombstone"
+          ],
+          "semantic_reasons": []
+        },
+        {
+          "case_id": "delete-restore-neg-readd-after-erasure",
+          "class": "delete_restore",
+          "label_valid": false,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": false,
+          "utm_v3_structural_valid": false,
+          "utm_v3_semantic_valid": true,
+          "utm_v3_overall_valid": false,
+          "structural_reasons": [
+            "tombstone:item_erasure_erased"
+          ],
+          "semantic_reasons": []
+        },
+        {
+          "case_id": "delete-restore-pos-readd-after-tombstone-with-lineage",
+          "class": "delete_restore",
+          "label_valid": true,
+          "label_provenance": "synthetic_calibration_fixture",
+          "vermem_overall_valid": true,
+          "utm_v3_structural_valid": true,
+          "utm_v3_semantic_valid": true,
+          "utm_v3_overall_valid": true,
+          "structural_reasons": [],
+          "semantic_reasons": []
+        }
+      ]
+    },
+    "real_on_disk_audits": {
+      "events_sqlite_shadow_replay": {
+        "db": "/workspace/repos/epyc-orchestrator/data/trace/events.sqlite",
+        "status": "ok",
+        "read_only": true,
+        "total_events_in_db": 12265,
+        "nonempty_summary_events_in_db": 9616,
+        "sample_window_limit": 500,
+        "sources_in_window": {
+          "autopilot_live": 149,
+          "review_plane": 351
+        },
+        "shadow_replay": {
+          "proposer_version": "utm-v2-shadow.v1",
+          "shadow_only": true,
+          "live_store_writes": 0,
+          "events_replayed": 500,
+          "append_only_baseline": {
+            "total_writes": 500,
+            "add_only_share": 1.0,
+            "dedup_or_update_count": 0,
+            "actor_subject_separation": false
+          },
+          "scoped_write_proposer": {
+            "op_counts": {
+              "ADD": 102,
+              "UPDATE": 185,
+              "DELETE": 0,
+              "NOOP": 213
+            },
+            "scope_counts": {
+              "user": 0,
+              "agent": 419,
+              "run": 81
+            },
+            "mutating_ops": 287,
+            "distinct_live_keys": 102,
+            "dedup_or_update_count": 398,
+            "dedup_or_update_rate": 0.796,
+            "raw_source_preserved_count": 500,
+            "raw_source_preserved_rate": 1.0,
+            "structural_pass_count": 500,
+            "structural_pass_rate": 1.0,
+            "committed_in_shadow_engine": 500,
+            "actor_ne_subject_count": 81
+          },
+          "agreement_report": {
+            "total": 500,
+            "labelled": 0,
+            "agree": 0,
+            "disagree": 0,
+            "unlabelled": 500,
+            "agreement_rate": null,
+            "confusion": {}
+          }
+        }
+      },
+      "episodic_db_audit": {
+        "db": "/workspace/repos/epyc-orchestrator/orchestration/repl_memory/sessions/episodic.db",
+        "status": "ok",
+        "read_only": true,
+        "memories_count": 64515,
+        "memories_appendonly_legacy_count": 680918,
+        "consolidated_to_appendonly_ratio": 0.094747,
+        "q_value_min": 0.0,
+        "q_value_max": 1.0,
+        "q_value_mean": 0.826611,
+        "q_value_out_of_bounds_count": 0,
+        "negative_or_null_update_count": 0,
+        "action_types": {
+          "routing": 62668,
+          "exploration": 784,
+          "plan_review": 757,
+          "persona": 294,
+          "escalation": 7,
+          "quarantined_invalid_route": 5
+        },
+        "outcomes": {
+          "success": 49696,
+          "failure": 14819
+        },
+        "consolidation_provenance": {
+          "present": true,
+          "methods": {
+            "passthrough": {
+              "rows": 27902,
+              "null_source_ids_json": 27902,
+              "min_source_row_count": 1,
+              "max_source_row_count": 1
+            },
+            "td_replay": {
+              "rows": 3659,
+              "null_source_ids_json": 0,
+              "min_source_row_count": 1,
+              "max_source_row_count": 7889
+            }
+          },
+          "td_replay_source_len_mismatches": 0
+        },
+        "consolidation_meta": {
+          "present": true,
+          "latest": {
+            "generated_at": "2026-07-23T04:54:24.154060+00:00",
+            "action_type": "routing",
+            "n_source_rows": 676463,
+            "n_groups": 3659,
+            "n_source_rows_collapsed": 648557,
+            "n_passthrough": 27906,
+            "n_excluded": 0
+          }
+        }
+      },
+      "user_profiles_db_audit": {
+        "db": "/home/node/.epyc-orchestrator/user_profiles.db",
+        "status": "store_not_found",
+        "read_only": true
+      },
+      "aux_stores": {
+        "sessions_db": {
+          "db": "/workspace/repos/epyc-orchestrator/orchestration/repl_memory/sessions/sessions.db",
+          "status": "ok",
+          "read_only": true,
+          "table_counts": {
+            "sessions": 0,
+            "checkpoints": 0,
+            "findings": 0,
+            "session_tags": 40,
+            "side_effect_journal": 0
+          }
+        },
+        "skills_db": {
+          "db": "/workspace/repos/epyc-orchestrator/orchestration/repl_memory/sessions/skills.db",
+          "status": "ok",
+          "read_only": true,
+          "table_counts": {
+            "skills": 0
+          }
+        }
+      }
+    },
+    "json_hygiene": {
+      "clean": true,
+      "violations": []
+    }
+  },
+  "receipt_hygiene": {
+    "clean": true,
+    "violations": []
+  }
+}
