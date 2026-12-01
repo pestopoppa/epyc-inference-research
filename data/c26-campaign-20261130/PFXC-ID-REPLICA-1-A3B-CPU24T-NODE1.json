@@ -1,0 +1,287 @@
+{
+  "schema": "epyc.pfxc_id_replica_1.cpu24t_a3b.v1",
+  "timestamp_utc": "2026-12-01T16:42:54Z",
+  "build_sha": "e46ef8f8a",
+  "store": "/mnt/raid0/llm/kernels/builds/cpu-20261201-e46ef8f8a-c27r4/bin",
+  "linkage_rc": 0,
+  "region": "Node 1 (24T, cores 24-47, --interleave=all --no-mmap)",
+  "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "n_prompts": 64,
+  "prompt_suite_digest": "0x6a3a5952b8ad43df",
+  "n_launches": 3,
+  "cold_margin_class_histogram_L1": {
+    "tight": 27,
+    "narrow": 37,
+    "medium": 0,
+    "wide": 0,
+    "unknown": 0
+  },
+  "launches_summary": [
+    {
+      "launch": 1,
+      "cold_wall_s": 143.1,
+      "cold_cache_n_gt0": 0,
+      "cold_med_tg_tps": 30.43,
+      "cached_wall_s": 149.42,
+      "cached_cache_n_gt0": 0,
+      "cached_med_cache_n": 0.0,
+      "cached_med_tg_tps": 30.77
+    },
+    {
+      "launch": 2,
+      "cold_wall_s": 168.45,
+      "cold_cache_n_gt0": 0,
+      "cold_med_tg_tps": 26.51,
+      "cached_wall_s": 164.29,
+      "cached_cache_n_gt0": 0,
+      "cached_med_cache_n": 0.0,
+      "cached_med_tg_tps": 27.16
+    },
+    {
+      "launch": 3,
+      "cold_wall_s": 149.89,
+      "cold_cache_n_gt0": 0,
+      "cold_med_tg_tps": 29.06,
+      "cached_wall_s": 143.61,
+      "cached_cache_n_gt0": 0,
+      "cached_med_cache_n": 0.0,
+      "cached_med_tg_tps": 32.7
+    }
+  ],
+  "same_path_aa": {
+    "cold_vs_cold": {
+      "L1_vs_L2": {
+        "divergences": 0,
+        "total": 64,
+        "by_margin_class": {
+          "tight": 0,
+          "narrow": 0,
+          "medium": 0,
+          "wide": 0,
+          "unknown": 0
+        },
+        "examples": []
+      },
+      "L1_vs_L3": {
+        "divergences": 0,
+        "total": 64,
+        "by_margin_class": {
+          "tight": 0,
+          "narrow": 0,
+          "medium": 0,
+          "wide": 0,
+          "unknown": 0
+        },
+        "examples": []
+      },
+      "L2_vs_L3": {
+        "divergences": 0,
+        "total": 64,
+        "by_margin_class": {
+          "tight": 0,
+          "narrow": 0,
+          "medium": 0,
+          "wide": 0,
+          "unknown": 0
+        },
+        "examples": []
+      }
+    },
+    "cached_vs_cached": {
+      "L1_vs_L2": {
+        "divergences": 0,
+        "total": 64,
+        "by_margin_class": {
+          "tight": 0,
+          "narrow": 0,
+          "medium": 0,
+          "wide": 0,
+          "unknown": 0
+        },
+        "examples": []
+      },
+      "L1_vs_L3": {
+        "divergences": 0,
+        "total": 64,
+        "by_margin_class": {
+          "tight": 0,
+          "narrow": 0,
+          "medium": 0,
+          "wide": 0,
+          "unknown": 0
+        },
+        "examples": []
+      },
+      "L2_vs_L3": {
+        "divergences": 0,
+        "total": 64,
+        "by_margin_class": {
+          "tight": 0,
+          "narrow": 0,
+          "medium": 0,
+          "wide": 0,
+          "unknown": 0
+        },
+        "examples": []
+      }
+    },
+    "cold_aa_max": 0,
+    "cached_aa_max": 0,
+    "largest_pair_aa_floor": 0
+  },
+  "cross_path_cached_vs_cold": {
+    "same_launch": {
+      "L1_cached_vs_cold": {
+        "divergences": 0,
+        "total": 64,
+        "by_margin_class": {
+          "tight": 0,
+          "narrow": 0,
+          "medium": 0,
+          "wide": 0,
+          "unknown": 0
+        },
+        "examples": []
+      },
+      "L2_cached_vs_cold": {
+        "divergences": 0,
+        "total": 64,
+        "by_margin_class": {
+          "tight": 0,
+          "narrow": 0,
+          "medium": 0,
+          "wide": 0,
+          "unknown": 0
+        },
+        "examples": []
+      },
+      "L3_cached_vs_cold": {
+        "divergences": 0,
+        "total": 64,
+        "by_margin_class": {
+          "tight": 0,
+          "narrow": 0,
+          "medium": 0,
+          "wide": 0,
+          "unknown": 0
+        },
+        "examples": []
+      }
+    },
+    "all_9_pairs": {
+      "L1_cold_vs_L1_cached": {
+        "divergences": 0,
+        "total": 64,
+        "by_margin_class": {
+          "tight": 0,
+          "narrow": 0,
+          "medium": 0,
+          "wide": 0,
+          "unknown": 0
+        },
+        "examples": []
+      },
+      "L1_cold_vs_L2_cached": {
+        "divergences": 0,
+        "total": 64,
+        "by_margin_class": {
+          "tight": 0,
+          "narrow": 0,
+          "medium": 0,
+          "wide": 0,
+          "unknown": 0
+        },
+        "examples": []
+      },
+      "L1_cold_vs_L3_cached": {
+        "divergences": 0,
+        "total": 64,
+        "by_margin_class": {
+          "tight": 0,
+          "narrow": 0,
+          "medium": 0,
+          "wide": 0,
+          "unknown": 0
+        },
+        "examples": []
+      },
+      "L2_cold_vs_L1_cached": {
+        "divergences": 0,
+        "total": 64,
+        "by_margin_class": {
+          "tight": 0,
+          "narrow": 0,
+          "medium": 0,
+          "wide": 0,
+          "unknown": 0
+        },
+        "examples": []
+      },
+      "L2_cold_vs_L2_cached": {
+        "divergences": 0,
+        "total": 64,
+        "by_margin_class": {
+          "tight": 0,
+          "narrow": 0,
+          "medium": 0,
+          "wide": 0,
+          "unknown": 0
+        },
+        "examples": []
+      },
+      "L2_cold_vs_L3_cached": {
+        "divergences": 0,
+        "total": 64,
+        "by_margin_class": {
+          "tight": 0,
+          "narrow": 0,
+          "medium": 0,
+          "wide": 0,
+          "unknown": 0
+        },
+        "examples": []
+      },
+      "L3_cold_vs_L1_cached": {
+        "divergences": 0,
+        "total": 64,
+        "by_margin_class": {
+          "tight": 0,
+          "narrow": 0,
+          "medium": 0,
+          "wide": 0,
+          "unknown": 0
+        },
+        "examples": []
+      },
+      "L3_cold_vs_L2_cached": {
+        "divergences": 0,
+        "total": 64,
+        "by_margin_class": {
+          "tight": 0,
+          "narrow": 0,
+          "medium": 0,
+          "wide": 0,
+          "unknown": 0
+        },
+        "examples": []
+      },
+      "L3_cold_vs_L3_cached": {
+        "divergences": 0,
+        "total": 64,
+        "by_margin_class": {
+          "tight": 0,
+          "narrow": 0,
+          "medium": 0,
+          "wide": 0,
+          "unknown": 0
+        },
+        "examples": []
+      }
+    },
+    "same_launch_max": 0,
+    "all_pairs_max": 0
+  },
+  "verdict": "DIAGNOSTIC_COLD_AA_0_OF_64_BUT_CACHED_WITNESS_0_OF_64_RERUN_NEEDED",
+  "verdict_note": "CPU 24T 35B-A3B MTP np=1 --cache-ram 8192 (64 prompts, 3 launches): cold A/A max=0/64, cached A/A max=0/64, largest-pair A/A floor=0/64; same-launch cached-vs-cold max=0/64, all-9-pairs cached-vs-cold max=0/64.",
+  "honesty_note": "Cold-vs-cold A/A replica floor across 3 launches is 0/64 exact, but cached_cache_n_gt0 was 0/64 on all 3 launches (no recurrent-state prefix checkpoint hit inside the ~105-tok shared prefix under 35B-A3B draft-mtp). Cached-vs-cold parity is therefore UNMEASURED here and requires a rerun with longer shared prefixes (>=384 tok) and an explicit assert(cached_cache_n_gt0 >= 48/64) witness before closing PFXC-ID-REPLICA-1."
+}
