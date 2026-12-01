@@ -1,5 +1,4 @@
 """Tests for spec_dist_gate. Run: python3 -m pytest scripts/kernel_rnd/dist_gate -q  (CPU, seconds)."""
-import math
 import os
 import random
 import sys
@@ -220,3 +219,122 @@ def test_identity_replica_gate_floor_and_margins():
                                    margins={k: 0.0 for k in range(64)})["verdict"] == "FAIL"
     # floor 0 (deterministic regime): any divergence is a defect candidate
     assert g.identity_replica_gate(noisy, [_launch()] * 3, margins={5: 0.01})["verdict"] == "FAIL"
+
+
+def _uniform_server_reqs(n_req=16, n_tok=200, seed=10, tie=1e-12):
+    rng = random.Random(seed)
+    return [
+        [{"pit_less": rng.random(), "pit_tie": tie, "rank": 0, "prob": tie} for _ in range(n_tok)]
+        for _ in range(n_req)
+    ]
+
+
+def test_full_precision_tiny_pit_tie_accepted():
+    rng = random.Random(42)
+    rec = {"pit_less": 0.25, "pit_tie": 1e-12, "rank": 20, "prob": 1e-12}
+    u = g.record_pit(rec, rng)
+    assert u is not None
+    assert 0.25 <= u < 0.25 + 1e-12
+    assert not g.is_tail_support(rec)
+
+    arm = _uniform_server_reqs(seed=11, tie=1e-12)
+    ref = _uniform_server_reqs(seed=12, tie=1e-12)
+    res = g.gate(arm, ref, thresholds={"n_perm": 200})
+    assert res["verdict"] == "PASS"
+    assert res["out_of_support"] == 0
+    assert res["tail_support"] == 0
+
+
+def test_tail_support_zero_tie_positive_less_accepted():
+    rng = random.Random(99)
+    tail_rec = {"pit_less": 3.485e-5, "pit_tie": 0.0, "rank": 20}
+    assert g.is_tail_support(tail_rec)
+    assert g.record_pit(tail_rec, rng) == pytest.approx(3.485e-5)
+
+    # pit_less == 1.0 with pit_tie == 0.0 must clamp strictly into [0.0, 1.0)
+    top_tail = {"pit_less": 1.0, "pit_tie": 0.0, "rank": 0, "prob": 1e-30}
+    u_top = g.record_pit(top_tail, rng)
+    assert u_top is not None and 0.0 <= u_top < 1.0
+
+    arm = _uniform_server_reqs(seed=21, tie=1e-12)
+    ref = _uniform_server_reqs(seed=22, tie=1e-12)
+    arm[0][0] = {"pit_less": 3.485e-5, "pit_tie": 0.0, "rank": 20}
+    arm[1][1] = {"pit_less": 8.5e-7, "pit_tie": 0.0, "rank": 20, "prob": 1e-25}
+    ref[0][0] = {"pit_less": 1.2468e-4, "pit_tie": 0.0, "rank": 20}
+    res = g.gate(arm, ref, thresholds={"n_perm": 200})
+    assert res["verdict"] == "PASS"
+    assert res["out_of_support"] == 0
+    assert res["ref_out_of_support"] == 0
+    assert res["tail_support"] == 2
+    assert res["ref_tail_support"] == 1
+
+
+@pytest.mark.parametrize(
+    "bad_rec",
+    [
+        {"pit_less": 0.0, "pit_tie": 0.0, "rank": 20},
+        {"pit_less": -1.0, "pit_tie": -1.0, "rank": 20},
+        {"pit_less": 0.4, "pit_tie": 0.0, "prob": 0.0, "rank": 20},
+        {"pit_less": 0.4, "pit_tie": 1e-4, "is_out_of_support": True, "rank": 20},
+    ],
+)
+def test_genuine_out_of_support_still_fails(bad_rec):
+    assert g.record_pit(bad_rec, random.Random(0)) is None
+    assert not g.is_tail_support(bad_rec)
+    arm = _uniform_server_reqs(seed=31)
+    ref = _uniform_server_reqs(seed=32)
+    arm[0][0] = dict(bad_rec)
+
+    final_res = g.gate(arm, ref, thresholds={"n_perm": 200})
+    assert final_res["verdict"] == "FAIL"
+    assert final_res["out_of_support"] == 1
+
+    interim_res = g.interim_gate(arm, ref)
+    assert interim_res["verdict"] == "FAIL"
+    assert interim_res["reason"] == "interim_out_of_support"
+
+
+def test_off_arm_out_of_support_triggers_inconclusive_at_interim_and_final():
+    arm_oos = _uniform_server_reqs(seed=41)
+    arm_clean = _uniform_server_reqs(seed=41)
+    ref_oos = _uniform_server_reqs(seed=42)
+    arm_oos[0][0] = {"pit_less": -1.0, "pit_tie": -1.0, "rank": 20}
+    ref_oos[0][0] = {"pit_less": 0.0, "pit_tie": 0.0, "rank": 20}
+
+    # Both ON and OFF out of support -> INCONCLUSIVE (off_arm_out_of_support), never FAIL on ON.
+    interim_both = g.interim_gate(arm_oos, ref_oos)
+    assert interim_both["verdict"] == "INCONCLUSIVE"
+    assert interim_both["reason"] == "off_arm_out_of_support"
+    final_both = g.gate(arm_oos, ref_oos, thresholds={"n_perm": 200})
+    assert final_both["verdict"] == "INCONCLUSIVE"
+    assert final_both["inconclusive_reason"] == "off_arm_out_of_support"
+    assert any("off_arm_out_of_support" in msg for msg in final_both["reasons"])
+
+    # Only OFF out of support -> also INCONCLUSIVE (off_arm_out_of_support).
+    assert g.interim_gate(arm_clean, ref_oos)["verdict"] == "INCONCLUSIVE"
+    assert g.gate(arm_clean, ref_oos, thresholds={"n_perm": 200})["verdict"] == "INCONCLUSIVE"
+
+
+def test_synthetic_r2_tail_replay_passes():
+    # Synthetic replica of the 128-trajectory (64 OFF + 64 ON) r2 fixture with
+    # 3 ON and 2 OFF rank-20 tail records rounded to pit_tie == 0.0, pit_less in 1e-6..1e-4.
+    on_reqs = _uniform_server_reqs(n_req=64, n_tok=128, seed=101, tie=1e-8)
+    off_reqs = _uniform_server_reqs(n_req=64, n_tok=128, seed=102, tie=1e-8)
+    for idx, less in ((3, 3.485e-5), (11, 8.5e-7), (12, 1.062e-5)):
+        on_reqs[idx][0] = {"pit_less": less, "pit_tie": 0.0, "rank": 20}
+    for idx, less in ((41, 1.2468e-4), (55, 4.839e-5)):
+        off_reqs[idx][0] = {"pit_less": less, "pit_tie": 0.0, "rank": 20}
+
+    interim = g.interim_gate(on_reqs, off_reqs)
+    assert interim["verdict"] == "CONTINUE"
+    assert interim["out_of_support"] == 0
+    assert interim["ref_out_of_support"] == 0
+    assert interim["tail_support"] == 3
+    assert interim["ref_tail_support"] == 2
+
+    final = g.gate(on_reqs, off_reqs, thresholds={"n_perm": 200})
+    assert final["verdict"] == "PASS"
+    assert final["out_of_support"] == 0
+    assert final["ref_out_of_support"] == 0
+    assert final["tail_support"] == 3
+    assert final["ref_tail_support"] == 2

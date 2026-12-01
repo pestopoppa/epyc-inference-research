@@ -40,9 +40,10 @@ Record format used by the gate (one per emitted token), either
 ``probs`` must already be the post-sampler target distribution (use ``post_sampler_probs`` on raw
 logits or pre-sampler probabilities), or, from a server that computed the masses itself (llama-server
 ``pit_probs``, fork eea10be26):
-  {"pit_less": float, "pit_tie": float, "rank": int, "key": ... (optional)}
-where pit_less / pit_tie are the post-chain mass strictly below / tied with the sampled token over the
-full candidate set (-1 or absent = out of support) and rank is its 0-based rank (rank_cap = other).
+  {"pit_less": float, "pit_tie": float, "rank": int, "prob": float (optional), "is_out_of_support": bool (optional), "key": ... (optional)}
+where pit_less / pit_tie are full IEEE-754 float64 post-chain masses strictly below / tied with the sampled token over the
+full candidate set (-1 or absent = out of support; pit_tie == 0 with pit_less > 0 and no explicit out-of-support
+indicator is treated as tail support with u = pit_less clamped to [0.0, 1.0)) and rank is its 0-based rank (rank_cap = other).
 A request is a list of records.
 """
 from __future__ import annotations
@@ -138,13 +139,63 @@ def ks_uniform(u: Sequence[float]) -> Tuple[float, float]:
 
 
 # ----------------------------------------------------------------------------------------- rank chi-square
+INTERIM_KS_FAIL_P = 1e-7  # futility-only interim KS threshold (64 trajectories per arm)
+
+
+def _clamp_unit_open(u: float) -> float:
+    """Clamp a PIT value into [0.0, 1.0)."""
+    return max(0.0, min(math.nextafter(1.0, 0.0), float(u)))
+
+
+def _record_is_out_of_support(r: Record) -> bool:
+    """True when a PIT-mass record signals genuine out-of-support."""
+    if r.get("is_out_of_support") is True:
+        return True
+    if "prob" in r and r["prob"] is not None:
+        prob = r["prob"]
+        if isinstance(prob, bool):
+            return True
+        prob_f = float(prob)
+        if not math.isfinite(prob_f) or prob_f <= 0.0:
+            return True
+    less, tie = r.get("pit_less"), r.get("pit_tie")
+    if less is None or tie is None or isinstance(less, bool) or isinstance(tie, bool):
+        return True
+    less_f, tie_f = float(less), float(tie)
+    if not (math.isfinite(less_f) and math.isfinite(tie_f)):
+        return True
+    if less_f < 0.0 or tie_f < 0.0:
+        return True
+    if tie_f == 0.0 and less_f <= 0.0:
+        return True
+    return False
+
+
+def is_tail_support(r: Record) -> bool:
+    """True when a PIT-mass record has pit_tie == 0.0 and pit_less > 0.0 without explicit out-of-support."""
+    if "pit_less" not in r or _record_is_out_of_support(r):
+        return False
+    return float(r["pit_tie"]) == 0.0 and float(r["pit_less"]) > 0.0
+
+
 def record_pit(r: Record, rng: random.Random) -> Optional[float]:
-    """PIT of one record: server-computed masses when present, else from the probs dict."""
+    """PIT of one record: server-computed masses when present, else from the probs dict.
+
+    Preserves full IEEE-754 float64 precision for ``pit_less`` and ``pit_tie``.
+    When ``pit_tie == 0.0`` and ``pit_less > 0.0`` (tail support where tiny tie mass underflowed or
+    rounded to 0.0) and neither ``is_out_of_support=True`` nor ``prob <= 0.0`` is set, treats the
+    record as valid tail support with ``u = pit_less`` clamped to ``[0.0, 1.0)``.
+    Genuine out-of-support tokens (``pit_tie <= 0.0 and pit_less <= 0.0``, negative sentinels,
+    ``is_out_of_support=True``, or unrounded ``prob <= 0.0``) return ``None``.
+    """
     if "pit_less" in r:
-        less, tie = r["pit_less"], r["pit_tie"]
-        if less is None or tie is None or less < 0 or not tie > 0:
+        if _record_is_out_of_support(r):
             return None
-        return min(1.0, less + rng.random() * tie)
+        less_f = float(r["pit_less"])
+        tie_f = float(r["pit_tie"])
+        if tie_f == 0.0:
+            return _clamp_unit_open(less_f)
+        return _clamp_unit_open(less_f + rng.random() * tie_f)
     return randomized_pit(r["probs"], r["token"], rng)
 
 
@@ -295,11 +346,13 @@ def gate(arm: Sequence[Request], ref: Optional[Sequence[Request]] = None, *,
          thresholds: Optional[Mapping] = None, seed: int = 12345) -> dict:
     """SPEC-PIT.1 verdict for one arm.
 
-    FAIL         any sampled token out of target support; or arm KS p <= ks_fail_p; or (with ``ref``)
-                 selection-matched request-level permutation chi-square p < chi2_fail_p.
-    INCONCLUSIVE arm has < min_tokens PIT values; or the reference arm fails its own KS (instrument or
-                 capture broken: the calibration arm must pass); or chi-square requested but either arm
-                 has < min_requests requests after matching.
+    FAIL         any sampled token out of target support (when ``ref`` itself has zero out-of-support
+                 tokens); or arm KS p <= ks_fail_p; or (with ``ref``) selection-matched request-level
+                 permutation chi-square p < chi2_fail_p.
+    INCONCLUSIVE arm has < min_tokens PIT values; or the reference arm has any out-of-support tokens
+                 (``off_arm_out_of_support``) or fails its own KS (instrument or capture broken: the
+                 calibration arm must pass); or chi-square requested but either arm has < min_requests
+                 requests after matching.
     PASS         otherwise.
 
     ``ref`` is the speculation-off / p-min-0 reference arm, sampled under the same sampler config.
@@ -312,23 +365,46 @@ def gate(arm: Sequence[Request], ref: Optional[Sequence[Request]] = None, *,
     out: dict = {"thresholds": th, "reasons": []}
     u, oos = pit_values(arm, seed)
     out["n_tokens"], out["out_of_support"] = len(u), oos
+    out["tail_support"] = sum(1 for q in arm for r in q if is_tail_support(r))
     out["ks_p"], out["ks_d"] = ks_uniform(u)
     fail = inconclusive = False
+
+    ref_oos = 0
+    if ref is not None:
+        ur, ref_oos = pit_values(ref, seed + 1)
+        out["ref_n_tokens"] = len(ur)
+        out["ref_out_of_support"] = ref_oos
+        out["ref_tail_support"] = sum(1 for q in ref for r in q if is_tail_support(r))
+        out["ref_ks_p"] = ks_uniform(ur)[0]
+        if ref_oos:
+            inconclusive = True
+            out["inconclusive_reason"] = "off_arm_out_of_support"
+            out["reasons"].append(
+                f"off_arm_out_of_support: reference arm has {ref_oos} token(s) outside target support"
+            )
+        if len(ur) >= th["min_tokens"] and out["ref_ks_p"] <= th["ks_fail_p"]:
+            inconclusive = True
+            out["reasons"].append(f"reference arm fails its own KS (p {out['ref_ks_p']:.3g}): instrument not calibrated")
+
     if oos:
-        fail = True
-        out["reasons"].append(f"{oos} sampled token(s) outside target support")
+        if ref is not None and ref_oos > 0:
+            inconclusive = True
+            out["inconclusive_reason"] = "off_arm_out_of_support"
+            out["reasons"].append(
+                f"off_arm_out_of_support: {oos} arm token(s) and {ref_oos} reference token(s) outside target support"
+            )
+        else:
+            fail = True
+            out["reasons"].append(f"{oos} sampled token(s) outside target support")
+
     if len(u) < th["min_tokens"]:
         inconclusive = True
         out["reasons"].append(f"n_tokens {len(u)} < min_tokens {th['min_tokens']}")
     elif out["ks_p"] <= th["ks_fail_p"]:
         fail = True
         out["reasons"].append(f"KS p {out['ks_p']:.3g} <= {th['ks_fail_p']}")
+
     if ref is not None:
-        ur, _ = pit_values(ref, seed + 1)
-        out["ref_ks_p"] = ks_uniform(ur)[0]
-        if len(ur) >= th["min_tokens"] and out["ref_ks_p"] <= th["ks_fail_p"]:
-            inconclusive = True
-            out["reasons"].append(f"reference arm fails its own KS (p {out['ref_ks_p']:.3g}): instrument not calibrated")
         r_m, a_m = ref, arm
         if match_keys:
             r_m, a_m = match_by_key(ref, arm)
@@ -348,7 +424,78 @@ def gate(arm: Sequence[Request], ref: Optional[Sequence[Request]] = None, *,
             if out["chi2_perm_p"] < th["chi2_fail_p"]:
                 fail = True
                 out["reasons"].append(f"rank chi2 permutation p {out['chi2_perm_p']:.3g} < {th['chi2_fail_p']}")
-    out["verdict"] = "FAIL" if fail else ("INCONCLUSIVE" if inconclusive else "PASS")
+
+    if ref is not None and ref_oos > 0:
+        out["verdict"] = "INCONCLUSIVE"
+    else:
+        out["verdict"] = "FAIL" if fail else ("INCONCLUSIVE" if inconclusive else "PASS")
+    return out
+
+
+def interim_gate(arm: Sequence[Request], ref: Optional[Sequence[Request]] = None, *,
+                 thresholds: Optional[Mapping] = None,
+                 interim_ks_fail_p: float = INTERIM_KS_FAIL_P,
+                 seed: int = 12345) -> dict:
+    """SPEC-PIT.1 interim futility evaluation (typically at 64 trajectories per arm).
+
+    INCONCLUSIVE  reference arm (OFF) has out-of-support records (``off_arm_out_of_support``) or
+                  fails its own KS calibration check (``off_arm_ks_uncalibrated``). Prevents falsely
+                  blaming the speculative ON arm as FAIL when the OFF reference arm also trips support.
+    FAIL          arm (ON) has out-of-support records (while OFF is clean or absent), or arm has
+                  >= min_tokens and KS p <= interim_ks_fail_p.
+    CONTINUE      no interim futility or calibration fault triggered.
+    """
+    th = dict(THRESHOLDS)
+    if thresholds:
+        th.update(thresholds)
+    u, oos = pit_values(arm, seed)
+    ks_p, ks_d = ks_uniform(u)
+    out: dict = {
+        "n_tokens": len(u),
+        "out_of_support": oos,
+        "tail_support": sum(1 for q in arm for r in q if is_tail_support(r)),
+        "ks_p": ks_p,
+        "ks_d": ks_d,
+        "interim_ks_fail_p": interim_ks_fail_p,
+        "reasons": [],
+    }
+    if ref is not None:
+        ur, ref_oos = pit_values(ref, seed + 1)
+        ref_ks_p, ref_ks_d = ks_uniform(ur)
+        out["ref_n_tokens"] = len(ur)
+        out["ref_out_of_support"] = ref_oos
+        out["ref_tail_support"] = sum(1 for q in ref for r in q if is_tail_support(r))
+        out["ref_ks_p"] = ref_ks_p
+        out["ref_ks_d"] = ref_ks_d
+        if ref_oos > 0:
+            out["verdict"] = "INCONCLUSIVE"
+            out["reason"] = "off_arm_out_of_support"
+            out["reasons"].append(
+                f"off_arm_out_of_support: reference arm has {ref_oos} token(s) outside target support"
+                + (f" (arm also has {oos})" if oos else "")
+            )
+            return out
+        if len(ur) >= th["min_tokens"] and ref_ks_p <= th["ks_fail_p"]:
+            out["verdict"] = "INCONCLUSIVE"
+            out["reason"] = "off_arm_ks_uncalibrated"
+            out["reasons"].append(
+                f"off_arm_ks_uncalibrated: reference arm KS p {ref_ks_p:.3g} <= {th['ks_fail_p']}"
+            )
+            return out
+
+    if oos > 0:
+        out["verdict"] = "FAIL"
+        out["reason"] = "interim_out_of_support"
+        out["reasons"].append(f"{oos} sampled token(s) outside target support")
+        return out
+    if len(u) >= th["min_tokens"] and ks_p <= interim_ks_fail_p:
+        out["verdict"] = "FAIL"
+        out["reason"] = "interim_ks_futility"
+        out["reasons"].append(f"interim KS p {ks_p:.3g} <= {interim_ks_fail_p}")
+        return out
+
+    out["verdict"] = "CONTINUE"
+    out["reason"] = None
     return out
 
 
