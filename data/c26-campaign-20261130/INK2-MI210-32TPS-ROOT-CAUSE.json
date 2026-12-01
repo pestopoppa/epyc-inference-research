@@ -1,0 +1,407 @@
+{
+  "schema": "epyc.ink2_mi210_32tps_root_cause.v1",
+  "task_id": "INK2-MI210-32TPS-ROOT-CAUSE",
+  "handoff_row": "EVL-02",
+  "audited_at_utc": "2026-12-01T05:15:00Z",
+  "audit_mode": "offline_read_only_source_gguf_elf_and_log_forensics_zero_gpu_execution",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "hardware": {
+    "gpu": "AMD Instinct MI210 (gfx90a / CDNA2)",
+    "cu_count": 104,
+    "wavefront_size": 64,
+    "hbm_gib": 64.0,
+    "hbm_peak_bw_gbps": 1638.0,
+    "hbm_effective_bw_gbps": 1200.0
+  },
+  "audited_artifacts": {
+    "source_commit": "16ba80e29",
+    "build_store": "/mnt/raid0/llm/kernels/builds/gpu-20261201-16ba80e29-c27r2/bin",
+    "live_bench_receipt": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/INK2-MI210-LIVE-BENCH.json",
+    "placement_receipt": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/INK2-MI210-PLACE-1.json",
+    "build_receipt": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-INKLING2-LOOP-BUILD.json",
+    "mi210_f32_census_receipt": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/F32-ROUTER-SPLITK-CENSUS.json",
+    "gdn_sublayer_fusion_receipt": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/c26_gdn_arm1_sublayer_verdict.json",
+    "target_gguf_orig": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+    "target_gguf_hip100_label": "Inkling-2-Mini-GSQ-RCO-IQ3_S-hip100.gguf (lossless Q2_0->Q4_0 on blk.{0,1,3}.ffn_down_exps, 10.91 GiB)",
+    "dspark_gguf": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf"
+  },
+  "observed_live_mi210_baseline": {
+    "source": "INK2-MI210-LIVE-BENCH.json (2026-12-01T04:59:31Z, verify_ggml_linkage_rc=0)",
+    "bench": {
+      "all_hbm_hip100_q8kv": {
+        "pp512_tps": 882.52,
+        "pp2048_tps": 785.27,
+        "tg128_tps": 31.55,
+        "tg128_ms_per_tok": 31.7
+      },
+      "all_hbm_hip100_f16kv": {
+        "pp512_tps": 881.36,
+        "pp2048_tps": 789.98,
+        "tg128_tps": 32.62,
+        "tg128_ms_per_tok": 30.66,
+        "delta_vs_q8kv_ms_per_tok": -1.04
+      },
+      "orig_ot_q20_cpu_q8kv": {
+        "pp512_tps": 530.56,
+        "pp2048_tps": 488.41,
+        "tg128_tps": 24.43,
+        "tg128_ms_per_tok": 40.93,
+        "delta_vs_all_hbm_ms_per_tok": 9.23
+      }
+    },
+    "serve": {
+      "all_hbm_hip100": {
+        "vram_pct": 26,
+        "coherence_pass": true,
+        "d0_tg_tps": 32.41,
+        "d0_ms_per_tok": 30.86,
+        "d8k_tg_tps": 30.41,
+        "d8k_ms_per_tok": 32.88,
+        "d8k_delta_ms": 2.02,
+        "d32k_tg_tps": 28.25,
+        "d32k_ms_per_tok": 35.39,
+        "d32k_delta_ms": 4.53,
+        "np4_d4k_agg_tps": 48.33,
+        "np4_d4k_per_slot_tps": [17.59, 8.73, 15.72, 6.29],
+        "np4_d4k_slot3_batch_ms": 56.85,
+        "graphs_reused_d0": "126/128"
+      },
+      "orig_ot_q20_cpu": {
+        "vram_pct": 25,
+        "d0_tg_tps": 23.4,
+        "d0_ms_per_tok": 42.74,
+        "d0_delta_vs_all_hbm_ms": 11.88
+      }
+    },
+    "wikitext2_16c_ppl": "8.3912 +/- 0.33420",
+    "hbm_bandwidth_roofline_d0": {
+      "exact_active_weight_mb": 2901.18,
+      "exact_active_weight_gib": 2.7019,
+      "ms_per_tok_at_1200_gbps_eff": 2.418,
+      "tps_at_1200_gbps_eff": 413.6,
+      "ms_per_tok_at_1638_gbps_peak": 1.771,
+      "tps_at_1638_gbps_peak": 564.6,
+      "observed_vs_1200gbps_gap_ratio": 12.76
+    }
+  },
+  "executive_verdict": {
+    "primary_root_cause": "Extreme micro-kernel dispatch explosion in inkling2_loop: 7,260 real GPU kernel launches per single decode token (5,708 tiny elementwise/norm/concat/cpy/cont/clip/conv/mask/situ/topk micro-kernels + 640 F32/BF16 MMVFs + 287 Q8_1/i8 quantizations + 96 tiny odd-dimension rocBLAS hipblasSgemm calls + 337 quantized GEMVs + 192 FA/KV kernels) — 4.0x more launches than 64-layer Qwen3.8-27B and 6.6x more than 40-layer Qwen3.6-35B-A3B. Even with HIP Graphs ON and zero CPU splits, serializing 7,260 dependent kernels across MI210's empirical 2.1-4.5 us/kernel floor consumes ~21-22 ms/tok (~70% of the 30.86 ms wall) before quantized GEMVs even finish.",
+    "secondary_root_causes": [
+      "96 hipblasSgemm (rocBLAS Tensile) calls/tok on tiny odd-dimension F32 matrices (~2.1 ms/tok, 6.8%): 48x attn_rel_bias [16,1025]x[16,24] (rejected by MMVF ne11>8 and MMF ne00%64!=0) and 48x odd-ne00 mix_agg [3|5,2304]x[3|5,1|3] (rejected by MMVF ne00%2!=0).",
+      "38/48 (79.2%) of ffn_gate_up_exps MoE MUL_MAT_ID visits are IQ1_S/IQ2_XXS/IQ2_XS/IQ2_S/IQ3_XXS (+ 3/48 ffn_down_exps Q4_0), which miss C26 #35g-gpu lowquant_wpr (IQ3_S/IQ4_NL/IQ4_XS/MXFP4 only) AND disable small_k (mmvq.cu:2195), hitting legacy_nc1_nosk (rpb=1, 44% idle wavefront lanes, 18,432 CTAs/visit, 47.8 MB L2 Q8_1 re-reads/visit, uncached global LUTs; ~2.74 ms vs ~0.95 ms with WPR+LDS).",
+      "Broken topk-moe partial fusion (ggml-cuda.cu:3437): inkling2.cpp:77 sets expert_weights_norm_eps=1e-20f, causing llama-graph.cpp:2712 to emit GGML_OP_SCALE(bias=1e-20) instead of GGML_OP_CLAMP, which aborts args.norm and args.scale matching and leaves 4 unfused kernels x 48 visits = 192 extra launches/tok.",
+      "Unconditional ggml_cont() on already-contiguous views (inkling2.cpp:355,367,559) emits 238 redundant D2D copies/tok (141 mix_split_cont copying the same SWA tensor 3x + 96 ctrl_msg_cont + 1 output_cont); plus unfused LLM_FFN_SITU emits 6 launches x 48 = 288 launches/tok.",
+      "CRITICAL DSPARK VERIFY TRAP (block_size=8, ne2=8): mmvq.cu:597-609 caps get_mmvq_mmid_max_batch_cdna at 5 for IQ2_S/IQ2_XS/IQ2_XXS/IQ3_XXS (35/48 visits = 72.9%). At n_tokens=8, ggml-cuda.cu:3114 DISABLES HIP GRAPH CAPTURE FOR THE ENTIRE 10k-NODE GRAPH, and mul_mat_vec_q_moe for IQ2_*/IQ3_XXS sits at 124-128 VGPRs (4 w/SIMD)."
+    ],
+    "ruled_out_hypotheses": [
+      {
+        "hypothesis": "Hidden CPU fallback / multi-backend graph splits on all_hbm_hip100",
+        "status": "FALSIFIED",
+        "proof": "All 704 tensors + 48 KV/RS slots fit on ROCm0 (-ngl 99 >= 49); every op emitted by inkling2_loop returns true in ggml_backend_cuda_device_supports_op (ggml-cuda.cu:6148-6606); 13-17 graph inputs < GGML_SCHED_MAX_SPLIT_INPUTS(30); zero CPU split logs in server log; empirical control orig_ot_q20_cpu (forcing just 3 ffn_down_exps to CPU) adds +11.88 ms/tok (+9.23 ms in llama-bench)."
+      },
+      {
+        "hypothesis": "HIP Graph capture disabled or failing at np=1 decode",
+        "status": "FALSIFIED",
+        "proof": "libggml-hip.so verified built with GGML_HIP_GRAPHS=ON (hipGraphInstantiate/hipGraphLaunch symbols present); ggml_cuda_fattn_asm_gfx90a_may_apply returns false for D=128 unless GGML_HIP_FA_ASM=1; MUL_MAT_ID ne[2]=1 <= 5; server log confirms llama_context graph reuse 126/128 decode steps preserving cgraph->uid."
+      },
+      {
+        "hypothesis": "FlashAttention / 4D per-head fa_mask dominating d0 decode wall",
+        "status": "FALSIFIED_AS_PRIMARY",
+        "proof": "At d0 (kv_pos ~85), switching q8_0 KV -> f16 KV saves exactly 1.04 ms/tok (31.70 -> 30.66 ms); growing context d0 -> d8k -> d32k adds only +2.02 ms and +4.53 ms respectively. FA+KV is ~1.8 ms/tok at d0 (q8kv) and ~0.8 ms (f16kv) — 5.8% of the 30.86 ms wall."
+      }
+    ]
+  },
+  "exact_graph_audit_n1_d0_q8kv": {
+    "logical_visits": 48,
+    "physical_layers": 24,
+    "schedule": "prelude 0..5 (6) + recurrent core 6..17 x 3 passes (36; passes 1 & 2 carry loop_msg mix + 4 low-rank gain/forget controllers) + tail 18..23 (6)",
+    "attention_split": "40 SWA@1024 visits + 8 full-attention visits (blk 5, 11x3, 17x3, 23)",
+    "total_post_fusion_gpu_kernels_per_token": 7260,
+    "existing_fusions_confirmed_active": [
+      "ggml_cuda_op_rms_norm_fused (ggml-cuda.cu:4902): 154 RMS_NORM+MUL fused",
+      "ggml_cuda_op_softcap (ggml-cuda.cu:4990): 96 SITU + 1 output SCALE+TANH+SCALE fused",
+      "ggml_cuda_op_unary_mul (ggml-cuda.cu:4978): 48 wqkv_gate + 48 SITU SIGMOID+MUL fused",
+      "ggml_cuda_op_fused_add (ggml-cuda.cu:4368): 48x 7-way MoE expert ADD reductions fused into 1 launch each (views ordered before adds at llama-graph.cpp:2936)",
+      "topk_moe_cuda partial (ggml-cuda.cu:3318-3445): 48x SIGMOID+RESHAPE+ARGSORT+VIEW+GET_ROWS fused, but norm+scale (4 ops x 48 = 192) NOT fused",
+      "mmvq_q8_1_graph_cache (mmvq.cu:2871): 28 cache hits saved out of 308 eligible/non-eligible calls (280 quant_q8_1 + 7 q8mf_pre_i8 remain)"
+    ],
+    "existing_fusions_confirmed_inactive": [
+      "ggml_cuda_match_moe_weighted_reduction (ggml-cuda.cu:3631): min_tokens=16 -> inactive at n_tokens=1..15",
+      "GGML_CUDA_AK_ADD_RMS_NORM=1 (ggml-cuda.cu:4024): mix() sits between every residual ADD and build_norm -> 0 matches",
+      "LLAMA_QKV_CONCAT=1 (llama-model.cpp:1801): ignored for arch inkling2_loop (verified in live server log)",
+      "mul_mat_vec_q_lowquant_wpr (mmvq.cu:2223): IQ1_S/IQ2_XXS/IQ2_XS/IQ2_S/IQ3_XXS/Q4_0 excluded (41 of 96 MoE visits miss WPR)"
+    ],
+    "kernel_count_by_subsystem": {
+      "clip_144_calls": 1248,
+      "control_96_calls_incl_288_mmvf_and_96_msg_cont": 1248,
+      "convolve_192_calls_incl_16_dynamic": 1152,
+      "mix_120_calls_incl_48_rocblas_and_192_mmvf_and_141_split_cont": 1121,
+      "moe_router_topk_mmid_red_res": 672,
+      "fa_mask_48_calls_incl_48_rocblas": 528,
+      "attn_proj_dense_mmvq_mmvf_q8_quant": 494,
+      "moe_situ_48_calls": 288,
+      "attn_fa_and_kv_set_rows": 192,
+      "attn_norm_fused": 104,
+      "attn_out_gate_and_res_add": 88,
+      "attn_qkvr_v_norm_and_tau_mul": 64,
+      "rs_state_get_rows": 48,
+      "inputs_and_output": 13
+    },
+    "kernel_count_by_execution_class": {
+      "tiny_non_mm_non_fa_ops": 5708,
+      "mmvf_f32_bf16_total": 640,
+      "mmvf_weight_reading": 448,
+      "mmvf_mix_activation_only": 192,
+      "quantized_gemv_mmvq_mmid_q8": 337,
+      "activation_quant_q8_1_and_pre_i8": 287,
+      "fa_and_kv_set_rows": 192,
+      "rocblas_f32_hipblasSgemm": 96
+    },
+    "matmul_routes_n1": {
+      "MMVF_F32": 528,
+      "MMVQ_LEGACY_Q6_K": 119,
+      "MMVF_BF16": 112,
+      "ROCBLAS_F32": 96,
+      "MMVQ_LEGACY_Q5_K": 45,
+      "MMVQ_MMID_WPR_IQ4_NL": 45,
+      "MMVQ_LEGACY_Q4_K": 30,
+      "Q8_SKINNY": 22,
+      "MMVQ_WPR_IQ4_XS": 18,
+      "MMVQ_MMID_LEGACY_IQ3_XXS": 14,
+      "MMVQ_MMID_WPR_IQ3_S": 10,
+      "MMVQ_MMID_LEGACY_IQ2_XXS": 8,
+      "Q8_MF_INPLACE": 7,
+      "MMVQ_MMID_LEGACY_IQ2_S": 7,
+      "MMVQ_MMID_LEGACY_IQ2_XS": 6,
+      "MMVQ_MMID_LEGACY_IQ1_S": 3,
+      "MMVQ_MMID_LEGACY_Q4_0": 3
+    },
+    "active_weight_mb_by_quant_d0": {
+      "IQ4_NL_mmid": 537.48,
+      "Q6_K": 512.87,
+      "Q5_K": 480.62,
+      "F32": 286.26,
+      "IQ3_XXS_mmid": 227.6,
+      "IQ3_S_mmid": 182.48,
+      "Q8_0": 107.79,
+      "Q4_K": 106.17,
+      "IQ2_S_mmid": 95.22,
+      "BF16": 92.6,
+      "IQ2_XXS_mmid": 87.59,
+      "IQ2_XS_mmid": 73.65,
+      "IQ4_XS": 50.14,
+      "Q4_0_mmid": 35.83,
+      "IQ1_S_mmid": 24.88,
+      "total_mb": 2901.18
+    }
+  },
+  "ms_per_tok_budget_d0_q8kv": {
+    "target_measured_serve_d0_ms": 30.86,
+    "target_measured_bench_q8kv_ms": 31.7,
+    "target_measured_bench_f16kv_ms": 30.66,
+    "empirical_mi210_calibration_anchors": {
+      "non_blit_launch_floor_n302098_us": { "min": 2.08, "p1": 4.16, "p5": 4.16, "sigmoid_median": 4.32, "mmvf_m1_median": 5.92, "mmvf_m256_median": 7.3 },
+      "rocblas_tensile_tiny_f32_us": "16.7-32.3 us/call (F32-ROUTER-SPLITK-CENSUS.json)",
+      "gdn_sublayer_16_to_1_fusion_us_per_unfused_op": 3.69,
+      "iq3_s_mmid_pre35ef_vs_post35g_us": { "legacy_nc1_nosk": 84.74, "lowquant_wpr_lds": 32.05, "speedup": 2.64 },
+      "f16kv_vs_q8kv_measured_delta_ms": -1.04
+    },
+    "components": [
+      {
+        "rank": 1,
+        "component": "Tiny non-matmul / non-FA micro-kernels (5,708 launches: clip 1248, convolve 1152, control ew/norm 960, mix non-MM 929, fa_mask non-MM 432, moe_situ 288, topk_moe 240 [192 unfused norm+scale], attn_norm 104, moe_red 96, attn_out 88, attn_qkvr 64, rs_state 48, moe_res 48, in/out 11)",
+        "kernel_count": 5708,
+        "est_ms": 15.4,
+        "est_range_ms": [14.0, 17.5],
+        "share_pct": 49.8,
+        "effective_us_per_launch": 2.7
+      },
+      {
+        "rank": 2,
+        "component": "Quantized GEMVs (337 launches, 2,522 MB active): 38 legacy IQ1_S/IQ2_*/IQ3_XXS MMID (2.74 ms) + 10 WPR IQ3_S MMID (0.30 ms) + 45 WPR IQ4_NL & 3 legacy Q4_0 down MMID (1.21 ms) + 241 dense attn/lm_head (1.95 ms)",
+        "kernel_count": 337,
+        "est_ms": 6.2,
+        "est_range_ms": [5.5, 6.8],
+        "share_pct": 20.1,
+        "ideal_1200gbps_floor_ms": 2.1,
+        "recoverable_legacy_mmvq_waste_ms": 2.5
+      },
+      {
+        "rank": 3,
+        "component": "Tiny F32/BF16 MMVF calls (640 launches: 288 loop_ctrl + 48 router + 112 BF16 attn_rel/sink/conv_proj [376 MB -> 2.55 ms] + 192 activation-only mix [0.86 ms])",
+        "kernel_count": 640,
+        "est_ms": 3.4,
+        "est_range_ms": [3.0, 4.0],
+        "share_pct": 11.0,
+        "effective_us_per_launch": 5.3
+      },
+      {
+        "rank": 4,
+        "component": "96 hipblasSgemm (rocBLAS Tensile) calls on tiny odd-dim F32 matrices (48x attn_rel_bias [16,1025]x[16,24] + 48x odd-ne00 mix_agg [3|5,2304]x[3|5,1|3])",
+        "kernel_count": 96,
+        "est_ms": 2.1,
+        "est_range_ms": [1.7, 2.7],
+        "share_pct": 6.8,
+        "effective_us_per_launch": 22.0
+      },
+      {
+        "rank": 5,
+        "component": "FlashAttention + KV cache stores at d0 (192 launches: 96 k_set_rows_quant + 48 flash_attn_vec + 48 combine; f16kv drops this to ~0.8 ms, matching measured -1.04 ms delta)",
+        "kernel_count": 192,
+        "est_ms": 1.8,
+        "est_range_ms": [1.5, 2.0],
+        "share_pct": 5.8
+      },
+      {
+        "rank": 6,
+        "component": "Activation quantization (287 launches: 280 quantize_row_q8_1 + 7 q8mf_pre_i8)",
+        "kernel_count": 287,
+        "est_ms": 1.1,
+        "est_range_ms": [0.9, 1.3],
+        "share_pct": 3.6,
+        "effective_us_per_launch": 3.8
+      },
+      {
+        "rank": 7,
+        "component": "Host set_input H2D (distances[2] + self_rows) + hipGraphLaunch + 800 KB logit D2H + CPU argmax",
+        "kernel_count": 0,
+        "est_ms": 0.9,
+        "est_range_ms": [0.6, 1.2],
+        "share_pct": 2.9
+      }
+    ],
+    "model_total_ms": 30.9,
+    "model_total_tps": 32.36,
+    "cross_validation_checks": {
+      "f16kv_delta_check": "Predicted -1.02 ms/tok (96 k_set_rows_quant -> k_set_rows + 48 q8_0 -> f16 fattn_vec) vs MEASURED -1.04 ms/tok (31.70 -> 30.66 ms).",
+      "np4_batch_scaling_check": "Predicted ~21 ms fixed launch floor + ~36 ms 4x MoE/gather/dense compute = ~57 ms/batch vs MEASURED 56.85 ms/batch (slot 3 = 17.59 tok/s).",
+      "context_scaling_check": "d0->d8k (+2.02 ms) and d0->d32k (+4.53 ms) match SWA-wrap gather (+160 launches ~0.5 ms) + 246/717 MB KV+mask HBM traffic, confirming d0 wall is launch/GEMV-bound, not FA-bound.",
+      "cpu_split_control_check": "orig_ot_q20_cpu (+11.88 ms/tok serve d0) confirms all_hbm_hip100 has 0 CPU splits."
+    }
+  },
+  "dspark_drafter_audit": {
+    "file": "dspark-Inkling-2-Mini-Q8_0.gguf",
+    "size_gib": 0.3764,
+    "architecture": "dflash",
+    "params_label": "368M (Q8_0)",
+    "block_count": 3,
+    "block_size": 8,
+    "draft_tokens_per_round": 7,
+    "verify_width_n_tokens": 8,
+    "target_tap_layers": [5, 23, 41, 48],
+    "sliding_window_pattern": [true, false, true],
+    "has_markov_context": true,
+    "critical_mi210_prerequisites": [
+      "Fix 3c (mmvq.cu:597-609): raise get_mmvq_mmid_max_batch_cdna from 5 -> 8 for IQ2_S/IQ2_XS/IQ2_XXS/IQ3_XXS (35/48 visits) + LDS grid in mul_mat_vec_q_moe (124-128 -> <=64 VGPR, 4->8 w/SIMD), OR use Fix 4 IQ3_S/IQ4_NL-uniform HBM twin; otherwise ggml-cuda.cu:3114 DISABLES HIP GRAPH CAPTURE at verify n_tokens=8.",
+      "Keep GGML_CUDA_AK_CPY_BATCH=1 (cpy.cu:620): at K=8 rollback slots (llama-graph.cpp:4419), 192 convolve calls emit 1,536 conv-state rollback copies without batching vs 192 batched launches (or 0 extra launches once fused into Fix 2b convolve).",
+      "Complete Fix 2 micro-kernel fusion first: without Fix 2, a DSpark n=8 round still pays ~21 ms fixed launch floor (plus non-graphed penalty -> ~45-65 ms/round = ~75 tok/s); WITH Fix 2+3, a DSpark n=8 round runs in ~11.5-13.5 ms (1.0 ms drafter + 10.5-12.5 ms target verify)."
+    ]
+  },
+  "ranked_engineering_fix_plan": [
+    {
+      "stage": "Fix 0 (Zero-Code Immediate Config)",
+      "effort": "0 days (CLI flag)",
+      "changes": [
+        "Switch Inkling-2-Mini MI210 serving from -ctk q8_0 -ctv q8_0 to -ctk f16 -ctv f16 (MI210 has 50 GiB free HBM headroom at np=1; f16 KV up to np=4 32k is only ~5.0 GiB)."
+      ],
+      "launches_after": 7260,
+      "projected_ms_per_tok_d0": 30.66,
+      "projected_tps_d0": 32.62,
+      "projected_tps_range": [32.6, 33.5],
+      "basis": "MEASURED directly in INK2-MI210-LIVE-BENCH.json (bench f16kv = 32.62 tok/s vs q8kv = 31.55 tok/s, -1.04 ms/tok)."
+    },
+    {
+      "stage": "Fix 1 (Quick Surgical Wins: Kill 96 rocBLAS + 238 Redundant CONT + 192 Unfused topk-moe + q8_1 Cache)",
+      "effort": "1-2 days",
+      "changes": [
+        "ggml/src/ggml-cuda/ggml-cuda.cu:3435-3474 + topk-moe.cu:249-270: support GGML_OP_SCALE(scale=1.0, bias=eps>0) in ggml_cuda_topk_moe_fusion (for inkling2.cpp:77 expert_weights_norm_eps=1e-20f -> llama-graph.cpp:2712) + trailing GGML_OP_SCALE(8.0) -> -192 launches/tok (~0.6 ms).",
+        "src/models/inkling2.cpp:355,367,559: guard ggml_cont() with if (!ggml_is_contiguous(t)) and deduplicate SWA j=0,1,2 identical views -> -238 launches/tok (~0.8 ms).",
+        "ggml/src/ggml-cuda/mmvf.cu:802-835 + ggml-cuda.cu:2190: allow odd-ne00 scalar tail (or pad) for 48 mix_agg calls and tiny-K (ne00<=32) chunked MMVF up to ne11=24 for 48 attn_rel_bias calls -> eliminates all 96 hipblasSgemm rocBLAS calls (~1.5 ms saved; fully subsumed by Fix 2d/2e).",
+        "ggml/src/ggml-cuda/mmvq.cu:2871-2878: add Q5_K/Q4_0/IQ1_S/IQ2_*/IQ3_XXS to mmvq_q8_1_graph_cache + lower moe_weighted_reduction min_tokens 16->1 (ggml-cuda.cu:3631) -> -80 launches (~0.3 ms)."
+      ],
+      "launches_after": 6686,
+      "projected_ms_per_tok_d0": 27.4,
+      "projected_tps_d0": 36.5,
+      "projected_tps_range": [35.5, 38.0],
+      "basis": "Projected from empirical MI210 per-launch floor + F32-ROUTER-SPLITK-CENSUS rocBLAS timings."
+    },
+    {
+      "stage": "Fix 2A (Core Per-Helper Fused Kernels: 6 Inkling-2 Micro-Kernel Chains)",
+      "effort": "4-6 days",
+      "changes": [
+        "2a clip (src/models/inkling2.cpp:223-231 -> fused ggml_cuda_op_inkling2_clip): 1,248 -> 144 launches (-1,104, ~3.3 ms).",
+        "2b convolve (src/models/inkling2.cpp:246-272 -> fused ggml_cuda_op_inkling2_conv incl. state write + 4 dynamic taps + res_add + scale): 1,152 -> 192 launches (-960, ~3.5 ms).",
+        "2c control (src/models/inkling2.cpp:275-283 -> 2 fused kernels per call: rms_norm2+concat+ctrl_down and ctrl_gain+ctrl_forget+tanh2+gated_mix; optional F32->F16/BF16 ctrl weights halving 226.5->113.3 MB): 1,248 -> 192 launches (-1,056, ~3.9 ms).",
+        "2d mix (src/models/inkling2.cpp:233-244 -> 1 fused L1/LDS kernel reading blocks+cur directly): 1,121 -> 120 launches (-1,001, subsuming 48 mix rocBLAS + 192 mix MMVF + 141 split_cont, ~4.3 ms).",
+        "2e rel_bias_fa_mask (src/models/inkling2.cpp:418-468 -> 1 fused gather+dot+sub+add+cast_f16 kernel + static zero sinks): 480 -> 48 launches (-432, subsuming 48 rel_bias rocBLAS, ~2.4 ms).",
+        "2f GGML_OP_GLU_SITU (src/llama-graph.cpp:2807-2827 -> 1 strided SITU kernel, optionally fusing Q8_1 quant for ffn_down_exps): 288 (+48 q8_1) -> 48 launches (-288, ~1.0 ms)."
+      ],
+      "launches_after": 1920,
+      "projected_ms_per_tok_d0": 14.3,
+      "projected_tps_d0": 70.0,
+      "projected_tps_range": [63.0, 78.0],
+      "basis": "Projected on f16kv after eliminating 5,340 micro-kernel launches (~16.4 ms saved net of fused kernel bodies)."
+    },
+    {
+      "stage": "Fix 2B (Cross-Boundary Sub-Layer Super-Fusions + Horizontal Projection Packing)",
+      "effort": "3-5 days (pattern mirrors C26-GDN-SUBLAYER gdn-sublayer.cu)",
+      "changes": [
+        "Cross-Fuse A: convolve(k)+clip(k)+kv_set_rows(k) and convolve(v)+v_rms_norm+kv_set_rows(v), plus clip(r)+rel_bias_fa_mask -> -400 launches (~1.4 ms).",
+        "Cross-Fuse B: pre-attn mix+control(q,k,v)+attn_norm and pre-ffn mix+control(ffn)+ffn_norm+q8_1 -> -416 launches (~1.5 ms).",
+        "Cross-Fuse C: attn_post_conv+res_add, moe_weighted_red+ffn_post_conv+res_add, rs_state direct read -> -144 launches (~0.5 ms).",
+        "Cross-Fuse D: LLAMA_QKV_CONCAT support for inkling2_loop (src/llama-model.cpp:1801, src/models/inkling2.cpp:391-396,519) packing same-quant wq+wqkv_gate (+wk+wv on non-looped SWA) and BF16 attn_rel+attn_sink_proj -> -160 launches (~0.6 ms)."
+      ],
+      "launches_after": 800,
+      "projected_ms_per_tok_d0": 10.4,
+      "projected_tps_d0": 96.2,
+      "projected_tps_range": [86.0, 108.0],
+      "basis": "Projected on f16kv; cuts remaining ~1,120 cross-boundary launches down to ~800 total kernels/tok (-89% vs 7,260)."
+    },
+    {
+      "stage": "Fix 3 (Quantized GEMV Roofline Recovery: #35f/g WPR+LDS for IQ1_S/IQ2_*/IQ3_XXS + K-Quant WPR + DSpark mmvq_mmid_max=8)",
+      "effort": "3-4 days (OR 0 kernel-code days via Fix 4 requantized IQ3_S/IQ4_NL-uniform HBM twin)",
+      "changes": [
+        "3a (ggml/src/ggml-cuda/mmvq.cu:1728,2195,2223 + vecdotq.cuh): extend #35g-gpu mul_mat_vec_q_lowquant_wpr + LDS grid tables to IQ1_S, IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS (38/48 ffn_gate_up_exps visits) and Q4_0 (3/48 ffn_down_exps). Anchored by MI210 IQ3_S 2.64x measured win (84.74 -> 32.05 us) -> saves ~1.8 ms/tok.",
+        "3b (ggml/src/ggml-cuda/mmvq.cu:2223): CDNA2 rpb=2/4 warp-per-row for Q4_K/Q5_K/Q6_K (194 attn + output.weight calls, 1,100 MB active) -> saves ~0.7 ms/tok.",
+        "3c (ggml/src/ggml-cuda/mmvq.cu:597-609 + mul_mat_vec_q_moe): raise get_mmvq_mmid_max_batch_cdna 5->8 for IQ2_S/IQ2_XS/IQ2_XXS/IQ3_XXS + LDS grid in mul_mat_vec_q_moe (124-128 -> <=64 VGPR, 4->8 w/SIMD) so DSpark n=8 verify keeps HIP Graphs ON!"
+      ],
+      "launches_after": 800,
+      "projected_ms_per_tok_d0": 7.9,
+      "projected_tps_d0": 126.6,
+      "projected_tps_range": [108.0, 145.0],
+      "basis": "Cumulative plain np=1 d0 on f16kv: ~3.2-4.0 ms fused non-GEMV + ~3.5-3.7 ms WPR GEMV + ~0.7 ms f16 FA + ~0.5 ms host = 7.9-9.2 ms/tok (108-127 tok/s; up to 145 tok/s if loop_ctrl F16 + host GPU argmax)."
+    },
+    {
+      "stage": "Fix 4 (Optional Zero-Kernel-Code Fast Track for Fix 3a+3c: Uniform IQ3_S/IQ4_NL HBM Twin)",
+      "effort": "0.5 day (offline requantize from Q8_0/BF16 source)",
+      "changes": [
+        "Requantize the 38 IQ1_S/IQ2_*/IQ3_XXS ffn_gate_up_exps + 3 Q4_0 ffn_down_exps to IQ3_S / IQ4_NL (~12.5-14.0 GiB total VRAM, still << 64 GiB MI210 HBM). Immediately hits existing #35g-gpu lowquant_wpr AND get_mmvq_mmid_max_batch_cdna=8 (HIP Graphs ON for DSpark n=8!) without touching mmvq.cu."
+      ],
+      "launches_after": 800,
+      "projected_ms_per_tok_d0": 8.4,
+      "projected_tps_d0": 119.0,
+      "projected_tps_range": [105.0, 132.0],
+      "basis": "Trades +0.3 GiB/tok active bytes (~0.25 ms) for immediate zero-code WPR + 8 w/SIMD + HIP-graph n=8 compatibility."
+    },
+    {
+      "stage": "Fix 5 (INK2-PORT-2d: Wire DSpark Parallel Block Drafter dspark-Inkling-2-Mini-Q8_0.gguf, block_size=8)",
+      "effort": "2-3 days (port upstream PR #32218 / atomic-engine reference onto existing draft-dspark path)",
+      "changes": [
+        "Wire dspark-Inkling-2-Mini-Q8_0.gguf (368M, 0.376 GiB, 3 layers, block_size=8, tap layers [5,23,41,48], markov context) with 48-layer short-conv rollback (n_rs_seq=7, K=8 slots batched via existing GGML_CUDA_AK_CPY_BATCH=1 or fused into Fix 2b).",
+        "Requires Fix 3c (or Fix 4) so target n_tokens=8 verify stays inside HIP Graph capture at 8 w/SIMD, plus Fix 2 so target verify runs in ~10.5-12.5 ms/round.",
+        "Optional: enable existing MoE-Spec budget (llama-graph.cpp:2597-2632) at verify n=8 if unique-expert bandwidth exceeds 6.5 GB/round."
+      ],
+      "launches_after": 870,
+      "projected_round_ms": 12.2,
+      "projected_round_ms_range": [11.5, 13.5],
+      "projected_accepted_tokens_per_round": {
+        "conservative_tau": 3.5,
+        "base_tau": 4.2,
+        "optimistic_tau": 5.0
+      },
+      "projected_tps_d0": 344.3,
+      "projected_tps_range": [260.0, 435.0],
+      "basis": "Target verify (~10.5-12.5 ms for n=8 with Fix 2+3) + 3-layer DSpark drafter (~1.0 ms) = ~11.5-13.5 ms/round; at realistic non-repetitive acceptance tau=4.0-5.0 tok/round -> 300-435 tok/s on 1x MI210 (9.3x-13.4x over 32.4 tok/s baseline!)."
+    }
+  ]
+}
