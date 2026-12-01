@@ -1,0 +1,186 @@
+{
+  "schema": "epyc.ap72_speed_ceilings_c27r5_sync.v1",
+  "task_id": "AP-72-C27R5-E22-SYNC",
+  "timestamp_utc": "2026-12-01T19:05:07Z",
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-ap72-speed-ceilings-sync-20261201",
+  "branch": "feat/dec01-ap72-speed-ceilings-sync",
+  "commit_sha": "3b4f8c7fc24c703a07cf05d9636b28db06ce6068",
+  "short_sha": "3b4f8c7f",
+  "manifest_target": {
+    "champion": "C27-r5",
+    "manifest_commit": "857d70ad1",
+    "llama_version": 10855,
+    "era": "E22-cpu-membw-ddr5-5600-20261129",
+    "path": "/workspace/docs/reference/kernel-manifests/serving-configs/C27-r5.serving-config.json"
+  },
+  "bound_enabled_default": false,
+  "sync_mode": "additive",
+  "compatibility_note": "Preserves models.*.roofline_tps/slots/ceiling_tps pinned to stack_priors.yaml by tests/unit/test_ap72_speed_ceiling_table.py; adds ttft_floor_ms, tpot_floor_ms, C27-r5 provenance, and full 8-model C27-r5/E22 table under c27r5_models.",
+  "touched_files": {
+    "scripts/autopilot/sync_speed_ceilings.py": {
+      "sha256": "1ac1b92216c537506fd505c38880ced9a7efc4da5db4864343f618ed9c6c0dca",
+      "bytes": 53274
+    },
+    "tests/unit/test_sync_speed_ceilings.py": {
+      "sha256": "f025b5babd56b83aa08a6440d87fc938abe41a11c911411b5df2ea9fa1e88e66",
+      "bytes": 11490
+    },
+    "orchestration/autopilot_speed_ceilings.yaml": {
+      "sha256": "48d75702626dc449df32c7f80ebe79167cbe2f6dc925e82e9ba40e58b381ed9e",
+      "bytes": 13205
+    }
+  },
+  "patch": {
+    "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_ap72_speed_ceilings_sync.patch",
+    "sha256": "50963c993c98a5cd5c8b9056b324fe8481207a5109976712ee862e7e1aee6b01",
+    "bytes": 84792
+  },
+  "verification": {
+    "ruff_check": "0 errors (scripts/autopilot/sync_speed_ceilings.py, tests/unit/test_sync_speed_ceilings.py)",
+    "sync_check_rc": 0,
+    "pytest_ap72_and_staleness": {
+      "passed": 45,
+      "failed": 0,
+      "suites": [
+        "tests/unit/test_sync_speed_ceilings.py (7 passed)",
+        "tests/unit/test_ap72_speed_ceiling_table.py (11 passed)",
+        "tests/unit/test_ap72_speed_physicality_bound.py (23 passed)",
+        "tests/unit/test_audit_journal_staleness.py (4 passed)"
+      ]
+    },
+    "pytest_extra_ceiling_and_staleness": {
+      "passed": 17,
+      "failed": 0,
+      "suites": [
+        "tests/unit/test_mmid_ubatch_ceiling.py (11 passed)",
+        "tests/unit/test_stack_change_pipeline_staleness_guard.py (6 passed)"
+      ]
+    },
+    "audit_journal_staleness_missing_floors": {
+      "missing_ttft_floor_models": [],
+      "missing_tpot_floor_models": []
+    }
+  },
+  "synced_c27r5_models": {
+    "qwen3.8-27b-q8_0": {
+      "display_name": "Qwen3.8-27B-Q8_0",
+      "server_mode": "architect_critic",
+      "roofline_tps": 63.89,
+      "slots": 4,
+      "ceiling_tps": 281.116,
+      "peak_single_slot_tps": 156.183,
+      "peak_pp_tps": 972.103743,
+      "ref_prompt_tokens": 1024,
+      "tpot_floor_ms": 5.820678,
+      "ttft_floor_ms": 957.623194,
+      "manifest_commit": "857d70ad1",
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "source_artifact": "repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-MI210-CHAMPION-GATE.json; repos/epyc-inference-research/data/c26-campaign-20261130/C27-27B-21KNOB-PEAK-MI210.json"
+    },
+    "qwen3.6-35b-a3b-mtp-q8_0": {
+      "display_name": "Qwen3.6-35B-A3B-MTP-Q8_0",
+      "server_mode": "coder_moe_35b_a3b",
+      "roofline_tps": 52.226438,
+      "slots": 4,
+      "ceiling_tps": 229.796327,
+      "peak_single_slot_tps": 150.37,
+      "peak_pp_tps": 2552.8,
+      "ref_prompt_tokens": 1024,
+      "tpot_floor_ms": 6.045693,
+      "ttft_floor_ms": 364.661975,
+      "manifest_commit": "857d70ad1",
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "source_artifact": "repos/epyc-inference-research/data/c26-campaign-20261130/POST1129-CPU-SPECDEC-RECAL-48T-NODES23.json; repos/epyc-inference-research/data/c26-campaign-20261130/C24-A3B-MMID-COMPACT-LIVE-MI210.json"
+    },
+    "qwen3.8-flash-next-ud-iq4_xs": {
+      "display_name": "Qwen3.8-Flash-Next-UD-IQ4_XS",
+      "server_mode": "architect_general_hybrid",
+      "roofline_tps": 83.877,
+      "slots": 1,
+      "ceiling_tps": 92.2647,
+      "peak_single_slot_tps": 83.877,
+      "peak_pp_tps": 1136.386,
+      "ref_prompt_tokens": 1024,
+      "tpot_floor_ms": 10.838381,
+      "ttft_floor_ms": 819.183878,
+      "manifest_commit": "857d70ad1",
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "source_artifact": "repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-MI210-CHAMPION-GATE.json; repos/epyc-inference-research/data/c26-campaign-20261130/Q38FN-HYBRID-MI210-LONGCTX-D32K.json"
+    },
+    "qwen3-vl-30b-a3b-q4_k_m": {
+      "display_name": "Qwen3-VL-30B-A3B-Q4_K_M",
+      "server_mode": "worker_vision",
+      "roofline_tps": 112.2,
+      "slots": 1,
+      "ceiling_tps": 123.42,
+      "peak_single_slot_tps": 112.2,
+      "peak_pp_tps": 1356.95,
+      "ref_prompt_tokens": 1024,
+      "tpot_floor_ms": 8.102415,
+      "ttft_floor_ms": 686.030503,
+      "manifest_commit": "857d70ad1",
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "source_artifact": "orchestration/model_descriptors.yaml; repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-CPU24T-E22-SERVED-NODE1.json"
+    },
+    "inkling-2-mini-gsq-rco-iq3_s": {
+      "display_name": "Inkling-2-Mini-GSQ-RCO-IQ3_S",
+      "server_mode": "inkling2_mini",
+      "roofline_tps": 88.75,
+      "slots": 4,
+      "ceiling_tps": 390.5,
+      "peak_single_slot_tps": 112.183,
+      "peak_pp_tps": 1178.089814,
+      "ref_prompt_tokens": 1024,
+      "tpot_floor_ms": 8.103642,
+      "ttft_floor_ms": 790.185162,
+      "manifest_commit": "857d70ad1",
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "source_artifact": "repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-MI210-CHAMPION-GATE.json; repos/epyc-inference-research/data/c26-campaign-20261130/INK2-MI210-V3-SUSTAINED-1700MHZ.json"
+    },
+    "deepseek-v4.1-flash-mxfp4": {
+      "display_name": "DeepSeek-V4.1-Flash-MXFP4",
+      "server_mode": "deepseek_v4_1_flash_hybrid",
+      "roofline_tps": 25.617963,
+      "slots": 4,
+      "ceiling_tps": 112.719037,
+      "peak_single_slot_tps": 25.617963,
+      "peak_pp_tps": 202.929018,
+      "ref_prompt_tokens": 1024,
+      "tpot_floor_ms": 35.486464,
+      "ttft_floor_ms": 4587.363109,
+      "manifest_commit": "857d70ad1",
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "source_artifact": "repos/epyc-inference-research/data/c26-campaign-20261130/c26_step35g_lid_recheck_ds41f.json; repos/epyc-inference-research/data/c26-campaign-20261130/c26_ds41f_post1129_recheck_59536262b_mmap.json"
+    },
+    "elephant-1": {
+      "display_name": "elephant-1",
+      "server_mode": "routing_decider_domain_cpu",
+      "roofline_tps": 0.829671,
+      "slots": 1,
+      "ceiling_tps": 0.912638,
+      "peak_single_slot_tps": 0.829671,
+      "peak_pp_tps": 849.582755,
+      "ref_prompt_tokens": 1024,
+      "tpot_floor_ms": 1095.724581,
+      "ttft_floor_ms": 1095.725031,
+      "manifest_commit": "857d70ad1",
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "source_artifact": "repos/epyc-inference-research/data/c26-campaign-20261130/elephant1_euler_sweep_summary.json"
+    },
+    "knowline-4b": {
+      "display_name": "KnowLine-4B",
+      "server_mode": "routing_decider_priority_cpu",
+      "roofline_tps": 1.239975,
+      "slots": 1,
+      "ceiling_tps": 1.363973,
+      "peak_single_slot_tps": 1.239975,
+      "peak_pp_tps": 1269.734305,
+      "ref_prompt_tokens": 1024,
+      "tpot_floor_ms": 733.152611,
+      "ttft_floor_ms": 733.152666,
+      "manifest_commit": "857d70ad1",
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "source_artifact": "repos/epyc-inference-research/data/c26-campaign-20261130/knowline4b_euler_sweep_summary.json"
+    }
+  }
+}

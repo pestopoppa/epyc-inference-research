@@ -1,0 +1,2040 @@
+From 3b4f8c7fc24c703a07cf05d9636b28db06ce6068 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 19:04:17 +0000
+Subject: [PATCH] feat(autopilot): add AP-72 C27-r5/E22 speed ceilings &
+ TTFT/TPOT floor sync
+
+---
+ orchestration/autopilot_speed_ceilings.yaml |  360 ++++-
+ scripts/autopilot/sync_speed_ceilings.py    | 1313 +++++++++++++++++++
+ tests/unit/test_sync_speed_ceilings.py      |  310 +++++
+ 3 files changed, 1937 insertions(+), 46 deletions(-)
+ create mode 100644 scripts/autopilot/sync_speed_ceilings.py
+ create mode 100644 tests/unit/test_sync_speed_ceilings.py
+
+diff --git a/orchestration/autopilot_speed_ceilings.yaml b/orchestration/autopilot_speed_ceilings.yaml
+index e62b5b7d..f43c0b81 100644
+--- a/orchestration/autopilot_speed_ceilings.yaml
++++ b/orchestration/autopilot_speed_ceilings.yaml
+@@ -1,69 +1,337 @@
+-# AP-72 (S3-AP-10): per-model physical speed ceilings for SafetyGate's speed_physicality_leg.
++# AP-72 (S3-AP-10): per-model physical speed ceilings & TTFT/TPOT floors.
+ #
+-# OPERATOR DECISION (2026-11-19): the ceiling for a served model is its MEASURED decode
+-# roofline summed over the eval's concurrent slots, plus a 10% margin:
++# Formulas:
++#     ceiling_tps   = roofline_tps * slots * (1 + margin)
++#     tpot_floor_ms = 1000.0 / (peak_single_slot_tps * (1 + margin))
++#     ttft_floor_ms = 1000.0 * ref_prompt_tokens / (peak_pp_tps * (1 + margin))
+ #
+-#     ceiling_tps = roofline_tps x slots x (1 + margin)
++# THE BOUND IS OFF (bound_enabled_default: false). Managed by:
++#     python3 scripts/autopilot/sync_speed_ceilings.py --write
+ #
+-# THE BOUND IS OFF. This table is data only: the leg reads it ONLY when the runtime flag
+-# `autopilot_speed_physical_bound` (env AUTOPILOT_SPEED_PHYSICAL_BOUND, default off) is on,
+-# and the operator has not yet reviewed these numbers. AUTOPILOT_SPEED_PHYSICAL_CEILING_TPS,
+-# when set, still overrides the whole table with one explicit number.
+-#
+-# Unknown model (not in `models`) -> NO bound (fail-open), logged. Never a guessed number.
+-#
+-# `roofline_tps` is the registry's measured single-stream decode throughput for the role's
+-# production-optimal recipe (server_mode throughput; includes the role's speculative recipe,
+-# so it is a measured achieved decode rate, not the pure bytes/bandwidth model). Source:
+-# orchestration/derived/stack_priors.yaml roles.<role>.priors.throughput_tps, from the
+-# registry performance block `optimized_tps` (dates below). The separate bytes/bandwidth
+-# CPU roofline (handoffs/active/cpu-decode-roofline-program.md: 4.16 GB/token -> 9.3 ms,
+-# 107 t/s at 446.8 GB/s, computed not measured) exists only for the research Flash-Next
+-# artifact and is not a per-served-model figure; it is NOT used here.
+-#
+-# `slots` is the served -np (stack_priors roles.<role>.serving.slots). EvalTower caps eval
+-# fan-out at topology max_safe_concurrency (<=4), so slots is the upper bound of the eval's
+-# concurrent streams; the gate uses min(result.eval_concurrency, slots) for a single-model eval.
++# Unknown model -> NO bound (fail-open), logged. Never a guessed number.
+ 
+ schema: epyc.autopilot_speed_ceilings
+ version: 1
+ computed_on: '2026-11-19'
+-margin: 0.10
++margin: 0.1
+ bound_enabled_default: false
+ formula: roofline_tps * slots * (1 + margin)
+-
++tpot_floor_formula: 1000.0 / (peak_single_slot_tps * (1 + margin))
++ttft_floor_formula: 1000.0 * ref_prompt_tokens / (peak_pp_tps * (1 + margin))
++c27r5_sync_metadata:
++  sync_mode: additive
++  champion: C27-r5
++  manifest_commit: 857d70ad1
++  llama_version: 10855
++  era: E22-cpu-membw-ddr5-5600-20261129
++  synced_on: '2026-12-01'
++  ref_prompt_tokens: 1024
++  source_manifest: /workspace/docs/reference/kernel-manifests/serving-configs/C27-r5.serving-config.json
++  compatibility_note: Preserves models.*.roofline_tps/slots/ceiling_tps pinned to
++    stack_priors.yaml by tests/unit/test_ap72_speed_ceiling_table.py; adds ttft_floor_ms,
++    tpot_floor_ms, C27-r5 provenance, and full 8-model C27-r5/E22 table under c27r5_models.
+ models:
+   qwen3.8-27b-q8_0:
+     roofline_tps: 47.79
+-    roofline_source: "stack_priors.yaml roles.architect_critic.priors.throughput_tps = registry optimized_tps (server_mode throughput, 2026-08-22, production-optimal row; DFlash2 spec recipe)"
++    roofline_source: stack_priors.yaml roles.architect_critic.priors.throughput_tps
++      = registry optimized_tps (server_mode throughput, 2026-08-22, production-optimal
++      row; DFlash2 spec recipe)
+     slots: 4
+-    slots_source: "stack_priors.yaml roles.architect_critic.serving.slots"
+-    ceiling_tps: 210.276   # 47.79 * 4 * 1.10
+-    roles: [architect_critic, coder_escalation, ingest_long_context]
++    slots_source: stack_priors.yaml roles.architect_critic.serving.slots
++    ceiling_tps: 210.276
++    roles:
++    - architect_critic
++    - coder_escalation
++    - ingest_long_context
++    peak_single_slot_tps: 156.183
++    peak_pp_tps: 972.103743
++    ref_prompt_tokens: 1024
++    tpot_floor_ms: 5.820678
++    ttft_floor_ms: 957.623194
++    manifest_commit: 857d70ad1
++    llama_version: 10855
++    era: E22-cpu-membw-ddr5-5600-20261129
++    source_artifact: repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-MI210-CHAMPION-GATE.json;
++      repos/epyc-inference-research/data/c26-campaign-20261130/C27-27B-21KNOB-PEAK-MI210.json
++    c27r5_roofline_tps: 63.89
++    c27r5_slots: 4
++    c27r5_ceiling_tps: 281.116
++    c27r5_status: verified
+   qwen3.6-35b-a3b-mtp-q8_0:
+     roofline_tps: 40.22
+-    roofline_source: "stack_priors.yaml roles.frontdoor.priors.throughput_tps = registry optimized_tps (server_mode throughput, 2026-05-04; draft-mtp recipe)"
++    roofline_source: stack_priors.yaml roles.frontdoor.priors.throughput_tps = registry
++      optimized_tps (server_mode throughput, 2026-05-04; draft-mtp recipe)
+     slots: 4
+-    slots_source: "stack_priors.yaml roles.frontdoor.serving.slots"
+-    ceiling_tps: 176.968   # 40.22 * 4 * 1.10
+-    roles: [frontdoor, worker, worker_general, worker_explore, worker_math, worker_summarize, toolrunner]
++    slots_source: stack_priors.yaml roles.frontdoor.serving.slots
++    ceiling_tps: 176.968
++    roles:
++    - frontdoor
++    - worker
++    - worker_general
++    - worker_explore
++    - worker_math
++    - worker_summarize
++    - toolrunner
++    peak_single_slot_tps: 150.37
++    peak_pp_tps: 2552.8
++    ref_prompt_tokens: 1024
++    tpot_floor_ms: 6.045693
++    ttft_floor_ms: 364.661975
++    manifest_commit: 857d70ad1
++    llama_version: 10855
++    era: E22-cpu-membw-ddr5-5600-20261129
++    source_artifact: repos/epyc-inference-research/data/c26-campaign-20261130/POST1129-CPU-SPECDEC-RECAL-48T-NODES23.json;
++      repos/epyc-inference-research/data/c26-campaign-20261130/C24-A3B-MMID-COMPACT-LIVE-MI210.json
++    c27r5_roofline_tps: 52.226438
++    c27r5_slots: 4
++    c27r5_ceiling_tps: 229.796327
++    c27r5_status: verified
+   qwen3.8-flash-next-ud-iq4_xs:
+     roofline_tps: 52.7
+-    roofline_source: "stack_priors.yaml roles.architect_general.priors.throughput_tps = registry optimized_tps (server_mode throughput, 2026-09-14; draft-mtp recipe)"
++    roofline_source: stack_priors.yaml roles.architect_general.priors.throughput_tps
++      = registry optimized_tps (server_mode throughput, 2026-09-14; draft-mtp recipe)
+     slots: 1
+-    slots_source: "stack_priors.yaml roles.architect_general.serving.slots"
+-    ceiling_tps: 57.97   # 52.7 * 1 * 1.10
+-    roles: [architect_general]
++    slots_source: stack_priors.yaml roles.architect_general.serving.slots
++    ceiling_tps: 57.97
++    roles:
++    - architect_general
++    peak_single_slot_tps: 83.877
++    peak_pp_tps: 1136.386
++    ref_prompt_tokens: 1024
++    tpot_floor_ms: 10.838381
++    ttft_floor_ms: 819.183878
++    manifest_commit: 857d70ad1
++    llama_version: 10855
++    era: E22-cpu-membw-ddr5-5600-20261129
++    source_artifact: repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-MI210-CHAMPION-GATE.json;
++      repos/epyc-inference-research/data/c26-campaign-20261130/Q38FN-HYBRID-MI210-LONGCTX-D32K.json
++    c27r5_roofline_tps: 83.877
++    c27r5_slots: 1
++    c27r5_ceiling_tps: 92.2647
++    c27r5_status: verified
+   qwen3-vl-30b-a3b-q4_k_m:
+     roofline_tps: 112.2
+-    roofline_source: "stack_priors.yaml roles.vision_escalation.priors.throughput_tps = registry optimized_tps (server_mode throughput, 2026-07-31; baseline recipe)"
++    roofline_source: stack_priors.yaml roles.vision_escalation.priors.throughput_tps
++      = registry optimized_tps (server_mode throughput, 2026-07-31; baseline recipe)
+     slots: 1
+-    slots_source: "stack_priors.yaml roles.vision_escalation.serving.slots"
+-    ceiling_tps: 123.42   # 112.2 * 1 * 1.10
+-    roles: [vision_escalation, worker_vision]
+-
+-# Aliases the eval's routing_distribution uses that are not a single descriptor role.
+-# `architect` is served by either architect model, so an eval that routes to it is bounded
+-# by the SUM of both models' ceilings (an upper bound; never tighter than the truth).
++    slots_source: stack_priors.yaml roles.vision_escalation.serving.slots
++    ceiling_tps: 123.42
++    roles:
++    - vision_escalation
++    - worker_vision
++    peak_single_slot_tps: 112.2
++    peak_pp_tps: 1356.95
++    ref_prompt_tokens: 1024
++    tpot_floor_ms: 8.102415
++    ttft_floor_ms: 686.030503
++    manifest_commit: 857d70ad1
++    llama_version: 10855
++    era: E22-cpu-membw-ddr5-5600-20261129
++    source_artifact: orchestration/model_descriptors.yaml; repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-CPU24T-E22-SERVED-NODE1.json
++    c27r5_roofline_tps: 112.2
++    c27r5_slots: 1
++    c27r5_ceiling_tps: 123.42
++    c27r5_status: mi210_carried_from_v8_cpu24t_verified_c27r5
++c27r5_models:
++  qwen3.8-27b-q8_0:
++    display_name: Qwen3.8-27B-Q8_0
++    server_mode: architect_critic
++    roofline_tps: 63.89
++    roofline_source: C27-R5-MI210-CHAMPION-GATE.json stage3_27b_served.np1_df2.med_tg_tps
++      (ROCm0 MI210 DFlash2)
++    slots: 4
++    slots_source: C27-r5.serving-config.json servers[architect_critic].optimal.config.n_parallel
++    ceiling_tps: 281.116
++    peak_single_slot_tps: 156.183
++    peak_pp_tps: 972.103743
++    ref_prompt_tokens: 1024
++    tpot_floor_ms: 5.820678
++    ttft_floor_ms: 957.623194
++    manifest_commit: 857d70ad1
++    llama_version: 10855
++    era: E22-cpu-membw-ddr5-5600-20261129
++    source_artifact: repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-MI210-CHAMPION-GATE.json;
++      repos/epyc-inference-research/data/c26-campaign-20261130/C27-27B-21KNOB-PEAK-MI210.json
++    c27r5_status: verified
++    roles:
++    - architect_critic
++    - coder_escalation
++    - ingest_long_context
++  qwen3.6-35b-a3b-mtp-q8_0:
++    display_name: Qwen3.6-35B-A3B-MTP-Q8_0
++    server_mode: coder_moe_35b_a3b
++    roofline_tps: 52.226438
++    roofline_source: POST1129-CPU-SPECDEC-RECAL-48T-NODES23.json mtp_D3_p00 (E22 48T
++      CPU)
++    slots: 4
++    slots_source: C27-r5.serving-config.json servers[coder_moe_35b_a3b].recommended_topology
++      (4x24T quarters)
++    ceiling_tps: 229.796327
++    peak_single_slot_tps: 150.37
++    peak_pp_tps: 2552.8
++    ref_prompt_tokens: 1024
++    tpot_floor_ms: 6.045693
++    ttft_floor_ms: 364.661975
++    manifest_commit: 857d70ad1
++    llama_version: 10855
++    era: E22-cpu-membw-ddr5-5600-20261129
++    source_artifact: repos/epyc-inference-research/data/c26-campaign-20261130/POST1129-CPU-SPECDEC-RECAL-48T-NODES23.json;
++      repos/epyc-inference-research/data/c26-campaign-20261130/C24-A3B-MMID-COMPACT-LIVE-MI210.json
++    c27r5_status: verified
++    roles:
++    - frontdoor
++    - worker
++    - worker_general
++    - worker_explore
++    - worker_math
++    - worker_summarize
++    - toolrunner
++    mi210_mtp_d1k_tps: 150.37
++    cpu_e22_48t_mtp_d5_med_tps: 51.299943
++  qwen3.8-flash-next-ud-iq4_xs:
++    display_name: Qwen3.8-Flash-Next-UD-IQ4_XS
++    server_mode: architect_general_hybrid
++    roofline_tps: 83.877
++    roofline_source: Q38FN-HYBRID-MI210-LONGCTX-D32K.json mtp_d3_depths.d1k.tg_tps
++      (ROCm0+16T hybrid)
++    slots: 1
++    slots_source: C27-r5.serving-config.json servers[architect_general_hybrid] single
++      served port :8074
++    ceiling_tps: 92.2647
++    peak_single_slot_tps: 83.877
++    peak_pp_tps: 1136.386
++    ref_prompt_tokens: 1024
++    tpot_floor_ms: 10.838381
++    ttft_floor_ms: 819.183878
++    manifest_commit: 857d70ad1
++    llama_version: 10855
++    era: E22-cpu-membw-ddr5-5600-20261129
++    source_artifact: repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-MI210-CHAMPION-GATE.json;
++      repos/epyc-inference-research/data/c26-campaign-20261130/Q38FN-HYBRID-MI210-LONGCTX-D32K.json
++    c27r5_status: verified
++    roles:
++    - architect_general
++    c27r5_d1k_60kctx_tps: 52.48343
++    c27r4_np4_sum_slot_d1k_tps: 109.34
++  qwen3-vl-30b-a3b-q4_k_m:
++    display_name: Qwen3-VL-30B-A3B-Q4_K_M
++    server_mode: worker_vision
++    roofline_tps: 112.2
++    roofline_source: model_descriptors.yaml qwen3-vl-30b-a3b-q4_k_m MI210 (2026-07-31
++      carried; CPU24T C27-r5 verified)
++    slots: 1
++    slots_source: orchestration/derived/stack_priors.yaml roles.vision_escalation.serving.slots
++    ceiling_tps: 123.42
++    peak_single_slot_tps: 112.2
++    peak_pp_tps: 1356.95
++    ref_prompt_tokens: 1024
++    tpot_floor_ms: 8.102415
++    ttft_floor_ms: 686.030503
++    manifest_commit: 857d70ad1
++    llama_version: 10855
++    era: E22-cpu-membw-ddr5-5600-20261129
++    source_artifact: orchestration/model_descriptors.yaml; repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-CPU24T-E22-SERVED-NODE1.json
++    c27r5_status: mi210_carried_from_v8_cpu24t_verified_c27r5
++    roles:
++    - vision_escalation
++    - worker_vision
++    c27r5_cpu24t_e22_tg_tps: 41.722927
++    c27r5_cpu24t_e22_pp_tps: 564.877884
++  inkling-2-mini-gsq-rco-iq3_s:
++    display_name: Inkling-2-Mini-GSQ-RCO-IQ3_S
++    server_mode: inkling2_mini
++    roofline_tps: 88.75
++    roofline_source: C27-R5-MI210-CHAMPION-GATE.json stage4_ink2_served.np1_dspark.med_tg_tps
++      (ROCm0 MI210 DSpark)
++    slots: 4
++    slots_source: C27-r5.serving-config.json servers[inkling2_mini] 4-slot DSpark
++      serving tier
++    ceiling_tps: 390.5
++    peak_single_slot_tps: 112.183
++    peak_pp_tps: 1178.089814
++    ref_prompt_tokens: 1024
++    tpot_floor_ms: 8.103642
++    ttft_floor_ms: 790.185162
++    manifest_commit: 857d70ad1
++    llama_version: 10855
++    era: E22-cpu-membw-ddr5-5600-20261129
++    source_artifact: repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-MI210-CHAMPION-GATE.json;
++      repos/epyc-inference-research/data/c26-campaign-20261130/INK2-MI210-V3-SUSTAINED-1700MHZ.json
++    c27r5_status: verified
++    roles:
++    - inkling2_mini
++  deepseek-v4.1-flash-mxfp4:
++    display_name: DeepSeek-V4.1-Flash-MXFP4
++    server_mode: deepseek_v4_1_flash_hybrid
++    roofline_tps: 25.617963
++    roofline_source: c26_step35g_lid_recheck_ds41f.json ds41f_lid_nc37_dsp_n4_batch
++      d1k tg (ROCm0+96T hybrid)
++    slots: 4
++    slots_source: C27-r5.serving-config.json servers[deepseek_v4_1_flash_hybrid].optimal.config.multi_slot_np4_profile.n_parallel
++    ceiling_tps: 112.719037
++    peak_single_slot_tps: 25.617963
++    peak_pp_tps: 202.929018
++    ref_prompt_tokens: 1024
++    tpot_floor_ms: 35.486464
++    ttft_floor_ms: 4587.363109
++    manifest_commit: 857d70ad1
++    llama_version: 10855
++    era: E22-cpu-membw-ddr5-5600-20261129
++    source_artifact: repos/epyc-inference-research/data/c26-campaign-20261130/c26_step35g_lid_recheck_ds41f.json;
++      repos/epyc-inference-research/data/c26-campaign-20261130/c26_ds41f_post1129_recheck_59536262b_mmap.json
++    c27r5_status: verified
++    roles:
++    - deepseek_v4_1_flash_hybrid
++    pure_cpu_96t_http_mmap_np16_tps: 84.3
++  elephant-1:
++    display_name: elephant-1
++    server_mode: routing_decider_domain_cpu
++    roofline_tps: 0.829671
++    roofline_source: 1000 / 1205.298 ms p50/ticket on 48T CPU (repos/epyc-inference-research/data/c26-campaign-20261130/elephant1_euler_sweep_summary.json)
++    slots: 1
++    slots_source: C27-r5.serving-config.json servers[routing_decider_domain_cpu] single
++      CPU sidecar instance
++    ceiling_tps: 0.912638
++    peak_single_slot_tps: 0.829671
++    peak_pp_tps: 849.582755
++    ref_prompt_tokens: 1024
++    tpot_floor_ms: 1095.724581
++    ttft_floor_ms: 1095.725031
++    manifest_commit: 857d70ad1
++    llama_version: 10855
++    era: E22-cpu-membw-ddr5-5600-20261129
++    source_artifact: repos/epyc-inference-research/data/c26-campaign-20261130/elephant1_euler_sweep_summary.json
++    c27r5_status: verified
++    roles:
++    - routing_decider_domain
++    - routing_decider_domain_cpu
++    cpu_48t_p50_ms: 1205.297534
++    latency_unit: single_pass_ticket
++  knowline-4b:
++    display_name: KnowLine-4B
++    server_mode: routing_decider_priority_cpu
++    roofline_tps: 1.239975
++    roofline_source: 1000 / 806.468 ms p50/ticket on 48T CPU (repos/epyc-inference-research/data/c26-campaign-20261130/knowline4b_euler_sweep_summary.json)
++    slots: 1
++    slots_source: C27-r5.serving-config.json servers[routing_decider_priority_cpu]
++      single CPU sidecar instance
++    ceiling_tps: 1.363973
++    peak_single_slot_tps: 1.239975
++    peak_pp_tps: 1269.734305
++    ref_prompt_tokens: 1024
++    tpot_floor_ms: 733.152611
++    ttft_floor_ms: 733.152666
++    manifest_commit: 857d70ad1
++    llama_version: 10855
++    era: E22-cpu-membw-ddr5-5600-20261129
++    source_artifact: repos/epyc-inference-research/data/c26-campaign-20261130/knowline4b_euler_sweep_summary.json
++    c27r5_status: verified
++    roles:
++    - routing_decider_priority
++    - routing_decider_priority_cpu
++    cpu_48t_p50_ms: 806.467933
++    latency_unit: single_pass_ticket
+ role_aliases:
+-  architect: [qwen3.8-27b-q8_0, qwen3.8-flash-next-ud-iq4_xs]
++  architect:
++  - qwen3.8-27b-q8_0
++  - qwen3.8-flash-next-ud-iq4_xs
+diff --git a/scripts/autopilot/sync_speed_ceilings.py b/scripts/autopilot/sync_speed_ceilings.py
+new file mode 100644
+index 00000000..834fa17e
+--- /dev/null
++++ b/scripts/autopilot/sync_speed_ceilings.py
+@@ -0,0 +1,1313 @@
++#!/usr/bin/env python3
++"""Synchronize AP-72 speed ceilings & TTFT/TPOT floors from C27-r5 / E22 manifests.
++
++Reads ``C27-r5.serving-config.json`` (or ``--manifest <path>``) plus companion
++provenance receipts and produces/validates ``orchestration/autopilot_speed_ceilings.yaml``
++with:
++
++- Throughput ceilings: ``ceiling_tps = roofline_tps * slots * (1 + margin)``
++- Physical decode latency floors: ``tpot_floor_ms = 1000.0 / (peak_single_slot_tps * (1 + margin))``
++- Physical prefill latency floors: ``ttft_floor_ms = 1000.0 * ref_prompt_tokens / (peak_pp_tps * (1 + margin))``
++- Provenance per entry: ``manifest_commit``, ``llama_version``, ``era``, ``source_artifact``
++
++Preserves ``bound_enabled_default: false`` unchanged. Supports ``--check``
++(read-only drift detection), ``--dry-run``, and ``--write`` modes, as well as
++``additive`` (keeps ``models.*.roofline_tps``/``ceiling_tps`` compatible with
++``stack_priors.yaml``-pinned unit tests while adding ``ttft_floor_ms`` /
++``tpot_floor_ms`` / ``c27r5_*`` and full 8-model ``c27r5_models``) and ``full``
++(writes all 8 active C27-r5/E22 models directly into ``models``).
++"""
++
++from __future__ import annotations
++
++import argparse
++from collections.abc import Mapping, Sequence
++from dataclasses import dataclass
++import json
++import math
++from pathlib import Path
++import re
++import sys
++from typing import Any
++
++import yaml
++
++DEFAULT_MANIFEST_PATH = Path(
++    "/workspace/docs/reference/kernel-manifests/serving-configs/C27-r5.serving-config.json"
++)
++DEFAULT_OUTPUT_PATH = (
++    Path(__file__).resolve().parents[2] / "orchestration" / "autopilot_speed_ceilings.yaml"
++)
++DEFAULT_DESCRIPTORS_PATH = (
++    Path(__file__).resolve().parents[2] / "orchestration" / "model_descriptors.yaml"
++)
++DEFAULT_WORKSPACE_ROOT = Path("/workspace")
++DEFAULT_MARGIN = 0.10
++DEFAULT_REF_PROMPT_TOKENS = 1024
++FLOAT_DECIMALS = 6
++
++CANONICAL_ACTIVE_MODELS: tuple[str, ...] = (
++    "qwen3.8-27b-q8_0",
++    "qwen3.6-35b-a3b-mtp-q8_0",
++    "qwen3.8-flash-next-ud-iq4_xs",
++    "qwen3-vl-30b-a3b-q4_k_m",
++    "inkling-2-mini-gsq-rco-iq3_s",
++    "deepseek-v4.1-flash-mxfp4",
++    "elephant-1",
++    "knowline-4b",
++)
++
++# Maps serving-config model names / server_modes to canonical model_id + metadata.
++_SERVER_MODEL_SPECS: dict[str, dict[str, Any]] = {
++    "qwen3.8-27b-q8_0": {
++        "model_id": "qwen3.8-27b-q8_0",
++        "display_name": "Qwen3.8-27B-Q8_0",
++        "server_mode": "architect_critic",
++        "roles": ["architect_critic", "coder_escalation", "ingest_long_context"],
++        "default_slots": 4,
++    },
++    "qwen3.6-35b-a3b-mtp-q8_0": {
++        "model_id": "qwen3.6-35b-a3b-mtp-q8_0",
++        "display_name": "Qwen3.6-35B-A3B-MTP-Q8_0",
++        "server_mode": "coder_moe_35b_a3b",
++        "roles": [
++            "frontdoor",
++            "worker",
++            "worker_general",
++            "worker_explore",
++            "worker_math",
++            "worker_summarize",
++            "toolrunner",
++        ],
++        "default_slots": 4,
++    },
++    "qwen3.8-flash-next-ud-iq4_xs": {
++        "model_id": "qwen3.8-flash-next-ud-iq4_xs",
++        "display_name": "Qwen3.8-Flash-Next-UD-IQ4_XS",
++        "server_mode": "architect_general_hybrid",
++        "roles": ["architect_general"],
++        "default_slots": 1,
++    },
++    "qwen3-vl-30b-a3b-q4_k_m": {
++        "model_id": "qwen3-vl-30b-a3b-q4_k_m",
++        "display_name": "Qwen3-VL-30B-A3B-Q4_K_M",
++        "server_mode": "worker_vision",
++        "roles": ["vision_escalation", "worker_vision"],
++        "default_slots": 1,
++    },
++    "inkling-2-mini-gsq-rco-iq3_s": {
++        "model_id": "inkling-2-mini-gsq-rco-iq3_s",
++        "display_name": "Inkling-2-Mini-GSQ-RCO-IQ3_S",
++        "server_mode": "inkling2_mini",
++        "roles": ["inkling2_mini"],
++        "default_slots": 4,
++    },
++    "deepseek-v4.1-flash-mxfp4": {
++        "model_id": "deepseek-v4.1-flash-mxfp4",
++        "display_name": "DeepSeek-V4.1-Flash-MXFP4",
++        "server_mode": "deepseek_v4_1_flash_hybrid",
++        "roles": ["deepseek_v4_1_flash_hybrid"],
++        "default_slots": 4,
++    },
++    "elephant-1": {
++        "model_id": "elephant-1",
++        "display_name": "elephant-1",
++        "server_mode": "routing_decider_domain_cpu",
++        "roles": ["routing_decider_domain", "routing_decider_domain_cpu"],
++        "default_slots": 1,
++    },
++    "knowline-4b": {
++        "model_id": "knowline-4b",
++        "display_name": "KnowLine-4B",
++        "server_mode": "routing_decider_priority_cpu",
++        "roles": ["routing_decider_priority", "routing_decider_priority_cpu"],
++        "default_slots": 1,
++    },
++}
++
++_ALIASES_TO_MODEL_ID: dict[str, str] = {
++    "qwen3.8-27b-q8_0": "qwen3.8-27b-q8_0",
++    "architect_critic": "qwen3.8-27b-q8_0",
++    "qwen3.6-35b-a3b-mtp-q8_0": "qwen3.6-35b-a3b-mtp-q8_0",
++    "coder_moe_35b_a3b": "qwen3.6-35b-a3b-mtp-q8_0",
++    "qwen3.8-flash-next-ud-iq4_xs": "qwen3.8-flash-next-ud-iq4_xs",
++    "architect_general_hybrid": "qwen3.8-flash-next-ud-iq4_xs",
++    "qwen3-vl-30b-a3b-q4_k_m": "qwen3-vl-30b-a3b-q4_k_m",
++    "qwen3-vl-30b-a3b-instruct": "qwen3-vl-30b-a3b-q4_k_m",
++    "worker_vision": "qwen3-vl-30b-a3b-q4_k_m",
++    "vision_escalation": "qwen3-vl-30b-a3b-q4_k_m",
++    "inkling-2-mini-gsq-rco-iq3_s": "inkling-2-mini-gsq-rco-iq3_s",
++    "inkling2_mini": "inkling-2-mini-gsq-rco-iq3_s",
++    "deepseek-v4.1-flash-mxfp4": "deepseek-v4.1-flash-mxfp4",
++    "deepseek_v4_1_flash_hybrid": "deepseek-v4.1-flash-mxfp4",
++    "elephant-1": "elephant-1",
++    "elephant-1.q8_0.gguf": "elephant-1",
++    "routing_decider_domain_cpu": "elephant-1",
++    "knowline-4b": "knowline-4b",
++    "knowline-4b-gen5.5": "knowline-4b",
++    "knowline-4b-gen5.5.q8_0.gguf": "knowline-4b",
++    "routing_decider_priority_cpu": "knowline-4b",
++}
++
++_HEADER_COMMENT = """# AP-72 (S3-AP-10): per-model physical speed ceilings & TTFT/TPOT floors.
++#
++# Formulas:
++#     ceiling_tps   = roofline_tps * slots * (1 + margin)
++#     tpot_floor_ms = 1000.0 / (peak_single_slot_tps * (1 + margin))
++#     ttft_floor_ms = 1000.0 * ref_prompt_tokens / (peak_pp_tps * (1 + margin))
++#
++# THE BOUND IS OFF (bound_enabled_default: false). Managed by:
++#     python3 scripts/autopilot/sync_speed_ceilings.py --write
++#
++# Unknown model -> NO bound (fail-open), logged. Never a guessed number.
++"""
++
++
++class MissingModelError(ValueError):
++    """Raised when one or more required active models are missing from manifest inputs."""
++
++
++class ManifestValidationError(ValueError):
++    """Raised when the serving-config manifest is missing required fields or invalid."""
++
++
++@dataclass(frozen=True)
++class ExtractedModelMetrics:
++    """Measured C27-r5 / E22 metrics extracted for one model."""
++
++    model_id: str
++    display_name: str
++    server_mode: str
++    roles: tuple[str, ...]
++    roofline_tps: float
++    slots: int
++    peak_single_slot_tps: float
++    peak_pp_tps: float
++    roofline_source: str
++    slots_source: str
++    source_artifact: str
++    c27r5_status: str = "verified"
++    extra: Mapping[str, Any] | None = None
++
++
++def _round_float(val: float, decimals: int = FLOAT_DECIMALS) -> float:
++    if not math.isfinite(val) or val <= 0.0:
++        raise ValueError(f"Expected positive finite float, got {val!r}")
++    return round(float(val), decimals)
++
++
++def compute_ceiling_tps(
++    roofline_tps: float, slots: int, margin: float = DEFAULT_MARGIN
++) -> float:
++    """Compute physical aggregate throughput ceiling (tok/s)."""
++    if slots < 1:
++        raise ValueError(f"slots must be >= 1, got {slots}")
++    if not math.isfinite(margin) or margin < 0.0:
++        raise ValueError(f"margin must be finite >= 0, got {margin}")
++    r = _round_float(roofline_tps)
++    return _round_float(r * int(slots) * (1.0 + float(margin)))
++
++
++def compute_tpot_floor_ms(
++    peak_single_slot_tps: float, margin: float = DEFAULT_MARGIN
++) -> float:
++    """Compute AP-72 physical TPOT lower bound (ms/token)."""
++    if not math.isfinite(margin) or margin < 0.0:
++        raise ValueError(f"margin must be finite >= 0, got {margin}")
++    p = _round_float(peak_single_slot_tps)
++    return _round_float(1000.0 / (p * (1.0 + float(margin))))
++
++
++def compute_ttft_floor_ms(
++    peak_pp_tps: float,
++    ref_prompt_tokens: int = DEFAULT_REF_PROMPT_TOKENS,
++    margin: float = DEFAULT_MARGIN,
++) -> float:
++    """Compute AP-72 physical TTFT lower bound (ms) for ``ref_prompt_tokens``."""
++    if ref_prompt_tokens < 1:
++        raise ValueError(f"ref_prompt_tokens must be >= 1, got {ref_prompt_tokens}")
++    if not math.isfinite(margin) or margin < 0.0:
++        raise ValueError(f"margin must be finite >= 0, got {margin}")
++    pp = _round_float(peak_pp_tps)
++    return _round_float(1000.0 * int(ref_prompt_tokens) / (pp * (1.0 + float(margin))))
++
++
++def _safe_load_json(path: Path) -> dict[str, Any] | None:
++    if not path.is_file():
++        return None
++    try:
++        data = json.loads(path.read_text(encoding="utf-8"))
++    except Exception:
++        return None
++    return data if isinstance(data, dict) else None
++
++
++def _safe_load_yaml(path: Path) -> dict[str, Any] | None:
++    if not path.is_file():
++        return None
++    try:
++        data = yaml.safe_load(path.read_text(encoding="utf-8"))
++    except Exception:
++        return None
++    return data if isinstance(data, dict) else None
++
++
++def _resolve_model_id(raw_name: str | None, server_mode: str | None = None) -> str | None:
++    for candidate in (raw_name, server_mode):
++        if not candidate:
++            continue
++        norm = str(candidate).strip().lower()
++        if norm in _ALIASES_TO_MODEL_ID:
++            return _ALIASES_TO_MODEL_ID[norm]
++    return None
++
++
++def _load_provenance_json(
++    provenance: Mapping[str, Any],
++    key: str,
++    workspace_root: Path | None,
++) -> tuple[dict[str, Any] | None, str | None]:
++    rel = provenance.get(key)
++    if not isinstance(rel, str) or not rel.strip():
++        return None, None
++    rel_clean = rel.strip()
++    if workspace_root is None:
++        return None, rel_clean
++    p = Path(rel_clean)
++    if not p.is_absolute():
++        p = workspace_root / rel_clean
++    return _safe_load_json(p), rel_clean
++
++
++def _regex_first_float(text: str, pattern: str) -> float | None:
++    m = re.search(pattern, text)
++    if not m:
++        return None
++    try:
++        return float(m.group(1))
++    except (TypeError, ValueError):
++        return None
++
++
++def _evidence_by_id(server: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
++    out: dict[str, Mapping[str, Any]] = {}
++    for item in server.get("evidence") or ():
++        if isinstance(item, Mapping) and item.get("id"):
++            out[str(item["id"])] = item
++    return out
++
++
++def _extract_from_ap72_override(
++    model_id: str,
++    spec: Mapping[str, Any],
++    server: Mapping[str, Any],
++    ref_prompt_tokens: int,
++) -> ExtractedModelMetrics | None:
++    block = server.get("ap72_metrics")
++    if not isinstance(block, Mapping):
++        return None
++    try:
++        roofline = float(block["roofline_tps"])
++        slots = int(block.get("slots", spec["default_slots"]))
++        peak_single = float(block.get("peak_single_slot_tps", roofline))
++        peak_pp = float(block["peak_pp_tps"])
++    except (KeyError, TypeError, ValueError) as exc:
++        raise ManifestValidationError(
++            f"Invalid ap72_metrics on server {model_id!r}: {exc}"
++        ) from exc
++    return ExtractedModelMetrics(
++        model_id=model_id,
++        display_name=str(server.get("model") or spec["display_name"]),
++        server_mode=str(server.get("server_mode") or spec["server_mode"]),
++        roles=tuple(block.get("roles") or spec["roles"]),
++        roofline_tps=_round_float(roofline),
++        slots=slots,
++        peak_single_slot_tps=_round_float(peak_single),
++        peak_pp_tps=_round_float(peak_pp),
++        roofline_source=str(block.get("roofline_source") or "manifest.ap72_metrics"),
++        slots_source=str(block.get("slots_source") or "manifest.ap72_metrics"),
++        source_artifact=str(block.get("source_artifact") or "manifest.ap72_metrics"),
++        c27r5_status=str(block.get("c27r5_status") or "verified"),
++    )
++
++
++def _extract_server_metrics(
++    server: Mapping[str, Any],
++    *,
++    workspace_root: Path | None,
++    ref_prompt_tokens: int,
++) -> ExtractedModelMetrics | None:
++    model_id = _resolve_model_id(server.get("model"), server.get("server_mode"))
++    if model_id is None or model_id not in _SERVER_MODEL_SPECS:
++        return None
++    spec = _SERVER_MODEL_SPECS[model_id]
++
++    override = _extract_from_ap72_override(model_id, spec, server, ref_prompt_tokens)
++    if override is not None:
++        return override
++
++    opt = server.get("optimal") or {}
++    cfg = opt.get("config") or {}
++    prov = opt.get("provenance") or {}
++    ev_map = _evidence_by_id(server)
++    verdict = str(prov.get("verdict") or "")
++
++    if model_id == "qwen3.8-27b-q8_0":
++        slots = int(cfg.get("n_parallel") or spec["default_slots"])
++        gate_json, gate_rel = _load_provenance_json(
++            prov, "c27r5_champion_gate_json", workspace_root
++        )
++        peak_json, peak_rel = _load_provenance_json(
++            prov, "c27_21knob_peak_json", workspace_root
++        )
++        roofline = None
++        if gate_json:
++            roofline = (
++                gate_json.get("stage3_27b_served", {})
++                .get("np1_df2", {})
++                .get("med_tg_tps")
++            )
++        if roofline is None:
++            ev_gate = ev_map.get("c27r5-27b-served-gate-and-matrix", {})
++            roofline = _regex_first_float(str(ev_gate.get("gate_np1_df2", "")), r"([0-9.]+)\s*med")
++        if roofline is None:
++            roofline = _regex_first_float(verdict, r"np=1\s+([0-9.]+)/")
++
++        peak_single = None
++        if peak_json:
++            peak_single = (
++                peak_json.get("arms", {})
++                .get("roofline_8562925c4_np1_kvq8", {})
++                .get("peak_tg_ts")
++            )
++        if peak_single is None:
++            ev_peak = ev_map.get("c27-21knob-peak-mi210", {})
++            peak_single = _regex_first_float(
++                str(ev_peak.get("np1_roofline_8562925c4_kvq8", "")), r"/\s*([0-9.]+)\s*peak"
++            )
++        if peak_single is None:
++            peak_single = _regex_first_float(verdict, r"np=1\s+[0-9.]+/([0-9.]+)") or roofline
++
++        peak_pp = None
++        if gate_json:
++            peak_pp = (
++                gate_json.get("stage5_abba_nonregression", {})
++                .get("q27b_q8_c27r4_vs_c27r5", {})
++                .get("arms", {})
++                .get("r5_b1", {})
++                .get("pp512")
++            )
++        if peak_pp is None:
++            ev_m1 = ev_map.get("c27r5-q8-hybrid-m1-mf6", {})
++            peak_pp = _regex_first_float(
++                str(ev_m1.get("c27r5_hybrid_m1_before_mf_1", "")), r"pp16\s+([0-9.]+)"
++            )
++        if peak_pp is None:
++            peak_pp = _regex_first_float(verdict, r"pp16\s+([0-9.]+)")
++
++        artifacts = "; ".join(p for p in (gate_rel, peak_rel) if p) or "C27-r5.serving-config.json"
++        if roofline is None or peak_single is None or peak_pp is None:
++            raise ManifestValidationError(
++                f"Cannot extract C27-r5 metrics for {model_id!r} from manifest"
++            )
++        return ExtractedModelMetrics(
++            model_id=model_id,
++            display_name=str(server.get("model") or spec["display_name"]),
++            server_mode=str(server.get("server_mode") or spec["server_mode"]),
++            roles=tuple(spec["roles"]),
++            roofline_tps=_round_float(float(roofline)),
++            slots=slots,
++            peak_single_slot_tps=_round_float(float(peak_single)),
++            peak_pp_tps=_round_float(float(peak_pp)),
++            roofline_source="C27-R5-MI210-CHAMPION-GATE.json stage3_27b_served.np1_df2.med_tg_tps (ROCm0 MI210 DFlash2)",
++            slots_source="C27-r5.serving-config.json servers[architect_critic].optimal.config.n_parallel",
++            source_artifact=artifacts,
++        )
++
++    if model_id == "qwen3.6-35b-a3b-mtp-q8_0":
++        slots = spec["default_slots"]
++        recal_json, recal_rel = _load_provenance_json(
++            prov, "cpu_specdec_recal_json", workspace_root
++        )
++        mi210_json, mi210_rel = _load_provenance_json(
++            prov, "mi210_mmid_compact_json", workspace_root
++        )
++        roofline = None
++        cpu_d5_med = None
++        cpu_peak_pp = None
++        if recal_json:
++            grid = (
++                recal_json.get("roles", {})
++                .get("frontdoor_35b_a3b_q8_0", {})
++                .get("d1k_grid", [])
++            )
++            for item in grid:
++                if item.get("label") == "mtp_D3_p00":
++                    roofline = item.get("med_tg_tps")
++                if item.get("label") == "mtp_D5_p85":
++                    cpu_d5_med = item.get("med_tg_tps")
++                    runs = item.get("runs") or []
++                    if runs:
++                        cpu_peak_pp = max(float(r["pp_tps"]) for r in runs if "pp_tps" in r)
++        if roofline is None:
++            ev_cpu = ev_map.get("a3b-e22-cpu48t-specdec-recal", {})
++            roofline = _regex_first_float(str(ev_cpu.get("mtp_d3_p00_d1k", "")), r"([0-9.]+)\s*med")
++        if roofline is None:
++            roofline = _regex_first_float(verdict, r"D=3[^:]*:\s*([0-9.]+)\s*med")
++        if cpu_d5_med is None:
++            ev_cpu = ev_map.get("a3b-e22-cpu48t-specdec-recal", {})
++            cpu_d5_med = _regex_first_float(str(ev_cpu.get("mtp_d5_p85_d1k", "")), r"([0-9.]+)\s*med")
++
++        peak_single = None
++        peak_pp = None
++        if mi210_json:
++            peak_single = (
++                mi210_json.get("a3b_mtp_summary", {})
++                .get("d1k", {})
++                .get("compact0_mean_tg")
++            )
++            legs = [
++                float(leg["pp_tps"])
++                for leg in (mi210_json.get("a3b_legs") or [])
++                if leg.get("compact") == 0 and leg.get("pp_tps") is not None
++            ]
++            if legs:
++                peak_pp = max(legs)
++        if peak_single is None:
++            ev_mi = ev_map.get("a3b-mi210-mmid-compact-off", {})
++            vals = ev_mi.get("compact0_d1k_d8k_tg")
++            if isinstance(vals, Sequence) and vals:
++                peak_single = float(vals[0])
++            else:
++                peak_single = _regex_first_float(verdict, r"MI210 MTP\s+([0-9.]+)")
++        if peak_pp is None:
++            peak_pp = cpu_peak_pp
++        if peak_pp is None:
++            ev_cpu = ev_map.get("a3b-e22-cpu48t-specdec-recal", {})
++            peak_pp = _regex_first_float(str(ev_cpu.get("mtp_d5_p85_d1k", "")), r"pp\s+([0-9.]+)")
++
++        artifacts = "; ".join(p for p in (recal_rel, mi210_rel) if p) or "C27-r5.serving-config.json"
++        if roofline is None or peak_single is None or peak_pp is None:
++            raise ManifestValidationError(
++                f"Cannot extract C27-r5/E22 metrics for {model_id!r} from manifest"
++            )
++        extra_a3b: dict[str, Any] = {"mi210_mtp_d1k_tps": _round_float(float(peak_single))}
++        if cpu_d5_med is not None:
++            extra_a3b["cpu_e22_48t_mtp_d5_med_tps"] = _round_float(float(cpu_d5_med))
++        return ExtractedModelMetrics(
++            model_id=model_id,
++            display_name=str(server.get("model") or spec["display_name"]),
++            server_mode=str(server.get("server_mode") or spec["server_mode"]),
++            roles=tuple(spec["roles"]),
++            roofline_tps=_round_float(float(roofline)),
++            slots=slots,
++            peak_single_slot_tps=_round_float(float(peak_single)),
++            peak_pp_tps=_round_float(float(peak_pp)),
++            roofline_source="POST1129-CPU-SPECDEC-RECAL-48T-NODES23.json mtp_D3_p00 (E22 48T CPU)",
++            slots_source="C27-r5.serving-config.json servers[coder_moe_35b_a3b].recommended_topology (4x24T quarters)",
++            source_artifact=artifacts,
++            extra=extra_a3b,
++        )
++
++    if model_id == "qwen3.8-flash-next-ud-iq4_xs":
++        slots = spec["default_slots"]
++        longctx_json, longctx_rel = _load_provenance_json(
++            prov, "hybrid_longctx_d32k_json", workspace_root
++        )
++        gate_json, gate_rel = _load_provenance_json(
++            prov, "c27r5_champion_gate_json", workspace_root
++        )
++        roofline = None
++        peak_pp = None
++        if longctx_json:
++            roofline = longctx_json.get("mtp_d3_depths", {}).get("d1k", {}).get("tg_tps")
++            depths = longctx_json.get("depths") or {}
++            pp_candidates = [
++                float(d["pp_tps"]) for d in depths.values() if isinstance(d, Mapping) and "pp_tps" in d
++            ]
++            if pp_candidates:
++                peak_pp = max(pp_candidates)
++        if roofline is None:
++            ev_lc = ev_map.get("q38fn-hybrid-mi210-longctx-d32k", {})
++            roofline = _regex_first_float(str(ev_lc.get("mtp_d1k", "")), r"([0-9.]+)\s*t/s")
++        if roofline is None and gate_json:
++            roofline = (
++                gate_json.get("stage6_q38fn_hybrid_c27r5", {})
++                .get("mtp", {})
++                .get("d1k", {})
++                .get("tg_tps")
++            )
++        if roofline is None:
++            roofline = _regex_first_float(verdict, r"MTP d1k\s+([0-9.]+)")
++
++        if peak_pp is None:
++            ev_lc = ev_map.get("q38fn-hybrid-mi210-longctx-d32k", {})
++            peak_pp = _regex_first_float(str(ev_lc.get("mtp_d8k", "")), r"pp\s+([0-9.]+)")
++        if peak_pp is None and gate_json:
++            mtp_stage = gate_json.get("stage6_q38fn_hybrid_c27r5", {}).get("mtp", {})
++            pp_vals = [float(v["pp_tps"]) for v in mtp_stage.values() if isinstance(v, Mapping) and "pp_tps" in v]
++            if pp_vals:
++                peak_pp = max(pp_vals)
++        if peak_pp is None:
++            ev_c27r5 = ev_map.get("q38fn-hybrid-c27r5-d45k", {})
++            peak_pp = _regex_first_float(str(ev_c27r5.get("mtp_d16k", "")), r"pp\s+([0-9.]+)")
++
++        artifacts = "; ".join(p for p in (gate_rel, longctx_rel) if p) or "C27-r5.serving-config.json"
++        if roofline is None or peak_pp is None:
++            raise ManifestValidationError(
++                f"Cannot extract C27-r5/E22 metrics for {model_id!r} from manifest"
++            )
++        extra_q38: dict[str, Any] = {}
++        if gate_json:
++            c27r5_d1k = (
++                gate_json.get("stage6_q38fn_hybrid_c27r5", {})
++                .get("mtp", {})
++                .get("d1k", {})
++                .get("tg_tps")
++            )
++            if c27r5_d1k is not None:
++                extra_q38["c27r5_d1k_60kctx_tps"] = _round_float(float(c27r5_d1k))
++        conc_json, _ = _load_provenance_json(
++            prov, "hybrid_concurrent_np2_np4_json", workspace_root
++        )
++        if conc_json:
++            np4_sum = (
++                conc_json.get("results", {})
++                .get("np4", {})
++                .get("depths", {})
++                .get("d1k", {})
++                .get("sum_slot_tg_tps")
++            )
++            if np4_sum is not None:
++                extra_q38["c27r4_np4_sum_slot_d1k_tps"] = _round_float(float(np4_sum))
++        return ExtractedModelMetrics(
++            model_id=model_id,
++            display_name=str(server.get("model") or spec["display_name"]),
++            server_mode=str(server.get("server_mode") or spec["server_mode"]),
++            roles=tuple(spec["roles"]),
++            roofline_tps=_round_float(float(roofline)),
++            slots=slots,
++            peak_single_slot_tps=_round_float(float(roofline)),
++            peak_pp_tps=_round_float(float(peak_pp)),
++            roofline_source="Q38FN-HYBRID-MI210-LONGCTX-D32K.json mtp_d3_depths.d1k.tg_tps (ROCm0+16T hybrid)",
++            slots_source="C27-r5.serving-config.json servers[architect_general_hybrid] single served port :8074",
++            source_artifact=artifacts,
++            extra=extra_q38 or None,
++        )
++
++    if model_id == "inkling-2-mini-gsq-rco-iq3_s":
++        slots = spec["default_slots"]
++        gate_json, gate_rel = _load_provenance_json(
++            prov, "c27r5_champion_gate_json", workspace_root
++        )
++        sust_json, sust_rel = _load_provenance_json(
++            prov, "v3_sustained_1700mhz_json", workspace_root
++        )
++        roofline = None
++        if gate_json:
++            roofline = (
++                gate_json.get("stage4_ink2_served", {})
++                .get("np1_dspark", {})
++                .get("med_tg_tps")
++            )
++        if roofline is None:
++            ev_g = ev_map.get("ink2-mi210-c27r5-gate-and-serving-matrix", {})
++            roofline = _regex_first_float(str(ev_g.get("gate_np1_dspark", "")), r"([0-9.]+)\s*med")
++        if roofline is None:
++            roofline = _regex_first_float(verdict, r"np=1\s+([0-9.]+)/")
++
++        peak_single = None
++        if sust_json:
++            peak_single = (
++                sust_json.get("arms", {})
++                .get("np1_dspark_n7_warm", {})
++                .get("peak_tg_ts")
++            )
++        if peak_single is None:
++            ev_s = ev_map.get("ink2-mi210-v3-sustained-1700mhz", {})
++            peak_single = _regex_first_float(str(ev_s.get("np1_dspark_n7_warm", "")), r"/\s*([0-9.]+)\s*peak")
++        if peak_single is None:
++            peak_single = _regex_first_float(verdict, r"np=1\s+[0-9.]+/([0-9.]+)") or roofline
++
++        peak_pp = None
++        if gate_json:
++            peak_pp = (
++                gate_json.get("stage5_abba_nonregression", {})
++                .get("ink2_iq3s_c27r4_vs_c27r5", {})
++                .get("arms", {})
++                .get("r5_b1", {})
++                .get("pp512")
++            )
++        if peak_pp is None:
++            ev_cpu = ev_map.get("ink2-cpu-24t-baseline", {})
++            vals = ev_cpu.get("bench_24t_tg128_pp512")
++            if isinstance(vals, Sequence) and len(vals) >= 2:
++                peak_pp = float(vals[1])
++
++        artifacts = "; ".join(p for p in (gate_rel, sust_rel) if p) or "C27-r5.serving-config.json"
++        if roofline is None or peak_single is None or peak_pp is None:
++            raise ManifestValidationError(
++                f"Cannot extract C27-r5 metrics for {model_id!r} from manifest"
++            )
++        return ExtractedModelMetrics(
++            model_id=model_id,
++            display_name=str(server.get("model") or spec["display_name"]),
++            server_mode=str(server.get("server_mode") or spec["server_mode"]),
++            roles=tuple(spec["roles"]),
++            roofline_tps=_round_float(float(roofline)),
++            slots=slots,
++            peak_single_slot_tps=_round_float(float(peak_single)),
++            peak_pp_tps=_round_float(float(peak_pp)),
++            roofline_source="C27-R5-MI210-CHAMPION-GATE.json stage4_ink2_served.np1_dspark.med_tg_tps (ROCm0 MI210 DSpark)",
++            slots_source="C27-r5.serving-config.json servers[inkling2_mini] 4-slot DSpark serving tier",
++            source_artifact=artifacts,
++        )
++
++    if model_id == "deepseek-v4.1-flash-mxfp4":
++        slots = int(
++            (cfg.get("multi_slot_np4_profile") or {}).get("n_parallel")
++            or spec["default_slots"]
++        )
++        res_json, res_rel = _load_provenance_json(prov, "result_json", workspace_root)
++        mmap_json, mmap_rel = _load_provenance_json(
++            prov, "pure_cpu_server_mmap_json", workspace_root
++        )
++        roofline = None
++        peak_pp = None
++        if res_json:
++            for arm in res_json.get("ds41f") or []:
++                if isinstance(arm, Mapping) and arm.get("arm") == "ds41f_lid_nc37_dsp_n4_batch":
++                    d1k = (arm.get("depths") or {}).get("d1k") or {}
++                    roofline = d1k.get("tg")
++                    if d1k.get("pp") is not None:
++                        peak_pp = float(d1k["pp"])
++        if roofline is None:
++            roofline = _regex_first_float(verdict, r"hybrid n=1:\s*([0-9.]+)")
++
++        if mmap_json:
++            np1_slots = (
++                mmap_json.get("arm", {})
++                .get("runs", {})
++                .get("np1", {})
++                .get("slots", [])
++            )
++            if np1_slots and isinstance(np1_slots[0], Mapping) and "pp" in np1_slots[0]:
++                peak_pp = max(float(peak_pp or 0.0), float(np1_slots[0]["pp"]))
++        if peak_pp is None:
++            # Fallback to hybrid d1k pp if pure-CPU mmap receipt is absent
++            peak_pp = _regex_first_float(verdict, r"pp\s*([0-9.]+)") or roofline
++
++        artifacts = "; ".join(p for p in (res_rel, mmap_rel) if p) or "C27-r5.serving-config.json"
++        if roofline is None or peak_pp is None:
++            raise ManifestValidationError(
++                f"Cannot extract C27-r5 metrics for {model_id!r} from manifest"
++            )
++        extra_ds: dict[str, Any] = {}
++        if mmap_json:
++            steady_np16 = (
++                mmap_json.get("arm", {})
++                .get("runs", {})
++                .get("np16", {})
++                .get("steady_tps")
++            )
++            if steady_np16 is not None:
++                extra_ds["pure_cpu_96t_http_mmap_np16_tps"] = _round_float(float(steady_np16))
++        return ExtractedModelMetrics(
++            model_id=model_id,
++            display_name=str(server.get("model") or spec["display_name"]),
++            server_mode=str(server.get("server_mode") or spec["server_mode"]),
++            roles=tuple(spec["roles"]),
++            roofline_tps=_round_float(float(roofline)),
++            slots=slots,
++            peak_single_slot_tps=_round_float(float(roofline)),
++            peak_pp_tps=_round_float(float(peak_pp)),
++            roofline_source="c26_step35g_lid_recheck_ds41f.json ds41f_lid_nc37_dsp_n4_batch d1k tg (ROCm0+96T hybrid)",
++            slots_source="C27-r5.serving-config.json servers[deepseek_v4_1_flash_hybrid].optimal.config.multi_slot_np4_profile.n_parallel",
++            source_artifact=artifacts,
++            extra=extra_ds or None,
++        )
++
++    if model_id in ("elephant-1", "knowline-4b"):
++        slots = spec["default_slots"]
++        res_json, res_rel = _load_provenance_json(prov, "result_json", workspace_root)
++        p50_ms = None
++        if res_json:
++            cpu_hosts = res_json.get("stage3_cpu_hosting") or []
++            for item in cpu_hosts:
++                if isinstance(item, Mapping) and "cpu48" in str(item.get("tag", "")):
++                    p50_ms = item.get("p50_ms")
++                    break
++            if p50_ms is None and cpu_hosts and isinstance(cpu_hosts[0], Mapping):
++                p50_ms = cpu_hosts[0].get("p50_ms")
++        if p50_ms is None:
++            p50_ms = _regex_first_float(verdict, r"([0-9.]+)\s*ms\s*p50/ticket")
++        if p50_ms is None or float(p50_ms) <= 0.0:
++            raise ManifestValidationError(
++                f"Cannot extract p50_ms ticket latency for {model_id!r} from manifest"
++            )
++        p50_f = float(p50_ms)
++        roofline = _round_float(1000.0 / p50_f)
++        # Single-pass non-autoregressive routing sidecar: ticket forward+loop IS prefill latency.
++        peak_pp = _round_float(1000.0 * ref_prompt_tokens / p50_f)
++        artifacts = res_rel or "C27-r5.serving-config.json"
++        return ExtractedModelMetrics(
++            model_id=model_id,
++            display_name=spec["display_name"],
++            server_mode=str(server.get("server_mode") or spec["server_mode"]),
++            roles=tuple(spec["roles"]),
++            roofline_tps=roofline,
++            slots=slots,
++            peak_single_slot_tps=roofline,
++            peak_pp_tps=peak_pp,
++            roofline_source=f"1000 / {p50_f:.3f} ms p50/ticket on 48T CPU ({artifacts})",
++            slots_source=f"C27-r5.serving-config.json servers[{spec['server_mode']}] single CPU sidecar instance",
++            source_artifact=artifacts,
++            extra={"cpu_48t_p50_ms": _round_float(p50_f), "latency_unit": "single_pass_ticket"},
++        )
++
++    return None
++
++
++def _extract_vl_fallback(
++    descriptors_path: Path | None,
++    workspace_root: Path | None,
++) -> ExtractedModelMetrics | None:
++    """Resolve Qwen3-VL-30B-A3B-Q4_K_M from model_descriptors.yaml + C27-R5 CPU24T receipt."""
++    desc = _safe_load_yaml(descriptors_path) if descriptors_path else None
++    roofline = None
++    peak_pp = None
++    roles: list[str] = ["vision_escalation", "worker_vision"]
++    if desc and isinstance(desc.get("models"), list):
++        for entry in desc["models"]:
++            if isinstance(entry, Mapping) and entry.get("model_id") == "qwen3-vl-30b-a3b-q4_k_m":
++                speed = entry.get("speed") or {}
++                roofline = speed.get("optimized_tps") or speed.get("solo_96t_tps")
++                for meas in (entry.get("quality") or {}).get("measured") or []:
++                    val = meas.get("value") if isinstance(meas, Mapping) else None
++                    if isinstance(val, Mapping) and val.get("prefill_tps") is not None:
++                        peak_pp = val.get("prefill_tps")
++                        break
++                rb = entry.get("role_bindings") or {}
++                if isinstance(rb.get("roles"), list) and rb["roles"]:
++                    roles = [str(r) for r in rb["roles"]]
++                break
++
++    cpu24t_rel = "repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-CPU24T-E22-SERVED-NODE1.json"
++    cpu24t_tg = None
++    cpu24t_pp = None
++    if workspace_root is not None:
++        cpu24t = _safe_load_json(workspace_root / cpu24t_rel)
++        if cpu24t:
++            vl_d1k = (
++                cpu24t.get("models", {})
++                .get("worker_vl_30b_a3b_q4km", {})
++                .get("plain", {})
++                .get("d1k", {})
++            )
++            cpu24t_tg = vl_d1k.get("med_tg_tps")
++            cpu24t_pp = vl_d1k.get("med_pp_tps")
++
++    if roofline is None:
++        if cpu24t_tg is None:
++            return None
++        roofline = cpu24t_tg
++    if peak_pp is None:
++        peak_pp = cpu24t_pp
++    if peak_pp is None:
++        return None
++
++    extra: dict[str, Any] = {}
++    if cpu24t_tg is not None:
++        extra["c27r5_cpu24t_e22_tg_tps"] = _round_float(float(cpu24t_tg))
++    if cpu24t_pp is not None:
++        extra["c27r5_cpu24t_e22_pp_tps"] = _round_float(float(cpu24t_pp))
++
++    return ExtractedModelMetrics(
++        model_id="qwen3-vl-30b-a3b-q4_k_m",
++        display_name="Qwen3-VL-30B-A3B-Q4_K_M",
++        server_mode="worker_vision",
++        roles=tuple(roles),
++        roofline_tps=_round_float(float(roofline)),
++        slots=1,
++        peak_single_slot_tps=_round_float(float(roofline)),
++        peak_pp_tps=_round_float(float(peak_pp)),
++        roofline_source="model_descriptors.yaml qwen3-vl-30b-a3b-q4_k_m MI210 (2026-07-31 carried; CPU24T C27-r5 verified)",
++        slots_source="orchestration/derived/stack_priors.yaml roles.vision_escalation.serving.slots",
++        source_artifact=f"orchestration/model_descriptors.yaml; {cpu24t_rel}",
++        c27r5_status="mi210_carried_from_v8_cpu24t_verified_c27r5",
++        extra=extra or None,
++    )
++
++
++def extract_all_models(
++    manifest: Mapping[str, Any],
++    *,
++    workspace_root: Path | None = DEFAULT_WORKSPACE_ROOT,
++    descriptors_path: Path | None = DEFAULT_DESCRIPTORS_PATH,
++    ref_prompt_tokens: int = DEFAULT_REF_PROMPT_TOKENS,
++    required_models: Sequence[str] = CANONICAL_ACTIVE_MODELS,
++) -> dict[str, ExtractedModelMetrics]:
++    """Ingest manifest servers + VL fallback and refuse if any required model is missing."""
++    servers = manifest.get("servers")
++    if not isinstance(servers, list):
++        raise ManifestValidationError("Manifest missing 'servers' list")
++
++    extracted: dict[str, ExtractedModelMetrics] = {}
++    for srv in servers:
++        if not isinstance(srv, Mapping):
++            continue
++        item = _extract_server_metrics(
++            srv,
++            workspace_root=workspace_root,
++            ref_prompt_tokens=ref_prompt_tokens,
++        )
++        if item is not None:
++            extracted[item.model_id] = item
++
++    if "qwen3-vl-30b-a3b-q4_k_m" in required_models and "qwen3-vl-30b-a3b-q4_k_m" not in extracted:
++        vl_item = _extract_vl_fallback(descriptors_path, workspace_root)
++        if vl_item is not None:
++            extracted[vl_item.model_id] = vl_item
++
++    missing = [mid for mid in required_models if mid not in extracted]
++    if missing:
++        raise MissingModelError(
++            f"Refusing to sync speed ceilings: missing required active model(s): {missing}"
++        )
++
++    return {mid: extracted[mid] for mid in required_models if mid in extracted} | {
++        mid: item for mid, item in extracted.items() if mid not in required_models
++    }
++
++
++def _to_c27r5_entry(
++    item: ExtractedModelMetrics,
++    *,
++    margin: float,
++    ref_prompt_tokens: int,
++    manifest_commit: str,
++    llama_version: int,
++    era: str,
++) -> dict[str, Any]:
++    ceiling = compute_ceiling_tps(item.roofline_tps, item.slots, margin)
++    tpot_floor = compute_tpot_floor_ms(item.peak_single_slot_tps, margin)
++    ttft_floor = compute_ttft_floor_ms(item.peak_pp_tps, ref_prompt_tokens, margin)
++    entry: dict[str, Any] = {
++        "display_name": item.display_name,
++        "server_mode": item.server_mode,
++        "roofline_tps": item.roofline_tps,
++        "roofline_source": item.roofline_source,
++        "slots": int(item.slots),
++        "slots_source": item.slots_source,
++        "ceiling_tps": ceiling,
++        "peak_single_slot_tps": item.peak_single_slot_tps,
++        "peak_pp_tps": item.peak_pp_tps,
++        "ref_prompt_tokens": int(ref_prompt_tokens),
++        "tpot_floor_ms": tpot_floor,
++        "ttft_floor_ms": ttft_floor,
++        "manifest_commit": manifest_commit,
++        "llama_version": int(llama_version),
++        "era": era,
++        "source_artifact": item.source_artifact,
++        "c27r5_status": item.c27r5_status,
++        "roles": list(item.roles),
++    }
++    if item.extra:
++        for k, v in item.extra.items():
++            entry[str(k)] = v
++    return entry
++
++
++def build_speed_ceilings_payload(
++    manifest: Mapping[str, Any],
++    *,
++    existing_table: Mapping[str, Any] | None = None,
++    mode: str = "full",
++    margin: float = DEFAULT_MARGIN,
++    ref_prompt_tokens: int = DEFAULT_REF_PROMPT_TOKENS,
++    workspace_root: Path | None = DEFAULT_WORKSPACE_ROOT,
++    descriptors_path: Path | None = DEFAULT_DESCRIPTORS_PATH,
++    required_models: Sequence[str] = CANONICAL_ACTIVE_MODELS,
++    manifest_path_label: str = str(DEFAULT_MANIFEST_PATH),
++) -> dict[str, Any]:
++    """Build the synchronized ``autopilot_speed_ceilings.yaml`` dictionary."""
++    if mode not in ("full", "additive"):
++        raise ValueError(f"Unsupported sync mode {mode!r}; expected 'full' or 'additive'")
++
++    manifest_commit = str(manifest.get("short_sha") or manifest.get("source_sha") or "").strip()
++    era = str(manifest.get("era") or "").strip()
++    llama_version_raw = manifest.get("llama_version")
++    if not manifest_commit or not era or llama_version_raw is None:
++        raise ManifestValidationError(
++            "Manifest missing required provenance fields (short_sha, era, llama_version)"
++        )
++    llama_version = int(llama_version_raw)
++    generated_utc = str(manifest.get("generated_utc") or "")
++    computed_on = generated_utc[:10] if len(generated_utc) >= 10 else "2026-12-01"
++
++    extracted = extract_all_models(
++        manifest,
++        workspace_root=workspace_root,
++        descriptors_path=descriptors_path,
++        ref_prompt_tokens=ref_prompt_tokens,
++        required_models=required_models,
++    )
++
++    c27r5_entries: dict[str, dict[str, Any]] = {
++        mid: _to_c27r5_entry(
++            item,
++            margin=margin,
++            ref_prompt_tokens=ref_prompt_tokens,
++            manifest_commit=manifest_commit,
++            llama_version=llama_version,
++            era=era,
++        )
++        for mid, item in extracted.items()
++    }
++
++    sync_metadata = {
++        "sync_mode": mode,
++        "champion": str(manifest.get("champion") or "C27-r5"),
++        "manifest_commit": manifest_commit,
++        "llama_version": llama_version,
++        "era": era,
++        "synced_on": computed_on,
++        "ref_prompt_tokens": int(ref_prompt_tokens),
++        "source_manifest": manifest_path_label,
++    }
++
++    if mode == "full":
++        payload: dict[str, Any] = {
++            "schema": "epyc.autopilot_speed_ceilings",
++            "version": 2,
++            "computed_on": computed_on,
++            "margin": float(margin),
++            "bound_enabled_default": False,
++            "formula": "roofline_tps * slots * (1 + margin)",
++            "tpot_floor_formula": "1000.0 / (peak_single_slot_tps * (1 + margin))",
++            "ttft_floor_formula": "1000.0 * ref_prompt_tokens / (peak_pp_tps * (1 + margin))",
++            "c27r5_sync_metadata": sync_metadata,
++            "models": c27r5_entries,
++            "role_aliases": {
++                "architect": ["qwen3.8-27b-q8_0", "qwen3.8-flash-next-ud-iq4_xs"],
++            },
++        }
++        return payload
++
++    # Additive mode: preserve stack_priors-pinned models.*.roofline_tps/slots/ceiling_tps
++    # while enriching them with AP-72 TTFT/TPOT floors + C27-r5 provenance and adding
++    # full 8-model C27-r5/E22 table under `c27r5_models`.
++    base_models = (
++        dict(existing_table.get("models") or {})
++        if isinstance(existing_table, Mapping)
++        else {}
++    )
++    if not base_models:
++        raise ManifestValidationError(
++            "additive mode requires an existing baseline table with 'models'"
++        )
++
++    enriched_models: dict[str, Any] = {}
++    for mid, legacy_entry in base_models.items():
++        if not isinstance(legacy_entry, Mapping):
++            continue
++        merged = dict(legacy_entry)
++        c27_entry = c27r5_entries.get(str(mid))
++        if c27_entry is None:
++            raise MissingModelError(
++                f"Existing model {mid!r} missing from synchronized C27-r5 entries"
++            )
++        merged["peak_single_slot_tps"] = c27_entry["peak_single_slot_tps"]
++        merged["peak_pp_tps"] = c27_entry["peak_pp_tps"]
++        merged["ref_prompt_tokens"] = c27_entry["ref_prompt_tokens"]
++        merged["tpot_floor_ms"] = c27_entry["tpot_floor_ms"]
++        merged["ttft_floor_ms"] = c27_entry["ttft_floor_ms"]
++        merged["manifest_commit"] = manifest_commit
++        merged["llama_version"] = llama_version
++        merged["era"] = era
++        merged["source_artifact"] = c27_entry["source_artifact"]
++        merged["c27r5_roofline_tps"] = c27_entry["roofline_tps"]
++        merged["c27r5_slots"] = c27_entry["slots"]
++        merged["c27r5_ceiling_tps"] = c27_entry["ceiling_tps"]
++        merged["c27r5_status"] = c27_entry["c27r5_status"]
++        enriched_models[str(mid)] = merged
++
++    sync_metadata["compatibility_note"] = (
++        "Preserves models.*.roofline_tps/slots/ceiling_tps pinned to stack_priors.yaml by "
++        "tests/unit/test_ap72_speed_ceiling_table.py; adds ttft_floor_ms, tpot_floor_ms, "
++        "C27-r5 provenance, and full 8-model C27-r5/E22 table under c27r5_models."
++    )
++    role_aliases = (
++        dict(existing_table.get("role_aliases") or {})
++        if isinstance(existing_table, Mapping) and existing_table.get("role_aliases")
++        else {"architect": ["qwen3.8-27b-q8_0", "qwen3.8-flash-next-ud-iq4_xs"]}
++    )
++
++    return {
++        "schema": str(existing_table.get("schema") or "epyc.autopilot_speed_ceilings"),
++        "version": int(existing_table.get("version") or 1),
++        "computed_on": str(existing_table.get("computed_on") or computed_on),
++        "margin": float(existing_table.get("margin", margin)),
++        "bound_enabled_default": False,
++        "formula": str(existing_table.get("formula") or "roofline_tps * slots * (1 + margin)"),
++        "tpot_floor_formula": "1000.0 / (peak_single_slot_tps * (1 + margin))",
++        "ttft_floor_formula": "1000.0 * ref_prompt_tokens / (peak_pp_tps * (1 + margin))",
++        "c27r5_sync_metadata": sync_metadata,
++        "models": enriched_models,
++        "c27r5_models": c27r5_entries,
++        "role_aliases": role_aliases,
++    }
++
++
++def render_yaml(payload: Mapping[str, Any]) -> str:
++    """Serialize payload to deterministic YAML with header banner."""
++    body = yaml.safe_dump(dict(payload), sort_keys=False, default_flow_style=False)
++    return f"{_HEADER_COMMENT}\n{body}"
++
++
++def _diff_structures(
++    expected: Any, actual: Any, prefix: str = "", tol: float = 1e-6
++) -> list[str]:
++    diffs: list[str] = []
++    if isinstance(expected, Mapping) and isinstance(actual, Mapping):
++        for k in expected:
++            sub = f"{prefix}.{k}" if prefix else str(k)
++            if k not in actual:
++                diffs.append(f"missing key: {sub}")
++            else:
++                diffs.extend(_diff_structures(expected[k], actual[k], sub, tol))
++        for k in actual:
++            if k not in expected:
++                sub = f"{prefix}.{k}" if prefix else str(k)
++                diffs.append(f"unexpected key: {sub}")
++        return diffs
++    if isinstance(expected, list) and isinstance(actual, list):
++        if len(expected) != len(actual):
++            diffs.append(f"{prefix}: list len {len(actual)} != expected {len(expected)}")
++            return diffs
++        for idx, (ev, av) in enumerate(zip(expected, actual, strict=True)):
++            diffs.extend(_diff_structures(ev, av, f"{prefix}[{idx}]", tol))
++        return diffs
++    if isinstance(expected, (int, float)) and not isinstance(expected, bool):
++        if not isinstance(actual, (int, float)) or isinstance(actual, bool):
++            diffs.append(f"{prefix}: {actual!r} != expected {expected!r}")
++        elif not math.isclose(float(expected), float(actual), rel_tol=tol, abs_tol=tol):
++            diffs.append(f"{prefix}: {actual!r} != expected {expected!r}")
++        return diffs
++    if expected != actual:
++        diffs.append(f"{prefix}: {actual!r} != expected {expected!r}")
++    return diffs
++
++
++def check_drift(
++    expected_payload: Mapping[str, Any], target_path: Path
++) -> list[str]:
++    """Compare ``target_path`` against ``expected_payload`` read-only."""
++    if not target_path.is_file():
++        return [f"target file missing: {target_path}"]
++    actual = _safe_load_yaml(target_path)
++    if actual is None:
++        return [f"target file unreadable or non-mapping YAML: {target_path}"]
++    return _diff_structures(expected_payload, actual)
++
++
++def get_latency_floors(
++    model_id: str,
++    table: Mapping[str, Any] | None = None,
++    *,
++    path: Path | None = None,
++) -> dict[str, Any] | None:
++    """Return AP-72 TTFT/TPOT floors and C27-r5 ceiling metadata for ``model_id``.
++
++    Prefers ``c27r5_models`` (all 8 active C27-r5/E22 models) and falls back to
++    ``models``. Returns ``None`` (fail-open) if the table or model is absent.
++    """
++    if table is None:
++        table = _safe_load_yaml(Path(path) if path is not None else DEFAULT_OUTPUT_PATH)
++    if not isinstance(table, Mapping):
++        return None
++    norm = _resolve_model_id(model_id) or str(model_id).strip().lower()
++    entry: Mapping[str, Any] | None = None
++    for section in ("c27r5_models", "models"):
++        block = table.get(section)
++        if isinstance(block, Mapping):
++            candidate = block.get(norm) or block.get(model_id)
++            if isinstance(candidate, Mapping):
++                entry = candidate
++                break
++    if entry is None:
++        return None
++    tpot = entry.get("tpot_floor_ms")
++    ttft = entry.get("ttft_floor_ms")
++    if tpot is None or ttft is None:
++        return None
++    return {
++        "model_id": norm,
++        "tpot_floor_ms": float(tpot),
++        "ttft_floor_ms": float(ttft),
++        "ref_prompt_tokens": int(entry.get("ref_prompt_tokens") or DEFAULT_REF_PROMPT_TOKENS),
++        "peak_single_slot_tps": float(entry.get("peak_single_slot_tps") or entry.get("roofline_tps") or 0.0),
++        "peak_pp_tps": float(entry.get("peak_pp_tps") or 0.0),
++        "ceiling_tps": float(entry.get("ceiling_tps") or 0.0),
++        "roofline_tps": float(entry.get("roofline_tps") or 0.0),
++        "slots": int(entry.get("slots") or 1),
++        "manifest_commit": entry.get("manifest_commit"),
++        "era": entry.get("era"),
++        "source_artifact": entry.get("source_artifact"),
++    }
++
++
++def _resolve_mode(requested_mode: str, existing_table: Mapping[str, Any] | None) -> str:
++    if requested_mode in ("full", "additive"):
++        return requested_mode
++    if isinstance(existing_table, Mapping):
++        meta = existing_table.get("c27r5_sync_metadata")
++        if isinstance(meta, Mapping) and meta.get("sync_mode") in ("full", "additive"):
++            return str(meta["sync_mode"])
++    return "full"
++
++
++def main(argv: Sequence[str] | None = None) -> int:
++    parser = argparse.ArgumentParser(
++        description="Sync AP-72 speed ceilings & TTFT/TPOT floors from C27-r5 serving config."
++    )
++    parser.add_argument(
++        "--manifest",
++        type=Path,
++        default=DEFAULT_MANIFEST_PATH,
++        help="Path to C27-r5.serving-config.json",
++    )
++    parser.add_argument(
++        "--output",
++        "--target",
++        dest="output",
++        type=Path,
++        default=DEFAULT_OUTPUT_PATH,
++        help="Target autopilot_speed_ceilings.yaml path",
++    )
++    parser.add_argument(
++        "--descriptors",
++        type=Path,
++        default=DEFAULT_DESCRIPTORS_PATH,
++        help="Path to model_descriptors.yaml for models absent from serving-config",
++    )
++    parser.add_argument(
++        "--workspace-root",
++        type=Path,
++        default=DEFAULT_WORKSPACE_ROOT,
++        help="Workspace root for resolving provenance JSON paths",
++    )
++    parser.add_argument(
++        "--mode",
++        choices=("auto", "additive", "full"),
++        default="auto",
++        help="Sync schema mode (default: auto)",
++    )
++    parser.add_argument(
++        "--margin",
++        type=float,
++        default=DEFAULT_MARGIN,
++        help="Safety margin over physical roofline (default: 0.10)",
++    )
++    parser.add_argument(
++        "--ref-prompt-tokens",
++        type=int,
++        default=DEFAULT_REF_PROMPT_TOKENS,
++        help="Reference prompt token count for ttft_floor_ms (default: 1024)",
++    )
++    action = parser.add_mutually_exclusive_group()
++    action.add_argument("--check", action="store_true", help="Read-only drift check (exit 1 on drift)")
++    action.add_argument("--dry-run", action="store_true", help="Compute and print diff without writing")
++    action.add_argument("--write", action="store_true", help="Write synchronized YAML to --output")
++    parser.add_argument("--json", action="store_true", help="Emit JSON status summary to stdout")
++    args = parser.parse_args(argv)
++
++    manifest = _safe_load_json(args.manifest)
++    if manifest is None:
++        print(f"ERROR: manifest missing or invalid JSON: {args.manifest}", file=sys.stderr)
++        return 2
++
++    existing_table = _safe_load_yaml(args.output)
++    effective_mode = _resolve_mode(args.mode, existing_table)
++
++    try:
++        payload = build_speed_ceilings_payload(
++            manifest,
++            existing_table=existing_table,
++            mode=effective_mode,
++            margin=args.margin,
++            ref_prompt_tokens=args.ref_prompt_tokens,
++            workspace_root=args.workspace_root,
++            descriptors_path=args.descriptors,
++            manifest_path_label=str(args.manifest),
++        )
++    except (MissingModelError, ManifestValidationError, ValueError) as exc:
++        print(f"ERROR: {exc}", file=sys.stderr)
++        return 2
++
++    assert payload["bound_enabled_default"] is False
++    drifts = check_drift(payload, args.output)
++    in_sync = len(drifts) == 0
++
++    if args.write:
++        yaml_text = render_yaml(payload)
++        args.output.parent.mkdir(parents=True, exist_ok=True)
++        args.output.write_text(yaml_text, encoding="utf-8")
++        summary = {
++            "action": "write",
++            "mode": effective_mode,
++            "output": str(args.output),
++            "model_count": len(payload.get("c27r5_models") or payload.get("models") or {}),
++            "bound_enabled_default": payload["bound_enabled_default"],
++            "previous_drift_count": len(drifts),
++        }
++        if args.json:
++            print(json.dumps(summary, indent=2))
++        else:
++            print(
++                f"Wrote {args.output} (mode={effective_mode}, models={summary['model_count']}, "
++                f"bound_enabled_default={summary['bound_enabled_default']})"
++            )
++        return 0
++
++    if args.dry_run:
++        summary = {
++            "action": "dry-run",
++            "mode": effective_mode,
++            "output": str(args.output),
++            "in_sync": in_sync,
++            "drift_count": len(drifts),
++            "drifts": drifts,
++            "c27r5_models": payload.get("c27r5_models") or payload.get("models"),
++        }
++        if args.json:
++            print(json.dumps(summary, indent=2))
++        else:
++            print(render_yaml(payload))
++        return 0
++
++    # Default / --check: read-only drift detection
++    summary = {
++        "action": "check",
++        "mode": effective_mode,
++        "output": str(args.output),
++        "in_sync": in_sync,
++        "drift_count": len(drifts),
++        "drifts": drifts,
++    }
++    if args.json:
++        print(json.dumps(summary, indent=2))
++    elif in_sync:
++        print(f"OK: {args.output} is in sync with {args.manifest} (mode={effective_mode})")
++    else:
++        print(
++            f"DRIFT ({len(drifts)} item(s)) in {args.output} vs {args.manifest} (mode={effective_mode}):",
++            file=sys.stderr,
++        )
++        for d in drifts[:25]:
++            print(f"  - {d}", file=sys.stderr)
++    return 0 if in_sync else 1
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/tests/unit/test_sync_speed_ceilings.py b/tests/unit/test_sync_speed_ceilings.py
+new file mode 100644
+index 00000000..af1ca710
+--- /dev/null
++++ b/tests/unit/test_sync_speed_ceilings.py
+@@ -0,0 +1,310 @@
++"""Unit tests for scripts/autopilot/sync_speed_ceilings.py (AP-72 C27-r5 / E22 sync)."""
++
++from __future__ import annotations
++
++import copy
++import json
++import math
++from pathlib import Path
++from typing import Any
++
++import pytest
++import yaml
++
++from scripts.autopilot.sync_speed_ceilings import (
++    CANONICAL_ACTIVE_MODELS,
++    DEFAULT_MANIFEST_PATH,
++    DEFAULT_OUTPUT_PATH,
++    MissingModelError,
++    build_speed_ceilings_payload,
++    compute_ceiling_tps,
++    compute_tpot_floor_ms,
++    compute_ttft_floor_ms,
++    get_latency_floors,
++    main,
++    render_yaml,
++)
++
++
++def _synthetic_manifest(*, include_vl: bool = True) -> dict[str, Any]:
++    servers: list[dict[str, Any]] = [
++        {
++            "server_mode": "architect_critic",
++            "model": "Qwen3.8-27B-Q8_0",
++            "optimal": {"config": {"n_parallel": 4}},
++            "ap72_metrics": {
++                "roofline_tps": 64.0,
++                "slots": 4,
++                "peak_single_slot_tps": 156.0,
++                "peak_pp_tps": 970.0,
++            },
++        },
++        {
++            "server_mode": "coder_moe_35b_a3b",
++            "model": "Qwen3.6-35B-A3B-MTP-Q8_0",
++            "ap72_metrics": {
++                "roofline_tps": 52.23,
++                "slots": 4,
++                "peak_single_slot_tps": 150.37,
++                "peak_pp_tps": 2550.0,
++            },
++        },
++        {
++            "server_mode": "architect_general_hybrid",
++            "model": "Qwen3.8-Flash-Next-UD-IQ4_XS",
++            "ap72_metrics": {
++                "roofline_tps": 83.88,
++                "slots": 1,
++                "peak_single_slot_tps": 83.88,
++                "peak_pp_tps": 1136.0,
++            },
++        },
++        {
++            "server_mode": "inkling2_mini",
++            "model": "Inkling-2-Mini-GSQ-RCO-IQ3_S",
++            "ap72_metrics": {
++                "roofline_tps": 88.75,
++                "slots": 4,
++                "peak_single_slot_tps": 112.18,
++                "peak_pp_tps": 1178.0,
++            },
++        },
++        {
++            "server_mode": "deepseek_v4_1_flash_hybrid",
++            "model": "DeepSeek-V4.1-Flash-MXFP4",
++            "ap72_metrics": {
++                "roofline_tps": 25.62,
++                "slots": 4,
++                "peak_single_slot_tps": 25.62,
++                "peak_pp_tps": 203.0,
++            },
++        },
++        {
++            "server_mode": "routing_decider_domain_cpu",
++            "model": "elephant-1.Q8_0.gguf",
++            "ap72_metrics": {
++                "roofline_tps": 0.83,
++                "slots": 1,
++                "peak_single_slot_tps": 0.83,
++                "peak_pp_tps": 850.0,
++            },
++        },
++        {
++            "server_mode": "routing_decider_priority_cpu",
++            "model": "KnowLine-4B-Gen5.5.Q8_0.gguf",
++            "ap72_metrics": {
++                "roofline_tps": 1.24,
++                "slots": 1,
++                "peak_single_slot_tps": 1.24,
++                "peak_pp_tps": 1270.0,
++            },
++        },
++    ]
++    if include_vl:
++        servers.append(
++            {
++                "server_mode": "worker_vision",
++                "model": "Qwen3-VL-30B-A3B-Q4_K_M",
++                "ap72_metrics": {
++                    "roofline_tps": 112.2,
++                    "slots": 1,
++                    "peak_single_slot_tps": 112.2,
++                    "peak_pp_tps": 1356.95,
++                },
++            }
++        )
++    return {
++        "schema": "epyc.champion.serving_config.v1",
++        "champion": "C27-r5",
++        "generated_utc": "2026-12-01T18:02:00Z",
++        "short_sha": "857d70ad1",
++        "llama_version": 10855,
++        "era": "E22-cpu-membw-ddr5-5600-20261129",
++        "servers": servers,
++    }
++
++
++def test_real_c27r5_manifest_ingestion_covers_all_eight_models() -> None:
++    if not DEFAULT_MANIFEST_PATH.is_file():
++        pytest.skip("C27-r5.serving-config.json not present in environment")
++    manifest = json.loads(DEFAULT_MANIFEST_PATH.read_text(encoding="utf-8"))
++    payload = build_speed_ceilings_payload(manifest, mode="full")
++    assert payload["bound_enabled_default"] is False
++    assert payload["margin"] == 0.10
++    models = payload["models"]
++    assert tuple(models.keys()) == CANONICAL_ACTIVE_MODELS
++    for mid, entry in models.items():
++        assert entry["manifest_commit"] == "857d70ad1", mid
++        assert entry["llama_version"] == 10855, mid
++        assert entry["era"] == "E22-cpu-membw-ddr5-5600-20261129", mid
++        assert entry["source_artifact"], mid
++        assert entry["tpot_floor_ms"] > 0.0 and math.isfinite(entry["tpot_floor_ms"]), mid
++        assert entry["ttft_floor_ms"] > 0.0 and math.isfinite(entry["ttft_floor_ms"]), mid
++        assert entry["ceiling_tps"] == pytest.approx(
++            entry["roofline_tps"] * entry["slots"] * 1.10, rel=1e-5
++        ), mid
++
++
++def test_manifest_only_fallback_without_companion_jsons() -> None:
++    if not DEFAULT_MANIFEST_PATH.is_file():
++        pytest.skip("C27-r5.serving-config.json not present in environment")
++    manifest = json.loads(DEFAULT_MANIFEST_PATH.read_text(encoding="utf-8"))
++    payload = build_speed_ceilings_payload(
++        manifest, mode="full", workspace_root=Path("/nonexistent-workspace-root")
++    )
++    assert set(payload["models"].keys()) == set(CANONICAL_ACTIVE_MODELS)
++    for mid, entry in payload["models"].items():
++        assert entry["ceiling_tps"] > 0.0, mid
++        assert entry["tpot_floor_ms"] > 0.0, mid
++        assert entry["ttft_floor_ms"] > 0.0, mid
++
++
++def test_floor_positivity_and_monotonicity() -> None:
++    tpot_slow = compute_tpot_floor_ms(20.0, margin=0.10)
++    tpot_mid = compute_tpot_floor_ms(50.0, margin=0.10)
++    tpot_fast = compute_tpot_floor_ms(150.0, margin=0.10)
++    assert tpot_slow > tpot_mid > tpot_fast > 0.0
++    assert tpot_mid == pytest.approx(1000.0 / (50.0 * 1.10), rel=1e-6)
++
++    ttft_slow_pp = compute_ttft_floor_ms(200.0, ref_prompt_tokens=1024, margin=0.10)
++    ttft_fast_pp = compute_ttft_floor_ms(1000.0, ref_prompt_tokens=1024, margin=0.10)
++    assert ttft_slow_pp > ttft_fast_pp > 0.0
++
++    ttft_short = compute_ttft_floor_ms(1000.0, ref_prompt_tokens=512, margin=0.10)
++    ttft_long = compute_ttft_floor_ms(1000.0, ref_prompt_tokens=2048, margin=0.10)
++    assert ttft_long > ttft_fast_pp > ttft_short > 0.0
++
++    with pytest.raises(ValueError):
++        compute_tpot_floor_ms(0.0)
++    with pytest.raises(ValueError):
++        compute_tpot_floor_ms(math.nan)
++    with pytest.raises(ValueError):
++        compute_ttft_floor_ms(100.0, ref_prompt_tokens=0)
++    with pytest.raises(ValueError):
++        compute_ceiling_tps(10.0, slots=0)
++
++
++def test_missing_model_refusal(tmp_path: Path) -> None:
++    manifest = _synthetic_manifest(include_vl=True)
++    # Remove Inkling-2-Mini from servers
++    manifest["servers"] = [
++        s for s in manifest["servers"] if s["server_mode"] != "inkling2_mini"
++    ]
++    manifest_path = tmp_path / "manifest_missing.json"
++    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
++    out_path = tmp_path / "ceilings.yaml"
++
++    with pytest.raises(MissingModelError, match="inkling-2-mini-gsq-rco-iq3_s"):
++        build_speed_ceilings_payload(
++            manifest,
++            mode="full",
++            workspace_root=tmp_path,
++            descriptors_path=tmp_path / "nonexistent_descriptors.yaml",
++        )
++
++    rc = main(
++        [
++            "--manifest",
++            str(manifest_path),
++            "--output",
++            str(out_path),
++            "--descriptors",
++            str(tmp_path / "nonexistent_descriptors.yaml"),
++            "--workspace-root",
++            str(tmp_path),
++            "--mode",
++            "full",
++            "--write",
++        ]
++    )
++    assert rc == 2
++    assert not out_path.exists()
++
++
++def test_cli_write_check_drift_and_dry_run(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
++    manifest = _synthetic_manifest(include_vl=True)
++    manifest_path = tmp_path / "manifest.json"
++    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
++    out_path = tmp_path / "autopilot_speed_ceilings.yaml"
++
++    common_args = [
++        "--manifest",
++        str(manifest_path),
++        "--output",
++        str(out_path),
++        "--descriptors",
++        str(tmp_path / "none.yaml"),
++        "--workspace-root",
++        str(tmp_path),
++        "--mode",
++        "full",
++    ]
++
++    # Dry-run must not write the output file
++    assert main([*common_args, "--dry-run", "--json"]) == 0
++    assert not out_path.exists()
++    dry_out = json.loads(capsys.readouterr().out)
++    assert dry_out["in_sync"] is False
++    assert len(dry_out["c27r5_models"]) == 8
++
++    # --check before write detects missing target (exit 1)
++    assert main([*common_args, "--check"]) == 1
++    capsys.readouterr()
++
++    # --write persists YAML; subsequent --check exits 0
++    assert main([*common_args, "--write"]) == 0
++    assert out_path.is_file()
++    assert main([*common_args, "--check"]) == 0
++    capsys.readouterr()
++
++    # Introduce drift in YAML -> --check exits 1 without modifying file
++    drifted = yaml.safe_load(out_path.read_text(encoding="utf-8"))
++    drifted["models"]["elephant-1"]["tpot_floor_ms"] = 123.456
++    out_path.write_text(yaml.safe_dump(drifted, sort_keys=False), encoding="utf-8")
++    before_bytes = out_path.read_bytes()
++    assert main([*common_args, "--check"]) == 1
++    assert out_path.read_bytes() == before_bytes
++
++
++def test_roundtrip_yaml_and_latency_floor_accessor() -> None:
++    manifest = _synthetic_manifest(include_vl=True)
++    payload = build_speed_ceilings_payload(manifest, mode="full")
++    roundtrip = yaml.safe_load(render_yaml(payload))
++    assert roundtrip == payload
++    assert roundtrip["bound_enabled_default"] is False
++
++    for mid in CANONICAL_ACTIVE_MODELS:
++        floors = get_latency_floors(mid, table=roundtrip)
++        assert floors is not None, mid
++        assert floors["tpot_floor_ms"] == pytest.approx(
++            1000.0 / (floors["peak_single_slot_tps"] * 1.10), rel=1e-5
++        )
++        assert floors["ttft_floor_ms"] == pytest.approx(
++            1000.0 * floors["ref_prompt_tokens"] / (floors["peak_pp_tps"] * 1.10), rel=1e-5
++        )
++        assert floors["manifest_commit"] == "857d70ad1"
++        assert floors["era"] == "E22-cpu-membw-ddr5-5600-20261129"
++
++    # Alias resolution + fail-open on unknown model
++    assert get_latency_floors("elephant-1.Q8_0.gguf", table=roundtrip)["model_id"] == "elephant-1"
++    assert get_latency_floors("KnowLine-4B-Gen5.5.Q8_0.gguf", table=roundtrip)["model_id"] == "knowline-4b"
++    assert get_latency_floors("unknown-model-99b", table=roundtrip) is None
++
++
++def test_repo_autopilot_speed_ceilings_is_synced_and_bound_off() -> None:
++    if not DEFAULT_MANIFEST_PATH.is_file() or not DEFAULT_OUTPUT_PATH.is_file():
++        pytest.skip("Repo manifest or autopilot_speed_ceilings.yaml missing")
++    rc = main(["--check"])
++    assert rc == 0
++    table = yaml.safe_load(DEFAULT_OUTPUT_PATH.read_text(encoding="utf-8"))
++    assert table["bound_enabled_default"] is False
++    assert set(table["c27r5_models"].keys()) == set(CANONICAL_ACTIVE_MODELS)
++    for mid, entry in table["models"].items():
++        assert entry["tpot_floor_ms"] > 0.0, mid
++        assert entry["ttft_floor_ms"] > 0.0, mid
++    # Verify deep copy additive mode preserves legacy ceilings
++    manifest = json.loads(DEFAULT_MANIFEST_PATH.read_text(encoding="utf-8"))
++    regenerated = build_speed_ceilings_payload(
++        manifest, existing_table=copy.deepcopy(table), mode="additive"
++    )
++    assert regenerated["c27r5_models"] == table["c27r5_models"]
+-- 
+2.56.0
+

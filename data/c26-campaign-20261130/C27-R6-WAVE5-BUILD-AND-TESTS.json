@@ -1,0 +1,734 @@
+{
+  "schema": "epyc.stage4_wave5_build_and_tests.v1",
+  "generated_at_utc": "2026-12-01T19:04:26Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "campaign": "C27-r6-Stage4-Wave5",
+  "base_candidate": {
+    "name": "C27-r5-Stage4-Wave4",
+    "branch": "experimental/c27r5-wave4-ct123b-gvminmax-20261201",
+    "commit": "243a429a926d10c6d2977d4f5fc01477d2f12c73",
+    "short_commit": "243a429a9",
+    "llama_version": 10857,
+    "wave4_hip_resources_baseline": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r5-wave4-ct123b-gvminmax-20261201/build-hip/resources.json",
+    "c27r5_hip_resources_baseline": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/resources.json"
+  },
+  "wave5_candidate": {
+    "branch": "experimental/c27r6-wave5-ink2-35g-kvq-20261201",
+    "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave5-ink2-35g-kvq-20261201",
+    "head_commit": "cc512e8cdae2119f0f4fc251480dda9d86558f44",
+    "short_head_commit": "cc512e8cd",
+    "llama_version": 10860,
+    "cpu_build_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave5-ink2-35g-kvq-20261201/build-cpu",
+    "hip_build_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave5-ink2-35g-kvq-20261201/build-hip",
+    "build_constraints": {
+      "cpu_cores_pinned": "16-23",
+      "max_jobs": 8,
+      "gpu_execution": "ZERO (HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES='' compile-only)",
+      "frozen_production_v10_untouched": true,
+      "zero_pushes": true,
+      "zero_root_or_orchestrator_edits": true
+    },
+    "artifact_sha256": {
+      "patch": "e9745e50bf30b5451fb18851b0993856a07b31bc5ccb87eb256a1135f5a50241",
+      "cpu_libggml_base_so": "b083d3dc5c201118cccd38c597d8cd7ca7ce7246c68440a2dfd2b2e6514e389c",
+      "cpu_libggml_cpu_so": "c9d93d0f220443c82cc54f0728e14e2263a8e65c25114d2c72f2fd20641e86aa",
+      "cpu_libllama_so": "74096035eb9414c41dc36cf0bf68f8c2d8dec020b2242512b6c53b47d5c8a42f",
+      "cpu_libllama_common_so": "2729b38a0788297f09cb4775a56414831de503044eaa656ee7bf2d7c9a9da81f",
+      "cpu_libllama_server_impl_so": "0337696bd4723938242c6fd00fa4f35e5844a6f8676b5a6592ae12e7ed6b9f92",
+      "cpu_llama_server": "5b8c717564f8ba0d77b1f7e730bd6a6c21b9da2e7a5bd2778330f6bc817a390a",
+      "cpu_llama_completion": "db7525dc6461b92b22ee3c655068758756f35214947d2a7772b6b13e611e0cc0",
+      "cpu_llama_perplexity": "b08f07813ba10a17ae3ba5e941be891b6291047abf62fa244d8f4ce7cf039f53",
+      "cpu_test_ink2_mmid_compact_fusion": "28f84e76d82690d0e92c2520b458b311e5d0068a81a1729b90da12db2574fe97",
+      "cpu_test_cpu_35g_fused_quants": "09677b1e1c96f881277205d81edc3235e203fe6a63d5e279bb2860ba3eb6194c",
+      "cpu_test_kvq_kmean_dump_hook": "4976047d879a77c15e611d9fe18f11c44eb241adaa1a3f77c519576aad29ed63",
+      "cpu_test_ct12_chat_input_parse_special": "7923b9853dc70c006fba868029a59691ddf0f870e21046df5709987fde615ae5",
+      "cpu_test_gv_minmax_perseq_split": "7174390f5b1727ffc26b560540f1a261967d03b8fc3de7d9f20da5a4ae0cb199",
+      "cpu_test_iq4nl_gemv_zmm": "1941f24d925113ca996098cd03d65887465c6b83de2b44472514d4a23d6624f1",
+      "hip_libggml_base_so": "b083d3dc5c201118cccd38c597d8cd7ca7ce7246c68440a2dfd2b2e6514e389c",
+      "hip_libggml_cpu_so": "36d34805a499139f5003c75483aae24cc95c885236e9aaa1000c4f70e61def12",
+      "hip_libggml_hip_so": "abb85017039b162855a33bbaba2fae0bc4f42612cdd90f1927b1f6844da388a2",
+      "hip_libllama_so": "0d0ce84180ca534ffeb10b10f98edc849d27ce90ee599ad7c03e52980f32e42d",
+      "hip_libllama_common_so": "af3f9a0dde47a50aa1db9e975f10260aa1ffaeade8995130d8c80657b1221a43",
+      "hip_libllama_server_impl_so": "167d4f7e0ab84cdc058ea5841c318585a4ea96edf8a78367b233cdcd77a7bcae",
+      "hip_llama_server": "b5fa60193603eca825cc4c81252e7dd924202225804edbe9c5cd7e3b571443cb",
+      "hip_llama_bench": "adc1a2e33cdf1d9a7819a8db9da83237f6dadefbabb7dd405d18195584a421f5",
+      "hip_test_backend_ops": "3415a18d378385d00ef069a12f62131cbe4886d22920702ad074d916daf426a4",
+      "hip_resources_json": "e5a576443fb8909ad00d5cdea03250e57ffc91bd496df6d8cd72581cc9d15bee"
+    }
+  },
+  "atomic_commits": [
+    {
+      "seq": 1,
+      "id": "INK2-MMID-COMPACT-FUSION-1",
+      "handoff_ref": "rocm-kernel-authoring.md:292-296",
+      "sha": "4fbe174d291d4de853603e63efb69fe3a3fb4ddb",
+      "short_sha": "4fbe174d2",
+      "subject": "ggml-hip,mmvq: lift fusion==nullptr in CDNA2 compact WPR MUL_MAT_ID (INK2-MMID-COMPACT-FUSION-1)",
+      "planner_header": "ggml/src/ggml-cuda/mmid-compact-plan.h",
+      "travelling_test": "tests/test-ink2-mmid-compact-fusion.cpp",
+      "env_knob": "GGML_HIP_MMID_COMPACT_FUSE=1 (default ON; =0 restores exact 243a429a9 behavior)",
+      "architecture": {
+        "eligibility": "Lifts dst->ne[2]!=1 in ggml_cuda_should_fuse_mul_mat_vec_q and fusion==nullptr in compact WPR MUL_MAT_ID when GGML_HIP_MMID_COMPACT_WPR=1 && GGML_HIP_MMID_COMPACT_FUSE=1 and glu_op in {SWIGLU, GEGLU, SWIGLU_OAI} (with optional up/gate biases and zero-overhead compact pair cache sharing with ffn_down_exps)",
+        "register_budget": "Two-pass #pragma unroll 1 loop stores pass-0 up in s_up_lds[c_rpb][4] (<=512B LDS) so pass-1 gate reuses the identical VGPR inner-loop footprint (0 spills, 0 scratch across all 24 new compact_fused kernels)",
+        "baseline_preservation": "All 24 baseline unfused mul_mat_vec_q_lowquant_wpr_moe_{vdr4,qk256}_compact kernels kept 100% untouched (0 removed, 0 regressions)"
+      }
+    },
+    {
+      "seq": 2,
+      "id": "CPU-35G-FUSED-UPGATE-SWIGLU-QUANTS",
+      "sha": "876f0e5da1c1d7f3a4c77a1e5fe6b1930ce86893",
+      "short_sha": "876f0e5da",
+      "subject": "CPU-35G-FUSED-UPGATE-SWIGLU-QUANTS: extend Zen 5 #35g L1d fused up+gate+SwiGLU to IQ4_XS/Q4_K/Q8_0",
+      "travelling_test": "tests/test-cpu-35g-fused-quants.cpp",
+      "env_knob": "GGML_CPU_FUSED_UPGATE_QUANTS=1 (default ON; =0 restores exact 243a429a9 behavior)",
+      "architecture": {
+        "iq4_xs": "Single DequantizerIQ4XS sharing 7 constant ZMMs across gate+up, 4-row batched v_silu epilogue for ny=1, 2-pass L1d-tile for ny=2..8 (zero spills, bit-exact 0.0e+00 parity)",
+        "q4_k": "256-bit intra-lane VNNI dpbusd with stack-hoisted ActivationMetadata (zero heap alloc), 2-pass L1d-tile for ny=2..8 (bit-exact 0.0e+00 parity)",
+        "q8_0": "16-row transposed AVX-512 VNNI engine with exact int32 32-elem block dots, 2-pass L1d-tile, vectorized 16-row ZMM SwiGLU (bit-exact 0.0e+00 for ny>=2, <=9.54e-6 vs ggml_vec_dot_q8_0_q8_0 for ny=1)",
+        "repack_safety": "Respects CPU_REPACK extra-buffers via Wu->extra == NULL && Wg->extra == NULL guard across both MoE and Dense paths"
+      }
+    },
+    {
+      "seq": 3,
+      "id": "KVQ-KMEAN-DUMP-HOOK-1",
+      "brief_ref": "handoffs/active/briefs/KVQ-KMEAN-SIM-1.md",
+      "sha": "cc512e8cdae2119f0f4fc251480dda9d86558f44",
+      "short_sha": "cc512e8cd",
+      "subject": "KVQ-KMEAN-DUMP-HOOK-1: add strictly opt-in zero-overhead post-RoPE K/Q dump hook",
+      "travelling_test": "tests/test-kvq-kmean-dump-hook.cpp",
+      "env_knobs": [
+        "LLAMA_DUMP_POST_ROPE_KQ_DIR=<dir> (default unset/OFF -> zero allocations, cparams.cb_eval untouched, zero overhead)",
+        "LLAMA_DUMP_POST_ROPE_KQ_MAX_PROMPTS=<N> (optional positive integer prompt cap; 0/unset = unlimited)"
+      ],
+      "architecture": {
+        "layer_filter": "Strict full-attention KV mask (!is_recr(il) && !is_swa(il) && has_kv(il)); skips GDN/recurrent layers (e.g. Qwen3.8-27B layers 0,1,2,4,5,6,...) and SWA layers",
+        "tensor_filter": "Requires t->op == GGML_OP_ROPE and exact Qcur-<il>/Kcur-<il> (or *_rope-<il>) name, excluding pre-RoPE Kcur, Qcur_normed, mtp_Qcur, and warmup decodes",
+        "output_format": "Standard NumPy .npy v1.0 float32 C-order (n_head, head_dim, n_tokens) supporting F32/F16/BF16 and host or device tensors, plus metadata.jsonl and cb_eval chaining"
+      }
+    }
+  ],
+  "patch_export": {
+    "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/c27r6_wave5_ink2_35g_kvq.patch",
+    "range": "243a429a9..cc512e8cd",
+    "files_changed": 20,
+    "insertions": 4146,
+    "deletions": 72,
+    "lines": 4720,
+    "bytes": 226286,
+    "reverse_apply_check": "PASS",
+    "sha256": "e9745e50bf30b5451fb18851b0993856a07b31bc5ccb87eb256a1135f5a50241"
+  },
+  "symbol_and_binary_proofs": {
+    "ink2_mmid_compact_fusion": {
+      "hip_libggml_hip_strings": [
+        "ggml-cuda: INK2-MMID-COMPACT-FUSION-1 CDNA2 compact WPR fused gate+up+SiLU/GeLU/SwiGLU_OAI+bias (GGML_HIP_MMID_COMPACT_FUSE)",
+        "GGML_HIP_MMID_COMPACT_FUSE"
+      ],
+      "hip_new_compact_fused_kernels_count": 24
+    },
+    "cpu_35g_fused_upgate_quants": {
+      "cpu_libggml_cpu_strings": [
+        "CPU-35G-FUSED-UPGATE-SWIGLU-QUANTS: Zen 5 L1d lockstep ZMM fused up+gate+SwiGLU for IQ4_XS/Q4_K/Q8_0 (GGML_CPU_FUSED_UPGATE_QUANTS)"
+      ],
+      "hip_libggml_cpu_strings": [
+        "CPU-35G-FUSED-UPGATE-SWIGLU-QUANTS: Zen 5 L1d lockstep ZMM fused up+gate+SwiGLU for IQ4_XS/Q4_K/Q8_0 (GGML_CPU_FUSED_UPGATE_QUANTS)"
+      ]
+    },
+    "kvq_kmean_dump_hook": {
+      "cpu_libllama_strings": [
+        "KVQ-KMEAN-DUMP-HOOK-1: opt-in post-RoPE K/Q full-attention .npy dump hook (LLAMA_DUMP_POST_ROPE_KQ_DIR, LLAMA_DUMP_POST_ROPE_KQ_MAX_PROMPTS)",
+        "LLAMA_DUMP_POST_ROPE_KQ_DIR"
+      ],
+      "hip_libllama_strings": [
+        "KVQ-KMEAN-DUMP-HOOK-1: opt-in post-RoPE K/Q full-attention .npy dump hook (LLAMA_DUMP_POST_ROPE_KQ_DIR, LLAMA_DUMP_POST_ROPE_KQ_MAX_PROMPTS)"
+      ]
+    }
+  },
+  "cpu_unit_tests": {
+    "pinning": "taskset -c 16-23 env HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES=''",
+    "test_ink2_mmid_compact_fusion": {
+      "status": "PASS",
+      "passed": 1809,
+      "failed": 0
+    },
+    "test_cpu_35g_fused_quants": {
+      "status": "PASS",
+      "passed": 183,
+      "failed": 0,
+      "parity_max_abs_diff": {
+        "iq4_xs_all_10_cases": 0.0,
+        "q4_k_all_10_cases": 0.0,
+        "q8_0_moe_ny_ge_2": 0.0,
+        "q8_0_dense_ny_ge_2": 0.0,
+        "q8_0_moe_ny1_max": 1e-05,
+        "q8_0_moe_ny1_exact_scientific": "9.537e-06",
+        "q8_0_dense_ny1_max": 4e-06,
+        "q8_0_dense_ny1_exact_scientific": "4.292e-06",
+        "killswitch_env_0_max": 0.0
+      },
+      "microbench_8t_zen5_cores_16_23": [
+        {
+          "kind": "MOE",
+          "type": "iq4_xs",
+          "K": 2048,
+          "N": 512,
+          "topk": 8,
+          "ntok": 1,
+          "unfused_us": 139.96,
+          "fused_us": 135.65,
+          "speedup_x": 1.032
+        },
+        {
+          "kind": "MOE",
+          "type": "iq4_xs",
+          "K": 2048,
+          "N": 512,
+          "topk": 8,
+          "ntok": 4,
+          "unfused_us": 242.01,
+          "fused_us": 243.55,
+          "speedup_x": 0.994
+        },
+        {
+          "kind": "DENSE",
+          "type": "iq4_xs",
+          "K": 5120,
+          "N": 4096,
+          "topk": 0,
+          "ntok": 1,
+          "unfused_us": 334.6,
+          "fused_us": 317.33,
+          "speedup_x": 1.054
+        },
+        {
+          "kind": "DENSE",
+          "type": "iq4_xs",
+          "K": 5120,
+          "N": 4096,
+          "topk": 0,
+          "ntok": 4,
+          "unfused_us": 275.78,
+          "fused_us": 260.62,
+          "speedup_x": 1.058
+        },
+        {
+          "kind": "MOE",
+          "type": "q4_K",
+          "K": 2048,
+          "N": 512,
+          "topk": 8,
+          "ntok": 1,
+          "unfused_us": 141.15,
+          "fused_us": 123.65,
+          "speedup_x": 1.142
+        },
+        {
+          "kind": "MOE",
+          "type": "q4_K",
+          "K": 2048,
+          "N": 512,
+          "topk": 8,
+          "ntok": 4,
+          "unfused_us": 251.84,
+          "fused_us": 257.82,
+          "speedup_x": 0.977
+        },
+        {
+          "kind": "DENSE",
+          "type": "q4_K",
+          "K": 5120,
+          "N": 4096,
+          "topk": 0,
+          "ntok": 1,
+          "unfused_us": 358.92,
+          "fused_us": 315.91,
+          "speedup_x": 1.136
+        },
+        {
+          "kind": "DENSE",
+          "type": "q4_K",
+          "K": 5120,
+          "N": 4096,
+          "topk": 0,
+          "ntok": 4,
+          "unfused_us": 302.79,
+          "fused_us": 361.31,
+          "speedup_x": 0.838
+        },
+        {
+          "kind": "MOE",
+          "type": "q8_0",
+          "K": 2048,
+          "N": 512,
+          "topk": 8,
+          "ntok": 1,
+          "unfused_us": 211.52,
+          "fused_us": 173.91,
+          "speedup_x": 1.216
+        },
+        {
+          "kind": "MOE",
+          "type": "q8_0",
+          "K": 2048,
+          "N": 512,
+          "topk": 8,
+          "ntok": 4,
+          "unfused_us": 613.6,
+          "fused_us": 520.65,
+          "speedup_x": 1.179
+        },
+        {
+          "kind": "DENSE",
+          "type": "q8_0",
+          "K": 5120,
+          "N": 4096,
+          "topk": 0,
+          "ntok": 1,
+          "unfused_us": 683.52,
+          "fused_us": 561.04,
+          "speedup_x": 1.218
+        },
+        {
+          "kind": "DENSE",
+          "type": "q8_0",
+          "K": 5120,
+          "N": 4096,
+          "topk": 0,
+          "ntok": 4,
+          "unfused_us": 774.94,
+          "fused_us": 750.91,
+          "speedup_x": 1.032
+        }
+      ]
+    },
+    "test_kvq_kmean_dump_hook": {
+      "status": "PASS",
+      "passed": 149,
+      "failed": 0,
+      "invariants_verified": [
+        "unset or empty LLAMA_DUMP_POST_ROPE_KQ_DIR yields nullptr dump handle, untouched cb_eval, zero files/dirs",
+        "hybrid 3-GDN + 1-FullAttn, SWA, and n_layer_kv_from_start masks capture full-attention KV layers only",
+        "pre-RoPE Kcur (non-ROPE op), Qcur_normed, mtp_Qcur, GDN layer 0, and warmup decodes excluded",
+        "F32 and F16 post-RoPE tensors exported as valid .npy v1.0 float32 C-order (n_head, head_dim, n_tokens) with 0.0 max_abs_diff",
+        "LLAMA_DUMP_POST_ROPE_KQ_MAX_PROMPTS=2 caps dumps cleanly across 4 prompt runs while preserving chained cb_eval",
+        "multi-ubatch decode scopes write prompt_XXXX_layer_YYYY and prompt_XXXX_uZZZZ_layer_YYYY under 1 prompt count"
+      ]
+    },
+    "test_ct12_chat_input_parse_special": {
+      "status": "PASS",
+      "passed": 173,
+      "failed": 0
+    },
+    "test_gv_minmax_perseq_split": {
+      "status": "PASS",
+      "passed": 14990276,
+      "failed": 0
+    },
+    "test_iq4nl_gemv_zmm": {
+      "status": "PASS",
+      "passed": 28,
+      "failed": 0,
+      "bit_exact": true
+    }
+  },
+  "static_gates": {
+    "check_hip_kernel_resources_vs_wave4": {
+      "status": "PASS",
+      "exit_code": 0,
+      "target": "gfx90a",
+      "baseline_json": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r5-wave4-ct123b-gvminmax-20261201/build-hip/resources.json",
+      "candidate_json": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave5-ink2-35g-kvq-20261201/build-hip/resources.json",
+      "matched": 6777,
+      "baseline_count": 6777,
+      "candidate_count": 6801,
+      "new_kernels_count": 24,
+      "removed_kernels_count": 0,
+      "violations": 0,
+      "improvements": 0,
+      "new_spills": 0,
+      "agpr_gt_0": 665,
+      "scratch_gt_0": 2333,
+      "vspill_gt_0": 179,
+      "sspill_gt_0": 839,
+      "dynstack": 0,
+      "also_passed_vs_c27r5_baseline": true,
+      "new_compact_fused_disasm_audit": {
+        "audited": "24/24",
+        "total_instructions": 31673,
+        "vmcnt_0": 354,
+        "lgkmcnt_0": 798,
+        "accvgpr_cp": 0,
+        "scratch_insts": 0,
+        "mfma": 0
+      },
+      "new_compact_fused_kernels": [
+        {
+          "name": "_ZL50mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fusedIL9ggml_type21ELi8ELi1EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfjj15HIP_vector_typeIjLj3EEjjjjjjjj11ggml_glu_op",
+          "vgpr": 106,
+          "arch_vgpr": 106,
+          "agpr": 0,
+          "total_vgpr": 106,
+          "sgpr": 72,
+          "lds_bytes": 2304,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 4
+        },
+        {
+          "name": "_ZL50mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fusedIL9ggml_type23ELi8ELi1EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfjj15HIP_vector_typeIjLj3EEjjjjjjjj11ggml_glu_op",
+          "vgpr": 106,
+          "arch_vgpr": 106,
+          "agpr": 0,
+          "total_vgpr": 106,
+          "sgpr": 73,
+          "lds_bytes": 256,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 4
+        },
+        {
+          "name": "_ZL50mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fusedIL9ggml_type21ELi8ELi0EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfjj15HIP_vector_typeIjLj3EEjjjjjjjj11ggml_glu_op",
+          "vgpr": 84,
+          "arch_vgpr": 84,
+          "agpr": 0,
+          "total_vgpr": 84,
+          "sgpr": 67,
+          "lds_bytes": 2176,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 5
+        },
+        {
+          "name": "_ZL50mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fusedIL9ggml_type23ELi8ELi0EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfjj15HIP_vector_typeIjLj3EEjjjjjjjj11ggml_glu_op",
+          "vgpr": 82,
+          "arch_vgpr": 82,
+          "agpr": 0,
+          "total_vgpr": 82,
+          "sgpr": 62,
+          "lds_bytes": 128,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 5
+        },
+        {
+          "name": "_ZL49mul_mat_vec_q_lowquant_wpr_moe_vdr4_compact_fusedIL9ggml_type39ELi4EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfj15HIP_vector_typeIjLj3EEjjjjjjjjj11ggml_glu_op",
+          "vgpr": 81,
+          "arch_vgpr": 81,
+          "agpr": 0,
+          "total_vgpr": 81,
+          "sgpr": 79,
+          "lds_bytes": 512,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 5
+        },
+        {
+          "name": "_ZL49mul_mat_vec_q_lowquant_wpr_moe_vdr4_compact_fusedIL9ggml_type20ELi4EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfj15HIP_vector_typeIjLj3EEjjjjjjjjj11ggml_glu_op",
+          "vgpr": 80,
+          "arch_vgpr": 80,
+          "agpr": 0,
+          "total_vgpr": 80,
+          "sgpr": 79,
+          "lds_bytes": 512,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 6
+        },
+        {
+          "name": "_ZL49mul_mat_vec_q_lowquant_wpr_moe_vdr4_compact_fusedIL9ggml_type2ELi4EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfj15HIP_vector_typeIjLj3EEjjjjjjjjj11ggml_glu_op",
+          "vgpr": 76,
+          "arch_vgpr": 76,
+          "agpr": 0,
+          "total_vgpr": 76,
+          "sgpr": 78,
+          "lds_bytes": 512,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 6
+        },
+        {
+          "name": "_ZL50mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fusedIL9ggml_type12ELi8ELi1EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfjj15HIP_vector_typeIjLj3EEjjjjjjjj11ggml_glu_op",
+          "vgpr": 65,
+          "arch_vgpr": 65,
+          "agpr": 0,
+          "total_vgpr": 65,
+          "sgpr": 83,
+          "lds_bytes": 256,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 7
+        },
+        {
+          "name": "_ZL50mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fusedIL9ggml_type13ELi8ELi1EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfjj15HIP_vector_typeIjLj3EEjjjjjjjj11ggml_glu_op",
+          "vgpr": 65,
+          "arch_vgpr": 65,
+          "agpr": 0,
+          "total_vgpr": 65,
+          "sgpr": 84,
+          "lds_bytes": 256,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 7
+        },
+        {
+          "name": "_ZL49mul_mat_vec_q_lowquant_wpr_moe_vdr4_compact_fusedIL9ggml_type39ELi0EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfj15HIP_vector_typeIjLj3EEjjjjjjjjj11ggml_glu_op",
+          "vgpr": 63,
+          "arch_vgpr": 63,
+          "agpr": 0,
+          "total_vgpr": 63,
+          "sgpr": 73,
+          "lds_bytes": 256,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 8
+        },
+        {
+          "name": "_ZL49mul_mat_vec_q_lowquant_wpr_moe_vdr4_compact_fusedIL9ggml_type20ELi0EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfj15HIP_vector_typeIjLj3EEjjjjjjjjj11ggml_glu_op",
+          "vgpr": 62,
+          "arch_vgpr": 62,
+          "agpr": 0,
+          "total_vgpr": 62,
+          "sgpr": 73,
+          "lds_bytes": 256,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 8
+        },
+        {
+          "name": "_ZL50mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fusedIL9ggml_type18ELi8ELi1EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfjj15HIP_vector_typeIjLj3EEjjjjjjjj11ggml_glu_op",
+          "vgpr": 60,
+          "arch_vgpr": 60,
+          "agpr": 0,
+          "total_vgpr": 60,
+          "sgpr": 76,
+          "lds_bytes": 1280,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 8
+        },
+        {
+          "name": "_ZL50mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fusedIL9ggml_type22ELi8ELi1EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfjj15HIP_vector_typeIjLj3EEjjjjjjjj11ggml_glu_op",
+          "vgpr": 60,
+          "arch_vgpr": 60,
+          "agpr": 0,
+          "total_vgpr": 60,
+          "sgpr": 77,
+          "lds_bytes": 8448,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 8
+        },
+        {
+          "name": "_ZL50mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fusedIL9ggml_type12ELi8ELi0EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfjj15HIP_vector_typeIjLj3EEjjjjjjjj11ggml_glu_op",
+          "vgpr": 59,
+          "arch_vgpr": 59,
+          "agpr": 0,
+          "total_vgpr": 59,
+          "sgpr": 74,
+          "lds_bytes": 128,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 8
+        },
+        {
+          "name": "_ZL50mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fusedIL9ggml_type13ELi8ELi0EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfjj15HIP_vector_typeIjLj3EEjjjjjjjj11ggml_glu_op",
+          "vgpr": 59,
+          "arch_vgpr": 59,
+          "agpr": 0,
+          "total_vgpr": 59,
+          "sgpr": 75,
+          "lds_bytes": 128,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 8
+        },
+        {
+          "name": "_ZL50mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fusedIL9ggml_type16ELi8ELi1EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfjj15HIP_vector_typeIjLj3EEjjjjjjjj11ggml_glu_op",
+          "vgpr": 59,
+          "arch_vgpr": 59,
+          "agpr": 0,
+          "total_vgpr": 59,
+          "sgpr": 80,
+          "lds_bytes": 2304,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 8
+        },
+        {
+          "name": "_ZL49mul_mat_vec_q_lowquant_wpr_moe_vdr4_compact_fusedIL9ggml_type2ELi0EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfj15HIP_vector_typeIjLj3EEjjjjjjjjj11ggml_glu_op",
+          "vgpr": 58,
+          "arch_vgpr": 58,
+          "agpr": 0,
+          "total_vgpr": 58,
+          "sgpr": 72,
+          "lds_bytes": 256,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 8
+        },
+        {
+          "name": "_ZL50mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fusedIL9ggml_type17ELi8ELi1EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfjj15HIP_vector_typeIjLj3EEjjjjjjjj11ggml_glu_op",
+          "vgpr": 58,
+          "arch_vgpr": 58,
+          "agpr": 0,
+          "total_vgpr": 58,
+          "sgpr": 76,
+          "lds_bytes": 4352,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 8
+        },
+        {
+          "name": "_ZL50mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fusedIL9ggml_type22ELi8ELi0EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfjj15HIP_vector_typeIjLj3EEjjjjjjjj11ggml_glu_op",
+          "vgpr": 58,
+          "arch_vgpr": 58,
+          "agpr": 0,
+          "total_vgpr": 58,
+          "sgpr": 70,
+          "lds_bytes": 8320,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 8
+        },
+        {
+          "name": "_ZL50mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fusedIL9ggml_type16ELi8ELi0EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfjj15HIP_vector_typeIjLj3EEjjjjjjjj11ggml_glu_op",
+          "vgpr": 57,
+          "arch_vgpr": 57,
+          "agpr": 0,
+          "total_vgpr": 57,
+          "sgpr": 72,
+          "lds_bytes": 2176,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 8
+        },
+        {
+          "name": "_ZL50mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fusedIL9ggml_type18ELi8ELi0EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfjj15HIP_vector_typeIjLj3EEjjjjjjjj11ggml_glu_op",
+          "vgpr": 57,
+          "arch_vgpr": 57,
+          "agpr": 0,
+          "total_vgpr": 57,
+          "sgpr": 69,
+          "lds_bytes": 1152,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 8
+        },
+        {
+          "name": "_ZL50mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fusedIL9ggml_type17ELi8ELi0EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfjj15HIP_vector_typeIjLj3EEjjjjjjjj11ggml_glu_op",
+          "vgpr": 56,
+          "arch_vgpr": 56,
+          "agpr": 0,
+          "total_vgpr": 56,
+          "sgpr": 69,
+          "lds_bytes": 4224,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 8
+        },
+        {
+          "name": "_ZL50mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fusedIL9ggml_type19ELi8ELi1EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfjj15HIP_vector_typeIjLj3EEjjjjjjjj11ggml_glu_op",
+          "vgpr": 55,
+          "arch_vgpr": 55,
+          "agpr": 0,
+          "total_vgpr": 55,
+          "sgpr": 75,
+          "lds_bytes": 8448,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 8
+        },
+        {
+          "name": "_ZL50mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fusedIL9ggml_type19ELi8ELi0EEvPKvS2_S2_PK17mmid_compact_pairPKjPKfS9_Pfjj15HIP_vector_typeIjLj3EEjjjjjjjj11ggml_glu_op",
+          "vgpr": 52,
+          "arch_vgpr": 52,
+          "agpr": 0,
+          "total_vgpr": 52,
+          "sgpr": 69,
+          "lds_bytes": 8320,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 8
+        }
+      ]
+    },
+    "verify_ggml_linkage": {
+      "cpu_ggml_linked_binaries_passed": 7,
+      "cpu_ggml_linked_binaries": [
+        "llama-server",
+        "llama-completion",
+        "llama-perplexity",
+        "test-cpu-35g-fused-quants",
+        "test-kvq-kmean-dump-hook",
+        "test-ct12-chat-input-parse-special",
+        "test-iq4nl-gemv-zmm"
+      ],
+      "cpu_header_only_tests": [
+        "test-ink2-mmid-compact-fusion",
+        "test-gv-minmax-perseq-split"
+      ],
+      "cpu_bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave5-ink2-35g-kvq-20261201/build-cpu/bin",
+      "hip_ggml_linked_binaries_passed": 3,
+      "hip_binaries": [
+        "llama-server",
+        "llama-bench",
+        "test-backend-ops"
+      ],
+      "hip_bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave5-ink2-35g-kvq-20261201/build-hip/bin"
+    },
+    "frozen_production_v10": {
+      "status": "UNTOUCHED",
+      "branch": "production-consolidated-v10",
+      "commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+      "tracked_state_clean": true
+    }
+  }
+}
