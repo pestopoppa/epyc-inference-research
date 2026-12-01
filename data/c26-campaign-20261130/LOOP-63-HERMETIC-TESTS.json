@@ -1,0 +1,65 @@
+{
+  "schema": "epyc.loop63.hermetic_tests.v1",
+  "loop_id": "LOOP-63",
+  "handoff": "/workspace/handoffs/active/engineering-hygiene-backlog.md",
+  "date": "2026-12-01",
+  "status": "READY_FOR_MERGE",
+  "source_ref": "origin/refactor/hermetic-tests",
+  "source_commit_sha": "be5b4da4c1121ab4e2adac9fc9ed4e93865fb73c",
+  "base_commit_sha": "d7c0239d08a047e1f273582000008f2e1453be55",
+  "branch": "feat/dec01-loop63-hermetic-tests",
+  "commit_sha": "b1f4eb03bd274a8fac4270e4ba389175a6e00100",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-loop63-hermetic-20261201",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_loop63_hermetic.patch",
+  "patch_sha256": "2ead5b050fe278317849e1d523e4186e045fe3d31ec635cd4793868d97a3526c",
+  "diff_summary": {
+    "files_changed": 3,
+    "insertions": 112,
+    "deletions": 4,
+    "files": [
+      "src/registry/kernel_paths.py",
+      "tests/conftest.py",
+      "tests/unit/test_kernel_path_env_overrides.py"
+    ]
+  },
+  "preserved_origin_main_advances": {
+    "tests/conftest.py": [
+      "_TRACE_DB_PATH_ENV (1c78f46a) SQLite trace DB isolation",
+      "_isolate_seeding_batch_telemetry (0c9aea3e) seeding batch telemetry isolation",
+      "reset_validation_caches, _pin_runtime_feature_flags, _disable_kb_rag_query_length_log, _disable_serving_calls_log, _disable_live_gpu_window, _disable_live_context_limit_reads, _reset_context_limit_resolver, _hermetic_long_prefill_lease, _reset_prefix_history"
+    ],
+    "tests/fixtures/ni63_capacity_child/source_clone.py": [
+      "Preserved origin/main source_identity.json refactor (d094546e) untouched; historical SOURCE_PINS baseline entry no longer blocks source changes"
+    ]
+  },
+  "verification": {
+    "ruff": {
+      "command": "/usr/local/bin/ruff check src/registry/kernel_paths.py tests/conftest.py tests/unit/test_kernel_path_env_overrides.py",
+      "exit_code": 0,
+      "errors": 0
+    },
+    "pytest_runs": [
+      {
+        "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_kernel_path_env_overrides.py tests/unit/test_aux_service_env.py tests/unit/test_live_escalation_records.py tests/unit/test_ni63_current_source_clone.py tests/unit/test_explicit_serving_capacity.py tests/unit/test_orchestrator_stack_import_is_argv_safe.py tests/unit/test_registry_loader.py tests/unit/test_stack_change_guard.py",
+        "exit_code": 0,
+        "collected": 278,
+        "passed": 278,
+        "failed": 0,
+        "skipped": 0,
+        "duration_s": 45.93
+      },
+      {
+        "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_runtime_flags.py tests/unit/test_seeding_telemetry.py",
+        "exit_code": 0,
+        "collected": 20,
+        "passed": 20,
+        "failed": 0,
+        "skipped": 0,
+        "duration_s": 4.22
+      }
+    ],
+    "total_passed": 298,
+    "total_failed": 0,
+    "total_skipped": 0
+  }
+}

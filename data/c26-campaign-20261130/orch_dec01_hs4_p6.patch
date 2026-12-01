@@ -1,0 +1,1429 @@
+diff --git a/src/mcp_server.py b/src/mcp_server.py
+index 4e73dc31..a4d2df60 100644
+--- a/src/mcp_server.py
++++ b/src/mcp_server.py
+@@ -57,6 +57,8 @@ register_trace_navigation_tools_if_enabled(mcp)
+ # ``ChatRequest.session_id``. The other tools read static state and do not depend on
+ # the session, so they accept the value and ignore it.
+ 
++from src.repl_environment import mcp_exploration as _mcp_exploration  # noqa: E402
++
+ # Plugin loader for dynamic tool discovery
+ _plugin_loader = None
+ 
+@@ -831,6 +833,161 @@ async def orchestrator_delegate(
+     return _format_delegate_response(resp)
+ 
+ 
++# ---------------------------------------------------------------------------
++# HS-4-P6: Bounded REPL exploration tools shared across shell & actors
++# ---------------------------------------------------------------------------
++
++
++@mcp.tool()
++def code_search(
++    root: str,
++    query: str,
++    k: int = _mcp_exploration.CODE_SEARCH_DEFAULT_K,
++    session_id: str = "",
++) -> str:
++    """Search code under ``root`` (ColGREP when indexed, bounded lexical fallback otherwise).
++
++    Returns file paths, line ranges, and scores only (k capped at 10). Use ``peek``
++    or ``read_range`` to inspect matched lines.
++
++    Args:
++        root: Workspace root directory resolved through ``task_root.resolve_task_path``.
++        query: Natural language or symbol query (1..1024 chars).
++        k: Maximum results to return (default 6, max 10).
++        session_id: Shell session identifier stamped by the OpenCode plugin.
++    """
++    return _mcp_exploration.mcp_code_search(root=root, query=query, k=k)
++
++
++@mcp.tool()
++def peek(
++    root: str,
++    path: str,
++    n: int = _mcp_exploration.PEEK_DEFAULT_CHARS,
++    offset: int = 0,
++    start_line: int | None = None,
++    num_lines: int = _mcp_exploration.READ_DEFAULT_LINES,
++    session_id: str = "",
++) -> str:
++    """Read a bounded character page (or line range when ``start_line`` is set) under ``root``.
++
++    Refuses path escapes outside ``root`` and binary files. Bounded to seat defaults
++    (max 200 lines / 12000 bytes).
++
++    Args:
++        root: Workspace root directory resolved through ``task_root.resolve_task_path``.
++        path: File path relative to ``root`` (or inside ``root``).
++        n: Number of characters to read when ``start_line`` is None (default 500, max 12000).
++        offset: Character offset when ``start_line`` is None (negative counts from EOF).
++        start_line: Optional 1-based start line (delegates to ``read_range``).
++        num_lines: Lines to read when ``start_line`` is set (default 120, max 200).
++        session_id: Shell session identifier stamped by the OpenCode plugin.
++    """
++    return _mcp_exploration.mcp_peek(
++        root=root,
++        path=path,
++        n=n,
++        offset=offset,
++        start_line=start_line,
++        num_lines=num_lines,
++    )
++
++
++@mcp.tool()
++def read_range(
++    root: str,
++    path: str,
++    start_line: int = 1,
++    num_lines: int = _mcp_exploration.READ_DEFAULT_LINES,
++    session_id: str = "",
++) -> str:
++    """Read a numbered line range of a file under ``root`` (max 200 lines, 400 chars/line).
++
++    Refuses path escapes outside ``root`` and binary files.
++
++    Args:
++        root: Workspace root directory resolved through ``task_root.resolve_task_path``.
++        path: File path relative to ``root`` (or inside ``root``).
++        start_line: 1-based start line (default 1).
++        num_lines: Number of lines to read (default 120, max 200).
++        session_id: Shell session identifier stamped by the OpenCode plugin.
++    """
++    return _mcp_exploration.mcp_read_range(
++        root=root,
++        path=path,
++        start_line=start_line,
++        num_lines=num_lines,
++    )
++
++
++@mcp.tool()
++def grep(
++    root: str,
++    pattern: str,
++    path: str = ".",
++    max_hits: int = _mcp_exploration.GREP_DEFAULT_HITS,
++    context: int = 0,
++    ignore_case: bool = False,
++    session_id: str = "",
++) -> str:
++    """Bounded regex search in a file or directory under ``root``.
++
++    Refuses path escapes and binary targets; skips hidden/build/binary files during
++    directory traversal. ``max_hits`` capped at 80, ``context`` at 3, lines at 240 chars.
++
++    Args:
++        root: Workspace root directory resolved through ``task_root.resolve_task_path``.
++        pattern: Regular expression pattern.
++        path: File or directory under ``root`` (default ``.``).
++        max_hits: Maximum matching lines to return (default 40, max 80).
++        context: Context lines before/after each match (default 0, max 3).
++        ignore_case: Case-insensitive match when True (default False).
++        session_id: Shell session identifier stamped by the OpenCode plugin.
++    """
++    return _mcp_exploration.mcp_grep(
++        root=root,
++        pattern=pattern,
++        path=path,
++        max_hits=max_hits,
++        context=context,
++        ignore_case=ignore_case,
++    )
++
++
++@mcp.tool()
++def peek_grep(
++    root: str,
++    path: str,
++    pattern: str,
++    context: int = 3,
++    max_hits: int = _mcp_exploration.GREP_DEFAULT_HITS,
++    ignore_case: bool = False,
++    session_id: str = "",
++) -> str:
++    """Read and regex-grep one file under ``root`` with bounded context in a single call.
++
++    Refuses path escapes outside ``root`` and binary files. ``context`` capped at 3,
++    ``max_hits`` capped at 80, output capped at 250 lines / 12000 bytes.
++
++    Args:
++        root: Workspace root directory resolved through ``task_root.resolve_task_path``.
++        path: File path relative to ``root`` (or inside ``root``).
++        pattern: Regular expression pattern.
++        context: Context lines before/after each match (default 3, max 3).
++        max_hits: Maximum matches to return (default 40, max 80).
++        ignore_case: Case-insensitive match when True (default False).
++        session_id: Shell session identifier stamped by the OpenCode plugin.
++    """
++    return _mcp_exploration.mcp_peek_grep(
++        root=root,
++        path=path,
++        pattern=pattern,
++        context=context,
++        max_hits=max_hits,
++        ignore_case=ignore_case,
++    )
++
++
+ if __name__ == "__main__":
+     # Initialize plugin loader on startup
+     _get_plugin_loader()
+diff --git a/src/repl_environment/code_search.py b/src/repl_environment/code_search.py
+index 2d86382f..079ee14d 100644
+--- a/src/repl_environment/code_search.py
++++ b/src/repl_environment/code_search.py
+@@ -58,6 +58,147 @@ COLGREP_EXPECTED_SHA256 = "833e52aa6c40d090142fa132e3c75d3e792a4707474682a2496e3
+ COLGREP_BIN = f"/mnt/raid0/llm/UTILS/bin/colgrep-{COLGREP_VERSION}"
+ COLGREP_DEFAULT_PATH = str(_REPO_ROOT / "src")
+ COLGREP_TIMEOUT_S = 10
++COLGREP_DEFAULT_ALPHA = "0.95"
++
++_LEXICAL_CODE_EXTS = frozenset({
++    ".py", ".txt", ".md", ".cfg", ".toml", ".json", ".yaml", ".yml", ".js", ".ts",
++    # DCP-10a: C/C++/Go/Rust/Java task roots (ContextBench C/C++ arm).
++    ".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".go", ".rs", ".java",
++})
++_LEXICAL_SKIP_DIRS = frozenset({
++    ".git", ".hg", ".svn", "node_modules", "__pycache__", ".venv", "venv",
++    ".mypy_cache", ".pytest_cache", ".cache",
++})
++
++
++def lexical_code_search(
++    root: str | os.PathLike[str],
++    query: str,
++    limit: int = 5,
++    *,
++    max_file_bytes: int = 4 * 1024 * 1024,
++    max_entries: int = 4096,
++    max_total_bytes: int = 16 * 1024 * 1024,
++    skip_binary: bool = False,
++    skip_build_dirs: bool = False,
++) -> list[dict[str, Any]]:
++    """Index-free bounded lexical code search over an explicit root directory.
++
++    Shared by REPL task-root search and the orchestrator MCP ``code_search`` tool.
++    Refuses symlinks leaving ``root`` and bounds traversed entries and bytes read.
++    """
++    import re
++    import stat
++
++    root_path = Path(os.path.realpath(os.fspath(root)))
++    root_real = str(root_path)
++    if not root_path.is_dir():
++        return []
++
++    terms = [t for t in re.split(r"\W+", query.lower()) if len(t) > 2]
++    if not terms:
++        terms = [t for t in re.split(r"\W+", query.lower()) if t]
++    if not terms:
++        return []
++
++    full_file_line_limit = 80
++    context_padding = 20
++    hits: list[dict[str, Any]] = []
++    entries_visited = 0
++    bytes_read = 0
++
++    def _matched_window(lines: list[str]) -> tuple[int, int]:
++        if not lines:
++            return (1, 1)
++        if len(lines) <= full_file_line_limit:
++            return (1, len(lines))
++        first_ln = 1
++        for i, line in enumerate(lines, 1):
++            if any(t in line.lower() for t in terms):
++                first_ln = i
++                break
++        return (
++            max(1, first_ln - context_padding),
++            min(len(lines), first_ln + context_padding),
++        )
++
++    def _inside_root(candidate: str) -> bool:
++        try:
++            return os.path.commonpath((root_real, candidate)) == root_real
++        except ValueError:
++            return False
++
++    pending: list[Path] = [root_path]
++    stopped = False
++    while pending and not stopped:
++        current = pending.pop(0)
++        try:
++            dir_entries = sorted(os.scandir(current), key=lambda e: e.name)
++        except OSError:
++            continue
++        for entry in dir_entries:
++            entries_visited += 1
++            if entries_visited > max_entries:
++                stopped = True
++                break
++            if entry.name.startswith(".") or entry.is_symlink():
++                continue
++            if entry.is_dir(follow_symlinks=False):
++                if entry.name in _LEXICAL_SKIP_DIRS:
++                    continue
++                if skip_build_dirs and entry.name.startswith("build"):
++                    continue
++                pending.append(Path(entry.path))
++                continue
++            if not entry.is_file(follow_symlinks=False):
++                continue
++            p = Path(entry.path)
++            if p.suffix.lower() not in _LEXICAL_CODE_EXTS:
++                continue
++            real = os.path.realpath(entry.path)
++            if not _inside_root(real):
++                continue
++            try:
++                st = os.stat(real)
++            except OSError:
++                continue
++            if not stat.S_ISREG(st.st_mode) or st.st_size > max_file_bytes:
++                continue
++            remaining = max_total_bytes - bytes_read
++            if st.st_size > remaining:
++                stopped = True
++                break
++            bytes_read += st.st_size
++            try:
++                with open(real, "rb") as fh:
++                    raw = fh.read(max_file_bytes + 1)
++            except OSError:
++                continue
++            if len(raw) > max_file_bytes:
++                continue
++            if skip_binary and b"\x00" in raw[:8192]:
++                continue
++            text = raw.decode("utf-8", errors="replace")
++            if skip_binary and "\x00" in text:
++                continue
++            low = text.lower()
++            rel_s = p.relative_to(root_path).as_posix()
++            name_score = sum(2 for t in terms if t in rel_s.lower())
++            body_score = sum(low.count(t) for t in terms)
++            score = name_score * 5 + body_score
++            if score <= 0:
++                continue
++            start_ln, end_ln = _matched_window(text.splitlines())
++            hits.append(
++                {
++                    "path": rel_s,
++                    "score": float(score),
++                    "start_line": start_ln,
++                    "end_line": end_ln,
++                }
++            )
++    hits.sort(key=lambda h: (-h["score"], h["path"]))
++    return hits[: max(1, int(limit))]
+ 
+ 
+ def _colgrep_enabled() -> bool:
+@@ -157,65 +298,10 @@ class _CodeSearchMixin:
+         """Index-free code search over the scratch task-root (#7). Returns a ColGREP-JSON-shaped
+         string (path/score/start_line/end_line) so `parse_colgrep_json` consumes it unchanged.
+         Used only when ORCHESTRATOR_EDIT_ROOT is active (small scratch repos)."""
+-        import json
+-        import re
+-
+         from src.repl_environment.task_root import get_task_root
+ 
+-        root = get_task_root()
+-        terms = [t for t in re.split(r"\W+", query.lower()) if len(t) > 2]
+-        code_exts = {
+-            ".py", ".txt", ".md", ".cfg", ".toml", ".json", ".yaml", ".yml", ".js", ".ts",
+-            # DCP-10a: C/C++/Go/Rust/Java task roots (ContextBench C/C++ arm).
+-            ".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".go", ".rs", ".java",
+-        }
+-        full_file_line_limit = 80
+-        context_padding = 20
+-        hits: list[dict] = []
+-
+-        def _matched_window(lines: list[str]) -> tuple[int, int]:
+-            if not lines:
+-                return (1, 1)
+-            if len(lines) <= full_file_line_limit:
+-                return (1, len(lines))
+-            first_ln = 1
+-            for i, line in enumerate(lines, 1):
+-                if any(t in line.lower() for t in terms):
+-                    first_ln = i
+-                    break
+-            return (
+-                max(1, first_ln - context_padding),
+-                min(len(lines), first_ln + context_padding),
+-            )
+-
+-        for p in sorted(root.rglob("*")):
+-            if not p.is_file() or p.suffix not in code_exts:
+-                continue
+-            rel = p.relative_to(root)
+-            if any(part.startswith(".") for part in rel.parts):  # skip .git, etc.
+-                continue
+-            try:
+-                text = p.read_text(encoding="utf-8", errors="replace")
+-            except Exception:
+-                continue
+-            low = text.lower()
+-            rel_s = str(rel)
+-            name_score = sum(2 for t in terms if t in rel_s.lower())
+-            body_score = sum(low.count(t) for t in terms)
+-            score = name_score * 5 + body_score
+-            if score <= 0:
+-                continue
+-            start_ln, end_ln = _matched_window(text.splitlines())
+-            hits.append(
+-                {
+-                    "path": rel_s,
+-                    "score": float(score),
+-                    "start_line": start_ln,
+-                    "end_line": end_ln,
+-                }
+-            )
+-        hits.sort(key=lambda h: -h["score"])
+-        return json.dumps(hits[:limit])
++        hits = lexical_code_search(get_task_root(), query, limit=limit)
++        return json.dumps(hits)
+ 
+     def _doc_search(self, query: str, limit: int = 5) -> str:
+         """Search project documentation for relevant sections.
+diff --git a/src/repl_environment/mcp_exploration.py b/src/repl_environment/mcp_exploration.py
+new file mode 100644
+index 00000000..3d9c5f8f
+--- /dev/null
++++ b/src/repl_environment/mcp_exploration.py
+@@ -0,0 +1,612 @@
++"""Bounded MCP exploration adapters over shared REPL exploration primitives.
++
++Unifies the orchestrator MCP server's ``code_search``, ``peek``/``read_range``,
++``grep``, and ``peek_grep`` tools with ``exploration_core``, ``code_search``, and
++``task_root.resolve_task_path`` using the autokernel seat's bounded byte/line caps.
++"""
++
++from __future__ import annotations
++
++import json
++import os
++import re
++import shutil
++import stat
++import subprocess
++from pathlib import Path
++from typing import Any
++
++from src.repl_environment import exploration_core, knowledge_fence, safe_regex
++from src.repl_environment.code_search import (
++    COLGREP_BIN,
++    COLGREP_DEFAULT_ALPHA,
++    lexical_code_search,
++)
++from src.repl_environment.task_root import (
++    get_task_root,
++    request_scope,
++    resolve_task_path,
++    task_root_active,
++)
++
++# Seat-aligned output and traversal bounds (matching autokernel actor defaults).
++MAX_FILE_BYTES = exploration_core.MAX_FILE_BYTES
++READ_DEFAULT_LINES = 120
++READ_MAX_LINES = exploration_core.READ_MAX_LINES
++READ_MAX_LINE_CHARS = exploration_core.READ_MAX_LINE_CHARS
++PEEK_DEFAULT_CHARS = 500
++PEEK_MAX_CHARS = 12_000
++GREP_DEFAULT_HITS = 40
++GREP_MAX_HITS = exploration_core.GREP_MAX_HITS
++GREP_MAX_CONTEXT = 3
++GREP_MAX_LINE_CHARS = exploration_core.GREP_MAX_LINE_CHARS
++CODE_SEARCH_DEFAULT_K = 6
++CODE_SEARCH_MAX_K = 10
++CODE_SEARCH_TIMEOUT_S = 20
++MAX_OUTPUT_LINES = 250
++MAX_OUTPUT_BYTES = 12_000
++MAX_GREP_ENTRIES = 4096
++MAX_GREP_TOTAL_BYTES = 16 * 1024 * 1024
++
++_SKIP_DIRS = frozenset(
++    {
++        ".git",
++        ".hg",
++        ".svn",
++        "node_modules",
++        "__pycache__",
++        ".venv",
++        "venv",
++        ".mypy_cache",
++        ".pytest_cache",
++        ".cache",
++    }
++)
++
++
++def _inside(child_real: str, parent_real: str) -> bool:
++    try:
++        return os.path.commonpath((child_real, parent_real)) == parent_real
++    except ValueError:
++        return False
++
++
++def _clamp_int(value: Any, lo: int, hi: int, name: str, notes: list[str]) -> int:
++    if isinstance(value, bool):
++        raise exploration_core.ExplorationError(f"{name} must be an integer, got {value!r}")
++    try:
++        v = int(value)
++    except (TypeError, ValueError) as exc:
++        raise exploration_core.ExplorationError(f"{name} must be an integer, got {value!r}") from exc
++    if v > hi:
++        notes.append(f"[{name} clamped from {v} to max {hi}]")
++        return hi
++    if v < lo:
++        notes.append(f"[{name} raised from {v} to min {lo}]")
++        return lo
++    return v
++
++
++def _cut(text: str, limit: int) -> str:
++    return text if len(text) <= limit else text[: limit - 1] + "\u2026"
++
++
++def _cap_output(
++    text: str,
++    *,
++    max_bytes: int = MAX_OUTPUT_BYTES,
++    max_lines: int = MAX_OUTPUT_LINES,
++) -> str:
++    """Enforce hard line and UTF-8 byte caps on MCP tool text output."""
++    lines = text.splitlines()
++    truncated_reason: str | None = None
++    if len(lines) > max_lines:
++        keep = max(1, max_lines - 1)
++        lines = lines[:keep]
++        truncated_reason = f"max_lines={max_lines}"
++        text = "\n".join(lines)
++
++    encoded = text.encode("utf-8")
++    if len(encoded) <= max_bytes and truncated_reason is None:
++        return text
++
++    reason = truncated_reason or f"max_bytes={max_bytes}"
++    notice = f"[truncated: output capped at {reason}]"
++    if len(encoded) > max_bytes:
++        notice = f"[truncated: output capped at max_bytes={max_bytes}]"
++        notice_bytes = ("\n" + notice).encode("utf-8")
++        budget = max(0, max_bytes - len(notice_bytes))
++        if budget == 0:
++            return notice.encode("utf-8")[:max_bytes].decode("utf-8", errors="ignore")
++        clipped = encoded[:budget].decode("utf-8", errors="ignore")
++        if "\n" in clipped and len(lines) > 1:
++            clipped = clipped.rsplit("\n", 1)[0]
++        return f"{clipped}\n{notice}" if clipped else notice
++    return f"{text}\n{notice}"
++
++
++def _resolve_root(root: str) -> str:
++    """Resolve ``root`` fail-closed through ``task_root.resolve_task_path``."""
++    if not isinstance(root, str) or not root.strip() or "\x00" in root:
++        raise exploration_core.ExplorationError("root must be a non-empty directory path")
++    raw = root.strip()
++    resolved = resolve_task_path(raw)
++    scope = request_scope()
++    if scope is not None:
++        denial = scope.read_denial(resolved)
++        if denial is not None:
++            raise exploration_core.ExplorationError(denial)
++    elif task_root_active():
++        active_root = os.path.realpath(str(get_task_root()))
++        if not _inside(resolved, active_root):
++            raise exploration_core.ExplorationError(
++                f"root {raw!r} resolves outside active task_root {active_root}; refused"
++            )
++    fence_denial = knowledge_fence.check_path(resolved)
++    if fence_denial is not None:
++        raise exploration_core.ExplorationError(fence_denial)
++    if not os.path.isdir(resolved):
++        raise exploration_core.ExplorationError(f"root is not an existing directory: {raw!r}")
++    return resolved
++
++
++def _ensure_non_binary_file(real: str, display_path: str) -> None:
++    """Verify ``real`` is a regular, <=4 MiB, non-binary file without blocking on FIFOs."""
++    fd = os.open(real, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
++    try:
++        st = os.fstat(fd)
++        if not stat.S_ISREG(st.st_mode):
++            raise exploration_core.ExplorationError("bounded exploration requires a regular file")
++        if st.st_size > MAX_FILE_BYTES:
++            raise exploration_core.ExplorationError(
++                f"file exceeds {MAX_FILE_BYTES} byte exploration limit"
++            )
++        with os.fdopen(fd, "rb", closefd=False) as handle:
++            head = handle.read(8192)
++        if b"\x00" in head:
++            raise exploration_core.ExplorationError(f"{display_path!r} looks binary; refused")
++    finally:
++        os.close(fd)
++
++
++def _resolve_target(resolved_root: str, path: str, *, allow_dir: bool = False) -> str:
++    """Resolve ``path`` strictly inside ``resolved_root``, refusing escapes and binaries."""
++    if not isinstance(path, str) or "\x00" in path:
++        raise exploration_core.ExplorationError("path must be a valid string")
++    real = exploration_core.resolve_in_root(resolved_root, path)
++    scope = request_scope()
++    if scope is not None:
++        denial = scope.read_denial(real)
++        if denial is not None:
++            raise exploration_core.ExplorationError(denial)
++    fence_denial = knowledge_fence.check_path(real)
++    if fence_denial is not None:
++        raise exploration_core.ExplorationError(fence_denial)
++    if os.path.isdir(real):
++        if not allow_dir:
++            raise exploration_core.ExplorationError(
++                f"{path!r} is a directory; specify a file path"
++            )
++        return real
++    _ensure_non_binary_file(real, path)
++    return real
++
++
++def _is_binary_fast(real: str) -> bool:
++    try:
++        fd = os.open(real, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
++    except OSError:
++        return True
++    try:
++        st = os.fstat(fd)
++        if not stat.S_ISREG(st.st_mode):
++            return True
++        with os.fdopen(fd, "rb", closefd=False) as handle:
++            return b"\x00" in handle.read(8192)
++    except OSError:
++        return True
++    finally:
++        os.close(fd)
++
++
++def mcp_read_range(
++    root: str,
++    path: str,
++    start_line: int = 1,
++    num_lines: int = READ_DEFAULT_LINES,
++) -> str:
++    """Read a bounded numbered line range under ``root``."""
++    try:
++        resolved_root = _resolve_root(root)
++        real = _resolve_target(resolved_root, path, allow_dir=False)
++        notes: list[str] = []
++        start = _clamp_int(start_line, 1, 10**9, "start_line", notes)
++        count = _clamp_int(num_lines, 1, READ_MAX_LINES, "num_lines", notes)
++        rendered = exploration_core.read_range(
++            resolved_root, real, start_line=start, num_lines=count, max_bytes=MAX_FILE_BYTES
++        )
++        if notes:
++            head, *tail = rendered.splitlines()
++            rendered = "\n".join([head, *notes, *tail])
++        return _cap_output(rendered)
++    except (exploration_core.ExplorationError, FileNotFoundError, IsADirectoryError, OSError, ValueError) as exc:
++        return f"ERROR: {exc}"
++
++
++def mcp_peek(
++    root: str,
++    path: str,
++    n: int = PEEK_DEFAULT_CHARS,
++    offset: int = 0,
++    start_line: int | None = None,
++    num_lines: int = READ_DEFAULT_LINES,
++) -> str:
++    """Read a bounded character page (or line range when ``start_line`` is set) under ``root``."""
++    if start_line is not None:
++        return mcp_read_range(root, path, start_line=start_line, num_lines=num_lines)
++    try:
++        resolved_root = _resolve_root(root)
++        _resolve_target(resolved_root, path, allow_dir=False)
++        notes: list[str] = []
++        chars = _clamp_int(n, 1, PEEK_MAX_CHARS, "n", notes)
++        if isinstance(offset, bool):
++            raise exploration_core.ExplorationError(f"offset must be an integer, got {offset!r}")
++        try:
++            off = int(offset)
++        except (TypeError, ValueError) as exc:
++            raise exploration_core.ExplorationError(f"offset must be an integer, got {offset!r}") from exc
++        page = exploration_core.read_file_page(
++            resolved_root, path, n=chars, offset=off, max_bytes=MAX_FILE_BYTES
++        )
++        if "\x00" in page:
++            raise exploration_core.ExplorationError(f"{path!r} looks binary; refused")
++        if notes:
++            page = "\n".join([*notes, page])
++        return _cap_output(page)
++    except (exploration_core.ExplorationError, FileNotFoundError, IsADirectoryError, OSError, ValueError) as exc:
++        return f"ERROR: {exc}"
++
++
++def _format_grep_matches(
++    rel: str,
++    result: exploration_core.GrepResult,
++    *,
++    context: int,
++    shown_budget: int,
++) -> tuple[list[str], int, int]:
++    """Render structured GrepResult matches using ``file:line: text`` format."""
++    lines_out: list[str] = []
++    shown = 0
++    for match in result.matches:
++        if shown >= shown_budget:
++            break
++        start = max(1, match.line_num - context)
++        before: list[str] = []
++        after: list[str] = []
++        for lineno, ctx_line in enumerate(match.context_lines, start):
++            if lineno == match.line_num:
++                continue
++            rendered = f"{rel}:{lineno}- {_cut(ctx_line, GREP_MAX_LINE_CHARS)}"
++            if lineno < match.line_num:
++                before.append(rendered)
++            else:
++                after.append(rendered)
++        lines_out.extend(before)
++        lines_out.append(f"{rel}:{match.line_num}: {_cut(match.line, GREP_MAX_LINE_CHARS)}")
++        lines_out.extend(after)
++        shown += 1
++    return lines_out, result.total, shown
++
++
++def mcp_grep(
++    root: str,
++    pattern: str,
++    path: str = ".",
++    max_hits: int = GREP_DEFAULT_HITS,
++    context: int = 0,
++    ignore_case: bool = False,
++) -> str:
++    """Bounded regex search over a file or directory tree under ``root``."""
++    try:
++        if not isinstance(pattern, str) or not pattern:
++            raise exploration_core.ExplorationError("pattern must be non-empty")
++        safe_regex.compile(pattern)
++        notes: list[str] = []
++        mh = _clamp_int(max_hits, 1, GREP_MAX_HITS, "max_hits", notes)
++        ctx = _clamp_int(context, 0, GREP_MAX_CONTEXT, "context", notes)
++        resolved_root = _resolve_root(root)
++        target = _resolve_target(resolved_root, path, allow_dir=True)
++        rel_target = os.path.relpath(target, resolved_root)
++        rel_target = "." if rel_target == "." else rel_target
++
++        out = [f"grep /{pattern}/ in {rel_target} [python-re]"] + notes
++        pending: list[Path] = [Path(target)]
++        entries = charged = total = shown = skipped = 0
++        partial = False
++        is_single_file = os.path.isfile(target)
++
++        while pending:
++            current = pending.pop(0)
++            try:
++                cur_real = exploration_core.resolve_in_root(resolved_root, str(current))
++            except (exploration_core.ExplorationError, FileNotFoundError, OSError):
++                if is_single_file:
++                    raise
++                skipped += 1
++                continue
++
++            if os.path.isdir(cur_real):
++                try:
++                    dir_entries = sorted(os.scandir(cur_real), key=lambda e: e.name)
++                except OSError:
++                    skipped += 1
++                    continue
++                for entry in dir_entries:
++                    entries += 1
++                    if entries > MAX_GREP_ENTRIES:
++                        partial = True
++                        break
++                    if entry.name.startswith(".") or entry.is_symlink():
++                        skipped += 1
++                        continue
++                    if entry.is_dir(follow_symlinks=False):
++                        if entry.name in _SKIP_DIRS or entry.name.startswith("build"):
++                            continue
++                        pending.append(Path(entry.path))
++                    elif entry.is_file(follow_symlinks=False):
++                        pending.append(Path(entry.path))
++                if partial:
++                    break
++                continue
++
++            try:
++                info = os.stat(cur_real)
++            except OSError:
++                if is_single_file:
++                    raise
++                skipped += 1
++                continue
++            if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_FILE_BYTES:
++                if is_single_file:
++                    raise exploration_core.ExplorationError(
++                        "grep requires a regular file of at most 4 MiB"
++                    )
++                skipped += 1
++                continue
++            if _is_binary_fast(cur_real):
++                if is_single_file:
++                    raise exploration_core.ExplorationError(f"{path!r} looks binary; refused")
++                skipped += 1
++                continue
++            remaining = MAX_GREP_TOTAL_BYTES - charged
++            if info.st_size > remaining:
++                partial = True
++                break
++            charged += info.st_size
++            rel = os.path.relpath(cur_real, resolved_root)
++            res = exploration_core.grep_file(
++                resolved_root,
++                rel,
++                pattern,
++                context_lines=ctx,
++                max_hits=max(1, mh - shown),
++                max_line_chars=GREP_MAX_LINE_CHARS,
++                max_context_chars=7 * GREP_MAX_LINE_CHARS,
++                max_bytes=min(info.st_size, remaining, MAX_FILE_BYTES),
++                ignore_case=ignore_case,
++                splitlines=True,
++            )
++            rendered, file_total, file_shown = _format_grep_matches(
++                rel, res, context=ctx, shown_budget=max(0, mh - shown)
++            )
++            total += file_total
++            out.extend(rendered)
++            shown += file_shown
++            if shown >= mh:
++                # Count remaining hits up to a cap or report truncated.
++                if total > shown or pending:
++                    partial = True
++                break
++
++        if total == 0:
++            out.append("no matches")
++        elif partial or total > mh:
++            total_str = f"{total}+" if partial and pending else str(total)
++            out.append(
++                f"[truncated: showing {min(mh, shown)} of {total_str} matches "
++                f"(max_hits cap {GREP_MAX_HITS}); narrow the pattern or path]"
++            )
++        else:
++            out.append(f"[{total} match(es)]")
++        if skipped:
++            out.append(f"[skipped {skipped} entries]")
++        return _cap_output("\n".join(out))
++    except (
++        exploration_core.ExplorationError,
++        FileNotFoundError,
++        IsADirectoryError,
++        OSError,
++        ValueError,
++        re.error,
++    ) as exc:
++        return f"ERROR: {exc}"
++
++
++def mcp_peek_grep(
++    root: str,
++    path: str,
++    pattern: str,
++    context: int = 3,
++    max_hits: int = GREP_DEFAULT_HITS,
++    ignore_case: bool = False,
++) -> str:
++    """Read one rooted file and grep it with context in a single bounded call."""
++    try:
++        if not isinstance(pattern, str) or not pattern:
++            raise exploration_core.ExplorationError("pattern must be non-empty")
++        safe_regex.compile(pattern)
++        notes: list[str] = []
++        ctx = _clamp_int(context, 0, GREP_MAX_CONTEXT, "context", notes)
++        mh = _clamp_int(max_hits, 1, GREP_MAX_HITS, "max_hits", notes)
++        resolved_root = _resolve_root(root)
++        real = _resolve_target(resolved_root, path, allow_dir=False)
++        rel = os.path.relpath(real, resolved_root)
++        res = exploration_core.grep_file(
++            resolved_root,
++            rel,
++            pattern,
++            context_lines=ctx,
++            max_hits=mh,
++            max_line_chars=GREP_MAX_LINE_CHARS,
++            max_context_chars=7 * GREP_MAX_LINE_CHARS,
++            max_bytes=MAX_FILE_BYTES,
++            ignore_case=ignore_case,
++            splitlines=True,
++        )
++        out = [f"peek_grep /{pattern}/ in {rel} [python-re]"] + notes
++        rendered, file_total, shown = _format_grep_matches(
++            rel, res, context=ctx, shown_budget=mh
++        )
++        if file_total == 0:
++            out.append("no matches")
++        else:
++            out.extend(rendered)
++            if res.truncated or file_total > shown:
++                out.append(
++                    f"[truncated: showing {shown} of {file_total} matches "
++                    f"(max_hits cap {GREP_MAX_HITS})]"
++                )
++            else:
++                out.append(f"[{file_total} match(es)]")
++        return _cap_output("\n".join(out))
++    except (
++        exploration_core.ExplorationError,
++        FileNotFoundError,
++        IsADirectoryError,
++        OSError,
++        ValueError,
++        re.error,
++    ) as exc:
++        return f"ERROR: {exc}"
++
++
++def _colgrep_bin() -> str | None:
++    b = os.environ.get("REPL_COLGREP_BIN", COLGREP_BIN)
++    if os.path.isfile(b) and os.access(b, os.X_OK):
++        return b
++    return shutil.which(b) if not os.path.isabs(b) else None
++
++
++def _colgrep_index_ready(bin_path: str, root_real: str) -> tuple[bool, str]:
++    """Read-only probe; never auto-builds a ColGREP index."""
++    env = {**os.environ, "NEXT_PLAID_FORCE_CPU": "1"}
++    try:
++        proc = subprocess.run(
++            [bin_path, "status", root_real],
++            capture_output=True,
++            text=True,
++            timeout=10,
++            env=env,
++            stdin=subprocess.DEVNULL,
++            check=False,
++        )
++    except (OSError, subprocess.TimeoutExpired) as exc:
++        return False, f"colgrep status failed: {exc}"
++    combined = (proc.stdout or "") + (proc.stderr or "")
++    if proc.returncode != 0 or "no index" in combined.lower():
++        return False, "no ColGREP index"
++    return True, ""
++
++
++def mcp_code_search(root: str, query: str, k: int = CODE_SEARCH_DEFAULT_K) -> str:
++    """Bounded code search under ``root`` (ColGREP when indexed, lexical fallback otherwise)."""
++    try:
++        if not isinstance(query, str) or not query.strip() or len(query) > 1024:
++            raise exploration_core.ExplorationError(
++                "query must contain 1..1024 characters including non-whitespace"
++            )
++        notes: list[str] = []
++        kk = _clamp_int(k, 1, CODE_SEARCH_MAX_K, "k", notes)
++        resolved_root = _resolve_root(root)
++
++        colgrep = _colgrep_bin()
++        if colgrep:
++            ready, _why = _colgrep_index_ready(colgrep, resolved_root)
++            if ready:
++                alpha = os.environ.get("REPL_COLGREP_ALPHA", COLGREP_DEFAULT_ALPHA)
++                env = {**os.environ, "NEXT_PLAID_FORCE_CPU": "1"}
++                try:
++                    proc = subprocess.run(
++                        [
++                            colgrep,
++                            "search",
++                            query,
++                            "-k",
++                            str(kk),
++                            "--alpha",
++                            alpha,
++                            "--json",
++                            resolved_root,
++                        ],
++                        capture_output=True,
++                        text=True,
++                        timeout=CODE_SEARCH_TIMEOUT_S,
++                        env=env,
++                        stdin=subprocess.DEVNULL,
++                        check=False,
++                    )
++                    if proc.returncode == 0:
++                        raw = json.loads(proc.stdout) if proc.stdout.strip() else []
++                        if isinstance(raw, list):
++                            out = [f"code_search {query!r} (top {kk}) [colgrep]"] + notes
++                            n = 0
++                            for item in raw:
++                                if n >= kk:
++                                    break
++                                unit = item.get("unit", {}) if isinstance(item, dict) else {}
++                                fp = unit.get("file", "")
++                                if not fp:
++                                    continue
++                                cand = fp if os.path.isabs(fp) else os.path.join(resolved_root, fp)
++                                real = os.path.realpath(cand)
++                                if not _inside(real, resolved_root):
++                                    continue
++                                try:
++                                    score = round(float(item.get("score", 0.0)), 3)
++                                except (TypeError, ValueError):
++                                    score = 0.0
++                                rel = os.path.relpath(real, resolved_root)
++                                out.append(
++                                    f"{rel}  lines {unit.get('line', '?')}-"
++                                    f"{unit.get('end_line', '?')}  score {score}"
++                                )
++                                n += 1
++                            if n == 0:
++                                out.append("no results")
++                            out.append("[paths + line ranges only; read with read_range or peek]")
++                            return _cap_output("\n".join(out))
++                except (OSError, subprocess.TimeoutExpired, ValueError):
++                    pass  # Fall back cleanly to bounded index-free lexical search.
++
++        hits = lexical_code_search(
++            resolved_root,
++            query,
++            limit=kk,
++            max_file_bytes=MAX_FILE_BYTES,
++            max_entries=MAX_GREP_ENTRIES,
++            max_total_bytes=MAX_GREP_TOTAL_BYTES,
++            skip_binary=True,
++            skip_build_dirs=True,
++        )
++        out = [f"code_search {query!r} (top {kk}) [root-lexical]"] + notes
++        for hit in hits:
++            out.append(
++                f"{hit['path']}  lines {hit['start_line']}-{hit['end_line']}  "
++                f"score {round(float(hit['score']), 3)}"
++            )
++        if not hits:
++            out.append("no results")
++        out.append("[paths + line ranges only; read with read_range or peek]")
++        return _cap_output("\n".join(out))
++    except (exploration_core.ExplorationError, FileNotFoundError, OSError, ValueError) as exc:
++        return f"ERROR: {exc}"
+diff --git a/tests/unit/test_hs4_p6_mcp_exploration_tools.py b/tests/unit/test_hs4_p6_mcp_exploration_tools.py
+new file mode 100644
+index 00000000..2de83184
+--- /dev/null
++++ b/tests/unit/test_hs4_p6_mcp_exploration_tools.py
+@@ -0,0 +1,410 @@
++#!/usr/bin/env python3
++"""HS-4-P6 contract tests: bounded MCP exploration tools & catalog-growth gate.
++
++Covers:
++- MCP schema registration for ``code_search``, ``peek``, ``read_range``, ``grep``, ``peek_grep``
++  (including ``root``, optional ``session_id``, and ``additionalProperties: false``).
++- Fail-closed ``task_root.resolve_task_path`` resolution and active scope enforcement.
++- Path escape refusal (``..``, outside absolute path, escaping symlinks) and FIFO refusal.
++- Binary-file refusal (``\\x00`` bytes) on direct reads and clean skip during walks.
++- Seat-aligned byte/line output caps (<=250 lines, <=12000 bytes, <=200 read lines, <=80 hits).
++- ColGREP no-auto-build probe + bounded lexical fallback sharing ``lexical_code_search``.
++- End-to-end verification of ``/workspace/scripts/harness/hs4_p6_catalog_gate.py`` on
++  synthetic deterministic PASS, FAIL, UNKNOWN, and invalid manifests.
++"""
++
++from __future__ import annotations
++
++import asyncio
++import json
++import os
++import subprocess
++import sys
++from pathlib import Path
++
++import pytest
++from fastmcp import Client
++
++from src.mcp_server import code_search, grep, mcp, peek, peek_grep, read_range
++from src.repl_environment import mcp_exploration as me
++from src.repl_environment import task_root as tr
++
++
++def _run(coro):
++    return asyncio.run(coro)
++
++
++@pytest.fixture
++def sample_tree(tmp_path: Path):
++    root = tmp_path / "repo"
++    root.mkdir()
++    (root / "src").mkdir()
++    (root / "src" / "kernel.cpp").write_text(
++        "// header\n"
++        "int mul_mat_q4k(int n) {\n"
++        "    int acc = 0;\n"
++        "    for (int i = 0; i < n; ++i) {\n"
++        "        acc += i;\n"
++        "    }\n"
++        "    return acc;\n"
++        "}\n",
++        encoding="utf-8",
++    )
++    (root / "big.txt").write_text(
++        "".join(f"line {i} needle\n" for i in range(1, 501)),
++        encoding="utf-8",
++    )
++    (root / "blob.bin").write_bytes(b"\x7fELF\x00\x01\x02\x03binarypayload")
++
++    outside = tmp_path / "secret.txt"
++    outside.write_text("TOP_SECRET_DO_NOT_READ\n", encoding="utf-8")
++    os.symlink(outside, root / "escape_link.txt")
++    os.symlink(tmp_path, root / "escape_dir")
++    return root, outside
++
++
++# ── 1. FastMCP catalog & schema contracts ─────────────────────────────────────
++
++
++def test_hs4_p6_tools_registered_with_strict_schemas():
++    async def _inspect():
++        async with Client(mcp) as client:
++            tools = {t.name: t.inputSchema for t in await client.list_tools()}
++            undeclared = await client.call_tool(
++                "peek",
++                {"root": "/tmp", "path": "x", "undeclared_probe": 1},
++                raise_on_error=False,
++            )
++            return tools, undeclared
++
++    tools, undeclared = _run(_inspect())
++    expected = ("code_search", "peek", "read_range", "grep", "peek_grep")
++    for name in expected:
++        assert name in tools
++        schema = tools[name]
++        assert schema.get("additionalProperties") is False
++        assert "root" in schema.get("required", [])
++        assert schema["properties"]["root"]["type"] == "string"
++        assert schema["properties"]["session_id"]["type"] == "string"
++        assert "session_id" not in schema.get("required", [])
++
++    assert undeclared.is_error
++    assert "undeclared_probe" in undeclared.content[0].text
++
++
++def test_mcp_roundtrip_accepts_stamped_session_id(sample_tree):
++    root, _ = sample_tree
++
++    async def _call():
++        async with Client(mcp) as client:
++            return await client.call_tool(
++                "read_range",
++                {
++                    "root": str(root),
++                    "path": "src/kernel.cpp",
++                    "start_line": 2,
++                    "num_lines": 3,
++                    "session_id": "ses_p6",
++                },
++                raise_on_error=False,
++            )
++
++    res = _run(_call())
++    assert not res.is_error
++    text = res.content[0].text
++    assert "src/kernel.cpp lines 2-4 of 8" in text
++    assert "2| int mul_mat_q4k(int n) {" in text
++
++
++# ── 2. Fail-closed root resolution & path escape refusals ────────────────────
++
++
++def test_root_resolution_uses_resolve_task_path_fail_closed(sample_tree, monkeypatch):
++    root, outside = sample_tree
++
++    # Empty / invalid roots must fail closed (never fall back to process cwd).
++    for bad_root in ("", "   ", "\x00bad", str(root / "missing_dir"), str(root / "big.txt")):
++        assert peek(root=bad_root, path="big.txt").startswith("ERROR:")
++        assert read_range(root=bad_root, path="big.txt").startswith("ERROR:")
++        assert grep(root=bad_root, pattern="needle").startswith("ERROR:")
++        assert peek_grep(root=bad_root, path="big.txt", pattern="needle").startswith("ERROR:")
++        assert code_search(root=bad_root, query="mul_mat_q4k").startswith("ERROR:")
++
++    # Active ORCHESTRATOR_EDIT_ROOT resolves relative root inside task root, refuses escapes.
++    monkeypatch.setenv("ORCHESTRATOR_EDIT_ROOT", str(root))
++    ok = read_range(root=".", path="src/kernel.cpp", start_line=1, num_lines=2)
++    assert "src/kernel.cpp lines 1-2" in ok
++    escaped_root = read_range(root="..", path=outside.name)
++    assert escaped_root.startswith("ERROR:")
++    assert "outside" in escaped_root.lower()
++
++
++def test_active_request_scope_enforces_root_confinement(sample_tree, tmp_path):
++    root, _ = sample_tree
++    other = tmp_path / "other_workspace"
++    other.mkdir()
++    (other / "note.txt").write_text("hidden\n", encoding="utf-8")
++
++    tr.begin_request_scope(str(root), edit_mode="none")
++    try:
++        assert "src/kernel.cpp lines 1-2" in read_range(root=".", path="src/kernel.cpp", num_lines=2)
++        denied = peek(root=str(other), path="note.txt")
++        assert denied.startswith("ERROR:")
++        assert tr.SCOPE_DENY_PREFIX in denied
++    finally:
++        tr.clear_request_scope()
++
++
++def test_path_escapes_and_fifos_are_refused(sample_tree):
++    root, outside = sample_tree
++    r = str(root)
++    escapes = ("../secret.txt", str(outside), "escape_link.txt", "escape_dir/secret.txt")
++
++    for bad_path in escapes:
++        assert peek(r, bad_path).startswith("ERROR:"), bad_path
++        assert read_range(r, bad_path).startswith("ERROR:"), bad_path
++        assert peek_grep(r, bad_path, "SECRET").startswith("ERROR:"), bad_path
++        assert grep(r, "SECRET", path=bad_path).startswith("ERROR:"), bad_path
++
++    # Python walk in grep must never follow an escaping symlink.
++    walk_out = grep(r, "TOP_SECRET_DO_NOT_READ")
++    assert "no matches" in walk_out
++    assert "secret.txt" not in walk_out
++    assert "TOP_SECRET_DO_NOT_READ" not in "\n".join(walk_out.splitlines()[1:])
++
++    # Named pipe (FIFO) must be refused without blocking.
++    fifo = root / "pipe_node"
++    os.mkfifo(fifo)
++    assert peek(r, "pipe_node").startswith("ERROR:")
++    assert read_range(r, "pipe_node").startswith("ERROR:")
++    assert peek_grep(r, "pipe_node", "anything").startswith("ERROR:")
++
++
++# ── 3. Binary-file refusal ────────────────────────────────────────────────────
++
++
++def test_binary_files_refused_directly_and_skipped_in_walks(sample_tree):
++    root, _ = sample_tree
++    r = str(root)
++
++    for fn in (
++        lambda: peek(r, "blob.bin"),
++        lambda: read_range(r, "blob.bin"),
++        lambda: grep(r, "ELF", path="blob.bin"),
++        lambda: peek_grep(r, "blob.bin", "ELF"),
++    ):
++        res = fn()
++        assert res.startswith("ERROR:")
++        assert "binary" in res.lower()
++
++    # Directory grep and code_search skip binary files cleanly without crashing.
++    dir_grep = grep(r, "binarypayload")
++    assert "no matches" in dir_grep
++    cs = code_search(r, "binarypayload")
++    assert "blob.bin" not in cs
++
++
++# ── 4. Seat-aligned byte/line output caps ────────────────────────────────────
++
++
++def test_read_range_and_peek_caps(sample_tree):
++    root, _ = sample_tree
++    r = str(root)
++
++    # read_range clamps num_lines to 200.
++    out = read_range(r, "big.txt", start_line=1, num_lines=5000)
++    assert "lines 1-200 of 500" in out
++    assert "num_lines clamped from 5000 to max 200" in out
++    assert "[truncated: 300 more line(s)" in out
++    assert len(out.splitlines()) <= me.MAX_OUTPUT_LINES
++    assert len(out.encode("utf-8")) <= me.MAX_OUTPUT_BYTES
++
++    # Long lines are cut at 400 chars and total output stays <= 12000 bytes.
++    (root / "wide.txt").write_text(("x" * 600 + "\n") * 100, encoding="utf-8")
++    wide_out = read_range(r, "wide.txt", start_line=1, num_lines=100)
++    assert len(wide_out.encode("utf-8")) <= me.MAX_OUTPUT_BYTES
++    assert len(wide_out.splitlines()) <= me.MAX_OUTPUT_LINES
++    assert "truncated" in wide_out
++
++    # peek char-page caps n at 12000 and delegates to read_range when start_line is set.
++    huge = root / "huge.txt"
++    huge.write_text(("abcdefghij" * 40 + "\n") * 80, encoding="utf-8")
++    page = peek(r, "huge.txt", n=50_000, offset=0)
++    assert len(page.encode("utf-8")) <= me.MAX_OUTPUT_BYTES
++    assert len(page.splitlines()) <= me.MAX_OUTPUT_LINES
++
++    delegated = peek(r, "big.txt", start_line=10, num_lines=3)
++    assert "big.txt lines 10-12 of 500" in delegated
++    assert "10| line 10 needle" in delegated
++
++
++def test_grep_and_peek_grep_caps_and_skip_dirs(sample_tree):
++    root, _ = sample_tree
++    r = str(root)
++
++    # grep clamps max_hits=500 -> 80, context=9 -> 3, skips .git and build-hip.
++    for d in (".git", "build-hip"):
++        (root / d).mkdir()
++        (root / d / "hidden.cpp").write_text("needle_hidden\n", encoding="utf-8")
++    assert "no matches" in grep(r, "needle_hidden")
++
++    g_out = grep(r, "needle", max_hits=500, context=9)
++    assert "max_hits clamped from 500 to max 80" in g_out
++    assert "context clamped from 9 to max 3" in g_out
++    assert len(g_out.encode("utf-8")) <= me.MAX_OUTPUT_BYTES
++    assert len(g_out.splitlines()) <= me.MAX_OUTPUT_LINES
++
++    # Invalid regex refused cleanly.
++    assert grep(r, "(unclosed").startswith("ERROR:")
++    assert peek_grep(r, "big.txt", "(unclosed").startswith("ERROR:")
++
++    # peek_grep caps output and context cleanly on single file.
++    pg_out = peek_grep(r, "src/kernel.cpp", "acc", context=9, max_hits=200)
++    assert "context clamped from 9 to max 3" in pg_out
++    assert "max_hits clamped from 200 to max 80" in pg_out
++    assert "src/kernel.cpp:3: " in pg_out
++    assert len(pg_out.encode("utf-8")) <= me.MAX_OUTPUT_BYTES
++
++
++# ── 5. code_search ColGREP no-auto-build & lexical fallback ───────────────────
++
++
++def test_code_search_never_builds_index_and_falls_back_to_lexical(sample_tree, monkeypatch):
++    root, _ = sample_tree
++    r = str(root)
++
++    calls: list[list[str]] = []
++
++    def fake_run(cmd, **_kw):
++        calls.append(list(cmd))
++        return subprocess.CompletedProcess(cmd, 0, stdout="No index found\n", stderr="")
++
++    monkeypatch.setattr(me, "_colgrep_bin", lambda: "/bin/colgrep")
++    monkeypatch.setattr(me.subprocess, "run", fake_run)
++
++    out = code_search(r, "mul_mat_q4k", k=50)
++    assert len(calls) == 1
++    assert calls[0][1] == "status"
++    assert "k clamped from 50 to max 10" in out
++    assert "[root-lexical]" in out
++    assert "src/kernel.cpp" in out
++
++
++def test_code_search_colgrep_ready_confines_paths_and_uses_alpha_095(sample_tree, monkeypatch):
++    root, outside = sample_tree
++    r = str(root)
++
++    status = subprocess.CompletedProcess([], 0, stdout="Index: 10 units\n", stderr="")
++    payload = json.dumps(
++        [
++            {"unit": {"file": str(root / "src" / "kernel.cpp"), "line": 2, "end_line": 8}, "score": 0.91234},
++            {"unit": {"file": str(outside), "line": 1, "end_line": 1}, "score": 0.99},
++        ]
++    )
++    search = subprocess.CompletedProcess([], 0, stdout=payload, stderr="")
++    seen_cmds: list[list[str]] = []
++
++    def fake_run(cmd, **_kw):
++        seen_cmds.append(list(cmd))
++        return status if len(seen_cmds) == 1 else search
++
++    monkeypatch.setattr(me, "_colgrep_bin", lambda: "/bin/colgrep")
++    monkeypatch.setattr(me.subprocess, "run", fake_run)
++
++    out = code_search(r, "q4k mul_mat", k=4)
++    assert len(seen_cmds) == 2
++    assert "--alpha" in seen_cmds[1]
++    assert seen_cmds[1][seen_cmds[1].index("--alpha") + 1] == "0.95"
++    assert "[colgrep]" in out
++    assert "src/kernel.cpp  lines 2-8  score 0.912" in out
++    assert str(outside) not in out
++    assert "secret.txt" not in out
++
++
++# ── 6. Catalog-growth comparator gate contract ───────────────────────────────
++
++
++def test_catalog_growth_comparator_gate_pass_fail_unknown_and_invalid(tmp_path: Path):
++    gate_path = Path("/workspace/scripts/harness/hs4_p6_catalog_gate.py")
++    if not gate_path.is_file():
++        pytest.skip("epyc-root hs4_p6_catalog_gate.py not present")
++
++    manifest = {
++        "identity": {
++            "model": "qwen-27b",
++            "server": "llama-server-v10",
++            "plugin": "epyc-opencode-plugin",
++            "base_catalog": "sha256-base-cat",
++        },
++        "catalogs": {
++            "baseline": "sha256-autokernel-tools-v1",
++            "candidate": "sha256-orchestrator-shared-v2",
++        },
++        "tasks": [
++            {"id": "task-1", "fixture": "fix-1", "previously_passing": True},
++            {"id": "task-2", "fixture": "fix-2", "previously_passing": True},
++        ],
++    }
++
++    def _rec(task: str, fixture: str, arm: str, trial: int, outcome: str, tokens: int | None):
++        return {
++            "task": task,
++            "arm": arm,
++            "trial": trial,
++            "identity": manifest["identity"],
++            "fixture": fixture,
++            "catalog": manifest["catalogs"][arm],
++            "outcome": outcome,
++            "tokens": tokens,
++        }
++
++    def _run_gate(records: list[dict]) -> tuple[int, dict | None, str]:
++        m_file = tmp_path / "manifest.json"
++        r_file = tmp_path / "records.json"
++        m_file.write_text(json.dumps(manifest), encoding="utf-8")
++        r_file.write_text(json.dumps(records), encoding="utf-8")
++        proc = subprocess.run(
++            [sys.executable, str(gate_path), str(m_file), str(r_file)],
++            capture_output=True,
++            text=True,
++            check=False,
++        )
++        parsed = json.loads(proc.stdout) if proc.stdout.strip() else None
++        return proc.returncode, parsed, proc.stderr
++
++    # PASS: baseline passes, candidate passes at least 1/2 trials per task; token ratio computed.
++    pass_records = [
++        _rec("task-1", "fix-1", "baseline", 1, "pass", 1000),
++        _rec("task-1", "fix-1", "baseline", 2, "pass", 1000),
++        _rec("task-1", "fix-1", "candidate", 1, "pass", 800),
++        _rec("task-1", "fix-1", "candidate", 2, "pass", 700),
++        _rec("task-2", "fix-2", "baseline", 1, "pass", 2000),
++        _rec("task-2", "fix-2", "baseline", 2, "pass", 2000),
++        _rec("task-2", "fix-2", "candidate", 1, "fail", 1500),
++        _rec("task-2", "fix-2", "candidate", 2, "pass", 1500),
++    ]
++    rc, res, _ = _run_gate(pass_records)
++    assert rc == 0
++    assert res["verdict"] == "pass"
++    assert res["tasks"][0]["candidate_to_baseline_token_ratio"] == pytest.approx(0.75)
++
++    # FAIL: baseline reproduced, task-2 failed BOTH candidate trials -> exit 1.
++    fail_records = list(pass_records)
++    fail_records[7] = _rec("task-2", "fix-2", "candidate", 2, "fail", 1600)
++    rc, res, _ = _run_gate(fail_records)
++    assert rc == 1
++    assert res["verdict"] == "fail"
++
++    # UNKNOWN: infra_error in candidate -> exit 2.
++    unk_records = list(pass_records)
++    unk_records[3] = _rec("task-1", "fix-1", "candidate", 2, "infra_error", None)
++    rc, res, _ = _run_gate(unk_records)
++    assert rc == 2
++    assert res["verdict"] == "unknown"
++
++    # INVALID: missing trial or catalog mismatch -> exit 2.
++    bad_records = list(pass_records[:-1])
++    rc, res, err = _run_gate(bad_records)
++    assert rc == 2
++    assert res is None
++    assert "missing trials" in err

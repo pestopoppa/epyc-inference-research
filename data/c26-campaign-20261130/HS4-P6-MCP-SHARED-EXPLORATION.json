@@ -1,0 +1,216 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "HS4-P6-MCP-SHARED-EXPLORATION",
+  "handoff_sources": [
+    "handoffs/active/harness-program.md:186-190",
+    "scripts/harness/hs4_p6_catalog_gate.py",
+    "scripts/harness/hs4_p6_shared_core.py"
+  ],
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "pushed": false,
+  "verdict": "PASS",
+  "status": "COMMITTED_IN_WORKTREES_AND_VERIFIED_LIVE_GATE_PENDING_STACK_UP",
+  "worktrees": {
+    "epyc_orchestrator": {
+      "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-hs4-p6-20261201",
+      "branch": "feat/dec01-hs4-p6",
+      "base_head_sha": "d5206f73d3c4abe85e327d7c4f80717b2482831c",
+      "commit_sha": "11ed6d3f7f468ff452b689fcc040c9f368fcf8ec",
+      "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_hs4_p6.patch",
+      "patch_sha256": "9e0ca056e28b682ddffcf9bba7b66877d956583ecca98ab8f2c9375decd63267"
+    },
+    "epyc_inference_research": {
+      "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-hs4-p6-20261201",
+      "branch": "feat/dec01-hs4-p6-research",
+      "base_head_sha": "720b6756401edecb1464dba9bd712501dcac6073",
+      "commit_sha": "4306b3a7fd63d6b49c0c62ea7f5f90088078ef11",
+      "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_hs4_p6.patch",
+      "patch_sha256": "ef03d9039d9d3a46d22ab1195b38912ef4c65a186c01bd54eaa2d3937a47e3eb"
+    }
+  },
+  "orchestrator_mcp_exploration": {
+    "server_module": "src/mcp_server.py",
+    "helper_module": "src/repl_environment/mcp_exploration.py",
+    "shared_code_search_helper": "src/repl_environment/code_search.py::lexical_code_search",
+    "exported_tools": [
+      "code_search",
+      "peek",
+      "read_range",
+      "grep",
+      "peek_grep"
+    ],
+    "security_and_caps": {
+      "root_resolution": "task_root.resolve_task_path fail-closed (rejects empty/non-dir/out-of-scope/fenced roots)",
+      "path_confinement": "exploration_core.resolve_in_root (rejects .., outside abs paths, escaping symlinks, FIFOs)",
+      "binary_refusal": true,
+      "session_id_declared": true,
+      "additional_properties_false": true,
+      "seat_default_caps": {
+        "max_output_lines": 250,
+        "max_output_bytes": 12000,
+        "read_default_lines": 120,
+        "read_max_lines": 200,
+        "read_max_line_chars": 400,
+        "grep_default_hits": 40,
+        "grep_max_hits": 80,
+        "grep_max_context": 3,
+        "grep_max_line_chars": 240,
+        "code_search_default_k": 6,
+        "code_search_max_k": 10
+      }
+    }
+  },
+  "autokernel_seat_migration": {
+    "actor_tools_mcp_tools": [
+      "profile_top",
+      "symbol_annotate"
+    ],
+    "preserved_parser_symbol": "_outline_c",
+    "hs4_p6_shared_core_compatible": true,
+    "actor_tools_mcp_loc_delta": {
+      "physical_lines_before": 1015,
+      "physical_lines_after": 585,
+      "physical_lines_saved": 430,
+      "code_lines_before": 781,
+      "code_lines_after": 425,
+      "code_lines_saved": 356
+    },
+    "actor_opencode_config": {
+      "autokernel_mcp_server": "autokernel-tools",
+      "orchestrator_mcp_server": "orchestrator",
+      "mcp_tools_mapping": {
+        "code_search": "orchestrator",
+        "peek": "orchestrator",
+        "read_range": "orchestrator",
+        "grep": "orchestrator",
+        "peek_grep": "orchestrator",
+        "profile_top": "autokernel-tools",
+        "symbol_annotate": "autokernel-tools"
+      }
+    }
+  },
+  "regrowth_guards": {
+    "command": "python3 scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+    "exit_code": 0,
+    "violations": 0,
+    "loop_code_lines_before": 129957,
+    "loop_code_lines_after": 129629,
+    "total_ceiling": 130183,
+    "headroom_before": 226,
+    "headroom_after": 554,
+    "headroom_gained": 328
+  },
+  "catalog_growth_gate": {
+    "script": "/workspace/scripts/harness/hs4_p6_catalog_gate.py",
+    "synthetic_verdicts_verified": [
+      "PASS (exit 0)",
+      "FAIL (exit 1)",
+      "UNKNOWN (exit 2)",
+      "INVALID_MISSING_TRIALS (exit 2)"
+    ],
+    "live_prospective_trials_status": "PENDING_STACK_UP: live OpenCode P0.4/SC86 prospective traffic trials across matched MCP-enabled configurations remain pending production model stack-up."
+  },
+  "files_touched": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/mcp_server.py",
+      "sha256": "e3b92ba97bae81cabc093cee94a38f990bb2a647778aa768f6edde9ae1df4ed7"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/repl_environment/code_search.py",
+      "sha256": "e02f4126c9549a829349a105e0ac3ba05143a1ef2e8e49c3b91ece6209300d5a"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/repl_environment/mcp_exploration.py",
+      "sha256": "06674079cf95f1e9e3c0fd738222801afdf0a2dbf0073d7478827648cf48234e"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_hs4_p6_mcp_exploration_tools.py",
+      "sha256": "adbf08be95160ede2a20cd4ad74ce4b6c2a0fb0de89b09e71cf83a7a8a5d9004"
+    },
+    {
+      "repo": "epyc-inference-research",
+      "path": "scripts/kernel_rnd/autokernel/loop/actor_tools_mcp.py",
+      "sha256": "d6d52fb01d17b7d2d9c86984c8eb69a59bfa2f371b6c754401ec241a03473f04"
+    },
+    {
+      "repo": "epyc-inference-research",
+      "path": "scripts/kernel_rnd/autokernel/loop/actor_opencode_config.py",
+      "sha256": "687b29be5fb743f1da68ba429e5d56c2b624cd3b7ebdc3a5587d1711e515a72c"
+    },
+    {
+      "repo": "epyc-inference-research",
+      "path": "scripts/kernel_rnd/autokernel/loop/test_actor_tools_mcp.py",
+      "sha256": "41bf3697e651ced09dc909dc768a52c8a007c88a85d872c80c9e33777c80dc22"
+    },
+    {
+      "repo": "epyc-inference-research",
+      "path": "scripts/kernel_rnd/autokernel/loop/test_actor_opencode_config.py",
+      "sha256": "e58328395ac0b29c03e181506f3a8cfadcd5a530b2c01e75810c7e34695e33ce"
+    }
+  ],
+  "verification": {
+    "orchestrator": {
+      "ruff": "All checks passed! (src/mcp_server.py, src/repl_environment/code_search.py, src/repl_environment/mcp_exploration.py, tests/unit/test_hs4_p6_mcp_exploration_tools.py)",
+      "pytest_mcp_and_hs4_suite": {
+        "tests": [
+          "tests/unit/test_hs4_p6_mcp_exploration_tools.py",
+          "tests/unit/test_mcp_server.py",
+          "tests/unit/test_mcp_chat_tool.py",
+          "tests/unit/test_mcp_undeclared_args_refused.py",
+          "tests/unit/test_trace_mcp_tools.py",
+          "tests/unit/test_exploration_core.py",
+          "tests/unit/test_hs4_p4_mcp_delegate_v1_parity.py",
+          "tests/unit/test_code_search.py",
+          "tests/unit/test_task_root_surfaces.py",
+          "tests/unit/test_zero_importer_modules.py"
+        ],
+        "passed": 149,
+        "failed": 0,
+        "skipped": 0,
+        "wall_seconds": 44.36
+      },
+      "pytest_repl_file_exploration": {
+        "test": "tests/unit/test_repl_file_exploration.py",
+        "passed": 24,
+        "failed": 0
+      }
+    },
+    "research": {
+      "ruff": "All checks passed! (actor_tools_mcp.py, actor_opencode_config.py, test_actor_tools_mcp.py, test_actor_opencode_config.py)",
+      "pytest_actor_suite": {
+        "tests": [
+          "scripts/kernel_rnd/autokernel/loop/test_actor_tools_mcp.py",
+          "scripts/kernel_rnd/autokernel/loop/test_actor_opencode_config.py",
+          "scripts/kernel_rnd/autokernel/loop/test_perf_cache.py",
+          "scripts/kernel_rnd/autokernel/loop/test_actor_seat_trim_guard.py"
+        ],
+        "passed": 102,
+        "subtests_passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "wall_seconds": 2.07
+      },
+      "unittest_actor_tools_and_config": {
+        "modules": [
+          "autokernel.loop.test_actor_tools_mcp",
+          "autokernel.loop.test_actor_opencode_config",
+          "autokernel.loop.test_perf_cache"
+        ],
+        "ran": 70,
+        "skipped": 1,
+        "failures": 0,
+        "errors": 0,
+        "skip_note": "test_build_server_registers_only_profile_top_and_symbol_annotate skips under system python3 when fastmcp is absent; passes in orchestrator .venv pytest"
+      }
+    }
+  }
+}

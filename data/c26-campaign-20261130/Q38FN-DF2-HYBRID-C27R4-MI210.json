@@ -1,0 +1,61 @@
+{
+  "schema": "epyc.q38fn_df2_hybrid_c27r4_mi210.v2",
+  "commit": "e46ef8f8a",
+  "model": "Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "drafter": "Qwen3.8-Flash-Next-DFlash2-Q8_0.gguf",
+  "ncmoe": 10,
+  "moe_cache_mib": 6144,
+  "ctx_size": 65536,
+  "cells": {
+    "d1k": {
+      "prompt_n": 1340,
+      "predicted_n": 256,
+      "pp_tps": 575.522759,
+      "tg_tps": 70.819218,
+      "draft_n": 372,
+      "draft_acc": 200,
+      "acc_rate": 0.537634,
+      "vram_gib": 60.146545
+    },
+    "d8k": {
+      "prompt_n": 11182,
+      "predicted_n": 256,
+      "pp_tps": 895.814355,
+      "tg_tps": 16.784089,
+      "draft_n": 1736,
+      "draft_acc": 3,
+      "acc_rate": 0.001728,
+      "vram_gib": 60.177948
+    },
+    "d16k": {
+      "prompt_n": 22354,
+      "predicted_n": 256,
+      "pp_tps": 851.892112,
+      "tg_tps": 58.039292,
+      "draft_n": 414,
+      "draft_acc": 195,
+      "acc_rate": 0.471014,
+      "vram_gib": 60.178043
+    },
+    "d32k": {
+      "prompt_n": 44698,
+      "predicted_n": 256,
+      "pp_tps": 827.144691,
+      "tg_tps": 56.049124,
+      "draft_n": 396,
+      "draft_acc": 198,
+      "acc_rate": 0.5,
+      "vram_gib": 60.179382
+    },
+    "d45k": {
+      "prompt_n": 62919,
+      "predicted_n": 256,
+      "pp_tps": 811.904505,
+      "tg_tps": 52.887164,
+      "draft_n": 399,
+      "draft_acc": 197,
+      "acc_rate": 0.493734,
+      "vram_gib": 60.17907
+    }
+  }
+}

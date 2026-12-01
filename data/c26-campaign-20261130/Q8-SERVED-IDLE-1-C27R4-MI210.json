@@ -1,0 +1,245 @@
+{
+  "schema": "epyc.q8_served_idle_1_hip_trace.v2",
+  "commit": "e46ef8f8a",
+  "model": "Qwen3.8-27B-Q8_0.gguf",
+  "drafter": "Qwen3.8-27B-DFlash2-Q8_0.gguf",
+  "arms": {
+    "p6_off": {
+      "vram_gib": 33.438179,
+      "tg_tps": 63.428541,
+      "pp_tps": 869.230724,
+      "draft_n": 487,
+      "draft_acc": 185,
+      "kernel_trace": {
+        "n_dispatches": 226174,
+        "total_kernel_us": 5374096.638,
+        "steady_span_us": 2766540.112,
+        "steady_busy_us": 2528111.113,
+        "steady_idle_gap_sum_us": 238433.274,
+        "steady_idle_pct": 8.618464,
+        "steady_gap_p50_us": 7.041,
+        "steady_gap_max_us": 74079.217,
+        "top_gaps_us": [
+          74079.217,
+          10068.89,
+          2554.903,
+          1956.657,
+          1661.935,
+          1653.615,
+          1631.214,
+          1622.414,
+          1597.615,
+          1559.854
+        ],
+        "top_kernels": [
+          {
+            "kernel": "void q8wv_mul_mat_mfma8",
+            "count": 32366,
+            "total_us": 2780599.97,
+            "med_us": 100.0,
+            "share_pct": 51.740788
+          },
+          {
+            "kernel": "SA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG128_2_1_WGM1",
+            "count": 144,
+            "total_us": 336591.651,
+            "med_us": 2427.702,
+            "share_pct": 6.263223
+          },
+          {
+            "kernel": "DSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG64_4_1_WGM1",
+            "count": 64,
+            "total_us": 282336.603,
+            "med_us": 4408.5195,
+            "share_pct": 5.253657
+          },
+          {
+            "kernel": "void q8sk_mul_mat",
+            "count": 11186,
+            "total_us": 235855.941,
+            "med_us": 19.68,
+            "share_pct": 4.388755
+          },
+          {
+            "kernel": "DSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG32_8_1_WGM2",
+            "count": 48,
+            "total_us": 190549.387,
+            "med_us": 3970.675,
+            "share_pct": 3.545701
+          },
+          {
+            "kernel": "void k_bin_bcast",
+            "count": 34213,
+            "total_us": 161586.051,
+            "med_us": 4.48,
+            "share_pct": 3.006757
+          },
+          {
+            "kernel": "q8wv_mfma8_pre_i8",
+            "count": 32366,
+            "total_us": 145249.333,
+            "med_us": 4.48,
+            "share_pct": 2.702767
+          },
+          {
+            "kernel": "void rms_norm_f32",
+            "count": 19020,
+            "total_us": 123627.203,
+            "med_us": 5.76,
+            "share_pct": 2.300428
+          },
+          {
+            "kernel": "void gdn_fused_cuda",
+            "count": 3840,
+            "total_us": 94508.01,
+            "med_us": 24.8,
+            "share_pct": 1.758584
+          },
+          {
+            "kernel": "void concat_non_cont",
+            "count": 3888,
+            "total_us": 89717.109,
+            "med_us": 14.56,
+            "share_pct": 1.669436
+          },
+          {
+            "kernel": "void gv_fattn_kernel",
+            "count": 1280,
+            "total_us": 82047.941,
+            "med_us": 64.801,
+            "share_pct": 1.52673
+          },
+          {
+            "kernel": "void unary_gated_op_kernel",
+            "count": 10753,
+            "total_us": 69046.663,
+            "med_us": 4.48,
+            "share_pct": 1.284805
+          }
+        ]
+      },
+      "hip_api_trace": {
+        "error": "cols=['Domain', 'Function', 'Process_Id', 'Thread_Id', 'Correlation_Id', 'Start_Timestamp', 'End_Timestamp']"
+      }
+    },
+    "p6_on": {
+      "vram_gib": 33.438183,
+      "tg_tps": 64.282328,
+      "pp_tps": 853.964979,
+      "draft_n": 487,
+      "draft_acc": 185,
+      "kernel_trace": {
+        "n_dispatches": 226174,
+        "total_kernel_us": 5386838.803,
+        "steady_span_us": 2714660.046,
+        "steady_busy_us": 2535609.211,
+        "steady_idle_gap_sum_us": 179053.779,
+        "steady_idle_pct": 6.595809,
+        "steady_gap_p50_us": 272.963,
+        "steady_gap_max_us": 38415.859,
+        "top_gaps_us": [
+          38415.859,
+          8811.918,
+          2129.458,
+          1643.055,
+          1452.173,
+          1442.733,
+          1397.452,
+          1284.971,
+          1269.932,
+          1251.211
+        ],
+        "top_kernels": [
+          {
+            "kernel": "void q8wv_mul_mat_mfma8",
+            "count": 32366,
+            "total_us": 2783058.914,
+            "med_us": 99.841,
+            "share_pct": 51.664047
+          },
+          {
+            "kernel": "SA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG128_2_1_WGM1",
+            "count": 144,
+            "total_us": 337132.416,
+            "med_us": 2433.062,
+            "share_pct": 6.258446
+          },
+          {
+            "kernel": "DSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG64_4_1_WGM1",
+            "count": 64,
+            "total_us": 282678.496,
+            "med_us": 4405.799,
+            "share_pct": 5.247577
+          },
+          {
+            "kernel": "void q8sk_mul_mat",
+            "count": 11186,
+            "total_us": 238001.133,
+            "med_us": 20.161,
+            "share_pct": 4.418197
+          },
+          {
+            "kernel": "DSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG32_8_1_WGM2",
+            "count": 48,
+            "total_us": 189884.237,
+            "med_us": 3954.195,
+            "share_pct": 3.524966
+          },
+          {
+            "kernel": "void k_bin_bcast",
+            "count": 34213,
+            "total_us": 160281.97,
+            "med_us": 4.48,
+            "share_pct": 2.975437
+          },
+          {
+            "kernel": "q8wv_mfma8_pre_i8",
+            "count": 32366,
+            "total_us": 145133.31,
+            "med_us": 4.48,
+            "share_pct": 2.69422
+          },
+          {
+            "kernel": "void rms_norm_f32",
+            "count": 19020,
+            "total_us": 128391.629,
+            "med_us": 6.08,
+            "share_pct": 2.383432
+          },
+          {
+            "kernel": "void gdn_fused_cuda",
+            "count": 3840,
+            "total_us": 101428.709,
+            "med_us": 26.88,
+            "share_pct": 1.882899
+          },
+          {
+            "kernel": "void concat_non_cont",
+            "count": 3888,
+            "total_us": 89581.736,
+            "med_us": 14.4,
+            "share_pct": 1.662974
+          },
+          {
+            "kernel": "void gv_fattn_kernel",
+            "count": 1280,
+            "total_us": 82682.327,
+            "med_us": 65.28,
+            "share_pct": 1.534895
+          },
+          {
+            "kernel": "void unary_gated_op_kernel",
+            "count": 10753,
+            "total_us": 68906.81,
+            "med_us": 4.48,
+            "share_pct": 1.27917
+          }
+        ]
+      },
+      "hip_api_trace": {
+        "error": "cols=['Domain', 'Function', 'Process_Id', 'Thread_Id', 'Correlation_Id', 'Start_Timestamp', 'End_Timestamp']"
+      }
+    }
+  },
+  "verdict": "COMPLETE_HIP_API_AND_KERNEL_IDLE_ATTRIBUTION"
+}

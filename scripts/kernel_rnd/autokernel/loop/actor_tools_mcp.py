@@ -1,23 +1,23 @@
-"""Bounded-output code and profile tools for the autokernel planner/author actor.
+"""Bounded-output profile tools for the autokernel planner/author actor (HS-4-P6).
 
-The actor is ``opencode run`` against a 27B model with a 98k-token slot. Its first
-proposal made 64 serial tool calls -- whole-file reads of a ~4800-line C++ file and
-unbounded ``perf report`` output -- and overflowed its context in 26 minutes. Every
-tool here returns a HARD-CAPPED amount of text and says so in the output when it
-truncated, so the model learns to narrow (a line range, a regex, a DSO) instead of
-asking again for everything.
+Code exploration tools (``code_search``, ``peek``/``read_range``, ``grep``,
+``peek_grep``) are served by the shared ``orchestrator`` MCP server
+(``epyc-orchestrator/src/mcp_server.py``). This autokernel-owned server stays
+scoped to the two perf-profile readers (``profile_top``, ``symbol_annotate``)
+plus the C/C++ outline heuristic (``_outline_c``) consumed by
+``hs4_p6_shared_core``.
 
 Launched by opencode per run as a local stdio MCP server::
 
     <python> -m scripts.kernel_rnd.autokernel.loop.actor_tools_mcp \\
-        --root <lane worktree> [--profiles <dir>]...
+        [--root <lane worktree>] [--profiles <dir>]...
 
 with cwd = the research repo root. The tool logic is plain stdlib functions
 (importable and testable without ``mcp``); the MCP SDK is imported only inside
-``main()``.
+``build_server()`` / ``main()``.
 
-Confinement: every source path must realpath inside ``--root``; every profile must
-realpath inside one of the ``--profiles`` dirs. Symlinks that leave are refused.
+Confinement: every profile must realpath inside one of the ``--profiles`` dirs.
+Symlinks that leave are refused.
 
 DS41-C20d: ``profile_top`` and ``symbol_annotate`` (and the ``_dso_symbols`` short-name
 resolution ``symbol_annotate`` uses internally, DS41-C23) take an optional ``cache``
@@ -31,40 +31,19 @@ test) reproduces today's uncached behavior exactly, one real subprocess per call
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import time
-from typing import Any, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, List, Optional, Sequence, Tuple
 
 from . import perf_cache
 
 # ---------------------------------------------------------------------------
 # Caps. The model sees these numbers in tool descriptions and truncation notices.
 # ---------------------------------------------------------------------------
-READ_DEFAULT_LINES = 120
-READ_MAX_LINES = 200
-READ_MAX_LINE_CHARS = 400
-
-GREP_DEFAULT_HITS = 40
-GREP_MAX_HITS = 80
-GREP_MAX_CONTEXT = 3
-GREP_MAX_LINE_CHARS = 240
-GREP_COUNT_CEILING = 10_000  # stop counting past this; report "10000+"
-GREP_TIMEOUT_S = 20
-GREP_MAX_FILE_BYTES = 4 * 1024 * 1024
-
-OUTLINE_MAX_ENTRIES = 300
 OUTLINE_MAX_CHARS = 160
-
-CODE_SEARCH_DEFAULT_K = 6
-CODE_SEARCH_MAX_K = 10
-CODE_SEARCH_TIMEOUT_S = 20
-COLGREP_BIN = "/mnt/raid0/llm/UTILS/bin/colgrep-1.2.0"
-COLGREP_ALPHA = "0.95"  # same weighting as the orchestrator's code_search
 
 PROFILE_DEFAULT_LIMIT = 40
 PROFILE_MAX_LIMIT = 80
@@ -77,18 +56,13 @@ ANNOTATE_DEFAULT_LINES = 120
 ANNOTATE_MAX_LINES = 200
 ANNOTATE_ROW_CHARS = 200
 
-SKIP_DIRS = {".git", ".hg", ".svn", "node_modules", "__pycache__", ".venv", "venv",
-             ".mypy_cache", ".pytest_cache", ".cache"}
-RG_CANDIDATES = ("/usr/bin/rg", "/usr/local/bin/rg", "/bin/rg",
-                 os.path.expanduser("~/.cargo/bin/rg"))
-
 
 class ToolError(Exception):
     """A refusal or bad argument; rendered to the model as 'ERROR: ...'."""
 
 
 # ---------------------------------------------------------------------------
-# Confinement
+# Confinement & shared formatting helpers
 # ---------------------------------------------------------------------------
 def _real(p: str) -> str:
     return os.path.realpath(os.path.expanduser(p))
@@ -99,25 +73,6 @@ def _inside(child_real: str, parent_real: str) -> bool:
         return os.path.commonpath([child_real, parent_real]) == parent_real
     except ValueError:
         return False
-
-
-def resolve_in_root(root: str, path: str) -> str:
-    """Realpath of ``path`` (relative to root, or absolute) iff it stays inside root."""
-    if path is None or str(path).strip() == "":
-        path = "."
-    root_real = _real(root)
-    cand = path if os.path.isabs(path) else os.path.join(root_real, path)
-    real = _real(cand)
-    if not _inside(real, root_real):
-        raise ToolError(f"path {path!r} resolves outside the allowed root {root_real}; refused")
-    if not os.path.exists(real):
-        raise ToolError(f"path {path!r} does not exist under {root_real}")
-    return real
-
-
-def _rel(root: str, real: str) -> str:
-    r = os.path.relpath(real, _real(root))
-    return "." if r == "." else r
 
 
 def _clamp(value, lo: int, hi: int, name: str, notes: List[str]) -> int:
@@ -138,243 +93,9 @@ def _cut(s: str, n: int) -> str:
     return s if len(s) <= n else s[: n - 1] + "\u2026"
 
 
-def _is_binary(path: str) -> bool:
-    try:
-        with open(path, "rb") as f:
-            return b"\0" in f.read(8192)
-    except OSError:
-        return True
-
-
-def _read_lines(path: str) -> List[str]:
-    with open(path, "r", encoding="utf-8", errors="replace") as f:
-        return f.read().splitlines()
-
-
 # ---------------------------------------------------------------------------
-# 1. read_range
+# C/C++ outline heuristic (retained for hs4_p6_shared_core.load_actor_parser)
 # ---------------------------------------------------------------------------
-def read_range(root: str, path: str, start_line: int = 1,
-               num_lines: int = READ_DEFAULT_LINES) -> str:
-    notes: List[str] = []
-    real = resolve_in_root(root, path)
-    if os.path.isdir(real):
-        raise ToolError(f"{path!r} is a directory; use grep/outline, or read_range on a file")
-    if _is_binary(real):
-        raise ToolError(f"{path!r} looks binary; refused")
-    num = _clamp(num_lines, 1, READ_MAX_LINES, "num_lines", notes)
-    start = _clamp(start_line, 1, 10**9, "start_line", notes)
-    lines = _read_lines(real)
-    total = len(lines)
-    rel = _rel(root, real)
-    if total == 0:
-        return f"{rel} is empty (0 lines)"
-    if start > total:
-        raise ToolError(f"start_line {start} is past end of {rel} ({total} lines)")
-    end = min(total, start + num - 1)
-    width = len(str(end))
-    out = [f"{rel} lines {start}-{end} of {total}"]
-    out.extend(notes)
-    long_lines = 0
-    for i in range(start, end + 1):
-        text = lines[i - 1]
-        if len(text) > READ_MAX_LINE_CHARS:
-            long_lines += 1
-            text = _cut(text, READ_MAX_LINE_CHARS)
-        out.append(f"{i:>{width}}| {text}")
-    if long_lines:
-        out.append(f"[{long_lines} line(s) truncated to {READ_MAX_LINE_CHARS} chars]")
-    if end < total:
-        out.append(f"[truncated: {total - end} more line(s); max {READ_MAX_LINES} per call -- "
-                   f"continue with start_line={end + 1}, or use outline/grep to jump]")
-    return "\n".join(out)
-
-
-# ---------------------------------------------------------------------------
-# 2. grep
-# ---------------------------------------------------------------------------
-def find_rg() -> Optional[str]:
-    found = shutil.which("rg")
-    if found:
-        return found
-    for c in RG_CANDIDATES:
-        if os.path.isfile(c) and os.access(c, os.X_OK):
-            return c
-    return None
-
-
-class _Hits:
-    """Collects up to ``max_hits`` match groups while counting every match."""
-
-    def __init__(self, max_hits: int):
-        self.max_hits = max_hits
-        self.total = 0
-        self.saturated = False
-        self.lines: List[str] = []
-
-    def full(self) -> bool:
-        return self.total >= self.max_hits
-
-    def add(self, block: List[str]) -> None:
-        # block: context lines + one match line, already formatted
-        self.total += 1
-        if self.total <= self.max_hits:
-            self.lines.extend(block)
-        if self.total >= GREP_COUNT_CEILING:
-            self.saturated = True
-
-
-def _fmt_hit(rel: str, lineno: int, text: str, is_match: bool) -> str:
-    sep = ":" if is_match else "-"
-    return f"{rel}:{lineno}{sep} {_cut(text.rstrip(chr(10)).rstrip(chr(13)), GREP_MAX_LINE_CHARS)}"
-
-
-def _grep_rg(rg: str, root: str, pattern: str, target: str, ctx: int, hits: _Hits) -> None:
-    cmd = [rg, "--json", "--no-config", "--sort", "path", "--color", "never", "-e", pattern]
-    if ctx:
-        cmd += ["-C", str(ctx)]
-    cmd += ["--", target]
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            stdin=subprocess.DEVNULL, text=True, errors="replace")
-    deadline = time.monotonic() + GREP_TIMEOUT_S
-    pending_ctx: List[str] = []
-    timed_out = False
-    try:
-        assert proc.stdout is not None
-        for raw in proc.stdout:
-            if time.monotonic() > deadline:
-                timed_out = True
-                break
-            try:
-                ev = json.loads(raw)
-            except ValueError:
-                continue
-            kind = ev.get("type")
-            if kind not in ("match", "context"):
-                continue
-            data = ev.get("data", {})
-            p = data.get("path", {}).get("text")
-            text = data.get("lines", {}).get("text")
-            if p is None or text is None:
-                continue
-            real = _real(p if os.path.isabs(p) else os.path.join(_real(root), p))
-            line = _fmt_hit(_rel(root, real), int(data.get("line_number") or 0), text,
-                            kind == "match")
-            if kind == "context":
-                if not hits.full():
-                    pending_ctx.append(line)
-                continue
-            hits.add(pending_ctx + [line])
-            pending_ctx = []
-            if hits.saturated:
-                break
-        if not hits.full() and pending_ctx:
-            hits.lines.extend(pending_ctx)  # trailing context of the last match
-    finally:
-        if proc.poll() is None:
-            proc.kill()
-        try:
-            _, err = proc.communicate(timeout=5)
-        except subprocess.TimeoutExpired:
-            err = ""
-    if timed_out:
-        hits.saturated = True
-    if proc.returncode == 2 and hits.total == 0 and err and "regex" in err.lower():
-        raise ToolError(f"invalid regex: {_cut(err.strip(), 300)}")
-
-
-def _iter_files(target: str, root_real: str) -> Iterable[str]:
-    if os.path.isfile(target):
-        yield target
-        return
-    for dirpath, dirnames, filenames in os.walk(target, followlinks=False):
-        dirnames[:] = sorted(d for d in dirnames
-                             if d not in SKIP_DIRS and not d.startswith(".")
-                             and not d.startswith("build"))
-        for fn in sorted(filenames):
-            full = os.path.join(dirpath, fn)
-            if os.path.islink(full) and not _inside(_real(full), root_real):
-                continue
-            yield full
-
-
-def _grep_py(root: str, pattern: str, target: str, ctx: int, hits: _Hits) -> None:
-    try:
-        rx = re.compile(pattern)
-    except re.error as e:
-        raise ToolError(f"invalid regex: {e}")
-    root_real = _real(root)
-    deadline = time.monotonic() + GREP_TIMEOUT_S
-    for full in _iter_files(target, root_real):
-        if time.monotonic() > deadline:
-            hits.saturated = True
-            return
-        try:
-            if os.path.getsize(full) > GREP_MAX_FILE_BYTES or _is_binary(full):
-                continue
-            lines = _read_lines(full)
-        except OSError:
-            continue
-        rel = _rel(root, _real(full))
-        last_emitted = 0
-        for i, text in enumerate(lines, 1):
-            if not rx.search(text):
-                continue
-            block: List[str] = []
-            if not hits.full():
-                for j in range(max(1, i - ctx, last_emitted + 1), i):
-                    block.append(_fmt_hit(rel, j, lines[j - 1], False))
-            block.append(_fmt_hit(rel, i, text, True))
-            hits.add(block)
-            last_emitted = i
-            if hits.saturated:
-                return
-            if ctx and hits.total <= hits.max_hits:
-                nxt = i + 1
-                # trailing context up to the next match (added lazily below)
-                while nxt <= min(len(lines), i + ctx) and not rx.search(lines[nxt - 1]):
-                    hits.lines.append(_fmt_hit(rel, nxt, lines[nxt - 1], False))
-                    last_emitted = nxt
-                    nxt += 1
-
-
-def grep(root: str, pattern: str, path: str = ".", max_hits: int = GREP_DEFAULT_HITS,
-         context: int = 0, _rg: Optional[str] = "auto") -> str:
-    if not pattern:
-        raise ToolError("pattern must be non-empty")
-    notes: List[str] = []
-    mh = _clamp(max_hits, 1, GREP_MAX_HITS, "max_hits", notes)
-    ctx = _clamp(context, 0, GREP_MAX_CONTEXT, "context", notes)
-    target = resolve_in_root(root, path)
-    hits = _Hits(mh)
-    rg = find_rg() if _rg == "auto" else _rg
-    engine = "rg" if rg else "python-re"
-    if rg:
-        _grep_rg(rg, root, pattern, target, ctx, hits)
-    else:
-        _grep_py(root, pattern, target, ctx, hits)
-    header = f"grep /{pattern}/ in {_rel(root, target)} [{engine}]"
-    out = [header] + notes
-    if hits.total == 0:
-        out.append("no matches")
-        return "\n".join(out)
-    out.extend(hits.lines)
-    if hits.total > mh or hits.saturated:
-        total = f"{hits.total}+" if hits.saturated else str(hits.total)
-        out.append(f"[truncated: showing {min(mh, hits.total)} of {total} matches "
-                   f"(max_hits cap {GREP_MAX_HITS}); narrow the pattern or path]")
-    else:
-        out.append(f"[{hits.total} match(es)]")
-    return "\n".join(out)
-
-
-# ---------------------------------------------------------------------------
-# 3. outline
-# ---------------------------------------------------------------------------
-C_EXTS = {".c", ".cc", ".cpp", ".cxx", ".c++", ".h", ".hh", ".hpp", ".hxx", ".cu", ".cuh",
-          ".inc", ".inl", ".ipp", ".tpp", ".m", ".mm", ".hip", ".comp", ".metal"}
-PY_EXTS = {".py", ".pyi"}
-
 _CONTROL = {"if", "for", "while", "switch", "return", "else", "do", "sizeof", "case",
             "catch", "decltype", "alignof", "static_assert", "defined", "new", "delete",
             "throw", "typeid", "co_return", "co_await", "__attribute__", "alignas",
@@ -491,134 +212,8 @@ def stack_decl_paren_open(code: str) -> bool:
     return False
 
 
-_RX_PY = re.compile(r"^(\s*)(async\s+def|def|class)\s+([A-Za-z_]\w*)")
-
-
-def _outline_py(lines: Sequence[str]) -> List[Tuple[int, int, str]]:
-    entries = []
-    for lineno, raw in enumerate(lines, 1):
-        m = _RX_PY.match(raw)
-        if m:
-            depth = len(m.group(1).expandtabs(4)) // 4
-            entries.append((lineno, depth, _cut(raw.strip(), OUTLINE_MAX_CHARS)))
-    return entries
-
-
-def outline(root: str, path: str) -> str:
-    real = resolve_in_root(root, path)
-    if os.path.isdir(real):
-        raise ToolError(f"{path!r} is a directory; outline takes one source file")
-    if _is_binary(real):
-        raise ToolError(f"{path!r} looks binary; refused")
-    ext = os.path.splitext(real)[1].lower()
-    lines = _read_lines(real)
-    rel = _rel(root, real)
-    note = ""
-    if ext in PY_EXTS:
-        entries = _outline_py(lines)
-    else:
-        if ext not in C_EXTS:
-            note = f"[unknown extension {ext!r}; used the C/C++ heuristic]"
-        entries = _outline_c(lines)
-    out = [f"outline {rel} ({len(lines)} lines, {len(entries)} definitions)"]
-    if note:
-        out.append(note)
-    if not entries:
-        out.append("no definitions found (heuristic); try grep or read_range")
-    width = len(str(len(lines)))
-    for ln, depth, text in entries[:OUTLINE_MAX_ENTRIES]:
-        out.append(f"L{ln:<{width}} {'  ' * min(depth, 6)}{text}")
-    if len(entries) > OUTLINE_MAX_ENTRIES:
-        out.append(f"[truncated: {len(entries) - OUTLINE_MAX_ENTRIES} more definitions "
-                   f"(cap {OUTLINE_MAX_ENTRIES}); use grep with a name pattern]")
-    out.append("[use read_range(path, start_line=L, num_lines=...) to read one definition]")
-    return "\n".join(out)
-
-
 # ---------------------------------------------------------------------------
-# 4. code_search (ColGREP; never builds an index)
-# ---------------------------------------------------------------------------
-def colgrep_bin() -> Optional[str]:
-    b = os.environ.get("AK_COLGREP_BIN", COLGREP_BIN)
-    if os.path.isfile(b) and os.access(b, os.X_OK):
-        return b
-    return shutil.which(b) if not os.path.isabs(b) else None
-
-
-def _colgrep_env() -> dict:
-    return {**os.environ, "NEXT_PLAID_FORCE_CPU": "1"}
-
-
-def colgrep_index_ready(bin_path: str, root_real: str) -> Tuple[bool, str]:
-    """`colgrep status` is read-only; `colgrep search` would auto-build (~52 s CPU)."""
-    try:
-        proc = subprocess.run([bin_path, "status", root_real], capture_output=True, text=True,
-                              timeout=10, env=_colgrep_env(), stdin=subprocess.DEVNULL,
-                              check=False)
-    except (OSError, subprocess.TimeoutExpired) as e:
-        return False, f"colgrep status failed: {e}"
-    text = (proc.stdout or "") + (proc.stderr or "")
-    if proc.returncode != 0:
-        return False, f"colgrep status exit {proc.returncode}: {_cut(text.strip(), 200)}"
-    if "no index" in text.lower():
-        return False, "no ColGREP index exists for this root"
-    return True, ""
-
-
-def code_search(root: str, query: str, k: int = CODE_SEARCH_DEFAULT_K) -> str:
-    if not query or not query.strip():
-        raise ToolError("query must be non-empty")
-    notes: List[str] = []
-    kk = _clamp(k, 1, CODE_SEARCH_MAX_K, "k", notes)
-    root_real = _real(root)
-    fallback = "use grep(pattern, path) or outline(path) instead"
-    b = colgrep_bin()
-    if not b:
-        return (f"code_search unavailable: ColGREP binary not found ({COLGREP_BIN}); {fallback}.")
-    ready, why = colgrep_index_ready(b, root_real)
-    if not ready:
-        return (f"code_search unavailable: {why} ({root_real}). This tool never builds an "
-                f"index itself (a build costs ~1 min of CPU); {fallback}.")
-    cmd = [b, "search", query, "-k", str(kk), "--alpha", COLGREP_ALPHA, "--json", root_real]
-    try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=CODE_SEARCH_TIMEOUT_S,
-                              env=_colgrep_env(), stdin=subprocess.DEVNULL, check=False)
-    except subprocess.TimeoutExpired:
-        return f"code_search timed out after {CODE_SEARCH_TIMEOUT_S}s; {fallback}."
-    except OSError as e:
-        return f"code_search failed to run colgrep: {e}; {fallback}."
-    if proc.returncode != 0:
-        return (f"code_search: colgrep exit {proc.returncode}: "
-                f"{_cut((proc.stderr or '').strip(), 300)}; {fallback}.")
-    try:
-        raw = json.loads(proc.stdout) if proc.stdout.strip() else []
-    except ValueError:
-        return f"code_search: colgrep returned unparseable output; {fallback}."
-    out = [f"code_search {query!r} (top {kk})"] + notes
-    n = 0
-    for item in raw if isinstance(raw, list) else []:
-        if n >= kk:
-            break
-        unit = item.get("unit", {}) if isinstance(item, dict) else {}
-        fp = unit.get("file", "?")
-        real = _real(fp if os.path.isabs(fp) else os.path.join(root_real, fp))
-        if not _inside(real, root_real):
-            continue
-        try:
-            score = round(float(item.get("score", 0.0)), 3)
-        except (TypeError, ValueError):
-            score = 0.0
-        out.append(f"{_rel(root, real)}  lines {unit.get('line', '?')}-"
-                   f"{unit.get('end_line', '?')}  score {score}")
-        n += 1
-    if n == 0:
-        out.append("no results")
-    out.append("[paths + line ranges only; read with read_range]")
-    return "\n".join(out)
-
-
-# ---------------------------------------------------------------------------
-# 5/6. perf profiles
+# 1/2. perf profiles (autokernel-owned)
 # ---------------------------------------------------------------------------
 def _looks_like_profile(name: str) -> bool:
     return name.endswith(".data") or name.startswith("perf.data")
@@ -924,13 +519,13 @@ def _safe(fn, *args, **kwargs) -> str:
         return f"ERROR: {type(e).__name__}: {e}"
 
 
-def build_server(root: str, profile_dirs: Sequence[str],
+def build_server(root: Optional[str] = None, profile_dirs: Sequence[str] = (),
                  perf_cache_dir: Optional[str] = None):
+    del root  # HS-4-P6: source exploration moved to the orchestrator MCP server.
     try:
         from mcp.server.fastmcp import FastMCP
     except ImportError:
         from fastmcp import FastMCP  # type: ignore[no-redef]
-    root_real = _real(root)
     pdirs = [_real(p) for p in profile_dirs]
     # DS41-C20d: one PerfCache for the server's lifetime, so a repeat profile_top /
     # symbol_annotate call -- including the resolve helper's own perf report call --
@@ -940,31 +535,6 @@ def build_server(root: str, profile_dirs: Sequence[str],
         server = FastMCP("ak-actor-tools", log_level="WARNING")
     except TypeError:
         server = FastMCP("ak-actor-tools")
-
-    @server.tool()
-    def read_range(path: str, start_line: int = 1, num_lines: int = READ_DEFAULT_LINES) -> str:
-        """Read a line range of one file under the worktree, with line numbers.
-        num_lines is capped at 200. Use outline() first to find where a definition starts."""
-        return _safe(globals()["read_range"], root_real, path, start_line, num_lines)
-
-    @server.tool()
-    def grep(pattern: str, path: str = ".", max_hits: int = GREP_DEFAULT_HITS,
-             context: int = 0) -> str:
-        """Regex search under the worktree. Output 'file:line: text'. max_hits capped at 80,
-        context at 3, lines at 240 chars; a footer gives the total when truncated."""
-        return _safe(globals()["grep"], root_real, pattern, path, max_hits, context)
-
-    @server.tool()
-    def outline(path: str) -> str:
-        """List function/struct/class/template definitions with line numbers for one
-        C/C++/Python file (cap 300). Cheaper than reading the file."""
-        return _safe(globals()["outline"], root_real, path)
-
-    @server.tool()
-    def code_search(query: str, k: int = CODE_SEARCH_DEFAULT_K) -> str:
-        """Semantic code search (ColGREP) over the worktree; returns path, line range and
-        score only (k capped at 10). Unavailable if the index is not built -- then use grep."""
-        return _safe(globals()["code_search"], root_real, query, k)
 
     @server.tool()
     def profile_top(profile: Optional[str] = None, limit: int = PROFILE_DEFAULT_LIMIT,
@@ -987,7 +557,7 @@ def build_server(root: str, profile_dirs: Sequence[str],
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--root", required=True, help="lane worktree; all source paths confined here")
+    ap.add_argument("--root", default=None, help="optional workspace path (kept for CLI compat)")
     ap.add_argument("--profiles", action="append", default=[],
                     help="directory of perf .data files (repeatable)")
     ap.add_argument("--perf-cache-dir", default=None,
@@ -998,7 +568,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parse_args(argv)
-    if not os.path.isdir(args.root):
+    if args.root is not None and not os.path.isdir(args.root):
         print(f"actor_tools_mcp: --root {args.root!r} is not a directory", file=sys.stderr)
         return 2
     try:

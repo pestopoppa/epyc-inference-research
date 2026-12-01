@@ -1,0 +1,1054 @@
+diff --git a/scripts/kernel_rnd/autokernel/loop/actor_opencode_config.py b/scripts/kernel_rnd/autokernel/loop/actor_opencode_config.py
+index ded010849..9f4c2a525 100644
+--- a/scripts/kernel_rnd/autokernel/loop/actor_opencode_config.py
++++ b/scripts/kernel_rnd/autokernel/loop/actor_opencode_config.py
+@@ -58,11 +58,23 @@ AGENT_NAMES = {"planner": "autokernel-planner", "author": "autokernel-author"}
+ #: The fan-out subagent (``task`` tool ``subagent_type``); defined only when fan_out.
+ SCOUT_AGENT = "autokernel-scout"
+ 
+-#: MCP server key; its tools surface as ``autokernel-tools_<tool>``.
++#: MCP server key for autokernel-owned profile tools; tools surface as ``autokernel-tools_<tool>``.
+ MCP_SERVER = "autokernel-tools"
+ MCP_MODULE = "scripts.kernel_rnd.autokernel.loop.actor_tools_mcp"
+-MCP_TOOLS = ("read_range", "grep", "outline", "code_search", "profile_top",
+-             "symbol_annotate")
++PROFILE_TOOLS = ("profile_top", "symbol_annotate")
++
++#: Shared orchestrator MCP server key for bounded exploration tools (HS-4-P6).
++ORCHESTRATOR_MCP_SERVER = "orchestrator"
++ORCHESTRATOR_MCP_MODULE = "src.mcp_server"
++ORCHESTRATOR_MCP_ROOT = Path("/mnt/raid0/llm/epyc-orchestrator")
++EXPLORATION_TOOLS = ("code_search", "peek", "read_range", "grep", "peek_grep")
++
++#: Tool -> owning MCP server key. Shared exploration runs on ``orchestrator``;
++#: perf-profile readers stay autokernel-owned on ``autokernel-tools``.
++MCP_TOOLS = {
++    **{tool: ORCHESTRATOR_MCP_SERVER for tool in EXPLORATION_TOOLS},
++    **{tool: MCP_SERVER for tool in PROFILE_TOOLS},
++}
+ 
+ #: The GPU llama-server runs -np 2: more concurrent subagents than this just queue.
+ MAX_CONCURRENT_SUBAGENTS = 2
+@@ -357,7 +369,7 @@ def limits_label(*, context_limit: int = 0, output_limit: int = 0) -> str:
+ 
+ 
+ def _tool(name: str) -> str:
+-    return f"{MCP_SERVER}_{name}"
++    return f"{MCP_TOOLS.get(name, MCP_SERVER)}_{name}"
+ 
+ 
+ _FINAL_JSON = ("6. Stop investigating as soon as you can answer. Print the requested single "
+@@ -371,9 +383,9 @@ def _discipline(final: str = _FINAL_JSON) -> str:
+     return "\n".join([
+         "Tool discipline -- your context is one ~98k-token slot and every byte a tool "
+         "returns stays in it:",
+-        f"1. Locate before you read: {t('outline')} for a file's structure, "
+-        f"{t('grep')} or {t('code_search')} with a NARROW pattern, then "
+-        f"{t('read_range')} on only the lines you need.",
++        f"1. Locate before you read: {t('code_search')}, {t('grep')}, or {t('peek_grep')} "
++        f"with a NARROW pattern, then {t('read_range')} or {t('peek')} on only the lines "
++        "you need (always pass root=<lane worktree>).",
+         "2. Never read more than ~200 lines at once and never read a whole file. If you "
+         "use the built-in read tool, always pass offset and limit.",
+         f"3. Profiles: use {t('profile_top')} and {t('symbol_annotate')}. Never run perf "
+@@ -418,7 +430,10 @@ def _scout_prompt() -> str:
+ 
+ def build_actor_config(*, role: str, lane: Path, profiles: Sequence[Path] = (),
+                        python: str = sys.executable,
+-                       research_root: Path = RESEARCH_ROOT, steps: int = 60,
++                       research_root: Path = RESEARCH_ROOT,
++                       orchestrator_root: Path | None = None,
++                       orchestrator_python: str | None = None,
++                       steps: int = 60,
+                        tool_output_max_lines: int = 250,
+                        tool_output_max_bytes: int = 12000,
+                        fan_out: bool = True,
+@@ -461,11 +476,20 @@ def build_actor_config(*, role: str, lane: Path, profiles: Sequence[Path] = (),
+             raise ValueError(f"{label} must be a positive int, got {value!r}")
+ 
+     root = Path(research_root)
+-    command = [str(python), "-m", MCP_MODULE, "--root", str(lane)]
++    command = [str(python), "-m", MCP_MODULE]
+     for profile in profiles:
+         command += ["--profiles", str(profile)]
+ 
+-    mcp_tools = {f"{MCP_SERVER}_*": "allow"}
++    orch_root = Path(orchestrator_root or os.environ.get(
++        "EPYC_ORCHESTRATOR_REPO", str(ORCHESTRATOR_MCP_ROOT)))
++    orch_venv_py = orch_root / ".venv" / "bin" / "python"
++    orch_py = str(orchestrator_python or (
++        orch_venv_py if orch_venv_py.is_file() else python))
++
++    mcp_tools = {
++        f"{MCP_SERVER}_*": "allow",
++        **{f"{ORCHESTRATOR_MCP_SERVER}_{tool}": "allow" for tool in EXPLORATION_TOOLS},
++    }
+     author_edit = ({"*": "allow", **AUTHOR_EDIT_GUARD} if lane_guard else "allow")
+     permission: dict = {"edit": "deny" if role == "planner" else author_edit, **mcp_tools}
+     if fan_out:
+@@ -524,6 +548,13 @@ def build_actor_config(*, role: str, lane: Path, profiles: Sequence[Path] = (),
+                 "enabled": True,
+                 "timeout": MCP_TIMEOUT_MS,
+             },
++            ORCHESTRATOR_MCP_SERVER: {
++                "type": "local",
++                "command": [orch_py, "-m", ORCHESTRATOR_MCP_MODULE],
++                "cwd": str(orch_root),
++                "enabled": True,
++                "timeout": MCP_TIMEOUT_MS,
++            },
+         },
+         "agent": agents,
+         **({} if replace_system_prompt else {"instructions": [str(instructions_path)]}),
+@@ -964,7 +995,10 @@ __all__ = ["actor_instructions", "AGENT_NAMES", "AK_CHECK_ALLOW", "AK_CHECK_DENY
+            "REASONING_DROP_FIELD", "REASONING_DROP_PROVIDERS",
+            "DEFAULT_CONTEXT_LIMIT", "DEFAULT_OUTPUT_LIMIT", "DEFAULT_PLANNER_OUTPUT_LIMIT", "limits_label", "model_limits", "AUTHOR_EDIT_GUARD",
+            "AUTHOR_STYLE_NOTE",
+-           "BUILD_DENY", "CRITIC_NEVER_ASK", "CRITIC_READ_RULES", "MAX_CONCURRENT_SUBAGENTS", "MCP_SERVER", "PLAIN_ROLES",
++           "BUILD_DENY", "CRITIC_NEVER_ASK", "CRITIC_READ_RULES", "EXPLORATION_TOOLS",
++           "MAX_CONCURRENT_SUBAGENTS", "MCP_MODULE", "MCP_SERVER", "MCP_TOOLS",
++           "ORCHESTRATOR_MCP_MODULE", "ORCHESTRATOR_MCP_ROOT", "ORCHESTRATOR_MCP_SERVER",
++           "PLAIN_ROLES", "PROFILE_TOOLS",
+            "READ_ONLY_DENY", "SCOUT_AGENT", "SNAPSHOT_OFF", "TRIM_ENV", "UNUSED_TOOLS", "anchor_fence",
+            "build_actor_config", "build_plain_config", "seat_label", "seat_permission",
+            "write_actor_config", "write_plain_config"]
+diff --git a/scripts/kernel_rnd/autokernel/loop/actor_tools_mcp.py b/scripts/kernel_rnd/autokernel/loop/actor_tools_mcp.py
+index 7462c4169..fa3656993 100644
+--- a/scripts/kernel_rnd/autokernel/loop/actor_tools_mcp.py
++++ b/scripts/kernel_rnd/autokernel/loop/actor_tools_mcp.py
+@@ -1,23 +1,23 @@
+-"""Bounded-output code and profile tools for the autokernel planner/author actor.
++"""Bounded-output profile tools for the autokernel planner/author actor (HS-4-P6).
+ 
+-The actor is ``opencode run`` against a 27B model with a 98k-token slot. Its first
+-proposal made 64 serial tool calls -- whole-file reads of a ~4800-line C++ file and
+-unbounded ``perf report`` output -- and overflowed its context in 26 minutes. Every
+-tool here returns a HARD-CAPPED amount of text and says so in the output when it
+-truncated, so the model learns to narrow (a line range, a regex, a DSO) instead of
+-asking again for everything.
++Code exploration tools (``code_search``, ``peek``/``read_range``, ``grep``,
++``peek_grep``) are served by the shared ``orchestrator`` MCP server
++(``epyc-orchestrator/src/mcp_server.py``). This autokernel-owned server stays
++scoped to the two perf-profile readers (``profile_top``, ``symbol_annotate``)
++plus the C/C++ outline heuristic (``_outline_c``) consumed by
++``hs4_p6_shared_core``.
+ 
+ Launched by opencode per run as a local stdio MCP server::
+ 
+     <python> -m scripts.kernel_rnd.autokernel.loop.actor_tools_mcp \\
+-        --root <lane worktree> [--profiles <dir>]...
++        [--root <lane worktree>] [--profiles <dir>]...
+ 
+ with cwd = the research repo root. The tool logic is plain stdlib functions
+ (importable and testable without ``mcp``); the MCP SDK is imported only inside
+-``main()``.
++``build_server()`` / ``main()``.
+ 
+-Confinement: every source path must realpath inside ``--root``; every profile must
+-realpath inside one of the ``--profiles`` dirs. Symlinks that leave are refused.
++Confinement: every profile must realpath inside one of the ``--profiles`` dirs.
++Symlinks that leave are refused.
+ 
+ DS41-C20d: ``profile_top`` and ``symbol_annotate`` (and the ``_dso_symbols`` short-name
+ resolution ``symbol_annotate`` uses internally, DS41-C23) take an optional ``cache``
+@@ -31,41 +31,20 @@ test) reproduces today's uncached behavior exactly, one real subprocess per call
+ from __future__ import annotations
+ 
+ import argparse
+-import json
+ import os
+ import re
+-import shutil
+ import subprocess
+ import sys
+ import time
+-from typing import Any, Iterable, List, Optional, Sequence, Tuple
++from typing import Any, List, Optional, Sequence, Tuple
+ 
+ from . import perf_cache
+ 
+ # ---------------------------------------------------------------------------
+ # Caps. The model sees these numbers in tool descriptions and truncation notices.
+ # ---------------------------------------------------------------------------
+-READ_DEFAULT_LINES = 120
+-READ_MAX_LINES = 200
+-READ_MAX_LINE_CHARS = 400
+-
+-GREP_DEFAULT_HITS = 40
+-GREP_MAX_HITS = 80
+-GREP_MAX_CONTEXT = 3
+-GREP_MAX_LINE_CHARS = 240
+-GREP_COUNT_CEILING = 10_000  # stop counting past this; report "10000+"
+-GREP_TIMEOUT_S = 20
+-GREP_MAX_FILE_BYTES = 4 * 1024 * 1024
+-
+-OUTLINE_MAX_ENTRIES = 300
+ OUTLINE_MAX_CHARS = 160
+ 
+-CODE_SEARCH_DEFAULT_K = 6
+-CODE_SEARCH_MAX_K = 10
+-CODE_SEARCH_TIMEOUT_S = 20
+-COLGREP_BIN = "/mnt/raid0/llm/UTILS/bin/colgrep-1.2.0"
+-COLGREP_ALPHA = "0.95"  # same weighting as the orchestrator's code_search
+-
+ PROFILE_DEFAULT_LIMIT = 40
+ PROFILE_MAX_LIMIT = 80
+ PROFILE_PERCENT_LIMIT = "0.3"
+@@ -77,18 +56,13 @@ ANNOTATE_DEFAULT_LINES = 120
+ ANNOTATE_MAX_LINES = 200
+ ANNOTATE_ROW_CHARS = 200
+ 
+-SKIP_DIRS = {".git", ".hg", ".svn", "node_modules", "__pycache__", ".venv", "venv",
+-             ".mypy_cache", ".pytest_cache", ".cache"}
+-RG_CANDIDATES = ("/usr/bin/rg", "/usr/local/bin/rg", "/bin/rg",
+-                 os.path.expanduser("~/.cargo/bin/rg"))
+-
+ 
+ class ToolError(Exception):
+     """A refusal or bad argument; rendered to the model as 'ERROR: ...'."""
+ 
+ 
+ # ---------------------------------------------------------------------------
+-# Confinement
++# Confinement & shared formatting helpers
+ # ---------------------------------------------------------------------------
+ def _real(p: str) -> str:
+     return os.path.realpath(os.path.expanduser(p))
+@@ -101,25 +75,6 @@ def _inside(child_real: str, parent_real: str) -> bool:
+         return False
+ 
+ 
+-def resolve_in_root(root: str, path: str) -> str:
+-    """Realpath of ``path`` (relative to root, or absolute) iff it stays inside root."""
+-    if path is None or str(path).strip() == "":
+-        path = "."
+-    root_real = _real(root)
+-    cand = path if os.path.isabs(path) else os.path.join(root_real, path)
+-    real = _real(cand)
+-    if not _inside(real, root_real):
+-        raise ToolError(f"path {path!r} resolves outside the allowed root {root_real}; refused")
+-    if not os.path.exists(real):
+-        raise ToolError(f"path {path!r} does not exist under {root_real}")
+-    return real
+-
+-
+-def _rel(root: str, real: str) -> str:
+-    r = os.path.relpath(real, _real(root))
+-    return "." if r == "." else r
+-
+-
+ def _clamp(value, lo: int, hi: int, name: str, notes: List[str]) -> int:
+     try:
+         v = int(value)
+@@ -138,243 +93,9 @@ def _cut(s: str, n: int) -> str:
+     return s if len(s) <= n else s[: n - 1] + "\u2026"
+ 
+ 
+-def _is_binary(path: str) -> bool:
+-    try:
+-        with open(path, "rb") as f:
+-            return b"\0" in f.read(8192)
+-    except OSError:
+-        return True
+-
+-
+-def _read_lines(path: str) -> List[str]:
+-    with open(path, "r", encoding="utf-8", errors="replace") as f:
+-        return f.read().splitlines()
+-
+-
+ # ---------------------------------------------------------------------------
+-# 1. read_range
++# C/C++ outline heuristic (retained for hs4_p6_shared_core.load_actor_parser)
+ # ---------------------------------------------------------------------------
+-def read_range(root: str, path: str, start_line: int = 1,
+-               num_lines: int = READ_DEFAULT_LINES) -> str:
+-    notes: List[str] = []
+-    real = resolve_in_root(root, path)
+-    if os.path.isdir(real):
+-        raise ToolError(f"{path!r} is a directory; use grep/outline, or read_range on a file")
+-    if _is_binary(real):
+-        raise ToolError(f"{path!r} looks binary; refused")
+-    num = _clamp(num_lines, 1, READ_MAX_LINES, "num_lines", notes)
+-    start = _clamp(start_line, 1, 10**9, "start_line", notes)
+-    lines = _read_lines(real)
+-    total = len(lines)
+-    rel = _rel(root, real)
+-    if total == 0:
+-        return f"{rel} is empty (0 lines)"
+-    if start > total:
+-        raise ToolError(f"start_line {start} is past end of {rel} ({total} lines)")
+-    end = min(total, start + num - 1)
+-    width = len(str(end))
+-    out = [f"{rel} lines {start}-{end} of {total}"]
+-    out.extend(notes)
+-    long_lines = 0
+-    for i in range(start, end + 1):
+-        text = lines[i - 1]
+-        if len(text) > READ_MAX_LINE_CHARS:
+-            long_lines += 1
+-            text = _cut(text, READ_MAX_LINE_CHARS)
+-        out.append(f"{i:>{width}}| {text}")
+-    if long_lines:
+-        out.append(f"[{long_lines} line(s) truncated to {READ_MAX_LINE_CHARS} chars]")
+-    if end < total:
+-        out.append(f"[truncated: {total - end} more line(s); max {READ_MAX_LINES} per call -- "
+-                   f"continue with start_line={end + 1}, or use outline/grep to jump]")
+-    return "\n".join(out)
+-
+-
+-# ---------------------------------------------------------------------------
+-# 2. grep
+-# ---------------------------------------------------------------------------
+-def find_rg() -> Optional[str]:
+-    found = shutil.which("rg")
+-    if found:
+-        return found
+-    for c in RG_CANDIDATES:
+-        if os.path.isfile(c) and os.access(c, os.X_OK):
+-            return c
+-    return None
+-
+-
+-class _Hits:
+-    """Collects up to ``max_hits`` match groups while counting every match."""
+-
+-    def __init__(self, max_hits: int):
+-        self.max_hits = max_hits
+-        self.total = 0
+-        self.saturated = False
+-        self.lines: List[str] = []
+-
+-    def full(self) -> bool:
+-        return self.total >= self.max_hits
+-
+-    def add(self, block: List[str]) -> None:
+-        # block: context lines + one match line, already formatted
+-        self.total += 1
+-        if self.total <= self.max_hits:
+-            self.lines.extend(block)
+-        if self.total >= GREP_COUNT_CEILING:
+-            self.saturated = True
+-
+-
+-def _fmt_hit(rel: str, lineno: int, text: str, is_match: bool) -> str:
+-    sep = ":" if is_match else "-"
+-    return f"{rel}:{lineno}{sep} {_cut(text.rstrip(chr(10)).rstrip(chr(13)), GREP_MAX_LINE_CHARS)}"
+-
+-
+-def _grep_rg(rg: str, root: str, pattern: str, target: str, ctx: int, hits: _Hits) -> None:
+-    cmd = [rg, "--json", "--no-config", "--sort", "path", "--color", "never", "-e", pattern]
+-    if ctx:
+-        cmd += ["-C", str(ctx)]
+-    cmd += ["--", target]
+-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+-                            stdin=subprocess.DEVNULL, text=True, errors="replace")
+-    deadline = time.monotonic() + GREP_TIMEOUT_S
+-    pending_ctx: List[str] = []
+-    timed_out = False
+-    try:
+-        assert proc.stdout is not None
+-        for raw in proc.stdout:
+-            if time.monotonic() > deadline:
+-                timed_out = True
+-                break
+-            try:
+-                ev = json.loads(raw)
+-            except ValueError:
+-                continue
+-            kind = ev.get("type")
+-            if kind not in ("match", "context"):
+-                continue
+-            data = ev.get("data", {})
+-            p = data.get("path", {}).get("text")
+-            text = data.get("lines", {}).get("text")
+-            if p is None or text is None:
+-                continue
+-            real = _real(p if os.path.isabs(p) else os.path.join(_real(root), p))
+-            line = _fmt_hit(_rel(root, real), int(data.get("line_number") or 0), text,
+-                            kind == "match")
+-            if kind == "context":
+-                if not hits.full():
+-                    pending_ctx.append(line)
+-                continue
+-            hits.add(pending_ctx + [line])
+-            pending_ctx = []
+-            if hits.saturated:
+-                break
+-        if not hits.full() and pending_ctx:
+-            hits.lines.extend(pending_ctx)  # trailing context of the last match
+-    finally:
+-        if proc.poll() is None:
+-            proc.kill()
+-        try:
+-            _, err = proc.communicate(timeout=5)
+-        except subprocess.TimeoutExpired:
+-            err = ""
+-    if timed_out:
+-        hits.saturated = True
+-    if proc.returncode == 2 and hits.total == 0 and err and "regex" in err.lower():
+-        raise ToolError(f"invalid regex: {_cut(err.strip(), 300)}")
+-
+-
+-def _iter_files(target: str, root_real: str) -> Iterable[str]:
+-    if os.path.isfile(target):
+-        yield target
+-        return
+-    for dirpath, dirnames, filenames in os.walk(target, followlinks=False):
+-        dirnames[:] = sorted(d for d in dirnames
+-                             if d not in SKIP_DIRS and not d.startswith(".")
+-                             and not d.startswith("build"))
+-        for fn in sorted(filenames):
+-            full = os.path.join(dirpath, fn)
+-            if os.path.islink(full) and not _inside(_real(full), root_real):
+-                continue
+-            yield full
+-
+-
+-def _grep_py(root: str, pattern: str, target: str, ctx: int, hits: _Hits) -> None:
+-    try:
+-        rx = re.compile(pattern)
+-    except re.error as e:
+-        raise ToolError(f"invalid regex: {e}")
+-    root_real = _real(root)
+-    deadline = time.monotonic() + GREP_TIMEOUT_S
+-    for full in _iter_files(target, root_real):
+-        if time.monotonic() > deadline:
+-            hits.saturated = True
+-            return
+-        try:
+-            if os.path.getsize(full) > GREP_MAX_FILE_BYTES or _is_binary(full):
+-                continue
+-            lines = _read_lines(full)
+-        except OSError:
+-            continue
+-        rel = _rel(root, _real(full))
+-        last_emitted = 0
+-        for i, text in enumerate(lines, 1):
+-            if not rx.search(text):
+-                continue
+-            block: List[str] = []
+-            if not hits.full():
+-                for j in range(max(1, i - ctx, last_emitted + 1), i):
+-                    block.append(_fmt_hit(rel, j, lines[j - 1], False))
+-            block.append(_fmt_hit(rel, i, text, True))
+-            hits.add(block)
+-            last_emitted = i
+-            if hits.saturated:
+-                return
+-            if ctx and hits.total <= hits.max_hits:
+-                nxt = i + 1
+-                # trailing context up to the next match (added lazily below)
+-                while nxt <= min(len(lines), i + ctx) and not rx.search(lines[nxt - 1]):
+-                    hits.lines.append(_fmt_hit(rel, nxt, lines[nxt - 1], False))
+-                    last_emitted = nxt
+-                    nxt += 1
+-
+-
+-def grep(root: str, pattern: str, path: str = ".", max_hits: int = GREP_DEFAULT_HITS,
+-         context: int = 0, _rg: Optional[str] = "auto") -> str:
+-    if not pattern:
+-        raise ToolError("pattern must be non-empty")
+-    notes: List[str] = []
+-    mh = _clamp(max_hits, 1, GREP_MAX_HITS, "max_hits", notes)
+-    ctx = _clamp(context, 0, GREP_MAX_CONTEXT, "context", notes)
+-    target = resolve_in_root(root, path)
+-    hits = _Hits(mh)
+-    rg = find_rg() if _rg == "auto" else _rg
+-    engine = "rg" if rg else "python-re"
+-    if rg:
+-        _grep_rg(rg, root, pattern, target, ctx, hits)
+-    else:
+-        _grep_py(root, pattern, target, ctx, hits)
+-    header = f"grep /{pattern}/ in {_rel(root, target)} [{engine}]"
+-    out = [header] + notes
+-    if hits.total == 0:
+-        out.append("no matches")
+-        return "\n".join(out)
+-    out.extend(hits.lines)
+-    if hits.total > mh or hits.saturated:
+-        total = f"{hits.total}+" if hits.saturated else str(hits.total)
+-        out.append(f"[truncated: showing {min(mh, hits.total)} of {total} matches "
+-                   f"(max_hits cap {GREP_MAX_HITS}); narrow the pattern or path]")
+-    else:
+-        out.append(f"[{hits.total} match(es)]")
+-    return "\n".join(out)
+-
+-
+-# ---------------------------------------------------------------------------
+-# 3. outline
+-# ---------------------------------------------------------------------------
+-C_EXTS = {".c", ".cc", ".cpp", ".cxx", ".c++", ".h", ".hh", ".hpp", ".hxx", ".cu", ".cuh",
+-          ".inc", ".inl", ".ipp", ".tpp", ".m", ".mm", ".hip", ".comp", ".metal"}
+-PY_EXTS = {".py", ".pyi"}
+-
+ _CONTROL = {"if", "for", "while", "switch", "return", "else", "do", "sizeof", "case",
+             "catch", "decltype", "alignof", "static_assert", "defined", "new", "delete",
+             "throw", "typeid", "co_return", "co_await", "__attribute__", "alignas",
+@@ -491,134 +212,8 @@ def stack_decl_paren_open(code: str) -> bool:
+     return False
+ 
+ 
+-_RX_PY = re.compile(r"^(\s*)(async\s+def|def|class)\s+([A-Za-z_]\w*)")
+-
+-
+-def _outline_py(lines: Sequence[str]) -> List[Tuple[int, int, str]]:
+-    entries = []
+-    for lineno, raw in enumerate(lines, 1):
+-        m = _RX_PY.match(raw)
+-        if m:
+-            depth = len(m.group(1).expandtabs(4)) // 4
+-            entries.append((lineno, depth, _cut(raw.strip(), OUTLINE_MAX_CHARS)))
+-    return entries
+-
+-
+-def outline(root: str, path: str) -> str:
+-    real = resolve_in_root(root, path)
+-    if os.path.isdir(real):
+-        raise ToolError(f"{path!r} is a directory; outline takes one source file")
+-    if _is_binary(real):
+-        raise ToolError(f"{path!r} looks binary; refused")
+-    ext = os.path.splitext(real)[1].lower()
+-    lines = _read_lines(real)
+-    rel = _rel(root, real)
+-    note = ""
+-    if ext in PY_EXTS:
+-        entries = _outline_py(lines)
+-    else:
+-        if ext not in C_EXTS:
+-            note = f"[unknown extension {ext!r}; used the C/C++ heuristic]"
+-        entries = _outline_c(lines)
+-    out = [f"outline {rel} ({len(lines)} lines, {len(entries)} definitions)"]
+-    if note:
+-        out.append(note)
+-    if not entries:
+-        out.append("no definitions found (heuristic); try grep or read_range")
+-    width = len(str(len(lines)))
+-    for ln, depth, text in entries[:OUTLINE_MAX_ENTRIES]:
+-        out.append(f"L{ln:<{width}} {'  ' * min(depth, 6)}{text}")
+-    if len(entries) > OUTLINE_MAX_ENTRIES:
+-        out.append(f"[truncated: {len(entries) - OUTLINE_MAX_ENTRIES} more definitions "
+-                   f"(cap {OUTLINE_MAX_ENTRIES}); use grep with a name pattern]")
+-    out.append("[use read_range(path, start_line=L, num_lines=...) to read one definition]")
+-    return "\n".join(out)
+-
+-
+-# ---------------------------------------------------------------------------
+-# 4. code_search (ColGREP; never builds an index)
+-# ---------------------------------------------------------------------------
+-def colgrep_bin() -> Optional[str]:
+-    b = os.environ.get("AK_COLGREP_BIN", COLGREP_BIN)
+-    if os.path.isfile(b) and os.access(b, os.X_OK):
+-        return b
+-    return shutil.which(b) if not os.path.isabs(b) else None
+-
+-
+-def _colgrep_env() -> dict:
+-    return {**os.environ, "NEXT_PLAID_FORCE_CPU": "1"}
+-
+-
+-def colgrep_index_ready(bin_path: str, root_real: str) -> Tuple[bool, str]:
+-    """`colgrep status` is read-only; `colgrep search` would auto-build (~52 s CPU)."""
+-    try:
+-        proc = subprocess.run([bin_path, "status", root_real], capture_output=True, text=True,
+-                              timeout=10, env=_colgrep_env(), stdin=subprocess.DEVNULL,
+-                              check=False)
+-    except (OSError, subprocess.TimeoutExpired) as e:
+-        return False, f"colgrep status failed: {e}"
+-    text = (proc.stdout or "") + (proc.stderr or "")
+-    if proc.returncode != 0:
+-        return False, f"colgrep status exit {proc.returncode}: {_cut(text.strip(), 200)}"
+-    if "no index" in text.lower():
+-        return False, "no ColGREP index exists for this root"
+-    return True, ""
+-
+-
+-def code_search(root: str, query: str, k: int = CODE_SEARCH_DEFAULT_K) -> str:
+-    if not query or not query.strip():
+-        raise ToolError("query must be non-empty")
+-    notes: List[str] = []
+-    kk = _clamp(k, 1, CODE_SEARCH_MAX_K, "k", notes)
+-    root_real = _real(root)
+-    fallback = "use grep(pattern, path) or outline(path) instead"
+-    b = colgrep_bin()
+-    if not b:
+-        return (f"code_search unavailable: ColGREP binary not found ({COLGREP_BIN}); {fallback}.")
+-    ready, why = colgrep_index_ready(b, root_real)
+-    if not ready:
+-        return (f"code_search unavailable: {why} ({root_real}). This tool never builds an "
+-                f"index itself (a build costs ~1 min of CPU); {fallback}.")
+-    cmd = [b, "search", query, "-k", str(kk), "--alpha", COLGREP_ALPHA, "--json", root_real]
+-    try:
+-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=CODE_SEARCH_TIMEOUT_S,
+-                              env=_colgrep_env(), stdin=subprocess.DEVNULL, check=False)
+-    except subprocess.TimeoutExpired:
+-        return f"code_search timed out after {CODE_SEARCH_TIMEOUT_S}s; {fallback}."
+-    except OSError as e:
+-        return f"code_search failed to run colgrep: {e}; {fallback}."
+-    if proc.returncode != 0:
+-        return (f"code_search: colgrep exit {proc.returncode}: "
+-                f"{_cut((proc.stderr or '').strip(), 300)}; {fallback}.")
+-    try:
+-        raw = json.loads(proc.stdout) if proc.stdout.strip() else []
+-    except ValueError:
+-        return f"code_search: colgrep returned unparseable output; {fallback}."
+-    out = [f"code_search {query!r} (top {kk})"] + notes
+-    n = 0
+-    for item in raw if isinstance(raw, list) else []:
+-        if n >= kk:
+-            break
+-        unit = item.get("unit", {}) if isinstance(item, dict) else {}
+-        fp = unit.get("file", "?")
+-        real = _real(fp if os.path.isabs(fp) else os.path.join(root_real, fp))
+-        if not _inside(real, root_real):
+-            continue
+-        try:
+-            score = round(float(item.get("score", 0.0)), 3)
+-        except (TypeError, ValueError):
+-            score = 0.0
+-        out.append(f"{_rel(root, real)}  lines {unit.get('line', '?')}-"
+-                   f"{unit.get('end_line', '?')}  score {score}")
+-        n += 1
+-    if n == 0:
+-        out.append("no results")
+-    out.append("[paths + line ranges only; read with read_range]")
+-    return "\n".join(out)
+-
+-
+ # ---------------------------------------------------------------------------
+-# 5/6. perf profiles
++# 1/2. perf profiles (autokernel-owned)
+ # ---------------------------------------------------------------------------
+ def _looks_like_profile(name: str) -> bool:
+     return name.endswith(".data") or name.startswith("perf.data")
+@@ -924,13 +519,13 @@ def _safe(fn, *args, **kwargs) -> str:
+         return f"ERROR: {type(e).__name__}: {e}"
+ 
+ 
+-def build_server(root: str, profile_dirs: Sequence[str],
++def build_server(root: Optional[str] = None, profile_dirs: Sequence[str] = (),
+                  perf_cache_dir: Optional[str] = None):
++    del root  # HS-4-P6: source exploration moved to the orchestrator MCP server.
+     try:
+         from mcp.server.fastmcp import FastMCP
+     except ImportError:
+         from fastmcp import FastMCP  # type: ignore[no-redef]
+-    root_real = _real(root)
+     pdirs = [_real(p) for p in profile_dirs]
+     # DS41-C20d: one PerfCache for the server's lifetime, so a repeat profile_top /
+     # symbol_annotate call -- including the resolve helper's own perf report call --
+@@ -941,31 +536,6 @@ def build_server(root: str, profile_dirs: Sequence[str],
+     except TypeError:
+         server = FastMCP("ak-actor-tools")
+ 
+-    @server.tool()
+-    def read_range(path: str, start_line: int = 1, num_lines: int = READ_DEFAULT_LINES) -> str:
+-        """Read a line range of one file under the worktree, with line numbers.
+-        num_lines is capped at 200. Use outline() first to find where a definition starts."""
+-        return _safe(globals()["read_range"], root_real, path, start_line, num_lines)
+-
+-    @server.tool()
+-    def grep(pattern: str, path: str = ".", max_hits: int = GREP_DEFAULT_HITS,
+-             context: int = 0) -> str:
+-        """Regex search under the worktree. Output 'file:line: text'. max_hits capped at 80,
+-        context at 3, lines at 240 chars; a footer gives the total when truncated."""
+-        return _safe(globals()["grep"], root_real, pattern, path, max_hits, context)
+-
+-    @server.tool()
+-    def outline(path: str) -> str:
+-        """List function/struct/class/template definitions with line numbers for one
+-        C/C++/Python file (cap 300). Cheaper than reading the file."""
+-        return _safe(globals()["outline"], root_real, path)
+-
+-    @server.tool()
+-    def code_search(query: str, k: int = CODE_SEARCH_DEFAULT_K) -> str:
+-        """Semantic code search (ColGREP) over the worktree; returns path, line range and
+-        score only (k capped at 10). Unavailable if the index is not built -- then use grep."""
+-        return _safe(globals()["code_search"], root_real, query, k)
+-
+     @server.tool()
+     def profile_top(profile: Optional[str] = None, limit: int = PROFILE_DEFAULT_LIMIT,
+                     dso: Optional[str] = None) -> str:
+@@ -987,7 +557,7 @@ def build_server(root: str, profile_dirs: Sequence[str],
+ 
+ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
+     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+-    ap.add_argument("--root", required=True, help="lane worktree; all source paths confined here")
++    ap.add_argument("--root", default=None, help="optional workspace path (kept for CLI compat)")
+     ap.add_argument("--profiles", action="append", default=[],
+                     help="directory of perf .data files (repeatable)")
+     ap.add_argument("--perf-cache-dir", default=None,
+@@ -998,7 +568,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
+ 
+ def main(argv: Optional[Sequence[str]] = None) -> int:
+     args = parse_args(argv)
+-    if not os.path.isdir(args.root):
++    if args.root is not None and not os.path.isdir(args.root):
+         print(f"actor_tools_mcp: --root {args.root!r} is not a directory", file=sys.stderr)
+         return 2
+     try:
+diff --git a/scripts/kernel_rnd/autokernel/loop/test_actor_opencode_config.py b/scripts/kernel_rnd/autokernel/loop/test_actor_opencode_config.py
+index c959b6361..d790aee9d 100644
+--- a/scripts/kernel_rnd/autokernel/loop/test_actor_opencode_config.py
++++ b/scripts/kernel_rnd/autokernel/loop/test_actor_opencode_config.py
+@@ -70,7 +70,9 @@ class Discipline(unittest.TestCase):
+ 
+     def test_the_prompt_steers_to_bounded_tools_and_a_final_json(self):
+         prompt = _agent(build(role="planner", lane=LANE), "planner")["prompt"]
+-        for tool in ("outline", "read_range", "profile_top", "symbol_annotate", "grep"):
++        for tool in ("code_search", "peek", "read_range", "grep", "peek_grep"):
++            self.assertIn(f"{aoc.ORCHESTRATOR_MCP_SERVER}_{tool}", prompt)
++        for tool in ("profile_top", "symbol_annotate"):
+             self.assertIn(f"{aoc.MCP_SERVER}_{tool}", prompt)
+         self.assertIn("200 lines", prompt)
+         self.assertIn("JSON object as the LAST thing", prompt)
+@@ -109,20 +111,38 @@ class FanOut(unittest.TestCase):
+ 
+ class Mcp(unittest.TestCase):
+ 
+-    def test_profiles_thread_into_the_command(self):
++    def test_profiles_thread_into_the_command_and_orchestrator_server_is_wired(self):
+         profiles = [Path("/p/a.perf.data"), Path("/p/b.perf.data")]
+         cfg = build(role="planner", lane=LANE, profiles=profiles,
+-                                     python="/venv/bin/python",
+-                                     research_root=Path("/repo"))
++                    python="/venv/bin/python",
++                    research_root=Path("/repo"),
++                    orchestrator_root=Path("/orch"),
++                    orchestrator_python="/orch/.venv/bin/python")
+         server = cfg["mcp"][aoc.MCP_SERVER]
+         self.assertEqual(server["command"], [
+             "/venv/bin/python", "-m", "scripts.kernel_rnd.autokernel.loop.actor_tools_mcp",
+-            "--root", str(LANE),
+             "--profiles", "/p/a.perf.data", "--profiles", "/p/b.perf.data"])
+         self.assertEqual((server["type"], server["enabled"]), ("local", True))
+         self.assertEqual(server["cwd"], "/repo")
+         self.assertEqual(server["environment"]["PYTHONPATH"].split(os.pathsep)[0], "/repo")
+ 
++        orch = cfg["mcp"][aoc.ORCHESTRATOR_MCP_SERVER]
++        self.assertEqual(orch["command"], ["/orch/.venv/bin/python", "-m", "src.mcp_server"])
++        self.assertEqual((orch["type"], orch["enabled"]), ("local", True))
++        self.assertEqual(orch["cwd"], "/orch")
++
++    def test_mcp_tools_points_exploration_to_orchestrator_and_profiles_to_autokernel(self):
++        for tool in ("code_search", "peek", "read_range", "grep", "peek_grep"):
++            self.assertEqual(aoc.MCP_TOOLS[tool], aoc.ORCHESTRATOR_MCP_SERVER)
++        for tool in ("profile_top", "symbol_annotate"):
++            self.assertEqual(aoc.MCP_TOOLS[tool], aoc.MCP_SERVER)
++        cfg = build(role="planner", lane=LANE, fan_out=True)
++        for agent_name in (aoc.AGENT_NAMES["planner"], aoc.SCOUT_AGENT):
++            perm = cfg["agent"][agent_name]["permission"]
++            self.assertEqual(perm[f"{aoc.MCP_SERVER}_*"], "allow")
++            for tool in ("code_search", "peek", "read_range", "grep", "peek_grep"):
++                self.assertEqual(perm[f"{aoc.ORCHESTRATOR_MCP_SERVER}_{tool}"], "allow")
++
+     def test_no_profiles_means_no_profile_flags(self):
+         cfg = build(role="planner", lane=LANE)
+         self.assertNotIn("--profiles", cfg["mcp"][aoc.MCP_SERVER]["command"])
+diff --git a/scripts/kernel_rnd/autokernel/loop/test_actor_tools_mcp.py b/scripts/kernel_rnd/autokernel/loop/test_actor_tools_mcp.py
+index 6adea6cf5..baad24bd6 100644
+--- a/scripts/kernel_rnd/autokernel/loop/test_actor_tools_mcp.py
++++ b/scripts/kernel_rnd/autokernel/loop/test_actor_tools_mcp.py
+@@ -1,9 +1,12 @@
+-"""Bounded-output actor tools, tested without an MCP SDK, a ColGREP index or perf.
++"""Bounded-output autokernel profile tools, tested without a live perf binary.
+ 
+-The failure these guard: a 27B actor with a 98k slot read whole 4800-line files and
+-unbounded perf reports and overflowed in 26 minutes. So every test here is about a
+-cap holding, a truncation being SAID, or a path staying inside its fence.
++HS-4-P6 moved source exploration (``code_search``, ``peek``/``read_range``, ``grep``,
++``peek_grep``) to the shared ``orchestrator`` MCP server; ``actor_tools_mcp`` stays
++shrunk to the two autokernel-owned profile tools (``profile_top``, ``symbol_annotate``)
++plus the C/C++ outline heuristic (``_outline_c``) consumed by ``hs4_p6_shared_core``.
+ """
++import asyncio
++import importlib.util
+ import os
+ import subprocess
+ import tempfile
+@@ -48,220 +51,32 @@ int main(int argc, char ** argv) {
+ """
+ 
+ 
+-class _Tree(unittest.TestCase):
+-    def setUp(self):
+-        self._td = tempfile.TemporaryDirectory()
+-        self.base = Path(self._td.name)
+-        self.root = self.base / "root"
+-        self.root.mkdir()
+-        (self.root / "src").mkdir()
+-        (self.root / "src" / "k.cpp").write_text(CPP_FIXTURE)
+-        (self.root / "big.txt").write_text("".join(f"line {i} needle\n" for i in range(1, 501)))
+-        self.outside = self.base / "secret.txt"
+-        self.outside.write_text("do not read\n")
+-        os.symlink(self.outside, self.root / "escape_link.txt")
+-        os.symlink(self.base, self.root / "escape_dir")
+-        self.r = str(self.root)
+-
+-    def tearDown(self):
+-        self._td.cleanup()
+-
+-
+-class Confinement(_Tree):
+-
+-    def test_dotdot_escape_is_refused(self):
+-        with self.assertRaises(t.ToolError) as cm:
+-            t.read_range(self.r, "../secret.txt")
+-        self.assertIn("outside", str(cm.exception))
+-
+-    def test_absolute_path_outside_is_refused(self):
+-        with self.assertRaises(t.ToolError):
+-            t.read_range(self.r, str(self.outside))
+-
+-    def test_symlink_out_of_root_is_refused(self):
+-        for p in ("escape_link.txt", "escape_dir/secret.txt"):
+-            with self.assertRaises(t.ToolError, msg=p):
+-                t.read_range(self.r, p)
+-        with self.assertRaises(t.ToolError):
+-            t.outline(self.r, "escape_link.txt")
+-        with self.assertRaises(t.ToolError):
+-            t.grep(self.r, "read", path="escape_dir", _rg=None)
+-
+-    def test_grep_python_walk_never_follows_a_symlink_out(self):
+-        out = t.grep(self.r, "do not read", _rg=None)
+-        self.assertIn("no matches", out)
+-
+-    def test_safe_wrapper_renders_refusals_not_tracebacks(self):
+-        out = t._safe(t.read_range, self.r, "../secret.txt")
+-        self.assertTrue(out.startswith("ERROR:"))
+-
+-
+-class ReadRange(_Tree):
+-
+-    def test_header_and_line_numbers(self):
+-        out = t.read_range(self.r, "big.txt", start_line=10, num_lines=3)
+-        lines = out.splitlines()
+-        self.assertEqual(lines[0], "big.txt lines 10-12 of 500")
+-        self.assertEqual(lines[1], "10| line 10 needle")
+-        self.assertIn("continue with start_line=13", out)
+-
+-    def test_num_lines_is_clamped_and_says_so(self):
+-        out = t.read_range(self.r, "big.txt", num_lines=5000)
+-        self.assertIn("lines 1-200 of 500", out)
+-        self.assertIn("num_lines clamped from 5000 to max 200", out)
+-        self.assertIn("[truncated: 300 more line(s)", out)
+-        body = [ln for ln in out.splitlines() if "| line" in ln]
+-        self.assertEqual(len(body), 200)
+-
+-    def test_long_lines_are_cut(self):
+-        (self.root / "wide.txt").write_text("x" * 5000 + "\n")
+-        out = t.read_range(self.r, "wide.txt")
+-        self.assertLess(len(out), 1000)
+-        self.assertIn("truncated to 400 chars", out)
+-
+-
+-class Grep(_Tree):
+-
+-    def _both(self):
+-        engines = [None]
+-        if t.find_rg():
+-            engines.append(t.find_rg())
+-        return engines
+-
+-    def test_hits_capped_with_total_footer(self):
+-        for eng in self._both():
+-            with self.subTest(engine=eng):
+-                out = t.grep(self.r, "needle", max_hits=500, _rg=eng)
+-                self.assertIn("max_hits clamped from 500 to max 80", out)
+-                hits = [ln for ln in out.splitlines() if ln.startswith("big.txt:")]
+-                self.assertEqual(len(hits), 80)
+-                self.assertIn("showing 80 of 500 matches", out)
+-                self.assertTrue(hits[0].startswith("big.txt:1: line 1 needle"), hits[0])
+-
+-    def test_context_clamped_and_emitted(self):
+-        for eng in self._both():
+-            with self.subTest(engine=eng):
+-                out = t.grep(self.r, r"call_something", path="src", context=9, _rg=eng)
+-                self.assertIn("context clamped from 9 to max 3", out)
+-                self.assertIn("src/k.cpp:21: ", out)
+-                self.assertIn("src/k.cpp:20- ", out)
+-                self.assertIn("src/k.cpp:22- ", out)
+-                self.assertIn("[1 match(es)]", out)
+-
+-    def test_long_match_lines_truncated_to_240(self):
+-        (self.root / "wide.txt").write_text("needleX" + "y" * 2000 + "\n")
+-        for eng in self._both():
+-            with self.subTest(engine=eng):
+-                out = t.grep(self.r, "needleX", _rg=eng)
+-                line = [ln for ln in out.splitlines() if ln.startswith("wide.txt:")][0]
+-                self.assertLessEqual(len(line), len("wide.txt:1: ") + t.GREP_MAX_LINE_CHARS)
+-
+-    def test_python_fallback_when_rg_absent(self):
+-        with mock.patch.object(t.shutil, "which", return_value=None), \
+-                mock.patch.object(t, "RG_CANDIDATES", ()):
+-            self.assertIsNone(t.find_rg())
+-            out = t.grep(self.r, r"mul_mat_qX_K", path="src")
+-        self.assertIn("[python-re]", out)
+-        self.assertIn("src/k.cpp:18: ", out)
+-
+-    def test_rg_used_when_present(self):
+-        fake = "/usr/bin/rg-fake"
+-        with mock.patch.object(t.shutil, "which", return_value=fake), \
+-                mock.patch.object(t, "_grep_rg") as g:
+-            out = t.grep(self.r, "needle")
+-        g.assert_called_once()
+-        self.assertEqual(g.call_args[0][0], fake)
+-        self.assertIn("[rg]", out)
+-
+-    def test_invalid_regex_python(self):
+-        with self.assertRaises(t.ToolError):
+-            t.grep(self.r, "(unclosed", _rg=None)
+-
+-    def test_skips_git_and_build_dirs(self):
+-        for d in (".git", "build-hip"):
+-            (self.root / d).mkdir()
+-            (self.root / d / "x.cpp").write_text("hidden_marker\n")
+-        out = t.grep(self.r, "hidden_marker", _rg=None)
+-        self.assertIn("no matches", out)
+-
+-
+-class Outline(_Tree):
+-
+-    def test_finds_functions_structs_and_template_functions(self):
+-        out = t.outline(self.r, "src/k.cpp")
+-        self.assertIn("namespace iqk", out)
+-        self.assertIn("struct Scales8K", out)
+-        # member template: reported at its template line
+-        self.assertRegex(out, r"L6\s+template <typename Q8> inline int process")
+-        # free template with a multi-line signature
+-        self.assertRegex(out, r"L17\s+template <typename Dequantizer, int nrc_y> static void mul_mat_qX_K")
+-        self.assertIn("enum class Kind", out)
+-        self.assertRegex(out, r"L28\s+int main")
+-
+-    def test_excludes_prototypes_calls_control_flow_and_comments(self):
+-        out = t.outline(self.r, "src/k.cpp")
+-        for absent in ("prototype_only", "helper(", "call_something", "deq(", "if (",
+-                       "commented_out", "for ("):
+-            self.assertNotIn(absent, out)
+-
+-    def test_python_outline(self):
+-        (self.root / "m.py").write_text("class A:\n    def f(self):\n        pass\n\n"
+-                                        "async def g():\n    pass\n")
+-        out = t.outline(self.r, "m.py")
+-        self.assertIn("L1 class A:", out)
+-        self.assertIn("L2   def f(self):", out)
+-        self.assertIn("L5 async def g():", out)
+-
+-    def test_entries_capped_at_300(self):
+-        (self.root / "many.c").write_text("".join(f"int f{i}(void) {{ return {i}; }}\n"
+-                                                  for i in range(400)))
+-        out = t.outline(self.r, "many.c")
+-        entries = [ln for ln in out.splitlines() if ln.startswith("L")]
+-        self.assertEqual(len(entries), 300)
+-        self.assertIn("[truncated: 100 more definitions (cap 300)", out)
+-
+-
+-class CodeSearch(_Tree):
+-
+-    def test_missing_binary_is_a_helpful_message(self):
+-        with mock.patch.object(t, "colgrep_bin", return_value=None), \
+-                mock.patch.object(t.subprocess, "run") as run:
+-            out = t.code_search(self.r, "dequantize q4_K")
+-        run.assert_not_called()
+-        self.assertIn("unavailable", out)
+-        self.assertIn("grep", out)
+-
+-    def test_missing_index_never_builds_one(self):
+-        status = subprocess.CompletedProcess([], 0, stdout="No index found for x\n"
+-                                             "Run `colgrep <query>` to create one.\n", stderr="")
+-        with mock.patch.object(t, "colgrep_bin", return_value="/bin/colgrep"), \
+-                mock.patch.object(t.subprocess, "run", return_value=status) as run:
+-            out = t.code_search(self.r, "dequantize q4_K")
+-        self.assertEqual(run.call_count, 1)
+-        argv = run.call_args[0][0]
+-        self.assertEqual(argv[1], "status")          # the read-only probe only
+-        self.assertNotIn("search", argv)
+-        self.assertNotIn("init", argv)
+-        self.assertIn("no ColGREP index", out)
+-        self.assertIn("never builds an index", out)
+-        self.assertIn("grep", out)
+-
+-    def test_ready_index_returns_paths_ranges_scores_only_and_clamps_k(self):
+-        status = subprocess.CompletedProcess([], 0, stdout="Index: 120 units\n", stderr="")
+-        payload = ('[{"unit": {"file": "%s/src/k.cpp", "line": 17, "end_line": 22, '
+-                   '"name": "mul_mat_qX_K", "code": "SECRET BODY"}, "score": 0.91234},'
+-                   ' {"unit": {"file": "/etc/passwd", "line": 1, "end_line": 2}, "score": 0.5}]'
+-                   % self.r)
+-        search = subprocess.CompletedProcess([], 0, stdout=payload, stderr="")
+-        with mock.patch.object(t, "colgrep_bin", return_value="/bin/colgrep"), \
+-                mock.patch.object(t.subprocess, "run", side_effect=[status, search]) as run:
+-            out = t.code_search(self.r, "q4 kernel", k=50)
+-        argv = run.call_args_list[1][0][0]
+-        self.assertEqual(argv[argv.index("-k") + 1], "10")
+-        self.assertIn("k clamped from 50 to max 10", out)
+-        self.assertIn("src/k.cpp  lines 17-22  score 0.912", out)
+-        self.assertNotIn("SECRET BODY", out)
+-        self.assertNotIn("passwd", out)
++class OutlineHeuristic(unittest.TestCase):
++    """`_outline_c` stays preserved for `hs4_p6_shared_core.load_actor_parser`."""
++
++    def test_finds_functions_structs_and_templates_without_prototypes(self):
++        entries = t._outline_c(CPP_FIXTURE.splitlines())
++        rendered = "\n".join(text for _ln, _depth, text in entries)
++        self.assertIn("namespace iqk", rendered)
++        self.assertIn("struct Scales8K", rendered)
++        self.assertIn("template <typename Q8> inline int process", rendered)
++        self.assertIn("template <typename Dequantizer, int nrc_y> static void mul_mat_qX_K", rendered)
++        self.assertIn("enum class Kind", rendered)
++        self.assertIn("int main", rendered)
++        for absent in ("prototype_only", "helper(", "call_something", "commented_out"):
++            self.assertNotIn(absent, rendered)
++
++    def test_hs4_p6_shared_core_imports_actor_parser_from_this_checkout(self):
++        shared_core_path = Path("/workspace/scripts/harness/hs4_p6_shared_core.py")
++        if not shared_core_path.is_file():
++            self.skipTest("epyc-root hs4_p6_shared_core.py not present")
++        spec = importlib.util.spec_from_file_location("hs4_p6_shared_core", shared_core_path)
++        assert spec and spec.loader
++        mod = importlib.util.module_from_spec(spec)
++        spec.loader.exec_module(mod)
++        checkout = Path(__file__).resolve().parents[4]
++        parser = mod.load_actor_parser(checkout)
++        self.assertIs(parser, t._outline_c)
+ 
+ 
+ PERF_REPORT = """\
+@@ -658,15 +473,35 @@ class PerfCacheIntegration(unittest.TestCase):
+ 
+ class ServerEntry(unittest.TestCase):
+ 
+-    def test_args_accept_repeated_profiles(self):
++    def test_args_accept_repeated_profiles_with_or_without_root(self):
+         ns = t.parse_args(["--root", "/x", "--profiles", "/a", "--profiles", "/b"])
+         self.assertEqual(ns.root, "/x")
+         self.assertEqual(ns.profiles, ["/a", "/b"])
++        ns2 = t.parse_args(["--profiles", "/a"])
++        self.assertIsNone(ns2.root)
++        self.assertEqual(ns2.profiles, ["/a"])
+ 
+-    def test_module_imports_without_mcp(self):
++    def test_module_imports_without_mcp_and_exposes_profile_tools_only(self):
+         # the SDK is imported only in build_server(); plain functions must not need it
+-        self.assertTrue(callable(t.read_range))
++        self.assertTrue(callable(t.profile_top))
++        self.assertTrue(callable(t.symbol_annotate))
+         self.assertNotIn("mcp", t.__dict__)
++        for moved in ("read_range", "grep", "outline", "code_search"):
++            self.assertNotIn(moved, t.__dict__)
++
++    def test_build_server_registers_only_profile_top_and_symbol_annotate(self):
++        try:
++            from fastmcp import Client
++        except ImportError:
++            self.skipTest("fastmcp not installed in this environment")
++        with tempfile.TemporaryDirectory() as tmp:
++            server = t.build_server(profile_dirs=[tmp])
++
++            async def _names():
++                async with Client(server) as client:
++                    return {tool.name for tool in await client.list_tools()}
++
++            self.assertEqual(asyncio.run(_names()), {"profile_top", "symbol_annotate"})
+ 
+ 
+ if __name__ == "__main__":

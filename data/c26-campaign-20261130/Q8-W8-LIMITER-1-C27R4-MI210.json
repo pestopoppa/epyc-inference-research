@@ -1,0 +1,450 @@
+{
+  "schema": "epyc.q8_w8_limiter_1_hbm.v2",
+  "commit": "e46ef8f8a",
+  "model": "Qwen3.8-27B-Q8_0.gguf",
+  "mmap": 0,
+  "arms": {
+    "stock_q8wv_bare": {
+      "pp8_tps": 168.227787,
+      "tg128_tps": 33.203778,
+      "trace": {
+        "n_dispatches": 4589,
+        "total_kernel_us": 91217.71,
+        "steady_span_us": 74919.265,
+        "steady_busy_us": 54455.966,
+        "steady_idle_gap_sum_us": 20463.299,
+        "steady_idle_pct": 27.313801,
+        "steady_gap_p50_us": 10.48,
+        "steady_gap_max_us": 20442.249,
+        "top_gaps_us": [
+          20442.249,
+          10.56,
+          10.4,
+          0.09
+        ],
+        "top_kernels": [
+          {
+            "kernel": "void q8wv_mul_mat",
+            "count": 736,
+            "total_us": 60455.225,
+            "med_us": 103.041,
+            "share_pct": 66.275754
+          },
+          {
+            "kernel": "void q8sk_mul_mat",
+            "count": 256,
+            "total_us": 5409.179,
+            "med_us": 20.64,
+            "share_pct": 5.929966
+          },
+          {
+            "kernel": "q8wv_quantize",
+            "count": 736,
+            "total_us": 3209.304,
+            "med_us": 4.32,
+            "share_pct": 3.51829
+          },
+          {
+            "kernel": "void gated_delta_net_cuda",
+            "count": 96,
+            "total_us": 2524.813,
+            "med_us": 26.24,
+            "share_pct": 2.767898
+          },
+          {
+            "kernel": "void rms_norm_f32",
+            "count": 418,
+            "total_us": 2274.58,
+            "med_us": 5.44,
+            "share_pct": 2.493573
+          },
+          {
+            "kernel": "void q8m1_gemv",
+            "count": 2,
+            "total_us": 2059.698,
+            "med_us": 1029.849,
+            "share_pct": 2.258002
+          },
+          {
+            "kernel": "void k_bin_bcast",
+            "count": 448,
+            "total_us": 2002.102,
+            "med_us": 4.48,
+            "share_pct": 2.194861
+          },
+          {
+            "kernel": "void gv_fattn_kernel",
+            "count": 32,
+            "total_us": 1920.012,
+            "med_us": 60.2405,
+            "share_pct": 2.104868
+          },
+          {
+            "kernel": "void k_get_rows_float",
+            "count": 194,
+            "total_us": 1482.246,
+            "med_us": 4.88,
+            "share_pct": 1.624954
+          },
+          {
+            "kernel": "void concat_non_cont",
+            "count": 96,
+            "total_us": 1464.807,
+            "med_us": 15.68,
+            "share_pct": 1.605836
+          },
+          {
+            "kernel": "q8sk_quantize",
+            "count": 256,
+            "total_us": 1137.453,
+            "med_us": 4.48,
+            "share_pct": 1.246965
+          },
+          {
+            "kernel": "void unary_gated_op_kernel",
+            "count": 256,
+            "total_us": 1130.25,
+            "med_us": 4.48,
+            "share_pct": 1.239069
+          }
+        ]
+      }
+    },
+    "c27r4_mfma8_bare": {
+      "pp8_tps": 166.901768,
+      "tg128_tps": 33.204509,
+      "trace": {
+        "n_dispatches": 4589,
+        "total_kernel_us": 91449.929,
+        "steady_span_us": 73591.215,
+        "steady_busy_us": 54559.843,
+        "steady_idle_gap_sum_us": 19031.689,
+        "steady_idle_pct": 25.86136,
+        "steady_gap_p50_us": 10.88,
+        "steady_gap_max_us": 19010.409,
+        "top_gaps_us": [
+          19010.409,
+          10.88,
+          10.4
+        ],
+        "top_kernels": [
+          {
+            "kernel": "void q8wv_mul_mat_mfma8",
+            "count": 736,
+            "total_us": 60231.891,
+            "med_us": 101.921,
+            "share_pct": 65.863245
+          },
+          {
+            "kernel": "void q8sk_mul_mat",
+            "count": 256,
+            "total_us": 5320.526,
+            "med_us": 20.4005,
+            "share_pct": 5.817966
+          },
+          {
+            "kernel": "q8wv_mfma8_pre_i8",
+            "count": 736,
+            "total_us": 3318.753,
+            "med_us": 4.48,
+            "share_pct": 3.629038
+          },
+          {
+            "kernel": "void gated_delta_net_cuda",
+            "count": 96,
+            "total_us": 2501.624,
+            "med_us": 26.081,
+            "share_pct": 2.735512
+          },
+          {
+            "kernel": "void rms_norm_f32",
+            "count": 418,
+            "total_us": 2427.226,
+            "med_us": 6.0005,
+            "share_pct": 2.654158
+          },
+          {
+            "kernel": "void q8m1_gemv",
+            "count": 2,
+            "total_us": 2084.98,
+            "med_us": 1042.49,
+            "share_pct": 2.279914
+          },
+          {
+            "kernel": "void k_bin_bcast",
+            "count": 448,
+            "total_us": 2079.534,
+            "med_us": 4.48,
+            "share_pct": 2.273959
+          },
+          {
+            "kernel": "void gv_fattn_kernel",
+            "count": 32,
+            "total_us": 1908.025,
+            "med_us": 59.441,
+            "share_pct": 2.086415
+          },
+          {
+            "kernel": "void k_get_rows_float",
+            "count": 194,
+            "total_us": 1506.575,
+            "med_us": 5.12,
+            "share_pct": 1.647432
+          },
+          {
+            "kernel": "void concat_non_cont",
+            "count": 96,
+            "total_us": 1500.331,
+            "med_us": 16.0,
+            "share_pct": 1.640604
+          },
+          {
+            "kernel": "void unary_gated_op_kernel",
+            "count": 256,
+            "total_us": 1162.566,
+            "med_us": 4.48,
+            "share_pct": 1.27126
+          },
+          {
+            "kernel": "q8sk_quantize",
+            "count": 256,
+            "total_us": 1139.212,
+            "med_us": 4.48,
+            "share_pct": 1.245722
+          }
+        ]
+      }
+    },
+    "c27r4_q8mf6": {
+      "pp8_tps": 166.826291,
+      "tg128_tps": 33.22645,
+      "trace": {
+        "n_dispatches": 4589,
+        "total_kernel_us": 91275.395,
+        "steady_span_us": 73107.064,
+        "steady_busy_us": 54446.58,
+        "steady_idle_gap_sum_us": 18660.651,
+        "steady_idle_pct": 25.5251,
+        "steady_gap_p50_us": 11.04,
+        "steady_gap_max_us": 18639.691,
+        "top_gaps_us": [
+          18639.691,
+          11.04,
+          9.92
+        ],
+        "top_kernels": [
+          {
+            "kernel": "void q8wv_mul_mat_mfma8",
+            "count": 736,
+            "total_us": 60166.642,
+            "med_us": 101.9205,
+            "share_pct": 65.917701
+          },
+          {
+            "kernel": "void q8sk_mul_mat",
+            "count": 256,
+            "total_us": 5279.728,
+            "med_us": 19.84,
+            "share_pct": 5.784393
+          },
+          {
+            "kernel": "q8wv_mfma8_pre_i8",
+            "count": 736,
+            "total_us": 3311.862,
+            "med_us": 4.48,
+            "share_pct": 3.628428
+          },
+          {
+            "kernel": "void rms_norm_f32",
+            "count": 418,
+            "total_us": 2517.304,
+            "med_us": 6.24,
+            "share_pct": 2.757922
+          },
+          {
+            "kernel": "void gated_delta_net_cuda",
+            "count": 96,
+            "total_us": 2475.378,
+            "med_us": 25.7605,
+            "share_pct": 2.711988
+          },
+          {
+            "kernel": "void k_bin_bcast",
+            "count": 448,
+            "total_us": 2075.213,
+            "med_us": 4.48,
+            "share_pct": 2.273573
+          },
+          {
+            "kernel": "void q8m1_gemv",
+            "count": 2,
+            "total_us": 2061.938,
+            "med_us": 1030.969,
+            "share_pct": 2.259029
+          },
+          {
+            "kernel": "void gv_fattn_kernel",
+            "count": 32,
+            "total_us": 1924.497,
+            "med_us": 60.0805,
+            "share_pct": 2.108451
+          },
+          {
+            "kernel": "void concat_non_cont",
+            "count": 96,
+            "total_us": 1519.854,
+            "med_us": 16.1605,
+            "share_pct": 1.66513
+          },
+          {
+            "kernel": "void k_get_rows_float",
+            "count": 194,
+            "total_us": 1499.375,
+            "med_us": 4.96,
+            "share_pct": 1.642694
+          },
+          {
+            "kernel": "void unary_gated_op_kernel",
+            "count": 256,
+            "total_us": 1161.455,
+            "med_us": 4.48,
+            "share_pct": 1.272473
+          },
+          {
+            "kernel": "q8sk_quantize",
+            "count": 256,
+            "total_us": 1134.733,
+            "med_us": 4.48,
+            "share_pct": 1.243197
+          }
+        ]
+      }
+    },
+    "c27r4_q8w8_optin": {
+      "pp8_tps": 159.054758,
+      "tg128_tps": 33.24672,
+      "trace": {
+        "n_dispatches": 4589,
+        "total_kernel_us": 95228.725,
+        "steady_span_us": 78174.392,
+        "steady_busy_us": 56853.007,
+        "steady_idle_gap_sum_us": 21321.478,
+        "steady_idle_pct": 27.274249,
+        "steady_gap_p50_us": 10.88,
+        "steady_gap_max_us": 21299.878,
+        "top_gaps_us": [
+          21299.878,
+          10.88,
+          10.72
+        ],
+        "top_kernels": [
+          {
+            "kernel": "void q8w8_mul_mat",
+            "count": 736,
+            "total_us": 64566.827,
+            "med_us": 105.681,
+            "share_pct": 67.801839
+          },
+          {
+            "kernel": "void q8sk_mul_mat",
+            "count": 256,
+            "total_us": 5229.01,
+            "med_us": 19.2,
+            "share_pct": 5.491001
+          },
+          {
+            "kernel": "q8w8_quantize",
+            "count": 736,
+            "total_us": 3216.514,
+            "med_us": 4.32,
+            "share_pct": 3.377672
+          },
+          {
+            "kernel": "void gated_delta_net_cuda",
+            "count": 96,
+            "total_us": 2434.908,
+            "med_us": 25.28,
+            "share_pct": 2.556905
+          },
+          {
+            "kernel": "void rms_norm_f32",
+            "count": 418,
+            "total_us": 2293.621,
+            "med_us": 5.44,
+            "share_pct": 2.408539
+          },
+          {
+            "kernel": "void q8m1_gemv",
+            "count": 2,
+            "total_us": 2071.379,
+            "med_us": 1035.6895,
+            "share_pct": 2.175162
+          },
+          {
+            "kernel": "void k_bin_bcast",
+            "count": 448,
+            "total_us": 2044.021,
+            "med_us": 4.48,
+            "share_pct": 2.146433
+          },
+          {
+            "kernel": "void gv_fattn_kernel",
+            "count": 32,
+            "total_us": 1937.939,
+            "med_us": 60.801,
+            "share_pct": 2.035036
+          },
+          {
+            "kernel": "void concat_non_cont",
+            "count": 96,
+            "total_us": 1543.541,
+            "med_us": 16.56,
+            "share_pct": 1.620878
+          },
+          {
+            "kernel": "void k_get_rows_float",
+            "count": 194,
+            "total_us": 1484.977,
+            "med_us": 4.88,
+            "share_pct": 1.559379
+          },
+          {
+            "kernel": "void unary_gated_op_kernel",
+            "count": 256,
+            "total_us": 1137.609,
+            "med_us": 4.48,
+            "share_pct": 1.194607
+          },
+          {
+            "kernel": "q8sk_quantize",
+            "count": 256,
+            "total_us": 1131.205,
+            "med_us": 4.48,
+            "share_pct": 1.187882
+          }
+        ]
+      }
+    }
+  },
+  "pmc_arms": {
+    "stock_q8wv_bare": {
+      "rc": 0,
+      "kernels": [],
+      "stderr_tail": [
+        "llama_device_accept: lazy_skipped=2 flushed=0",
+        "E20261201 17:14:27.153984 <tid> output_file.cpp:69] Opened result file: /mnt/raid0/llm/tmp/c26-campaign-20261130/mi210_q8_w8_idle_r2/pmc_stock_q8wv_bare/pmc_2/2219957_agent_info.csv",
+        "E20261201 17:14:27.181799 <tid> output_file.cpp:69] Opened result file: /mnt/raid0/llm/tmp/c26-campaign-20261130/mi210_q8_w8_idle_r2/pmc_stock_q8wv_bare/pmc_2/2219957_counter_collection.csv"
+      ]
+    },
+    "c27r4_q8mf6": {
+      "rc": 0,
+      "kernels": [],
+      "stderr_tail": [
+        "llama_device_accept: lazy_skipped=2 flushed=0",
+        "E20261201 17:14:36.285521 <tid> output_file.cpp:69] Opened result file: /mnt/raid0/llm/tmp/c26-campaign-20261130/mi210_q8_w8_idle_r2/pmc_c27r4_q8mf6/pmc_2/2220317_agent_info.csv",
+        "E20261201 17:14:36.314478 <tid> output_file.cpp:69] Opened result file: /mnt/raid0/llm/tmp/c26-campaign-20261130/mi210_q8_w8_idle_r2/pmc_c27r4_q8mf6/pmc_2/2220317_counter_collection.csv"
+      ]
+    }
+  },
+  "verdict": "PMC_UNAVAILABLE_KERNEL_TRACE_ONLY"
+}

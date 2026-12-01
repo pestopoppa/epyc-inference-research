@@ -1,0 +1,518 @@
+{
+  "schema": "epyc.c27r5_unified_build_manifest.v1",
+  "candidate": "C27-r5-20261201-unified",
+  "built_at_utc": "2026-12-01T17:17:17Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r5-unified-20261201",
+  "branch": "experimental/c27r5-unified-20261201",
+  "c27r4_base_commit": "e46ef8f8a1333300919e290b668ed43148514ea9",
+  "wave3_parent_commit": "d1927b812c3470ce650c30d8a745ce075cd16c0d",
+  "head_commit": "857d70ad1cfb95ec9aed6a604894b0291de08d07",
+  "short_sha": "857d70ad1",
+  "llama_version": "10855",
+  "build_number": 10855,
+  "commit_count_since_c27r4": 6,
+  "commit_count_since_wave3": 2,
+  "commits_since_c27r4": [
+    {
+      "seq": 1,
+      "sha": "0e94e087bf29fc30ca8709e86ee83c32e36a8da1",
+      "short_sha": "0e94e087b",
+      "subject": "ggml-cpu: widen ggml_gemv_iq4_nl_8x8_q8_0 to 512-bit AVX-512 ZMM + VNNI (IQ4NL-GEMV-ZMM)"
+    },
+    {
+      "seq": 2,
+      "sha": "f7276bb8f85618815d9683d2a71b86d92969ef2d",
+      "short_sha": "f7276bb8f",
+      "subject": "ggml,cuda,cpu: move FA op_params n_seq to slot 5 behind shared inline accessor + H12 fold guard (FOLD-GUARD-H12)"
+    },
+    {
+      "seq": 3,
+      "sha": "6537fa323e22a5fb8bed604122b9b0c4554c08c8",
+      "short_sha": "6537fa323",
+      "subject": "tests: add live C++ hybrid zero-state & stale-mutation restore control arms (KPF-RS-1-ZERO-STATE)"
+    },
+    {
+      "seq": 4,
+      "sha": "d1927b812c3470ce650c30d8a745ce075cd16c0d",
+      "short_sha": "d1927b812",
+      "subject": "server,memory: count refused recurrent-state rollbacks and expose in /slots (KPF-RS-1-REFUSED-CTR)"
+    },
+    {
+      "seq": 5,
+      "sha": "3f7b91fdca7e91b69ecce825a240684926ebee3d",
+      "short_sha": "3f7b91fdc",
+      "subject": "ggml-hip: dispatch M=1 q8m1_gemv ahead of Q8_MF=1..6 via GGML_HIP_Q8_M1_BEFORE_MF (Q8-BW-HYBRID-M1-MF6)"
+    },
+    {
+      "seq": 6,
+      "sha": "857d70ad1cfb95ec9aed6a604894b0291de08d07",
+      "short_sha": "857d70ad1",
+      "subject": "CUDA/HIP mmid: forward-port global-memory mm_ids_helper_global path above smpbo (MMID-UB-CEIL-2)"
+    }
+  ],
+  "c27r5_delta_audit": {
+    "commit_1_q8_bw_hybrid_m1_mf6": {
+      "status": "LANDED_ATOMIC_COMMIT",
+      "sha": "3f7b91fdca7e91b69ecce825a240684926ebee3d",
+      "short_sha": "3f7b91fdc",
+      "env_switch": "GGML_HIP_Q8_M1_BEFORE_MF=1 (default ON when GGML_HIP_Q8_M1_OPT != 0; =0 restores exact C27-r4 order)",
+      "behavior": "At M==1 (ne11==1) on CDNA2 with natural Q8_0 weights, dispatches q8m1_gemv ahead of Q8_MF=1..6; M=2..16 continues routing to Q8_MF / Q8_WVSK; fused MUL_MAT+ADD x_bias at M==1 stays on ggml_cuda_mul_mat_vec_q -> q8m1_gemv; in-place stage-packed q8ip weights remain safely on packed Q8_MF.",
+      "travelling_test": "tests/test-q8-bw-roofline-m1-8.cpp (Part 3d)"
+    },
+    "commit_2_mmid_ub_ceil_2": {
+      "status": "LANDED_ATOMIC_COMMIT",
+      "sha": "857d70ad1cfb95ec9aed6a604894b0291de08d07",
+      "short_sha": "857d70ad1",
+      "forward_ported_from": "a6d2fd2810b52594866c8a3dd3ecdbf2ae89fdd4",
+      "behavior": "Adds zero-LDS two-pass mm_ids_helper_global<N> for n_tokens * sizeof(mm_ids_helper_store) > smpbo (n_tokens > 16384 on MI210) while preserving exact mangled symbol names & codegen of all 8 baseline mm_ids_helper<N> kernels, mm_ids_pow2/case 10 (21dee95ae), and Ink2 V3 compact WPR (131423adb).",
+      "travelling_test": "tests/test-backend-ops.cpp (MUL_MAT_ID Q4_0/Q8_0 at n = 16384, 16385, 32768, 65536; 4 experts, 2 used, m = k = 256)"
+    },
+    "commit_3_mmvf_i64_offset_and_even_ne00": {
+      "status": "ALREADY_100PCT_PRESENT_IN_D1927B812_NO_EMPTY_COMMIT",
+      "mmvf_i64_offset_source_commit": "c47c574baeb4caaa4b03fef9684fdd0814a61e19",
+      "mmvf_i64_offset_existing_ancestor": "9a4af2c395543b24be9b644d9075b7bc8d9870d9",
+      "mmvf_i64_offset_verified_lines": [
+        "ggml/src/ggml-cuda/mmvf.cu:47-49,84,90,93",
+        "tests/test-backend-ops.cpp:13738-13744,13758"
+      ],
+      "mmvf_mmid_even_ne00_source_commit": "7eb398b164e616fe33975218d9726231128f5328",
+      "mmvf_mmid_even_ne00_existing_ancestor": "a47029d53892635eae1fa1a80591a280dc45c84d",
+      "mmvf_mmid_even_ne00_verified_lines": [
+        "ggml/src/ggml-cuda/ggml-cuda.cu:2325-2332",
+        "tests/test-backend-ops.cpp:13748-13754,13759"
+      ]
+    }
+  },
+  "unified_patch_over_c27r4": {
+    "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/c27r5_unified_over_c27r4.patch",
+    "range": "e46ef8f8a..857d70ad1",
+    "files_changed": 36,
+    "insertions": 2370,
+    "deletions": 208,
+    "lines": 3237,
+    "bytes": 157272,
+    "sha256": "995e60fac738d90e5451b267a46d0ad75f3562c284cb4cc70925dd38eec1f487",
+    "reverse_apply_check": "PASS"
+  },
+  "stores": {
+    "cpu": {
+      "root": "/mnt/raid0/llm/kernels/builds/cpu-20261201-857d70ad1-c27r5",
+      "bin_dir": "/mnt/raid0/llm/kernels/builds/cpu-20261201-857d70ad1-c27r5/bin",
+      "build_identity_json": "/mnt/raid0/llm/kernels/builds/cpu-20261201-857d70ad1-c27r5/BUILD-IDENTITY.json",
+      "manifest_json": "/mnt/raid0/llm/kernels/builds/cpu-20261201-857d70ad1-c27r5/manifest.json",
+      "sha256sums_file": "/mnt/raid0/llm/kernels/builds/cpu-20261201-857d70ad1-c27r5/SHA256SUMS",
+      "sha256sums_sha256": "affca3fff0adf45e59173c74cda135fb6005d1267151efb38a02ca3eb9459f0d",
+      "sha256sum_check": "PASS (56/56 files verified)",
+      "linkage_verified_binaries": 42,
+      "linkage_pure_stdlib_tests": 1,
+      "file_sha256": {
+        "libggml-base.so.0.16.0": "0f89234f592b16d599daf3fbcf5ce05c128e1491c3502394f14d1289cb0162d4",
+        "libggml-cpu.so.0.16.0": "4a38ca2a6e5a8f79fe6cd85a603a2845d239ec7de16406d4118c31d912081fbf",
+        "libggml.so.0.16.0": "b47b868a0ab7c9636978a8708f85b6c963cce0c99874692ae70edf935b6b1240",
+        "libllama-batched-bench-impl.so": "38362e5635da8a83438c0e96f43bf34924cfdef26e68652b5762cb54460c2bc8",
+        "libllama-bench-impl.so": "08ccf515d3520ef3cbe96c82e3d8d53e3ad206a6fb1ecf711dc831f440a236cc",
+        "libllama-cli-impl.so": "b76861930a599fd104ccf7fc39a351da74328d8e92a72feea08530c187dbdac7",
+        "libllama-common.so.0.0.10855": "75d490144e4ec80c9cfbe1684890b6ef8af616724935ae51da40ec25a786c109",
+        "libllama-completion-impl.so": "36e09973f773753d54f79676d05de087f4bde29f9e9105181c28ff370e1f0fb7",
+        "libllama-perplexity-impl.so": "b9b92fc94c792a185d35a3e72fe7b67968138a69b5ab5fb7483c6db781d3e005",
+        "libllama-quantize-impl.so": "55f218c7a7d6ac060ca2e22694bfae680ce62931ad578d6dc3f8c423634697af",
+        "libllama-server-impl.so": "c851e3aa32866017ea45f74946ca8c03f74eb717f0edaab30ed298ca38475ede",
+        "libllama.so.0.0.10855": "6eeafecb8162c3bd5d9e4b709ad04d043a030911240a65792cf72a5d2bb6c802",
+        "libmtmd.so.0.0.10855": "65397fc5fa1fff57af2fa45bd8ce0fc818eb756840a8808cd0279aa65a344068",
+        "llama-batched-bench": "1cebadca73f766528e1ca5a78597694ed4932593b79012970b90c88c822bcca0",
+        "llama-bench": "03eff67eb3306054e9c3888cb97d51251221c08e8de40d5add2e0116248d48ef",
+        "llama-cli": "e455f7b301f0b6b20ec785352e36d10aac32ef5e684b2ff24af84f5f3d5b7d31",
+        "llama-completion": "fb262ce02ab9867cd9f18dbc352c4fc3a52dd4ff8a7f8c002fa36408fd62e2f6",
+        "llama-imatrix": "fd3435697fcf8903a5dcfc3593eec9c643b33ca60ce0f26c4b737f0ed7fc0db3",
+        "llama-perplexity": "c3be12ac6e4a424f5325e03c3e4dec78573ef92f1cd14cc2b5e8f0266847a7d2",
+        "llama-quantize": "64faad719402d0c4a4707786d10eafa5d714c845784552debab75d694fb082a2",
+        "llama-server": "4d2318f1927527b5433155894b9834a21ce0c45a79cbe359b6426a14b87d7fcb",
+        "llama-tokenize": "8cd553d8825791cca7cf7f003c12efc9c2078e219eb2cfc89e68197a8448ec75",
+        "test-backend-ops": "c32a6db9b183a0293da788c04d9499dfd4120bec07aaeacba0a5176a17083130",
+        "test-batch-alloc": "44103abee5f4c2f91c0705644820f67eb7febf942e3639a4c6e34c8edb7ec942",
+        "test-cpu-hc-fuse": "3d53ae021cd5569c92dcb09493705fe90db7d7432fb3bd9f9fcfada393d0ec51",
+        "test-dflash-dev-select": "deeec646aa55ba90d74a082032ba87a63715a4c8c14c110d09d82820acc6a140",
+        "test-dflash-hc-last-layer": "72fef8747ba92bb79fde10b56afa53425bfb2894f6ec1c4a216ace8d3267fa11",
+        "test-dsv41-dspark-mask": "f3e40d6f8ae100e27550ba716d507b099fe7ee9766dbf6435152b69718fb4a70",
+        "test-dsv41-dspark-rollback": "ccddea8e41d7fdc27e915448d3a0b56553eed4eb328c22d863f02939b591e836",
+        "test-dsv41-dspark-width": "0c81c2b77f177d82c3cdfce59849799a5bd4ca707ea99749bd88a5685571d29e",
+        "test-dtree-device-accept": "448f2ddd7c999bf2cabfcfd4b742013eadba3c03a720ccb717c4c5f5b2e29e31",
+        "test-fa-sparse-topk": "7d5f11973d22276624d5f39d10dfd20d2b0937d425a9f4269e2fe8417503df73",
+        "test-fa-split-kv-override": "8b690c0b914f60ec2fe48dd1990a71517d057c8982c4a9c02cd6ddab64a3f300",
+        "test-fold-guard-h12": "d2f23d70f5bfa4429ccf5301a4b6fb86ff13c5114be1fb603b320545067a3a5c",
+        "test-gdn-sublayer-plan": "fefd9e824354471cf920a4e8fd2759af3a987a0677a16637a1e5687d246a5b75",
+        "test-hybrid-iswa-rs-split": "42e253bb81419db94d454303b216d227f1de1182169f8b936f891aac2828bb53",
+        "test-ink2-v3-300tps": "1e50795ddb0763f777cf6df7b5b600867fe1135e2ec5bf0013c68ff42fe97fe4",
+        "test-inkling2-dspark": "deb45c0dc080cb7593d16494755644eeddb67870680ab91976ddc2208502040b",
+        "test-inkling2-fuse-plan": "1b5ca484d9fa30909a4ed197e2e2d3829621bd92f7ee043154e0b4075d56dfd5",
+        "test-inkling2-schema": "9b9d181b50a3e65c4178a37ad303a16600b5833788805bb1a4bbb23202de7bc1",
+        "test-iq4nl-gemv-zmm": "70c2bafc0e275c9f490bdb728920312a58a310b8d97ba2d3d3849d076cc26df1",
+        "test-kld-ear": "1baee328e5d1d4c94d48304f425f01b9809be508a2500577d0f8b66b33023a00",
+        "test-kld-mask": "a4e20407ccc4ff20ce8dccfd95c8f9fddd77b0fbeb906f3bdb600f5bdf7bc102",
+        "test-kpf-restore-recovery": "156e43e0edfb98bfb6cc70c213826a272f9f03427235738218a9af3cc05c147f",
+        "test-kpf-rs-refused-ctr": "fd93f78f43dd88d1b63a5c99b9872348f00affc348355cf6d87e46bb68d1bd1e",
+        "test-llama-archs": "a9acdfb3f461e64b10fd1f5f908b3957fc65865d5b439a732d0a78df98372625",
+        "test-m4-kvrot-split": "d801be9fb4a4ce310cf8e369722e82650575f47ef5d68502703cbe93a76e8e67",
+        "test-p1-fa-vec-kvrows-dispatch": "eb8727eb48e268dae36f28ae8e2f14ca28e4d45c0ea5838a40e64c715fca4ba1",
+        "test-p2-sum-rows-mt": "48a317bf53f2fa3ca3ae821ce8a1040655792b5a073739dd3e873af8f1d74611",
+        "test-p3-shortrow-plan": "0b8b7caf9135dd65346e2edbb8380e897d5a50b37c303fe0ac76c18dbb58e7bc",
+        "test-p6-df2-single-sync": "f5ef95c932a71b96dde90a24bd23c44bcc0195f0bfb3ab8495471d8d2ff37ae7",
+        "test-q8-bw-roofline-m1-8": "e8f754f6d8d2039f36e67f007eccbb1cd6bcf64adb68d13c89fb989ba747725c",
+        "test-q8wv-multicol16": "4384989fb6303c5433b8cd8be1feb48d5bd6e021864871b17cd80383047a8068",
+        "test-qwen35-euler-layer-inp": "033717367c431b749e0871d5d1c3a674872c30abe4edba638797e8e2d0ca0498",
+        "test-qwen4exp-fused-rope": "62dbc14bd28d541f6a0a180aca2044896ea56c53e863017b4bacc07ed7b2bd6d",
+        "test-spec-accept-eog": "b1c9e56748542529547169ed19db67679abb7228a072ef93baf45835e176c9f8"
+      }
+    },
+    "gpu": {
+      "root": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5",
+      "bin_dir": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/bin",
+      "target_arch": "gfx90a",
+      "build_identity_json": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/BUILD-IDENTITY.json",
+      "manifest_json": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/manifest.json",
+      "sha256sums_file": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/SHA256SUMS",
+      "sha256sums_sha256": "204079b1ab1ed09c92dc77a12c6ab9fc26a8460603f43e85233ff148371bad00",
+      "sha256sum_check": "PASS (25/25 files verified)",
+      "resources_json": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/resources.json",
+      "resources_json_sha256": "d926a82340d036390f868b83fd105de5766625dd87c7976c3f89714cc46fe31d",
+      "linkage_verified_binaries": 11,
+      "file_sha256": {
+        "libggml-base.so.0.16.0": "770ffb40eaa4cec13d456171bcc774714be7cddb0d6430410a5e3d08a2cd9842",
+        "libggml-cpu.so.0.16.0": "c00618fc3b2907dfb4f599953d4dceaba75185e62df058fde89f86a90ee9dbd3",
+        "libggml-hip.so.0.16.0": "2bdfcc9b71450405672ba27d03691c7ee88df6dd7373903ead9f9433e8586db9",
+        "libggml.so.0.16.0": "c434c05ca9dd0f89ed9c50af4fb79c16b8a48ef94954d95e15a3d269313a19f7",
+        "libllama-batched-bench-impl.so": "7b7dffbe27420ca4b840e69e8f61d0cc4c67c9985b81edad516420393157c5da",
+        "libllama-bench-impl.so": "bd1e1bab8088498e23ab62318690d498a9fe36ebb58df6a105b75d70dcd2e6e3",
+        "libllama-cli-impl.so": "ac2cb0864eacc5c405031cb8da76e659a12f265c303f78b4d9dfffc0bc68a16e",
+        "libllama-common.so.0.0.10855": "e5a6d55a47e2776f8c94412bbd7aa85658d7b32778d712d124e832010a1e3754",
+        "libllama-completion-impl.so": "1bcc08a0a56f877e948972224bbfa9ed8c7ad188380adb560aaf00a285531110",
+        "libllama-perplexity-impl.so": "a562337b2f773106b0b58081f2bb68297c1378246e3224388c96dc68268f1540",
+        "libllama-quantize-impl.so": "6f131d01dd975a6d2e1f09abe6f204cfdd7b48f48f579322353b0b7a160d2640",
+        "libllama-server-impl.so": "7291da9cf6459359c26fbfd8955e95898957664ddc4daea5f687da8016e4a475",
+        "libllama.so.0.0.10855": "637971fbdd1c11651e999f85d92049846d2ee1a099920d2e6db395eb1dd78610",
+        "libmtmd.so.0.0.10855": "2c98dc6ab6736e66de666fb5b804f4982322d806d762aca8751b16d27f1064f2",
+        "llama-batched-bench": "61851e464482c99ff36ebc4c224d3911707fc744fa64fc125d831d6c44dc049d",
+        "llama-bench": "be1cf77a56ca7a8371fd03b70802f93b15d26f6e87c575f9567597ccde5ecbc7",
+        "llama-cli": "5055c5faed257b04de0775f6d64dd652b31b6ab22482ca50e6a40df47a0e9aa7",
+        "llama-completion": "7a4e7d0f11291ea8b9ef10364a265422f9292209d89b815128d9b367f147d223",
+        "llama-imatrix": "7b0d96397d4acb1efbcd046a16064f78916591b811833dc5f894e95ce3365240",
+        "llama-perplexity": "2480121fda299cac124c552be6551c46e9f1c4d1641063b3a6ee327a775ce149",
+        "llama-quantize": "0947febe97510947acfe803b21c73652f744cb8dc3dc638a062b3d79e53fb695",
+        "llama-server": "9aa100d950be5339eb4f9a0dc1e70badce3beea9bbda2c2c8925c1456ff4d0e7",
+        "llama-tokenize": "bf874350c47a11ddc0e15595ce5514a3ae0763ab137c3e8be4e08653a4f6c3c0",
+        "test-backend-ops": "b4781e82b25caccf408005e0b6ec165f27ae2b40cc3fe682f3c235e11b2a843c",
+        "test_gdn_sublayer_parity": "f26d7651d4571e5f6295e93e02af7d5b332a72b05007b5128a973eadf05a1f31"
+      }
+    }
+  },
+  "hip_kernel_resources": {
+    "baseline": "/mnt/raid0/llm/kernels/builds/gpu-20261201-e46ef8f8a-c27r4/resources.json",
+    "candidate": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/resources.json",
+    "gate_status": "PASS",
+    "exit_code": 0,
+    "matched": 6762,
+    "baseline_kernels": 6762,
+    "candidate_kernels": 6770,
+    "unique_kernels": 6770,
+    "total_entries": 7821,
+    "new_kernels": 8,
+    "removed_kernels": 0,
+    "violations": 0,
+    "improvements": 0,
+    "new_spills": 0,
+    "agpr_gt_0": 665,
+    "scratch_gt_0": 2333,
+    "vspill_gt_0": 179,
+    "sspill_gt_0": 839,
+    "dynstack": 0,
+    "disasm_audit": {
+      "mcpu": "gfx90a",
+      "audited_count": 200,
+      "total_instructions": 652889,
+      "total_scratch_insts": 0,
+      "kernels_with_scratch_insts": 0,
+      "total_mfma": 7896
+    },
+    "new_mmid_global_kernels": [
+      {
+        "name": "_ZL20mm_ids_helper_globalILi0EEvPKiPiS2_S2_iiiiib",
+        "vgpr": 20,
+        "agpr": 0,
+        "sgpr": 35,
+        "lds_bytes": 0,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 8
+      },
+      {
+        "name": "_ZL20mm_ids_helper_globalILi10EEvPKiPiS2_S2_iiiiib",
+        "vgpr": 21,
+        "agpr": 0,
+        "sgpr": 34,
+        "lds_bytes": 0,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 8
+      },
+      {
+        "name": "_ZL20mm_ids_helper_globalILi16EEvPKiPiS2_S2_iiiiib",
+        "vgpr": 21,
+        "agpr": 0,
+        "sgpr": 32,
+        "lds_bytes": 0,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 8
+      },
+      {
+        "name": "_ZL20mm_ids_helper_globalILi2EEvPKiPiS2_S2_iiiiib",
+        "vgpr": 46,
+        "agpr": 0,
+        "sgpr": 88,
+        "lds_bytes": 0,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 8
+      },
+      {
+        "name": "_ZL20mm_ids_helper_globalILi32EEvPKiPiS2_S2_iiiiib",
+        "vgpr": 20,
+        "agpr": 0,
+        "sgpr": 30,
+        "lds_bytes": 0,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 8
+      },
+      {
+        "name": "_ZL20mm_ids_helper_globalILi4EEvPKiPiS2_S2_iiiiib",
+        "vgpr": 32,
+        "agpr": 0,
+        "sgpr": 56,
+        "lds_bytes": 0,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 8
+      },
+      {
+        "name": "_ZL20mm_ids_helper_globalILi6EEvPKiPiS2_S2_iiiiib",
+        "vgpr": 25,
+        "agpr": 0,
+        "sgpr": 44,
+        "lds_bytes": 0,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 8
+      },
+      {
+        "name": "_ZL20mm_ids_helper_globalILi8EEvPKiPiS2_S2_iiiiib",
+        "vgpr": 25,
+        "agpr": 0,
+        "sgpr": 40,
+        "lds_bytes": 0,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 8
+      }
+    ]
+  },
+  "verify_ggml_linkage": {
+    "build_cpu_llama_server": "PASS (7 ggml/llama libs resolve in build-cpu/bin)",
+    "build_hip_llama_server": "PASS (8 ggml/llama libs resolve in build-hip/bin)",
+    "store_cpu_all_binaries": "PASS (42 binaries verified + 1 pure-stdlib test)",
+    "store_gpu_all_binaries": "PASS (11/11 binaries verified)"
+  },
+  "strings_and_nm_proofs": {
+    "libggml_hip_strings": [
+      "GGML_HIP_Q8_M1_BEFORE_MF",
+      "Q8-BW-HYBRID-M1-MF6: M=1 q8m1_gemv precedence ahead of Q8_MF (GGML_HIP_Q8_M1_BEFORE_MF)",
+      "Q8-BW-ROOFLINE-M1-V2-BIAS: M=1 Q8_0 fused MUL_MAT+ADD x_bias epilogue (GGML_HIP_Q8_M1_BIAS)",
+      "ggml-cuda: MMID-UB-CEIL-2 global-memory mm_ids_helper_global above smpbo (C22 MMID-TILE)",
+      "FOLD-GUARD-H12: %s at %s (op_params[4]=%d, op_params[5]=%d)"
+    ],
+    "libggml_hip_nm_symbols": [
+      "T _Z33ggml_cuda_q8_m1_before_mf_enabledv",
+      "T _Z30ggml_cuda_launch_mm_ids_helperPKiPiS1_S1_iiiiiibP12ihipStream_t",
+      "8x mm_ids_helper<0,2,4,6,8,10,16,32> preserved byte-identical",
+      "8x mm_ids_helper_global<0,2,4,6,8,10,16,32> added (0 spills, 0 scratch, 0 LDS, Occ=8)"
+    ],
+    "libggml_cpu_nm_and_strings": [
+      "T ggml_cpu_get_iq4nl_zmm",
+      "T ggml_cpu_set_iq4nl_zmm",
+      "T ggml_gemv_iq4_nl_8x8_q8_0_zmm",
+      "GGML_CPU_IQ4NL_ZMM",
+      "GGML_CPU_SUM_ROWS_MT_AVX512_V1"
+    ],
+    "libggml_base_nm": [
+      "T ggml_flash_attn_ext_get_n_seq",
+      "T ggml_flash_attn_ext_set_n_seq",
+      "T ggml_flash_attn_ext_get_split_kv",
+      "T ggml_flash_attn_ext_set_split_kv"
+    ],
+    "libllama_and_server_impl": [
+      "T llama_memory_rs_refused_rollbacks (CPU & HIP)",
+      "n_rs_refused_rollbacks (CPU & HIP libllama-server-impl.so)"
+    ],
+    "test_backend_ops_strings": [
+      "GGML_TEST_MMVF_I64 (CPU & HIP)"
+    ]
+  },
+  "cpu_unit_tests": {
+    "cpu_cores_pinned": "16-23",
+    "suites_passed": 22,
+    "suites_total": 22,
+    "results": [
+      {
+        "binary": "test-iq4nl-gemv-zmm",
+        "status": "PASS",
+        "detail": "28/28 passed, 0 failed, bit_exact=true, max_abs_diff=0.0"
+      },
+      {
+        "binary": "test-fold-guard-h12",
+        "status": "PASS",
+        "detail": "11/11 passed, 0 failed, 5 loud SIGABRT death guards"
+      },
+      {
+        "binary": "test-kpf-restore-recovery",
+        "status": "PASS",
+        "detail": "82/82 passed, 0 failed (incl. 4 live hybrid zero-state & stale-mutation control arms)"
+      },
+      {
+        "binary": "test-kpf-rs-refused-ctr",
+        "status": "PASS",
+        "detail": "4/4 passed, 0 failed"
+      },
+      {
+        "binary": "test-fa-sparse-topk",
+        "status": "PASS",
+        "detail": "ALL OK (D=256 H=24/2 kv=8192 tk=2051 f16/q8_0)"
+      },
+      {
+        "binary": "test-fa-split-kv-override",
+        "status": "PASS",
+        "detail": "PASS (max|on-off|=0.000105, max|default-nearest|=0.0)"
+      },
+      {
+        "binary": "test-p1-fa-vec-kvrows-dispatch",
+        "status": "PASS",
+        "detail": "4/4 suites passed"
+      },
+      {
+        "binary": "test-cpu-hc-fuse",
+        "status": "PASS",
+        "detail": "ALL OK (4 anchors, 12 elided ops, unsafe_dropped=0)"
+      },
+      {
+        "binary": "test-dtree-device-accept",
+        "status": "PASS",
+        "detail": "930 rows checked, 0 failures"
+      },
+      {
+        "binary": "test-spec-accept-eog",
+        "status": "PASS",
+        "detail": "15/15 checks PASS (0 failures, pure CPU on LFM2.5-1.2B-Instruct-Q4_K_M.gguf)"
+      },
+      {
+        "binary": "test-q8-bw-roofline-m1-8",
+        "status": "PASS",
+        "detail": "Parts 1, 2, 3a, 3b, 3c & 3d (Q8-BW-HYBRID-M1-MF6 precedence) ALL PASSED"
+      },
+      {
+        "binary": "test-q8wv-multicol16",
+        "status": "PASS",
+        "detail": "ALL Q8-MULTICOL-GEMV-1 CPU TESTS PASSED"
+      },
+      {
+        "binary": "test-p2-sum-rows-mt",
+        "status": "PASS",
+        "detail": "34/34 cases passed"
+      },
+      {
+        "binary": "test-p3-shortrow-plan",
+        "status": "PASS",
+        "detail": "4/4 suites passed"
+      },
+      {
+        "binary": "test-p6-df2-single-sync",
+        "status": "PASS",
+        "detail": "135 checks, 0 failures"
+      },
+      {
+        "binary": "test-m4-kvrot-split",
+        "status": "PASS",
+        "detail": "493 checks, 0 failures"
+      },
+      {
+        "binary": "test-ink2-v3-300tps",
+        "status": "PASS",
+        "detail": "PASSED"
+      },
+      {
+        "binary": "test-inkling2-fuse-plan",
+        "status": "PASS",
+        "detail": "ALL PASSED"
+      },
+      {
+        "binary": "test-gdn-sublayer-plan",
+        "status": "PASS",
+        "detail": "ALL PASSED"
+      },
+      {
+        "binary": "test-hybrid-iswa-rs-split",
+        "status": "PASS",
+        "detail": "PASSED"
+      },
+      {
+        "binary": "test-backend-ops test -o SUM_ROWS -b CPU",
+        "status": "PASS",
+        "detail": "10/10 tests passed"
+      },
+      {
+        "binary": "test-backend-ops test -o MUL_MAT_ID -b CPU -p n_mats=4,n_used=2,b=0,m=256,n=16385,k=256",
+        "status": "PASS",
+        "detail": "2/2 tests passed (Q4_0 & Q8_0 MMID-UB-CEIL-2 case verified on CPU)"
+      }
+    ]
+  },
+  "store_and_production_verification": {
+    "verify_kernel_store_sh": {
+      "status": "PASS",
+      "exit_code": 0,
+      "backends_resolved": "4/4",
+      "backends_linkage_proven": "4/4",
+      "versioned_custody_verified": "2/2 (cpu 105 files, gpu 106 files)"
+    },
+    "verify_llama_cpp_frozen_v10": {
+      "status": "PASS_ZERO_GPU_GUARDED",
+      "branch": "production-consolidated-v10",
+      "commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+      "tracked_state_clean": true,
+      "production_cpu_server_sha256": "4483bcfc92c5c3bb0005df31e1c668cb565d49f7b40ba94f4df5a126cbbb648c",
+      "production_cpu_version": "version: 10303 (ffc1bac82)",
+      "production_cpu_linkage": "PASS (7 libs launch + ambient)",
+      "production_gpu_server_sha256": "2b49713f0e3c022132393bf302dab954a1e2c1974b91c28d01ce2d192abdfa7b",
+      "production_gpu_version": "version: 10303 (ffc1bac82)",
+      "production_gpu_linkage": "PASS (8 libs launch + ambient)",
+      "zero_gpu_note": "Under HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES='' (strict zero-GPU enforcement while MI210 is busy), production GPU llama-server --version emits expected ggml_cuda_init no-device diagnostic line before printing version: 10303 (ffc1bac82); SHA-256, branch, commit, clean tree, custody, and 8-lib launch/ambient linkage all verified PASS with zero GPU touch."
+    }
+  },
+  "safety_attestation": {
+    "gpu_execution_count": 0,
+    "cpu_cores_pinned": "16-23",
+    "max_jobs": 8,
+    "frozen_production_v10_untouched": true,
+    "frozen_production_v10_commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+    "epyc_root_modified": false,
+    "epyc_orchestrator_modified": false,
+    "git_push_count": 0
+  }
+}

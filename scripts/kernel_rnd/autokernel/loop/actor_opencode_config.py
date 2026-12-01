@@ -58,11 +58,23 @@ AGENT_NAMES = {"planner": "autokernel-planner", "author": "autokernel-author"}
 #: The fan-out subagent (``task`` tool ``subagent_type``); defined only when fan_out.
 SCOUT_AGENT = "autokernel-scout"
 
-#: MCP server key; its tools surface as ``autokernel-tools_<tool>``.
+#: MCP server key for autokernel-owned profile tools; tools surface as ``autokernel-tools_<tool>``.
 MCP_SERVER = "autokernel-tools"
 MCP_MODULE = "scripts.kernel_rnd.autokernel.loop.actor_tools_mcp"
-MCP_TOOLS = ("read_range", "grep", "outline", "code_search", "profile_top",
-             "symbol_annotate")
+PROFILE_TOOLS = ("profile_top", "symbol_annotate")
+
+#: Shared orchestrator MCP server key for bounded exploration tools (HS-4-P6).
+ORCHESTRATOR_MCP_SERVER = "orchestrator"
+ORCHESTRATOR_MCP_MODULE = "src.mcp_server"
+ORCHESTRATOR_MCP_ROOT = Path("/mnt/raid0/llm/epyc-orchestrator")
+EXPLORATION_TOOLS = ("code_search", "peek", "read_range", "grep", "peek_grep")
+
+#: Tool -> owning MCP server key. Shared exploration runs on ``orchestrator``;
+#: perf-profile readers stay autokernel-owned on ``autokernel-tools``.
+MCP_TOOLS = {
+    **{tool: ORCHESTRATOR_MCP_SERVER for tool in EXPLORATION_TOOLS},
+    **{tool: MCP_SERVER for tool in PROFILE_TOOLS},
+}
 
 #: The GPU llama-server runs -np 2: more concurrent subagents than this just queue.
 MAX_CONCURRENT_SUBAGENTS = 2
@@ -357,7 +369,7 @@ def limits_label(*, context_limit: int = 0, output_limit: int = 0) -> str:
 
 
 def _tool(name: str) -> str:
-    return f"{MCP_SERVER}_{name}"
+    return f"{MCP_TOOLS.get(name, MCP_SERVER)}_{name}"
 
 
 _FINAL_JSON = ("6. Stop investigating as soon as you can answer. Print the requested single "
@@ -371,9 +383,9 @@ def _discipline(final: str = _FINAL_JSON) -> str:
     return "\n".join([
         "Tool discipline -- your context is one ~98k-token slot and every byte a tool "
         "returns stays in it:",
-        f"1. Locate before you read: {t('outline')} for a file's structure, "
-        f"{t('grep')} or {t('code_search')} with a NARROW pattern, then "
-        f"{t('read_range')} on only the lines you need.",
+        f"1. Locate before you read: {t('code_search')}, {t('grep')}, or {t('peek_grep')} "
+        f"with a NARROW pattern, then {t('read_range')} or {t('peek')} on only the lines "
+        "you need (always pass root=<lane worktree>).",
         "2. Never read more than ~200 lines at once and never read a whole file. If you "
         "use the built-in read tool, always pass offset and limit.",
         f"3. Profiles: use {t('profile_top')} and {t('symbol_annotate')}. Never run perf "
@@ -418,7 +430,10 @@ def _scout_prompt() -> str:
 
 def build_actor_config(*, role: str, lane: Path, profiles: Sequence[Path] = (),
                        python: str = sys.executable,
-                       research_root: Path = RESEARCH_ROOT, steps: int = 60,
+                       research_root: Path = RESEARCH_ROOT,
+                       orchestrator_root: Path | None = None,
+                       orchestrator_python: str | None = None,
+                       steps: int = 60,
                        tool_output_max_lines: int = 250,
                        tool_output_max_bytes: int = 12000,
                        fan_out: bool = True,
@@ -461,11 +476,20 @@ def build_actor_config(*, role: str, lane: Path, profiles: Sequence[Path] = (),
             raise ValueError(f"{label} must be a positive int, got {value!r}")
 
     root = Path(research_root)
-    command = [str(python), "-m", MCP_MODULE, "--root", str(lane)]
+    command = [str(python), "-m", MCP_MODULE]
     for profile in profiles:
         command += ["--profiles", str(profile)]
 
-    mcp_tools = {f"{MCP_SERVER}_*": "allow"}
+    orch_root = Path(orchestrator_root or os.environ.get(
+        "EPYC_ORCHESTRATOR_REPO", str(ORCHESTRATOR_MCP_ROOT)))
+    orch_venv_py = orch_root / ".venv" / "bin" / "python"
+    orch_py = str(orchestrator_python or (
+        orch_venv_py if orch_venv_py.is_file() else python))
+
+    mcp_tools = {
+        f"{MCP_SERVER}_*": "allow",
+        **{f"{ORCHESTRATOR_MCP_SERVER}_{tool}": "allow" for tool in EXPLORATION_TOOLS},
+    }
     author_edit = ({"*": "allow", **AUTHOR_EDIT_GUARD} if lane_guard else "allow")
     permission: dict = {"edit": "deny" if role == "planner" else author_edit, **mcp_tools}
     if fan_out:
@@ -521,6 +545,13 @@ def build_actor_config(*, role: str, lane: Path, profiles: Sequence[Path] = (),
                 # launched by its repo-root path, and loop code imports `autokernel.*`.
                 "environment": {"PYTHONPATH": os.pathsep.join(
                     [str(root), str(root / "scripts" / "kernel_rnd")])},
+                "enabled": True,
+                "timeout": MCP_TIMEOUT_MS,
+            },
+            ORCHESTRATOR_MCP_SERVER: {
+                "type": "local",
+                "command": [orch_py, "-m", ORCHESTRATOR_MCP_MODULE],
+                "cwd": str(orch_root),
                 "enabled": True,
                 "timeout": MCP_TIMEOUT_MS,
             },
@@ -964,7 +995,10 @@ __all__ = ["actor_instructions", "AGENT_NAMES", "AK_CHECK_ALLOW", "AK_CHECK_DENY
            "REASONING_DROP_FIELD", "REASONING_DROP_PROVIDERS",
            "DEFAULT_CONTEXT_LIMIT", "DEFAULT_OUTPUT_LIMIT", "DEFAULT_PLANNER_OUTPUT_LIMIT", "limits_label", "model_limits", "AUTHOR_EDIT_GUARD",
            "AUTHOR_STYLE_NOTE",
-           "BUILD_DENY", "CRITIC_NEVER_ASK", "CRITIC_READ_RULES", "MAX_CONCURRENT_SUBAGENTS", "MCP_SERVER", "PLAIN_ROLES",
+           "BUILD_DENY", "CRITIC_NEVER_ASK", "CRITIC_READ_RULES", "EXPLORATION_TOOLS",
+           "MAX_CONCURRENT_SUBAGENTS", "MCP_MODULE", "MCP_SERVER", "MCP_TOOLS",
+           "ORCHESTRATOR_MCP_MODULE", "ORCHESTRATOR_MCP_ROOT", "ORCHESTRATOR_MCP_SERVER",
+           "PLAIN_ROLES", "PROFILE_TOOLS",
            "READ_ONLY_DENY", "SCOUT_AGENT", "SNAPSHOT_OFF", "TRIM_ENV", "UNUSED_TOOLS", "anchor_fence",
            "build_actor_config", "build_plain_config", "seat_label", "seat_permission",
            "write_actor_config", "write_plain_config"]

@@ -1,9 +1,12 @@
-"""Bounded-output actor tools, tested without an MCP SDK, a ColGREP index or perf.
+"""Bounded-output autokernel profile tools, tested without a live perf binary.
 
-The failure these guard: a 27B actor with a 98k slot read whole 4800-line files and
-unbounded perf reports and overflowed in 26 minutes. So every test here is about a
-cap holding, a truncation being SAID, or a path staying inside its fence.
+HS-4-P6 moved source exploration (``code_search``, ``peek``/``read_range``, ``grep``,
+``peek_grep``) to the shared ``orchestrator`` MCP server; ``actor_tools_mcp`` stays
+shrunk to the two autokernel-owned profile tools (``profile_top``, ``symbol_annotate``)
+plus the C/C++ outline heuristic (``_outline_c``) consumed by ``hs4_p6_shared_core``.
 """
+import asyncio
+import importlib.util
 import os
 import subprocess
 import tempfile
@@ -48,220 +51,32 @@ int main(int argc, char ** argv) {
 """
 
 
-class _Tree(unittest.TestCase):
-    def setUp(self):
-        self._td = tempfile.TemporaryDirectory()
-        self.base = Path(self._td.name)
-        self.root = self.base / "root"
-        self.root.mkdir()
-        (self.root / "src").mkdir()
-        (self.root / "src" / "k.cpp").write_text(CPP_FIXTURE)
-        (self.root / "big.txt").write_text("".join(f"line {i} needle\n" for i in range(1, 501)))
-        self.outside = self.base / "secret.txt"
-        self.outside.write_text("do not read\n")
-        os.symlink(self.outside, self.root / "escape_link.txt")
-        os.symlink(self.base, self.root / "escape_dir")
-        self.r = str(self.root)
+class OutlineHeuristic(unittest.TestCase):
+    """`_outline_c` stays preserved for `hs4_p6_shared_core.load_actor_parser`."""
 
-    def tearDown(self):
-        self._td.cleanup()
+    def test_finds_functions_structs_and_templates_without_prototypes(self):
+        entries = t._outline_c(CPP_FIXTURE.splitlines())
+        rendered = "\n".join(text for _ln, _depth, text in entries)
+        self.assertIn("namespace iqk", rendered)
+        self.assertIn("struct Scales8K", rendered)
+        self.assertIn("template <typename Q8> inline int process", rendered)
+        self.assertIn("template <typename Dequantizer, int nrc_y> static void mul_mat_qX_K", rendered)
+        self.assertIn("enum class Kind", rendered)
+        self.assertIn("int main", rendered)
+        for absent in ("prototype_only", "helper(", "call_something", "commented_out"):
+            self.assertNotIn(absent, rendered)
 
-
-class Confinement(_Tree):
-
-    def test_dotdot_escape_is_refused(self):
-        with self.assertRaises(t.ToolError) as cm:
-            t.read_range(self.r, "../secret.txt")
-        self.assertIn("outside", str(cm.exception))
-
-    def test_absolute_path_outside_is_refused(self):
-        with self.assertRaises(t.ToolError):
-            t.read_range(self.r, str(self.outside))
-
-    def test_symlink_out_of_root_is_refused(self):
-        for p in ("escape_link.txt", "escape_dir/secret.txt"):
-            with self.assertRaises(t.ToolError, msg=p):
-                t.read_range(self.r, p)
-        with self.assertRaises(t.ToolError):
-            t.outline(self.r, "escape_link.txt")
-        with self.assertRaises(t.ToolError):
-            t.grep(self.r, "read", path="escape_dir", _rg=None)
-
-    def test_grep_python_walk_never_follows_a_symlink_out(self):
-        out = t.grep(self.r, "do not read", _rg=None)
-        self.assertIn("no matches", out)
-
-    def test_safe_wrapper_renders_refusals_not_tracebacks(self):
-        out = t._safe(t.read_range, self.r, "../secret.txt")
-        self.assertTrue(out.startswith("ERROR:"))
-
-
-class ReadRange(_Tree):
-
-    def test_header_and_line_numbers(self):
-        out = t.read_range(self.r, "big.txt", start_line=10, num_lines=3)
-        lines = out.splitlines()
-        self.assertEqual(lines[0], "big.txt lines 10-12 of 500")
-        self.assertEqual(lines[1], "10| line 10 needle")
-        self.assertIn("continue with start_line=13", out)
-
-    def test_num_lines_is_clamped_and_says_so(self):
-        out = t.read_range(self.r, "big.txt", num_lines=5000)
-        self.assertIn("lines 1-200 of 500", out)
-        self.assertIn("num_lines clamped from 5000 to max 200", out)
-        self.assertIn("[truncated: 300 more line(s)", out)
-        body = [ln for ln in out.splitlines() if "| line" in ln]
-        self.assertEqual(len(body), 200)
-
-    def test_long_lines_are_cut(self):
-        (self.root / "wide.txt").write_text("x" * 5000 + "\n")
-        out = t.read_range(self.r, "wide.txt")
-        self.assertLess(len(out), 1000)
-        self.assertIn("truncated to 400 chars", out)
-
-
-class Grep(_Tree):
-
-    def _both(self):
-        engines = [None]
-        if t.find_rg():
-            engines.append(t.find_rg())
-        return engines
-
-    def test_hits_capped_with_total_footer(self):
-        for eng in self._both():
-            with self.subTest(engine=eng):
-                out = t.grep(self.r, "needle", max_hits=500, _rg=eng)
-                self.assertIn("max_hits clamped from 500 to max 80", out)
-                hits = [ln for ln in out.splitlines() if ln.startswith("big.txt:")]
-                self.assertEqual(len(hits), 80)
-                self.assertIn("showing 80 of 500 matches", out)
-                self.assertTrue(hits[0].startswith("big.txt:1: line 1 needle"), hits[0])
-
-    def test_context_clamped_and_emitted(self):
-        for eng in self._both():
-            with self.subTest(engine=eng):
-                out = t.grep(self.r, r"call_something", path="src", context=9, _rg=eng)
-                self.assertIn("context clamped from 9 to max 3", out)
-                self.assertIn("src/k.cpp:21: ", out)
-                self.assertIn("src/k.cpp:20- ", out)
-                self.assertIn("src/k.cpp:22- ", out)
-                self.assertIn("[1 match(es)]", out)
-
-    def test_long_match_lines_truncated_to_240(self):
-        (self.root / "wide.txt").write_text("needleX" + "y" * 2000 + "\n")
-        for eng in self._both():
-            with self.subTest(engine=eng):
-                out = t.grep(self.r, "needleX", _rg=eng)
-                line = [ln for ln in out.splitlines() if ln.startswith("wide.txt:")][0]
-                self.assertLessEqual(len(line), len("wide.txt:1: ") + t.GREP_MAX_LINE_CHARS)
-
-    def test_python_fallback_when_rg_absent(self):
-        with mock.patch.object(t.shutil, "which", return_value=None), \
-                mock.patch.object(t, "RG_CANDIDATES", ()):
-            self.assertIsNone(t.find_rg())
-            out = t.grep(self.r, r"mul_mat_qX_K", path="src")
-        self.assertIn("[python-re]", out)
-        self.assertIn("src/k.cpp:18: ", out)
-
-    def test_rg_used_when_present(self):
-        fake = "/usr/bin/rg-fake"
-        with mock.patch.object(t.shutil, "which", return_value=fake), \
-                mock.patch.object(t, "_grep_rg") as g:
-            out = t.grep(self.r, "needle")
-        g.assert_called_once()
-        self.assertEqual(g.call_args[0][0], fake)
-        self.assertIn("[rg]", out)
-
-    def test_invalid_regex_python(self):
-        with self.assertRaises(t.ToolError):
-            t.grep(self.r, "(unclosed", _rg=None)
-
-    def test_skips_git_and_build_dirs(self):
-        for d in (".git", "build-hip"):
-            (self.root / d).mkdir()
-            (self.root / d / "x.cpp").write_text("hidden_marker\n")
-        out = t.grep(self.r, "hidden_marker", _rg=None)
-        self.assertIn("no matches", out)
-
-
-class Outline(_Tree):
-
-    def test_finds_functions_structs_and_template_functions(self):
-        out = t.outline(self.r, "src/k.cpp")
-        self.assertIn("namespace iqk", out)
-        self.assertIn("struct Scales8K", out)
-        # member template: reported at its template line
-        self.assertRegex(out, r"L6\s+template <typename Q8> inline int process")
-        # free template with a multi-line signature
-        self.assertRegex(out, r"L17\s+template <typename Dequantizer, int nrc_y> static void mul_mat_qX_K")
-        self.assertIn("enum class Kind", out)
-        self.assertRegex(out, r"L28\s+int main")
-
-    def test_excludes_prototypes_calls_control_flow_and_comments(self):
-        out = t.outline(self.r, "src/k.cpp")
-        for absent in ("prototype_only", "helper(", "call_something", "deq(", "if (",
-                       "commented_out", "for ("):
-            self.assertNotIn(absent, out)
-
-    def test_python_outline(self):
-        (self.root / "m.py").write_text("class A:\n    def f(self):\n        pass\n\n"
-                                        "async def g():\n    pass\n")
-        out = t.outline(self.r, "m.py")
-        self.assertIn("L1 class A:", out)
-        self.assertIn("L2   def f(self):", out)
-        self.assertIn("L5 async def g():", out)
-
-    def test_entries_capped_at_300(self):
-        (self.root / "many.c").write_text("".join(f"int f{i}(void) {{ return {i}; }}\n"
-                                                  for i in range(400)))
-        out = t.outline(self.r, "many.c")
-        entries = [ln for ln in out.splitlines() if ln.startswith("L")]
-        self.assertEqual(len(entries), 300)
-        self.assertIn("[truncated: 100 more definitions (cap 300)", out)
-
-
-class CodeSearch(_Tree):
-
-    def test_missing_binary_is_a_helpful_message(self):
-        with mock.patch.object(t, "colgrep_bin", return_value=None), \
-                mock.patch.object(t.subprocess, "run") as run:
-            out = t.code_search(self.r, "dequantize q4_K")
-        run.assert_not_called()
-        self.assertIn("unavailable", out)
-        self.assertIn("grep", out)
-
-    def test_missing_index_never_builds_one(self):
-        status = subprocess.CompletedProcess([], 0, stdout="No index found for x\n"
-                                             "Run `colgrep <query>` to create one.\n", stderr="")
-        with mock.patch.object(t, "colgrep_bin", return_value="/bin/colgrep"), \
-                mock.patch.object(t.subprocess, "run", return_value=status) as run:
-            out = t.code_search(self.r, "dequantize q4_K")
-        self.assertEqual(run.call_count, 1)
-        argv = run.call_args[0][0]
-        self.assertEqual(argv[1], "status")          # the read-only probe only
-        self.assertNotIn("search", argv)
-        self.assertNotIn("init", argv)
-        self.assertIn("no ColGREP index", out)
-        self.assertIn("never builds an index", out)
-        self.assertIn("grep", out)
-
-    def test_ready_index_returns_paths_ranges_scores_only_and_clamps_k(self):
-        status = subprocess.CompletedProcess([], 0, stdout="Index: 120 units\n", stderr="")
-        payload = ('[{"unit": {"file": "%s/src/k.cpp", "line": 17, "end_line": 22, '
-                   '"name": "mul_mat_qX_K", "code": "SECRET BODY"}, "score": 0.91234},'
-                   ' {"unit": {"file": "/etc/passwd", "line": 1, "end_line": 2}, "score": 0.5}]'
-                   % self.r)
-        search = subprocess.CompletedProcess([], 0, stdout=payload, stderr="")
-        with mock.patch.object(t, "colgrep_bin", return_value="/bin/colgrep"), \
-                mock.patch.object(t.subprocess, "run", side_effect=[status, search]) as run:
-            out = t.code_search(self.r, "q4 kernel", k=50)
-        argv = run.call_args_list[1][0][0]
-        self.assertEqual(argv[argv.index("-k") + 1], "10")
-        self.assertIn("k clamped from 50 to max 10", out)
-        self.assertIn("src/k.cpp  lines 17-22  score 0.912", out)
-        self.assertNotIn("SECRET BODY", out)
-        self.assertNotIn("passwd", out)
+    def test_hs4_p6_shared_core_imports_actor_parser_from_this_checkout(self):
+        shared_core_path = Path("/workspace/scripts/harness/hs4_p6_shared_core.py")
+        if not shared_core_path.is_file():
+            self.skipTest("epyc-root hs4_p6_shared_core.py not present")
+        spec = importlib.util.spec_from_file_location("hs4_p6_shared_core", shared_core_path)
+        assert spec and spec.loader
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        checkout = Path(__file__).resolve().parents[4]
+        parser = mod.load_actor_parser(checkout)
+        self.assertIs(parser, t._outline_c)
 
 
 PERF_REPORT = """\
@@ -658,15 +473,35 @@ class PerfCacheIntegration(unittest.TestCase):
 
 class ServerEntry(unittest.TestCase):
 
-    def test_args_accept_repeated_profiles(self):
+    def test_args_accept_repeated_profiles_with_or_without_root(self):
         ns = t.parse_args(["--root", "/x", "--profiles", "/a", "--profiles", "/b"])
         self.assertEqual(ns.root, "/x")
         self.assertEqual(ns.profiles, ["/a", "/b"])
+        ns2 = t.parse_args(["--profiles", "/a"])
+        self.assertIsNone(ns2.root)
+        self.assertEqual(ns2.profiles, ["/a"])
 
-    def test_module_imports_without_mcp(self):
+    def test_module_imports_without_mcp_and_exposes_profile_tools_only(self):
         # the SDK is imported only in build_server(); plain functions must not need it
-        self.assertTrue(callable(t.read_range))
+        self.assertTrue(callable(t.profile_top))
+        self.assertTrue(callable(t.symbol_annotate))
         self.assertNotIn("mcp", t.__dict__)
+        for moved in ("read_range", "grep", "outline", "code_search"):
+            self.assertNotIn(moved, t.__dict__)
+
+    def test_build_server_registers_only_profile_top_and_symbol_annotate(self):
+        try:
+            from fastmcp import Client
+        except ImportError:
+            self.skipTest("fastmcp not installed in this environment")
+        with tempfile.TemporaryDirectory() as tmp:
+            server = t.build_server(profile_dirs=[tmp])
+
+            async def _names():
+                async with Client(server) as client:
+                    return {tool.name for tool in await client.list_tools()}
+
+            self.assertEqual(asyncio.run(_names()), {"profile_top", "symbol_annotate"})
 
 
 if __name__ == "__main__":

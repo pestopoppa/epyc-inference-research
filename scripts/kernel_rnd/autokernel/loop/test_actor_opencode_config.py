@@ -70,7 +70,9 @@ class Discipline(unittest.TestCase):
 
     def test_the_prompt_steers_to_bounded_tools_and_a_final_json(self):
         prompt = _agent(build(role="planner", lane=LANE), "planner")["prompt"]
-        for tool in ("outline", "read_range", "profile_top", "symbol_annotate", "grep"):
+        for tool in ("code_search", "peek", "read_range", "grep", "peek_grep"):
+            self.assertIn(f"{aoc.ORCHESTRATOR_MCP_SERVER}_{tool}", prompt)
+        for tool in ("profile_top", "symbol_annotate"):
             self.assertIn(f"{aoc.MCP_SERVER}_{tool}", prompt)
         self.assertIn("200 lines", prompt)
         self.assertIn("JSON object as the LAST thing", prompt)
@@ -109,19 +111,37 @@ class FanOut(unittest.TestCase):
 
 class Mcp(unittest.TestCase):
 
-    def test_profiles_thread_into_the_command(self):
+    def test_profiles_thread_into_the_command_and_orchestrator_server_is_wired(self):
         profiles = [Path("/p/a.perf.data"), Path("/p/b.perf.data")]
         cfg = build(role="planner", lane=LANE, profiles=profiles,
-                                     python="/venv/bin/python",
-                                     research_root=Path("/repo"))
+                    python="/venv/bin/python",
+                    research_root=Path("/repo"),
+                    orchestrator_root=Path("/orch"),
+                    orchestrator_python="/orch/.venv/bin/python")
         server = cfg["mcp"][aoc.MCP_SERVER]
         self.assertEqual(server["command"], [
             "/venv/bin/python", "-m", "scripts.kernel_rnd.autokernel.loop.actor_tools_mcp",
-            "--root", str(LANE),
             "--profiles", "/p/a.perf.data", "--profiles", "/p/b.perf.data"])
         self.assertEqual((server["type"], server["enabled"]), ("local", True))
         self.assertEqual(server["cwd"], "/repo")
         self.assertEqual(server["environment"]["PYTHONPATH"].split(os.pathsep)[0], "/repo")
+
+        orch = cfg["mcp"][aoc.ORCHESTRATOR_MCP_SERVER]
+        self.assertEqual(orch["command"], ["/orch/.venv/bin/python", "-m", "src.mcp_server"])
+        self.assertEqual((orch["type"], orch["enabled"]), ("local", True))
+        self.assertEqual(orch["cwd"], "/orch")
+
+    def test_mcp_tools_points_exploration_to_orchestrator_and_profiles_to_autokernel(self):
+        for tool in ("code_search", "peek", "read_range", "grep", "peek_grep"):
+            self.assertEqual(aoc.MCP_TOOLS[tool], aoc.ORCHESTRATOR_MCP_SERVER)
+        for tool in ("profile_top", "symbol_annotate"):
+            self.assertEqual(aoc.MCP_TOOLS[tool], aoc.MCP_SERVER)
+        cfg = build(role="planner", lane=LANE, fan_out=True)
+        for agent_name in (aoc.AGENT_NAMES["planner"], aoc.SCOUT_AGENT):
+            perm = cfg["agent"][agent_name]["permission"]
+            self.assertEqual(perm[f"{aoc.MCP_SERVER}_*"], "allow")
+            for tool in ("code_search", "peek", "read_range", "grep", "peek_grep"):
+                self.assertEqual(perm[f"{aoc.ORCHESTRATOR_MCP_SERVER}_{tool}"], "allow")
 
     def test_no_profiles_means_no_profile_flags(self):
         cfg = build(role="planner", lane=LANE)
