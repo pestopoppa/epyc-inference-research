@@ -1,0 +1,4716 @@
+{
+  "schema": "epyc.autokernel.lineage_s2_code_cohort.v1",
+  "task_id": "AK-lineage-S2",
+  "handoff_anchor": "handoffs/active/autokernel-loop.md:178-180",
+  "recorded_at": "2026-12-01T05:28:44Z",
+  "authority": "offline_observation_only_nonpromotable",
+  "inference_executed": false,
+  "detector": {
+    "evoreplay_commit": "1773db16c589b0ab8d3c0453b607844d133ef05e",
+    "evoreplay_file_sha256": "81c92db5b54b0f0811e77524dd7f74feadbc8c85996601f42f4675329cc0d565",
+    "parity_reference": "scripts/autokernel/lineage_diagnostics.py",
+    "taxonomy_classifier": "autokernel.loop.lineage_edit_diagnostics.classify",
+    "taxonomy_schema": "epyc.autokernel.lineage_edit_diagnostics.v1",
+    "labels": [
+      "bug_fix",
+      "external_dependency",
+      "architectural_change",
+      "composition",
+      "local_refinement",
+      "pruning",
+      "refactor",
+      "efficiency",
+      "hyperparameter_tuning"
+    ],
+    "labels_are_text_proxy": true,
+    "short_line_denominator_chars": 3,
+    "cycling_min_line_chars": 5,
+    "same_iteration_excluded": true,
+    "per_program_unique_readditions": true,
+    "numeric_only_filtered": true
+  },
+  "coverage_summary": {
+    "total_db_rows": 3590,
+    "total_authoring_attempts": 1433,
+    "authoring_bound_code_rows": 270,
+    "authoring_bound_unique_patches": 231,
+    "missing_patch_count": 1145,
+    "missing_patch_unkeyed_historical": 1082,
+    "missing_patch_sha_store_unretained": 63,
+    "authoring_failed_no_diff": 18,
+    "runtime_config_arms_non_code": 16,
+    "bundled_serving_gates_non_authoring": 4,
+    "pre_authoring_or_infra": 2137,
+    "candidate_diff_sha256_total": 170,
+    "candidate_diff_sha256_bound": 170,
+    "kept_commit_vs_patch_checked": 34,
+    "kept_commit_vs_patch_exact_matches": 34,
+    "stores_scanned": 13,
+    "stores_with_bound_code_diffs": 8,
+    "stores_sha_keyed_full_outcome": 7,
+    "stores_legacy_kept_commit_only": 1,
+    "stores_empty_or_non_code": 5,
+    "bound_share_of_all_authoring_attempts_pct": 18.84,
+    "sha_keyed_stores_authoring_attempts": 319,
+    "sha_keyed_stores_bound_rows": 238,
+    "sha_keyed_stores_bound_share_pct": 74.61,
+    "disk_sha_keyed_patch_files": 392,
+    "disk_unkeyed_overwritable_patch_files": 858
+  },
+  "line_level_cycling_pooled": {
+    "full_bound_cohort_all_rows": {
+      "store_count": 8,
+      "edit_count": 270,
+      "added_lines": 8565,
+      "removed_lines": 1569,
+      "recycled_added_lines": 385,
+      "cycling_rate": 0.04495,
+      "cycling_rate_pct": 4.5,
+      "edits_with_recycled_lines": 88,
+      "edits_with_recycled_lines_pct": 32.59,
+      "decomposition": {
+        "from_kept_removal": 47,
+        "from_non_kept_removal": 338,
+        "within_edit_move_or_reindent": 199,
+        "pure_readdition": 186,
+        "same_mechanism": 94,
+        "cross_mechanism": 291
+      }
+    },
+    "full_bound_cohort_unique_patches": {
+      "store_count": 8,
+      "edit_count": 231,
+      "added_lines": 7642,
+      "removed_lines": 1408,
+      "recycled_added_lines": 342,
+      "cycling_rate": 0.044753,
+      "cycling_rate_pct": 4.48,
+      "edits_with_recycled_lines": 77,
+      "edits_with_recycled_lines_pct": 33.33,
+      "decomposition": {
+        "from_kept_removal": 47,
+        "from_non_kept_removal": 295,
+        "within_edit_move_or_reindent": 169,
+        "pure_readdition": 173,
+        "same_mechanism": 86,
+        "cross_mechanism": 256
+      }
+    },
+    "full_bound_cohort_collapse_numbers": {
+      "store_count": 8,
+      "edit_count": 231,
+      "added_lines": 7642,
+      "removed_lines": 1408,
+      "recycled_added_lines": 330,
+      "cycling_rate": 0.043182,
+      "cycling_rate_pct": 4.32,
+      "edits_with_recycled_lines": 79,
+      "edits_with_recycled_lines_pct": 34.2,
+      "decomposition": {
+        "from_kept_removal": 59,
+        "from_non_kept_removal": 271,
+        "within_edit_move_or_reindent": 166,
+        "pure_readdition": 164,
+        "same_mechanism": 85,
+        "cross_mechanism": 245
+      }
+    },
+    "full_bound_cohort_committed_champion_kept_only": {
+      "store_count": 4,
+      "edit_count": 66,
+      "added_lines": 1893,
+      "removed_lines": 520,
+      "recycled_added_lines": 39,
+      "cycling_rate": 0.020602,
+      "cycling_rate_pct": 2.06,
+      "edits_with_recycled_lines": 11,
+      "edits_with_recycled_lines_pct": 16.67,
+      "decomposition": {
+        "from_kept_removal": 39,
+        "from_non_kept_removal": 0,
+        "within_edit_move_or_reindent": 21,
+        "pure_readdition": 18,
+        "same_mechanism": 0,
+        "cross_mechanism": 39
+      }
+    },
+    "sha_keyed_unbiased_all_rows": {
+      "store_count": 7,
+      "edit_count": 238,
+      "added_lines": 7544,
+      "removed_lines": 1311,
+      "recycled_added_lines": 347,
+      "cycling_rate": 0.045997,
+      "cycling_rate_pct": 4.6,
+      "edits_with_recycled_lines": 78,
+      "edits_with_recycled_lines_pct": 32.77,
+      "decomposition": {
+        "from_kept_removal": 9,
+        "from_non_kept_removal": 338,
+        "within_edit_move_or_reindent": 178,
+        "pure_readdition": 169,
+        "same_mechanism": 94,
+        "cross_mechanism": 253
+      }
+    },
+    "sha_keyed_unbiased_unique_patches": {
+      "store_count": 7,
+      "edit_count": 199,
+      "added_lines": 6621,
+      "removed_lines": 1150,
+      "recycled_added_lines": 304,
+      "cycling_rate": 0.045915,
+      "cycling_rate_pct": 4.59,
+      "edits_with_recycled_lines": 67,
+      "edits_with_recycled_lines_pct": 33.67,
+      "decomposition": {
+        "from_kept_removal": 9,
+        "from_non_kept_removal": 295,
+        "within_edit_move_or_reindent": 148,
+        "pure_readdition": 156,
+        "same_mechanism": 86,
+        "cross_mechanism": 218
+      }
+    },
+    "sha_keyed_unbiased_committed_champion_kept_only": {
+      "store_count": 3,
+      "edit_count": 34,
+      "added_lines": 872,
+      "removed_lines": 262,
+      "recycled_added_lines": 1,
+      "cycling_rate": 0.001147,
+      "cycling_rate_pct": 0.11,
+      "edits_with_recycled_lines": 1,
+      "edits_with_recycled_lines_pct": 2.94,
+      "decomposition": {
+        "from_kept_removal": 1,
+        "from_non_kept_removal": 0,
+        "within_edit_move_or_reindent": 0,
+        "pure_readdition": 1,
+        "same_mechanism": 0,
+        "cross_mechanism": 1
+      }
+    }
+  },
+  "comparison_vs_proposal_level_proxy": [
+    {
+      "store": "loop-memory/experiments.db",
+      "store_class": "legacy_unkeyed_kept_commit_only",
+      "proposal_level_cycling_pct": 3.78,
+      "proposal_level_recycled_over_total": "56/1481",
+      "line_level_all_bound_pct": 3.72,
+      "line_level_unique_patches_pct": 3.72,
+      "line_level_kept_only_pct": 3.72
+    },
+    {
+      "store": "campaigns/ak-ds41-cpu-decode-20260923/store/experiments.db",
+      "store_class": "sha_keyed_full_outcome",
+      "proposal_level_cycling_pct": 29.39,
+      "proposal_level_recycled_over_total": "67/228",
+      "line_level_all_bound_pct": 6.53,
+      "line_level_unique_patches_pct": 6.88,
+      "line_level_kept_only_pct": 0.13
+    },
+    {
+      "store": "campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/experiments.db",
+      "store_class": "sha_keyed_full_outcome",
+      "proposal_level_cycling_pct": 12.3,
+      "proposal_level_recycled_over_total": "15/122",
+      "line_level_all_bound_pct": 3.78,
+      "line_level_unique_patches_pct": 3.99,
+      "line_level_kept_only_pct": 0.0
+    }
+  ],
+  "edit_taxonomy_yield_vs_frequency": {
+    "primary_unbiased_sha_keyed_all_rows": {
+      "n_total": 238,
+      "measured_total": 108,
+      "kept_total": 34,
+      "winning_total": 52,
+      "overall_yield_pct": 14.29,
+      "overall_wilson_95_ci_pct": [
+        10.41,
+        19.3
+      ],
+      "overall_winning_yield_pct": 21.85,
+      "unlabeled_breakdown": {
+        "total": 28,
+        "statement_missing": 12,
+        "no_rule_match": 16
+      },
+      "by_label": {
+        "bug_fix": {
+          "frequency": 32,
+          "share": 0.134454,
+          "share_pct": 13.45,
+          "measured": 8,
+          "kept": 1,
+          "keep_candidate": 2,
+          "winning": 3,
+          "yield_rate": 0.03125,
+          "yield_pct": 3.12,
+          "wilson_95_ci": [
+            0.005538,
+            0.157443
+          ],
+          "wilson_95_ci_pct": [
+            0.55,
+            15.74
+          ],
+          "winning_yield_rate": 0.09375,
+          "winning_yield_pct": 9.38,
+          "winning_wilson_95_ci_pct": [
+            3.24,
+            24.22
+          ],
+          "keep_rate_of_measured": 0.125,
+          "keep_share_pct": 2.94,
+          "yield_over_frequency": 0.2188,
+          "winning_yield_over_frequency": 0.4291,
+          "mean_effect_fraction": -0.012508,
+          "max_effect_fraction": 0.013293,
+          "edits_with_recycled_lines": 10
+        },
+        "external_dependency": {
+          "frequency": 0,
+          "share": 0.0,
+          "share_pct": 0.0,
+          "measured": 0,
+          "kept": 0,
+          "keep_candidate": 0,
+          "winning": 0,
+          "yield_rate": null,
+          "yield_pct": null,
+          "wilson_95_ci": null,
+          "wilson_95_ci_pct": null,
+          "winning_yield_rate": null,
+          "winning_yield_pct": null,
+          "winning_wilson_95_ci_pct": null,
+          "keep_rate_of_measured": null,
+          "keep_share_pct": 0.0,
+          "yield_over_frequency": null,
+          "winning_yield_over_frequency": null,
+          "mean_effect_fraction": null,
+          "max_effect_fraction": null,
+          "edits_with_recycled_lines": 0
+        },
+        "architectural_change": {
+          "frequency": 64,
+          "share": 0.268908,
+          "share_pct": 26.89,
+          "measured": 31,
+          "kept": 11,
+          "keep_candidate": 4,
+          "winning": 15,
+          "yield_rate": 0.171875,
+          "yield_pct": 17.19,
+          "wilson_95_ci": [
+            0.098777,
+            0.282132
+          ],
+          "wilson_95_ci_pct": [
+            9.88,
+            28.21
+          ],
+          "winning_yield_rate": 0.234375,
+          "winning_yield_pct": 23.44,
+          "winning_wilson_95_ci_pct": [
+            14.75,
+            35.13
+          ],
+          "keep_rate_of_measured": 0.354839,
+          "keep_share_pct": 32.35,
+          "yield_over_frequency": 1.2031,
+          "winning_yield_over_frequency": 1.0727,
+          "mean_effect_fraction": 0.000458,
+          "max_effect_fraction": 0.056834,
+          "edits_with_recycled_lines": 16
+        },
+        "composition": {
+          "frequency": 25,
+          "share": 0.105042,
+          "share_pct": 10.5,
+          "measured": 10,
+          "kept": 2,
+          "keep_candidate": 4,
+          "winning": 6,
+          "yield_rate": 0.08,
+          "yield_pct": 8.0,
+          "wilson_95_ci": [
+            0.02222,
+            0.249661
+          ],
+          "wilson_95_ci_pct": [
+            2.22,
+            24.97
+          ],
+          "winning_yield_rate": 0.24,
+          "winning_yield_pct": 24.0,
+          "winning_wilson_95_ci_pct": [
+            11.5,
+            43.43
+          ],
+          "keep_rate_of_measured": 0.2,
+          "keep_share_pct": 5.88,
+          "yield_over_frequency": 0.56,
+          "winning_yield_over_frequency": 1.0985,
+          "mean_effect_fraction": 0.007514,
+          "max_effect_fraction": 0.043237,
+          "edits_with_recycled_lines": 13
+        },
+        "local_refinement": {
+          "frequency": 26,
+          "share": 0.109244,
+          "share_pct": 10.92,
+          "measured": 12,
+          "kept": 6,
+          "keep_candidate": 1,
+          "winning": 7,
+          "yield_rate": 0.230769,
+          "yield_pct": 23.08,
+          "wilson_95_ci": [
+            0.110338,
+            0.420516
+          ],
+          "wilson_95_ci_pct": [
+            11.03,
+            42.05
+          ],
+          "winning_yield_rate": 0.269231,
+          "winning_yield_pct": 26.92,
+          "winning_wilson_95_ci_pct": [
+            13.7,
+            46.08
+          ],
+          "keep_rate_of_measured": 0.5,
+          "keep_share_pct": 17.65,
+          "yield_over_frequency": 1.6154,
+          "winning_yield_over_frequency": 1.2322,
+          "mean_effect_fraction": 0.002854,
+          "max_effect_fraction": 0.045349,
+          "edits_with_recycled_lines": 13
+        },
+        "pruning": {
+          "frequency": 25,
+          "share": 0.105042,
+          "share_pct": 10.5,
+          "measured": 13,
+          "kept": 3,
+          "keep_candidate": 0,
+          "winning": 3,
+          "yield_rate": 0.12,
+          "yield_pct": 12.0,
+          "wilson_95_ci": [
+            0.041668,
+            0.299558
+          ],
+          "wilson_95_ci_pct": [
+            4.17,
+            29.96
+          ],
+          "winning_yield_rate": 0.12,
+          "winning_yield_pct": 12.0,
+          "winning_wilson_95_ci_pct": [
+            4.17,
+            29.96
+          ],
+          "keep_rate_of_measured": 0.230769,
+          "keep_share_pct": 8.82,
+          "yield_over_frequency": 0.84,
+          "winning_yield_over_frequency": 0.5492,
+          "mean_effect_fraction": -0.012245,
+          "max_effect_fraction": 0.008168,
+          "edits_with_recycled_lines": 9
+        },
+        "refactor": {
+          "frequency": 1,
+          "share": 0.004202,
+          "share_pct": 0.42,
+          "measured": 0,
+          "kept": 0,
+          "keep_candidate": 0,
+          "winning": 0,
+          "yield_rate": 0.0,
+          "yield_pct": 0.0,
+          "wilson_95_ci": [
+            0.0,
+            0.793451
+          ],
+          "wilson_95_ci_pct": [
+            0.0,
+            79.35
+          ],
+          "winning_yield_rate": 0.0,
+          "winning_yield_pct": 0.0,
+          "winning_wilson_95_ci_pct": [
+            0.0,
+            79.35
+          ],
+          "keep_rate_of_measured": null,
+          "keep_share_pct": 0.0,
+          "yield_over_frequency": 0.0,
+          "winning_yield_over_frequency": 0.0,
+          "mean_effect_fraction": null,
+          "max_effect_fraction": null,
+          "edits_with_recycled_lines": 0
+        },
+        "efficiency": {
+          "frequency": 27,
+          "share": 0.113445,
+          "share_pct": 11.34,
+          "measured": 22,
+          "kept": 9,
+          "keep_candidate": 4,
+          "winning": 13,
+          "yield_rate": 0.333333,
+          "yield_pct": 33.33,
+          "wilson_95_ci": [
+            0.186433,
+            0.521752
+          ],
+          "wilson_95_ci_pct": [
+            18.64,
+            52.18
+          ],
+          "winning_yield_rate": 0.481481,
+          "winning_yield_pct": 48.15,
+          "winning_wilson_95_ci_pct": [
+            30.74,
+            66.01
+          ],
+          "keep_rate_of_measured": 0.409091,
+          "keep_share_pct": 26.47,
+          "yield_over_frequency": 2.3333,
+          "winning_yield_over_frequency": 2.2037,
+          "mean_effect_fraction": 0.001747,
+          "max_effect_fraction": 0.121748,
+          "edits_with_recycled_lines": 5
+        },
+        "hyperparameter_tuning": {
+          "frequency": 10,
+          "share": 0.042017,
+          "share_pct": 4.2,
+          "measured": 3,
+          "kept": 1,
+          "keep_candidate": 1,
+          "winning": 2,
+          "yield_rate": 0.1,
+          "yield_pct": 10.0,
+          "wilson_95_ci": [
+            0.017876,
+            0.40415
+          ],
+          "wilson_95_ci_pct": [
+            1.79,
+            40.41
+          ],
+          "winning_yield_rate": 0.2,
+          "winning_yield_pct": 20.0,
+          "winning_wilson_95_ci_pct": [
+            5.67,
+            50.98
+          ],
+          "keep_rate_of_measured": 0.333333,
+          "keep_share_pct": 2.94,
+          "yield_over_frequency": 0.7,
+          "winning_yield_over_frequency": 0.9154,
+          "mean_effect_fraction": -0.004653,
+          "max_effect_fraction": 0.009199,
+          "edits_with_recycled_lines": 6
+        },
+        "unlabeled": {
+          "frequency": 28,
+          "share": 0.117647,
+          "share_pct": 11.76,
+          "measured": 9,
+          "kept": 1,
+          "keep_candidate": 2,
+          "winning": 3,
+          "yield_rate": 0.035714,
+          "yield_pct": 3.57,
+          "wilson_95_ci": [
+            0.006333,
+            0.177122
+          ],
+          "wilson_95_ci_pct": [
+            0.63,
+            17.71
+          ],
+          "winning_yield_rate": 0.107143,
+          "winning_yield_pct": 10.71,
+          "winning_wilson_95_ci_pct": [
+            3.71,
+            27.2
+          ],
+          "keep_rate_of_measured": 0.111111,
+          "keep_share_pct": 2.94,
+          "yield_over_frequency": 0.25,
+          "winning_yield_over_frequency": 0.4904,
+          "mean_effect_fraction": -0.010765,
+          "max_effect_fraction": 0.020209,
+          "edits_with_recycled_lines": 6
+        }
+      }
+    },
+    "sensitivity_unbiased_sha_keyed_unique_patches": {
+      "n_total": 199,
+      "measured_total": 107,
+      "kept_total": 34,
+      "winning_total": 52,
+      "overall_yield_pct": 17.09,
+      "overall_wilson_95_ci_pct": [
+        12.49,
+        22.93
+      ],
+      "overall_winning_yield_pct": 26.13,
+      "unlabeled_breakdown": {
+        "total": 17,
+        "statement_missing": 6,
+        "no_rule_match": 11
+      },
+      "by_label": {
+        "bug_fix": {
+          "frequency": 27,
+          "share": 0.135678,
+          "share_pct": 13.57,
+          "measured": 8,
+          "kept": 1,
+          "keep_candidate": 2,
+          "winning": 3,
+          "yield_rate": 0.037037,
+          "yield_pct": 3.7,
+          "wilson_95_ci": [
+            0.006568,
+            0.182835
+          ],
+          "wilson_95_ci_pct": [
+            0.66,
+            18.28
+          ],
+          "winning_yield_rate": 0.111111,
+          "winning_yield_pct": 11.11,
+          "winning_wilson_95_ci_pct": [
+            3.85,
+            28.06
+          ],
+          "keep_rate_of_measured": 0.125,
+          "keep_share_pct": 2.94,
+          "yield_over_frequency": 0.2168,
+          "winning_yield_over_frequency": 0.4252,
+          "mean_effect_fraction": -0.012508,
+          "max_effect_fraction": 0.013293,
+          "edits_with_recycled_lines": 8
+        },
+        "external_dependency": {
+          "frequency": 0,
+          "share": 0.0,
+          "share_pct": 0.0,
+          "measured": 0,
+          "kept": 0,
+          "keep_candidate": 0,
+          "winning": 0,
+          "yield_rate": null,
+          "yield_pct": null,
+          "wilson_95_ci": null,
+          "wilson_95_ci_pct": null,
+          "winning_yield_rate": null,
+          "winning_yield_pct": null,
+          "winning_wilson_95_ci_pct": null,
+          "keep_rate_of_measured": null,
+          "keep_share_pct": 0.0,
+          "yield_over_frequency": null,
+          "winning_yield_over_frequency": null,
+          "mean_effect_fraction": null,
+          "max_effect_fraction": null,
+          "edits_with_recycled_lines": 0
+        },
+        "architectural_change": {
+          "frequency": 53,
+          "share": 0.266332,
+          "share_pct": 26.63,
+          "measured": 31,
+          "kept": 11,
+          "keep_candidate": 4,
+          "winning": 15,
+          "yield_rate": 0.207547,
+          "yield_pct": 20.75,
+          "wilson_95_ci": [
+            0.120046,
+            0.334577
+          ],
+          "wilson_95_ci_pct": [
+            12.0,
+            33.46
+          ],
+          "winning_yield_rate": 0.283019,
+          "winning_yield_pct": 28.3,
+          "winning_wilson_95_ci_pct": [
+            17.97,
+            41.57
+          ],
+          "keep_rate_of_measured": 0.354839,
+          "keep_share_pct": 32.35,
+          "yield_over_frequency": 1.2148,
+          "winning_yield_over_frequency": 1.0831,
+          "mean_effect_fraction": 0.000458,
+          "max_effect_fraction": 0.056834,
+          "edits_with_recycled_lines": 15
+        },
+        "composition": {
+          "frequency": 22,
+          "share": 0.110553,
+          "share_pct": 11.06,
+          "measured": 9,
+          "kept": 2,
+          "keep_candidate": 4,
+          "winning": 6,
+          "yield_rate": 0.090909,
+          "yield_pct": 9.09,
+          "wilson_95_ci": [
+            0.025295,
+            0.278149
+          ],
+          "wilson_95_ci_pct": [
+            2.53,
+            27.81
+          ],
+          "winning_yield_rate": 0.272727,
+          "winning_yield_pct": 27.27,
+          "winning_wilson_95_ci_pct": [
+            13.15,
+            48.15
+          ],
+          "keep_rate_of_measured": 0.222222,
+          "keep_share_pct": 5.88,
+          "yield_over_frequency": 0.5321,
+          "winning_yield_over_frequency": 1.0437,
+          "mean_effect_fraction": 0.009044,
+          "max_effect_fraction": 0.043237,
+          "edits_with_recycled_lines": 11
+        },
+        "local_refinement": {
+          "frequency": 25,
+          "share": 0.125628,
+          "share_pct": 12.56,
+          "measured": 12,
+          "kept": 6,
+          "keep_candidate": 1,
+          "winning": 7,
+          "yield_rate": 0.24,
+          "yield_pct": 24.0,
+          "wilson_95_ci": [
+            0.114963,
+            0.434297
+          ],
+          "wilson_95_ci_pct": [
+            11.5,
+            43.43
+          ],
+          "winning_yield_rate": 0.28,
+          "winning_yield_pct": 28.0,
+          "winning_wilson_95_ci_pct": [
+            14.28,
+            47.58
+          ],
+          "keep_rate_of_measured": 0.5,
+          "keep_share_pct": 17.65,
+          "yield_over_frequency": 1.4047,
+          "winning_yield_over_frequency": 1.0715,
+          "mean_effect_fraction": 0.002854,
+          "max_effect_fraction": 0.045349,
+          "edits_with_recycled_lines": 13
+        },
+        "pruning": {
+          "frequency": 20,
+          "share": 0.100503,
+          "share_pct": 10.05,
+          "measured": 13,
+          "kept": 3,
+          "keep_candidate": 0,
+          "winning": 3,
+          "yield_rate": 0.15,
+          "yield_pct": 15.0,
+          "wilson_95_ci": [
+            0.052369,
+            0.360419
+          ],
+          "wilson_95_ci_pct": [
+            5.24,
+            36.04
+          ],
+          "winning_yield_rate": 0.15,
+          "winning_yield_pct": 15.0,
+          "winning_wilson_95_ci_pct": [
+            5.24,
+            36.04
+          ],
+          "keep_rate_of_measured": 0.230769,
+          "keep_share_pct": 8.82,
+          "yield_over_frequency": 0.8779,
+          "winning_yield_over_frequency": 0.574,
+          "mean_effect_fraction": -0.012245,
+          "max_effect_fraction": 0.008168,
+          "edits_with_recycled_lines": 8
+        },
+        "refactor": {
+          "frequency": 1,
+          "share": 0.005025,
+          "share_pct": 0.5,
+          "measured": 0,
+          "kept": 0,
+          "keep_candidate": 0,
+          "winning": 0,
+          "yield_rate": 0.0,
+          "yield_pct": 0.0,
+          "wilson_95_ci": [
+            0.0,
+            0.793451
+          ],
+          "wilson_95_ci_pct": [
+            0.0,
+            79.35
+          ],
+          "winning_yield_rate": 0.0,
+          "winning_yield_pct": 0.0,
+          "winning_wilson_95_ci_pct": [
+            0.0,
+            79.35
+          ],
+          "keep_rate_of_measured": null,
+          "keep_share_pct": 0.0,
+          "yield_over_frequency": 0.0,
+          "winning_yield_over_frequency": 0.0,
+          "mean_effect_fraction": null,
+          "max_effect_fraction": null,
+          "edits_with_recycled_lines": 0
+        },
+        "efficiency": {
+          "frequency": 27,
+          "share": 0.135678,
+          "share_pct": 13.57,
+          "measured": 22,
+          "kept": 9,
+          "keep_candidate": 4,
+          "winning": 13,
+          "yield_rate": 0.333333,
+          "yield_pct": 33.33,
+          "wilson_95_ci": [
+            0.186433,
+            0.521752
+          ],
+          "wilson_95_ci_pct": [
+            18.64,
+            52.18
+          ],
+          "winning_yield_rate": 0.481481,
+          "winning_yield_pct": 48.15,
+          "winning_wilson_95_ci_pct": [
+            30.74,
+            66.01
+          ],
+          "keep_rate_of_measured": 0.409091,
+          "keep_share_pct": 26.47,
+          "yield_over_frequency": 1.951,
+          "winning_yield_over_frequency": 1.8426,
+          "mean_effect_fraction": 0.001747,
+          "max_effect_fraction": 0.121748,
+          "edits_with_recycled_lines": 5
+        },
+        "hyperparameter_tuning": {
+          "frequency": 7,
+          "share": 0.035176,
+          "share_pct": 3.52,
+          "measured": 3,
+          "kept": 1,
+          "keep_candidate": 1,
+          "winning": 2,
+          "yield_rate": 0.142857,
+          "yield_pct": 14.29,
+          "wilson_95_ci": [
+            0.02568,
+            0.513128
+          ],
+          "wilson_95_ci_pct": [
+            2.57,
+            51.31
+          ],
+          "winning_yield_rate": 0.285714,
+          "winning_yield_pct": 28.57,
+          "winning_wilson_95_ci_pct": [
+            8.22,
+            64.11
+          ],
+          "keep_rate_of_measured": 0.333333,
+          "keep_share_pct": 2.94,
+          "yield_over_frequency": 0.8361,
+          "winning_yield_over_frequency": 1.0934,
+          "mean_effect_fraction": -0.004653,
+          "max_effect_fraction": 0.009199,
+          "edits_with_recycled_lines": 4
+        },
+        "unlabeled": {
+          "frequency": 17,
+          "share": 0.085427,
+          "share_pct": 8.54,
+          "measured": 9,
+          "kept": 1,
+          "keep_candidate": 2,
+          "winning": 3,
+          "yield_rate": 0.058824,
+          "yield_pct": 5.88,
+          "wilson_95_ci": [
+            0.01046,
+            0.26982
+          ],
+          "wilson_95_ci_pct": [
+            1.05,
+            26.98
+          ],
+          "winning_yield_rate": 0.176471,
+          "winning_yield_pct": 17.65,
+          "winning_wilson_95_ci_pct": [
+            6.19,
+            41.03
+          ],
+          "keep_rate_of_measured": 0.111111,
+          "keep_share_pct": 2.94,
+          "yield_over_frequency": 0.3443,
+          "winning_yield_over_frequency": 0.6753,
+          "mean_effect_fraction": -0.010765,
+          "max_effect_fraction": 0.020209,
+          "edits_with_recycled_lines": 3
+        }
+      }
+    },
+    "full_bound_cohort_incl_loop_memory_kept_only": {
+      "survivorship_bias_warning": "Includes 32 kept-only git commits from loop-memory (0/1,082 non-kept loop-memory patches recoverable); kept yield is upward-biased vs the primary SHA-keyed full-outcome table.",
+      "n_total": 270,
+      "measured_total": 140,
+      "kept_total": 66,
+      "winning_total": 84,
+      "overall_yield_pct": 24.44,
+      "overall_wilson_95_ci_pct": [
+        19.7,
+        29.91
+      ],
+      "overall_winning_yield_pct": 31.11,
+      "unlabeled_breakdown": {
+        "total": 32,
+        "statement_missing": 12,
+        "no_rule_match": 20
+      },
+      "by_label": {
+        "bug_fix": {
+          "frequency": 32,
+          "share": 0.118519,
+          "share_pct": 11.85,
+          "measured": 8,
+          "kept": 1,
+          "keep_candidate": 2,
+          "winning": 3,
+          "yield_rate": 0.03125,
+          "yield_pct": 3.12,
+          "wilson_95_ci": [
+            0.005538,
+            0.157443
+          ],
+          "wilson_95_ci_pct": [
+            0.55,
+            15.74
+          ],
+          "winning_yield_rate": 0.09375,
+          "winning_yield_pct": 9.38,
+          "winning_wilson_95_ci_pct": [
+            3.24,
+            24.22
+          ],
+          "keep_rate_of_measured": 0.125,
+          "keep_share_pct": 1.52,
+          "yield_over_frequency": 0.1278,
+          "winning_yield_over_frequency": 0.3013,
+          "mean_effect_fraction": -0.012508,
+          "max_effect_fraction": 0.013293,
+          "edits_with_recycled_lines": 10
+        },
+        "external_dependency": {
+          "frequency": 0,
+          "share": 0.0,
+          "share_pct": 0.0,
+          "measured": 0,
+          "kept": 0,
+          "keep_candidate": 0,
+          "winning": 0,
+          "yield_rate": null,
+          "yield_pct": null,
+          "wilson_95_ci": null,
+          "wilson_95_ci_pct": null,
+          "winning_yield_rate": null,
+          "winning_yield_pct": null,
+          "winning_wilson_95_ci_pct": null,
+          "keep_rate_of_measured": null,
+          "keep_share_pct": 0.0,
+          "yield_over_frequency": null,
+          "winning_yield_over_frequency": null,
+          "mean_effect_fraction": null,
+          "max_effect_fraction": null,
+          "edits_with_recycled_lines": 0
+        },
+        "architectural_change": {
+          "frequency": 76,
+          "share": 0.281481,
+          "share_pct": 28.15,
+          "measured": 43,
+          "kept": 23,
+          "keep_candidate": 4,
+          "winning": 27,
+          "yield_rate": 0.302632,
+          "yield_pct": 30.26,
+          "wilson_95_ci": [
+            0.210913,
+            0.413342
+          ],
+          "wilson_95_ci_pct": [
+            21.09,
+            41.33
+          ],
+          "winning_yield_rate": 0.355263,
+          "winning_yield_pct": 35.53,
+          "winning_wilson_95_ci_pct": [
+            25.7,
+            46.74
+          ],
+          "keep_rate_of_measured": 0.534884,
+          "keep_share_pct": 34.85,
+          "yield_over_frequency": 1.238,
+          "winning_yield_over_frequency": 1.1419,
+          "mean_effect_fraction": 0.010278,
+          "max_effect_fraction": 0.139295,
+          "edits_with_recycled_lines": 19
+        },
+        "composition": {
+          "frequency": 30,
+          "share": 0.111111,
+          "share_pct": 11.11,
+          "measured": 15,
+          "kept": 7,
+          "keep_candidate": 4,
+          "winning": 11,
+          "yield_rate": 0.233333,
+          "yield_pct": 23.33,
+          "wilson_95_ci": [
+            0.117924,
+            0.409283
+          ],
+          "wilson_95_ci_pct": [
+            11.79,
+            40.93
+          ],
+          "winning_yield_rate": 0.366667,
+          "winning_yield_pct": 36.67,
+          "winning_wilson_95_ci_pct": [
+            21.87,
+            54.49
+          ],
+          "keep_rate_of_measured": 0.466667,
+          "keep_share_pct": 10.61,
+          "yield_over_frequency": 0.9545,
+          "winning_yield_over_frequency": 1.1786,
+          "mean_effect_fraction": 0.013065,
+          "max_effect_fraction": 0.043237,
+          "edits_with_recycled_lines": 14
+        },
+        "local_refinement": {
+          "frequency": 26,
+          "share": 0.096296,
+          "share_pct": 9.63,
+          "measured": 12,
+          "kept": 6,
+          "keep_candidate": 1,
+          "winning": 7,
+          "yield_rate": 0.230769,
+          "yield_pct": 23.08,
+          "wilson_95_ci": [
+            0.110338,
+            0.420516
+          ],
+          "wilson_95_ci_pct": [
+            11.03,
+            42.05
+          ],
+          "winning_yield_rate": 0.269231,
+          "winning_yield_pct": 26.92,
+          "winning_wilson_95_ci_pct": [
+            13.7,
+            46.08
+          ],
+          "keep_rate_of_measured": 0.5,
+          "keep_share_pct": 9.09,
+          "yield_over_frequency": 0.9441,
+          "winning_yield_over_frequency": 0.8654,
+          "mean_effect_fraction": 0.002854,
+          "max_effect_fraction": 0.045349,
+          "edits_with_recycled_lines": 13
+        },
+        "pruning": {
+          "frequency": 28,
+          "share": 0.103704,
+          "share_pct": 10.37,
+          "measured": 16,
+          "kept": 6,
+          "keep_candidate": 0,
+          "winning": 6,
+          "yield_rate": 0.214286,
+          "yield_pct": 21.43,
+          "wilson_95_ci": [
+            0.102125,
+            0.395386
+          ],
+          "wilson_95_ci_pct": [
+            10.21,
+            39.54
+          ],
+          "winning_yield_rate": 0.214286,
+          "winning_yield_pct": 21.43,
+          "winning_wilson_95_ci_pct": [
+            10.21,
+            39.54
+          ],
+          "keep_rate_of_measured": 0.375,
+          "keep_share_pct": 9.09,
+          "yield_over_frequency": 0.8766,
+          "winning_yield_over_frequency": 0.6888,
+          "mean_effect_fraction": -0.005659,
+          "max_effect_fraction": 0.02583,
+          "edits_with_recycled_lines": 11
+        },
+        "refactor": {
+          "frequency": 1,
+          "share": 0.003704,
+          "share_pct": 0.37,
+          "measured": 0,
+          "kept": 0,
+          "keep_candidate": 0,
+          "winning": 0,
+          "yield_rate": 0.0,
+          "yield_pct": 0.0,
+          "wilson_95_ci": [
+            0.0,
+            0.793451
+          ],
+          "wilson_95_ci_pct": [
+            0.0,
+            79.35
+          ],
+          "winning_yield_rate": 0.0,
+          "winning_yield_pct": 0.0,
+          "winning_wilson_95_ci_pct": [
+            0.0,
+            79.35
+          ],
+          "keep_rate_of_measured": null,
+          "keep_share_pct": 0.0,
+          "yield_over_frequency": 0.0,
+          "winning_yield_over_frequency": 0.0,
+          "mean_effect_fraction": null,
+          "max_effect_fraction": null,
+          "edits_with_recycled_lines": 0
+        },
+        "efficiency": {
+          "frequency": 33,
+          "share": 0.122222,
+          "share_pct": 12.22,
+          "measured": 28,
+          "kept": 15,
+          "keep_candidate": 4,
+          "winning": 19,
+          "yield_rate": 0.454545,
+          "yield_pct": 45.45,
+          "wilson_95_ci": [
+            0.298429,
+            0.620141
+          ],
+          "wilson_95_ci_pct": [
+            29.84,
+            62.01
+          ],
+          "winning_yield_rate": 0.575758,
+          "winning_yield_pct": 57.58,
+          "winning_wilson_95_ci_pct": [
+            40.81,
+            72.76
+          ],
+          "keep_rate_of_measured": 0.535714,
+          "keep_share_pct": 22.73,
+          "yield_over_frequency": 1.8595,
+          "winning_yield_over_frequency": 1.8506,
+          "mean_effect_fraction": 0.007036,
+          "max_effect_fraction": 0.121748,
+          "edits_with_recycled_lines": 7
+        },
+        "hyperparameter_tuning": {
+          "frequency": 12,
+          "share": 0.044444,
+          "share_pct": 4.44,
+          "measured": 5,
+          "kept": 3,
+          "keep_candidate": 1,
+          "winning": 4,
+          "yield_rate": 0.25,
+          "yield_pct": 25.0,
+          "wilson_95_ci": [
+            0.088942,
+            0.532305
+          ],
+          "wilson_95_ci_pct": [
+            8.89,
+            53.23
+          ],
+          "winning_yield_rate": 0.333333,
+          "winning_yield_pct": 33.33,
+          "winning_wilson_95_ci_pct": [
+            13.81,
+            60.94
+          ],
+          "keep_rate_of_measured": 0.6,
+          "keep_share_pct": 4.55,
+          "yield_over_frequency": 1.0227,
+          "winning_yield_over_frequency": 1.0714,
+          "mean_effect_fraction": 0.052196,
+          "max_effect_fraction": 0.233392,
+          "edits_with_recycled_lines": 6
+        },
+        "unlabeled": {
+          "frequency": 32,
+          "share": 0.118519,
+          "share_pct": 11.85,
+          "measured": 13,
+          "kept": 5,
+          "keep_candidate": 2,
+          "winning": 7,
+          "yield_rate": 0.15625,
+          "yield_pct": 15.62,
+          "wilson_95_ci": [
+            0.068644,
+            0.317541
+          ],
+          "wilson_95_ci_pct": [
+            6.86,
+            31.75
+          ],
+          "winning_yield_rate": 0.21875,
+          "winning_yield_pct": 21.88,
+          "winning_wilson_95_ci_pct": [
+            11.02,
+            38.76
+          ],
+          "keep_rate_of_measured": 0.384615,
+          "keep_share_pct": 7.58,
+          "yield_over_frequency": 0.6392,
+          "winning_yield_over_frequency": 0.7031,
+          "mean_effect_fraction": 0.008052,
+          "max_effect_fraction": 0.093208,
+          "edits_with_recycled_lines": 8
+        }
+      }
+    },
+    "full_bound_cohort_unique_patches_incl_loop_memory": {
+      "n_total": 231,
+      "measured_total": 139,
+      "kept_total": 66,
+      "winning_total": 84,
+      "overall_yield_pct": 28.57,
+      "overall_wilson_95_ci_pct": [
+        23.13,
+        34.71
+      ],
+      "overall_winning_yield_pct": 36.36,
+      "unlabeled_breakdown": {
+        "total": 21,
+        "statement_missing": 6,
+        "no_rule_match": 15
+      },
+      "by_label": {
+        "bug_fix": {
+          "frequency": 27,
+          "share": 0.116883,
+          "share_pct": 11.69,
+          "measured": 8,
+          "kept": 1,
+          "keep_candidate": 2,
+          "winning": 3,
+          "yield_rate": 0.037037,
+          "yield_pct": 3.7,
+          "wilson_95_ci": [
+            0.006568,
+            0.182835
+          ],
+          "wilson_95_ci_pct": [
+            0.66,
+            18.28
+          ],
+          "winning_yield_rate": 0.111111,
+          "winning_yield_pct": 11.11,
+          "winning_wilson_95_ci_pct": [
+            3.85,
+            28.06
+          ],
+          "keep_rate_of_measured": 0.125,
+          "keep_share_pct": 1.52,
+          "yield_over_frequency": 0.1296,
+          "winning_yield_over_frequency": 0.3056,
+          "mean_effect_fraction": -0.012508,
+          "max_effect_fraction": 0.013293,
+          "edits_with_recycled_lines": 8
+        },
+        "external_dependency": {
+          "frequency": 0,
+          "share": 0.0,
+          "share_pct": 0.0,
+          "measured": 0,
+          "kept": 0,
+          "keep_candidate": 0,
+          "winning": 0,
+          "yield_rate": null,
+          "yield_pct": null,
+          "wilson_95_ci": null,
+          "wilson_95_ci_pct": null,
+          "winning_yield_rate": null,
+          "winning_yield_pct": null,
+          "winning_wilson_95_ci_pct": null,
+          "keep_rate_of_measured": null,
+          "keep_share_pct": 0.0,
+          "yield_over_frequency": null,
+          "winning_yield_over_frequency": null,
+          "mean_effect_fraction": null,
+          "max_effect_fraction": null,
+          "edits_with_recycled_lines": 0
+        },
+        "architectural_change": {
+          "frequency": 65,
+          "share": 0.281385,
+          "share_pct": 28.14,
+          "measured": 43,
+          "kept": 23,
+          "keep_candidate": 4,
+          "winning": 27,
+          "yield_rate": 0.353846,
+          "yield_pct": 35.38,
+          "wilson_95_ci": [
+            0.248755,
+            0.475249
+          ],
+          "wilson_95_ci_pct": [
+            24.88,
+            47.52
+          ],
+          "winning_yield_rate": 0.415385,
+          "winning_yield_pct": 41.54,
+          "winning_wilson_95_ci_pct": [
+            30.36,
+            53.66
+          ],
+          "keep_rate_of_measured": 0.534884,
+          "keep_share_pct": 34.85,
+          "yield_over_frequency": 1.2385,
+          "winning_yield_over_frequency": 1.1423,
+          "mean_effect_fraction": 0.010278,
+          "max_effect_fraction": 0.139295,
+          "edits_with_recycled_lines": 18
+        },
+        "composition": {
+          "frequency": 27,
+          "share": 0.116883,
+          "share_pct": 11.69,
+          "measured": 14,
+          "kept": 7,
+          "keep_candidate": 4,
+          "winning": 11,
+          "yield_rate": 0.259259,
+          "yield_pct": 25.93,
+          "wilson_95_ci": [
+            0.131704,
+            0.446786
+          ],
+          "wilson_95_ci_pct": [
+            13.17,
+            44.68
+          ],
+          "winning_yield_rate": 0.407407,
+          "winning_yield_pct": 40.74,
+          "winning_wilson_95_ci_pct": [
+            24.51,
+            59.27
+          ],
+          "keep_rate_of_measured": 0.5,
+          "keep_share_pct": 10.61,
+          "yield_over_frequency": 0.9074,
+          "winning_yield_over_frequency": 1.1204,
+          "mean_effect_fraction": 0.014445,
+          "max_effect_fraction": 0.043237,
+          "edits_with_recycled_lines": 12
+        },
+        "local_refinement": {
+          "frequency": 25,
+          "share": 0.108225,
+          "share_pct": 10.82,
+          "measured": 12,
+          "kept": 6,
+          "keep_candidate": 1,
+          "winning": 7,
+          "yield_rate": 0.24,
+          "yield_pct": 24.0,
+          "wilson_95_ci": [
+            0.114963,
+            0.434297
+          ],
+          "wilson_95_ci_pct": [
+            11.5,
+            43.43
+          ],
+          "winning_yield_rate": 0.28,
+          "winning_yield_pct": 28.0,
+          "winning_wilson_95_ci_pct": [
+            14.28,
+            47.58
+          ],
+          "keep_rate_of_measured": 0.5,
+          "keep_share_pct": 9.09,
+          "yield_over_frequency": 0.84,
+          "winning_yield_over_frequency": 0.77,
+          "mean_effect_fraction": 0.002854,
+          "max_effect_fraction": 0.045349,
+          "edits_with_recycled_lines": 13
+        },
+        "pruning": {
+          "frequency": 23,
+          "share": 0.099567,
+          "share_pct": 9.96,
+          "measured": 16,
+          "kept": 6,
+          "keep_candidate": 0,
+          "winning": 6,
+          "yield_rate": 0.26087,
+          "yield_pct": 26.09,
+          "wilson_95_ci": [
+            0.125486,
+            0.4647
+          ],
+          "wilson_95_ci_pct": [
+            12.55,
+            46.47
+          ],
+          "winning_yield_rate": 0.26087,
+          "winning_yield_pct": 26.09,
+          "winning_wilson_95_ci_pct": [
+            12.55,
+            46.47
+          ],
+          "keep_rate_of_measured": 0.375,
+          "keep_share_pct": 9.09,
+          "yield_over_frequency": 0.913,
+          "winning_yield_over_frequency": 0.7174,
+          "mean_effect_fraction": -0.005659,
+          "max_effect_fraction": 0.02583,
+          "edits_with_recycled_lines": 10
+        },
+        "refactor": {
+          "frequency": 1,
+          "share": 0.004329,
+          "share_pct": 0.43,
+          "measured": 0,
+          "kept": 0,
+          "keep_candidate": 0,
+          "winning": 0,
+          "yield_rate": 0.0,
+          "yield_pct": 0.0,
+          "wilson_95_ci": [
+            0.0,
+            0.793451
+          ],
+          "wilson_95_ci_pct": [
+            0.0,
+            79.35
+          ],
+          "winning_yield_rate": 0.0,
+          "winning_yield_pct": 0.0,
+          "winning_wilson_95_ci_pct": [
+            0.0,
+            79.35
+          ],
+          "keep_rate_of_measured": null,
+          "keep_share_pct": 0.0,
+          "yield_over_frequency": 0.0,
+          "winning_yield_over_frequency": 0.0,
+          "mean_effect_fraction": null,
+          "max_effect_fraction": null,
+          "edits_with_recycled_lines": 0
+        },
+        "efficiency": {
+          "frequency": 33,
+          "share": 0.142857,
+          "share_pct": 14.29,
+          "measured": 28,
+          "kept": 15,
+          "keep_candidate": 4,
+          "winning": 19,
+          "yield_rate": 0.454545,
+          "yield_pct": 45.45,
+          "wilson_95_ci": [
+            0.298429,
+            0.620141
+          ],
+          "wilson_95_ci_pct": [
+            29.84,
+            62.01
+          ],
+          "winning_yield_rate": 0.575758,
+          "winning_yield_pct": 57.58,
+          "winning_wilson_95_ci_pct": [
+            40.81,
+            72.76
+          ],
+          "keep_rate_of_measured": 0.535714,
+          "keep_share_pct": 22.73,
+          "yield_over_frequency": 1.5909,
+          "winning_yield_over_frequency": 1.5833,
+          "mean_effect_fraction": 0.007036,
+          "max_effect_fraction": 0.121748,
+          "edits_with_recycled_lines": 7
+        },
+        "hyperparameter_tuning": {
+          "frequency": 9,
+          "share": 0.038961,
+          "share_pct": 3.9,
+          "measured": 5,
+          "kept": 3,
+          "keep_candidate": 1,
+          "winning": 4,
+          "yield_rate": 0.333333,
+          "yield_pct": 33.33,
+          "wilson_95_ci": [
+            0.120584,
+            0.645798
+          ],
+          "wilson_95_ci_pct": [
+            12.06,
+            64.58
+          ],
+          "winning_yield_rate": 0.444444,
+          "winning_yield_pct": 44.44,
+          "winning_wilson_95_ci_pct": [
+            18.88,
+            73.33
+          ],
+          "keep_rate_of_measured": 0.6,
+          "keep_share_pct": 4.55,
+          "yield_over_frequency": 1.1667,
+          "winning_yield_over_frequency": 1.2222,
+          "mean_effect_fraction": 0.052196,
+          "max_effect_fraction": 0.233392,
+          "edits_with_recycled_lines": 4
+        },
+        "unlabeled": {
+          "frequency": 21,
+          "share": 0.090909,
+          "share_pct": 9.09,
+          "measured": 13,
+          "kept": 5,
+          "keep_candidate": 2,
+          "winning": 7,
+          "yield_rate": 0.238095,
+          "yield_pct": 23.81,
+          "wilson_95_ci": [
+            0.10628,
+            0.450912
+          ],
+          "wilson_95_ci_pct": [
+            10.63,
+            45.09
+          ],
+          "winning_yield_rate": 0.333333,
+          "winning_yield_pct": 33.33,
+          "winning_wilson_95_ci_pct": [
+            17.19,
+            54.63
+          ],
+          "keep_rate_of_measured": 0.384615,
+          "keep_share_pct": 7.58,
+          "yield_over_frequency": 0.8333,
+          "winning_yield_over_frequency": 0.9167,
+          "mean_effect_fraction": 0.008052,
+          "max_effect_fraction": 0.093208,
+          "edits_with_recycled_lines": 5
+        }
+      }
+    },
+    "all_13_stores_proposal_statement_baseline": {
+      "n_total": 1897,
+      "measured_total": 987,
+      "kept_total": 70,
+      "winning_total": 88,
+      "overall_yield_pct": 3.69,
+      "overall_wilson_95_ci_pct": [
+        2.93,
+        4.64
+      ],
+      "overall_winning_yield_pct": 4.64,
+      "unlabeled_breakdown": {
+        "total": 149,
+        "statement_missing": 0,
+        "no_rule_match": 149
+      },
+      "by_label": {
+        "bug_fix": {
+          "frequency": 94,
+          "share": 0.049552,
+          "share_pct": 4.96,
+          "measured": 22,
+          "kept": 1,
+          "keep_candidate": 2,
+          "winning": 3,
+          "yield_rate": 0.010638,
+          "yield_pct": 1.06,
+          "wilson_95_ci": [
+            0.00188,
+            0.057823
+          ],
+          "wilson_95_ci_pct": [
+            0.19,
+            5.78
+          ],
+          "winning_yield_rate": 0.031915,
+          "winning_yield_pct": 3.19,
+          "winning_wilson_95_ci_pct": [
+            1.09,
+            8.97
+          ],
+          "keep_rate_of_measured": 0.045455,
+          "keep_share_pct": 1.43,
+          "yield_over_frequency": 0.2883,
+          "winning_yield_over_frequency": 0.688,
+          "mean_effect_fraction": -0.02731,
+          "max_effect_fraction": 0.013293,
+          "edits_with_recycled_lines": null
+        },
+        "external_dependency": {
+          "frequency": 31,
+          "share": 0.016342,
+          "share_pct": 1.63,
+          "measured": 16,
+          "kept": 0,
+          "keep_candidate": 0,
+          "winning": 0,
+          "yield_rate": 0.0,
+          "yield_pct": 0.0,
+          "wilson_95_ci": [
+            0.0,
+            0.110255
+          ],
+          "wilson_95_ci_pct": [
+            0.0,
+            11.03
+          ],
+          "winning_yield_rate": 0.0,
+          "winning_yield_pct": 0.0,
+          "winning_wilson_95_ci_pct": [
+            0.0,
+            11.03
+          ],
+          "keep_rate_of_measured": 0.0,
+          "keep_share_pct": 0.0,
+          "yield_over_frequency": 0.0,
+          "winning_yield_over_frequency": 0.0,
+          "mean_effect_fraction": -0.037051,
+          "max_effect_fraction": 0.004923,
+          "edits_with_recycled_lines": null
+        },
+        "architectural_change": {
+          "frequency": 671,
+          "share": 0.353716,
+          "share_pct": 35.37,
+          "measured": 360,
+          "kept": 23,
+          "keep_candidate": 4,
+          "winning": 27,
+          "yield_rate": 0.034277,
+          "yield_pct": 3.43,
+          "wilson_95_ci": [
+            0.022948,
+            0.050909
+          ],
+          "wilson_95_ci_pct": [
+            2.29,
+            5.09
+          ],
+          "winning_yield_rate": 0.040238,
+          "winning_yield_pct": 4.02,
+          "winning_wilson_95_ci_pct": [
+            2.78,
+            5.79
+          ],
+          "keep_rate_of_measured": 0.063889,
+          "keep_share_pct": 32.86,
+          "yield_over_frequency": 0.9289,
+          "winning_yield_over_frequency": 0.8674,
+          "mean_effect_fraction": -0.036758,
+          "max_effect_fraction": 0.139295,
+          "edits_with_recycled_lines": null
+        },
+        "composition": {
+          "frequency": 215,
+          "share": 0.113337,
+          "share_pct": 11.33,
+          "measured": 89,
+          "kept": 7,
+          "keep_candidate": 4,
+          "winning": 11,
+          "yield_rate": 0.032558,
+          "yield_pct": 3.26,
+          "wilson_95_ci": [
+            0.015859,
+            0.065668
+          ],
+          "wilson_95_ci_pct": [
+            1.59,
+            6.57
+          ],
+          "winning_yield_rate": 0.051163,
+          "winning_yield_pct": 5.12,
+          "winning_wilson_95_ci_pct": [
+            2.88,
+            8.93
+          ],
+          "keep_rate_of_measured": 0.078652,
+          "keep_share_pct": 10.0,
+          "yield_over_frequency": 0.8823,
+          "winning_yield_over_frequency": 1.1029,
+          "mean_effect_fraction": -0.043719,
+          "max_effect_fraction": 0.048019,
+          "edits_with_recycled_lines": null
+        },
+        "local_refinement": {
+          "frequency": 107,
+          "share": 0.056405,
+          "share_pct": 5.64,
+          "measured": 52,
+          "kept": 6,
+          "keep_candidate": 1,
+          "winning": 7,
+          "yield_rate": 0.056075,
+          "yield_pct": 5.61,
+          "wilson_95_ci": [
+            0.02595,
+            0.11697
+          ],
+          "wilson_95_ci_pct": [
+            2.6,
+            11.7
+          ],
+          "winning_yield_rate": 0.065421,
+          "winning_yield_pct": 6.54,
+          "winning_wilson_95_ci_pct": [
+            3.2,
+            12.89
+          ],
+          "keep_rate_of_measured": 0.115385,
+          "keep_share_pct": 8.57,
+          "yield_over_frequency": 1.5196,
+          "winning_yield_over_frequency": 1.4103,
+          "mean_effect_fraction": -0.012538,
+          "max_effect_fraction": 0.062934,
+          "edits_with_recycled_lines": null
+        },
+        "pruning": {
+          "frequency": 272,
+          "share": 0.143384,
+          "share_pct": 14.34,
+          "measured": 144,
+          "kept": 6,
+          "keep_candidate": 0,
+          "winning": 6,
+          "yield_rate": 0.022059,
+          "yield_pct": 2.21,
+          "wilson_95_ci": [
+            0.010148,
+            0.047282
+          ],
+          "wilson_95_ci_pct": [
+            1.01,
+            4.73
+          ],
+          "winning_yield_rate": 0.022059,
+          "winning_yield_pct": 2.21,
+          "winning_wilson_95_ci_pct": [
+            1.01,
+            4.73
+          ],
+          "keep_rate_of_measured": 0.041667,
+          "keep_share_pct": 8.57,
+          "yield_over_frequency": 0.5978,
+          "winning_yield_over_frequency": 0.4755,
+          "mean_effect_fraction": -0.043524,
+          "max_effect_fraction": 0.02583,
+          "edits_with_recycled_lines": null
+        },
+        "refactor": {
+          "frequency": 11,
+          "share": 0.005799,
+          "share_pct": 0.58,
+          "measured": 2,
+          "kept": 0,
+          "keep_candidate": 0,
+          "winning": 0,
+          "yield_rate": 0.0,
+          "yield_pct": 0.0,
+          "wilson_95_ci": [
+            0.0,
+            0.258833
+          ],
+          "wilson_95_ci_pct": [
+            0.0,
+            25.88
+          ],
+          "winning_yield_rate": 0.0,
+          "winning_yield_pct": 0.0,
+          "winning_wilson_95_ci_pct": [
+            0.0,
+            25.88
+          ],
+          "keep_rate_of_measured": 0.0,
+          "keep_share_pct": 0.0,
+          "yield_over_frequency": 0.0,
+          "winning_yield_over_frequency": 0.0,
+          "mean_effect_fraction": 0.00304,
+          "max_effect_fraction": 0.003413,
+          "edits_with_recycled_lines": null
+        },
+        "efficiency": {
+          "frequency": 220,
+          "share": 0.115973,
+          "share_pct": 11.6,
+          "measured": 131,
+          "kept": 15,
+          "keep_candidate": 4,
+          "winning": 19,
+          "yield_rate": 0.068182,
+          "yield_pct": 6.82,
+          "wilson_95_ci": [
+            0.041751,
+            0.109434
+          ],
+          "wilson_95_ci_pct": [
+            4.18,
+            10.94
+          ],
+          "winning_yield_rate": 0.086364,
+          "winning_yield_pct": 8.64,
+          "winning_wilson_95_ci_pct": [
+            5.6,
+            13.09
+          ],
+          "keep_rate_of_measured": 0.114504,
+          "keep_share_pct": 21.43,
+          "yield_over_frequency": 1.8477,
+          "winning_yield_over_frequency": 1.8617,
+          "mean_effect_fraction": -0.023276,
+          "max_effect_fraction": 0.121748,
+          "edits_with_recycled_lines": null
+        },
+        "hyperparameter_tuning": {
+          "frequency": 127,
+          "share": 0.066948,
+          "share_pct": 6.69,
+          "measured": 70,
+          "kept": 3,
+          "keep_candidate": 1,
+          "winning": 4,
+          "yield_rate": 0.023622,
+          "yield_pct": 2.36,
+          "wilson_95_ci": [
+            0.008066,
+            0.067151
+          ],
+          "wilson_95_ci_pct": [
+            0.81,
+            6.72
+          ],
+          "winning_yield_rate": 0.031496,
+          "winning_yield_pct": 3.15,
+          "winning_wilson_95_ci_pct": [
+            1.23,
+            7.82
+          ],
+          "keep_rate_of_measured": 0.042857,
+          "keep_share_pct": 4.29,
+          "yield_over_frequency": 0.6402,
+          "winning_yield_over_frequency": 0.679,
+          "mean_effect_fraction": -0.028267,
+          "max_effect_fraction": 0.233392,
+          "edits_with_recycled_lines": null
+        },
+        "unlabeled": {
+          "frequency": 149,
+          "share": 0.078545,
+          "share_pct": 7.85,
+          "measured": 101,
+          "kept": 9,
+          "keep_candidate": 2,
+          "winning": 11,
+          "yield_rate": 0.060403,
+          "yield_pct": 6.04,
+          "wilson_95_ci": [
+            0.0321,
+            0.110802
+          ],
+          "wilson_95_ci_pct": [
+            3.21,
+            11.08
+          ],
+          "winning_yield_rate": 0.073826,
+          "winning_yield_pct": 7.38,
+          "winning_wilson_95_ci_pct": [
+            4.17,
+            12.74
+          ],
+          "keep_rate_of_measured": 0.089109,
+          "keep_share_pct": 12.86,
+          "yield_over_frequency": 1.6369,
+          "winning_yield_over_frequency": 1.5914,
+          "mean_effect_fraction": -0.018166,
+          "max_effect_fraction": 0.161572,
+          "edits_with_recycled_lines": null
+        }
+      }
+    }
+  },
+  "diagnostic_takeaway": {
+    "line_level_cycling_material": false,
+    "line_level_cycling_summary": "Line-level cycling on real authored code diffs is low and far below the earlier proposal-level proxy (29.4% DS41 / 12.3% Q38FN / 3.8% loop-memory): pooled EvoReplay 1773db16 cycling is 4.5% across all 270 authoring-bound rows (4.48% across 231 unique patches). In the unbiased SHA-keyed cohort, 97.0% of recycled lines originate from rejected/non-kept prior attempts (and 48.7% are within-edit reindents/moves touching baseline lines across sibling retries), while committed-champion-only cycling is 0.11% on SHA-keyed campaigns (2.06% including loop-memory kept commits, mostly C++ loop/branch boilerplate). Line-level code oscillation is NOT a material failure mode on the champion lineage; repeated proposal-level retries were overwhelmingly filtered out before committing.",
+    "highest_yield_edit_types_unbiased": [
+      {
+        "label": "efficiency",
+        "frequency": 27,
+        "share_pct": 11.34,
+        "kept": 9,
+        "yield_pct": 33.33,
+        "yield_over_frequency": 2.3333,
+        "wilson_95_ci_pct": [
+          18.64,
+          52.18
+        ]
+      },
+      {
+        "label": "local_refinement",
+        "frequency": 26,
+        "share_pct": 10.92,
+        "kept": 6,
+        "yield_pct": 23.08,
+        "yield_over_frequency": 1.6154,
+        "wilson_95_ci_pct": [
+          11.03,
+          42.05
+        ]
+      },
+      {
+        "label": "architectural_change",
+        "frequency": 64,
+        "share_pct": 26.89,
+        "kept": 11,
+        "yield_pct": 17.19,
+        "yield_over_frequency": 1.2031,
+        "wilson_95_ci_pct": [
+          9.88,
+          28.21
+        ]
+      }
+    ],
+    "lowest_yield_edit_types_unbiased": [
+      {
+        "label": "refactor",
+        "frequency": 1,
+        "share_pct": 0.42,
+        "kept": 0,
+        "yield_pct": 0.0,
+        "yield_over_frequency": 0.0,
+        "wilson_95_ci_pct": [
+          0.0,
+          79.35
+        ]
+      },
+      {
+        "label": "bug_fix",
+        "frequency": 32,
+        "share_pct": 13.45,
+        "kept": 1,
+        "yield_pct": 3.12,
+        "yield_over_frequency": 0.2188,
+        "wilson_95_ci_pct": [
+          0.55,
+          15.74
+        ]
+      },
+      {
+        "label": "composition",
+        "frequency": 25,
+        "share_pct": 10.5,
+        "kept": 2,
+        "yield_pct": 8.0,
+        "yield_over_frequency": 0.56,
+        "wilson_95_ci_pct": [
+          2.22,
+          24.97
+        ]
+      }
+    ],
+    "taxonomy_summary": "On the unbiased SHA-keyed full-outcome code-line cohort (N=238 bound rows / 199 unique patches, 34 keeps, zero survivorship bias), `efficiency` delivers the highest yield relative to attempt share (33.33% kept yield, 2.3333x YoF, 48.15% kept+keep_candidate), followed by `local_refinement` (23.08% kept yield, 1.6154x YoF) and `architectural_change` (largest keep volume: 11/34 keeps, 17.19% yield, 1.2031x YoF). Lowest-yielding active classes are `bug_fix` (3.12% yield, 0.2188x YoF; first-match text proxy captures FA NaN-mask/correctness retries that failed gates), `composition` (8.0% kept yield, 0.56x YoF despite 24.0% keep_candidate screening), plus `external_dependency` (0/31 across all 1897 proposals).",
+    "survivorship_and_proxy_caveats": [
+      "loop-memory/experiments.db has 32/32 keeps bound via git champion_head commits but 1,082 post-authoring non-kept attempts unrecoverable because its 858 legacy patches lack SHA-256 bindings and overwrite repeat attempts; therefore the unbiased yield table uses the 7 SHA-keyed full-outcome stores (100% of candidate_diff_sha256 and 100% of code keeps/nulls/regressions/refusals bound), while the pooled 270-row table is reported separately with survivorship warning.",
+      "9-label edit taxonomy uses deterministic ordered first-match rules over proposal statements (`lineage_edit_diagnostics.classify`), not LLM/human per-diff labeling; `unlabeled` is reported explicitly without forced assignment."
+    ]
+  },
+  "stores": [
+    {
+      "store": "campaigns/ak-27b-gpu-verify-20261004/store/experiments.db",
+      "db_sha256": "aa0e5f5a9d7ddb869a9cb8660db15f9cdfa138b67bdd0533f9c1b7ff3d3cfe70",
+      "store_class": "sha_keyed_full_outcome",
+      "disk_patches": {
+        "sha_keyed_patch_files": 10,
+        "unkeyed_overwritable_patch_files": 0
+      },
+      "coverage": {
+        "total_db_rows": 13,
+        "total_authoring_attempts": 12,
+        "authoring_bound_code_rows": 6,
+        "authoring_bound_unique_patches": 6,
+        "missing_patch_count": 2,
+        "missing_patch_unkeyed_historical": 0,
+        "missing_patch_sha_store_unretained": 2,
+        "authoring_failed_no_diff": 4,
+        "runtime_config_arms_non_code": 0,
+        "bundled_serving_gates_non_authoring": 0,
+        "pre_authoring_or_infra": 1,
+        "bound_share_of_authoring_attempts_pct": 50.0,
+        "candidate_diff_sha256_total": 5,
+        "candidate_diff_sha256_bound": 5,
+        "kept_commit_vs_patch_checked": 0,
+        "kept_commit_vs_patch_exact_matches": 0
+      },
+      "binding_sources": {
+        "candidate_diff_sha256": 5,
+        "retained_patch": 1
+      },
+      "bound_statuses": {
+        "gate_refused": 5,
+        "patch_rejected": 1
+      },
+      "missing_or_failed_statuses": {
+        "authoring_failed": 4,
+        "hypothesis_retired": 2
+      },
+      "proposal_level_cycling_baseline": {
+        "proposals": 13,
+        "recycled": 0,
+        "cycling_rate": 0.0,
+        "cycling_rate_pct": 0.0
+      },
+      "line_level_cycling": {
+        "all_bound_rows": {
+          "edit_count": 6,
+          "added_lines": 31,
+          "removed_lines": 6,
+          "recycled_added_lines": 0,
+          "cycling_rate": 0.0,
+          "cycling_rate_pct": 0.0,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": 0.0,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "unique_patches_dedup": {
+          "edit_count": 6,
+          "added_lines": 31,
+          "removed_lines": 6,
+          "recycled_added_lines": 0,
+          "cycling_rate": 0.0,
+          "cycling_rate_pct": 0.0,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": 0.0,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "unique_patches_collapse_numbers": {
+          "edit_count": 6,
+          "added_lines": 31,
+          "removed_lines": 6,
+          "recycled_added_lines": 0,
+          "cycling_rate": 0.0,
+          "cycling_rate_pct": 0.0,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": 0.0,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "committed_champion_kept_only": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        }
+      }
+    },
+    {
+      "store": "campaigns/ak-ds41-cpu-decode-20260923/store/experiments.db",
+      "db_sha256": "b7a409a698255cd7fe83dbf5c774cc958dc239efb69e4d67df02026be99cbc01",
+      "store_class": "sha_keyed_full_outcome",
+      "disk_patches": {
+        "sha_keyed_patch_files": 226,
+        "unkeyed_overwritable_patch_files": 0
+      },
+      "coverage": {
+        "total_db_rows": 385,
+        "total_authoring_attempts": 175,
+        "authoring_bound_code_rows": 127,
+        "authoring_bound_unique_patches": 99,
+        "missing_patch_count": 38,
+        "missing_patch_unkeyed_historical": 0,
+        "missing_patch_sha_store_unretained": 38,
+        "authoring_failed_no_diff": 10,
+        "runtime_config_arms_non_code": 4,
+        "bundled_serving_gates_non_authoring": 3,
+        "pre_authoring_or_infra": 203,
+        "bound_share_of_authoring_attempts_pct": 72.57,
+        "candidate_diff_sha256_total": 78,
+        "candidate_diff_sha256_bound": 78,
+        "kept_commit_vs_patch_checked": 21,
+        "kept_commit_vs_patch_exact_matches": 21
+      },
+      "binding_sources": {
+        "author_panel_winner": 11,
+        "candidate_diff_sha256": 57,
+        "checkpoint_patch": 8,
+        "git_commit:champion_head": 21,
+        "retained_patch": 30
+      },
+      "bound_statuses": {
+        "gate_refused": 21,
+        "hypothesis_retired": 1,
+        "integrity_refused": 1,
+        "keep_candidate": 5,
+        "kept": 21,
+        "lane_error": 3,
+        "measured_null": 21,
+        "measurement_invalid": 1,
+        "patch_rejected": 30,
+        "patch_rounds_exhausted": 5,
+        "planner_transient": 6,
+        "regression": 8,
+        "resume_rejected": 1,
+        "scope_blocked": 2,
+        "stopped_mid_formation": 1
+      },
+      "missing_or_failed_statuses": {
+        "abstained": 2,
+        "authoring_failed": 10,
+        "hypothesis_retired": 6,
+        "measurement_invalid": 1,
+        "patch_rounds_exhausted": 8,
+        "planner_transient": 3,
+        "refused_duplicate": 1,
+        "scope_blocked": 5,
+        "stopped_mid_formation": 2,
+        "superseded": 10
+      },
+      "proposal_level_cycling_baseline": {
+        "proposals": 228,
+        "recycled": 67,
+        "cycling_rate": 0.29386,
+        "cycling_rate_pct": 29.39
+      },
+      "line_level_cycling": {
+        "all_bound_rows": {
+          "edit_count": 127,
+          "added_lines": 3536,
+          "removed_lines": 896,
+          "recycled_added_lines": 231,
+          "cycling_rate": 0.065328,
+          "cycling_rate_pct": 6.53,
+          "edits_with_recycled_lines": 50,
+          "edits_with_recycled_lines_pct": 39.37,
+          "decomposition": {
+            "from_kept_removal": 9,
+            "from_non_kept_removal": 222,
+            "within_edit_move_or_reindent": 109,
+            "pure_readdition": 122,
+            "same_mechanism": 36,
+            "cross_mechanism": 195
+          },
+          "sample_events": [
+            {
+              "line_sha256": "d03fbb2337b935cc",
+              "line_preview": "make_q4_scales(deq.x[i].scales, utmp);",
+              "removed_iteration": 1,
+              "removed_by": "008a36d48c8e",
+              "removed_status": "patch_rejected",
+              "added_iteration": 2,
+              "added_by": "84b17b07da37",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "d03fbb2337b935cc",
+              "line_preview": "make_q4_scales(deq.x[i].scales, utmp);",
+              "removed_iteration": 1,
+              "removed_by": "008a36d48c8e",
+              "removed_status": "patch_rejected",
+              "added_iteration": 4,
+              "added_by": "eed08b5f60ab",
+              "added_status": "planner_transient",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "d03fbb2337b935cc",
+              "line_preview": "make_q4_scales(deq.x[i].scales, utmp);",
+              "removed_iteration": 1,
+              "removed_by": "008a36d48c8e",
+              "removed_status": "patch_rejected",
+              "added_iteration": 5,
+              "added_by": "c1ebe3623801",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "d03fbb2337b935cc",
+              "line_preview": "make_q4_scales(deq.x[i].scales, utmp);",
+              "removed_iteration": 1,
+              "removed_by": "008a36d48c8e",
+              "removed_status": "patch_rejected",
+              "added_iteration": 6,
+              "added_by": "c38ccea21d1f",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "cd31727502550a74",
+              "line_preview": "#else",
+              "removed_iteration": 15,
+              "removed_by": "378eee9bcbdb",
+              "removed_status": "planner_transient",
+              "added_iteration": 16,
+              "added_by": "fe068730fc4c",
+              "added_status": "planner_transient",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "1e258076b154c8a5",
+              "line_preview": "#endif",
+              "removed_iteration": 15,
+              "removed_by": "378eee9bcbdb",
+              "removed_status": "planner_transient",
+              "added_iteration": 16,
+              "added_by": "fe068730fc4c",
+              "added_status": "planner_transient",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "cd31727502550a74",
+              "line_preview": "#else",
+              "removed_iteration": 16,
+              "removed_by": "fe068730fc4c",
+              "removed_status": "planner_transient",
+              "added_iteration": 17,
+              "added_by": "deb3b92d033d",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "1e258076b154c8a5",
+              "line_preview": "#endif",
+              "removed_iteration": 16,
+              "removed_by": "fe068730fc4c",
+              "removed_status": "planner_transient",
+              "added_iteration": 17,
+              "added_by": "deb3b92d033d",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            }
+          ]
+        },
+        "unique_patches_dedup": {
+          "edit_count": 99,
+          "added_lines": 2996,
+          "removed_lines": 777,
+          "recycled_added_lines": 206,
+          "cycling_rate": 0.068758,
+          "cycling_rate_pct": 6.88,
+          "edits_with_recycled_lines": 43,
+          "edits_with_recycled_lines_pct": 43.43,
+          "decomposition": {
+            "from_kept_removal": 9,
+            "from_non_kept_removal": 197,
+            "within_edit_move_or_reindent": 93,
+            "pure_readdition": 113,
+            "same_mechanism": 36,
+            "cross_mechanism": 170
+          },
+          "sample_events": [
+            {
+              "line_sha256": "d03fbb2337b935cc",
+              "line_preview": "make_q4_scales(deq.x[i].scales, utmp);",
+              "removed_iteration": 1,
+              "removed_by": "008a36d48c8e",
+              "removed_status": "patch_rejected",
+              "added_iteration": 2,
+              "added_by": "84b17b07da37",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "d03fbb2337b935cc",
+              "line_preview": "make_q4_scales(deq.x[i].scales, utmp);",
+              "removed_iteration": 1,
+              "removed_by": "008a36d48c8e",
+              "removed_status": "patch_rejected",
+              "added_iteration": 4,
+              "added_by": "eed08b5f60ab",
+              "added_status": "planner_transient",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "d03fbb2337b935cc",
+              "line_preview": "make_q4_scales(deq.x[i].scales, utmp);",
+              "removed_iteration": 1,
+              "removed_by": "008a36d48c8e",
+              "removed_status": "patch_rejected",
+              "added_iteration": 5,
+              "added_by": "c1ebe3623801",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "d03fbb2337b935cc",
+              "line_preview": "make_q4_scales(deq.x[i].scales, utmp);",
+              "removed_iteration": 1,
+              "removed_by": "008a36d48c8e",
+              "removed_status": "patch_rejected",
+              "added_iteration": 6,
+              "added_by": "c38ccea21d1f",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "cd31727502550a74",
+              "line_preview": "#else",
+              "removed_iteration": 11,
+              "removed_by": "378eee9bcbdb",
+              "removed_status": "patch_rejected",
+              "added_iteration": 12,
+              "added_by": "4adacb3e69e3",
+              "added_status": "hypothesis_retired",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "1e258076b154c8a5",
+              "line_preview": "#endif",
+              "removed_iteration": 11,
+              "removed_by": "378eee9bcbdb",
+              "removed_status": "patch_rejected",
+              "added_iteration": 12,
+              "added_by": "4adacb3e69e3",
+              "added_status": "hypothesis_retired",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "cd31727502550a74",
+              "line_preview": "#else",
+              "removed_iteration": 12,
+              "removed_by": "4adacb3e69e3",
+              "removed_status": "hypothesis_retired",
+              "added_iteration": 20,
+              "added_by": "42b274e1f825",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "1e258076b154c8a5",
+              "line_preview": "#endif",
+              "removed_iteration": 12,
+              "removed_by": "4adacb3e69e3",
+              "removed_status": "hypothesis_retired",
+              "added_iteration": 20,
+              "added_by": "42b274e1f825",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            }
+          ]
+        },
+        "unique_patches_collapse_numbers": {
+          "edit_count": 99,
+          "added_lines": 2996,
+          "removed_lines": 777,
+          "recycled_added_lines": 193,
+          "cycling_rate": 0.064419,
+          "cycling_rate_pct": 6.44,
+          "edits_with_recycled_lines": 43,
+          "edits_with_recycled_lines_pct": 43.43,
+          "decomposition": {
+            "from_kept_removal": 19,
+            "from_non_kept_removal": 174,
+            "within_edit_move_or_reindent": 91,
+            "pure_readdition": 102,
+            "same_mechanism": 36,
+            "cross_mechanism": 157
+          },
+          "sample_events": [
+            {
+              "line_sha256": "2d1738192e2f8a1d",
+              "line_preview": "make_q#_scales(deq.x[i].scales, utmp);",
+              "removed_iteration": 1,
+              "removed_by": "008a36d48c8e",
+              "removed_status": "patch_rejected",
+              "added_iteration": 2,
+              "added_by": "84b17b07da37",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "2d1738192e2f8a1d",
+              "line_preview": "make_q#_scales(deq.x[i].scales, utmp);",
+              "removed_iteration": 1,
+              "removed_by": "008a36d48c8e",
+              "removed_status": "patch_rejected",
+              "added_iteration": 4,
+              "added_by": "eed08b5f60ab",
+              "added_status": "planner_transient",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "2d1738192e2f8a1d",
+              "line_preview": "make_q#_scales(deq.x[i].scales, utmp);",
+              "removed_iteration": 1,
+              "removed_by": "008a36d48c8e",
+              "removed_status": "patch_rejected",
+              "added_iteration": 5,
+              "added_by": "c1ebe3623801",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "2d1738192e2f8a1d",
+              "line_preview": "make_q#_scales(deq.x[i].scales, utmp);",
+              "removed_iteration": 1,
+              "removed_by": "008a36d48c8e",
+              "removed_status": "patch_rejected",
+              "added_iteration": 6,
+              "added_by": "c38ccea21d1f",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "cd31727502550a74",
+              "line_preview": "#else",
+              "removed_iteration": 11,
+              "removed_by": "378eee9bcbdb",
+              "removed_status": "patch_rejected",
+              "added_iteration": 12,
+              "added_by": "4adacb3e69e3",
+              "added_status": "hypothesis_retired",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "1e258076b154c8a5",
+              "line_preview": "#endif",
+              "removed_iteration": 11,
+              "removed_by": "378eee9bcbdb",
+              "removed_status": "patch_rejected",
+              "added_iteration": 12,
+              "added_by": "4adacb3e69e3",
+              "added_status": "hypothesis_retired",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "cd31727502550a74",
+              "line_preview": "#else",
+              "removed_iteration": 12,
+              "removed_by": "4adacb3e69e3",
+              "removed_status": "hypothesis_retired",
+              "added_iteration": 20,
+              "added_by": "42b274e1f825",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "1e258076b154c8a5",
+              "line_preview": "#endif",
+              "removed_iteration": 12,
+              "removed_by": "4adacb3e69e3",
+              "removed_status": "hypothesis_retired",
+              "added_iteration": 20,
+              "added_by": "42b274e1f825",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            }
+          ]
+        },
+        "committed_champion_kept_only": {
+          "edit_count": 21,
+          "added_lines": 763,
+          "removed_lines": 231,
+          "recycled_added_lines": 1,
+          "cycling_rate": 0.001311,
+          "cycling_rate_pct": 0.13,
+          "edits_with_recycled_lines": 1,
+          "edits_with_recycled_lines_pct": 4.76,
+          "decomposition": {
+            "from_kept_removal": 1,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 1,
+            "same_mechanism": 0,
+            "cross_mechanism": 1
+          },
+          "sample_events": [
+            {
+              "line_sha256": "b6428b4601c919a2",
+              "line_preview": "for (int64_t i00 = 0; i00 < ne00; i00++) {",
+              "removed_iteration": 89,
+              "removed_by": "8d203d5d6824",
+              "removed_status": "kept",
+              "added_iteration": 92,
+              "added_by": "9902c4f3b49f",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "store": "campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/experiments.db",
+      "db_sha256": "7a2bf2ecc51cb97af3491155e621e02c40e28bd0ea73785c8016f2e33e93aded",
+      "store_class": "sha_keyed_full_outcome",
+      "disk_patches": {
+        "sha_keyed_patch_files": 38,
+        "unkeyed_overwritable_patch_files": 0
+      },
+      "coverage": {
+        "total_db_rows": 444,
+        "total_authoring_attempts": 27,
+        "authoring_bound_code_rows": 22,
+        "authoring_bound_unique_patches": 22,
+        "missing_patch_count": 4,
+        "missing_patch_unkeyed_historical": 0,
+        "missing_patch_sha_store_unretained": 4,
+        "authoring_failed_no_diff": 1,
+        "runtime_config_arms_non_code": 4,
+        "bundled_serving_gates_non_authoring": 0,
+        "pre_authoring_or_infra": 413,
+        "bound_share_of_authoring_attempts_pct": 81.48,
+        "candidate_diff_sha256_total": 20,
+        "candidate_diff_sha256_bound": 20,
+        "kept_commit_vs_patch_checked": 4,
+        "kept_commit_vs_patch_exact_matches": 4
+      },
+      "binding_sources": {
+        "candidate_diff_sha256": 16,
+        "git_commit:champion_head": 4,
+        "retained_patch": 2
+      },
+      "bound_statuses": {
+        "gate_refused": 4,
+        "keep_candidate": 4,
+        "kept": 4,
+        "measured_null": 7,
+        "patch_rejected": 2,
+        "regression": 1
+      },
+      "missing_or_failed_statuses": {
+        "authoring_failed": 1,
+        "integrity_refused": 2,
+        "scope_blocked": 2
+      },
+      "proposal_level_cycling_baseline": {
+        "proposals": 44,
+        "recycled": 2,
+        "cycling_rate": 0.045455,
+        "cycling_rate_pct": 4.55
+      },
+      "line_level_cycling": {
+        "all_bound_rows": {
+          "edit_count": 22,
+          "added_lines": 1117,
+          "removed_lines": 35,
+          "recycled_added_lines": 2,
+          "cycling_rate": 0.001791,
+          "cycling_rate_pct": 0.18,
+          "edits_with_recycled_lines": 2,
+          "edits_with_recycled_lines_pct": 9.09,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 2,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 2,
+            "same_mechanism": 0,
+            "cross_mechanism": 2
+          },
+          "sample_events": [
+            {
+              "line_sha256": "1e258076b154c8a5",
+              "line_preview": "#endif",
+              "removed_iteration": 7,
+              "removed_by": "2a1e5e3267bc",
+              "removed_status": "measured_null",
+              "added_iteration": 15,
+              "added_by": "871033b0d53d",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "1e258076b154c8a5",
+              "line_preview": "#endif",
+              "removed_iteration": 7,
+              "removed_by": "2a1e5e3267bc",
+              "removed_status": "measured_null",
+              "added_iteration": 16,
+              "added_by": "b7bf32f8a5da",
+              "added_status": "gate_refused",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            }
+          ]
+        },
+        "unique_patches_dedup": {
+          "edit_count": 22,
+          "added_lines": 1117,
+          "removed_lines": 35,
+          "recycled_added_lines": 2,
+          "cycling_rate": 0.001791,
+          "cycling_rate_pct": 0.18,
+          "edits_with_recycled_lines": 2,
+          "edits_with_recycled_lines_pct": 9.09,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 2,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 2,
+            "same_mechanism": 0,
+            "cross_mechanism": 2
+          },
+          "sample_events": [
+            {
+              "line_sha256": "1e258076b154c8a5",
+              "line_preview": "#endif",
+              "removed_iteration": 7,
+              "removed_by": "2a1e5e3267bc",
+              "removed_status": "measured_null",
+              "added_iteration": 15,
+              "added_by": "871033b0d53d",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "1e258076b154c8a5",
+              "line_preview": "#endif",
+              "removed_iteration": 7,
+              "removed_by": "2a1e5e3267bc",
+              "removed_status": "measured_null",
+              "added_iteration": 16,
+              "added_by": "b7bf32f8a5da",
+              "added_status": "gate_refused",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            }
+          ]
+        },
+        "unique_patches_collapse_numbers": {
+          "edit_count": 22,
+          "added_lines": 1117,
+          "removed_lines": 35,
+          "recycled_added_lines": 2,
+          "cycling_rate": 0.001791,
+          "cycling_rate_pct": 0.18,
+          "edits_with_recycled_lines": 2,
+          "edits_with_recycled_lines_pct": 9.09,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 2,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 2,
+            "same_mechanism": 0,
+            "cross_mechanism": 2
+          },
+          "sample_events": [
+            {
+              "line_sha256": "1e258076b154c8a5",
+              "line_preview": "#endif",
+              "removed_iteration": 7,
+              "removed_by": "2a1e5e3267bc",
+              "removed_status": "measured_null",
+              "added_iteration": 15,
+              "added_by": "871033b0d53d",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "1e258076b154c8a5",
+              "line_preview": "#endif",
+              "removed_iteration": 7,
+              "removed_by": "2a1e5e3267bc",
+              "removed_status": "measured_null",
+              "added_iteration": 16,
+              "added_by": "b7bf32f8a5da",
+              "added_status": "gate_refused",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            }
+          ]
+        },
+        "committed_champion_kept_only": {
+          "edit_count": 4,
+          "added_lines": 45,
+          "removed_lines": 4,
+          "recycled_added_lines": 0,
+          "cycling_rate": 0.0,
+          "cycling_rate_pct": 0.0,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": 0.0,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        }
+      }
+    },
+    {
+      "store": "campaigns/ak-ds41-cpu-decode-20260923/store-run9d-cor-5a60152ae/experiments.db",
+      "db_sha256": "b31369b08e1d6d6d5856408965dfccb6cdcd654c06dc70cd6a5c9f80afbab834",
+      "store_class": "sha_keyed_full_outcome",
+      "disk_patches": {
+        "sha_keyed_patch_files": 2,
+        "unkeyed_overwritable_patch_files": 0
+      },
+      "coverage": {
+        "total_db_rows": 5,
+        "total_authoring_attempts": 3,
+        "authoring_bound_code_rows": 3,
+        "authoring_bound_unique_patches": 1,
+        "missing_patch_count": 0,
+        "missing_patch_unkeyed_historical": 0,
+        "missing_patch_sha_store_unretained": 0,
+        "authoring_failed_no_diff": 0,
+        "runtime_config_arms_non_code": 0,
+        "bundled_serving_gates_non_authoring": 0,
+        "pre_authoring_or_infra": 2,
+        "bound_share_of_authoring_attempts_pct": 100.0,
+        "candidate_diff_sha256_total": 2,
+        "candidate_diff_sha256_bound": 2,
+        "kept_commit_vs_patch_checked": 0,
+        "kept_commit_vs_patch_exact_matches": 0
+      },
+      "binding_sources": {
+        "candidate_diff_sha256": 2,
+        "retained_patch": 1
+      },
+      "bound_statuses": {
+        "gate_refused": 1,
+        "lane_error": 1,
+        "stopped_mid_formation": 1
+      },
+      "missing_or_failed_statuses": {},
+      "proposal_level_cycling_baseline": {
+        "proposals": 2,
+        "recycled": 0,
+        "cycling_rate": 0.0,
+        "cycling_rate_pct": 0.0
+      },
+      "line_level_cycling": {
+        "all_bound_rows": {
+          "edit_count": 3,
+          "added_lines": 48,
+          "removed_lines": 30,
+          "recycled_added_lines": 14,
+          "cycling_rate": 0.291667,
+          "cycling_rate_pct": 29.17,
+          "edits_with_recycled_lines": 2,
+          "edits_with_recycled_lines_pct": 66.67,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 14,
+            "within_edit_move_or_reindent": 14,
+            "pure_readdition": 0,
+            "same_mechanism": 7,
+            "cross_mechanism": 7
+          },
+          "sample_events": [
+            {
+              "line_sha256": "65d1ec26c276c2c0",
+              "line_preview": "auto d4_1 = _mm_cvtepu16_epi32(_mm_loadl_epi64((const __m128i *)(q8.y[iy][2*i+0].d)));",
+              "removed_iteration": 0,
+              "removed_by": "22d950a41493",
+              "removed_status": "stopped_mid_formation",
+              "added_iteration": 1,
+              "added_by": "eab36f3e99d6",
+              "added_status": "gate_refused",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "306b23426c135634",
+              "line_preview": "auto d4_2 = _mm_cvtepu16_epi32(_mm_loadl_epi64((const __m128i *)(q8.y[iy][2*i+1].d)));",
+              "removed_iteration": 0,
+              "removed_by": "22d950a41493",
+              "removed_status": "stopped_mid_formation",
+              "added_iteration": 1,
+              "added_by": "eab36f3e99d6",
+              "added_status": "gate_refused",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "da0f606f2761a01c",
+              "line_preview": "auto dy = _mm256_castsi256_ps(_mm256_slli_epi32(MM256_SET_M128I(d4_2, d4_1), 16));",
+              "removed_iteration": 0,
+              "removed_by": "22d950a41493",
+              "removed_status": "stopped_mid_formation",
+              "added_iteration": 1,
+              "added_by": "eab36f3e99d6",
+              "added_status": "gate_refused",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "8f56617841f4daee",
+              "line_preview": "auto m4_1 = _mm_cvtepi16_epi32(_mm_loadl_epi64((const __m128i *)(q8.y[iy][2*i+0].d+4)));",
+              "removed_iteration": 0,
+              "removed_by": "22d950a41493",
+              "removed_status": "stopped_mid_formation",
+              "added_iteration": 1,
+              "added_by": "eab36f3e99d6",
+              "added_status": "gate_refused",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "bf46be4bdd8c4bee",
+              "line_preview": "auto m4_2 = _mm_cvtepi16_epi32(_mm_loadl_epi64((const __m128i *)(q8.y[iy][2*i+1].d+4)));",
+              "removed_iteration": 0,
+              "removed_by": "22d950a41493",
+              "removed_status": "stopped_mid_formation",
+              "added_iteration": 1,
+              "added_by": "eab36f3e99d6",
+              "added_status": "gate_refused",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "884b7f1eb57269da",
+              "line_preview": "auto myi  = MM256_SET_M128I(m4_2, m4_1);",
+              "removed_iteration": 0,
+              "removed_by": "22d950a41493",
+              "removed_status": "stopped_mid_formation",
+              "added_iteration": 1,
+              "added_by": "eab36f3e99d6",
+              "added_status": "gate_refused",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "c440e8def5a647a0",
+              "line_preview": "auto my   = _mm256_mul_ps(dy, _mm256_cvtepi32_ps(myi));",
+              "removed_iteration": 0,
+              "removed_by": "22d950a41493",
+              "removed_status": "stopped_mid_formation",
+              "added_iteration": 1,
+              "added_by": "eab36f3e99d6",
+              "added_status": "gate_refused",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "65d1ec26c276c2c0",
+              "line_preview": "auto d4_1 = _mm_cvtepu16_epi32(_mm_loadl_epi64((const __m128i *)(q8.y[iy][2*i+0].d)));",
+              "removed_iteration": 1,
+              "removed_by": "eab36f3e99d6",
+              "removed_status": "gate_refused",
+              "added_iteration": 2,
+              "added_by": "7cbc07e10db0",
+              "added_status": "lane_error",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            }
+          ]
+        },
+        "unique_patches_dedup": {
+          "edit_count": 1,
+          "added_lines": 16,
+          "removed_lines": 10,
+          "recycled_added_lines": 0,
+          "cycling_rate": 0.0,
+          "cycling_rate_pct": 0.0,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": 0.0,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "unique_patches_collapse_numbers": {
+          "edit_count": 1,
+          "added_lines": 16,
+          "removed_lines": 10,
+          "recycled_added_lines": 0,
+          "cycling_rate": 0.0,
+          "cycling_rate_pct": 0.0,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": 0.0,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "committed_champion_kept_only": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        }
+      }
+    },
+    {
+      "store": "campaigns/ak-q38fn-cpu-decode-20261003/store/experiments.db",
+      "db_sha256": "127f6be15ba4fd038d9b40bdb3dc7bc87a01724beae88a56891e9e951a6fbf50",
+      "store_class": "empty_or_non_code",
+      "disk_patches": {
+        "sha_keyed_patch_files": 0,
+        "unkeyed_overwritable_patch_files": 0
+      },
+      "coverage": {
+        "total_db_rows": 0,
+        "total_authoring_attempts": 0,
+        "authoring_bound_code_rows": 0,
+        "authoring_bound_unique_patches": 0,
+        "missing_patch_count": 0,
+        "missing_patch_unkeyed_historical": 0,
+        "missing_patch_sha_store_unretained": 0,
+        "authoring_failed_no_diff": 0,
+        "runtime_config_arms_non_code": 0,
+        "bundled_serving_gates_non_authoring": 0,
+        "pre_authoring_or_infra": 0,
+        "bound_share_of_authoring_attempts_pct": null,
+        "candidate_diff_sha256_total": 0,
+        "candidate_diff_sha256_bound": 0,
+        "kept_commit_vs_patch_checked": 0,
+        "kept_commit_vs_patch_exact_matches": 0
+      },
+      "binding_sources": {},
+      "bound_statuses": {},
+      "missing_or_failed_statuses": {},
+      "proposal_level_cycling_baseline": {
+        "proposals": 0,
+        "recycled": 0,
+        "cycling_rate": null,
+        "cycling_rate_pct": null
+      },
+      "line_level_cycling": {
+        "all_bound_rows": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "unique_patches_dedup": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "unique_patches_collapse_numbers": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "committed_champion_kept_only": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        }
+      }
+    },
+    {
+      "store": "campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/experiments.db",
+      "db_sha256": "aea4cf3e9332c3c134295fd2614e13e59b2b9773e101978f900b5e08cb2fc998",
+      "store_class": "sha_keyed_full_outcome",
+      "disk_patches": {
+        "sha_keyed_patch_files": 114,
+        "unkeyed_overwritable_patch_files": 0
+      },
+      "coverage": {
+        "total_db_rows": 337,
+        "total_authoring_attempts": 96,
+        "authoring_bound_code_rows": 74,
+        "authoring_bound_unique_patches": 69,
+        "missing_patch_count": 19,
+        "missing_patch_unkeyed_historical": 0,
+        "missing_patch_sha_store_unretained": 19,
+        "authoring_failed_no_diff": 3,
+        "runtime_config_arms_non_code": 7,
+        "bundled_serving_gates_non_authoring": 1,
+        "pre_authoring_or_infra": 233,
+        "bound_share_of_authoring_attempts_pct": 77.08,
+        "candidate_diff_sha256_total": 61,
+        "candidate_diff_sha256_bound": 61,
+        "kept_commit_vs_patch_checked": 9,
+        "kept_commit_vs_patch_exact_matches": 9
+      },
+      "binding_sources": {
+        "candidate_diff_sha256": 52,
+        "git_commit:champion_head": 9,
+        "retained_patch": 13
+      },
+      "bound_statuses": {
+        "gate_refused": 17,
+        "keep_candidate": 9,
+        "kept": 9,
+        "lane_error": 2,
+        "measured_null": 18,
+        "patch_rejected": 13,
+        "regression": 1,
+        "resume_rejected": 4,
+        "run_aborted": 1
+      },
+      "missing_or_failed_statuses": {
+        "authoring_failed": 3,
+        "hypothesis_retired": 4,
+        "integrity_refused": 2,
+        "patch_rounds_exhausted": 8,
+        "refused_duplicate": 2,
+        "scope_blocked": 3
+      },
+      "proposal_level_cycling_baseline": {
+        "proposals": 122,
+        "recycled": 15,
+        "cycling_rate": 0.122951,
+        "cycling_rate_pct": 12.3
+      },
+      "line_level_cycling": {
+        "all_bound_rows": {
+          "edit_count": 74,
+          "added_lines": 2644,
+          "removed_lines": 323,
+          "recycled_added_lines": 100,
+          "cycling_rate": 0.037821,
+          "cycling_rate_pct": 3.78,
+          "edits_with_recycled_lines": 24,
+          "edits_with_recycled_lines_pct": 32.43,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 100,
+            "within_edit_move_or_reindent": 55,
+            "pure_readdition": 45,
+            "same_mechanism": 51,
+            "cross_mechanism": 49
+          },
+          "sample_events": [
+            {
+              "line_sha256": "cee9e5bf3b2a4d73",
+              "line_preview": "iqk_quantize_activation(",
+              "removed_iteration": 10,
+              "removed_by": "18d7a4051ef7",
+              "removed_status": "gate_refused",
+              "added_iteration": 11,
+              "added_by": "1b87266c11df",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "34f8a6c1727b59e8",
+              "line_preview": "activation_type,",
+              "removed_iteration": 10,
+              "removed_by": "18d7a4051ef7",
+              "removed_status": "gate_refused",
+              "added_iteration": 11,
+              "added_by": "1b87266c11df",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "0bf37874b7af9907",
+              "line_preview": "continue;",
+              "removed_iteration": 15,
+              "removed_by": "c72a573a453d",
+              "removed_status": "gate_refused",
+              "added_iteration": 16,
+              "added_by": "de4000cc4fdb",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "8d7f25964e56b682",
+              "line_preview": "if (mp && ic % GGML_FA_MASK_RUN == 0 && ic + GGML_FA_MASK_RUN <= ic_end && ggml_fa_mask_run_is_n",
+              "removed_iteration": 15,
+              "removed_by": "c72a573a453d",
+              "removed_status": "gate_refused",
+              "added_iteration": 16,
+              "added_by": "de4000cc4fdb",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "43c0c4b617b88770",
+              "line_preview": "ic += GGML_FA_MASK_RUN - 1;",
+              "removed_iteration": 15,
+              "removed_by": "c72a573a453d",
+              "removed_status": "gate_refused",
+              "added_iteration": 16,
+              "added_by": "de4000cc4fdb",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "0bf37874b7af9907",
+              "line_preview": "continue;",
+              "removed_iteration": 16,
+              "removed_by": "de4000cc4fdb",
+              "removed_status": "patch_rejected",
+              "added_iteration": 17,
+              "added_by": "6a1e8b8a7313",
+              "added_status": "gate_refused",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "0bf37874b7af9907",
+              "line_preview": "continue;",
+              "removed_iteration": 16,
+              "removed_by": "de4000cc4fdb",
+              "removed_status": "patch_rejected",
+              "added_iteration": 18,
+              "added_by": "9b397021a278",
+              "added_status": "gate_refused",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "0bf37874b7af9907",
+              "line_preview": "continue;",
+              "removed_iteration": 16,
+              "removed_by": "de4000cc4fdb",
+              "removed_status": "patch_rejected",
+              "added_iteration": 33,
+              "added_by": "b6b55777118a",
+              "added_status": "resume_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": true
+            }
+          ]
+        },
+        "unique_patches_dedup": {
+          "edit_count": 69,
+          "added_lines": 2405,
+          "removed_lines": 315,
+          "recycled_added_lines": 96,
+          "cycling_rate": 0.039917,
+          "cycling_rate_pct": 3.99,
+          "edits_with_recycled_lines": 22,
+          "edits_with_recycled_lines_pct": 31.88,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 96,
+            "within_edit_move_or_reindent": 55,
+            "pure_readdition": 41,
+            "same_mechanism": 50,
+            "cross_mechanism": 46
+          },
+          "sample_events": [
+            {
+              "line_sha256": "cee9e5bf3b2a4d73",
+              "line_preview": "iqk_quantize_activation(",
+              "removed_iteration": 10,
+              "removed_by": "18d7a4051ef7",
+              "removed_status": "gate_refused",
+              "added_iteration": 11,
+              "added_by": "1b87266c11df",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "34f8a6c1727b59e8",
+              "line_preview": "activation_type,",
+              "removed_iteration": 10,
+              "removed_by": "18d7a4051ef7",
+              "removed_status": "gate_refused",
+              "added_iteration": 11,
+              "added_by": "1b87266c11df",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "0bf37874b7af9907",
+              "line_preview": "continue;",
+              "removed_iteration": 15,
+              "removed_by": "c72a573a453d",
+              "removed_status": "gate_refused",
+              "added_iteration": 16,
+              "added_by": "de4000cc4fdb",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "8d7f25964e56b682",
+              "line_preview": "if (mp && ic % GGML_FA_MASK_RUN == 0 && ic + GGML_FA_MASK_RUN <= ic_end && ggml_fa_mask_run_is_n",
+              "removed_iteration": 15,
+              "removed_by": "c72a573a453d",
+              "removed_status": "gate_refused",
+              "added_iteration": 16,
+              "added_by": "de4000cc4fdb",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "43c0c4b617b88770",
+              "line_preview": "ic += GGML_FA_MASK_RUN - 1;",
+              "removed_iteration": 15,
+              "removed_by": "c72a573a453d",
+              "removed_status": "gate_refused",
+              "added_iteration": 16,
+              "added_by": "de4000cc4fdb",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "0bf37874b7af9907",
+              "line_preview": "continue;",
+              "removed_iteration": 16,
+              "removed_by": "de4000cc4fdb",
+              "removed_status": "patch_rejected",
+              "added_iteration": 17,
+              "added_by": "6a1e8b8a7313",
+              "added_status": "gate_refused",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "0bf37874b7af9907",
+              "line_preview": "continue;",
+              "removed_iteration": 16,
+              "removed_by": "de4000cc4fdb",
+              "removed_status": "patch_rejected",
+              "added_iteration": 18,
+              "added_by": "9b397021a278",
+              "added_status": "gate_refused",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "0bf37874b7af9907",
+              "line_preview": "continue;",
+              "removed_iteration": 16,
+              "removed_by": "de4000cc4fdb",
+              "removed_status": "patch_rejected",
+              "added_iteration": 32,
+              "added_by": "3dc85358570e",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            }
+          ]
+        },
+        "unique_patches_collapse_numbers": {
+          "edit_count": 69,
+          "added_lines": 2405,
+          "removed_lines": 315,
+          "recycled_added_lines": 95,
+          "cycling_rate": 0.039501,
+          "cycling_rate_pct": 3.95,
+          "edits_with_recycled_lines": 22,
+          "edits_with_recycled_lines_pct": 31.88,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 95,
+            "within_edit_move_or_reindent": 54,
+            "pure_readdition": 41,
+            "same_mechanism": 49,
+            "cross_mechanism": 46
+          },
+          "sample_events": [
+            {
+              "line_sha256": "cee9e5bf3b2a4d73",
+              "line_preview": "iqk_quantize_activation(",
+              "removed_iteration": 10,
+              "removed_by": "18d7a4051ef7",
+              "removed_status": "gate_refused",
+              "added_iteration": 11,
+              "added_by": "1b87266c11df",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "34f8a6c1727b59e8",
+              "line_preview": "activation_type,",
+              "removed_iteration": 10,
+              "removed_by": "18d7a4051ef7",
+              "removed_status": "gate_refused",
+              "added_iteration": 11,
+              "added_by": "1b87266c11df",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "0bf37874b7af9907",
+              "line_preview": "continue;",
+              "removed_iteration": 15,
+              "removed_by": "c72a573a453d",
+              "removed_status": "gate_refused",
+              "added_iteration": 16,
+              "added_by": "de4000cc4fdb",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "d53e932011be86fe",
+              "line_preview": "if (mp && ic % GGML_FA_MASK_RUN == # && ic + GGML_FA_MASK_RUN <= ic_end && ggml_fa_mask_run_is_n",
+              "removed_iteration": 15,
+              "removed_by": "c72a573a453d",
+              "removed_status": "gate_refused",
+              "added_iteration": 16,
+              "added_by": "de4000cc4fdb",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "02ba268cf3114f85",
+              "line_preview": "ic += GGML_FA_MASK_RUN - #;",
+              "removed_iteration": 15,
+              "removed_by": "c72a573a453d",
+              "removed_status": "gate_refused",
+              "added_iteration": 16,
+              "added_by": "de4000cc4fdb",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "0bf37874b7af9907",
+              "line_preview": "continue;",
+              "removed_iteration": 16,
+              "removed_by": "de4000cc4fdb",
+              "removed_status": "patch_rejected",
+              "added_iteration": 17,
+              "added_by": "6a1e8b8a7313",
+              "added_status": "gate_refused",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "0bf37874b7af9907",
+              "line_preview": "continue;",
+              "removed_iteration": 16,
+              "removed_by": "de4000cc4fdb",
+              "removed_status": "patch_rejected",
+              "added_iteration": 18,
+              "added_by": "9b397021a278",
+              "added_status": "gate_refused",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": true
+            },
+            {
+              "line_sha256": "0bf37874b7af9907",
+              "line_preview": "continue;",
+              "removed_iteration": 16,
+              "removed_by": "de4000cc4fdb",
+              "removed_status": "patch_rejected",
+              "added_iteration": 32,
+              "added_by": "3dc85358570e",
+              "added_status": "patch_rejected",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            }
+          ]
+        },
+        "committed_champion_kept_only": {
+          "edit_count": 9,
+          "added_lines": 64,
+          "removed_lines": 27,
+          "recycled_added_lines": 0,
+          "cycling_rate": 0.0,
+          "cycling_rate_pct": 0.0,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": 0.0,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        }
+      }
+    },
+    {
+      "store": "fulltest-20261109/experiments.db",
+      "db_sha256": "0bae3d4dc68b0f29f3a2441db12637429f2b500c6ebf2849022450029cdf4e33",
+      "store_class": "empty_or_non_code",
+      "disk_patches": {
+        "sha_keyed_patch_files": 0,
+        "unkeyed_overwritable_patch_files": 0
+      },
+      "coverage": {
+        "total_db_rows": 2,
+        "total_authoring_attempts": 0,
+        "authoring_bound_code_rows": 0,
+        "authoring_bound_unique_patches": 0,
+        "missing_patch_count": 0,
+        "missing_patch_unkeyed_historical": 0,
+        "missing_patch_sha_store_unretained": 0,
+        "authoring_failed_no_diff": 0,
+        "runtime_config_arms_non_code": 0,
+        "bundled_serving_gates_non_authoring": 0,
+        "pre_authoring_or_infra": 2,
+        "bound_share_of_authoring_attempts_pct": null,
+        "candidate_diff_sha256_total": 0,
+        "candidate_diff_sha256_bound": 0,
+        "kept_commit_vs_patch_checked": 0,
+        "kept_commit_vs_patch_exact_matches": 0
+      },
+      "binding_sources": {},
+      "bound_statuses": {},
+      "missing_or_failed_statuses": {},
+      "proposal_level_cycling_baseline": {
+        "proposals": 0,
+        "recycled": 0,
+        "cycling_rate": null,
+        "cycling_rate_pct": null
+      },
+      "line_level_cycling": {
+        "all_bound_rows": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "unique_patches_dedup": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "unique_patches_collapse_numbers": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "committed_champion_kept_only": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        }
+      }
+    },
+    {
+      "store": "loop-memory/experiments.db",
+      "db_sha256": "7f0509beada296550a229c8c8e5ab8587df9442a7743d8f7349caabc4a6a96ee",
+      "store_class": "legacy_unkeyed_kept_commit_only",
+      "disk_patches": {
+        "sha_keyed_patch_files": 0,
+        "unkeyed_overwritable_patch_files": 858
+      },
+      "coverage": {
+        "total_db_rows": 2397,
+        "total_authoring_attempts": 1114,
+        "authoring_bound_code_rows": 32,
+        "authoring_bound_unique_patches": 32,
+        "missing_patch_count": 1082,
+        "missing_patch_unkeyed_historical": 1082,
+        "missing_patch_sha_store_unretained": 0,
+        "authoring_failed_no_diff": 0,
+        "runtime_config_arms_non_code": 0,
+        "bundled_serving_gates_non_authoring": 0,
+        "pre_authoring_or_infra": 1283,
+        "bound_share_of_authoring_attempts_pct": 2.87,
+        "candidate_diff_sha256_total": 0,
+        "candidate_diff_sha256_bound": 0,
+        "kept_commit_vs_patch_checked": 0,
+        "kept_commit_vs_patch_exact_matches": 0
+      },
+      "binding_sources": {
+        "git_commit:champion_head": 32
+      },
+      "bound_statuses": {
+        "kept": 32
+      },
+      "missing_or_failed_statuses": {
+        "anchor_mismatch": 4,
+        "bench_failed": 4,
+        "measured_null": 831,
+        "superseded": 243
+      },
+      "proposal_level_cycling_baseline": {
+        "proposals": 1481,
+        "recycled": 56,
+        "cycling_rate": 0.037812,
+        "cycling_rate_pct": 3.78
+      },
+      "line_level_cycling": {
+        "all_bound_rows": {
+          "edit_count": 32,
+          "added_lines": 1021,
+          "removed_lines": 258,
+          "recycled_added_lines": 38,
+          "cycling_rate": 0.037218,
+          "cycling_rate_pct": 3.72,
+          "edits_with_recycled_lines": 10,
+          "edits_with_recycled_lines_pct": 31.25,
+          "decomposition": {
+            "from_kept_removal": 38,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 21,
+            "pure_readdition": 17,
+            "same_mechanism": 0,
+            "cross_mechanism": 38
+          },
+          "sample_events": [
+            {
+              "line_sha256": "126ea4773758f5c1",
+              "line_preview": "for (int j = 0; j < ncols_dst; ++j) {",
+              "removed_iteration": 9,
+              "removed_by": "57d6bf416a64",
+              "removed_status": "kept",
+              "added_iteration": 12,
+              "added_by": "e395294cf8ba",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "126ea4773758f5c1",
+              "line_preview": "for (int j = 0; j < ncols_dst; ++j) {",
+              "removed_iteration": 9,
+              "removed_by": "57d6bf416a64",
+              "removed_status": "kept",
+              "added_iteration": 17,
+              "added_by": "3510114afa7e",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "9d31e5bfed7ca2c6",
+              "line_preview": "if constexpr (gate_only_swiglu) {",
+              "removed_iteration": 12,
+              "removed_by": "e395294cf8ba",
+              "removed_status": "kept",
+              "added_iteration": 17,
+              "added_by": "3510114afa7e",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "d0c07654ce642579",
+              "line_preview": "if (use_gate) {",
+              "removed_iteration": 9,
+              "removed_by": "57d6bf416a64",
+              "removed_status": "kept",
+              "added_iteration": 17,
+              "added_by": "3510114afa7e",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "985045f1c0578a8d",
+              "line_preview": "} else {",
+              "removed_iteration": 17,
+              "removed_by": "3510114afa7e",
+              "removed_status": "kept",
+              "added_iteration": 18,
+              "added_by": "7713e48c34b2",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "985045f1c0578a8d",
+              "line_preview": "} else {",
+              "removed_iteration": 17,
+              "removed_by": "3510114afa7e",
+              "removed_status": "kept",
+              "added_iteration": 20,
+              "added_by": "298582fd70eb",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "1e258076b154c8a5",
+              "line_preview": "#endif",
+              "removed_iteration": 22,
+              "removed_by": "50ee10e47dd8",
+              "removed_status": "kept",
+              "added_iteration": 23,
+              "added_by": "9b3baec82de9",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "9d31e5bfed7ca2c6",
+              "line_preview": "if constexpr (gate_only_swiglu) {",
+              "removed_iteration": 17,
+              "removed_by": "3510114afa7e",
+              "removed_status": "kept",
+              "added_iteration": 23,
+              "added_by": "9b3baec82de9",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            }
+          ]
+        },
+        "unique_patches_dedup": {
+          "edit_count": 32,
+          "added_lines": 1021,
+          "removed_lines": 258,
+          "recycled_added_lines": 38,
+          "cycling_rate": 0.037218,
+          "cycling_rate_pct": 3.72,
+          "edits_with_recycled_lines": 10,
+          "edits_with_recycled_lines_pct": 31.25,
+          "decomposition": {
+            "from_kept_removal": 38,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 21,
+            "pure_readdition": 17,
+            "same_mechanism": 0,
+            "cross_mechanism": 38
+          },
+          "sample_events": [
+            {
+              "line_sha256": "126ea4773758f5c1",
+              "line_preview": "for (int j = 0; j < ncols_dst; ++j) {",
+              "removed_iteration": 9,
+              "removed_by": "57d6bf416a64",
+              "removed_status": "kept",
+              "added_iteration": 12,
+              "added_by": "e395294cf8ba",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "126ea4773758f5c1",
+              "line_preview": "for (int j = 0; j < ncols_dst; ++j) {",
+              "removed_iteration": 9,
+              "removed_by": "57d6bf416a64",
+              "removed_status": "kept",
+              "added_iteration": 17,
+              "added_by": "3510114afa7e",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "9d31e5bfed7ca2c6",
+              "line_preview": "if constexpr (gate_only_swiglu) {",
+              "removed_iteration": 12,
+              "removed_by": "e395294cf8ba",
+              "removed_status": "kept",
+              "added_iteration": 17,
+              "added_by": "3510114afa7e",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "d0c07654ce642579",
+              "line_preview": "if (use_gate) {",
+              "removed_iteration": 9,
+              "removed_by": "57d6bf416a64",
+              "removed_status": "kept",
+              "added_iteration": 17,
+              "added_by": "3510114afa7e",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "985045f1c0578a8d",
+              "line_preview": "} else {",
+              "removed_iteration": 17,
+              "removed_by": "3510114afa7e",
+              "removed_status": "kept",
+              "added_iteration": 18,
+              "added_by": "7713e48c34b2",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "985045f1c0578a8d",
+              "line_preview": "} else {",
+              "removed_iteration": 17,
+              "removed_by": "3510114afa7e",
+              "removed_status": "kept",
+              "added_iteration": 20,
+              "added_by": "298582fd70eb",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "1e258076b154c8a5",
+              "line_preview": "#endif",
+              "removed_iteration": 22,
+              "removed_by": "50ee10e47dd8",
+              "removed_status": "kept",
+              "added_iteration": 23,
+              "added_by": "9b3baec82de9",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "9d31e5bfed7ca2c6",
+              "line_preview": "if constexpr (gate_only_swiglu) {",
+              "removed_iteration": 17,
+              "removed_by": "3510114afa7e",
+              "removed_status": "kept",
+              "added_iteration": 23,
+              "added_by": "9b3baec82de9",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            }
+          ]
+        },
+        "unique_patches_collapse_numbers": {
+          "edit_count": 32,
+          "added_lines": 1021,
+          "removed_lines": 258,
+          "recycled_added_lines": 40,
+          "cycling_rate": 0.039177,
+          "cycling_rate_pct": 3.92,
+          "edits_with_recycled_lines": 12,
+          "edits_with_recycled_lines_pct": 37.5,
+          "decomposition": {
+            "from_kept_removal": 40,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 21,
+            "pure_readdition": 19,
+            "same_mechanism": 0,
+            "cross_mechanism": 40
+          },
+          "sample_events": [
+            {
+              "line_sha256": "07e80b0a07cf3027",
+              "line_preview": "for (int j = #; j < ncols_dst; ++j) {",
+              "removed_iteration": 9,
+              "removed_by": "57d6bf416a64",
+              "removed_status": "kept",
+              "added_iteration": 12,
+              "added_by": "e395294cf8ba",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "597a9e5d7f8f0132",
+              "line_preview": "const int dot# = ggml_cuda_dp#a(v#i, u[#*i+#], ggml_cuda_dp#a(v#i, u[#*i+#], #));",
+              "removed_iteration": 10,
+              "removed_by": "ad18fb105029",
+              "removed_status": "kept",
+              "added_iteration": 15,
+              "added_by": "a5fdc89450d9",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "07e80b0a07cf3027",
+              "line_preview": "for (int j = #; j < ncols_dst; ++j) {",
+              "removed_iteration": 9,
+              "removed_by": "57d6bf416a64",
+              "removed_status": "kept",
+              "added_iteration": 17,
+              "added_by": "3510114afa7e",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "9d31e5bfed7ca2c6",
+              "line_preview": "if constexpr (gate_only_swiglu) {",
+              "removed_iteration": 12,
+              "removed_by": "e395294cf8ba",
+              "removed_status": "kept",
+              "added_iteration": 17,
+              "added_by": "3510114afa7e",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "d0c07654ce642579",
+              "line_preview": "if (use_gate) {",
+              "removed_iteration": 9,
+              "removed_by": "57d6bf416a64",
+              "removed_status": "kept",
+              "added_iteration": 17,
+              "added_by": "3510114afa7e",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "985045f1c0578a8d",
+              "line_preview": "} else {",
+              "removed_iteration": 17,
+              "removed_by": "3510114afa7e",
+              "removed_status": "kept",
+              "added_iteration": 18,
+              "added_by": "7713e48c34b2",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "985045f1c0578a8d",
+              "line_preview": "} else {",
+              "removed_iteration": 17,
+              "removed_by": "3510114afa7e",
+              "removed_status": "kept",
+              "added_iteration": 20,
+              "added_by": "298582fd70eb",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "03679ba3fb7adc08",
+              "line_preview": "if constexpr (type == GGML_TYPE_Q#_K) {",
+              "removed_iteration": 17,
+              "removed_by": "3510114afa7e",
+              "removed_status": "kept",
+              "added_iteration": 21,
+              "added_by": "b69289e39838",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            }
+          ]
+        },
+        "committed_champion_kept_only": {
+          "edit_count": 32,
+          "added_lines": 1021,
+          "removed_lines": 258,
+          "recycled_added_lines": 38,
+          "cycling_rate": 0.037218,
+          "cycling_rate_pct": 3.72,
+          "edits_with_recycled_lines": 10,
+          "edits_with_recycled_lines_pct": 31.25,
+          "decomposition": {
+            "from_kept_removal": 38,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 21,
+            "pure_readdition": 17,
+            "same_mechanism": 0,
+            "cross_mechanism": 38
+          },
+          "sample_events": [
+            {
+              "line_sha256": "126ea4773758f5c1",
+              "line_preview": "for (int j = 0; j < ncols_dst; ++j) {",
+              "removed_iteration": 9,
+              "removed_by": "57d6bf416a64",
+              "removed_status": "kept",
+              "added_iteration": 12,
+              "added_by": "e395294cf8ba",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "126ea4773758f5c1",
+              "line_preview": "for (int j = 0; j < ncols_dst; ++j) {",
+              "removed_iteration": 9,
+              "removed_by": "57d6bf416a64",
+              "removed_status": "kept",
+              "added_iteration": 17,
+              "added_by": "3510114afa7e",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "9d31e5bfed7ca2c6",
+              "line_preview": "if constexpr (gate_only_swiglu) {",
+              "removed_iteration": 12,
+              "removed_by": "e395294cf8ba",
+              "removed_status": "kept",
+              "added_iteration": 17,
+              "added_by": "3510114afa7e",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "d0c07654ce642579",
+              "line_preview": "if (use_gate) {",
+              "removed_iteration": 9,
+              "removed_by": "57d6bf416a64",
+              "removed_status": "kept",
+              "added_iteration": 17,
+              "added_by": "3510114afa7e",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "985045f1c0578a8d",
+              "line_preview": "} else {",
+              "removed_iteration": 17,
+              "removed_by": "3510114afa7e",
+              "removed_status": "kept",
+              "added_iteration": 18,
+              "added_by": "7713e48c34b2",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "985045f1c0578a8d",
+              "line_preview": "} else {",
+              "removed_iteration": 17,
+              "removed_by": "3510114afa7e",
+              "removed_status": "kept",
+              "added_iteration": 20,
+              "added_by": "298582fd70eb",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "1e258076b154c8a5",
+              "line_preview": "#endif",
+              "removed_iteration": 22,
+              "removed_by": "50ee10e47dd8",
+              "removed_status": "kept",
+              "added_iteration": 23,
+              "added_by": "9b3baec82de9",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": false,
+              "same_mechanism": false
+            },
+            {
+              "line_sha256": "9d31e5bfed7ca2c6",
+              "line_preview": "if constexpr (gate_only_swiglu) {",
+              "removed_iteration": 17,
+              "removed_by": "3510114afa7e",
+              "removed_status": "kept",
+              "added_iteration": 23,
+              "added_by": "9b3baec82de9",
+              "added_status": "kept",
+              "within_edit_move_or_reindent": true,
+              "same_mechanism": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "store": "proof-q38fn-20261109/experiments.db",
+      "db_sha256": "ac2cacb1852c28d73291114d51cc8a13454eb49ef8e515a3e6e4eec06fab9f30",
+      "store_class": "empty_or_non_code",
+      "disk_patches": {
+        "sha_keyed_patch_files": 0,
+        "unkeyed_overwritable_patch_files": 0
+      },
+      "coverage": {
+        "total_db_rows": 0,
+        "total_authoring_attempts": 0,
+        "authoring_bound_code_rows": 0,
+        "authoring_bound_unique_patches": 0,
+        "missing_patch_count": 0,
+        "missing_patch_unkeyed_historical": 0,
+        "missing_patch_sha_store_unretained": 0,
+        "authoring_failed_no_diff": 0,
+        "runtime_config_arms_non_code": 0,
+        "bundled_serving_gates_non_authoring": 0,
+        "pre_authoring_or_infra": 0,
+        "bound_share_of_authoring_attempts_pct": null,
+        "candidate_diff_sha256_total": 0,
+        "candidate_diff_sha256_bound": 0,
+        "kept_commit_vs_patch_checked": 0,
+        "kept_commit_vs_patch_exact_matches": 0
+      },
+      "binding_sources": {},
+      "bound_statuses": {},
+      "missing_or_failed_statuses": {},
+      "proposal_level_cycling_baseline": {
+        "proposals": 0,
+        "recycled": 0,
+        "cycling_rate": null,
+        "cycling_rate_pct": null
+      },
+      "line_level_cycling": {
+        "all_bound_rows": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "unique_patches_dedup": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "unique_patches_collapse_numbers": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "committed_champion_kept_only": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        }
+      }
+    },
+    {
+      "store": "proof-q38fn-r4-20261109/experiments.db",
+      "db_sha256": "5776fefd53ca992a9bd0eea07619c1e972c4d9c45d1fb2d8c4892c4c9af1f812",
+      "store_class": "empty_or_non_code",
+      "disk_patches": {
+        "sha_keyed_patch_files": 0,
+        "unkeyed_overwritable_patch_files": 0
+      },
+      "coverage": {
+        "total_db_rows": 1,
+        "total_authoring_attempts": 0,
+        "authoring_bound_code_rows": 0,
+        "authoring_bound_unique_patches": 0,
+        "missing_patch_count": 0,
+        "missing_patch_unkeyed_historical": 0,
+        "missing_patch_sha_store_unretained": 0,
+        "authoring_failed_no_diff": 0,
+        "runtime_config_arms_non_code": 1,
+        "bundled_serving_gates_non_authoring": 0,
+        "pre_authoring_or_infra": 0,
+        "bound_share_of_authoring_attempts_pct": null,
+        "candidate_diff_sha256_total": 0,
+        "candidate_diff_sha256_bound": 0,
+        "kept_commit_vs_patch_checked": 0,
+        "kept_commit_vs_patch_exact_matches": 0
+      },
+      "binding_sources": {},
+      "bound_statuses": {},
+      "missing_or_failed_statuses": {},
+      "proposal_level_cycling_baseline": {
+        "proposals": 1,
+        "recycled": 0,
+        "cycling_rate": 0.0,
+        "cycling_rate_pct": 0.0
+      },
+      "line_level_cycling": {
+        "all_bound_rows": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "unique_patches_dedup": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "unique_patches_collapse_numbers": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "committed_champion_kept_only": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        }
+      }
+    },
+    {
+      "store": "proof-q38fn-r5-20261110/experiments.db",
+      "db_sha256": "56faebb17542295495fda5a4be98e90f2759140c787923d37c9a1a8750b45d64",
+      "store_class": "sha_keyed_full_outcome",
+      "disk_patches": {
+        "sha_keyed_patch_files": 1,
+        "unkeyed_overwritable_patch_files": 0
+      },
+      "coverage": {
+        "total_db_rows": 3,
+        "total_authoring_attempts": 3,
+        "authoring_bound_code_rows": 3,
+        "authoring_bound_unique_patches": 1,
+        "missing_patch_count": 0,
+        "missing_patch_unkeyed_historical": 0,
+        "missing_patch_sha_store_unretained": 0,
+        "authoring_failed_no_diff": 0,
+        "runtime_config_arms_non_code": 0,
+        "bundled_serving_gates_non_authoring": 0,
+        "pre_authoring_or_infra": 0,
+        "bound_share_of_authoring_attempts_pct": 100.0,
+        "candidate_diff_sha256_total": 2,
+        "candidate_diff_sha256_bound": 2,
+        "kept_commit_vs_patch_checked": 0,
+        "kept_commit_vs_patch_exact_matches": 0
+      },
+      "binding_sources": {
+        "candidate_diff_sha256": 2,
+        "retained_patch": 1
+      },
+      "bound_statuses": {
+        "gate_refused": 2,
+        "scope_blocked": 1
+      },
+      "missing_or_failed_statuses": {},
+      "proposal_level_cycling_baseline": {
+        "proposals": 3,
+        "recycled": 0,
+        "cycling_rate": 0.0,
+        "cycling_rate_pct": 0.0
+      },
+      "line_level_cycling": {
+        "all_bound_rows": {
+          "edit_count": 3,
+          "added_lines": 132,
+          "removed_lines": 21,
+          "recycled_added_lines": 0,
+          "cycling_rate": 0.0,
+          "cycling_rate_pct": 0.0,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": 0.0,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "unique_patches_dedup": {
+          "edit_count": 1,
+          "added_lines": 44,
+          "removed_lines": 7,
+          "recycled_added_lines": 0,
+          "cycling_rate": 0.0,
+          "cycling_rate_pct": 0.0,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": 0.0,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "unique_patches_collapse_numbers": {
+          "edit_count": 1,
+          "added_lines": 44,
+          "removed_lines": 7,
+          "recycled_added_lines": 0,
+          "cycling_rate": 0.0,
+          "cycling_rate_pct": 0.0,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": 0.0,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "committed_champion_kept_only": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        }
+      }
+    },
+    {
+      "store": "proof-q38fn-r6-20261112/experiments.db",
+      "db_sha256": "b9c212de1507b353aa393b7d38363239453a0f80e1f10ea19bb8213734317836",
+      "store_class": "sha_keyed_full_outcome",
+      "disk_patches": {
+        "sha_keyed_patch_files": 1,
+        "unkeyed_overwritable_patch_files": 0
+      },
+      "coverage": {
+        "total_db_rows": 3,
+        "total_authoring_attempts": 3,
+        "authoring_bound_code_rows": 3,
+        "authoring_bound_unique_patches": 1,
+        "missing_patch_count": 0,
+        "missing_patch_unkeyed_historical": 0,
+        "missing_patch_sha_store_unretained": 0,
+        "authoring_failed_no_diff": 0,
+        "runtime_config_arms_non_code": 0,
+        "bundled_serving_gates_non_authoring": 0,
+        "pre_authoring_or_infra": 0,
+        "bound_share_of_authoring_attempts_pct": 100.0,
+        "candidate_diff_sha256_total": 2,
+        "candidate_diff_sha256_bound": 2,
+        "kept_commit_vs_patch_checked": 0,
+        "kept_commit_vs_patch_exact_matches": 0
+      },
+      "binding_sources": {
+        "candidate_diff_sha256": 2,
+        "retained_patch": 1
+      },
+      "bound_statuses": {
+        "gate_refused": 2,
+        "scope_blocked": 1
+      },
+      "missing_or_failed_statuses": {},
+      "proposal_level_cycling_baseline": {
+        "proposals": 3,
+        "recycled": 0,
+        "cycling_rate": 0.0,
+        "cycling_rate_pct": 0.0
+      },
+      "line_level_cycling": {
+        "all_bound_rows": {
+          "edit_count": 3,
+          "added_lines": 36,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": 0.0,
+          "cycling_rate_pct": 0.0,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": 0.0,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "unique_patches_dedup": {
+          "edit_count": 1,
+          "added_lines": 12,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": 0.0,
+          "cycling_rate_pct": 0.0,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": 0.0,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "unique_patches_collapse_numbers": {
+          "edit_count": 1,
+          "added_lines": 12,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": 0.0,
+          "cycling_rate_pct": 0.0,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": 0.0,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "committed_champion_kept_only": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        }
+      }
+    },
+    {
+      "store": "reaper-diag-q38fn-20261109/experiments.db",
+      "db_sha256": "441eb320ba9dea042c0282833decf8acb51b64b032e9665a51e4d0a98bbbc01f",
+      "store_class": "empty_or_non_code",
+      "disk_patches": {
+        "sha_keyed_patch_files": 0,
+        "unkeyed_overwritable_patch_files": 0
+      },
+      "coverage": {
+        "total_db_rows": 0,
+        "total_authoring_attempts": 0,
+        "authoring_bound_code_rows": 0,
+        "authoring_bound_unique_patches": 0,
+        "missing_patch_count": 0,
+        "missing_patch_unkeyed_historical": 0,
+        "missing_patch_sha_store_unretained": 0,
+        "authoring_failed_no_diff": 0,
+        "runtime_config_arms_non_code": 0,
+        "bundled_serving_gates_non_authoring": 0,
+        "pre_authoring_or_infra": 0,
+        "bound_share_of_authoring_attempts_pct": null,
+        "candidate_diff_sha256_total": 0,
+        "candidate_diff_sha256_bound": 0,
+        "kept_commit_vs_patch_checked": 0,
+        "kept_commit_vs_patch_exact_matches": 0
+      },
+      "binding_sources": {},
+      "bound_statuses": {},
+      "missing_or_failed_statuses": {},
+      "proposal_level_cycling_baseline": {
+        "proposals": 0,
+        "recycled": 0,
+        "cycling_rate": null,
+        "cycling_rate_pct": null
+      },
+      "line_level_cycling": {
+        "all_bound_rows": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "unique_patches_dedup": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "unique_patches_collapse_numbers": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        },
+        "committed_champion_kept_only": {
+          "edit_count": 0,
+          "added_lines": 0,
+          "removed_lines": 0,
+          "recycled_added_lines": 0,
+          "cycling_rate": null,
+          "cycling_rate_pct": null,
+          "edits_with_recycled_lines": 0,
+          "edits_with_recycled_lines_pct": null,
+          "decomposition": {
+            "from_kept_removal": 0,
+            "from_non_kept_removal": 0,
+            "within_edit_move_or_reindent": 0,
+            "pure_readdition": 0,
+            "same_mechanism": 0,
+            "cross_mechanism": 0
+          },
+          "sample_events": []
+        }
+      }
+    }
+  ]
+}
