@@ -1,0 +1,113 @@
+{
+  "schema": "epyc.campaign_receipt.v1",
+  "box_id": "CLOSE-9",
+  "handoff": "/workspace/handoffs/active/cpu-decode-roofline-program.md",
+  "handoff_lines": "255-262",
+  "timestamp_utc": "2026-12-01T11:54:00Z",
+  "verdict": "SATISFIED_RETIRE",
+  "summary": "Both structural requirements of CLOSE-9 are satisfied by the current compute-calendar and region-lock infrastructure: (1) queued rows, queued claim-requests, queued GPU/CPU smokes, and already-armed waiting pollers do not start after an operator HOLD_<NAME>, HOLD-ADMISSIONS, disk-pause, or per-row STOP halt, and gpu_window_executor fails closed on stack_change_pending / drain_timeout / preempt_requested_at; (2) build_locked.sh executes via region-lock run --role build --tag build:<AGENT>, which announces the build at execution acquisition time (per-role lock payload, lock_events.jsonl acquire event, cpu_region.occupancy.json, and stderr running banner) rather than only at FIFO queue entry.",
+  "audit_findings": {
+    "halt_drain_queued_work": {
+      "satisfied": true,
+      "mechanisms": [
+        {
+          "component": "/workspace/scripts/coordination/rowflow/ws58-calendar-keeper-v13.sh",
+          "lines": "57-66, 892, 919-929",
+          "behavior": "Compute-calendar keeper delegates every allocation tick to rowflow.py allocate."
+        },
+        {
+          "component": "/workspace/scripts/coordination/rowflow/rowflow.py",
+          "lines": "5055-5068, 10627-10632, 11902-11910, 12051-12060",
+          "behavior": "operator_holds(flags) matches exact <flags>/HOLD_<NAME> files (ignoring *.lifted* / *.disabled* / dangling links). allocate() checks operator_holds(flags) first and returns [] immediately before healing, arming, granting, or starting smoke batches, preventing queued ready/ rows, queued claim-requests, and queued GPU/CPU smokes from starting. smoke_batch_blocked() and gpu_batch() also refuse on HOLD_<NAME>."
+        },
+        {
+          "component": "/workspace/scripts/coordination/rowflow/diskpause.py",
+          "lines": "43, 334-353",
+          "behavior": "admission_gate(flags) folds <flags>/HOLD-ADMISSIONS and <flags>/disk-pause/PAUSED; rowflow.py:10654,10719-10720,10913 clears row candidates (cands = []) and skips place_smokes(), and smoke_batch_blocked() blocks GPU smokes on HOLD-ADMISSIONS."
+        },
+        {
+          "component": "/workspace/scripts/coordination/rowflow/filler_run15.sh",
+          "lines": "485-498, 587-590, 670-676",
+          "behavior": "Already-armed pollers waiting for grants/<id>.grant check $STOPFILE on every poll (exiting 0 with stopped-while-waiting), check $STOPFILE and disk-pause/PAUSED at grant arrival before spawning the job (stopped-before-start), and poll $STOPFILE mid-run to TERM/KILL the captured setsid group. rowflow.py:3765-3767 also marks rows with STOP present as state='stopped' (non-runnable)."
+        },
+        {
+          "component": "/workspace/repos/epyc-orchestrator/src/runtime/gpu_window_executor.py",
+          "lines": "239-247, 638-652, 832-834, 868-875, 1044-1048",
+          "behavior": "Single-window MI210 handover executor (not a row queue): pending_stack_change() fails closed on stack_change_pending.json to block open(); drain() waits for /slots idle before stopping servers (restoring production on drain_timeout); watchdog tick() closes an open window on preempt_requested_at once device flock is released."
+        },
+        {
+          "component": "/workspace/scripts/handoffs/gap_pool_admission.py",
+          "lines": "368-475",
+          "behavior": "Enforces holds.yaml target exclusions and quiet_not_before timed-hold margins before admitting pool rows."
+        },
+        {
+          "component": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/campaign_control.py",
+          "lines": "1905-1981, 2072, 2120",
+          "behavior": "Legacy autokernel loop (permanently held by op-ak-hold in holds.yaml) exposes request_shutdown_drain / await_shutdown_drain and refuses new native captures once desired_state == 'drained'."
+        }
+      ],
+      "residual_notes": [
+        "Once allocate() has already written grants/<id>.grant in the brief poll window before filler_run15.sh enters run_one(), filler_run15.sh checks disk-pause/PAUSED and per-row $STOPFILE, not HOLD_<NAME>; operator emergency halts against an already-granted row use per-row STOP or withdraw."
+      ]
+    },
+    "execution_time_build_announcement": {
+      "satisfied": true,
+      "mechanisms": [
+        {
+          "component": "/workspace/repos/epyc-inference-research/scripts/lib/build_locked.sh",
+          "lines": "58-77",
+          "behavior": "Resolves region-lock fail-closed (exit 2 if absent) and execs region-lock run --cpu-list 0-95 --role build --timeout-s 0 --tag build:${AGENT} -- cmake --build ..."
+        },
+        {
+          "component": "/workspace/repos/epyc-orchestrator/src/runtime/lock_queue.py",
+          "lines": "187-223, 348-400, 487-515",
+          "behavior": "At queue time, writes FIFO ticket <tmp>/queue/<ticket_id>.json while waiting in wait_for_admission(); ticket is removed once flock is acquired."
+        },
+        {
+          "component": "/workspace/repos/epyc-orchestrator/src/runtime/cpu_region_lock.py",
+          "lines": "1047-1058, 1131-1153, 1191-1205, 1220-1244, 1265-1279",
+          "behavior": "At execution acquisition time (only after FIFO admission + GLOBAL/role flocks succeed), writes cpu_region.build.<region>.lock payload (role='build', request_tag='build:<AGENT>', pid, started_at), appends {'event': 'acquire', 'tag': 'build:<AGENT>', ...} to lock_events.jsonl, emits placement_lease_acquired telemetry, and records cpu_region.occupancy.json; appends 'release' at exit."
+        },
+        {
+          "component": "/workspace/repos/epyc-orchestrator/src/runtime/region_lock_cli.py",
+          "lines": "504-549, 644-707",
+          "behavior": "Prints '[region-lock] held ... after ...s wait; running: cmake --build ...' immediately before _spawn(args.command), and region-lock status / status --json distinguishes queued FIFO tickets from active execution holders."
+        },
+        {
+          "component": "/workspace/scripts/coordination/rowflow/rowflow.py",
+          "lines": "7064-7250, 10160-10259, 11294-11308",
+          "behavior": "On the rowflow claim queue path (RESERVATION_MODE='enforce'), CLAIM-REQUEST logs at queue time and CLAIM-GRANT / BUILD-GRANT logs when allocate() actually grants the build claim."
+        }
+      ]
+    }
+  },
+  "files_created": [
+    "/workspace/tests/checks/test_close9_halt_drain_audit.py",
+    "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/CLOSE-9-HALT-DRAIN-AUDIT.json"
+  ],
+  "files_modified": [],
+  "constraints_respected": {
+    "no_edits_scripts_coordination": true,
+    "no_edits_handoffs_or_indices": true,
+    "no_git_commit_or_push": true,
+    "no_tmp_paths_in_receipt": true
+  },
+  "verification": {
+    "pytest": {
+      "command": "pytest -v /workspace/tests/checks/test_close9_halt_drain_audit.py",
+      "mode": "serial_single_process",
+      "passed": 6,
+      "failed": 0,
+      "duration_s": 2.69
+    },
+    "ruff_check": {
+      "command": "ruff check /workspace/tests/checks/test_close9_halt_drain_audit.py",
+      "exit_code": 0
+    },
+    "agent_hygiene_lint": {
+      "command": "python3 /workspace/scripts/checks/agent_hygiene_lint.py /workspace/tests/checks/test_close9_halt_drain_audit.py",
+      "findings": 0,
+      "exit_code": 0
+    }
+  }
+}
