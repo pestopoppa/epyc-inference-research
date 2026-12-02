@@ -1,0 +1,251 @@
+{
+  "campaign": "E22-cpu-membw-ddr5-5600-20261129",
+  "session": "S2-antigravity-cpu-bw",
+  "timestamp": "2026-12-02T06:03:00Z",
+  "git_sha": "54977f209",
+  "baseline_sha": "339922d77",
+  "slot": "nodes23-48t",
+  "best_ny1_rows": "1",
+  "parity": {
+    "A_sealed": {
+      "rc": 0,
+      "sha12": "330e5c95b7df",
+      "len": 108,
+      "text": "1. MoE GEMV is memory-bound, and 12 DDR5-5600 channels provide ~537 GB/s bandwidth, so the kernel is limited"
+    },
+    "B_ny1_r4_zc0": {
+      "rc": 0,
+      "sha12": "30db18e41507",
+      "len": 101,
+      "text": "- 1-row MoE GEMV is memory-bound and benefits from the full 12-channel bandwidth.\n- 4-row MoE GEMV is"
+    },
+    "C_ny1_r2_zc1": {
+      "rc": 0,
+      "sha12": "cd893cf9f8b6",
+      "len": 121,
+      "text": "- 1-row MoE GEMV is memory-bound and streams weights once per token, so it benefits from the full 12-channel bandwidth.\n-"
+    },
+    "D_ny1_r1_zc1": {
+      "rc": 0,
+      "sha12": "0d5630f5045b",
+      "len": 111,
+      "text": "1. MoE GEMV is memory-bound, and 12 DDR5-5600 channels provide ~537 GB/s bandwidth, so the kernel's performance"
+    }
+  },
+  "d0_mxfp4_stream": {
+    "summary": {
+      "A_sealed": {
+        "pp512": 198.487,
+        "pp_delta_pct": 0.0,
+        "tg64": 16.553,
+        "tg_delta_pct": 0.0
+      },
+      "B_r4_leg": {
+        "pp512": 206.284,
+        "pp_delta_pct": 3.93,
+        "tg64": 16.596,
+        "tg_delta_pct": 0.26
+      },
+      "C_r2_mid": {
+        "pp512": 206.612,
+        "pp_delta_pct": 4.09,
+        "tg64": 16.47,
+        "tg_delta_pct": -0.5
+      },
+      "D_r1_w8": {
+        "pp512": 209.773,
+        "pp_delta_pct": 5.69,
+        "tg64": 17.077,
+        "tg_delta_pct": 3.17
+      }
+    },
+    "visits": [
+      {
+        "visit": 0,
+        "arm": "A_sealed",
+        "pp512": 198.61879,
+        "tg64": 16.592086,
+        "wall_s": 31.68
+      },
+      {
+        "visit": 1,
+        "arm": "B_r4_leg",
+        "pp512": 208.381582,
+        "tg64": 16.788659,
+        "wall_s": 31.3
+      },
+      {
+        "visit": 2,
+        "arm": "C_r2_mid",
+        "pp512": 207.103775,
+        "tg64": 16.485089,
+        "wall_s": 31.48
+      },
+      {
+        "visit": 3,
+        "arm": "D_r1_w8",
+        "pp512": 209.600384,
+        "tg64": 17.012945,
+        "wall_s": 30.99
+      },
+      {
+        "visit": 4,
+        "arm": "D_r1_w8",
+        "pp512": 209.946329,
+        "tg64": 17.140481,
+        "wall_s": 30.99
+      },
+      {
+        "visit": 5,
+        "arm": "C_r2_mid",
+        "pp512": 206.119425,
+        "tg64": 16.455759,
+        "wall_s": 31.55
+      },
+      {
+        "visit": 6,
+        "arm": "B_r4_leg",
+        "pp512": 204.185656,
+        "tg64": 16.402584,
+        "wall_s": 31.9
+      },
+      {
+        "visit": 7,
+        "arm": "A_sealed",
+        "pp512": 198.355274,
+        "tg64": 16.512953,
+        "wall_s": 31.97
+      }
+    ]
+  },
+  "d8k_zero_concat": {
+    "f16": {
+      "A_sealed": {
+        "pp": 69.162,
+        "pp_delta_pct": 0.0,
+        "tg": 15.446,
+        "tg_delta_pct": 0.0
+      },
+      "B_w9_zc0": {
+        "pp": 69.492,
+        "pp_delta_pct": 0.48,
+        "tg": 16.061,
+        "tg_delta_pct": 3.98
+      },
+      "C_w9_zc1": {
+        "pp": 71.094,
+        "pp_delta_pct": 2.79,
+        "tg": 16.259,
+        "tg_delta_pct": 5.26
+      },
+      "visits": [
+        {
+          "visit": 0,
+          "arm": "A_sealed",
+          "pp": 68.849102,
+          "tg": 15.671014,
+          "wall_s": 107.25
+        },
+        {
+          "visit": 1,
+          "arm": "B_w9_zc0",
+          "pp": 68.427493,
+          "tg": 16.235791,
+          "wall_s": 105.05
+        },
+        {
+          "visit": 2,
+          "arm": "C_w9_zc1",
+          "pp": 70.955389,
+          "tg": 16.27175,
+          "wall_s": 104.43
+        },
+        {
+          "visit": 3,
+          "arm": "C_w9_zc1",
+          "pp": 71.232756,
+          "tg": 16.246132,
+          "wall_s": 103.43
+        },
+        {
+          "visit": 4,
+          "arm": "B_w9_zc0",
+          "pp": 70.556596,
+          "tg": 15.886688,
+          "wall_s": 103.48
+        },
+        {
+          "visit": 5,
+          "arm": "A_sealed",
+          "pp": 69.474916,
+          "tg": 15.220544,
+          "wall_s": 106.37
+        }
+      ]
+    },
+    "q8_0": {
+      "A_sealed": {
+        "pp": 105.944,
+        "pp_delta_pct": 0.0,
+        "tg": 14.005,
+        "tg_delta_pct": 0.0
+      },
+      "B_w9_zc0": {
+        "pp": 115.242,
+        "pp_delta_pct": 8.78,
+        "tg": 15.762,
+        "tg_delta_pct": 12.55
+      },
+      "C_w9_zc1": {
+        "pp": 115.248,
+        "pp_delta_pct": 8.78,
+        "tg": 15.731,
+        "tg_delta_pct": 12.33
+      },
+      "visits": [
+        {
+          "visit": 0,
+          "arm": "A_sealed",
+          "pp": 105.685197,
+          "tg": 13.819046,
+          "wall_s": 98.76
+        },
+        {
+          "visit": 1,
+          "arm": "B_w9_zc0",
+          "pp": 115.507244,
+          "tg": 15.779831,
+          "wall_s": 93.61
+        },
+        {
+          "visit": 2,
+          "arm": "C_w9_zc1",
+          "pp": 115.599351,
+          "tg": 15.779012,
+          "wall_s": 93.55
+        },
+        {
+          "visit": 3,
+          "arm": "C_w9_zc1",
+          "pp": 114.896174,
+          "tg": 15.682992,
+          "wall_s": 93.96
+        },
+        {
+          "visit": 4,
+          "arm": "B_w9_zc0",
+          "pp": 114.977465,
+          "tg": 15.745121,
+          "wall_s": 93.79
+        },
+        {
+          "visit": 5,
+          "arm": "A_sealed",
+          "pp": 106.203042,
+          "tg": 14.189997,
+          "wall_s": 98.21
+        }
+      ]
+    }
+  }
+}
