@@ -1335,6 +1335,34 @@ def from_registry_role(
     )
 
 
+_KERNEL_BUILDS_PREFIX = "/mnt/raid0/llm/kernels/builds/"
+
+
+def _has_c27r5_or_newer(profiles: dict[str, Any], latest_key: str, c27_sha: str) -> bool:
+    """True if the latest profile is C27-r5 itself, or a C27 successor (e.g. c27_r7) of a registered C27-r5.
+
+    Successors must name C27-r5/r6 lineage in `parent_candidate` and carry non-legacy
+    `stores.cpu`/`stores.gpu` under the kernel builds root. Older profiles (c26_*) fail closed.
+    """
+    latest = profiles.get(latest_key) or {}
+    if str(latest.get("source_sha") or "") == c27_sha:
+        return True
+    r5 = profiles.get("c27_r5_20261201") or {}
+    if str(r5.get("source_sha") or "") != c27_sha or latest_key == "c27_r5_20261201":
+        return False
+    if not re.match(r"^c27_r[5-9]\w*$", latest_key):
+        return False
+    parent = str(latest.get("parent_candidate") or "")
+    if not any(tok in parent for tok in ("c27_r5", c27_sha, "c27_r6")):
+        return False
+    stores = latest.get("stores") or {}
+    for key in ("cpu", "gpu"):
+        path = str(stores.get(key) or "")
+        if not path.startswith(_KERNEL_BUILDS_PREFIX) or _LEGACY_BUILD_BIN_RE.search(path):
+            return False
+    return True
+
+
 def registry_sync_audit(
     registry_path: Path | str = DEFAULT_REGISTRY,
     catalog_path: Path | str = DEFAULT_CATALOG,
@@ -1371,7 +1399,7 @@ def registry_sync_audit(
     latest_prof = profiles.get(latest_key) or {}
     latest_roles = latest_prof.get("roles") or {}
     c27_sha = cat["lineage"]["c27r5_unified"]["short_sha"]
-    has_c27r5_profile = str(latest_prof.get("source_sha") or "") == c27_sha
+    has_c27r5_profile = _has_c27r5_or_newer(profiles, latest_key, c27_sha)
 
     # 2. Check stale optimal_gpu_serving.binary references under roles.*
     # Historical measurement records pinned to production-consolidated-v* are preserved verbatim

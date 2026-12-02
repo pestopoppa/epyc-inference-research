@@ -425,6 +425,73 @@ def test_slot_for_profile_all_8_canonical_profiles_and_variants() -> None:
     assert exc_slot.value.code == "UNKNOWN_SLOT"
 
 
+R7_KEY = "c27_r7_20261202"
+
+
+def _mutated_registry(tmp_path: Path, mutate) -> Path:
+    import copy
+
+    import yaml
+
+    reg = yaml.safe_load(Path(sp.DEFAULT_REGISTRY).read_text(encoding="utf-8"))
+    subset = {
+        "runtime_defaults": reg.get("runtime_defaults") or {},
+        "roles": {
+            k: v
+            for k, v in (reg.get("roles") or {}).items()
+            if k in ("frontdoor", "qwen38_27b_q8_local", "qwen36_35b_a3b_mtp_q8_local")
+        },
+        "champion_kernel_profiles": copy.deepcopy(reg["champion_kernel_profiles"]),
+    }
+    profiles = subset["champion_kernel_profiles"]["profiles"]
+    mutate(profiles)
+    out = tmp_path / "mutated_registry.yaml"
+    out.write_text(yaml.safe_dump(subset, sort_keys=False, width=10000), encoding="utf-8")
+    return out
+
+
+def test_c27_r7_profile_registered_in_sync_and_resolves_stores() -> None:
+    import yaml
+
+    reg = yaml.safe_load(Path(sp.DEFAULT_REGISTRY).read_text(encoding="utf-8"))
+    profiles = reg["champion_kernel_profiles"]["profiles"]
+    keys = list(profiles)
+    assert keys.index(R7_KEY) == keys.index("c27_r5_20261201") + 1 == len(keys) - 1
+    r7 = profiles[R7_KEY]
+    assert r7["stores"]["gpu"] == "/mnt/raid0/llm/kernels/builds/gpu-20261202-dad79160d-c27r7/bin"
+    assert r7["stores"]["cpu"] == "/mnt/raid0/llm/kernels/builds/cpu-20261202-080508230-c27r7-cpu/bin"
+    assert reg["runtime_defaults"]["binaries"]["base_dir"].startswith("/mnt/raid0/llm/kernels/production/")
+
+    audit = sp.registry_sync_audit()
+    assert audit["status"] == "IN_SYNC" and audit["drift_count"] == 0
+
+    gpu = sp.from_registry_role("frontdoor_mi210_vram", champion_profile=R7_KEY, np=4)
+    assert gpu.bin_dir == r7["stores"]["gpu"]
+    assert gpu.metadata["draft_p_min"] == 0.0
+    cpu = sp.from_registry_role("frontdoor", champion_profile=R7_KEY)
+    assert cpu.bin_dir == r7["stores"]["cpu"]
+
+
+def test_c27_r7_audit_fails_closed_on_drift(tmp_path: Path) -> None:
+    def codes(mutate) -> set[str]:
+        audit = sp.registry_sync_audit(registry_path=_mutated_registry(tmp_path, mutate))
+        return {d["code"] for d in audit["drifts"]}
+
+    assert "MISSING_CHAMPION_ENV_KNOBS" in codes(
+        lambda p: p[R7_KEY]["roles"]["architect_critic"]["env"].pop("GGML_HIP_GRAPHS")
+    )
+    assert "MISSING_C27R5_CHAMPION_PROFILE" in codes(
+        lambda p: p[R7_KEY]["stores"].update(gpu="/mnt/raid0/llm/llama.cpp/build-hip/bin")
+    )
+    assert "MISSING_C27R5_CHAMPION_PROFILE" in codes(lambda p: p[R7_KEY].update(parent_candidate="c26"))
+    assert "MISSING_C27R5_CHAMPION_PROFILE" in codes(
+        lambda p: (p.pop(R7_KEY), p.pop("c27_r5_20261201"))
+    )
+    assert "GPU_ONLY_27B" in codes(
+        lambda p: p[R7_KEY]["roles"]["architect_critic"].update(device="CPU")
+    )
+
+
 def test_build_region_lock_cmd_variants() -> None:
     catalog = sp.load_catalog()
     by_id = {c["config_id"]: c for c in catalog["configs"]}
