@@ -1,0 +1,1019 @@
+commit 97873eae1fce7b7b60f3c6dee9dfb7a47353a2a6
+Author: pestopoppa <daniele.pinna@gmail.com>
+Date:   Wed Dec 2 06:59:59 2026 +0000
+
+    ggml-cuda: S1 Wave 18 CDNA2 kernel-BW (Q8-MF6 R64-M32, W32 SET_ROWS, WPR-MOE QK256-R8 IQ1S/IQ2S, Ink2 1-pass mix)
+    
+    - Wave 18A (mmq-q8-mf.cu): paired 64-row q8mf6_mul_mat_det_r64_m32 (V=142, occ=3, 0 spills, 19968B LDS, U_r64>=6*ncu, GGML_HIP_Q8_MF6_R64_M32=1) loading 9 KiB activations once per 64 rows for M=17..32.
+    - Wave 18B (set-rows.cu): 32-lane sub-warp coalesced k_set_rows_quant_q8_0_w32 (V=18..19, occ=8, 0 spills, 0B LDS); cuts Ink2 tg16 set_rows -29.3% (11.03 -> 7.80 ms).
+    - Wave 18C (mmvq.cu): register-tail zero-barrier mul_mat_vec_q_lowquant_wpr_moe_qk256_r8 (V=58..68, occ=8/7, 0 spills) scoped to 8KB-LUT IQ1_S (-14.1%) & IQ2_S (-4.8%) via GGML_HIP_WPR_MOE_M1_R8=1.
+    - Wave 18D (inkling2-fuse.cu): single-pass register-resident k_ink2_mix_e2304_1pass (BLOCK=576=9x64, V=48..56, occ=8, 0 spills, 0 scratch, 1/2 barriers, GGML_CUDA_INK2_MIX_1PASS=1); cuts k_ink2_mix -25.1% (28.65 -> 21.46 ms) and lifts Ink2 tg64 to 73.30 t/s (+7.78% vs 339922d77).
+    
+    Verified: 0 HIP resource violations/spills, linkage PASS, CPU tests 157/157 + 60/60 + 2051/2051, ROCm0 TBO 7/7 suites PASS, 100% bit-exact 27B (0x320548ad7ae4) & Ink2+dspark np=1 (0x05107cd26dba, acc=0.3895).
+
+diff --git a/ggml/src/ggml-cuda/inkling2-fuse.cu b/ggml/src/ggml-cuda/inkling2-fuse.cu
+index c471dc8d8..d20e99e24 100644
+--- a/ggml/src/ggml-cuda/inkling2-fuse.cu
++++ b/ggml/src/ggml-cuda/inkling2-fuse.cu
+@@ -32,6 +32,14 @@ static bool ink2_rel_bias_v2_enabled() {
+     return on;
+ }
+ 
++static bool ink2_mix_1pass_enabled() {
++    static const bool on = []() {
++        const char * e = std::getenv("GGML_CUDA_INK2_MIX_1PASS");
++        return e == nullptr || e[0] == '\0' || std::atoi(e) != 0;
++    }();
++    return on;
++}
++
+ static std::atomic<uint64_t> g_ink2_fuse_n_calls{0};
+ static std::atomic<uint64_t> g_ink2_fuse_n_unsafe{0};
+ 
+@@ -974,6 +982,209 @@ static __global__ void k_ink2_mix(
+ #undef INK2_MIX_ACC4_ALL
+ }
+ 
++// WAVE 18D (GGML_CUDA_INK2_MIX_1PASS=1): Single-pass register-resident mix() for Ink2 E=2304 (E4=576=9x64) on CDNA2.
++// Eliminates the 2nd global read pass over all M states, Wave-0's 2x Phase-2 straggler (e4_1=tid+512), idle Phase-1
++// waves when M=3/5/6/7, and cuts barriers from 2 -> 1 (!has_norm) and 4 -> 2 (has_norm) via in-wave lane-packed softmax.
++template <bool has_norm, int Q_FIXED>
++__launch_bounds__(576, 2)
++static __global__ void k_ink2_mix_e2304_1pass(
++        const ink2_mix_desc desc,
++        const float * __restrict__ query,
++        float * __restrict__ dst,
++        const int M,
++        const float rms_eps, const float sm_scale, const float norm_eps) {
++#if defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++    static_assert(Q_FIXED >= 1 && Q_FIXED <= 4, "k_ink2_mix_e2304_1pass supports Q_FIXED in 1..4");
++    constexpr int E      = 2304;
++    constexpr int NWARPS = 9; // 576 / 64
++
++    __shared__ float s_red_sq [INK2_FUSE_MAX_MIX_STATES][NWARPS];
++    __shared__ float s_red_dot[INK2_FUSE_MAX_MIX_STATES][Q_FIXED][NWARPS];
++    __shared__ float s_norm   [has_norm ? Q_FIXED : 1][NWARPS];
++
++    const int     tid   = (int) threadIdx.x;
++    const int     warp  = tid >> 6;
++    const int     lane  = tid & 63;
++    const int     t     = (int) blockIdx.x;
++    const int64_t t_off = (int64_t) t * E;
++
++    // Issue all M state float4 loads and all Q_FIXED query float4 loads up front to overlap memory latency.
++    const float4 z4 = make_float4(0.0f, 0.0f, 0.0f, 0.0f);
++    float4 x0 = z4, x1 = z4, x2 = z4, x3 = z4;
++    float4 x4 = z4, x5 = z4, x6 = z4, x7 = z4;
++    if (M > 0) { x0 = ((const float4 *) (desc.s0 + t_off))[tid]; }
++    if (M > 1) { x1 = ((const float4 *) (desc.s1 + t_off))[tid]; }
++    if (M > 2) { x2 = ((const float4 *) (desc.s2 + t_off))[tid]; }
++    if (M > 3) { x3 = ((const float4 *) (desc.s3 + t_off))[tid]; }
++    if (M > 4) { x4 = ((const float4 *) (desc.s4 + t_off))[tid]; }
++    if (M > 5) { x5 = ((const float4 *) (desc.s5 + t_off))[tid]; }
++    if (M > 6) { x6 = ((const float4 *) (desc.s6 + t_off))[tid]; }
++    if (M > 7) { x7 = ((const float4 *) (desc.s7 + t_off))[tid]; }
++
++    float4 q0 = z4, q1 = z4, q2 = z4, q3 = z4;
++    if constexpr (Q_FIXED > 0) { q0 = ((const float4 *) (query + (int64_t) 0 * E))[tid]; }
++    if constexpr (Q_FIXED > 1) { q1 = ((const float4 *) (query + (int64_t) 1 * E))[tid]; }
++    if constexpr (Q_FIXED > 2) { q2 = ((const float4 *) (query + (int64_t) 2 * E))[tid]; }
++    if constexpr (Q_FIXED > 3) { q3 = ((const float4 *) (query + (int64_t) 3 * E))[tid]; }
++
++    auto dot4 = [](const float4 a, const float4 b) __attribute__((always_inline)) {
++        return fmaf(a.x, b.x, fmaf(a.y, b.y, fmaf(a.z, b.z, a.w * b.w)));
++    };
++
++#define INK2_1P_REDUCE_M(IDX, XV) \
++    do { \
++        if (M > (IDX)) { \
++            const float r_sq = warp_reduce_sum<64, true>(dot4((XV), (XV))); \
++            if (lane == 0) { s_red_sq[(IDX)][warp] = r_sq; } \
++            if constexpr (Q_FIXED > 0) { \
++                const float r_d = warp_reduce_sum<64, true>(dot4((XV), q0)); \
++                if (lane == 0) { s_red_dot[(IDX)][0][warp] = r_d; } \
++            } \
++            if constexpr (Q_FIXED > 1) { \
++                const float r_d = warp_reduce_sum<64, true>(dot4((XV), q1)); \
++                if (lane == 0) { s_red_dot[(IDX)][1][warp] = r_d; } \
++            } \
++            if constexpr (Q_FIXED > 2) { \
++                const float r_d = warp_reduce_sum<64, true>(dot4((XV), q2)); \
++                if (lane == 0) { s_red_dot[(IDX)][2][warp] = r_d; } \
++            } \
++            if constexpr (Q_FIXED > 3) { \
++                const float r_d = warp_reduce_sum<64, true>(dot4((XV), q3)); \
++                if (lane == 0) { s_red_dot[(IDX)][3][warp] = r_d; } \
++            } \
++        } \
++    } while (0)
++
++    INK2_1P_REDUCE_M(0, x0);
++    INK2_1P_REDUCE_M(1, x1);
++    INK2_1P_REDUCE_M(2, x2);
++    INK2_1P_REDUCE_M(3, x3);
++    INK2_1P_REDUCE_M(4, x4);
++    INK2_1P_REDUCE_M(5, x5);
++    INK2_1P_REDUCE_M(6, x6);
++    INK2_1P_REDUCE_M(7, x7);
++#undef INK2_1P_REDUCE_M
++
++    // Barrier #1: all 9 waves' partial sums visible in LDS.
++    __syncthreads();
++
++    // Every wave computes all (q, m) softmax weights in parallel across lanes 0..Q_FIXED*8-1 (no Barrier #2!).
++    const int q_lane = lane >> 3;
++    const int m_lane = lane & 7;
++    float r_m   = 0.0f;
++    float logit = -INFINITY;
++    if (q_lane < Q_FIXED && m_lane < M) {
++        const float tot_sq =
++            s_red_sq[m_lane][0] + s_red_sq[m_lane][1] + s_red_sq[m_lane][2] +
++            s_red_sq[m_lane][3] + s_red_sq[m_lane][4] + s_red_sq[m_lane][5] +
++            s_red_sq[m_lane][6] + s_red_sq[m_lane][7] + s_red_sq[m_lane][8];
++        r_m = rsqrtf(tot_sq / (float) E + rms_eps);
++        const float tot_d =
++            s_red_dot[m_lane][q_lane][0] + s_red_dot[m_lane][q_lane][1] + s_red_dot[m_lane][q_lane][2] +
++            s_red_dot[m_lane][q_lane][3] + s_red_dot[m_lane][q_lane][4] + s_red_dot[m_lane][q_lane][5] +
++            s_red_dot[m_lane][q_lane][6] + s_red_dot[m_lane][q_lane][7] + s_red_dot[m_lane][q_lane][8];
++        logit = r_m * tot_d * sm_scale;
++    }
++    const float mx     = warp_reduce_max<8>(logit);
++    const float ex     = (q_lane < Q_FIXED && m_lane < M) ? expf(logit - mx) : 0.0f;
++    const float sm_sum = warp_reduce_sum<8>(ex);
++    const float w_qm   = (q_lane < Q_FIXED && m_lane < M) ? ((ex * (1.0f / sm_sum)) * r_m) : 0.0f;
++
++    // Phase 2: Accumulate directly from register-resident x0..x7 (zero 2nd memory pass!).
++    float4 acc0 = z4, acc1 = z4, acc2 = z4, acc3 = z4;
++#define INK2_1P_ACC_M(IDX, XV) \
++    do { \
++        if (M > (IDX)) { \
++            if constexpr (Q_FIXED > 0) { \
++                const float w = __shfl(w_qm, 0 * 8 + (IDX), 64); \
++                acc0.x = fmaf((XV).x, w, acc0.x); acc0.y = fmaf((XV).y, w, acc0.y); \
++                acc0.z = fmaf((XV).z, w, acc0.z); acc0.w = fmaf((XV).w, w, acc0.w); \
++            } \
++            if constexpr (Q_FIXED > 1) { \
++                const float w = __shfl(w_qm, 1 * 8 + (IDX), 64); \
++                acc1.x = fmaf((XV).x, w, acc1.x); acc1.y = fmaf((XV).y, w, acc1.y); \
++                acc1.z = fmaf((XV).z, w, acc1.z); acc1.w = fmaf((XV).w, w, acc1.w); \
++            } \
++            if constexpr (Q_FIXED > 2) { \
++                const float w = __shfl(w_qm, 2 * 8 + (IDX), 64); \
++                acc2.x = fmaf((XV).x, w, acc2.x); acc2.y = fmaf((XV).y, w, acc2.y); \
++                acc2.z = fmaf((XV).z, w, acc2.z); acc2.w = fmaf((XV).w, w, acc2.w); \
++            } \
++            if constexpr (Q_FIXED > 3) { \
++                const float w = __shfl(w_qm, 3 * 8 + (IDX), 64); \
++                acc3.x = fmaf((XV).x, w, acc3.x); acc3.y = fmaf((XV).y, w, acc3.y); \
++                acc3.z = fmaf((XV).z, w, acc3.z); acc3.w = fmaf((XV).w, w, acc3.w); \
++            } \
++        } \
++    } while (0)
++
++    INK2_1P_ACC_M(0, x0);
++    INK2_1P_ACC_M(1, x1);
++    INK2_1P_ACC_M(2, x2);
++    INK2_1P_ACC_M(3, x3);
++    INK2_1P_ACC_M(4, x4);
++    INK2_1P_ACC_M(5, x5);
++    INK2_1P_ACC_M(6, x6);
++    INK2_1P_ACC_M(7, x7);
++#undef INK2_1P_ACC_M
++
++    if constexpr (!has_norm) {
++        if constexpr (Q_FIXED > 0) { ((float4 *) (dst + ((int64_t) t * Q_FIXED + 0) * E))[tid] = acc0; }
++        if constexpr (Q_FIXED > 1) { ((float4 *) (dst + ((int64_t) t * Q_FIXED + 1) * E))[tid] = acc1; }
++        if constexpr (Q_FIXED > 2) { ((float4 *) (dst + ((int64_t) t * Q_FIXED + 2) * E))[tid] = acc2; }
++        if constexpr (Q_FIXED > 3) { ((float4 *) (dst + ((int64_t) t * Q_FIXED + 3) * E))[tid] = acc3; }
++    } else {
++        // Phase 3: Fused RMSNorm + gamma with ONLY 1 barrier (Barrier #2 total!).
++        if constexpr (Q_FIXED > 0) {
++            const float r = warp_reduce_sum<64, true>(dot4(acc0, acc0));
++            if (lane == 0) { s_norm[0][warp] = r; }
++        }
++        if constexpr (Q_FIXED > 1) {
++            const float r = warp_reduce_sum<64, true>(dot4(acc1, acc1));
++            if (lane == 0) { s_norm[1][warp] = r; }
++        }
++        if constexpr (Q_FIXED > 2) {
++            const float r = warp_reduce_sum<64, true>(dot4(acc2, acc2));
++            if (lane == 0) { s_norm[2][warp] = r; }
++        }
++        __syncthreads();
++
++        float inv_rms_lane = 0.0f;
++        if (lane < Q_FIXED) {
++            const float tot =
++                s_norm[lane][0] + s_norm[lane][1] + s_norm[lane][2] +
++                s_norm[lane][3] + s_norm[lane][4] + s_norm[lane][5] +
++                s_norm[lane][6] + s_norm[lane][7] + s_norm[lane][8];
++            inv_rms_lane = rsqrtf(tot / (float) E + norm_eps);
++        }
++        if constexpr (Q_FIXED > 0) {
++            const float  inv_rms = __shfl(inv_rms_lane, 0, 64);
++            const float4 gv      = ((const float4 *) desc.g0)[tid];
++            ((float4 *) (desc.d0 + t_off))[tid] = make_float4(
++                acc0.x * inv_rms * gv.x, acc0.y * inv_rms * gv.y,
++                acc0.z * inv_rms * gv.z, acc0.w * inv_rms * gv.w);
++        }
++        if constexpr (Q_FIXED > 1) {
++            const float  inv_rms = __shfl(inv_rms_lane, 1, 64);
++            const float4 gv      = ((const float4 *) desc.g1)[tid];
++            ((float4 *) (desc.d1 + t_off))[tid] = make_float4(
++                acc1.x * inv_rms * gv.x, acc1.y * inv_rms * gv.y,
++                acc1.z * inv_rms * gv.z, acc1.w * inv_rms * gv.w);
++        }
++        if constexpr (Q_FIXED > 2) {
++            const float  inv_rms = __shfl(inv_rms_lane, 2, 64);
++            const float4 gv      = ((const float4 *) desc.g2)[tid];
++            ((float4 *) (desc.d2 + t_off))[tid] = make_float4(
++                acc2.x * inv_rms * gv.x, acc2.y * inv_rms * gv.y,
++                acc2.z * inv_rms * gv.z, acc2.w * inv_rms * gv.w);
++        }
++    }
++#else
++    GGML_UNUSED_VARS(desc, query, dst, M, rms_eps, sm_scale, norm_eps);
++    NO_DEVICE_CODE;
++#endif
++}
++
+ // ====================================================================================================
+ // 6. Fused control() & control_3x() — scalar fields (zero array scratch!), 2 fast multi-CU kernels
+ //    Single-token path uses float4 + overlapped RPW=4 loads; batched path tiles T to share wd/wg/wf!
+@@ -1691,6 +1902,21 @@ void ggml_cuda_ink2_fuse_run(ggml_backend_cuda_context & ctx, const ggml_cuda_in
+                 desc.d0 = an.mix_n_norm_outs > 0 ? (float *) an.mix_norm_dst[0]->data : nullptr;
+                 desc.d1 = an.mix_n_norm_outs > 1 ? (float *) an.mix_norm_dst[1]->data : nullptr;
+                 desc.d2 = an.mix_n_norm_outs > 2 ? (float *) an.mix_norm_dst[2]->data : nullptr;
++#if defined(GGML_USE_HIP)
++                if (E == 2304 && M >= 1 && M <= 8 && ink2_mix_1pass_enabled() &&
++                    GGML_CUDA_CC_IS_CDNA2(ggml_cuda_info().devices[ctx.device].cc)) {
++                    if (an.mix_n_norm_outs == 1) {
++                        k_ink2_mix_e2304_1pass<true, 1><<<(unsigned) T, 576, 0, stream>>>(
++                            desc, (const float *) an.mix_query->data, (float *) an.dst->data,
++                            M, an.mix_rms_eps, an.mix_sm_scale, an.mix_norm_eps);
++                    } else {
++                        k_ink2_mix_e2304_1pass<true, 3><<<(unsigned) T, 576, 0, stream>>>(
++                            desc, (const float *) an.mix_query->data, (float *) an.dst->data,
++                            M, an.mix_rms_eps, an.mix_sm_scale, an.mix_norm_eps);
++                    }
++                    break;
++                }
++#endif
+                 if (an.mix_n_norm_outs == 1) {
+                     k_ink2_mix<true, 1><<<(unsigned) T, 512, 0, stream>>>(
+                         desc, (const float *) an.mix_query->data, (float *) an.dst->data,
+@@ -1701,6 +1927,25 @@ void ggml_cuda_ink2_fuse_run(ggml_backend_cuda_context & ctx, const ggml_cuda_in
+                         E, M, 3, an.mix_rms_eps, an.mix_sm_scale, an.mix_norm_eps);
+                 }
+             } else {
++#if defined(GGML_USE_HIP)
++                if (E == 2304 && M >= 1 && M <= 8 && (Q == 1 || Q == 3 || Q == 4) && ink2_mix_1pass_enabled() &&
++                    GGML_CUDA_CC_IS_CDNA2(ggml_cuda_info().devices[ctx.device].cc)) {
++                    if (Q == 1) {
++                        k_ink2_mix_e2304_1pass<false, 1><<<(unsigned) T, 576, 0, stream>>>(
++                            desc, (const float *) an.mix_query->data, (float *) an.dst->data,
++                            M, an.mix_rms_eps, an.mix_sm_scale, 0.0f);
++                    } else if (Q == 3) {
++                        k_ink2_mix_e2304_1pass<false, 3><<<(unsigned) T, 576, 0, stream>>>(
++                            desc, (const float *) an.mix_query->data, (float *) an.dst->data,
++                            M, an.mix_rms_eps, an.mix_sm_scale, 0.0f);
++                    } else {
++                        k_ink2_mix_e2304_1pass<false, 4><<<(unsigned) T, 576, 0, stream>>>(
++                            desc, (const float *) an.mix_query->data, (float *) an.dst->data,
++                            M, an.mix_rms_eps, an.mix_sm_scale, 0.0f);
++                    }
++                    break;
++                }
++#endif
+                 if (Q == 1) {
+                     k_ink2_mix<false, 1><<<(unsigned) T, 512, 0, stream>>>(
+                         desc, (const float *) an.mix_query->data, (float *) an.dst->data,
+diff --git a/ggml/src/ggml-cuda/mmq-q8-mf.cu b/ggml/src/ggml-cuda/mmq-q8-mf.cu
+index 47c85104d..e5b45204a 100644
+--- a/ggml/src/ggml-cuda/mmq-q8-mf.cu
++++ b/ggml/src/ggml-cuda/mmq-q8-mf.cu
+@@ -2046,7 +2046,7 @@ static const char q8mf6_build_marker[] __attribute__((used)) =
+ // WAVE 15C: tid==0/tid==1 issue pA/pB ticket atomics in parallel, self-reset tickets immediately upon winning
+ // (zero trailing __syncthreads() or s_waitcnt), and use plain cached loads after buffer_wbinvl1_vol acquire fence
+ // (zero per-iteration s_waitcnt vmcnt(0) inside the partial-sum loop).
+-template <int MAXM, bool FUSED_SWIGLU = false>
++template <int MAXM, bool FUSED_SWIGLU = false, bool PAIRED_R64 = false>
+ static __device__ __forceinline__ void q8mf6_det_epilogue(
+         char * __restrict__ red, const float * __restrict__ part, uint32_t * __restrict__ tickets,
+         const float * __restrict__ wsc, float * __restrict__ out, const int64_t out_s1,
+@@ -2087,7 +2087,7 @@ static __device__ __forceinline__ void q8mf6_det_epilogue(
+     __syncthreads();
+     if (s_last[0] || s_last[1]) {
+         __builtin_amdgcn_fence(__ATOMIC_ACQUIRE, "agent");
+-        constexpr size_t SLOT_STRIDE = (size_t) (FUSED_SWIGLU ? 2 : 1) * (size_t) (MAXM * 32);
++        constexpr size_t SLOT_STRIDE = (size_t) ((FUSED_SWIGLU || PAIRED_R64) ? 2 : 1) * (size_t) (MAXM * 32);
+ #pragma unroll
+         for (int k = 0; k < 2; ++k) {
+             if (!s_last[k]) {
+@@ -2100,9 +2100,9 @@ static __device__ __forceinline__ void q8mf6_det_epilogue(
+             for (int e = tid; e < M * 32; e += Q8MF_NT) {
+                 const int col = e >> 5;
+                 const int rl  = e & 31;
+-                const int row = ht * 32 + rl;
+                 const size_t elem_off = (size_t) col * 32 + (size_t) rl;
+                 if constexpr (FUSED_SWIGLU) {
++                    const int row = ht * 32 + rl;
+                     float sum_g = 0.0f;
+                     float sum_u = 0.0f;
+                     if (g1 == g0 + 1) {
+@@ -2123,7 +2123,29 @@ static __device__ __forceinline__ void q8mf6_det_epilogue(
+                         }
+                     }
+                     out[(int64_t) col * out_s1 + row] = (sum_g / (1.0f + expf(-sum_g))) * sum_u;
++                } else if constexpr (PAIRED_R64) {
++                    const int row0 = ht * 64 + rl;
++                    float sum0 = 0.0f;
++                    float sum1 = 0.0f;
++                    if (g1 == g0 + 1) {
++                        const int sl0 = (ts < q8mf3_u0(g0,     U, G)) ? 0 : 1;
++                        const int sl1 = (ts < q8mf3_u0(g0 + 1, U, G)) ? 0 : 1;
++                        const float * p0 = part + ((size_t) g0 * 2 + (size_t) sl0) * SLOT_STRIDE + elem_off;
++                        const float * p1 = part + ((size_t) (g0 + 1) * 2 + (size_t) sl1) * SLOT_STRIDE + elem_off;
++                        sum0 = p0[0]         + p1[0];
++                        sum1 = p0[MAXM * 32] + p1[MAXM * 32];
++                    } else {
++                        for (int gg = g0; gg <= g1; ++gg) {
++                            const int sl = (ts < q8mf3_u0(gg, U, G)) ? 0 : 1;
++                            const float * gp = part + ((size_t) gg * 2 + (size_t) sl) * SLOT_STRIDE + elem_off;
++                            sum0 += gp[0];
++                            sum1 += gp[MAXM * 32];
++                        }
++                    }
++                    out[(int64_t) col * out_s1 + row0]      = sum0;
++                    out[(int64_t) col * out_s1 + row0 + 32] = sum1;
+                 } else {
++                    const int row = ht * 32 + rl;
+                     float sum = 0.0f;
+                     if (g1 == g0 + 1) {
+                         const int sl0 = (ts < q8mf3_u0(g0,     U, G)) ? 0 : 1;
+@@ -2911,6 +2933,237 @@ q8mf6_mul_mat_det_glu_m32(const char * __restrict__ W_up, const char * __restric
+ #endif // defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
+ }
+ 
++// WAVE 18A-M32 (GGML_HIP_Q8_MF6_R64_M32, default 1): 64-row paired stage-packed Q8_0 Stream-K MFMA for M = 17..32.
++// Single shared weight register buffer Rw (128 VGPR, occ=3, 0 spills, 19968 B LDS) loading 9 KiB activations ONCE per 64 rows.
++template <int AUX>
++static __global__ void __launch_bounds__(Q8MF_NT, 3)
++q8mf6_mul_mat_det_r64_m32(const char * __restrict__ W, const uint32_t wbytes,
++                          const char * __restrict__ act, const uint32_t abytes,
++                          const int S, const int U, const int G, const int M, float * __restrict__ out, const int64_t out_s1,
++                          float * __restrict__ part, uint32_t * __restrict__ tickets) {
++#if defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++    __shared__ __attribute__((aligned(16))) char lds[Q8MF6_HB + 2 * Q8MF_A1 + Q8MF6_RED];
++    const int tid  = threadIdx.x;
++    const int lane = tid & 63;
++    const int w    = __builtin_amdgcn_readfirstlane(tid >> 6);
++    const int g    = blockIdx.x;
++    const int u0   = (int) (((int64_t) g * U) / G);
++    const int u1   = (int) (((int64_t) (g + 1) * U) / G);
++    if (u0 >= u1) {
++        return;
++    }
++
++    constexpr uint32_t OOB = 0x80000000u;
++    const uint32_t vb2 = tid < 32 ? (uint32_t) ((tid + 512) * 16) : OOB;
++    uint32_t ab0[2], ab1[2];
++    const int M1 = M - Q8MF_MAXM;
++#pragma unroll
++    for (int i = 0; i < 2; ++i) {
++        const int q = tid + i * Q8MF_NT;
++        const bool ok0 = q < 256 ? 2 * (q % 8) < M  : (q < 288 && 4 * ((q - 256) % 4) < M);
++        const bool ok1 = q < 256 ? 2 * (q % 8) < M1 : (q < 288 && 4 * ((q - 256) % 4) < M1);
++        ab0[i] = ok0 ? (uint32_t) (q * 16) : OOB;
++        ab1[i] = ok1 ? (uint32_t) (q * 16) + (uint32_t) S * Q8MF_A1 : OOB;
++    }
++    const q8mf_v4i wrsrc = q8mf_make_rsrc(W,   wbytes);
++    const q8mf_v4i arsrc = q8mf_make_rsrc(act, abytes);
++
++    struct wregs { q8mf_v4i w[3]; };
++    q8mf_v4i H0a, H0b, H1a, H1b;
++
++    auto issue_w = [&](wregs & R, const int ft, const int ks, const int half, const bool live) __attribute__((always_inline)) {
++        const uint32_t sw = live ? ((uint32_t) (ft * S + ks) * Q8MF_WSTAGE + (uint32_t) half * Q8MF6_HB) : wbytes;
++        R.w[0] = q8mf_buf_x4(wrsrc, (int) (sw + tid * 16), 0, AUX);
++        R.w[1] = q8mf_buf_x4(wrsrc, (int) (sw + (tid + 256) * 16), 0, AUX);
++        R.w[2] = q8mf_buf_x4(wrsrc, (int) (sw + vb2), 0, AUX);
++    };
++    auto issue_a = [&](const int ks, const bool live) __attribute__((always_inline)) {
++        const uint32_t sa = live ? (uint32_t) (ks * Q8MF_A1) : abytes;
++        H0a = q8mf_buf_x4(arsrc, (int) (sa + ab0[0]), 0, 0);
++        H0b = q8mf_buf_x4(arsrc, (int) (sa + ab0[1]), 0, 0);
++        H1a = q8mf_buf_x4(arsrc, (int) (sa + ab1[0]), 0, 0);
++        H1b = q8mf_buf_x4(arsrc, (int) (sa + ab1[1]), 0, 0);
++    };
++
++    char * red = lds + Q8MF6_HB + 2 * Q8MF_A1;
++    auto commit_w = [&](const wregs & R) __attribute__((always_inline)) {
++        *(q8mf_v4i *) (lds + tid * 16)         = R.w[0];
++        *(q8mf_v4i *) (lds + (tid + 256) * 16) = R.w[1];
++        *(q8mf_v4i *) (tid < 32 ? lds + (tid + 512) * 16 : red + lane * 16) = R.w[2];
++    };
++    auto commit_a = [&]() __attribute__((always_inline)) {
++        char * a0 = lds + Q8MF6_HB;
++        char * a1 = lds + Q8MF6_HB + Q8MF_A1;
++        *(q8mf_v4i *) (a0 + tid * 16) = H0a;
++        *(q8mf_v4i *) (tid < 32 ? a0 + (tid + 256) * 16 : red + lane * 16) = H0b;
++        *(q8mf_v4i *) (a1 + tid * 16) = H1a;
++        *(q8mf_v4i *) (tid < 32 ? a1 + (tid + 256) * 16 : red + lane * 16) = H1b;
++    };
++
++    const int rg = w & 1;
++    const int kh = w >> 1;
++    const int j  = lane & 15;
++    const int gq = lane >> 4;
++    const int c0 = 4 * gq;
++    float acc0_0[4] = {0.0f, 0.0f, 0.0f, 0.0f};
++    float acc0_1[4] = {0.0f, 0.0f, 0.0f, 0.0f};
++    float acc1_0[4] = {0.0f, 0.0f, 0.0f, 0.0f};
++    float acc1_1[4] = {0.0f, 0.0f, 0.0f, 0.0f};
++
++    auto compute_into = [&](float (&a0)[4], float (&a1)[4]) __attribute__((always_inline)) {
++        const char * lw  = lds + (16 * rg + j) * Q8MF_ROWB;
++        const char * la0 = lds + Q8MF6_HB;
++        const char * la1 = lds + Q8MF6_HB + Q8MF_A1;
++#pragma unroll 2
++        for (int ii = 0; ii < 4; ++ii) {
++            const int i = 4 * kh + ii;
++            int w0, w1;
++            if (ii % 2 == 0) {
++                const int * p = (const int *) (lw + 34 * i + 8 * gq);
++                const int d0 = p[0], d1 = p[1], d2 = p[2];
++                w0 = (int) __builtin_amdgcn_alignbyte((uint32_t) d1, (uint32_t) d0, 2);
++                w1 = (int) __builtin_amdgcn_alignbyte((uint32_t) d2, (uint32_t) d1, 2);
++            } else {
++                const int * p = (const int *) (lw + 34 * i + 2 + 8 * gq);
++                w0 = p[0];
++                w1 = p[1];
++            }
++            const float  dw  = __half2float(*(const __half *) (lw + 34 * i));
++            const q8mf_v4i z = {0, 0, 0, 0};
++            {
++                const int2   a  = *(const int2 *) (la0 + i * 512 + lane * 8);
++                const float4 da = *(const float4 *) (la0 + Q8MF_KS * 512 + i * 64 + gq * 16);
++                q8mf_v4i s = __builtin_amdgcn_mfma_i32_16x16x16i8(a.x, w0, z, 0, 0, 0);
++                s          = __builtin_amdgcn_mfma_i32_16x16x16i8(a.y, w1, s, 0, 0, 0);
++                a0[0] += (float) s[0] * (dw * da.x);
++                a0[1] += (float) s[1] * (dw * da.y);
++                a0[2] += (float) s[2] * (dw * da.z);
++                a0[3] += (float) s[3] * (dw * da.w);
++            }
++            {
++                const int2   a  = *(const int2 *) (la1 + i * 512 + lane * 8);
++                const float4 da = *(const float4 *) (la1 + Q8MF_KS * 512 + i * 64 + gq * 16);
++                q8mf_v4i s = __builtin_amdgcn_mfma_i32_16x16x16i8(a.x, w0, z, 0, 0, 0);
++                s          = __builtin_amdgcn_mfma_i32_16x16x16i8(a.y, w1, s, 0, 0, 0);
++                a1[0] += (float) s[0] * (dw * da.x);
++                a1[1] += (float) s[1] * (dw * da.y);
++                a1[2] += (float) s[2] * (dw * da.z);
++                a1[3] += (float) s[3] * (dw * da.w);
++            }
++        }
++    };
++
++    int cft = u0 / S, cks = u0 - (u0 / S) * S;
++    int nft = cft, nks = cks;
++    auto advance_next = [&]() __attribute__((always_inline)) {
++        if (++nks == S) {
++            nks = 0;
++            ++nft;
++        }
++    };
++
++    wregs Rw;
++    issue_a(nks, true);
++    issue_w(Rw, nft, nks, 0, true);
++    asm volatile("" ::: "memory");
++    advance_next();
++
++    auto flush_half = [&](float (&a0)[4], float (&a1)[4], const int col_base, const int ts, const bool full, const int row0) __attribute__((always_inline)) {
++        float * rf = (float *) red;
++        const int cb = col_base + c0;
++        const int slot = ts < u0 ? 0 : 1;
++        constexpr size_t HALF_STRIDE = (size_t) (2 * Q8MF_MAXM * 32);
++        constexpr size_t SLOT_STRIDE = (size_t) 2 * HALF_STRIDE;
++        float * p0 = part + ((size_t) g * 2 + (size_t) slot) * SLOT_STRIDE + (size_t) cb * 32 + 16 * rg + j;
++        if (kh == 1) {
++#pragma unroll
++            for (int r = 0; r < 4; ++r) {
++                rf[(rg * 4 + r) * 64 + lane] = a0[r];
++            }
++        }
++        Q8MF_LDS_BARRIER();
++        if (kh == 0) {
++#pragma unroll
++            for (int r = 0; r < 4; ++r) {
++                const float v = a0[r] + rf[(rg * 4 + r) * 64 + lane];
++                if (cb + r < M) {
++                    if (full) {
++                        out[(int64_t) (cb + r) * out_s1 + row0] = v;
++                    } else {
++                        __hip_atomic_store(p0 + r * 32, v, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
++                    }
++                }
++            }
++        }
++        Q8MF_LDS_BARRIER();
++        if (kh == 1) {
++#pragma unroll
++            for (int r = 0; r < 4; ++r) {
++                rf[(rg * 4 + r) * 64 + lane] = a1[r];
++            }
++        }
++        Q8MF_LDS_BARRIER();
++        if (kh == 0) {
++            float * p1 = p0 + HALF_STRIDE;
++#pragma unroll
++            for (int r = 0; r < 4; ++r) {
++                const float v = a1[r] + rf[(rg * 4 + r) * 64 + lane];
++                if (cb + r < M) {
++                    if (full) {
++                        out[(int64_t) (cb + r) * out_s1 + row0 + 32] = v;
++                    } else {
++                        __hip_atomic_store(p1 + r * 32, v, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
++                    }
++                }
++            }
++        }
++#pragma unroll
++        for (int r = 0; r < 4; ++r) {
++            a0[r] = 0.0f;
++            a1[r] = 0.0f;
++        }
++    };
++
++    for (int u = u0; u < u1; ++u) {
++        const bool next_live = (u + 1) < u1;
++        commit_w(Rw);
++        commit_a();
++        issue_w(Rw, cft, cks, 1, true);
++        Q8MF_LDS_BARRIER();
++        compute_into(acc0_0, acc0_1);
++        Q8MF_LDS_BARRIER();
++
++        commit_w(Rw);
++        issue_a(nks, next_live);
++        issue_w(Rw, nft, nks, 0, next_live);
++        advance_next();
++        Q8MF_LDS_BARRIER();
++        compute_into(acc1_0, acc1_1);
++
++        if (cks == S - 1 || u == u1 - 1) {
++            const int  ts   = cft * S;
++            const bool full = ts >= u0 && ts + S <= u1;
++            const int  row0 = cft * 64 + 16 * rg + j;
++            flush_half(acc0_0, acc1_0, 0,         ts, full, row0);
++            Q8MF_LDS_BARRIER();
++            flush_half(acc0_1, acc1_1, Q8MF_MAXM, ts, full, row0);
++        }
++        if (++cks == S) {
++            cks = 0;
++            ++cft;
++        }
++        Q8MF_LDS_BARRIER();
++    }
++
++    q8mf6_det_epilogue<2 * Q8MF_MAXM, false, true>(red, part, tickets, nullptr, out, out_s1, u0, u1, S, U, G, M, tid);
++#else
++    GGML_UNUSED(W); GGML_UNUSED(wbytes); GGML_UNUSED(act); GGML_UNUSED(abytes);
++    GGML_UNUSED(S); GGML_UNUSED(U); GGML_UNUSED(G); GGML_UNUSED(M); GGML_UNUSED(out); GGML_UNUSED(out_s1);
++    GGML_UNUSED(part); GGML_UNUSED(tickets);
++    NO_DEVICE_CODE;
++#endif // defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++}
++
+ // ---------------------------------------------------------------------------------------------------------------------
+ // PRIZE-2 (GGML_HIP_Q8_MF6_M32, default 1): M = 17..32 on the stage-packed Q8_0 layout (27B + DF2 np=4 verify at n = 32).
+ // Each 8.7 KB weight half-tile is streamed from HBM ONCE and consumed against BOTH activation column halves (pre-pass layout:
+@@ -4070,8 +4323,10 @@ static void ggml_cuda_mul_mat_q8_mf6(ggml_backend_cuda_context & ctx, const ggml
+     const int64_t s1     = src1->nb[1] / sizeof(float);
+     const int64_t dst_s1 = dst->nb[1]  / sizeof(float);
+     const int     S      = nblk / Q8MF_KS;
+-    const int     n_ht   = (N / Q8MF_RT) * 2;
++    const int     n_ft   = N / Q8MF_RT;
++    const int     n_ht   = n_ft * 2;
+     const int     U      = n_ht * S;
++    const int     U_r64  = n_ft * S;
+     const int     ncu    = ggml_cuda_info().devices[ctx.device].nsm;
+     GGML_ASSERT(M >= 1 && M <= (m32 ? 2 * Q8MF_MAXM : Q8MF_MAXM) && (!m32 || cfg.det) && nblk % Q8MF_KS == 0 && N % Q8MF_RT == 0);
+     bool tf3_pre = false;   // TF3 pre-quantized act available for this consumer -> keep the pre-pass-based kernel
+@@ -4083,6 +4338,8 @@ static void ggml_cuda_mul_mat_q8_mf6(ggml_backend_cuda_context & ctx, const ggml
+     const bool direct_m1_ok = inline_ok && q8mf6_direct_m1_on() && ggml_nbytes(src0) < 0x7fff0000ull;
+     const bool nosk_m1_ok   = direct_m1_ok && src1_gate == nullptr && q8mf6_nosk_m1_on() &&
+                               N >= q8mf6_nosk_min_n() && (((uintptr_t) src1->data) & 15u) == 0 && cfg.wg == 0;
++    static const bool r64_m32_en = q8mf_env_int("GGML_HIP_Q8_MF6_R64_M32", 1) != 0;
++    const bool r64_m32_ok = cfg.det && !inline_ok && m32 && cfg.wg == 0 && r64_m32_en && U_r64 >= 6 * ncu;
+     if (nosk_m1_ok) {
+         const char *   W_d    = (const char *) src0->data;
+         const uint32_t wbytes = (uint32_t) ggml_nbytes(src0);
+@@ -4119,7 +4376,8 @@ static void ggml_cuda_mul_mat_q8_mf6(ggml_backend_cuda_context & ctx, const ggml
+         }
+         return;
+     }
+-    const int  G = std::max(1, std::min(cfg.wg > 0 ? cfg.wg : (direct_m1_ok ? 8 : (inline_ok ? 6 : (m32 ? 3 : 4))) * ncu, U));
++    const int  G = r64_m32_ok ? 3 * ncu
++                              : std::max(1, std::min(cfg.wg > 0 ? cfg.wg : (direct_m1_ok ? 8 : (inline_ok ? 6 : (m32 ? 3 : 4))) * ncu, U));
+     const size_t abytes = (size_t) S * Q8MF_A1 * (m32 ? 2 : 1);
+     float * d = (float *) dst->data;
+     char * pre_act = nullptr;
+@@ -4167,15 +4425,16 @@ static void ggml_cuda_mul_mat_q8_mf6(ggml_backend_cuda_context & ctx, const ggml
+     const uint32_t wbytes = (uint32_t) ggml_nbytes(src0);
+     if (cfg.det) {
+         const size_t part_elems = inline_ok ? (size_t) G * 2 * 32
+-                                            : (size_t) G * 2 * (m32 ? 2 : 1) * Q8MF_MAXM * 32;
++                                            : (size_t) G * 2 * (r64_m32_ok ? 2 : 1) * (m32 ? 2 : 1) * Q8MF_MAXM * 32;
+         ggml_cuda_pool_alloc<float> part(ctx.pool(), part_elems);
+-        uint32_t * tickets = q8mf_get_tickets(ctx.device, (size_t) n_ht, stream);
++        uint32_t * tickets = q8mf_get_tickets(ctx.device, (size_t) (r64_m32_ok ? n_ft : n_ht), stream);
+         if (cfg.poison) {
+             CUDA_CHECK(cudaMemsetAsync(part.get(), 0xa5, part_elems * sizeof(float), stream));
+             CUDA_CHECK(cudaMemsetAsync(d, 0xa5, (size_t) M * dst_s1 * sizeof(float), stream));
+         }
+-#define Q8MF6_DET(AA) q8mf6_mul_mat_det<2, AA><<<G, Q8MF_NT, 0, stream>>>(W, wbytes, act_ptr, (uint32_t) abytes, S, U, G, M, d, dst_s1, part.get(), tickets)
+-#define Q8MF6_M32(AA) q8mf6_mul_mat_det_m32<AA><<<G, Q8MF_NT, 0, stream>>>(W, wbytes, act_ptr, (uint32_t) abytes, S, U, G, M, d, dst_s1, part.get(), tickets)
++#define Q8MF6_DET(AA)     q8mf6_mul_mat_det<2, AA><<<G, Q8MF_NT, 0, stream>>>(W, wbytes, act_ptr, (uint32_t) abytes, S, U, G, M, d, dst_s1, part.get(), tickets)
++#define Q8MF6_M32(AA)     q8mf6_mul_mat_det_m32<AA><<<G, Q8MF_NT, 0, stream>>>(W, wbytes, act_ptr, (uint32_t) abytes, S, U, G, M, d, dst_s1, part.get(), tickets)
++#define Q8MF6_R64_M32(AA) q8mf6_mul_mat_det_r64_m32<AA><<<G, Q8MF_NT, 0, stream>>>(W, wbytes, act_ptr, (uint32_t) abytes, S, U_r64, G, M, d, dst_s1, part.get(), tickets)
+ #define Q8MF6_IN1(AA, FS) q8mf6_inline_m1<AA, FS><<<G, Q8MF_NT, 0, stream>>>(W, wbytes, (const float *) src1->data, S, U, G, M, d, dst_s1, part.get(), tickets, gate_ptr)
+ #define Q8MF6_DR1(AA, FS) q8mf6_direct_m1<AA, FS><<<G, Q8MF_NT, 0, stream>>>(W, wbytes, (const float *) src1->data, S, U, G, M, d, dst_s1, part.get(), tickets, gate_ptr)
+         const float * gate_ptr = src1_gate != nullptr ? (const float *) src1_gate->data : nullptr;
+@@ -4186,6 +4445,8 @@ static void ggml_cuda_mul_mat_q8_mf6(ggml_backend_cuda_context & ctx, const ggml
+         } else if (inline_ok) {
+             if (fs) { if (cfg.slc) { Q8MF6_IN1(2, true); } else { Q8MF6_IN1(0, true); } }
+             else    { if (cfg.slc) { Q8MF6_IN1(2, false); } else { Q8MF6_IN1(0, false); } }
++        } else if (r64_m32_ok) {
++            if (cfg.slc) { Q8MF6_R64_M32(2); } else { Q8MF6_R64_M32(0); }
+         } else if (m32) {
+             if (cfg.slc) { Q8MF6_M32(2); } else { Q8MF6_M32(0); }
+         } else {
+@@ -4193,6 +4454,7 @@ static void ggml_cuda_mul_mat_q8_mf6(ggml_backend_cuda_context & ctx, const ggml
+         }
+ #undef Q8MF6_DR1
+ #undef Q8MF6_IN1
++#undef Q8MF6_R64_M32
+ #undef Q8MF6_M32
+ #undef Q8MF6_DET
+         if (cfg.tamper && N > 0 && M > 0) {
+diff --git a/ggml/src/ggml-cuda/mmvq.cu b/ggml/src/ggml-cuda/mmvq.cu
+index 841cfd217..b8266db08 100644
+--- a/ggml/src/ggml-cuda/mmvq.cu
++++ b/ggml/src/ggml-cuda/mmvq.cu
+@@ -2466,6 +2466,198 @@ static __global__ void mul_mat_vec_q_lowquant_wpr_moe_qk256(
+ #endif // defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
+ }
+ 
++// WAVE 18C (GGML_HIP_WPR_MOE_M1_R8, default 1): Register-tail zero-barrier 8-row/warp qk256 + 16-row/warp vdr4
++// M==1 decode kernels for CDNA2. Cuts IQ LUT LDS reloads 4x (e.g. IQ1_S/IQ2_S 18.9 -> 4.7 MB/layer), eliminates
++// s_tail_lds & the post-tail __syncthreads(), and gives 100% warp symmetry across all active warps.
++static bool mmvq_wpr_moe_m1_r8_enabled() {
++    static const bool on = []() {
++        const char * v = getenv("GGML_HIP_WPR_MOE_M1_R8");
++        return v == nullptr || atoi(v) != 0;
++    }();
++    return on;
++}
++
++template <ggml_type type, int c_nwarps, bool c_has_ids>
++__launch_bounds__(c_nwarps * 64, (type == GGML_TYPE_IQ2_S || type == GGML_TYPE_IQ1_S) ? 4 : 2)
++static __global__ void mul_mat_vec_q_lowquant_wpr_moe_qk256_r8(
++        const void * vx_ptr, const void * vy_ptr, const int32_t * ids_ptr, float * dst_ptr,
++        const uint32_t ncols_x, const uint32_t nrows_x, const uint3 nchannels_y,
++        const uint32_t stride_row_x, const uint32_t stride_col_y, const uint32_t stride_col_dst,
++        const uint3 channel_ratio, const uint32_t stride_channel_x, const uint32_t stride_channel_y,
++        const uint32_t stride_channel_dst, const uint3 sample_ratio,
++        const uint32_t stride_sample_x, const uint32_t stride_sample_y, const uint32_t stride_sample_dst,
++        const uint32_t ids_stride) {
++    static_assert(ggml_cuda_type_traits<type>::qk == 256, "qk must be 256");
++    constexpr int lpb = ggml_cuda_type_traits<type>::qi / get_vdr_mmvq(type);
++    static_assert(lpb == 8 || lpb == 16, "qi/vdr must be 8 or 16");
++    static_assert(c_nwarps == 4 || c_nwarps == 8, "c_nwarps must be 4 or 8");
++#if defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++    constexpr int warp_size = 64;
++    constexpr int c_rpw     = 8;
++    constexpr int c_rpb     = c_nwarps * c_rpw;
++    constexpr int vdr       = get_vdr_mmvq(type);
++    constexpr int bpi       = warp_size / lpb; // 8 or 4
++    constexpr int nthreads  = c_nwarps * warp_size;
++
++    const void    * GGML_CUDA_RESTRICT vx  = vx_ptr;
++    const void    * GGML_CUDA_RESTRICT vy  = vy_ptr;
++    const int32_t * GGML_CUDA_RESTRICT ids = ids_ptr;
++    float         * GGML_CUDA_RESTRICT dst = dst_ptr;
++
++    const int lane = (int) threadIdx.x;
++    const int warp = (int) threadIdx.y;
++    const int tid  = warp * warp_size + lane;
++
++    [[maybe_unused]] uint32_t * s_iq3s_grid   = nullptr;
++    [[maybe_unused]] uint32_t * s_iq3xxs_grid = nullptr;
++    [[maybe_unused]] uint2    * s_iq2xxs_grid = nullptr;
++    [[maybe_unused]] uint2    * s_iq2xs_grid  = nullptr;
++    [[maybe_unused]] uint2    * s_iq2s_grid   = nullptr;
++    [[maybe_unused]] uint32_t * s_iq1s_grid   = nullptr;
++    if constexpr (type == GGML_TYPE_IQ3_S) {
++        __shared__ uint32_t iq3s_grid_lds[512];
++#pragma unroll
++        for (int g = tid; g < 512; g += nthreads) { iq3s_grid_lds[g] = iq3s_grid[g]; }
++        __syncthreads();
++        s_iq3s_grid = iq3s_grid_lds;
++    } else if constexpr (type == GGML_TYPE_IQ3_XXS) {
++        __shared__ uint32_t iq3xxs_grid_lds[256];
++#pragma unroll
++        for (int g = tid; g < 256; g += nthreads) { iq3xxs_grid_lds[g] = iq3xxs_grid[g]; }
++        __syncthreads();
++        s_iq3xxs_grid = iq3xxs_grid_lds;
++    } else if constexpr (type == GGML_TYPE_IQ2_XXS) {
++        __shared__ uint2 iq2xxs_grid_lds[256];
++        const uint2 * src_grid = (const uint2 *) iq2xxs_grid;
++#pragma unroll
++        for (int g = tid; g < 256; g += nthreads) { iq2xxs_grid_lds[g] = src_grid[g]; }
++        __syncthreads();
++        s_iq2xxs_grid = iq2xxs_grid_lds;
++    } else if constexpr (type == GGML_TYPE_IQ2_XS) {
++        __shared__ uint2 iq2xs_grid_lds[512];
++        const uint2 * src_grid = (const uint2 *) iq2xs_grid;
++#pragma unroll
++        for (int g = tid; g < 512; g += nthreads) { iq2xs_grid_lds[g] = src_grid[g]; }
++        __syncthreads();
++        s_iq2xs_grid = iq2xs_grid_lds;
++    } else if constexpr (type == GGML_TYPE_IQ2_S) {
++        __shared__ uint2 iq2s_grid_lds[1024];
++        const uint2 * src_grid = (const uint2 *) iq2s_grid;
++#pragma unroll
++        for (int g = tid; g < 1024; g += nthreads) { iq2s_grid_lds[g] = src_grid[g]; }
++        __syncthreads();
++        s_iq2s_grid = iq2s_grid_lds;
++    } else if constexpr (type == GGML_TYPE_IQ1_S) {
++        __shared__ uint32_t iq1s_grid_lds[2048];
++#pragma unroll
++        for (int g = tid; g < 2048; g += nthreads) { iq1s_grid_lds[g] = iq1s_grid_gpu[g]; }
++        __syncthreads();
++        s_iq1s_grid = iq1s_grid_lds;
++    }
++
++    const uint32_t row_warp    = c_rpb * blockIdx.x + (uint32_t) (c_rpw * warp);
++    const uint32_t channel_dst = blockIdx.y;
++
++    ggml_cuda_pdl_sync();
++
++    const block_q8_1 * y = nullptr;
++    int kbx_base_warp = 0;
++    float * dst_base = nullptr;
++
++    if constexpr (c_has_ids) {
++        const uint32_t token_idx = blockIdx.z;
++        const uint32_t channel_x = __builtin_amdgcn_readfirstlane(ids[channel_dst + token_idx * ids_stride]);
++        const uint32_t channel_y = __builtin_amdgcn_readfirstlane(fastmodulo(channel_dst, nchannels_y));
++        y             = ((const block_q8_1 *) vy) + channel_y * stride_channel_y + token_idx * stride_col_y;
++        kbx_base_warp = (int) (channel_x * stride_channel_x + row_warp * stride_row_x);
++        dst_base      = dst + channel_dst * stride_channel_dst + token_idx * stride_col_dst;
++        GGML_UNUSED_VARS(channel_ratio, sample_ratio, stride_sample_x, stride_sample_y, stride_sample_dst);
++    } else {
++        const uint32_t sample_dst = blockIdx.z;
++        const uint32_t channel_x  = __builtin_amdgcn_readfirstlane(fastdiv(channel_dst, channel_ratio));
++        const uint32_t sample_x   = __builtin_amdgcn_readfirstlane(fastdiv(sample_dst, sample_ratio));
++        y             = ((const block_q8_1 *) vy) + sample_dst * stride_sample_y + channel_dst * stride_channel_y;
++        kbx_base_warp = (int) (sample_x * stride_sample_x + channel_x * stride_channel_x + row_warp * stride_row_x);
++        dst_base      = dst + sample_dst * stride_sample_dst + channel_dst * stride_channel_dst;
++        GGML_UNUSED_VARS(ids, nchannels_y, stride_col_y, stride_col_dst, ids_stride);
++    }
++
++    const int blocks_per_row_x = (int) (ncols_x / 256);
++    const int kbx_full         = blocks_per_row_x - 1;
++    const int kby_t            = kbx_full * 8;
++    const int kbx0             = lane / lpb;
++    const int kqs              = vdr * (lane & (lpb - 1));
++
++    // Warp-local packed tail: every warp computes all 8 of its own rows' tail block in registers (0 s_tail_lds, 0 barriers!).
++    float tv0 = 0.0f;
++    float tv1 = 0.0f;
++    if constexpr (bpi == 8) {
++        const int r_tail = lane >> 3;
++        if (row_warp + (uint32_t) r_tail < nrows_x) {
++            tv0 = mmvq_call_qk256_cdna2<type>(
++                vx, &y[kby_t], kbx_base_warp + r_tail * (int) stride_row_x + kbx_full, kqs,
++                s_iq3s_grid, s_iq3xxs_grid, s_iq2xxs_grid, s_iq2xs_grid, s_iq2s_grid, s_iq1s_grid);
++        }
++        tv0 = warp_reduce_sum<8>(tv0);
++    } else {
++        const int r_tail = lane >> 4;
++        if (row_warp + (uint32_t) r_tail < nrows_x) {
++            tv0 = mmvq_call_qk256_cdna2<type>(
++                vx, &y[kby_t], kbx_base_warp + r_tail * (int) stride_row_x + kbx_full, kqs,
++                s_iq3s_grid, s_iq3xxs_grid, s_iq2xxs_grid, s_iq2xs_grid, s_iq2s_grid, s_iq1s_grid);
++        }
++        if (row_warp + (uint32_t) (r_tail + 4) < nrows_x) {
++            tv1 = mmvq_call_qk256_cdna2<type>(
++                vx, &y[kby_t], kbx_base_warp + (r_tail + 4) * (int) stride_row_x + kbx_full, kqs,
++                s_iq3s_grid, s_iq3xxs_grid, s_iq2xxs_grid, s_iq2xs_grid, s_iq2s_grid, s_iq1s_grid);
++        }
++        tv0 = warp_reduce_sum<16>(tv0);
++        tv1 = warp_reduce_sum<16>(tv1);
++    }
++
++#pragma unroll 1
++    for (int rp = 0; rp < 4; ++rp) {
++        const uint32_t r0 = row_warp + (uint32_t) (2 * rp);
++        if (r0 >= nrows_x) {
++            break;
++        }
++        float tmp0 = 0.0f;
++        float tmp1 = 0.0f;
++        const int off0 = kbx_base_warp + (2 * rp) * (int) stride_row_x;
++        for (int kbx = kbx0; kbx < kbx_full; kbx += bpi) {
++            const int kby = kbx * 8;
++            tmp0 += mmvq_call_qk256_cdna2<type>(
++                vx, &y[kby], off0 + kbx, kqs,
++                s_iq3s_grid, s_iq3xxs_grid, s_iq2xxs_grid, s_iq2xs_grid, s_iq2s_grid, s_iq1s_grid);
++            tmp1 += mmvq_call_qk256_cdna2<type>(
++                vx, &y[kby], off0 + (int) stride_row_x + kbx, kqs,
++                s_iq3s_grid, s_iq3xxs_grid, s_iq2xxs_grid, s_iq2xs_grid, s_iq2s_grid, s_iq1s_grid);
++        }
++        const float val0 = warp_reduce_sum<warp_size, true>(tmp0);
++        const float val1 = warp_reduce_sum<warp_size, true>(tmp1);
++        float t0, t1;
++        if constexpr (bpi == 8) {
++            t0 = __shfl(tv0, (2 * rp + 0) * 8, 64);
++            t1 = __shfl(tv0, (2 * rp + 1) * 8, 64);
++        } else {
++            const float tv_sel = (rp < 2) ? tv0 : tv1;
++            const int   rp_loc = rp & 1;
++            t0 = __shfl(tv_sel, (2 * rp_loc + 0) * 16, 64);
++            t1 = __shfl(tv_sel, (2 * rp_loc + 1) * 16, 64);
++        }
++        if (lane == 0) {
++            dst_base[r0 + 0] = val0 + t0;
++            dst_base[r0 + 1] = val1 + t1;
++        }
++    }
++#else
++    GGML_UNUSED_VARS(vx_ptr, vy_ptr, ids_ptr, dst_ptr, ncols_x, nrows_x, nchannels_y,
++        stride_row_x, stride_col_y, stride_col_dst, channel_ratio, stride_channel_x, stride_channel_y,
++        stride_channel_dst, sample_ratio, stride_sample_x, stride_sample_y, stride_sample_dst, ids_stride);
++    NO_DEVICE_CODE;
++#endif
++}
++
+ // ====================================================================================================
+ // INK2-MMVQ-CDNA2-MOE-COMPACT-WPR-V3:
+ // CDNA2 (gfx90a) Expert-Grouped (G=4) Packed-Tail Compact WPR MoE kernels (GGML_HIP_MMID_COMPACT_WPR).
+@@ -4464,6 +4656,20 @@ static void mul_mat_vec_q_switch_ncols_dst(
+                     constexpr bool lds_8kb = (type == GGML_TYPE_IQ2_S || type == GGML_TYPE_IQ1_S);
+                     constexpr int c_nwarps = lds_8kb ? 8 : 4;
+                     if (has_ids && nsamples_dst == 1) {
++                        if constexpr (lds_8kb) {
++                            if (mmvq_wpr_moe_m1_r8_enabled() && nrows_x >= 1024) {
++                                const dim3 block_nums((nrows_x + c_nwarps * 8 - 1) / (c_nwarps * 8), nchannels_dst, 1);
++                                const dim3 block_dims(64, c_nwarps, 1);
++                                const ggml_cuda_kernel_launch_params lp(block_nums, block_dims, 0, stream);
++                                const uint3 dummy_fd = make_uint3(0, 0, 0);
++                                ggml_cuda_kernel_launch(mul_mat_vec_q_lowquant_wpr_moe_qk256_r8<type, c_nwarps, true>, lp,
++                                    vx, vy, ids, dst, ncols_x, nrows_x, nchannels_y_fd,
++                                    stride_row_x, stride_col_y, stride_col_dst,
++                                    dummy_fd, stride_channel_x, stride_channel_y, stride_channel_dst,
++                                    dummy_fd, 0u, 0u, 0u, ids_stride);
++                                return;
++                            }
++                        }
+                         const dim3 block_nums((nrows_x + c_nwarps * 2 - 1) / (c_nwarps * 2), nchannels_dst, 1);
+                         const dim3 block_dims(64, c_nwarps, 1);
+                         const ggml_cuda_kernel_launch_params lp(block_nums, block_dims, 0, stream);
+diff --git a/ggml/src/ggml-cuda/set-rows.cu b/ggml/src/ggml-cuda/set-rows.cu
+index 465997065..94dbbd369 100644
+--- a/ggml/src/ggml-cuda/set-rows.cu
++++ b/ggml/src/ggml-cuda/set-rows.cu
+@@ -110,6 +110,110 @@ static void set_rows_cuda_quant(
+     }
+ }
+ 
++// WAVE 18B: 32-lane sub-warp coalesced Q8_0 set_rows quantization on CDNA2 (replaces 1-thread-per-32-element
++// serial scalar loop in k_set_rows_quant; bit-exact with quantize_f32_q8_0_block, 0 LDS, 0 barriers).
++#if defined(GGML_USE_HIP)
++template<typename idx_t>
++static __global__ void __launch_bounds__(256, 4)
++k_set_rows_quant_q8_0_w32(const float * __restrict__ src0,
++                          const idx_t * __restrict__ src1,
++                          block_q8_0 * __restrict__ dst,
++                          const int64_t ne_total,
++                          const int64_t s01,
++                          const int64_t s02,
++                          const int64_t s03,
++                          const int64_t s10,
++                          const int64_t s11,
++                          const int64_t s12,
++                          const int64_t s1,
++                          const int64_t s2,
++                          const int64_t s3,
++                          const uint3   ne00,
++                          const uint3   ne01,
++                          const uint3   ne02,
++                          const uint3   ne11_fd,
++                          const uint3   ne12_fd) {
++    const int64_t blk  = ((int64_t) blockIdx.x * blockDim.x + threadIdx.x) >> 5;
++    const int     lane = threadIdx.x & 31;
++    if (blk >= ne_total) {
++        return;
++    }
++
++    const int64_t i_base = blk * QK8_0;
++    uint32_t      tmp    = (uint32_t) i_base;
++    uint2         div_mod;
++
++    div_mod           = fast_div_modulo(tmp, ne00);
++    const int64_t i00 = div_mod.y;
++    tmp               = div_mod.x;
++
++    div_mod           = fast_div_modulo(tmp, ne01);
++    const int64_t i01 = div_mod.y;
++    tmp               = div_mod.x;
++
++    div_mod           = fast_div_modulo(tmp, ne02);
++    const int64_t i02 = div_mod.y;
++    const int64_t i03 = div_mod.x;
++
++    const int64_t i12 = fastmodulo((uint32_t) i03, ne12_fd);
++    const int64_t i11 = fastmodulo((uint32_t) i02, ne11_fd);
++    const int64_t i10 = i01;
++
++    ggml_cuda_pdl_sync();
++    const int64_t dst_row = *(src1 + i10*s10 + i11*s11 + i12*s12);
++
++    const float * src_block = src0 + i01*s01 + i02*s02 + i03*s03 + i00;
++    block_q8_0 * dst_block  = dst + (dst_row*s1 + i02*s2 + i03*s3) / sizeof(block_q8_0) + i00 / QK8_0;
++
++    const float v = src_block[lane];
++    float amax = fabsf(v);
++#pragma unroll
++    for (int offset = 16; offset > 0; offset >>= 1) {
++        amax = fmaxf(amax, __shfl_xor(amax, offset, 32));
++    }
++    const float d  = amax / ((1 << 7) - 1);
++    const float id = d != 0.0f ? 1.0f / d : 0.0f;
++    if (lane == 0) {
++        dst_block->d = d;
++    }
++    dst_block->qs[lane] = (int8_t) roundf(v * id);
++}
++
++template<typename idx_t>
++static void set_rows_cuda_quant_q8_0_w32(
++        const float * src0_d, const idx_t * src1_d, block_q8_0 * dst_d,
++        const int64_t ne00, const int64_t ne01, const int64_t ne02, const int64_t ne03,
++        const int64_t ne10, const int64_t ne11, const int64_t ne12, const int64_t ne13,
++        const size_t nb01, const size_t nb02, const size_t nb03,
++        const size_t nb10, const size_t nb11, const size_t nb12,
++        const size_t nb1, const size_t nb2, const size_t nb3,
++        cudaStream_t stream) {
++    GGML_ASSERT(ne00 % QK8_0 == 0);
++    GGML_UNUSED(ne10); GGML_UNUSED(ne13);
++    const int64_t ne_total = (ne00 * ne01 * ne02 * ne03) / QK8_0;
++    if (ne_total > 0 && ne00 > 0 && ne01 > 0 && ne02 > 0 && ne11 > 0 && ne12 > 0) {
++        const int64_t s01 = nb01/sizeof(float);
++        const int64_t s02 = nb02/sizeof(float);
++        const int64_t s03 = nb03/sizeof(float);
++        const int64_t s10 = nb10/sizeof(idx_t);
++        const int64_t s11 = nb11/sizeof(idx_t);
++        const int64_t s12 = nb12/sizeof(idx_t);
++        const uint3 ne00_fd = init_fastdiv_values((uint32_t) ne00);
++        const uint3 ne01_fd = init_fastdiv_values((uint32_t) ne01);
++        const uint3 ne02_fd = init_fastdiv_values((uint32_t) ne02);
++        const uint3 ne11_fd = init_fastdiv_values((uint32_t) ne11);
++        const uint3 ne12_fd = init_fastdiv_values((uint32_t) ne12);
++
++        const int blocks_per_wg = 8; // 256 / 32
++        const int num_blocks = (int) ((ne_total + blocks_per_wg - 1) / blocks_per_wg);
++        k_set_rows_quant_q8_0_w32<idx_t><<<num_blocks, 256, 0, stream>>>(
++            src0_d, src1_d, dst_d, ne_total, s01, s02, s03, s10, s11, s12,
++            (int64_t) nb1, (int64_t) nb2, (int64_t) nb3,
++            ne00_fd, ne01_fd, ne02_fd, ne11_fd, ne12_fd);
++    }
++}
++#endif
++
+ template <typename src_t, typename idx_t, typename dst_t>
+ static __global__ void k_set_rows(const src_t * src0_ptr,
+                                   const idx_t * src1_ptr,
+@@ -298,6 +402,19 @@ static void set_rows_cuda(ggml_backend_cuda_context & ctx, const ggml_tensor * s
+             stream
+         );
+     } else if (dst->type == GGML_TYPE_Q8_0) {
++#if defined(GGML_USE_HIP)
++        if (GGML_CUDA_CC_IS_CDNA2(ggml_cuda_info().devices[ctx.device].cc)) {
++            set_rows_cuda_quant_q8_0_w32<idx_t>(
++                src0_d, src1_d, (block_q8_0*)dst->data,
++                ne00, ne01, ne02, ne03,
++                ne10, ne11, ne12, ne13,
++                nb01, nb02, nb03,
++                nb10, nb11, nb12,
++                nb1, nb2, nb3,
++                stream
++            );
++        } else
++#endif
+         set_rows_cuda_quant<idx_t, block_q8_0, QK8_0, quantize_f32_q8_0_block>(
+             src0_d, src1_d, (block_q8_0*)dst->data,
+             ne00, ne01, ne02, ne03,
