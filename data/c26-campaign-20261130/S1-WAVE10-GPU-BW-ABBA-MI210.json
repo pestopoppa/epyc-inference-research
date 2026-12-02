@@ -1,0 +1,293 @@
+{
+  "schema": "epyc.s1.wave10_gpu_bw_abba.mi210.v1",
+  "timestamp_utc": "2026-12-02T00:13:00Z",
+  "session": "S1 (antigravity-gpu-bw)",
+  "baseline_store": "/mnt/raid0/llm/kernels/builds/gpu-20261201-339922d77-c27r6",
+  "baseline_commit": "339922d77",
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s1-gpu-bw-20261201",
+  "branch": "experimental/c27r6-s1-gpu-bw-20261201",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "device": "AMD Instinct MI210 (gfx90a, 104 CUs, 64 GiB HBM2e, 1638 GB/s peak)",
+  "gates": {
+    "verify_ggml_linkage": "PASS (test-backend-ops, llama-bench, llama-server)",
+    "check_hip_kernel_resources": {
+      "verdict": "PASS",
+      "matched": 6834,
+      "candidate_total": 6848,
+      "new_kernels": 14,
+      "removed_kernels": 0,
+      "violations": 0,
+      "new_kernel_spills": 0,
+      "new_kernel_scratch_bytes": 0,
+      "kernels": {
+        "q8_moe_m1_gemv_unfused": {
+          "vgpr": 43,
+          "sgpr": 77,
+          "lds": 2304,
+          "scratch": 0,
+          "vspill": 0,
+          "sspill": 0,
+          "occ": 8
+        },
+        "q8_moe_m1_gemv_fused": {
+          "vgpr": 66,
+          "sgpr": 86,
+          "lds": 2304,
+          "scratch": 0,
+          "vspill": 0,
+          "sspill": 0,
+          "occ": 7
+        },
+        "q8_moe_pair_gemv_unfused": {
+          "vgpr": 58,
+          "sgpr": 87,
+          "lds": 9216,
+          "scratch": 0,
+          "vspill": 0,
+          "sspill": 0,
+          "occ": 7
+        },
+        "q8_moe_pair_gemv_fused": {
+          "vgpr": 86,
+          "sgpr": 97,
+          "lds": 9216,
+          "scratch": 0,
+          "vspill": 0,
+          "sspill": 0,
+          "occ": 5
+        },
+        "q8mf6_inline_m1_unfused": {
+          "vgpr": 68,
+          "sgpr": 68,
+          "lds": 9472,
+          "scratch": 0,
+          "vspill": 0,
+          "sspill": 0,
+          "occ": 6
+        },
+        "q8mf6_inline_m1_fused_silu": {
+          "vgpr": 73,
+          "sgpr": 74,
+          "lds": 9472,
+          "scratch": 0,
+          "vspill": 0,
+          "sspill": 0,
+          "occ": 6
+        },
+        "q8mf6_mul_mat_det_m32": {
+          "vgpr": 168,
+          "sgpr": 88,
+          "lds": 19968,
+          "scratch": 0,
+          "vspill": 0,
+          "sspill": 0,
+          "occ": 3
+        }
+      }
+    },
+    "tbo_rocm0_mul_mat_id": {
+      "passed": 854,
+      "total": 854,
+      "ok": true
+    },
+    "tbo_rocm0_mul_mat_q8_0": {
+      "passed": 513,
+      "total": 513,
+      "ok": true
+    },
+    "travelling_cpu_tests": {
+      "test-c27r6-champion-defaults": "157/157 PASS",
+      "test-mmid-tile-dispatch": "60/60 PASS",
+      "test-ink2-mmid-compact-fusion": "2051/2051 PASS"
+    }
+  },
+  "microbench_tbo_perf_mul_mat_id_q8_0": {
+    "128x8_m768_k2048_n1": {
+      "base_us": 18.2,
+      "new_us": 15.75,
+      "speedup_pct": 15.56,
+      "new_raw_gbs": 848.6
+    },
+    "128x8_m768_k2048_n4": {
+      "base_us": 53.31,
+      "new_us": 48.06,
+      "speedup_pct": 10.92,
+      "new_raw_gbs": 1113.1,
+      "new_uniq_gbs": 1012.9
+    },
+    "128x8_m768_k2048_n8": {
+      "base_us": 107.34,
+      "new_us": 90.12,
+      "speedup_pct": 19.11,
+      "new_raw_gbs": 1187.2,
+      "new_uniq_gbs": 958.0
+    },
+    "128x8_m768_k2048_n512": {
+      "base_us": 840.61,
+      "new_us": 783.15,
+      "speedup_pct": 7.34,
+      "prefill_regression": false
+    },
+    "32x4_m1792_k2048_n4": {
+      "base_us": 61.4,
+      "new_us": 48.01,
+      "speedup_pct": 27.89,
+      "new_raw_gbs": 1299.1,
+      "new_uniq_gbs": 1075.1
+    },
+    "32x4_m1792_k2048_n8": {
+      "base_us": 121.32,
+      "new_us": 93.12,
+      "speedup_pct": 30.28,
+      "new_raw_gbs": 1339.6,
+      "new_uniq_gbs": 879.5
+    },
+    "32x4_m1792_k2048_n512": {
+      "base_us": 1953.65,
+      "new_us": 1821.91,
+      "speedup_pct": 7.23,
+      "prefill_regression": false
+    }
+  },
+  "llama_bench_abba_35b_a3b": {
+    "pp4": {
+      "base_tps": 207.97,
+      "new_tps": 233.81,
+      "pct": 12.43
+    },
+    "pp8": {
+      "base_tps": 344.23,
+      "new_tps": 378.42,
+      "pct": 9.94
+    },
+    "pp16": {
+      "base_tps": 484.12,
+      "new_tps": 516.39,
+      "pct": 6.67
+    },
+    "pp512": {
+      "base_tps": 2545.4,
+      "new_tps": 2546.55,
+      "pct": 0.04
+    },
+    "tg64": {
+      "base_tps": 95.16,
+      "new_tps": 98.96,
+      "pct": 3.99
+    }
+  },
+  "llama_bench_abba_27b": {
+    "pp8": {
+      "base_tps": 197.85,
+      "new_tps": 197.32,
+      "pct": -0.27
+    },
+    "pp16": {
+      "base_tps": 373.71,
+      "new_tps": 371.33,
+      "pct": -0.64
+    },
+    "pp32": {
+      "base_tps": 361.21,
+      "new_tps": 532.37,
+      "pct": 47.39
+    },
+    "tg64_d0": {
+      "base_tps": 29.94,
+      "new_tps": 30.73,
+      "pct": 2.64
+    },
+    "tg64_d32768": {
+      "base_tps": 28.96,
+      "new_tps": 29.08,
+      "pct": 0.41
+    }
+  },
+  "served_abba_mi210_bare_0env": {
+    "27B_DF2_Q8_0_np1": {
+      "base_sum_tps": 78.3,
+      "new_sum_tps": 77.03,
+      "pct": -1.62,
+      "bit_exact": true,
+      "sha12_slot0": "0x320548ad7ae4",
+      "vram_mib": 35003.5
+    },
+    "27B_DF2_Q8_0_np4": {
+      "base_sum_tps": 139.9,
+      "new_sum_tps": 187.63,
+      "pct_sum": 34.11,
+      "base_agg_tps": 100.14,
+      "new_agg_tps": 126.22,
+      "pct_agg": 26.04,
+      "bit_exact": true,
+      "sha12_slot0": "0x320548ad7ae4",
+      "vram_mib": 39076.7
+    },
+    "35B_A3B_MTP_D3_p0_np1": {
+      "base_sum_tps": 128.26,
+      "new_sum_tps": 129.62,
+      "pct_sum": 1.06,
+      "base_agg_tps": 96.6,
+      "new_agg_tps": 111.08,
+      "pct_agg": 14.99,
+      "vram_mib": 38674.0
+    },
+    "35B_A3B_MTP_D3_p0_np4": {
+      "base_sum_tps": 274.03,
+      "new_sum_tps": 305.43,
+      "pct_sum": 11.46,
+      "base_agg_tps": 194.78,
+      "new_agg_tps": 210.32,
+      "pct_agg": 7.98,
+      "vram_mib": 39494.7
+    },
+    "35B_A3B_MTP_D3_p0_np16_causal_ablation": {
+      "base_339922d77": {
+        "sum_tps": 343.14,
+        "agg_tps": 235.83,
+        "acc": 0.5905,
+        "vram_mib": 42658.5
+      },
+      "new_all_on": {
+        "sum_tps": 377.93,
+        "agg_tps": 261.03,
+        "acc": 0.6202,
+        "vram_mib": 42665.2,
+        "pct_sum_vs_base": 10.14,
+        "pct_agg_vs_base": 10.69
+      },
+      "new_q8pair_0": {
+        "sum_tps": 345.73,
+        "agg_tps": 242.5,
+        "acc": 0.5915
+      },
+      "new_m32_0": {
+        "sum_tps": 354.83,
+        "agg_tps": 243.07,
+        "acc": 0.5859
+      },
+      "new_inline_0": {
+        "sum_tps": 367.42,
+        "agg_tps": 252.79,
+        "acc": 0.5905
+      }
+    },
+    "Ink2_dspark_D8_np1": {
+      "wpr1_sum_tps": 85.99,
+      "wpr0_sum_tps": 81.92,
+      "bit_exact": true,
+      "note": "COMPACT_WPR=1 beats =0 by +5.0% served; keep COMPACT_WPR=1 default ON"
+    },
+    "Ink2_dspark_D8_np4_multislot": {
+      "base_sum_tps": 102.01,
+      "new_sum_tps": 103.86,
+      "wpr0_sum_tps": 91.3,
+      "pct_new_vs_base": 1.81
+    }
+  },
+  "verdict": "PASS_KEEP_WAVE10_PRIZE1_AND_PRIZE2_ZERO_SPILLS_MI210",
+  "commits": {
+    "prize1_mmid_q8_pair": "fa1cafde0",
+    "prize2_q8mf6_inline_m1_m32": "857efb2d4"
+  }
+}
