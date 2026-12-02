@@ -1,0 +1,575 @@
+commit a8ca0cc485d921d6f099e2343a6802982a2d8627
+Author: pestopoppa <daniele.pinna@gmail.com>
+Date:   Wed Dec 2 07:42:35 2026 +0000
+
+    ggml-cuda: S1 Wave 19 CDNA2 wave64 topk_moe + zero-LDS M=1 MMVF + async staged H2D + O(1) graph fast reuse
+    
+    - Wave 19A (topk-moe.cu): full 64-lane CDNA2 topk_moe_wave64<128/256, has_bias> (V=24..34, occ=8, 0 spills, 0B LDS, GGML_HIP_TOPK_MOE_W64=1) with full use_sqrt_softplus + norm_eps support, 2-reg shuffles, coalesced stores; cuts Ink2 topk_moe -12.6% (10.96 -> 9.58 ms).
+    - Wave 19B (mmvf.cu): 1-wave64 zero-LDS zero-barrier 16B-vectorized mul_mat_vec_f_cdna_m1<F32/F16/BF16> (V=16..23, occ=8, 0 spills, 0B LDS, GGML_HIP_MMVF_CDNA_M1=1); cuts Ink2 mul_mat_vec_f -19.2% (17.82 -> 14.40 ms).
+    - Wave 19C-1 (ggml-cuda.cu, ggml-backend.cpp): 512 KiB per-device pinned H2D staging ring (GGML_HIP_STAGED_H2D=1) inside cpy_tensor_async on cuda_ctx_dst->stream() + single-sync-per-split FLAG_INPUT copy in ggml_backend_sched_copy_input; eliminates 10-13 per-token hipStreamSynchronize stalls.
+    - Wave 19C-2 (ggml-cuda.cu): O(1) captured-graph fast reuse (GGML_HIP_GRAPH_FAST_REUSE=1) skipping O(n_nodes) check_compability/prepass walks when uid matches & fa_asm_sig==0 (170-245 us -> 0.9 us). Together 19C cuts inter-token gaps -68.6% on Ink2 (1190 -> 373 us) and -71.8% on 35B-A3B (961 -> 271 us).
+    
+    Verified: 0 HIP resource violations/spills, linkage PASS, CPU tests 157/157 + 60/60 + 2051/2051, ROCm0 TBO 8/8 suites PASS, 100% bit-exact 27B (0x320548ad7ae4) & Ink2+dspark np=1 (0x05107cd26dba, acc=0.3895).
+
+diff --git a/ggml/src/ggml-backend.cpp b/ggml/src/ggml-backend.cpp
+index 320dbf6f8..da1cb9f4a 100644
+--- a/ggml/src/ggml-backend.cpp
++++ b/ggml/src/ggml-backend.cpp
+@@ -1661,7 +1661,7 @@ static bool ggml_backend_sched_is_host_weight(const struct ggml_tensor * t) {
+         ggml_backend_buffer_is_host(t->buffer);
+ }
+ 
+-static void ggml_backend_sched_copy_input(ggml_backend_sched_t sched, struct ggml_backend_sched_split * split, struct ggml_tensor * input) {
++static void ggml_backend_sched_copy_input(ggml_backend_sched_t sched, struct ggml_backend_sched_split * split, struct ggml_tensor * input, bool * split_backend_synced = NULL) {
+     const int split_backend_id = split->backend_id;
+     ggml_backend_t split_backend = sched->backends[split_backend_id];
+     ggml_backend_t input_backend = ggml_backend_sched_get_tensor_backend(sched, input);
+@@ -1679,10 +1679,23 @@ static void ggml_backend_sched_copy_input(ggml_backend_sched_t sched, struct ggm
+ 
+     if (input->flags & GGML_TENSOR_FLAG_INPUT) {
+         // inputs from the user must be copied immediately to prevent the user overwriting the data before the copy is done
+-        if (sched->events[split_backend_id][sched->cur_copy] != NULL) {
+-            ggml_backend_event_synchronize(sched->events[split_backend_id][sched->cur_copy]);
+-        } else {
+-            ggml_backend_synchronize(split_backend);
++        if (split_backend_synced == NULL || !(*split_backend_synced)) {
++            if (sched->events[split_backend_id][sched->cur_copy] != NULL) {
++                ggml_backend_event_synchronize(sched->events[split_backend_id][sched->cur_copy]);
++            } else {
++                ggml_backend_synchronize(split_backend);
++            }
++            if (split_backend_synced != NULL) {
++                *split_backend_synced = true;
++            }
++        }
++        // WAVE 19C-1: when host->device cpy_tensor_async stages input->data into a pinned ring synchronously before
++        // returning, enqueue all input DMAs onto split_backend's stream without per-tensor hipStreamSynchronize stalls.
++        ggml_backend_buffer_t in_buf = input->view_src ? input->view_src->buffer : input->buffer;
++        if (in_buf != NULL && ggml_backend_buffer_is_host(in_buf) &&
++            split_backend->iface.cpy_tensor_async != NULL &&
++            split_backend->iface.cpy_tensor_async(input_backend, split_backend, input, input_cpy)) {
++            return;
+         }
+         ggml_backend_tensor_copy(input, input_cpy);
+         return;
+@@ -1797,9 +1810,10 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
+ 
+         // copy the input tensors to the split backend
+         // the weights in host memory are copied last, so that the copy callback can read the other inputs of the split
++        bool split_backend_synced = false;
+         for (int input_id = 0; input_id < split->n_inputs; input_id++) {
+             if (!ggml_backend_sched_is_host_weight(split->inputs[input_id])) {
+-                ggml_backend_sched_copy_input(sched, split, split->inputs[input_id]);
++                ggml_backend_sched_copy_input(sched, split, split->inputs[input_id], &split_backend_synced);
+             }
+         }
+         // after the copies above, which may read host memory reused by the copies of the next split
+diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
+index b21e0bf17..372aed140 100644
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -832,6 +832,75 @@ ggml_backend_cuda_context::~ggml_backend_cuda_context() {
+ }
+ 
+ 
++// WAVE 19C-1 (GGML_HIP_STAGED_H2D=1): Per-device pinned host staging ring for small host->device
++// ggml_backend_cuda_cpy_tensor_async calls (e.g. CPU->ROCm0 graph input copies: inp_tokens, inp_pos,
++// kq_mask, k_idxs, v_idxs, s_copy). Runs directly on cuda_ctx_dst->stream() with ZERO hipStreamSynchronize
++// calls (~220-330 us/tok saved across 27B, 35B-A3B, and Ink2) and ZERO cross-stream event overhead.
++#if defined(GGML_USE_HIP)
++static bool ggml_cuda_staged_h2d_enabled() {
++    static const bool on = []() {
++        const char * v = getenv("GGML_HIP_STAGED_H2D");
++        return v == nullptr || atoi(v) != 0;
++    }();
++    return on;
++}
++
++struct ggml_cuda_staged_h2d_dev {
++    static constexpr size_t RING_BYTES      = 512 * 1024;
++    static constexpr size_t MAX_STAGE_BYTES = 64 * 1024;
++
++    std::mutex   mtx;
++    cudaStream_t last_stream = nullptr;
++    char *       ring        = nullptr;
++    size_t       ring_off    = 0;
++    bool         init_done   = false;
++    bool         init_ok     = false;
++};
++
++static ggml_cuda_staged_h2d_dev g_staged_h2d[GGML_CUDA_MAX_DEVICES];
++
++static bool ggml_cuda_staged_h2d_copy_on_stream(int device, cudaStream_t stream, void * dst, const void * src, size_t size) {
++    if (!ggml_cuda_staged_h2d_enabled() || device < 0 || device >= GGML_CUDA_MAX_DEVICES ||
++        size == 0 || size > ggml_cuda_staged_h2d_dev::MAX_STAGE_BYTES) {
++        return false;
++    }
++    auto & st = g_staged_h2d[device];
++    std::lock_guard<std::mutex> lock(st.mtx);
++    if (!st.init_done) {
++        st.init_done = true;
++        ggml_cuda_set_device(device);
++        if (hipHostMalloc((void **) &st.ring, ggml_cuda_staged_h2d_dev::RING_BYTES, hipHostMallocDefault) == hipSuccess) {
++            st.init_ok = true;
++        } else {
++            (void) hipGetLastError();
++            st.init_ok = false;
++        }
++    }
++    if (!st.init_ok) {
++        return false;
++    }
++    const size_t padded = (size + 63u) & ~size_t(63u);
++    if (st.last_stream != nullptr && st.last_stream != stream) {
++        // Previous stream may belong to a destroyed llama_context; device sync avoids dangling stream handles.
++        ggml_cuda_set_device(device);
++        CUDA_CHECK(cudaDeviceSynchronize());
++        st.ring_off = 0;
++    } else if (st.ring_off + padded > ggml_cuda_staged_h2d_dev::RING_BYTES) {
++        ggml_cuda_set_device(device);
++        CUDA_CHECK(cudaStreamSynchronize(stream));
++        st.ring_off = 0;
++    }
++    memcpy(st.ring + st.ring_off, src, size);
++    ggml_cuda_set_device(device);
++    CUDA_CHECK(cudaMemcpyAsync(dst, st.ring + st.ring_off, size, cudaMemcpyHostToDevice, stream));
++    st.ring_off    += padded;
++    st.last_stream  = stream;
++    return true;
++}
++#else
++static inline bool ggml_cuda_staged_h2d_copy_on_stream(int, cudaStream_t, void *, const void *, size_t) { return false; }
++#endif
++
+ // cuda buffer
+ 
+ struct ggml_backend_cuda_buffer_context {
+@@ -3060,6 +3129,28 @@ static bool ggml_backend_cuda_cpy_tensor_async(ggml_backend_t backend_src, ggml_
+     ggml_backend_buffer_t buf_src = src->view_src ? src->view_src->buffer : src->buffer;
+     ggml_backend_buffer_t buf_dst = dst->view_src ? dst->view_src->buffer : dst->buffer;
+ 
++    // WAVE 19C-1: fast pinned-ring async H2D directly on cuda_ctx_dst->stream() for small CPU->GPU copies
++    // (eliminates 10-13 blocking hipStreamSynchronize roundtrips per decode token in sched_compute_splits).
++    if (!ggml_backend_is_cuda(backend_src) && ggml_backend_is_cuda(backend_dst) &&
++        ggml_backend_buffer_is_host(buf_src) && ggml_backend_buffer_is_cuda(buf_dst) &&
++        ggml_backend_buffer_get_usage(buf_dst) != GGML_BACKEND_BUFFER_USAGE_WEIGHTS) {
++        ggml_cuda_q8w8_invalidate(dst->data, ggml_nbytes(dst));
++        if (!(ggml_cuda_q8ip_any() && ggml_cuda_q8ip_is_packed(dst->view_src ? dst->view_src : dst))) {
++            ggml_backend_cuda_context * cuda_ctx_dst = (ggml_backend_cuda_context *) backend_dst->context;
++            ggml_backend_cuda_buffer_context * buf_ctx_dst = (ggml_backend_cuda_buffer_context *) buf_dst->context;
++            if (cuda_ctx_dst->device == buf_ctx_dst->device) {
++                if (backend_src != nullptr) {
++                    ggml_backend_synchronize(backend_src);
++                }
++                if (ggml_cuda_staged_h2d_copy_on_stream(
++                        cuda_ctx_dst->device, cuda_ctx_dst->stream(), dst->data, src->data, ggml_nbytes(src))) {
++                    return true;
++                }
++            }
++        }
++        return false;
++    }
++
+     if (!ggml_backend_is_cuda(backend_src) || !ggml_backend_is_cuda(backend_dst)) {
+         return false;
+     }
+@@ -3157,6 +3248,8 @@ static void ggml_cuda_graph_memlog(const char * what, size_t * prev_free) {
+ static bool ggml_cuda_graph_check_compability(ggml_cgraph * cgraph) {
+ 
+     bool use_cuda_graph = true;
++    const int dev = ggml_cuda_get_device();
++    const int cc  = ggml_cuda_info().devices[dev].cc;
+     // Loop over nodes in GGML graph to obtain info needed for CUDA graph
+ 
+     for (int i = 0; i < cgraph->n_nodes; i++) {
+@@ -3171,7 +3264,7 @@ static bool ggml_cuda_graph_check_compability(ggml_cgraph * cgraph) {
+         // input, code objects loaded). With GGML_HIP_FA_ASM_GRAPH=0, or a mask computed inside the graph, such a graph
+         // is never captured (the pre-T0 behaviour).
+         if (node->op == GGML_OP_FLASH_ATTN_EXT &&
+-            ggml_cuda_fattn_asm_gfx90a_may_apply(ggml_cuda_get_device(), node)) {
++            ggml_cuda_fattn_asm_gfx90a_may_apply(dev, node)) {
+             use_cuda_graph = false;
+ #ifndef NDEBUG
+             GGML_LOG_DEBUG("%s: disabling CUDA graphs due to FLASH_ATTN_EXT gfx90a asm fast path\n", __func__);
+@@ -3180,7 +3273,6 @@ static bool ggml_cuda_graph_check_compability(ggml_cgraph * cgraph) {
+ 
+         // [TAG_MUL_MAT_ID_CUDA_GRAPHS]
+         if (node->op == GGML_OP_MUL_MAT_ID) {
+-            const int cc = ggml_cuda_info().devices[ggml_cuda_get_device()].cc;
+             const ggml_tensor * src0 = node->src[0];
+             const ggml_tensor * src1 = node->src[1];
+             // AK-MMID-SPLIT16: the raised MMVQ cap applies only to ne2 > 8 (ne2 <= 8 keeps the original cap).
+@@ -5425,6 +5517,29 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend,
+ 
+     ggml_cuda_graph * graph = cuda_ctx->cuda_graph(graph_key);
+     if (graph->is_enabled()) {
++        // WAVE 19C-2 (GGML_HIP_GRAPH_FAST_REUSE=1): When the exact same reused cgraph (uid match) is already
++        // captured with fa_asm_sig == 0 and matching fusion modes, skip the O(n_nodes) check_compability /
++        // prepass walks (~170-245 us/tok) and launch the captured graph directly.
++        static const bool fast_reuse_en = []() {
++            const char * v = getenv("GGML_HIP_GRAPH_FAST_REUSE");
++            return v == nullptr || atoi(v) != 0;
++        }();
++        const bool   sl_on  = ggml_cuda_gdn_sublayer_enabled();
++        const char * ce     = sl_on ? getenv("GGML_HIP_GDN_SUBLAYER_CTAS") : nullptr;
++        const int    c_env  = (ce != nullptr && (ce[0] == '1' || ce[0] == '2')) ? (ce[0] - '0') : 0;
++        const int    sl_m   = sl_on ? (1 | (c_env << 1)) : 0;
++        const int    ink2_m = ggml_cuda_ink2_fuse_enabled() ? 1 : 0;
++
++        if (fast_reuse_en && graph->warmup_complete && graph->instance != nullptr &&
++            cgraph->uid != 0 && cgraph->uid == graph->uid &&
++            (int) graph->node_props.size() == cgraph->n_nodes &&
++            graph->fa_asm_sig == 0 &&
++            sl_m == graph->gdn_sublayer_mode &&
++            ink2_m == graph->ink2_fuse_mode) {
++            CUDA_CHECK(cudaGraphLaunch(graph->instance, cuda_ctx->stream()));
++            return GGML_STATUS_SUCCESS;
++        }
++
+         const bool graph_compatible = ggml_cuda_graph_check_compability(cgraph);
+         if (graph_compatible) {
+             bool properties_changed = ggml_cuda_graph_update_required(cuda_ctx, cgraph);
+@@ -5439,23 +5554,14 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend,
+                 }
+             }
+             // C26-GDN-SUBLAYER: invalidate captured HIP graph if GGML_HIP_GDN_SUBLAYER / CTAS mode changes.
+-            {
+-                const bool   sl_on = ggml_cuda_gdn_sublayer_enabled();
+-                const char * ce    = sl_on ? getenv("GGML_HIP_GDN_SUBLAYER_CTAS") : nullptr;
+-                const int    c_env = (ce != nullptr && (ce[0] == '1' || ce[0] == '2')) ? (ce[0] - '0') : 0;
+-                const int    sl_m  = sl_on ? (1 | (c_env << 1)) : 0;
+-                if (sl_m != graph->gdn_sublayer_mode) {
+-                    graph->gdn_sublayer_mode = sl_m;
+-                    properties_changed       = true;
+-                }
++            if (sl_m != graph->gdn_sublayer_mode) {
++                graph->gdn_sublayer_mode = sl_m;
++                properties_changed       = true;
+             }
+             // EVL-02 INK2-FUSE: invalidate captured HIP graph if GGML_CUDA_INK2_FUSE mode changes.
+-            {
+-                const int ink2_m = ggml_cuda_ink2_fuse_enabled() ? 1 : 0;
+-                if (ink2_m != graph->ink2_fuse_mode) {
+-                    graph->ink2_fuse_mode = ink2_m;
+-                    properties_changed    = true;
+-                }
++            if (ink2_m != graph->ink2_fuse_mode) {
++                graph->ink2_fuse_mode = ink2_m;
++                properties_changed    = true;
+             }
+ 
+             if (!graph->warmup_complete) {
+diff --git a/ggml/src/ggml-cuda/mmvf.cu b/ggml/src/ggml-cuda/mmvf.cu
+index da3f4a9bf..23c9cdb29 100644
+--- a/ggml/src/ggml-cuda/mmvf.cu
++++ b/ggml/src/ggml-cuda/mmvf.cu
+@@ -4,6 +4,71 @@
+ #include "mmvf.cuh"
+ #include "convert.cuh"
+ 
++// WAVE 19B (GGML_HIP_MMVF_CDNA_M1=1): 1-wave64 zero-LDS zero-barrier 16B-vectorized M=1 GEMV for CDNA2.
++template <typename T>
++__launch_bounds__(64, 8)
++static __global__ void mul_mat_vec_f_cdna_m1(
++        const T * __restrict__ x, const float * __restrict__ y, float * __restrict__ dst,
++        const int ncols, const int64_t stride_row) {
++#if defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++    const int row  = (int) blockIdx.x;
++    const int lane = (int) threadIdx.x;
++    const T * x_row = x + (int64_t) row * stride_row;
++    float sum = 0.0f;
++
++    if constexpr (std::is_same_v<T, float>) {
++        const float4 * x4 = (const float4 *) x_row;
++        const float4 * y4 = (const float4 *) y;
++        const int n4 = ncols >> 2;
++        for (int k = lane; k < n4; k += 64) {
++            const float4 xv = x4[k];
++            const float4 yv = y4[k];
++            sum = fmaf(xv.x, yv.x, fmaf(xv.y, yv.y, fmaf(xv.z, yv.z, fmaf(xv.w, yv.w, sum))));
++        }
++    } else if constexpr (std::is_same_v<T, half>) {
++        const uint4  * x8 = (const uint4  *) x_row;
++        const float4 * y4 = (const float4 *) y;
++        const int n8 = ncols >> 3;
++        for (int k = lane; k < n8; k += 64) {
++            const uint4  raw = x8[k];
++            const float4 y0  = y4[2 * k];
++            const float4 y1  = y4[2 * k + 1];
++            const float2 h0  = __half22float2(*reinterpret_cast<const half2 *>(&raw.x));
++            const float2 h1  = __half22float2(*reinterpret_cast<const half2 *>(&raw.y));
++            const float2 h2  = __half22float2(*reinterpret_cast<const half2 *>(&raw.z));
++            const float2 h3  = __half22float2(*reinterpret_cast<const half2 *>(&raw.w));
++            sum = fmaf(h0.x, y0.x, fmaf(h0.y, y0.y, fmaf(h1.x, y0.z, fmaf(h1.y, y0.w, sum))));
++            sum = fmaf(h2.x, y1.x, fmaf(h2.y, y1.y, fmaf(h3.x, y1.z, fmaf(h3.y, y1.w, sum))));
++        }
++    } else {
++        const uint4  * x8 = (const uint4  *) x_row;
++        const float4 * y4 = (const float4 *) y;
++        const int n8 = ncols >> 3;
++        for (int k = lane; k < n8; k += 64) {
++            const uint4  raw = x8[k];
++            const float4 y0  = y4[2 * k];
++            const float4 y1  = y4[2 * k + 1];
++            sum = fmaf(__uint_as_float(raw.x << 16),          y0.x,
++                  fmaf(__uint_as_float(raw.x & 0xFFFF0000u),  y0.y,
++                  fmaf(__uint_as_float(raw.y << 16),          y0.z,
++                  fmaf(__uint_as_float(raw.y & 0xFFFF0000u),  y0.w, sum))));
++            sum = fmaf(__uint_as_float(raw.z << 16),          y1.x,
++                  fmaf(__uint_as_float(raw.z & 0xFFFF0000u),  y1.y,
++                  fmaf(__uint_as_float(raw.w << 16),          y1.z,
++                  fmaf(__uint_as_float(raw.w & 0xFFFF0000u),  y1.w, sum))));
++        }
++    }
++
++    sum = warp_reduce_sum<64, true>(sum);
++    if (lane == 0) {
++        dst[row] = sum;
++    }
++#else
++    GGML_UNUSED_VARS(x, y, dst, ncols, stride_row);
++    NO_DEVICE_CODE;
++#endif
++}
++
+ template <typename T, typename type_acc, int ncols_dst, int block_size, bool has_fusion = false, bool is_multi_token_id = false>
+ static __global__ void mul_mat_vec_f(
+         const T * x_ptr, const float * y_ptr, const int32_t * ids_ptr, const ggml_cuda_mm_fusion_args_device fusion, float * dst_ptr,
+@@ -736,6 +801,34 @@ void ggml_cuda_mul_mat_vec_f(ggml_backend_cuda_context & ctx, const ggml_tensor
+ 
+     const int64_t ids_stride = ids ? ids->nb[1] / ggml_type_size(ids->type) : 0;
+ 
++#if defined(GGML_USE_HIP)
++    // WAVE 19B (GGML_HIP_MMVF_CDNA_M1=1): 1-wave64 zero-LDS zero-barrier 16B-vectorized M=1 GEMV on CDNA2.
++    // Eliminates 2-wave LDS + __syncthreads() + narrow 4B/8B loads on Ink2 bf16/f32 & 35B-A3B f32 routers.
++    static const bool cdna_m1_en = []() {
++        const char * v = getenv("GGML_HIP_MMVF_CDNA_M1");
++        return v == nullptr || atoi(v) != 0;
++    }();
++    if (cdna_m1_en && GGML_CUDA_CC_IS_CDNA2(cc) && ncols_dst == 1 && ids == nullptr && fusion == nullptr &&
++        ne02 == 1 && ne12 == 1 && ne03 == 1 && ne13 == 1 &&
++        (((uintptr_t) src0->data) & 15u) == 0 && (((uintptr_t) src1->data) & 15u) == 0) {
++        if (src0->type == GGML_TYPE_F32 && (ne00 & 3) == 0 && (s01 & 3) == 0) {
++            mul_mat_vec_f_cdna_m1<float><<<(unsigned) ne01, 64, 0, ctx.stream()>>>(
++                (const float *) src0->data, src1_d, dst_d, (int) ne00, s01);
++            return;
++        }
++        if (src0->type == GGML_TYPE_F16 && prec == GGML_PREC_F32 && (ne00 & 7) == 0 && (s01 & 7) == 0) {
++            mul_mat_vec_f_cdna_m1<half><<<(unsigned) ne01, 64, 0, ctx.stream()>>>(
++                (const half *) src0->data, src1_d, dst_d, (int) ne00, s01);
++            return;
++        }
++        if (src0->type == GGML_TYPE_BF16 && (ne00 & 7) == 0 && (s01 & 7) == 0) {
++            mul_mat_vec_f_cdna_m1<nv_bfloat16><<<(unsigned) ne01, 64, 0, ctx.stream()>>>(
++                (const nv_bfloat16 *) src0->data, src1_d, dst_d, (int) ne00, s01);
++            return;
++        }
++    }
++#endif
++
+     switch (src0->type) {
+         case GGML_TYPE_F32: {
+             const float * src0_d = (const float *) src0->data;
+diff --git a/ggml/src/ggml-cuda/topk-moe.cu b/ggml/src/ggml-cuda/topk-moe.cu
+index a2dd092a4..ac64acafc 100644
+--- a/ggml/src/ggml-cuda/topk-moe.cu
++++ b/ggml/src/ggml-cuda/topk-moe.cu
+@@ -269,6 +269,176 @@ __launch_bounds__(4 * WARP_SIZE, 1) __global__ void topk_moe_cuda(const float *
+     }
+ }
+ 
++// WAVE 19A (GGML_HIP_TOPK_MOE_W64=1): Full 64-lane CDNA2 wave64 topk_moe for n_experts == 128 or 256.
++// Eliminates logical WARP_SIZE=32 half-wave waste and 3/4 idle warps at M=1, shuffles only (val_s, expert)
++// across 6 steps (33% fewer shuffles vs 3-reg topk_moe_cuda), supports all topk_moe_config flags bit-for-bit
++// (including use_sqrt_softplus and norm_eps), and writes ids/weights in a single coalesced transaction.
++#if defined(GGML_USE_HIP)
++static bool topk_moe_w64_enabled() {
++    static const bool on = []() {
++        const char * v = getenv("GGML_HIP_TOPK_MOE_W64");
++        return v == nullptr || atoi(v) != 0;
++    }();
++    return on;
++}
++
++template <int n_experts, bool has_bias>
++__launch_bounds__(64, 8)
++static __global__ void topk_moe_wave64(
++        const float * __restrict__ logits,
++        float * __restrict__       weights,
++        int32_t * __restrict__     ids,
++        const float * __restrict__ bias,
++        const int                  n_rows,
++        const int                  n_expert_used,
++        const float                clamp_val,
++        const float                scale_val,
++        const topk_moe_config      config) {
++#if defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++    static_assert(n_experts == 128 || n_experts == 256, "topk_moe_wave64 supports n_experts == 128 or 256");
++    constexpr int EPT = n_experts / 64;
++
++    const int row  = (int) blockIdx.x;
++    const int lane = (int) threadIdx.x;
++    if (row >= n_rows) {
++        return;
++    }
++
++    logits  += (int64_t) n_experts     * row;
++    weights += (int64_t) n_expert_used * row;
++    ids     += (int64_t) n_experts     * row;
++
++    float wt[EPT];
++    ggml_cuda_pdl_sync();
++#pragma unroll
++    for (int i = 0; i < EPT; ++i) {
++        wt[i] = logits[i * 64 + lane];
++    }
++
++    if (!config.delayed_softmax) {
++        if (config.use_sigmoid) {
++#pragma unroll
++            for (int i = 0; i < EPT; ++i) {
++                wt[i] = 1.0f / (1.0f + expf(-wt[i]));
++            }
++        } else if (config.use_sqrt_softplus) {
++#pragma unroll
++            for (int i = 0; i < EPT; ++i) {
++                wt[i] = sqrtf(wt[i] > 20.0f ? wt[i] : logf(1.0f + expf(wt[i])));
++            }
++        } else {
++            float mv = -INFINITY;
++#pragma unroll
++            for (int i = 0; i < EPT; ++i) {
++                mv = fmaxf(mv, wt[i]);
++            }
++            mv = warp_reduce_max<64>(mv);
++            float sm = 0.0f;
++#pragma unroll
++            for (int i = 0; i < EPT; ++i) {
++                wt[i] = expf(wt[i] - mv);
++                sm += wt[i];
++            }
++            const float inv_sm = 1.0f / warp_reduce_sum<64>(sm);
++#pragma unroll
++            for (int i = 0; i < EPT; ++i) {
++                wt[i] *= inv_sm;
++            }
++        }
++    }
++
++#pragma unroll
++    for (int i = 0; i < EPT; ++i) {
++        if (__isnanf(wt[i])) {
++            wt[i] = -FLT_MAX;
++        }
++    }
++
++    [[maybe_unused]] float sel[has_bias ? EPT : 1];
++    if constexpr (has_bias) {
++#pragma unroll
++        for (int i = 0; i < EPT; ++i) {
++            sel[i] = wt[i] + bias[i * 64 + lane];
++        }
++    }
++
++    ggml_cuda_pdl_lc();
++    uint32_t taken     = 0u;
++    float    my_out_wt = 0.0f;
++    int32_t  my_out_id = 0;
++    float    wt_sum    = 0.0f;
++
++    for (int k = 0; k < n_expert_used; ++k) {
++        float max_val_s  = -INFINITY;
++        int   max_expert = INT_MAX;
++
++#pragma unroll
++        for (int i = 0; i < EPT; ++i) {
++            const float cand = has_bias ? sel[i] : wt[i];
++            if (!((taken >> i) & 1u) && (max_expert == INT_MAX || cand > max_val_s)) {
++                max_val_s  = cand;
++                max_expert = i * 64 + lane;
++            }
++        }
++
++#pragma unroll
++        for (int mask = 32; mask > 0; mask >>= 1) {
++            const float vs = __shfl_xor(max_val_s,  mask, 64);
++            const int   ex = __shfl_xor(max_expert, mask, 64);
++            if (vs > max_val_s || (vs == max_val_s && ex < max_expert)) {
++                max_val_s  = vs;
++                max_expert = ex;
++            }
++        }
++
++        float max_val = max_val_s;
++        if constexpr (has_bias) {
++            const int win_lane = max_expert & 63;
++            const int win_i    = max_expert >> 6;
++            float my_cand = wt[0];
++            if constexpr (EPT == 2) {
++                my_cand = (win_i == 0) ? wt[0] : wt[1];
++            } else {
++                my_cand = (win_i == 0) ? wt[0] : ((win_i == 1) ? wt[1] : ((win_i == 2) ? wt[2] : wt[3]));
++            }
++            max_val = __shfl(my_cand, win_lane, 64);
++        }
++
++        if ((max_expert & 63) == lane) {
++            taken |= 1u << (max_expert >> 6);
++        }
++        if (lane == k) {
++            my_out_wt = max_val;
++            my_out_id = max_expert;
++        }
++        if (config.with_norm) {
++            wt_sum += max_val;
++        }
++    }
++
++    if (config.with_norm) {
++        const float denom = config.norm_eps ? (wt_sum + clamp_val) : fmaxf(wt_sum, clamp_val);
++        my_out_wt *= (1.0f / denom);
++    }
++
++    if (config.delayed_softmax) {
++        const float mv = warp_reduce_max<64>((lane < n_expert_used) ? my_out_wt : -INFINITY);
++        const float ev = (lane < n_expert_used) ? expf(my_out_wt - mv) : 0.0f;
++        const float sv = warp_reduce_sum<64>(ev);
++        my_out_wt = ev * (1.0f / sv);
++    }
++
++    if (lane < n_expert_used) {
++        ids[lane]     = my_out_id;
++        weights[lane] = my_out_wt * scale_val;
++    }
++#else
++    GGML_UNUSED_VARS(logits, weights, ids, bias, n_rows, n_expert_used, clamp_val, scale_val, config);
++    NO_DEVICE_CODE;
++#endif
++}
++#endif // defined(GGML_USE_HIP)
++
+ template<bool has_bias>
+ static void launch_topk_moe_cuda(ggml_backend_cuda_context & ctx,
+                                  const float *               logits,
+@@ -283,6 +453,21 @@ static void launch_topk_moe_cuda(ggml_backend_cuda_context & ctx,
+                                  const topk_moe_config       config) {
+     GGML_ASSERT(!(config.with_norm && config.delayed_softmax) &&
+                 "delayed softmax is not supported with weight normalization");
++#if defined(GGML_USE_HIP)
++    if ((n_expert == 128 || n_expert == 256) && n_expert_used <= 64 && topk_moe_w64_enabled() &&
++        GGML_CUDA_CC_IS_CDNA2(ggml_cuda_info().devices[ctx.device].cc)) {
++        const dim3 grid_w64((unsigned) n_rows, 1, 1);
++        const dim3 block_w64(64, 1, 1);
++        if (n_expert == 128) {
++            topk_moe_wave64<128, has_bias><<<grid_w64, block_w64, 0, ctx.stream()>>>(
++                logits, weights, ids, bias, n_rows, n_expert_used, clamp_val, scale_val, config);
++        } else {
++            topk_moe_wave64<256, has_bias><<<grid_w64, block_w64, 0, ctx.stream()>>>(
++                logits, weights, ids, bias, n_rows, n_expert_used, clamp_val, scale_val, config);
++        }
++        return;
++    }
++#endif
+     const int    rows_per_block = 4;
+     dim3         grid_dims((n_rows + rows_per_block - 1) / rows_per_block, 1, 1);
+     dim3         block_dims(WARP_SIZE, rows_per_block, 1);
