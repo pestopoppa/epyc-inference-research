@@ -1,0 +1,283 @@
+{
+  "receipt_id": "S2-WAVE17-INK2-Q38FN-48T-NODES23",
+  "timestamp_utc": "2026-12-02T14:58:21Z",
+  "w16_store": "/mnt/raid0/llm/kernels/builds/cpu-20261202-3a01a3fdd-c27r7-cpu/bin",
+  "w17_build": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+  "ink2_d0_abba": {
+    "summary": {
+      "A_w16_sealed": {
+        "pp512": 251.675,
+        "pp512_peak": 270.611,
+        "tg64": 24.996,
+        "tg64_peak": 25.235,
+        "pp_vs_w16_pct": 0.0,
+        "tg_vs_w16_pct": 0.0
+      },
+      "B_w17_bare": {
+        "pp512": 297.271,
+        "pp512_peak": 301.462,
+        "tg64": 32.484,
+        "tg64_peak": 32.709,
+        "pp_vs_w16_pct": 18.12,
+        "tg_vs_w16_pct": 29.96
+      }
+    },
+    "visits": [
+      {
+        "arm": "A_w16_sealed",
+        "depth": 0,
+        "pp512": 232.739,
+        "tg64": 25.235,
+        "wall_s": 15.6,
+        "visit": 0
+      },
+      {
+        "arm": "B_w17_bare",
+        "depth": 0,
+        "pp512": 301.462,
+        "tg64": 32.709,
+        "wall_s": 11.5,
+        "visit": 1
+      },
+      {
+        "arm": "B_w17_bare",
+        "depth": 0,
+        "pp512": 293.08,
+        "tg64": 32.259,
+        "wall_s": 11.58,
+        "visit": 2
+      },
+      {
+        "arm": "A_w16_sealed",
+        "depth": 0,
+        "pp512": 270.611,
+        "tg64": 24.757,
+        "wall_s": 13.47,
+        "visit": 3
+      }
+    ]
+  },
+  "ink2_d8k_abba": {
+    "summary": {
+      "A_w16_sealed": {
+        "pp512": 205.298,
+        "pp512_peak": 207.053,
+        "tg64": 18.586,
+        "tg64_peak": 18.625,
+        "pp_vs_w16_pct": 0.0,
+        "tg_vs_w16_pct": 0.0
+      },
+      "B_w17_bare": {
+        "pp512": 221.726,
+        "pp512_peak": 222.631,
+        "tg64": 22.066,
+        "tg64_peak": 22.083,
+        "pp_vs_w16_pct": 8.0,
+        "tg_vs_w16_pct": 18.72
+      }
+    },
+    "visits": [
+      {
+        "arm": "A_w16_sealed",
+        "depth": 8192,
+        "pp512": 203.544,
+        "tg64": 18.547,
+        "wall_s": 53.56,
+        "visit": 0
+      },
+      {
+        "arm": "B_w17_bare",
+        "depth": 8192,
+        "pp512": 222.631,
+        "tg64": 22.083,
+        "wall_s": 48.87,
+        "visit": 1
+      },
+      {
+        "arm": "B_w17_bare",
+        "depth": 8192,
+        "pp512": 220.82,
+        "tg64": 22.048,
+        "wall_s": 47.76,
+        "visit": 2
+      },
+      {
+        "arm": "A_w16_sealed",
+        "depth": 8192,
+        "pp512": 207.053,
+        "tg64": 18.625,
+        "wall_s": 52.58,
+        "visit": 3
+      }
+    ]
+  },
+  "ink2_parity": {
+    "A_w16_sealed": {
+      "sha12": "883809e0bb34",
+      "len": 290,
+      "preview": " a technical analysis\n\nNVFP4 is a 4-bit floating-point format that pairs 4-bit mantissa values with 8-bit exponent values, using UE4M3 block"
+    },
+    "B_w17_bare": {
+      "sha12": "1a94a8065155",
+      "len": 258,
+      "preview": " a technical deep dive\n\nThe 4-bit quantization problem\n\n4-bit quantization is the frontier of model compression. At 4 bits per weight, a mod"
+    },
+    "C_w17_ink2fuse0": {
+      "sha12": "883809e0bb34",
+      "len": 290,
+      "preview": " a technical analysis\n\nNVFP4 is a 4-bit floating-point format that pairs 4-bit mantissa values with 8-bit exponent values, using UE4M3 block"
+    },
+    "prefix_A_w16_sealed_vs_B_w17_bare": "13/258",
+    "prefix_A_w16_sealed_vs_C_w17_ink2fuse0": "290/290"
+  },
+  "ink2_served": {
+    "A_w16_plain": {
+      "avg_tg_ts": 24.723,
+      "peak_tg_ts": 25.051,
+      "alpha": null,
+      "runs": [
+        {
+          "p": 0,
+          "pp_ts": 106.085,
+          "tg_ts": 25.051,
+          "draft_n": 0,
+          "draft_acc": 0,
+          "alpha": null
+        },
+        {
+          "p": 1,
+          "pp_ts": 144.106,
+          "tg_ts": 24.395,
+          "draft_n": 0,
+          "draft_acc": 0,
+          "alpha": null
+        }
+      ]
+    },
+    "B_w17_plain": {
+      "avg_tg_ts": 31.913,
+      "peak_tg_ts": 32.268,
+      "alpha": null,
+      "runs": [
+        {
+          "p": 0,
+          "pp_ts": 107.094,
+          "tg_ts": 31.559,
+          "draft_n": 0,
+          "draft_acc": 0,
+          "alpha": null
+        },
+        {
+          "p": 1,
+          "pp_ts": 153.512,
+          "tg_ts": 32.268,
+          "draft_n": 0,
+          "draft_acc": 0,
+          "alpha": null
+        }
+      ]
+    },
+    "A_w16_dspark_n3": {
+      "avg_tg_ts": 41.31,
+      "peak_tg_ts": 43.724,
+      "alpha": 0.6074,
+      "runs": [
+        {
+          "p": 0,
+          "pp_ts": 93.923,
+          "tg_ts": 38.897,
+          "draft_n": 141,
+          "draft_acc": 80,
+          "alpha": 0.5674
+        },
+        {
+          "p": 1,
+          "pp_ts": 109.74,
+          "tg_ts": 43.724,
+          "draft_n": 129,
+          "draft_acc": 84,
+          "alpha": 0.6512
+        }
+      ]
+    },
+    "B_w17_dspark_n3": {
+      "avg_tg_ts": 42.567,
+      "peak_tg_ts": 43.627,
+      "alpha": 0.549,
+      "runs": [
+        {
+          "p": 0,
+          "pp_ts": 91.187,
+          "tg_ts": 41.506,
+          "draft_n": 144,
+          "draft_acc": 79,
+          "alpha": 0.5486
+        },
+        {
+          "p": 1,
+          "pp_ts": 153.217,
+          "tg_ts": 43.627,
+          "draft_n": 142,
+          "draft_acc": 78,
+          "alpha": 0.5493
+        }
+      ]
+    },
+    "plain_gain_pct": 29.08,
+    "dspark_n3_gain_pct": 3.04
+  },
+  "q38fn_d0_abba": {
+    "summary": {
+      "A_w16_sealed": {
+        "pp512": 469.386,
+        "pp512_peak": 469.848,
+        "tg64": 29.678,
+        "tg64_peak": 29.741,
+        "pp_vs_w16_pct": 0.0,
+        "tg_vs_w16_pct": 0.0
+      },
+      "B_w17_bare": {
+        "pp512": 463.738,
+        "pp512_peak": 472.074,
+        "tg64": 29.609,
+        "tg64_peak": 29.638,
+        "pp_vs_w16_pct": -1.2,
+        "tg_vs_w16_pct": -0.23
+      }
+    },
+    "visits": [
+      {
+        "arm": "A_w16_sealed",
+        "depth": 0,
+        "pp512": 468.924,
+        "tg64": 29.741,
+        "wall_s": 25.79,
+        "visit": 0
+      },
+      {
+        "arm": "B_w17_bare",
+        "depth": 0,
+        "pp512": 455.402,
+        "tg64": 29.638,
+        "wall_s": 18.25,
+        "visit": 1
+      },
+      {
+        "arm": "B_w17_bare",
+        "depth": 0,
+        "pp512": 472.074,
+        "tg64": 29.58,
+        "wall_s": 18.08,
+        "visit": 2
+      },
+      {
+        "arm": "A_w16_sealed",
+        "depth": 0,
+        "pp512": 469.848,
+        "tg64": 29.615,
+        "wall_s": 18.31,
+        "visit": 3
+      }
+    ]
+  }
+}
