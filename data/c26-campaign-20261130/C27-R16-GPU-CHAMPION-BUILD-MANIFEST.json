@@ -1,0 +1,27 @@
+{
+  "schema": "epyc.gpu_champion_build_manifest.v1",
+  "generated_at_utc": "2026-12-02T20:30:28Z",
+  "candidate_id": "C27-r16-GPU",
+  "parent_candidate_id": "C27-r15-GPU",
+  "parent_commit": "a8ae931778d89233f5b4583622188c74123bc0ae",
+  "commit": "a85d71b879d1f2b5f1272b6e96bcd8d8cfe4e2c8",
+  "short_commit": "a85d71b87",
+  "llama_version": 10897,
+  "branch": "experimental/c27r6-s1-gpu-bw-20261201",
+  "store_path": "/mnt/raid0/llm/kernels/builds/gpu-20261202-a85d71b87-c27r16",
+  "sha256sums_file_count": 299,
+  "sha256sums_sha256": "a31d39cd4981c92b156a9f41b9105d3a402d1a81649a6389f129e58374292b5c",
+  "resources_json_sha256": "8ff6a78288aa6d99b5546bb07e54c37c265f6da7fb4a43c967148c39d5464225",
+  "resources_gate": "REGRESSION GATE [PASS]: matched=7245 (baseline=7245, candidate=7248, new=3, removed=0, violations=0, improvements=0)",
+  "elf_runpath_patched": 279,
+  "verify_ggml_linkage": "4/4 PASS",
+  "verify_llama_cpp": "PASS",
+  "frozen_production_v10_untouched": true,
+  "levers": [
+    "SHORTROW-HIP-WAVE64-1 CLOSED: promoted GGML_HIP_SHORTROW_DEFAULT_MAX_COLS 8->16 and added float4-vectorized 0-spill 8/8 w/s kernels (sum_rows_f32_short_vec16 21 VGPR, soft_max_f32_short_nomask_c8_vec4 31 VGPR, soft_max_f32_short_nomask_c16_vec4 36 VGPR); ROCm0 TBO SUM_ROWS 4/4 + SOFT_MAX 212/212 PASS; >2^31 540M x 4 (8.64 GB) 8.48 ms (1,274 GB/s, max_err 7.45e-9) & 12.42 ms (1,391 GB/s, max_err 2.98e-8); 3.4M x 4 59.08x SUM_ROWS / 44.43x SOFT_MAX; 3.4M x 8 36.51x / 23.07x; 1.7M x 16 19.93x / 9.01x; DS41 512k x 16 15.13x"
+  ],
+  "receipts": [
+    "data/c26-campaign-20261130/SHORTROW-HIP-WAVE64-1-MI210.json",
+    "data/c26-campaign-20261130/S1-WAVE30A-a85d71b87.patch"
+  ]
+}

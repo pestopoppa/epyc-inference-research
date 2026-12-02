@@ -1,0 +1,166 @@
+From a85d71b879d1f2b5f1272b6e96bcd8d8cfe4e2c8 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Wed, 2 Dec 2026 20:29:44 +0000
+Subject: [PATCH] hip(cdna2): Wave 30A float4 short-row vec16/c8/c16 + default
+ MAX_COLS=16 (SHORTROW-HIP-WAVE64-1, C27-r16-GPU)
+
+---
+ ggml/src/ggml-cuda/shortrow-plan.h |  2 +-
+ ggml/src/ggml-cuda/softmax.cu      | 65 ++++++++++++++++++++++++++++++
+ ggml/src/ggml-cuda/sumrows.cu      | 21 ++++++++++
+ tests/test-p3-shortrow-plan.cpp    |  2 +-
+ 4 files changed, 88 insertions(+), 2 deletions(-)
+
+diff --git a/ggml/src/ggml-cuda/shortrow-plan.h b/ggml/src/ggml-cuda/shortrow-plan.h
+index 570c21236..e401a43dc 100644
+--- a/ggml/src/ggml-cuda/shortrow-plan.h
++++ b/ggml/src/ggml-cuda/shortrow-plan.h
+@@ -11,7 +11,7 @@
+ #include <cstdint>
+ #include <cstdlib>
+ 
+-static constexpr int GGML_HIP_SHORTROW_DEFAULT_MAX_COLS = 8;
++static constexpr int GGML_HIP_SHORTROW_DEFAULT_MAX_COLS = 16;
+ static constexpr int GGML_HIP_SHORTROW_HARD_MAX_COLS    = 16;
+ 
+ // Host-side mirror of common.cuh init_fastdiv_values / fastdiv / fastmodulo / fast_div_modulo
+diff --git a/ggml/src/ggml-cuda/softmax.cu b/ggml/src/ggml-cuda/softmax.cu
+index fe9deb9be..b2bcfb752 100644
+--- a/ggml/src/ggml-cuda/softmax.cu
++++ b/ggml/src/ggml-cuda/softmax.cu
+@@ -369,6 +369,66 @@ static __global__ void soft_max_f32_short_nomask_c4(
+     dr[3] = e3 * inv_sum;
+ }
+ 
++__launch_bounds__(256, 4)
++static __global__ void soft_max_f32_short_nomask_c8_vec4(
++        const float4 * __restrict__ x4,
++        float4       * __restrict__ dst4,
++        const int64_t               nrows,
++        const float                 scale) {
++    const int64_t row = int64_t(blockIdx.x) * blockDim.x + threadIdx.x;
++    if (row >= nrows) {
++        return;
++    }
++    ggml_cuda_pdl_sync();
++    const float4 a = x4[row * 2 + 0];
++    const float4 b = x4[row * 2 + 1];
++    const float v0 = a.x * scale, v1 = a.y * scale, v2 = a.z * scale, v3 = a.w * scale;
++    const float v4 = b.x * scale, v5 = b.y * scale, v6 = b.z * scale, v7 = b.w * scale;
++    const float m0 = fmaxf(fmaxf(v0, v1), fmaxf(v2, v3));
++    const float m1 = fmaxf(fmaxf(v4, v5), fmaxf(v6, v7));
++    const float mx = fmaxf(m0, m1);
++    const float e0 = expf(v0 - mx), e1 = expf(v1 - mx), e2 = expf(v2 - mx), e3 = expf(v3 - mx);
++    const float e4 = expf(v4 - mx), e5 = expf(v5 - mx), e6 = expf(v6 - mx), e7 = expf(v7 - mx);
++    const float inv = 1.0f / (((e0 + e1) + (e2 + e3)) + ((e4 + e5) + (e6 + e7)));
++    dst4[row * 2 + 0] = make_float4(e0 * inv, e1 * inv, e2 * inv, e3 * inv);
++    dst4[row * 2 + 1] = make_float4(e4 * inv, e5 * inv, e6 * inv, e7 * inv);
++}
++
++__launch_bounds__(256, 4)
++static __global__ void soft_max_f32_short_nomask_c16_vec4(
++        const float4 * __restrict__ x4,
++        float4       * __restrict__ dst4,
++        const int64_t               nrows,
++        const float                 scale) {
++    const int64_t row = int64_t(blockIdx.x) * blockDim.x + threadIdx.x;
++    if (row >= nrows) {
++        return;
++    }
++    ggml_cuda_pdl_sync();
++    float4 q[4];
++    float mx = -INFINITY;
++#pragma unroll
++    for (int k = 0; k < 4; ++k) {
++        const float4 v = x4[row * 4 + k];
++        q[k] = make_float4(v.x * scale, v.y * scale, v.z * scale, v.w * scale);
++        mx = fmaxf(mx, fmaxf(fmaxf(q[k].x, q[k].y), fmaxf(q[k].z, q[k].w)));
++    }
++    float sum = 0.0f;
++#pragma unroll
++    for (int k = 0; k < 4; ++k) {
++        q[k].x = expf(q[k].x - mx);
++        q[k].y = expf(q[k].y - mx);
++        q[k].z = expf(q[k].z - mx);
++        q[k].w = expf(q[k].w - mx);
++        sum += (q[k].x + q[k].y) + (q[k].z + q[k].w);
++    }
++    const float inv = 1.0f / sum;
++#pragma unroll
++    for (int k = 0; k < 4; ++k) {
++        dst4[row * 4 + k] = make_float4(q[k].x * inv, q[k].y * inv, q[k].z * inv, q[k].w * inv);
++    }
++}
++
+ template <int MAX_COLS>
+ __launch_bounds__(256, 4)
+ static __global__ void soft_max_f32_short_nomask(
+@@ -526,8 +586,13 @@ static void soft_max_f32_cuda(const float *                                x,
+             const ggml_cuda_kernel_launch_params lp = ggml_cuda_kernel_launch_params(s_blocks, s_threads, 0, stream);
+ 
+             if (plan.route == GGML_HIP_SHORTROW_SOFTMAX_NOMASK) {
++                const bool aligned16 = ((uintptr_t) x % 16 == 0) && ((uintptr_t) dst % 16 == 0);
+                 if (params.ncols == 4) {
+                     ggml_cuda_kernel_launch(soft_max_f32_short_nomask_c4, lp, x, dst, plan.nrows, params.scale);
++                } else if (params.ncols == 8 && aligned16) {
++                    ggml_cuda_kernel_launch(soft_max_f32_short_nomask_c8_vec4, lp, (const float4 *) x, (float4 *) dst, plan.nrows, params.scale);
++                } else if (params.ncols == 16 && aligned16) {
++                    ggml_cuda_kernel_launch(soft_max_f32_short_nomask_c16_vec4, lp, (const float4 *) x, (float4 *) dst, plan.nrows, params.scale);
+                 } else if (params.ncols <= 8) {
+                     ggml_cuda_kernel_launch(soft_max_f32_short_nomask<8>, lp, x, dst, (int) params.ncols, plan.nrows, params.scale);
+                 } else {
+diff --git a/ggml/src/ggml-cuda/sumrows.cu b/ggml/src/ggml-cuda/sumrows.cu
+index d2c545a36..e898bef79 100644
+--- a/ggml/src/ggml-cuda/sumrows.cu
++++ b/ggml/src/ggml-cuda/sumrows.cu
+@@ -82,6 +82,25 @@ static __global__ void sum_rows_f32_short_vec8(
+     dst[row] = ((v0.x + v0.y) + (v0.z + v0.w)) + ((v1.x + v1.y) + (v1.z + v1.w));
+ }
+ 
++__launch_bounds__(256, 4)
++static __global__ void sum_rows_f32_short_vec16(
++        const float4 * __restrict__ x4,
++        float        * __restrict__ dst,
++        const int64_t               nrows) {
++    const int64_t row = int64_t(blockIdx.x) * blockDim.x + threadIdx.x;
++    if (row >= nrows) {
++        return;
++    }
++    ggml_cuda_pdl_sync();
++    const float4 v0 = x4[row * 4 + 0];
++    const float4 v1 = x4[row * 4 + 1];
++    const float4 v2 = x4[row * 4 + 2];
++    const float4 v3 = x4[row * 4 + 3];
++    const float s01 = ((v0.x + v0.y) + (v0.z + v0.w)) + ((v1.x + v1.y) + (v1.z + v1.w));
++    const float s23 = ((v2.x + v2.y) + (v2.z + v2.w)) + ((v3.x + v3.y) + (v3.z + v3.w));
++    dst[row] = s01 + s23;
++}
++
+ static void sum_rows_f32_cuda_i64(
+         const float * x, float * dst, const int64_t ncols, const int64_t nrows, cudaStream_t stream) {
+     ggml_hip_shortrow_sum_plan_input plan_in;
+@@ -108,6 +127,8 @@ static void sum_rows_f32_cuda_i64(
+             ggml_cuda_kernel_launch(sum_rows_f32_short_vec4, launch_params, (const float4 *) x, dst, nrows);
+         } else if (ncols == 8 && aligned16) {
+             ggml_cuda_kernel_launch(sum_rows_f32_short_vec8, launch_params, (const float4 *) x, dst, nrows);
++        } else if (ncols == 16 && aligned16) {
++            ggml_cuda_kernel_launch(sum_rows_f32_short_vec16, launch_params, (const float4 *) x, dst, nrows);
+         } else if (ncols == 4) {
+             ggml_cuda_kernel_launch(sum_rows_f32_short<4>, launch_params, x, dst, 4, nrows);
+         } else if (ncols == 8) {
+diff --git a/tests/test-p3-shortrow-plan.cpp b/tests/test-p3-shortrow-plan.cpp
+index 5c71d28c5..af6e53008 100644
+--- a/tests/test-p3-shortrow-plan.cpp
++++ b/tests/test-p3-shortrow-plan.cpp
+@@ -277,7 +277,7 @@ static bool test_softmax_boundaries_and_guards() {
+         setenv("GGML_HIP_SHORTROW_OPT", "1", 1);
+         CHECK(ggml_hip_shortrow_env_enabled(), "env OPT=1 should enable");
+         unsetenv("GGML_HIP_SHORTROW_MAX_COLS");
+-        CHECK(ggml_hip_shortrow_env_max_cols() == 8, "default max_cols should be 8");
++        CHECK(ggml_hip_shortrow_env_max_cols() == 16, "default max_cols should be 16");
+         setenv("GGML_HIP_SHORTROW_MAX_COLS", "16", 1);
+         CHECK(ggml_hip_shortrow_env_max_cols() == 16, "env MAX_COLS=16 should yield 16");
+         setenv("GGML_HIP_SHORTROW_MAX_COLS", "64", 1);
+-- 
+2.56.0
+

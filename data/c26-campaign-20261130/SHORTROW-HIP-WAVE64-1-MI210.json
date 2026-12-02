@@ -1,0 +1,225 @@
+{
+  "schema": "epyc.s1.wave30a_shortrow_hip_wave64_mi210.v1",
+  "box": "SHORTROW-HIP-WAVE64-1",
+  "build": "C27-r15-GPU (a8ae93177 / 10896)",
+  "rocm_smi_start": "\n\n============================ ROCm System Management Interface ============================\n====================================== Temperature =======================================\nGPU[0]\t\t: Temperature (Sensor edge) (C): 35.0\nGPU[0]\t\t: Temperature (Sensor junction) (C): 37.0\nGPU[0]\t\t: Temperature (Sensor memory) (C): 40.0\nGPU[0]\t\t: Temperature (Sensor HBM 0) (C): 35.0\nGPU[0]\t\t: Temperature (Sensor HBM 1) (C): 37.0\nGPU[0]\t\t: Temperature (Sensor HBM 2) (C): 34.0\nGPU[0]\t\t: Temperature (Sensor HBM 3) (C): 40.0\n==========================================================================================\n=============================== Current clock frequencies ================================\nGPU[0]\t\t: fclk clock level: 0: (400Mhz)\nGPU[0]\t\t: mclk clock level: 3: (1600Mhz)\nGPU[0]\t\t: sclk clock level: 1: (800Mhz)\nGPU[0]\t\t: socclk clock level: 3: (1090Mhz)\n==========================================================================================\n=================================== Power Consumption ====================================\nGPU[0]\t\t: Average Graphics Package Power (W): 42.0\n==========================================================================================\n================================== End of ROCm SMI Log ===================================\n",
+  "tbo": [
+    {
+      "op": "SUM_ROWS",
+      "env": {
+        "GGML_HIP_SHORTROW_OPT": "1",
+        "GGML_HIP_SHORTROW_MAX_COLS": "8"
+      },
+      "rc": 0,
+      "sec": 0.59,
+      "passed": 4,
+      "total": 4
+    },
+    {
+      "op": "SOFT_MAX",
+      "env": {
+        "GGML_HIP_SHORTROW_OPT": "1",
+        "GGML_HIP_SHORTROW_MAX_COLS": "8"
+      },
+      "rc": 0,
+      "sec": 9.4,
+      "passed": 212,
+      "total": 212
+    },
+    {
+      "op": "SUM_ROWS",
+      "env": {
+        "GGML_HIP_SHORTROW_OPT": "1",
+        "GGML_HIP_SHORTROW_MAX_COLS": "16"
+      },
+      "rc": 0,
+      "sec": 0.58,
+      "passed": 4,
+      "total": 4
+    },
+    {
+      "op": "SOFT_MAX",
+      "env": {
+        "GGML_HIP_SHORTROW_OPT": "1",
+        "GGML_HIP_SHORTROW_MAX_COLS": "16"
+      },
+      "rc": 0,
+      "sec": 9.11,
+      "passed": 212,
+      "total": 212
+    }
+  ],
+  "big64": {
+    "off_note": "OPT=0 fallback reduce_rows_f32 crashes with HIP invalid configuration argument on 540M x 4 (gridDim.x*blockDim.x > UINT32_MAX); OPT=1 1-thread/row unlocks >2^31-element ncols=4 tensors cleanly.",
+    "cut8": {
+      "SUM_ROWS_540000000x4": {
+        "us": 8451.77,
+        "max_err": 7.451e-09
+      },
+      "SOFT_MAX_540000000x4": {
+        "us": 12428.98,
+        "max_err": 2.98e-08
+      }
+    },
+    "cut16": {
+      "SUM_ROWS_540000000x4": {
+        "us": 8482.47,
+        "max_err": 7.451e-09
+      },
+      "SOFT_MAX_540000000x4": {
+        "us": 12418.66,
+        "max_err": 2.98e-08
+      }
+    }
+  },
+  "sweep_summary": {
+    "sum_3p4Mx4": {
+      "off_us": 4145.69,
+      "cut8_us": 70.4,
+      "cut16_us": 70.17,
+      "speedup_cut8": 58.888,
+      "speedup_cut16": 59.081,
+      "cut16_vs_cut8": 1.003
+    },
+    "sum_3p4Mx8": {
+      "off_us": 4149.66,
+      "cut8_us": 113.48,
+      "cut16_us": 113.65,
+      "speedup_cut8": 36.567,
+      "speedup_cut16": 36.513,
+      "cut16_vs_cut8": 0.999
+    },
+    "sum_1p7Mx16": {
+      "off_us": 2086.97,
+      "cut8_us": 2086.99,
+      "cut16_us": 104.71,
+      "speedup_cut8": 1.0,
+      "speedup_cut16": 19.931,
+      "cut16_vs_cut8": 19.931
+    },
+    "sum_ink2_65kx4": {
+      "off_us": 94.65,
+      "cut8_us": 18.32,
+      "cut16_us": 18.48,
+      "speedup_cut8": 5.166,
+      "speedup_cut16": 5.122,
+      "cut16_vs_cut8": 0.991
+    },
+    "sum_ink2_65kx8": {
+      "off_us": 94.82,
+      "cut8_us": 19.33,
+      "cut16_us": 19.29,
+      "speedup_cut8": 4.905,
+      "speedup_cut16": 4.916,
+      "cut16_vs_cut8": 1.002
+    },
+    "sum_ds41_512kx8": {
+      "off_us": 652.83,
+      "cut8_us": 32.04,
+      "cut16_us": 31.86,
+      "speedup_cut8": 20.375,
+      "speedup_cut16": 20.491,
+      "cut16_vs_cut8": 1.006
+    },
+    "sum_ds41_512kx16": {
+      "off_us": 654.12,
+      "cut8_us": 654.09,
+      "cut16_us": 43.24,
+      "speedup_cut8": 1.0,
+      "speedup_cut16": 15.128,
+      "cut16_vs_cut8": 15.127
+    },
+    "sm_3p4Mx4": {
+      "off_us": 4253.87,
+      "cut8_us": 95.98,
+      "cut16_us": 95.74,
+      "speedup_cut8": 44.32,
+      "speedup_cut16": 44.431,
+      "cut16_vs_cut8": 1.003
+    },
+    "sm_3p4Mx8": {
+      "off_us": 4261.66,
+      "cut8_us": 184.68,
+      "cut16_us": 184.69,
+      "speedup_cut8": 23.076,
+      "speedup_cut16": 23.075,
+      "cut16_vs_cut8": 1.0
+    },
+    "sm_1p7Mx16": {
+      "off_us": 2146.54,
+      "cut8_us": 2146.69,
+      "cut16_us": 238.33,
+      "speedup_cut8": 1.0,
+      "speedup_cut16": 9.007,
+      "cut16_vs_cut8": 9.007
+    },
+    "sm_ink2_65kx4": {
+      "off_us": 98.6,
+      "cut8_us": 19.56,
+      "cut16_us": 19.4,
+      "speedup_cut8": 5.041,
+      "speedup_cut16": 5.082,
+      "cut16_vs_cut8": 1.008
+    },
+    "sm_ink2_65kx8": {
+      "off_us": 99.57,
+      "cut8_us": 21.85,
+      "cut16_us": 21.09,
+      "speedup_cut8": 4.557,
+      "speedup_cut16": 4.721,
+      "cut16_vs_cut8": 1.036
+    },
+    "sm_ink2_65kx16": {
+      "off_us": 100.08,
+      "cut8_us": 100.17,
+      "cut16_us": 29.22,
+      "speedup_cut8": 0.999,
+      "speedup_cut16": 3.425,
+      "cut16_vs_cut8": 3.428
+    },
+    "sm_mask_512kx8": {
+      "off_us": 674.46,
+      "cut8_us": 141.31,
+      "cut16_us": 140.95,
+      "speedup_cut8": 4.773,
+      "speedup_cut16": 4.785,
+      "cut16_vs_cut8": 1.003
+    },
+    "sm_mask_512kx16": {
+      "off_us": 676.68,
+      "cut8_us": 676.44,
+      "cut16_us": 533.74,
+      "speedup_cut8": 1.0,
+      "speedup_cut16": 1.268,
+      "cut16_vs_cut8": 1.267
+    }
+  },
+  "rocm_smi_end": "\n\n============================ ROCm System Management Interface ============================\n====================================== Temperature =======================================\nGPU[0]\t\t: Temperature (Sensor edge) (C): 37.0\nGPU[0]\t\t: Temperature (Sensor junction) (C): 39.0\nGPU[0]\t\t: Temperature (Sensor memory) (C): 41.0\nGPU[0]\t\t: Temperature (Sensor HBM 0) (C): 37.0\nGPU[0]\t\t: Temperature (Sensor HBM 1) (C): 38.0\nGPU[0]\t\t: Temperature (Sensor HBM 2) (C): 36.0\nGPU[0]\t\t: Temperature (Sensor HBM 3) (C): 41.0\n==========================================================================================\n=============================== Current clock frequencies ================================\nGPU[0]\t\t: fclk clock level: 0: (400Mhz)\nGPU[0]\t\t: mclk clock level: 3: (1600Mhz)\nGPU[0]\t\t: sclk clock level: 1: (800Mhz)\nGPU[0]\t\t: socclk clock level: 3: (1090Mhz)\n==========================================================================================\n=================================== Power Consumption ====================================\nGPU[0]\t\t: Average Graphics Package Power (W): 53.0\n==========================================================================================\n================================== End of ROCm SMI Log ===================================\n",
+  "commit": "a85d71b879d1f2b5f1272b6e96bcd8d8cfe4e2c8",
+  "short_commit": "a85d71b87",
+  "llama_version": 10897,
+  "promoted_default_max_cols": 16,
+  "new_float4_kernels": {
+    "sum_rows_f32_short_vec16": {
+      "vgpr": 21,
+      "scratch": 0,
+      "spills": 0,
+      "lds": 0,
+      "occ_wps": 8
+    },
+    "soft_max_f32_short_nomask_c8_vec4": {
+      "vgpr": 31,
+      "scratch": 0,
+      "spills": 0,
+      "lds": 0,
+      "occ_wps": 8
+    },
+    "soft_max_f32_short_nomask_c16_vec4": {
+      "vgpr": 36,
+      "scratch": 0,
+      "spills": 0,
+      "lds": 0,
+      "occ_wps": 8
+    }
+  }
+}
