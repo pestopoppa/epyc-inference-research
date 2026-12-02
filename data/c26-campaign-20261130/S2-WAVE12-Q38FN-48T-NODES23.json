@@ -1,0 +1,208 @@
+{
+  "campaign": "E22-cpu-membw-ddr5-5600-20261129",
+  "session": "S2-antigravity-cpu-bw",
+  "timestamp": "2026-12-02T09:45:19Z",
+  "git_sha": "080508230-w12",
+  "c27r6_store": "/mnt/raid0/llm/kernels/builds/cpu-20261201-339922d77-c27r6/bin",
+  "c27r7_store": "/mnt/raid0/llm/kernels/builds/cpu-20261202-080508230-c27r7-cpu/bin",
+  "slot": "nodes23-48t",
+  "d0_abba": {
+    "summary": {
+      "A_c27r6_bare": {
+        "pp512": 343.383,
+        "pp_vs_r6_pct": 0.0,
+        "pp_vs_r7_pct": -14.2,
+        "tg64": 27.807,
+        "tg_vs_r6_pct": 0.0,
+        "tg_vs_r7_pct": 0.42
+      },
+      "B_c27r7_bare": {
+        "pp512": 400.232,
+        "pp_vs_r6_pct": 16.56,
+        "pp_vs_r7_pct": 0.0,
+        "tg64": 27.692,
+        "tg_vs_r6_pct": -0.41,
+        "tg_vs_r7_pct": 0.0
+      },
+      "C_w12_bare": {
+        "pp512": 435.918,
+        "pp_vs_r6_pct": 26.95,
+        "pp_vs_r7_pct": 8.92,
+        "tg64": 28.967,
+        "tg_vs_r6_pct": 4.17,
+        "tg_vs_r7_pct": 4.6
+      },
+      "D_w12_du0": {
+        "pp512": 435.792,
+        "pp_vs_r6_pct": 26.91,
+        "pp_vs_r7_pct": 8.88,
+        "tg64": 29.147,
+        "tg_vs_r6_pct": 4.82,
+        "tg_vs_r7_pct": 5.26
+      },
+      "E_w12_du0_fs0": {
+        "pp512": 440.147,
+        "pp_vs_r6_pct": 28.18,
+        "pp_vs_r7_pct": 9.97,
+        "tg64": 29.022,
+        "tg_vs_r6_pct": 4.37,
+        "tg_vs_r7_pct": 4.8
+      },
+      "F_w12_du0_bf16_rp": {
+        "pp512": 473.045,
+        "pp_vs_r6_pct": 37.76,
+        "pp_vs_r7_pct": 18.19,
+        "tg64": 26.773,
+        "tg_vs_r6_pct": -3.72,
+        "tg_vs_r7_pct": -3.32
+      }
+    },
+    "visits": [
+      {
+        "visit": 0,
+        "arm": "A_c27r6_bare",
+        "pp512": 324.807,
+        "tg64": 27.663,
+        "wall_s": 20.26
+      },
+      {
+        "visit": 1,
+        "arm": "B_c27r7_bare",
+        "pp512": 372.611,
+        "tg64": 27.867,
+        "wall_s": 19.47
+      },
+      {
+        "visit": 2,
+        "arm": "C_w12_bare",
+        "pp512": 423.116,
+        "tg64": 28.911,
+        "wall_s": 19.27
+      },
+      {
+        "visit": 3,
+        "arm": "D_w12_du0",
+        "pp512": 443.179,
+        "tg64": 29.553,
+        "wall_s": 18.71
+      },
+      {
+        "visit": 4,
+        "arm": "E_w12_du0_fs0",
+        "pp512": 439.654,
+        "tg64": 29.071,
+        "wall_s": 19.45
+      },
+      {
+        "visit": 5,
+        "arm": "F_w12_du0_bf16_rp",
+        "pp512": 454.18,
+        "tg64": 26.627,
+        "wall_s": 19.4
+      },
+      {
+        "visit": 6,
+        "arm": "F_w12_du0_bf16_rp",
+        "pp512": 491.909,
+        "tg64": 26.919,
+        "wall_s": 18.96
+      },
+      {
+        "visit": 7,
+        "arm": "E_w12_du0_fs0",
+        "pp512": 440.64,
+        "tg64": 28.973,
+        "wall_s": 18.84
+      },
+      {
+        "visit": 8,
+        "arm": "D_w12_du0",
+        "pp512": 428.405,
+        "tg64": 28.742,
+        "wall_s": 18.96
+      },
+      {
+        "visit": 9,
+        "arm": "C_w12_bare",
+        "pp512": 448.719,
+        "tg64": 29.022,
+        "wall_s": 18.75
+      },
+      {
+        "visit": 10,
+        "arm": "B_c27r7_bare",
+        "pp512": 427.852,
+        "tg64": 27.516,
+        "wall_s": 19.13
+      },
+      {
+        "visit": 11,
+        "arm": "A_c27r6_bare",
+        "pp512": 361.959,
+        "tg64": 27.952,
+        "wall_s": 19.67
+      }
+    ]
+  },
+  "greedy_parity": {
+    "A_c27r6_bare": {
+      "sha12": "6a3931876a29",
+      "len": 252
+    },
+    "C_w12_bare": {
+      "sha12": "6a3931876a29",
+      "len": 252
+    },
+    "F_w12_du0_bf16_rp": {
+      "sha12": "6a3931876a29",
+      "len": 252
+    },
+    "bit_exact_all": true
+  },
+  "d64k_abba": {
+    "summary": {
+      "A_c27r6_bare": {
+        "mean": 12.839,
+        "vals": [
+          12.812,
+          12.867
+        ],
+        "delta_vs_r6_bare_pct": 0.0
+      },
+      "B_w12_bare": {
+        "mean": 26.967,
+        "vals": [
+          26.26,
+          27.673
+        ],
+        "delta_vs_r6_bare_pct": 110.03
+      }
+    },
+    "visits": [
+      {
+        "visit": 0,
+        "arm": "A_c27r6_bare",
+        "tg32": 12.812,
+        "wall_s": 343.77
+      },
+      {
+        "visit": 1,
+        "arm": "B_w12_bare",
+        "tg32": 26.26,
+        "wall_s": 286.94
+      },
+      {
+        "visit": 2,
+        "arm": "B_w12_bare",
+        "tg32": 27.673,
+        "wall_s": 286.08
+      },
+      {
+        "visit": 3,
+        "arm": "A_c27r6_bare",
+        "tg32": 12.867,
+        "wall_s": 343.35
+      }
+    ]
+  }
+}

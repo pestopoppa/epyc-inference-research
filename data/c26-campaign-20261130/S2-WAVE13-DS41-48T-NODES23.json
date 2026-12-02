@@ -1,0 +1,187 @@
+{
+  "campaign": "E22-cpu-membw-ddr5-5600-20261129",
+  "session": "S2-antigravity-cpu-bw",
+  "timestamp": "2026-12-02T10:47:08Z",
+  "git_sha": "83faf56d9-w13",
+  "c27r6_store": "/mnt/raid0/llm/kernels/builds/cpu-20261201-339922d77-c27r6/bin",
+  "slot": "nodes23-48t",
+  "model": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+  "d0_abba": {
+    "summary": {
+      "A_c27r6_bare": {
+        "pp512": 96.704,
+        "pp_vs_r6_pct": 0.0,
+        "tg64": 13.908,
+        "tg_vs_r6_pct": 0.0
+      },
+      "B_w13_bare": {
+        "pp512": 104.043,
+        "pp_vs_r6_pct": 7.59,
+        "tg64": 14.155,
+        "tg_vs_r6_pct": 1.77
+      },
+      "C_w13_du2": {
+        "pp512": 105.079,
+        "pp_vs_r6_pct": 8.66,
+        "tg64": 14.369,
+        "tg_vs_r6_pct": 3.31
+      },
+      "D_w13_bf16": {
+        "pp512": 95.25,
+        "pp_vs_r6_pct": -1.5,
+        "tg64": 14.116,
+        "tg_vs_r6_pct": 1.49
+      }
+    },
+    "visits": [
+      {
+        "visit": 0,
+        "arm": "A_c27r6_bare",
+        "pp512": 95.189,
+        "tg64": 13.751,
+        "wall_s": 152.39
+      },
+      {
+        "visit": 1,
+        "arm": "B_w13_bare",
+        "pp512": 94.413,
+        "tg64": 13.901,
+        "wall_s": 65.66
+      },
+      {
+        "visit": 2,
+        "arm": "C_w13_du2",
+        "pp512": 94.326,
+        "tg64": 14.234,
+        "wall_s": 63.0
+      },
+      {
+        "visit": 3,
+        "arm": "D_w13_bf16",
+        "pp512": 94.497,
+        "tg64": 14.145,
+        "wall_s": 62.8
+      },
+      {
+        "visit": 4,
+        "arm": "D_w13_bf16",
+        "pp512": 96.003,
+        "tg64": 14.086,
+        "wall_s": 62.31
+      },
+      {
+        "visit": 5,
+        "arm": "C_w13_du2",
+        "pp512": 115.831,
+        "tg64": 14.503,
+        "wall_s": 59.68
+      },
+      {
+        "visit": 6,
+        "arm": "B_w13_bare",
+        "pp512": 113.673,
+        "tg64": 14.408,
+        "wall_s": 59.5
+      },
+      {
+        "visit": 7,
+        "arm": "A_c27r6_bare",
+        "pp512": 98.218,
+        "tg64": 14.065,
+        "wall_s": 61.88
+      }
+    ]
+  },
+  "d8k_q8_abba": {
+    "summary": {
+      "A_c27r6_bare": {
+        "pp512": 71.849,
+        "pp_vs_r6_pct": 0.0,
+        "tg64": 12.555,
+        "tg_vs_r6_pct": 0.0
+      },
+      "B_w13_bare": {
+        "pp512": 68.53,
+        "pp_vs_r6_pct": -4.62,
+        "tg64": 14.675,
+        "tg_vs_r6_pct": 16.89
+      }
+    },
+    "visits": [
+      {
+        "visit": 0,
+        "arm": "A_c27r6_bare",
+        "pp512": 77.429,
+        "tg64": 11.761,
+        "wall_s": 155.48
+      },
+      {
+        "visit": 1,
+        "arm": "B_w13_bare",
+        "pp512": 69.289,
+        "tg64": 13.794,
+        "wall_s": 167.18
+      },
+      {
+        "visit": 2,
+        "arm": "B_w13_bare",
+        "pp512": 67.771,
+        "tg64": 15.557,
+        "wall_s": 176.4
+      },
+      {
+        "visit": 3,
+        "arm": "A_c27r6_bare",
+        "pp512": 66.268,
+        "tg64": 13.349,
+        "wall_s": 177.57
+      }
+    ]
+  },
+  "d8k_f16_abba": {
+    "summary": {
+      "A_c27r6_bare": {
+        "pp512": 49.474,
+        "pp_vs_r6_pct": 0.0,
+        "tg64": 14.837,
+        "tg_vs_r6_pct": 0.0
+      },
+      "B_w13_bare": {
+        "pp512": 50.146,
+        "pp_vs_r6_pct": 1.36,
+        "tg64": 15.4,
+        "tg_vs_r6_pct": 3.79
+      }
+    },
+    "visits": [
+      {
+        "visit": 0,
+        "arm": "A_c27r6_bare",
+        "pp512": 48.775,
+        "tg64": 14.9,
+        "wall_s": 186.12
+      },
+      {
+        "visit": 1,
+        "arm": "B_w13_bare",
+        "pp512": 49.656,
+        "tg64": 15.673,
+        "wall_s": 185.76
+      },
+      {
+        "visit": 2,
+        "arm": "B_w13_bare",
+        "pp512": 50.636,
+        "tg64": 15.126,
+        "wall_s": 182.79
+      },
+      {
+        "visit": 3,
+        "arm": "A_c27r6_bare",
+        "pp512": 50.173,
+        "tg64": 14.774,
+        "wall_s": 182.97
+      }
+    ]
+  }
+}

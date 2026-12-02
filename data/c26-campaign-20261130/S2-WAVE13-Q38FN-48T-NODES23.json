@@ -1,0 +1,197 @@
+{
+  "campaign": "E22-cpu-membw-ddr5-5600-20261129",
+  "session": "S2-antigravity-cpu-bw",
+  "timestamp": "2026-12-02T10:13:00Z",
+  "git_sha": "83faf56d9-w13",
+  "c27r6_store": "/mnt/raid0/llm/kernels/builds/cpu-20261201-339922d77-c27r6/bin",
+  "slot": "nodes23-48t",
+  "d0_abba": {
+    "summary": {
+      "A_c27r6_bare": {
+        "pp512": 356.112,
+        "pp_vs_r6_pct": 0.0,
+        "tg64": 27.717,
+        "tg_vs_r6_pct": 0.0
+      },
+      "B_w13_bare": {
+        "pp512": 455.699,
+        "pp_vs_r6_pct": 27.97,
+        "tg64": 29.06,
+        "tg_vs_r6_pct": 4.85
+      },
+      "C_w13_gdn0": {
+        "pp512": 451.847,
+        "pp_vs_r6_pct": 26.88,
+        "tg64": 28.754,
+        "tg_vs_r6_pct": 3.74
+      }
+    },
+    "visits": [
+      {
+        "visit": 0,
+        "arm": "A_c27r6_bare",
+        "pp512": 349.272,
+        "tg64": 27.577,
+        "wall_s": 19.41
+      },
+      {
+        "visit": 1,
+        "arm": "B_w13_bare",
+        "pp512": 448.069,
+        "tg64": 28.784,
+        "wall_s": 18.34
+      },
+      {
+        "visit": 2,
+        "arm": "C_w13_gdn0",
+        "pp512": 456.949,
+        "tg64": 28.881,
+        "wall_s": 18.24
+      },
+      {
+        "visit": 3,
+        "arm": "C_w13_gdn0",
+        "pp512": 446.746,
+        "tg64": 28.627,
+        "wall_s": 18.25
+      },
+      {
+        "visit": 4,
+        "arm": "B_w13_bare",
+        "pp512": 463.328,
+        "tg64": 29.337,
+        "wall_s": 18.23
+      },
+      {
+        "visit": 5,
+        "arm": "A_c27r6_bare",
+        "pp512": 362.951,
+        "tg64": 27.857,
+        "wall_s": 19.26
+      }
+    ]
+  },
+  "greedy_parity": {
+    "A_c27r6_bare": {
+      "sha12": "6a3931876a29",
+      "len": 252
+    },
+    "B_w13_bare": {
+      "sha12": "6a3931876a29",
+      "len": 252
+    },
+    "C_w13_gdn0": {
+      "sha12": "6a3931876a29",
+      "len": 252
+    },
+    "bit_exact_all": true
+  },
+  "mtp_d5_d32k_abba": {
+    "summary": {
+      "A_c27r6_bare": {
+        "pp_ts": 282.74,
+        "pp_vs_r6_pct": 0.0,
+        "tg_ts": 28.944,
+        "tg_vs_r6_pct": 0.0,
+        "shas": [
+          "a42103837421",
+          "a42103837421"
+        ]
+      },
+      "B_w13_bare": {
+        "pp_ts": 359.175,
+        "pp_vs_r6_pct": 27.03,
+        "tg_ts": 41.367,
+        "tg_vs_r6_pct": 42.92,
+        "shas": [
+          "a42103837421",
+          "a42103837421"
+        ]
+      },
+      "C_w13_bf16": {
+        "pp_ts": 339.675,
+        "pp_vs_r6_pct": 20.14,
+        "tg_ts": 40.016,
+        "tg_vs_r6_pct": 38.25,
+        "shas": [
+          "a42103837421",
+          "a42103837421"
+        ]
+      }
+    },
+    "visits": [
+      {
+        "visit": 0,
+        "arm": "A_c27r6_bare",
+        "pp_ts": 287.847,
+        "tg_ts": 28.815,
+        "pn": 19370,
+        "gn": 128,
+        "draft_n": 142,
+        "draft_acc": 98,
+        "sha12": "a42103837421",
+        "wall_s": 71.75
+      },
+      {
+        "visit": 1,
+        "arm": "B_w13_bare",
+        "pp_ts": 358.744,
+        "tg_ts": 42.025,
+        "pn": 19370,
+        "gn": 128,
+        "draft_n": 137,
+        "draft_acc": 99,
+        "sha12": "a42103837421",
+        "wall_s": 57.05
+      },
+      {
+        "visit": 2,
+        "arm": "C_w13_bf16",
+        "pp_ts": 359.244,
+        "tg_ts": 40.508,
+        "pn": 19370,
+        "gn": 128,
+        "draft_n": 137,
+        "draft_acc": 99,
+        "sha12": "a42103837421",
+        "wall_s": 57.09
+      },
+      {
+        "visit": 3,
+        "arm": "C_w13_bf16",
+        "pp_ts": 320.106,
+        "tg_ts": 39.524,
+        "pn": 19370,
+        "gn": 128,
+        "draft_n": 137,
+        "draft_acc": 99,
+        "sha12": "a42103837421",
+        "wall_s": 63.76
+      },
+      {
+        "visit": 4,
+        "arm": "B_w13_bare",
+        "pp_ts": 359.605,
+        "tg_ts": 40.708,
+        "pn": 19370,
+        "gn": 128,
+        "draft_n": 137,
+        "draft_acc": 99,
+        "sha12": "a42103837421",
+        "wall_s": 57.02
+      },
+      {
+        "visit": 5,
+        "arm": "A_c27r6_bare",
+        "pp_ts": 277.634,
+        "tg_ts": 29.073,
+        "pn": 19370,
+        "gn": 128,
+        "draft_n": 142,
+        "draft_acc": 98,
+        "sha12": "a42103837421",
+        "wall_s": 74.18
+      }
+    ]
+  }
+}
