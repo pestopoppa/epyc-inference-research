@@ -1,0 +1,200 @@
+{
+  "timestamp_utc": "2026-12-02T22:30:53Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "commit": "490ffc87c",
+  "store": "/mnt/raid0/llm/kernels/builds/cpu-20261202-490ffc87c-c27r7-cpu",
+  "d0": [
+    {
+      "arm": "w23_base",
+      "pp512": 519.391,
+      "pp2048": 549.033,
+      "tg64": 31.481
+    },
+    {
+      "arm": "w24_default",
+      "pp512": 517.063,
+      "pp2048": 549.818,
+      "tg64": 31.345
+    },
+    {
+      "arm": "w24_solo12k",
+      "pp512": 496.972,
+      "pp2048": 536.983,
+      "tg64": 30.613
+    },
+    {
+      "arm": "w24_solo12k",
+      "pp512": 516.012,
+      "pp2048": 549.08,
+      "tg64": 31.265
+    },
+    {
+      "arm": "w24_default",
+      "pp512": 518.227,
+      "pp2048": 547.99,
+      "tg64": 31.43
+    },
+    {
+      "arm": "w23_base",
+      "pp512": 516.281,
+      "pp2048": 548.318,
+      "tg64": 30.881
+    }
+  ],
+  "mtp_d4": [
+    {
+      "arm": "w23_base",
+      "d1k": {
+        "pp_tps": 444.971,
+        "tg_tps": 55.423,
+        "draft_n": 111,
+        "draft_n_accepted": 95,
+        "sha12": "0x8e678764715e"
+      },
+      "d32k": {
+        "pp_tps": 338.934,
+        "tg_tps": 50.564,
+        "draft_n": 120,
+        "draft_n_accepted": 93,
+        "sha12": "0x20388b7f3add"
+      }
+    },
+    {
+      "arm": "w24_default",
+      "d1k": {
+        "pp_tps": 431.37,
+        "tg_tps": 56.865,
+        "draft_n": 111,
+        "draft_n_accepted": 95,
+        "sha12": "0x8e678764715e"
+      },
+      "d32k": {
+        "pp_tps": 333.304,
+        "tg_tps": 51.047,
+        "draft_n": 120,
+        "draft_n_accepted": 93,
+        "sha12": "0x20388b7f3add"
+      }
+    },
+    {
+      "arm": "w24_solo12k",
+      "d1k": {
+        "pp_tps": 433.925,
+        "tg_tps": 54.767,
+        "draft_n": 111,
+        "draft_n_accepted": 93,
+        "sha12": "0xbe0068815fc2"
+      },
+      "d32k": {
+        "pp_tps": 338.592,
+        "tg_tps": 50.701,
+        "draft_n": 117,
+        "draft_n_accepted": 94,
+        "sha12": "0xb38419a725b3"
+      }
+    },
+    {
+      "arm": "w24_solo12k",
+      "d1k": {
+        "pp_tps": 442.799,
+        "tg_tps": 53.058,
+        "draft_n": 111,
+        "draft_n_accepted": 93,
+        "sha12": "0xbe0068815fc2"
+      },
+      "d32k": {
+        "pp_tps": 327.258,
+        "tg_tps": 50.352,
+        "draft_n": 117,
+        "draft_n_accepted": 94,
+        "sha12": "0xb38419a725b3"
+      }
+    },
+    {
+      "arm": "w24_default",
+      "d1k": {
+        "pp_tps": 434.958,
+        "tg_tps": 55.491,
+        "draft_n": 111,
+        "draft_n_accepted": 95,
+        "sha12": "0x8e678764715e"
+      },
+      "d32k": {
+        "pp_tps": 325.639,
+        "tg_tps": 50.636,
+        "draft_n": 120,
+        "draft_n_accepted": 93,
+        "sha12": "0x20388b7f3add"
+      }
+    },
+    {
+      "arm": "w23_base",
+      "d1k": {
+        "pp_tps": 423.504,
+        "tg_tps": 56.403,
+        "draft_n": 111,
+        "draft_n_accepted": 95,
+        "sha12": "0x8e678764715e"
+      },
+      "d32k": {
+        "pp_tps": 331.037,
+        "tg_tps": 51.08,
+        "draft_n": 120,
+        "draft_n_accepted": 93,
+        "sha12": "0x20388b7f3add"
+      }
+    }
+  ],
+  "summary": {
+    "q38_d0_pp512": {
+      "base": 517.836,
+      "cand": 517.645,
+      "pct": -0.04,
+      "solo12k": 506.492
+    },
+    "q38_d0_pp2048": {
+      "base": 548.676,
+      "cand": 548.904,
+      "cand_peak": 549.818,
+      "pct": 0.04,
+      "solo12k": 543.032
+    },
+    "q38_d0_tg64": {
+      "base": 31.181,
+      "cand": 31.388,
+      "pct": 0.66,
+      "solo12k": 30.939,
+      "solo12k_pct": -0.78
+    },
+    "q38_mtp_d4_d1k_tg": {
+      "base": 55.913,
+      "cand": 56.178,
+      "cand_peak": 56.865,
+      "pct": 0.47,
+      "sha12": "0x8e678764715e",
+      "bit_exact_vs_w23": true,
+      "solo12k": 53.913,
+      "solo12k_pct": -3.58,
+      "solo12k_sha12": "0xbe0068815fc2"
+    },
+    "q38_mtp_d4_d32k_tg": {
+      "base": 50.822,
+      "cand": 50.842,
+      "cand_peak": 51.047,
+      "pct": 0.04,
+      "sha12": "0x20388b7f3add",
+      "bit_exact_vs_w23": true,
+      "solo12k": 50.527,
+      "solo12k_pct": -0.58,
+      "solo12k_sha12": "0xb38419a725b3"
+    },
+    "negative_ablation": {
+      "arm": "w24_solo12k",
+      "knob": "GGML_TINY_SOLO_MAX=12288",
+      "verdict": "DROP (keep GGML_TINY_SOLO_MAX=4096)",
+      "d0_tg64_pct": -0.78,
+      "mtp_d4_d1k_tg_pct": -3.58,
+      "sha_diverged": true
+    }
+  }
+}
