@@ -14147,7 +14147,7 @@ serving_floors:
 champion_kernel_profiles:
   schema: epyc.champion_kernel_profiles.v1
   era: E22-cpu-membw-ddr5-5600-20261129
-  updated_utc: '2026-12-02T09:46:00Z'
+  updated_utc: '2026-12-02T10:12:00Z'
   preflight_cpu: /workspace/scripts/session/preflight_membw.sh
   numa_policy_post_20261129:
     gpu_local_q1:
@@ -16337,6 +16337,656 @@ champion_kernel_profiles:
           mi210_ink2_np4_sum_tps: 116.26
           mi210_ink2_np4_agg_tps: 91.55
         evidence_provenance: 'Verified from epyc-root C27-r8-gpu.serving-config.json (6c4c1d66b), C27-r7-cpu.serving-config.json (f9868989e), S1-WAVE22-GPU-BW-ABBA-MI210.json, and C27-R8-GPU-CHAMPION-BUILD-MANIFEST.json.'
+      roles:
+        architect_critic:
+          canonical_config_id: c27r5-27b-df2-mi210-vram
+          model: Qwen3.8-27B-Q8_0
+          model_path: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
+          device: ROCm0
+          surface: MI210_100PCT_VRAM
+          gpu_only: true
+          recommended_topology: gpu_local_q1
+          numa_binding: numactl --cpunodebind=1 --membind=1 taskset -c 24-47
+          flags:
+            ngl: 99
+            fa: 'on'
+            n_ctx: 262144
+            max_tested_ctx: 393216
+            kv_k: q8_0
+            kv_v: q8_0
+            kv_unified: true
+            n_parallel: 4
+            n_batch: 2048
+            n_ubatch_throughput: 2048
+            n_ubatch_low_itl: 512
+            spec_type: draft-dflash
+            model_draft: /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf
+            draft_max: 7
+            draft_max_peak_bench: 15
+          cli_flags:
+            - -ngl
+            - '99'
+            - -fa
+            - 'on'
+            - -ctk
+            - q8_0
+            - -ctv
+            - q8_0
+            - --kv-unified
+            - -b
+            - '2048'
+            - -ub
+            - '2048'
+            - -md
+            - /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf
+            - --spec-type
+            - draft-dflash
+            - --spec-draft-n-max
+            - '7'
+          env:
+            GGML_HIP_GRAPHS: '1'
+            GGML_CUDA_GRAPHS: '1'
+            GGML_HIP_Q8_MF: '6'
+            GGML_HIP_Q8_M1_OPT: '1'
+            GGML_HIP_Q8_M1_BEFORE_MF: '1'
+            GGML_HIP_Q8_MF_INPLACE: '1'
+            GGML_HIP_Q8_MF_DET: '1'
+            GGML_HIP_Q8_SKINNY_DET: '1'
+            GGML_HIP_TOPK_CAND: '1'
+            GGML_HIP_I8PC: '1'
+            GGML_HIP_I8PC_F16_DIRECT: '1'
+            GGML_HIP_Q8IP_NOPACK_GETROWS: '1'
+            GGML_CUDA_AK_ADD_RMS_NORM: '1'
+            GGML_CUDA_AK_CPY_BATCH: '1'
+            GGML_HIP_GV_LDS_ALIAS: '1'
+            LLAMA_DFLASH_DEV_INJECT: '1'
+            GGML_HIP_VATTN_RF: '7'
+            GGML_CUDA_AK_TF2_G2: '1'
+            GGML_CUDA_AK_TF2_G3: '1'
+            GGML_CUDA_AK_TF2_G5: '1'
+            GGML_CUDA_AK_TF2_G6: '1'
+            LLAMA_QKV_CONCAT: '1'
+            GGML_CUDA_AK_CONCAT_FLAT: '1'
+            LLAMA_AK_DF2_CONV: '1'
+            GGML_CUDA_FA_CDNA_D256_MMA_MIN_ROWS: '9'
+          optional_env_notes:
+            GGML_HIP_MMID_TILED_SK: '1 (Wave 6 db9f380a5 default ON)'
+            GGML_HIP_MMID_EXPERT_MMQ: '1 (Wave 6 db9f380a5 default ON)'
+            LLAMA_ATTN_ROT_K: '0 (with q4_0 KV M4 V-only rotation)'
+            LLAMA_ATTN_ROT_V: '1 (with q4_0 KV M4 V-only rotation)'
+          min_tps_floor:
+            default: 58.0
+            by_np:
+              '1': 58.0
+              '2': 75.0
+              '4': 90.0
+              '8': 115.0
+            metric: sum_slot_tps_or_med_tps
+          evidence_20261201:
+            c27r5_gate_np1_df2_med_tps: 63.89
+            c27r5_gate_np1_df2_peak_tps: 64.07
+            c27r5_gate_np4_kvq8_262k_agg_tps: 93.19
+            c27r5_gate_np4_kvq8_262k_sum_slot_tps: 103.64
+            c27r5_gate_np4_vram_gib: 46.78
+            c27r5_matrix_np2_df2_sum_slot_tps: 86.518543
+            c27r5_matrix_np8_df2_sum_slot_tps: 132.797998
+            ppl_16c_wikitext2: 7.4655
+            wave7_q8_served_idle1_note: 'Wave 7 (0x8cf8f289b, v10866): Q4_K HIP GET_ROWS + DFlash DEV_SELECT/INJECT lifts DF2_fcQ8_restQ4KM_np4 sum_tps 94.06 -> 119.34 (+26.88%) and cuts steady GPU idle 27.21% -> 15.18%; DF2_Q8_0_np4 129.03 sum_tps (sha_match=true).'
+            receipt: data/c26-campaign-20261130/C27-R5-MI210-CHAMPION-GATE.json
+            matrix_receipt: data/c26-campaign-20261130/C27-R5-MI210-PPL-ROUTES-AND-SERVING-MATRIX.json
+            wave7_receipt: data/c26-campaign-20261130/WAVE7-Q8-SERVED-IDLE-1-MI210.json
+            q8_idle_receipt: data/c26-campaign-20261130/Q8-SERVED-IDLE-1-FORENSIC-ATTRIBUTION.json
+        coder_escalation:
+          alias_of: architect_critic
+        ingest_long_context:
+          alias_of: architect_critic
+        frontdoor_mi210_vram:
+          canonical_config_id: c27r5-35b-a3b-mi210-vram
+          model: Qwen3.6-35B-A3B-MTP-Q8_0
+          model_path: /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf
+          device: ROCm0
+          surface: MI210_100PCT_VRAM
+          gpu_only: false
+          recommended_topology: mi210_35b_a3b_node0_16t
+          numa_binding: taskset -c 0-15
+          flags:
+            ngl: 99
+            fa: 'on'
+            kv_k: q8_0
+            kv_v: q8_0
+            no_mmap: true
+            n_batch: 2048
+            n_ubatch: 2048
+            n_ctx: 6144
+            spec_type: draft-mtp
+            draft_max: 3
+            draft_p_min: 0.0
+          cli_flags:
+            - -ngl
+            - '99'
+            - -fa
+            - 'on'
+            - -ctk
+            - q8_0
+            - -ctv
+            - q8_0
+            - --no-mmap
+            - -b
+            - '2048'
+            - -ub
+            - '2048'
+            - --spec-type
+            - draft-mtp
+            - --spec-draft-n-max
+            - '3'
+            - --spec-draft-p-min
+            - '0.0'
+          draft_p_min_rationale: 'REQUIRED p_min=0.00 fixed draft length (D=3) on MI210 to preserve HIP graph reuse; p_min=0.50 (137.87 sum t/s at np=4) or p_min=0.75 creates variable-length draft batches causing a -53% HIP graph thrashing cliff vs 295.52 sum t/s with p_min=0.00.'
+          env:
+            GGML_NOHUGEPAGE: '1'
+            GGML_HIP_GRAPHS: '1'
+            GGML_CUDA_GRAPHS: '1'
+            GGML_HIP_MMVF_TINY_K: '1'
+            GGML_HIP_LOWQUANT_RPB4: '1'
+            GGML_HIP_Q8_M1_OPT: '1'
+            GGML_HIP_Q8_MF: '6'
+            GGML_HIP_Q8_M1_BEFORE_MF: '1'
+            GGML_HIP_Q8_MF_INPLACE: '1'
+            GGML_HIP_Q8_MF_DET: '1'
+            GGML_HIP_Q8_SKINNY_DET: '1'
+            GGML_HIP_TOPK_CAND: '1'
+            GGML_HIP_Q8IP_NOPACK_GETROWS: '1'
+            GGML_CUDA_AK_ADD_RMS_NORM: '1'
+            GGML_CUDA_AK_CPY_BATCH: '1'
+            GGML_HIP_VATTN_RF: '7'
+            GGML_CUDA_AK_TF2_G2: '1'
+            GGML_CUDA_AK_TF2_G3: '1'
+            GGML_CUDA_AK_TF2_G5: '1'
+            GGML_CUDA_AK_TF2_G6: '1'
+            LLAMA_QKV_CONCAT: '1'
+            GGML_CUDA_AK_CONCAT_FLAT: '1'
+          min_tps_floor:
+            default: 140.0
+            by_np:
+              '1': 140.0
+              '4': 260.0
+              '8': 250.0
+              '16': 280.0
+            metric: sum_slot_tps
+          min_draft_acc_floor: 0.55
+          evidence_20261201:
+            head2head_np1_mtp_D3_p00_sum_slot_tps: 157.753978
+            head2head_np4_mtp_D3_p00_sum_slot_tps: 295.517492
+            head2head_np8_mtp_D3_p00_sum_slot_tps: 279.245362
+            head2head_np16_mtp_D3_p00_sum_slot_tps: 312.305351
+            regression_control_np4_mtp_D4_p50_sum_slot_tps: 137.86679
+            receipt: data/c26-campaign-20261130/MI210-35B-A3B-VS-INK2-HEAD2HEAD-C27R5.json
+        inkling2_mini:
+          canonical_config_id: c27r5-ink2-dspark-mi210-vram
+          model: Inkling-2-Mini-GSQ-RCO-IQ3_S-hip100.gguf
+          device: ROCm0
+          surface: MI210_100PCT_VRAM
+          gpu_only: false
+          recommended_topology: gpu_local_q1
+          numa_binding: numactl --cpunodebind=1 --membind=1 taskset -c 24-47
+          wave5_candidate_commit: cc512e8cdae2119f0f4fc251480dda9d86558f44
+          flags:
+            ngl: 99
+            fa: 'on'
+            kv_k: f16
+            kv_v: f16
+            kv_unified: true
+            spec_type: draft-dspark
+            model_draft: /mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf
+            ngld: 99
+            no_mmap: true
+            n_batch: 2048
+            n_ubatch: 2048
+            draft_max: 4
+          cli_flags:
+            - -ngl
+            - '99'
+            - -ngld
+            - '99'
+            - -fa
+            - 'on'
+            - -ctk
+            - f16
+            - -ctv
+            - f16
+            - --kv-unified
+            - --no-mmap
+            - -b
+            - '2048'
+            - -ub
+            - '2048'
+            - -md
+            - /mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf
+            - --spec-type
+            - draft-dspark
+            - --spec-draft-n-max
+            - '4'
+          env:
+            GGML_NOHUGEPAGE: '1'
+            GGML_HIP_GRAPHS: '1'
+            GGML_CUDA_GRAPHS: '1'
+            GGML_CUDA_INK2_FUSE: '1'
+            GGML_HIP_LOWQUANT_RPB4: '1'
+            GGML_CUDA_AK_CPY_BATCH: '1'
+            GGML_HIP_MMID_COMPACT_WPR: '1'
+            LLAMA_DSPARK_ALLOW_MULTI_SLOT: '1'
+            LLAMA_DSPARK_BATCH_SLOTS: '0'
+            GGML_HIP_MMID_COMPACT_FUSE: '1'
+          env_notes:
+            GGML_HIP_MMID_COMPACT_FUSE: Wave 5 4fbe174d2 default ON
+          min_tps_floor:
+            default: 105.0
+            by_np:
+              '1': 135.0
+              '4': 150.0
+              '8': 135.0
+              '16': 105.0
+            metric: sum_slot_tps
+          evidence_20261201:
+            c27r5_gate_np1_dspark_med_tps: 88.75
+            c27r5_gate_np4_dspark_sum_slot_tps: 132.32
+            c27r5_gate_np64_plain_wpr1_sum_slot_tps: 405.27
+            head2head_np1_dspark_sum_slot_tps: 151.595543
+            head2head_np4_dspark_sum_slot_tps: 172.095515
+            ppl_16c_wikitext2: 9.0013
+            receipt: data/c26-campaign-20261130/C27-R5-MI210-CHAMPION-GATE.json
+            wave5_receipt: data/c26-campaign-20261130/WAVE5-INK2-MMID-COMPACT-FUSION-MI210.json
+        inkling2_mi210_vram:
+          alias_of: inkling2_mini
+        coder_moe_35b_a3b:
+          canonical_config_id: c27r5-35b-a3b-cpu-24t-optimal
+          model: Qwen3.6-35B-A3B-MTP-Q8_0
+          model_path: /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf
+          device: CPU
+          surface: CPU_24T_LOCAL_QUARTER
+          gpu_only: false
+          recommended_topology: quarter_24t
+          numa_binding: numactl --cpunodebind=1 --membind=1 taskset -c 24-47
+          flags:
+            ngl: 0
+            threads: 24
+            no_mmap: true
+            fa: 'on'
+            spec_type: draft-mtp
+            draft_max_d1k: 3
+            draft_p_min_d1k: 0.75
+            draft_max_long: 5
+            draft_p_min_long: 0.85
+          cli_flags:
+            - -ngl
+            - '0'
+            - -dev
+            - none
+            - -t
+            - '24'
+            - --no-mmap
+            - -fa
+            - 'on'
+            - --spec-type
+            - draft-mtp
+            - --spec-draft-n-max
+            - '3'
+            - --spec-draft-p-min
+            - '0.75'
+          env:
+            GGML_IQK: '1'
+            GGML_IQK_Q8_0_ZMM: '1'
+            GGML_IQK_SLAB_WEIGHTED_ALL: '1'
+            GGML_MOE_WSUM_FOLD: '1'
+            GGML_IQK_FA: '1'
+            GGML_CPU_FUSED_UPGATE_QUANTS: '1'
+          env_notes:
+            GGML_CPU_FUSED_UPGATE_QUANTS: Wave 5 876f0e5da default ON
+          alternate_48t_interleave_profile:
+            numa_binding: numactl --cpunodebind=2,3 --interleave=2,3 taskset -c 48-95 --no-mmap
+            draft_max: 5
+            draft_p_min: 0.85
+            verified_d1k_med_peak_tps: [51.3, 59.93]
+            verified_d16k_med_peak_tps: [48.69, 51.27]
+            note: Interleaving across 2 nodes with --no-mmap outperforms --membind=2,3; 24T local quarter is optimal single-quarter packing.
+          min_tps_floor:
+            default: 22.0
+            by_np:
+              '1': 29.0
+            metric: med_tg_tps
+          evidence_20261201:
+            c27r5_24t_d1k_mtp_D3_p75_med_tps: 32.707676
+            c27r5_24t_d1k_mtp_D3_p75_peak_tps: 32.965731
+            c27r5_24t_d16k_mtp_D5_p85_med_tps: 24.891046
+            wave5_35g_24t_abba_on_tg_tps: 33.70425
+            receipt: data/c26-campaign-20261130/C27-R5-CPU24T-E22-SERVED-NODE1.json
+            nodes23_receipt: data/c26-campaign-20261130/C27-R5-CPU48T-E22-SERVED-NODES23.json
+            wave5_receipt: data/c26-campaign-20261130/WAVE5-CPU35G-QUANTS-ABBA-24T-NODE1.json
+        frontdoor:
+          canonical_config_id: c27r5-35b-a3b-cpu-24t-optimal
+          model: Qwen3.6-35B-A3B-MTP-Q8_0
+          model_path: /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf
+          device: CPU
+          recommended_topology: quarter_24t
+          recommended_instances: 4
+          env:
+            GGML_IQK: '1'
+            GGML_IQK_Q8_0_ZMM: '1'
+            GGML_IQK_SLAB_WEIGHTED_ALL: '1'
+            GGML_MOE_WSUM_FOLD: '1'
+            GGML_IQK_FA: '1'
+            GGML_CPU_FUSED_UPGATE_QUANTS: '1'
+          cli_flags:
+            - -ngl
+            - '0'
+            - -dev
+            - none
+            - -t
+            - '24'
+            - -fa
+            - 'on'
+            - --no-mmap
+            - --spec-type
+            - draft-mtp
+            - --spec-draft-n-max
+            - '3'
+            - --spec-draft-p-min
+            - '0.75'
+          gpu_candidate_env:
+            GGML_NOHUGEPAGE: '1'
+            GGML_HIP_GRAPHS: '1'
+            GGML_CUDA_GRAPHS: '1'
+            GGML_HIP_MMVF_TINY_K: '1'
+            GGML_HIP_LOWQUANT_RPB4: '1'
+            GGML_HIP_Q8_M1_OPT: '1'
+            GGML_HIP_Q8_MF: '6'
+            GGML_HIP_Q8_M1_BEFORE_MF: '1'
+            GGML_HIP_Q8_MF_INPLACE: '1'
+            GGML_HIP_Q8_MF_DET: '1'
+            GGML_HIP_Q8_SKINNY_DET: '1'
+            GGML_HIP_TOPK_CAND: '1'
+            GGML_HIP_Q8IP_NOPACK_GETROWS: '1'
+            GGML_CUDA_AK_ADD_RMS_NORM: '1'
+            GGML_CUDA_AK_CPY_BATCH: '1'
+            GGML_HIP_VATTN_RF: '7'
+            GGML_CUDA_AK_TF2_G2: '1'
+            GGML_CUDA_AK_TF2_G3: '1'
+            GGML_CUDA_AK_TF2_G5: '1'
+            GGML_CUDA_AK_TF2_G6: '1'
+            LLAMA_QKV_CONCAT: '1'
+            GGML_CUDA_AK_CONCAT_FLAT: '1'
+        worker_general:
+          alias_of: frontdoor
+        worker_vision_cpu:
+          canonical_config_id: c27r5-vl-30b-a3b-cpu-48t-optimal
+          model: Qwen3-VL-30B-A3B-Q4_K_M
+          model_path: /mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf
+          device: CPU
+          surface: CPU_48T_HALF_SOCKET
+          gpu_only: false
+          recommended_topology: half_48t
+          numa_binding: numactl --cpunodebind=2,3 --membind=2,3 taskset -c 48-95
+          flags:
+            ngl: 0
+            threads: 48
+            no_mmap: true
+            fa: 'on'
+          cli_flags:
+            - -ngl
+            - '0'
+            - -dev
+            - none
+            - -t
+            - '48'
+            - --no-mmap
+            - -fa
+            - 'on'
+          env:
+            GGML_IQK: '1'
+            GGML_CPU_FUSED_UPGATE_QUANTS: '1'
+          env_notes:
+            GGML_CPU_FUSED_UPGATE_QUANTS: Wave 5 876f0e5da default ON
+          min_tps_floor:
+            default: 24.0
+            by_np:
+              '1': 42.0
+            metric: med_tg_tps
+          evidence_20261201:
+            c27r5_48t_d1k_plain_med_tps: 47.893052
+            c27r5_48t_d1k_plain_peak_tps: 48.293139
+            c27r5_48t_d16k_plain_med_tps: 26.865677
+            wave5_35g_24t_abba_tg_lift_pct: 8.0705
+            receipt: data/c26-campaign-20261130/C27-R5-CPU48T-E22-SERVED-NODES23.json
+            wave5_receipt: data/c26-campaign-20261130/WAVE5-CPU35G-QUANTS-ABBA-24T-NODE1.json
+        worker_vision:
+          alias_of: worker_vision_cpu
+        vision_escalation:
+          alias_of: worker_vision_cpu
+        architect_general:
+          canonical_config_id: c27r5-q38fn-125b-cpu-48t-optimal
+          model: Qwen3.8-Flash-Next-UD-IQ4_XS
+          model_path: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf
+          device: CPU
+          surface: CPU_48T_HALF_SOCKET
+          gpu_only: false
+          recommended_topology: half_48t
+          numa_binding: numactl --cpunodebind=2,3 --interleave=2,3 taskset -c 48-95
+          numa_note: '--interleave=2,3 --no-mmap (or --membind=2,3)'
+          flags:
+            ngl: 0
+            threads: 48
+            no_mmap: true
+            fa: 'on'
+            spec_type: draft-mtp
+            draft_max: 5
+            draft_p_min: 0.5
+          cli_flags:
+            - -ngl
+            - '0'
+            - -dev
+            - none
+            - -t
+            - '48'
+            - --no-mmap
+            - -fa
+            - 'on'
+            - -md
+            - /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
+            - --spec-type
+            - draft-mtp
+            - --spec-draft-n-max
+            - '5'
+            - --spec-draft-p-min
+            - '0.5'
+          env:
+            GGML_IQK: '1'
+            GGML_CPU_IQ4NL_ZMM: '1'
+            GGML_IQK_FA: '0'
+            LLAMA_QSA_IDXK_CACHE: '0'
+            GGML_CPU_FA_SPLIT_KV: '1'
+            GGML_CPU_FA_SPARSE_TOPK: '1'
+            GGML_MOE_WSUM_FOLD: '1'
+            GGML_NOHUGEPAGE_PROCESS: '1'
+            LLAMA_LSA_CPU: '0'
+          env_notes:
+            LLAMA_LSA_CPU: Wave 6 64e62f641 default OFF; opt-in with LLAMA_LSA_CPU_MAP
+          min_tps_floor:
+            default: 17.0
+            by_np:
+              '1': 19.5
+            metric: med_tg_tps
+          evidence_20261201:
+            c27r5_48t_d1k_mtp_D5_p50_zmm1_med_tps: 22.030018
+            c27r5_48t_d1k_mtp_D5_p50_zmm1_peak_tps: 22.937366
+            c27r5_48t_d16k_mtp_D5_p50_zmm1_med_tps: 19.081891
+            c25_confirm_48t_d64k_lift_pct: 12.3157
+            receipt: data/c26-campaign-20261130/C27-R5-CPU48T-E22-SERVED-NODES23.json
+            c25_confirm_receipt: data/c26-campaign-20261130/C25-CPU-P0-STACK-CONFIRM-48T-NODES23.json
+            wave6_receipt: data/c26-campaign-20261130/C27-R6-WAVE6-BUILD-AND-TESTS.json
+        architect_general_hybrid:
+          canonical_config_id: c27r5-q38fn-125b-hybrid-mi210
+          model: Qwen3.8-Flash-Next-UD-IQ4_XS
+          model_path: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf
+          device: ROCm0+CPU(16T)
+          surface: HYBRID_MI210_PLUS_16T_NODE0
+          gpu_only: false
+          recommended_topology: hybrid_node0_16t_plus_mi210
+          numa_binding: numactl --cpunodebind=0 --membind=0 taskset -c 0-15
+          flags:
+            ngl: 99
+            ncmoe: 10
+            no_mmap: true
+            moe_cache_mib: 6144
+            moe_cache_cpu_share: 0.0
+            kv_k: q8_0
+            kv_v: q8_0
+            n_ctx: 65536
+            n_ubatch: 2048
+            fa: 'on'
+            threads: 16
+            spec_type: draft-mtp
+            model_draft: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
+            draft_max: 3
+          cli_flags:
+            - -ngl
+            - '99'
+            - -ncmoe
+            - '10'
+            - --no-mmap
+            - -ctk
+            - q8_0
+            - -ctv
+            - q8_0
+            - -ub
+            - '2048'
+            - -fa
+            - 'on'
+            - -t
+            - '16'
+            - -md
+            - /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
+            - --spec-type
+            - draft-mtp
+            - --spec-draft-n-max
+            - '3'
+          env:
+            GGML_HIP_GRAPHS: '1'
+            GGML_CUDA_GRAPHS: '1'
+            GGML_IQK: '1'
+            GGML_IQK_IQ4_NL: '1'
+            GGML_CPU_IQ4NL_ZMM: '1'
+            GGML_IQK_IQ3S_REUSE: '1'
+            GGML_IQK_IQ3S_VBMI: '1'
+            GGML_IQK_SLAB_WEIGHTED_ALL: '1'
+            GGML_MOE_WSUM_FOLD: '1'
+            GGML_NOHUGEPAGE_PROCESS: '1'
+          min_tps_floor:
+            default: 35.0
+            by_np:
+              '1': 46.0
+            metric: tg_tps
+          evidence_20261201:
+            c27r5_hybrid_mtp_d1k_tps: 52.48343
+            c27r5_hybrid_mtp_d16k_tps: 45.136061
+            c27r5_hybrid_mtp_d32k_tps: 45.446363
+            c27r5_hybrid_mtp_d45k_tps: 38.764597
+            c27r5_hybrid_vram_gib: 61.055489
+            receipt: data/c26-campaign-20261130/C27-R5-MI210-CHAMPION-GATE.json
+        ds41f_460b:
+          canonical_config_id: c27r5-ds41f-460b-cpu-and-hybrid
+          model: DeepSeek-V4.1-Flash-MXFP4
+          model_path: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf
+          device: ROCm0+CPU(96T)
+          surface: HYBRID_MI210_PLUS_96T_AND_PURE_CPU_96T
+          gpu_only: false
+          recommended_topology: socket_96t
+          numa_binding: numactl --interleave=all taskset -c 0-95
+          flags:
+            hybrid_ngl: 99
+            hybrid_ncmoe: 37
+            hybrid_threads: 96
+            hybrid_no_mmap: true
+            hybrid_spec_type: draft-dspark
+            hybrid_draft_max: 4
+            pure_cpu_ngl: 0
+            pure_cpu_threads: 96
+            pure_cpu_mmap: true
+            model_draft: /mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf
+          cli_flags:
+            - -ngl
+            - '99'
+            - -ncmoe
+            - '37'
+            - -t
+            - '96'
+            - --no-mmap
+            - -md
+            - /mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf
+            - --spec-type
+            - draft-dspark
+            - --spec-draft-n-max
+            - '4'
+          env:
+            GGML_HIP_GRAPHS: '1'
+            GGML_CUDA_GRAPHS: '1'
+            GGML_IQK: '1'
+            GGML_IQK_MXFP4_ZMM: '1'
+            GGML_IQK_MXFP4_FUSE_UPGATE: '1'
+            GGML_FA_MQA512: '1'
+            GGML_MOE_WSUM_FOLD: '1'
+            GGML_CUDA_FA_CDNA_D512_MMA: '1'
+            GGML_HIP_TOPK_CAND: '1'
+            LLAMA_DSV41_SPARSE: '1'
+            LLAMA_DSV41_FUSED_INDEXER: '1'
+            LLAMA_DSV41_CAND_COMPACT: '1'
+            LLAMA_DFLASH_DEV_INJECT: '1'
+          min_tps_floor:
+            default: 18.0
+            by_np:
+              '1': 22.0
+              '4': 42.0
+            metric: tg_tps
+          evidence_20261201:
+            receipt: data/c26-campaign-20261130/C27-R5-UNIFIED-BUILD-MANIFEST.json
+        deepseek_v4_1_flash_hybrid:
+          alias_of: ds41f_460b
+    c27_r9_20261202:
+      branch_gpu: experimental/c27r6-s1-gpu-bw-20261201
+      branch_cpu: experimental/c27r6-s2-cpu-bw-20261201
+      source_sha: 273ee24c3
+      gpu_source_sha: 273ee24c3
+      gpu_full_sha: 273ee24c390436772cb879e5eae88f2603b9271d
+      gpu_llama_version: 10890
+      cpu_source_sha: '080508230'
+      cpu_full_sha: 0805082306a8a3d8d4a024aa2e1f1c6db1a5a189
+      cpu_llama_version: 10893
+      parent_candidate: c27_r8_20261202 (d3c836d57) -> c27_r7_20261202 (dad79160d) -> c27_r6 (339922d77) -> c27_r5_20261201 (857d70ad1)
+      catalog_ssot: docs/reference/kernel-manifests/serving-configs/C27-r9-gpu.serving-config.json + C27-r7-cpu.serving-config.json (epyc-root)
+      stores:
+        cpu: /mnt/raid0/llm/kernels/builds/cpu-20261202-080508230-c27r7-cpu/bin
+        gpu: /mnt/raid0/llm/kernels/builds/gpu-20261202-273ee24c3-c27r9/bin
+        gpu_resources_json: /mnt/raid0/llm/kernels/builds/gpu-20261202-273ee24c3-c27r9/resources.json
+      c27r9_addenda:
+        split_store_status: 'S1 Wave 23 C27-r9-GPU (273ee24c3, b10890) paired with S2 Wave 11 C27-r7-CPU (080508230, b10893); zero overlapping files awaiting unified fold. Frozen production v10 (ffc1bac82 / 10303) untouched.'
+        gpu_default_on_note: 'Bare 0-env default remains 100% bit-exact (6916 matched + 5 new HIP kernels, 0 violations/spills, 10/10 ROCm0 TBO, 23-op k_moe_red_shexp_add_rms_norm_mul_f32 mega-fusion -40 launches/tok, q8m1_gemv_pair -40/-48 launches/tok). Opt-in GGML_HIP_I8PC=1 adds 64-row q8pc_mul_mat_det_r64_m32 (27B pure 41.27 t/s, DF2 np4 180.51 t/s deterministic, ub=32 EAR 99.15%).'
+        evidence_20261202_gpu_wave23:
+          receipt: data/c26-campaign-20261130/S1-WAVE23-GPU-BW-ABBA-MI210.json
+          manifest: data/c26-campaign-20261130/C27-R9-GPU-CHAMPION-BUILD-MANIFEST.json
+          mi210_35b_tg64_tps: 154.25
+          mi210_35b_tg64_r5_tps: 154.78
+          mi210_35b_tg64_lift_vs_c27r6_pct: 59.89
+          mi210_35b_np1_sum_tps: 148.12
+          mi210_35b_np4_sum_tps: 340.31
+          mi210_35b_np4_peak_sum_tps: 345.68
+          mi210_35b_np4_agg_tps: 270.00
+          mi210_27b_pure_np1_tps: 38.05
+          mi210_27b_pure_i8pc1_np1_tps: 41.27
+          mi210_27b_df2_np1_sum_tps: 85.80
+          mi210_27b_df2_i8pc1_np4_sum_tps: 180.51
+          mi210_ink2_np1_sum_tps: 76.53
+          mi210_ink2_np4_sum_tps: 117.70
+          mi210_ink2_np4_agg_tps: 93.82
+        evidence_provenance: 'Verified from epyc-root C27-r9-gpu.serving-config.json, C27-r7-cpu.serving-config.json (f9868989e), S1-WAVE23-GPU-BW-ABBA-MI210.json (5d6544b77), and C27-R9-GPU-CHAMPION-BUILD-MANIFEST.json.'
       roles:
         architect_critic:
           canonical_config_id: c27r5-27b-df2-mi210-vram
