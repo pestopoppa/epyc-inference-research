@@ -1,4 +1,11 @@
-"""Serial finite batches of the existing loop, not another measurement owner."""
+"""Serial finite batches of the existing loop, not another measurement owner.
+
+Entry chain: ``serial_run`` -> child ``loop.run`` (one batch per child, with the resolved
+campaign roster) -> ``loop-run.json`` / ``loop-status.json``. This module owns only
+``serial-state.json`` and the embedded ``loop-continuation.json`` rows that let a later
+batch resume; it never measures or claims hardware itself. Child stdout/stderr are kept
+as a bounded tail. Operator guide: epyc-root docs/guides/agent-workflows/agent-loop-design.md.
+"""
 from __future__ import annotations
 
 import argparse

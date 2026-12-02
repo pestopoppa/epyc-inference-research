@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
-"""Drive the discovery loop end to end on real hardware.
+"""Drive the discovery loop end to end on real hardware (one finite batch).
 
-    python3 -m scripts.kernel_rnd.autokernel.loop.run \
-        --worktree /mnt/raid0/llm/tmp/ak-loop-tree \
-        --anchor-build /mnt/raid0/llm/tmp/build-anchor-j64 \
-        --model /mnt/raid0/llm/models/DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf \
-        --store /mnt/raid0/llm/autokernel/loop-memory \
-        --iterations 10
+Production entry chain: ``serial_run`` (finite serial batches, owns serial-state.json and
+loop-continuation.json) launches this module as its child, passing the resolved campaign
+roster. Run directly only for a single batch; legacy GPU example:
 
-Holds the mi210_0 flock for the whole run, refuses a workload that does not dispatch
-production's kernels, and records every iteration -- kept or not -- into durable
-memory that outlives this process.
+    python3 -m scripts.kernel_rnd.autokernel.loop.run \\
+        --worktree <tree> --anchor-build <anchor build dir> --model <gguf> \\
+        --store <loop-memory store> --iterations 10
+
+Target modes: legacy GPU kernel targets, an explicit GPU serving target, and a CPU
+experimental target (``--cpu-serving-launch``). Claim behaviour differs per mode: the
+GPU quiet-measurement hold is taken only for GPU measurement windows, while CPU runs hold
+the CPU cores SHARED with their region claims (``claim.hold_cpu``); see the ``#:`` notes
+at the top of the claim section below.
+
+Refuses a workload that does not dispatch production's kernels and records every
+iteration -- kept or not -- into durable memory that outlives this process. Published
+state: ``loop-status.json`` (live, via status.py) and ``loop-run.json`` (final result).
+Operator guide: epyc-root docs/guides/agent-workflows/agent-loop-design.md.
 """
 from __future__ import annotations
 
