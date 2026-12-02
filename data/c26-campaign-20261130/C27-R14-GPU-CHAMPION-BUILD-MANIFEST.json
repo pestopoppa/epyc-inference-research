@@ -1,0 +1,53 @@
+{
+  "schema": "epyc.champion.build_manifest.v1",
+  "champion": "C27-r14-GPU",
+  "generated_utc": "2026-12-02T18:52:35Z",
+  "branch": "experimental/c27r6-s1-gpu-bw-20261201",
+  "source_sha": "bcf9c778327ceaf329098b4c07c2a8ebc5fa21eb",
+  "short_sha": "bcf9c7783",
+  "parent_sha": "a3d86069cc762bff0081e5c7a76572efe345d4af",
+  "parent_champion": "C27-r13-GPU",
+  "llama_version": 10895,
+  "store_path": "/mnt/raid0/llm/kernels/builds/gpu-20261202-bcf9c7783-c27r14",
+  "runpath": "$ORIGIN:/opt/rocm/lib",
+  "sha256sums_count": 279,
+  "sha256sums_sha256": "2323372ee9de15be357587e0b534d284337546712b89de83d0ce176628f54c32",
+  "resources_json_sha256_16": "9904488fa34d90d9",
+  "resource_gate": {
+    "status": "PASS",
+    "matched": 6963,
+    "new": 270,
+    "removed": 0,
+    "violations": 0,
+    "static_lds_bytes": 0,
+    "max_dynamic_lds_kib": 52.7
+  },
+  "gates": {
+    "verify_ggml_linkage_4_of_4": "PASS",
+    "verify_llama_cpp_v10_untouched": "PASS",
+    "rocm0_tbo_flash_attn_ext_full": "3446/3446 PASS",
+    "rocm0_tbo_f16k_q8v": "4/4 PASS",
+    "rocm0_tbo_d512": "17/17 PASS",
+    "rocm0_tbo_d576": "49/49 PASS",
+    "wikitext2_27b_16c_kld": {
+      "same_top_p_pct": 100.0,
+      "mean_dp_pct": 0.0,
+      "rms_dp_pct": 0.001,
+      "ear_full_vocab_pct": 99.99875,
+      "pinsker_check": "pass"
+    }
+  },
+  "box_closed": "FA-MMA-DEQ-D512-1",
+  "wave28a_highlights": {
+    "D512_q8_nq1": "265.1->217.5 us (1.22x), scratch 32.03->0.03 MiB (-99.9%)",
+    "D512_q8_nq16": "416.9->416.6 us (1.00x), scratch 32.50->0.50 MiB (-98.5%)",
+    "D512_q4_nq16": "449.6->420.4 us (1.07x), scratch 32.50->0.50 MiB",
+    "D512_f16q8_nq16": "UNLOCKED on GPU (402.2 us, 0.50 MiB scratch)",
+    "D576_q8_nq1": "524.0->234.6 us (2.23x), scratch 9.03->0.03 MiB",
+    "D576_q8_nq16": "3743.9->810.0 us (4.62x), scratch 9.50->0.50 MiB",
+    "D576_q4_nq16": "3761.2->835.2 us (4.50x), scratch 9.50->0.50 MiB",
+    "D576_f16_nq16": "3733.6->715.4 us (5.22x)",
+    "27b_q8_pp512_d8k": "1139.38->1159.91 t/s (+1.80%)",
+    "27b_df2_np4_served": "sum 173.10->180.54 (+4.30%), agg 126.69->128.76 (+1.64%)"
+  }
+}

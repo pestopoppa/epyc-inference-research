@@ -1,0 +1,877 @@
+diff --git a/ggml/src/ggml-cuda/fattn-mma-f16.cuh b/ggml/src/ggml-cuda/fattn-mma-f16.cuh
+index 300f0ebc5..159d06916 100644
+--- a/ggml/src/ggml-cuda/fattn-mma-f16.cuh
++++ b/ggml/src/ggml-cuda/fattn-mma-f16.cuh
+@@ -358,6 +358,62 @@ static constexpr __device__ int ggml_cuda_fattn_mma_get_nstages(const int DKQ, c
+ #endif // CP_ASYNC_AVAILABLE
+ }
+ 
++// ------------------------------------------------------------------------------------------------------------------
++// FA-MMA-DEQ-D512-1: CDNA2 zero-extra-LDS register-to-LDS Q8_0 / Q4_0 / F16K-Q8V + D=576/512 MLA dispatch.
++static inline bool ggml_cuda_fattn_mma_q_enabled() {
++    static const bool enabled = []() {
++        const char * s = getenv("GGML_HIP_FA_MMA_Q");
++        return s == nullptr || atoi(s) != 0; // default ON on CDNA2
++    }();
++    return enabled;
++}
++
++static inline bool ggml_cuda_fattn_mma_q_applies(const int device, const ggml_tensor * dst) {
++#if defined(GGML_USE_HIP)
++    if (!ggml_cuda_fattn_mma_q_enabled()) {
++        return false;
++    }
++    const int cc = ggml_cuda_info().devices[device].cc;
++    if (!amd_mfma_available(cc)) {
++        return false;
++    }
++    const ggml_tensor * Q = dst->src[0];
++    const ggml_tensor * K = dst->src[1];
++    const ggml_tensor * V = dst->src[2];
++    const int64_t DKQ = Q->ne[0];
++    const int64_t DV  = V->ne[0];
++    const bool shape_ok =
++        (DKQ == 128 && DV == 128) ||
++        (DKQ == 256 && DV == 256) ||
++        (DKQ == 512 && DV == 512) ||
++        (DKQ == 576 && DV == 512);
++    if (!shape_ok) {
++        return false;
++    }
++    const bool types_ok =
++        (K->type == GGML_TYPE_Q8_0 && V->type == GGML_TYPE_Q8_0) ||
++        (K->type == GGML_TYPE_Q4_0 && V->type == GGML_TYPE_Q4_0) ||
++        (K->type == GGML_TYPE_F16  && V->type == GGML_TYPE_Q8_0 && DKQ != 576) ||
++        (K->type == GGML_TYPE_F16  && V->type == GGML_TYPE_F16  && DKQ == 576);
++    if (!types_ok) {
++        return false;
++    }
++    if (K->nb[0] != ggml_type_size(K->type) || V->nb[0] != ggml_type_size(V->type)) {
++        return false;
++    }
++    if (K->nb[1] % 2 != 0 || V->nb[1] % 2 != 0) {
++        return false;
++    }
++    if (DKQ == 576 && (V->data != K->data || V->nb[1] != K->nb[1] || V->nb[2] != K->nb[2] || V->nb[3] != K->nb[3])) {
++        return false;
++    }
++    return true;
++#else
++    GGML_UNUSED_VARS(device, dst);
++    return false;
++#endif
++}
++
+ // ------------------------------------------------------------------------------------------------------------------
+ 
+ template<int stride_tile, int nwarps, int nbatch_fa, bool use_cp_async, bool oob_check>
+@@ -447,6 +503,117 @@ static __device__ __forceinline__ void flash_attn_ext_f16_load_tile(
+     }
+ }
+ 
++#if defined(AMD_MFMA_AVAILABLE)
++static __device__ __forceinline__ void fattn_mma_deq4_q8(
++        const uint32_t x, const half2 d2, half2 & h0, half2 & h1) {
++    const uint32_t xu = x ^ 0x80808080u;
++    const uint32_t lo = __builtin_amdgcn_perm(0x64646464u, xu, 0x04010400u);
++    const uint32_t hi = __builtin_amdgcn_perm(0x64646464u, xu, 0x04030402u);
++    const half2 c1152 = make_half2(-1152.0f, -1152.0f);
++    h0 = (__builtin_bit_cast(half2, lo) + c1152) * d2;
++    h1 = (__builtin_bit_cast(half2, hi) + c1152) * d2;
++}
++
++static __device__ __forceinline__ void fattn_mma_deq4_q4(
++        const uint32_t nib4, const half2 d2, half2 & h0, half2 & h1) {
++    const uint32_t lo = __builtin_amdgcn_perm(0x64646464u, nib4, 0x04010400u);
++    const uint32_t hi = __builtin_amdgcn_perm(0x64646464u, nib4, 0x04030402u);
++    const half2 c1032 = make_half2(-1032.0f, -1032.0f);
++    h0 = (__builtin_bit_cast(half2, lo) + c1032) * d2;
++    h1 = (__builtin_bit_cast(half2, hi) + c1032) * d2;
++}
++
++// Zero-extra-LDS register-to-LDS Q8_0 / Q4_0 loader for CDNA2 wave64 MFMA (nstages == 0).
++// 4 consecutive lanes (quad) cooperate per 32-element block: 1x scale load via DPP quad broadcast,
++// zero redundant Q4_0 nibble loads (lanes 0,1 load 8B each and broadcast to lanes 2,3 via DPP 0x44),
++// branchless packed-FP16 permute dequant, and 16B ds_write_b128 into the unchanged FP16 LDS tile.
++template<int stride_tile, int nwarps, int nbatch_fa, bool oob_check, ggml_type type_KV>
++static __device__ __forceinline__ void flash_attn_ext_f16_load_tile_q(
++        const char * const __restrict__ KV_c, half2 * const __restrict__ tile_KV,
++        const int D2, const int stride_KV_bytes, const int i_sup) {
++    static_assert(type_KV == GGML_TYPE_Q8_0 || type_KV == GGML_TYPE_Q4_0, "unsupported quant type");
++    constexpr int warp_size = ggml_cuda_get_physical_warp_size();
++    static_assert(warp_size == 64, "CDNA2 wave64 required");
++    constexpr int h2_per_chunk = 16 / sizeof(half2); // 4 half2 = 8 elements per lane
++    const int chunks_per_row = D2 / h2_per_chunk;    // always a multiple of 4 (D2 % 16 == 0)
++    const int q = threadIdx.x & 3;
++
++    auto load = [&] __device__ (const int n) {
++        const int stride_k = 32 >> n; // n=0..3 -> 32,16,8,4 (always >= 4 since chunks_per_row % 4 == 0)
++        const int k0_start = stride_k == 32 ? 0 : chunks_per_row - chunks_per_row % (2*stride_k);
++        const int k0_stop  =                      chunks_per_row - chunks_per_row % (1*stride_k);
++        const int stride_i = warp_size / stride_k;
++
++        if (k0_start == k0_stop) {
++            return;
++        }
++
++#pragma unroll 1
++        for (int i0 = 0; i0 < nbatch_fa; i0 += nwarps*stride_i) {
++            const int i = i0 + threadIdx.y*stride_i + (threadIdx.x / stride_k);
++
++            if (i0 + nwarps*stride_i > nbatch_fa && i >= nbatch_fa) {
++                break;
++            }
++
++            const char * row_ptr = KV_c + int64_t(i) * stride_KV_bytes;
++
++#pragma unroll
++            for (int k0 = k0_start; k0 < k0_stop; k0 += stride_k) {
++                const int k = k0 + (threadIdx.x % stride_k);
++                const int ib = k >> 2;
++                __align__(16) half2 tmp[4];
++
++                if (!oob_check || i < i_sup) {
++                    if constexpr (type_KV == GGML_TYPE_Q8_0) {
++                        const block_q8_0 * blk = (const block_q8_0 *) row_ptr + ib;
++                        uint32_t d_bits = 0;
++                        if (q == 0) {
++                            d_bits = (uint32_t) __builtin_bit_cast(uint16_t, blk->d);
++                        }
++                        d_bits = __builtin_amdgcn_mov_dpp(d_bits, 0x00, 0xf, 0xf, true);
++                        const half d_h = __builtin_bit_cast(half, (uint16_t) d_bits);
++                        const half2 d2 = __half2half2(d_h);
++
++                        const uint2 qpair = *(const uint2 *) (blk->qs + 8*q);
++                        fattn_mma_deq4_q8(qpair.x, d2, tmp[0], tmp[1]);
++                        fattn_mma_deq4_q8(qpair.y, d2, tmp[2], tmp[3]);
++                    } else {
++                        const block_q4_0 * blk = (const block_q4_0 *) row_ptr + ib;
++                        uint32_t d_bits = 0;
++                        uint2 qpair = make_uint2(0u, 0u);
++                        if (q == 0) {
++                            d_bits = (uint32_t) __builtin_bit_cast(uint16_t, blk->d);
++                        }
++                        if (q < 2) {
++                            qpair = *(const uint2 *) (blk->qs + 8*q);
++                        }
++                        d_bits = __builtin_amdgcn_mov_dpp(d_bits, 0x00, 0xf, 0xf, true);
++                        // Broadcast lane 0 -> lanes 0,2 and lane 1 -> lanes 1,3 (quad_perm [0,1,0,1] = 0x44).
++                        qpair.x = __builtin_amdgcn_mov_dpp(qpair.x, 0x44, 0xf, 0xf, true);
++                        qpair.y = __builtin_amdgcn_mov_dpp(qpair.y, 0x44, 0xf, 0xf, true);
++                        const half d_h = __builtin_bit_cast(half, (uint16_t) d_bits);
++                        const half2 d2 = __half2half2(d_h);
++
++                        const uint32_t shift = (uint32_t) ((q & 2) << 1); // 0 for q=0,1; 4 for q=2,3
++                        const uint32_t n0 = (qpair.x >> shift) & 0x0F0F0F0Fu;
++                        const uint32_t n1 = (qpair.y >> shift) & 0x0F0F0F0Fu;
++                        fattn_mma_deq4_q4(n0, d2, tmp[0], tmp[1]);
++                        fattn_mma_deq4_q4(n1, d2, tmp[2], tmp[3]);
++                    }
++                } else {
++                    const half2 z = make_half2(0.0f, 0.0f);
++                    tmp[0] = z; tmp[1] = z; tmp[2] = z; tmp[3] = z;
++                }
++
++                ggml_cuda_memcpy_1<16>(tile_KV + i*stride_tile + k*4, tmp);
++            }
++        }
++    };
++    ggml_cuda_unroll<4>{}(load);
++}
++#endif // defined(AMD_MFMA_AVAILABLE)
++
+ template<int ncols1, int nwarps, int nbatch_fa, bool use_cp_async, bool oob_check>
+ static __device__ __forceinline__ void flash_attn_ext_f16_load_mask(
+         const half * const __restrict__ mask_h, half * const __restrict__ tile_mask,
+@@ -529,7 +696,8 @@ static __device__ __forceinline__ void flash_attn_ext_f16_load_mask(
+ 
+ template<int DKQ, int DV, int ncols1, int ncols2, int nwarps,
+     bool use_logit_softcap, bool V_is_K_view, bool needs_fixup, bool is_fixup, bool last_iter, bool oob_check,
+-    typename T_A_KQ, typename T_B_KQ, typename T_C_KQ, typename T_A_VKQ, typename T_B_VKQ, typename T_C_VKQ>
++    typename T_A_KQ, typename T_B_KQ, typename T_C_KQ, typename T_A_VKQ, typename T_B_VKQ, typename T_C_VKQ,
++    ggml_type type_K = GGML_TYPE_F16, ggml_type type_V = GGML_TYPE_F16>
+ static __device__ __forceinline__ void flash_attn_ext_f16_iter(
+         const float2 * const __restrict__ Q_f2,
+         const half2  * const __restrict__ K_h2,
+@@ -607,8 +775,16 @@ static __device__ __forceinline__ void flash_attn_ext_f16_iter(
+         if constexpr (nstages <= 1) {
+             const int k0_diff = k0_stop - k0_start;
+             constexpr bool use_cp_async = nstages == 1;
+-            flash_attn_ext_f16_load_tile<stride_tile_K, nwarps, nbatch_fa, use_cp_async, oob_check>
+-                (K_h2 + int64_t(k_VKQ_0)*stride_K + k0_start, tile_K, k0_diff, stride_K, k_VKQ_sup);
++            if constexpr (type_K == GGML_TYPE_F16) {
++                flash_attn_ext_f16_load_tile<stride_tile_K, nwarps, nbatch_fa, use_cp_async, oob_check>
++                    (K_h2 + int64_t(k_VKQ_0)*stride_K + k0_start, tile_K, k0_diff, stride_K, k_VKQ_sup);
++            } else {
++#if defined(AMD_MFMA_AVAILABLE)
++                constexpr int blk_bytes_K = type_K == GGML_TYPE_Q8_0 ? (int) sizeof(block_q8_0) : (int) sizeof(block_q4_0);
++                flash_attn_ext_f16_load_tile_q<stride_tile_K, nwarps, nbatch_fa, oob_check, type_K>
++                    ((const char *) K_h2 + int64_t(k_VKQ_0)*stride_K + (k0_start / 16)*blk_bytes_K, tile_K, k0_diff, stride_K, k_VKQ_sup);
++#endif
++            }
+             if (use_cp_async) {
+                 cp_async_wait_all();
+             }
+@@ -959,8 +1135,16 @@ static __device__ __forceinline__ void flash_attn_ext_f16_iter(
+             const int i0_diff = i0_stop - i0_start;
+             if (!V_is_K_view || i0_stop > 2*nbatch_K2) {
+                 constexpr bool use_cp_async = nstages == 1;
+-                flash_attn_ext_f16_load_tile<stride_tile_V, nwarps, nbatch_fa, use_cp_async, oob_check>
+-                    (V_h2 + int64_t(k_VKQ_0)*stride_V + i0_start/2, tile_V, i0_diff/2, stride_V, k_VKQ_sup);
++                if constexpr (type_V == GGML_TYPE_F16) {
++                    flash_attn_ext_f16_load_tile<stride_tile_V, nwarps, nbatch_fa, use_cp_async, oob_check>
++                        (V_h2 + int64_t(k_VKQ_0)*stride_V + i0_start/2, tile_V, i0_diff/2, stride_V, k_VKQ_sup);
++                } else {
++#if defined(AMD_MFMA_AVAILABLE)
++                    constexpr int blk_bytes_V = type_V == GGML_TYPE_Q8_0 ? (int) sizeof(block_q8_0) : (int) sizeof(block_q4_0);
++                    flash_attn_ext_f16_load_tile_q<stride_tile_V, nwarps, nbatch_fa, oob_check, type_V>
++                        ((const char *) V_h2 + int64_t(k_VKQ_0)*stride_V + (i0_start / 32)*blk_bytes_V, tile_V, i0_diff/2, stride_V, k_VKQ_sup);
++#endif
++                }
+                 if (use_cp_async) {
+                     cp_async_wait_all();
+                 }
+@@ -1113,7 +1297,8 @@ template<int DV, int ncols> struct mma_tile_sizes {
+ };
+ #endif // defined(TURING_MMA_AVAILABLE)
+ 
+-template<int DKQ, int DV, int ncols1, int ncols2, int nwarps, bool use_logit_softcap, bool V_is_K_view, bool needs_fixup, bool is_fixup>
++template<int DKQ, int DV, int ncols1, int ncols2, int nwarps, bool use_logit_softcap, bool V_is_K_view, bool needs_fixup, bool is_fixup,
++    ggml_type type_K = GGML_TYPE_F16, ggml_type type_V = GGML_TYPE_F16>
+ static __device__ __forceinline__ void flash_attn_ext_f16_process_tile(
+         const float2 * const __restrict__ Q_f2,
+         const half2  * const __restrict__ K_h2,
+@@ -1293,7 +1478,7 @@ static __device__ __forceinline__ void flash_attn_ext_f16_process_tile(
+             }
+             flash_attn_ext_f16_iter
+                 <DKQ, DV, ncols1, ncols2, nwarps, use_logit_softcap, V_is_K_view, needs_fixup, is_fixup, last_iter, oob_check,
+-                 T_A_KQ, T_B_KQ, T_C_KQ, T_A_VKQ, T_B_VKQ, T_C_VKQ>
++                 T_A_KQ, T_B_KQ, T_C_KQ, T_A_VKQ, T_B_VKQ, T_C_VKQ, type_K, type_V>
+                 (Q_f2, K_h2, V_h2, mask_h, dstk, dstk_fixup, scale, slope, logit_softcap,
+                  ne01, ne02, stride_K, stride_V, stride_mask, tile_Q, tile_K, tile_V, tile_mask, Q_B, VKQ_C,
+                  KQ_max, KQ_rowsum, jt, kb0, k_VKQ_sup);
+@@ -1303,7 +1488,7 @@ static __device__ __forceinline__ void flash_attn_ext_f16_process_tile(
+         if (!chunk_is_dead(kb0)) {
+             flash_attn_ext_f16_iter
+                 <DKQ, DV, ncols1, ncols2, nwarps, use_logit_softcap, V_is_K_view, needs_fixup, is_fixup, last_iter, oob_check,
+-                  T_A_KQ, T_B_KQ, T_C_KQ, T_A_VKQ, T_B_VKQ, T_C_VKQ>
++                  T_A_KQ, T_B_KQ, T_C_KQ, T_A_VKQ, T_B_VKQ, T_C_VKQ, type_K, type_V>
+                 (Q_f2, K_h2, V_h2, mask_h, dstk, dstk_fixup, scale, slope, logit_softcap,
+                  ne01, ne02, stride_K, stride_V, stride_mask, tile_Q, tile_K, tile_V, tile_mask, Q_B, VKQ_C,
+                  KQ_max, KQ_rowsum, jt, kb0, k_VKQ_sup);
+@@ -1318,7 +1503,7 @@ static __device__ __forceinline__ void flash_attn_ext_f16_process_tile(
+             }
+             flash_attn_ext_f16_iter
+                 <DKQ, DV, ncols1, ncols2, nwarps, use_logit_softcap, V_is_K_view, needs_fixup, is_fixup, last_iter, oob_check,
+-                 T_A_KQ, T_B_KQ, T_C_KQ, T_A_VKQ, T_B_VKQ, T_C_VKQ>
++                 T_A_KQ, T_B_KQ, T_C_KQ, T_A_VKQ, T_B_VKQ, T_C_VKQ, type_K, type_V>
+                 (Q_f2, K_h2, V_h2, mask_h, dstk, dstk_fixup, scale, slope, logit_softcap,
+                  ne01, ne02, stride_K, stride_V, stride_mask, tile_Q, tile_K, tile_V, tile_mask, Q_B, VKQ_C,
+                  KQ_max, KQ_rowsum, jt, kb0, k_VKQ_sup);
+@@ -1328,7 +1513,7 @@ static __device__ __forceinline__ void flash_attn_ext_f16_process_tile(
+         if (!chunk_is_dead(kb0)) {
+             flash_attn_ext_f16_iter
+                 <DKQ, DV, ncols1, ncols2, nwarps, use_logit_softcap, V_is_K_view, needs_fixup, is_fixup, last_iter, oob_check,
+-                 T_A_KQ, T_B_KQ, T_C_KQ, T_A_VKQ, T_B_VKQ, T_C_VKQ>
++                 T_A_KQ, T_B_KQ, T_C_KQ, T_A_VKQ, T_B_VKQ, T_C_VKQ, type_K, type_V>
+                 (Q_f2, K_h2, V_h2, mask_h, dstk, dstk_fixup, scale, slope, logit_softcap,
+                  ne01, ne02, stride_K, stride_V, stride_mask, tile_Q, tile_K, tile_V, tile_mask, Q_B, VKQ_C,
+                  KQ_max, KQ_rowsum, jt, kb0, k_VKQ_sup);
+@@ -1924,12 +2109,329 @@ static __global__ void flash_attn_ext_f16(
+ #endif // defined(FLASH_ATTN_AVAILABLE) && (defined(VOLTA_MMA_AVAILABLE) || defined(TURING_MMA_AVAILABLE) || defined(AMD_WMMA_AVAILABLE) || defined(AMD_MFMA_AVAILABLE))
+ }
+ 
++// FA-MMA-DEQ-D512-1: CDNA2 wave64 MFMA kernel with zero-extra-LDS register-to-LDS Q8_0 / Q4_0 / F16K-Q8V
++// dequantization + D=576/512 MLA dispatch. Separate symbol keeps all baseline flash_attn_ext_f16 kernels untouched.
++template<int DKQ, int DV, int ncols1, int ncols2, bool use_logit_softcap, bool V_is_K_view, ggml_type type_K, ggml_type type_V>
++static __global__ void __launch_bounds__(ggml_cuda_fattn_mma_get_nthreads(DKQ, DV, ncols1*ncols2), ggml_cuda_fattn_mma_get_occupancy(DKQ, DV, ncols1*ncols2))
++flash_attn_ext_mma_q(
++        const char * __restrict__ Q_ptr,
++        const char * __restrict__ K_ptr,
++        const char * __restrict__ V_ptr,
++        const char * __restrict__ mask_ptr,
++        const char * __restrict__ sinks_ptr,
++        const int  * __restrict__ KV_max_ptr,
++        const uint8_t * __restrict__ KV_live_ptr,
++        float      * __restrict__ dst_ptr,
++        float2     * __restrict__ dst_meta_ptr,
++        const float scale,
++        const float max_bias,
++        const float m0,
++        const float m1,
++        const uint32_t n_head_log2,
++        const float logit_softcap,
++        const int32_t ne00, const uint3   ne01, const int32_t ne02, const int32_t ne03,
++                            const int32_t nb01, const int32_t nb02, const int32_t nb03,
++        const int32_t ne10, const int32_t ne11, const int32_t ne12, const int32_t ne13,
++                            const int32_t nb11, const int32_t nb12, const int64_t nb13,
++                            const int32_t nb21, const int32_t nb22, const int64_t nb23,
++                            const int32_t ne31, const int32_t ne32, const int32_t ne33,
++                            const int32_t nb31, const int64_t nb32, const int64_t nb33) {
++#if defined(FLASH_ATTN_AVAILABLE) && defined(AMD_MFMA_AVAILABLE)
++    GGML_UNUSED_VARS(ne00, ne03, ne10, ne13, ne31);
++    if (use_logit_softcap && !(DKQ == 128 || DKQ == 256 || DKQ == 512)) {
++        NO_DEVICE_CODE;
++        return;
++    }
++    if (ncols1*ncols2 < 16 || (DKQ > 256 && ncols1*ncols2 > 32)) {
++        NO_DEVICE_CODE;
++        return;
++    }
++
++    const char * GGML_CUDA_RESTRICT Q        = Q_ptr;
++    const char * GGML_CUDA_RESTRICT K        = K_ptr;
++    const char * GGML_CUDA_RESTRICT V        = V_ptr;
++    const char * GGML_CUDA_RESTRICT mask     = mask_ptr;
++    const char * GGML_CUDA_RESTRICT sinks    = sinks_ptr;
++    const int  * GGML_CUDA_RESTRICT KV_max   = KV_max_ptr;
++    const uint8_t * GGML_CUDA_RESTRICT KV_live = KV_live_ptr;
++    float      * GGML_CUDA_RESTRICT dst      = dst_ptr;
++    float2     * GGML_CUDA_RESTRICT dst_meta = dst_meta_ptr;
++
++    constexpr int warp_size = ggml_cuda_get_physical_warp_size();
++    constexpr int ncols     = ncols1 * ncols2;
++    constexpr int nbatch_fa = ggml_cuda_fattn_mma_get_nbatch_fa(DKQ, DV, ncols);
++    constexpr int nthreads  = ggml_cuda_fattn_mma_get_nthreads(DKQ, DV, ncols);
++    constexpr int nwarps    = nthreads / warp_size;
++
++    const int gqa_ratio = ne02 / ne12;
++
++    const int stride_Q1   = nb01 / sizeof(float2);
++    const int stride_Q2   = nb02 / sizeof(float2);
++    const int stride_K    = type_K == GGML_TYPE_F16 ? (nb11 / (int) sizeof(half2)) : nb11;
++    const int stride_V    = V_is_K_view ? stride_K : (type_V == GGML_TYPE_F16 ? (nb21 / (int) sizeof(half2)) : nb21);
++    const int stride_mask = nb31 / sizeof(half);
++
++    const int iter_k     = (ne11      + (nbatch_fa - 1)) / nbatch_fa;
++    const int iter_j     = (ne01.z    + (ncols1    - 1)) / ncols1;
++    const int iter_z_gqa = (gqa_ratio + (ncols2    - 1)) / ncols2;
++
++    int       kbc      = int64_t(blockIdx.x + 0)*(iter_k*iter_j*iter_z_gqa*ne12*ne03) / gridDim.x;
++    const int kbc_stop = int64_t(blockIdx.x + 1)*(iter_k*iter_j*iter_z_gqa*ne12*ne03) / gridDim.x;
++
++    int kb0_start = kbc % iter_k;
++    int kb0_stop  = min(iter_k, kb0_start + kbc_stop - kbc);
++
++    while (kbc < kbc_stop && kb0_stop == iter_k) {
++        const int sequence =  kbc /(iter_k*iter_j*iter_z_gqa*ne12);
++        const int z_KV     = (kbc - iter_k*iter_j*iter_z_gqa*ne12 * sequence)/(iter_k*iter_j*iter_z_gqa);
++        const int zt_gqa   = (kbc - iter_k*iter_j*iter_z_gqa*ne12 * sequence - iter_k*iter_j*iter_z_gqa * z_KV)/(iter_k*iter_j);
++        const int jt       = (kbc - iter_k*iter_j*iter_z_gqa*ne12 * sequence - iter_k*iter_j*iter_z_gqa * z_KV - iter_k*iter_j * zt_gqa) / iter_k;
++
++        const int zt_Q = z_KV*gqa_ratio + zt_gqa*ncols2;
++
++        const float2 * Q_f2   = (const float2 *) (Q + nb03*sequence + int64_t(nb02)*zt_Q);
++        const half2  * K_h2   = (const half2  *) (K + nb13*sequence + int64_t(nb12)*z_KV);
++        const half   * mask_h = ncols2 == 1 && !mask ? nullptr :
++            (const half *) (mask + nb33*(sequence % ne33) + nb32*(zt_Q % ne32));
++        float2       * dstk   = ((float2 *) dst) + (sequence*ne01.z*ne02 + zt_Q) * (DV/2);
++
++        const half2 * V_h2 = V_is_K_view ? K_h2 : (const half2 *) (V + nb23*sequence + int64_t(nb22)*z_KV);
++        const float * sinks_f = sinks ? (const float *) sinks + zt_Q : nullptr;
++        const float slope = ncols2 == 1 ? get_alibi_slope(max_bias, zt_Q, n_head_log2, m0, m1) : 1.0f;
++
++        if (KV_max) {
++            kb0_stop = min(kb0_stop, KV_max[sequence*iter_j + jt] / nbatch_fa);
++        }
++        constexpr bool is_fixup = false;
++        if (kb0_start == 0) {
++            constexpr bool needs_fixup = false;
++            flash_attn_ext_f16_process_tile<DKQ, DV, ncols1, ncols2, nwarps, use_logit_softcap, V_is_K_view, needs_fixup, is_fixup, type_K, type_V>
++                (Q_f2, K_h2, V_h2, mask_h, sinks_f, dstk, dst_meta, scale, slope, logit_softcap,
++                 ne01, ne02, gqa_ratio, ne11, stride_Q1, stride_Q2, stride_K, stride_V, stride_mask, jt, zt_gqa, kb0_start, kb0_stop,
++                 KV_live ? KV_live + int64_t(sequence*iter_j + jt)*(ne11/FATTN_KQ_STRIDE) : nullptr);
++        } else {
++            constexpr bool needs_fixup = true;
++            flash_attn_ext_f16_process_tile<DKQ, DV, ncols1, ncols2, nwarps, use_logit_softcap, V_is_K_view, needs_fixup, is_fixup, type_K, type_V>
++                (Q_f2, K_h2, V_h2, mask_h, sinks_f, dstk, dst_meta, scale, slope, logit_softcap,
++                 ne01, ne02, gqa_ratio, ne11, stride_Q1, stride_Q2, stride_K, stride_V, stride_mask, jt, zt_gqa, kb0_start, kb0_stop,
++                 KV_live ? KV_live + int64_t(sequence*iter_j + jt)*(ne11/FATTN_KQ_STRIDE) : nullptr);
++        }
++
++        kbc += iter_k;
++        kbc -= kbc % iter_k;
++
++        kb0_start = 0;
++        kb0_stop  = min(iter_k, kbc_stop - kbc);
++    }
++
++    if (kbc >= kbc_stop) {
++        return;
++    }
++
++    const int sequence =  kbc /(iter_k*iter_j*iter_z_gqa*ne12);
++    const int z_KV     = (kbc - iter_k*iter_j*iter_z_gqa*ne12 * sequence)/(iter_k*iter_j*iter_z_gqa);
++    const int zt_gqa   = (kbc - iter_k*iter_j*iter_z_gqa*ne12 * sequence - iter_k*iter_j*iter_z_gqa * z_KV)/(iter_k*iter_j);
++    const int jt       = (kbc - iter_k*iter_j*iter_z_gqa*ne12 * sequence - iter_k*iter_j*iter_z_gqa * z_KV - iter_k*iter_j * zt_gqa) / iter_k;
++
++    const int zt_Q = z_KV*gqa_ratio + zt_gqa*ncols2;
++
++    const float2 * Q_f2   = (const float2 *) (Q + nb03*sequence + int64_t(nb02)*zt_Q);
++    const half2  * K_h2   = (const half2  *) (K + nb13*sequence + int64_t(nb12)*z_KV);
++    const half   * mask_h = ncols2 == 1 && !mask ? nullptr :
++        (const half *) (mask + nb33*(sequence % ne33) + nb32*(zt_Q % ne32));
++    float2       * dstk   = ((float2 *) dst) + (sequence*ne01.z*ne02 + zt_Q) * (DV/2);
++
++    const half2 * V_h2 = V_is_K_view ? K_h2 : (const half2 *) (V + nb23*sequence + int64_t(nb22)*z_KV);
++    const float * sinks_f = sinks ? (const float *) sinks + zt_Q : nullptr;
++    const float slope = ncols2 == 1 ? get_alibi_slope(max_bias, zt_Q, n_head_log2, m0, m1) : 1.0f;
++
++    if (KV_max) {
++        kb0_stop = min(kb0_stop, KV_max[sequence*iter_j + jt] / nbatch_fa);
++    }
++
++    constexpr bool is_fixup = true;
++    constexpr bool needs_fixup = false;
++    flash_attn_ext_f16_process_tile<DKQ, DV, ncols1, ncols2, nwarps, use_logit_softcap, V_is_K_view, needs_fixup, is_fixup, type_K, type_V>
++        (Q_f2, K_h2, V_h2, mask_h, sinks_f, dstk, dst_meta, scale, slope, logit_softcap,
++         ne01, ne02, gqa_ratio, ne11, stride_Q1, stride_Q2, stride_K, stride_V, stride_mask, jt, zt_gqa, kb0_start, kb0_stop,
++         KV_live ? KV_live + int64_t(sequence*iter_j + jt)*(ne11/FATTN_KQ_STRIDE) : nullptr);
++#else
++    GGML_UNUSED_VARS(Q_ptr, K_ptr, V_ptr, mask_ptr, sinks_ptr, KV_max_ptr, KV_live_ptr, dst_ptr, dst_meta_ptr, scale,
++        max_bias, m0, m1, n_head_log2, logit_softcap,
++        ne00, ne01, ne02, ne03,
++              nb01, nb02, nb03,
++        ne10, ne11, ne12, ne13,
++              nb11, nb12, nb13,
++              nb21, nb22, nb23,
++              ne31, ne32, ne33,
++              nb31, nb32, nb33);
++    NO_DEVICE_CODE;
++#endif // defined(FLASH_ATTN_AVAILABLE) && defined(AMD_MFMA_AVAILABLE)
++}
++
++template <int DKQ, int DV, int ncols1, int ncols2, ggml_type type_K, ggml_type type_V>
++void ggml_cuda_flash_attn_ext_mma_q_case(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
++    const ggml_tensor * KQV = dst;
++    const int id = ggml_cuda_get_device();
++    const int cc = ggml_cuda_info().devices[id].cc;
++
++    constexpr int ncols = ncols1 * ncols2;
++
++    const int  nthreads       = ggml_cuda_fattn_mma_get_nthreads      (DKQ, DV, ncols, cc);
++    const int  nbatch_fa      = ggml_cuda_fattn_mma_get_nbatch_fa     (DKQ, DV, ncols, cc);
++    const int  nbatch_K2      = ggml_cuda_fattn_mma_get_nbatch_K2     (DKQ, DV, ncols, cc);
++    const int  nbatch_V2      = ggml_cuda_fattn_mma_get_nbatch_V2     (DKQ, DV, ncols, cc);
++    const int  nbatch_combine = ggml_cuda_fattn_mma_get_nbatch_combine(DKQ, DV, ncols, cc);
++    const bool Q_in_reg       = ggml_cuda_fattn_mma_get_Q_in_reg      (DKQ, DV, ncols, cc);
++
++    const int cols_per_warp  = std::min(ncols, get_cols_per_warp(cc));
++    const int warp_size_host = ggml_cuda_info().devices[ctx.device].warp_size;
++    const int nwarps         = nthreads / warp_size_host;
++
++    constexpr bool V_is_K_view = DKQ == 576;
++
++    const size_t nbytes_shared_KV      = nbatch_fa * std::max(nbatch_K2 + 4, nbatch_V2 + 4) * sizeof(half2);
++    const size_t nbytes_shared_Q       = ncols * (DKQ/2 + 4) * sizeof(half2);
++    const size_t nbytes_shared_mask    = ncols1 * (nbatch_fa/2 + 4) * sizeof(half2);
++    const size_t nbytes_shared_combine = nwarps*cols_per_warp * (nbatch_combine + 4) * sizeof(half2);
++
++    const size_t nbytes_shared_total = std::max(nbytes_shared_combine, Q_in_reg ?
++        std::max(nbytes_shared_Q,  nbytes_shared_KV + nbytes_shared_mask) :
++                 nbytes_shared_Q + nbytes_shared_KV + nbytes_shared_mask);
++
++    float logit_softcap;
++    memcpy(&logit_softcap, (const float *) KQV->op_params + 2, sizeof(float));
++
++#if defined(GGML_USE_HIP)
++    using fattn_kernel_ptr_t = const void*;
++#else
++    using fattn_kernel_ptr_t = fattn_kernel_t;
++#endif
++    fattn_kernel_t fattn_kernel;
++    if (logit_softcap == 0.0f) {
++        fattn_kernel = flash_attn_ext_mma_q<DKQ, DV, ncols1, ncols2, false, V_is_K_view, type_K, type_V>;
++#if !defined(GGML_USE_MUSA)
++        static bool shared_memory_limit_raised[GGML_CUDA_MAX_DEVICES] = {false};
++        if (!shared_memory_limit_raised[id]) {
++            CUDA_CHECK(cudaFuncSetAttribute(reinterpret_cast<fattn_kernel_ptr_t>(fattn_kernel), cudaFuncAttributeMaxDynamicSharedMemorySize, nbytes_shared_total));
++            shared_memory_limit_raised[id] = true;
++        }
++#endif
++    } else {
++        fattn_kernel = flash_attn_ext_mma_q<DKQ, DV, ncols1, ncols2, true, V_is_K_view, type_K, type_V>;
++#if !defined(GGML_USE_MUSA)
++        static bool shared_memory_limit_raised[GGML_CUDA_MAX_DEVICES] = {false};
++        if (!shared_memory_limit_raised[id]) {
++            CUDA_CHECK(cudaFuncSetAttribute(reinterpret_cast<fattn_kernel_ptr_t>(fattn_kernel), cudaFuncAttributeMaxDynamicSharedMemorySize, nbytes_shared_total));
++            shared_memory_limit_raised[id] = true;
++        }
++#endif
++    }
++
++    launch_fattn<DV, ncols1, ncols2>
++        (ctx, dst, fattn_kernel, nwarps, nbytes_shared_total, nbatch_fa, /*need_f16_K=*/false, /*need_f16_V=*/false, true, warp_size_host,
++         /*kv_skip_supported=*/true);
++}
++
++#define DECL_FATTN_MMA_Q_CASE(DKQ, DV, ncols1, ncols2, type_K, type_V) \
++    template void ggml_cuda_flash_attn_ext_mma_q_case                  \
++    <DKQ, DV, ncols1, ncols2, type_K, type_V>(ggml_backend_cuda_context & ctx, ggml_tensor * dst)
++
++#define DECL_FATTN_MMA_Q_CDNA_ALL(type_K, type_V)          \
++    extern DECL_FATTN_MMA_Q_CASE(128, 128, 16,  1, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(128, 128,  8,  2, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(128, 128,  4,  4, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(128, 128,  2,  8, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(128, 128,  1, 16, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(128, 128, 32,  1, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(128, 128, 16,  2, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(128, 128,  8,  4, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(128, 128,  4,  8, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(128, 128,  2, 16, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(128, 128, 64,  1, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(128, 128, 32,  2, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(128, 128, 16,  4, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(128, 128,  8,  8, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(128, 128,  4, 16, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(256, 256, 16,  1, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(256, 256,  8,  2, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(256, 256,  4,  4, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(256, 256,  2,  8, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(256, 256,  1, 16, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(256, 256, 32,  1, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(256, 256, 16,  2, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(256, 256,  8,  4, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(256, 256,  4,  8, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(256, 256,  2, 16, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(256, 256, 64,  1, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(256, 256, 32,  2, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(256, 256, 16,  4, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(256, 256,  8,  8, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(256, 256,  4, 16, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(512, 512,  8,  2, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(512, 512, 16,  2, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(512, 512,  4,  4, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(512, 512,  8,  4, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(512, 512,  2,  8, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(512, 512,  4,  8, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(512, 512,  1, 16, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(512, 512,  2, 16, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(512, 512,  1, 32, type_K, type_V);
++
++#define DECL_FATTN_MMA_Q_CDNA_576(type_K, type_V)                   \
++    extern DECL_FATTN_MMA_Q_CASE(576, 512,  4,  4, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(576, 512,  8,  4, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(576, 512,  1, 16, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(576, 512,  2, 16, type_K, type_V); \
++    extern DECL_FATTN_MMA_Q_CASE(576, 512,  1, 32, type_K, type_V);
++
++#if defined(GGML_USE_HIP)
++DECL_FATTN_MMA_Q_CDNA_ALL(GGML_TYPE_Q8_0, GGML_TYPE_Q8_0)
++DECL_FATTN_MMA_Q_CDNA_576(GGML_TYPE_Q8_0, GGML_TYPE_Q8_0)
++DECL_FATTN_MMA_Q_CDNA_ALL(GGML_TYPE_Q4_0, GGML_TYPE_Q4_0)
++DECL_FATTN_MMA_Q_CDNA_576(GGML_TYPE_Q4_0, GGML_TYPE_Q4_0)
++DECL_FATTN_MMA_Q_CDNA_ALL(GGML_TYPE_F16,  GGML_TYPE_Q8_0)
++DECL_FATTN_MMA_Q_CDNA_576(GGML_TYPE_F16,  GGML_TYPE_F16)
++#endif
++
+ template <int DKQ, int DV, int ncols1, int ncols2>
+ void ggml_cuda_flash_attn_ext_mma_f16_case(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
+     const ggml_tensor * KQV = dst;
+     const int id = ggml_cuda_get_device();
+     const int cc = ggml_cuda_info().devices[id].cc;
+ 
++#if defined(GGML_USE_HIP)
++    constexpr int ncols_q = ncols1 * ncols2;
++    if constexpr (
++        (((DKQ == 128 && DV == 128) || (DKQ == 256 && DV == 256)) && (ncols_q == 16 || ncols_q == 32 || ncols_q == 64)) ||
++        (DKQ == 512 && DV == 512 && (ncols_q == 16 || ncols_q == 32) && ncols2 >= 2) ||
++        (DKQ == 576 && DV == 512 && (ncols_q == 16 || ncols_q == 32) && (ncols2 == 4 || ncols2 == 16 || ncols2 == 32))) {
++        if (ggml_cuda_fattn_mma_q_applies(id, dst)) {
++            const ggml_type tk = dst->src[1]->type;
++            const ggml_type tv = dst->src[2]->type;
++            if (tk == GGML_TYPE_Q8_0 && tv == GGML_TYPE_Q8_0) {
++                ggml_cuda_flash_attn_ext_mma_q_case<DKQ, DV, ncols1, ncols2, GGML_TYPE_Q8_0, GGML_TYPE_Q8_0>(ctx, dst);
++                return;
++            }
++            if (tk == GGML_TYPE_Q4_0 && tv == GGML_TYPE_Q4_0) {
++                ggml_cuda_flash_attn_ext_mma_q_case<DKQ, DV, ncols1, ncols2, GGML_TYPE_Q4_0, GGML_TYPE_Q4_0>(ctx, dst);
++                return;
++            }
++            if constexpr (DKQ != 576) {
++                if (tk == GGML_TYPE_F16 && tv == GGML_TYPE_Q8_0) {
++                    ggml_cuda_flash_attn_ext_mma_q_case<DKQ, DV, ncols1, ncols2, GGML_TYPE_F16, GGML_TYPE_Q8_0>(ctx, dst);
++                    return;
++                }
++            } else {
++                if (tk == GGML_TYPE_F16 && tv == GGML_TYPE_F16) {
++                    ggml_cuda_flash_attn_ext_mma_q_case<DKQ, DV, ncols1, ncols2, GGML_TYPE_F16, GGML_TYPE_F16>(ctx, dst);
++                    return;
++                }
++            }
++        }
++    }
++#endif
++
+     constexpr int ncols = ncols1 * ncols2;
+ 
+     const int  nthreads       = ggml_cuda_fattn_mma_get_nthreads      (DKQ, DV, ncols, cc);
+diff --git a/ggml/src/ggml-cuda/fattn-mma-f16q8-cdna.cu b/ggml/src/ggml-cuda/fattn-mma-f16q8-cdna.cu
+new file mode 100644
+index 000000000..c84d3cfb1
+--- /dev/null
++++ b/ggml/src/ggml-cuda/fattn-mma-f16q8-cdna.cu
+@@ -0,0 +1,58 @@
++// FA-MMA-DEQ-D512-1: CDNA2 wave64 MFMA zero-extra-LDS F16K/Q8_0V + D=576/512 F16/F16 instantiations.
++#include "fattn-mma-f16.cuh"
++
++#if defined(GGML_USE_HIP)
++#define INST_MMA_F16Q8(DKQ, DV, N1, N2) \
++    DECL_FATTN_MMA_Q_CASE(DKQ, DV, N1, N2, GGML_TYPE_F16, GGML_TYPE_Q8_0);
++
++INST_MMA_F16Q8(128, 128, 16,  1)
++INST_MMA_F16Q8(128, 128,  8,  2)
++INST_MMA_F16Q8(128, 128,  4,  4)
++INST_MMA_F16Q8(128, 128,  2,  8)
++INST_MMA_F16Q8(128, 128,  1, 16)
++INST_MMA_F16Q8(128, 128, 32,  1)
++INST_MMA_F16Q8(128, 128, 16,  2)
++INST_MMA_F16Q8(128, 128,  8,  4)
++INST_MMA_F16Q8(128, 128,  4,  8)
++INST_MMA_F16Q8(128, 128,  2, 16)
++INST_MMA_F16Q8(128, 128, 64,  1)
++INST_MMA_F16Q8(128, 128, 32,  2)
++INST_MMA_F16Q8(128, 128, 16,  4)
++INST_MMA_F16Q8(128, 128,  8,  8)
++INST_MMA_F16Q8(128, 128,  4, 16)
++
++INST_MMA_F16Q8(256, 256, 16,  1)
++INST_MMA_F16Q8(256, 256,  8,  2)
++INST_MMA_F16Q8(256, 256,  4,  4)
++INST_MMA_F16Q8(256, 256,  2,  8)
++INST_MMA_F16Q8(256, 256,  1, 16)
++INST_MMA_F16Q8(256, 256, 32,  1)
++INST_MMA_F16Q8(256, 256, 16,  2)
++INST_MMA_F16Q8(256, 256,  8,  4)
++INST_MMA_F16Q8(256, 256,  4,  8)
++INST_MMA_F16Q8(256, 256,  2, 16)
++INST_MMA_F16Q8(256, 256, 64,  1)
++INST_MMA_F16Q8(256, 256, 32,  2)
++INST_MMA_F16Q8(256, 256, 16,  4)
++INST_MMA_F16Q8(256, 256,  8,  8)
++INST_MMA_F16Q8(256, 256,  4, 16)
++
++INST_MMA_F16Q8(512, 512,  8,  2)
++INST_MMA_F16Q8(512, 512, 16,  2)
++INST_MMA_F16Q8(512, 512,  4,  4)
++INST_MMA_F16Q8(512, 512,  8,  4)
++INST_MMA_F16Q8(512, 512,  2,  8)
++INST_MMA_F16Q8(512, 512,  4,  8)
++INST_MMA_F16Q8(512, 512,  1, 16)
++INST_MMA_F16Q8(512, 512,  2, 16)
++INST_MMA_F16Q8(512, 512,  1, 32)
++
++#define INST_MMA_576_F16(N1, N2) \
++    DECL_FATTN_MMA_Q_CASE(576, 512, N1, N2, GGML_TYPE_F16, GGML_TYPE_F16);
++
++INST_MMA_576_F16( 4,  4)
++INST_MMA_576_F16( 8,  4)
++INST_MMA_576_F16( 1, 16)
++INST_MMA_576_F16( 2, 16)
++INST_MMA_576_F16( 1, 32)
++#endif
+diff --git a/ggml/src/ggml-cuda/fattn-mma-q4-cdna.cu b/ggml/src/ggml-cuda/fattn-mma-q4-cdna.cu
+new file mode 100644
+index 000000000..fd83886f7
+--- /dev/null
++++ b/ggml/src/ggml-cuda/fattn-mma-q4-cdna.cu
+@@ -0,0 +1,55 @@
++// FA-MMA-DEQ-D512-1: CDNA2 wave64 MFMA zero-extra-LDS Q4_0/Q4_0 instantiations.
++#include "fattn-mma-f16.cuh"
++
++#if defined(GGML_USE_HIP)
++#define INST_MMA_Q4(DKQ, DV, N1, N2) \
++    DECL_FATTN_MMA_Q_CASE(DKQ, DV, N1, N2, GGML_TYPE_Q4_0, GGML_TYPE_Q4_0);
++
++INST_MMA_Q4(128, 128, 16,  1)
++INST_MMA_Q4(128, 128,  8,  2)
++INST_MMA_Q4(128, 128,  4,  4)
++INST_MMA_Q4(128, 128,  2,  8)
++INST_MMA_Q4(128, 128,  1, 16)
++INST_MMA_Q4(128, 128, 32,  1)
++INST_MMA_Q4(128, 128, 16,  2)
++INST_MMA_Q4(128, 128,  8,  4)
++INST_MMA_Q4(128, 128,  4,  8)
++INST_MMA_Q4(128, 128,  2, 16)
++INST_MMA_Q4(128, 128, 64,  1)
++INST_MMA_Q4(128, 128, 32,  2)
++INST_MMA_Q4(128, 128, 16,  4)
++INST_MMA_Q4(128, 128,  8,  8)
++INST_MMA_Q4(128, 128,  4, 16)
++
++INST_MMA_Q4(256, 256, 16,  1)
++INST_MMA_Q4(256, 256,  8,  2)
++INST_MMA_Q4(256, 256,  4,  4)
++INST_MMA_Q4(256, 256,  2,  8)
++INST_MMA_Q4(256, 256,  1, 16)
++INST_MMA_Q4(256, 256, 32,  1)
++INST_MMA_Q4(256, 256, 16,  2)
++INST_MMA_Q4(256, 256,  8,  4)
++INST_MMA_Q4(256, 256,  4,  8)
++INST_MMA_Q4(256, 256,  2, 16)
++INST_MMA_Q4(256, 256, 64,  1)
++INST_MMA_Q4(256, 256, 32,  2)
++INST_MMA_Q4(256, 256, 16,  4)
++INST_MMA_Q4(256, 256,  8,  8)
++INST_MMA_Q4(256, 256,  4, 16)
++
++INST_MMA_Q4(512, 512,  8,  2)
++INST_MMA_Q4(512, 512, 16,  2)
++INST_MMA_Q4(512, 512,  4,  4)
++INST_MMA_Q4(512, 512,  8,  4)
++INST_MMA_Q4(512, 512,  2,  8)
++INST_MMA_Q4(512, 512,  4,  8)
++INST_MMA_Q4(512, 512,  1, 16)
++INST_MMA_Q4(512, 512,  2, 16)
++INST_MMA_Q4(512, 512,  1, 32)
++
++INST_MMA_Q4(576, 512,  4,  4)
++INST_MMA_Q4(576, 512,  8,  4)
++INST_MMA_Q4(576, 512,  1, 16)
++INST_MMA_Q4(576, 512,  2, 16)
++INST_MMA_Q4(576, 512,  1, 32)
++#endif
+diff --git a/ggml/src/ggml-cuda/fattn-mma-q8-cdna.cu b/ggml/src/ggml-cuda/fattn-mma-q8-cdna.cu
+new file mode 100644
+index 000000000..37d620be2
+--- /dev/null
++++ b/ggml/src/ggml-cuda/fattn-mma-q8-cdna.cu
+@@ -0,0 +1,55 @@
++// FA-MMA-DEQ-D512-1: CDNA2 wave64 MFMA zero-extra-LDS Q8_0/Q8_0 instantiations.
++#include "fattn-mma-f16.cuh"
++
++#if defined(GGML_USE_HIP)
++#define INST_MMA_Q8(DKQ, DV, N1, N2) \
++    DECL_FATTN_MMA_Q_CASE(DKQ, DV, N1, N2, GGML_TYPE_Q8_0, GGML_TYPE_Q8_0);
++
++INST_MMA_Q8(128, 128, 16,  1)
++INST_MMA_Q8(128, 128,  8,  2)
++INST_MMA_Q8(128, 128,  4,  4)
++INST_MMA_Q8(128, 128,  2,  8)
++INST_MMA_Q8(128, 128,  1, 16)
++INST_MMA_Q8(128, 128, 32,  1)
++INST_MMA_Q8(128, 128, 16,  2)
++INST_MMA_Q8(128, 128,  8,  4)
++INST_MMA_Q8(128, 128,  4,  8)
++INST_MMA_Q8(128, 128,  2, 16)
++INST_MMA_Q8(128, 128, 64,  1)
++INST_MMA_Q8(128, 128, 32,  2)
++INST_MMA_Q8(128, 128, 16,  4)
++INST_MMA_Q8(128, 128,  8,  8)
++INST_MMA_Q8(128, 128,  4, 16)
++
++INST_MMA_Q8(256, 256, 16,  1)
++INST_MMA_Q8(256, 256,  8,  2)
++INST_MMA_Q8(256, 256,  4,  4)
++INST_MMA_Q8(256, 256,  2,  8)
++INST_MMA_Q8(256, 256,  1, 16)
++INST_MMA_Q8(256, 256, 32,  1)
++INST_MMA_Q8(256, 256, 16,  2)
++INST_MMA_Q8(256, 256,  8,  4)
++INST_MMA_Q8(256, 256,  4,  8)
++INST_MMA_Q8(256, 256,  2, 16)
++INST_MMA_Q8(256, 256, 64,  1)
++INST_MMA_Q8(256, 256, 32,  2)
++INST_MMA_Q8(256, 256, 16,  4)
++INST_MMA_Q8(256, 256,  8,  8)
++INST_MMA_Q8(256, 256,  4, 16)
++
++INST_MMA_Q8(512, 512,  8,  2)
++INST_MMA_Q8(512, 512, 16,  2)
++INST_MMA_Q8(512, 512,  4,  4)
++INST_MMA_Q8(512, 512,  8,  4)
++INST_MMA_Q8(512, 512,  2,  8)
++INST_MMA_Q8(512, 512,  4,  8)
++INST_MMA_Q8(512, 512,  1, 16)
++INST_MMA_Q8(512, 512,  2, 16)
++INST_MMA_Q8(512, 512,  1, 32)
++
++INST_MMA_Q8(576, 512,  4,  4)
++INST_MMA_Q8(576, 512,  8,  4)
++INST_MMA_Q8(576, 512,  1, 16)
++INST_MMA_Q8(576, 512,  2, 16)
++INST_MMA_Q8(576, 512,  1, 32)
++#endif
+diff --git a/ggml/src/ggml-cuda/fattn.cu b/ggml/src/ggml-cuda/fattn.cu
+index 90a02b0de..7e4571d95 100644
+--- a/ggml/src/ggml-cuda/fattn.cu
++++ b/ggml/src/ggml-cuda/fattn.cu
+@@ -660,7 +660,7 @@ static best_fattn_kernel ggml_cuda_get_best_fattn_kernel_ex(const int device, co
+     }
+ 
+ #ifndef GGML_CUDA_FA_ALL_QUANTS
+-    if (K->type != V->type) {
++    if (K->type != V->type && !ggml_cuda_fattn_mma_q_applies(device, dst)) {
+         return BEST_FATTN_KERNEL_NONE;
+     }
+ #endif // GGML_CUDA_FA_ALL_QUANTS
+@@ -694,7 +694,11 @@ static best_fattn_kernel ggml_cuda_get_best_fattn_kernel_ex(const int device, co
+     // 192 satisfies % 64 == 0 but has no vec instance (DKQ != DV); force it onto the MMA path.
+     const bool can_use_vector_kernel =
+         Q->ne[0] <= 256 && Q->ne[0] % 64 == 0 && Q->ne[0] != 192 && K->ne[1] % FATTN_KQ_STRIDE == 0 &&
+-        !(GGML_CUDA_CC_IS_AMD(cc) && (K->type == GGML_TYPE_BF16 || V->type == GGML_TYPE_BF16));
++        !(GGML_CUDA_CC_IS_AMD(cc) && (K->type == GGML_TYPE_BF16 || V->type == GGML_TYPE_BF16))
++#ifndef GGML_CUDA_FA_ALL_QUANTS
++        && (K->type == V->type)
++#endif
++        ;
+ 
+     // A batch whose query rows are all different sequences of a unified KV cache (batched decode with --kv-unified):
+     // the vector kernel with one query row per block iterates only over the KV blocks of each row's own sequence.
+@@ -753,7 +757,10 @@ static best_fattn_kernel ggml_cuda_get_best_fattn_kernel_ex(const int device, co
+         return BEST_FATTN_KERNEL_TILE;
+     }
+ 
+-    if (amd_mfma_available(cc) && Q->ne[0] == 512 && V->ne[0] == 512 && gqa_opt_applies && ggml_cuda_fattn_cdna_d512_mma()) {
++    if (amd_mfma_available(cc) &&
++            ((Q->ne[0] == 512 && V->ne[0] == 512) ||
++             (Q->ne[0] == 576 && V->ne[0] == 512 && gqa_ratio % 4 == 0 && ggml_cuda_fattn_mma_q_applies(device, dst))) &&
++            gqa_opt_applies && ggml_cuda_fattn_cdna_d512_mma()) {
+         return BEST_FATTN_KERNEL_MMA_F16;
+     }
+ 
+@@ -919,7 +926,8 @@ static const char * ggml_cuda_fattn_kernel_stub_why(const int device, const best
+                 return "mma: DKQ > 128 compiled out on AMD WMMA";
+             }
+             if (amd_mfma_available(cc) && DKQ > 256 &&
+-                    !(DKQ == 320 && DV == 256) && !(DKQ == 512 && DV == 512)) {
++                    !(DKQ == 320 && DV == 256) && !(DKQ == 512 && DV == 512) &&
++                    !(DKQ == 576 && DV == 512 && ggml_cuda_fattn_mma_q_applies(device, dst))) {
+                 return "mma: DKQ > 256 compiled out on AMD MFMA";
+             }
+ #endif
+@@ -1444,10 +1452,15 @@ size_t ggml_cuda_flash_attn_ext_get_alloc_size(int device, const ggml_tensor * d
+     switch (kernel) {
+         case BEST_FATTN_KERNEL_TILE:
+         case BEST_FATTN_KERNEL_WMMA_F16:
+-        case BEST_FATTN_KERNEL_MMA_F16:
+             need_f16_K = true;
+             need_f16_V = true;
+             break;
++        case BEST_FATTN_KERNEL_MMA_F16:
++            if (!ggml_cuda_fattn_mma_q_applies(device, dst)) {
++                need_f16_K = true;
++                need_f16_V = true;
++            }
++            break;
+         case BEST_FATTN_KERNEL_VEC:
+             need_f16_K = K->type == GGML_TYPE_F32;
+             need_f16_V = V->type == GGML_TYPE_F32;
+@@ -1480,10 +1493,15 @@ static size_t ggml_cuda_fattn_rows_extra_end(const int device, ggml_cuda_fattn_r
+     switch (kernel) {
+         case BEST_FATTN_KERNEL_TILE:
+         case BEST_FATTN_KERNEL_WMMA_F16:
+-        case BEST_FATTN_KERNEL_MMA_F16:
+             need_f16_K = true;
+             need_f16_V = true;
+             break;
++        case BEST_FATTN_KERNEL_MMA_F16:
++            if (!ggml_cuda_fattn_mma_q_applies(device, &p.dst)) {
++                need_f16_K = true;
++                need_f16_V = true;
++            }
++            break;
+         case BEST_FATTN_KERNEL_VEC:
+             need_f16_K = p.K.type == GGML_TYPE_F32;
+             need_f16_V = p.V.type == GGML_TYPE_F32;

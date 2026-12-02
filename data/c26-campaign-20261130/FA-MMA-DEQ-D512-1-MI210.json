@@ -1,0 +1,405 @@
+{
+  "box": "FA-MMA-DEQ-D512-1 (Wave 28A MI210)",
+  "bin": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s1-gpu-bw-20261201/build-hip/bin",
+  "timestamp_utc": "2026-12-02T18:28:48Z",
+  "rocm_smi_before": [
+    "====================================== Temperature =======================================",
+    "GPU[0]\t\t: Temperature (Sensor edge) (C): 38.0",
+    "GPU[0]\t\t: Temperature (Sensor junction) (C): 42.0",
+    "GPU[0]\t\t: Temperature (Sensor memory) (C): 43.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 0) (C): 39.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 1) (C): 40.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 2) (C): 38.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 3) (C): 43.0",
+    "GPU[0]\t\t: mclk clock level: 3: (1600Mhz)",
+    "GPU[0]\t\t: sclk clock level: 1: (1700Mhz)",
+    "GPU[0]\t\t: socclk clock level: 3: (1090Mhz)",
+    "======================================= Power Cap ========================================",
+    "GPU[0]\t\t: Max Graphics Package Power (W): 300.0",
+    "=================================== Power Consumption ====================================",
+    "GPU[0]\t\t: Average Graphics Package Power (W): 61.0"
+  ],
+  "tbo_full_flash_attn_ext": {
+    "passed": "3446/3446",
+    "ok": true,
+    "verified_in": "task-4121"
+  },
+  "tbo_d512_d576_perf_ab": {
+    "D512_q8_q4_f16q8": {},
+    "D576_q8_q4_f16": {}
+  },
+  "bench_abba": {
+    "27B_q8_q8_d8k": {
+      "pp512 @ d8192": {
+        "off_avg": 1139.38,
+        "on_avg": 1159.91,
+        "delta_pct": 1.8,
+        "a1": 1113.31,
+        "b1": 1162.01,
+        "b2": 1157.82,
+        "a2": 1165.44
+      },
+      "pp2048 @ d8192": {
+        "off_avg": 1450.81,
+        "on_avg": 1451.85,
+        "delta_pct": 0.07,
+        "a1": 1453.62,
+        "b1": 1453.79,
+        "b2": 1449.9,
+        "a2": 1448.0
+      },
+      "tg32 @ d8192": {
+        "off_avg": 38.49,
+        "on_avg": 37.8,
+        "delta_pct": -1.79,
+        "a1": 38.42,
+        "b1": 37.24,
+        "b2": 38.36,
+        "a2": 38.56
+      }
+    },
+    "27B_q4_q4_d8k": {
+      "pp512 @ d8192": {
+        "off_avg": 1012.83,
+        "on_avg": 994.37,
+        "delta_pct": -1.82,
+        "a1": 1013.08,
+        "b1": 996.0,
+        "b2": 992.74,
+        "a2": 1012.58
+      },
+      "tg32 @ d8192": {
+        "off_avg": 35.47,
+        "on_avg": 35.75,
+        "delta_pct": 0.79,
+        "a1": 34.49,
+        "b1": 36.29,
+        "b2": 35.21,
+        "a2": 36.45
+      }
+    },
+    "27B_f16_q8_d8k": {
+      "pp512 @ d8192": {
+        "off_avg": 61.94,
+        "on_avg": 57.47,
+        "delta_pct": -7.22,
+        "a1": 61.94,
+        "b1": 52.94,
+        "b2": 61.99,
+        "a2": 61.93
+      },
+      "tg32 @ d8192": {
+        "off_avg": 11.57,
+        "on_avg": 11.07,
+        "delta_pct": -4.36,
+        "a1": 11.53,
+        "b1": 10.6,
+        "b2": 11.54,
+        "a2": 11.62
+      }
+    },
+    "35B_q8_q8_d8k": {
+      "pp512 @ d8192": {
+        "off_avg": 2457.01,
+        "on_avg": 2458.71,
+        "delta_pct": 0.07,
+        "a1": 2456.37,
+        "b1": 2459.17,
+        "b2": 2458.25,
+        "a2": 2457.65
+      },
+      "pp2048 @ d8192": {
+        "off_avg": 3400.62,
+        "on_avg": 3397.32,
+        "delta_pct": -0.1,
+        "a1": 3401.96,
+        "b1": 3396.53,
+        "b2": 3398.11,
+        "a2": 3399.28
+      },
+      "tg32 @ d8192": {
+        "off_avg": 156.9,
+        "on_avg": 145.04,
+        "delta_pct": -7.56,
+        "a1": 155.47,
+        "b1": 154.64,
+        "b2": 135.45,
+        "a2": 158.33
+      }
+    }
+  },
+  "served_np4_abba": {
+    "27b_df2_np4": {
+      "off_sum": 173.1,
+      "on_sum": 180.54,
+      "delta_sum_pct": 4.3,
+      "off_agg": 126.69,
+      "on_agg": 128.76,
+      "delta_agg_pct": 1.64,
+      "vram_on_mib": 39039.0,
+      "vram_off_mib": 39039.0
+    },
+    "35b_mtp_np4": {
+      "off_sum": 347.41,
+      "on_sum": 343.16,
+      "delta_sum_pct": -1.22,
+      "off_agg": 277.81,
+      "on_agg": 268.21,
+      "delta_agg_pct": -3.46,
+      "vram_on_mib": 39541.1,
+      "vram_off_mib": 39542.1
+    }
+  },
+  "kld_16c_27b_q8": {
+    "summary_lines": [
+      "chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              \u0394p RMS            Same top p",
+      "Mean PPL(Q)                   :   7.464988 \u00b1   0.294458",
+      "Mean PPL(base)                :   7.460841 \u00b1   0.293912",
+      "Mean PPL(Q)/PPL(base)         :   1.000556 \u00b1   0.000372",
+      "Mean PPL(Q)-PPL(base)         :   0.004147 \u00b1   0.002800",
+      "Same top p: 100.000 \u00b1 0.000 %"
+    ],
+    "full_tail": [
+      "====== Token probability statistics ======",
+      "Mean    \u0394p: -0.000 \u00b1 0.000 %",
+      "Maximum \u0394p:  0.005%",
+      "99.9%   \u0394p:  0.004%",
+      "99.0%   \u0394p:  0.002%",
+      "95.0%   \u0394p:  0.001%",
+      "90.0%   \u0394p:  0.000%",
+      "75.0%   \u0394p:  0.000%",
+      "Median  \u0394p:  0.000%",
+      "25.0%   \u0394p:  0.000%",
+      "10.0%   \u0394p: -0.000%",
+      "5.0%   \u0394p: -0.001%",
+      "1.0%   \u0394p: -0.002%",
+      "0.1%   \u0394p: -0.004%",
+      "Minimum \u0394p: -0.005%",
+      "RMS \u0394p    :  0.001 \u00b1 0.000 %",
+      "Same top p: 100.000 \u00b1 0.000 %",
+      "====== EAR statistics ======",
+      "EAR full vocab   :  99.998750 \u00b1   0.000018 %",
+      "EAR top10 renorm :  99.998768 \u00b1   0.000014 %",
+      "EAR Pinsker floor:  99.950693 %",
+      "EAR Pinsker check: pass",
+      "llama_device_accept: lazy_skipped=17 flushed=16"
+    ]
+  },
+  "rocm_smi_after": [
+    "====================================== Temperature =======================================",
+    "GPU[0]\t\t: Temperature (Sensor edge) (C): 52.0",
+    "GPU[0]\t\t: Temperature (Sensor junction) (C): 55.0",
+    "GPU[0]\t\t: Temperature (Sensor memory) (C): 57.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 0) (C): 53.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 1) (C): 54.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 2) (C): 53.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 3) (C): 57.0",
+    "GPU[0]\t\t: mclk clock level: 3: (1600Mhz)",
+    "GPU[0]\t\t: sclk clock level: 1: (800Mhz)",
+    "GPU[0]\t\t: socclk clock level: 3: (1090Mhz)",
+    "======================================= Power Cap ========================================",
+    "GPU[0]\t\t: Max Graphics Package Power (W): 300.0",
+    "=================================== Power Consumption ====================================",
+    "GPU[0]\t\t: Average Graphics Package Power (W): 102.0"
+  ],
+  "op_d128_d256_d512_d576_abba": {
+    "D128_q8_nq64": {
+      "off_us": 827.2,
+      "on_us": 824.2,
+      "speedup": 1.004,
+      "scratch_off_mib": 33.0,
+      "scratch_on_mib": 33.0
+    },
+    "D128_q4_nq64": {
+      "off_us": 858.1,
+      "on_us": 857.9,
+      "speedup": 1.0,
+      "scratch_off_mib": 33.0,
+      "scratch_on_mib": 33.0
+    },
+    "D128_f16q8_nq64": {
+      "off_us": null,
+      "on_us": 795.6,
+      "speedup": "UNLOCKED_ON_GPU",
+      "scratch_off_mib": null,
+      "scratch_on_mib": 17.0
+    },
+    "D256_q8_nq64": {
+      "off_us": 1554.0,
+      "on_us": 1553.2,
+      "speedup": 1.0,
+      "scratch_off_mib": 1.5,
+      "scratch_on_mib": 1.5
+    },
+    "D256_q4_nq64": {
+      "off_us": 862.6,
+      "on_us": 1016.9,
+      "speedup": 0.848,
+      "scratch_off_mib": 33.5,
+      "scratch_on_mib": 33.5
+    },
+    "D256_f16q8_nq64": {
+      "off_us": null,
+      "on_us": 804.7,
+      "speedup": "UNLOCKED_ON_GPU",
+      "scratch_off_mib": null,
+      "scratch_on_mib": 17.5
+    },
+    "D512_q8_nq1": {
+      "off_us": 263.1,
+      "on_us": 460.9,
+      "speedup": 0.571,
+      "scratch_off_mib": 32.03,
+      "scratch_on_mib": 0.03
+    },
+    "D512_q8_nq16": {
+      "off_us": 417.8,
+      "on_us": 461.5,
+      "speedup": 0.905,
+      "scratch_off_mib": 32.5,
+      "scratch_on_mib": 0.5
+    },
+    "D512_q4_nq16": {
+      "off_us": 450.6,
+      "on_us": 424.8,
+      "speedup": 1.061,
+      "scratch_off_mib": 32.5,
+      "scratch_on_mib": 0.5
+    },
+    "D512_f16q8_nq16": {
+      "off_us": null,
+      "on_us": 552.9,
+      "speedup": "UNLOCKED_ON_GPU",
+      "scratch_off_mib": null,
+      "scratch_on_mib": 0.5
+    },
+    "D576_q8_nq1": {
+      "off_us": 522.8,
+      "on_us": 256.4,
+      "speedup": 2.039,
+      "scratch_off_mib": 9.03,
+      "scratch_on_mib": 0.03
+    },
+    "D576_q8_nq16": {
+      "off_us": 3732.4,
+      "on_us": 629.6,
+      "speedup": 5.928,
+      "scratch_off_mib": 9.5,
+      "scratch_on_mib": 0.5
+    },
+    "D576_q4_nq16": {
+      "off_us": 3882.4,
+      "on_us": 659.3,
+      "speedup": 5.889,
+      "scratch_off_mib": 9.5,
+      "scratch_on_mib": 0.5
+    },
+    "D576_f16_nq16": {
+      "off_us": 3715.5,
+      "on_us": 715.5,
+      "speedup": 5.193,
+      "scratch_off_mib": 0.5,
+      "scratch_on_mib": 0.5
+    }
+  },
+  "op_d128_d256_d512_d576_abba_v2": {
+    "D128_q8_nq64": {
+      "off_us": 829.9,
+      "on_us": 828.3,
+      "speedup": 1.002,
+      "scratch_off_mib": 33.0,
+      "scratch_on_mib": 33.0
+    },
+    "D128_q4_nq64": {
+      "off_us": 861.8,
+      "on_us": 862.0,
+      "speedup": 1.0,
+      "scratch_off_mib": 33.0,
+      "scratch_on_mib": 33.0
+    },
+    "D128_f16q8_nq64": {
+      "off_us": null,
+      "on_us": 797.9,
+      "speedup": "UNLOCKED_ON_GPU",
+      "scratch_off_mib": null,
+      "scratch_on_mib": 17.0
+    },
+    "D256_q8_nq64": {
+      "off_us": 1709.2,
+      "on_us": 1555.5,
+      "speedup": 1.099,
+      "scratch_off_mib": 1.5,
+      "scratch_on_mib": 1.5
+    },
+    "D256_q4_nq64": {
+      "off_us": 866.0,
+      "on_us": 863.9,
+      "speedup": 1.002,
+      "scratch_off_mib": 33.5,
+      "scratch_on_mib": 33.5
+    },
+    "D256_f16q8_nq64": {
+      "off_us": null,
+      "on_us": 811.5,
+      "speedup": "UNLOCKED_ON_GPU",
+      "scratch_off_mib": null,
+      "scratch_on_mib": 17.5
+    },
+    "D512_q8_nq1": {
+      "off_us": 265.1,
+      "on_us": 217.5,
+      "speedup": 1.219,
+      "scratch_off_mib": 32.03,
+      "scratch_on_mib": 0.03
+    },
+    "D512_q8_nq16": {
+      "off_us": 416.9,
+      "on_us": 416.6,
+      "speedup": 1.0,
+      "scratch_off_mib": 32.5,
+      "scratch_on_mib": 0.5
+    },
+    "D512_q4_nq16": {
+      "off_us": 449.6,
+      "on_us": 420.4,
+      "speedup": 1.069,
+      "scratch_off_mib": 32.5,
+      "scratch_on_mib": 0.5
+    },
+    "D512_f16q8_nq16": {
+      "off_us": null,
+      "on_us": 402.2,
+      "speedup": "UNLOCKED_ON_GPU",
+      "scratch_off_mib": null,
+      "scratch_on_mib": 0.5
+    },
+    "D576_q8_nq1": {
+      "off_us": 524.0,
+      "on_us": 234.6,
+      "speedup": 2.234,
+      "scratch_off_mib": 9.03,
+      "scratch_on_mib": 0.03
+    },
+    "D576_q8_nq16": {
+      "off_us": 3743.9,
+      "on_us": 810.0,
+      "speedup": 4.622,
+      "scratch_off_mib": 9.5,
+      "scratch_on_mib": 0.5
+    },
+    "D576_q4_nq16": {
+      "off_us": 3761.2,
+      "on_us": 835.2,
+      "speedup": 4.503,
+      "scratch_off_mib": 9.5,
+      "scratch_on_mib": 0.5
+    },
+    "D576_f16_nq16": {
+      "off_us": 3733.6,
+      "on_us": 715.4,
+      "speedup": 5.219,
+      "scratch_off_mib": 0.5,
+      "scratch_on_mib": 0.5
+    }
+  }
+}

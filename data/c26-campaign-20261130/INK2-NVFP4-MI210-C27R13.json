@@ -1,0 +1,284 @@
+{
+  "box": "INK2-NVFP4-PI-DSPARK-EVAL-1 (MI210 GPU arm)",
+  "store": "/mnt/raid0/llm/kernels/builds/gpu-20261202-a3d86069c-c27r13/bin",
+  "timestamp_utc": "2026-12-02T17:54:35Z",
+  "rocm_smi_before": [
+    "====================================== Temperature =======================================",
+    "GPU[0]\t\t: Temperature (Sensor edge) (C): 39.0",
+    "GPU[0]\t\t: Temperature (Sensor junction) (C): 42.0",
+    "GPU[0]\t\t: Temperature (Sensor memory) (C): 43.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 0) (C): 39.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 1) (C): 41.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 2) (C): 38.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 3) (C): 43.0",
+    "GPU[0]\t\t: mclk clock level: 3: (1600Mhz)",
+    "GPU[0]\t\t: sclk clock level: 1: (1700Mhz)",
+    "GPU[0]\t\t: socclk clock level: 3: (1090Mhz)",
+    "======================================= Power Cap ========================================",
+    "GPU[0]\t\t: Max Graphics Package Power (W): 300.0",
+    "=================================== Power Consumption ====================================",
+    "GPU[0]\t\t: Average Graphics Package Power (W): 61.0"
+  ],
+  "bench": {
+    "nvfp4": {
+      "d0": {
+        "pp16": {
+          "tps": 225.67,
+          "std": 37.15
+        },
+        "pp512": {
+          "tps": 1106.34,
+          "std": 2.77
+        },
+        "tg64": {
+          "tps": 68.67,
+          "std": 2.25
+        }
+      },
+      "d8192": {
+        "pp512 @ d8192": {
+          "tps": 823.45,
+          "std": 5.36
+        },
+        "tg64 @ d8192": {
+          "tps": 52.92,
+          "std": 1.47
+        }
+      }
+    },
+    "iq3s_hip100": {
+      "d0": {
+        "pp16": {
+          "tps": 296.77,
+          "std": 59.02
+        },
+        "pp512": {
+          "tps": 1127.77,
+          "std": 96.38
+        },
+        "tg64": {
+          "tps": 83.83,
+          "std": 0.15
+        }
+      },
+      "d8192": {
+        "pp512 @ d8192": {
+          "tps": 852.87,
+          "std": 55.53
+        },
+        "tg64 @ d8192": {
+          "tps": 63.19,
+          "std": 1.49
+        }
+      }
+    }
+  },
+  "served": {
+    "nvfp4_plain_32k_np1": {
+      "np": 1,
+      "sum_tps": 70.04,
+      "agg_tps": 65.95,
+      "per_slot_tps": 70.04,
+      "tot_tok": 256,
+      "wall_s": 3.882,
+      "draft_acc": null,
+      "sha12_slot0": "0x58982b9cdc37",
+      "vram_during_mib": 23763.7,
+      "mi210_witness": false
+    },
+    "nvfp4_dspark_n3_32k_np1": {
+      "np": 1,
+      "sum_tps": 73.9,
+      "agg_tps": 69.26,
+      "per_slot_tps": 73.9,
+      "tot_tok": 256,
+      "wall_s": 3.696,
+      "draft_acc": 0.3881,
+      "sha12_slot0": "0x7fbccaa18237",
+      "vram_during_mib": 27791.7,
+      "mi210_witness": false
+    },
+    "nvfp4_dspark_n8_32k_np1": {
+      "np": 1,
+      "sum_tps": 58.98,
+      "agg_tps": 56.03,
+      "per_slot_tps": 58.98,
+      "tot_tok": 256,
+      "wall_s": 4.569,
+      "draft_acc": 0.2319,
+      "sha12_slot0": "0xe7d2f1e80a54",
+      "vram_during_mib": 27805.7,
+      "mi210_witness": false
+    },
+    "nvfp4_dspark_n8_32k_np4": {
+      "np": 4,
+      "sum_tps": 88.24,
+      "agg_tps": 68.87,
+      "per_slot_tps": 22.06,
+      "tot_tok": 1024,
+      "wall_s": 14.869,
+      "draft_acc": 0.2677,
+      "sha12_slot0": "0x9043a7683dcc",
+      "vram_during_mib": 28324.6,
+      "mi210_witness": false
+    },
+    "nvfp4_dspark_n8_128k_np1_q8kv": {
+      "np": 1,
+      "sum_tps": 46.33,
+      "agg_tps": 42.57,
+      "per_slot_tps": 46.33,
+      "tot_tok": 128,
+      "wall_s": 3.007,
+      "draft_acc": 0.1671,
+      "sha12_slot0": "0xcac35e4360b9",
+      "vram_during_mib": 42009.9,
+      "mi210_witness": false
+    },
+    "iq3s_dspark_n8_32k_np1": {
+      "np": 1,
+      "sum_tps": 96.3,
+      "agg_tps": 88.95,
+      "per_slot_tps": 96.3,
+      "tot_tok": 256,
+      "wall_s": 2.878,
+      "draft_acc": 0.3429,
+      "sha12_slot0": "0x4f7707f996c1",
+      "vram_during_mib": 22163.4,
+      "mi210_witness": false
+    }
+  },
+  "ppl_16c": {
+    "nvfp4": {
+      "ppl": 8.7457,
+      "err": 0.34483
+    },
+    "iq3s_hip100": {
+      "ppl": 9.0087,
+      "err": 0.35293
+    }
+  },
+  "nvfp4_profile_top": [
+    {
+      "name": "void mul_mat_vec_q<(ggml_type)40, 1, true, true, 0, false, false, false>(void const*, void const*, int const*, ggml_cuda_mm_fusion_args_device, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsigned int, unsigned int, unsigned int, HIP_vector_type<unsigned int, 3u>, unsigned int, unsigned int, unsigned int, HIP_vector_type<unsigned int, 3u>, unsigned int, unsigned int, unsigned int, unsigned int)",
+      "calls": 765,
+      "tot_ms": 35.33,
+      "avg_us": 46.2,
+      "pct": 14.48
+    },
+    {
+      "name": "void q8mf6_direct_m1_nosk<0>(char const*, unsigned int, float const*, int, float*)",
+      "calls": 2448,
+      "tot_ms": 26.52,
+      "avg_us": 10.8,
+      "pct": 10.87
+    },
+    {
+      "name": "void mul_mat_vec_q<(ggml_type)40, 1, false, true, 0, false, false, false>(void const*, void const*, int const*, ggml_cuda_mm_fusion_args_device, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsigned int, unsigned int, unsigned int, HIP_vector_type<unsigned int, 3u>, unsigned int, unsigned int, unsigned int, HIP_vector_type<unsigned int, 3u>, unsigned int, unsigned int, unsigned int, unsigned int)",
+      "calls": 731,
+      "tot_ms": 22.01,
+      "avg_us": 30.1,
+      "pct": 9.02
+    },
+    {
+      "name": "void flash_attn_ext_vec<128, 1, (ggml_type)1, (ggml_type)1, false, false>(char const*, char const*, char const*, char const*, char const*, int const*, unsigned char const*, float*, HIP_vector_type<float, 2u>*, float, float, float, float, unsigned int, float, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, long, int, int, long, int, int, int, int, long, long)",
+      "calls": 816,
+      "tot_ms": 13.89,
+      "avg_us": 17.0,
+      "pct": 5.69
+    },
+    {
+      "name": "void q8m1_gemv<2, false, 0>(char const*, char const*, int, int, int, unsigned int, float const*, int, int, float const*, float*)",
+      "calls": 1632,
+      "tot_ms": 11.53,
+      "avg_us": 7.1,
+      "pct": 4.73
+    },
+    {
+      "name": "void q8m1_gemv<1, false, 0>(char const*, char const*, int, int, int, unsigned int, float const*, int, int, float const*, float*)",
+      "calls": 1904,
+      "tot_ms": 10.65,
+      "avg_us": 5.6,
+      "pct": 4.37
+    },
+    {
+      "name": "void k_ink2_mix_e2304_1pass<true, 1>(ink2_mix_desc, float const*, float*, int, float, float, float)",
+      "calls": 748,
+      "tot_ms": 9.27,
+      "avg_us": 12.4,
+      "pct": 3.8
+    },
+    {
+      "name": "void topk_moe_wave64<128, true>(float const*, float*, int*, float const*, int, int, float, float, topk_moe_config)",
+      "calls": 816,
+      "tot_ms": 8.66,
+      "avg_us": 10.6,
+      "pct": 3.55
+    },
+    {
+      "name": "k_ink2_ctrl_apply(ink2_ctrl_batch_desc, int, int)",
+      "calls": 816,
+      "tot_ms": 7.48,
+      "avg_us": 9.2,
+      "pct": 3.07
+    },
+    {
+      "name": "void k_ink2_mix_e2304_1pass<false, 1>(ink2_mix_desc, float const*, float*, int, float, float, float)",
+      "calls": 748,
+      "tot_ms": 6.93,
+      "avg_us": 9.3,
+      "pct": 2.84
+    },
+    {
+      "name": "void k_ink2_conv_k4<false, true, true>(float const*, float const*, int const*, float const*, float const*, float const*, float*, float*, long, long, long, int, int, int, int, int, long, long, long, float)",
+      "calls": 1496,
+      "tot_ms": 6.86,
+      "avg_us": 4.6,
+      "pct": 2.81
+    },
+    {
+      "name": "void q8mf6_direct_m1_nosk_r8_preq<0>(char const*, unsigned int, int const*, float const*, int, float*)",
+      "calls": 17,
+      "tot_ms": 6.23,
+      "avg_us": 366.7,
+      "pct": 2.56
+    },
+    {
+      "name": "void mul_mat_vec_f_cdna_m1<float>(float const*, float const*, float*, int, long)",
+      "calls": 816,
+      "tot_ms": 5.34,
+      "avg_us": 6.5,
+      "pct": 2.19
+    },
+    {
+      "name": "void k_ink2_mix_e2304_1pass<false, 4>(ink2_mix_desc, float const*, float*, int, float, float, float)",
+      "calls": 408,
+      "tot_ms": 5.06,
+      "avg_us": 12.4,
+      "pct": 2.08
+    },
+    {
+      "name": "void q8_moe_m1_gemv<2, false, 0>(char const*, char const*, int, int, unsigned int, int, char const*, unsigned int, int const*, int, unsigned int, char*, unsigned int, unsigned int, unsigned int, unsigned int)",
+      "calls": 136,
+      "tot_ms": 4.75,
+      "avg_us": 34.9,
+      "pct": 1.94
+    }
+  ],
+  "rocm_smi_after": [
+    "====================================== Temperature =======================================",
+    "GPU[0]\t\t: Temperature (Sensor edge) (C): 50.0",
+    "GPU[0]\t\t: Temperature (Sensor junction) (C): 54.0",
+    "GPU[0]\t\t: Temperature (Sensor memory) (C): 54.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 0) (C): 50.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 1) (C): 52.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 2) (C): 50.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 3) (C): 54.0",
+    "GPU[0]\t\t: mclk clock level: 3: (1600Mhz)",
+    "GPU[0]\t\t: sclk clock level: 1: (1700Mhz)",
+    "GPU[0]\t\t: socclk clock level: 3: (1090Mhz)",
+    "======================================= Power Cap ========================================",
+    "GPU[0]\t\t: Max Graphics Package Power (W): 300.0",
+    "=================================== Power Consumption ====================================",
+    "GPU[0]\t\t: Average Graphics Package Power (W): 79.0"
+  ]
+}
