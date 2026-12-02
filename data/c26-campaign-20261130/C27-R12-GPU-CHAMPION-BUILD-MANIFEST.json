@@ -1,0 +1,37 @@
+{
+  "champion": "C27-r12-GPU",
+  "store": "/mnt/raid0/llm/kernels/builds/gpu-20261202-9025436f2-c27r12",
+  "branch": "experimental/c27r6-s1-gpu-bw-20261201",
+  "source_sha": "9025436f2d1cfcf6d6cc90ac89b312b07d338854",
+  "short_sha": "9025436f2",
+  "llama_version": 10893,
+  "parent_champion": "C27-r11-GPU (cf181197d)",
+  "generated_utc": "2026-12-02T14:55:02Z",
+  "resources_sha256": "1c7bcb814c799b4ddfedda2854ff1813861dfbce110d64e0beb0ca3cb02a99b8",
+  "sha256sums_sha256": "ae89a1b4d225adab1613e4926b0d2cbee533f6eacdfefb3a708f69d9f1871621",
+  "sha256sums_files": 273,
+  "hip_kernels_matched": 6941,
+  "hip_kernels_new": 19,
+  "hip_kernels_removed": 4,
+  "hip_violations": 0,
+  "hip_new_spills": 0,
+  "rocm0_tbo_passed": "12/12 (5,535/5,535)",
+  "cpu_ctest_passed": "5/5",
+  "linkage_verified": true,
+  "wave": "Wave 26A (S1 GPU-BW)",
+  "commits": [
+    "9025436f2d1cfcf6d6cc90ac89b312b07d338854"
+  ],
+  "wave26a_features": [
+    "q8_m1_preq persistent 128 KiB L2-hot {aq, ad} pre-quantized activation cache (common.cuh, ggml-cuda.cu, mmq-q8-m1.cuh) with overlap invalidation and I8PC=1 K=5120 claim guard",
+    "Producer-fused {aq, ad} emission in ak_add_rms_norm_mul_f32<1024> (22 VGPR, 0 spills, 8 w/s), ak_add_rms_norm_mul_f32_5120 (22 VGPR, 0 spills, 8 w/s), and k_moe_red_shexp_add_rms_norm_mul_f32 (32 VGPR, 0 spills, 8 w/s)",
+    "Zero-LDS 1-wave64 Q8_0 MoE GEMV consumers: q8_moe_m1_w64_preq<YT=1,true> (61 VGPR, 0 LDS, 8 w/s; 35B MoE gate+up 19.79->16.93 us -14.5%, 1,053 GB/s), q8_moe_m1_w64_preq<YT=2,false> (62 VGPR, 0 LDS, 8 w/s), q8_moe_m1_hw16_w64_preq (31 VGPR, 0 LDS, 8 w/s); cache-hit-only dispatch (allow_launch=false)",
+    "Zero-LDS 1-wave64 MF6 GEMV consumers: q8mf6_direct_m1_nosk_preq (34 VGPR, 0 LDS, 8 w/s; 58.47->51.66 us -11.6%, lm_head 1,384 GB/s), q8mf6_direct_m1_nosk_r8_preq (54 VGPR, 0 LDS, 8 w/s), q8mf6_direct_m1_nosk_ksplit_preq<2> (33 VGPR, 32 B LDS, 8 w/s), q8mf6_direct_m1_glu_preq (52 VGPR, 0 LDS, 8 w/s); standalone quant gated to >=24 MiB weights (GGML_HIP_Q8_M1_PREQ_MIN_MB=24)"
+  ],
+  "rocm_smi_clocks": {
+    "mclk_mhz": 1600,
+    "sclk_mhz": 1700,
+    "socclk_mhz": 1090,
+    "power_cap_w": 300.0
+  }
+}
