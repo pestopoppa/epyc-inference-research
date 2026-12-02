@@ -1,0 +1,238 @@
+{
+  "campaign": "E22-cpu-membw-ddr5-5600-20261129",
+  "session": "S2-antigravity-cpu-bw",
+  "timestamp": "2026-12-02T04:03:30Z",
+  "git_sha": "230d7fceb",
+  "baseline_sha": "339922d77",
+  "slot": "nodes23-48t",
+  "placement": "numactl --cpunodebind=2,3 --interleave=all, OMP_PROC_BIND=close, OMP_PLACES=cores, -mmp 0",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "iq4_nl_microperf": {
+    "ymm": [],
+    "zmm": []
+  },
+  "summary": {
+    "A_sealed": {
+      "pp512_mean": 355.137,
+      "pp512_vals": [
+        354.134,
+        356.14
+      ],
+      "pp512_delta_pct": 0.0,
+      "tg64_mean": 28.152,
+      "tg64_vals": [
+        28.012,
+        28.292
+      ],
+      "tg64_delta_pct": 0.0
+    },
+    "B_w7b_default": {
+      "pp512_mean": 359.683,
+      "pp512_vals": [
+        356.691,
+        362.675
+      ],
+      "pp512_delta_pct": 1.28,
+      "tg64_mean": 28.095,
+      "tg64_vals": [
+        28.239,
+        27.951
+      ],
+      "tg64_delta_pct": -0.2
+    },
+    "C_w7b_iq4nl_ymm": {
+      "pp512_mean": 368.932,
+      "pp512_vals": [
+        373.0,
+        364.865
+      ],
+      "pp512_delta_pct": 3.88,
+      "tg64_mean": 28.212,
+      "tg64_vals": [
+        28.438,
+        27.986
+      ],
+      "tg64_delta_pct": 0.21
+    },
+    "D_w7b_iq4nl_zmm": {
+      "pp512_mean": 364.288,
+      "pp512_vals": [
+        364.615,
+        363.962
+      ],
+      "pp512_delta_pct": 2.58,
+      "tg64_mean": 28.096,
+      "tg64_vals": [
+        27.9,
+        28.292
+      ],
+      "tg64_delta_pct": -0.2
+    },
+    "E_w7b_hcfuse": {
+      "pp512_mean": 392.079,
+      "pp512_vals": [
+        391.485,
+        392.673
+      ],
+      "pp512_delta_pct": 10.4,
+      "tg64_mean": 29.498,
+      "tg64_vals": [
+        29.163,
+        29.833
+      ],
+      "tg64_delta_pct": 4.78
+    },
+    "F_w7b_combo": {
+      "pp512_mean": 397.853,
+      "pp512_vals": [
+        401.879,
+        393.826
+      ],
+      "pp512_delta_pct": 12.03,
+      "tg64_mean": 28.97,
+      "tg64_vals": [
+        29.072,
+        28.869
+      ],
+      "tg64_delta_pct": 2.91
+    }
+  },
+  "visits": [
+    {
+      "visit": 0,
+      "arm": "A_sealed",
+      "pp512": 354.134043,
+      "tg64": 28.012046,
+      "wall_s": 19.42,
+      "hc_engaged": false,
+      "notes": []
+    },
+    {
+      "visit": 1,
+      "arm": "B_w7b_default",
+      "pp512": 356.690566,
+      "tg64": 28.238907,
+      "wall_s": 19.32,
+      "hc_engaged": false,
+      "notes": []
+    },
+    {
+      "visit": 2,
+      "arm": "C_w7b_iq4nl_ymm",
+      "pp512": 372.999641,
+      "tg64": 28.438227,
+      "wall_s": 17.8,
+      "hc_engaged": false,
+      "notes": [
+        "[iqk] INFO: GGML_IQK_IQ4_NL=1 (Q38FN-GEMV2 F1: IQ4_NL weights via iqk kernels)",
+        "[iqk] INFO: GGML_IQK_IQ4NL_ZMM=0 (Wave 7B-1: AVX-512 VNNI ZMM IQ4_NL kernel)"
+      ]
+    },
+    {
+      "visit": 3,
+      "arm": "D_w7b_iq4nl_zmm",
+      "pp512": 364.614761,
+      "tg64": 27.900112,
+      "wall_s": 18.06,
+      "hc_engaged": false,
+      "notes": [
+        "[iqk] INFO: GGML_IQK_IQ4_NL=1 (Q38FN-GEMV2 F1: IQ4_NL weights via iqk kernels)",
+        "[iqk] INFO: GGML_IQK_IQ4NL_ZMM=1 (Wave 7B-1: AVX-512 VNNI ZMM IQ4_NL kernel)"
+      ]
+    },
+    {
+      "visit": 4,
+      "arm": "E_w7b_hcfuse",
+      "pp512": 391.485345,
+      "tg64": 29.162609,
+      "wall_s": 18.67,
+      "hc_engaged": true,
+      "notes": [
+        "[hc-fuse-cpu] GGML_CPU_HC_FUSE enabled",
+        "[hc-fuse-cpu] engaged: 284 anchors, 928 elided ops (unsafe_dropped=6)"
+      ]
+    },
+    {
+      "visit": 5,
+      "arm": "F_w7b_combo",
+      "pp512": 401.878618,
+      "tg64": 29.072013,
+      "wall_s": 17.63,
+      "hc_engaged": true,
+      "notes": [
+        "[hc-fuse-cpu] GGML_CPU_HC_FUSE enabled",
+        "[hc-fuse-cpu] engaged: 284 anchors, 928 elided ops (unsafe_dropped=6)",
+        "[iqk] INFO: GGML_IQK_IQ4_NL=1 (Q38FN-GEMV2 F1: IQ4_NL weights via iqk kernels)",
+        "[iqk] INFO: GGML_IQK_IQ4NL_ZMM=1 (Wave 7B-1: AVX-512 VNNI ZMM IQ4_NL kernel)"
+      ]
+    },
+    {
+      "visit": 6,
+      "arm": "F_w7b_combo",
+      "pp512": 393.826412,
+      "tg64": 28.868657,
+      "wall_s": 17.52,
+      "hc_engaged": true,
+      "notes": [
+        "[hc-fuse-cpu] GGML_CPU_HC_FUSE enabled",
+        "[hc-fuse-cpu] engaged: 284 anchors, 928 elided ops (unsafe_dropped=6)",
+        "[iqk] INFO: GGML_IQK_IQ4_NL=1 (Q38FN-GEMV2 F1: IQ4_NL weights via iqk kernels)",
+        "[iqk] INFO: GGML_IQK_IQ4NL_ZMM=1 (Wave 7B-1: AVX-512 VNNI ZMM IQ4_NL kernel)"
+      ]
+    },
+    {
+      "visit": 7,
+      "arm": "E_w7b_hcfuse",
+      "pp512": 392.672677,
+      "tg64": 29.833186,
+      "wall_s": 18.56,
+      "hc_engaged": true,
+      "notes": [
+        "[hc-fuse-cpu] GGML_CPU_HC_FUSE enabled",
+        "[hc-fuse-cpu] engaged: 284 anchors, 928 elided ops (unsafe_dropped=6)"
+      ]
+    },
+    {
+      "visit": 8,
+      "arm": "D_w7b_iq4nl_zmm",
+      "pp512": 363.961653,
+      "tg64": 28.292162,
+      "wall_s": 17.94,
+      "hc_engaged": false,
+      "notes": [
+        "[iqk] INFO: GGML_IQK_IQ4_NL=1 (Q38FN-GEMV2 F1: IQ4_NL weights via iqk kernels)",
+        "[iqk] INFO: GGML_IQK_IQ4NL_ZMM=1 (Wave 7B-1: AVX-512 VNNI ZMM IQ4_NL kernel)"
+      ]
+    },
+    {
+      "visit": 9,
+      "arm": "C_w7b_iq4nl_ymm",
+      "pp512": 364.864724,
+      "tg64": 27.986391,
+      "wall_s": 17.99,
+      "hc_engaged": false,
+      "notes": [
+        "[iqk] INFO: GGML_IQK_IQ4_NL=1 (Q38FN-GEMV2 F1: IQ4_NL weights via iqk kernels)",
+        "[iqk] INFO: GGML_IQK_IQ4NL_ZMM=0 (Wave 7B-1: AVX-512 VNNI ZMM IQ4_NL kernel)"
+      ]
+    },
+    {
+      "visit": 10,
+      "arm": "B_w7b_default",
+      "pp512": 362.675199,
+      "tg64": 27.951455,
+      "wall_s": 19.19,
+      "hc_engaged": false,
+      "notes": []
+    },
+    {
+      "visit": 11,
+      "arm": "A_sealed",
+      "pp512": 356.140191,
+      "tg64": 28.291916,
+      "wall_s": 19.48,
+      "hc_engaged": false,
+      "notes": []
+    }
+  ]
+}
