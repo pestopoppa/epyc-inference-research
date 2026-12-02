@@ -1,0 +1,241 @@
+commit 159cd237e0223f0fba15c6c0ecbb27a4c62d92d1
+Author: pestopoppa <daniele.pinna@gmail.com>
+Date:   Wed Dec 2 08:04:39 2026 +0000
+
+    ggml-cuda: S1 Wave 20 CDNA2 GDN sublayer default ON + 4-op shared-expert tail fusion
+    
+    - Wave 20A (gdn-sublayer.cu): flip GGML_HIP_GDN_SUBLAYER default ON on HIP (dynamically overridable via =0); fuses 10-op GDN decode/verify sublayer (30 layers on 35B-A3B, 48 layers on 27B).
+    - Wave 20B (ggml-cuda.cu): add k_shexp_gate_mul_add_f32 (V=18, S=28, occ=8, 0 spills, 0 scratch, 16B LDS, GGML_HIP_SHEXP_GATE_FUSE=1) fusing MUL_MAT(w_shexp[E,1], x[E,T]) -> SIGMOID -> MUL(shexp_out) -> ADD(moe_out) into 1 launch (-120 launches/tok on 35B-A3B), with add_alloc_dep + memory-range safety check.
+    
+    rocprofv3 35B-A3B tg16: kernels/tok 1251 -> 854 (-31.7%), GPU time 159.36 -> 132.68 ms (-16.74%).
+    ABBA vs 339922d77: 35B tg64 135.76 (+42.47%), pp16 622.06 (+33.74%), MTP np=4 346.50 (+28.00%, B2 360.61); 27B tg64 35.95 (+17.25%), pp8 +13.48%, pp16 +11.22%, pp32 +59.19%, 27B+DF2 np=4 192.53 (+39.27%, B1 200.42); Ink2 tg64 74.87 (+10.94%), Ink2+dspark np=1 92.46 (+6.65%).
+    Verified: 0 HIP resource violations/spills, linkage PASS, CPU tests 157/157 + 60/60 + 2051/2051, ROCm0 TBO 9/9 suites PASS, 100% bit-exact 27B (0x320548ad7ae4) & Ink2+dspark np=1 (0x05107cd26dba, acc=0.3895).
+
+diff --git a/ggml/src/ggml-cuda/gdn-sublayer.cu b/ggml/src/ggml-cuda/gdn-sublayer.cu
+index aab154726..30fee2268 100644
+--- a/ggml/src/ggml-cuda/gdn-sublayer.cu
++++ b/ggml/src/ggml-cuda/gdn-sublayer.cu
+@@ -33,9 +33,10 @@ static std::atomic<int>      g_gdn_sublayer_unsafe_logged{0};
+ 
+ bool ggml_cuda_gdn_sublayer_enabled() {
+ #if defined(GGML_USE_HIP)
+-    // Literal env name so strings(1) verifies presence in libggml-hip.so
++    // Literal env name so strings(1) verifies presence in libggml-hip.so.
++    // WAVE 20A: default ON on HIP (GGML_HIP_GDN_SUBLAYER=0 disables; read dynamically for parity tests).
+     const char * s = getenv("GGML_HIP_GDN_SUBLAYER");
+-    return s != nullptr && s[0] == '1';
++    return s == nullptr || atoi(s) != 0;
+ #else
+     return false;
+ #endif
+diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
+index 372aed140..9c443a7a6 100644
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -3743,6 +3743,150 @@ static bool ggml_cuda_check_fusion_memory_ranges(const ggml_cgraph * cgraph,
+ // (soft_max, argsort, get_rows, sum_rows, clamp, div) then runs as 6 launches per MoE layer. When the logits
+ // are the ONLY overlapping non-elided src, copying them to a pool scratch buffer first makes the fused kernel
+ // race-free (it reads only the scratch), at the cost of one small D2D copy.
++// WAVE 20B (GGML_HIP_SHEXP_GATE_FUSE=1): 4-op shared-expert tail fusion for Qwen3.5/3.6 MoE on CDNA2.
++// Fuses MUL_MAT(w_shexp[E,1], x[E,T]) -> SIGMOID -> MUL(shexp_out[E,T]) -> ADD(moe_out[E,T]) into
++// 1 single 1-CTA-per-token launch (~4.5 us vs 18.4 us across 4 launches; -120 launches/tok on 35B-A3B).
++#if defined(GGML_USE_HIP)
++static bool ggml_cuda_shexp_gate_fuse_enabled() {
++    static const bool on = []() {
++        const char * v = getenv("GGML_HIP_SHEXP_GATE_FUSE");
++        return v == nullptr || atoi(v) != 0;
++    }();
++    return on;
++}
++
++__launch_bounds__(256, 4)
++static __global__ void k_shexp_gate_mul_add_f32(
++        const float * __restrict__ w,
++        const float * __restrict__ x,
++        const float * __restrict__ shexp_out,
++        const float * __restrict__ moe_out,
++        float * __restrict__       dst,
++        const int                  E) {
++#if defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++    __shared__ float s_w[4];
++    const int     t    = (int) blockIdx.x;
++    const int     tid  = (int) threadIdx.x;
++    const int     warp = tid >> 6;
++    const int     lane = tid & 63;
++    const int     E4   = E >> 2;
++    const int64_t off  = (int64_t) t * E;
++
++    const float4 * w4 = (const float4 *) w;
++    const float4 * x4 = (const float4 *) (x + off);
++    float acc = 0.0f;
++    for (int e4 = tid; e4 < E4; e4 += 256) {
++        const float4 wv = w4[e4];
++        const float4 xv = x4[e4];
++        acc = fmaf(wv.x, xv.x, fmaf(wv.y, xv.y, fmaf(wv.z, xv.z, fmaf(wv.w, xv.w, acc))));
++    }
++    acc = warp_reduce_sum<64, true>(acc);
++    if (lane == 0) {
++        s_w[warp] = acc;
++    }
++    __syncthreads();
++
++    const float dot  = s_w[0] + s_w[1] + s_w[2] + s_w[3];
++    const float gate = 1.0f / (1.0f + expf(-dot));
++
++    const float4 * s4 = (const float4 *) (shexp_out + off);
++    const float4 * m4 = (const float4 *) (moe_out   + off);
++    float4       * d4 = (float4 *)       (dst       + off);
++    for (int e4 = tid; e4 < E4; e4 += 256) {
++        const float4 sv = s4[e4];
++        const float4 mv = m4[e4];
++        d4[e4] = make_float4(
++            fmaf(sv.x, gate, mv.x),
++            fmaf(sv.y, gate, mv.y),
++            fmaf(sv.z, gate, mv.z),
++            fmaf(sv.w, gate, mv.w));
++    }
++#else
++    GGML_UNUSED_VARS(w, x, shexp_out, moe_out, dst, E);
++    NO_DEVICE_CODE;
++#endif
++}
++
++struct ggml_cuda_shexp_gate_match {
++    ggml_tensor * w         = nullptr;
++    ggml_tensor * x         = nullptr;
++    ggml_tensor * shexp_out = nullptr;
++    ggml_tensor * moe_out   = nullptr;
++    ggml_tensor * dst       = nullptr;
++};
++
++static bool ggml_cuda_match_shexp_gate_fuse(
++        const ggml_cgraph * cgraph, int i, int cc, ggml_cuda_shexp_gate_match & m) {
++    if (!ggml_cuda_shexp_gate_fuse_enabled() || !GGML_CUDA_CC_IS_CDNA2(cc) || i + 3 >= cgraph->n_nodes) {
++        return false;
++    }
++    ggml_tensor * mm  = cgraph->nodes[i];
++    ggml_tensor * sig = cgraph->nodes[i + 1];
++    ggml_tensor * mul = cgraph->nodes[i + 2];
++    ggml_tensor * add = cgraph->nodes[i + 3];
++    if (mm->op != GGML_OP_MUL_MAT || sig->op != GGML_OP_UNARY ||
++        ggml_get_unary_op(sig) != GGML_UNARY_OP_SIGMOID ||
++        mul->op != GGML_OP_MUL || add->op != GGML_OP_ADD) {
++        return false;
++    }
++    if (sig->src[0] != mm) {
++        return false;
++    }
++    ggml_tensor * w = mm->src[0];
++    ggml_tensor * x = mm->src[1];
++    if (!w || !x || w->type != GGML_TYPE_F32 || x->type != GGML_TYPE_F32 ||
++        mm->type != GGML_TYPE_F32 || sig->type != GGML_TYPE_F32 ||
++        mul->type != GGML_TYPE_F32 || add->type != GGML_TYPE_F32) {
++        return false;
++    }
++    if (w->ne[1] != 1 || w->ne[2] != 1 || w->ne[3] != 1 || x->ne[2] != 1 || x->ne[3] != 1) {
++        return false;
++    }
++    const int64_t E = w->ne[0];
++    const int64_t T = x->ne[1];
++    if (E <= 0 || (E & 3) != 0 || T <= 0 || x->ne[0] != E) {
++        return false;
++    }
++    ggml_tensor * shexp_out = nullptr;
++    if (mul->src[1] == sig && mul->src[0] != sig) {
++        shexp_out = mul->src[0];
++    } else if (mul->src[0] == sig && mul->src[1] != sig) {
++        shexp_out = mul->src[1];
++    } else {
++        return false;
++    }
++    ggml_tensor * moe_out = nullptr;
++    if (add->src[1] == mul && add->src[0] != mul) {
++        moe_out = add->src[0];
++    } else if (add->src[0] == mul && add->src[1] != mul) {
++        moe_out = add->src[1];
++    } else {
++        return false;
++    }
++    if (!shexp_out || !moe_out || shexp_out->type != GGML_TYPE_F32 || moe_out->type != GGML_TYPE_F32) {
++        return false;
++    }
++    if (shexp_out->ne[0] != E || shexp_out->ne[1] != T || shexp_out->ne[2] != 1 || shexp_out->ne[3] != 1 ||
++        moe_out->ne[0]   != E || moe_out->ne[1]   != T || moe_out->ne[2]   != 1 || moe_out->ne[3]   != 1 ||
++        add->ne[0]       != E || add->ne[1]       != T || add->ne[2]       != 1 || add->ne[3]       != 1) {
++        return false;
++    }
++    if (!ggml_is_contiguous(w) || !ggml_is_contiguous(x) ||
++        !ggml_is_contiguous(shexp_out) || !ggml_is_contiguous(moe_out) || !ggml_is_contiguous(add)) {
++        return false;
++    }
++    if (!ggml_can_fuse_subgraph(cgraph, i, { GGML_OP_MUL_MAT, GGML_OP_UNARY, GGML_OP_MUL, GGML_OP_ADD }, { i + 3 })) {
++        return false;
++    }
++    m.w         = w;
++    m.x         = x;
++    m.shexp_out = shexp_out;
++    m.moe_out   = moe_out;
++    m.dst       = add;
++    return true;
++}
++#endif
++
+ static bool ggml_cuda_moe_weighted_reduction_enabled() {
+     static const bool enabled = [] {
+         const char * e = getenv("GGML_CUDA_MOE_WEIGHTED_REDUCTION");
+@@ -4311,6 +4455,27 @@ static int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph
+         }
+     }
+ 
++    // WAVE 20B (GGML_HIP_SHEXP_GATE_FUSE=1): 4-op shared-expert tail fusion
++    // MUL_MAT(w_shexp[E,1], x[E,T]) -> SIGMOID -> MUL(shexp_out[E,T]) -> ADD(moe_out[E,T]) in 1 launch.
++#if defined(GGML_USE_HIP)
++    if (node->op == GGML_OP_MUL_MAT && i + 3 < cgraph->n_nodes) {
++        ggml_cuda_shexp_gate_match sm;
++        const int cc = ggml_cuda_info().devices[cuda_ctx->device].cc;
++        const int out_idx = i + 3;
++        if (ggml_cuda_match_shexp_gate_fuse(cgraph, i, cc, sm) &&
++            (((uintptr_t) sm.w->data) & 15u) == 0 && (((uintptr_t) sm.x->data) & 15u) == 0 &&
++            (((uintptr_t) sm.shexp_out->data) & 15u) == 0 && (((uintptr_t) sm.moe_out->data) & 15u) == 0 &&
++            (((uintptr_t) sm.dst->data) & 15u) == 0 &&
++            ggml_cuda_check_fusion_memory_ranges(cgraph, i, 4, &out_idx, 1)) {
++            k_shexp_gate_mul_add_f32<<<(unsigned) sm.x->ne[1], 256, 0, cuda_ctx->stream()>>>(
++                (const float *) sm.w->data, (const float *) sm.x->data,
++                (const float *) sm.shexp_out->data, (const float *) sm.moe_out->data,
++                (float *) sm.dst->data, (int) sm.w->ne[0]);
++            return 3;
++        }
++    }
++#endif
++
+     // WAVE 12B (GGML_HIP_Q8_MF6_GLU_M1=1): zero-split-K fused stage-packed Q8_0 gate+up+SwiGLU for M == 1.
+     // Handles both (gate, up) and (up, gate) topological orders; graph_optimize adds add_alloc_dep(src1, glu)
+     // so glu never aliases src1.
+@@ -5748,6 +5913,27 @@ static void ggml_backend_cuda_graph_optimize(ggml_backend_t backend, ggml_cgraph
+             i += match.node_count - 1;
+         }
+ 
++#if defined(GGML_USE_HIP)
++        // WAVE 20B: keep shared-expert gate inputs live until the fused ADD finishes so gallocr never aliases them.
++        {
++            const int cc = ggml_cuda_info().devices[cuda_ctx->device].cc;
++            for (int i = 0; i + 3 < cgraph->n_nodes; ++i) {
++                if (cgraph->nodes[i]->op != GGML_OP_MUL_MAT) {
++                    continue;
++                }
++                ggml_cuda_shexp_gate_match sm;
++                if (!ggml_cuda_match_shexp_gate_fuse(cgraph, i, cc, sm)) {
++                    continue;
++                }
++                params->add_alloc_dep(params->user_data, sm.w,         sm.dst);
++                params->add_alloc_dep(params->user_data, sm.x,         sm.dst);
++                params->add_alloc_dep(params->user_data, sm.shexp_out, sm.dst);
++                params->add_alloc_dep(params->user_data, sm.moe_out,   sm.dst);
++                i += 3;
++            }
++        }
++#endif
++
+         // EVL-02: keep multi-row topk-moe logits live across ids/weights so DSpark verify (n_tokens=2..8)
+         // never drops topk-moe fusion due to gallocr overlaying weights/ids onto logits.
+         for (int i = 0; i < cgraph->n_nodes; ++i) {
