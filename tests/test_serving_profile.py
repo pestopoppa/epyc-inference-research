@@ -429,6 +429,7 @@ R7_KEY = "c27_r7_20261202"
 R8_KEY = "c27_r8_20261202"
 R9_KEY = "c27_r9_20261202"
 R10_KEY = "c27_r10_20261202"
+R11_KEY = "c27_r11_20261202"
 
 
 def _mutated_registry(tmp_path: Path, mutate) -> Path:
@@ -462,7 +463,8 @@ def test_c27_r7_profile_registered_in_sync_and_resolves_stores() -> None:
     assert keys.index(R7_KEY) == keys.index("c27_r5_20261201") + 1
     assert keys.index(R8_KEY) == keys.index(R7_KEY) + 1
     assert keys.index(R9_KEY) == keys.index(R8_KEY) + 1
-    assert keys.index(R10_KEY) == keys.index(R9_KEY) + 1 == len(keys) - 1
+    assert keys.index(R10_KEY) == keys.index(R9_KEY) + 1
+    assert keys.index(R11_KEY) == keys.index(R10_KEY) + 1 == len(keys) - 1
     r7 = profiles[R7_KEY]
     assert r7["stores"]["gpu"] == "/mnt/raid0/llm/kernels/builds/gpu-20261202-dad79160d-c27r7/bin"
     assert r7["stores"]["cpu"] == "/mnt/raid0/llm/kernels/builds/cpu-20261202-080508230-c27r7-cpu/bin"
@@ -474,6 +476,9 @@ def test_c27_r7_profile_registered_in_sync_and_resolves_stores() -> None:
     r10 = profiles[R10_KEY]
     assert r10["stores"]["gpu"] == "/mnt/raid0/llm/kernels/builds/gpu-20261202-273ee24c3-c27r9/bin"
     assert r10["stores"]["cpu"] == "/mnt/raid0/llm/kernels/builds/cpu-20261202-287980f87-c27r7-cpu/bin"
+    r11 = profiles[R11_KEY]
+    assert r11["stores"]["gpu"] == "/mnt/raid0/llm/kernels/builds/gpu-20261202-932491382-c27r10/bin"
+    assert r11["stores"]["cpu"] == "/mnt/raid0/llm/kernels/builds/cpu-20261202-287980f87-c27r7-cpu/bin"
     assert reg["runtime_defaults"]["binaries"]["base_dir"].startswith("/mnt/raid0/llm/kernels/production/")
 
     audit = sp.registry_sync_audit()
@@ -485,8 +490,11 @@ def test_c27_r7_profile_registered_in_sync_and_resolves_stores() -> None:
     gpu_r10 = sp.from_registry_role("frontdoor_mi210_vram", champion_profile=R10_KEY, np=4)
     assert gpu_r10.bin_dir == r10["stores"]["gpu"]
     assert gpu_r10.metadata["draft_p_min"] == 0.0
-    cpu = sp.from_registry_role("frontdoor", champion_profile=R10_KEY)
-    assert cpu.bin_dir == r10["stores"]["cpu"]
+    gpu_r11 = sp.from_registry_role("frontdoor_mi210_vram", champion_profile=R11_KEY, np=4)
+    assert gpu_r11.bin_dir == r11["stores"]["gpu"]
+    assert gpu_r11.metadata["draft_p_min"] == 0.0
+    cpu = sp.from_registry_role("frontdoor", champion_profile=R11_KEY)
+    assert cpu.bin_dir == r11["stores"]["cpu"]
 
 
 def test_c27_r7_audit_fails_closed_on_drift(tmp_path: Path) -> None:
@@ -495,20 +503,20 @@ def test_c27_r7_audit_fails_closed_on_drift(tmp_path: Path) -> None:
         return {d["code"] for d in audit["drifts"]}
 
     assert "MISSING_CHAMPION_ENV_KNOBS" in codes(
-        lambda p: p[R10_KEY]["roles"]["architect_critic"]["env"].pop("GGML_HIP_GRAPHS")
+        lambda p: p[R11_KEY]["roles"]["architect_critic"]["env"].pop("GGML_HIP_GRAPHS")
     )
     assert "MISSING_C27R5_CHAMPION_PROFILE" in codes(
-        lambda p: p[R10_KEY]["stores"].update(gpu="/mnt/raid0/llm/llama.cpp/build-hip/bin")
+        lambda p: p[R11_KEY]["stores"].update(gpu="/mnt/raid0/llm/llama.cpp/build-hip/bin")
     )
-    assert "MISSING_C27R5_CHAMPION_PROFILE" in codes(lambda p: p[R10_KEY].update(parent_candidate="c26"))
+    assert "MISSING_C27R5_CHAMPION_PROFILE" in codes(lambda p: p[R11_KEY].update(parent_candidate="c26"))
     assert "MISSING_C27R5_CHAMPION_PROFILE" in codes(
-        lambda p: p.__setitem__("c27_r4_20261201", p.pop(R10_KEY))
+        lambda p: p.__setitem__("c27_r4_20261201", p.pop(R11_KEY))
     )
     assert "MISSING_C27R5_CHAMPION_PROFILE" in codes(
-        lambda p: (p.pop(R10_KEY), p.pop(R9_KEY), p.pop(R8_KEY), p.pop(R7_KEY), p.pop("c27_r5_20261201"))
+        lambda p: (p.pop(R11_KEY), p.pop(R10_KEY), p.pop(R9_KEY), p.pop(R8_KEY), p.pop(R7_KEY), p.pop("c27_r5_20261201"))
     )
     assert "GPU_ONLY_27B" in codes(
-        lambda p: p[R10_KEY]["roles"]["architect_critic"].update(device="CPU")
+        lambda p: p[R11_KEY]["roles"]["architect_critic"].update(device="CPU")
     )
 
 
