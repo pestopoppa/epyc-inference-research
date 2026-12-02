@@ -1,0 +1,18 @@
+{
+  "champion": "C27-r8-GPU",
+  "store": "/mnt/raid0/llm/kernels/builds/gpu-20261202-d3c836d57-c27r8",
+  "branch": "experimental/c27r6-s1-gpu-bw-20261201",
+  "source_sha": "d3c836d575acca42a5e035769d42bc95939dac39",
+  "short_sha": "d3c836d57",
+  "llama_version": 10889,
+  "parent_champion": "C27-r7-GPU (dad79160d)",
+  "generated_utc": "2026-12-02T09:37:22Z",
+  "resources_sha256": "c8a2ae76c671f2f4daf2445b62f5a0bba29222f1c95594505b49a2551944702e",
+  "sha256sums_sha256": "d30ab5274175035f04f11672f15b907b5efe36c475facebffec500460fd1aba6",
+  "hip_kernels_matched": 6895,
+  "hip_kernels_new": 21,
+  "hip_violations": 0,
+  "hip_new_spills": 0,
+  "rocm0_tbo_passed": "10/10",
+  "linkage_verified": true
+}
