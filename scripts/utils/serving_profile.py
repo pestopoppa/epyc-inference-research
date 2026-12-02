@@ -1350,7 +1350,8 @@ def _has_c27r5_or_newer(profiles: dict[str, Any], latest_key: str, c27_sha: str)
     r5 = profiles.get("c27_r5_20261201") or {}
     if str(r5.get("source_sha") or "") != c27_sha or latest_key == "c27_r5_20261201":
         return False
-    if not re.match(r"^c27_r[5-9]\w*$", latest_key):
+    m = re.match(r"^c27_r(\d+)\w*$", latest_key)
+    if not m or int(m.group(1)) < 5:
         return False
     parent = str(latest.get("parent_candidate") or "")
     if not any(tok in parent for tok in ("c27_r5", c27_sha, "c27_r6")):
