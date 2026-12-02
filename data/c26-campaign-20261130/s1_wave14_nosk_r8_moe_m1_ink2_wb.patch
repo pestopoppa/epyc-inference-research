@@ -1,0 +1,403 @@
+From 57c302ce97aec210cad713f1d9a250ae0be9acc7 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Wed, 2 Dec 2026 03:40:02 +0000
+Subject: [PATCH] ggml-hip: S1 Wave 14 nosk N>=2048 + nosk_r8 + MoE m1/hw16
+ overlap + k_ink2_mix wave_barrier
+
+- mmq-q8-mf.cu: lower q8mf6_direct_m1_nosk min N 4096->2048 (GGML_HIP_Q8_MF6_NOSK_MIN_N=2048),
+  eliminating 40 split-K [2048,4096] projections/tok on 35B-A3B; add 8-row 1-wave zero-barrier
+  q8mf6_direct_m1_nosk_r8 (61 VGPR, occ=8, 0 spills, 0 scratch; N>=8192 && S>=12) amortizing src1 quant 2x.
+- mmq-q8-m1.cu: skip dead tile-0 pre-barrier in q8moe_tile/q8moe_tile_hw16 and overlap initial
+  HBM weight loads ahead of src1 quantize + LDS barrier (0 spills, 0 scratch).
+- inkling2-fuse.cu: replace redundant Warp-0 __syncthreads() between tid<M and tid<Q in
+  k_ink2_mix with __builtin_amdgcn_wave_barrier().
+
+MI210 bare 0-env ABBA vs 339922d77:
+- 35B-A3B tg64 +20.93% (92.78->112.20), pp16 +24.63%, pp32 +5.03%, served MTP np=4 +22.94% sum / +12.59% agg
+- 27B tg64 +12.81% (30.75->34.70), tg64@d32k +10.37%, pp32 +51.24%, served pure np=1 +14.75% (35.25), DF2 np=4 +34.87% sum / +26.44% agg (bit-exact 0x320548ad7ae4)
+- Ink2 pp16 +14.05%, pp32 +12.62%, served dspark np=1 +1.60% (bit-exact 0x05107cd26dba), np=4 +9.82% agg
+- Gates: check_hip_kernel_resources PASS (matched=6834, new=31, 0 violations, 0 spills, 0 scratch), ROCm0 TBO 513/513 + 854/854 + 472/472 PASS
+---
+ ggml/src/ggml-cuda/inkling2-fuse.cu |   5 +
+ ggml/src/ggml-cuda/mmq-q8-m1.cu     |  76 +++++++++-----
+ ggml/src/ggml-cuda/mmq-q8-mf.cu     | 153 +++++++++++++++++++++++++++-
+ 3 files changed, 205 insertions(+), 29 deletions(-)
+
+diff --git a/ggml/src/ggml-cuda/inkling2-fuse.cu b/ggml/src/ggml-cuda/inkling2-fuse.cu
+index cc61e6555..c471dc8d8 100644
+--- a/ggml/src/ggml-cuda/inkling2-fuse.cu
++++ b/ggml/src/ggml-cuda/inkling2-fuse.cu
+@@ -677,7 +677,12 @@ static __global__ void k_ink2_mix(
+         s_r[tid] = rsqrtf(tot_sq / (float) E + rms_eps);
+         s_x[tid] = ink2_mix_get_state(desc, tid) + t_off;
+     }
++    // M <= INK2_FUSE_MAX_MIX_STATES (8) and Q <= 8: both tid < M and tid < Q reside in warp 0.
++#if defined(__HIP_DEVICE_COMPILE__)
++    __builtin_amdgcn_wave_barrier();
++#else
+     __syncthreads();
++#endif
+ 
+     if (tid < Q) {
+         const int q = tid;
+diff --git a/ggml/src/ggml-cuda/mmq-q8-m1.cu b/ggml/src/ggml-cuda/mmq-q8-m1.cu
+index 715283a17..a9e5e7674 100644
+--- a/ggml/src/ggml-cuda/mmq-q8-m1.cu
++++ b/ggml/src/ggml-cuda/mmq-q8-m1.cu
+@@ -540,7 +540,8 @@ static __device__ __forceinline__ void q8moe_tile(
+         const char * __restrict__ Wup, const char * __restrict__ Wgate,
+         const int nb01, const int nblk, const int N, const uint32_t wbytes, const int row_tile,
+         const float * const (&ys)[CNT], const size_t (&doff)[CNT], char * dst,
+-        int * __restrict__ s_yq, float * __restrict__ s_yd, const int nvalid, const bool do_quant) {
++        int * __restrict__ s_yq, float * __restrict__ s_yd, const int nvalid, const bool do_quant,
++        const bool need_pre_barrier) {
+     constexpr int NROW = FUSED_SWIGLU ? (2 * YT) : YT;
+     constexpr int NACC = CNT * NROW;
+ 
+@@ -640,19 +641,36 @@ static __device__ __forceinline__ void q8moe_tile(
+ 
+         // do_quant is workgroup-uniform. When false (single-page K, same activation vectors as the previous
+         // tile) LDS already holds the quantized vectors and is only read -> no barrier / quantize needed.
+-        if (do_quant) {
+-            Q8M1_LDS_BARRIER(); // previous page / tile finished reading LDS
++        // Skip the pre-barrier on the very first tile/page (LDS not yet read by this WG).
++        // For CNT == 1 (q8_moe_m1_gemv), issue load_step(R[0]) BEFORE quantize so HBM latency overlaps quant+barrier.
++        if constexpr (CNT == 1) {
++            load_step(R[0], page_b0);
++            if (do_quant) {
++                if (need_pre_barrier || page_b0 > 0) {
++                    Q8M1_LDS_BARRIER();
++                }
++                if (0 < nvalid) {
++                    q8m1_quantize_page_lds(ys[0], nblk, page_b0, page_blks, s_yq, s_yd, tid);
++                }
++                Q8M1_LDS_BARRIER();
++            }
++        } else {
++            if (do_quant) {
++                if (need_pre_barrier || page_b0 > 0) {
++                    Q8M1_LDS_BARRIER(); // previous page / tile finished reading LDS
++                }
+ #pragma unroll
+-            for (int c = 0; c < CNT; ++c) {
+-                if (c < nvalid) {
+-                    q8m1_quantize_page_lds(ys[c], nblk, page_b0, page_blks,
+-                        s_yq + c * Q8MOE_KPG * 8, s_yd + c * Q8MOE_KPG, tid);
++                for (int c = 0; c < CNT; ++c) {
++                    if (c < nvalid) {
++                        q8m1_quantize_page_lds(ys[c], nblk, page_b0, page_blks,
++                            s_yq + c * Q8MOE_KPG * 8, s_yd + c * Q8MOE_KPG, tid);
++                    }
+                 }
+             }
+-        }
+-        load_step(R[0], page_b0); // HBM fetch overlaps the LDS barrier
+-        if (do_quant) {
+-            Q8M1_LDS_BARRIER();
++            load_step(R[0], page_b0); // HBM fetch overlaps the LDS barrier
++            if (do_quant) {
++                Q8M1_LDS_BARRIER();
++            }
+         }
+ 
+         int s = 0;
+@@ -733,7 +751,8 @@ q8_moe_m1_gemv(const char * __restrict__ W, const char * __restrict__ W_gate,
+     const int t_end   = (int) (((blockIdx.x + 1) * n_tiles) / gridDim.x);
+     const bool single_page = nblk <= Q8MOE_KPG;
+     const char * ids_bytes = (const char *) ids;
+-    int cached_key = -1;
++    int  cached_key = -1;
++    bool lds_used   = false;
+     for (int tile = t_start; tile < t_end; ++tile) {
+         const int pair_lin = tile / n_row_tiles;
+         const int row_tile = tile - pair_lin * n_row_tiles;
+@@ -752,8 +771,9 @@ q8_moe_m1_gemv(const char * __restrict__ W, const char * __restrict__ W_gate,
+         const size_t  eoff    = (size_t) ((uint64_t) (uint32_t) e * (uint64_t) wbytes); // nb02 == wbytes; 64-bit safe
+         q8moe_tile<1, YT, FUSED_SWIGLU, AUX>(
+             W + eoff, FUSED_SWIGLU ? W_gate + eoff : W,
+-            nb01, nblk, N, wbytes, row_tile, ys, doff, dst, s_yq, s_yd, 1, dq);
++            nb01, nblk, N, wbytes, row_tile, ys, doff, dst, s_yq, s_yd, 1, dq, lds_used);
+         cached_key = single_page ? key : -1;
++        lds_used   = true;
+     }
+ #else
+     GGML_UNUSED_VARS(W, W_gate, nblk, N, wbytes, n_experts, src1, src1_slot_stride, ids, n_used,
+@@ -785,6 +805,7 @@ q8_moe_pair_gemv(const char * __restrict__ W, const char * __restrict__ W_gate,
+     const uint32_t t_end   = ((blockIdx.x + 1) * n_tiles) / gridDim.x;
+     const bool single_page = nblk <= Q8MOE_KPG;
+     uint32_t cached_pair = 0xffffffffu;
++    bool     lds_used    = false;
+     // Single runtime-count code path: vectors are processed in chunks of <=2 (one tile instantiation).
+     for (uint32_t tile = t_start; tile < t_end; ++tile) {
+         const uint32_t pair_idx = tile / (uint32_t) n_row_tiles;
+@@ -814,7 +835,8 @@ q8_moe_pair_gemv(const char * __restrict__ W, const char * __restrict__ W_gate,
+                 doff[c] = (size_t) (tok * dst_nb2 + slot * dst_nb1);
+             }
+             q8moe_tile<2, YT, FUSED_SWIGLU, AUX>(Wup, Wgt, nb01, nblk, N, wbytes, row_tile,
+-                ys, doff, dst, s_yq + c0 * Q8MOE_KPG * 8, s_yd + c0 * Q8MOE_KPG, nvalid, dq);
++                ys, doff, dst, s_yq + c0 * Q8MOE_KPG * 8, s_yd + c0 * Q8MOE_KPG, nvalid, dq, lds_used);
++            lds_used = true;
+         }
+         cached_pair = single_page ? pair_idx : 0xffffffffu;
+     }
+@@ -898,7 +920,8 @@ template <int CNT, int AUX>
+ static __device__ __forceinline__ void q8moe_tile_hw16(
+         const char * __restrict__ Wup, const int N, const uint32_t wbytes, const int row_tile,
+         const float * const (&ys)[CNT], const size_t (&doff)[CNT], char * dst,
+-        int * __restrict__ s_yq, float * __restrict__ s_yd, const int nvalid, const bool do_quant) {
++        int * __restrict__ s_yq, float * __restrict__ s_yd, const int nvalid, const bool do_quant,
++        const bool need_pre_barrier) {
+     constexpr int NROW = 4;
+     constexpr int NACC = CNT * NROW;
+ 
+@@ -978,20 +1001,21 @@ static __device__ __forceinline__ void q8moe_tile_hw16(
+         }
+     };
+ 
++    // Issue HBM weight loads BEFORE quantize/barriers so weight fetch latency overlaps src1 quantize + LDS sync.
+     // do_quant is workgroup-uniform; when false LDS already holds these vectors (read-only) -> no barrier.
++    pair_regs R[2];
++    load_pair(R[0], 0);
++    load_pair(R[1], 2);
+     if (do_quant) {
+-        Q8M1_LDS_BARRIER(); // previous tile finished reading LDS
++        if (need_pre_barrier) {
++            Q8M1_LDS_BARRIER(); // previous tile finished reading LDS
++        }
+ #pragma unroll
+         for (int c = 0; c < CNT; ++c) {
+             if (c < nvalid && (tid >> 7) == (c & 1)) {
+                 q8m1_quantize16_lds(ys[c], s_yq + c * Q8HW_NBLK * 8, s_yd + c * Q8HW_NBLK, tid & 127);
+             }
+         }
+-    }
+-    pair_regs R[2];
+-    load_pair(R[0], 0);   // HBM fetch overlaps the quantize / LDS barrier
+-    load_pair(R[1], 2);
+-    if (do_quant) {
+         Q8M1_LDS_BARRIER();
+     }
+     __builtin_amdgcn_sched_barrier(0);
+@@ -1040,7 +1064,8 @@ q8_moe_m1_hw16_gemv(const char * __restrict__ W, const int N, const uint32_t wby
+     const int t_start = (int) ((blockIdx.x * n_tiles) / gridDim.x);
+     const int t_end   = (int) (((blockIdx.x + 1) * n_tiles) / gridDim.x);
+     const char * ids_bytes = (const char *) ids;
+-    int cached_key = -1;
++    int  cached_key = -1;
++    bool lds_used   = false;
+     for (int tile = t_start; tile < t_end; ++tile) {
+         const int pair_lin = tile / n_row_tiles;
+         const int row_tile = tile - pair_lin * n_row_tiles;
+@@ -1057,8 +1082,9 @@ q8_moe_m1_hw16_gemv(const char * __restrict__ W, const int N, const uint32_t wby
+                                                                    (uint64_t) (uint32_t) slot * src1_slot_stride)) };
+         const size_t  doff[1] = { (size_t) ((uint64_t) (uint32_t) tok * dst_nb2 + (uint64_t) (uint32_t) slot * dst_nb1) };
+         const size_t  eoff    = (size_t) ((uint64_t) (uint32_t) e * (uint64_t) wbytes);
+-        q8moe_tile_hw16<1, AUX>(W + eoff, N, wbytes, row_tile, ys, doff, dst, s_yq, s_yd, 1, dq);
++        q8moe_tile_hw16<1, AUX>(W + eoff, N, wbytes, row_tile, ys, doff, dst, s_yq, s_yd, 1, dq, lds_used);
+         cached_key = key;
++        lds_used   = true;
+     }
+ #else
+     GGML_UNUSED_VARS(W, N, wbytes, n_experts, src1, src1_slot_stride, ids, n_used, n_tiles, dst, dst_nb1,
+@@ -1084,6 +1110,7 @@ q8_moe_pair_hw16_gemv(const char * __restrict__ W, const int N, const uint32_t w
+     const uint32_t t_start = (blockIdx.x * n_tiles) / gridDim.x;
+     const uint32_t t_end   = ((blockIdx.x + 1) * n_tiles) / gridDim.x;
+     uint32_t cached_pair = 0xffffffffu;
++    bool     lds_used    = false;
+     for (uint32_t tile = t_start; tile < t_end; ++tile) {
+         const uint32_t pair_idx = tile / (uint32_t) n_row_tiles;
+         const int      row_tile = (int) (tile - pair_idx * (uint32_t) n_row_tiles);
+@@ -1112,7 +1139,8 @@ q8_moe_pair_hw16_gemv(const char * __restrict__ W, const int N, const uint32_t w
+                 doff[c] = (size_t) (tok * dst_nb2 + slot * dst_nb1);
+             }
+             q8moe_tile_hw16<2, AUX>(Wup, N, wbytes, row_tile, ys, doff, dst,
+-                s_yq + c0 * Q8HW_NBLK * 8, s_yd + c0 * Q8HW_NBLK, nvalid, dq);
++                s_yq + c0 * Q8HW_NBLK * 8, s_yd + c0 * Q8HW_NBLK, nvalid, dq, lds_used);
++            lds_used = true;
+         }
+         cached_pair = pair_idx;
+     }
+diff --git a/ggml/src/ggml-cuda/mmq-q8-mf.cu b/ggml/src/ggml-cuda/mmq-q8-mf.cu
+index a41204482..9994472c2 100644
+--- a/ggml/src/ggml-cuda/mmq-q8-mf.cu
++++ b/ggml/src/ggml-cuda/mmq-q8-mf.cu
+@@ -3301,12 +3301,146 @@ q8mf6_direct_m1_nosk(const char * __restrict__ W, const uint32_t wbytes, const f
+ #endif // defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
+ }
+ 
++// WAVE 14A (GGML_HIP_Q8_MF6_NOSK_R8, default 1): 1-wave (64-thread, 8 rows/WG = 2 consecutive 4-row chunks),
++// ZERO-BARRIER, ZERO-SPLIT-K direct-register M == 1 stage-packed Q8_0 GEMV for large N (default N >= 8192).
++// Amortizes src1 float4 loads, 3-DPP amax, 127/amax rcp, 4x rintf quant, and LDS traffic 2x across 2 chunks
++// while doubling weight loads in flight per vmcnt wait (matching q8mf6_direct_m1_glu's 1.3 TB/s efficiency).
++template <int AUX>
++static __global__ void __launch_bounds__(64, 8)
++q8mf6_direct_m1_nosk_r8(const char * __restrict__ W, const uint32_t wbytes, const float * __restrict__ src1,
++                        const int S, float * __restrict__ out) {
++#if defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++    __shared__ __attribute__((aligned(16))) int   s_yq[64];  // 256 B int8 [8 blk][8 int32]
++    __shared__ __attribute__((aligned(16))) float s_yd[8];   //  32 B f32  [8 blk]
++
++    const int lane    = threadIdx.x;
++    const int b       = blockIdx.x;        // 8-row pair-chunk index (0 .. N/8 - 1)
++    const int rt      = b >> 3;            // 64-row Q8MF_WSTAGE tile index
++    const int c8      = b & 7;             // 8-row pair-chunk inside 64-row tile (0..7)
++
++    constexpr uint32_t OOB = 0x80000000u;
++    const int      q       = lane & 3;
++    const bool     is_q1   = (q == 1);
++    const uint32_t sh      = (q & 2) ? 0u : 2u;
++    const int      bl      = (lane >> 1) & 7;
++    const int      hb      = lane & 1;
++    const int      sub_row = lane >> 4;
++    const uint32_t x4_off  = (uint32_t) (lane >> 2) * 68u + (uint32_t) q * 16u + ((q & 2) ? 4u : 0u);
++    const int      voff0_a = (int) ((uint32_t) c8 * 2176u + x4_off);
++    const int      voff1_a = is_q1 ? (voff0_a + 16) : (int) OOB;
++    const int      voff0_b = voff0_a + 1088;
++    const int      voff1_b = is_q1 ? (voff0_b + 16) : (int) OOB;
++
++    const q8mf_v4i wrsrc = q8mf_make_rsrc(W, wbytes);
++
++    struct regs {
++        q8mf_v4i wa;
++        int      wa4;
++        q8mf_v4i wb;
++        int      wb4;
++        float4   v;
++    };
++
++    const uint32_t rt_base = (uint32_t) (rt * S) * Q8MF_WSTAGE;
++    int iks = 0;
++    auto issue_next = [&](regs & R) __attribute__((always_inline)) {
++        const bool live = iks < S;
++        R.v = live ? *(const float4 *) (src1 + (int64_t) iks * 256 + lane * 4) : make_float4(0.0f, 0.0f, 0.0f, 0.0f);
++        const int soff = live ? (int) (rt_base + (uint32_t) iks * Q8MF_WSTAGE) : 0;
++        R.wa  = q8mf_buf_x4(wrsrc, live ? voff0_a : (int) OOB, soff, AUX);
++        R.wa4 = q8mf_buf_x1(wrsrc, live ? voff1_a : (int) OOB, soff, AUX);
++        R.wb  = q8mf_buf_x4(wrsrc, live ? voff0_b : (int) OOB, soff, AUX);
++        R.wb4 = q8mf_buf_x1(wrsrc, live ? voff1_b : (int) OOB, soff, AUX);
++        ++iks;
++    };
++
++    float acc0 = 0.0f, acc1 = 0.0f;
++    auto step = [&](const regs & R) __attribute__((always_inline)) {
++        const float4 v = R.v;
++        float amax = fmaxf(fmaxf(fabsf(v.x), fabsf(v.y)), fmaxf(fabsf(v.z), fabsf(v.w)));
++        asm volatile(
++            "s_nop 2\n\t"
++            "v_max_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "s_nop 2\n\t"
++            "v_max_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "s_nop 2\n\t"
++            "v_max_f32_dpp %0, %0, %0 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0"
++            : "+v"(amax));
++        const float d     = amax * (1.0f / 127.0f);
++        const float d_inv = (amax > 0.0f) ? (127.0f / amax) : 0.0f;
++        int32_t q4 = 0;
++        if (amax > 0.0f) {
++            const uint32_t b0 = (uint32_t) (int8_t) (int) rintf(v.x * d_inv) & 0xffu;
++            const uint32_t b1 = (uint32_t) (int8_t) (int) rintf(v.y * d_inv) & 0xffu;
++            const uint32_t b2 = (uint32_t) (int8_t) (int) rintf(v.z * d_inv) & 0xffu;
++            const uint32_t b3 = (uint32_t) (int8_t) (int) rintf(v.w * d_inv) & 0xffu;
++            q4 = (int32_t) (b0 | (b1 << 8) | (b2 << 16) | (b3 << 24));
++        }
++        s_yq[lane] = q4;
++        if ((lane & 7) == 0) {
++            s_yd[lane >> 3] = d;
++        }
++        __builtin_amdgcn_wave_barrier();
++        const q8mf_v4i a  = *(const q8mf_v4i *) (s_yq + bl * 8 + hb * 4);
++        const float    da = s_yd[bl];
++        q8mf6_dpp_dot_pair(R.wa, R.wa4, q, sh, a, da, acc0);
++        q8mf6_dpp_dot_pair(R.wb, R.wb4, q, sh, a, da, acc1);
++    };
++
++    regs R[2];
++    issue_next(R[0]);
++    asm volatile("" ::: "memory");
++    issue_next(R[1]);
++    asm volatile("" ::: "memory");
++
++    for (int ks = 0; ks < S; ks += 2) {
++        step(R[0]);
++        issue_next(R[0]);
++        if (ks + 1 < S) {
++            step(R[1]);
++            issue_next(R[1]);
++        }
++    }
++
++    q8mf6_dpp_reduce16_2(acc0, acc1);
++    if ((lane & 15) == 15) {
++        out[8 * b + sub_row]     = acc0;
++        out[8 * b + 4 + sub_row] = acc1;
++    }
++#else
++    GGML_UNUSED(W); GGML_UNUSED(wbytes); GGML_UNUSED(src1); GGML_UNUSED(S); GGML_UNUSED(out);
++    NO_DEVICE_CODE;
++#endif // defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++}
++
+ // GGML_HIP_Q8_MF6_NOSK_M1 (default 1; 0 = fall back to Stream-K q8mf6_direct_m1 for ABBA)
+ static bool q8mf6_nosk_m1_on() {
+     static const bool on = q8mf_env_int("GGML_HIP_Q8_MF6_NOSK_M1", 1) != 0;
+     return on;
+ }
+ 
++// GGML_HIP_Q8_MF6_NOSK_MIN_N (default 2048: covers 35B-A3B [2048, 4096] ssm_out/attn_output)
++static int q8mf6_nosk_min_n() {
++    static const int v = q8mf_env_int("GGML_HIP_Q8_MF6_NOSK_MIN_N", 2048);
++    return v;
++}
++
++// GGML_HIP_Q8_MF6_NOSK_R8 (default 1; 0 = 4-row nosk), MIN_N (default 8192), MIN_S (default 12 -> K >= 3072)
++static bool q8mf6_nosk_r8_on() {
++    static const bool on = q8mf_env_int("GGML_HIP_Q8_MF6_NOSK_R8", 1) != 0;
++    return on;
++}
++
++static int q8mf6_nosk_r8_min_n() {
++    static const int v = q8mf_env_int("GGML_HIP_Q8_MF6_NOSK_R8_MIN_N", 8192);
++    return v;
++}
++
++static int q8mf6_nosk_r8_min_s() {
++    static const int v = q8mf_env_int("GGML_HIP_Q8_MF6_NOSK_R8_MIN_S", 12);
++    return v;
++}
++
+ // GGML_HIP_Q8_MF6_INLINE (default 1; 0 = q8mf_pre_i8 + q8mf6_mul_mat_det for M == 1, for ABBA)
+ static bool q8mf6_inline_on() {
+     static const bool on = q8mf_env_int("GGML_HIP_Q8_MF6_INLINE", 1) != 0;
+@@ -3350,15 +3484,24 @@ static void ggml_cuda_mul_mat_q8_mf6(ggml_backend_cuda_context & ctx, const ggml
+     const bool inline_ok    = cfg.det && !tf3_pre && q8mf6_inline_on() && !m32 && M == 1;
+     const bool direct_m1_ok = inline_ok && q8mf6_direct_m1_on() && ggml_nbytes(src0) < 0x7fff0000ull;
+     const bool nosk_m1_ok   = direct_m1_ok && src1_gate == nullptr && q8mf6_nosk_m1_on() &&
+-                              N >= 4096 && (((uintptr_t) src1->data) & 15u) == 0 && cfg.wg == 0;
++                              N >= q8mf6_nosk_min_n() && (((uintptr_t) src1->data) & 15u) == 0 && cfg.wg == 0;
+     if (nosk_m1_ok) {
+         const char *   W_d    = (const char *) src0->data;
+         const uint32_t wbytes = (uint32_t) ggml_nbytes(src0);
+-        const dim3     grid(N / 4, 1, 1);
+-        if (cfg.slc) {
+-            q8mf6_direct_m1_nosk<2><<<grid, 64, 0, stream>>>(W_d, wbytes, (const float *) src1->data, S, (float *) dst->data);
++        if (q8mf6_nosk_r8_on() && N >= q8mf6_nosk_r8_min_n() && S >= q8mf6_nosk_r8_min_s()) {
++            const dim3 grid(N / 8, 1, 1);
++            if (cfg.slc) {
++                q8mf6_direct_m1_nosk_r8<2><<<grid, 64, 0, stream>>>(W_d, wbytes, (const float *) src1->data, S, (float *) dst->data);
++            } else {
++                q8mf6_direct_m1_nosk_r8<0><<<grid, 64, 0, stream>>>(W_d, wbytes, (const float *) src1->data, S, (float *) dst->data);
++            }
+         } else {
+-            q8mf6_direct_m1_nosk<0><<<grid, 64, 0, stream>>>(W_d, wbytes, (const float *) src1->data, S, (float *) dst->data);
++            const dim3 grid(N / 4, 1, 1);
++            if (cfg.slc) {
++                q8mf6_direct_m1_nosk<2><<<grid, 64, 0, stream>>>(W_d, wbytes, (const float *) src1->data, S, (float *) dst->data);
++            } else {
++                q8mf6_direct_m1_nosk<0><<<grid, 64, 0, stream>>>(W_d, wbytes, (const float *) src1->data, S, (float *) dst->data);
++            }
+         }
+         return;
+     }
+-- 
+2.56.0
+
