@@ -1,0 +1,266 @@
+{
+  "schema": "epyc.df2_hipgraph_verify_1.mi210.v1",
+  "timestamp_utc": "2026-12-02T22:19:38.717752+00:00",
+  "base_champion": "C27-r17-GPU (66c620f8e / b10898)",
+  "verdict": "CLOSE_FUTILITY",
+  "rationale": "rocprofv3 HIP-runtime + kernel trace on C27-r17-GPU proves both Qwen3.8-27B+DFlash2 and Inkling-2-Mini+DSpark already execute 100% inside HIP graphs (hipGraphLaunch; 0 steady-state hipLaunchKernel on Ink2). Verify->Accept->Next host gap is 0.512 ms / 40.749 ms = 1.26% median (1.83% mean) on 27B+DFlash2 (<3% hard futility gate) and 0.904 ms / 25.972 ms = 3.48% median (3.29% mean) on Ink2-NVFP4+DSpark, of which ~0.61 ms (2.35%) is dynamic CPU accept/KV-cell/graph-rebuild work (non-capturable) and only ~0.29 ms (1.13%) is H2D DMA + sync (<3% capturable ceiling). Both implementation levers failed multi-model/np=4 gates: Wave 28 GGML_HIP_GRAPH_BUCKET_POOL regressed ink2_iq3s_np4 -8.87% (SHA drift) / 27b_df2_np4 -2.47% / 35b_mtp_np4 -1.27%, and Wave 31A GGML_HIP_COALESCE_H2D (per-context staged ring, hipDeviceSynchronize 133/218->0, k_h2d_scatter_coalesced 20 VGPR 0 LDS 0 spills 8/8 occ) won 27b_df2_np1 +2.48% (-0.99 ms/cyc) but regressed 27b_df2_np4 -9.88% (+3.84 ms/cyc, graphs_reused 177->147), ink2_nvfp4_np4 -6.13%, ink2_nvfp4_np1 -1.01%, and 35b_mtp_np1 -1.50%. Reverted Wave 31A edits; C27-r17-GPU remains champion.",
+  "gpu_initial": {
+    "sclk_mhz": 800,
+    "mclk_mhz": 1600,
+    "hbm_temp_c": 40.0,
+    "power_w": 42.0
+  },
+  "rocprofv3_step_breakdown": {
+    "27b_df2_np1_c27r17_baseline": {
+      "total_kernels": 108770,
+      "steady_verify_cycles": 57,
+      "cycle_span_ms_median": 40.749,
+      "cycle_span_ms_mean": 41.905,
+      "verify_gpu_busy_ms_median": 33.593,
+      "draft_aux_gpu_busy_ms_median": 5.814,
+      "verify_accept_sample_host_gap_ms_median": 0.512,
+      "verify_accept_sample_host_gap_pct_median": 1.26,
+      "verify_accept_sample_host_gap_ms_mean": 0.768,
+      "verify_accept_sample_host_gap_pct_mean": 1.83,
+      "verify_accept_sample_host_gap_ms_p90": 1.039,
+      "all_inter_graph_gaps_ms_median": 1.33,
+      "all_inter_graph_gaps_pct_median": 3.26,
+      "hip_api_totals": {
+        "hipGraphLaunch": {
+          "calls": 205,
+          "ms": 113.54
+        },
+        "hipLaunchKernel": {
+          "calls": 28109,
+          "ms": 133.11
+        },
+        "hipMemcpyAsync": {
+          "calls": 5363,
+          "ms": 4295.69
+        },
+        "hipStreamSynchronize": {
+          "calls": 3542,
+          "ms": 695.46
+        },
+        "hipDeviceSynchronize": {
+          "calls": 133,
+          "ms": 0.21
+        },
+        "hipGraphInstantiate": {
+          "calls": 11,
+          "ms": 10.1
+        }
+      }
+    },
+    "27b_df2_np1_coalesce_h2d_on": {
+      "total_kernels": 108770,
+      "steady_verify_cycles": 57,
+      "cycle_span_ms_median": 40.74,
+      "cycle_span_ms_mean": 42.01,
+      "verify_gpu_busy_ms_median": 33.382,
+      "draft_aux_gpu_busy_ms_median": 5.668,
+      "verify_accept_sample_host_gap_ms_median": 0.51,
+      "verify_accept_sample_host_gap_pct_median": 1.25,
+      "verify_accept_sample_host_gap_ms_mean": 0.687,
+      "verify_accept_sample_host_gap_pct_mean": 1.63,
+      "verify_accept_sample_host_gap_ms_p90": 1.073,
+      "all_inter_graph_gaps_ms_median": 1.285,
+      "all_inter_graph_gaps_pct_median": 3.16,
+      "hip_api_totals": {
+        "hipGraphLaunch": {
+          "calls": 205,
+          "ms": 119.09
+        },
+        "hipLaunchKernel": {
+          "calls": 28109,
+          "ms": 135.08
+        },
+        "hipMemcpyAsync": {
+          "calls": 5363,
+          "ms": 4314.92
+        },
+        "hipStreamSynchronize": {
+          "calls": 3542,
+          "ms": 691.72
+        },
+        "hipDeviceSynchronize": {
+          "calls": 4,
+          "ms": 0.0
+        },
+        "hipGraphInstantiate": {
+          "calls": 11,
+          "ms": 9.91
+        }
+      }
+    },
+    "ink2_nvfp4_dspark_np1_c27r17_baseline": {
+      "total_kernels": 217355,
+      "steady_verify_cycles": 89,
+      "cycle_span_ms_median": 25.972,
+      "cycle_span_ms_mean": 25.993,
+      "verify_gpu_busy_ms_median": 22.554,
+      "draft_aux_gpu_busy_ms_median": 2.005,
+      "verify_accept_sample_host_gap_ms_median": 0.904,
+      "verify_accept_sample_host_gap_pct_median": 3.48,
+      "verify_accept_sample_host_gap_ms_mean": 0.855,
+      "verify_accept_sample_host_gap_pct_mean": 3.29,
+      "verify_accept_sample_host_gap_ms_p90": 1.0,
+      "all_inter_graph_gaps_ms_median": 1.474,
+      "all_inter_graph_gaps_pct_median": 5.67,
+      "hip_api_totals": {
+        "hipGraphLaunch": {
+          "calls": 281,
+          "ms": 210.21
+        },
+        "hipLaunchKernel": {
+          "calls": 39488,
+          "ms": 187.85
+        },
+        "hipMemcpyAsync": {
+          "calls": 5985,
+          "ms": 3086.73
+        },
+        "hipStreamSynchronize": {
+          "calls": 4534,
+          "ms": 594.76
+        },
+        "hipDeviceSynchronize": {
+          "calls": 218,
+          "ms": 0.98
+        },
+        "hipGraphInstantiate": {
+          "calls": 9,
+          "ms": 13.09
+        }
+      }
+    },
+    "ink2_nvfp4_dspark_np1_coalesce_h2d_on": {
+      "total_kernels": 217355,
+      "steady_verify_cycles": 88,
+      "cycle_span_ms_median": 26.166,
+      "cycle_span_ms_mean": 26.187,
+      "verify_gpu_busy_ms_median": 22.532,
+      "draft_aux_gpu_busy_ms_median": 2.037,
+      "verify_accept_sample_host_gap_ms_median": 0.995,
+      "verify_accept_sample_host_gap_pct_median": 3.8,
+      "verify_accept_sample_host_gap_ms_mean": 1.014,
+      "verify_accept_sample_host_gap_pct_mean": 3.87,
+      "verify_accept_sample_host_gap_ms_p90": 1.188,
+      "all_inter_graph_gaps_ms_median": 1.607,
+      "all_inter_graph_gaps_pct_median": 6.14,
+      "hip_api_totals": {
+        "hipGraphLaunch": {
+          "calls": 281,
+          "ms": 220.42
+        },
+        "hipLaunchKernel": {
+          "calls": 39488,
+          "ms": 176.13
+        },
+        "hipMemcpyAsync": {
+          "calls": 5985,
+          "ms": 3222.96
+        },
+        "hipStreamSynchronize": {
+          "calls": 4534,
+          "ms": 598.05
+        },
+        "hipDeviceSynchronize": {
+          "calls": 5,
+          "ms": 0.0
+        },
+        "hipGraphInstantiate": {
+          "calls": 9,
+          "ms": 10.11
+        }
+      }
+    }
+  },
+  "wave31a_coalesce_h2d_abba": {
+    "27b_df2_np1": {
+      "np": 1,
+      "off_primary_tps": 111.805,
+      "on_primary_tps": 114.577,
+      "delta_pct": 2.48,
+      "off_sum_tps": 335.416,
+      "on_sum_tps": 343.731,
+      "sum_delta_pct": 2.48,
+      "off_cycle_ms": 39.63,
+      "on_cycle_ms": 38.638,
+      "cycle_delta_ms": -0.992,
+      "parity_exact": true
+    },
+    "27b_df2_np4": {
+      "np": 4,
+      "off_primary_tps": 123.086,
+      "on_primary_tps": 110.925,
+      "delta_pct": -9.88,
+      "off_sum_tps": 173.105,
+      "on_sum_tps": 166.977,
+      "sum_delta_pct": -3.54,
+      "off_cycle_ms": 90.636,
+      "on_cycle_ms": 94.474,
+      "cycle_delta_ms": 3.838,
+      "parity_exact": false
+    },
+    "ink2_iq3s_dspark_np1": {
+      "np": 1,
+      "off_primary_tps": 114.524,
+      "on_primary_tps": 114.632,
+      "delta_pct": 0.09,
+      "off_sum_tps": 343.572,
+      "on_sum_tps": 343.897,
+      "sum_delta_pct": 0.09,
+      "off_cycle_ms": 24.706,
+      "on_cycle_ms": 24.532,
+      "cycle_delta_ms": -0.175,
+      "parity_exact": true
+    },
+    "ink2_nvfp4_dspark_np1": {
+      "np": 1,
+      "off_primary_tps": 102.025,
+      "on_primary_tps": 100.995,
+      "delta_pct": -1.01,
+      "off_sum_tps": 306.077,
+      "on_sum_tps": 302.985,
+      "sum_delta_pct": -1.01,
+      "off_cycle_ms": 25.351,
+      "on_cycle_ms": 25.611,
+      "cycle_delta_ms": 0.26,
+      "parity_exact": true
+    },
+    "ink2_nvfp4_dspark_np4": {
+      "np": 4,
+      "off_primary_tps": 129.16,
+      "on_primary_tps": 121.242,
+      "delta_pct": -6.13,
+      "off_sum_tps": 179.594,
+      "on_sum_tps": 172.184,
+      "sum_delta_pct": -4.13,
+      "off_cycle_ms": 59.722,
+      "on_cycle_ms": 61.612,
+      "cycle_delta_ms": 1.89,
+      "parity_exact": false
+    },
+    "35b_mtp_np1": {
+      "np": 1,
+      "off_primary_tps": 195.87,
+      "on_primary_tps": 192.93,
+      "delta_pct": -1.5,
+      "off_sum_tps": 587.611,
+      "on_sum_tps": 578.79,
+      "sum_delta_pct": -1.5,
+      "off_cycle_ms": 15.774,
+      "on_cycle_ms": 15.813,
+      "cycle_delta_ms": 0.04,
+      "parity_exact": true
+    }
+  },
+  "wave28_bucket_pool_prior_result": {
+    "verdict": "NO_KEEP",
+    "ink2_iq3s_np4_delta_pct": -8.87,
+    "ink2_iq3s_np4_sha_drift": true,
+    "27b_df2_np4_delta_pct": -2.47,
+    "35b_mtp_np4_delta_pct": -1.27
+  }
+}
