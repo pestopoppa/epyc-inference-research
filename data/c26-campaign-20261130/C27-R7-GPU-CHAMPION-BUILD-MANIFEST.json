@@ -1,0 +1,118 @@
+{
+  "schema": "epyc.kernel_build_identity.v1",
+  "candidate": "C27-r7-GPU-S1-Wave21",
+  "branch": "experimental/c27r6-s1-gpu-bw-20261201",
+  "parent_candidate": "C27-r6-Stage4-Wave9b (339922d77a097de50736be6be1d1873d37332299)",
+  "c26_anchor": "C26-20261130-final (ce91b69d29330832656eed11601d61fab54f571a)",
+  "source_sha": "dad79160d277508c01dbde0604fb6fcbd54ce791",
+  "short_sha": "dad79160d",
+  "commit": "dad79160d277508c01dbde0604fb6fcbd54ce791",
+  "short_commit": "dad79160d",
+  "llama_version": "10888",
+  "build_number": 10888,
+  "built_at": "2026-12-02T08:40:50Z",
+  "assembled_at": "2026-12-02T08:40:50Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "kind": "gpu",
+  "output": "/mnt/raid0/llm/kernels/builds/gpu-20261202-dad79160d-c27r7",
+  "source_bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s1-gpu-bw-20261201/build-hip/bin",
+  "sha256sums_file": "SHA256SUMS",
+  "sha256sums_sha256": "5d6a9ec11171086cee692deae226d1c4fa125be649d9dbd905eaa8c8ef953d02",
+  "resources_sha256": "45da9562ad9e073c93e6c94ca2bce7ffbcea47eb7905dc77c2faade5fc32801e",
+  "file_count": 55,
+  "symlink_count": 14,
+  "total_bin_entries": 69,
+  "runpath_normalized_in_store": "$ORIGIN:/opt/rocm/lib",
+  "commits_since_c27r6": [
+    {
+      "seq": 1,
+      "sha": "fa1cafde016cb613e1e01b5099b4123774e6d56e",
+      "short_sha": "fa1cafde0",
+      "subject": "ggml-hip,mmid: persistent wave64 small-n (n<=16) Q8_0 MoE MUL_MAT_ID with direct low-collision & expert-pair compaction (MMID-Q8-PAIR)"
+    },
+    {
+      "seq": 2,
+      "sha": "857efb2d4ec07948c12ec3ac9aadf4dec687e6f0",
+      "short_sha": "857efb2d4",
+      "subject": "ggml-hip,q8mf: high-occupancy inline-quantizing M=1 (6 WGs/CU) & zero-spill 2-barrier M=17..32 q8mf6 kernels (Q8-MF6-INLINE-M1-AND-M32)"
+    },
+    {
+      "seq": 3,
+      "sha": "614b30a71760c3ee499c115373e886b932e4797c",
+      "short_sha": "614b30a71",
+      "subject": "hip: add half-wave K=512 Q8_0 MoE MUL_MAT_ID kernels (hw16, 1.81x faster 35B-A3B down)"
+    },
+    {
+      "seq": 4,
+      "sha": "365c045f719fe69e82de331aced6b11f2998b585",
+      "short_sha": "365c045f7",
+      "subject": "hip: add 256-thread LDS-cached mmid_compact_pairs_kernel_v2 (3.9x faster compaction)"
+    },
+    {
+      "seq": 5,
+      "sha": "b16b170d04c5ad3b286298c2b07e7ec635545cb5",
+      "short_sha": "b16b170d0",
+      "subject": "hip: re-tile compact WPR MoE vdr4/qk256 kernels and add count==1 fast path (Ink2 pp16/32 +11%)"
+    },
+    {
+      "seq": 6,
+      "sha": "57978347fd67b8b8db54fc6417d4f2d1eeba877f",
+      "short_sha": "57978347f",
+      "subject": "hip,q8mf: zero-weight-LDS direct M=1, zero-barrier nosk, and fused gate+up+SwiGLU (27B served +12.9%, 35B tg64 +13.1%)"
+    },
+    {
+      "seq": 7,
+      "sha": "372a8dfc9b09c1f0898d342a8327ae5a08a2875c",
+      "short_sha": "372a8dfc9",
+      "subject": "ggml-hip: Wave 13 Q8SK-M32 + MMQ-SK small-tile cap + vdr4_compact count=1 fast path"
+    },
+    {
+      "seq": 8,
+      "sha": "57c302ce97aec210cad713f1d9a250ae0be9acc7",
+      "short_sha": "57c302ce9",
+      "subject": "ggml-hip: S1 Wave 14 nosk N>=2048 + nosk_r8 + MoE m1/hw16 overlap + k_ink2_mix wave_barrier"
+    },
+    {
+      "seq": 9,
+      "sha": "d095c688525c9074a3fc89cb8dd3a78d94448d75",
+      "short_sha": "d095c6885",
+      "subject": "ggml-hip: S1 Wave 15 q8mf6_mul_mat_det_glu (M=2..32) + parallel det_epilogue"
+    },
+    {
+      "seq": 10,
+      "sha": "fb8fa78fe3ad96f4c18a81c31cf6e413ba86debd",
+      "short_sha": "fb8fa78fe",
+      "subject": "hip: Wave 16 nosk_ksplit<2> + 64-row qk256_compact + IQ2_XXS decode-once (35B tg64 +23.5%, Ink2 pp16 +16.7%)"
+    },
+    {
+      "seq": 11,
+      "sha": "9886b15be3b13169a4319a4d33f73fffc69bb0e8",
+      "short_sha": "9886b15be",
+      "subject": "ggml-hip: S1 Wave 17 CDNA2 MMVF m16/1-barrier + fattn-vec inline -INF skip + q8sk det epilogue"
+    },
+    {
+      "seq": 12,
+      "sha": "97873eae1fce7b7b60f3c6dee9dfb7a47353a2a6",
+      "short_sha": "97873eae1",
+      "subject": "ggml-cuda: S1 Wave 18 CDNA2 kernel-BW (Q8-MF6 R64-M32, W32 SET_ROWS, WPR-MOE QK256-R8 IQ1S/IQ2S, Ink2 1-pass mix)"
+    },
+    {
+      "seq": 13,
+      "sha": "a8ca0cc485d921d6f099e2343a6802982a2d8627",
+      "short_sha": "a8ca0cc48",
+      "subject": "ggml-cuda: S1 Wave 19 CDNA2 wave64 topk_moe + zero-LDS M=1 MMVF + async staged H2D + O(1) graph fast reuse"
+    },
+    {
+      "seq": 14,
+      "sha": "159cd237e0223f0fba15c6c0ecbb27a4c62d92d1",
+      "short_sha": "159cd237e",
+      "subject": "ggml-cuda: S1 Wave 20 CDNA2 GDN sublayer default ON + 4-op shared-expert tail fusion"
+    },
+    {
+      "seq": 15,
+      "sha": "dad79160d277508c01dbde0604fb6fcbd54ce791",
+      "short_sha": "dad79160d",
+      "subject": "ggml-cuda: S1 Wave 21 GDN read-side GET_ROWS elision + 13-shape CDNA2 Tensile prefill overrides"
+    }
+  ]
+}
