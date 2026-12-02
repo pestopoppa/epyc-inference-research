@@ -1,0 +1,63 @@
+{
+  "schema": "epyc.champion.build_manifest.v1",
+  "champion": "C27-r13-GPU",
+  "generated_utc": "2026-12-02T17:52:22Z",
+  "branch": "experimental/c27r6-s1-gpu-bw-20261201",
+  "source_sha": "a3d86069cc762bff0081e5c7a76572efe345d4af",
+  "short_sha": "a3d86069c",
+  "parent_sha": "9025436f2d1cfcf6d6cc90ac89b312b07d338854",
+  "parent_champion": "C27-r12-GPU",
+  "llama_version": 10894,
+  "store_path": "/mnt/raid0/llm/kernels/builds/gpu-20261202-a3d86069c-c27r13",
+  "runpath_normalized_elfs": 270,
+  "runpath": "$ORIGIN:/opt/rocm/lib",
+  "sha256sums_count": 276,
+  "sha256sums_sha256": "d6f2c31f905faa448c92b2d3de69b968a019e8aaa536cdc1548d27d40d380e60",
+  "resources_json_sha256_16": "654979933cfbc87c",
+  "resource_gate": {
+    "status": "PASS",
+    "matched": 6960,
+    "new": 3,
+    "removed": 0,
+    "violations": 0,
+    "improvements": 1,
+    "gv7_mt_kernel_3_vspills": "6->0",
+    "all_10_gv7_kernels_zero_spill": true
+  },
+  "gates": {
+    "verify_ggml_linkage_4_of_4": "PASS",
+    "verify_llama_cpp_v10_untouched": "PASS",
+    "rocm0_tbo_flash_attn_ext": "3446/3446 PASS",
+    "targeted_cpu_ctest": "5/5 PASS",
+    "wikitext2_27b_16c_ppl": {
+      "base": 7.465,
+      "cand": 7.465,
+      "diff": 0.0
+    }
+  },
+  "wave27_changes": [
+    "P1: Coalesced 4-lane V-share (5 VMEM loads -58%, 1.00x L1 fetch) + branchless DPP/alignbyte word-streamed unpack (-29 VGPRs)",
+    "P2/P3: Unconditional clamped K/V software pipeline eliminating vmcnt(0) stalls + hoisted V prefetch + NT=3 alpha-rescale guard (if __any(am != 1.0f)) + 0 VGPR spills on gv7_mt_kernel<3> (6->0)",
+    "P3b: 4-wave float4 split-parallel unrolled gv7_merge_kernel & gv7_merge_fwht64_kernel (-39%..-48% merge latency, 0 spills, 8 w/s)",
+    "P4: KPF-41 ROWS_INPLACE support in RF7 (gv7_rows_kernel Occ=3, gv7_rows_mt_kernel<2/3> Occ=1, 0 spills, GGML_HIP_VATTN_RF7_ROWS=1 default ON)"
+  ],
+  "headline_mi210_wins": {
+    "op_27b_d128k_nq8_wall_pct": 30.76,
+    "op_27b_d128k_nq8_gpu_pct": 34.63,
+    "op_27b_d128k_nq8_gpu_gbs": 874.3,
+    "op_27b_d128k_nq1_gpu_gbs": 1201.2,
+    "op_35b_d128k_nq4_wall_pct": 7.98,
+    "op_35b_d128k_nq4_gpu_gbs": 911.7,
+    "served_27b_df2_np1_35k_sum_tps": "67.04->80.09 (+19.47%)",
+    "served_27b_df2_np4_5k_rows_inplace_controlled_sum_tps": "98.15->103.94 (+5.90%)",
+    "served_35b_mtp_np4_7k_rows_inplace_agg_tps": "28.90->34.66 (+19.91%)",
+    "bench_35b_tg32_d131072_tps": "116.22->125.06 (+7.60%)"
+  },
+  "rocm_smi_clocks": {
+    "mclk_mhz": 1600,
+    "sclk_mhz": 1700,
+    "socclk_mhz": 1090,
+    "power_cap_w": 300.0,
+    "thermal_gate_hbm_c": 56.0
+  }
+}

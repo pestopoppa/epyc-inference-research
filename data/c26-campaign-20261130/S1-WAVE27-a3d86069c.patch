@@ -1,0 +1,1275 @@
+diff --git a/ggml/src/ggml-cuda/fattn-gqa-verify.cu b/ggml/src/ggml-cuda/fattn-gqa-verify.cu
+index 22c67de87..90e480b67 100644
+--- a/ggml/src/ggml-cuda/fattn-gqa-verify.cu
++++ b/ggml/src/ggml-cuda/fattn-gqa-verify.cu
+@@ -1345,9 +1345,8 @@ struct gv7_kraw {
+     gv7_u32x2 m;      // 4 f16 mask values (keys c0 + 4kq .. +3, query row of lane l%16)
+ };
+ struct gv7_vraw {
+-    uint32_t  vs[4];  // dword holding the V block scale, keys c0 + 4kq + t
+-    gv7_u32x4 v[4];   // V 16-byte window (dword aligned) of the lane's half block
+-    uint32_t  v4[4];  // 5th window dword (alignment spill)
++    gv7_u32x4 v[4];   // V 16-byte coalesced quad window (68*m + 16*q + (q>=2 ? 4 : 0)), keys c0 + 4kq + t
++    uint32_t  vb;     // V bridge dword (offset 68*m + 32) for key c0 + 4kq + (li & 3)
+ };
+ 
+ // uniform (SGPR) chunk bases + 32-bit lane offsets, so the loads use the saddr form and hold no 64-bit VGPR pointers
+@@ -1362,14 +1361,87 @@ static __device__ __forceinline__ void gv7_load_k(gv7_kraw & r, const char * __r
+ }
+ 
+ static __device__ __forceinline__ void gv7_load_v(gv7_vraw & r, const char * __restrict__ vc, const int64_t nb21,
+-        const uint32_t vsoff, const uint32_t vwoff, const uint32_t v4off) {
++        const uint32_t vwoff, const uint32_t vboff) {
+ #pragma unroll
+     for (int t = 0; t < 4; ++t) {
+         const char * p = vc + t * nb21;
+-        r.vs[t] = *(const uint32_t *) (p + vsoff);
+-        r.v[t]  = *(const gv7_u32x4_a4 *) (p + vwoff);
+-        r.v4[t] = *(const uint32_t *) (p + v4off);
++        r.v[t] = *(const gv7_u32x4_a4 *) (p + vwoff);
+     }
++    r.vb = *(const uint32_t *) (vc + vboff);
++}
++
++static __device__ __forceinline__ void gv7_unpack_v_scales(
++        const gv7_vraw & r, const int vq_lane,
++        gv7_halfx2 & vs01, gv7_halfx2 & vs23) {
++    const uint32_t d0_0 = (uint32_t) __builtin_amdgcn_mov_dpp((int) (uint32_t) r.v[0][0], 0x00, 0xf, 0xf, true);
++    const uint32_t d0_1 = (uint32_t) __builtin_amdgcn_mov_dpp((int) (uint32_t) r.v[1][0], 0x00, 0xf, 0xf, true);
++    const uint32_t d0_2 = (uint32_t) __builtin_amdgcn_mov_dpp((int) (uint32_t) r.v[2][0], 0x00, 0xf, 0xf, true);
++    const uint32_t d0_3 = (uint32_t) __builtin_amdgcn_mov_dpp((int) (uint32_t) r.v[3][0], 0x00, 0xf, 0xf, true);
++    const uint32_t br_0 = (uint32_t) __builtin_amdgcn_mov_dpp((int) r.vb, 0x00, 0xf, 0xf, true);
++    const uint32_t br_1 = (uint32_t) __builtin_amdgcn_mov_dpp((int) r.vb, 0x55, 0xf, 0xf, true);
++    const uint32_t br_2 = (uint32_t) __builtin_amdgcn_mov_dpp((int) r.vb, 0xaa, 0xf, 0xf, true);
++    const uint32_t br_3 = (uint32_t) __builtin_amdgcn_mov_dpp((int) r.vb, 0xff, 0xf, 0xf, true);
++    const uint16_t sc0 = (uint16_t) ((vq_lane < 2) ? (d0_0 & 0xffffu) : (br_0 >> 16));
++    const uint16_t sc1 = (uint16_t) ((vq_lane < 2) ? (d0_1 & 0xffffu) : (br_1 >> 16));
++    const uint16_t sc2 = (uint16_t) ((vq_lane < 2) ? (d0_2 & 0xffffu) : (br_2 >> 16));
++    const uint16_t sc3 = (uint16_t) ((vq_lane < 2) ? (d0_3 & 0xffffu) : (br_3 >> 16));
++    vs01 = __builtin_bit_cast(gv7_halfx2, (uint32_t) sc0 | ((uint32_t) sc1 << 16));
++    vs23 = __builtin_bit_cast(gv7_halfx2, (uint32_t) sc2 | ((uint32_t) sc3 << 16));
++}
++
++template <int W>
++static __device__ __forceinline__ void gv7_unpack_v_word(
++        const gv7_vraw & r, const int vq_lane, const int vshift,
++        uint32_t (&vq_w)[4], const uint32_t xor_mask) {
++    if constexpr (W < 3) {
++#pragma unroll
++        for (int t = 0; t < 4; ++t) {
++            const uint32_t lo = r.v[t][W];
++            const uint32_t hi = r.v[t][W + 1];
++            vq_w[t] = __builtin_amdgcn_alignbyte(hi, lo, vshift) ^ xor_mask;
++        }
++    } else {
++        auto do_t = [&](const int t, const uint32_t br_w) __attribute__((always_inline)) {
++            const uint32_t lo   = r.v[t][3];
++            const uint32_t rv0  = r.v[t][0];
++            const uint32_t q1_w = (uint32_t) __builtin_amdgcn_mov_dpp((int) rv0, 0x55, 0xf, 0xf, true);
++            const uint32_t hi   = (vq_lane == 0) ? q1_w : br_w;
++            vq_w[t] = __builtin_amdgcn_alignbyte(hi, lo, vshift) ^ xor_mask;
++        };
++        do_t(0, (uint32_t) __builtin_amdgcn_mov_dpp((int) r.vb, 0x00, 0xf, 0xf, true));
++        do_t(1, (uint32_t) __builtin_amdgcn_mov_dpp((int) r.vb, 0x55, 0xf, 0xf, true));
++        do_t(2, (uint32_t) __builtin_amdgcn_mov_dpp((int) r.vb, 0xaa, 0xf, 0xf, true));
++        do_t(3, (uint32_t) __builtin_amdgcn_mov_dpp((int) r.vb, 0xff, 0xf, 0xf, true));
++    }
++}
++
++template <int T>
++static __device__ __forceinline__ void gv7_unpack_v_key(
++        const gv7_vraw & r, const int vq_lane, const int vshift,
++        uint32_t (&vq_t)[4], uint16_t & sc_t, const uint32_t xor_mask) {
++    constexpr int br_dpp = (T == 0) ? 0x00 : (T == 1) ? 0x55 : (T == 2) ? 0xaa : 0xff;
++    const uint32_t rv0 = r.v[T][0];
++    const uint32_t rv1 = r.v[T][1];
++    const uint32_t rv2 = r.v[T][2];
++    const uint32_t rv3 = r.v[T][3];
++    const uint32_t d0_w = (uint32_t) __builtin_amdgcn_mov_dpp((int) rv0,  0x00,   0xf, 0xf, true);
++    const uint32_t q1_w = (uint32_t) __builtin_amdgcn_mov_dpp((int) rv0,  0x55,   0xf, 0xf, true);
++    const uint32_t br_w = (uint32_t) __builtin_amdgcn_mov_dpp((int) r.vb, br_dpp, 0xf, 0xf, true);
++    const uint32_t tail = (vq_lane == 0) ? q1_w : br_w;
++    vq_t[0] = __builtin_amdgcn_alignbyte(rv1,  rv0, vshift) ^ xor_mask;
++    vq_t[1] = __builtin_amdgcn_alignbyte(rv2,  rv1, vshift) ^ xor_mask;
++    vq_t[2] = __builtin_amdgcn_alignbyte(rv3,  rv2, vshift) ^ xor_mask;
++    vq_t[3] = __builtin_amdgcn_alignbyte(tail, rv3, vshift) ^ xor_mask;
++    sc_t    = (uint16_t) ((vq_lane < 2) ? (d0_w & 0xffffu) : (br_w >> 16));
++}
++
++static __device__ __forceinline__ void gv7_unpack_v_q8(
++        const gv7_vraw & r, const int vq_lane, const int vshift,
++        uint32_t (&vq)[4][4], uint16_t (&sc)[4], const uint32_t xor_mask) {
++    gv7_unpack_v_key<0>(r, vq_lane, vshift, vq[0], sc[0], xor_mask);
++    gv7_unpack_v_key<1>(r, vq_lane, vshift, vq[1], sc[1], xor_mask);
++    gv7_unpack_v_key<2>(r, vq_lane, vshift, vq[2], sc[2], xor_mask);
++    gv7_unpack_v_key<3>(r, vq_lane, vshift, vq[3], sc[3], xor_mask);
+ }
+ 
+ // 4 signed bytes of x -> 4 halves * s2 (exact integer via the 0x6400 magic, one f16 rounding in the scale product)
+@@ -1437,20 +1509,28 @@ static __device__ __forceinline__ gv_halfx4 gv7_softmax(const gv_floatx4 S, cons
+ }
+ 
+ // O^T = V^T P^T, d = 16*(l%16) + n
++template <int W>
++static __device__ __forceinline__ void gv7_pv_word(
++        const gv7_vraw & r, const gv7_halfx2 vs01, const gv7_halfx2 vs23,
++        const gv7_halfx2 off, const gv_halfx4 pb, gv_floatx4 (&o)[GV_D / 16], const int vq_lane, const int vshift) {
++    uint32_t vq_w[4];
++    gv7_unpack_v_word<W>(r, vq_lane, vshift, vq_w, 0x80808080u);
++#pragma unroll
++    for (int b = 0; b < 4; ++b) {
++        const uint32_t sel = (uint32_t) b | 0x0c00u | ((uint32_t) (4 + b) << 16) | 0x0c000000u;
++        const uint32_t x01 = __builtin_amdgcn_perm(vq_w[1], vq_w[0], sel) | 0x64006400u;
++        const uint32_t x23 = __builtin_amdgcn_perm(vq_w[3], vq_w[2], sel) | 0x64006400u;
++        const gv7_halfx2 a01 = (__builtin_bit_cast(gv7_halfx2, x01) - off) * vs01;
++        const gv7_halfx2 a23 = (__builtin_bit_cast(gv7_halfx2, x23) - off) * vs23;
++        const gv_halfx4 va = {a01.x, a01.y, a23.x, a23.y};
++        o[4 * W + b] = __builtin_amdgcn_mfma_f32_16x16x16f16(va, pb, o[4 * W + b], 0, 0, 0);
++    }
++}
++
+ static __device__ __forceinline__ void gv7_pv(const gv7_vraw & r, const gv_halfx4 pb, const float alpha,
+-        gv_floatx4 (&o)[GV_D / 16], const int vshift, const int sshift) {
+-    uint32_t vq[4][4];
+-    uint16_t sc[4];
+-#pragma unroll
+-    for (int t = 0; t < 4; ++t) {
+-        vq[t][0] = __builtin_amdgcn_alignbyte(r.v[t][1], r.v[t][0], vshift) ^ 0x80808080u;
+-        vq[t][1] = __builtin_amdgcn_alignbyte(r.v[t][2], r.v[t][1], vshift) ^ 0x80808080u;
+-        vq[t][2] = __builtin_amdgcn_alignbyte(r.v[t][3], r.v[t][2], vshift) ^ 0x80808080u;
+-        vq[t][3] = __builtin_amdgcn_alignbyte(r.v4[t],   r.v[t][3], vshift) ^ 0x80808080u;
+-        sc[t] = (uint16_t) ((r.vs[t] >> sshift) & 0xffffu);
+-    }
+-    const gv7_halfx2 vs01 = __builtin_bit_cast(gv7_halfx2, (uint32_t) sc[0] | ((uint32_t) sc[1] << 16));
+-    const gv7_halfx2 vs23 = __builtin_bit_cast(gv7_halfx2, (uint32_t) sc[2] | ((uint32_t) sc[3] << 16));
++        gv_floatx4 (&o)[GV_D / 16], const int vq_lane, const int vshift) {
++    gv7_halfx2 vs01, vs23;
++    gv7_unpack_v_scales(r, vq_lane, vs01, vs23);
+     const gv7_halfx2 off = {(_Float16) 1152.0f, (_Float16) 1152.0f};
+     if (__any(alpha != 1.0f)) {
+ #pragma unroll
+@@ -1458,18 +1538,10 @@ static __device__ __forceinline__ void gv7_pv(const gv7_vraw & r, const gv_halfx
+             o[n] *= alpha;
+         }
+     }
+-#pragma unroll
+-    for (int n = 0; n < GV_D / 16; ++n) {
+-        const int w = n / 4;
+-        const int b = n % 4;
+-        const uint32_t sel = (uint32_t) b | 0x0c00u | ((uint32_t) (4 + b) << 16) | 0x0c000000u;
+-        const uint32_t x01 = __builtin_amdgcn_perm(vq[1][w], vq[0][w], sel) | 0x64006400u;
+-        const uint32_t x23 = __builtin_amdgcn_perm(vq[3][w], vq[2][w], sel) | 0x64006400u;
+-        const gv7_halfx2 a01 = (__builtin_bit_cast(gv7_halfx2, x01) - off) * vs01;
+-        const gv7_halfx2 a23 = (__builtin_bit_cast(gv7_halfx2, x23) - off) * vs23;
+-        const gv_halfx4 va = {a01.x, a01.y, a23.x, a23.y};
+-        o[n] = __builtin_amdgcn_mfma_f32_16x16x16f16(va, pb, o[n], 0, 0, 0);
+-    }
++    gv7_pv_word<0>(r, vs01, vs23, off, pb, o, vq_lane, vshift);
++    gv7_pv_word<1>(r, vs01, vs23, off, pb, o, vq_lane, vshift);
++    gv7_pv_word<2>(r, vs01, vs23, off, pb, o, vq_lane, vshift);
++    gv7_pv_word<3>(r, vs01, vs23, off, pb, o, vq_lane, vshift);
+ }
+ 
+ // GGML_HIP_VATTN_RF7_PREC (VATTN-ROOFLINE-5 r2): the same lane data through v_mfma_f32_16x16x4f32, one f16 MFMA = 4 f32
+@@ -1507,16 +1579,14 @@ static __device__ __forceinline__ gv_floatx4 gv7_qk32(const gv7_kraw & r, const
+ }
+ 
+ static __device__ __forceinline__ void gv7_pv32(const gv7_vraw & r, const float (&p)[4], const float alpha,
+-        gv_floatx4 (&o)[GV_D / 16], const int vshift, const int sshift) {
++        gv_floatx4 (&o)[GV_D / 16], const int vq_lane, const int vshift) {
+     uint32_t vq[4][4];
++    uint16_t sc_u16[4];
++    gv7_unpack_v_q8(r, vq_lane, vshift, vq, sc_u16, 0u);
+     float sc[4];
+ #pragma unroll
+     for (int t = 0; t < 4; ++t) {
+-        vq[t][0] = __builtin_amdgcn_alignbyte(r.v[t][1], r.v[t][0], vshift);
+-        vq[t][1] = __builtin_amdgcn_alignbyte(r.v[t][2], r.v[t][1], vshift);
+-        vq[t][2] = __builtin_amdgcn_alignbyte(r.v[t][3], r.v[t][2], vshift);
+-        vq[t][3] = __builtin_amdgcn_alignbyte(r.v4[t],   r.v[t][3], vshift);
+-        sc[t] = (float) __builtin_bit_cast(_Float16, (uint16_t) ((r.vs[t] >> sshift) & 0xffffu));
++        sc[t] = (float) __builtin_bit_cast(_Float16, sc_u16[t]);
+     }
+ #pragma unroll
+     for (int n = 0; n < GV_D / 16; ++n) {
+@@ -1534,10 +1604,10 @@ static __device__ __forceinline__ void gv7_pv32(const gv7_vraw & r, const float
+ #define GV7_QSTR  (GV_D + 8)     // sQ row stride (halves): 528 B, 16-byte aligned rows, 2-way banked fragment reads
+ #define GV7_SLOT  ((GV_D / 16) * 4 * 64)   // floats: one wave's O^T partial (16 KB)
+ 
+-// grid (row tile, split, n_vseq * KV head), 4 waves, 2 WG per CU (8 independent waves per CU; at the 3 WG/CU budget of 168
+-// VGPRs the compiler spilled 44). Opart rows: (((split * n_vseq + vs) * n_head_kv + hkv) * R + r), MLpart = (max, sum).
++// grid (row tile, split, n_vseq * KV head), 4 waves, 2 WG per CU (8 waves/CU; launch_bounds 3 keeps PREC==0 <=168 VGPR / Occ=3).
++// Opart rows: (((split * n_vseq + vs) * n_head_kv + hkv) * R + r), MLpart = (max, sum).
+ template <int PREC>
+-static __global__ void __launch_bounds__(64 * GV7_WAVES, 2) gv7_kernel(
++static __global__ void __launch_bounds__(64 * GV7_WAVES, PREC == 0 ? 3 : 2) gv7_kernel(
+         const char * __restrict__ Q, const char * __restrict__ K, const char * __restrict__ V,
+         const char * __restrict__ mask, float * __restrict__ Opart, float2 * __restrict__ MLpart,
+         const float scale, const int n_q, const int G, const int n_grp, const int n_vseq, const int ne33,
+@@ -1548,7 +1618,8 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, 2) gv7_kernel(
+         const int64_t nb31, const int64_t nb33) {
+ #if defined(GGML_USE_HIP) && defined(AMD_MFMA_AVAILABLE)
+     // sQ (16 x GV7_QSTR f16, 8.4 KB) during the key loop; one O slot (16 KB) for the end-of-split combine; sml apart
+-    __shared__ float sbuf[16 * GV7_QSTR32 > GV7_SLOT ? 16 * GV7_QSTR32 : GV7_SLOT];
++    constexpr int SBUF_FLOATS = (PREC == 2 && 16 * GV7_QSTR32 > GV7_SLOT) ? 16 * GV7_QSTR32 : GV7_SLOT;
++    __shared__ float sbuf[SBUF_FLOATS];
+     __shared__ float sml[GV7_WAVES * 32];
+     _Float16 * sQ = (_Float16 *) sbuf;
+     float * sQ32 = sbuf;
+@@ -1621,15 +1692,12 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, 2) gv7_kernel(
+     const bool valid = (r < R) && (ql < nq_g);
+     const int  qm    = valid ? ql : 0;
+     // per-lane 32-bit byte offsets (the chunk / head part of every address is uniform)
+-    const int vb     = li / 2;                       // q8_0 block of this lane's 16 d values
+-    const int vh     = li % 2;
+-    const int va     = 34 * vb + 2 + 16 * vh;        // first qs byte
+-    const int vshift = va & 3;                       // 0 or 2
+-    const int sshift = 8 * ((34 * vb) & 3);          // 0 or 16
++    const int vq_lane = li & 3;
++    const int vm_pair = li >> 2;
++    const int vshift  = (vq_lane < 2) ? 2 : 0;
+     const uint32_t vrow  = (uint32_t) (4 * kq) * (uint32_t) nb21;
+-    const uint32_t vsoff = vrow + (uint32_t) ((34 * vb) & ~3);
+-    const uint32_t vwoff = vrow + (uint32_t) (va & ~3);
+-    const uint32_t v4off = vwoff + (vshift ? 16u : 12u); // never past the 272 B row
++    const uint32_t vwoff = vrow + (uint32_t) (68 * vm_pair + 16 * vq_lane + ((vq_lane & 2) ? 4 : 0));
++    const uint32_t vboff = (uint32_t) (4 * kq + vq_lane) * (uint32_t) nb21 + (uint32_t) (68 * vm_pair + 32);
+     const uint32_t koff  = (uint32_t) li * (uint32_t) nb11 + 68u * (uint32_t) kq;
+     const uint32_t moff  = (uint32_t) qm * (uint32_t) nb31 + 8u * (uint32_t) kq;
+ 
+@@ -1638,18 +1706,29 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, 2) gv7_kernel(
+     const int cb = split * chunks_per_split;
+     const int ce = min(cb + chunks_per_split, n_chunks);
+ 
+-#define GV7_KC_PTR(C_) (Kh + (int64_t) (C_) * GV7_KC * nb11)
+-#define GV7_VC_PTR(C_) (Vh + (int64_t) (C_) * GV7_KC * nb21)
+-#define GV7_MC_PTR(C_) (Ms + (int64_t) (C_) * GV7_KC * 2)
++    const int64_t k_step = (int64_t) GV7_WAVES * GV7_KC * nb11;
++    const int64_t v_step = (int64_t) GV7_WAVES * GV7_KC * nb21;
++    const int64_t m_step = (int64_t) GV7_WAVES * GV7_KC * 2;
+     gv7_kraw rk;
+     gv7_vraw rv;
+     int c = cb + w;
++    const char * kc = Kh + (int64_t) c * GV7_KC * nb11;
++    const char * vc = Vh + (int64_t) c * GV7_KC * nb21;
++    const char * mc = Ms + (int64_t) c * GV7_KC * 2;
+     if (c < ce) {
+-        gv7_load_k(rk, GV7_KC_PTR(c), koff, GV7_MC_PTR(c), moff);
+-        gv7_load_v(rv, GV7_VC_PTR(c), nb21, vsoff, vwoff, v4off);
++        gv7_load_k(rk, kc, koff, mc, moff);
++        gv7_load_v(rv, vc, nb21, vwoff, vboff);
+     }
+     for (; c < ce; c += GV7_WAVES) {
+-        const int cn = c + GV7_WAVES;
++        const bool has_next = (c + GV7_WAVES) < ce;
++        if constexpr (PREC < 2) {
++            // Wave-uniform conditional step clamped in-bounds on the final iter: unconditional K/V prefetch
++            // eliminates the control-flow merge that forced SIInsertWaitcnts to emit s_waitcnt vmcnt(0),
++            // while uniform SGPR pointer stepping avoids 64-bit VGPR address multiplies.
++            kc += has_next ? k_step : 0;
++            vc += has_next ? v_step : 0;
++            mc += has_next ? m_step : 0;
++        }
+         gv_floatx4 S;
+         if constexpr (PREC == 2) {
+             S = gv7_qk32(rk, sq32);
+@@ -1657,24 +1736,32 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, 2) gv7_kernel(
+             S = gv7_qk(rk, sq);
+         }
+         const gv7_u32x2 mraw = rk.m;
+-        if (cn < ce) {
+-            gv7_load_k(rk, GV7_KC_PTR(cn), koff, GV7_MC_PTR(cn), moff);
++        if constexpr (PREC == 2) {
++            if (has_next) {
++                kc += k_step;
++                mc += m_step;
++                gv7_load_k(rk, kc, koff, mc, moff);
++            }
++        } else {
++            gv7_load_k(rk, kc, koff, mc, moff);
+         }
+         float alpha;
+         float pf[4];
+         const gv_halfx4 pb = gv7_softmax(S, mraw, m_run, l_run, scale, alpha, pf);
+         if constexpr (PREC >= 1) {
+-            gv7_pv32(rv, pf, alpha, o, vshift, sshift);
++            gv7_pv32(rv, pf, alpha, o, vq_lane, vshift);
+         } else {
+-            gv7_pv(rv, pb, alpha, o, vshift, sshift);
++            gv7_pv(rv, pb, alpha, o, vq_lane, vshift);
+         }
+-        if (cn < ce) {
+-            gv7_load_v(rv, GV7_VC_PTR(cn), nb21, vsoff, vwoff, v4off);
++        if constexpr (PREC == 2) {
++            if (has_next) {
++                vc += v_step;
++                gv7_load_v(rv, vc, nb21, vwoff, vboff);
++            }
++        } else {
++            gv7_load_v(rv, vc, nb21, vwoff, vboff);
+         }
+     }
+-#undef GV7_KC_PTR
+-#undef GV7_VC_PTR
+-#undef GV7_MC_PTR
+ 
+     // row sum over the 4 kq lane groups (m_run is already uniform across them)
+     l_run += __shfl_xor(l_run, 16);
+@@ -1804,67 +1891,58 @@ static __device__ __forceinline__ void gv7_qk_mt(
+     }
+ }
+ 
+-template <int NT>
+-static __device__ __forceinline__ void gv7_pv_mt(
+-        const gv7_vraw & r, const gv_halfx4 (&pb)[NT], const float (&alpha)[NT],
+-        gv_floatx4 (&o)[NT][GV_D / 16], const int vshift, const int sshift) {
+-    uint32_t vq[4][4];
+-    uint16_t sc[4];
+-#pragma unroll
+-    for (int t = 0; t < 4; ++t) {
+-        vq[t][0] = __builtin_amdgcn_alignbyte(r.v[t][1], r.v[t][0], vshift) ^ 0x80808080u;
+-        vq[t][1] = __builtin_amdgcn_alignbyte(r.v[t][2], r.v[t][1], vshift) ^ 0x80808080u;
+-        vq[t][2] = __builtin_amdgcn_alignbyte(r.v[t][3], r.v[t][2], vshift) ^ 0x80808080u;
+-        vq[t][3] = __builtin_amdgcn_alignbyte(r.v4[t],   r.v[t][3], vshift) ^ 0x80808080u;
+-        sc[t] = (uint16_t) ((r.vs[t] >> sshift) & 0xffffu);
+-    }
+-    const gv7_halfx2 vs01 = __builtin_bit_cast(gv7_halfx2, (uint32_t) sc[0] | ((uint32_t) sc[1] << 16));
+-    const gv7_halfx2 vs23 = __builtin_bit_cast(gv7_halfx2, (uint32_t) sc[2] | ((uint32_t) sc[3] << 16));
+-    const gv7_halfx2 off = {(_Float16) 1152.0f, (_Float16) 1152.0f};
+-    if constexpr (NT == 2) {
+-#pragma unroll
+-        for (int mt = 0; mt < NT; ++mt) {
+-            const float am = alpha[mt];
+-            if (__any(am != 1.0f)) {
++template <int NT, int W>
++static __device__ __forceinline__ void gv7_pv_mt_word(
++        const gv7_vraw & r, const gv7_halfx2 vs01, const gv7_halfx2 vs23,
++        const gv7_halfx2 off, const gv_halfx4 (&pb)[NT], const float (&alpha)[NT],
++        gv_floatx4 (&o)[NT][GV_D / 16], const int vq_lane, const int vshift) {
++    uint32_t vq_w[4];
++    gv7_unpack_v_word<W>(r, vq_lane, vshift, vq_w, 0x80808080u);
++    gv_halfx4 va[4];
+ #pragma unroll
+-                for (int n = 0; n < GV_D / 16; ++n) {
+-                    o[mt][n] *= am;
+-                }
+-            }
+-        }
++    for (int b = 0; b < 4; ++b) {
++        const uint32_t sel = (uint32_t) b | 0x0c00u | ((uint32_t) (4 + b) << 16) | 0x0c000000u;
++        const uint32_t x01 = __builtin_amdgcn_perm(vq_w[1], vq_w[0], sel) | 0x64006400u;
++        const uint32_t x23 = __builtin_amdgcn_perm(vq_w[3], vq_w[2], sel) | 0x64006400u;
++        const gv7_halfx2 a01 = (__builtin_bit_cast(gv7_halfx2, x01) - off) * vs01;
++        const gv7_halfx2 a23 = (__builtin_bit_cast(gv7_halfx2, x23) - off) * vs23;
++        va[b] = (gv_halfx4) {a01.x, a01.y, a23.x, a23.y};
+     }
+ #pragma unroll
+-    for (int half = 0; half < 2; ++half) {
+-        gv_halfx4 va[8];
++    for (int mt = 0; mt < NT; ++mt) {
++        const gv_halfx4 pm = pb[mt];
+ #pragma unroll
+-        for (int j = 0; j < 8; ++j) {
+-            const int n = half * 8 + j;
+-            const int w = n / 4;
+-            const int b = n % 4;
+-            const uint32_t sel = (uint32_t) b | 0x0c00u | ((uint32_t) (4 + b) << 16) | 0x0c000000u;
+-            const uint32_t x01 = __builtin_amdgcn_perm(vq[1][w], vq[0][w], sel) | 0x64006400u;
+-            const uint32_t x23 = __builtin_amdgcn_perm(vq[3][w], vq[2][w], sel) | 0x64006400u;
+-            const gv7_halfx2 a01 = (__builtin_bit_cast(gv7_halfx2, x01) - off) * vs01;
+-            const gv7_halfx2 a23 = (__builtin_bit_cast(gv7_halfx2, x23) - off) * vs23;
+-            va[j] = (gv_halfx4) {a01.x, a01.y, a23.x, a23.y};
++        for (int b = 0; b < 4; ++b) {
++            const int n = 4 * W + b;
++            o[mt][n] = __builtin_amdgcn_mfma_f32_16x16x16f16(va[b], pm, o[mt][n], 0, 0, 0);
++        }
++        if constexpr (NT != 2) {
++            __builtin_amdgcn_sched_barrier(0);
+         }
++    }
++}
++
++template <int NT>
++static __device__ __forceinline__ void gv7_pv_mt(
++        const gv7_vraw & r, const gv_halfx4 (&pb)[NT], const float (&alpha)[NT],
++        gv_floatx4 (&o)[NT][GV_D / 16], const int vq_lane, const int vshift) {
++    gv7_halfx2 vs01, vs23;
++    gv7_unpack_v_scales(r, vq_lane, vs01, vs23);
++    const gv7_halfx2 off = {(_Float16) 1152.0f, (_Float16) 1152.0f};
+ #pragma unroll
+-        for (int mt = 0; mt < NT; ++mt) {
+-            const float am = alpha[mt];
+-            const gv_halfx4 pm = pb[mt];
++    for (int mt = 0; mt < NT; ++mt) {
++        const float am = alpha[mt];
++        if (__any(am != 1.0f)) {
+ #pragma unroll
+-            for (int j = 0; j < 8; ++j) {
+-                const int n = half * 8 + j;
+-                if constexpr (NT != 2) {
+-                    o[mt][n] *= am;
+-                }
+-                o[mt][n] = __builtin_amdgcn_mfma_f32_16x16x16f16(va[j], pm, o[mt][n], 0, 0, 0);
+-            }
+-            if constexpr (NT != 2) {
+-                __builtin_amdgcn_sched_barrier(0);
++            for (int n = 0; n < GV_D / 16; ++n) {
++                o[mt][n] *= am;
+             }
+         }
+     }
++    gv7_pv_mt_word<NT, 0>(r, vs01, vs23, off, pb, alpha, o, vq_lane, vshift);
++    gv7_pv_mt_word<NT, 1>(r, vs01, vs23, off, pb, alpha, o, vq_lane, vshift);
++    gv7_pv_mt_word<NT, 2>(r, vs01, vs23, off, pb, alpha, o, vq_lane, vshift);
++    gv7_pv_mt_word<NT, 3>(r, vs01, vs23, off, pb, alpha, o, vq_lane, vshift);
+ }
+ #endif // defined(GGML_USE_HIP) && defined(AMD_MFMA_AVAILABLE)
+ 
+@@ -1943,15 +2021,12 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, NT == 2 ? 2 : 1) gv7_mt
+         }
+     }
+ 
+-    const int vb     = li / 2;
+-    const int vh     = li % 2;
+-    const int va     = 34 * vb + 2 + 16 * vh;
+-    const int vshift = va & 3;
+-    const int sshift = 8 * ((34 * vb) & 3);
++    const int vq_lane = li & 3;
++    const int vm_pair = li >> 2;
++    const int vshift  = (vq_lane < 2) ? 2 : 0;
+     const uint32_t vrow  = (uint32_t) (4 * kq) * (uint32_t) nb21;
+-    const uint32_t vsoff = vrow + (uint32_t) ((34 * vb) & ~3);
+-    const uint32_t vwoff = vrow + (uint32_t) (va & ~3);
+-    const uint32_t v4off = vwoff + (vshift ? 16u : 12u);
++    const uint32_t vwoff = vrow + (uint32_t) (68 * vm_pair + 16 * vq_lane + ((vq_lane & 2) ? 4 : 0));
++    const uint32_t vboff = (uint32_t) (4 * kq + vq_lane) * (uint32_t) nb21 + (uint32_t) (68 * vm_pair + 32);
+     const uint32_t koff  = (uint32_t) li * (uint32_t) nb11 + 68u * (uint32_t) kq;
+ 
+     const char * Kh = K + (int64_t) seq * nb13 + (int64_t) hkv * nb12;
+@@ -1959,29 +2034,487 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, NT == 2 ? 2 : 1) gv7_mt
+     const int cb = split * chunks_per_split;
+     const int ce = min(cb + chunks_per_split, n_chunks);
+ 
++    gv7_konly rk;
++    gv7_vraw  rv;
++    int c = cb + w;
++    if constexpr (NT == 2) {
++        const int64_t k_step = (int64_t) GV7_WAVES * GV7_KC * nb11;
++        const int64_t v_step = (int64_t) GV7_WAVES * GV7_KC * nb21;
++        const int64_t m_step = (int64_t) GV7_WAVES * GV7_KC * 2;
++        const char * kc = Kh + (int64_t) c * GV7_KC * nb11;
++        const char * vc = Vh + (int64_t) c * GV7_KC * nb21;
++        const char * mc = Ms + (int64_t) c * GV7_KC * 2;
++        if (c < ce) {
++            gv7_load_k_only(rk, kc, koff);
++            gv7_load_v(rv, vc, nb21, vwoff, vboff);
++        }
++        for (; c < ce; c += GV7_WAVES) {
++            const bool has_next = (c + GV7_WAVES) < ce;
++            gv7_u32x2 mcur[NT];
++#pragma unroll
++            for (int mt = 0; mt < NT; ++mt) {
++                mcur[mt] = *(const gv7_u32x2 *) (mc + moff[mt]);
++            }
++            kc += has_next ? k_step : 0;
++            vc += has_next ? v_step : 0;
++            mc += has_next ? m_step : 0;
++            gv_floatx4 S[NT];
++            gv7_qk_mt<NT>(rk, sq0, S);
++            gv7_load_k_only(rk, kc, koff);
++            float     alpha[NT];
++            gv_halfx4 pb[NT];
++            float     pf_unused[4];
++#pragma unroll
++            for (int mt = 0; mt < NT; ++mt) {
++                pb[mt] = gv7_softmax(S[mt], mcur[mt], m_run[mt], l_run[mt], scale, alpha[mt], pf_unused);
++            }
++            gv7_pv_mt<NT>(rv, pb, alpha, o, vq_lane, vshift);
++            gv7_load_v(rv, vc, nb21, vwoff, vboff);
++        }
++    } else {
+ #define GV7_KC_PTR(C_) (Kh + (int64_t) (C_) * GV7_KC * nb11)
+ #define GV7_VC_PTR(C_) (Vh + (int64_t) (C_) * GV7_KC * nb21)
+ #define GV7_MC_PTR(C_) (Ms + (int64_t) (C_) * GV7_KC * 2)
+-    gv7_konly rk;
+-    int c = cb + w;
+-    if (c < ce) {
+-        gv7_load_k_only(rk, GV7_KC_PTR(c), koff);
++        if (c < ce) {
++            gv7_load_k_only(rk, GV7_KC_PTR(c), koff);
++            gv7_load_v(rv, GV7_VC_PTR(c), nb21, vwoff, vboff);
++        }
++        for (; c < ce; c += GV7_WAVES) {
++            const int cn = (c + GV7_WAVES < ce) ? (c + GV7_WAVES) : c;
++            gv7_u32x2 mcur[NT];
++            const char * mc = GV7_MC_PTR(c);
++#pragma unroll
++            for (int mt = 0; mt < NT; ++mt) {
++                mcur[mt] = *(const gv7_u32x2 *) (mc + moff[mt]);
++            }
++            gv_floatx4 S[NT];
++            gv7_qk_mt<NT>(rk, sq0, S);
++            gv7_load_k_only(rk, GV7_KC_PTR(cn), koff);
++            float     alpha[NT];
++            gv_halfx4 pb[NT];
++            float     pf_unused[4];
++#pragma unroll
++            for (int mt = 0; mt < NT; ++mt) {
++                pb[mt] = gv7_softmax(S[mt], mcur[mt], m_run[mt], l_run[mt], scale, alpha[mt], pf_unused);
++            }
++            gv7_pv_mt<NT>(rv, pb, alpha, o, vq_lane, vshift);
++            gv7_load_v(rv, GV7_VC_PTR(cn), nb21, vwoff, vboff);
++        }
++#undef GV7_KC_PTR
++#undef GV7_VC_PTR
++#undef GV7_MC_PTR
+     }
+-    for (; c < ce; c += GV7_WAVES) {
+-        const int cn = c + GV7_WAVES;
++
++    // Deterministic per-tile combine reusing sbuf (all waves done with sQ after the first barrier)
++    // MUST unroll so o[mt][n] stays in VGPR/AGPR instead of spilling 768 B to private scratch!
++#pragma unroll
++    for (int mt = 0; mt < NT; ++mt) {
++        const int r_i = 16 * (tile_base + mt) + li;
++        l_run[mt] += __shfl_xor(l_run[mt], 16);
++        l_run[mt] += __shfl_xor(l_run[mt], 32);
++        if (kq == 0) {
++            sml[w * 32 + li]      = m_run[mt];
++            sml[w * 32 + 16 + li] = l_run[mt];
++        }
++        __syncthreads();
++        float M = -FLT_MAX;
++#pragma unroll
++        for (int u = 0; u < GV7_WAVES; ++u) {
++            if (sml[u * 32 + 16 + li] > 0.0f) {
++                M = fmaxf(M, sml[u * 32 + li]);
++            }
++        }
++        float Lt = 0.0f;
++#pragma unroll
++        for (int u = GV7_WAVES - 1; u >= 0; --u) {
++            const float lu = sml[u * 32 + 16 + li];
++            Lt += lu > 0.0f ? __expf(sml[u * 32 + li] - M) * lu : 0.0f;
++        }
++        const float f_self = l_run[mt] > 0.0f ? __expf(m_run[mt] - M) : 0.0f;
++#pragma unroll
++        for (int n = 0; n < GV_D / 16; ++n) {
++            o[mt][n] *= f_self;
++        }
++#pragma unroll
++        for (int u = GV7_WAVES - 1; u >= 0; --u) {
++            if (w == u) {
++                if (u < GV7_WAVES - 1) {
++#pragma unroll
++                    for (int n = 0; n < GV_D / 16; ++n) {
++#pragma unroll
++                        for (int v = 0; v < 4; ++v) {
++                            o[mt][n][v] += sbuf[(n * 4 + v) * 64 + l];
++                        }
++                    }
++                }
++                if (u > 0) {
++#pragma unroll
++                    for (int n = 0; n < GV_D / 16; ++n) {
++#pragma unroll
++                        for (int v = 0; v < 4; ++v) {
++                            sbuf[(n * 4 + v) * 64 + l] = o[mt][n][v];
++                        }
++                    }
++                }
++            }
++            if (u > 0) {
++                __syncthreads();
++            }
++        }
++        if (w == 0 && r_i < R && (r_i % G) < nq_g) {
++            const int64_t row = (((int64_t) split * n_vseq + vs) * n_head_kv + hkv) * R + r_i;
++            float * op = Opart + row * GV_D;
++#pragma unroll
++            for (int v = 0; v < 4; ++v) {
++#pragma unroll
++                for (int n4 = 0; n4 < 4; ++n4) {
++                    float4 f;
++                    f.x = o[mt][4 * n4 + 0][v];
++                    f.y = o[mt][4 * n4 + 1][v];
++                    f.z = o[mt][4 * n4 + 2][v];
++                    f.w = o[mt][4 * n4 + 3][v];
++                    *(float4 *) (op + 16 * (4 * kq + v) + 4 * n4) = f;
++                }
++            }
++            if (kq == 0) {
++                MLpart[row] = make_float2(M, Lt);
++            }
++        }
++        if (mt + 1 < NT) {
++            __syncthreads();
++        }
++    }
++#else
++    GGML_UNUSED_VARS(Q, K, V, mask, Opart, MLpart, scale, n_q, G, n_grp, n_vseq, ne33, gqa, n_head_kv, chunks_per_split, n_chunks,
++                     nb01, nb02, nb03, nb11, nb12, nb13, nb21, nb22, nb23, nb31, nb33);
++    NO_DEVICE_CODE;
++#endif // defined(GGML_USE_HIP) && defined(AMD_MFMA_AVAILABLE)
++}
++
++// ---------------------------------------------------------------------------------------------------------------------
++// Wave 27 P4: RF7 KPF-41 ROWS_INPLACE (rows != nullptr, unified KV cache, np >= 2 multi-seq verify).
++// Skips all-padding chunks (__all(rr < 0)) in 1 cycle; branchless max(rr, 0) K loads + __shfl(rr, 4*kq+t, 16) V loads
++// achieve 100% coalesced 5-load K + 5-load V reads with zero scratch promotion and zero spills.
++#if defined(GGML_USE_HIP) && defined(AMD_MFMA_AVAILABLE)
++static __device__ __forceinline__ void gv7_rows_load_k_only(
++        gv7_konly & r, const char * __restrict__ Kh, const uint32_t nb11_u32,
++        const uint32_t koff_inrow, const int32_t rr) {
++    const uint32_t kr   = (rr < 0) ? 0u : (uint32_t) rr;
++    const uint32_t koff = kr * nb11_u32 + koff_inrow;
++#pragma unroll
++    for (int i = 0; i < 4; ++i) {
++        r.k[i] = *(const gv7_u32x4_a4 *) (Kh + koff + 16u * i);
++    }
++    r.k16 = *(const uint32_t *) (Kh + koff + 64u);
++}
++
++static __device__ __forceinline__ void gv7_rows_load_k(
++        gv7_kraw & r, const char * __restrict__ Kh, const uint32_t nb11_u32,
++        const uint32_t koff_inrow, const char * __restrict__ mc, const uint32_t moff,
++        const int32_t rr) {
++    const uint32_t kr   = (rr < 0) ? 0u : (uint32_t) rr;
++    const uint32_t koff = kr * nb11_u32 + koff_inrow;
++#pragma unroll
++    for (int i = 0; i < 4; ++i) {
++        r.k[i] = *(const gv7_u32x4_a4 *) (Kh + koff + 16u * i);
++    }
++    r.k16 = *(const uint32_t *) (Kh + koff + 64u);
++    r.m   = *(const gv7_u32x2 *) (mc + moff);
++}
++
++static __device__ __forceinline__ void gv7_rows_load_v(
++        gv7_vraw & r, const char * __restrict__ Vh, const uint32_t nb21_u32,
++        const uint32_t vwoff_inrow, const uint32_t vboff_inrow,
++        const int kq, const int vq_lane, const int32_t rr) {
++    const int32_t  r_vb  = __shfl(rr, 4 * kq + vq_lane, 16);
++    const uint32_t vr_vb = (r_vb < 0) ? 0u : (uint32_t) r_vb;
++#pragma unroll
++    for (int t = 0; t < 4; ++t) {
++        const int32_t  rt = __shfl(rr, 4 * kq + t, 16);
++        const uint32_t vr = (rt < 0) ? 0u : (uint32_t) rt;
++        r.v[t] = *(const gv7_u32x4_a4 *) (Vh + (vr * nb21_u32 + vwoff_inrow));
++    }
++    r.vb = *(const uint32_t *) (Vh + (vr_vb * nb21_u32 + vboff_inrow));
++}
++#endif // defined(GGML_USE_HIP) && defined(AMD_MFMA_AVAILABLE)
++
++static __global__ void __launch_bounds__(64 * GV7_WAVES, 3) gv7_rows_kernel(
++        const char * __restrict__ Q, const char * __restrict__ K, const char * __restrict__ V,
++        const char * __restrict__ mask, float * __restrict__ Opart, float2 * __restrict__ MLpart,
++        const float scale, const int n_q, const int G, const int n_grp, const int n_vseq, const int ne33,
++        const int gqa, const int n_head_kv, const int chunks_per_split, const int n_chunks,
++        const int64_t nb01, const int64_t nb02, const int64_t nb03,
++        const int64_t nb11, const int64_t nb12,
++        const int64_t nb21, const int64_t nb22,
++        const int64_t nb31, const int64_t nb33,
++        const int32_t * __restrict__ rows, const int64_t rows_s1) {
++#if defined(GGML_USE_HIP) && defined(AMD_MFMA_AVAILABLE)
++    __shared__ float sbuf[GV7_SLOT];
++    __shared__ float sml[GV7_WAVES * 32];
++    _Float16 * sQ = (_Float16 *) sbuf;
++
++    const int tile  = blockIdx.x;
++    const int split = blockIdx.y;
++    const int z     = blockIdx.z;
++    const int hkv   = z % n_head_kv;
++    const int vs    = z / n_head_kv;
++    const int seq   = vs / n_grp;
++    const int grp   = vs % n_grp;
++    const int q0    = grp * G;
++    const int nq_g  = min(G, n_q - q0);
++    const int tid   = threadIdx.x;
++    const int w     = __builtin_amdgcn_readfirstlane(tid / 64);
++    const int l     = tid % 64;
++    const int li    = l % 16;
++    const int kq    = l / 16;
++    const int R     = gqa * G;
++
++    const char * Qs = Q    + (int64_t) seq * nb03;
++    const char * Ms = mask + (int64_t) (seq % ne33) * nb33 + (int64_t) q0 * nb31;
++
++    {
++        const int rr = tid / 16;
++        const int r  = 16 * tile + rr;
++        const int h  = r / G;
++        const int ql = r % G;
++        const bool ok = (r < R) && (ql < nq_g);
++        const float4 * Qr = (const float4 *) (Qs + (int64_t) (hkv * gqa + (ok ? h : 0)) * nb02 + (int64_t) (ok ? (q0 + ql) : 0) * nb01) + 4 * (tid % 16);
++        gv_halfx4 * dq = (gv_halfx4 *) (sQ + rr * GV7_QSTR + 16 * (tid % 16));
++#pragma unroll
++        for (int i = 0; i < 4; ++i) {
++            const float4 f = ok ? Qr[i] : make_float4(0.0f, 0.0f, 0.0f, 0.0f);
++            dq[i] = (gv_halfx4) {(_Float16) f.x, (_Float16) f.y, (_Float16) f.z, (_Float16) f.w};
++        }
++    }
++    __syncthreads();
++    const _Float16 * sq = sQ + li * GV7_QSTR + 64 * kq;
++
++    gv_floatx4 o[GV_D / 16];
++#pragma unroll
++    for (int n = 0; n < GV_D / 16; ++n) {
++        o[n] = (gv_floatx4) {0.0f, 0.0f, 0.0f, 0.0f};
++    }
++    float m_run = -FLT_MAX;
++    float l_run = 0.0f;
++
++    const int  r     = 16 * tile + li;
++    const int  ql    = r % G;
++    const bool valid = (r < R) && (ql < nq_g);
++    const int  qm    = valid ? ql : 0;
++
++    const int vq_lane = li & 3;
++    const int vm_pair = li >> 2;
++    const int vshift  = (vq_lane < 2) ? 2 : 0;
++    const uint32_t vwoff_inrow = (uint32_t) (68 * vm_pair + 16 * vq_lane + ((vq_lane & 2) ? 4 : 0));
++    const uint32_t vboff_inrow = (uint32_t) (68 * vm_pair + 32);
++    const uint32_t koff_inrow  = 68u * (uint32_t) kq;
++    const uint32_t moff  = (uint32_t) qm * (uint32_t) nb31 + 8u * (uint32_t) kq;
++
++    const char * Kh = K + (int64_t) hkv * nb12;
++    const char * Vh = V + (int64_t) hkv * nb22;
++    const int32_t * rows_s = rows + (int64_t) seq * rows_s1;
++    const int cb = split * chunks_per_split;
++    const int ce = min(cb + chunks_per_split, n_chunks);
++
++    for (int c = cb + w; c < ce; c += GV7_WAVES) {
++        const int32_t rr = rows_s[c * GV7_KC + li];
++        if (__all(rr < 0)) {
++            continue;
++        }
++        const char * mc = Ms + (int64_t) c * GV7_KC * 2;
++        gv7_kraw rk;
+         gv7_vraw rv;
+-        gv7_load_v(rv, GV7_VC_PTR(c), nb21, vsoff, vwoff, v4off);
++        gv7_rows_load_k(rk, Kh, (uint32_t) nb11, koff_inrow, mc, moff, rr);
++        gv7_rows_load_v(rv, Vh, (uint32_t) nb21, vwoff_inrow, vboff_inrow, kq, vq_lane, rr);
++        const gv_floatx4 S = gv7_qk(rk, sq);
++        float alpha;
++        float pf[4];
++        const gv_halfx4 pb = gv7_softmax(S, rk.m, m_run, l_run, scale, alpha, pf);
++        gv7_pv(rv, pb, alpha, o, vq_lane, vshift);
++    }
++
++    l_run += __shfl_xor(l_run, 16);
++    l_run += __shfl_xor(l_run, 32);
++    if (kq == 0) {
++        sml[w * 32 + li]      = m_run;
++        sml[w * 32 + 16 + li] = l_run;
++    }
++    __syncthreads();
++    float M = -FLT_MAX;
++#pragma unroll
++    for (int u = 0; u < GV7_WAVES; ++u) {
++        if (sml[u * 32 + 16 + li] > 0.0f) {
++            M = fmaxf(M, sml[u * 32 + li]);
++        }
++    }
++    float Lt = 0.0f;
++#pragma unroll
++    for (int u = GV7_WAVES - 1; u >= 0; --u) {
++        const float lu = sml[u * 32 + 16 + li];
++        Lt += lu > 0.0f ? __expf(sml[u * 32 + li] - M) * lu : 0.0f;
++    }
++    const float f_self = l_run > 0.0f ? __expf(m_run - M) : 0.0f;
++#pragma unroll
++    for (int n = 0; n < GV_D / 16; ++n) {
++        o[n] *= f_self;
++    }
++#pragma unroll
++    for (int u = GV7_WAVES - 1; u >= 0; --u) {
++        if (w == u) {
++            if (u < GV7_WAVES - 1) {
++#pragma unroll
++                for (int n = 0; n < GV_D / 16; ++n) {
++#pragma unroll
++                    for (int v = 0; v < 4; ++v) {
++                        o[n][v] += sbuf[(n * 4 + v) * 64 + l];
++                    }
++                }
++            }
++            if (u > 0) {
++#pragma unroll
++                for (int n = 0; n < GV_D / 16; ++n) {
++#pragma unroll
++                    for (int v = 0; v < 4; ++v) {
++                        sbuf[(n * 4 + v) * 64 + l] = o[n][v];
++                    }
++                }
++            }
++        }
++        if (u > 0) {
++            __syncthreads();
++        }
++    }
++    if (w == 0 && valid) {
++        const int64_t row = (((int64_t) split * n_vseq + vs) * n_head_kv + hkv) * R + r;
++        float * op = Opart + row * GV_D;
++#pragma unroll
++        for (int v = 0; v < 4; ++v) {
++#pragma unroll
++            for (int n4 = 0; n4 < 4; ++n4) {
++                float4 f;
++                f.x = o[4 * n4 + 0][v];
++                f.y = o[4 * n4 + 1][v];
++                f.z = o[4 * n4 + 2][v];
++                f.w = o[4 * n4 + 3][v];
++                *(float4 *) (op + 16 * (4 * kq + v) + 4 * n4) = f;
++            }
++        }
++        if (kq == 0) {
++            MLpart[row] = make_float2(M, Lt);
++        }
++    }
++#else
++    GGML_UNUSED_VARS(Q, K, V, mask, Opart, MLpart, scale, n_q, G, n_grp, n_vseq, ne33, gqa, n_head_kv, chunks_per_split, n_chunks,
++                     nb01, nb02, nb03, nb11, nb12, nb21, nb22, nb31, nb33, rows, rows_s1);
++    NO_DEVICE_CODE;
++#endif // defined(GGML_USE_HIP) && defined(AMD_MFMA_AVAILABLE)
++}
++
++template <int NT>
++static __global__ void __launch_bounds__(64 * GV7_WAVES, 1) gv7_rows_mt_kernel(
++        const char * __restrict__ Q, const char * __restrict__ K, const char * __restrict__ V,
++        const char * __restrict__ mask, float * __restrict__ Opart, float2 * __restrict__ MLpart,
++        const float scale, const int n_q, const int G, const int n_grp, const int n_vseq, const int ne33,
++        const int gqa, const int n_head_kv, const int chunks_per_split, const int n_chunks,
++        const int64_t nb01, const int64_t nb02, const int64_t nb03,
++        const int64_t nb11, const int64_t nb12,
++        const int64_t nb21, const int64_t nb22,
++        const int64_t nb31, const int64_t nb33,
++        const int32_t * __restrict__ rows, const int64_t rows_s1) {
++#if defined(GGML_USE_HIP) && defined(AMD_MFMA_AVAILABLE)
++    constexpr int Q_FLOATS = (NT * 16 * GV7_QSTR) / 2;
++    __shared__ float sbuf[Q_FLOATS > GV7_SLOT ? Q_FLOATS : GV7_SLOT];
++    __shared__ float sml[GV7_WAVES * 32];
++    _Float16 * sQ = (_Float16 *) sbuf;
++
++    const int tile_base = blockIdx.x * NT;
++    const int split     = blockIdx.y;
++    const int z         = blockIdx.z;
++    const int hkv       = z % n_head_kv;
++    const int vs        = z / n_head_kv;
++    const int seq       = vs / n_grp;
++    const int grp       = vs % n_grp;
++    const int q0        = grp * G;
++    const int nq_g      = min(G, n_q - q0);
++    const int tid       = threadIdx.x;
++    const int w         = __builtin_amdgcn_readfirstlane(tid / 64);
++    const int l         = tid % 64;
++    const int li        = l % 16;
++    const int kq        = l / 16;
++    const int R         = gqa * G;
++
++    const char * Qs = Q    + (int64_t) seq * nb03;
++    const char * Ms = mask + (int64_t) (seq % ne33) * nb33 + (int64_t) q0 * nb31;
++
++    {
++        const int rr = tid / 16;
++        const int c4 = tid % 16;
++#pragma unroll
++        for (int mt = 0; mt < NT; ++mt) {
++            const int r  = 16 * (tile_base + mt) + rr;
++            const int h  = r / G;
++            const int ql = r % G;
++            const bool ok = (r < R) && (ql < nq_g);
++            const float4 * Qr = (const float4 *) (Qs + (int64_t) (hkv * gqa + (ok ? h : 0)) * nb02 + (int64_t) (ok ? (q0 + ql) : 0) * nb01) + 4 * c4;
++            gv_halfx4 * dq = (gv_halfx4 *) (sQ + (mt * 16 + rr) * GV7_QSTR + 16 * c4);
++#pragma unroll
++            for (int i = 0; i < 4; ++i) {
++                const float4 f = ok ? Qr[i] : make_float4(0.0f, 0.0f, 0.0f, 0.0f);
++                dq[i] = (gv_halfx4) {(_Float16) f.x, (_Float16) f.y, (_Float16) f.z, (_Float16) f.w};
++            }
++        }
++    }
++    __syncthreads();
++
++    const _Float16 * sq0 = sQ + li * GV7_QSTR + 64 * kq;
++    uint32_t moff[NT];
++    float    m_run[NT];
++    float    l_run[NT];
++    gv_floatx4 o[NT][GV_D / 16];
++#pragma unroll
++    for (int mt = 0; mt < NT; ++mt) {
++        const int r_i = 16 * (tile_base + mt) + li;
++        const int ql  = r_i % G;
++        const int qm  = (r_i < R && ql < nq_g) ? ql : 0;
++        moff[mt]  = (uint32_t) qm * (uint32_t) nb31 + 8u * (uint32_t) kq;
++        m_run[mt] = -FLT_MAX;
++        l_run[mt] = 0.0f;
++#pragma unroll
++        for (int n = 0; n < GV_D / 16; ++n) {
++            o[mt][n] = (gv_floatx4) {0.0f, 0.0f, 0.0f, 0.0f};
++        }
++    }
++
++    const int vq_lane = li & 3;
++    const int vm_pair = li >> 2;
++    const int vshift  = (vq_lane < 2) ? 2 : 0;
++    const uint32_t vwoff_inrow = (uint32_t) (68 * vm_pair + 16 * vq_lane + ((vq_lane & 2) ? 4 : 0));
++    const uint32_t vboff_inrow = (uint32_t) (68 * vm_pair + 32);
++    const uint32_t koff_inrow  = 68u * (uint32_t) kq;
++
++    const char * Kh = K + (int64_t) hkv * nb12;
++    const char * Vh = V + (int64_t) hkv * nb22;
++    const int32_t * rows_s = rows + (int64_t) seq * rows_s1;
++    const int cb = split * chunks_per_split;
++    const int ce = min(cb + chunks_per_split, n_chunks);
++
++    for (int c = cb + w; c < ce; c += GV7_WAVES) {
++        const int32_t rr = rows_s[c * GV7_KC + li];
++        if (__all(rr < 0)) {
++            continue;
++        }
++        gv7_konly rk;
++        gv7_rows_load_k_only(rk, Kh, (uint32_t) nb11, koff_inrow, rr);
+         gv7_u32x2 mcur[NT];
+-        const char * mc = GV7_MC_PTR(c);
++        const char * mc = Ms + (int64_t) c * GV7_KC * 2;
+ #pragma unroll
+         for (int mt = 0; mt < NT; ++mt) {
+             mcur[mt] = *(const gv7_u32x2 *) (mc + moff[mt]);
+         }
+         gv_floatx4 S[NT];
+         gv7_qk_mt<NT>(rk, sq0, S);
+-        if (cn < ce) {
+-            gv7_load_k_only(rk, GV7_KC_PTR(cn), koff);
+-        }
++        gv7_vraw rv;
++        gv7_rows_load_v(rv, Vh, (uint32_t) nb21, vwoff_inrow, vboff_inrow, kq, vq_lane, rr);
+         float     alpha[NT];
+         gv_halfx4 pb[NT];
+         float     pf_unused[4];
+@@ -1989,14 +2522,9 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, NT == 2 ? 2 : 1) gv7_mt
+         for (int mt = 0; mt < NT; ++mt) {
+             pb[mt] = gv7_softmax(S[mt], mcur[mt], m_run[mt], l_run[mt], scale, alpha[mt], pf_unused);
+         }
+-        gv7_pv_mt<NT>(rv, pb, alpha, o, vshift, sshift);
++        gv7_pv_mt<NT>(rv, pb, alpha, o, vq_lane, vshift);
+     }
+-#undef GV7_KC_PTR
+-#undef GV7_VC_PTR
+-#undef GV7_MC_PTR
+ 
+-    // Deterministic per-tile combine reusing sbuf (all waves done with sQ after the first barrier)
+-    // MUST unroll so o[mt][n] stays in VGPR/AGPR instead of spilling 768 B to private scratch!
+ #pragma unroll
+     for (int mt = 0; mt < NT; ++mt) {
+         const int r_i = 16 * (tile_base + mt) + li;
+@@ -2076,19 +2604,20 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, NT == 2 ? 2 : 1) gv7_mt
+     }
+ #else
+     GGML_UNUSED_VARS(Q, K, V, mask, Opart, MLpart, scale, n_q, G, n_grp, n_vseq, ne33, gqa, n_head_kv, chunks_per_split, n_chunks,
+-                     nb01, nb02, nb03, nb11, nb12, nb13, nb21, nb22, nb23, nb31, nb33);
++                     nb01, nb02, nb03, nb11, nb12, nb21, nb22, nb31, nb33, rows, rows_s1);
+     NO_DEVICE_CODE;
+ #endif // defined(GGML_USE_HIP) && defined(AMD_MFMA_AVAILABLE)
+ }
+ 
+-// parallel deterministic split merge: one block per (row r, KV head, virtual seq), one thread per d; splits <= 256
++// parallel deterministic split merge: 4 waves x 64 lanes (float4 = 256 dims/wave) split-parallel over n_splits
+ static __global__ void __launch_bounds__(GV_D) gv7_merge_kernel(
+         const float * __restrict__ Opart, const float2 * __restrict__ MLpart, float * __restrict__ dst,
+         const int n_splits, const int n_q, const int G, const int n_grp, const int n_vseq,
+         const int gqa, const int n_head_kv) {
+-    __shared__ float sf[GV_D];
+-    __shared__ float sl[GV_D];
+-    __shared__ float swm[GV_D / 64];
++    __shared__ float  sf[GV_D];
++    __shared__ float  sl[GV_D];
++    __shared__ float  swm[GV_D / 64];
++    __shared__ float4 sacc[4][64];
+     const int r   = blockIdx.x;
+     const int hkv = blockIdx.y;
+     const int vs  = blockIdx.z;
+@@ -2101,6 +2630,8 @@ static __global__ void __launch_bounds__(GV_D) gv7_merge_kernel(
+         return;
+     }
+     const int t   = threadIdx.x;
++    const int w   = t >> 6;
++    const int l   = t & 63;
+     const int R   = gqa * G;
+ 
+     float m = -FLT_MAX;
+@@ -2115,8 +2646,8 @@ static __global__ void __launch_bounds__(GV_D) gv7_merge_kernel(
+     for (int off = 32; off >= 1; off >>= 1) {
+         mx = fmaxf(mx, __shfl_xor(mx, off));
+     }
+-    if (t % 64 == 0) {
+-        swm[t / 64] = mx;
++    if (l == 0) {
++        swm[w] = mx;
+     }
+     __syncthreads();
+     float M = swm[0];
+@@ -2126,43 +2657,69 @@ static __global__ void __launch_bounds__(GV_D) gv7_merge_kernel(
+     }
+     const float f = (t < n_splits && lv > 0.0f) ? __expf(m - M) : 0.0f;
+     sf[t] = f;
+-    sl[t] = f * lv;
++    float lw = f * lv;
++#pragma unroll
++    for (int off = 32; off >= 1; off >>= 1) {
++        lw += __shfl_xor(lw, off);
++    }
++    if (l == 0) {
++        sl[w] = lw;
++    }
+     __syncthreads();
+ 
+-    float L = 0.0f;
+-    float acc = 0.0f;
+-    const float * op = Opart + (((int64_t) vs * n_head_kv + hkv) * R + r) * GV_D + t;
+-    const int64_t sstride = (int64_t) n_vseq * n_head_kv * R * GV_D;
+-    int s = 0;
+-    for (; s + 4 <= n_splits; s += 4) {
+-        const float o0 = op[(s + 0) * sstride];
+-        const float o1 = op[(s + 1) * sstride];
+-        const float o2 = op[(s + 2) * sstride];
+-        const float o3 = op[(s + 3) * sstride];
+-        acc += sf[s + 0] * o0;
+-        acc += sf[s + 1] * o1;
+-        acc += sf[s + 2] * o2;
+-        acc += sf[s + 3] * o3;
+-        L += sl[s + 0];
+-        L += sl[s + 1];
+-        L += sl[s + 2];
+-        L += sl[s + 3];
+-    }
+-    for (; s < n_splits; ++s) {
+-        acc += sf[s] * op[s * sstride];
+-        L   += sl[s];
++    float4 acc = make_float4(0.0f, 0.0f, 0.0f, 0.0f);
++    const float4 * op4 = (const float4 *) (Opart + (((int64_t) vs * n_head_kv + hkv) * R + r) * GV_D) + l;
++    const int64_t sstride4 = ((int64_t) n_vseq * n_head_kv * R * GV_D) >> 2;
++    int s = w;
++    for (; s + 12 < n_splits; s += 16) {
++        const float4 ov0 = op4[(int64_t) (s +  0) * sstride4];
++        const float4 ov1 = op4[(int64_t) (s +  4) * sstride4];
++        const float4 ov2 = op4[(int64_t) (s +  8) * sstride4];
++        const float4 ov3 = op4[(int64_t) (s + 12) * sstride4];
++        const float  f0  = sf[s +  0];
++        const float  f1  = sf[s +  4];
++        const float  f2  = sf[s +  8];
++        const float  f3  = sf[s + 12];
++        acc.x += f0 * ov0.x + f1 * ov1.x + f2 * ov2.x + f3 * ov3.x;
++        acc.y += f0 * ov0.y + f1 * ov1.y + f2 * ov2.y + f3 * ov3.y;
++        acc.z += f0 * ov0.z + f1 * ov1.z + f2 * ov2.z + f3 * ov3.z;
++        acc.w += f0 * ov0.w + f1 * ov1.w + f2 * ov2.w + f3 * ov3.w;
++    }
++    for (; s < n_splits; s += 4) {
++        const float4 ov = op4[(int64_t) s * sstride4];
++        const float  fw = sf[s];
++        acc.x += fw * ov.x;
++        acc.y += fw * ov.y;
++        acc.z += fw * ov.z;
++        acc.w += fw * ov.w;
++    }
++    sacc[w][l] = acc;
++    __syncthreads();
++    if (w == 0) {
++        const float L = sl[0] + sl[1] + sl[2] + sl[3];
++        const float invL = L > 0.0f ? 1.0f / L : 0.0f;
++        const float4 a1 = sacc[1][l];
++        const float4 a2 = sacc[2][l];
++        const float4 a3 = sacc[3][l];
++        float4 out;
++        out.x = ((acc.x + a1.x) + (a2.x + a3.x)) * invL;
++        out.y = ((acc.y + a1.y) + (a2.y + a3.y)) * invL;
++        out.z = ((acc.z + a1.z) + (a2.z + a3.z)) * invL;
++        out.w = ((acc.w + a1.w) + (a2.w + a3.w)) * invL;
++        const int n_head = n_head_kv * gqa;
++        float4 * dst4 = (float4 *) (dst + (((int64_t) seq * n_q + q) * n_head + hkv * gqa + h) * GV_D);
++        dst4[l] = out;
+     }
+-    const int n_head = n_head_kv * gqa;
+-    dst[(((int64_t) seq * n_q + q) * n_head + hkv * gqa + h) * GV_D + t] = L > 0.0f ? acc / L : 0.0f;
+ }
+ 
+ static __global__ void __launch_bounds__(GV_D) gv7_merge_fwht64_kernel(
+         const float * __restrict__ Opart, const float2 * __restrict__ MLpart, float * __restrict__ dst,
+         const int n_splits, const int n_q, const int G, const int n_grp, const int n_vseq,
+         const int gqa, const int n_head_kv) {
+-    __shared__ float sf[GV_D];
+-    __shared__ float sl[GV_D];
+-    __shared__ float swm[GV_D / 64];
++    __shared__ float  sf[GV_D];
++    __shared__ float  sl[GV_D];
++    __shared__ float  swm[GV_D / 64];
++    __shared__ float4 sacc[4][64];
+     const int r   = blockIdx.x;
+     const int hkv = blockIdx.y;
+     const int vs  = blockIdx.z;
+@@ -2175,6 +2732,8 @@ static __global__ void __launch_bounds__(GV_D) gv7_merge_fwht64_kernel(
+         return;
+     }
+     const int t   = threadIdx.x;
++    const int w   = t >> 6;
++    const int l   = t & 63;
+     const int R   = gqa * G;
+ 
+     float m = -FLT_MAX;
+@@ -2189,8 +2748,8 @@ static __global__ void __launch_bounds__(GV_D) gv7_merge_fwht64_kernel(
+     for (int off = 32; off >= 1; off >>= 1) {
+         mx = fmaxf(mx, __shfl_xor(mx, off));
+     }
+-    if (t % 64 == 0) {
+-        swm[t / 64] = mx;
++    if (l == 0) {
++        swm[w] = mx;
+     }
+     __syncthreads();
+     float M = swm[0];
+@@ -2200,34 +2759,50 @@ static __global__ void __launch_bounds__(GV_D) gv7_merge_fwht64_kernel(
+     }
+     const float f = (t < n_splits && lv > 0.0f) ? __expf(m - M) : 0.0f;
+     sf[t] = f;
+-    sl[t] = f * lv;
++    float lw = f * lv;
++#pragma unroll
++    for (int off = 32; off >= 1; off >>= 1) {
++        lw += __shfl_xor(lw, off);
++    }
++    if (l == 0) {
++        sl[w] = lw;
++    }
+     __syncthreads();
+ 
+-    float L = 0.0f;
+-    float acc = 0.0f;
+-    const float * op = Opart + (((int64_t) vs * n_head_kv + hkv) * R + r) * GV_D + t;
+-    const int64_t sstride = (int64_t) n_vseq * n_head_kv * R * GV_D;
+-    int s = 0;
+-    for (; s + 4 <= n_splits; s += 4) {
+-        const float o0 = op[(s + 0) * sstride];
+-        const float o1 = op[(s + 1) * sstride];
+-        const float o2 = op[(s + 2) * sstride];
+-        const float o3 = op[(s + 3) * sstride];
+-        acc += sf[s + 0] * o0;
+-        acc += sf[s + 1] * o1;
+-        acc += sf[s + 2] * o2;
+-        acc += sf[s + 3] * o3;
+-        L += sl[s + 0];
+-        L += sl[s + 1];
+-        L += sl[s + 2];
+-        L += sl[s + 3];
+-    }
+-    for (; s < n_splits; ++s) {
+-        acc += sf[s] * op[s * sstride];
+-        L   += sl[s];
+-    }
++    float4 acc = make_float4(0.0f, 0.0f, 0.0f, 0.0f);
++    const float4 * op4 = (const float4 *) (Opart + (((int64_t) vs * n_head_kv + hkv) * R + r) * GV_D) + l;
++    const int64_t sstride4 = ((int64_t) n_vseq * n_head_kv * R * GV_D) >> 2;
++    int s = w;
++    for (; s + 12 < n_splits; s += 16) {
++        const float4 ov0 = op4[(int64_t) (s +  0) * sstride4];
++        const float4 ov1 = op4[(int64_t) (s +  4) * sstride4];
++        const float4 ov2 = op4[(int64_t) (s +  8) * sstride4];
++        const float4 ov3 = op4[(int64_t) (s + 12) * sstride4];
++        const float  f0  = sf[s +  0];
++        const float  f1  = sf[s +  4];
++        const float  f2  = sf[s +  8];
++        const float  f3  = sf[s + 12];
++        acc.x += f0 * ov0.x + f1 * ov1.x + f2 * ov2.x + f3 * ov3.x;
++        acc.y += f0 * ov0.y + f1 * ov1.y + f2 * ov2.y + f3 * ov3.y;
++        acc.z += f0 * ov0.z + f1 * ov1.z + f2 * ov2.z + f3 * ov3.z;
++        acc.w += f0 * ov0.w + f1 * ov1.w + f2 * ov2.w + f3 * ov3.w;
++    }
++    for (; s < n_splits; s += 4) {
++        const float4 ov = op4[(int64_t) s * sstride4];
++        const float  fw = sf[s];
++        acc.x += fw * ov.x;
++        acc.y += fw * ov.y;
++        acc.z += fw * ov.z;
++        acc.w += fw * ov.w;
++    }
++    sacc[w][l] = acc;
++    __syncthreads();
++
++    const float * sflat = (const float *) sacc;
++    const float sum = ((sflat[0 * GV_D + t] + sflat[1 * GV_D + t]) + (sflat[2 * GV_D + t] + sflat[3 * GV_D + t]));
++    const float L = sl[0] + sl[1] + sl[2] + sl[3];
+     const int n_head = n_head_kv * gqa;
+-    const float out_v = gv_fwht64_wave_f32(L > 0.0f ? acc / L : 0.0f, t & 63);
++    const float out_v = gv_fwht64_wave_f32(L > 0.0f ? sum / L : 0.0f, t & 63);
+     dst[(((int64_t) seq * n_q + q) * n_head + hkv * gqa + h) * GV_D + t] = out_v;
+ }
+ 
+@@ -2383,10 +2958,14 @@ static void gv_run(
+     float scale = 1.0f;
+     memcpy(&scale, (const float *) dst->op_params + 0, sizeof(float));
+ 
+-    const bool rf7 = gv_vattn_rf7() && rows == nullptr && R <= 192 &&
++    static const int rf7_prec_env = std::max(0, std::min(2, gv_env_int("GGML_HIP_VATTN_RF7_PREC", 0)));
++    static const int rf7_rows_env = gv_env_int("GGML_HIP_VATTN_RF7_ROWS", 1);
++    const bool rf7_rows_ok = (rows == nullptr) || (rf7_rows_env != 0 && rf7_prec_env == 0 &&
++                     K->nb[2] < (1LL << 31) && V->nb[2] < (1LL << 31));
++    const bool rf7 = gv_vattn_rf7() && rf7_rows_ok && R <= 192 &&
+                      K->type == GGML_TYPE_Q8_0 && V->type == GGML_TYPE_Q8_0 &&
+-                     K->nb[1] % 4 == 0 && K->nb[2] % 4 == 0 && K->nb[3] % 4 == 0 &&
+-                     V->nb[1] % 4 == 0 && V->nb[2] % 4 == 0 && V->nb[3] % 4 == 0 &&
++                     K->nb[1] % 4 == 0 && K->nb[2] % 4 == 0 && (rows != nullptr || K->nb[3] % 4 == 0) &&
++                     V->nb[1] % 4 == 0 && V->nb[2] % 4 == 0 && (rows != nullptr || V->nb[3] % 4 == 0) &&
+                      (uintptr_t) K->data % 4 == 0 && (uintptr_t) V->data % 4 == 0 &&
+                      mask->nb[1] % 8 == 0 && mask->nb[3] % 8 == 0 && (uintptr_t) mask->data % 8 == 0 &&
+                      Q->nb[1] % 16 == 0 && Q->nb[2] % 16 == 0 && Q->nb[3] % 16 == 0 && (uintptr_t) Q->data % 16 == 0;
+@@ -2395,9 +2974,9 @@ static void gv_run(
+         const int n_chunks = n_kv / GV7_KC;
+         const int nsm      = ggml_cuda_info().devices[ctx.device].nsm;
+         const int ne33_rf7 = (int) mask->ne[3];
+-        static const int prec = std::max(0, std::min(2, gv_env_int("GGML_HIP_VATTN_RF7_PREC", 0)));
++        const int prec     = rf7_prec_env;
+         static const int mt_env = gv_env_int("GGML_HIP_VATTN_RF7_MT", 1);
+-        // Crossover: at kv < 16384, single-tile 3-WG/CU wins; at kv >= 16384, shared-KV multi-tile wins.
++        // Crossover: at kv < 16384, single-tile 2-WG/CU wins; at kv >= 16384, shared-KV multi-tile wins.
+         // mt_env == 2 forces NT=2 even for nrt==3 (for A/B vs NT=3); mt_env == 0 forces NT=1.
+         int mt = 1;
+         if (prec == 0 && mt_env != 0 && nrt >= 2 && (n_kv >= 16384 || mt_env == 2 || mt_env == 3)) {
+@@ -2410,7 +2989,8 @@ static void gv_run(
+             }
+         }
+         const int nrt_grid = (nrt + mt - 1) / mt;
+-        const int wg_per_cu = (mt == 3) ? 1 : 2;
++        static const int wg3_env = gv_env_int("GGML_HIP_VATTN_RF7_WG3", 0);
++        const int wg_per_cu = (mt == 3) ? 1 : ((mt == 1 && prec == 0 && wg3_env != 0) ? 3 : 2);
+         // resident round (1 WG/CU for multi-tile 512-reg mode, 2 WG/CU for single-tile), >= 4 chunks per wave
+         int n_splits = gv_splits_env() > 0 ? gv_splits_env() :
+             std::min(std::max(1, (wg_per_cu * nsm) / (n_head_kv * nrt_grid * n_vseq)), std::max(1, n_chunks / (4 * GV7_WAVES)));
+@@ -2430,7 +3010,22 @@ static void gv_run(
+             (const char *) Q->data, (const char *) K->data, (const char *) V->data, (const char *) mask->data, \
+             Opart.get(), MLpart.get(), scale, n_q, G, n_grp, n_vseq, ne33_rf7, gqa, n_head_kv, chunks_per_split, n_chunks, \
+             Q->nb[1], Q->nb[2], Q->nb[3], K->nb[1], K->nb[2], K->nb[3], V->nb[1], V->nb[2], V->nb[3], mask->nb[1], mask->nb[3])
+-        if (mt == 3) {
++#define GV7_ROWS_MT_LAUNCH(NT_) gv7_rows_mt_kernel<NT_><<<dim3(nrt_grid, n_splits, n_head_kv * n_vseq), dim3(64 * GV7_WAVES), 0, stream>>>( \
++            (const char *) Q->data, (const char *) K->data, (const char *) V->data, (const char *) mask->data, \
++            Opart.get(), MLpart.get(), scale, n_q, G, n_grp, n_vseq, ne33_rf7, gqa, n_head_kv, chunks_per_split, n_chunks, \
++            Q->nb[1], Q->nb[2], Q->nb[3], K->nb[1], K->nb[2], V->nb[1], V->nb[2], mask->nb[1], mask->nb[3], rows, rows_s1)
++        if (rows != nullptr) {
++            if (mt == 3) {
++                GV7_ROWS_MT_LAUNCH(3);
++            } else if (mt == 2) {
++                GV7_ROWS_MT_LAUNCH(2);
++            } else {
++                gv7_rows_kernel<<<dim3(nrt, n_splits, n_head_kv * n_vseq), dim3(64 * GV7_WAVES), 0, stream>>>(
++                    (const char *) Q->data, (const char *) K->data, (const char *) V->data, (const char *) mask->data,
++                    Opart.get(), MLpart.get(), scale, n_q, G, n_grp, n_vseq, ne33_rf7, gqa, n_head_kv, chunks_per_split, n_chunks,
++                    Q->nb[1], Q->nb[2], Q->nb[3], K->nb[1], K->nb[2], V->nb[1], V->nb[2], mask->nb[1], mask->nb[3], rows, rows_s1);
++            }
++        } else if (mt == 3) {
+             GV7_MT_LAUNCH(3);
+         } else if (mt == 2) {
+             GV7_MT_LAUNCH(2);
+@@ -2441,6 +3036,7 @@ static void gv_run(
+         } else {
+             GV7_LAUNCH(0);
+         }
++#undef GV7_ROWS_MT_LAUNCH
+ #undef GV7_MT_LAUNCH
+ #undef GV7_LAUNCH
+         CUDA_CHECK(cudaGetLastError());
