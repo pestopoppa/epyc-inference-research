@@ -1,0 +1,139 @@
+{
+  "timestamp_utc": "2026-12-02T18:51:21Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "mode": "48t",
+  "threads": 48,
+  "bin_dir": "/mnt/raid0/llm/kernels/builds/cpu-20261202-ca0fc3a48-c27r7-cpu/bin",
+  "bench": {
+    "a3b_q8_0": {
+      "status": "OK",
+      "wall_s": 12.77,
+      "model_file": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "pp512": {
+        "tps": 1088.478,
+        "stddev": 97.068,
+        "cv_pct": 8.918
+      },
+      "tg128": {
+        "tps": 59.768,
+        "stddev": 1.163,
+        "cv_pct": 1.946
+      }
+    },
+    "a3b_q4_k_m": {
+      "status": "OK",
+      "wall_s": 11.35,
+      "model_file": "KnowLine-35B-A3B-Gen1.Q4_K_M.gguf",
+      "pp512": {
+        "tps": 1066.402,
+        "stddev": 12.326,
+        "cv_pct": 1.156
+      },
+      "tg128": {
+        "tps": 78.324,
+        "stddev": 2.055,
+        "cv_pct": 2.624
+      }
+    },
+    "q38fn_ud_iq4_xs": {
+      "status": "OK",
+      "wall_s": 32.34,
+      "model_file": "Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+      "pp512": {
+        "tps": 514.979,
+        "stddev": 19.998,
+        "cv_pct": 3.883
+      },
+      "tg128": {
+        "tps": 30.547,
+        "stddev": 0.28,
+        "cv_pct": 0.917
+      }
+    },
+    "q38fn_iq4_xs": {
+      "status": "ERROR",
+      "rc": 1,
+      "err": "[conv-state-fwd] CONV_STATE_FWD enabled\n[moe-wsum-fold] MOE_WSUM_FOLD enabled\nllama_bench: cpu iqk flash attention: on\nllama_bench: error: failed to load model '/mnt/raid0/llm/models/bottlecapai/ThinkingCap-Qwen3.8-Flash-Next-GGUF/IQ4_XS/ThinkingCap-Qwen3.8-Flash-Next-IQ4_XS-00001-of-00008.gguf'\n"
+    },
+    "q38fn_iq3_xxs": {
+      "status": "OK",
+      "wall_s": 34.45,
+      "model_file": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "pp512": {
+        "tps": 245.819,
+        "stddev": 4.214,
+        "cv_pct": 1.714
+      },
+      "tg128": {
+        "tps": 31.48,
+        "stddev": 0.043,
+        "cv_pct": 0.137
+      }
+    }
+  },
+  "served_mtp_d1k": {
+    "a3b_q8_0_mtp": {
+      "status": "OK",
+      "pp_tps": 988.85,
+      "tg_tps": 64.017,
+      "runs": [
+        {
+          "pp_tps": 999.634,
+          "tg_tps": 63.913,
+          "draft_n": 61,
+          "draft_n_accepted": 52,
+          "sha12": "0x47ab12c72a8d"
+        },
+        {
+          "pp_tps": 978.066,
+          "tg_tps": 64.121,
+          "draft_n": 61,
+          "draft_n_accepted": 52,
+          "sha12": "0x47ab12c72a8d"
+        }
+      ]
+    },
+    "q38fn_ud_iq4_xs_mtp": {
+      "status": "OK",
+      "pp_tps": 433.488,
+      "tg_tps": 54.838,
+      "runs": [
+        {
+          "pp_tps": 429.041,
+          "tg_tps": 54.462,
+          "draft_n": 80,
+          "draft_n_accepted": 75,
+          "sha12": "0x869cb80932ba"
+        },
+        {
+          "pp_tps": 437.934,
+          "tg_tps": 55.214,
+          "draft_n": 80,
+          "draft_n_accepted": 75,
+          "sha12": "0x869cb80932ba"
+        }
+      ]
+    },
+    "q38fn_iq3_xxs_mtp": {
+      "status": "OK",
+      "pp_tps": 225.637,
+      "tg_tps": 40.475,
+      "runs": [
+        {
+          "pp_tps": 222.801,
+          "tg_tps": 39.689,
+          "draft_n": 104,
+          "draft_n_accepted": 65,
+          "sha12": "0x23606ad51fee"
+        },
+        {
+          "pp_tps": 228.473,
+          "tg_tps": 41.261,
+          "draft_n": 104,
+          "draft_n_accepted": 65,
+          "sha12": "0x23606ad51fee"
+        }
+      ]
+    }
+  }
+}
