@@ -1,0 +1,250 @@
+{
+  "wave": "29B",
+  "box": "INK2-INLINE-BIAS-COMPACT-1",
+  "rocm_smi_start": "\n\n============================ ROCm System Management Interface ============================\n====================================== Temperature =======================================\nGPU[0]\t\t: Temperature (Sensor edge) (C): 45.0\nGPU[0]\t\t: Temperature (Sensor junction) (C): 49.0\nGPU[0]\t\t: Temperature (Sensor memory) (C): 51.0\nGPU[0]\t\t: Temperature (Sensor HBM 0) (C): 46.0\nGPU[0]\t\t: Temperature (Sensor HBM 1) (C): 48.0\nGPU[0]\t\t: Temperature (Sensor HBM 2) (C): 46.0\nGPU[0]\t\t: Temperature (Sensor HBM 3) (C): 51.0\n==========================================================================================\n=============================== Current clock frequencies ================================\nGPU[0]\t\t: fclk clock level: 0: (400Mhz)\nGPU[0]\t\t: mclk clock level: 3: (1600Mhz)\nGPU[0]\t\t: sclk clock level: 1: (800Mhz)\nGPU[0]\t\t: socclk clock level: 3: (1090Mhz)\n==========================================================================================\n=================================== Power Consumption ====================================\nGPU[0]\t\t: Average Graphics Package Power (W): 48.0\n==========================================================================================\n================================== End of ROCm SMI Log ===================================\n",
+  "ink2_32k_verify_abba": {
+    "fuse0_1": {
+      "pp8_tg0_d32768": {
+        "avg_ts": 104.567,
+        "avg_ns": 76557380
+      },
+      "pp0_tg16_d32768": {
+        "avg_ts": 32.394,
+        "avg_ns": 494649123
+      }
+    },
+    "fuse1_v1_1": {
+      "pp8_tg0_d32768": {
+        "avg_ts": 125.954,
+        "avg_ns": 63565601
+      },
+      "pp0_tg16_d32768": {
+        "avg_ts": 55.911,
+        "avg_ns": 288288989
+      }
+    },
+    "fuse1_v2_1": {
+      "pp8_tg0_d32768": {
+        "avg_ts": 99.292,
+        "avg_ns": 80596647
+      },
+      "pp0_tg16_d32768": {
+        "avg_ts": 21.583,
+        "avg_ns": 741698587
+      }
+    },
+    "fuse1_v2_2": {
+      "pp8_tg0_d32768": {
+        "avg_ts": 98.683,
+        "avg_ns": 81113133
+      },
+      "pp0_tg16_d32768": {
+        "avg_ts": 18.433,
+        "avg_ns": 871486424
+      }
+    },
+    "fuse1_v1_2": {
+      "pp8_tg0_d32768": {
+        "avg_ts": 130.141,
+        "avg_ns": 61538800
+      },
+      "pp0_tg16_d32768": {
+        "avg_ts": 56.803,
+        "avg_ns": 283109915
+      }
+    },
+    "fuse0_2": {
+      "pp8_tg0_d32768": {
+        "avg_ts": 95.63,
+        "avg_ns": 84197365
+      },
+      "pp0_tg16_d32768": {
+        "avg_ts": 31.707,
+        "avg_ns": 505424291
+      }
+    }
+  },
+  "ink2_16c_kld": {
+    "rc_base": 0,
+    "rc_cmp": 0,
+    "summary_lines": [
+      "90.0%   KLD:   0.177166",
+      "Median  KLD:   0.046179",
+      "10.0%   KLD:   0.002941",
+      "5.0%   KLD:   0.000793",
+      "1.0%   KLD:   0.000069",
+      "0.1%   KLD:   0.000011",
+      "Minimum KLD:   0.000001",
+      "Mean    \u0394p: -2.100 \u00b1 0.108 %",
+      "RMS \u0394p    :  7.201 \u00b1 0.218 %",
+      "Same top p: 87.525 \u00b1 0.517 %",
+      "====== EAR statistics ======",
+      "EAR full vocab   :  88.198206 \u00b1   0.147168 %",
+      "EAR top10 renorm :  90.405773 \u00b1   0.133839 %",
+      "EAR Pinsker floor:  80.050578 %",
+      "EAR Pinsker check: pass"
+    ]
+  },
+  "rn_scaling": {
+    "ink2_iq3s": {
+      "compact_off": {
+        "1": {
+          "avg_ts": 72.091,
+          "step_ms": 16.912,
+          "r_n": 1.0
+        },
+        "2": {
+          "avg_ts": 118.229,
+          "step_ms": 18.216,
+          "r_n": 1.0771
+        },
+        "4": {
+          "avg_ts": 182.599,
+          "step_ms": 23.171,
+          "r_n": 1.3701
+        },
+        "8": {
+          "avg_ts": 243.09,
+          "step_ms": 33.971,
+          "r_n": 2.0088
+        },
+        "16": {
+          "avg_ts": 315.97,
+          "step_ms": 51.478,
+          "r_n": 3.044
+        },
+        "32": {
+          "avg_ts": 357.333,
+          "step_ms": 90.495,
+          "r_n": 5.3511
+        }
+      },
+      "compact_on": {
+        "1": {
+          "avg_ts": 73.594,
+          "step_ms": 16.214,
+          "r_n": 1.0
+        },
+        "2": {
+          "avg_ts": 123.874,
+          "step_ms": 17.301,
+          "r_n": 1.067
+        },
+        "4": {
+          "avg_ts": 186.589,
+          "step_ms": 22.445,
+          "r_n": 1.3843
+        },
+        "8": {
+          "avg_ts": 246.322,
+          "step_ms": 33.307,
+          "r_n": 2.0542
+        },
+        "16": {
+          "avg_ts": 307.727,
+          "step_ms": 52.662,
+          "r_n": 3.2479
+        },
+        "32": {
+          "avg_ts": 382.549,
+          "step_ms": 84.158,
+          "r_n": 5.1904
+        }
+      }
+    },
+    "q35b_a3b_q8": {
+      "compact_off": {
+        "1": {
+          "avg_ts": 126.396,
+          "step_ms": 9.044,
+          "r_n": 1.0
+        },
+        "2": {
+          "avg_ts": 185.415,
+          "step_ms": 11.119,
+          "r_n": 1.2295
+        },
+        "4": {
+          "avg_ts": 300.228,
+          "step_ms": 13.568,
+          "r_n": 1.5002
+        },
+        "8": {
+          "avg_ts": 454.028,
+          "step_ms": 17.784,
+          "r_n": 1.9664
+        },
+        "16": {
+          "avg_ts": 674.811,
+          "step_ms": 23.847,
+          "r_n": 2.6369
+        },
+        "32": {
+          "avg_ts": 526.848,
+          "step_ms": 60.888,
+          "r_n": 6.7325
+        }
+      },
+      "compact_on": {
+        "1": {
+          "avg_ts": 123.548,
+          "step_ms": 9.502,
+          "r_n": 1.0
+        },
+        "2": {
+          "avg_ts": 184.635,
+          "step_ms": 11.155,
+          "r_n": 1.1739
+        },
+        "4": {
+          "avg_ts": 301.516,
+          "step_ms": 13.506,
+          "r_n": 1.4213
+        },
+        "8": {
+          "avg_ts": 455.247,
+          "step_ms": 17.739,
+          "r_n": 1.8668
+        },
+        "16": {
+          "avg_ts": 676.066,
+          "step_ms": 23.803,
+          "r_n": 2.505
+        },
+        "32": {
+          "avg_ts": 527.688,
+          "step_ms": 60.784,
+          "r_n": 6.3967
+        }
+      }
+    }
+  },
+  "rocm_smi_end": "\n\n============================ ROCm System Management Interface ============================\n====================================== Temperature =======================================\nGPU[0]\t\t: Temperature (Sensor edge) (C): 47.0\nGPU[0]\t\t: Temperature (Sensor junction) (C): 51.0\nGPU[0]\t\t: Temperature (Sensor memory) (C): 54.0\nGPU[0]\t\t: Temperature (Sensor HBM 0) (C): 49.0\nGPU[0]\t\t: Temperature (Sensor HBM 1) (C): 50.0\nGPU[0]\t\t: Temperature (Sensor HBM 2) (C): 49.0\nGPU[0]\t\t: Temperature (Sensor HBM 3) (C): 54.0\n==========================================================================================\n=============================== Current clock frequencies ================================\nGPU[0]\t\t: fclk clock level: 0: (400Mhz)\nGPU[0]\t\t: mclk clock level: 3: (1600Mhz)\nGPU[0]\t\t: sclk clock level: 1: (800Mhz)\nGPU[0]\t\t: socclk clock level: 3: (1090Mhz)\n==========================================================================================\n=================================== Power Consumption ====================================\nGPU[0]\t\t: Average Graphics Package Power (W): 64.0\n==========================================================================================\n================================== End of ROCm SMI Log ===================================\n",
+  "commit": "a8ae931778d89233f5b4583622188c74123bc0ae",
+  "short_commit": "a8ae93177",
+  "llama_version": 10896,
+  "kld_gate_post_ctrl_fix": {
+    "ink2_iq3s_16c_c512_ppl_unfused": 8.4094,
+    "ink2_iq3s_16c_c512_ppl_fused_before_fix": 8.9937,
+    "ink2_iq3s_16c_c512_ppl_fused_after_fix": 8.3952,
+    "rel_bias_isolated_16c_kld": {
+      "mean_kld": -0.0,
+      "median_kld": 0.0,
+      "same_top_p_pct": 100.0,
+      "ear_full_vocab_pct": 99.998592,
+      "gate_le_0_0005": "PASS"
+    },
+    "mmid_compact_fuse_16c_kld": {
+      "mean_kld": -0.0,
+      "median_kld": -0.0,
+      "same_top_p_pct": 100.0,
+      "gate_le_0_0005": "PASS"
+    },
+    "ctrl_apply_batched_fix_kld_reduction": {
+      "before_mean_kld": 0.079596,
+      "after_mean_kld": 0.001572,
+      "factor": 50.6
+    },
+    "inline_into_fattn_disposition": "STOP-ON-FUTILITY (k_ink2_rel_bias_fa_mask is 2.15% of 32K GPU time in INK2-32K-BASELINE-PROFILE-C27R5.json; chunked SET_ROWS V1 already achieves +27.9% 32K pp8 / -22.2% verify latency and +75.8% 32K tg16; REL_BIAS_V2=1 regressed 128.05->98.99 t/s and stays default OFF)"
+  }
+}

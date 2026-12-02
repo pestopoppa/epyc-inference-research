@@ -1,0 +1,30 @@
+{
+  "schema": "epyc.gpu_champion_build_manifest.v1",
+  "generated_at_utc": "2026-12-02T19:50:19Z",
+  "candidate_id": "C27-r15-GPU",
+  "parent_candidate_id": "C27-r14-GPU",
+  "parent_commit": "bcf9c778327ceaf329098b4c07c2a8ebc5fa21eb",
+  "commit": "a8ae931778d89233f5b4583622188c74123bc0ae",
+  "short_commit": "a8ae93177",
+  "llama_version": 10896,
+  "branch": "experimental/c27r6-s1-gpu-bw-20261201",
+  "store_path": "/mnt/raid0/llm/kernels/builds/gpu-20261202-a8ae93177-c27r15",
+  "sha256sums_file_count": 296,
+  "sha256sums_sha256": "14109d4a36484274cd9b1639b634eacf14fa4300fd58588b23e66e1c6620b816",
+  "resources_json_sha256": "6f22a2e1d6d031cb18f4f83854dbac46f913db692c0419045dfe51e3871503fd",
+  "resources_gate": "REGRESSION GATE [PASS]: matched=7233 (baseline=7233, candidate=7245, new=12, removed=0, violations=0, improvements=0)",
+  "elf_runpath_patched": 276,
+  "verify_ggml_linkage": "4/4 PASS",
+  "verify_llama_cpp": "PASS",
+  "frozen_production_v10_untouched": true,
+  "levers": [
+    "INK2-NVFP4-CDNA2-WPR-1: CDNA2 zero-barrier packed-tail M=1/M=2..8 WPR + G=4 expert-grouped compact WPR with fused per-expert x_scale for GGML_TYPE_NVFP4 (GGML_HIP_NVFP4_WPR=1 default ON; 12 new kernels, 0 spills, 0 baseline violations)",
+    "INK2-CTRL-APPLY-BATCHED-REDUCE-FIX: fixed pre-existing warp_reduce_sum<WAVE, true> -> <WAVE, false> bug in k_ink2_ctrl_apply_batched (restored 31/32 looped controller outputs for T>1; Ink2-IQ3_S PPL 8.9937->8.3952, Ink2-NVFP4 PPL 8.7457->8.1490, 50.6x KLD drop, +18.9% extra dspark_n8 gain)",
+    "INK2-INLINE-BIAS-COMPACT-1 CLOSED: verified chunked SET_ROWS V1 +27.9% 32K pp8 (-22.2% verify latency) / +75.8% 32K tg16, isolated 16c KLD -0.000000 (100.000% Same top p <= 0.0005), paired Ink2 & 35B-A3B r(n), and stop-on-futility on FA-inlining (2.15% share)"
+  ],
+  "receipts": [
+    "data/c26-campaign-20261130/INK2-NVFP4-CDNA2-WPR-1-MI210.json",
+    "data/c26-campaign-20261130/INK2-INLINE-BIAS-COMPACT-1-MI210.json",
+    "data/c26-campaign-20261130/S1-WAVE29-a8ae93177.patch"
+  ]
+}
