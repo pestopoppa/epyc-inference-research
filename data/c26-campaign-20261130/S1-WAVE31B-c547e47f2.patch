@@ -1,0 +1,161 @@
+From c547e47f28ec9ee481c9d4245e014361b13d73dd Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Wed, 2 Dec 2026 22:57:21 +0000
+Subject: [PATCH] ggml-hip,mmid: Wave 31B MMID-UB-CEIL-2 closure (default-ON
+ EXPERT_MMQ, guard compact_wpr n_experts<64 n>16)
+
+---
+ ggml/src/ggml-cuda/mmid-compact-plan.h  |  9 +++++++++
+ ggml/src/ggml-cuda/mmid-tile-dispatch.h | 18 +++++++++++++-----
+ tests/test-c27r6-champion-defaults.cpp  | 24 ++++++++++++++++--------
+ tests/test-ink2-v3-300tps.cpp           |  2 ++
+ tests/test-mmid-tile-dispatch.cpp       |  4 ++++
+ 5 files changed, 44 insertions(+), 13 deletions(-)
+
+diff --git a/ggml/src/ggml-cuda/mmid-compact-plan.h b/ggml/src/ggml-cuda/mmid-compact-plan.h
+index 9deab033a..53174c5b0 100644
+--- a/ggml/src/ggml-cuda/mmid-compact-plan.h
++++ b/ggml/src/ggml-cuda/mmid-compact-plan.h
+@@ -177,6 +177,12 @@ inline bool compact_wpr_fusion_node_eligible(
+     if (n_tokens < min_b || n_tokens > MMID_COMPACT_DEFAULT_MAX_BATCH) {
+         return false;
+     }
++    // Wave 31B (MMID-UB-CEIL-2): for moderate-expert MoEs (n_experts < 64, e.g. 32x4),
++    // n_tokens > 16 yields >=2-4 tokens/expert where MFMA MMQ_MMID beats scalar compact WPR
++    // (1.68x faster on 32x4 q4_0 n=32: 222 vs 373 us). High-expert MoEs (>=64: Ink2/A3B/DS41/Q38FN) unchanged.
++    if (n_experts < 64 && n_tokens > 16) {
++        return false;
++    }
+     const int64_t qk = ggml_blck_size(type);
+     if (qk <= 0 || ne00 <= 0 || (ne00 % qk) != 0) {
+         return false;
+@@ -202,6 +208,9 @@ inline bool compact_wpr_plan_applies(
+     if (n_tokens < min_b || n_tokens > MMID_COMPACT_DEFAULT_MAX_BATCH) {
+         return false;
+     }
++    if (n_experts < 64 && n_tokens > 16) {
++        return false;
++    }
+     const int64_t qk = ggml_blck_size(type);
+     if (qk <= 0 || ne00 <= 0 || (ne00 % qk) != 0) {
+         return false;
+diff --git a/ggml/src/ggml-cuda/mmid-tile-dispatch.h b/ggml/src/ggml-cuda/mmid-tile-dispatch.h
+index cbf77bdaa..21293885c 100644
+--- a/ggml/src/ggml-cuda/mmid-tile-dispatch.h
++++ b/ggml/src/ggml-cuda/mmid-tile-dispatch.h
+@@ -21,10 +21,11 @@
+ //    dynamically load-balance active tiles (1.29x-2.0x better balance), eliminates tmp_fixup
+ //    and fixup launch, and adds zero new kernels / zero spills.
+ //
+-// Env opt-in flags (default OFF per live MI210 WAVE6-MMID-UB-CEIL2-PERF-ABBA-MI210.json
+-// showing 0.281x-0.693x regressions on 32x4 n=512; =1 opts in for future 128x8-only gating):
+-// - GGML_HIP_MMID_EXPERT_MMQ=0 (default OFF; =1 opt-in)
+-// - GGML_HIP_MMID_TILED_SK=0   (default OFF; =1 opt-in)
++// Env flags (updated Wave 31B / MMID-UB-CEIL-2 closure):
++// - GGML_HIP_MMID_EXPERT_MMQ=1 (default ON; =0 reverts to CUBLAS_MMID; live MI210 proves
++//   EXPERT_MMQ=1 + TILED_SK=0 speeds up 32x4 q8_0 n=256 2.95x [1335->453 us] and n=512 2.22x
++//   [1911->861 us] vs C21, while Wave 6's regression was solely from TILED_SK=1).
++// - GGML_HIP_MMID_TILED_SK=0   (default OFF; =1 opt-in; empty-WG overhead regressed 32x4 n=512).
+ 
+ #include <cstdint>
+ #include <cstdlib>
+@@ -38,8 +39,15 @@ inline bool parse_bool_env_default_off(const char * e) {
+     return std::atoi(e) != 0;
+ }
+ 
++inline bool parse_bool_env_default_on(const char * e) {
++    if (e == nullptr || e[0] == '\0') {
++        return true;
++    }
++    return std::atoi(e) != 0;
++}
++
+ inline bool mmid_cdna2_expert_mmq_enabled() {
+-    static const bool on = parse_bool_env_default_off(std::getenv("GGML_HIP_MMID_EXPERT_MMQ"));
++    static const bool on = parse_bool_env_default_on(std::getenv("GGML_HIP_MMID_EXPERT_MMQ"));
+     return on;
+ }
+ 
+diff --git a/tests/test-c27r6-champion-defaults.cpp b/tests/test-c27r6-champion-defaults.cpp
+index 641ffc862..8eb112d28 100644
+--- a/tests/test-c27r6-champion-defaults.cpp
++++ b/tests/test-c27r6-champion-defaults.cpp
+@@ -247,12 +247,17 @@ static void test_must_stay_default_off_and_wave6() {
+     CHECK(ggml_c27r6_default_llama_dspark_batch_slots("1")     == 1, "LLAMA_DSPARK_BATCH_SLOTS=1 -> 1 (opt-in)");
+     CHECK(ggml_c27r6_default_llama_dspark_batch_slots("2")     == 2, "LLAMA_DSPARK_BATCH_SLOTS=2 -> 2 (opt-in)");
+ 
+-    // Wave 6 MMID defaults reverted to OFF (GGML_HIP_MMID_TILED_SK / GGML_HIP_MMID_EXPERT_MMQ)
+-    // per live MI210 WAVE6-MMID-UB-CEIL2-PERF-ABBA-MI210.json (0.281x-0.693x regression on 32x4 n=512)
+-    CHECK(!ggml_mmid_tile_dispatch_detail::parse_bool_env_default_off(nullptr), "Wave9 MMID_TILED_SK/EXPERT_MMQ unset -> OFF (0)");
+-    CHECK(!ggml_mmid_tile_dispatch_detail::parse_bool_env_default_off(""),      "Wave9 MMID_TILED_SK/EXPERT_MMQ empty -> OFF (0)");
+-    CHECK(!ggml_mmid_tile_dispatch_detail::parse_bool_env_default_off("0"),     "Wave9 MMID_TILED_SK/EXPERT_MMQ=0 -> OFF");
+-    CHECK( ggml_mmid_tile_dispatch_detail::parse_bool_env_default_off("1"),     "Wave9 MMID_TILED_SK/EXPERT_MMQ=1 -> opt-in ON");
++    // Wave 6 / Wave 31B MMID defaults:
++    // - GGML_HIP_MMID_TILED_SK stays OFF (empty-WG regression on 32x4 n=512)
++    // - GGML_HIP_MMID_EXPERT_MMQ promoted to default ON (2.95x on 32x4 q8_0 n=256, 2.22x on n=512 vs C21)
++    CHECK(!ggml_mmid_tile_dispatch_detail::parse_bool_env_default_off(nullptr), "MMID_TILED_SK unset -> OFF (0)");
++    CHECK(!ggml_mmid_tile_dispatch_detail::parse_bool_env_default_off(""),      "MMID_TILED_SK empty -> OFF (0)");
++    CHECK(!ggml_mmid_tile_dispatch_detail::parse_bool_env_default_off("0"),     "MMID_TILED_SK=0 -> OFF");
++    CHECK( ggml_mmid_tile_dispatch_detail::parse_bool_env_default_off("1"),     "MMID_TILED_SK=1 -> opt-in ON");
++    CHECK( ggml_mmid_tile_dispatch_detail::parse_bool_env_default_on(nullptr),  "MMID_EXPERT_MMQ unset -> ON (1)");
++    CHECK( ggml_mmid_tile_dispatch_detail::parse_bool_env_default_on(""),       "MMID_EXPERT_MMQ empty -> ON (1)");
++    CHECK(!ggml_mmid_tile_dispatch_detail::parse_bool_env_default_on("0"),      "MMID_EXPERT_MMQ=0 -> kill-switch OFF");
++    CHECK( ggml_mmid_tile_dispatch_detail::parse_bool_env_default_on("1"),      "MMID_EXPERT_MMQ=1 -> ON");
+ 
+     // Freshness marker non-empty
+     CHECK(std::strcmp(GGML_C27R6_WAVE8_CHAMPION_DEFAULTS_MARKER,
+@@ -300,11 +305,13 @@ static int run_child_live_check(const char * mode) {
+         CHECK(get_iqk_fa() == expect_on, "live ggml_backend_cpu_set_iqk_fa() restores state");
+     }
+ 
+-    // 3. Live LLAMA_LSA_CPU and Wave 6 MMID flags must stay default OFF in clean env
++    // 3. Live LLAMA_LSA_CPU and Wave 6/31B MMID flags in clean env
+     if (expect_on) {
+         CHECK(!llama_lsa_cpu::get_config().enabled, "live llama_lsa_cpu::get_config().enabled clean unset -> false");
+         CHECK(!ggml_mmid_tile_dispatch_detail::mmid_cdna2_tiled_sk_enabled(),   "live GGML_HIP_MMID_TILED_SK clean unset -> 0");
+-        CHECK(!ggml_mmid_tile_dispatch_detail::mmid_cdna2_expert_mmq_enabled(), "live GGML_HIP_MMID_EXPERT_MMQ clean unset -> 0");
++        CHECK( ggml_mmid_tile_dispatch_detail::mmid_cdna2_expert_mmq_enabled(), "live GGML_HIP_MMID_EXPERT_MMQ clean unset -> 1");
++    } else {
++        CHECK(!ggml_mmid_tile_dispatch_detail::mmid_cdna2_expert_mmq_enabled(), "live GGML_HIP_MMID_EXPERT_MMQ with =0 -> 0");
+     }
+ 
+     return g_failed == 0 ? 0 : 1;
+@@ -366,6 +373,7 @@ static bool spawn_self_child(const char * self_exe, const char * mode) {
+             setenv("GGML_CPU_IQ4NL_ZMM", "0", 1);
+             setenv("GGML_IQK_Q8_0_ZMM", "0", 1);
+             setenv("GGML_IQK_SLAB_WEIGHTED_ALL", "0", 1);
++            setenv("GGML_HIP_MMID_EXPERT_MMQ", "0", 1);
+             setenv("GGML_MOE_WSUM_FOLD", "0", 1);
+             setenv("GGML_IQK_FA", "0", 1);
+         }
+diff --git a/tests/test-ink2-v3-300tps.cpp b/tests/test-ink2-v3-300tps.cpp
+index ad53f6632..8ed6ef52e 100644
+--- a/tests/test-ink2-v3-300tps.cpp
++++ b/tests/test-ink2-v3-300tps.cpp
+@@ -1489,6 +1489,8 @@ static void test_mmid_compact_wpr_v3() {
+         CHECK(compact_wpr_plan_applies(t, ne00 + 1, 64, 24, 1) == false); // unaligned K
+         CHECK(compact_wpr_plan_applies(t, ne00, 512, 32, 1) == true);
+         CHECK(compact_wpr_plan_applies(t, ne00, 513, 32, 1) == false);    // >512 experts
++        CHECK(compact_wpr_plan_applies(t, ne00,  32, 16, 1) == true);     // 32 experts n<=16 stays WPR
++        CHECK(compact_wpr_plan_applies(t, ne00,  32, 32, 1) == false);    // 32 experts n>16 -> MFMA MMQ_MMID
+     }
+     for (ggml_type bad : { GGML_TYPE_F32, GGML_TYPE_F16, GGML_TYPE_Q8_0, GGML_TYPE_Q6_K, GGML_TYPE_IQ1_M }) {
+         CHECK(mmid_compact_wpr_type_supported(bad) == false);
+diff --git a/tests/test-mmid-tile-dispatch.cpp b/tests/test-mmid-tile-dispatch.cpp
+index 1a88a51b3..6acb1f982 100644
+--- a/tests/test-mmid-tile-dispatch.cpp
++++ b/tests/test-mmid-tile-dispatch.cpp
+@@ -34,6 +34,10 @@ static void test_env_parsing() {
+     CHECK(parse_bool_env_default_off("0") == false,     "env '0' is OFF");
+     CHECK(parse_bool_env_default_off("1") == true,      "env '1' is opt-in ON");
+     CHECK(parse_bool_env_default_off("2") == true,      "env '2' is opt-in ON");
++    CHECK(parse_bool_env_default_on(nullptr) == true,   "default_on nullptr -> ON (1)");
++    CHECK(parse_bool_env_default_on("") == true,        "default_on empty -> ON (1)");
++    CHECK(parse_bool_env_default_on("0") == false,      "default_on '0' -> kill-switch OFF");
++    CHECK(parse_bool_env_default_on("1") == true,       "default_on '1' -> ON");
+ }
+ 
+ static void test_expert_mmq_dispatch() {
+-- 
+2.56.0
+

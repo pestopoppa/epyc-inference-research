@@ -1,0 +1,28 @@
+{
+  "schema": "epyc.gpu_champion_manifest.v1",
+  "timestamp_utc": "2026-12-02T22:58:34.786847+00:00",
+  "champion_id": "C27-r18-GPU",
+  "commit": "c547e47f2",
+  "parent_champion": "C27-r17-GPU (66c620f8e)",
+  "version": "version: 10899",
+  "store_path": "/mnt/raid0/llm/kernels/builds/gpu-20261202-c547e47f2-c27r18",
+  "sha256sums_sha256": "2b9052c10901f19038fd9896e3dc6e710f1e2d55f1a38e37d66d418c6074f5a4",
+  "sha256sums_count": 304,
+  "hip_resource_gate": "PASS (7248/7248 matched, 0 violations, 0 spills)",
+  "linkage_gate": "4/4 PASS",
+  "unit_tests": [
+    "test-c27r6-champion-defaults",
+    "test-mmid-tile-dispatch",
+    "test-ink2-v3-300tps",
+    "test-ink2-mmid-compact-fusion (2059/2059)",
+    "test-p6-df2-single-sync (153/153)"
+  ],
+  "wave31b_highlights": {
+    "high_n_correctness": "8/8 PASS (q4_0 & q8_0 n=16384/16385/32768/65536, 0 aborts)",
+    "full_rocm0_mmid": "854/854 PASS",
+    "32x4_q8_0_n256_vs_c21": "3.0056x (1414.76 -> 470.71 us)",
+    "32x4_q8_0_n512_vs_c21": "2.2990x (1857.45 -> 807.94 us)",
+    "32x4_q4_0_n32_vs_c21": "1.0102x (222.78 -> 220.53 us)",
+    "4x2_q4_0_n4096_n16384_vs_c21": "0.9944x / 0.9938x"
+  }
+}
