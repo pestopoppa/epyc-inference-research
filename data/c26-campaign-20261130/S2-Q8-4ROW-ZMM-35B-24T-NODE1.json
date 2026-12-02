@@ -1,0 +1,367 @@
+{
+  "schema": "epyc.s2.cpu_bw_campaign.v1",
+  "subcommand": "q8-gemv-abba",
+  "timestamp_utc": "2026-12-02T00:32:57Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+  "git_sha": "unknown",
+  "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "threads": 24,
+  "numactl_args": "--cpunodebind=1 --membind=1",
+  "dry_run": false,
+  "depth": 0,
+  "tests": [
+    "tg64",
+    "pp512"
+  ],
+  "arms": [
+    {
+      "arm": "A_zmm0",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=1",
+        "--membind=1",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+        "-t",
+        "24",
+        "-o",
+        "json",
+        "-r",
+        "3",
+        "-p",
+        "512",
+        "-n",
+        "64"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_CPU_Q8_0_4ROW_ZMM": "0"
+      },
+      "wall_s": 19.87,
+      "rows": [
+        {
+          "test": "pp512",
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "tps": 216.835182
+        },
+        {
+          "test": "tg64",
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "tps": 20.479603
+        }
+      ]
+    },
+    {
+      "arm": "B_zmm1",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=1",
+        "--membind=1",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+        "-t",
+        "24",
+        "-o",
+        "json",
+        "-r",
+        "3",
+        "-p",
+        "512",
+        "-n",
+        "64"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_CPU_Q8_0_4ROW_ZMM": "1"
+      },
+      "wall_s": 20.153,
+      "rows": [
+        {
+          "test": "pp512",
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "tps": 218.828896
+        },
+        {
+          "test": "tg64",
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "tps": 21.483762
+        }
+      ]
+    },
+    {
+      "arm": "B_zmm1",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=1",
+        "--membind=1",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+        "-t",
+        "24",
+        "-o",
+        "json",
+        "-r",
+        "3",
+        "-p",
+        "512",
+        "-n",
+        "64"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_CPU_Q8_0_4ROW_ZMM": "1"
+      },
+      "wall_s": 19.967,
+      "rows": [
+        {
+          "test": "pp512",
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "tps": 219.124011
+        },
+        {
+          "test": "tg64",
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "tps": 21.810805
+        }
+      ]
+    },
+    {
+      "arm": "A_zmm0",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=1",
+        "--membind=1",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+        "-t",
+        "24",
+        "-o",
+        "json",
+        "-r",
+        "3",
+        "-p",
+        "512",
+        "-n",
+        "64"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_CPU_Q8_0_4ROW_ZMM": "0"
+      },
+      "wall_s": 19.761,
+      "rows": [
+        {
+          "test": "pp512",
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "tps": 218.576737
+        },
+        {
+          "test": "tg64",
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "tps": 22.545618
+        }
+      ]
+    }
+  ],
+  "parity_runs": [
+    {
+      "arm": "A_zmm0",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=1",
+        "--membind=1",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-completion",
+        "-m",
+        "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+        "-f",
+        "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-Q8-4ROW-ZMM-35B-24T-NODE1.prompt.txt",
+        "-n",
+        "64",
+        "-t",
+        "24",
+        "-c",
+        "320",
+        "--temp",
+        "0",
+        "--seed",
+        "42",
+        "-fa",
+        "on",
+        "--no-display-prompt",
+        "-no-cnv",
+        "--cpu-iqk-fa",
+        "on"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_CPU_Q8_0_4ROW_ZMM": "0"
+      },
+      "wall_s": 4.432,
+      "pp_tps": 74.02,
+      "tg_tps": 20.71,
+      "prompt_n": 12,
+      "gen_n": 46,
+      "load_ms": 1174.73,
+      "sha12": "c061485c7f22",
+      "engagement": []
+    },
+    {
+      "arm": "B_zmm1",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=1",
+        "--membind=1",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-completion",
+        "-m",
+        "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+        "-f",
+        "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-Q8-4ROW-ZMM-35B-24T-NODE1.prompt.txt",
+        "-n",
+        "64",
+        "-t",
+        "24",
+        "-c",
+        "320",
+        "--temp",
+        "0",
+        "--seed",
+        "42",
+        "-fa",
+        "on",
+        "--no-display-prompt",
+        "-no-cnv",
+        "--cpu-iqk-fa",
+        "on"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_CPU_Q8_0_4ROW_ZMM": "1"
+      },
+      "wall_s": 4.314,
+      "pp_tps": 81.29,
+      "tg_tps": 21.4,
+      "prompt_n": 12,
+      "gen_n": 46,
+      "load_ms": 1160.38,
+      "sha12": "c061485c7f22",
+      "engagement": []
+    },
+    {
+      "arm": "B_zmm1",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=1",
+        "--membind=1",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-completion",
+        "-m",
+        "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+        "-f",
+        "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-Q8-4ROW-ZMM-35B-24T-NODE1.prompt.txt",
+        "-n",
+        "64",
+        "-t",
+        "24",
+        "-c",
+        "320",
+        "--temp",
+        "0",
+        "--seed",
+        "42",
+        "-fa",
+        "on",
+        "--no-display-prompt",
+        "-no-cnv",
+        "--cpu-iqk-fa",
+        "on"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_CPU_Q8_0_4ROW_ZMM": "1"
+      },
+      "wall_s": 4.499,
+      "pp_tps": 80.98,
+      "tg_tps": 21.1,
+      "prompt_n": 12,
+      "gen_n": 46,
+      "load_ms": 1190.45,
+      "sha12": "c061485c7f22",
+      "engagement": []
+    },
+    {
+      "arm": "A_zmm0",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=1",
+        "--membind=1",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-completion",
+        "-m",
+        "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+        "-f",
+        "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-Q8-4ROW-ZMM-35B-24T-NODE1.prompt.txt",
+        "-n",
+        "64",
+        "-t",
+        "24",
+        "-c",
+        "320",
+        "--temp",
+        "0",
+        "--seed",
+        "42",
+        "-fa",
+        "on",
+        "--no-display-prompt",
+        "-no-cnv",
+        "--cpu-iqk-fa",
+        "on"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_CPU_Q8_0_4ROW_ZMM": "0"
+      },
+      "wall_s": 4.203,
+      "pp_tps": 78.28,
+      "tg_tps": 22.87,
+      "prompt_n": 12,
+      "gen_n": 46,
+      "load_ms": 1173.76,
+      "sha12": "c061485c7f22",
+      "engagement": []
+    }
+  ],
+  "summary": {
+    "tg64_speedup": 1.00626,
+    "pp512_speedup": 1.005836,
+    "bit_exact_AB": true
+  },
+  "verdict": "PASS"
+}

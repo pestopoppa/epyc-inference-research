@@ -1,0 +1,284 @@
+{
+  "schema": "epyc.s2.cpu_bw_campaign.v1",
+  "subcommand": "ds41-bw-sweep",
+  "timestamp_utc": "2026-12-02T01:05:49Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+  "git_sha": "unknown",
+  "model": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+  "threads": 48,
+  "numactl_args": "--cpunodebind=2,3 --interleave=2,3",
+  "dry_run": false,
+  "configs": [
+    "iqk_mxfp4",
+    "iqk_mxfp4_hcfuse",
+    "iqk_mxfp4_priv",
+    "iqk_mxfp4_all"
+  ],
+  "depth": 0,
+  "p_prompt": 512,
+  "n_gen": 64,
+  "reps": 1,
+  "runs": [
+    {
+      "config": "iqk_mxfp4",
+      "cmd": [
+        "/usr/bin/time",
+        "-f",
+        "MAXRSS_KB=%M",
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "1",
+        "-p",
+        "512",
+        "-n",
+        "64"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_IQK_MXFP4": "1"
+      },
+      "elapsed_s": 128.975,
+      "maxrss_kb": 490231924,
+      "pp_tps": 176.353338,
+      "tg_tps": 12.668266,
+      "rows": [
+        {
+          "test": "pp512",
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "tps": 176.353338
+        },
+        {
+          "test": "tg64",
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "tps": 12.668266
+        }
+      ]
+    },
+    {
+      "config": "iqk_mxfp4_hcfuse",
+      "cmd": [
+        "/usr/bin/time",
+        "-f",
+        "MAXRSS_KB=%M",
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "1",
+        "-p",
+        "512",
+        "-n",
+        "64"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_IQK_MXFP4": "1",
+        "GGML_CPU_HC_FUSE": "1"
+      },
+      "elapsed_s": 29.034,
+      "maxrss_kb": 490239376,
+      "pp_tps": 177.115039,
+      "tg_tps": 12.649547,
+      "rows": [
+        {
+          "test": "pp512",
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "tps": 177.115039
+        },
+        {
+          "test": "tg64",
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "tps": 12.649547
+        }
+      ]
+    },
+    {
+      "config": "iqk_mxfp4_priv",
+      "cmd": [
+        "/usr/bin/time",
+        "-f",
+        "MAXRSS_KB=%M",
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "1",
+        "-p",
+        "512",
+        "-n",
+        "64"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_IQK_MXFP4": "1",
+        "GGML_IQK_PRIV_MAX_ELEMS": "4096"
+      },
+      "elapsed_s": 28.491,
+      "maxrss_kb": 490242420,
+      "pp_tps": 177.244327,
+      "tg_tps": 12.66478,
+      "rows": [
+        {
+          "test": "pp512",
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "tps": 177.244327
+        },
+        {
+          "test": "tg64",
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "tps": 12.66478
+        }
+      ]
+    },
+    {
+      "config": "iqk_mxfp4_all",
+      "cmd": [
+        "/usr/bin/time",
+        "-f",
+        "MAXRSS_KB=%M",
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "1",
+        "-p",
+        "512",
+        "-n",
+        "64"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_IQK_MXFP4": "1",
+        "GGML_CPU_HC_FUSE": "1",
+        "GGML_IQK_PRIV_MAX_ELEMS": "4096"
+      },
+      "elapsed_s": 29.409,
+      "maxrss_kb": 490234408,
+      "pp_tps": 189.329719,
+      "tg_tps": 12.378165,
+      "rows": [
+        {
+          "test": "pp512",
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "tps": 189.329719
+        },
+        {
+          "test": "tg64",
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "tps": 12.378165
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "per_config": {
+      "iqk_mxfp4": {
+        "pp_tps": 176.353338,
+        "tg_tps": 12.668266,
+        "elapsed_s": 128.975,
+        "maxrss_kb": 490231924.0
+      },
+      "iqk_mxfp4_hcfuse": {
+        "pp_tps": 177.115039,
+        "tg_tps": 12.649547,
+        "elapsed_s": 29.034,
+        "maxrss_kb": 490239376.0
+      },
+      "iqk_mxfp4_priv": {
+        "pp_tps": 177.244327,
+        "tg_tps": 12.66478,
+        "elapsed_s": 28.491,
+        "maxrss_kb": 490242420.0
+      },
+      "iqk_mxfp4_all": {
+        "pp_tps": 189.329719,
+        "tg_tps": 12.378165,
+        "elapsed_s": 29.409,
+        "maxrss_kb": 490234408.0
+      }
+    },
+    "baseline": "iqk_mxfp4",
+    "ratios_vs_first": {
+      "iqk_mxfp4": {
+        "pp_tps_ratio": 1.0,
+        "tg_tps_ratio": 1.0,
+        "elapsed_s_ratio": 1.0,
+        "maxrss_kb_ratio": 1.0
+      },
+      "iqk_mxfp4_hcfuse": {
+        "pp_tps_ratio": 1.004319,
+        "tg_tps_ratio": 0.998522,
+        "elapsed_s_ratio": 0.225113,
+        "maxrss_kb_ratio": 1.000015
+      },
+      "iqk_mxfp4_priv": {
+        "pp_tps_ratio": 1.005052,
+        "tg_tps_ratio": 0.999725,
+        "elapsed_s_ratio": 0.220903,
+        "maxrss_kb_ratio": 1.000021
+      },
+      "iqk_mxfp4_all": {
+        "pp_tps_ratio": 1.073582,
+        "tg_tps_ratio": 0.9771,
+        "elapsed_s_ratio": 0.228021,
+        "maxrss_kb_ratio": 1.000005
+      }
+    }
+  },
+  "verdict": "PASS"
+}

@@ -1,0 +1,490 @@
+{
+  "schema": "epyc.s2.cpu_bw_campaign.v1",
+  "subcommand": "q38fn-depth-topk-abba",
+  "timestamp_utc": "2026-12-02T00:42:28Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+  "git_sha": "unknown",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "threads": 48,
+  "numactl_args": "--cpunodebind=2,3 --interleave=2,3",
+  "dry_run": false,
+  "depth": 32768,
+  "kv_type": "f16",
+  "n_predict": 32,
+  "reps": 1,
+  "order": [
+    "A_base",
+    "B_topk",
+    "C_topk_select",
+    "C_topk_select",
+    "B_topk",
+    "A_base"
+  ],
+  "arms": [
+    {
+      "arm": "A_base",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "1",
+        "-p",
+        "0",
+        "-n",
+        "32",
+        "-d",
+        "32768",
+        "-fa",
+        "1",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_CPU_FA_SPARSE_TOPK": "0",
+        "GGML_CPU_TOPK_SELECT": "0"
+      },
+      "wall_s": 172.532,
+      "rows": [
+        {
+          "test": "tg32",
+          "n_prompt": 0,
+          "n_gen": 32,
+          "n_depth": 32768,
+          "tps": 9.880861
+        }
+      ],
+      "tg_tps": 9.880861
+    },
+    {
+      "arm": "B_topk",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "1",
+        "-p",
+        "0",
+        "-n",
+        "32",
+        "-d",
+        "32768",
+        "-fa",
+        "1",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_CPU_FA_SPARSE_TOPK": "1",
+        "GGML_CPU_TOPK_SELECT": "0"
+      },
+      "wall_s": 173.315,
+      "rows": [
+        {
+          "test": "tg32",
+          "n_prompt": 0,
+          "n_gen": 32,
+          "n_depth": 32768,
+          "tps": 10.438877
+        }
+      ],
+      "tg_tps": 10.438877
+    },
+    {
+      "arm": "C_topk_select",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "1",
+        "-p",
+        "0",
+        "-n",
+        "32",
+        "-d",
+        "32768",
+        "-fa",
+        "1",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_CPU_FA_SPARSE_TOPK": "1",
+        "GGML_CPU_TOPK_SELECT": "1"
+      },
+      "wall_s": 167.614,
+      "rows": [
+        {
+          "test": "tg32",
+          "n_prompt": 0,
+          "n_gen": 32,
+          "n_depth": 32768,
+          "tps": 11.085502
+        }
+      ],
+      "tg_tps": 11.085502
+    },
+    {
+      "arm": "C_topk_select",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "1",
+        "-p",
+        "0",
+        "-n",
+        "32",
+        "-d",
+        "32768",
+        "-fa",
+        "1",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_CPU_FA_SPARSE_TOPK": "1",
+        "GGML_CPU_TOPK_SELECT": "1"
+      },
+      "wall_s": 165.256,
+      "rows": [
+        {
+          "test": "tg32",
+          "n_prompt": 0,
+          "n_gen": 32,
+          "n_depth": 32768,
+          "tps": 11.641454
+        }
+      ],
+      "tg_tps": 11.641454
+    },
+    {
+      "arm": "B_topk",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "1",
+        "-p",
+        "0",
+        "-n",
+        "32",
+        "-d",
+        "32768",
+        "-fa",
+        "1",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_CPU_FA_SPARSE_TOPK": "1",
+        "GGML_CPU_TOPK_SELECT": "0"
+      },
+      "wall_s": 157.538,
+      "rows": [
+        {
+          "test": "tg32",
+          "n_prompt": 0,
+          "n_gen": 32,
+          "n_depth": 32768,
+          "tps": 11.276319
+        }
+      ],
+      "tg_tps": 11.276319
+    },
+    {
+      "arm": "A_base",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "1",
+        "-p",
+        "0",
+        "-n",
+        "32",
+        "-d",
+        "32768",
+        "-fa",
+        "1",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_CPU_FA_SPARSE_TOPK": "0",
+        "GGML_CPU_TOPK_SELECT": "0"
+      },
+      "wall_s": 146.992,
+      "rows": [
+        {
+          "test": "tg32",
+          "n_prompt": 0,
+          "n_gen": 32,
+          "n_depth": 32768,
+          "tps": 11.129449
+        }
+      ],
+      "tg_tps": 11.129449
+    }
+  ],
+  "parity_runs": [
+    {
+      "arm": "A_base",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-completion",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-f",
+        "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-Q38FN-SPARSE-TOPK-D32K-48T-NODES23.prompt.txt",
+        "-n",
+        "32",
+        "-t",
+        "48",
+        "-c",
+        "33056",
+        "--temp",
+        "0",
+        "--seed",
+        "42",
+        "-fa",
+        "on",
+        "--no-display-prompt",
+        "-no-cnv",
+        "--cpu-iqk-fa",
+        "on",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16",
+        "--ignore-eos"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_CPU_FA_SPARSE_TOPK": "0",
+        "GGML_CPU_TOPK_SELECT": "0"
+      },
+      "wall_s": 128.156,
+      "pp_tps": 245.02,
+      "tg_tps": 11.75,
+      "prompt_n": 29444,
+      "gen_n": 31,
+      "load_ms": 3317.55,
+      "sha12": "4b3ce3c8a220",
+      "engagement": []
+    },
+    {
+      "arm": "B_topk",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-completion",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-f",
+        "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-Q38FN-SPARSE-TOPK-D32K-48T-NODES23.prompt.txt",
+        "-n",
+        "32",
+        "-t",
+        "48",
+        "-c",
+        "33056",
+        "--temp",
+        "0",
+        "--seed",
+        "42",
+        "-fa",
+        "on",
+        "--no-display-prompt",
+        "-no-cnv",
+        "--cpu-iqk-fa",
+        "on",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16",
+        "--ignore-eos"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_CPU_FA_SPARSE_TOPK": "1",
+        "GGML_CPU_TOPK_SELECT": "0"
+      },
+      "wall_s": 130.052,
+      "pp_tps": 241.34,
+      "tg_tps": 11.19,
+      "prompt_n": 29444,
+      "gen_n": 31,
+      "load_ms": 3294.14,
+      "sha12": "84368872c8af",
+      "engagement": [
+        "[GGML_CPU_FA_SPARSE_TOPK] engaged (n_top_k=2051 / n_kv=29696, nr=24, groups=2 x GH<=12, splits=24, sort=1, k_type=1, v_type=1)"
+      ]
+    },
+    {
+      "arm": "C_topk_select",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-completion",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-f",
+        "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-Q38FN-SPARSE-TOPK-D32K-48T-NODES23.prompt.txt",
+        "-n",
+        "32",
+        "-t",
+        "48",
+        "-c",
+        "33056",
+        "--temp",
+        "0",
+        "--seed",
+        "42",
+        "-fa",
+        "on",
+        "--no-display-prompt",
+        "-no-cnv",
+        "--cpu-iqk-fa",
+        "on",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16",
+        "--ignore-eos"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_CPU_FA_SPARSE_TOPK": "1",
+        "GGML_CPU_TOPK_SELECT": "1"
+      },
+      "wall_s": 142.222,
+      "pp_tps": 219.98,
+      "tg_tps": 11.57,
+      "prompt_n": 29444,
+      "gen_n": 31,
+      "load_ms": 3371.59,
+      "sha12": "84368872c8af",
+      "engagement": [
+        "[GGML_CPU_FA_SPARSE_TOPK] engaged (n_top_k=2051 / n_kv=29696, nr=24, groups=2 x GH<=12, splits=24, sort=1, k_type=1, v_type=1)"
+      ]
+    }
+  ],
+  "summary": {
+    "arm_stats_tg": {
+      "A_base": {
+        "mean": 10.505154999999998,
+        "stdev": 0.8828850417081489,
+        "n": 2
+      },
+      "B_topk": {
+        "mean": 10.857598,
+        "stdev": 0.5921609170504255,
+        "n": 2
+      },
+      "C_topk_select": {
+        "mean": 11.363478,
+        "stdev": 0.39311742921422316,
+        "n": 2
+      }
+    },
+    "B_vs_A_tg_ratio": 1.03355,
+    "C_vs_A_tg_ratio": 1.081705,
+    "C_vs_B_tg_ratio": 1.046592,
+    "parity_sha12": {
+      "A_base": "4b3ce3c8a220",
+      "B_topk": "84368872c8af",
+      "C_topk_select": "84368872c8af"
+    },
+    "parity_ok": false
+  },
+  "verdict": "FAIL_DRIFT"
+}
