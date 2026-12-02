@@ -1,0 +1,18 @@
+{
+  "champion": "C27-r9-GPU",
+  "store": "/mnt/raid0/llm/kernels/builds/gpu-20261202-273ee24c3-c27r9",
+  "branch": "experimental/c27r6-s1-gpu-bw-20261201",
+  "source_sha": "273ee24c390436772cb879e5eae88f2603b9271d",
+  "short_sha": "273ee24c3",
+  "llama_version": 10890,
+  "parent_champion": "C27-r8-GPU (d3c836d57)",
+  "generated_utc": "2026-12-02T10:10:07Z",
+  "resources_sha256": "f55ae88299d25aeb572a22f1f8febe357710dfcea714cbf8e22e7de6019e14af",
+  "sha256sums_sha256": "ff9f5d610e8d29a335568814079d15d5b0cd74d1852f09769b66d42516c7f5c9",
+  "hip_kernels_matched": 6916,
+  "hip_kernels_new": 5,
+  "hip_violations": 0,
+  "hip_new_spills": 0,
+  "rocm0_tbo_passed": "10/10",
+  "linkage_verified": true
+}
