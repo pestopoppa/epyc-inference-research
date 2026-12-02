@@ -1,0 +1,163 @@
+{
+  "timestamp_utc": "2026-12-02T15:42:07Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "slot": "fullbox-96t",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "baseline_store": "/mnt/raid0/llm/kernels/builds/cpu-20261201-339922d77-c27r6/bin",
+  "candidate_store": "/mnt/raid0/llm/kernels/builds/cpu-20261202-f30cf5e00-c27r7-cpu/bin",
+  "d0_visits": [
+    {
+      "arm": "c27r6_339922d77",
+      "depth": 0,
+      "wall_s": 34.11,
+      "pp512": 398.778,
+      "pp512_samples": [
+        412.525,
+        385.031
+      ],
+      "pp2048": 411.628,
+      "pp2048_samples": [
+        407.399,
+        415.857
+      ],
+      "tg64": 27.688,
+      "tg64_samples": [
+        27.229,
+        28.148
+      ]
+    },
+    {
+      "arm": "w18_f30cf5e00",
+      "depth": 0,
+      "wall_s": 30.21,
+      "pp512": 502.143,
+      "pp512_samples": [
+        489.985,
+        514.3
+      ],
+      "pp2048": 509.604,
+      "pp2048_samples": [
+        501.724,
+        517.484
+      ],
+      "tg64": 29.081,
+      "tg64_samples": [
+        29.073,
+        29.089
+      ]
+    },
+    {
+      "arm": "w18_f30cf5e00",
+      "depth": 0,
+      "wall_s": 30.28,
+      "pp512": 525.365,
+      "pp512_samples": [
+        535.133,
+        515.598
+      ],
+      "pp2048": 513.329,
+      "pp2048_samples": [
+        507.624,
+        519.034
+      ],
+      "tg64": 28.254,
+      "tg64_samples": [
+        28.448,
+        28.061
+      ]
+    },
+    {
+      "arm": "c27r6_339922d77",
+      "depth": 0,
+      "wall_s": 34.22,
+      "pp512": 411.756,
+      "pp512_samples": [
+        413.505,
+        410.007
+      ],
+      "pp2048": 405.571,
+      "pp2048_samples": [
+        396.653,
+        414.489
+      ],
+      "tg64": 27.636,
+      "tg64_samples": [
+        27.336,
+        27.937
+      ]
+    }
+  ],
+  "d64k_visits": [
+    {
+      "arm": "c27r6_339922d77",
+      "depth": 65536,
+      "wall_s": 302.33,
+      "tg32": 14.117,
+      "tg32_samples": [
+        13.891,
+        14.343
+      ]
+    },
+    {
+      "arm": "w18_f30cf5e00_bare",
+      "depth": 65536,
+      "wall_s": 240.34,
+      "tg32": 27.439,
+      "tg32_samples": [
+        26.145,
+        28.732
+      ]
+    },
+    {
+      "arm": "w18_f30cf5e00_idxk",
+      "depth": 65536,
+      "wall_s": 242.63,
+      "tg32": 28.196,
+      "tg32_samples": [
+        27.288,
+        29.104
+      ]
+    },
+    {
+      "arm": "w18_f30cf5e00_idxk",
+      "depth": 65536,
+      "wall_s": 243.98,
+      "tg32": 28.177,
+      "tg32_samples": [
+        28.28,
+        28.073
+      ]
+    },
+    {
+      "arm": "w18_f30cf5e00_bare",
+      "depth": 65536,
+      "wall_s": 242.64,
+      "tg32": 28.751,
+      "tg32_samples": [
+        28.843,
+        28.659
+      ]
+    },
+    {
+      "arm": "c27r6_339922d77",
+      "depth": 65536,
+      "wall_s": 294.27,
+      "tg32": 13.826,
+      "tg32_samples": [
+        14.049,
+        13.603
+      ]
+    }
+  ],
+  "summary": {
+    "d0_pp512_c27r6": 405.267,
+    "d0_pp512_w18": 513.754,
+    "d0_pp2048_c27r6": 408.6,
+    "d0_pp2048_w18": 511.466,
+    "d0_tg64_c27r6": 27.662,
+    "d0_tg64_w18": 28.668,
+    "d64k_tg32_c27r6": 13.972,
+    "d64k_tg32_w18_bare": 28.095,
+    "d64k_tg32_w18_idxk": 28.187
+  }
+}
