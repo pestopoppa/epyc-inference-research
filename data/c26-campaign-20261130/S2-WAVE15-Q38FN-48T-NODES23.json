@@ -1,0 +1,184 @@
+{
+  "campaign": "E22-cpu-membw-ddr5-5600-20261129",
+  "session": "S2-antigravity-cpu-bw",
+  "timestamp": "2026-12-02T13:22:46Z",
+  "w14_store": "/mnt/raid0/llm/kernels/builds/cpu-20261202-1818711cf-c27r7-cpu/bin",
+  "w15_build": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+  "slot": "nodes23-48t",
+  "d0_abba": {
+    "summary": {
+      "A_w14_bare": {
+        "pp512": 456.808,
+        "pp512_peak": 460.866,
+        "tg64": 25.959,
+        "tg64_peak": 26.338,
+        "pp_vs_w14_pct": 0.0,
+        "tg_vs_w14_pct": 0.0
+      },
+      "B_w15_bare": {
+        "pp512": 455.074,
+        "pp512_peak": 456.454,
+        "tg64": 26.462,
+        "tg64_peak": 26.544,
+        "pp_vs_w14_pct": -0.38,
+        "tg_vs_w14_pct": 1.94
+      }
+    },
+    "visits": [
+      {
+        "arm": "A_w14_bare",
+        "pp512": 460.866,
+        "tg64": 25.581,
+        "wall_s": 26.92,
+        "visit": 0
+      },
+      {
+        "arm": "B_w15_bare",
+        "pp512": 456.454,
+        "tg64": 26.544,
+        "wall_s": 19.16,
+        "visit": 1
+      },
+      {
+        "arm": "B_w15_bare",
+        "pp512": 453.694,
+        "tg64": 26.381,
+        "wall_s": 19.56,
+        "visit": 2
+      },
+      {
+        "arm": "A_w14_bare",
+        "pp512": 452.749,
+        "tg64": 26.338,
+        "wall_s": 19.25,
+        "visit": 3
+      }
+    ]
+  },
+  "greedy_parity": {
+    "A_c27r6_bare": {
+      "sha12": "4dd37125fae0",
+      "len": 312
+    },
+    "B_w14_bare": {
+      "sha12": "5a0d94e92357",
+      "len": 339
+    },
+    "C_w15_bare": {
+      "sha12": "5a0d94e92357",
+      "len": 339
+    },
+    "bit_exact_all": false
+  },
+  "mtp_d5_abba": {
+    "summary": {
+      "A_w14_bare": {
+        "pp_ts": 349.574,
+        "tg_ts": 34.094,
+        "tg_peak": 34.32,
+        "shas": [
+          "6dd3b1e356bb",
+          "6dd3b1e356bb"
+        ],
+        "pp_vs_w14_pct": 0.0,
+        "tg_vs_w14_pct": 0.0
+      },
+      "B_w15_bare": {
+        "pp_ts": 346.406,
+        "tg_ts": 36.707,
+        "tg_peak": 37.899,
+        "shas": [
+          "e48244e1aa02",
+          "e48244e1aa02"
+        ],
+        "pp_vs_w14_pct": -0.91,
+        "tg_vs_w14_pct": 7.66
+      },
+      "C_w15_no_iq34mt": {
+        "pp_ts": 343.706,
+        "tg_ts": 33.684,
+        "tg_peak": 33.759,
+        "shas": [
+          "6dd3b1e356bb",
+          "6dd3b1e356bb"
+        ],
+        "pp_vs_w14_pct": -1.68,
+        "tg_vs_w14_pct": -1.2
+      }
+    },
+    "visits": [
+      {
+        "arm": "A_w14_bare",
+        "pn": 21610,
+        "gn": 128,
+        "pp_ts": 346.888,
+        "tg_ts": 34.32,
+        "draft_n": 161,
+        "draft_acc": 94,
+        "sha12": "6dd3b1e356bb",
+        "wall_s": 66.04,
+        "visit": 0
+      },
+      {
+        "arm": "B_w15_bare",
+        "pn": 21610,
+        "gn": 128,
+        "pp_ts": 346.909,
+        "tg_ts": 37.899,
+        "draft_n": 150,
+        "draft_acc": 96,
+        "sha12": "e48244e1aa02",
+        "wall_s": 65.68,
+        "visit": 1
+      },
+      {
+        "arm": "C_w15_no_iq34mt",
+        "pn": 21610,
+        "gn": 128,
+        "pp_ts": 344.441,
+        "tg_ts": 33.609,
+        "draft_n": 161,
+        "draft_acc": 94,
+        "sha12": "6dd3b1e356bb",
+        "wall_s": 66.56,
+        "visit": 2
+      },
+      {
+        "arm": "C_w15_no_iq34mt",
+        "pn": 21610,
+        "gn": 128,
+        "pp_ts": 342.971,
+        "tg_ts": 33.759,
+        "draft_n": 161,
+        "draft_acc": 94,
+        "sha12": "6dd3b1e356bb",
+        "wall_s": 66.81,
+        "visit": 3
+      },
+      {
+        "arm": "B_w15_bare",
+        "pn": 21610,
+        "gn": 128,
+        "pp_ts": 345.904,
+        "tg_ts": 35.514,
+        "draft_n": 150,
+        "draft_acc": 96,
+        "sha12": "e48244e1aa02",
+        "wall_s": 66.09,
+        "visit": 4
+      },
+      {
+        "arm": "A_w14_bare",
+        "pn": 21610,
+        "gn": 128,
+        "pp_ts": 352.26,
+        "tg_ts": 33.869,
+        "draft_n": 161,
+        "draft_acc": 94,
+        "sha12": "6dd3b1e356bb",
+        "wall_s": 65.14,
+        "visit": 5
+      }
+    ]
+  }
+}
