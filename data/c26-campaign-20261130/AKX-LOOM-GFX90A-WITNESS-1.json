@@ -1,0 +1,129 @@
+{
+  "schema": "epyc.akx_loom_gfx90a_witness_1.v1",
+  "task_id": "AKX-LOOM-GFX90A-WITNESS-1",
+  "host_glibc": "Ubuntu GLIBC 2.39-0ubuntu8.9",
+  "python_venv": "Python 3.12.15 (isolated /mnt/raid0/llm/tmp/loom-venv-312)",
+  "hrx_loom_version": "0.3.0",
+  "gpu_serving_claims_or_execution": "ZERO (offline compile & driver enumeration only)",
+  "hal_drivers": [
+    "xdna",
+    "rdna",
+    "cdna",
+    "amdgpu",
+    "task",
+    "vulkan"
+  ],
+  "discovered_devices": {
+    "task": "task://",
+    "cdna": "cdna://GPU-c6cb1cf088bd97ec",
+    "amdgpu": "amdgpu://GPU-c6cb1cf088bd97ec"
+  },
+  "x86_znver5_probe": {
+    "target": "x86:znver5",
+    "schedule_model_key": "x86.znver5",
+    "supported_avx512_features": [
+      "avx512vnni",
+      "avx512vl",
+      "avx512bf16",
+      "avx512fp16",
+      "avx512vbmi"
+    ],
+    "compile_status": "OK (0)",
+    "witness_kernel": "znver5_vec16_reduce (vector.reduce<addf> vector<16xf32>)",
+    "zmm_instructions_observed": [],
+    "ymm_instructions_observed": [],
+    "subgroup_reduce_on_cpu_note": "x86:znver5 cleanly rejects GPU kernel.subgroup.reduce via TARGET/032 and accepts vector.reduce<addf>."
+  },
+  "amdgpu_gfx90a_witness": {
+    "target": "amdgpu:gfx90a",
+    "format": "amdgpu-hsaco",
+    "loom_target_maturity": {
+      "correctness": "Focused",
+      "performance": "Baseline"
+    },
+    "wave64_reduce_witness": {
+      "strategy": "amdgpu.subgroup_reduce.strategy.dpp_row_bpermute.all_lanes.row_local_crossbar",
+      "instructions": 27,
+      "code_bytes": 144,
+      "vgpr": 3,
+      "vgpr_rounded": 8,
+      "sgpr": 8,
+      "sgpr_rounded": 16,
+      "agpr": 0,
+      "lds_bytes": 0,
+      "spills": 0,
+      "hazard_gaps": 0,
+      "modeled_residency": "8/8 subgroups/SIMD (hardware wave ceiling)",
+      "waitcnt_actions": {
+        "total": 5,
+        "smem": 1,
+        "vmem_load": 1,
+        "lds_bpermute": 2,
+        "vmem_store_exit": 1
+      },
+      "dpp_instructions": [
+        "v_add_f32_dpp quad_perm:[1,0,3,2] (xor 1)",
+        "v_add_f32_dpp quad_perm:[2,3,0,1] (xor 2)",
+        "v_add_f32_dpp row_half_mirror (xor 4)",
+        "v_add_f32_dpp row_mirror (xor 8)"
+      ],
+      "cross_row_instructions": [
+        "ds_bpermute_b32 (xor 16)",
+        "ds_bpermute_b32 (xor 32)"
+      ],
+      "ds_swizzle_count": 0,
+      "isa_disassembly": [
+        "/mnt/raid0/llm/tmp/loom-witness-20261202/wave64_reduce_gfx90a.hsaco:\tfile format elf64-amdgpu",
+        "",
+        "Disassembly of section .text:",
+        "",
+        "0000000000001000 <wave64_reduce>:",
+        "\ts_load_dwordx4 s[4:7], s[0:1], 0x0                         // 000000001000: C00A0100 00000000",
+        "\tv_lshlrev_b32_e32 v1, 2, v0                                // 000000001008: 24020082",
+        "\ts_waitcnt lgkmcnt(0)                                       // 00000000100C: BF8CC07F",
+        "\tglobal_load_dword v1, v1, s[4:5]                           // 000000001010: DC508000 01040001",
+        "\ts_waitcnt vmcnt(0)                                         // 000000001018: BF8C0F70",
+        "\ts_nop 0                                                    // 00000000101C: BF800000",
+        "\tv_add_f32_dpp v1, v1, v1 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:1// 000000001020: 020202FA FF08B101",
+        "\ts_nop 1                                                    // 000000001028: BF800001",
+        "\tv_add_f32_dpp v1, v1, v1 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:1// 00000000102C: 020202FA FF084E01",
+        "\ts_nop 1                                                    // 000000001034: BF800001",
+        "\tv_add_f32_dpp v1, v1, v1 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:1// 000000001038: 020202FA FF094101",
+        "\ts_nop 1                                                    // 000000001040: BF800001",
+        "\tv_add_f32_dpp v1, v1, v1 row_mirror row_mask:0xf bank_mask:0xf bound_ctrl:1// 000000001044: 020202FA FF094001",
+        "\tv_xor_b32_e32 v2, 16, v0                                   // 00000000104C: 2A040090",
+        "\tv_lshlrev_b32_e32 v2, 2, v2                                // 000000001050: 24040482",
+        "\tds_bpermute_b32 v2, v2, v1                                 // 000000001054: D87E0000 02000102",
+        "\tv_xor_b32_e32 v0, 32, v0                                   // 00000000105C: 2A0000A0",
+        "\tv_lshlrev_b32_e32 v0, 2, v0                                // 000000001060: 24000082",
+        "\ts_waitcnt lgkmcnt(0)                                       // 000000001064: BF8CC07F",
+        "\tv_add_f32_e32 v1, v1, v2                                   // 000000001068: 02020501",
+        "\tds_bpermute_b32 v0, v0, v1                                 // 00000000106C: D87E0000 00000100",
+        "\tv_mov_b32_e32 v2, 0                                        // 000000001074: 7E040280",
+        "\ts_waitcnt lgkmcnt(0)                                       // 000000001078: BF8CC07F",
+        "\tv_add_f32_e32 v0, v1, v0                                   // 00000000107C: 02000101",
+        "\tglobal_store_dword v2, v0, s[6:7]                          // 000000001080: DC708000 00060002",
+        "\ts_waitcnt vmcnt(0)                                         // 000000001088: BF8C0F70",
+        "\ts_endpgm                                                   // 00000000108C: BF810000"
+      ]
+    },
+    "cdna2_bf16_mfma_contracts_in_sdk": [
+      "amdgpu.mfma.v_mfma_f32_16x16x16_bf16",
+      "amdgpu.mfma.v_mfma_f32_16x16x2bf16",
+      "amdgpu.mfma.v_mfma_f32_16x16x4_4b_bf16",
+      "amdgpu.mfma.v_mfma_f32_16x16x8bf16",
+      "amdgpu.mfma.v_mfma_f32_32x32x16_bf16",
+      "amdgpu.mfma.v_mfma_f32_32x32x2bf16",
+      "amdgpu.mfma.v_mfma_f32_32x32x8_bf16",
+      "amdgpu.mfma.v_mfma_f32_4x4x2bf16",
+      "amdgpu.mfma.v_mfma_f32_4x4x4_16b_bf16"
+    ],
+    "cdna2_matrix_feature_profiles": [
+      "mfma_gfx908",
+      "mfma_gfx908_gfx90a",
+      "mfma_gfx90a_bf16_1k",
+      "mfma_gfx90a_f64"
+    ],
+    "comparison_vs_akx_wave64_reduce_codegen": "Loom emits a zero-LDS 27-instruction (144 B, 3 VGPR, 8/8 w/s, 0 spills) gfx90a wave64 reduction using 4 inline v_add_f32_dpp + 2 ds_bpermute_b32 (pipelining v_xor/v_lshl ahead of s_waitcnt lgkmcnt(0)), matching our hand-tuned HIP DPP+bpermute ceiling without LDS bank conflicts. Useful as an offline ISA oracle / codegen reference alongside HIP/TileLang, while keeping gfx90a Focused/Baseline maturity out of production serving."
+  }
+}
