@@ -1,0 +1,1148 @@
+From 66c620f8ea2f3f912ccc16a316a5d6ac0ffd93bc Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Wed, 2 Dec 2026 21:30:25 +0000
+Subject: [PATCH] speculative,dflash: GPU f_rnn ring for Ink2 DSpark, auto
+ DSpark41 dev_inject, SWA ring_cap assert, and O(K) SpecFit
+ (DF2-SINGLE-SYNC-RING-1)
+
+---
+ common/speculative.cpp                  | 199 ++++++++++++++--
+ src/llama-context.cpp                   |  77 +++++++
+ src/llama-context.h                     |   7 +
+ src/llama-cparams.h                     |   7 +
+ src/llama-dflash-select.h               |  10 +-
+ src/llama-ext.h                         |   3 +
+ src/llama-kv-cache-iswa.cpp             |  14 ++
+ src/llama-sync-plan.h                   | 103 ++++++++-
+ src/models/dflash-inkling2.cpp          | 295 +++++++++++++++++++-----
+ tests/test-dflash-dev-select-inject.cpp |  13 +-
+ tests/test-p6-df2-single-sync.cpp       |  41 ++++
+ 11 files changed, 690 insertions(+), 79 deletions(-)
+
+diff --git a/common/speculative.cpp b/common/speculative.cpp
+index e9f815de6..3c2aadda3 100644
+--- a/common/speculative.cpp
++++ b/common/speculative.cpp
+@@ -14,6 +14,7 @@
+ 
+ #include "../src/llama-ext.h" // staging API: llama_set_embeddings_nextn / llama_get_embeddings_nextn_ith (used by MTP)
+ #include "../src/llama-dflash-select.h"
++#include "../src/llama-sync-plan.h"
+ 
+ #include <algorithm>
+ #include <atomic>
+@@ -1370,11 +1371,32 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+     bool    has_confidence_head = true;
+     // Inkling-2 DSpark Markov RNN context ring (same shape as LiLiCorr): keeps f_rnn of the last
+     // block_size + 1 committed positions so partial verification rollbacks retain the anchor context.
++    bool                     ink2_dev_ring = false;
+     size_t                   ink2_ctx_rows = 0;
+     std::vector<float>       ink2_ctx_embd;
+     std::vector<llama_pos>   ink2_ctx_pos;
+     llama_batch              batch_ink = {}; // token+embd draft blocks (Inkling-2 DSpark only)
+     std::vector<llama_token> batch_ink_tokens;
++
++    // DF2-SINGLE-SYNC-RING-1 / SpecFit O(K) (<1 us) lossless adaptive depth stopper (DSpark41)
++    bool               specfit_enabled     = false;
++    bool               specfit_cumulative  = true;
++    std::vector<float> specfit_costs;
++    size_t             specfit_cycles      = 0;
++    size_t             specfit_early_stops = 0;
++    size_t             specfit_sum_d       = 0;
++    size_t             specfit_sum_max_d   = 0;
++    double             specfit_conf_sum[16] = {};
++    size_t             specfit_conf_cnt[16] = {};
++
++    // DF2-SINGLE-SYNC-RING-1 sync-per-cycle witness instrumentation (LLAMA_SPEC_SYNC_STATS=1)
++    bool    log_sync_stats    = false;
++    int64_t dft_sync_exec_0   = 0;
++    int64_t dft_sync_skip_0   = 0;
++    int64_t tgt_sync_exec_0   = 0;
++    int64_t tgt_sync_skip_0   = 0;
++    size_t  n_process_calls   = 0;
++    size_t  n_draft_cycles    = 0;
+     int32_t selector_top_k = 0;
+     bool    selector_on_gpu = false;
+     // Q8-SERVED-DEV-SELECT-1 / Q8-SERVED-IDLE-1: greedy selector chain runs on device (default auto=ON when
+@@ -1544,16 +1566,68 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+                 throw std::runtime_error("Inkling2 DSpark draft blocks exceed draft n_batch or n_ubatch");
+             }
+             ink2_ctx_rows = (size_t) block_size + 1;
+-            ink2_ctx_embd.assign((size_t) n_seq * ink2_ctx_rows * (size_t) n_embd_dec, 0.0f);
+             ink2_ctx_pos.assign((size_t) n_seq * ink2_ctx_rows, -1);
+ 
++            if (llama_ink2_dev_ring_from_env() && ink2_dspark_batch_slots_mode() == 0) {
++                ink2_dev_ring = llama_set_ink2_dev_ring(ctx_dft, true, (uint32_t) ink2_ctx_rows);
++            }
++            if (!ink2_dev_ring) {
++                ink2_ctx_embd.assign((size_t) n_seq * ink2_ctx_rows * (size_t) n_embd_dec, 0.0f);
++            }
++
+             const int32_t n_b = (int32_t) llama_n_batch(ctx_dft);
+-            batch_ink = llama_batch_init(n_b, n_embd_dec, n_seq);
+-            batch_ink_tokens.resize(n_b);
+-            batch_ink.token = batch_ink_tokens.data();
++            batch_ink = llama_batch_init(n_b, ink2_dev_ring ? 0 : n_embd_dec, n_seq);
++            if (!ink2_dev_ring) {
++                batch_ink_tokens.resize(n_b);
++                batch_ink.token = batch_ink_tokens.data();
++            }
++
++            LOG_INF("%s: - Inkling2 DSpark Markov RNN head: block=%d, n_draft_max=%d, ctx_rows=%zu, dev_ring=%d\n",
++                    __func__, block_size, n_draft_max, ink2_ctx_rows, (int) ink2_dev_ring);
++        }
++
++        // DF2-SINGLE-SYNC-RING-1 SWA safety assert: drafter per-seq KV ring capacity must hold
++        // at least n_swa + block_size so draft-block KV cells never evict live SWA context cells.
++        {
++            const uint32_t n_swa_dft = (uint32_t) std::max<int32_t>(0, llama_model_n_swa(model_dft));
++            const uint64_t ring_cap  = llama_n_ctx_seq(ctx_dft);
++            GGML_ASSERT(llama_dflash_swa_ring_cap_ok(ring_cap, n_swa_dft, block_size) &&
++                    "DF2-SINGLE-SYNC-RING-1: drafter SWA ring_cap must be >= n_swa + block_size");
++            if (n_swa_dft > 0) {
++                LOG_INF("%s: - SWA ring safety assert PASS: ring_cap=%llu >= n_swa(%u) + block_size(%d)\n",
++                        __func__, (unsigned long long) ring_cap, n_swa_dft, block_size);
++            }
++        }
+ 
+-            LOG_INF("%s: - Inkling2 DSpark Markov RNN head: block=%d, n_draft_max=%d, ctx_rows=%zu\n",
+-                    __func__, block_size, n_draft_max, ink2_ctx_rows);
++        // DF2-SINGLE-SYNC-RING-1 / SpecFit O(K) (<1 us) lossless adaptive depth stopper (DSpark).
++        if (is_dspark && has_confidence_head) {
++            const char * env_sf = getenv("LLAMA_DSPARK_SPECFIT");
++            if (env_sf != nullptr && env_sf[0] != '\0') {
++                specfit_enabled = std::atoi(env_sf) != 0;
++            }
++            const char * env_cum = getenv("LLAMA_DSPARK_SPECFIT_CUM");
++            if (env_cum != nullptr && env_cum[0] != '\0') {
++                specfit_cumulative = std::atoi(env_cum) != 0;
++            }
++            specfit_costs = llama_specfit_parse_costs(getenv("LLAMA_DSPARK_SPECFIT_COSTS"));
++            if (specfit_costs.size() < 2) {
++                // Default calibrated relative verify+draft step costs for hybrid -ncmoe 37 DS41+DSpark
++                // (d = 0..8; d=0 is 1-token verify, d=k is (1+k)-token verify + DSpark draft).
++                specfit_costs = { 1.00f, 1.38f, 1.72f, 2.04f, 2.34f, 2.63f, 2.91f, 3.18f, 3.45f };
++            }
++            if (specfit_enabled) {
++                LOG_INF("%s: - SpecFit O(K) adaptive depth stopper ENABLED (cum=%d, n_costs=%zu, c0=%.2f, c1=%.2f, c4=%.2f)\n",
++                        __func__, (int) specfit_cumulative, specfit_costs.size(),
++                        specfit_costs[0], specfit_costs[1],
++                        specfit_costs[std::min<size_t>(4, specfit_costs.size() - 1)]);
++            }
++        }
++
++        {
++            const char * env_stats = getenv("LLAMA_SPEC_SYNC_STATS");
++            log_sync_stats = env_stats != nullptr && env_stats[0] != '\0' && std::atoi(env_stats) != 0;
++            llama_sync_stats(ctx_dft, &dft_sync_exec_0, &dft_sync_skip_0);
++            llama_sync_stats(ctx_tgt, &tgt_sync_exec_0, &tgt_sync_skip_0);
+         }
+ 
+         if (is_lilicorr) {
+@@ -1651,6 +1725,42 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+     }
+ 
+     ~common_speculative_impl_draft_dflash() override {
++        if (log_sync_stats && params.ctx_dft && params.ctx_tgt) {
++            int64_t dft_exec = 0, dft_skip = 0, tgt_exec = 0, tgt_skip = 0;
++            llama_sync_stats(params.ctx_dft, &dft_exec, &dft_skip);
++            llama_sync_stats(params.ctx_tgt, &tgt_exec, &tgt_skip);
++            const int64_t d_dft_exec = dft_exec - dft_sync_exec_0;
++            const int64_t d_dft_skip = dft_skip - dft_sync_skip_0;
++            const int64_t d_tgt_exec = tgt_exec - tgt_sync_exec_0;
++            const int64_t d_tgt_skip = tgt_skip - tgt_sync_skip_0;
++            const double dft_per_cyc = n_draft_cycles > 0 ? (double) d_dft_exec / (double) n_draft_cycles : 0.0;
++            const double tgt_per_cyc = n_draft_cycles > 0 ? (double) d_tgt_exec / (double) n_draft_cycles : 0.0;
++            const double sf_avg_d    = specfit_cycles > 0 ? (double) specfit_sum_d / (double) specfit_cycles : 0.0;
++            const double sf_avg_max  = specfit_cycles > 0 ? (double) specfit_sum_max_d / (double) specfit_cycles : 0.0;
++            const double sf_es_pct   = specfit_cycles > 0 ? 100.0 * (double) specfit_early_stops / (double) specfit_cycles : 0.0;
++            LOG_INF("%s: DF2-SINGLE-SYNC-RING-1 stats: cycles=%zu process=%zu "
++                    "ctx_dft_sync_exec=%" PRId64 " ctx_dft_sync_skip=%" PRId64 " dft_syncs_per_cycle=%.4f "
++                    "ctx_tgt_sync_exec=%" PRId64 " ctx_tgt_sync_skip=%" PRId64 " tgt_syncs_per_cycle=%.4f "
++                    "dev_inject=%d ink2_dev_ring=%d specfit=%d specfit_avg_d=%.2f/%.2f specfit_early_stop=%.1f%%\n",
++                    __func__, n_draft_cycles, n_process_calls,
++                    d_dft_exec, d_dft_skip, dft_per_cyc,
++                    d_tgt_exec, d_tgt_skip, tgt_per_cyc,
++                    (int) dev_inject, (int) ink2_dev_ring, (int) specfit_enabled,
++                    sf_avg_d, sf_avg_max, sf_es_pct);
++            if (specfit_cycles > 0) {
++                std::string conf_str;
++                for (int i = 0; i < 16; ++i) {
++                    if (specfit_conf_cnt[i] == 0) {
++                        break;
++                    }
++                    char buf[64];
++                    snprintf(buf, sizeof(buf), "%s[%d]=%.4f", i ? " " : "", i,
++                            specfit_conf_sum[i] / (double) specfit_conf_cnt[i]);
++                    conf_str += buf;
++                }
++                LOG_INF("%s: DF2-SINGLE-SYNC-RING-1 specfit mean_conf: %s\n", __func__, conf_str.c_str());
++            }
++        }
+         llama_batch_free(batch);
+         llama_batch_free(batch_inject);
+         if (is_lilicorr) {
+@@ -1658,7 +1768,9 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+             llama_batch_free(batch_lili);
+         }
+         if (is_inkling2_dspark) {
+-            batch_ink.token = nullptr; // owned by batch_ink_tokens
++            if (!ink2_dev_ring) {
++                batch_ink.token = nullptr; // owned by batch_ink_tokens
++            }
+             llama_batch_free(batch_ink);
+         }
+     }
+@@ -1728,6 +1840,7 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+         if (!any_rows) {
+             return true;
+         }
++        ++n_process_calls;
+ 
+         // P6 (DF2-SINGLE-SYNC-RING-1): hoist target hidden-state pointer resolution ONCE per process()
+         // instead of re-invoking llama_get_embeddings_layer_inp / llama_get_embeddings_nextn (and
+@@ -2033,6 +2146,20 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+                                 __func__, rc, (int) n_chunk, (int) offset);
+                         return false;
+                     }
++                    if (ink2_dev_ring) {
++                        // DF2-SINGLE-SYNC-RING-1: Mode 1 wrote the tail f_rnn rows straight into
++                        // ctx_dft's persistent device ring via ggml_set_rows -- zero D2H, zero sync!
++                        const size_t    seq_offset = (size_t) seq_id * ink2_ctx_rows;
++                        const int32_t   n_write    = (int32_t) std::min<size_t>((size_t) n_chunk, ink2_ctx_rows);
++                        const int32_t   start      = n_chunk - n_write;
++                        for (int32_t i = start; i < n_chunk; ++i) {
++                            const llama_pos pos  = batch_in.pos[rows[offset + i]];
++                            const size_t    slot = seq_offset + (size_t) pos % ink2_ctx_rows;
++                            ink2_ctx_pos[slot]   = pos;
++                        }
++                        continue;
++                    }
++
+                     // llama_get_embeddings_nextn(ctx_dft) synchronizes ctx_dft once before returning f_rnn.
+                     const float * f_rnn = llama_get_embeddings_nextn(ctx_dft);
+                     GGML_ASSERT(f_rnn && "Inkling2 DSpark injection produced no f_rnn context");
+@@ -2169,6 +2296,7 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+         if (batch.n_tokens == 0) {
+             return;
+         }
++        ++n_draft_cycles;
+ 
+         bool use_dev_select = false;
+         if (is_dflash2) {
+@@ -2384,13 +2512,42 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+ 
+             if (is_dspark) {
+                 // DSpark predicts the next token from position 0 and optionally truncates
+-                // at the first position below the confidence threshold.
+-                const float * conf = params.p_min > 0.0f ? llama_get_embeddings_nextn(ctx_dft) : nullptr;
++                // via p_min threshold and/or O(K) (<1 us) lossless SpecFit adaptive depth stopper.
++                const bool need_conf = (params.p_min > 0.0f) || specfit_enabled || (log_sync_stats && has_confidence_head);
++                const float * conf = need_conf ? llama_get_embeddings_nextn(ctx_dft) : nullptr;
++
++                int32_t d_limit = n_block_tokens;
++                if (conf && (specfit_enabled || log_sync_stats)) {
++                    float probs[16] = {};
++                    const int32_t k_cap = std::min<int32_t>(n_block_tokens, 16);
++                    for (int32_t j = 0; j < k_cap; ++j) {
++                        const float c = conf[(size_t) (beg + j) * n_embd_dec];
++                        probs[j] = c;
++                        specfit_conf_sum[j] += (double) c;
++                        specfit_conf_cnt[j] += 1;
++                    }
++                    if (specfit_enabled) {
++                        d_limit = llama_specfit_select_depth(
++                                probs, k_cap, params.n_min,
++                                specfit_costs.data(), (int32_t) specfit_costs.size(),
++                                specfit_cumulative);
++                        ++specfit_cycles;
++                        specfit_sum_d     += (size_t) d_limit;
++                        specfit_sum_max_d += (size_t) k_cap;
++                        if (d_limit < k_cap) {
++                            ++specfit_early_stops;
++                        }
++                    } else if (log_sync_stats) {
++                        ++specfit_cycles;
++                        specfit_sum_d     += (size_t) k_cap;
++                        specfit_sum_max_d += (size_t) k_cap;
++                    }
++                }
+ 
+-                for (int32_t i = 0; i < n_block_tokens; ++i) {
++                for (int32_t i = 0; i < d_limit; ++i) {
+                     const int32_t idx = beg + i;
+ 
+-                    if (conf && conf[(size_t) idx * n_embd_dec] < params.p_min) {
++                    if (conf && params.p_min > 0.0f && conf[(size_t) idx * n_embd_dec] < params.p_min) {
+                         // model.py:1156 -- the confidence head TRUNCATES the proposal; it never
+                         // rejects a token. Counted separately so that alpha/pos (accepted over
+                         // proposed) is not polluted by positions that were never proposed.
+@@ -2555,6 +2712,10 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+ 
+         std::vector<int32_t> i_block_beg(n_seq, -1);
+         std::vector<int32_t> n_draft_seq(n_seq,  0);
++        std::vector<int32_t> ring_read_slots;
++        if (ink2_dev_ring) {
++            ring_read_slots.assign(n_seq, -1);
++        }
+         const uint64_t n_ctx_seq = llama_n_ctx_seq(ctx_dft);
+ 
+         const bool use_dev_argmax = ink2_dspark_dev_argmax_enabled();
+@@ -2585,7 +2746,10 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+             }
+ 
+             common_sampler_reset(smpls[seq_id].get());
+-            const float * ctx_row = ink2_ctx_embd.data() + slot * (size_t) n_embd_dec;
++            const float * ctx_row = ink2_dev_ring ? nullptr : (ink2_ctx_embd.data() + slot * (size_t) n_embd_dec);
++            if (ink2_dev_ring) {
++                ring_read_slots[seq_id] = (int32_t) slot;
++            }
+ 
+             i_block_beg[seq_id] = batch_ink.n_tokens;
+             n_draft_seq[seq_id] = n_draft;
+@@ -2599,7 +2763,9 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+                 batch_ink.n_seq_id[idx]    = 1;
+                 batch_ink.seq_id  [idx][0] = seq_id;
+                 batch_ink.logits  [idx]    = (n_seq != 1 || i <= n_draft) ? 1 : 0;
+-                std::memcpy(batch_ink.embd + (size_t) idx * n_embd_dec, ctx_row, (size_t) n_embd_dec * sizeof(float));
++                if (!ink2_dev_ring) {
++                    std::memcpy(batch_ink.embd + (size_t) idx * n_embd_dec, ctx_row, (size_t) n_embd_dec * sizeof(float));
++                }
+                 batch_ink.n_tokens++;
+             }
+         }
+@@ -2607,6 +2773,7 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+         if (batch_ink.n_tokens == 0) {
+             return;
+         }
++        ++n_draft_cycles;
+ 
+         // INK2-V3 Pattern A: request ONLY draft slots [1..max_draft] across every active block
+         // (anchor slot 0 and tail slots max_draft+1..block_size-1 are excluded), so dflash-inkling2
+@@ -2623,7 +2790,13 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+             }
+         }
+ 
++        if (ink2_dev_ring) {
++            llama_set_ink2_dev_ring_read_slots(ctx_dft, ring_read_slots.data(), (uint32_t) ring_read_slots.size());
++        }
+         const int ret = llama_decode(ctx_dft, batch_ink);
++        if (ink2_dev_ring) {
++            llama_set_ink2_dev_ring_read_slots(ctx_dft, nullptr, 0);
++        }
+         if (ret != 0) {
+             LOG_WRN("%s: Inkling2 DSpark draft llama_decode returned %d\n", __func__, ret);
+             for (llama_seq_id seq_id = 0; seq_id < (llama_seq_id) n_seq; ++seq_id) {
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index 841d039a1..f8dc1b4f3 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -1449,6 +1449,71 @@ void llama_context::set_dflash_dev_select(bool enable) {
+     }
+ }
+ 
++bool llama_context::set_ink2_dev_ring(bool enable, uint32_t ring_rows) {
++    if (!enable) {
++        cparams.ink2_dev_ring            = nullptr;
++        cparams.ink2_dev_ring_rows       = 0;
++        cparams.ink2_dev_ring_read_slots = nullptr;
++        cparams.ink2_dev_ring_read_n     = 0;
++        ink2_ring_buf.reset();
++        ink2_ring_ctx.reset();
++        if (gf_res_prev) {
++            gf_res_prev->reset();
++        }
++        return true;
++    }
++    if (model.arch != LLM_ARCH_DFLASH || !model.hparams.inkling2_dspark) {
++        LLAMA_LOG_WARN("%s: ink2 dev ring requires an Inkling2 DSpark draft model\n", __func__);
++        return false;
++    }
++    if (ring_rows < 2 || cparams.n_seq_max == 0) {
++        return false;
++    }
++    if (cparams.ink2_dev_ring != nullptr) {
++        return (uint32_t) cparams.ink2_dev_ring_rows == ring_rows;
++    }
++    ggml_backend_t backend = backend_cpu;
++    for (auto & b : backends) {
++        ggml_backend_dev_t dev = ggml_backend_get_device(b.get());
++        if (dev && ggml_backend_dev_type(dev) == GGML_BACKEND_DEVICE_TYPE_GPU) {
++            backend = b.get();
++            break;
++        }
++    }
++    if (!backend) {
++        return false;
++    }
++    const int64_t total_rows = (int64_t) cparams.n_seq_max * (int64_t) ring_rows;
++    ggml_init_params ip = { ggml_tensor_overhead() * 2, nullptr, true };
++    ink2_ring_ctx.reset(ggml_init(ip));
++    ggml_tensor * t = ggml_new_tensor_2d(ink2_ring_ctx.get(), GGML_TYPE_F32, model.hparams.n_embd, total_rows);
++    ggml_set_name(t, "ink2_dev_ring");
++    ink2_ring_buf.reset(ggml_backend_alloc_ctx_tensors_from_buft(
++            ink2_ring_ctx.get(), ggml_backend_get_default_buffer_type(backend)));
++    if (!ink2_ring_buf) {
++        ink2_ring_ctx.reset();
++        return false;
++    }
++    ggml_backend_buffer_clear(ink2_ring_buf.get(), 0);
++    cparams.ink2_dev_ring            = t;
++    cparams.ink2_dev_ring_rows       = (int32_t) ring_rows;
++    cparams.ink2_dev_ring_read_slots = nullptr;
++    cparams.ink2_dev_ring_read_n     = 0;
++    if (gf_res_prev) {
++        gf_res_prev->reset();
++    }
++    LLAMA_LOG_INFO("%s: Inkling2 DSpark dev_ring on: %s buffer [%lld, %lld] (%.3f MiB, n_seq_max=%u, ring_rows=%u) [DF2-SINGLE-SYNC-RING-1]\n",
++            __func__, ggml_backend_name(backend), (long long) model.hparams.n_embd, (long long) total_rows,
++            ggml_backend_buffer_get_size(ink2_ring_buf.get()) / 1048576.0,
++            cparams.n_seq_max, ring_rows);
++    return true;
++}
++
++void llama_context::set_ink2_dev_ring_read_slots(const int32_t * slots, uint32_t n) {
++    cparams.ink2_dev_ring_read_slots = slots;
++    cparams.ink2_dev_ring_read_n     = n;
++}
++
+ void llama_context::set_nextn_layer_offset(int32_t offset) {
+     cparams.nextn_layer_offset = offset;
+ }
+@@ -4980,6 +5045,18 @@ bool llama_get_dflash_dev_select(const llama_context * ctx) {
+     return ctx->get_dflash_dev_select();
+ }
+ 
++bool llama_set_ink2_dev_ring(llama_context * ctx, bool enable, uint32_t ring_rows) {
++    return ctx->set_ink2_dev_ring(enable, ring_rows);
++}
++
++bool llama_get_ink2_dev_ring(const llama_context * ctx) {
++    return ctx->get_ink2_dev_ring();
++}
++
++void llama_set_ink2_dev_ring_read_slots(llama_context * ctx, const int32_t * slots, uint32_t n) {
++    ctx->set_ink2_dev_ring_read_slots(slots, n);
++}
++
+ bool llama_get_kv_unified(const llama_context * ctx) {
+     return ctx->get_kv_unified();
+ }
+diff --git a/src/llama-context.h b/src/llama-context.h
+index f0f9941c4..ce070df18 100644
+--- a/src/llama-context.h
++++ b/src/llama-context.h
+@@ -141,6 +141,9 @@ struct llama_context {
+     bool get_dflash_dev_inject() const { return cparams.dflash_dev_inject != nullptr; }
+     void set_dflash_dev_select(bool enable);
+     bool get_dflash_dev_select() const { return cparams.dflash_dev_select; }
++    bool set_ink2_dev_ring(bool enable, uint32_t ring_rows);
++    bool get_ink2_dev_ring() const { return cparams.ink2_dev_ring != nullptr; }
++    void set_ink2_dev_ring_read_slots(const int32_t * slots, uint32_t n);
+     bool get_kv_unified() const { return cparams.kv_unified; }
+     void set_embeddings_layer_inp(uint32_t lid, bool enable);
+     void set_nextn_layer_offset(int32_t offset);
+@@ -434,6 +437,10 @@ private:
+     ggml_context_ptr        dev_inject_ctx;
+     ggml_backend_buffer_ptr dev_inject_buf;
+ 
++    // DF2-SINGLE-SYNC-RING-1 persistent device f_rnn ring for Inkling-2 DSpark (see cparams.ink2_dev_ring)
++    ggml_context_ptr        ink2_ring_ctx;
++    ggml_backend_buffer_ptr ink2_ring_buf;
++
+     // keep copies of the per-sequence memory on the device
+     std::map<llama_seq_id, llama_memory_buffers> mem_storage;
+ 
+diff --git a/src/llama-cparams.h b/src/llama-cparams.h
+index 267f5123f..e373b23b5 100644
+--- a/src/llama-cparams.h
++++ b/src/llama-cparams.h
+@@ -87,4 +87,11 @@ struct llama_cparams {
+ 
+     // Q8-SERVED-IDLE-1-DFLASH-DEV-SELECT-AND-INJECT: per-context DFlash2 device selector argmax chain toggle
+     bool                 dflash_dev_select          = false;
++
++    // DF2-SINGLE-SYNC-RING-1 (LLAMA_INK2_DSPARK_DEV_RING): persistent device F32 ring
++    // [n_embd, n_seq_max * ring_rows] for Inkling-2 DSpark f_rnn handoff (zero D2H/sync/8xH2D).
++    struct ggml_tensor * ink2_dev_ring              = nullptr;
++    int32_t              ink2_dev_ring_rows         = 0;
++    const int32_t      * ink2_dev_ring_read_slots   = nullptr;
++    uint32_t             ink2_dev_ring_read_n       = 0;
+ };
+diff --git a/src/llama-dflash-select.h b/src/llama-dflash-select.h
+index 5813cb6ee..e4911c166 100644
+--- a/src/llama-dflash-select.h
++++ b/src/llama-dflash-select.h
+@@ -91,7 +91,15 @@ static inline bool llama_dflash_should_dev_inject(
+         bool is_dspark41,
+         uint32_t n_seq) {
+     if (is_dspark41) {
+-        return inject_mode == LLAMA_DFLASH_DEV_INJECT_FORCE;
++        if (inject_mode == LLAMA_DFLASH_DEV_INJECT_OFF) {
++            return false;
++        }
++        if (inject_mode == LLAMA_DFLASH_DEV_INJECT_FORCE) {
++            return true;
++        }
++        // DF2-SINGLE-SYNC-RING-1: enable DSpark41 device-resident inject by default (AUTO)
++        // for single-slot (and multi-slot when MULTI=1; set_dflash_dev_inject enforces kv_unified).
++        return n_seq <= 1 || inject_multi_enabled;
+     }
+     if (!is_dflash2 || is_lilicorr || is_dspark) {
+         return false;
+diff --git a/src/llama-ext.h b/src/llama-ext.h
+index c3319f50e..9c5b9a102 100644
+--- a/src/llama-ext.h
++++ b/src/llama-ext.h
+@@ -170,6 +170,9 @@ LLAMA_API bool llama_set_dflash_dev_inject(struct llama_context * ctx, bool enab
+ LLAMA_API bool llama_get_dflash_dev_inject(const struct llama_context * ctx);
+ LLAMA_API void llama_set_dflash_dev_select(struct llama_context * ctx, bool enable);
+ LLAMA_API bool llama_get_dflash_dev_select(const struct llama_context * ctx);
++LLAMA_API bool llama_set_ink2_dev_ring(struct llama_context * ctx, bool enable, uint32_t ring_rows);
++LLAMA_API bool llama_get_ink2_dev_ring(const struct llama_context * ctx);
++LLAMA_API void llama_set_ink2_dev_ring_read_slots(struct llama_context * ctx, const int32_t * slots, uint32_t n);
+ LLAMA_API bool llama_model_dflash_selector_on_gpu(const struct llama_model * model);
+ LLAMA_API bool llama_get_kv_unified(const struct llama_context * ctx);
+ 
+diff --git a/src/llama-kv-cache-iswa.cpp b/src/llama-kv-cache-iswa.cpp
+index bb697f301..6481eff11 100644
+--- a/src/llama-kv-cache-iswa.cpp
++++ b/src/llama-kv-cache-iswa.cpp
+@@ -78,6 +78,20 @@ llama_kv_cache_iswa::llama_kv_cache_iswa(
+     //       https://github.com/ggml-org/llama.cpp/issues/17037
+     uint32_t size_swa = GGML_PAD(std::min(kv_size, hparams.n_swa*(unified ? n_seq_max : 1) + n_ubatch), 256);
+ 
++    // DF2-SINGLE-SYNC-RING-1 SWA safety assert: ensure DFlash/DSpark SWA ring capacity holds
++    // at least n_swa + block_size per stream when kv_size permits.
++    if (hparams.n_swa > 0 && hparams.dflash_block_size > 0 && !swa_full) {
++        const uint64_t n_streams = unified ? (uint64_t) n_seq_max : 1ULL;
++        const uint64_t min_ring  = n_streams * ((uint64_t) hparams.n_swa + (uint64_t) hparams.dflash_block_size);
++        if ((uint64_t) kv_size >= min_ring) {
++            if ((uint64_t) size_swa < min_ring) {
++                size_swa = (uint32_t) GGML_PAD(std::min<uint64_t>(kv_size, min_ring), 256);
++            }
++            GGML_ASSERT((uint64_t) size_swa >= min_ring &&
++                    "DF2-SINGLE-SYNC-RING-1: SWA KV ring_cap must be >= n_swa + block_size");
++        }
++    }
++
+     // when using full-size SWA cache, we set the SWA cache size to be equal to the base cache size
+     if (swa_full) {
+         LLAMA_LOG_WARN("%s: using full-size SWA cache (ref: %s)\n",
+diff --git a/src/llama-sync-plan.h b/src/llama-sync-plan.h
+index fd4c434d8..9198779a1 100644
+--- a/src/llama-sync-plan.h
++++ b/src/llama-sync-plan.h
+@@ -10,11 +10,14 @@
+ //                                               n_queued_tokens == 0.
+ //   GGML_HIP_DF2_SINGLE_SYNC=0               -> revert cleanly to unconditional legacy synchronize().
+ 
++#include <algorithm>
+ #include <cstdint>
+ #include <cstdlib>
++#include <cstring>
++#include <vector>
+ 
+ static constexpr const char * LLAMA_DF2_SINGLE_SYNC_MARKER =
+-    "DF2-SINGLE-SYNC-RING-1: single-sync dirty-bit guard + DFlash2 accessor hoist (GGML_HIP_DF2_SINGLE_SYNC)";
++    "DF2-SINGLE-SYNC-RING-1: single-sync dirty-bit guard + Ink2 dev-ring + SWA ring_cap assert + O(K) SpecFit (GGML_HIP_DF2_SINGLE_SYNC, LLAMA_INK2_DSPARK_DEV_RING, LLAMA_DSPARK_SPECFIT)";
+ 
+ static inline bool llama_df2_single_sync_parse_env(const char * val) {
+     if (val == nullptr || val[0] == '\0') {
+@@ -27,6 +30,104 @@ static inline bool llama_df2_single_sync_from_env() {
+     return llama_df2_single_sync_parse_env(std::getenv("GGML_HIP_DF2_SINGLE_SYNC"));
+ }
+ 
++// LLAMA_INK2_DSPARK_DEV_RING: default ON (=1) when unset/empty; =0 reverts to host f_rnn ring for ABBA.
++static inline bool llama_ink2_dev_ring_parse_env(const char * val) {
++    if (val == nullptr || val[0] == '\0') {
++        return true; // default ON
++    }
++    return std::atoi(val) != 0;
++}
++
++static inline bool llama_ink2_dev_ring_from_env() {
++    return llama_ink2_dev_ring_parse_env(std::getenv("LLAMA_INK2_DSPARK_DEV_RING"));
++}
++
++// DF2-SINGLE-SYNC-RING-1 SWA ring safety invariant:
++// Drafter KV ring capacity per sequence must hold the full sliding window plus one draft block
++// so temporary draft-block KV cells never evict live SWA context cells.
++static inline bool llama_dflash_swa_ring_cap_ok(uint64_t ring_cap, uint32_t n_swa, int32_t block_size) {
++    if (n_swa == 0) {
++        return true;
++    }
++    return block_size > 0 && ring_cap >= (uint64_t) n_swa + (uint64_t) block_size;
++}
++
++// DF2-SINGLE-SYNC-RING-1 / SpecFit (arXiv:2610.15417v1 + arXiv:2610.34440v1):
++// O(K) (<1 us) 100% lossless adaptive draft-depth selector for linear-chain DSpark.
++// Given per-position confidence probabilities probs[0..n_max-1] in [0, 1] and calibrated
++// verify+draft cycle costs step_costs[0..K] > 0 (where d=0 means 0 drafts / 1 target token,
++// d=k means verify 1+k tokens), chooses:
++//   d* = argmax_{d in [n_min..K]} (1 + sum_{j=1..d} P_j) / step_costs[d]
++// where P_j = prod_{m=0..j-1} clamp(probs[m], 0, 1) when cumulative_product=true,
++// or P_j = clamp(probs[j-1], 0, 1) when cumulative_product=false.
++static inline int32_t llama_specfit_select_depth(
++        const float * probs,
++        int32_t       n_max,
++        int32_t       n_min,
++        const float * step_costs,
++        int32_t       n_costs,
++        bool          cumulative_product = true) {
++    if (probs == nullptr || n_max <= 0 || step_costs == nullptr || n_costs < 2) {
++        return n_max;
++    }
++    const int32_t K  = std::min(n_max, n_costs - 1);
++    const int32_t lo = std::clamp(n_min, 0, K);
++
++    double  best_rate     = -1.0;
++    int32_t best_d        = lo;
++    double  expected_toks = 1.0;
++    double  surv          = 1.0;
++
++    for (int32_t d = 0; d <= K; ++d) {
++        if (d > 0) {
++            const double p = std::clamp((double) probs[d - 1], 0.0, 1.0);
++            surv = cumulative_product ? (surv * p) : p;
++            expected_toks += surv;
++        }
++        if (d >= lo && step_costs[d] > 0.0f) {
++            const double rate = expected_toks / (double) step_costs[d];
++            if (rate > best_rate) {
++                best_rate = rate;
++                best_d    = d;
++            }
++        }
++    }
++    return best_d;
++}
++
++// Parses comma-separated positive float cost table (e.g. "1.0,1.45,1.88,2.28,2.66").
++// Returns empty vector if val is null/empty/malformed.
++static inline std::vector<float> llama_specfit_parse_costs(const char * val) {
++    std::vector<float> out;
++    if (val == nullptr || val[0] == '\0') {
++        return out;
++    }
++    const char * p = val;
++    while (*p != '\0') {
++        char * end = nullptr;
++        const float v = std::strtof(p, &end);
++        if (end == p || !(v > 0.0f)) {
++            out.clear();
++            return out;
++        }
++        out.push_back(v);
++        p = end;
++        while (*p == ' ' || *p == '\t') {
++            ++p;
++        }
++        if (*p == ',') {
++            ++p;
++            while (*p == ' ' || *p == '\t') {
++                ++p;
++            }
++        } else if (*p != '\0') {
++            out.clear();
++            return out;
++        }
++    }
++    return out;
++}
++
+ struct llama_sync_tracker {
+     bool    enabled    = true;
+     bool    dirty      = true;
+diff --git a/src/models/dflash-inkling2.cpp b/src/models/dflash-inkling2.cpp
+index 66db17dae..bee702b28 100644
+--- a/src/models/dflash-inkling2.cpp
++++ b/src/models/dflash-inkling2.cpp
+@@ -198,6 +198,114 @@ static bool ink2_dspark_dev_argmax_enabled() {
+ static const char * k_ink2_dspark_v3_graph_marker =
+     "dflash-inkling2: INK2-DSPARK-V3 targeted LM-head + in-graph device argmax (LLAMA_DSPARK_DEV_ARGMAX)";
+ 
++static uint32_t ink2_output_prefix(const llm_graph_params & params) {
++    const auto & batch = params.ubatch;
++    if (batch.n_seqs_unq == 1 && params.n_outputs > 0 && params.n_outputs < batch.n_tokens && batch.output &&
++            std::all_of(batch.output, batch.output + params.n_outputs, [](int8_t flag) { return flag != 0; })) {
++        return params.n_outputs;
++    }
++    return 0;
++}
++
++static uint32_t ink2_output_draft_rows(const llm_graph_params & params) {
++    const auto & batch = params.ubatch;
++    if (!batch.output || batch.n_seqs_unq == 0 || batch.n_tokens % batch.n_seqs_unq != 0) {
++        return 0;
++    }
++    const uint32_t nb    = batch.n_seqs_unq;
++    const uint32_t block = batch.n_tokens / nb;
++    if (block < 2 || params.n_outputs <= 0 || (uint32_t) params.n_outputs % nb != 0) {
++        return 0;
++    }
++    const uint32_t K = (uint32_t) params.n_outputs / nb;
++    if (K == 0 || K >= block) {
++        return 0;
++    }
++    for (uint32_t b = 0; b < nb; ++b) {
++        const int8_t * row = batch.output + (size_t) b * block;
++        if (row[0] != 0) {
++            return 0;
++        }
++        for (uint32_t i = 1; i <= K; ++i) {
++            if (row[i] == 0) {
++                return 0;
++            }
++        }
++        for (uint32_t i = K + 1; i < block; ++i) {
++            if (row[i] != 0) {
++                return 0;
++            }
++        }
++    }
++    return K;
++}
++
++static bool ink2_want_dev_argmax_only(const llm_graph_params & params, uint32_t dr) {
++    return dr > 0 && ink2_dspark_dev_argmax_enabled() && params.samplers.empty();
++}
++
++// Mode 1 (KV + f_rnn injection) graph input: optionally writes the tail of f_rnn directly
++// into the persistent device ring (cparams.ink2_dev_ring) via ggml_set_rows so Mode 1 needs
++// zero D2H copy and zero host sync (DF2-SINGLE-SYNC-RING-1).
++class llm_graph_input_inkling2_inject final : public llm_graph_input_embd {
++public:
++    llm_graph_input_inkling2_inject(
++            int64_t width, ggml_tensor * ring_buf, int32_t ring_rows, int64_t n_write)
++        : llm_graph_input_embd(width)
++        , ring_buf(ring_buf)
++        , ring_rows(ring_rows)
++        , n_write(n_write) {}
++
++    void set_input(const llama_ubatch * ubatch) override {
++        llm_graph_input_embd::set_input(ubatch);
++        if (ring_write_idxs != nullptr) {
++            GGML_ASSERT(ubatch != nullptr && ubatch->n_seqs_unq == 1);
++            GGML_ASSERT(ring_buf != nullptr && ring_rows > 0 && n_write > 0 && n_write <= (int64_t) ubatch->n_tokens);
++            const int64_t start = (int64_t) ubatch->n_tokens - n_write;
++            std::vector<int64_t> idxs((size_t) n_write);
++            for (int64_t i = 0; i < n_write; ++i) {
++                const int64_t k      = start + i;
++                const int64_t seq_id = (int64_t) ubatch->seq_id[k][0];
++                const int64_t pos    = (int64_t) ubatch->pos[k];
++                GGML_ASSERT(seq_id >= 0 && pos >= 0);
++                const int64_t slot = seq_id * (int64_t) ring_rows + (pos % (int64_t) ring_rows);
++                GGML_ASSERT(slot < ring_buf->ne[1]);
++                idxs[(size_t) i] = slot;
++            }
++            ggml_backend_tensor_set(ring_write_idxs, idxs.data(), 0, (size_t) n_write * sizeof(int64_t));
++        }
++    }
++
++    bool can_reuse(const llm_graph_params & params) override {
++        if (params.ubatch.embd == nullptr || params.ubatch.token != nullptr) {
++            return false;
++        }
++        const bool want_ring =
++            params.cparams.ink2_dev_ring != nullptr &&
++            params.cparams.ink2_dev_ring_rows > 0 &&
++            params.ubatch.n_seqs_unq == 1;
++        if (want_ring != (ring_write_idxs != nullptr)) {
++            return false;
++        }
++        if (want_ring) {
++            if (params.cparams.ink2_dev_ring != ring_buf ||
++                params.cparams.ink2_dev_ring_rows != ring_rows) {
++                return false;
++            }
++            const int64_t want_write = std::min<int64_t>(params.ubatch.n_tokens, ring_rows);
++            if (want_write != n_write) {
++                return false;
++            }
++        }
++        return llm_graph_input_embd::can_reuse(params);
++    }
++
++    ggml_tensor * ring_write_idxs = nullptr; // I64 [n_write] when dev_ring active
++    ggml_tensor * ring_buf        = nullptr;
++    const int32_t ring_rows       = 0;
++    const int64_t n_write         = 0;
++};
++
+ // A prefix or targeted draft-slot request stops the recurrent head early and (for Pattern A)
+ // slices the 200k-vocab LM head to only the K requested draft columns [1..K] per block while
+ // emitting in-graph device argmax directly without materializing full logits.
+@@ -205,19 +313,19 @@ class llm_graph_input_inkling2_draft final : public llm_graph_input_embd_h {
+ public:
+     llm_graph_input_inkling2_draft(int64_t width, const llm_graph_params & params)
+         : llm_graph_input_embd_h(width)
+-        , prefix_rows(output_prefix(params))
+-        , draft_rows(output_draft_rows(params))
+-        , dev_argmax_only(want_dev_argmax_only(params, draft_rows))
++        , prefix_rows(ink2_output_prefix(params))
++        , draft_rows(ink2_output_draft_rows(params))
++        , dev_argmax_only(ink2_want_dev_argmax_only(params, draft_rows))
+         , n_seqs_unq(params.ubatch.n_seqs_unq) {}
+ 
+     bool can_reuse(const llm_graph_params & params) override {
+-        const uint32_t dr = output_draft_rows(params);
++        const uint32_t dr = ink2_output_draft_rows(params);
+         return params.ubatch.token != nullptr &&
+                params.ubatch.embd  != nullptr &&
+                n_seqs_unq      == params.ubatch.n_seqs_unq &&
+-               prefix_rows     == output_prefix(params) &&
++               prefix_rows     == ink2_output_prefix(params) &&
+                draft_rows      == dr &&
+-               dev_argmax_only == want_dev_argmax_only(params, dr) &&
++               dev_argmax_only == ink2_want_dev_argmax_only(params, dr) &&
+                llm_graph_input_embd_h::can_reuse(params);
+     }
+ 
+@@ -225,57 +333,74 @@ public:
+     const uint32_t draft_rows;
+     const bool     dev_argmax_only;
+     const uint32_t n_seqs_unq;
++};
++
++// Mode 2 (draft block) with GPU-resident f_rnn ring: passes ONLY token IDs + 1 int32 ring slot
++// index per active block (4 B/slot instead of 8*n_embd*4 B H2D) and reads context via ggml_get_rows.
++class llm_graph_input_inkling2_draft_ring final : public llm_graph_input_i {
++public:
++    explicit llm_graph_input_inkling2_draft_ring(const llm_graph_params & params)
++        : cparams(params.cparams)
++        , ring_buf(params.cparams.ink2_dev_ring)
++        , n_tokens_expected(params.ubatch.n_tokens)
++        , prefix_rows(ink2_output_prefix(params))
++        , draft_rows(ink2_output_draft_rows(params))
++        , dev_argmax_only(ink2_want_dev_argmax_only(params, draft_rows))
++        , n_seqs_unq(params.ubatch.n_seqs_unq) {}
+ 
+-private:
+-    static uint32_t output_prefix(const llm_graph_params & params) {
+-        const auto & batch = params.ubatch;
+-        if (batch.n_seqs_unq == 1 && params.n_outputs > 0 && params.n_outputs < batch.n_tokens && batch.output &&
+-                std::all_of(batch.output, batch.output + params.n_outputs, [](int8_t flag) { return flag != 0; })) {
+-            return params.n_outputs;
++    void set_input(const llama_ubatch * ubatch) override {
++        GGML_ASSERT(ubatch != nullptr && ubatch->token != nullptr && ubatch->embd == nullptr);
++        GGML_ASSERT((int64_t) ubatch->n_tokens == n_tokens_expected);
++        GGML_ASSERT(cparams.ink2_dev_ring == ring_buf && cparams.ink2_dev_ring_read_slots != nullptr);
++
++        ggml_backend_tensor_set(tokens, ubatch->token, 0, (size_t) ubatch->n_tokens * sizeof(int32_t));
++
++        const int64_t nb    = ubatch->n_seqs_unq;
++        const int64_t block = ubatch->n_tokens / nb;
++        GGML_ASSERT(nb == (int64_t) n_seqs_unq && ubatch->n_tokens % nb == 0);
++
++        std::vector<int32_t> idxs((size_t) nb);
++        for (int64_t b = 0; b < nb; ++b) {
++            const llama_seq_id sid = ubatch->seq_id[b * block][0];
++            GGML_ASSERT(sid >= 0 && (uint32_t) sid < cparams.ink2_dev_ring_read_n);
++            const int32_t slot = cparams.ink2_dev_ring_read_slots[sid];
++            GGML_ASSERT(slot >= 0 && slot < ring_buf->ne[1]);
++            idxs[(size_t) b] = slot;
+         }
+-        return 0;
++        ggml_backend_tensor_set(read_idxs, idxs.data(), 0, (size_t) nb * sizeof(int32_t));
+     }
+ 
+-    static uint32_t output_draft_rows(const llm_graph_params & params) {
+-        const auto & batch = params.ubatch;
+-        if (!batch.output || batch.n_seqs_unq == 0 || batch.n_tokens % batch.n_seqs_unq != 0) {
+-            return 0;
+-        }
+-        const uint32_t nb    = batch.n_seqs_unq;
+-        const uint32_t block = batch.n_tokens / nb;
+-        if (block < 2 || params.n_outputs <= 0 || (uint32_t) params.n_outputs % nb != 0) {
+-            return 0;
++    bool can_reuse(const llm_graph_params & params) override {
++        if (params.ubatch.token == nullptr || params.ubatch.embd != nullptr) {
++            return false;
+         }
+-        const uint32_t K = (uint32_t) params.n_outputs / nb;
+-        if (K == 0 || K >= block) {
+-            return 0;
++        if (params.cparams.ink2_dev_ring != ring_buf ||
++            params.cparams.ink2_dev_ring_read_slots == nullptr ||
++            params.cparams.ink2_dev_ring_read_n == 0) {
++            return false;
+         }
+-        for (uint32_t b = 0; b < nb; ++b) {
+-            const int8_t * row = batch.output + (size_t) b * block;
+-            if (row[0] != 0) {
+-                return 0;
+-            }
+-            for (uint32_t i = 1; i <= K; ++i) {
+-                if (row[i] == 0) {
+-                    return 0;
+-                }
+-            }
+-            for (uint32_t i = K + 1; i < block; ++i) {
+-                if (row[i] != 0) {
+-                    return 0;
+-                }
+-            }
+-        }
+-        return K;
++        const uint32_t dr = ink2_output_draft_rows(params);
++        return (int64_t) params.ubatch.n_tokens == n_tokens_expected &&
++               n_seqs_unq      == params.ubatch.n_seqs_unq &&
++               prefix_rows     == ink2_output_prefix(params) &&
++               draft_rows      == dr &&
++               dev_argmax_only == ink2_want_dev_argmax_only(params, dr);
+     }
+ 
+-    static bool want_dev_argmax_only(const llm_graph_params & params, uint32_t dr) {
+-        return dr > 0 && ink2_dspark_dev_argmax_enabled() && params.samplers.empty();
+-    }
++    ggml_tensor * tokens    = nullptr; // I32 [n_tokens]
++    ggml_tensor * read_idxs = nullptr; // I32 [nb]
++
++    const llama_cparams & cparams;
++    ggml_tensor * ring_buf = nullptr;
++    const int64_t n_tokens_expected;
++    const uint32_t prefix_rows;
++    const uint32_t draft_rows;
++    const bool     dev_argmax_only;
++    const uint32_t n_seqs_unq;
+ };
+ 
+ // Graph-reserve input for token-only dummy ubatches (ubatch.embd == nullptr): never reused for
+-// real token+embd draft blocks.
++// real token+embd or dev-ring draft blocks.
+ class llm_graph_input_inkling2_reserve final : public llm_graph_input_embd {
+ public:
+     explicit llm_graph_input_inkling2_reserve(int64_t width) : llm_graph_input_embd(width) {}
+@@ -283,6 +408,7 @@ public:
+     bool can_reuse(const llm_graph_params & params) override {
+         return params.ubatch.token != nullptr &&
+                params.ubatch.embd  == nullptr &&
++               params.cparams.ink2_dev_ring_read_slots == nullptr &&
+                llm_graph_input_embd::can_reuse(params);
+     }
+ };
+@@ -313,13 +439,27 @@ llama_model_dflash::graph_inkling2::graph_inkling2(const llama_model & model, co
+     //
+     // Mode 1: KV cache injection (embd-only batch, width = n_embd_inp_enc = ntarget * n_embd).
+     // Mixes the 4 target visit taps separately for each draft layer's K/V context projection and
+-    // emits the Markov head's fused context vector f_rnn in res->t_h_nextn.
++    // emits the Markov head's fused context vector f_rnn in res->t_h_nextn (or directly into
++    // cparams.ink2_dev_ring on GPU with zero D2H / zero host sync under DF2-SINGLE-SYNC-RING-1).
+     //
+     if (ubatch.embd && !ubatch.token) {
+-        const int64_t n_embd_inp = hparams.n_embd_inp_enc();
+-        auto inp = std::make_unique<llm_graph_input_embd>(n_embd_inp);
++        const int64_t n_embd_inp   = hparams.n_embd_inp_enc();
++        const bool    use_dev_ring = cparams.ink2_dev_ring != nullptr &&
++                                     cparams.ink2_dev_ring_rows > 0 &&
++                                     ubatch.n_seqs_unq == 1;
++        const int64_t n_write      = use_dev_ring ? std::min<int64_t>(n_tokens, cparams.ink2_dev_ring_rows) : 0;
++        auto inp = std::make_unique<llm_graph_input_inkling2_inject>(
++                n_embd_inp,
++                use_dev_ring ? cparams.ink2_dev_ring : nullptr,
++                use_dev_ring ? cparams.ink2_dev_ring_rows : 0,
++                n_write);
+         inp->embd = ggml_new_tensor_2d(ctx0, GGML_TYPE_F32, n_embd_inp, n_tokens);
+         ggml_set_input(inp->embd);
++        ggml_tensor * ring_write_idxs = nullptr;
++        if (use_dev_ring) {
++            ring_write_idxs = inp->ring_write_idxs = ggml_new_tensor_1d(ctx0, GGML_TYPE_I64, n_write);
++            ggml_set_input(ring_write_idxs);
++        }
+         auto * features = inp->embd;
+         cb(features, "inp_target_features", -1);
+         res->add_input(std::move(inp));
+@@ -356,14 +496,25 @@ llama_model_dflash::graph_inkling2::graph_inkling2(const llama_model & model, co
+             ggml_build_forward_expand(gf, kv->cpy_v(ctx0, v, swa ? attn->get_v_idxs_swa() : attn->get_v_idxs(), il));
+         }
+ 
+-        res->t_embd = res->t_h_nextn = mix(features, n_layer, model.dspark_norm);
+-        cb(res->t_h_nextn, "dspark_f_rnn", -1);
+-        ggml_build_forward_expand(gf, res->t_h_nextn);
++        ggml_tensor * f_rnn_out = mix(features, n_layer, model.dspark_norm);
++        cb(f_rnn_out, "dspark_f_rnn", -1);
++        res->t_embd = f_rnn_out;
++        if (use_dev_ring) {
++            const int64_t start = n_tokens - n_write;
++            ggml_tensor * f_src = (start == 0)
++                ? f_rnn_out
++                : ggml_view_2d(ctx0, f_rnn_out, n_embd, n_write, f_rnn_out->nb[1], (size_t) start * f_rnn_out->nb[1]);
++            ggml_tensor * ring_upd = ggml_set_rows(ctx0, cparams.ink2_dev_ring, f_src, ring_write_idxs);
++            ggml_build_forward_expand(gf, ring_upd);
++        } else {
++            res->t_h_nextn = f_rnn_out;
++            ggml_build_forward_expand(gf, res->t_h_nextn);
++        }
+         return;
+     }
+ 
+     //
+-    // Mode 2: Draft block decode (token+embd batch for live drafting, or token-only for sched_reserve).
++    // Mode 2: Draft block decode (token+embd batch, dev-ring token batch, or token-only sched_reserve).
+     //
+     GGML_ASSERT(cparams.ctx_other != nullptr);
+     const auto * target = llama_get_model(cparams.ctx_other);
+@@ -374,12 +525,24 @@ llama_model_dflash::graph_inkling2::graph_inkling2(const llama_model & model, co
+         throw std::runtime_error("Inkling2 DSpark requires a matching Inkling2 target model");
+     }
+ 
+-    ggml_tensor * tokens = nullptr;
+-    ggml_tensor * f_rnn  = nullptr;
++    const int64_t nb = ubatch.n_seqs_unq;
++    GGML_ASSERT(nb > 0 && n_tokens % nb == 0);
++    const int64_t block = n_tokens / nb;
++
++    ggml_tensor * tokens       = nullptr;
++    ggml_tensor * f_rnn        = nullptr;
++    ggml_tensor * ring_context = nullptr;
+     uint32_t prefix_rows     = 0;
+     uint32_t draft_rows      = 0;
+     bool     dev_argmax_only = false;
+ 
++    const bool use_dev_ring_read =
++        ubatch.token != nullptr &&
++        ubatch.embd  == nullptr &&
++        cparams.ink2_dev_ring != nullptr &&
++        cparams.ink2_dev_ring_read_slots != nullptr &&
++        cparams.ink2_dev_ring_read_n > 0;
++
+     if (ubatch.embd) {
+         auto inp = std::make_unique<llm_graph_input_inkling2_draft>(n_embd, params);
+         prefix_rows     = inp->prefix_rows;
+@@ -393,6 +556,18 @@ llama_model_dflash::graph_inkling2::graph_inkling2(const llama_model & model, co
+         inp->embd = inp->h;
+         res->t_inp_tokens = tokens;
+         res->add_input(std::move(inp));
++    } else if (use_dev_ring_read) {
++        auto inp = std::make_unique<llm_graph_input_inkling2_draft_ring>(params);
++        prefix_rows     = inp->prefix_rows;
++        draft_rows      = inp->draft_rows;
++        dev_argmax_only = inp->dev_argmax_only;
++        tokens = inp->tokens = ggml_new_tensor_1d(ctx0, GGML_TYPE_I32, n_tokens);
++        ggml_set_input(inp->tokens);
++        ggml_tensor * read_idxs = inp->read_idxs = ggml_new_tensor_1d(ctx0, GGML_TYPE_I32, nb);
++        ggml_set_input(read_idxs);
++        ring_context = ggml_get_rows(ctx0, cparams.ink2_dev_ring, read_idxs); // [n_embd, nb]
++        res->t_inp_tokens = tokens;
++        res->add_input(std::move(inp));
+     } else {
+         auto inp = std::make_unique<llm_graph_input_inkling2_reserve>(n_embd);
+         tokens = inp->tokens = ggml_new_tensor_1d(ctx0, GGML_TYPE_I32, n_tokens);
+@@ -402,10 +577,6 @@ llama_model_dflash::graph_inkling2::graph_inkling2(const llama_model & model, co
+         f_rnn = ggml_fill(ctx0, ggml_new_tensor_2d(ctx0, GGML_TYPE_F32, n_embd, n_tokens), 0.0f);
+     }
+ 
+-    const int64_t nb = ubatch.n_seqs_unq;
+-    GGML_ASSERT(nb > 0 && n_tokens % nb == 0);
+-    const int64_t block = n_tokens / nb;
+-
+     auto * ids     = ggml_cont_1d(ctx0, ggml_view_2d(ctx0, tokens, 1, nb, block * tokens->nb[0], 0), nb);
+     auto * anchors = ggml_get_rows(ctx0, target->tok_embd, ids);
+     anchors = ggml_mul(ctx0,
+@@ -492,7 +663,9 @@ llama_model_dflash::graph_inkling2::graph_inkling2(const llama_model & model, co
+         };
+ 
+         auto * state   = ggml_fill(ctx0, ggml_new_tensor_2d(ctx0, GGML_TYPE_F32, rank, nb), 0.0f);
+-        auto * context = ggml_cont(ctx0, ggml_view_2d(ctx0, f_rnn, f_rnn->ne[0], nb, block * f_rnn->nb[1], 0));
++        auto * context = ring_context
++            ? ring_context
++            : ggml_cont(ctx0, ggml_view_2d(ctx0, f_rnn, f_rnn->ne[0], nb, block * f_rnn->nb[1], 0));
+         auto * prev    = ids;
+ 
+         ggml_tensor * am_2d      = nullptr;
+@@ -558,7 +731,7 @@ llama_model_dflash::graph_inkling2::graph_inkling2(const llama_model & model, co
+         return ggml_cont(ctx0, ggml_view_2d(ctx0, t, t->ne[0], nb, block * t->nb[1], i * t->nb[1]));
+     };
+ 
+-    auto * context = column(f_rnn, 0);
++    auto * context = ring_context ? ring_context : column(f_rnn, 0);
+     auto * prev    = ids;
+ 
+     const int64_t head_rows = prefix_rows ? (int64_t) prefix_rows : block;
+diff --git a/tests/test-dflash-dev-select-inject.cpp b/tests/test-dflash-dev-select-inject.cpp
+index f928df299..600c5e4d0 100644
+--- a/tests/test-dflash-dev-select-inject.cpp
++++ b/tests/test-dflash-dev-select-inject.cpp
+@@ -121,11 +121,18 @@ static void test_dev_inject_env_and_multi_policy() {
+             LLAMA_DFLASH_DEV_INJECT_FORCE, true,  false, true, false, false, false, 4) == true);
+     CHECK(llama_dflash_should_dev_inject(
+             LLAMA_DFLASH_DEV_INJECT_FORCE, false, false, true, false, false, false, 4) == false);
+-    // DSpark41 keeps explicit FORCE (=1) semantics (AUTO stays OFF)
++    // DSpark41 DF2-SINGLE-SYNC-RING-1: AUTO enables single-slot (and multi-slot when MULTI=1),
++    // OFF (=0) cleanly disables, FORCE (=1) enables regardless.
+     CHECK(llama_dflash_should_dev_inject(
+-            LLAMA_DFLASH_DEV_INJECT_AUTO,  true, true, false, false, true, true, 4) == false);
++            LLAMA_DFLASH_DEV_INJECT_AUTO,  true,  true, false, false, true, true, 1) == true);
+     CHECK(llama_dflash_should_dev_inject(
+-            LLAMA_DFLASH_DEV_INJECT_FORCE, true, true, false, false, true, true, 4) == true);
++            LLAMA_DFLASH_DEV_INJECT_AUTO,  true,  true, false, false, true, true, 4) == true);
++    CHECK(llama_dflash_should_dev_inject(
++            LLAMA_DFLASH_DEV_INJECT_AUTO,  false, true, false, false, true, true, 4) == false);
++    CHECK(llama_dflash_should_dev_inject(
++            LLAMA_DFLASH_DEV_INJECT_OFF,   true,  true, false, false, true, true, 1) == false);
++    CHECK(llama_dflash_should_dev_inject(
++            LLAMA_DFLASH_DEV_INJECT_FORCE, true,  true, false, false, true, true, 4) == true);
+     // LiLiCorr -> ALWAYS OFF
+     CHECK(llama_dflash_should_dev_inject(
+             LLAMA_DFLASH_DEV_INJECT_FORCE, true, true, true, true, false, false, 1) == false);
+diff --git a/tests/test-p6-df2-single-sync.cpp b/tests/test-p6-df2-single-sync.cpp
+index 764223ad3..0b5df4f70 100644
+--- a/tests/test-p6-df2-single-sync.cpp
++++ b/tests/test-p6-df2-single-sync.cpp
+@@ -297,11 +297,52 @@ static void test_live_context_sync_collapse() {
+     CHECK(r_def.layer1 == r_off.layer1 && r_on.layer1 == r_off.layer1);
+ }
+ 
++static void test_swa_ring_and_specfit() {
++    printf("[test_swa_ring_and_specfit]\n");
++
++    // 1. SWA ring safety assert helper (ring_cap >= n_swa + block_size)
++    CHECK( llama_dflash_swa_ring_cap_ok(1033, 1025, 8));
++    CHECK( llama_dflash_swa_ring_cap_ok(2048, 1025, 8));
++    CHECK(!llama_dflash_swa_ring_cap_ok(1032, 1025, 8));
++    CHECK(!llama_dflash_swa_ring_cap_ok(1025, 1025, 8));
++    CHECK(!llama_dflash_swa_ring_cap_ok(1033, 1025, 0));
++    CHECK( llama_dflash_swa_ring_cap_ok(64,      0, 8)); // non-SWA drafter
++
++    // 2. Ink2 dev-ring env parser (default ON, =0 reverts)
++    CHECK( llama_ink2_dev_ring_parse_env(nullptr));
++    CHECK( llama_ink2_dev_ring_parse_env(""));
++    CHECK( llama_ink2_dev_ring_parse_env("1"));
++    CHECK(!llama_ink2_dev_ring_parse_env("0"));
++
++    // 3. SpecFit O(K) lossless adaptive depth selector & cost parser
++    const auto parsed = llama_specfit_parse_costs("1.0, 1.38, 1.72, 2.04, 2.34");
++    CHECK(parsed.size() == 5);
++    CHECK(parsed[0] == 1.0f && parsed[4] == 2.34f);
++    CHECK(llama_specfit_parse_costs("1.0, -0.5").empty());
++    CHECK(llama_specfit_parse_costs("1.0,abc").empty());
++
++    const float costs[5] = { 1.00f, 1.38f, 1.72f, 2.04f, 2.34f };
++    // High confidence -> keep full depth d=4
++    const float p_high[4] = { 0.95f, 0.93f, 0.90f, 0.88f };
++    CHECK(llama_specfit_select_depth(p_high, 4, 0, costs, 5, true) == 4);
++    // Low confidence -> stop early at d=0
++    const float p_low[4]  = { 0.20f, 0.15f, 0.10f, 0.05f };
++    CHECK(llama_specfit_select_depth(p_low,  4, 0, costs, 5, true) == 0);
++    // Respects n_min=1 even when low confidence
++    CHECK(llama_specfit_select_depth(p_low,  4, 1, costs, 5, true) == 1);
++    // Mid-drop -> stops right before cliff (d=2):
++    // d=0: 1.0/1.0=1.0; d=1: 1.9/1.38=1.377; d=2: (1.9+0.81)/1.72=1.576;
++    // d=3: (2.71+0.081)/2.04=1.368 -> best_d = 2
++    const float p_cliff[4] = { 0.90f, 0.90f, 0.10f, 0.90f };
++    CHECK(llama_specfit_select_depth(p_cliff, 4, 0, costs, 5, true) == 2);
++}
++
+ int main() {
+     llama_log_set(silent_log_cb, nullptr);
+     llama_backend_init();
+ 
+     test_tracker_state_machine();
++    test_swa_ring_and_specfit();
+     test_live_context_sync_collapse();
+ 
+     llama_backend_free();
+-- 
+2.56.0
+

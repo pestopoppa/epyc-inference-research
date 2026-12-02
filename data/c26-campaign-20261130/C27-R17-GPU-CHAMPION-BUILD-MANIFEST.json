@@ -1,0 +1,31 @@
+{
+  "schema": "epyc.champion_build_manifest.gpu.v1",
+  "timestamp_utc": "2026-12-02T21:33:33.118207+00:00",
+  "champion_tag": "C27-r17-GPU",
+  "parent_champion_tag": "C27-r16-GPU",
+  "parent_commit": "a85d71b87",
+  "commit": "66c620f8e",
+  "full_sha": "66c620f8ea2f3f912ccc16a316a5d6ac0ffd93bc",
+  "llama_version": 10898,
+  "branch": "experimental/c27r6-s1-gpu-bw-20261201",
+  "store": "/mnt/raid0/llm/kernels/builds/gpu-20261202-66c620f8e-c27r17",
+  "elf64_runpath_normalized": 282,
+  "runpath": "$ORIGIN:/opt/rocm/lib",
+  "sha256sums_count": 287,
+  "sha256sums_sha256": "8b266c6c8916658d70542ec17d30d8abc8b6751618172c3905bf3f11049b0e4f",
+  "verify_ggml_linkage": "4/4 PASS",
+  "hip_kernel_resources": "7248/7248 matched, 0 violations, 0 spills",
+  "verify_llama_cpp_frozen_v10": "PASS (ffc1bac82 / 10303 untouched)",
+  "changes": [
+    "GPU-resident f_rnn ring for Inkling-2-Mini + DSpark (LLAMA_INK2_DSPARK_DEV_RING=1 default ON, Mode 1 ggml_set_rows + Mode 2 ggml_get_rows, zero D2H/sync/8xH2D)",
+    "Auto-enabled DSpark41 dev_inject (LLAMA_DFLASH_DEV_INJECT=auto -> ON for single-slot & unified multi-slot)",
+    "SWA ring_cap >= n_swa + block_size safety assert in speculative.cpp + llama-kv-cache-iswa.cpp",
+    "O(K) (<1 us) lossless SpecFit adaptive depth stopper (LLAMA_DSPARK_SPECFIT, LLAMA_DSPARK_SPECFIT_COSTS, LLAMA_DSPARK_SPECFIT_CUM)",
+    "LLAMA_SPEC_SYNC_STATS=1 sync-per-cycle witness instrumentation"
+  ],
+  "receipts": [
+    "data/c26-campaign-20261130/DF2-SINGLE-SYNC-RING-1-MI210.json",
+    "data/c26-campaign-20261130/MMID-UB-CEIL-2-C21-VS-C27R17-MI210.json",
+    "data/c26-campaign-20261130/S1-WAVE30B-66c620f8e.patch"
+  ]
+}
