@@ -1,0 +1,99 @@
+{
+  "campaign": "E22-cpu-membw-ddr5-5600-20261129",
+  "session": "S2-antigravity-cpu-bw",
+  "timestamp": "2026-12-02T08:01:40Z",
+  "git_sha": "ab8155573-w11",
+  "baseline_sha": "339922d77",
+  "slot": "nodes23-48t",
+  "depth": 65536,
+  "n_predict": 128,
+  "draft_max": 5,
+  "summary": {
+    "A_sealed": {
+      "pp_mean": 198.267,
+      "pp_delta_pct": 0.0,
+      "tg_mean": 16.84,
+      "tg_delta_pct": 0.0,
+      "tg_vs_w9b_1370_pct": 22.92,
+      "tg_vals": [
+        16.744,
+        16.937
+      ],
+      "shas": [
+        "14cdb5020ce9",
+        "14cdb5020ce9"
+      ],
+      "draft_acc_mean": 0.7218
+    },
+    "C_w11_max": {
+      "pp_mean": 239.521,
+      "pp_delta_pct": 20.81,
+      "tg_mean": 37.308,
+      "tg_delta_pct": 121.54,
+      "tg_vs_w9b_1370_pct": 172.32,
+      "tg_vals": [
+        37.177,
+        37.439
+      ],
+      "shas": [
+        "bc974ad32d91",
+        "bc974ad32d91"
+      ],
+      "draft_acc_mean": 0.7642
+    }
+  },
+  "visits": [
+    {
+      "visit": 0,
+      "arm": "A_sealed",
+      "prompt_n": 61222,
+      "predicted_n": 128,
+      "pp_tps": 197.896,
+      "tg_tps": 16.744,
+      "draft_n": 133,
+      "draft_accepted": 96,
+      "draft_acc": 0.7218,
+      "sha12": "14cdb5020ce9",
+      "wall_s": 317.04
+    },
+    {
+      "visit": 1,
+      "arm": "C_w11_max",
+      "prompt_n": 61222,
+      "predicted_n": 128,
+      "pp_tps": 238.923,
+      "tg_tps": 37.177,
+      "draft_n": 123,
+      "draft_accepted": 94,
+      "draft_acc": 0.7642,
+      "sha12": "bc974ad32d91",
+      "wall_s": 259.72
+    },
+    {
+      "visit": 2,
+      "arm": "C_w11_max",
+      "prompt_n": 61222,
+      "predicted_n": 128,
+      "pp_tps": 240.12,
+      "tg_tps": 37.439,
+      "draft_n": 123,
+      "draft_accepted": 94,
+      "draft_acc": 0.7642,
+      "sha12": "bc974ad32d91",
+      "wall_s": 258.42
+    },
+    {
+      "visit": 3,
+      "arm": "A_sealed",
+      "prompt_n": 61222,
+      "predicted_n": 128,
+      "pp_tps": 198.638,
+      "tg_tps": 16.937,
+      "draft_n": 133,
+      "draft_accepted": 96,
+      "draft_acc": 0.7218,
+      "sha12": "14cdb5020ce9",
+      "wall_s": 315.8
+    }
+  ]
+}
