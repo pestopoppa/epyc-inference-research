@@ -1,0 +1,220 @@
+{
+  "campaign": "E22-cpu-membw-ddr5-5600-20261129",
+  "session": "S2-antigravity-cpu-bw",
+  "timestamp": "2026-12-02T05:35:17Z",
+  "git_sha": "54977f209",
+  "baseline_sha": "339922d77",
+  "slot": "nodes23-48t",
+  "placement": "numactl --cpunodebind=2,3 --interleave=all, OMP_PROC_BIND=close, OMP_PLACES=cores, -mmp 0",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "parity": {
+    "A_sealed": {
+      "rc": 0,
+      "sha12": "5d79e1817625",
+      "len": 184,
+      "text": "<think>\nThe user is asking me to analyze DDR5-5600 memory bandwidth efficiency for a very specific and complex system configuration. Let me break down the system:\n\n- DDR5-5600 memory\n-"
+    },
+    "B_w9_iq4xs_zmm": {
+      "rc": 0,
+      "sha12": "840338136d18",
+      "len": 187,
+      "text": "<think>\nThe user is asking me to analyze DDR5-5600 memory bandwidth efficiency for a very specific and complex system configuration. Let me break down the system:\n\n- DDR5-5600 memory (the"
+    },
+    "C_w9_repack": {
+      "rc": 0,
+      "sha12": "5d79e1817625",
+      "len": 184,
+      "text": "<think>\nThe user is asking me to analyze DDR5-5600 memory bandwidth efficiency for a very specific and complex system configuration. Let me break down the system:\n\n- DDR5-5600 memory\n-"
+    },
+    "D_w9_upgate": {
+      "rc": 0,
+      "sha12": "840338136d18",
+      "len": 187,
+      "text": "<think>\nThe user is asking me to analyze DDR5-5600 memory bandwidth efficiency for a very specific and complex system configuration. Let me break down the system:\n\n- DDR5-5600 memory (the"
+    },
+    "E_w9_hcfuse": {
+      "rc": 0,
+      "sha12": "5d79e1817625",
+      "len": 184,
+      "text": "<think>\nThe user is asking me to analyze DDR5-5600 memory bandwidth efficiency for a very specific and complex system configuration. Let me break down the system:\n\n- DDR5-5600 memory\n-"
+    },
+    "F_w9_all": {
+      "rc": 0,
+      "sha12": "ea6d079677f3",
+      "len": 179,
+      "text": "2.\n2.\n\n<think>\nThe user is asking me to analyze DDR5-5600 memory bandwidth efficiency for a very specific and complex system configuration. Let me break down the system:\n\n- DDR5-5"
+    }
+  },
+  "summary": {
+    "A_sealed": {
+      "pp512_mean": 363.645,
+      "pp512_vals": [
+        363.138,
+        364.152
+      ],
+      "pp512_delta_pct": 0.0,
+      "tg64_mean": 27.968,
+      "tg64_vals": [
+        27.785,
+        28.15
+      ],
+      "tg64_delta_pct": 0.0
+    },
+    "B_w9_iq4xs_zmm": {
+      "pp512_mean": 415.926,
+      "pp512_vals": [
+        417.236,
+        414.616
+      ],
+      "pp512_delta_pct": 14.38,
+      "tg64_mean": 27.985,
+      "tg64_vals": [
+        28.016,
+        27.954
+      ],
+      "tg64_delta_pct": 0.06
+    },
+    "C_w9_repack": {
+      "pp512_mean": 424.327,
+      "pp512_vals": [
+        422.645,
+        426.009
+      ],
+      "pp512_delta_pct": 16.69,
+      "tg64_mean": 27.977,
+      "tg64_vals": [
+        28.108,
+        27.846
+      ],
+      "tg64_delta_pct": 0.03
+    },
+    "D_w9_upgate": {
+      "pp512_mean": 404.869,
+      "pp512_vals": [
+        404.118,
+        405.62
+      ],
+      "pp512_delta_pct": 11.34,
+      "tg64_mean": 28.062,
+      "tg64_vals": [
+        28.074,
+        28.05
+      ],
+      "tg64_delta_pct": 0.34
+    },
+    "E_w9_hcfuse": {
+      "pp512_mean": 436.798,
+      "pp512_vals": [
+        436.323,
+        437.274
+      ],
+      "pp512_delta_pct": 20.12,
+      "tg64_mean": 29.204,
+      "tg64_vals": [
+        29.469,
+        28.938
+      ],
+      "tg64_delta_pct": 4.42
+    },
+    "F_w9_all": {
+      "pp512_mean": 476.768,
+      "pp512_vals": [
+        474.694,
+        478.841
+      ],
+      "pp512_delta_pct": 31.11,
+      "tg64_mean": 28.968,
+      "tg64_vals": [
+        28.998,
+        28.939
+      ],
+      "tg64_delta_pct": 3.58
+    }
+  },
+  "visits": [
+    {
+      "visit": 0,
+      "arm": "A_sealed",
+      "pp512": 363.138372,
+      "tg64": 27.784908,
+      "wall_s": 19.6
+    },
+    {
+      "visit": 1,
+      "arm": "B_w9_iq4xs_zmm",
+      "pp512": 417.23632,
+      "tg64": 28.016233,
+      "wall_s": 19.15
+    },
+    {
+      "visit": 2,
+      "arm": "C_w9_repack",
+      "pp512": 422.644563,
+      "tg64": 28.108444,
+      "wall_s": 18.91
+    },
+    {
+      "visit": 3,
+      "arm": "D_w9_upgate",
+      "pp512": 404.117596,
+      "tg64": 28.073994,
+      "wall_s": 19.04
+    },
+    {
+      "visit": 4,
+      "arm": "E_w9_hcfuse",
+      "pp512": 436.322679,
+      "tg64": 29.469037,
+      "wall_s": 18.69
+    },
+    {
+      "visit": 5,
+      "arm": "F_w9_all",
+      "pp512": 474.694219,
+      "tg64": 28.997759,
+      "wall_s": 18.49
+    },
+    {
+      "visit": 6,
+      "arm": "F_w9_all",
+      "pp512": 478.841096,
+      "tg64": 28.938523,
+      "wall_s": 18.5
+    },
+    {
+      "visit": 7,
+      "arm": "E_w9_hcfuse",
+      "pp512": 437.274125,
+      "tg64": 28.938391,
+      "wall_s": 18.69
+    },
+    {
+      "visit": 8,
+      "arm": "D_w9_upgate",
+      "pp512": 405.619794,
+      "tg64": 28.049911,
+      "wall_s": 19.55
+    },
+    {
+      "visit": 9,
+      "arm": "C_w9_repack",
+      "pp512": 426.008757,
+      "tg64": 27.845885,
+      "wall_s": 18.94
+    },
+    {
+      "visit": 10,
+      "arm": "B_w9_iq4xs_zmm",
+      "pp512": 414.616138,
+      "tg64": 27.953916,
+      "wall_s": 19.21
+    },
+    {
+      "visit": 11,
+      "arm": "A_sealed",
+      "pp512": 364.151863,
+      "tg64": 28.150154,
+      "wall_s": 19.54
+    }
+  ]
+}

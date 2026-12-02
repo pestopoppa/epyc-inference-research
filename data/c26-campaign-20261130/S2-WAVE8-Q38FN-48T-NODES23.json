@@ -1,0 +1,108 @@
+{
+  "campaign": "E22-cpu-membw-ddr5-5600-20261129",
+  "session": "S2-antigravity-cpu-bw",
+  "timestamp": "2026-12-02T05:23:58Z",
+  "git_sha": "7a9293152",
+  "slot": "nodes23-48t",
+  "iq3_s_perf": {
+    "off": [
+      "op names for -o are as given by ggml_op_desc() (e.g. ADD, MUL_MAT, etc),"
+    ],
+    "on": [
+      "op names for -o are as given by ggml_op_desc() (e.g. ADD, MUL_MAT, etc),"
+    ]
+  },
+  "topk_perf": {
+    "select": [],
+    "exact1": [],
+    "exact2": []
+  },
+  "parity": {
+    "ref_off": {
+      "sha12": "e3b0c44298fc",
+      "len": 0,
+      "preview": ""
+    },
+    "iq3s_zmm1": {
+      "sha12": "e3b0c44298fc",
+      "len": 0,
+      "preview": ""
+    },
+    "topk_ex2": {
+      "sha12": "e3b0c44298fc",
+      "len": 0,
+      "preview": ""
+    },
+    "hcfuse_v2": {
+      "sha12": "e3b0c44298fc",
+      "len": 0,
+      "preview": ""
+    }
+  },
+  "d64k_plain": {
+    "summary": {
+      "A_w7b_ref": {
+        "mean": 15.47,
+        "vals": [
+          15.464,
+          15.477
+        ],
+        "delta_pct": 0.0
+      },
+      "B_topk_ex2": {
+        "mean": 16.942,
+        "vals": [
+          16.918,
+          16.965
+        ],
+        "delta_pct": 9.51
+      },
+      "C_w8_full": {
+        "mean": 15.95,
+        "vals": [
+          15.804,
+          16.096
+        ],
+        "delta_pct": 3.1
+      }
+    },
+    "visits": [
+      {
+        "visit": 0,
+        "arm": "A_w7b_ref",
+        "tg32": 15.463688,
+        "wall_s": 337.59
+      },
+      {
+        "visit": 1,
+        "arm": "B_topk_ex2",
+        "tg32": 16.918446,
+        "wall_s": 312.99
+      },
+      {
+        "visit": 2,
+        "arm": "C_w8_full",
+        "tg32": 15.803541,
+        "wall_s": 299.48
+      },
+      {
+        "visit": 3,
+        "arm": "C_w8_full",
+        "tg32": 16.096218,
+        "wall_s": 303.6
+      },
+      {
+        "visit": 4,
+        "arm": "B_topk_ex2",
+        "tg32": 16.965292,
+        "wall_s": 313.07
+      },
+      {
+        "visit": 5,
+        "arm": "A_w7b_ref",
+        "tg32": 15.476586,
+        "wall_s": 334.7
+      }
+    ]
+  }
+}
