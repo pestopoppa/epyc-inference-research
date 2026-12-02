@@ -1,0 +1,227 @@
+{
+  "timestamp_utc": "2026-12-02T16:30:35Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "slot": "nodes23-48t",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "d0_visits": [
+    {
+      "arm": "w18_f30cf5e00",
+      "depth": 0,
+      "wall_s": 30.45,
+      "pp512": 514.511,
+      "pp512_samples": [
+        515.171,
+        513.851
+      ],
+      "pp2048": 491.102,
+      "pp2048_samples": [
+        491.617,
+        490.586
+      ],
+      "tg64": 29.56,
+      "tg64_samples": [
+        30.005,
+        29.114
+      ]
+    },
+    {
+      "arm": "w20_bare",
+      "depth": 0,
+      "wall_s": 30.1,
+      "pp512": 504.645,
+      "pp512_samples": [
+        522.134,
+        487.157
+      ],
+      "pp2048": 504.164,
+      "pp2048_samples": [
+        504.352,
+        503.977
+      ],
+      "tg64": 30.316,
+      "tg64_samples": [
+        30.767,
+        29.865
+      ]
+    },
+    {
+      "arm": "w20_nostatefwd",
+      "depth": 0,
+      "wall_s": 30.41,
+      "pp512": 497.831,
+      "pp512_samples": [
+        514.892,
+        480.769
+      ],
+      "pp2048": 493.823,
+      "pp2048_samples": [
+        493.376,
+        494.269
+      ],
+      "tg64": 29.558,
+      "tg64_samples": [
+        29.192,
+        29.923
+      ]
+    },
+    {
+      "arm": "w20_nostatefwd",
+      "depth": 0,
+      "wall_s": 30.32,
+      "pp512": 499.631,
+      "pp512_samples": [
+        484.265,
+        514.996
+      ],
+      "pp2048": 501.213,
+      "pp2048_samples": [
+        505.727,
+        496.698
+      ],
+      "tg64": 30.068,
+      "tg64_samples": [
+        29.636,
+        30.5
+      ]
+    },
+    {
+      "arm": "w20_bare",
+      "depth": 0,
+      "wall_s": 30.19,
+      "pp512": 506.555,
+      "pp512_samples": [
+        490.711,
+        522.399
+      ],
+      "pp2048": 504.421,
+      "pp2048_samples": [
+        500.193,
+        508.649
+      ],
+      "tg64": 30.305,
+      "tg64_samples": [
+        29.835,
+        30.775
+      ]
+    },
+    {
+      "arm": "w18_f30cf5e00",
+      "depth": 0,
+      "wall_s": 30.66,
+      "pp512": 513.29,
+      "pp512_samples": [
+        513.559,
+        513.021
+      ],
+      "pp2048": 493.026,
+      "pp2048_samples": [
+        493.125,
+        492.928
+      ],
+      "tg64": 29.969,
+      "tg64_samples": [
+        29.72,
+        30.218
+      ]
+    }
+  ],
+  "mtp_visits": [
+    {
+      "arm": "w18_f30cf5e00",
+      "prompt_n": 29171,
+      "predicted_n": 96,
+      "pp_tps": 321.436,
+      "tg_tps": 44.813,
+      "draft_n": 97,
+      "draft_n_accepted": 75,
+      "wall_s": 92.904,
+      "sha12": "873d1377a447",
+      "chars": 350
+    },
+    {
+      "arm": "w20_bare",
+      "prompt_n": 29171,
+      "predicted_n": 96,
+      "pp_tps": 323.122,
+      "tg_tps": 49.356,
+      "draft_n": 80,
+      "draft_n_accepted": 73,
+      "wall_s": 92.233,
+      "sha12": "8e53ce74eecb",
+      "chars": 330
+    },
+    {
+      "arm": "w20_bare",
+      "prompt_n": 29171,
+      "predicted_n": 96,
+      "pp_tps": 322.202,
+      "tg_tps": 47.221,
+      "draft_n": 80,
+      "draft_n_accepted": 73,
+      "wall_s": 92.579,
+      "sha12": "8e53ce74eecb",
+      "chars": 330
+    },
+    {
+      "arm": "w18_f30cf5e00",
+      "prompt_n": 29171,
+      "predicted_n": 96,
+      "pp_tps": 321.107,
+      "tg_tps": 45.463,
+      "draft_n": 97,
+      "draft_n_accepted": 75,
+      "wall_s": 92.967,
+      "sha12": "873d1377a447",
+      "chars": 350
+    }
+  ],
+  "ppl": {
+    "w18": {
+      "arm": "w18_f30cf5e00",
+      "ppl": 2.1457,
+      "stderr": 0.05985,
+      "chunks": 4
+    },
+    "w20": {
+      "arm": "w20_bare",
+      "ppl": 2.1277,
+      "stderr": 0.05833,
+      "chunks": 4
+    }
+  },
+  "summary": {
+    "d0_pp512": {
+      "w18_f30cf5e00": 513.9,
+      "w20_bare": 505.6,
+      "w20_nostatefwd": 498.731
+    },
+    "d0_pp2048": {
+      "w18_f30cf5e00": 492.064,
+      "w20_bare": 504.293,
+      "w20_nostatefwd": 497.518
+    },
+    "d0_tg64": {
+      "w18_f30cf5e00": 29.764,
+      "w20_bare": 30.31,
+      "w20_nostatefwd": 29.813
+    },
+    "mtp_pp": {
+      "w18_f30cf5e00": 321.272,
+      "w20_bare": 322.662
+    },
+    "mtp_tg": {
+      "w18_f30cf5e00": 45.138,
+      "w20_bare": 48.288
+    },
+    "mtp_shas": {
+      "w18_f30cf5e00": [
+        "873d1377a447",
+        "873d1377a447"
+      ],
+      "w20_bare": [
+        "8e53ce74eecb",
+        "8e53ce74eecb"
+      ]
+    }
+  }
+}

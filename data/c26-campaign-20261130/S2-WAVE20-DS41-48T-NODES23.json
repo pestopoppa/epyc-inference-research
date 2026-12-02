@@ -1,0 +1,78 @@
+{
+  "timestamp_utc": "2026-12-02T16:58:30Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "slot": "nodes23-48t",
+  "model": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+  "d8192_visits": [
+    {
+      "arm": "w18_f30cf5e00",
+      "depth": 8192,
+      "wall_s": 242.31,
+      "pp512": 83.411,
+      "pp512_samples": [
+        83.061,
+        83.76
+      ],
+      "tg32": 14.192,
+      "tg32_samples": [
+        14.412,
+        13.973
+      ]
+    },
+    {
+      "arm": "w20_bare",
+      "depth": 8192,
+      "wall_s": 252.24,
+      "pp512": 83.283,
+      "pp512_samples": [
+        83.749,
+        82.817
+      ],
+      "tg32": 14.621,
+      "tg32_samples": [
+        14.61,
+        14.632
+      ]
+    },
+    {
+      "arm": "w20_bare",
+      "depth": 8192,
+      "wall_s": 240.51,
+      "pp512": 82.925,
+      "pp512_samples": [
+        83.357,
+        82.493
+      ],
+      "tg32": 14.569,
+      "tg32_samples": [
+        14.764,
+        14.374
+      ]
+    },
+    {
+      "arm": "w18_f30cf5e00",
+      "depth": 8192,
+      "wall_s": 252.18,
+      "pp512": 81.628,
+      "pp512_samples": [
+        82.042,
+        81.213
+      ],
+      "tg32": 14.697,
+      "tg32_samples": [
+        14.698,
+        14.695
+      ]
+    }
+  ],
+  "summary": {
+    "d8192_pp512": {
+      "w18_f30cf5e00": 82.519,
+      "w20_bare": 83.104
+    },
+    "d8192_tg32": {
+      "w18_f30cf5e00": 14.444,
+      "w20_bare": 14.595
+    }
+  }
+}
