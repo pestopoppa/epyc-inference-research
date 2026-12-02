@@ -1,0 +1,162 @@
+{
+  "receipt_id": "SPEC-PARD-ALPHA-CPU-CHECK-1",
+  "timestamp_utc": "2026-12-02T14:21:39Z",
+  "draft_model": "/mnt/raid0/llm/hf/PARD-Qwen3-0.6B",
+  "target_model": "/mnt/raid0/llm/models/Qwen3-4B-Instruct-2507",
+  "pard_token": 151670,
+  "n_prompts": 24,
+  "max_new_tokens_per_prompt": 64,
+  "temperature": 0.0,
+  "results_by_K": {
+    "K4": {
+      "K": 4,
+      "alpha": 0.7138,
+      "accepted_draft_tokens": 1145,
+      "total_draft_tokens": 1604,
+      "total_steps": 401,
+      "total_generated_tokens": 1546,
+      "mean_accept_len_incl_bonus": 3.8554,
+      "by_domain": {
+        "humaneval": {
+          "alpha": 0.8223,
+          "mean_accept_len": 4.2893,
+          "accepted": 398,
+          "drafted": 484,
+          "steps": 121
+        },
+        "gsm8k": {
+          "alpha": 0.6293,
+          "mean_accept_len": 3.5172,
+          "accepted": 365,
+          "drafted": 580,
+          "steps": 145
+        },
+        "math_500": {
+          "alpha": 0.7074,
+          "mean_accept_len": 3.8296,
+          "accepted": 382,
+          "drafted": 540,
+          "steps": 135
+        }
+      },
+      "wall_s": 71.62
+    },
+    "K8": {
+      "K": 8,
+      "alpha": 0.55,
+      "accepted_draft_tokens": 1276,
+      "total_draft_tokens": 2320,
+      "total_steps": 290,
+      "total_generated_tokens": 1566,
+      "mean_accept_len_incl_bonus": 5.4,
+      "by_domain": {
+        "humaneval": {
+          "alpha": 0.6692,
+          "mean_accept_len": 6.3537,
+          "accepted": 439,
+          "drafted": 656,
+          "steps": 82
+        },
+        "gsm8k": {
+          "alpha": 0.4716,
+          "mean_accept_len": 4.7727,
+          "accepted": 415,
+          "drafted": 880,
+          "steps": 110
+        },
+        "math_500": {
+          "alpha": 0.5383,
+          "mean_accept_len": 5.3061,
+          "accepted": 422,
+          "drafted": 784,
+          "steps": 98
+        }
+      },
+      "wall_s": 53.13
+    },
+    "K12": {
+      "K": 12,
+      "alpha": 0.4105,
+      "accepted_draft_tokens": 1325,
+      "total_draft_tokens": 3228,
+      "total_steps": 269,
+      "total_generated_tokens": 1594,
+      "mean_accept_len_incl_bonus": 5.9257,
+      "by_domain": {
+        "humaneval": {
+          "alpha": 0.5405,
+          "mean_accept_len": 7.4861,
+          "accepted": 467,
+          "drafted": 864,
+          "steps": 72
+        },
+        "gsm8k": {
+          "alpha": 0.3279,
+          "mean_accept_len": 4.9346,
+          "accepted": 421,
+          "drafted": 1284,
+          "steps": 107
+        },
+        "math_500": {
+          "alpha": 0.4046,
+          "mean_accept_len": 5.8556,
+          "accepted": 437,
+          "drafted": 1080,
+          "steps": 90
+        }
+      },
+      "wall_s": 53.12
+    },
+    "K16": {
+      "K": 16,
+      "alpha": 0.3205,
+      "accepted_draft_tokens": 1359,
+      "total_draft_tokens": 4240,
+      "total_steps": 265,
+      "total_generated_tokens": 1624,
+      "mean_accept_len_incl_bonus": 6.1283,
+      "by_domain": {
+        "humaneval": {
+          "alpha": 0.4491,
+          "mean_accept_len": 8.1857,
+          "accepted": 503,
+          "drafted": 1120,
+          "steps": 70
+        },
+        "gsm8k": {
+          "alpha": 0.2512,
+          "mean_accept_len": 5.0192,
+          "accepted": 418,
+          "drafted": 1664,
+          "steps": 104
+        },
+        "math_500": {
+          "alpha": 0.3008,
+          "mean_accept_len": 5.8132,
+          "accepted": 438,
+          "drafted": 1456,
+          "steps": 91
+        }
+      },
+      "wall_s": 55.38
+    }
+  },
+  "incumbent_dflash2_ref": {
+    "alpha": 0.8,
+    "X": 7
+  },
+  "stop_on_futility_threshold_K8": 0.72,
+  "stop_on_futility_triggered": true,
+  "compatibility_audit": {
+    "host_rocm_version": "6.2.0-66",
+    "upstream_pard_plugin_requirement": "vLLM v0.16+ / rocm6.3.2 (not present locally)",
+    "llama_cpp_pard_support": false,
+    "vocab_compatibility": {
+      "pard_qwen3_0_6b": 151936,
+      "qwen3_4b_8b_30b_coder": 151936,
+      "qwen36_35b_a3b_and_qwen38_27b_production": 248320,
+      "compatible_with_production_qwen36_38": false
+    }
+  },
+  "verdict": "NO-GO (stop-on-futility + vocab/runtime mismatch)"
+}
