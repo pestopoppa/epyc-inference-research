@@ -233,6 +233,17 @@ def git_sha(bin_dir: str, dry_run: bool) -> str:
             pass
     if dry_run:
         return "dry-run"
+    cur = Path(bin_dir).resolve()
+    for parent in [cur, *cur.parents[:3]]:
+        if (parent / ".git").exists():
+            try:
+                r = subprocess.run(["git", "-C", str(parent), "rev-parse", "--short", "HEAD"],
+                                   capture_output=True, text=True, timeout=10)
+                if r.returncode == 0 and r.stdout.strip():
+                    return r.stdout.strip()
+            except (OSError, subprocess.SubprocessError):
+                pass
+            break
     try:
         r = subprocess.run([str(Path(bin_dir) / "llama-bench"), "--version"],
                            capture_output=True, text=True, timeout=30,
@@ -496,14 +507,14 @@ def cmd_ds41_bw_sweep(a) -> int:
     return finish(a, doc)
 
 
-# name -> (numactl args or None to use none, extra llama args, env)
+# name -> (numactl args or None to use none, extra llama-bench args, env)
 NUMA_PLACEMENTS: dict[str, tuple[str, list[str], dict[str, str]]] = {
-    "interleave_all_nommap": ("--interleave=all", ["--no-mmap"], {}),
-    "interleave_all_mmap": ("--interleave=all", [], {}),
-    "local_firsttouch_nommap": ("", ["--no-mmap"], {}),
-    "numa_distribute_nommap": ("", ["--no-mmap", "--numa", "distribute"], {}),
-    "interleave_23_nommap": ("--interleave=2,3", ["--no-mmap"], {}),
-    "membind_23_nommap": ("--membind=2,3", ["--no-mmap"], {}),
+    "interleave_all_nommap": ("--interleave=all", ["-mmp", "0", "-fa", "1"], {"GGML_IQK": "1"}),
+    "interleave_all_mmap": ("--interleave=all", ["-mmp", "1", "-fa", "1"], {"GGML_IQK": "1"}),
+    "local_firsttouch_nommap": ("", ["-mmp", "0", "-fa", "1"], {"GGML_IQK": "1"}),
+    "numa_distribute_nommap": ("", ["-mmp", "0", "--numa", "distribute", "-fa", "1"], {"GGML_IQK": "1"}),
+    "interleave_23_nommap": ("--interleave=2,3", ["-mmp", "0", "-fa", "1"], {"GGML_IQK": "1"}),
+    "membind_23_nommap": ("--membind=2,3", ["-mmp", "0", "-fa", "1"], {"GGML_IQK": "1"}),
 }
 
 

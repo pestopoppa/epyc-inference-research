@@ -1,0 +1,345 @@
+{
+  "schema": "epyc.s2.cpu_bw_campaign.v1",
+  "subcommand": "q38fn-depth-topk-abba",
+  "timestamp_utc": "2026-12-02T01:45:14Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+  "git_sha": "unknown",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "threads": 48,
+  "numactl_args": "--cpunodebind=2,3 --interleave=2,3",
+  "dry_run": false,
+  "depth": 65536,
+  "kv_type": "f16",
+  "n_predict": 32,
+  "reps": 1,
+  "order": [
+    "A_base",
+    "B_topk",
+    "C_topk_select",
+    "C_topk_select",
+    "B_topk",
+    "A_base"
+  ],
+  "arms": [
+    {
+      "arm": "A_base",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "1",
+        "-p",
+        "0",
+        "-n",
+        "32",
+        "-mmp",
+        "0",
+        "-d",
+        "65536",
+        "-fa",
+        "1",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_CPU_FA_SPARSE_TOPK": "0",
+        "GGML_CPU_TOPK_SELECT": "0"
+      },
+      "wall_s": 437.075,
+      "rows": [
+        {
+          "test": "tg32",
+          "n_prompt": 0,
+          "n_gen": 32,
+          "n_depth": 65536,
+          "tps": 10.48886
+        }
+      ],
+      "tg_tps": 10.48886
+    },
+    {
+      "arm": "B_topk",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "1",
+        "-p",
+        "0",
+        "-n",
+        "32",
+        "-mmp",
+        "0",
+        "-d",
+        "65536",
+        "-fa",
+        "1",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_CPU_FA_SPARSE_TOPK": "1",
+        "GGML_CPU_TOPK_SELECT": "0"
+      },
+      "wall_s": 362.189,
+      "rows": [
+        {
+          "test": "tg32",
+          "n_prompt": 0,
+          "n_gen": 32,
+          "n_depth": 65536,
+          "tps": 13.110761
+        }
+      ],
+      "tg_tps": 13.110761
+    },
+    {
+      "arm": "C_topk_select",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "1",
+        "-p",
+        "0",
+        "-n",
+        "32",
+        "-mmp",
+        "0",
+        "-d",
+        "65536",
+        "-fa",
+        "1",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_CPU_FA_SPARSE_TOPK": "1",
+        "GGML_CPU_TOPK_SELECT": "1"
+      },
+      "wall_s": 349.936,
+      "rows": [
+        {
+          "test": "tg32",
+          "n_prompt": 0,
+          "n_gen": 32,
+          "n_depth": 65536,
+          "tps": 14.05325
+        }
+      ],
+      "tg_tps": 14.05325
+    },
+    {
+      "arm": "C_topk_select",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "1",
+        "-p",
+        "0",
+        "-n",
+        "32",
+        "-mmp",
+        "0",
+        "-d",
+        "65536",
+        "-fa",
+        "1",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_CPU_FA_SPARSE_TOPK": "1",
+        "GGML_CPU_TOPK_SELECT": "1"
+      },
+      "wall_s": 350.158,
+      "rows": [
+        {
+          "test": "tg32",
+          "n_prompt": 0,
+          "n_gen": 32,
+          "n_depth": 65536,
+          "tps": 13.154074
+        }
+      ],
+      "tg_tps": 13.154074
+    },
+    {
+      "arm": "B_topk",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "1",
+        "-p",
+        "0",
+        "-n",
+        "32",
+        "-mmp",
+        "0",
+        "-d",
+        "65536",
+        "-fa",
+        "1",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_CPU_FA_SPARSE_TOPK": "1",
+        "GGML_CPU_TOPK_SELECT": "0"
+      },
+      "wall_s": 355.412,
+      "rows": [
+        {
+          "test": "tg32",
+          "n_prompt": 0,
+          "n_gen": 32,
+          "n_depth": 65536,
+          "tps": 12.946259
+        }
+      ],
+      "tg_tps": 12.946259
+    },
+    {
+      "arm": "A_base",
+      "cmd": [
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "1",
+        "-p",
+        "0",
+        "-n",
+        "32",
+        "-mmp",
+        "0",
+        "-d",
+        "65536",
+        "-fa",
+        "1",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "GGML_CPU_FA_SPARSE_TOPK": "0",
+        "GGML_CPU_TOPK_SELECT": "0"
+      },
+      "wall_s": 354.658,
+      "rows": [
+        {
+          "test": "tg32",
+          "n_prompt": 0,
+          "n_gen": 32,
+          "n_depth": 65536,
+          "tps": 12.020153
+        }
+      ],
+      "tg_tps": 12.020153
+    }
+  ],
+  "parity_runs": [],
+  "summary": {
+    "arm_stats_tg": {
+      "A_base": {
+        "mean": 11.254506500000002,
+        "stdev": 1.0827876642834917,
+        "n": 2
+      },
+      "B_topk": {
+        "mean": 13.02851,
+        "stdev": 0.11632047971874986,
+        "n": 2
+      },
+      "C_topk_select": {
+        "mean": 13.603662,
+        "stdev": 0.6358134470801955,
+        "n": 2
+      }
+    },
+    "B_vs_A_tg_ratio": 1.157626,
+    "C_vs_A_tg_ratio": 1.20873,
+    "C_vs_B_tg_ratio": 1.044146,
+    "parity_ok": null
+  },
+  "verdict": "PASS"
+}

@@ -147,7 +147,9 @@ def test_dry_numa(tmp_path, capsys):
     names = [p["placement"] for p in doc["placements"]]
     assert names == list(m.NUMA_PLACEMENTS) and len(names) == 6
     by = {p["placement"]: p for p in doc["placements"]}
-    assert "--no-mmap" not in by["interleave_all_mmap"]["cmd"]
+    assert by["interleave_all_mmap"]["cmd"][by["interleave_all_mmap"]["cmd"].index("-mmp") + 1] == "1"
+    assert by["interleave_all_nommap"]["cmd"][by["interleave_all_nommap"]["cmd"].index("-mmp") + 1] == "0"
+    assert "--no-mmap" not in by["interleave_all_nommap"]["cmd"]
     assert by["membind_23_nommap"]["cmd"][:2] == ["numactl", "--membind=2,3"]
     assert by["local_firsttouch_nommap"]["cmd"][0] == "/bin/x/llama-bench"
     assert "distribute" in by["numa_distribute_nommap"]["cmd"]
