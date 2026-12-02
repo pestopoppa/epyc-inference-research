@@ -378,3 +378,154 @@ def test_replay_retained_c26_campaign_directory() -> None:
 
     serialized = json.dumps(report)
     assert "/tmp/" not in serialized
+
+
+# ---------------------------------------------------------------------------
+# AKX-EVALRATE-LINEAGE-1: throughput telemetry, lineage, stepping stones, oracle
+# ---------------------------------------------------------------------------
+
+_LN_NICHE = qd.NicheKey("MI210", "qwen38-27b", "d4k", "Q8_0", 1)
+
+
+def _sub(cid: str, cands: list[float], **kw) -> qd.CandidateSubmission:
+    return qd.CandidateSubmission(
+        candidate_id=cid,
+        niche=_LN_NICHE,
+        rounds=_make_rounds([100.0, 100.1, 99.9], cands),
+        quality=kw.pop("quality", qd.QualityEvidence(bit_exact=True)),
+        **kw,
+    )
+
+
+def test_throughput_summary_and_scaling_gate() -> None:
+    archive = qd.QDNicheArchive()
+    empty = archive.throughput_summary()
+    assert empty["parallelism_scaling_gate"] == "INSUFFICIENT_WALL_TIME"
+    assert empty["evaluated_candidates_per_hour"] == 0.0
+
+    archive.submit(_sub("t1", [110.0, 110.1, 109.9], wall_seconds=900.0,
+                        build_wait_seconds=90.0, lock_wait_seconds=90.0, eval_seconds=700.0))
+    archive.submit(_sub("t2", [100.0, 100.1, 99.9], wall_seconds=900.0,
+                        build_wait_seconds=10.0, lock_wait_seconds=10.0, eval_seconds=850.0))
+    s = archive.throughput_summary()
+    assert s["total_evaluated_candidates"] == 2
+    assert s["total_wall_seconds"] == pytest.approx(1800.0)
+    assert s["evaluated_candidates_per_hour"] == pytest.approx(4.0)
+    assert s["lock_wait_share_pct"] == pytest.approx(100.0 * 100.0 / 1800.0)
+    assert s["build_wait_share_pct"] == pytest.approx(100.0 * 100.0 / 1800.0)
+    assert s["primary_metric"] == "evaluated_candidates_per_hour"
+    assert s["parallelism_scaling_gate"] == "OK_TO_SCALE"
+
+    hot = qd.QDNicheArchive()
+    hot.submit(_sub("h1", [110.0, 110.1, 109.9], wall_seconds=100.0, lock_wait_seconds=25.0))
+    assert hot.throughput_summary()["lock_wait_share_pct"] == pytest.approx(25.0)
+    assert hot.throughput_summary()["parallelism_scaling_gate"] == "HOLD_REDUCE_LOCK_WAIT"
+
+    with pytest.raises(ValueError):
+        _sub("neg", [110.0, 110.1, 109.9], wall_seconds=-1.0)
+
+
+def test_lineage_depth_ancestry_and_stepping_stone_retention() -> None:
+    archive = qd.QDNicheArchive()
+    d_a = archive.submit(_sub("A", [120.0, 120.1, 119.9]))
+    assert d_a.admitted is True
+    # Correct but slower than elite A (still beats baseline by ~2%/~3%): stepping stones.
+    d_b = archive.submit(_sub("B", [102.0, 102.1, 101.9], parent_id="A",
+                              mutation_directions=("tile_k",)))
+    d_c = archive.submit(_sub("C", [103.0, 103.1, 102.9], parent_id="B",
+                              mutation_directions=("unroll",)))
+    assert d_b.admitted is False and d_c.admitted is False
+    assert archive.elites[_LN_NICHE].candidate_id == "A"  # faster elite not overwritten
+
+    stone_ids = [s.candidate_id for s in archive.stepping_stones[_LN_NICHE]]
+    assert stone_ids == ["B", "C"]
+    assert archive.ancestry_chain("C") == ["C", "B", "A"]
+
+    ls = archive.lineage_summary()
+    assert ls["max_lineage_depth"] == 2
+    assert ls["stepping_stone_count"] == 2
+    assert ls["root_count"] == 1
+    assert ls["lineage_edge_count"] == 2
+    assert ls["mean_lineage_depth"] == pytest.approx(1.0)
+    # Denominator invariant unaffected by retention.
+    assert archive.global_denominator()["total_candidates"] == 3
+
+    # Duplicate id is not re-retained.
+    archive.submit(_sub("B", [102.0, 102.1, 101.9], parent_id="A", mutation_directions=("tile_k",)))
+    assert len(archive.stepping_stones[_LN_NICHE]) == 2
+
+
+def test_incorrect_candidate_not_retained_and_holdout_not_retained() -> None:
+    archive = qd.QDNicheArchive()
+    archive.submit(_sub("A", [120.0, 120.1, 119.9]))
+    archive.submit(_sub("bad", [101.0, 101.1, 100.9], parent_id="A",
+                        quality=qd.QualityEvidence(bit_exact=False, kld=0.5)))
+    archive.submit(_sub("leaky", [102.0, 102.1, 101.9], parent_id="A",
+                        holdout=qd.HoldoutEvaluation("h", ("hx",), passed=True)))
+    assert archive.stepping_stones[_LN_NICHE] == []
+    assert archive.lineage_summary()["stepping_stone_count"] == 0
+
+
+def test_stepping_stone_bound_per_niche() -> None:
+    archive = qd.QDNicheArchive(max_stepping_stones_per_niche=2)
+    archive.submit(_sub("A", [130.0, 130.1, 129.9]))
+    for i, v in enumerate((101.5, 102.5, 103.5), start=1):
+        archive.submit(_sub(f"S{i}", [v, v + 0.1, v - 0.1], parent_id="A"))
+    assert len(archive.stepping_stones[_LN_NICHE]) == 2
+    assert {s.candidate_id for s in archive.stepping_stones[_LN_NICHE]} == {"S2", "S3"}
+
+
+def test_one_direction_per_child_contract() -> None:
+    assert qd.validate_one_direction_mutation(("tile_k",))[0] is True
+    assert qd.validate_one_direction_mutation(())[0] is True
+    ok, code, _ = qd.validate_one_direction_mutation(("tile_k", "unroll"))
+    assert ok is False and code == "multi_direction_mutation_rejected"
+    assert qd.validate_one_direction_mutation(("tile_k", "unroll"), enforce_one_direction=False)[0]
+
+    strict = qd.QDNicheArchive(enforce_one_direction=True)
+    one = strict.submit(_sub("one", [110.0, 110.1, 109.9], mutation_directions=("tile_k",)))
+    assert one.admitted is True
+    multi = strict.submit(_sub("multi", [130.0, 130.1, 129.9], mutation_directions=("tile_k", "unroll")))
+    assert multi.admitted is False
+    assert "multi_direction_mutation_rejected" in multi.detail
+    assert strict.global_denominator()["rejected_quality"] == 1
+
+    lax = qd.QDNicheArchive()
+    assert lax.submit(_sub("multi", [110.0, 110.1, 109.9],
+                           mutation_directions=("a", "b"))).admitted is True
+
+
+def test_strict_external_correctness_oracle() -> None:
+    for src in ("external_tbo", "external_harness"):
+        assert qd.validate_external_oracle(src, "llm-x")[0] is True
+    for src, llm in (("self_llm", None), ("proposing_llm", None), ("llm-x", "llm-x"), ("", None)):
+        ok, code, _ = qd.validate_external_oracle(src, llm)
+        assert ok is False and code == "non_external_correctness_oracle"
+
+    archive = qd.QDNicheArchive()
+    bad = archive.submit(_sub("selfjudge", [120.0, 120.1, 119.9], oracle_source="self_llm"))
+    assert bad.admitted is False and "non_external_correctness_oracle" in bad.detail
+    same = archive.submit(_sub("samejudge", [120.0, 120.1, 119.9],
+                               oracle_source="llm-x", proposing_llm_id="llm-x"))
+    assert same.admitted is False
+    assert archive.stepping_stones[_LN_NICHE] == []
+    good = archive.submit(_sub("ok", [120.0, 120.1, 119.9], oracle_source="external_tbo",
+                               proposing_llm_id="llm-x"))
+    assert good.admitted is True
+    assert archive.elites[_LN_NICHE].oracle_source == "external_tbo"
+
+
+def test_replay_emits_evalrate_and_lineage_summaries(tmp_path: Path) -> None:
+    data_dir = REPO_ROOT / "data" / "c26-campaign-20261130"
+    report = qd.replay_campaign_directory(data_dir)
+    ts, ls = report["throughput_summary"], report["lineage_summary"]
+    assert ts["total_evaluated_candidates"] == report["global_denominator"]["total_candidates"]
+    assert ts["parallelism_scaling_gate"] == "INSUFFICIENT_WALL_TIME"
+    assert "lock_wait_share_pct" in ts and "evaluated_candidates_per_hour" in ts
+    assert "max_lineage_depth" in ls and "stepping_stone_count" in ls
+
+    out = tmp_path / "evalrate.json"
+    assert qd.main(["--data-dir", str(data_dir), "--evalrate-lineage-output", str(out)]) == 0
+    payload = json.loads(out.read_text())
+    assert payload["task_id"] == "AKX-EVALRATE-LINEAGE-1"
+    assert "throughput_summary" in payload and "lineage_summary" in payload

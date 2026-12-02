@@ -859,3 +859,70 @@ def test_quant_loopchk_2_thresholds_exact_2x_and_futility_and_gold_edge_cases():
     assert unclosed["extracted_answer"] is None
     assert unclosed["label"] == "cut_off"
 
+
+# ---------------------------------------------------------------------------
+# QUANT-LOOPCHK-QWER-ACC-1: flat-length / accuracy-collapse guard (arXiv:2612.01177)
+# ---------------------------------------------------------------------------
+
+
+def test_qwer_flat_length_collapse_detected_at_3bpw():
+    ref, cand = ql.make_qwer_flat_length_collapse_fixture(20)
+    v = ql.evaluate_arm_pair(ref, cand, candidate_bpw=3.0, external_kld=0.01)
+    m3 = v["metrics"]["metric_3_r_len"]
+    m4 = v["metrics"]["metric_4_termination_and_loop"]
+    assert m3["status"] == "PASS" and m3["r_len"] == pytest.approx(1.031)
+    assert m4["status"] == "PASS" and m4["cand_hard_loop_rate"] == 0.0
+    assert m4["cand_cut_off_rate"] == 0.0
+    guard = v["reasoning_accuracy_guard"]
+    assert guard["status"] == "FAIL"
+    assert guard["accuracy_drop_pp"] == pytest.approx(22.5)
+    assert v["verdict"] == "FAIL" and v["passed"] is False
+    assert any("reasoning_accuracy_collapse" in r for r in v["reasons"])
+
+
+def test_qwer_flat_length_moderate_drop_flags():
+    ref, cand = ql.make_qwer_flat_length_collapse_fixture(20, drop_pp=6.0)
+    v = ql.evaluate_arm_pair(ref, cand, candidate_bpw=3.0, external_kld=0.01)
+    guard = v["reasoning_accuracy_guard"]
+    assert guard["status"] == "FLAG"
+    assert guard["accuracy_drop_pp"] == pytest.approx(6.0)
+    assert v["verdict"] != "PASS"
+    assert any("reasoning_accuracy_collapse" in r for r in v["reasons"])
+
+
+def test_low_bit_arm_without_correctness_labels_fails_closed():
+    ref = [_make_clean_reasoning_trace(prompt_id=f"p{i}") for i in range(4)]
+    cand = [_make_clean_reasoning_trace(prompt_id=f"p{i}") for i in range(4)]
+    v = ql.evaluate_arm_pair(ref, cand, candidate_bpw=3.25, external_kld=0.01)
+    guard = v["reasoning_accuracy_guard"]
+    assert guard["status"] == "FAIL"
+    assert guard["reason"] == "missing_reasoning_accuracy_check_for_low_bit_arm"
+    assert v["verdict"] == "FAIL"
+    assert "missing_reasoning_accuracy_check_for_low_bit_arm" in v["reasons"]
+
+
+def test_low_bit_arm_without_kld_fails_closed():
+    ref, cand = ql.make_qwer_flat_length_collapse_fixture(20, drop_pp=0.0)
+    v = ql.evaluate_arm_pair(ref, cand, candidate_bpw=3.25)
+    assert v["verdict"] == "FAIL"
+    assert "missing_kld_for_low_bit_arm" in v["reasons"]
+
+
+def test_low_bit_arm_with_kld_and_intact_accuracy_passes():
+    ref, cand = ql.make_qwer_flat_length_collapse_fixture(20, drop_pp=0.0)
+    v = ql.evaluate_arm_pair(ref, cand, candidate_bpw=3.25, external_kld=0.01)
+    guard = v["reasoning_accuracy_guard"]
+    assert guard["status"] == "PASS"
+    assert guard["accuracy_drop_pp"] == pytest.approx(0.0)
+    assert v["verdict"] == "PASS"
+
+
+def test_accuracy_guard_not_checked_above_threshold_and_default_unchanged():
+    ref = [_make_clean_reasoning_trace(prompt_id=f"p{i}") for i in range(3)]
+    cand = [_make_clean_reasoning_trace(prompt_id=f"p{i}") for i in range(3)]
+    g = ql.evaluate_reasoning_accuracy_guard(ref, cand, candidate_bpw=4.5)
+    assert g["status"] == "NOT_CHECKED"
+    assert g["reason"] == "not_required_above_3_5_bpw"
+    v = ql.evaluate_arm_pair(ref, cand, external_kld=0.01)
+    assert "reasoning_accuracy_guard" not in v
+

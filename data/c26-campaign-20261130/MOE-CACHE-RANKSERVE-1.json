@@ -1,0 +1,211 @@
+{
+  "schema": "epyc.moe_cache_keep_eldr.v1",
+  "task_id": "MOE-CACHE-RANKSERVE-1",
+  "hbm_budget_mib": 6144,
+  "models": {
+    "q38fn": {
+      "trace_provenance": {
+        "trace_source_kind": "real_retained_inf72_rt1_shards",
+        "raw_mct1_files_on_disk": false,
+        "trace_root": "/mnt/raid0/llm/archive/scratch-evidence-20261125/roi-prep-20261023/INF-72-RT1/results",
+        "shards": [
+          {
+            "domain": "code",
+            "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/roi-prep-20261023/INF-72-RT1/results/code/decode/shard-000000",
+            "rows": 15263,
+            "sessions": 23,
+            "sha256_verified": true
+          },
+          {
+            "domain": "prose",
+            "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/roi-prep-20261023/INF-72-RT1/results/prose/decode/shard-000000",
+            "rows": 14661,
+            "sessions": 22,
+            "sha256_verified": true
+          },
+          {
+            "domain": "reasoning",
+            "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/roi-prep-20261023/INF-72-RT1/results/reasoning/decode/shard-000000",
+            "rows": 15131,
+            "sessions": 22,
+            "sha256_verified": true
+          }
+        ],
+        "train_sessions": 47,
+        "heldout_sessions": 20,
+        "split_rule": "sample_id < 16 train; sample_id >= 16 heldout interleaved"
+      },
+      "replay": {
+        "n_sessions": 20,
+        "n_tokens": 2488,
+        "n_expert_activations": 817621,
+        "hbm_budget_mib": 6144,
+        "effective_hbm_slots": 2660,
+        "kld_delta": 0.0,
+        "router_masked_experts": 0,
+        "hardware_model": {
+          "cpu_bw_gb_s": 360.0,
+          "cpu_exec_us_per_mb": null,
+          "cpu_batch_exponent": 0.8,
+          "cpu_launch_us": 2.0,
+          "pcie_bw_gb_s": 24.0,
+          "pcie_overhead_us": 12.0,
+          "gpu_bw_gb_s": 1200.0,
+          "gpu_launch_us": 3.0,
+          "gpu_token_slope": 0.02
+        },
+        "policies": {
+          "class_lru": {
+            "hit_rate": 0.566379,
+            "hbm_hits": 463083,
+            "pcie_bytes": 858643527908,
+            "temp_gpu_fetches": 0,
+            "cpu_exec_misses": 0,
+            "projected_tpot_ms": 17.744966,
+            "tpot_speedup_vs_class_lru_pct": 0.0,
+            "tpot_speedup_vs_keep_warm_pct": -4.398
+          },
+          "keep_warm": {
+            "hit_rate": 0.586525,
+            "hbm_hits": 479555,
+            "pcie_bytes": 818750551156,
+            "temp_gpu_fetches": 0,
+            "cpu_exec_misses": 0,
+            "projected_tpot_ms": 16.997429,
+            "tpot_speedup_vs_class_lru_pct": 4.213,
+            "tpot_speedup_vs_keep_warm_pct": 0.0
+          },
+          "rankserve": {
+            "hit_rate": 0.411462,
+            "hbm_hits": 336420,
+            "pcie_bytes": 55099873366,
+            "temp_gpu_fetches": 0,
+            "cpu_exec_misses": 481201,
+            "projected_tpot_ms": 2.615357,
+            "tpot_speedup_vs_class_lru_pct": 85.261,
+            "tpot_speedup_vs_keep_warm_pct": 84.613
+          }
+        },
+        "gate": {
+          "threshold_pct": 5.0,
+          "best_baseline": "keep_warm",
+          "projected_tpot_gain_pct": 84.613,
+          "verdict": "GO"
+        },
+        "gate_verdict": "GO"
+      }
+    },
+    "ds41": {
+      "trace_provenance": {
+        "trace_source_kind": "calibrated_synthetic_mct1",
+        "raw_mct1_files_on_disk": false,
+        "reason": "Zero raw .mct1 or DS41 binary routing traces exist on disk; calibrated to DS41 40Lx384E top_k=6.",
+        "train_sessions": 36,
+        "heldout_sessions": 18,
+        "seed": 20261201
+      },
+      "replay": {
+        "n_sessions": 18,
+        "n_tokens": 2304,
+        "n_expert_activations": 294980,
+        "hbm_budget_mib": 6144,
+        "effective_hbm_slots": 342,
+        "kld_delta": 0.0,
+        "router_masked_experts": 0,
+        "hardware_model": {
+          "cpu_bw_gb_s": 360.0,
+          "cpu_exec_us_per_mb": null,
+          "cpu_batch_exponent": 0.8,
+          "cpu_launch_us": 2.0,
+          "pcie_bw_gb_s": 24.0,
+          "pcie_overhead_us": 12.0,
+          "gpu_bw_gb_s": 1200.0,
+          "gpu_launch_us": 3.0,
+          "gpu_token_slope": 0.02
+        },
+        "policies": {
+          "class_lru": {
+            "hit_rate": 0.440308,
+            "hbm_hits": 129882,
+            "pcie_bytes": 3103948062720,
+            "temp_gpu_fetches": 0,
+            "cpu_exec_misses": 0,
+            "projected_tpot_ms": 59.418243,
+            "tpot_speedup_vs_class_lru_pct": 0.0,
+            "tpot_speedup_vs_keep_warm_pct": -3.332
+          },
+          "keep_warm": {
+            "hit_rate": 0.459123,
+            "hbm_hits": 135432,
+            "pcie_bytes": 2999604510720,
+            "temp_gpu_fetches": 0,
+            "cpu_exec_misses": 0,
+            "projected_tpot_ms": 57.502337,
+            "tpot_speedup_vs_class_lru_pct": 3.224,
+            "tpot_speedup_vs_keep_warm_pct": 0.0
+          },
+          "rankserve": {
+            "hit_rate": 0.225554,
+            "hbm_hits": 66534,
+            "pcie_bytes": 55029473280,
+            "temp_gpu_fetches": 0,
+            "cpu_exec_misses": 228446,
+            "projected_tpot_ms": 7.723389,
+            "tpot_speedup_vs_class_lru_pct": 87.002,
+            "tpot_speedup_vs_keep_warm_pct": 86.569
+          }
+        },
+        "gate": {
+          "threshold_pct": 5.0,
+          "best_baseline": "keep_warm",
+          "projected_tpot_gain_pct": 86.569,
+          "verdict": "GO"
+        },
+        "gate_verdict": "GO"
+      }
+    }
+  },
+  "c24_cpushare_collapse_diagnosis": {
+    "task_id": "C24-MOE-CACHE-CPUSHARE-SMOKE",
+    "observed": {
+      "static_cpu_share": 0.5,
+      "tpot_delta_pct": -86.6
+    },
+    "hypotheses": [
+      {
+        "id": "H1_sync_barrier",
+        "claim": "Static split forces a PCIe/CPU synchronization barrier on every split layer; GPU waits for the slower CPU half."
+      },
+      {
+        "id": "H2_cold_thrash",
+        "claim": "Offloading the coldest 50% of misses to CPU leaves cold experts thrashing split layers while hot misses still pay PCIe uploads."
+      },
+      {
+        "id": "H3_single_token_cpu",
+        "claim": "Single-token CPU decode contends for memory bandwidth/threads with the host feeding PCIe."
+      },
+      {
+        "id": "H4_static_vs_dynamic",
+        "claim": "A static share ignores token load; RankServe picks cpu_exec vs temp_gpu_fetch per miss from the latency crossover."
+      }
+    ],
+    "bounded_checks": {
+      "cpu_share_sweep": [
+        0.0,
+        0.1,
+        0.25,
+        0.5
+      ],
+      "counters": [
+        "barrier_time_us",
+        "pcie_bytes",
+        "cpu_exec_misses",
+        "tpot_ms"
+      ],
+      "max_runtime_min": 30,
+      "resource": "MI210 + EPYC E22, single region claim, no production registry edits"
+    },
+    "decision_rule": "Collapse attributed to the barrier if barrier_time_us grows monotonically with cpu_share and explains >=50% of TPOT loss; otherwise cold-expert thrash (pcie_bytes up) or CPU contention.",
+    "rankserve_contrast": "Dynamic per-miss path selection; no forced barrier on hits; admission-free temp GPU execution avoids evicting hot residents."
+  }
+}

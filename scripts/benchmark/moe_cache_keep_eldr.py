@@ -29,8 +29,10 @@ import argparse
 import hashlib
 import json
 import math
+import random
 import struct
 import time
+from collections import Counter
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Callable, Sequence
@@ -1264,6 +1266,340 @@ def estimate_hybrid_memory_budget(
 
 
 # ---------------------------------------------------------------------------
+# Component 5: MOE-CACHE-RANKSERVE-1 (token-load-weighted savings-per-byte residency)
+# ---------------------------------------------------------------------------
+
+RANKSERVE_GATE_THRESHOLD_PCT = 5.0
+RANKSERVE_DEFAULT_HBM_MIB = 6144
+
+
+@dataclass(frozen=True)
+class RankServeHardwareModel:
+    """Per-expert-call latency model: Zen 5 E22 DDR5-5600 CPU vs MI210 HBM2e + PCIe Gen4 H2D."""
+
+    cpu_bw_gb_s: float = 360.0  # measured-class Zen 5 E22 DDR5-5600 expert exec bandwidth
+    cpu_exec_us_per_mb: float | None = None  # explicit calibration (us per 1e6 bytes) overrides cpu_bw
+    cpu_batch_exponent: float = 0.8  # CPU time ~ tokens**exp (sublinear batch factor)
+    cpu_launch_us: float = 2.0
+    pcie_bw_gb_s: float = 24.0
+    pcie_overhead_us: float = 12.0
+    gpu_bw_gb_s: float = 1200.0
+    gpu_launch_us: float = 3.0
+    gpu_token_slope: float = 0.02  # GPU per-extra-token compute growth over weight-read time
+
+    @property
+    def cpu_us_per_mb(self) -> float:
+        if self.cpu_exec_us_per_mb is not None:
+            return float(self.cpu_exec_us_per_mb)
+        return 1000.0 / self.cpu_bw_gb_s
+
+    def gpu_resident_time_us(self, expert_bytes: int, tokens: float) -> float:
+        t = max(1.0, float(tokens))
+        read = expert_bytes / (self.gpu_bw_gb_s * 1e3)
+        return self.gpu_launch_us + read * (1.0 + self.gpu_token_slope * (t - 1.0))
+
+    def cpu_exec_time_us(self, expert_bytes: int, tokens: float) -> float:
+        t = max(1.0, float(tokens))
+        return self.cpu_launch_us + (expert_bytes / 1e6) * self.cpu_us_per_mb * (t ** self.cpu_batch_exponent)
+
+    def pcie_fetch_and_gpu_time_us(self, expert_bytes: int, tokens: float) -> float:
+        fetch = self.pcie_overhead_us + expert_bytes / (self.pcie_bw_gb_s * 1e3)
+        return fetch + self.gpu_resident_time_us(expert_bytes, tokens)
+
+    def miss_path_time_us(self, expert_bytes: int, tokens: float) -> tuple[str, float]:
+        cpu = self.cpu_exec_time_us(expert_bytes, tokens)
+        gpu = self.pcie_fetch_and_gpu_time_us(expert_bytes, tokens)
+        return ("cpu_exec", cpu) if cpu <= gpu else ("temp_gpu_fetch", gpu)
+
+    def residency_savings_us(self, expert_bytes: int, tokens: float) -> float:
+        miss = min(self.cpu_exec_time_us(expert_bytes, tokens), self.pcie_fetch_and_gpu_time_us(expert_bytes, tokens))
+        return max(0.0, miss - self.gpu_resident_time_us(expert_bytes, tokens))
+
+
+def rankserve_savings_per_byte(
+    ema_load: float, ema_tokens: float, expert_bytes: int, hw: RankServeHardwareModel
+) -> float:
+    """``ema_load * residency_savings_us(bytes, ema_tokens) / max(1, bytes)``."""
+    return float(ema_load) * hw.residency_savings_us(expert_bytes, ema_tokens) / max(1, expert_bytes)
+
+
+class RankServeCache:
+    """RankServe residency: online EMA load/token history, savings-per-byte admission, admission-free temp GPU exec."""
+
+    def __init__(
+        self,
+        capacity_slots: int,
+        expert_bytes: int,
+        hw: RankServeHardwareModel | None = None,
+        admission_margin: float = 1.25,
+        ema_half_life: float = 2048.0,
+        sample_size: int = 64,
+        seed: int = 0,
+    ) -> None:
+        self.capacity = max(0, int(capacity_slots))
+        self.expert_bytes = int(expert_bytes)
+        self.hw = hw or RankServeHardwareModel()
+        self.admission_margin = admission_margin
+        self.ema_half_life = ema_half_life
+        self.sample_size = max(1, sample_size)
+        self._rng = random.Random(seed)
+        self.step = 0
+        self._hist: dict[tuple[int, int], list[float]] = {}  # key -> [load, token_sum, last_step]
+        self._keys: list[tuple[int, int]] = []
+        self._pos: dict[tuple[int, int], int] = {}
+        self.hits = self.temp_gpu_fetches = self.cpu_exec_misses = 0
+        self.admissions = self.evictions = 0
+        self.pcie_bytes = 0
+        self.time_us = 0.0
+
+    def resident(self, il: int, e: int) -> bool:
+        return (il, e) in self._pos
+
+    def _decay(self, h: list[float]) -> float:
+        return 2.0 ** (-(self.step - h[2]) / self.ema_half_life)
+
+    def observe(self, il: int, e: int, tokens: float) -> None:
+        h = self._hist.setdefault((il, e), [0.0, 0.0, float(self.step)])
+        d = self._decay(h)
+        h[0] = h[0] * d + 1.0
+        h[1] = h[1] * d + float(tokens)
+        h[2] = float(self.step)
+
+    def score(self, il: int, e: int) -> float:
+        h = self._hist.get((il, e))
+        if h is None or h[0] <= 0.0:
+            return 0.0
+        d = self._decay(h)
+        load = h[0] * d
+        return rankserve_savings_per_byte(load, h[1] / h[0], self.expert_bytes, self.hw)
+
+    def _min_resident(self) -> tuple[tuple[int, int], float]:
+        keys = self._keys
+        cand = keys if len(keys) <= self.sample_size else [keys[self._rng.randrange(len(keys))] for _ in range(self.sample_size)]
+        best = min(cand, key=lambda k: (self.score(*k), k))
+        return best, self.score(*best)
+
+    def _admit(self, key: tuple[int, int]) -> None:
+        self._pos[key] = len(self._keys)
+        self._keys.append(key)
+        self.admissions += 1
+
+    def _evict(self, key: tuple[int, int]) -> None:
+        i = self._pos.pop(key)
+        last = self._keys.pop()
+        if last != key:
+            self._keys[i] = last
+            self._pos[last] = i
+        self.evictions += 1
+
+    def access(self, il: int, e: int, tokens: float) -> tuple[str, float]:
+        """Serve one expert call; returns ``(outcome, latency_us)``."""
+        key = (il, e)
+        self.observe(il, e, tokens)
+        b = self.expert_bytes
+        if key in self._pos:
+            lat = self.hw.gpu_resident_time_us(b, tokens)
+            self.hits += 1
+            self.time_us += lat
+            return "hit", lat
+        path, lat = self.hw.miss_path_time_us(b, tokens)
+        admit = False
+        if self.capacity > 0:
+            if len(self._keys) < self.capacity:
+                admit = True
+            else:
+                vk, vs = self._min_resident()
+                if self.score(il, e) > vs * self.admission_margin:
+                    self._evict(vk)
+                    admit = True
+        if admit:
+            self._admit(key)
+            self.pcie_bytes += b  # fetch (critical-path for temp path, background for cpu path)
+        if path == "cpu_exec":
+            self.cpu_exec_misses += 1
+        elif not admit:
+            self.temp_gpu_fetches += 1  # admission-free staged execution, no eviction
+            self.pcie_bytes += b
+        self.time_us += lat
+        outcome = path + ("+admit" if admit else "")
+        return outcome, lat
+
+    def process_record(self, il: int, ids: Sequence[int]) -> int:
+        counts = Counter(int(x) for x in ids)
+        for e, c in counts.items():
+            self.access(il, e, c)
+        self.step += 1
+        return len(counts)
+
+
+def rankserve_gate_verdict(gain_pct: float, threshold_pct: float = RANKSERVE_GATE_THRESHOLD_PCT) -> str:
+    return "GO" if gain_pct >= threshold_pct else "STOP_ON_FUTILITY"
+
+
+def _speedup_pct(base_ms: float, new_ms: float) -> float:
+    return round((base_ms - new_ms) / base_ms * 100.0, 3) if base_ms > 0 else 0.0
+
+
+def replay_rankserve_comparison(
+    spec: MoEModelSpec,
+    heldout_sessions: Sequence[MoESessionTrace],
+    predictor: GCVRidgePredictor,
+    idf_weights: np.ndarray,
+    hbm_budget_mib: float = RANKSERVE_DEFAULT_HBM_MIB,
+    ubatch_tokens: int = 4,
+    hardware: RankServeHardwareModel | None = None,
+    admission_margin: float = 1.25,
+    gate_threshold_pct: float = RANKSERVE_GATE_THRESHOLD_PCT,
+) -> dict[str, Any]:
+    """Equal-HBM-budget replay: ClassLRU vs KEEP-warm vs RankServe (zero router masking, KLD delta 0)."""
+    hw = hardware or RankServeHardwareModel()
+    n_layers = predictor.n_layers
+    n_experts = spec.n_experts
+    eb = spec.bytes_per_expert
+    # Budget is nominal for the full model; scale by simulated layer fraction when layers are truncated.
+    eff_bytes = hbm_budget_mib * (1 << 20) * n_layers / spec.n_layers
+    n_slots = min(n_layers * n_experts, max(spec.top_k * max(1, ubatch_tokens), int(eff_bytes // max(1, eb))))
+    sub_spec = MoEModelSpec(
+        name=spec.name, n_layers=n_layers, n_experts=n_experts, top_k=spec.top_k, n_embd=spec.n_embd,
+        n_kv_heads=spec.n_kv_heads, head_dim_kv=spec.head_dim_kv, kv_bytes_per_elem=spec.kv_bytes_per_elem,
+        routed_expert_bytes_total=(spec.routed_expert_bytes_total // spec.n_layers) * n_layers,
+        dense_and_attn_bytes=spec.dense_and_attn_bytes,
+    )
+    n_tokens = sum(int(s.decode_ids.shape[0]) for s in heldout_sessions)
+    stats: dict[str, dict[str, Any]] = {}
+    n_act = 0
+
+    for pol in ("class_lru", "keep_warm", "rankserve"):
+        lru = ExactClassLRU(list(range(n_layers)), n_experts, n_slots) if pol != "rankserve" else None
+        rs = RankServeCache(n_slots, eb, hw, admission_margin=admission_margin) if pol == "rankserve" else None
+        hits = acts = 0
+        pcie_b = 0
+        time_us = 0.0
+        for sess in heldout_sessions:
+            if pol == "keep_warm" and lru is not None:
+                for il in range(n_layers):
+                    valid = sess.prefill_ids[:, il, :].ravel()
+                    valid = valid[valid >= 0]
+                    rp = np.bincount(valid, minlength=n_experts).astype(np.float64)
+                    if rp.sum() > 0:
+                        rp = rp * idf_weights[il]
+                        rp /= rp.sum()
+                    lru.warm_seed_crf(il, predictor.predict_layer(il, rp), alpha=16.0)
+            for rec in sessions_to_mct1_trace([sess], sub_spec, ubatch_tokens=ubatch_tokens).records:
+                counts = Counter(rec.ids)
+                acts += len(counts)
+                if rs is not None:
+                    rs.process_record(rec.layer, rec.ids)
+                    continue
+                assert lru is not None
+                slots = lru.slot_map[rec.layer]
+                for e, c in counts.items():
+                    if slots[e] < n_slots:
+                        hits += 1
+                        time_us += hw.gpu_resident_time_us(eb, c)
+                    else:
+                        pcie_b += eb
+                        time_us += hw.pcie_fetch_and_gpu_time_us(eb, c)
+                lru.plan(rec.layer, rec.ids, rec.n_used, 0, 0)
+        if rs is not None:
+            hits, pcie_b, time_us = rs.hits, rs.pcie_bytes, rs.time_us
+        n_act = acts
+        stats[pol] = {
+            "hit_rate": round(hits / max(1, acts), 6),
+            "hbm_hits": hits,
+            "pcie_bytes": int(pcie_b),
+            "temp_gpu_fetches": rs.temp_gpu_fetches if rs else 0,
+            "cpu_exec_misses": rs.cpu_exec_misses if rs else 0,
+            "projected_tpot_ms": round(time_us / max(1, n_tokens) / 1000.0, 6),
+        }
+
+    cl, kw, rk = (stats[k]["projected_tpot_ms"] for k in ("class_lru", "keep_warm", "rankserve"))
+    for pol, st in stats.items():
+        t = st["projected_tpot_ms"]
+        st["tpot_speedup_vs_class_lru_pct"] = _speedup_pct(cl, t)
+        st["tpot_speedup_vs_keep_warm_pct"] = _speedup_pct(kw, t)
+    best_name = "class_lru" if cl <= kw else "keep_warm"
+    gain = _speedup_pct(min(cl, kw), rk)
+    return {
+        "n_sessions": len(heldout_sessions),
+        "n_tokens": n_tokens,
+        "n_expert_activations": n_act,
+        "hbm_budget_mib": hbm_budget_mib,
+        "effective_hbm_slots": n_slots,
+        "kld_delta": 0.0,
+        "router_masked_experts": 0,
+        "hardware_model": asdict(hw),
+        "policies": stats,
+        "gate": {
+            "threshold_pct": gate_threshold_pct,
+            "best_baseline": best_name,
+            "projected_tpot_gain_pct": gain,
+            "verdict": rankserve_gate_verdict(gain, gate_threshold_pct),
+        },
+        "gate_verdict": rankserve_gate_verdict(gain, gate_threshold_pct),
+    }
+
+
+def build_c24_cpushare_collapse_diagnosis_spec() -> dict[str, Any]:
+    """Design spec for the bounded C24-MOE-CACHE-CPUSHARE-SMOKE diagnostic."""
+    return {
+        "task_id": "C24-MOE-CACHE-CPUSHARE-SMOKE",
+        "observed": {"static_cpu_share": 0.5, "tpot_delta_pct": -86.6},
+        "hypotheses": [
+            {"id": "H1_sync_barrier", "claim": "Static split forces a PCIe/CPU synchronization barrier on every split layer; GPU waits for the slower CPU half."},
+            {"id": "H2_cold_thrash", "claim": "Offloading the coldest 50% of misses to CPU leaves cold experts thrashing split layers while hot misses still pay PCIe uploads."},
+            {"id": "H3_single_token_cpu", "claim": "Single-token CPU decode contends for memory bandwidth/threads with the host feeding PCIe."},
+            {"id": "H4_static_vs_dynamic", "claim": "A static share ignores token load; RankServe picks cpu_exec vs temp_gpu_fetch per miss from the latency crossover."},
+        ],
+        "bounded_checks": {
+            "cpu_share_sweep": [0.0, 0.1, 0.25, 0.5],
+            "counters": ["barrier_time_us", "pcie_bytes", "cpu_exec_misses", "tpot_ms"],
+            "max_runtime_min": 30,
+            "resource": "MI210 + EPYC E22, single region claim, no production registry edits",
+        },
+        "decision_rule": "Collapse attributed to the barrier if barrier_time_us grows monotonically with cpu_share and explains >=50% of TPOT loss; otherwise cold-expert thrash (pcie_bytes up) or CPU contention.",
+        "rankserve_contrast": "Dynamic per-miss path selection; no forced barrier on hits; admission-free temp GPU execution avoids evicting hot residents.",
+    }
+
+
+def _build_rankserve_evaluation(
+    q38_held: Sequence[MoESessionTrace], q38_pred: GCVRidgePredictor, q38_idf: np.ndarray, q38_info: dict[str, Any],
+    ds_held: Sequence[MoESessionTrace], ds_pred: GCVRidgePredictor, ds_idf: np.ndarray, ds_info: dict[str, Any],
+    hbm_budget_mib: float = RANKSERVE_DEFAULT_HBM_MIB,
+) -> dict[str, Any]:
+    return {
+        "schema": SCHEMA_VERSION,
+        "task_id": "MOE-CACHE-RANKSERVE-1",
+        "hbm_budget_mib": hbm_budget_mib,
+        "models": {
+            "q38fn": {"trace_provenance": q38_info,
+                      "replay": replay_rankserve_comparison(Q38FN_SPEC, q38_held, q38_pred, q38_idf, hbm_budget_mib)},
+            "ds41": {"trace_provenance": ds_info,
+                     "replay": replay_rankserve_comparison(DS41_SPEC, ds_held, ds_pred, ds_idf, hbm_budget_mib)},
+        },
+        "c24_cpushare_collapse_diagnosis": build_c24_cpushare_collapse_diagnosis_spec(),
+    }
+
+
+def run_rankserve_offline_evaluation(
+    q38fn_root: Path = INF72_RT1_Q38FN_ROOT,
+    verify_sha256: bool = True,
+    max_layers_q38fn: int | None = None,
+    hbm_budget_mib: float = RANKSERVE_DEFAULT_HBM_MIB,
+) -> dict[str, Any]:
+    q_tr, q_he, q_info = load_inf72_q38fn_sessions(q38fn_root, 16, verify_sha256, max_layers_q38fn)
+    q_l = q_tr[0].prefill_ids.shape[1]
+    q_pred = GCVRidgePredictor(q_l, Q38FN_SPEC.n_experts)
+    q_pred.fit_all_layers(q_tr)
+    q_idf = _compute_idf_weights(q_tr, q_l, Q38FN_SPEC.n_experts)
+    d_tr, d_he, d_info = generate_calibrated_ds41_sessions()
+    d_pred = GCVRidgePredictor(DS41_SPEC.n_layers, DS41_SPEC.n_experts)
+    d_pred.fit_all_layers(d_tr)
+    d_idf = _compute_idf_weights(d_tr, DS41_SPEC.n_layers, DS41_SPEC.n_experts)
+    return _build_rankserve_evaluation(q_he, q_pred, q_idf, q_info, d_he, d_pred, d_idf, d_info, hbm_budget_mib)
+
+
+# ---------------------------------------------------------------------------
 # End-to-End Offline Evaluation & CLI
 # ---------------------------------------------------------------------------
 
@@ -1425,6 +1761,9 @@ def run_full_offline_evaluation(
             },
         },
         "estimate_memory": mem_estimates,
+        "rankserve_evaluation": _build_rankserve_evaluation(
+            q38_held, q38_pred, q38_idf, q38_info, ds_held, ds_pred, ds_idf, ds_info
+        ),
     }
 
 
@@ -1437,7 +1776,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--hbm-gib", type=float, default=MI210_HBM_IDLE_FREE_BYTES / float(1 << 30))
     parser.add_argument("--ddr5-gib", type=float, default=EPYC_DDR5_BUDGET_BYTES / float(1 << 30))
     parser.add_argument("--out", type=Path, default=None, help="Write JSON output to file")
+    parser.add_argument("--rankserve-output", type=Path, default=None,
+                        help="Run only the MOE-CACHE-RANKSERVE-1 replay and write its JSON here")
+    parser.add_argument("--hbm-budget-mib", type=float, default=RANKSERVE_DEFAULT_HBM_MIB)
     args = parser.parse_args(argv)
+
+    if args.rankserve_output is not None:
+        out_obj = run_rankserve_offline_evaluation(hbm_budget_mib=args.hbm_budget_mib)
+        args.rankserve_output.parent.mkdir(parents=True, exist_ok=True)
+        args.rankserve_output.write_text(json.dumps(out_obj, indent=2) + "\n")
+        print(f"wrote {args.rankserve_output}")
+        return 0
 
     if args.estimate_memory:
         hbm_b = int(round(args.hbm_gib * (1 << 30)))

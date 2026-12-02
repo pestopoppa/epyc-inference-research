@@ -1,0 +1,370 @@
+{
+  "schema": "epyc.akx.qd_niche_archive.v1",
+  "task_id": "AKX-EVALRATE-LINEAGE-1",
+  "throughput_summary": {
+    "total_evaluated_candidates": 153,
+    "total_wall_seconds": 0.0,
+    "total_build_wait_seconds": 0.0,
+    "total_lock_wait_seconds": 0.0,
+    "total_eval_seconds": 0.0,
+    "evaluated_candidates_per_hour": 0.0,
+    "lock_wait_share_pct": 0.0,
+    "build_wait_share_pct": 0.0,
+    "primary_metric": "evaluated_candidates_per_hour",
+    "parallelism_scaling_gate": "INSUFFICIENT_WALL_TIME"
+  },
+  "lineage_summary": {
+    "lineage_edges": [],
+    "lineage_edge_count": 0,
+    "max_lineage_depth": 0,
+    "mean_lineage_depth": 0.0,
+    "root_count": 33,
+    "stepping_stone_count": 27,
+    "elite_ancestry_chains": {
+      "c26-gdn-sublayer-bench-tg128": [
+        "c26-gdn-sublayer-bench-tg128"
+      ],
+      "kpf-hybrid-prefix-replay-mi210": [
+        "kpf-hybrid-prefix-replay-mi210"
+      ],
+      "served-27b-ub-B2048-w2l-ttft": [
+        "served-27b-ub-B2048-w2l-ttft"
+      ],
+      "served-27b-ub-B1024": [
+        "served-27b-ub-B1024"
+      ],
+      "thp-knowline4b-nommap_nohp1-vs-mmap_nohp0-pp512": [
+        "thp-knowline4b-nommap_nohp1-vs-mmap_nohp0-pp512"
+      ],
+      "thp-knowline4b-nommap_nohp0-vs-mmap_nohp1-tg128": [
+        "thp-knowline4b-nommap_nohp0-vs-mmap_nohp1-tg128"
+      ]
+    },
+    "stepping_stones": [
+      {
+        "niche_key": "MI210|q38fn|d1k|IQ4_XS|np1",
+        "candidate_id": "mmid-readlane1-q38fn_n10",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "pp2048",
+        "candidate_median": 1227.84,
+        "median_gain": -0.009822,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "MMID-HELPER-N10-GATE-MI210.json"
+      },
+      {
+        "niche_key": "MI210|qwen36-35b-a3b|d128k|Q8_0+MTP|np1",
+        "candidate_id": "c15-gv-lds-alias-d128k",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "tg_tps",
+        "candidate_median": 42.49,
+        "median_gain": -0.018375,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "C15-GV-BW-REHAB-MI210.json"
+      },
+      {
+        "niche_key": "MI210|qwen36-35b-a3b|d1k|Q8_0|np1",
+        "candidate_id": "mmid-readlane1-a3b_n8",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "pp2048",
+        "candidate_median": 3505.01,
+        "median_gain": -0.000251,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "MMID-HELPER-N10-GATE-MI210.json"
+      },
+      {
+        "niche_key": "MI210|qwen36-35b-a3b|d32k|Q8_0+MTP|np1",
+        "candidate_id": "c15-gv-lds-alias-d32k",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "tg_tps",
+        "candidate_median": 54.3,
+        "median_gain": 0.015808,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "C15-GV-BW-REHAB-MI210.json"
+      },
+      {
+        "niche_key": "MI210|qwen36-35b-a3b|d4k|Q8_0+MTP|np1",
+        "candidate_id": "c15-gv-lds-alias-d4k",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "tg_tps",
+        "candidate_median": 55.55,
+        "median_gain": 0.008716,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "C15-GV-BW-REHAB-MI210.json"
+      },
+      {
+        "niche_key": "MI210|qwen38-27b|d0|Q8_0+DF2|np1",
+        "candidate_id": "q8-multicol-mfma16-df2-d0",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "tg_tps",
+        "candidate_median": 62.37,
+        "median_gain": -0.020879,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "Q8-MULTICOL-GEMV-1-EFC36F1B9-MI210.json"
+      },
+      {
+        "niche_key": "MI210|qwen38-27b|d16k|Q8_0+DF2|np1",
+        "candidate_id": "q8-multicol-mfma16-df2-d16k",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "tg_tps",
+        "candidate_median": 57.87,
+        "median_gain": -0.011783,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "Q8-MULTICOL-GEMV-1-EFC36F1B9-MI210.json"
+      },
+      {
+        "niche_key": "MI210|qwen38-27b|d16k|Q8_0+DF2|np1",
+        "candidate_id": "c26-gdn-sublayer-df2-d16k",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "tg_tps",
+        "candidate_median": 82.89,
+        "median_gain": 0.007823,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "c26_gdn_arm1_sublayer_verdict.json"
+      },
+      {
+        "niche_key": "MI210|qwen38-27b|d16k|Q8_0+DF2|np1",
+        "candidate_id": "step37a-det_on_p50-d16k",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "tg_tps",
+        "candidate_median": 56.501165,
+        "median_gain": -0.011014,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "c26_step37a_det_27b_champion_smoke.json"
+      },
+      {
+        "niche_key": "MI210|qwen38-27b|d16k|Q8_0+DF2|np4",
+        "candidate_id": "served-27b-ub-B1024-w2l-ttft",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "w2l_pf_ttft_p50_ms",
+        "candidate_median": 65938.71,
+        "median_gain": 0.045506,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "SERVED-27B-UB-SWEEP-C27R3-MI210.json"
+      },
+      {
+        "niche_key": "MI210|qwen38-27b|d16k|Q8_0+DF2|np4",
+        "candidate_id": "served-27b-ub-B2048U512-w2l-ttft",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "w2l_pf_ttft_p50_ms",
+        "candidate_median": 72627.24,
+        "median_gain": -0.052822,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "SERVED-27B-UB-SWEEP-C27R3-MI210.json"
+      },
+      {
+        "niche_key": "MI210|qwen38-27b|d4k|Q8_0+DF2|np1",
+        "candidate_id": "q8-multicol-mfma16-df2-d4k",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "tg_tps",
+        "candidate_median": 67.01,
+        "median_gain": -0.002976,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "Q8-MULTICOL-GEMV-1-EFC36F1B9-MI210.json"
+      },
+      {
+        "niche_key": "MI210|qwen38-27b|d4k|Q8_0+DF2|np4",
+        "candidate_id": "served-27b-ub-B2048",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "w1s_agg_tps",
+        "candidate_median": 43.36,
+        "median_gain": 0.134248,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "SERVED-27B-UB-SWEEP-C27R3-MI210.json"
+      },
+      {
+        "niche_key": "MI210|qwen38-27b|d4k|Q8_0+DF2|np4",
+        "candidate_id": "served-27b-ub-B2048U512",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "w1s_agg_tps",
+        "candidate_median": 38.22,
+        "median_gain": -0.00253,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "SERVED-27B-UB-SWEEP-C27R3-MI210.json"
+      },
+      {
+        "niche_key": "Zen5-24T|knowline4b-tg128|d0|Q8_0|np1",
+        "candidate_id": "thp-knowline4b-nommap_nohp0-vs-mmap_nohp0-tg128",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "tg128",
+        "candidate_median": 20.76,
+        "median_gain": 0.60458,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "post1129_cpu_hugepage_tlb_probe_node1.json"
+      },
+      {
+        "niche_key": "Zen5-24T|qwen36-35b-a3b|d24k|Q8_0+MTP|np1",
+        "candidate_id": "e22-splitkv-maxn32-d24k",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "tg_tps",
+        "candidate_median": 23.14,
+        "median_gain": -0.006014,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "c26_cpu_splitkv_maxn_abba_node1_local.json"
+      },
+      {
+        "niche_key": "Zen5-24T|qwen36-35b-a3b|d6k|Q8_0+MTP|np1",
+        "candidate_id": "e22-splitkv-maxn32-d6k",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "tg_tps",
+        "candidate_median": 25.22,
+        "median_gain": 0.002817,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "c26_cpu_splitkv_maxn_abba_node1_local.json"
+      },
+      {
+        "niche_key": "Zen5-24T|qwen36-35b-a3b-pp512|d0|Q8_0|np1",
+        "candidate_id": "thp-a3b-nommap_nohp1-vs-mmap_nohp0-pp512",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "pp512",
+        "candidate_median": 222.95,
+        "median_gain": 0.057126,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "post1129_cpu_hugepage_tlb_probe_node1.json"
+      },
+      {
+        "niche_key": "Zen5-24T|qwen36-35b-a3b-tg128|d0|Q8_0|np1",
+        "candidate_id": "thp-a3b-nommap_nohp0-vs-mmap_nohp1-tg128",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "tg128",
+        "candidate_median": 14.13,
+        "median_gain": 0.005025,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "post1129_cpu_hugepage_tlb_probe_node1.json"
+      },
+      {
+        "niche_key": "Zen5-48T|q38fn|d1k|UD-IQ4_XS+MTP|np1",
+        "candidate_id": "mtp-kvonly-q38fn-d1k",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "tg_tps",
+        "candidate_median": 20.85,
+        "median_gain": -0.060369,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "c26_cpu_mtp_kvonly_q38fn_48t_clean.json"
+      },
+      {
+        "niche_key": "Zen5-48T|q38fn|d4k|UD-IQ4_XS+MTP|np1",
+        "candidate_id": "e22-splitkv-48t-q38fn-np1",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "tg_tps",
+        "candidate_median": 20.26,
+        "median_gain": 0.001483,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "c26_cpu_fa_splitkv_maxn_48t_nodes23.json"
+      },
+      {
+        "niche_key": "Zen5-48T|q38fn|d8k|UD-IQ4_XS+MTP|np1",
+        "candidate_id": "mtp-kvonly-q38fn-d8k",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "tg_tps",
+        "candidate_median": 17.5,
+        "median_gain": -0.036344,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "c26_cpu_mtp_kvonly_q38fn_48t_clean.json"
+      },
+      {
+        "niche_key": "Zen5-48T|q38fn-pp_tps|d1k|UD-IQ4_XS+MTP|np1",
+        "candidate_id": "kv-prev-fast-d1k-pp_tps",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "pp_tps",
+        "candidate_median": 117.83,
+        "median_gain": 0.057748,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "KV-PREV-FAST-C23-PORT-NODES23.json"
+      },
+      {
+        "niche_key": "Zen5-48T|q38fn-pp_tps|d32k|UD-IQ4_XS+MTP|np1",
+        "candidate_id": "kv-prev-fast-d32k-pp_tps",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "pp_tps",
+        "candidate_median": 105.035,
+        "median_gain": 0.019963,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "KV-PREV-FAST-C23-PORT-NODES23.json"
+      },
+      {
+        "niche_key": "Zen5-48T|q38fn-tg_tps|d1k|UD-IQ4_XS+MTP|np1",
+        "candidate_id": "kv-prev-fast-d1k-tg_tps",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "tg_tps",
+        "candidate_median": 22.58,
+        "median_gain": -0.021992,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "KV-PREV-FAST-C23-PORT-NODES23.json"
+      },
+      {
+        "niche_key": "Zen5-48T|q38fn-tg_tps|d32k|UD-IQ4_XS+MTP|np1",
+        "candidate_id": "kv-prev-fast-d32k-tg_tps",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "tg_tps",
+        "candidate_median": 17.105,
+        "median_gain": 0.004192,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "KV-PREV-FAST-C23-PORT-NODES23.json"
+      },
+      {
+        "niche_key": "Zen5-48T|qwen36-35b-a3b|d4k|Q8_0+MTP|np1",
+        "candidate_id": "e22-splitkv-48t-qwen36-35b-a3b-np1",
+        "parent_id": null,
+        "mutation_directions": [],
+        "metric_name": "tg_tps",
+        "candidate_median": 40.68,
+        "median_gain": -0.037843,
+        "quality_mode": "bit_exact",
+        "oracle_source": "external_harness",
+        "source_file": "c26_cpu_fa_splitkv_maxn_48t_nodes23.json"
+      }
+    ]
+  }
+}

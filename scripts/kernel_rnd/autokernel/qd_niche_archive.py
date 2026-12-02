@@ -50,6 +50,12 @@ DEFAULT_MAX_KLD = 0.0005
 DEFAULT_MIN_GAIN_PCT = 0.01
 DEFAULT_SPREAD_MULTIPLIER = 2.0
 
+DEFAULT_MAX_STEPPING_STONES = 8
+LOCK_WAIT_HOLD_PCT = 25.0
+PRIMARY_SCALING_METRIC = "evaluated_candidates_per_hour"
+NON_EXTERNAL_ORACLE_SOURCES: frozenset[str] = frozenset({"self_llm", "proposing_llm", "self"})
+DEFAULT_ORACLE_SOURCE = "external_harness"
+
 SHORT_CONTEXT_BUCKETS: frozenset[str] = frozenset({"d0", "d1k", "d4k", "d6k", "d8k"})
 LONG_CONTEXT_BUCKETS: frozenset[str] = frozenset({"d16k", "d24k", "d32k", "d64k", "d128k"})
 
@@ -174,6 +180,78 @@ class CandidateSubmission:
     higher_is_better: bool = True
     holdout: HoldoutEvaluation | None = None
     notes: str = ""
+    wall_seconds: float = 0.0
+    build_wait_seconds: float = 0.0
+    lock_wait_seconds: float = 0.0
+    eval_seconds: float = 0.0
+    parent_id: str | None = None
+    mutation_directions: tuple[str, ...] = ()
+    oracle_source: str = DEFAULT_ORACLE_SOURCE
+    proposing_llm_id: str | None = None
+
+    def __post_init__(self) -> None:
+        for name in ("wall_seconds", "build_wait_seconds", "lock_wait_seconds", "eval_seconds"):
+            v = getattr(self, name)
+            if not math.isfinite(v) or v < 0.0:
+                raise ValueError(f"{name} must be finite and >= 0, got {v}")
+
+
+def validate_one_direction_mutation(
+    directions: Sequence[str],
+    enforce_one_direction: bool = True,
+) -> tuple[bool, str, str]:
+    """One-direction-per-child contract: >= 2 distinct directions rejected when enforced."""
+    distinct = sorted({d.strip() for d in directions if d and d.strip()})
+    if enforce_one_direction and len(distinct) > 1:
+        return False, "multi_direction_mutation_rejected", f"directions={distinct}"
+    return True, "ok", f"directions={distinct}"
+
+
+def validate_external_oracle(
+    oracle_source: str | None,
+    proposing_llm_id: str | None = None,
+) -> tuple[bool, str, str]:
+    """Fail closed unless correctness is judged by an oracle outside the proposing LLM."""
+    src = (oracle_source or "").strip().lower()
+    llm = (proposing_llm_id or "").strip().lower()
+    if not src:
+        return False, "non_external_correctness_oracle", "missing oracle_source"
+    if src in NON_EXTERNAL_ORACLE_SOURCES:
+        return False, "non_external_correctness_oracle", f"oracle_source={src}"
+    if llm and src == llm:
+        return False, "non_external_correctness_oracle", "oracle_source == proposing_llm_id"
+    return True, "ok", f"oracle_source={src}"
+
+
+@dataclass(frozen=True)
+class SteppingStoneEntry:
+    """Correct-but-not-faster candidate retained as a future ``parent_id``."""
+
+    niche: NicheKey
+    candidate_id: str
+    parent_id: str | None
+    mutation_directions: tuple[str, ...]
+    metric_name: str
+    candidate_median: float
+    median_gain: float | None
+    quality_mode: str
+    oracle_source: str
+    source_file: str
+    descriptor: tuple[Any, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "niche_key": self.niche.as_str(),
+            "candidate_id": self.candidate_id,
+            "parent_id": self.parent_id,
+            "mutation_directions": list(self.mutation_directions),
+            "metric_name": self.metric_name,
+            "candidate_median": round(self.candidate_median, 6),
+            "median_gain": None if self.median_gain is None else round(self.median_gain, 6),
+            "quality_mode": self.quality_mode,
+            "oracle_source": self.oracle_source,
+            "source_file": self.source_file,
+        }
 
 
 @dataclass(frozen=True)
@@ -198,6 +276,10 @@ class NicheElite:
     source_file: str
     notes: str = ""
     holdout_verified: bool = False
+    parent_id: str | None = None
+    mutation_directions: tuple[str, ...] = ()
+    oracle_source: str = DEFAULT_ORACLE_SOURCE
+    proposing_llm_id: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -222,6 +304,10 @@ class NicheElite:
             "source_file": self.source_file,
             "notes": self.notes,
             "holdout_verified": self.holdout_verified,
+            "parent_id": self.parent_id,
+            "mutation_directions": list(self.mutation_directions),
+            "oracle_source": self.oracle_source,
+            "proposing_llm_id": self.proposing_llm_id,
         }
 
 
@@ -446,11 +532,26 @@ class QDNicheArchive:
         min_gain_pct: float = DEFAULT_MIN_GAIN_PCT,
         spread_multiplier: float = DEFAULT_SPREAD_MULTIPLIER,
         strict_non_winner_holdout: bool = False,
+        enforce_one_direction: bool = False,
+        max_stepping_stones_per_niche: int = DEFAULT_MAX_STEPPING_STONES,
     ) -> None:
         if max_kld < 0.0:
             raise ValueError("max_kld must be >= 0")
         if min_rounds < 1:
             raise ValueError("min_rounds must be >= 1")
+        if max_stepping_stones_per_niche < 0:
+            raise ValueError("max_stepping_stones_per_niche must be >= 0")
+        self.enforce_one_direction = enforce_one_direction
+        self.max_stepping_stones_per_niche = max_stepping_stones_per_niche
+        self.stepping_stones: dict[NicheKey, list[SteppingStoneEntry]] = defaultdict(list)
+        self.lineage_parents: dict[str, str | None] = {}
+        self._tele = {
+            "n": 0,
+            "wall": 0.0,
+            "build": 0.0,
+            "lock": 0.0,
+            "eval": 0.0,
+        }
         self.max_kld = max_kld
         self.min_rounds = min_rounds
         self.min_gain_pct = min_gain_pct
@@ -507,10 +608,64 @@ class QDNicheArchive:
         niche = submission.niche
         denom = self.denominators[niche]
         denom.total_candidates += 1
+        self._tele["n"] += 1
+        self._tele["wall"] += submission.wall_seconds
+        self._tele["build"] += submission.build_wait_seconds
+        self._tele["lock"] += submission.lock_wait_seconds
+        self._tele["eval"] += submission.eval_seconds
+        self.lineage_parents.setdefault(submission.candidate_id, submission.parent_id)
 
         clusters, raw_obs, n_clusters = collapse_by_statistical_unit(
             submission.rounds, higher_is_better=submission.higher_is_better
         )
+
+        # Gate 0: lineage / oracle policy (fail closed, counted as quality rejections).
+        policy_fail: tuple[str, str] | None = None
+        d_ok, d_code, d_detail = validate_one_direction_mutation(
+            submission.mutation_directions, self.enforce_one_direction
+        )
+        if not d_ok:
+            policy_fail = (d_code, d_detail)
+        o_ok, o_code, o_detail = validate_external_oracle(
+            submission.oracle_source, submission.proposing_llm_id
+        )
+        if not o_ok:
+            policy_fail = (o_code, o_detail)
+        if policy_fail is not None:
+            code, pdetail = policy_fail
+            reason = (
+                "rejected_non_winner_holdout"
+                if submission.holdout is not None
+                else "rejected_quality"
+            )
+            detail = f"{code}: {pdetail}"
+            self._record_non_winner(
+                submission,
+                reason=reason,
+                detail=detail,
+                raw_obs=raw_obs,
+                n_clusters=n_clusters,
+                median_gain=None,
+                threshold=None,
+                holdout_attempted=submission.holdout is not None,
+            )
+            dec = ArchiveDecision(
+                candidate_id=submission.candidate_id,
+                niche_key=niche.as_str(),
+                admitted=False,
+                status=reason,
+                detail=detail,
+                raw_observations=raw_obs,
+                collapsed_clusters=n_clusters,
+                median_gain=None,
+                baseline_spread=None,
+                required_threshold=None,
+                quality_mode=code,
+            )
+            self.decisions.append(dec)
+            if submission.holdout is not None and self.strict_non_winner_holdout:
+                raise NonWinnerHoldoutError(detail)
+            return dec
 
         # Gate 1: Quality gate (bit-exact or KLD <= max_kld)
         q_ok, q_mode, q_detail = evaluate_quality_gate(
@@ -563,6 +718,8 @@ class QDNicheArchive:
             spread_multiplier=self.spread_multiplier,
         )
         if not sig_ok:
+            if sig_status == "rejected_spread":
+                self._maybe_retain_stepping_stone(submission, clusters, q_mode, med_gain)
             reason = (
                 "rejected_non_winner_holdout"
                 if submission.holdout is not None
@@ -625,6 +782,7 @@ class QDNicheArchive:
                 self.spread_multiplier * max(incumbent.baseline_spread, spread),
             )
             if inc_gain_vs_inc <= inc_threshold:
+                self._maybe_retain_stepping_stone(submission, clusters, q_mode, med_gain)
                 reason = (
                     "rejected_non_winner_holdout"
                     if submission.holdout is not None
@@ -767,6 +925,10 @@ class QDNicheArchive:
             source_file=submission.source_file,
             notes=submission.notes,
             holdout_verified=holdout_ok,
+            parent_id=submission.parent_id,
+            mutation_directions=tuple(submission.mutation_directions),
+            oracle_source=submission.oracle_source,
+            proposing_llm_id=submission.proposing_llm_id,
         )
         self.elites[niche] = elite
         denom.admitted += 1
@@ -786,6 +948,123 @@ class QDNicheArchive:
         )
         self.decisions.append(dec)
         return dec
+
+    def _maybe_retain_stepping_stone(
+        self,
+        submission: CandidateSubmission,
+        clusters: Sequence[ClusterSummary],
+        q_mode: str,
+        med_gain: float | None,
+    ) -> bool:
+        """Retain a quality+oracle-passing, structurally distinct, non-winning candidate.
+
+        Never retained when a holdout is attached (non-winner holdout invariant).
+        Denominators are untouched: the candidate is still counted as a rejection.
+        """
+        if submission.holdout is not None or self.max_stepping_stones_per_niche == 0:
+            return False
+        niche = submission.niche
+        cand_median = statistics.median(c.candidate_mean for c in clusters)
+        directions = tuple(sorted({d.strip() for d in submission.mutation_directions if d.strip()}))
+        descriptor = (directions, round(cand_median, 4))
+        elite = self.elites.get(niche)
+        if elite is not None and elite.candidate_id == submission.candidate_id:
+            return False
+        stones = self.stepping_stones[niche]
+        for s in stones:
+            if s.candidate_id == submission.candidate_id or s.descriptor == descriptor:
+                return False
+        entry = SteppingStoneEntry(
+            niche=niche,
+            candidate_id=submission.candidate_id,
+            parent_id=submission.parent_id,
+            mutation_directions=directions,
+            metric_name=submission.metric_name,
+            candidate_median=cand_median,
+            median_gain=med_gain,
+            quality_mode=q_mode,
+            oracle_source=submission.oracle_source,
+            source_file=submission.source_file,
+            descriptor=descriptor,
+        )
+        if len(stones) >= self.max_stepping_stones_per_niche:
+            worst = min(range(len(stones)), key=lambda i: stones[i].median_gain or -math.inf)
+            if (med_gain or -math.inf) <= (stones[worst].median_gain or -math.inf):
+                return False
+            stones.pop(worst)
+        stones.append(entry)
+        return True
+
+    def throughput_summary(self) -> dict[str, Any]:
+        n = int(self._tele["n"])
+        wall = self._tele["wall"]
+        lock = self._tele["lock"]
+        build = self._tele["build"]
+        per_hour = (n / (wall / 3600.0)) if wall > 0.0 else 0.0
+        lock_pct = (100.0 * lock / wall) if wall > 0.0 else 0.0
+        build_pct = (100.0 * build / wall) if wall > 0.0 else 0.0
+        if wall <= 0.0:
+            gate = "INSUFFICIENT_WALL_TIME"
+        elif lock_pct >= LOCK_WAIT_HOLD_PCT:
+            gate = "HOLD_REDUCE_LOCK_WAIT"
+        else:
+            gate = "OK_TO_SCALE"
+        return {
+            "total_evaluated_candidates": n,
+            "total_wall_seconds": round(wall, 6),
+            "total_build_wait_seconds": round(build, 6),
+            "total_lock_wait_seconds": round(lock, 6),
+            "total_eval_seconds": round(self._tele["eval"], 6),
+            "evaluated_candidates_per_hour": round(per_hour, 6),
+            "lock_wait_share_pct": round(lock_pct, 6),
+            "build_wait_share_pct": round(build_pct, 6),
+            "primary_metric": PRIMARY_SCALING_METRIC,
+            "parallelism_scaling_gate": gate,
+        }
+
+    def ancestry_chain(self, candidate_id: str) -> list[str]:
+        """candidate -> ... -> root over archive-known parents (cycle-safe)."""
+        chain = [candidate_id]
+        seen = {candidate_id}
+        cur = self.lineage_parents.get(candidate_id)
+        while cur is not None and cur in self.lineage_parents and cur not in seen:
+            chain.append(cur)
+            seen.add(cur)
+            cur = self.lineage_parents[cur]
+        return chain
+
+    def lineage_summary(self) -> dict[str, Any]:
+        retained: dict[str, str] = {}
+        for k, e in self.elites.items():
+            retained[e.candidate_id] = "elite"
+        for stones in self.stepping_stones.values():
+            for s in stones:
+                retained.setdefault(s.candidate_id, "stepping_stone")
+        edges = [
+            {"child": cid, "parent": self.lineage_parents[cid]}
+            for cid in sorted(retained)
+            if self.lineage_parents.get(cid) is not None
+            and self.lineage_parents[cid] in self.lineage_parents
+        ]
+        depths = {cid: len(self.ancestry_chain(cid)) - 1 for cid in retained}
+        roots = [cid for cid in retained if len(self.ancestry_chain(cid)) == 1]
+        return {
+            "lineage_edges": edges,
+            "lineage_edge_count": len(edges),
+            "max_lineage_depth": max(depths.values(), default=0),
+            "mean_lineage_depth": round(statistics.fmean(depths.values()), 6) if depths else 0.0,
+            "root_count": len(roots),
+            "stepping_stone_count": sum(len(v) for v in self.stepping_stones.values()),
+            "elite_ancestry_chains": {
+                e.candidate_id: self.ancestry_chain(e.candidate_id)
+                for e in (self.elites[k] for k in sorted(self.elites))
+            },
+            "stepping_stones": [
+                s.to_dict()
+                for k in sorted(self.stepping_stones)
+                for s in self.stepping_stones[k]
+            ],
+        }
 
     def verify_winner_holdout(
         self,
@@ -2345,6 +2624,8 @@ def replay_campaign_directory(
         "regime_highlights": archive.summary_by_regime(),
         "niche_elite_table": archive.elite_table(),
         "niche_audit_ledger": archive.niche_audit_ledger(),
+        "throughput_summary": archive.throughput_summary(),
+        "lineage_summary": archive.lineage_summary(),
     }
 
 
@@ -2378,6 +2659,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--spread-multiplier", type=float, default=DEFAULT_SPREAD_MULTIPLIER)
     parser.add_argument("--out", type=Path, default=None, help="Optional output JSON receipt path")
     parser.add_argument("--markdown", action="store_true", help="Print markdown elite table")
+    parser.add_argument(
+        "--evalrate-lineage-output",
+        type=Path,
+        default=None,
+        help="Optional JSON path for throughput_summary + lineage_summary (offline, no GPU)",
+    )
     args = parser.parse_args(argv)
 
     report = replay_campaign_directory(
@@ -2390,6 +2677,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.out is not None:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(report, indent=2) + "\n")
+    if args.evalrate_lineage_output is not None:
+        args.evalrate_lineage_output.parent.mkdir(parents=True, exist_ok=True)
+        args.evalrate_lineage_output.write_text(
+            json.dumps(
+                {
+                    "schema": SCHEMA_VERSION,
+                    "task_id": "AKX-EVALRATE-LINEAGE-1",
+                    "throughput_summary": report["throughput_summary"],
+                    "lineage_summary": report["lineage_summary"],
+                },
+                indent=2,
+            )
+            + "\n"
+        )
     if args.markdown:
         print(_format_elite_markdown(report))
     else:

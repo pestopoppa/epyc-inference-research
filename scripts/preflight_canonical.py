@@ -537,6 +537,49 @@ def gate_membw_stream() -> GateResult:
     )
 
 
+def _load_rocm_clocks_module():
+    import importlib.util
+
+    name = "rocm_clocks_receipt"
+    if name in sys.modules:
+        return sys.modules[name]
+    path = Path(__file__).resolve().parent / "utils" / "rocm_clocks_receipt.py"
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)  # type: ignore[union-attr]
+    return mod
+
+
+def gate_rocm_clocks(card: str = "card0", capture=None) -> GateResult:
+    """Read-only MI210 clocks/power/thermal gate (GPU runs only; not wired into CPU main())."""
+    try:
+        mod = _load_rocm_clocks_module()
+        snap = (capture or mod.capture_rocm_clocks)(card=card)
+        ev = mod.evaluate_bracketing_clocks(snap, snap)
+    except Exception as e:  # fail-closed
+        return GateResult(
+            "rocm_clocks",
+            False,
+            f"rocm clocks capture failed: {e}",
+            fix="check rocm-smi is installed and the card id is correct",
+        )
+    reasons = ev["throttle_reasons"]
+    detail = (
+        f"{card} mclk={snap.mclk_mhz:.0f} MHz sclk={snap.sclk_mhz:.0f} MHz "
+        f"cap={snap.power_cap_w:.0f} W Tj={snap.temp_junction_c:.0f}C Tmem={snap.temp_memory_c:.0f}C"
+    )
+    if reasons:
+        detail += f" — throttled: {', '.join(reasons)}"
+    return GateResult(
+        "rocm_clocks",
+        not reasons,
+        detail,
+        fix=None if not reasons else "GPU below MI210 spec; let it cool/idle and re-check before benchmarking",
+        metric=ev,
+    )
+
+
 DEFAULT_BINARY = "/mnt/raid0/llm/kernels/production/cpu/llama-bench"
 DEFAULT_RECORD_DIR = (
     Path(__file__).resolve().parent.parent / "data" / "preflight"

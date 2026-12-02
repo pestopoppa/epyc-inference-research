@@ -1,0 +1,82 @@
+{
+  "schema": "epyc.rocm_clocks_receipt.v1",
+  "pre": {
+    "captured_at_utc": "2026-12-02T12:09:04.855271+00:00",
+    "card": "card0",
+    "mclk_mhz": 1600.0,
+    "sclk_mhz": 1700.0,
+    "power_cap_w": 300.0,
+    "avg_power_w": 61.0,
+    "temp_edge_c": 38.0,
+    "temp_junction_c": 42.0,
+    "temp_memory_c": 43.0,
+    "raw_fields": {
+      "Temperature (Sensor edge) (C)": "38.0",
+      "Temperature (Sensor junction) (C)": "42.0",
+      "Temperature (Sensor memory) (C)": "43.0",
+      "Temperature (Sensor HBM 0) (C)": "39.0",
+      "Temperature (Sensor HBM 1) (C)": "40.0",
+      "Temperature (Sensor HBM 2) (C)": "38.0",
+      "Temperature (Sensor HBM 3) (C)": "43.0",
+      "fclk clock speed:": "(400Mhz)",
+      "fclk clock level:": "0",
+      "mclk clock speed:": "(1600Mhz)",
+      "mclk clock level:": "3",
+      "sclk clock speed:": "(1700Mhz)",
+      "sclk clock level:": "1",
+      "socclk clock speed:": "(1090Mhz)",
+      "socclk clock level:": "3",
+      "Max Graphics Package Power (W)": "300.0",
+      "Average Graphics Package Power (W)": "61.0"
+    }
+  },
+  "post": {
+    "captured_at_utc": "2026-12-02T12:09:05.161177+00:00",
+    "card": "card0",
+    "mclk_mhz": 1600.0,
+    "sclk_mhz": 1700.0,
+    "power_cap_w": 300.0,
+    "avg_power_w": 61.0,
+    "temp_edge_c": 38.0,
+    "temp_junction_c": 41.0,
+    "temp_memory_c": 43.0,
+    "raw_fields": {
+      "Temperature (Sensor edge) (C)": "38.0",
+      "Temperature (Sensor junction) (C)": "41.0",
+      "Temperature (Sensor memory) (C)": "43.0",
+      "Temperature (Sensor HBM 0) (C)": "39.0",
+      "Temperature (Sensor HBM 1) (C)": "40.0",
+      "Temperature (Sensor HBM 2) (C)": "38.0",
+      "Temperature (Sensor HBM 3) (C)": "43.0",
+      "fclk clock speed:": "(400Mhz)",
+      "fclk clock level:": "0",
+      "mclk clock speed:": "(1600Mhz)",
+      "mclk clock level:": "3",
+      "sclk clock speed:": "(1700Mhz)",
+      "sclk clock level:": "1",
+      "socclk clock speed:": "(1090Mhz)",
+      "socclk clock level:": "3",
+      "Max Graphics Package Power (W)": "300.0",
+      "Average Graphics Package Power (W)": "61.0"
+    }
+  },
+  "throttled": false,
+  "throttle_reasons": [],
+  "deltas": {
+    "mclk_mhz_delta": 0.0,
+    "sclk_mhz_delta": 0.0,
+    "power_cap_w_delta": 0.0,
+    "temp_junction_c_delta": -1.0,
+    "temp_memory_c_delta": 0.0
+  },
+  "thresholds": {
+    "min_mclk_mhz": 1550.0,
+    "min_sclk_mhz": 1500.0,
+    "min_power_cap_w": 290.0,
+    "max_junction_temp_c": 95.0,
+    "max_memory_temp_c": 95.0,
+    "drop_fraction": 0.05,
+    "sclk_drop_fraction": 0.1,
+    "active_check": false
+  }
+}

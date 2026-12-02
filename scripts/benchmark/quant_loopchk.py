@@ -110,6 +110,119 @@ class GateThresholds:
     ref_cutoff_futility_max: float = 0.20
     whitespace_tail_delta_max: float = 0.01
     min_trace_frac: float = DEFAULT_MIN_TRACE_FRAC
+    # QUANT-LOOPCHK-QWER-ACC-1 (arXiv:2612.01177): <=3.5-bit arms need a reasoning-accuracy check.
+    low_bit_bpw_threshold: float = 3.5
+    accuracy_drop_flag_pp: float = 5.0
+    accuracy_drop_fail_pp: float = 10.0
+
+
+_ACCURACY_KEYS = ("correct", "passed", "is_correct", "score")
+
+
+def _record_correctness(rec: dict[str, Any]) -> bool | None:
+    """Return optional correctness label (`correct`/`passed`/`is_correct`/`score` in {0,1})."""
+    for key in _ACCURACY_KEYS:
+        if key not in rec:
+            continue
+        val = rec[key]
+        if isinstance(val, bool):
+            return val
+        if isinstance(val, (int, float)) and val in (0, 1):
+            return bool(val)
+    return None
+
+
+def evaluate_reasoning_accuracy_guard(
+    ref_records: Sequence[dict[str, Any]],
+    cand_records: Sequence[dict[str, Any]],
+    *,
+    candidate_bpw: float | None = None,
+    thresholds: GateThresholds | None = None,
+) -> dict[str, Any]:
+    """QWER guard: flat length/cut-off counters miss wrong-answer collapse at <=3.5 bpw."""
+    th = thresholds or GateThresholds()
+    requires = candidate_bpw is not None and candidate_bpw <= th.low_bit_bpw_threshold
+
+    cand_by_id = {
+        str(r["id"]): r for r in cand_records if isinstance(r, dict) and r.get("id") is not None
+    }
+    pairs: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    if cand_by_id and all(isinstance(r, dict) and r.get("id") is not None for r in ref_records):
+        pairs = [(r, cand_by_id[str(r["id"])]) for r in ref_records if str(r["id"]) in cand_by_id]
+    else:
+        pairs = list(zip(ref_records, cand_records))
+
+    ref_ok = 0
+    cand_ok = 0
+    n_scored = 0
+    for r, c in pairs:
+        rl = _record_correctness(r)
+        cl = _record_correctness(c)
+        if rl is None or cl is None:
+            continue
+        n_scored += 1
+        ref_ok += int(rl)
+        cand_ok += int(cl)
+
+    ref_acc = 100.0 * ref_ok / n_scored if n_scored else None
+    cand_acc = 100.0 * cand_ok / n_scored if n_scored else None
+    drop = (ref_acc - cand_acc) if n_scored else None
+
+    if requires and n_scored == 0:
+        status, reason = "FAIL", "missing_reasoning_accuracy_check_for_low_bit_arm"
+    elif n_scored > 0 and drop >= th.accuracy_drop_fail_pp:
+        status, reason = "FAIL", "reasoning_accuracy_collapse_at_flat_length"
+    elif n_scored > 0 and drop >= th.accuracy_drop_flag_pp:
+        status, reason = "FLAG", "reasoning_accuracy_drop_flagged"
+    elif n_scored > 0:
+        status, reason = "PASS", "ok"
+    else:
+        status, reason = "NOT_CHECKED", "not_required_above_3_5_bpw"
+
+    return {
+        "status": status,
+        "reason": reason,
+        "candidate_bpw": candidate_bpw,
+        "requires_accuracy_check": requires,
+        "n_scored": n_scored,
+        "ref_accuracy_pct": ref_acc,
+        "cand_accuracy_pct": cand_acc,
+        "accuracy_drop_pp": drop,
+        "flag_pp": th.accuracy_drop_flag_pp,
+        "fail_pp": th.accuracy_drop_fail_pp,
+    }
+
+
+def make_qwer_flat_length_collapse_fixture(
+    n: int = 20, *, drop_pp: float = 22.5
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Synthetic QWER case: +3.1% tokens, 0 loops, 0 cut-offs, `drop_pp` accuracy collapse.
+
+    `n` is raised to the smallest size at which `drop_pp` is exactly representable
+    (n=20 -> 40 for 22.5 pp).
+    """
+    n_eff = max(1, int(n))
+    while abs(round(drop_pp / 100.0 * n_eff) / n_eff * 100.0 - drop_pp) > 1e-9:
+        n_eff += 1
+        if n_eff > 10000:
+            raise ValueError(f"cannot represent drop_pp={drop_pp}")
+    flips = round(drop_pp / 100.0 * n_eff)
+    ref_len, cand_len = 1000, 1031
+
+    def _rec(i: int, tag: str, total: int, correct: bool) -> dict[str, Any]:
+        body = " ".join(f"{tag}_{i}_{j}" for j in range(60))
+        return {
+            "id": f"q{i}",
+            "text": f"<think>{body}</think> final_{tag}_{i}",
+            "finish_reason": "stop",
+            "think_tokens": total,
+            "total_tokens": total + 10,
+            "correct": correct,
+        }
+
+    ref = [_rec(i, "ref", ref_len, True) for i in range(n_eff)]
+    cand = [_rec(i, "cand", cand_len, i >= flips) for i in range(n_eff)]
+    return ref, cand
 
 
 class LoopCatalystDetector:
@@ -1280,6 +1393,7 @@ def evaluate_arm_pair(
     teacher_forced_pairs: Sequence[tuple[dict[str, Any] | list[dict[str, Any]], dict[str, Any] | list[dict[str, Any]]]] | None = None,
     records_are_teacher_forced: bool = False,
     allow_nonstandard_nk: bool = False,
+    candidate_bpw: float | None = None,
 ) -> dict[str, Any]:
     """Evaluate a paired `(reference, candidate)` cohort against the 4-metric quant gate."""
     if not allow_nonstandard_nk and (ngram_n != DEFAULT_NGRAM_N or hard_loop_k != DEFAULT_HARD_LOOP_K):
@@ -1349,7 +1463,11 @@ def evaluate_arm_pair(
         if external_kld is not None
         else ("completion_probabilities" if kld_h80_detail["measured"] else None)
     )
-    if kld_value is None:
+    low_bit = candidate_bpw is not None and candidate_bpw <= th.low_bit_bpw_threshold
+    missing_kld_low_bit = bool(low_bit and kld_value is None)
+    if missing_kld_low_bit:
+        m1_status = "FAIL"  # fail-closed: <=3.5-bit arms cannot pass without KLD
+    elif kld_value is None:
         m1_status = "NOT_MEASURED"
     elif kld_value <= th.kld_max:
         m1_status = "PASS"
@@ -1449,7 +1567,9 @@ def evaluate_arm_pair(
             m4_status = "PASS"
 
     reasons: list[str] = []
-    if m1_status == "FAIL":
+    if missing_kld_low_bit:
+        reasons.append("missing_kld_for_low_bit_arm")
+    elif m1_status == "FAIL":
         reasons.append(f"metric_1_kld={kld_value:.5f} > {th.kld_max:.5f}")
     if m2_status in ("WARN", "FAIL"):
         ratio_str = (
@@ -1465,8 +1585,32 @@ def evaluate_arm_pair(
         reasons.append(f"metric_3_r_len={r_len:.3f} ({m3_status})")
     reasons.extend(m4_reasons)
 
+    # QWER reasoning-accuracy guard (optional; NOT_CHECKED never changes the verdict).
+    acc_result: dict[str, Any] | None = None
+    if candidate_bpw is not None or any(
+        _record_correctness(r) is not None for r in list(ref_ordered) + list(cand_ordered)
+    ):
+        acc_result = evaluate_reasoning_accuracy_guard(
+            ref_ordered, cand_ordered, candidate_bpw=candidate_bpw, thresholds=th
+        )
+        if acc_result["status"] == "FAIL":
+            if acc_result["reason"].startswith("missing_"):
+                reasons.append("missing_reasoning_accuracy_check_for_low_bit_arm")
+            else:
+                reasons.append(
+                    f"reasoning_accuracy_collapse: drop={acc_result['accuracy_drop_pp']:.2f}pp "
+                    f">= {th.accuracy_drop_fail_pp:.2f}pp"
+                )
+        elif acc_result["status"] == "FLAG":
+            reasons.append(
+                f"reasoning_accuracy_collapse: drop={acc_result['accuracy_drop_pp']:.2f}pp "
+                f">= {th.accuracy_drop_flag_pp:.2f}pp (FLAG)"
+            )
+
     statuses = [m1_status, m2_status, m3_status, m4_status]
     complete_4_metric = all(s != "NOT_MEASURED" for s in statuses)
+    if acc_result is not None and acc_result["status"] in ("FLAG", "FAIL"):
+        statuses.append("WARN" if acc_result["status"] == "FLAG" else "FAIL")
     if ref_futility:
         verdict = "redeclare-cap"
     elif "FAIL" in statuses:
@@ -1480,7 +1624,11 @@ def evaluate_arm_pair(
         json.dumps(prompt_ids, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
 
+    extra: dict[str, Any] = (
+        {"reasoning_accuracy_guard": acc_result} if acc_result is not None else {}
+    )
     return {
+        **extra,
         "schema_version": SCHEMA_VERSION,
         "temperature": temperature,
         "prompt_ids_sha256": prompt_digest,

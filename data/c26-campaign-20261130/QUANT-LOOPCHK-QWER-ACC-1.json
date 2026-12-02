@@ -1,0 +1,191 @@
+{
+  "schema": "epyc.quant_loopchk_qwer_acc_1.v1",
+  "models": {
+    "qwen36_35b_a3b_mtp_q8_0": {
+      "filename": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "total_tensors": 753,
+      "total_mib": 36039.45,
+      "groups": {
+        "ffn_gate_inp": {
+          "types": {
+            "F32": 80,
+            "BF16": 2
+          },
+          "mib": 81.32,
+          "pct_of_model": 0.226,
+          "n_elements": 21579776,
+          "sample_names": [
+            "blk.0.ffn_gate_inp.weight:F32",
+            "blk.0.ffn_gate_inp_shexp.weight:F32",
+            "blk.1.ffn_gate_inp.weight:F32",
+            "blk.1.ffn_gate_inp_shexp.weight:F32"
+          ]
+        },
+        "shexp": {
+          "types": {
+            "Q8_0": 123,
+            "F32": 40,
+            "BF16": 1
+          },
+          "mib": 131.0,
+          "pct_of_model": 0.364,
+          "n_elements": 129058816,
+          "sample_names": [
+            "blk.0.ffn_down_shexp.weight:Q8_0",
+            "blk.0.ffn_gate_inp_shexp.weight:F32",
+            "blk.0.ffn_gate_shexp.weight:Q8_0",
+            "blk.0.ffn_up_shexp.weight:Q8_0"
+          ]
+        },
+        "nextn_or_mtp": {
+          "types": {
+            "Q8_0": 1,
+            "F32": 3
+          },
+          "mib": 8.52,
+          "pct_of_model": 0.024,
+          "n_elements": 8394752,
+          "sample_names": [
+            "blk.40.nextn.eh_proj.weight:Q8_0",
+            "blk.40.nextn.enorm.weight:F32",
+            "blk.40.nextn.hnorm.weight:F32",
+            "blk.40.nextn.shared_head_norm.weight:F32"
+          ]
+        },
+        "routed_exps": {
+          "types": {
+            "Q8_0": 123
+          },
+          "mib": 33456.0,
+          "pct_of_model": 92.832,
+          "n_elements": 33017561088,
+          "sample_names": [
+            "blk.0.ffn_down_exps.weight:Q8_0",
+            "blk.0.ffn_gate_exps.weight:Q8_0",
+            "blk.0.ffn_up_exps.weight:Q8_0",
+            "blk.1.ffn_down_exps.weight:Q8_0"
+          ]
+        }
+      },
+      "override_cost_estimate_mib": {
+        "shexp_to_q8_0_delta_mib": -0.23,
+        "shexp_to_f16_delta_mib": 115.16,
+        "nextn_to_q8_0_delta_mib": -0.02,
+        "nextn_to_f16_delta_mib": 7.49
+      }
+    },
+    "qwen36_35b_a3b_q4_k_m_stock": {
+      "filename": "KnowLine-35B-A3B-Gen1.Q4_K_M.gguf",
+      "total_tensors": 753,
+      "total_mib": 20697.09,
+      "groups": {
+        "ffn_gate_inp": {
+          "types": {
+            "F32": 82
+          },
+          "mib": 82.32,
+          "pct_of_model": 0.398,
+          "n_elements": 21579776,
+          "sample_names": [
+            "blk.0.ffn_gate_inp.weight:F32",
+            "blk.0.ffn_gate_inp_shexp.weight:F32",
+            "blk.1.ffn_gate_inp.weight:F32",
+            "blk.1.ffn_gate_inp_shexp.weight:F32"
+          ]
+        },
+        "shexp": {
+          "types": {
+            "Q6_K": 21,
+            "F32": 41,
+            "Q4_K": 102
+          },
+          "mib": 74.92,
+          "pct_of_model": 0.362,
+          "n_elements": 129058816,
+          "sample_names": [
+            "blk.0.ffn_down_shexp.weight:Q6_K",
+            "blk.0.ffn_gate_inp_shexp.weight:F32",
+            "blk.0.ffn_gate_shexp.weight:Q4_K",
+            "blk.0.ffn_up_shexp.weight:Q4_K"
+          ]
+        },
+        "nextn_or_mtp": {
+          "types": {
+            "Q4_K": 1,
+            "F32": 3
+          },
+          "mib": 4.52,
+          "pct_of_model": 0.022,
+          "n_elements": 8394752,
+          "sample_names": [
+            "blk.40.nextn.eh_proj.weight:Q4_K",
+            "blk.40.nextn.enorm.weight:F32",
+            "blk.40.nextn.hnorm.weight:F32",
+            "blk.40.nextn.shared_head_norm.weight:F32"
+          ]
+        },
+        "routed_exps": {
+          "types": {
+            "Q6_K": 21,
+            "Q4_K": 102
+          },
+          "mib": 19098.0,
+          "pct_of_model": 92.274,
+          "n_elements": 33017561088,
+          "sample_names": [
+            "blk.0.ffn_down_exps.weight:Q6_K",
+            "blk.0.ffn_gate_exps.weight:Q4_K",
+            "blk.0.ffn_up_exps.weight:Q4_K",
+            "blk.1.ffn_down_exps.weight:Q6_K"
+          ]
+        }
+      },
+      "override_cost_estimate_mib": {
+        "shexp_to_q8_0_delta_mib": 55.85,
+        "shexp_to_f16_delta_mib": 171.24,
+        "nextn_to_q8_0_delta_mib": 3.98,
+        "nextn_to_f16_delta_mib": 11.49
+      }
+    }
+  },
+  "llama_quant_cpp_audit": {
+    "line_307_protects_ffn_gate_inp": true,
+    "protects_shexp_by_default": false,
+    "protects_nextn_mtp_by_default": false,
+    "unblocks_p9_quant_shexp_mtp_ab_1": true,
+    "recommended_p9_tensor_type_flags": [
+      "--tensor-type ffn_.*_shexp\\.weight=q8_0",
+      "--tensor-type nextn\\..*\\.weight=q8_0"
+    ],
+    "excluded_tenet_scr_layers": "22-29 explicitly excluded per P9 policy"
+  },
+  "int3_w3g128_laquant_feasibility": {
+    "mi210_gfx90a": {
+      "existing_ggml_3bit_quants": [
+        "Q3_K",
+        "IQ3_S",
+        "IQ3_XXS"
+      ],
+      "existing_w3g128_gptq_hip_in_llama_cpp": false,
+      "feasibility": "MEDIUM_EFFORT_NEW_MMVQ_DEQUANT_KERNEL",
+      "key_facts": [
+        "MI210 gfx90a has native wave64 v_dot4_i32_i8 / v_pk_fma_f16 and 1.6 TB/s HBM2e, but no native INT3 tensor core instruction; W3G128 GPTQ-HIP requires a custom 3-bit bit-unpack + group-128 affine scale/zero dequant into fp16/q8_1 inside ggml-cuda mmvq.cu.",
+        "Existing llama.cpp Q3_K (3.4375 bpw) and IQ3_S (3.4375 bpw) already have mature gfx90a MMVQ kernels; IQ3_S uses 128-element superblock-compatible tables with zero new GGUF format churn.",
+        "QWER (2612.01177) warning: <=3.5 bpw reasoning models can suffer -22.5 pp accuracy collapse with flat generation length (+3.1%), so any W3G128 / IQ3_S arm MUST pass quant_loopchk.py reasoning_accuracy_guard + P-KLD-1 before investing in custom GPTQ-HIP kernel authoring."
+      ]
+    },
+    "zen5_epyc_9655_avx512": {
+      "existing_ggml_3bit_quants": [
+        "IQ3_S (GGML_IQK_IQ3S_ZMM=1 default-ON in C27-r7-CPU)",
+        "Q3_K"
+      ],
+      "existing_w3g128_in_llama_cpp": false,
+      "feasibility": "LOW_PRIORITY_SUPERSEDED_BY_IQ3S_ZMM",
+      "key_facts": [
+        "EPYC 9655 Zen 5 AVX-512 VNNI already ships default-ON IQ3_S ZMM kernels (GGML_IQK_IQ3S_ZMM=1) in C27-r7-CPU Wave 14 (1818711cf).",
+        "Unpacking arbitrary 3-bit group-128 GPTQ weights (non-power-of-2 bit stride across 32-bit lanes) adds shuffle/shift overhead on AVX-512 unless bit-interleaved into 128-elem tiles; prefer IQ3_S + shexp/nextn Q8_0 override first."
+      ]
+    },
+    "verdict": "HOLD_W3G128_UNTIL_LAQUANT_CODE_RELEASE_AND_P9_SHEXP_RESULTS"
+  }
+}

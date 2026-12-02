@@ -42,6 +42,8 @@ import subprocess
 import sys
 import threading
 import time
+from collections.abc import Iterable, Mapping
+from typing import Any
 
 DEVICE_LOCK = Path("/mnt/raid0/llm/tmp/gpu_device.mi210_0.lock")
 VRAM_SYSFS = Path("/sys/class/drm/card2/device/mem_info_vram_used")
@@ -59,6 +61,113 @@ _FLOOR_UNITS_SPEC.loader.exec_module(_FLOOR_UNITS)
 
 # Each recorded sample is one fresh llama-bench subprocess invocation.
 SAMPLE_UNIT = _FLOOR_UNITS.UNIT_PROCESS
+
+
+# ---------------------------------------------------------------------------
+# EV-GREEDY-NOISE-RECEIPT-1: provenance + cross-device floor helpers (pure stdlib)
+# Constants from arXiv:2612.01085v1 Study B.
+# ---------------------------------------------------------------------------
+STUDY_B_SAME_DEVICE_AA_FLOOR_PCT = (0.0, 0.013)
+STUDY_B_CROSS_DEVICE_FLOOR_PCT = (3.8, 5.0)
+REQUIRED_PROVENANCE_FIELDS = ("device", "concurrency", "request_order_seed", "cache_state",
+                              "same_device_aa_flip_rate_floor", "same_device_aa_n")
+
+
+def build_receipt_provenance(*, device: str, concurrency: int,
+                             request_order_seed: int | str, cache_state: str,
+                             same_device_aa_flip_rate_floor: float,
+                             same_device_aa_n: int) -> dict[str, Any]:
+    return {"device": device, "concurrency": concurrency,
+            "request_order_seed": request_order_seed, "cache_state": cache_state,
+            "same_device_aa_flip_rate_floor": same_device_aa_flip_rate_floor,
+            "same_device_aa_n": same_device_aa_n}
+
+
+def _present(value: Any) -> bool:
+    if value is None or isinstance(value, bool):
+        return False
+    if isinstance(value, str):
+        return bool(value.strip())
+    return True
+
+
+def validate_receipt_provenance(receipt: Mapping[str, Any]) -> tuple[bool, list[str]]:
+    """Fail-closed: returns (is_valid, missing_fields)."""
+    nested = receipt.get("provenance") if isinstance(receipt, Mapping) else None
+    src: Mapping[str, Any] = nested if isinstance(nested, Mapping) else receipt
+    missing: list[str] = []
+    for name in REQUIRED_PROVENANCE_FIELDS:
+        value = src.get(name)
+        if name == "concurrency" and value is None:
+            value = src.get("np")
+        if name in ("concurrency", "same_device_aa_n"):
+            ok = isinstance(value, int) and not isinstance(value, bool)
+        elif name == "same_device_aa_flip_rate_floor":
+            ok = isinstance(value, (int, float)) and not isinstance(value, bool)
+        else:
+            ok = _present(value) or (name == "request_order_seed"
+                                     and isinstance(value, int) and not isinstance(value, bool))
+        if not ok:
+            missing.append(name)
+    return (not missing, missing)
+
+
+def normalize_device_family(device: str) -> str:
+    key = str(device).strip().lower()
+    if any(t in key for t in ("mi210", "rocm", "gfx90a")):
+        return "mi210"
+    if any(t in key for t in ("epyc", "cpu", "zen5")):
+        return "epyc_cpu"
+    return key
+
+
+def validate_comparison_floor(arm_a_device: str, arm_b_device: str, *, floor_scope: str,
+                              same_device_aa_floor_pct: float | None = None,
+                              cross_device_floor_pct: float | None = None) -> tuple[bool, str]:
+    """Fail-closed: cross-device comparisons may not use the same-device A/A floor."""
+    fam_a, fam_b = normalize_device_family(arm_a_device), normalize_device_family(arm_b_device)
+    scope = str(floor_scope).strip().lower()
+    if fam_a != fam_b:
+        if scope in ("same_device", "single_device"):
+            return False, (f"cross-device comparison {fam_a} vs {fam_b} cannot be judged "
+                           f"against a {scope} A/A floor "
+                           f"({STUDY_B_SAME_DEVICE_AA_FLOOR_PCT[0]}-"
+                           f"{STUDY_B_SAME_DEVICE_AA_FLOOR_PCT[1]}% vs cross-device "
+                           f"{STUDY_B_CROSS_DEVICE_FLOOR_PCT[0]}-"
+                           f"{STUDY_B_CROSS_DEVICE_FLOOR_PCT[1]}%, arXiv:2612.01085v1 Study B)")
+        if scope != "cross_device":
+            return False, f"unknown floor_scope {floor_scope!r}"
+        if cross_device_floor_pct is None:
+            return False, "cross_device floor requires explicit cross_device_floor_pct"
+        return True, "ok: cross-device comparison with cross-device floor"
+    if scope not in ("same_device", "single_device"):
+        return False, f"same-device comparison needs same_device scope, got {floor_scope!r}"
+    if same_device_aa_floor_pct is None:
+        return False, "same_device floor requires explicit same_device_aa_floor_pct"
+    return True, "ok: same-device comparison with same-device A/A floor"
+
+
+def find_global_rng_calls(paths: Iterable[Path]) -> list[dict[str, Any]]:
+    """AST scan for global-RNG use: random.<fn> (not Random) / np.random.<fn> (not
+    default_rng/RandomState/Generator)."""
+    import ast
+    allowed_np = {"default_rng", "RandomState", "Generator"}
+    hits: list[dict[str, Any]] = []
+    for path in paths:
+        path = Path(path)
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Attribute):
+                continue
+            base = node.value
+            if isinstance(base, ast.Name) and base.id == "random" and node.attr != "Random":
+                hits.append({"file": str(path), "line": node.lineno, "call": f"random.{node.attr}"})
+            elif (isinstance(base, ast.Attribute) and base.attr == "random"
+                  and isinstance(base.value, ast.Name) and base.value.id in ("np", "numpy")
+                  and node.attr not in allowed_np):
+                hits.append({"file": str(path), "line": node.lineno,
+                             "call": f"{base.value.id}.random.{node.attr}"})
+    return hits
 
 
 def read_vram() -> int:
@@ -184,6 +293,11 @@ def main(argv: list[str] | None = None) -> int:
                              "the loop's own --calls 9 shape, so the floor "
                              "characterises the instrument as the loop uses it.")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--device", default="MI210")
+    parser.add_argument("--concurrency", "--np", dest="concurrency", type=int, default=1)
+    parser.add_argument("--request-order-seed", default="0")
+    parser.add_argument("--cache-state", default="warm")
+    parser.add_argument("--aa-flip-rate-floor", type=float, default=0.0)
     args = parser.parse_args(argv)
 
     if not args.binary.is_file():
@@ -258,6 +372,14 @@ def main(argv: list[str] | None = None) -> int:
         "binary": str(args.binary), "model": str(args.model),
         "pairs": args.pairs, "reps_per_invocation": args.reps, "elapsed_s": round(time.time() - started, 1),
         "results": results, "gpu_residency": proof,
+        "provenance": build_receipt_provenance(
+            device=args.device, concurrency=args.concurrency,
+            request_order_seed=(int(args.request_order_seed)
+                                if str(args.request_order_seed).lstrip("-").isdigit()
+                                else args.request_order_seed),
+            cache_state=args.cache_state,
+            same_device_aa_flip_rate_floor=args.aa_flip_rate_floor,
+            same_device_aa_n=args.pairs),
     }
     (args.out / "aa-noise-floor.json").write_text(json.dumps(payload, indent=2),
                                                   encoding="utf-8")

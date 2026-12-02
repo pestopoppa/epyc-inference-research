@@ -178,6 +178,88 @@ def test_h3_ncnn_lifetime_allocation_pool_and_memory_budget() -> None:
     assert q38_est["fully_resident_hbm_gib"] > q38_est["hbm_budget_gib"]
 
 
+def test_rankserve_miss_path_crossover() -> None:
+    hw = mcke.RankServeHardwareModel()
+    eb = 16 << 20
+    path_lo, lat_lo = hw.miss_path_time_us(eb, 1)
+    path_hi, lat_hi = hw.miss_path_time_us(eb, 512)
+    assert path_lo == "cpu_exec"
+    assert path_hi == "temp_gpu_fetch"
+    assert lat_lo == pytest.approx(hw.cpu_exec_time_us(eb, 1))
+    assert lat_hi == pytest.approx(hw.pcie_fetch_and_gpu_time_us(eb, 512))
+    assert hw.cpu_exec_time_us(eb, 8) < 8 * hw.cpu_exec_time_us(eb, 1)  # sublinear
+    assert hw.gpu_resident_time_us(eb, 1) < hw.cpu_exec_time_us(eb, 1)
+    assert hw.residency_savings_us(eb, 512) > hw.residency_savings_us(eb, 1) > 0.0
+    # Explicit calibration overrides bandwidth
+    slow = mcke.RankServeHardwareModel(cpu_exec_us_per_mb=100.0)
+    assert slow.cpu_exec_time_us(eb, 1) > hw.cpu_exec_time_us(eb, 1)
+
+
+def test_rankserve_admission_free_temp_gpu_execution() -> None:
+    eb = 16 << 20
+    cache = mcke.RankServeCache(capacity_slots=2, expert_bytes=eb, admission_margin=1.25)
+    cache.access(0, 1, 1)
+    cache.access(0, 2, 1)
+    for _ in range(50):
+        assert cache.access(0, 1, 1)[0] == "hit"
+        assert cache.access(0, 2, 1)[0] == "hit"
+    hot = cache.score(0, 1)
+    assert hot == pytest.approx(
+        mcke.rankserve_savings_per_byte(
+            cache._hist[(0, 1)][0], 1.0, eb, cache.hw
+        ), rel=0.05,
+    )
+    before = cache.pcie_bytes
+    outcome, lat = cache.access(0, 99, 512)  # transient high-token miss
+    assert outcome == "temp_gpu_fetch"
+    assert lat == pytest.approx(cache.hw.pcie_fetch_and_gpu_time_us(eb, 512))
+    assert cache.temp_gpu_fetches == 1
+    assert cache.evictions == 0
+    assert cache.resident(0, 1) and cache.resident(0, 2) and not cache.resident(0, 99)
+    assert cache.pcie_bytes == before + eb
+    # A genuinely hotter expert does get admitted and evicts the colder resident.
+    for _ in range(2000):
+        cache.access(0, 99, 512)
+    assert cache.resident(0, 99)
+    assert cache.evictions >= 1
+
+
+def test_rankserve_equal_budget_replay_and_gate() -> None:
+    assert mcke.rankserve_gate_verdict(5.0) == "GO"
+    assert mcke.rankserve_gate_verdict(4.99) == "STOP_ON_FUTILITY"
+    train, heldout, _ = mcke.generate_calibrated_ds41_sessions(
+        n_train=18, n_heldout=9, prefill_len=128, decode_len=48, n_layers=4, n_experts=128, top_k=4, seed=7
+    )
+    spec = mcke.MoEModelSpec(
+        name="test-small-moe", n_layers=4, n_experts=128, top_k=4, n_embd=1024, n_kv_heads=2,
+        head_dim_kv=128, kv_bytes_per_elem=2, routed_expert_bytes_total=4 * 128 * (1 << 20),
+        dense_and_attn_bytes=1 << 29,
+    )
+    pred = mcke.GCVRidgePredictor(n_layers=4, n_experts=128)
+    pred.fit_all_layers(train)
+    idf = mcke._compute_idf_weights(train, 4, 128)
+    rep = mcke.replay_rankserve_comparison(spec, heldout, pred, idf, hbm_budget_mib=96)
+    assert rep["kld_delta"] == 0.0
+    assert rep["n_sessions"] == 9
+    assert rep["n_tokens"] == 9 * 48
+    assert rep["n_expert_activations"] > 0
+    assert rep["hbm_budget_mib"] == 96
+    assert set(rep["policies"]) == {"class_lru", "keep_warm", "rankserve"}
+    for st in rep["policies"].values():
+        for k in ("hit_rate", "pcie_bytes", "temp_gpu_fetches", "cpu_exec_misses", "projected_tpot_ms",
+                  "tpot_speedup_vs_class_lru_pct", "tpot_speedup_vs_keep_warm_pct"):
+            assert k in st
+    assert rep["policies"]["class_lru"]["tpot_speedup_vs_class_lru_pct"] == 0.0
+    assert rep["gate_verdict"] in {"GO", "STOP_ON_FUTILITY"}
+    assert rep["gate"]["verdict"] == mcke.rankserve_gate_verdict(rep["gate"]["projected_tpot_gain_pct"])
+
+    c24 = mcke.build_c24_cpushare_collapse_diagnosis_spec()
+    assert c24["task_id"] == "C24-MOE-CACHE-CPUSHARE-SMOKE"
+    assert c24["observed"]["tpot_delta_pct"] == -86.6
+    assert c24["bounded_checks"]["cpu_share_sweep"] == [0.0, 0.1, 0.25, 0.5]
+    assert {"barrier_time_us", "pcie_bytes"} <= set(c24["bounded_checks"]["counters"])
+
+
 def test_real_inf72_q38fn_replay_smoke() -> None:
     if not mcke.INF72_RT1_Q38FN_ROOT.is_dir():
         pytest.skip("INF-72-RT1 archive not present")
