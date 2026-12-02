@@ -1,0 +1,663 @@
+diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
+index a4f00e03d..a75d92bad 100644
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -4210,6 +4210,24 @@ static int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph
+         }
+     }
+ 
++    // WAVE 12B (GGML_HIP_Q8_MF6_GLU_M1=1): zero-split-K fused stage-packed Q8_0 gate+up+SwiGLU for M == 1.
++    // Handles both (gate, up) and (up, gate) topological orders; graph_optimize adds add_alloc_dep(src1, glu)
++    // so glu never aliases src1.
++    if (node->op == GGML_OP_MUL_MAT && i + 2 < cgraph->n_nodes &&
++        ggml_can_fuse_subgraph(cgraph, i, { GGML_OP_MUL_MAT, GGML_OP_MUL_MAT, GGML_OP_GLU }, { i + 2 })) {
++        ggml_tensor * glu  = cgraph->nodes[i + 2];
++        ggml_tensor * gate = glu->src[0];
++        ggml_tensor * up   = glu->src[1];
++        const bool order_ok = (gate == cgraph->nodes[i] && up == cgraph->nodes[i + 1]) ||
++                              (gate == cgraph->nodes[i + 1] && up == cgraph->nodes[i]);
++        const int out_idx = i + 2;
++        if (order_ok && ggml_cuda_q8_mf6_gate_up_glu_supported(up, gate, glu) &&
++            ggml_cuda_check_fusion_memory_ranges(cgraph, i, 3, &out_idx, 1)) {
++            ggml_cuda_q8_mf6_gate_up_glu(*cuda_ctx, up->src[0], gate->src[0], up->src[1], glu);
++            return 2;
++        }
++    }
++
+     // AK-RF-27B-TAIL-FUSE-2 G2: FFN SwiGLU folded into the down-proj q8mf6 pre-pass (GGML_CUDA_AK_TF2_G2=1, default off)
+     if (node->op == GGML_OP_GLU && ggml_cuda_ak_tf2_enabled(2) && i + 1 < cgraph->n_nodes &&
+         ggml_can_fuse_subgraph(cgraph, i, { GGML_OP_GLU, GGML_OP_MUL_MAT }, { i + 1 }) &&
+@@ -5694,6 +5712,25 @@ static void ggml_backend_cuda_graph_optimize(ggml_backend_t backend, ggml_cgraph
+         }
+     }
+ 
++    // WAVE 12B (GGML_HIP_Q8_MF6_GLU_M1=1): keep src1 alive through glu so gallocr never aliases glu onto src1
++    // when fusing { MUL_MAT(gate), MUL_MAT(up), GLU(SWIGLU) } into q8mf6_direct_m1_glu.
++    if (params != nullptr && params->add_alloc_dep != nullptr && ggml_cuda_q8ip_any()) {
++        for (int i = 0; i + 2 < cgraph->n_nodes; ++i) {
++            if (cgraph->nodes[i]->op == GGML_OP_MUL_MAT &&
++                ggml_can_fuse_subgraph(cgraph, i, { GGML_OP_MUL_MAT, GGML_OP_MUL_MAT, GGML_OP_GLU }, { i + 2 })) {
++                ggml_tensor * glu  = cgraph->nodes[i + 2];
++                ggml_tensor * gate = glu->src[0];
++                ggml_tensor * up   = glu->src[1];
++                const bool order_ok = (gate == cgraph->nodes[i] && up == cgraph->nodes[i + 1]) ||
++                                      (gate == cgraph->nodes[i + 1] && up == cgraph->nodes[i]);
++                if (order_ok && ggml_cuda_q8_mf6_gate_up_glu_supported(up, gate, glu)) {
++                    params->add_alloc_dep(params->user_data, up->src[1], glu);
++                    i += 2;
++                }
++            }
++        }
++    }
++
+     if (params != nullptr && params->add_scratch != nullptr &&
+         ggml_cuda_ak_tf3_norm_q8mf_enabled() && ggml_cuda_q8ip_any()) {
+         constexpr size_t Q8MF_A1_L = 8 * 512 + 8 * 64; // 4608 B per 256-k stage
+diff --git a/ggml/src/ggml-cuda/mmq-q8-mf.cu b/ggml/src/ggml-cuda/mmq-q8-mf.cu
+index 5446e0ec4..a41204482 100644
+--- a/ggml/src/ggml-cuda/mmq-q8-mf.cu
++++ b/ggml/src/ggml-cuda/mmq-q8-mf.cu
+@@ -356,6 +356,7 @@ static __device__ __forceinline__ q8mf_v4i q8mf_make_rsrc(const void * base, uin
+ 
+ // aux: bit0 glc, bit1 slc (slc = nontemporal streaming). Out-of-range voffset (>= num_records) returns 0, no traffic.
+ __device__ q8mf_v4i q8mf_buf_x4(q8mf_v4i rsrc, int voffset, int soffset, int aux) __asm("llvm.amdgcn.raw.buffer.load.v4i32");
++__device__ int      q8mf_buf_x1(q8mf_v4i rsrc, int voffset, int soffset, int aux) __asm("llvm.amdgcn.raw.buffer.load.i32");
+ 
+ // LDS-only WG barrier: __syncthreads() would also drain vmcnt, i.e. wait for the prefetched stages' loads
+ #define Q8MF_LDS_BARRIER() asm volatile("s_waitcnt lgkmcnt(0)\n\ts_barrier" ::: "memory")
+@@ -2874,12 +2875,450 @@ q8mf6_inline_m1(const char * __restrict__ W, const uint32_t wbytes, const float
+ #endif // defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
+ }
+ 
++// ---------------------------------------------------------------------------------------------------------------------
++// WAVE 12 (GGML_HIP_Q8_MF6_DIRECT_M1, default 1): ZERO-WEIGHT-LDS direct-register M == 1 stage-packed Q8_0 GEMV.
++// Each 32-row x 8-block half-tile (8,704 B) is 8 contiguous 1,088-B chunks (4 rows x 4 pairs x 68 B). Each of the
++// 4 waves owns 2 chunks (8 rows); within a wave, lane l = 16*sub_row + 4*m + q loads 1 aligned dwordx4 (+ 4-B bridge
++// for q==1) directly from HBM into registers (0 B weight LDS, 0 ds_write/ds_read for weights). Activations use a
++// double-buffered 576-B LDS tile (1 barrier per unit, 0 barriers at end-of-unit via 16-lane pure-DPP row reduction).
++// Total LDS = 832 B -> 8 WGs/CU (832 WGs on MI210), targeting ~1.28-1.33 TB/s on 27B & 35B-A3B dense Q8_0 decode.
++// ---------------------------------------------------------------------------------------------------------------------
++static __device__ __forceinline__ void q8mf6_dpp_dot_pair(
++        const q8mf_v4i wv, const int w4, const int q, const uint32_t sh,
++        const q8mf_v4i a, const float da, float & acc) {
++    const uint32_t w0 = (uint32_t) wv[0];
++    const uint32_t w1 = (uint32_t) wv[1];
++    const uint32_t w2 = (uint32_t) wv[2];
++    const uint32_t w3 = (uint32_t) wv[3];
++    const uint32_t b4 = (uint32_t) w4;
++
++    // quad_perm:[1,1,1,1] (0x55): lane q=0 receives lane q=1's w0 (bytes +16..+19).
++    const uint32_t q1_w0 = (uint32_t) __builtin_amdgcn_mov_dpp((int) w0, 0x55, 0xf, 0xf, true);
++    const uint32_t tail  = (q == 0) ? q1_w0 : b4;
++
++    // quad_perm:[0,0,1,1] (0x50): q=0,1 receive q=0's w0 (lo16=d0); q=2,3 receive q=1's b4 (hi16=d1).
++    const uint32_t src_d = (q == 0) ? w0 : b4;
++    const uint32_t d_w   = (uint32_t) __builtin_amdgcn_mov_dpp((int) src_d, 0x50, 0xf, 0xf, true);
++    const uint16_t dw16  = (uint16_t) ((q & 2) ? (d_w >> 16) : (d_w & 0xffffu));
++    const float    dw    = __half2float(__ushort_as_half(dw16));
++
++    const int qw0 = (int) __builtin_amdgcn_alignbyte(w1,   w0, sh);
++    const int qw1 = (int) __builtin_amdgcn_alignbyte(w2,   w1, sh);
++    const int qw2 = (int) __builtin_amdgcn_alignbyte(w3,   w2, sh);
++    const int qw3 = (int) __builtin_amdgcn_alignbyte(tail, w3, sh);
++
++    int s = ggml_cuda_dp4a(qw0, a[0], 0);
++    s     = ggml_cuda_dp4a(qw1, a[1], s);
++    s     = ggml_cuda_dp4a(qw2, a[2], s);
++    s     = ggml_cuda_dp4a(qw3, a[3], s);
++    acc  += (float) s * (dw * da);
++}
++
++// Interleaved 2-chain 16-lane DPP reduction within each CDNA2 16-lane DPP row (lanes 15,31,47,63 hold row totals).
++static __device__ __forceinline__ void q8mf6_dpp_reduce16_2(float & v0, float & v1) {
++    asm volatile(
++        "s_nop 1\n\t"
++        "v_add_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 0\n\t"
++        "v_add_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 0\n\t"
++        "v_add_f32_dpp %0, %0, %0 row_shr:4 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 row_shr:4 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 0\n\t"
++        "v_add_f32_dpp %0, %0, %0 row_shr:8 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 row_shr:8 row_mask:0xf bank_mask:0xf bound_ctrl:0"
++        : "+v"(v0), "+v"(v1));
++}
++
++// Fast 32-lane activation quantization matching q8mf_pre_i8 scale (d = amax / 127) with reciprocal multiply.
++static __device__ __forceinline__ int q8mf_quant32_fast(const float x, float & d) {
++    const float amax = q8mf_amax32(fabsf(x));
++    d = amax * (1.0f / 127.0f);
++    const float d_inv = (amax > 0.0f) ? (127.0f / amax) : 0.0f;
++    return (amax > 0.0f) ? (int) rintf(x * d_inv) : 0;
++}
++
++template <int AUX, bool FUSED_SILU>
++static __global__ void __launch_bounds__(Q8MF_NT, 8)
++q8mf6_direct_m1(const char * __restrict__ W, const uint32_t wbytes, const float * __restrict__ src1,
++                const int S, const int U, const int G, const int M, float * __restrict__ out, const int64_t out_s1,
++                float * __restrict__ part, uint32_t * __restrict__ tickets, const float * __restrict__ src1_gate = nullptr) {
++#if defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++    __shared__ __attribute__((aligned(16))) char  la[2][256];
++    __shared__ __attribute__((aligned(16))) float lda[2][8];
++    __shared__ __attribute__((aligned(16))) char  red[64];
++
++    const int tid  = threadIdx.x;
++    const int lane = tid & 63;
++    const int w    = __builtin_amdgcn_readfirstlane(tid >> 6);
++    const int g    = blockIdx.x;
++    const int u0   = (int) (((int64_t) g * U) / G);
++    const int u1   = (int) (((int64_t) (g + 1) * U) / G);
++    if (u0 >= u1) {
++        return;
++    }
++
++    constexpr uint32_t OOB = 0x80000000u;
++    const int      q       = lane & 3;
++    const bool     is_q1   = (q == 1);
++    const uint32_t sh      = (q & 2) ? 0u : 2u;
++    const int      bl      = (lane >> 1) & 7;   // 0..7 block within 8-block stage
++    const int      hb      = lane & 1;          // 0..1 half-block (16 int8 elements)
++    const int      sub_row = lane >> 4;         // 0..3 row within 4-row wave chunk
++    const uint32_t x4_off  = (uint32_t) (lane >> 2) * 68u + (uint32_t) q * 16u + ((q & 2) ? 4u : 0u);
++    const int      voff0   = (int) ((uint32_t) (2 * w)     * 1088u + x4_off);
++    const int      voff1   = (int) ((uint32_t) (2 * w + 1) * 1088u + x4_off);
++    const int      voff1_0 = is_q1 ? (voff0 + 16) : (int) OOB;
++    const int      voff1_1 = is_q1 ? (voff1 + 16) : (int) OOB;
++
++    const q8mf_v4i wrsrc = q8mf_make_rsrc(W, wbytes);
++
++    struct regs {
++        q8mf_v4i w[2];
++        int      w4[2];
++        float    x;
++    };
++
++    int ui = u0, iht = u0 / S, iks = u0 - iht * S;
++    auto issue_next = [&](regs & R) {
++        const bool live = ui < u1;
++        float x = 0.0f;
++        if (live) {
++            const float yv = src1[(int64_t) iks * 256 + tid];
++            if constexpr (FUSED_SILU) {
++                x = (yv / (1.0f + expf(-yv))) * src1_gate[(int64_t) iks * 256 + tid];
++            } else {
++                x = yv;
++            }
++        }
++        R.x = x;
++        const int soff = live ? (int) (((uint32_t) ((iht >> 1) * S + iks) * Q8MF_WSTAGE) + (uint32_t) (iht & 1) * Q8MF6_HB) : 0;
++        R.w[0]  = q8mf_buf_x4(wrsrc, live ? voff0   : (int) OOB, soff, AUX);
++        R.w4[0] = q8mf_buf_x1(wrsrc, live ? voff1_0 : (int) OOB, soff, AUX);
++        R.w[1]  = q8mf_buf_x4(wrsrc, live ? voff1   : (int) OOB, soff, AUX);
++        R.w4[1] = q8mf_buf_x1(wrsrc, live ? voff1_1 : (int) OOB, soff, AUX);
++        ++ui;
++        if (++iks == S) {
++            iks = 0;
++            ++iht;
++        }
++    };
++
++    auto commit_act = [&](const float x_val, const int buf) {
++        float d;
++        const int qv = q8mf_quant32_fast(x_val, d);
++        la[buf][tid] = (char) qv;
++        if ((tid & 31) == 0) {
++            lda[buf][tid >> 5] = d;
++        }
++    };
++
++    float acc0 = 0.0f, acc1 = 0.0f;
++    auto compute = [&](const regs & R, const int buf) {
++        const q8mf_v4i a  = *(const q8mf_v4i *) (la[buf] + bl * 32 + hb * 16);
++        const float    da = lda[buf][bl];
++        q8mf6_dpp_dot_pair(R.w[0], R.w4[0], q, sh, a, da, acc0);
++        q8mf6_dpp_dot_pair(R.w[1], R.w4[1], q, sh, a, da, acc1);
++    };
++
++    int cht = u0 / S, cks = u0 - cht * S;
++    auto end_of_unit = [&](const int uc) {
++        if (cks == S - 1 || uc == u1 - 1) {   // workgroup-uniform
++            q8mf6_dpp_reduce16_2(acc0, acc1);
++            if ((lane & 15) == 15) {
++                const int  ts   = cht * S;
++                const bool full = ts >= u0 && ts + S <= u1;
++                const int  r0   = 8 * w + sub_row;
++                const int  r1   = r0 + 4;
++                if (full) {
++                    out[cht * 32 + r0] = acc0;
++                    out[cht * 32 + r1] = acc1;
++                } else {
++                    const int slot = ts < u0 ? 0 : 1;
++                    float * gp = part + ((size_t) g * 2 + (size_t) slot) * 32;
++                    __hip_atomic_store(gp + r0, acc0, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
++                    __hip_atomic_store(gp + r1, acc1, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
++                }
++            }
++            acc0 = 0.0f;
++            acc1 = 0.0f;
++        }
++        if (++cks == S) {
++            cks = 0;
++            ++cht;
++        }
++    };
++
++    regs R[2];
++    issue_next(R[0]);
++    asm volatile("" ::: "memory");
++    issue_next(R[1]);
++    asm volatile("" ::: "memory");
++    commit_act(R[0].x, 0);
++
++    int u = u0;
++    do {
++        Q8MF_LDS_BARRIER();
++        compute(R[0], 0);
++        end_of_unit(u);
++        issue_next(R[0]);
++        commit_act(R[1].x, 1);
++
++        Q8MF_LDS_BARRIER();
++        if (u + 1 < u1) {
++            compute(R[1], 1);
++            end_of_unit(u + 1);
++        }
++        issue_next(R[1]);
++        commit_act(R[0].x, 0);
++        u += 2;
++    } while (u < u1);
++
++    q8mf6_det_epilogue<1>(red, part, tickets, nullptr, out, out_s1, u0, u1, S, U, G, M, tid);
++#else
++    GGML_UNUSED(W); GGML_UNUSED(wbytes); GGML_UNUSED(src1); GGML_UNUSED(src1_gate); GGML_UNUSED(S); GGML_UNUSED(U);
++    GGML_UNUSED(G); GGML_UNUSED(M); GGML_UNUSED(out); GGML_UNUSED(out_s1); GGML_UNUSED(part); GGML_UNUSED(tickets);
++    NO_DEVICE_CODE;
++#endif // defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++}
++
++// WAVE 12B (GGML_HIP_Q8_MF6_GLU_M1, default 1): zero-split-K fused stage-packed Q8_0 gate+up+SwiGLU for M == 1.
++// Each WG owns 16 consecutive rows (1 quarter of a 64-row Q8MF_WSTAGE tile; 4 waves x 4 rows/wave = 4,352 B/stage
++// per matrix). Shares one src1 quantization across both W_gate and W_up, applies silu(gate)*up directly in registers,
++// and eliminates 1 launch + 1 ramp + intermediate gate/up writes + all split-K part/ticket atomics.
++template <int AUX>
++static __global__ void __launch_bounds__(Q8MF_NT, 8)
++q8mf6_direct_m1_glu(const char * __restrict__ W_up, const char * __restrict__ W_gate, const uint32_t wbytes,
++                    const float * __restrict__ src1, const int S, float * __restrict__ out) {
++#if defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++    __shared__ __attribute__((aligned(16))) char  la[2][256];
++    __shared__ __attribute__((aligned(16))) float lda[2][8];
++
++    const int tid  = threadIdx.x;
++    const int lane = tid & 63;
++    const int w    = __builtin_amdgcn_readfirstlane(tid >> 6);
++    const int b    = blockIdx.x;        // 16-row strip index (0 .. N/16 - 1)
++    const int rt   = b >> 2;            // 64-row Q8MF_WSTAGE tile index
++    const int q4   = b & 3;             // 16-row quarter inside 64-row tile
++
++    constexpr uint32_t OOB = 0x80000000u;
++    const int      q       = lane & 3;
++    const bool     is_q1   = (q == 1);
++    const uint32_t sh      = (q & 2) ? 0u : 2u;
++    const int      bl      = (lane >> 1) & 7;
++    const int      hb      = lane & 1;
++    const int      sub_row = lane >> 4;
++    const uint32_t x4_off  = (uint32_t) (lane >> 2) * 68u + (uint32_t) q * 16u + ((q & 2) ? 4u : 0u);
++    const int      voff0   = (int) ((uint32_t) (4 * q4 + w) * 1088u + x4_off);
++    const int      voff1   = is_q1 ? (voff0 + 16) : (int) OOB;
++
++    const q8mf_v4i rsrc_up   = q8mf_make_rsrc(W_up,   wbytes);
++    const q8mf_v4i rsrc_gate = q8mf_make_rsrc(W_gate, wbytes);
++
++    struct regs {
++        q8mf_v4i wg;
++        int      wg4;
++        q8mf_v4i wu;
++        int      wu4;
++        float    x;
++    };
++
++    const uint32_t rt_base = (uint32_t) (rt * S) * Q8MF_WSTAGE;
++    int iks = 0;
++    auto issue_next = [&](regs & R) {
++        const bool live = iks < S;
++        R.x = live ? src1[(int64_t) iks * 256 + tid] : 0.0f;
++        const int soff = live ? (int) (rt_base + (uint32_t) iks * Q8MF_WSTAGE) : 0;
++        const int vo   = live ? voff0 : (int) OOB;
++        const int vo1  = live ? voff1 : (int) OOB;
++        R.wg  = q8mf_buf_x4(rsrc_gate, vo,  soff, AUX);
++        R.wg4 = q8mf_buf_x1(rsrc_gate, vo1, soff, AUX);
++        R.wu  = q8mf_buf_x4(rsrc_up,   vo,  soff, AUX);
++        R.wu4 = q8mf_buf_x1(rsrc_up,   vo1, soff, AUX);
++        ++iks;
++    };
++
++    auto commit_act = [&](const float x_val, const int buf) {
++        float d;
++        const int qv = q8mf_quant32_fast(x_val, d);
++        la[buf][tid] = (char) qv;
++        if ((tid & 31) == 0) {
++            lda[buf][tid >> 5] = d;
++        }
++    };
++
++    float acc_g = 0.0f, acc_u = 0.0f;
++    auto compute = [&](const regs & R, const int buf) {
++        const q8mf_v4i a  = *(const q8mf_v4i *) (la[buf] + bl * 32 + hb * 16);
++        const float    da = lda[buf][bl];
++        q8mf6_dpp_dot_pair(R.wg, R.wg4, q, sh, a, da, acc_g);
++        q8mf6_dpp_dot_pair(R.wu, R.wu4, q, sh, a, da, acc_u);
++    };
++
++    regs R[2];
++    issue_next(R[0]);
++    asm volatile("" ::: "memory");
++    issue_next(R[1]);
++    asm volatile("" ::: "memory");
++    commit_act(R[0].x, 0);
++
++    for (int ks = 0; ks < S; ks += 2) {
++        Q8MF_LDS_BARRIER();
++        compute(R[0], 0);
++        issue_next(R[0]);
++        commit_act(R[1].x, 1);
++
++        Q8MF_LDS_BARRIER();
++        if (ks + 1 < S) {
++            compute(R[1], 1);
++        }
++        issue_next(R[1]);
++        commit_act(R[0].x, 0);
++    }
++
++    q8mf6_dpp_reduce16_2(acc_g, acc_u);
++    if ((lane & 15) == 15) {
++        const int row = 16 * b + 4 * w + sub_row;
++        out[row] = (acc_g / (1.0f + expf(-acc_g))) * acc_u;
++    }
++#else
++    GGML_UNUSED(W_up); GGML_UNUSED(W_gate); GGML_UNUSED(wbytes); GGML_UNUSED(src1); GGML_UNUSED(S); GGML_UNUSED(out);
++    NO_DEVICE_CODE;
++#endif // defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++}
++
++// WAVE 12H (GGML_HIP_Q8_MF6_NOSK_M1, default 1): 1-wave (64-thread, 4 rows/WG), ZERO-BARRIER, ZERO-SPLIT-K
++// direct-register M == 1 stage-packed Q8_0 GEMV for N >= 4096. Single wave = hardware lockstep (zero __syncthreads,
++// zero ds_swizzle via float4 3-DPP amax, 288 B LDS, zero part/tickets/det_epilogue).
++template <int AUX>
++static __global__ void __launch_bounds__(64, 8)
++q8mf6_direct_m1_nosk(const char * __restrict__ W, const uint32_t wbytes, const float * __restrict__ src1,
++                     const int S, float * __restrict__ out) {
++#if defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++    __shared__ __attribute__((aligned(16))) int   s_yq[64];  // 256 B int8 [8 blk][8 int32]
++    __shared__ __attribute__((aligned(16))) float s_yd[8];   //  32 B f32  [8 blk]
++
++    const int lane    = threadIdx.x;
++    const int b       = blockIdx.x;        // 4-row chunk index (0 .. N/4 - 1)
++    const int rt      = b >> 4;            // 64-row Q8MF_WSTAGE tile index
++    const int c16     = b & 15;            // 4-row chunk inside 64-row tile (0..15)
++
++    constexpr uint32_t OOB = 0x80000000u;
++    const int      q       = lane & 3;
++    const bool     is_q1   = (q == 1);
++    const uint32_t sh      = (q & 2) ? 0u : 2u;
++    const int      bl      = (lane >> 1) & 7;
++    const int      hb      = lane & 1;
++    const int      sub_row = lane >> 4;
++    const uint32_t x4_off  = (uint32_t) (lane >> 2) * 68u + (uint32_t) q * 16u + ((q & 2) ? 4u : 0u);
++    const int      voff0   = (int) ((uint32_t) c16 * 1088u + x4_off);
++    const int      voff1   = is_q1 ? (voff0 + 16) : (int) OOB;
++
++    const q8mf_v4i wrsrc = q8mf_make_rsrc(W, wbytes);
++
++    struct regs {
++        q8mf_v4i w;
++        int      w4;
++        float4   v;
++    };
++
++    const uint32_t rt_base = (uint32_t) (rt * S) * Q8MF_WSTAGE;
++    int iks = 0;
++    auto issue_next = [&](regs & R) {
++        const bool live = iks < S;
++        R.v = live ? *(const float4 *) (src1 + (int64_t) iks * 256 + lane * 4) : make_float4(0.0f, 0.0f, 0.0f, 0.0f);
++        const int soff = live ? (int) (rt_base + (uint32_t) iks * Q8MF_WSTAGE) : 0;
++        R.w  = q8mf_buf_x4(wrsrc, live ? voff0 : (int) OOB, soff, AUX);
++        R.w4 = q8mf_buf_x1(wrsrc, live ? voff1 : (int) OOB, soff, AUX);
++        ++iks;
++    };
++
++    float acc = 0.0f;
++    auto step = [&](const regs & R) {
++        const float4 v = R.v;
++        float amax = fmaxf(fmaxf(fabsf(v.x), fabsf(v.y)), fmaxf(fabsf(v.z), fabsf(v.w)));
++        asm volatile(
++            "s_nop 2\n\t"
++            "v_max_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "s_nop 2\n\t"
++            "v_max_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "s_nop 2\n\t"
++            "v_max_f32_dpp %0, %0, %0 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0"
++            : "+v"(amax));
++        const float d     = amax * (1.0f / 127.0f);
++        const float d_inv = (amax > 0.0f) ? (127.0f / amax) : 0.0f;
++        int32_t q4 = 0;
++        if (amax > 0.0f) {
++            const uint32_t b0 = (uint32_t) (int8_t) (int) rintf(v.x * d_inv) & 0xffu;
++            const uint32_t b1 = (uint32_t) (int8_t) (int) rintf(v.y * d_inv) & 0xffu;
++            const uint32_t b2 = (uint32_t) (int8_t) (int) rintf(v.z * d_inv) & 0xffu;
++            const uint32_t b3 = (uint32_t) (int8_t) (int) rintf(v.w * d_inv) & 0xffu;
++            q4 = (int32_t) (b0 | (b1 << 8) | (b2 << 16) | (b3 << 24));
++        }
++        s_yq[lane] = q4;
++        if ((lane & 7) == 0) {
++            s_yd[lane >> 3] = d;
++        }
++        __builtin_amdgcn_wave_barrier();
++        const q8mf_v4i a  = *(const q8mf_v4i *) (s_yq + bl * 8 + hb * 4);
++        const float    da = s_yd[bl];
++        q8mf6_dpp_dot_pair(R.w, R.w4, q, sh, a, da, acc);
++    };
++
++    regs R[2];
++    issue_next(R[0]);
++    asm volatile("" ::: "memory");
++    issue_next(R[1]);
++    asm volatile("" ::: "memory");
++
++    for (int ks = 0; ks < S; ks += 2) {
++        step(R[0]);
++        issue_next(R[0]);
++        if (ks + 1 < S) {
++            step(R[1]);
++            issue_next(R[1]);
++        }
++    }
++
++    asm volatile(
++        "s_nop 1\n\t"
++        "v_add_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 1\n\t"
++        "v_add_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 1\n\t"
++        "v_add_f32_dpp %0, %0, %0 row_shr:4 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 1\n\t"
++        "v_add_f32_dpp %0, %0, %0 row_shr:8 row_mask:0xf bank_mask:0xf bound_ctrl:0"
++        : "+v"(acc));
++    if ((lane & 15) == 15) {
++        out[4 * b + sub_row] = acc;
++    }
++#else
++    GGML_UNUSED(W); GGML_UNUSED(wbytes); GGML_UNUSED(src1); GGML_UNUSED(S); GGML_UNUSED(out);
++    NO_DEVICE_CODE;
++#endif // defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++}
++
++// GGML_HIP_Q8_MF6_NOSK_M1 (default 1; 0 = fall back to Stream-K q8mf6_direct_m1 for ABBA)
++static bool q8mf6_nosk_m1_on() {
++    static const bool on = q8mf_env_int("GGML_HIP_Q8_MF6_NOSK_M1", 1) != 0;
++    return on;
++}
++
+ // GGML_HIP_Q8_MF6_INLINE (default 1; 0 = q8mf_pre_i8 + q8mf6_mul_mat_det for M == 1, for ABBA)
+ static bool q8mf6_inline_on() {
+     static const bool on = q8mf_env_int("GGML_HIP_Q8_MF6_INLINE", 1) != 0;
+     return on;
+ }
+ 
++// GGML_HIP_Q8_MF6_DIRECT_M1 (default 1; 0 = fall back to q8mf6_inline_m1 for ABBA)
++static bool q8mf6_direct_m1_on() {
++    static const bool on = q8mf_env_int("GGML_HIP_Q8_MF6_DIRECT_M1", 1) != 0;
++    return on;
++}
++
+ static void ggml_cuda_mul_mat_q8_mf6(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst,
+                                      const ggml_tensor * src1_gate = nullptr) {
+     const q8mf_cfg & cfg = q8mf_get_cfg();
+@@ -2908,8 +3347,22 @@ static void ggml_cuda_mul_mat_q8_mf6(ggml_backend_cuda_context & ctx, const ggml
+         auto it = ctx.ak_tf3_consumer_act.find(dst);
+         tf3_pre = it != ctx.ak_tf3_consumer_act.end() && ctx.ak_tf3_act_ready.count(it->second) && it->second->data != nullptr;
+     }
+-    const bool inline_ok = cfg.det && !tf3_pre && q8mf6_inline_on() && !m32 && M == 1;
+-    const int G = std::max(1, std::min(cfg.wg > 0 ? cfg.wg : (inline_ok ? 6 : (m32 ? 3 : 4)) * ncu, U));
++    const bool inline_ok    = cfg.det && !tf3_pre && q8mf6_inline_on() && !m32 && M == 1;
++    const bool direct_m1_ok = inline_ok && q8mf6_direct_m1_on() && ggml_nbytes(src0) < 0x7fff0000ull;
++    const bool nosk_m1_ok   = direct_m1_ok && src1_gate == nullptr && q8mf6_nosk_m1_on() &&
++                              N >= 4096 && (((uintptr_t) src1->data) & 15u) == 0 && cfg.wg == 0;
++    if (nosk_m1_ok) {
++        const char *   W_d    = (const char *) src0->data;
++        const uint32_t wbytes = (uint32_t) ggml_nbytes(src0);
++        const dim3     grid(N / 4, 1, 1);
++        if (cfg.slc) {
++            q8mf6_direct_m1_nosk<2><<<grid, 64, 0, stream>>>(W_d, wbytes, (const float *) src1->data, S, (float *) dst->data);
++        } else {
++            q8mf6_direct_m1_nosk<0><<<grid, 64, 0, stream>>>(W_d, wbytes, (const float *) src1->data, S, (float *) dst->data);
++        }
++        return;
++    }
++    const int  G = std::max(1, std::min(cfg.wg > 0 ? cfg.wg : (direct_m1_ok ? 8 : (inline_ok ? 6 : (m32 ? 3 : 4))) * ncu, U));
+     const size_t abytes = (size_t) S * Q8MF_A1 * (m32 ? 2 : 1);
+     float * d = (float *) dst->data;
+     char * pre_act = nullptr;
+@@ -2967,9 +3420,13 @@ static void ggml_cuda_mul_mat_q8_mf6(ggml_backend_cuda_context & ctx, const ggml
+ #define Q8MF6_DET(AA) q8mf6_mul_mat_det<2, AA><<<G, Q8MF_NT, 0, stream>>>(W, wbytes, act_ptr, (uint32_t) abytes, S, U, G, M, d, dst_s1, part.get(), tickets)
+ #define Q8MF6_M32(AA) q8mf6_mul_mat_det_m32<AA><<<G, Q8MF_NT, 0, stream>>>(W, wbytes, act_ptr, (uint32_t) abytes, S, U, G, M, d, dst_s1, part.get(), tickets)
+ #define Q8MF6_IN1(AA, FS) q8mf6_inline_m1<AA, FS><<<G, Q8MF_NT, 0, stream>>>(W, wbytes, (const float *) src1->data, S, U, G, M, d, dst_s1, part.get(), tickets, gate_ptr)
++#define Q8MF6_DR1(AA, FS) q8mf6_direct_m1<AA, FS><<<G, Q8MF_NT, 0, stream>>>(W, wbytes, (const float *) src1->data, S, U, G, M, d, dst_s1, part.get(), tickets, gate_ptr)
+         const float * gate_ptr = src1_gate != nullptr ? (const float *) src1_gate->data : nullptr;
+         const bool    fs       = src1_gate != nullptr;
+-        if (inline_ok) {
++        if (direct_m1_ok) {
++            if (fs) { if (cfg.slc) { Q8MF6_DR1(2, true); } else { Q8MF6_DR1(0, true); } }
++            else    { if (cfg.slc) { Q8MF6_DR1(2, false); } else { Q8MF6_DR1(0, false); } }
++        } else if (inline_ok) {
+             if (fs) { if (cfg.slc) { Q8MF6_IN1(2, true); } else { Q8MF6_IN1(0, true); } }
+             else    { if (cfg.slc) { Q8MF6_IN1(2, false); } else { Q8MF6_IN1(0, false); } }
+         } else if (m32) {
+@@ -2977,6 +3434,7 @@ static void ggml_cuda_mul_mat_q8_mf6(ggml_backend_cuda_context & ctx, const ggml
+         } else {
+             if (cfg.slc) { Q8MF6_DET(2); } else { Q8MF6_DET(0); }
+         }
++#undef Q8MF6_DR1
+ #undef Q8MF6_IN1
+ #undef Q8MF6_M32
+ #undef Q8MF6_DET
+@@ -4210,3 +4668,83 @@ void ggml_cuda_q8_mf6_glu(ggml_backend_cuda_context & ctx, const ggml_tensor * g
+         ggml_cuda_mul_mat_q8_mf6(ctx, mm->src[0], glu->src[0], mm, glu->src[1]);
+     }
+ }
++
++// WAVE 12B (GGML_HIP_Q8_MF6_GLU_M1, default 1): zero-split-K fused stage-packed Q8_0 gate+up+SwiGLU for M == 1.
++static bool q8mf6_glu_m1_on() {
++    static const bool on = q8mf_env_int("GGML_HIP_Q8_MF6_GLU_M1", 1) != 0;
++    return on;
++}
++
++bool ggml_cuda_q8_mf6_gate_up_glu_supported(const ggml_tensor * up, const ggml_tensor * gate, const ggml_tensor * glu) {
++#if defined(GGML_USE_HIP)
++    if (!q8mf6_glu_m1_on() || !q8mf6_direct_m1_on() || !q8mf6_inline_on()) {
++        return false;
++    }
++    const q8mf_cfg & cfg = q8mf_get_cfg();
++    if (cfg.variant != 6 || !cfg.det) {
++        return false;
++    }
++    if (glu->op != GGML_OP_GLU || ggml_get_glu_op(glu) != GGML_GLU_OP_SWIGLU || ggml_get_op_params_i32(glu, 1) != 0) {
++        return false;
++    }
++    const ggml_tensor * w_up   = up->src[0];
++    const ggml_tensor * w_gate = gate->src[0];
++    const ggml_tensor * src1   = up->src[1];
++    if (src1 != gate->src[1] || src1->type != GGML_TYPE_F32 || glu->type != GGML_TYPE_F32) {
++        return false;
++    }
++    if (src1->ne[1] != 1 || src1->ne[2] != 1 || src1->ne[3] != 1 || glu->ne[1] != 1 || glu->ne[2] != 1 || glu->ne[3] != 1) {
++        return false;
++    }
++    if (src1->nb[0] != sizeof(float) || glu->nb[0] != sizeof(float)) {
++        return false;
++    }
++    if (!ggml_cuda_q8ip_is_stage(w_up) || !ggml_cuda_q8ip_is_stage(w_gate) ||
++        ggml_cuda_q8pc_is_packed(w_up) || ggml_cuda_q8pc_is_packed(w_gate)) {
++        return false;
++    }
++    if (!ggml_are_same_shape(w_up, w_gate) || w_up->type != GGML_TYPE_Q8_0 || w_gate->type != GGML_TYPE_Q8_0) {
++        return false;
++    }
++    const int64_t K = w_up->ne[0];
++    const int64_t N = w_up->ne[1];
++    if (K < 256 || (K % 256) != 0 || N < 4096 || (N % Q8MF_RT) != 0 || src1->ne[0] != K || glu->ne[0] != N) {
++        return false;
++    }
++    if (ggml_nbytes(w_up) >= 0x7fff0000ull || ggml_nbytes(w_gate) >= 0x7fff0000ull) {
++        return false;
++    }
++    return true;
++#else
++    GGML_UNUSED(up); GGML_UNUSED(gate); GGML_UNUSED(glu);
++    return false;
++#endif
++}
++
++void ggml_cuda_q8_mf6_gate_up_glu(ggml_backend_cuda_context & ctx, const ggml_tensor * w_up, const ggml_tensor * w_gate,
++                                  const ggml_tensor * src1, ggml_tensor * dst) {
++#if defined(GGML_USE_HIP)
++    const q8mf_cfg & cfg = q8mf_get_cfg();
++    const int      N      = (int) w_up->ne[1];
++    const int      S      = (int) (w_up->ne[0] / (32 * Q8MF_KS));
++    const uint32_t wbytes = (uint32_t) ggml_nbytes(w_up);
++    const dim3     grid(N / 16, 1, 1);
++    cudaStream_t   stream = ctx.stream();
++    {
++        static std::atomic<int64_t> n_calls{0};
++        if (n_calls.fetch_add(1) == 0) {
++            GGML_LOG_INFO("ggml_cuda_q8_mf6: fused gate+up+SwiGLU M=1 direct kernel ran (call 1, N=%d, K=%lld, grid=%d, GGML_HIP_Q8_MF6_GLU_M1=1)\n",
++                N, (long long) w_up->ne[0], N / 16);
++        }
++    }
++    if (cfg.slc) {
++        q8mf6_direct_m1_glu<2><<<grid, Q8MF_NT, 0, stream>>>(
++            (const char *) w_up->data, (const char *) w_gate->data, wbytes, (const float *) src1->data, S, (float *) dst->data);
++    } else {
++        q8mf6_direct_m1_glu<0><<<grid, Q8MF_NT, 0, stream>>>(
++            (const char *) w_up->data, (const char *) w_gate->data, wbytes, (const float *) src1->data, S, (float *) dst->data);
++    }
++#else
++    GGML_UNUSED(ctx); GGML_UNUSED(w_up); GGML_UNUSED(w_gate); GGML_UNUSED(src1); GGML_UNUSED(dst);
++#endif
++}
+diff --git a/ggml/src/ggml-cuda/mmq-q8-mf.cuh b/ggml/src/ggml-cuda/mmq-q8-mf.cuh
+index b99a40dde..f1256a377 100644
+--- a/ggml/src/ggml-cuda/mmq-q8-mf.cuh
++++ b/ggml/src/ggml-cuda/mmq-q8-mf.cuh
+@@ -40,3 +40,8 @@ void ggml_cuda_q8ip_prepare_graph(const ggml_cgraph * cgraph, cudaStream_t strea
+ // AK-RF-27B-TAIL-FUSE-2 G2 (GGML_CUDA_AK_TF2_G2=1): GLU(SWIGLU, a, b) -> MUL_MAT(packed Q8_0) with the SwiGLU in the pre-pass
+ bool ggml_cuda_q8_mf6_glu_supported(const ggml_tensor * glu, const ggml_tensor * mm);
+ void ggml_cuda_q8_mf6_glu(ggml_backend_cuda_context & ctx, const ggml_tensor * glu, ggml_tensor * mm);
++
++// WAVE 12B (GGML_HIP_Q8_MF6_GLU_M1=1): zero-split-K fused stage-packed Q8_0 gate+up+SwiGLU for M == 1
++bool ggml_cuda_q8_mf6_gate_up_glu_supported(const ggml_tensor * up, const ggml_tensor * gate, const ggml_tensor * glu);
++void ggml_cuda_q8_mf6_gate_up_glu(ggml_backend_cuda_context & ctx, const ggml_tensor * w_up, const ggml_tensor * w_gate,
++                                  const ggml_tensor * src1, ggml_tensor * dst);
