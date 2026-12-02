@@ -42,8 +42,8 @@ DEFAULT_Q38_MTP = (
     "mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf"
 )
 DEFAULT_DS41_MODEL = (
-    "/mnt/raid0/llm/models/DeepSeek-V4.1-Flash-1017-MXFP4-experts/"
-    "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00012.gguf"
+    "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/"
+    "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf"
 )
 
 _PARA = (

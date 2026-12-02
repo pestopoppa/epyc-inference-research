@@ -1,0 +1,985 @@
+{
+  "schema": "epyc.s2.wave5_cpu_bw.v1",
+  "subcommand": "numa-topology",
+  "timestamp_utc": "2026-12-02T03:02:57Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+  "git_sha": "a025fe472",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "dry_run": false,
+  "pre_evict": {
+    "files": 0,
+    "bytes": 0,
+    "errors": []
+  },
+  "numa_free_before": {
+    "node0_free_mb": 154795,
+    "node1_free_mb": 245558,
+    "node2_free_mb": 115157,
+    "node3_free_mb": 197084
+  },
+  "numa_free_after": {
+    "node0_free_mb": 154104,
+    "node1_free_mb": 242872,
+    "node2_free_mb": 110892,
+    "node3_free_mb": 196871
+  },
+  "topology": "POST1129-NUMA-TOPOLOGY",
+  "depth": 0,
+  "reps": 2,
+  "single_runs": [
+    {
+      "placement": "96t_interleave_all_nommap_close",
+      "threads": 96,
+      "cmd": [
+        "taskset",
+        "-c",
+        "0-95",
+        "numactl",
+        "--interleave=all",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "96",
+        "-o",
+        "json",
+        "-r",
+        "2",
+        "-p",
+        "512",
+        "-n",
+        "64",
+        "-mmp",
+        "0",
+        "-fa",
+        "1"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "OMP_PROC_BIND": "close",
+        "OMP_PLACES": "cores",
+        "OMP_WAIT_POLICY": "active",
+        "OMP_DYNAMIC": "false",
+        "OMP_NUM_THREADS": "96"
+      },
+      "rc": 0,
+      "wall_s": 22.719,
+      "pp_tps": 406.165793,
+      "tg_tps": 27.143038,
+      "rows": [
+        {
+          "test": "pp512",
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "tps": 406.165793,
+          "stddev_ts": 2.319324,
+          "build_commit": "a28c1d417"
+        },
+        {
+          "test": "tg64",
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "tps": 27.143038,
+          "stddev_ts": 0.597269,
+          "build_commit": "a28c1d417"
+        }
+      ],
+      "smaps_rollup": {
+        "Rss_kb": 91963572,
+        "Pss_kb": 91959985,
+        "Shared_Clean_kb": 3960,
+        "Private_Clean_kb": 10020,
+        "Private_Dirty_kb": 91949592,
+        "Anonymous_kb": 91949592,
+        "AnonHugePages_kb": 79872,
+        "FilePmdMapped_kb": 0
+      },
+      "numa_maps": {
+        "N1": 5736517,
+        "N2": 5733028,
+        "N3": 5734298,
+        "N0": 5735033
+      }
+    },
+    {
+      "placement": "96t_interleave_all_nommap_dio",
+      "threads": 96,
+      "cmd": [
+        "taskset",
+        "-c",
+        "0-95",
+        "numactl",
+        "--interleave=all",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "96",
+        "-o",
+        "json",
+        "-r",
+        "2",
+        "-p",
+        "512",
+        "-n",
+        "64",
+        "-mmp",
+        "0",
+        "-dio",
+        "1",
+        "-fa",
+        "1"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "OMP_PROC_BIND": "close",
+        "OMP_PLACES": "cores",
+        "OMP_WAIT_POLICY": "active",
+        "OMP_DYNAMIC": "false",
+        "OMP_NUM_THREADS": "96"
+      },
+      "rc": 0,
+      "wall_s": 44.344,
+      "pp_tps": 393.274702,
+      "tg_tps": 27.379182,
+      "rows": [
+        {
+          "test": "pp512",
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "tps": 393.274702,
+          "stddev_ts": 18.222083,
+          "build_commit": "a28c1d417"
+        },
+        {
+          "test": "tg64",
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "tps": 27.379182,
+          "stddev_ts": 1.206983,
+          "build_commit": "a28c1d417"
+        }
+      ],
+      "smaps_rollup": {
+        "Rss_kb": 55032648,
+        "Pss_kb": 55028954,
+        "Shared_Clean_kb": 4076,
+        "Private_Clean_kb": 6284,
+        "Private_Dirty_kb": 55022288,
+        "Anonymous_kb": 55022288,
+        "AnonHugePages_kb": 28160000,
+        "FilePmdMapped_kb": 0
+      },
+      "numa_maps": {
+        "N1": 3537425,
+        "N2": 3536522,
+        "N3": 3537845,
+        "N0": 3537907
+      }
+    },
+    {
+      "placement": "96t_interleave_all_mmap_close",
+      "threads": 96,
+      "cmd": [
+        "taskset",
+        "-c",
+        "0-95",
+        "numactl",
+        "--interleave=all",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "96",
+        "-o",
+        "json",
+        "-r",
+        "2",
+        "-p",
+        "512",
+        "-n",
+        "64",
+        "-mmp",
+        "1",
+        "-fa",
+        "1"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "OMP_PROC_BIND": "close",
+        "OMP_PLACES": "cores",
+        "OMP_WAIT_POLICY": "active",
+        "OMP_DYNAMIC": "false",
+        "OMP_NUM_THREADS": "96"
+      },
+      "rc": 0,
+      "wall_s": 17.505,
+      "pp_tps": 364.311067,
+      "tg_tps": 14.412884,
+      "rows": [
+        {
+          "test": "pp512",
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "tps": 364.311067,
+          "stddev_ts": 17.898973,
+          "build_commit": "a28c1d417"
+        },
+        {
+          "test": "tg64",
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "tps": 14.412884,
+          "stddev_ts": 0.036867,
+          "build_commit": "a28c1d417"
+        }
+      ],
+      "smaps_rollup": {
+        "Rss_kb": 80189996,
+        "Pss_kb": 80186256,
+        "Shared_Clean_kb": 4148,
+        "Private_Clean_kb": 60064916,
+        "Private_Dirty_kb": 20120932,
+        "Anonymous_kb": 20120932,
+        "AnonHugePages_kb": 59392,
+        "FilePmdMapped_kb": 0
+      },
+      "numa_maps": {
+        "N1": 1310799,
+        "N2": 4312221,
+        "N3": 12889066,
+        "N0": 1546372
+      }
+    },
+    {
+      "placement": "96t_numa_distribute_nommap",
+      "threads": 96,
+      "cmd": [
+        "taskset",
+        "-c",
+        "0-95",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "96",
+        "-o",
+        "json",
+        "-r",
+        "2",
+        "-p",
+        "512",
+        "-n",
+        "64",
+        "-mmp",
+        "0",
+        "--numa",
+        "distribute",
+        "-fa",
+        "1"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "OMP_WAIT_POLICY": "active",
+        "OMP_DYNAMIC": "false",
+        "OMP_NUM_THREADS": "96"
+      },
+      "rc": 0,
+      "wall_s": 25.729,
+      "pp_tps": 347.369444,
+      "tg_tps": 14.883328,
+      "rows": [
+        {
+          "test": "pp512",
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "tps": 347.369444,
+          "stddev_ts": 17.572915,
+          "build_commit": "a28c1d417"
+        },
+        {
+          "test": "tg64",
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "tps": 14.883328,
+          "stddev_ts": 0.039204,
+          "build_commit": "a28c1d417"
+        }
+      ],
+      "smaps_rollup": {
+        "Rss_kb": 91959776,
+        "Pss_kb": 91956114,
+        "Shared_Clean_kb": 4048,
+        "Private_Clean_kb": 10096,
+        "Private_Dirty_kb": 91945632,
+        "Anonymous_kb": 91945632,
+        "AnonHugePages_kb": 77824,
+        "FilePmdMapped_kb": 0
+      },
+      "numa_maps": {
+        "N1": 5831028,
+        "N2": 5624897,
+        "N0": 5912937,
+        "N3": 5622392
+      }
+    },
+    {
+      "placement": "96t_local_default_nommap",
+      "threads": 96,
+      "cmd": [
+        "taskset",
+        "-c",
+        "0-95",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "96",
+        "-o",
+        "json",
+        "-r",
+        "2",
+        "-p",
+        "512",
+        "-n",
+        "64",
+        "-mmp",
+        "0",
+        "-fa",
+        "1"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "OMP_PROC_BIND": "close",
+        "OMP_PLACES": "cores",
+        "OMP_WAIT_POLICY": "active",
+        "OMP_DYNAMIC": "false",
+        "OMP_NUM_THREADS": "96"
+      },
+      "rc": 0,
+      "wall_s": 20.685,
+      "pp_tps": 357.854528,
+      "tg_tps": 13.767108,
+      "rows": [
+        {
+          "test": "pp512",
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "tps": 357.854528,
+          "stddev_ts": 9.982914,
+          "build_commit": "a28c1d417"
+        },
+        {
+          "test": "tg64",
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "tps": 13.767108,
+          "stddev_ts": 0.102108,
+          "build_commit": "a28c1d417"
+        }
+      ],
+      "smaps_rollup": {
+        "Rss_kb": 91792596,
+        "Pss_kb": 91788903,
+        "Shared_Clean_kb": 4084,
+        "Private_Clean_kb": 10216,
+        "Private_Dirty_kb": 91778296,
+        "Anonymous_kb": 91778296,
+        "AnonHugePages_kb": 59392,
+        "FilePmdMapped_kb": 0
+      },
+      "numa_maps": {
+        "N1": 5894735,
+        "N3": 1241453,
+        "N0": 14570494,
+        "N2": 1241466
+      }
+    },
+    {
+      "placement": "48t_nodes23_interleave23_close",
+      "threads": 48,
+      "cmd": [
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "2",
+        "-p",
+        "512",
+        "-n",
+        "64",
+        "-mmp",
+        "0",
+        "-fa",
+        "1"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "OMP_PROC_BIND": "close",
+        "OMP_PLACES": "cores",
+        "OMP_WAIT_POLICY": "active",
+        "OMP_DYNAMIC": "false",
+        "OMP_NUM_THREADS": "48"
+      },
+      "rc": 0,
+      "wall_s": 23.865,
+      "pp_tps": 365.193071,
+      "tg_tps": 24.284807,
+      "rows": [
+        {
+          "test": "pp512",
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "tps": 365.193071,
+          "stddev_ts": 4.297234,
+          "build_commit": "a28c1d417"
+        },
+        {
+          "test": "tg64",
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "tps": 24.284807,
+          "stddev_ts": 0.014398,
+          "build_commit": "a28c1d417"
+        }
+      ],
+      "smaps_rollup": {
+        "Rss_kb": 91923840,
+        "Pss_kb": 91920112,
+        "Shared_Clean_kb": 4132,
+        "Private_Clean_kb": 10020,
+        "Private_Dirty_kb": 91909688,
+        "Anonymous_kb": 91909688,
+        "AnonHugePages_kb": 79872,
+        "FilePmdMapped_kb": 0
+      },
+      "numa_maps": {
+        "N1": 2366,
+        "N2": 11489751,
+        "N3": 11488990,
+        "N0": 890
+      }
+    },
+    {
+      "placement": "48t_nodes23_interleave_all_close",
+      "threads": 48,
+      "cmd": [
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=all",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "2",
+        "-p",
+        "512",
+        "-n",
+        "64",
+        "-mmp",
+        "0",
+        "-fa",
+        "1"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "OMP_PROC_BIND": "close",
+        "OMP_PLACES": "cores",
+        "OMP_WAIT_POLICY": "active",
+        "OMP_DYNAMIC": "false",
+        "OMP_NUM_THREADS": "48"
+      },
+      "rc": 0,
+      "wall_s": 21.37,
+      "pp_tps": 369.175876,
+      "tg_tps": 28.086967,
+      "rows": [
+        {
+          "test": "pp512",
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "tps": 369.175876,
+          "stddev_ts": 7.093368,
+          "build_commit": "a28c1d417"
+        },
+        {
+          "test": "tg64",
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "tps": 28.086967,
+          "stddev_ts": 0.36828,
+          "build_commit": "a28c1d417"
+        }
+      ],
+      "smaps_rollup": {
+        "Rss_kb": 91940632,
+        "Pss_kb": 91936983,
+        "Shared_Clean_kb": 4032,
+        "Private_Clean_kb": 10032,
+        "Private_Dirty_kb": 91926568,
+        "Anonymous_kb": 91926568,
+        "AnonHugePages_kb": 77824,
+        "FilePmdMapped_kb": 0
+      },
+      "numa_maps": {
+        "N1": 5734946,
+        "N2": 5733059,
+        "N3": 5732836,
+        "N0": 5732441
+      }
+    },
+    {
+      "placement": "48t_allnodes_interleave_all_spread",
+      "threads": 48,
+      "cmd": [
+        "taskset",
+        "-c",
+        "0-95",
+        "numactl",
+        "--interleave=all",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "-t",
+        "48",
+        "-o",
+        "json",
+        "-r",
+        "2",
+        "-p",
+        "512",
+        "-n",
+        "64",
+        "-mmp",
+        "0",
+        "-fa",
+        "1"
+      ],
+      "env": {
+        "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "GGML_IQK": "1",
+        "OMP_PROC_BIND": "spread",
+        "OMP_PLACES": "cores",
+        "OMP_WAIT_POLICY": "active",
+        "OMP_DYNAMIC": "false",
+        "OMP_NUM_THREADS": "48"
+      },
+      "rc": 0,
+      "wall_s": 20.709,
+      "pp_tps": 373.203382,
+      "tg_tps": 32.301534,
+      "rows": [
+        {
+          "test": "pp512",
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "tps": 373.203382,
+          "stddev_ts": 10.938466,
+          "build_commit": "a28c1d417"
+        },
+        {
+          "test": "tg64",
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "tps": 32.301534,
+          "stddev_ts": 0.875381,
+          "build_commit": "a28c1d417"
+        }
+      ],
+      "smaps_rollup": {
+        "Rss_kb": 91939440,
+        "Pss_kb": 91935656,
+        "Shared_Clean_kb": 4160,
+        "Private_Clean_kb": 10032,
+        "Private_Dirty_kb": 91925248,
+        "Anonymous_kb": 91925248,
+        "AnonHugePages_kb": 75776,
+        "FilePmdMapped_kb": 0
+      },
+      "numa_maps": {
+        "N1": 5734064,
+        "N2": 5732675,
+        "N3": 5732981,
+        "N0": 5733616
+      }
+    }
+  ],
+  "concurrent_runs": [
+    {
+      "topology": "concurrent_2x48t",
+      "workers": [
+        {
+          "worker": "half01",
+          "threads": 48,
+          "cmd": [
+            "numactl",
+            "--cpunodebind=0,1",
+            "--interleave=0,1",
+            "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+            "-m",
+            "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+            "-t",
+            "48",
+            "-o",
+            "json",
+            "-r",
+            "2",
+            "-p",
+            "512",
+            "-n",
+            "64",
+            "-mmp",
+            "0",
+            "-fa",
+            "1"
+          ],
+          "rc": 0,
+          "wall_s": 26.383,
+          "pp_tps": 258.307655,
+          "tg_tps": 23.659756,
+          "tpot_ms": 42.266,
+          "rows": [
+            {
+              "test": "pp512",
+              "n_prompt": 512,
+              "n_gen": 0,
+              "n_depth": 0,
+              "tps": 258.307655,
+              "stddev_ts": 9.703954,
+              "build_commit": "a28c1d417"
+            },
+            {
+              "test": "tg64",
+              "n_prompt": 0,
+              "n_gen": 64,
+              "n_depth": 0,
+              "tps": 23.659756,
+              "stddev_ts": 0.445114,
+              "build_commit": "a28c1d417"
+            }
+          ]
+        },
+        {
+          "worker": "half23",
+          "threads": 48,
+          "cmd": [
+            "numactl",
+            "--cpunodebind=2,3",
+            "--interleave=2,3",
+            "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+            "-m",
+            "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+            "-t",
+            "48",
+            "-o",
+            "json",
+            "-r",
+            "2",
+            "-p",
+            "512",
+            "-n",
+            "64",
+            "-mmp",
+            "0",
+            "-fa",
+            "1"
+          ],
+          "rc": 0,
+          "wall_s": 24.469,
+          "pp_tps": 299.915565,
+          "tg_tps": 24.20475,
+          "tpot_ms": 41.314,
+          "rows": [
+            {
+              "test": "pp512",
+              "n_prompt": 512,
+              "n_gen": 0,
+              "n_depth": 0,
+              "tps": 299.915565,
+              "stddev_ts": 14.101788,
+              "build_commit": "a28c1d417"
+            },
+            {
+              "test": "tg64",
+              "n_prompt": 0,
+              "n_gen": 64,
+              "n_depth": 0,
+              "tps": 24.20475,
+              "stddev_ts": 0.419128,
+              "build_commit": "a28c1d417"
+            }
+          ]
+        }
+      ],
+      "aggregate_tg_tps": 47.865,
+      "aggregate_pp_tps": 558.223,
+      "mean_stream_tg_tps": 23.932,
+      "max_stream_tpot_ms": 42.266
+    },
+    {
+      "topology": "concurrent_4x24t",
+      "workers": [
+        {
+          "worker": "q0",
+          "threads": 24,
+          "cmd": [
+            "numactl",
+            "--cpunodebind=0",
+            "--membind=0",
+            "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+            "-m",
+            "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+            "-t",
+            "24",
+            "-o",
+            "json",
+            "-r",
+            "2",
+            "-p",
+            "512",
+            "-n",
+            "64",
+            "-mmp",
+            "0",
+            "-fa",
+            "1"
+          ],
+          "rc": 0,
+          "wall_s": 26.912,
+          "pp_tps": 170.015501,
+          "tg_tps": 13.489719,
+          "tpot_ms": 74.131,
+          "rows": [
+            {
+              "test": "pp512",
+              "n_prompt": 512,
+              "n_gen": 0,
+              "n_depth": 0,
+              "tps": 170.015501,
+              "stddev_ts": 4.928251,
+              "build_commit": "a28c1d417"
+            },
+            {
+              "test": "tg64",
+              "n_prompt": 0,
+              "n_gen": 64,
+              "n_depth": 0,
+              "tps": 13.489719,
+              "stddev_ts": 0.025082,
+              "build_commit": "a28c1d417"
+            }
+          ]
+        },
+        {
+          "worker": "q1",
+          "threads": 24,
+          "cmd": [
+            "numactl",
+            "--cpunodebind=1",
+            "--membind=1",
+            "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+            "-m",
+            "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+            "-t",
+            "24",
+            "-o",
+            "json",
+            "-r",
+            "2",
+            "-p",
+            "512",
+            "-n",
+            "64",
+            "-mmp",
+            "0",
+            "-fa",
+            "1"
+          ],
+          "rc": 0,
+          "wall_s": 26.975,
+          "pp_tps": 175.665775,
+          "tg_tps": 13.523795,
+          "tpot_ms": 73.944,
+          "rows": [
+            {
+              "test": "pp512",
+              "n_prompt": 512,
+              "n_gen": 0,
+              "n_depth": 0,
+              "tps": 175.665775,
+              "stddev_ts": 0.052793,
+              "build_commit": "a28c1d417"
+            },
+            {
+              "test": "tg64",
+              "n_prompt": 0,
+              "n_gen": 64,
+              "n_depth": 0,
+              "tps": 13.523795,
+              "stddev_ts": 0.049591,
+              "build_commit": "a28c1d417"
+            }
+          ]
+        },
+        {
+          "worker": "q2",
+          "threads": 24,
+          "cmd": [
+            "numactl",
+            "--cpunodebind=2",
+            "--membind=2",
+            "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+            "-m",
+            "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+            "-t",
+            "24",
+            "-o",
+            "json",
+            "-r",
+            "2",
+            "-p",
+            "512",
+            "-n",
+            "64",
+            "-mmp",
+            "0",
+            "-fa",
+            "1"
+          ],
+          "rc": 0,
+          "wall_s": 25.042,
+          "pp_tps": 177.640967,
+          "tg_tps": 13.540573,
+          "tpot_ms": 73.852,
+          "rows": [
+            {
+              "test": "pp512",
+              "n_prompt": 512,
+              "n_gen": 0,
+              "n_depth": 0,
+              "tps": 177.640967,
+              "stddev_ts": 2.13196,
+              "build_commit": "a28c1d417"
+            },
+            {
+              "test": "tg64",
+              "n_prompt": 0,
+              "n_gen": 64,
+              "n_depth": 0,
+              "tps": 13.540573,
+              "stddev_ts": 0.06533,
+              "build_commit": "a28c1d417"
+            }
+          ]
+        },
+        {
+          "worker": "q3",
+          "threads": 24,
+          "cmd": [
+            "numactl",
+            "--cpunodebind=3",
+            "--membind=3",
+            "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-s2-cpu-bw-20261201/build-cpu/bin/llama-bench",
+            "-m",
+            "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+            "-t",
+            "24",
+            "-o",
+            "json",
+            "-r",
+            "2",
+            "-p",
+            "512",
+            "-n",
+            "64",
+            "-mmp",
+            "0",
+            "-fa",
+            "1"
+          ],
+          "rc": 0,
+          "wall_s": 26.33,
+          "pp_tps": 179.032463,
+          "tg_tps": 13.604411,
+          "tpot_ms": 73.506,
+          "rows": [
+            {
+              "test": "pp512",
+              "n_prompt": 512,
+              "n_gen": 0,
+              "n_depth": 0,
+              "tps": 179.032463,
+              "stddev_ts": 3.068828,
+              "build_commit": "a28c1d417"
+            },
+            {
+              "test": "tg64",
+              "n_prompt": 0,
+              "n_gen": 64,
+              "n_depth": 0,
+              "tps": 13.604411,
+              "stddev_ts": 0.050367,
+              "build_commit": "a28c1d417"
+            }
+          ]
+        }
+      ],
+      "aggregate_tg_tps": 54.158,
+      "aggregate_pp_tps": 702.355,
+      "mean_stream_tg_tps": 13.54,
+      "max_stream_tpot_ms": 74.131
+    }
+  ],
+  "summary": {
+    "best_single_tg_placement": "48t_allnodes_interleave_all_spread",
+    "best_single_tg_tps": 32.301534,
+    "concurrent_agg_tg": {
+      "concurrent_2x48t": 47.865,
+      "concurrent_4x24t": 54.158
+    }
+  },
+  "verdict": "PASS"
+}
