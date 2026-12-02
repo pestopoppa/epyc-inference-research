@@ -1,0 +1,35 @@
+{
+  "champion": "C27-r11-GPU",
+  "store": "/mnt/raid0/llm/kernels/builds/gpu-20261202-cf181197d-c27r11",
+  "branch": "experimental/c27r6-s1-gpu-bw-20261201",
+  "source_sha": "cf181197d203455090ada0e6ed05e53db2882bcc",
+  "short_sha": "cf181197d",
+  "llama_version": 10892,
+  "parent_champion": "C27-r10-GPU (932491382)",
+  "generated_utc": "2026-12-02T12:39:26Z",
+  "resources_sha256": "f938d0467cb1bb47f50ee86ca4aae71549a4b0ee4d05592aff87689648654ab7",
+  "sha256sums_sha256": "d77aae483e94656bbf52b2aa6338bfc03fb1fe7608388e55fd81988a8bfce823",
+  "sha256sums_files": 269,
+  "hip_kernels_matched": 6937,
+  "hip_kernels_new": 8,
+  "hip_violations": 0,
+  "hip_new_spills": 0,
+  "rocm0_tbo_passed": "12/12",
+  "linkage_verified": true,
+  "wave": "Wave 25 (S1 GPU-BW)",
+  "commits": [
+    "cf181197d203455090ada0e6ed05e53db2882bcc"
+  ],
+  "wave25_features": [
+    "25A: Flat-grid zero-waste mul_mat_vec_f_cdna_m1_pair<T> (GGML_HIP_MMVF_M1_PAIR=1, distinct src1 support + inkling2.cpp M=1 r+sinks adjacency -> 952/952 BF16 pairs on Ink2, 16-23 VGPR / 0 LDS / 8 w/s)",
+    "25B: topk_moe_wave64 ds_swizzle(16,8,4) + early-clobber DPP(2,1) argmax reduction (19-29 VGPR / 0 LDS / 8 w/s, bit-exact, Ink2 11.47->10.64 us)",
+    "25C: 1-wave64 zero-LDS k_rms_norm_mul_rope_multi_256<64|128|256> with exact 4-quadrant RMS sum + memory-range safety (GGML_HIP_NORM_ROPE_FUSE=1, 31-38 VGPR / 0 LDS / 8 w/s, 100% bit-exact on 35B 0xd330eaa7d413 & 27B 0x79071c6cba73)",
+    "25D: Fused gv_merge_fwht64_kernel & gv7_merge_fwht64_kernel (GGML_HIP_GV_FWHT64_FUSE=1, 10-30 VGPR / 0 spills / 8 w/s, 1.92x faster, bit-exact)"
+  ],
+  "rocm_smi_clocks": {
+    "mclk_mhz": 1600,
+    "sclk_mhz": 1700,
+    "socclk_mhz": 1090,
+    "power_cap_w": 300.0
+  }
+}
