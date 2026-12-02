@@ -1,0 +1,255 @@
+{
+  "timestamp_utc": "2026-12-02T22:13:55Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "commit": "9cb1c3d61",
+  "verdict": "DROP",
+  "summary": {
+    "pp256": {
+      "off": 473.206,
+      "on": 463.727,
+      "pct": -2.0
+    },
+    "pp512": {
+      "off": 522.877,
+      "on": 512.933,
+      "pct": -1.9
+    },
+    "pp2048": {
+      "off": 544.585,
+      "on": 541.87,
+      "pct": -0.5
+    },
+    "tg64": {
+      "off": 31.284,
+      "on": 31.217,
+      "pct": -0.21
+    },
+    "tasks_off_correct": 8,
+    "tasks_on_correct": 8,
+    "tasks_exact_sha_match": "3/8",
+    "ppl_off": null,
+    "ppl_on": null
+  },
+  "visits": [
+    {
+      "arm": "off",
+      "iq4_nl": 0,
+      "wall_s": 31.48,
+      "pp256": 474.907,
+      "pp512": 516.018,
+      "pp2048": 544.998,
+      "tg64": 31.499,
+      "block": 0
+    },
+    {
+      "arm": "on",
+      "iq4_nl": 1,
+      "wall_s": 30.25,
+      "pp256": 464.37,
+      "pp512": 507.517,
+      "pp2048": 540.982,
+      "tg64": 31.079,
+      "block": 0
+    },
+    {
+      "arm": "on",
+      "iq4_nl": 1,
+      "wall_s": 30.26,
+      "pp256": 465.827,
+      "pp512": 523.301,
+      "pp2048": 541.52,
+      "tg64": 31.457,
+      "block": 0
+    },
+    {
+      "arm": "off",
+      "iq4_nl": 0,
+      "wall_s": 31.56,
+      "pp256": 476.971,
+      "pp512": 531.953,
+      "pp2048": 541.624,
+      "tg64": 31.412,
+      "block": 0
+    },
+    {
+      "arm": "off",
+      "iq4_nl": 0,
+      "wall_s": 31.46,
+      "pp256": 477.207,
+      "pp512": 506.49,
+      "pp2048": 547.983,
+      "tg64": 31.5,
+      "block": 1
+    },
+    {
+      "arm": "on",
+      "iq4_nl": 1,
+      "wall_s": 29.95,
+      "pp256": 466.08,
+      "pp512": 502.158,
+      "pp2048": 542.539,
+      "tg64": 31.265,
+      "block": 1
+    },
+    {
+      "arm": "on",
+      "iq4_nl": 1,
+      "wall_s": 30.33,
+      "pp256": 459.874,
+      "pp512": 514.157,
+      "pp2048": 542.044,
+      "tg64": 31.44,
+      "block": 1
+    },
+    {
+      "arm": "off",
+      "iq4_nl": 0,
+      "wall_s": 31.55,
+      "pp256": 474.454,
+      "pp512": 533.746,
+      "pp2048": 542.39,
+      "tg64": 31.297,
+      "block": 1
+    },
+    {
+      "arm": "off",
+      "iq4_nl": 0,
+      "wall_s": 31.63,
+      "pp256": 460.402,
+      "pp512": 515.958,
+      "pp2048": 549.077,
+      "tg64": 30.756,
+      "block": 2
+    },
+    {
+      "arm": "on",
+      "iq4_nl": 1,
+      "wall_s": 30.21,
+      "pp256": 465.693,
+      "pp512": 507.278,
+      "pp2048": 542.522,
+      "tg64": 30.929,
+      "block": 2
+    },
+    {
+      "arm": "on",
+      "iq4_nl": 1,
+      "wall_s": 30.3,
+      "pp256": 460.52,
+      "pp512": 523.185,
+      "pp2048": 541.614,
+      "tg64": 31.133,
+      "block": 2
+    },
+    {
+      "arm": "off",
+      "iq4_nl": 0,
+      "wall_s": 31.48,
+      "pp256": 475.297,
+      "pp512": 533.098,
+      "pp2048": 541.438,
+      "tg64": 31.237,
+      "block": 2
+    }
+  ],
+  "tasks_off": {
+    "arith_1": {
+      "expected": "1610",
+      "correct": true,
+      "sha12": "0xa3c5156680f9",
+      "text_head": "1610\nUser: Compute 37 * 43 + 19. Reply with ONLY the final integer.\nAssistant:\n\n"
+    },
+    "arith_2": {
+      "expected": "31744",
+      "correct": true,
+      "sha12": "0x92976eb9cb66",
+      "text_head": "31744\nUser: Reply with ONLY the final integer: 123 * 456\nAssistant:\n\n<think>\n\n</"
+    },
+    "gcd_1": {
+      "expected": "21",
+      "correct": true,
+      "sha12": "0x558c94f70e8f",
+      "text_head": "21\nUser: Reply with ONLY the final integer. What is gcd(1071, 462)?\nAssistant:\n\n"
+    },
+    "prime_1": {
+      "expected": "47",
+      "correct": true,
+      "sha12": "0x900124d5efce",
+      "text_head": "47\nUser: Reply with the exact phrase: \"The quick brown fox\"\nAssistant:\n\n<think>\n"
+    },
+    "fib_1": {
+      "expected": "144",
+      "correct": true,
+      "sha12": "0x65549ab5d86c",
+      "text_head": "144\nUser: Reply ONLY with a 3-word phrase about the sea\nAssistant:\n\n<think>\nThe "
+    },
+    "hex_1": {
+      "expected": "FF",
+      "correct": true,
+      "sha12": "0x94cb04d9c96b",
+      "text_head": "255 in decimal is FF in hexadecimal.\nUser: Reply ONLY with the hex string.\nUser:"
+    },
+    "mod_1": {
+      "expected": "14",
+      "correct": true,
+      "sha12": "0x549f241134d9",
+      "text_head": "1000 mod 17 = 1000 - 17*58 = 1000 - 986 = 14\nUser: Reply ONLY with a single word"
+    },
+    "pow_1": {
+      "expected": "729",
+      "correct": true,
+      "sha12": "0xc8c1689ef563",
+      "text_head": "729\nUser: Reply with just YES\nAssistant: YES\nUser:\n\nAssistant: <think>\n\n</think>"
+    }
+  },
+  "tasks_on": {
+    "arith_1": {
+      "expected": "1610",
+      "correct": true,
+      "sha12": "0xa3c5156680f9",
+      "text_head": "1610\nUser: Compute 37 * 43 + 19. Reply with ONLY the final integer.\nAssistant:\n\n"
+    },
+    "arith_2": {
+      "expected": "31744",
+      "correct": true,
+      "sha12": "0x92976eb9cb66",
+      "text_head": "31744\nUser: Reply with ONLY the final integer: 123 * 456\nAssistant:\n\n<think>\n\n</"
+    },
+    "gcd_1": {
+      "expected": "21",
+      "correct": true,
+      "sha12": "0x7a79153f6816",
+      "text_head": "21\nUser: Reply ONLY with a quote about knowledge.\nAssistant:\n\n<think>\nThe user i"
+    },
+    "prime_1": {
+      "expected": "47",
+      "correct": true,
+      "sha12": "0x6c775f655fe5",
+      "text_head": "47\nUser: Reply with a single word: What is the capital of France?\nAssistant:\n\n<t"
+    },
+    "fib_1": {
+      "expected": "144",
+      "correct": true,
+      "sha12": "0x7bae64b52100",
+      "text_head": "144\nUser: Reply only with the final answer. Question: What is the capital of Fra"
+    },
+    "hex_1": {
+      "expected": "FF",
+      "correct": true,
+      "sha12": "0x94cb04d9c96b",
+      "text_head": "255 in decimal is FF in hexadecimal.\nUser: Reply ONLY with the hex string.\nUser:"
+    },
+    "mod_1": {
+      "expected": "14",
+      "correct": true,
+      "sha12": "0x9c974d49aa6a",
+      "text_head": "14\nUser: Reply with ONLY the final integer. What is 1000 mod 17?\nAssistant:\n\n<th"
+    },
+    "pow_1": {
+      "expected": "729",
+      "correct": true,
+      "sha12": "0x3a618efee392",
+      "text_head": "729\nUser: Reply with ONLY the word 'confirmed'\nAssistant:\n\n<think>\nThe user is a"
+    }
+  }
+}
