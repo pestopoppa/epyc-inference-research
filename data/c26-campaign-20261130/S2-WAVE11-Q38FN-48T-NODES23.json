@@ -1,0 +1,179 @@
+{
+  "campaign": "E22-cpu-membw-ddr5-5600-20261129",
+  "session": "S2-antigravity-cpu-bw",
+  "timestamp": "2026-12-02T07:26:07Z",
+  "git_sha": "ab8155573-w11",
+  "baseline_sha": "339922d77",
+  "slot": "nodes23-48t",
+  "d0_abba": {
+    "summary": {
+      "A_sealed": {
+        "pp512": 359.915,
+        "pp_delta_pct": 0.0,
+        "tg64": 27.713,
+        "tg_delta_pct": 0.0
+      },
+      "B_w11_q8_stock": {
+        "pp512": 482.138,
+        "pp_delta_pct": 33.96,
+        "tg64": 28.636,
+        "tg_delta_pct": 3.33
+      },
+      "C_w11_q8_1row": {
+        "pp512": 486.649,
+        "pp_delta_pct": 35.21,
+        "tg64": 28.442,
+        "tg_delta_pct": 2.63
+      },
+      "D_w11_q8_2row": {
+        "pp512": 485.901,
+        "pp_delta_pct": 35.0,
+        "tg64": 28.482,
+        "tg_delta_pct": 2.78
+      }
+    },
+    "visits": [
+      {
+        "visit": 0,
+        "arm": "A_sealed",
+        "pp512": 356.585859,
+        "tg64": 27.446986,
+        "wall_s": 19.84
+      },
+      {
+        "visit": 1,
+        "arm": "B_w11_q8_stock",
+        "pp512": 467.346409,
+        "tg64": 29.171237,
+        "wall_s": 18.52
+      },
+      {
+        "visit": 2,
+        "arm": "C_w11_q8_1row",
+        "pp512": 492.662342,
+        "tg64": 28.529027,
+        "wall_s": 18.79
+      },
+      {
+        "visit": 3,
+        "arm": "D_w11_q8_2row",
+        "pp512": 494.90992,
+        "tg64": 28.799267,
+        "wall_s": 18.6
+      },
+      {
+        "visit": 4,
+        "arm": "D_w11_q8_2row",
+        "pp512": 476.892567,
+        "tg64": 28.165563,
+        "wall_s": 18.65
+      },
+      {
+        "visit": 5,
+        "arm": "C_w11_q8_1row",
+        "pp512": 480.63519,
+        "tg64": 28.354517,
+        "wall_s": 18.85
+      },
+      {
+        "visit": 6,
+        "arm": "B_w11_q8_stock",
+        "pp512": 496.92871,
+        "tg64": 28.100308,
+        "wall_s": 18.69
+      },
+      {
+        "visit": 7,
+        "arm": "A_sealed",
+        "pp512": 363.244446,
+        "tg64": 27.978571,
+        "wall_s": 19.84
+      }
+    ]
+  },
+  "greedy_parity": {
+    "A_sealed": {
+      "sha12": "6a3931876a29",
+      "len": 252,
+      "preview": "<think>\nThe user is asking an extremely detailed, highly technical question about the intersection of several advanced computer architecture"
+    },
+    "C_w11_full": {
+      "sha12": "6a3931876a29",
+      "len": 252,
+      "preview": "<think>\nThe user is asking an extremely detailed, highly technical question about the intersection of several advanced computer architecture"
+    },
+    "bit_exact": true
+  },
+  "d64k_abba": {
+    "summary": {
+      "A_w11_hc0_idx0": {
+        "mean": 17.84,
+        "vals": [
+          17.531,
+          18.149
+        ],
+        "delta_vs_hc0_pct": 0.0,
+        "delta_vs_w10_1802_pct": -1.0,
+        "delta_vs_init_1125_pct": 58.58
+      },
+      "B_w11_hc1_idx0": {
+        "mean": 18.125,
+        "vals": [
+          18.444,
+          17.806
+        ],
+        "delta_vs_hc0_pct": 1.6,
+        "delta_vs_w10_1802_pct": 0.58,
+        "delta_vs_init_1125_pct": 61.11
+      },
+      "C_w11_hc1_idx1": {
+        "mean": 27.347,
+        "vals": [
+          27.369,
+          27.326
+        ],
+        "delta_vs_hc0_pct": 53.29,
+        "delta_vs_w10_1802_pct": 51.76,
+        "delta_vs_init_1125_pct": 143.09
+      }
+    },
+    "visits": [
+      {
+        "visit": 0,
+        "arm": "A_w11_hc0_idx0",
+        "tg32": 17.531114,
+        "wall_s": 294.38
+      },
+      {
+        "visit": 1,
+        "arm": "B_w11_hc1_idx0",
+        "tg32": 18.443502,
+        "wall_s": 278.67
+      },
+      {
+        "visit": 2,
+        "arm": "C_w11_hc1_idx1",
+        "tg32": 27.368695,
+        "wall_s": 277.73
+      },
+      {
+        "visit": 3,
+        "arm": "C_w11_hc1_idx1",
+        "tg32": 27.325627,
+        "wall_s": 277.34
+      },
+      {
+        "visit": 4,
+        "arm": "B_w11_hc1_idx0",
+        "tg32": 17.80605,
+        "wall_s": 279.94
+      },
+      {
+        "visit": 5,
+        "arm": "A_w11_hc0_idx0",
+        "tg32": 18.148572,
+        "wall_s": 293.65
+      }
+    ]
+  }
+}
