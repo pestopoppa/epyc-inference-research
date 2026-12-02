@@ -1,0 +1,101 @@
+{
+  "campaign": "E22-cpu-membw-ddr5-5600-20261129",
+  "session": "S2-antigravity-cpu-bw",
+  "timestamp": "2026-12-02T11:37:58Z",
+  "git_sha": "287980f87-w14",
+  "w13_store": "/mnt/raid0/llm/kernels/builds/cpu-20261202-287980f87-c27r7-cpu/bin",
+  "slot": "nodes23-48t",
+  "model": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+  "d0_abba": {
+    "summary": {
+      "A_w13_bare": {
+        "pp512": 208.406,
+        "pp_vs_w13_pct": 0.0,
+        "tg64": 16.576,
+        "tg_vs_w13_pct": 0.0
+      },
+      "B_w14_bare": {
+        "pp512": 201.505,
+        "pp_vs_w13_pct": -3.31,
+        "tg64": 16.766,
+        "tg_vs_w13_pct": 1.14
+      }
+    },
+    "visits": [
+      {
+        "visit": 0,
+        "arm": "A_w13_bare",
+        "pp512": 209.387,
+        "tg64": 16.94,
+        "wall_s": 93.9
+      },
+      {
+        "visit": 1,
+        "arm": "B_w14_bare",
+        "pp512": 200.691,
+        "tg64": 16.946,
+        "wall_s": 67.3
+      },
+      {
+        "visit": 2,
+        "arm": "B_w14_bare",
+        "pp512": 202.319,
+        "tg64": 16.585,
+        "wall_s": 77.39
+      },
+      {
+        "visit": 3,
+        "arm": "A_w13_bare",
+        "pp512": 207.425,
+        "tg64": 16.211,
+        "wall_s": 68.76
+      }
+    ]
+  },
+  "d8k_q8_abba": {
+    "summary": {
+      "A_w13_bare": {
+        "pp512": 113.461,
+        "pp_vs_w13_pct": 0.0,
+        "tg64": 15.356,
+        "tg_vs_w13_pct": 0.0
+      },
+      "B_w14_bare": {
+        "pp512": 112.929,
+        "pp_vs_w13_pct": -0.47,
+        "tg64": 15.202,
+        "tg_vs_w13_pct": -1.01
+      }
+    },
+    "visits": [
+      {
+        "visit": 0,
+        "arm": "A_w13_bare",
+        "pp512": 112.016,
+        "tg64": 15.269,
+        "wall_s": 135.2
+      },
+      {
+        "visit": 1,
+        "arm": "B_w14_bare",
+        "pp512": 113.784,
+        "tg64": 15.224,
+        "wall_s": 129.18
+      },
+      {
+        "visit": 2,
+        "arm": "B_w14_bare",
+        "pp512": 112.074,
+        "tg64": 15.18,
+        "wall_s": 134.34
+      },
+      {
+        "visit": 3,
+        "arm": "A_w13_bare",
+        "pp512": 114.906,
+        "tg64": 15.444,
+        "wall_s": 129.89
+      }
+    ]
+  }
+}
