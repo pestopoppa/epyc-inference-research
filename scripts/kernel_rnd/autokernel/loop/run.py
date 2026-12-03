@@ -5310,7 +5310,8 @@ def _run_pooled(*, set_runtime_selection,
                 print(f"warning: cross-target lineage step failed after keep: "
                       f"{type(exc).__name__}: {exc}", file=sys.stderr)
         # keep_timing: the keep path starts at the committed keep; timed until return.
-        keep_timer()[0] = keep_timing.KeepTimer(head=head)
+        keep_timer()[0] = keep_timing.KeepTimer(
+            head=head, clock=lambda: time.monotonic_ns() / 1_000_000_000)
         # The lane build is the exact candidate whose patch was just committed.
         # Write this immediately: anchor promotion can take 30+ minutes or abort,
         # but the champion commit already exists. Missing toolchain evidence is

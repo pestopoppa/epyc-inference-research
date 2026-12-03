@@ -24,7 +24,7 @@ class ScreenRefused(ValueError):
 QUARTER_NODE = {"q0": 0, "q1": 1, "q2": 2, "q3": 3}
 
 
-def numa_policy(prefix: list, regions) -> tuple[list, str]:
+def numa_policy(prefix: list, regions, *, explicit: bool = False) -> tuple[list, str]:
     """AK-EVAL-QUARTERS validity fix: a quarter-scoped screen binds its pages to its
     own node. `--interleave=all` on 24 cores spreads pages over all four NPS4 nodes, a
     bandwidth/compute ratio that matches neither the full recipe nor a local quarter."""
@@ -33,8 +33,8 @@ def numa_policy(prefix: list, regions) -> tuple[list, str]:
         return prefix, ("interleave_all" if "--interleave=all" in prefix else "inherited")
     node = QUARTER_NODE[regions[0]]
     at = prefix.index("--interleave=all")
-    # taskset already pins the quarter's cores; the resolver grammar takes one policy.
-    prefix[at] = f"--membind={node}"
+    prefix[at:at + 1] = ([f"--cpunodebind={node}", f"--membind={node}"]
+                         if explicit else [f"--membind={node}"])
     return prefix, f"membind_node{node}"
 
 
@@ -79,7 +79,7 @@ def prepare_launch(full: rr.CanonicalResolvedRecipe, scope: str, owned_cpus,
     # Give this distinct common condition its own stable name; never overwrite the
     # original full target's floor or change the legacy filename contract.
     command, prefix = list(full.command_argv), list(full.topology_prefix)
-    prefix, policy = numa_policy(prefix, regions)
+    prefix, policy = numa_policy(prefix, regions, explicit=region is not None)
     # The node-bound condition is a NEW condition: its name (and so its floor) is its own.
     condition = f"{scope}-{regions[0]}-{policy}" if policy.startswith("membind") else scope
     template = replace(full.template, cpu_list=cpu_list, threads=threads,

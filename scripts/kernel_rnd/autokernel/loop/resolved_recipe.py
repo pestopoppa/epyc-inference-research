@@ -568,6 +568,20 @@ def _canonical_topology(prefix: tuple[str, ...]) -> tuple[str | None, str | None
     numa = None
     if len(prefix) == 3 and prefix[:2] == ("taskset", "-c"):
         cpu_list = prefix[2]
+    elif (len(prefix) == 6 and prefix[:2] == ("taskset", "-c")
+          and prefix[3] == "numactl"):
+        cpu_list = prefix[2]
+        match = re.fullmatch(r"--cpunodebind=([0-3])", prefix[4])
+        if not match or prefix[5] != f"--membind={match[1]}":
+            raise ResolutionError("unsupported canonical numactl policy")
+        numa = prefix[5]
+    elif (len(prefix) == 7 and prefix[0] == "numactl" and prefix[3] == "--"
+          and prefix[4:6] == ("taskset", "-c")):
+        cpu_list = prefix[6]
+        match = re.fullmatch(r"--cpunodebind=([0-3])", prefix[1])
+        if not match or prefix[2] != f"--membind={match[1]}":
+            raise ResolutionError("unsupported canonical numactl policy")
+        numa = prefix[2]
     elif (len(prefix) == 5 and prefix[:2] == ("taskset", "-c")
           and prefix[3] == "numactl"):
         cpu_list = prefix[2]

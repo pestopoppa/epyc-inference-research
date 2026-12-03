@@ -1,0 +1,65 @@
+{
+  "at": "2026-12-03T20:42:28+00:00",
+  "blocks": [
+    {
+      "K": 4,
+      "artifact_sha256": "bb7f0e62552a2201fcc2edca55227c794e49c15c2d76c6ac6e83c79b74ae3168",
+      "dense_gemv_bit_exact": true,
+      "dense_rc": 0,
+      "dense_rel_l2_gemv": 0.0,
+      "dense_rel_l2_mfma": 0.00014617056414594905,
+      "dense_residency": true,
+      "device": "gfx90a:sramecc+:xnack-",
+      "ok": false,
+      "onehot0_bit_exact": true,
+      "onehot0_rc": 1,
+      "onehot0_residency": true,
+      "uid": "layers_0_linear_attn_in_proj_qkv_b36_48",
+      "onehot0_stdout_jsonl": "{\"device\":\"gfx90a:sramecc+:xnack-\",\"wavefront\":64}\n{\"proposition\":\"materialized_weight_fp32_fma_v1\",\"fixture_sha256\":\"bb7f0e62552a2201fcc2edca55227c794e49c15c2d76c6ac6e83c79b74ae3168\",\"codebook\":2,\"K\":4,\"compute\":\"gemv\",\"exact\":true,\"status\":\"pass\"}",
+      "onehot0_stderr": "FAIL: canonical GPU mfma_prefill fixture Exl3GemmParity FAIL (gross_element): n=8192 kern_max=1 ceiling=0.000495911 rms_kern=0.0574099 rms_comp=0 rms_factor=3"
+    }
+  ],
+  "blocks_device_ok": 0,
+  "blocks_planned": 44,
+  "build": {
+    "dir": "/mnt/raid0/llm/tmp/df2-exl3-gate-device-20261203/build",
+    "test_runtime_sha256": "81ac978a23c0594e8dbb70a1826d4befc06d9689c875809fdc07c4c0971a588c"
+  },
+  "cpu_gate_row": "df2-exl3-codec-gate-real-blocks-r1-20261107",
+  "elapsed_s": 5,
+  "envelope_rel_l2": 0.003,
+  "fails": [
+    "layers_0_linear_attn_in_proj_qkv_b36_48:onehot0"
+  ],
+  "gate_class": "futility-only",
+  "golden": "portable-direct-v1 (scripts/kernel_rnd/exl3/fixtures.golden); NOT an exllamav3 torch donor",
+  "handoff_task": "speculative-decoding.md:DF2-EXL3-CODEC-GATE-DEVICE",
+  "hip_device_executed": true,
+  "hip_visible_devices": "0",
+  "id": "DF2-EXL3-CODEC-GATE-DEVICE",
+  "max_dense_rel_l2_gemv": 0.0,
+  "max_dense_rel_l2_mfma": 0.00014617056414594905,
+  "onehot_bit_exact_all": false,
+  "rocm_smi": {
+    "after": {
+      "gfx90a": true,
+      "path": "out/rocm-smi-after.json",
+      "rc": 0
+    },
+    "before": {
+      "gfx90a": true,
+      "path": "out/rocm-smi-before.json",
+      "rc": 0
+    }
+  },
+  "row": "df2-exl3-codec-gate-device-r1-20261107",
+  "target": {
+    "model_dir": "/mnt/raid0/llm/models/turboderp/Qwen3.8-27B-exl3-4.00bpw",
+    "models_sha256": "abec264c808d80768f2684e1ad73b08652dd7a796cc06626d25aff4e4288f3a2",
+    "revision": "113cf7ab958054860e43fb7f3063b1af19171095"
+  },
+  "unknown": [],
+  "verdict": "FAIL",
+  "work_dir": "/mnt/raid0/llm/tmp/df2-exl3-gate-device-20261203",
+  "finding": "STOP-ON-ANSWER VERDICT=FAIL (genuine HIP mfma_prefill M=64 kernel defect on gfx90a): block layers_0_linear_attn_in_proj_qkv_b36_48 (K=4, Qwen3.8-27B-exl3-4.00bpw rev 113cf7ab) passed dense M=3 (gemv bit-exact 0.0, mfma rel_l2=0.000146 <= 0.003) AND passed onehot0 M=64 gemv BIT-EXACT, but failed mfma_prefill with gross_element kern_max=1.0 (ceiling=0.000496, rms_kern=0.057410). Parent DF2-EXL3 serving integration remains blocked until mfma_tiled<64> is fixed."
+}
