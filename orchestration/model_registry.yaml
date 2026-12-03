@@ -1080,7 +1080,13 @@ server_mode:
       # on this process (shared_with list below).
       lookup: false
       corpus_retrieval: false
-    throughput: 40.22  # category=OPTIMUM t/s, full instance canonical placement, draft-mtp, short ctx.
+    recipe:
+      recipe_id: frontdoor-35b-a3b-v11-cpu
+      surface: cpu-decode
+      env:
+        GGML_NOHUGEPAGE_PROCESS: "1"   # POST1129-CPU-REBASELINE (E22 DDR5-5600): +12.4% tg128 / +56.5% pp512 @ 48T, neutral @ 24T
+      measured_on_kernel: "32a68f07a / build 10944 (production-consolidated-v11)"
+    throughput: 74.28  # category=OBSERVATION t/s, v11 (32a68f07a) 96T full-box (S2-C27R7-CPU-FINAL-96T-FULLBOX.json; 70.66 t/s lean gate; 87.95 t/s served MTP D4 @ d1k). Was 40.22 on v10.
                        # Long ctx 22.59. Was 24.3 (a May-4 figure equal to its own baseline) until 2026-07-31.
                        # q_scorer.registry_baseline_tps_by_role reads THIS FIRST, ahead of roles.*.performance,
                        # so correcting roles/ alone left the cost model stale.
@@ -1374,7 +1380,13 @@ server_mode:
     device: none        # STACKCHG-DFLASH2-20261003: CPU (launcher emits --device none; CPU binary). Was ROCm0.
     acceleration:
       type: baseline    # VL + mmproj is not supported by the speculative binary
-    throughput: 112.20  # t/s decode, median over n=250 MMMU turns on MI210 (2026-07-31).
+    recipe:
+      recipe_id: worker-vision-vl30b-v11-cpu
+      surface: cpu-decode
+      env:
+        GGML_NOHUGEPAGE_PROCESS: "1"   # POST1129-CPU-REBASELINE (E22 DDR5-5600): +6.8% tg128 @ 48T (85.01 -> 90.79 t/s)
+      measured_on_kernel: "32a68f07a / build 10944 (production-consolidated-v11)"
+    throughput: 95.16  # t/s decode, v11 (32a68f07a) 96T CPU lean gate (V11-UNIFIED-32A68F07A-PROMOTION-GATE.json; 90.79 @ 48T, 104.72 @ 96T tg128). Was 112.20 MI210 figure.
                         # STACKCHG-DFLASH2-20261003: MI210 figure. CPU throughput at the declared NUMA_HALF_A
                         # placement is UNMEASURED (only CPU runs: 2026-07-17 K35, -t 96).
     # GPU BUDGET NOTE — this row and server_mode.architect_critic share ONE MI210, and they
@@ -1930,9 +1942,16 @@ server_mode:
     # DECLARATIVE ONLY until stack_manifest.py/stack_numa.py read it — flag, do not assume.
     device: ROCm0
     ngl: all
+    recipe:
+      recipe_id: architect-critic-27b-dflash2-v11-mi210
+      surface: gpu-serving
+      env:
+        LLAMA_KV_HEAD_MAJOR: "1"       # Wave 34 RF6-E: 0.000000 KLD / 100.0% Same top p, +61.7% @ 128k (live-verified on :8083 27B+DFlash2 --kv-unified)
+        GGML_HIP_I8PC: "1"             # C27-r12..r20 pondered-approved 27B dense decode turbo (EAR 99.54%, PPL 7.4581 vs 7.4645; live-verified 132.30 t/s on :8083 27B+DFlash2)
+      measured_on_kernel: "32a68f07a / build 10944 (production-consolidated-v11)"
     numa_instances: 1
     numa_ports: [8083]
-    throughput: 47.79  # category=OPTIMUM t/s, MI210 ROCm0, Qwen3.6-27B dense Q8, draft-mtp,
+    throughput: 113.78  # category=OBSERVATION t/s, v11 (32a68f07a) MI210 ROCm0 Qwen3.8-27B Q8 + DFlash2 (C27-r20-gpu.serving-config.json Wave 30B np1 113.78 t/s, np4 sum 180.54 t/s; live HM1+I8PC1 smoke 132.30 t/s). Was 47.79 on v10.
                        # short ctx. Long ctx 36.71. Source: published stack measurement record §01.
                        # q_scorer.registry_baseline_tps_by_role reads THIS FIRST.
                        # BASELINE (spec OFF) is 30.87 — verified, zero draft/spec occurrences in
@@ -2139,14 +2158,10 @@ server_mode:
       flash_attn: on
       env:
         GGML_FA_SPLIT_KV: "0"          # BE-2: makes 1-row decode and n-row verify row-exact
-      measured_at_context: 8192        # ⚠ CONTEXT = 8192 in the recipe. serving_shape above
-                                       # declares 262144 — a 32x extrapolation of a shape that
-                                       # was never served. See .md C4.
-      measured_on_kernel: "ef81196d5 / build 10241 (llama.cpp-experimental champion)"
-      measured_artifact: IQ4_XS-uniform single-file (98,392,912,256 B)  # NOT the UD-IQ4_XS
-                                       # 3-shard set this row serves. File retired 2026-10-20
-                                       # (operator; keeper UD-IQ4_XS): the recipe TRUNK is now
-                                       # the UD set and this records where the numbers came from.
+        GGML_NOHUGEPAGE_PROCESS: "1"   # POST1129-CPU-REBASELINE (E22 DDR5-5600): +8.7% tg128 @ 48T, avoids 2 MiB THP NUMA stranding
+      measured_at_context: 65536       # S2-C27R7-CPU-FINAL-96T-FULLBOX.json: d1k/d32k/d64k verified
+      measured_on_kernel: "32a68f07a / build 10944 (production-consolidated-v11)"
+      measured_artifact: Qwen3.8-Flash-Next-UD-IQ4_XS (3-shard UD set)
     numa_instances: 1
     numa_ports: [8074]
     # ── THROUGHPUT PRIOR ── category=OPTIMUM, 2026-07-31. Full instance, canonical placement,
@@ -2157,7 +2172,7 @@ server_mode:
     # 2026-09-22 MODEL SWAP. THE ENTIRE 122B THROUGHPUT RECORD IS GONE WITH THE MODEL, not
     # superseded: 24.00 / 15.76 / 11.30 belong to Qwen3.5-122B-A10B and copying any of them
     # onto qwen4exp would be a false attestation.
-    throughput: 52.7     # category=OBSERVATION, token-weighted, CHAMPION-3 served arms.
+    throughput: 62.06    # category=OBSERVATION, v11 (32a68f07a) 96T full-box served MTP D4 (d1k 62.06 / d32k 58.79 / d64k 65.96 t/s; MTP D5 70.81 t/s; S2-C27R7-CPU-FINAL-96T-FULLBOX.json). Was 52.7 on b10241.
                          # ⚠ THREE CAVEATS, none of which this scalar can carry:
                          #   (1) measured at -c 8192 / -np 1, not at the 262144 declared above;
                          #   (2) measured on kernel ef81196d5 build 10241, NOT on production
@@ -19568,3 +19583,57 @@ champion_kernel_profiles:
           ds41_48t_mmp0_d0_tg64_tps: 16.77
           ds41_48t_mmp0_d0_tg64_peak_tps: 16.95
           ds41_48t_mmp0_d8k_q8kv_tg64_tps: 15.2
+    v11_20261203:
+      branch: production-consolidated-v11
+      branch_gpu: fork/experimental/c27r6-s1-gpu-bw-20261201
+      branch_cpu: fork/experimental/c27r6-s2-cpu-bw-20261201
+      source_sha: 32a68f07a
+      full_sha: 32a68f07aa52a7ece99bcccd365119071bb7feea
+      llama_version: 10944
+      gpu_parent_sha: 48b191b4c
+      cpu_parent_sha: d8e3ccea4
+      llguidance: true
+      parent_candidate: c27_r12_20261202 (932491382+1818711cf) -> production-consolidated-v10 (ffc1bac82)
+      catalog_ssot: docs/reference/kernel-manifests/serving-configs/C27-r20-gpu.serving-config.json + C27-r7-cpu.serving-config.json (epyc-root)
+      ratification_package: /mnt/raid0/llm/epyc-root/artifacts/operator/v11-ratification-package-20261203-32a68f07a.json
+      promotion_gate_receipt: data/c26-campaign-20261130/V11-UNIFIED-32A68F07A-PROMOTION-GATE.json
+      stores:
+        cpu: /mnt/raid0/llm/kernels/production/cpu
+        gpu: /mnt/raid0/llm/kernels/production/gpu
+        cpu_sealed: /mnt/raid0/llm/kernels/builds/cpu-20261203-32a68f07a-v11/bin
+        gpu_sealed: /mnt/raid0/llm/kernels/builds/gpu-20261203-32a68f07a-v11/bin
+      roles:
+        architect_critic:
+          model: Qwen3.8-27B-Q8_0
+          device: ROCm0
+          surface: MI210_100PCT_VRAM
+          env:
+            LLAMA_KV_HEAD_MAJOR: '1'
+            GGML_HIP_I8PC: '1'
+        coder_escalation:
+          alias_of: architect_critic
+        ingest_long_context:
+          alias_of: architect_critic
+        architect_general:
+          model: Qwen3.8-Flash-Next-UD-IQ4_XS
+          device: cpu
+          surface: CPU_96T_INTERLEAVE
+          env:
+            GGML_FA_SPLIT_KV: '0'
+            GGML_NOHUGEPAGE_PROCESS: '1'
+        frontdoor:
+          model: Qwen3.6-35B-A3B-MTP-Q8_0
+          device: cpu
+          surface: CPU_NUMA_HALF_OR_FULL
+          env:
+            GGML_NOHUGEPAGE_PROCESS: '1'
+        worker_general:
+          alias_of: frontdoor
+        worker_vision:
+          model: Qwen3-VL-30B-A3B-Instruct-Q4_K_M
+          device: cpu
+          surface: CPU_NUMA_HALF_A
+          env:
+            GGML_NOHUGEPAGE_PROCESS: '1'
+        vision_escalation:
+          alias_of: worker_vision
