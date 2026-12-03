@@ -69,7 +69,7 @@ _ANCHOR_IRRELEVANT_KEYS = frozenset({
 
 #: Build width and its confinement. See the comment at the BuildParallelism call.
 _BUILD_JOBS = 64
-_BUILD_CPU_LIST = "96-183"
+_BUILD_CPU_LIST = os.environ.get("AK_SOURCE_BUILD_CPUS", "96-183")
 _CORRECTNESS_CAPABILITY_SCHEMA = "epyc.autokernel.backend_ops_property_capability.v1"
 _CORRECTNESS_CAPABILITY_SEED = 2026081301
 _BUILD_ENV_NAMES = (

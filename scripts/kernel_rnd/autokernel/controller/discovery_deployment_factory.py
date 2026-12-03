@@ -44,6 +44,10 @@ from . import gpu_source_proofs
 from . import admissibility_policy
 from scripts.benchmark import autokernel_gpu_discovery_beliefs
 
+# Env overrides (default unchanged): let a slot pin the GPU leg to its own NUMA node.
+_PROFILE_CPU_LIST = os.environ.get("AK_GPU_PROFILE_CPUS", "184-191")
+_RUNTIME_CPU_LIST = os.environ.get("AK_GPU_RUNTIME_CPUS", "184-191")
+
 
 class DeploymentFactoryError(RuntimeError): pass
 _MI210_KFD_PROCS = Path("/sys/class/kfd/kfd/proc")
@@ -473,7 +477,7 @@ _CORRECTNESS_SUITE_SEED = 2026081301
 # `refs/heads/<_INSTRUMENT_BRANCH>` still resolves). It is a protected root: builds
 # never write into it.
 # C14 (2026-11-19): clean detached C14 worktree of the same repository.
-_INSTRUMENT_PATH = Path("/mnt/raid0/llm/worktrees/llama-c14-pin-20261119")
+_INSTRUMENT_PATH = Path("/mnt/raid0/llm/worktrees-cow/worktrees/s1-postv11-gpu-20261203")
 # CH-3 (2026-08-27): the measurement instrument IS the champion.
 #
 # AutoKernel screens a candidate against this tree, so pointing it at the
@@ -501,7 +505,7 @@ _INSTRUMENT_PATH = Path("/mnt/raid0/llm/worktrees/llama-c14-pin-20261119")
 # correct, and it is the whole point of the reset -- the champion's standing
 # versus production is zero by construction until the first keep of the new
 # cycle. See `_INSTRUMENT_DIFF_SHA256`.
-_INSTRUMENT_BRANCH = "ak/champion/llama-cpp-ffc1bac82eec"
+_INSTRUMENT_BRANCH = "experimental/s1-postv11-gpu-20261203"
 # REPINNED 2026-11-10 to champion C10 (operator decision: GPU discovery binds to
 # the CHAMPION, not production). C10 = `7f1bd044b`, the C9 tip folded with its
 # admitted keeps; it descends from production v10 `ffc1bac82`. Every constant
@@ -512,7 +516,7 @@ _INSTRUMENT_BRANCH = "ak/champion/llama-cpp-ffc1bac82eec"
 # REPINNED 2026-11-19 to champion C14 `eee3da838` (operator 2026-11-10: GPU discovery binds to
 # the CHAMPION; the champion branch advanced C10 -> C14 and rejected every C10 bundle).
 # Delta `git diff --binary ffc1bac82..eee3da838`: 283 paths.
-_INSTRUMENT_COMMIT = "eee3da838e3c8306a856f2c72c4b04048fded698"
+_INSTRUMENT_COMMIT = "076cfb5013ad6f948c9d2c2029a7618de44c5d55"
 
 #: CH-2 champion seeding: the ratified production `llama-server` digests, per backend,
 #: copied from the single source of truth `scripts/session/verify_llama_cpp.sh`
@@ -533,14 +537,14 @@ _RATIFIED_PRODUCTION_SERVER_SHA256 = MappingProxyType({
 # (Was `d17c66f6e...`, the v9-champion delta.)
 # C10 (2026-11-10): `git diff --binary ffc1bac82..7f1bd044b`, 279 paths.
 _INSTRUMENT_DIFF_SHA256 = (
-    "a81bd586e0d60a9a34d37c560776ab2b5cdec5ffd7faca1339504e4c5ce6b155")  # C14
+    "b490951404dc72fbcde07dc075e4b236902f901decd94aa39f9b57c0cd455be5")  # v11 32a68f07a..S1 076cfb501
 # REPINNED to v10's blob. This is the ONE reviewed blob whose bytes actually
 # moved across the promotion (llama-bench.cpp, its README and the ready-continue
 # contract are byte-identical at v10, so their constants below are unchanged):
 # v10 carries upstream's new `test-backend-ops` cases for GGML_OP_MEAN_D1 and
 # GGML_OP_MOE_TOPK_NORM. Was `7571a536b...` at the v9-era champion.
 _INSTRUMENT_TEST_SOURCE_SHA256 = (
-    "de7fca511448cd2c9dacfeb8131487a87e2b0b057ff8383cac6b143d30ea6a2b")  # C14
+    "3d6cf125e8f2b5cb760ad58541f47fee1f543762dffc74fa66656e38a1a84801")  # promoted v11 32a68f07a blob, untouched by S1 076cfb501
 _READY_CONTINUE_CONTRACT_SHA256 = "1411f5e81c1b0b3db6952523922c672d88a78aaff5945865c9ccc2b4fc5fd99f"
 # CHANGED by the champion: MoE-Spec adds an 8-line env-var fallback so
 # llama-bench (which has its own arg parser) can read --moe-spec-budget.
@@ -560,9 +564,11 @@ _INSTRUMENT_BENCH_README_SHA256 = "6429015fe5025d35b65e6271520ea668267910f82922e
 # C10 (2026-11-10): the v10..C10 path set is 279 names, so it is pinned as a
 # digest -- sha256 of the sorted UTF-8 names joined by NUL -- plus its count;
 # the receipt still records the full observed list.
-_INSTRUMENT_DIFF_PATH_COUNT = 283  # C14
+# 2026-12-03: base is promoted v11 32a68f07a (FROZEN_PRODUCTION_HEAD), NOT v10 ffc1bac82;
+# delta 32a68f07a..076cfb501 is the audited S1 wave: 16 paths.
+_INSTRUMENT_DIFF_PATH_COUNT = 16  # v11 32a68f07a..S1 076cfb501
 _INSTRUMENT_DIFF_PATHS_SHA256 = (
-    "20b05917e71431d03eb563d558fa7d39b52d30cb59e01b901ba416ce35f7a41a")  # C14
+    "3bd4918f7c73744ac153987054fd0fc95a7808eaca93ec29f00dcb5e47f154e5")  # v11..076cfb501
 
 
 def _diff_paths_digest(paths) -> str:
@@ -591,16 +597,16 @@ def _diff_paths_digest(paths) -> str:
 # fattn-tile.cuh, mmvq.cu, quantize.cu and vecdotq.cuh moved v10 -> C10; the other
 # four are byte-identical to v10. Same caveat as above: a consistency pin, not a reading.
 _TARGET_SOURCE_SHA256 = MappingProxyType({
-    "ggml/src/ggml-cuda/fattn.cu": "120059415c0eb2e109c30617659aec1aca8f32aee0020e53e299df972aed57cb",
-    "ggml/src/ggml-cuda/fattn-common.cuh": "5321985da967255ea76c524f9a545ba2e08be9d9854ce394917673d7674dc814",
-    "ggml/src/ggml-cuda/fattn-tile.cu": "f57657daf3c5209a32d182bb888ead02b1e806a26273cfa4df8b0a6345ae8247",
-    "ggml/src/ggml-cuda/fattn-tile.cuh": "49da94163552779c56714ad8393f7f31529cea0d0e98468de741aa81e0fd6d93",
-    "ggml/src/ggml-cuda/mmvq.cu": "5d8a26a1929d8fd38b088c236d114d343d3acba7c470bac8186b9aebcf9b3be2",
-    "ggml/src/ggml-cuda/rope.cu": "94f7aed2ff08b84302a23a3c8b792b9a77dd297acb1d772ddf35d46a75d55abc",
-    "ggml/src/ggml-cuda/norm.cu": "3c133eec8aab2cf54996d98c4150e2640b5a47af559c9eb5d16f520c03e237a5",
-    "ggml/src/ggml-cuda/quantize.cu": "7feac421e858f37d78ac3814cbc7f63f0f143f09592db146b7421077568c3ea7",
-    "ggml/src/ggml-cuda/set-rows.cu": "24654fe55234c12b0d4d1e9c78871509fc5348f7e3ff123e146838c861a8c8a9",
-    "ggml/src/ggml-cuda/vecdotq.cuh": "4076f883d762c6c5ba87c272cfd8e3cb9a64447999b7dd06ddd259249f2a6bec",
+    "ggml/src/ggml-cuda/fattn.cu": "3c403c9bcb77a227aa6a8dc157a3b02c8347fff53e77e957fe2a6600728f8d78",
+    "ggml/src/ggml-cuda/fattn-common.cuh": "c859ccd98aa3a445a9294dea6b60eca3b08de3db6e6c87a0de98d538919c2a96",
+    "ggml/src/ggml-cuda/fattn-tile.cu": "842288ef69eef396ab52e7510c77d748ec4e0ed62e3b91225ecf478c6a75ba0c",
+    "ggml/src/ggml-cuda/fattn-tile.cuh": "f3596d8e8cc52c46e8dccd02906ae6d7312fe6fba73b44117338cb0f9af8f022",
+    "ggml/src/ggml-cuda/mmvq.cu": "8b00ed8b00cd7daf9153a99399e0905a12adbc57e4e62e1bb72355177f31504f",
+    "ggml/src/ggml-cuda/rope.cu": "075c85368b4b19537571df4a2a53374c83f7cacb32e2e856ecd934e894c3c771",
+    "ggml/src/ggml-cuda/norm.cu": "7e83e94417f14bf3064af39675274432aa45ae4f0012135b685c93d50459bf35",
+    "ggml/src/ggml-cuda/quantize.cu": "7eba1ab7d0263233ef28c4a1e57d86459e10cb852bccbd0409f60158630a5c9b",
+    "ggml/src/ggml-cuda/set-rows.cu": "a8a04c15241d74357c0865b4640b6ddf1c2ae72d1df7042433376d4fb7e9762e",
+    "ggml/src/ggml-cuda/vecdotq.cuh": "0889ba0cf1c877dd106c963c7401a461e510580874c1d798a8d2c74a3d86f3c1",
 })
 _SAFE_ACTOR_ENVIRONMENT = MappingProxyType({
     "PATH": "/usr/local/bin:/usr/bin:/bin",
@@ -810,7 +816,7 @@ def initialize_static_deployment_bundle(root: Path, *,
     runtime_path, runtime_sha = _json_artifact(config_dir / "runtime.json", {
         "schema": "epyc.autokernel.discovery_runtime.v1", "architecture": "gfx90a",
         "gpu_layers": 99, "flash_attention": True, "hip_graphs": True,
-        "cpu_list": "184-191", "threads": 8, "promotion_claim": False})
+        "cpu_list": _RUNTIME_CPU_LIST, "threads": 8, "promotion_claim": False})
     _fallback_path, fallback_sha = _json_artifact(
         config_dir / "admission-fallback.json", {
             "schema": "epyc.autokernel.gpu_load_admission_fallback.v1",
@@ -1243,7 +1249,7 @@ def _template_registry() -> ExperimentTemplateRegistry:
             "mul_mat_vec_q_switch_type", "mul_mat_vec_q_switch_ncols_dst",
             "mul_mat_vec_q_moe_launch", "mul_mat_vec_q_switch_fusion",
             "mul_mat_vec_q8_0_prefetch_launch"),
-         "markers": ("mul_mat_vec_q<",), "op": "MUL_MAT", "cases": 1202,
+         "markers": ("mul_mat_vec_q<",), "op": "MUL_MAT", "cases": 1699,
          "anchor": mmvq_anchor,
          "replays": tuple({"trace": f"{q} exact dispatch", "symbol": "mul_mat_vec_q_switch_type"}
                           for q in ("Q4_K", "Q5_0", "Q6_K"))},
@@ -1265,7 +1271,7 @@ def _template_registry() -> ExperimentTemplateRegistry:
             "vec_dot_iq2_xs_q8_1", "vec_dot_iq2_s_q8_1", "vec_dot_iq3_xxs_q8_1",
             "vec_dot_iq3_s_q8_1", "vec_dot_iq1_s_q8_1", "vec_dot_iq1_m_q8_1",
             "vec_dot_iq4_nl_q8_1", "vec_dot_iq4_xs_q8_1"),
-         "markers": ("mul_mat_vec_q<",), "op": "MUL_MAT", "cases": 1202,
+         "markers": ("mul_mat_vec_q<",), "op": "MUL_MAT", "cases": 1699,
          "anchor": mmvq_anchor, "replays": (),
          "planner_target_exclusions": ({
              "kernel_pattern": mmvq_anchor[3][0], "calls": 129,
@@ -1277,7 +1283,7 @@ def _template_registry() -> ExperimentTemplateRegistry:
             "quantize_mmq_q8_1", "quantize_row_q8_1_cuda", "quantize_mmq_q8_1_cuda",
             "quantize_scatter_mmq_q8_1_cuda", "quantize_scatter_mmq_fp4_cuda",
             "quantize_mmq_fp4_cuda"),
-         "markers": ("quantize_q8_1",), "op": "MUL_MAT", "cases": 1202,
+         "markers": ("quantize_q8_1",), "op": "MUL_MAT", "cases": 1699,
          "anchor": quantize_anchor,
          "replays": ({"trace": "Q8_1 block128 nonreplication", "symbol": "quantize_q8_1"},)},
         {"id": "cuda-rope-v2", "path": "ggml/src/ggml-cuda/rope.cu",
@@ -2063,18 +2069,20 @@ def _c6_structural_precision(
         "MUL_MAT": (
             "ggml/src/ggml-cuda/mmvq.cu",
             (("float tmp[ncols_dst][rows_per_thread][k_part_count] = {{{0.0f}}};", 1),
-             ("tmp[j][i][k_part] +=", 6),
+             # Promoted v11 32a68f07a verified count; unchanged at S1 post-v11 076cfb501.
+             ("tmp[j][i][k_part] +=", 8),
              # The fused q4_K gate/up dual path's second f32 accumulator (present from C9
              # on, 1 declaration + 7 accumulations at C10 7f1bd044b). Pinned so a candidate
              # cannot edit it as an unprotected line (from reseal d664dc178).
              ("float tmp_gate[ncols_dst][rows_per_thread][k_part_count] = {{{0.0f}}};", 1),
-             ("tmp_gate[j][i][k_part] +=", 7)),
+             ("tmp_gate[j][i][k_part] +=", 11)),  # v11 32a68f07a == 076cfb501
             "mul_mat_vec_q"),
         "RMS_NORM": (
             "ggml/src/ggml-cuda/norm.cu",
             # Twelve-space indent: the eight-space form is l2_norm_f32.
             (("const float xi = x[col];\n            tmp += xi * xi;", 1),
-             ("const float scale = rsqrtf(mean + eps);", 1),
+             # Promoted v11 32a68f07a: 4 rsqrtf(mean + eps) sites; unchanged at 076cfb501.
+             ("const float scale = rsqrtf(mean + eps);", 4),
              ("dst[col]          = scale * x[col] * mul[mul_col];", 1)),
             "rms_norm_f32"),
         "FLASH_ATTN_EXT": (
@@ -2518,7 +2526,7 @@ def _evidence_binding(config: deployment.DiscoveryDeployment) -> EvidencePlanBin
             "-d", evidence.ROCPROF_OUTPUT_DIRECTORY,
             "-o", evidence.ROCPROF_OUTPUT_BASENAME,
             "--output-format", "csv", "--",
-            "/usr/bin/taskset", "-c", "184-191", str(reward_binary.path),
+            "/usr/bin/taskset", "-c", _PROFILE_CPU_LIST, str(reward_binary.path),
             "-m", str(config.model.path), "-p", "0", "-n", "128", "-r", "1",
             "-ngl", "99", "-fa", "on", "-t", "8", "-o", "json")
         common_environment = (

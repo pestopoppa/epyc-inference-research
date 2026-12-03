@@ -191,6 +191,13 @@ def _durable_refusal_reason(exc: BaseException) -> str:
     return str(exc).encode("ascii", "backslashreplace").decode("ascii")
 
 
+# Native split-mode C6 processes (oracle and every candidate leg) write their
+# results to the sidecar / --output file, so empty stdio is legitimate. Seal and
+# reopen MUST share this one policy: r13 (oracle stdout) and r15 (leg stdout)
+# both died on an untyped refusal because reopen was stricter than seal.
+_C6_SPLIT_STDIO_ALLOW_EMPTY: Mapping[str, bool] = {"stdout": True, "stderr": True}
+
+
 def _hash_file(path: Path, label: str, *, allow_empty: bool = True) -> str:
     if path.is_symlink() or not path.is_file():
         raise EvidenceProducerError(f"{label} must be a regular non-symlink file")
@@ -2434,11 +2441,13 @@ def _evaluate_c6_oracle_and_candidate_outputs(
             ).hexdigest(),
             "input_dir": str(paths["input_dir"]),
             "stdout_path": str(invocation.stdout_path),
-            "stdout_sha256": _hash_file(invocation.stdout_path, f"C6 leg {index} stdout"),
+            "stdout_sha256": _hash_file(
+                invocation.stdout_path, f"C6 leg {index} stdout",
+                allow_empty=_C6_SPLIT_STDIO_ALLOW_EMPTY["stdout"]),
             "stderr_path": str(invocation.stderr_path),
             "stderr_sha256": _hash_file(
                 invocation.stderr_path, f"C6 leg {index} stderr",
-                allow_empty=True),
+                allow_empty=_C6_SPLIT_STDIO_ALLOW_EMPTY["stderr"]),
             "output_path": str(paths["output"]),
             "output_sha256": hashlib.sha256(output_bytes).hexdigest(),
             "output_length": len(output_bytes),
@@ -2527,11 +2536,12 @@ def _evaluate_c6_oracle_and_candidate_outputs(
         "oracle_output": {
             "stdout_path": str(oracle_invocation.stdout_path),
             "stdout_sha256": _hash_file(
-                oracle_invocation.stdout_path, "C6 oracle stdout"),
+                oracle_invocation.stdout_path, "C6 oracle stdout",
+                allow_empty=_C6_SPLIT_STDIO_ALLOW_EMPTY["stdout"]),
             "stderr_path": str(oracle_invocation.stderr_path),
             "stderr_sha256": _hash_file(
                 oracle_invocation.stderr_path, "C6 oracle stderr",
-                allow_empty=True),
+                allow_empty=_C6_SPLIT_STDIO_ALLOW_EMPTY["stderr"]),
         },
         "sidecar": {"path": str(oracle_sidecar),
                     "sha256": hashlib.sha256(raw).hexdigest()},
@@ -5167,9 +5177,8 @@ def _validate_c6_split_receipt_body(
     oracle_output = body.get("oracle_output")
     if not isinstance(oracle_output, Mapping):
         raise EvidenceProducerError("sealed C6 oracle output reference is malformed")
-    # The oracle result lives in the sidecar; empty stdout is legitimate and
-    # stays bound by its sealed sha256 (r13: untyped refusal killed the controller).
-    for kind, allow_empty in (("stdout", True), ("stderr", True)):
+    # Empty stdio stays bound by its sealed sha256 (shared seal/reopen policy).
+    for kind, allow_empty in _C6_SPLIT_STDIO_ALLOW_EMPTY.items():
         path = Path(str(oracle_output.get(f"{kind}_path", "")))
         if _hash_file(path, f"C6 oracle {kind}", allow_empty=allow_empty) \
                 != oracle_output.get(f"{kind}_sha256"):
@@ -5225,7 +5234,7 @@ def _validate_c6_split_receipt_body(
         ).hexdigest():
             raise EvidenceProducerError(
                 f"sealed C6 leg {index} argv digest changed")
-        for kind, allow_empty in (("stdout", False), ("stderr", True)):
+        for kind, allow_empty in _C6_SPLIT_STDIO_ALLOW_EMPTY.items():
             path = Path(str(binding.get(f"{kind}_path", "")))
             if _hash_file(path, f"C6 leg {index} {kind}",
                           allow_empty=allow_empty) \

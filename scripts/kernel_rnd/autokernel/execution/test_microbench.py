@@ -883,8 +883,8 @@ class TestOutputIsCheckedAgainstTheRecipe(unittest.TestCase):
         self.assertEqual(check.outcome, schemas.FAIL)
         self.assertIn("integrity flag", " ".join(check.reasons))
 
-    def test_faster_replicate_twin_is_a_nonfatal_warning(self):
-        """RVP-C6-26: a faster replicate twin is reported, but is not a FAIL."""
+    def test_faster_replicate_twin_is_a_hard_fail(self):
+        """RVP-C6-26(a): a >20% faster replicate twin is a FAIL (MI210 FPR 0/15)."""
         rows = json.loads(read_fixture(CANONICAL))
         rows[0]["n_gpu_layers"] = 99
         rows[0]["autokernel_device_sync_mode"] = "hip_full_device"
@@ -892,11 +892,12 @@ class TestOutputIsCheckedAgainstTheRecipe(unittest.TestCase):
             str(value * 2) for value in rows[0]["samples_ns"])
         row = M.parse_llama_bench_json(json.dumps(rows))[0]
         check = replace(self.expect, n_gpu_layers=99).check_row(row)
-        # Non-fatal until the false-positive rate is measured: the ordinary twin
-        # runs first on a cold context.
-        self.assertEqual(check.outcome, schemas.PASS)
-        self.assertIn("WARNING (non-fatal", " ".join(check.reasons))
-        self.assertIn("faster in the median", " ".join(check.reasons))
+        # Promoted on C6-26A-GPU-TWIN-GAP-MI210.json: 0/15 FPR, max +0.29%.
+        self.assertEqual(check.outcome, schemas.FAIL)
+        joined = " ".join(check.reasons)
+        self.assertIn("faster in the median", joined)
+        self.assertIn("C6-26A-GPU-TWIN-GAP-MI210.json", joined)
+        self.assertNotIn("WARNING (non-fatal", joined)
 
     def test_gpu_row_without_full_device_sync_is_refused(self):
         rows = json.loads(read_fixture(CANONICAL))

@@ -1,0 +1,1364 @@
+{
+  "id": "KPF-P1-AA-JITTER-GATE",
+  "region": "MI210",
+  "date": "2026-12-03 23:11:12",
+  "bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-kpf-p1-rebase-20261203/build-hip/bin",
+  "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+  "draft": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+  "env": {
+    "HIP_VISIBLE_DEVICES": "0",
+    "LLAMA_KV_HEAD_MAJOR": "1",
+    "GGML_HIP_I8PC": "1"
+  },
+  "server_cmd_A": [
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-kpf-p1-rebase-20261203/build-hip/bin/llama-server",
+    "-m",
+    "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+    "-md",
+    "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+    "-ngl",
+    "99",
+    "-ngld",
+    "99",
+    "-fa",
+    "on",
+    "-np",
+    "4",
+    "-c",
+    "32768",
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--kv-unified",
+    "--spec-type",
+    "draft-dflash",
+    "--spec-draft-n-max",
+    "7",
+    "--slot-fork-min-tokens",
+    "0",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18300"
+  ],
+  "server_cmd_B": [
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-kpf-p1-rebase-20261203/build-hip/bin/llama-server",
+    "-m",
+    "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+    "-md",
+    "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+    "-ngl",
+    "99",
+    "-ngld",
+    "99",
+    "-fa",
+    "on",
+    "-np",
+    "4",
+    "-c",
+    "32768",
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--kv-unified",
+    "--spec-type",
+    "draft-dflash",
+    "--spec-draft-n-max",
+    "7",
+    "--slot-fork-min-tokens",
+    "256",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18300"
+  ],
+  "design": {
+    "pairs": 3,
+    "order": "A1,B1,B2,A2",
+    "slots": 4,
+    "prefix_tokens": 4096,
+    "n_predict": 64,
+    "n_probs": 16
+  },
+  "stop_rules": {
+    "pass": "speedup>=4.0 & fork_kld<=max(1.5*aa,0.001) & corruption==0",
+    "futility": "speedup<2.0 | fork_kld>0.01 | corruption>0",
+    "gate_class": "futility-only"
+  },
+  "fork_flag_present": true,
+  "summary": {
+    "median_speedup": 20.443405075358513,
+    "fork_kld": 0.01354937902691399,
+    "aa_kld": 0.009779772437136411,
+    "kld_band": 0.014669658655704618,
+    "slot_corruption": 0,
+    "pairs_run": 3
+  },
+  "verdict": "PASS_KEEP",
+  "pairs": [
+    {
+      "pair": 1,
+      "ttft_off_ms": 12046.395,
+      "ttft_on_ms": 584.3395,
+      "speedup": 20.61540422990402,
+      "aa": {
+        "mean_kld": 0.007840215497268014,
+        "per_slot": [
+          {
+            "mean_kld": 0.004019228009260954,
+            "positions": 64,
+            "top2_margin_agree": 64
+          },
+          {
+            "mean_kld": 0.01926577559811472,
+            "positions": 64,
+            "top2_margin_agree": 64
+          },
+          {
+            "mean_kld": 0.003246846223425122,
+            "positions": 64,
+            "top2_margin_agree": 64
+          },
+          {
+            "mean_kld": 0.004829012158271263,
+            "positions": 30,
+            "top2_margin_agree": 29
+          }
+        ],
+        "exact_text": 3
+      },
+      "fork_vs_base": [
+        {
+          "mean_kld": 0.010495446374982294,
+          "per_slot": [
+            {
+              "mean_kld": 0.003831138748565614,
+              "positions": 64,
+              "top2_margin_agree": 64
+            },
+            {
+              "mean_kld": 0.032929538991225055,
+              "positions": 27,
+              "top2_margin_agree": 26
+            },
+            {
+              "mean_kld": 0.0027758884116807665,
+              "positions": 64,
+              "top2_margin_agree": 64
+            },
+            {
+              "mean_kld": 0.0024452193484577403,
+              "positions": 59,
+              "top2_margin_agree": 58
+            }
+          ],
+          "exact_text": 2
+        },
+        {
+          "mean_kld": 0.011644534263535304,
+          "per_slot": [
+            {
+              "mean_kld": 0.003296134552692686,
+              "positions": 64,
+              "top2_margin_agree": 64
+            },
+            {
+              "mean_kld": 0.03571518343701271,
+              "positions": 27,
+              "top2_margin_agree": 26
+            },
+            {
+              "mean_kld": 0.00300129903918573,
+              "positions": 64,
+              "top2_margin_agree": 64
+            },
+            {
+              "mean_kld": 0.004565520025250092,
+              "positions": 30,
+              "top2_margin_agree": 29
+            }
+          ],
+          "exact_text": 2
+        }
+      ],
+      "aa_kld": 0.007840215497268014,
+      "fork_kld": 0.011069990319258798,
+      "slot_corruption": 0,
+      "runs": [
+        {
+          "arm": "A",
+          "tag": "p1-A1",
+          "fork_min_tokens": 0,
+          "prefix_tokens": 4096,
+          "fanout_ttft_ms": 11997.025,
+          "fanout_wall_ms": 17545.733603008557,
+          "requests": [
+            {
+              "slot": 1,
+              "content": "\n\nAssistant <think>\nThe user is asking me to summarize the \"cache-eviction section\" in 3 bullet points. Looking at the provided text, all sections (0-33) contain essentially the same paragraph about an inference runtime. The relevant information about cache eviction is embedded within each section's text. Let",
+              "prompt_ms": 9578.144,
+              "prompt_n": 4128,
+              "tokens_cached": 4191,
+              "wall_ms": 17339.645133994054,
+              "sentinel": "ZQX-SENT-0-7F3A",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 2,
+              "content": "\n\nBased on the text provided, the scheduler is described as having specific admission and eviction policies. Two potential failure modes (or operational risks) derived from these descriptions are:\n\n1.  **Admission Latency/Starvation due to High-Water Mark:** The scheduler only admits requests when free pages exceed the high",
+              "prompt_ms": 11997.025,
+              "prompt_n": 4124,
+              "tokens_cached": 4187,
+              "wall_ms": 17543.905161030125,
+              "sentinel": "ZQX-SENT-1-B91C",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 0,
+              "content": "\n\n<think>\nThe user is asking me to explain the NUMA placement rule from the provided text to a new engineer. Let me find the relevant sentence in the text:\n\n\"NUMA placement binds weights to the memory node closest to the compute die, while activations stay local to the issuing thread pool.\"\n\nI need",
+              "prompt_ms": 4591.592,
+              "prompt_n": 31,
+              "tokens_cached": 4190,
+              "wall_ms": 15972.313277015928,
+              "sentinel": "ZQX-SENT-2-4D2E",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 3,
+              "content": "\n\n<think>\nThe user is asking me to propose one benchmark that would falsify the design described in the sections above. Let me analyze the design:\n\nThe design describes an inference runtime with:\n1. KV cache partitioned into fixed-size pages per sequence\n2. Prefix-fork with copy-on-write sharing of",
+              "prompt_ms": 8033.796,
+              "prompt_n": 4125,
+              "tokens_cached": 4188,
+              "wall_ms": 16787.0724350214,
+              "sentinel": "ZQX-SENT-3-E05B",
+              "n_probs_positions": 64
+            }
+          ],
+          "rocm_smi": {
+            "pre": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "53.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "38340755456"
+              }
+            },
+            "post": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "181.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "39247581184"
+              }
+            }
+          }
+        },
+        {
+          "arm": "B",
+          "tag": "p1-B1",
+          "fork_min_tokens": 256,
+          "prefix_tokens": 4096,
+          "fanout_ttft_ms": 584.722,
+          "fanout_wall_ms": 6716.990701970644,
+          "requests": [
+            {
+              "slot": 0,
+              "content": "\n\nAssistant <think>\nThe user is asking me to summarize the \"cache-eviction section\" in 3 bullet points. Looking at the provided text, all sections (0-33) contain essentially the same paragraph about an inference runtime. The relevant information about cache eviction is embedded within each section's text. Let",
+              "prompt_ms": 584.722,
+              "prompt_n": 32,
+              "tokens_cached": 4191,
+              "wall_ms": 6716.5964269661345,
+              "sentinel": "ZQX-SENT-0-7F3A",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 3,
+              "content": "\n\nBased on the text provided, the scheduler is described as having specific admission and eviction policies. Two potential failure modes (or operational constraints/risks) derived from the description are:\n\n1.  **Request Admission Failure (Backpressure/Rejection):** The scheduler only admits requests when free pages exceed the high-water",
+              "prompt_ms": 477.512,
+              "prompt_n": 28,
+              "tokens_cached": 4187,
+              "wall_ms": 6574.489395949058,
+              "sentinel": "ZQX-SENT-1-B91C",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 2,
+              "content": "\n\n<think>\nThe user is asking me to explain the NUMA placement rule from the provided text to a new engineer. Let me find the relevant sentence in the text:\n\n\"NUMA placement binds weights to the memory node closest to the compute die, while activations stay local to the issuing thread pool.\"\n\nI need",
+              "prompt_ms": 512.132,
+              "prompt_n": 31,
+              "tokens_cached": 4190,
+              "wall_ms": 5871.139848954044,
+              "sentinel": "ZQX-SENT-2-4D2E",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 1,
+              "content": "\n\n<think>\nThe user is asking me to propose one benchmark that would falsify the design described in the sections above. Let me analyze the design:\n\nThe design describes an inference runtime with:\n1. KV cache partitioned into fixed-size pages per sequence\n2. Prefix-fork shares read-only pages via copy",
+              "prompt_ms": 549.583,
+              "prompt_n": 29,
+              "tokens_cached": 4188,
+              "wall_ms": 5772.037463029847,
+              "sentinel": "ZQX-SENT-3-E05B",
+              "n_probs_positions": 64
+            }
+          ],
+          "rocm_smi": {
+            "pre": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "66.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "38340775936"
+              }
+            },
+            "post": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "117.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "39227817984"
+              }
+            }
+          }
+        },
+        {
+          "arm": "B",
+          "tag": "p1-B2",
+          "fork_min_tokens": 256,
+          "prefix_tokens": 4096,
+          "fanout_ttft_ms": 583.957,
+          "fanout_wall_ms": 6679.793442017399,
+          "requests": [
+            {
+              "slot": 0,
+              "content": "\n\nAssistant <think>\nThe user is asking me to summarize the \"cache-eviction section\" in 3 bullet points. Looking at the provided text, all sections (0-33) contain essentially the same paragraph about an inference runtime. The relevant information about cache eviction is embedded within each section's text. Let",
+              "prompt_ms": 583.957,
+              "prompt_n": 32,
+              "tokens_cached": 4191,
+              "wall_ms": 6679.434527992271,
+              "sentinel": "ZQX-SENT-0-7F3A",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 3,
+              "content": "\n\nBased on the text provided, the scheduler is described as having specific admission and eviction policies. Two potential failure modes (or operational constraints/risks) derived from the description are:\n\n1.  **Request Admission Failure (Backpressure/Rejection):** The scheduler only admits requests when free pages exceed the high-water",
+              "prompt_ms": 476.953,
+              "prompt_n": 28,
+              "tokens_cached": 4187,
+              "wall_ms": 6537.574520043563,
+              "sentinel": "ZQX-SENT-1-B91C",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 1,
+              "content": "\n\n<think>\nThe user is asking me to explain the NUMA placement rule from the provided text to a new engineer. Let me find the relevant sentence in the text:\n\n\"NUMA placement binds weights to the memory node closest to the compute die, while activations stay local to the issuing thread pool.\"\n\nI need",
+              "prompt_ms": 549.151,
+              "prompt_n": 31,
+              "tokens_cached": 4190,
+              "wall_ms": 5735.176387999672,
+              "sentinel": "ZQX-SENT-2-4D2E",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 2,
+              "content": "\n\n<think>\nThe user is asking me to propose one benchmark that would falsify the design described in the sections above. Let me analyze the design:\n\nThe design describes an inference runtime with:\n1. KV cache partitioned into fixed-size pages per sequence\n2. Prefix-fork with copy-on-write sharing of",
+              "prompt_ms": 511.683,
+              "prompt_n": 29,
+              "tokens_cached": 4188,
+              "wall_ms": 5833.819827006664,
+              "sentinel": "ZQX-SENT-3-E05B",
+              "n_probs_positions": 64
+            }
+          ],
+          "rocm_smi": {
+            "pre": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "48.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "38340771840"
+              }
+            },
+            "post": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "117.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "39227355136"
+              }
+            }
+          }
+        },
+        {
+          "arm": "A",
+          "tag": "p1-A2",
+          "fork_min_tokens": 0,
+          "prefix_tokens": 4096,
+          "fanout_ttft_ms": 12095.765,
+          "fanout_wall_ms": 17516.440959007014,
+          "requests": [
+            {
+              "slot": 0,
+              "content": "\n\nAssistant <think>\nThe user is asking me to summarize the \"cache-eviction section\" in 3 bullet points. Looking at the provided text, all sections (0-33) contain essentially the same paragraph about an inference runtime. The relevant information about cache eviction is embedded within each section's text. Let",
+              "prompt_ms": 4593.077,
+              "prompt_n": 32,
+              "tokens_cached": 4191,
+              "wall_ms": 17163.731691951398,
+              "sentinel": "ZQX-SENT-0-7F3A",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 3,
+              "content": "\n\nBased on the text provided, the scheduler is described as having specific admission and eviction policies. Two potential failure modes (or operational risks) derived from these descriptions are:\n\n1.  **Admission Latency/Starvation due to High-Water Mark:** The scheduler only admits requests when free pages exceed the high",
+              "prompt_ms": 8081.45,
+              "prompt_n": 4124,
+              "tokens_cached": 4187,
+              "wall_ms": 17515.73514996562,
+              "sentinel": "ZQX-SENT-1-B91C",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 1,
+              "content": "\n\n<think>\nThe user is asking me to explain the NUMA placement rule from the provided text to a new engineer. Let me find the relevant sentence in the text:\n\n\"NUMA placement binds weights to the memory node closest to the compute die, while activations stay local to the issuing thread pool.\"\n\nI need",
+              "prompt_ms": 9718.188,
+              "prompt_n": 4127,
+              "tokens_cached": 4190,
+              "wall_ms": 16320.011055038776,
+              "sentinel": "ZQX-SENT-2-4D2E",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 2,
+              "content": "\n\n<think>\nThe user is asking me to propose one benchmark that would falsify the design described in the sections above. Let me analyze the design first.\n\nThe design describes an inference runtime with:\n1. KV cache partitioned into fixed-size pages per sequence\n2. Prefix-fork with copy-on-write sharing",
+              "prompt_ms": 12095.765,
+              "prompt_n": 4125,
+              "tokens_cached": 4188,
+              "wall_ms": 16889.927034033462,
+              "sentinel": "ZQX-SENT-3-E05B",
+              "n_probs_positions": 64
+            }
+          ],
+          "rocm_smi": {
+            "pre": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "64.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "38340792320"
+              }
+            },
+            "post": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "190.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "39247429632"
+              }
+            }
+          }
+        }
+      ],
+      "pair_verdict": "PASS_KEEP"
+    },
+    {
+      "pair": 2,
+      "ttft_off_ms": 11985.0715,
+      "ttft_on_ms": 596.417,
+      "speedup": 20.09512052808689,
+      "aa": {
+        "mean_kld": 0.012514745403639472,
+        "per_slot": [
+          {
+            "mean_kld": 0.003769767435309195,
+            "positions": 64,
+            "top2_margin_agree": 64
+          },
+          {
+            "mean_kld": 0.040146137199268676,
+            "positions": 27,
+            "top2_margin_agree": 26
+          },
+          {
+            "mean_kld": 0.0038641047430829113,
+            "positions": 64,
+            "top2_margin_agree": 64
+          },
+          {
+            "mean_kld": 0.002278972236897103,
+            "positions": 64,
+            "top2_margin_agree": 64
+          }
+        ],
+        "exact_text": 3
+      },
+      "fork_vs_base": [
+        {
+          "mean_kld": 0.011395965180096395,
+          "per_slot": [
+            {
+              "mean_kld": 0.003397759150708308,
+              "positions": 64,
+              "top2_margin_agree": 64
+            },
+            {
+              "mean_kld": 0.03448522425355141,
+              "positions": 27,
+              "top2_margin_agree": 26
+            },
+            {
+              "mean_kld": 0.0029467603666880667,
+              "positions": 64,
+              "top2_margin_agree": 64
+            },
+            {
+              "mean_kld": 0.004754116949437794,
+              "positions": 30,
+              "top2_margin_agree": 29
+            }
+          ],
+          "exact_text": 2
+        },
+        {
+          "mean_kld": 0.024310564341973623,
+          "per_slot": [
+            {
+              "mean_kld": 0.06009630367803215,
+              "positions": 2,
+              "top2_margin_agree": 1
+            },
+            {
+              "mean_kld": 0.030702431610362922,
+              "positions": 34,
+              "top2_margin_agree": 33
+            },
+            {
+              "mean_kld": 0.003795717366247973,
+              "positions": 64,
+              "top2_margin_agree": 64
+            },
+            {
+              "mean_kld": 0.002647804713251449,
+              "positions": 60,
+              "top2_margin_agree": 59
+            }
+          ],
+          "exact_text": 1
+        }
+      ],
+      "aa_kld": 0.012514745403639472,
+      "fork_kld": 0.01785326476103501,
+      "slot_corruption": 0,
+      "runs": [
+        {
+          "arm": "A",
+          "tag": "p2-A1",
+          "fork_min_tokens": 0,
+          "prefix_tokens": 4096,
+          "fanout_ttft_ms": 12000.801,
+          "fanout_wall_ms": 17402.942528016865,
+          "requests": [
+            {
+              "slot": 3,
+              "content": "\n\nAssistant <think>\nThe user is asking me to summarize the \"cache-eviction section\" in 3 bullet points. Looking at the provided text, all sections (0-33) contain essentially the same paragraph about an inference runtime. The relevant information about cache eviction is embedded within each section's text. Let",
+              "prompt_ms": 8015.019,
+              "prompt_n": 4128,
+              "tokens_cached": 4191,
+              "wall_ms": 17402.533702959772,
+              "sentinel": "ZQX-SENT-0-7F3A",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 1,
+              "content": "\n\nBased on the text provided, the scheduler is described as having specific admission and eviction policies. Two potential failure modes (or operational risks) derived from these descriptions are:\n\n1.  **Admission Latency/Starvation due to High-Water Mark:** The scheduler only admits requests when free pages exceed the high",
+              "prompt_ms": 9619.395,
+              "prompt_n": 4124,
+              "tokens_cached": 4187,
+              "wall_ms": 17094.815914984792,
+              "sentinel": "ZQX-SENT-1-B91C",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 0,
+              "content": "\n\n<think>\nThe user is asking me to explain the NUMA placement rule from the provided text to a new engineer. Let me find the relevant sentence in the text:\n\n\"NUMA placement binds weights to the memory node closest to the compute die, while activations stay local to the issuing thread pool.\"\n\nI need",
+              "prompt_ms": 4607.345,
+              "prompt_n": 31,
+              "tokens_cached": 4190,
+              "wall_ms": 15970.098489022348,
+              "sentinel": "ZQX-SENT-2-4D2E",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 2,
+              "content": "\n\n<think>\nThe user is asking me to propose one benchmark that would falsify the design described in the sections above. Let me analyze the design first.\n\nThe design describes an inference runtime with:\n1. KV cache partitioned into fixed-size pages per sequence\n2. Prefix-fork with copy-on-write sharing",
+              "prompt_ms": 12000.801,
+              "prompt_n": 4125,
+              "tokens_cached": 4188,
+              "wall_ms": 16627.251522964798,
+              "sentinel": "ZQX-SENT-3-E05B",
+              "n_probs_positions": 64
+            }
+          ],
+          "rocm_smi": {
+            "pre": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "51.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "38340775936"
+              }
+            },
+            "post": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "183.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "39246872576"
+              }
+            }
+          }
+        },
+        {
+          "arm": "B",
+          "tag": "p2-B1",
+          "fork_min_tokens": 256,
+          "prefix_tokens": 4096,
+          "fanout_ttft_ms": 598.394,
+          "fanout_wall_ms": 6817.98945995979,
+          "requests": [
+            {
+              "slot": 0,
+              "content": "\n\nAssistant <think>\nThe user is asking me to summarize the \"cache-eviction section\" in 3 bullet points. Looking at the provided text, all sections (0-33) contain essentially the same paragraph about an inference runtime. The relevant information about cache eviction is embedded within each section's text. Let",
+              "prompt_ms": 598.394,
+              "prompt_n": 32,
+              "tokens_cached": 4191,
+              "wall_ms": 6817.632314981893,
+              "sentinel": "ZQX-SENT-0-7F3A",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 2,
+              "content": "\n\nBased on the text provided, the scheduler is described as having specific admission and eviction policies. Two potential failure modes (or operational constraints/risks) implied by these descriptions are:\n\n1.  **Request Starvation/Rejection due to High-Water Mark:** The scheduler only admits requests when free pages exceed",
+              "prompt_ms": 524.422,
+              "prompt_n": 28,
+              "tokens_cached": 4187,
+              "wall_ms": 6666.717404033989,
+              "sentinel": "ZQX-SENT-1-B91C",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 3,
+              "content": "\n\n<think>\nThe user is asking me to explain the NUMA placement rule from the provided text to a new engineer. Let me find the relevant sentence in the text:\n\n\"NUMA placement binds weights to the memory node closest to the compute die, while activations stay local to the issuing thread pool.\"\n\nI need",
+              "prompt_ms": 489.677,
+              "prompt_n": 31,
+              "tokens_cached": 4190,
+              "wall_ms": 5961.7561039631255,
+              "sentinel": "ZQX-SENT-2-4D2E",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 1,
+              "content": "\n\n<think>\nThe user is asking me to propose one benchmark that would falsify the design described in the sections above. Let me analyze the design:\n\nThe design describes an inference runtime with:\n1. KV cache partitioned into fixed-size pages per sequence\n2. Prefix-fork with copy-on-write sharing of",
+              "prompt_ms": 562.399,
+              "prompt_n": 29,
+              "tokens_cached": 4188,
+              "wall_ms": 5844.05707300175,
+              "sentinel": "ZQX-SENT-3-E05B",
+              "n_probs_positions": 64
+            }
+          ],
+          "rocm_smi": {
+            "pre": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "51.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "38340743168"
+              }
+            },
+            "post": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "122.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "39227084800"
+              }
+            }
+          }
+        },
+        {
+          "arm": "B",
+          "tag": "p2-B2",
+          "fork_min_tokens": 256,
+          "prefix_tokens": 4096,
+          "fanout_ttft_ms": 594.44,
+          "fanout_wall_ms": 6476.104850007687,
+          "requests": [
+            {
+              "slot": 1,
+              "content": "\n\n<think>\nThe user is asking me to summarize the \"cache-eviction section\" in 3 bullet points. Looking at the provided text, all sections (0-33) contain essentially the same paragraph about an inference runtime. The relevant information about cache eviction is embedded within each section's text. Let me identify",
+              "prompt_ms": 559.375,
+              "prompt_n": 32,
+              "tokens_cached": 4191,
+              "wall_ms": 6475.703206029721,
+              "sentinel": "ZQX-SENT-0-7F3A",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 2,
+              "content": "\n\nBased on the text provided, the scheduler is described as having specific admission and eviction policies. Two potential failure modes (or operational constraints/risks) derived from this description are:\n\n1.  **Request Starvation/Rejection due to High-Water Mark:** The scheduler only admits requests when free pages exceed",
+              "prompt_ms": 522.316,
+              "prompt_n": 28,
+              "tokens_cached": 4187,
+              "wall_ms": 6325.765636982396,
+              "sentinel": "ZQX-SENT-1-B91C",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 3,
+              "content": "\n\n<think>\nThe user is asking me to explain the NUMA placement rule from the provided text to a new engineer. Let me find the relevant sentence in the text:\n\n\"NUMA placement binds weights to the memory node closest to the compute die, while activations stay local to the issuing thread pool.\"\n\nI need",
+              "prompt_ms": 487.856,
+              "prompt_n": 31,
+              "tokens_cached": 4190,
+              "wall_ms": 5872.249271022156,
+              "sentinel": "ZQX-SENT-2-4D2E",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 0,
+              "content": "\n\n<think>\nThe user is asking me to propose one benchmark that would falsify the design described in the sections above. Let me analyze the design first.\n\nThe design describes an inference runtime with:\n1. KV cache partitioned into fixed-size pages per sequence\n2. Prefix-fork shares read-only pages via",
+              "prompt_ms": 594.44,
+              "prompt_n": 29,
+              "tokens_cached": 4188,
+              "wall_ms": 5637.768941000104,
+              "sentinel": "ZQX-SENT-3-E05B",
+              "n_probs_positions": 64
+            }
+          ],
+          "rocm_smi": {
+            "pre": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "49.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "38340788224"
+              }
+            },
+            "post": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "101.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "39227588608"
+              }
+            }
+          }
+        },
+        {
+          "arm": "A",
+          "tag": "p2-A2",
+          "fork_min_tokens": 0,
+          "prefix_tokens": 4096,
+          "fanout_ttft_ms": 11969.342,
+          "fanout_wall_ms": 17440.497978008352,
+          "requests": [
+            {
+              "slot": 0,
+              "content": "\n\nAssistant <think>\nThe user is asking me to summarize the \"cache-eviction section\" in 3 bullet points. Looking at the provided text, all sections (0-33) contain essentially the same paragraph about an inference runtime. The relevant information about cache eviction is embedded within each section's text. Let",
+              "prompt_ms": 4598.886,
+              "prompt_n": 32,
+              "tokens_cached": 4191,
+              "wall_ms": 17113.95474197343,
+              "sentinel": "ZQX-SENT-0-7F3A",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 1,
+              "content": "\n\nBased on the text provided, the scheduler is described as having specific admission and eviction policies. Two potential failure modes (or operational constraints/risks) derived from the description are:\n\n1.  **Request Admission Failure (Backpressure/Rejection):** The scheduler only admits requests when free pages exceed the high-water",
+              "prompt_ms": 9592.615,
+              "prompt_n": 4124,
+              "tokens_cached": 4187,
+              "wall_ms": 17439.78540902026,
+              "sentinel": "ZQX-SENT-1-B91C",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 3,
+              "content": "\n\n<think>\nThe user is asking me to explain the NUMA placement rule from the provided text to a new engineer. Let me find the relevant sentence in the text:\n\n\"NUMA placement binds weights to the memory node closest to the compute die, while activations stay local to the issuing thread pool.\"\n\nI need",
+              "prompt_ms": 7993.524,
+              "prompt_n": 4127,
+              "tokens_cached": 4190,
+              "wall_ms": 16718.006845971104,
+              "sentinel": "ZQX-SENT-2-4D2E",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 2,
+              "content": "\n\n<think>\nThe user is asking me to propose one benchmark that would falsify the design described in the sections above. Let me analyze the design first.\n\nThe design describes an inference runtime with:\n1. KV cache partitioned into fixed-size pages per sequence\n2. Prefix-fork with copy-on-write sharing",
+              "prompt_ms": 11969.342,
+              "prompt_n": 4125,
+              "tokens_cached": 4188,
+              "wall_ms": 16841.253386985045,
+              "sentinel": "ZQX-SENT-3-E05B",
+              "n_probs_positions": 64
+            }
+          ],
+          "rocm_smi": {
+            "pre": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "48.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "38340780032"
+              }
+            },
+            "post": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "186.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "39247699968"
+              }
+            }
+          }
+        }
+      ],
+      "pair_verdict": "PASS_KEEP"
+    },
+    {
+      "pair": 3,
+      "ttft_off_ms": 11998.122,
+      "ttft_on_ms": 586.8945000000001,
+      "speedup": 20.443405075358513,
+      "aa": {
+        "mean_kld": 0.00898435641050175,
+        "per_slot": [
+          {
+            "mean_kld": 0.003798072873539403,
+            "positions": 64,
+            "top2_margin_agree": 64
+          },
+          {
+            "mean_kld": 0.02417024941951259,
+            "positions": 40,
+            "top2_margin_agree": 39
+          },
+          {
+            "mean_kld": 0.0031907178859522456,
+            "positions": 64,
+            "top2_margin_agree": 64
+          },
+          {
+            "mean_kld": 0.004778385463002762,
+            "positions": 30,
+            "top2_margin_agree": 29
+          }
+        ],
+        "exact_text": 2
+      },
+      "fork_vs_base": [
+        {
+          "mean_kld": 0.01140154489914393,
+          "per_slot": [
+            {
+              "mean_kld": 0.0033417528859434643,
+              "positions": 64,
+              "top2_margin_agree": 64
+            },
+            {
+              "mean_kld": 0.03406503977811608,
+              "positions": 27,
+              "top2_margin_agree": 26
+            },
+            {
+              "mean_kld": 0.003166961066546967,
+              "positions": 64,
+              "top2_margin_agree": 64
+            },
+            {
+              "mean_kld": 0.005032425865969217,
+              "positions": 30,
+              "top2_margin_agree": 29
+            }
+          ],
+          "exact_text": 2
+        },
+        {
+          "mean_kld": 0.012048219101752387,
+          "per_slot": [
+            {
+              "mean_kld": 0.0035890285357421782,
+              "positions": 64,
+              "top2_margin_agree": 64
+            },
+            {
+              "mean_kld": 0.0392247008057437,
+              "positions": 27,
+              "top2_margin_agree": 26
+            },
+            {
+              "mean_kld": 0.0029627975536197036,
+              "positions": 64,
+              "top2_margin_agree": 64
+            },
+            {
+              "mean_kld": 0.0024163495119039606,
+              "positions": 60,
+              "top2_margin_agree": 59
+            }
+          ],
+          "exact_text": 2
+        }
+      ],
+      "aa_kld": 0.00898435641050175,
+      "fork_kld": 0.011724882000448158,
+      "slot_corruption": 0,
+      "runs": [
+        {
+          "arm": "A",
+          "tag": "p3-A1",
+          "fork_min_tokens": 0,
+          "prefix_tokens": 4096,
+          "fanout_ttft_ms": 12003.947,
+          "fanout_wall_ms": 17353.07262605056,
+          "requests": [
+            {
+              "slot": 0,
+              "content": "\n\nAssistant <think>\nThe user is asking me to summarize the \"cache-eviction section\" in 3 bullet points. Looking at the provided text, all sections (0-33) contain essentially the same paragraph about an inference runtime. The relevant information about cache eviction is embedded within each section's text. Let",
+              "prompt_ms": 4617.985,
+              "prompt_n": 32,
+              "tokens_cached": 4191,
+              "wall_ms": 17009.186669019982,
+              "sentinel": "ZQX-SENT-0-7F3A",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 3,
+              "content": "\n\nBased on the text provided, the scheduler is described as having specific admission and eviction policies. Two potential failure modes (or operational risks) derived from these descriptions are:\n\n1.  **Admission Latency/Starvation due to High-Water Mark:** The scheduler only admits requests when free pages exceed the high",
+              "prompt_ms": 8018.614,
+              "prompt_n": 4124,
+              "tokens_cached": 4187,
+              "wall_ms": 17352.35078597907,
+              "sentinel": "ZQX-SENT-1-B91C",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 2,
+              "content": "\n\n<think>\nThe user is asking me to explain the NUMA placement rule from the provided text to a new engineer. Let me find the relevant sentence in the text:\n\n\"NUMA placement binds weights to the memory node closest to the compute die, while activations stay local to the issuing thread pool.\"\n\nI need",
+              "prompt_ms": 12003.947,
+              "prompt_n": 4127,
+              "tokens_cached": 4190,
+              "wall_ms": 16580.47201798763,
+              "sentinel": "ZQX-SENT-2-4D2E",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 1,
+              "content": "\n\n<think>\nThe user is asking me to propose one benchmark that would falsify the design described in the sections above. Let me analyze the design:\n\nThe design describes an inference runtime with:\n1. KV cache partitioned into fixed-size pages per sequence\n2. Prefix-fork with copy-on-write sharing of",
+              "prompt_ms": 9629.557,
+              "prompt_n": 4125,
+              "tokens_cached": 4188,
+              "wall_ms": 16206.155517022125,
+              "sentinel": "ZQX-SENT-3-E05B",
+              "n_probs_positions": 64
+            }
+          ],
+          "rocm_smi": {
+            "pre": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "51.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "38340743168"
+              }
+            },
+            "post": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "186.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "39247024128"
+              }
+            }
+          }
+        },
+        {
+          "arm": "B",
+          "tag": "p3-B1",
+          "fork_min_tokens": 256,
+          "prefix_tokens": 4096,
+          "fanout_ttft_ms": 587.863,
+          "fanout_wall_ms": 6632.195143029094,
+          "requests": [
+            {
+              "slot": 2,
+              "content": "\n\nAssistant <think>\nThe user is asking me to summarize the \"cache-eviction section\" in 3 bullet points. Looking at the provided text, all sections (0-33) contain essentially the same paragraph about an inference runtime. The relevant information about cache eviction is embedded within each section's text. Let",
+              "prompt_ms": 513.483,
+              "prompt_n": 32,
+              "tokens_cached": 4191,
+              "wall_ms": 6631.720176956151,
+              "sentinel": "ZQX-SENT-0-7F3A",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 1,
+              "content": "\n\nBased on the text provided, the scheduler is described as having specific admission and eviction policies. Two potential failure modes (or operational constraints/risks) derived from this description are:\n\n1.  **Request Starvation/Rejection due to High-Water Mark:** The scheduler only admits requests when free pages exceed",
+              "prompt_ms": 551.117,
+              "prompt_n": 28,
+              "tokens_cached": 4187,
+              "wall_ms": 6417.126679967623,
+              "sentinel": "ZQX-SENT-1-B91C",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 0,
+              "content": "\n\n<think>\nThe user is asking me to explain the NUMA placement rule from the provided text to a new engineer. Let me find the relevant sentence in the text:\n\n\"NUMA placement binds weights to the memory node closest to the compute die, while activations stay local to the issuing thread pool.\"\n\nI need",
+              "prompt_ms": 587.863,
+              "prompt_n": 31,
+              "tokens_cached": 4190,
+              "wall_ms": 5831.33114798693,
+              "sentinel": "ZQX-SENT-2-4D2E",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 3,
+              "content": "\n\n<think>\nThe user is asking me to propose one benchmark that would falsify the design described in the sections above. Let me analyze the design first.\n\nThe design describes an inference runtime with:\n1. KV cache partitioned into fixed-size pages per sequence\n2. Prefix-fork shares read-only pages via",
+              "prompt_ms": 478.723,
+              "prompt_n": 29,
+              "tokens_cached": 4188,
+              "wall_ms": 5656.211769965012,
+              "sentinel": "ZQX-SENT-3-E05B",
+              "n_probs_positions": 64
+            }
+          ],
+          "rocm_smi": {
+            "pre": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "51.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "38340812800"
+              }
+            },
+            "post": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "104.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "39227600896"
+              }
+            }
+          }
+        },
+        {
+          "arm": "B",
+          "tag": "p3-B2",
+          "fork_min_tokens": 256,
+          "prefix_tokens": 4096,
+          "fanout_ttft_ms": 585.926,
+          "fanout_wall_ms": 6704.000484023709,
+          "requests": [
+            {
+              "slot": 2,
+              "content": "\n\nAssistant <think>\nThe user is asking me to summarize the \"cache-eviction section\" in 3 bullet points. Looking at the provided text, all sections (0-33) contain essentially the same paragraph about an inference runtime. The relevant information about cache eviction is embedded within each section's text. Let",
+              "prompt_ms": 513.564,
+              "prompt_n": 32,
+              "tokens_cached": 4191,
+              "wall_ms": 6703.596988052595,
+              "sentinel": "ZQX-SENT-0-7F3A",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 1,
+              "content": "\n\nBased on the text provided, the scheduler is described as having specific admission and eviction policies. Two potential failure modes (or operational constraints/risks) implied by these descriptions are:\n\n1.  **Request Starvation/Rejection due to High-Water Mark:** The scheduler only admits requests when free pages exceed",
+              "prompt_ms": 551.069,
+              "prompt_n": 28,
+              "tokens_cached": 4187,
+              "wall_ms": 6577.400660025887,
+              "sentinel": "ZQX-SENT-1-B91C",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 3,
+              "content": "\n\n<think>\nThe user is asking me to explain the NUMA placement rule from the provided text to a new engineer. Let me find the relevant sentence in the text:\n\n\"NUMA placement binds weights to the memory node closest to the compute die, while activations stay local to the issuing thread pool.\"\n\nI need",
+              "prompt_ms": 479.221,
+              "prompt_n": 31,
+              "tokens_cached": 4190,
+              "wall_ms": 5865.523102052975,
+              "sentinel": "ZQX-SENT-2-4D2E",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 0,
+              "content": "\n\n<think>\nThe user is asking me to propose one benchmark that would falsify the design described in the sections above. Let me analyze the design first.\n\nThe design describes an inference runtime with:\n1. KV cache partitioned into fixed-size pages per sequence\n2. Prefix-fork shares read-only pages via",
+              "prompt_ms": 585.926,
+              "prompt_n": 29,
+              "tokens_cached": 4188,
+              "wall_ms": 5617.213396995794,
+              "sentinel": "ZQX-SENT-3-E05B",
+              "n_probs_positions": 64
+            }
+          ],
+          "rocm_smi": {
+            "pre": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "66.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "38340759552"
+              }
+            },
+            "post": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "117.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "39227559936"
+              }
+            }
+          }
+        },
+        {
+          "arm": "A",
+          "tag": "p3-A2",
+          "fork_min_tokens": 0,
+          "prefix_tokens": 4096,
+          "fanout_ttft_ms": 11992.297,
+          "fanout_wall_ms": 17524.09397199517,
+          "requests": [
+            {
+              "slot": 2,
+              "content": "\n\nAssistant <think>\nThe user is asking me to summarize the \"cache-eviction section\" in 3 bullet points. Looking at the provided text, all sections (0-33) contain essentially the same paragraph about an inference runtime. The relevant information about cache eviction is embedded within each section's text. Let",
+              "prompt_ms": 11992.297,
+              "prompt_n": 4128,
+              "tokens_cached": 4191,
+              "wall_ms": 17314.676380017772,
+              "sentinel": "ZQX-SENT-0-7F3A",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 3,
+              "content": "\n\nBased on the text provided, the scheduler is described as having specific admission and eviction policies. Two potential failure modes (or operational risks) derived from these descriptions are:\n\n1.  **Request Starvation or Latency Spikes due to High-Water Mark Admission:** The scheduler only admits requests when free pages exceed",
+              "prompt_ms": 8021.68,
+              "prompt_n": 4124,
+              "tokens_cached": 4187,
+              "wall_ms": 17523.35537300678,
+              "sentinel": "ZQX-SENT-1-B91C",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 0,
+              "content": "\n\n<think>\nThe user is asking me to explain the NUMA placement rule from the provided text to a new engineer. Let me find the relevant sentence in the text:\n\n\"NUMA placement binds weights to the memory node closest to the compute die, while activations stay local to the issuing thread pool.\"\n\nI need",
+              "prompt_ms": 4600.897,
+              "prompt_n": 31,
+              "tokens_cached": 4190,
+              "wall_ms": 15991.641680011526,
+              "sentinel": "ZQX-SENT-2-4D2E",
+              "n_probs_positions": 64
+            },
+            {
+              "slot": 1,
+              "content": "\n\n<think>\nThe user is asking me to propose one benchmark that would falsify the design described in the sections above. Let me analyze the design first.\n\nThe design describes an inference runtime with:\n1. KV cache partitioned into fixed-size pages per sequence\n2. Prefix-fork with copy-on-write sharing",
+              "prompt_ms": 9600.514,
+              "prompt_n": 4125,
+              "tokens_cached": 4188,
+              "wall_ms": 16459.138561971486,
+              "sentinel": "ZQX-SENT-3-E05B",
+              "n_probs_positions": 64
+            }
+          ],
+          "rocm_smi": {
+            "pre": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "64.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "38340808704"
+              }
+            },
+            "post": {
+              "card0": {
+                "fclk clock speed:": "(400Mhz)",
+                "fclk clock level:": "0",
+                "mclk clock speed:": "(1600Mhz)",
+                "mclk clock level:": "3",
+                "sclk clock speed:": "(800Mhz)",
+                "sclk clock level:": "1",
+                "socclk clock speed:": "(1090Mhz)",
+                "socclk clock level:": "3",
+                "Average Graphics Package Power (W)": "191.0",
+                "VRAM Total Memory (B)": "68702699520",
+                "VRAM Total Used Memory (B)": "39247515648"
+              }
+            }
+          }
+        }
+      ],
+      "pair_verdict": "PASS_KEEP"
+    }
+  ],
+  "raw_full_probs_path": "/mnt/raid0/llm/tmp/KPF-P1-AA-JITTER-GATE-MI210-raw-20261203.json",
+  "raw_full_probs_sha256": "0e48e3b3a6f1ae5d9c494a33c9a640f02a86d8a4faa82b31ce0c139844b3077f"
+}

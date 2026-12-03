@@ -26,7 +26,8 @@ from . import admissibility_policy, gpu_load_admission, workload_contract
 
 SCHEMA = "epyc.autokernel.discovery_deployment.v4"
 FROZEN_PRODUCTION_PATH = Path("/mnt/raid0/llm/llama.cpp")
-# REPINNED 2026-09-22 to the v10 final freeze
+# REPINNED 2026-12-03 to promoted production-consolidated-v11 `32a68f07a`
+# (v10 `ffc1bac82` is the rollback anchor). Earlier: 2026-09-22 v10 final freeze
 # (`artifacts/operator/ratify_v10_final_freeze_20260922.json`, binary 10303).
 # v9 was `0db32c06e3e550065b78311a6031ef3dd2c4f27c` on
 # `production-consolidated-v9`; it is the rollback anchor.
@@ -37,8 +38,8 @@ FROZEN_PRODUCTION_PATH = Path("/mnt/raid0/llm/llama.cpp")
 # moment the freeze cut. That is the intended failure mode, and the reason these
 # stay declared literals rather than a live read — a sealed config that names a
 # production identity the tree does not have must be REFUSED, never adopted.
-FROZEN_PRODUCTION_HEAD = "ffc1bac82eeca6f9099e1ccd9ba49703c460a115"
-FROZEN_PRODUCTION_BRANCH = "production-consolidated-v10"
+FROZEN_PRODUCTION_HEAD = "32a68f07aa52a7ece99bcccd365119071bb7feea"
+FROZEN_PRODUCTION_BRANCH = "production-consolidated-v11"
 ALLOWED_DEVICE_IDS = frozenset({"mi210_0"})
 SHA = re.compile(r"^[0-9a-f]{64}$")
 GIT_SHA = re.compile(r"^[0-9a-f]{40}$")

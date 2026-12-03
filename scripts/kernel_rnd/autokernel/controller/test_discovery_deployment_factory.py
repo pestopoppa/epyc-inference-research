@@ -255,7 +255,7 @@ class DeploymentFactoryTests(unittest.TestCase):
         self.assertEqual(quantize.allowed_files,
                          frozenset({"ggml/src/ggml-cuda/quantize.cu"}))
         self.assertEqual(quantize.semantics["correctness_op"], "MUL_MAT")
-        self.assertEqual(quantize.semantics["expected_correctness_cases"], 1202)
+        self.assertEqual(quantize.semantics["expected_correctness_cases"], 1699)
         self.assertEqual(len(quantize.dispatch.anchor_exact), 3)
         self.assertEqual(
             [(row.kernel_pattern, row.calls, row.grid, row.workgroup)
@@ -266,7 +266,7 @@ class DeploymentFactoryTests(unittest.TestCase):
         self.assertEqual(vecdot.allowed_files,
                          frozenset({"ggml/src/ggml-cuda/vecdotq.cuh"}))
         self.assertEqual(vecdot.semantics["correctness_op"], "MUL_MAT")
-        self.assertEqual(vecdot.semantics["expected_correctness_cases"], 1202)
+        self.assertEqual(vecdot.semantics["expected_correctness_cases"], 1699)
         self.assertTrue(any("vec_dot_q5_0_q8_1" in symbol
                             for symbol in vecdot.allowed_symbols[next(iter(vecdot.allowed_files))]))
         self.assertEqual(vecdot.semantics["planner_target_exclusions"], [{
@@ -440,8 +440,8 @@ class DeploymentFactoryTests(unittest.TestCase):
                     "device_id": "mi210_0"}}
             binding = F._runner_binding(config)
             for index, (hypothesis_id, _template, _op, _cases) in enumerate((
-                    ("akh-v2-q5-type-specific-dequant", "cuda-vecdotq-v1", "MUL_MAT", 1202),
-                    ("akh-v2-q8-quantizer-new-mechanism", "cuda-quantize-q8-v1", "MUL_MAT", 1202),
+                    ("akh-v2-q5-type-specific-dequant", "cuda-vecdotq-v1", "MUL_MAT", 1699),
+                    ("akh-v2-q8-quantizer-new-mechanism", "cuda-quantize-q8-v1", "MUL_MAT", 1699),
                     ("akh-v2-rms-direct-load-reduction", "cuda-norm-v2", "RMS_NORM", 21),
             ), start=1):
                 candidate = SimpleNamespace(
@@ -1570,7 +1570,9 @@ class C6PortfolioRouteTests(unittest.TestCase):
 class ChampionC10InstrumentTests(unittest.TestCase):
     """Operator decision 2026-11-10: GPU discovery binds to champion C10, not production v10."""
 
-    C10 = "eee3da838e3c8306a856f2c72c4b04048fded698"  # champion pin (C14 since 2026-11-19)
+    # Instrument pin: audited S1 post-v11 076cfb501 on top of promoted v11 32a68f07a (2026-12-03).
+    C10 = "076cfb5013ad6f948c9d2c2029a7618de44c5d55"
+    V11 = "32a68f07aa52a7ece99bcccd365119071bb7feea"
 
     def _config(self, root: Path):
         return SimpleNamespace(
@@ -1594,7 +1596,9 @@ class ChampionC10InstrumentTests(unittest.TestCase):
         self.assertEqual(body["authority"], "champion")
         self.assertEqual(body["instrument_commit"], self.C10)
         moved = {k for k, v in body["targets"].items() if not v["equal_to_production"]}
-        self.assertIn("ggml/src/ggml-cuda/mmvq.cu", moved)
+        # mmvq.cu is byte-identical v11 32a68f07a -> S1 076cfb501; the S1 wave moves the FA sources.
+        self.assertNotIn("ggml/src/ggml-cuda/mmvq.cu", moved)
+        self.assertIn("ggml/src/ggml-cuda/fattn.cu", moved)
         for relative, row in body["targets"].items():
             self.assertEqual(row["instrument_blob_sha256"], F._TARGET_SOURCE_SHA256[relative])
 
@@ -1613,6 +1617,8 @@ class ChampionC10InstrumentTests(unittest.TestCase):
             path, _ = F._instrument_review_receipt(self._config(Path(tmp)))
             body = json.loads(path.read_text())
         self.assertEqual(body["instrument_commit"], self.C10)
+        self.assertEqual(body["production_base_commit"], self.V11)  # not stale v10 ffc1bac82
+        self.assertEqual(len(body["reviewed_diff_paths"]), 16)
         self.assertEqual(len(body["reviewed_diff_paths"]), F._INSTRUMENT_DIFF_PATH_COUNT)
         self.assertEqual(F._diff_paths_digest(body["reviewed_diff_paths"]),
                          F._INSTRUMENT_DIFF_PATHS_SHA256)

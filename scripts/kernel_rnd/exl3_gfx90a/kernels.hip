@@ -163,14 +163,27 @@ __global__ void mfma_tiled(const Matrix* matrices,const DeviceRoute* routes,cons
     }
     const auto& mat=matrices[expert];
     for(unsigned k0=0;k0<inputs;k0+=16u){
-        Half4 bv;
+        // B (weights) FP16 subnormals are flushed by v_mfma_f32_16x16x16f16 exactly like A.
+        // Per-(16-K chunk, column) exact power-of-2 scaling lifts the chunk max into
+        // [2^14,2^15) so every binary16-representable weight is a normal FP16 operand.
+        // D column == B column == lane%16, so the inverse scale is lane-local.
+        float bw[4];
+        float bmax=0.f;
 #pragma unroll
         for(unsigned j=0;j<4u;++j){
             unsigned ki=k0+group*4u+j;
-            float v=ncol<outputs?(mode==OperatorMode::fused_activation_transform?
+            bw[j]=ncol<outputs?(mode==OperatorMode::fused_activation_transform?
                 packed_value(mat,ki,ncol):weights[(size_t(expert)*inputs+ki)*outputs+ncol]):0.f;
-            bv[j]=_Float16(v);
+            bmax=fmaxf(bmax,fabsf(bw[j]));
         }
+        bmax=fmaxf(bmax,__shfl_xor(bmax,16));
+        bmax=fmaxf(bmax,__shfl_xor(bmax,32));
+        int bshift=0;
+        if(bmax>0.f){int e=0;frexpf(bmax,&e);bshift=15-e;bshift=bshift<-14?-14:(bshift>40?40:bshift);}
+        float scale_b=ldexpf(1.f,bshift),inv_scale_b=ldexpf(1.f,-bshift);
+        Half4 bv;
+#pragma unroll
+        for(unsigned j=0;j<4u;++j)bv[j]=_Float16(bw[j]*scale_b);
 #pragma unroll
         for(unsigned mt=0;mt<M_TILES;++mt){
             unsigned mrow=row_base+mt*16u+lane_mod;
@@ -180,7 +193,9 @@ __global__ void mfma_tiled(const Matrix* matrices,const DeviceRoute* routes,cons
                 unsigned ki=k0+group*4u+j;
                 av[j]=mrow<count?_Float16(a[size_t(route_m[mt])*inputs+ki]*scale_a[mt]):_Float16(0);
             }
-            acc[mt]=__builtin_amdgcn_mfma_f32_16x16x16f16(av,bv,acc[mt],0,0,0);
+            Float4 part=__builtin_amdgcn_mfma_f32_16x16x16f16(av,bv,Float4{0.f,0.f,0.f,0.f},0,0,0);
+#pragma unroll
+            for(unsigned j=0;j<4u;++j)acc[mt][j]=fmaf(part[j],inv_scale_b,acc[mt][j]);
         }
     }
 #pragma unroll

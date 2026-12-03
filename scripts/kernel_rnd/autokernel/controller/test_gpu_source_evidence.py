@@ -372,8 +372,8 @@ class FakeExecutors:
                 if self.c6_nondeterministic and leg == 3:
                     chosen = output[:-1] + bytes([output[-1] ^ 1])
                 Path(option["--output"]).write_bytes(chosen)
-                invocation.stdout_path.write_text(
-                    f"native C6 candidate leg {leg} complete\n")
+                invocation.stdout_path.write_text(getattr(
+                    self, "c6_leg_stdout", f"native C6 candidate leg {leg} complete\n"))
                 exit_code = self.c6_candidate_exit
                 if self.c6_partial and leg == 3:
                     exit_code = 1
@@ -789,6 +789,34 @@ class GpuSourceEvidenceTests(unittest.TestCase):
             with self.assertRaisesRegex(E.EvidenceProducerError, "oracle stdout changed"):
                 E.load_gpu_source_evidence_bundle(
                     Path(directory) / "evidence" / "proof-bundle.json")
+
+    def test_split_c6_legs_with_empty_stdout_seal_and_reopen(self):
+        # r15 (INF48-C6-CONTROLLER-PROOF): candidate legs write their result to
+        # --output and nothing to stdout; reopen refused "C6 leg 1 stdout must
+        # not be empty" (untyped) although the seal accepted it.
+        with tempfile.TemporaryDirectory() as directory:
+            executors = FakeExecutors()
+            executors.c6_oracle_stdout = ""
+            executors.c6_leg_stdout = ""
+            bundle, _, _ = self.produce(directory, executors=executors)
+            correctness = Path(directory) / "evidence" / "correctness"
+            body = json.loads((correctness / "c6-receipt.json").read_text())
+            legs = body["per_leg_bindings"]
+            self.assertEqual(len(legs), 3)
+            for leg in legs:
+                self.assertEqual(Path(leg["stdout_path"]).stat().st_size, 0)
+            reopened = E.load_gpu_source_evidence_bundle(
+                Path(directory) / "evidence" / "proof-bundle.json")
+            self.assertEqual(reopened, bundle)
+            Path(legs[1]["stdout_path"]).write_text("x")
+            with self.assertRaisesRegex(E.EvidenceProducerError,
+                                        "leg 2 stdout changed"):
+                E.load_gpu_source_evidence_bundle(
+                    Path(directory) / "evidence" / "proof-bundle.json")
+
+    def test_split_c6_stdio_policy_is_shared_by_seal_and_reopen(self):
+        self.assertEqual(dict(E._C6_SPLIT_STDIO_ALLOW_EMPTY),
+                         {"stdout": True, "stderr": True})
 
     def test_combined_c6_mode_still_seals_without_oracle_split(self):
         with tempfile.TemporaryDirectory() as directory:

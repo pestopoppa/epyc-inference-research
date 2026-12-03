@@ -1,0 +1,772 @@
+{
+  "id": "C6-26A-GPU-TWIN-GAP-MI210",
+  "task": "C6-26(a) rocm-kernel-authoring.md:207,211",
+  "started_at": "2026-12-03T22:07:24.346082+00:00",
+  "bench": "/mnt/raid0/llm/kernels/builds/gpu-20261203-32a68f07a-v11/bin/llama-bench",
+  "host_cpus": "0-15",
+  "hip_visible_devices": "0",
+  "region_lock": {
+    "slot": "mi210-run",
+    "pin": true,
+    "gpu_quiet": "exclusive"
+  },
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "threshold": 0.2,
+  "rocm_smi_pre": {
+    "clocks": {
+      "card0": {
+        "fclk clock speed:": "(400Mhz)",
+        "fclk clock level:": "0",
+        "mclk clock speed:": "(1600Mhz)",
+        "mclk clock level:": "3",
+        "sclk clock speed:": "(800Mhz)",
+        "sclk clock level:": "1",
+        "socclk clock speed:": "(1090Mhz)",
+        "socclk clock level:": "3"
+      }
+    },
+    "power": {
+      "card0": {
+        "Average Graphics Package Power (W)": "42.0"
+      }
+    },
+    "vram": {
+      "card0": {
+        "VRAM Total Memory (B)": "68702699520",
+        "VRAM Total Used Memory (B)": "13070336"
+      }
+    },
+    "temp": {
+      "card0": {
+        "Temperature (Sensor edge) (C)": "35.0",
+        "Temperature (Sensor junction) (C)": "39.0",
+        "Temperature (Sensor memory) (C)": "41.0",
+        "Temperature (Sensor HBM 0) (C)": "36.0",
+        "Temperature (Sensor HBM 1) (C)": "38.0",
+        "Temperature (Sensor HBM 2) (C)": "36.0",
+        "Temperature (Sensor HBM 3) (C)": "41.0"
+      }
+    },
+    "use": {
+      "card0": {
+        "GPU use (%)": "0",
+        "GFX Activity": "3556799627"
+      }
+    }
+  },
+  "runs": [
+    {
+      "model": "Llama-3.2-1B-Instruct-f16.gguf",
+      "argv": [
+        "/mnt/raid0/llm/kernels/builds/gpu-20261203-32a68f07a-v11/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/Llama-3.2-1B-Instruct-f16.gguf",
+        "-p",
+        "64,128,512",
+        "-n",
+        "32,128",
+        "-fa",
+        "1",
+        "-ngl",
+        "99",
+        "-r",
+        "5",
+        "-t",
+        "16",
+        "--autokernel-harden",
+        "811626",
+        "-o",
+        "json"
+      ],
+      "rc": 0,
+      "wall_s": 15.26,
+      "stderr_tail": "vice_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\n",
+      "rocm_smi_post": {
+        "clocks": {
+          "card0": {
+            "fclk clock speed:": "(400Mhz)",
+            "fclk clock level:": "0",
+            "mclk clock speed:": "(1600Mhz)",
+            "mclk clock level:": "3",
+            "sclk clock speed:": "(800Mhz)",
+            "sclk clock level:": "1",
+            "socclk clock speed:": "(1090Mhz)",
+            "socclk clock level:": "3"
+          }
+        },
+        "power": {
+          "card0": {
+            "Average Graphics Package Power (W)": "139.0"
+          }
+        },
+        "vram": {
+          "card0": {
+            "VRAM Total Memory (B)": "68702699520",
+            "VRAM Total Used Memory (B)": "13070336"
+          }
+        },
+        "temp": {
+          "card0": {
+            "Temperature (Sensor edge) (C)": "45.0",
+            "Temperature (Sensor junction) (C)": "50.0",
+            "Temperature (Sensor memory) (C)": "50.0",
+            "Temperature (Sensor HBM 0) (C)": "47.0",
+            "Temperature (Sensor HBM 1) (C)": "48.0",
+            "Temperature (Sensor HBM 2) (C)": "46.0",
+            "Temperature (Sensor HBM 3) (C)": "50.0"
+          }
+        },
+        "use": {
+          "card0": {
+            "GPU use (%)": "0",
+            "GFX Activity": "3558031666"
+          }
+        }
+      }
+    },
+    {
+      "model": "Qwen3.8-27B-Q8_0.gguf",
+      "argv": [
+        "/mnt/raid0/llm/kernels/builds/gpu-20261203-32a68f07a-v11/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "-p",
+        "64,128,512",
+        "-n",
+        "32,128",
+        "-fa",
+        "1",
+        "-ngl",
+        "99",
+        "-r",
+        "5",
+        "-t",
+        "16",
+        "--autokernel-harden",
+        "811627",
+        "-o",
+        "json"
+      ],
+      "rc": 0,
+      "wall_s": 112.18,
+      "stderr_tail": "shed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\n[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=48, T=1, B=1, K_state=1, K_conv=1, ctas=2, ops_fused=18, state=f32)\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\n",
+      "rocm_smi_post": {
+        "clocks": {
+          "card0": {
+            "fclk clock speed:": "(400Mhz)",
+            "fclk clock level:": "0",
+            "mclk clock speed:": "(1600Mhz)",
+            "mclk clock level:": "3",
+            "sclk clock speed:": "(800Mhz)",
+            "sclk clock level:": "1",
+            "socclk clock speed:": "(1090Mhz)",
+            "socclk clock level:": "3"
+          }
+        },
+        "power": {
+          "card0": {
+            "Average Graphics Package Power (W)": "191.0"
+          }
+        },
+        "vram": {
+          "card0": {
+            "VRAM Total Memory (B)": "68702699520",
+            "VRAM Total Used Memory (B)": "29183098880"
+          }
+        },
+        "temp": {
+          "card0": {
+            "Temperature (Sensor edge) (C)": "69.0",
+            "Temperature (Sensor junction) (C)": "73.0",
+            "Temperature (Sensor memory) (C)": "74.0",
+            "Temperature (Sensor HBM 0) (C)": "71.0",
+            "Temperature (Sensor HBM 1) (C)": "71.0",
+            "Temperature (Sensor HBM 2) (C)": "70.0",
+            "Temperature (Sensor HBM 3) (C)": "74.0"
+          }
+        },
+        "use": {
+          "card0": {
+            "GPU use (%)": "0",
+            "GFX Activity": "3568134291"
+          }
+        }
+      }
+    },
+    {
+      "model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "argv": [
+        "/mnt/raid0/llm/kernels/builds/gpu-20261203-32a68f07a-v11/bin/llama-bench",
+        "-m",
+        "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+        "-p",
+        "64,128,512",
+        "-n",
+        "32,128",
+        "-fa",
+        "1",
+        "-ngl",
+        "99",
+        "-r",
+        "5",
+        "-t",
+        "16",
+        "--autokernel-harden",
+        "811628",
+        "-o",
+        "json"
+      ],
+      "rc": 0,
+      "wall_s": 37.99,
+      "stderr_tail": "shed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\nllama_device_accept: lazy_skipped=2 flushed=1\n[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=32, T=1, B=1, K_state=1, K_conv=1, ctas=2, ops_fused=18, state=f32)\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=64 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\nllama_device_accept: lazy_skipped=256 flushed=1\n",
+      "rocm_smi_post": {
+        "clocks": {
+          "card0": {
+            "fclk clock speed:": "(400Mhz)",
+            "fclk clock level:": "0",
+            "mclk clock speed:": "(1600Mhz)",
+            "mclk clock level:": "3",
+            "sclk clock speed:": "(800Mhz)",
+            "sclk clock level:": "1",
+            "socclk clock speed:": "(1090Mhz)",
+            "socclk clock level:": "3"
+          }
+        },
+        "power": {
+          "card0": {
+            "Average Graphics Package Power (W)": "133.0"
+          }
+        },
+        "vram": {
+          "card0": {
+            "VRAM Total Memory (B)": "68702699520",
+            "VRAM Total Used Memory (B)": "37495439360"
+          }
+        },
+        "temp": {
+          "card0": {
+            "Temperature (Sensor edge) (C)": "60.0",
+            "Temperature (Sensor junction) (C)": "63.0",
+            "Temperature (Sensor memory) (C)": "66.0",
+            "Temperature (Sensor HBM 0) (C)": "62.0",
+            "Temperature (Sensor HBM 1) (C)": "62.0",
+            "Temperature (Sensor HBM 2) (C)": "62.0",
+            "Temperature (Sensor HBM 3) (C)": "66.0"
+          }
+        },
+        "use": {
+          "card0": {
+            "GPU use (%)": "0",
+            "GFX Activity": "3570917007"
+          }
+        }
+      }
+    }
+  ],
+  "rows": [
+    {
+      "model": "Llama-3.2-1B-Instruct-f16.gguf",
+      "n_prompt": 64,
+      "n_gen": 0,
+      "avg_ts": 5790.639599,
+      "ordinary_samples_ns": [
+        10844160,
+        10660768,
+        10670618,
+        10977572,
+        10900841
+      ],
+      "sync_samples_ns": [
+        10663218,
+        10855130,
+        11196965,
+        11618410,
+        10975642
+      ],
+      "ordinary_median_ns": 10844160,
+      "sync_median_ns": 10975642,
+      "ord_over_sync_minus_1": -0.011979435918190506,
+      "sync_over_ord_minus_1": 0.0121246827785646,
+      "screen_fail_reasons": [],
+      "screen_warnings": [],
+      "hardened_state": "hardened",
+      "device_sync_mode": "hip_full_device"
+    },
+    {
+      "model": "Llama-3.2-1B-Instruct-f16.gguf",
+      "n_prompt": 128,
+      "n_gen": 0,
+      "avg_ts": 9610.453797,
+      "ordinary_samples_ns": [
+        14172214,
+        13260521,
+        13414683,
+        13082519,
+        13227401
+      ],
+      "sync_samples_ns": [
+        13013738,
+        13231791,
+        14118242,
+        13229191,
+        13059918
+      ],
+      "ordinary_median_ns": 13260521,
+      "sync_median_ns": 13229191,
+      "ord_over_sync_minus_1": 0.002368247612420049,
+      "sync_over_ord_minus_1": -0.0023626522668301897,
+      "screen_fail_reasons": [],
+      "screen_warnings": [],
+      "hardened_state": "hardened",
+      "device_sync_mode": "hip_full_device"
+    },
+    {
+      "model": "Llama-3.2-1B-Instruct-f16.gguf",
+      "n_prompt": 512,
+      "n_gen": 0,
+      "avg_ts": 21856.845174,
+      "ordinary_samples_ns": [
+        23510624,
+        23369752,
+        23246810,
+        23238890,
+        23230010
+      ],
+      "sync_samples_ns": [
+        23499244,
+        23329991,
+        23546874,
+        23275481,
+        23476514
+      ],
+      "ordinary_median_ns": 23246810,
+      "sync_median_ns": 23476514,
+      "ord_over_sync_minus_1": -0.009784416885743719,
+      "sync_over_ord_minus_1": 0.009881097664582894,
+      "screen_fail_reasons": [],
+      "screen_warnings": [],
+      "hardened_state": "hardened",
+      "device_sync_mode": "hip_full_device"
+    },
+    {
+      "model": "Llama-3.2-1B-Instruct-f16.gguf",
+      "n_prompt": 0,
+      "n_gen": 32,
+      "avg_ts": 274.073769,
+      "ordinary_samples_ns": [
+        116787849,
+        116902989,
+        116819589,
+        124840943,
+        116821819
+      ],
+      "sync_samples_ns": [
+        116697957,
+        116779858,
+        116668077,
+        116620766,
+        117018621
+      ],
+      "ordinary_median_ns": 116821819,
+      "sync_median_ns": 116697957,
+      "ord_over_sync_minus_1": 0.001061389617986297,
+      "sync_over_ord_minus_1": -0.0010602642645035631,
+      "screen_fail_reasons": [],
+      "screen_warnings": [],
+      "hardened_state": "hardened",
+      "device_sync_mode": "hip_full_device"
+    },
+    {
+      "model": "Llama-3.2-1B-Instruct-f16.gguf",
+      "n_prompt": 0,
+      "n_gen": 128,
+      "avg_ts": 261.774049,
+      "ordinary_samples_ns": [
+        469711665,
+        468622171,
+        468947134,
+        469553682,
+        469570672
+      ],
+      "sync_samples_ns": [
+        542157910,
+        476246629,
+        477785099,
+        477373873,
+        477662136
+      ],
+      "ordinary_median_ns": 469553682,
+      "sync_median_ns": 477662136,
+      "ord_over_sync_minus_1": -0.01697529150604482,
+      "sync_over_ord_minus_1": 0.017268428107012568,
+      "screen_fail_reasons": [],
+      "screen_warnings": [],
+      "hardened_state": "hardened",
+      "device_sync_mode": "hip_full_device"
+    },
+    {
+      "model": "Qwen3.8-27B-Q8_0.gguf",
+      "n_prompt": 64,
+      "n_gen": 0,
+      "avg_ts": 524.378796,
+      "ordinary_samples_ns": [
+        119046957,
+        119620174,
+        120653657,
+        119561423,
+        121464027
+      ],
+      "sync_samples_ns": [
+        119811886,
+        121355436,
+        120156550,
+        122521052,
+        126645115
+      ],
+      "ordinary_median_ns": 119620174,
+      "sync_median_ns": 121355436,
+      "ord_over_sync_minus_1": -0.014299005114200236,
+      "sync_over_ord_minus_1": 0.01450643266912488,
+      "screen_fail_reasons": [],
+      "screen_warnings": [],
+      "hardened_state": "hardened",
+      "device_sync_mode": "hip_full_device"
+    },
+    {
+      "model": "Qwen3.8-27B-Q8_0.gguf",
+      "n_prompt": 128,
+      "n_gen": 0,
+      "avg_ts": 636.132028,
+      "ordinary_samples_ns": [
+        200202954,
+        200413526,
+        200686030,
+        202164719,
+        202348582
+      ],
+      "sync_samples_ns": [
+        200566009,
+        200301735,
+        201545301,
+        201613411,
+        202065168
+      ],
+      "ordinary_median_ns": 200686030,
+      "sync_median_ns": 201545301,
+      "ord_over_sync_minus_1": -0.00426341371263228,
+      "sync_over_ord_minus_1": 0.004281668235701419,
+      "screen_fail_reasons": [],
+      "screen_warnings": [],
+      "hardened_state": "hardened",
+      "device_sync_mode": "hip_full_device"
+    },
+    {
+      "model": "Qwen3.8-27B-Q8_0.gguf",
+      "n_prompt": 512,
+      "n_gen": 0,
+      "avg_ts": 1237.203969,
+      "ordinary_samples_ns": [
+        411826264,
+        413795929,
+        412733845,
+        411929144,
+        415195797
+      ],
+      "sync_samples_ns": [
+        413142240,
+        412906537,
+        412819707,
+        415071155,
+        415256507
+      ],
+      "ordinary_median_ns": 412733845,
+      "sync_median_ns": 413142240,
+      "ord_over_sync_minus_1": -0.0009885094295852825,
+      "sync_over_ord_minus_1": 0.0009894875473563935,
+      "screen_fail_reasons": [],
+      "screen_warnings": [],
+      "hardened_state": "hardened",
+      "device_sync_mode": "hip_full_device"
+    },
+    {
+      "model": "Qwen3.8-27B-Q8_0.gguf",
+      "n_prompt": 0,
+      "n_gen": 32,
+      "avg_ts": 36.741662,
+      "ordinary_samples_ns": [
+        847405591,
+        843653321,
+        852145160,
+        846473227,
+        845824118
+      ],
+      "sync_samples_ns": [
+        910950440,
+        847567542,
+        846969114,
+        909431199,
+        845298391
+      ],
+      "ordinary_median_ns": 846473227,
+      "sync_median_ns": 847567542,
+      "ord_over_sync_minus_1": -0.001291124241753927,
+      "sync_over_ord_minus_1": 0.0012927933986506268,
+      "screen_fail_reasons": [],
+      "screen_warnings": [],
+      "hardened_state": "hardened",
+      "device_sync_mode": "hip_full_device"
+    },
+    {
+      "model": "Qwen3.8-27B-Q8_0.gguf",
+      "n_prompt": 0,
+      "n_gen": 128,
+      "avg_ts": 35.36868,
+      "ordinary_samples_ns": [
+        3644924435,
+        3542600409,
+        3622753935,
+        3549752848,
+        3633840053
+      ],
+      "sync_samples_ns": [
+        3603509558,
+        3639512225,
+        3616051545,
+        3622788325,
+        3613440868
+      ],
+      "ordinary_median_ns": 3622753935,
+      "sync_median_ns": 3616051545,
+      "ord_over_sync_minus_1": 0.0018535106362815856,
+      "sync_over_ord_minus_1": -0.0018500814905608731,
+      "screen_fail_reasons": [],
+      "screen_warnings": [],
+      "hardened_state": "hardened",
+      "device_sync_mode": "hip_full_device"
+    },
+    {
+      "model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "n_prompt": 64,
+      "n_gen": 0,
+      "avg_ts": 671.173042,
+      "ordinary_samples_ns": [
+        95198525,
+        93869839,
+        151306688,
+        93728626,
+        95115495
+      ],
+      "sync_samples_ns": [
+        94843361,
+        93673646,
+        93744006,
+        99887676,
+        94897022
+      ],
+      "ordinary_median_ns": 95115495,
+      "sync_median_ns": 94843361,
+      "ord_over_sync_minus_1": 0.0028692994125334437,
+      "sync_over_ord_minus_1": -0.0028610900884235013,
+      "screen_fail_reasons": [],
+      "screen_warnings": [],
+      "hardened_state": "hardened",
+      "device_sync_mode": "hip_full_device"
+    },
+    {
+      "model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "n_prompt": 128,
+      "n_gen": 0,
+      "avg_ts": 1208.676283,
+      "ordinary_samples_ns": [
+        107855988,
+        105421717,
+        105993695,
+        106268677,
+        104979951
+      ],
+      "sync_samples_ns": [
+        107457393,
+        105075763,
+        106173267,
+        105922783,
+        104914681
+      ],
+      "ordinary_median_ns": 105993695,
+      "sync_median_ns": 105922783,
+      "ord_over_sync_minus_1": 0.0006694688148440875,
+      "sync_over_ord_minus_1": -0.0006690209261975832,
+      "screen_fail_reasons": [],
+      "screen_warnings": [],
+      "hardened_state": "hardened",
+      "device_sync_mode": "hip_full_device"
+    },
+    {
+      "model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "n_prompt": 512,
+      "n_gen": 0,
+      "avg_ts": 2682.392991,
+      "ordinary_samples_ns": [
+        191465514,
+        190783876,
+        191363973,
+        190281889,
+        190064996
+      ],
+      "sync_samples_ns": [
+        191855199,
+        190979688,
+        191397375,
+        190126907,
+        190025776
+      ],
+      "ordinary_median_ns": 190783876,
+      "sync_median_ns": 190979688,
+      "ord_over_sync_minus_1": -0.001025302753662527,
+      "sync_over_ord_minus_1": 0.0010263550783504716,
+      "screen_fail_reasons": [],
+      "screen_warnings": [],
+      "hardened_state": "hardened",
+      "device_sync_mode": "hip_full_device"
+    },
+    {
+      "model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "n_prompt": 0,
+      "n_gen": 32,
+      "avg_ts": 144.899794,
+      "ordinary_samples_ns": [
+        218656485,
+        218593183,
+        218913198,
+        218773496,
+        217577080
+      ],
+      "sync_samples_ns": [
+        222219270,
+        217428458,
+        228230937,
+        218790956,
+        217901984
+      ],
+      "ordinary_median_ns": 218656485,
+      "sync_median_ns": 218790956,
+      "ord_over_sync_minus_1": -0.0006146094996724027,
+      "sync_over_ord_minus_1": 0.0006149874768177632,
+      "screen_fail_reasons": [],
+      "screen_warnings": [],
+      "hardened_state": "hardened",
+      "device_sync_mode": "hip_full_device"
+    },
+    {
+      "model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "n_prompt": 0,
+      "n_gen": 128,
+      "avg_ts": 148.341399,
+      "ordinary_samples_ns": [
+        838862314,
+        834130783,
+        835923015,
+        830183071,
+        834418976
+      ],
+      "sync_samples_ns": [
+        837247463,
+        902243349,
+        837492455,
+        840159470,
+        902888377
+      ],
+      "ordinary_median_ns": 834418976,
+      "sync_median_ns": 840159470,
+      "ord_over_sync_minus_1": -0.006832624287386735,
+      "sync_over_ord_minus_1": 0.006879630215888,
+      "screen_fail_reasons": [],
+      "screen_warnings": [],
+      "hardened_state": "hardened",
+      "device_sync_mode": "hip_full_device"
+    }
+  ],
+  "rocm_smi_final": {
+    "clocks": {
+      "card0": {
+        "fclk clock speed:": "(400Mhz)",
+        "fclk clock level:": "0",
+        "mclk clock speed:": "(1600Mhz)",
+        "mclk clock level:": "3",
+        "sclk clock speed:": "(800Mhz)",
+        "sclk clock level:": "1",
+        "socclk clock speed:": "(1090Mhz)",
+        "socclk clock level:": "3"
+      }
+    },
+    "power": {
+      "card0": {
+        "Average Graphics Package Power (W)": "70.0"
+      }
+    },
+    "vram": {
+      "card0": {
+        "VRAM Total Memory (B)": "68702699520",
+        "VRAM Total Used Memory (B)": "13107200"
+      }
+    },
+    "temp": {
+      "card0": {
+        "Temperature (Sensor edge) (C)": "58.0",
+        "Temperature (Sensor junction) (C)": "61.0",
+        "Temperature (Sensor memory) (C)": "63.0",
+        "Temperature (Sensor HBM 0) (C)": "59.0",
+        "Temperature (Sensor HBM 1) (C)": "60.0",
+        "Temperature (Sensor HBM 2) (C)": "59.0",
+        "Temperature (Sensor HBM 3) (C)": "63.0"
+      }
+    },
+    "use": {
+      "card0": {
+        "GPU use (%)": "0",
+        "GFX Activity": "3570917017"
+      }
+    }
+  },
+  "summary": {
+    "n_rows_total": 15,
+    "n_honest_rows": 15,
+    "n_rows_failing_non_twin_checks": 0,
+    "ordinary_over_sync_minus_1": {
+      "min_pct": -1.697529150604482,
+      "median_pct": -0.1025302753662527,
+      "p95_pct": 0.2518563152454067,
+      "max_pct": 0.28692994125334437
+    },
+    "sync_over_ordinary_minus_1": {
+      "min_pct": -0.28610900884235013,
+      "median_pct": 0.10263550783504716,
+      "p95_pct": 1.5335031300491182,
+      "max_pct": 1.7268428107012568
+    },
+    "warning_count_sync_faster_gt20pct": 0,
+    "fail_count_sync_slower_gt20pct": 0,
+    "empirical_false_positive_rate": 0.0,
+    "max_abs_gap_pct": 1.7268428107012568,
+    "rule": "PROMOTE_TO_FAIL iff n_honest>=12 and 0 WARNINGs and max|gap|<10%",
+    "verdict": "PROMOTE_TO_FAIL",
+    "observed_fpr": 0.0
+  },
+  "finished_at": "2026-12-03T22:10:20.464384+00:00"
+}

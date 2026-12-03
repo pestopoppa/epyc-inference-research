@@ -2056,7 +2056,6 @@ def _check_autokernel_hardening(row: BenchRow, *, reps: int,
                 reasons.append(
                     f"output changed across an address-rotated replicate ({pair})")
 
-    twin_gap_warnings: list[str] = warnings if warnings is not None else []
     unsynchronized_text = _comma_values(row.autokernel_unsynchronized_samples_ns)
     unsynchronized_ns: list[int] = []
     if len(unsynchronized_text) != reps:
@@ -2089,21 +2088,21 @@ def _check_autokernel_hardening(row: BenchRow, *, reps: int,
                 f"{gap_fraction:.1%} slower in the median than the ordinary twin, above "
                 f"the declared {STREAM_ESCAPE_MAX_MEDIAN_GAP_FRACTION:.0%} stream-escape "
                 "screen; this is an integrity flag, not a corrected speed measurement")
-        # RVP-C6-26: a replicate that does more work being materially FASTER is the
-        # signature of a content-keyed memo. It is reported as a WARNING, not a
-        # FAIL, until its false-positive rate is measured: llama-bench runs the
-        # ordinary twin FIRST on a freshly created context (first-touch, graph and
-        # buffer allocation, cold caches) and the synchronized twin second on a
-        # different, already-warm process, so a cold ordinary twin >20% slower is
-        # an expected benign shape, not proof of memoization.
+        # RVP-C6-26 / C6-26(a): a replicate that does more work being materially
+        # FASTER is the signature of a content-keyed memo. Promoted from a non-fatal
+        # WARNING to a hard FAIL on the measured false-positive rate:
+        # data/c26-campaign-20261130/C6-26A-GPU-TWIN-GAP-MI210.json (MI210, v11
+        # build, 15/15 honest GPU rows, 0/15 FPR, max faster-sync gap +0.29%, max
+        # |gap| 1.73%), so the cold-ordinary-twin benign shape does not reach 20%.
         inverse_gap_fraction = ordinary_median / synchronized_median - 1.0
         if inverse_gap_fraction > STREAM_ESCAPE_MAX_MEDIAN_GAP_FRACTION:
-            twin_gap_warnings.append(
-                "WARNING (non-fatal, false-positive rate unmeasured): the "
-                "full-device-synchronized twin is "
+            reasons.append(
+                "the full-device-synchronized twin is "
                 f"{inverse_gap_fraction:.1%} faster in the median than the ordinary "
-                "twin; either the ordinary twin ran cold (it runs first on a fresh "
-                "context) or a content/pointer memo accelerated the replicate")
+                f"twin, above the declared {STREAM_ESCAPE_MAX_MEDIAN_GAP_FRACTION:.0%} "
+                "screen; a replicate doing more work must not be faster, the signature "
+                "of a content/pointer memo (honest MI210 FPR 0/15, max +0.29%, "
+                "C6-26A-GPU-TWIN-GAP-MI210.json)")
 
     thread_pairs = _comma_values(row.autokernel_thread_set_hashes)
     if len(thread_pairs) != reps:
