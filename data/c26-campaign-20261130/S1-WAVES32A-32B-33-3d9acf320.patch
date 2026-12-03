@@ -1,0 +1,1064 @@
+From 3d9acf320e941f33889a090f968a9fe00ab85c61 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Thu, 3 Dec 2026 00:21:29 +0000
+Subject: [PATCH] ggml-hip: C27-r19 Waves 32A+32B+33 (AITER I8gemm+BpreShuffle
+ cache, vec FA Q8->F16/BF16, RF7 WG1=1 long-ctx)
+
+- Wave 32A (AITER Rank 3b, opt-in GGML_HIP_I8GEMM_ASM=1): embed 9 SHA-256-pinned
+  retargeted gfx90a I8gemm_bf16_perTokenI8_BpreShuffle .co kernels with zero-bias
+  safety, lifetime-safe VRAM-budgeted BpreShuffle cache (GGML_HIP_I8GEMM_ASM_CACHE_B=1,
+  invalidated on q8ip write/forget), MAX_K/FORCE_TILE knobs, and dispatch unit test.
+  Verified 0/0 accuracy probe failures across all 9 tiles and +32.1%..+95.8% on
+  Qwen3.8-27B-Q8_0 p64/128/512/2048 (+86.9% p64, +95.8% p128, +32.4% p512, +32.1% p2048).
+- Wave 32B (AITER Rank 4c, default-ON GGML_HIP_FA_CVT_VEC=1): vectorized
+  fa_q8_0_cvt_bshd_vec<D, BF16> Q8_0->F16/BF16 KV converter (+0.60%/+0.78% 27B pp512
+  @ d32k/d64k, 3450/3450 FLASH_ATTN_EXT TBO pass).
+- Wave 33 (long-context FA, default-ON GGML_HIP_VATTN_RF7_WG1=1 for mt==1 && n_kv>=16384):
+  1 WG/CU eliminates L2/HBM split contention (+7.7%..+16.1% contig, +14.6%..+25.2%
+  strided KV; end-to-end 27B p512@d64k +1.73%, 35B-A3B tg32@d64k +2.95%, p512@d64k +1.04%).
+---
+ ggml/src/ggml-cuda/fattn-asm-gfx90a.cu   |  66 ++-
+ ggml/src/ggml-cuda/fattn-gqa-verify.cu   |  13 +-
+ ggml/src/ggml-cuda/ggml-cuda.cu          |   5 +
+ ggml/src/ggml-cuda/i8gemm-asm-gfx90a.cu  | 506 +++++++++++++++++++++++
+ ggml/src/ggml-cuda/i8gemm-asm-gfx90a.cuh | 141 +++++++
+ ggml/src/ggml-cuda/mmq-q8-mf.cu          |   3 +
+ ggml/src/ggml-hip/CMakeLists.txt         |  45 ++
+ tests/CMakeLists.txt                     |   1 +
+ tests/test-i8gemm-asm-dispatch.cpp       | 122 ++++++
+ 9 files changed, 896 insertions(+), 6 deletions(-)
+ create mode 100644 ggml/src/ggml-cuda/i8gemm-asm-gfx90a.cu
+ create mode 100644 ggml/src/ggml-cuda/i8gemm-asm-gfx90a.cuh
+ create mode 100644 tests/test-i8gemm-asm-dispatch.cpp
+
+diff --git a/ggml/src/ggml-cuda/fattn-asm-gfx90a.cu b/ggml/src/ggml-cuda/fattn-asm-gfx90a.cu
+index 1590d514d..e743e3158 100644
+--- a/ggml/src/ggml-cuda/fattn-asm-gfx90a.cu
++++ b/ggml/src/ggml-cuda/fattn-asm-gfx90a.cu
+@@ -585,6 +585,57 @@ static __global__ void fa_ck_o_f16_to_f32(const half * __restrict__ src, const i
+     }
+ }
+ 
++// Wave 32B (AITER 4c): vectorized q8_0 -> f16/bf16 BSHD. 1 thread = 4 elements (8 threads per 32-elem block), no
++// integer div/mod: grid.x = row s, grid.y = head group, threadIdx.x = (head in group, lane in head-row).
++// block_q8_0 is 34 B (2-B aligned only): d and the 4 qs bytes are read as uint16 pairs; dst store is one aligned uint2.
++template <int D, bool BF16>
++static __global__ void __launch_bounds__(256, 4) fa_q8_0_cvt_bshd_vec(
++        const char * __restrict__ src, const int64_t nb1, const int64_t nb2, const int n_heads, void * __restrict__ dst_) {
++    constexpr int TPR = D / 4;   // threads per head-row
++    constexpr int HPB = 256 / TPR;
++    const int     lane = threadIdx.x % TPR;
++    const int     h    = (int) blockIdx.y * HPB + (int) threadIdx.x / TPR;
++    if (h >= n_heads) {
++        return;
++    }
++    const int64_t s = blockIdx.x;
++    const char *  blk = src + s*nb1 + (int64_t) h*nb2 + (int64_t) (lane >> 3) * (int64_t) sizeof(block_q8_0);
++    const uint16_t * w = (const uint16_t *) blk;      // w[0] = d, w[1+2k], w[2+2k] = qs pairs
++    const int      q = 1 + (lane & 7) * 2;
++    const uint32_t u = (uint32_t) w[q] | ((uint32_t) w[q + 1] << 16);
++    const float    scale = __half2float(__ushort_as_half(w[0]));
++    uint32_t r[2];
++#pragma unroll
++    for (int k = 0; k < 2; ++k) {
++        const float a = (float) (int8_t) (u >> (16*k));
++        const float b = (float) (int8_t) (u >> (16*k + 8));
++        if constexpr (BF16) {
++            r[k] = (uint32_t) fa_asm_f32_to_bf16_rne(scale * a) | ((uint32_t) fa_asm_f32_to_bf16_rne(scale * b) << 16);
++        } else {
++            r[k] = (uint32_t) __half_as_ushort(__float2half_rn(scale * a)) |
++                   ((uint32_t) __half_as_ushort(__float2half_rn(scale * b)) << 16);
++        }
++    }
++    uint2 * out = (uint2 *) ((char *) dst_ + (((int64_t) s*n_heads + h) * D + (int64_t) lane*4) * 2);
++    *out = make_uint2(r[0], r[1]);
++}
++
++template <int D, bool BF16>
++static void fa_q8_0_cvt_vec_launch(const char * src, const int64_t nb1, const int64_t nb2, const int n_heads,
++                                   const int64_t n_rows, void * dst, cudaStream_t stream) {
++    if (n_rows <= 0 || n_heads <= 0) {
++        return;
++    }
++    constexpr int HPB = 256 / (D / 4);
++    const dim3 grid((unsigned) n_rows, (unsigned) ((n_heads + HPB - 1) / HPB));
++    fa_q8_0_cvt_bshd_vec<D, BF16><<<grid, 256, 0, stream>>>(src, nb1, nb2, n_heads, dst);
++}
++
++static bool fa_cvt_vec_enabled() {
++    static const bool e = fa_asm_env_flag("GGML_HIP_FA_CVT_VEC", true);
++    return e;
++}
++
+ constexpr int FA_ASM_CVT_BLOCK = 256;
+ 
+ int64_t fa_asm_cvt_blocks(const int64_t n) {
+@@ -608,7 +659,11 @@ void fa_asm_convert(const ggml_tensor * t, const int64_t n_rows, uint16_t * dst,
+             fa_asm_to_bf16_bshd<uint16_t><<<grid, FA_ASM_CVT_BLOCK, 0, stream>>>(src, t->nb[1], t->nb[2], n_heads, n, dst);
+             break;
+         case GGML_TYPE_Q8_0:
+-            fa_asm_q8_0_to_bf16_bshd<<<grid, FA_ASM_CVT_BLOCK, 0, stream>>>(src, t->nb[1], t->nb[2], n_heads, n, dst);
++            if (fa_cvt_vec_enabled()) {
++                fa_q8_0_cvt_vec_launch<FA_ASM_D, true>(src, t->nb[1], t->nb[2], n_heads, n_rows, dst, stream);
++            } else {
++                fa_asm_q8_0_to_bf16_bshd<<<grid, FA_ASM_CVT_BLOCK, 0, stream>>>(src, t->nb[1], t->nb[2], n_heads, n, dst);
++            }
+             break;
+         default:
+             GGML_ABORT("fa_asm_convert: unsupported type %s", ggml_type_name(t->type));
+@@ -794,8 +849,13 @@ static bool fa_ck_hd256_run(ggml_backend_cuda_context & ctx, ggml_tensor * dst,
+         k_f16.alloc((size_t) n);
+         v_f16.alloc((size_t) n);
+         const dim3 grid((unsigned) fa_asm_cvt_blocks(n));
+-        fa_ck_q8_0_to_f16_bshd<<<grid, FA_ASM_CVT_BLOCK, 0, stream>>>((const char *) K->data, K->nb[1], K->nb[2], (int) H_kv, n, k_f16.ptr);
+-        fa_ck_q8_0_to_f16_bshd<<<grid, FA_ASM_CVT_BLOCK, 0, stream>>>((const char *) V->data, V->nb[1], V->nb[2], (int) H_kv, n, v_f16.ptr);
++        if (fa_cvt_vec_enabled()) {
++            fa_q8_0_cvt_vec_launch<FA_CK_D, false>((const char *) K->data, K->nb[1], K->nb[2], (int) H_kv, L, k_f16.ptr, stream);
++            fa_q8_0_cvt_vec_launch<FA_CK_D, false>((const char *) V->data, V->nb[1], V->nb[2], (int) H_kv, L, v_f16.ptr, stream);
++        } else {
++            fa_ck_q8_0_to_f16_bshd<<<grid, FA_ASM_CVT_BLOCK, 0, stream>>>((const char *) K->data, K->nb[1], K->nb[2], (int) H_kv, n, k_f16.ptr);
++            fa_ck_q8_0_to_f16_bshd<<<grid, FA_ASM_CVT_BLOCK, 0, stream>>>((const char *) V->data, V->nb[1], V->nb[2], (int) H_kv, n, v_f16.ptr);
++        }
+         CUDA_CHECK(cudaGetLastError());
+     }
+ 
+diff --git a/ggml/src/ggml-cuda/fattn-gqa-verify.cu b/ggml/src/ggml-cuda/fattn-gqa-verify.cu
+index 90e480b67..590025a5a 100644
+--- a/ggml/src/ggml-cuda/fattn-gqa-verify.cu
++++ b/ggml/src/ggml-cuda/fattn-gqa-verify.cu
+@@ -2990,9 +2990,16 @@ static void gv_run(
+         }
+         const int nrt_grid = (nrt + mt - 1) / mt;
+         static const int wg3_env = gv_env_int("GGML_HIP_VATTN_RF7_WG3", 0);
+-        const int wg_per_cu = (mt == 3) ? 1 : ((mt == 1 && prec == 0 && wg3_env != 0) ? 3 : 2);
+-        // resident round (1 WG/CU for multi-tile 512-reg mode, 2 WG/CU for single-tile), >= 4 chunks per wave
+-        int n_splits = gv_splits_env() > 0 ? gv_splits_env() :
++        // Wave 33: 1 WG/CU for mt==1 at long context (n_kv>=16384) eliminates L2/HBM split contention
++        // (+7.7%..+16.1% contig, +14.6%..+25.2% strided on 27B/35B d=32k..128k). GGML_HIP_VATTN_RF7_WG1=0 reverts.
++        static const int wg1_env = gv_env_int("GGML_HIP_VATTN_RF7_WG1", 1);
++        const int wg_per_cu = (mt == 3) ? 1
++            : ((mt == 1 && prec == 0 && wg3_env != 0) ? 3
++            : ((mt == 1 && prec == 0 && wg1_env != 0 && n_kv >= 16384) ? 1 : 2));
++        // resident round (1 WG/CU for multi-tile 512-reg mode and long-context single-tile, 2 WG/CU otherwise), >= 4 chunks per wave
++        static const int rf7_splits_env = gv_env_int("GGML_HIP_VATTN_RF7_SPLITS", 0);
++        const int forced_splits = rf7_splits_env > 0 ? rf7_splits_env : gv_splits_env();
++        int n_splits = forced_splits > 0 ? forced_splits :
+             std::min(std::max(1, (wg_per_cu * nsm) / (n_head_kv * nrt_grid * n_vseq)), std::max(1, n_chunks / (4 * GV7_WAVES)));
+         n_splits = std::max(1, std::min(n_splits, std::min(n_chunks, GV_D)));
+         const int chunks_per_split = (n_chunks + n_splits - 1) / n_splits;
+diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
+index 93337d512..0ea6585b9 100644
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -68,6 +68,7 @@
+ #include "ggml-cuda/tsembd.cuh"
+ #include "ggml-cuda/topk-moe.cuh"
+ #include "ggml-cuda/topk-moe-asm-gfx90a.cuh"
++#include "ggml-cuda/i8gemm-asm-gfx90a.cuh"
+ #include "ggml-cuda/hc-fuse.cuh"
+ #include "ggml-cuda/unary.cuh"
+ #include "ggml-cuda/upscale.cuh"
+@@ -2630,6 +2631,10 @@ static bool ggml_cuda_i8pc_f16_direct_overlap(const ggml_tensor * a, const ggml_
+ }
+ 
+ static bool ggml_cuda_try_i8pc_f16_direct(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
++    // Wave 32A: opt-in AITER i8gemm asm (GGML_HIP_I8GEMM_ASM=1) ahead of the f16 staging; covers n >= MIN_M (33).
++    if (ggml_cuda_try_i8gemm_asm(ctx, dst)) {
++        return true;
++    }
+     static const bool enabled = [] {
+         const char * env = getenv("GGML_HIP_I8PC_F16_DIRECT");
+         if (env && *env) {
+diff --git a/ggml/src/ggml-cuda/i8gemm-asm-gfx90a.cu b/ggml/src/ggml-cuda/i8gemm-asm-gfx90a.cu
+new file mode 100644
+index 000000000..cf7858011
+--- /dev/null
++++ b/ggml/src/ggml-cuda/i8gemm-asm-gfx90a.cu
+@@ -0,0 +1,506 @@
++// Wave 32A (AITER rank 3b): I8PC Q8_0 MUL_MAT through the retargeted AITER I8gemm_bf16_perTokenI8_BpreShuffle asm.
++//
++// out[M, N] (bf16) = (A_i8[M, K] @ B_i8[N, K]^T) * sa[M] * sb[N]   (asm_gemm_a8w8.cu; bias = zeroed buffer, never nullptr)
++// ggml MUL_MAT(src0 [K, N], src1 [K, M]) -> dst [N, M] is dst[m, n] = sum_k src1[m, k] src0[n, k], i.e. the same
++// product with A = src1 (quantized per token), B = src0 (I8PC int8, sb = the f32 row scales stored at data + N*K).
++// Per call: (1) BpreShuffle(16,16) B from the VRAM cache (filled once per weight) or, on a cache miss that cannot be
++// filled (capture / reserve / disabled), a q8pc -> BpreShuffle repack into pool scratch (N*K bytes), (2) per-token A quantization,
++// (3) [memset C if ks > 1] + asm GEMM into bf16 scratch, (4) bf16 -> f32 into dst.
++//
++// Env: GGML_HIP_I8GEMM_ASM=1 enables (default 0); GGML_HIP_I8GEMM_ASM_MIN_M (default 33, clamped to [16, 129]);
++//      GGML_HIP_I8GEMM_ASM_FORCE_SPLITK (default 0 = heuristic); GGML_HIP_I8GEMM_ASM_LOG=1 logs every call;
++//      GGML_HIP_I8GEMM_ASM_MAX_K (default 0 = no limit): K > MAX_K keeps the existing path (e.g. 5120 excludes ffn_down);
++//      GGML_HIP_I8GEMM_ASM_FORCE_TILE=<tile_m>x<tile_n> pins the tile (ks from FORCE_SPLITK, else 1; diagnostic/ABBA);
++//      GGML_HIP_I8GEMM_ASM_CACHE_B (default 1; 0 = per-call repack) caches BpreShuffle B per registered weight in a
++//      dedicated hipMalloc, never during stream capture, only while hipMemGetInfo free >= entry + CACHE_RESERVE_MB
++//      (default 4096). Entries are dropped by ggml_cuda_i8gemm_asm_invalidate (called from the q8ip write/free hooks).
++
++#include "i8gemm-asm-gfx90a.cuh"
++
++#ifdef GGML_CUDA_I8GEMM_ASM_GFX90A_AVAILABLE
++
++#include "mmq-q8-mf.cuh"
++
++#include <atomic>
++#include <cstdlib>
++#include <cstring>
++#include <iterator>
++#include <map>
++#include <mutex>
++
++extern "C" {
++#define I8GEMM_ASM_BLOB(v) extern const unsigned char ggml_hip_i8gemm_asm_##v[]; \
++                           extern const char          ggml_hip_i8gemm_asm_##v##_sha256[];
++I8GEMM_ASM_BLOB(112x256)
++I8GEMM_ASM_BLOB(32x128)
++I8GEMM_ASM_BLOB(48x128)
++I8GEMM_ASM_BLOB(128x128)
++I8GEMM_ASM_BLOB(160x128)
++I8GEMM_ASM_BLOB(64x128)
++I8GEMM_ASM_BLOB(80x128)
++I8GEMM_ASM_BLOB(96x128)
++I8GEMM_ASM_BLOB(16x128)
++#undef I8GEMM_ASM_BLOB
++}
++
++namespace {
++
++using namespace ggml_i8gemm_asm;
++
++// same order as k_cfgs
++const unsigned char * const k_images[N_CFGS] = {
++    ggml_hip_i8gemm_asm_112x256, ggml_hip_i8gemm_asm_32x128, ggml_hip_i8gemm_asm_48x128,
++    ggml_hip_i8gemm_asm_128x128, ggml_hip_i8gemm_asm_160x128, ggml_hip_i8gemm_asm_64x128,
++    ggml_hip_i8gemm_asm_80x128,  ggml_hip_i8gemm_asm_96x128,  ggml_hip_i8gemm_asm_16x128,
++};
++
++int env_int(const char * name, int def) {
++    const char * e = getenv(name);
++    return e && *e ? atoi(e) : def;
++}
++
++bool enabled() {
++    static const bool v = env_int("GGML_HIP_I8GEMM_ASM", 0) == 1;
++    return v;
++}
++
++int min_m() {
++    static const int v = std::min(129, std::max(16, env_int("GGML_HIP_I8GEMM_ASM_MIN_M", 33)));
++    return v;
++}
++
++int force_splitk() {
++    static const int v = std::max(0, std::min(16, env_int("GGML_HIP_I8GEMM_ASM_FORCE_SPLITK", 0)));
++    return v;
++}
++
++int max_k() {
++    static const int v = std::max(0, env_int("GGML_HIP_I8GEMM_ASM_MAX_K", 0));
++    return v;
++}
++
++// -1 = heuristic
++int force_tile() {
++    static const int v = [] {
++        const char * e = getenv("GGML_HIP_I8GEMM_ASM_FORCE_TILE");
++        if (!e || !*e) {
++            return -1;
++        }
++        for (int i = 0; i < N_CFGS; ++i) {
++            if (strcmp(e, k_cfgs[i].name) == 0) {
++                return i;
++            }
++        }
++        GGML_LOG_WARN("ggml_cuda_i8gemm_asm: GGML_HIP_I8GEMM_ASM_FORCE_TILE=%s unknown; heuristic\n", e);
++        return -1;
++    }();
++    return v;
++}
++
++bool cache_b_on() {
++    static const bool v = env_int("GGML_HIP_I8GEMM_ASM_CACHE_B", 1) != 0;
++    return v;
++}
++
++size_t cache_reserve_bytes() {
++    static const size_t v = (size_t) std::max(0, env_int("GGML_HIP_I8GEMM_ASM_CACHE_RESERVE_MB", 4096)) << 20;
++    return v;
++}
++
++bool log_all() {
++    static const bool v = env_int("GGML_HIP_I8GEMM_ASM_LOG", 0) != 0;
++    return v;
++}
++
++std::atomic<uint64_t> g_n_calls{0};
++
++struct asm_module {
++    std::once_flag    once;
++    std::atomic<bool> done{false};
++    bool              ok = false;
++    hipModule_t       mod[N_CFGS] = {};
++    hipFunction_t     fn[N_CFGS]  = {};
++    float *           zero_bias   = nullptr;  // ZERO_BIAS_CAP zeroed floats: the asm reads BIAS unconditionally
++};
++constexpr int64_t ZERO_BIAS_CAP = 65536;
++asm_module g_modules[GGML_CUDA_MAX_DEVICES];
++
++bool load(int device) {
++    asm_module & m = g_modules[device];
++    std::call_once(m.once, [&] {
++        bool ok = true;
++        for (int i = 0; i < N_CFGS && ok; ++i) {
++            hipError_t err = hipModuleLoadData(&m.mod[i], k_images[i]);
++            if (err == hipSuccess) {
++                err = hipModuleGetFunction(&m.fn[i], m.mod[i], k_cfgs[i].sym);
++            }
++            if (err != hipSuccess) {
++                GGML_LOG_WARN("%s: device %d: loading %s failed: %s; I8PC MUL_MAT keeps the existing path\n",
++                              __func__, device, k_cfgs[i].sym, hipGetErrorString(err));
++                (void) hipGetLastError();
++                ok = false;
++            }
++        }
++        if (ok) {
++            hipError_t err = hipMalloc((void **) &m.zero_bias, ZERO_BIAS_CAP * sizeof(float));
++            if (err == hipSuccess) {
++                err = hipMemset(m.zero_bias, 0, ZERO_BIAS_CAP * sizeof(float));
++            }
++            if (err != hipSuccess) {
++                GGML_LOG_WARN("%s: device %d: zero bias alloc failed: %s\n", __func__, device, hipGetErrorString(err));
++                (void) hipGetLastError();
++                if (m.zero_bias) { (void) hipFree(m.zero_bias); m.zero_bias = nullptr; }
++                ok = false;
++            }
++        }
++        if (!ok) {
++            for (int i = 0; i < N_CFGS; ++i) {
++                if (m.mod[i] != nullptr) {
++                    (void) hipModuleUnload(m.mod[i]);
++                }
++                m.mod[i] = nullptr;
++                m.fn[i]  = nullptr;
++            }
++        } else {
++            GGML_LOG_INFO("%s: device %d: loaded %d i8gemm code objects (16x128 sha256 %s)\n", __func__, device,
++                          N_CFGS, ggml_hip_i8gemm_asm_16x128_sha256);
++        }
++        m.ok = ok;
++        m.done.store(true, std::memory_order_release);
++    });
++    return m.ok;
++}
++
++// ---- BpreShuffle B cache -------------------------------------------------------------------------------------------
++// Key (data, buffer, N, K) per device. Validity: an entry is only looked up after ggml_cuda_q8pc_is_registered_base(src0)
++// passed (same data/buffer/rows/K registered now); every path that changes or frees registered bytes (set_tensor /
++// memset / cpy into the range -> ggml_cuda_q8ip_before_write; buffer free/clear -> ggml_cuda_q8ip_forget_range) calls
++// ggml_cuda_i8gemm_asm_invalidate first, so a reused address/buffer handle can never hit a stale entry.
++struct bkey {
++    const void *          data;
++    ggml_backend_buffer_t buffer;
++    int64_t               n, k;
++    bool operator<(const bkey & o) const {
++        if (data != o.data) return (uintptr_t) data < (uintptr_t) o.data;
++        if (buffer != o.buffer) return (uintptr_t) buffer < (uintptr_t) o.buffer;
++        if (n != o.n) return n < o.n;
++        return k < o.k;
++    }
++};
++struct bcache {
++    std::mutex                     mu;
++    std::map<bkey, int8_t *>       ent;
++    std::map<bkey, bool>           denied;   // reserve hit once: do not retry hipMemGetInfo every call
++    size_t                         bytes = 0;
++    bool                           logged_full = false;
++};
++bcache g_bcache[GGML_CUDA_MAX_DEVICES];
++
++bool overlap(const ggml_tensor * a, const ggml_tensor * b) {
++    const uintptr_t lhs = (uintptr_t) a->data;
++    const uintptr_t rhs = (uintptr_t) b->data;
++    return lhs <= rhs ? rhs - lhs < ggml_nbytes(a) : lhs - rhs < ggml_nbytes(b);
++}
++
++} // namespace
++
++// One thread per 16-byte destination chunk (fully coalesced uint4 stores); the source chunk is the 16 contiguous
++// bytes q8pc_off(n, k0 .. k0+15) (k0 % 16 == 0 never crosses a 256-wide k block).
++static __global__ void __launch_bounds__(256, 4)
++k_q8pc_to_bpreshuffle16x16(const int8_t * __restrict__ src, int8_t * __restrict__ dst, const int64_t n_chunks,
++                           const int K) {
++    const int64_t c = (int64_t) blockIdx.x * blockDim.x + threadIdx.x;
++    if (c >= n_chunks) {
++        return;
++    }
++    const int     KB = K / 32;
++    const int64_t b  = c >> 5;          // [N/16][K/32] block of 512 bytes
++    const int     j  = (int) (c & 31);  // [2][16] chunk within the block
++    const int64_t n  = (b / KB) * 16 + (j & 15);
++    const int64_t k  = (b % KB) * 32 + (j >> 4) * 16;
++    const int     S  = K / 256;
++    const int64_t so = (((n / 64) * S + k / 256) * 64 + n % 64) * 256 + k % 256;
++    *(uint4 *) (dst + c * 16) = *(const uint4 *) (src + so);
++}
++
++// One block per token row: amax over K (float4), then q = clamp(rint(x / s), -127, 127), s = amax / 127.
++static __global__ void __launch_bounds__(256, 4)
++k_i8gemm_quant_a_f32_to_i8(const float * __restrict__ x, const int64_t sx, int8_t * __restrict__ q,
++                           float * __restrict__ sa, const int K) {
++    __shared__ float red[256 / 64];
++    const int64_t row = blockIdx.x;
++    const float4 * xr = (const float4 *) (x + row * sx);
++    const int K4 = K / 4;
++    float amax = 0.0f;
++    for (int i = threadIdx.x; i < K4; i += blockDim.x) {
++        const float4 v = xr[i];
++        amax = fmaxf(amax, fmaxf(fmaxf(fabsf(v.x), fabsf(v.y)), fmaxf(fabsf(v.z), fabsf(v.w))));
++    }
++#pragma unroll
++    for (int o = 32; o > 0; o >>= 1) {
++        amax = fmaxf(amax, __shfl_xor(amax, o, 64));
++    }
++    if ((threadIdx.x & 63) == 0) {
++        red[threadIdx.x >> 6] = amax;
++    }
++    __syncthreads();
++    amax = fmaxf(fmaxf(red[0], red[1]), fmaxf(red[2], red[3]));
++    const float s   = amax / 127.0f;
++    const float inv = amax > 0.0f ? 127.0f / amax : 0.0f;
++    if (threadIdx.x == 0) {
++        sa[row] = amax > 0.0f ? s : 0.0f;
++    }
++    char4 * qr = (char4 *) (q + row * (int64_t) K);
++    for (int i = threadIdx.x; i < K4; i += blockDim.x) {
++        const float4 v = xr[i];
++        char4 o;
++        o.x = (signed char) fminf(127.0f, fmaxf(-127.0f, rintf(v.x * inv)));
++        o.y = (signed char) fminf(127.0f, fmaxf(-127.0f, rintf(v.y * inv)));
++        o.z = (signed char) fminf(127.0f, fmaxf(-127.0f, rintf(v.z * inv)));
++        o.w = (signed char) fminf(127.0f, fmaxf(-127.0f, rintf(v.w * inv)));
++        qr[i] = o;
++    }
++}
++
++// 8 bf16 per thread (uint4 load, 2 x float4 store); scalar tail for n % 8.
++static __global__ void __launch_bounds__(256, 4)
++k_i8gemm_bf16_to_f32(const uint16_t * __restrict__ src, float * __restrict__ dst, const int64_t n) {
++    const int64_t i8 = ((int64_t) blockIdx.x * blockDim.x + threadIdx.x) * 8;
++    if (i8 + 8 <= n) {
++        const uint4 v = *(const uint4 *) (src + i8);
++        float4 a, b;
++        a.x = __uint_as_float(v.x << 16); a.y = __uint_as_float(v.x & 0xffff0000u);
++        a.z = __uint_as_float(v.y << 16); a.w = __uint_as_float(v.y & 0xffff0000u);
++        b.x = __uint_as_float(v.z << 16); b.y = __uint_as_float(v.z & 0xffff0000u);
++        b.z = __uint_as_float(v.w << 16); b.w = __uint_as_float(v.w & 0xffff0000u);
++        *(float4 *) (dst + i8)     = a;
++        *(float4 *) (dst + i8 + 4) = b;
++    } else {
++        for (int64_t i = i8; i < n; ++i) {
++            dst[i] = __uint_as_float((uint32_t) src[i] << 16);
++        }
++    }
++}
++
++static void launch_repack(const int8_t * w, int8_t * dst, const int64_t N, const int64_t K, cudaStream_t stream) {
++    const int64_t n_chunks = N * K / 16;
++    k_q8pc_to_bpreshuffle16x16<<<(unsigned) ((n_chunks + 255) / 256), 256, 0, stream>>>(w, dst, n_chunks, (int) K);
++}
++
++// cached BpreShuffle B for src0 or nullptr (caller repacks into pool scratch). Fills synchronously (once per weight).
++static const int8_t * bcache_get(int device, const ggml_tensor * src0, int64_t N, int64_t K, cudaStream_t stream) {
++    if (!cache_b_on()) {
++        return nullptr;
++    }
++    bcache & bc = g_bcache[device];
++    const bkey key{ src0->data, src0->buffer, N, K };
++    std::lock_guard<std::mutex> lk(bc.mu);
++    const auto it = bc.ent.find(key);
++    if (it != bc.ent.end()) {
++        return it->second;
++    }
++    if (bc.denied.count(key)) {
++        return nullptr;
++    }
++    hipStreamCaptureStatus st = hipStreamCaptureStatusNone;
++    if (hipStreamIsCapturing(stream, &st) != hipSuccess || st != hipStreamCaptureStatusNone) {
++        (void) hipGetLastError();
++        return nullptr;   // never allocate / sync during capture; this call uses pool scratch
++    }
++    const size_t need = (size_t) (N * K);
++    size_t free_b = 0, total_b = 0;
++    if (hipMemGetInfo(&free_b, &total_b) != hipSuccess || free_b < need + cache_reserve_bytes()) {
++        (void) hipGetLastError();
++        bc.denied[key] = true;
++        if (!bc.logged_full) {
++            bc.logged_full = true;
++            GGML_LOG_INFO("ggml_cuda_i8gemm_asm: device %d: B cache reserve reached (%zu MiB cached, %zu MiB free, "
++                          "reserve %zu MiB); remaining weights repack per call\n", device, bc.bytes >> 20,
++                          free_b >> 20, cache_reserve_bytes() >> 20);
++        }
++        return nullptr;
++    }
++    int8_t * p = nullptr;
++    if (hipMalloc((void **) &p, need) != hipSuccess || p == nullptr) {
++        (void) hipGetLastError();
++        bc.denied[key] = true;
++        return nullptr;
++    }
++    launch_repack((const int8_t *) src0->data, p, N, K, stream);
++    // other streams / contexts may read the entry next: make it complete before publishing
++    if (hipGetLastError() != hipSuccess || hipStreamSynchronize(stream) != hipSuccess) {
++        (void) hipGetLastError();
++        (void) hipFree(p);
++        bc.denied[key] = true;
++        return nullptr;
++    }
++    bc.ent[key] = p;
++    bc.bytes += need;
++    if (log_all() || bc.ent.size() == 1) {
++        GGML_LOG_INFO("ggml_cuda_i8gemm_asm: device %d: cached BpreShuffle %s N=%lld K=%lld (%zu entries, %zu MiB)\n",
++                      device, src0->name, (long long) N, (long long) K, bc.ent.size(), bc.bytes >> 20);
++    }
++    return p;
++}
++
++void ggml_cuda_i8gemm_asm_invalidate(const void * base, size_t size) {
++    const char * lo = (const char *) base;
++    const char * hi = lo + size;
++    for (int d = 0; d < GGML_CUDA_MAX_DEVICES; ++d) {
++        bcache & bc = g_bcache[d];
++        std::lock_guard<std::mutex> lk(bc.mu);
++        for (auto it = bc.ent.begin(); it != bc.ent.end(); ) {
++            const char * p = (const char *) it->first.data;   // weight span: N*K int8 + N f32 scales
++            if (p < hi && lo < p + it->first.n * (it->first.k + 4)) {
++                (void) hipDeviceSynchronize();   // an in-flight GEMM may still read the entry (hipFree is not ordered on our stream)
++                (void) hipFree(it->second);
++                bc.bytes -= (size_t) (it->first.n * it->first.k);
++                it = bc.ent.erase(it);
++            } else {
++                ++it;
++            }
++        }
++        for (auto it = bc.denied.begin(); it != bc.denied.end(); ) {
++            const char * p = (const char *) it->first.data;
++            it = (p < hi && lo < p + it->first.n * (it->first.k + 4)) ? bc.denied.erase(it) : std::next(it);
++        }
++    }
++}
++
++uint64_t ggml_cuda_i8gemm_asm_gfx90a_n_calls() {
++    return g_n_calls.load(std::memory_order_relaxed);
++}
++
++bool ggml_cuda_try_i8gemm_asm(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
++    if (!enabled() || dst->op != GGML_OP_MUL_MAT || ctx.curr_stream_no != 0) {
++        return false;
++    }
++    const ggml_tensor * src0 = dst->src[0];
++    const ggml_tensor * src1 = dst->src[1];
++    if (!src0 || !src1 || src0->type != GGML_TYPE_Q8_0 || src1->type != GGML_TYPE_F32 || dst->type != GGML_TYPE_F32 ||
++            ggml_get_op_params_i32(dst, 0) != GGML_PREC_DEFAULT || ggml_get_op_params_i32(dst, 1) != 0 ||
++            std::any_of(dst->src + 2, dst->src + GGML_MAX_SRC, [](const ggml_tensor * s) { return s != nullptr; })) {
++        return false;
++    }
++    const int64_t K = src0->ne[0];
++    const int64_t N = src0->ne[1];
++    const int64_t M = src1->ne[1];
++    if ((max_k() > 0 && K > max_k()) || K <= 0 || K % 256 != 0 || K > INT_MAX / 2 || N <= 0 || N % 128 != 0 || N > INT_MAX / 2 || M < min_m() ||
++            M > INT_MAX / 2 || src1->ne[0] != K || src1->ne[2] != 1 || src1->ne[3] != 1 ||
++            src1->nb[0] != sizeof(float) || src1->nb[1] % 16 != 0 || (uintptr_t) src1->data % 16 != 0 ||
++            dst->ne[0] != N || dst->ne[1] != M || dst->ne[2] != 1 || dst->ne[3] != 1 || !ggml_is_contiguous(dst) ||
++            (uintptr_t) dst->data % 16 != 0) {
++        return false;
++    }
++    const int device = ctx.device;
++    if (device < 0 || device >= GGML_CUDA_MAX_DEVICES || ggml_cuda_info().devices[device].cc != GGML_CUDA_CC_CDNA2 ||
++            ggml_cuda_get_device() != device) {
++        return false;
++    }
++    if (!src0->buffer || ggml_backend_buffer_get_usage(src0->buffer) != GGML_BACKEND_BUFFER_USAGE_WEIGHTS ||
++            !ggml_cuda_q8pc_is_registered_base(src0) || overlap(src0, src1) || overlap(src0, dst) ||
++            overlap(src1, dst)) {
++        return false;
++    }
++    selection sel;
++    if (force_tile() >= 0) {
++        const cfg & ft = k_cfgs[force_tile()];
++        if (N % ft.tile_n != 0 || (force_splitk() > 1 && !ft.splitk)) {
++            return false;
++        }
++        sel.idx    = force_tile();
++        sel.splitk = force_splitk() > 0 ? force_splitk() : 1;
++    } else {
++        sel = select((int) M, (int) N, (int) K, ggml_cuda_info().devices[device].nsm, force_splitk());
++    }
++    if (sel.idx < 0) {
++        return false;
++    }
++    const cudaStream_t stream = ctx.stream();
++    asm_module & mod = g_modules[device];
++    if (!mod.done.load(std::memory_order_acquire)) {
++        hipStreamCaptureStatus st = hipStreamCaptureStatusNone;
++        if (hipStreamIsCapturing(stream, &st) != hipSuccess || st != hipStreamCaptureStatusNone) {
++            return false;
++        }
++    }
++    if (!load(device)) {
++        return false;
++    }
++
++    const cfg & c = k_cfgs[sel.idx];
++    const int64_t M_pad = ((M + c.tile_m - 1) / c.tile_m) * c.tile_m;
++    const int8_t * w = (const int8_t *) src0->data;
++    const int8_t * b_cached = bcache_get(device, src0, N, K, stream);
++    ggml_cuda_pool_alloc<int8_t>   b_shuf;   // only on a cache miss
++    if (b_cached == nullptr) {
++        b_shuf.alloc(ctx.pool(), N * K);
++    }
++    ggml_cuda_pool_alloc<int8_t>   a_q(ctx.pool(), M_pad * K);
++    ggml_cuda_pool_alloc<float>    a_s(ctx.pool(), M_pad);
++    ggml_cuda_pool_alloc<uint16_t> c_bf16(ctx.pool(), M_pad * N);
++    ggml_cuda_pool_alloc<float>    bias_big;  // only when N > ZERO_BIAS_CAP
++    float * bias = mod.zero_bias;
++    if (N > ZERO_BIAS_CAP) {
++        bias = bias_big.alloc(ctx.pool(), N);
++        CUDA_CHECK(hipMemsetAsync(bias, 0, (size_t) N * sizeof(float), stream));
++    }
++    const int8_t * b_ptr = b_cached ? b_cached : b_shuf.get();
++    if ((uintptr_t) b_ptr % 16 || (uintptr_t) a_q.get() % 16 || (uintptr_t) c_bf16.get() % 16) {
++        return false;
++    }
++
++    const float *  sb = (const float *) (w + N * K);   // registered base (no view / offset): scales follow the int8
++    if (b_cached == nullptr) {
++        launch_repack(w, b_shuf.get(), N, K, stream);
++    }
++    k_i8gemm_quant_a_f32_to_i8<<<(unsigned) M, 256, 0, stream>>>(
++        (const float *) src1->data, (int64_t) (src1->nb[1] / sizeof(float)), a_q.get(), a_s.get(), (int) K);
++    if (M_pad > M) {
++        CUDA_CHECK(hipMemsetAsync(a_s.get() + M, 0, (size_t) (M_pad - M) * sizeof(float), stream));
++    }
++    CUDA_CHECK(cudaGetLastError());
++
++    if (sel.splitk > 1) {
++        CUDA_CHECK(hipMemsetAsync(c_bf16.get(), 0, (size_t) (M_pad * N) * sizeof(uint16_t), stream));
++    }
++    kargs a;
++    memset(&a, 0, sizeof(a));
++    a.ptr_c    = c_bf16.get();
++    a.ptr_a    = a_q.get();
++    a.ptr_b    = (void *) b_ptr;
++    a.ptr_sa   = a_s.get();
++    a.ptr_sb   = (void *) sb;
++    a.ptr_bias = bias;  // kernarg 0x50 -> buffer rsrc s[28:31], buffer_load_dwordx4 with no null check
++    a.m   = (uint32_t) M;
++    a.n   = (uint32_t) N;
++    a.k   = (uint32_t) K;
++    a.lda = (uint32_t) K;                       // elements (int8)
++    a.ldb = (uint32_t) K;                       // elements (int8)
++    a.ldc = (uint32_t) (N * sizeof(uint16_t));  // bytes
++    a.ks  = (uint32_t) sel.splitk;
++    size_t arg_size = KARGS;
++    void * config[] = {
++        HIP_LAUNCH_PARAM_BUFFER_POINTER, &a,
++        HIP_LAUNCH_PARAM_BUFFER_SIZE,    &arg_size,
++        HIP_LAUNCH_PARAM_END,
++    };
++    const unsigned gdx = (unsigned) ((N / c.tile_n) * sel.splitk);
++    const unsigned gdy = (unsigned) ((M + c.tile_m - 1) / c.tile_m);
++    // the repack/quant launches are already enqueued; a launch failure here is not recoverable by falling back
++    CUDA_CHECK(hipModuleLaunchKernel(mod.fn[sel.idx], gdx, gdy, 1, BLOCK, 1, 1, 0, stream, nullptr, config));
++
++    const int64_t nc = M * N;
++    k_i8gemm_bf16_to_f32<<<(unsigned) ((nc / 8 + 1 + 255) / 256), 256, 0, stream>>>(c_bf16.get(), (float *) dst->data, nc);
++    CUDA_CHECK(cudaGetLastError());
++
++    const uint64_t n = g_n_calls.fetch_add(1, std::memory_order_relaxed) + 1;
++    if (n == 1 || log_all()) {
++        GGML_LOG_INFO("ggml_cuda_i8gemm_asm: gfx90a i8gemm asm ran (call %llu) %s ks=%d M=%lld N=%lld K=%lld B=%s %s\n",
++                      (unsigned long long) n, c.name, sel.splitk, (long long) M, (long long) N, (long long) K,
++                      b_cached ? "cached" : "repack", src0->name);
++    }
++    return true;
++}
++
++#endif // GGML_CUDA_I8GEMM_ASM_GFX90A_AVAILABLE
+diff --git a/ggml/src/ggml-cuda/i8gemm-asm-gfx90a.cuh b/ggml/src/ggml-cuda/i8gemm-asm-gfx90a.cuh
+new file mode 100644
+index 000000000..485ccf0c7
+--- /dev/null
++++ b/ggml/src/ggml-cuda/i8gemm-asm-gfx90a.cuh
+@@ -0,0 +1,141 @@
++#pragma once
++
++// Wave 32A (AITER rank 3b): I8PC Q8_0 MUL_MAT on gfx90a (MI210) through the retargeted AITER
++// I8gemm_bf16_perTokenI8_BpreShuffle_<tile_m>x<tile_n> asm GEMMs (ggml/src/ggml-hip/i8gemm-asm-gfx90a/).
++// Compiled with GGML_USE_HIP && GGML_HIP_I8GEMM_ASM_GFX90A; runs only with GGML_HIP_I8GEMM_ASM=1.
++//
++// The host-only part (config table, kernarg layout, layout maps, heuristic selector) has no HIP dependency so the CPU
++// unit test tests/test-i8gemm-asm-dispatch.cpp can include it with GGML_I8GEMM_ASM_HOST_ONLY defined.
++
++#include <cstddef>
++#include <cstdint>
++
++namespace ggml_i8gemm_asm {
++
++// hsa/gfx90a/i8gemm/i8gemm_bf16_perTokenI8.csv, same row order (the heuristic's tie-break depends on it).
++struct cfg {
++    int          tile_m;
++    int          tile_n;
++    int          splitk;   // 1: kernel accepts ks > 1 (atomic bf16 accumulation into a zeroed C)
++    const char * name;     // <tile_m>x<tile_n>
++    const char * sym;
++};
++constexpr int  N_CFGS  = 9;
++constexpr int  BLOCK   = 256;
++constexpr int  TILE_K  = 128;
++constexpr size_t KARGS = 208;
++constexpr cfg  k_cfgs[N_CFGS] = {
++    { 112, 256, 0, "112x256", "_ZN5aiter42I8gemm_bf16_perTokenI8_BpreShuffle_112x256E" },
++    {  32, 128, 1, "32x128",  "_ZN5aiter41I8gemm_bf16_perTokenI8_BpreShuffle_32x128E"  },
++    {  48, 128, 1, "48x128",  "_ZN5aiter41I8gemm_bf16_perTokenI8_BpreShuffle_48x128E"  },
++    { 128, 128, 1, "128x128", "_ZN5aiter42I8gemm_bf16_perTokenI8_BpreShuffle_128x128E" },
++    { 160, 128, 1, "160x128", "_ZN5aiter42I8gemm_bf16_perTokenI8_BpreShuffle_160x128E" },
++    {  64, 128, 1, "64x128",  "_ZN5aiter41I8gemm_bf16_perTokenI8_BpreShuffle_64x128E"  },
++    {  80, 128, 1, "80x128",  "_ZN5aiter41I8gemm_bf16_perTokenI8_BpreShuffle_80x128E"  },
++    {  96, 128, 1, "96x128",  "_ZN5aiter41I8gemm_bf16_perTokenI8_BpreShuffle_96x128E"  },
++    {  16, 128, 1, "16x128",  "_ZN5aiter41I8gemm_bf16_perTokenI8_BpreShuffle_16x128E"  },
++};
++
++// asm_gemm_a8w8.cu KernelArgs: 6 x (pointer + p2) then 7 x (uint32 + p3) = 6*16 + 7*16 = 208 bytes.
++struct __attribute__((packed)) kargs {
++    void *   ptr_c;    uint32_t _p0[2];   // bf16 [M, N]
++    void *   ptr_a;    uint32_t _p1[2];   // int8 [M, K]
++    void *   ptr_b;    uint32_t _p2[2];   // int8 [N, K] shuffle_weight(layout=(16,16))
++    void *   ptr_sa;   uint32_t _p3[2];   // f32 [M]
++    void *   ptr_sb;   uint32_t _p4[2];   // f32 [N]
++    void *   ptr_bias; uint32_t _p5[2];   // f32 [N], must be valid (zeroed); asm reads it unconditionally
++    uint32_t m;   uint32_t _p12[3];
++    uint32_t n;   uint32_t _p13[3];
++    uint32_t k;   uint32_t _p14[3];
++    uint32_t lda; uint32_t _p15[3];       // A->stride(0): elements (== bytes for int8) = K
++    uint32_t ldb; uint32_t _p16[3];       // B->stride(0): elements (== bytes for int8) = K
++    uint32_t ldc; uint32_t _p17[3];       // out->stride(0) * sizeof(uint16_t): BYTES = 2N
++    uint32_t ks;  uint32_t _p18[3];
++};
++static_assert(sizeof(kargs) == KARGS, "i8gemm kernarg size");
++
++// mmq-q8-mf.cu q8pc_off (Q8MF_RT = 64, S = K / 256).
++static inline int64_t q8pc_off(const int64_t r, const int64_t k, const int S) {
++    return (((r / 64) * S + k / 256) * 64 + r % 64) * 256 + k % 256;
++}
++
++// aiter/ops/shuffle.py shuffle_weight(layout=(16,16)), int8: view [N/16, 16, K/32, 2, 16] -> permute (0,2,3,1,4).
++static inline int64_t bshuf_off(const int64_t n, const int64_t k, const int64_t K) {
++    return (((n / 16) * (K / 32) + k / 32) * 2 + (k / 16) % 2) * 256 + (n % 16) * 16 + k % 16;
++}
++
++struct selection {
++    int idx    = -1;
++    int splitk = 1;
++};
++
++// get_heuristic_kernel (asm_gemm_a8w8.cu) as intended: with no forced splitK every ks in 1..16 is tried on the
++// splitK-capable tiles (AITER's `k_split = k_split.value_or(0) ?: 1` makes that list {1} in practice; we keep the
++// search), then the TileK(128) correction of gemm_a8w8_asm step 1. force_splitk > 0 pins ks and, like AITER, drops
++// the non-splitK 112x256 tile. Returns idx -1 when nothing fits.
++static inline selection select(const int M, const int N, const int K, const int num_cu, const int force_splitk) {
++    selection best;
++    uint32_t  empty_cu = (uint32_t) num_cu;
++    uint32_t  round    = 0xffffffffu;
++    const float compute2mem_effi = 1.0f;
++    for (int i = 0; i < N_CFGS; ++i) {
++        const cfg & c = k_cfgs[i];
++        if (force_splitk > 0 && c.splitk < 1) {
++            continue;
++        }
++        if (N % c.tile_n != 0) {
++            continue;
++        }
++        const int ks_lo = force_splitk > 0 ? force_splitk : 1;
++        const int ks_hi = force_splitk > 0 ? force_splitk : (c.splitk ? 16 : 1);
++        for (int ks = ks_lo; ks <= ks_hi; ++ks) {
++            const uint32_t tg    = (uint32_t) (((M + c.tile_m - 1) / c.tile_m) * ((N + c.tile_n - 1) / c.tile_n) * ks);
++            const uint32_t lround = (tg + num_cu - 1) / num_cu;
++            const float    effi  = (float) (c.tile_m * c.tile_n / (c.tile_m + c.tile_n));
++            if (lround < round ||
++                (lround == round && (empty_cu > lround * num_cu - tg || effi > compute2mem_effi))) {
++                round    = lround;
++                empty_cu = lround * num_cu - tg;
++                best.idx    = i;
++                best.splitk = ks;
++            }
++        }
++    }
++    if (best.idx < 0) {
++        return best;
++    }
++    if (k_cfgs[best.idx].splitk == 1) {
++        const int kps  = (K + best.splitk - 1) / best.splitk;
++        const int kpsa = ((kps + TILE_K - 1) / TILE_K) * TILE_K;
++        const int act  = (K + kpsa - 1) / kpsa;
++        if (force_splitk > 0 && act != best.splitk) {
++            best.idx = -1;   // explicit splitK misaligned: AITER rejects
++            return best;
++        }
++        best.splitk = act;
++    } else {
++        best.splitk = 1;
++    }
++    return best;
++}
++
++} // namespace ggml_i8gemm_asm
++
++#ifndef GGML_I8GEMM_ASM_HOST_ONLY
++#include "common.cuh"
++
++#if defined(GGML_USE_HIP) && defined(GGML_HIP_I8GEMM_ASM_GFX90A)
++#define GGML_CUDA_I8GEMM_ASM_GFX90A_AVAILABLE
++// MUL_MAT(src0 = I8PC-registered Q8_0 [K, N], src1 = f32 [K, M]) -> dst f32 [N, M] through the asm GEMM. Returns
++// false having enqueued nothing when disabled (GGML_HIP_I8GEMM_ASM != 1) or any gate fails.
++bool ggml_cuda_try_i8gemm_asm(ggml_backend_cuda_context & ctx, ggml_tensor * dst);
++uint64_t ggml_cuda_i8gemm_asm_gfx90a_n_calls();
++// drop cached BpreShuffle entries whose weight data lies in [base, base + size) (write / free of registered bytes)
++void ggml_cuda_i8gemm_asm_invalidate(const void * base, size_t size);
++#else
++static inline void ggml_cuda_i8gemm_asm_invalidate(const void *, size_t) {}
++static inline bool ggml_cuda_try_i8gemm_asm(ggml_backend_cuda_context &, ggml_tensor *) {
++    return false;
++}
++#endif
++#endif // GGML_I8GEMM_ASM_HOST_ONLY
+diff --git a/ggml/src/ggml-cuda/mmq-q8-mf.cu b/ggml/src/ggml-cuda/mmq-q8-mf.cu
+index 086e50804..ba4654433 100644
+--- a/ggml/src/ggml-cuda/mmq-q8-mf.cu
++++ b/ggml/src/ggml-cuda/mmq-q8-mf.cu
+@@ -89,6 +89,7 @@
+ #include "mmq-q8-mf.cuh"
+ #include "mmq-q8-m1.cuh"
+ #include "mmq-q8-w8.cuh"
++#include "i8gemm-asm-gfx90a.cuh"
+ #include "ak-tf2.cuh"
+ 
+ #include "quantize.cuh"
+@@ -1576,6 +1577,7 @@ static void q8pc_unpack_inplace(char * data, const int64_t N, const int64_t K, c
+ 
+ void ggml_cuda_q8ip_before_write(ggml_tensor * t, size_t offset, size_t size, cudaStream_t stream) {
+     ggml_cuda_q8w8_invalidate((const char *) t->data + offset, size);   // Q8W8 design 5 packed-copy cache
++    ggml_cuda_i8gemm_asm_invalidate((const char *) t->data + offset, size);   // i8gemm asm BpreShuffle cache
+     if (!ggml_cuda_q8ip_any()) {
+         return;
+     }
+@@ -1675,6 +1677,7 @@ void ggml_cuda_q8ip_after_write(ggml_tensor * t, size_t offset, size_t size, boo
+ 
+ void ggml_cuda_q8ip_forget_range(const void * base, size_t size) {
+     ggml_cuda_q8w8_invalidate(base, size);   // Q8W8 design 5 packed-copy cache
++    ggml_cuda_i8gemm_asm_invalidate(base, size);   // i8gemm asm BpreShuffle cache
+     if (!ggml_cuda_q8ip_any()) {
+         std::lock_guard<std::mutex> lk(q8ip_mu);
+         q8ip_progress.clear();
+diff --git a/ggml/src/ggml-hip/CMakeLists.txt b/ggml/src/ggml-hip/CMakeLists.txt
+index 037014d4b..11f9dbb53 100644
+--- a/ggml/src/ggml-hip/CMakeLists.txt
++++ b/ggml/src/ggml-hip/CMakeLists.txt
+@@ -68,6 +68,10 @@ if ("${CMAKE_HIP_ARCHITECTURES};${GPU_TARGETS};${AMDGPU_TARGETS}" MATCHES "gfx90
+ endif()
+ option(GGML_HIP_TOPK_ASM_GFX90A "ggml: gfx90a AITER topksoftmax asm fast path for the topk-moe fusion" ${GGML_HIP_TOPK_ASM_GFX90A_DEFAULT})
+ 
++# Wave 32A (AITER rank 3b): retargeted AITER I8gemm_bf16_perTokenI8_BpreShuffle_* asm GEMMs (i8gemm-asm-gfx90a/) for
++# I8PC-registered Q8_0 MUL_MAT. Embedded by default on gfx90a; launches stay opt-in at run time (GGML_HIP_I8GEMM_ASM=1).
++option(GGML_HIP_I8GEMM_ASM_GFX90A "ggml: gfx90a AITER i8gemm bf16 perTokenI8 BpreShuffle asm path for I8PC MUL_MAT" ${GGML_HIP_TOPK_ASM_GFX90A_DEFAULT})
++
+ find_package(hip     REQUIRED)
+ find_package(hipblas REQUIRED)
+ find_package(rocblas REQUIRED)
+@@ -276,6 +280,47 @@ if (GGML_HIP_TOPK_ASM_GFX90A)
+     message(STATUS "GGML_HIP_TOPK_ASM_GFX90A: gfx90a AITER topksoftmax asm fast path embedded")
+ endif()
+ 
++if (GGML_HIP_I8GEMM_ASM_GFX90A)
++    # Same embedding as GGML_HIP_TOPK_ASM_GFX90A: byte arrays bound to the AK-ASM-T1 batch_out retarget by sha256.
++    set(GGML_HIP_I8GEMM_ASM_DIR ${CMAKE_CURRENT_SOURCE_DIR}/i8gemm-asm-gfx90a)
++    set(GGML_HIP_I8GEMM_ASM_GEN ${CMAKE_CURRENT_BINARY_DIR}/i8gemm-asm-gfx90a-blobs.cpp)
++    set(GGML_HIP_I8GEMM_ASM_SRC
++        "// generated by ggml/src/ggml-hip/CMakeLists.txt (GGML_HIP_I8GEMM_ASM_GFX90A); do not edit\n#include <stddef.h>\n\n")
++    foreach(GGML_HIP_I8GEMM_ASM_ENTRY
++            "112x256|8ece4d875ba71920bbb609b3fbd2d454d4347644fcc251bfa0e2180009038952"
++            "128x128|2d00d4603553805d22325cc9e19bf86264323bb2a5e53d566d2d9abf075ea716"
++            "160x128|1c692a2fb8208069740c90cc2edc486fe60b715d3a519f29d0832dfdccbb353a"
++            "16x128|84a3146695103187e580e7828093aa1c1d570e12bac94f1db76ac3d7ba9ab069"
++            "32x128|56672c8d5485be1a2e39d56b768f8ae8bee0e8aa7552ced76c0e5ca6ed68de54"
++            "48x128|946d221164776ccd0e99e5e2c7c2359d4e1093baae20841701b6791d8765c2ca"
++            "64x128|0a5cffdc6d72f06183d8c8dc4610ffa071815bf5a60d52b5fe02e4677a7dad05"
++            "80x128|c439cd8e34add37ffcd22161beb617d046866026808248cf53e9220d4fd92a98"
++            "96x128|43abb82c13c0373a6be61b7c60e9201806ea3d816ff05234cc19769cce5401b1")
++        string(REPLACE "|" ";" GGML_HIP_I8GEMM_ASM_PAIR "${GGML_HIP_I8GEMM_ASM_ENTRY}")
++        list(GET GGML_HIP_I8GEMM_ASM_PAIR 0 GGML_HIP_I8GEMM_ASM_NAME)
++        list(GET GGML_HIP_I8GEMM_ASM_PAIR 1 GGML_HIP_I8GEMM_ASM_SHA_WANT)
++        set(GGML_HIP_I8GEMM_ASM_CO ${GGML_HIP_I8GEMM_ASM_DIR}/i8gemm__I8gemm_bf16_perTokenI8_BpreShuffle_${GGML_HIP_I8GEMM_ASM_NAME}.gfx90a.co)
++        file(SHA256 ${GGML_HIP_I8GEMM_ASM_CO} GGML_HIP_I8GEMM_ASM_SHA)
++        if (NOT GGML_HIP_I8GEMM_ASM_SHA STREQUAL GGML_HIP_I8GEMM_ASM_SHA_WANT)
++            message(FATAL_ERROR "GGML_HIP_I8GEMM_ASM_GFX90A: ${GGML_HIP_I8GEMM_ASM_CO} sha256 ${GGML_HIP_I8GEMM_ASM_SHA} != ${GGML_HIP_I8GEMM_ASM_SHA_WANT}")
++        endif()
++        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${GGML_HIP_I8GEMM_ASM_CO})
++        file(READ ${GGML_HIP_I8GEMM_ASM_CO} GGML_HIP_I8GEMM_ASM_HEX HEX)
++        string(LENGTH "${GGML_HIP_I8GEMM_ASM_HEX}" GGML_HIP_I8GEMM_ASM_HEX_LEN)
++        math(EXPR GGML_HIP_I8GEMM_ASM_NBYTES "${GGML_HIP_I8GEMM_ASM_HEX_LEN} / 2")
++        string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," GGML_HIP_I8GEMM_ASM_BYTES "${GGML_HIP_I8GEMM_ASM_HEX}")
++        string(APPEND GGML_HIP_I8GEMM_ASM_SRC
++            "// I8gemm_bf16_perTokenI8_BpreShuffle_${GGML_HIP_I8GEMM_ASM_NAME}.gfx90a.co sha256 ${GGML_HIP_I8GEMM_ASM_SHA}\n"
++            "extern \"C\" alignas(256) const unsigned char ggml_hip_i8gemm_asm_${GGML_HIP_I8GEMM_ASM_NAME}[${GGML_HIP_I8GEMM_ASM_NBYTES}] = {${GGML_HIP_I8GEMM_ASM_BYTES}};\n"
++            "extern \"C\" const char ggml_hip_i8gemm_asm_${GGML_HIP_I8GEMM_ASM_NAME}_sha256[] = \"${GGML_HIP_I8GEMM_ASM_SHA}\";\n\n")
++    endforeach()
++    file(WRITE ${GGML_HIP_I8GEMM_ASM_GEN}.tmp "${GGML_HIP_I8GEMM_ASM_SRC}")
++    configure_file(${GGML_HIP_I8GEMM_ASM_GEN}.tmp ${GGML_HIP_I8GEMM_ASM_GEN} COPYONLY)
++    target_sources(ggml-hip PRIVATE ${GGML_HIP_I8GEMM_ASM_GEN})
++    add_compile_definitions(GGML_HIP_I8GEMM_ASM_GFX90A)
++    message(STATUS "GGML_HIP_I8GEMM_ASM_GFX90A: gfx90a AITER i8gemm BpreShuffle asm path embedded (GGML_HIP_I8GEMM_ASM=1 enables)")
++endif()
++
+ if (NOT GGML_HIP_MMQ_MFMA)
+     add_compile_definitions(GGML_HIP_NO_MMQ_MFMA)
+ endif()
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 3e6baeeef..7ee6198f6 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -178,6 +178,7 @@ if (LLAMA_LLGUIDANCE)
+ endif ()
+ 
+ llama_build_and_test(test-dflash-dev-select.cpp)
++llama_build_and_test(test-i8gemm-asm-dispatch.cpp) # Wave 32A AITER i8gemm: BpreShuffle map, selector, kernargs (no GPU)
+ llama_build(test-multiseq-ubatch.cpp)
+ llama_build(test-recurrent-state-rollback.cpp get-model.cpp)
+ llama_build(test-recurrent-rollback-guards.cpp get-model.cpp)
+diff --git a/tests/test-i8gemm-asm-dispatch.cpp b/tests/test-i8gemm-asm-dispatch.cpp
+new file mode 100644
+index 000000000..49883dc01
+--- /dev/null
++++ b/tests/test-i8gemm-asm-dispatch.cpp
+@@ -0,0 +1,122 @@
++// Wave 32A: CPU checks for the gfx90a AITER i8gemm asm dispatch (ggml/src/ggml-cuda/i8gemm-asm-gfx90a.cuh):
++//   (a) BpreShuffle(16,16) map == shuffle_weight(layout=(16,16)) reshape/permute, bijective, and the GPU repack's
++//       chunk decode is its inverse (16-byte chunks read contiguously from q8pc_off);
++//   (b) heuristic tile + splitK selector on 27B / A3B / Q38FN shapes;
++//   (c) kernarg blob = 208 bytes with asm_gemm_a8w8.cu field offsets.
++#define GGML_I8GEMM_ASM_HOST_ONLY
++#include "../ggml/src/ggml-cuda/i8gemm-asm-gfx90a.cuh"
++
++#include <cstdio>
++#include <cstdlib>
++#include <vector>
++
++using namespace ggml_i8gemm_asm;
++
++static int g_fail = 0;
++#define CHECK(c) do { if (!(c)) { fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); ++g_fail; } } while (0)
++
++// torch: x.view(N/16, 16, K/32, 2, 16).permute(0, 2, 3, 1, 4).contiguous() -> flat index of element (n, k)
++static int64_t torch_shuffle_ref(int64_t n, int64_t k, int64_t N, int64_t K) {
++    const int64_t src_idx[5] = { n / 16, n % 16, k / 32, (k % 32) / 16, k % 16 };
++    const int64_t src_shape[5] = { N / 16, 16, K / 32, 2, 16 };
++    const int perm[5] = { 0, 2, 3, 1, 4 };
++    int64_t off = 0;
++    for (int d = 0; d < 5; ++d) {
++        off = off * src_shape[perm[d]] + src_idx[perm[d]];
++    }
++    return off;
++}
++
++static void test_layout(int64_t N, int64_t K) {
++    const int64_t total = N * K;
++    std::vector<bool> hit(total, false), hit_src(total, false);
++    int64_t bad = 0;
++    for (int64_t n = 0; n < N; ++n) {
++        for (int64_t k = 0; k < K; ++k) {
++            const int64_t o = bshuf_off(n, k, K);
++            if (o < 0 || o >= total || hit[o] || o != torch_shuffle_ref(n, k, N, K)) { ++bad; continue; }
++            hit[o] = true;
++            const int64_t s = q8pc_off(n, k, (int) (K / 256));
++            if (s < 0 || s >= total || hit_src[s]) { ++bad; continue; }
++            hit_src[s] = true;
++        }
++    }
++    CHECK(bad == 0);
++    // GPU repack decode: chunk c -> (n, k0); its 16 bytes must be bshuf_off(n, k0 .. k0+15) and q8pc-contiguous
++    const int64_t KB = K / 32;
++    for (int64_t c = 0; c < total / 16; ++c) {
++        const int64_t b = c >> 5;
++        const int     j = (int) (c & 31);
++        const int64_t n = (b / KB) * 16 + (j & 15);
++        const int64_t k = (b % KB) * 32 + (j >> 4) * 16;
++        if (bshuf_off(n, k, K) != c * 16 || bshuf_off(n, k + 15, K) != c * 16 + 15 ||
++            q8pc_off(n, k + 15, (int) (K / 256)) != q8pc_off(n, k, (int) (K / 256)) + 15) { ++bad; break; }
++    }
++    CHECK(bad == 0);
++    printf("layout N=%lld K=%lld: %s\n", (long long) N, (long long) K, bad ? "FAIL" : "ok");
++}
++
++static void test_selector() {
++    const int num_cu = 104;  // MI210
++    struct shape { const char * tag; int N, K; };
++    const shape shapes[] = {
++        { "27B qkv",   10240, 5120 }, { "27B o", 5120, 6144 }, { "27B gate/up", 17408, 5120 },
++        { "27B down",  5120, 17408 }, { "A3B attn", 4096, 2048 }, { "A3B o", 2048, 4096 },
++        { "Q38FN up",  6144, 5120 },  { "Q38FN down", 5120, 6144 },
++    };
++    const int ms[] = { 16, 32, 64, 128, 512, 2048 };
++    for (const shape & s : shapes) {
++        for (int M : ms) {
++            const selection sel = select(M, s.N, s.K, num_cu, 0);
++            CHECK(sel.idx >= 0 && sel.idx < N_CFGS);
++            if (sel.idx < 0) continue;
++            const cfg & c = k_cfgs[sel.idx];
++            CHECK(s.N % c.tile_n == 0);
++            CHECK(sel.splitk >= 1 && sel.splitk <= 16 && (c.splitk || sel.splitk == 1));
++            const int kps = (s.K + sel.splitk - 1) / sel.splitk, kpsa = (kps + 127) / 128 * 128;
++            CHECK(s.K % kpsa == 0 || s.K / kpsa == sel.splitk - 1);
++            printf("sel %-11s N=%5d K=%5d M=%4d -> %-7s ks=%d grid=(%d,%d)\n", s.tag, s.N, s.K, M, c.name, sel.splitk,
++                   s.N / c.tile_n * sel.splitk, (M + c.tile_m - 1) / c.tile_m);
++        }
++    }
++    // hand-derived: M=16 N=K=5120 on 104 CUs -> last min-round candidate is 16x128 with ks=2 (80 workgroups)
++    const selection h = select(16, 5120, 5120, num_cu, 0);
++    CHECK(h.idx == 8 && h.splitk == 2);
++    // forced splitK drops 112x256 and keeps ks; misaligned forced ks is rejected (K=5120, ks=16 -> 384-wide splits -> 14)
++    const selection f = select(64, 5120, 5120, num_cu, 4);
++    CHECK(f.idx >= 1 && f.splitk == 4);
++    CHECK(select(64, 5120, 5120, num_cu, 16).idx == -1);
++    CHECK(select(64, 5120 + 64, 5120, num_cu, 0).idx == -1);  // N % 128 != 0
++    // PPL A/B record (2026-12-02): at M=512 the heuristic ("heur") puts every 27B shape except N=6144 on the non-splitK
++    // 112x256 tile, while FORCE_SPLITK=1 ("sk1") drops 112x256 and runs ALL of them on 160x128 with ks=1 (the
++    // PKADDBF16CAS split-K epilogue is never executed in either arm). heur vs sk1 PPL is therefore a 112x256 vs 160x128
++    // tile difference, not a split-K one.
++    const int n512[] = { 5120, 8192, 10240, 12288, 17408, 34816 };
++    for (int N : n512) {
++        const selection hh = select(512, N, 5120, num_cu, 0), ss = select(512, N, 5120, num_cu, 1);
++        CHECK(hh.idx == 0 && hh.splitk == 1);
++        CHECK(ss.idx == 4 && ss.splitk == 1);
++    }
++    CHECK(select(512, 5120, 17408, num_cu, 0).idx == 0 && select(512, 5120, 17408, num_cu, 1).idx == 4);
++    CHECK(select(512, 6144, 5120, num_cu, 0).idx == 4 && select(512, 6144, 5120, num_cu, 1).idx == 4);
++}
++
++static void test_kargs() {
++    CHECK(sizeof(kargs) == 208);
++    CHECK(offsetof(kargs, ptr_c) == 0);   CHECK(offsetof(kargs, ptr_a) == 16);  CHECK(offsetof(kargs, ptr_b) == 32);
++    CHECK(offsetof(kargs, ptr_sa) == 48); CHECK(offsetof(kargs, ptr_sb) == 64); CHECK(offsetof(kargs, ptr_bias) == 80);
++    CHECK(offsetof(kargs, m) == 96);      CHECK(offsetof(kargs, n) == 112);     CHECK(offsetof(kargs, k) == 128);
++    CHECK(offsetof(kargs, lda) == 144);   CHECK(offsetof(kargs, ldb) == 160);   CHECK(offsetof(kargs, ldc) == 176);
++    CHECK(offsetof(kargs, ks) == 192);
++}
++
++int main() {
++    test_kargs();
++    test_layout(256, 512);
++    test_layout(5120, 6144);
++    test_layout(17408, 5120);
++    test_layout(5120, 17408);
++    test_selector();
++    printf("%s (%d failures)\n", g_fail ? "FAILED" : "OK", g_fail);
++    return g_fail ? 1 : 0;
++}
+-- 
+2.56.0
+

@@ -1,0 +1,34 @@
+{
+  "schema": "epyc.champion_build_manifest.v1",
+  "champion_id": "C27-r19-GPU",
+  "parent_champion_id": "C27-r18-GPU",
+  "timestamp_utc": "2026-12-03T00:24:15.048278+00:00",
+  "git_commit": "3d9acf320",
+  "llama_version": "10900 (3d9acf320)",
+  "permanent_store": "/mnt/raid0/llm/kernels/builds/gpu-20261202-3d9acf320-c27r19",
+  "sha256sums": "/mnt/raid0/llm/kernels/builds/gpu-20261202-3d9acf320-c27r19/SHA256SUMS",
+  "runpath_normalized_elf64_count": 289,
+  "gates": {
+    "verify_ggml_linkage": "4/4 PASS (llama-server, llama-bench, llama-perplexity, llama-cli)",
+    "verify_llama_cpp": "VERIFICATION PASSED",
+    "check_hip_kernel_resources": "PASS (matched=7248, baseline=7248, candidate=7262, new=14, removed=0, violations=0)",
+    "test_i8gemm_asm_dispatch": "OK (0 failures)",
+    "tbo_flash_attn_ext": "3450/3450 PASS (FA_CVT_VEC=1, WG1=1)",
+    "verify_i8gemm_accuracy": "OK (0 failing configs across all 9 .co tiles, ks=1,2,4, nan=0, oob=0)"
+  },
+  "waves_shipped": [
+    "Wave 32A (AITER Rank 3b, opt-in GGML_HIP_I8GEMM_ASM=1 + GGML_HIP_I8GEMM_ASM_CACHE_B=1): 9 SHA-256-pinned retargeted gfx90a I8gemm_bf16_perTokenI8_BpreShuffle .co kernels + lifetime-safe VRAM-budgeted BpreShuffle cache + MAX_K/FORCE_TILE knobs. 27B p64 +86.9% (408.6->763.7), p128 +95.8% (544.0->1064.9), p512 +32.4% (1260.1->1668.0), p2048 +32.1% (1258.7->1662.6); W8A8 tradeoff EAR 93.09% (all) / 94.86% (MAX_K=5120), PPL 7.5555 / 7.5276 vs 7.4581 -> kept opt-in default=0.",
+    "Wave 32B (AITER Rank 4c, default-ON GGML_HIP_FA_CVT_VEC=1): vectorized fa_q8_0_cvt_bshd_vec<D, BF16> Q8_0->F16/BF16 KV converter (+0.60%/+0.78% 27B pp512 @ d32k/d64k).",
+    "Wave 33 (long-context FA, default-ON GGML_HIP_VATTN_RF7_WG1=1 for mt==1 && n_kv>=16384): 1 WG/CU eliminates L2/HBM split contention (+7.7%..+16.1% contig -> 1217/1120 GB/s, +14.6%..+25.2% real-serving strided KV -> 1048/955 GB/s; end-to-end 27B p512@d64k +1.73%, p512@d32k +0.89%, 35B-A3B tg32@d64k +2.95%, p512@d64k +1.04%, p512@d32k +0.97%)."
+  ],
+  "falsified_do_not_revive": [
+    "gv7_coop_mt_kernel (unshared multi-wave-group coop): exact 1/NT slowdown (555 GB/s NT=2, 375 GB/s NT=3) from TA/L1/VALU duplication.",
+    "gv7_lds_coop_mt_kernel (LDS-staged dequant-once coop): achieved 0.000e+00 parity and 0 LDS bank conflicts (b64 bijective XOR swizzle), yet still lost -24.7% (635.7 vs 844.6 GB/s) due to 192 KiB LDS traffic + 2 barriers/64 keys (SQ_WAIT_INST_LDS=1.08M).",
+    "gv7_mt_kernel mnext-ahead prefetch: regressed 35B nq4 (844.6->783.7 GB/s, SQ_WAIT_INST_ANY 13M->23M) and spilled 8 VGPRs on NT=3."
+  ],
+  "receipts": [
+    "C27-R19-GPU-CHAMPION-BUILD-MANIFEST.json",
+    "WAVES32A-32B-33-C27R19-MI210.json",
+    "S1-WAVES32A-32B-33-3d9acf320.patch"
+  ]
+}
