@@ -1,0 +1,386 @@
+{
+  "task_id": "CPU-KV-WRR-NPS4-AB-1",
+  "date": "2026-12-03",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "numa_region": "Nodes 2+3 (cores 48-95, 48T, numactl --cpunodebind=2,3 --interleave=2,3)",
+  "binary": "/mnt/raid0/llm/worktrees-cow/worktrees/s2-postv11-cpu-20261203/build-cpu/bin/llama-server",
+  "git_sha": "4ac00fb90",
+  "base_v11_sha": "32a68f07a",
+  "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "config": {
+    "n_ctx": 65536,
+    "np": 4,
+    "fa": "on",
+    "ctk": "q8_0",
+    "ctv": "q8_0",
+    "no_mmap": true
+  },
+  "summary": {
+    "eager_idle_rss_mb": 36301.92,
+    "lazy_idle_rss_mb": 35619.93,
+    "startup_rss_saved_mb": 681.99,
+    "lazy_after_req_rss_mb": 36498.31,
+    "lazy_after_erase_rss_mb": 35711.26,
+    "lazy_rss_reclaimed_mb": 787.05,
+    "eager_sum_decode_tps": 2000022.01,
+    "lazy_sum_decode_tps": 2000021.91,
+    "decode_ratio_lazy_over_eager": 1.0,
+    "eager_wall_s": 17.66,
+    "lazy_wall_s": 17.8,
+    "bit_exact_greedy_parity": true
+  },
+  "visits": [
+    {
+      "arm": "eager_default_off",
+      "visit": 0,
+      "lazy": 0,
+      "release": 0,
+      "idle_rss_mb": 36300.04,
+      "after_req_rss_mb": 37088.99,
+      "after_erase_rss_mb": 36391.36,
+      "rss_reclaimed_mb": 697.63,
+      "idle_numa": {
+        "private": {
+          "n0_mb": 2.11,
+          "n1_mb": 14.54,
+          "n2_mb": 18087.27,
+          "n3_mb": 18087.58,
+          "total_mb": 36191.48
+        },
+        "total": {
+          "n0_mb": 2.11,
+          "n1_mb": 14.54,
+          "n2_mb": 18142.54,
+          "n3_mb": 18140.86,
+          "total_mb": 36300.04
+        }
+      },
+      "after_req_numa": {
+        "private": {
+          "n0_mb": 2.11,
+          "n1_mb": 15.72,
+          "n2_mb": 18519.48,
+          "n3_mb": 18497.88,
+          "total_mb": 37035.19
+        },
+        "total": {
+          "n0_mb": 2.11,
+          "n1_mb": 15.72,
+          "n2_mb": 18575.38,
+          "n3_mb": 18551.78,
+          "total_mb": 37144.98
+        }
+      },
+      "after_erase_numa": {
+        "private": {
+          "n0_mb": 2.11,
+          "n1_mb": 15.72,
+          "n2_mb": 18130.69,
+          "n3_mb": 18133.05,
+          "total_mb": 36281.57
+        },
+        "total": {
+          "n0_mb": 2.11,
+          "n1_mb": 15.72,
+          "n2_mb": 18186.59,
+          "n3_mb": 18186.94,
+          "total_mb": 36391.36
+        }
+      },
+      "wall_s": 17.709,
+      "tot_prompt_tok": 8476,
+      "tot_pred_tok": 66,
+      "sum_decode_tps": 2000022.22,
+      "sum_prompt_tps": 709.26,
+      "agg_wall_dec_tps": 3.73,
+      "erased": [
+        {
+          "id_slot": 0,
+          "n_erased": 2150
+        },
+        {
+          "id_slot": 1,
+          "n_erased": 2150
+        },
+        {
+          "id_slot": 2,
+          "n_erased": 2119
+        },
+        {
+          "id_slot": 3,
+          "n_erased": 2119
+        }
+      ],
+      "text_sha256": [
+        "d29994fb8d5d",
+        "462be0247170",
+        "e3b0c44298fc",
+        "e3b0c44298fc"
+      ]
+    },
+    {
+      "arm": "lazy2_release1",
+      "visit": 1,
+      "lazy": 2,
+      "release": 1,
+      "idle_rss_mb": 35619.93,
+      "after_req_rss_mb": 36498.98,
+      "after_erase_rss_mb": 35711.26,
+      "rss_reclaimed_mb": 787.72,
+      "idle_numa": {
+        "private": {
+          "n0_mb": 2.11,
+          "n1_mb": 14.5,
+          "n2_mb": 17747.38,
+          "n3_mb": 17747.39,
+          "total_mb": 35511.37
+        },
+        "total": {
+          "n0_mb": 2.11,
+          "n1_mb": 14.5,
+          "n2_mb": 17804.66,
+          "n3_mb": 17798.66,
+          "total_mb": 35619.93
+        }
+      },
+      "after_req_numa": {
+        "private": {
+          "n0_mb": 2.11,
+          "n1_mb": 15.69,
+          "n2_mb": 18202.33,
+          "n3_mb": 18199.06,
+          "total_mb": 36419.18
+        },
+        "total": {
+          "n0_mb": 2.11,
+          "n1_mb": 15.69,
+          "n2_mb": 18260.23,
+          "n3_mb": 18250.96,
+          "total_mb": 36528.98
+        }
+      },
+      "after_erase_numa": {
+        "private": {
+          "n0_mb": 2.11,
+          "n1_mb": 15.69,
+          "n2_mb": 17790.67,
+          "n3_mb": 17793.0,
+          "total_mb": 35601.46
+        },
+        "total": {
+          "n0_mb": 2.11,
+          "n1_mb": 15.69,
+          "n2_mb": 17848.57,
+          "n3_mb": 17844.89,
+          "total_mb": 35711.25
+        }
+      },
+      "wall_s": 17.751,
+      "tot_prompt_tok": 8476,
+      "tot_pred_tok": 66,
+      "sum_decode_tps": 2000022.22,
+      "sum_prompt_tps": 706.94,
+      "agg_wall_dec_tps": 3.72,
+      "erased": [
+        {
+          "id_slot": 0,
+          "n_erased": 2150
+        },
+        {
+          "id_slot": 1,
+          "n_erased": 2150
+        },
+        {
+          "id_slot": 2,
+          "n_erased": 2119
+        },
+        {
+          "id_slot": 3,
+          "n_erased": 2119
+        }
+      ],
+      "text_sha256": [
+        "d29994fb8d5d",
+        "462be0247170",
+        "e3b0c44298fc",
+        "e3b0c44298fc"
+      ]
+    },
+    {
+      "arm": "lazy2_release1",
+      "visit": 2,
+      "lazy": 2,
+      "release": 1,
+      "idle_rss_mb": 35619.93,
+      "after_req_rss_mb": 36497.64,
+      "after_erase_rss_mb": 35711.27,
+      "rss_reclaimed_mb": 786.37,
+      "idle_numa": {
+        "private": {
+          "n0_mb": 2.11,
+          "n1_mb": 14.47,
+          "n2_mb": 17747.38,
+          "n3_mb": 17747.41,
+          "total_mb": 35511.37
+        },
+        "total": {
+          "n0_mb": 2.11,
+          "n1_mb": 14.47,
+          "n2_mb": 17797.66,
+          "n3_mb": 17805.68,
+          "total_mb": 35619.93
+        }
+      },
+      "after_req_numa": {
+        "private": {
+          "n0_mb": 2.11,
+          "n1_mb": 15.66,
+          "n2_mb": 18223.65,
+          "n3_mb": 18202.43,
+          "total_mb": 36443.84
+        },
+        "total": {
+          "n0_mb": 2.11,
+          "n1_mb": 15.66,
+          "n2_mb": 18274.55,
+          "n3_mb": 18261.32,
+          "total_mb": 36553.64
+        }
+      },
+      "after_erase_numa": {
+        "private": {
+          "n0_mb": 2.11,
+          "n1_mb": 15.66,
+          "n2_mb": 17790.68,
+          "n3_mb": 17793.02,
+          "total_mb": 35601.47
+        },
+        "total": {
+          "n0_mb": 2.11,
+          "n1_mb": 15.66,
+          "n2_mb": 17841.58,
+          "n3_mb": 17851.91,
+          "total_mb": 35711.26
+        }
+      },
+      "wall_s": 17.839,
+      "tot_prompt_tok": 8476,
+      "tot_pred_tok": 66,
+      "sum_decode_tps": 2000021.6,
+      "sum_prompt_tps": 707.42,
+      "agg_wall_dec_tps": 3.7,
+      "erased": [
+        {
+          "id_slot": 0,
+          "n_erased": 2150
+        },
+        {
+          "id_slot": 1,
+          "n_erased": 2150
+        },
+        {
+          "id_slot": 2,
+          "n_erased": 2119
+        },
+        {
+          "id_slot": 3,
+          "n_erased": 2119
+        }
+      ],
+      "text_sha256": [
+        "d29994fb8d5d",
+        "462be0247170",
+        "e3b0c44298fc",
+        "e3b0c44298fc"
+      ]
+    },
+    {
+      "arm": "eager_default_off",
+      "visit": 3,
+      "lazy": 0,
+      "release": 0,
+      "idle_rss_mb": 36303.79,
+      "after_req_rss_mb": 37094.73,
+      "after_erase_rss_mb": 36395.11,
+      "rss_reclaimed_mb": 699.62,
+      "idle_numa": {
+        "private": {
+          "n0_mb": 2.11,
+          "n1_mb": 14.48,
+          "n2_mb": 18087.23,
+          "n3_mb": 18087.55,
+          "total_mb": 36191.36
+        },
+        "total": {
+          "n0_mb": 2.11,
+          "n1_mb": 14.48,
+          "n2_mb": 18140.44,
+          "n3_mb": 18146.77,
+          "total_mb": 36303.79
+        }
+      },
+      "after_req_numa": {
+        "private": {
+          "n0_mb": 2.11,
+          "n1_mb": 15.66,
+          "n2_mb": 18519.45,
+          "n3_mb": 18497.85,
+          "total_mb": 37035.07
+        },
+        "total": {
+          "n0_mb": 2.11,
+          "n1_mb": 15.66,
+          "n2_mb": 18573.28,
+          "n3_mb": 18557.68,
+          "total_mb": 37148.73
+        }
+      },
+      "after_erase_numa": {
+        "private": {
+          "n0_mb": 2.11,
+          "n1_mb": 15.66,
+          "n2_mb": 18130.66,
+          "n3_mb": 18133.02,
+          "total_mb": 36281.44
+        },
+        "total": {
+          "n0_mb": 2.11,
+          "n1_mb": 15.66,
+          "n2_mb": 18184.49,
+          "n3_mb": 18192.84,
+          "total_mb": 36395.11
+        }
+      },
+      "wall_s": 17.616,
+      "tot_prompt_tok": 8476,
+      "tot_pred_tok": 66,
+      "sum_decode_tps": 2000021.8,
+      "sum_prompt_tps": 716.93,
+      "agg_wall_dec_tps": 3.75,
+      "erased": [
+        {
+          "id_slot": 0,
+          "n_erased": 2150
+        },
+        {
+          "id_slot": 1,
+          "n_erased": 2150
+        },
+        {
+          "id_slot": 2,
+          "n_erased": 2119
+        },
+        {
+          "id_slot": 3,
+          "n_erased": 2119
+        }
+      ],
+      "text_sha256": [
+        "d29994fb8d5d",
+        "462be0247170",
+        "e3b0c44298fc",
+        "e3b0c44298fc"
+      ]
+    }
+  ]
+}
