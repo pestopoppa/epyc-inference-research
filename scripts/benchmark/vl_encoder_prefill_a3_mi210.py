@@ -52,7 +52,7 @@ ARMS = {
 BASE = ["-ngl", "99", "-c", "16384", "--temp", "0", "--seed", "42", "-n", str(N_PREDICT),
         "--no-warmup", "--perf", "-lv", "4", "--log-colors", "off"]
 
-RE_ENC = re.compile(r"image slice encoded in\s+([\d.]+)\s*ms")
+RE_ENC = re.compile(r"(?:image slice encoded|mtmd batch encoding done) in\s+([\d.]+)\s*ms")
 RE_DEC = re.compile(r"image decoded \(batch \d+/\d+\) in\s+([\d.]+)\s*ms")
 RE_NTOK = re.compile(r"decoding image batch \d+/\d+, n_tokens_batch = (\d+)")
 RE_PP = re.compile(r"prompt eval time\s*=\s*([\d.]+)\s*ms\s*/\s*(\d+)\s*tokens")

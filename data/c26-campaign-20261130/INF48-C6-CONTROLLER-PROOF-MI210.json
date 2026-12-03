@@ -1,0 +1,128 @@
+{
+  "schema": "epyc.inf48.c6_controller_proof_receipt.v1",
+  "box": "INF48-C6-CONTROLLER-PROOF",
+  "date": "2026-12-03",
+  "device": "mi210_0 (gfx90a)",
+  "root_cause": "Seal and reopen paths applied different empty-stdio policies for the native split-mode C6 legs; legitimately empty stdout on oracle/candidate legs was sealed but rejected on reopen -> EvidenceProducerError (r13, r15).",
+  "fix": {
+    "file": "scripts/kernel_rnd/autokernel/controller/gpu_source_evidence.py",
+    "symbol": "_C6_SPLIT_STDIO_ALLOW_EMPTY",
+    "effect": "single empty-stdio policy shared by seal and reopen for oracle + all 3 candidate legs",
+    "eir_commit": "28bb68da9"
+  },
+  "r1_live_proof": {
+    "c6_receipt_path": "/mnt/raid0/llm/tmp/c6-live-proof-validate-20261203-s1/operations/1701893f1c45341fd35a28bb58c6e4b647573a3ce6b480b86b35931a721df8e6/proof/correctness/c6-receipt.json",
+    "c6_receipt_file_sha256": "03beb45ccbbebbdd67778017e4309a9c6c15619ef744d80d4cad0c5b554de8d4",
+    "receipt_sha256": "afe5ab95bb0b9fb456b99a5c74460ea6740e33a4209bc194df4618bc0bbef23a",
+    "status": "complete",
+    "result": "PASS",
+    "c6_process_mode": "oracle_candidate_split",
+    "native_execution": true,
+    "residency_witness": {
+      "child_pid": 2917118,
+      "claim_verified_after": true,
+      "claim_verified_before": true,
+      "device_claim_mode": "borrowed_outer_reservation",
+      "execution_ended_monotonic_ns": 354822478848219,
+      "execution_started_monotonic_ns": 354822315865219,
+      "kfd_pids": [
+        2917118
+      ],
+      "max_vram_bytes": 13127680,
+      "outer_claim_id": "akd-c240697d56b349ff",
+      "overlap_sample_count": 6,
+      "overlapped": true,
+      "samples": [
+        {
+          "device_id": "mi210_0",
+          "kfd_pids": [
+            2917118
+          ],
+          "launcher_pid": 2917118,
+          "observed_monotonic_ns": 354822356766168,
+          "vram_bytes": 13074432
+        },
+        {
+          "device_id": "mi210_0",
+          "kfd_pids": [
+            2917118
+          ],
+          "launcher_pid": 2917118,
+          "observed_monotonic_ns": 354822376876238,
+          "vram_bytes": 13127680
+        },
+        {
+          "device_id": "mi210_0",
+          "kfd_pids": [
+            2917118
+          ],
+          "launcher_pid": 2917118,
+          "observed_monotonic_ns": 354822396983049,
+          "vram_bytes": 13127680
+        },
+        {
+          "device_id": "mi210_0",
+          "kfd_pids": [
+            2917118
+          ],
+          "launcher_pid": 2917118,
+          "observed_monotonic_ns": 354822417089589,
+          "vram_bytes": 13127680
+        },
+        {
+          "device_id": "mi210_0",
+          "kfd_pids": [
+            2917118
+          ],
+          "launcher_pid": 2917118,
+          "observed_monotonic_ns": 354822437191990,
+          "vram_bytes": 13127680
+        },
+        {
+          "device_id": "mi210_0",
+          "kfd_pids": [
+            2917118
+          ],
+          "launcher_pid": 2917118,
+          "observed_monotonic_ns": 354822457294420,
+          "vram_bytes": 13127680
+        }
+      ]
+    },
+    "candidate_legs_reopened": 3,
+    "empty_stdio_errors": 0,
+    "started_at": "2026-12-03T22:42:29.387876Z",
+    "ended_at": "2026-12-03T22:42:29.550879Z",
+    "backend_ops": {
+      "command": "test-backend-ops test -o MUL_MAT -b ROCm0 --autokernel-properties",
+      "result": "1699/1699 tests passed, Backend ROCm0 OK",
+      "stdout_sha256": "ce9239349b9e3fc742019adaa187393ee83176d7beb2570b53b607c007a13faf"
+    },
+    "typed_refusal": {
+      "path": "/mnt/raid0/llm/tmp/c6-live-proof-validate-20261203-s1/operations/1701893f1c45341fd35a28bb58c6e4b647573a3ce6b480b86b35931a721df8e6/proof/correctness/refusal.json",
+      "file_sha256": "05c65bad77909ed379632aaae936c2c12a658b354c0f3a1ba35badbe15adadce",
+      "error_type": "CorrectnessParseRefusal",
+      "classification": "output_parse_refusal",
+      "disposition": "correctness_falsified",
+      "expected_cases": 1202,
+      "observed_cases": 1699,
+      "cause": "stale v10 expected_cases=1202 vs v11 1699 cases; not a kernel defect"
+    }
+  },
+  "r2_followup": {
+    "expected_cases_update": "1202->1699",
+    "controller_pytest": "155/155 PASS",
+    "eir_commit": "28bb68da9",
+    "state_path": "/mnt/raid0/llm/tmp/c6-live-proof-validate-20261203-s1-r2/state/state.json",
+    "state_file_sha256": "ad435629bb7b159444e6c750c75042e86bc134e6c42e0fad59bccad264ed587e",
+    "iteration_turn": 1,
+    "iteration_status": "screen_refused",
+    "target_symbol": "vec_dot_q5_0_q8_1",
+    "refusal": "PostBuildEvidencePlanRefusal: candidate precision patch changes a reviewed narrow-type token (typed, clean)"
+  },
+  "operator_decision": {
+    "date": "2026-12-03",
+    "decision": "Continuous autonomous MI210 AutoKernel loops retired at v11 roofline floor; standalone C6/hardening gate library retained."
+  },
+  "verdict": "PASS_PROOF_CLOSED"
+}
