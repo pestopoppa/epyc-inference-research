@@ -1,0 +1,160 @@
+{
+  "task_id": "CAFE-5",
+  "date": "2026-12-03",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "numa_region": "Nodes 2+3 (cores 48-95, 48T, numactl --cpunodebind=2,3 --interleave=2,3)",
+  "binary": "/mnt/raid0/llm/worktrees-cow/worktrees/s2-postv11-cpu-20261203/build-cpu/bin/llama-server",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "draft": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+  "summary": {
+    "p1_unit_equiv": "BIT_EXACT_ZERO_DIFF (12/12 cases: rowtile_avx512 + one_chunk, tokens=1/5, snaps=1/5)",
+    "p6_greedy_identity_100pct": false,
+    "base_mean_tps": 34.286,
+    "cafe5_mean_tps": 35.34,
+    "p7_gain_pct": 3.07,
+    "p7_threshold_pct": 1.0,
+    "verdict": "NEUTRAL_OR_DROP_KEEP_OPTIN"
+  },
+  "visits": [
+    {
+      "arm": "base_off",
+      "visit": 0,
+      "raw_gates": 0,
+      "mean_pred_tps": 34.198,
+      "rows": [
+        {
+          "id": "code_qsort",
+          "pred_n": 96,
+          "pred_tps": 38.685,
+          "prompt_tps": 95.025,
+          "draft_n": 84,
+          "draft_acc": 68,
+          "sha12": "86ac60c78e7e"
+        },
+        {
+          "id": "math_proof",
+          "pred_n": 96,
+          "pred_tps": 35.226,
+          "prompt_tps": 102.863,
+          "draft_n": 102,
+          "draft_acc": 66,
+          "sha12": "f39392d17c09"
+        },
+        {
+          "id": "sys_numa",
+          "pred_n": 96,
+          "pred_tps": 28.682,
+          "prompt_tps": 113.797,
+          "draft_n": 70,
+          "draft_acc": 51,
+          "sha12": "93fde6039384"
+        }
+      ]
+    },
+    {
+      "arm": "cafe5_on",
+      "visit": 1,
+      "raw_gates": 1,
+      "mean_pred_tps": 35.432,
+      "rows": [
+        {
+          "id": "code_qsort",
+          "pred_n": 96,
+          "pred_tps": 39.539,
+          "prompt_tps": 91.138,
+          "draft_n": 82,
+          "draft_acc": 70,
+          "sha12": "86ac60c78e7e"
+        },
+        {
+          "id": "math_proof",
+          "pred_n": 96,
+          "pred_tps": 37.51,
+          "prompt_tps": 103.862,
+          "draft_n": 89,
+          "draft_acc": 67,
+          "sha12": "a628a0d44c37"
+        },
+        {
+          "id": "sys_numa",
+          "pred_n": 96,
+          "pred_tps": 29.246,
+          "prompt_tps": 116.174,
+          "draft_n": 75,
+          "draft_acc": 50,
+          "sha12": "ff9f09869077"
+        }
+      ]
+    },
+    {
+      "arm": "cafe5_on",
+      "visit": 2,
+      "raw_gates": 1,
+      "mean_pred_tps": 35.248,
+      "rows": [
+        {
+          "id": "code_qsort",
+          "pred_n": 96,
+          "pred_tps": 40.159,
+          "prompt_tps": 81.202,
+          "draft_n": 82,
+          "draft_acc": 70,
+          "sha12": "86ac60c78e7e"
+        },
+        {
+          "id": "math_proof",
+          "pred_n": 96,
+          "pred_tps": 37.835,
+          "prompt_tps": 97.657,
+          "draft_n": 89,
+          "draft_acc": 67,
+          "sha12": "a628a0d44c37"
+        },
+        {
+          "id": "sys_numa",
+          "pred_n": 96,
+          "pred_tps": 27.749,
+          "prompt_tps": 115.621,
+          "draft_n": 75,
+          "draft_acc": 50,
+          "sha12": "ff9f09869077"
+        }
+      ]
+    },
+    {
+      "arm": "base_off",
+      "visit": 3,
+      "raw_gates": 0,
+      "mean_pred_tps": 34.374,
+      "rows": [
+        {
+          "id": "code_qsort",
+          "pred_n": 96,
+          "pred_tps": 38.804,
+          "prompt_tps": 90.472,
+          "draft_n": 84,
+          "draft_acc": 68,
+          "sha12": "86ac60c78e7e"
+        },
+        {
+          "id": "math_proof",
+          "pred_n": 96,
+          "pred_tps": 35.174,
+          "prompt_tps": 103.773,
+          "draft_n": 102,
+          "draft_acc": 66,
+          "sha12": "f39392d17c09"
+        },
+        {
+          "id": "sys_numa",
+          "pred_n": 96,
+          "pred_tps": 29.143,
+          "prompt_tps": 111.094,
+          "draft_n": 70,
+          "draft_acc": 51,
+          "sha12": "93fde6039384"
+        }
+      ]
+    }
+  ]
+}
