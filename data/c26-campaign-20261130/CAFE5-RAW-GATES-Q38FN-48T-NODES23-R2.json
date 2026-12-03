@@ -1,0 +1,169 @@
+{
+  "task_id": "CAFE-5",
+  "revision": "r2b-warmed-bit-exact-abba",
+  "date": "2026-12-03",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "numa_region": "Nodes 2+3 (cores 48-95, 48T, numactl --cpunodebind=2,3 --interleave=2,3)",
+  "binary": "/mnt/raid0/llm/worktrees-cow/worktrees/s2-postv11-cpu-20261203/build-cpu/bin/llama-server",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "draft": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+  "summary": {
+    "p1_unit_equiv": "BIT_EXACT_ZERO_DIFF (12 decode/verify + prefill n=24/64 H=48 + P4/P5 rollback, rowtile_avx512 + one_chunk)",
+    "p6_greedy_identity_100pct": true,
+    "base_visits_tps": [
+      31.387,
+      29.955
+    ],
+    "cafe5_visits_tps": [
+      30.206,
+      30.325
+    ],
+    "base_mean_tps": 30.671,
+    "cafe5_mean_tps": 30.265,
+    "p7_gain_pct": -1.32,
+    "p7_threshold_pct": 1.0,
+    "verdict": "NEUTRAL_OPTIN"
+  },
+  "visits": [
+    {
+      "arm": "base_off",
+      "visit": 0,
+      "raw_gates": 0,
+      "mean_pred_tps": 31.387,
+      "rows": [
+        {
+          "id": "code_qsort",
+          "pred_n": 96,
+          "pred_tps": 34.809,
+          "prompt_tps": 88.372,
+          "draft_n": 84,
+          "draft_acc": 68,
+          "sha12": "86ac60c78e7e"
+        },
+        {
+          "id": "math_proof",
+          "pred_n": 96,
+          "pred_tps": 32.68,
+          "prompt_tps": 72.749,
+          "draft_n": 102,
+          "draft_acc": 66,
+          "sha12": "f39392d17c09"
+        },
+        {
+          "id": "sys_numa",
+          "pred_n": 96,
+          "pred_tps": 26.673,
+          "prompt_tps": 92.415,
+          "draft_n": 70,
+          "draft_acc": 51,
+          "sha12": "93fde6039384"
+        }
+      ]
+    },
+    {
+      "arm": "cafe5_on",
+      "visit": 1,
+      "raw_gates": 1,
+      "mean_pred_tps": 30.206,
+      "rows": [
+        {
+          "id": "code_qsort",
+          "pred_n": 96,
+          "pred_tps": 33.621,
+          "prompt_tps": 87.144,
+          "draft_n": 84,
+          "draft_acc": 68,
+          "sha12": "86ac60c78e7e"
+        },
+        {
+          "id": "math_proof",
+          "pred_n": 96,
+          "pred_tps": 31.577,
+          "prompt_tps": 83.487,
+          "draft_n": 102,
+          "draft_acc": 66,
+          "sha12": "f39392d17c09"
+        },
+        {
+          "id": "sys_numa",
+          "pred_n": 96,
+          "pred_tps": 25.421,
+          "prompt_tps": 25.577,
+          "draft_n": 70,
+          "draft_acc": 51,
+          "sha12": "93fde6039384"
+        }
+      ]
+    },
+    {
+      "arm": "cafe5_on",
+      "visit": 2,
+      "raw_gates": 1,
+      "mean_pred_tps": 30.325,
+      "rows": [
+        {
+          "id": "code_qsort",
+          "pred_n": 96,
+          "pred_tps": 33.938,
+          "prompt_tps": 86.332,
+          "draft_n": 84,
+          "draft_acc": 68,
+          "sha12": "86ac60c78e7e"
+        },
+        {
+          "id": "math_proof",
+          "pred_n": 96,
+          "pred_tps": 31.218,
+          "prompt_tps": 83.988,
+          "draft_n": 102,
+          "draft_acc": 66,
+          "sha12": "f39392d17c09"
+        },
+        {
+          "id": "sys_numa",
+          "pred_n": 96,
+          "pred_tps": 25.82,
+          "prompt_tps": 94.221,
+          "draft_n": 70,
+          "draft_acc": 51,
+          "sha12": "93fde6039384"
+        }
+      ]
+    },
+    {
+      "arm": "base_off",
+      "visit": 3,
+      "raw_gates": 0,
+      "mean_pred_tps": 29.955,
+      "rows": [
+        {
+          "id": "code_qsort",
+          "pred_n": 96,
+          "pred_tps": 34.15,
+          "prompt_tps": 85.766,
+          "draft_n": 84,
+          "draft_acc": 68,
+          "sha12": "86ac60c78e7e"
+        },
+        {
+          "id": "math_proof",
+          "pred_n": 96,
+          "pred_tps": 30.462,
+          "prompt_tps": 85.953,
+          "draft_n": 102,
+          "draft_acc": 66,
+          "sha12": "f39392d17c09"
+        },
+        {
+          "id": "sys_numa",
+          "pred_n": 96,
+          "pred_tps": 25.254,
+          "prompt_tps": 94.644,
+          "draft_n": 70,
+          "draft_acc": 51,
+          "sha12": "93fde6039384"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "task_id": "DS41-W-25",
+  "hypothesis": "AK-H-NRI-1 (NUMA interleave of CPU_REPACK)",
+  "date": "2026-12-03",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "launch_policy": "numactl --interleave=all --no-mmap",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "binary": "/mnt/raid0/llm/worktrees-cow/worktrees/s2-postv11-cpu-20261203/build-cpu/bin/llama-server",
+  "total_anon_mb": 89787.3,
+  "total_node_pages": [
+    2313557,
+    3592474,
+    3051230,
+    14028289
+  ],
+  "total_node_pct": [
+    10.07,
+    15.63,
+    13.27,
+    61.03
+  ],
+  "max_skew_pp_from_25": 36.03,
+  "skew_threshold_pp": 10.0,
+  "large_vmas_ge_100mb": [
+    {
+      "addr": "7f55d8f6e000",
+      "policy": "interleave:0-3",
+      "anon_mb": 112.6,
+      "node_pages": [
+        0,
+        0,
+        0,
+        28817
+      ],
+      "node_pct": [
+        0.0,
+        0.0,
+        0.0,
+        100.0
+      ],
+      "max_skew_pp": 75.0
+    },
+    {
+      "addr": "7f5780bd6000",
+      "policy": "interleave:0-3",
+      "anon_mb": 19350.0,
+      "node_pages": [
+        0,
+        0,
+        0,
+        4953599
+      ],
+      "node_pct": [
+        0.0,
+        0.0,
+        0.0,
+        100.0
+      ],
+      "max_skew_pp": 75.0
+    },
+    {
+      "addr": "7f5c3a1d7000",
+      "policy": "interleave:0-3",
+      "anon_mb": 69982.2,
+      "node_pages": [
+        2306328,
+        3586289,
+        3043527,
+        8979288
+      ],
+      "node_pct": [
+        12.87,
+        20.02,
+        16.99,
+        50.12
+      ],
+      "max_skew_pp": 25.12
+    }
+  ],
+  "memory_breakdown_lines": [],
+  "verdict": "SKEWED_REPACK_ALLOC_NEEDED"
+}

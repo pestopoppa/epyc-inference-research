@@ -1,0 +1,724 @@
+{
+  "schema": "epyc.capacity_curve_and_fit.e22.v1",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "generated_at_utc": "2026-12-03T12:29:19+00:00",
+  "execution_mode": "offline_zero_inference",
+  "model_form": "log y = a + b*log(np) - c*d - e*(np-1)*d ; d = depth/1000",
+  "decision_grid": {
+    "np": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "depth": [
+      "short",
+      "16k",
+      "32k"
+    ]
+  },
+  "sources": [
+    {
+      "file": "c26_ds41f_purecpu_np_bench.json",
+      "sha256": "da0406b3f69f486bc58a5e93445eb1d532414336b292663c73bbd9bf04ae3ee3",
+      "status": "USED",
+      "roles": [
+        "ds41f-cpu/96t/96t_interleave_prof",
+        "ds41f-cpu/96t/96t_local_firsttouch"
+      ]
+    },
+    {
+      "file": "G2-CONC-V11-32A68F07A-Q38FN-48T.json",
+      "sha256": "7da53305c1c0352f0faf020997cdac15b11ab91397418a1c501a88c288bf52d7",
+      "status": "USED",
+      "roles": [
+        "q38fn-cpu/48t-nodes23/mtp",
+        "q38fn-cpu/48t-nodes23/nomtp"
+      ]
+    },
+    {
+      "file": "CDR-A3B-Q4KV-32K-NODE1.json",
+      "sha256": "80c8fcbe6018b2098e1e4993efa6ac967a28ab179cf9e05745213f9eecdaa827",
+      "status": "USED",
+      "roles": [
+        "a3b-q8-cpu/24t-node1/iqk_fa_0-kvq8",
+        "a3b-q8-cpu/24t-node1/iqk_fa_1-kvq8"
+      ]
+    },
+    {
+      "file": "S2-POST1129-NUMA-96T-Q38FN.json",
+      "status": "INSPECTED_NOT_USED",
+      "reason": "llama-bench np=1, d=0 placement A/B only (no np/depth axis)",
+      "sha256": "796357acc35b0d6a2374fee3f6982e4a8585060795c772c568e705c926952341"
+    },
+    {
+      "file": "S2-POST1129-NUMA-96T-35B-A3B.json",
+      "status": "INSPECTED_NOT_USED",
+      "reason": "llama-bench np=1, d=0 placement A/B only",
+      "sha256": "bbfac48803de6fc5d9f4bac0ca393df85271892ec2b66ea1cc9365e6563c7fab"
+    },
+    {
+      "file": "INF70-TWOLINE.json",
+      "status": "INSPECTED_NOT_USED",
+      "reason": "derived roofline fit (not raw measurements); not re-used as points",
+      "sha256": "eaace0c8fe368c995c62efc538a20c46c5e4b457daf796d6e9c08006bc26c267"
+    },
+    {
+      "file": "CPU-KV-WRR-NPS4-AB-48T-NODES23.json",
+      "status": "INSPECTED_NOT_USED",
+      "reason": "RSS A/B at np=4; decode tps is a sentinel (2e6), unusable",
+      "sha256": "ee764837053be11147078c67aecedca050247805e98fbc79294287b9c7f08062"
+    }
+  ],
+  "roles": {
+    "a3b-q8-cpu/24t-node1/iqk_fa_0-kvq8": {
+      "measured_points": [
+        {
+          "np": 1,
+          "depth_tokens": 0,
+          "agg_tps": 24.692,
+          "source": "CDR-A3B-Q4KV-32K-NODE1.json#depth_scaling_screen.iqk_fa_0.d0.q8_0.tg_tps"
+        },
+        {
+          "np": 1,
+          "depth_tokens": 8192,
+          "agg_tps": 24.696,
+          "source": "CDR-A3B-Q4KV-32K-NODE1.json#depth_scaling_screen.iqk_fa_0.d8192.q8_0.tg_tps"
+        },
+        {
+          "np": 1,
+          "depth_tokens": 16384,
+          "agg_tps": 22.851,
+          "source": "CDR-A3B-Q4KV-32K-NODE1.json#depth_scaling_screen.iqk_fa_0.d16384.q8_0.tg_tps"
+        }
+      ],
+      "fit": {
+        "n_points": 3,
+        "fitted_params": [
+          "a",
+          "c"
+        ],
+        "not_identifiable_params": [
+          "b",
+          "e"
+        ],
+        "coefficients": {
+          "a": 3.219447369499868,
+          "c": 0.00472927395464414
+        },
+        "std_errors": {
+          "a": 0.028997474805568777,
+          "c": 0.002741863696387623
+        },
+        "dof": 1,
+        "r2_log": 0.748432,
+        "max_abs_residual_pct": 2.56,
+        "residual_pct_per_point": [
+          1.305,
+          -2.56,
+          1.305
+        ],
+        "loo_max_abs_err_pct": 8.092,
+        "loo_mean_abs_err_pct": 6.666,
+        "interaction_term_verdict": "NOT_IDENTIFIABLE",
+        "accepted_residual_lt_3pct": true
+      },
+      "measured_cells": [
+        {
+          "np": 1,
+          "depth": "short"
+        },
+        {
+          "np": 1,
+          "depth": "16k"
+        }
+      ],
+      "missing_cells": [
+        {
+          "np": 1,
+          "depth": "32k"
+        },
+        {
+          "np": 2,
+          "depth": "short"
+        },
+        {
+          "np": 2,
+          "depth": "16k"
+        },
+        {
+          "np": 2,
+          "depth": "32k"
+        },
+        {
+          "np": 4,
+          "depth": "short"
+        },
+        {
+          "np": 4,
+          "depth": "16k"
+        },
+        {
+          "np": 4,
+          "depth": "32k"
+        },
+        {
+          "np": 8,
+          "depth": "short"
+        },
+        {
+          "np": 8,
+          "depth": "16k"
+        },
+        {
+          "np": 8,
+          "depth": "32k"
+        }
+      ]
+    },
+    "a3b-q8-cpu/24t-node1/iqk_fa_1-kvq8": {
+      "measured_points": [
+        {
+          "np": 1,
+          "depth_tokens": 0,
+          "agg_tps": 25.508,
+          "source": "CDR-A3B-Q4KV-32K-NODE1.json#depth_scaling_screen.iqk_fa_1.d0.q8_0.tg_tps"
+        },
+        {
+          "np": 1,
+          "depth_tokens": 8192,
+          "agg_tps": 25.012,
+          "source": "CDR-A3B-Q4KV-32K-NODE1.json#depth_scaling_screen.iqk_fa_1.d8192.q8_0.tg_tps"
+        },
+        {
+          "np": 1,
+          "depth_tokens": 16384,
+          "agg_tps": 23.81,
+          "source": "CDR-A3B-Q4KV-32K-NODE1.json#depth_scaling_screen.iqk_fa_1.d16384.q8_0.tg_tps"
+        }
+      ],
+      "fit": {
+        "n_points": 3,
+        "fitted_params": [
+          "a",
+          "c"
+        ],
+        "not_identifiable_params": [
+          "b",
+          "e"
+        ],
+        "coefficients": {
+          "a": 3.2439277335294068,
+          "c": 0.004204496335098401
+        },
+        "std_errors": {
+          "a": 0.011036348460888534,
+          "c": 0.0010435447703116005
+        },
+        "dof": 1,
+        "r2_log": 0.941973,
+        "max_abs_residual_pct": 0.982,
+        "residual_pct_per_point": [
+          0.495,
+          -0.982,
+          0.495
+        ],
+        "loo_max_abs_err_pct": 3.006,
+        "loo_mean_abs_err_pct": 2.494,
+        "interaction_term_verdict": "NOT_IDENTIFIABLE",
+        "accepted_residual_lt_3pct": true
+      },
+      "measured_cells": [
+        {
+          "np": 1,
+          "depth": "short"
+        },
+        {
+          "np": 1,
+          "depth": "16k"
+        }
+      ],
+      "missing_cells": [
+        {
+          "np": 1,
+          "depth": "32k"
+        },
+        {
+          "np": 2,
+          "depth": "short"
+        },
+        {
+          "np": 2,
+          "depth": "16k"
+        },
+        {
+          "np": 2,
+          "depth": "32k"
+        },
+        {
+          "np": 4,
+          "depth": "short"
+        },
+        {
+          "np": 4,
+          "depth": "16k"
+        },
+        {
+          "np": 4,
+          "depth": "32k"
+        },
+        {
+          "np": 8,
+          "depth": "short"
+        },
+        {
+          "np": 8,
+          "depth": "16k"
+        },
+        {
+          "np": 8,
+          "depth": "32k"
+        }
+      ]
+    },
+    "ds41f-cpu/96t/96t_interleave_prof": {
+      "measured_points": [
+        {
+          "np": 1,
+          "depth_tokens": 801,
+          "agg_tps": 16.2,
+          "source": "c26_ds41f_purecpu_np_bench.json#arms[96t_interleave_prof].runs.np1.wall_agg_tps"
+        },
+        {
+          "np": 4,
+          "depth_tokens": 734,
+          "agg_tps": 39.32,
+          "source": "c26_ds41f_purecpu_np_bench.json#arms[96t_interleave_prof].runs.np4.wall_agg_tps"
+        },
+        {
+          "np": 8,
+          "depth_tokens": 730,
+          "agg_tps": 49.61,
+          "source": "c26_ds41f_purecpu_np_bench.json#arms[96t_interleave_prof].runs.np8.wall_agg_tps"
+        }
+      ],
+      "fit": {
+        "n_points": 3,
+        "fitted_params": [
+          "a",
+          "b"
+        ],
+        "not_identifiable_params": [
+          "c",
+          "e"
+        ],
+        "coefficients": {
+          "a": 2.815140084450669,
+          "b": 0.5527012917893827
+        },
+        "std_errors": {
+          "a": 0.108631085466926,
+          "b": 0.07528658695953737
+        },
+        "dof": 1,
+        "r2_log": 0.981783,
+        "max_abs_residual_pct": 8.642,
+        "residual_pct_per_point": [
+          3.059,
+          -8.642,
+          6.211
+        ],
+        "loo_max_abs_err_pct": 52.471,
+        "loo_mean_abs_err_pct": 29.689,
+        "interaction_term_verdict": "NOT_IDENTIFIABLE",
+        "accepted_residual_lt_3pct": false
+      },
+      "measured_cells": [
+        {
+          "np": 1,
+          "depth": "short"
+        },
+        {
+          "np": 4,
+          "depth": "short"
+        },
+        {
+          "np": 8,
+          "depth": "short"
+        }
+      ],
+      "missing_cells": [
+        {
+          "np": 1,
+          "depth": "16k"
+        },
+        {
+          "np": 1,
+          "depth": "32k"
+        },
+        {
+          "np": 2,
+          "depth": "short"
+        },
+        {
+          "np": 2,
+          "depth": "16k"
+        },
+        {
+          "np": 2,
+          "depth": "32k"
+        },
+        {
+          "np": 4,
+          "depth": "16k"
+        },
+        {
+          "np": 4,
+          "depth": "32k"
+        },
+        {
+          "np": 8,
+          "depth": "16k"
+        },
+        {
+          "np": 8,
+          "depth": "32k"
+        }
+      ]
+    },
+    "ds41f-cpu/96t/96t_local_firsttouch": {
+      "measured_points": [
+        {
+          "np": 1,
+          "depth_tokens": 801,
+          "agg_tps": 8.18,
+          "source": "c26_ds41f_purecpu_np_bench.json#arms[96t_local_firsttouch].runs.np1.wall_agg_tps"
+        },
+        {
+          "np": 4,
+          "depth_tokens": 734,
+          "agg_tps": 23.45,
+          "source": "c26_ds41f_purecpu_np_bench.json#arms[96t_local_firsttouch].runs.np4.wall_agg_tps"
+        },
+        {
+          "np": 8,
+          "depth_tokens": 730,
+          "agg_tps": 34.76,
+          "source": "c26_ds41f_purecpu_np_bench.json#arms[96t_local_firsttouch].runs.np8.wall_agg_tps"
+        }
+      ],
+      "fit": {
+        "n_points": 3,
+        "fitted_params": [
+          "a",
+          "b"
+        ],
+        "not_identifiable_params": [
+          "c",
+          "e"
+        ],
+        "coefficients": {
+          "a": 2.1206910601337863,
+          "b": 0.7048883221393996
+        },
+        "std_errors": {
+          "a": 0.06850154244912599,
+          "b": 0.04747487618568212
+        },
+        "dof": 1,
+        "r2_log": 0.995484,
+        "max_abs_residual_pct": 5.54,
+        "residual_pct_per_point": [
+          1.918,
+          -5.54,
+          3.873
+        ],
+        "loo_max_abs_err_pct": 30.472,
+        "loo_mean_abs_err_pct": 17.727,
+        "interaction_term_verdict": "NOT_IDENTIFIABLE",
+        "accepted_residual_lt_3pct": false
+      },
+      "measured_cells": [
+        {
+          "np": 1,
+          "depth": "short"
+        },
+        {
+          "np": 4,
+          "depth": "short"
+        },
+        {
+          "np": 8,
+          "depth": "short"
+        }
+      ],
+      "missing_cells": [
+        {
+          "np": 1,
+          "depth": "16k"
+        },
+        {
+          "np": 1,
+          "depth": "32k"
+        },
+        {
+          "np": 2,
+          "depth": "short"
+        },
+        {
+          "np": 2,
+          "depth": "16k"
+        },
+        {
+          "np": 2,
+          "depth": "32k"
+        },
+        {
+          "np": 4,
+          "depth": "16k"
+        },
+        {
+          "np": 4,
+          "depth": "32k"
+        },
+        {
+          "np": 8,
+          "depth": "16k"
+        },
+        {
+          "np": 8,
+          "depth": "32k"
+        }
+      ]
+    },
+    "q38fn-cpu/48t-nodes23/mtp": {
+      "measured_points": [
+        {
+          "np": 1,
+          "depth_tokens": 76,
+          "agg_tps": 34.044,
+          "source": "G2-CONC-V11-32A68F07A-Q38FN-48T.json#runs.solo_np1_mtp.throughput.agg_tok_s"
+        },
+        {
+          "np": 2,
+          "depth_tokens": 64,
+          "agg_tps": 35.979,
+          "source": "G2-CONC-V11-32A68F07A-Q38FN-48T.json#runs.c_np5-mtp_c2.throughput.agg_tok_s"
+        },
+        {
+          "np": 3,
+          "depth_tokens": 63,
+          "agg_tps": 41.812,
+          "source": "G2-CONC-V11-32A68F07A-Q38FN-48T.json#runs.c_np5-mtp_c3.throughput.agg_tok_s"
+        },
+        {
+          "np": 5,
+          "depth_tokens": 64,
+          "agg_tps": 43.225,
+          "source": "G2-CONC-V11-32A68F07A-Q38FN-48T.json#runs.c_np5-mtp_c5.throughput.agg_tok_s"
+        }
+      ],
+      "fit": {
+        "n_points": 4,
+        "fitted_params": [
+          "a",
+          "b"
+        ],
+        "not_identifiable_params": [
+          "c",
+          "e"
+        ],
+        "coefficients": {
+          "a": 3.515334779864511,
+          "b": 0.1613703854040805
+        },
+        "std_errors": {
+          "a": 0.03844472583057194,
+          "b": 0.03717594262867125
+        },
+        "dof": 2,
+        "r2_log": 0.904039,
+        "max_abs_residual_pct": 4.525,
+        "residual_pct_per_point": [
+          -1.224,
+          4.525,
+          -3.975,
+          0.867
+        ],
+        "loo_max_abs_err_pct": 6.23,
+        "loo_mean_abs_err_pct": 4.922,
+        "interaction_term_verdict": "NOT_IDENTIFIABLE",
+        "accepted_residual_lt_3pct": false
+      },
+      "measured_cells": [
+        {
+          "np": 1,
+          "depth": "short"
+        },
+        {
+          "np": 2,
+          "depth": "short"
+        }
+      ],
+      "missing_cells": [
+        {
+          "np": 1,
+          "depth": "16k"
+        },
+        {
+          "np": 1,
+          "depth": "32k"
+        },
+        {
+          "np": 2,
+          "depth": "16k"
+        },
+        {
+          "np": 2,
+          "depth": "32k"
+        },
+        {
+          "np": 4,
+          "depth": "short"
+        },
+        {
+          "np": 4,
+          "depth": "16k"
+        },
+        {
+          "np": 4,
+          "depth": "32k"
+        },
+        {
+          "np": 8,
+          "depth": "short"
+        },
+        {
+          "np": 8,
+          "depth": "16k"
+        },
+        {
+          "np": 8,
+          "depth": "32k"
+        }
+      ]
+    },
+    "q38fn-cpu/48t-nodes23/nomtp": {
+      "measured_points": [
+        {
+          "np": 1,
+          "depth_tokens": 64,
+          "agg_tps": 25.206,
+          "source": "G2-CONC-V11-32A68F07A-Q38FN-48T.json#runs.solo_np1_nomtp.throughput.agg_tok_s"
+        },
+        {
+          "np": 2,
+          "depth_tokens": 64,
+          "agg_tps": 30.364,
+          "source": "G2-CONC-V11-32A68F07A-Q38FN-48T.json#runs.c_np5-nomtp_c2.throughput.agg_tok_s"
+        },
+        {
+          "np": 3,
+          "depth_tokens": 63,
+          "agg_tps": 40.077,
+          "source": "G2-CONC-V11-32A68F07A-Q38FN-48T.json#runs.c_np5-nomtp_c3.throughput.agg_tok_s"
+        },
+        {
+          "np": 5,
+          "depth_tokens": 64,
+          "agg_tps": 47.988,
+          "source": "G2-CONC-V11-32A68F07A-Q38FN-48T.json#runs.c_np5-nomtp_c5.throughput.agg_tok_s"
+        }
+      ],
+      "fit": {
+        "n_points": 4,
+        "fitted_params": [
+          "a",
+          "b"
+        ],
+        "not_identifiable_params": [
+          "c",
+          "e"
+        ],
+        "coefficients": {
+          "a": 3.197877256479456,
+          "b": 0.4147316831965531
+        },
+        "std_errors": {
+          "a": 0.05369729319411615,
+          "b": 0.051925132719036045
+        },
+        "dof": 2,
+        "r2_log": 0.969602,
+        "max_abs_residual_pct": 7.475,
+        "residual_pct_per_point": [
+          -2.878,
+          7.475,
+          -3.661,
+          -0.557
+        ],
+        "loo_max_abs_err_pct": 12.012,
+        "loo_mean_abs_err_pct": 7.292,
+        "interaction_term_verdict": "NOT_IDENTIFIABLE",
+        "accepted_residual_lt_3pct": false
+      },
+      "measured_cells": [
+        {
+          "np": 1,
+          "depth": "short"
+        },
+        {
+          "np": 2,
+          "depth": "short"
+        }
+      ],
+      "missing_cells": [
+        {
+          "np": 1,
+          "depth": "16k"
+        },
+        {
+          "np": 1,
+          "depth": "32k"
+        },
+        {
+          "np": 2,
+          "depth": "16k"
+        },
+        {
+          "np": 2,
+          "depth": "32k"
+        },
+        {
+          "np": 4,
+          "depth": "short"
+        },
+        {
+          "np": 4,
+          "depth": "16k"
+        },
+        {
+          "np": 4,
+          "depth": "32k"
+        },
+        {
+          "np": 8,
+          "depth": "short"
+        },
+        {
+          "np": 8,
+          "depth": "16k"
+        },
+        {
+          "np": 8,
+          "depth": "32k"
+        }
+      ]
+    }
+  },
+  "verdict": {
+    "capacity_curve": "INCOMPLETE_GRID",
+    "capacity_fit_interaction": "NOT_IDENTIFIABLE_NO_JOINT_NP_DEPTH_E22_DATA",
+    "note": "No E22 role x shape has np>1 measured at depth>=16k; interaction e and the np=2 ~15k turnover cannot be tested until the E22 np x depth grid is run."
+  }
+}
