@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Observation-only H=7168 RMS norm locality probe; run on CPUs 24-31 only."""
+"""Observation-only H=7168 RMS norm locality probe; run on CPUs 24-39 only."""
 
 import json
 import os
@@ -27,7 +27,7 @@ static float *x, *y;
 static atomic_int state;
 static void pin(int c) { cpu_set_t s; CPU_ZERO(&s); CPU_SET(c,&s); if(sched_setaffinity(0,sizeof(s),&s)) {perror("affinity"); exit(2);} }
 static void *producer(void *p) {
-    (void)p; pin(31);
+    pin(*(int *)p);
     for(int k=0;k<N;k++) {
         while(atomic_load_explicit(&state,memory_order_acquire)!=1) _mm_pause();
         for(int i=0;i<H;i++) x[i] += 0.000001f;
@@ -51,23 +51,25 @@ int main(int argc,char **argv) {
     FILE *f=fopen("/proc/self/numa_maps","r"); char *line=NULL; size_t len=0; unsigned long addr;
     while(getline(&line,&len,f)>0) if(sscanf(line,"%lx",&addr)==1 && addr==(unsigned long)x) { fprintf(stderr,"%s",line); break; }
     free(line); fclose(f);
-    pthread_t t; if(!strcmp(argv[1],"bounce")) pthread_create(&t,NULL,producer,NULL);
+    int producer_cpu = !strcmp(argv[1],"cross") ? 32 : 31;
+    int handoff = !strcmp(argv[1],"bounce") || !strcmp(argv[1],"cross");
+    pthread_t t; if(handoff && pthread_create(&t,NULL,producer,&producer_cpu)) return 2;
     norm();
     for(int k=0;k<N;k++) {
-        if(!strcmp(argv[1],"bounce")) { atomic_store_explicit(&state,1,memory_order_release); while(atomic_load_explicit(&state,memory_order_acquire)!=2) _mm_pause(); }
+        if(handoff) { atomic_store_explicit(&state,1,memory_order_release); while(atomic_load_explicit(&state,memory_order_acquire)!=2) _mm_pause(); }
         if(!strcmp(argv[1],"cold")) { for(int i=0;i<H;i+=16) _mm_clflush(x+i); _mm_mfence(); }
         double start=now(); norm(); double end=now(); printf("%.4f\n",end-start);
-        if(!strcmp(argv[1],"bounce")) atomic_store_explicit(&state,0,memory_order_release);
+        if(handoff) atomic_store_explicit(&state,0,memory_order_release);
     }
-    if(!strcmp(argv[1],"bounce")) pthread_join(t,NULL);
+    if(handoff) pthread_join(t,NULL);
     fprintf(stderr,"checksum=%g\n",y[0]); munmap(x,H*sizeof(float)); free(y); return 0;
 }
 """
 
 
 def main():
-    if not os.sched_getaffinity(0) <= set(range(24, 32)):
-        raise SystemExit("Run pinned to CPUs 24-31 only")
+    if not os.sched_getaffinity(0) <= set(range(24, 40)):
+        raise SystemExit("Run pinned to CPUs 24-39 only")
     results = {}
     with tempfile.TemporaryDirectory(prefix="ds41-w27-") as temp:
         source = pathlib.Path(temp) / "hcnorm_probe.c"
@@ -80,6 +82,7 @@ def main():
         for name, node, mode in (
             ("local_hot", 1, "hot"),
             ("same_ccd_handoff", 1, "bounce"),
+            ("cross_ccd_handoff", 1, "cross"),
             ("local_cold", 1, "cold"),
             ("remote_cold", 3, "cold"),
         ):

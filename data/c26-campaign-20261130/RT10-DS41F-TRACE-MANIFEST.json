@@ -1,0 +1,563 @@
+{
+  "task_id": "RT-10",
+  "date": "2026-12-03",
+  "model": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+  "n_layers": 40,
+  "n_experts": 384,
+  "numa_policy": "numactl --cpunodebind=2,3 --interleave=1,2,3 taskset -c 48-95 (zero Node 0 impact)",
+  "notes": "Captured with LLAMA_DSV41_ZERO_CONCAT=0 before fixing deepseek41.cpp:1298 use_zero_concat guard (nt == 1 || raw_k->ne[3] == nt).",
+  "prose_manifest": {
+    "schema": "epyc.moe.routing_trace.v1",
+    "model": "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+    "arch": "deepseek41",
+    "batch_size": 512,
+    "layers": [
+      {
+        "layer": 0,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 1,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 2,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 3,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 4,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 5,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 6,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 7,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 8,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 9,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 10,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 11,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 12,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 13,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 14,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 15,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 16,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 17,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 18,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 19,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 20,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 21,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 22,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 23,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 24,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 25,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 26,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 27,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 28,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 29,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 30,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 31,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 32,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 33,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 34,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 35,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 36,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 37,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 38,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 39,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      }
+    ],
+    "samples": [
+      {
+        "sample_id": 0,
+        "domain": "prose",
+        "start_row": 0,
+        "n_rows": 544
+      },
+      {
+        "sample_id": 1,
+        "domain": "prose",
+        "start_row": 544,
+        "n_rows": 544
+      }
+    ],
+    "columns": [
+      "sample_id",
+      "pos",
+      "phase",
+      "step",
+      "spec_block",
+      "spec_accepted"
+    ],
+    "ids": {
+      "dtype": "int16",
+      "shape_note": "[rows, n_layers, top_k] row-major; layers with smaller top_k pad with -1",
+      "sha256": "164750f3be369a93749335d160f810aafbc1ba66b0e9a804d3bbb108d3deb829"
+    },
+    "rows_sha256": "3edd4b736adcb0c008fb4da6cf40cb33fb0fcfca2878f18d224d08a3bd52e6ab"
+  },
+  "code_manifest": {
+    "schema": "epyc.moe.routing_trace.v1",
+    "model": "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+    "arch": "deepseek41",
+    "batch_size": 512,
+    "layers": [
+      {
+        "layer": 0,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 1,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 2,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 3,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 4,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 5,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 6,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 7,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 8,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 9,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 10,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 11,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 12,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 13,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 14,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 15,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 16,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 17,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 18,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 19,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 20,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 21,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 22,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 23,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 24,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 25,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 26,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 27,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 28,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 29,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 30,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 31,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 32,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 33,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 34,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 35,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 36,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 37,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 38,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      },
+      {
+        "layer": 39,
+        "n_experts": 384,
+        "top_k": 6,
+        "id_dtype": "int16"
+      }
+    ],
+    "samples": [
+      {
+        "sample_id": 0,
+        "domain": "code",
+        "start_row": 0,
+        "n_rows": 544
+      },
+      {
+        "sample_id": 1,
+        "domain": "code",
+        "start_row": 544,
+        "n_rows": 544
+      }
+    ],
+    "columns": [
+      "sample_id",
+      "pos",
+      "phase",
+      "step",
+      "spec_block",
+      "spec_accepted"
+    ],
+    "ids": {
+      "dtype": "int16",
+      "shape_note": "[rows, n_layers, top_k] row-major; layers with smaller top_k pad with -1",
+      "sha256": "38c4336223d5238bffb07ab21f72cb1f090901d2a167dee48863499c69404f94"
+    },
+    "rows_sha256": "3edd4b736adcb0c008fb4da6cf40cb33fb0fcfca2878f18d224d08a3bd52e6ab"
+  },
+  "rt6_receipt": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/RT6-PLACEMENT-REPLAY-DS41F.json",
+  "rt7_receipt": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/RT7-RESIDENCY-CURVE-DS41F.json"
+}
