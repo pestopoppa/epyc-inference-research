@@ -1,0 +1,74 @@
+{
+  "schema": "epyc.gpu_champion_build_manifest.v1",
+  "champion_id": "C27-r20-GPU",
+  "supersedes": "C27-r19-GPU (3d9acf320)",
+  "timestamp_utc": "2026-12-03T03:17:25.307826+00:00",
+  "git_commit": "48b191b4c",
+  "parent_commits": [
+    "d181ea6f2",
+    "3d9acf320"
+  ],
+  "llama_version": "10902 (48b191b4c)",
+  "permanent_store": "/mnt/raid0/llm/kernels/builds/gpu-20261203-48b191b4c-c27r20",
+  "runpath_normalized": "$ORIGIN:/opt/rocm/lib (295 ELF64 files)",
+  "key_sha256": {
+    "llama-bench": "a40d58966964801b3b2927df63a8ce14192a8edfe562e360ec42336a52758b01",
+    "llama-cli": "ce7bb90121b89eef946c375b3b5b5c2fd2d264073e57ea5e2e918b36d3f40ade",
+    "llama-perplexity": "b63e4c3810f1def697362745f3cbbb43b55e7c5f46a200d820094eab845a36e6",
+    "llama-server": "b9ef847ef9a1384ee0ce4252063affc46de88610413a10119c9ae37a3965465c",
+    "test-backend-ops": "c9dfdfd195c92a04431eae2026fbfee5c473c3770a479f106bea60770907ab22"
+  },
+  "gates": {
+    "verify_ggml_linkage": "4/4 PASS (llama-bench, llama-server, llama-perplexity, test-backend-ops)",
+    "verify_llama_cpp": "VERIFICATION PASSED",
+    "check_hip_kernel_resources": "PASS (matched=7254, baseline=7262, candidate=7281, new=27, removed=8, violations=0; 0 spills across all 17 gv7 + fa_q4_0_cvt kernels)",
+    "tbo_flash_attn_ext": "3450/3450 PASS",
+    "verify_bench_q8q4_cpu_ref": "7/7 PASS (NMSE 6.44e-9..9.82e-5, nan=0, includes CK-tile nq=64)",
+    "w35a_bit_exact_parity_vs_c27r19": "100.00% exact (n=196620, max_abs=0.000e+00, nan=0)"
+  },
+  "shipped_waves": [
+    {
+      "wave": "Wave 34 (RF6-E)",
+      "commit": "d181ea6f2",
+      "mode": "opt-in LLAMA_KV_HEAD_MAJOR=1 (default 0)",
+      "summary": "Per-head contiguous [D, kv_size, H_kv] KV layout with bulk per-head slab DMA state save/load",
+      "headline_mi210": {
+        "27B_kld_16c": "Mean KLD 0.000000, Same top p 100.000%, EAR 99.99875%",
+        "27B_tg32_d131072_i8pc0": "18.83 -> 30.46 t/s (+61.7% ABBA)",
+        "27B_tg32_d131072_i8pc1": "32.31 t/s (+71.6% vs C27-r19 HM=0)",
+        "27B_tg32_d65536": "26.91 -> 32.87 t/s (+22.1%; +7.1% vs best A1)"
+      }
+    },
+    {
+      "wave": "Wave 35A",
+      "commit": "48b191b4c",
+      "mode": "default-ON (100% bit-exact Q8_0/Q8_0)",
+      "summary": "TRIM-1 128-bit asm volatile(+a) AGPR tuple pin (gv7_mt_kernel<3> 512->440 regs; gv7_rows_mt_kernel<3> 189->0 spills) + TRIM-2 1-ahead mask prefetch before V-loads",
+      "headline_mi210": {
+        "27B_d128k_nq8_q8q8": "808.6 -> 878.4 GB/s (+8.6% vs C27-r19, +35.2% vs W26; 352.7 -> 324.7 us)"
+      },
+      "falsified": [
+        "PF=2 2-chunk unrolled ring (809.1 GB/s, -5.5% vs PF=1 due to 17KB loop + backedge vmcnt(5))",
+        "WSTREAM-SCALES-Q8 (0 byte/load savings)",
+        "W8A8 INT8 QK/PV on gfx90a (equal 32-cyc MFMA rate to fp16)"
+      ]
+    },
+    {
+      "wave": "Wave 35B",
+      "commit": "48b191b4c",
+      "mode": "opt-in via -ctk q8_0 -ctv q4_0 (GGML_HIP_GV_Q4V=1, GGML_HIP_FA_CK_HD256_Q4V=1)",
+      "summary": "Asymmetric K=Q8_0/V=Q4_0 across gv7* (aligned 12-VGPR DPP partner-lane swap), CK-tile hd256 (fa_q4_0_cvt_bshd_vec, 12 VGPR Occ=8), and D=256 fattn-vec fallback",
+      "headline_mi210": {
+        "kv_vram_delta": "-23.5% total KV (-47.1% V)",
+        "27B_d128k_nq1": "1215.3 -> 1517.6 GB/s Q8eq (+24.9%, 187.9 us, 92.6% HBM2e)",
+        "27B_d128k_nq4": "998.9 -> 1223.1 GB/s Q8eq (+22.4%, 233.2 us, 74.7% HBM2e)",
+        "35B_d128k_nq1": "1124.2 -> 1334.1 GB/s Q8eq (+18.7%, 106.9 us)",
+        "35B_d128k_nq4": "794.7 -> 917.3 GB/s Q8eq (+15.4%, 155.5 us)",
+        "27B_kld_16c_vs_q8q8": "PPL 7.4592 -> 7.4719 (+0.0127), Mean KLD 0.001482, Same top p 98.064%, EAR Pinsker floor 97.28% (PASS)",
+        "35B_kld_16c_vs_q8q8": "PPL 7.3302 -> 7.3641 (+0.0339), Mean KLD 0.006736, Same top p 96.716%, EAR Pinsker floor 94.20% (PASS)"
+      }
+    }
+  ],
+  "patch_file": "data/c26-campaign-20261130/S1-WAVES34-35AB-48b191b4c.patch",
+  "receipt_file": "data/c26-campaign-20261130/WAVES34-35AB-C27R20-MI210.json"
+}

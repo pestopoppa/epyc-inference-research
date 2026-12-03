@@ -1,0 +1,1310 @@
+From d181ea6f2206e8edf45a26356bb476e0ae24cf02 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Thu, 3 Dec 2026 02:14:18 +0000
+Subject: [PATCH 1/2] kv-cache: add opt-in LLAMA_KV_HEAD_MAJOR=1 per-head
+ contiguous KV layout (Wave 34 / RF6-E)
+
+Reinterprets single-stream non-transposed non-MLA KV storage as
+[n_embd_head, kv_size, n_head_kv] behind opt-in LLAMA_KV_HEAD_MAJOR=1
+(default 0), with bulk per-head slab DMA for state_read/write parity.
+
+MI210 verification (C27-r19 + Wave 34):
+- 27B 16c WikiText-2 KLD: Mean KLD 0.000000, Same top p 100.000%, EAR 99.99875%
+- 27B tg32 @ d=131072 ABBA: 18.83 -> 30.46 t/s (+61.7%)
+- 27B tg32 @ d=65536  ABBA: 26.91 -> 32.87 t/s (+22.1%; +7.1% vs best A1)
+- Kept opt-in (default=0) because permute before set_rows disables
+  FWHT+SET_ROWS fusion on 35B short/medium contexts.
+---
+ src/llama-graph.cpp               |   8 +-
+ src/llama-kv-cache.cpp            | 165 +++++++++++++++++++++++++++++-
+ src/llama-kv-cache.h              |  11 ++
+ src/llama-kv-compress.cpp         |   6 ++
+ src/llama-kv-host-mirror-bind.cpp |   4 +
+ 5 files changed, 189 insertions(+), 5 deletions(-)
+
+diff --git a/src/llama-graph.cpp b/src/llama-graph.cpp
+index 9f8bfe390..fef7c92b6 100644
+--- a/src/llama-graph.cpp
++++ b/src/llama-graph.cpp
+@@ -3224,7 +3224,9 @@ ggml_tensor * llm_graph_context::build_attn_mha(
+          ggml_tensor * v_mla,
+                float   kq_scale,
+                  int   il) const {
+-    const bool v_trans = v->nb[1] > v->nb[2];
++    // note: with flash attention the V cache is never transposed; the LLAMA_KV_HEAD_MAJOR=1 V view also
++    // has nb[1] > nb[2] (head stride > cell stride) and must not be mistaken for a transposed V
++    const bool v_trans = !cparams.flash_attn && v->nb[1] > v->nb[2];
+ 
+     // split the batch into streams if needed
+     const auto n_stream = k->ne[3];
+@@ -3741,7 +3743,9 @@ ggml_tensor * llm_graph_context::build_attn_dca(
+     ggml_tensor * k = mctx_cur->get_k(ctx0, il);
+     ggml_tensor * v = mctx_cur->get_v(ctx0, il);
+ 
+-    const bool v_trans = v->nb[1] > v->nb[2];
++    // note: with flash attention the V cache is never transposed; the LLAMA_KV_HEAD_MAJOR=1 V view also
++    // has nb[1] > nb[2] (head stride > cell stride) and must not be mistaken for a transposed V
++    const bool v_trans = !cparams.flash_attn && v->nb[1] > v->nb[2];
+     const int64_t n_stream = k->ne[3];
+ 
+     k = ggml_permute(ctx0, k, 0, 2, 1, 3);
+diff --git a/src/llama-kv-cache.cpp b/src/llama-kv-cache.cpp
+index c7a10307b..9a028903a 100644
+--- a/src/llama-kv-cache.cpp
++++ b/src/llama-kv-cache.cpp
+@@ -191,6 +191,37 @@ llama_kv_cache::llama_kv_cache(
+ 
+     const bool is_mla = hparams.is_mla();
+ 
++    // RF6-E: opt-in per-head contiguous KV layout (LLAMA_KV_HEAD_MAJOR=1, default 0)
++    if (other) {
++        // shared layers alias the source cache's tensors -> must use the source layout
++        head_major = other->head_major;
++    } else if (const char * hm_env = getenv("LLAMA_KV_HEAD_MAJOR"); hm_env && atoi(hm_env) != 0) {
++        const char * why = nullptr;
++        if (v_trans) {
++            why = "V cache is transposed (flash attention off)";
++        } else if (n_stream != 1) {
++            why = "non-unified KV cache (n_stream > 1)";
++        } else if (is_mla) {
++            why = "MLA KV cache";
++        } else {
++            for (uint32_t il = 0; il < hparams.n_layer_all && !why; ++il) {
++                if (!hparams.has_kv(il)) {
++                    continue;
++                }
++                if ((uint64_t) hparams.n_embd_head_k(il)*hparams.n_head_kv(il) != hparams.n_embd_k_gqa(il) ||
++                    (uint64_t) hparams.n_embd_head_v(il)*hparams.n_head_kv(il) != hparams.n_embd_v_gqa(il)) {
++                    why = "n_embd_head*n_head_kv != n_embd_gqa for some layer";
++                }
++            }
++        }
++        if (why) {
++            LLAMA_LOG_WARN("%s: LLAMA_KV_HEAD_MAJOR=1 ignored: %s\n", __func__, why);
++        } else {
++            head_major = true;
++            LLAMA_LOG_INFO("%s: LLAMA_KV_HEAD_MAJOR=1 per-head contiguous KV cache enabled\n", __func__);
++        }
++    }
++
+     // KVQ-KMEAN-STATIC-SUB-1: strictly opt-in static per-channel post-RoPE K-mean subtraction (LLAMA_KVQ_KMEAN_FILE).
+     // When unset/empty, zero I/O, zero allocations, zero graph changes.
+     llama_kvq_kmean_table kmean_tbl;
+@@ -1653,6 +1684,19 @@ ggml_tensor * llama_kv_cache::get_k(ggml_context * ctx, int32_t il, uint32_t n_k
+ 
+     const uint32_t ns = sinfo.s1 - sinfo.s0 + 1;
+ 
++    if (head_major) {
++        // storage is [n_embd_head_k, kv_size, n_head_kv]; expose it as [n_embd_head_k, n_head_kv, n_kv]
++        // (nb[1] > nb[2]) so the consumer's permute(0, 2, 1, 3) yields per-head contiguous rows
++        GGML_ASSERT(ns == 1 && sinfo.s0 == 0);
++        const size_t row = ggml_row_size(k->type, hparams.n_embd_head_k(il));
++        return ggml_view_4d(ctx, k,
++                hparams.n_embd_head_k(il), hparams.n_head_kv(il), n_kv, 1,
++                row*kv_size, // nb[1]: next head
++                row,         // nb[2]: next cell
++                ggml_nbytes(k),
++                0);
++    }
++
+     return ggml_view_4d(ctx, k,
+             hparams.n_embd_head_k(il), hparams.n_head_kv(il), n_kv, ns,
+             ggml_row_size(k->type, hparams.n_embd_head_k(il)),
+@@ -1674,6 +1718,18 @@ ggml_tensor * llama_kv_cache::get_v(ggml_context * ctx, int32_t il, uint32_t n_k
+ 
+     const uint32_t ns = sinfo.s1 - sinfo.s0 + 1;
+ 
++    if (head_major) {
++        // see get_k(); note: here v->nb[1] > v->nb[2] although V is NOT transposed
++        GGML_ASSERT(!v_trans && ns == 1 && sinfo.s0 == 0);
++        const size_t row = ggml_row_size(v->type, hparams.n_embd_head_v(il));
++        return ggml_view_4d(ctx, v,
++                hparams.n_embd_head_v(il), hparams.n_head_kv(il), n_kv, 1,
++                row*kv_size,
++                row,
++                ggml_nbytes(v),
++                0);
++    }
++
+     if (!v_trans) {
+         // note: v->nb[1] <= v->nb[2]
+         return ggml_view_4d(ctx, v,
+@@ -1710,6 +1766,17 @@ ggml_tensor * llama_kv_cache::cpy_k(ggml_context * ctx, ggml_tensor * k_cur, ggm
+     // TODO: add ggml helper function for this?
+     GGML_ASSERT(ggml_row_size(k_cur->type, n_embd_head) == k_cur->nb[1]);
+ 
++    if (head_major) {
++        // dst: [n_embd_head, kv_size, n_head_kv] view of the (single) stream
++        // src: [n_embd_head, n_head_kv, n_tokens] -> permute -> [n_embd_head, n_tokens, n_head_kv] (row-contiguous)
++        // k_idxs [n_tokens] broadcast over heads -> one fused SET_ROWS, no extra memory
++        const int64_t kv_size = get_size();
++        GGML_ASSERT(k->ne[2] == 1 && k->ne[0] == n_embd_gqa);
++        const size_t row = ggml_row_size(k->type, n_embd_head);
++        ggml_tensor * k_hm = ggml_view_3d(ctx, k, n_embd_head, kv_size, n_head, row, row*kv_size, 0);
++        return ggml_set_rows(ctx, k_hm, ggml_permute(ctx, k_cur, 0, 2, 1, 3), k_idxs);
++    }
++
+     k_cur = ggml_view_2d(ctx, k_cur, n_embd_gqa, n_tokens, k_cur->nb[2], 0);
+ 
+     const int64_t n_stream = k->ne[2];
+@@ -1746,6 +1813,15 @@ ggml_tensor * llama_kv_cache::cpy_v(ggml_context * ctx, ggml_tensor * v_cur, ggm
+ 
+     const int64_t n_stream = v->ne[2];
+ 
++    if (head_major) {
++        // see cpy_k()
++        const int64_t kv_size = get_size();
++        GGML_ASSERT(!v_trans && n_stream == 1 && v->ne[0] == n_embd_gqa);
++        const size_t row = ggml_row_size(v->type, n_embd_head);
++        ggml_tensor * v_hm = ggml_view_3d(ctx, v, n_embd_head, kv_size, n_head, row, row*kv_size, 0);
++        return ggml_set_rows(ctx, v_hm, ggml_permute(ctx, v_cur, 0, 2, 1, 3), v_idxs);
++    }
++
+     // take this branch when FA is enabled (the V cache is not transposed)
+     if (!v_trans) {
+         v_cur = ggml_view_2d(ctx, v_cur, n_embd_gqa, n_tokens, v_cur->nb[2], 0);
+@@ -2805,7 +2881,13 @@ ggml_cgraph * llama_kv_cache::build_graph_shift(llm_graph_result * res, llama_co
+ 
+         ggml_tensor * rope_factors = model.get_rope_factors(cparams, il);
+ 
+-        ggml_tensor * k =
++        ggml_tensor * k = head_major ?
++            // [n_rot, n_head_kv, kv_size] over the per-head contiguous storage (n_stream == 1)
++            ggml_view_3d(ctx, layer.k,
++                n_rot, n_head_kv, get_size(),
++                ggml_row_size(layer.k->type, n_embd_head_k)*get_size(),
++                ggml_row_size(layer.k->type, n_embd_head_k),
++                ggml_row_size(layer.k->type, n_embd_nope)) :
+             ggml_view_3d(ctx, layer.k,
+                 n_rot, n_head_kv, get_size()*n_stream,
+                 ggml_row_size(layer.k->type, n_embd_head_k),
+@@ -2837,6 +2919,9 @@ bool llama_kv_cache::chunk_supported(std::string * why) const {
+     if (other) {
+         return fail("cache mirrors another cache");
+     }
++    if (head_major) {
++        return fail("LLAMA_KV_HEAD_MAJOR=1 per-head KV layout");
++    }
+     if (swa_type != LLAMA_SWA_TYPE_NONE) {
+         return fail("sliding-window attention");
+     }
+@@ -3464,6 +3549,68 @@ void llama_kv_cache::state_write_meta(llama_io_write_i & io, const cell_ranges_t
+     }
+ }
+ 
++// RF6-E: the session format stays row-per-cell ([n_embd_gqa] per cell, heads interleaved), so a
++// head-major cache emits/consumes one [n_embd_head] slice per (cell, head). t is a single-stream view
++// whose bytes are laid out as [n_embd_head, kv_size, n_head_kv]. Bulk-transfer one contiguous slab
++// per KV head (n_head_kv DMA ops instead of cell_count * n_head_kv) and transpose on host.
++void llama_kv_cache::state_write_rows_head_major(llama_io_write_i & io, ggml_tensor * t, uint32_t n_head_kv, uint32_t c0, uint32_t c1) const {
++    const size_t count = (size_t) (c1 - c0);
++    if (count == 0) {
++        return;
++    }
++    const size_t row_gqa  = ggml_row_size(t->type, t->ne[0]);
++    GGML_ASSERT(n_head_kv > 0 && row_gqa % n_head_kv == 0);
++    const size_t row_head = row_gqa / n_head_kv;
++    const size_t slab     = row_head * get_size();
++    const size_t h_bytes  = count * row_head;
++    std::vector<uint8_t> heads(n_head_kv * h_bytes);
++    for (uint32_t h = 0; h < n_head_kv; ++h) {
++        ggml_backend_tensor_get(t, heads.data() + h * h_bytes, h * slab + (size_t) c0 * row_head, h_bytes);
++    }
++    std::vector<uint8_t> out(count * row_gqa);
++    for (size_t i = 0; i < count; ++i) {
++        uint8_t * dst_row = out.data() + i * row_gqa;
++        for (uint32_t h = 0; h < n_head_kv; ++h) {
++            memcpy(dst_row + h * row_head, heads.data() + h * h_bytes + i * row_head, row_head);
++        }
++    }
++    io.write(out.data(), out.size());
++}
++
++void llama_kv_cache::state_read_rows_head_major(llama_io_read_i & io, ggml_tensor * t, uint32_t n_head_kv, uint32_t cell_count, const slot_info & sinfo) const {
++    if (cell_count == 0) {
++        return;
++    }
++    const size_t row_gqa  = ggml_row_size(t->type, t->ne[0]);
++    GGML_ASSERT(n_head_kv > 0 && row_gqa % n_head_kv == 0);
++    const size_t row_head = row_gqa / n_head_kv;
++    const size_t slab     = row_head * get_size();
++    std::vector<uint8_t> in((size_t) cell_count * row_gqa);
++    io.read(in.data(), in.size());
++    if (sinfo.is_contiguous()) {
++        const size_t h_bytes = (size_t) cell_count * row_head;
++        std::vector<uint8_t> heads(n_head_kv * h_bytes);
++        for (size_t i = 0; i < cell_count; ++i) {
++            const uint8_t * src_row = in.data() + i * row_gqa;
++            for (uint32_t h = 0; h < n_head_kv; ++h) {
++                memcpy(heads.data() + h * h_bytes + i * row_head, src_row + h * row_head, row_head);
++            }
++        }
++        const size_t c0 = (size_t) sinfo.head();
++        for (uint32_t h = 0; h < n_head_kv; ++h) {
++            ggml_backend_tensor_set(t, heads.data() + h * h_bytes, h * slab + c0 * row_head, h_bytes);
++        }
++    } else {
++        for (uint32_t i = 0; i < cell_count; ++i) {
++            const size_t c = (size_t) sinfo.idxs[0][i];
++            const uint8_t * src_row = in.data() + (size_t) i * row_gqa;
++            for (uint32_t h = 0; h < n_head_kv; ++h) {
++                ggml_backend_tensor_set(t, src_row + h * row_head, h * slab + c * row_head, row_head);
++            }
++        }
++    }
++}
++
+ void llama_kv_cache::state_write_data(llama_io_write_i & io, const cell_ranges_t & cr) const {
+     const auto & cells = v_cells[cr.strm];
+ 
+@@ -3505,6 +3652,10 @@ void llama_kv_cache::state_write_data(llama_io_write_i & io, const cell_ranges_t
+ 
+         // Read each range of cells of k_size length and write out
+         for (const auto & range : cr.data) {
++            if (head_major) {
++                state_write_rows_head_major(io, k, hparams.n_head_kv(il), range.first, range.second);
++                continue;
++            }
+             const size_t range_size = range.second - range.first;
+             const size_t buf_size = range_size * k_size_row;
+             io.write_tensor(k, range.first * k_size_row, buf_size);
+@@ -3532,6 +3683,10 @@ void llama_kv_cache::state_write_data(llama_io_write_i & io, const cell_ranges_t
+ 
+             // Read each range of cells of v_size length and write out
+             for (const auto & range : cr.data) {
++                if (head_major) {
++                    state_write_rows_head_major(io, v, hparams.n_head_kv(il), range.first, range.second);
++                    continue;
++                }
+                 const size_t range_size = range.second - range.first;
+                 const size_t buf_size = range_size * v_size_row;
+                 io.write_tensor(v, range.first * v_size_row, buf_size);
+@@ -3814,7 +3969,9 @@ bool llama_kv_cache::state_read_data(llama_io_read_i & io, uint32_t strm, uint32
+             return false;
+         }
+ 
+-        if (cell_count) {
++        if (cell_count && head_major) {
++            state_read_rows_head_major(io, k, hparams.n_head_kv(il), cell_count, sinfo);
++        } else if (cell_count) {
+             if (sinfo.is_contiguous()) {
+                 // Fast path: contiguous cells, single memcpy
+                 io.read_tensor(k, sinfo.head() * k_size_row, cell_count * k_size_row);
+@@ -3857,7 +4014,9 @@ bool llama_kv_cache::state_read_data(llama_io_read_i & io, uint32_t strm, uint32
+                 return false;
+             }
+ 
+-            if (cell_count) {
++            if (cell_count && head_major) {
++                state_read_rows_head_major(io, v, hparams.n_head_kv(il), cell_count, sinfo);
++            } else if (cell_count) {
+                 if (sinfo.is_contiguous()) {
+                     // Fast path: contiguous cells, single memcpy
+                     io.read_tensor(v, sinfo.head() * v_size_row, cell_count * v_size_row);
+diff --git a/src/llama-kv-cache.h b/src/llama-kv-cache.h
+index 56e0bfba0..ad4739834 100644
+--- a/src/llama-kv-cache.h
++++ b/src/llama-kv-cache.h
+@@ -198,6 +198,10 @@ public:
+     void get_mirror_tensors(std::vector<ggml_tensor *> & out) const;
+ 
+     bool get_v_trans()      const { return v_trans; }
++
++    // RF6-E: LLAMA_KV_HEAD_MAJOR=1 -> each stream of k_l/v_l is stored per-head contiguous,
++    // i.e. the [n_embd_gqa, kv_size] storage is laid out as [n_embd_head, kv_size, n_head_kv]
++    bool get_head_major()   const { return head_major; }
+     bool get_shares_cells() const { return other != nullptr; }
+ 
+     // state_write() keeps only cells with pos <= cap when cap >= 0 (a lag-mode mirror save); -1 = all cells
+@@ -388,6 +392,11 @@ private:
+ 
+     bool v_trans = true;  // the value tensor is transposed
+ 
++    // RF6-E: per-head contiguous K/V (opt-in, LLAMA_KV_HEAD_MAJOR=1). The tensors keep their
++    // [n_embd_gqa, kv_size, n_stream] shape (same bytes); only the in-stream layout changes to
++    // [n_embd_head, kv_size, n_head_kv]. Requires !v_trans, n_stream == 1 and !MLA.
++    bool head_major = false;
++
+     const uint32_t n_seq_max = 1;
+     const uint32_t n_stream  = 1;
+ 
+@@ -482,6 +491,8 @@ private:
+ 
+     void state_write_meta(llama_io_write_i & io, const cell_ranges_t & cr, llama_seq_id seq_id = -1) const;
+     void state_write_data(llama_io_write_i & io, const cell_ranges_t & cr) const;
++    void state_write_rows_head_major(llama_io_write_i & io, ggml_tensor * t, uint32_t n_head_kv, uint32_t c0, uint32_t c1) const;
++    void state_read_rows_head_major (llama_io_read_i  & io, ggml_tensor * t, uint32_t n_head_kv, uint32_t cell_count, const slot_info & sinfo) const;
+ 
+     // sinfo_in, when set, replaces the find_slot call: the cells are given by the caller
+     bool state_read_meta(llama_io_read_i & io, uint32_t strm, uint32_t cell_count,       slot_info & sinfo, llama_seq_id dest_seq_id = -1, const slot_info * sinfo_in = nullptr, bool cont = false);
+diff --git a/src/llama-kv-compress.cpp b/src/llama-kv-compress.cpp
+index c2fde8aac..5b239a488 100644
+--- a/src/llama-kv-compress.cpp
++++ b/src/llama-kv-compress.cpp
+@@ -1,6 +1,7 @@
+ #include "llama-kv-compress.h"
+ #include "llama-kv-cache.h"
+ #include "llama-memory-hybrid.h"
++#include "llama-impl.h"
+ 
+ #include "ggml.h"
+ #include "ggml-backend.h"
+@@ -232,6 +233,11 @@ static llama_kv_cache * get_kv_cache(llama_context * ctx) {
+         auto * hybrid = dynamic_cast<llama_memory_hybrid *>(mem);
+         if (hybrid) kvc = hybrid->get_mem_attn();
+     }
++    if (kvc && kvc->get_head_major()) {
++        // extract_layer_kv_f32 reads one [n_embd_gqa] row per cell; the head-major layout has none
++        LLAMA_LOG_WARN("%s: KV compression is not supported with LLAMA_KV_HEAD_MAJOR=1\n", __func__);
++        return nullptr;
++    }
+     return kvc;
+ }
+ 
+diff --git a/src/llama-kv-host-mirror-bind.cpp b/src/llama-kv-host-mirror-bind.cpp
+index 47af3b6da..18b24ee75 100644
+--- a/src/llama-kv-host-mirror-bind.cpp
++++ b/src/llama-kv-host-mirror-bind.cpp
+@@ -64,6 +64,10 @@ std::unique_ptr<llama_kv_mirror> llama_kv_mirror::create(
+             err = "transposed V (no flash attention) is not supported: the mirror needs one row per cell";
+             return nullptr;
+         }
++        if (m->kv->get_head_major()) {
++            err = "LLAMA_KV_HEAD_MAJOR=1 is not supported: the mirror needs one row per cell";
++            return nullptr;
++        }
+         m->kv->get_mirror_tensors(kv_tensors);
+         m->kv_size  = m->kv->get_size();
+         m->n_stream = m->kv->get_n_stream();
+-- 
+2.56.0
+
+
+From 48b191b4cfe62552aa735bcbf70ab01749bcfa4e Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Thu, 3 Dec 2026 03:14:32 +0000
+Subject: [PATCH 2/2] ggml-hip: Waves 35A+35B gv7 AGPR-pin/mask-prefetch +
+ asymmetric K=Q8_0/V=Q4_0 (C27-r20)
+
+Wave 35A (default-ON, 100.00% bit-exact, 0 spills):
+- TRIM-1: 128-bit asm volatile("" : "+a"(o4)) AGPR tuple pin inside uniform
+  rescale branch in gv7_pv_mt<3>, eliminating LLVM-hoisted v_accvgpr_read
+  copies (gv7_mt_kernel<3> 512 -> 440 regs; gv7_rows_mt_kernel<3> 189 -> 0 spills).
+- TRIM-2: 1-ahead mask prefetch issued before V-loads with sched_barrier(0)
+  in gv7_mt_kernel<2,3> and gv7_rows_mt_kernel<3>.
+- MI210 27B d=128k nq=8: 808.6 -> 878.4 GB/s (+8.6% over C27-r19, +35.2% over W26).
+
+Wave 35B (opt-in -ctk q8_0 -ctv q4_0, 0 spills across all 17 kernels):
+- Aligned 12-VGPR DPP partner-lane swap gv7_vraw_q4 across gv7_kernel,
+  gv7_mt_kernel<2,3>, gv7_rows_kernel, gv7_rows_mt_kernel<2,3> (GGML_HIP_GV_Q4V=1).
+- Vectorized CK-tile prefill converter fa_q4_0_cvt_bshd_vec<256> (12 VGPR, Occ=8,
+  GGML_HIP_FA_CK_HD256_Q4V=1) + narrow D=256 Q8_0/Q4_0 admission & vec fallback.
+- MI210: 7/7 CPU-ref lane/NMSE PASS; -23.5% KV VRAM; 27B d=128k nq=1 1,517.6 GB/s
+  Q8eq (+24.9%), nq=4 1,223.1 GB/s Q8eq (+22.4%); 35B d=128k nq=1/4 1,334.1 /
+  917.3 GB/s Q8eq (+18.7% / +15.4%); 27B 16c WikiText-2 Mean KLD 0.001482,
+  Same top p 98.064%, EAR Pinsker floor 97.28%.
+---
+ ggml/src/ggml-cuda/CMakeLists.txt      |   1 +
+ ggml/src/ggml-cuda/fattn-asm-gfx90a.cu |  77 +++-
+ ggml/src/ggml-cuda/fattn-gqa-verify.cu | 477 ++++++++++++++++++++++---
+ ggml/src/ggml-cuda/fattn.cu            |   7 +-
+ ggml/src/ggml-hip/CMakeLists.txt       |   1 +
+ 5 files changed, 499 insertions(+), 64 deletions(-)
+
+diff --git a/ggml/src/ggml-cuda/CMakeLists.txt b/ggml/src/ggml-cuda/CMakeLists.txt
+index d3953eee9..893b489ea 100644
+--- a/ggml/src/ggml-cuda/CMakeLists.txt
++++ b/ggml/src/ggml-cuda/CMakeLists.txt
+@@ -121,6 +121,7 @@ if (CUDAToolkit_FOUND)
+             template-instances/fattn-vec-instance-f16-f16.cu
+             template-instances/fattn-vec-instance-q4_0-q4_0.cu
+             template-instances/fattn-vec-instance-q8_0-q8_0.cu
++            template-instances/fattn-vec-instance-q8_0-q4_0.cu  # Wave 35B: asym q8_0 K / q4_0 V
+             template-instances/fattn-vec-instance-bf16-bf16.cu)
+     endif()
+ 
+diff --git a/ggml/src/ggml-cuda/fattn-asm-gfx90a.cu b/ggml/src/ggml-cuda/fattn-asm-gfx90a.cu
+index e743e3158..509cb1d7c 100644
+--- a/ggml/src/ggml-cuda/fattn-asm-gfx90a.cu
++++ b/ggml/src/ggml-cuda/fattn-asm-gfx90a.cu
+@@ -145,6 +145,12 @@ bool fa_ck_hd256_co_enabled() {
+ #endif
+ }
+ 
++// Wave 35B: q8_0 K + q4_0 V on the CK hd256 path (V dequantized by fa_q4_0_cvt_vec_launch)
++static bool fa_ck_hd256_q4v_enabled() {
++    static const bool e = fa_asm_env_flag("GGML_HIP_FA_CK_HD256_Q4V", true);
++    return e;
++}
++
+ bool fa_ck_hd256_q8_enabled() {
+     static const bool enabled = fa_asm_env_flag("GGML_HIP_FA_CK_HD256_Q8", true);
+     return enabled;
+@@ -318,8 +324,18 @@ bool fa_asm_shape_ok(int device, const ggml_tensor * dst, const char ** why) {
+     if (D == FA_CK_D) {
+         // the CK instances read f16 K and V in place with 16-byte vector loads along D; q8_0 K/V (C8-4-H18) are
+         // dequantized to an f16 BSHD scratch first
+-        FA_ASM_REQUIRE(K->type == V->type && (K->type == GGML_TYPE_F16 || (K->type == GGML_TYPE_Q8_0 && fa_ck_hd256_q8_enabled())),
+-                       "hd256: K/V not both f16 or both q8_0 (GGML_HIP_FA_CK_HD256_Q8 != 0)");
++        // Wave 35B: q8_0 K / q4_0 V is also admitted (both dequantized to the f16 scratch)
++        const bool ck_f16  = K->type == GGML_TYPE_F16 && V->type == GGML_TYPE_F16;
++        const bool ck_q8   = K->type == GGML_TYPE_Q8_0 && V->type == GGML_TYPE_Q8_0 && fa_ck_hd256_q8_enabled();
++        const bool ck_q8q4 = K->type == GGML_TYPE_Q8_0 && V->type == GGML_TYPE_Q4_0 && fa_ck_hd256_q8_enabled() &&
++                             fa_ck_hd256_q4v_enabled();
++        FA_ASM_REQUIRE(ck_f16 || ck_q8 || ck_q8q4,
++                       "hd256: K/V not f16/f16, q8_0/q8_0 or q8_0/q4_0 (GGML_HIP_FA_CK_HD256_Q8 / _Q4V)");
++        // the vectorized q8_0/q4_0 converters read 2-byte words: blocks must be 2-byte aligned
++        FA_ASM_REQUIRE(K->type == GGML_TYPE_F16 ||
++                       ((uintptr_t) K->data % 2 == 0 && (uintptr_t) V->data % 2 == 0 &&
++                        K->nb[1] % 2 == 0 && K->nb[2] % 2 == 0 && V->nb[1] % 2 == 0 && V->nb[2] % 2 == 0),
++                       "hd256: quantized K/V not 2-byte aligned");
+         FA_ASM_REQUIRE(K->type != GGML_TYPE_F16 ||
+                        ((uintptr_t) K->data % 16 == 0 && (uintptr_t) V->data % 16 == 0 &&
+                         K->nb[1] % 16 == 0 && K->nb[2] % 16 == 0 && V->nb[1] % 16 == 0 && V->nb[2] % 16 == 0),
+@@ -631,6 +647,56 @@ static void fa_q8_0_cvt_vec_launch(const char * src, const int64_t nb1, const in
+     fa_q8_0_cvt_bshd_vec<D, BF16><<<grid, 256, 0, stream>>>(src, nb1, nb2, n_heads, dst);
+ }
+ 
++// Wave 35B: vectorized q4_0 -> f16/bf16 BSHD. 1 thread = 4 consecutive elements j0..j0+3, j0 = 4*(lane&7) of block lane>>3.
++// GGML split-half layout: j < 16 -> qs[j] & 0xF, j >= 16 -> qs[j-16] >> 4, value = (code - 8) * d. The 4 elements share one
++// half (j0 % 4 == 0), so their codes are 4 consecutive qs bytes qs[j0&15 .. +3] (byte offset 2 + (j0&15) in an 18-B block:
++// 2-byte aligned only -> read as two uint16).
++static_assert(sizeof(block_q4_0) == 18, "fa_q4_0_cvt_bshd_vec assumes an 18-byte block_q4_0");
++template <int D, bool BF16>
++static __global__ void __launch_bounds__(256, 4) fa_q4_0_cvt_bshd_vec(
++        const char * __restrict__ src, const int64_t nb1, const int64_t nb2, const int n_heads, void * __restrict__ dst_) {
++    constexpr int TPR = D / 4;
++    constexpr int HPB = 256 / TPR;
++    const int     lane = threadIdx.x % TPR;
++    const int     h    = (int) blockIdx.y * HPB + (int) threadIdx.x / TPR;
++    if (h >= n_heads) {
++        return;
++    }
++    const int64_t s   = blockIdx.x;
++    const char *  blk = src + s*nb1 + (int64_t) h*nb2 + (int64_t) (lane >> 3) * (int64_t) sizeof(block_q4_0);
++    const uint16_t * w = (const uint16_t *) blk;       // w[0] = d, w[1 + i] = qs[2i], qs[2i+1]
++    const int      j0   = 4 * (lane & 7);              // 0..28
++    const int      b0   = j0 & 15;                     // first qs byte (0,4,8,12): bytes 2+b0 .. 5+b0 <= 17
++    const int      nsh  = (j0 >> 4) * 4;               // 0: low nibbles, 4: high nibbles
++    const uint32_t u    = (uint32_t) w[1 + b0/2] | ((uint32_t) w[2 + b0/2] << 16);
++    const float    scale = __half2float(__ushort_as_half(w[0]));
++    uint32_t r[2];
++#pragma unroll
++    for (int k = 0; k < 2; ++k) {
++        const float a = (float) ((int) ((u >> (16*k     + nsh)) & 0xFu) - 8);
++        const float b = (float) ((int) ((u >> (16*k + 8 + nsh)) & 0xFu) - 8);
++        if constexpr (BF16) {
++            r[k] = (uint32_t) fa_asm_f32_to_bf16_rne(scale * a) | ((uint32_t) fa_asm_f32_to_bf16_rne(scale * b) << 16);
++        } else {
++            r[k] = (uint32_t) __half_as_ushort(__float2half_rn(scale * a)) |
++                   ((uint32_t) __half_as_ushort(__float2half_rn(scale * b)) << 16);
++        }
++    }
++    uint2 * out = (uint2 *) ((char *) dst_ + (((int64_t) s*n_heads + h) * D + (int64_t) lane*4) * 2);
++    *out = make_uint2(r[0], r[1]);
++}
++
++template <int D, bool BF16>
++static void fa_q4_0_cvt_vec_launch(const char * src, const int64_t nb1, const int64_t nb2, const int n_heads,
++                                   const int64_t n_rows, void * dst, cudaStream_t stream) {
++    if (n_rows <= 0 || n_heads <= 0) {
++        return;
++    }
++    constexpr int HPB = 256 / (D / 4);
++    const dim3 grid((unsigned) n_rows, (unsigned) ((n_heads + HPB - 1) / HPB));
++    fa_q4_0_cvt_bshd_vec<D, BF16><<<grid, 256, 0, stream>>>(src, nb1, nb2, n_heads, dst);
++}
++
+ static bool fa_cvt_vec_enabled() {
+     static const bool e = fa_asm_env_flag("GGML_HIP_FA_CVT_VEC", true);
+     return e;
+@@ -851,9 +917,14 @@ static bool fa_ck_hd256_run(ggml_backend_cuda_context & ctx, ggml_tensor * dst,
+         const dim3 grid((unsigned) fa_asm_cvt_blocks(n));
+         if (fa_cvt_vec_enabled()) {
+             fa_q8_0_cvt_vec_launch<FA_CK_D, false>((const char *) K->data, K->nb[1], K->nb[2], (int) H_kv, L, k_f16.ptr, stream);
+-            fa_q8_0_cvt_vec_launch<FA_CK_D, false>((const char *) V->data, V->nb[1], V->nb[2], (int) H_kv, L, v_f16.ptr, stream);
+         } else {
+             fa_ck_q8_0_to_f16_bshd<<<grid, FA_ASM_CVT_BLOCK, 0, stream>>>((const char *) K->data, K->nb[1], K->nb[2], (int) H_kv, n, k_f16.ptr);
++        }
++        if (V->type == GGML_TYPE_Q4_0) {  // Wave 35B
++            fa_q4_0_cvt_vec_launch<FA_CK_D, false>((const char *) V->data, V->nb[1], V->nb[2], (int) H_kv, L, v_f16.ptr, stream);
++        } else if (fa_cvt_vec_enabled()) {
++            fa_q8_0_cvt_vec_launch<FA_CK_D, false>((const char *) V->data, V->nb[1], V->nb[2], (int) H_kv, L, v_f16.ptr, stream);
++        } else {
+             fa_ck_q8_0_to_f16_bshd<<<grid, FA_ASM_CVT_BLOCK, 0, stream>>>((const char *) V->data, V->nb[1], V->nb[2], (int) H_kv, n, v_f16.ptr);
+         }
+         CUDA_CHECK(cudaGetLastError());
+diff --git a/ggml/src/ggml-cuda/fattn-gqa-verify.cu b/ggml/src/ggml-cuda/fattn-gqa-verify.cu
+index 590025a5a..78036118b 100644
+--- a/ggml/src/ggml-cuda/fattn-gqa-verify.cu
++++ b/ggml/src/ggml-cuda/fattn-gqa-verify.cu
+@@ -26,6 +26,7 @@
+ #include <cstring>
+ #include <cstdint>
+ #include <cfloat>
++#include <type_traits>
+ 
+ #define GV_D        256
+ #define GV_KC       32                  // keys per chunk
+@@ -1598,6 +1599,144 @@ static __device__ __forceinline__ void gv7_pv32(const gv7_vraw & r, const float
+         }
+     }
+ }
++
++// ---------------- Wave 35B: V = Q4_0 (K stays Q8_0) ----------------
++typedef gv7_u32x2 gv7_u32x2_a4 __attribute__((aligned(4)));
++
++// lane (li = l%16, q = li&3, m = li>>2), key t = 4kq + t: dwords [36m + 8q, 36m + 8q + 12) of the V row
++// (D = 256: max 36*3 + 8*3 + 12 = 144 = 8 * sizeof(block_q4_0) = nb21, all offsets 4-byte aligned)
++struct gv7_vraw_q4 {
++    gv7_u32x2 a[4];   // dw0, dw1
++    uint32_t  c[4];   // dw2
++};
++static_assert(sizeof(block_q4_0) == 18, "Q4_0 block");
++
++static __device__ __forceinline__ uint32_t gv7_q4_voff(const int vm_pair, const int vq_lane) {
++    return (uint32_t) (36 * vm_pair + 8 * vq_lane);
++}
++
++static __device__ __forceinline__ void gv7_load_v(gv7_vraw_q4 & r, const char * __restrict__ vc, const int64_t nb21,
++        const uint32_t vwoff, const uint32_t /*vboff (unused)*/) {
++#pragma unroll
++    for (int t = 0; t < 4; ++t) {
++        const char * p = vc + t * nb21 + vwoff;
++        r.a[t] = *(const gv7_u32x2_a4 *) p;
++        r.c[t] = *(const uint32_t *) (p + 8);
++    }
++}
++
++// own qs word I (I=0: qs[8*(q&1) + 0..3], I=1: qs[8*(q&1) + 4..7]) of key t
++template <int I>
++static __device__ __forceinline__ uint32_t gv7_q4_own(const gv7_vraw_q4 & r, const int t, const int vq_lane, const int vshift) {
++    const uint32_t dw0 = r.a[t].x;
++    const uint32_t dw1 = r.a[t].y;
++    const uint32_t dw2 = r.c[t];
++    const bool     lo2 = vq_lane < 2;
++    const uint32_t lo  = lo2 ? dw0 : dw1;
++    const uint32_t mid = lo2 ? dw1 : dw2;
++    if constexpr (I == 0) {
++        return __builtin_amdgcn_alignbyte(mid, lo, vshift);
++    } else {
++        return __builtin_amdgcn_alignbyte(dw2, mid, vshift);
++    }
++}
++
++static __device__ __forceinline__ void gv7_unpack_v_scales(
++        const gv7_vraw_q4 & r, const int vq_lane, gv7_halfx2 & vs01, gv7_halfx2 & vs23) {
++    const bool odd = (vq_lane & 1) != 0;
++    uint16_t sc[4];
++#pragma unroll
++    for (int t = 0; t < 4; ++t) {
++        const uint32_t own = r.a[t].x;
++        const uint32_t par = (uint32_t) __builtin_amdgcn_mov_dpp((int) own, 0xB1, 0xf, 0xf, true);  // quad_perm [1,0,3,2]
++        const uint32_t src = odd ? par : own;
++        sc[t] = (uint16_t) ((vq_lane < 2) ? (src & 0xffffu) : (src >> 16));
++    }
++    vs01 = __builtin_bit_cast(gv7_halfx2, (uint32_t) sc[0] | ((uint32_t) sc[1] << 16));
++    vs23 = __builtin_bit_cast(gv7_halfx2, (uint32_t) sc[2] | ((uint32_t) sc[3] << 16));
++}
++
++// vq_w[t] byte k = 4-bit code (0..15) of element 16*(q&1) + 4W + k of key t (same contract as the Q8 path, unsigned)
++template <int W>
++static __device__ __forceinline__ void gv7_unpack_v_word(
++        const gv7_vraw_q4 & r, const int vq_lane, const int vshift, uint32_t (&vq_w)[4]) {
++    const bool     odd     = (vq_lane & 1) != 0;
++    const bool     use_own = (odd == (W >= 2));   // even lane owns qs[0..7] (W 0,1), odd owns qs[8..15] (W 2,3)
++    const uint32_t nsh     = odd ? 4u : 0u;       // even: low nibbles (elems 0..15), odd: high (16..31)
++#pragma unroll
++    for (int t = 0; t < 4; ++t) {
++        const uint32_t own = gv7_q4_own<W & 1>(r, t, vq_lane, vshift);
++        const uint32_t par = (uint32_t) __builtin_amdgcn_mov_dpp((int) own, 0xB1, 0xf, 0xf, true);
++        const uint32_t src = use_own ? own : par;
++        vq_w[t] = (src >> nsh) & 0x0F0F0F0Fu;
++    }
++}
++
++// 4 keys' word W -> 4 MFMA A fragments (n = 4W + b); (1024 + nib) - 1032 = nib - 8 exact, one rounding in * d
++static __device__ __forceinline__ void gv7_q4_va(const uint32_t (&vq_w)[4], const gv7_halfx2 vs01, const gv7_halfx2 vs23,
++        gv_halfx4 (&va)[4]) {
++    const gv7_halfx2 off = {(_Float16) 1032.0f, (_Float16) 1032.0f};
++#pragma unroll
++    for (int b = 0; b < 4; ++b) {
++        const uint32_t sel = (uint32_t) b | 0x0c00u | ((uint32_t) (4 + b) << 16) | 0x0c000000u;
++        const uint32_t x01 = __builtin_amdgcn_perm(vq_w[1], vq_w[0], sel) | 0x64006400u;
++        const uint32_t x23 = __builtin_amdgcn_perm(vq_w[3], vq_w[2], sel) | 0x64006400u;
++        const gv7_halfx2 a01 = (__builtin_bit_cast(gv7_halfx2, x01) - off) * vs01;
++        const gv7_halfx2 a23 = (__builtin_bit_cast(gv7_halfx2, x23) - off) * vs23;
++        va[b] = (gv_halfx4) {a01.x, a01.y, a23.x, a23.y};
++    }
++}
++
++template <int W>
++static __device__ __forceinline__ void gv7_pv_word_q4(const gv7_vraw_q4 & r, const gv7_halfx2 vs01, const gv7_halfx2 vs23,
++        const gv_halfx4 pb, gv_floatx4 (&o)[GV_D / 16], const int vq_lane, const int vshift) {
++    uint32_t vq_w[4];
++    gv7_unpack_v_word<W>(r, vq_lane, vshift, vq_w);
++    gv_halfx4 va[4];
++    gv7_q4_va(vq_w, vs01, vs23, va);
++#pragma unroll
++    for (int b = 0; b < 4; ++b) {
++        o[4 * W + b] = __builtin_amdgcn_mfma_f32_16x16x16f16(va[b], pb, o[4 * W + b], 0, 0, 0);
++    }
++}
++
++static __device__ __forceinline__ void gv7_pv(const gv7_vraw_q4 & r, const gv_halfx4 pb, const float alpha,
++        gv_floatx4 (&o)[GV_D / 16], const int vq_lane, const int vshift) {
++    gv7_halfx2 vs01, vs23;
++    gv7_unpack_v_scales(r, vq_lane, vs01, vs23);
++    if (__any(alpha != 1.0f)) {
++#pragma unroll
++        for (int n = 0; n < GV_D / 16; ++n) {
++            o[n] *= alpha;
++        }
++    }
++    gv7_pv_word_q4<0>(r, vs01, vs23, pb, o, vq_lane, vshift);
++    gv7_pv_word_q4<1>(r, vs01, vs23, pb, o, vq_lane, vshift);
++    gv7_pv_word_q4<2>(r, vs01, vs23, pb, o, vq_lane, vshift);
++    gv7_pv_word_q4<3>(r, vs01, vs23, pb, o, vq_lane, vshift);
++}
++
++// PREC 1/2 (f32 MFMA) variant: only so gv7_kernel<1|2, true> compiles; the dispatcher instantiates VQ4 for PREC 0 only
++static __device__ __forceinline__ void gv7_pv32(const gv7_vraw_q4 & r, const float (&p)[4], const float alpha,
++        gv_floatx4 (&o)[GV_D / 16], const int vq_lane, const int vshift) {
++    gv7_halfx2 vs01, vs23;
++    gv7_unpack_v_scales(r, vq_lane, vs01, vs23);
++    const float sc[4] = {(float) vs01.x, (float) vs01.y, (float) vs23.x, (float) vs23.y};
++    uint32_t vq[4][4];   // [W][t]
++    gv7_unpack_v_word<0>(r, vq_lane, vshift, vq[0]);
++    gv7_unpack_v_word<1>(r, vq_lane, vshift, vq[1]);
++    gv7_unpack_v_word<2>(r, vq_lane, vshift, vq[2]);
++    gv7_unpack_v_word<3>(r, vq_lane, vshift, vq[3]);
++#pragma unroll
++    for (int n = 0; n < GV_D / 16; ++n) {
++        o[n] *= alpha;
++#pragma unroll
++        for (int t = 0; t < 4; ++t) {
++            const float va = (float) ((int) ((vq[n / 4][t] >> (8 * (n % 4))) & 0xFu) - 8) * sc[t];
++            o[n] = __builtin_amdgcn_mfma_f32_16x16x4f32(va, p[t], o[n], 0, 0, 0);
++        }
++    }
++}
+ #endif // defined(GGML_USE_HIP) && defined(AMD_MFMA_AVAILABLE)
+ 
+ #define GV7_QSTR32 (GV_D + 4)    // PREC 2 sQ row stride (floats): 1040 B, 16-byte aligned rows
+@@ -1606,7 +1745,7 @@ static __device__ __forceinline__ void gv7_pv32(const gv7_vraw & r, const float
+ 
+ // grid (row tile, split, n_vseq * KV head), 4 waves, 2 WG per CU (8 waves/CU; launch_bounds 3 keeps PREC==0 <=168 VGPR / Occ=3).
+ // Opart rows: (((split * n_vseq + vs) * n_head_kv + hkv) * R + r), MLpart = (max, sum).
+-template <int PREC>
++template <int PREC, bool VQ4 = false>
+ static __global__ void __launch_bounds__(64 * GV7_WAVES, PREC == 0 ? 3 : 2) gv7_kernel(
+         const char * __restrict__ Q, const char * __restrict__ K, const char * __restrict__ V,
+         const char * __restrict__ mask, float * __restrict__ Opart, float2 * __restrict__ MLpart,
+@@ -1696,7 +1835,9 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, PREC == 0 ? 3 : 2) gv7_
+     const int vm_pair = li >> 2;
+     const int vshift  = (vq_lane < 2) ? 2 : 0;
+     const uint32_t vrow  = (uint32_t) (4 * kq) * (uint32_t) nb21;
+-    const uint32_t vwoff = vrow + (uint32_t) (68 * vm_pair + 16 * vq_lane + ((vq_lane & 2) ? 4 : 0));
++    using gv7_vraw_t = typename std::conditional<VQ4, gv7_vraw_q4, gv7_vraw>::type;
++    const uint32_t vwoff = vrow + (VQ4 ? gv7_q4_voff(vm_pair, vq_lane)
++                                       : (uint32_t) (68 * vm_pair + 16 * vq_lane + ((vq_lane & 2) ? 4 : 0)));
+     const uint32_t vboff = (uint32_t) (4 * kq + vq_lane) * (uint32_t) nb21 + (uint32_t) (68 * vm_pair + 32);
+     const uint32_t koff  = (uint32_t) li * (uint32_t) nb11 + 68u * (uint32_t) kq;
+     const uint32_t moff  = (uint32_t) qm * (uint32_t) nb31 + 8u * (uint32_t) kq;
+@@ -1710,7 +1851,7 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, PREC == 0 ? 3 : 2) gv7_
+     const int64_t v_step = (int64_t) GV7_WAVES * GV7_KC * nb21;
+     const int64_t m_step = (int64_t) GV7_WAVES * GV7_KC * 2;
+     gv7_kraw rk;
+-    gv7_vraw rv;
++    gv7_vraw_t rv;
+     int c = cb + w;
+     const char * kc = Kh + (int64_t) c * GV7_KC * nb11;
+     const char * vc = Vh + (int64_t) c * GV7_KC * nb21;
+@@ -1922,6 +2063,14 @@ static __device__ __forceinline__ void gv7_pv_mt_word(
+     }
+ }
+ 
++// Wave 35A TRIM-1: pin 128-bit AGPR tuple in-place inside the rescale branch so LLVM cannot hoist
++// v_accvgpr_read out of the branch AND keeps o[mt][n] coalesced in a[N:N+3] (0 v_accvgpr_mov, packed v_pk_mul_f32).
++static __device__ __forceinline__ void gv7_scale_agpr4(gv_floatx4 & o4, const float s) {
++    asm volatile("" : "+a"(o4));
++    o4 *= s;
++    asm volatile("" : "+a"(o4));
++}
++
+ template <int NT>
+ static __device__ __forceinline__ void gv7_pv_mt(
+         const gv7_vraw & r, const gv_halfx4 (&pb)[NT], const float (&alpha)[NT],
+@@ -1929,24 +2078,105 @@ static __device__ __forceinline__ void gv7_pv_mt(
+     gv7_halfx2 vs01, vs23;
+     gv7_unpack_v_scales(r, vq_lane, vs01, vs23);
+     const gv7_halfx2 off = {(_Float16) 1152.0f, (_Float16) 1152.0f};
++    // Wave 35A TRIM-1: one wave-uniform rescale branch (x1.0 is exact for tiles whose max did not move).
++    bool need = false;
+ #pragma unroll
+     for (int mt = 0; mt < NT; ++mt) {
+-        const float am = alpha[mt];
+-        if (__any(am != 1.0f)) {
++        need |= (alpha[mt] != 1.0f);
++    }
++    if constexpr (NT == 3) {
++        if (__any(need)) {
++            // AGPR-resident rescale; asm volatile("+a") keeps o[mt][n] in AGPRs across the branch entry/exit
+ #pragma unroll
+-            for (int n = 0; n < GV_D / 16; ++n) {
+-                o[mt][n] *= am;
++            for (int mt = 0; mt < NT; ++mt) {
++#pragma unroll
++                for (int n = 0; n < GV_D / 16; ++n) {
++                    gv7_scale_agpr4(o[mt][n], alpha[mt]);
++                }
++            }
++        }
++    } else {
++        // NT==2: o lives in VGPRs (256-reg budget, no AGPR tax) -> keep the C++ form
++        if (__any(need)) {
++#pragma unroll
++            for (int mt = 0; mt < NT; ++mt) {
++#pragma unroll
++                for (int n = 0; n < GV_D / 16; ++n) {
++                    o[mt][n] *= alpha[mt];
++                }
+             }
+         }
+     }
++    __builtin_amdgcn_sched_barrier(0); // nothing from PV may migrate above the rescale join
+     gv7_pv_mt_word<NT, 0>(r, vs01, vs23, off, pb, alpha, o, vq_lane, vshift);
+     gv7_pv_mt_word<NT, 1>(r, vs01, vs23, off, pb, alpha, o, vq_lane, vshift);
+     gv7_pv_mt_word<NT, 2>(r, vs01, vs23, off, pb, alpha, o, vq_lane, vshift);
+     gv7_pv_mt_word<NT, 3>(r, vs01, vs23, off, pb, alpha, o, vq_lane, vshift);
+ }
+-#endif // defined(GGML_USE_HIP) && defined(AMD_MFMA_AVAILABLE)
++
++// Wave 35B: Q4_0-V multi-tile PV, same Wave 35A TRIM-1 rescale (AGPR-pinned for NT==3) as the Q8 overload above
++template <int NT, int W>
++static __device__ __forceinline__ void gv7_pv_mt_word_q4(const gv7_vraw_q4 & r, const gv7_halfx2 vs01, const gv7_halfx2 vs23,
++        const gv_halfx4 (&pb)[NT], gv_floatx4 (&o)[NT][GV_D / 16], const int vq_lane, const int vshift) {
++    uint32_t vq_w[4];
++    gv7_unpack_v_word<W>(r, vq_lane, vshift, vq_w);
++    gv_halfx4 va[4];
++    gv7_q4_va(vq_w, vs01, vs23, va);
++#pragma unroll
++    for (int mt = 0; mt < NT; ++mt) {
++        const gv_halfx4 pm = pb[mt];
++#pragma unroll
++        for (int b = 0; b < 4; ++b) {
++            const int n = 4 * W + b;
++            o[mt][n] = __builtin_amdgcn_mfma_f32_16x16x16f16(va[b], pm, o[mt][n], 0, 0, 0);
++        }
++        if constexpr (NT != 2) {
++            __builtin_amdgcn_sched_barrier(0);
++        }
++    }
++}
+ 
+ template <int NT>
++static __device__ __forceinline__ void gv7_pv_mt(
++        const gv7_vraw_q4 & r, const gv_halfx4 (&pb)[NT], const float (&alpha)[NT],
++        gv_floatx4 (&o)[NT][GV_D / 16], const int vq_lane, const int vshift) {
++    gv7_halfx2 vs01, vs23;
++    gv7_unpack_v_scales(r, vq_lane, vs01, vs23);
++    bool need = false;
++#pragma unroll
++    for (int mt = 0; mt < NT; ++mt) {
++        need |= (alpha[mt] != 1.0f);
++    }
++    if constexpr (NT == 3) {
++        if (__any(need)) {
++#pragma unroll
++            for (int mt = 0; mt < NT; ++mt) {
++#pragma unroll
++                for (int n = 0; n < GV_D / 16; ++n) {
++                    gv7_scale_agpr4(o[mt][n], alpha[mt]);
++                }
++            }
++        }
++    } else {
++        if (__any(need)) {
++#pragma unroll
++            for (int mt = 0; mt < NT; ++mt) {
++#pragma unroll
++                for (int n = 0; n < GV_D / 16; ++n) {
++                    o[mt][n] *= alpha[mt];
++                }
++            }
++        }
++    }
++    __builtin_amdgcn_sched_barrier(0); // nothing from PV may migrate above the rescale join
++    gv7_pv_mt_word_q4<NT, 0>(r, vs01, vs23, pb, o, vq_lane, vshift);
++    gv7_pv_mt_word_q4<NT, 1>(r, vs01, vs23, pb, o, vq_lane, vshift);
++    gv7_pv_mt_word_q4<NT, 2>(r, vs01, vs23, pb, o, vq_lane, vshift);
++    gv7_pv_mt_word_q4<NT, 3>(r, vs01, vs23, pb, o, vq_lane, vshift);
++}
++#endif // defined(GGML_USE_HIP) && defined(AMD_MFMA_AVAILABLE)
++
++template <int NT, bool VQ4 = false>
+ static __global__ void __launch_bounds__(64 * GV7_WAVES, NT == 2 ? 2 : 1) gv7_mt_kernel(
+         const char * __restrict__ Q, const char * __restrict__ K, const char * __restrict__ V,
+         const char * __restrict__ mask, float * __restrict__ Opart, float2 * __restrict__ MLpart,
+@@ -2025,7 +2255,9 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, NT == 2 ? 2 : 1) gv7_mt
+     const int vm_pair = li >> 2;
+     const int vshift  = (vq_lane < 2) ? 2 : 0;
+     const uint32_t vrow  = (uint32_t) (4 * kq) * (uint32_t) nb21;
+-    const uint32_t vwoff = vrow + (uint32_t) (68 * vm_pair + 16 * vq_lane + ((vq_lane & 2) ? 4 : 0));
++    using gv7_vraw_t = typename std::conditional<VQ4, gv7_vraw_q4, gv7_vraw>::type;
++    const uint32_t vwoff = vrow + (VQ4 ? gv7_q4_voff(vm_pair, vq_lane)
++                                       : (uint32_t) (68 * vm_pair + 16 * vq_lane + ((vq_lane & 2) ? 4 : 0)));
+     const uint32_t vboff = (uint32_t) (4 * kq + vq_lane) * (uint32_t) nb21 + (uint32_t) (68 * vm_pair + 32);
+     const uint32_t koff  = (uint32_t) li * (uint32_t) nb11 + 68u * (uint32_t) kq;
+ 
+@@ -2034,33 +2266,43 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, NT == 2 ? 2 : 1) gv7_mt
+     const int cb = split * chunks_per_split;
+     const int ce = min(cb + chunks_per_split, n_chunks);
+ 
+-    gv7_konly rk;
+-    gv7_vraw  rv;
+     int c = cb + w;
++#define GV7_KC_PTR(C_) (Kh + (int64_t) (C_) * GV7_KC * nb11)
++#define GV7_VC_PTR(C_) (Vh + (int64_t) (C_) * GV7_KC * nb21)
++#define GV7_MC_PTR(C_) (Ms + (int64_t) (C_) * GV7_KC * 2)
+     if constexpr (NT == 2) {
++        gv7_konly rk;
++        gv7_vraw_t rv;
+         const int64_t k_step = (int64_t) GV7_WAVES * GV7_KC * nb11;
+         const int64_t v_step = (int64_t) GV7_WAVES * GV7_KC * nb21;
+         const int64_t m_step = (int64_t) GV7_WAVES * GV7_KC * 2;
+         const char * kc = Kh + (int64_t) c * GV7_KC * nb11;
+         const char * vc = Vh + (int64_t) c * GV7_KC * nb21;
+         const char * mc = Ms + (int64_t) c * GV7_KC * 2;
++        // Wave 35A TRIM-2: mask prefetched 1 chunk ahead, issued after K(next) and before V(next)
++        gv7_u32x2 mcur[NT];
+         if (c < ce) {
+             gv7_load_k_only(rk, kc, koff);
+-            gv7_load_v(rv, vc, nb21, vwoff, vboff);
+-        }
+-        for (; c < ce; c += GV7_WAVES) {
+-            const bool has_next = (c + GV7_WAVES) < ce;
+-            gv7_u32x2 mcur[NT];
+ #pragma unroll
+             for (int mt = 0; mt < NT; ++mt) {
+                 mcur[mt] = *(const gv7_u32x2 *) (mc + moff[mt]);
+             }
++            gv7_load_v(rv, vc, nb21, vwoff, vboff);
++        }
++        for (; c < ce; c += GV7_WAVES) {
++            const bool has_next = (c + GV7_WAVES) < ce;
+             kc += has_next ? k_step : 0;
+             vc += has_next ? v_step : 0;
+             mc += has_next ? m_step : 0;
+             gv_floatx4 S[NT];
+             gv7_qk_mt<NT>(rk, sq0, S);
+             gv7_load_k_only(rk, kc, koff);
++            gv7_u32x2 mnext[NT];
++#pragma unroll
++            for (int mt = 0; mt < NT; ++mt) {
++                mnext[mt] = *(const gv7_u32x2 *) (mc + moff[mt]);
++            }
++            __builtin_amdgcn_sched_barrier(0); // pin issue order: K(n), M(n) before softmax / V
+             float     alpha[NT];
+             gv_halfx4 pb[NT];
+             float     pf_unused[4];
+@@ -2070,26 +2312,37 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, NT == 2 ? 2 : 1) gv7_mt
+             }
+             gv7_pv_mt<NT>(rv, pb, alpha, o, vq_lane, vshift);
+             gv7_load_v(rv, vc, nb21, vwoff, vboff);
++#pragma unroll
++            for (int mt = 0; mt < NT; ++mt) {
++                mcur[mt] = mnext[mt];
++            }
+         }
+     } else {
+-#define GV7_KC_PTR(C_) (Kh + (int64_t) (C_) * GV7_KC * nb11)
+-#define GV7_VC_PTR(C_) (Vh + (int64_t) (C_) * GV7_KC * nb21)
+-#define GV7_MC_PTR(C_) (Ms + (int64_t) (C_) * GV7_KC * 2)
++        gv7_konly rk;
++        gv7_vraw_t rv;
++        // Wave 35A TRIM-2: mask prefetched 1 chunk ahead, issued after K(next) and before V(next)
++        gv7_u32x2 mcur[NT];
+         if (c < ce) {
+             gv7_load_k_only(rk, GV7_KC_PTR(c), koff);
++            const char * mc0 = GV7_MC_PTR(c);
++#pragma unroll
++            for (int mt = 0; mt < NT; ++mt) {
++                mcur[mt] = *(const gv7_u32x2 *) (mc0 + moff[mt]);
++            }
+             gv7_load_v(rv, GV7_VC_PTR(c), nb21, vwoff, vboff);
+         }
+         for (; c < ce; c += GV7_WAVES) {
+             const int cn = (c + GV7_WAVES < ce) ? (c + GV7_WAVES) : c;
+-            gv7_u32x2 mcur[NT];
+-            const char * mc = GV7_MC_PTR(c);
+-#pragma unroll
+-            for (int mt = 0; mt < NT; ++mt) {
+-                mcur[mt] = *(const gv7_u32x2 *) (mc + moff[mt]);
+-            }
+             gv_floatx4 S[NT];
+             gv7_qk_mt<NT>(rk, sq0, S);
+             gv7_load_k_only(rk, GV7_KC_PTR(cn), koff);
++            gv7_u32x2 mnext[NT];
++            const char * mcn = GV7_MC_PTR(cn);
++#pragma unroll
++            for (int mt = 0; mt < NT; ++mt) {
++                mnext[mt] = *(const gv7_u32x2 *) (mcn + moff[mt]);
++            }
++            __builtin_amdgcn_sched_barrier(0); // pin issue order: K(n), M(n) before softmax / V
+             float     alpha[NT];
+             gv_halfx4 pb[NT];
+             float     pf_unused[4];
+@@ -2099,11 +2352,15 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, NT == 2 ? 2 : 1) gv7_mt
+             }
+             gv7_pv_mt<NT>(rv, pb, alpha, o, vq_lane, vshift);
+             gv7_load_v(rv, GV7_VC_PTR(cn), nb21, vwoff, vboff);
++#pragma unroll
++            for (int mt = 0; mt < NT; ++mt) {
++                mcur[mt] = mnext[mt];
++            }
+         }
++    }
+ #undef GV7_KC_PTR
+ #undef GV7_VC_PTR
+ #undef GV7_MC_PTR
+-    }
+ 
+     // Deterministic per-tile combine reusing sbuf (all waves done with sQ after the first barrier)
+     // MUST unroll so o[mt][n] stays in VGPR/AGPR instead of spilling 768 B to private scratch!
+@@ -2236,8 +2493,23 @@ static __device__ __forceinline__ void gv7_rows_load_v(
+     }
+     r.vb = *(const uint32_t *) (Vh + (vr_vb * nb21_u32 + vboff_inrow));
+ }
++
++static __device__ __forceinline__ void gv7_rows_load_v(
++        gv7_vraw_q4 & r, const char * __restrict__ Vh, const uint32_t nb21_u32,
++        const uint32_t vwoff_inrow, const uint32_t /*vboff_inrow*/,
++        const int kq, const int /*vq_lane*/, const int32_t rr) {
++#pragma unroll
++    for (int t = 0; t < 4; ++t) {
++        const int32_t  rt = __shfl(rr, 4 * kq + t, 16);
++        const uint32_t vr = (rt < 0) ? 0u : (uint32_t) rt;
++        const char * p = Vh + (vr * nb21_u32 + vwoff_inrow);
++        r.a[t] = *(const gv7_u32x2_a4 *) p;
++        r.c[t] = *(const uint32_t *) (p + 8);
++    }
++}
+ #endif // defined(GGML_USE_HIP) && defined(AMD_MFMA_AVAILABLE)
+ 
++template <bool VQ4 = false>
+ static __global__ void __launch_bounds__(64 * GV7_WAVES, 3) gv7_rows_kernel(
+         const char * __restrict__ Q, const char * __restrict__ K, const char * __restrict__ V,
+         const char * __restrict__ mask, float * __restrict__ Opart, float2 * __restrict__ MLpart,
+@@ -2305,7 +2577,9 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, 3) gv7_rows_kernel(
+     const int vq_lane = li & 3;
+     const int vm_pair = li >> 2;
+     const int vshift  = (vq_lane < 2) ? 2 : 0;
+-    const uint32_t vwoff_inrow = (uint32_t) (68 * vm_pair + 16 * vq_lane + ((vq_lane & 2) ? 4 : 0));
++    using gv7_vraw_t = typename std::conditional<VQ4, gv7_vraw_q4, gv7_vraw>::type;
++    const uint32_t vwoff_inrow = VQ4 ? gv7_q4_voff(vm_pair, vq_lane)
++                                     : (uint32_t) (68 * vm_pair + 16 * vq_lane + ((vq_lane & 2) ? 4 : 0));
+     const uint32_t vboff_inrow = (uint32_t) (68 * vm_pair + 32);
+     const uint32_t koff_inrow  = 68u * (uint32_t) kq;
+     const uint32_t moff  = (uint32_t) qm * (uint32_t) nb31 + 8u * (uint32_t) kq;
+@@ -2323,7 +2597,7 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, 3) gv7_rows_kernel(
+         }
+         const char * mc = Ms + (int64_t) c * GV7_KC * 2;
+         gv7_kraw rk;
+-        gv7_vraw rv;
++        gv7_vraw_t rv;
+         gv7_rows_load_k(rk, Kh, (uint32_t) nb11, koff_inrow, mc, moff, rr);
+         gv7_rows_load_v(rv, Vh, (uint32_t) nb21, vwoff_inrow, vboff_inrow, kq, vq_lane, rr);
+         const gv_floatx4 S = gv7_qk(rk, sq);
+@@ -2410,7 +2684,7 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, 3) gv7_rows_kernel(
+ #endif // defined(GGML_USE_HIP) && defined(AMD_MFMA_AVAILABLE)
+ }
+ 
+-template <int NT>
++template <int NT, bool VQ4 = false>
+ static __global__ void __launch_bounds__(64 * GV7_WAVES, 1) gv7_rows_mt_kernel(
+         const char * __restrict__ Q, const char * __restrict__ K, const char * __restrict__ V,
+         const char * __restrict__ mask, float * __restrict__ Opart, float2 * __restrict__ MLpart,
+@@ -2488,7 +2762,9 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, 1) gv7_rows_mt_kernel(
+     const int vq_lane = li & 3;
+     const int vm_pair = li >> 2;
+     const int vshift  = (vq_lane < 2) ? 2 : 0;
+-    const uint32_t vwoff_inrow = (uint32_t) (68 * vm_pair + 16 * vq_lane + ((vq_lane & 2) ? 4 : 0));
++    using gv7_vraw_t = typename std::conditional<VQ4, gv7_vraw_q4, gv7_vraw>::type;
++    const uint32_t vwoff_inrow = VQ4 ? gv7_q4_voff(vm_pair, vq_lane)
++                                     : (uint32_t) (68 * vm_pair + 16 * vq_lane + ((vq_lane & 2) ? 4 : 0));
+     const uint32_t vboff_inrow = (uint32_t) (68 * vm_pair + 32);
+     const uint32_t koff_inrow  = 68u * (uint32_t) kq;
+ 
+@@ -2498,22 +2774,53 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, 1) gv7_rows_mt_kernel(
+     const int cb = split * chunks_per_split;
+     const int ce = min(cb + chunks_per_split, n_chunks);
+ 
+-    for (int c = cb + w; c < ce; c += GV7_WAVES) {
++    // Wave 35A TRIM-2 (NT==3): mask of chunk c is carried from the previous iteration and the mask of the next chunk
++    // (cn, clamped to c on the last one, so always < ce <= n_chunks) is issued after QK and before the V loads.
++    int c = cb + w;
++    gv7_u32x2 mcur[NT];
++    if constexpr (NT == 3) {
++        if (c < ce) {
++            const char * mc0 = Ms + (int64_t) c * GV7_KC * 2;
++#pragma unroll
++            for (int mt = 0; mt < NT; ++mt) {
++                mcur[mt] = *(const gv7_u32x2 *) (mc0 + moff[mt]);
++            }
++        }
++    }
++    for (; c < ce; c += GV7_WAVES) {
++        const int cn = (c + GV7_WAVES < ce) ? (c + GV7_WAVES) : c;
+         const int32_t rr = rows_s[c * GV7_KC + li];
+         if (__all(rr < 0)) {
++            if constexpr (NT == 3) {
++                const char * mcn = Ms + (int64_t) cn * GV7_KC * 2;
++#pragma unroll
++                for (int mt = 0; mt < NT; ++mt) {
++                    mcur[mt] = *(const gv7_u32x2 *) (mcn + moff[mt]);
++                }
++            }
+             continue;
+         }
+         gv7_konly rk;
+         gv7_rows_load_k_only(rk, Kh, (uint32_t) nb11, koff_inrow, rr);
+-        gv7_u32x2 mcur[NT];
+-        const char * mc = Ms + (int64_t) c * GV7_KC * 2;
++        if constexpr (NT != 3) {
++            const char * mc = Ms + (int64_t) c * GV7_KC * 2;
+ #pragma unroll
+-        for (int mt = 0; mt < NT; ++mt) {
+-            mcur[mt] = *(const gv7_u32x2 *) (mc + moff[mt]);
++            for (int mt = 0; mt < NT; ++mt) {
++                mcur[mt] = *(const gv7_u32x2 *) (mc + moff[mt]);
++            }
+         }
+         gv_floatx4 S[NT];
+         gv7_qk_mt<NT>(rk, sq0, S);
+-        gv7_vraw rv;
++        gv7_u32x2 mnext[NT];
++        if constexpr (NT == 3) {
++            const char * mcn = Ms + (int64_t) cn * GV7_KC * 2;
++#pragma unroll
++            for (int mt = 0; mt < NT; ++mt) {
++                mnext[mt] = *(const gv7_u32x2 *) (mcn + moff[mt]);
++            }
++            __builtin_amdgcn_sched_barrier(0); // pin issue order: K(n), M(n+1) before V(n) / softmax
++        }
++        gv7_vraw_t rv;
+         gv7_rows_load_v(rv, Vh, (uint32_t) nb21, vwoff_inrow, vboff_inrow, kq, vq_lane, rr);
+         float     alpha[NT];
+         gv_halfx4 pb[NT];
+@@ -2523,6 +2830,12 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, 1) gv7_rows_mt_kernel(
+             pb[mt] = gv7_softmax(S[mt], mcur[mt], m_run[mt], l_run[mt], scale, alpha[mt], pf_unused);
+         }
+         gv7_pv_mt<NT>(rv, pb, alpha, o, vq_lane, vshift);
++        if constexpr (NT == 3) {
++#pragma unroll
++            for (int mt = 0; mt < NT; ++mt) {
++                mcur[mt] = mnext[mt];
++            }
++        }
+     }
+ 
+ #pragma unroll
+@@ -2863,8 +3176,30 @@ bool ggml_cuda_fattn_gqa_verify_applicable(const int device, const ggml_tensor *
+     if (Q->ne[0] != GV_D || K->ne[0] != GV_D || V->ne[0] != GV_D) {
+         return gv_reject(dst, "head dim != 256");
+     }
+-    if (K->type != V->type || (K->type != GGML_TYPE_F16 && K->type != GGML_TYPE_Q8_0)) {
+-        return gv_reject(dst, "K/V type not equal f16/q8_0");
++    const bool kv_same = K->type == V->type && (K->type == GGML_TYPE_F16 || K->type == GGML_TYPE_Q8_0);
++    // Wave 35B: K=Q8_0 / V=Q4_0 runs only on the RF7 wave-stream kernels (the legacy gv kernel assumes K->type == V->type),
++    // so admit it only when gv_run's rf7 predicate is guaranteed to hold; otherwise fattn.cu falls back to vec / CK.
++    const bool kv_q8q4 = K->type == GGML_TYPE_Q8_0 && V->type == GGML_TYPE_Q4_0 && gv_env_int("GGML_HIP_GV_Q4V", 1) != 0;
++    if (!kv_same && !kv_q8q4) {
++        return gv_reject(dst, "K/V type not f16/f16, q8_0/q8_0 or q8_0/q4_0");
++    }
++    if (kv_q8q4) {
++        const int64_t nq_  = Q->ne[1];
++        const int64_t gqa_ = K->ne[2] > 0 ? Q->ne[2] / K->ne[2] : 0;
++        const int     g0_  = gv_group_rows((int) nq_, (int) gqa_, ggml_flash_attn_ext_get_n_seq_inline(dst));
++        const int64_t R_   = gqa_ * (g0_ > 0 ? g0_ : nq_);
++        // rows-list (KPF-41) calls additionally need RF7_ROWS on and nb2 < 2^31; checked unconditionally (conservative)
++        const bool rf7_ok = gv_vattn_rf7() && gv_env_int("GGML_HIP_VATTN_RF7_PREC", 0) == 0 &&
++            gv_env_int("GGML_HIP_VATTN_RF7_ROWS", 1) != 0 && R_ <= 192 &&
++            K->nb[2] < (1LL << 31) && V->nb[2] < (1LL << 31) &&
++            K->nb[1] % 4 == 0 && K->nb[2] % 4 == 0 && K->nb[3] % 4 == 0 &&
++            V->nb[1] % 4 == 0 && V->nb[2] % 4 == 0 && V->nb[3] % 4 == 0 &&
++            (uintptr_t) K->data % 4 == 0 && (uintptr_t) V->data % 4 == 0 &&
++            mask != nullptr && mask->nb[1] % 8 == 0 && mask->nb[3] % 8 == 0 && (uintptr_t) mask->data % 8 == 0 &&
++            Q->nb[1] % 16 == 0 && Q->nb[2] % 16 == 0 && Q->nb[3] % 16 == 0 && (uintptr_t) Q->data % 16 == 0;
++        if (!rf7_ok) {
++            return gv_reject(dst, "q8_0/q4_0 K/V requires the RF7 PREC=0 path (R<=192, aligned views)");
++        }
+     }
+     if (mask == nullptr || mask->type != GGML_TYPE_F16 || mask->ne[2] != 1 || sinks != nullptr) {
+         return gv_reject(dst, "mask missing/not f16/ne2!=1 or sinks");
+@@ -2884,7 +3219,7 @@ bool ggml_cuda_fattn_gqa_verify_applicable(const int device, const ggml_tensor *
+     // C8-1-LCATTN: multi-sequence verify batches (n_q > 16 or gqa*n_q > 192) run as row groups
+     const int n_grp_rows = n_q <= gv_multiseq_max_nq() ?
+         gv_group_rows((int) n_q, (int) gqa, ggml_flash_attn_ext_get_n_seq_inline(dst)) : 0;
+-    if (n_q < gv_min_nq(K->type == GGML_TYPE_Q8_0 && V->type == GGML_TYPE_Q8_0) || n_q < 1 || (n_q > GV_MAX_NQ && n_grp_rows == 0)) {
++    if (n_q < gv_min_nq(K->type == GGML_TYPE_Q8_0 && (V->type == GGML_TYPE_Q8_0 || V->type == GGML_TYPE_Q4_0)) || n_q < 1 || (n_q > GV_MAX_NQ && n_grp_rows == 0)) {
+         return gv_reject(dst, "n_q outside [MIN_NQ,16] (multiseq off or > MAX_NQ)");
+     }
+     if (n_grp_rows == 0 && gqa * n_q > GV_MAX_ROWS) {
+@@ -2962,13 +3297,17 @@ static void gv_run(
+     static const int rf7_rows_env = gv_env_int("GGML_HIP_VATTN_RF7_ROWS", 1);
+     const bool rf7_rows_ok = (rows == nullptr) || (rf7_rows_env != 0 && rf7_prec_env == 0 &&
+                      K->nb[2] < (1LL << 31) && V->nb[2] < (1LL << 31));
++    const bool vq4 = (V->type == GGML_TYPE_Q4_0);
+     const bool rf7 = gv_vattn_rf7() && rf7_rows_ok && R <= 192 &&
+-                     K->type == GGML_TYPE_Q8_0 && V->type == GGML_TYPE_Q8_0 &&
++                     K->type == GGML_TYPE_Q8_0 && (V->type == GGML_TYPE_Q8_0 || (vq4 && rf7_prec_env == 0)) &&
+                      K->nb[1] % 4 == 0 && K->nb[2] % 4 == 0 && (rows != nullptr || K->nb[3] % 4 == 0) &&
+                      V->nb[1] % 4 == 0 && V->nb[2] % 4 == 0 && (rows != nullptr || V->nb[3] % 4 == 0) &&
+                      (uintptr_t) K->data % 4 == 0 && (uintptr_t) V->data % 4 == 0 &&
+                      mask->nb[1] % 8 == 0 && mask->nb[3] % 8 == 0 && (uintptr_t) mask->data % 8 == 0 &&
+                      Q->nb[1] % 16 == 0 && Q->nb[2] % 16 == 0 && Q->nb[3] % 16 == 0 && (uintptr_t) Q->data % 16 == 0;
++    // Wave 35B: q8_0/q4_0 is admitted by ggml_cuda_fattn_gqa_verify_applicable only when rf7 holds; the legacy gv
++    // kernel below assumes K->type == V->type
++    GGML_ASSERT(rf7 || !vq4);
+     if (rf7) {
+         const int nrt      = (R + 15) / 16;
+         const int n_chunks = n_kv / GV7_KC;
+@@ -3009,40 +3348,60 @@ static void gv_run(
+         ggml_cuda_pool_alloc<float>  Opart(ctx.pool(), n_rows_part * GV_D);
+         ggml_cuda_pool_alloc<float2> MLpart(ctx.pool(), n_rows_part);
+         cudaStream_t stream = ctx.stream();
+-#define GV7_LAUNCH(P_) gv7_kernel<P_><<<dim3(nrt, n_splits, n_head_kv * n_vseq), dim3(64 * GV7_WAVES), 0, stream>>>( \
++#define GV7_LAUNCH(P_, VQ_) gv7_kernel<P_, VQ_><<<dim3(nrt, n_splits, n_head_kv * n_vseq), dim3(64 * GV7_WAVES), 0, stream>>>( \
+             (const char *) Q->data, (const char *) K->data, (const char *) V->data, (const char *) mask->data, \
+             Opart.get(), MLpart.get(), scale, n_q, G, n_grp, n_vseq, ne33_rf7, gqa, n_head_kv, chunks_per_split, n_chunks, \
+             Q->nb[1], Q->nb[2], Q->nb[3], K->nb[1], K->nb[2], K->nb[3], V->nb[1], V->nb[2], V->nb[3], mask->nb[1], mask->nb[3])
+-#define GV7_MT_LAUNCH(NT_) gv7_mt_kernel<NT_><<<dim3(nrt_grid, n_splits, n_head_kv * n_vseq), dim3(64 * GV7_WAVES), 0, stream>>>( \
++#define GV7_MT_LAUNCH(NT_, VQ_) gv7_mt_kernel<NT_, VQ_><<<dim3(nrt_grid, n_splits, n_head_kv * n_vseq), dim3(64 * GV7_WAVES), 0, stream>>>( \
+             (const char *) Q->data, (const char *) K->data, (const char *) V->data, (const char *) mask->data, \
+             Opart.get(), MLpart.get(), scale, n_q, G, n_grp, n_vseq, ne33_rf7, gqa, n_head_kv, chunks_per_split, n_chunks, \
+             Q->nb[1], Q->nb[2], Q->nb[3], K->nb[1], K->nb[2], K->nb[3], V->nb[1], V->nb[2], V->nb[3], mask->nb[1], mask->nb[3])
+-#define GV7_ROWS_MT_LAUNCH(NT_) gv7_rows_mt_kernel<NT_><<<dim3(nrt_grid, n_splits, n_head_kv * n_vseq), dim3(64 * GV7_WAVES), 0, stream>>>( \
++#define GV7_ROWS_MT_LAUNCH(NT_, VQ_) gv7_rows_mt_kernel<NT_, VQ_><<<dim3(nrt_grid, n_splits, n_head_kv * n_vseq), dim3(64 * GV7_WAVES), 0, stream>>>( \
+             (const char *) Q->data, (const char *) K->data, (const char *) V->data, (const char *) mask->data, \
+             Opart.get(), MLpart.get(), scale, n_q, G, n_grp, n_vseq, ne33_rf7, gqa, n_head_kv, chunks_per_split, n_chunks, \
+             Q->nb[1], Q->nb[2], Q->nb[3], K->nb[1], K->nb[2], V->nb[1], V->nb[2], mask->nb[1], mask->nb[3], rows, rows_s1)
+-        if (rows != nullptr) {
++#define GV7_ROWS_LAUNCH(VQ_) gv7_rows_kernel<VQ_><<<dim3(nrt, n_splits, n_head_kv * n_vseq), dim3(64 * GV7_WAVES), 0, stream>>>( \
++            (const char *) Q->data, (const char *) K->data, (const char *) V->data, (const char *) mask->data, \
++            Opart.get(), MLpart.get(), scale, n_q, G, n_grp, n_vseq, ne33_rf7, gqa, n_head_kv, chunks_per_split, n_chunks, \
++            Q->nb[1], Q->nb[2], Q->nb[3], K->nb[1], K->nb[2], V->nb[1], V->nb[2], mask->nb[1], mask->nb[3], rows, rows_s1)
++        if (vq4) {
++            // Wave 35B: K=Q8_0 / V=Q4_0, PREC 0 only (rf7 above requires rf7_prec_env == 0 for vq4)
++            GGML_ASSERT(prec == 0);
++            if (rows != nullptr) {
++                if (mt == 3) {
++                    GV7_ROWS_MT_LAUNCH(3, true);
++                } else if (mt == 2) {
++                    GV7_ROWS_MT_LAUNCH(2, true);
++                } else {
++                    GV7_ROWS_LAUNCH(true);
++                }
++            } else if (mt == 3) {
++                GV7_MT_LAUNCH(3, true);
++            } else if (mt == 2) {
++                GV7_MT_LAUNCH(2, true);
++            } else {
++                GV7_LAUNCH(0, true);
++            }
++        } else if (rows != nullptr) {
+             if (mt == 3) {
+-                GV7_ROWS_MT_LAUNCH(3);
++                GV7_ROWS_MT_LAUNCH(3, false);
+             } else if (mt == 2) {
+-                GV7_ROWS_MT_LAUNCH(2);
++                GV7_ROWS_MT_LAUNCH(2, false);
+             } else {
+-                gv7_rows_kernel<<<dim3(nrt, n_splits, n_head_kv * n_vseq), dim3(64 * GV7_WAVES), 0, stream>>>(
+-                    (const char *) Q->data, (const char *) K->data, (const char *) V->data, (const char *) mask->data,
+-                    Opart.get(), MLpart.get(), scale, n_q, G, n_grp, n_vseq, ne33_rf7, gqa, n_head_kv, chunks_per_split, n_chunks,
+-                    Q->nb[1], Q->nb[2], Q->nb[3], K->nb[1], K->nb[2], V->nb[1], V->nb[2], mask->nb[1], mask->nb[3], rows, rows_s1);
++                GV7_ROWS_LAUNCH(false);
+             }
+         } else if (mt == 3) {
+-            GV7_MT_LAUNCH(3);
++            GV7_MT_LAUNCH(3, false);
+         } else if (mt == 2) {
+-            GV7_MT_LAUNCH(2);
++            GV7_MT_LAUNCH(2, false);
+         } else if (prec == 2) {
+-            GV7_LAUNCH(2);
++            GV7_LAUNCH(2, false);
+         } else if (prec == 1) {
+-            GV7_LAUNCH(1);
++            GV7_LAUNCH(1, false);
+         } else {
+-            GV7_LAUNCH(0);
++            GV7_LAUNCH(0, false);
+         }
++#undef GV7_ROWS_LAUNCH
+ #undef GV7_ROWS_MT_LAUNCH
+ #undef GV7_MT_LAUNCH
+ #undef GV7_LAUNCH
+@@ -3060,10 +3419,10 @@ static void gv_run(
+         CUDA_CHECK(cudaGetLastError());
+         static int n_rf7_calls = 0;
+         if (n_rf7_calls++ == 0) {
+-            fprintf(stderr, "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=%d mt=%d splits=%d tiles=%d/%d n_vseq=%d R=%d chunks/split=%d)\n",
+-                prec, mt, n_splits, nrt, nrt_grid, n_vseq, R, chunks_per_split);
+-            GGML_LOG_INFO("ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=%d mt=%d splits=%d tiles=%d/%d n_vseq=%d R=%d chunks/split=%d)\n",
+-                prec, mt, n_splits, nrt, nrt_grid, n_vseq, R, chunks_per_split);
++            fprintf(stderr, "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=%d mt=%d splits=%d tiles=%d/%d n_vseq=%d R=%d chunks/split=%d vq4=%d)\n",
++                prec, mt, n_splits, nrt, nrt_grid, n_vseq, R, chunks_per_split, (int) vq4);
++            GGML_LOG_INFO("ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=%d mt=%d splits=%d tiles=%d/%d n_vseq=%d R=%d chunks/split=%d vq4=%d)\n",
++                prec, mt, n_splits, nrt, nrt_grid, n_vseq, R, chunks_per_split, (int) vq4);
+         }
+         return;
+     }
+diff --git a/ggml/src/ggml-cuda/fattn.cu b/ggml/src/ggml-cuda/fattn.cu
+index 7e4571d95..4382f3d33 100644
+--- a/ggml/src/ggml-cuda/fattn.cu
++++ b/ggml/src/ggml-cuda/fattn.cu
+@@ -489,6 +489,7 @@ static void ggml_cuda_flash_attn_ext_vec(ggml_backend_cuda_context & ctx, ggml_t
+     FATTN_VEC_CASES_ALL_D(GGML_TYPE_Q4_0, GGML_TYPE_Q4_0)
+     FATTN_VEC_CASES_ALL_D(GGML_TYPE_Q8_0, GGML_TYPE_Q8_0)
+     FATTN_VEC_CASES_ALL_D(GGML_TYPE_BF16, GGML_TYPE_BF16)
++    FATTN_VEC_CASE(256, GGML_TYPE_Q8_0, GGML_TYPE_Q4_0) // Wave 35B: asym q8_0 K / q4_0 V, D=256 only
+ #endif // GGML_CUDA_FA_ALL_QUANTS
+ 
+     GGML_ABORT("fatal error");
+@@ -660,7 +661,9 @@ static best_fattn_kernel ggml_cuda_get_best_fattn_kernel_ex(const int device, co
+     }
+ 
+ #ifndef GGML_CUDA_FA_ALL_QUANTS
+-    if (K->type != V->type && !ggml_cuda_fattn_mma_q_applies(device, dst)) {
++    // Wave 35B: narrow exception for q8_0 K / q4_0 V at D=256 (vec instance compiled unconditionally)
++    if (K->type != V->type && !ggml_cuda_fattn_mma_q_applies(device, dst) &&
++        !(K->type == GGML_TYPE_Q8_0 && V->type == GGML_TYPE_Q4_0 && Q->ne[0] == 256)) {
+         return BEST_FATTN_KERNEL_NONE;
+     }
+ #endif // GGML_CUDA_FA_ALL_QUANTS
+@@ -696,7 +699,7 @@ static best_fattn_kernel ggml_cuda_get_best_fattn_kernel_ex(const int device, co
+         Q->ne[0] <= 256 && Q->ne[0] % 64 == 0 && Q->ne[0] != 192 && K->ne[1] % FATTN_KQ_STRIDE == 0 &&
+         !(GGML_CUDA_CC_IS_AMD(cc) && (K->type == GGML_TYPE_BF16 || V->type == GGML_TYPE_BF16))
+ #ifndef GGML_CUDA_FA_ALL_QUANTS
+-        && (K->type == V->type)
++        && (K->type == V->type || (K->type == GGML_TYPE_Q8_0 && V->type == GGML_TYPE_Q4_0 && Q->ne[0] == 256))
+ #endif
+         ;
+ 
+diff --git a/ggml/src/ggml-hip/CMakeLists.txt b/ggml/src/ggml-hip/CMakeLists.txt
+index 11f9dbb53..168673c1c 100644
+--- a/ggml/src/ggml-hip/CMakeLists.txt
++++ b/ggml/src/ggml-hip/CMakeLists.txt
+@@ -108,6 +108,7 @@ else()
+         ../ggml-cuda/template-instances/fattn-vec-instance-f16-f16.cu
+         ../ggml-cuda/template-instances/fattn-vec-instance-q4_0-q4_0.cu
+         ../ggml-cuda/template-instances/fattn-vec-instance-q8_0-q8_0.cu
++        ../ggml-cuda/template-instances/fattn-vec-instance-q8_0-q4_0.cu
+         ../ggml-cuda/template-instances/fattn-vec-instance-bf16-bf16.cu)
+ endif()
+ 
+-- 
+2.56.0
+
