@@ -1,0 +1,159 @@
+{
+ "id": "WSTREAM-SCALES-Q8-GPU-AUDIT",
+ "date": "2026-12-03",
+ "box": "WSTREAM-SCALES-Q8-GPU (rocm-kernel-authoring.md, track mi210-q8-dequant-gemv-roofline)",
+ "verdict": "STOP_IMMATERIAL / NO-GO",
+ "mode": "read-only design audit; zero GPU; CPU cores 16-23 nice 19; no llama.cpp edits",
+ "source_audited": {
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-postv11-gpu-20261203",
+  "file": "ggml/src/ggml-cuda/mmq-q8-wvsk.cu",
+  "kernel": "q8wv_mul_mat<M,UN> lines 212-358, launch 361-371",
+  "facts": [
+   "AoS Q8_0 34 B stride; per (row,lane,step) 1x buffer_load_dwordx4 + 1x dword (codes, unaligned via alignbyte) + 1x buffer_load_short (scale at bb*34)",
+   "Q8WV_YT=4 rows/wave, 2 lanes per block (h=lane&1) -> both lanes load the same 2 B scale",
+   "Q8WV_LDS_B=65536: activation page uses the full 64 KiB LDS of the CU (1 WG/CU)",
+   "Q8WV_MAXWAVE=16 -> 128-VGPR cap; comment: UN=2 at M 6..8 already spills",
+   "Routing (q8wv_get_cfg): GGML_HIP_Q8WV_MFMA_SMALLM=1 default -> M=2..8 go to q8wv_mul_mat_mfma8; M=9..16 -> mfma16; M=1 -> MMVQ/q8m1_gemv. q8wv_mul_mat<8,1> is only the SMALLM=0 / ineligible fallback, NOT on the production batch-1 or verify path"
+  ]
+ },
+ "byte_model": {
+  "block_bytes": 34,
+  "code_bytes": 32,
+  "scale_bytes": 2,
+  "scale_fraction_pct": 5.882,
+  "hard_ceiling_infinite_compression_pct": 5.882,
+  "note": "Box keeps codes 'in place, no block-stride change'. With 34 B stride the 2 B holes stay inside the same 64 B HBM read lines -> 0 DRAM bytes saved (matches prior falsified 'WSTREAM-SCALES-Q8: 0 byte/load savings'). Any saving REQUIRES SoA repack of codes to 32 B stride."
+ },
+ "mi210": {
+  "arch": "gfx90a CDNA2 wave64",
+  "hbm_peak_GBps": 1638,
+  "practical_GBps": "1200-1350",
+  "lds_per_cu_KiB": 64,
+  "hw_huffman": false,
+  "measured_q8wv_w8_GBps": 856.1,
+  "measured_q8wv_w8_pct_peak": 52.3,
+  "issue_busy": 0.494,
+  "valu_busy": 0.418,
+  "wait_any_frac": 0.429,
+  "insts_per_wbyte": 0.1014,
+  "limiter": "LIMITER_MIXED (Q8-W8-LIMITER-1)"
+ },
+ "entropy_measurement": {
+  "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+  "q8_tensor_bytes": 29025402880,
+  "n_q8_tensors": 506,
+  "method": "GGUFReader mmap, full-tensor fp16 scale extraction, unique count, H0, real Huffman code lengths, 8-bit-index+escape(8+16 bit), exponent entropy, in-row delta entropy; side tables = 16 bit/unique + 32 bit/row offset",
+  "wall_s": 10.8,
+  "script": "/tmp/wsq8audit/scale_entropy.py",
+  "tensors": [
+   {
+    "name": "blk.1.attn_qkv.weight",
+    "shape": [
+     5120,
+     10240
+    ],
+    "blocks": 1638400,
+    "rows": 10240,
+    "bytes": 55705600,
+    "unique_fp16": 521,
+    "H0_bits": 7.302,
+    "huffman_bits": 7.3371,
+    "top255_cov": 0.995579,
+    "idx8_escape_bits": 8.0707,
+    "exp_H_bits": 0.8981,
+    "delta_row_H_bits": 8.5153,
+    "side_table_bits_per_block": 0.20509,
+    "scale_min": 6.437301635742188e-05,
+    "scale_max": 0.0026302337646484375,
+    "save_pct_H0_bound": 3.198,
+    "save_pct_huffman_plus_tables": 3.109,
+    "save_pct_idx8_escape_plus_tables": 2.84
+   },
+   {
+    "name": "blk.20.ffn_down.weight",
+    "shape": [
+     17408,
+     5120
+    ],
+    "blocks": 2785280,
+    "rows": 5120,
+    "bytes": 94699520,
+    "unique_fp16": 553,
+    "H0_bits": 7.3721,
+    "huffman_bits": 7.3958,
+    "top255_cov": 0.995934,
+    "idx8_escape_bits": 8.0651,
+    "exp_H_bits": 0.7789,
+    "delta_row_H_bits": 8.5829,
+    "side_table_bits_per_block": 0.062,
+    "scale_min": 4.5418739318847656e-05,
+    "scale_max": 0.0027217864990234375,
+    "save_pct_H0_bound": 3.172,
+    "save_pct_huffman_plus_tables": 3.141,
+    "save_pct_idx8_escape_plus_tables": 2.894
+   },
+   {
+    "name": "blk.40.ffn_up.weight",
+    "shape": [
+     5120,
+     17408
+    ],
+    "blocks": 2785280,
+    "rows": 17408,
+    "bytes": 94699520,
+    "unique_fp16": 453,
+    "H0_bits": 7.2854,
+    "huffman_bits": 7.3121,
+    "top255_cov": 0.998997,
+    "idx8_escape_bits": 8.0161,
+    "exp_H_bits": 0.731,
+    "delta_row_H_bits": 8.5735,
+    "side_table_bits_per_block": 0.2026,
+    "scale_min": 6.389617919921875e-05,
+    "scale_max": 0.0013761520385742188,
+    "save_pct_H0_bound": 3.204,
+    "save_pct_huffman_plus_tables": 3.12,
+    "save_pct_idx8_escape_plus_tables": 2.861
+   }
+  ],
+  "summary": {
+   "unique_fp16": "453-553",
+   "H0_bits": "7.29-7.37",
+   "huffman_bits": "7.31-7.40",
+   "huffman_plus_tables_bits": "7.46-7.54",
+   "idx8_escape_bits": "8.02-8.07",
+   "delta_coding": "worse (8.52-8.58 bits)",
+   "save_pct_of_streamed_bytes_H0_bound": "3.17-3.20",
+   "save_pct_huffman_plus_tables": "3.11-3.14 (before 32-lane framing/pad)",
+   "save_pct_idx8_escape": "2.84-2.89",
+   "census_reference_pct": 3.05
+  }
+ },
+ "decode_cost_model": {
+  "baseline_scale_path": "1 buffer_load_short + 1 v_cvt_f32_f16 per (row,lane,step); latency hidden under the code loads of the same batch",
+  "huffman_32lane_per_symbol": "~10-15 VALU (64-bit bit-window v_lshrrev/v_bfe, len-LUT ds_read_u16, consume, refill v_cmp+s_cbranch divergent) + 2 LDS reads (len/sym LUT, idx->fp16 table) + ds_bpermute/DPP fan-out to the 2 lanes per block; strictly serial within a lane stream",
+  "per_wave_per_row_scales": "nblk=160 (K=5120) .. 544 (K=17408); x4 rows/wave = 640-2176 scales",
+  "storage_pre_dot_loop": "fp32 in LDS = 2.5-8.5 KiB/wave x up to 16 waves = 40-136 KiB > 0 KiB free (activation page already 65,536 B); VGPR alternative = 10-34 extra VGPRs vs a 128 cap already spilling at UN=2",
+  "est_added_valu_pct_q8wv_M8": "~+10-15% VALU per weight byte (insts_per_wbyte 0.101 -> ~0.112-0.116) on a kernel with valu_busy 0.418 / issue_busy 0.494 (single-wave compute floor on mt=3 already reached)",
+  "idx8_alternative": "byte-index + LDS/SGPR LUT: 1 load_ubyte + 1 ds_read per scale, no serial dependency; captures 91-93% of Huffman gain"
+ },
+ "gain_envelope": {
+  "hard_ceiling_pct": 5.882,
+  "real_weights_ceiling_pct": 3.2,
+  "huffman_net_pct": 3.12,
+  "after_32lane_framing_and_overhead_band_1.2-2.1pct": "~1.0-1.9 (box OVH band) to 3.05 (census)",
+  "bw_to_e2e_translation": "q8 GEMV kernels at 46-52% of peak, wait_any 0.43 -> at most ~0.43-1.0 x byte saving converts to time => ~1.3-3.0% GEMV time before decode cost",
+  "decode_cost_pct": "~+10-15% VALU on an issue/VALU-mixed kernel -> >= byte gain",
+  "expected_e2e_27B_np1_pct": "-1.5 .. +1.0 (central ~0, below 0.84% GPU floor)",
+  "gpu_floor_pct": 0.84,
+  "target_kernel_live_share": "~0 (q8wv_mul_mat<8,1> not dispatched by default; M=1 uses MMVQ/q8m1_gemv, M=2..8 mfma8)"
+ },
+ "blockers": [
+  "B1 wrong target kernel: q8wv_mul_mat<8,1> is M=8 fallback, not batch-1 and not default-routed",
+  "B2 'codes in place, 34 B stride' saves 0 HBM bytes; SoA 32 B repack required (a different, bigger box touching every Q8 kernel + converter)",
+  "B3 LDS 65,536/65,536 B used by activation page: no room for pre-decoded row scales without shrinking P (more restage barriers)",
+  "B4 VGPR cap 128 at 16 waves already spills at UN=2 for M>=6",
+  "B5 real-weight ceiling 3.1-3.2% (H0 7.3 bits) minus framing -> under the box's own 3.0% stop-at-(a) threshold in the likely case, and serial 32-lane Huffman VALU cost >= remaining DRAM gain on a kernel at the mt=3 single-wave compute floor"
+ ],
+ "recommendation": "Close WSTREAM-SCALES-Q8-GPU as STOP_IMMATERIAL. If ever revisited: SoA 32 B code stream + 8-bit index scales (2.84-2.89%, trivially parallel) applied to q8m1_gemv (M=1) and q8wv_mul_mat_mfma8, not Huffman on q8wv<8,1>."
+}

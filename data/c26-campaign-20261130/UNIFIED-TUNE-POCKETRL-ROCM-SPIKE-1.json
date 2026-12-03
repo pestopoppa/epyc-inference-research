@@ -1,0 +1,152 @@
+{
+  "task": "UNIFIED-TUNE-POCKETRL-ROCM-SPIKE-1",
+  "verdict": "CONDITIONAL-GO",
+  "source_commit": "82ffdcc5b8bc4f02975c4c824c2bd1ea92448a09",
+  "host": {
+    "rocm": "6.2.0-66",
+    "default_python_torch": "not installed",
+    "default_python_triton": "not installed",
+    "gpu_allocated": false
+  },
+  "hardware": {
+    "architecture": "gfx90a CDNA2",
+    "wave_size": 64,
+    "lds_kib_per_cu": 64,
+    "memory_gib_per_gpu": 64,
+    "memory": "HBM2e",
+    "bf16_mfma": true,
+    "native_fp8_mfma": false,
+    "interconnect": "PCIe Gen4; peer topology unverified"
+  },
+  "inventory": [
+    {
+      "operation": "ActGRA sketch, QR, projection, momentum transport",
+      "upstream": "actgra.py: FP32 sketch/addmm, torch.linalg.qr, BF16 matmuls, rowwise Adam",
+      "replacement": "rocBLAS/hipBLAS and rocSOLVER via ROCm PyTorch; compare QR signs, orthogonality and transported state",
+      "risk": "medium"
+    },
+    {
+      "operation": "4-bit remainder and BF16 update",
+      "upstream": "actgra.py: PyTorch nibble packing, stochastic RNG, carry, casts and chunked matmul; no custom fused kernel",
+      "replacement": "HIP PyTorch reference first; optional ROCm-compatible Triton/HIP fusion, wave64 and LDS-aware tiles; verify RNG and bitwise boundaries",
+      "risk": "high"
+    },
+    {
+      "operation": "rollout, attention, sampling",
+      "upstream": "engine.py: native shared-weight decoder, layer device transfers, softmax/multinomial; vllm_rollout.py: optional vLLM shared views",
+      "replacement": "native HIP PyTorch baseline; qualify ROCm vLLM/version and shared-weight aliasing separately; BF16 MFMA where supported",
+      "risk": "high"
+    },
+    {
+      "operation": "advantage, policy loss, KL",
+      "upstream": "loss.py and trainer.py: reward grouping and PyTorch policy loss; inspect actual objective before asserting KL",
+      "replacement": "CPU/PyTorch HIP reductions, log-probabilities and clipping; implement KL explicitly only if objective requires it",
+      "risk": "medium"
+    },
+    {
+      "operation": "hybrid recurrent attention",
+      "upstream": "optional flash-linear-attention and causal-conv1d dependencies for hybrid models",
+      "replacement": "qualify ROCm builds and correctness or implement equivalent PyTorch/HIP fallback",
+      "risk": "high"
+    },
+    {
+      "operation": "device, memory, synchronization, multi-GPU",
+      "upstream": "torch.cuda device/count/memory/synchronize and sequential layer placement in engine.py and vllm_rollout.py",
+      "replacement": "PyTorch ROCm retains torch.cuda namespace; test allocator, peer copies, synchronization and PCIe topology; no assumption of tensor parallelism",
+      "risk": "high"
+    }
+  ],
+  "assumptions": {
+    "parameters": "nominal decimal billions; 35B uses all parameters, not 3B active",
+    "unit": "GiB = 2^30 bytes",
+    "weights": "2 bytes per nominal parameter, shared",
+    "remainder": "0.5 byte per nominal parameter, conservative upper estimate; actual only projected matrices",
+    "optimizer": "0.61 GiB * nominal B/7 at r=128; proxy, not exact architecture-derived allocation; projected momentum BF16 rows*r, variance FP32 rows, basis BF16 r*width; small parameters FP32 Adam extra",
+    "activation_gib": 4,
+    "kv_rollout_gib": 4,
+    "workspace_and_fragmentation_gib": 4,
+    "two_gpu": "ideal equal sharding of all components; actual layer splits and replication may be uneven",
+    "not_included": "host memory, checkpoint staging, graph capture, model-specific hybrid caches and unknown runtime extras"
+  },
+  "budgets": [
+    {
+      "model": "7B",
+      "parameters": 7000000000,
+      "weights_gib": 13.0385160446167,
+      "remainder_gib": 3.259629011154175,
+      "actgra_estimate_gib": 0.61,
+      "activations_allowance_gib": 4.0,
+      "kv_rollout_allowance_gib": 4.0,
+      "workspace_reserve_gib": 4.0,
+      "total_gib": 28.908145055770873,
+      "one_gpu_gib": 28.908145055770873,
+      "two_gpu_ideal_per_gpu_gib": 14.454072527885437,
+      "one_gpu_fits": true,
+      "two_gpu_ideal_fits": true
+    },
+    {
+      "model": "9B",
+      "parameters": 9000000000,
+      "weights_gib": 16.763806343078613,
+      "remainder_gib": 4.190951585769653,
+      "actgra_estimate_gib": 0.7842857142857144,
+      "activations_allowance_gib": 4.0,
+      "kv_rollout_allowance_gib": 4.0,
+      "workspace_reserve_gib": 4.0,
+      "total_gib": 33.73904364313398,
+      "one_gpu_gib": 33.73904364313398,
+      "two_gpu_ideal_per_gpu_gib": 16.86952182156699,
+      "one_gpu_fits": true,
+      "two_gpu_ideal_fits": true
+    },
+    {
+      "model": "14B",
+      "parameters": 14000000000,
+      "weights_gib": 26.0770320892334,
+      "remainder_gib": 6.51925802230835,
+      "actgra_estimate_gib": 1.22,
+      "activations_allowance_gib": 4.0,
+      "kv_rollout_allowance_gib": 4.0,
+      "workspace_reserve_gib": 4.0,
+      "total_gib": 45.81629011154175,
+      "one_gpu_gib": 45.81629011154175,
+      "two_gpu_ideal_per_gpu_gib": 22.908145055770873,
+      "one_gpu_fits": true,
+      "two_gpu_ideal_fits": true
+    },
+    {
+      "model": "27B",
+      "parameters": 27000000000,
+      "weights_gib": 50.29141902923584,
+      "remainder_gib": 12.57285475730896,
+      "actgra_estimate_gib": 2.3528571428571428,
+      "activations_allowance_gib": 4.0,
+      "kv_rollout_allowance_gib": 4.0,
+      "workspace_reserve_gib": 4.0,
+      "total_gib": 77.21713092940195,
+      "one_gpu_gib": 77.21713092940195,
+      "two_gpu_ideal_per_gpu_gib": 38.60856546470097,
+      "one_gpu_fits": false,
+      "two_gpu_ideal_fits": true
+    },
+    {
+      "model": "35B-A3B",
+      "parameters": 35000000000,
+      "weights_gib": 65.1925802230835,
+      "remainder_gib": 16.298145055770874,
+      "actgra_estimate_gib": 3.05,
+      "activations_allowance_gib": 4.0,
+      "kv_rollout_allowance_gib": 4.0,
+      "workspace_reserve_gib": 4.0,
+      "total_gib": 96.54072527885437,
+      "one_gpu_gib": 96.54072527885437,
+      "two_gpu_ideal_per_gpu_gib": 48.270362639427184,
+      "one_gpu_fits": false,
+      "two_gpu_ideal_fits": true
+    }
+  ],
+  "limitations": [
+    "Scenario arithmetic is exact for stated assumptions; model-specific rank-r and activation/KV footprints require tensor shapes, sequence length, batch and implementation.",
+    "Static audit only; no ROCm execution or memory measurement."
+  ]
+}
