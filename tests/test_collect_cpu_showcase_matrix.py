@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import copy
+import dataclasses
 import datetime as dt
 import importlib.util
 import json
 import sys
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -25,7 +28,7 @@ def word_count(text: str) -> int:
     return len(text.split())
 
 
-def full_receipt(spec, tier="48t", base=10.0):
+def full_receipt(spec, tier="48t", base=10.0, mode=None):
     cells = {}
     for np_, label, depth in spec.grid:
         v = base + np_ * 3 + depth / 65536
@@ -37,7 +40,8 @@ def full_receipt(spec, tier="48t", base=10.0):
             cells[m.cell_key(np_, label)] = {
                 "np": np_, "value": v * 1.5, "steady_sum_tps": v * 1.5,
                 "overlap_s": 4.0, "overlap_toks": 300}
-    return {"card_id": spec.card_id, "tier": tier, "receipt_id": "TEST-RECEIPT", "cells": cells}
+    return {"card_id": spec.card_id, "tier": tier, "receipt_id": "TEST-RECEIPT",
+            "serving_mode": mode or spec.serving_mode, "cells": cells}
 
 
 def load_card(card_id):
@@ -64,6 +68,7 @@ def test_server_cmd_placement():
     assert "--checkpoint-after-gen" in cmd and cmd[cmd.index("-np") + 1] == "8"
     ds = m.build_server_cmd(m.MODELS["cpu-deepseek-v41-flash"], "48t", 9000)
     assert "--interleave=1,2,3" in ds and "--cpunodebind=2,3" in ds
+    assert "--no-kv-unified" in ds and "--kv-unified" not in ds
     full = m.build_server_cmd(m.MODELS["cpu-qwen3-vl-30b"], "96t", 9000)
     assert "--interleave=all" in full and full[full.index("-t") + 1] == "96"
 
@@ -235,10 +240,14 @@ def test_card_patch_against_real_catalog(card_id):
     assert set(before) <= set(patched)
     assert set(patched) - set(before) <= {"preview_pp", "preview_np1", "preview_np4"}
     mx = patched["ctx_np_matrix"]
-    assert set(mx) == set(before["ctx_np_matrix"])  # schema keys unchanged
+    # canonical schema keys; stale extras from other column schemes (e.g. a
+    # short/8k/32k prefill_by_col) are dropped with the rebuilt matrix
+    assert set(mx) == {"row_axis", "col_axis", "metric_note", "columns", "rows"}
+    assert set(mx) <= set(before["ctx_np_matrix"])
     assert mx["columns"] == ["Short", "d32k", "d64k", "d128k"]
     assert mx["row_axis"] == "Concurrency (np)" and mx["col_axis"] == "Active Context Depth"
-    assert [row["row"] for row in mx["rows"]][0] == "np=1 (single)"
+    first = "np=1 (1×48T)" if spec.serving_mode == m.MULTI_INSTANCE else "np=1 (single)"
+    assert [row["row"] for row in mx["rows"]][0] == first
     assert len(mx["rows"]) == len(spec.np_list)
     for row in mx["rows"]:
         assert len(row["cells"]) == 4
@@ -262,8 +271,9 @@ def test_card_patch_against_real_catalog(card_id):
 def test_card_patch_idempotent_and_matches_gpu_layout():
     spec = m.MODELS["cpu-qwen36-35b-a3b"]
     cat, card = load_card(spec.card_id)
-    once = m.build_catalog_card_patch(card, full_receipt(spec), spec)
-    twice = m.build_catalog_card_patch(once, full_receipt(spec, base=20.0), spec)
+    once = m.build_catalog_card_patch(card, full_receipt(spec, mode=m.SINGLE_SERVER), spec)
+    twice = m.build_catalog_card_patch(
+        once, full_receipt(spec, base=20.0, mode=m.SINGLE_SERVER), spec)
     gen = [d for d in twice["depth_points"] if d["label"].startswith(m.DEPTH_POINT_PREFIX)]
     assert len(gen) == len(spec.np_list)
     assert twice["notes"].count(m.NOTES_MARKER) == 1
@@ -306,4 +316,343 @@ def test_sync_catalog_writes_both_and_preserves_format(tmp_path):
 def test_dry_run_cli(capsys, tmp_path):
     assert m.main(["--model", "all", "--dry-run", "--receipt-dir", str(tmp_path)]) == 0
     out = capsys.readouterr().out
-    assert out.count("llama-server") == 4 and "LLAMA_DSV41_ZERO_CONCAT=0" in out
+    # multi-instance: one cmd per instance per np group; DS41F single-server
+    assert out.count("llama-server") == 15 + 7 + 7 + 1 and "LLAMA_DSV41_ZERO_CONCAT=0" in out
+    assert "--membind=2" in out and "--port 18417" in out
+    assert out.count("-MI.json") == 3
+
+
+def test_dry_run_cli_single_server_override(capsys, tmp_path):
+    assert m.main(["--model", "all", "--dry-run", "--serving-mode", "single-server",
+                   "--receipt-dir", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert out.count("llama-server") == 4 and "-MI.json" not in out
+
+
+# ----------------------------------------------------------------- serving mode & placements
+def test_serving_mode_defaults_and_override():
+    for k in ("cpu-qwen36-35b-a3b", "cpu-qwen38-flash-next", "cpu-qwen3-vl-30b"):
+        assert m.MODELS[k].serving_mode == m.MULTI_INSTANCE
+        assert m.resolve_serving_mode(m.MODELS[k], "single-server") == m.SINGLE_SERVER
+    ds = m.MODELS["cpu-deepseek-v41-flash"]
+    assert ds.serving_mode == m.SINGLE_SERVER
+    assert m.resolve_serving_mode(ds) == m.SINGLE_SERVER
+    with pytest.raises(ValueError, match="NUMA node"):
+        m.resolve_serving_mode(ds, "multi-instance")
+    with pytest.raises(ValueError):
+        dataclasses.replace(ds, serving_mode="bogus")
+    with pytest.raises(SystemExit):
+        m.main(["--model", "cpu-deepseek-v41-flash", "--serving-mode", "multi-instance",
+                "--dry-run"])
+
+
+T = m.Tier
+PLACEMENTS = {
+    ("48t", 1): [T("48t", 48, "2,3", "2,3", "48-95")],
+    ("48t", 2): [T("24t-n2", 24, "2", "2", "48-71"), T("24t-n3", 24, "3", "3", "72-95")],
+    ("48t", 4): [T("12t-n2a", 12, "2", "2", "48-59"), T("12t-n2b", 12, "2", "2", "60-71"),
+                 T("12t-n3a", 12, "3", "3", "72-83"), T("12t-n3b", 12, "3", "3", "84-95")],
+    ("96t", 1): [T("96t", 96, "0,1,2,3", "all", "0-95")],
+    ("96t", 2): [T("48t-n01", 48, "0,1", "0,1", "0-47"), T("48t-n23", 48, "2,3", "2,3", "48-95")],
+    ("96t", 4): [T("24t-n0", 24, "0", "0", "0-23"), T("24t-n1", 24, "1", "1", "24-47"),
+                 T("24t-n2", 24, "2", "2", "48-71"), T("24t-n3", 24, "3", "3", "72-95")],
+    ("24t", 1): [T("24t", 24, "1", "1", "24-47")],
+    ("24t", 2): [T("12t-n1a", 12, "1", "1", "24-35"), T("12t-n1b", 12, "1", "1", "36-47")],
+}
+
+
+@pytest.mark.parametrize("key", list(PLACEMENTS))
+def test_instance_placements_exact(key):
+    assert m.instance_placements(*key) == PLACEMENTS[key]
+
+
+def test_instance_placements_slices():
+    p8 = m.instance_placements("48t", 8)
+    assert [p.taskset for p in p8] == ["48-53", "54-59", "60-65", "66-71",
+                                       "72-77", "78-83", "84-89", "90-95"]
+    assert [p.interleave for p in p8] == ["2"] * 4 + ["3"] * 4
+    assert all(p.threads == 6 and p.cpunodebind == p.interleave for p in p8)
+    p96 = m.instance_placements("96t", 8)
+    assert [p.threads for p in p96] == [12] * 8
+    assert [p.interleave for p in p96] == ["0", "0", "1", "1", "2", "2", "3", "3"]
+    assert p96[-1].taskset == "84-95"
+    p24 = m.instance_placements("24t", 4)
+    assert [p.taskset for p in p24] == ["24-29", "30-35", "36-41", "42-47"]
+    assert all(p.interleave == "1" for p in p24)
+    # no core overlap and full coverage for every (tier, np)
+    for tier, lo, hi in (("48t", 48, 95), ("96t", 0, 95), ("24t", 24, 47)):
+        for n in (1, 2, 4, 8):
+            cores = []
+            for p in m.instance_placements(tier, n):
+                a, b = map(int, p.taskset.split("-"))
+                assert b - a + 1 == p.threads
+                cores += range(a, b + 1)
+            assert sorted(cores) == list(range(lo, hi + 1))
+    with pytest.raises(ValueError):
+        m.instance_placements("96t", 3)
+
+
+def test_numactl_membind_vs_interleave():
+    assert m.numactl_args(T("x", 24, "2", "2", "48-71")) == [
+        "numactl", "--cpunodebind=2", "--membind=2"]
+    assert m.numactl_args(T("x", 48, "2,3", "2,3", "48-95"))[-1] == "--interleave=2,3"
+    assert m.numactl_args(m.TIERS["96t"])[-1] == "--interleave=all"
+
+
+def test_instance_flag_rewrite():
+    spec = m.MODELS["cpu-qwen36-35b-a3b"]
+    f = m.instance_flags(spec.flags)
+    assert f[f.index("-np") + 1] == "1" and f.count("-np") == 1
+    assert f[f.index("-c") + 1] == "135168" and f.count("-c") == 1
+    assert "--no-kv-unified" in f and "--kv-unified" not in f
+    assert f.count("--no-cache-idle-slots") == 1
+    assert f[f.index("--cache-ram") + 1] == "0" and f.count("--cache-ram") == 1
+    for keep in ("--spec-type", "draft-mtp", "-fa", "--checkpoint-after-gen", "--ctx-checkpoints"):
+        assert keep in f
+    for k, v in (("-ctk", "q8_0"), ("-ctv", "q8_0"), ("-b", "2048"), ("-ub", "2048"),
+                 ("--spec-draft-n-max", "3"), ("--checkpoint-min-step", "4096")):
+        assert f[f.index(k) + 1] == v
+    cmds = m.build_instance_cmds(spec, "48t", 4, 9000)
+    assert [c[c.index("--port") + 1] for c in cmds] == ["9000", "9001", "9002", "9003"]
+    assert [c[2] for c in cmds] == ["48-59", "60-71", "72-83", "84-95"]
+    assert [c[c.index("-t") + 1] for c in cmds] == ["12"] * 4
+    assert cmds[2][3:6] == ["numactl", "--cpunodebind=3", "--membind=3"]
+    one = m.build_instance_cmds(spec, "48t", 1, 9000)[0]
+    assert "--interleave=2,3" in one and one[one.index("-t") + 1] == "48"
+
+
+def test_receipt_path_and_mode_mismatch(tmp_path):
+    spec = m.MODELS["cpu-qwen3-vl-30b"]
+    mi = m.receipt_path_for(spec.card_id, "48t", tmp_path, m.MULTI_INSTANCE)
+    ss = m.receipt_path_for(spec.card_id, "48t", tmp_path)
+    assert mi.name.endswith("-48T-MI.json") and ss.name.endswith("-48T.json")
+    r = m.load_or_init_receipt(mi, spec, "48t", m.MULTI_INSTANCE)
+    assert r["serving_mode"] == m.MULTI_INSTANCE
+    assert [p["taskset"] for p in r["placement"]["2"]] == ["48-71", "72-95"]
+    assert len(r["server_cmd"]["4"]) == 4
+    legacy = {"card_id": spec.card_id, "tier": "48t", "cells": {}}  # pre-serving_mode
+    ss.write_text(json.dumps(legacy))
+    assert m.load_or_init_receipt(ss, spec, "48t", m.SINGLE_SERVER)["cells"] == {}
+    with pytest.raises(ValueError, match="single-server"):
+        m.load_or_init_receipt(ss, spec, "48t", m.MULTI_INSTANCE)
+
+
+# ----------------------------------------------------------------- collectors (mock servers)
+SMALL_DEPTHS = (("Short", 64), ("d32k", 400), ("d64k", 800), ("d128k", 1600))
+
+
+class Tracker:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.active = self.peak = 0
+
+
+class FakeServer:
+    """Word-tokenizer llama-server: per-slot prefix cache + synthetic SSE timing."""
+
+    def __init__(self, tracker=None, dt=0.05, forget=False):
+        self.cache: dict[int, list[str]] = {}
+        self.tracker = tracker or Tracker()
+        self.dt, self.forget = dt, forget
+        self.calls: list[tuple[str, dict]] = []
+
+    def count_tokens(self, text):
+        return word_count(text)
+
+    def _complete(self, body):
+        words = body["prompt"].split()
+        old = [] if self.forget else self.cache.get(body["id_slot"], [])
+        common = 0
+        for a, b in zip(old, words):
+            if a != b:
+                break
+            common += 1
+        self.cache[body["id_slot"]] = words
+        return {"prompt_n": len(words) - common, "cache_n": common, "prompt_per_second": 500.0,
+                "predicted_per_second": 20.0, "predicted_n": body["n_predict"]}
+
+    def post(self, path, body):
+        assert path == "/completion" and body["n_predict"] == 1 and body["cache_prompt"]
+        tr = self.tracker
+        with tr.lock:
+            tr.active += 1
+            tr.peak = max(tr.peak, tr.active)
+        time.sleep(0.03)
+        with tr.lock:
+            tr.active -= 1
+        self.calls.append(("warm", body))
+        return {"timings": self._complete(body)}
+
+    def stream(self, body, start=None):
+        if start is not None:
+            start.wait(timeout=10)  # all np streams must be in flight together
+        assert body["stream"] and body["ignore_eos"] and body["temperature"] == 0.0
+        assert body["prompt"].endswith(m.GEN_SUFFIX)
+        self.calls.append(("stream", body))
+        events = [(1000.0 + self.dt * k, 1) for k in range(body["n_predict"])]
+        return {"t_send": 0.0, "events": events, "timings": self._complete(body)}
+
+
+def small_spec(card_id="cpu-qwen36-35b-a3b"):
+    return dataclasses.replace(m.MODELS[card_id], depths=SMALL_DEPTHS)
+
+
+@pytest.fixture
+def cache_check_small(monkeypatch):
+    monkeypatch.setattr(m, "CACHE_CHECK_MIN_DEPTH", 100)
+
+
+def make_launcher(tracker, launches, stops, **kw):
+    fleets = {}
+
+    def launcher(np_):
+        launches.append(np_)
+        fleets[np_] = [FakeServer(tracker, **kw) for _ in range(np_)]
+        return fleets[np_], lambda: stops.append(np_)
+    return launcher, fleets
+
+
+def test_multi_instance_run_full_matrix(tmp_path, cache_check_small):
+    spec = small_spec()
+    path = tmp_path / "r-MI.json"
+    receipt = m.load_or_init_receipt(path, spec, "48t", m.MULTI_INSTANCE)
+    tracker, launches, stops = Tracker(), [], []
+    launcher, fleets = make_launcher(tracker, launches, stops)
+    saved = []
+    c = m.MultiInstanceCollector(spec, launcher, receipt, path, log=lambda _: None)
+    orig_save = c.save
+    c.save = lambda: (orig_save(), saved.append(len(receipt["cells"])))
+    c.run()
+    assert launches == [1, 2, 4, 8] and stops == [1, 2, 4, 8]
+    m.validate_receipt_complete(receipt, spec)
+    assert json.loads(path.read_text())["cells"] == receipt["cells"]
+    # receipt saved after every cell (cell counts 1..16 all observed)
+    assert set(range(1, 17)) <= set(saved)
+    assert tracker.peak >= 2  # warm ran in parallel across instances
+    for np_, fleet in fleets.items():
+        for i, srv in enumerate(fleet):
+            assert all(b["id_slot"] == 0 for _, b in srv.calls)
+            prompts = [b["prompt"] for kind, b in srv.calls if kind == "warm"]
+            # each instance i warms its own chain body(i, depth) monotonically
+            assert all(p.startswith(f"[slot {i} ") for p in prompts)
+            assert all(b.startswith(a) for a, b in zip(prompts, prompts[1:]))
+    c8 = receipt["cells"]["np8@d128k"]
+    assert c8["instances"] == 8 and c8["serving_mode"] == m.MULTI_INSTANCE
+    assert min(c8["cache_n"]) >= 0.85 * 1600 and c8["overlap_toks"] == 8 * 127
+    assert receipt["cells"]["np1@d64k"]["pp_tps"] == 500.0
+
+
+def test_multi_instance_skips_valid_groups(tmp_path, cache_check_small):
+    spec = small_spec("cpu-qwen3-vl-30b")
+    receipt = full_receipt(spec, mode=m.MULTI_INSTANCE)
+    del receipt["cells"]["np2@d64k"]
+    launches, stops = [], []
+    launcher, fleets = make_launcher(Tracker(), launches, stops)
+    m.MultiInstanceCollector(spec, launcher, receipt, tmp_path / "r.json", log=lambda _: None).run()
+    assert launches == [2] and stops == [2]
+    calls = [k for s in fleets[2] for k, _ in s.calls]
+    assert calls.count("stream") == 2  # only np2@d64k measured
+    m.validate_receipt_complete(receipt, spec)
+
+
+def test_multi_instance_retry_at_2x(tmp_path, cache_check_small):
+    spec = dataclasses.replace(small_spec("cpu-qwen3-vl-30b"), np_list=(2,))
+    receipt = {"card_id": spec.card_id, "cells": {}}
+    launcher, fleets = make_launcher(Tracker(), [], [], dt=0.01)  # 128 toks -> 1.27 s
+    m.MultiInstanceCollector(spec, launcher, receipt, tmp_path / "r.json", log=lambda _: None).run()
+    cell = receipt["cells"]["np2@Short"]
+    assert cell["attempts"] == 2 and cell["n_predict"] == 256 and cell["gate_pass"]
+    assert receipt["cells"]["np2@d128k"]["n_predict"] == 256  # adaptive budget kept
+
+
+def test_multi_instance_stops_on_error(tmp_path):
+    spec = dataclasses.replace(small_spec("cpu-qwen3-vl-30b"), np_list=(2,))
+    stops = []
+
+    def launcher(np_):
+        bad = FakeServer()
+        bad.stream = lambda body, start=None: (_ for _ in ()).throw(OSError("boom"))
+        return [FakeServer(), bad], lambda: stops.append(np_)
+    with pytest.raises(RuntimeError, match="stream failed"):
+        m.MultiInstanceCollector(spec, launcher, {"card_id": spec.card_id, "cells": {}},
+                                 tmp_path / "r.json", log=lambda _: None).run()
+    assert stops == [2]
+
+
+def test_prefill_collision_is_hard_rejected(tmp_path, cache_check_small):
+    spec = dataclasses.replace(small_spec("cpu-qwen3-vl-30b"), np_list=(1, 2))
+    receipt = {"card_id": spec.card_id, "cells": {}}
+    launcher, _ = make_launcher(Tracker(), [], [], forget=True)  # cache never reused
+    logs = []
+    m.MultiInstanceCollector(spec, launcher, receipt, tmp_path / "r.json", log=logs.append).run()
+    cell = receipt["cells"]["np2@d32k"]
+    assert cell["cache_n"] == [0, 0] and "warning" in cell
+    assert any("prefill collision" in p for p in m.cell_problems(cell, 2))
+    assert not m.cell_problems(receipt["cells"]["np2@Short"], 2)  # below check depth
+    with pytest.raises(m.ReceiptIncompleteError, match="prefill collision"):
+        m.validate_receipt_complete(receipt, spec)
+
+
+def test_cell_problems_min_cache_n_uses_min_not_mean():
+    cell = {"value": 50.0, "overlap_s": 4.0, "overlap_toks": 400, "depth": 32768,
+            "cache_n": [32700, 32700, 32700, 1000]}  # mean 24775 but one slot collided
+    assert any("min_cache_n=1000" in p for p in m.cell_problems(cell, 4))
+    cell["cache_n"] = [32700] * 4
+    assert m.cell_problems(cell, 4) == []
+
+
+def test_single_server_collector_still_works(tmp_path, cache_check_small):
+    spec = dataclasses.replace(small_spec("cpu-deepseek-v41-flash"))
+    srv = FakeServer()
+    receipt = {"card_id": spec.card_id, "cells": {}}
+    m.Collector(spec, srv, receipt, tmp_path / "r.json", log=lambda _: None).run()
+    m.validate_receipt_complete(receipt, spec)
+    slots = {b["id_slot"] for _, b in srv.calls}
+    assert slots == {0, 1, 2, 3}  # one server, distinct pinned slots
+    for _, b in srv.calls:
+        assert b["prompt"].startswith(f"[slot {b['id_slot']} ")
+
+
+# ----------------------------------------------------------------- multi-instance catalog
+def mi_card(card_id):
+    return {"id": card_id, "ctx_np_matrix": {}, "depth_points": [{"label": "96T", "value": "x"}],
+            "notes": "prior notes"}
+
+
+@pytest.mark.parametrize("tier,labels", [
+    ("48t", ["np=1 (1×48T)", "np=2 (2×24T NUMA-local)", "np=4 (4×12T NUMA-local)",
+             "np=8 (8×6T NUMA-local)"]),
+    ("96t", ["np=1 (1×96T)", "np=2 (2×48T NUMA-local)", "np=4 (4×24T NUMA-local)",
+             "np=8 (8×12T NUMA-local)"]),
+])
+def test_multi_instance_catalog_rows(tier, labels):
+    spec = m.MODELS["cpu-qwen36-35b-a3b"]
+    r = full_receipt(spec, tier=tier)
+    card = m.build_catalog_card_patch(mi_card(spec.card_id), r, spec)
+    mx = card["ctx_np_matrix"]
+    assert [row["row"] for row in mx["rows"]] == labels
+    assert mx["columns"] == ["Short", "d32k", "d64k", "d128k"]
+    assert "multi-instance" in mx["metric_note"]
+    assert all(len(row["cells"]) == 4 for row in mx["rows"])
+    assert mx["rows"][1]["cells"][1]["sub"].endswith(labels[1].split("(")[1].split(" ")[0])
+    assert card["preview_np1"] == f"{r['cells']['np1@d32k']['value']:,.1f} t/s"
+    assert card["preview_pp"] == f"{r['cells']['np1@d32k']['pp_tps']:,.0f} t/s"
+    assert card["preview_np4"] == f"{r['cells']['np4@d32k']['value']:,.1f} t/s"
+    assert {"label": "96T", "value": "x"} in card["depth_points"]
+    assert card["notes"].startswith("prior notes | " + m.NOTES_MARKER)
+    again = m.build_catalog_card_patch(card, r, spec)
+    assert again["notes"].count(m.NOTES_MARKER) == 1
+    assert len(again["depth_points"]) == 1 + len(spec.np_list)
+
+
+def test_single_server_catalog_rows_unchanged():
+    spec = m.MODELS["cpu-deepseek-v41-flash"]
+    card = m.build_catalog_card_patch(mi_card(spec.card_id), full_receipt(spec), spec)
+    assert [r["row"] for r in card["ctx_np_matrix"]["rows"]] == [
+        "np=1 (single)", "np=2 (2 slots)", "np=4 (4 slots)"]
+    assert "single-server" in card["ctx_np_matrix"]["metric_note"]
+    vl = m.MODELS["cpu-qwen3-vl-30b"]
+    vcard = m.build_catalog_card_patch(mi_card(vl.card_id), full_receipt(vl, tier="24t"), vl)
+    assert [r["row"] for r in vcard["ctx_np_matrix"]["rows"]] == [
+        "np=1 (1×24T)", "np=2 (2×12T NUMA-local)", "np=4 (4×6T NUMA-local)"]
+    assert vcard["preview_np4"] == "—"

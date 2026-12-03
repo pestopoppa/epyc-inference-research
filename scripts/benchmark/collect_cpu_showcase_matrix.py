@@ -8,8 +8,15 @@ cpu-deepseek-v41-flash) on the production v11 CPU llama-server
 
 Invariants
 ----------
-* One server load per model; every (np, depth) cell is checkpointed to the
-  receipt JSON right after it is measured; reruns resume and skip valid cells.
+* Two serving modes (ModelSpec.serving_mode, CLI --serving-mode):
+  - single-server: one llama-server load per model, -np N slots (DS41F: 468
+    GiB MLA, --no-kv-unified).
+  - multi-instance: v11 iqk_flash_attn (iqk_flash_attn.cpp:242 needs
+    neq1==1 && neq3==1) collapses 6.5-15x for np>1 at d32k+, so each np group
+    launches np NUMA-pinned np=1 servers (instance_placements) on ports
+    port..port+np-1 and measures them simultaneously.
+* Every (np, depth) cell is checkpointed to the receipt JSON right after it is
+  measured; reruns resume and skip valid cells (and whole np groups).
 * Each slot i owns a deterministic segment chain; body(i, Short) is a strict
   string prefix of body(i, d32k) ⊂ body(i, d64k) ⊂ body(i, d128k).  Prefix
   lengths are calibrated exactly against the live server's /tokenize.
@@ -43,6 +50,7 @@ import sys
 import threading
 import time
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Sequence
@@ -59,6 +67,12 @@ CATALOG_MIRROR = Path("/workspace/dashboard/static/amd-ai-lab/data/catalog.json"
 CATALOG_SCHEMA = "amd-ai-lab.catalog.v2"
 DEFAULT_RECEIPT_DIR = REPO_ROOT / "data" / "cpu-showcase-matrix"
 RECEIPT_SCHEMA = "cpu-showcase-matrix.v1"
+
+SINGLE_SERVER = "single-server"
+MULTI_INSTANCE = "multi-instance"
+SERVING_MODES = (MULTI_INSTANCE, SINGLE_SERVER)
+INSTANCE_CTX = 135168  # 132k: d128k body + GEN_SUFFIX + retry n_predict headroom
+CORES_PER_NODE = 24
 
 DEPTHS: tuple[tuple[str, int], ...] = (
     ("Short", 1024),
@@ -118,6 +132,57 @@ TIERS: dict[str, Tier] = {
     "48t": Tier("48t", 48, "2,3", "2,3", "48-95"),
     "96t": Tier("96t", 96, "0,1,2,3", "all", "0-95"),
 }
+TIER_NODES: dict[str, tuple[int, ...]] = {"24t": (1,), "48t": (2, 3), "96t": (0, 1, 2, 3)}
+
+
+def tier_nodes_desc(tier_name: str) -> str:
+    nodes = TIER_NODES[tier_name]
+    if len(nodes) == 1:
+        return f"Node {nodes[0]}"
+    if len(nodes) == 4:
+        return "Nodes 0-3"
+    return "Nodes " + "+".join(map(str, nodes))
+
+
+def instance_placements(tier_name: str, np_: int) -> list[Tier]:
+    """Exact NUMA-pinned np=1 instance placements for a tier.
+
+    np <= #nodes: contiguous node groups; np > #nodes: equal core slices per
+    node (suffix a, b, ...), each bound to its own node.
+    """
+    nodes = TIER_NODES[tier_name]
+    if np_ == 1:
+        return [TIERS[tier_name]]
+    out: list[Tier] = []
+    if np_ <= len(nodes):
+        if len(nodes) % np_:
+            raise ValueError(f"np={np_} does not divide {tier_name} nodes {nodes}")
+        g = len(nodes) // np_
+        for k in range(np_):
+            grp = nodes[k * g:(k + 1) * g]
+            ids = ",".join(map(str, grp))
+            thr = g * CORES_PER_NODE
+            lo = grp[0] * CORES_PER_NODE
+            out.append(Tier(f"{thr}t-n{''.join(map(str, grp))}", thr, ids, ids,
+                            f"{lo}-{lo + thr - 1}"))
+        return out
+    if np_ % len(nodes) or CORES_PER_NODE % (np_ // len(nodes)):
+        raise ValueError(f"np={np_} cannot slice {tier_name} nodes {nodes} evenly")
+    per = np_ // len(nodes)
+    thr = CORES_PER_NODE // per
+    for n in nodes:
+        for j in range(per):
+            lo = n * CORES_PER_NODE + j * thr
+            sfx = chr(ord("a") + j) if per > 1 else ""
+            out.append(Tier(f"{thr}t-n{n}{sfx}", thr, str(n), str(n), f"{lo}-{lo + thr - 1}"))
+    return out
+
+
+def numactl_args(t: Tier) -> list[str]:
+    """--membind for single-node placements, --interleave for multi-node."""
+    single = t.interleave != "all" and "," not in t.interleave
+    pol = f"--membind={t.interleave}" if single else f"--interleave={t.interleave}"
+    return ["numactl", f"--cpunodebind={t.cpunodebind}", pol]
 
 
 @dataclass(frozen=True)
@@ -133,6 +198,11 @@ class ModelSpec:
     extra_env: dict[str, str] = field(default_factory=dict)
     interleave_override: dict[str, str] = field(default_factory=dict)
     caveats: tuple[str, ...] = ()
+    serving_mode: str = SINGLE_SERVER
+
+    def __post_init__(self) -> None:
+        if self.serving_mode not in SERVING_MODES:
+            raise ValueError(f"serving_mode {self.serving_mode!r} not in {SERVING_MODES}")
 
     @property
     def grid(self) -> list[tuple[int, str, int]]:
@@ -146,7 +216,8 @@ class ModelSpec:
         return Tier(base.name, base.threads, base.cpunodebind, il, base.taskset)
 
 
-_COMMON_KV = ("-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0", "--kv-unified")
+_FA_Q8 = ("-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0")
+_COMMON_KV = (*_FA_Q8, "--kv-unified")
 _GDN_CKPT = (
     "--ctx-checkpoints", "40", "--checkpoint-min-step", "4096",
     "--checkpoint-after-gen",
@@ -159,12 +230,13 @@ MODELS: dict[str, ModelSpec] = {
         flags=(
             "--spec-type", "draft-mtp", "--spec-draft-n-max", "3", *_COMMON_KV,
             "-np", "8", "-c", "1060000", "-b", "2048", "-ub", "2048",
-            *_GDN_CKPT, "--cache-ram", "-1",
+            *_GDN_CKPT, "--no-cache-idle-slots", "--cache-ram", "0",
         ),
         np_list=(1, 2, 4, 8),
         is_gdn=True,
         preview_show_np4=True,
         spec_label="draft-mtp D3",
+        serving_mode=MULTI_INSTANCE,
     ),
     "cpu-qwen38-flash-next": ModelSpec(
         card_id="cpu-qwen38-flash-next",
@@ -175,12 +247,13 @@ MODELS: dict[str, ModelSpec] = {
         flags=(
             "--spec-type", "draft-mtp", "--spec-draft-n-max", "4", *_COMMON_KV,
             "-np", "4", "-c", "540000", "-b", "2048", "-ub", "2048",
-            *_GDN_CKPT, "--cache-ram", "-1",
+            *_GDN_CKPT, "--no-cache-idle-slots", "--cache-ram", "0",
         ),
         np_list=(1, 2, 4),
         is_gdn=True,
         preview_show_np4=True,
         spec_label="draft-mtp D4",
+        serving_mode=MULTI_INSTANCE,
     ),
     "cpu-qwen3-vl-30b": ModelSpec(
         card_id="cpu-qwen3-vl-30b",
@@ -190,7 +263,7 @@ MODELS: dict[str, ModelSpec] = {
         ),
         flags=(
             *_COMMON_KV, "-np", "4", "-c", "540000", "-b", "2048", "-ub", "2048",
-            "--cache-ram", "-1",
+            "--no-cache-idle-slots", "--cache-ram", "0",
         ),
         np_list=(1, 2, 4),
         is_gdn=False,
@@ -198,6 +271,7 @@ MODELS: dict[str, ModelSpec] = {
         # modal keeps the full matrix.
         preview_show_np4=False,
         spec_label="no drafter",
+        serving_mode=MULTI_INSTANCE,
     ),
     "cpu-deepseek-v41-flash": ModelSpec(
         card_id="cpu-deepseek-v41-flash",
@@ -205,9 +279,10 @@ MODELS: dict[str, ModelSpec] = {
             "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/"
             "DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf"
         ),
+        # Split KV: 2.5x faster prefill than --kv-unified on 32a68f07a.
         flags=(
-            *_COMMON_KV, "-np", "4", "-c", "540000", "-b", "2048", "-ub", "2048",
-            "--cache-ram", "-1",
+            *_FA_Q8, "--no-kv-unified", "-np", "4", "-c", "540000", "-b", "2048",
+            "-ub", "2048", "--no-cache-idle-slots", "--cache-ram", "0",
         ),
         np_list=(1, 2, 4),
         is_gdn=False,
@@ -224,6 +299,8 @@ MODELS: dict[str, ModelSpec] = {
             "v11 32a68f07a predates 590492357 zero_concat fix for nt>1 "
             "single-slot tails; LLAMA_DSV41_ZERO_CONCAT=0 pinned.",
         ),
+        # 468 GiB MLA does not fit per NUMA node.
+        serving_mode=SINGLE_SERVER,
     ),
 }
 
@@ -255,6 +332,53 @@ def build_server_cmd(spec: ModelSpec, tier_name: str, port: int,
         "-t", str(tier.threads), "-tb", str(tier.threads),
         "--host", "127.0.0.1", "--port", str(port), *spec.flags,
     ]
+
+
+def resolve_serving_mode(spec: ModelSpec, override: str = "auto") -> str:
+    if override == "auto":
+        return spec.serving_mode
+    if override not in SERVING_MODES:
+        raise ValueError(f"unknown serving mode {override!r}")
+    if override == MULTI_INSTANCE and spec.serving_mode == SINGLE_SERVER:
+        raise ValueError(f"{spec.card_id} does not fit per NUMA node; single-server only")
+    return override
+
+
+_DROP_FLAGS = {"--kv-unified", "--no-kv-unified", "--no-cache-idle-slots"}
+_DROP_VALUED = {"-np", "--parallel", "-c", "--ctx-size", "--cache-ram"}
+
+
+def instance_flags(flags: Sequence[str], ctx: int = INSTANCE_CTX) -> list[str]:
+    """Rewrite single-server flags for one np=1 instance.
+
+    -np N -c C --kv-unified ... -> -np 1 -c 135168 --no-kv-unified
+    --no-cache-idle-slots --cache-ram 0; every other flag is kept in order.
+    """
+    out: list[str] = []
+    it = iter(flags)
+    for f in it:
+        if f in _DROP_VALUED:
+            next(it, None)
+        elif f not in _DROP_FLAGS:
+            out.append(f)
+    return [*out, "-np", "1", "-c", str(ctx), "--no-kv-unified",
+            "--no-cache-idle-slots", "--cache-ram", "0"]
+
+
+def build_instance_cmd(spec: ModelSpec, placement: Tier, port: int,
+                       binary: Path = BINARY) -> list[str]:
+    return [
+        "taskset", "-c", placement.taskset, *numactl_args(placement),
+        str(binary), "-m", spec.model_path,
+        "-t", str(placement.threads), "-tb", str(placement.threads),
+        "--host", "127.0.0.1", "--port", str(port), *instance_flags(spec.flags),
+    ]
+
+
+def build_instance_cmds(spec: ModelSpec, tier_name: str, np_: int, base_port: int,
+                        binary: Path = BINARY) -> list[list[str]]:
+    return [build_instance_cmd(spec, p, base_port + i, binary)
+            for i, p in enumerate(instance_placements(tier_name, np_))]
 
 
 # --------------------------------------------------------------------------- #
@@ -477,6 +601,14 @@ def cell_problems(cell: dict | None, np_: int) -> list[str]:
             out.append(f"overlap_s={cell.get('overlap_s')!r} < {MIN_OVERLAP_S}")
         if not (_pos(cell.get("overlap_toks")) and cell["overlap_toks"] >= MIN_OVERLAP_TOKS):
             out.append(f"overlap_toks={cell.get('overlap_toks')!r} < {MIN_OVERLAP_TOKS}")
+        depth = cell.get("depth")
+        cache_ns = cell.get("cache_n")
+        if (isinstance(depth, (int, float)) and depth >= CACHE_CHECK_MIN_DEPTH
+                and isinstance(cache_ns, list) and cache_ns):
+            if min(cache_ns) < CACHE_HIT_MIN_RATIO * depth:
+                out.append(
+                    f"min_cache_n={min(cache_ns)} < {CACHE_HIT_MIN_RATIO:.2f}*{int(depth)} (prefill collision)"
+                )
     return out
 
 
@@ -505,12 +637,33 @@ def _f0(x: float) -> str:
     return f"{x:,.0f}"
 
 
-def _row_label(np_: int) -> str:
+def receipt_mode(receipt: dict) -> str:
+    """Receipts predating serving_mode were single-server."""
+    return receipt.get("serving_mode", SINGLE_SERVER)
+
+
+def _topology(np_: int, tier_name: str) -> str:
+    """'1×48T', '2×24T', ... for multi-instance rows."""
+    return f"{np_}×{instance_placements(tier_name, np_)[0].threads}T"
+
+
+def _row_label(np_: int, mode: str = SINGLE_SERVER, tier_name: str = "48t") -> str:
+    if mode == MULTI_INSTANCE:
+        topo = _topology(np_, tier_name)
+        return f"np=1 ({topo})" if np_ == 1 else f"np={np_} ({topo} NUMA-local)"
     return "np=1 (single)" if np_ == 1 else f"np={np_} ({np_} slots)"
 
 
+def _mode_desc(mode: str) -> str:
+    if mode == MULTI_INSTANCE:
+        return "multi-instance NUMA-pinned np=1 servers"
+    return "single-server"
+
+
 def build_matrix(receipt: dict, spec: ModelSpec) -> dict:
-    tier = receipt.get("tier", "48t").upper()
+    tier_name = receipt.get("tier", "48t")
+    tier = tier_name.upper()
+    mode = receipt_mode(receipt)
     cells = receipt["cells"]
     rows = []
     for np_ in spec.np_list:
@@ -526,16 +679,17 @@ def build_matrix(receipt: dict, spec: ModelSpec) -> dict:
             else:
                 ctx = label if label != "Short" else "1k"
                 kv_k = np_ * depth // 1024
-                row_cells.append({
-                    "value": f"{_f1(num)} sum", "num": num,
-                    "sub": f"steady-state overlap · {np_}×{ctx} ({kv_k:,}k KV)",
-                })
-        rows.append({"row": _row_label(np_), "cells": row_cells})
+                sub = f"steady-state overlap · {np_}×{ctx} ({kv_k:,}k KV)"
+                if mode == MULTI_INSTANCE:
+                    sub += f" · {_topology(np_, tier_name)}"
+                row_cells.append({"value": f"{_f1(num)} sum", "num": num, "sub": sub})
+        rows.append({"row": _row_label(np_, mode, tier_name), "cells": row_cells})
     return {
         "row_axis": ROW_AXIS,
         "col_axis": COL_AXIS,
         "metric_note": (
-            f"Production v11 ({BINARY_COMMIT}) {tier} Nodes 2+3 {spec.spec_label} "
+            f"Production v11 ({BINARY_COMMIT}) {tier} {tier_nodes_desc(tier_name)} "
+            f"{_mode_desc(mode)} {spec.spec_label} "
             "tok/s: np=1 decode, np>1 steady-state SSE overlap sum (monotonic-prefix "
             "warm KV, GGML_NOHUGEPAGE_PROCESS=1)"
         ),
@@ -549,7 +703,9 @@ def build_catalog_card_patch(existing_card: dict, receipt: dict, spec: ModelSpec
     validate_receipt_complete(receipt, spec)
     card = json.loads(json.dumps(existing_card))
     cells = receipt["cells"]
-    tier = receipt.get("tier", "48t").upper()
+    tier_name = receipt.get("tier", "48t")
+    tier = tier_name.upper()
+    mode = receipt_mode(receipt)
 
     card["ctx_np_matrix"] = build_matrix(receipt, spec)
 
@@ -566,7 +722,8 @@ def build_catalog_card_patch(existing_card: dict, receipt: dict, spec: ModelSpec
                 parts.append(f"{_f1(c['value'])} ({label}, pp {_f0(c['pp_tps'])})")
             else:
                 parts.append(f"{_f1(c['value'])} sum ({label})")
-        gen.append({"label": f"{DEPTH_POINT_PREFIX} {tier} np={np_}",
+        topo = f" ({_topology(np_, tier_name)})" if mode == MULTI_INSTANCE else ""
+        gen.append({"label": f"{DEPTH_POINT_PREFIX} {tier} np={np_}{topo}",
                     "value": " · ".join(parts)})
     card["depth_points"] = kept + gen
 
@@ -576,7 +733,7 @@ def build_catalog_card_patch(existing_card: dict, receipt: dict, spec: ModelSpec
         prior = ""
     prior = prior.split(f" | {NOTES_MARKER}")[0]
     seg = (f"{NOTES_MARKER} {receipt.get('receipt_id', '')} ({BINARY_COMMIT}, {BINARY_BUILD}, "
-           f"{tier} Nodes 2+3): " + "; ".join(f"{d['label'][len(DEPTH_POINT_PREFIX) + 1:]} "
+           f"{tier} {tier_nodes_desc(tier_name)}, {_mode_desc(mode)}): " + "; ".join(f"{d['label'][len(DEPTH_POINT_PREFIX) + 1:]} "
                                               f"{d['value']}" for d in gen))
     card["notes"] = f"{prior} | {seg}" if prior else seg
 
@@ -695,12 +852,17 @@ def completion_body(prompt: str, slot: int, n_predict: int, stream: bool) -> dic
 # Collector
 # --------------------------------------------------------------------------- #
 class Collector:
-    def __init__(self, spec: ModelSpec, server: Server, receipt: dict, receipt_path: Path,
+    """Single-server collector; targets[i] = (server, id_slot) for chain i."""
+
+    def __init__(self, spec: ModelSpec, server: Server | None, receipt: dict, receipt_path: Path,
                  n_predict: int = DEFAULT_CONC_N_PREDICT, log: Callable[[str], None] = print):
         self.spec, self.srv, self.receipt, self.path = spec, server, receipt, receipt_path
         self.n_predict = n_predict
         self.log = log
-        self.cached_depth = [0] * max(spec.np_list)
+        n = max(spec.np_list)
+        self.targets: list[tuple[Server, int]] = (
+            [(server, i) for i in range(n)] if server is not None else [])
+        self.cached_depth = [0] * n
         self.bodies: dict[tuple[int, str], str] = {}
 
     def save(self) -> None:
@@ -727,20 +889,29 @@ class Collector:
     def _valid(self, np_: int, label: str) -> bool:
         return not cell_problems(self.receipt["cells"].get(cell_key(np_, label)), np_)
 
-    def _warm(self, slots: Iterable[int], label: str, depth: int) -> None:
-        for i in slots:
-            if self.cached_depth[i] >= depth:
-                continue
+    def _warm(self, idxs: Iterable[int], label: str, depth: int, parallel: bool = False) -> None:
+        todo = [i for i in idxs if self.cached_depth[i] < depth]
+
+        def one(i: int) -> tuple[int, dict, float]:
+            srv, slot = self.targets[i]
             t = time.monotonic()
-            r = self.srv.post("/completion", completion_body(self.bodies[(i, label)], i, 1, False))
-            tm = r.get("timings", {})
-            self.log(f"[warm] slot {i} -> {label}: prompt_n={tm.get('prompt_n')} "
-                     f"cache_n={tm.get('cache_n')} {time.monotonic() - t:.1f}s")
+            r = srv.post("/completion", completion_body(self.bodies[(i, label)], slot, 1, False))
+            return i, r.get("timings", {}), time.monotonic() - t
+
+        if parallel and len(todo) > 1:
+            with ThreadPoolExecutor(max_workers=len(todo)) as ex:
+                done = list(ex.map(one, todo))
+        else:
+            done = [one(i) for i in todo]
+        for i, tm, el in done:
+            self.log(f"[warm] target {i} -> {label}: prompt_n={tm.get('prompt_n')} "
+                     f"cache_n={tm.get('cache_n')} {el:.1f}s")
             self.cached_depth[i] = depth
 
     def run_np1(self, label: str, depth: int) -> dict:
-        r = self.srv.stream(completion_body(self.bodies[(0, label)] + GEN_SUFFIX, 0,
-                                            NP1_N_PREDICT, True))
+        srv, slot = self.targets[0]
+        r = srv.stream(completion_body(self.bodies[(0, label)] + GEN_SUFFIX, slot,
+                                       NP1_N_PREDICT, True))
         tm = r["timings"]
         self.cached_depth[0] = depth
         prompt_n, cache_n = int(tm.get("prompt_n", 0)), int(tm.get("cache_n", 0))
@@ -760,9 +931,10 @@ class Collector:
         results: list[dict | BaseException | None] = [None] * np_
 
         def worker(i: int) -> None:
+            srv, slot = self.targets[i]
             try:
-                results[i] = self.srv.stream(completion_body(
-                    self.bodies[(i, label)] + GEN_SUFFIX, i, n_predict, True), barrier)
+                results[i] = srv.stream(completion_body(
+                    self.bodies[(i, label)] + GEN_SUFFIX, slot, n_predict, True), barrier)
             except BaseException as e:  # noqa: BLE001 - surfaced below
                 results[i] = e
                 barrier.abort()
@@ -788,8 +960,8 @@ class Collector:
         })
         return stats
 
-    def run_conc(self, np_: int, label: str, depth: int) -> dict:
-        self._warm(range(np_), label, depth)
+    def run_conc(self, np_: int, label: str, depth: int, parallel_warm: bool = False) -> dict:
+        self._warm(range(np_), label, depth, parallel=parallel_warm)
         stats, used = run_conc_with_retry(lambda n: self._fire(np_, label, depth, n),
                                           self.n_predict)
         if used > self.n_predict:  # adaptive: keep the larger budget for later cells
@@ -805,45 +977,131 @@ class Collector:
             self.log(f"[warn] {cell_key(np_, label)}: {warn}")
         return cell
 
+    def _record(self, np_: int, label: str, cell: dict) -> None:
+        key = cell_key(np_, label)
+        cell["measured_at"] = _dt.datetime.now(_dt.timezone.utc).isoformat()
+        self.receipt["cells"][key] = cell
+        self.save()
+        self.log(f"[cell] {key}: {cell['value']:.2f} "
+                 f"{'t/s' if np_ == 1 else 'sum'} problems={cell_problems(cell, np_)}")
+
     def run(self) -> dict:
         self.receipt.setdefault("cells", {})
         self.calibrate()
         for label, depth in self.spec.depths:
             for np_ in self.spec.np_list:
-                key = cell_key(np_, label)
                 if self._valid(np_, label):
-                    self.log(f"[skip] {key} already valid")
+                    self.log(f"[skip] {cell_key(np_, label)} already valid")
                     continue
                 cell = self.run_np1(label, depth) if np_ == 1 else self.run_conc(np_, label, depth)
-                cell["measured_at"] = _dt.datetime.now(_dt.timezone.utc).isoformat()
-                self.receipt["cells"][key] = cell
-                self.save()
-                self.log(f"[cell] {key}: {cell['value']:.2f} "
-                         f"{'t/s' if np_ == 1 else 'sum'} problems={cell_problems(cell, np_)}")
+                self._record(np_, label, cell)
+        return self.receipt
+
+
+# launcher(np_) -> (np_ healthy servers on port..port+np_-1, stop-all callable)
+Launcher = Callable[[int], tuple[list[Server], Callable[[], None]]]
+
+
+class MultiInstanceCollector(Collector):
+    """np NUMA-pinned np=1 servers per np group; target i = (instance i, slot 0)."""
+
+    def __init__(self, spec: ModelSpec, launcher: Launcher, receipt: dict, receipt_path: Path,
+                 n_predict: int = DEFAULT_CONC_N_PREDICT, log: Callable[[str], None] = print):
+        super().__init__(spec, None, receipt, receipt_path, n_predict, log)
+        self.launcher = launcher
+
+    def run(self) -> dict:
+        self.receipt.setdefault("cells", {})
+        for np_ in self.spec.np_list:
+            if all(self._valid(np_, label) for label, _ in self.spec.depths):
+                self.log(f"[skip] np={np_} group already valid; not launching")
+                continue
+            servers, stop = self.launcher(np_)
+            try:
+                if len(servers) != np_:
+                    raise RuntimeError(f"launcher returned {len(servers)} servers for np={np_}")
+                self.srv = servers[0]
+                self.targets = [(s, 0) for s in servers]
+                self.cached_depth = [0] * np_
+                self.calibrate()  # receipt-cached after the first group
+                for label, depth in self.spec.depths:
+                    if self._valid(np_, label):
+                        self.log(f"[skip] {cell_key(np_, label)} already valid")
+                        continue
+                    if np_ == 1:
+                        cell = self.run_np1(label, depth)
+                    else:
+                        cell = self.run_conc(np_, label, depth, parallel_warm=True)
+                    cell.update(serving_mode=MULTI_INSTANCE, instances=np_)
+                    self._record(np_, label, cell)
+            finally:
+                stop()
         return self.receipt
 
 
 # --------------------------------------------------------------------------- #
 # Server lifecycle & CLI
 # --------------------------------------------------------------------------- #
+def _spawn(cmd: list[str], env: dict[str, str], log_path: Path) -> subprocess.Popen:
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(log_path, "w") as fh:
+        return subprocess.Popen(cmd, env=env, stdout=fh, stderr=subprocess.STDOUT,
+                                start_new_session=True)
+
+
+def _wait_healthy(procs: Sequence[subprocess.Popen], servers: Sequence[Server],
+                  log_paths: Sequence[Path], ready_timeout_s: float) -> None:
+    pending = set(range(len(procs)))
+    deadline = time.monotonic() + ready_timeout_s
+    while pending and time.monotonic() < deadline:
+        for i in sorted(pending):
+            if procs[i].poll() is not None:
+                raise RuntimeError(
+                    f"llama-server exited rc={procs[i].returncode}; see {log_paths[i]}")
+            if servers[i].healthy():
+                pending.discard(i)
+        if pending:
+            time.sleep(5)
+    if pending:
+        raise TimeoutError(f"{len(pending)} llama-server(s) not healthy after "
+                           f"{ready_timeout_s:.0f}s")
+
+
 def launch_server(spec: ModelSpec, tier: str, port: int, log_path: Path,
                   ready_timeout_s: float = 3600.0) -> tuple[subprocess.Popen, Server]:
-    cmd = build_server_cmd(spec, tier, port)
-    env = canonical_cpu_env(extra=spec.extra_env)
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    fh = open(log_path, "w")
-    proc = subprocess.Popen(cmd, env=env, stdout=fh, stderr=subprocess.STDOUT,
-                            start_new_session=True)
+    proc = _spawn(build_server_cmd(spec, tier, port),
+                  canonical_cpu_env(extra=spec.extra_env), log_path)
     srv = Server(f"http://127.0.0.1:{port}")
-    deadline = time.monotonic() + ready_timeout_s
-    while time.monotonic() < deadline:
-        if proc.poll() is not None:
-            raise RuntimeError(f"llama-server exited rc={proc.returncode}; see {log_path}")
-        if srv.healthy():
-            return proc, srv
-        time.sleep(5)
-    stop_server(proc)
-    raise TimeoutError(f"llama-server not healthy after {ready_timeout_s:.0f}s")
+    try:
+        _wait_healthy([proc], [srv], [log_path], ready_timeout_s)
+    except BaseException:
+        stop_server(proc)
+        raise
+    return proc, srv
+
+
+def launch_instances(spec: ModelSpec, tier: str, np_: int, base_port: int, log_dir: Path,
+                     stem: str, ready_timeout_s: float = 3600.0
+                     ) -> tuple[list[Server], Callable[[], None]]:
+    """Start np_ pinned np=1 instances in parallel; stop all if any fails."""
+    env = canonical_cpu_env(extra=spec.extra_env)
+    procs: list[subprocess.Popen] = []
+
+    def stop_all() -> None:
+        for p in procs:
+            stop_server(p)
+
+    try:
+        cmds = build_instance_cmds(spec, tier, np_, base_port)
+        logs = [log_dir / f"{stem}.np{np_}.i{i}.server.log" for i in range(np_)]
+        for cmd, lp in zip(cmds, logs):
+            procs.append(_spawn(cmd, env, lp))
+        servers = [Server(f"http://127.0.0.1:{base_port + i}") for i in range(np_)]
+        _wait_healthy(procs, servers, logs, ready_timeout_s)
+    except BaseException:
+        stop_all()
+        raise
+    return servers, stop_all
 
 
 def stop_server(proc: subprocess.Popen) -> None:
@@ -856,28 +1114,44 @@ def stop_server(proc: subprocess.Popen) -> None:
             proc.wait()
 
 
-def receipt_path_for(card_id: str, tier: str, receipt_dir: Path) -> Path:
-    return receipt_dir / f"CPU-SHOWCASE-MATRIX-{card_id}-{tier.upper()}.json"
+def receipt_path_for(card_id: str, tier: str, receipt_dir: Path,
+                     mode: str = SINGLE_SERVER) -> Path:
+    sfx = "-MI" if mode == MULTI_INSTANCE else ""
+    return receipt_dir / f"CPU-SHOWCASE-MATRIX-{card_id}-{tier.upper()}{sfx}.json"
 
 
-def load_or_init_receipt(path: Path, spec: ModelSpec, tier: str) -> dict:
+def _placement_dict(t: Tier) -> dict:
+    return {"threads": t.threads, "cpunodebind": t.cpunodebind,
+            "interleave": t.interleave, "taskset": t.taskset}
+
+
+def load_or_init_receipt(path: Path, spec: ModelSpec, tier: str,
+                         mode: str = SINGLE_SERVER) -> dict:
     if path.exists():
         r = json.loads(path.read_text())
-        if r.get("card_id") != spec.card_id or r.get("tier") != tier:
-            raise ValueError(f"{path}: receipt is for {r.get('card_id')}/{r.get('tier')}")
+        if r.get("card_id") != spec.card_id or r.get("tier") != tier or receipt_mode(r) != mode:
+            raise ValueError(f"{path}: receipt is for {r.get('card_id')}/{r.get('tier')}/"
+                             f"{receipt_mode(r)}")
         return r
-    t = spec.tier(tier)
+    if mode == MULTI_INSTANCE:
+        server_cmd: object = {str(n): build_instance_cmds(spec, tier, n, 0) for n in spec.np_list}
+        placement: dict = {str(n): [{"name": p.name, **_placement_dict(p)}
+                                    for p in instance_placements(tier, n)]
+                           for n in spec.np_list}
+    else:
+        server_cmd = build_server_cmd(spec, tier, 0)
+        placement = _placement_dict(spec.tier(tier))
     return {
         "schema": RECEIPT_SCHEMA,
         "receipt_id": path.stem,
         "card_id": spec.card_id,
         "tier": tier,
+        "serving_mode": mode,
         "binary": str(BINARY), "commit": BINARY_COMMIT, "build": BINARY_BUILD,
         "model_path": spec.model_path,
-        "server_cmd": build_server_cmd(spec, tier, 0),
+        "server_cmd": server_cmd,
         "env": {**CANONICAL_ENV, **spec.extra_env},
-        "placement": {"threads": t.threads, "cpunodebind": t.cpunodebind,
-                      "interleave": t.interleave, "taskset": t.taskset},
+        "placement": placement,
         "grid": {"np": list(spec.np_list), "depths": [list(d) for d in spec.depths]},
         "gates": {"min_overlap_s": MIN_OVERLAP_S, "min_overlap_toks": MIN_OVERLAP_TOKS,
                   "cache_hit_min_ratio": CACHE_HIT_MIN_RATIO},
@@ -891,8 +1165,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--model", action="append", choices=[*MODELS, "all"], required=True)
     ap.add_argument("--tier", choices=list(TIERS), default="48t")
-    ap.add_argument("--port", type=int, default=18410)
-    ap.add_argument("--server-url", help="use an already-running server (no launch)")
+    ap.add_argument("--serving-mode", choices=["auto", *SERVING_MODES], default="auto",
+                    help="auto = per-model default (multi-instance except DS41F)")
+    ap.add_argument("--port", type=int, default=18410,
+                    help="multi-instance uses port..port+np-1")
+    ap.add_argument("--server-url", help="use an already-running server (single-server only)")
     ap.add_argument("--receipt-dir", type=Path, default=DEFAULT_RECEIPT_DIR)
     ap.add_argument("--n-predict", type=int, default=DEFAULT_CONC_N_PREDICT)
     ap.add_argument("--wait-for-clear", action="store_true")
@@ -908,24 +1185,41 @@ def main(argv: Sequence[str] | None = None) -> int:
     receipts: dict[str, dict] = {}
     for card_id in ids:
         spec = MODELS[card_id]
-        path = receipt_path_for(card_id, a.tier, a.receipt_dir)
+        try:
+            mode = resolve_serving_mode(spec, a.serving_mode)
+        except ValueError as e:
+            ap.error(str(e))
+        if mode == MULTI_INSTANCE and a.server_url and not (a.dry_run or a.sync_only):
+            ap.error("--server-url is single-server only")
+        path = receipt_path_for(card_id, a.tier, a.receipt_dir, mode)
         if a.dry_run:
-            env = {**CANONICAL_ENV, **spec.extra_env}
-            print(" ".join(f"{k}={v}" for k, v in env.items()), " ".join(
-                build_server_cmd(spec, a.tier, a.port)))
-            print(f"  -> {path} ({len(spec.grid)} cells)")
+            env = " ".join(f"{k}={v}" for k, v in {**CANONICAL_ENV, **spec.extra_env}.items())
+            if mode == MULTI_INSTANCE:
+                for n in spec.np_list:
+                    for cmd in build_instance_cmds(spec, a.tier, n, a.port):
+                        print(f"[np={n}]", env, " ".join(cmd))
+            else:
+                print(env, " ".join(build_server_cmd(spec, a.tier, a.port)))
+            print(f"  -> {path} ({len(spec.grid)} cells, {mode})")
             continue
-        receipt = load_or_init_receipt(path, spec, a.tier)
+        receipt = load_or_init_receipt(path, spec, a.tier, mode)
         if not a.sync_only:
             if spec.tier(a.tier).is_wide and not a.server_url:
                 contention_guard(a.wait_for_clear)
             proc = None
-            if a.server_url:
-                srv = Server(a.server_url)
-            else:
-                proc, srv = launch_server(spec, a.tier, a.port, path.with_suffix(".server.log"))
             try:
-                Collector(spec, srv, receipt, path, n_predict=a.n_predict).run()
+                if mode == MULTI_INSTANCE:
+                    def launcher(n: int, spec: ModelSpec = spec, path: Path = path):
+                        return launch_instances(spec, a.tier, n, a.port, path.parent, path.stem)
+                    MultiInstanceCollector(spec, launcher, receipt, path,
+                                           n_predict=a.n_predict).run()
+                else:
+                    if a.server_url:
+                        srv = Server(a.server_url)
+                    else:
+                        proc, srv = launch_server(spec, a.tier, a.port,
+                                                  path.with_suffix(".server.log"))
+                    Collector(spec, srv, receipt, path, n_predict=a.n_predict).run()
             finally:
                 if proc is not None:
                     stop_server(proc)
@@ -948,7 +1242,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if a.sync_catalog or a.sync_only:
                 return 2
             continue
-        print(f"[COMPLETE] {card_id}: {len(spec.grid)}/{len(spec.grid)} cells -> {path}")
+        print(f"[COMPLETE] {card_id}: {len(spec.grid)}/{len(spec.grid)} cells ({mode}) -> {path}")
         receipts[card_id] = receipt
         if a.sync_catalog or a.sync_only:
             sync_catalog({card_id: receipt}, a.catalog, None if a.no_mirror else a.mirror)
