@@ -658,6 +658,41 @@
       "serving_mode": "multi-instance",
       "instances": 4,
       "measured_at": "2026-12-03T17:36:22.721509+00:00"
+    },
+    "np4@d128k": {
+      "np": 4,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "value": 11.29593072043244,
+      "overlap_s": 44.4407824750524,
+      "overlap_toks": 502,
+      "steady_sum_tps": 11.29593072043244,
+      "n_predict": 128,
+      "per_slot_decode_tps": [
+        2.87205678128058,
+        2.870410496732385,
+        2.8382304227568604,
+        2.8213779865773825
+      ],
+      "cache_n": [
+        131059,
+        131058,
+        131061,
+        131044
+      ],
+      "prompt_n": [
+        21,
+        21,
+        21,
+        21
+      ],
+      "avg_cache_n": 131055.5,
+      "cache_hit_ratio": 0.9998397882152789,
+      "attempts": 1,
+      "gate_pass": true,
+      "serving_mode": "multi-instance",
+      "instances": 4,
+      "measured_at": "2026-12-03T18:48:09.078766+00:00"
     }
   },
   "calibration": {
@@ -718,5 +753,5 @@
       ]
     }
   },
-  "updated_at": "2026-12-03T17:36:22.721530+00:00"
+  "updated_at": "2026-12-03T18:48:09.078785+00:00"
 }
