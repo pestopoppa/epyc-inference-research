@@ -1,0 +1,156 @@
+{
+  "schema": "cafe4_cpu_rollback_verify_batch.v1",
+  "timestamp": "2026-12-03T00:02:00Z",
+  "handoff_box": "CAFE-4",
+  "status": "PARTIAL_CPU_DIAGNOSTIC_BOX_OPEN",
+  "pending_arm": "MI210 HIP arm (S1/workspace-ec)",
+  "build": {
+    "source_repo": "/mnt/raid0/llm/tmp/df2/cafe4-modes-source",
+    "source_commit": "ffc1bac82",
+    "build_dir": "/mnt/raid0/llm/tmp/s2-cafe4/build",
+    "binary": "/mnt/raid0/llm/tmp/s2-cafe4/build/bin/cafe4-mtp-rollback",
+    "r8_candidate_sha256": "0xef0c9a46421ad2c6414eab8dab316985b80b065315875ef9d118c7a4daf72260",
+    "cmake_flags": [
+      "-DGGML_HIP=OFF",
+      "-DGGML_CUDA=OFF",
+      "-DGGML_BACKEND_DL=OFF"
+    ],
+    "hip_linkage_count": 0,
+    "hip_linkage_verified_by": "ldd"
+  },
+  "environment": {
+    "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+    "n_vocab": 248320,
+    "region": "Node 1 24T (24-47)",
+    "ngl": 0
+  },
+  "source_files": [
+    "/mnt/raid0/llm/tmp/s2-cafe4/result.json",
+    "/mnt/raid0/llm/tmp/s2-cafe4/runs/d2.err",
+    "/mnt/raid0/llm/tmp/s2-cafe4/runs/d4.err",
+    "/mnt/raid0/llm/tmp/s2-cafe4/runs/d8.err"
+  ],
+  "canonical_r8_prompt": {
+    "text": "Explain how a jet engine works in three sentences.",
+    "prompt_sha256": "0xc0e7c206ffb88a95c3a7ab8c22c089c191806fbc958ec914b81fb1060c3ce415",
+    "hardcoded_tolerance": 0.743863867,
+    "cpu_floor": 0.907920361,
+    "floor_over_tolerance": 1.220546,
+    "widths": {
+      "2": {
+        "verify_batch": 2,
+        "rc": 2,
+        "failure_line": "UNKNOWN nonfault cold-prefix numerical control failed",
+        "accepted": 1,
+        "selected": 1,
+        "faulted": 1,
+        "proposed_tokens": [248068, 271],
+        "off_observe": 0.0,
+        "off_error": 0.907920361,
+        "observe_error": 0.907920361,
+        "floor": 0.907920361,
+        "off_error_over_floor": 1.0,
+        "fault_error": 18.5714054,
+        "fault_observe": 18.6988792,
+        "fault_observe_over_floor": 20.595285,
+        "witnesses_fnv1a64": {
+          "target_hidden": "0x83a9239987f1af7a",
+          "target_logits": "0x5563ebac92090cd1",
+          "draft_logits": "0xe55ea9e614d4c31e"
+        }
+      },
+      "4": {
+        "verify_batch": 4,
+        "rc": 2,
+        "failure_line": "UNKNOWN nonfault cold-prefix numerical control failed",
+        "accepted": 1,
+        "selected": 1,
+        "faulted": 1,
+        "proposed_tokens": [248068, 271, 248069, 271],
+        "off_observe": 0.0,
+        "off_error": 0.907920361,
+        "observe_error": 0.907920361,
+        "floor": 0.907920361,
+        "off_error_over_floor": 1.0,
+        "fault_error": 20.4770985,
+        "fault_observe": 20.6045723,
+        "fault_observe_over_floor": 22.694251,
+        "witnesses_fnv1a64": {
+          "target_hidden": "0x83a9239987f1af7a",
+          "target_logits": "0x5563ebac92090cd1",
+          "draft_logits": "0x6551659597871d0e"
+        }
+      },
+      "8": {
+        "verify_batch": 8,
+        "rc": 2,
+        "failure_line": "UNKNOWN nonfault cold-prefix numerical control failed",
+        "accepted": 1,
+        "selected": 1,
+        "faulted": 1,
+        "proposed_tokens": [248068, 271, 248069, 271, 760, 16106, 4560, 26023],
+        "off_observe": 0.0,
+        "off_error": 0.907920361,
+        "observe_error": 0.907920361,
+        "floor": 0.907920361,
+        "off_error_over_floor": 1.0,
+        "fault_error": 22.2942572,
+        "fault_observe": 22.421731,
+        "fault_observe_over_floor": 24.695702,
+        "witnesses_fnv1a64": {
+          "target_hidden": "0x83a9239987f1af7a",
+          "target_logits": "0x5563ebac92090cd1",
+          "draft_logits": "0xca3a5ce389d5c23b"
+        }
+      }
+    }
+  },
+  "extra_plain_prompts_verify_batch_4": [
+    {
+      "prompt_idx": 1,
+      "prompt_sha256": "0xa3e1877679aef25b8bf6201283e6c1cdd87a3cffca26611533fc0f82b9a2db14",
+      "modes": ["nonfault", "fault"],
+      "rc": 2,
+      "ok": false,
+      "exit_stage": "strict-partial-acceptance",
+      "draft": 4,
+      "accepted": 0,
+      "sampled": -1,
+      "selected": 0,
+      "faulted": 0,
+      "target_predicted_token": 248068,
+      "target_predicted_text": "<think>",
+      "first_proposed_token": 32,
+      "witnesses_fnv1a64": [
+        "0x40010dde7df76cf9",
+        "0x4b4b29fdafbd8653",
+        "0x5581b19a935b94a7"
+      ]
+    },
+    {
+      "prompt_idx": 2,
+      "prompt_sha256": "0x285ecf38abd15840460d219553d0a446adb7b686b3aaecfae01d0d8b5cd02144",
+      "modes": ["nonfault", "fault"],
+      "rc": 2,
+      "ok": false,
+      "exit_stage": "strict-partial-acceptance",
+      "draft": 4,
+      "accepted": 0,
+      "sampled": -1,
+      "selected": 0,
+      "faulted": 0,
+      "target_predicted_token": 248068,
+      "target_predicted_text": "<think>",
+      "first_proposed_token": 760,
+      "witnesses_fnv1a64": [
+        "0x7dced094f3a5be6a",
+        "0xd3691e9b8c25137c",
+        "0xe48d71caad61a3c4"
+      ]
+    }
+  ],
+  "root_cause": {
+    "summary": "candidate.cpp:99 hardcodes HIP-era tol=0.743863867 < CPU floor=0.907920361 (1.22x), triggering rc=2 UNKNOWN despite exact rollback parity.",
+    "rollback_parity": "off_observe=0.0 across all 248320 logits and off_error == observe_error == floor (1.000x floor) across widths 2, 4, and 8; injected target-snapshot fault diverges at 20.6x-24.7x floor."
+  }
+}
