@@ -225,7 +225,7 @@ class ModelSpec:
         return Tier(base.name, base.threads, base.cpunodebind, il, base.taskset)
 
 
-_FA_Q8 = ("-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0")
+_FA_Q8 = ("--no-mmap", "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0")
 _COMMON_KV = (*_FA_Q8, "--kv-unified")
 _GDN_CKPT = (
     "--ctx-checkpoints", "40", "--checkpoint-min-step", "4096",
@@ -260,7 +260,7 @@ MODELS: dict[str, ModelSpec] = {
             "mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
             "--spec-type", "draft-mtp", "--spec-draft-n-max", "5",
             "--spec-draft-p-min", "0.0",
-            "-fa", "on", "-ctk", "f16", "-ctv", "f16", "--kv-unified",
+            "--no-mmap", "-fa", "on", "-ctk", "f16", "-ctv", "f16", "--kv-unified",
             "-np", "4", "-c", "540000", "-b", "2048", "-ub", "1024",
             *_GDN_CKPT, "--no-cache-idle-slots", "--cache-ram", "0",
         ),
@@ -729,10 +729,10 @@ def build_matrix(receipt: dict, spec: ModelSpec) -> dict:
         "row_axis": ROW_AXIS_MULTI if mode == MULTI_INSTANCE else ROW_AXIS,
         "col_axis": COL_AXIS,
         "metric_note": (
-            f"Production v11 ({BINARY_COMMIT}) {tier} {tier_nodes_desc(tier_name)} "
-            f"{_mode_desc(mode)} {spec.spec_label} "
-            "tok/s: np=1 decode, np>1 steady-state SSE overlap sum (monotonic-prefix "
-            "warm KV, q8_0 KV, GGML_NOHUGEPAGE_PROCESS=1)"
+            f"Production v11 ({BINARY_COMMIT}) {tier} ({tier_nodes_desc(tier_name)}) "
+            f"{spec.spec_label} · "
+            + ("NUMA-local multi-instance " if mode == MULTI_INSTANCE else "single-server ")
+            + "--no-mmap · q8_0 KV · GGML_NOHUGEPAGE_PROCESS=1"
         ),
         "columns": list(COLUMNS),
         "rows": rows,
