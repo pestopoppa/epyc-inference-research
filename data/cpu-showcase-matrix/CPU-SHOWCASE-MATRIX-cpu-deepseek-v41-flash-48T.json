@@ -1,0 +1,458 @@
+{
+  "schema": "cpu-showcase-matrix.v1",
+  "receipt_id": "CPU-SHOWCASE-MATRIX-cpu-deepseek-v41-flash-48T",
+  "card_id": "cpu-deepseek-v41-flash",
+  "tier": "48t",
+  "serving_mode": "single-server",
+  "binary": "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+  "commit": "32a68f07a",
+  "build": "b10944",
+  "model_path": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+  "server_cmd": [
+    "taskset",
+    "-c",
+    "48-95",
+    "numactl",
+    "--cpunodebind=2,3",
+    "--interleave=1,2,3",
+    "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+    "-m",
+    "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+    "-t",
+    "48",
+    "-tb",
+    "48",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "0",
+    "--no-mmap",
+    "-fa",
+    "on",
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--no-kv-unified",
+    "-np",
+    "4",
+    "-c",
+    "540000",
+    "-b",
+    "2048",
+    "-ub",
+    "2048",
+    "--no-cache-idle-slots",
+    "--cache-ram",
+    "0"
+  ],
+  "env": {
+    "LD_LIBRARY_PATH": "/usr/lib/llvm-20/lib",
+    "HIP_VISIBLE_DEVICES": "-1",
+    "GGML_IQK": "1",
+    "GGML_NOHUGEPAGE_PROCESS": "1",
+    "OMP_PROC_BIND": "close",
+    "OMP_PLACES": "cores",
+    "OMP_WAIT_POLICY": "active",
+    "GGML_IQK_MXFP4": "1",
+    "GGML_IQK_MXFP4_NY1_ROWS": "1",
+    "LLAMA_DSV41_ZERO_CONCAT": "0"
+  },
+  "placement": {
+    "threads": 48,
+    "cpunodebind": "2,3",
+    "interleave": "1,2,3",
+    "taskset": "48-95"
+  },
+  "grid": {
+    "np": [
+      1,
+      2,
+      4
+    ],
+    "depths": [
+      [
+        "Short",
+        1024
+      ],
+      [
+        "d32k",
+        32768
+      ],
+      [
+        "d64k",
+        65536
+      ],
+      [
+        "d128k",
+        131072
+      ]
+    ]
+  },
+  "gates": {
+    "min_overlap_s": 2.0,
+    "min_overlap_toks": 100,
+    "cache_hit_min_ratio": 0.85
+  },
+  "caveats": [
+    "v11 32a68f07a predates 590492357 zero_concat fix for nt>1 single-slot tails; LLAMA_DSV41_ZERO_CONCAT=0 pinned."
+  ],
+  "created_at": "2026-12-03T20:49:27.647491+00:00",
+  "cells": {
+    "np1@Short": {
+      "np": 1,
+      "depth_label": "Short",
+      "depth": 1024,
+      "value": 14.246542653480898,
+      "decode_tps": 14.246542653480898,
+      "pp_tps": 135.44925573578521,
+      "prompt_n": 1035,
+      "cache_n": 0,
+      "cache_hit_ratio": 0.0,
+      "predicted_n": 96,
+      "n_predict": 96,
+      "measured_at": "2026-12-03T20:51:08.823291+00:00"
+    },
+    "np2@Short": {
+      "np": 2,
+      "depth_label": "Short",
+      "depth": 1024,
+      "value": 20.746915173340177,
+      "overlap_s": 12.098184134985786,
+      "overlap_toks": 251,
+      "steady_sum_tps": 20.746915173340177,
+      "n_predict": 128,
+      "per_slot_decode_tps": [
+        10.403954673220726,
+        10.516970734474835
+      ],
+      "cache_n": [
+        1031,
+        1002
+      ],
+      "prompt_n": [
+        4,
+        24
+      ],
+      "avg_cache_n": 1016.5,
+      "cache_hit_ratio": 0.9864143619602135,
+      "attempts": 1,
+      "gate_pass": true,
+      "measured_at": "2026-12-03T20:51:28.821733+00:00"
+    },
+    "np4@Short": {
+      "np": 4,
+      "depth_label": "Short",
+      "depth": 1024,
+      "value": 30.02993571488469,
+      "overlap_s": 16.550151978968643,
+      "overlap_toks": 497,
+      "steady_sum_tps": 30.02993571488469,
+      "n_predict": 128,
+      "per_slot_decode_tps": [
+        7.540987624296686,
+        7.331459343592679,
+        7.613101243183747,
+        7.6127326760373055
+      ],
+      "cache_n": [
+        1031,
+        1022,
+        1007,
+        976
+      ],
+      "prompt_n": [
+        4,
+        4,
+        24,
+        24
+      ],
+      "avg_cache_n": 1009.0,
+      "cache_hit_ratio": 0.9863147605083089,
+      "attempts": 1,
+      "gate_pass": true,
+      "measured_at": "2026-12-03T20:52:00.833484+00:00"
+    },
+    "np1@d32k": {
+      "np": 1,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "value": 13.487285072736508,
+      "decode_tps": 13.487285072736508,
+      "pp_tps": 114.45117575123108,
+      "prompt_n": 32784,
+      "cache_n": 0,
+      "cache_hit_ratio": 0.0,
+      "predicted_n": 96,
+      "n_predict": 96,
+      "measured_at": "2026-12-03T20:56:54.498118+00:00"
+    },
+    "np2@d32k": {
+      "np": 2,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "value": 21.334345965835325,
+      "overlap_s": 11.85881209600484,
+      "overlap_toks": 253,
+      "steady_sum_tps": 21.334345965835325,
+      "n_predict": 128,
+      "per_slot_decode_tps": [
+        10.79356298887251,
+        10.792926821679515
+      ],
+      "cache_n": [
+        32780,
+        32751
+      ],
+      "prompt_n": [
+        4,
+        24
+      ],
+      "avg_cache_n": 32765.5,
+      "cache_hit_ratio": 0.9995729037965801,
+      "attempts": 1,
+      "gate_pass": true,
+      "measured_at": "2026-12-03T21:01:45.243736+00:00"
+    },
+    "np4@d32k": {
+      "np": 4,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "value": 30.952934592248585,
+      "overlap_s": 16.153557217970956,
+      "overlap_toks": 500,
+      "steady_sum_tps": 30.952934592248585,
+      "n_predict": 128,
+      "per_slot_decode_tps": [
+        7.7036664336508185,
+        7.443867279800955,
+        7.803813589573178,
+        7.703337260229866
+      ],
+      "cache_n": [
+        32780,
+        32771,
+        32763,
+        32751
+      ],
+      "prompt_n": [
+        4,
+        4,
+        24,
+        24
+      ],
+      "avg_cache_n": 32766.25,
+      "cache_hit_ratio": 0.9995729135683834,
+      "attempts": 1,
+      "gate_pass": true,
+      "measured_at": "2026-12-03T21:11:14.575906+00:00"
+    },
+    "np1@d64k": {
+      "np": 1,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "value": 13.575873862030654,
+      "decode_tps": 13.575873862030654,
+      "pp_tps": 102.18496691869305,
+      "prompt_n": 34779,
+      "cache_n": 30736,
+      "cache_hit_ratio": 0.46914447073189347,
+      "predicted_n": 96,
+      "n_predict": 96,
+      "measured_at": "2026-12-03T21:17:02.056741+00:00"
+    },
+    "np2@d64k": {
+      "np": 2,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "value": 21.082453416754625,
+      "overlap_s": 12.000500842987094,
+      "overlap_toks": 253,
+      "steady_sum_tps": 21.082453416754625,
+      "n_predict": 128,
+      "per_slot_decode_tps": [
+        10.66608892018349,
+        10.66409573092087
+      ],
+      "cache_n": [
+        65511,
+        65531
+      ],
+      "prompt_n": [
+        4,
+        24
+      ],
+      "avg_cache_n": 65521.0,
+      "cache_hit_ratio": 0.9997863736934463,
+      "attempts": 1,
+      "gate_pass": true,
+      "measured_at": "2026-12-03T21:22:37.813089+00:00"
+    },
+    "np4@d64k": {
+      "np": 4,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "value": 29.985565288507996,
+      "overlap_s": 16.60799105197657,
+      "overlap_toks": 498,
+      "steady_sum_tps": 29.985565288507996,
+      "n_predict": 128,
+      "per_slot_decode_tps": [
+        7.293918177167791,
+        7.2934601764823626,
+        7.626087223849254,
+        7.527795502730296
+      ],
+      "cache_n": [
+        65511,
+        65551,
+        65520,
+        65506
+      ],
+      "prompt_n": [
+        4,
+        4,
+        24,
+        24
+      ],
+      "avg_cache_n": 65522.0,
+      "cache_hit_ratio": 0.999786376953125,
+      "attempts": 1,
+      "gate_pass": true,
+      "measured_at": "2026-12-03T21:33:38.860360+00:00"
+    },
+    "np1@d128k": {
+      "np": 1,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "value": 13.644823814765832,
+      "decode_tps": 13.644823814765832,
+      "pp_tps": 92.72229335611277,
+      "prompt_n": 67606,
+      "cache_n": 63467,
+      "cache_hit_ratio": 0.48421108847741334,
+      "predicted_n": 96,
+      "n_predict": 96,
+      "measured_at": "2026-12-03T21:45:55.131886+00:00"
+    },
+    "np2@d128k": {
+      "np": 2,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "value": 19.444436835382717,
+      "overlap_s": 12.908576479996555,
+      "overlap_toks": 251,
+      "steady_sum_tps": 19.444436835382717,
+      "n_predict": 128,
+      "per_slot_decode_tps": [
+        9.74013917441363,
+        9.857080040260012
+      ],
+      "cache_n": [
+        131069,
+        131054
+      ],
+      "prompt_n": [
+        4,
+        24
+      ],
+      "avg_cache_n": 131061.5,
+      "cache_hit_ratio": 0.9998931913286617,
+      "attempts": 1,
+      "gate_pass": true,
+      "measured_at": "2026-12-03T21:57:51.942677+00:00"
+    },
+    "np4@d128k": {
+      "np": 4,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "value": 28.843472928796427,
+      "overlap_s": 17.438954083016142,
+      "overlap_toks": 503,
+      "steady_sum_tps": 28.843472928796427,
+      "n_predict": 128,
+      "per_slot_decode_tps": [
+        7.2377090976985565,
+        7.236849358478746,
+        7.234034640966101,
+        7.304238838110163
+      ],
+      "cache_n": [
+        131069,
+        131074,
+        131038,
+        131039
+      ],
+      "prompt_n": [
+        4,
+        4,
+        24,
+        24
+      ],
+      "avg_cache_n": 131055.0,
+      "cache_hit_ratio": 0.9998931860317848,
+      "attempts": 1,
+      "gate_pass": true,
+      "measured_at": "2026-12-03T22:21:54.316357+00:00"
+    }
+  },
+  "calibration": {
+    "0": {
+      "segments": [
+        26,
+        843,
+        1687,
+        3357
+      ],
+      "tokens": [
+        1014,
+        32763,
+        65494,
+        131052
+      ]
+    },
+    "1": {
+      "segments": [
+        25,
+        843,
+        1684,
+        3364
+      ],
+      "tokens": [
+        1005,
+        32754,
+        65534,
+        131057
+      ]
+    },
+    "2": {
+      "segments": [
+        26,
+        843,
+        1681,
+        3369
+      ],
+      "tokens": [
+        1010,
+        32766,
+        65523,
+        131041
+      ]
+    },
+    "3": {
+      "segments": [
+        25,
+        843,
+        1678,
+        3351
+      ],
+      "tokens": [
+        979,
+        32754,
+        65509,
+        131042
+      ]
+    }
+  },
+  "updated_at": "2026-12-03T22:21:54.316375+00:00"
+}
