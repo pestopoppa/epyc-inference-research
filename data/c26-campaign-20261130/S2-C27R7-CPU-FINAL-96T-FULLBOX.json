@@ -1,0 +1,148 @@
+{
+  "timestamp_utc": "2026-12-03T03:56:00Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "slot": "fullbox-96t",
+  "wave": "Wave 28B+28C (FROZEN FOR v11 MERGE)",
+  "champion": "C27-r7-cpu-final",
+  "build_number": "b10914",
+  "commit": "d8e3ccea4",
+  "full_commit": "0xd8e3ccea4b25eb13e1de88e08bab229ab5a11a67",
+  "parent_commit": "5bfb33a04",
+  "branch": "fork/experimental/c27r6-s2-cpu-bw-20261201",
+  "commits_atop_c27r6": 41,
+  "zero_gpu_hip_changes": true,
+  "store_path": "/mnt/raid0/llm/kernels/builds/cpu-20261203-d8e3ccea4-c27r7-final",
+  "bin_path": "/mnt/raid0/llm/kernels/builds/cpu-20261203-d8e3ccea4-c27r7-final/bin",
+  "sha256sums_sha256": "0x748c204f44de2bcb7170cff483d972bcff22c844fa081a6fda325781e9c013fe",
+  "sha256sums": {
+    "llama-bench": "0x93cc6ff2feac6bf7ee77c652be7611b85ac36f609bb8c5f0191a1e080e478409",
+    "llama-server": "0x26ecdcfa61d126fdef1f24f68d36ef6108f470931accbc948a66f46404106a5a",
+    "llama-cli": "0x2f630215ddfffc0db2536594654e63c65244815e576a05c94f70d77338520d82",
+    "llama-perplexity": "0x54c5210efbef118d2083a879f0a973432cce8b27fc1532884ced3cf6e5a95304",
+    "libggml-cpu.so": "0x0a07113ce8f03ac8b0369577d96ab87aea7c751690245e2b75c507197dabd787",
+    "libggml.so": "0x7d112ec37bb1b1ce3c0c53c2ce670402bdb89e93e4419b2c10bc34ba7d62d930",
+    "libggml-base.so": "0xf833c1a9ab3d388d9a6c8a462f65fbfb9606dcc77173d67332885d0a4d7d823f",
+    "libllama.so": "0x7f064c7aa78a81f5f62bc3230611b6a8cce0b229136c8121778a78d0097a0e82"
+  },
+  "numa_cmd": "numactl --physcpubind=0-95 --interleave=all",
+  "env": {
+    "HIP_VISIBLE_DEVICES": "-1",
+    "OMP_NUM_THREADS": "96",
+    "OMP_PROC_BIND": "close",
+    "OMP_PLACES": "cores",
+    "GGML_IQK": "1",
+    "GGML_NOHUGEPAGE": "1"
+  },
+  "preflight_membw": {
+    "schema": "epyc.preflight_membw.v1",
+    "timestamp_utc": "2026-12-03T03:38:59Z",
+    "status": "PASS",
+    "warnings": [],
+    "failures": [],
+    "measured_gbs": {
+      "q0_24t_read_sum": 125.0,
+      "q0_24t_gemv_2560": 124.9,
+      "q0_24t_triad": 81.4,
+      "socket_96t_read_sum": 545.3,
+      "socket_96t_gemv_2560": 548.3,
+      "socket_96t_triad": 334.5
+    },
+    "k10temp_tctl_c": 44.9
+  },
+  "gates": {
+    "verify_ggml_linkage": "4/4 PASS",
+    "preflight_membw": "PASS (0 warnings, 0 failures)",
+    "op_level_parity_t24_nt_8t_48t_96t": "max_abs_err=5.66244e-06 across 6.29M floats (0 NaN, 0 > 1e-3)",
+    "flash_attn_ext_nb_512_128": "4/4 PASS",
+    "test_c27r6_champion_defaults": "174/174 PASS",
+    "ds41_shards_evicted": 9
+  },
+  "bench": {
+    "q38_d0": {
+      "label": "q38_d0",
+      "pp512": 574.63,
+      "pp512_sd": 29.535,
+      "pp2048": 602.189,
+      "pp2048_sd": 11.812,
+      "tg64": 36.258,
+      "tg64_sd": 1.311
+    },
+    "q38_d32k": {
+      "label": "q38_d32k",
+      "pp512": 459.332,
+      "pp512_sd": 16.951,
+      "pp2048": 464.282,
+      "pp2048_sd": 7.615,
+      "tg32": 34.203,
+      "tg32_sd": 1.905
+    },
+    "q38_d64k": {
+      "label": "q38_d64k",
+      "pp512": 401.119,
+      "pp512_sd": 16.31,
+      "pp2048": 389.828,
+      "pp2048_sd": 15.393,
+      "tg32": 33.882,
+      "tg32_sd": 1.179
+    },
+    "ds41_d8192": {
+      "label": "ds41_d8192",
+      "pp512": 120.264,
+      "pp512_sd": 2.175,
+      "tg32": 16.252,
+      "tg32_sd": 0.345
+    },
+    "a3b_q8": {
+      "label": "a3b_q8",
+      "pp512": 1368.379,
+      "pp512_sd": 21.81,
+      "tg128": 74.282,
+      "tg128_sd": 2.017
+    }
+  },
+  "mtp": {
+    "D4": {
+      "nmax": 4,
+      "d1k": {
+        "pp_tps": 472.081,
+        "tg_tps": 62.061,
+        "sha12": "0x33a890e1d281"
+      },
+      "d32k": {
+        "pp_tps": 450.806,
+        "tg_tps": 58.79,
+        "sha12": "0xb3d5051cdc59"
+      },
+      "d64k": {
+        "pp_tps": 413.919,
+        "tg_tps": 65.958,
+        "sha12": "0x099f49aaf4b2"
+      }
+    },
+    "D5": {
+      "nmax": 5,
+      "d1k": {
+        "pp_tps": 456.882,
+        "tg_tps": 70.808,
+        "sha12": "0xa545173eb50c"
+      },
+      "d32k": {
+        "pp_tps": 457.965,
+        "tg_tps": 60.359,
+        "sha12": "0xb3d5051cdc59"
+      },
+      "d64k": {
+        "pp_tps": 417.147,
+        "tg_tps": 66.146,
+        "sha12": "0x099f49aaf4b2"
+      }
+    }
+  },
+  "comparisons": {
+    "q38_d0_pp2048_vs_c27r6": {"c27r6": 408.6, "final": 602.189, "pct": 47.38},
+    "q38_d0_tg64_vs_c27r6": {"c27r6": 27.648, "final": 36.258, "pct": 31.14},
+    "q38_d32k_tg32_vs_d0_pct": 94.33,
+    "q38_d64k_tg32_vs_c27r6": {"c27r6": 13.972, "final": 33.882, "ratio": 2.425},
+    "a3b_q8_tg128_vs_wave24": {"wave24": 70.06, "final": 74.282, "pct": 6.03}
+  }
+}
