@@ -1,0 +1,79 @@
+{
+  "task_id": "NEW-6-LIVE-QUAL",
+  "date": "2026-12-03",
+  "numa_region": "Nodes 2+3 48T",
+  "models": {
+    "Qwen3.5-2B-UD-IQ2_M": {
+      "knob": "GGML_IQK_IQ23_REPACK",
+      "bench_off": {
+        "pp512": 557.27,
+        "pp512_std": 20.14,
+        "pp2048": 560.69,
+        "pp2048_std": 0.4,
+        "tg128": 152.57,
+        "tg128_std": 1.18
+      },
+      "bench_on": {
+        "pp512": 563.19,
+        "pp512_std": 25.53,
+        "pp2048": 565.63,
+        "pp2048_std": 5.77,
+        "tg128": 141.49,
+        "tg128_std": 0.46
+      },
+      "pp512_delta_pct": 1.06,
+      "pp2048_delta_pct": 0.88,
+      "tg128_delta_pct": -7.26,
+      "kld_16prompt": {
+        "n_prompts": 16,
+        "mean_kld": 0.0,
+        "max_kld": 0.0,
+        "top1_agree": "16/16",
+        "sha16_agree": "16/16"
+      }
+    },
+    "Inkling-2-Mini-IQ3_S": {
+      "knob": "GGML_IQK_IQ_FUNC16",
+      "bench_deq1_off": {
+        "pp512": 166.71,
+        "pp512_std": 2.23,
+        "pp2048": 156.2,
+        "pp2048_std": 0.46,
+        "tg128": 33.84,
+        "tg128_std": 0.36
+      },
+      "bench_deq1_on": {
+        "pp512": 165.98,
+        "pp512_std": 1.33,
+        "pp2048": 155.99,
+        "pp2048_std": 0.26,
+        "tg128": 33.61,
+        "tg128_std": 0.31
+      },
+      "bench_deq0_off": {
+        "pp512": 163.89,
+        "pp512_std": 2.67,
+        "pp2048": 155.94,
+        "pp2048_std": 0.48,
+        "tg128": 33.84,
+        "tg128_std": 0.03
+      },
+      "bench_deq0_on": {
+        "pp512": 165.57,
+        "pp512_std": 2.36,
+        "pp2048": 156.87,
+        "pp2048_std": 0.65,
+        "tg128": 33.85,
+        "tg128_std": 0.09
+      },
+      "deq0_pp512_delta_pct": 1.03,
+      "kld_16prompt_deq0": {
+        "n_prompts": 16,
+        "mean_kld": 0.0,
+        "max_kld": 0.0,
+        "top1_agree": "16/16",
+        "sha16_agree": "16/16"
+      }
+    }
+  }
+}

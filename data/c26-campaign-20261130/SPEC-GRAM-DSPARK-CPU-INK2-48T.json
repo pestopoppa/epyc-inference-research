@@ -1,0 +1,87 @@
+{
+  "task_id": "SPEC-GRAM-DSPARK",
+  "date": "2026-12-03",
+  "model": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+  "draft": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf",
+  "speedup_x": 1.463,
+  "arms": {
+    "plain": {
+      "mean_tg": 33.52,
+      "valid_json": "4/4",
+      "draft_acc_rate": null,
+      "rows": [
+        {
+          "idx": 0,
+          "valid_json": true,
+          "tg": 32.97,
+          "pred_n": 60,
+          "draft_n": 0,
+          "draft_acc": 0
+        },
+        {
+          "idx": 1,
+          "valid_json": true,
+          "tg": 34.02,
+          "pred_n": 50,
+          "draft_n": 0,
+          "draft_acc": 0
+        },
+        {
+          "idx": 2,
+          "valid_json": true,
+          "tg": 32.7,
+          "pred_n": 79,
+          "draft_n": 0,
+          "draft_acc": 0
+        },
+        {
+          "idx": 3,
+          "valid_json": true,
+          "tg": 34.37,
+          "pred_n": 43,
+          "draft_n": 0,
+          "draft_acc": 0
+        }
+      ]
+    },
+    "draft_dspark": {
+      "mean_tg": 49.05,
+      "valid_json": "4/4",
+      "draft_acc_rate": 0.6623,
+      "rows": [
+        {
+          "idx": 0,
+          "valid_json": true,
+          "tg": 45.58,
+          "pred_n": 62,
+          "draft_n": 63,
+          "draft_acc": 40
+        },
+        {
+          "idx": 1,
+          "valid_json": true,
+          "tg": 52.26,
+          "pred_n": 50,
+          "draft_n": 42,
+          "draft_acc": 35
+        },
+        {
+          "idx": 2,
+          "valid_json": true,
+          "tg": 42.18,
+          "pred_n": 79,
+          "draft_n": 90,
+          "draft_acc": 48
+        },
+        {
+          "idx": 3,
+          "valid_json": true,
+          "tg": 56.17,
+          "pred_n": 43,
+          "draft_n": 36,
+          "draft_acc": 30
+        }
+      ]
+    }
+  }
+}

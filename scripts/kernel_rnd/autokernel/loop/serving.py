@@ -1484,6 +1484,7 @@ def _measure_once(recipe: Recipe, build_dir: Path, port: int,
                 with cf.ThreadPoolExecutor(recipe.np) as ex:
                     round_release[0] = time.monotonic()
                     rows = list(ex.map(lambda i: one(i, "measurement"), range(recipe.np)))
+                    measured_wall_s = time.monotonic() - round_release[0]
                 if cpu_profile_capture is not None:
                     cpu_profile_capture.end_round("measurement")
                     cpu_profile_capture.retain_responses(tuple(row[4] for row in warmup_rows + rows))
@@ -1672,7 +1673,11 @@ def _measure_once(recipe: Recipe, build_dir: Path, port: int,
                 "requests": request_rows, "residency": record,
                 "observed_rate_not_admissible_tok_s": value})
     if target_sample_steps is not None:
-        target_sample_steps.append(_target_steps_aggregate([row[5] for row in rows], value))
+        block = _target_steps_aggregate([row[5] for row in rows], value)
+        block.update(verifier_steps_per_sec=verifier_steps_per_sec(
+            [row[5] for row in rows], measured_wall_s), wall_s=measured_wall_s,
+            tokens_per_sec=value)
+        target_sample_steps.append(block)
     return value
 
 
@@ -1799,6 +1804,42 @@ TARGET_STEPS_ESTIMATOR_TARGET_STEPS = "predicted_n_minus_draft_n_accepted"
 TARGET_STEPS_ESTIMATOR_NO_SPEC = "predicted_n_no_speculation"
 #: Timing keys a server exporting the counter directly would use; first match wins.
 _SERVER_VERIF_STEP_KEYS = ("draft_verif_steps", "n_draft_verif_steps")
+
+
+def verifier_steps_per_sec(slots, wall_s):
+    """Exact exported verifier counts over measured round wall time, or unavailable."""
+    if isinstance(wall_s, bool) or not isinstance(wall_s, (int, float)) or not math.isfinite(wall_s) or wall_s <= 0:
+        raise ValueError("wall_s must be finite and positive")
+    if not slots or any(slot.get("estimator") != TARGET_STEPS_ESTIMATOR_SERVER
+                        or type(slot.get("target_sample_steps_est")) is not int
+                        or slot["target_sample_steps_est"] < 0 for slot in slots):
+        return None
+    return sum(slot["target_sample_steps_est"] for slot in slots) / wall_s
+
+
+def serving_cell_manifest():
+    """Canonical long-context cell; the caller must supply a frozen prompt and proof."""
+    return [{"name": "longctx_32k", "ctx_tokens": 32768, "prompt_tokens": 32768}]
+
+
+def randomize_arm_order(arms, seed):
+    """Seeded ABBA or BAAB schedule for two distinct arms."""
+    arms = tuple(arms)
+    if len(arms) != 2 or arms[0] == arms[1]:
+        raise ValueError("two distinct arms are required")
+    first, second = arms if random.Random(seed).getrandbits(1) else arms[::-1]
+    return [first, second, second, first]
+
+
+def require_kernel_epoch(kernel_epoch, baseline_epoch):
+    if kernel_epoch is None and baseline_epoch is None:
+        return  # legacy unpinned caller and baseline
+    if not isinstance(kernel_epoch, str) or not kernel_epoch.strip():
+        raise ServingFloorMismatch("kernel_epoch is required for a baseline comparison")
+    if not isinstance(baseline_epoch, str) or not baseline_epoch.strip():
+        raise ServingFloorMismatch("baseline kernel_epoch is missing")
+    if kernel_epoch != baseline_epoch:
+        raise ServingFloorMismatch("kernel_epoch differs from the baseline")
 
 
 def _target_steps_slot(timings: object) -> dict:
@@ -2055,6 +2096,7 @@ def steps_floor_row(recipe: Recipe, calibration_row: Mapping, *, frozen_requests
         raise ServingFloorMismatch("calibration row does not state its n")
     row = {"schema": STEPS_FLOOR_SCHEMA, "metric": TARGET_STEPS_METRIC,
            "headline_metric": recipe.metric, "instrument": instrument,
+           "kernel_epoch": calibration_row.get("kernel_epoch"),
            "comparison_pairs": pairs if matched else None,
            "recipe": recipe.name, "recipe_hash": recipe.recipe_hash,
            "recipe_describe": recipe.describe(), "np": recipe.np,
@@ -2246,7 +2288,7 @@ def compare(recipe: Recipe, anchor_build: Path, candidate_build: Path, *, pairs:
             runtime_pair=None, instrument=LEGACY_INSTRUMENT, floor_record=None,
             floor_unit: str | None = None, runtime_evidence: str | None = None,
             longctx=None, steps_floor_record=None, arm_order=None,
-            arm_order_seed=None, futility=None) -> dict:
+            arm_order_seed=None, futility=None, kernel_epoch=None) -> dict:
     """Paired, alternating serving A/B: anchor vs candidate, `pairs` times, each pair a
     fresh server per side (drift control). Effect = median(candidate)/median(anchor) - 1.
     `decisive` is None when uncalibrated (no floor), so the keep gate fails closed.
@@ -2275,6 +2317,9 @@ def compare(recipe: Recipe, anchor_build: Path, candidate_build: Path, *, pairs:
     anchor-first and the row is unchanged. Matched serving keeps its own frozen order.
     """
     matched = _instrument(instrument, pairs)
+    if floor_pct is not None:
+        require_kernel_epoch(kernel_epoch, floor_record.get("kernel_epoch")
+                             if isinstance(floor_record, Mapping) else None)
     keep_grade = runtime_evidence == "keep_grade"
     if runtime_evidence not in (None, "keep_grade"):
         raise RecipeError("unknown runtime evidence mode")
@@ -2321,6 +2366,7 @@ def compare(recipe: Recipe, anchor_build: Path, candidate_build: Path, *, pairs:
     if steps_floor_record is not None:
         if not speculative:
             raise ServingFloorMismatch("a steps/s floor cannot gate a non-speculative comparison")
+        require_kernel_epoch(kernel_epoch, steps_floor_record.get("kernel_epoch"))
         steps_floor_record = _validate_steps_floor(steps_floor_record, recipe, frozen_requests,
                                                    instrument=instrument, pairs=pairs)
         steps_floor_source = "explicit_steps_floor_record"
@@ -2526,6 +2572,7 @@ def compare(recipe: Recipe, anchor_build: Path, candidate_build: Path, *, pairs:
                 # a reader (or a gate) can tell whether this row and the floor it was judged
                 # against were even produced under the same launch conditions (R23-59).
                 "recipe_hash": recipe.recipe_hash, "recipe_env": dict(recipe.env or {}),
+                "kernel_epoch": kernel_epoch,
                 "recipe_describe": recipe.describe(),
                 "metric": recipe.metric, "np": recipe.np, "pairs": pairs,
                 "anchor_tok_s": a_med, "candidate_tok_s": c_med,
@@ -2867,12 +2914,13 @@ def _with_calibration_stderr_log(fn):
 def calibrate_floor(recipe: Recipe, build_dir: Path, *, samples: int, port: int = 18311,
                     resolved_recipe=None, frozen_requests=None,
                     instrument=LEGACY_INSTRUMENT, pairs=None, longctx=None,
-                    should_stop=None, partial_store=None) -> dict:
+                    should_stop=None, partial_store=None, kernel_epoch=None) -> dict:
     """A/A the serving metric `samples` times on ONE build: the run-to-run spread IS the
     noise floor a keep must clear. floor = p95 of |pairwise effect| against the median,
     reported at a few sample counts so a keep at N pairs is judged against the N-pair bar."""
     if should_stop is None:
-        should_stop = lambda: False
+        def should_stop():
+            return False
     frozen_requests = _frozen_requests(recipe, frozen_requests)
     options = _resolved_launch_options(recipe, build_dir, port, resolved_recipe)
     if frozen_requests is not None:
@@ -2918,6 +2966,7 @@ def calibrate_floor(recipe: Recipe, build_dir: Path, *, samples: int, port: int 
                 f"Re-measure once the host is quiet; refusing rather than filing a "
                 f"floor built on a degraded block [AKX-AUTO-4].")
         row = {"schema": "epyc.autokernel.serving_floor.v2", "instrument": instrument,
+               "kernel_epoch": kernel_epoch,
                "recipe": recipe.name, "recipe_hash": recipe.recipe_hash,
                "recipe_env": dict(recipe.env or {}), "recipe_describe": recipe.describe(),
                "metric": recipe.metric, "np": recipe.np,
@@ -2962,6 +3011,7 @@ def calibrate_floor(recipe: Recipe, build_dir: Path, *, samples: int, port: int 
     # so the floor and the per-arm spread reported by `compare` can never drift apart.
     sp = _spread(runs)
     out = {"schema": "epyc.autokernel.serving_floor.v1", "recipe": recipe.name,
+            "kernel_epoch": kernel_epoch,
             "recipe_hash": recipe.recipe_hash, "recipe_env": dict(recipe.env or {}),
             "recipe_describe": recipe.describe(),
             "metric": recipe.metric, "np": recipe.np, "samples": samples,

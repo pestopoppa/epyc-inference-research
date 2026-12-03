@@ -1,0 +1,55 @@
+{
+  "task_id": "RES-VMAB-1b",
+  "date": "2026-12-03",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "env": {
+    "GGML_CPU_REPACK_NUMA_INTERLEAVE": "1",
+    "GGML_CPU_REPACK_MLOCK": "1"
+  },
+  "smaps": {
+    "vmas": [
+      {
+        "range": "78652ea00000-7869e8000000",
+        "size_mib": 19350.0,
+        "rss_mib": 19350.0,
+        "locked_mib": 19350.0,
+        "swap_mib": 0.0,
+        "vmflags": [
+          "rd",
+          "wr",
+          "mr",
+          "mw",
+          "me",
+          "lo",
+          "ac",
+          "sd"
+        ],
+        "has_lo_flag": true
+      },
+      {
+        "range": "7869ee1d7000-787b03fff000",
+        "size_mib": 69982.15625,
+        "rss_mib": 69982.15625,
+        "locked_mib": 69982.15625,
+        "swap_mib": 0.0,
+        "vmflags": [
+          "rd",
+          "wr",
+          "mr",
+          "mw",
+          "me",
+          "lo",
+          "ac",
+          "sd",
+          "nh"
+        ],
+        "has_lo_flag": true
+      }
+    ],
+    "total_rss_mib": 89332.15625,
+    "total_locked_mib": 89332.15625,
+    "total_swap_mib": 0.0,
+    "any_unlocked_weight_vma": false,
+    "swap_hazard_detected": false
+  }
+}

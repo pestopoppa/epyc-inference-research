@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -40,6 +41,49 @@ _SHA256_RE = re.compile(r"[0-9a-f]{64}")
 
 class ProfileReportError(ValueError):
     """The offline C4 manifest or its deterministic result is invalid."""
+
+
+def compute_node_occupancy(entry: Mapping[str, Any]) -> dict[str, float | None]:
+    """Compute thread occupancy and its wall-share-weighted loss, if available."""
+    vector = entry.get("per_thread_us")
+    active, team = entry.get("active_threads"), entry.get("team_threads")
+    if isinstance(vector, list) and all(
+            type(v) in (int, float) and math.isfinite(v) and v >= 0 for v in vector):
+        active, team = sum(v > 0 for v in vector), len(vector)
+    occupancy = None
+    if type(active) is int and type(team) is int and team > 0 and 0 <= active <= team:
+        occupancy = active / team
+    share = entry.get("wall_share_pct")
+    if share is None and type(entry.get("wall_fraction")) in (int, float):
+        share = entry["wall_fraction"] * 100
+    loss = None
+    if (occupancy is not None and type(share) in (int, float)
+            and math.isfinite(share) and 0 <= share <= 100):
+        loss = (1.0 - occupancy) * share
+    return {"occupancy": occupancy, "occupancy_loss_pct": loss}
+
+
+def format_occupancy_census_table(nodes: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Return report rows sorted by observed loss, with unknown losses last."""
+    rows = [{**row, **compute_node_occupancy(row)} for row in nodes]
+    return sorted(rows, key=lambda row: (row["occupancy_loss_pct"] is None,
+                                         -(row["occupancy_loss_pct"] or 0)))
+
+
+def cpu_occupancy_report(dump: Mapping[str, Any]) -> dict[str, Any]:
+    """Build a CPU census from raw producer nodes or ops and total wall time."""
+    total = dump.get("total_wall_us")
+    rows = []
+    for row in dump.get("nodes") or dump.get("ops") or []:
+        row = dict(row)
+        wall = row.get("wall_us")
+        if ("wall_share_pct" not in row and "wall_fraction" not in row
+                and type(total) in (int, float) and math.isfinite(total) and total > 0
+                and type(wall) in (int, float) and math.isfinite(wall)):
+            row["wall_share_pct"] = 100 * wall / total
+        rows.append(row)
+    return {"schema": "epyc.autokernel.cpu_occupancy_census.v1",
+            "nodes": format_occupancy_census_table(rows)}
 
 
 def _text(value: Any, label: str) -> str:

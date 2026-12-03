@@ -1,0 +1,233 @@
+{
+  "ref_experts": 256,
+  "results": {
+    "decode_1": {
+      "4": {
+        "arms": {
+          "deepinfer_windowed": {
+            "per_step_max_over_mean": 1.79432302771855,
+            "replication_copied_bytes": 0,
+            "observations": 18760
+          },
+          "eplb_global": {
+            "per_step_max_over_mean": 1.7245202558635395,
+            "replication_copied_bytes": 0,
+            "observations": 18760
+          },
+          "oracle_exact": {
+            "per_step_max_over_mean": 1.0,
+            "replication_copied_bytes": 0,
+            "observations": 18760
+          },
+          "moonep_rank_greedy": {
+            "per_step_max_over_mean": 1.0,
+            "replication_copied_bytes": 0,
+            "observations": 18760
+          },
+          "lplb_lp_floor": {
+            "per_step_max_over_mean": 1.0,
+            "replication_copied_bytes": 0,
+            "observations": 18760
+          },
+          "null_model": {
+            "per_step_max_over_mean": 1.7843283582089553,
+            "replication_copied_bytes": 0,
+            "observations": 18760
+          }
+        },
+        "best_max_over_mean": 1.0,
+        "decision_ratio": 1.65,
+        "decision": true
+      },
+      "12": {
+        "arms": {
+          "deepinfer_windowed": {
+            "per_step_max_over_mean": 3.5192430703624735,
+            "replication_copied_bytes": 0,
+            "observations": 18760
+          },
+          "eplb_global": {
+            "per_step_max_over_mean": 3.202372068230277,
+            "replication_copied_bytes": 0,
+            "observations": 18760
+          },
+          "oracle_exact": {
+            "per_step_max_over_mean": 1.5,
+            "replication_copied_bytes": 0,
+            "observations": 18760
+          },
+          "moonep_rank_greedy": {
+            "per_step_max_over_mean": 1.5,
+            "replication_copied_bytes": 0,
+            "observations": 18760
+          },
+          "lplb_lp_floor": {
+            "per_step_max_over_mean": 1.5,
+            "replication_copied_bytes": 0,
+            "observations": 18760
+          },
+          "null_model": {
+            "per_step_max_over_mean": 3.40386460554371,
+            "replication_copied_bytes": 0,
+            "observations": 18760
+          }
+        },
+        "best_max_over_mean": 1.5,
+        "decision_ratio": 1.0999999999999999,
+        "decision": false
+      }
+    },
+    "decode_3": {
+      "4": {
+        "arms": {
+          "deepinfer_windowed": {
+            "per_step_max_over_mean": 1.5403209109730849,
+            "replication_copied_bytes": 0,
+            "observations": 6440
+          },
+          "eplb_global": {
+            "per_step_max_over_mean": 1.4584368530020702,
+            "replication_copied_bytes": 0,
+            "observations": 6440
+          },
+          "oracle_exact": {
+            "per_step_max_over_mean": 1.0001035196687371,
+            "replication_copied_bytes": 0,
+            "observations": 6440
+          },
+          "moonep_rank_greedy": {
+            "per_step_max_over_mean": 1.0001035196687371,
+            "replication_copied_bytes": 0,
+            "observations": 6440
+          },
+          "lplb_lp_floor": {
+            "per_step_max_over_mean": 1.0,
+            "replication_copied_bytes": 0,
+            "observations": 6440
+          },
+          "null_model": {
+            "per_step_max_over_mean": 1.539544513457557,
+            "replication_copied_bytes": 0,
+            "observations": 6440
+          }
+        },
+        "best_max_over_mean": 1.0001035196687371,
+        "decision_ratio": 1.6498292102266845,
+        "decision": true
+      },
+      "12": {
+        "arms": {
+          "deepinfer_windowed": {
+            "per_step_max_over_mean": 2.6937888198757762,
+            "replication_copied_bytes": 0,
+            "observations": 6440
+          },
+          "eplb_global": {
+            "per_step_max_over_mean": 2.3781832298136645,
+            "replication_copied_bytes": 0,
+            "observations": 6440
+          },
+          "oracle_exact": {
+            "per_step_max_over_mean": 1.179580745341615,
+            "replication_copied_bytes": 0,
+            "observations": 6440
+          },
+          "moonep_rank_greedy": {
+            "per_step_max_over_mean": 1.179580745341615,
+            "replication_copied_bytes": 0,
+            "observations": 6440
+          },
+          "lplb_lp_floor": {
+            "per_step_max_over_mean": 1.179580745341615,
+            "replication_copied_bytes": 0,
+            "observations": 6440
+          },
+          "null_model": {
+            "per_step_max_over_mean": 2.617158385093168,
+            "replication_copied_bytes": 0,
+            "observations": 6440
+          }
+        },
+        "best_max_over_mean": 1.179580745341615,
+        "decision_ratio": 1.3988020799052194,
+        "decision": true
+      }
+    },
+    "prefill_512": {
+      "4": {
+        "arms": {
+          "deepinfer_windowed": {
+            "per_step_max_over_mean": 1.16416015625,
+            "replication_copied_bytes": 0,
+            "observations": 320
+          },
+          "eplb_global": {
+            "per_step_max_over_mean": 1.1167938232421875,
+            "replication_copied_bytes": 0,
+            "observations": 320
+          },
+          "oracle_exact": {
+            "per_step_max_over_mean": 1.0,
+            "replication_copied_bytes": 0,
+            "observations": 320
+          },
+          "moonep_rank_greedy": {
+            "per_step_max_over_mean": 1.0,
+            "replication_copied_bytes": 0,
+            "observations": 320
+          },
+          "lplb_lp_floor": {
+            "per_step_max_over_mean": 1.0,
+            "replication_copied_bytes": 0,
+            "observations": 320
+          },
+          "null_model": {
+            "per_step_max_over_mean": 1.2673797607421875,
+            "replication_copied_bytes": 0,
+            "observations": 320
+          }
+        },
+        "best_max_over_mean": 1.0,
+        "decision_ratio": 1.65,
+        "decision": true
+      },
+      "12": {
+        "arms": {
+          "deepinfer_windowed": {
+            "per_step_max_over_mean": 1.5202239990234374,
+            "replication_copied_bytes": 0,
+            "observations": 320
+          },
+          "eplb_global": {
+            "per_step_max_over_mean": 1.3673858642578125,
+            "replication_copied_bytes": 0,
+            "observations": 320
+          },
+          "oracle_exact": {
+            "per_step_max_over_mean": 1.0079132080078126,
+            "replication_copied_bytes": 0,
+            "observations": 320
+          },
+          "moonep_rank_greedy": {
+            "per_step_max_over_mean": 1.0079132080078126,
+            "replication_copied_bytes": 0,
+            "observations": 320
+          },
+          "lplb_lp_floor": {
+            "per_step_max_over_mean": 1.0060211181640626,
+            "replication_copied_bytes": 0,
+            "observations": 320
+          },
+          "null_model": {
+            "per_step_max_over_mean": 1.7892242431640626,
+            "replication_copied_bytes": 0,
+            "observations": 320
+          }
+        },
+        "best_max_over_mean": 1.0079132080078126,
+        "decision_ratio": 1.6370457167252543,
+        "decision": true
+      }
+    }
+  }
+}

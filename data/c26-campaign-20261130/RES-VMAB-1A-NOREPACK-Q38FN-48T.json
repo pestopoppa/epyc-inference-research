@@ -1,0 +1,156 @@
+{
+  "task_id": "RES-VMAB-1a",
+  "date": "2026-12-03",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "tg_delta_pct": -9.45,
+  "pp_delta_pct": -1.46,
+  "verdict": "REJECT_NO_REPACK_PERF_COST",
+  "arms": {
+    "default_repack": {
+      "mean_tg": 41.001,
+      "mean_pp": 85.308,
+      "tgs": [
+        42.419,
+        46.014,
+        34.571
+      ],
+      "pps": [
+        78.328,
+        85.172,
+        92.424
+      ],
+      "smaps_start": [
+        {
+          "range": "7b58bc2f1000-7b59619fa000",
+          "perms": "rw-p",
+          "path": "[anon]",
+          "vmflags": "rd wr mr mw me ac sd nh",
+          "size_mib": 2647.0,
+          "rss_mib": 2647.0,
+          "locked_mib": 0.0,
+          "swap_mib": 0.0,
+          "has_lo_flag": false
+        },
+        {
+          "range": "7b5b94bd6000-7b604e1d5000",
+          "perms": "rw-p",
+          "path": "[anon]",
+          "vmflags": "rd wr mr mw me ac sd nh",
+          "size_mib": 19350.0,
+          "rss_mib": 19350.0,
+          "locked_mib": 0.0,
+          "swap_mib": 0.0,
+          "has_lo_flag": false
+        },
+        {
+          "range": "7b604e1d7000-7b7163fff000",
+          "perms": "rw-p",
+          "path": "[anon]",
+          "vmflags": "rd wr mr mw me ac sd nh",
+          "size_mib": 69982.2,
+          "rss_mib": 69982.2,
+          "locked_mib": 0.0,
+          "swap_mib": 0.0,
+          "has_lo_flag": false
+        }
+      ],
+      "smaps_end": [
+        {
+          "range": "7b58bc2f1000-7b59619fa000",
+          "perms": "rw-p",
+          "path": "[anon]",
+          "vmflags": "rd wr mr mw me ac sd nh",
+          "size_mib": 2647.0,
+          "rss_mib": 2647.0,
+          "locked_mib": 0.0,
+          "swap_mib": 0.0,
+          "has_lo_flag": false
+        },
+        {
+          "range": "7b5b94bd6000-7b604e1d5000",
+          "perms": "rw-p",
+          "path": "[anon]",
+          "vmflags": "rd wr mr mw me ac sd nh",
+          "size_mib": 19350.0,
+          "rss_mib": 19350.0,
+          "locked_mib": 0.0,
+          "swap_mib": 0.0,
+          "has_lo_flag": false
+        },
+        {
+          "range": "7b604e1d7000-7b7163fff000",
+          "perms": "rw-p",
+          "path": "[anon]",
+          "vmflags": "rd wr mr mw me ac sd nh",
+          "size_mib": 69982.2,
+          "rss_mib": 69982.2,
+          "locked_mib": 0.0,
+          "swap_mib": 0.0,
+          "has_lo_flag": false
+        }
+      ]
+    },
+    "no_repack": {
+      "mean_tg": 37.125,
+      "mean_pp": 84.063,
+      "tgs": [
+        44.687,
+        33.692,
+        32.996
+      ],
+      "pps": [
+        85.446,
+        80.48,
+        86.263
+      ],
+      "smaps_start": [
+        {
+          "range": "732e968f6000-732f3bfff000",
+          "perms": "rw-p",
+          "path": "[anon]",
+          "vmflags": "rd wr mr mw me ac sd nh",
+          "size_mib": 2647.0,
+          "rss_mib": 2647.0,
+          "locked_mib": 0.0,
+          "swap_mib": 0.0,
+          "has_lo_flag": false
+        },
+        {
+          "range": "73314cbd7000-73471bfff000",
+          "perms": "rw-p",
+          "path": "[anon]",
+          "vmflags": "rd wr mr mw me ac sd nh",
+          "size_mib": 89332.2,
+          "rss_mib": 89332.2,
+          "locked_mib": 0.0,
+          "swap_mib": 0.0,
+          "has_lo_flag": false
+        }
+      ],
+      "smaps_end": [
+        {
+          "range": "732e968f6000-732f3bfff000",
+          "perms": "rw-p",
+          "path": "[anon]",
+          "vmflags": "rd wr mr mw me ac sd nh",
+          "size_mib": 2647.0,
+          "rss_mib": 2647.0,
+          "locked_mib": 0.0,
+          "swap_mib": 0.0,
+          "has_lo_flag": false
+        },
+        {
+          "range": "73314cbd7000-73471bfff000",
+          "perms": "rw-p",
+          "path": "[anon]",
+          "vmflags": "rd wr mr mw me ac sd nh",
+          "size_mib": 89332.2,
+          "rss_mib": 89332.2,
+          "locked_mib": 0.0,
+          "swap_mib": 0.0,
+          "has_lo_flag": false
+        }
+      ]
+    }
+  }
+}

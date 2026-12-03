@@ -164,6 +164,25 @@ def refuse_instrumented_measurement(resolved) -> None:
             f"profiled sibling and the measured arm must never be the same launch")
 
 
+OCCUPANCY_KEYS = ("active_threads", "team_threads", "occ_pct", "occ_loss_pct")
+
+
+def _occupancy_fields(row: Mapping[str, Any]) -> dict[str, Any]:
+    """METH-1 occupancy columns, kept only when present and numeric (old dumps: none)."""
+    return {k: row[k] for k in OCCUPANCY_KEYS
+            if type(row.get(k)) in (int, float) and row[k] == row[k]}
+
+
+def _occupancy_census(rows: list[dict[str, Any]], total_wall: float) -> dict[str, Any] | None:
+    if not any(set(OCCUPANCY_KEYS) & row.keys() for row in rows):
+        return None
+    try:
+        from scripts.kernel_rnd.autokernel import profile_report
+    except ImportError:
+        return None
+    return profile_report.cpu_occupancy_report({"total_wall_us": total_wall, "ops": rows})
+
+
 def parse_node_dump(raw: bytes | str) -> dict[str, Any]:
     """`ggml_cpu_prof_write_json`'s object: per-op and per-weight-path wall shares."""
     body = _object(_load(raw, "node dump"), "node dump")
@@ -178,7 +197,8 @@ def parse_node_dump(raw: bytes | str) -> dict[str, Any]:
         ops.append({"op": _text(row, "op", "node dump.ops"),
                     "count": _number(row, "count", "node dump.ops"),
                     "compute_us": _number(row, "compute_us", "node dump.ops"),
-                    "wall_us": wall, "wall_fraction": wall / total_wall})
+                    "wall_us": wall, "wall_fraction": wall / total_wall,
+                    **_occupancy_fields(row)})
     if not ops:
         raise NodeProfileRefused("node dump carries no op rows")
     paths = []
@@ -209,10 +229,11 @@ def parse_node_dump(raw: bytes | str) -> dict[str, Any]:
                           "src0_ne": list(row.get("src0_ne") or []),
                           "dst_ne": list(row.get("dst_ne") or []),
                           "wall_us": _number(row, "wall_us", "node dump.nodes"),
-                          "evals": _number(row, "evals", "node dump.nodes")})
+                          "evals": _number(row, "evals", "node dump.nodes"),
+                          **_occupancy_fields(row)})
         except NodeProfileRefused:
             continue
-    return {"schema": NODE_DUMP_SCHEMA,
+    out = {"schema": NODE_DUMP_SCHEMA,
             "graph_evals_accumulated": _number(body, "graph_evals_accumulated", "node dump"),
             "n_nodes": _number(body, "n_nodes", "node dump"),
             "n_threads": _number(body, "n_threads", "node dump"),
@@ -223,6 +244,10 @@ def parse_node_dump(raw: bytes | str) -> dict[str, Any]:
             # The shares are per-op fractions of the SAME denominator, so their sum is
             # a coverage reading of the instrument, not a normalisation to apply.
             "op_wall_fraction_sum": sum(row["wall_fraction"] for row in ops)}
+    census = _occupancy_census(nodes or ops, total_wall)
+    if census is not None:
+        out["occupancy"] = census
+    return out
 
 
 def parse_host_dump(raw: bytes | str) -> dict[str, Any]:

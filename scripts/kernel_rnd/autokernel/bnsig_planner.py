@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 from pathlib import Path
 from typing import Any, Mapping
@@ -84,6 +85,15 @@ def planner_view(census: Mapping[str, Any] | None, *, mode: str = DEFAULT_MODE, 
         raise ValueError(f"signature-prune mode {mode!r} not in {MODES}")
     if mode == "off":
         return {"status": "off"}
+    nodes = (census or {}).get("nodes")
+    if isinstance(nodes, list):
+        rows = [dict(row) for row in nodes if isinstance(row, Mapping)
+                and type(row.get("occupancy_loss_pct")) in (int, float)
+                and math.isfinite(row["occupancy_loss_pct"])
+                and 0 <= row["occupancy_loss_pct"] <= 100]
+        if rows:
+            rows.sort(key=lambda row: -row["occupancy_loss_pct"])
+            return {"status": "observed", "mode": mode, "cpu_occupancy": rows[:limit]}
     hs = hotspots(census or {})
     if not hs:  # nothing signed: no block at all, so today's prompt stays byte-identical
         return {"status": "off"}
@@ -93,6 +103,16 @@ def planner_view(census: Mapping[str, Any] | None, *, mode: str = DEFAULT_MODE, 
 def render(view: Mapping[str, Any]) -> list[str]:
     if view.get("status") != "observed":
         return []
+    if "cpu_occupancy" in view:
+        lines = ["", "## CPU occupancy census", "| node | occupancy | wall-share loss |",
+                 "|---|---|---|"]
+        for row in view["cpu_occupancy"]:
+            occupancy = row.get("occupancy")
+            occ = (f"{occupancy:.2%}" if type(occupancy) in (int, float)
+                   and math.isfinite(occupancy) else "unknown")
+            lines.append(f"| {row.get('op', row.get('idx', '-'))} | {occ} | "
+                         f"{row['occupancy_loss_pct']:.2f}% |")
+        return lines
     lines = ["", "## Bottleneck signatures (AK-BNSIG, counters vs stream refs S16/S64)",
              "| kernel | primary | classes | marginal | ruled out | band positions (0=S16, 1=S64) | lever |",
              "|---|---|---|---|---|---|---|"]
@@ -149,7 +169,7 @@ def demoted(row: Mapping[str, Any] | None) -> bool:
 def context_entry(args: Any, cpu: bool) -> dict[str, Any]:
     """run.py hook: {CONTEXT_KEY: view} for a GPU target when not off, else {}."""
     mode = getattr(args, "signature_prune", DEFAULT_MODE) or DEFAULT_MODE
-    if cpu or mode == "off":
+    if mode == "off" or (cpu and getattr(args, "signature_census", None) is None):
         return {}
     path = getattr(args, "signature_census", None)
     if path is None:
@@ -159,6 +179,8 @@ def context_entry(args: Any, cpu: bool) -> dict[str, Any]:
         census = json.loads(Path(path).read_text())
     except (OSError, ValueError) as exc:
         LOG.warning("AK-BNSIG census unreadable, no signature block: %s", exc)
+        return {}
+    if cpu and "nodes" not in census:
         return {}
     view = planner_view(census, mode=mode)
     return {CONTEXT_KEY: view} if view.get("status") == "observed" else {}

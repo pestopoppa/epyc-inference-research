@@ -1,0 +1,75 @@
+{
+  "utc": "2026-12-03T14:01:56.481218+00:00",
+  "results": {
+    "local_hot": {
+      "median_us": 3.47,
+      "p95_us": 3.49,
+      "iterations": 2000,
+      "input_numa_maps": "772935042000 bind:1 anon=9 dirty=9 active=0 N1=9 kernelpagesize_kB=4"
+    },
+    "same_ccd_handoff": {
+      "median_us": 3.49,
+      "p95_us": 3.5,
+      "iterations": 2000,
+      "input_numa_maps": "7c928b7f8000 bind:1 anon=9 dirty=9 active=0 N1=9 kernelpagesize_kB=4"
+    },
+    "local_cold": {
+      "median_us": 3.9301,
+      "p95_us": 4.04,
+      "iterations": 2000,
+      "input_numa_maps": "7cb5a5ce2000 bind:1 anon=9 dirty=9 active=0 N1=9 kernelpagesize_kB=4"
+    },
+    "remote_cold": {
+      "median_us": 4.09,
+      "p95_us": 4.41,
+      "iterations": 2000,
+      "input_numa_maps": "775705356000 bind:3 anon=9 dirty=9 active=0 N3=9 kernelpagesize_kB=4"
+    }
+  },
+  "task": "DS41-W-27 observation-only attribution",
+  "c57_evidence": {
+    "report": "/mnt/raid0/llm/archive/scratch-evidence-20261125/ds41-c57-cpu0-20260927/DS41-C57-findings-and-decision-packages.md",
+    "table": "/mnt/raid0/llm/archive/scratch-evidence-20261125/ds41-c57-cpu0-20260927/probe_table.tsv",
+    "clean_layer_hc_norm_t0_compute_us_range": [
+      32.0,
+      33.3
+    ],
+    "sleeping_arms_hc_norm_dead_us_range": [
+      10.3,
+      16.3
+    ],
+    "spinning_arms_hc_norm_dead_us_range": [
+      0.9,
+      1.3
+    ],
+    "isolated_microbench_us_approx": [
+      10,
+      12
+    ],
+    "example_A1_t0_wall_dead_us": [
+      32.56,
+      42.93,
+      10.27
+    ],
+    "example_B1_t0_wall_dead_us": [
+      32.29,
+      33.59,
+      0.94
+    ],
+    "note": "C57 identifies sleeping libgomp barriers as separate from the unexplained on-CPU gap."
+  },
+  "method": "2000 iterations per regime; scalar double accumulation F32 RMS norm and F32 output; timed on core 24 with CLOCK_MONOTONIC_RAW; setup, dirty writes and clflush excluded; gcc-15 -O3 -march=native; input placement confirmed in numa_maps; node 1 CPUs 24-31 only. Single-host observational microbenchmark, no serving workload replay.",
+  "limitations": [
+    "CPUs 24 and 31 share L3 (24-31,120-127), so handoff is same CCD and cannot measure cross-CCD coherency.",
+    "The standalone arithmetic and runtime differ from C57; absolute timings and median differences do not explain the serving gap.",
+    "Cold versus hot includes DRAM and cache state together; isolated L2/L3 cold-miss costs are not measured.",
+    "Memory node 3 is remote NUMA, but topology alone does not establish a cross-socket xGMI hop.",
+    "No controlled serving frequency, contention or actual producer layout; median deltas are not causal attribution of C57."
+  ],
+  "verdict": "The ~20 us C57 on-CPU gap remains unattributed; cross-CCD and isolated L2/L3 effects were not measured. Remote-minus-local cold and same-CCD handoff-minus-hot are only probe contrasts, not serving attributions.",
+  "median_contrasts_us": {
+    "same_ccd_handoff_minus_hot": 0.02,
+    "local_cold_minus_hot": 0.4601,
+    "remote_cold_minus_local_cold": 0.1599
+  }
+}
