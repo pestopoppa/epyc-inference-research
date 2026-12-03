@@ -1,0 +1,722 @@
+{
+  "schema": "cpu-showcase-matrix.v1",
+  "receipt_id": "CPU-SHOWCASE-MATRIX-cpu-qwen3-vl-30b-48T-MI",
+  "card_id": "cpu-qwen3-vl-30b",
+  "tier": "48t",
+  "serving_mode": "multi-instance",
+  "binary": "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+  "commit": "32a68f07a",
+  "build": "b10944",
+  "model_path": "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+  "server_cmd": {
+    "1": [
+      [
+        "taskset",
+        "-c",
+        "48-95",
+        "numactl",
+        "--cpunodebind=2,3",
+        "--interleave=2,3",
+        "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+        "-t",
+        "48",
+        "-tb",
+        "48",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "0",
+        "-fa",
+        "on",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0",
+        "-b",
+        "2048",
+        "-ub",
+        "2048",
+        "-np",
+        "1",
+        "-c",
+        "135168",
+        "--no-kv-unified",
+        "--no-cache-idle-slots",
+        "--cache-ram",
+        "0"
+      ]
+    ],
+    "2": [
+      [
+        "taskset",
+        "-c",
+        "48-71",
+        "numactl",
+        "--cpunodebind=2",
+        "--membind=2",
+        "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+        "-t",
+        "24",
+        "-tb",
+        "24",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "0",
+        "-fa",
+        "on",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0",
+        "-b",
+        "2048",
+        "-ub",
+        "2048",
+        "-np",
+        "1",
+        "-c",
+        "135168",
+        "--no-kv-unified",
+        "--no-cache-idle-slots",
+        "--cache-ram",
+        "0"
+      ],
+      [
+        "taskset",
+        "-c",
+        "72-95",
+        "numactl",
+        "--cpunodebind=3",
+        "--membind=3",
+        "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+        "-t",
+        "24",
+        "-tb",
+        "24",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "1",
+        "-fa",
+        "on",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0",
+        "-b",
+        "2048",
+        "-ub",
+        "2048",
+        "-np",
+        "1",
+        "-c",
+        "135168",
+        "--no-kv-unified",
+        "--no-cache-idle-slots",
+        "--cache-ram",
+        "0"
+      ]
+    ],
+    "4": [
+      [
+        "taskset",
+        "-c",
+        "48-59",
+        "numactl",
+        "--cpunodebind=2",
+        "--membind=2",
+        "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+        "-t",
+        "12",
+        "-tb",
+        "12",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "0",
+        "-fa",
+        "on",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0",
+        "-b",
+        "2048",
+        "-ub",
+        "2048",
+        "-np",
+        "1",
+        "-c",
+        "135168",
+        "--no-kv-unified",
+        "--no-cache-idle-slots",
+        "--cache-ram",
+        "0"
+      ],
+      [
+        "taskset",
+        "-c",
+        "60-71",
+        "numactl",
+        "--cpunodebind=2",
+        "--membind=2",
+        "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+        "-t",
+        "12",
+        "-tb",
+        "12",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "1",
+        "-fa",
+        "on",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0",
+        "-b",
+        "2048",
+        "-ub",
+        "2048",
+        "-np",
+        "1",
+        "-c",
+        "135168",
+        "--no-kv-unified",
+        "--no-cache-idle-slots",
+        "--cache-ram",
+        "0"
+      ],
+      [
+        "taskset",
+        "-c",
+        "72-83",
+        "numactl",
+        "--cpunodebind=3",
+        "--membind=3",
+        "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+        "-t",
+        "12",
+        "-tb",
+        "12",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "2",
+        "-fa",
+        "on",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0",
+        "-b",
+        "2048",
+        "-ub",
+        "2048",
+        "-np",
+        "1",
+        "-c",
+        "135168",
+        "--no-kv-unified",
+        "--no-cache-idle-slots",
+        "--cache-ram",
+        "0"
+      ],
+      [
+        "taskset",
+        "-c",
+        "84-95",
+        "numactl",
+        "--cpunodebind=3",
+        "--membind=3",
+        "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+        "-t",
+        "12",
+        "-tb",
+        "12",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "3",
+        "-fa",
+        "on",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0",
+        "-b",
+        "2048",
+        "-ub",
+        "2048",
+        "-np",
+        "1",
+        "-c",
+        "135168",
+        "--no-kv-unified",
+        "--no-cache-idle-slots",
+        "--cache-ram",
+        "0"
+      ]
+    ]
+  },
+  "env": {
+    "LD_LIBRARY_PATH": "/usr/lib/llvm-20/lib",
+    "HIP_VISIBLE_DEVICES": "-1",
+    "GGML_IQK": "1",
+    "GGML_NOHUGEPAGE_PROCESS": "1",
+    "OMP_PROC_BIND": "close",
+    "OMP_PLACES": "cores",
+    "OMP_WAIT_POLICY": "active"
+  },
+  "placement": {
+    "1": [
+      {
+        "name": "48t",
+        "threads": 48,
+        "cpunodebind": "2,3",
+        "interleave": "2,3",
+        "taskset": "48-95"
+      }
+    ],
+    "2": [
+      {
+        "name": "24t-n2",
+        "threads": 24,
+        "cpunodebind": "2",
+        "interleave": "2",
+        "taskset": "48-71"
+      },
+      {
+        "name": "24t-n3",
+        "threads": 24,
+        "cpunodebind": "3",
+        "interleave": "3",
+        "taskset": "72-95"
+      }
+    ],
+    "4": [
+      {
+        "name": "12t-n2a",
+        "threads": 12,
+        "cpunodebind": "2",
+        "interleave": "2",
+        "taskset": "48-59"
+      },
+      {
+        "name": "12t-n2b",
+        "threads": 12,
+        "cpunodebind": "2",
+        "interleave": "2",
+        "taskset": "60-71"
+      },
+      {
+        "name": "12t-n3a",
+        "threads": 12,
+        "cpunodebind": "3",
+        "interleave": "3",
+        "taskset": "72-83"
+      },
+      {
+        "name": "12t-n3b",
+        "threads": 12,
+        "cpunodebind": "3",
+        "interleave": "3",
+        "taskset": "84-95"
+      }
+    ]
+  },
+  "grid": {
+    "np": [
+      1,
+      2,
+      4
+    ],
+    "depths": [
+      [
+        "Short",
+        1024
+      ],
+      [
+        "d32k",
+        32768
+      ],
+      [
+        "d64k",
+        65536
+      ],
+      [
+        "d128k",
+        131072
+      ]
+    ]
+  },
+  "gates": {
+    "min_overlap_s": 2.0,
+    "min_overlap_toks": 100,
+    "cache_hit_min_ratio": 0.85
+  },
+  "caveats": [],
+  "created_at": "2026-12-03T16:25:04.739069+00:00",
+  "cells": {
+    "np1@Short": {
+      "np": 1,
+      "depth_label": "Short",
+      "depth": 1024,
+      "value": 47.22659368846092,
+      "decode_tps": 47.22659368846092,
+      "pp_tps": 1093.9834180879916,
+      "prompt_n": 1004,
+      "cache_n": 0,
+      "cache_hit_ratio": 0.0,
+      "predicted_n": 96,
+      "n_predict": 96,
+      "serving_mode": "multi-instance",
+      "instances": 1,
+      "measured_at": "2026-12-03T16:25:19.857980+00:00"
+    },
+    "np1@d32k": {
+      "np": 1,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "value": 26.909562845742336,
+      "decode_tps": 26.909562845742336,
+      "pp_tps": 466.97326031332676,
+      "prompt_n": 31772,
+      "cache_n": 983,
+      "cache_hit_ratio": 0.030010685391543276,
+      "predicted_n": 96,
+      "n_predict": 96,
+      "serving_mode": "multi-instance",
+      "instances": 1,
+      "measured_at": "2026-12-03T16:26:31.480020+00:00"
+    },
+    "np1@d64k": {
+      "np": 1,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "value": 18.423440911515094,
+      "decode_tps": 18.423440911515094,
+      "pp_tps": 196.83724333126054,
+      "prompt_n": 32821,
+      "cache_n": 32734,
+      "cache_hit_ratio": 0.49933643505453434,
+      "predicted_n": 96,
+      "n_predict": 96,
+      "serving_mode": "multi-instance",
+      "instances": 1,
+      "measured_at": "2026-12-03T16:29:23.464345+00:00"
+    },
+    "np1@d128k": {
+      "np": 1,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "value": 11.222218871142974,
+      "decode_tps": 11.222218871142974,
+      "pp_tps": 101.64000440910388,
+      "prompt_n": 65546,
+      "cache_n": 65534,
+      "cache_hit_ratio": 0.4999542264266097,
+      "predicted_n": 96,
+      "n_predict": 96,
+      "serving_mode": "multi-instance",
+      "instances": 1,
+      "measured_at": "2026-12-03T16:40:16.975641+00:00"
+    },
+    "np2@Short": {
+      "np": 2,
+      "depth_label": "Short",
+      "depth": 1024,
+      "value": 59.65956658089696,
+      "overlap_s": 3.855207357031759,
+      "overlap_toks": 230,
+      "steady_sum_tps": 59.65956658089696,
+      "n_predict": 128,
+      "per_slot_decode_tps": [
+        33.00295144363418,
+        28.760638908605653
+      ],
+      "cache_n": [
+        983,
+        982
+      ],
+      "prompt_n": [
+        21,
+        21
+      ],
+      "avg_cache_n": 982.5,
+      "cache_hit_ratio": 0.9790732436472347,
+      "attempts": 1,
+      "gate_pass": true,
+      "serving_mode": "multi-instance",
+      "instances": 2,
+      "measured_at": "2026-12-03T16:40:28.783411+00:00"
+    },
+    "np2@d32k": {
+      "np": 2,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "value": 30.963601697750427,
+      "overlap_s": 8.07399612100562,
+      "overlap_toks": 250,
+      "steady_sum_tps": 30.963601697750427,
+      "n_predict": 128,
+      "per_slot_decode_tps": [
+        15.84881419915075,
+        15.46069986723124
+      ],
+      "cache_n": [
+        32734,
+        32750
+      ],
+      "prompt_n": [
+        21,
+        21
+      ],
+      "avg_cache_n": 32742.0,
+      "cache_hit_ratio": 0.9993590330555809,
+      "attempts": 1,
+      "gate_pass": true,
+      "serving_mode": "multi-instance",
+      "instances": 2,
+      "measured_at": "2026-12-03T16:42:47.625258+00:00"
+    },
+    "np2@d64k": {
+      "np": 2,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "value": 20.721052758347245,
+      "overlap_s": 12.016763960011303,
+      "overlap_toks": 249,
+      "steady_sum_tps": 20.721052758347245,
+      "n_predict": 128,
+      "per_slot_decode_tps": [
+        10.651704572310761,
+        10.335310580523897
+      ],
+      "cache_n": [
+        65534,
+        65504
+      ],
+      "prompt_n": [
+        21,
+        21
+      ],
+      "avg_cache_n": 65519.0,
+      "cache_hit_ratio": 0.999679584986268,
+      "attempts": 1,
+      "gate_pass": true,
+      "serving_mode": "multi-instance",
+      "instances": 2,
+      "measured_at": "2026-12-03T16:48:27.573578+00:00"
+    },
+    "np2@d128k": {
+      "np": 2,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "value": 12.405315172418332,
+      "overlap_s": 20.394483854994178,
+      "overlap_toks": 253,
+      "steady_sum_tps": 12.405315172418332,
+      "n_predict": 128,
+      "per_slot_decode_tps": [
+        6.27508717346199,
+        6.273993737181814
+      ],
+      "cache_n": [
+        131059,
+        131058
+      ],
+      "prompt_n": [
+        21,
+        21
+      ],
+      "avg_cache_n": 131058.5,
+      "cache_hit_ratio": 0.9998397918820258,
+      "attempts": 1,
+      "gate_pass": true,
+      "serving_mode": "multi-instance",
+      "instances": 2,
+      "measured_at": "2026-12-03T17:09:56.681287+00:00"
+    },
+    "np4@Short": {
+      "np": 4,
+      "depth_label": "Short",
+      "depth": 1024,
+      "value": 59.398091583783376,
+      "overlap_s": 8.400943308020942,
+      "overlap_toks": 499,
+      "steady_sum_tps": 59.398091583783376,
+      "n_predict": 128,
+      "per_slot_decode_tps": [
+        15.21700519351632,
+        15.236658638852147,
+        14.867104348024046,
+        14.848669437412918
+      ],
+      "cache_n": [
+        983,
+        982,
+        988,
+        994
+      ],
+      "prompt_n": [
+        21,
+        21,
+        21,
+        21
+      ],
+      "avg_cache_n": 986.75,
+      "cache_hit_ratio": 0.9791614983874969,
+      "attempts": 1,
+      "gate_pass": true,
+      "serving_mode": "multi-instance",
+      "instances": 4,
+      "measured_at": "2026-12-03T17:10:15.464890+00:00"
+    },
+    "np4@d32k": {
+      "np": 4,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "value": 28.849081895853004,
+      "overlap_s": 17.47022667201236,
+      "overlap_toks": 504,
+      "steady_sum_tps": 28.849081895853004,
+      "n_predict": 128,
+      "per_slot_decode_tps": [
+        7.255152901497185,
+        7.297004739176547,
+        7.305537854529048,
+        7.291828133661716
+      ],
+      "cache_n": [
+        32734,
+        32750,
+        32744,
+        32740
+      ],
+      "prompt_n": [
+        21,
+        21,
+        21,
+        21
+      ],
+      "avg_cache_n": 32742.0,
+      "cache_hit_ratio": 0.9993590330555809,
+      "attempts": 1,
+      "gate_pass": true,
+      "serving_mode": "multi-instance",
+      "instances": 4,
+      "measured_at": "2026-12-03T17:17:43.504765+00:00"
+    },
+    "np4@d64k": {
+      "np": 4,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "value": 16.29480634418964,
+      "overlap_s": 30.991469878994394,
+      "overlap_toks": 505,
+      "steady_sum_tps": 16.29480634418964,
+      "n_predict": 128,
+      "per_slot_decode_tps": [
+        4.121906810835939,
+        4.118650866406475,
+        4.1239348085808,
+        4.1237968983634845
+      ],
+      "cache_n": [
+        65534,
+        65504,
+        65507,
+        65506
+      ],
+      "prompt_n": [
+        21,
+        21,
+        21,
+        21
+      ],
+      "avg_cache_n": 65512.75,
+      "cache_hit_ratio": 0.9996795544280619,
+      "attempts": 1,
+      "gate_pass": true,
+      "serving_mode": "multi-instance",
+      "instances": 4,
+      "measured_at": "2026-12-03T17:36:22.721509+00:00"
+    }
+  },
+  "calibration": {
+    "0": {
+      "segments": [
+        23,
+        757,
+        1518,
+        3026
+      ],
+      "tokens": [
+        984,
+        32735,
+        65535,
+        131060
+      ]
+    },
+    "1": {
+      "segments": [
+        22,
+        758,
+        1514,
+        3028
+      ],
+      "tokens": [
+        983,
+        32751,
+        65505,
+        131059
+      ]
+    },
+    "2": {
+      "segments": [
+        23,
+        758,
+        1513,
+        3033
+      ],
+      "tokens": [
+        989,
+        32745,
+        65508,
+        131062
+      ]
+    },
+    "3": {
+      "segments": [
+        23,
+        759,
+        1514,
+        3022
+      ],
+      "tokens": [
+        995,
+        32741,
+        65507,
+        131045
+      ]
+    }
+  },
+  "updated_at": "2026-12-03T17:36:22.721530+00:00"
+}

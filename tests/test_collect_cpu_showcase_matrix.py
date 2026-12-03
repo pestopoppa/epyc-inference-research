@@ -448,7 +448,7 @@ def test_instance_flag_rewrite():
     for keep in ("--spec-type", "draft-mtp", "-fa", "--checkpoint-after-gen", "--ctx-checkpoints"):
         assert keep in f
     for k, v in (("-ctk", "q8_0"), ("-ctv", "q8_0"), ("-b", "2048"), ("-ub", "2048"),
-                 ("--spec-draft-n-max", "3"), ("--checkpoint-min-step", "4096")):
+                 ("--spec-draft-n-max", "4"), ("--checkpoint-min-step", "4096")):
         assert f[f.index(k) + 1] == v
     cmds = m.build_instance_cmds(spec, "48t", 4, 9000)
     assert [c[c.index("--port") + 1] for c in cmds] == ["9000", "9001", "9002", "9003"]

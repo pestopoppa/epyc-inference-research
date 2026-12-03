@@ -237,14 +237,15 @@ MODELS: dict[str, ModelSpec] = {
         card_id="cpu-qwen36-35b-a3b",
         model_path="/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
         flags=(
-            "--spec-type", "draft-mtp", "--spec-draft-n-max", "3", *_COMMON_KV,
+            "--spec-type", "draft-mtp", "--spec-draft-n-max", "4",
+            "--spec-draft-p-min", "0.0", *_COMMON_KV,
             "-np", "8", "-c", "1060000", "-b", "2048", "-ub", "2048",
             *_GDN_CKPT, "--no-cache-idle-slots", "--cache-ram", "0",
         ),
         np_list=(1, 2, 4, 8),
         is_gdn=True,
         preview_show_np4=True,
-        spec_label="draft-mtp D3",
+        spec_label="draft-mtp D4",
         serving_mode=MULTI_INSTANCE,
     ),
     "cpu-qwen38-flash-next": ModelSpec(
@@ -254,14 +255,15 @@ MODELS: dict[str, ModelSpec] = {
             "Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf"
         ),
         flags=(
-            "--spec-type", "draft-mtp", "--spec-draft-n-max", "4", *_COMMON_KV,
+            "--spec-type", "draft-mtp", "--spec-draft-n-max", "5",
+            "--spec-draft-p-min", "0.0", *_COMMON_KV,
             "-np", "4", "-c", "540000", "-b", "2048", "-ub", "2048",
             *_GDN_CKPT, "--no-cache-idle-slots", "--cache-ram", "0",
         ),
         np_list=(1, 2, 4),
         is_gdn=True,
         preview_show_np4=True,
-        spec_label="draft-mtp D4",
+        spec_label="draft-mtp D5",
         serving_mode=MULTI_INSTANCE,
     ),
     "cpu-qwen3-vl-30b": ModelSpec(
