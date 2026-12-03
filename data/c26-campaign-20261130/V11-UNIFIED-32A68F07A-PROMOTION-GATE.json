@@ -1,0 +1,133 @@
+{
+  "schema": "epyc.v11_lean_promotion_gate.v1",
+  "timestamp_utc": "2026-12-03T09:10:21.026063+00:00",
+  "v10_commit": "ffc1bac82",
+  "v11_commit": "32a68f07a",
+  "gpu": {
+    "v10_27b_d0": {
+      "rc": 0,
+      "rows": {
+        "p512_n0_d0": 842.54,
+        "p2048_n0_d0": 835.63,
+        "p0_n64_d0": 32.84
+      }
+    },
+    "v11_27b_d0_default": {
+      "rc": 0,
+      "rows": {
+        "p512_n0_d0": 1253.59,
+        "p2048_n0_d0": 1258.79,
+        "p0_n64_d0": 36.57
+      }
+    },
+    "v11_27b_d0_i8pc1": {
+      "rc": 0,
+      "rows": {
+        "p512_n0_d0": 1253.64,
+        "p2048_n0_d0": 1259.12,
+        "p0_n64_d0": 40.51
+      }
+    },
+    "v11_27b_dflash2_llg_smoke": {
+      "ok": true,
+      "dflash2_np1_tps": 92.28,
+      "dflash2_n_pred": 128,
+      "llguidance_raw_content": "{\n  \"status\": \"ok\",\n  \"version\": 11\n}",
+      "llguidance_json_response": {
+        "status": "ok",
+        "version": 11
+      },
+      "llguidance_schema_valid": true,
+      "llg_witness_lines": [
+        "0.00.270.298 E llama_init_from_model: failed to initialize the context: dflash requires ctx_other to be set (this warning is normal during memory fitting)",
+        "0.05.908.052 W common_speculative_impl_draft_dflash: missing dflash.target_hidden_size; using legacy draft hidden size 5120 and requiring it to match the target model",
+        "0.05.908.061 I common_speculative_impl_draft_dflash: adding speculative implementation 'draft-dflash'",
+        "0.05.908.064 I common_speculative_impl_draft_dflash: - n_max=7, n_min=0, p_min=0.00",
+        "0.05.908.064 I common_speculative_impl_draft_dflash: - block_size=8, mask_token_id=248070, n_extract=5, sample_from_anchor=true",
+        "0.05.908.188 I common_speculative_impl_draft_dflash: - SWA ring safety assert PASS: ring_cap=4096 >= n_swa(2048) + block_size(8)",
+        "0.05.908.667 I common_speculative_impl_draft_dflash: DFlash dev_inject=1 dev_select_mode=1 (selector_on_gpu=1 dflash2=1 dspark41=0 np=4 inject_multi=1 kv_unified=1)"
+      ]
+    }
+  },
+  "cpu_preflight_membw": {
+    "rc": 0,
+    "tail": [
+      "        \"mem\": 58.0",
+      "      }",
+      "    },",
+      "    \"dimm_temps_c\": {},",
+      "    \"dimm_sensor_note\": \"No DIMM/SPD5118/IPMI sensors exposed inside container; monitor host DIMMA~F (44-45C idle; 85C alarm) on host during sustained DDR5-5600 load.\"",
+      "  },",
+      "  \"warnings\": [],",
+      "  \"status\": \"PASS\",",
+      "  \"failures\": []",
+      "}"
+    ]
+  },
+  "cpu": {
+    "35B_A3B_Q8": {
+      "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "v10": {
+        "rc": 0,
+        "rows": {
+          "p512_n0_d0": 658.61,
+          "p0_n64_d0": 56.8
+        }
+      },
+      "v11": {
+        "rc": 0,
+        "rows": {
+          "p512_n0_d0": 773.1,
+          "p0_n64_d0": 70.66
+        }
+      }
+    },
+    "VL_30B_A3B_Q4KM": {
+      "model": "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+      "v10": {
+        "rc": 0,
+        "rows": {
+          "p512_n0_d0": 762.83,
+          "p0_n64_d0": 89.32
+        }
+      },
+      "v11": {
+        "rc": 0,
+        "rows": {
+          "p512_n0_d0": 814.0,
+          "p0_n64_d0": 95.16
+        }
+      }
+    },
+    "Q38FN_125B_IQ4XS": {
+      "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+      "v10": {
+        "rc": 0,
+        "rows": {
+          "p512_n0_d0": 219.91,
+          "p0_n64_d0": 0.83
+        }
+      },
+      "v11": {
+        "rc": 0,
+        "rows": {
+          "p512_n0_d0": 217.44,
+          "p0_n64_d0": 31.37
+        }
+      }
+    },
+    "ch24_fused_on_tmp_check": {
+      "rc": 0,
+      "new_files_in_tmp_qwen4exp_builds": 0,
+      "source_sites_all_env_gated": true,
+      "source_sites_count": 51,
+      "env_guards": [
+        "GGML_FUSED_DECODE_TRACE",
+        "GGML_FUSED_LAYER_CMP",
+        "GGML_FUSED_DUMP_FLAYERS"
+      ],
+      "default_fused_off": true,
+      "pass": true
+    }
+  }
+}
