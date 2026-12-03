@@ -82,6 +82,15 @@ DEPTHS: tuple[tuple[str, int], ...] = (
 )
 COLUMNS = [label for label, _ in DEPTHS]
 ROW_AXIS = "Concurrency (np)"
+ROW_AXIS_MULTI = "Concurrency (np · NUMA)"
+# Compact multi-instance placement tags per tier (rows always start 'np=<N>'
+# so epyc-web app.js parseNpFromRowLabel() works natively).
+_MULTI_TAGS = {
+    "48t": {1: "2-node", 2: "NUMA-local", 4: "NUMA-local", 8: "NUMA-local"},
+    "96t": {1: "full", 2: "halves", 4: "quad-local", 8: "quad-local"},
+    "24t": {1: "local", 2: "local", 4: "local", 8: "local"},
+}
+PREFILL_SUBS = {"Short": "Short (1k)", "d32k": "32k ctx", "d64k": "64k ctx", "d128k": "128k ctx"}
 COL_AXIS = "Active Context Depth"
 PREVIEW_DEPTH = "d32k"
 
@@ -649,9 +658,15 @@ def _topology(np_: int, tier_name: str) -> str:
 
 def _row_label(np_: int, mode: str = SINGLE_SERVER, tier_name: str = "48t") -> str:
     if mode == MULTI_INSTANCE:
-        topo = _topology(np_, tier_name)
-        return f"np=1 ({topo})" if np_ == 1 else f"np={np_} ({topo} NUMA-local)"
-    return "np=1 (single)" if np_ == 1 else f"np={np_} ({np_} slots)"
+        tag = _MULTI_TAGS.get(tier_name, {}).get(np_, "NUMA-local")
+        return f"np={np_} ({_topology(np_, tier_name)} · {tag})"
+    t = tier_name.upper()
+    return f"np=1 (1×{t})" if np_ == 1 else f"np={np_} ({np_} slots · {t})"
+
+
+def _pp_fmt(x: float) -> str:
+    """'3,023 t/s' style; 1-dec below 200 t/s."""
+    return f"{_f1(x)} t/s" if x < 200 else f"{_f0(x)} t/s"
 
 
 def _mode_desc(mode: str) -> str:
@@ -685,16 +700,20 @@ def build_matrix(receipt: dict, spec: ModelSpec) -> dict:
                 row_cells.append({"value": f"{_f1(num)} sum", "num": num, "sub": sub})
         rows.append({"row": _row_label(np_, mode, tier_name), "cells": row_cells})
     return {
-        "row_axis": ROW_AXIS,
+        "row_axis": ROW_AXIS_MULTI if mode == MULTI_INSTANCE else ROW_AXIS,
         "col_axis": COL_AXIS,
         "metric_note": (
             f"Production v11 ({BINARY_COMMIT}) {tier} {tier_nodes_desc(tier_name)} "
             f"{_mode_desc(mode)} {spec.spec_label} "
             "tok/s: np=1 decode, np>1 steady-state SSE overlap sum (monotonic-prefix "
-            "warm KV, GGML_NOHUGEPAGE_PROCESS=1)"
+            "warm KV, q8_0 KV, GGML_NOHUGEPAGE_PROCESS=1)"
         ),
         "columns": list(COLUMNS),
         "rows": rows,
+        "prefill_by_col": [
+            {"num": round(float(cells[cell_key(1, col)]["pp_tps"]), 1), "sub": PREFILL_SUBS[col]}
+            for col in COLUMNS
+        ],
     }
 
 
@@ -738,12 +757,24 @@ def build_catalog_card_patch(existing_card: dict, receipt: dict, spec: ModelSpec
     card["notes"] = f"{prior} | {seg}" if prior else seg
 
     p1 = cells[cell_key(1, PREVIEW_DEPTH)]
-    card["preview_pp"] = f"{_f0(p1['pp_tps'])} t/s"
+    card["preview_pp"] = _pp_fmt(float(p1["pp_tps"]))
     card["preview_np1"] = f"{_f1(p1['value'])} t/s"
     if spec.preview_show_np4 and 4 in spec.np_list:
         card["preview_np4"] = f"{_f1(cells[cell_key(4, PREVIEW_DEPTH)]['value'])} t/s"
     else:
         card["preview_np4"] = "—"
+    card["prefill_display"] = " · ".join(
+        f"{_pp_fmt(float(cells[cell_key(1, d)]['pp_tps']))} ({d})" for d in ("d32k", "d64k", "d128k"))
+    card["headline_value"] = card["preview_np1"]
+    np1 = {lbl: cells[cell_key(1, lbl)]["value"] for lbl, _ in spec.depths}
+    card["single_stream"] = {"value": " · ".join(
+        f"{_f1(v)} ({'short' if k == 'Short' else k[1:]})" for k, v in np1.items())}
+    conc = [n for n in spec.np_list if n > 1]
+    card["concurrent"] = {
+        "label": " / ".join(f"np={n}" for n in conc) + (" (d32k, multi-instance)" if mode == MULTI_INSTANCE else " (d32k, single-server)"),
+        "value": " · ".join(
+            f"{_f1(cells[cell_key(n, PREVIEW_DEPTH)]['value'])} sum (np={n})" for n in conc),
+    }
     return card
 
 

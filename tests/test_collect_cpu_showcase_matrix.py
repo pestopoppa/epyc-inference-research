@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import re
 import dataclasses
 import datetime as dt
 import importlib.util
@@ -228,6 +229,39 @@ def test_rejects_wrong_card():
 
 
 # ----------------------------------------------------------------- catalog patch
+def parse_np(label):
+    """Mirror of epyc-web app.js parseNpFromRowLabel()."""
+    mt = re.search(r"\bnp\s*=\s*(\d+)", str(label or ""), re.I)
+    return max(1, int(mt.group(1))) if mt else 1
+
+
+def _pp(x):
+    return f"{x:,.1f} t/s" if x < 200 else f"{x:,.0f} t/s"
+
+
+def assert_s1_parity(card, r, spec):
+    cells = r["cells"]
+    mx = card["ctx_np_matrix"]
+    assert all(row["row"].startswith(f"np={n} (") for row, n in zip(mx["rows"], spec.np_list))
+    pbc = mx["prefill_by_col"]
+    assert [c["sub"] for c in pbc] == ["Short (1k)", "32k ctx", "64k ctx", "128k ctx"]
+    for c, col in zip(pbc, mx["columns"]):
+        assert set(c) == {"num", "sub"} and c["num"] > 0
+        assert c["num"] == round(cells[f"np1@{col}"]["pp_tps"], 1)
+    p1 = cells["np1@d32k"]
+    assert card["preview_pp"] == _pp(p1["pp_tps"])
+    assert card["preview_np1"] == card["headline_value"] == f"{p1['value']:,.1f} t/s"
+    if spec.preview_show_np4:
+        assert card["preview_np4"] == f"{cells['np4@d32k']['value']:,.1f} t/s"
+    else:
+        assert card["preview_np4"] == "—"
+    assert card["prefill_display"] == " · ".join(
+        f"{_pp(cells[f'np1@{d}']['pp_tps'])} ({d})" for d in ("d32k", "d64k", "d128k"))
+    assert set(card["single_stream"]) == {"value"} and card["single_stream"]["value"]
+    assert set(card["concurrent"]) == {"label", "value"}
+    note = mx["metric_note"]
+    assert note.startswith("Production v11 (32a68f07a) ")
+    assert "GGML_NOHUGEPAGE_PROCESS=1" in note and "q8_0 KV" in note
 @needs_catalog
 @pytest.mark.parametrize("card_id", list(m.MODELS))
 def test_card_patch_against_real_catalog(card_id):
@@ -238,16 +272,21 @@ def test_card_patch_against_real_catalog(card_id):
     patched = m.build_catalog_card_patch(card, r, spec)
     assert card == before  # pure
     assert set(before) <= set(patched)
-    assert set(patched) - set(before) <= {"preview_pp", "preview_np1", "preview_np4"}
+    assert set(patched) - set(before) <= {
+        "preview_pp", "preview_np1", "preview_np4", "prefill_display", "headline_value",
+        "single_stream", "concurrent"}
     mx = patched["ctx_np_matrix"]
     # canonical schema keys; stale extras from other column schemes (e.g. a
     # short/8k/32k prefill_by_col) are dropped with the rebuilt matrix
-    assert set(mx) == {"row_axis", "col_axis", "metric_note", "columns", "rows"}
-    assert set(mx) <= set(before["ctx_np_matrix"])
+    assert set(mx) == {"row_axis", "col_axis", "metric_note", "columns", "rows", "prefill_by_col"}
     assert mx["columns"] == ["Short", "d32k", "d64k", "d128k"]
-    assert mx["row_axis"] == "Concurrency (np)" and mx["col_axis"] == "Active Context Depth"
-    first = "np=1 (1×48T)" if spec.serving_mode == m.MULTI_INSTANCE else "np=1 (single)"
+    multi = spec.serving_mode == m.MULTI_INSTANCE
+    assert mx["row_axis"] == ("Concurrency (np · NUMA)" if multi else "Concurrency (np)")
+    assert mx["col_axis"] == "Active Context Depth"
+    first = "np=1 (1×48T · 2-node)" if multi else "np=1 (1×48T)"
     assert [row["row"] for row in mx["rows"]][0] == first
+    assert [parse_np(row["row"]) for row in mx["rows"]] == list(spec.np_list)
+    assert_s1_parity(patched, r, spec)
     assert len(mx["rows"]) == len(spec.np_list)
     for row in mx["rows"]:
         assert len(row["cells"]) == 4
@@ -258,13 +297,6 @@ def test_card_patch_against_real_catalog(card_id):
         assert dp in patched["depth_points"]
     assert any(dp["label"].startswith(m.DEPTH_POINT_PREFIX) for dp in patched["depth_points"])
     assert patched["notes"].startswith(before["notes"])
-    p1 = r["cells"]["np1@d32k"]
-    assert patched["preview_np1"] == f"{p1['value']:,.1f} t/s"
-    assert patched["preview_pp"] == f"{p1['pp_tps']:,.0f} t/s"
-    if spec.preview_show_np4:
-        assert patched["preview_np4"] == f"{r['cells']['np4@d32k']['value']:,.1f} t/s"
-    else:
-        assert patched["preview_np4"] == "—"
 
 
 @needs_catalog
@@ -280,7 +312,13 @@ def test_card_patch_idempotent_and_matches_gpu_layout():
     gpu = next(c for c in cat["scoreboard"] if c["id"] == "gpu-qwen36-35b-a3b")
     g, c = gpu["ctx_np_matrix"], twice["ctx_np_matrix"]
     assert (g["row_axis"], g["col_axis"], g["columns"]) == (c["row_axis"], c["col_axis"], c["columns"])
-    assert g["rows"][0]["row"] == c["rows"][0]["row"]
+    assert set(g) <= set(c)  # S1 matrix keys incl. prefill_by_col
+    assert [set(x) for x in g["prefill_by_col"]] == [set(x) for x in c["prefill_by_col"]]
+    assert parse_np(g["rows"][0]["row"]) == parse_np(c["rows"][0]["row"]) == 1
+    for k in ("preview_pp", "preview_np1", "preview_np4", "prefill_display", "headline_value",
+              "single_stream", "concurrent"):
+        assert type(gpu[k]) is type(twice[k])
+    assert set(gpu["concurrent"]) == set(twice["concurrent"]) == {"label", "value"}
 
 
 @needs_catalog
@@ -620,10 +658,10 @@ def mi_card(card_id):
 
 
 @pytest.mark.parametrize("tier,labels", [
-    ("48t", ["np=1 (1×48T)", "np=2 (2×24T NUMA-local)", "np=4 (4×12T NUMA-local)",
-             "np=8 (8×6T NUMA-local)"]),
-    ("96t", ["np=1 (1×96T)", "np=2 (2×48T NUMA-local)", "np=4 (4×24T NUMA-local)",
-             "np=8 (8×12T NUMA-local)"]),
+    ("48t", ["np=1 (1×48T · 2-node)", "np=2 (2×24T · NUMA-local)", "np=4 (4×12T · NUMA-local)",
+             "np=8 (8×6T · NUMA-local)"]),
+    ("96t", ["np=1 (1×96T · full)", "np=2 (2×48T · halves)", "np=4 (4×24T · quad-local)",
+             "np=8 (8×12T · quad-local)"]),
 ])
 def test_multi_instance_catalog_rows(tier, labels):
     spec = m.MODELS["cpu-qwen36-35b-a3b"]
@@ -634,10 +672,10 @@ def test_multi_instance_catalog_rows(tier, labels):
     assert mx["columns"] == ["Short", "d32k", "d64k", "d128k"]
     assert "multi-instance" in mx["metric_note"]
     assert all(len(row["cells"]) == 4 for row in mx["rows"])
+    assert mx["row_axis"] == "Concurrency (np · NUMA)"
+    assert [parse_np(x) for x in labels] == list(spec.np_list)
     assert mx["rows"][1]["cells"][1]["sub"].endswith(labels[1].split("(")[1].split(" ")[0])
-    assert card["preview_np1"] == f"{r['cells']['np1@d32k']['value']:,.1f} t/s"
-    assert card["preview_pp"] == f"{r['cells']['np1@d32k']['pp_tps']:,.0f} t/s"
-    assert card["preview_np4"] == f"{r['cells']['np4@d32k']['value']:,.1f} t/s"
+    assert_s1_parity(card, r, spec)
     assert {"label": "96T", "value": "x"} in card["depth_points"]
     assert card["notes"].startswith("prior notes | " + m.NOTES_MARKER)
     again = m.build_catalog_card_patch(card, r, spec)
@@ -649,10 +687,12 @@ def test_single_server_catalog_rows_unchanged():
     spec = m.MODELS["cpu-deepseek-v41-flash"]
     card = m.build_catalog_card_patch(mi_card(spec.card_id), full_receipt(spec), spec)
     assert [r["row"] for r in card["ctx_np_matrix"]["rows"]] == [
-        "np=1 (single)", "np=2 (2 slots)", "np=4 (4 slots)"]
+        "np=1 (1×48T)", "np=2 (2 slots · 48T)", "np=4 (4 slots · 48T)"]
+    assert card["ctx_np_matrix"]["row_axis"] == "Concurrency (np)"
     assert "single-server" in card["ctx_np_matrix"]["metric_note"]
+    assert "MXFP4" in card["ctx_np_matrix"]["metric_note"]
     vl = m.MODELS["cpu-qwen3-vl-30b"]
     vcard = m.build_catalog_card_patch(mi_card(vl.card_id), full_receipt(vl, tier="24t"), vl)
     assert [r["row"] for r in vcard["ctx_np_matrix"]["rows"]] == [
-        "np=1 (1×24T)", "np=2 (2×12T NUMA-local)", "np=4 (4×6T NUMA-local)"]
+        "np=1 (1×24T · local)", "np=2 (2×12T · local)", "np=4 (4×6T · local)"]
     assert vcard["preview_np4"] == "—"
