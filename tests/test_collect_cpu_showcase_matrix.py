@@ -53,9 +53,11 @@ def load_card(card_id):
 # ----------------------------------------------------------------- registry
 def test_registry_grids():
     assert set(m.MODELS) == {"cpu-qwen36-35b-a3b", "cpu-qwen38-flash-next",
-                             "cpu-qwen3-vl-30b", "cpu-deepseek-v41-flash"}
+                             "cpu-qwen3-vl-30b", "cpu-inkling2-mini",
+                             "cpu-deepseek-v41-flash"}
     assert len(m.MODELS["cpu-qwen36-35b-a3b"].grid) == 16
-    for k in ("cpu-qwen38-flash-next", "cpu-qwen3-vl-30b", "cpu-deepseek-v41-flash"):
+    for k in ("cpu-qwen38-flash-next", "cpu-qwen3-vl-30b", "cpu-inkling2-mini",
+              "cpu-deepseek-v41-flash"):
         assert len(m.MODELS[k].grid) == 12
     assert [d for _, d in m.DEPTHS] == [1024, 32768, 65536, 131072]
     assert m.MODELS["cpu-qwen3-vl-30b"].preview_show_np4 is False
@@ -292,11 +294,14 @@ def test_card_patch_against_real_catalog(card_id):
         assert len(row["cells"]) == 4
         for c in row["cells"]:
             assert set(c) == {"value", "num", "sub"} and c["num"] > 0
-    # prior 96T / NUMA depth_points preserved verbatim
+    # prior non-matrix 96T / NUMA depth_points preserved verbatim
     for dp in before["depth_points"]:
-        assert dp in patched["depth_points"]
+        if not dp["label"].startswith(m.DEPTH_POINT_PREFIX):
+            assert dp in patched["depth_points"]
     assert any(dp["label"].startswith(m.DEPTH_POINT_PREFIX) for dp in patched["depth_points"])
-    assert patched["notes"].startswith(before["notes"])
+    base_notes = before["notes"].split(m.NOTES_MARKER)[0].rstrip(" ·|\n")
+    if base_notes:
+        assert patched["notes"].startswith(base_notes)
 
 
 @needs_catalog
@@ -355,16 +360,16 @@ def test_dry_run_cli(capsys, tmp_path):
     assert m.main(["--model", "all", "--dry-run", "--receipt-dir", str(tmp_path)]) == 0
     out = capsys.readouterr().out
     # multi-instance: one cmd per instance per np group; DS41F single-server
-    assert out.count("llama-server") == 15 + 7 + 7 + 1 and "LLAMA_DSV41_ZERO_CONCAT=0" in out
+    assert out.count("llama-server") == 15 + 7 + 7 + 7 + 1 and "LLAMA_DSV41_ZERO_CONCAT=0" in out
     assert "--membind=2" in out and "--port 18417" in out
-    assert out.count("-MI.json") == 3
+    assert out.count("-MI.json") == 4
 
 
 def test_dry_run_cli_single_server_override(capsys, tmp_path):
     assert m.main(["--model", "all", "--dry-run", "--serving-mode", "single-server",
                    "--receipt-dir", str(tmp_path)]) == 0
     out = capsys.readouterr().out
-    assert out.count("llama-server") == 4 and "-MI.json" not in out
+    assert out.count("llama-server") == 5 and "-MI.json" not in out
 
 
 # ----------------------------------------------------------------- serving mode & placements

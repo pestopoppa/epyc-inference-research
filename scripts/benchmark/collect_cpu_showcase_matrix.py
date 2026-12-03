@@ -255,9 +255,13 @@ MODELS: dict[str, ModelSpec] = {
             "Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf"
         ),
         flags=(
+            "-md",
+            "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/"
+            "mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
             "--spec-type", "draft-mtp", "--spec-draft-n-max", "5",
-            "--spec-draft-p-min", "0.0", *_COMMON_KV,
-            "-np", "4", "-c", "540000", "-b", "2048", "-ub", "2048",
+            "--spec-draft-p-min", "0.0",
+            "-fa", "on", "-ctk", "f16", "-ctv", "f16", "--kv-unified",
+            "-np", "4", "-c", "540000", "-b", "2048", "-ub", "1024",
             *_GDN_CKPT, "--no-cache-idle-slots", "--cache-ram", "0",
         ),
         np_list=(1, 2, 4),
@@ -282,6 +286,26 @@ MODELS: dict[str, ModelSpec] = {
         # modal keeps the full matrix.
         preview_show_np4=False,
         spec_label="no drafter",
+        serving_mode=MULTI_INSTANCE,
+    ),
+    "cpu-inkling2-mini": ModelSpec(
+        card_id="cpu-inkling2-mini",
+        model_path=(
+            "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/"
+            "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf"
+        ),
+        flags=(
+            "-md",
+            "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/"
+            "dspark-Inkling-2-Mini-Q8_0.gguf",
+            "--spec-type", "draft-dspark", "--spec-draft-n-max", "3",
+            *_COMMON_KV, "-np", "4", "-c", "540000", "-b", "2048", "-ub", "2048",
+            "--no-cache-idle-slots", "--cache-ram", "0",
+        ),
+        np_list=(1, 2, 4),
+        is_gdn=False,
+        preview_show_np4=True,
+        spec_label="IQ3_S + draft-dspark",
         serving_mode=MULTI_INSTANCE,
     ),
     "cpu-deepseek-v41-flash": ModelSpec(
