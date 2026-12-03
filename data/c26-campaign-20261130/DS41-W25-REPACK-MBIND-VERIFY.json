@@ -1,0 +1,31 @@
+{
+  "task_id": "DS41-W-25-MBIND-VERIFY",
+  "date": "2026-12-03",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "env": {
+    "GGML_CPU_REPACK_NUMA_INTERLEAVE": "1"
+  },
+  "launcher": "taskset -c 48-95 (NO numactl --interleave wrapper \u2014 proves mbind alone interleaves CPU_REPACK across all 4 online nodes!)",
+  "numa_balance": {
+    "pct": {
+      "N0": 5.39,
+      "N1": 5.4,
+      "N2": 43.9,
+      "N3": 45.31
+    },
+    "total_mib": 89803.3,
+    "large_interleave_vmas": [
+      {
+        "policy": "interleave:0-3",
+        "mib": 19350.0,
+        "pct": {
+          "N0": 24.99,
+          "N1": 25.0,
+          "N2": 25.0,
+          "N3": 25.0
+        }
+      }
+    ]
+  },
+  "repack_log_lines": []
+}

@@ -1,0 +1,37 @@
+{
+  "task_id": "NEW-6",
+  "date": "2026-12-03",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "host": "EPYC Zen 5 (AVX-512 VNNI + VBMI)",
+  "binary": "/mnt/raid0/llm/worktrees-cow/worktrees/s2-postv11-cpu-20261203/build-cpu/bin/test-new6-iqk-prefill",
+  "subitems_status": {
+    "NEW-6a_func16": {
+      "env": "GGML_IQK_IQ_FUNC16=1 (default OFF)",
+      "iq3_s_K1024_M64_N16_24_32": {"max_abs": 0.0, "max_abs_over_rms": 0.0},
+      "iq3_s_1T_K2560_M256_N16": {"off_ms": 0.106, "on_ms": 0.104, "speedup": "1.02x"},
+      "iq4_xs_K1024_M64_N16_24_32": {"max_abs": 3.338e-5, "max_abs_over_rms": 1.046e-6},
+      "iq4_xs_1T_K2560_M256_N16": {"off_ms": 0.079, "on_ms": 0.101, "speedup": "0.78x (Wave9A L1d-prepared ny=8 wins -> keep opt-in)"}
+    },
+    "NEW-6b_Q8_K_R16_repack": {
+      "iq4_xs_and_iq3_s": "Already fixed in Wave9A (iqk_ext_blocks.h:238) and promoted default-ON in Wave18 (GGML_IQK_IQ4XS_REPACK: pp512 +10.27%, pp2048 +6.36%).",
+      "iq2_xxs_iq2_xs_iq2_s_iq3_xxs": {
+        "env": "GGML_IQK_IQ23_REPACK=1 (default OFF)",
+        "verdict": "CONFIRMED_FIXED_BY_WAVE9A (0 blow-ups, rel_err 5.37e-3..6.53e-3, 1.32x..1.51x 1T speedup at N=64)",
+        "results_K1024_M64": {
+          "iq2_xxs_N32": {"max_abs": 0.6443, "rel_err": 0.005955, "off_ms": 0.034, "on_ms": 0.032, "speedup": "1.05x"},
+          "iq2_xxs_N64": {"max_abs": 0.7038, "rel_err": 0.005512, "off_ms": 0.067, "on_ms": 0.050, "speedup": "1.32x"},
+          "iq2_xs_N32":  {"max_abs": 0.8083, "rel_err": 0.006526, "off_ms": 0.034, "on_ms": 0.032, "speedup": "1.06x"},
+          "iq2_xs_N64":  {"max_abs": 0.8083, "rel_err": 0.006470, "off_ms": 0.069, "on_ms": 0.052, "speedup": "1.32x"},
+          "iq2_s_N32":   {"max_abs": 0.6695, "rel_err": 0.005375, "off_ms": 0.036, "on_ms": 0.034, "speedup": "1.06x"},
+          "iq2_s_N64":   {"max_abs": 0.7943, "rel_err": 0.006377, "off_ms": 0.071, "on_ms": 0.051, "speedup": "1.39x"},
+          "iq3_xxs_N32": {"max_abs": 0.7421, "rel_err": 0.006515, "off_ms": 0.041, "on_ms": 0.034, "speedup": "1.21x"},
+          "iq3_xxs_N64": {"max_abs": 0.7571, "rel_err": 0.006209, "off_ms": 0.081, "on_ms": 0.054, "speedup": "1.51x"}
+        }
+      }
+    },
+    "NEW-6c_fused_moe_up_gate": "ALREADY_LANDED_IN_V11 (Wave9A fused IQ4_XS/IQ3_S/Q4_K up+gate+SwiGLU)",
+    "NEW-6d_iqk_flash_attn": "ALREADY_LANDED_IN_V11 (-DGGML_IQK_FLASH_ATTENTION=ON)",
+    "NEW-6f_zmm_variants": "ALREADY_LANDED_IN_V11 (Wave8 IQ3_S ZMM, Wave9A IQ4_XS ZMM, C26 #38 IQ23 VBMI ZMM, Q8_0 ZMM)"
+  },
+  "verdict": "ALL_PASS_OPTIN_READY"
+}

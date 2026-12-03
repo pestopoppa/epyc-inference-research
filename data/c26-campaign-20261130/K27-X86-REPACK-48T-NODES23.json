@@ -1,0 +1,60 @@
+{
+  "task_id": "K27",
+  "date": "2026-12-03",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "numa_region": "Nodes 2+3 (cores 48-95, 48T, numactl --cpunodebind=2,3 --interleave=2,3)",
+  "binary": "/mnt/raid0/llm/worktrees-cow/worktrees/s2-postv11-cpu-20261203/build-cpu/bin/llama-bench",
+  "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "arms": [
+    {
+      "label": "v11_iqk1_k27_off",
+      "env": {
+        "GGML_IQK": "1",
+        "GGML_CPU_K27_Q8_REPACK": "0"
+      },
+      "pp512_tps": 1130.08,
+      "pp512_std": 21.28,
+      "tg128_tps": 49.73,
+      "tg128_std": 0.98
+    },
+    {
+      "label": "iqk0_k27_off_stock",
+      "env": {
+        "GGML_IQK": "0",
+        "GGML_CPU_K27_Q8_REPACK": "0"
+      },
+      "pp512_tps": 551.01,
+      "pp512_std": 17.91,
+      "tg128_tps": 49.91,
+      "tg128_std": 0.79
+    },
+    {
+      "label": "iqk0_k27_q8_on",
+      "env": {
+        "GGML_IQK": "0",
+        "GGML_CPU_K27_Q8_REPACK": "1"
+      },
+      "pp512_tps": 886.69,
+      "pp512_std": 10.95,
+      "tg128_tps": 49.16,
+      "tg128_std": 0.7
+    },
+    {
+      "label": "iqk1_k27_q8_on",
+      "env": {
+        "GGML_IQK": "1",
+        "GGML_CPU_K27_Q8_REPACK": "1"
+      },
+      "pp512_tps": 1137.64,
+      "pp512_std": 18.04,
+      "tg128_tps": 50.17,
+      "tg128_std": 0.81
+    }
+  ],
+  "unit_1t_microbench": {
+    "q8_0_4x8_gemv_4096_vs_generic": "14.91x (0.170 ms, 197.5 GOP/s)",
+    "q8_0_4x8_gemm_4096x1024x64_vs_generic": "25.20x (1.202 ms, 446.6 GOP/s)",
+    "q5_0_4x8_gemv_4096_vs_generic_and_vecdot": "146.20x vs generic / 3.30x vs vec_dot_q5_0 (0.150 ms, 224.0 GOP/s)",
+    "q5_0_4x8_gemm_4096x1024x64_vs_generic_and_vecdot": "302.38x vs generic / 6.08x vs vec_dot_q5_0 (1.308 ms, 410.5 GOP/s)"
+  }
+}
