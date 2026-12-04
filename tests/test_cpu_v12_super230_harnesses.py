@@ -173,3 +173,35 @@ def test_parity_mock_run(v, monkeypatch, capsys):
     assert mod.main(['--models', 'ds41f', 'qwen38_27b']) == 0
     r = json.loads(capsys.readouterr().out)
     assert r['comparison']['verdict'] == 'PASS' and len(seen) == 4
+
+
+def test_checkpoint_survives_later_exception(monkeypatch, tmp_path):
+    _patch_live(monkeypatch, ab, None)
+    calls = iter([SimpleNamespace(returncode=0, stdout='ok', stderr='')] * 3)
+
+    def run(*args, **kwargs):
+        try:
+            return next(calls)
+        except StopIteration:
+            raise RuntimeError('later failure')
+
+    monkeypatch.setattr(ab.subprocess, 'run', run)
+    out = tmp_path / 'receipt.json'
+    assert ab.main(['--models', 'qwen38_27b', '--kv-types', 'f16', '--depths', '0', '1',
+                    '--nodes', '1,2,3', '--out', str(out)]) == 1
+    receipt = json.loads(out.read_text())
+    assert list(receipt['cases']) == ['qwen38_27b:f16:0']
+    assert receipt['nodes'] == '1,2,3'
+    assert '--interleave=1,2,3' in receipt['cases']['qwen38_27b:f16:0']['arms']['baseline_off']['command']
+
+
+def test_spec_start_failure_is_recorded(monkeypatch, tmp_path):
+    _patch_live(monkeypatch, ab, None)
+    monkeypatch.setattr(ab.subprocess, 'Popen', lambda *a, **k: (_ for _ in ()).throw(OSError('startup failed')))
+    out = tmp_path / 'receipt.json'
+    assert ab.main(['--models', 'ds41f', '--depths', '0', '--kv-types', 'f16', '--spec-check',
+                    '--out', str(out)]) == 4
+    receipt = json.loads(out.read_text())
+    assert receipt['cases']['ds41f:f16:0']['comparison']
+    assert all('startup failed' in item['error'] for case in receipt['spec_check']['cases'].values()
+               for item in case['arms'].values())

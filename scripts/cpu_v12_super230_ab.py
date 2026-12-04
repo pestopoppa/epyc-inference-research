@@ -79,8 +79,8 @@ def make_env(base, arm):
     return env
 
 
-def spec_cmd(threads_draft, kv, draft_max, port=DEFAULT_PORT):
-    return harden_server_cmd(['numactl', '--physcpubind=48-95', '--interleave=2,3', SERVER,
+def spec_cmd(threads_draft, kv, draft_max, port=DEFAULT_PORT, nodes="2,3"):
+    return harden_server_cmd(['numactl', '--physcpubind=48-95', f'--interleave={nodes}', SERVER,
             '-m', MODELS['ds41f'][0], '-md', DRAFT, '-t', '48', '-tb', '48',
             '-td', str(threads_draft), '-ngl', '0', '-fa', 'on', '-c', '4096', '-np', '1',
             '--host', '127.0.0.1', '--port', str(port), '--no-warmup',
@@ -88,40 +88,50 @@ def spec_cmd(threads_draft, kv, draft_max, port=DEFAULT_PORT):
             '--seed', '42', '-ctk', kv, '-ctv', kv])
 
 
-def spec_check(args):
+def spec_check(args, checkpoint=None):
     result = {'dry_run': args.dry_run, 'draft_max': [2, 3, 4], 'n_ctx': 4096,
               'n_predict': 128, 'reps': args.trials, 'prompts': PROMPTS, 'cases': {}}
+    if checkpoint:
+        checkpoint(result)
     for kv in args.kv_types:
         for draft_max in (2, 3, 4):
             case = {'kv_type': kv, 'draft_max': draft_max, 'arms': {}}
             result['cases'][f'{kv}:{draft_max}'] = case
             for arm in (a for a in args.arms if a in SPEC_ARMS):
                 env = make_env(os.environ, arm)
-                item = {'command': spec_cmd(args.threads_draft, kv, draft_max, args.port),
+                item = {'command': spec_cmd(args.threads_draft, kv, draft_max, args.port, args.nodes),
                         'env': {k: env[k] for k in sorted(ENV_KEYS)}}
                 case['arms'][arm] = item
                 if args.dry_run:
                     continue
-                with tempfile.TemporaryFile(mode='w+t') as log:
-                    proc = subprocess.Popen(item['command'], env=env, stdout=log, stderr=log)
-                    try:
-                        wait_health(args.port, proc, log)
-                        item['samples'] = [extract(completion(args.port, p, 128))
-                                           for _ in range(args.trials) for p in PROMPTS]
-                    finally:
-                        if proc.poll() is None:
-                            proc.terminate()
+                try:
+                    with tempfile.TemporaryFile(mode='w+t') as log:
+                        proc = subprocess.Popen(item['command'], env=env, stdout=log, stderr=log)
                         try:
-                            proc.wait(timeout=60)
-                        except subprocess.TimeoutExpired:
-                            proc.kill()
-                            proc.wait()
-                    item['log_acceptance'] = log_acceptance(log)
-                item['mean_tps'] = statistics.fmean(s['tps'] for s in item['samples'])
+                            wait_health(args.port, proc, log)
+                            item['samples'] = [extract(completion(args.port, p, 128))
+                                               for _ in range(args.trials) for p in PROMPTS]
+                        finally:
+                            if proc.poll() is None:
+                                proc.terminate()
+                            try:
+                                proc.wait(timeout=60)
+                            except subprocess.TimeoutExpired:
+                                proc.kill()
+                                proc.wait()
+                        item['log_acceptance'] = log_acceptance(log)
+                    item['mean_tps'] = statistics.fmean(s['tps'] for s in item['samples'])
+                except (OSError, ValueError, KeyError, TypeError, RuntimeError, TimeoutError) as exc:
+                    item['error'] = f'{type(exc).__name__}: {exc}'
+                if checkpoint:
+                    checkpoint(result)
             if not args.dry_run:
-                baseline = case['arms'][BASELINE]['samples']
+                baseline = case['arms'].get(BASELINE, {}).get('samples')
                 case['comparisons'] = {arm: compare_spec(baseline, item['samples'])
-                                       for arm, item in case['arms'].items()}
+                                       for arm, item in case['arms'].items()
+                                       if baseline is not None and 'samples' in item}
+            if checkpoint:
+                checkpoint(result)
     return result
 
 
@@ -133,6 +143,7 @@ def parse_args(argv=None):
     parser.add_argument('--arms', nargs='+', choices=ARMS, default=list(ARMS))
     parser.add_argument('--trials', type=int, default=2)
     parser.add_argument('--spec-check', action='store_true')
+    parser.add_argument('--nodes', choices=('2,3', '1,2,3'), default='2,3')
     parser.add_argument('--port', type=int, default=DEFAULT_PORT)
     parser.add_argument('--threads-draft', '--td', type=int, default=12)
     parser.add_argument('--dry-run', action='store_true')
@@ -153,6 +164,22 @@ def parse_args(argv=None):
     return args
 
 
+def write_checkpoint(path, receipt):
+    if path is None:
+        return
+    data = json.dumps(receipt, indent=2, allow_nan=False) + '\n'
+    tmp = None
+    try:
+        with tempfile.NamedTemporaryFile(mode='w', dir=path.parent, prefix=f'.{path.name}.',
+                                         suffix='.tmp', delete=False) as handle:
+            tmp = Path(handle.name)
+            handle.write(data)
+        os.replace(tmp, path)
+    finally:
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)
+
+
 def main(argv=None):
     args = parse_args(argv)
     try:
@@ -165,7 +192,7 @@ def main(argv=None):
         receipt = {'timestamp_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
                    'binary': BINARY, 'server': SERVER, 'trials': args.trials,
                    'dry_run': args.dry_run, 'live_runs_allowed': True,
-                   'threads': 48, 'cores': '48-95', 'nodes': '2,3',
+                   'threads': 48, 'cores': '48-95', 'nodes': args.nodes,
                    'hip_visible_devices': '-1',
                    'harness': 'super230_ab', 'chain': 43, 'port': args.port,
                    'parity': 'throughput; spec-check token parity vs baseline_off', 'cases': {},
@@ -174,6 +201,7 @@ def main(argv=None):
             model = MODELS[name][0]
             if not args.dry_run and not Path(model).is_file():
                 receipt['skipped_models'][name] = {'path': model, 'reason': 'model file missing'}
+                write_checkpoint(args.out, receipt)
                 continue
             for kv in args.kv_types:
                 for depth in args.depths:
@@ -183,8 +211,10 @@ def main(argv=None):
                     skip = bench_skip_reason(name, depth)
                     if skip:
                         case['skipped'] = skip
+                        write_checkpoint(args.out, receipt)
                         continue
                     cmd = bench_cmd(BINARY, model, SUITE, args.trials, kv, depth)
+                    cmd = [f'--interleave={args.nodes}' if x.startswith('--interleave=') else x for x in cmd]
                     for arm in args.arms:
                         env = make_env(os.environ, arm)
                         item = {'env': {k: env[k] for k in sorted(ENV_KEYS)}, 'command': cmd}
@@ -200,21 +230,26 @@ def main(argv=None):
                         baseline = case['arms'][BASELINE]['throughput_tps']
                         case['comparison'] = {arm: compare(baseline, item['throughput_tps'])
                                               for arm, item in case['arms'].items()}
+                    write_checkpoint(args.out, receipt)
         if args.spec_check:
             missing = [p for p in (MODELS['ds41f'][0], DRAFT) if not Path(p).is_file()]
             if missing and not args.dry_run:
                 receipt['spec_check'] = {'skipped': True, 'reason': 'missing model files', 'paths': missing}
             else:
-                receipt['spec_check'] = spec_check(args)
+                receipt['spec_check'] = spec_check(args, lambda result: (receipt.update(spec_check=result),
+                                                                   write_checkpoint(args.out, receipt)))
         receipt['failed_cases'] = sorted(k for k, c in receipt['cases'].items() if 'failed' in c)
         output = json.dumps(receipt, indent=2, allow_nan=False) + '\n'
         if args.out:
-            args.out.write_text(output)
+            write_checkpoint(args.out, receipt)
         print(output, end='')
         if receipt['failed_cases']:
             print(f"error: llama-bench failed for cases: {receipt['failed_cases']}", file=sys.stderr)
             return 4
         if args.spec_check and not args.dry_run and not receipt['spec_check'].get('skipped'):
+            if any('error' in item for case in receipt['spec_check']['cases'].values()
+                   for item in case['arms'].values()):
+                return 4
             if not all(c['token_parity'] for case in receipt['spec_check']['cases'].values()
                        for c in case['comparisons'].values()):
                 return 3

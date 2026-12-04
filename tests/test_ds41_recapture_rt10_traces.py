@@ -86,6 +86,8 @@ def test_build_capture_contract(tmp_path):
     assert c["argv"][:6] == ["numactl", "--cpunodebind=2,3", "--interleave=1,2,3", "taskset", "-c", "48-95"]
     assert c["argv"][6] == "/b/llama-moe-trace"
     assert "llama-cli" not in " ".join(c["argv"])
+    assert "--kv-unified" not in c["argv"]
+    assert "build-s240-exp/bin/llama-moe-trace" in str(rt.DEFAULT_BINARY)
     e = c["env"]
     assert e["HIP_VISIBLE_DEVICES"] == "-1"
     assert e["MOE_TRACE_OUT"] == str(tmp_path / "code") and e["MOE_TRACE_DOMAIN"] == "code"

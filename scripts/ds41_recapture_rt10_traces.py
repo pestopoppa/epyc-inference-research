@@ -34,7 +34,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 WORKTREE = Path("/mnt/raid0/llm/llama-worktrees/cpu-v12-ds41-verify-20261204")
-DEFAULT_BINARY = Path("/mnt/raid0/llm/llama-worktrees/cpu-v12-composite-20261204/build-composite-exp/bin/llama-moe-trace")
+DEFAULT_BINARY = Path("/mnt/raid0/llm/llama-worktrees/cpu-v12-super240-20261204/build-s240-exp/bin/llama-moe-trace")
 # DS41F CSA/HCA comp masks are [n_kv, nt/n_stream, 1, n_stream]; force one unified stream like llama-server
 CTX = 4096
 SRC_MANIFEST = REPO / "data/c26-campaign-20261130/RT10-DS41F-TRACE-MANIFEST.json"
@@ -133,7 +133,7 @@ def build_capture(domain: str, binary: Path, model: Path, corpus: Path, out_dir:
            "MOE_TRACE_DECODE_TOKENS": str(DECODE_TOKENS), "MOE_TRACE_START_SAMPLE": "0"}
     argv = NUMA_PREFIX + [str(binary), "-m", str(model), "-f", str(corpus), "-c", str(CTX),
                           "-b", str(BATCH), "-ub", str(BATCH), "-t", str(threads), "-tb", str(threads),
-                          "-ngl", "0", "--no-mmap", "-fa", "on", "-np", "1", "--kv-unified"]
+                          "-ngl", "0", "--no-mmap", "-fa", "on", "-np", "1"]
     return {"domain": domain, "env": env, "argv": argv, "out_dir": str(out_dir)}
 
 
