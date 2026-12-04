@@ -1,0 +1,26 @@
+{
+  "schema": "s1.q4.wave_gate.v1",
+  "wave": "Wave 15C-1 (GDN T==1 state hoist)",
+  "commit": "1de00aa9b",
+  "branch": "experimental/s1-qwen4-hip-fuse-20261204",
+  "file": "ggml/src/ggml-cuda/gdn-sublayer.cu",
+  "declined_reverted": "Wave 15C-2 combine_w15<8,4> (14.19 us vs 6.63 us combine_w7; reverted cleanly)",
+  "gates": {
+    "p8_canaries": "PASS (8/8)",
+    "kld_q36_10k": {"mean": -0.0, "max": 0.000065, "same_top_p_pct": 100.0},
+    "kld_q4_5k": {"mean": -0.0, "max": 0.000058, "same_top_p_pct": 100.0}
+  },
+  "results": {
+    "qwen4_tg128_d1024": 143.57,
+    "qwen4_whole_model_eff_bw_gbs": 542.1,
+    "qwen4_gdn_us": [14.86, 13.54],
+    "qwen4_gdn_state_bw_gbs": 310.0,
+    "qwen36_tg128_d0": 192.79,
+    "qwen36_tg128_d1024": 192.84,
+    "qwen36_whole_model_eff_bw_gbs": 629.6,
+    "qwen36_pct_of_1250_ceiling": 50.4,
+    "qwen36_gdn_us": [13.96, 13.38],
+    "qwen36_gdn_state_bw_gbs": 313.5,
+    "fa256_us_d1024": {"q4": 22.61, "q36": 19.83}
+  }
+}
