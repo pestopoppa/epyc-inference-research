@@ -1,0 +1,84 @@
+{
+  "audit_commit": "8ba700edf",
+  "inspected_files": [
+    "ggml/src/ggml-cpu/ggml-cpu.c",
+    "ggml/src/ggml-cpu/ops.cpp",
+    "ggml/src/ggml-cpu/llamafile/sgemm.cpp",
+    "ggml/src/ggml-cpu/vec.cpp",
+    "ggml/src/ggml-cpu/vec.h",
+    "ggml/src/ggml-cpu/arch/x86/repack.cpp",
+    "ggml/src/ggml-cpu/binary-ops.cpp",
+    "ggml/src/ggml-cpu/unary-ops.cpp",
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp"
+  ],
+  "already_optimal": [
+    "Existing implementations, not a measured optimality claim: llamafile tinyBLAS has AVX-512 F32, F16 and BF16 kernels for n >= 2 when eligible; it rejects n=1 and row-exact mode bypasses it. F16/BF16 F32 activations are converted before the second dispatch. Prefill n=64..512 needs measurement, not an assumption of scalar fallback.",
+    "ops.cpp:20948-21048 already has contiguous F32 multi-column n=2..32 and skinny F16 K-split paths; use_ref and row-exact bypass them. vec.cpp:207-235 has AVX512BF16 dot; F32/F16 dots use SIMD. Existing F32 SiLU/SwiGLU use AVX-512 in vec.cpp:503-575.",
+    "binary-ops.cpp:127-175 already handles ne10=1 splat under OPT-34; contiguous non-splat row loops may be compiler-vectorized, so inspect assembly before claiming scalar execution.",
+    "GET_ROWS F16 and BF16 call conversion helpers; Q4_K/Q6_K/MXFP4 use their type to_float functions, not necessarily scalar. OPT-21 prefetch applies to quantized and F16 rows, with Q8_0-specific SIMD. Assess conversion implementations and bandwidth before adding kernels. MUL_MAT_ID has batch-one scheduling and Q8_0 SIMD, but generic fallback dots remain. x86 repack targets quantized layouts, not a general F16/BF16/F32 float GEMM path.",
+    "iqk_mul_mat.cpp:562-566 disables ordinary float kernel selection in that dispatcher, but other float selectors exist at 1296-1300 and 1396-1399; do not infer every IQK route is disabled. Model-specific operation and tensor-type frequency must be verified with profiles."
+  ],
+  "candidates": [
+    {
+      "id": "OPT-60",
+      "env_flag": "GGML_CPU_FLOAT_DOT_REUSE",
+      "file_lines": [
+        "ggml/src/ggml-cpu/ggml-cpu.c:1561-1660",
+        "ggml/src/ggml-cpu/ggml-cpu.c:2346-2425",
+        "ggml/src/ggml-cpu/vec.cpp:11-138",
+        "ggml/src/ggml-cpu/vec.cpp:207-235",
+        "ggml/src/ggml-cpu/vec.cpp:332-447"
+      ],
+      "models_benefiting": "All four, conditional on float matrices and fallback execution; MoE models also when float MUL_MAT_ID experts occur.",
+      "mechanism": "Implement row-exact multi-output F16/BF16/F32 dot tiles that reuse each activation vector across several weight rows; optionally reuse weight loads across 2..8 columns while retaining each dot accumulation and reduction order. Cover ordinary MUL_MAT and eligible mapped MUL_MAT_ID, including n=1. Preserve existing conversion and strides.",
+      "expected_speedup": "Hypothesis 1.1-1.6x affected kernel, unmeasured; end-to-end unknown and bandwidth limited.",
+      "parity_mode": "Bitwise against each baseline dot and row-exact n=1, including tails and BF16 hardware reduction; gate unsupported cases.",
+      "risk": "Register pressure, distinct BF16/F16 accumulation semantics, alias/stride handling, and conversion overhead; actual float expert usage unverified."
+    },
+    {
+      "id": "OPT-61",
+      "env_flag": "GGML_CPU_FLOAT_PREFILL_TILE",
+      "file_lines": [
+        "ggml/src/ggml-cpu/ggml-cpu.c:2050-2090",
+        "ggml/src/ggml-cpu/ggml-cpu.c:2195-2225",
+        "ggml/src/ggml-cpu/llamafile/sgemm.cpp:4216-4251",
+        "ggml/src/ggml-cpu/llamafile/sgemm.cpp:4304-4321",
+        "ggml/src/ggml-cpu/llamafile/sgemm.cpp:4368-4376"
+      ],
+      "models_benefiting": "All four where eligible float matrices occur during n=64..512 prefill.",
+      "mechanism": "Profile existing tinyBLAS tiles and activation conversion, then prototype Zen-5 tuned register/cache blocking and column-panel reuse for F16/BF16/F32, retaining existing dispatch as fallback. Benchmark packing cost and thread partitioning separately.",
+      "expected_speedup": "Hypothesis 1.05-1.3x affected prefill GEMM; may regress, unmeasured; end-to-end unknown.",
+      "parity_mode": "Tolerance-based comparison to existing tinyBLAS; row-exact mode remains on exact fallback.",
+      "risk": "Existing AVX-512 tinyBLAS is already tiled, gains unproven; altered reduction and BF16 rounding, cache and packing overhead."
+    },
+    {
+      "id": "OPT-62",
+      "env_flag": "GGML_CPU_BINARY_ROW_AVX512",
+      "file_lines": [
+        "ggml/src/ggml-cpu/binary-ops.cpp:32-55",
+        "ggml/src/ggml-cpu/binary-ops.cpp:127-185"
+      ],
+      "models_benefiting": "All four if profiling confirms non-splat F32 row-broadcast arithmetic.",
+      "mechanism": "Specialize contiguous F32 rows for ADD/SUB/MUL/DIV with ne10 > 1 and ne11=1 or ne12=1, processing row chunks with AVX-512 and maintaining exact operand order; hoist repeated row addressing where profitable. Retain generic stride, overlap and tail handling.",
+      "expected_speedup": "Hypothesis 1.0-1.5x affected operation, unmeasured; compiler may already vectorize and memory bandwidth may dominate.",
+      "parity_mode": "Bitwise finite-value comparison for each operation and baseline-compatible special values, aliases, tails and strides.",
+      "risk": "No guaranteed gain over autovectorization; overlap semantics and floating-point exception/NaN behavior require tests."
+    },
+    {
+      "id": "OPT-63",
+      "env_flag": "GGML_CPU_GLU_AVX512",
+      "file_lines": [
+        "ggml/src/ggml-cpu/ops.cpp:4434-4490",
+        "ggml/src/ggml-cpu/ops.cpp:3452-3486",
+        "ggml/src/ggml-cpu/ops.cpp:4146-4194",
+        "ggml/src/ggml-cpu/vec.h:1042-1080",
+        "ggml/src/ggml-cpu/vec.h:1548-1603"
+      ],
+      "models_benefiting": "Only models and graph configurations that actually execute SWIGLU_OAI, GEGLU or GELU_ERF; usage among named models unverified.",
+      "mechanism": "Add column-split F32 AVX-512 SWIGLU_OAI using runtime alpha/limit and a vector exp, with masked tails; evaluate vector erf for GELU_ERF/GEGLU_ERF and GEGLU separately. Existing F32 SiLU/SwiGLU already SIMD.",
+      "expected_speedup": "Hypothesis 2-6x affected scalar-exp activation for large rows, unmeasured; end-to-end unknown.",
+      "parity_mode": "Tolerance-based versus scalar expf/erff, including extremes, NaN, clamp and swapped layouts; retain scalar route for exact mode.",
+      "risk": "Approximation changes outputs; row splitting and in-place aliases need validation; these activations may not occur in target graphs."
+    }
+  ]
+}
