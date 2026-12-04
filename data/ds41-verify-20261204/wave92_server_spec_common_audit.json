@@ -1,0 +1,584 @@
+{
+  "wave": 92,
+  "audit": "Fresh read-only server/speculative/common audit",
+  "base_commit": "83ca1bf7200351576829dbca0e767e60cee6d9a5",
+  "comparison_tip": "83ca1bf72",
+  "comparison_range": "32a68f07a..83ca1bf72",
+  "method": "Source inspection plus isolated parity prototypes in /tmp; no repository implementation edits. LIVE means a reachable current source route with explicit enabling conditions, not verified production hotness. No end-to-end model benchmark or active deployment certification.",
+  "novelty_check": {
+    "prior_audit_count": 70,
+    "prior_audit_bytes": 1516776,
+    "prior_audits": [
+      {
+        "path": "/tmp/wave27_fa_audit.json",
+        "sha256": "4ab61121aee16a0e5d053c5f710c75441bb5a0b1ae21d5d0262fbcf04e251073",
+        "bytes": 2161
+      },
+      {
+        "path": "/tmp/wave27_gdn_ops_audit.json",
+        "sha256": "5edb9ae6ccecf62b5d73d81469341fce7bfba47d74d14a818881f1a46a0475b1",
+        "bytes": 4642
+      },
+      {
+        "path": "/tmp/wave27_host_audit.json",
+        "sha256": "93957a4efc4508685b4a236e0ecf0b244eba8db32318bc1229a3da0a7c8718fb",
+        "bytes": 7399
+      },
+      {
+        "path": "/tmp/wave27_q80_audit.json",
+        "sha256": "ef069a5d35fa7afa5e4d8d377d8de30fa53a478c0f8ef011ab189ce2a17a4238",
+        "bytes": 1711
+      },
+      {
+        "path": "/tmp/wave27_r16u_sampler_audit.json",
+        "sha256": "7ea1bea2cb2ca88e493778ca99f5d71c67c68a6ed33a4db37dd7e1b2755b281f",
+        "bytes": 2894
+      },
+      {
+        "path": "/tmp/wave27b_sol_audit.json",
+        "sha256": "2787ba506064f6a82f2ad73edac6e0649278cb0665384a3c973e4b0dc9091fab",
+        "bytes": 41460
+      },
+      {
+        "path": "/tmp/wave29_iqk_quantize_audit.json",
+        "sha256": "52ae2859212f29059ece496df22ecb50946d5c7c3a8e430579146782f459f630",
+        "bytes": 1747
+      },
+      {
+        "path": "/tmp/wave30_graph_fusion_audit.json",
+        "sha256": "6223a87160a6b55a5b7b3ad550b389c8e200dc4b6b332864ac21419ae3f6ff46",
+        "bytes": 3897
+      },
+      {
+        "path": "/tmp/wave31_dispatch_solo_audit.json",
+        "sha256": "f4a88c34c8c2fafec1749fe0f5272392cecb52ccc26d5f8137b3d3ffc2076e76",
+        "bytes": 6131
+      },
+      {
+        "path": "/tmp/wave31_quants_ops_audit.json",
+        "sha256": "63c31c378dd1e8dea6f1628a99ecd33e587133728df481870ab14d116272796a",
+        "bytes": 2178
+      },
+      {
+        "path": "/tmp/wave31c_mmid_prep_audit.json",
+        "sha256": "6a94ce5b31c8617567a48d541ec5fde66a9a43bd4cf19400a15a75613648cb03",
+        "bytes": 5643
+      },
+      {
+        "path": "/tmp/wave32_kqmask_glu_sparse_audit.json",
+        "sha256": "335342edce78f0344aaf62f94882533a177a914d94192be8ca1ad1d6972a7ccf",
+        "bytes": 1604
+      },
+      {
+        "path": "/tmp/wave33_kvwrite_rope_audit.json",
+        "sha256": "878faeeccc13730374ee1b8574cc200576a52d4178adc2a2c36f970e634ded65",
+        "bytes": 1178
+      },
+      {
+        "path": "/tmp/wave34_cpy_cast_audit.json",
+        "sha256": "91e13a7fe91dbeb21cee4b64078ec1d886405edd4815dae4ed67e885788b8ff0",
+        "bytes": 1596
+      },
+      {
+        "path": "/tmp/wave35_unary_binary_audit.json",
+        "sha256": "33f1f92b7b5bc1f5db60a89f9d08e21ca11bb18a76d57a45245c9f30a37a22c9",
+        "bytes": 1597
+      },
+      {
+        "path": "/tmp/wave36_fa_softcap_audit.json",
+        "sha256": "3b281ee2fdeca3ffe34dcc22fd87d9e4ef1e2822a7341c3ce61dcb87f2c4dd35",
+        "bytes": 1353
+      },
+      {
+        "path": "/tmp/wave37_vision_ops_audit.json",
+        "sha256": "c99756155b7e9e239de8de9ac4b64e63890ae2c9b477cf7d7c76c92c7cbb4822",
+        "bytes": 1648
+      },
+      {
+        "path": "/tmp/wave38_next_frontier_audit.json",
+        "sha256": "f153b5d7e72c8a80f1a1625dc4be31206c4992b2681bfc7de24d6d10f79880d2",
+        "bytes": 2626
+      },
+      {
+        "path": "/tmp/wave39_flagship_frontier_audit.json",
+        "sha256": "4a85278b472dc6beb8013a7fe715a296e41710bc2b4e49c56d5d3630b4405051",
+        "bytes": 32335
+      },
+      {
+        "path": "/tmp/wave40_runtime_overhead_audit.json",
+        "sha256": "70a40186ad5320e48ee1c8a78a448c0ce55e31f2e398b86b8a78ab95440632d9",
+        "bytes": 7832
+      },
+      {
+        "path": "/tmp/wave41_frontier_audit.json",
+        "sha256": "ea0031b5bf76c6e95122dfedfdeee801ef344f33771b282aa4b7947e179781fe",
+        "bytes": 2549
+      },
+      {
+        "path": "/tmp/wave42_fusion_forwarding_audit.json",
+        "sha256": "30b9762ade0cc488d9ae3547f14ee991d4cbd78d86e4ca857dd9e7ab3e7b7e9c",
+        "bytes": 9671
+      },
+      {
+        "path": "/tmp/wave43_spec_host_audit.json",
+        "sha256": "484bd2940b0a2f4dc4849002ca1323ca48fe66b2227140bc89adb0eb34a37331",
+        "bytes": 3190
+      },
+      {
+        "path": "/tmp/wave44_zen5_iqk_gemm_audit.json",
+        "sha256": "775c91acf69b9da246292bf093054099c62b819c0cc84be671ff7913ec72a525",
+        "bytes": 56991
+      },
+      {
+        "path": "/tmp/wave45_longctx_multimodal_audit.json",
+        "sha256": "897e2f957d0be79629f4a882e2c3e537f67377a088a2157202f0227f9616dbe3",
+        "bytes": 9510
+      },
+      {
+        "path": "/tmp/wave46_graph_sched_prefill_audit.json",
+        "sha256": "8aae2c717f87c74e1d545af01fb1bebe8360fc7c920f64d3b393622c680aa001",
+        "bytes": 3955
+      },
+      {
+        "path": "/tmp/wave47_quant_repack_audit.json",
+        "sha256": "5fcb70b35851ba0bf25107e354439e03fc23084e68455e36f698b068c8675ce7",
+        "bytes": 2513
+      },
+      {
+        "path": "/tmp/wave48_model_graph_fusion_audit.json",
+        "sha256": "38f85d96f42f180a1313a8f13f1342232b09bce8dac8a8d6596b57f1e98f1d42",
+        "bytes": 3424
+      },
+      {
+        "path": "/tmp/wave49_spec_server_audit.json",
+        "sha256": "e4c9abe39d1105f4f2523bba1c4a3a7f01059d3ff70f8a895c1ced70d1eb3a07",
+        "bytes": 3204
+      },
+      {
+        "path": "/tmp/wave50_prefill_bottlenecks_audit.json",
+        "sha256": "6f2903a4f8823e9226290e98aac22badc04ed4481a330c4e180e76372a6608b6",
+        "bytes": 3530
+      },
+      {
+        "path": "/tmp/wave51_iqk_moe_upgate_audit.json",
+        "sha256": "9599801831061c4ebe486c57decfccc37585f2ff7885dee28f19eeae367cfcc6",
+        "bytes": 7552
+      },
+      {
+        "path": "/tmp/wave52_final_frontier_audit.json",
+        "sha256": "79d2cc173d56d5f4669ceb5f736f51d2baa8c507427419dd3d4290462ea26fa5",
+        "bytes": 3342
+      },
+      {
+        "path": "/tmp/wave53_kvwrite_norm_server_audit.json",
+        "sha256": "2300443606b622318f62869972fe8f10aaa592f37cd8a312ebb9c1d785b6f8da",
+        "bytes": 3461
+      },
+      {
+        "path": "/tmp/wave54_iqk_fa_mla_audit.json",
+        "sha256": "038e8284f88a9c4bfc597f642882212dcd4a9d6a07d5e5085a65f6f36a3740af",
+        "bytes": 4007
+      },
+      {
+        "path": "/tmp/wave55_iqk_prefill_gemm_fa_audit.json",
+        "sha256": "2dae99e901582dbef74f8d429944b66565463f5217dc60538f8c30d2935e8f94",
+        "bytes": 7882
+      },
+      {
+        "path": "/tmp/wave56_runtime_sched_kv_audit.json",
+        "sha256": "8ce81d5e94ca8ea007a14f65063f6e69f6de80fd1dd8f2fe125aa1ff1607d42d",
+        "bytes": 9062
+      },
+      {
+        "path": "/tmp/wave57_quant_moe_repack_audit.json",
+        "sha256": "7a474a724c5aa47f56bea5240124914d3984cf0fd8fb2ebe8e75b592d66306d3",
+        "bytes": 7463
+      },
+      {
+        "path": "/tmp/wave58_vec_grammar_spec_audit.json",
+        "sha256": "e9b5bd993f7ae734deed0832854ff3e132568663bbfd834b9ced50ff0c916f67",
+        "bytes": 6096
+      },
+      {
+        "path": "/tmp/wave59_router_lmhead_sgemm_audit.json",
+        "sha256": "1915145fd14b7b8db902ab5678ccf624ec1b0b181f9261819c37d1dc5028bd73",
+        "bytes": 8669
+      },
+      {
+        "path": "/tmp/wave60_server_recurrent_spec_audit.json",
+        "sha256": "0d298d5e8f121c3bdb2afee1115feacab56e93aa2e2f99793db0b22f593a8791",
+        "bytes": 4470
+      },
+      {
+        "path": "/tmp/wave61_q8kv_iswa_iqk_audit.json",
+        "sha256": "dd1ab8b6d528c2b7abfcf0f9500f7baf22a656f05ca9e578f2507f50c7e7fd09",
+        "bytes": 8722
+      },
+      {
+        "path": "/tmp/wave62_models_iquants_audit.json",
+        "sha256": "66db09db6f79c90ad7e9361f840517ffe1ba7647b6cb3056ee4af69665503c04",
+        "bytes": 4491
+      },
+      {
+        "path": "/tmp/wave63_repack_quants_fusion_audit.json",
+        "sha256": "f5370dedbe1e6b9d8e6a34a47741bd00213110d8daf8e452b6c4c36b4fefd073",
+        "bytes": 9524
+      },
+      {
+        "path": "/tmp/wave64_spec_vocab_samplers_ops_audit.json",
+        "sha256": "c52a009324e194b791e180b2b97ffeceaea9b75c4dedf2e905369a8d23bdc035",
+        "bytes": 10318
+      },
+      {
+        "path": "/tmp/wave65_sgemm_server_jinja_audit.json",
+        "sha256": "26513dc4d255ae1bced408ccc3adc1f119fa3ce15a5797563143bf7fd1306fd6",
+        "bytes": 11264
+      },
+      {
+        "path": "/tmp/wave66_noniqk_fa_vec_sched_audit.json",
+        "sha256": "ede3cb34ba4ffa1b0de51f0bd698c3946f0a03e9d87b61240b2995ab60f3ee5a",
+        "bytes": 12316
+      },
+      {
+        "path": "/tmp/wave67_iqk_quant_sched_audit.json",
+        "sha256": "8737079e8692ac92c7955563b03d659a8ca5fefe32eccbfb51a95c55fae6d851",
+        "bytes": 12748
+      },
+      {
+        "path": "/tmp/wave68_mtmd_vision_audio_audit.json",
+        "sha256": "4ea31028f6566ce4a272483fced2706e5e760a4ba2f0e231036bd6d6f8b76a66",
+        "bytes": 14800
+      },
+      {
+        "path": "/tmp/wave69_quants_jinja_chat_audit.json",
+        "sha256": "29fd325368f78c7e4bd4eabcba316fd95b6f8fb84661b15254853ce74a54e874",
+        "bytes": 11159
+      },
+      {
+        "path": "/tmp/wave70_r4_ktquants_zmm_audit.json",
+        "sha256": "86e6f16dc48403932d81cf078e0720cd5aec4840a0b5d31bb341dd1ab0d624ce",
+        "bytes": 7165
+      },
+      {
+        "path": "/tmp/wave71_iqk_1bit_2bit_models_audit.json",
+        "sha256": "956d8e4ebd843b50039deca65665bf99dcd8326624924ee13e9caf2d967873da",
+        "bytes": 22170
+      },
+      {
+        "path": "/tmp/wave72_ops_hybrid_mem_spectree_audit.json",
+        "sha256": "5b811ef9cb30c00c7a78a0011a162a8010acad635b7232c63ca127a1cd6d5bff",
+        "bytes": 21928
+      },
+      {
+        "path": "/tmp/wave73_x86_quants_repack_audit.json",
+        "sha256": "5dafd91fb67d63c2d0b61dd936a6dac912769cdee203453ae1d7a53026faa5cc",
+        "bytes": 24039
+      },
+      {
+        "path": "/tmp/wave74_flagship_model_builders_audit.json",
+        "sha256": "2ee6b20f8e4e8fb033193510f08823a191613195c55870698e17d4fe26f9ed62",
+        "bytes": 78905
+      },
+      {
+        "path": "/tmp/wave75_48t_mxfp4_nvfp4_scaling_audit.json",
+        "sha256": "aa05b416615691fa5ec4c22c989ddf755b8322d889c3e0fe4c91c00e8c1fa9c0",
+        "bytes": 31424
+      },
+      {
+        "path": "/tmp/wave76_ops_fusions_simd_audit.json",
+        "sha256": "51a66292202dfbd10c6ef85c2679c44702a8956dabbe1c95692e25db3603c778",
+        "bytes": 25652
+      },
+      {
+        "path": "/tmp/wave77_host_vocab_sampling_server_audit.json",
+        "sha256": "9d033f445df912c726231bf6a90267f97d1e869051713e763c04cabf557fe466",
+        "bytes": 65005
+      },
+      {
+        "path": "/tmp/wave78_iqk_quant_load_numa_audit.json",
+        "sha256": "ad4aa34ab129ed3615b8961f540fe7106d91278eec5a8e468d7dad6934d7389c",
+        "bytes": 22653
+      },
+      {
+        "path": "/tmp/wave79_live_flagship_iqk_prefill_audit.json",
+        "sha256": "6e7f9b3579a62f239efdc831ded34db6016c5dc47bdf5afb7bdba4b1f650282c",
+        "bytes": 26533
+      },
+      {
+        "path": "/tmp/wave80_live_spec_decode_server_audit.json",
+        "sha256": "e85df83c95335596228afacb219b4f3e5d8bd2205601e0b96da0898dc1d8a6ed",
+        "bytes": 68432
+      },
+      {
+        "path": "/tmp/wave81_flagship_deep_kernels_audit.json",
+        "sha256": "044d679dfe42b53f13e12166b3a15f72111a8e77786c6de10b1136bb5e0eac68",
+        "bytes": 70975
+      },
+      {
+        "path": "/tmp/wave82_server_alloc_np4_audit.json",
+        "sha256": "06f0cdf75cc747b97db2566c685d0effe1aad51a019975c32412227a14453074",
+        "bytes": 71628
+      },
+      {
+        "path": "/tmp/wave83_kv_fa_rope_simd_audit.json",
+        "sha256": "70269821a2aae2122732d2fd30eda104c47fa5e00be8f39dc619ce94f3e96d9e",
+        "bytes": 70569
+      },
+      {
+        "path": "/tmp/wave84_llama_runtime_graph_audit.json",
+        "sha256": "7593f356687614917cdb13f94cadef6ea8abf587745109b10f0f698deebfab5f",
+        "bytes": 79535
+      },
+      {
+        "path": "/tmp/wave85_iqk_fa_ds41f_assert_audit.json",
+        "sha256": "d8034d97279cfe1ceb980e90039a6a4e072bfd3ed01af61f7c995aad7bb54bb4",
+        "bytes": 75782
+      },
+      {
+        "path": "/tmp/wave86_x86_numa_threadpool_audit.json",
+        "sha256": "9005520da7216266b3618758b4ad065faa07b2e8e23f9c9d38170020cc8bcb25",
+        "bytes": 69746
+      },
+      {
+        "path": "/tmp/wave87_moe_sgemm_fp16_bf16_audit.json",
+        "sha256": "e2acb6aa4a1942707d402978b0667b6aef46c25406832a5c6adf48a5adabf4e1",
+        "bytes": 72218
+      },
+      {
+        "path": "/tmp/wave88_grammar_vocab_sampling_ops_audit.json",
+        "sha256": "d56714347c7ecd1633ac429667501c7cf6683e4b9315b70a2f1a08edcea50d9b",
+        "bytes": 77092
+      },
+      {
+        "path": "/tmp/wave89_flagship_quant_vec_audit.json",
+        "sha256": "aab0c507252a4b323138d23041f4aa515404af7f75cbec4e32a9804cf96822b7",
+        "bytes": 75783
+      },
+      {
+        "path": "/tmp/wave90_mtmd_ggml_graph_spec_audit.json",
+        "sha256": "eca80209f60f3fce957fc1751dd377a02d964bf67c8b20c12ad0f53302165714",
+        "bytes": 72027
+      }
+    ],
+    "commit_subject_count": 320,
+    "commit_subjects_sha256": "7d9d3902dab5cb708bbb3c4fff9eebdc53d9adc3da143ac6cd447b71dd10f078",
+    "scope": "All top-level /tmp/wave*_audit.json files present before this output, excluding this new output by construction; parsed every JSON and searched all nested string values. Compared targeted prior findings and all requested commit subjects with current source. Commit subjects alone do not prove semantic novelty across every patch."
+  },
+  "scope_notes": {
+    "missing_requested_files": [
+      "common/chat-parser.cpp",
+      "common/regex-partial.cpp"
+    ],
+    "actual_parser_sources": [
+      "common/chat.cpp",
+      "common/chat-peg-parser.cpp",
+      "common/peg-parser.cpp"
+    ],
+    "excluded_prior_work": [
+      "Checkpoint size/buffer reuse and recurrent draft clamp: W49/W60, OPT-202/282",
+      "Full prompt copies: W49-6",
+      "Chat streaming reparsing: W56/W69, OPT-245/320",
+      "SSE formatting and stream scans: W43/W56/W65, OPT-176/245/307",
+      "Slot LCP matching: W53-6, OPT-234",
+      "Feature gathering plus finite sanitation: W72-04",
+      "MTP/EAGLE draft caps and rejected catch-up work: W80-01/02",
+      "DSpark confidence broadcast: W80-03",
+      "Post-sampling verifier distribution capture: W80-04",
+      "Target tree row metadata and greedy scans: W72-01/W80-06",
+      "Probability history and checkpoint copies: W82"
+    ],
+    "dflash_and_eagle_mtp": "Reviewed relevant lattice/feature/process/draft call sites. Did not invent another feature sanitation, draft-cap, confidence, or catch-up candidate after excluding prior coverage."
+  },
+  "candidates": [
+    {
+      "id": "W92-01",
+      "title": "Wait for the requested streaming result instead of any queued result",
+      "file_line": "tools/server/server-queue.cpp:274",
+      "root_cause": "recv() waits on !queue_results.empty(), then scans for an ID owned by its reader. If an unrelated reader leaves a result queued, the predicate is immediately true on every iteration even when this reader has no result. It can repeatedly reacquire the shared mutex and scan, competing with the reader that could drain that result. This is a real busy-loop possibility, distinct from normal condition-variable wakeups.",
+      "models": [
+        "Any model/server configuration using concurrent streaming server tools; model-independent response infrastructure"
+      ],
+      "proposed_env_gate": "LLAMA_SERVER_W92_MATCHED_RESULT_WAIT=1 (proposed; default off)",
+      "proposal": "In the existing mutex-protected recv predicate, retain the running check and require a queued result whose id is in this caller's id_tasks. Leave the subsequent first-matching-result extraction, queue order and notify_all unchanged. This narrowly fixes the unbounded loop without a new mailbox subsystem. Keep recv_with_timeout semantics unchanged; its existing wait avoids this particular busy loop.",
+      "est_gain": {
+        "measured": false,
+        "host_component_hypothesis": "Eliminates unbounded repeated predicate-success scans while only foreign results are queued. Can recover substantial HTTP CPU in this specific contention window; zero benefit when every queued result belongs to the reader. No numeric latency estimate is defensible without scheduling measurements.",
+        "model_throughput": "Unmeasured; no end-to-end speedup established. Can be zero or negative when disabled, ineligible, or setup dominates."
+      },
+      "risk": "Low-medium: prove result arrival cannot be missed under the existing lock, preserve shutdown behavior, arbitrary multi-ID readers and earliest matching result order. It still scans once per wake; this does not remove all-reader notifications.",
+      "live_route_condition": "tools/server/server-tools.cpp:1217 invokes queue_res.recv(id) for a live text/event-stream response; concurrent tool streams share queue_res. Ordinary model responses use server_response_reader::next -> recv_with_timeout at server-queue.cpp:399 and do not have this busy-loop defect. No active concurrent-tool workload was observed.",
+      "novelty": "No matching queue-predicate proposal found in the 70 prior audit JSON files or 320 requested commit subjects. OPT-176 batches token emission and OPT-307 serializes SSE; neither changes wait readiness.",
+      "validation": [
+        "Executable state witness: queued ID 2 with requested set {1} makes the current predicate true and the proposed predicate false. This is not a concurrency integration test.",
+        "Required after implementation: two concurrent tool streams, delayed consumers, spurious wakes, cancellation/shutdown and multi-ID ordering; measure mutex acquisition and thread CPU."
+      ],
+      "related_locations": [
+        "tools/server/server-queue.cpp:266",
+        "tools/server/server-queue.cpp:319",
+        "tools/server/server-tools.cpp:1217"
+      ],
+      "production_profile_verified": false
+    },
+    {
+      "id": "W92-02",
+      "title": "Normalize only raw-logprob entries that the response consumes",
+      "file_line": "tools/server/server-common.cpp:2041",
+      "root_cause": "get_token_probabilities constructs and partially sorts all candidates, computes every exponential and the FP32 denominator, then divides/stores p for every candidate. Its sole C++ caller in server-context.cpp:3095 reads only the first requested N entries and the sampled token found by ID. Most final divisions and writes are unused when N is small and the vocabulary is large.",
+      "models": [
+        "All served models requesting n_probs > 0 with post_sampling_probs=false; strongest with large raw/backend candidate counts, including DS41F and Qwen-family vocabularies"
+      ],
+      "proposed_env_gate": "LLAMA_SERVER_W92_RAW_PROBS_SELECTIVE_NORM=1 (proposed; default off)",
+      "proposal": "Add a narrow internal response-summary path taking the sampled token ID. Preserve the existing candidate materialization, partial_sort comparator, exact post-sort exponential traversal and FP32 accumulation order. Divide only top min(N,count) entries and the first matching sampled-ID entry, handling overlap once, then return sampled p and ordered top-N records. Keep the existing full-vector helper as fallback. Do not normalize before selection or reorder denominator accumulation.",
+      "est_gain": {
+        "measured": false,
+        "host_component_hypothesis": "Removes roughly V-N-1 FP32 divisions/stores per raw-logprob record. Hypothesis: 1.02-1.20x this probability-reporting phase; expf and partial_sort remain, so the complete phase may barely improve.",
+        "model_throughput": "Unmeasured; no end-to-end speedup established. Can be zero or negative when disabled, ineligible, or setup dominates."
+      },
+      "risk": "Medium: preserve default sampled probability when the ID is absent, backend sampled_ids mappings, tie order, zero/nonfinite denominator behavior and exact float division rather than reciprocal multiplication. This is report generation and must never mutate sampler state.",
+      "live_route_condition": "server-context.cpp:3094 takes the !post_sampling branch from populate_token_probs; ordinary token generation calls it at :6467 and speculative raw-logit reporting at :6871. Only active when n_probs is requested. Repository search found one implementation caller.",
+      "novelty": "W80-04 concerns copying post-sampling verifier distributions and explicitly retains raw-logits probability handling. W82-01/04 remove history and formatting copies. This proposal removes unused raw-report normalization work, leaving selection and sampling unchanged. No matching prior finding or commit subject found.",
+      "validation": [
+        "Standalone C++ extracted the actual helper and changed only the division loop: 2000 finite randomized cases passed bytewise comparisons for consumed probabilities with raw and backend-mapped IDs, including top-N boundaries and ties.",
+        "Required after implementation: response-level JSON parity, absent/duplicate IDs, nonfinite logits, underflow, n_top=0 and backend sampling; benchmark actual logprobs requests."
+      ],
+      "related_locations": [
+        "tools/server/server-context.cpp:3095",
+        "tools/server/server-context.cpp:6467",
+        "tools/server/server-context.cpp:6871"
+      ],
+      "production_profile_verified": false
+    },
+    {
+      "id": "W92-03",
+      "title": "Normalize each immutable draft lattice row once per greedy tree build",
+      "file_line": "common/speculative-tree.cpp:199",
+      "root_cause": "push_children normalizes the K scores on every expanded path. Distinct paths can reach the same (depth, predecessor) score row; the MTP callback ignores predecessor entirely. softmax_d repeats double exponentials, compensated summation and division for identical input rows within one build. The branch_follows_main path at line 192 also revisits scores(j,0).",
+      "models": [
+        "DSpark/DFlash2 targets such as DS41F when host lattice tree drafting is enabled",
+        "MTP-backed targets when greedy tree policy is enabled; EAGLE3 without this builder gains nothing"
+      ],
+      "proposed_env_gate": "LLAMA_SPEC_W92_TREE_ROW_PROBS=1 (proposed; default off)",
+      "proposal": "Under a per-build, bounded cache, retain the exact softmax_d vector for each immutable score-row identity (or explicit depth/predecessor key). Reuse it for heap child probabilities without changing any multiply, comparator, insertion order, min_prob test or main-chain selection. Use lazy entries and retain the original path for small trees. Never cache across draft rounds; only enable pointer-keying for the immutable lattice callbacks proven here.",
+      "est_gain": {
+        "measured": false,
+        "host_component_hypothesis": "Normalizations fall from number of expanded prefixes to number of distinct visited score rows. Hypothesis: 1.05-1.5x normalization-heavy tree-build host phase on repeated rows; near zero or negative on tiny/no-reuse trees. No verify-kernel speedup claimed.",
+        "model_throughput": "Unmeasured; no end-to-end speedup established. Can be zero or negative when disabled, ineligible, or setup dominates."
+      },
+      "risk": "Medium: scores callback must return immutable rows for the entire call; generic callbacks can reuse a mutable buffer. Retain the exact Neumaier sum and FP64 values. Cache lookup, copying and allocation can outweigh saved work at small K.",
+      "live_route_condition": "common/speculative.cpp:2512 selects this builder for host DFlash2 lattice trees with greedy policy; :3370 selects it for MTP and branch_follows_main=true. src/models/dflash.cpp:1460 builds the conditioned lattice. Device-ID-only selector bypasses the host lattice path.",
+      "novelty": "W72-01 caches target full-vocabulary greedy picks during verification; W80-06 indexes target batch rows during resolution. This caches drafter K-way normalized distributions during tree construction, before target verification. No matching prior proposal or commit found.",
+      "validation": [
+        "Standalone C++ extracted original builder/arithmetic and compared per-call pointer-cached normalization: 12000 greedy-tree cases matched complete path vectors, varying depth, K, budgets, ties, branch_follows_main and min_prob. Finite score inputs only.",
+        "Required: repeated-row counters and timings on actual DSpark/MTP drafts, immutable callback contract checks, nonfinite scores, full served acceptance/output parity."
+      ],
+      "related_locations": [
+        "common/speculative-tree.cpp:192",
+        "common/speculative-tree.cpp:134",
+        "common/speculative.cpp:2512",
+        "common/speculative.cpp:3370",
+        "src/models/dflash.cpp:1460"
+      ],
+      "production_profile_verified": false
+    },
+    {
+      "id": "W92-04",
+      "title": "Select the three needed draft ranks without sorting the whole row",
+      "file_line": "common/speculative-tree.cpp:80",
+      "root_cause": "common_dtree_build_paths allocates and stable-sorts K candidate indices at every depth but consumes only ranks 1 and 2, with rank 0 determining tie compatibility. Full sorting and the K-entry order vector are unnecessary to identify these three positions.",
+      "models": [
+        "DSpark/DFlash2 and MTP targets using host draft trees with the non-greedy paths policy; all target architectures behind those drafters"
+      ],
+      "proposed_env_gate": "LLAMA_SPEC_W92_TREE_TOP3=1 (proposed; default off)",
+      "proposal": "Scan ascending candidate indices while retaining up to three indices in a fixed array. Insert only on strict score > so equal scores retain lower-index priority. Preserve log_softmax, branch scores, stable sorting of the depth-level branch candidates, cost/budget filtering and greedy continuation. Fall back for nonfinite score rows unless exact comparator compatibility is established. This gate affects build_paths only, independent of W92-03's build_greedy cache.",
+      "est_gain": {
+        "measured": false,
+        "host_component_hypothesis": "Selection work changes from O(D*K*log K) plus order-vector allocation to O(D*K) with constant scratch. Hypothesis: 1.3-3x rank-selection component, 1.01-1.15x tree builder for useful K; zero on the greedy policy and potentially negligible at small K.",
+        "model_throughput": "Unmeasured; no end-to-end speedup established. Can be zero or negative when disabled, ineligible, or setup dominates."
+      },
+      "risk": "Low-medium: lower-index ties must match stable_sort, K=1/2 boundaries need guards, and NaNs violate ordinary sorting assumptions. Do not replace branch-candidate ordering or softmax arithmetic.",
+      "live_route_condition": "common/speculative.cpp:2513 and :3371 call build_paths when tree_nodes>0 and greedy tree policy is not selected. DFlash2 device selector without host lattice alternatives bypasses it.",
+      "novelty": "Distinct from W40/W43/OPT-149 full-vocabulary sampler top-k work, and from W72 target greedy verification. No prior audit or commit subject proposes replacing this drafter rank-1/2 stable_sort. This and W92-03 act on alternative builder policies.",
+      "validation": [
+        "Standalone C++ original versus fixed-three insertion prototype: 3000 finite tied-score complete-path comparisons passed across D=1..12, K=1..32 and varying node/path limits. Prototype retained the original order vector to isolate selection correctness; removing it is untested.",
+        "Required: allocation-free version, nonfinite fallback, K up to actual selector limits and end-to-end tree acceptance parity."
+      ],
+      "related_locations": [
+        "common/speculative-tree.cpp:75",
+        "common/speculative-tree.cpp:81",
+        "common/speculative.cpp:2513",
+        "common/speculative.cpp:3371"
+      ],
+      "production_profile_verified": false
+    },
+    {
+      "id": "W92-05",
+      "title": "Reuse immutable static-ngram successor summaries",
+      "file_line": "common/ngram-cache.cpp:82",
+      "root_cause": "After context/dynamic drafting fails, static fallback rescans its entire successor map to recompute the winning token, maximum count and total count on each hit. Even with LLAMA_W64_NGRAM_FAST=1 eliminating map copies, these immutable reductions recur for frequently revisited static ngrams.",
+      "models": [
+        "Any target using ngram-cache speculative decoding with a loaded static cache and frequent context/dynamic misses; not ngram-simple or ngram-mod"
+      ],
+      "proposed_env_gate": "LLAMA_SPEC_W92_STATIC_NGRAM_SUMMARY=1 (proposed; default off)",
+      "proposal": "For the static-cache owner, lazily memoize (winning token, max count, total count) per exact ngram, computing it once with the current successor iteration order and strict-greater tie rule. Apply the unchanged sample-count and percentage tests on reuse. Restrict to the served immutable loaded static cache; invalidate/rebuild on any replacement or merge, and leave the general mutable cache API on the original path. Bound lazy summary memory.",
+      "est_gain": {
+        "measured": false,
+        "host_component_hypothesis": "Repeated static fallback reduction changes from O(successor fanout) to expected O(1) summary lookup. Hypothesis: 1.2-5x that fallback lookup for high fanout/repeated keys; likely negligible for low fanout, few static fallbacks, or first-time keys.",
+        "model_throughput": "Unmeasured; no end-to-end speedup established. Can be zero or negative when disabled, ineligible, or setup dominates."
+      },
+      "risk": "Medium: preserve tie selection from the actual unordered_map order, integer comparison/overflow policy and static-owner lifetime. Recomputing a winner from a reordered copy can change ties. Do not memoize mutable context/dynamic weighted selection.",
+      "live_route_condition": "common/speculative.cpp:3810 calls common_ngram_cache_draft on the served cache; common/ngram-cache.cpp:216 falls back to try_draft(nc_static,ngram_static) after context/dynamic failures. The loaded sinfo.ngram_cache_static is not updated by this drafter's process or accept paths.",
+      "novelty": "W64-02/OPT-302 removes successor-map copies and scratch allocation, leaving the max/sum loop intact. W64-03 changes key hashing and W64-04 indexes ngram-simple history. None caches static successor aggregate results; no matching commit subject found.",
+      "validation": [
+        "Standalone ordered-map arithmetic model: 10000 randomized positive-count successor sequences, including ties, matched cached winner/threshold decisions. Bounded counts avoid overflow; this is not a C++ cache integration test.",
+        "Required: actual unordered_map iteration ties, load/replace/merge invalidation, bounded memory, slot reuse and bytewise accepted draft sequences; count static fallback hits before implementation."
+      ],
+      "related_locations": [
+        "common/ngram-cache.cpp:65",
+        "common/ngram-cache.cpp:93",
+        "common/ngram-cache.cpp:216",
+        "common/speculative.cpp:3748",
+        "common/speculative.cpp:3810"
+      ],
+      "production_profile_verified": false
+    },
+    {
+      "id": "W92-06",
+      "title": "Index schema rule collisions without changing generated names",
+      "file_line": "common/json-schema-to-grammar.cpp:382",
+      "root_cause": "_add_rule restarts suffix probing at zero for every collision of a sanitized base name. M different rules sharing that base perform O(M^2) map probes and repeated decimal-name construction. Repeated reuse of an already assigned suffixed rule also walks the occupied prefix again. The ASCII scan gate does not change this loop.",
+      "models": [
+        "All targets compiling collision-heavy tool/JSON schemas to GBNF per request; llguidance direct-schema conversion bypasses it"
+      ],
+      "proposed_env_gate": "LLAMA_COMMON_W92_SCHEMA_COLLISION_INDEX=1 (proposed; default off)",
+      "proposal": "Maintain converter-local metadata per sanitized base: the lowest unexamined suffix and a map from exact rule text to its earliest suffix within the examined occupied prefix. Always test the unsuffixed base first as today. For an unseen rule, continue probing the monotonic occupied prefix, register first-occurrence rule bindings, then use the first empty suffix. Handle names that themselves end in digits through the authoritative _rules map; never assume separate base namespaces. Keep final _rules ordering and serialization unchanged.",
+      "est_gain": {
+        "measured": false,
+        "host_component_hypothesis": "For many distinct collisions of one base, amortized suffix probes approach O(M) instead of O(M^2), aside from ordered-map/string costs. Hypothesis: 2-10x collision-resolution component on pathological schemas; zero meaningful gain on ordinary unique rule names. Request admission only, not per-token grammar matching.",
+        "model_throughput": "Unmeasured; no end-to-end speedup established. Can be zero or negative when disabled, ineligible, or setup dominates."
+      },
+      "risk": "Medium: digit-suffix aliasing across base names, duplicate-rule reuse and lowest-free-name selection must match exactly. Metadata adds memory and rule-text lookup overhead. Relies on existing append-only rule bindings; future replacement/deletion requires invalidation.",
+      "live_route_condition": "common/chat.cpp:3099 compiles inputs.json_schema via json_schema_to_grammar; _add_rule is the live converter naming path. Tools can also reach build_grammar callbacks. Applicable only to colliding sanitized names or repeated base-name rule additions.",
+      "novelty": "W65-04/OPT-309 replaces fixed regex scans while leaving _add_rule suffix probing unchanged. W88 grammar alternative indexes accelerate runtime grammar expansion, not converter naming. No matching collision-index proposal or requested commit subject found.",
+      "validation": [
+        "Standalone Python baseline/indexed naming models: 100000 randomized additions matched every returned name and the complete final rule map, including x/x0/x1/x10 aliasing and repeated rules. This does not execute the C++ converter.",
+        "Required: bytewise GBNF golden tests with invalid-name sanitization, refs, reserved names, digit aliases and malformed schemas; benchmark realistic tool schemas before prioritizing."
+      ],
+      "related_locations": [
+        "common/json-schema-to-grammar.cpp:375",
+        "common/json-schema-to-grammar.cpp:386",
+        "common/chat.cpp:3099"
+      ],
+      "production_profile_verified": false
+    }
+  ],
+  "validation_summary": {
+    "tree_greedy_path_cases": 12000,
+    "tree_top3_path_cases": 3000,
+    "raw_probability_cases": 2000,
+    "schema_collision_operations": 100000,
+    "static_summary_cases": 10000,
+    "queue": "Predicate-state witness only; concurrency integration remains required",
+    "limitations": "Prototypes validate isolated mechanisms, not production gates or deployed performance. Nonfinite, concurrency and full-model checks remain per candidate."
+  },
+  "repository_status_at_write": ""
+}
