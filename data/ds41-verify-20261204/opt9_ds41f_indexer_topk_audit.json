@@ -1,0 +1,125 @@
+{
+  "task": "Wave 7 OPT-9 DS41F d32k prefill indexer and top-k static audit",
+  "method": "Read-only source inspection; analytical operation and logical byte counts, not measured latency, hardware traffic, or throughput; no inference. Counts per indexer invocation/layer and one 2048-query chunk, not whole model. New file only.",
+  "sources": [
+    "ggml/src/ggml-cpu/ops.cpp:10932-11500",
+    "ggml/src/ggml-cpu/ops.cpp:18074-18550",
+    "src/models/deepseek41.cpp:720-1020",
+    "data/ds41-verify-20261204/opt7_ds41f_csa2_mla_cpu_audit.json"
+  ],
+  "assumptions": {
+    "query_tokens": 2048,
+    "heads": 32,
+    "head_dimension": 128,
+    "top_k": 512,
+    "context_endpoint_tokens": 32768,
+    "n_lid_scenarios": [
+      16384,
+      32768
+    ],
+    "candidate_compact_rows_upper": 16384,
+    "geometry_basis": "Prior OPT-7 audit: ratio 2 owners L2/8/14, ratio 1 owner L20, later L24/28/32/36 up to 16384 candidates; actual tensor dimensions, cache type, enabled paths, and mask must be checked at runtime.",
+    "bounds": "All-cells counts are upper bounds for dot work: causal or candidate masks skip -inf; n_lid may be padded or differ at graph construction. Compact path executes only if its graph conditions hold.",
+    "flop_definition": "2 floating-equivalent operations per 128-element dot MAC, despite integer VNNI; excludes quantization, scaling, reductions, ReLU and weighted sum. These are not retired FP FLOPs."
+  },
+  "per_invocation_all_cells": {
+    "16384": {
+      "score_cells": 33554432,
+      "dense_dot_equivalent_gflops_2_per_mac": 274.878,
+      "score_write_bytes": 134217728,
+      "mask_read_bytes": 67108864,
+      "topk_score_read_minimum_bytes": 134217728,
+      "topk_output_bytes_k512": 4194304,
+      "q_f32_unique_bytes": 33554432,
+      "q8_k_unique_bytes": 2228224,
+      "q8_k_load_bytes_upper_one_per_8_query_tile": 570425344,
+      "f16_compact_k_bytes": 8589934592,
+      "vnni_dpbusd_instructions_if_all_unmasked_q8": 2147483648,
+      "thread_row_partition": {
+        "48": {
+          "rows_per_full_thread": 342,
+          "active_threads": 48,
+          "last_active_thread_rows": 310
+        },
+        "96": {
+          "rows_per_full_thread": 171,
+          "active_threads": 96,
+          "last_active_thread_rows": 139
+        }
+      }
+    },
+    "32768": {
+      "score_cells": 67108864,
+      "dense_dot_equivalent_gflops_2_per_mac": 549.756,
+      "score_write_bytes": 268435456,
+      "mask_read_bytes": 134217728,
+      "topk_score_read_minimum_bytes": 268435456,
+      "topk_output_bytes_k512": 4194304,
+      "q_f32_unique_bytes": 33554432,
+      "q8_k_unique_bytes": 4456448,
+      "q8_k_load_bytes_upper_one_per_8_query_tile": 1140850688,
+      "f16_compact_k_bytes": 17179869184,
+      "vnni_dpbusd_instructions_if_all_unmasked_q8": 4294967296,
+      "thread_row_partition": {
+        "48": {
+          "rows_per_full_thread": 683,
+          "active_threads": 48,
+          "last_active_thread_rows": 667
+        },
+        "96": {
+          "rows_per_full_thread": 342,
+          "active_threads": 96,
+          "last_active_thread_rows": 278
+        }
+      }
+    }
+  },
+  "causal_example": {
+    "assumption": "last chunk positions 30720..32767 inclusive, complete ratio-1 keys, one visible key per position including self; no other masking; illustrative only",
+    "active_pairs": 65012736,
+    "dot_equivalent_gflops": 532.584,
+    "masked_pairs": 2096128,
+    "note": "Exact compression boundary, visibility and padding change count; score and mask remain full rectangle."
+  },
+  "top_k": {
+    "prefill_rows": 2048,
+    "threads_per_row_48t": 0,
+    "threads_per_row_96t": 0,
+    "explanation": "tpr=min(floor(nth/nr), cap); default exact mode 2 requires tpr>=2 and n>=4096, so radix histogram and its barriers are bypassed. Default select path distributes whole rows cyclically and uses exact heap selection, with data-dependent comparisons and heap updates.",
+    "row_work_48t": "32 threads process 43 rows and 16 process 42",
+    "row_work_96t": "32 threads process 22 rows and 64 process 21",
+    "flops": "No meaningful fixed floating-point FLOP count: comparisons, moves and data-dependent heap operations dominate.",
+    "bytes": "At least 4*N*T score bytes read and 4*k*T output bytes written; heap scratch and rereads are data-dependent; logical accesses are not DRAM traffic.",
+    "radix_decode_or_small_nr": "With mode=2, tpr>=2, n>=4096 and enough workspace, 2048-bin private histograms, two score passes, AVX-512 classification/compress, scalar per-lane histogram increments and serial per-row merge/selection. 8192 bytes zeroed per histogram per pass per participating thread; at least 8*N score bytes per row, plus data-dependent candidate and histogram traffic. NaNs invoke exact heap fallback. VNNI is not used."
+  },
+  "vnni": {
+    "q8_path": "Conditional on AVX512F/F16C/VNNI/VL build, enabled environment, non-reference execution, 128 dimensions, Q8_0 K, <=64 heads and >=16 K rows per thread. Quantizes Q independently in each worker per 8-token tile; 2 vpdpbusd per head per active score, 128 integer products/head, all 64 byte lanes populated. Scale/reduction and score accumulation use FP/vector and scalar instructions; nominal lane occupancy is not measured core utilization.",
+    "compact_f16": "Candidate compact reshapes each token as a stream with F16 K; n_tokens=1 uses separate F16 AVX512 FMA path, not Q8 VNNI. Its gathered K logical size is N*2048*256 bytes per source before reuse; gather, cast and reuse across layers add graph-dependent traffic.",
+    "runtime_utilization": "Unknown without profiling; no claim that instruction count equals sustained utilization."
+  },
+  "ranked_optimizations": [
+    {
+      "rank": 1,
+      "target": "lightning_indexer",
+      "proposal": "Tile multiple K rows and multiple query tokens/heads together; pack/quantize Q once per shared tile rather than redundantly once per worker, reuse Q and K in cache, reduce horizontal reductions and keep independent VNNI accumulators in flight. Implement a separate batched F16 compact-stream tile or retain Q8 candidates if accuracy and layout permit.",
+      "validation": "Compare exact top-k sets and downstream model quality, including Q8 quantization effects; benchmark actual path and cache/NUMA counters."
+    },
+    {
+      "rank": 2,
+      "target": "top_k prefill",
+      "proposal": "Add an exact row-parallel selection optimized for many rows: vectorized threshold/radix selection with small private histograms or block selection, then compact winners; preserve tie, signed-zero, NaN and output semantics. Dispatch separately from existing multi-thread-per-row radix.",
+      "validation": "Differential test against current heap on masked -infinity-heavy rows, ties, NaNs, signed zero, k and row tails; measure 48/96T."
+    },
+    {
+      "rank": 3,
+      "target": "lightning_indexer and top_k",
+      "proposal": "Fuse score production and exact per-query top-k with tiled local candidate buffers, exploit known causal and candidate visibility to avoid writing and rescanning masked scores; merge local winners with deterministic tie handling. Keep candidate-block selection and remapping semantics intact.",
+      "validation": "Prove selection equivalence including masked/tied scores and candidate stage; benchmark memory traffic, synchronization, workspace and end-to-end prefill."
+    }
+  ],
+  "limitations": [
+    "No timing or hardware counter evidence establishes the next bottleneck after OPT-8.",
+    "Indexer Q8 quantization, conversions, mask branches, scratch traffic, candidate pooling/gather/remap, projections and attention excluded from FLOP estimates.",
+    "Static index is stale; reindex was not run because it would modify files outside the sole authorized output."
+  ]
+}
