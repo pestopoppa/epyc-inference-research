@@ -1,0 +1,60 @@
+{
+  "audit_commit": "88ff878e1",
+  "inspected_files": [
+    "ggml/src/ggml-cpu/ggml-cpu.c:2898-3060 (native MUL_MAT_ID, INF-70 D1/B3-k), 7640-7760 (multi-tok fused up+gate cohorts)",
+    "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:770-1160 (ggml_iqk_try_mul_mat_id), 1160-1300 (try_moe_up_gate)",
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:329-400 (is_dequant_better), 661-805 (dense impl), 969-1090 (iqk_mul_mat_moe / _rows)",
+    "src/models/deepseek41.cpp:470-1290",
+    "src/models/qwen35.cpp:400-1240"
+  ],
+  "already_optimal": [
+    "MUL_MAT_ID batches all tokens routed to one expert into a single GEMM (matrix_rows grouped per expert, cne1 rows); weights are streamed once per expert per <=8-token chunk, not per token",
+    "ny=1 decode: barrier-free D1 path with private activation quant + flat slab partition (B3-k) + lazy per-slab quant (#35g)",
+    "ny=2..8 (2..32 MXFP4/NVFP4): one barrier, flat/BW-weighted slab partition across active experts; fused up+gate+SwiGLU multi-tok for MXFP4/IQ4_XS/Q4_K/Q8_0/IQ3_S",
+    "activation quantization is parallel over 128/256-element grains (no serial quant)",
+    "CSA2 compressor softmax-pool fused (OPT-24), MoE routing fused (w21/OPT-36), ROPE+CONCAT fused (OPT-35), radix top_k (OPT-9), sparse chunked gather (OPT-8)",
+    "MXFP4 prefill ny>=32 -> Q8_0_R16U ZMM repack; IQ4_XS -> Q8_K_R16 (Wave18 default-ON)"
+  ],
+  "candidates": [
+    {
+      "id": "OPT-49",
+      "env_flag": "GGML_IQK_MMID_PREFILL_SLAB=1",
+      "file_lines": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1017-1040 (slab_max_ntok=8/32, cne1>8 rejection), 1142-1148 (fallback iqk_mul_mat_moe); iqk_mul_mat.cpp:995-1000 (per-expert 1/nth split)",
+      "models_benefiting": ["Qwen3.8-Flash-Next (IQ4_XS/Q4_K MoE)", "DS41F (MXFP4 MoE, ny>32)"],
+      "mechanism": "For ids->ne[1]>8 (>32 MXFP4) every active expert is split 1/nth over all threads: small expert FFN rows (e.g. 512-1024 rows / R16 tiles = 32-64 units) leave many of 48/96 threads idle or with 1 tile per expert, and each thread touches every active expert (~100-256 short streams). Extend the weighted flat-slab partition to prefill: units = sum over active experts of (ne01/gran) weighted by ceil(cne1/8)*cost, each thread takes a contiguous unit range and loops 8-token chunks (or dequant-repacked Ny-wide tile) inside it. Same kernels/row reduction order.",
+      "expected_speedup": "MoE FFN prefill pp64-pp512 +10-25% at 96T, +5-12% at 48T (end-to-end pp512 +4-9%)",
+      "parity_mode": "byte-exact (row-independent kernels; only thread->row assignment changes) when kept on direct kernel; NMSE-equal if dequant-repack tile retained",
+      "risk": "medium: must keep dequant-repack (is_dequant_better at cne1>=32) path tile alignment; load-balance with highly skewed expert counts"
+    },
+    {
+      "id": "OPT-50",
+      "env_flag": "LLAMA_DSV41_SPARSE_CHUNK_PREALLOC=1",
+      "file_lines": "src/models/deepseek41.cpp:1255-1281 (out = ggml_concat(out, chunk_out, 1) inside chunk loop)",
+      "models_benefiting": ["DS41F (CSA2 sparse prefill, OPT-8 gather path)"],
+      "mechanism": "Chunked sparse prefill accumulates output via iterated CONCAT: nt/32 chunks -> O(n_chunks^2/2) copies of the growing out tensor (pp512: 136 chunk-copies instead of 16, ~0.5 GB memcpy/layer at H*D*32*4B ~4 MB/chunk) plus one barrier per CONCAT node. Replace with one ggml_new_tensor out + ggml_cpy(chunk_out, view(out, start)) per chunk (or a single n-ary concat), eliminating the quadratic copy and ~n_chunks barriers.",
+      "expected_speedup": "CSA2 sparse attention block prefill +8-20% at pp512+, pp512 end-to-end +2-5% (grows with nt)",
+      "parity_mode": "byte-exact (pure data movement)",
+      "risk": "low: graph-only; verify gallocr in-place/view lifetimes and layer cb names for dumps"
+    },
+    {
+      "id": "OPT-51",
+      "env_flag": "GGML_IQK_KQ_PREFILL_R16U=1",
+      "file_lines": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:364-366 (Q4_K/Q5_K -> Q8_1 at ny>=32, Q6_K -> Q8_0_R8 only at ny>=64), 775-805 (dense dequant-repack loop)",
+      "models_benefiting": ["Qwen3.8-27B (Q4_K/Q6_K dense)", "Qwen3.8-Flash-Next (Q4_K attn/shexp)"],
+      "mechanism": "K-quant prefill still repacks to 256-bit-era Q8_1 / Q8_0_R8 tiles while MXFP4/Q8_0 already use the ZMM Q8_0_R16U kernel; Q6_K additionally runs the direct (unrepacked) kernel for 32<=ny<64. Route Q4_K/Q5_K/Q6_K to Q8_0_R16U (vectorized dequant like the MXFP4->R16U converter) at ny>=32 so prefill GEMM uses 16-row VNNI ZMM tiles.",
+      "expected_speedup": "dense K-quant GEMM pp32-pp512 +12-30%; Qwen3.8-27B pp512 +8-15% at 48T",
+      "parity_mode": "NMSE (Q8_0 requant of K-quant scales vs Q8_1; gate on PPL delta <0.1%)",
+      "risk": "medium: Q8_0 per-32 requant of 6-bit Q6_K values is exact but Q4_K min-offset handling needs bsum correction; IQ4_XS R16 precedent showed silent-garbage risk -> require large-ny parity test"
+    },
+    {
+      "id": "OPT-52",
+      "env_flag": "LLAMA_QWEN35_CONV_TREE_DIRECT=1",
+      "file_lines": "src/models/qwen35.cpp:837-866 (concat(conv_states, transpose(qkv_mixed)) + cont(transpose) + get_rows + cont(permute) + cpy for tree/spec-verify conv state)",
+      "models_benefiting": ["Qwen3.8-27B (GDN)", "Qwen3.8-Flash-Next (GDN)"],
+      "mechanism": "Spec-verify tree batches materialize the GDN conv window 3 times (transposed concat, cont-transpose back, cont-permute after get_rows) before the final state cpy: 3 full-tensor copies + 4 barriers per GDN layer at ny=2..5. Gather the per-node (kernel-1)xC windows directly from conv_states/qkv_mixed with one strided GET_ROWS-style scatter (or extend the existing CONV_SCATTER fusion to the tree path).",
+      "expected_speedup": "spec-verify ny=2..5 per-GDN-layer overhead -30-50%; end-to-end verify step +2-4%",
+      "parity_mode": "byte-exact (data movement only)",
+      "risk": "low-medium: tree index semantics (conv_idx) and n_seqs>1 layouts must match exactly"
+    }
+  ]
+}
