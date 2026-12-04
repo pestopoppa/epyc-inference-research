@@ -1,0 +1,413 @@
+{
+  "audit": "Wave 99 Sol Deep Audit",
+  "head": "83ca1bf7200351576829dbca0e767e60cee6d9a5",
+  "mode": "read-only repository audit; only /tmp artifacts written",
+  "status": "six source-grounded novel candidates; high-impact 48T inference certification not established",
+  "limitations": [
+    "No performance measurements or live model route census performed. Estimates are hypotheses, not observed gains.",
+    "Four inference candidates and two explicitly offline quantization candidates: this does not establish six high-impact inference optimizations.",
+    "No additional novel threadpool/barrier/work-buffer item promoted: obvious candidates overlap prior Waves 21,25,40,46,56,59,67,75,86,95,96.",
+    "Novelty is a source-review judgment against the retrieved corpus and requested 320 commit subjects, with targeted relevant commit diffs; not a mathematical guarantee of semantic uniqueness."
+  ],
+  "novelty_review": {
+    "origin_ref": "origin/main",
+    "origin_audit_count": 91,
+    "tmp_json_count": 83,
+    "commit_range": "32a68f07a..83ca1bf72",
+    "commit_count": 320,
+    "origin_paths": [
+      "data/ds41-verify-20261204/wave11_cpu_kernel_audit.json",
+      "data/ds41-verify-20261204/wave12_cpu_kernel_audit.json",
+      "data/ds41-verify-20261204/wave13_cpu_kernel_audit.json",
+      "data/ds41-verify-20261204/wave14_qwen38_ds41f_fusion_audit.json",
+      "data/ds41-verify-20261204/wave15_cpu_kernel_audit.json",
+      "data/ds41-verify-20261204/wave16_drafter_moe_cpu_audit.json",
+      "data/ds41-verify-20261204/wave17_iqk_fa_gemv_audit.json",
+      "data/ds41-verify-20261204/wave18_iqk_verify_gdn_audit.json",
+      "data/ds41-verify-20261204/wave19_quant_unary_graph_audit.json",
+      "data/ds41-verify-20261204/wave20_prefill_moe_batch_audit.json",
+      "data/ds41-verify-20261204/wave21_spec_runtime_overhead_audit.json",
+      "data/ds41-verify-20261204/wave22_dspark_lmhead_ops_audit.json",
+      "data/ds41-verify-20261204/wave23_float_gemm_binary_audit.json",
+      "data/ds41-verify-20261204/wave24_model_zoo_zmm_gap_audit.json",
+      "data/ds41-verify-20261204/wave25_nvfp4_iq2_sched_audit.json",
+      "data/ds41-verify-20261204/wave27_fa_audit.json",
+      "data/ds41-verify-20261204/wave27_gdn_ops_audit.json",
+      "data/ds41-verify-20261204/wave27_host_audit.json",
+      "data/ds41-verify-20261204/wave27_q80_audit.json",
+      "data/ds41-verify-20261204/wave27_r16u_sampler_audit.json",
+      "data/ds41-verify-20261204/wave27b_sol_audit.json",
+      "data/ds41-verify-20261204/wave29_iqk_quantize_audit.json",
+      "data/ds41-verify-20261204/wave30_graph_fusion_audit.json",
+      "data/ds41-verify-20261204/wave31_dispatch_solo_audit.json",
+      "data/ds41-verify-20261204/wave31_quants_ops_audit.json",
+      "data/ds41-verify-20261204/wave31c_mmid_prep_audit.json",
+      "data/ds41-verify-20261204/wave32_kqmask_glu_sparse_audit.json",
+      "data/ds41-verify-20261204/wave33_kvwrite_rope_audit.json",
+      "data/ds41-verify-20261204/wave34_cpy_cast_audit.json",
+      "data/ds41-verify-20261204/wave35_unary_binary_audit.json",
+      "data/ds41-verify-20261204/wave36_fa_softcap_audit.json",
+      "data/ds41-verify-20261204/wave37_vision_ops_audit.json",
+      "data/ds41-verify-20261204/wave38_next_frontier_audit.json",
+      "data/ds41-verify-20261204/wave39_flagship_frontier_audit.json",
+      "data/ds41-verify-20261204/wave40_runtime_overhead_audit.json",
+      "data/ds41-verify-20261204/wave41_frontier_audit.json",
+      "data/ds41-verify-20261204/wave42_fusion_forwarding_audit.json",
+      "data/ds41-verify-20261204/wave43_spec_host_audit.json",
+      "data/ds41-verify-20261204/wave44_zen5_iqk_gemm_audit.json",
+      "data/ds41-verify-20261204/wave45_longctx_multimodal_audit.json",
+      "data/ds41-verify-20261204/wave46_graph_sched_prefill_audit.json",
+      "data/ds41-verify-20261204/wave47_quant_repack_audit.json",
+      "data/ds41-verify-20261204/wave48_model_graph_fusion_audit.json",
+      "data/ds41-verify-20261204/wave49_spec_server_audit.json",
+      "data/ds41-verify-20261204/wave50_prefill_bottlenecks_audit.json",
+      "data/ds41-verify-20261204/wave51_iqk_moe_upgate_audit.json",
+      "data/ds41-verify-20261204/wave52_final_frontier_audit.json",
+      "data/ds41-verify-20261204/wave53_kvwrite_norm_server_audit.json",
+      "data/ds41-verify-20261204/wave54_iqk_fa_mla_audit.json",
+      "data/ds41-verify-20261204/wave55_iqk_prefill_gemm_fa_audit.json",
+      "data/ds41-verify-20261204/wave56_runtime_sched_kv_audit.json",
+      "data/ds41-verify-20261204/wave57_quant_moe_repack_audit.json",
+      "data/ds41-verify-20261204/wave58_vec_grammar_spec_audit.json",
+      "data/ds41-verify-20261204/wave59_router_lmhead_sgemm_audit.json",
+      "data/ds41-verify-20261204/wave60_server_recurrent_spec_audit.json",
+      "data/ds41-verify-20261204/wave61_q8kv_iswa_iqk_audit.json",
+      "data/ds41-verify-20261204/wave62_models_iquants_audit.json",
+      "data/ds41-verify-20261204/wave63_repack_quants_fusion_audit.json",
+      "data/ds41-verify-20261204/wave64_spec_vocab_samplers_ops_audit.json",
+      "data/ds41-verify-20261204/wave65_sgemm_server_jinja_audit.json",
+      "data/ds41-verify-20261204/wave66_noniqk_fa_vec_sched_audit.json",
+      "data/ds41-verify-20261204/wave67_iqk_quant_sched_audit.json",
+      "data/ds41-verify-20261204/wave68_mtmd_vision_audio_audit.json",
+      "data/ds41-verify-20261204/wave69_quants_jinja_chat_audit.json",
+      "data/ds41-verify-20261204/wave70_r4_ktquants_zmm_audit.json",
+      "data/ds41-verify-20261204/wave71_iqk_1bit_2bit_models_audit.json",
+      "data/ds41-verify-20261204/wave72_ops_hybrid_mem_spectree_audit.json",
+      "data/ds41-verify-20261204/wave73_x86_quants_repack_audit.json",
+      "data/ds41-verify-20261204/wave74_flagship_model_builders_audit.json",
+      "data/ds41-verify-20261204/wave75_48t_mxfp4_nvfp4_scaling_audit.json",
+      "data/ds41-verify-20261204/wave76_ops_fusions_simd_audit.json",
+      "data/ds41-verify-20261204/wave77_host_vocab_sampling_server_audit.json",
+      "data/ds41-verify-20261204/wave78_iqk_quant_load_numa_audit.json",
+      "data/ds41-verify-20261204/wave79_live_flagship_iqk_prefill_audit.json",
+      "data/ds41-verify-20261204/wave80_live_spec_decode_server_audit.json",
+      "data/ds41-verify-20261204/wave81_flagship_deep_kernels_audit.json",
+      "data/ds41-verify-20261204/wave82_server_alloc_np4_audit.json",
+      "data/ds41-verify-20261204/wave83_kv_fa_rope_simd_audit.json",
+      "data/ds41-verify-20261204/wave84_llama_runtime_graph_audit.json",
+      "data/ds41-verify-20261204/wave85_iqk_fa_ds41f_assert_audit.json",
+      "data/ds41-verify-20261204/wave86_x86_numa_threadpool_audit.json",
+      "data/ds41-verify-20261204/wave87_moe_sgemm_fp16_bf16_audit.json",
+      "data/ds41-verify-20261204/wave88_grammar_vocab_sampling_ops_audit.json",
+      "data/ds41-verify-20261204/wave89_flagship_quant_vec_audit.json",
+      "data/ds41-verify-20261204/wave90_mtmd_ggml_graph_spec_audit.json",
+      "data/ds41-verify-20261204/wave91_zen5_iqk_repack_deep_audit.json",
+      "data/ds41-verify-20261204/wave92_server_spec_common_audit.json",
+      "data/ds41-verify-20261204/wave93_flagship_deep_frontier_audit.json",
+      "data/ds41-verify-20261204/wave94_zen5_vec_quants_ops_audit.json",
+      "data/ds41-verify-20261204/wave95_dispatch_threading_kv_audit.json",
+      "data/ds41-verify-20261204/wave96_post_s230_ops_frontier_audit.json"
+    ],
+    "tmp_paths": [
+      "/tmp/wave63_repack_quants_fusion_audit.json",
+      "/tmp/wave98_spec_kv_runtime_audit.json",
+      "/tmp/wave86_x86_numa_threadpool_audit.json",
+      "/tmp/wave71_iqk_1bit_2bit_models_audit.json",
+      "/tmp/wave40_runtime_overhead_audit.json",
+      "/tmp/wave34_cpy_cast_audit.json",
+      "/tmp/wave75_48t_mxfp4_nvfp4_scaling_audit.json",
+      "/tmp/wave80_live_spec_decode_server_audit.json",
+      "/tmp/wave95_dispatch_threading_kv_audit.json",
+      "/tmp/wave79_live_flagship_iqk_prefill_audit.json",
+      "/tmp/wave48_model_graph_fusion_audit.json",
+      "/tmp/wave68_mtmd_vision_audio_audit.json",
+      "/tmp/wave81_flagship_deep_kernels_audit.json",
+      "/tmp/wave57_quant_moe_repack_audit.json",
+      "/tmp/wave76_ops_fusions_simd_audit.json",
+      "/tmp/wave49_spec_server_audit.json",
+      "/tmp/wave50_prefill_bottlenecks_audit.json",
+      "/tmp/wave78_iqk_quant_load_numa_audit.json",
+      "/tmp/wave29_iqk_quantize_audit.json",
+      "/tmp/wave39_flagship_frontier_audit.json",
+      "/tmp/wave27_host_audit.json",
+      "/tmp/wave37_vision_ops_audit.json",
+      "/tmp/wave59_router_lmhead_sgemm_audit.json",
+      "/tmp/wave31c_mmid_prep_audit.json",
+      "/tmp/wave64_spec_vocab_samplers_ops_audit.json",
+      "/tmp/wave41_frontier_audit.json",
+      "/tmp/wave38_next_frontier_audit.json",
+      "/tmp/wave93_flagship_deep_frontier_audit.json",
+      "/tmp/wave74_flagship_model_builders_audit.json",
+      "/tmp/wave87_moe_sgemm_fp16_bf16_audit.json",
+      "/tmp/wave31_quants_ops_audit.json",
+      "/tmp/wave77_host_vocab_sampling_server_audit.json",
+      "/tmp/wave30_graph_fusion_audit.json",
+      "/tmp/wave47_quant_repack_audit.json",
+      "/tmp/wave69_quants_jinja_chat_audit.json",
+      "/tmp/wave43_spec_host_audit.json",
+      "/tmp/wave85_iqk_fa_ds41f_assert_audit.json",
+      "/tmp/wave44_source_manifest.json",
+      "/tmp/wave60_server_recurrent_spec_audit.json",
+      "/tmp/wave56_runtime_sched_kv_audit.json",
+      "/tmp/wave51_iqk_moe_upgate_audit.json",
+      "/tmp/wave82_server_alloc_np4_audit.json",
+      "/tmp/wave27_q80_audit.json",
+      "/tmp/wave91_zen5_iqk_repack_deep_audit.json",
+      "/tmp/wave35_unary_binary_audit.json",
+      "/tmp/wave53_kvwrite_norm_server_audit.json",
+      "/tmp/wave52_final_frontier_audit.json",
+      "/tmp/wave90_mtmd_ggml_graph_spec_audit.json",
+      "/tmp/wave44_opt_catalog.json",
+      "/tmp/wave27b_sol_audit.json",
+      "/tmp/wave58_vec_grammar_spec_audit.json",
+      "/tmp/wave27_gdn_ops_audit.json",
+      "/tmp/wave33_kvwrite_rope_audit.json",
+      "/tmp/wave46_graph_sched_prefill_audit.json",
+      "/tmp/wave42_fusion_forwarding_audit.json",
+      "/tmp/wave54_iqk_fa_mla_audit.json",
+      "/tmp/wave70_r4_ktquants_zmm_audit.json",
+      "/tmp/wave62_models_iquants_audit.json",
+      "/tmp/wave36_fa_softcap_audit.json",
+      "/tmp/wave66_noniqk_fa_vec_sched_audit.json",
+      "/tmp/wave72_ops_hybrid_mem_spectree_audit.json",
+      "/tmp/wave65_sgemm_server_jinja_audit.json",
+      "/tmp/wave31_dispatch_solo_audit.json",
+      "/tmp/wave73_x86_quants_repack_audit.json",
+      "/tmp/wave88_test_results.json",
+      "/tmp/wave88_grammar_vocab_sampling_ops_audit.json",
+      "/tmp/wave32_kqmask_glu_sparse_audit.json",
+      "/tmp/wave84_llama_runtime_graph_audit.json",
+      "/tmp/wave45_longctx_multimodal_audit.json",
+      "/tmp/wave94_zen5_vec_quants_ops_audit.json",
+      "/tmp/wave61_q8kv_iswa_iqk_audit.json",
+      "/tmp/wave27_r16u_sampler_audit.json",
+      "/tmp/wave44_zen5_iqk_gemm_audit.json",
+      "/tmp/wave67_iqk_quant_sched_audit.json",
+      "/tmp/wave27_fa_audit.json",
+      "/tmp/wave55_iqk_prefill_gemm_fa_audit.json",
+      "/tmp/wave92_server_spec_common_audit.json",
+      "/tmp/wave83_kv_fa_rope_simd_audit.json",
+      "/tmp/wave92_prior_manifest.json",
+      "/tmp/wave44_static_checks.json",
+      "/tmp/wave89_flagship_quant_vec_audit.json",
+      "/tmp/wave96_post_s230_ops_frontier_audit.json",
+      "/tmp/wave97_ds41f_spec_5flagship_audit.json"
+    ],
+    "corpus_sha256": "1cbfdd9c7b415d9de971333c901e7a845e84056165efa94d986609d518555883"
+  },
+  "items": [
+    {
+      "id": "W99-01",
+      "title": "Share quantized weight decoding across row-exact verification columns",
+      "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+      "line": 217,
+      "target_models": [
+        "Qwen3.8 Q4_K/Q5_K projections with row-exact verification enabled",
+        "DS41F and Nemotron Q4_K/Q5_K dense tensors, conditional on this dispatch"
+      ],
+      "root_cause": "The allow_rowexact branch calls funcs[0] separately for each verification column inside every 64-output-row tile. Each call repeats weight loads, six-bit scale decoding and nibble/high-bit unpacking. Existing ny-specialized kernels are bypassed deliberately. Simply selecting them is unsafe: Q45 ZMM kChunk=64/nrc_y and kSplitMin=(nrc_y<=4) change reduction boundaries/order relative to ny=1.",
+      "exact_fix": "Add a narrowly scoped exact-multicol entry to the existing MulMat descriptor for Q4_K/Q5_K with Q8_2_X4. For 2..5 columns, decode each weight block once and feed independent column accumulators. Explicitly retain the ny=1 64-superblock chunk boundary, separate dot/min accumulators, per-lane FMA order, horizontal reduction tree and ordered chunk-total addition for EVERY column. Stream compact source activations or use bounded subpanels without restarting accumulators; do not instantiate the existing ny=N kernel and label it exact. Keep scalar-column fallback for unsupported descriptors and mapped layouts.",
+      "est_speedup": {
+        "measured": false,
+        "hypothesis": "1.2-1.8x affected row-exact verification matmuls from amortized decode, conditional on arithmetic/metadata cost; no benefit when row-exact is disabled or bandwidth dominates.",
+        "model_throughput": "Not established; can be zero or negative. Requires pinned Zen-5 48T measurements."
+      },
+      "env_flag": {
+        "name": "GGML_IQK_W99_ROWEXACT_SHARED_DECODE",
+        "status": "proposed, absent at audited HEAD",
+        "default": "off"
+      },
+      "safety_invariants": [
+        "Bitwise comparison against repeated funcs[0], including K chunk boundaries, K tails and every verification column.",
+        "Same activation quantizer, mapped output indices and current allow_rowexact/disable_rowexact policy.",
+        "No weight requantization, new team barrier, persistent pointer cache or cross-evaluation state.",
+        "Bound register/scratch use; preserve all finite/nonfinite behavior of the selected baseline."
+      ],
+      "novelty": "W23/OPT-60 concerns floating F16/BF16/F32 dots. W18/OPT-41 provides non-rowexact Q45 ZMM kernels. W44-3 shares activation metadata. This specifically shares WEIGHT decode while preserving the separately selected ny=1 quantized reduction schedule; no equivalent proposal found in the inspected corpus/history.",
+      "related_locations": [
+        "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:1214",
+        "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:1230",
+        "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:1316"
+      ],
+      "scope": "inference; conditional row-exact verification",
+      "source_line": "        if (const int n_y = nrc_y - info.cur_y;"
+    },
+    {
+      "id": "W99-02",
+      "title": "Compact nonempty batched-IQK row tiles across the full worker team",
+      "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+      "line": 1289,
+      "target_models": [
+        "Quantized non-FlashAttention batched attention matmuls in Qwen/Llama/Gemma architectures when IQK accepts their types and dimensions",
+        "Other supported four-dimensional quantized MUL_MAT callers; live flagship coverage unverified"
+      ],
+      "root_cause": "The final 4D path partitions planes through gcd(ne12*ne13,nth), then gives each plane nth/gcd workers. For skinny direct matrices, the inner 16-row tile scheduler leaves some subgroup workers empty and the SAME subgroup layout repeats for every plane. Example: 40 planes, Nx=64, Ny=1, nth=48, subgroup=6 and four 16-row tiles per plane yields only 32 workers with output work, despite 160 independent tiles.",
+      "exact_fix": "Initially restrict to the final generic 4D arm with Ny<=8 and direct native-layout kernels, baseline skinny scheduling, and no dequant/repack or alternative y split. Enumerate the existing nonempty (i13,i12,16-row x tile) units into a compact logical job space and distribute job=ith; job+=nth. Resolve the SAME descriptor/column schedule and invoke it on the SAME existing tile boundaries, preserving source broadcasting through i12/r2 and i13/r3. Exclude shapes whose existing balanced-skinny flag or inner route changes kernel geometry until equivalence is proven. Keep the two specialized 4D arms unchanged initially.",
+      "est_speedup": {
+        "measured": false,
+        "hypothesis": "Up to roughly 1.5x affected Nx=64/40-plane matmul from 32 to 48 useful owners; Nx=16 example can expose 40 useful owners instead of 8. These are occupancy bounds, not timing measurements.",
+        "model_throughput": "Not established; can be zero or negative. Requires pinned Zen-5 48T measurements."
+      },
+      "env_flag": {
+        "name": "GGML_IQK_W99_4D_COMPACT_JOBS",
+        "status": "proposed, absent at audited HEAD",
+        "default": "off"
+      },
+      "safety_invariants": [
+        "Existing 16-row tile and kernel row-granularity boundaries retained; exact full coverage with no overlapping outputs.",
+        "Preserve all nb02/nb03/nb12/nb13/nb2/nb3 strides and batch broadcasting.",
+        "Keep activation publication barrier in iqk_dispatch.cpp and uniform support verdict before writes.",
+        "No new dynamic queue; preserve use_ref, row-exact behavior, NUMA fallback and unsupported routes."
+      ],
+      "novelty": "W85-02 flattens FlashAttention query/head jobs, W83-06 changes native CPU_REPACK chunk claims, W16 caps draft teams, and OPT-49 schedules experts. This compacts empty subteam slots in the separate iqk_mul_mat_4d batched MUL_MAT path. No matching 4D proposal found.",
+      "related_locations": [
+        "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:895",
+        "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:761"
+      ],
+      "scope": "inference; conditional batched quantized MUL_MAT",
+      "source_line": "    int gcd = simple_gcd(ne12*ne13, nth);"
+    },
+    {
+      "id": "W99-03",
+      "title": "Issue each lookahead weight cache-line prefetch only once",
+      "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp",
+      "line": 1617,
+      "target_models": [
+        "Qwen3.8 Q6_K/Q4_K/Q5_K projection and FFN tensors using direct ZMM kernels",
+        "DS41F and Nemotron K-quant variants using the same kernels"
+      ],
+      "root_cause": "Q6_K emits five T0 prefetch instructions for each 210-byte future block. Depending on alignment, +192 and +209 can hit the same line, and adjacent blocks share boundary lines. A long contiguous stream needs approximately 210/64=3.28125 unique line prefetches per block rather than five. Q45 similarly emits four per 144/176-byte block, including shared boundary lines. This consumes frontend/address-generation work even when the data request is already in flight.",
+      "exact_fix": "Within each monotone lookahead run, maintain a per-weight-stream next-unprefetched line cursor. Issue a prefetch only when its cache-line index exceeds the cursor and remains inside the requested future block interval; choose an address INSIDE the tensor block for the first line rather than constructing an out-of-allocation aligned-down pointer. Carry the cursor only across truly contiguous future intervals, resetting on row/chunk jumps and treating the two R_ROWS streams separately. Preserve current distances, T0 hint and cross-row coverage. Prototype branchless/unrolled first/last-line handling and reject if cursor logic costs more than saved prefetches.",
+      "est_speedup": {
+        "measured": false,
+        "hypothesis": "About 34% fewer Q6_K prefetch instructions for long contiguous runs, and about 44% fewer Q4_K prefetches. Timing hypothesis 1.02-1.10x affected kernels; requires frontend and prefetch counter validation.",
+        "model_throughput": "Not established; can be zero or negative. Requires pinned Zen-5 48T measurements."
+      },
+      "env_flag": {
+        "name": "GGML_IQK_W99_PREFETCH_UNIQUE_LINES",
+        "status": "proposed, absent at audited HEAD",
+        "default": "off"
+      },
+      "safety_invariants": [
+        "Prefetch addresses always within valid source allocation; overflow-safe offsets and unchanged last-row bounds.",
+        "No numerical/load/store/ownership changes.",
+        "Reset cursor at nonmonotone transitions; preserve every distinct line of baseline lookahead coverage.",
+        "Never deduplicate across unrelated threads or independent weight streams."
+      ],
+      "novelty": "W18/OPT-43 adds lookahead; W44-6 extends lookahead across row boundaries. This eliminates duplicate PREFETCH instructions inside already-covered lookahead intervals. It does not propose another distance, NTA policy or missing cross-row prefetch.",
+      "related_locations": [
+        "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:1270",
+        "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:1606"
+      ],
+      "scope": "inference; direct K-quant weight streams",
+      "source_line": "                    _mm_prefetch(pf +   0, _MM_HINT_T0);"
+    },
+    {
+      "id": "W99-04",
+      "title": "Reduce fused MXFP4 output accumulators as a packed epilogue",
+      "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+      "line": 3509,
+      "target_models": [
+        "DS41F MXFP4 fused expert/shared FFN when ny=1 and GGML_IQK_MXFP4_NY1_ROWS selects the existing four-row kernel",
+        "Other MXFP4 models using this existing fused kernel with GGML_IQK_MXFP4_NY1_ROWS=4"
+      ],
+      "root_cause": "The existing four-row fused MXFP4 kernel finishes eight independent ZMM dot accumulators with eight scalar _mm512_reduce_add_ps calls, appends scalar tails to g4/u4 and then reloads four outputs for an already-vectorized SwiGLU. The scalar extraction/reassembly boundary is avoidable; the dot and SwiGLU are already vectorized.",
+      "exact_fix": "After confirming release assembly retains separate scalar extractions, batch the eight independent reduction trees into packed gate/up vectors. Use lane permutations/additions across output accumulators so each output follows exactly the compiler baseline reduce_add tree, and leave the four scalar K-tail accumulations and tail-plus-reduced-sum order unchanged. Feed packed g/u directly to an overload of the existing four-output clamp/SwiGLU helper. Keep ny, row tile, weight/activation loads and exp approximation unchanged; retain current implementation if permutation pressure exceeds the saved extracts/inserts.",
+      "est_speedup": {
+        "measured": false,
+        "hypothesis": "1.1-1.3x epilogue hypothesis for short-K expert matrices; approximately 1.01-1.08x affected complete kernels if reductions are material. Likely negligible for long-K bandwidth-bound decode.",
+        "model_throughput": "Not established; can be zero or negative. Requires pinned Zen-5 48T measurements."
+      },
+      "env_flag": {
+        "name": "GGML_IQK_W99_PACKED_OUTPUT_REDUCE",
+        "status": "proposed, absent at audited HEAD",
+        "default": "off"
+      },
+      "safety_invariants": [
+        "Reproduce actual compiler horizontal-add operand tree and original tail addition order, including exceptional values.",
+        "Same four-output clamp, exp helper, limit and mapped store behavior; no new approximation.",
+        "Register budget checked in release disassembly; no spill-induced regression accepted.",
+        "No new row tile or changed gate/up fusion eligibility."
+      ],
+      "novelty": "W91-01 batches scalar expf in NVFP4 nyN, while this MXFP4 ny1 epilogue already has vector SwiGLU. W44-5 pairs IQ4_NL dot rows; W86-03 batches quantizer maximum reductions. This removes the scalar boundary between existing MXFP4 accumulator reductions and the existing vector epilogue.",
+      "related_locations": [
+        "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:3430",
+        "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:3513"
+      ],
+      "scope": "inference; existing four-row fused MXFP4 decode only",
+      "source_line": "            for (int r = 0; r < 4; ++r) {"
+    },
+    {
+      "id": "W99-05",
+      "title": "Evaluate independent IQ2 neighbor candidates in SIMD lanes",
+      "file": "ggml/src/ggml-quants.c",
+      "line": 4421,
+      "target_models": [
+        "Offline IQ2_XXS/IQ2_XS/IQ2_S quantization of DS41F, Qwen3.8, Nemotron and other supported models",
+        "No speedup for inference with already-quantized weights"
+      ],
+      "root_cause": "iq2_find_best_neighbour scans the neighbor list and evaluates eight weighted squared-error terms serially for every candidate. It is called repeatedly during 13 scale trials plus final refinement in IQ2 fitting. Each candidate distance is independent and uses the same eight source values, weights and scale.",
+      "exact_fix": "Process up to 16 candidate IDs per ZMM batch: gather bounded uint64 grid records, transpose/extract each of their eight code bytes across candidate lanes, and accumulate d2 in original coordinate order with identical multiplication/FMA contraction. Select the strict minimum with first-list-entry tie priority; combine batch winners in original order. Retain the scalar path for short lists and unsupported/nonfinite cases. Reuse the helper across the existing IQ2 callers without changing scale search, grids, map construction or format.",
+      "est_speedup": {
+        "measured": false,
+        "hypothesis": "2-5x long-neighbor-search helper hypothesis; potentially 1.2-2x offline IQ2 quantization if these searches dominate. Exactly zero inference-throughput gain from prequantized weights.",
+        "model_throughput": "Not established; can be zero or negative. Requires pinned Zen-5 48T measurements."
+      },
+      "env_flag": {
+        "name": "GGML_CPU_W99_IQ2_NEIGHBOR_SIMD",
+        "status": "proposed, absent at audited HEAD",
+        "default": "off"
+      },
+      "safety_invariants": [
+        "Same per-candidate coordinate accumulation, contraction, weights and scale; bitwise packed output comparison.",
+        "Strict less-than tie and FLT_MAX/no-winner assertion behavior retained.",
+        "Masked gathers only for valid neighbor indices; unchanged immutable grids and thread-safe initialization.",
+        "AVX-512 target/runtime ISA guard in ggml-base, which is not necessarily built with native CPU ISA."
+      ],
+      "novelty": "W69/OPT-322 handles sixteen-entry IQ4 scalar codebook lookup. W73 batches affine fitting subgroups. W29/OPT-85 and OPT-79 accelerate repack/decode of already-quantized IQ2 weights. This evaluates weighted eight-dimensional IQ2 fitting-neighbor distances across candidate IDs.",
+      "related_locations": [
+        "ggml/src/ggml-quants.c:4541",
+        "ggml/src/ggml-quants.c:4719",
+        "ggml/src/ggml-quants.c:6462"
+      ],
+      "scope": "offline model quantization; explicitly not inference",
+      "source_line": "static int iq2_find_best_neighbour(const uint16_t * GGML_RESTRICT neighbours, const uint64_t * GGML_RESTRICT grid,"
+    },
+    {
+      "id": "W99-06",
+      "title": "Batch IQ1_S boundary-pair arithmetic and replay exact winner decisions",
+      "file": "ggml/src/ggml-quants.c",
+      "line": 5739,
+      "target_models": [
+        "Offline IQ1_S quantization of supported DS41F/Qwen3.8 and other models",
+        "No speedup for inference with already-quantized weights"
+      ],
+      "root_cause": "For each sorted 32-value IQ1_S fitting group, the code enumerates 561 boundary pairs and evaluates both shifted ternary patterns, giving 1122 sets of scalar prefix-sum arithmetic and winner predicates. The prefix arrays are already available; computing sumqx and sumq2 for one boundary pair does not depend on the winning state of previous pairs.",
+      "exact_fix": "For a fixed i1, vectorize 16 consecutive i2 values using contiguous sumx/sumw loads, retaining the exact original subtraction/multiplication/addition order separately for x_p and x_m. Stage only those candidate sumqx/sumq2 values, then replay ORIGINAL i2 ascending and x_p-before-x_m decisions, including scalar division and rounded best_score updates only when accepted. Keep qsort, prefix summation, neighbor repair, selected split and packing unchanged. Do not rank all pairs by an approximate or reassociated ratio: rounded score updates can make that non-equivalent.",
+      "est_speedup": {
+        "measured": false,
+        "hypothesis": "2-4x boundary-score arithmetic hypothesis; potentially 1.2-2x offline IQ1_S quantization if exhaustive fitting dominates. Exactly zero inference-throughput gain from prequantized weights.",
+        "model_throughput": "Not established; can be zero or negative. Requires pinned Zen-5 48T measurements."
+      },
+      "env_flag": {
+        "name": "GGML_CPU_W99_IQ1_BOUNDARY_BATCH",
+        "status": "proposed, absent at audited HEAD",
+        "default": "off"
+      },
+      "safety_invariants": [
+        "Preserve qsort output and duplicate-value ordering, original prefix arrays and every winner update in original order.",
+        "Match baseline FMA contraction and FP32 rounding; retain scalar exceptional-value behavior.",
+        "Bound batch scratch and use masked final i2 loads.",
+        "Same grid repair, delta sign selection, scale quantization and output bytes; CPU feature dispatch required in ggml-base."
+      ],
+      "novelty": "W73-04/05/06 concern affine K-quant fitting, Q6 scale trials and Q3 coordinate descent; W94-04 concerns IQ4 product sums. W99-05 searches grid neighbors. This accelerates the separate exhaustive IQ1_S prefix-boundary score construction while replaying its stateful winner updates unchanged.",
+      "related_locations": [
+        "ggml/src/ggml-quants.c:5729",
+        "ggml/src/ggml-quants.c:5741",
+        "ggml/src/ggml-quants.c:5747"
+      ],
+      "scope": "offline model quantization; explicitly not inference",
+      "source_line": "            for (int i1 = 0; i1 <= block_size; ++i1) {"
+    }
+  ]
+}
