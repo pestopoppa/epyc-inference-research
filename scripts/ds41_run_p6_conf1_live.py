@@ -28,9 +28,20 @@ def commands(server: Path, date: str) -> dict:
 
 def require_native_logger(server: Path) -> None:
     # Refuse an unsupported build before loading hundreds of GB of weights.
-    with server.open('rb') as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as binary:
-        if binary.find(b'LLAMA_DSPARK_CONF_LOG') < 0:
-            raise ValueError('native confidence logger absent: port commit '
+    # In shared-library builds, LLAMA_DSPARK_CONF_LOG lives in libllama-common.so* beside llama-server.
+    candidates = [server] + sorted(
+        p for p in server.parent.glob('libllama*.so*') if p.is_file() and p.stat().st_size > 0
+    )
+    found = False
+    for path in candidates:
+        if path.stat().st_size == 0:
+            continue
+        with path.open('rb') as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as binary:
+            if binary.find(b'LLAMA_DSPARK_CONF_LOG') >= 0:
+                found = True
+                break
+    if not found:
+        raise ValueError('native confidence logger absent: port commit '
                              'b428d7392edc1740fe410ef1b8bcdd37f992e090 from '
                              'experimental/ds41-conf1-logging-20261021 (common/speculative.cpp, '
                              'common/speculative.h, tools/server/server-context.cpp), then rebuild')

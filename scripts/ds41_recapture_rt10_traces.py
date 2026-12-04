@@ -128,7 +128,8 @@ def model_path(src_manifest: Path) -> Path:
 
 
 def build_capture(domain: str, binary: Path, model: Path, corpus: Path, out_dir: Path, threads: int = 48) -> dict:
-    env = {"HIP_VISIBLE_DEVICES": "-1", "MOE_TRACE_OUT": str(out_dir), "MOE_TRACE_DOMAIN": domain,
+    env = {"HIP_VISIBLE_DEVICES": "-1",
+        "LLAMA_DSV41_ZERO_CONCAT": "0", "MOE_TRACE_OUT": str(out_dir), "MOE_TRACE_DOMAIN": domain,
            "MOE_TRACE_MAX_SAMPLES": str(N_SAMPLES), "MOE_TRACE_SHARD_SAMPLES": "0",
            "MOE_TRACE_DECODE_TOKENS": str(DECODE_TOKENS), "MOE_TRACE_START_SAMPLE": "0"}
     argv = NUMA_PREFIX + [str(binary), "-m", str(model), "-f", str(corpus), "-c", str(CTX),
