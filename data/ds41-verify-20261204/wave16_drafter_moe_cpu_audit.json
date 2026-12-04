@@ -1,0 +1,37 @@
+{
+  "wave": 16,
+  "date": "2026-12-04",
+  "worktree": "cpu-v12-wave13-super-20261204 @ 400fea1c8",
+  "method": "static read only; no build/run. Task line refs drifted: MoE route kernel at ops.cpp:6031, rope_concat at ops.cpp:9113",
+  "findings": [
+    {"area": "DS41 MoE route fuse", "loc": "ggml/src/ggml-cpu/ops.cpp:6058-6066",
+     "status": "SCALAR", "detail": "per-expert scalar logf(1+expf(x)) + sqrtf over E (<=1024) for each token; std::partial_sort(K<E) with lambda comparator; T=1 decode puts the whole row on thread 0 (t=ith stride)"},
+    {"area": "DS41 ROPE+CONCAT fuse", "loc": "ggml/src/ggml-cpu/ops.cpp:9179-9183",
+     "status": "SCALAR", "detail": "calls scalar rotate_pairs<float>; the standalone ROPE uses rotate_pairs_f32_avx512 (ops.cpp:8866) gated by ggml_rope_avx512_enabled() (ops.cpp:8966). Fusion is default ON, so it bypasses the OPT-20 vector path. Cache init uses full pe_ne0 rather than MIN(ne0,n_dims)"},
+    {"area": "NORM f32", "loc": "ggml/src/ggml-cpu/ops.cpp:4778", "status": "OPTIMAL", "detail": "contiguous path uses ggml_vec_sum_f32/ggml_vec_cvar_f32/ggml_vec_scale_f32; only the strided fallback is scalar (cold)"},
+    {"area": "GLU swiglu/geglu", "loc": "ggml/src/ggml-cpu/ops.cpp:4262,4119", "status": "OPTIMAL", "detail": "ggml_vec_swiglu_f32 vector path; the scalar loop is a debug-only check"},
+    {"area": "ARGSORT f32", "loc": "ggml/src/ggml-cpu/ops.cpp:11462", "status": "OPTIMAL", "detail": "Wave 23C radix sort for 32..1024 (GGML_CPU_ARGSORT_RADIX); the MoE-route fusion does NOT reuse it"},
+    {"area": "Drafter thread count", "loc": "common/common.cpp:4093-4095", "status": "CONFIG", "detail": "draft ctx inherits the main n_threads (48) unless -td/--threads-draft is set. Every node still costs a 48T barrier even when n_tasks=1 (REPEAT/SET/CLAMP, ggml-cpu.c ~4580-4700). NORM/RMS_NORM/MUL/CONCAT/ROPE/DIAG_MASK_INF force n_tasks=n_threads with a 1-row T=1 shape, so 47 threads idle. Not a kernel bug: sweep -td 8/12/16/24 first"}
+  ],
+  "top3": [
+    {"id": "OPT-35", "name": "AVX-512 rotation in ROPE+CONCAT fusion",
+     "file": "ggml/src/ggml-cpu/ops.cpp:9179",
+     "env": "GGML_CPU_ROPE_CONCAT_AVX512=1 (also honour ggml_rope_avx512_enabled())",
+     "design": "under #if __AVX512F__ && rope_avx512 && n_dims>=32: call rotate_pairs_f32_avx512(n_dims, mode==NORMAL?1:n_dims/2, cache, pe_row, dst_pe, mode==NORMAL?1:2) and init cache with MIN(pe_ne0,n_dims). The scalar tail is handled inside the helper",
+     "leverage": "40-128 calls/tok on DS41; reuses an already-verified helper, so the risk is very low",
+     "verify": "test-backend-ops ROPE/CONCAT DS41 shapes (NORMAL+NEOX, fwd+back, n_dims<ne0) byte-exact vs the fuse=0 path; llama-bench DS41 tg T=1 at 48T"},
+    {"id": "OPT-36", "name": "Vectorized SQRT_SOFTPLUS + radix top-K in MoE route fusion",
+     "file": "ggml/src/ggml-cpu/ops.cpp:6058",
+     "env": "GGML_CPU_DS41_MOE_ROUTE_AVX512=1",
+     "design": "16-wide softplus via max(x,0)+log1p(exp(-|x|)) using ggml_v_expf + the log1p series already in gdn_gate_fused (ops.cpp ~5745); _mm512_sqrt_ps; add bias in-vector. Swap partial_sort for the Wave 23C radix key builder (same DESC + idx tie-break). Must match the unfused SOFTPLUS kernel bit-for-bit: copy its exact formula, including the x>20 threshold",
+     "leverage": "40x/tok, E=256 scalar expf+logf+sqrt on thread 0 on the critical path",
+     "verify": "byte-exact ids+weights vs GGML_CPU_DS41_MOE_ROUTE_FUSE=0 over random logits incl. ties, +/-inf, x near 20, E in {64,256,384}; DS41 tg A/B"},
+    {"id": "OPT-37", "name": "Small-graph thread cap for draft decode",
+     "file": "ggml/src/ggml-cpu/ggml-cpu.c ~4644 (NORM/RMS_NORM/MUL/CONCAT n_tasks) + common/common.cpp:4093",
+     "env": "GGML_CPU_DRAFT_NTH_CAP=<n> (default off)",
+     "design": "Step 1: measure only, sweep -td. Step 2: if a gain shows, cap graph n_threads when the max MUL_MAT weight is under ~1.5B and T<=4 (whole-graph cap, so barrier fan-in shrinks). Per-node n_tasks=1 does not remove barriers",
+     "leverage": "DSpark d=3..4 serial steps x ~24-28 layers, each step paying 48T barriers",
+     "verify": "acceptance rate unchanged (deterministic); end-to-end spec-decode tok/s A/B at 48T vs capped"}
+  ],
+  "skipped_as_optimal": ["NORM contiguous", "SWIGLU/GEGLU", "ARGSORT radix", "standalone ROPE (OPT-20)"]
+}
