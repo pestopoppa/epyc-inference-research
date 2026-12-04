@@ -1,0 +1,75 @@
+{
+  "wave": 51,
+  "scope": "IQK MoE/dense fused up+gate+SwiGLU and QKV sibling fusion audit (static code audit only; speedups are estimates, NOT measured)",
+  "coverage_matrix": {
+    "moe_upgate": {
+      "m1_decode": "FUSED for MXFP4, NVFP4, IQ4_NL, IQ3_S, IQ4_XS, Q4_K/Q8_0 (auto) via iqk_dispatch.cpp:1465 zero-barrier slab; IQ4_NL uses generic 2-pass mul_mat_up_gate_NxM (no ZMM lockstep kernel)",
+      "m2_5_spec_verify": "FUSED for MXFP4/NVFP4/Q4_K/Q8_0/IQ3_S/IQ4_XS; IQ4_NL FALLS BACK (not zmm_mt_native, needs GGML_IQK_FUSE_UPGATE_ALL_MT=1) at iqk_dispatch.cpp:1603-1613",
+      "prefill": "ALL types FALL BACK to 2x MUL_MAT_ID + barrier + GLU when n_tok>32 (iqk_dispatch.cpp:1597)"
+    },
+    "dense_upgate": "Default (auto mode=1) NOT fused except Q8_0 (GGML_CPU_Q8_0_DENSE_UPGATE); Q4_K/NVFP4/MXFP4/IQ4_XS dense need explicit GGML_CPU_FUSED_UPGATE_SWIGLU=1; Q6_K and IQ4_NL never fused; ne11>32 never fused (ggml-cpu.c:9043, iqk_dispatch.cpp:373-386, 1875)",
+    "qkv": "NOT fused for flagship quants: sibling fusion (ggml-cpu.c:6973) only Q8_0/F32 at ne11==1 below iqk Q8_0 route, opt-in GGML_Q38FN_GDNPROJ_FUSE=1; OPT-4 sibling src1-quant cache (ggml-cpu.c:1918) default OFF; Q/K/V each pay own quantize + barrier"
+  },
+  "top6": [
+    {
+      "id": "W51-1",
+      "title": "IQ4_NL MoE up+gate spec-verify (n_tok 2..32) falls back to 2x MUL_MAT_ID + barrier + GLU",
+      "location": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1603-1613 (zmm_mt_native excludes IQ4_NL); iqk_mul_mat.cpp:1478-1509 (no IQ4_NL ZMM up_gate kernel)",
+      "models": "DS41F IQ4_NL, Qwen3.8-Flash-Next IQ4_NL, Nemotron-Bolt IQ4_NL (MTP/spec-verify m=2..5)",
+      "root_cause": "IQ4_NL is not in the zmm_mt_native list and GGML_IQK_FUSE_UPGATE_ALL_MT defaults OFF, so the multi-token slab returns false; also no lockstep ZMM IQ4_NL up_gate kernel exists (only generic 2-pass NxM)",
+      "est_speedup_48T": "+5-9% spec-verify tg (removes 1 barrier + 1 activation requant + gate/up dst round-trip per MoE layer)",
+      "sketch": "Add iqk_iq4_nl_zmm_up_gate_rows in iqk_gemm_legacy_quants.cpp cloned from mxfp4 kernel (IQ4_NL is 32-elem fp16-scale nibble LUT, same Q8_2_X4_H activation); add IQ4_NL to zmm_mt_native and dispatch branch at iqk_mul_mat.cpp:1478; slab_gran=4",
+      "risk": "Low-medium: same activation type as MXFP4 path; need KLD parity vs CPU_REPACK iq4_nl_8x8 path"
+    },
+    {
+      "id": "W51-2",
+      "title": "Dense FFN up+gate+SwiGLU not fused by default for Q4_K / NVFP4 / MXFP4 shexp; Q6_K never",
+      "location": "ggml/src/ggml-cpu/ggml-cpu.c:9043-9044 (requires mode>=2); iqk_dispatch.cpp:378-386 (auto excludes dense; Q6_K absent from all lists)",
+      "models": "Qwen3.8-27B dense Q4_K/Q6_K, Inkling-2 dense NVFP4, DS41F shared expert MXFP4 (IQ4_NL shexp never)",
+      "root_cause": "WAVE5 auto mode only enables MoE Q4_K/Q8_0; dense path stays 3 ops (up MUL_MAT, gate MUL_MAT, GLU) with 2 barriers and activation read/quantized twice; no Q6_K ZMM up_gate kernel",
+      "est_speedup_48T": "+3-6% decode tg on Qwen3.8-27B (FFN ~65% of time; saves 2 barriers + 1 quantize/layer); +2-4% Inkling-2 dense",
+      "sketch": "Re-benchmark per-type and flip auto mode to allow dense Q4_K/NVFP4/MXFP4 for ne11 in 1..8 (and ne01>=2048 like Q8_0 rule); add iqk_q6_k_zmm_up_gate_rows reusing Q6_K dot kernel; add dense IQ4_NL",
+      "risk": "Medium: earlier tune rejected dense 27B Q8_0 \u2014 must A/B each type; Q6_K kernel is new code"
+    },
+    {
+      "id": "W51-3",
+      "title": "Prefill (n_tok > 32) MoE and dense up+gate never fused",
+      "location": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1597 (MoE) and :1875 (dense)",
+      "models": "All 5 flagships, pp (prefill) all quants",
+      "root_cause": "Fused slab caps at 32 tokens; prefill goes up MUL_MAT_ID -> barrier -> gate MUL_MAT_ID -> barrier -> GLU, materializing 2x [n_ff x n_tok] F32 and re-reading them",
+      "est_speedup_48T": "+4-8% pp (memory traffic of up/gate intermediates + 1-2 barriers per layer; compute-bound so modest)",
+      "sketch": "Tile tokens in 32-col chunks inside the slab: per expert, for each 32-token chunk compute up&gate tiles into L2-resident scratch and apply SwiGLU before store (epilogue fusion in the GEMM tile loop of mul_mat_up_gate_NxM)",
+      "risk": "Medium-high: interacts with dequant/R16U repack paths (is_dequant_better at Ny>=32/256); must keep repack amortization"
+    },
+    {
+      "id": "W51-4",
+      "title": "QKV / MLA projections read RMSNorm output 3x with 3 quantizes + 3 barriers for non-Q8_0 quants",
+      "location": "ggml/src/ggml-cpu/ggml-cpu.c:6973-7013 (ggml_cpu_mm_sibling_ok: Q8_0/F32 only, ne11==1, opt-in GGML_Q38FN_GDNPROJ_FUSE); ggml-cpu.c:1918 (OPT-4 sibling quant cache default OFF)",
+      "models": "DS41F MLA wq_a/wkv_a (MXFP4/IQ4_NL), Qwen3.8-27B/Flash-Next Q/K/V (Q4_K/IQ4_NL), Nemotron-Bolt (Q4_K), Inkling-2 (NVFP4)",
+      "root_cause": "Sibling fusion restricted to bit-exact generic vec_dot path and declines iqk-routed types; iqk path quantizes src1 per node; each projection is its own graph node with own barrier",
+      "est_speedup_48T": "+2-4% decode tg (attention projections ~10-15% of decode; 2 barriers x layers saved, ~1us each at 48T)",
+      "sketch": "Generalize sibling run to iqk: quantize x once (Q8_2_X4_H/Q8_K by iqk_activation_type), call iqk_mul_mat row-range per sibling over one concatenated byte-balanced row space, single barrier; for m=2..5 too",
+      "risk": "Low-medium: bit-exact (same kernels, only row->thread assignment changes); needs all siblings share activation type"
+    },
+    {
+      "id": "W51-5",
+      "title": "IQ4_NL MoE m=1 decode uses generic 2-pass NxM instead of lockstep ZMM 1-pass kernel",
+      "location": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:1475-1509 (no IQ4_NL branch) -> :1536 mul_mat_up_gate_NxM",
+      "models": "DS41F IQ4_NL, Qwen3.8-Flash-Next IQ4_NL, Nemotron-Bolt IQ4_NL",
+      "root_cause": "Fusion activates but up and gate weights are streamed in separate passes over the slab; activation tile re-read and result buffered between passes",
+      "est_speedup_48T": "+2-4% tg decode (MoE ~70% of decode; lockstep gave MXFP4 1.2-1.5x on Ny in {2,6,7,8} kernels but hybrid shows 2-pass can win cold-DRAM Ny=1 \u2014 must measure)",
+      "sketch": "Same kernel as W51-1; route Ny=1 through env-gated hybrid like iqk_mxfp4_fused_hybrid_two_pass so best arm is per-Ny",
+      "risk": "Low (shared with W51-1); possible regression at Ny=1 per OPT-66 hybrid finding"
+    },
+    {
+      "id": "W51-6",
+      "title": "Q5_K/Q6_K expert up/gate (Q4_K_M mixes) never take fused MoE up+gate path",
+      "location": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:373-381 (allows only Q4_K/Q8_0 MoE in auto); iqk_gemm_kquants.cpp:4261,4274-4283 (Ny 1..8 switch)",
+      "models": "Qwen3.8-Flash-Next Q4_K_M, Nemotron-Bolt Q4_K_M (ffn_down/up/gate experts mixing Q5_K/Q6_K in Q4_K_M recipes)",
+      "root_cause": "Q4_K_M quantization assigns Q5_K/Q6_K to some expert up/gate layers; those types are absent from iqk_cpu_fused_upgate_allows and have no zmm_up_gate kernel, so those layers run 2x MUL_MAT_ID + barrier + GLU",
+      "est_speedup_48T": "+1-3% tg (only affected layers; depends on recipe \u2014 verify with gguf type census)",
+      "sketch": "Census expert up/gate types in flagship GGUFs; add Q5_K/Q6_K to allows with generic mul_mat_up_gate_NxM (still single pass + no barrier), ZMM kernel later",
+      "risk": "Low for generic NxM route; verify mixed-type up!=gate guard (Wu->type==Wg->type) doesn't block"
+    }
+  ]
+}
