@@ -1,0 +1,91 @@
+{
+  "audit_commit": "f53517f5d",
+  "inspected_files": [
+    "ggml/src/ggml-cpu/iqk/iqk_quantize.cpp:923-1094,3728-3859,5253-5319,6830-6894",
+    "ggml/src/ggml-cpu/arch/x86/quants.c:302-398,505-610",
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:91-107,1724-1731,5174-5255",
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:834-865,3809-3824",
+    "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:500-576",
+    "ggml/src/ggml-cpu/ops.cpp:56-459,3193-3303,3661-3771,4260-4481,4888-5102,6448-6530,6867-6919,7131-7144",
+    "ggml/src/ggml-cpu/unary-ops.cpp:1-145,343-445",
+    "ggml/src/ggml-cpu/vec.cpp:503-574",
+    "ggml/src/ggml-cpu/vec.h:1031-1103,1505-1507,1558-1580",
+    "src/models/deepseek41.cpp:466-513,679-685,976-1006,1539-1542,1600-1623",
+    "src/models/deepseek4.cpp, src/models/qwen35.cpp, src/models/qwen3next.cpp (graph op search)",
+    "wave14 through wave18 audit JSON records (OPT-28 through OPT-44)"
+  ],
+  "already_optimal": [
+    "Static audit only; no build, benchmark, or runtime dispatch confirmation. Speedup ranges are speculative node-level hypotheses, not measurements.",
+    "Native x86 Q8_K uses AVX-512 by default, GGML_VEC_Q8K=0 restores scalar reference; distinct IQK Q8_K template and Q8_KR8 helper remain AVX2.",
+    "Q8_0 and Q8_2_X4 use AVX2 even on AVX-512. Q8_0_R8 quantizes into a temporary then repacks; Q8_K_R8 quantizes with Q8_K32 AVX2 then repacks. These R8 routines may be weight conversion/repacking rather than activation hot paths; profile actual dispatch.",
+    "CPY and CONT both call DUP. Fully contiguous F32/F16 casts split 16-element chunks across threads and invoke CPU conversion helpers; same-type contiguous copies split blocks, and large same-type row copies have default-on balancing. Quantized conversion and strided casts do not share these paths. Actual KV write graph dispatch must be verified.",
+    "F32 SILU and SWIGLU use AVX-512 vector helpers with scalar tails. GELU F32 is scalar tanhf or FP16 lookup under GGML_GELU_FP16; GELU_ERF and F16 variants also have scalar work. Relevance to named models is unverified. SWIGLU_OAI has scalar expf.",
+    "L2_NORM contiguous path uses flattened row parallelism and AVX-512, with scalar strided fallback. RMS_NORM has flattened rows and AVX-512 K-split for wide few-row tensors; SCALE uses vector helpers but partitions only by rows and makes an extra copy when bias is zero.",
+    "Generic unary sigmoid/tanh have optional vector paths and scalar fallbacks; standalone EXP vector path is covered by OPT-34. No GGML_OP_MULTI_ADD implementation found in ops.cpp or unary-ops.cpp; iqk_mul_multi_add exists in iqk_cpu_ops.cpp:430, and model reachability/vectorization was not established.",
+    "Graph search found DS41 compression permute/CONT chains and Qwen gate CONT. The latter is already OPT-30; DS41 top-k and maxpool and Qwen GDN graph fusions have prior coverage. No redundant CONT was proven removable without stride and consumer analysis."
+  ],
+  "candidates": [
+    {
+      "id": "OPT-45",
+      "env_flag": "GGML_CPU_Q8_QUANT_ZMM=1 (proposed)",
+      "file_lines": [
+        "ggml/src/ggml-cpu/iqk/iqk_quantize.cpp:923-1094,3728-3859",
+        "ggml/src/ggml-cpu/arch/x86/quants.c:302-398",
+        "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:500-576"
+      ],
+      "models_benefiting": [
+        "Qwen3.8-27B and Flash-Next when Q8_2_X4 is selected",
+        "DS41F and DSpark where relevant Q8 activation types are selected"
+      ],
+      "mechanism": "Add AVX-512 versions of AVX2 Q8_2_X4 and Q8_0, then IQK Q8_K template variants, retaining each format layout, scale and block sums; do not substitute the different native signed-scale Q8_K algorithm. Confirm selected helpers and time spent first. R8 repacking is a separate possible offline cost.",
+      "expected_speedup": "Hypothesis 1.1-1.6x quantizer only; end-to-end unknown and may be negligible.",
+      "parity_mode": "Byte-exact against each existing x86 path for finite inputs, ties, zeros, tails and block sums; separately characterize NaN/Inf.",
+      "risk": "Medium: rounding, BF16/F16 scales, interleaving and sums differ across formats."
+    },
+    {
+      "id": "OPT-46",
+      "env_flag": "GGML_CPU_CPY_Q8_SPLIT=1 (proposed)",
+      "file_lines": [
+        "ggml/src/ggml-cpu/ops.cpp:404-455,7131-7144",
+        "ggml/src/ggml-cpu/arch/x86/quants.c:302-398"
+      ],
+      "models_benefiting": [
+        "DS41F and Qwen models only when F32-to-Q8_0 CPY/CONT is used"
+      ],
+      "mechanism": "For supported contiguous or compatible row-strided F32-to-Q8_0 destinations, partition flattened row/block ranges across workers at 32-value block boundaries and pass F32 source directly to from_float; current path partitions ne01 only and copies to per-thread F32 scratch. Preserve generic fallback and verify graph actually uses CPY rather than SET_ROWS.",
+      "expected_speedup": "Hypothesis 1.2-4x conversion node when ne01 is small and data is large; 48T/96T overhead can reverse gains.",
+      "parity_mode": "Byte-exact Q8_0 blocks versus current x86 from_float; test row and stride boundaries.",
+      "risk": "Medium: quantized block alignment, output strides, aliasing and thread scheduling."
+    },
+    {
+      "id": "OPT-47",
+      "env_flag": "GGML_CPU_CPY_STRIDED_F16=1 (proposed)",
+      "file_lines": [
+        "ggml/src/ggml-cpu/ops.cpp:152-318,7131-7144"
+      ],
+      "models_benefiting": [
+        "DS41F and Qwen models when strided F32/F16 CPY or CONT actually occurs"
+      ],
+      "mechanism": "For contiguous inner rows with outer strides, flatten all rows across workers and use existing F32/F16 conversion helpers per row; split long rows into vector-aligned spans when rows are scarce. Existing fully contiguous conversion already does this across the full tensor; generic strided conversions use scalar per-element loops and ne01-only partitioning.",
+      "expected_speedup": "Hypothesis 1.2-3x affected conversion node, workload dependent; benchmark before treating as KV-cache improvement.",
+      "parity_mode": "Bitwise conversion parity including rounding, infinities, NaNs, tails and both directions.",
+      "risk": "Medium: arbitrary strides, shape remapping, overlap and disjoint output ownership."
+    },
+    {
+      "id": "OPT-48",
+      "env_flag": "GGML_CPU_SCALE_SPLIT=1 (proposed)",
+      "file_lines": [
+        "ggml/src/ggml-cpu/ops.cpp:6867-6919",
+        "src/models/deepseek41.cpp:491-500,547-550,891",
+        "src/models/qwen35.cpp:210-213"
+      ],
+      "models_benefiting": [
+        "DS41F and Qwen models when standalone SCALE executes on sufficiently large few-row tensors"
+      ],
+      "mechanism": "Partition contiguous SCALE over cache-line-aligned elements instead of ne1 rows and combine copy and multiplication in one vector pass when bias is zero; retain small-size fallback to avoid 48T/96T overhead. Check existing graph fusions and node timings first.",
+      "expected_speedup": "Hypothesis 1.1-2x large SCALE node; little or negative benefit for small decode tensors.",
+      "parity_mode": "Byte-exact multiply path where possible; preserve multiply/add operation order and test signed zero and NaNs.",
+      "risk": "Low-medium: memory bandwidth, false sharing, aliasing and changed floating-point contraction."
+    }
+  ]
+}
