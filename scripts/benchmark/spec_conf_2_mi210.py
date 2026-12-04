@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """SPEC-CONF.1 step 2 -- live confidence-budget A/B on MI210 (27B Q8_0 + DFlash2 Q8_0, np 4, temp 0).
 
+Phase 0 (np=1 cut-code identity): 8 prompts x 128 tok, baseline_nmax7 vs conf_budget4; any token/text
+  mismatch at np=1 or zero drafts accepted -> IDENTITY_FAIL (fail fast).
 Phase 1 (verify-cost flatness gate): np=4 probe at n_max in {1,2,4,7}, 16 prompts x 128 tok.
   T(n) = mean ms per target step = predicted_ms / (predicted_n - draft_n_accepted).
   T(max)/T(min) < FLAT_GATE  -> verify cost is flat, pruning drafts cannot pay -> FLAT_COST (phase 2 skipped).
 Phase 2: 5 interleaved pairs (arm order rotated per pair) of
   baseline_nmax4, baseline_nmax7, conf_budget16, conf_budget12; 16 prompts x 256 tok, 4 concurrent.
-  Pair 0 fail-fast: draft_n_accepted > 0 on every arm and conf arms token-identical to baseline_nmax7
-  on every prompt (else IDENTITY_FAIL). Identity is also checked on every later pair.
+  Pair 0 fail-fast only on zero accepted drafts. np=4 mismatches vs baseline_nmax7 are recorded for ALL
+  arms (MI210 batched-GEMM reduction-order variance); abort only if a conf arm exceeds
+  max(NP4_MISMATCH_FLOOR, baseline_nmax4 mismatches + NP4_MISMATCH_SLACK).
 Verdict: KEEP iff best conf arm beats max(baselines) by >= KEEP_MARGIN mean ratio and in >= 4/5 pairs;
   else FUTILITY.
 Prompts: the 16 DF2 prompts = dev12.jsonl (DF2-4 MATH-500 fallback) + first 4 of holdout36.jsonl.
@@ -49,6 +52,11 @@ ARMS = {
     "conf_budget16": ["--spec-draft-n-max", "7", "--spec-conf-budget", "16"],
     "conf_budget12": ["--spec-draft-n-max", "7", "--spec-conf-budget", "12"],
 }
+P0_ARMS = {"baseline_nmax7": ARMS["baseline_nmax7"],
+           "conf_budget4": ["--spec-draft-n-max", "7", "--spec-conf-budget", "4"]}
+P0_PROMPTS = 8
+NP4_MISMATCH_FLOOR = 6
+NP4_MISMATCH_SLACK = 2
 CONF_ARMS = ("conf_budget16", "conf_budget12")
 REF_ARM = "baseline_nmax7"
 N_PAIRS = 5
@@ -106,8 +114,14 @@ def http(port: int, path: str, payload: dict | None = None, timeout: float = 10)
         return json.load(r)
 
 
-def server_cmd(bin_dir: Path, extra: list[str], port) -> list[str]:
-    return [str(bin_dir / "llama-server"), "-m", MODEL, "-md", DRAFT, *BASE, *extra,
+def base_argv(np_: int = 4) -> list[str]:
+    b = list(BASE)
+    b[b.index("-np") + 1] = str(np_)
+    return b
+
+
+def server_cmd(bin_dir: Path, extra: list[str], port, np_: int = 4) -> list[str]:
+    return [str(bin_dir / "llama-server"), "-m", MODEL, "-md", DRAFT, *base_argv(np_), *extra,
             "--host", "127.0.0.1", "--port", str(port)]
 
 
@@ -122,11 +136,11 @@ def stop(proc: subprocess.Popen) -> None:
         pass
 
 
-def run_arm(a, extra: list[str], prompts: list[dict], max_tokens: int, tag: str) -> dict:
+def run_arm(a, extra: list[str], prompts: list[dict], max_tokens: int, tag: str, np_: int = 4) -> dict:
     log = OUTPUT.parent / "spec-conf-2-logs" / f"{tag}.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     with open(log, "w") as lf:
-        proc = subprocess.Popen(server_cmd(a.bin_dir, extra, a.port), stdout=lf, stderr=subprocess.STDOUT,
+        proc = subprocess.Popen(server_cmd(a.bin_dir, extra, a.port, np_), stdout=lf, stderr=subprocess.STDOUT,
                                 start_new_session=True,
                                 env={**os.environ, **ENV, "LD_LIBRARY_PATH": f"{a.bin_dir}:/opt/rocm/lib"})
     try:
@@ -153,7 +167,7 @@ def run_arm(a, extra: list[str], prompts: list[dict], max_tokens: int, tag: str)
                     "draft_n": t.get("draft_n", 0), "draft_n_accepted": t.get("draft_n_accepted", 0)}
 
         w0 = time.monotonic()
-        with cf.ThreadPoolExecutor(4) as ex:
+        with cf.ThreadPoolExecutor(np_) as ex:
             rows = list(ex.map(one, prompts))
         wall = time.monotonic() - w0
     finally:
@@ -162,7 +176,7 @@ def run_arm(a, extra: list[str], prompts: list[dict], max_tokens: int, tag: str)
     dn = sum(r["draft_n"] for r in rows)
     acc = sum(r["draft_n_accepted"] for r in rows)
     steps = sum(max(1, r["predicted_n"] - r["draft_n_accepted"]) for r in rows)
-    return {"tag": tag, "argv_extra": extra, "wall_s": wall, "agg_tok_s": pn / wall if wall else None,
+    return {"tag": tag, "np": np_, "argv_extra": extra, "wall_s": wall, "agg_tok_s": pn / wall if wall else None,
             "predicted_n": pn, "draft_n": dn, "draft_n_accepted": acc, "accept_rate": acc / dn if dn else None,
             "step_ms": sum(r["predicted_ms"] for r in rows) / steps, "requests": rows, "utc": utc()}
 
@@ -180,6 +194,15 @@ def strip(res: dict) -> dict:
 
 
 def run(a, prompts: list[dict], data: dict) -> None:
+    p0 = {k: run_arm(a, v, prompts[:P0_PROMPTS], 128, f"p0-np1-{k}", np_=1) for k, v in P0_ARMS.items()}
+    mm = identity(p0[REF_ARM], p0["conf_budget4"])
+    no_acc0 = [k for k, v in p0.items() if not v["draft_n_accepted"] > 0]
+    data["phase0"] = {"arms": {k: strip(v) for k, v in p0.items()}, "mismatches": mm, "zero_accept": no_acc0}
+    save(data)
+    if mm or no_acc0:
+        data["verdict"] = "IDENTITY_FAIL"
+        data["reason"] = f"phase0 np=1: {len(mm)} mismatches, zero-accept arms {no_acc0}"
+        return
     p1 = {}
     for n in PHASE1_NMAX:
         res = run_arm(a, ["--spec-draft-n-max", str(n)], prompts, 128, f"p1-nmax{n}")
@@ -200,14 +223,18 @@ def run(a, prompts: list[dict], data: dict) -> None:
             raw[arm] = run_arm(a, ARMS[arm], prompts, 256, f"p2-pair{i}-{arm}")
             pair["arms"][arm] = strip(raw[arm])
             save(data)
-        pair["identity_mismatches"] = {c: identity(raw[REF_ARM], raw[c]) for c in CONF_ARMS}
+        pair["identity_mismatches"] = {c: identity(raw[REF_ARM], raw[c]) for c in ARMS if c != REF_ARM}
+        cnt = {c: len(m) for c, m in pair["identity_mismatches"].items()}
+        limit = max(NP4_MISMATCH_FLOOR, cnt["baseline_nmax4"] + NP4_MISMATCH_SLACK)
+        pair["mismatch_counts"], pair["mismatch_limit"] = cnt, limit
         data["pairs"].append(pair)
         save(data)
+        print(f"pair {i}: np4 mismatches vs {REF_ARM} {cnt} (limit {limit})", file=sys.stderr, flush=True)
         no_acc = [k for k, v in raw.items() if not v["draft_n_accepted"] > 0]
-        if any(pair["identity_mismatches"].values()) or (i == 0 and no_acc):
+        over = [c for c in CONF_ARMS if cnt[c] > limit]
+        if over or (i == 0 and no_acc):
             data["verdict"] = "IDENTITY_FAIL"
-            data["reason"] = f"pair {i}: zero-accept arms {no_acc}; mismatches " + \
-                str({c: len(m) for c, m in pair["identity_mismatches"].items()})
+            data["reason"] = f"pair {i}: zero-accept arms {no_acc}; over-limit {over}; counts {cnt} limit {limit}"
             return
     summ = {}
     for c in CONF_ARMS:
@@ -230,7 +257,8 @@ def main() -> int:
     chk = check_binary(a.bin_dir)
     if a.dry_run:
         print(json.dumps({"commit": git_sha(), "binary_check": chk, "prompts": len(prompts),
-                          "prompt_sha256": psha, "phase1_nmax": PHASE1_NMAX, "env": ENV,
+                          "prompt_sha256": psha, "phase1_nmax": PHASE1_NMAX,
+                          "phase0": {k: server_cmd(a.bin_dir, v, "<port>", 1) for k, v in P0_ARMS.items()}, "env": ENV,
                           "lock": [LOCK, "run", "--slot", "mi210-run", "--pin", "--gpu-quiet", "exclusive"],
                           "servers": {k: server_cmd(a.bin_dir, v, "<port>") for k, v in ARMS.items()},
                           "output": str(OUTPUT)}, indent=1))
@@ -251,7 +279,9 @@ def main() -> int:
             "binary_sha256": hashlib.sha256((a.bin_dir / "llama-server").read_bytes()).hexdigest(),
             "model": MODEL, "draft": DRAFT, "env": ENV, "base_argv": BASE, "arms": ARMS,
             "prompt_sha256": psha, "prompt_ids": [p["id"] for p in prompts],
-            "gates": {"flat_gate": FLAT_GATE, "keep_margin": KEEP_MARGIN, "keep_min_pairs": KEEP_MIN_PAIRS},
+            "gates": {"flat_gate": FLAT_GATE, "keep_margin": KEEP_MARGIN, "keep_min_pairs": KEEP_MIN_PAIRS,
+                      "np4_mismatch_floor": NP4_MISMATCH_FLOOR, "np4_mismatch_slack": NP4_MISMATCH_SLACK},
+            "phase0": None,
             "phase1": {}, "T_max_over_T_min": None, "pairs": [], "verdict": None}
     try:
         run(a, prompts, data)
