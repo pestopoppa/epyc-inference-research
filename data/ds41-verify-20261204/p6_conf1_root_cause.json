@@ -1,0 +1,64 @@
+{
+  "schema": "epyc.ds41.p6_conf1_root_cause.v1",
+  "source_sha256": {
+    "data/ds41-verify-20261204/p6_cpu_calib_receipt.json": "58f61a2c7b8213b1e9fb4935d2377528e1e32f4d99af4225f24d465fb55c642d",
+    "data/ds41-verify-20261204/p6_conf1_512r_receipt.json": "c5b76c0fa63424642cf7ed798f58d1cbd6436bba09907308c80d5dd1cdc0a605",
+    "data/ds41-verify-20261204/p6_conf1_rounds.jsonl": "328b457b30cd25772470f92eab0814d38cacd1cd6de777f4a2b4e0357497b2cf"
+  },
+  "p6": {
+    "root_cause": "Missing --spec-type draft-dspark leaves common_params_speculative.types={NONE}; -md loads the drafter but enables no speculative implementation. Depth flags are valid, not sufficient.",
+    "evidence": [
+      "common/common.h:382 default NONE",
+      "common/speculative.cpp:4167-4174 dispatch requires enabled DSPARK bit",
+      "tools/server/server-context.cpp:1043 counters emitted only for n_draft_total>0",
+      "tools/server/server-task.cpp:279 omits counters when draft_n=0",
+      "scripts/ds41_verify_p6_cpu_calib.py previously used timings.get(field,0), hiding absent telemetry"
+    ],
+    "all_arms_draft_n_zero": true,
+    "interpretation": "nospec and d0 zero counts expected; positive-depth zeros prove no engagement, not low acceptance.",
+    "fix": "explicit draft-dspark and p_min=0; reject absent/invalid positive-depth native counters; preserve raw response JSON."
+  },
+  "conf1": {
+    "accepted": 5,
+    "n": 512,
+    "acceptance": 0.009765625,
+    "root_cause": "Collector launched DSpark as a standalone causal LM, without injected target features / DSpark block process, compared rendered token strings and used top-1 softmax probability as p. This is not native speculative acceptance or confidence-head calibration.",
+    "probability_proxy_matches_rows": true,
+    "native_logger_in_current_binary": false,
+    "native_logger_in_current_source": false,
+    "exact_kernel_patch": {
+      "commit": "b428d7392edc1740fe410ef1b8bcdd37f992e090",
+      "branch": "experimental/ds41-conf1-logging-20261021",
+      "files": [
+        "common/speculative.cpp",
+        "common/speculative.h",
+        "tools/server/server-context.cpp"
+      ],
+      "port_requirements": [
+        "env-gated logger forces llama_get_embeddings_nextn even at p_min=0; save per-sequence confidence from conf[(beg+i)*n_embd_dec] and n_past for fresh draft",
+        "common_speculative_log_round API consumes saved confidence exactly once",
+        "hook both serial and batched verify immediately after acceptance is known, before checkpoint restore or SPEC_EXACT adjustment; log n_draft and accepted.size()-1",
+        "emit round,slot,n_past,block,conf[],accepted[],evaluated[],n_accepted; flush each record",
+        "port onto current APIs, build/test in experimental tree; historical commit has no compile proof"
+      ]
+    },
+    "fix": "single integrated depth-one server; LLAMA_DSPARK_CONF_LOG fresh append file, LLAMA_DSPARK_CONF_PMIN_LOG=0, LLAMA_DSPARK_SPECFIT=0; reject unsupported build before launch, missing log, duplicate rounds, invalid scores or unevaluated tails; no probability fallback.",
+    "metrics": "chronological 80% training / 20% holdout; temperature fitted only on training; holdout AUC (null if single class), 10 reliability bins, Brier/log loss/entropy/regret"
+  },
+  "d32k": {
+    "failed_cv": {
+      "d0": 0.0920587901830983,
+      "nospec": 0.053124663015436585
+    },
+    "observed": "Five samples per arm; --no-warmup followed by warmup only 27 prompt tokens / 16 decode tokens. Actual measured contexts ~29529 tokens, not exactly 32768; full re-prefill ~695-727s each. Baseline throughput declines 12.1189 -> 10.8188 over ~60 minutes; d0 has late 9.5179 outlier, so cold first sample alone cannot explain failure.",
+    "root_cause_scope": "Measured variability is real; protocol mixes changing prompts, variable decode lengths (106-128), short windows and long sequential prefill drift. No page-fault/cache/host-contention telemetry was recorded, so exact OS/hardware attribution is unidentifiable. More repetitions alone cannot guarantee <=4% CV.",
+    "fix": "two full-context 512-token warmups; identical seed/prompt and cached prefix each repetition; ignore EOS and request 512 decode tokens; default 10 repetitions (minimum 5), retain every sample; strict <=0.04 CV, nonzero exit on failure, never promote failed CV with valid CONF.1."
+  },
+  "scope": {
+    "emergency_serve.py": "absent from scripts/ in this worktree and main research tree; no edits to an unlocated script",
+    "kernel_modified": false,
+    "live_benchmark_run": false,
+    "cv_le_4_percent_verified": false,
+    "validation": "47 targeted pytest tests passed; Ruff passed on all six touched scripts/tests; includes mock live native telemetry path and full-context warmup path."
+  }
+}
