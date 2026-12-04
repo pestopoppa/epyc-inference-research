@@ -1,0 +1,81 @@
+[
+  {
+    "id": "W65-01",
+    "file_line": "ggml/src/ggml-cpu/llamafile/sgemm.cpp:1393; ggml/src/ggml-cpu/llamafile/sgemm.cpp:1571",
+    "root_cause": "Q8_0/Q4_0 tinyBLAS already has paired-block ZMM VNNI, but mnpack only admits RN=5 for exactly five remaining columns; six/eight verify columns become 4+2/4+4 tiles and repeat weight unpack/load and scale preparation. Proposed default-off GGML_CPU_W65_Q0_VERIFY_WIDE: add bounded 2x6/2x8 ZMM tiles with explicit two-row traversal (the current generic RN=8/RM=4 would exhaust the register budget). Retain current 4xN for other shapes. This is tile reuse, independent of OPT-280 static jobs and IQK/native-repack proposals.",
+    "models": [
+      "Any Q8_0/Q4_0 model actually reaching llamafile with n=6..8 verify rows; IQK and native repack can bypass it entirely"
+    ],
+    "est_gain": "Unmeasured hypothesis: 1.05-1.25x affected verify GEMM; no established model-wide gain. Wider tiles reduce weight reuse overhead but smaller RM increases activation loads.",
+    "risk": "Medium-high: validate register spills, 2-row tails, paired-block lane order, -128 corrections and per-output FMA/reduction parity. Here n denotes tokens; sgemm m denotes output weight rows, unlike the task shorthand.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed conditional opportunity; not implemented or benchmarked; high ROI not certified",
+    "novelty_scope": "Compared all 45 available prior /tmp/wave*_audit.json files, git log --oneline 32a68f07a..HEAD, and targeted all-ref subjects. No matching specific proposal found. Complete OPT-1..301 definitions unavailable, including OPT-300/301; global novelty cannot be certified.",
+    "scope_exclusions": "tinyBLAS dispatch has no Q4_K/Q5_K/Q6_K cases: these are handled by IQK/generic CPU routes, so missing tinyBLAS K-quant tiles are not ranked as high ROI. F32/F16/BF16 already have 512-bit floating tiles, BF16 native dot instructions; ARGMAX, ARGSORT, TOP_K, NORM and RMS_NORM already have optimized paths. Excluded prior REPEAT/CONCAT parallelism, DUP transposes, SET_ROWS column splitting, RMS partial padding, slot LCP, plain stream scan, speculative checkpoint/draft clamp and full-prompt-copy proposals. No new slot/spec-loop candidate established."
+  },
+  {
+    "id": "W65-02",
+    "file_line": "ggml/src/ggml-cpu/llamafile/sgemm.cpp:568; ggml/src/ggml-cpu/llamafile/sgemm.cpp:640; ggml/src/ggml-cpu/llamafile/sgemm.cpp:4369",
+    "root_cause": "F16 tinyBLAS widens B to FP32 again in every RM-row gemm_bloc, including the BM=2/4 groups traversed by a single job. Proposed default-off GGML_CPU_W65_F16_B_PANEL converts a bounded B K-panel once per job and reuses it across the BM microtiles; carry independent vector accumulators across ascending K panels and horizontally reduce only at the end. This targets repeated conversion rather than already-ZMM loads or scheduling. BF16 on this Zen-5 build already uses dpbf16 and should retain that path; F32 requires no widening.",
+    "models": [
+      "F16-weight dense/vision/encoder/lm_head tensors reaching llamafile in prefill n=64..512, with enough output rows for BM>=2"
+    ],
+    "est_gain": "Unmeasured hypothesis: 1.03-1.2x affected F16 GEMM; B conversion count within a BM group can fall 2-4x. Zero if IQK intercepts, BM=1, or FMA/bandwidth dominates.",
+    "risk": "Medium-high: bounded scratch and graph-plan accounting, panel traffic, accumulator storage and spills may erase savings. Preserve exact half widening, lane accumulation order and final reduction; do not replace F16 values with lossy BF16.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed conditional opportunity; not implemented or benchmarked; high ROI not certified",
+    "novelty_scope": "Compared all 45 available prior /tmp/wave*_audit.json files, git log --oneline 32a68f07a..HEAD, and targeted all-ref subjects. No matching specific proposal found. Complete OPT-1..301 definitions unavailable, including OPT-300/301; global novelty cannot be certified."
+  },
+  {
+    "id": "W65-03",
+    "file_line": "tools/server/server-task.cpp:1176; tools/server/server-context.cpp:7259; tools/server/server-common.cpp:1711",
+    "root_cause": "Ordinary OpenAI chat streaming constructs nested JSON objects and a vector of deltas for every partial, then dumps each event into a temporary string and copies through ostringstream and ss.str(). Proposed default-off LLAMA_SERVER_W65_DIRECT_CHAT_SSE writes the common text-only delta envelope into a reusable per-reader string, caching escaped immutable id/model/fingerprint fields and using the existing JSON string serializer for variable content. Fall back for first/progress/logprobs/tool/reasoning/verbose events. This retains event granularity and is distinct from OPT-176 batching and OPT-245 stream scanning.",
+    "models": [
+      "All models served through streaming OpenAI chat; largest potential CPU benefit for high-throughput small models and many concurrent streams"
+    ],
+    "est_gain": "Unmeasured hypothesis: 1.5-3x common-event serialization component; usually negligible single-slot large-model throughput gain. Profile HTTP CPU and event allocations before implementation.",
+    "risk": "Medium: preserve created timestamp behavior, escaping and invalid-UTF8 replacement, event order, exact headers/fields and cancellation lifetime. Bytewise differential comparison against existing SSE output required.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed conditional opportunity; not implemented or benchmarked; high ROI not certified",
+    "novelty_scope": "Compared all 45 available prior /tmp/wave*_audit.json files, git log --oneline 32a68f07a..HEAD, and targeted all-ref subjects. No matching specific proposal found. Complete OPT-1..301 definitions unavailable, including OPT-300/301; global novelty cannot be certified."
+  },
+  {
+    "id": "W65-04",
+    "file_line": "common/json-schema-to-grammar.cpp:284; common/json-schema-to-grammar.cpp:325; common/json-schema-to-grammar.cpp:964",
+    "root_cause": "Schema conversion invokes regex_replace for each generated rule name and regex_search for literal escaping, and constructs std::regex(\"^uuid[1-5]?$\") on every visit that reaches the string-format test. Proposed default-off LLAMA_W65_SCHEMA_ASCII_FAST replaces these fixed ASCII predicates with exact linear scans and length/character checks. Collapse each maximal invalid-name run to one hyphen exactly as the existing + regex does. No grammar-apply cache or prefix trie is involved.",
+    "models": [
+      "Any model with large tool/JSON schemas compiled to GBNF per request; llguidance direct-schema dispatch may bypass this converter"
+    ],
+    "est_gain": "Unmeasured hypothesis: 1.2-3x regex-heavy schema conversion; TTFT-only, no per-token decode gain. Engineering ROI can be good, but overall inference ROI is unproven.",
+    "risk": "Low-medium: preserve regex byte semantics, literal escape mappings, uuid versus uuid1..5 acceptance, rule collision names and generated grammar order. Compare generated grammar byte-for-byte, including malformed/non-ASCII inputs.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed conditional opportunity; not implemented or benchmarked; high ROI not certified",
+    "novelty_scope": "Compared all 45 available prior /tmp/wave*_audit.json files, git log --oneline 32a68f07a..HEAD, and targeted all-ref subjects. No matching specific proposal found. Complete OPT-1..301 definitions unavailable, including OPT-300/301; global novelty cannot be certified."
+  },
+  {
+    "id": "W65-05",
+    "file_line": "tools/server/server-common.cpp:1016; tools/server/server-context.cpp:7051",
+    "root_cause": "Control-spelling neutralization already caches a first-byte index, but still visits every request-data byte and compares each candidate in a nonempty bucket. Proposed default-off LLAMA_SERVER_W65_CONTROL_SCAN_SIMD scans 64-byte chunks for membership in the index nonempty-first-byte set, skips zero-mask chunks, and runs the unchanged longest-first matcher only at hit positions. Use a scalar path for short spans or dense first-byte sets. This accelerates pre-tokenization scanning without changing tokenizer special-token policy.",
+    "models": [
+      "All chat models with long input_spans; most useful for ASCII prompts whose control-token spellings start with rare delimiter bytes"
+    ],
+    "est_gain": "Unmeasured hypothesis: 2-8x no-match scanner on sparse delimiter text; whole-tokenization and TTFT gains unknown. No ordinary decode benefit.",
+    "risk": "Low-medium: retain coalesced span boundaries, longest-match order and pos+=matched_length semantics; never read beyond a span. Exhaustive byte/malformed-UTF8 differential tests and adversarial dense-hit cases needed. The index itself is already cached, not a missing-cache claim.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed conditional opportunity; not implemented or benchmarked; high ROI not certified",
+    "novelty_scope": "Compared all 45 available prior /tmp/wave*_audit.json files, git log --oneline 32a68f07a..HEAD, and targeted all-ref subjects. No matching specific proposal found. Complete OPT-1..301 definitions unavailable, including OPT-300/301; global novelty cannot be certified."
+  },
+  {
+    "id": "W65-06",
+    "file_line": "ggml/src/ggml-cpu/ops.cpp:9210; ggml/src/ggml-cpu/ggml-cpu.c:259",
+    "root_cause": "SET_ROWS with F16 source and F32 destination widens into per-thread FP32 wdata and then calls the F32 from_float memcpy into the final row. Proposed default-off GGML_CPU_W65_SET_ROWS_F16_DIRECT directly invokes the existing F16-to-F32 row converter on the indexed destination, removing the scratch store/read and second copy. Optionally evaluate a separate register-fused F16-to-BF16 converter later; do not bundle quantized destinations. This differs from OPT-22 column splitting, OPT-145 converter widening and W41 F32-source writes.",
+    "models": [
+      "Any graph using SET_ROWS from F16 activations into F32 KV/state tensors; confirm actual node types, since usual F32-source/F16-destination LLM writes do not qualify"
+    ],
+    "est_gain": "Unmeasured hypothesis: 1.2-1.8x qualifying conversion/copy component; unknown and potentially zero end-to-end benefit because route prevalence is unverified.",
+    "risk": "Low-medium: preserve source/destination overlap behavior by requiring disjoint ranges, existing index order and duplicate-index last-write semantics, strides, counts and column ownership. Existing converter supplies ISA checks; Zen-5 AVX512FP16 arithmetic is neither required nor assumed.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed conditional opportunity; not implemented or benchmarked; high ROI not certified",
+    "novelty_scope": "Compared all 45 available prior /tmp/wave*_audit.json files, git log --oneline 32a68f07a..HEAD, and targeted all-ref subjects. No matching specific proposal found. Complete OPT-1..301 definitions unavailable, including OPT-300/301; global novelty cannot be certified."
+  }
+]
