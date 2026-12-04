@@ -37,7 +37,7 @@ TARGET_MODEL = Path("/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/"
 DRAFT_MODEL = Path("/mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf")
 RECEIPT = REPO / "data" / "c26-campaign-20261130" / f"{TASK_ID}-{ARM}.json"
 
-LOCK_PREFIX = ["region-lock", "run", "--slot", "mi210-run", "--pin", "--gpu-quiet", "exclusive", "--"]
+LOCK_PREFIX = ["/mnt/raid0/llm/epyc-orchestrator/scripts/region-lock", "run", "--slot", "mi210-run", "--pin", "--gpu-quiet", "exclusive", "--"]
 ENV_PREFIX = ["env", "HIP_VISIBLE_DEVICES=0"]
 NUMA_PREFIX = ["numactl", "--cpunodebind=0", "--membind=0"]
 TASKSET_PREFIX = ["taskset", "-c", "0-15"]

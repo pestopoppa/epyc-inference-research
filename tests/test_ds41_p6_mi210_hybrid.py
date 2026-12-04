@@ -34,7 +34,7 @@ def test_port_band(port):
 
 def test_partition_flags():
     c = m.build_server_cmd(depth=4, ctx_tokens=1024)
-    assert c[:8] == ["region-lock", "run", "--slot", "mi210-run", "--pin", "--gpu-quiet", "exclusive", "--"]
+    assert c[:8] == ["/mnt/raid0/llm/epyc-orchestrator/scripts/region-lock", "run", "--slot", "mi210-run", "--pin", "--gpu-quiet", "exclusive", "--"]
     assert "HIP_VISIBLE_DEVICES=0" in c and ["taskset", "-c", "0-15"] == c[c.index("taskset"):c.index("taskset") + 3]
     assert c[c.index("-t") + 1] == "16" and c[c.index("-ncmoe") + 1] == "37"
     assert c[c.index("--spec-draft-n-max") + 1] == "4"
