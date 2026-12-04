@@ -1,0 +1,348 @@
+{
+  "wave": 71,
+  "audit_head": "99b5b9b822e846fb926c8737ac0bfa46965e826b",
+  "method": "Read-only static source and test-source inspection; all shell commands pinned with nice -n 19 taskset -c 37. No build, inference or 48T benchmark run. Only this /tmp report written.",
+  "result": "Six distinct conditional kernel gaps recorded. Zero candidates certified to satisfy the requested live-five-model high-ROI plus global OPT-1..321 novelty criteria.",
+  "novelty_check": {
+    "prior_audit_count": 50,
+    "prior_audits": [
+      {
+        "path": "/tmp/wave27_fa_audit.json",
+        "sha256": "4ab61121aee16a0e5d053c5f710c75441bb5a0b1ae21d5d0262fbcf04e251073"
+      },
+      {
+        "path": "/tmp/wave27_gdn_ops_audit.json",
+        "sha256": "5edb9ae6ccecf62b5d73d81469341fce7bfba47d74d14a818881f1a46a0475b1"
+      },
+      {
+        "path": "/tmp/wave27_host_audit.json",
+        "sha256": "93957a4efc4508685b4a236e0ecf0b244eba8db32318bc1229a3da0a7c8718fb"
+      },
+      {
+        "path": "/tmp/wave27_q80_audit.json",
+        "sha256": "ef069a5d35fa7afa5e4d8d377d8de30fa53a478c0f8ef011ab189ce2a17a4238"
+      },
+      {
+        "path": "/tmp/wave27_r16u_sampler_audit.json",
+        "sha256": "7ea1bea2cb2ca88e493778ca99f5d71c67c68a6ed33a4db37dd7e1b2755b281f"
+      },
+      {
+        "path": "/tmp/wave27b_sol_audit.json",
+        "sha256": "2787ba506064f6a82f2ad73edac6e0649278cb0665384a3c973e4b0dc9091fab"
+      },
+      {
+        "path": "/tmp/wave29_iqk_quantize_audit.json",
+        "sha256": "52ae2859212f29059ece496df22ecb50946d5c7c3a8e430579146782f459f630"
+      },
+      {
+        "path": "/tmp/wave30_graph_fusion_audit.json",
+        "sha256": "6223a87160a6b55a5b7b3ad550b389c8e200dc4b6b332864ac21419ae3f6ff46"
+      },
+      {
+        "path": "/tmp/wave31_dispatch_solo_audit.json",
+        "sha256": "f4a88c34c8c2fafec1749fe0f5272392cecb52ccc26d5f8137b3d3ffc2076e76"
+      },
+      {
+        "path": "/tmp/wave31_quants_ops_audit.json",
+        "sha256": "63c31c378dd1e8dea6f1628a99ecd33e587133728df481870ab14d116272796a"
+      },
+      {
+        "path": "/tmp/wave31c_mmid_prep_audit.json",
+        "sha256": "6a94ce5b31c8617567a48d541ec5fde66a9a43bd4cf19400a15a75613648cb03"
+      },
+      {
+        "path": "/tmp/wave32_kqmask_glu_sparse_audit.json",
+        "sha256": "335342edce78f0344aaf62f94882533a177a914d94192be8ca1ad1d6972a7ccf"
+      },
+      {
+        "path": "/tmp/wave33_kvwrite_rope_audit.json",
+        "sha256": "878faeeccc13730374ee1b8574cc200576a52d4178adc2a2c36f970e634ded65"
+      },
+      {
+        "path": "/tmp/wave34_cpy_cast_audit.json",
+        "sha256": "91e13a7fe91dbeb21cee4b64078ec1d886405edd4815dae4ed67e885788b8ff0"
+      },
+      {
+        "path": "/tmp/wave35_unary_binary_audit.json",
+        "sha256": "33f1f92b7b5bc1f5db60a89f9d08e21ca11bb18a76d57a45245c9f30a37a22c9"
+      },
+      {
+        "path": "/tmp/wave36_fa_softcap_audit.json",
+        "sha256": "3b281ee2fdeca3ffe34dcc22fd87d9e4ef1e2822a7341c3ce61dcb87f2c4dd35"
+      },
+      {
+        "path": "/tmp/wave37_vision_ops_audit.json",
+        "sha256": "c99756155b7e9e239de8de9ac4b64e63890ae2c9b477cf7d7c76c92c7cbb4822"
+      },
+      {
+        "path": "/tmp/wave38_next_frontier_audit.json",
+        "sha256": "f153b5d7e72c8a80f1a1625dc4be31206c4992b2681bfc7de24d6d10f79880d2"
+      },
+      {
+        "path": "/tmp/wave39_flagship_frontier_audit.json",
+        "sha256": "4a85278b472dc6beb8013a7fe715a296e41710bc2b4e49c56d5d3630b4405051"
+      },
+      {
+        "path": "/tmp/wave40_runtime_overhead_audit.json",
+        "sha256": "70a40186ad5320e48ee1c8a78a448c0ce55e31f2e398b86b8a78ab95440632d9"
+      },
+      {
+        "path": "/tmp/wave41_frontier_audit.json",
+        "sha256": "ea0031b5bf76c6e95122dfedfdeee801ef344f33771b282aa4b7947e179781fe"
+      },
+      {
+        "path": "/tmp/wave42_fusion_forwarding_audit.json",
+        "sha256": "30b9762ade0cc488d9ae3547f14ee991d4cbd78d86e4ca857dd9e7ab3e7b7e9c"
+      },
+      {
+        "path": "/tmp/wave43_spec_host_audit.json",
+        "sha256": "484bd2940b0a2f4dc4849002ca1323ca48fe66b2227140bc89adb0eb34a37331"
+      },
+      {
+        "path": "/tmp/wave44_zen5_iqk_gemm_audit.json",
+        "sha256": "775c91acf69b9da246292bf093054099c62b819c0cc84be671ff7913ec72a525"
+      },
+      {
+        "path": "/tmp/wave45_longctx_multimodal_audit.json",
+        "sha256": "897e2f957d0be79629f4a882e2c3e537f67377a088a2157202f0227f9616dbe3"
+      },
+      {
+        "path": "/tmp/wave46_graph_sched_prefill_audit.json",
+        "sha256": "8aae2c717f87c74e1d545af01fb1bebe8360fc7c920f64d3b393622c680aa001"
+      },
+      {
+        "path": "/tmp/wave47_quant_repack_audit.json",
+        "sha256": "5fcb70b35851ba0bf25107e354439e03fc23084e68455e36f698b068c8675ce7"
+      },
+      {
+        "path": "/tmp/wave48_model_graph_fusion_audit.json",
+        "sha256": "38f85d96f42f180a1313a8f13f1342232b09bce8dac8a8d6596b57f1e98f1d42"
+      },
+      {
+        "path": "/tmp/wave49_spec_server_audit.json",
+        "sha256": "e4c9abe39d1105f4f2523bba1c4a3a7f01059d3ff70f8a895c1ced70d1eb3a07"
+      },
+      {
+        "path": "/tmp/wave50_prefill_bottlenecks_audit.json",
+        "sha256": "6f2903a4f8823e9226290e98aac22badc04ed4481a330c4e180e76372a6608b6"
+      },
+      {
+        "path": "/tmp/wave51_iqk_moe_upgate_audit.json",
+        "sha256": "9599801831061c4ebe486c57decfccc37585f2ff7885dee28f19eeae367cfcc6"
+      },
+      {
+        "path": "/tmp/wave52_final_frontier_audit.json",
+        "sha256": "79d2cc173d56d5f4669ceb5f736f51d2baa8c507427419dd3d4290462ea26fa5"
+      },
+      {
+        "path": "/tmp/wave53_kvwrite_norm_server_audit.json",
+        "sha256": "2300443606b622318f62869972fe8f10aaa592f37cd8a312ebb9c1d785b6f8da"
+      },
+      {
+        "path": "/tmp/wave54_iqk_fa_mla_audit.json",
+        "sha256": "038e8284f88a9c4bfc597f642882212dcd4a9d6a07d5e5085a65f6f36a3740af"
+      },
+      {
+        "path": "/tmp/wave55_iqk_prefill_gemm_fa_audit.json",
+        "sha256": "2dae99e901582dbef74f8d429944b66565463f5217dc60538f8c30d2935e8f94"
+      },
+      {
+        "path": "/tmp/wave56_runtime_sched_kv_audit.json",
+        "sha256": "8ce81d5e94ca8ea007a14f65063f6e69f6de80fd1dd8f2fe125aa1ff1607d42d"
+      },
+      {
+        "path": "/tmp/wave57_quant_moe_repack_audit.json",
+        "sha256": "7a474a724c5aa47f56bea5240124914d3984cf0fd8fb2ebe8e75b592d66306d3"
+      },
+      {
+        "path": "/tmp/wave58_vec_grammar_spec_audit.json",
+        "sha256": "e9b5bd993f7ae734deed0832854ff3e132568663bbfd834b9ced50ff0c916f67"
+      },
+      {
+        "path": "/tmp/wave59_router_lmhead_sgemm_audit.json",
+        "sha256": "1915145fd14b7b8db902ab5678ccf624ec1b0b181f9261819c37d1dc5028bd73"
+      },
+      {
+        "path": "/tmp/wave60_server_recurrent_spec_audit.json",
+        "sha256": "0d298d5e8f121c3bdb2afee1115feacab56e93aa2e2f99793db0b22f593a8791"
+      },
+      {
+        "path": "/tmp/wave61_q8kv_iswa_iqk_audit.json",
+        "sha256": "dd1ab8b6d528c2b7abfcf0f9500f7baf22a656f05ca9e578f2507f50c7e7fd09"
+      },
+      {
+        "path": "/tmp/wave62_models_iquants_audit.json",
+        "sha256": "66db09db6f79c90ad7e9361f840517ffe1ba7647b6cb3056ee4af69665503c04"
+      },
+      {
+        "path": "/tmp/wave63_repack_quants_fusion_audit.json",
+        "sha256": "f5370dedbe1e6b9d8e6a34a47741bd00213110d8daf8e452b6c4c36b4fefd073"
+      },
+      {
+        "path": "/tmp/wave64_spec_vocab_samplers_ops_audit.json",
+        "sha256": "c52a009324e194b791e180b2b97ffeceaea9b75c4dedf2e905369a8d23bdc035"
+      },
+      {
+        "path": "/tmp/wave65_sgemm_server_jinja_audit.json",
+        "sha256": "26513dc4d255ae1bced408ccc3adc1f119fa3ce15a5797563143bf7fd1306fd6"
+      },
+      {
+        "path": "/tmp/wave66_noniqk_fa_vec_sched_audit.json",
+        "sha256": "ede3cb34ba4ffa1b0de51f0bd698c3946f0a03e9d87b61240b2995ab60f3ee5a"
+      },
+      {
+        "path": "/tmp/wave67_iqk_quant_sched_audit.json",
+        "sha256": "8737079e8692ac92c7955563b03d659a8ca5fefe32eccbfb51a95c55fae6d851"
+      },
+      {
+        "path": "/tmp/wave68_mtmd_vision_audio_audit.json",
+        "sha256": "4ea31028f6566ce4a272483fced2706e5e760a4ba2f0e231036bd6d6f8b76a66"
+      },
+      {
+        "path": "/tmp/wave69_quants_jinja_chat_audit.json",
+        "sha256": "29fd325368f78c7e4bd4eabcba316fd95b6f8fb84661b15254853ce74a54e874"
+      },
+      {
+        "path": "/tmp/wave70_r4_ktquants_zmm_audit.json",
+        "sha256": "86e6f16dc48403932d81cf078e0720cd5aec4840a0b5d31bb341dd1ab0d624ce"
+      }
+    ],
+    "head_log_range": "32a68f07a..HEAD",
+    "head_log_commit_count": 265,
+    "additional_check": "All-ref OPT commit subjects searched, including OPT-304, OPT-292 and OPT-315; no matching specific six mechanisms found. Complete OPT-1..321 design registry unavailable.",
+    "missing_opt_ids_300_to_321_in_available_subjects": [
+      300,
+      302,
+      308,
+      314,
+      316,
+      317,
+      320,
+      321
+    ],
+    "global_novelty_certified": false
+  },
+  "scope_corrections": [
+    "iqk_gemm_iq1.cpp and iqk_gemm_iq2.cpp do not exist on this HEAD; inspected iqk_gemm_1bit.cpp and iqk_gemm_iqk_quants.cpp instead.",
+    "IQ2_KS_R4 has no type or kernel symbol here; IQ2_KS exists, but is a different target.",
+    "iqk_common.h:38 describes imported extended types as dead paths; iqk_ext_types.h supplies non-public enum values; iqk_dispatch.cpp:294 whitelist excludes these R4/KT types. Existing low-level kernel dispatch alone does not establish a model route.",
+    "src/llama-model.cpp:187,195,285,305,307,309 selects distinct DeepSeek2, DeepSeek41, Inkling2, Qwen3Next and Qwen35 architectures. Do not equate deepseek2.cpp with DS41F or gemma4.cpp with Inkling-2 without GGUF metadata.",
+    "Pre-existing unmerged ggml/src/ggml-cpu/ggml-cpu.c observed; left untouched."
+  ],
+  "graph_and_attention_disposition": [
+    "Inspected requested four builders. Most RESHAPE and PERMUTE nodes are metadata views, not independent copy kernels. No fresh high-ROI graph fusion certified.",
+    "Excluded Gemma shared norm and final softcap (W62-1/2), QKVZ layout and gate CONT (W62-6, OPT-304), Mamba tail (W30, OPT-86), shared/residual MoE add (W42, OPT-165/207), absorbed MLA prefill (W50-3).",
+    "Inspected iqk_flash_attn.cpp MLA/GQA/SWA dispatch and split merge. Excluded Q8 K-dot, small-query V residency, causal/SWA bounds, split scheduling, shared Q and merge ideas already in W27/W54/W55/W61 or OPT-38/81/235/236/237. No fresh live FA candidate certified."
+  ],
+  "validation": {
+    "performed": [
+      "Parsed all 50 prior audit JSON files",
+      "Checked source locations and kernel dispatch registrations",
+      "Inspected test-backend-ops type coverage; no public R4/KT test types found",
+      "Validated output schema, six unique IDs and JSON roundtrip"
+    ],
+    "required_before_implementation": [
+      "Demonstrate actual loaded GGUF types and live dispatch call counts first; reject these candidates for current deployments if routes remain absent",
+      "For an independently supported route, benchmark ny=1..8,16 and 4-row/8-row tails, MMID scatter, long K, 1T and 48T on Zen5; compare exact integer dots and FP32 output reduction",
+      "Inspect generated ISA for spills and scalarization; use complete AVX512F/BW/DQ/VL/VNNI/F16C guards for intrinsics used"
+    ]
+  },
+  "candidates": [
+    {
+      "id": "W71-01",
+      "title": "IQ2_K_R4 paired-group ZMM unpack and VNNI",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_iqk_quants.cpp:1654",
+      "root_cause": "The R4 kernel uses four YMM LUT decodes, YMM dpbusd and YMM integer-scale accumulation per 32-element slice even with HAVE_FANCY_SIMD. Dispatch at line 3367 also leaves func16 unset.",
+      "env_gate": "GGML_IQK_W71_IQ2KR4_ZMM=1 (proposed, default off; does not enable a missing weight-type route)",
+      "proposal": "In a separately supported R4 route, pair independent four-row groups into the two ZMM halves, duplicate activation shuffles, and combine LUT decode, min correction and scaled integer dot without crossing halves. Start with ny=1..8 and a four-row tail; evaluate func16 only after spill checks.",
+      "est_gain": "Unmeasured hypothesis: 1.15-1.5x compute-bound direct kernel; 0% on current flagship dispatch.",
+      "risk": "Medium-high: preserve -32 activation-sum correction, signed nibble scales and the original per-half FP32 reduction. Pair construction and gather/load cost can erase width gains.",
+      "novelty": "Not W70-02/OPT-315: those operate on Q2_K_R4/Q3_K_R4 affine K-quants, not IQ2_K_R4 nonlinear grids.",
+      "models": {
+        "current_benchmark_gain": "None established for DS41F, Qwen3.8-27B, Qwen3.8-Flash-Next, Nemotron-Bolt or Inkling-2-NVFP4",
+        "conditional_use": "Only models with a separately integrated, demonstrated live route to the named internal R4/KT weight types"
+      },
+      "status": "source-confirmed conditional exploration; does not qualify as demonstrated high-ROI opportunity on this HEAD"
+    },
+    {
+      "id": "W71-02",
+      "title": "IQ3_K_R4 paired-group ZMM high-bit and LUT fusion",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_iqk_quants.cpp:1733",
+      "root_cause": "The IQ3 R4 path rebuilds high-bit planes, signed scales and four YMM table-lookup vectors before four YMM VNNI dots. Its func16 is already installed at line 3373; missing func16 is not the gap.",
+      "env_gate": "GGML_IQK_W71_IQ3KR4_ZMM=1 (proposed, default off; does not enable a missing weight-type route)",
+      "proposal": "Pair independent R4 groups into ZMM halves and fuse low/high-bit index construction with lane-local LUT lookup. Reuse duplicated activation broadcasts across the pair; retain the existing -64 correction and func16 behavior. Benchmark ny=1..8 before wider column tiles.",
+      "est_gain": "Unmeasured hypothesis: 1.15-1.5x compute-bound direct kernel; 0% on current flagship dispatch.",
+      "risk": "Medium-high: signed odd scales, extra LUT selector bits and high-plane lane order; ZMM has no direct byte-sign equivalent, so scale sign assembly needs explicit masks. Preserve final half reductions.",
+      "novelty": "Distinct from W70-03 IQ4_K_R4/IQ5_K_R4 and W70-02/OPT-315 ordinary Q3_K_R4.",
+      "models": {
+        "current_benchmark_gain": "None established for DS41F, Qwen3.8-27B, Qwen3.8-Flash-Next, Nemotron-Bolt or Inkling-2-NVFP4",
+        "conditional_use": "Only models with a separately integrated, demonstrated live route to the named internal R4/KT weight types"
+      },
+      "status": "source-confirmed conditional exploration; does not qualify as demonstrated high-ROI opportunity on this HEAD"
+    },
+    {
+      "id": "W71-03",
+      "title": "IQ1_S_R4 vector grid gather and paired-row ZMM dot",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_1bit.cpp:1006",
+      "root_cause": "The helper union exposes sixteen 11-bit indices to scalar iq1s_grid_us loads and set_epi64x construction at lines 1046..1053. Even HAVE_FANCY_SIMD uses YMM dpbusd, pack and madd. func16 already exists at line 1940.",
+      "env_gate": "GGML_IQK_W71_IQ1SR4_GRID_ZMM=1 (proposed, default off; does not enable a missing weight-type route)",
+      "proposal": "Batch the sixteen uint64 grid lookups with two eight-lane AVX512 gathers, then permute into paired-R4 dot lanes and retain each original delta FMA. Compare gather-only and paired-dot variants separately so lookup cost is measured. A 2048-entry grid cannot be replaced by a single VBMI register LUT.",
+      "est_gain": "Unmeasured hypothesis: 1.1-1.45x affected kernel if scalar grid construction dominates; 0% on current flagship dispatch.",
+      "risk": "Medium-high: gathers may be slower than scalar loads from L1; maintain exact index permutation, signed delta, Q8_K128 bsums and saturating pack semantics. Keep four-row tails.",
+      "novelty": "Not W62-4: that targets ordinary IQ1_S with Q8_2_X4. Not W29-1: this changes grid reads/dots, not activation quantization.",
+      "models": {
+        "current_benchmark_gain": "None established for DS41F, Qwen3.8-27B, Qwen3.8-Flash-Next, Nemotron-Bolt or Inkling-2-NVFP4",
+        "conditional_use": "Only models with a separately integrated, demonstrated live route to the named internal R4/KT weight types"
+      },
+      "status": "source-confirmed conditional exploration; does not qualify as demonstrated high-ROI opportunity on this HEAD"
+    },
+    {
+      "id": "W71-04",
+      "title": "IQ1_M_R4 remove repeated activation sign transforms",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_1bit.cpp:1093",
+      "root_cause": "After grid and delta reconstruction the inner iy loop executes four sign transforms on the same activation fragments per weight slice, then YMM dpbusd, packing and scaled accumulation. This R4 path has existing VNNI and func16, unlike the ordinary IQ1_M target in W62-3.",
+      "env_gate": "GGML_IQK_W71_IQ1MR4_BIAS_ZMM=1 (proposed, default off; does not enable a missing weight-type route)",
+      "proposal": "Derive a bounded unsigned representation of each reconstructed grid byte, use paired-group ZMM unsigned-by-signed VNNI, and subtract its exact bias times the relevant activation subgroup sums before integer scale multiplication. Derive subgroup sums from existing Q8_K128 metadata where layout permits, otherwise cost them explicitly. Keep baseline fallback until every grid/sign combination is proven.",
+      "est_gain": "Unmeasured hypothesis: 1.15-1.5x compute-bound R4 kernel; 0% on current flagship dispatch.",
+      "risk": "High: subgroup sums may not match the stored bsums granularity; additional reductions may eliminate the win. Preserve sign semantics for -128 activations, scale application, int32 bounds and FP32 accumulation order.",
+      "novelty": "Not W62-3 ordinary IQ1_M and not OPT-190 MXFP4/NVFP4 unsigned-LUT bias seed; distinct weight format and Q8_K128 subgroup mapping.",
+      "models": {
+        "current_benchmark_gain": "None established for DS41F, Qwen3.8-27B, Qwen3.8-Flash-Next, Nemotron-Bolt or Inkling-2-NVFP4",
+        "conditional_use": "Only models with a separately integrated, demonstrated live route to the named internal R4/KT weight types"
+      },
+      "status": "source-confirmed conditional exploration; does not qualify as demonstrated high-ROI opportunity on this HEAD"
+    },
+    {
+      "id": "W71-05",
+      "title": "KT trellis next_128 ZMM generation and direct narrowing",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_ktquants.cpp:173",
+      "root_cause": "Three x86 next_128 overloads at lines 173, 215 and 265 expand into sixteen YMM integer vectors, then sixteen multiply/mask/VNNI operations and a packs/permute network. All IQ1/2/3/4_KT direct Q8_2_X4 kernels consume this generator.",
+      "env_gate": "GGML_IQK_W71_KT_TRELLIS_ZMM=1 (proposed, default off; does not enable a missing weight-type route)",
+      "proposal": "Generate independent trellis lanes in eight ZMM vectors, apply the exact modulo-2^32 recurrence and byte-sum VNNI, and narrow directly with lane-order permutations into the existing four 32-byte outputs. Keep the existing dot kernels initially to isolate this generator optimization. Later test generator-to-dot fusion as part of this same candidate, not another finding.",
+      "est_gain": "Unmeasured hypothesis: 1.3-1.8x trellis generation and 1.1-1.4x direct KT kernel; 0% on current flagship dispatch. At larger ny the existing KT-to-Q8_0_R8 repack bypasses direct kernels.",
+      "risk": "Medium-high: wraparound arithmetic, 4-step versus 8-step coefficients, is_abs variants and pack lane order must be exact. Existing func16 is present for all four KT types, so no missing-wide-column claim.",
+      "novelty": "No prior audit KT trellis-generation proposal found; W29-1 concerns Q8_K128 quantization and is not this generator.",
+      "models": {
+        "current_benchmark_gain": "None established for DS41F, Qwen3.8-27B, Qwen3.8-Flash-Next, Nemotron-Bolt or Inkling-2-NVFP4",
+        "conditional_use": "Only models with a separately integrated, demonstrated live route to the named internal R4/KT weight types"
+      },
+      "status": "source-confirmed conditional exploration; does not qualify as demonstrated high-ROI opportunity on this HEAD"
+    },
+    {
+      "id": "W71-06",
+      "title": "IQ4_KT vectorize packed seed assembly",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_ktquants.cpp:1167",
+      "root_cause": "The IQ4_KT direct kernel assembles 64 uint32 seeds using scalar ql/qh byte indexing, per-group shifts and o_helper.val extraction at lines 1168..1181, then reloads the array into next_128. This setup is independent of trellis multiply/pack work in W71-05.",
+      "env_gate": "GGML_IQK_W71_IQ4KT_SEEDS_ZMM=1 (proposed, default off; does not enable a missing weight-type route)",
+      "proposal": "Build sixteen seeds at a time with zero-extending byte loads, vector shifts/masks, and broadcast/permuted group offsets. Preserve the low/high nibble split and the 4096 plus optional 32768 offset exactly; feed vectors to an overload or a compact scratch block. Benchmark with the baseline generator first, then factorial-combine with W71-05.",
+      "est_gain": "Unmeasured hypothesis: 1.5-3x seed-assembly component and 1.05-1.2x direct IQ4_KT kernel; 0% on current flagship dispatch. Existing IQ4_KT repack at ny>=24 limits scope.",
+      "risk": "Medium: compiler may already partially vectorize assembly, so verify disassembly before implementation. Twelve-bit group shift fields and addition versus bitwise OR must match, including carry behavior.",
+      "novelty": "Different bottleneck from W71-05: compressed seed extraction before recurrence, with an independent gate and isolated A/B test. No matching prior audit or available OPT subject found.",
+      "models": {
+        "current_benchmark_gain": "None established for DS41F, Qwen3.8-27B, Qwen3.8-Flash-Next, Nemotron-Bolt or Inkling-2-NVFP4",
+        "conditional_use": "Only models with a separately integrated, demonstrated live route to the named internal R4/KT weight types"
+      },
+      "status": "source-confirmed conditional exploration; does not qualify as demonstrated high-ROI opportunity on this HEAD"
+    }
+  ]
+}
