@@ -1,0 +1,23 @@
+{
+  "handoff": "DS41-W8b",
+  "commit": "8a1ebf912",
+  "model": "DeepSeek-V4.1-Flash-1017-MXFP4",
+  "pinning": "numactl --physcpubind=48-95 --interleave=1,2,3 -mmp 0 -t 48",
+  "results": {
+    "inplace_0": {
+      "flag": 0,
+      "wall_s": 89.18,
+      "max_rss_gib": 469.412,
+      "pp128_ts": 87.369,
+      "tg32_ts": 14.485
+    },
+    "inplace_1": {
+      "flag": 1,
+      "wall_s": 165.04,
+      "max_rss_gib": 467.361,
+      "pp128_ts": 81.129,
+      "tg32_ts": 13.245
+    }
+  },
+  "rss_saved_gib": 2.051
+}
