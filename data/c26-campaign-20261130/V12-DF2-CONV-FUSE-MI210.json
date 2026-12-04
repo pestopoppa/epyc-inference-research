@@ -1,0 +1,301 @@
+{
+ "task": "V12-DF2-CONV-FUSE-MI210",
+ "created_utc": "2026-12-04T02:39:01.189152+00:00",
+ "commit": "dac3298684b4e83a3c96406893ff7f3c0492ca70",
+ "binary_sha256": "c8bde4b6bef485e16aee9c4d72b4a65d360e541d278e489f1b82eec862b297ee",
+ "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+ "draft": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+ "env": {
+  "HIP_VISIBLE_DEVICES": "0",
+  "LLAMA_KV_HEAD_MAJOR": "1",
+  "GGML_HIP_I8PC": "1"
+ },
+ "arms": {
+  "OFF": {
+   "GGML_CUDA_AK_DF2_CONV_FUSE": "0"
+  },
+  "ON": {
+   "GGML_CUDA_AK_DF2_CONV_FUSE": "1",
+   "GGML_CUDA_AK_FUSE_LOG": "1"
+  }
+ },
+ "base_argv": [
+  "-ngl",
+  "99",
+  "-ngld",
+  "99",
+  "-fa",
+  "on",
+  "-ctk",
+  "q8_0",
+  "-ctv",
+  "q8_0",
+  "-c",
+  "32768",
+  "--kv-unified",
+  "--no-mmap",
+  "--device",
+  "ROCm0",
+  "--device-draft",
+  "ROCm0",
+  "--spec-type",
+  "draft-dflash",
+  "--spec-draft-n-max",
+  "7",
+  "--temp",
+  "0",
+  "--seed",
+  "42"
+ ],
+ "prompt_sha256": "29673d14c45d250024f4ae36cd09af20390da4067cd974aa532ab1196b366ed1",
+ "prompt_ids": [
+  "dev12-0",
+  "dev12-1",
+  "dev12-2",
+  "dev12-3",
+  "dev12-4",
+  "dev12-5",
+  "dev12-6",
+  "dev12-7",
+  "dev12-8",
+  "dev12-9",
+  "dev12-10",
+  "dev12-11",
+  "holdout36-0",
+  "holdout36-1",
+  "holdout36-2",
+  "holdout36-3"
+ ],
+ "witness_regex": "ggml_cuda_ak: .*(DF2|df2|dflash).* fused \\(first hit",
+ "gates": {
+  "keep_margin": 1.01,
+  "reps": 3,
+  "max_tokens": 256
+ },
+ "firing_witness_count": 0,
+ "identity_mismatches_np1": 0,
+ "identity_mismatches_np4": 0,
+ "np": {
+  "1": {
+   "n_prompts": 12,
+   "reps": [
+    {
+     "rep": 0,
+     "order": [
+      "OFF",
+      "ON",
+      "ON",
+      "OFF"
+     ],
+     "runs": [
+      {
+       "tag": "np1-rep0-0-OFF",
+       "arm": "OFF",
+       "np": 1,
+       "wall_s": 34.082671182986815,
+       "agg_tok_s": 88.7547805088118,
+       "predicted_n": 3025,
+       "draft_n": 3813,
+       "draft_n_accepted": 2459,
+       "accept_rate": 0.6448990296354576,
+       "witness_lines": [],
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-fuse-logs/np1-rep0-0-OFF.log",
+       "utc": "2026-12-04T02:39:43.950521+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 2207.685,
+         "draft_n": 362,
+         "draft_n_accepted": 201
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 1670.003,
+         "draft_n": 306,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 1754.704,
+         "draft_n": 301,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 1917.235,
+         "draft_n": 346,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 1409.897,
+         "draft_n": 259,
+         "draft_n_accepted": 171
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 1703.368,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 1628.776,
+         "draft_n": 295,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 1786.389,
+         "draft_n": 322,
+         "draft_n_accepted": 208
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 2436.62,
+         "draft_n": 446,
+         "draft_n_accepted": 191
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 1721.617,
+         "draft_n": 301,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 1638.7,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 1598.327,
+         "draft_n": 294,
+         "draft_n_accepted": 213
+        }
+       ]
+      },
+      {
+       "tag": "np1-rep0-1-ON",
+       "arm": "ON",
+       "np": 1,
+       "wall_s": 32.657853269949555,
+       "agg_tok_s": 92.62703139105238,
+       "predicted_n": 3025,
+       "draft_n": 3813,
+       "draft_n_accepted": 2459,
+       "accept_rate": 0.6448990296354576,
+       "witness_lines": [],
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-fuse-logs/np1-rep0-1-ON.log",
+       "utc": "2026-12-04T02:40:23.126622+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 2141.8,
+         "draft_n": 362,
+         "draft_n_accepted": 201
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 1677.888,
+         "draft_n": 306,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 1718.156,
+         "draft_n": 301,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 1889.061,
+         "draft_n": 346,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 1406.578,
+         "draft_n": 259,
+         "draft_n_accepted": 171
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 1597.212,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 1642.161,
+         "draft_n": 295,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 1773.61,
+         "draft_n": 322,
+         "draft_n_accepted": 208
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 2411.71,
+         "draft_n": 446,
+         "draft_n_accepted": 191
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 1731.773,
+         "draft_n": 301,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 1630.939,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 1588.296,
+         "draft_n": 294,
+         "draft_n_accepted": 213
+        }
+       ]
+      }
+     ],
+     "identity_mismatches": []
+    }
+   ]
+  }
+ },
+ "summary": {},
+ "verdict": "NO_FIRE",
+ "reason": "np1-rep0-1-ON: no witness line (/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-fuse-logs/np1-rep0-1-ON.log)",
+ "updated_utc": "2026-12-04T02:40:23.127531+00:00"
+}
