@@ -1,0 +1,36 @@
+{
+  "id": "DS41F-MXFP4-BW-ROOFLINE-AUDIT",
+  "date": "2026-12-04",
+  "method": "static source audit only; no inference run",
+  "correction": "Supersedes prior version that audited /mnt/raid0/llm/llama.cpp-deepseek-v4 @2f2d440 (wrong tree; no iqk/). This audits the actual serving tree.",
+  "source_tree": {
+    "path": "/mnt/raid0/llm/llama-worktrees/cpu-v12-ds41-verify-20261204",
+    "head": "fd0cb69d7",
+    "dirty_files": ["common/speculative.cpp", "ggml/src/ggml-cpu/ggml-cpu.c", "src/llama-sync-plan.h"],
+    "binaries": {"llama-server": "build-cpu-exp/bin/llama-server", "llama-bench": "NOT BUILT in build-cpu-exp"}
+  },
+  "model": {
+    "path": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+    "bytes": 501602535360,
+    "gib": 467.15,
+    "gb": 501.6
+  },
+  "numa_capacity": {
+    "node2_mb": 290287, "node3_mb": 290182, "nodes23_total_gb": 580.5,
+    "fits_nodes23_iqk_mxfp4_1": "yes: 501.6 GB weights vs 580.5 GB -> ~78.9 GB headroom for KV/compute/OS (tight; page cache on 2/3 must be dropped first; free at audit time was ~1-1.8 GB/node)",
+    "fits_nodes23_iqk_mxfp4_0": "no: mmap weights + ~276 GiB (~296 GB) CPU_REPACK anon copy ~ 798 GB > 580.5 GB"
+  },
+  "findings": {
+    "env_gate": "iqk_dispatch.cpp:288-296 iqk_mxfp4_enabled(): GGML_IQK_MXFP4 default OFF; on iff set and atoi!=0; logs '[iqk] INFO: GGML_IQK_MXFP4=N' once.",
+    "repack_bypass": "repack.cpp:4745-4750: with GGML_IQK_MXFP4=1 the CPU_REPACK extra-buffer type returns nullptr for MXFP4 tensors -> no ~276 GiB anon repack, weights stay mmap-backed (placement follows numactl policy) and llama-moe-cache .is_host collision avoided.",
+    "iqk_eligibility": "iqk_dispatch.cpp:412-416 iqk_typeA_supported_rt(): MXFP4 eligible only when iqk_mxfp4_enabled(); activation type Q8_2_X4_H (L492).",
+    "zmm_kernel": "iqk_dispatch.cpp:297-310 GGML_IQK_MXFP4_ZMM default ON under HAVE_FANCY_SIMD (AVX-512BW+VNNI 4-row/multi-token); fused slab gran=4 (L886,L1023), slab_max_ntok=32 for MXFP4 (L1018).",
+    "fuse_upgate": "iqk_dispatch.cpp:331-339 GGML_IQK_MXFP4_FUSE_UPGATE default ON (fused flat-slab up+gate+clamp+SwiGLU), only reachable when GGML_IQK_MXFP4=1.",
+    "priv_small": "iqk_dispatch.cpp:645-659,672-681 GGML_IQK_PRIV_MAX_ELEMS (default 0=off): ne11 in 2..4, ne12=ne13=1, ne11*ne10<=limit -> each thread quantizes 2..4 activation rows privately (removes barriers); falls back if wsize < nth*nbw3.",
+    "planner_mul_mat": "ggml-cpu.c:4505-4520 (MUL_MAT, GGML_IQK_MXFP4=1, ne0%32==0): reserves (ne0/32)*36*rows bytes, x n_tasks when rows==1 OR (ne11<=4 && ne0*ne11<=32768). P3 fix: the 32768 is hard-coded, so GGML_IQK_PRIV_MAX_ELEMS>32768 would exceed reservation and priv path silently falls back (Arm D uses exactly 32768).",
+    "planner_mul_mat_id": "ggml-cpu.c:4596-4607 (MUL_MAT_ID, GGML_IQK_MXFP4=1): carve = n_act*pad(Q8_K act) + row counts + row map; n_act = n_tasks only when ids->ne[1]==1 (single-token decode, D1 private path).",
+    "interleave_123_penalty": "threads on nodes 2,3 with --interleave=1,2,3 -> ~1/3 of pages on Node 1 always remote; --interleave=2,3 (only possible with GGML_IQK_MXFP4=1) makes all weight pages local to the thread node set."
+  },
+  "ab_script": "scripts/ds41_mxfp4_iqk_numa_ab.py (arms A: MXFP4=0 il=1,2,3; B: MXFP4=1 il=1,2,3; C: MXFP4=1 il=2,3; D: C + PRIV_MAX_ELEMS=32768)",
+  "status": "UNMEASURED: no inference run in this audit"
+}
