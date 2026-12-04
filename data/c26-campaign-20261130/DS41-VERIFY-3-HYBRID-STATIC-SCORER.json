@@ -1,0 +1,420 @@
+{
+  "schema": "epyc.moe_cache_keep_eldr.v1",
+  "task_id": "DS41-VERIFY-3-HYBRID-STATIC-PARITY-1",
+  "trace_provenance": {
+    "trace_source_kind": "calibrated_synthetic_mct1",
+    "raw_mct1_files_on_disk": false,
+    "reason": "Zero raw .mct1 or DS41 binary routing traces exist on disk; calibrated to DS41 40Lx384E top_k=6.",
+    "train_sessions": 36,
+    "heldout_sessions": 18,
+    "seed": 20261201
+  },
+  "replay": {
+    "task_id": "DS41-VERIFY-3-HYBRID-STATIC-PARITY-1",
+    "model": "DeepSeek-V4.1-Flash-1017-MXFP4-experts",
+    "n_layers_simulated": 40,
+    "n_heldout_tokens": 2304,
+    "expert_bytes": 18800640,
+    "reread_guard": true,
+    "reread_bytes_avoided_heldout": 4850189107200,
+    "hardware_model": {
+      "ddr5_bw_gb_s": 500.0,
+      "pcie_bw_gb_s": 24.0,
+      "gpu_hbm_bw_gb_s": 1200.0,
+      "cpu_launch_us": 0.0,
+      "gpu_launch_us": 0.0,
+      "pcie_overhead_us": 0.0,
+      "cpu_token_exponent": 0.2,
+      "gpu_token_slope": 0.02,
+      "ddr5_contention_factor": 1.0,
+      "min_ddr5_fraction": 0.05,
+      "activation_bytes_per_token": 20480
+    },
+    "pcie_break_even": {
+      "pcie_copy_us": 783.36,
+      "cpu_ddr5_us": 37.601,
+      "pcie_vs_ddr5_ratio": 20.833,
+      "break_even_uses": 21,
+      "net_break_even_uses": 35.714
+    },
+    "sublinear_cpu_scaling": [
+      {
+        "tokens": 1,
+        "cpu_us": 37.6013,
+        "linear_us": 37.6013,
+        "efficiency": 1.0
+      },
+      {
+        "tokens": 2,
+        "cpu_us": 43.1925,
+        "linear_us": 75.2026,
+        "efficiency": 1.7411
+      },
+      {
+        "tokens": 3,
+        "cpu_us": 46.8411,
+        "linear_us": 112.8038,
+        "efficiency": 2.4082
+      },
+      {
+        "tokens": 4,
+        "cpu_us": 49.6152,
+        "linear_us": 150.4051,
+        "efficiency": 3.0314
+      },
+      {
+        "tokens": 5,
+        "cpu_us": 51.8796,
+        "linear_us": 188.0064,
+        "efficiency": 3.6239
+      },
+      {
+        "tokens": 6,
+        "cpu_us": 53.8063,
+        "linear_us": 225.6077,
+        "efficiency": 4.193
+      },
+      {
+        "tokens": 8,
+        "cpu_us": 56.9929,
+        "linear_us": 300.8102,
+        "efficiency": 5.278
+      }
+    ],
+    "budgets": [
+      {
+        "residual_hbm_gib": 4.0,
+        "effective_budget_bytes": 4294967296,
+        "ranking": [
+          "static_hot_greedy",
+          "static_hot_moepic",
+          "slow_epoch_hot",
+          "all_cpu",
+          "whole_layer_ncmoe",
+          "on_demand_pcie_lru_closed"
+        ],
+        "arms": {
+          "all_cpu": {
+            "total_us": 12245292.23,
+            "hbm_bytes": 0,
+            "count_weighted_hit_rate": 0.0,
+            "byte_weighted_hit_rate": 0.0,
+            "accesses": 294980,
+            "bytes_read": 5545812787200,
+            "hbm_hit_bytes": 0,
+            "projected_tpot_ms": 5.314797,
+            "speedup_vs_whole_layer": 1.0
+          },
+          "whole_layer_ncmoe": {
+            "total_us": 12245292.23,
+            "hbm_bytes": 0,
+            "count_weighted_hit_rate": 0.0,
+            "byte_weighted_hit_rate": 0.0,
+            "accesses": 294980,
+            "bytes_read": 5545812787200,
+            "hbm_hit_bytes": 0,
+            "projected_tpot_ms": 5.314797,
+            "speedup_vs_whole_layer": 1.0
+          },
+          "static_hot_greedy": {
+            "total_us": 9972845.1097,
+            "hbm_bytes": 4286545920,
+            "count_weighted_hit_rate": 0.160682,
+            "byte_weighted_hit_rate": 0.160682,
+            "accesses": 294980,
+            "bytes_read": 5545812787200,
+            "hbm_hit_bytes": 891112734720,
+            "projected_tpot_ms": 4.328492,
+            "speedup_vs_whole_layer": 1.227863
+          },
+          "static_hot_moepic": {
+            "total_us": 9974416.2632,
+            "hbm_bytes": 4286545920,
+            "count_weighted_hit_rate": 0.16078,
+            "byte_weighted_hit_rate": 0.16078,
+            "accesses": 294980,
+            "bytes_read": 5545812787200,
+            "hbm_hit_bytes": 891657953280,
+            "moepic": {
+              "accepted_swaps": 9,
+              "rolled_back_swaps": 2384,
+              "start_us": 19958751.5686,
+              "final_us": 19957179.0294,
+              "improvement_us": 1572.5392
+            },
+            "projected_tpot_ms": 4.329174,
+            "speedup_vs_whole_layer": 1.22767
+          },
+          "slow_epoch_hot": {
+            "total_us": 10074201.8466,
+            "hbm_bytes": 4286545920,
+            "migrated_bytes": 4700160000,
+            "projected_tpot_ms": 4.372483,
+            "speedup_vs_whole_layer": 1.21551
+          },
+          "on_demand_pcie_lru_closed": {
+            "hbm_bytes": 4294967296,
+            "total_us": 235777879.9412,
+            "count_weighted_hit_rate": 0.0,
+            "byte_weighted_hit_rate": 0.0,
+            "pcie_bytes": 5545812787200,
+            "projected_tpot_ms": 102.334149,
+            "speedup_vs_whole_layer": 0.051936
+          }
+        },
+        "best_static_speedup_vs_whole_layer": 1.227863
+      },
+      {
+        "residual_hbm_gib": 8.0,
+        "effective_budget_bytes": 8589934592,
+        "ranking": [
+          "static_hot_greedy",
+          "static_hot_moepic",
+          "slow_epoch_hot",
+          "whole_layer_ncmoe",
+          "all_cpu",
+          "on_demand_pcie_lru_closed"
+        ],
+        "arms": {
+          "all_cpu": {
+            "total_us": 12245292.23,
+            "hbm_bytes": 0,
+            "count_weighted_hit_rate": 0.0,
+            "byte_weighted_hit_rate": 0.0,
+            "accesses": 294980,
+            "bytes_read": 5545812787200,
+            "hbm_hit_bytes": 0,
+            "projected_tpot_ms": 5.314797,
+            "speedup_vs_whole_layer": 0.984666
+          },
+          "whole_layer_ncmoe": {
+            "total_us": 12057521.1357,
+            "hbm_bytes": 7219445760,
+            "count_weighted_hit_rate": 0.024842,
+            "byte_weighted_hit_rate": 0.024842,
+            "accesses": 294980,
+            "bytes_read": 5545812787200,
+            "hbm_hit_bytes": 137771089920,
+            "projected_tpot_ms": 5.233299,
+            "speedup_vs_whole_layer": 1.0
+          },
+          "static_hot_greedy": {
+            "total_us": 8080366.7481,
+            "hbm_bytes": 8573091840,
+            "count_weighted_hit_rate": 0.302966,
+            "byte_weighted_hit_rate": 0.302966,
+            "accesses": 294980,
+            "bytes_read": 5545812787200,
+            "hbm_hit_bytes": 1680194396160,
+            "projected_tpot_ms": 3.507104,
+            "speedup_vs_whole_layer": 1.4922
+          },
+          "static_hot_moepic": {
+            "total_us": 8085032.2248,
+            "hbm_bytes": 8573091840,
+            "count_weighted_hit_rate": 0.302749,
+            "byte_weighted_hit_rate": 0.302749,
+            "accesses": 294980,
+            "bytes_read": 5545812787200,
+            "hbm_hit_bytes": 1678991155200,
+            "moepic": {
+              "accepted_swaps": 8,
+              "rolled_back_swaps": 1976,
+              "start_us": 16108333.3574,
+              "final_us": 16107498.6605,
+              "improvement_us": 834.6969
+            },
+            "projected_tpot_ms": 3.509129,
+            "speedup_vs_whole_layer": 1.491339
+          },
+          "slow_epoch_hot": {
+            "total_us": 8163614.8011,
+            "hbm_bytes": 8573091840,
+            "migrated_bytes": 5771796480,
+            "projected_tpot_ms": 3.543236,
+            "speedup_vs_whole_layer": 1.476983
+          },
+          "on_demand_pcie_lru_closed": {
+            "hbm_bytes": 8589934592,
+            "total_us": 235777879.9412,
+            "count_weighted_hit_rate": 0.0,
+            "byte_weighted_hit_rate": 0.0,
+            "pcie_bytes": 5545812787200,
+            "projected_tpot_ms": 102.334149,
+            "speedup_vs_whole_layer": 0.051139
+          }
+        },
+        "best_static_speedup_vs_whole_layer": 1.4922
+      },
+      {
+        "residual_hbm_gib": 16.0,
+        "effective_budget_bytes": 17179869184,
+        "ranking": [
+          "static_hot_moepic",
+          "static_hot_greedy",
+          "slow_epoch_hot",
+          "whole_layer_ncmoe",
+          "all_cpu",
+          "on_demand_pcie_lru_closed"
+        ],
+        "arms": {
+          "all_cpu": {
+            "total_us": 12245292.23,
+            "hbm_bytes": 0,
+            "count_weighted_hit_rate": 0.0,
+            "byte_weighted_hit_rate": 0.0,
+            "accesses": 294980,
+            "bytes_read": 5545812787200,
+            "hbm_hit_bytes": 0,
+            "projected_tpot_ms": 5.314797,
+            "speedup_vs_whole_layer": 0.96931
+          },
+          "whole_layer_ncmoe": {
+            "total_us": 11869490.1284,
+            "hbm_bytes": 14438891520,
+            "count_weighted_hit_rate": 0.049763,
+            "byte_weighted_hit_rate": 0.049763,
+            "accesses": 294980,
+            "bytes_read": 5545812787200,
+            "hbm_hit_bytes": 275974594560,
+            "projected_tpot_ms": 5.151688,
+            "speedup_vs_whole_layer": 1.0
+          },
+          "static_hot_greedy": {
+            "total_us": 5560855.3151,
+            "hbm_bytes": 17164984320,
+            "count_weighted_hit_rate": 0.511455,
+            "byte_weighted_hit_rate": 0.511455,
+            "accesses": 294980,
+            "bytes_read": 5545812787200,
+            "hbm_hit_bytes": 2836433756160,
+            "projected_tpot_ms": 2.413566,
+            "speedup_vs_whole_layer": 2.134472
+          },
+          "static_hot_moepic": {
+            "total_us": 5560750.8048,
+            "hbm_bytes": 17164984320,
+            "count_weighted_hit_rate": 0.511174,
+            "byte_weighted_hit_rate": 0.511174,
+            "accesses": 294980,
+            "bytes_read": 5545812787200,
+            "hbm_hit_bytes": 2834873303040,
+            "moepic": {
+              "accepted_swaps": 49,
+              "rolled_back_swaps": 16847,
+              "start_us": 11079921.211,
+              "final_us": 11071677.6143,
+              "improvement_us": 8243.5967
+            },
+            "projected_tpot_ms": 2.41352,
+            "speedup_vs_whole_layer": 2.134512
+          },
+          "slow_epoch_hot": {
+            "total_us": 5941983.4755,
+            "hbm_bytes": 17164984320,
+            "migrated_bytes": 18706636800,
+            "projected_tpot_ms": 2.578986,
+            "speedup_vs_whole_layer": 1.997564
+          },
+          "on_demand_pcie_lru_closed": {
+            "hbm_bytes": 17179869184,
+            "total_us": 82214252.4211,
+            "count_weighted_hit_rate": 0.66456,
+            "byte_weighted_hit_rate": 0.66456,
+            "pcie_bytes": 1860285726720,
+            "projected_tpot_ms": 35.683269,
+            "speedup_vs_whole_layer": 0.144373
+          }
+        },
+        "best_static_speedup_vs_whole_layer": 2.134512
+      },
+      {
+        "residual_hbm_gib": 24.0,
+        "effective_budget_bytes": 25769803776,
+        "ranking": [
+          "static_hot_moepic",
+          "static_hot_greedy",
+          "slow_epoch_hot",
+          "whole_layer_ncmoe",
+          "all_cpu",
+          "on_demand_pcie_lru_closed"
+        ],
+        "arms": {
+          "all_cpu": {
+            "total_us": 12245292.23,
+            "hbm_bytes": 0,
+            "count_weighted_hit_rate": 0.0,
+            "byte_weighted_hit_rate": 0.0,
+            "accesses": 294980,
+            "bytes_read": 5545812787200,
+            "hbm_hit_bytes": 0,
+            "projected_tpot_ms": 5.314797,
+            "speedup_vs_whole_layer": 0.953994
+          },
+          "whole_layer_ncmoe": {
+            "total_us": 11681938.593,
+            "hbm_bytes": 21658337280,
+            "count_weighted_hit_rate": 0.074575,
+            "byte_weighted_hit_rate": 0.074575,
+            "accesses": 294980,
+            "bytes_read": 5545812787200,
+            "hbm_hit_bytes": 413576478720,
+            "projected_tpot_ms": 5.070286,
+            "speedup_vs_whole_layer": 1.0
+          },
+          "static_hot_greedy": {
+            "total_us": 4444323.8535,
+            "hbm_bytes": 25756876800,
+            "count_weighted_hit_rate": 0.630524,
+            "byte_weighted_hit_rate": 0.630524,
+            "accesses": 294980,
+            "bytes_read": 5545812787200,
+            "hbm_hit_bytes": 3496768634880,
+            "projected_tpot_ms": 1.92896,
+            "speedup_vs_whole_layer": 2.628508
+          },
+          "static_hot_moepic": {
+            "total_us": 4441830.1925,
+            "hbm_bytes": 25756876800,
+            "count_weighted_hit_rate": 0.630453,
+            "byte_weighted_hit_rate": 0.630453,
+            "accesses": 294980,
+            "bytes_read": 5545812787200,
+            "hbm_hit_bytes": 3496373821440,
+            "moepic": {
+              "accepted_swaps": 64,
+              "rolled_back_swaps": 19835,
+              "start_us": 8827227.3029,
+              "final_us": 8816823.9747,
+              "improvement_us": 10403.3282
+            },
+            "projected_tpot_ms": 1.927878,
+            "speedup_vs_whole_layer": 2.629983
+          },
+          "slow_epoch_hot": {
+            "total_us": 5011227.0224,
+            "hbm_bytes": 25756876800,
+            "migrated_bytes": 33935155200,
+            "projected_tpot_ms": 2.175012,
+            "speedup_vs_whole_layer": 2.331153
+          },
+          "on_demand_pcie_lru_closed": {
+            "hbm_bytes": 25769803776,
+            "total_us": 65117420.4211,
+            "count_weighted_hit_rate": 0.738548,
+            "byte_weighted_hit_rate": 0.738548,
+            "pcie_bytes": 1449961758720,
+            "projected_tpot_ms": 28.262769,
+            "speedup_vs_whole_layer": 0.179398
+          }
+        },
+        "best_static_speedup_vs_whole_layer": 2.629983
+      }
+    ],
+    "gate": {
+      "threshold_speedup": 1.05,
+      "best_static_speedup": 2.629983,
+      "verdict": "PROMOTE_STATIC_HOT_HBM"
+    }
+  }
+}
