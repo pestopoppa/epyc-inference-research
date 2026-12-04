@@ -1,0 +1,22 @@
+{
+  "gate": "KPF-50",
+  "scenario": "4x80k (60k trunk + 4x20k suffix)",
+  "model": "Qwen3.8-27B-Q8_0",
+  "binary": "s1-v12-candidate-20261204/build-hip/bin/llama-server",
+  "kernel_stats": "/mnt/raid0/llm/tmp/s1-queue/kpf50_rocprof_run/kpf50_kernel_stats.csv",
+  "attention_gpu_time_pct": 23.099198983401976,
+  "threshold_pct": 20.0,
+  "verdict": "DESIGN_TRIGGER",
+  "caveat": "attention share is whole-run, not trunk-only",
+  "prompt_stats": {
+    "trunk_tokens": 59995,
+    "prompt_tokens": [
+      80000,
+      80000,
+      80000,
+      80000
+    ]
+  },
+  "full_kernel_stats_sha256": "3e98a36dea984f2e3321592a8bc7301d7dfc0076f04c46b9fcbae95081809957",
+  "top30_kernels_csv": "data/kpf50-mi210-20261204/kpf50_top30_kernels.csv"
+}
