@@ -1,0 +1,109 @@
+{
+  "handoff": "DS41-KV.1",
+  "binary": "cpu-v12-ds41-verify-clean-20261204@aa1a1a1ea",
+  "model": "DeepSeek-V4.1-Flash-1017-MXFP4",
+  "corpus": "/mnt/raid0/llm/datasets/wikitext-2-raw/wiki.test.raw",
+  "corpus_sha256": "bfe9eb16ab9987fb88bde4ea9a30a00f2a45db01dfc14bad78d05325789c4f12",
+  "pinning": "numactl --physcpubind=48-95 --interleave=1,2,3 -t 48 -fa 1",
+  "nvfp4_offline_stop": "STOP triggered per ds41_kv1_offline_audit.json (NVFP4 NMSE 1.21-2.10x worse than q4_0 at equal 4.5 bpw; 4-line KV-type parser patch documented)",
+  "ppl": {
+    "c8192": {
+      "f16": {
+        "ppl": 2.2663,
+        "err": 0.046,
+        "chunks": 2
+      },
+      "q8_0": {
+        "ppl": 2.2674,
+        "err": 0.04604,
+        "chunks": 2
+      }
+    },
+    "c32768": {
+      "f16": {
+        "ppl": 3.7085,
+        "err": 0.06465,
+        "chunks": 1
+      },
+      "q8_0": {
+        "ppl": 3.7172,
+        "err": 0.06493,
+        "chunks": 1
+      }
+    }
+  },
+  "speed_abba": {
+    "d8192": {
+      "pairs": [
+        {
+          "pair": 1,
+          "pp512_f16": 49.277,
+          "tg64_f16": 12.467,
+          "pp512_q8_0": 69.15,
+          "tg64_q8_0": 12.432,
+          "pp512_q8_vs_f16_pct": 40.33,
+          "tg64_q8_vs_f16_pct": -0.28
+        },
+        {
+          "pair": 2,
+          "pp512_q8_0": 69.457,
+          "tg64_q8_0": 12.358,
+          "pp512_f16": 45.118,
+          "tg64_f16": 12.148,
+          "pp512_q8_vs_f16_pct": 53.95,
+          "tg64_q8_vs_f16_pct": 1.73
+        },
+        {
+          "pair": 3,
+          "pp512_f16": 48.121,
+          "tg64_f16": 12.401,
+          "pp512_q8_0": 68.908,
+          "tg64_q8_0": 11.788,
+          "pp512_q8_vs_f16_pct": 43.2,
+          "tg64_q8_vs_f16_pct": -4.94
+        }
+      ],
+      "pp512_f16_median": 48.121,
+      "pp512_q8_0_median": 69.15,
+      "tg64_f16_median": 12.401,
+      "tg64_q8_0_median": 12.358,
+      "tg64_delta_pct_median": -0.28
+    },
+    "d32768": {
+      "pairs": [
+        {
+          "pair": 1,
+          "pp512_f16": 22.337,
+          "tg64_f16": 12.338,
+          "pp512_q8_0": 66.071,
+          "tg64_q8_0": 12.328,
+          "pp512_q8_vs_f16_pct": 195.79,
+          "tg64_q8_vs_f16_pct": -0.08
+        },
+        {
+          "pair": 2,
+          "pp512_q8_0": 66.45,
+          "tg64_q8_0": 12.317,
+          "pp512_f16": 20.814,
+          "tg64_f16": 12.56,
+          "pp512_q8_vs_f16_pct": 219.26,
+          "tg64_q8_vs_f16_pct": -1.93
+        },
+        {
+          "pair": 3,
+          "pp512_f16": 21.643,
+          "tg64_f16": 12.447,
+          "pp512_q8_0": 65.81,
+          "tg64_q8_0": 12.617,
+          "pp512_q8_vs_f16_pct": 204.07,
+          "tg64_q8_vs_f16_pct": 1.37
+        }
+      ],
+      "pp512_f16_median": 21.643,
+      "pp512_q8_0_median": 66.071,
+      "tg64_f16_median": 12.447,
+      "tg64_q8_0_median": 12.328,
+      "tg64_delta_pct_median": -0.08
+    }
+  }
+}
