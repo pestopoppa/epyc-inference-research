@@ -1,0 +1,1308 @@
+{
+  "artifact_inventory": [
+    {
+      "bytes": 81672,
+      "path": "/tmp/ch19_audit_backend_ops.log",
+      "sha256": "d58963886a99e95300f5d17a12482a36bb87dee44a4ff01de0070d5593898933"
+    },
+    {
+      "bytes": 5438,
+      "path": "/tmp/ch19_audit_build.log",
+      "sha256": "30da332a8997ebe6f6ad4441e63eb862ed3f4021696c20f1629b5d24dc5bc310"
+    },
+    {
+      "bytes": 2099,
+      "path": "/tmp/ch19_audit_ctest_equivalent.json",
+      "sha256": "b2a31d50dd0442e974fdda59cdda949675485cfd1fbad120b2be0529582aeefb"
+    },
+    {
+      "bytes": 2120,
+      "path": "/tmp/ch19_audit_ctest_equivalent.log",
+      "sha256": "7cbfcf8c4e03a3f2d26809111f0d118ca419d35790ea2a07aafba9718952fcac"
+    },
+    {
+      "bytes": 7573,
+      "path": "/tmp/ch19_audit_inventory.json",
+      "sha256": "9974eda5cb9cf33b6e0dbbebeb0f5cd438fd93b7db27c4b35d7b2a40755f45e9"
+    },
+    {
+      "bytes": 2099,
+      "path": "/tmp/ch19_audit_parity_final.json",
+      "sha256": "34e73ef7b6a2735d46ebc6394fac341488862e87810d41278d7b32899527db02"
+    },
+    {
+      "bytes": 2120,
+      "path": "/tmp/ch19_audit_parity_final.log",
+      "sha256": "7cbfcf8c4e03a3f2d26809111f0d118ca419d35790ea2a07aafba9718952fcac"
+    },
+    {
+      "bytes": 2088,
+      "path": "/tmp/ch19_audit_parity_noiqk.json",
+      "sha256": "d37c066fdaa0e3bb1f3cd10bebcdd09762e387b2dcb62843cb1c26cd060f225d"
+    },
+    {
+      "bytes": 1654,
+      "path": "/tmp/ch19_audit_parity_noiqk.log",
+      "sha256": "c8e7397ae8d9858789ffff852d73779a5f41354e77d90577d850f12dd1747b5c"
+    },
+    {
+      "bytes": 1643,
+      "path": "/tmp/ch19_audit_parity_t4.json",
+      "sha256": "42b3875daffa80534f2d133e5b0bfaaafe1cd9ef6ae3c9bbe00aa3961a588fef"
+    },
+    {
+      "bytes": 1739,
+      "path": "/tmp/ch19_audit_parity_t4.log",
+      "sha256": "288b09abe2a355e00b330c7891781c165cc9ba8056764a17efb2cfb2d1a1c7bf"
+    },
+    {
+      "bytes": 18,
+      "path": "/tmp/ch19_audit_source_gate.log",
+      "sha256": "308873803cd144fc4e49eb12dead2cdb2ae87c2db360752534db254857087215"
+    },
+    {
+      "bytes": 279,
+      "path": "/tmp/ch19_audit_test_rebuild.log",
+      "sha256": "6f505aec4f229d22f4d0c5f2a07405253831574af14a388b0f3805c2259d4126"
+    },
+    {
+      "bytes": 31289356,
+      "path": "/tmp/ch19_base_unfused.kld",
+      "sha256": "507aa87b7d3a189ca3e3da69b327ec4bb22bf11bfbd92063d1918c69313cf779"
+    },
+    {
+      "bytes": 4988,
+      "path": "/tmp/ch19_bench_help.txt",
+      "sha256": "6dcd3be0480a6c5a0eb69659fa99ad6c8bad1e161e1f24d1cc0ae11f97d4d493"
+    },
+    {
+      "bytes": 26144,
+      "path": "/tmp/ch19_build1.log",
+      "sha256": "e49aa627462110b4e01dd7d1d2021548690ae8b8bec98d4ed69f60f8cdd7f100"
+    },
+    {
+      "bytes": 544493,
+      "path": "/tmp/ch19_build2.log",
+      "sha256": "703294d96283c848c092b9cc2aed90cbd16ca57f292b431d7d6a07ceff0cf819"
+    },
+    {
+      "bytes": 1612,
+      "path": "/tmp/ch19_build3.log",
+      "sha256": "df7cefac6bbf943ceaa64b8a6298340c07f7b08041413e4307801990fc3b55ca"
+    },
+    {
+      "bytes": 4184,
+      "path": "/tmp/ch19_build4.log",
+      "sha256": "b409a64c0f9b065f66ff0cd3a9deb3f773e62f9f9b093c8fd96436592b8634e3"
+    },
+    {
+      "bytes": 1563,
+      "path": "/tmp/ch19_cmake.log",
+      "sha256": "c6507e6a343f36ab94ed562864698c3688e241944e52d7ae0f728dc38026c8e2"
+    },
+    {
+      "bytes": 4163,
+      "path": "/tmp/ch19_compile.mk",
+      "sha256": "184ddb7db3732433e40dd88be2fdb71bbb428cdeaffa2f1e8150949fb292e853"
+    },
+    {
+      "bytes": 9235,
+      "path": "/tmp/ch19_compile_modes.log",
+      "sha256": "d39b717ed2b0d38ba268dc60faeb3f587cd2fe29731ec9d07d75e8c51e5ab4b1"
+    },
+    {
+      "bytes": 3824,
+      "path": "/tmp/ch19_kld_audit_on_default.log",
+      "sha256": "3350f827c511e169a195b9a9208dcbdee07592b61c4c01c6062dfe5fd8b8e240"
+    },
+    {
+      "bytes": 3728,
+      "path": "/tmp/ch19_kld_matched_on.log",
+      "sha256": "c1a48479f63c600496cecc6bb771339986140173d7a8cec0c8dc58e40c842991"
+    },
+    {
+      "bytes": 3649,
+      "path": "/tmp/ch19_kld_off_default.log",
+      "sha256": "fb7caab9c8e566e3cc84fd9ce9fbdf84f9369e396570ba2b654684164e9be3c0"
+    },
+    {
+      "bytes": 3649,
+      "path": "/tmp/ch19_kld_on_default.log",
+      "sha256": "d72cff8d0eb50dbd74e3e68ecee31719e1e5ac95f26e6d40a1cb905911642dc6"
+    },
+    {
+      "bytes": 3522,
+      "path": "/tmp/ch19_kld_on_swiglu0.log",
+      "sha256": "96af71028c1cc94d26c91c0702bc373ba9ed412c34203fdd2562fb1225b68c03"
+    },
+    {
+      "bytes": 3680,
+      "path": "/tmp/ch19_matched_base.log",
+      "sha256": "55f9514f94b2113aaf71a0bd4ab28d7fbdbeb056b26a0e162eec771575d38432"
+    },
+    {
+      "bytes": 31289356,
+      "path": "/tmp/ch19_matched_unfused.kld",
+      "sha256": "507aa87b7d3a189ca3e3da69b327ec4bb22bf11bfbd92063d1918c69313cf779"
+    },
+    {
+      "bytes": 294864,
+      "path": "/tmp/ch19_noavx512_ggml-cpu.o",
+      "sha256": "ac8942812969cc092f24a31707c8567452765a10075af0e4e8777cd91ed1abab"
+    },
+    {
+      "bytes": 135440,
+      "path": "/tmp/ch19_noavx512_iqk_mul_mat.o",
+      "sha256": "d42cc01ac2cd2b49ba7c9f062491722207a869d6005ed6af5d25e27911b64925"
+    },
+    {
+      "bytes": 1202,
+      "path": "/tmp/ch19_parity_default.json",
+      "sha256": "9185a2db7a7a245d9c54dd43f7e1412b8eb59f4d305314bb620b8fd444f41167"
+    },
+    {
+      "bytes": 1441,
+      "path": "/tmp/ch19_parity_default.log",
+      "sha256": "30d59cdd75c90e75a1a6e7878e495b41cdbb647368861a118ad415cbcc0d2147"
+    },
+    {
+      "bytes": 1202,
+      "path": "/tmp/ch19_parity_default_t4.json",
+      "sha256": "3a74429e9d5ea66844b51507400c5a232aafdc956c72f918c8a6b6800e1e443f"
+    },
+    {
+      "bytes": 1441,
+      "path": "/tmp/ch19_parity_default_t4.log",
+      "sha256": "30d59cdd75c90e75a1a6e7878e495b41cdbb647368861a118ad415cbcc0d2147"
+    },
+    {
+      "bytes": 1192,
+      "path": "/tmp/ch19_parity_iqk.json",
+      "sha256": "af1a34919d743b19e278c31bfff8cb530d310ca20c5423353ac32b1d9b6caf57"
+    },
+    {
+      "bytes": 1431,
+      "path": "/tmp/ch19_parity_iqk.log",
+      "sha256": "72fdc4c8d1d1b848c665307fa53b778ca4c0119c10ee405ffd618002cdaa6a8b"
+    },
+    {
+      "bytes": 1192,
+      "path": "/tmp/ch19_parity_iqk_swiglu0.json",
+      "sha256": "911e0d829d8c2e381d0a751afe26dd1b20d2213f2f1f502554a3d665f950f52a"
+    },
+    {
+      "bytes": 1445,
+      "path": "/tmp/ch19_parity_iqk_swiglu0.log",
+      "sha256": "6d91e4f3a76b64d580049c09cf9c8cad2ce2a371b13198c3029e6821305a4b8c"
+    },
+    {
+      "bytes": 1192,
+      "path": "/tmp/ch19_parity_noiqk.json",
+      "sha256": "7b219bf3f2c01afd464b13416d056ddc0fe33155f786c1b3574719210972144b"
+    },
+    {
+      "bytes": 1051,
+      "path": "/tmp/ch19_parity_noiqk.log",
+      "sha256": "aaf58718891644b4672dabf10300ade62037d5e06639c1139b6278752d8fcd3b"
+    },
+    {
+      "bytes": 1192,
+      "path": "/tmp/ch19_parity_swiglu0.json",
+      "sha256": "911e0d829d8c2e381d0a751afe26dd1b20d2213f2f1f502554a3d665f950f52a"
+    },
+    {
+      "bytes": 1445,
+      "path": "/tmp/ch19_parity_swiglu0.log",
+      "sha256": "6d91e4f3a76b64d580049c09cf9c8cad2ce2a371b13198c3029e6821305a4b8c"
+    },
+    {
+      "bytes": 3471,
+      "path": "/tmp/ch19_ppl_base.log",
+      "sha256": "b3aa3ec578dfb5409e122c4dd55559da807c4175e5da416d7dd6aa518064088e"
+    },
+    {
+      "bytes": 29616,
+      "path": "/tmp/ch19_ppl_help.txt",
+      "sha256": "03a1f522113179832b78de1ec4c11df9161fd7df6342a3d43855b567880b85d5"
+    },
+    {
+      "bytes": 81672,
+      "path": "/tmp/ch19_tbo_mmid_all.log",
+      "sha256": "d58963886a99e95300f5d17a12482a36bb87dee44a4ff01de0070d5593898933"
+    },
+    {
+      "bytes": 8174,
+      "path": "/tmp/ch19_tbo_mmid_q8.log",
+      "sha256": "68875d0e1677c9be1718bc6a779bf0a410cc3868bd927f5f101c25640226539b"
+    },
+    {
+      "bytes": 4332,
+      "path": "/tmp/ch19_text.txt",
+      "sha256": "c0fa10b170038afe5f2efd8fae8ad4990b46e6c071e4d7e3024cc5de42251162"
+    },
+    {
+      "bytes": 6507,
+      "path": "/tmp/ch19_write_receipt.py",
+      "sha256": "cd7a05190f6aa52c5a4a36b5a1fd316c1d14eb3ef609fbc842334d7b48438de6"
+    },
+    {
+      "bytes": 306944,
+      "path": "/tmp/ch19_znver5_ggml-cpu.o",
+      "sha256": "d51478bd47490cc3cabbf2e82bdc97afdde92c5e9965c6550ea2811db14a4082"
+    },
+    {
+      "bytes": 172136,
+      "path": "/tmp/ch19_znver5_iqk_mul_mat.o",
+      "sha256": "6056d367e3ae3b9cb7b5b2c407a4ae86ac1fda67cccb946e8ca2b5a57013dda6"
+    }
+  ],
+  "audit": {
+    "aliasing": "Reject output overlap with both weights, activations, and IDs before private workspace writes. Reject extra/repacked weights. Alias-input parity case passes.",
+    "limitations": [
+      "No sanitizer or race-detector run.",
+      "Compile checks cover the two changed translation units, not complete alternate-ISA builds.",
+      "KLD is a short 1-chunk 128-context screening, not a full quality evaluation.",
+      "48-thread Nodes 2+3 live screen is prepared only and remains open."
+    ],
+    "scope": "Earlier opt-in dispatch preserves OFF behavior and established Q4_K/Q5_K paths. Unsupported CPU stub signature matches header and returns false.",
+    "shapes": "Single-token Q8_0 only; helper validates contiguous layouts, row granularity, <=64 IDs, dimensions and workspace. Duplicate IDs, 4-token fallback, 65-ID fallback, one/odd rows and A3B covered.",
+    "thread_safety": "Per-thread activation workspace; disjoint output row partitions; collective fallback barrier already present. No mutable non-atomic globals added."
+  },
+  "backend_ops": {
+    "/tmp/ch19_audit_backend_ops.log": {
+      "backend_pass": true,
+      "failures": 0,
+      "passed": 854,
+      "total": 854
+    },
+    "/tmp/ch19_tbo_mmid_all.log": {
+      "backend_pass": true,
+      "failures": 0,
+      "passed": 854,
+      "total": 854
+    },
+    "/tmp/ch19_tbo_mmid_q8.log": {
+      "backend_pass": true,
+      "failures": 0,
+      "passed": 81,
+      "total": 81
+    }
+  },
+  "base_commit": "83ca1bf7200351576829dbca0e767e60cee6d9a5",
+  "branch": "cpu-v12-handoff-ch19-20261204",
+  "build_parallelism": 4,
+  "commit": "2cf4169d92987b0f2982ed92a8ddc24629f1a63f",
+  "compile_checks": {
+    "command": "nice -n 19 taskset -c 38-41 make -f /tmp/ch19_compile.mk -j 4",
+    "compiler": "c++ (Ubuntu 15.2.0-14ubuntu1~24~ppa1) 15.2.0",
+    "log": "/tmp/ch19_compile_modes.log",
+    "modes": [
+      "-march=znver5 -mno-avx512f",
+      "-march=znver5"
+    ],
+    "objects": {
+      "/tmp/ch19_noavx512_ggml-cpu.o": {
+        "bytes": 294864,
+        "sha256": "ac8942812969cc092f24a31707c8567452765a10075af0e4e8777cd91ed1abab"
+      },
+      "/tmp/ch19_noavx512_iqk_mul_mat.o": {
+        "bytes": 135440,
+        "sha256": "d42cc01ac2cd2b49ba7c9f062491722207a869d6005ed6af5d25e27911b64925"
+      },
+      "/tmp/ch19_znver5_ggml-cpu.o": {
+        "bytes": 306944,
+        "sha256": "d51478bd47490cc3cabbf2e82bdc97afdde92c5e9965c6550ea2811db14a4082"
+      },
+      "/tmp/ch19_znver5_iqk_mul_mat.o": {
+        "bytes": 172136,
+        "sha256": "6056d367e3ae3b9cb7b5b2c407a4ae86ac1fda67cccb946e8ca2b5a57013dda6"
+      }
+    },
+    "status": "PASS",
+    "warnings": "Existing compiler warnings remain; no compile errors."
+  },
+  "created_utc": "2026-12-04T09:59:10.441468+00:00",
+  "default_off": true,
+  "executed_cpu_affinity": "38-41",
+  "handoff": "CH-19",
+  "kld": {
+    "candidate_pass": true,
+    "interpretation": "Old on_default and off_default both used flat-slab, KL=0.00244 vs unfused baseline; old on_swiglu0 proves CH19 engagement and KL printed zero. Fresh on_default with ubatch=1 and 4 threads against the old 1-thread baseline reports KL=0.00343 and is not an isolated CH19 comparison. The matched ubatch=1 OFF/ON pair with other fusion disabled isolates CH19; only that pair is gated. Older engagement markers may come from warmup. All KL values are rounded log output.",
+    "matched_baseline": "/tmp/ch19_matched_unfused.kld",
+    "matched_baseline_identical_to_original": true,
+    "matched_candidate_screen_limit": 0.0001,
+    "matched_settings": {
+      "GGML_CPU_FUSED_UPGATE_SWIGLU": 0,
+      "batch": 128,
+      "context": 128,
+      "threads": 1,
+      "ubatch": 1
+    },
+    "results": {
+      "/tmp/ch19_kld_audit_on_default.log": {
+        "ch19_engaged": true,
+        "delta_p_rms_percent": 1.559,
+        "flat_slab_engaged": false,
+        "kl_divergence": 0.00343,
+        "ppl": 4.041,
+        "row": "1       4.0410 \u00b1    1.1407      -0.01204 \u00b1    0.01116       0.00343 \u00b1    0.00065     1.559 \u00b1  0.207 %    95.238 \u00b1  2.705 %",
+        "same_top_percent": 95.238
+      },
+      "/tmp/ch19_kld_matched_on.log": {
+        "ch19_engaged": true,
+        "delta_p_rms_percent": 0.0,
+        "flat_slab_engaged": false,
+        "kl_divergence": 0.0,
+        "ppl": 4.0899,
+        "row": "1       4.0899 \u00b1    1.1620      -0.00000 \u00b1    0.00005       0.00000 \u00b1    0.00000     0.000 \u00b1  0.000 %    100.000 \u00b1  0.000 %",
+        "same_top_percent": 100.0
+      },
+      "/tmp/ch19_kld_off_default.log": {
+        "ch19_engaged": false,
+        "delta_p_rms_percent": 1.429,
+        "flat_slab_engaged": true,
+        "kl_divergence": 0.00244,
+        "ppl": 3.9914,
+        "row": "1       3.9914 \u00b1    1.1114      -0.02437 \u00b1    0.00993       0.00244 \u00b1    0.00047     1.429 \u00b1  0.222 %    96.825 \u00b1  2.227 %",
+        "same_top_percent": 96.825
+      },
+      "/tmp/ch19_kld_on_default.log": {
+        "ch19_engaged": false,
+        "delta_p_rms_percent": 1.429,
+        "flat_slab_engaged": true,
+        "kl_divergence": 0.00244,
+        "ppl": 3.9914,
+        "row": "1       3.9914 \u00b1    1.1114      -0.02437 \u00b1    0.00993       0.00244 \u00b1    0.00047     1.429 \u00b1  0.222 %    96.825 \u00b1  2.227 %",
+        "same_top_percent": 96.825
+      },
+      "/tmp/ch19_kld_on_swiglu0.log": {
+        "ch19_engaged": true,
+        "delta_p_rms_percent": 0.0,
+        "flat_slab_engaged": false,
+        "kl_divergence": 0.0,
+        "ppl": 4.0899,
+        "row": "1       4.0899 \u00b1    1.1620      -0.00000 \u00b1    0.00005       0.00000 \u00b1    0.00000     0.000 \u00b1  0.000 %    100.000 \u00b1  0.000 %",
+        "same_top_percent": 100.0
+      }
+    },
+    "threshold_origin": "Audit screening criterion, not a supplied project acceptance threshold"
+  },
+  "live_screen": {
+    "command": "set -euo pipefail\ncd /mnt/raid0/llm/llama-worktrees/cpu-v12-handoff-ch19-20261204\nmkdir -p /tmp/ch19_live_48t\nfor pair in 1 2 3 4 5; do\n  if (( pair % 2 )); then modes=(off on); else modes=(on off); fi\n  for mode in \"${modes[@]}\"; do\n    nice -n 19 taskset -c 48-95 numactl --physcpubind=48-95 --membind=2,3 env GGML_IQK=1 GGML_IQK_Q8_0=1 GGML_CPU_FUSED_UPGATE_SWIGLU=auto OMP_NUM_THREADS=48 build-ch19/bin/llama-bench -m /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf -ngl 0 -t 48 -p 512 -n 128 -r 1 --numa numactl --cpu-fused-moe-upgate \"$mode\" -o json > \"/tmp/ch19_live_48t/pair${pair}_${mode}.json\" 2> \"/tmp/ch19_live_48t/pair${pair}_${mode}.log\"\n    if [[ \"$mode\" == on ]]; then\n      grep -Fq '[iqk] ACTIVE: fused MoE up+gate+SwiGLU (type=8)' \"/tmp/ch19_live_48t/pair${pair}_${mode}.log\"\n    elif grep -Fq '[iqk] ACTIVE: fused MoE up+gate+SwiGLU (type=8)' \"/tmp/ch19_live_48t/pair${pair}_${mode}.log\"; then\n      exit 1\n    fi\n  done\ndone",
+    "execution_note": "Prepared for a later authorized Nodes 2+3 window; deliberately not executed under current cores 38-41 restriction.",
+    "handoff_status": "OPEN_PENDING_LIVE_48T_SCREEN",
+    "numa_nodes": [
+      2,
+      3
+    ],
+    "pairs": 5,
+    "physical_cpus": "48-95",
+    "promotion": "No performance promotion claimed; compare all five pairs before any default change.",
+    "status": "NOT_RUN",
+    "threads": 48,
+    "workloads": [
+      "pp512",
+      "tg128"
+    ]
+  },
+  "nice": 19,
+  "nmse": {
+    "final_test_cases": 9,
+    "fused_marker_confirmed": true,
+    "limit": 0.0005,
+    "results": {
+      "/tmp/ch19_audit_parity_final.json": {
+        "cases": [
+          {
+            "bitdiff": 3886,
+            "dup_ids": false,
+            "n": 4096,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "a3b_decode",
+            "nmse_off_vs_f64": 5.314e-05,
+            "nmse_on_vs_f64": 5.314e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": true,
+            "n": 4096,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "a3b_decode_dup_ids",
+            "nmse_off_vs_f64": 5.081e-05,
+            "nmse_on_vs_f64": 5.081e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 16384,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 4,
+            "n_used": 8,
+            "name": "a3b_batch4_decline",
+            "nmse_off_vs_f64": 5.852e-05,
+            "nmse_on_vs_f64": 5.852e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 11727,
+            "dup_ids": false,
+            "n": 12288,
+            "n_embd": 4096,
+            "n_expert": 64,
+            "n_ff": 1536,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "moe_generic_4096",
+            "nmse_off_vs_f64": 5.782e-05,
+            "nmse_on_vs_f64": 5.782e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 512,
+            "n_embd": 1024,
+            "n_expert": 4,
+            "n_ff": 128,
+            "n_tokens": 1,
+            "n_used": 4,
+            "name": "alias_input_decline",
+            "nmse_off_vs_f64": 7.509e-05,
+            "nmse_on_vs_f64": 7.509e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 520,
+            "n_embd": 32,
+            "n_expert": 66,
+            "n_ff": 8,
+            "n_tokens": 1,
+            "n_used": 65,
+            "name": "top65_decline",
+            "nmse_off_vs_f64": 2.597e-05,
+            "nmse_on_vs_f64": 2.597e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 1,
+            "n_embd": 32,
+            "n_expert": 2,
+            "n_ff": 1,
+            "n_tokens": 1,
+            "n_used": 1,
+            "name": "edge_one_row",
+            "nmse_off_vs_f64": 0.00020613,
+            "nmse_on_vs_f64": 0.00020613,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 18,
+            "dup_ids": false,
+            "n": 21,
+            "n_embd": 96,
+            "n_expert": 4,
+            "n_ff": 7,
+            "n_tokens": 1,
+            "n_used": 3,
+            "name": "edge_odd_rows",
+            "nmse_off_vs_f64": 3.967e-05,
+            "nmse_on_vs_f64": 3.967e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 2755,
+            "dup_ids": false,
+            "n": 3072,
+            "n_embd": 1024,
+            "n_expert": 32,
+            "n_ff": 768,
+            "n_tokens": 1,
+            "n_used": 4,
+            "name": "moe_small_1024",
+            "nmse_off_vs_f64": 5.662e-05,
+            "nmse_on_vs_f64": 5.662e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          }
+        ],
+        "pass": true,
+        "threads": 4
+      },
+      "/tmp/ch19_audit_parity_noiqk.json": {
+        "cases": [
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 4096,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "a3b_decode",
+            "nmse_off_vs_f64": 5.314e-05,
+            "nmse_on_vs_f64": 5.314e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": true,
+            "n": 4096,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "a3b_decode_dup_ids",
+            "nmse_off_vs_f64": 5.081e-05,
+            "nmse_on_vs_f64": 5.081e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 16384,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 4,
+            "n_used": 8,
+            "name": "a3b_batch4_decline",
+            "nmse_off_vs_f64": 5.852e-05,
+            "nmse_on_vs_f64": 5.852e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 12288,
+            "n_embd": 4096,
+            "n_expert": 64,
+            "n_ff": 1536,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "moe_generic_4096",
+            "nmse_off_vs_f64": 5.782e-05,
+            "nmse_on_vs_f64": 5.782e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 512,
+            "n_embd": 1024,
+            "n_expert": 4,
+            "n_ff": 128,
+            "n_tokens": 1,
+            "n_used": 4,
+            "name": "alias_input_decline",
+            "nmse_off_vs_f64": 7.509e-05,
+            "nmse_on_vs_f64": 7.509e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 520,
+            "n_embd": 32,
+            "n_expert": 66,
+            "n_ff": 8,
+            "n_tokens": 1,
+            "n_used": 65,
+            "name": "top65_decline",
+            "nmse_off_vs_f64": 2.597e-05,
+            "nmse_on_vs_f64": 2.597e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 1,
+            "n_embd": 32,
+            "n_expert": 2,
+            "n_ff": 1,
+            "n_tokens": 1,
+            "n_used": 1,
+            "name": "edge_one_row",
+            "nmse_off_vs_f64": 0.00020614,
+            "nmse_on_vs_f64": 0.00020614,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 21,
+            "n_embd": 96,
+            "n_expert": 4,
+            "n_ff": 7,
+            "n_tokens": 1,
+            "n_used": 3,
+            "name": "edge_odd_rows",
+            "nmse_off_vs_f64": 3.967e-05,
+            "nmse_on_vs_f64": 3.967e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 3072,
+            "n_embd": 1024,
+            "n_expert": 32,
+            "n_ff": 768,
+            "n_tokens": 1,
+            "n_used": 4,
+            "name": "moe_small_1024",
+            "nmse_off_vs_f64": 5.662e-05,
+            "nmse_on_vs_f64": 5.662e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          }
+        ],
+        "pass": true,
+        "threads": 1
+      },
+      "/tmp/ch19_audit_parity_t4.json": {
+        "cases": [
+          {
+            "bitdiff": 3886,
+            "dup_ids": false,
+            "n": 4096,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "a3b_decode",
+            "nmse_off_vs_f64": 5.314e-05,
+            "nmse_on_vs_f64": 5.314e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": true,
+            "n": 4096,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "a3b_decode_dup_ids",
+            "nmse_off_vs_f64": 5.081e-05,
+            "nmse_on_vs_f64": 5.081e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 16384,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 4,
+            "n_used": 8,
+            "name": "a3b_batch4_decline",
+            "nmse_off_vs_f64": 5.852e-05,
+            "nmse_on_vs_f64": 5.852e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 11727,
+            "dup_ids": false,
+            "n": 12288,
+            "n_embd": 4096,
+            "n_expert": 64,
+            "n_ff": 1536,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "moe_generic_4096",
+            "nmse_off_vs_f64": 5.782e-05,
+            "nmse_on_vs_f64": 5.782e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 1,
+            "n_embd": 32,
+            "n_expert": 2,
+            "n_ff": 1,
+            "n_tokens": 1,
+            "n_used": 1,
+            "name": "edge_one_row",
+            "nmse_off_vs_f64": 0.00020613,
+            "nmse_on_vs_f64": 0.00020613,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 18,
+            "dup_ids": false,
+            "n": 21,
+            "n_embd": 96,
+            "n_expert": 4,
+            "n_ff": 7,
+            "n_tokens": 1,
+            "n_used": 3,
+            "name": "edge_odd_rows",
+            "nmse_off_vs_f64": 3.967e-05,
+            "nmse_on_vs_f64": 3.967e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 2755,
+            "dup_ids": false,
+            "n": 3072,
+            "n_embd": 1024,
+            "n_expert": 32,
+            "n_ff": 768,
+            "n_tokens": 1,
+            "n_used": 4,
+            "name": "moe_small_1024",
+            "nmse_off_vs_f64": 5.662e-05,
+            "nmse_on_vs_f64": 5.662e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          }
+        ],
+        "pass": true,
+        "threads": 4
+      },
+      "/tmp/ch19_parity_default.json": {
+        "cases": [
+          {
+            "bitdiff": 3886,
+            "dup_ids": false,
+            "n": 4096,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "a3b_decode",
+            "nmse_off_vs_f64": 5.314e-05,
+            "nmse_on_vs_f64": 5.314e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": true,
+            "n": 4096,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "a3b_decode_dup_ids",
+            "nmse_off_vs_f64": 5.081e-05,
+            "nmse_on_vs_f64": 5.081e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 16384,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 4,
+            "n_used": 8,
+            "name": "a3b_batch4_decline",
+            "nmse_off_vs_f64": 5.852e-05,
+            "nmse_on_vs_f64": 5.852e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 11727,
+            "dup_ids": false,
+            "n": 12288,
+            "n_embd": 4096,
+            "n_expert": 64,
+            "n_ff": 1536,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "moe_generic_4096",
+            "nmse_off_vs_f64": 5.782e-05,
+            "nmse_on_vs_f64": 5.782e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 2755,
+            "dup_ids": false,
+            "n": 3072,
+            "n_embd": 1024,
+            "n_expert": 32,
+            "n_ff": 768,
+            "n_tokens": 1,
+            "n_used": 4,
+            "name": "moe_small_1024",
+            "nmse_off_vs_f64": 5.662e-05,
+            "nmse_on_vs_f64": 5.662e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          }
+        ],
+        "pass": true,
+        "threads": 1
+      },
+      "/tmp/ch19_parity_default_t4.json": {
+        "cases": [
+          {
+            "bitdiff": 3886,
+            "dup_ids": false,
+            "n": 4096,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "a3b_decode",
+            "nmse_off_vs_f64": 5.314e-05,
+            "nmse_on_vs_f64": 5.314e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": true,
+            "n": 4096,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "a3b_decode_dup_ids",
+            "nmse_off_vs_f64": 5.081e-05,
+            "nmse_on_vs_f64": 5.081e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 16384,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 4,
+            "n_used": 8,
+            "name": "a3b_batch4_decline",
+            "nmse_off_vs_f64": 5.852e-05,
+            "nmse_on_vs_f64": 5.852e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 11727,
+            "dup_ids": false,
+            "n": 12288,
+            "n_embd": 4096,
+            "n_expert": 64,
+            "n_ff": 1536,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "moe_generic_4096",
+            "nmse_off_vs_f64": 5.782e-05,
+            "nmse_on_vs_f64": 5.782e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 2755,
+            "dup_ids": false,
+            "n": 3072,
+            "n_embd": 1024,
+            "n_expert": 32,
+            "n_ff": 768,
+            "n_tokens": 1,
+            "n_used": 4,
+            "name": "moe_small_1024",
+            "nmse_off_vs_f64": 5.662e-05,
+            "nmse_on_vs_f64": 5.662e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          }
+        ],
+        "pass": true,
+        "threads": 4
+      },
+      "/tmp/ch19_parity_iqk.json": {
+        "cases": [
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 4096,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "a3b_decode",
+            "nmse_off_vs_f64": 5.314e-05,
+            "nmse_on_vs_f64": 5.314e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": true,
+            "n": 4096,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "a3b_decode_dup_ids",
+            "nmse_off_vs_f64": 5.081e-05,
+            "nmse_on_vs_f64": 5.081e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 16384,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 4,
+            "n_used": 8,
+            "name": "a3b_batch4_decline",
+            "nmse_off_vs_f64": 5.852e-05,
+            "nmse_on_vs_f64": 5.852e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 12288,
+            "n_embd": 4096,
+            "n_expert": 64,
+            "n_ff": 1536,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "moe_generic_4096",
+            "nmse_off_vs_f64": 5.782e-05,
+            "nmse_on_vs_f64": 5.782e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 3072,
+            "n_embd": 1024,
+            "n_expert": 32,
+            "n_ff": 768,
+            "n_tokens": 1,
+            "n_used": 4,
+            "name": "moe_small_1024",
+            "nmse_off_vs_f64": 5.662e-05,
+            "nmse_on_vs_f64": 5.662e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          }
+        ],
+        "pass": true,
+        "threads": 1
+      },
+      "/tmp/ch19_parity_iqk_swiglu0.json": {
+        "cases": [
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 4096,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "a3b_decode",
+            "nmse_off_vs_f64": 5.314e-05,
+            "nmse_on_vs_f64": 5.314e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": true,
+            "n": 4096,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "a3b_decode_dup_ids",
+            "nmse_off_vs_f64": 5.081e-05,
+            "nmse_on_vs_f64": 5.081e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 16384,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 4,
+            "n_used": 8,
+            "name": "a3b_batch4_decline",
+            "nmse_off_vs_f64": 5.852e-05,
+            "nmse_on_vs_f64": 5.852e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 12288,
+            "n_embd": 4096,
+            "n_expert": 64,
+            "n_ff": 1536,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "moe_generic_4096",
+            "nmse_off_vs_f64": 5.782e-05,
+            "nmse_on_vs_f64": 5.782e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 3072,
+            "n_embd": 1024,
+            "n_expert": 32,
+            "n_ff": 768,
+            "n_tokens": 1,
+            "n_used": 4,
+            "name": "moe_small_1024",
+            "nmse_off_vs_f64": 5.662e-05,
+            "nmse_on_vs_f64": 5.662e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          }
+        ],
+        "pass": true,
+        "threads": 1
+      },
+      "/tmp/ch19_parity_noiqk.json": {
+        "cases": [
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 4096,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "a3b_decode",
+            "nmse_off_vs_f64": 5.314e-05,
+            "nmse_on_vs_f64": 5.314e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": true,
+            "n": 4096,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "a3b_decode_dup_ids",
+            "nmse_off_vs_f64": 5.081e-05,
+            "nmse_on_vs_f64": 5.081e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 16384,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 4,
+            "n_used": 8,
+            "name": "a3b_batch4_decline",
+            "nmse_off_vs_f64": 5.852e-05,
+            "nmse_on_vs_f64": 5.852e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 12288,
+            "n_embd": 4096,
+            "n_expert": 64,
+            "n_ff": 1536,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "moe_generic_4096",
+            "nmse_off_vs_f64": 5.782e-05,
+            "nmse_on_vs_f64": 5.782e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 3072,
+            "n_embd": 1024,
+            "n_expert": 32,
+            "n_ff": 768,
+            "n_tokens": 1,
+            "n_used": 4,
+            "name": "moe_small_1024",
+            "nmse_off_vs_f64": 5.662e-05,
+            "nmse_on_vs_f64": 5.662e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          }
+        ],
+        "pass": true,
+        "threads": 1
+      },
+      "/tmp/ch19_parity_swiglu0.json": {
+        "cases": [
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 4096,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "a3b_decode",
+            "nmse_off_vs_f64": 5.314e-05,
+            "nmse_on_vs_f64": 5.314e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": true,
+            "n": 4096,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "a3b_decode_dup_ids",
+            "nmse_off_vs_f64": 5.081e-05,
+            "nmse_on_vs_f64": 5.081e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 16384,
+            "n_embd": 2048,
+            "n_expert": 256,
+            "n_ff": 512,
+            "n_tokens": 4,
+            "n_used": 8,
+            "name": "a3b_batch4_decline",
+            "nmse_off_vs_f64": 5.852e-05,
+            "nmse_on_vs_f64": 5.852e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 12288,
+            "n_embd": 4096,
+            "n_expert": 64,
+            "n_ff": 1536,
+            "n_tokens": 1,
+            "n_used": 8,
+            "name": "moe_generic_4096",
+            "nmse_off_vs_f64": 5.782e-05,
+            "nmse_on_vs_f64": 5.782e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          },
+          {
+            "bitdiff": 0,
+            "dup_ids": false,
+            "n": 3072,
+            "n_embd": 1024,
+            "n_expert": 32,
+            "n_ff": 768,
+            "n_tokens": 1,
+            "n_used": 4,
+            "name": "moe_small_1024",
+            "nmse_off_vs_f64": 5.662e-05,
+            "nmse_on_vs_f64": 5.662e-05,
+            "nmse_on_vs_off": 0.0,
+            "pass": true
+          }
+        ],
+        "pass": true,
+        "threads": 1
+      }
+    }
+  },
+  "offline_gate": "PASS",
+  "schema_version": 1,
+  "source_sha256": {
+    "ggml/src/ggml-cpu/ggml-cpu.c": "deda32759681671b7dbd62347192aaebc5427dedd3f5c0bf6d22bdb2ed2cdcc4",
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp": "8a6193f9803cf33db4df2a5c5a75d0b46a912ecb3c71dabf1a1dfb80b71afbd5",
+    "tests/CMakeLists.txt": "debab55fe7f398fdbddfeea7debff77f7a9c94961a74d6827a55a86f11c20400",
+    "tests/test-ch19-moe-upgate.cpp": "f0fdda73fdc4f748e0a2713d0d5a6bc0dacdf922febb92d24a8e3fae872c72f0"
+  },
+  "switch_workspace_gate": {
+    "log": "/tmp/ch19_audit_source_gate.log",
+    "pass": true
+  },
+  "working_tree_clean": true
+}

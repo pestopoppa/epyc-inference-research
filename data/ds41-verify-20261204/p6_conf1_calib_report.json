@@ -1,0 +1,161 @@
+{
+ "binary": "/mnt/raid0/llm/llama-worktrees/cpu-v12-ds41-verify-clean-20261204/build-verify/bin/llama-server",
+ "chat_template_date": "2026-12-04",
+ "commands": {
+  "target": [
+   "env",
+   "HIP_VISIBLE_DEVICES=-1",
+   "numactl",
+   "--cpunodebind=2,3",
+   "--interleave=1,2,3",
+   "taskset",
+   "-c",
+   "48-95",
+   "/mnt/raid0/llm/llama-worktrees/cpu-v12-ds41-verify-clean-20261204/build-verify/bin/llama-server",
+   "-m",
+   "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+   "-t",
+   "48",
+   "-tb",
+   "48",
+   "-c",
+   "2048",
+   "--host",
+   "127.0.0.1",
+   "--port",
+   "18412",
+   "-np",
+   "1",
+   "--no-warmup",
+   "--jinja",
+   "--chat-template-kwargs",
+   "{\"date_string\": \"2026-12-04\"}",
+   "-md",
+   "/mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf",
+   "--spec-draft-n-max",
+   "1",
+   "--spec-draft-n-min",
+   "0",
+   "--spec-type",
+   "draft-dspark",
+   "--spec-draft-p-min",
+   "0",
+   "-td",
+   "48"
+  ]
+ },
+ "conf1": {
+  "auc": 0.8787878787878788,
+  "base_rate": 0.75,
+  "brier": 0.1070206650667611,
+  "brier_scaled": 0.10733575552550262,
+  "entropy": 0.3017978203887752,
+  "holdout": {
+   "end_exclusive": true,
+   "evaluation": [
+    409,
+    512
+   ],
+   "train": [
+    0,
+    409
+   ]
+  },
+  "log_loss": 0.3716820623315561,
+  "log_loss_scaled": 0.36679325679301183,
+  "metric_window": "chronological_holdout",
+  "min_rounds": 500,
+  "n_rounds": 512,
+  "regret": 0.07281553398058252,
+  "regret_cost": 0.5,
+  "regret_scaled": 0.07281553398058252,
+  "reliability_10bin": [
+   {
+    "acceptance": null,
+    "hi": 0.1,
+    "lo": 0.0,
+    "mean_p": null,
+    "n": 0
+   },
+   {
+    "acceptance": 0.0,
+    "hi": 0.2,
+    "lo": 0.1,
+    "mean_p": 0.186314389,
+    "n": 1
+   },
+   {
+    "acceptance": 0.5,
+    "hi": 0.3,
+    "lo": 0.2,
+    "mean_p": 0.2653695275,
+    "n": 2
+   },
+   {
+    "acceptance": 0.0,
+    "hi": 0.4,
+    "lo": 0.3,
+    "mean_p": 0.3597696425,
+    "n": 2
+   },
+   {
+    "acceptance": 0.16666666666666666,
+    "hi": 0.5,
+    "lo": 0.4,
+    "mean_p": 0.45122794800000005,
+    "n": 6
+   },
+   {
+    "acceptance": 0.2857142857142857,
+    "hi": 0.6,
+    "lo": 0.5,
+    "mean_p": 0.5552222982857142,
+    "n": 7
+   },
+   {
+    "acceptance": 0.75,
+    "hi": 0.7,
+    "lo": 0.6,
+    "mean_p": 0.65324275175,
+    "n": 4
+   },
+   {
+    "acceptance": 0.75,
+    "hi": 0.8,
+    "lo": 0.7,
+    "mean_p": 0.7534077565,
+    "n": 12
+   },
+   {
+    "acceptance": 0.9090909090909091,
+    "hi": 0.9,
+    "lo": 0.8,
+    "mean_p": 0.8435944265454545,
+    "n": 11
+   },
+   {
+    "acceptance": 0.9482758620689655,
+    "hi": 1.0,
+    "lo": 0.9,
+    "mean_p": 0.9775437435172414,
+    "n": 58
+   }
+  ],
+  "status": "OK",
+  "temperature": 1.0863134830591732
+ },
+ "confidence_source": "dspark_confidence_head",
+ "content_sha256": "9de786bc17f631de48008b5627dddf88d6a95601cfc1e37b101a625d4ad24334",
+ "jsonl_sha256": "781e9e28fb9a083824f08fa2dd3b18fbc2af1aebc4245dae6d9edaf411128552",
+ "native_log": "/tmp/eir-run-conf1-live-v2-3024535/data/ds41-verify-20261204/p6_conf1_rounds.native.jsonl",
+ "rounds_out": "/tmp/eir-run-conf1-live-v2-3024535/data/ds41-verify-20261204/p6_conf1_rounds.jsonl",
+ "schema": "epyc.ds41.p6_cpu_calib.v1",
+ "status": "OK",
+ "task_id": "DS41-VERIFY-0-LIVE-COST-CALIB-1",
+ "validation": {
+  "depth": 1,
+  "n_censored": 0,
+  "n_rounds": 512,
+  "status": "OK"
+ }
+}
