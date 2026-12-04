@@ -1,0 +1,90 @@
+{
+  "model": "Qwen4-35B-A3B-Q8_0",
+  "drafter": "mtp-Qwen4-35B-A3B-Q8_0.gguf",
+  "arms": {
+    "nospec": {
+      "draft_max": 0,
+      "tgs": [
+        38.96,
+        38.14,
+        38.23
+      ],
+      "mean_tg": 38.44,
+      "drafted": 0,
+      "accepted": 0,
+      "acc_pct": 0.0
+    },
+    "mtp_d1": {
+      "draft_max": 1,
+      "tgs": [
+        53.92,
+        48.07,
+        54.25
+      ],
+      "mean_tg": 52.08,
+      "drafted": 204,
+      "accepted": 176,
+      "acc_pct": 86.3,
+      "speedup_vs_nospec": 1.355,
+      "exact_greedy_match": [
+        true,
+        false,
+        false
+      ]
+    },
+    "mtp_d2": {
+      "draft_max": 2,
+      "tgs": [
+        60.52,
+        48.32,
+        60.05
+      ],
+      "mean_tg": 56.3,
+      "drafted": 316,
+      "accepted": 221,
+      "acc_pct": 69.9,
+      "speedup_vs_nospec": 1.465,
+      "exact_greedy_match": [
+        true,
+        false,
+        false
+      ]
+    },
+    "mtp_d3": {
+      "draft_max": 3,
+      "tgs": [
+        54.09,
+        46.8,
+        52.77
+      ],
+      "mean_tg": 51.22,
+      "drafted": 435,
+      "accepted": 235,
+      "acc_pct": 54.0,
+      "speedup_vs_nospec": 1.332,
+      "exact_greedy_match": [
+        true,
+        false,
+        false
+      ]
+    },
+    "mtp_d4": {
+      "draft_max": 4,
+      "tgs": [
+        44.97,
+        37.76,
+        43.68
+      ],
+      "mean_tg": 42.14,
+      "drafted": 581,
+      "accepted": 234,
+      "acc_pct": 40.3,
+      "speedup_vs_nospec": 1.096,
+      "exact_greedy_match": [
+        true,
+        false,
+        false
+      ]
+    }
+  }
+}
