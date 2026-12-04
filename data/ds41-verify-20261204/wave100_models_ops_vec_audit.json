@@ -1,0 +1,981 @@
+{
+  "wave": 100,
+  "audit": "Wave 100 Sol Deep Audit, read-only",
+  "head": "83ca1bf7200351576829dbca0e767e60cee6d9a5",
+  "assessment": "Six source-backed optimization candidates with distinct mechanisms relative to supplied prior audits and requested commit subjects. High-impact potential is conditional, not measured 48T performance or a guaranteed speedup.",
+  "items": [
+    {
+      "id": "W100-01",
+      "title": "Compute DFlash2 causal convolution directly from compact coefficients",
+      "file": "src/models/dflash.cpp",
+      "line": 865,
+      "target_models": [
+        "DFlash2 decoders with dflash_attn_conv_proj or dflash_ffn_conv_proj"
+      ],
+      "root_cause": "The already optimized LLAMA_AK_DF2_CONV graph still expands group coefficients to [hidden,K,tokens], adds base weights into that full tensor, pads hidden states, and materializes K MUL results plus K-1 ADD results. These operations execute four times per decoder layer when both attention and FFN dynamic convolutions exist. The compact coefficients contain only hidden/group_size values per tap/token.",
+      "exact_fix": "Add a CPU-only producer for the full build_dflash2_conv result, partitioned by (block,token,64-byte channel group). Load dynamic[group,tap,side,token] as a broadcast, add base[channel,tap,side] with a separately rounded FP32 ADD, multiply the correctly shifted source channel, and accumulate taps in ascending original order. Initialize from term 0 rather than adding to zero. Synthesize the exact padded +0 value at block boundaries but still evaluate weight*0. Write only the final [hidden,tokens] tensor. Retain the graph path for unsupported types/backends/aliases. This is a new DFlash2 convolution kernel, not enabling the existing AK graph switch.",
+      "est_speedup": {
+        "measured": false,
+        "affected_component_hypothesis": "Hypothesis 2-5x convolution subgraph from removing expanded weights and tap intermediates; for K=4, removes roughly ten compute nodes per call, subject to existing fusion/solo scheduling. No 48T timing performed.",
+        "end_to_end": "Unmeasured; depends on route incidence and component share. May be zero or negative."
+      },
+      "env_flag": {
+        "name": "GGML_CPU_W100_DF2_COMPACT_CONV",
+        "status": "proposed, unimplemented",
+        "default": "off"
+      },
+      "safety_invariants": [
+        "Preserve separate ADD, MUL, ADD rounding; do not contract into FMA.",
+        "Keep side-specific coefficient indexing, group boundaries, block boundaries and causal tap order.",
+        "Evaluate padded zero products even for Inf/NaN coefficients; skipping them changes semantics.",
+        "Require destination disjoint from all lagged inputs, coefficients and base weights; include COMPUTE/output/use-count checks if implemented by fusion.",
+        "Test K=1, K>block_size, multiple blocks, tails, nonfinite values and 1/48 workers."
+      ],
+      "novelty": "Prior W30/OPT-87 concerns Inkling history plus scalar-per-head dynamic taps. DFlash2 uses per-channel base plus per-group dynamic coefficients and block-local zero padding. Neither that kernel nor W93-04 selector-lattice assembly eliminates this expanded coefficient tensor. No matching DFlash2 compact convolution proposal found in remote/local audits or requested commit subjects.",
+      "related_locations": [
+        "src/models/dflash.cpp:820",
+        "src/models/dflash.cpp:875",
+        "src/models/dflash.cpp:1246",
+        "src/models/dflash.cpp:1303",
+        "src/models/dflash.cpp:1316",
+        "src/models/dflash.cpp:1329"
+      ]
+    },
+    {
+      "id": "W100-02",
+      "title": "Select QSA cells from virtual scores without expanding block scores",
+      "file": "src/models/qwen4exp.cpp",
+      "line": 908,
+      "target_models": [
+        "Qwen4exp / Flash-Next QSA full-attention layers"
+      ],
+      "root_cause": "After block scoring, GET_ROWS expands one block score into every cache cell; prefill additionally transposes both score and expanded tensors. ADD then writes another n_kv*n_query score tensor before TOP_K reads it. W74-04 and W93-02 optimize earlier scoring/pooling and leave this expansion intact.",
+      "exact_fix": "Initially restrict to the existing single-row exact-heap TOP_K route, with TOPK_EXACT parallel radix disabled and TOPK_SELECT=1. Build a virtual cell-value accessor using cell_blk and the same staged block-bias or cell-bias/mask addition as the graph. Initialize and replay ggml_topk_exact_row heap operations in the identical ascending cell-index order, computing values only when read, and apply the existing output swap/CONT semantics. Retain O(width) heap storage and write final IDs directly. A conservative later optimization may skip an entire run only when its proven maximum cannot exceed the current heap root; it is not required for this finding. Keep original materialization for debug intermediate consumers, unsupported selection routes or exceptional cases.",
+      "est_speedup": {
+        "measured": false,
+        "affected_component_hypothesis": "Hypothesis 1.3-3x expansion-plus-selection subgraph for long n_kv, with at least two full F32 cell-score writes and subsequent reads removed in the decode branch. Scoring and attention cost unchanged; no claim that selection becomes O(n_blocks).",
+        "end_to_end": "Unmeasured; depends on route incidence and component share. May be zero or negative."
+      },
+      "env_flag": {
+        "name": "GGML_CPU_W100_QSA_VIRTUAL_TOPK",
+        "status": "proposed, unimplemented",
+        "default": "off"
+      },
+      "safety_invariants": [
+        "Preserve heap initialization, every accepted replacement, value-only comparator tie behavior and final ID order; a block-level sort is not equivalent.",
+        "Preserve incomplete-tail +1e9 bias, empty/foreign/future cells, tree sibling masks and stream-specific cell_blk.",
+        "Keep FP32 ADD rounding and original F16 mask widening, including signed zero and -Inf.",
+        "Use original route for NaNs unless differential tests prove exact replay, and for parallel-radix TOP_K until separately implemented.",
+        "Retain width=min(n_kv,indexer_top_k+r-1) and range checks; compare full IDs at ties and all-masked rows."
+      ],
+      "novelty": "W74-04 removes per-head score output; W93-02 removes member GET_ROWS before pooling. Both explicitly retain cell expansion and TOP_K. OPT-19 fuses the different DeepSeek lightning-indexer producer. This fuses the QSA block-to-cell expansion/bias into exact selection without changing dot production.",
+      "related_locations": [
+        "src/models/qwen4exp.cpp:922",
+        "src/models/qwen4exp.cpp:931",
+        "ggml/src/ggml-cpu/ops.cpp:14984",
+        "src/llama-memory-hybrid-idx.cpp:609"
+      ]
+    },
+    {
+      "id": "W100-03",
+      "title": "Store grouped MLA projection results in final token-major order",
+      "file": "src/models/deepseek41.cpp",
+      "line": 1577,
+      "target_models": [
+        "DeepSeek-V4.1-Flash grouped MLA output projection"
+      ],
+      "root_cause": "wo_a produces [rank,tokens,groups], then PERMUTE plus CONT_2D copies it into [rank*groups,tokens] for wo_b. At rank=1024,groups=8,T=512 this intermediate contains 16 MiB and the layout conversion alone reads and writes 32 MiB per attention layer. The GEMM has already computed exactly the values needed at final offsets.",
+      "exact_fix": "Recognize the sole-consumer MUL_MAT(wo_a)->PERMUTE(0,2,1,3)->CONT_2D chain on CPU and teach the selected grouped producer to store each result (rank_i,token,group) directly to rank_i+rank*group+rank*groups*token in the final CONT buffer. Start with one validated producer route; expose an explicit store-stride/output-layout adapter rather than passing a noncontiguous tensor to kernels that assert contiguous output. Retain the original multiply/reduction and wo_b input layout, bypass only the intermediate write/read and layout-copy node. Fall back when callbacks/export consume wo_a or a selected IQK/tinyBLAS producer lacks the adapter.",
+      "est_speedup": {
+        "measured": false,
+        "affected_component_hypothesis": "Exact logical saving: 2*4*rank*groups*T bytes per layer versus producer plus copy. Hypothesis 1.05-1.25x wo_a-plus-layout stage on long prefill; direct stores can lose locality and require timing. No end-to-end forecast.",
+        "end_to_end": "Unmeasured; depends on route incidence and component share. May be zero or negative."
+      },
+      "env_flag": {
+        "name": "GGML_CPU_W100_DS41_OA_DIRECT_LAYOUT",
+        "status": "proposed, unimplemented",
+        "default": "off"
+      },
+      "safety_invariants": [
+        "Each final element has one owner; group/token/output-row tiles must not overlap.",
+        "Keep every dot accumulator, reduction order, scale and precision mode identical.",
+        "Prove sole consumer, COMPUTE flags, intermediate output visibility and final buffer lifetime.",
+        "Never change general MUL_MAT contiguous-destination assumptions without route-specific support.",
+        "Test T=1/2/5/512, groups=1/8, quantized and float wo_a, and wo_b output parity at 1/48 threads."
+      ],
+      "novelty": "OPT-35/164 optimize Q/K RoPE/CONCAT/cache stores. W74 and W93 touch index scoring and gathers, not grouped output-projection stores. Generic transpose-copy SIMD keeps the intermediate and its traffic; this removes the copy through producer output addressing. No matching wo_a final-layout producer found in the complete audit text or commit subjects.",
+      "related_locations": [
+        "src/models/deepseek41.cpp:1571",
+        "src/models/deepseek41.cpp:1574",
+        "src/models/deepseek41.cpp:1579"
+      ]
+    },
+    {
+      "id": "W100-04",
+      "title": "Share Inkling history loads between static and dynamic convolution",
+      "file": "src/models/inkling2.cpp",
+      "line": 257,
+      "target_models": [
+        "Inkling-2 and Inkling-2 loop full-attention K/V convolutions"
+      ],
+      "root_cause": "SSM_CONV computes the static convolution from x, writes out0, then OPT-87 consumes out0 and gathers the same history windows again for the dynamic taps. OPT-87 starts at CONT of the first dynamic window and accepts an already materialized out0; it does not fuse the static SSM_CONV producer. Both convolutions use the same short input history.",
+      "exact_fix": "For the supported four-tap F32 case, fuse SSM_CONV with the existing dynamic-tap epilogue. Own channel cache-line tiles; load the four history windows once into registers, compute the static sum in the exact ggml_ssm_conv_rows_f32 four-tap MUL/FMA order, retain that result, then add dynamic products in original newest-to-oldest lag order with separate MUL and ADD, and perform the existing cur ADD and final SCALE. Keep history construction and recurrent state stores as graph dependencies. Reuse loaded windows, but do not algebraically combine static and dynamic weights. Fall back for incompatible SSM producer arithmetic, arbitrary aliases, unsupported tap counts or external out0 consumers.",
+      "est_speedup": {
+        "measured": false,
+        "affected_component_hypothesis": "Hypothesis 1.2-1.8x static-plus-dynamic convolution stage from removing the out0 write/read, one dispatch and a second history traversal. Whole-model benefit conditional on full-attention K/V frequency; no measurement.",
+        "end_to_end": "Unmeasured; depends on route incidence and component share. May be zero or negative."
+      },
+      "env_flag": {
+        "name": "GGML_CPU_W100_INK_STATIC_DYNAMIC_CONV",
+        "status": "proposed, unimplemented",
+        "default": "off"
+      },
+      "safety_invariants": [
+        "Keep static chronological tap order and its existing contraction separately from dynamic reverse-lag separate MUL/ADD operations.",
+        "Preserve SSM history/state writes even when their output is not otherwise consumed.",
+        "Only eliminate out0 when all views and consumers are internal, with COMPUTE and output checks.",
+        "Destination must not overlap lagged history, dynamic taps or static weights.",
+        "Compare all recurrent states and output bits across loop passes, multiple sequences, tails, NaN/Inf and 1/48 threads."
+      ],
+      "novelty": "W30-DYNCONV/OPT-87 eliminates dynamic CONT/MUL/ADD tap intermediates while taking out0 as input. W81 control normalization and W74 fixed message banks are unrelated. This extends upstream to static SSM_CONV specifically to reuse history loads; it does not re-propose the existing dynamic chain fusion.",
+      "related_locations": [
+        "src/models/inkling2.cpp:262",
+        "ggml/src/ggml-cpu/ops.cpp:19819",
+        "ggml/src/ggml-cpu/ops.cpp:26477",
+        "ggml/src/ggml-cpu/ggml-cpu.c:8617"
+      ]
+    },
+    {
+      "id": "W100-05",
+      "title": "Prepare unscaled GDN chunk Gram matrices once per distinct Q/K mapping",
+      "file": "ggml/src/ggml-cpu/ops.cpp",
+      "line": 23419,
+      "target_models": [
+        "Qwen35 dense GDN",
+        "Qwen35moe GDN",
+        "Qwen4exp GDN"
+      ],
+      "root_cause": "The chunk-WY path builds Kt and unscaled K*K and Q*K Gram matrices inside every (value-head,value-split) task. iq1=iv1%neq1 and ik1=iv1%nek1 can map multiple value heads to exactly the same Q/K rows; value splits of one head also repeat those matrices. Gates/beta and state differ, but these unscaled dot matrices do not. For H=48,Q/K-heads=16,nth=48, each distinct Gram pair is rebuilt three times even without value splitting.",
+      "exact_fix": "Under the existing eligible chunk route, identify distinct (iq3,iq1,ik3,ik1,chunk) mappings. Cooperatively prepare bounded shared unscaled Gm using the identical Kt layout, six-row grouping, padded Cp and gdn_chunk_gemm accumulation. Publish before the current idle-owner return, then let all original value-head/split tasks consume those read-only matrices. Keep gates, beta, KQe/Kd scaling, WO, Dm, serial-fallback decision, state and outputs private and unchanged. Allocate through matched op workspace planning; keep local preparation when mappings are unique, workspace exceeds a cap or publication costs outweigh reuse.",
+      "est_speedup": {
+        "measured": false,
+        "affected_component_hypothesis": "Gram dot work falls by Q/K mapping multiplicity times value-split multiplicity (3x in the H=48,Q/K=16 example). Hypothesis 1.1-1.5x eligible chunk op when Gram preparation is material; an added barrier/shared traffic can regress smaller cases.",
+        "end_to_end": "Unmeasured; depends on route incidence and component share. May be zero or negative."
+      },
+      "env_flag": {
+        "name": "GGML_CPU_W100_GDN_SHARED_QK_GRAM",
+        "status": "proposed, unimplemented",
+        "default": "off"
+      },
+      "safety_invariants": [
+        "Share only unscaled Q/K dot products; per-value-head gate, beta and state must never enter the sharing key implicitly.",
+        "Require identical source mappings/strides, not merely equal head counts or suspected equal values.",
+        "All workers must agree on eligibility and participate in publication, including idle workers.",
+        "Preserve K=1/no replay/no KDA/chain-parent chunk guards, partial chunks, and nonfinite/positive-gate serial fallback.",
+        "Bound workspace with overflow checks; compare outputs and final forwarded states at 1/2/48 threads and q/k grouping combinations."
+      ],
+      "novelty": "W81-05 vectorizes gate-dependent triangular coefficients; W93-03 shares scalar recurrence coefficients outside the chunk path. W96-02 shares Mamba C*B, a different matrix and recurrence. This shares GDN unscaled K*K/Q*K across its modulo-mapped value heads and value splits; no corresponding GDN Gram sharing item found.",
+      "related_locations": [
+        "ggml/src/ggml-cpu/ops.cpp:23324",
+        "ggml/src/ggml-cpu/ops.cpp:23354",
+        "ggml/src/ggml-cpu/ops.cpp:23438",
+        "src/models/qwen35.cpp:945",
+        "src/models/qwen35moe.cpp:479",
+        "src/models/qwen4exp.cpp:1242"
+      ]
+    },
+    {
+      "id": "W100-06",
+      "title": "Prune unused upper vector slabs from Mamba chunk Gram construction",
+      "file": "ggml/src/ggml-cpu/ops.cpp",
+      "line": 20482,
+      "target_models": [
+        "Nemotron-H / Nemotron-Bolt Mamba-2 chunk64 prefill"
+      ],
+      "root_cause": "CB construction computes all four 16-column SIMD slabs of every 64-cell row, although the later M matrix masks s>t to zero and Y consumes only s<=t. The current kernel executes 64*4*128 vector FMAs per full chunk/group; only 128*sum_t ceil((t+1)/16)=128*160 are needed at 16-lane slab granularity.",
+      "exact_fix": "Specialize the existing CB row producer by nv=min(ceil((t+1)/16),ceil(q/16)), using one to four live slab accumulators while keeping the ascending NC loop and original FMA for every retained lane. Explicitly initialize omitted CB slabs to +0 so subsequent full-width loads remain defined; keep all used CB lanes bit-identical. Do not change M masking, its exp evaluation, pair-row Y schedule or final state update. This optimization works on the current thread-local CB and can later compose with W96-02 shared CB, but does not require that proposal.",
+      "est_speedup": {
+        "measured": false,
+        "affected_component_hypothesis": "Exactly 37.5% fewer CB vector FMAs on full 64-token chunks (32768 -> 20480), with greater proportional savings on short tails. Hypothesis 1.2-1.6x CB construction and 1.03-1.2x affected chunk scan; zero decode benefit. Estimates unmeasured.",
+        "end_to_end": "Unmeasured; depends on route incidence and component share. May be zero or negative."
+      },
+      "env_flag": {
+        "name": "GGML_CPU_W100_M2_TRIANGULAR_CB",
+        "status": "proposed, unimplemented",
+        "default": "off"
+      },
+      "safety_invariants": [
+        "Only columns above the causal diagonal may be omitted; retain diagonal and all lower lanes.",
+        "Keep all upper storage initialized even when mathematically unused, and preserve masked-zero M semantics for NaN/Inf inputs.",
+        "No reassociation or NC reduction-tree change in retained CB lanes.",
+        "Keep K=1,NC=128,NR=64,nt>=64,finite A<=0 and all original chunk-route guards.",
+        "Test nt=64/65/127/512, multi-group/multi-sequence calls, deep-decay serial fallback and 1/48 threads."
+      ],
+      "novelty": "W50-05/OPT-221 introduce the existing SSD algorithm; W96-02 removes duplicate CB production between workers. Neither prunes unused upper-triangular vector slabs within a single CB producer. The GDN chunk path already limits triangular Gram blocks and is explicitly not the target of this item.",
+      "related_locations": [
+        "ggml/src/ggml-cpu/ops.cpp:20460",
+        "ggml/src/ggml-cpu/ops.cpp:20546",
+        "ggml/src/ggml-cpu/ops.cpp:20557",
+        "src/models/nemotron-h.cpp:181"
+      ]
+    }
+  ],
+  "novelty_evidence": {
+    "remote_ref": "c7f8763147150a6ad386a2b7065b645e404293c9",
+    "remote_audit_json_count": 91,
+    "local_wave_json_count": 84,
+    "commit_range": "32a68f07a..83ca1bf72",
+    "commit_count": 320,
+    "manifest": {
+      "remote": [
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave11_cpu_kernel_audit.json",
+          "sha256": "09ec988f1becc54e155529eb943b17c81e69fd0b4b3608ca57683a796a5d57b3"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave12_cpu_kernel_audit.json",
+          "sha256": "f42a5338135dd14d78f5e98a3055597b28a1bb600f90af9e42c5659b455cf670"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave13_cpu_kernel_audit.json",
+          "sha256": "cedc10b646587e7c947c09f785545b6ac09a253ea71c1b334685700ecfc2e548"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave14_qwen38_ds41f_fusion_audit.json",
+          "sha256": "1aa17e8fc82bee93018133e9a460b112204c3ea4ab8a1f3541bdbd188ae6d3dd"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave15_cpu_kernel_audit.json",
+          "sha256": "ed0673e504b564646727d72c5a2d062b4a8d840126a46932f03ae65a48963508"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave16_drafter_moe_cpu_audit.json",
+          "sha256": "9b16055b2268e1bef42669b6d8e7994e0a542636421e36ad0700df86c0c0bac5"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave17_iqk_fa_gemv_audit.json",
+          "sha256": "a585790faed1b4af52c733f85e1d83564287172d7f30e9785fde757cc8d3dec9"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave18_iqk_verify_gdn_audit.json",
+          "sha256": "6852e7677a3e4af3c175d72ecd2b4ac10c6f72454311f6fd48f262430cb72d18"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave19_quant_unary_graph_audit.json",
+          "sha256": "c440cecccb17829f06eeb18ced2e038886d4f9e6b96219dce298c6f2e50f472b"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave20_prefill_moe_batch_audit.json",
+          "sha256": "e094e3435a1b0cfd825a9f198482dd2f09b1c5592f045b5cbc9915441c32ed71"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave21_spec_runtime_overhead_audit.json",
+          "sha256": "8ba7c381ca6c79decb55aa06f7bbd68d397a5cee55e5b79484cf1d186640a5c1"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave22_dspark_lmhead_ops_audit.json",
+          "sha256": "cc35884f9290e1d23b767c46998be1dbe6781210ceeeab6299ebaadf2566668e"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave23_float_gemm_binary_audit.json",
+          "sha256": "f4a29b341b8b0c06d030a3224c9694cfc35c8d3131d9715c6e8b0d2f9a59b0cb"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave24_model_zoo_zmm_gap_audit.json",
+          "sha256": "5c3d7b141145809a891f89f813103d6db7f38c7fcf28dfd8cece46992f4b2ba3"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave25_nvfp4_iq2_sched_audit.json",
+          "sha256": "cf70509288d904ed93d51b368e21a0744df43cd5ad5273d5977216dbc0c7cf54"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave27_fa_audit.json",
+          "sha256": "4ab61121aee16a0e5d053c5f710c75441bb5a0b1ae21d5d0262fbcf04e251073"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave27_gdn_ops_audit.json",
+          "sha256": "5edb9ae6ccecf62b5d73d81469341fce7bfba47d74d14a818881f1a46a0475b1"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave27_host_audit.json",
+          "sha256": "93957a4efc4508685b4a236e0ecf0b244eba8db32318bc1229a3da0a7c8718fb"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave27_q80_audit.json",
+          "sha256": "ef069a5d35fa7afa5e4d8d377d8de30fa53a478c0f8ef011ab189ce2a17a4238"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave27_r16u_sampler_audit.json",
+          "sha256": "7ea1bea2cb2ca88e493778ca99f5d71c67c68a6ed33a4db37dd7e1b2755b281f"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave27b_sol_audit.json",
+          "sha256": "2787ba506064f6a82f2ad73edac6e0649278cb0665384a3c973e4b0dc9091fab"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave29_iqk_quantize_audit.json",
+          "sha256": "52ae2859212f29059ece496df22ecb50946d5c7c3a8e430579146782f459f630"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave30_graph_fusion_audit.json",
+          "sha256": "6223a87160a6b55a5b7b3ad550b389c8e200dc4b6b332864ac21419ae3f6ff46"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave31_dispatch_solo_audit.json",
+          "sha256": "f4a88c34c8c2fafec1749fe0f5272392cecb52ccc26d5f8137b3d3ffc2076e76"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave31_quants_ops_audit.json",
+          "sha256": "63c31c378dd1e8dea6f1628a99ecd33e587133728df481870ab14d116272796a"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave31c_mmid_prep_audit.json",
+          "sha256": "6a94ce5b31c8617567a48d541ec5fde66a9a43bd4cf19400a15a75613648cb03"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave32_kqmask_glu_sparse_audit.json",
+          "sha256": "335342edce78f0344aaf62f94882533a177a914d94192be8ca1ad1d6972a7ccf"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave33_kvwrite_rope_audit.json",
+          "sha256": "878faeeccc13730374ee1b8574cc200576a52d4178adc2a2c36f970e634ded65"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave34_cpy_cast_audit.json",
+          "sha256": "91e13a7fe91dbeb21cee4b64078ec1d886405edd4815dae4ed67e885788b8ff0"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave35_unary_binary_audit.json",
+          "sha256": "33f1f92b7b5bc1f5db60a89f9d08e21ca11bb18a76d57a45245c9f30a37a22c9"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave36_fa_softcap_audit.json",
+          "sha256": "3b281ee2fdeca3ffe34dcc22fd87d9e4ef1e2822a7341c3ce61dcb87f2c4dd35"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave37_vision_ops_audit.json",
+          "sha256": "c99756155b7e9e239de8de9ac4b64e63890ae2c9b477cf7d7c76c92c7cbb4822"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave38_next_frontier_audit.json",
+          "sha256": "f153b5d7e72c8a80f1a1625dc4be31206c4992b2681bfc7de24d6d10f79880d2"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave39_flagship_frontier_audit.json",
+          "sha256": "4a85278b472dc6beb8013a7fe715a296e41710bc2b4e49c56d5d3630b4405051"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave40_runtime_overhead_audit.json",
+          "sha256": "70a40186ad5320e48ee1c8a78a448c0ce55e31f2e398b86b8a78ab95440632d9"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave41_frontier_audit.json",
+          "sha256": "ea0031b5bf76c6e95122dfedfdeee801ef344f33771b282aa4b7947e179781fe"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave42_fusion_forwarding_audit.json",
+          "sha256": "30b9762ade0cc488d9ae3547f14ee991d4cbd78d86e4ca857dd9e7ab3e7b7e9c"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave43_spec_host_audit.json",
+          "sha256": "484bd2940b0a2f4dc4849002ca1323ca48fe66b2227140bc89adb0eb34a37331"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave44_zen5_iqk_gemm_audit.json",
+          "sha256": "775c91acf69b9da246292bf093054099c62b819c0cc84be671ff7913ec72a525"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave45_longctx_multimodal_audit.json",
+          "sha256": "897e2f957d0be79629f4a882e2c3e537f67377a088a2157202f0227f9616dbe3"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave46_graph_sched_prefill_audit.json",
+          "sha256": "8aae2c717f87c74e1d545af01fb1bebe8360fc7c920f64d3b393622c680aa001"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave47_quant_repack_audit.json",
+          "sha256": "5fcb70b35851ba0bf25107e354439e03fc23084e68455e36f698b068c8675ce7"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave48_model_graph_fusion_audit.json",
+          "sha256": "38f85d96f42f180a1313a8f13f1342232b09bce8dac8a8d6596b57f1e98f1d42"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave49_spec_server_audit.json",
+          "sha256": "e4c9abe39d1105f4f2523bba1c4a3a7f01059d3ff70f8a895c1ced70d1eb3a07"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave50_prefill_bottlenecks_audit.json",
+          "sha256": "6f2903a4f8823e9226290e98aac22badc04ed4481a330c4e180e76372a6608b6"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave51_iqk_moe_upgate_audit.json",
+          "sha256": "9599801831061c4ebe486c57decfccc37585f2ff7885dee28f19eeae367cfcc6"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave52_final_frontier_audit.json",
+          "sha256": "79d2cc173d56d5f4669ceb5f736f51d2baa8c507427419dd3d4290462ea26fa5"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave53_kvwrite_norm_server_audit.json",
+          "sha256": "2300443606b622318f62869972fe8f10aaa592f37cd8a312ebb9c1d785b6f8da"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave54_iqk_fa_mla_audit.json",
+          "sha256": "038e8284f88a9c4bfc597f642882212dcd4a9d6a07d5e5085a65f6f36a3740af"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave55_iqk_prefill_gemm_fa_audit.json",
+          "sha256": "2dae99e901582dbef74f8d429944b66565463f5217dc60538f8c30d2935e8f94"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave56_runtime_sched_kv_audit.json",
+          "sha256": "8ce81d5e94ca8ea007a14f65063f6e69f6de80fd1dd8f2fe125aa1ff1607d42d"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave57_quant_moe_repack_audit.json",
+          "sha256": "7a474a724c5aa47f56bea5240124914d3984cf0fd8fb2ebe8e75b592d66306d3"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave58_vec_grammar_spec_audit.json",
+          "sha256": "e9b5bd993f7ae734deed0832854ff3e132568663bbfd834b9ced50ff0c916f67"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave59_router_lmhead_sgemm_audit.json",
+          "sha256": "1915145fd14b7b8db902ab5678ccf624ec1b0b181f9261819c37d1dc5028bd73"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave60_server_recurrent_spec_audit.json",
+          "sha256": "0d298d5e8f121c3bdb2afee1115feacab56e93aa2e2f99793db0b22f593a8791"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave61_q8kv_iswa_iqk_audit.json",
+          "sha256": "dd1ab8b6d528c2b7abfcf0f9500f7baf22a656f05ca9e578f2507f50c7e7fd09"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave62_models_iquants_audit.json",
+          "sha256": "66db09db6f79c90ad7e9361f840517ffe1ba7647b6cb3056ee4af69665503c04"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave63_repack_quants_fusion_audit.json",
+          "sha256": "f5370dedbe1e6b9d8e6a34a47741bd00213110d8daf8e452b6c4c36b4fefd073"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave64_spec_vocab_samplers_ops_audit.json",
+          "sha256": "c52a009324e194b791e180b2b97ffeceaea9b75c4dedf2e905369a8d23bdc035"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave65_sgemm_server_jinja_audit.json",
+          "sha256": "26513dc4d255ae1bced408ccc3adc1f119fa3ce15a5797563143bf7fd1306fd6"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave66_noniqk_fa_vec_sched_audit.json",
+          "sha256": "ede3cb34ba4ffa1b0de51f0bd698c3946f0a03e9d87b61240b2995ab60f3ee5a"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave67_iqk_quant_sched_audit.json",
+          "sha256": "8737079e8692ac92c7955563b03d659a8ca5fefe32eccbfb51a95c55fae6d851"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave68_mtmd_vision_audio_audit.json",
+          "sha256": "4ea31028f6566ce4a272483fced2706e5e760a4ba2f0e231036bd6d6f8b76a66"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave69_quants_jinja_chat_audit.json",
+          "sha256": "29fd325368f78c7e4bd4eabcba316fd95b6f8fb84661b15254853ce74a54e874"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave70_r4_ktquants_zmm_audit.json",
+          "sha256": "86e6f16dc48403932d81cf078e0720cd5aec4840a0b5d31bb341dd1ab0d624ce"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave71_iqk_1bit_2bit_models_audit.json",
+          "sha256": "956d8e4ebd843b50039deca65665bf99dcd8326624924ee13e9caf2d967873da"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave72_ops_hybrid_mem_spectree_audit.json",
+          "sha256": "5b811ef9cb30c00c7a78a0011a162a8010acad635b7232c63ca127a1cd6d5bff"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave73_x86_quants_repack_audit.json",
+          "sha256": "5dafd91fb67d63c2d0b61dd936a6dac912769cdee203453ae1d7a53026faa5cc"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave74_flagship_model_builders_audit.json",
+          "sha256": "2ee6b20f8e4e8fb033193510f08823a191613195c55870698e17d4fe26f9ed62"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave75_48t_mxfp4_nvfp4_scaling_audit.json",
+          "sha256": "aa05b416615691fa5ec4c22c989ddf755b8322d889c3e0fe4c91c00e8c1fa9c0"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave76_ops_fusions_simd_audit.json",
+          "sha256": "51a66292202dfbd10c6ef85c2679c44702a8956dabbe1c95692e25db3603c778"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave77_host_vocab_sampling_server_audit.json",
+          "sha256": "9d033f445df912c726231bf6a90267f97d1e869051713e763c04cabf557fe466"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave78_iqk_quant_load_numa_audit.json",
+          "sha256": "ad4aa34ab129ed3615b8961f540fe7106d91278eec5a8e468d7dad6934d7389c"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave79_live_flagship_iqk_prefill_audit.json",
+          "sha256": "6e7f9b3579a62f239efdc831ded34db6016c5dc47bdf5afb7bdba4b1f650282c"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave80_live_spec_decode_server_audit.json",
+          "sha256": "e85df83c95335596228afacb219b4f3e5d8bd2205601e0b96da0898dc1d8a6ed"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave81_flagship_deep_kernels_audit.json",
+          "sha256": "044d679dfe42b53f13e12166b3a15f72111a8e77786c6de10b1136bb5e0eac68"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave82_server_alloc_np4_audit.json",
+          "sha256": "06f0cdf75cc747b97db2566c685d0effe1aad51a019975c32412227a14453074"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave83_kv_fa_rope_simd_audit.json",
+          "sha256": "70269821a2aae2122732d2fd30eda104c47fa5e00be8f39dc619ce94f3e96d9e"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave84_llama_runtime_graph_audit.json",
+          "sha256": "7593f356687614917cdb13f94cadef6ea8abf587745109b10f0f698deebfab5f"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave85_iqk_fa_ds41f_assert_audit.json",
+          "sha256": "d8034d97279cfe1ceb980e90039a6a4e072bfd3ed01af61f7c995aad7bb54bb4"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave86_x86_numa_threadpool_audit.json",
+          "sha256": "9005520da7216266b3618758b4ad065faa07b2e8e23f9c9d38170020cc8bcb25"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave87_moe_sgemm_fp16_bf16_audit.json",
+          "sha256": "e2acb6aa4a1942707d402978b0667b6aef46c25406832a5c6adf48a5adabf4e1"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave88_grammar_vocab_sampling_ops_audit.json",
+          "sha256": "d56714347c7ecd1633ac429667501c7cf6683e4b9315b70a2f1a08edcea50d9b"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave89_flagship_quant_vec_audit.json",
+          "sha256": "aab0c507252a4b323138d23041f4aa515404af7f75cbec4e32a9804cf96822b7"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave90_mtmd_ggml_graph_spec_audit.json",
+          "sha256": "eca80209f60f3fce957fc1751dd377a02d964bf67c8b20c12ad0f53302165714"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave91_zen5_iqk_repack_deep_audit.json",
+          "sha256": "392da53cc8757bc5079118a18f24df0c12052630e43b9a968429cb3ba2ade20a"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave92_server_spec_common_audit.json",
+          "sha256": "886f1d33864ff9c29dd1f566671a43f5d6b5a6aa37e0f80b690df738e341cd13"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave93_flagship_deep_frontier_audit.json",
+          "sha256": "d7b0dd505ad00bcfef030fba5eb709d0b1fcc5fba8eef8e50f9fac29c5b0cd92"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave94_zen5_vec_quants_ops_audit.json",
+          "sha256": "9834f2d8aecf68fb8c0385ad54e0ebe9c17bf518ddd4757a0a85a2fca34b86ca"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave95_dispatch_threading_kv_audit.json",
+          "sha256": "798398d7df367c4eb183217d0bd338e2ee4cdd4860366efb49fe3a6fa0ef90ac"
+        },
+        {
+          "source": "origin/main:data/ds41-verify-20261204/wave96_post_s230_ops_frontier_audit.json",
+          "sha256": "701767c7c0ea943254d1e7b2de05112e106cf45c9eb8dc7f54a94391ede56ad9"
+        }
+      ],
+      "local": [
+        {
+          "source": "/tmp/wave27_fa_audit.json",
+          "sha256": "4ab61121aee16a0e5d053c5f710c75441bb5a0b1ae21d5d0262fbcf04e251073"
+        },
+        {
+          "source": "/tmp/wave27_gdn_ops_audit.json",
+          "sha256": "5edb9ae6ccecf62b5d73d81469341fce7bfba47d74d14a818881f1a46a0475b1"
+        },
+        {
+          "source": "/tmp/wave27_host_audit.json",
+          "sha256": "93957a4efc4508685b4a236e0ecf0b244eba8db32318bc1229a3da0a7c8718fb"
+        },
+        {
+          "source": "/tmp/wave27_q80_audit.json",
+          "sha256": "ef069a5d35fa7afa5e4d8d377d8de30fa53a478c0f8ef011ab189ce2a17a4238"
+        },
+        {
+          "source": "/tmp/wave27_r16u_sampler_audit.json",
+          "sha256": "7ea1bea2cb2ca88e493778ca99f5d71c67c68a6ed33a4db37dd7e1b2755b281f"
+        },
+        {
+          "source": "/tmp/wave27b_sol_audit.json",
+          "sha256": "2787ba506064f6a82f2ad73edac6e0649278cb0665384a3c973e4b0dc9091fab"
+        },
+        {
+          "source": "/tmp/wave29_iqk_quantize_audit.json",
+          "sha256": "52ae2859212f29059ece496df22ecb50946d5c7c3a8e430579146782f459f630"
+        },
+        {
+          "source": "/tmp/wave30_graph_fusion_audit.json",
+          "sha256": "6223a87160a6b55a5b7b3ad550b389c8e200dc4b6b332864ac21419ae3f6ff46"
+        },
+        {
+          "source": "/tmp/wave31_dispatch_solo_audit.json",
+          "sha256": "f4a88c34c8c2fafec1749fe0f5272392cecb52ccc26d5f8137b3d3ffc2076e76"
+        },
+        {
+          "source": "/tmp/wave31_quants_ops_audit.json",
+          "sha256": "63c31c378dd1e8dea6f1628a99ecd33e587133728df481870ab14d116272796a"
+        },
+        {
+          "source": "/tmp/wave31c_mmid_prep_audit.json",
+          "sha256": "6a94ce5b31c8617567a48d541ec5fde66a9a43bd4cf19400a15a75613648cb03"
+        },
+        {
+          "source": "/tmp/wave32_kqmask_glu_sparse_audit.json",
+          "sha256": "335342edce78f0344aaf62f94882533a177a914d94192be8ca1ad1d6972a7ccf"
+        },
+        {
+          "source": "/tmp/wave33_kvwrite_rope_audit.json",
+          "sha256": "878faeeccc13730374ee1b8574cc200576a52d4178adc2a2c36f970e634ded65"
+        },
+        {
+          "source": "/tmp/wave34_cpy_cast_audit.json",
+          "sha256": "91e13a7fe91dbeb21cee4b64078ec1d886405edd4815dae4ed67e885788b8ff0"
+        },
+        {
+          "source": "/tmp/wave35_unary_binary_audit.json",
+          "sha256": "33f1f92b7b5bc1f5db60a89f9d08e21ca11bb18a76d57a45245c9f30a37a22c9"
+        },
+        {
+          "source": "/tmp/wave36_fa_softcap_audit.json",
+          "sha256": "3b281ee2fdeca3ffe34dcc22fd87d9e4ef1e2822a7341c3ce61dcb87f2c4dd35"
+        },
+        {
+          "source": "/tmp/wave37_vision_ops_audit.json",
+          "sha256": "c99756155b7e9e239de8de9ac4b64e63890ae2c9b477cf7d7c76c92c7cbb4822"
+        },
+        {
+          "source": "/tmp/wave38_next_frontier_audit.json",
+          "sha256": "f153b5d7e72c8a80f1a1625dc4be31206c4992b2681bfc7de24d6d10f79880d2"
+        },
+        {
+          "source": "/tmp/wave39_flagship_frontier_audit.json",
+          "sha256": "4a85278b472dc6beb8013a7fe715a296e41710bc2b4e49c56d5d3630b4405051"
+        },
+        {
+          "source": "/tmp/wave40_runtime_overhead_audit.json",
+          "sha256": "70a40186ad5320e48ee1c8a78a448c0ce55e31f2e398b86b8a78ab95440632d9"
+        },
+        {
+          "source": "/tmp/wave41_frontier_audit.json",
+          "sha256": "ea0031b5bf76c6e95122dfedfdeee801ef344f33771b282aa4b7947e179781fe"
+        },
+        {
+          "source": "/tmp/wave42_fusion_forwarding_audit.json",
+          "sha256": "30b9762ade0cc488d9ae3547f14ee991d4cbd78d86e4ca857dd9e7ab3e7b7e9c"
+        },
+        {
+          "source": "/tmp/wave43_spec_host_audit.json",
+          "sha256": "484bd2940b0a2f4dc4849002ca1323ca48fe66b2227140bc89adb0eb34a37331"
+        },
+        {
+          "source": "/tmp/wave44_opt_catalog.json",
+          "sha256": "478ad90169d70d9b0f4acc612e33ba3919354567562243e7adb1618dd57249d1"
+        },
+        {
+          "source": "/tmp/wave44_source_manifest.json",
+          "sha256": "8add0f2b3539954fdee395f2547b387576bfcb9e14fc5cf683bf47948b77c645"
+        },
+        {
+          "source": "/tmp/wave44_static_checks.json",
+          "sha256": "034e8e490e0953ebd977b236d0f527d9732c7942e44d805c3cba9924d73876ed"
+        },
+        {
+          "source": "/tmp/wave44_zen5_iqk_gemm_audit.json",
+          "sha256": "775c91acf69b9da246292bf093054099c62b819c0cc84be671ff7913ec72a525"
+        },
+        {
+          "source": "/tmp/wave45_longctx_multimodal_audit.json",
+          "sha256": "897e2f957d0be79629f4a882e2c3e537f67377a088a2157202f0227f9616dbe3"
+        },
+        {
+          "source": "/tmp/wave46_graph_sched_prefill_audit.json",
+          "sha256": "8aae2c717f87c74e1d545af01fb1bebe8360fc7c920f64d3b393622c680aa001"
+        },
+        {
+          "source": "/tmp/wave47_quant_repack_audit.json",
+          "sha256": "5fcb70b35851ba0bf25107e354439e03fc23084e68455e36f698b068c8675ce7"
+        },
+        {
+          "source": "/tmp/wave48_model_graph_fusion_audit.json",
+          "sha256": "38f85d96f42f180a1313a8f13f1342232b09bce8dac8a8d6596b57f1e98f1d42"
+        },
+        {
+          "source": "/tmp/wave49_spec_server_audit.json",
+          "sha256": "e4c9abe39d1105f4f2523bba1c4a3a7f01059d3ff70f8a895c1ced70d1eb3a07"
+        },
+        {
+          "source": "/tmp/wave50_prefill_bottlenecks_audit.json",
+          "sha256": "6f2903a4f8823e9226290e98aac22badc04ed4481a330c4e180e76372a6608b6"
+        },
+        {
+          "source": "/tmp/wave51_iqk_moe_upgate_audit.json",
+          "sha256": "9599801831061c4ebe486c57decfccc37585f2ff7885dee28f19eeae367cfcc6"
+        },
+        {
+          "source": "/tmp/wave52_final_frontier_audit.json",
+          "sha256": "79d2cc173d56d5f4669ceb5f736f51d2baa8c507427419dd3d4290462ea26fa5"
+        },
+        {
+          "source": "/tmp/wave53_kvwrite_norm_server_audit.json",
+          "sha256": "2300443606b622318f62869972fe8f10aaa592f37cd8a312ebb9c1d785b6f8da"
+        },
+        {
+          "source": "/tmp/wave54_iqk_fa_mla_audit.json",
+          "sha256": "038e8284f88a9c4bfc597f642882212dcd4a9d6a07d5e5085a65f6f36a3740af"
+        },
+        {
+          "source": "/tmp/wave55_iqk_prefill_gemm_fa_audit.json",
+          "sha256": "2dae99e901582dbef74f8d429944b66565463f5217dc60538f8c30d2935e8f94"
+        },
+        {
+          "source": "/tmp/wave56_runtime_sched_kv_audit.json",
+          "sha256": "8ce81d5e94ca8ea007a14f65063f6e69f6de80fd1dd8f2fe125aa1ff1607d42d"
+        },
+        {
+          "source": "/tmp/wave57_quant_moe_repack_audit.json",
+          "sha256": "7a474a724c5aa47f56bea5240124914d3984cf0fd8fb2ebe8e75b592d66306d3"
+        },
+        {
+          "source": "/tmp/wave58_vec_grammar_spec_audit.json",
+          "sha256": "e9b5bd993f7ae734deed0832854ff3e132568663bbfd834b9ced50ff0c916f67"
+        },
+        {
+          "source": "/tmp/wave59_router_lmhead_sgemm_audit.json",
+          "sha256": "1915145fd14b7b8db902ab5678ccf624ec1b0b181f9261819c37d1dc5028bd73"
+        },
+        {
+          "source": "/tmp/wave60_server_recurrent_spec_audit.json",
+          "sha256": "0d298d5e8f121c3bdb2afee1115feacab56e93aa2e2f99793db0b22f593a8791"
+        },
+        {
+          "source": "/tmp/wave61_q8kv_iswa_iqk_audit.json",
+          "sha256": "dd1ab8b6d528c2b7abfcf0f9500f7baf22a656f05ca9e578f2507f50c7e7fd09"
+        },
+        {
+          "source": "/tmp/wave62_models_iquants_audit.json",
+          "sha256": "66db09db6f79c90ad7e9361f840517ffe1ba7647b6cb3056ee4af69665503c04"
+        },
+        {
+          "source": "/tmp/wave63_repack_quants_fusion_audit.json",
+          "sha256": "f5370dedbe1e6b9d8e6a34a47741bd00213110d8daf8e452b6c4c36b4fefd073"
+        },
+        {
+          "source": "/tmp/wave64_spec_vocab_samplers_ops_audit.json",
+          "sha256": "c52a009324e194b791e180b2b97ffeceaea9b75c4dedf2e905369a8d23bdc035"
+        },
+        {
+          "source": "/tmp/wave65_sgemm_server_jinja_audit.json",
+          "sha256": "26513dc4d255ae1bced408ccc3adc1f119fa3ce15a5797563143bf7fd1306fd6"
+        },
+        {
+          "source": "/tmp/wave66_noniqk_fa_vec_sched_audit.json",
+          "sha256": "ede3cb34ba4ffa1b0de51f0bd698c3946f0a03e9d87b61240b2995ab60f3ee5a"
+        },
+        {
+          "source": "/tmp/wave67_iqk_quant_sched_audit.json",
+          "sha256": "8737079e8692ac92c7955563b03d659a8ca5fefe32eccbfb51a95c55fae6d851"
+        },
+        {
+          "source": "/tmp/wave68_mtmd_vision_audio_audit.json",
+          "sha256": "4ea31028f6566ce4a272483fced2706e5e760a4ba2f0e231036bd6d6f8b76a66"
+        },
+        {
+          "source": "/tmp/wave69_quants_jinja_chat_audit.json",
+          "sha256": "29fd325368f78c7e4bd4eabcba316fd95b6f8fb84661b15254853ce74a54e874"
+        },
+        {
+          "source": "/tmp/wave70_r4_ktquants_zmm_audit.json",
+          "sha256": "86e6f16dc48403932d81cf078e0720cd5aec4840a0b5d31bb341dd1ab0d624ce"
+        },
+        {
+          "source": "/tmp/wave71_iqk_1bit_2bit_models_audit.json",
+          "sha256": "956d8e4ebd843b50039deca65665bf99dcd8326624924ee13e9caf2d967873da"
+        },
+        {
+          "source": "/tmp/wave72_ops_hybrid_mem_spectree_audit.json",
+          "sha256": "5b811ef9cb30c00c7a78a0011a162a8010acad635b7232c63ca127a1cd6d5bff"
+        },
+        {
+          "source": "/tmp/wave73_x86_quants_repack_audit.json",
+          "sha256": "5dafd91fb67d63c2d0b61dd936a6dac912769cdee203453ae1d7a53026faa5cc"
+        },
+        {
+          "source": "/tmp/wave74_flagship_model_builders_audit.json",
+          "sha256": "2ee6b20f8e4e8fb033193510f08823a191613195c55870698e17d4fe26f9ed62"
+        },
+        {
+          "source": "/tmp/wave75_48t_mxfp4_nvfp4_scaling_audit.json",
+          "sha256": "aa05b416615691fa5ec4c22c989ddf755b8322d889c3e0fe4c91c00e8c1fa9c0"
+        },
+        {
+          "source": "/tmp/wave76_ops_fusions_simd_audit.json",
+          "sha256": "51a66292202dfbd10c6ef85c2679c44702a8956dabbe1c95692e25db3603c778"
+        },
+        {
+          "source": "/tmp/wave77_host_vocab_sampling_server_audit.json",
+          "sha256": "9d033f445df912c726231bf6a90267f97d1e869051713e763c04cabf557fe466"
+        },
+        {
+          "source": "/tmp/wave78_iqk_quant_load_numa_audit.json",
+          "sha256": "ad4aa34ab129ed3615b8961f540fe7106d91278eec5a8e468d7dad6934d7389c"
+        },
+        {
+          "source": "/tmp/wave79_live_flagship_iqk_prefill_audit.json",
+          "sha256": "6e7f9b3579a62f239efdc831ded34db6016c5dc47bdf5afb7bdba4b1f650282c"
+        },
+        {
+          "source": "/tmp/wave80_live_spec_decode_server_audit.json",
+          "sha256": "e85df83c95335596228afacb219b4f3e5d8bd2205601e0b96da0898dc1d8a6ed"
+        },
+        {
+          "source": "/tmp/wave81_flagship_deep_kernels_audit.json",
+          "sha256": "044d679dfe42b53f13e12166b3a15f72111a8e77786c6de10b1136bb5e0eac68"
+        },
+        {
+          "source": "/tmp/wave82_server_alloc_np4_audit.json",
+          "sha256": "06f0cdf75cc747b97db2566c685d0effe1aad51a019975c32412227a14453074"
+        },
+        {
+          "source": "/tmp/wave83_kv_fa_rope_simd_audit.json",
+          "sha256": "70269821a2aae2122732d2fd30eda104c47fa5e00be8f39dc619ce94f3e96d9e"
+        },
+        {
+          "source": "/tmp/wave84_llama_runtime_graph_audit.json",
+          "sha256": "7593f356687614917cdb13f94cadef6ea8abf587745109b10f0f698deebfab5f"
+        },
+        {
+          "source": "/tmp/wave85_iqk_fa_ds41f_assert_audit.json",
+          "sha256": "d8034d97279cfe1ceb980e90039a6a4e072bfd3ed01af61f7c995aad7bb54bb4"
+        },
+        {
+          "source": "/tmp/wave86_x86_numa_threadpool_audit.json",
+          "sha256": "9005520da7216266b3618758b4ad065faa07b2e8e23f9c9d38170020cc8bcb25"
+        },
+        {
+          "source": "/tmp/wave87_moe_sgemm_fp16_bf16_audit.json",
+          "sha256": "e2acb6aa4a1942707d402978b0667b6aef46c25406832a5c6adf48a5adabf4e1"
+        },
+        {
+          "source": "/tmp/wave88_grammar_vocab_sampling_ops_audit.json",
+          "sha256": "d56714347c7ecd1633ac429667501c7cf6683e4b9315b70a2f1a08edcea50d9b"
+        },
+        {
+          "source": "/tmp/wave88_test_results.json",
+          "sha256": "1a3536ee2f7e2ba6caa9cf5044347d748478eae08f47d02daf74050610d5378a"
+        },
+        {
+          "source": "/tmp/wave89_flagship_quant_vec_audit.json",
+          "sha256": "aab0c507252a4b323138d23041f4aa515404af7f75cbec4e32a9804cf96822b7"
+        },
+        {
+          "source": "/tmp/wave90_mtmd_ggml_graph_spec_audit.json",
+          "sha256": "eca80209f60f3fce957fc1751dd377a02d964bf67c8b20c12ad0f53302165714"
+        },
+        {
+          "source": "/tmp/wave91_zen5_iqk_repack_deep_audit.json",
+          "sha256": "392da53cc8757bc5079118a18f24df0c12052630e43b9a968429cb3ba2ade20a"
+        },
+        {
+          "source": "/tmp/wave92_prior_manifest.json",
+          "sha256": "1f7eaaf7f584852ff0eedf7e856feb11cd555887cc31242779bf795f4159f66a"
+        },
+        {
+          "source": "/tmp/wave92_server_spec_common_audit.json",
+          "sha256": "886f1d33864ff9c29dd1f566671a43f5d6b5a6aa37e0f80b690df738e341cd13"
+        },
+        {
+          "source": "/tmp/wave93_flagship_deep_frontier_audit.json",
+          "sha256": "d7b0dd505ad00bcfef030fba5eb709d0b1fcc5fba8eef8e50f9fac29c5b0cd92"
+        },
+        {
+          "source": "/tmp/wave94_zen5_vec_quants_ops_audit.json",
+          "sha256": "9834f2d8aecf68fb8c0385ad54e0ebe9c17bf518ddd4757a0a85a2fca34b86ca"
+        },
+        {
+          "source": "/tmp/wave95_dispatch_threading_kv_audit.json",
+          "sha256": "798398d7df367c4eb183217d0bd338e2ee4cdd4860366efb49fe3a6fa0ef90ac"
+        },
+        {
+          "source": "/tmp/wave96_post_s230_ops_frontier_audit.json",
+          "sha256": "701767c7c0ea943254d1e7b2de05112e106cf45c9eb8dc7f54a94391ede56ad9"
+        },
+        {
+          "source": "/tmp/wave97_ds41f_spec_5flagship_audit.json",
+          "sha256": "e646c77c9ac828580bd9de46433b5ba5d745e90a8e3a48b48c3b82a832811d0e"
+        },
+        {
+          "source": "/tmp/wave98_spec_kv_runtime_audit.json",
+          "sha256": "e24477d3bd751367bbf64d74a70be40a85f7bbde8ea6ef3a2c1462fb33de3444"
+        },
+        {
+          "source": "/tmp/wave99_cpu_threadpool_quant_audit.json",
+          "sha256": "a833e2b961e10ce84808913a17ea9f2db3c7507b3a2c899838040360c134d543"
+        }
+      ]
+    }
+  },
+  "scope": [
+    {
+      "file": "src/models/deepseek41.cpp",
+      "sha256": "5656813a3b4188edfd2bae3ca59819165b1ce9df563d993f2a37ad945a435e85"
+    },
+    {
+      "file": "src/models/qwen4exp.cpp",
+      "sha256": "b1556eb2c0449553db993a772b33352500f390a0eb7f9eabfb760d115f8209d1"
+    },
+    {
+      "file": "src/models/qwen35moe.cpp",
+      "sha256": "d84acc3338a22a5fcf540337d2b180c3d6c455b143e06d5fd374e4275a1c56c2"
+    },
+    {
+      "file": "src/models/qwen35.cpp",
+      "sha256": "9c4d7e7f96499e829a405e88c4aa544815d1a6b9fa04f72a279d60fc1ad7b269"
+    },
+    {
+      "file": "src/models/nemotron-h.cpp",
+      "sha256": "4f61184c2517c60887c7f17b508470b9b43b1be984c3b2df3b1bd825b84cb641"
+    },
+    {
+      "file": "src/models/inkling2.cpp",
+      "sha256": "f23b15528dbd668cb640b10b81eb27503b68653d7a936f9acda0f04835e91d01"
+    },
+    {
+      "file": "src/models/dflash.cpp",
+      "sha256": "e0a5687f047dd02d5b576eaa758ba9305f846d5f655781fdf4e44f71b75a6e72"
+    },
+    {
+      "file": "ggml/src/ggml-cpu/ops.cpp",
+      "sha256": "bfb070bf44304cc275efd72a38117001a01ee78202222d7a13d50f6481304c8b"
+    },
+    {
+      "file": "ggml/src/ggml-cpu/vec.cpp",
+      "sha256": "e18f802e589d4fdd67ed574b092e1550f768c61c46917548222e176a338fc09d"
+    }
+  ],
+  "vec_disposition": "Inspected vec.cpp. Existing float multirow proposal OPT-60, BF16 residual products W86-04, softmax packing OPT-306 and activation-chain pipelining W94-01 exclude the apparent remaining vector leads. No seventh or recycled vec finding added.",
+  "validation": {
+    "type": "Static source/novelty audit, no code implementation or performance run",
+    "tracked_repository_files_modified": false,
+    "commits_or_pushes": false,
+    "required_next_evidence": "Implement one gated candidate at a time; differential outputs and state plus Zen-5 48-thread component and full-model timings before claiming gains."
+  }
+}
