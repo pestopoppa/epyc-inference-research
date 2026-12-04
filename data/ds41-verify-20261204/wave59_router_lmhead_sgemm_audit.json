@@ -1,0 +1,50 @@
+[
+  {
+    "id": "W59-01-SOFTMAX-HEAD-SHARD",
+    "file_line": "ggml/src/ggml-cpu/ops.cpp:9421; ggml/src/ggml-cpu/ggml-cpu.c:5106",
+    "root_cause": "SOFT_MAX task count uses all rows, but kernel distributes only i01 and loops i02/i03 serially. For ne01=1 and multiple heads, only worker 0 processes every head. Proposed default-off GGML_CPU_W59_SOFTMAX_FLAT_ROWS flattens (i01,i02,i03), retaining per-row arithmetic, mask broadcasts and sink index. Existing fused AVX-512 softmax optimizes arithmetic, not this partition.",
+    "models": "Conditional: all five models when an unfused/non-flash multi-head SOFT_MAX reaches this kernel; MoE one-row routers and already fused CSA2 do not benefit.",
+    "est_gain": "Unmeasured: 2-12x affected multi-head node with enough long rows; 0-3% end-to-end, potentially zero with flash attention.",
+    "risk": "Low-medium: preserve strides, mask broadcast, ALiBi and sink indexing; no extra reduction. Need trace evidence that this path is frequent. Static audit at HEAD cd343405f; no 48T benchmark under requested CPU-26 pin. Absent specific implementation in inspected paths; historical novelty and high ROI are not certified. Checked available prior audit files and wave44 catalog; no repository files changed."
+  },
+  {
+    "id": "W59-02-TINYBLAS-STATIC-JOBS",
+    "file_line": "ggml/src/ggml-cpu/llamafile/sgemm.cpp:612",
+    "root_cause": "Floating tinyBLAS gemm initializes a shared job counter, barriers before work, atomically claims every subsequent job, then barriers again. Job geometry is deterministic. Proposed default-off GGML_CPU_W59_TB_STATIC_JOBS uses job=ith; job+=nth and eliminates counter-publication barrier, retaining final barrier and identical tiles. Covers F16/BF16 routers and BF16 lm_head/prefill after conversion; F32 m=2..32 often intercepted by ops.cpp:24250. This is a scheduling change, not the previously catalogued tile/packing tuning.",
+    "models": "Conditional: all five models with floating weights and active llamafile dispatch; quantized Q6_K/Q8_0 heads do not use this floating template.",
+    "est_gain": "Unmeasured: 0-15% affected small floating GEMM node; 0-1% end-to-end. Large lm_head gains likely smaller; weights dominate, and logits output is only about 0.49-6 MiB for requested shapes.",
+    "risk": "Medium: static scheduling can lose NUMA/load balance. Keep tile math/order and final synchronization; measure atomic savings separately from balance. Static audit at HEAD cd343405f; no 48T benchmark under requested CPU-26 pin. Absent specific implementation in inspected paths; historical novelty and high ROI are not certified. Checked available prior audit files and wave44 catalog; no repository files changed."
+  },
+  {
+    "id": "W59-03-ROUTER-SHADOW-LINE-OWNERSHIP",
+    "file_line": "ggml/src/ggml-cpu/ggml-cpu.c:1884; ggml/src/ggml-cpu/ops.cpp:24278",
+    "root_cause": "Router BF16 shadow partitions output rows by ceil(N/48); F32 multi-column AVX-512 uses floor(N*ith/48). For N=128/256/512 each worker writes roughly 2-11 floats per column, sharing 64-byte output lines. Existing D6 aligned byte-cap plan is later in generic dispatch and only batch-1, so does not govern either intercepted path. Proposed default-off GGML_CPU_W59_ROUTER_LINE_OWNER uses aligned output-row groups and 8/16/32 active workers respectively, retaining the existing dot/tile arithmetic and all-team graph synchronization.",
+    "models": "Conditional: DS41F and MoE variants of Qwen3.8-Flash-Next, Nemotron-Bolt, Inkling-2-NVFP4 with actual 128..512-row float routers; Qwen3.8-27B only if such routing tensors exist.",
+    "est_gain": "Unmeasured: 0-25% router node; 0-2% end-to-end. Fewer workers can lose on large K; false-sharing cost requires counters.",
+    "risk": "Medium: this extends already known aligned generic GEMV scheduling into bypass paths; not a new GEMV kernel. Do not change global nth inside barriers; idle workers still participate. Preserve BF16-shadow eligibility and rowexact behavior. Static audit at HEAD cd343405f; no 48T benchmark under requested CPU-26 pin. Absent specific implementation in inspected paths; historical novelty and high ROI are not certified. Checked available prior audit files and wave44 catalog; no repository files changed."
+  },
+  {
+    "id": "W59-04-RMS-PARTIAL-LINES",
+    "file_line": "ggml/src/ggml-cpu/ops.cpp:5570; ggml/src/ggml-cpu/ops.cpp:5592",
+    "root_cause": "Wide RMS_NORM already has AVX-512 FP64 K-splitting. Its partials[ith] packs eight workers per cache line; each active worker then rereads all partials for its row after the barrier. Proposed default-off GGML_CPU_W59_RMS_PAD_PARTIALS pads each worker partial to a cache line with matching graph-plan scratch sizing, preserving K split, summation order and output ownership. Unlike a thread cap, this preserves current numerical partition.",
+    "models": "Conditional: all five models when width>=4096, total rows<=16 and this unfused or RMS+MUL split branch engages; fused gated variants are excluded.",
+    "est_gain": "Unmeasured: 0-15% affected RMS node; 0-1% end-to-end. Padding may be neutral or slower because readers touch more lines.",
+    "risk": "Low-medium: scratch allocation and every reader must agree on layout; retain reference fallback and test exactness. This is a false-sharing hypothesis, not proof of high ROI. Static audit at HEAD cd343405f; no 48T benchmark under requested CPU-26 pin. Absent specific implementation in inspected paths; historical novelty and high ROI are not certified. Checked available prior audit files and wave44 catalog; no repository files changed."
+  },
+  {
+    "id": "W59-05-SCALE-SPLIT-TASK-REPAIR",
+    "file_line": "ggml/src/ggml-cpu/ggml-cpu.c:5079; ggml/src/ggml-cpu/ops.cpp:7652",
+    "root_cause": "Existing GGML_CPU_SCALE_SPLIT supports disjoint aligned zero-bias tensors with >=4096 elements, but SCALE task selection grants one task for a single row, and also for total elements<16384. Thus eligible wide one-row SCALE cannot exercise its multithread split. Proposed default-off GGML_CPU_W59_SCALE_SPLIT_TASKS mirrors exact kernel eligibility in task planning and uses a measured bytes-per-task cap. Reuses the existing AVX-512 kernel instead of introducing another vector implementation.",
+    "models": "Conditional: all five models where unfused out-of-place zero-bias SCALE meets existing alignment/disjointness guards; in-place SCALE and fused graph paths excluded.",
+    "est_gain": "Unmeasured: 0-2x qualifying SCALE node; 0-0.5% end-to-end. Small 4-28 KiB rows may favor one task, so do not simply wake 48 workers.",
+    "risk": "Low-medium: task planner and kernel guards must match, including env state; avoid overhead on tiny rows and preserve scheduler solo-run rules. Static audit at HEAD cd343405f; no 48T benchmark under requested CPU-26 pin. Absent specific implementation in inspected paths; historical novelty and high ROI are not certified. Checked available prior audit files and wave44 catalog; no repository files changed."
+  },
+  {
+    "id": "W59-06-GETROWS-USEFUL-WORK-CAP",
+    "file_line": "ggml/src/ggml-cpu/ops.cpp:8027; ggml/src/ggml-cpu/ggml-cpu.c:5071",
+    "root_cause": "GET_ROWS split_init defines min_chunk=64 but uses it only as nc>64 eligibility, not a lower bound on resulting cstep. It tries to fill nth for nr<nth, constrained only by datatype block alignment. Large-enough copies can therefore create tiny chunks and many idle or low-work threads. Proposed default-off GGML_CPU_W59_GETROWS_BYTE_BUDGET caps task count from total copied/dequantized bytes and minimum useful chunk, retaining datatype block/cache-line alignment. This refines existing column splitting and existing small-byte single-task threshold, rather than proposing missing embedding AVX-512 (Q8_0/Q6_K/NVFP4 paths already exist).",
+    "models": "Conditional: all five models for embedding or filtered hidden-state gathers above existing min-byte threshold; trace nr/nc/type first.",
+    "est_gain": "Unmeasured: 0-25% qualifying GET_ROWS node; 0-0.5% end-to-end. Often already serial or negligible.",
+    "risk": "Low-medium: distinguish copy bytes from quantized conversion cost; block alignment and non-contiguous strides must remain valid. Speculative logits filtering already exists before heads (deepseek41.cpp:1716, qwen3next.cpp:143 and other builders); no claim that unrequested logits are generally computed. Static audit at HEAD cd343405f; no 48T benchmark under requested CPU-26 pin. Absent specific implementation in inspected paths; historical novelty and high ROI are not certified. Checked available prior audit files and wave44 catalog; no repository files changed."
+  }
+]
