@@ -1,0 +1,22 @@
+{
+  "schema": "s1.q4.wave_diag.v1",
+  "clean_champion_commit": "d220e0754",
+  "parent_commit": "b0ed9220c",
+  "action": "Reverted Wave 13C cmix6 (-11.8 t/s on Q4 MTP d=3: 138.61 -> 126.81 t/s) and declined Wave 14B/14C; held Wave 14A pending T=4 KLD fix",
+  "wave14_verdicts": {
+    "14A_shexp_t24": {
+      "status": "HELD_FOR_BUGFIX",
+      "mtp_speedup_observed": {
+        "q4_d2": "129.25 -> 146.18 t/s (+13.1%)",
+        "q4_d3": "119.71 -> 138.61 t/s (+15.8%)",
+        "q36_d2": "183.91 -> 192.86 t/s (+4.9%)",
+        "q36_d3": "174.32 -> 190.53 t/s (+9.3%)"
+      },
+      "kld_b512": {"q36": -0.0, "q4": -0.0},
+      "kld_b4_ub4_caught": {"q36_mean": 0.003225, "q36_same_top_p": 97.65, "q4_mean": 0.015859, "q4_same_top_p": 95.29}
+    },
+    "14B_coop_hc": {"status": "DECLINED", "reason": "Memory access fault under llama-bench HIP graph capture"},
+    "14C_router_topk_64wg": {"status": "DECLINED", "rocprof_us": {"q4": 15.62, "q36": 15.47, "baseline_2launch_q4": 13.36, "baseline_2launch_q36": 12.17}, "reason": "+2.26..3.30 us slower than 2-launch due to __threadfence + 64-WG atomic drain"},
+    "13C_cmix6": {"status": "REVERTED_IN_d220e0754", "reason": "-11.8 t/s regression on Q4 MTP d=3"}
+  }
+}
