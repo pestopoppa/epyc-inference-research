@@ -1,0 +1,79 @@
+{
+  "audit_commit": "88ff878e1",
+  "inspected_files": [
+    "common/speculative.cpp:1400-1738,1889-1975,2280-2338,2538-2620",
+    "tools/server/server-context.cpp:43-180,5530-5595,6129-6185,6530-6740",
+    "src/llama-context.cpp:1307-1320,1665-1790,2493-2545,2643-2688,2866-2950,3272-3315",
+    "ggml/src/ggml-cpu/ggml-cpu.c:8878-9215",
+    "ggml/src/ggml-cpu/ggml-cpu.cpp:119-243,281-325",
+    "common/sampling.cpp:140-175,585-615,946-995",
+    "src/llama-graph.cpp:93-98,158-163,282-286",
+    "wave20_prefill_moe_batch_audit.json (scope comparison)"
+  ],
+  "already_optimal": [
+    "Static source audit only; HEAD is 88ff878e14506af2701a6411a90bd151e87c68ab. No builds or benchmarks. All proposed flags below are NEW, unimplemented controls. Estimates are hypotheses, not measured results.",
+    "Scope excludes Wave20 OPT-49..52: no MoE tile/partition, quantized GEMM, sparse prefill concat, or GDN convolution kernel changes.",
+    "DS41F+DSpark d=2..4 drafts d positions in ONE block decode, not d autoregressive draft decodes. A round also processes target-derived features through the draft context (projection/injection decode where applicable). Batched target verify has m=d+1=3..5; truncation/fallback yields m=1..5. Serial greedy verify can instead execute a target decode for each matched proposal, and invokes speculative_process after those decodes.",
+    "Graph reuse already handles matching topology. Draft and target have separate contexts: switching contexts alone does not invalidate either graph. Variable token/output/KV shapes, and alternating injection/block graphs within the drafter, can invalidate the single previous result. Rebuild executes scheduler reset, model.build_graph and scheduler alloc_graph; this is not proof of fresh physical buffer allocation every round.",
+    "output_reserve grows only beyond capacity, with at least n_seq_max outputs; CPU work_data also grows only beyond its high-water work_size. Neither reallocates solely because m shrinks then returns below capacity. CPU ggml_graph_plan still traverses the graph each backend call.",
+    "Target greedy-fast/device-accept is already default enabled for temp<=0,n_probs=0 with guarded sampler fallback. Single-ubatch argmax can defer full logits extraction. However deferred logits are flushed before a later graph is replaced/used, so lazy is not proof that the copy is permanently eliminated.",
+    "DS41 DSpark confidence head controls truncation separately; token proposals still use common_sampler_sample and a vocab-sized candidate array. For 128000..152000 float logits, each row is 512000..608000 bytes; the 12-byte token/logit/prob candidate array writes another 1536000..1824000 bytes per row, before sampler scans. No claim that every draft row performs a full-vocabulary softmax: that depends on the configured top-k/sampler chain.",
+    "Acceptance compares token IDs until mismatch and accepts sampler state; tail seq_rm is required for rejected target rows and DSpark block-local KV. PART/RS rollback within capacity avoids full-state restore; FULL or RS overflow uses checkpoints and may re-decode. LLAMA_ZOS2=lazy-save already skips unnecessary sampler clones when enabled; no new candidate duplicates it.",
+    "No unconditional model-weight refault or NUMA migration per decode is established. Resident weights/output/work buffers normally persist; cold mmap pages, memory pressure, and capacity growth can fault. Disposable worker creation adds stack/TLS/first-touch and affinity setup. Separate persistent pools would need controlled parking to avoid draft/target spin competition.",
+    "Thread count is selected by ubatch.n_tokens>1: m=1 uses n_threads, m>1 uses n_threads_batch. Therefore target -t 48 alone does not establish 48 threads for verify: verify -tb and draft batch-thread configuration must also be checked. Backend threadpool switches pause the previous non-null pool, but separate contexts do not inherently share one backend pool."
+  ],
+  "candidates": [
+    {
+      "id": "OPT-53",
+      "env_flag": "LLAMA_SPEC_PERSISTENT_CPU_POOLS=1 (proposed; default off)",
+      "file_lines": [
+        "tools/server/server-context.cpp:1452-1464,1693-1801",
+        "src/llama-context.cpp:1307-1320,3272-3299",
+        "ggml/src/ggml-cpu/ggml-cpu.cpp:281-283,316-325",
+        "ggml/src/ggml-cpu/ggml-cpu.c:8896-9007,9012-9215"
+      ],
+      "models_benefiting": [
+        "DS41F + DSpark d=2..4",
+        "Qwen3.8 spec-verify"
+      ],
+      "mechanism": "Server/common contain no llama_attach_threadpool or ggml_threadpool_new calls. CPU backend starts with null pool; ggml_graph_compute creates and frees a disposable pool when cplan.threadpool is null. Attach owned persistent pools for target/draft and single/batch thread policies; reuse when policies match and park the inactive pool at context handoff. Removes per-call worker create/join, allocation, stack/TLS first-touch and repeated affinity setup; does not change compute kernels. Applies primarily to pthread builds; OpenMP worker behavior requires separate measurement. Preserve -td/-t/-tb settings and per-pool affinity.",
+      "expected_speedup": "Unmeasured: hypothesis 1-8% end-to-end, potentially larger for very short draft graphs; approximately 0% if callers already attach pools or OpenMP dominates. Measure create/join time and round wall time separately.",
+      "parity_mode": "Intended byte-exact with unchanged thread counts, rowexact policy, affinity and kernels; validate token stream and logits under each exactness mode.",
+      "risk": "medium: pool ownership/shutdown, shared backends, concurrent slots, parked-pool wake latency and spin competition; avoid multiplying 48-thread busy pools."
+    },
+    {
+      "id": "OPT-54",
+      "env_flag": "LLAMA_SPEC_GRAPH_CACHE=1 (proposed; default off)",
+      "file_lines": [
+        "src/llama-context.cpp:1665-1775,3272-3315",
+        "src/llama-graph.cpp:93-98,158-163,282-286",
+        "ggml/src/ggml-cpu/ggml-cpu.cpp:152-215,218-243"
+      ],
+      "models_benefiting": [
+        "DS41F + DSpark variable depth 2..4 and feature injection",
+        "Qwen3.8 variable-size spec-verify m=1..5"
+      ],
+      "mechanism": "Replace single-last-graph retention with a bounded cache of graph/result plus compatible scheduler allocation and CPU plan, keyed by complete graph parameters (token/output/KV dimensions, sequence layout, graph type, exactness and backend policy). Prioritize alternating draft injection/block graphs and recurring verify sizes. Reuse plans to avoid graph build/scheduler allocation planning and repeated ggml_graph_plan scans. Rebind all mutable inputs and invalidate on KV layout/reservation changes. No padding or arithmetic changes.",
+      "expected_speedup": "Unmeasured: hypothesis 0-5% end-to-end; near zero for stable reusable topology; verify using graph reuse/build counters and host timers. KV shape growth may defeat cache hits.",
+      "parity_mode": "Intended byte-exact, with original graph topology and thread/rowexact policies per key; compare logits, accepted lengths and KV state across m=1..5.",
+      "risk": "high: scheduler tensor ownership, async lifetime and lazy-logit flush ordering; a bare map of graph pointers is unsafe. Bound memory and preserve allocator buffers or rebuild safely."
+    },
+    {
+      "id": "OPT-55",
+      "env_flag": "LLAMA_DSPARK_HOST_ARGMAX=1 (proposed; default off)",
+      "file_lines": [
+        "common/speculative.cpp:2538-2607",
+        "common/sampling.cpp:140-175,585-615,946-995",
+        "src/llama-context.cpp:1665-1670,2643-2688"
+      ],
+      "models_benefiting": [
+        "DS41F + DSpark d=2..4",
+        "Qwen3.8 only when using the same DSpark proposal path; ordinary target greedy acceptance already optimized"
+      ],
+      "mechanism": "For proven greedy/top-1 DSpark proposal chains with no token-transforming penalties, grammar or probability consumers, select existing per-row argmax when available, otherwise scan contiguous raw logits with identical tie/NaN semantics. Retain confidence-head truncation and required sampler accept state. Avoid building 128k..152k candidate records and top-k sorting merely to take data[0]. Do not reuse the target fast path blindly: draft candidate/probability and debug consumers require guards/fallback. Existing lazy extraction flushes at next decode, so eliminating logits copy also requires an explicit consumed/discardable-output contract; direct argmax alone only removes candidate construction/scans.",
+      "expected_speedup": "Unmeasured: hypothesis 0-3% end-to-end; removes 3.1..7.3 MB of candidate writes per d=2..4 round at stated vocab sizes, plus sorting/scans. Weight-heavy target execution can make total gain negligible.",
+      "parity_mode": "Exact proposal token IDs and accepted output intended for guarded top-1 chains, including equal-logit tie behavior; preserve existing p_min confidence decisions. Fallback for probability consumers or unsupported chains.",
+      "risk": "low-medium for host scan; medium for skipping deferred-logit flush because tensor lifetime, diagnostics and later consumers must remain correct."
+    }
+  ]
+}
