@@ -1,0 +1,46 @@
+{
+  "audit": "wave12_cpu_kernel_audit",
+  "date": "2026-12-04",
+  "worktree": "cpu-v12-opt15-engram-fwht-20261204@d0243044f",
+  "method": "static source inspection only (no build, no inference, no benchmarks); speedups are estimates to be measured",
+  "area_verdicts": {
+    "1_get_rows": "PARTIAL GAP. Already multi-threaded (ggml-cpu.c:4654-4663, n_tasks=n_threads when nbytes>=64KB via GGML_GET_ROWS_MIN_BYTES; ops.cpp:6700-6733 (row,col-chunk) split). 640x512 F32 out = 1.3MB -> parallel at decode and prefill. F16 path uses AVX-512 cvtph (ggml-cpu.c:8896). GAP: Q8_0 path (ops.cpp:6735-6782) calls generic ggml_get_type_traits(type)->to_float = scalar C dequantize_row_q8_0 (ggml-quants.c:553-567); no software prefetch of next random row; per-task 64-bit divisions for index math.",
+    "2_hc_fuse": "ALREADY OPTIMAL. hc-fuse-cpu.cpp:565-890 is AVX-512 throughout (ggml_v_sigmoid, f64 sumsq accum, scale*gate, silu via ggml_vec_silu_f32); only len%16 scalar tails remain (E multiple of 16 in practice). Skip.",
+    "3_cpy_cont_set_rows": "GAP in SET_ROWS. CPY/DUP has GGML_CPY_BALANCE byte-range split (ops.cpp:60-120, default ON). SET_ROWS (KV-cache scatter-write, F32->F16/Q8_0 from_float) is forced n_tasks=1 (ggml-cpu.c:4664-4670) due to duplicate-dst-index concern; measured cost only at decode (0.011 ms/tok). At d32k prefill / ubatch verify the whole ubatch KV quantize is single-threaded.",
+    "4_moe_iqk": "ALREADY TUNED. iqk_dispatch.cpp has env-gated Q8_0 ZMM/repack/QSPLIT/MMID_SLAB paths with min-row thresholds; no obvious scalar hot loop found. Skip this wave.",
+    "5_fa_gqa_ssm": "ALREADY OPTIMAL. GQA-grouped FA (ops.cpp:12833, 13166) loads K/V once per KV head; split-KV and skip-masked env gates exist; SSM_SCAN (ops.cpp:15159) uses GGML_F32_VEC (AVX-512) inner loop. Skip."
+  },
+  "ranked_candidates": [
+    {
+      "id": "OPT-21",
+      "title": "AVX-512 Q8_0 GET_ROWS dequant + next-row prefetch",
+      "env": "GGML_CPU_GET_ROWS_Q8_AVX512=1",
+      "files": ["ggml/src/ggml-cpu/ops.cpp:6735-6782 (get_rows_q)", "ggml/src/ggml-quants.c:553-567 (scalar reference, untouched)"],
+      "design": "In get_rows_q, when type==Q8_0 and env set: per 32-block: d=fp16->f32 scalar, 2x (_mm512_cvtepi8_epi32(16 bytes) -> _mm512_cvtepi32_ps -> _mm512_mul_ps(vd)) -> storeu. Exact same single fp32 multiply as scalar -> bit-exact. Before processing row t, read idx of row t+1..t+2 and _mm_prefetch its first 2-4 cache lines (random rows in a 32k-row cache are DRAM/TLB-latency bound). Hoist i12/i11/i10 decode out of the chunk loop (increment counters instead of 3 divisions per task).",
+      "expected": "1.5-3x on Q8_0 gather kernel (latency hiding + vector dequant); CSA2 sparse gather 640 rows x 40 layers",
+      "risk": "low (env-gated, fallback unchanged, bit-exact by construction)",
+      "verify": ["microbench: 640x512 Q8_0 rows from 32768-row source, random idx, nth=1/48/96, memcmp vs env-off output (expect 0 diff)", "test-backend-ops -o GET_ROWS with env on", "DS41F 32-tok prefill + decode logits identical (top-1/argmax match, max-abs-diff 0)"]
+    },
+    {
+      "id": "OPT-22",
+      "title": "Deterministic column-block-split parallel SET_ROWS (KV scatter-write)",
+      "env": "GGML_CPU_SET_ROWS_COLSPLIT=1 (+ GGML_CPU_SET_ROWS_MIN_ELEMS default 65536)",
+      "files": ["ggml/src/ggml-cpu/ggml-cpu.c:4664-4670 (n_tasks)", "ggml/src/ggml-cpu/ops.cpp:7412-7476 (set_rows_impl)"],
+      "design": "Split work over (i02,i03) x column-blocks instead of source rows: block align = blck_size(dst) (32 for Q8_0, 16/64B for F16/F32). Each thread iterates ALL source rows in original order but only for its own column range, calling from_float on that sub-range (Q8_0 blocks are independent). Duplicate destination indices keep last-writer-wins in row order per block -> identical to serial result, no races (threads own disjoint dst bytes). F16-src->Q8_0 path: per-thread wdata slice sized to its column range. n_tasks=n_threads only when nelements(src0)>=MIN_ELEMS, so decode stays single-task (no barrier regression).",
+      "expected": "near-linear up to ncols/blck x heads chunks for d32k prefill/verify ubatches (e.g. 512 cols Q8_0 = 16 blocks x heads); removes single-thread serial section per layer",
+      "risk": "low-medium (must handle i02/i03 broadcasting of src1 exactly as serial code)",
+      "verify": ["unit test with duplicate indices + F32/F16 src -> F16/Q8_0 dst, nth=1 vs 48 vs 96 memcmp", "test-backend-ops -o SET_ROWS", "d32k prefill KV cache byte-identical dump env on/off; perf: per-op timing of SET_ROWS during prefill"]
+    },
+    {
+      "id": "OPT-23",
+      "title": "F16 GET_ROWS prefetch + hoisted index math",
+      "env": "GGML_CPU_GET_ROWS_PREFETCH=1",
+      "files": ["ggml/src/ggml-cpu/ops.cpp:6784-6826 (get_rows_f16)", "ggml/src/ggml-cpu/ops.cpp:6872+ (get_rows_f32, same pattern)"],
+      "design": "Conversion is already AVX-512 cvtph; add lookahead prefetch (distance 2 rows, 1KB per F16 row = 16 lines, prefetch first 4-8 lines + rely on HW streamer) and replace per-task div/mod index decode with incremental counters. Pure memory-schedule change -> bit-exact.",
+      "expected": "1.1-1.4x on random-index F16 gathers (lower leverage than OPT-21; measure before keeping)",
+      "risk": "low",
+      "verify": ["same microbench as OPT-21 with F16 source; memcmp exact", "perf stat LLC-load-misses / cycles env on/off"]
+    }
+  ],
+  "skipped_as_optimal": ["hc-fuse-cpu.cpp:565-890", "GGML_OP_CPY/CONT (GGML_CPY_BALANCE)", "IQK Q8_0/MoE dispatch", "GQA FlashAttention", "SSM_SCAN"]
+}
