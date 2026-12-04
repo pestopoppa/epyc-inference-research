@@ -1,0 +1,39 @@
+{
+  "wave": "Wave 7+8v2 Part 1 (7C-R3 + 7C-R5 + 7D-R1 O(N) fixed + 8A mix8 + 8C gdn + 8D rope_setrows)",
+  "date": "2026-12-04",
+  "base_commit": "975387c92",
+  "gates": {
+    "p8_canaries": "8/8 PASS (p8_w78v2.json)",
+    "qwen36_kld_10k_with_8c": {"mean_kld": 0.002564, "rms_dp_pct": 1.598, "same_top_p_pct": 98.157, "note": "8C CTAS=4 RMS sum order shift; 7C+7D without 8C was -0.000000 / 100.000%"},
+    "qwen4_kld_5k_with_8c": {"mean_kld": 0.015673, "rms_dp_pct": 3.641, "same_top_p_pct": 94.706, "note": "8C CTAS=4 shift; will drop 8C and re-verify -0.000000"}
+  },
+  "abba_llama_bench_tg128": {
+    "qwen36": {
+      "w78_off_a": 160.44,
+      "r3_outproj_preq": 155.67,
+      "r1_shexp9_on_fix": 177.64,
+      "r1_eff_bw_gbs": 580.0,
+      "8c_gdn": 156.93,
+      "8d_rope_setrows": 159.94,
+      "all_on_with_8c": 171.13,
+      "w78_off_b": 160.41
+    },
+    "qwen4": {
+      "w78_off_a": 90.32,
+      "r3_outproj_preq": 111.78,
+      "r5_combine": 110.10,
+      "r1_shexp9_on_fix": 120.93,
+      "r1_eff_bw_gbs": 456.6,
+      "8a_mix8": 113.85,
+      "8c_gdn": 111.07,
+      "8d_rope_setrows": 109.56,
+      "all_on_with_8c": 121.28,
+      "all_on_eff_bw_gbs": 458.0,
+      "w78_off_b": 105.10
+    }
+  },
+  "decisions": {
+    "keep": ["7C-R3 (out-proj preq)", "7C-R5 (64-WG combine)", "7D-R1 O(N) fixed (shexp9: Q36 177.64 t/s +10.7%, Q4 120.93 t/s)", "8A (k_q4hc_mix8: Q4 113.85 t/s)", "8D (K_norm+RoPE+set_rows)"],
+    "decline": ["8C (gdn CTAS=4: slowed Q36 177.6->171.1 and caused 0.00256/0.01567 KLD shift)"]
+  }
+}
