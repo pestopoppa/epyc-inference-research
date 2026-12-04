@@ -1,0 +1,1452 @@
+{
+ "row": "WG-LFMI-2",
+ "arm": "MI210-pure-GPU",
+ "build": "/mnt/raid0/llm/kernels/builds/gpu-20261203-32a68f07a-v11/bin",
+ "models": {
+  "Q4_K_M": "/mnt/raid0/llm/models/LFM2.5-1.2B-Instruct-Q4_K_M.gguf",
+  "Q8_0": "/mnt/raid0/llm/models/LFM2.5-1.2B-Instruct-Q8_0.gguf"
+ },
+ "started": "2026-12-04T00:04:45.833524+00:00",
+ "host_pin": {
+  "node": "0",
+  "cpus": "0-15"
+ },
+ "port": 18301,
+ "gate_class": "futility-only",
+ "rocm_smi_start": {
+  "ts": "2026-12-04T00:04:46.919285+00:00",
+  "rc": 0,
+  "data": {
+   "card0": {
+    "Temperature (Sensor edge) (C)": "44.0",
+    "Temperature (Sensor junction) (C)": "48.0",
+    "Temperature (Sensor memory) (C)": "50.0",
+    "Temperature (Sensor HBM 0) (C)": "46.0",
+    "Temperature (Sensor HBM 1) (C)": "47.0",
+    "Temperature (Sensor HBM 2) (C)": "46.0",
+    "Temperature (Sensor HBM 3) (C)": "50.0",
+    "fclk clock speed:": "(400Mhz)",
+    "fclk clock level:": "0",
+    "mclk clock speed:": "(1600Mhz)",
+    "mclk clock level:": "3",
+    "sclk clock speed:": "(800Mhz)",
+    "sclk clock level:": "1",
+    "socclk clock speed:": "(1090Mhz)",
+    "socclk clock level:": "3",
+    "Average Graphics Package Power (W)": "56.0",
+    "VRAM Total Memory (B)": "68702699520",
+    "VRAM Total Used Memory (B)": "13070336"
+   }
+  }
+ },
+ "legs": [
+  {
+   "kind": "bench",
+   "quant": "Q4_K_M",
+   "cmd": [
+    "/mnt/raid0/llm/kernels/builds/gpu-20261203-32a68f07a-v11/bin/llama-bench",
+    "-m",
+    "/mnt/raid0/llm/models/LFM2.5-1.2B-Instruct-Q4_K_M.gguf",
+    "-r",
+    "5",
+    "-fa",
+    "1",
+    "-ngl",
+    "99",
+    "-p",
+    "512,2048",
+    "-n",
+    "128,512",
+    "-t",
+    "16",
+    "-o",
+    "json"
+   ],
+   "rc": 0,
+   "wall_s": 8.552502632141113,
+   "cells": [
+    {
+     "n_prompt": 512,
+     "n_gen": 0,
+     "samples_ts": [
+      15877.7,
+      21015.1,
+      21036.5,
+      21007.6,
+      21038.9
+     ],
+     "mean_ts": 19995.16,
+     "stddev_ts": 2301.7695036645173,
+     "build_commit": "32a68f07a"
+    },
+    {
+     "n_prompt": 2048,
+     "n_gen": 0,
+     "samples_ts": [
+      19252.8,
+      19303.5,
+      19212.4,
+      19194,
+      19283.7
+     ],
+     "mean_ts": 19249.28,
+     "stddev_ts": 46.24107481449782,
+     "build_commit": "32a68f07a"
+    },
+    {
+     "n_prompt": 0,
+     "n_gen": 128,
+     "samples_ts": [
+      487.064,
+      505.194,
+      505.283,
+      389.253,
+      505.811
+     ],
+     "mean_ts": 478.521,
+     "stddev_ts": 50.5325547197052,
+     "build_commit": "32a68f07a"
+    },
+    {
+     "n_prompt": 0,
+     "n_gen": 512,
+     "samples_ts": [
+      499.403,
+      498.111,
+      498.88,
+      497.975,
+      467.607
+     ],
+     "mean_ts": 492.39520000000005,
+     "stddev_ts": 13.869222119498978,
+     "build_commit": "32a68f07a"
+    }
+   ],
+   "peak_vram_bytes": 1375199232,
+   "vram_samples": 9,
+   "stderr_tail": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\nggml_cuda_install_gemm_down_override: GGML_HIP_GEMM_DOWN_TILE rocBLAS override installed (13 CDNA2 prefill shapes)\n[conv-state-fwd] CONV_STATE_FWD enabled\n[moe-wsum-fold] MOE_WSUM_FOLD enabled\nllama_bench: cpu iqk flash attention: not compiled\nllama_device_accept: ENABLED (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=6 flushed=0\nllama_device_accept: lazy_skipped=0 flushed=0\nllama_device_accept: lazy_skipped=641 flushed=0\nllama_device_accept: lazy_skipped=2561 flushed=0\n",
+   "rocm_smi_pre": {
+    "ts": "2026-12-04T00:04:47.169523+00:00",
+    "rc": 0,
+    "data": {
+     "card0": {
+      "Temperature (Sensor edge) (C)": "46.0",
+      "Temperature (Sensor junction) (C)": "48.0",
+      "Temperature (Sensor memory) (C)": "50.0",
+      "Temperature (Sensor HBM 0) (C)": "46.0",
+      "Temperature (Sensor HBM 1) (C)": "47.0",
+      "Temperature (Sensor HBM 2) (C)": "45.0",
+      "Temperature (Sensor HBM 3) (C)": "50.0",
+      "fclk clock speed:": "(400Mhz)",
+      "fclk clock level:": "0",
+      "mclk clock speed:": "(1600Mhz)",
+      "mclk clock level:": "3",
+      "sclk clock speed:": "(800Mhz)",
+      "sclk clock level:": "1",
+      "socclk clock speed:": "(1090Mhz)",
+      "socclk clock level:": "3",
+      "Average Graphics Package Power (W)": "54.0",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336"
+     }
+    }
+   },
+   "rocm_smi_post": {
+    "ts": "2026-12-04T00:04:56.957659+00:00",
+    "rc": 0,
+    "data": {
+     "card0": {
+      "Temperature (Sensor edge) (C)": "48.0",
+      "Temperature (Sensor junction) (C)": "51.0",
+      "Temperature (Sensor memory) (C)": "53.0",
+      "Temperature (Sensor HBM 0) (C)": "49.0",
+      "Temperature (Sensor HBM 1) (C)": "50.0",
+      "Temperature (Sensor HBM 2) (C)": "48.0",
+      "Temperature (Sensor HBM 3) (C)": "53.0",
+      "fclk clock speed:": "(400Mhz)",
+      "fclk clock level:": "0",
+      "mclk clock speed:": "(1600Mhz)",
+      "mclk clock level:": "3",
+      "sclk clock speed:": "(800Mhz)",
+      "sclk clock level:": "1",
+      "socclk clock speed:": "(1090Mhz)",
+      "socclk clock level:": "3",
+      "Average Graphics Package Power (W)": "94.0",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336"
+     }
+    }
+   }
+  },
+  {
+   "kind": "bench",
+   "quant": "Q8_0",
+   "cmd": [
+    "/mnt/raid0/llm/kernels/builds/gpu-20261203-32a68f07a-v11/bin/llama-bench",
+    "-m",
+    "/mnt/raid0/llm/models/LFM2.5-1.2B-Instruct-Q8_0.gguf",
+    "-r",
+    "5",
+    "-fa",
+    "1",
+    "-ngl",
+    "99",
+    "-p",
+    "512,2048",
+    "-n",
+    "128,512",
+    "-t",
+    "16",
+    "-o",
+    "json"
+   ],
+   "rc": 0,
+   "wall_s": 8.643284797668457,
+   "cells": [
+    {
+     "n_prompt": 512,
+     "n_gen": 0,
+     "samples_ts": [
+      16862.5,
+      23818.6,
+      23953.2,
+      23944.6,
+      23936.9
+     ],
+     "mean_ts": 22503.16,
+     "stddev_ts": 3153.7043017695873,
+     "build_commit": "32a68f07a"
+    },
+    {
+     "n_prompt": 2048,
+     "n_gen": 0,
+     "samples_ts": [
+      21420.1,
+      21330.5,
+      21336.1,
+      19460.4,
+      21417.1
+     ],
+     "mean_ts": 20992.84,
+     "stddev_ts": 857.7239812433822,
+     "build_commit": "32a68f07a"
+    },
+    {
+     "n_prompt": 0,
+     "n_gen": 128,
+     "samples_ts": [
+      490.264,
+      488.607,
+      378.616,
+      487.576,
+      489.381
+     ],
+     "mean_ts": 466.8888,
+     "stddev_ts": 49.35591836548076,
+     "build_commit": "32a68f07a"
+    },
+    {
+     "n_prompt": 0,
+     "n_gen": 512,
+     "samples_ts": [
+      485.249,
+      484.79,
+      485.484,
+      485.099,
+      456.862
+     ],
+     "mean_ts": 479.4968,
+     "stddev_ts": 12.655741293974042,
+     "build_commit": "32a68f07a"
+    }
+   ],
+   "peak_vram_bytes": 1886265344,
+   "vram_samples": 9,
+   "stderr_tail": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\nggml_cuda_install_gemm_down_override: GGML_HIP_GEMM_DOWN_TILE rocBLAS override installed (13 CDNA2 prefill shapes)\n[conv-state-fwd] CONV_STATE_FWD enabled\n[moe-wsum-fold] MOE_WSUM_FOLD enabled\nllama_bench: cpu iqk flash attention: not compiled\nllama_device_accept: ENABLED (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=6 flushed=0\nllama_device_accept: lazy_skipped=0 flushed=0\nllama_device_accept: lazy_skipped=641 flushed=0\nllama_device_accept: lazy_skipped=2561 flushed=0\n",
+   "rocm_smi_pre": {
+    "ts": "2026-12-04T00:04:57.209910+00:00",
+    "rc": 0,
+    "data": {
+     "card0": {
+      "Temperature (Sensor edge) (C)": "48.0",
+      "Temperature (Sensor junction) (C)": "51.0",
+      "Temperature (Sensor memory) (C)": "53.0",
+      "Temperature (Sensor HBM 0) (C)": "49.0",
+      "Temperature (Sensor HBM 1) (C)": "50.0",
+      "Temperature (Sensor HBM 2) (C)": "49.0",
+      "Temperature (Sensor HBM 3) (C)": "53.0",
+      "fclk clock speed:": "(400Mhz)",
+      "fclk clock level:": "0",
+      "mclk clock speed:": "(1600Mhz)",
+      "mclk clock level:": "3",
+      "sclk clock speed:": "(800Mhz)",
+      "sclk clock level:": "1",
+      "socclk clock speed:": "(1090Mhz)",
+      "socclk clock level:": "3",
+      "Average Graphics Package Power (W)": "87.0",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336"
+     }
+    }
+   },
+   "rocm_smi_post": {
+    "ts": "2026-12-04T00:05:06.952377+00:00",
+    "rc": 0,
+    "data": {
+     "card0": {
+      "Temperature (Sensor edge) (C)": "50.0",
+      "Temperature (Sensor junction) (C)": "54.0",
+      "Temperature (Sensor memory) (C)": "55.0",
+      "Temperature (Sensor HBM 0) (C)": "51.0",
+      "Temperature (Sensor HBM 1) (C)": "52.0",
+      "Temperature (Sensor HBM 2) (C)": "51.0",
+      "Temperature (Sensor HBM 3) (C)": "55.0",
+      "fclk clock speed:": "(400Mhz)",
+      "fclk clock level:": "0",
+      "mclk clock speed:": "(1600Mhz)",
+      "mclk clock level:": "3",
+      "sclk clock speed:": "(800Mhz)",
+      "sclk clock level:": "1",
+      "socclk clock speed:": "(1090Mhz)",
+      "socclk clock level:": "3",
+      "Average Graphics Package Power (W)": "110.0",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336"
+     }
+    }
+   }
+  },
+  {
+   "kind": "bench",
+   "quant": "Q8_0",
+   "cmd": [
+    "/mnt/raid0/llm/kernels/builds/gpu-20261203-32a68f07a-v11/bin/llama-bench",
+    "-m",
+    "/mnt/raid0/llm/models/LFM2.5-1.2B-Instruct-Q8_0.gguf",
+    "-r",
+    "5",
+    "-fa",
+    "1",
+    "-ngl",
+    "99",
+    "-p",
+    "512,2048",
+    "-n",
+    "128,512",
+    "-t",
+    "16",
+    "-o",
+    "json"
+   ],
+   "rc": 0,
+   "wall_s": 8.15804648399353,
+   "cells": [
+    {
+     "n_prompt": 512,
+     "n_gen": 0,
+     "samples_ts": [
+      17757.5,
+      23962,
+      24048.7,
+      24054.9,
+      24022.3
+     ],
+     "mean_ts": 22769.079999999998,
+     "stddev_ts": 2801.7991098578073,
+     "build_commit": "32a68f07a"
+    },
+    {
+     "n_prompt": 2048,
+     "n_gen": 0,
+     "samples_ts": [
+      21512.8,
+      21511.3,
+      21510.3,
+      21489.1,
+      21502.5
+     ],
+     "mean_ts": 21505.2,
+     "stddev_ts": 9.842255838983505,
+     "build_commit": "32a68f07a"
+    },
+    {
+     "n_prompt": 0,
+     "n_gen": 128,
+     "samples_ts": [
+      499.838,
+      500.67,
+      500.716,
+      391.004,
+      499.132
+     ],
+     "mean_ts": 478.27200000000005,
+     "stddev_ts": 48.788675222842436,
+     "build_commit": "32a68f07a"
+    },
+    {
+     "n_prompt": 0,
+     "n_gen": 512,
+     "samples_ts": [
+      495.28,
+      494.903,
+      495.488,
+      496.125,
+      465.394
+     ],
+     "mean_ts": 489.438,
+     "stddev_ts": 13.448304670106188,
+     "build_commit": "32a68f07a"
+    }
+   ],
+   "peak_vram_bytes": 1886396416,
+   "vram_samples": 8,
+   "stderr_tail": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\nggml_cuda_install_gemm_down_override: GGML_HIP_GEMM_DOWN_TILE rocBLAS override installed (13 CDNA2 prefill shapes)\n[conv-state-fwd] CONV_STATE_FWD enabled\n[moe-wsum-fold] MOE_WSUM_FOLD enabled\nllama_bench: cpu iqk flash attention: not compiled\nllama_device_accept: ENABLED (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=6 flushed=0\nllama_device_accept: lazy_skipped=0 flushed=0\nllama_device_accept: lazy_skipped=641 flushed=0\nllama_device_accept: lazy_skipped=2561 flushed=0\n",
+   "rocm_smi_pre": {
+    "ts": "2026-12-04T00:05:07.205328+00:00",
+    "rc": 0,
+    "data": {
+     "card0": {
+      "Temperature (Sensor edge) (C)": "51.0",
+      "Temperature (Sensor junction) (C)": "54.0",
+      "Temperature (Sensor memory) (C)": "55.0",
+      "Temperature (Sensor HBM 0) (C)": "51.0",
+      "Temperature (Sensor HBM 1) (C)": "52.0",
+      "Temperature (Sensor HBM 2) (C)": "51.0",
+      "Temperature (Sensor HBM 3) (C)": "55.0",
+      "fclk clock speed:": "(400Mhz)",
+      "fclk clock level:": "0",
+      "mclk clock speed:": "(1600Mhz)",
+      "mclk clock level:": "3",
+      "sclk clock speed:": "(800Mhz)",
+      "sclk clock level:": "1",
+      "socclk clock speed:": "(1090Mhz)",
+      "socclk clock level:": "3",
+      "Average Graphics Package Power (W)": "100.0",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336"
+     }
+    }
+   },
+   "rocm_smi_post": {
+    "ts": "2026-12-04T00:05:15.535967+00:00",
+    "rc": 0,
+    "data": {
+     "card0": {
+      "Temperature (Sensor edge) (C)": "53.0",
+      "Temperature (Sensor junction) (C)": "56.0",
+      "Temperature (Sensor memory) (C)": "58.0",
+      "Temperature (Sensor HBM 0) (C)": "54.0",
+      "Temperature (Sensor HBM 1) (C)": "55.0",
+      "Temperature (Sensor HBM 2) (C)": "54.0",
+      "Temperature (Sensor HBM 3) (C)": "58.0",
+      "fclk clock speed:": "(400Mhz)",
+      "fclk clock level:": "0",
+      "mclk clock speed:": "(1600Mhz)",
+      "mclk clock level:": "3",
+      "sclk clock speed:": "(800Mhz)",
+      "sclk clock level:": "1",
+      "socclk clock speed:": "(1090Mhz)",
+      "socclk clock level:": "3",
+      "Average Graphics Package Power (W)": "171.0",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336"
+     }
+    }
+   }
+  },
+  {
+   "kind": "bench",
+   "quant": "Q4_K_M",
+   "cmd": [
+    "/mnt/raid0/llm/kernels/builds/gpu-20261203-32a68f07a-v11/bin/llama-bench",
+    "-m",
+    "/mnt/raid0/llm/models/LFM2.5-1.2B-Instruct-Q4_K_M.gguf",
+    "-r",
+    "5",
+    "-fa",
+    "1",
+    "-ngl",
+    "99",
+    "-p",
+    "512,2048",
+    "-n",
+    "128,512",
+    "-t",
+    "16",
+    "-o",
+    "json"
+   ],
+   "rc": 0,
+   "wall_s": 8.020144701004028,
+   "cells": [
+    {
+     "n_prompt": 512,
+     "n_gen": 0,
+     "samples_ts": [
+      16551.1,
+      21068.7,
+      21082.1,
+      21092,
+      21000
+     ],
+     "mean_ts": 20158.78,
+     "stddev_ts": 2017.0758456240565,
+     "build_commit": "32a68f07a"
+    },
+    {
+     "n_prompt": 2048,
+     "n_gen": 0,
+     "samples_ts": [
+      17824.5,
+      19384.1,
+      19383.6,
+      19355.9,
+      19348.1
+     ],
+     "mean_ts": 19059.239999999998,
+     "stddev_ts": 690.4298574076873,
+     "build_commit": "32a68f07a"
+    },
+    {
+     "n_prompt": 0,
+     "n_gen": 128,
+     "samples_ts": [
+      512.39,
+      496.561,
+      506.869,
+      504.348,
+      508.366
+     ],
+     "mean_ts": 505.70680000000004,
+     "stddev_ts": 5.885983579657697,
+     "build_commit": "32a68f07a"
+    },
+    {
+     "n_prompt": 0,
+     "n_gen": 512,
+     "samples_ts": [
+      499.582,
+      470.656,
+      499.295,
+      493.852,
+      497.802
+     ],
+     "mean_ts": 492.2374,
+     "stddev_ts": 12.278857837763251,
+     "build_commit": "32a68f07a"
+    }
+   ],
+   "peak_vram_bytes": 1498562560,
+   "vram_samples": 8,
+   "stderr_tail": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\nggml_cuda_install_gemm_down_override: GGML_HIP_GEMM_DOWN_TILE rocBLAS override installed (13 CDNA2 prefill shapes)\n[conv-state-fwd] CONV_STATE_FWD enabled\n[moe-wsum-fold] MOE_WSUM_FOLD enabled\nllama_bench: cpu iqk flash attention: not compiled\nllama_device_accept: ENABLED (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=6 flushed=0\nllama_device_accept: lazy_skipped=0 flushed=0\nllama_device_accept: lazy_skipped=641 flushed=0\nllama_device_accept: lazy_skipped=2561 flushed=0\n",
+   "rocm_smi_pre": {
+    "ts": "2026-12-04T00:05:15.715677+00:00",
+    "rc": 0,
+    "data": {
+     "card0": {
+      "Temperature (Sensor edge) (C)": "52.0",
+      "Temperature (Sensor junction) (C)": "56.0",
+      "Temperature (Sensor memory) (C)": "58.0",
+      "Temperature (Sensor HBM 0) (C)": "54.0",
+      "Temperature (Sensor HBM 1) (C)": "55.0",
+      "Temperature (Sensor HBM 2) (C)": "53.0",
+      "Temperature (Sensor HBM 3) (C)": "58.0",
+      "fclk clock speed:": "(400Mhz)",
+      "fclk clock level:": "0",
+      "mclk clock speed:": "(1600Mhz)",
+      "mclk clock level:": "3",
+      "sclk clock speed:": "(800Mhz)",
+      "sclk clock level:": "1",
+      "socclk clock speed:": "(1090Mhz)",
+      "socclk clock level:": "3",
+      "Average Graphics Package Power (W)": "157.0",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336"
+     }
+    }
+   },
+   "rocm_smi_post": {
+    "ts": "2026-12-04T00:05:24.987644+00:00",
+    "rc": 0,
+    "data": {
+     "card0": {
+      "Temperature (Sensor edge) (C)": "54.0",
+      "Temperature (Sensor junction) (C)": "57.0",
+      "Temperature (Sensor memory) (C)": "58.0",
+      "Temperature (Sensor HBM 0) (C)": "54.0",
+      "Temperature (Sensor HBM 1) (C)": "55.0",
+      "Temperature (Sensor HBM 2) (C)": "54.0",
+      "Temperature (Sensor HBM 3) (C)": "58.0",
+      "fclk clock speed:": "(400Mhz)",
+      "fclk clock level:": "0",
+      "mclk clock speed:": "(1600Mhz)",
+      "mclk clock level:": "3",
+      "sclk clock speed:": "(800Mhz)",
+      "sclk clock level:": "1",
+      "socclk clock speed:": "(1090Mhz)",
+      "socclk clock level:": "3",
+      "Average Graphics Package Power (W)": "102.0",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336"
+     }
+    }
+   }
+  },
+  {
+   "kind": "bench",
+   "quant": "Q4_K_M",
+   "cmd": [
+    "/mnt/raid0/llm/kernels/builds/gpu-20261203-32a68f07a-v11/bin/llama-bench",
+    "-m",
+    "/mnt/raid0/llm/models/LFM2.5-1.2B-Instruct-Q4_K_M.gguf",
+    "-r",
+    "5",
+    "-fa",
+    "1",
+    "-ngl",
+    "99",
+    "-p",
+    "512,2048",
+    "-n",
+    "128,512",
+    "-t",
+    "16",
+    "-o",
+    "json"
+   ],
+   "rc": 0,
+   "wall_s": 8.049545526504517,
+   "cells": [
+    {
+     "n_prompt": 512,
+     "n_gen": 0,
+     "samples_ts": [
+      15825.5,
+      20960.9,
+      21039.6,
+      21053.3,
+      21011.8
+     ],
+     "mean_ts": 19978.22,
+     "stddev_ts": 2321.710334430202,
+     "build_commit": "32a68f07a"
+    },
+    {
+     "n_prompt": 2048,
+     "n_gen": 0,
+     "samples_ts": [
+      19351.8,
+      19343.9,
+      19333.8,
+      19246.1,
+      19343.4
+     ],
+     "mean_ts": 19323.8,
+     "stddev_ts": 43.90176534036042,
+     "build_commit": "32a68f07a"
+    },
+    {
+     "n_prompt": 0,
+     "n_gen": 128,
+     "samples_ts": [
+      504.888,
+      505.61,
+      505.945,
+      487.865,
+      506.489
+     ],
+     "mean_ts": 502.1594,
+     "stddev_ts": 8.011834577673197,
+     "build_commit": "32a68f07a"
+    },
+    {
+     "n_prompt": 0,
+     "n_gen": 512,
+     "samples_ts": [
+      501.757,
+      471.341,
+      500.191,
+      502.403,
+      500.555
+     ],
+     "mean_ts": 495.2494,
+     "stddev_ts": 13.394992004476896,
+     "build_commit": "32a68f07a"
+    }
+   ],
+   "peak_vram_bytes": 1375158272,
+   "vram_samples": 8,
+   "stderr_tail": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\nggml_cuda_install_gemm_down_override: GGML_HIP_GEMM_DOWN_TILE rocBLAS override installed (13 CDNA2 prefill shapes)\n[conv-state-fwd] CONV_STATE_FWD enabled\n[moe-wsum-fold] MOE_WSUM_FOLD enabled\nllama_bench: cpu iqk flash attention: not compiled\nllama_device_accept: ENABLED (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=6 flushed=0\nllama_device_accept: lazy_skipped=0 flushed=0\nllama_device_accept: lazy_skipped=641 flushed=0\nllama_device_accept: lazy_skipped=2561 flushed=0\n",
+   "rocm_smi_pre": {
+    "ts": "2026-12-04T00:05:25.220577+00:00",
+    "rc": 0,
+    "data": {
+     "card0": {
+      "Temperature (Sensor edge) (C)": "53.0",
+      "Temperature (Sensor junction) (C)": "56.0",
+      "Temperature (Sensor memory) (C)": "57.0",
+      "Temperature (Sensor HBM 0) (C)": "54.0",
+      "Temperature (Sensor HBM 1) (C)": "55.0",
+      "Temperature (Sensor HBM 2) (C)": "54.0",
+      "Temperature (Sensor HBM 3) (C)": "57.0",
+      "fclk clock speed:": "(400Mhz)",
+      "fclk clock level:": "0",
+      "mclk clock speed:": "(1600Mhz)",
+      "mclk clock level:": "3",
+      "sclk clock speed:": "(800Mhz)",
+      "sclk clock level:": "1",
+      "socclk clock speed:": "(1090Mhz)",
+      "socclk clock level:": "3",
+      "Average Graphics Package Power (W)": "94.0",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336"
+     }
+    }
+   },
+   "rocm_smi_post": {
+    "ts": "2026-12-04T00:05:33.514353+00:00",
+    "rc": 0,
+    "data": {
+     "card0": {
+      "Temperature (Sensor edge) (C)": "54.0",
+      "Temperature (Sensor junction) (C)": "58.0",
+      "Temperature (Sensor memory) (C)": "60.0",
+      "Temperature (Sensor HBM 0) (C)": "56.0",
+      "Temperature (Sensor HBM 1) (C)": "57.0",
+      "Temperature (Sensor HBM 2) (C)": "56.0",
+      "Temperature (Sensor HBM 3) (C)": "60.0",
+      "fclk clock speed:": "(400Mhz)",
+      "fclk clock level:": "0",
+      "mclk clock speed:": "(1600Mhz)",
+      "mclk clock level:": "3",
+      "sclk clock speed:": "(800Mhz)",
+      "sclk clock level:": "1",
+      "socclk clock speed:": "(1090Mhz)",
+      "socclk clock level:": "3",
+      "Average Graphics Package Power (W)": "160.0",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336"
+     }
+    }
+   }
+  },
+  {
+   "kind": "bench",
+   "quant": "Q8_0",
+   "cmd": [
+    "/mnt/raid0/llm/kernels/builds/gpu-20261203-32a68f07a-v11/bin/llama-bench",
+    "-m",
+    "/mnt/raid0/llm/models/LFM2.5-1.2B-Instruct-Q8_0.gguf",
+    "-r",
+    "5",
+    "-fa",
+    "1",
+    "-ngl",
+    "99",
+    "-p",
+    "512,2048",
+    "-n",
+    "128,512",
+    "-t",
+    "16",
+    "-o",
+    "json"
+   ],
+   "rc": 0,
+   "wall_s": 8.245673656463623,
+   "cells": [
+    {
+     "n_prompt": 512,
+     "n_gen": 0,
+     "samples_ts": [
+      17409.8,
+      23895.7,
+      23999.1,
+      24001.1,
+      23984.9
+     ],
+     "mean_ts": 22658.120000000003,
+     "stddev_ts": 2934.2219960323387,
+     "build_commit": "32a68f07a"
+    },
+    {
+     "n_prompt": 2048,
+     "n_gen": 0,
+     "samples_ts": [
+      21384.8,
+      21345.3,
+      21341.5,
+      21359.2,
+      21332.1
+     ],
+     "mean_ts": 21352.579999999998,
+     "stddev_ts": 20.476498724147355,
+     "build_commit": "32a68f07a"
+    },
+    {
+     "n_prompt": 0,
+     "n_gen": 128,
+     "samples_ts": [
+      480.714,
+      501.72,
+      500.847,
+      501.582,
+      485.717
+     ],
+     "mean_ts": 494.116,
+     "stddev_ts": 10.112184951829159,
+     "build_commit": "32a68f07a"
+    },
+    {
+     "n_prompt": 0,
+     "n_gen": 512,
+     "samples_ts": [
+      496.282,
+      493.331,
+      464.161,
+      492.58,
+      491.933
+     ],
+     "mean_ts": 487.65739999999994,
+     "stddev_ts": 13.239779276861073,
+     "build_commit": "32a68f07a"
+    }
+   ],
+   "peak_vram_bytes": 2013790208,
+   "vram_samples": 8,
+   "stderr_tail": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\nggml_cuda_install_gemm_down_override: GGML_HIP_GEMM_DOWN_TILE rocBLAS override installed (13 CDNA2 prefill shapes)\n[conv-state-fwd] CONV_STATE_FWD enabled\n[moe-wsum-fold] MOE_WSUM_FOLD enabled\nllama_bench: cpu iqk flash attention: not compiled\nllama_device_accept: ENABLED (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=6 flushed=0\nllama_device_accept: lazy_skipped=0 flushed=0\nllama_device_accept: lazy_skipped=641 flushed=0\nllama_device_accept: lazy_skipped=2561 flushed=0\n",
+   "rocm_smi_pre": {
+    "ts": "2026-12-04T00:05:33.750129+00:00",
+    "rc": 0,
+    "data": {
+     "card0": {
+      "Temperature (Sensor edge) (C)": "54.0",
+      "Temperature (Sensor junction) (C)": "58.0",
+      "Temperature (Sensor memory) (C)": "59.0",
+      "Temperature (Sensor HBM 0) (C)": "55.0",
+      "Temperature (Sensor HBM 1) (C)": "56.0",
+      "Temperature (Sensor HBM 2) (C)": "55.0",
+      "Temperature (Sensor HBM 3) (C)": "59.0",
+      "fclk clock speed:": "(400Mhz)",
+      "fclk clock level:": "0",
+      "mclk clock speed:": "(1600Mhz)",
+      "mclk clock level:": "3",
+      "sclk clock speed:": "(800Mhz)",
+      "sclk clock level:": "1",
+      "socclk clock speed:": "(1090Mhz)",
+      "socclk clock level:": "3",
+      "Average Graphics Package Power (W)": "144.0",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336"
+     }
+    }
+   },
+   "rocm_smi_post": {
+    "ts": "2026-12-04T00:05:43.035567+00:00",
+    "rc": 0,
+    "data": {
+     "card0": {
+      "Temperature (Sensor edge) (C)": "55.0",
+      "Temperature (Sensor junction) (C)": "58.0",
+      "Temperature (Sensor memory) (C)": "60.0",
+      "Temperature (Sensor HBM 0) (C)": "56.0",
+      "Temperature (Sensor HBM 1) (C)": "57.0",
+      "Temperature (Sensor HBM 2) (C)": "56.0",
+      "Temperature (Sensor HBM 3) (C)": "60.0",
+      "fclk clock speed:": "(400Mhz)",
+      "fclk clock level:": "0",
+      "mclk clock speed:": "(1600Mhz)",
+      "mclk clock level:": "3",
+      "sclk clock speed:": "(800Mhz)",
+      "sclk clock level:": "1",
+      "socclk clock speed:": "(1090Mhz)",
+      "socclk clock level:": "3",
+      "Average Graphics Package Power (W)": "117.0",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336"
+     }
+    }
+   }
+  },
+  {
+   "kind": "replay",
+   "quant": "Q4_K_M",
+   "cmd": [
+    "/mnt/raid0/llm/kernels/builds/gpu-20261203-32a68f07a-v11/bin/llama-server",
+    "-m",
+    "/mnt/raid0/llm/models/LFM2.5-1.2B-Instruct-Q4_K_M.gguf",
+    "-ngl",
+    "99",
+    "-fa",
+    "on",
+    "-c",
+    "4096",
+    "-np",
+    "1",
+    "-t",
+    "16",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18301",
+    "--seed",
+    "0"
+   ],
+   "rocm_smi_pre": {
+    "ts": "2026-12-04T00:05:43.284632+00:00",
+    "rc": 0,
+    "data": {
+     "card0": {
+      "Temperature (Sensor edge) (C)": "55.0",
+      "Temperature (Sensor junction) (C)": "58.0",
+      "Temperature (Sensor memory) (C)": "60.0",
+      "Temperature (Sensor HBM 0) (C)": "56.0",
+      "Temperature (Sensor HBM 1) (C)": "57.0",
+      "Temperature (Sensor HBM 2) (C)": "55.0",
+      "Temperature (Sensor HBM 3) (C)": "60.0",
+      "fclk clock speed:": "(400Mhz)",
+      "fclk clock level:": "0",
+      "mclk clock speed:": "(1600Mhz)",
+      "mclk clock level:": "3",
+      "sclk clock speed:": "(800Mhz)",
+      "sclk clock level:": "1",
+      "socclk clock speed:": "(1090Mhz)",
+      "socclk clock level:": "3",
+      "Average Graphics Package Power (W)": "107.0",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336"
+     }
+    }
+   },
+   "tasks": [
+    {
+     "id": "arith1",
+     "text": "391",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 2,
+     "prompt_tokens": 22,
+     "predicted_per_second": 690.3693476009665,
+     "prompt_per_second": 934.6588495199253,
+     "wall_s": 0.028429269790649414
+    },
+    {
+     "id": "arith2",
+     "text": "108",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 2,
+     "prompt_tokens": 24,
+     "predicted_per_second": 697.350069735007,
+     "prompt_per_second": 2437.5380865326024,
+     "wall_s": 0.014905929565429688
+    },
+    {
+     "id": "arith3",
+     "text": "96",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 2,
+     "prompt_tokens": 24,
+     "predicted_per_second": 692.0415224913495,
+     "prompt_per_second": 2441.505595116989,
+     "wall_s": 0.015219449996948242
+    },
+    {
+     "id": "capital",
+     "text": "Canberra",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 3,
+     "prompt_tokens": 19,
+     "predicted_per_second": 465.9108557229384,
+     "prompt_per_second": 2086.9947275922673,
+     "wall_s": 0.017335891723632812
+    },
+    {
+     "id": "synonym",
+     "text": "Fast",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 2,
+     "prompt_tokens": 20,
+     "predicted_per_second": 691.3238852402351,
+     "prompt_per_second": 2061.6431295742705,
+     "wall_s": 0.014376640319824219
+    },
+    {
+     "id": "sort",
+     "text": "Here are the numbers sorted in ascending order:\n\n2, 4, 7, 9",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 21,
+     "prompt_tokens": 31,
+     "predicted_per_second": 499.72634033743424,
+     "prompt_per_second": 3123.1110215595404,
+     "wall_s": 0.053957223892211914
+    },
+    {
+     "id": "json",
+     "text": "{\n  \"name\": \"lfm\",\n  \"size\": 1.2\n}",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 20,
+     "prompt_tokens": 37,
+     "predicted_per_second": 502.79048720398214,
+     "prompt_per_second": 3200.968941949996,
+     "wall_s": 0.05328941345214844
+    },
+    {
+     "id": "code",
+     "text": "You can use the built-in `sum()` function in Python to achieve this in a one-liner:\n\n```python\nsum(xs)\n```\n\nIf you want a full one-liner that explicitly references the list, you can write:\n\n```python\nsum(xs)\n```\n\nBoth will return the sum of the elements in the list `xs`.",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 75,
+     "prompt_tokens": 26,
+     "predicted_per_second": 502.4889954909987,
+     "prompt_per_second": 2490.1829326692846,
+     "wall_s": 0.16161370277404785
+    },
+    {
+     "id": "logic",
+     "text": "Yes.",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 3,
+     "prompt_tokens": 39,
+     "predicted_per_second": 480.3843074459568,
+     "prompt_per_second": 3429.4759057333804,
+     "wall_s": 0.01977086067199707
+    },
+    {
+     "id": "reverse",
+     "text": "evilnif",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 5,
+     "prompt_tokens": 22,
+     "predicted_per_second": 491.497100167109,
+     "prompt_per_second": 2102.6474242569057,
+     "wall_s": 0.022539615631103516
+    },
+    {
+     "id": "count",
+     "text": "5",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 2,
+     "prompt_tokens": 29,
+     "predicted_per_second": 699.3006993006993,
+     "prompt_per_second": 2748.815165876777,
+     "wall_s": 0.015091657638549805
+    },
+    {
+     "id": "summ",
+     "text": "The MI210 is a datacenter GPU featuring 64 GB of HBM2e memory.",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 21,
+     "prompt_tokens": 36,
+     "predicted_per_second": 502.2962112514351,
+     "prompt_per_second": 3543.655871640909,
+     "wall_s": 0.05368494987487793
+    }
+   ],
+   "peak_vram_bytes": 1357565952,
+   "vram_samples": 2,
+   "stderr_tail": " I srv  prefill_budg: prefill-budget: iter 22: decode_rows = 0 (slots 0), prompt = 4 (slots 1), budget = 0, t_iter = 4.1 ms, kv_pos = 29, ms/tok = 0.000\n0.01.424.903 I slot print_timing: id  0 | task 155 | prompt eval time =      10.55 ms /    29 tokens (    0.36 ms per token,  2748.82 tokens per second)\n0.01.424.905 I slot print_timing: id  0 | task 155 |        eval time =       2.86 ms /     2 tokens (    1.43 ms per token,   699.30 tokens per second)\n0.01.424.906 I slot print_timing: id  0 | task 155 |       total time =      13.41 ms /    31 tokens\n0.01.424.907 I slot print_timing: id  0 | task 155 |    graphs reused =        116\n0.01.425.176 I slot      release: id  0 | task 155 | stop processing: n_tokens = 30, truncated = 0\n0.01.425.808 I slot get_availabl: id  0 | task -1 | selected slot by LCP similarity, sim_best = 0.111 (> 0.100 thold), f_keep = 0.133\n0.01.426.564 I slot launch_slot_: id  0 | task 159 | processing task, is_child = 0\n0.01.427.967 I srv  prefill_budg: prefill-budget: iter 23: decode_rows = 0 (slots 0), prompt = 32 (slots 1), budget = 0, t_iter = 1.4 ms, kv_pos = 32, ms/tok = 0.000\n0.01.436.729 I srv  prefill_budg: prefill-budget: iter 24: decode_rows = 0 (slots 0), prompt = 4 (slots 1), budget = 0, t_iter = 4.1 ms, kv_pos = 36, ms/tok = 0.000\n0.01.478.539 I slot print_timing: id  0 | task 159 | prompt eval time =      10.16 ms /    36 tokens (    0.28 ms per token,  3543.66 tokens per second)\n0.01.478.541 I slot print_timing: id  0 | task 159 |        eval time =      41.81 ms /    21 tokens (    1.99 ms per token,   502.30 tokens per second)\n0.01.478.542 I slot print_timing: id  0 | task 159 |       total time =      51.97 ms /    57 tokens\n0.01.478.542 I slot print_timing: id  0 | task 159 |    graphs reused =        135\n0.01.478.796 I slot      release: id  0 | task 159 | stop processing: n_tokens = 56, truncated = 0\n0.01.709.849 I srv    operator(): operator(): cleaning up before exit...\nllama_device_accept: lazy_skipped=160 flushed=0\n",
+   "rocm_smi_post": {
+    "ts": "2026-12-04T00:05:45.490785+00:00",
+    "rc": 0,
+    "data": {
+     "card0": {
+      "Temperature (Sensor edge) (C)": "54.0",
+      "Temperature (Sensor junction) (C)": "57.0",
+      "Temperature (Sensor memory) (C)": "59.0",
+      "Temperature (Sensor HBM 0) (C)": "55.0",
+      "Temperature (Sensor HBM 1) (C)": "56.0",
+      "Temperature (Sensor HBM 2) (C)": "54.0",
+      "Temperature (Sensor HBM 3) (C)": "59.0",
+      "fclk clock speed:": "(400Mhz)",
+      "fclk clock level:": "0",
+      "mclk clock speed:": "(1600Mhz)",
+      "mclk clock level:": "3",
+      "sclk clock speed:": "(800Mhz)",
+      "sclk clock level:": "1",
+      "socclk clock speed:": "(1090Mhz)",
+      "socclk clock level:": "3",
+      "Average Graphics Package Power (W)": "82.0",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336"
+     }
+    }
+   }
+  },
+  {
+   "kind": "replay",
+   "quant": "Q8_0",
+   "cmd": [
+    "/mnt/raid0/llm/kernels/builds/gpu-20261203-32a68f07a-v11/bin/llama-server",
+    "-m",
+    "/mnt/raid0/llm/models/LFM2.5-1.2B-Instruct-Q8_0.gguf",
+    "-ngl",
+    "99",
+    "-fa",
+    "on",
+    "-c",
+    "4096",
+    "-np",
+    "1",
+    "-t",
+    "16",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18301",
+    "--seed",
+    "0"
+   ],
+   "rocm_smi_pre": {
+    "ts": "2026-12-04T00:05:45.729596+00:00",
+    "rc": 0,
+    "data": {
+     "card0": {
+      "Temperature (Sensor edge) (C)": "54.0",
+      "Temperature (Sensor junction) (C)": "57.0",
+      "Temperature (Sensor memory) (C)": "58.0",
+      "Temperature (Sensor HBM 0) (C)": "55.0",
+      "Temperature (Sensor HBM 1) (C)": "56.0",
+      "Temperature (Sensor HBM 2) (C)": "54.0",
+      "Temperature (Sensor HBM 3) (C)": "58.0",
+      "fclk clock speed:": "(400Mhz)",
+      "fclk clock level:": "0",
+      "mclk clock speed:": "(1600Mhz)",
+      "mclk clock level:": "3",
+      "sclk clock speed:": "(800Mhz)",
+      "sclk clock level:": "1",
+      "socclk clock speed:": "(1090Mhz)",
+      "socclk clock level:": "3",
+      "Average Graphics Package Power (W)": "77.0",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336"
+     }
+    }
+   },
+   "tasks": [
+    {
+     "id": "arith1",
+     "text": "391",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 2,
+     "prompt_tokens": 22,
+     "predicted_per_second": 693.721817551162,
+     "prompt_per_second": 1297.2462998997582,
+     "wall_s": 0.02185535430908203
+    },
+    {
+     "id": "arith2",
+     "text": "108",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 2,
+     "prompt_tokens": 24,
+     "predicted_per_second": 704.7216349541931,
+     "prompt_per_second": 2534.586545569754,
+     "wall_s": 0.014332056045532227
+    },
+    {
+     "id": "arith3",
+     "text": "96",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 2,
+     "prompt_tokens": 24,
+     "predicted_per_second": 707.9646017699115,
+     "prompt_per_second": 2545.0689289501593,
+     "wall_s": 0.014434814453125
+    },
+    {
+     "id": "capital",
+     "text": "Canberra",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 3,
+     "prompt_tokens": 19,
+     "predicted_per_second": 497.1002485501242,
+     "prompt_per_second": 2273.271117492223,
+     "wall_s": 0.016298294067382812
+    },
+    {
+     "id": "synonym",
+     "text": "Fast",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 2,
+     "prompt_tokens": 20,
+     "predicted_per_second": 700.7708479327259,
+     "prompt_per_second": 2281.8026240730173,
+     "wall_s": 0.013413190841674805
+    },
+    {
+     "id": "sort",
+     "text": "2, 4, 7, 9",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 11,
+     "prompt_tokens": 31,
+     "predicted_per_second": 497.4449418893863,
+     "prompt_per_second": 3203.141144864641,
+     "wall_s": 0.03355097770690918
+    },
+    {
+     "id": "json",
+     "text": "{\n  \"name\": \"lfm\",\n  \"size\": 1.2\n}",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 20,
+     "prompt_tokens": 37,
+     "predicted_per_second": 496.8450340338848,
+     "prompt_per_second": 2109.8249415521473,
+     "wall_s": 0.05957436561584473
+    },
+    {
+     "id": "code",
+     "text": "You can use the built-in `sum()` function in Python to achieve this in a one-liner:\n\n```python\nsum(xs)\n```",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 32,
+     "prompt_tokens": 26,
+     "predicted_per_second": 497.1259903681839,
+     "prompt_per_second": 2662.8430970913564,
+     "wall_s": 0.07604694366455078
+    },
+    {
+     "id": "logic",
+     "text": "Yes.",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 3,
+     "prompt_tokens": 39,
+     "predicted_per_second": 487.01298701298697,
+     "prompt_per_second": 3311.2582781456954,
+     "wall_s": 0.019872188568115234
+    },
+    {
+     "id": "reverse",
+     "text": "ecureni",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 4,
+     "prompt_tokens": 22,
+     "predicted_per_second": 491.7025199754149,
+     "prompt_per_second": 2240.325865580448,
+     "wall_s": 0.01971125602722168
+    },
+    {
+     "id": "count",
+     "text": "4",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 2,
+     "prompt_tokens": 29,
+     "predicted_per_second": 699.3006993006993,
+     "prompt_per_second": 2857.705951911707,
+     "wall_s": 0.01473689079284668
+    },
+    {
+     "id": "summ",
+     "text": "The MI210 is a datacenter GPU featuring 64 GB of HBM2e memory.",
+     "finish_reason": "stop",
+     "status": "OK",
+     "completion_tokens": 21,
+     "prompt_tokens": 36,
+     "predicted_per_second": 496.4773748167762,
+     "prompt_per_second": 3665.6144995417985,
+     "wall_s": 0.053864479064941406
+    }
+   ],
+   "peak_vram_bytes": 1878581248,
+   "vram_samples": 1,
+   "stderr_tail": " I srv  prefill_budg: prefill-budget: iter 22: decode_rows = 0 (slots 0), prompt = 4 (slots 1), budget = 0, t_iter = 3.9 ms, kv_pos = 29, ms/tok = 0.000\n0.01.274.024 I slot print_timing: id  0 | task 101 | prompt eval time =      10.15 ms /    29 tokens (    0.35 ms per token,  2857.71 tokens per second)\n0.01.274.026 I slot print_timing: id  0 | task 101 |        eval time =       2.86 ms /     2 tokens (    1.43 ms per token,   699.30 tokens per second)\n0.01.274.026 I slot print_timing: id  0 | task 101 |       total time =      13.01 ms /    31 tokens\n0.01.274.027 I slot print_timing: id  0 | task 101 |    graphs reused =         62\n0.01.274.290 I slot      release: id  0 | task 101 | stop processing: n_tokens = 30, truncated = 0\n0.01.275.005 I slot get_availabl: id  0 | task -1 | selected slot by LCP similarity, sim_best = 0.111 (> 0.100 thold), f_keep = 0.133\n0.01.275.769 I slot launch_slot_: id  0 | task 105 | processing task, is_child = 0\n0.01.277.116 I srv  prefill_budg: prefill-budget: iter 23: decode_rows = 0 (slots 0), prompt = 32 (slots 1), budget = 0, t_iter = 1.3 ms, kv_pos = 32, ms/tok = 0.000\n0.01.285.596 I srv  prefill_budg: prefill-budget: iter 24: decode_rows = 0 (slots 0), prompt = 4 (slots 1), budget = 0, t_iter = 3.8 ms, kv_pos = 36, ms/tok = 0.000\n0.01.327.894 I slot print_timing: id  0 | task 105 | prompt eval time =       9.82 ms /    36 tokens (    0.27 ms per token,  3665.61 tokens per second)\n0.01.327.897 I slot print_timing: id  0 | task 105 |        eval time =      42.30 ms /    21 tokens (    2.01 ms per token,   496.48 tokens per second)\n0.01.327.897 I slot print_timing: id  0 | task 105 |       total time =      52.12 ms /    57 tokens\n0.01.327.898 I slot print_timing: id  0 | task 105 |    graphs reused =         81\n0.01.328.125 I slot      release: id  0 | task 105 | stop processing: n_tokens = 56, truncated = 0\n0.01.328.285 I srv    operator(): operator(): cleaning up before exit...\nllama_device_accept: lazy_skipped=106 flushed=0\n",
+   "rocm_smi_post": {
+    "ts": "2026-12-04T00:05:47.550467+00:00",
+    "rc": 0,
+    "data": {
+     "card0": {
+      "Temperature (Sensor edge) (C)": "53.0",
+      "Temperature (Sensor junction) (C)": "56.0",
+      "Temperature (Sensor memory) (C)": "58.0",
+      "Temperature (Sensor HBM 0) (C)": "54.0",
+      "Temperature (Sensor HBM 1) (C)": "55.0",
+      "Temperature (Sensor HBM 2) (C)": "54.0",
+      "Temperature (Sensor HBM 3) (C)": "58.0",
+      "fclk clock speed:": "(400Mhz)",
+      "fclk clock level:": "0",
+      "mclk clock speed:": "(1600Mhz)",
+      "mclk clock level:": "3",
+      "sclk clock speed:": "(800Mhz)",
+      "sclk clock level:": "1",
+      "socclk clock speed:": "(1090Mhz)",
+      "socclk clock level:": "3",
+      "Average Graphics Package Power (W)": "75.0",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336"
+     }
+    }
+   }
+  }
+ ],
+ "summary": {
+  "bench": {
+   "Q4_K_M": {
+    "pp512": {
+     "pooled_mean_ts": 20044.053333333333,
+     "within_launch_stddev_ts": [
+      2301.7695036645173,
+      2017.0758456240565,
+      2321.710334430202
+     ],
+     "between_launch_stddev_ts": 99.71658304080185,
+     "launches": 3
+    },
+    "pp2048": {
+     "pooled_mean_ts": 19210.77333333333,
+     "within_launch_stddev_ts": [
+      46.24107481449782,
+      690.4298574076873,
+      43.90176534036042
+     ],
+     "between_launch_stddev_ts": 136.41873380637102,
+     "launches": 3
+    },
+    "tg128": {
+     "pooled_mean_ts": 495.4624,
+     "within_launch_stddev_ts": [
+      50.5325547197052,
+      5.885983579657697,
+      8.011834577673197
+     ],
+     "between_launch_stddev_ts": 14.778507609363004,
+     "launches": 3
+    },
+    "tg512": {
+     "pooled_mean_ts": 493.294,
+     "within_launch_stddev_ts": [
+      13.869222119498978,
+      12.278857837763251,
+      13.394992004476896
+     ],
+     "between_launch_stddev_ts": 1.695263130018447,
+     "launches": 3
+    },
+    "peak_vram_bytes": 1498562560
+   },
+   "Q8_0": {
+    "pp512": {
+     "pooled_mean_ts": 22643.45333333333,
+     "within_launch_stddev_ts": [
+      3153.7043017695873,
+      2801.7991098578073,
+      2934.2219960323387
+     ],
+     "between_launch_stddev_ts": 133.5653208483892,
+     "launches": 3
+    },
+    "pp2048": {
+     "pooled_mean_ts": 21283.539999999997,
+     "within_launch_stddev_ts": [
+      857.7239812433822,
+      9.842255838983505,
+      20.476498724147355
+     ],
+     "between_launch_stddev_ts": 263.06478973819355,
+     "launches": 3
+    },
+    "tg128": {
+     "pooled_mean_ts": 479.75893333333335,
+     "within_launch_stddev_ts": [
+      49.35591836548076,
+      48.788675222842436,
+      10.112184951829159
+     ],
+     "between_launch_stddev_ts": 13.674367737242296,
+     "launches": 3
+    },
+    "tg512": {
+     "pooled_mean_ts": 485.53073333333333,
+     "within_launch_stddev_ts": [
+      12.655741293974042,
+      13.448304670106188,
+      13.239779276861073
+     ],
+     "between_launch_stddev_ts": 5.300839338570177,
+     "launches": 3
+    },
+    "peak_vram_bytes": 2013790208
+   }
+  },
+  "replay": {
+   "Q4_K_M": {
+    "ok": 12,
+    "unknown": 0,
+    "completion_tokens_total": 158,
+    "mean_decode_tps": 576.2899851656761,
+    "peak_vram_bytes": 1357565952
+   },
+   "Q8_0": {
+    "ok": 12,
+    "unknown": 0,
+    "completion_tokens_total": 104,
+    "mean_decode_tps": 580.8490581796208,
+    "peak_vram_bytes": 1878581248
+   }
+  },
+  "agreement": {
+   "comparable": 12,
+   "exact": 8,
+   "normalized": 8,
+   "per_task": {
+    "arith1": true,
+    "arith2": true,
+    "arith3": true,
+    "capital": true,
+    "synonym": true,
+    "sort": false,
+    "json": true,
+    "code": false,
+    "logic": true,
+    "reverse": false,
+    "count": false,
+    "summ": true
+   }
+  }
+ },
+ "rocm_smi_end": {
+  "ts": "2026-12-04T00:05:47.791473+00:00",
+  "rc": 0,
+  "data": {
+   "card0": {
+    "Temperature (Sensor edge) (C)": "53.0",
+    "Temperature (Sensor junction) (C)": "56.0",
+    "Temperature (Sensor memory) (C)": "58.0",
+    "Temperature (Sensor HBM 0) (C)": "54.0",
+    "Temperature (Sensor HBM 1) (C)": "55.0",
+    "Temperature (Sensor HBM 2) (C)": "54.0",
+    "Temperature (Sensor HBM 3) (C)": "58.0",
+    "fclk clock speed:": "(400Mhz)",
+    "fclk clock level:": "0",
+    "mclk clock speed:": "(1600Mhz)",
+    "mclk clock level:": "3",
+    "sclk clock speed:": "(800Mhz)",
+    "sclk clock level:": "1",
+    "socclk clock speed:": "(1090Mhz)",
+    "socclk clock level:": "3",
+    "Average Graphics Package Power (W)": "71.0",
+    "VRAM Total Memory (B)": "68702699520",
+    "VRAM Total Used Memory (B)": "13070336"
+   }
+  }
+ },
+ "finished": "2026-12-04T00:05:47.791514+00:00"
+}

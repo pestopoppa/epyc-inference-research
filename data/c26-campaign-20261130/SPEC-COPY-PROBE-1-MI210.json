@@ -1,0 +1,2617 @@
+{
+  "task": "SPEC-COPY-PROBE-1",
+  "config": {
+    "bin_dir": "/mnt/raid0/llm/kernels/builds/gpu-20261203-32a68f07a-v11/bin",
+    "binary_sha256": "058c96315c9b86a5d0cba594e52bb5ca416e0c1b7df36780fd030f2a367ee5a9",
+    "corpus_sha256": "438288dccabd75b7b347b323b7455e0e2f3557b2baf704d23d3d5d4f36de6e44",
+    "prompt_set_sha256": "0ad83e872d26b46c5d6edcb11bcbd1cddfa20c60dc7814fda47a35bb617bc81b",
+    "n_blocks": 6,
+    "prompts_per_block": 16,
+    "max_tokens": 384,
+    "sampler": {
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 20
+    },
+    "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+    "draft": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+    "env": {
+      "HIP_VISIBLE_DEVICES": "0",
+      "LLAMA_KV_HEAD_MAJOR": "1",
+      "GGML_HIP_I8PC": "1"
+    },
+    "base_argv": [
+      "-ngl",
+      "99",
+      "-ngld",
+      "99",
+      "-fa",
+      "on",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0",
+      "-np",
+      "4",
+      "-c",
+      "32768",
+      "--kv-unified",
+      "--no-mmap",
+      "--jinja",
+      "--device",
+      "ROCm0",
+      "--device-draft",
+      "ROCm0"
+    ],
+    "arms": {
+      "OFF": [
+        "--spec-type",
+        "draft-dflash",
+        "--spec-draft-n-max",
+        "7"
+      ],
+      "OFF2": [
+        "--spec-type",
+        "draft-dflash",
+        "--spec-draft-n-max",
+        "7"
+      ],
+      "ON": [
+        "--spec-type",
+        "ngram-mod,draft-dflash",
+        "--spec-ngram-mod-n-match",
+        "5",
+        "--spec-ngram-mod-n-min",
+        "3",
+        "--spec-ngram-mod-n-max",
+        "7",
+        "--spec-draft-n-max",
+        "7"
+      ]
+    },
+    "row": "ak-spec-copy-ngrammod-gpu-20261124"
+  },
+  "requests": [
+    {
+      "block": 0,
+      "arm": "OFF",
+      "k": 0,
+      "id": "mbpp_0047",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 602,
+      "draft_n_accepted": 295,
+      "tok_s": 109.34264568199058
+    },
+    {
+      "block": 0,
+      "arm": "OFF",
+      "k": 1,
+      "id": "usaco_platinum_768_platinum_standing_out_from_the_herd",
+      "suite": "usaco",
+      "predicted_n": 384,
+      "draft_n": 811,
+      "draft_n_accepted": 267,
+      "tok_s": 84.54786488018203
+    },
+    {
+      "block": 0,
+      "arm": "OFF",
+      "k": 2,
+      "id": "leetcode_check-array-formation-through-concatenation",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 771,
+      "draft_n_accepted": 272,
+      "tok_s": 88.16246689602683
+    },
+    {
+      "block": 0,
+      "arm": "OFF",
+      "k": 3,
+      "id": "bfcl_008",
+      "suite": "agentic",
+      "predicted_n": 324,
+      "draft_n": 553,
+      "draft_n_accepted": 244,
+      "tok_s": 102.75963538090365
+    },
+    {
+      "block": 0,
+      "arm": "OFF",
+      "k": 4,
+      "id": "usaco_silver_811_silver_snow_boots",
+      "suite": "usaco",
+      "predicted_n": 384,
+      "draft_n": 880,
+      "draft_n_accepted": 256,
+      "tok_s": 77.84319218713827
+    },
+    {
+      "block": 0,
+      "arm": "OFF",
+      "k": 5,
+      "id": "leetcode_product-of-array-except-self",
+      "suite": "livecodebench",
+      "predicted_n": 361,
+      "draft_n": 539,
+      "draft_n_accepted": 283,
+      "tok_s": 118.81421439284456
+    },
+    {
+      "block": 0,
+      "arm": "OFF",
+      "k": 6,
+      "id": "olympiadbench_geometry_3021",
+      "suite": "olympiadbench",
+      "predicted_n": 384,
+      "draft_n": 642,
+      "draft_n_accepted": 290,
+      "tok_s": 106.90813055821357
+    },
+    {
+      "block": 0,
+      "arm": "OFF",
+      "k": 7,
+      "id": "mbpp_0068",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 472,
+      "draft_n_accepted": 315,
+      "tok_s": 143.97611796143315
+    },
+    {
+      "block": 0,
+      "arm": "OFF",
+      "k": 8,
+      "id": "bcb_BigCodeBench/739",
+      "suite": "bigcodebench",
+      "predicted_n": 384,
+      "draft_n": 569,
+      "draft_n_accepted": 301,
+      "tok_s": 117.73384424916159
+    },
+    {
+      "block": 0,
+      "arm": "OFF",
+      "k": 9,
+      "id": "humaneval_HumanEval_21",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 619,
+      "draft_n_accepted": 293,
+      "tok_s": 108.14671453660824
+    },
+    {
+      "block": 0,
+      "arm": "OFF",
+      "k": 10,
+      "id": "mbpp_0301",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 564,
+      "draft_n_accepted": 301,
+      "tok_s": 120.96507448487465
+    },
+    {
+      "block": 0,
+      "arm": "OFF",
+      "k": 11,
+      "id": "mbpp_0147",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 548,
+      "draft_n_accepted": 304,
+      "tok_s": 124.73700469420433
+    },
+    {
+      "block": 0,
+      "arm": "OFF",
+      "k": 12,
+      "id": "mbpp_0106",
+      "suite": "coder",
+      "predicted_n": 301,
+      "draft_n": 574,
+      "draft_n_accepted": 218,
+      "tok_s": 93.76526411276255
+    },
+    {
+      "block": 0,
+      "arm": "OFF",
+      "k": 13,
+      "id": "debugbench_spiral-matrix-iv_java",
+      "suite": "debugbench",
+      "predicted_n": 384,
+      "draft_n": 405,
+      "draft_n_accepted": 325,
+      "tok_s": 161.35830072901177
+    },
+    {
+      "block": 0,
+      "arm": "OFF",
+      "k": 14,
+      "id": "gsm8k_00459",
+      "suite": "math",
+      "predicted_n": 384,
+      "draft_n": 450,
+      "draft_n_accepted": 318,
+      "tok_s": 148.9206163917388
+    },
+    {
+      "block": 0,
+      "arm": "OFF",
+      "k": 15,
+      "id": "usaco_platinum_745_platinum_switch_grass",
+      "suite": "usaco",
+      "predicted_n": 384,
+      "draft_n": 914,
+      "draft_n_accepted": 251,
+      "tok_s": 75.17826940798483
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "k": 0,
+      "id": "mbpp_0047",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 612,
+      "draft_n_accepted": 295,
+      "tok_s": 110.12562063960617
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "k": 1,
+      "id": "usaco_platinum_768_platinum_standing_out_from_the_herd",
+      "suite": "usaco",
+      "predicted_n": 384,
+      "draft_n": 750,
+      "draft_n_accepted": 274,
+      "tok_s": 90.31957606248986
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "k": 2,
+      "id": "leetcode_check-array-formation-through-concatenation",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 882,
+      "draft_n_accepted": 256,
+      "tok_s": 77.9184413065137
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "k": 3,
+      "id": "bfcl_008",
+      "suite": "agentic",
+      "predicted_n": 325,
+      "draft_n": 476,
+      "draft_n_accepted": 256,
+      "tok_s": 121.74696784494006
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "k": 4,
+      "id": "usaco_silver_811_silver_snow_boots",
+      "suite": "usaco",
+      "predicted_n": 384,
+      "draft_n": 843,
+      "draft_n_accepted": 262,
+      "tok_s": 81.54760362598022
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "k": 5,
+      "id": "leetcode_product-of-array-except-self",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 540,
+      "draft_n_accepted": 305,
+      "tok_s": 125.58647904569973
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "k": 6,
+      "id": "olympiadbench_geometry_3021",
+      "suite": "olympiadbench",
+      "predicted_n": 384,
+      "draft_n": 587,
+      "draft_n_accepted": 298,
+      "tok_s": 114.25096295114997
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "k": 7,
+      "id": "mbpp_0068",
+      "suite": "coder",
+      "predicted_n": 346,
+      "draft_n": 476,
+      "draft_n_accepted": 277,
+      "tok_s": 133.86269710895263
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "k": 8,
+      "id": "bcb_BigCodeBench/739",
+      "suite": "bigcodebench",
+      "predicted_n": 384,
+      "draft_n": 641,
+      "draft_n_accepted": 291,
+      "tok_s": 110.44794407192231
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "k": 9,
+      "id": "humaneval_HumanEval_21",
+      "suite": "coder",
+      "predicted_n": 326,
+      "draft_n": 539,
+      "draft_n_accepted": 248,
+      "tok_s": 109.81677778036038
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "k": 10,
+      "id": "mbpp_0301",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 672,
+      "draft_n_accepted": 286,
+      "tok_s": 102.08047450407233
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "k": 11,
+      "id": "mbpp_0147",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 633,
+      "draft_n_accepted": 291,
+      "tok_s": 105.75665998435132
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "k": 12,
+      "id": "mbpp_0106",
+      "suite": "coder",
+      "predicted_n": 172,
+      "draft_n": 259,
+      "draft_n_accepted": 134,
+      "tok_s": 122.48295742221798
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "k": 13,
+      "id": "debugbench_spiral-matrix-iv_java",
+      "suite": "debugbench",
+      "predicted_n": 384,
+      "draft_n": 514,
+      "draft_n_accepted": 309,
+      "tok_s": 143.41211787579763
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "k": 14,
+      "id": "gsm8k_00459",
+      "suite": "math",
+      "predicted_n": 384,
+      "draft_n": 669,
+      "draft_n_accepted": 286,
+      "tok_s": 102.3400696552099
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "k": 15,
+      "id": "usaco_platinum_745_platinum_switch_grass",
+      "suite": "usaco",
+      "predicted_n": 384,
+      "draft_n": 823,
+      "draft_n_accepted": 264,
+      "tok_s": 84.05537410442173
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "k": 0,
+      "id": "mbpp_0047",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 602,
+      "draft_n_accepted": 295,
+      "tok_s": 108.91395485573298
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "k": 1,
+      "id": "usaco_platinum_768_platinum_standing_out_from_the_herd",
+      "suite": "usaco",
+      "predicted_n": 384,
+      "draft_n": 811,
+      "draft_n_accepted": 267,
+      "tok_s": 84.36582604030315
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "k": 2,
+      "id": "leetcode_check-array-formation-through-concatenation",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 771,
+      "draft_n_accepted": 272,
+      "tok_s": 88.47015065499014
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "k": 3,
+      "id": "bfcl_008",
+      "suite": "agentic",
+      "predicted_n": 324,
+      "draft_n": 553,
+      "draft_n_accepted": 244,
+      "tok_s": 103.30713562154386
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "k": 4,
+      "id": "usaco_silver_811_silver_snow_boots",
+      "suite": "usaco",
+      "predicted_n": 384,
+      "draft_n": 880,
+      "draft_n_accepted": 256,
+      "tok_s": 77.99244204491308
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "k": 5,
+      "id": "leetcode_product-of-array-except-self",
+      "suite": "livecodebench",
+      "predicted_n": 361,
+      "draft_n": 539,
+      "draft_n_accepted": 283,
+      "tok_s": 118.02245369008155
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "k": 6,
+      "id": "olympiadbench_geometry_3021",
+      "suite": "olympiadbench",
+      "predicted_n": 384,
+      "draft_n": 642,
+      "draft_n_accepted": 290,
+      "tok_s": 105.66304385511616
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "k": 7,
+      "id": "mbpp_0068",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 472,
+      "draft_n_accepted": 315,
+      "tok_s": 143.01148672730503
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "k": 8,
+      "id": "bcb_BigCodeBench/739",
+      "suite": "bigcodebench",
+      "predicted_n": 384,
+      "draft_n": 569,
+      "draft_n_accepted": 301,
+      "tok_s": 116.30576543428998
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "k": 9,
+      "id": "humaneval_HumanEval_21",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 619,
+      "draft_n_accepted": 293,
+      "tok_s": 105.63197215717267
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "k": 10,
+      "id": "mbpp_0301",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 564,
+      "draft_n_accepted": 301,
+      "tok_s": 115.54724257338152
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "k": 11,
+      "id": "mbpp_0147",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 548,
+      "draft_n_accepted": 304,
+      "tok_s": 120.4648815067898
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "k": 12,
+      "id": "mbpp_0106",
+      "suite": "coder",
+      "predicted_n": 301,
+      "draft_n": 574,
+      "draft_n_accepted": 218,
+      "tok_s": 92.65561140544403
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "k": 13,
+      "id": "debugbench_spiral-matrix-iv_java",
+      "suite": "debugbench",
+      "predicted_n": 384,
+      "draft_n": 405,
+      "draft_n_accepted": 325,
+      "tok_s": 163.63675878194593
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "k": 14,
+      "id": "gsm8k_00459",
+      "suite": "math",
+      "predicted_n": 384,
+      "draft_n": 450,
+      "draft_n_accepted": 318,
+      "tok_s": 147.44873372640194
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "k": 15,
+      "id": "usaco_platinum_745_platinum_switch_grass",
+      "suite": "usaco",
+      "predicted_n": 384,
+      "draft_n": 914,
+      "draft_n_accepted": 251,
+      "tok_s": 71.52991878560081
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "k": 0,
+      "id": "leetcode_non-overlapping-intervals",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 713,
+      "draft_n_accepted": 281,
+      "tok_s": 95.33633990384436
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "k": 1,
+      "id": "mbpp_0399",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 601,
+      "draft_n_accepted": 297,
+      "tok_s": 120.37025137007362
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "k": 2,
+      "id": "ifeval_1561",
+      "suite": "instruction_precision",
+      "predicted_n": 384,
+      "draft_n": 613,
+      "draft_n_accepted": 294,
+      "tok_s": 115.10208265828261
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "k": 3,
+      "id": "leetcode_length-of-the-longest-alphabetical-continuous-substring",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 736,
+      "draft_n_accepted": 277,
+      "tok_s": 93.29724867871415
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "k": 4,
+      "id": "ifeval_3672",
+      "suite": "instruction_precision",
+      "predicted_n": 158,
+      "draft_n": 266,
+      "draft_n_accepted": 119,
+      "tok_s": 106.40783969860989
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "k": 5,
+      "id": "bcb_BigCodeBench/95",
+      "suite": "bigcodebench",
+      "predicted_n": 384,
+      "draft_n": 482,
+      "draft_n_accepted": 313,
+      "tok_s": 149.85202112913498
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "k": 6,
+      "id": "mbpp_0459",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 562,
+      "draft_n_accepted": 302,
+      "tok_s": 124.77988860145466
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "k": 7,
+      "id": "mbpp_0453",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 646,
+      "draft_n_accepted": 290,
+      "tok_s": 104.8392887418712
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "k": 8,
+      "id": "olympiadbench_geometry_2670",
+      "suite": "olympiadbench",
+      "predicted_n": 384,
+      "draft_n": 901,
+      "draft_n_accepted": 252,
+      "tok_s": 73.26745368123163
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "k": 9,
+      "id": "humaneval_HumanEval_163",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 658,
+      "draft_n_accepted": 288,
+      "tok_s": 99.41325468640295
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "k": 10,
+      "id": "mbpp_0043",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 700,
+      "draft_n_accepted": 283,
+      "tok_s": 94.84781248587471
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "k": 11,
+      "id": "mbpp_0323",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 504,
+      "draft_n_accepted": 310,
+      "tok_s": 131.13468727621304
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "k": 12,
+      "id": "gsm8k_00119",
+      "suite": "math",
+      "predicted_n": 384,
+      "draft_n": 563,
+      "draft_n_accepted": 302,
+      "tok_s": 119.40744057614089
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "k": 13,
+      "id": "ifeval_1508",
+      "suite": "instruction_precision",
+      "predicted_n": 384,
+      "draft_n": 695,
+      "draft_n_accepted": 283,
+      "tok_s": 96.44807363810423
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "k": 14,
+      "id": "math500_Intermediate Algebra_00036",
+      "suite": "math",
+      "predicted_n": 384,
+      "draft_n": 588,
+      "draft_n_accepted": 298,
+      "tok_s": 110.89477645172525
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "k": 15,
+      "id": "ifeval_1325",
+      "suite": "instruction_precision",
+      "predicted_n": 384,
+      "draft_n": 881,
+      "draft_n_accepted": 255,
+      "tok_s": 74.65826346434564
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "k": 0,
+      "id": "leetcode_non-overlapping-intervals",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 762,
+      "draft_n_accepted": 272,
+      "tok_s": 87.60896650394365
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "k": 1,
+      "id": "mbpp_0399",
+      "suite": "coder",
+      "predicted_n": 324,
+      "draft_n": 483,
+      "draft_n_accepted": 254,
+      "tok_s": 119.98733467022926
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "k": 2,
+      "id": "ifeval_1561",
+      "suite": "instruction_precision",
+      "predicted_n": 384,
+      "draft_n": 689,
+      "draft_n_accepted": 283,
+      "tok_s": 97.3408704910137
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "k": 3,
+      "id": "leetcode_length-of-the-longest-alphabetical-continuous-substring",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 591,
+      "draft_n_accepted": 298,
+      "tok_s": 113.51811559928106
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "k": 4,
+      "id": "ifeval_3672",
+      "suite": "instruction_precision",
+      "predicted_n": 157,
+      "draft_n": 231,
+      "draft_n_accepted": 123,
+      "tok_s": 122.84310588058554
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "k": 5,
+      "id": "bcb_BigCodeBench/95",
+      "suite": "bigcodebench",
+      "predicted_n": 384,
+      "draft_n": 470,
+      "draft_n_accepted": 315,
+      "tok_s": 139.45598366040724
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "k": 6,
+      "id": "mbpp_0459",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 467,
+      "draft_n_accepted": 316,
+      "tok_s": 141.50088216956226
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "k": 7,
+      "id": "mbpp_0453",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 568,
+      "draft_n_accepted": 301,
+      "tok_s": 118.50681414181315
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "k": 8,
+      "id": "olympiadbench_geometry_2670",
+      "suite": "olympiadbench",
+      "predicted_n": 384,
+      "draft_n": 726,
+      "draft_n_accepted": 277,
+      "tok_s": 89.5778085908851
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "k": 9,
+      "id": "humaneval_HumanEval_163",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 595,
+      "draft_n_accepted": 297,
+      "tok_s": 108.39236341927099
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "k": 10,
+      "id": "mbpp_0043",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 689,
+      "draft_n_accepted": 284,
+      "tok_s": 95.34109767397516
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "k": 11,
+      "id": "mbpp_0323",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 410,
+      "draft_n_accepted": 323,
+      "tok_s": 152.28806874537239
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "k": 12,
+      "id": "gsm8k_00119",
+      "suite": "math",
+      "predicted_n": 384,
+      "draft_n": 512,
+      "draft_n_accepted": 309,
+      "tok_s": 125.523381835263
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "k": 13,
+      "id": "ifeval_1508",
+      "suite": "instruction_precision",
+      "predicted_n": 384,
+      "draft_n": 741,
+      "draft_n_accepted": 277,
+      "tok_s": 88.90769945307872
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "k": 14,
+      "id": "math500_Intermediate Algebra_00036",
+      "suite": "math",
+      "predicted_n": 384,
+      "draft_n": 440,
+      "draft_n_accepted": 320,
+      "tok_s": 148.369041717588
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "k": 15,
+      "id": "ifeval_1325",
+      "suite": "instruction_precision",
+      "predicted_n": 384,
+      "draft_n": 915,
+      "draft_n_accepted": 252,
+      "tok_s": 72.86661633050932
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "k": 0,
+      "id": "leetcode_non-overlapping-intervals",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 762,
+      "draft_n_accepted": 272,
+      "tok_s": 87.73665477499888
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "k": 1,
+      "id": "mbpp_0399",
+      "suite": "coder",
+      "predicted_n": 324,
+      "draft_n": 483,
+      "draft_n_accepted": 254,
+      "tok_s": 119.83458389105114
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "k": 2,
+      "id": "ifeval_1561",
+      "suite": "instruction_precision",
+      "predicted_n": 384,
+      "draft_n": 689,
+      "draft_n_accepted": 283,
+      "tok_s": 97.65597681280902
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "k": 3,
+      "id": "leetcode_length-of-the-longest-alphabetical-continuous-substring",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 591,
+      "draft_n_accepted": 298,
+      "tok_s": 114.10155573311292
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "k": 4,
+      "id": "ifeval_3672",
+      "suite": "instruction_precision",
+      "predicted_n": 157,
+      "draft_n": 231,
+      "draft_n_accepted": 123,
+      "tok_s": 122.43920737380378
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "k": 5,
+      "id": "bcb_BigCodeBench/95",
+      "suite": "bigcodebench",
+      "predicted_n": 384,
+      "draft_n": 470,
+      "draft_n_accepted": 315,
+      "tok_s": 140.3310790217462
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "k": 6,
+      "id": "mbpp_0459",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 467,
+      "draft_n_accepted": 316,
+      "tok_s": 142.957606740749
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "k": 7,
+      "id": "mbpp_0453",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 568,
+      "draft_n_accepted": 301,
+      "tok_s": 118.47573561399125
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "k": 8,
+      "id": "olympiadbench_geometry_2670",
+      "suite": "olympiadbench",
+      "predicted_n": 384,
+      "draft_n": 726,
+      "draft_n_accepted": 277,
+      "tok_s": 90.48609412533172
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "k": 9,
+      "id": "humaneval_HumanEval_163",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 595,
+      "draft_n_accepted": 297,
+      "tok_s": 110.35053537251926
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "k": 10,
+      "id": "mbpp_0043",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 689,
+      "draft_n_accepted": 284,
+      "tok_s": 93.15730484272426
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "k": 11,
+      "id": "mbpp_0323",
+      "suite": "coder",
+      "predicted_n": 384,
+      "draft_n": 410,
+      "draft_n_accepted": 323,
+      "tok_s": 151.73721327495142
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "k": 12,
+      "id": "gsm8k_00119",
+      "suite": "math",
+      "predicted_n": 384,
+      "draft_n": 512,
+      "draft_n_accepted": 309,
+      "tok_s": 125.03121710401001
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "k": 13,
+      "id": "ifeval_1508",
+      "suite": "instruction_precision",
+      "predicted_n": 384,
+      "draft_n": 741,
+      "draft_n_accepted": 277,
+      "tok_s": 89.2874166592648
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "k": 14,
+      "id": "math500_Intermediate Algebra_00036",
+      "suite": "math",
+      "predicted_n": 384,
+      "draft_n": 440,
+      "draft_n_accepted": 320,
+      "tok_s": 149.10797319939502
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "k": 15,
+      "id": "ifeval_1325",
+      "suite": "instruction_precision",
+      "predicted_n": 384,
+      "draft_n": 915,
+      "draft_n_accepted": 252,
+      "tok_s": 72.62556942039878
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "k": 0,
+      "id": "leetcode_h-index",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 588,
+      "draft_n_accepted": 298,
+      "tok_s": 113.56716536650994
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "k": 1,
+      "id": "leetcode_generate-parentheses",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 627,
+      "draft_n_accepted": 292,
+      "tok_s": 108.16791717041741
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "k": 2,
+      "id": "olympiadbench_geometry_2705",
+      "suite": "olympiadbench",
+      "predicted_n": 384,
+      "draft_n": 726,
+      "draft_n_accepted": 278,
+      "tok_s": 93.26810718934374
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "k": 3,
+      "id": "bcb_BigCodeBench/439",
+      "suite": "bigcodebench",
+      "predicted_n": 384,
+      "draft_n": 618,
+      "draft_n_accepted": 294,
+      "tok_s": 109.37911684908387
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "k": 4,
+      "id": "usaco_gold_838_gold_milking_order",
+      "suite": "usaco",
+      "predicted_n": 384,
+      "draft_n": 800,
+      "draft_n_accepted": 267,
+      "tok_s": 84.25790290856526
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "k": 5,
+      "id": "olympiadbench_geometry_2583",
+      "suite": "olympiadbench",
+      "predicted_n": 384,
+      "draft_n": 747,
+      "draft_n_accepted": 275,
+      "tok_s": 89.18420835660677
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "k": 6,
+      "id": "debugbench_sum-multiples_cpp",
+      "suite": "debugbench",
+      "predicted_n": 384,
+      "draft_n": 706,
+      "draft_n_accepted": 282,
+      "tok_s": 94.1261137950399
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "k": 7,
+      "id": "bfcl_014",
+      "suite": "agentic",
+      "predicted_n": 119,
+      "draft_n": 133,
+      "draft_n_accepted": 99,
+      "tok_s": 144.09239349574202
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "k": 8,
+      "id": "ifeval_1897",
+      "suite": "instruction_precision",
+      "predicted_n": 384,
+      "draft_n": 863,
+      "draft_n_accepted": 257,
+      "tok_s": 76.03320512630125
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "k": 9,
+      "id": "leetcode_count-asterisks",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 818,
+      "draft_n_accepted": 266,
+      "tok_s": 81.08899136697879
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "k": 10,
+      "id": "debugbench_course-schedule_python",
+      "suite": "debugbench",
+      "predicted_n": 384,
+      "draft_n": 668,
+      "draft_n_accepted": 287,
+      "tok_s": 98.29063876372902
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "k": 11,
+      "id": "debugbench_sum-multiples_cpp",
+      "suite": "debugbench",
+      "predicted_n": 384,
+      "draft_n": 667,
+      "draft_n_accepted": 287,
+      "tok_s": 98.42391024354535
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "k": 12,
+      "id": "gsm8k_00077",
+      "suite": "math",
+      "predicted_n": 190,
+      "draft_n": 210,
+      "draft_n_accepted": 159,
+      "tok_s": 153.98542649505666
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "k": 13,
+      "id": "debugbench_course-schedule_python",
+      "suite": "debugbench",
+      "predicted_n": 384,
+      "draft_n": 684,
+      "draft_n_accepted": 285,
+      "tok_s": 97.70236602563057
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "k": 14,
+      "id": "olympiadbench_number_theory_2733",
+      "suite": "olympiadbench",
+      "predicted_n": 384,
+      "draft_n": 414,
+      "draft_n_accepted": 323,
+      "tok_s": 157.6883544275728
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "k": 15,
+      "id": "debugbench_minimum-absolute-difference-between-elements-with-constraint_cpp",
+      "suite": "debugbench",
+      "predicted_n": 384,
+      "draft_n": 512,
+      "draft_n_accepted": 309,
+      "tok_s": 124.61892247469817
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "k": 0,
+      "id": "leetcode_h-index",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 588,
+      "draft_n_accepted": 298,
+      "tok_s": 113.12590441803795
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "k": 1,
+      "id": "leetcode_generate-parentheses",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 627,
+      "draft_n_accepted": 292,
+      "tok_s": 106.69544479913887
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "k": 2,
+      "id": "olympiadbench_geometry_2705",
+      "suite": "olympiadbench",
+      "predicted_n": 384,
+      "draft_n": 726,
+      "draft_n_accepted": 278,
+      "tok_s": 93.23558812110622
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "k": 3,
+      "id": "bcb_BigCodeBench/439",
+      "suite": "bigcodebench",
+      "predicted_n": 384,
+      "draft_n": 618,
+      "draft_n_accepted": 294,
+      "tok_s": 108.03164652045258
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "k": 4,
+      "id": "usaco_gold_838_gold_milking_order",
+      "suite": "usaco",
+      "predicted_n": 384,
+      "draft_n": 800,
+      "draft_n_accepted": 267,
+      "tok_s": 84.06542128707225
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "k": 5,
+      "id": "olympiadbench_geometry_2583",
+      "suite": "olympiadbench",
+      "predicted_n": 384,
+      "draft_n": 747,
+      "draft_n_accepted": 275,
+      "tok_s": 88.68472925175725
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "k": 6,
+      "id": "debugbench_sum-multiples_cpp",
+      "suite": "debugbench",
+      "predicted_n": 384,
+      "draft_n": 706,
+      "draft_n_accepted": 282,
+      "tok_s": 93.84694003987029
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "k": 7,
+      "id": "bfcl_014",
+      "suite": "agentic",
+      "predicted_n": 119,
+      "draft_n": 133,
+      "draft_n_accepted": 99,
+      "tok_s": 153.96279534333704
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "k": 8,
+      "id": "ifeval_1897",
+      "suite": "instruction_precision",
+      "predicted_n": 384,
+      "draft_n": 863,
+      "draft_n_accepted": 257,
+      "tok_s": 75.47500607829312
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "k": 9,
+      "id": "leetcode_count-asterisks",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 818,
+      "draft_n_accepted": 266,
+      "tok_s": 80.77168935460686
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "k": 10,
+      "id": "debugbench_course-schedule_python",
+      "suite": "debugbench",
+      "predicted_n": 384,
+      "draft_n": 668,
+      "draft_n_accepted": 287,
+      "tok_s": 97.77799506221123
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "k": 11,
+      "id": "debugbench_sum-multiples_cpp",
+      "suite": "debugbench",
+      "predicted_n": 384,
+      "draft_n": 667,
+      "draft_n_accepted": 287,
+      "tok_s": 97.46225050996361
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "k": 12,
+      "id": "gsm8k_00077",
+      "suite": "math",
+      "predicted_n": 190,
+      "draft_n": 210,
+      "draft_n_accepted": 159,
+      "tok_s": 146.02130373968245
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "k": 13,
+      "id": "debugbench_course-schedule_python",
+      "suite": "debugbench",
+      "predicted_n": 384,
+      "draft_n": 684,
+      "draft_n_accepted": 285,
+      "tok_s": 95.42522998350188
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "k": 14,
+      "id": "olympiadbench_number_theory_2733",
+      "suite": "olympiadbench",
+      "predicted_n": 384,
+      "draft_n": 414,
+      "draft_n_accepted": 323,
+      "tok_s": 155.9457357572607
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "k": 15,
+      "id": "debugbench_minimum-absolute-difference-between-elements-with-constraint_cpp",
+      "suite": "debugbench",
+      "predicted_n": 384,
+      "draft_n": 512,
+      "draft_n_accepted": 309,
+      "tok_s": 124.03721762555944
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "k": 0,
+      "id": "leetcode_h-index",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 691,
+      "draft_n_accepted": 284,
+      "tok_s": 98.23305844278602
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "k": 1,
+      "id": "leetcode_generate-parentheses",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 623,
+      "draft_n_accepted": 294,
+      "tok_s": 109.84308457688672
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "k": 2,
+      "id": "olympiadbench_geometry_2705",
+      "suite": "olympiadbench",
+      "predicted_n": 384,
+      "draft_n": 669,
+      "draft_n_accepted": 286,
+      "tok_s": 101.02997959404892
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "k": 3,
+      "id": "bcb_BigCodeBench/439",
+      "suite": "bigcodebench",
+      "predicted_n": 384,
+      "draft_n": 580,
+      "draft_n_accepted": 300,
+      "tok_s": 120.1548495623735
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "k": 4,
+      "id": "usaco_gold_838_gold_milking_order",
+      "suite": "usaco",
+      "predicted_n": 384,
+      "draft_n": 821,
+      "draft_n_accepted": 265,
+      "tok_s": 82.80619856150108
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "k": 5,
+      "id": "olympiadbench_geometry_2583",
+      "suite": "olympiadbench",
+      "predicted_n": 384,
+      "draft_n": 788,
+      "draft_n_accepted": 269,
+      "tok_s": 84.31456975526598
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "k": 6,
+      "id": "debugbench_sum-multiples_cpp",
+      "suite": "debugbench",
+      "predicted_n": 384,
+      "draft_n": 673,
+      "draft_n_accepted": 286,
+      "tok_s": 99.6755612396006
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "k": 7,
+      "id": "bfcl_014",
+      "suite": "agentic",
+      "predicted_n": 138,
+      "draft_n": 210,
+      "draft_n_accepted": 107,
+      "tok_s": 114.93994387932305
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "k": 8,
+      "id": "ifeval_1897",
+      "suite": "instruction_precision",
+      "predicted_n": 384,
+      "draft_n": 724,
+      "draft_n_accepted": 279,
+      "tok_s": 92.90790866475125
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "k": 9,
+      "id": "leetcode_count-asterisks",
+      "suite": "livecodebench",
+      "predicted_n": 384,
+      "draft_n": 781,
+      "draft_n_accepted": 271,
+      "tok_s": 84.9395347746658
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "k": 10,
+      "id": "debugbench_course-schedule_python",
+      "suite": "debugbench",
+      "predicted_n": 384,
+      "draft_n": 872,
+      "draft_n_accepted": 257,
+      "tok_s": 75.98693974473137
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "k": 11,
+      "id": "debugbench_sum-multiples_cpp",
+      "suite": "debugbench",
+      "predicted_n": 384,
+      "draft_n": 598,
+      "draft_n_accepted": 296,
+      "tok_s": 110.41094724541938
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "k": 12,
+      "id": "gsm8k_00077",
+      "suite": "math",
+      "predicted_n": 263,
+      "draft_n": 364,
+      "draft_n_accepted": 210,
+      "tok_s": 124.49509664464414
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "k": 13,
+      "id": "debugbench_course-schedule_python",
+      "suite": "debugbench",
+      "predicted_n": 384,
+      "draft_n": 687,
+      "draft_n_accepted": 284,
+      "tok_s": 98.63959557765813
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "k": 14,
+      "id": "olympiadbench_number_theory_2733",
+      "suite": "olympiadbench",
+      "predicted_n": 384,
+      "draft_n": 458,
+      "draft_n_accepted": 316,
+      "tok_s": 146.00355199266332
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "k": 15,
+      "id": "debugbench_minimum-absolute-difference-between-elements-with-constraint_cpp",
+      "suite": "debugbench",
+      "predicted_n": 384,
+      "draft_n": 500,
+      "draft_n_accepted": 310,
+      "tok_s": 140.49332181092964
+    }
+  ],
+  "receipts": [
+    {
+      "block": 0,
+      "arm": "OFF",
+      "when": "before",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:48:08.795972+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"42.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"13070336\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3634012710\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "/opt/rocm/bin/rocm-smi:4263: DeprecationWarning: The 'warn' function is deprecated, use 'warning' instead\n  logging.warn(\"No JSON data to report\")\nWARNING: No JSON data to report\n"
+        }
+      }
+    },
+    {
+      "block": 0,
+      "arm": "OFF",
+      "when": "loaded",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:48:18.256946+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"45.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"38295429120\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3634224608\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "{\"system\": {\"PID1535632\": \"llama-server, 1, 38282080256, 0, 0\"}}\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "block": 0,
+      "arm": "OFF",
+      "when": "after",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:49:30.409979+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"119.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"13070336\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3640304310\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "/opt/rocm/bin/rocm-smi:4263: DeprecationWarning: The 'warn' function is deprecated, use 'warning' instead\n  logging.warn(\"No JSON data to report\")\nWARNING: No JSON data to report\n"
+        }
+      }
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "when": "before",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:49:32.487362+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"65.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"13070336\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3640304310\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "/opt/rocm/bin/rocm-smi:4263: DeprecationWarning: The 'warn' function is deprecated, use 'warning' instead\n  logging.warn(\"No JSON data to report\")\nWARNING: No JSON data to report\n"
+        }
+      }
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "when": "loaded",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:49:43.748802+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"51.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"38295425024\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3640515996\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "{\"system\": {\"PID1552835\": \"llama-server, 1, 38282080256, 0, 0\"}}\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "block": 0,
+      "arm": "ON",
+      "when": "after",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:51:04.190806+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"95.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"13070336\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3646532590\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "/opt/rocm/bin/rocm-smi:4263: DeprecationWarning: The 'warn' function is deprecated, use 'warning' instead\n  logging.warn(\"No JSON data to report\")\nWARNING: No JSON data to report\n"
+        }
+      }
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "when": "before",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:51:06.401782+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"59.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"13070336\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3646532590\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "/opt/rocm/bin/rocm-smi:4263: DeprecationWarning: The 'warn' function is deprecated, use 'warning' instead\n  logging.warn(\"No JSON data to report\")\nWARNING: No JSON data to report\n"
+        }
+      }
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "when": "loaded",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:51:16.632223+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"48.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"38295425024\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3646744016\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "{\"system\": {\"PID1557638\": \"llama-server, 1, 38282080256, 0, 0\"}}\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "block": 0,
+      "arm": "OFF2",
+      "when": "after",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:52:33.458878+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"128.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"13070336\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3652874749\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "/opt/rocm/bin/rocm-smi:4263: DeprecationWarning: The 'warn' function is deprecated, use 'warning' instead\n  logging.warn(\"No JSON data to report\")\nWARNING: No JSON data to report\n"
+        }
+      }
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "when": "before",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:52:35.983499+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"66.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"13070336\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3652874749\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "/opt/rocm/bin/rocm-smi:4263: DeprecationWarning: The 'warn' function is deprecated, use 'warning' instead\n  logging.warn(\"No JSON data to report\")\nWARNING: No JSON data to report\n"
+        }
+      }
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "when": "loaded",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:52:46.031608+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"52.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"38295437312\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3653086000\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "{\"system\": {\"PID1559976\": \"llama-server, 1, 38282080256, 0, 0\"}}\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "block": 1,
+      "arm": "ON",
+      "when": "after",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:53:55.990918+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"174.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"29132623872\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3659084220\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "/opt/rocm/bin/rocm-smi:4263: DeprecationWarning: The 'warn' function is deprecated, use 'warning' instead\n  logging.warn(\"No JSON data to report\")\nWARNING: No JSON data to report\n"
+        }
+      }
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "when": "before",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:53:58.157149+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"81.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"13070336\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3659084220\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "/opt/rocm/bin/rocm-smi:4263: DeprecationWarning: The 'warn' function is deprecated, use 'warning' instead\n  logging.warn(\"No JSON data to report\")\nWARNING: No JSON data to report\n"
+        }
+      }
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "when": "loaded",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:54:08.375651+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"53.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"38295429120\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3659295959\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "{\"system\": {\"PID1562217\": \"llama-server, 1, 38282080256, 0, 0\"}}\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "block": 1,
+      "arm": "OFF2",
+      "when": "after",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:55:16.252885+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"166.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"29132591104\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3664960697\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "/opt/rocm/bin/rocm-smi:4263: DeprecationWarning: The 'warn' function is deprecated, use 'warning' instead\n  logging.warn(\"No JSON data to report\")\nWARNING: No JSON data to report\n"
+        }
+      }
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "when": "before",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:55:18.448702+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"77.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"13070336\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3664960697\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "/opt/rocm/bin/rocm-smi:4263: DeprecationWarning: The 'warn' function is deprecated, use 'warning' instead\n  logging.warn(\"No JSON data to report\")\nWARNING: No JSON data to report\n"
+        }
+      }
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "when": "loaded",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:55:28.528103+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"53.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"38295429120\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3665172531\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "{\"system\": {\"PID1564855\": \"llama-server, 1, 38282080256, 0, 0\"}}\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "block": 1,
+      "arm": "OFF",
+      "when": "after",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:56:35.269850+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"121.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"13070336\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3670846751\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "/opt/rocm/bin/rocm-smi:4263: DeprecationWarning: The 'warn' function is deprecated, use 'warning' instead\n  logging.warn(\"No JSON data to report\")\nWARNING: No JSON data to report\n"
+        }
+      }
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "when": "before",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:56:38.359717+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"65.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"13070336\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3670846751\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "/opt/rocm/bin/rocm-smi:4263: DeprecationWarning: The 'warn' function is deprecated, use 'warning' instead\n  logging.warn(\"No JSON data to report\")\nWARNING: No JSON data to report\n"
+        }
+      }
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "when": "loaded",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:56:48.565396+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"52.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"38295429120\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3671058560\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "{\"system\": {\"PID1568156\": \"llama-server, 1, 38282080256, 0, 0\"}}\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "block": 2,
+      "arm": "OFF2",
+      "when": "after",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:58:01.554991+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"131.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"13070336\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3677190196\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "/opt/rocm/bin/rocm-smi:4263: DeprecationWarning: The 'warn' function is deprecated, use 'warning' instead\n  logging.warn(\"No JSON data to report\")\nWARNING: No JSON data to report\n"
+        }
+      }
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "when": "before",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:58:04.256068+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"70.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"13070336\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3677190196\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "/opt/rocm/bin/rocm-smi:4263: DeprecationWarning: The 'warn' function is deprecated, use 'warning' instead\n  logging.warn(\"No JSON data to report\")\nWARNING: No JSON data to report\n"
+        }
+      }
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "when": "loaded",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:58:14.471180+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"53.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"38295437312\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3677402034\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "{\"system\": {\"PID1570679\": \"llama-server, 1, 38282080256, 0, 0\"}}\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "block": 2,
+      "arm": "OFF",
+      "when": "after",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:59:26.607099+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"172.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"29140832256\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3683548336\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "/opt/rocm/bin/rocm-smi:4263: DeprecationWarning: The 'warn' function is deprecated, use 'warning' instead\n  logging.warn(\"No JSON data to report\")\nWARNING: No JSON data to report\n"
+        }
+      }
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "when": "before",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:59:28.815720+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"79.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"13070336\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3683548336\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "/opt/rocm/bin/rocm-smi:4263: DeprecationWarning: The 'warn' function is deprecated, use 'warning' instead\n  logging.warn(\"No JSON data to report\")\nWARNING: No JSON data to report\n"
+        }
+      }
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "when": "loaded",
+      "rocm_smi": {
+        "utc": "2026-12-03T23:59:39.044801+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"49.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"38295441408\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3683759638\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "{\"system\": {\"PID1572530\": \"llama-server, 1, 38282080256, 0, 0\"}}\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "block": 2,
+      "arm": "ON",
+      "when": "after",
+      "rocm_smi": {
+        "utc": "2026-12-04T00:00:51.249961+00:00",
+        "clocks": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\"}}\n",
+          "stderr": ""
+        },
+        "power": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"Average Graphics Package Power (W)\": \"116.0\"}}\n",
+          "stderr": ""
+        },
+        "vram": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"VRAM Total Memory (B)\": \"68702699520\", \"VRAM Total Used Memory (B)\": \"13070336\"}}\n",
+          "stderr": ""
+        },
+        "use": {
+          "rc": 0,
+          "stdout": "{\"card0\": {\"GPU use (%)\": \"0\", \"GFX Activity\": \"3689954840\"}}\n",
+          "stderr": ""
+        },
+        "pids": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "/opt/rocm/bin/rocm-smi:4263: DeprecationWarning: The 'warn' function is deprecated, use 'warning' instead\n  logging.warn(\"No JSON data to report\")\nWARNING: No JSON data to report\n"
+        }
+      }
+    }
+  ],
+  "complete": true,
+  "verdict": "FUTILITY_LOSS",
+  "created_utc": "2026-12-03T23:48:08.795731+00:00",
+  "summary": {
+    "complete_blocks": 3,
+    "arms": {
+      "OFF": {
+        "n": 48,
+        "tok_s_mean": 110.89666621662059,
+        "predicted_n_mean": 365.0,
+        "draft_n": 28983,
+        "draft_n_accepted": 13292,
+        "acceptance_rate": 0.4586136700824621,
+        "tokens_per_target_step": 4.143803216650899
+      },
+      "OFF2": {
+        "n": 48,
+        "tok_s_mean": 110.60146393330443,
+        "predicted_n_mean": 365.0,
+        "draft_n": 28983,
+        "draft_n_accepted": 13292,
+        "acceptance_rate": 0.4586136700824621,
+        "tokens_per_target_step": 4.143803216650899
+      },
+      "ON": {
+        "n": 48,
+        "tok_s_mean": 106.88919977276997,
+        "predicted_n_mean": 364.0,
+        "draft_n": 30064,
+        "draft_n_accepted": 13090,
+        "acceptance_rate": 0.4354044704630122,
+        "tokens_per_target_step": 3.987220447284345
+      }
+    },
+    "ratio_on_off": 0.9638630575600657,
+    "ratio_on_off2": 0.9664356688554046,
+    "ratio_on_offpool": 0.9651476488801063,
+    "ci_on_off": [
+      0.9368553070540988,
+      0.982683212597488
+    ],
+    "ci_on_off2": [
+      0.9385457201709512,
+      0.9845620207049162
+    ],
+    "aa": {
+      "tok_s_ratio_off2_off": 0.9973380418601626,
+      "ci": [
+        0.9886762904224166,
+        1.0054298569709534
+      ],
+      "band": 0.01132370957758344,
+      "len_ratio_off2_off": 1.0,
+      "dist_ok": true
+    },
+    "copy_effect": {
+      "accept_rate_delta": -0.023209199619449894,
+      "tokens_per_step_ratio": 0.9622127883058338,
+      "draft_n_accepted_ratio": 0.9848028889557628
+    },
+    "accept_collapsed": false
+  },
+  "updated_utc": "2026-12-04T00:00:53.506437+00:00",
+  "stopped_early": "interim look after block 3"
+}

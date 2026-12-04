@@ -1,0 +1,165 @@
+{
+  "id": "SPEC-CONF-1-MI210",
+  "task": "SPEC-CONF.1 step 1",
+  "gpu_used": false,
+  "capture": "/mnt/raid0/llm/tmp/df2-lat-20261203-221523",
+  "capture_argv": {
+    "argv": [
+      "/mnt/raid0/llm/worktrees-cow/worktrees/s1-postv11-gpu-20261203/build-hip/bin/llama-server",
+      "-m",
+      "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+      "-md",
+      "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+      "-ngl",
+      "99",
+      "-ngld",
+      "99",
+      "--spec-type",
+      "draft-dflash",
+      "--spec-draft-n-max",
+      "7",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0",
+      "--device",
+      "ROCm0",
+      "--device-draft",
+      "ROCm0",
+      "-np",
+      "1",
+      "-c",
+      "32768",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "18300",
+      "--temp",
+      "0",
+      "--seed",
+      "42",
+      "-fa",
+      "on"
+    ],
+    "env": {
+      "LLAMA_DF2_LAT_DUMP": "/mnt/raid0/llm/tmp/df2-lat-20261203-221523/lattice.jsonl"
+    }
+  },
+  "requests": 48,
+  "anchor_mismatch_requests": 0,
+  "deviations": [
+    "MI210 HIP np1 capture (spec: CPU CAFE-3 R4 np4)",
+    "top-1 prob = softmax over 16 dumped unary logits",
+    "CAFE-3 EMA emulated causally, alpha=0.05, init 0.5"
+  ],
+  "verdict": "PASS",
+  "rule": "max(AUC top1, AUC cum) - max(AUC pos, AUC ema) >= 0.05",
+  "auc_table": {
+    "pos": 0.6785,
+    "ema": 0.7453,
+    "top1": 0.9017,
+    "cum": 0.9381,
+    "p_chosen": 0.9151,
+    "margin": 0.8838,
+    "neg_entropy": 0.9096,
+    "path": 0.6711,
+    "prefix_mean": 0.9241
+  },
+  "auc_delta_vs_best_prior": 0.1928,
+  "n_positions": 29484,
+  "n_steps": 4212,
+  "n_steps_truncated_excluded": 8,
+  "mean_accepted": 4.7545,
+  "spearman_vs_accepted": {
+    "top1": 0.5766,
+    "margin": 0.5682,
+    "neg_entropy": 0.5789,
+    "cum_sum": 0.784,
+    "path_sum": 0.6772,
+    "prefix_mean_last": 0.7793
+  },
+  "auroc_low_accept_step_le1": {
+    "cum_sum": 0.9017,
+    "top1": 0.83,
+    "margin": 0.8224
+  },
+  "ece_cum_deciles": 0.0427,
+  "reliability_bins_cum": [
+    {
+      "bin": 0,
+      "n": 2948,
+      "mean_conf": 0.0003,
+      "accept_rate": 0.0614
+    },
+    {
+      "bin": 1,
+      "n": 2948,
+      "mean_conf": 0.0272,
+      "accept_rate": 0.1669
+    },
+    {
+      "bin": 2,
+      "n": 2949,
+      "mean_conf": 0.2251,
+      "accept_rate": 0.3367
+    },
+    {
+      "bin": 3,
+      "n": 2948,
+      "mean_conf": 0.5209,
+      "accept_rate": 0.5685
+    },
+    {
+      "bin": 4,
+      "n": 2949,
+      "mean_conf": 0.7806,
+      "accept_rate": 0.765
+    },
+    {
+      "bin": 5,
+      "n": 2948,
+      "mean_conf": 0.9493,
+      "accept_rate": 0.9213
+    },
+    {
+      "bin": 6,
+      "n": 2948,
+      "mean_conf": 0.9958,
+      "accept_rate": 0.9807
+    },
+    {
+      "bin": 7,
+      "n": 2949,
+      "mean_conf": 0.9998,
+      "accept_rate": 0.9942
+    },
+    {
+      "bin": 8,
+      "n": 2948,
+      "mean_conf": 1.0,
+      "accept_rate": 0.9993
+    },
+    {
+      "bin": 9,
+      "n": 2949,
+      "mean_conf": 1.0,
+      "accept_rate": 0.998
+    }
+  ],
+  "verify_budget_sim_note": "cum is non-increasing within a step, so a global cut keeps prefixes; per-step cost/latency not modeled (accept-count only)",
+  "verify_budget_sim": {
+    "nmax4": {
+      "verify_positions": 16848,
+      "accepted_fixed": 13103,
+      "accepted_rank_cut": 16096,
+      "gain": 0.2284
+    },
+    "nmax7": {
+      "verify_positions": 29484,
+      "accepted_fixed": 20026,
+      "accepted_rank_cut": 20026,
+      "gain": 0.0
+    }
+  },
+  "step2": "not run: requires step-1 PASS AND CAFE-2 np4 T(max)/T(min) >= 1.25, plus live np4 A/B"
+}
