@@ -1,0 +1,4349 @@
+{
+ "task": "V12-DF2-CONV-SEL-FUSE-MI210",
+ "created_utc": "2026-12-04T11:16:00.971540+00:00",
+ "commit": "724a4168d761c0b7a10bd3078bcb8fb277cae2d8",
+ "binary_sha256": "47e347325014f48f0b4606b4bc3f0a51c2b16a3f12aa2afe0bd3a28c3a76b803",
+ "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+ "draft": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+ "env": {
+  "HIP_VISIBLE_DEVICES": "0",
+  "LLAMA_KV_HEAD_MAJOR": "1",
+  "GGML_HIP_I8PC": "1"
+ },
+ "arms": {
+  "OFF": {
+   "GGML_CUDA_AK_DF2_CONV_FUSE": "0",
+   "GGML_CUDA_AK_DF2_SELECTOR_FUSE": "0",
+   "GGML_CUDA_AK_FUSE_LOG": "1"
+  },
+  "CONV_ONLY": {
+   "GGML_CUDA_AK_DF2_CONV_FUSE": "1",
+   "GGML_CUDA_AK_DF2_SELECTOR_FUSE": "0",
+   "GGML_CUDA_AK_FUSE_LOG": "1"
+  },
+  "SEL_ONLY": {
+   "GGML_CUDA_AK_DF2_CONV_FUSE": "0",
+   "GGML_CUDA_AK_DF2_SELECTOR_FUSE": "1",
+   "GGML_CUDA_AK_FUSE_LOG": "1"
+  },
+  "BOTH": {
+   "GGML_CUDA_AK_DF2_CONV_FUSE": "1",
+   "GGML_CUDA_AK_DF2_SELECTOR_FUSE": "1",
+   "GGML_CUDA_AK_FUSE_LOG": "1"
+  }
+ },
+ "base_argv": [
+  "-ngl",
+  "99",
+  "-ngld",
+  "99",
+  "-fa",
+  "on",
+  "-ctk",
+  "q8_0",
+  "-ctv",
+  "q8_0",
+  "-c",
+  "32768",
+  "--kv-unified",
+  "--no-mmap",
+  "--device",
+  "ROCm0",
+  "--device-draft",
+  "ROCm0",
+  "--spec-type",
+  "draft-dflash",
+  "--spec-draft-n-max",
+  "7",
+  "--temp",
+  "0",
+  "--seed",
+  "42"
+ ],
+ "prompt_sha256": "29673d14c45d250024f4ae36cd09af20390da4067cd974aa532ab1196b366ed1",
+ "prompt_ids": [
+  "dev12-0",
+  "dev12-1",
+  "dev12-2",
+  "dev12-3",
+  "dev12-4",
+  "dev12-5",
+  "dev12-6",
+  "dev12-7",
+  "dev12-8",
+  "dev12-9",
+  "dev12-10",
+  "dev12-11",
+  "holdout36-0",
+  "holdout36-1",
+  "holdout36-2",
+  "holdout36-3"
+ ],
+ "witness": {
+  "conv": "ggml_cuda_ak:\\ DF2\\ conv\\ \\(cont\\+repeat\\+add\\+pad\\+mul/add\\ taps\\)\\ fused\\ \\(first\\ hit\\ at\\ node\\ ",
+  "sel": "\\[AK_DF2_SELECTOR\\]\\ fused\\ selector\\ lattice\\ active\\ \\(P\\ \\d+, K \\d+, rank \\d+, n_blocks \\d+, \\d+ nodes -> 1 launch\\)"
+ },
+ "expect": {
+  "OFF": [],
+  "CONV_ONLY": [
+   "conv"
+  ],
+  "SEL_ONLY": [
+   "sel"
+  ],
+  "BOTH": [
+   "conv",
+   "sel"
+  ]
+ },
+ "gates": {
+  "keep_margin": 1.01,
+  "reps": {
+   "1": 1,
+   "4": 3
+  },
+  "max_tokens": 256
+ },
+ "firing_witness_count": {
+  "conv": 28,
+  "sel": 14
+ },
+ "identity_mismatches_np1": 0,
+ "identity_mismatches_np4": 61,
+ "np": {
+  "1": {
+   "n_prompts": 12,
+   "reps": [
+    {
+     "rep": 0,
+     "order": [
+      "OFF",
+      "CONV_ONLY",
+      "SEL_ONLY",
+      "BOTH"
+     ],
+     "runs": [
+      {
+       "tag": "np1-rep0-0-OFF",
+       "arm": "OFF",
+       "np": 1,
+       "wall_s": 25.75046521401964,
+       "agg_tok_s": 117.47360581093743,
+       "predicted_n": 3025,
+       "draft_n": 3826,
+       "draft_n_accepted": 2458,
+       "accept_rate": 0.6424464192368008,
+       "witness_lines": {
+        "conv": [],
+        "sel": []
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np1-rep0-0-OFF.log",
+       "utc": "2026-12-04T11:16:33.058475+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 2143.471,
+         "draft_n": 362,
+         "draft_n_accepted": 201
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 1664.259,
+         "draft_n": 306,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 1668.417,
+         "draft_n": 301,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 1997.874,
+         "draft_n": 353,
+         "draft_n_accepted": 204
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 1393.346,
+         "draft_n": 259,
+         "draft_n_accepted": 171
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 1657.897,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 1638.66,
+         "draft_n": 295,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 1780.618,
+         "draft_n": 322,
+         "draft_n_accepted": 208
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 2471.075,
+         "draft_n": 446,
+         "draft_n_accepted": 191
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 1677.931,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 1660.504,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 1578.365,
+         "draft_n": 294,
+         "draft_n_accepted": 213
+        }
+       ]
+      },
+      {
+       "tag": "np1-rep0-1-CONV_ONLY",
+       "arm": "CONV_ONLY",
+       "np": 1,
+       "wall_s": 25.613034187990706,
+       "agg_tok_s": 118.10393012391889,
+       "predicted_n": 3025,
+       "draft_n": 3823,
+       "draft_n_accepted": 2459,
+       "accept_rate": 0.6432121370651321,
+       "witness_lines": {
+        "conv": [
+         "ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)",
+         "0.05.387.746 I ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)"
+        ],
+        "sel": []
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np1-rep0-1-CONV_ONLY.log",
+       "utc": "2026-12-04T11:17:04.990439+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 2182.465,
+         "draft_n": 362,
+         "draft_n_accepted": 201
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 1664.282,
+         "draft_n": 306,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 1733.39,
+         "draft_n": 301,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 1911.452,
+         "draft_n": 353,
+         "draft_n_accepted": 204
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 1449.827,
+         "draft_n": 259,
+         "draft_n_accepted": 171
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 1553.857,
+         "draft_n": 284,
+         "draft_n_accepted": 214
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 1620.578,
+         "draft_n": 295,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 1812.216,
+         "draft_n": 322,
+         "draft_n_accepted": 208
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 2362.12,
+         "draft_n": 439,
+         "draft_n_accepted": 192
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 1721.709,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 1610.341,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 1643.432,
+         "draft_n": 301,
+         "draft_n_accepted": 212
+        }
+       ]
+      },
+      {
+       "tag": "np1-rep0-2-SEL_ONLY",
+       "arm": "SEL_ONLY",
+       "np": 1,
+       "wall_s": 25.240025044011418,
+       "agg_tok_s": 119.84932640618467,
+       "predicted_n": 3025,
+       "draft_n": 3826,
+       "draft_n_accepted": 2458,
+       "accept_rate": 0.6424464192368008,
+       "witness_lines": {
+        "conv": [],
+        "sel": [
+         "[AK_DF2_SELECTOR] fused selector lattice active (P 1, K 16, rank 256, n_blocks 1, 26 nodes -> 1 launch)"
+        ]
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np1-rep0-2-SEL_ONLY.log",
+       "utc": "2026-12-04T11:17:36.549345+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 2056.868,
+         "draft_n": 362,
+         "draft_n_accepted": 201
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 1723.771,
+         "draft_n": 306,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 1646.559,
+         "draft_n": 301,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 1979.111,
+         "draft_n": 353,
+         "draft_n_accepted": 204
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 1385.738,
+         "draft_n": 259,
+         "draft_n_accepted": 171
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 1579.19,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 1681.354,
+         "draft_n": 295,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 1747.077,
+         "draft_n": 322,
+         "draft_n_accepted": 208
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 2456.641,
+         "draft_n": 446,
+         "draft_n_accepted": 191
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 1642.806,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 1658.786,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 1567.995,
+         "draft_n": 294,
+         "draft_n_accepted": 213
+        }
+       ]
+      },
+      {
+       "tag": "np1-rep0-3-BOTH",
+       "arm": "BOTH",
+       "np": 1,
+       "wall_s": 25.04610038897954,
+       "agg_tok_s": 120.77728480761904,
+       "predicted_n": 3025,
+       "draft_n": 3823,
+       "draft_n_accepted": 2459,
+       "accept_rate": 0.6432121370651321,
+       "witness_lines": {
+        "conv": [
+         "ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)",
+         "0.05.268.024 I ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)"
+        ],
+        "sel": [
+         "[AK_DF2_SELECTOR] fused selector lattice active (P 1, K 16, rank 256, n_blocks 1, 26 nodes -> 1 launch)"
+        ]
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np1-rep0-3-BOTH.log",
+       "utc": "2026-12-04T11:18:07.914251+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 2155.587,
+         "draft_n": 362,
+         "draft_n_accepted": 201
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 1636.964,
+         "draft_n": 306,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 1697.981,
+         "draft_n": 301,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 1878.476,
+         "draft_n": 353,
+         "draft_n_accepted": 204
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 1358.898,
+         "draft_n": 259,
+         "draft_n_accepted": 171
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 1571.518,
+         "draft_n": 284,
+         "draft_n_accepted": 214
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 1595.55,
+         "draft_n": 295,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 1776.067,
+         "draft_n": 322,
+         "draft_n_accepted": 208
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 2312.213,
+         "draft_n": 439,
+         "draft_n_accepted": 192
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 1695.476,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 1580.929,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 1582.344,
+         "draft_n": 301,
+         "draft_n_accepted": 212
+        }
+       ]
+      }
+     ],
+     "identity_mismatches": [
+      {
+       "tag": "np1-rep0-1-CONV_ONLY",
+       "n": 0,
+       "ids": []
+      },
+      {
+       "tag": "np1-rep0-2-SEL_ONLY",
+       "n": 0,
+       "ids": []
+      },
+      {
+       "tag": "np1-rep0-3-BOTH",
+       "n": 0,
+       "ids": []
+      }
+     ],
+     "tok_s": {
+      "OFF": 117.47360581093743,
+      "CONV_ONLY": 118.10393012391889,
+      "SEL_ONLY": 119.84932640618467,
+      "BOTH": 120.77728480761904
+     },
+     "ratio_vs_off": {
+      "CONV_ONLY": 1.0053656675355305,
+      "SEL_ONLY": 1.0202234415028575,
+      "BOTH": 1.0281227342420949
+     },
+     "accept_rate": {
+      "OFF": 0.6424464192368008,
+      "CONV_ONLY": 0.6432121370651321,
+      "SEL_ONLY": 0.6424464192368008,
+      "BOTH": 0.6432121370651321
+     }
+    }
+   ],
+   "mean_ratio_vs_off": {
+    "CONV_ONLY": 1.0053656675355305,
+    "SEL_ONLY": 1.0202234415028575,
+    "BOTH": 1.0281227342420949
+   },
+   "speedup_pct": {
+    "CONV_ONLY": 0.5365667535530472,
+    "SEL_ONLY": 2.0223441502857487,
+    "BOTH": 2.8122734242094882
+   },
+   "accept_rate": {
+    "OFF": 0.6424464192368008,
+    "CONV_ONLY": 0.6432121370651321,
+    "SEL_ONLY": 0.6424464192368008,
+    "BOTH": 0.6432121370651321
+   }
+  },
+  "4": {
+   "n_prompts": 16,
+   "reps": [
+    {
+     "rep": 0,
+     "order": [
+      "OFF",
+      "CONV_ONLY",
+      "SEL_ONLY",
+      "BOTH",
+      "BOTH",
+      "SEL_ONLY",
+      "CONV_ONLY",
+      "OFF"
+     ],
+     "runs": [
+      {
+       "tag": "np4-rep0-0-OFF",
+       "arm": "OFF",
+       "np": 4,
+       "wall_s": 30.425774971023202,
+       "agg_tok_s": 106.62012727989706,
+       "predicted_n": 3244,
+       "draft_n": 4165,
+       "draft_n_accepted": 2624,
+       "accept_rate": 0.6300120048019208,
+       "witness_lines": {
+        "conv": [],
+        "sel": []
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep0-0-OFF.log",
+       "utc": "2026-12-04T11:18:44.859736+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8652.598,
+         "draft_n": 402,
+         "draft_n_accepted": 195
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 4827.044,
+         "draft_n": 326,
+         "draft_n_accepted": 208
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3554.466,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 5984.478,
+         "draft_n": 339,
+         "draft_n_accepted": 206
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 6713.938,
+         "draft_n": 266,
+         "draft_n_accepted": 170
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 6970.801,
+         "draft_n": 285,
+         "draft_n_accepted": 214
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 6997.255,
+         "draft_n": 295,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7670.463,
+         "draft_n": 366,
+         "draft_n_accepted": 202
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 11844.198,
+         "draft_n": 427,
+         "draft_n_accepted": 194
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 5968.721,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 6097.361,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 10078.316,
+         "draft_n": 312,
+         "draft_n_accepted": 209
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 4996.369,
+         "draft_n": 91,
+         "draft_n_accepted": 53
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 2467.822,
+         "draft_n": 70,
+         "draft_n_accepted": 58
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 1780.559,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 789.712,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep0-1-CONV_ONLY",
+       "arm": "CONV_ONLY",
+       "np": 4,
+       "wall_s": 28.76568325603148,
+       "agg_tok_s": 112.77326427905412,
+       "predicted_n": 3244,
+       "draft_n": 4143,
+       "draft_n_accepted": 2630,
+       "accept_rate": 0.634805696355298,
+       "witness_lines": {
+        "conv": [
+         "ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)",
+         "0.05.708.348 I ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)"
+        ],
+        "sel": []
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep0-1-CONV_ONLY.log",
+       "utc": "2026-12-04T11:19:19.995101+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8362.646,
+         "draft_n": 397,
+         "draft_n_accepted": 196
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 5306.809,
+         "draft_n": 348,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3471.511,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 5064.576,
+         "draft_n": 346,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 6783.911,
+         "draft_n": 266,
+         "draft_n_accepted": 170
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 5258.114,
+         "draft_n": 258,
+         "draft_n_accepted": 218
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 7071.742,
+         "draft_n": 304,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7363.989,
+         "draft_n": 356,
+         "draft_n_accepted": 204
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 11258.914,
+         "draft_n": 427,
+         "draft_n_accepted": 194
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 5557.008,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 6067.97,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9280.21,
+         "draft_n": 294,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 3740.303,
+         "draft_n": 70,
+         "draft_n_accepted": 56
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 3633.01,
+         "draft_n": 84,
+         "draft_n_accepted": 56
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 519.856,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 1120.044,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep0-2-SEL_ONLY",
+       "arm": "SEL_ONLY",
+       "np": 4,
+       "wall_s": 30.771678684977815,
+       "agg_tok_s": 105.42161294514176,
+       "predicted_n": 3244,
+       "draft_n": 4165,
+       "draft_n_accepted": 2624,
+       "accept_rate": 0.6300120048019208,
+       "witness_lines": {
+        "conv": [],
+        "sel": [
+         "[AK_DF2_SELECTOR] fused selector lattice active (P 1, K 16, rank 256, n_blocks 1, 26 nodes -> 1 launch)"
+        ]
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep0-2-SEL_ONLY.log",
+       "utc": "2026-12-04T11:19:57.286663+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8782.0,
+         "draft_n": 402,
+         "draft_n_accepted": 195
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 4844.054,
+         "draft_n": 326,
+         "draft_n_accepted": 208
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3454.785,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 6126.22,
+         "draft_n": 339,
+         "draft_n_accepted": 206
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 7015.494,
+         "draft_n": 266,
+         "draft_n_accepted": 170
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 7043.737,
+         "draft_n": 285,
+         "draft_n_accepted": 214
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 7087.927,
+         "draft_n": 295,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7736.726,
+         "draft_n": 366,
+         "draft_n_accepted": 202
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 11907.955,
+         "draft_n": 427,
+         "draft_n_accepted": 194
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 6155.222,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 6218.107,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 10063.619,
+         "draft_n": 312,
+         "draft_n_accepted": 209
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 5011.036,
+         "draft_n": 91,
+         "draft_n_accepted": 53
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 2546.284,
+         "draft_n": 70,
+         "draft_n_accepted": 58
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 1707.359,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 789.255,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep0-3-BOTH",
+       "arm": "BOTH",
+       "np": 4,
+       "wall_s": 30.668116669985466,
+       "agg_tok_s": 105.7776072429927,
+       "predicted_n": 3244,
+       "draft_n": 4231,
+       "draft_n_accepted": 2613,
+       "accept_rate": 0.6175844953911604,
+       "witness_lines": {
+        "conv": [
+         "ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)",
+         "0.05.782.556 I ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)"
+        ],
+        "sel": [
+         "[AK_DF2_SELECTOR] fused selector lattice active (P 1, K 16, rank 256, n_blocks 1, 26 nodes -> 1 launch)"
+        ]
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep0-3-BOTH.log",
+       "utc": "2026-12-04T11:20:34.375017+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8297.231,
+         "draft_n": 383,
+         "draft_n_accepted": 198
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 4889.159,
+         "draft_n": 333,
+         "draft_n_accepted": 207
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3568.787,
+         "draft_n": 301,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 6077.363,
+         "draft_n": 346,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 7346.65,
+         "draft_n": 287,
+         "draft_n_accepted": 167
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 7402.011,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 7608.446,
+         "draft_n": 333,
+         "draft_n_accepted": 207
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7801.447,
+         "draft_n": 366,
+         "draft_n_accepted": 201
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 13613.897,
+         "draft_n": 446,
+         "draft_n_accepted": 191
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 6297.706,
+         "draft_n": 308,
+         "draft_n_accepted": 210
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 6459.559,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9972.216,
+         "draft_n": 309,
+         "draft_n_accepted": 210
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 2561.19,
+         "draft_n": 70,
+         "draft_n_accepted": 56
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 3601.729,
+         "draft_n": 70,
+         "draft_n_accepted": 58
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 2187.716,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 1100.681,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep0-4-BOTH",
+       "arm": "BOTH",
+       "np": 4,
+       "wall_s": 29.827888455009088,
+       "agg_tok_s": 108.95843347752019,
+       "predicted_n": 3250,
+       "draft_n": 4067,
+       "draft_n_accepted": 2643,
+       "accept_rate": 0.6498647651831817,
+       "witness_lines": {
+        "conv": [
+         "ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)",
+         "0.05.672.970 I ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)"
+        ],
+        "sel": [
+         "[AK_DF2_SELECTOR] fused selector lattice active (P 1, K 16, rank 256, n_blocks 1, 26 nodes -> 1 launch)"
+        ]
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep0-4-BOTH.log",
+       "utc": "2026-12-04T11:21:10.722800+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8921.418,
+         "draft_n": 416,
+         "draft_n_accepted": 193
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 4713.45,
+         "draft_n": 316,
+         "draft_n_accepted": 209
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3767.098,
+         "draft_n": 301,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 6235.373,
+         "draft_n": 339,
+         "draft_n_accepted": 206
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 215,
+         "predicted_ms": 6939.858,
+         "draft_n": 252,
+         "draft_n_accepted": 178
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 6704.839,
+         "draft_n": 261,
+         "draft_n_accepted": 217
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 6975.181,
+         "draft_n": 295,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7264.976,
+         "draft_n": 340,
+         "draft_n_accepted": 206
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 11504.165,
+         "draft_n": 399,
+         "draft_n_accepted": 198
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 6025.484,
+         "draft_n": 301,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 6159.122,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9748.115,
+         "draft_n": 301,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 4067.265,
+         "draft_n": 77,
+         "draft_n_accepted": 55
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 3449.28,
+         "draft_n": 70,
+         "draft_n_accepted": 58
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 1914.431,
+         "draft_n": 56,
+         "draft_n_accepted": 25
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 956.542,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep0-5-SEL_ONLY",
+       "arm": "SEL_ONLY",
+       "np": 4,
+       "wall_s": 28.671623252972495,
+       "agg_tok_s": 113.14322776139583,
+       "predicted_n": 3244,
+       "draft_n": 4143,
+       "draft_n_accepted": 2628,
+       "accept_rate": 0.6343229543808834,
+       "witness_lines": {
+        "conv": [],
+        "sel": [
+         "[AK_DF2_SELECTOR] fused selector lattice active (P 1, K 16, rank 256, n_blocks 1, 26 nodes -> 1 launch)"
+        ]
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep0-5-SEL_ONLY.log",
+       "utc": "2026-12-04T11:21:45.764353+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8288.649,
+         "draft_n": 390,
+         "draft_n_accepted": 197
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 3576.2,
+         "draft_n": 305,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3894.413,
+         "draft_n": 301,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 6156.898,
+         "draft_n": 353,
+         "draft_n_accepted": 204
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 6639.019,
+         "draft_n": 273,
+         "draft_n_accepted": 169
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 5550.098,
+         "draft_n": 252,
+         "draft_n_accepted": 219
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 6978.776,
+         "draft_n": 309,
+         "draft_n_accepted": 210
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7295.155,
+         "draft_n": 357,
+         "draft_n_accepted": 203
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 12421.256,
+         "draft_n": 434,
+         "draft_n_accepted": 193
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 5621.368,
+         "draft_n": 300,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 5977.86,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9207.227,
+         "draft_n": 302,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 1170.741,
+         "draft_n": 77,
+         "draft_n_accepted": 55
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 2954.589,
+         "draft_n": 98,
+         "draft_n_accepted": 54
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 1794.313,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 806.765,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep0-6-CONV_ONLY",
+       "arm": "CONV_ONLY",
+       "np": 4,
+       "wall_s": 29.846422573027667,
+       "agg_tok_s": 108.6897430357907,
+       "predicted_n": 3244,
+       "draft_n": 4189,
+       "draft_n_accepted": 2622,
+       "accept_rate": 0.6259250417760802,
+       "witness_lines": {
+        "conv": [
+         "ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)",
+         "0.05.808.132 I ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)"
+        ],
+        "sel": []
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep0-6-CONV_ONLY.log",
+       "utc": "2026-12-04T11:22:22.180715+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8835.622,
+         "draft_n": 404,
+         "draft_n_accepted": 195
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 5260.049,
+         "draft_n": 341,
+         "draft_n_accepted": 206
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3612.72,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 6266.811,
+         "draft_n": 346,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 6895.878,
+         "draft_n": 266,
+         "draft_n_accepted": 170
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 6847.065,
+         "draft_n": 268,
+         "draft_n_accepted": 216
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 7151.267,
+         "draft_n": 311,
+         "draft_n_accepted": 210
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7469.548,
+         "draft_n": 359,
+         "draft_n_accepted": 203
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 11693.798,
+         "draft_n": 434,
+         "draft_n_accepted": 193
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 5957.842,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 6200.155,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9864.11,
+         "draft_n": 320,
+         "draft_n_accepted": 209
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 3928.856,
+         "draft_n": 77,
+         "draft_n_accepted": 55
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 3556.775,
+         "draft_n": 70,
+         "draft_n_accepted": 58
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 1949.238,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 932.934,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep0-7-OFF",
+       "arm": "OFF",
+       "np": 4,
+       "wall_s": 30.801727226004004,
+       "agg_tok_s": 105.31876917802487,
+       "predicted_n": 3244,
+       "draft_n": 4165,
+       "draft_n_accepted": 2624,
+       "accept_rate": 0.6300120048019208,
+       "witness_lines": {
+        "conv": [],
+        "sel": []
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep0-7-OFF.log",
+       "utc": "2026-12-04T11:22:59.502738+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8815.774,
+         "draft_n": 402,
+         "draft_n_accepted": 195
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 4929.228,
+         "draft_n": 326,
+         "draft_n_accepted": 208
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3551.443,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 6201.074,
+         "draft_n": 339,
+         "draft_n_accepted": 206
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 6968.684,
+         "draft_n": 266,
+         "draft_n_accepted": 170
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 7048.512,
+         "draft_n": 285,
+         "draft_n_accepted": 214
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 7091.529,
+         "draft_n": 295,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7708.151,
+         "draft_n": 366,
+         "draft_n_accepted": 202
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 11852.539,
+         "draft_n": 427,
+         "draft_n_accepted": 194
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 6087.312,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 6160.071,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 10092.133,
+         "draft_n": 312,
+         "draft_n_accepted": 209
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 4990.985,
+         "draft_n": 91,
+         "draft_n_accepted": 53
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 2530.538,
+         "draft_n": 70,
+         "draft_n_accepted": 58
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 1706.201,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 792.377,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      }
+     ],
+     "identity_mismatches": [
+      {
+       "tag": "np4-rep0-1-CONV_ONLY",
+       "n": 4,
+       "ids": [
+        {
+         "id": "dev12-5",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-6",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-7",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-11",
+         "tok_eq": false,
+         "text_eq": false
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep0-2-SEL_ONLY",
+       "n": 0,
+       "ids": []
+      },
+      {
+       "tag": "np4-rep0-3-BOTH",
+       "n": 6,
+       "ids": [
+        {
+         "id": "dev12-5",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-6",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-7",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-8",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-9",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-11",
+         "tok_eq": false,
+         "text_eq": false
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep0-4-BOTH",
+       "n": 7,
+       "ids": [
+        {
+         "id": "dev12-1",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-4",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-5",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-7",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-8",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-9",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-11",
+         "tok_eq": false,
+         "text_eq": false
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep0-5-SEL_ONLY",
+       "n": 5,
+       "ids": [
+        {
+         "id": "dev12-1",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-5",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-6",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-8",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-11",
+         "tok_eq": false,
+         "text_eq": false
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep0-6-CONV_ONLY",
+       "n": 3,
+       "ids": [
+        {
+         "id": "dev12-5",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-6",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-11",
+         "tok_eq": false,
+         "text_eq": false
+        }
+       ]
+      }
+     ],
+     "tok_s": {
+      "OFF": 105.96944822896097,
+      "CONV_ONLY": 110.73150365742241,
+      "SEL_ONLY": 109.2824203532688,
+      "BOTH": 107.36802036025645
+     },
+     "ratio_vs_off": {
+      "CONV_ONLY": 1.0449380034344653,
+      "SEL_ONLY": 1.031263464891784,
+      "BOTH": 1.0131978806596567
+     },
+     "accept_rate": {
+      "OFF": 0.6300120048019208,
+      "CONV_ONLY": 0.6303653690656892,
+      "SEL_ONLY": 0.6321674795914021,
+      "BOTH": 0.6337246302871711
+     }
+    },
+    {
+     "rep": 1,
+     "order": [
+      "BOTH",
+      "SEL_ONLY",
+      "CONV_ONLY",
+      "OFF",
+      "OFF",
+      "CONV_ONLY",
+      "SEL_ONLY",
+      "BOTH"
+     ],
+     "runs": [
+      {
+       "tag": "np4-rep1-0-BOTH",
+       "arm": "BOTH",
+       "np": 4,
+       "wall_s": 27.50026382203214,
+       "agg_tok_s": 117.96250468699263,
+       "predicted_n": 3244,
+       "draft_n": 4069,
+       "draft_n_accepted": 2639,
+       "accept_rate": 0.6485623003194888,
+       "witness_lines": {
+        "conv": [
+         "ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)",
+         "0.05.725.042 I ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)"
+        ],
+        "sel": [
+         "[AK_DF2_SELECTOR] fused selector lattice active (P 1, K 16, rank 256, n_blocks 1, 26 nodes -> 1 launch)"
+        ]
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep1-0-BOTH.log",
+       "utc": "2026-12-04T11:23:33.374440+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 7877.261,
+         "draft_n": 383,
+         "draft_n_accepted": 198
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 4397.617,
+         "draft_n": 305,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3467.622,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 6027.611,
+         "draft_n": 353,
+         "draft_n_accepted": 204
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 5357.477,
+         "draft_n": 259,
+         "draft_n_accepted": 171
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 6126.242,
+         "draft_n": 262,
+         "draft_n_accepted": 217
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 6446.786,
+         "draft_n": 295,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 6563.898,
+         "draft_n": 331,
+         "draft_n_accepted": 207
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 12184.338,
+         "draft_n": 440,
+         "draft_n_accepted": 192
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 5463.357,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 5735.607,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9329.925,
+         "draft_n": 308,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 2401.458,
+         "draft_n": 77,
+         "draft_n_accepted": 55
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 3514.984,
+         "draft_n": 70,
+         "draft_n_accepted": 58
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 1946.97,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 957.607,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep1-1-SEL_ONLY",
+       "arm": "SEL_ONLY",
+       "np": 4,
+       "wall_s": 29.59232495800825,
+       "agg_tok_s": 109.62301896195255,
+       "predicted_n": 3244,
+       "draft_n": 4082,
+       "draft_n_accepted": 2635,
+       "accept_rate": 0.645516903478687,
+       "witness_lines": {
+        "conv": [],
+        "sel": [
+         "[AK_DF2_SELECTOR] fused selector lattice active (P 1, K 16, rank 256, n_blocks 1, 26 nodes -> 1 launch)"
+        ]
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep1-1-SEL_ONLY.log",
+       "utc": "2026-12-04T11:24:09.386894+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8538.175,
+         "draft_n": 397,
+         "draft_n_accepted": 196
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 3769.795,
+         "draft_n": 313,
+         "draft_n_accepted": 210
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 4026.236,
+         "draft_n": 308,
+         "draft_n_accepted": 210
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 6162.537,
+         "draft_n": 346,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 5883.22,
+         "draft_n": 273,
+         "draft_n_accepted": 169
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 6074.076,
+         "draft_n": 267,
+         "draft_n_accepted": 216
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 6944.286,
+         "draft_n": 302,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7062.992,
+         "draft_n": 322,
+         "draft_n_accepted": 208
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 11790.769,
+         "draft_n": 406,
+         "draft_n_accepted": 196
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 6095.71,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 6098.181,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9930.852,
+         "draft_n": 309,
+         "draft_n_accepted": 210
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 2594.873,
+         "draft_n": 77,
+         "draft_n_accepted": 55
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 3540.766,
+         "draft_n": 70,
+         "draft_n_accepted": 58
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 1786.308,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 1161.851,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep1-2-CONV_ONLY",
+       "arm": "CONV_ONLY",
+       "np": 4,
+       "wall_s": 29.80487304495182,
+       "agg_tok_s": 108.84126213546983,
+       "predicted_n": 3244,
+       "draft_n": 4147,
+       "draft_n_accepted": 2629,
+       "accept_rate": 0.6339522546419099,
+       "witness_lines": {
+        "conv": [
+         "ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)",
+         "0.05.733.084 I ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)"
+        ],
+        "sel": []
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep1-2-CONV_ONLY.log",
+       "utc": "2026-12-04T11:24:45.619859+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8384.224,
+         "draft_n": 390,
+         "draft_n_accepted": 198
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 3817.6,
+         "draft_n": 313,
+         "draft_n_accepted": 210
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 4083.038,
+         "draft_n": 308,
+         "draft_n_accepted": 210
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 6107.9,
+         "draft_n": 346,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 6771.705,
+         "draft_n": 273,
+         "draft_n_accepted": 169
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 5662.615,
+         "draft_n": 254,
+         "draft_n_accepted": 218
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 7274.666,
+         "draft_n": 327,
+         "draft_n_accepted": 208
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7343.681,
+         "draft_n": 349,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 13166.362,
+         "draft_n": 439,
+         "draft_n_accepted": 192
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 5929.771,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 6153.959,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9973.63,
+         "draft_n": 309,
+         "draft_n_accepted": 210
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 2462.74,
+         "draft_n": 77,
+         "draft_n_accepted": 55
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 2699.215,
+         "draft_n": 70,
+         "draft_n_accepted": 58
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 2100.648,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 1159.977,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep1-3-OFF",
+       "arm": "OFF",
+       "np": 4,
+       "wall_s": 29.455672334996052,
+       "agg_tok_s": 110.13158902320586,
+       "predicted_n": 3244,
+       "draft_n": 4091,
+       "draft_n_accepted": 2633,
+       "accept_rate": 0.6436079198240039,
+       "witness_lines": {
+        "conv": [],
+        "sel": []
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep1-3-OFF.log",
+       "utc": "2026-12-04T11:25:21.596027+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8852.0,
+         "draft_n": 409,
+         "draft_n_accepted": 194
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 5362.643,
+         "draft_n": 348,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3665.882,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 6197.36,
+         "draft_n": 346,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 6914.908,
+         "draft_n": 266,
+         "draft_n_accepted": 170
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 5657.203,
+         "draft_n": 266,
+         "draft_n_accepted": 216
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 7097.939,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7483.039,
+         "draft_n": 350,
+         "draft_n_accepted": 204
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 11222.028,
+         "draft_n": 384,
+         "draft_n_accepted": 199
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 5971.943,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 6108.227,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9381.456,
+         "draft_n": 295,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 4673.663,
+         "draft_n": 77,
+         "draft_n_accepted": 55
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 1861.219,
+         "draft_n": 70,
+         "draft_n_accepted": 58
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 527.461,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 838.658,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep1-4-OFF",
+       "arm": "OFF",
+       "np": 4,
+       "wall_s": 28.89814873499563,
+       "agg_tok_s": 112.25632582032908,
+       "predicted_n": 3244,
+       "draft_n": 4069,
+       "draft_n_accepted": 2638,
+       "accept_rate": 0.6483165396903416,
+       "witness_lines": {
+        "conv": [],
+        "sel": []
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep1-4-OFF.log",
+       "utc": "2026-12-04T11:25:56.864408+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8655.678,
+         "draft_n": 395,
+         "draft_n_accepted": 196
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 4549.33,
+         "draft_n": 313,
+         "draft_n_accepted": 210
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3537.06,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 6544.522,
+         "draft_n": 353,
+         "draft_n_accepted": 204
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 7262.238,
+         "draft_n": 273,
+         "draft_n_accepted": 169
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 6842.737,
+         "draft_n": 284,
+         "draft_n_accepted": 214
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 7320.182,
+         "draft_n": 302,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7217.435,
+         "draft_n": 322,
+         "draft_n_accepted": 208
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 9457.82,
+         "draft_n": 378,
+         "draft_n_accepted": 201
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 5754.124,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 7246.873,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9038.117,
+         "draft_n": 309,
+         "draft_n_accepted": 210
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 3491.845,
+         "draft_n": 70,
+         "draft_n_accepted": 56
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 3137.268,
+         "draft_n": 77,
+         "draft_n_accepted": 57
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 1467.659,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 1140.002,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep1-5-CONV_ONLY",
+       "arm": "CONV_ONLY",
+       "np": 4,
+       "wall_s": 28.10589633701602,
+       "agg_tok_s": 115.42062068049358,
+       "predicted_n": 3244,
+       "draft_n": 4143,
+       "draft_n_accepted": 2630,
+       "accept_rate": 0.634805696355298,
+       "witness_lines": {
+        "conv": [
+         "ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)",
+         "0.05.544.292 I ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)"
+        ],
+        "sel": []
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep1-5-CONV_ONLY.log",
+       "utc": "2026-12-04T11:26:31.440144+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8162.905,
+         "draft_n": 397,
+         "draft_n_accepted": 196
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 5265.238,
+         "draft_n": 348,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3398.882,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 4997.824,
+         "draft_n": 346,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 6574.384,
+         "draft_n": 266,
+         "draft_n_accepted": 170
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 5133.368,
+         "draft_n": 258,
+         "draft_n_accepted": 218
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 6933.022,
+         "draft_n": 304,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7109.237,
+         "draft_n": 356,
+         "draft_n_accepted": 204
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 10920.503,
+         "draft_n": 427,
+         "draft_n_accepted": 194
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 5531.376,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 5854.232,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9119.42,
+         "draft_n": 294,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 3677.306,
+         "draft_n": 70,
+         "draft_n_accepted": 56
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 3640.885,
+         "draft_n": 84,
+         "draft_n_accepted": 56
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 620.169,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 1127.962,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep1-6-SEL_ONLY",
+       "arm": "SEL_ONLY",
+       "np": 4,
+       "wall_s": 29.42957838496659,
+       "agg_tok_s": 110.22923799877206,
+       "predicted_n": 3244,
+       "draft_n": 4091,
+       "draft_n_accepted": 2633,
+       "accept_rate": 0.6436079198240039,
+       "witness_lines": {
+        "conv": [],
+        "sel": [
+         "[AK_DF2_SELECTOR] fused selector lattice active (P 1, K 16, rank 256, n_blocks 1, 26 nodes -> 1 launch)"
+        ]
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep1-6-SEL_ONLY.log",
+       "utc": "2026-12-04T11:27:07.439756+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8856.899,
+         "draft_n": 409,
+         "draft_n_accepted": 194
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 5327.675,
+         "draft_n": 348,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3530.248,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 6224.095,
+         "draft_n": 346,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 7017.284,
+         "draft_n": 266,
+         "draft_n_accepted": 170
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 5747.267,
+         "draft_n": 266,
+         "draft_n_accepted": 216
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 7259.841,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7482.881,
+         "draft_n": 350,
+         "draft_n_accepted": 204
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 11208.407,
+         "draft_n": 384,
+         "draft_n_accepted": 199
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 5952.814,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 6131.243,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9368.031,
+         "draft_n": 295,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 4614.575,
+         "draft_n": 77,
+         "draft_n_accepted": 55
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 1804.757,
+         "draft_n": 70,
+         "draft_n_accepted": 58
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 465.14,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 864.419,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep1-7-BOTH",
+       "arm": "BOTH",
+       "np": 4,
+       "wall_s": 27.713477245997638,
+       "agg_tok_s": 117.05496106478289,
+       "predicted_n": 3244,
+       "draft_n": 4145,
+       "draft_n_accepted": 2628,
+       "accept_rate": 0.6340168878166466,
+       "witness_lines": {
+        "conv": [
+         "ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)",
+         "0.06.030.647 I ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)"
+        ],
+        "sel": [
+         "[AK_DF2_SELECTOR] fused selector lattice active (P 1, K 16, rank 256, n_blocks 1, 26 nodes -> 1 launch)"
+        ]
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep1-7-BOTH.log",
+       "utc": "2026-12-04T11:27:43.575231+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8063.92,
+         "draft_n": 402,
+         "draft_n_accepted": 196
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 4635.191,
+         "draft_n": 319,
+         "draft_n_accepted": 209
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3473.74,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 5747.004,
+         "draft_n": 332,
+         "draft_n_accepted": 207
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 6510.822,
+         "draft_n": 287,
+         "draft_n_accepted": 167
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 6144.346,
+         "draft_n": 273,
+         "draft_n_accepted": 216
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 6585.714,
+         "draft_n": 302,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 6907.594,
+         "draft_n": 343,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 12888.924,
+         "draft_n": 447,
+         "draft_n_accepted": 191
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 5445.026,
+         "draft_n": 300,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 5842.187,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 8990.394,
+         "draft_n": 321,
+         "draft_n_accepted": 208
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 2255.813,
+         "draft_n": 77,
+         "draft_n_accepted": 55
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 1910.822,
+         "draft_n": 70,
+         "draft_n_accepted": 58
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 1609.135,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 1035.513,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      }
+     ],
+     "identity_mismatches": [
+      {
+       "tag": "np4-rep1-5-CONV_ONLY",
+       "n": 4,
+       "ids": [
+        {
+         "id": "dev12-5",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-6",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-7",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-8",
+         "tok_eq": false,
+         "text_eq": false
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep1-6-SEL_ONLY",
+       "n": 0,
+       "ids": []
+      },
+      {
+       "tag": "np4-rep1-7-BOTH",
+       "n": 5,
+       "ids": [
+        {
+         "id": "dev12-1",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-2",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-6",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-8",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-11",
+         "tok_eq": false,
+         "text_eq": false
+        }
+       ]
+      }
+     ],
+     "tok_s": {
+      "OFF": 111.19395742176746,
+      "CONV_ONLY": 112.13094140798171,
+      "SEL_ONLY": 109.92612848036231,
+      "BOTH": 117.50873287588776
+     },
+     "ratio_vs_off": {
+      "CONV_ONLY": 1.0084265728816557,
+      "SEL_ONLY": 0.9885980410194757,
+      "BOTH": 1.0567906350357497
+     },
+     "accept_rate": {
+      "OFF": 0.6459622297571728,
+      "CONV_ONLY": 0.634378975498604,
+      "SEL_ONLY": 0.6445624116513454,
+      "BOTH": 0.6412895940680676
+     }
+    },
+    {
+     "rep": 2,
+     "order": [
+      "OFF",
+      "CONV_ONLY",
+      "SEL_ONLY",
+      "BOTH",
+      "BOTH",
+      "SEL_ONLY",
+      "CONV_ONLY",
+      "OFF"
+     ],
+     "runs": [
+      {
+       "tag": "np4-rep2-0-OFF",
+       "arm": "OFF",
+       "np": 4,
+       "wall_s": 29.76732818700839,
+       "agg_tok_s": 108.97854115828262,
+       "predicted_n": 3244,
+       "draft_n": 4237,
+       "draft_n_accepted": 2616,
+       "accept_rate": 0.6174179844229407,
+       "witness_lines": {
+        "conv": [],
+        "sel": []
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep2-0-OFF.log",
+       "utc": "2026-12-04T11:28:19.767133+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 7835.183,
+         "draft_n": 383,
+         "draft_n_accepted": 198
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 4770.686,
+         "draft_n": 336,
+         "draft_n_accepted": 207
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3582.729,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 5847.468,
+         "draft_n": 346,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 6748.905,
+         "draft_n": 280,
+         "draft_n_accepted": 168
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 7163.818,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 7457.253,
+         "draft_n": 334,
+         "draft_n_accepted": 207
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7726.829,
+         "draft_n": 368,
+         "draft_n_accepted": 202
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 12129.011,
+         "draft_n": 434,
+         "draft_n_accepted": 193
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 6450.999,
+         "draft_n": 321,
+         "draft_n_accepted": 209
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 6367.937,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9531.351,
+         "draft_n": 302,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 3749.011,
+         "draft_n": 77,
+         "draft_n_accepted": 55
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 3250.074,
+         "draft_n": 70,
+         "draft_n_accepted": 58
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 1589.189,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 797.723,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep2-1-CONV_ONLY",
+       "arm": "CONV_ONLY",
+       "np": 4,
+       "wall_s": 28.724780296033714,
+       "agg_tok_s": 112.93384898222975,
+       "predicted_n": 3244,
+       "draft_n": 4069,
+       "draft_n_accepted": 2639,
+       "accept_rate": 0.6485623003194888,
+       "witness_lines": {
+        "conv": [
+         "ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)",
+         "0.05.909.056 I ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)"
+        ],
+        "sel": []
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep2-1-CONV_ONLY.log",
+       "utc": "2026-12-04T11:28:54.922130+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8357.558,
+         "draft_n": 383,
+         "draft_n_accepted": 198
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 4508.778,
+         "draft_n": 305,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3565.616,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 6344.223,
+         "draft_n": 353,
+         "draft_n_accepted": 204
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 5690.644,
+         "draft_n": 259,
+         "draft_n_accepted": 171
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 6529.296,
+         "draft_n": 262,
+         "draft_n_accepted": 217
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 6779.195,
+         "draft_n": 295,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7016.977,
+         "draft_n": 331,
+         "draft_n_accepted": 207
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 12577.302,
+         "draft_n": 440,
+         "draft_n_accepted": 192
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 5716.357,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 5856.533,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9335.671,
+         "draft_n": 308,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 2376.165,
+         "draft_n": 77,
+         "draft_n_accepted": 55
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 3533.814,
+         "draft_n": 70,
+         "draft_n_accepted": 58
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 1926.455,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 950.513,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep2-2-SEL_ONLY",
+       "arm": "SEL_ONLY",
+       "np": 4,
+       "wall_s": 28.77031548600644,
+       "agg_tok_s": 112.75510696355921,
+       "predicted_n": 3244,
+       "draft_n": 4114,
+       "draft_n_accepted": 2633,
+       "accept_rate": 0.6400097228974234,
+       "witness_lines": {
+        "conv": [],
+        "sel": [
+         "[AK_DF2_SELECTOR] fused selector lattice active (P 1, K 16, rank 256, n_blocks 1, 26 nodes -> 1 launch)"
+        ]
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep2-2-SEL_ONLY.log",
+       "utc": "2026-12-04T11:29:30.114652+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8516.017,
+         "draft_n": 397,
+         "draft_n_accepted": 196
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 4443.928,
+         "draft_n": 305,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3535.596,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 6245.933,
+         "draft_n": 353,
+         "draft_n_accepted": 204
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 6828.09,
+         "draft_n": 266,
+         "draft_n_accepted": 170
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 5714.029,
+         "draft_n": 252,
+         "draft_n_accepted": 219
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 7205.609,
+         "draft_n": 309,
+         "draft_n_accepted": 210
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7065.115,
+         "draft_n": 329,
+         "draft_n_accepted": 207
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 11415.284,
+         "draft_n": 448,
+         "draft_n_accepted": 191
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 5946.17,
+         "draft_n": 314,
+         "draft_n_accepted": 210
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 5844.439,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9001.508,
+         "draft_n": 308,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 1124.737,
+         "draft_n": 70,
+         "draft_n_accepted": 56
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 2292.899,
+         "draft_n": 70,
+         "draft_n_accepted": 58
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 2047.524,
+         "draft_n": 56,
+         "draft_n_accepted": 25
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 992.07,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep2-3-BOTH",
+       "arm": "BOTH",
+       "np": 4,
+       "wall_s": 28.394049951981287,
+       "agg_tok_s": 114.24928833632764,
+       "predicted_n": 3244,
+       "draft_n": 4069,
+       "draft_n_accepted": 2639,
+       "accept_rate": 0.6485623003194888,
+       "witness_lines": {
+        "conv": [
+         "ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)",
+         "0.05.864.958 I ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)"
+        ],
+        "sel": [
+         "[AK_DF2_SELECTOR] fused selector lattice active (P 1, K 16, rank 256, n_blocks 1, 26 nodes -> 1 launch)"
+        ]
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep2-3-BOTH.log",
+       "utc": "2026-12-04T11:30:06.932460+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8321.932,
+         "draft_n": 383,
+         "draft_n_accepted": 198
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 4493.55,
+         "draft_n": 305,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3555.882,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 6258.146,
+         "draft_n": 353,
+         "draft_n_accepted": 204
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 5664.988,
+         "draft_n": 259,
+         "draft_n_accepted": 171
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 6570.32,
+         "draft_n": 262,
+         "draft_n_accepted": 217
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 6769.386,
+         "draft_n": 295,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 6949.705,
+         "draft_n": 331,
+         "draft_n_accepted": 207
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 12397.814,
+         "draft_n": 440,
+         "draft_n_accepted": 192
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 5738.584,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 5951.334,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9116.596,
+         "draft_n": 308,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 2429.608,
+         "draft_n": 77,
+         "draft_n_accepted": 55
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 3328.892,
+         "draft_n": 70,
+         "draft_n_accepted": 58
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 1829.44,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 1021.571,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep2-4-BOTH",
+       "arm": "BOTH",
+       "np": 4,
+       "wall_s": 28.764941591012757,
+       "agg_tok_s": 112.77617198477284,
+       "predicted_n": 3244,
+       "draft_n": 4136,
+       "draft_n_accepted": 2627,
+       "accept_rate": 0.6351547388781431,
+       "witness_lines": {
+        "conv": [
+         "ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)",
+         "0.05.924.388 I ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)"
+        ],
+        "sel": [
+         "[AK_DF2_SELECTOR] fused selector lattice active (P 1, K 16, rank 256, n_blocks 1, 26 nodes -> 1 launch)"
+        ]
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep2-4-BOTH.log",
+       "utc": "2026-12-04T11:30:42.119450+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8201.155,
+         "draft_n": 383,
+         "draft_n_accepted": 198
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 5170.633,
+         "draft_n": 341,
+         "draft_n_accepted": 206
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3655.239,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 6021.868,
+         "draft_n": 346,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 6528.623,
+         "draft_n": 266,
+         "draft_n_accepted": 170
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 7045.233,
+         "draft_n": 308,
+         "draft_n_accepted": 210
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 5893.226,
+         "draft_n": 295,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 6798.272,
+         "draft_n": 322,
+         "draft_n_accepted": 208
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 11178.448,
+         "draft_n": 434,
+         "draft_n_accepted": 193
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 6253.631,
+         "draft_n": 301,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 4311.793,
+         "draft_n": 280,
+         "draft_n_accepted": 214
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9228.916,
+         "draft_n": 314,
+         "draft_n_accepted": 209
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 3671.248,
+         "draft_n": 70,
+         "draft_n_accepted": 56
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 3997.628,
+         "draft_n": 84,
+         "draft_n_accepted": 56
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 1870.057,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 1065.844,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep2-5-SEL_ONLY",
+       "arm": "SEL_ONLY",
+       "np": 4,
+       "wall_s": 29.062288034008816,
+       "agg_tok_s": 111.62231948853639,
+       "predicted_n": 3244,
+       "draft_n": 4140,
+       "draft_n_accepted": 2629,
+       "accept_rate": 0.635024154589372,
+       "witness_lines": {
+        "conv": [],
+        "sel": [
+         "[AK_DF2_SELECTOR] fused selector lattice active (P 1, K 16, rank 256, n_blocks 1, 26 nodes -> 1 launch)"
+        ]
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep2-5-SEL_ONLY.log",
+       "utc": "2026-12-04T11:31:17.753637+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8644.986,
+         "draft_n": 409,
+         "draft_n_accepted": 194
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 5468.988,
+         "draft_n": 348,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3525.873,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 5196.952,
+         "draft_n": 346,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 6844.732,
+         "draft_n": 266,
+         "draft_n_accepted": 170
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 5278.313,
+         "draft_n": 258,
+         "draft_n_accepted": 218
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 7195.427,
+         "draft_n": 309,
+         "draft_n_accepted": 210
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7169.383,
+         "draft_n": 342,
+         "draft_n_accepted": 206
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 11447.071,
+         "draft_n": 427,
+         "draft_n_accepted": 194
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 5629.709,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 6199.609,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9525.087,
+         "draft_n": 295,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 3647.937,
+         "draft_n": 70,
+         "draft_n_accepted": 56
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 3498.611,
+         "draft_n": 77,
+         "draft_n_accepted": 57
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 536.8,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 938.681,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep2-6-CONV_ONLY",
+       "arm": "CONV_ONLY",
+       "np": 4,
+       "wall_s": 29.72666342696175,
+       "agg_tok_s": 109.12761897985929,
+       "predicted_n": 3244,
+       "draft_n": 4136,
+       "draft_n_accepted": 2627,
+       "accept_rate": 0.6351547388781431,
+       "witness_lines": {
+        "conv": [
+         "ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)",
+         "0.05.883.693 I ggml_cuda_ak: DF2 conv (cont+repeat+add+pad+mul/add taps) fused (first hit at node node_19)"
+        ],
+        "sel": []
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep2-6-CONV_ONLY.log",
+       "utc": "2026-12-04T11:31:53.902619+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8657.112,
+         "draft_n": 383,
+         "draft_n_accepted": 198
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 5432.008,
+         "draft_n": 341,
+         "draft_n_accepted": 206
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3734.734,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 6289.42,
+         "draft_n": 346,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 6830.436,
+         "draft_n": 266,
+         "draft_n_accepted": 170
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 7280.747,
+         "draft_n": 308,
+         "draft_n_accepted": 210
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 6077.19,
+         "draft_n": 295,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7148.883,
+         "draft_n": 322,
+         "draft_n_accepted": 208
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 11508.399,
+         "draft_n": 434,
+         "draft_n_accepted": 193
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 6282.81,
+         "draft_n": 301,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 4340.594,
+         "draft_n": 280,
+         "draft_n_accepted": 214
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9292.736,
+         "draft_n": 314,
+         "draft_n_accepted": 209
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 3732.174,
+         "draft_n": 70,
+         "draft_n_accepted": 56
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 4019.638,
+         "draft_n": 84,
+         "draft_n_accepted": 56
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 1840.827,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 1060.772,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep2-7-OFF",
+       "arm": "OFF",
+       "np": 4,
+       "wall_s": 30.044443282997236,
+       "agg_tok_s": 107.97337695506063,
+       "predicted_n": 3244,
+       "draft_n": 4237,
+       "draft_n_accepted": 2616,
+       "accept_rate": 0.6174179844229407,
+       "witness_lines": {
+        "conv": [],
+        "sel": []
+       },
+       "log": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/v12-df2-conv-sel-fuse-logs/np4-rep2-7-OFF.log",
+       "utc": "2026-12-04T11:32:32.370426+00:00",
+       "per_request": [
+        {
+         "id": "dev12-0",
+         "predicted_n": 256,
+         "predicted_ms": 8163.353,
+         "draft_n": 383,
+         "draft_n_accepted": 198
+        },
+        {
+         "id": "dev12-1",
+         "predicted_n": 256,
+         "predicted_ms": 4863.385,
+         "draft_n": 336,
+         "draft_n_accepted": 207
+        },
+        {
+         "id": "dev12-2",
+         "predicted_n": 256,
+         "predicted_ms": 3588.119,
+         "draft_n": 294,
+         "draft_n_accepted": 212
+        },
+        {
+         "id": "dev12-3",
+         "predicted_n": 256,
+         "predicted_ms": 6032.624,
+         "draft_n": 346,
+         "draft_n_accepted": 205
+        },
+        {
+         "id": "dev12-4",
+         "predicted_n": 209,
+         "predicted_ms": 7167.055,
+         "draft_n": 280,
+         "draft_n_accepted": 168
+        },
+        {
+         "id": "dev12-5",
+         "predicted_n": 256,
+         "predicted_ms": 7451.929,
+         "draft_n": 307,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "dev12-6",
+         "predicted_n": 256,
+         "predicted_ms": 7591.896,
+         "draft_n": 334,
+         "draft_n_accepted": 207
+        },
+        {
+         "id": "dev12-7",
+         "predicted_n": 256,
+         "predicted_ms": 7616.921,
+         "draft_n": 368,
+         "draft_n_accepted": 202
+        },
+        {
+         "id": "dev12-8",
+         "predicted_n": 256,
+         "predicted_ms": 12002.079,
+         "draft_n": 434,
+         "draft_n_accepted": 193
+        },
+        {
+         "id": "dev12-9",
+         "predicted_n": 256,
+         "predicted_ms": 6333.081,
+         "draft_n": 321,
+         "draft_n_accepted": 209
+        },
+        {
+         "id": "dev12-10",
+         "predicted_n": 256,
+         "predicted_ms": 6329.959,
+         "draft_n": 287,
+         "draft_n_accepted": 213
+        },
+        {
+         "id": "dev12-11",
+         "predicted_n": 256,
+         "predicted_ms": 9489.485,
+         "draft_n": 302,
+         "draft_n_accepted": 211
+        },
+        {
+         "id": "holdout36-0",
+         "predicted_n": 67,
+         "predicted_ms": 3637.47,
+         "draft_n": 77,
+         "draft_n_accepted": 55
+        },
+        {
+         "id": "holdout36-1",
+         "predicted_n": 69,
+         "predicted_ms": 3153.358,
+         "draft_n": 70,
+         "draft_n_accepted": 58
+        },
+        {
+         "id": "holdout36-2",
+         "predicted_n": 34,
+         "predicted_ms": 1611.012,
+         "draft_n": 42,
+         "draft_n_accepted": 27
+        },
+        {
+         "id": "holdout36-3",
+         "predicted_n": 49,
+         "predicted_ms": 797.155,
+         "draft_n": 56,
+         "draft_n_accepted": 40
+        }
+       ]
+      }
+     ],
+     "identity_mismatches": [
+      {
+       "tag": "np4-rep2-1-CONV_ONLY",
+       "n": 4,
+       "ids": [
+        {
+         "id": "dev12-1",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-5",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-6",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-7",
+         "tok_eq": false,
+         "text_eq": false
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep2-2-SEL_ONLY",
+       "n": 5,
+       "ids": [
+        {
+         "id": "dev12-1",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-5",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-6",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-7",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-8",
+         "tok_eq": false,
+         "text_eq": false
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep2-3-BOTH",
+       "n": 4,
+       "ids": [
+        {
+         "id": "dev12-1",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-5",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-6",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-7",
+         "tok_eq": false,
+         "text_eq": false
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep2-4-BOTH",
+       "n": 6,
+       "ids": [
+        {
+         "id": "dev12-2",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-5",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-6",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-7",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-8",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-9",
+         "tok_eq": false,
+         "text_eq": false
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep2-5-SEL_ONLY",
+       "n": 2,
+       "ids": [
+        {
+         "id": "dev12-6",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-7",
+         "tok_eq": false,
+         "text_eq": false
+        }
+       ]
+      },
+      {
+       "tag": "np4-rep2-6-CONV_ONLY",
+       "n": 6,
+       "ids": [
+        {
+         "id": "dev12-2",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-5",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-6",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-7",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-8",
+         "tok_eq": false,
+         "text_eq": false
+        },
+        {
+         "id": "dev12-9",
+         "tok_eq": false,
+         "text_eq": false
+        }
+       ]
+      }
+     ],
+     "tok_s": {
+      "OFF": 108.47595905667163,
+      "CONV_ONLY": 111.03073398104452,
+      "SEL_ONLY": 112.18871322604781,
+      "BOTH": 113.51273016055023
+     },
+     "ratio_vs_off": {
+      "CONV_ONLY": 1.0235515311096552,
+      "SEL_ONLY": 1.0342265161945838,
+      "BOTH": 1.0464321417176614
+     },
+     "accept_rate": {
+      "OFF": 0.6174179844229407,
+      "CONV_ONLY": 0.641858519598816,
+      "SEL_ONLY": 0.6375169387433977,
+      "BOTH": 0.641858519598816
+     }
+    }
+   ],
+   "mean_ratio_vs_off": {
+    "CONV_ONLY": 1.025638702475259,
+    "SEL_ONLY": 1.0180293407019478,
+    "BOTH": 1.038806885804356
+   },
+   "speedup_pct": {
+    "CONV_ONLY": 2.56387024752589,
+    "SEL_ONLY": 1.8029340701947838,
+    "BOTH": 3.8806885804355984
+   },
+   "accept_rate": {
+    "OFF": 0.6311307396606781,
+    "CONV_ONLY": 0.6355342880543697,
+    "SEL_ONLY": 0.6380822766620483,
+    "BOTH": 0.6389575813180183
+   }
+  }
+ },
+ "summary": {
+  "np1_speedup_pct": {
+   "CONV_ONLY": 0.5365667535530472,
+   "SEL_ONLY": 2.0223441502857487,
+   "BOTH": 2.8122734242094882
+  },
+  "np1_accept_rate": {
+   "OFF": 0.6424464192368008,
+   "CONV_ONLY": 0.6432121370651321,
+   "SEL_ONLY": 0.6424464192368008,
+   "BOTH": 0.6432121370651321
+  },
+  "np4_speedup_pct": {
+   "CONV_ONLY": 2.56387024752589,
+   "SEL_ONLY": 1.8029340701947838,
+   "BOTH": 3.8806885804355984
+  },
+  "np4_accept_rate": {
+   "OFF": 0.6311307396606781,
+   "CONV_ONLY": 0.6355342880543697,
+   "SEL_ONLY": 0.6380822766620483,
+   "BOTH": 0.6389575813180183
+  }
+ },
+ "verdict": "KEEP_V12",
+ "updated_utc": "2026-12-04T11:32:32.378074+00:00"
+}
