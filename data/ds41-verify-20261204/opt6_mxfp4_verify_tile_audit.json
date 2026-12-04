@@ -1,0 +1,55 @@
+{
+  "scope": {
+    "worktree": "/mnt/raid0/llm/llama-worktrees/cpu-v12-composite-20261204",
+    "method": "Static audit of the three requested files only; no runtime measurement or kernel implementation inspection."
+  },
+  "weight_streaming": {
+    "answer": "Conditional, intended yes; actual weight-load behavior not independently proven by these files.",
+    "details": [
+      "With GGML_IQK=1, GGML_IQK_MXFP4=1, supported shapes and ZMM enabled, the multi-token slab groups assignments by expert and passes each expert bucket in chunks of at most 8 to iqk_mul_mat_moe_rows. Output rows are partitioned across threads.",
+      "The dispatch explicitly describes the MXFP4 ZMM kernel as reading weight rows once per <=8-token chunk. This is per expert matrix row and chunk, not one load for both separate up and gate matrices. Occupancy is the per-expert assignment count, not the global verify token count; sparse routing can yield occupancy 1.",
+      "ZMM requires HAVE_FANCY_SIMD and may be disabled; failed eligibility, disabled slab, row-exact configuration or kernel selection can use other paths. The selected files delegate legacy kernel selection and do not contain the underlying MXFP4 tile implementation; cache/DRAM traffic and exact loads are not established."
+    ],
+    "evidence": [
+      "iqk_dispatch.cpp:286",
+      "iqk_dispatch.cpp:1018",
+      "iqk_dispatch.cpp:1074",
+      "iqk_dispatch.cpp:1125",
+      "iqk_mul_mat.cpp:1058",
+      "iqk_mul_mat.cpp:1366"
+    ]
+  },
+  "fused_up_gate": {
+    "answer": "Eligible for 2..5 verify tokens, but not guaranteed to fire.",
+    "conditions": [
+      "The logical token count is ids->ne[1] / src1->ne[2], not necessarily src1->ne[1]. Matching up/gate/SwiGLU graph, supported tensor layout and workspace, GGML_IQK and MXFP4 enabled, fused slab enabled, and kernel preflight must pass.",
+      "MXFP4 multi-token path accepts 2..32 logical tokens and passes expert chunks Ny=1..8 to iqk_moe_fused_up_gate_rows; with Q8_2_X4_H and ZMM enabled it calls iqk_mxfp4_zmm_up_gate_rows. Its implementation and acceptance details are outside the permitted files."
+    ],
+    "evidence": [
+      "ggml-cpu.c:7209",
+      "iqk_dispatch.cpp:1319",
+      "iqk_dispatch.cpp:1528",
+      "iqk_dispatch.cpp:1625",
+      "iqk_mul_mat.cpp:1213"
+    ]
+  },
+  "wsum_fold": {
+    "answer": "Eligible at 2..5 tokens; not guaranteed to fire.",
+    "conditions": [
+      "Default enabled unless disabled by environment; requires matching contiguous F32 down-projection multiply, expert views and ordered add chain, at least two used experts, no prohibited additional uses or output flags, and no unsafe output overlap. There is no 2..5 token exclusion.",
+      "It folds the weighted sum after down MUL_MAT_ID; it does not fuse or accelerate the down matrix multiplication itself."
+    ],
+    "evidence": [
+      "ggml-cpu.c:6752",
+      "ggml-cpu.c:6773",
+      "ggml-cpu.c:7198",
+      "ggml-cpu.c:9334"
+    ]
+  },
+  "optimization": {
+    "recommendation": "Prototype a small-verify fused MoE path with per-thread private or lazy activation quantization and locally built expert row mappings, then execute the existing occupancy-specialized 1..8-token ZMM fused up/gate tiles on balanced flat expert-row slabs; remove the shared quantization/mapping barrier when safe.",
+    "rationale": "The audited fused multi-token path already groups by expert, reuses the weights in <=8 assignment chunks as described by its dispatch, fuses up/gate/SwiGLU, and overlaps parallel activation quantization with thread-0 grouping but then requires a global barrier. At 48T/96T and short verify batches, avoiding that synchronization is a concrete plausible remaining opportunity. Preserve alias safety, output ownership, activation format and numerics; retain shared path when private scratch or redundant quantization is costly.",
+    "confidence": "Hypothesis, not a demonstrated biggest speedup. The actual ZMM kernel body, occupancy distribution, barrier cost and E22 performance were not inspected or measured; compare against current fused baseline at 48T and 96T with correctness and canonical benchmark evidence before ranking."
+  },
+  "runtime_verified": false
+}
