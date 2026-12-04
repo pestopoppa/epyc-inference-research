@@ -1,0 +1,38 @@
+{
+  "binary": "/mnt/raid0/llm/llama-worktrees/cpu-v12-unified-candidate-20261204/build-cpu-unified/bin",
+  "commit": "85a47db59",
+  "model": "DeepSeek-V4.1-Flash-1017-MXFP4",
+  "pruned_off": [
+    "GGML_CPU_ROUTER_CACHELINE_OWN",
+    "GGML_CPU_D6_SMALL_GEMV",
+    "GGML_CPU_ROUTER_SMALLN_AVX512",
+    "GGML_CPU_MAMBA2_FUSE",
+    "GGML_CPU_MOE_SIGMOID_ROUTER_FUSE",
+    "GGML_CPU_GELU_ERF_SIGMOID_AVX512",
+    "GGML_CPU_SIGMOID_MUL_STRIDED_AVX512",
+    "GGML_GALLOC_SPARSE_RESET",
+    "LLAMA_DSV41_PREFILL_SPARSE_GATHER"
+  ],
+  "bench_d0": {
+    "default": {
+      "wall_s": 112.2,
+      "pp512": 81.8,
+      "tg64": 11.59
+    },
+    "pruned_s230": {
+      "wall_s": 75.1,
+      "pp512": 140.0,
+      "tg64": 9.19
+    },
+    "pp_pct": 71.15,
+    "tg_pct": -20.71
+  },
+  "parity": {
+    "matches": [
+      true,
+      true,
+      true
+    ],
+    "all_match": true
+  }
+}
