@@ -1,0 +1,794 @@
+{
+  "gguf": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+  "cases": [
+    {
+      "prompt": "Hello, world!",
+      "allow_special": false,
+      "reference_ids": [
+        9419,
+        11,
+        1814,
+        0
+      ],
+      "llama_ids": [
+        9419,
+        11,
+        1814,
+        0
+      ],
+      "match": true
+    },
+    {
+      "prompt": "The quick brown fox jumps over the lazy dog.",
+      "allow_special": false,
+      "reference_ids": [
+        760,
+        3841,
+        13477,
+        37550,
+        33075,
+        888,
+        279,
+        15217,
+        5388,
+        13
+      ],
+      "llama_ids": [
+        760,
+        3841,
+        13477,
+        37550,
+        33075,
+        888,
+        279,
+        15217,
+        5388,
+        13
+      ],
+      "match": true
+    },
+    {
+      "prompt": "def f(x):\n    return x * 2\n",
+      "allow_special": false,
+      "reference_ids": [
+        727,
+        281,
+        2007,
+        1590,
+        198,
+        262,
+        460,
+        830,
+        348,
+        220,
+        17,
+        198
+      ],
+      "llama_ids": [
+        727,
+        281,
+        2007,
+        1590,
+        198,
+        262,
+        460,
+        830,
+        348,
+        220,
+        17,
+        198
+      ],
+      "match": true
+    },
+    {
+      "prompt": "\u4e2d\u6587\u6d4b\u8bd5\uff1a\u4f60\u597d\uff0c\u4e16\u754c\uff01",
+      "allow_special": false,
+      "reference_ids": [
+        99986,
+        99449,
+        4960,
+        109266,
+        3709,
+        96748,
+        6115
+      ],
+      "llama_ids": [
+        99986,
+        99449,
+        4960,
+        109266,
+        3709,
+        96748,
+        6115
+      ],
+      "match": true
+    },
+    {
+      "prompt": "\u65e5\u672c\u8a9e\u3068\ud55c\uad6d\uc5b4",
+      "allow_special": false,
+      "reference_ids": [
+        247359,
+        18602,
+        174675,
+        30061
+      ],
+      "llama_ids": [
+        247359,
+        18602,
+        174675,
+        30061
+      ],
+      "match": true
+    },
+    {
+      "prompt": "1234567890 3.14159 -42 1e-9",
+      "allow_special": false,
+      "reference_ids": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        15,
+        220,
+        18,
+        13,
+        16,
+        19,
+        16,
+        20,
+        24,
+        471,
+        19,
+        17,
+        220,
+        16,
+        68,
+        12,
+        24
+      ],
+      "llama_ids": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        15,
+        220,
+        18,
+        13,
+        16,
+        19,
+        16,
+        20,
+        24,
+        471,
+        19,
+        17,
+        220,
+        16,
+        68,
+        12,
+        24
+      ],
+      "match": true
+    },
+    {
+      "prompt": "<|im_start|>user\nhello<|im_end|>",
+      "allow_special": false,
+      "reference_ids": [
+        27,
+        91,
+        316,
+        4747,
+        91,
+        29,
+        846,
+        198,
+        14556,
+        27,
+        91,
+        316,
+        6018,
+        91,
+        29
+      ],
+      "llama_ids": [
+        27,
+        91,
+        316,
+        4747,
+        91,
+        29,
+        846,
+        198,
+        14556,
+        27,
+        91,
+        316,
+        6018,
+        91,
+        29
+      ],
+      "match": true
+    },
+    {
+      "prompt": "<think>reason</think><tool_call>",
+      "allow_special": false,
+      "reference_ids": [
+        13314,
+        741,
+        29,
+        19290,
+        510,
+        26003,
+        1721,
+        13766,
+        13042,
+        29
+      ],
+      "llama_ids": [
+        13314,
+        741,
+        29,
+        19290,
+        510,
+        26003,
+        1721,
+        13766,
+        13042,
+        29
+      ],
+      "match": true
+    },
+    {
+      "prompt": "!?...\u2014()[]{} / \\ \"' :;",
+      "allow_special": false,
+      "reference_ids": [
+        55468,
+        1076,
+        2218,
+        363,
+        1249,
+        6061,
+        593,
+        1088,
+        6952,
+        535,
+        26
+      ],
+      "llama_ids": [
+        55468,
+        1076,
+        2218,
+        363,
+        1249,
+        6061,
+        593,
+        1088,
+        6952,
+        535,
+        26
+      ],
+      "match": true
+    },
+    {
+      "prompt": "  tabs\tand  spaces\n\n",
+      "allow_special": false,
+      "reference_ids": [
+        220,
+        21700,
+        50711,
+        220,
+        12258,
+        271
+      ],
+      "llama_ids": [
+        220,
+        21700,
+        50711,
+        220,
+        12258,
+        271
+      ],
+      "match": true
+    },
+    {
+      "prompt": "emoji \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\ude80 caf\u00e9 e\u0301",
+      "allow_special": false,
+      "reference_ids": [
+        36280,
+        59720,
+        102,
+        9008,
+        237,
+        121,
+        373,
+        235,
+        88995,
+        119,
+        10838,
+        248,
+        222,
+        50203,
+        378,
+        52033
+      ],
+      "llama_ids": [
+        36280,
+        59720,
+        102,
+        9008,
+        237,
+        121,
+        373,
+        235,
+        88995,
+        119,
+        10838,
+        248,
+        222,
+        50203,
+        378,
+        52033
+      ],
+      "match": true
+    },
+    {
+      "prompt": "line one\r\nline two\n",
+      "allow_special": false,
+      "reference_ids": [
+        1021,
+        799,
+        317,
+        1021,
+        1330,
+        198
+      ],
+      "llama_ids": [
+        1021,
+        799,
+        317,
+        1021,
+        1330,
+        198
+      ],
+      "match": true
+    },
+    {
+      "prompt": "zero\u0000byte",
+      "allow_special": false,
+      "reference_ids": [
+        13749,
+        188,
+        3654
+      ],
+      "llama_ids": [
+        13749,
+        188,
+        3654
+      ],
+      "match": true
+    },
+    {
+      "prompt": "https://example.com/a?q=1&x=2",
+      "allow_special": false,
+      "reference_ids": [
+        2349,
+        1074,
+        8422,
+        877,
+        13780,
+        42332,
+        28,
+        16,
+        5,
+        87,
+        28,
+        17
+      ],
+      "llama_ids": [
+        2349,
+        1074,
+        8422,
+        877,
+        13780,
+        42332,
+        28,
+        16,
+        5,
+        87,
+        28,
+        17
+      ],
+      "match": true
+    },
+    {
+      "prompt": "Hello, world!",
+      "allow_special": true,
+      "reference_ids": [
+        9419,
+        11,
+        1814,
+        0
+      ],
+      "llama_ids": [
+        9419,
+        11,
+        1814,
+        0
+      ],
+      "match": true
+    },
+    {
+      "prompt": "The quick brown fox jumps over the lazy dog.",
+      "allow_special": true,
+      "reference_ids": [
+        760,
+        3841,
+        13477,
+        37550,
+        33075,
+        888,
+        279,
+        15217,
+        5388,
+        13
+      ],
+      "llama_ids": [
+        760,
+        3841,
+        13477,
+        37550,
+        33075,
+        888,
+        279,
+        15217,
+        5388,
+        13
+      ],
+      "match": true
+    },
+    {
+      "prompt": "def f(x):\n    return x * 2\n",
+      "allow_special": true,
+      "reference_ids": [
+        727,
+        281,
+        2007,
+        1590,
+        198,
+        262,
+        460,
+        830,
+        348,
+        220,
+        17,
+        198
+      ],
+      "llama_ids": [
+        727,
+        281,
+        2007,
+        1590,
+        198,
+        262,
+        460,
+        830,
+        348,
+        220,
+        17,
+        198
+      ],
+      "match": true
+    },
+    {
+      "prompt": "\u4e2d\u6587\u6d4b\u8bd5\uff1a\u4f60\u597d\uff0c\u4e16\u754c\uff01",
+      "allow_special": true,
+      "reference_ids": [
+        99986,
+        99449,
+        4960,
+        109266,
+        3709,
+        96748,
+        6115
+      ],
+      "llama_ids": [
+        99986,
+        99449,
+        4960,
+        109266,
+        3709,
+        96748,
+        6115
+      ],
+      "match": true
+    },
+    {
+      "prompt": "\u65e5\u672c\u8a9e\u3068\ud55c\uad6d\uc5b4",
+      "allow_special": true,
+      "reference_ids": [
+        247359,
+        18602,
+        174675,
+        30061
+      ],
+      "llama_ids": [
+        247359,
+        18602,
+        174675,
+        30061
+      ],
+      "match": true
+    },
+    {
+      "prompt": "1234567890 3.14159 -42 1e-9",
+      "allow_special": true,
+      "reference_ids": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        15,
+        220,
+        18,
+        13,
+        16,
+        19,
+        16,
+        20,
+        24,
+        471,
+        19,
+        17,
+        220,
+        16,
+        68,
+        12,
+        24
+      ],
+      "llama_ids": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        15,
+        220,
+        18,
+        13,
+        16,
+        19,
+        16,
+        20,
+        24,
+        471,
+        19,
+        17,
+        220,
+        16,
+        68,
+        12,
+        24
+      ],
+      "match": true
+    },
+    {
+      "prompt": "<|im_start|>user\nhello<|im_end|>",
+      "allow_special": true,
+      "reference_ids": [
+        248045,
+        846,
+        198,
+        14556,
+        248046
+      ],
+      "llama_ids": [
+        248045,
+        846,
+        198,
+        14556,
+        248046
+      ],
+      "match": true
+    },
+    {
+      "prompt": "<think>reason</think><tool_call>",
+      "allow_special": true,
+      "reference_ids": [
+        248068,
+        19290,
+        248069,
+        248058
+      ],
+      "llama_ids": [
+        248068,
+        19290,
+        248069,
+        248058
+      ],
+      "match": true
+    },
+    {
+      "prompt": "!?...\u2014()[]{} / \\ \"' :;",
+      "allow_special": true,
+      "reference_ids": [
+        55468,
+        1076,
+        2218,
+        363,
+        1249,
+        6061,
+        593,
+        1088,
+        6952,
+        535,
+        26
+      ],
+      "llama_ids": [
+        55468,
+        1076,
+        2218,
+        363,
+        1249,
+        6061,
+        593,
+        1088,
+        6952,
+        535,
+        26
+      ],
+      "match": true
+    },
+    {
+      "prompt": "  tabs\tand  spaces\n\n",
+      "allow_special": true,
+      "reference_ids": [
+        220,
+        21700,
+        50711,
+        220,
+        12258,
+        271
+      ],
+      "llama_ids": [
+        220,
+        21700,
+        50711,
+        220,
+        12258,
+        271
+      ],
+      "match": true
+    },
+    {
+      "prompt": "emoji \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\ude80 caf\u00e9 e\u0301",
+      "allow_special": true,
+      "reference_ids": [
+        36280,
+        59720,
+        102,
+        9008,
+        237,
+        121,
+        373,
+        235,
+        88995,
+        119,
+        10838,
+        248,
+        222,
+        50203,
+        378,
+        52033
+      ],
+      "llama_ids": [
+        36280,
+        59720,
+        102,
+        9008,
+        237,
+        121,
+        373,
+        235,
+        88995,
+        119,
+        10838,
+        248,
+        222,
+        50203,
+        378,
+        52033
+      ],
+      "match": true
+    },
+    {
+      "prompt": "line one\r\nline two\n",
+      "allow_special": true,
+      "reference_ids": [
+        1021,
+        799,
+        317,
+        1021,
+        1330,
+        198
+      ],
+      "llama_ids": [
+        1021,
+        799,
+        317,
+        1021,
+        1330,
+        198
+      ],
+      "match": true
+    },
+    {
+      "prompt": "zero\u0000byte",
+      "allow_special": true,
+      "reference_ids": [
+        13749,
+        188,
+        3654
+      ],
+      "llama_ids": [
+        13749,
+        188,
+        3654
+      ],
+      "match": true
+    },
+    {
+      "prompt": "https://example.com/a?q=1&x=2",
+      "allow_special": true,
+      "reference_ids": [
+        2349,
+        1074,
+        8422,
+        877,
+        13780,
+        42332,
+        28,
+        16,
+        5,
+        87,
+        28,
+        17
+      ],
+      "llama_ids": [
+        2349,
+        1074,
+        8422,
+        877,
+        13780,
+        42332,
+        28,
+        16,
+        5,
+        87,
+        28,
+        17
+      ],
+      "match": true
+    }
+  ],
+  "passed": true
+}

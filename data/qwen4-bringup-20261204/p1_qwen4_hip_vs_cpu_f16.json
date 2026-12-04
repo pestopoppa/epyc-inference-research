@@ -1,0 +1,29 @@
+{
+  "hip_vs_cpu_f16": [
+    {
+      "seq": 0,
+      "n_pos": 10,
+      "hip_vs_cpu_max_abs": 0.010132253170013428,
+      "hip_vs_cpu_mean_abs": 0.0007599322707392275,
+      "hip_vs_cpu_cos": 0.9999985098838806,
+      "hip_vs_cpu_top1": 1.0
+    },
+    {
+      "seq": 1,
+      "n_pos": 20,
+      "hip_vs_cpu_max_abs": 0.009774863719940186,
+      "hip_vs_cpu_mean_abs": 0.0009583905921317637,
+      "hip_vs_cpu_cos": 0.9999974966049194,
+      "hip_vs_cpu_top1": 1.0
+    },
+    {
+      "seq": 2,
+      "n_pos": 18,
+      "hip_vs_cpu_max_abs": 0.007638394832611084,
+      "hip_vs_cpu_mean_abs": 0.0007466208771802485,
+      "hip_vs_cpu_cos": 0.9999995827674866,
+      "hip_vs_cpu_top1": 1.0
+    }
+  ],
+  "status": "PASS"
+}
