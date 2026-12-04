@@ -1,0 +1,22 @@
+{
+  "schema": "s1.q4.wave_diag.v1",
+  "wave": "Wave 14A-Fix (T=2..4 routed-only shexp_t24)",
+  "base_commit": "1de00aa9b",
+  "verdict": "DECLINED_AND_REVERTED",
+  "gates": {
+    "p8": "PASS",
+    "kld_b4_ub4_q36": {"mean": 0.0, "same_top_p": 100.0},
+    "kld_b4_ub4_q4": {"mean": -0.000001, "same_top_p": 100.0},
+    "kld_b512_q36": {"mean": -0.0, "same_top_p": 100.0},
+    "kld_b512_q4": {"mean": -0.0, "same_top_p": 100.0}
+  },
+  "mtp_abba": {
+    "q4_d1": [131.79, 130.89],
+    "q4_d2": [137.44, 127.67],
+    "q4_d3": [122.74, 119.66],
+    "q36_d2": [179.01, 179.13],
+    "q36_d3": [188.89, 185.08],
+    "q4_np4_d1k": [47.10, 48.64]
+  },
+  "reason": "Fixed T=4 KLD to exact 0.000000 by restoring baseline mmq shared-expert dispatch, which eliminated the MTP speedup (Q4 d=2 137.4->127.7, Q36 d=3 188.9->185.1); cleanly declined & reverted"
+}
