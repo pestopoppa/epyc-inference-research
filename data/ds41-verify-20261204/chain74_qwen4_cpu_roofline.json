@@ -1,0 +1,121 @@
+{
+  "binary": "/mnt/raid0/llm/llama-worktrees/cpu-v12-unified-candidate-20261204/build-cpu-unified/bin",
+  "pruned_off": [
+    "GGML_CPU_ROUTER_CACHELINE_OWN",
+    "GGML_CPU_D6_SMALL_GEMV",
+    "GGML_CPU_ROUTER_SMALLN_AVX512",
+    "GGML_CPU_MAMBA2_FUSE",
+    "GGML_CPU_MOE_SIGMOID_ROUTER_FUSE",
+    "GGML_CPU_GELU_ERF_SIGMOID_AVX512",
+    "GGML_CPU_SIGMOID_MUL_STRIDED_AVX512"
+  ],
+  "bench": {
+    "qwen4_35b_a3b": {
+      "d0": {
+        "default": {
+          "wall_s": 15.1,
+          "pp512": 411.89,
+          "tg64": 22.14
+        },
+        "pruned_s230": {
+          "wall_s": 12.4,
+          "pp512": 717.34,
+          "tg64": 23.17
+        },
+        "pp_pct": 74.16,
+        "tg_pct": 4.65
+      },
+      "d8192": {
+        "default": {
+          "wall_s": 35.9,
+          "pp512": 410.73,
+          "tg64": 22.2
+        },
+        "pruned_s230": {
+          "wall_s": 25.3,
+          "pp512": 658.62,
+          "tg64": 22.28
+        },
+        "pp_pct": 60.35,
+        "tg_pct": 0.36
+      },
+      "d32768": {
+        "default": {
+          "wall_s": 94.1,
+          "pp512": 384.89,
+          "tg64": 22.22
+        },
+        "pruned_s230": {
+          "wall_s": 64.4,
+          "pp512": 530.36,
+          "tg64": 22.26
+        },
+        "pp_pct": 37.8,
+        "tg_pct": 0.18
+      }
+    },
+    "qwen36_35b_a3b": {
+      "d0": {
+        "default": {
+          "wall_s": 13.5,
+          "pp512": 503.96,
+          "tg64": 28.63
+        },
+        "pruned_s230": {
+          "wall_s": 11.7,
+          "pp512": 951.28,
+          "tg64": 27.8
+        },
+        "pp_pct": 88.76,
+        "tg_pct": -2.9
+      },
+      "d8192": {
+        "default": {
+          "wall_s": 61.8,
+          "pp512": 153.86,
+          "tg64": 24.53
+        },
+        "pruned_s230": {
+          "wall_s": 28.8,
+          "pp512": 409.75,
+          "tg64": 26.76
+        },
+        "pp_pct": 166.31,
+        "tg_pct": 9.09
+      }
+    }
+  },
+  "parity": {
+    "qwen4_35b_a3b": {
+      "matches": [
+        true,
+        true,
+        true
+      ],
+      "all_match": true
+    }
+  },
+  "profile": {
+    "qwen4_35b_a3b_d0": {
+      "wall_s": 3.9,
+      "tg64": 21.72,
+      "stderr_tail": [
+        "[conv-state-fwd] CONV_STATE_FWD enabled",
+        "[moe-wsum-fold] MOE_WSUM_FOLD enabled",
+        "[ggml-cpu] OPT-4 GGML_CPU_SIBLING_GEMV=1: sibling GEMV src1 quant cache ON",
+        "llama_bench: cpu iqk flash attention: not compiled",
+        "[conv-state-fwd] engaged: 1",
+        "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)",
+        "[router-bf16] engaged: 1",
+        "[iqk] INFO: GGML_IQK_MXFP4_FUSE_UPGATE=1 (DS41F #35g: fused flat-slab MoE up+gate+clamp+SwiGLU)",
+        "[iqk] ACTIVE: fused flat-slab MoE up+gate+clamp+SwiGLU (type=8 limit=0 n_tok=1)",
+        "[moe-wsum-fold] engaged: 1",
+        "llama_device_accept: ENABLED (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)",
+        "[router-bf16] engaged: 1000",
+        "[moe-wsum-fold] engaged: 1000",
+        "[conv-state-fwd] engaged: 1000",
+        "llama_device_accept: lazy_skipped=65 flushed=0"
+      ]
+    }
+  }
+}
