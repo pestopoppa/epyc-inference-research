@@ -1,0 +1,426 @@
+{
+  "audit": {
+    "wave": 75,
+    "created_utc": "2026-12-04T08:07:31.398743+00:00",
+    "requested_revision": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "checkout_head_start": "99b5b9b822e846fb926c8737ac0bfa46965e826b",
+    "checkout_head_end": "99b5b9b822e846fb926c8737ac0bfa46965e826b",
+    "revision_note": "Checkout is ahead of requested Super-165 revision; every cited anchor verified in both revisions. file_line uses checkout bytes; requested_revision_line resolves target bytes.",
+    "method": "Read-only local source/history audit and analytical invariants; no model execution, new kernels, commits or pushes. Only this JSON artifact written.",
+    "command_policy": "Every shell command uses nice -n19 taskset -c45; subprocesses inherit priority and affinity.",
+    "source_files": {
+      "ggml/src/ggml-cpu/ggml-cpu.c": {
+        "sha256": "2b97d43a35702286823853e178109ebfe2a4a3c9d26b9af4fb34459f8fdee076",
+        "requested_revision_sha256": "82d0dbac4b08ffc94c69434f66872333537f692d355b7b8466395c5aaefed164"
+      },
+      "ggml/src/ggml-cpu/ggml-cpu.cpp": {
+        "sha256": "ed90ec92041d3f737f9ae2272617ff633d18ee1a1ed7064ebe9e3e7c8c3b4b1b",
+        "requested_revision_sha256": "ed90ec92041d3f737f9ae2272617ff633d18ee1a1ed7064ebe9e3e7c8c3b4b1b"
+      },
+      "ggml/src/ggml-cpu/ops.cpp": {
+        "sha256": "79ccd44c6039e9aa565ec14d802066b02d176e1991c9c806d5109f706d4ae7cb",
+        "requested_revision_sha256": "1df0a894f82351fc821c722a1a7c0bb74ad00c46e01e479c65273b0655b170b8"
+      },
+      "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp": {
+        "sha256": "7d9b72702e7bec355e16dd7e852c0832a820930582d0f7a56e98ad8dae6a687a",
+        "requested_revision_sha256": "2209137d33b9920a99a5cdadb373c00a1f4a3f36cbed1d93376ba4fb1526af92"
+      },
+      "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp": {
+        "sha256": "466e376b0faade2116b01ad8a30487d53a94ac07c9fb278b93cba4b17eb1184d",
+        "requested_revision_sha256": "466e376b0faade2116b01ad8a30487d53a94ac07c9fb278b93cba4b17eb1184d"
+      },
+      "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp": {
+        "sha256": "9d918dcdeeb4ead6a227e809944c3684d36303dacf0d896db9830aca57c3433f",
+        "requested_revision_sha256": "9d918dcdeeb4ead6a227e809944c3684d36303dacf0d896db9830aca57c3433f"
+      }
+    },
+    "kernel_location": "No iqk_gemm_mxfp4.cpp exists here; direct FP4 kernels and OPT-241 tile reside in iqk_gemm_legacy_quants.cpp.",
+    "requested_platform": "48T on Nodes2+3,96MiB L3 perCCD,3-node DDR5 interleave, per user; deployment not verified",
+    "observed_cpu45_L3": {
+      "shared_cpu_list": "40-47,136-143",
+      "size": "32768K"
+    },
+    "model_scope": "Five labels interpreted as DS41F,Qwen3.8-27B,Qwen3.8-Flash-Next,Nemotron-Bolt,Inkling-2-NVFP4, following existing audit naming. Loaded GGUF metadata/flags/traces unavailable.",
+    "novelty": {
+      "audits_parsed": 55,
+      "paths": [
+        "/tmp/wave27_fa_audit.json",
+        "/tmp/wave27_gdn_ops_audit.json",
+        "/tmp/wave27_host_audit.json",
+        "/tmp/wave27_q80_audit.json",
+        "/tmp/wave27_r16u_sampler_audit.json",
+        "/tmp/wave27b_sol_audit.json",
+        "/tmp/wave29_iqk_quantize_audit.json",
+        "/tmp/wave30_graph_fusion_audit.json",
+        "/tmp/wave31_dispatch_solo_audit.json",
+        "/tmp/wave31_quants_ops_audit.json",
+        "/tmp/wave31c_mmid_prep_audit.json",
+        "/tmp/wave32_kqmask_glu_sparse_audit.json",
+        "/tmp/wave33_kvwrite_rope_audit.json",
+        "/tmp/wave34_cpy_cast_audit.json",
+        "/tmp/wave35_unary_binary_audit.json",
+        "/tmp/wave36_fa_softcap_audit.json",
+        "/tmp/wave37_vision_ops_audit.json",
+        "/tmp/wave38_next_frontier_audit.json",
+        "/tmp/wave39_flagship_frontier_audit.json",
+        "/tmp/wave40_runtime_overhead_audit.json",
+        "/tmp/wave41_frontier_audit.json",
+        "/tmp/wave42_fusion_forwarding_audit.json",
+        "/tmp/wave43_spec_host_audit.json",
+        "/tmp/wave44_zen5_iqk_gemm_audit.json",
+        "/tmp/wave45_longctx_multimodal_audit.json",
+        "/tmp/wave46_graph_sched_prefill_audit.json",
+        "/tmp/wave47_quant_repack_audit.json",
+        "/tmp/wave48_model_graph_fusion_audit.json",
+        "/tmp/wave49_spec_server_audit.json",
+        "/tmp/wave50_prefill_bottlenecks_audit.json",
+        "/tmp/wave51_iqk_moe_upgate_audit.json",
+        "/tmp/wave52_final_frontier_audit.json",
+        "/tmp/wave53_kvwrite_norm_server_audit.json",
+        "/tmp/wave54_iqk_fa_mla_audit.json",
+        "/tmp/wave55_iqk_prefill_gemm_fa_audit.json",
+        "/tmp/wave56_runtime_sched_kv_audit.json",
+        "/tmp/wave57_quant_moe_repack_audit.json",
+        "/tmp/wave58_vec_grammar_spec_audit.json",
+        "/tmp/wave59_router_lmhead_sgemm_audit.json",
+        "/tmp/wave60_server_recurrent_spec_audit.json",
+        "/tmp/wave61_q8kv_iswa_iqk_audit.json",
+        "/tmp/wave62_models_iquants_audit.json",
+        "/tmp/wave63_repack_quants_fusion_audit.json",
+        "/tmp/wave64_spec_vocab_samplers_ops_audit.json",
+        "/tmp/wave65_sgemm_server_jinja_audit.json",
+        "/tmp/wave66_noniqk_fa_vec_sched_audit.json",
+        "/tmp/wave67_iqk_quant_sched_audit.json",
+        "/tmp/wave68_mtmd_vision_audio_audit.json",
+        "/tmp/wave69_quants_jinja_chat_audit.json",
+        "/tmp/wave70_r4_ktquants_zmm_audit.json",
+        "/tmp/wave71_iqk_1bit_2bit_models_audit.json",
+        "/tmp/wave72_ops_hybrid_mem_spectree_audit.json",
+        "/tmp/wave73_x86_quants_repack_audit.json",
+        "/tmp/wave74_flagship_model_builders_audit.json",
+        "/tmp/wave77_host_vocab_sampling_server_audit.json"
+      ],
+      "git_range": "32a68f07a..99b5b9b822e846fb926c8737ac0bfa46965e826b",
+      "commit_count": 265,
+      "log_sha256": "d189538b21be8b5833db6c1a55972ec10315895f6eb31b5c7642b0fbb17fea38",
+      "scope": "No matching specific candidate mechanism found in the available audit records and commit subjects after checking live source. This is not global novelty certification; no complete external OPT registry was available.",
+      "excluded_existing_work": [
+        "CCD barrier and broadcast/wakeup algorithms",
+        "OPT-4/6/219 private/shared sibling quantization",
+        "OPT-49 weighted expert slabs and OPT-252 active expert lists",
+        "OPT-69/241 NVFP4 decode-once panels",
+        "OPT-190 FP4 sign-bias seeds",
+        "W44 NVFP4 row-pair and IQ4_NL activation reuse",
+        "W59 RMS partial-line padding and router output ownership",
+        "W67 shared-quantization store coarsening",
+        "W39/OPT-133 producer quantization and W42/W51 cross-op fusion proposals"
+      ]
+    },
+    "qualification": "Six distinct reachable source candidates, ranked for investigation. The evidence does NOT establish six deployed high-ROI48T bottlenecks. Estimated gains are hypotheses; several opportunities are conditional on default-off tuning gates. No measured speedups are claimed.",
+    "coverage_notes": {
+      "ggml-cpu.cpp": "Inspected work_data allocation/graph-plan compute and backend dispatch; no new steady-state candidate beyond already catalogued setup caching. Its new[] allocation matters for W75-06 base alignment.",
+      "ops.cpp": "GDN/Mamba arbitration inspected; RMS/softmax/cache-line issues already covered in W59 and prior audits, so not reranked.",
+      "iqk_dispatch.cpp": "Reviewed dense quantization and MoE slab/quant/dispatch paths; no blanket claim that expert maps are concurrently written or that all decode uses publication barriers.",
+      "iqk_mul_mat.cpp": "Reviewed direct/repack/rowexact/Y-split/4D dispatch and NVFP4 prefill entry. Existing slabs, R16U and OPT-238 mechanisms are exclusions.",
+      "back_to_back_ops": "Prior producer-quant, QKV, gated norm, router, weighted-sum and state-forwarding work covers the broad fusion requests. New residual repeated conversion is W75-03; no graph-level fusion is claimed missing without a traced model graph."
+    }
+  },
+  "findings": [
+    {
+      "id": "W75-01",
+      "title": "Let eligible chunked recurrent prefill survive co-enabled decode sharding",
+      "file_line": "ggml/src/ggml-cpu/ops.cpp:23039",
+      "locations": [
+        {
+          "file": "ggml/src/ggml-cpu/ops.cpp",
+          "line": 23039,
+          "file_line": "ggml/src/ggml-cpu/ops.cpp:23039",
+          "requested_revision_line": 22618,
+          "source": "if (ggml_compute_forward_gated_delta_net_colshard_avx512(params, dst)) {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/ops.cpp",
+          "line": 23042,
+          "file_line": "ggml/src/ggml-cpu/ops.cpp:23042",
+          "requested_revision_line": 22621,
+          "source": "if (ggml_compute_forward_gated_delta_net_chunk_avx512(params, dst)) {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/ops.cpp",
+          "line": 20221,
+          "file_line": "ggml/src/ggml-cpu/ops.cpp:20221",
+          "requested_revision_line": 19800,
+          "source": "ggml_compute_forward_ssm_scan_f32_m2_shard(params, dst, nc, nr, nh, ng, nt, ns, K, s_off);"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/ops.cpp",
+          "line": 20240,
+          "file_line": "ggml/src/ggml-cpu/ops.cpp:20240",
+          "requested_revision_line": 19819,
+          "source": "if (!params->use_ref && ggml_opt_enabled(mamba2_chunk64_cached, \"GGML_CPU_MAMBA2_CHUNK64_PREFILL\") &&"
+        }
+      ],
+      "root_cause": "GDN returns from OPT-213 column sharding before trying OPT-229 chunked WY. Column sharding accepts long linear token streams. Mamba-2 similarly returns from OPT-129 row sharding before reaching OPT-221 chunk64. Enabling both relevant knobs therefore silently selects the serial-in-token algorithm even on eligible prefill. This is dispatch shadowing, not a missing recurrent SIMD kernel.",
+      "models": [
+        "Qwen3.8-27B and Qwen3.8-Flash-Next GDN prefill",
+        "Nemotron-Bolt Mamba-2 prefill; other models only with the same recurrent operators"
+      ],
+      "proposed_env_gate": "GGML_CPU_W75_RECURRENT_PREFILL_PRIORITY=1",
+      "proposal": "Under a default-off policy gate, try the existing chunked algorithm first on sufficiently long eligible prefill, with uniform support/fallback verdicts on all workers. Retain the sharded recurrence for decode, short verify, replay/tree parents, unsupported shapes and chunk rejection. Factor eligibility only as needed; do not reimplement either algorithm. Select the crossover using measured full-op time including current head imbalance.",
+      "est_gain": "Unmeasured: if both original gates are enabled, recover the difference between existing chunked and sharded kernels. A 1.2-2x affected prefill-op improvement is a test hypothesis, not a result; zero when gates are not co-enabled and regressions are possible. No end-to-end percentage established.",
+      "risk": "Medium: chunked arithmetic can change rounding and speculative acceptance. Mamba chunk64 requires NC=128, NR=64, K=1, nt>=64 and supported finite decay. Moving it earlier must preserve forwarding, fallback and all-worker agreement; GDN COL_SHARD may still win at some shapes.",
+      "novelty": "W50-4/5 motivated chunking/sharding; OPT-129/213/221/229 implement those algorithms. This candidate fixes their current dispatch interaction, which was not found as a specific proposal in available audits or the requested commit range.",
+      "required_validation": [
+        "Factorial A/B of each gate alone and both together, then priority gate, at 48T for nt=1,2,4,8,64,128,512,2048",
+        "Use test-backend-ops GATED_DELTA_NET/SSM_SCAN plus existing GDN replay/state tests; check forwarded state and logits/acceptance"
+      ],
+      "live_route_condition": "Both competing original gates enabled; supported linear prefill. Source reachability is proven, actual deployment flags are unavailable.",
+      "status": "Reachable source-backed optimization hypothesis in both revisions; deployed frequency, contention and high ROI unverified"
+    },
+    {
+      "id": "W75-02",
+      "title": "Shrink the existing NVFP4 prefill tile from three cache lines to two",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5707",
+      "locations": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 5707,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5707",
+          "requested_revision_line": 5707,
+          "source": "struct alignas(64) iqk_nvfp4_tile_block {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 5712,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5712",
+          "requested_revision_line": 5712,
+          "source": "static_assert(sizeof(iqk_nvfp4_tile_block) == 192, \"iqk_nvfp4_tile_block layout\");"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 5734,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5734",
+          "requested_revision_line": 5734,
+          "source": "const __m512i d = _mm512_dpbusd_epi32(_mm512_load_si512((const __m512i *) p[r]->seed), u, w[r]);"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 5768,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5768",
+          "requested_revision_line": 5768,
+          "source": "int rt = (384 * 1024) / (nb * (int) sizeof(iqk_nvfp4_tile_block));"
+        }
+      ],
+      "root_cause": "OPT-241 already decodes NVFP4 once, but expands each 36-byte block to w[64]+seed[16]*4+vw[16]*4=192 bytes. Each inner block consumes three cache lines of panel metadata. Seed lanes are bounded by +/-6144 and the sixteen scale lanes repeat only four values, leaving avoidable panel traffic and a smaller output-row tile at the fixed 384 KiB budget.",
+      "models": [
+        "Inkling-2-NVFP4 dense prefill",
+        "NVFP4 MoE experts only when full-occupancy prefill reaches iqk_mul_mat_moe_range and this tile; 8-token slabs do not"
+      ],
+      "proposed_env_gate": "GGML_IQK_W75_NVFP4_TILE_COMPACT=1",
+      "proposal": "Keep 64 signed weight bytes, store sixteen exact seeds as int16 (32 bytes), and four FP32 scales (16 bytes), rounding the aligned record to 128 bytes. Sign-extend seeds and reproduce the existing four-lane scale broadcast when loading the record. Retain every dot, scale multiply, FMA and horizontal reduction order. Recompute rt from sizeof(record); A/B fixed row count and fixed byte budget separately.",
+      "est_gain": "Exact structural reduction: 192->128 bytes/block (33.3% less decoded metadata), with up to 1.5x as many rows at the same panel-byte budget before caps. Hypothesis 1.05-1.2x affected tile kernel when L2 traffic dominates; added widening/permutation can erase it. No measured 48T or model gain.",
+      "risk": "Medium: int16 signed narrowing, padding/alignment and scale-lane replication must be exact; added instructions may lose to the existing three aligned loads. This changes temporary metadata only, not GGUF storage.",
+      "novelty": "W50-1/W55-5 and OPT-69/241 already cover decode-once NVFP4 panels; OPT-190 covers bias seeds. This candidate compresses the already implemented OPT-241 temporary record, rather than proposing that panel or seed algorithm again.",
+      "required_validation": [
+        "Exhaustively check signed seed bounds for all four-weight sums; compare expanded metadata bytes against baseline",
+        "A/B existing NVFP4 tile at K=128..14336, ny=16..512, odd nx and all ny tails; inspect generated instruction counts and L2 counters at 48T"
+      ],
+      "live_route_condition": "GGML_IQK_NVFP4_PREFILL_TILE=1, ny>=16, K>0 divisible by128, supported IQK activation type. Original tile is default off.",
+      "status": "Reachable source-backed optimization hypothesis in both revisions; deployed frequency, contention and high ROI unverified"
+    },
+    {
+      "id": "W75-03",
+      "title": "Hoist NVFP4 prefill activation-scale conversion across output-row tiles",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5744",
+      "locations": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 5744,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5744",
+          "requested_revision_line": 5744,
+          "source": "static void iqk_nvfp4_tile_slice(int nb4, const iqk_nvfp4_tile_block * panel, int nb, int rows,"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 5750,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5750",
+          "requested_revision_line": 5750,
+          "source": "_mm_storeu_ps(da + (j * nb4 + i4) * 4, _mm_cvtph_ps(_mm_loadl_epi64((const __m128i *) y[j][i4].d)));"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 5780,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5780",
+          "requested_revision_line": 5780,
+          "source": "for (int ix0 = 0; ix0 < nx; ix0 += rt) {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 5798,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5798",
+          "requested_revision_line": 5798,
+          "source": "for (; iy + 8 <= ny; iy += 8) iqk_nvfp4_tile_slice<8>(nb4, panel.data(), nb, rows, info, ix0, iy, da.data());"
+        }
+      ],
+      "root_cause": "tile_slice converts the same four FP16 activation scales per K-group on every ix0 output-row tile. da holds only the current <=8 query rows, and its preparation is nested inside the output-row loop. For nx>rt, identical activation-only conversion repeats ceil(nx/rt) times per call on each worker.",
+      "models": [
+        "Inkling-2-NVFP4 dense prefill",
+        "NVFP4 MoE prefill when the existing tile is selected and one worker owns more than rt output rows"
+      ],
+      "proposed_env_gate": "GGML_IQK_W75_NVFP4_SCALE_CACHE=1",
+      "proposal": "Prepare an invocation-local TLS FP32 table [ny][nb4][4] once before ix0 and pass row offsets to tile_slice. Bound the total table bytes against the panel/L2 budget and keep current slice conversion for oversized ny*K or nx<=rt. Rebuild on every invocation, so no tensor-pointer lifetime cache is needed. Support scattered DataInfo rows by retaining src1_row access. No new team barrier or activation quantizer is introduced.",
+      "est_gain": "Scale conversions fall from ceil(nx/rt)*ny*nb4 to ny*nb4. Example K=4096,ny=512 requires 256 KiB for the full table. Hypothesis 1.02-1.1x affected tile call when repeated conversion matters; zero at one row tile and possible cache regressions. Unmeasured.",
+      "risk": "Low-medium: a full table can compete with the decoded panel and activations in L2. Preserve Q8_2_X4_H FP16 semantics, DataInfo.cur_y and row maps; combine factorially with W75-02 since rt changes the reuse count.",
+      "novelty": "W44-3 is Q6_K per-call metadata; OPT-236 shares MLA Q quantization; OPT-238 blocks repacked GEMM Y rows. None hoists the existing NVFP4 tile_slice FP16-scale prepass across its ix0 loop. This is residual work inside OPT-241, not a second quantization-cache proposal.",
+      "required_validation": [
+        "Count tile_slice preparations and compare cached values bitwise for all ny tails and mapped expert rows",
+        "Measure conversion time, L2 misses and full tile time for nx below/equal/above rt, with/without W75-02"
+      ],
+      "live_route_condition": "Existing OPT-241 tile selected and nx>rt. No claim for direct decode/verify kernels or default-off tile deployments.",
+      "status": "Reachable source-backed optimization hypothesis in both revisions; deployed frequency, contention and high ROI unverified"
+    },
+    {
+      "id": "W75-04",
+      "title": "Replace MXFP4 E8M0 scale table dependencies with exact bit construction",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:2385",
+      "locations": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 2385,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:2385",
+          "requested_revision_line": 2385,
+          "source": "static inline __m512 iqk_mxfp4_wscale2(uint8_t e0, uint8_t e1) {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 2339,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:2339",
+          "requested_revision_line": 2339,
+          "source": "static constexpr std::array<float, 256> iqk_make_e8m0_half_lut() {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 2698,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:2698",
+          "requested_revision_line": 2698,
+          "source": "const __m512 vw = iqk_mxfp4_wscale2(x[r][b0 + blk_off + 0].e, x[r][b0 + blk_off + 1].e);"
+        }
+      ],
+      "root_cause": "The direct ZMM helper loads two weight scale bytes, uses each as an index into a 1 KiB FP32 table, and broadcasts/blends the results. Those indexed loads add weight-byte->address->load dependencies to every two-block dot, including MoE verify. The scale is exactly a power of two with only codes0/1 requiring subnormal handling.",
+      "models": [
+        "DS41F MXFP4 direct GEMV/verify and fused up+gate",
+        "Any other flagship only for actual MXFP4 tensors reaching this helper; no IQ4_NL/NVFP4 scale equivalence assumed"
+      ],
+      "proposed_env_gate": "GGML_IQK_W75_MXFP4_SCALE_BITS=1",
+      "proposal": "For e>=2 synthesize FP32 bits (uint32(e)-1)<<23; for e=0/1 use 0x00200000<<e. Build the two 8-lane scale halves with integer broadcasts/masked selection and reinterpret as FP32. Keep activation-scale multiplication and all FMA order unchanged. First replace only wscale2 and retain scalar tails. Benchmark actual assembly against the current L1-resident LUT.",
+      "est_gain": "Exact removal of two indexed table reads per helper call; hypothesis 1.02-1.1x compute-limited direct MXFP4 kernel. At 48T DRAM bandwidth saturation may make gain zero. No measured result or end-to-end estimate.",
+      "risk": "Medium: integer instruction/broadcast cost may exceed cached table loads, especially with several independent output rows. Code255 is finite 2^127 in this helper and must stay so; codes0/1 and FTZ/DAZ behavior need parity.",
+      "novelty": "OPT-189/190 and W44-1 optimize repacked arithmetic/sign bias, not this direct E8M0 lookup dependency. W44 rejected vector arithmetic for the different UE4M3 NVFP4 lookup; that negative result is retained as a reason to require full-kernel evidence here.",
+      "required_validation": [
+        "Exhaustively compare all256 synthesized FP32 scale bit patterns to the current table",
+        "Check direct/fused MXFP4 parity for ny1..8, rowexact settings, K and row tails; require disassembly and 48T memory/compute phase comparison"
+      ],
+      "live_route_condition": "Direct MXFP4 ZMM route selected. Existing dequant/repack prefill or native repack can bypass the helper.",
+      "status": "Reachable source-backed optimization hypothesis in both revisions; deployed frequency, contention and high ROI unverified"
+    },
+    {
+      "id": "W75-05",
+      "title": "Make CCD barrier membership follow actual L3 affinity",
+      "file_line": "ggml/src/ggml-cpu/ggml-cpu.c:788",
+      "locations": [
+        {
+          "file": "ggml/src/ggml-cpu/ggml-cpu.c",
+          "line": 788,
+          "file_line": "ggml/src/ggml-cpu/ggml-cpu.c:788",
+          "requested_revision_line": 784,
+          "source": "const int g        = tid / GGML_CCD_BAR_GROUP;"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/ggml-cpu.c",
+          "line": 790,
+          "file_line": "ggml/src/ggml-cpu/ggml-cpu.c:790",
+          "requested_revision_line": 786,
+          "source": "const int g_size   = MIN(GGML_CCD_BAR_GROUP, n_threads - g * GGML_CCD_BAR_GROUP);"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/ggml-cpu.c",
+          "line": 712,
+          "file_line": "ggml/src/ggml-cpu/ggml-cpu.c:712",
+          "requested_revision_line": 708,
+          "source": "bool cpumask[GGML_MAX_N_THREADS];"
+        }
+      ],
+      "root_cause": "The hierarchical barrier assigns groups by logical worker index divided by8 and assumes that each such group shares an L3. Nothing in that assignment checks physical CPU/cache identity. A NUMA-node-interleaved mask or SMT ordering can make each nominal local counter cross CCDs, defeating the first barrier level even though its count/gen lines are already separately aligned.",
+      "models": [
+        "All five flagships at48T, including small/medium GDN, Mamba-2, router, norm, softmax and attention ops that wait at graph barriers"
+      ],
+      "proposed_env_gate": "GGML_CPU_W75_CCD_AFFINITY_GROUPS=1",
+      "proposal": "Build an immutable ith->barrier-group mapping from stable worker affinity and actual shared-L3 identity, with explicit member counts and active-team handling. Reuse existing hierarchical counters and arrival/release algorithm; allow partial groups and reset inactive groups safely. Fall back to the stock barrier when affinity is broad/migratable or topology cannot be established. Do not equate NUMA node with CCD or assume a cache capacity.",
+      "est_gain": "Conditional hypothesis 1.1-1.5x barrier phase only when index groups cross L3 boundaries. Zero when current affinity already groups8 physical cores perCCD. Overall saving equals removed barrier latency times actually executed barriers; no calibrated per-token estimate.",
+      "risk": "Medium-high: a membership mismatch can deadlock. Validate 1..48 active threads, affinity changes, pause/resume and fallback; preserve OpenMP runtime barrier. No memory-order weakening is proposed.",
+      "novelty": "OPT-3 already provides a two-level barrier and W46-1 proposes memory-order/counter changes; W56-5/OPT-246 cache NUMA affinity calls. This changes membership topology only. Current source already aligns root_count and root_gen separately, so the old shared-root-line claim is explicitly excluded.",
+      "required_validation": [
+        "Read actual48 worker bindings and L3 shared_cpu_list values, then prove current grouping crosses CCDs before implementing",
+        "Compare barrier microbench and full-model latency on the requested Nodes2+3 with exact memory policy; test changing active-team sizes and TSAN"
+      ],
+      "live_route_condition": "GGML_CPU_CCD_BARRIER=1, pthread team>16, stable affinity whose index groups cross L3 identities. No active worker mapping was supplied or observed.",
+      "status": "Reachable source-backed optimization hypothesis in both revisions; deployed frequency, contention and high ROI unverified"
+    },
+    {
+      "id": "W75-06",
+      "title": "Align private IQK quantization slices, not just shared stores",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:702",
+      "locations": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+          "line": 702,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:702",
+          "requested_revision_line": 684,
+          "source": "wdata += (size_t) ith * nbw3;"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+          "line": 685,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:685",
+          "requested_revision_line": 667,
+          "source": "params->wsize >= (size_t) nth * nbw3;"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/ggml-cpu.c",
+          "line": 5730,
+          "file_line": "ggml/src/ggml-cpu/ggml-cpu.c:5730",
+          "requested_revision_line": 5630,
+          "source": "cur *= n_tasks;"
+        }
+      ],
+      "root_cause": "The barrier-free dense decode path and opt-in private small verify path place worker scratch at wdata+ith*nbw3 without a cache-line-rounded stride. Q8_K blocks are292 bytes: K=5120 produces5840-byte private rows, so adjacent writers/readers share boundary cache lines even though their byte ranges are disjoint. This is private inter-worker scratch sharing, independent of shared quantization ownership.",
+      "models": [
+        "Qwen3.8-27B/Flash-Next, Nemotron-Bolt and DS41F dense K-quant projections whose activation format is Q8_K and row bytes are not64-aligned",
+        "MXFP4/NVFP4/Q8_0/IQ4_NL Q8_2_X4_H routes only at widths/batches with non64-aligned slice bytes; many usual widths are already aligned"
+      ],
+      "proposed_env_gate": "GGML_IQK_W75_PRIVATE_QUANT_PAD=1",
+      "proposal": "Reserve alignment headroom, align the private scratch base to64, and use private_stride=round_up(total_private_activation_bytes,64) for each worker while retaining the original internal nbw1/nbw2/nbw3 tensor strides. Update graph-plan sizes and runtime size checks together. Start with dense batch1/private-small paths and audit sibling-private paths before extending. Preserve shared-quant and stack-local paths.",
+      "est_gain": "At K=5120 Q8_K the slice grows5840->5888 bytes, adding48 bytes/worker and eliminating cross-worker boundary sharing for aligned bases. Hypothesis 1.05-1.3x quantization phase if ownership transfers matter; likely0-1% end-to-end and possibly zero. Contention has not been measured.",
+      "risk": "Low-medium: planner/consumer disagreement can overwrite scratch or force silent native fallback. Raw work_data comes from new uint8_t[] in ggml-cpu.cpp, so stride padding alone does not establish64-byte base alignment. Size with checked arithmetic and preserve existing no-barrier semantics.",
+      "novelty": "W67-02 coarsens shared block-range output ownership; W59-04 pads RMS reduction partials; OPT-190 pads seed rows. This addresses separate dense private activation copies, whose unrounded ith*nbw3 offsets remain live. Broad cache-line advice is not claimed new.",
+      "required_validation": [
+        "Byte-compare every private activation and output with guard regions at K256..14336 and private verify rows2..4",
+        "At48T compare aligned/nonaligned slice lengths and cache-coherence counters; require quant-phase and end-to-end improvements before keeping the gate"
+      ],
+      "live_route_condition": "IQK batch1 or enabled private-small dense path, actual selected activation byte length not divisible by64. Native repack and sibling fusion can bypass it.",
+      "status": "Reachable source-backed optimization hypothesis in both revisions; deployed frequency, contention and high ROI unverified"
+    }
+  ],
+  "validation": {
+    "e8m0_bit_synthesis": "256/256 FP32 patterns match powers encoded by current constexpr table",
+    "seed_compression": "All integer sums -48..48 yield seeds -6144..6144, representable as int16",
+    "private_slice_geometry": {
+      "K": 5120,
+      "Q8_K_bytes": 5840,
+      "padded_bytes": 5888,
+      "misaligned_boundaries_of47_with_aligned_base": 36
+    },
+    "json_schema": "Six distinct IDs and all required fields checked",
+    "runtime_tests": "None: no implementation was made; single-CPU audit affinity cannot establish48T behavior"
+  }
+}
