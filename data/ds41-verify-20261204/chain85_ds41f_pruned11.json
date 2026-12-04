@@ -1,0 +1,27 @@
+{
+  "pruned_off": [
+    "GGML_CPU_ROUTER_CACHELINE_OWN",
+    "GGML_CPU_D6_SMALL_GEMV",
+    "GGML_CPU_ROUTER_SMALLN_AVX512",
+    "GGML_CPU_MAMBA2_FUSE",
+    "GGML_CPU_MOE_SIGMOID_ROUTER_FUSE",
+    "GGML_CPU_GELU_ERF_SIGMOID_AVX512",
+    "GGML_CPU_SIGMOID_MUL_STRIDED_AVX512",
+    "GGML_GALLOC_SPARSE_RESET",
+    "LLAMA_DSV41_PREFILL_SPARSE_GATHER",
+    "GGML_CPU_W66_FA_OPT",
+    "GGML_CPU_W66_VEC_FA_PACK"
+  ],
+  "default": {
+    "pp512": 69.73,
+    "tg64": 10.81,
+    "wall_s": 124.8
+  },
+  "pruned11": {
+    "pp512": 125.69,
+    "tg64": 10.59,
+    "wall_s": 83.9
+  },
+  "pp_pct": 80.25,
+  "tg_pct": -2.04
+}
