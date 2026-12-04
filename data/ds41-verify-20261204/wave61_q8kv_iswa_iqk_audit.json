@@ -1,0 +1,69 @@
+[
+  {
+    "id": "W61-1",
+    "file_line": "src/llama-kv-cache.cpp:1098; src/llama-kv-cache-iswa.cpp:216",
+    "root_cause": "For exactly one ubatch, prepare calls const find_slot, copies touched cells and heads, applies the ubatch, clears recent_cells, then restores cells and heads. Return the validated slot directly without simulation for this restricted case. ISWA repeats this transaction for both base and SWA caches. Proposed default-off LLAMA_KV_SINGLE_UBATCH_PLAN=1. This also avoids destroying rollback history as a side effect of planning; it is distinct from OPT-215 seq_rm and W60 recurrent prepare.",
+    "models": [
+      "Inkling-2/Gemma-4 ISWA",
+      "Qwen3.8 attention KV",
+      "DS41F only where standard KV prepare is used"
+    ],
+    "est_gain": "Hypothesis: 20-70% less prepare CPU time; 0-2% end-to-end decode/verify. No benchmark.",
+    "risk": "Low-medium: prove find_slot is sufficient for single-ubatch planning and audit apply_ubatch auxiliary-state side effects. Keep multi-ubatch simulation unchanged; test full/fragmented/SWA caches, tree batches and failed base/SWA preparation. Audit provenance: static HEAD cd343405f; compared available /tmp Wave44 catalog, Waves51-60 and all-ref OPT commit subjects. Complete OPT-1..282 registry was not located, so global novelty and high ROI are not certified."
+  },
+  {
+    "id": "W61-2",
+    "file_line": "ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h:259; ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h:981",
+    "root_cause": "HelperQ80::load multiplies each 16-lane converted V vector by its per-32 scale before every weighted FMA. Specialize Q8_0 V accumulation to form weight_times_scale once per query and 32-value V block, then FMA the two unscaled converted vectors. For m=1 this replaces two vector multiplications with one scalar multiplication/broadcast; verify can reuse decoded V across queries. Proposed GGML_IQK_FA_Q80_V_WEIGHT_SCALE=1. Distinct from OPT-81 register residency, W54 rescale fusion and non-IQK OPT-123.",
+    "models": [
+      "Qwen3.8 GQA D=256 Q8_0 V",
+      "Inkling-2/Gemma-4 D=256/512 Q8_0 V",
+      "DS41F Dv=512 only if IQK FA is actually selected"
+    ],
+    "est_gain": "Hypothesis: 5-15% faster Q8 V phase; 0-5% FA op, 0-1% end-to-end. No benchmark.",
+    "risk": "Medium: reassociates (float(q)*d)*p into float(q)*(d*p), so not bit-exact. Validate numerical error, underflow, sinks, softcap, fully masked blocks and speculative acceptance. DS41F custom mqa512 route may bypass these templates. Audit provenance: static HEAD cd343405f; compared available /tmp Wave44 catalog, Waves51-60 and all-ref OPT commit subjects. Complete OPT-1..282 registry was not located, so global novelty and high ROI are not certified."
+  },
+  {
+    "id": "W61-3",
+    "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:717; ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5337; ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5801",
+    "root_cause": "Q4_1/Q5_1 dispatch still selects generic Q4_1_Unpacker/Q5_1_Unpacker with YMM dequantization and AccumType1, despite AVX-512 builds. Add a two-output-row ZMM tile packing independent rows into opposite halves, preserving each block scale and min*activation-sum correction; tile ny=1..8 without requantizing weights. Proposed GGML_IQK_Q41_Q51_ZMM_ROWS=1. Missing width is not missing VNNI: existing 256-bit helpers can already use VNNI. Q2_K/Q3_K already have AVX-512 dispatch; IQ2/IQ3 standard formats live in iqk_gemm_iquants.cpp, not iqk_gemm_iqk_quants.cpp.",
+    "models": [
+      "Any requested model only when GGUF census shows Q4_1/Q5_1 tensors and direct IQK dispatch"
+    ],
+    "est_gain": "Hypothesis: 1.1-1.4x affected hot-cache kernel; 0-3% end-to-end depending on tensor share, possibly zero. No benchmark.",
+    "risk": "Medium: affine correction and signed/unsigned dot semantics must match; retain odd-row and K tails and preserve reduction order. DRAM-bound decode may gain nothing. OPT-104 Q5_0 native vec_dot and OPT-151 dequant do not cover this direct IQK affine kernel. Audit provenance: static HEAD cd343405f; compared available /tmp Wave44 catalog, Waves51-60 and all-ref OPT commit subjects. Complete OPT-1..282 registry was not located, so global novelty and high ROI are not certified."
+  },
+  {
+    "id": "W61-4",
+    "file_line": "src/llama-kv-cache.cpp:2689",
+    "root_cause": "set_input_pos_gather allocates rows, di, dm and optional dr vectors per input update, writes temporary host buffers then uploads them, and traverses the same query/KV rectangle separately for mask and relative distance. On host buffers write directly into destination tensors, fuse mask/distance construction, and retain reusable scratch for non-host fallback. Proposed LLAMA_KV_POS_GATHER_HOST_DIRECT=1. This is gathered-input construction, distinct from W56 incremental standard KQ masks.",
+    "models": [
+      "Inkling-2/Gemma-4 only when gathered position layout is selected",
+      "Other attention models with get_pos_gather_cells enabled"
+    ],
+    "est_gain": "Hypothesis: 15-40% less gathered-input construction time; 0-1% end-to-end, potentially larger for long gathered windows. No benchmark.",
+    "risk": "Low-medium: conditional route, not universal model behavior. Preserve leading padding, causal/SWA masks, relative extent and tensor strides; obey host buffer access/synchronization rules. Measure allocations and bytes before pursuing. Audit provenance: static HEAD cd343405f; compared available /tmp Wave44 catalog, Waves51-60 and all-ref OPT commit subjects. Complete OPT-1..282 registry was not located, so global novelty and high ROI are not certified."
+  },
+  {
+    "id": "W61-5",
+    "file_line": "src/llama-kv-cache.cpp:1368; src/llama-kv-cache.cpp:1407",
+    "root_cause": "find_slot probes cells individually from head_cur, testing emptiness and sequence ownership until enough eligible slots are found. For fragmented non-SWA caches maintain an occupancy bitmap and enumerate free bits with ctz, preserving the exact existing circular first-fit order. For SWA use only the empty-cell acceleration plus a separately validated expired-cell fallback; do not assume chronological physical layout. Proposed LLAMA_KV_FIND_SLOT_BITMAP=1. Ordinary append already finds its next cell immediately, so this targets fragmented workloads.",
+    "models": [
+      "Standard KV for Qwen3.8 and other attention models under multi-sequence fragmentation",
+      "Inkling-2/Gemma-4 base KV; SWA eligibility requires fallback"
+    ],
+    "est_gain": "Hypothesis: 2-10x slot search when long occupied runs are scanned; 0% normal append, 0-2% end-to-end fragmented serving. No benchmark.",
+    "risk": "Medium-high: bitmap must track all mutation, restore, state-load, removal and stream-copy paths. Shared cells and wraparound must preserve selection; scalar oracle comparison required. Extra bookkeeping can regress normal decode; enable only with measured probe counts. Audit provenance: static HEAD cd343405f; compared available /tmp Wave44 catalog, Waves51-60 and all-ref OPT commit subjects. Complete OPT-1..282 registry was not located, so global novelty and high ROI are not certified."
+  },
+  {
+    "id": "W61-6",
+    "file_line": "src/llama-graph.cpp:2344; ggml/src/ggml-cpu/ggml-cpu.c:6825",
+    "root_cause": "The non-DeepSeek limited parallel-SILU branch emits CLAMP(up), SILU(gate), CLAMP(activated_gate), MUL. Existing clamped up/gate matcher documents the DeepSeek pre-activation gate clamp plus SWIGLU pattern, which has different semantics. Add a sole-consumer backend matcher for the post-SILU clamp chain, computing exactly the existing element order in one row pass; preserve graph builder callback tensors when observable. Proposed GGML_CPU_POST_SILU_CLAMP_GLU_FUSE=1. Do not silently substitute the existing DeepSeek clamp fusion.",
+    "models": [
+      "Any requested model only if swiglu_clamp_shexp[il]>1e-6 and non-DeepSeek parallel SILU FFN is used",
+      "Not applicable to Gemma GELU FFNs; DS41F already follows the separate fused pattern"
+    ],
+    "est_gain": "Hypothesis: remove 2-3 small-op dispatches and intermediate passes per matching layer; 0-2% end-to-end on matching graphs, zero otherwise. No benchmark.",
+    "risk": "Medium: model applicability requires graph evidence. Exact SILU implementation, clamp NaN behavior, broadcast/aliasing and intermediate consumers must match. This is a narrow graph-identified candidate, not proof of high ROI across all flagship models. Audit provenance: static HEAD cd343405f; compared available /tmp Wave44 catalog, Waves51-60 and all-ref OPT commit subjects. Complete OPT-1..282 registry was not located, so global novelty and high ROI are not certified."
+  }
+]
