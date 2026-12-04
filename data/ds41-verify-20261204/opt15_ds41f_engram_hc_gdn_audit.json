@@ -1,0 +1,46 @@
+{
+  "task": "Wave 10 / OPT-15",
+  "type": "static audit; optimization candidates, not measured claims",
+  "source_worktree": "/mnt/raid0/llm/llama-worktrees/cpu-v12-opt13-mqa512-q8-k2tile-20261204",
+  "source_revision": "f6df25dbbf61b2a4276b4dd23918403fee56fd8d",
+  "ranked_optimizations": [
+    {
+      "rank": 1,
+      "kernel": "Engram FP8 gather",
+      "location": "ggml/src/ggml-cpu/ops.cpp:7294-7393",
+      "finding": "Each 32-code group uses scalar per-element decoding and ldexpf; the group scale is computed once. Row and 32-column chunks are already parallelized; no internal barrier.",
+      "proposal": "Prototype AVX-512 byte widening plus 16-lane 1 KiB E4M3 lookup or integer-bit decode, broadcast the existing group scale, and vector-store two groups of 16; compare LUT gather and arithmetic decode. Retain the scalar reference and existing chunk partition.",
+      "validation": "Exhaust all 256 codes and 256 scales against the existing implementation including signed zero, NaN-to-zero, subnormal, overflow and rounding behavior; benchmark hot and faulting table access and end-to-end decode/prefill. Do not assume compute dominates random table misses."
+    },
+    {
+      "rank": 2,
+      "kernel": "Walsh-Hadamard transform",
+      "location": "ggml/src/ggml-cpu/ops.cpp:18278-18349",
+      "finding": "First log2(vector-width) butterfly stages are scalar; later stages use GGML SIMD. Work is divided only by rows, so few-row decode leaves workers idle; there is no internal barrier.",
+      "proposal": "Implement in-register AVX-512 permute/add/sub butterflies for the early stages and combine scale with the initial load; for multiple rows interleave independent transforms. Evaluate a single-row cooperative alternative only when saved work exceeds its stage synchronization cost.",
+      "validation": "Compare scalar and optimized outputs over supported power-of-two sizes, strides and multiple rows with numerical tolerance; benchmark actual Engram shapes and row counts. Avoid assuming a 512-bit backend merely from GGML_SIMD."
+    },
+    {
+      "rank": 3,
+      "kernel": "Gated DeltaNet conv + L2 fuse",
+      "location": "ggml/src/ggml-cpu/gdn-conv-l2-fuse.cpp:128-255",
+      "finding": "Four-tap convolution already uses AVX-512 across 16 channels; other tap counts and tails are scalar. For T>1 the same channel weights are transposed again for each token; Q/K activation and L2 use intermediate stack arrays. No internal barrier.",
+      "proposal": "Tile multiple adjacent tokens per channel block, transpose/load four-tap weights once and reuse across tokens, with bounded accumulators; explore fusing SiLU and the L2 accumulation to reduce stack passes while preserving vector math. Keep scalar generic-tap fallback.",
+      "validation": "Compare fused and unfused results for chain mode, sequences, tails and epsilons; test accumulation precision and FMA tolerances. Measure Qwen3.8 prefill and decode separately; T=1 cannot benefit from cross-token weight reuse."
+    }
+  ],
+  "other_findings": [
+    {
+      "kernel": "Hyper-Connections fuse",
+      "location": "ggml/src/ggml-cpu/hc-fuse-cpu.cpp:565-890",
+      "finding": "Combine, mix-tail and RMS gamma already have AVX-512 main loops; scalar tails and non-AVX-512 paths remain. Small-row RMS gamma K-splits across workers, performs one required dependency barrier, then each participant independently sums its row partials; row-parallel fallback has no internal barrier. Scale-SiLU uses a temporary tile.",
+      "candidate": "Profile K-split versus row ownership and adaptive split count in the serving graph, including wait time, repeated partial sums, scheduling and cache effects. Consider eliminating the barrier only with an alternative that preserves reduction dependencies; multi-token row parallelism may make K-split unnecessary. Measure fused scale-SiLU without the temporary as a secondary experiment.",
+      "attribution": "DS41-W27-HCNORM-GAP-ATTRIBUTION: C57 thread-0 compute 32.0–33.3 us; barrier dead time was separately 10.3–16.3 us sleeping or 0.9–1.3 us spinning. The separate probe measured cross-CCD hot handoff +0.36 us and local cold +0.98 us; these do not explain the roughly 20 us on-CPU gap. Serving-loop overhead, cache pollution and scheduling remain hypotheses, not established causes."
+    }
+  ],
+  "limitations": [
+    "Static source audit only; ranks are hypotheses, not measured speedups or proof of active graph dispatch.",
+    "No inference, compilation, kernel edits, or benchmark runs performed.",
+    "GitNexus index is stale; reindex was not run because the task permits writing only the requested JSON."
+  ]
+}
