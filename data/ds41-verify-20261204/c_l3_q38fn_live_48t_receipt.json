@@ -1,0 +1,33 @@
+{
+  "handoff": "C-L3-Q38FN",
+  "binary": "/mnt/raid0/llm/llama-worktrees/cpu-v12-wave13-super-20261204/build-w13-exp/bin/llama-bench",
+  "pinning": "numactl --physcpubind=48-95 --interleave=2,3 -t 48 -fa 1 -ctk q8_0 -ctv q8_0",
+  "arms": {
+    "ud_iq4_xs_default": {
+      "model": "Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+      "env": {
+        "GGML_CPU_Q2_0_AVX512": "0"
+      },
+      "pp512_ts": 145.96,
+      "tg128_ts": 20.069
+    },
+    "gsq_iq3_xxs_q20_off": {
+      "model": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "env": {
+        "GGML_CPU_Q2_0_AVX512": "0"
+      },
+      "pp512_ts": 125.982,
+      "tg128_ts": 18.968
+    },
+    "gsq_iq3_xxs_q20_avx512": {
+      "model": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "env": {
+        "GGML_CPU_Q2_0_AVX512": "1"
+      },
+      "pp512_ts": 149.833,
+      "tg128_ts": 20.262
+    }
+  },
+  "gsq_q20_avx512_vs_off_tg_pct": 6.82,
+  "gsq_q20_avx512_vs_ud_tg_pct": 0.96
+}
