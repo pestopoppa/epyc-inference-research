@@ -110,7 +110,7 @@ class Floors(unittest.TestCase):
                     / ".github/workflows/autokernel-guards.yml").read_text("utf-8")
         self.assertIsNone(re.search(r"(?m)^\s+needs:", workflow))
         for job in ("size-guard:", "lint:", "decision-arithmetic:", "resource-plane:",
-                    "loop-tests:"):
+                    "loop-tests:", "standalone-c6:"):
             self.assertIn(f"\n  {job}\n", workflow)
 
     def test_main_refuses_a_floor_the_suite_cannot_meet(self):

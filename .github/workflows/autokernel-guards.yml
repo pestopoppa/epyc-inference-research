@@ -108,6 +108,20 @@ jobs:
       - name: The decision arithmetic
         run: python3 scripts/kernel_rnd/autokernel/check_suite_floors.py --run "the decision arithmetic"
 
+  # Autonomous continuous search loops are retired; the standalone C6 gate and
+  # its sandbox remain in scope and must run on every relevant push and PR.
+  standalone-c6:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install the test runner
+        run: python3 -m pip install --disable-pip-version-check pytest numpy pyyaml
+      - name: The standalone C6 gate
+        run: python3 scripts/kernel_rnd/autokernel/check_suite_floors.py --run "the standalone C6 gate"
+
   # C3-11: hardware-free, imported by ~17 scripts/benchmark runners, and previously
   # in neither CI nor the floors.
   resource-plane:

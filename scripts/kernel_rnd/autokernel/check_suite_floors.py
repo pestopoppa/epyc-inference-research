@@ -179,6 +179,12 @@ SUITE_FLOORS: dict[str, tuple[int, tuple[str, ...]]] = {
     # (LOOP-60) deletes dead-cluster tests and must lower this number in the same
     # diff, naming the deleted modules -- exactly the reviewed edit this file wants.
     "the loop package": (7978, ("scripts/kernel_rnd/autokernel/loop/",)),
+    # Retained standalone C6 gate and sandbox: 161 collected on 2026-12-04.
+    # Autonomous loop/controller refactors are retired; this gate remains guarded.
+    "the standalone C6 gate": (161, (
+        "scripts/kernel_rnd/autokernel/evaluator/test_api.py",
+        "scripts/kernel_rnd/autokernel/execution/test_sandbox.py",
+    )),
     # New 2026-12-01 (LOOP-80 / C3-11): the resource plane (device_claim, preflight,
     # ...) is hardware-free and imported by ~17 scripts/benchmark runners, but was in
     # neither CI nor this file. 196 collected at acb28729d (195 passed, 1 xfailed).
