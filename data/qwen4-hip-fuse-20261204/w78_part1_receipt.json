@@ -1,0 +1,28 @@
+{
+  "wave": "Wave 7C(R3+R5) + 7D(R1) + 8B Part 1 Gate & Per-Wave ABBA",
+  "date": "2026-12-04",
+  "base_commit": "975387c92",
+  "gates": {
+    "p8_canaries": "8/8 PASS (p8_w78.json)",
+    "qwen36_kld_10k": {"mean_kld": -0.000000, "rms_dp_pct": 0.001, "same_top_p_pct": 100.000},
+    "qwen4_kld_5k_vs_w6": {"mean_kld": -0.000000, "rms_dp_pct": 0.001, "same_top_p_pct": 100.000}
+  },
+  "abba_llama_bench_tg128": {
+    "qwen36": {
+      "w78_off_a": 155.22,
+      "r3_outproj_preq": 160.38,
+      "r1_shexp9_pre_fix": 120.52,
+      "8b_router_topk": 156.27,
+      "w78_off_b": 154.89
+    },
+    "qwen4": {
+      "w78_off_a": 100.72,
+      "r3_outproj_preq": 116.60,
+      "r5_combine": 111.32,
+      "r1_shexp9_pre_fix": 83.87,
+      "8b_router_topk": 113.14,
+      "w78_off_b": 110.43
+    }
+  },
+  "root_cause_r1_slowdown": "O(N^3) CPU stall in ggml_cuda_shexp9_order (r=-1 restart on every layer + inner full-graph scans); O(N) fix in flight"
+}

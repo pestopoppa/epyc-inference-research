@@ -1,0 +1,4136 @@
+{
+  "schema": "ak.p8.canaries.v1",
+  "binary": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-qwen4-hip-fuse-20261204/build-hip/bin/test-backend-ops",
+  "binary_sha256": "74cbab7600c88460c4dc0851e7056e0a3901f3c298f6250691aba6e9eb3406ea",
+  "backend": "ROCm0",
+  "seed": 8,
+  "repeat_count": 100,
+  "timing_scope": "each pass includes process startup and CPU reference; champion <=60s",
+  "passes": {
+    "champion": {
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "22-23",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/s1-qwen4-hip-fuse-20261204/build-hip/bin/test-backend-ops",
+        "test",
+        "-b",
+        "ROCm0",
+        "-j",
+        "1",
+        "--suite-seed",
+        "8",
+        "-o",
+        "FLASH_ATTN_EXT,QSA_SPARSE_ATTN,SOFT_MAX,ARGSORT,CONCAT,TOP_K,TOPK_MOE,MOE_WEIGHTED_REDUCTION",
+        "-p",
+        "canary=p8",
+        "--canary-boundary",
+        "--canary-race",
+        "100"
+      ],
+      "elapsed_seconds": 2.0211234940215945,
+      "budget_seconds": 60,
+      "timeout": false,
+      "returncode": 0,
+      "log": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave78_gate/p8_w78.champion.log",
+      "per_op": {
+        "FLASH_ATTN_EXT": {
+          "expected_cases": 42,
+          "observed_cases": 42,
+          "elapsed_seconds": 0.483139,
+          "valid": true,
+          "cases": [
+            {
+              "case": 10,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.010551,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=1,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 11,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.011411,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=1,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 12,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.011524,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=1,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 25,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.007674,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=3,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 26,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.007166,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=3,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 27,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.006966,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=3,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 40,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.0068,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=7,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 41,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.008407,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=7,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 42,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.008549,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=7,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 55,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.007522,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=15,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 56,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.008171,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=15,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 57,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.008297,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=15,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 70,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00876,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=17,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 71,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00806,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=17,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 72,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.007432,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=17,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 85,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00811,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=31,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 86,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.007376,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=31,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 87,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.007566,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=31,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 100,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.011166,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=33,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 101,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.008963,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=33,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 102,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00724,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=33,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 115,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.008229,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=63,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 116,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00817,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=63,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 117,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.008032,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=63,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 130,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.007975,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=65,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 131,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.007862,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=65,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 132,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.007983,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=65,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 145,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.007128,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=127,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 146,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.008674,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=127,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 147,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.009018,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=127,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 160,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.008665,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=129,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 161,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.009,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=129,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 162,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.008153,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=129,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 175,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.008207,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=255,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 176,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.007402,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=255,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 177,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.007996,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=255,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 190,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.007518,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=257,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 191,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.008018,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=257,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 192,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.007579,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=257,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 205,
+              "repeats": 100,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.037843,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=1025,nb=17,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 206,
+              "repeats": 100,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.049211,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=1025,nb=17,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 207,
+              "repeats": 100,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.072765,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=1025,nb=17,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            }
+          ]
+        },
+        "QSA_SPARSE_ATTN": {
+          "expected_cases": 28,
+          "observed_cases": 28,
+          "elapsed_seconds": 0.664795,
+          "valid": true,
+          "cases": [
+            {
+              "case": 13,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.018958,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=1,nb=1,width=1,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 14,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.009332,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=17,nb=1,width=1,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 28,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00803,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=3,nb=1,width=3,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 29,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.011972,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=49,nb=1,width=3,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 43,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.008815,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=7,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 44,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.01981,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=113,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 58,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.009629,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=15,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 59,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.020071,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=241,nb=1,width=15,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 73,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.01086,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=17,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 74,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.018638,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=273,nb=1,width=17,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 88,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.011816,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=31,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 89,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.019052,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=497,nb=1,width=31,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 103,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.012327,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=33,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 104,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.019831,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=529,nb=1,width=33,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 118,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.015356,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=63,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 119,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.029021,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=1009,nb=1,width=63,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 133,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.013912,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=65,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 134,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.020068,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=1041,nb=1,width=65,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 148,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.017127,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=127,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 149,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.024378,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=2033,nb=1,width=127,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 163,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.019711,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=129,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 164,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.022613,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=2065,nb=1,width=129,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 178,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.016322,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=255,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 179,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.028612,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=4081,nb=1,width=255,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 193,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.017063,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=257,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 194,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.032369,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=4113,nb=1,width=257,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 208,
+              "repeats": 100,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.064672,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=1025,nb=17,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 209,
+              "repeats": 100,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.14443,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=4097,nb=17,width=7,ns=1,type_KV=f16,canary=p8"
+            }
+          ]
+        },
+        "SOFT_MAX": {
+          "expected_cases": 14,
+          "observed_cases": 14,
+          "elapsed_seconds": 0.213977,
+          "valid": true,
+          "cases": [
+            {
+              "case": 0,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.179222,
+              "shape": "type=f32,ne=[1,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 15,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000415,
+              "shape": "type=f32,ne=[3,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 30,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.0004,
+              "shape": "type=f32,ne=[7,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 45,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.002111,
+              "shape": "type=f32,ne=[15,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 60,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000427,
+              "shape": "type=f32,ne=[17,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 75,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000451,
+              "shape": "type=f32,ne=[31,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 90,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000401,
+              "shape": "type=f32,ne=[33,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 105,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000448,
+              "shape": "type=f32,ne=[63,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 120,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000403,
+              "shape": "type=f32,ne=[65,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 135,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000417,
+              "shape": "type=f32,ne=[127,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 150,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000595,
+              "shape": "type=f32,ne=[129,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 165,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000578,
+              "shape": "type=f32,ne=[255,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 180,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000656,
+              "shape": "type=f32,ne=[257,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 195,
+              "repeats": 100,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.027453,
+              "shape": "type=f32,ne=[1025,65,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            }
+          ]
+        },
+        "ARGSORT": {
+          "expected_cases": 14,
+          "observed_cases": 14,
+          "elapsed_seconds": 0.030188,
+          "valid": true,
+          "cases": [
+            {
+              "case": 1,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000679,
+              "shape": "type=f32,ne=[1,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 16,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000312,
+              "shape": "type=f32,ne=[3,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 31,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000339,
+              "shape": "type=f32,ne=[7,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 46,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000334,
+              "shape": "type=f32,ne=[15,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 61,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000344,
+              "shape": "type=f32,ne=[17,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 76,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000355,
+              "shape": "type=f32,ne=[31,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 91,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.001523,
+              "shape": "type=f32,ne=[33,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 106,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.001835,
+              "shape": "type=f32,ne=[63,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 121,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000344,
+              "shape": "type=f32,ne=[65,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 136,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000341,
+              "shape": "type=f32,ne=[127,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 151,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000373,
+              "shape": "type=f32,ne=[129,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 166,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000337,
+              "shape": "type=f32,ne=[255,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 181,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00034,
+              "shape": "type=f32,ne=[257,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 196,
+              "repeats": 100,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.022732,
+              "shape": "type=f32,ne=[1024,65,1,1],order=0,canary=p8"
+            }
+          ]
+        },
+        "CONCAT": {
+          "expected_cases": 57,
+          "observed_cases": 57,
+          "elapsed_seconds": 0.114813,
+          "valid": true,
+          "cases": [
+            {
+              "case": 6,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.001974,
+              "shape": "type=f32,ne_a=[1,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 7,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000354,
+              "shape": "type=f32,ne_a=[1,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 8,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000354,
+              "shape": "type=f32,ne_a=[1,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 9,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000339,
+              "shape": "type=f32,ne_a=[1,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 21,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000346,
+              "shape": "type=f32,ne_a=[3,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 22,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000347,
+              "shape": "type=f32,ne_a=[3,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 23,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000335,
+              "shape": "type=f32,ne_a=[3,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 24,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000324,
+              "shape": "type=f32,ne_a=[3,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 36,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000353,
+              "shape": "type=f32,ne_a=[7,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 37,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000341,
+              "shape": "type=f32,ne_a=[7,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 38,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000344,
+              "shape": "type=f32,ne_a=[7,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 39,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000338,
+              "shape": "type=f32,ne_a=[7,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 51,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000345,
+              "shape": "type=f32,ne_a=[15,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 52,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000357,
+              "shape": "type=f32,ne_a=[15,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 53,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000343,
+              "shape": "type=f32,ne_a=[15,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 54,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000328,
+              "shape": "type=f32,ne_a=[15,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 66,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00033,
+              "shape": "type=f32,ne_a=[17,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 67,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00032,
+              "shape": "type=f32,ne_a=[17,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 68,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00032,
+              "shape": "type=f32,ne_a=[17,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 69,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000325,
+              "shape": "type=f32,ne_a=[17,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 81,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000339,
+              "shape": "type=f32,ne_a=[31,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 82,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000958,
+              "shape": "type=f32,ne_a=[31,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 83,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000338,
+              "shape": "type=f32,ne_a=[31,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 84,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000346,
+              "shape": "type=f32,ne_a=[31,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 96,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000345,
+              "shape": "type=f32,ne_a=[33,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 97,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000319,
+              "shape": "type=f32,ne_a=[33,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 98,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000312,
+              "shape": "type=f32,ne_a=[33,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 99,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000324,
+              "shape": "type=f32,ne_a=[33,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 111,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00036,
+              "shape": "type=f32,ne_a=[63,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 112,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000341,
+              "shape": "type=f32,ne_a=[63,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 113,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000323,
+              "shape": "type=f32,ne_a=[63,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 114,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000336,
+              "shape": "type=f32,ne_a=[63,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 126,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00037,
+              "shape": "type=f32,ne_a=[65,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 127,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000331,
+              "shape": "type=f32,ne_a=[65,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 128,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000322,
+              "shape": "type=f32,ne_a=[65,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 129,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000345,
+              "shape": "type=f32,ne_a=[65,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 141,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00036,
+              "shape": "type=f32,ne_a=[127,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 142,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000333,
+              "shape": "type=f32,ne_a=[127,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 143,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000329,
+              "shape": "type=f32,ne_a=[127,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 144,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00034,
+              "shape": "type=f32,ne_a=[127,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 156,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000348,
+              "shape": "type=f32,ne_a=[129,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 157,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000732,
+              "shape": "type=f32,ne_a=[129,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 158,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000888,
+              "shape": "type=f32,ne_a=[129,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 159,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000355,
+              "shape": "type=f32,ne_a=[129,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 171,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000339,
+              "shape": "type=f32,ne_a=[255,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 172,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00034,
+              "shape": "type=f32,ne_a=[255,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 173,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000332,
+              "shape": "type=f32,ne_a=[255,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 174,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000341,
+              "shape": "type=f32,ne_a=[255,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 186,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000355,
+              "shape": "type=f32,ne_a=[257,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 187,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000346,
+              "shape": "type=f32,ne_a=[257,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 188,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000338,
+              "shape": "type=f32,ne_a=[257,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 189,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000348,
+              "shape": "type=f32,ne_a=[257,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 201,
+              "repeats": 100,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.020588,
+              "shape": "type=f32,ne_a=[1025,65,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 202,
+              "repeats": 100,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.020484,
+              "shape": "type=f32,ne_a=[1025,65,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 203,
+              "repeats": 100,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.026285,
+              "shape": "type=f32,ne_a=[1025,65,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 204,
+              "repeats": 100,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.025959,
+              "shape": "type=f32,ne_a=[1025,65,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 210,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000647,
+              "shape": "type=f32,ne_a=[17,3,1,1],ne_b_d=0,dim=0,v=0,canary=p8"
+            }
+          ]
+        },
+        "TOP_K": {
+          "expected_cases": 14,
+          "observed_cases": 14,
+          "elapsed_seconds": 0.021903,
+          "valid": true,
+          "cases": [
+            {
+              "case": 2,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000467,
+              "shape": "type=f32,ne=[1,3,1,1],k=1,ties=0,canary=p8"
+            },
+            {
+              "case": 17,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000357,
+              "shape": "type=f32,ne=[3,3,1,1],k=3,ties=0,canary=p8"
+            },
+            {
+              "case": 32,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000386,
+              "shape": "type=f32,ne=[7,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 47,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000369,
+              "shape": "type=f32,ne=[15,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 62,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000381,
+              "shape": "type=f32,ne=[17,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 77,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000379,
+              "shape": "type=f32,ne=[31,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 92,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000372,
+              "shape": "type=f32,ne=[33,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 107,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000404,
+              "shape": "type=f32,ne=[63,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 122,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000368,
+              "shape": "type=f32,ne=[65,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 137,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000381,
+              "shape": "type=f32,ne=[127,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 152,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000381,
+              "shape": "type=f32,ne=[129,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 167,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000376,
+              "shape": "type=f32,ne=[255,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 182,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000385,
+              "shape": "type=f32,ne=[257,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 197,
+              "repeats": 100,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.016897,
+              "shape": "type=f32,ne=[1025,65,1,1],k=7,ties=0,canary=p8"
+            }
+          ]
+        },
+        "TOPK_MOE": {
+          "expected_cases": 28,
+          "observed_cases": 28,
+          "elapsed_seconds": 0.09232599999999999,
+          "valid": true,
+          "cases": [
+            {
+              "case": 3,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.001497,
+              "shape": "ne=[1,3,1,1],n_expert_used=1,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 4,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.002259,
+              "shape": "ne=[256,1,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 18,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00356,
+              "shape": "ne=[3,3,1,1],n_expert_used=3,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 19,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000695,
+              "shape": "ne=[256,3,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 33,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000464,
+              "shape": "ne=[7,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 34,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000757,
+              "shape": "ne=[256,7,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 48,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000469,
+              "shape": "ne=[15,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 49,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000535,
+              "shape": "ne=[256,15,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 63,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000468,
+              "shape": "ne=[17,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 64,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00052,
+              "shape": "ne=[256,17,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 78,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000477,
+              "shape": "ne=[31,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 79,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000613,
+              "shape": "ne=[256,31,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 93,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000469,
+              "shape": "ne=[33,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 94,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00058,
+              "shape": "ne=[256,33,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 108,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000484,
+              "shape": "ne=[63,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 109,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000758,
+              "shape": "ne=[256,63,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 123,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000479,
+              "shape": "ne=[65,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 124,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.001252,
+              "shape": "ne=[256,65,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 138,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000499,
+              "shape": "ne=[127,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 139,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.001017,
+              "shape": "ne=[256,127,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 153,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.0005,
+              "shape": "ne=[129,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 154,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.001045,
+              "shape": "ne=[256,129,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 168,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000849,
+              "shape": "ne=[255,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 169,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.001615,
+              "shape": "ne=[256,255,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 183,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00048,
+              "shape": "ne=[257,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 184,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.001591,
+              "shape": "ne=[256,257,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 198,
+              "repeats": 100,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.037693,
+              "shape": "ne=[1024,65,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 199,
+              "repeats": 100,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.030701,
+              "shape": "ne=[256,65,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            }
+          ]
+        },
+        "MOE_WEIGHTED_REDUCTION": {
+          "expected_cases": 14,
+          "observed_cases": 14,
+          "elapsed_seconds": 0.07817400000000001,
+          "valid": true,
+          "cases": [
+            {
+              "case": 5,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000699,
+              "shape": "n_embd=1,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 20,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000428,
+              "shape": "n_embd=3,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 35,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.001004,
+              "shape": "n_embd=7,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 50,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000387,
+              "shape": "n_embd=15,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 65,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000368,
+              "shape": "n_embd=17,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 80,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000387,
+              "shape": "n_embd=31,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 95,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000389,
+              "shape": "n_embd=33,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 110,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00041,
+              "shape": "n_embd=63,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 125,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000792,
+              "shape": "n_embd=65,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 140,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000681,
+              "shape": "n_embd=127,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 155,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000401,
+              "shape": "n_embd=129,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 170,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.00041,
+              "shape": "n_embd=255,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 185,
+              "repeats": 0,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.000419,
+              "shape": "n_embd=257,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 200,
+              "repeats": 100,
+              "injected": false,
+              "caught": false,
+              "passed": true,
+              "elapsed_seconds": 0.071399,
+              "shape": "n_embd=1025,n_expert_used=3,n_tokens=65,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            }
+          ]
+        }
+      },
+      "verdict": "PASS"
+    },
+    "boundary_fault": {
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "22-23",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/s1-qwen4-hip-fuse-20261204/build-hip/bin/test-backend-ops",
+        "test",
+        "-b",
+        "ROCm0",
+        "-j",
+        "1",
+        "--suite-seed",
+        "8",
+        "-o",
+        "FLASH_ATTN_EXT,QSA_SPARSE_ATTN,SOFT_MAX,ARGSORT,CONCAT,TOP_K,TOPK_MOE,MOE_WEIGHTED_REDUCTION",
+        "-p",
+        "canary=p8",
+        "--canary-boundary",
+        "--canary-fault-inject",
+        "boundary"
+      ],
+      "elapsed_seconds": 1.3689763940055855,
+      "budget_seconds": 60,
+      "timeout": false,
+      "returncode": 1,
+      "log": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave78_gate/p8_w78.boundary_fault.log",
+      "per_op": {
+        "FLASH_ATTN_EXT": {
+          "expected_cases": 39,
+          "observed_cases": 39,
+          "elapsed_seconds": 0.381539,
+          "valid": true,
+          "cases": [
+            {
+              "case": 10,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.009974,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=1,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 11,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.010954,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=1,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 12,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.010509,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=1,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 25,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007533,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=3,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 26,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.00712,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=3,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 27,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.00738,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=3,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 40,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.008011,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=7,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 41,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007538,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=7,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 42,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.008168,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=7,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 55,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.00744,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=15,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 56,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007192,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=15,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 57,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.006813,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=15,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 70,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007715,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=17,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 71,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007334,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=17,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 72,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007345,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=17,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 85,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007447,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=31,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 86,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007531,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=31,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 87,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007081,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=31,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 100,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007521,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=33,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 101,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007902,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=33,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 102,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.00742,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=33,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 115,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007413,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=63,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 116,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007401,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=63,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 117,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.080436,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=63,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 130,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007735,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=65,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 131,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007271,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=65,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 132,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.008054,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=65,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 145,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007685,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=127,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 146,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007393,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=127,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 147,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.008043,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=127,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 160,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007841,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=129,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 161,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007649,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=129,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 162,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007857,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=129,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 175,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007296,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=255,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 176,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.010629,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=255,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 177,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.008231,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=255,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 190,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.008431,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=257,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 191,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.007819,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=257,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 192,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.008427,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=257,nb=1,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            }
+          ]
+        },
+        "QSA_SPARSE_ATTN": {
+          "expected_cases": 26,
+          "observed_cases": 26,
+          "elapsed_seconds": 0.42583,
+          "valid": true,
+          "cases": [
+            {
+              "case": 13,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.013786,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=1,nb=1,width=1,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 14,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.01011,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=17,nb=1,width=1,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 28,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.008163,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=3,nb=1,width=3,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 29,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.011469,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=49,nb=1,width=3,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 43,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.009449,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=7,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 44,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.017581,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=113,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 58,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.008859,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=15,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 59,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.017751,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=241,nb=1,width=15,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 73,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.009416,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=17,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 74,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.017561,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=273,nb=1,width=17,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 88,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.010531,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=31,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 89,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.019127,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=497,nb=1,width=31,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 103,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.013234,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=33,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 104,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.01782,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=529,nb=1,width=33,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 118,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.012397,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=63,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 119,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.019495,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=1009,nb=1,width=63,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 133,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.014245,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=65,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 134,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.019255,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=1041,nb=1,width=65,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 148,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.016379,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=127,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 149,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.022967,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=2033,nb=1,width=127,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 163,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.015845,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=129,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 164,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.021568,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=2065,nb=1,width=129,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 178,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.017174,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=255,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 179,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.031822,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=4081,nb=1,width=255,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 193,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.018574,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=257,nb=1,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 194,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.031252,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=4113,nb=1,width=257,ns=1,type_KV=f16,canary=p8"
+            }
+          ]
+        },
+        "SOFT_MAX": {
+          "expected_cases": 13,
+          "observed_cases": 13,
+          "elapsed_seconds": 0.184574,
+          "valid": true,
+          "cases": [
+            {
+              "case": 0,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.178591,
+              "shape": "type=f32,ne=[1,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 15,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000654,
+              "shape": "type=f32,ne=[3,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 30,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000416,
+              "shape": "type=f32,ne=[7,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 45,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000426,
+              "shape": "type=f32,ne=[15,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 60,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000428,
+              "shape": "type=f32,ne=[17,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 75,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000421,
+              "shape": "type=f32,ne=[31,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 90,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000439,
+              "shape": "type=f32,ne=[33,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 105,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000443,
+              "shape": "type=f32,ne=[63,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 120,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000438,
+              "shape": "type=f32,ne=[65,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 135,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000437,
+              "shape": "type=f32,ne=[127,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 150,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.0006,
+              "shape": "type=f32,ne=[129,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 165,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000597,
+              "shape": "type=f32,ne=[255,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            },
+            {
+              "case": 180,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000684,
+              "shape": "type=f32,ne=[257,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            }
+          ]
+        },
+        "ARGSORT": {
+          "expected_cases": 13,
+          "observed_cases": 13,
+          "elapsed_seconds": 0.004978,
+          "valid": true,
+          "cases": [
+            {
+              "case": 1,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000704,
+              "shape": "type=f32,ne=[1,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 16,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.00035,
+              "shape": "type=f32,ne=[3,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 31,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000339,
+              "shape": "type=f32,ne=[7,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 46,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000349,
+              "shape": "type=f32,ne=[15,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 61,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000356,
+              "shape": "type=f32,ne=[17,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 76,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000349,
+              "shape": "type=f32,ne=[31,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 91,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000362,
+              "shape": "type=f32,ne=[33,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 106,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000354,
+              "shape": "type=f32,ne=[63,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 121,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000343,
+              "shape": "type=f32,ne=[65,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 136,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000366,
+              "shape": "type=f32,ne=[127,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 151,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000378,
+              "shape": "type=f32,ne=[129,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 166,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.00036,
+              "shape": "type=f32,ne=[255,3,1,1],order=0,canary=p8"
+            },
+            {
+              "case": 181,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000368,
+              "shape": "type=f32,ne=[257,3,1,1],order=0,canary=p8"
+            }
+          ]
+        },
+        "CONCAT": {
+          "expected_cases": 53,
+          "observed_cases": 53,
+          "elapsed_seconds": 0.021773,
+          "valid": true,
+          "cases": [
+            {
+              "case": 6,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.001946,
+              "shape": "type=f32,ne_a=[1,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 7,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000368,
+              "shape": "type=f32,ne_a=[1,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 8,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000391,
+              "shape": "type=f32,ne_a=[1,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 9,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.00036,
+              "shape": "type=f32,ne_a=[1,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 21,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000376,
+              "shape": "type=f32,ne_a=[3,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 22,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.00036,
+              "shape": "type=f32,ne_a=[3,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 23,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.00037,
+              "shape": "type=f32,ne_a=[3,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 24,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000348,
+              "shape": "type=f32,ne_a=[3,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 36,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000348,
+              "shape": "type=f32,ne_a=[7,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 37,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000357,
+              "shape": "type=f32,ne_a=[7,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 38,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.00034,
+              "shape": "type=f32,ne_a=[7,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 39,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.00034,
+              "shape": "type=f32,ne_a=[7,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 51,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000367,
+              "shape": "type=f32,ne_a=[15,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 52,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000337,
+              "shape": "type=f32,ne_a=[15,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 53,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000339,
+              "shape": "type=f32,ne_a=[15,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 54,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000337,
+              "shape": "type=f32,ne_a=[15,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 66,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000364,
+              "shape": "type=f32,ne_a=[17,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 67,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000348,
+              "shape": "type=f32,ne_a=[17,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 68,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000341,
+              "shape": "type=f32,ne_a=[17,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 69,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.00033,
+              "shape": "type=f32,ne_a=[17,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 81,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000365,
+              "shape": "type=f32,ne_a=[31,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 82,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000338,
+              "shape": "type=f32,ne_a=[31,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 83,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000341,
+              "shape": "type=f32,ne_a=[31,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 84,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000342,
+              "shape": "type=f32,ne_a=[31,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 96,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000381,
+              "shape": "type=f32,ne_a=[33,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 97,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000343,
+              "shape": "type=f32,ne_a=[33,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 98,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000348,
+              "shape": "type=f32,ne_a=[33,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 99,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.00036,
+              "shape": "type=f32,ne_a=[33,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 111,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000356,
+              "shape": "type=f32,ne_a=[63,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 112,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000345,
+              "shape": "type=f32,ne_a=[63,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 113,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000347,
+              "shape": "type=f32,ne_a=[63,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 114,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000351,
+              "shape": "type=f32,ne_a=[63,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 126,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000345,
+              "shape": "type=f32,ne_a=[65,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 127,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000372,
+              "shape": "type=f32,ne_a=[65,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 128,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000343,
+              "shape": "type=f32,ne_a=[65,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 129,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000355,
+              "shape": "type=f32,ne_a=[65,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 141,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.00036,
+              "shape": "type=f32,ne_a=[127,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 142,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000347,
+              "shape": "type=f32,ne_a=[127,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 143,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000354,
+              "shape": "type=f32,ne_a=[127,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 144,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000354,
+              "shape": "type=f32,ne_a=[127,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 156,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000369,
+              "shape": "type=f32,ne_a=[129,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 157,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000339,
+              "shape": "type=f32,ne_a=[129,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 158,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000335,
+              "shape": "type=f32,ne_a=[129,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 159,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000345,
+              "shape": "type=f32,ne_a=[129,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 171,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.00036,
+              "shape": "type=f32,ne_a=[255,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 172,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000349,
+              "shape": "type=f32,ne_a=[255,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 173,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000352,
+              "shape": "type=f32,ne_a=[255,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 174,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000656,
+              "shape": "type=f32,ne_a=[255,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 186,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000773,
+              "shape": "type=f32,ne_a=[257,3,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 187,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000363,
+              "shape": "type=f32,ne_a=[257,3,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 188,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000849,
+              "shape": "type=f32,ne_a=[257,3,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 189,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.00037,
+              "shape": "type=f32,ne_a=[257,3,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            },
+            {
+              "case": 195,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000599,
+              "shape": "type=f32,ne_a=[17,3,1,1],ne_b_d=0,dim=0,v=0,canary=p8"
+            }
+          ]
+        },
+        "TOP_K": {
+          "expected_cases": 13,
+          "observed_cases": 13,
+          "elapsed_seconds": 0.005147,
+          "valid": true,
+          "cases": [
+            {
+              "case": 2,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.00045,
+              "shape": "type=f32,ne=[1,3,1,1],k=1,ties=0,canary=p8"
+            },
+            {
+              "case": 17,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000387,
+              "shape": "type=f32,ne=[3,3,1,1],k=3,ties=0,canary=p8"
+            },
+            {
+              "case": 32,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000384,
+              "shape": "type=f32,ne=[7,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 47,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000394,
+              "shape": "type=f32,ne=[15,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 62,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000402,
+              "shape": "type=f32,ne=[17,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 77,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000381,
+              "shape": "type=f32,ne=[31,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 92,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.0004,
+              "shape": "type=f32,ne=[33,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 107,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000376,
+              "shape": "type=f32,ne=[63,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 122,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000375,
+              "shape": "type=f32,ne=[65,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 137,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000406,
+              "shape": "type=f32,ne=[127,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 152,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000389,
+              "shape": "type=f32,ne=[129,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 167,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000391,
+              "shape": "type=f32,ne=[255,3,1,1],k=7,ties=0,canary=p8"
+            },
+            {
+              "case": 182,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000412,
+              "shape": "type=f32,ne=[257,3,1,1],k=7,ties=0,canary=p8"
+            }
+          ]
+        },
+        "TOPK_MOE": {
+          "expected_cases": 26,
+          "observed_cases": 26,
+          "elapsed_seconds": 0.023993,
+          "valid": true,
+          "cases": [
+            {
+              "case": 3,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.001484,
+              "shape": "ne=[1,3,1,1],n_expert_used=1,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 4,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.002241,
+              "shape": "ne=[256,1,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 18,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.003527,
+              "shape": "ne=[3,3,1,1],n_expert_used=3,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 19,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000731,
+              "shape": "ne=[256,3,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 33,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000473,
+              "shape": "ne=[7,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 34,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.001224,
+              "shape": "ne=[256,7,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 48,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000507,
+              "shape": "ne=[15,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 49,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000554,
+              "shape": "ne=[256,15,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 63,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000499,
+              "shape": "ne=[17,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 64,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000556,
+              "shape": "ne=[256,17,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 78,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000478,
+              "shape": "ne=[31,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 79,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000616,
+              "shape": "ne=[256,31,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 93,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000513,
+              "shape": "ne=[33,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 94,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000634,
+              "shape": "ne=[256,33,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 108,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000489,
+              "shape": "ne=[63,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 109,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000775,
+              "shape": "ne=[256,63,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 123,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000497,
+              "shape": "ne=[65,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 124,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000768,
+              "shape": "ne=[256,65,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 138,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000507,
+              "shape": "ne=[127,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 139,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.0015,
+              "shape": "ne=[256,127,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 153,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000498,
+              "shape": "ne=[129,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 154,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000982,
+              "shape": "ne=[256,129,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 168,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000496,
+              "shape": "ne=[255,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 169,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.001442,
+              "shape": "ne=[256,255,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 183,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000508,
+              "shape": "ne=[257,3,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 184,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.001494,
+              "shape": "ne=[256,257,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            }
+          ]
+        },
+        "MOE_WEIGHTED_REDUCTION": {
+          "expected_cases": 13,
+          "observed_cases": 13,
+          "elapsed_seconds": 0.006425,
+          "valid": true,
+          "cases": [
+            {
+              "case": 5,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000709,
+              "shape": "n_embd=1,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 20,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000448,
+              "shape": "n_embd=3,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 35,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.00042,
+              "shape": "n_embd=7,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 50,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.001108,
+              "shape": "n_embd=15,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 65,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000413,
+              "shape": "n_embd=17,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 80,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000414,
+              "shape": "n_embd=31,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 95,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000416,
+              "shape": "n_embd=33,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 110,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000413,
+              "shape": "n_embd=63,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 125,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000395,
+              "shape": "n_embd=65,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 140,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000427,
+              "shape": "n_embd=127,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 155,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000417,
+              "shape": "n_embd=129,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 170,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000421,
+              "shape": "n_embd=255,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            },
+            {
+              "case": 185,
+              "repeats": 0,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.000424,
+              "shape": "n_embd=257,n_expert_used=3,n_tokens=3,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            }
+          ]
+        }
+      },
+      "verdict": "PASS"
+    },
+    "race_fault": {
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "22-23",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/s1-qwen4-hip-fuse-20261204/build-hip/bin/test-backend-ops",
+        "test",
+        "-b",
+        "ROCm0",
+        "-j",
+        "1",
+        "--suite-seed",
+        "8",
+        "-o",
+        "FLASH_ATTN_EXT,QSA_SPARSE_ATTN,SOFT_MAX,ARGSORT,CONCAT,TOP_K,TOPK_MOE,MOE_WEIGHTED_REDUCTION",
+        "-p",
+        "canary=p8",
+        "--canary-race",
+        "100",
+        "--canary-fault-inject",
+        "race"
+      ],
+      "elapsed_seconds": 1.2196972889942117,
+      "budget_seconds": 60,
+      "timeout": false,
+      "returncode": 1,
+      "log": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave78_gate/p8_w78.race_fault.log",
+      "per_op": {
+        "FLASH_ATTN_EXT": {
+          "expected_cases": 3,
+          "observed_cases": 3,
+          "elapsed_seconds": 0.163526,
+          "valid": true,
+          "cases": [
+            {
+              "case": 10,
+              "repeats": 100,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.038224,
+              "shape": "hsk=64,hsv=64,nh=1,nr23=[3,1],kv=1025,nb=17,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 11,
+              "repeats": 100,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.048284,
+              "shape": "hsk=128,hsv=128,nh=1,nr23=[3,1],kv=1025,nb=17,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            },
+            {
+              "case": 12,
+              "repeats": 100,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.077018,
+              "shape": "hsk=256,hsv=256,nh=1,nr23=[3,1],kv=1025,nb=17,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],canary=p8"
+            }
+          ]
+        },
+        "QSA_SPARSE_ATTN": {
+          "expected_cases": 2,
+          "observed_cases": 2,
+          "elapsed_seconds": 0.202007,
+          "valid": true,
+          "cases": [
+            {
+              "case": 13,
+              "repeats": 100,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.067067,
+              "shape": "qsa=1,hs=64,nh=3,nh_kv=1,kv=1025,nb=17,width=7,ns=1,type_KV=f16,canary=p8"
+            },
+            {
+              "case": 14,
+              "repeats": 100,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.13494,
+              "shape": "qsa=1,hs=256,nh=12,nh_kv=1,kv=4097,nb=17,width=7,ns=1,type_KV=f16,canary=p8"
+            }
+          ]
+        },
+        "SOFT_MAX": {
+          "expected_cases": 1,
+          "observed_cases": 1,
+          "elapsed_seconds": 0.231942,
+          "valid": true,
+          "cases": [
+            {
+              "case": 0,
+              "repeats": 100,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.231942,
+              "shape": "type=f32,ne=[1025,65,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+            }
+          ]
+        },
+        "ARGSORT": {
+          "expected_cases": 1,
+          "observed_cases": 1,
+          "elapsed_seconds": 0.033181,
+          "valid": true,
+          "cases": [
+            {
+              "case": 1,
+              "repeats": 100,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.033181,
+              "shape": "type=f32,ne=[1024,65,1,1],order=0,canary=p8"
+            }
+          ]
+        },
+        "CONCAT": {
+          "expected_cases": 4,
+          "observed_cases": 4,
+          "elapsed_seconds": 0.095172,
+          "valid": true,
+          "cases": [
+            {
+              "case": 6,
+              "repeats": 100,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.022646,
+              "shape": "type=f32,ne_a=[1025,65,1,1],ne_b_d=1,dim=0,v=0,canary=p8"
+            },
+            {
+              "case": 7,
+              "repeats": 100,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.02062,
+              "shape": "type=f32,ne_a=[1025,65,1,1],ne_b_d=1,dim=1,v=0,canary=p8"
+            },
+            {
+              "case": 8,
+              "repeats": 100,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.025808,
+              "shape": "type=f32,ne_a=[1025,65,1,1],ne_b_d=1,dim=2,v=0,canary=p8"
+            },
+            {
+              "case": 9,
+              "repeats": 100,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.026098,
+              "shape": "type=f32,ne_a=[1025,65,1,1],ne_b_d=1,dim=3,v=0,canary=p8"
+            }
+          ]
+        },
+        "TOP_K": {
+          "expected_cases": 1,
+          "observed_cases": 1,
+          "elapsed_seconds": 0.017672,
+          "valid": true,
+          "cases": [
+            {
+              "case": 2,
+              "repeats": 100,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.017672,
+              "shape": "type=f32,ne=[1025,65,1,1],k=7,ties=0,canary=p8"
+            }
+          ]
+        },
+        "TOPK_MOE": {
+          "expected_cases": 2,
+          "observed_cases": 2,
+          "elapsed_seconds": 0.081596,
+          "valid": true,
+          "cases": [
+            {
+              "case": 3,
+              "repeats": 100,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.048577,
+              "shape": "ne=[1024,65,1,1],n_expert_used=7,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            },
+            {
+              "case": 4,
+              "repeats": 100,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.033019,
+              "shape": "ne=[256,65,1,1],n_expert_used=8,with_norm=1,bias_probs=0,gating_func=0,scale_w=0.000000,canary=p8"
+            }
+          ]
+        },
+        "MOE_WEIGHTED_REDUCTION": {
+          "expected_cases": 1,
+          "observed_cases": 1,
+          "elapsed_seconds": 0.071674,
+          "valid": true,
+          "cases": [
+            {
+              "case": 5,
+              "repeats": 100,
+              "injected": true,
+              "caught": true,
+              "passed": false,
+              "elapsed_seconds": 0.071674,
+              "shape": "n_embd=1025,n_expert_used=3,n_tokens=65,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,canary=p8"
+            }
+          ]
+        }
+      },
+      "verdict": "PASS"
+    }
+  },
+  "verdict": "PASS",
+  "seeded_fault_detection_matrix": {
+    "FLASH_ATTN_EXT": {
+      "boundary_fault": true,
+      "race_fault": true
+    },
+    "QSA_SPARSE_ATTN": {
+      "boundary_fault": true,
+      "race_fault": true
+    },
+    "SOFT_MAX": {
+      "boundary_fault": true,
+      "race_fault": true
+    },
+    "ARGSORT": {
+      "boundary_fault": true,
+      "race_fault": true
+    },
+    "CONCAT": {
+      "boundary_fault": true,
+      "race_fault": true
+    },
+    "TOP_K": {
+      "boundary_fault": true,
+      "race_fault": true
+    },
+    "TOPK_MOE": {
+      "boundary_fault": true,
+      "race_fault": true
+    },
+    "MOE_WEIGHTED_REDUCTION": {
+      "boundary_fault": true,
+      "race_fault": true
+    }
+  }
+}
