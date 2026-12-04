@@ -1,0 +1,81 @@
+[
+  {
+    "id": "W64-01",
+    "file_line": "src/llama-sampler.cpp:2723",
+    "root_cause": "Every penalties apply hashes every candidate ID into token_count, even when only a short history is populated. Proposed default-off LLAMA_W64_PENALTY_DENSE_COUNTS: mirror counts in a bounded growable token-ID array, updated on accept/evict, then use indexed reads for arbitrary candidate order. Retain map fallback for negative or unusually large IDs; no full-vocabulary array clear per apply. DRY step 4 at 3152 has a similar scan but is not bundled into this candidate.",
+    "models": [
+      "Any CPU model with active repeat/frequency/presence penalties; greatest host benefit with 128k-262k candidates and no earlier top-k"
+    ],
+    "est_gain": "Unmeasured hypothesis: 2-6x penalty application; zero when disabled or candidates already tiny. Total throughput gain requires profiling.",
+    "risk": "Low-medium: clone/reset/eviction must keep both representations exact; cap memory, preserve duplicate candidate IDs, original FP arithmetic and sorted=false. Does not require identity-ordered candidates.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed opportunity; unimplemented proposal; performance unmeasured",
+    "novelty_scope": "Compared all 43 available prior /tmp/wave*_audit.json files and every commit subject in 32a68f07a..HEAD. No matching proposal found. Complete OPT-1..296 registry unavailable; global novelty/high ROI cannot be certified.",
+    "scope_exclusions": "Requested src/llama-sampling.cpp does not exist: inspected src/llama-sampler.cpp. Excluded OPT-83 softmax, OPT-149/170 greedy/top-k, user-noted OPT-249 min_p/top_k, OPT-223 BPE cache; OPT-154 F16 binary and W41 BF16/mixed/broadcast proposals; OPT-103/105/139/142/161/166/168 unary coverage and W58 F16 activation rows. Tree heap path copies, quadratic leaf/flatten scans and repeated tiny softmax exist but lack demonstrated high ROI at bounded tree sizes; acceptance walk remains depth-linear. ngram-mod hashes short n-tuples with no prompt scan; reset cost is lifecycle-only. dist retains separate scalar exp work, but generic SIMD-exp sampling was already proposed in W27; temp is a simple pass; top_p/xtc sorting already documented. Detokenize has piece caching and optional cleanup passes, no demonstrated new high-ROI gap."
+  },
+  {
+    "id": "W64-02",
+    "file_line": "common/ngram-cache.cpp:71; common/ngram-cache.cpp:112; common/ngram-cache.cpp:168",
+    "root_cause": "Static and primary successor unordered_maps are copied by value during lookup, and the draft loop copies its static validation map again for each generated token. Proposed default-off LLAMA_W64_NGRAM_BORROW_PARTS uses const references/pointers plus a shared immutable empty part for misses; make lookup helpers const-correct. Also reuse bounded ngrams_cd scratch instead of growing a fresh vector per draft token. This is separate from W49-6 full-prompt copying.",
+    "models": [
+      "All models using ngram-cache speculative decoding, especially high-fanout context/dynamic/static caches"
+    ],
+    "est_gain": "Unmeasured hypothesis: 1.3-3x lookup/draft host phase for high-fanout hits, by removing successor-node allocations/copies; often negligible inference-wide.",
+    "risk": "Low: no cache mutation or rehash during borrowed lifetime; preserve original iteration order and strict-greater tie selection. Empty static part must remain immutable.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed opportunity; unimplemented proposal; performance unmeasured",
+    "novelty_scope": "Compared all 43 available prior /tmp/wave*_audit.json files and every commit subject in 32a68f07a..HEAD. No matching proposal found. Complete OPT-1..296 registry unavailable; global novelty/high ROI cannot be certified."
+  },
+  {
+    "id": "W64-03",
+    "file_line": "common/ngram-cache.cpp:27; common/ngram-cache.h:53",
+    "root_cause": "common_ngram_hash_function XORs independently hashed tokens without position mixing. All permutations of a token multiset collide exactly, including NULL padding. Thus update/draft unordered_map probes traverse collision chains on permutation-heavy histories. Proposed default-off LLAMA_W64_NGRAM_ORDERED_HASH selects an order-sensitive fixed-width multiply/mix hasher at cache construction; existing operator== remains authoritative. Select before any insertion, never toggle a live table.",
+    "models": [
+      "All ngram-cache drafters; strongest on code/JSON/repetitive data containing many reordered token tuples"
+    ],
+    "est_gain": "Unmeasured hypothesis: 1.5-5x hash lookup/update on collision-heavy data; near zero for low-collision corpora. Measure bucket occupancy before implementation.",
+    "risk": "Medium: hash change reorders outer map iteration and may change serialized cache order; verify reload and merge semantics. Preserve inner successor-map iteration to retain drafting ties. Need stable per-container gate policy, not mutable global hash behavior.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed opportunity; unimplemented proposal; performance unmeasured",
+    "novelty_scope": "Compared all 43 available prior /tmp/wave*_audit.json files and every commit subject in 32a68f07a..HEAD. No matching proposal found. Complete OPT-1..296 registry unavailable; global novelty/high ROI cannot be certified."
+  },
+  {
+    "id": "W64-04",
+    "file_line": "common/ngram-map.cpp:79; common/speculative.cpp:3430",
+    "root_cause": "ngram-simple searches backward over essentially the entire prompt every draft round, comparing up to size_ngram tokens at each start; begin/process/accept maintain no search index. Proposed default-off LLAMA_W64_NGRAM_SIMPLE_INDEX maintains per-sequence exact-key position lists incrementally as accepted history grows, or hashes plus exact comparison. Query the newest eligible position below the existing search bound and retain the current copy-length checks. Rebuild on history replacement/shrink/context shift.",
+    "models": [
+      "Any model using ngram-simple on long prompts, especially repeated code and long miss-heavy histories"
+    ],
+    "est_gain": "Unmeasured hypothesis: eliminate O(history_length * ngram_length) repeated searches after an O(history_length) initial build; 5-50x search phase on long misses, not an end-to-end forecast.",
+    "risk": "Medium: preserve excluded position zero, newest-match selection, upper search bound, sampled-token suffix and short-copy behavior exactly; speculative rejection, slot reuse and shifted prompts require invalidation. Index memory/setup can lose for short sessions.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed opportunity; unimplemented proposal; performance unmeasured",
+    "novelty_scope": "Compared all 43 available prior /tmp/wave*_audit.json files and every commit subject in 32a68f07a..HEAD. No matching proposal found. Complete OPT-1..296 registry unavailable; global novelty/high ROI cannot be certified."
+  },
+  {
+    "id": "W64-05",
+    "file_line": "src/llama-sampler.cpp:1754",
+    "root_cause": "Typical sampling computes logf(p) twice per candidate, grows shifted_scores and cur_p_new from empty, and allocates indices every apply. Proposed default-off LLAMA_W64_TYPICAL_SCRATCH keeps per-sampler negative-log-probability, score, index and gather buffers; cache the first logf result and reuse it for shifted scores, resize once and retain capacity. Keep existing softmax, full sort and cumulative selection unchanged rather than claim a new nucleus/top-k algorithm.",
+    "models": [
+      "Any model with typical_p < 1; greatest effect when typical sees full 128k-262k vocabulary, including repeated verify sampling"
+    ],
+    "est_gain": "Unmeasured hypothesis: 1.1-1.6x typical application from halving log calls and removing steady-state allocations; sorting can dominate. No benefit when typical disabled.",
+    "risk": "Low-medium: preserve entropy accumulation order and sign, exact comparator/input index order, p=0/NaN behavior, strict cumulative > threshold and gather-before-overwrite semantics. Scratch belongs to each clone; do not copy unnecessary scratch contents.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed opportunity; unimplemented proposal; performance unmeasured",
+    "novelty_scope": "Compared all 43 available prior /tmp/wave*_audit.json files and every commit subject in 32a68f07a..HEAD. No matching proposal found. Complete OPT-1..296 registry unavailable; global novelty/high ROI cannot be certified."
+  },
+  {
+    "id": "W64-06",
+    "file_line": "src/llama-vocab.cpp:63; src/llama-vocab.cpp:1024",
+    "root_cause": "UGM token matching restarts at each UTF-8 codepoint and follows naive_trie children through a separate std::map lookup per byte. Proposed default-off LLAMA_W64_UGM_FLAT_TRIE freezes token_matcher after vocabulary loading into contiguous nodes and byte-edge spans, with dense root transitions and small-degree linear/binary search. Keep the existing normalization trie and DP scoring unchanged initially. This is unrelated to OPT-223 BPE word caching.",
+    "models": [
+      "UGM vocabularies such as T5-family and UGM-configured Gemma-family models; check actual GGUF tokenizer type, not architecture name alone"
+    ],
+    "est_gain": "Unmeasured hypothesis: 1.3-2.5x token-matcher traversal; smaller whole-tokenization improvement when normalization or DP initialization dominates. TTFT-only, no ordinary decode gain.",
+    "risk": "Medium: preserve every terminal ID, duplicate-key overwrite behavior, byte labels, exact traversal/DP update order, UTF-8 boundaries and unknown fallback. Construction time and extra trie storage must be amortized; benchmark cold and warm tokenization.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed opportunity; unimplemented proposal; performance unmeasured",
+    "novelty_scope": "Compared all 43 available prior /tmp/wave*_audit.json files and every commit subject in 32a68f07a..HEAD. No matching proposal found. Complete OPT-1..296 registry unavailable; global novelty/high ROI cannot be certified."
+  }
+]
