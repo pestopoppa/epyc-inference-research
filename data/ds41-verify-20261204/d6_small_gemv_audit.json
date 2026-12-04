@@ -1,0 +1,46 @@
+{
+  "id": "D6-SMALL-GEMV-AUDIT",
+  "date": "2026-12-04",
+  "kind": "read-only static code audit (no benchmark run; llama.cpp untouched)",
+  "source": "/mnt/raid0/llm/llama-worktrees/cpu-v12-ds41-verify-20261204/ggml/src/ggml-cpu/ggml-cpu.c",
+  "symptom": "small dense GEMV (M,K<=4096, ne11=1) ~40% DDR5 BW vs ~94% for large GEMV at nth=48/96",
+  "worked_example": {
+    "shape": "Q8_0, M=4096, K=4096, ne11=1, nth=48",
+    "weight_bytes": 17825792,
+    "ideal_time_us_at_460GBps": 38.8,
+    "observed_equiv_time_us_at_40pct": 97,
+    "implied_fixed_overhead_us": 58,
+    "note": "fixed per-node costs are size-independent, so they vanish in large GEMVs (94%) and dominate small ones"
+  },
+  "dispatch_path": [
+    "ggml_compute_forward_mul_mat L1757+: float-avx512 try -> ggml_iqk_try_mul_mat (iqk_dispatch.cpp:588; Q8_0 gated by iqk_q8_0_route(ne11), decode usually falls through) -> llamafile_sgemm (refuses n<2) -> router_bf16 -> generic chunk loop",
+    "n_tasks = n_threads unconditionally for MUL_MAT (L3920-3924), regardless of size",
+    "ggml_mul_mat_chunk_plan L1331: nr1==1 -> chunk 64 -> c0=M/64=64 < 4*nth=192 (and ggml_is_numa() true) -> c0=nth: static one-chunk-per-thread, no work stealing",
+    "INF-70 D1 mm_batch1 (L1873): internal barrier elided, but every thread re-quantizes the full src1 row (from_float x nth)",
+    "one_chunk L1455: Q8_0 ZMM kernel = 1-row streaming when nth>32 (ggml_cpu_q8_0_zmm_rows L1366), 4-row only nth<=32",
+    "graph loop: one ggml_barrier per MUL_MAT node (spin on n_barrier_passed, seq_cst RMW on a single shared cacheline, L733)"
+  ],
+  "bottlenecks": [
+    {"rank": 1, "id": "B1-PER-NODE-BARRIER+STRAGGLER", "where": "ggml_barrier L733 + graph loop", "mechanism": "48/96-thread cross-CCD/cross-socket-node barrier on one atomic line; in-code measurement ~2.4-3.1us/node barrier+straggler (SYNC-2 comment L3127). With static per-thread partition the slowest thread (cold DRAM page/remote NUMA/prefetch ramp) sets node time.", "est_share_of_overhead": "high", "confidence": "high (measured in-tree for small ops; extrapolated to GEMV)"},
+    {"rank": 2, "id": "B2-SHORT-STREAM-PER-THREAD", "where": "ggml_mul_mat_chunk_plan L1350 (nth re-chunk) + 1-row ZMM at nth>32", "mechanism": "dr0=ceil(4096/48)=86 rows -> ~374KB/thread (~187KB at 96T). Each thread runs a single sequential stream with 1 row in flight; L2 stream prefetcher ramp + DRAM latency (~100-140ns) are not amortised over so few lines, so per-core BW stays well below its share of peak. Large GEMVs give MBs per thread and reach steady-state.", "est_share_of_overhead": "high", "confidence": "medium (needs per-thread timing to split from B1)"},
+    {"rank": 3, "id": "B3-OVERSUBSCRIBED-THREADS", "where": "n_tasks=n_threads for MUL_MAT (L3920)", "mechanism": "17.8MB is saturable by far fewer cores (Zen5 ~25-40GB/s/core => ~12-24 threads on the local nodes); 96T doubles wakeup/barrier cost and halves stream length with no BW gain. Remote-node threads at 96T read non-local weights unless weights are interleaved/replicated.", "confidence": "medium"},
+    {"rank": 4, "id": "B4-REDUNDANT-SRC1-QUANT", "where": "mm_batch1 branch L1891", "mechanism": "every thread quantizes the full K row (4096 f32 -> Q8_0) = 16KB read + 4.3KB write x nth; ~0.5-1us serial per thread on the critical path before any weight byte is touched.", "confidence": "high (code), low magnitude"},
+    {"rank": 5, "id": "B5-ROW-ALIGNMENT", "where": "dr0=86 at 48T, 43 at 96T", "mechanism": "chunk rows not multiples of 4/16 -> num_rows_per_vec_dot forced 1 for odd ranges, tails in multi-row kernels, and chunk boundaries split 64B lines of dst (false sharing on dst, minor).", "confidence": "high (code), low magnitude"},
+    {"rank": 6, "id": "B6-IQK-THRESHOLD", "where": "iqk_dispatch.cpp:605 iqk_q8_0_route(ne11)", "mechanism": "decode (ne11=1) Q8_0 is not routed to iqk, so no iqk-specific overhead; NOT a cause. OpenMP barrier also not the cause unless built with GGML_USE_OPENMP (custom spin barrier otherwise).", "confidence": "high"}
+  ],
+  "proposed_optimizations": [
+    {"id": "OPT-1-ADAPTIVE-NTH", "change": "in ggml_compute_forward_mul_mat for ne11==1: nth_eff = clamp(ceil(weight_bytes / GGML_GEMV_BYTES_PER_THREAD(~1MB)), 8, nth), restricted to threads on the weight's home node(s); threads ith>=nth_eff return immediately (they still hit the node barrier, but wake/stream costs drop). Must stay one-chunk-per-thread so D1 invariant nth_eff>=nchunk holds.", "expected": "largest single win on small GEMV; A/B GGML_GEMV_BYTES_PER_THREAD in {256K,512K,1M,2M}", "bit_exact": "yes (row-partitioned, per-row accumulation unchanged)"},
+    {"id": "OPT-2-MULTIROW-ZMM-FOR-SHORT-STREAMS", "change": "ggml_cpu_q8_0_zmm_rows: choose 2/4-row kernel by rows-per-thread (dr0<=256 -> 4-row) instead of nth>32 -> 1-row; add explicit _mm_prefetch of row r+4..8 at +512..1024B distance in the 1-row kernel.", "expected": "more outstanding misses per core on short streams", "bit_exact": "verify per-row accumulation order equals 1-row kernel (GGML_CPU_Q8_0_4ROW_ZMM=2 already exists for A/B without rebuild)"},
+    {"id": "OPT-3-FUSE-SMALL-GEMVS", "change": "batch sibling small GEMVs that share src1 (Q/K/V, gate/up, shared-expert) into one node/one barrier: plan rows across concatenated outputs.", "expected": "removes 1-2 barriers per fused group (~3us each) and lengthens streams", "bit_exact": "yes if per-row kernel unchanged"},
+    {"id": "OPT-4-ALIGNED-CHUNKS", "change": "round dr0 up to multiple of 16 rows (64B dst line) in ggml_mul_mat_chunk_plan when nr1==1", "expected": "small; removes tails/false sharing", "bit_exact": "yes"},
+    {"id": "OPT-5-SRC1-QUANT-ONCE-PER-CCX", "change": "quantize src1 once per CCD (leader thread) with a per-CCD flag/spin instead of xnth, or keep replication but use AVX-512 from_float", "expected": "<1us/node", "bit_exact": "yes"},
+    {"id": "OPT-6-NODE-BARRIER-TREE", "change": "hierarchical (per-CCD then global) barrier with per-thread padded arrival flags instead of single fetch_add line", "expected": "barrier ~3us -> ~1us at 48/96T; benefits every node", "bit_exact": "yes"}
+  ],
+  "recommended_wave_order": ["OPT-1 (env-gated, A/B first)", "OPT-2 (env A/B via GGML_CPU_Q8_0_4ROW_ZMM=2/3 before any code)", "OPT-6", "OPT-3", "OPT-4", "OPT-5"],
+  "zero_code_experiments_first": [
+    "GGML_CPU_Q8_0_4ROW_ZMM=2 and =3 at 48T on a small-GEMV microbench",
+    "GGML_CPU_PROF mm_prof per-node total vs bytes to fit t = a + bytes/BW and get the fixed term a directly",
+    "Compare 24T vs 48T vs 96T node time for M=K=4096 to quantify B3"
+  ],
+  "caveats": "Magnitudes for B1/B2 split are estimates from in-tree comments and arithmetic; must be confirmed with GGML_CPU_PROF per-thread timings before claiming a mechanism."
+}
