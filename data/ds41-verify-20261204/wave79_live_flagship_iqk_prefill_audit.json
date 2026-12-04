@@ -1,0 +1,461 @@
+{
+  "wave": 79,
+  "created_utc": "2026-12-04T08:12:32.159848+00:00",
+  "requested_head": "2f4b5b167",
+  "initial_head": "99b5b9b82",
+  "final_observed_head": "c98e85e007e69a20ba89f4ed405736f0812099e9",
+  "certainty": {
+    "six_certified_live_high_roi_candidates": false,
+    "reason": "Six conditional source-backed proposals, not six proven deployment wins. Actual flagship GGUF type census, runtime gates and route traces unavailable. Q5_K incidence and R16U metadata ROI especially uncertain. HEAD/worktree changed concurrently and ggml-cpu.c was observed unmerged; an immutable requested-HEAD build cannot be certified.",
+    "line_basis": "Hashed source snapshots in /tmp/w79_source_snapshot; existing binary tests do not certify concurrently changing final HEAD.",
+    "performance": "Unmeasured48T. All commands pinned nice19/CPU36; only /tmp artifacts written."
+  },
+  "sources": {
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp": {
+      "sha256": "466e376b0faade2116b01ad8a30487d53a94ac07c9fb278b93cba4b17eb1184d",
+      "snapshot": "/tmp/w79_source_snapshot/ggml__src__ggml-cpu__iqk__iqk_mul_mat.cpp"
+    },
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp": {
+      "sha256": "fe3c67a119c2817df9c6acf443c3b9384610d9e0ab05354c0c75ba63e9620586",
+      "snapshot": "/tmp/w79_source_snapshot/ggml__src__ggml-cpu__iqk__iqk_gemm_kquants.cpp"
+    },
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp": {
+      "sha256": "ba862846f4746eb70518c4042dedf013806c10e317a6fa73c5dd740a949ed895",
+      "snapshot": "/tmp/w79_source_snapshot/ggml__src__ggml-cpu__iqk__iqk_gemm_legacy_quants.cpp"
+    },
+    "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp": {
+      "sha256": "7d9b72702e7bec355e16dd7e852c0832a820930582d0f7a56e98ad8dae6a687a",
+      "snapshot": "/tmp/w79_source_snapshot/ggml__src__ggml-cpu__iqk__iqk_dispatch.cpp"
+    },
+    "ggml/src/ggml-cpu/iqk/iqk_config.h": {
+      "sha256": "b0ca1455aca1e2dfe293c611f9e0ed3566a1706effbc80d617aac724c9234140",
+      "snapshot": "/tmp/w79_source_snapshot/ggml__src__ggml-cpu__iqk__iqk_config.h"
+    },
+    "ggml/src/ggml-cpu/ggml-cpu.c": {
+      "sha256": "32a7d8120fb16fa994b8dca44ba8384723c98b4ccb0e39a7d32139a43e091acf",
+      "snapshot": "/tmp/w79_source_snapshot/ggml__src__ggml-cpu__ggml-cpu.c"
+    },
+    "ggml/src/ggml-cpu/CMakeLists.txt": {
+      "sha256": "671ca2e4c2014613e5925295dc4b665333861e58175c84198884a5f49ce08e9d",
+      "snapshot": "/tmp/w79_source_snapshot/ggml__src__ggml-cpu__CMakeLists.txt"
+    }
+  },
+  "prior_audits": [
+    {
+      "path": "/tmp/wave27_fa_audit.json",
+      "sha256": "4ab61121aee16a0e5d053c5f710c75441bb5a0b1ae21d5d0262fbcf04e251073"
+    },
+    {
+      "path": "/tmp/wave27_gdn_ops_audit.json",
+      "sha256": "5edb9ae6ccecf62b5d73d81469341fce7bfba47d74d14a818881f1a46a0475b1"
+    },
+    {
+      "path": "/tmp/wave27_host_audit.json",
+      "sha256": "93957a4efc4508685b4a236e0ecf0b244eba8db32318bc1229a3da0a7c8718fb"
+    },
+    {
+      "path": "/tmp/wave27_q80_audit.json",
+      "sha256": "ef069a5d35fa7afa5e4d8d377d8de30fa53a478c0f8ef011ab189ce2a17a4238"
+    },
+    {
+      "path": "/tmp/wave27_r16u_sampler_audit.json",
+      "sha256": "7ea1bea2cb2ca88e493778ca99f5d71c67c68a6ed33a4db37dd7e1b2755b281f"
+    },
+    {
+      "path": "/tmp/wave27b_sol_audit.json",
+      "sha256": "2787ba506064f6a82f2ad73edac6e0649278cb0665384a3c973e4b0dc9091fab"
+    },
+    {
+      "path": "/tmp/wave29_iqk_quantize_audit.json",
+      "sha256": "52ae2859212f29059ece496df22ecb50946d5c7c3a8e430579146782f459f630"
+    },
+    {
+      "path": "/tmp/wave30_graph_fusion_audit.json",
+      "sha256": "6223a87160a6b55a5b7b3ad550b389c8e200dc4b6b332864ac21419ae3f6ff46"
+    },
+    {
+      "path": "/tmp/wave31_dispatch_solo_audit.json",
+      "sha256": "f4a88c34c8c2fafec1749fe0f5272392cecb52ccc26d5f8137b3d3ffc2076e76"
+    },
+    {
+      "path": "/tmp/wave31_quants_ops_audit.json",
+      "sha256": "63c31c378dd1e8dea6f1628a99ecd33e587133728df481870ab14d116272796a"
+    },
+    {
+      "path": "/tmp/wave31c_mmid_prep_audit.json",
+      "sha256": "6a94ce5b31c8617567a48d541ec5fde66a9a43bd4cf19400a15a75613648cb03"
+    },
+    {
+      "path": "/tmp/wave32_kqmask_glu_sparse_audit.json",
+      "sha256": "335342edce78f0344aaf62f94882533a177a914d94192be8ca1ad1d6972a7ccf"
+    },
+    {
+      "path": "/tmp/wave33_kvwrite_rope_audit.json",
+      "sha256": "878faeeccc13730374ee1b8574cc200576a52d4178adc2a2c36f970e634ded65"
+    },
+    {
+      "path": "/tmp/wave34_cpy_cast_audit.json",
+      "sha256": "91e13a7fe91dbeb21cee4b64078ec1d886405edd4815dae4ed67e885788b8ff0"
+    },
+    {
+      "path": "/tmp/wave35_unary_binary_audit.json",
+      "sha256": "33f1f92b7b5bc1f5db60a89f9d08e21ca11bb18a76d57a45245c9f30a37a22c9"
+    },
+    {
+      "path": "/tmp/wave36_fa_softcap_audit.json",
+      "sha256": "3b281ee2fdeca3ffe34dcc22fd87d9e4ef1e2822a7341c3ce61dcb87f2c4dd35"
+    },
+    {
+      "path": "/tmp/wave37_vision_ops_audit.json",
+      "sha256": "c99756155b7e9e239de8de9ac4b64e63890ae2c9b477cf7d7c76c92c7cbb4822"
+    },
+    {
+      "path": "/tmp/wave38_next_frontier_audit.json",
+      "sha256": "f153b5d7e72c8a80f1a1625dc4be31206c4992b2681bfc7de24d6d10f79880d2"
+    },
+    {
+      "path": "/tmp/wave39_flagship_frontier_audit.json",
+      "sha256": "4a85278b472dc6beb8013a7fe715a296e41710bc2b4e49c56d5d3630b4405051"
+    },
+    {
+      "path": "/tmp/wave40_runtime_overhead_audit.json",
+      "sha256": "70a40186ad5320e48ee1c8a78a448c0ce55e31f2e398b86b8a78ab95440632d9"
+    },
+    {
+      "path": "/tmp/wave41_frontier_audit.json",
+      "sha256": "ea0031b5bf76c6e95122dfedfdeee801ef344f33771b282aa4b7947e179781fe"
+    },
+    {
+      "path": "/tmp/wave42_fusion_forwarding_audit.json",
+      "sha256": "30b9762ade0cc488d9ae3547f14ee991d4cbd78d86e4ca857dd9e7ab3e7b7e9c"
+    },
+    {
+      "path": "/tmp/wave43_spec_host_audit.json",
+      "sha256": "484bd2940b0a2f4dc4849002ca1323ca48fe66b2227140bc89adb0eb34a37331"
+    },
+    {
+      "path": "/tmp/wave44_zen5_iqk_gemm_audit.json",
+      "sha256": "775c91acf69b9da246292bf093054099c62b819c0cc84be671ff7913ec72a525"
+    },
+    {
+      "path": "/tmp/wave45_longctx_multimodal_audit.json",
+      "sha256": "897e2f957d0be79629f4a882e2c3e537f67377a088a2157202f0227f9616dbe3"
+    },
+    {
+      "path": "/tmp/wave46_graph_sched_prefill_audit.json",
+      "sha256": "8aae2c717f87c74e1d545af01fb1bebe8360fc7c920f64d3b393622c680aa001"
+    },
+    {
+      "path": "/tmp/wave47_quant_repack_audit.json",
+      "sha256": "5fcb70b35851ba0bf25107e354439e03fc23084e68455e36f698b068c8675ce7"
+    },
+    {
+      "path": "/tmp/wave48_model_graph_fusion_audit.json",
+      "sha256": "38f85d96f42f180a1313a8f13f1342232b09bce8dac8a8d6596b57f1e98f1d42"
+    },
+    {
+      "path": "/tmp/wave49_spec_server_audit.json",
+      "sha256": "e4c9abe39d1105f4f2523bba1c4a3a7f01059d3ff70f8a895c1ced70d1eb3a07"
+    },
+    {
+      "path": "/tmp/wave50_prefill_bottlenecks_audit.json",
+      "sha256": "6f2903a4f8823e9226290e98aac22badc04ed4481a330c4e180e76372a6608b6"
+    },
+    {
+      "path": "/tmp/wave51_iqk_moe_upgate_audit.json",
+      "sha256": "9599801831061c4ebe486c57decfccc37585f2ff7885dee28f19eeae367cfcc6"
+    },
+    {
+      "path": "/tmp/wave52_final_frontier_audit.json",
+      "sha256": "79d2cc173d56d5f4669ceb5f736f51d2baa8c507427419dd3d4290462ea26fa5"
+    },
+    {
+      "path": "/tmp/wave53_kvwrite_norm_server_audit.json",
+      "sha256": "2300443606b622318f62869972fe8f10aaa592f37cd8a312ebb9c1d785b6f8da"
+    },
+    {
+      "path": "/tmp/wave54_iqk_fa_mla_audit.json",
+      "sha256": "038e8284f88a9c4bfc597f642882212dcd4a9d6a07d5e5085a65f6f36a3740af"
+    },
+    {
+      "path": "/tmp/wave55_iqk_prefill_gemm_fa_audit.json",
+      "sha256": "2dae99e901582dbef74f8d429944b66565463f5217dc60538f8c30d2935e8f94"
+    },
+    {
+      "path": "/tmp/wave56_runtime_sched_kv_audit.json",
+      "sha256": "8ce81d5e94ca8ea007a14f65063f6e69f6de80fd1dd8f2fe125aa1ff1607d42d"
+    },
+    {
+      "path": "/tmp/wave57_quant_moe_repack_audit.json",
+      "sha256": "7a474a724c5aa47f56bea5240124914d3984cf0fd8fb2ebe8e75b592d66306d3"
+    },
+    {
+      "path": "/tmp/wave58_vec_grammar_spec_audit.json",
+      "sha256": "e9b5bd993f7ae734deed0832854ff3e132568663bbfd834b9ced50ff0c916f67"
+    },
+    {
+      "path": "/tmp/wave59_router_lmhead_sgemm_audit.json",
+      "sha256": "1915145fd14b7b8db902ab5678ccf624ec1b0b181f9261819c37d1dc5028bd73"
+    },
+    {
+      "path": "/tmp/wave60_server_recurrent_spec_audit.json",
+      "sha256": "0d298d5e8f121c3bdb2afee1115feacab56e93aa2e2f99793db0b22f593a8791"
+    },
+    {
+      "path": "/tmp/wave61_q8kv_iswa_iqk_audit.json",
+      "sha256": "dd1ab8b6d528c2b7abfcf0f9500f7baf22a656f05ca9e578f2507f50c7e7fd09"
+    },
+    {
+      "path": "/tmp/wave62_models_iquants_audit.json",
+      "sha256": "66db09db6f79c90ad7e9361f840517ffe1ba7647b6cb3056ee4af69665503c04"
+    },
+    {
+      "path": "/tmp/wave63_repack_quants_fusion_audit.json",
+      "sha256": "f5370dedbe1e6b9d8e6a34a47741bd00213110d8daf8e452b6c4c36b4fefd073"
+    },
+    {
+      "path": "/tmp/wave64_spec_vocab_samplers_ops_audit.json",
+      "sha256": "c52a009324e194b791e180b2b97ffeceaea9b75c4dedf2e905369a8d23bdc035"
+    },
+    {
+      "path": "/tmp/wave65_sgemm_server_jinja_audit.json",
+      "sha256": "26513dc4d255ae1bced408ccc3adc1f119fa3ce15a5797563143bf7fd1306fd6"
+    },
+    {
+      "path": "/tmp/wave66_noniqk_fa_vec_sched_audit.json",
+      "sha256": "ede3cb34ba4ffa1b0de51f0bd698c3946f0a03e9d87b61240b2995ab60f3ee5a"
+    },
+    {
+      "path": "/tmp/wave67_iqk_quant_sched_audit.json",
+      "sha256": "8737079e8692ac92c7955563b03d659a8ca5fefe32eccbfb51a95c55fae6d851"
+    },
+    {
+      "path": "/tmp/wave68_mtmd_vision_audio_audit.json",
+      "sha256": "4ea31028f6566ce4a272483fced2706e5e760a4ba2f0e231036bd6d6f8b76a66"
+    },
+    {
+      "path": "/tmp/wave69_quants_jinja_chat_audit.json",
+      "sha256": "29fd325368f78c7e4bd4eabcba316fd95b6f8fb84661b15254853ce74a54e874"
+    },
+    {
+      "path": "/tmp/wave70_r4_ktquants_zmm_audit.json",
+      "sha256": "86e6f16dc48403932d81cf078e0720cd5aec4840a0b5d31bb341dd1ab0d624ce"
+    },
+    {
+      "path": "/tmp/wave71_iqk_1bit_2bit_models_audit.json",
+      "sha256": "956d8e4ebd843b50039deca65665bf99dcd8326624924ee13e9caf2d967873da"
+    },
+    {
+      "path": "/tmp/wave72_ops_hybrid_mem_spectree_audit.json",
+      "sha256": "5b811ef9cb30c00c7a78a0011a162a8010acad635b7232c63ca127a1cd6d5bff"
+    },
+    {
+      "path": "/tmp/wave73_x86_quants_repack_audit.json",
+      "sha256": "5dafd91fb67d63c2d0b61dd936a6dac912769cdee203453ae1d7a53026faa5cc"
+    },
+    {
+      "path": "/tmp/wave74_flagship_model_builders_audit.json",
+      "sha256": "2ee6b20f8e4e8fb033193510f08823a191613195c55870698e17d4fe26f9ed62"
+    },
+    {
+      "path": "/tmp/wave75_48t_mxfp4_nvfp4_scaling_audit.json",
+      "sha256": "aa05b416615691fa5ec4c22c989ddf755b8322d889c3e0fe4c91c00e8c1fa9c0"
+    },
+    {
+      "path": "/tmp/wave76_ops_fusions_simd_audit.json",
+      "sha256": "51a66292202dfbd10c6ef85c2679c44702a8956dabbe1c95692e25db3603c778"
+    },
+    {
+      "path": "/tmp/wave77_host_vocab_sampling_server_audit.json",
+      "sha256": "9d033f445df912c726231bf6a90267f97d1e869051713e763c04cabf557fe466"
+    },
+    {
+      "path": "/tmp/wave78_iqk_quant_load_numa_audit.json",
+      "sha256": "ad4aa34ab129ed3615b8961f540fe7106d91278eec5a8e468d7dad6934d7389c"
+    }
+  ],
+  "novelty_scope": "All58 available prior wave audit JSONs and git log32a68f07a..HEAD, saved /tmp/w79_git_log.txt. Includes W73..W78. Final pass rejected W78-06 overlap and replaced it with private-quantization call coalescing. Limited to supplied corpus; no global novelty guarantee.",
+  "build_evidence": {
+    "sources": "CMakeLists.txt:60-74 compiles IQK mul_mat/kquants/legacy_quants/dispatch and defines GGML_USE_IQK_MULMAT. FP4 lives in legacy_quants; no iqk_gemm_mxfp4.cpp.",
+    "flags": "Existing build-w13-exp Release,-march=native, OpenMP, Q8_0 prefill threshold32; flash-attention sources disabled. AVX512 cache booleans OFF do not negate -march=native.",
+    "isa": "EPYC9655 family26/model2 with AVX512F/DQ/BW/VL/VNNI; these enable HAVE_FANCY_SIMD.",
+    "binary": "nm confirms Q5 transient converter, Q6 R16U converter, R16U consumers, Q4 fused ny2..8, NVFP4 tile and fused-slab symbols. No rebuild performed."
+  },
+  "tests": {
+    "case_file": "/tmp/w79_probe_cases.txt",
+    "dimensions": "m128,K1024,Ny2/8/16/32/64/512; seven types Q8_0,Q4_K,Q5_K,Q6_K,IQ4_NL,MXFP4,NVFP4",
+    "runs": [
+      {
+        "log": "/tmp/w79_probe.log",
+        "result": "42/42 passed",
+        "notes": "First run MXFP4 IQK gate off."
+      },
+      {
+        "log": "/tmp/w79_probe_r16u.log",
+        "result": "42/42 passed",
+        "notes": "Second run MXFP4 IQK and KQ R16U enabled; Q6/IQ4NL R16U and NVFP4 tile enabled. One backend thread, rowexact disabled."
+      }
+    ],
+    "limits": "Existing synthetic kernels only, not proposed implementations or actual models; no fused map runtime test or48T benchmark."
+  },
+  "route_matrix": {
+    "Q8_0": "IQK logical-row gating plus rowexact guard; prefill>=32 compiled route, ZMM default enabled, R16U threshold9.",
+    "Q4_K_Q5_K": "Q8_2_X4 activation; default direct below32, Q8_1_R8 above; KQ R16U opt-in at>=256.",
+    "Q6_K": "Direct below64; Q8_0_R8 above, or opt-in R16U.",
+    "IQ4_NL": "Requires GGML_IQK_IQ4_NL=1; FP16 activations; default R8 above32, opt-in R16U. Separate direct ZMM is intentionally default-off.",
+    "MXFP4": "Requires GGML_IQK_MXFP4=1; FP16 activations, ZMM default enabled and R16U at>=32.",
+    "NVFP4": "Default-enabled type route under fancy SIMD; FP16 activations, direct ZMM; existing panel and prefill tile are opt-in.",
+    "all": "GGML_IQK enabled, compatible contiguous F32 source/shapes, no use_ref/backend-extra interception. Model names alone do not prove these conditions."
+  },
+  "exclusions": [
+    "W55 R16U ny7/8 and R8 func16",
+    "W75 NVFP4 panel compression, activation-scale hoisting, MXFP4 exponent construction and private-slice padding",
+    "W44/OPT-190 FP4 VNNI bias seed",
+    "W51 IQ4NL verify fusion, dense/prefill fusion, Q5/Q6 missing fusion",
+    "OPT-219 QKV shared quant; W67 descriptor caching/shared ownership",
+    "W58/W70/OPT-261 persistent R4 width improvements",
+    "W78-06 fused Q4_K/Q5_K R16U conversion without full-row intermediates; discovered in final novelty pass and removed from W79 shortlist."
+  ],
+  "fused_barrier_review": {
+    "files": [
+      "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+      "ggml/src/ggml-cpu/ggml-cpu.c"
+    ],
+    "finding": "Major barrier proposals already covered by private dense2..8 quantization, OPT-6 fused MoE local verify, OPT-219 sibling shared quant, OPT-71 dependency elision and graph plans. Shared qact/map publication and alias ordering are necessary; no new broadly redundant barrier proven. W79-06 reduces preparation while preserving existing barrier-free behavior.",
+    "source_sites": "Earlier observed ggml-cpu.c:9504 MoE fused call,:9740 dense fused call,:11113 fusion dispatch,:11144 post-node synchronization. Concurrent merge edits require snapshot-based review."
+  },
+  "candidates": [
+    {
+      "id": "W79-01",
+      "title": "Coalesce private fused-verify quantization into whole-row runs",
+      "root_cause": "The fused MoE use_local path sets quant_u0=0 and quant_u1=units, so each worker owns all its private activation rows, but then forcibly restricts ge to gs+1. It calls iqk_quantize_activation once per128-element Q8_2_X4[_H] group or256-element Q8_K block. This repeats division/address setup and quantizer calls despite consecutive private ownership; dense private verify already quantizes complete rows.",
+      "models": [
+        "DS41F MXFP4/Q4_K fused MoE verify",
+        "Qwen3.8-Flash-Next Q4_K fused MoE verify",
+        "Nemotron-Bolt Q8_0/Q4_K fused MoE verify",
+        "Inkling-2 NVFP4 only for actual eligible routed graphs"
+      ],
+      "proposed_env_gate": "GGML_IQK_W79_LOCAL_QUANT_RUNS=1 (default off; requires GGML_IQK_VERIFY_NOBARRIER=1)",
+      "proposal": "For use_local, retain the already-computed ge=min(quant_u1-r*ngrain_row,ngrain_row), instead of forcing ge=gs+1. Quantize each contiguous private row in one call using unchanged block-independent quantizer, then advance u to row end. Preserve shared partitioning and current bounds, formats and barriers.",
+      "est_gain": "Unmeasured hypothesis: reduce calls per private row from ceil(K/128) or ceil(K/256) to1;1.05-1.3x private quantization phase and possibly0-2% verify latency. No guaranteed whole-model gain.",
+      "risk": "Low-medium: prove byte-identical group packing for whole-row calls, including K not divisible by128, Q8_K alignment, FP16/BF16 scales and mapped activation batches. Keep existing fallback if alignment/group contract is not met.",
+      "live_path": [
+        "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:2018",
+        "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:2025"
+      ],
+      "novelty": "OPT-6 already removes the barrier. This reduces calls only inside existing private fused verify quantization. W67-02 changes shared quantization ownership/cache-line quanta, not privately owned whole rows. W75-06 pads private worker slices, not these local stack quantizer runs. Separate from W79-06 map construction.",
+      "required_validation": "Byte-compare full private qact for block-boundary/tail K and all activation types; count calls and profile private quant phase. Preserve use_local32KiB,n_tok<=5 and alias guards.",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:2025",
+      "status": "Source-backed conditional candidate; proposed implementation and deployment ROI unverified"
+    },
+    {
+      "id": "W79-02",
+      "title": "Replace Q5_K transient R8 scalar scatter with ZMM transpose",
+      "root_cause": "Q5_K->Q8_1_R8 uses YMM high-bit reconstruction, writes block[8], then scalar-scatters uint32 chunks. Unlike adjacent Q4_K conversion, it has no HAVE_FANCY_SIMD multirow transpose branch.",
+      "models": [
+        "Actual Q5_K tensors in any flagship; Q4_K model labels alone do not prove Q5_K incidence"
+      ],
+      "proposed_env_gate": "GGML_IQK_W79_Q5K_R8_CONVERT_ZMM=1 (default off)",
+      "proposal": "Reuse adjacent Q4_K multirow unpack/transpose structure, add Q5 high bits before transposition, and write existing Q8_1_R8 storage with vector stores. Preserve scale/min layout.",
+      "est_gain": "Hypothesis:1.3-2x converter;1.02-1.12x affected Q5_K GEMM.",
+      "risk": "Medium: high-bit order, row stride and scale/min output fields. Q5_K deployment incidence unverified; conditional reserve candidate.",
+      "live_path": [
+        "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:501",
+        "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:3413"
+      ],
+      "novelty": "Not OPT-187 native packed GEMM or OPT-261 persistent R4 dots. W73-03 targets scalar scale metadata in native dot kernels, not this transient IQK byte transpose.",
+      "required_validation": "Byte-compare all R8 fields, Nx8/16/32 and padded strides; confirm actual Q5 tensor census. Default dequant route selects it at local Ny>=32.",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:3413",
+      "status": "Source-backed conditional candidate; proposed implementation and deployment ROI unverified"
+    },
+    {
+      "id": "W79-03",
+      "title": "Batch independent Q6_K R16U conversion scale calculations",
+      "root_cause": "OPT-95 direct ZMM Q6 converter still uses a serial cross-lane max tree, scalar extract, imax/127 and 1/max for every32-code group of every row.",
+      "models": [
+        "DS41F Q6_K",
+        "Other flagships only where actual Q6_K tensors select opt-in R16U at Ny>=64"
+      ],
+      "proposed_env_gate": "GGML_IQK_W79_Q6_R16U_BATCH_SCALE=1 (default off)",
+      "proposal": "Collect maxima of independent row/group pairs into vector lanes and use exact vector division for max=imax/127 and reciprocal=1/max. Keep zero threshold, narrowing and transpose order, using bounded staging.",
+      "est_gain": "Hypothesis:1.1-1.4x converter;1.01-1.06x affected GEMM.",
+      "risk": "Medium-high: extra staging can erase gain; preserve int16 extremes, zero handling, rounding and finite FP16 clamp. No approximate reciprocal.",
+      "live_path": [
+        "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:502",
+        "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:757"
+      ],
+      "novelty": "OPT-95 supplies converter; W57/OPT-254 batch activation quantizer scales and W73-05 fits reference Q6 weights. This targets transient weight conversion.",
+      "required_validation": "Byte-compare codes/scales including ties and zero groups; profile converter and whole Ny64..512 GEMMs. Requires GGML_IQK_Q6_K_R16U_ZMM=1.",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5723",
+      "status": "Source-backed conditional candidate; proposed implementation and deployment ROI unverified"
+    },
+    {
+      "id": "W79-04",
+      "title": "Pair Q4_K fused gate/up YMM states in ZMM halves",
+      "root_cause": "Despite its zmm name, fused Q4_K ny2..8 uses __m256 accumulators and YMM dpbusd throughout eval_row. Gate and up are evaluated separately, reloading identical activation fragments.",
+      "models": [
+        "DS41F Q4_K MoE up/gate",
+        "Flash-Next Q4_K MoE up/gate",
+        "Nemotron-Bolt Q4_K MoE up/gate"
+      ],
+      "proposed_env_gate": "GGML_IQK_W79_Q4K_FUSED_PAIR_ZMM=1 (default off)",
+      "proposal": "Pack independent gate/up eight-lane states into low/high ZMM halves; load activations once, duplicate across halves, and decode weights into matching halves. Preserve each half scale/min/FMA sequence and original eight-lane reduction before existing clamp/SwiGLU store.",
+      "est_gain": "Hypothesis:1.1-1.4x compute-bound fused kernel; deployment gain unknown.",
+      "risk": "Medium-high: two weight streams and ny8 register pressure can regress48T. Preserve existing reduction instead of substituting ordinary dense ZMM arithmetic. Shape-gate against one-stream baseline.",
+      "live_path": [
+        "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:1636",
+        "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:4037"
+      ],
+      "novelty": "W44-2 changes serial integer chains in the ordinary non-fused dense kernel. W51 IQ4NL and Q5/Q6 missing fusion are different. Existing Q4 graph fusion remains.",
+      "required_validation": "Bitwise compare ny2..8 and mapped/clamped outputs; inspect spills and benchmark48T cache-hot and streaming shapes.",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:4178",
+      "status": "Source-backed conditional candidate; proposed implementation and deployment ROI unverified"
+    },
+    {
+      "id": "W79-05",
+      "title": "Reuse R16U activation scales and compensation across output groups",
+      "root_cause": "The R16U consumer converts activation FP16/BF16 scales and computes -128*int16(block_sum) inside every32-output-row K loop and again in the16-row tail. These values do not depend on output row.",
+      "models": [
+        "Qwen3.8-27B Q8_0",
+        "Nemotron-Bolt Q8_0",
+        "DS41F MXFP4 and opt-in Q6_K R16U",
+        "Flash-Next IQ4_NL with R16U enabled"
+      ],
+      "proposed_env_gate": "GGML_IQK_W79_R16U_ACT_META=1 (default off)",
+      "proposal": "Prepare compact worker-local float scales/int32 compensation once per invocation before ix and reuse across output groups/tail. Bound scratch; avoid persistent pointer caching or new barriers.",
+      "est_gain": "Hypothesis:1.02-1.10x consumer with multiple output groups; near zero for nrc_x16/32. Lower-confidence reserve.",
+      "risk": "Medium: metadata traffic may exceed saved conversion; default32-row repack panels offer little reuse. Preserve FP16/BF16 distinction, mapped rows and partial K blocks.",
+      "live_path": [
+        "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:2313",
+        "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:2370"
+      ],
+      "novelty": "W27B-01 K-blocks weights, W55-3 widens tiles, W44-3 caches direct Q6 metadata, W75-03 hoists NVFP4 scale conversion. This preserves current R16U tiles and reuses their compact activation metadata.",
+      "required_validation": "Count actual output groups per call before prioritizing; compare all R16U-producing types and both scale encodings. Reject if measured default-panel reuse is insufficient.",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:2268",
+      "status": "Source-backed conditional candidate; proposed implementation and deployment ROI unverified"
+    },
+    {
+      "id": "W79-06",
+      "title": "Build private fused-MoE verify maps in linear work",
+      "root_cause": "Fused verify use_local scans every token/slot ID inside every expert loop, on every worker: O(E*T*top-k). At E512,T5,top-k10 this is25600 ID comparisons per worker versus50 route visits per pass.",
+      "models": [
+        "DS41F MXFP4/Q4_K fused MoE verify",
+        "Flash-Next Q4_K fused MoE verify",
+        "Nemotron-Bolt Q8_0/Q4_K fused MoE verify",
+        "Inkling-2 NVFP4 only if its actual graph has eligible routed experts"
+      ],
+      "proposed_env_gate": "GGML_IQK_W79_LOCAL_MAP_LINEAR=1 (default off)",
+      "proposal": "Count valid IDs in one stable token/slot pass, prefix-sum local_counts into local_offsets, and fill local_rows in a second stable pass using separate cursors. Keep private quantization, exact expert/token/slot order and zero internal barriers.",
+      "est_gain": "Map-only work becomes E+2*T*top-k visits; possible0-2% verify latency improvement. Aggregate comparison ratio is not latency speedup.",
+      "risk": "Low-medium: preserve invalid-ID behavior, inactive rows, alias guards and uniform preflight. Existing use_local requires n_tok<=5 and32KiB activation bound. Graph synchronization remains.",
+      "live_path": [
+        "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1986",
+        "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:2045"
+      ],
+      "novelty": "OPT-6 adds private quant/map. OPT-252/W57 compact shared active-expert traversal; W31c documents decode sorting/shared maps; W67 caches descriptors. This changes only private fused multi-token map construction.",
+      "required_validation": "Compare exact map arrays/order for repeated/invalid IDs, fused outputs and alias fallback. Requires GGML_IQK_VERIFY_NOBARRIER=1; measure map and full verify separately.",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:2040",
+      "status": "Source-backed conditional candidate; proposed implementation and deployment ROI unverified"
+    }
+  ]
+}
