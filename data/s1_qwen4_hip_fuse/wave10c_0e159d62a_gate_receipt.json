@@ -1,0 +1,47 @@
+{
+  "schema": "s1.q4.wave_gate.v1",
+  "wave": "Wave 10C",
+  "commit": "0e159d62a",
+  "branch": "experimental/s1-qwen4-hip-fuse-20261204",
+  "parent_commit": "6ede0b1fc",
+  "file": "ggml/src/ggml-cuda/fattn-vec.cuh",
+  "summary": "Drop asm volatile on v_dot2_f32_f16 + 4x4 K/V batching in FA256 D=256 (vmcnt(0) 76->9, 0 spills, default-ON env GGML_HIP_FA256_WAVE10C=1)",
+  "gates": {
+    "p8_canaries": "PASS (8/8)",
+    "flash_attn_ext_backend_ops": "PASS (4326/4326 on ROCm0)",
+    "kld_q36_10k": {"mean": -0.0, "max": 0.000065, "same_top_p_pct": 100.0},
+    "kld_q4_5k": {"mean": -0.0, "max": 0.000058, "same_top_p_pct": 100.0}
+  },
+  "abba_single_binary": {
+    "qwen4_35b_a3b_q8_0": {
+      "active_gb_per_tok": 3.776,
+      "tg128_d0_off_avg": 123.25,
+      "tg128_d0_on_avg": 132.43,
+      "tg128_d0_on_peak": 133.82,
+      "whole_model_eff_bw_gbs_peak": 505.3,
+      "tg128_d1024_off_avg": 122.43,
+      "tg128_d1024_on_avg": 131.61,
+      "tg128_d1024_on_peak": 136.87,
+      "tg64_d32768_off_avg": 75.64,
+      "tg64_d32768_on_avg": 76.44
+    },
+    "qwen36_35b_a3b_mtp_q8_0": {
+      "active_gb_per_tok": 3.265,
+      "tg128_d0_off_avg": 175.60,
+      "tg128_d0_on_avg": 181.67,
+      "tg128_d0_on_peak": 184.15,
+      "whole_model_eff_bw_gbs_peak": 601.3,
+      "tg128_d1024_off_avg": 166.88,
+      "tg128_d1024_on_avg": 181.76,
+      "tg128_d1024_on_peak": 184.76,
+      "tg64_d32768_off_avg": 126.13,
+      "tg64_d32768_on_avg": 139.23
+    }
+  },
+  "rocprofv3_d1024_fa256": {
+    "q4_fa256_us_per_call": 28.24,
+    "q4_fa256_before_us": 43.75,
+    "q36_fa256_us_per_call": 20.61,
+    "q36_fa256_before_us": 36.86
+  }
+}
