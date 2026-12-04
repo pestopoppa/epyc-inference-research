@@ -24,7 +24,7 @@ WAVE = {
     'opt46_48_cpy_scale': {'GGML_CPU_CPY_Q8_SPLIT', 'GGML_CPU_CPY_STRIDED_F16',
                            'GGML_CPU_SCALE_SPLIT'},
 }
-WAVE16 = {'GGML_IQK_NVFP4'}
+WAVE16 = {'GGML_CPU_ROPE_CONCAT_AVX512', 'GGML_CPU_DS41_MOE_ROUTE_AVX512'}
 ARMS = ('super32_base', *WAVE, 'super40_all')
 ENV_KEYS = SUPER_KEYS | WAVE16 | set().union(*WAVE.values())
 SUITE = {'prompts': (512,), 'generation': 64}
