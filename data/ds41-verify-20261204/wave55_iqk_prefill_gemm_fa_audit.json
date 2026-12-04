@@ -1,0 +1,71 @@
+{
+  "wave": 55,
+  "scope": "IQK prefill GEMM (ny=64..512) + FlashAttention prefill (nq=64..512), 48T TTFT",
+  "note": "Static audit only; speedups are estimates, not measured. iqk_fa_templates.h lives at ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h.",
+  "answers": {
+    "q1_tiles": "No wide M-tiles. IQK_MAX_NY=8 (iqk_common.h:154); func16 is never set for the prefill repack targets. At ny>=32/64, MXFP4/IQ4_NL/Q8_0/Q6_K/Q4_K are repacked to Q8_0_R8 / Q8_1_R8 (ny<=8 kernels) or, under the ZMM envs, to Q8_0_R16U, whose kernels stop at ny=6 (iqk_gemm_legacy_quants.cpp:5843-5852). NVFP4 is never repacked (iqk_mul_mat.cpp:505), and the panel kernel is off by default (GGML_IQK_NVFP4_PANEL). The repack weight tile is 32 rows (iqk_mul_mat.cpp:994). Activation quantization is spread across all threads row by row (ggml-cpu.c:2180, i11=ith; i11+=nth).",
+    "q2_causal_skip": "Partly. Each q-tile skips trailing KV blocks that are fully -inf (fa_kv_extent, iqk_fa_templates.h:1430) without touching K/V, but finding them takes a scalar scan of q_step*k_step mask cells per skipped block. The diagonal block is computed and then masked. Leading -inf blocks (SWA) are trimmed only once per batch (iqk_flash_attn.cpp:188-231), not per tile. The FlashAttnBF16 leftover-row path does no skipping at all (iqk_fa_templates.h:2140 loops nk1/k_step)."
+  },
+  "findings": [
+    {
+      "id": "W55-1",
+      "title": "Causal FA prefill: threads get unequal work because q rows are split into contiguous chunks",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_flash_attn.cpp:567-591",
+      "models": "All 5 flagships with full-attention layers; largest effect when gcd(n_head,48) < 48 (e.g. 40 heads gives ntg=6)",
+      "root_cause": "ntg = nth/gcd(neq2*neq3,nth). Each head's neq1 rows are cut into ntg contiguous chunks, and thread ith always gets chunk ith%ntg. Under a causal mask, chunk i costs about (2i+1) units, so the thread that owns the last chunk does (2ntg-1)/ntg of the average work (1.83x for ntg=6). Every head repeats the same pattern, so the imbalance adds up across heads instead of averaging out.",
+      "est_speedup_48T": "FA phase 1.3-1.8x at pp512 (more at long context); TTFT about +3-8%",
+      "implementation_sketch": "Env gate GGML_IQK_FA_ZIGZAG=1. Split neq1 into 2*ntg chunks rounded to multiples of q_step (64). Thread r handles chunk r and chunk 2*ntg-1-r with two iqk_flash_attn_impl calls, offsetting q, mask and qkv per chunk. Alternative: give q-tile t to thread t%ntg in a serpentine order.",
+      "risk": "Low. Rows are independent, so output is bit-identical. Keep chunks as q_step multiples so the q_step=64 path is still used."
+    },
+    {
+      "id": "W55-2",
+      "title": "Repack/dequant GEMM path re-streams all Ny activation rows for every 32-row weight panel",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:994 (k_x_step=32), loop at 1012-1019",
+      "models": "DS41F MXFP4/IQ4_NL/Q8_0, Qwen3.8-27B Q4_K/Q6_K, Flash-Next Q4_K/IQ4_NL, Nemotron-Bolt Q4_K/IQ4_NL",
+      "root_cause": "Each thread repacks 32 rows (about 170KB at ne00=5120) and then sweeps all Ny rows of Q8_2 activations (about 2.7MB at pp512, larger than L2). For an FFN with Nx=17408 at 48T, that is about 12 panels per thread x 2.7MB, roughly 1.5GB of L3 traffic per matmul against about 50MB of weights.",
+      "est_speedup_48T": "GEMM +5-15% at pp512; TTFT +4-10%",
+      "implementation_sketch": "Env GGML_IQK_PREFILL_XSTEP (default 32). Pick xstep from row_size_qx so the panel stays at or under about 0.5x L2 (64-128 rows), or add Ny blocking: for each 128-row block of Ny (about 700KB), call mul_mat_NxM on the same repacked panel. The thread_local buffer f resizes itself already.",
+      "risk": "Low-medium. Bit-exact. Tune to the L2 size; a larger panel delays the first useful FMA slightly."
+    },
+    {
+      "id": "W55-3",
+      "title": "Q8_0_R16U ZMM kernels stop at ny=6 (no ny=7/8, no func16)",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5843-5852; dispatch iqk_mul_mat.cpp:239-271",
+      "models": "DS41F MXFP4 (GGML_IQK_MXFP4_ZMM), IQ4_NL R16U, Q6_K R16U (Qwen3.8-27B), Q8_0 ZMM",
+      "root_cause": "kernels[6] and kernels[7] are nullptr, so mul_mat_NxM uses ny=6 and splits 512 into a 5/6 mix. Each 16-row weight zmm load is reused 6x instead of 8 or 16, and the loop overhead per tile is higher.",
+      "est_speedup_48T": "+5-10% on these GEMMs",
+      "implementation_sketch": "Instantiate mul_mat_q8_0_r16u_q8_2H<7>/<8> (8 fp32 zmm accumulators plus about 4 weight and 2-4 broadcast registers fit in 32 zmm). Optionally add func16 as two 8-wide halves sharing one weight load. Check for spills with objdump.",
+      "risk": "Medium: register pressure and spills. Bit-exact apart from accumulation order, which is unchanged per y."
+    },
+    {
+      "id": "W55-4",
+      "title": "Default prefill repack targets (Q8_0_R8 / Q8_1_R8) are limited to ny<=8 with no func16",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5854-5862; iqk_common.h:154; iqk_mul_mat.cpp:224",
+      "models": "Qwen3.8-27B/Flash-Next/Nemotron Q4_K (-> Q8_1_R8), IQ4_NL/MXFP4/Q8_0/Q6_K (-> Q8_0_R8)",
+      "root_cause": "Register-tile reuse is 8 y rows per weight load. With AVX512-VNNI on zmm, R8 x 16 y is still feasible and would halve weight reloads and dequant-scale multiplies per output.",
+      "est_speedup_48T": "+5-12% GEMM at pp>=64",
+      "implementation_sketch": "Add a mul_mat_q8_0_r8_q8_2_16 / q8_1_r8 16-column variant (process 2x8 y with zmm holding 2 R8 row-quads) and set func16 in the legacy set_functions for these targets behind env GGML_IQK_R8_FUNC16=1.",
+      "risk": "Medium: new kernel. Validate with test-backend-ops MUL_MAT ny=16..512."
+    },
+    {
+      "id": "W55-5",
+      "title": "NVFP4 prefill has no repack: E2M1+UE4M3 decoded again for every ny<=8 tile",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:505 (NVFP4 returns type); panel gate iqk_mul_mat.cpp:62, 217-221",
+      "models": "Inkling-2 NVFP4",
+      "root_cause": "is_dequant_better never repacks NVFP4, so at pp512 each weight block is decoded about 64 times (Ny/8). The panel kernel that reuses weights across ny>=16 is off by default.",
+      "est_speedup_48T": "+15-30% Inkling-2 GEMM at pp512 if the panel or repack is enabled",
+      "implementation_sketch": "(a) A/B GGML_IQK_NVFP4_PANEL=1 at pp64..512 and default it on for ny>=64 if it wins. (b) Add a convert-once NVFP4 -> int8 + fp32 per-16 scale R16 panel in iqk_convert_repack, with a matching ZMM kernel, using the 16-element sub-block scales.",
+      "risk": "Medium. (b) needs a new layout and kernel; per-16 scales do not match Q8_0's 32-block layout."
+    },
+    {
+      "id": "W55-6",
+      "title": "FA causal/SWA skip is trailing-only with a scalar scan; BF16 leftover rows skip nothing",
+      "file_line": "ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h:1430-1458, 2140; iqk_flash_attn.cpp:188-231",
+      "models": "All (causal); SWA layers (if any in Nemotron-Bolt/Inkling-2); BF16-KV configs",
+      "root_cause": "fa_kv_extent reads q_step*k_step fp16 values one at a time for each skipped block. There is no per-tile leading (first_k) skip, so SWA tiles walk fully masked leading blocks. The diagonal block is computed in full and then masked. FlashAttnBF16's n_left path iterates over nk1 rather than the extent.",
+      "est_speedup_48T": "FA +2-6% (SWA/long context); TTFT +0.5-2%",
+      "implementation_sketch": "Vectorize the extent scan (AVX512 cmpeq on 32 halves; check only row j=q_step-1 for the trailing end and row 0 for the leading end when a monotone-causal flag is detected). Add fa_kv_start<q_step,k_step> and begin kh/vh/mr at that block. In the BF16 n_left path, use fa_kv_extent_n.",
+      "risk": "Low with the full-tile check kept as fallback; leading skip must keep the M/S init semantics."
+    }
+  ]
+}
