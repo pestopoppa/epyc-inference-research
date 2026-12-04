@@ -1,0 +1,257 @@
+{
+  "wave": 72,
+  "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+  "method": "Read-only source audit. All shell commands run under nice -n 19 taskset -c 32. No repository edits, commits, pushes, stash or builds. Worktree HEAD changed externally during audit; final locations and mechanisms checked through immutable git show 2f4b5b167 reads. Existing tests inspected; no model execution or 48T measurements.",
+  "novelty": {
+    "prior_audit_files": [
+      "/tmp/wave27_fa_audit.json",
+      "/tmp/wave27_gdn_ops_audit.json",
+      "/tmp/wave27_host_audit.json",
+      "/tmp/wave27_q80_audit.json",
+      "/tmp/wave27_r16u_sampler_audit.json",
+      "/tmp/wave27b_sol_audit.json",
+      "/tmp/wave29_iqk_quantize_audit.json",
+      "/tmp/wave30_graph_fusion_audit.json",
+      "/tmp/wave31_dispatch_solo_audit.json",
+      "/tmp/wave31_quants_ops_audit.json",
+      "/tmp/wave31c_mmid_prep_audit.json",
+      "/tmp/wave32_kqmask_glu_sparse_audit.json",
+      "/tmp/wave33_kvwrite_rope_audit.json",
+      "/tmp/wave34_cpy_cast_audit.json",
+      "/tmp/wave35_unary_binary_audit.json",
+      "/tmp/wave36_fa_softcap_audit.json",
+      "/tmp/wave37_vision_ops_audit.json",
+      "/tmp/wave38_next_frontier_audit.json",
+      "/tmp/wave39_flagship_frontier_audit.json",
+      "/tmp/wave40_runtime_overhead_audit.json",
+      "/tmp/wave41_frontier_audit.json",
+      "/tmp/wave42_fusion_forwarding_audit.json",
+      "/tmp/wave43_spec_host_audit.json",
+      "/tmp/wave44_zen5_iqk_gemm_audit.json",
+      "/tmp/wave45_longctx_multimodal_audit.json",
+      "/tmp/wave46_graph_sched_prefill_audit.json",
+      "/tmp/wave47_quant_repack_audit.json",
+      "/tmp/wave48_model_graph_fusion_audit.json",
+      "/tmp/wave49_spec_server_audit.json",
+      "/tmp/wave50_prefill_bottlenecks_audit.json",
+      "/tmp/wave51_iqk_moe_upgate_audit.json",
+      "/tmp/wave52_final_frontier_audit.json",
+      "/tmp/wave53_kvwrite_norm_server_audit.json",
+      "/tmp/wave54_iqk_fa_mla_audit.json",
+      "/tmp/wave55_iqk_prefill_gemm_fa_audit.json",
+      "/tmp/wave56_runtime_sched_kv_audit.json",
+      "/tmp/wave57_quant_moe_repack_audit.json",
+      "/tmp/wave58_vec_grammar_spec_audit.json",
+      "/tmp/wave59_router_lmhead_sgemm_audit.json",
+      "/tmp/wave60_server_recurrent_spec_audit.json",
+      "/tmp/wave61_q8kv_iswa_iqk_audit.json",
+      "/tmp/wave62_models_iquants_audit.json",
+      "/tmp/wave63_repack_quants_fusion_audit.json",
+      "/tmp/wave64_spec_vocab_samplers_ops_audit.json",
+      "/tmp/wave65_sgemm_server_jinja_audit.json",
+      "/tmp/wave66_noniqk_fa_vec_sched_audit.json",
+      "/tmp/wave67_iqk_quant_sched_audit.json",
+      "/tmp/wave68_mtmd_vision_audio_audit.json",
+      "/tmp/wave69_quants_jinja_chat_audit.json",
+      "/tmp/wave70_r4_ktquants_zmm_audit.json",
+      "/tmp/wave71_iqk_1bit_2bit_models_audit.json"
+    ],
+    "prior_audit_count": 51,
+    "history": "Inspected git log --oneline 32a68f07a..HEAD at initial matching HEAD, plus targeted all-ref OPT subjects/branch scopes.",
+    "conclusion": "No equivalent specific candidate mechanism located in available evidence. Complete authoritative OPT-1..321 definitions unavailable; global uniqueness and high ROI cannot be certified. Prior audit exclusions and implementations are not relabeled as new candidates.",
+    "missing_literal_OPT_evidence_253_321": [
+      255,
+      256,
+      257,
+      266,
+      267,
+      268,
+      274,
+      275,
+      285,
+      287,
+      291,
+      293,
+      298,
+      302,
+      308,
+      314,
+      316,
+      317,
+      319,
+      320,
+      321
+    ]
+  },
+  "scope_findings": {
+    "ops": "No broad binary/unary SIMD candidate promoted: OPT-154/273 and W41 cover BF16/mixed/broadcast loops; OPT-103/105/139/142/161/166/168 and W35/W58 cover activation gaps. F16/BF16/F32 float reuse is already OPT-60/61. EXPM1 remains generic but no target-model caller was established.",
+    "repack": "Excluded packed quantizer width OPT-253/254, native Q5/Q6 kernel OPT-187, native Q4/IQ4 LUT GEMM OPT-294, Q4 GEMV OPT-295 and IQK R4 proposals. New candidates target native caller scheduling/scattered rows.",
+    "iswa": "ISWA already implements safe idle compaction. No duplicate ISWA candidate; W72-02 is its missing ordinary-hybrid port. Prior checkpoint, rollback, mask and prepare proposals excluded."
+  },
+  "estimate_policy": "All gains are prioritization hypotheses, not measurements. Model names are requested workload scope; actual memory type, GGUF types and dispatch must be checked. Estimates must not be added; regression or zero gain is possible. W72-06 is explicitly a conditional lower-ROI fallback.",
+  "candidates": [
+    {
+      "id": "W72-01",
+      "title": "Memoize greedy tree picks by output row within one resolution",
+      "file_line": "tools/server/server-context.cpp:5829",
+      "related_locations": [
+        "tools/server/server-context.cpp:5838",
+        "tools/server/server-context.cpp:5908",
+        "common/speculative-tree.cpp:356",
+        "common/speculative-tree.cpp:380"
+      ],
+      "root_cause": "The server calls common_dtree_greedy_accept_len separately for the main path and every alternative, then scans the main path again when an alternative wins. The helper performs a full host-vocabulary std::max_element per visited row. Flattened tree paths share output rows along prefixes, so these calls can rescan identical logits. Distinct rows in the older forked-sequence layout must not be conflated.",
+      "models": [
+        "DS41F and Qwen3.8 with greedy tree verification, especially flattened tree batches and host acceptance"
+      ],
+      "proposed_env_gate": "LLAMA_W72_DTREE_ROW_PICK_CACHE=1",
+      "proposal": "Use a resolution-local lazy cache keyed by actual output row and context, shared by main/alternative acceptance walks. Preserve current per-path early stop, winner tie order and narrower-arm accounting. Retain the already computed main acceptance length for the alternative-win statistics. Do not precompute unused rows or persist picks across compute/reorder calls.",
+      "est_gain": "Unmeasured: if R visits touch U unique rows, full-vocabulary scans fall from R to U; affected scan work may improve 1.3-3x for shared-prefix trees. End-to-end gain is unknown and can be zero when device acceptance already supplies all picks.",
+      "risk": "Low-medium: exact std::max_element NaN/tie behavior and NULL fallback must survive; distinguish uncomputed from valid token zero. Cache scope must end before logits change. Device/host counters need an explicit logical-visit versus actual-read policy.",
+      "novelty": "No specific row-keyed tree acceptance cache found in available audits or inspected OPT subjects. OPT-149/170 optimize sampler argmax, OPT-195 avoids unread-row copies, W58-06 borrows logits, and W64 tree exclusions discuss tiny builder work; none removes repeated scans of one shared output row.",
+      "required_validation": [
+        "Extend test-spec-dtree-paths with shared-row acceptance traces, equal maxima, NaNs and divergent paths.",
+        "Run test-spec-dtree-verify with a hybrid model, multiple path counts, varying D and compare emitted IDs and winners.",
+        "Measure actual R/U and host row scans on flattened and forked layouts at 48T."
+      ],
+      "env_gate": "LLAMA_W72_DTREE_ROW_PICK_CACHE=1 (proposed, default off)",
+      "status": "Source-backed proposal; unimplemented in audited revision; unbenchmarked and conditional"
+    },
+    {
+      "id": "W72-02",
+      "title": "Reuse the ISWA safe idle-slot packing predicate in ordinary hybrid memory",
+      "file_line": "src/llama-memory-hybrid.cpp:92",
+      "related_locations": [
+        "src/llama-memory-hybrid-iswa.cpp:96",
+        "src/llama-memory-recurrent.cpp:524",
+        "src/llama-batch.cpp:565"
+      ],
+      "root_cause": "Ordinary hybrid init_batch forces sequential split whenever n_rs_seq>0. split_equal accepts only consecutive sequence IDs in that mode, so active slots 0 and 2 can become separate ubatches after slot 1 drains. Hybrid-ISWA already relaxes the restriction when needs_sequential_rs_split proves equal active token counts and no inactive sequence holding live rollback snapshots. The ordinary hybrid wrapper does not use this proof.",
+      "models": [
+        "Qwen3.8-Flash-Next and Nemotron-Bolt when using llama_memory_hybrid with unified attention KV and sparse active slot IDs",
+        "Inkling-2-NVFP4 only if its selected memory implementation is ordinary hybrid; hybrid-ISWA already contains the mechanism"
+      ],
+      "proposed_env_gate": "LLAMA_W72_HYBRID_SAFE_COMPACT=1",
+      "proposal": "In ordinary hybrid init_batch compute need_seq_split using the existing recurrent needs_sequential_rs_split(balloc), following hybrid-ISWA. Preserve n_keep_tail=n_rs_seq+1, the embd_all branch and sequential fallback for unequal counts, coupled IDs, non-unified KV or inactive live snapshots. Reuse the existing predicate rather than introduce new cell placement infrastructure.",
+      "est_gain": "Unmeasured: qualifying sparse-slot rounds can collapse two or more ubatch graph executions into one, amortizing dispatch and improving expert/attention batch reuse. Whole-request gain depends on slot-drain frequency and larger-batch kernel efficiency; no general percentage is defensible.",
+      "risk": "Medium: snapshot rows are physical and packing can invalidate inactive rollback history. Validate drain/rejoin, pending rollback, rejected drafts and uneven prompt lengths. Existing ISWA behavior is precedent, not proof for every ordinary-hybrid graph.",
+      "novelty": "This is an unported existing safe-packing design, not new ISWA functionality. W60-1/OPT-276 stabilize owned heads and fast prepare; W60-2/OPT-282 clamp drafts. Neither changes ordinary-hybrid nonconsecutive active-ID splitting in the inspected target.",
+      "required_validation": [
+        "Compare ubatch count for active IDs {0,2}, equal token counts, cleared idle slot and n_rs_seq>0.",
+        "Require sequential fallback with idle live snapshots, unequal counts and non-unified KV.",
+        "Run real-model token parity across speculative slot drain/rejoin and measure graph calls, reuse and 48T throughput."
+      ],
+      "env_gate": "LLAMA_W72_HYBRID_SAFE_COMPACT=1 (proposed, default off)",
+      "status": "Source-backed proposal; unimplemented in audited revision; unbenchmarked and conditional"
+    },
+    {
+      "id": "W72-03",
+      "title": "Add scattered-activation multirow native K-quant MMID kernels",
+      "file_line": "ggml/src/ggml-cpu/repack.cpp:4624",
+      "related_locations": [
+        "ggml/src/ggml-cpu/repack.cpp:4608",
+        "ggml/src/ggml-cpu/repack.cpp:4667"
+      ],
+      "root_cause": "Native repacked MMID uses a pointer-array multirow GEMV only for block_iq4_nl. Other native repacked K formats fall through to a complete gemv per expert token row, repeating weight loads and K-block unpacking for cne1>=2. Dense gemm exists but cannot directly consume the arbitrary activation/output rows described by mmid_row_mapping.",
+      "models": [
+        "Qwen3.8-Flash-Next, Qwen3.8 and Nemotron-Bolt when native repacked Q4_K or opt-in Q5_K/Q6_K MMID handles repeated expert hits",
+        "DS41F only with qualifying native K-quant expert tensors; no direct NVFP4 benefit"
+      ],
+      "proposed_env_gate": "GGML_CPU_W72_REPACK_K_MRID=1",
+      "proposal": "Generalize the existing IQ4_NL pointer-array MR interface to native Q4_K, then Q5_K/Q6_K if their traits are selected. Process 2-4 arbitrary activation rows per weight panel and scatter to their existing output pointers. Share integer unpack and scale decode while retaining each output reduction order, slab ownership and scalar/single-row tails. Apply both small-token flat slabs and general MMID fallback.",
+      "est_gain": "Unmeasured: hypothesize 1.15-1.6x qualifying native repeated-hit expert tiles from amortized unpack/load work; zero for cne1=1, IQK interception or unselected traits. End-to-end gain requires actual expert occupancy and dispatch counters.",
+      "risk": "Medium-high: new kernel work, register pressure, Q4/Q5 affine minima corrections, Q6 signed scales and arbitrary pointer strides. Existing dense GEMM packed-four-row layout cannot be passed scattered rows without an adapter. Test negative expert IDs and row tails.",
+      "novelty": "Distinct from OPT-187 native Q5_K/Q6_K dense GEMV/GEMM, W58/OPT-261 IQK persistent-R4 kernels, W63/OPT-294 dense Q4_0/IQ4_NL GEMM, and the already implemented native IQ4_NL MR specialization. No equivalent native scattered K-quant MR mechanism found.",
+      "required_validation": [
+        "Use test-backend-ops MUL_MAT_ID and test_mul_mat_id_q38fn shapes with repeated expert IDs and cne1=1..8.",
+        "Compare exact outputs with existing native GEMV and inspect ISA guards/assembly for spills.",
+        "Measure 48T occupancy histograms, actual native dispatch and hot/cold weight cases before extending beyond Q4_K."
+      ],
+      "env_gate": "GGML_CPU_W72_REPACK_K_MRID=1 (proposed, default off)",
+      "status": "Source-backed proposal; unimplemented in audited revision; unbenchmarked and conditional"
+    },
+    {
+      "id": "W72-04",
+      "title": "Fuse draft feature gathering with finite-value sanitation",
+      "file_line": "common/speculative.cpp:1913",
+      "related_locations": [
+        "common/speculative.cpp:1918",
+        "common/speculative.cpp:2038",
+        "common/speculative.cpp:2043",
+        "common/speculative.cpp:2130",
+        "common/speculative.cpp:2139"
+      ],
+      "root_cause": "DFlash/DSpark feature preparation memcpy-gathers target-layer rows into features_buf, then scans the entire new buffer again for non-finite values. The same pattern occurs in batched DSpark41/DFlash2, Inkling batched injection and per-sequence processing. It creates a second read pass and scalar classification/counting dependency before draft encode/decode.",
+      "models": [
+        "DS41F with the DSpark41 feature path",
+        "Qwen3.8 with a compatible DFlash/DFlash2 drafter",
+        "Inkling-2-NVFP4 with the matching feature-injection drafter; not ordinary MTP without this process path"
+      ],
+      "proposed_env_gate": "LLAMA_W72_SPEC_FEATURE_GATHER_FINITE=1",
+      "proposal": "While gathering each layer row, use vector loads, exponent-bit classification and masked substitution to copy sanitized values directly to features_buf; accumulate exact n_bad counts with mask popcounts. Preserve NaN->+0, +Inf->65504 and -Inf->-65504, original finite bits and all existing corruption thresholds/logging. Reuse one helper for the three paths; retain scalar tails and fallback.",
+      "est_gain": "Unmeasured: removes one full features_buf read pass; hypothesize 1.2-2x combined gather/classify component for sufficiently large rows. No guaranteed decode gain; small verify batches or already optimized compiler output can erase benefit.",
+      "risk": "Low-medium: preserve NaN sign-independent substitution, finite signed zero and subnormal bits, row interleaving and hidden-state lifetime. Do not remove sanitation or change n_bad_limit/abort policy. Compare against optimized memcpy plus scalar baseline, not a naive copy.",
+      "novelty": "No feature gather/sanitation fusion found in the prior audits or inspected OPT subjects. OPT-202 reuses checkpoint/prompt buffers; W58 borrowed logits and W64 ngram optimizations concern different data. Existing dev_inject paths may bypass some host work and must be measured.",
+      "required_validation": [
+        "Differentially compare gathered bytes and bad-value counts for finite values, both infinities, quiet/signaling NaNs, signed zeros and tails.",
+        "Exercise scattered winner rows and multi-slot batching with identical corruption diagnostics.",
+        "Measure gather/sanitize share and bytes at realistic target_layer_ids_n and 48T inference; benchmark the host phase separately."
+      ],
+      "env_gate": "LLAMA_W72_SPEC_FEATURE_GATHER_FINITE=1 (proposed, default off)",
+      "status": "Source-backed proposal; unimplemented in audited revision; unbenchmarked and conditional"
+    },
+    {
+      "id": "W72-05",
+      "title": "Partition native dense activation packing across independent K blocks",
+      "file_line": "ggml/src/ggml-cpu/repack.cpp:4323",
+      "related_locations": [
+        "ggml/src/ggml-cpu/repack.cpp:4329",
+        "ggml/src/ggml-cpu/repack.cpp:4511"
+      ],
+      "root_cause": "Native dense forward_mul_mat assigns each packed group of four activation rows to one worker, and assigns each leftover row to one worker. For verify widths 1..8, only 1..3 workers can pack activations while the rest wait at the existing barrier, even with large K. MMID already flattens whole activation rows, but dense four-row packing still has this independent K-block parallelism gap.",
+      "models": [
+        "Qwen3.8, Qwen3.8-Flash-Next, Nemotron-Bolt and DS41F only where native repacked dense Q4_K/Q5_K/Q6_K/IQ4_NL-style MUL_MAT is selected",
+        "No expected benefit to Inkling weight-only NVFP4 IQK paths"
+      ],
+      "proposed_env_gate": "GGML_CPU_W72_REPACK_QUANT_K_SHARD=1",
+      "proposal": "Introduce a small block-range packing helper retaining full source-row stride and output-group stride. Flatten (plane, packed-four-row group, coarse K-block range); distribute leftover single-row quantization by independent Q8_0/Q8_K blocks. Keep packed four-row groups intact and preserve scale/bsum computation inside each quant block. Use a minimum bytes-per-owner threshold and existing publication barrier.",
+      "est_gain": "Unmeasured: pack concurrency can rise from 1-3 workers toward min(48, available coarse blocks). Hypothesize 1.5-4x packing for large K, bounded by bandwidth and task overhead; no claimed end-to-end percentage.",
+      "risk": "Medium: simply calling the existing four-row packer with a shortened n would use the wrong row stride. Preserve original block ordering and exact bytes; align ownership to coarse output-store boundaries to limit false sharing. Tiny K must retain baseline.",
+      "novelty": "OPT-253/W57 widen packed quantizer arithmetic but retain group ownership; W67-02 coarsens IQK shared-quant stores rather than partitioning native dense four-row pack work. OPT-232 shards CPY quantization, a different caller and layout. No matching native dense block-range scheduling found.",
+      "required_validation": [
+        "Byte-compare packed outputs for ne11=1..9, multiple planes, K block counts and packed/tail combinations.",
+        "Use existing MUL_MAT backend tests for Q4_K/Q5_K/Q6_K/IQ4_NL native traits with 1 and 48 threads.",
+        "Measure phase time, barrier wait, cache-line sharing and owner thresholds at 48T; retain only if total matmul improves."
+      ],
+      "env_gate": "GGML_CPU_W72_REPACK_QUANT_K_SHARD=1 (proposed, default off)",
+      "status": "Source-backed proposal; unimplemented in audited revision; unbenchmarked and conditional"
+    },
+    {
+      "id": "W72-06",
+      "title": "Repair recurrent tail indices from cell memberships during swaps",
+      "file_line": "src/llama-memory-recurrent.cpp:807",
+      "related_locations": [
+        "src/llama-memory-recurrent.cpp:794",
+        "src/llama-memory-recurrent.cpp:634",
+        "src/llama-memory-recurrent.cpp:782"
+      ],
+      "root_cause": "For every gather/reorder cell swap, find_slot scans all size sequence metadata entries to exchange two tail indices. With S moved cells and capacity C this is O(S*C), and prepare simulation plus apply can repeat it. The two cells already carry the membership sets identifying the sequence IDs whose tails need repair.",
+      "models": [
+        "Qwen3.8-Flash-Next, Nemotron-Bolt and recurrent/hybrid Inkling configurations with many configured slots, forks or reordered multi-sequence batches",
+        "DS41F only when its drafter uses recurrent memory"
+      ],
+      "proposed_env_gate": "LLAMA_W72_RS_SWAP_MEMBER_TAILS=1",
+      "proposal": "After swapping the two seq_id sets, update cells[seq_id].tail only for IDs in each moved membership set. Prove the existing unique-tail invariant and use the post-swap sets as the inverse mapping. Preserve all src/src0, rs_max, rs_pend and source-row movement logic; retain debug full-scan oracle checks initially. No new persistent reverse index is required.",
+      "est_gain": "Unmeasured: tail-fix visits change from C per swap to the combined membership counts. Potentially large metadata-phase reduction at high slot capacity; negligible at np=1 and often below 1% total. This is the lowest-priority conditional candidate, not established flagship high ROI.",
+      "risk": "Medium: seq metadata and physical cells share one array, so update only tail fields and prove membership completeness for shared/forked states, state load and simulated preparation. Do not transfer rollback snapshots or relax physical-row invalidation rules.",
+      "novelty": "W49-4 accelerates seq_rm using one known tail; W60-1/OPT-276 avoids some swaps for owned single-sequence fast paths; W60-4 skips some prepare simulations. This instead removes the full-array tail-repair scan when multi-sequence swaps remain necessary. No equivalent mechanism found.",
+      "required_validation": [
+        "Compare all tail fields with the old full-scan oracle after every random fork/remove/reorder/restore operation.",
+        "Exercise debug duplicate-tail checks and real hybrid tree verification across multiple sequences.",
+        "Measure moved cells, membership cardinality and configured capacity; reject if ordinary serving does not spend measurable time here."
+      ],
+      "env_gate": "LLAMA_W72_RS_SWAP_MEMBER_TAILS=1 (proposed, default off)",
+      "status": "Source-backed proposal; unimplemented in audited revision; unbenchmarked and conditional"
+    }
+  ]
+}
