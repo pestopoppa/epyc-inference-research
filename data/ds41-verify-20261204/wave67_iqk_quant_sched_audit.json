@@ -1,0 +1,136 @@
+[
+  {
+    "id": "W67-01",
+    "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1175; ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:1418",
+    "root_cause": "MMID direct slabs validate each distinct chunk Ny with an empty iqk_mul_mat_moe_rows call on every worker, then each nonempty expert slice constructs another MulMat and repeats is_dequant_better/prepare. prepare selects the same eight function pointers for identical typeA/typeB/K/Ny. Cache a prepared direct descriptor per distinct chunk Ny within this invocation and reuse it for validation and all owned expert slices. Proposed default-off GGML_IQK_W67_MMID_PREPARED=1. Preserve the existing all-worker support verdict before any output write. This is kernel descriptor reuse, not W57 compact active-expert lists or OPT-49 weighted partitioning.",
+    "models": [
+      "DS41F (256E)",
+      "Qwen3.8-Flash-Next (512E)",
+      "Nemotron-Bolt (128E)",
+      "Inkling-2-NVFP4 (128E)"
+    ],
+    "est_gain": "Unmeasured hypothesis: 0-2% end-to-end verify, potentially more when many tiny expert slices make kernel selection material; no bytes or graph barriers removed. At 48T each worker avoids repeated dispatch setup, but 48x aggregate setup removal is not a 48x latency gain.",
+    "risk": "Medium: descriptor keys must include route-affecting type, K, Ny and rowexact policy; retain exact kernels, per-row reductions, dequant/repack fallback and uniform failure behavior. Start with invocation-local descriptors rather than a persistent global cache.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-backed unimplemented candidate; high ROI and global novelty NOT certified",
+    "novelty_scope": "Compared git log --oneline 32a68f07a..HEAD, targeted all-ref OPT subjects, and all 48 available prior wave audit JSON files. No matching specific implemented mechanism found; complete OPT-1..309 definitions were unavailable.",
+    "missing_OPT_subjects_239_to_309": [
+      239,
+      240,
+      241,
+      242,
+      247,
+      248,
+      250,
+      251,
+      252,
+      255,
+      256,
+      257,
+      266,
+      267,
+      268,
+      274,
+      275,
+      285,
+      287,
+      291,
+      293,
+      298,
+      300,
+      302,
+      303,
+      304,
+      305,
+      307,
+      308
+    ],
+    "scope_corrections": [
+      "The IQK dispatch activation helper emits Q8_K, Q8_2_X4_H or Q8_2_X4. Do not equate every listed Q8 format with a live activation route for these deployments.",
+      "OPT-45 already widens IQK Q8 row quantizers; W57 covers packed quantizers, batch-scale work and Q8_K bsums; W63 covers native Q8_1. Q8_KV is AVX2-only here but no live flagship dispatch was established, so it is not promoted as high ROI.",
+      "OPT-4/6, private small-batch quantization, default weighted slabs, OPT-49, OPT-219, OPT-146 and W40/W56 CPU setup/dispatch-plan caching are excluded.",
+      "CPU backend synchronize callback is NULL; llama synchronize already has a dirty tracker. No expensive CPU device synchronization is claimed.",
+      "No model execution, 48-thread measurements, loaded GGUF metadata or ISA-disassembly validation was performed. Model names/expert counts are user-supplied scope, not independently verified deployment metadata.",
+      "No repository files edited, commits or pushes performed; audit commands use nice -n 19 taskset -c 41."
+    ]
+  },
+  {
+    "id": "W67-02",
+    "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1094; ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:700",
+    "root_cause": "Shared quantization partitions the flattened block space at arbitrary 128-element Q8_2_X4 or 256-element Q8_K boundaries. One packed x4 group is 144 bytes and a standard Q8_K block is 292 bytes, so neighboring workers can write different bytes of one 64-byte line; tiny partitions also pay a quantizer call plus divisions/address setup. Proposed default-off GGML_IQK_W67_QUANT_STORE_QUANTA=1 partitions complete coarse output-store quanta, with a byte budget limiting quantizer owners while all workers still participate in the existing publication barrier and GEMM. For aligned full groups, four x4 groups occupy 576 bytes and sixteen Q8_K blocks occupy 4672 bytes, both multiples of 64. Use absolute destination alignment and explicit row/tail handling, not a blanket claim that grouping alone aligns arbitrary buffers.",
+    "models": [
+      "DS41F (256E)",
+      "Qwen3.8-Flash-Next (512E)",
+      "Nemotron-Bolt (128E)",
+      "Inkling-2-NVFP4 (128E)"
+    ],
+    "est_gain": "Unmeasured hypothesis: 1.05-1.3x shared quantization phase and 0-1% end-to-end; zero benefit or regression possible. Most relevant to 2..8-token shared MMID, not already barrier-free private decode.",
+    "risk": "Medium: coarsening can underfill 48 quantizer workers, especially Q8_K. Fall back for insufficient work, unaligned bases and ragged packed tails. Keep x4 groups intact and preserve exact quantized bytes. W31c already notes possible sharing; this is a concrete ownership remedy, not a newly discovered contention measurement.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-backed unimplemented candidate; high ROI and global novelty NOT certified",
+    "novelty_scope": "Compared git log --oneline 32a68f07a..HEAD, targeted all-ref OPT subjects, and all 48 available prior wave audit JSON files. No matching specific implemented mechanism found; complete OPT-1..309 definitions were unavailable."
+  },
+  {
+    "id": "W67-03",
+    "file_line": "ggml/src/ggml-backend.cpp:1036; ggml/src/ggml-backend.cpp:2024",
+    "root_cause": "With exactly one CPU backend, split_graph still performs general backend assignment, down/up expansion and priority-upgrade passes before constructing the split/allocation graph. Proposed default-off GGML_BACKEND_W67_CPU_SINGLE_ASSIGN=1 validates that every op and existing buffer/view is supported by this sole backend, assigns backend id 0 in a single traversal, and joins the existing split construction and gallocr path. Retain all graph bookkeeping and callbacks. alloc_graph is conditional on !is_alloc: this opportunity occurs on build/allocation misses, NOT every reused decode/verify step. The steady single-split compute path is already short.",
+    "models": [
+      "DS41F (256E)",
+      "Qwen3.8-Flash-Next (512E)",
+      "Nemotron-Bolt (128E)",
+      "Inkling-2-NVFP4 (128E)"
+    ],
+    "est_gain": "Unmeasured hypothesis: 1.2-2x backend-assignment phase on allocation misses; 0% on fully reused graphs. End-to-end probably 0-1%, dependent on rebuild frequency, not established high ROI.",
+    "risk": "Medium-high: host-accessible is not sufficient proof of buffer compatibility; preserve view sources, preallocated inputs, explicit assignments, graph uid, use counts, extra CPU buffers and gallocr allocation bookkeeping. Fail back to the general scheduler on any unsupported case. Different from W46 inter-backend copy/prefetch optimization.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-backed unimplemented candidate; high ROI and global novelty NOT certified",
+    "novelty_scope": "Compared git log --oneline 32a68f07a..HEAD, targeted all-ref OPT subjects, and all 48 available prior wave audit JSON files. No matching specific implemented mechanism found; complete OPT-1..309 definitions were unavailable."
+  },
+  {
+    "id": "W67-04",
+    "file_line": "src/llama-context.cpp:1835; src/llama-context.cpp:1885; src/llama-graph.cpp:1909",
+    "root_cause": "When graph_cache_slots>1 and mmap eviction is off, a reusable active graph is probed once to decide whether to search the cache and again in the later reuse branch. Each probe traverses graph inputs, and some input can_reuse implementations update memory-context bindings or consult per-ubatch plans. Proposed default-off LLAMA_W67_ONE_REUSE_PROBE=1 saves the active result verdict locally and consumes it if the active result/scheduler/gparams have not changed. On cache swaps or newly created results, discard the saved verdict. This improves the existing OPT-146 path without introducing another graph cache.",
+    "models": [
+      "DS41F (256E)",
+      "Qwen3.8-Flash-Next (512E)",
+      "Nemotron-Bolt (128E)",
+      "Inkling-2-NVFP4 (128E)"
+    ],
+    "est_gain": "Unmeasured hypothesis: remove one of two active compatibility traversals on multi-slot cache hits; 0-0.5% end-to-end. No effect with the default single slot; graph-build time itself is not reduced.",
+    "risk": "Low-medium: can_reuse is not pure. Preserve its binding updates and the graph_reuse_disable/mmap/cache-hit branches; do not globally memoize by pointer or short-circuit input checks without auditing side effects.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-backed unimplemented candidate; high ROI and global novelty NOT certified",
+    "novelty_scope": "Compared git log --oneline 32a68f07a..HEAD, targeted all-ref OPT subjects, and all 48 available prior wave audit JSON files. No matching specific implemented mechanism found; complete OPT-1..309 definitions were unavailable."
+  },
+  {
+    "id": "W67-05",
+    "file_line": "src/llama-context.cpp:3187; src/llama-context.cpp:2978; src/llama-context.cpp:3007",
+    "root_cause": "output_reserve invalidates the entire output_ids array, sized once to cparams.n_batch, on every call even when decode/verify wrote only 1..8 mappings. Reordered output handling fills it again. Proposed default-off LLAMA_W67_OUTPUT_IDS_TOUCHED=1 records indices assigned by encode/decode and invalidates only previous live entries, using full fill on initialization or dense occupancy. Keep invalid entries physically -1 so current public lookup behavior is unchanged. This is separate from OPT-278 batch seq-id/gallocr hash reset and OPT-195 lazy logits copying.",
+    "models": [
+      "DS41F (256E)",
+      "Qwen3.8-Flash-Next (512E)",
+      "Nemotron-Bolt (128E)",
+      "Inkling-2-NVFP4 (128E)"
+    ],
+    "est_gain": "Unmeasured hypothesis: invalidation stores fall from n_batch to previous n_outputs; 0-0.3% end-to-end at ordinary batch capacities, potentially more for unusually large configured n_batch. No full-vocab clear or copy is eliminated.",
+    "risk": "Low-medium: cover encode, decode, failed/aborted batches, output reordering and reset paths. Never leave stale positive mappings accessible. Extra bookkeeping may lose for dense output batches, requiring a dense fallback.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-backed unimplemented candidate; high ROI and global novelty NOT certified",
+    "novelty_scope": "Compared git log --oneline 32a68f07a..HEAD, targeted all-ref OPT subjects, and all 48 available prior wave audit JSON files. No matching specific implemented mechanism found; complete OPT-1..309 definitions were unavailable."
+  },
+  {
+    "id": "W67-06",
+    "file_line": "src/llama-context.cpp:2989",
+    "root_cause": "For nonidentity output order, decode constructs output_swaps with selection sort, scanning N*(N-1)/2 entries regardless of how nearly sorted the remaining suffix is. Proposed default-off LLAMA_W67_OUTPUT_SWAP_PERM=1 sorts (out_id, original_row) metadata, builds the target permutation and inverse-position map, then visits target positions in ascending order to emit the same minimal swap sequence in linear time after sorting. Replay through the existing lazy output_swaps consumers. This targets permutation planning, not the previously proposed W43-4 SIMD row swapping.",
+    "models": [
+      "Nemotron-Bolt (128E), recurrent batches",
+      "Qwen3.8-Flash-Next (512E), reordered hybrid batches",
+      "DS41F (256E) and Inkling-2-NVFP4 (128E) only when output order is nonidentity"
+    ],
+    "est_gain": "Unmeasured: selection comparisons are 130816 at N=512 and 8386560 at N=4096, replaceable by O(N log N) metadata sorting plus O(N) swap planning. Effect is negligible for single-token decode and 2..8-row verify; potentially useful for large multi-sequence/recurrent output batches. No credible percentage without profiling.",
+    "risk": "Medium: prove unique output indices, reproduce row permutation across logits/embeddings/sampling/layer outputs and retain lazy timing. Use the existing path below a measured size threshold; preserve debug/error behavior.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-backed unimplemented candidate; high ROI and global novelty NOT certified",
+    "novelty_scope": "Compared git log --oneline 32a68f07a..HEAD, targeted all-ref OPT subjects, and all 48 available prior wave audit JSON files. No matching specific implemented mechanism found; complete OPT-1..309 definitions were unavailable."
+  }
+]
