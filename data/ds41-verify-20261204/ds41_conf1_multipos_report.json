@@ -1,0 +1,728 @@
+{
+  "claim_tuple_fields": {
+    "n_rounds": 1261,
+    "n_rounds_main": 641,
+    "n_rounds_holdout": 620,
+    "n_positions": 3638,
+    "block_widths": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "binary_id": "cpu-v12-ds41-verify-clean-20261204@aa1a1a1ea",
+    "trunk": "DeepSeek-V4.1-Flash-1017-MXFP4",
+    "drafter": "DeepSeek-V4.1-Flash-1017-DSpark",
+    "timing_claim": "none"
+  },
+  "main": {
+    "log": "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/ds41_conf1_multipos_main.jsonl",
+    "n_rounds": 641,
+    "n_malformed_lines": 0,
+    "n_positions": 1824,
+    "block_widths": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "auc": {
+      "confidence_vs_accepted": 0.87934405913355,
+      "cumulative_vs_accepted": 0.8427343510597414,
+      "position_only": 0.5251454721220052,
+      "position_only_orientation": "score = -position (earlier position => predicted more likely accepted)",
+      "delta_cum_minus_pos": 0.31758887893773613
+    },
+    "bootstrap_95ci": {
+      "method": "resample ROUNDS with replacement; 2000 resamples; seed 20261021",
+      "auc_conf": {
+        "lo": 0.861035776635604,
+        "hi": 0.8961795918417004,
+        "n_valid": 2000
+      },
+      "auc_cum": {
+        "lo": 0.8211529944501219,
+        "hi": 0.8625071509719785,
+        "n_valid": 2000
+      },
+      "auc_pos": {
+        "lo": 0.4959657404569622,
+        "hi": 0.5563543304457562,
+        "n_valid": 2000
+      },
+      "delta_cum_minus_pos": {
+        "lo": 0.2832525116581434,
+        "hi": 0.34958383891316247,
+        "n_valid": 2000
+      }
+    },
+    "batch_calibration_error_ece": 0.04975521405592113,
+    "batch_calibration_error_note": "Our approximation of DeepInfer's batch calibration error: pooled over all positions and 10 equal-width confidence bins, sum_bin n_bin*|mean_conf_bin - accept_rate_bin| / sum n_bin.",
+    "accept_rate_by_position": {
+      "0": {
+        "n": 641,
+        "rate": 0.7862714508580343
+      },
+      "1": {
+        "n": 503,
+        "rate": 0.7753479125248509
+      },
+      "2": {
+        "n": 389,
+        "rate": 0.7506426735218509
+      },
+      "3": {
+        "n": 291,
+        "rate": 0.7457044673539519
+      }
+    },
+    "reliability_by_position": {
+      "0": [
+        {
+          "lo": 0.0,
+          "hi": 0.1,
+          "count": 0,
+          "mean_conf": null,
+          "accept_rate": null
+        },
+        {
+          "lo": 0.1,
+          "hi": 0.2,
+          "count": 4,
+          "mean_conf": 0.178369008,
+          "accept_rate": 0.25
+        },
+        {
+          "lo": 0.2,
+          "hi": 0.3,
+          "count": 24,
+          "mean_conf": 0.26139058924999997,
+          "accept_rate": 0.375
+        },
+        {
+          "lo": 0.3,
+          "hi": 0.4,
+          "count": 44,
+          "mean_conf": 0.34355152265909084,
+          "accept_rate": 0.4090909090909091
+        },
+        {
+          "lo": 0.4,
+          "hi": 0.5,
+          "count": 47,
+          "mean_conf": 0.45069005389361705,
+          "accept_rate": 0.5106382978723404
+        },
+        {
+          "lo": 0.5,
+          "hi": 0.6,
+          "count": 53,
+          "mean_conf": 0.5446768571320755,
+          "accept_rate": 0.5094339622641509
+        },
+        {
+          "lo": 0.6,
+          "hi": 0.7,
+          "count": 57,
+          "mean_conf": 0.650870739385965,
+          "accept_rate": 0.6140350877192983
+        },
+        {
+          "lo": 0.7,
+          "hi": 0.8,
+          "count": 64,
+          "mean_conf": 0.7511714333437499,
+          "accept_rate": 0.78125
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.9,
+          "count": 50,
+          "mean_conf": 0.84710875626,
+          "accept_rate": 0.88
+        },
+        {
+          "lo": 0.9,
+          "hi": 1.0,
+          "count": 298,
+          "mean_conf": 0.9855043866107381,
+          "accept_rate": 0.9932885906040269
+        }
+      ],
+      "1": [
+        {
+          "lo": 0.0,
+          "hi": 0.1,
+          "count": 0,
+          "mean_conf": null,
+          "accept_rate": null
+        },
+        {
+          "lo": 0.1,
+          "hi": 0.2,
+          "count": 9,
+          "mean_conf": 0.17670942677777776,
+          "accept_rate": 0.1111111111111111
+        },
+        {
+          "lo": 0.2,
+          "hi": 0.3,
+          "count": 30,
+          "mean_conf": 0.25077563620000004,
+          "accept_rate": 0.23333333333333334
+        },
+        {
+          "lo": 0.3,
+          "hi": 0.4,
+          "count": 46,
+          "mean_conf": 0.3435308091304348,
+          "accept_rate": 0.391304347826087
+        },
+        {
+          "lo": 0.4,
+          "hi": 0.5,
+          "count": 54,
+          "mean_conf": 0.4547361422962962,
+          "accept_rate": 0.5925925925925926
+        },
+        {
+          "lo": 0.5,
+          "hi": 0.6,
+          "count": 41,
+          "mean_conf": 0.5619214642195123,
+          "accept_rate": 0.6341463414634146
+        },
+        {
+          "lo": 0.6,
+          "hi": 0.7,
+          "count": 33,
+          "mean_conf": 0.6412975065454544,
+          "accept_rate": 0.7575757575757576
+        },
+        {
+          "lo": 0.7,
+          "hi": 0.8,
+          "count": 36,
+          "mean_conf": 0.7481188774722222,
+          "accept_rate": 0.8333333333333334
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.9,
+          "count": 49,
+          "mean_conf": 0.8616568811428573,
+          "accept_rate": 0.9795918367346939
+        },
+        {
+          "lo": 0.9,
+          "hi": 1.0,
+          "count": 205,
+          "mean_conf": 0.9780463864390238,
+          "accept_rate": 0.9902439024390244
+        }
+      ],
+      "2": [
+        {
+          "lo": 0.0,
+          "hi": 0.1,
+          "count": 0,
+          "mean_conf": null,
+          "accept_rate": null
+        },
+        {
+          "lo": 0.1,
+          "hi": 0.2,
+          "count": 10,
+          "mean_conf": 0.1785863727,
+          "accept_rate": 0.2
+        },
+        {
+          "lo": 0.2,
+          "hi": 0.3,
+          "count": 25,
+          "mean_conf": 0.25576263664,
+          "accept_rate": 0.28
+        },
+        {
+          "lo": 0.3,
+          "hi": 0.4,
+          "count": 36,
+          "mean_conf": 0.3556129328333333,
+          "accept_rate": 0.3611111111111111
+        },
+        {
+          "lo": 0.4,
+          "hi": 0.5,
+          "count": 35,
+          "mean_conf": 0.44877467331428583,
+          "accept_rate": 0.6857142857142857
+        },
+        {
+          "lo": 0.5,
+          "hi": 0.6,
+          "count": 32,
+          "mean_conf": 0.5471541136875001,
+          "accept_rate": 0.5625
+        },
+        {
+          "lo": 0.6,
+          "hi": 0.7,
+          "count": 38,
+          "mean_conf": 0.6536692192894736,
+          "accept_rate": 0.6052631578947368
+        },
+        {
+          "lo": 0.7,
+          "hi": 0.8,
+          "count": 27,
+          "mean_conf": 0.735553299925926,
+          "accept_rate": 0.8518518518518519
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.9,
+          "count": 40,
+          "mean_conf": 0.857400541,
+          "accept_rate": 0.95
+        },
+        {
+          "lo": 0.9,
+          "hi": 1.0,
+          "count": 146,
+          "mean_conf": 0.9693844897945207,
+          "accept_rate": 0.9863013698630136
+        }
+      ],
+      "3": [
+        {
+          "lo": 0.0,
+          "hi": 0.1,
+          "count": 0,
+          "mean_conf": null,
+          "accept_rate": null
+        },
+        {
+          "lo": 0.1,
+          "hi": 0.2,
+          "count": 7,
+          "mean_conf": 0.17033223599999997,
+          "accept_rate": 0.14285714285714285
+        },
+        {
+          "lo": 0.2,
+          "hi": 0.3,
+          "count": 22,
+          "mean_conf": 0.24867496236363637,
+          "accept_rate": 0.36363636363636365
+        },
+        {
+          "lo": 0.3,
+          "hi": 0.4,
+          "count": 19,
+          "mean_conf": 0.3481020002631579,
+          "accept_rate": 0.3684210526315789
+        },
+        {
+          "lo": 0.4,
+          "hi": 0.5,
+          "count": 31,
+          "mean_conf": 0.4380632369677418,
+          "accept_rate": 0.3548387096774194
+        },
+        {
+          "lo": 0.5,
+          "hi": 0.6,
+          "count": 24,
+          "mean_conf": 0.5547441194999999,
+          "accept_rate": 0.6666666666666666
+        },
+        {
+          "lo": 0.6,
+          "hi": 0.7,
+          "count": 35,
+          "mean_conf": 0.6493083443714286,
+          "accept_rate": 0.8
+        },
+        {
+          "lo": 0.7,
+          "hi": 0.8,
+          "count": 26,
+          "mean_conf": 0.7607397070769231,
+          "accept_rate": 0.8461538461538461
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.9,
+          "count": 43,
+          "mean_conf": 0.8474642869767443,
+          "accept_rate": 0.9534883720930233
+        },
+        {
+          "lo": 0.9,
+          "hi": 1.0,
+          "count": 84,
+          "mean_conf": 0.9654950570833329,
+          "accept_rate": 0.9880952380952381
+        }
+      ]
+    },
+    "rule": "AUC_cum >= AUC_pos + 0.05 => opens_cost_aware_truncation else decline_recorded; rounds < 500 => insufficient_rounds",
+    "verdict": "opens_cost_aware_truncation"
+  },
+  "holdout": {
+    "log": "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/ds41_conf1_multipos_holdout.jsonl",
+    "n_rounds": 620,
+    "n_malformed_lines": 0,
+    "n_positions": 1814,
+    "block_widths": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "auc": {
+      "confidence_vs_accepted": 0.8778111455552685,
+      "cumulative_vs_accepted": 0.8355686156319068,
+      "position_only": 0.539448427050145,
+      "position_only_orientation": "score = -position (earlier position => predicted more likely accepted)",
+      "delta_cum_minus_pos": 0.2961201885817618
+    },
+    "bootstrap_95ci": {
+      "method": "resample ROUNDS with replacement; 2000 resamples; seed 20261021",
+      "auc_conf": {
+        "lo": 0.8597535755525211,
+        "hi": 0.8944079219115711,
+        "n_valid": 2000
+      },
+      "auc_cum": {
+        "lo": 0.8147871832002703,
+        "hi": 0.8553054302824095,
+        "n_valid": 2000
+      },
+      "auc_pos": {
+        "lo": 0.5100825064229549,
+        "hi": 0.5703802355781451,
+        "n_valid": 2000
+      },
+      "delta_cum_minus_pos": {
+        "lo": 0.2621566618263181,
+        "hi": 0.32822093264788865,
+        "n_valid": 2000
+      }
+    },
+    "batch_calibration_error_ece": 0.04277059518246956,
+    "batch_calibration_error_note": "Our approximation of DeepInfer's batch calibration error: pooled over all positions and 10 equal-width confidence bins, sum_bin n_bin*|mean_conf_bin - accept_rate_bin| / sum n_bin.",
+    "accept_rate_by_position": {
+      "0": {
+        "n": 620,
+        "rate": 0.8241935483870968
+      },
+      "1": {
+        "n": 510,
+        "rate": 0.7568627450980392
+      },
+      "2": {
+        "n": 385,
+        "rate": 0.7766233766233767
+      },
+      "3": {
+        "n": 299,
+        "rate": 0.7558528428093646
+      }
+    },
+    "reliability_by_position": {
+      "0": [
+        {
+          "lo": 0.0,
+          "hi": 0.1,
+          "count": 0,
+          "mean_conf": null,
+          "accept_rate": null
+        },
+        {
+          "lo": 0.1,
+          "hi": 0.2,
+          "count": 0,
+          "mean_conf": null,
+          "accept_rate": null
+        },
+        {
+          "lo": 0.2,
+          "hi": 0.3,
+          "count": 7,
+          "mean_conf": 0.27997353671428576,
+          "accept_rate": 0.2857142857142857
+        },
+        {
+          "lo": 0.3,
+          "hi": 0.4,
+          "count": 20,
+          "mean_conf": 0.36937537354999994,
+          "accept_rate": 0.15
+        },
+        {
+          "lo": 0.4,
+          "hi": 0.5,
+          "count": 47,
+          "mean_conf": 0.44964650842553194,
+          "accept_rate": 0.5319148936170213
+        },
+        {
+          "lo": 0.5,
+          "hi": 0.6,
+          "count": 58,
+          "mean_conf": 0.5522302399310345,
+          "accept_rate": 0.5517241379310345
+        },
+        {
+          "lo": 0.6,
+          "hi": 0.7,
+          "count": 58,
+          "mean_conf": 0.6483587613103448,
+          "accept_rate": 0.6724137931034483
+        },
+        {
+          "lo": 0.7,
+          "hi": 0.8,
+          "count": 58,
+          "mean_conf": 0.7479297364310346,
+          "accept_rate": 0.7586206896551724
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.9,
+          "count": 64,
+          "mean_conf": 0.8549733907343751,
+          "accept_rate": 0.921875
+        },
+        {
+          "lo": 0.9,
+          "hi": 1.0,
+          "count": 308,
+          "mean_conf": 0.9849939094545459,
+          "accept_rate": 0.9967532467532467
+        }
+      ],
+      "1": [
+        {
+          "lo": 0.0,
+          "hi": 0.1,
+          "count": 0,
+          "mean_conf": null,
+          "accept_rate": null
+        },
+        {
+          "lo": 0.1,
+          "hi": 0.2,
+          "count": 1,
+          "mean_conf": 0.13592656,
+          "accept_rate": 1.0
+        },
+        {
+          "lo": 0.2,
+          "hi": 0.3,
+          "count": 21,
+          "mean_conf": 0.2649978789047619,
+          "accept_rate": 0.2857142857142857
+        },
+        {
+          "lo": 0.3,
+          "hi": 0.4,
+          "count": 41,
+          "mean_conf": 0.36172795582926837,
+          "accept_rate": 0.2926829268292683
+        },
+        {
+          "lo": 0.4,
+          "hi": 0.5,
+          "count": 39,
+          "mean_conf": 0.4481141124102563,
+          "accept_rate": 0.38461538461538464
+        },
+        {
+          "lo": 0.5,
+          "hi": 0.6,
+          "count": 48,
+          "mean_conf": 0.5528509146041666,
+          "accept_rate": 0.5208333333333334
+        },
+        {
+          "lo": 0.6,
+          "hi": 0.7,
+          "count": 38,
+          "mean_conf": 0.6533000343947368,
+          "accept_rate": 0.7105263157894737
+        },
+        {
+          "lo": 0.7,
+          "hi": 0.8,
+          "count": 57,
+          "mean_conf": 0.7488739877192984,
+          "accept_rate": 0.7719298245614035
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.9,
+          "count": 48,
+          "mean_conf": 0.8584995108958332,
+          "accept_rate": 0.8333333333333334
+        },
+        {
+          "lo": 0.9,
+          "hi": 1.0,
+          "count": 217,
+          "mean_conf": 0.9765094697004608,
+          "accept_rate": 0.9953917050691244
+        }
+      ],
+      "2": [
+        {
+          "lo": 0.0,
+          "hi": 0.1,
+          "count": 1,
+          "mean_conf": 0.095932357,
+          "accept_rate": 1.0
+        },
+        {
+          "lo": 0.1,
+          "hi": 0.2,
+          "count": 5,
+          "mean_conf": 0.16513485320000001,
+          "accept_rate": 0.0
+        },
+        {
+          "lo": 0.2,
+          "hi": 0.3,
+          "count": 15,
+          "mean_conf": 0.24335805360000004,
+          "accept_rate": 0.13333333333333333
+        },
+        {
+          "lo": 0.3,
+          "hi": 0.4,
+          "count": 33,
+          "mean_conf": 0.3560522759393939,
+          "accept_rate": 0.5757575757575758
+        },
+        {
+          "lo": 0.4,
+          "hi": 0.5,
+          "count": 36,
+          "mean_conf": 0.45026291161111115,
+          "accept_rate": 0.4722222222222222
+        },
+        {
+          "lo": 0.5,
+          "hi": 0.6,
+          "count": 37,
+          "mean_conf": 0.5501889924864866,
+          "accept_rate": 0.5675675675675675
+        },
+        {
+          "lo": 0.6,
+          "hi": 0.7,
+          "count": 32,
+          "mean_conf": 0.6413067486875,
+          "accept_rate": 0.8125
+        },
+        {
+          "lo": 0.7,
+          "hi": 0.8,
+          "count": 44,
+          "mean_conf": 0.748472081,
+          "accept_rate": 0.8409090909090909
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.9,
+          "count": 43,
+          "mean_conf": 0.8575848686744185,
+          "accept_rate": 0.8837209302325582
+        },
+        {
+          "lo": 0.9,
+          "hi": 1.0,
+          "count": 139,
+          "mean_conf": 0.9764219693956838,
+          "accept_rate": 0.9928057553956835
+        }
+      ],
+      "3": [
+        {
+          "lo": 0.0,
+          "hi": 0.1,
+          "count": 0,
+          "mean_conf": null,
+          "accept_rate": null
+        },
+        {
+          "lo": 0.1,
+          "hi": 0.2,
+          "count": 7,
+          "mean_conf": 0.1790549817142857,
+          "accept_rate": 0.14285714285714285
+        },
+        {
+          "lo": 0.2,
+          "hi": 0.3,
+          "count": 17,
+          "mean_conf": 0.2631393548235294,
+          "accept_rate": 0.23529411764705882
+        },
+        {
+          "lo": 0.3,
+          "hi": 0.4,
+          "count": 24,
+          "mean_conf": 0.34954787795833336,
+          "accept_rate": 0.4166666666666667
+        },
+        {
+          "lo": 0.4,
+          "hi": 0.5,
+          "count": 30,
+          "mean_conf": 0.4541228233999999,
+          "accept_rate": 0.5333333333333333
+        },
+        {
+          "lo": 0.5,
+          "hi": 0.6,
+          "count": 33,
+          "mean_conf": 0.5500669533030305,
+          "accept_rate": 0.7272727272727273
+        },
+        {
+          "lo": 0.6,
+          "hi": 0.7,
+          "count": 25,
+          "mean_conf": 0.65993021736,
+          "accept_rate": 0.68
+        },
+        {
+          "lo": 0.7,
+          "hi": 0.8,
+          "count": 31,
+          "mean_conf": 0.746679494451613,
+          "accept_rate": 0.7741935483870968
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.9,
+          "count": 27,
+          "mean_conf": 0.8464902507037038,
+          "accept_rate": 0.9629629629629629
+        },
+        {
+          "lo": 0.9,
+          "hi": 1.0,
+          "count": 105,
+          "mean_conf": 0.9682457344761904,
+          "accept_rate": 0.9904761904761905
+        }
+      ]
+    },
+    "rule": "AUC_cum >= AUC_pos + 0.05 => opens_cost_aware_truncation else decline_recorded; rounds < 500 => insufficient_rounds",
+    "verdict": "opens_cost_aware_truncation"
+  },
+  "holdout_note": "holdout = later traffic window; verdict must hold on both",
+  "verdict": "opens_cost_aware_truncation"
+}
