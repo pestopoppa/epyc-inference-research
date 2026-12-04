@@ -1,0 +1,883 @@
+{
+  "task": "Wave 3B - Qwen4 MTP and np=4 small-batch fusion coverage",
+  "status": {
+    "source_analysis": "complete for the inspected paths; confirmed fallbacks separated from conditional overheads",
+    "patch": "staged only, not applied to repository",
+    "exact_wall_time_root_cause": "NOT established: no MTP/np=4 runtime trace was provided or collected",
+    "performance_or_KLD_claim": "none; compilation and CPU tests do not establish GPU speedup or model equivalence",
+    "gpu_access": "none; no GPU discovery, runtime execution, profiler or benchmark commands",
+    "forbidden_documents_read": false,
+    "repository_writes": false
+  },
+  "baseline": {
+    "repo": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-qwen4-hip-fuse-20261204",
+    "basis": "current working-tree bytes, not git HEAD",
+    "sha256": {
+      "ggml/src/ggml-cuda/gdn-sublayer-plan.h": "9972a05528cce1c943984556638a83fcd7c1d7fa2d63c11bebdf8718e35d27bf",
+      "ggml/src/ggml-cuda/gdn-sublayer.cu": "f2d7fd072d8598a3a7ec5efb368e25eebd2aaf079d1e881e5ca202883eb29191",
+      "ggml/src/ggml-cuda/qwen4-hc-fuse-plan.h": "7a29d90b94d8c4f32ac1b920578a6d916a6e765d455eb7612d9cad3217d20f63",
+      "ggml/src/ggml-cuda/qwen4-hc-fuse.cu": "4a413fd2fc2c7dae810420578ab540d4c2ca6b2222c0eae605a4a7f60de93703",
+      "ggml/src/ggml-cuda/qwen4-wave2b.cuh": "09d9edd688b875400a47d36eca90709f8fe44f3a5420a2af18619dd505a8e077",
+      "ggml/src/ggml-cuda/mmq-q8-m1.cu": "c6029b8885d92058a9cec53c7e2a72f8e59a67acb6710f7e4fbfd195946228a0",
+      "ggml/src/ggml-cuda/ggml-cuda.cu": "fa1c33a1c08dd809f3d4c009542ebc4df655883ad497f91e46948273040747ae"
+    },
+    "source_references": "1-based lines in baseline/current unmodified tree; not line numbers after applying the patch",
+    "concurrent_rebase": {
+      "reason": "Concurrent Wave3A landed in source while final validation was running",
+      "base_sha256": "4a413fd2fc2c7dae810420578ab540d4c2ca6b2222c0eae605a4a7f60de93703",
+      "hc_kernel_prefix_unchanged_vs_current": true,
+      "wave3a_signature_bit": 11,
+      "wave3b_signature_bit": 12,
+      "refreshed_headers": [
+        "ggml/src/ggml-cuda/qwen4-hc-fuse.cuh"
+      ]
+    }
+  },
+  "reported_inputs": {
+    "source": "user-provided measurements, not independently reproduced",
+    "np1_d0_tps": 96.19,
+    "mtp_tps_range": [
+      63,
+      70
+    ],
+    "mtp_AL_range": [
+      1.96,
+      2.69
+    ],
+    "np4_per_slot_tps": 28.2,
+    "np4_aggregate_tps": 112.8,
+    "qwen36_np4_per_slot_tps": 69.2,
+    "qwen36_reported_aggregate_tps": 276.6
+  },
+  "rate_math": {
+    "AL_definition": "Assumes AL includes total emitted tokens per target verification as stated in the request; if it excludes the bonus token, use AL+1 instead.",
+    "round_ms_AL269_at70": 38.42857142857143,
+    "round_ms_break_even_vs9619_at_AL269": 27.965484977648405,
+    "round_ms_for_1_2x_at_AL269": 23.304570814707002,
+    "np4_round_ms_for_one_token_per_slot": 35.46099290780142,
+    "np4_aggregate_gain_over_np1": 1.1726790726686767,
+    "qwen36_np4_aggregate_ratio": 2.4521276595744683,
+    "interpretation": "A 38.43-ms round at AL=2.69 must drop below 27.97 ms just to beat 96.19 t/s; 1.2x requires <=23.30 ms. No source-only estimate proves that the patch saves the required 10.46-15.12 ms."
+  },
+  "shape_mapping": {
+    "mtp_np1_d1_to3": {
+      "total_tokens": [
+        2,
+        3,
+        4
+      ],
+      "gdn_T": [
+        2,
+        3,
+        4
+      ],
+      "gdn_B": 1
+    },
+    "np4_d0": {
+      "total_tokens": 4,
+      "matmul_M": 4,
+      "gdn_T": 1,
+      "gdn_B": 4
+    },
+    "np4_with_mtp": "Total tokens can be 8..16 or heterogeneous. This patch only extends Qwen4 GDN total T*B<=8 and combine/MoE T<=8; it is not an all-width np4+MTP solution.",
+    "evidence": [
+      {
+        "ref": "src/models/qwen4exp.cpp:1227",
+        "code": "GGML_ASSERT(ubatch.n_tokens == n_seq_tokens * n_seqs);"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "GDN_Q4_T_AND_B_GUARD",
+      "category": "fusion_loss",
+      "summary": "Qwen4 sigmoid GDN fusion rejects both verification and multi-slot decode.",
+      "mechanism": "The guard requires per-sequence T=1 AND B=1 for the sigmoid epilogue. Verification at d=1..3 gives T=2..4, B=1; np=4 gives T=1, B=4. Both lose the entire sublayer fusion even though the generic kernel supports token loops up to 16. The patch admits Qwen4 T*B<=8 with explicit strides.",
+      "evidence": [
+        {
+          "ref": "ggml/src/ggml-cuda/gdn-sublayer-plan.h:242",
+          "code": "if (z_sigmoid && (anchor->ne[2] != 1 || anchor->ne[3] != 1)) {"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/gdn-sublayer-plan.h:319",
+          "code": "T < 1 || T > GDN_SUBLAYER_TMAX || B < 1 || B > 65535) {"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:710",
+          "code": "const int64_t n_seq_tokens = ubatch.n_seq_tokens;"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:1227",
+          "code": "GGML_ASSERT(ubatch.n_tokens == n_seq_tokens * n_seqs);"
+        }
+      ],
+      "patched": true,
+      "certainty": "source-proven; runtime time share unmeasured"
+    },
+    {
+      "id": "GDN_Z_STRIDE_DEPENDENCY",
+      "category": "correctness_dependency",
+      "summary": "Removing the GDN token guard alone would read the wrong merged-projection rows.",
+      "mechanism": "Merged QKV/Z shares a padded projection row; z nb[2] is a token stride, not H_v*z nb[1]. The existing flattened row*z_s1 load only works for the admitted single token and single sequence. All three kernel epilogues need independent head, token and sequence strides. The patch updates CTAS=1 S64/S128 and CTAS=2 finalize consistently.",
+      "evidence": [
+        {
+          "ref": "src/models/qwen4exp.cpp:720",
+          "code": "ggml_tensor * qkv_mixed = ggml_view_3d(ctx0, qkvz, n_qkv, n_seq_tokens, n_seqs, qkvz->nb[1], qkvz->nb[1] * n_seq_tokens, 0);"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:723",
+          "code": "ggml_tensor * z = ggml_view_2d(ctx0, qkvz, n_z, n_seq_tokens * n_seqs, qkvz->nb[1], ggml_row_size(qkvz->type, n_qkv));"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:1370",
+          "code": "? ggml_view_4d(ctx0, z, head_v_dim, num_v_heads, n_seq_tokens, n_seqs,"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/gdn-sublayer.cu:637",
+          "code": "const float zc    = p.z_in[row * p.z_s1 + cidx];"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/gdn-sublayer.cu:661",
+          "code": "const float zc    = p.z_in[row * p.z_s1 + cidx];"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/gdn-sublayer.cu:739",
+          "code": "const float zc    = p.z_in[row * p.z_s1 + cidx];"
+        }
+      ],
+      "patched": true,
+      "certainty": "source-proven; runtime time share unmeasured"
+    },
+    {
+      "id": "GDN_MERGED_ALPHA_BETA_CONTIGUITY",
+      "category": "fusion_loss",
+      "summary": "Merged beta/alpha also blocks batched GDN even after lifting the sigmoid guard.",
+      "mechanism": "The merged [2*H_v,T*B] projection creates strided alpha and beta views. f32c(alpha_in) and f32c(beta_in) fail when there is more than one token/sequence row. The original kernel assumes flat gate arrays. The patch validates nonoverlapping F32 view strides and consumes alpha nb[1:2] and beta nb[1:3]. Legacy flat gate indexing is retained outside the Qwen4 extension.",
+      "evidence": [
+        {
+          "ref": "ggml/src/ggml-cuda/gdn-sublayer-plan.h:473",
+          "code": "if (!f32c(alpha_in) || !f32c(ssm_dt) || ssm_dt->ne[0] != H_v || ggml_nrows(ssm_dt) != 1 ||"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/gdn-sublayer-plan.h:484",
+          "code": "if (!f32c(beta_in) || ggml_nelements(beta_in) != H_v * T * B) {"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:1242",
+          "code": "beta  = ggml_view_4d(ctx0, ba, 1, num_v_heads, n_seq_tokens, n_seqs,"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:1244",
+          "code": "alpha = ggml_view_3d(ctx0, ba, num_v_heads, n_seq_tokens, n_seqs,"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/gdn-sublayer.cu:279",
+          "code": "const float   al  = p.alpha[idx];"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/gdn-sublayer.cu:286",
+          "code": "b_s[tid]  = gdn_sl_sigmoid(p.beta[idx]);"
+        }
+      ],
+      "patched": true,
+      "certainty": "source-proven; runtime time share unmeasured"
+    },
+    {
+      "id": "WAVE2B_COMBINE_SINGLE_TOKEN",
+      "category": "fusion_loss",
+      "summary": "The MoE reduction/shared-expert/HC extension is explicitly single-token in multiple independent checks.",
+      "mechanism": "At T=2..8 only the ordinary HC combine may fuse. Expert weighting/reduction, shared-expert gate dot, sigmoid and add remain separate. The planner requires an.T=1, one gate scalar, E-element intermediates, weighted ne[2]=1 and expert-slice ne[1]=1. The kernel and launcher have no token coordinate. The patch batches this extension through grid.y, retaining single-use, export, alias and lifetime checks, and supports strided residual/injection inputs.",
+      "evidence": [
+        {
+          "ref": "ggml/src/ggml-cuda/qwen4-hc-fuse-plan.h:306",
+          "code": "if (an.T != 1 || an.E < 256 || an.E > 8192 || an.E % 256 || an.H > 8) return false;"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/qwen4-hc-fuse-plan.h:317",
+          "code": "if (!mm || mm->op != GGML_OP_MUL_MAT || !inner1(c, mm) || !f32c(mm) || ggml_nelements(mm) != 1) return false;"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/qwen4-hc-fuse-plan.h:320",
+          "code": "if (!f32c(t) || t->ne[0] != an.E || ggml_nelements(t) != an.E || (t->data && !aligned16(t->data))) return false;"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/qwen4-hc-fuse-plan.h:325",
+          "code": "if (!inner1(c, red) || !f32c(red) || ggml_nelements(red) != an.E || views.size() >= 14) return false;"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/qwen4-hc-fuse-plan.h:334",
+          "code": "weighted->ne[0] != an.E || weighted->ne[1] != k || weighted->ne[2] != 1 || weighted->ne[3] != 1) return false;"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/qwen4-hc-fuse-plan.h:338",
+          "code": "v->type != GGML_TYPE_F32 || v->ne[0] != an.E || v->ne[1] != 1 || v->ne[2] != 1 || v->ne[3] != 1 ||"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/qwen4-hc-fuse-plan.h:345",
+          "code": "scalar->ne[0] == 1 && scalar->ne[1] == m->ne[1] && scalar->ne[2] == 1 && scalar->ne[3] == 1;"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/qwen4-hc-fuse.cu:720",
+          "code": "k_q4_moe_shexp_hc_combine<<<(unsigned) (an.E / 256), 256, 0, ctx.stream()>>>("
+        }
+      ],
+      "patched": true,
+      "certainty": "source-proven; runtime time share unmeasured"
+    },
+    {
+      "id": "Q8_MOE_PREQ_MISS",
+      "category": "dispatch_loss",
+      "summary": "The Qwen4 Wave 2B explicit prequant launch is gated to T=1.",
+      "mechanism": "The wave64 kernel already indexes token and expert slot. On a prequant cache miss, T=2..8 cannot use the Qwen4 allow_launch override and falls back to the older direct GEMV that repeats activation quantization across row CTAs. A cache hit can still select wave64; the fallback is conditional, not universal. The patch extends only the existing Qwen4 K/N/n_used=8 signatures.",
+      "evidence": [
+        {
+          "ref": "ggml/src/ggml-cuda/mmq-q8-m1.cu:2044",
+          "code": "const bool qwen4_shape = sh.n_tokens == 1 && sh.n_used == 8 &&"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/mmq-q8-m1.cu:2046",
+          "code": "const bool allow_launch = wave2b && qwen4_shape && ctx.q8_m1_preq_buf != nullptr;"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/mmq-q8-m1.cu:1606",
+          "code": "const int vec = src1_bcast ? tok : (tok * n_used + slot);"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/mmq-q8-m1.cu:1911",
+          "code": "if (!allow_launch) {"
+        }
+      ],
+      "patched": true,
+      "certainty": "source-proven; runtime time share unmeasured"
+    },
+    {
+      "id": "Q8_MOE_VECTOR_CAP",
+      "category": "dispatch_loss",
+      "summary": "The down projection exceeds the prequant vector cap starting at T=3.",
+      "mechanism": "Up/gate broadcasts one activation per token: n_vecs=T. Down reads one activation per selected expert: n_vecs=8*T. The existing n_vecs<=16 cap excludes down for T=3..8, including np=4 with n_vecs=32. The patch raises only the selected Qwen4 shape cap to 64. Existing persistent buffer size checks remain. With K=512, padded nblk=32, 64 vectors need 73728 bytes, less than the existing 131072-byte allocation.",
+      "evidence": [
+        {
+          "ref": "ggml/src/ggml-cuda/mmq-q8-m1.cu:2030",
+          "code": "const int  n_vecs       = sh.src1_bcast ? (int) sh.n_tokens : (int) (sh.n_tokens * sh.n_used);"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/mmq-q8-m1.cu:2035",
+          "code": "if (w64_want && n_vecs <= 16 && stride_1d_ok &&"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/mmq-q8-m1.cu:1480",
+          "code": "static constexpr size_t Q8_M1_PREQ_BYTES = 128u * 1024u;"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/mmq-q8-m1.cu:1841",
+          "code": "if (aq_bytes + ad_bytes > Q8_M1_PREQ_BYTES) {"
+        }
+      ],
+      "patched": true,
+      "certainty": "source-proven; runtime time share unmeasured"
+    },
+    {
+      "id": "DENSE_M1_FAST_PATH",
+      "category": "remaining_dispatch_ceiling",
+      "summary": "Dense Q8 M=1 and adjacent-pair kernels reject multi-token input.",
+      "mechanism": "q8_m1_opt_try and q8_m1_pair_supported explicitly require src1/dst column count 1. This loses the d=0 dense fast route at verify and np=4 widths. Their kernels are M=1 implementations; widening the guards would be incorrect. Existing multi-column Q8_MF/WVSK/skinny/MMVQ paths are the supported alternatives and were left intact.",
+      "evidence": [
+        {
+          "ref": "ggml/src/ggml-cuda/mmq-q8-m1.cu:416",
+          "code": "if (src1->ne[1] != 1 || src1->ne[2] != 1 || src1->ne[3] != 1 ||"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/mmq-q8-m1.cu:687",
+          "code": "if (x0->ne[1] != 1 || x0->ne[2] != 1 || x0->ne[3] != 1 ||"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/q8m1-gemv-plan.h:141",
+          "code": "return ne11 == 1 && m1_opt_enabled && m1_before_mf_env && is_cdna2 && !is_q8ip_packed;"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/ggml-cuda.cu:2413",
+          "code": "if (ggml_cuda_q8_mf_eligible(src0, src1, dst, cc)) {"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/ggml-cuda.cu:2419",
+          "code": "if (ggml_cuda_q8_wvsk_eligible(src0, src1, dst, cc)) {"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/ggml-cuda.cu:2425",
+          "code": "if (ggml_cuda_q8_skinny_eligible(src0, src1, dst, cc)) {"
+        }
+      ],
+      "patched": false,
+      "certainty": "source-proven; runtime time share unmeasured"
+    },
+    {
+      "id": "SMALL_BATCH_DENSE_EPILOGUES",
+      "category": "remaining_fusion_ceiling",
+      "summary": "Generic float and quantized matvec epilogue fusion is column-one-only for dense operations.",
+      "mechanism": "The float helper rejects dense ne[1]!=1 and MoE ne[2]!=1. The quantized helper rejects dense ne[1]!=1; its MoE branch has a separate Q8-pair eligibility exception for multiple tokens. The MMQ GLU fusion explicitly requires a prefill width above 16, so it is not a rescue path for widths 2..8. These are additional launch costs, not proof of a particular timing share.",
+      "evidence": [
+        {
+          "ref": "ggml/src/ggml-cuda/ggml-cuda.cu:2161",
+          "code": "if (tensor->op == GGML_OP_MUL_MAT && dst->ne[1] != 1) {"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/ggml-cuda.cu:2165",
+          "code": "if (tensor->op == GGML_OP_MUL_MAT_ID && dst->ne[2] != 1) {"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/ggml-cuda.cu:2131",
+          "code": "(glu->ne[1] > 16 &&"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/ggml-cuda.cu:2214",
+          "code": "ggml_cuda_q8_moe_pair_fusion_eligible(src0, src1, tensor->src[2], fusion))) {"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/ggml-cuda.cu:2203",
+          "code": "if (tensor->op == GGML_OP_MUL_MAT && dst->ne[1] != 1) {"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/ggml-cuda.cu:2207",
+          "code": "if (tensor->op == GGML_OP_MUL_MAT_ID && dst->ne[2] != 1) {"
+        }
+      ],
+      "patched": false,
+      "certainty": "source-proven; runtime time share unmeasured"
+    },
+    {
+      "id": "QSA_AND_KV_REORDER_SINGLE_TOKEN",
+      "category": "remaining_graph_optimization_ceiling",
+      "summary": "Wave 2B QSA adjacency and attention K/V reordering are single-token-only.",
+      "mechanism": "The QSA early query projection beside the key requires wave2b && n_tokens==1; K/V early graph expansion requires n_tokens==1. Their specialized neighboring twin-GEMV consumers also require M=1, so changing graph order alone does not provide batched fusion. This patch leaves graph/model code unchanged.",
+      "evidence": [
+        {
+          "ref": "src/models/qwen4exp.cpp:897",
+          "code": "if (wave2b && n_tokens == 1) {"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:1152",
+          "code": "if (n_tokens == 1 && (q4_env == nullptr || atoi(q4_env) != 0)) {"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/mmq-q8-m1.cu:687",
+          "code": "if (x0->ne[1] != 1 || x0->ne[2] != 1 || x0->ne[3] != 1 ||"
+        }
+      ],
+      "patched": false,
+      "certainty": "source-proven; runtime time share unmeasured"
+    },
+    {
+      "id": "GDN_GETROWS_B1",
+      "category": "remaining_multi_sequence_ceiling",
+      "summary": "GDN read-side GET_ROWS elision remains limited to B=1.",
+      "mechanism": "After the patch np=4 can fuse the GDN sublayer but retains read-side cache gathers. The B=1 restriction protects against cross-sequence in-place cache read/write hazards; there is no cross-CTA all-sequence read barrier. Blindly changing it to B<=8 is unsafe. Existing planner alias and intervening-write guards remain.",
+      "evidence": [
+        {
+          "ref": "ggml/src/ggml-cuda/gdn-sublayer-plan.h:711",
+          "code": "if (elide_gr_en && B == 1) {"
+        }
+      ],
+      "patched": false,
+      "certainty": "guard source-proven; cross-sequence hazard is a correctness analysis"
+    },
+    {
+      "id": "MTP_SERIAL_DRAFT_AND_CATCHUP",
+      "category": "mtp_overhead",
+      "summary": "Built-in draft-mtp performs serial draft decodes plus a separate catch-up decode.",
+      "mechanism": "Each proposed token requires llama_decode(ctx_dft), sampling and a hidden-state dependency before the next step. process() also packs verified rows and invokes a catch-up llama_decode for the non-shared-memory Qwen4 head. Qwen4 asserts one MTP layer, so chained-head looping is not the reason for d=1..3 cost.",
+      "evidence": [
+        {
+          "ref": "common/speculative.cpp:3108",
+          "code": "common_speculative_mtp_pack_catchup(batch, batch_in, n_embd,"
+        },
+        {
+          "ref": "common/speculative.cpp:1108",
+          "code": "const int32_t rc = llama_decode(ctx_dft, batch);"
+        },
+        {
+          "ref": "common/speculative.cpp:329",
+          "code": "int ret = llama_decode(ctx_dft, batch);"
+        },
+        {
+          "ref": "common/speculative.cpp:3242",
+          "code": "common_sampler_sample(smpl, ctx_dft, i_last[seq_id], true);"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:511",
+          "code": "GGML_ASSERT(hparams.n_layer_nextn == 1 && \"QWEN4EXP MTP currently only supports a single MTP block\");"
+        }
+      ],
+      "patched": false,
+      "certainty": "source-proven; runtime time share unmeasured"
+    },
+    {
+      "id": "MTP_WIDE_HIDDEN_TRANSPORT",
+      "category": "mtp_overhead",
+      "summary": "MTP transports hc*n_embd hidden rows through host memory between target and draft contexts.",
+      "mechanism": "The target exports unmasked nextn rows; the draft exports selected rows. Decode downloads hidden tensors asynchronously, public getters synchronize, process()/draft() memcpy rows into batch.embd, and llm_graph_input_embd_h uploads them with ggml_backend_tensor_set. Qwen4 hidden width is hc*n_embd instead of one collapsed n_embd stream. Repeated getters after completion need not each incur a fresh device wait; count actual dependencies instead of assuming every call costs a full synchronization.",
+      "evidence": [
+        {
+          "ref": "common/speculative.cpp:1713",
+          "code": "llama_set_embeddings_nextn(ctx_tgt, true, /*masked*/ false);"
+        },
+        {
+          "ref": "common/speculative.cpp:929",
+          "code": "llama_set_embeddings_nextn(ctx_dft, true, /*masked*/ true);"
+        },
+        {
+          "ref": "common/speculative.cpp:3160",
+          "code": "std::memcpy(verify_h[seq_id].data() + (size_t) i * n_embd, h, row_bytes);"
+        },
+        {
+          "ref": "common/speculative.cpp:3307",
+          "code": "std::memcpy(batch.embd + (size_t) (batch.n_tokens - 1) * n_embd, h_row, row_bytes);"
+        },
+        {
+          "ref": "src/llama-context.cpp:2781",
+          "code": "const int64_t n_rows = masked ? n_outputs       : (int64_t) ubatch.n_tokens;"
+        },
+        {
+          "ref": "src/llama-context.cpp:5110",
+          "code": "float * llama_get_embeddings_nextn_ith(llama_context * ctx, int32_t i) {"
+        },
+        {
+          "ref": "src/llama-graph.cpp:122",
+          "code": "ggml_backend_tensor_set(h, ubatch->embd, 0, n_tokens*n_embd*ggml_element_size(h));"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:515",
+          "code": "const int64_t hc_dim = hc * n_embd;"
+        },
+        {
+          "ref": "src/llama-context.cpp:2797",
+          "code": "backend_h, t_h_nextn,"
+        },
+        {
+          "ref": "src/llama-context.cpp:5111",
+          "code": "ctx->synchronize();"
+        }
+      ],
+      "patched": false,
+      "certainty": "source-proven; runtime time share unmeasured"
+    },
+    {
+      "id": "MTP_DRAFT_GRAPH_WORK",
+      "category": "mtp_overhead",
+      "summary": "A draft head step includes HC projections, dense attention, FFN, and a vocabulary projection.",
+      "mechanism": "graph_mtp normalizes separate token/hidden streams, repeats token embeddings over hc streams, concatenates and applies eh_proj, then uses HC attention/FFN/head mixes and a full LM head unless an optional SVD/vocab override is configured. Its comment explicitly states dense attention rather than target QSA pruning. This work is in addition to target verification and is architecturally different from the Qwen3.6 comparison.",
+      "evidence": [
+        {
+          "ref": "src/models/qwen4exp.cpp:504",
+          "code": "// LLM_GRAPH_TYPE_DECODER_MTP draft head for qwen4exp. Attends densely: QSA only prunes context"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:567",
+          "code": "ggml_tensor * concat = ggml_concat(ctx0, e_norm, h_norm, /*dim=*/ 0);"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:570",
+          "code": "ggml_tensor * res_hc = build_lora_mm(layer.nextn.eh_proj, concat, layer.nextn.eh_proj_s);"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:666",
+          "code": "cur = build_layer_ffn(cur, il);"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:698",
+          "code": "cur = build_lora_mm(head_w, cur, head_s);"
+        }
+      ],
+      "patched": false,
+      "certainty": "source-proven; runtime time share unmeasured"
+    },
+    {
+      "id": "ROLLBACK_STATE_SNAPSHOTS",
+      "category": "mtp_overhead",
+      "summary": "Recurrent rollback adds state/conv snapshot traffic per verification batch.",
+      "mechanism": "K=n_rs_seq+1 changes GDN snapshot storage, and Qwen4 conv-history code loops over every rollback slot. The GDN fusion can absorb matching GDN conv snapshots but does not remove mathematically required rollback storage or the separate PLE history convolution. The patch preserves slot ordering and state precision. Too few rollback slots can also cause target checkpoint/replay; that branch is conditional on actual n_rs_seq and acceptance.",
+      "evidence": [
+        {
+          "ref": "src/models/delta-net-base.cpp:838",
+          "code": "int64_t K = cparams.n_rs_seq + 1;"
+        },
+        {
+          "ref": "src/models/delta-net-base.cpp:848",
+          "code": "gdn_out = ggml_gated_delta_net(ctx0, q, k, v, g, b, s, K);"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:1588",
+          "code": "const int64_t n_slots = (int64_t) cparams.n_rs_seq + 1;"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:1590",
+          "code": "for (int64_t slot = 0; slot < n_slots; ++slot) {"
+        },
+        {
+          "ref": "tools/server/server-context.cpp:5658",
+          "code": "(ctx_tgt_seq_rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_RS && draft.size() > llama_n_rs_seq(ctx_tgt)));"
+        },
+        {
+          "ref": "tools/server/server-context.cpp:7511",
+          "code": "(ctx_tgt_seq_rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_RS && n_rollback > llama_n_rs_seq(ctx_tgt)));"
+        }
+      ],
+      "patched": false,
+      "certainty": "source-proven; runtime time share unmeasured"
+    },
+    {
+      "id": "PLE_HOST_INPUT",
+      "category": "qwen4_specific_overhead",
+      "summary": "Target PLE hash rows are computed and uploaded on the host for each ubatch/layer input.",
+      "mechanism": "set_input() builds idx, fetches prior token IDs from KV metadata, hashes n-grams and calls ggml_backend_tensor_set(rows,...). This is a real per-ubatch host/input cost. It is not evidence that the large embedding table is copied from CPU each round, and graph_mtp itself does not call build_ple. The magnitude cannot be inferred from these statements alone.",
+      "evidence": [
+        {
+          "ref": "src/models/qwen4exp.cpp:1477",
+          "code": "void llm_graph_input_ple::set_input(const llama_ubatch * ubatch) {"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:1497",
+          "code": "std::vector<int32_t> idx(n_heads * n_tokens);"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:1507",
+          "code": "mctx->get_prev_tokens(*ubatch, n_prev, prev);"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:1547",
+          "code": "ggml_backend_tensor_set(rows, idx.data(), 0, idx.size()*ggml_element_size(rows));"
+        }
+      ],
+      "patched": false,
+      "certainty": "source-proven; runtime time share unmeasured"
+    },
+    {
+      "id": "CAPTURE_CONDITIONAL",
+      "category": "conditional_mtp_overhead",
+      "summary": "No unconditional Qwen4 MTP HIP-graph exclusion was found.",
+      "mechanism": "The common CUDA/HIP backend captures MTP graphs under the same compatibility and shape-stability rules. Changing verify width/catch-up width or KV geometry can reset warmup and release a graph. Unsupported MUL_MAT_ID or certain asm-attention masks can disable capture. FA asm graph support defaults on. Whether any of these paths occurred in the reported run needs existing logs/trace evidence; this patch only adds its feature bits to capture invalidation.",
+      "evidence": [
+        {
+          "ref": "ggml/src/ggml-cuda/ggml-cuda.cu:3320",
+          "code": "static bool ggml_cuda_graph_check_compability(ggml_cgraph * cgraph) {"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/ggml-cuda.cu:3365",
+          "code": "if (!cafe7_ok && !compact_wpr_ok && !ggml_cuda_mmid_graph_detail::mmid_is_graph_compatible("
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/ggml-cuda.cu:6585",
+          "code": "if (properties_changed) {"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/ggml-cuda.cu:3171",
+          "code": "CUDA_CHECK(cudaStreamSynchronize(cuda_ctx->stream()));"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/ggml-cuda.cu:6474",
+          "code": "CUDA_CHECK(cudaGraphLaunch(graph->instance, cuda_ctx->stream()));"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/fattn-asm-gfx90a.cu:115",
+          "code": "static const bool enabled = fa_asm_env_flag(\"GGML_HIP_FA_ASM_GRAPH\", true);"
+        }
+      ],
+      "patched": false,
+      "certainty": "source-proven; runtime time share unmeasured"
+    },
+    {
+      "id": "WAVE3A_EMISSION_SINGLE_TOKEN",
+      "category": "concurrent_baseline_update",
+      "summary": "The newly landed Wave3A prequant producer also emits for T=1 only.",
+      "mechanism": "Wave3A now optimizes Q8_0 HC loads for all admitted NT values, but claims/emits its output prequant only when an.T==1. At T=2..8 the Wave3B explicit prequant override remains needed. Wave3B preserves all Wave3A kernels and its signature bit, using bit 12 instead.",
+      "evidence": [
+        {
+          "ref": "ggml/src/ggml-cuda/qwen4-hc-fuse.cu:699",
+          "code": "if (w3 && an.T == 1 && EB > 0 && EB <= 32 && 32 % EB == 0 && an.E % 32 == 0 && an.E / 32 <= Q4HC_PREQ_MAXQB &&"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/qwen4-hc-fuse.cu:464",
+          "code": "if constexpr (W3 && NT == 1) {"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/qwen4-hc-fuse.cu:163",
+          "code": "template <ggml_type WT, int NT> static constexpr bool q4hc_w3_inst = WT == GGML_TYPE_Q8_0 || NT == 1;"
+        }
+      ],
+      "patched": false,
+      "certainty": "source-proven in concurrent baseline; no runtime share measured"
+    }
+  ],
+  "incorrect_hypotheses_checked": [
+    {
+      "claim": "k_q4hc_mix1 misses T>1",
+      "verdict": "false in current source: template dispatch explicitly instantiates NT=1..8; multi-token occupancy/spin cost still needs profiling",
+      "evidence": [
+        {
+          "ref": "ggml/src/ggml-cuda/qwen4-hc-fuse.cu:660",
+          "code": "case 2: FN<WT, 2>(__VA_ARGS__); break;          \\"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/qwen4-hc-fuse.cu:666",
+          "code": "case 8: FN<WT, 8>(__VA_ARGS__); break;          \\"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/qwen4-hc-fuse.cu:707",
+          "code": "if (q4hc_onepass() && an.w_down->type == an.w_up->type) {"
+        }
+      ]
+    },
+    {
+      "claim": "all T>1 MoE SwiGLU fusion is disabled",
+      "verdict": "false: the quantized fusion helper has a HIP Q8-pair eligibility exception; wave64 prequant is the narrower gap fixed here",
+      "evidence": [
+        {
+          "ref": "ggml/src/ggml-cuda/ggml-cuda.cu:2214",
+          "code": "ggml_cuda_q8_moe_pair_fusion_eligible(src0, src1, tensor->src[2], fusion))) {"
+        }
+      ]
+    },
+    {
+      "claim": "MTP catch-up always runs the FFN and full vocabulary head",
+      "verdict": "false by default for zero-output catch-up: qwen4 graph returns after KV store when LLAMA_MTP_KV_ONLY_CATCHUP is enabled, which defaults on",
+      "evidence": [
+        {
+          "ref": "src/models/qwen4exp.cpp:617",
+          "code": "if (n_outputs == 0 && (!cparams.embeddings_nextn || cparams.embeddings_nextn_masked) && mtp_kv_only_catchup_enabled()) {"
+        },
+        {
+          "ref": "src/models/qwen4exp.cpp:618",
+          "code": "build_attn_kv_store(inp_attn, Kcur, Vcur, il);"
+        },
+        {
+          "ref": "src/llama-graph.cpp:3674",
+          "code": "return !env || env[0] == '\\0' || std::atoi(env) != 0;"
+        }
+      ]
+    },
+    {
+      "claim": "Q8_1 activation reuse is still T=1-only",
+      "verdict": "false: batch and MoE reuse already default on in current source",
+      "evidence": [
+        {
+          "ref": "ggml/src/ggml-cuda/mmvq.cu:5876",
+          "code": "const char * v = getenv(\"GGML_HIP_Q8_1_REUSE_BATCH\");"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/mmvq.cu:5884",
+          "code": "const char * v = getenv(\"GGML_HIP_Q8_1_REUSE_MOE\");"
+        }
+      ]
+    },
+    {
+      "claim": "Every rejection needs a full host target checkpoint",
+      "verdict": "false: RS contexts can roll back within n_rs_seq; checkpoint save/restore/replay requires the conditional predicates shown",
+      "evidence": [
+        {
+          "ref": "tools/server/server-context.cpp:5658",
+          "code": "(ctx_tgt_seq_rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_RS && draft.size() > llama_n_rs_seq(ctx_tgt)));"
+        },
+        {
+          "ref": "tools/server/server-context.cpp:7511",
+          "code": "(ctx_tgt_seq_rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_RS && n_rollback > llama_n_rs_seq(ctx_tgt)));"
+        }
+      ]
+    },
+    {
+      "claim": "The CPU fused-decode fast path explains the MI210 gap",
+      "verdict": "not applicable: that path is for CPU-resident models and is opt-in; its embeddings_nextn guard is not a HIP graph disable",
+      "evidence": [
+        {
+          "ref": "src/llama-context.cpp:1716",
+          "code": "// CPU-resident model runs the fused layer functions instead of the graph;"
+        },
+        {
+          "ref": "src/llama-context.cpp:1733",
+          "code": "gtype == LLM_GRAPH_TYPE_DEFAULT && !cparams.embeddings_nextn &&"
+        }
+      ]
+    }
+  ],
+  "dispatch_matrix": [
+    {
+      "component": "Qwen4 GDN sublayer",
+      "T1_B1_before": "eligible",
+      "MTP_T2_to4_B1_before": "rejected",
+      "np4_T1_B4_before": "rejected",
+      "after": "eligible for valid padded/contiguous F32 gate views and T*B<=8; existing state, dtype, graph and alias constraints still apply"
+    },
+    {
+      "component": "HC mix / k_q4hc_mix1",
+      "before": "NT 1..8 already supported",
+      "after": "unchanged; Wave 3A kernel bodies are untouched"
+    },
+    {
+      "component": "MoE + shared-expert + HC combine",
+      "before": "T1 only; ordinary HC combine covers other widths",
+      "after": "full extension T1..8 with matching single-use scalar weights and expert slices"
+    },
+    {
+      "component": "Q8 MoE gate/up wave64 preq",
+      "before": "T2..8 can use cache hits but Qwen4 cache-miss prequant override is T1-only",
+      "after": "Qwen4 shapes can launch prequant for T2..8, nvec=T"
+    },
+    {
+      "component": "Q8 MoE down wave64 preq",
+      "before": "T2 needs a cache hit; T3..8 additionally fails nvec<=16",
+      "after": "Qwen4 shapes allow 8*T<=64 and use existing 128-KiB buffer"
+    },
+    {
+      "component": "Dense Q8 M1 fast path / adjacent pair",
+      "before": "M1 only",
+      "after": "unchanged; do not route multi-token buffers to M1-only kernels"
+    },
+    {
+      "component": "Dense generic Q8 MMVQ/MMQ",
+      "before": "On CDNA2, generic Q8 MMVQ accepts M<=4 and M>=5 falls through to MMQ if eligible; Q8_MF/WVSK/skinny or packed-weight routes can preempt this selection",
+      "after": "unchanged; no unsupported blanket GEMV override",
+      "evidence": [
+        {
+          "ref": "ggml/src/ggml-cuda/mmvq.cu:792",
+          "code": "case GGML_TYPE_Q8_0: return log_decision(ne11 <= 4);"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/ggml-cuda.cu:2413",
+          "code": "if (ggml_cuda_q8_mf_eligible(src0, src1, dst, cc)) {"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/ggml-cuda.cu:2435",
+          "code": "if (ggml_cuda_should_use_mmq(src0->type, cc, ne11, /*n_experts =*/ 0)) {"
+        }
+      ]
+    },
+    {
+      "component": "MoE direct vs compact",
+      "before": "Q8 direct path already permits T<=8 when T*n_used*4<=n_experts, otherwise compaction path",
+      "after": "unchanged; prequant extension is only reached in existing direct branch",
+      "evidence": [
+        {
+          "ref": "ggml/src/ggml-cuda/mmq-q8-m1.cu:2004",
+          "code": "const bool direct = sh.n_tokens == 1 ||"
+        },
+        {
+          "ref": "ggml/src/ggml-cuda/mmq-q8-m1.cu:2006",
+          "code": ": (sh.n_tokens <= 8 && sh.n_tokens * sh.n_used * 4 <= sh.n_experts));"
+        }
+      ]
+    }
+  ],
+  "patch_design": {
+    "gate": "GGML_HIP_Q4_WAVE3B",
+    "default": 1,
+    "disable": 0,
+    "platform": "HIP only; helper returns false on other backends",
+    "files": [
+      "ggml/src/ggml-cuda/gdn-sublayer-plan.h",
+      "ggml/src/ggml-cuda/gdn-sublayer.cu",
+      "ggml/src/ggml-cuda/qwen4-hc-fuse-plan.h",
+      "ggml/src/ggml-cuda/qwen4-hc-fuse.cu",
+      "ggml/src/ggml-cuda/qwen4-wave2b.cuh",
+      "ggml/src/ggml-cuda/mmq-q8-m1.cu",
+      "ggml/src/ggml-cuda/ggml-cuda.cu",
+      "ggml/src/ggml-cuda/qwen4-wave3b-plan.h"
+    ],
+    "hc_cu_ownership": "Only combine host launch geometry/arguments and option/mode-signature wiring changed in qwen4-hc-fuse.cu. No HC mix/down/up/combine kernel body in that file was edited. Batched MoE kernel indexing is in qwen4-wave2b.cuh.",
+    "model_and_server_changes": "none; MTP transport, checkpoint policy and graph construction left intact",
+    "existing_feature_gates": "GGML_HIP_GDN_SUBLAYER, GGML_HIP_Q4_REUSE_FUSE, GGML_HIP_Q4_HC_FUSE and GGML_HIP_Q4_WAVE2B retain authority over their paths.",
+    "ABBA": "Use four fresh processes with identical model/prompt/context/parallelism/draft settings: 0,1,1,0. HC options are process-static, matching existing configuration. Do not hot-toggle this option in a serving process.",
+    "capture_safety": "HC option signature gains bit 12; Wave3A keeps bit 11. GDN mode signature gains bit 5, so capture reuse accounts for the extension. Prequant buffer allocation still occurs before graph capture. No new runtime allocation, host synchronization or sampling-policy changes were introduced."
+  },
+  "validation": {
+    "compile": [
+      {
+        "file": "gdn-sublayer.cu",
+        "rc": 0,
+        "arch": "gfx90a",
+        "object": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave3_b/build/gdn-sublayer.cu.o",
+        "source_sha256": "b974ff6ad44e6141e2705fd835b432a81a13093fe77ef15f22c74a217c111289",
+        "object_sha256": "c30e4b0cfd5889aacf3421e56fb0fee43b8b7896e472e15e5fb4d9ca355de6b1"
+      },
+      {
+        "file": "qwen4-hc-fuse.cu",
+        "rc": 0,
+        "arch": "gfx90a",
+        "object": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave3_b/build/qwen4-hc-fuse.cu.o",
+        "source_sha256": "58cd9f05ebee71db35148ee2462da978bf5aac8041b00bd4cc9029dfd1c34219",
+        "object_sha256": "f4e51b89df8e8edb203a9cd661505ff793c12c23f0f07f88680371aaa8cc19f5"
+      },
+      {
+        "file": "mmq-q8-m1.cu",
+        "rc": 0,
+        "arch": "gfx90a",
+        "object": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave3_b/build/mmq-q8-m1.cu.o",
+        "source_sha256": "7a9f5611236f214a0bcd55bd0bfb4e96ce39aacf0095423e22c3d829b8ceba89",
+        "object_sha256": "d1d70d008bd5c411ee0eb7458c1b0d34a9745f0b31f58bfdcba75fa68fc7c71d"
+      },
+      {
+        "file": "ggml-cuda.cu",
+        "rc": 0,
+        "arch": "gfx90a",
+        "object": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave3_b/build/ggml-cuda.cu.o",
+        "source_sha256": "1f52bb44fc2fc8fec712d99cf725bb28e7a54a0a3e6ec225271743545798c25c",
+        "object_sha256": "6121f0905cf99120441762090dadc02d37644bb316a6d1355b3459536f268321"
+      }
+    ],
+    "compile_scope": "Four complete changed HIP translation units with current build compile definitions and --offload-arch=gfx90a; not a linked full server build.",
+    "host_tests": [
+      {
+        "test": "plan",
+        "compile_rc": 0,
+        "run_rc": 0
+      },
+      {
+        "test": "math",
+        "compile_rc": 0,
+        "run_rc": 0
+      },
+      {
+        "test": "gdn",
+        "compile_rc": 0,
+        "run_rc": 0
+      }
+    ],
+    "combine_actual_kernel_host_emulation": {
+      "values": 182272,
+      "bit_mismatches": 0,
+      "scope": "Compiles the actual staged qwen4-wave2b.cuh kernel under a 256-thread CPU CTA/barrier shim; tests T1/2/3/4/8, optional scale, saturated sigmoid, in-place residual and padded residual/injection strides. Uses CPU expf, not GPU expf."
+    },
+    "gdn_equivalence": "Original safety/regression suite plus 20 Qwen4 fixtures including merged alpha/beta, padded QKV/Z, T2/3/4/8, B4/B8, S64/S128, in-place state snapshots and BF16 planner eligibility. F32 scalar mirror vs unfused CPU graph max output absolute error <=9.54e-7, state <=5.96e-8, conv snapshots exact. BF16 is planner-tested only.",
+    "not_tested": [
+      "GPU kernel execution",
+      "device race detection",
+      "GPU BF16 arithmetic parity",
+      "10,240-token KLD on this patch",
+      "MTP acceptance or throughput",
+      "np=4 throughput",
+      "HIP graph runtime capture/replay"
+    ],
+    "patch": {
+      "check": 0,
+      "apply": 0,
+      "applied_tree_matches_staged": true,
+      "patch_files": [
+        "ggml/src/ggml-cuda/gdn-sublayer-plan.h",
+        "ggml/src/ggml-cuda/gdn-sublayer.cu",
+        "ggml/src/ggml-cuda/qwen4-hc-fuse-plan.h",
+        "ggml/src/ggml-cuda/qwen4-hc-fuse.cu",
+        "ggml/src/ggml-cuda/qwen4-wave2b.cuh",
+        "ggml/src/ggml-cuda/mmq-q8-m1.cu",
+        "ggml/src/ggml-cuda/ggml-cuda.cu",
+        "ggml/src/ggml-cuda/qwen4-wave3b-plan.h"
+      ],
+      "patch_lines": 380,
+      "check_directory": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave3_b/apply_check_final_4x80lc67"
+    }
+  },
+  "remaining_evidence_needed": "An operator-run per-round MTP/np4 trace separating target verify, each draft step, catch-up, host input/output waits, graph captures, checkpoint/replay and actual route names is needed to apportion the observed milliseconds or establish the requested speed target.",
+  "debug_only_guards": [
+    {
+      "ref": "src/models/qwen4exp.cpp:1537",
+      "code": "if (getenv(\"GGML_FUSED_DUMP_GLAYERS\") != NULL && n_tokens == 1) {",
+      "interpretation": "Diagnostic dump only; not a production fusion/dispatch guard when unset."
+    }
+  ]
+}

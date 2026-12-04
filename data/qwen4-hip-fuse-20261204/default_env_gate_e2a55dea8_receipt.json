@@ -1,0 +1,65 @@
+{
+  "schema": "s1.qwen4_hip_fuse.default_env_gate.v1",
+  "date": "2026-12-04",
+  "commit": "e2a55dea8",
+  "branches": [
+    "experimental/s1-qwen4-hip-fuse-20261204",
+    "experimental/s1-v12-candidate-20261204"
+  ],
+  "env_vars_set": "NONE (all GGML_HIP_Q4_* unset; default-ON Waves 1-3B, default-OFF GGML_HIP_Q4_TAIL_FUSE=0)",
+  "hardware": "AMD Instinct MI210 (HIP_VISIBLE_DEVICES=0, Node 0 cores 0-15)",
+  "gates": {
+    "p8_canaries": {
+      "verdict": "PASS",
+      "elapsed_seconds": 2.4704864869709127,
+      "binary_sha256": "74cbab7600c88460c4dc0851e7056e0a3901f3c298f6250691aba6e9eb3406ea"
+    },
+    "backend_ops_topk_qsa_lightning_indexer": {
+      "passed": 100,
+      "total": 100,
+      "backends_passed": "2/2 (ROCm0, CPU)",
+      "log_sha256": "66f6ed53840cec8a4a7811a0e726f2df3f678070a2f879973ede1560e77a0d1d"
+    },
+    "qwen4_10k_kld": {
+      "mean_kld": -0.0,
+      "rms_dp_pct": 0.004,
+      "same_top_p_pct": 100.0,
+      "log_sha256": "5d2afe587ec975490067cfca4fa0f11c469c760978640b5df015ab00583dafff"
+    },
+    "qwen36_10k_kld": {
+      "mean_kld": -0.0,
+      "rms_dp_pct": 0.001,
+      "same_top_p_pct": 100.0,
+      "log_sha256": "37085dcd81f803fb254463993d25bacb270c823788049e6bfd5f52845fe52c96"
+    },
+    "qwen4_64tok_decode_default_env": {
+      "run1_tps": 96.14,
+      "run1_ms_per_tok": 10.4,
+      "run2_tps": 93.01,
+      "run2_ms_per_tok": 10.75
+    }
+  },
+  "wave3a_summary": {
+    "decode_64tok_tps": 98.03,
+    "ms_per_tok": 10.2,
+    "launches_per_tok": 994.5,
+    "gpu_time_ms": 732.5,
+    "vs_default_ple_baseline_pct": 31.7,
+    "vs_ot_baseline_pct": 37.9,
+    "k_q4hc_mix1_q8_0_flat_loads": 0
+  },
+  "wave3b_summary": {
+    "np1_d1k_tps": 93.67,
+    "np1_d32k_tps": 75.81,
+    "np4_d1k_tps": 29.74,
+    "np4_d32k_tps": 7.77,
+    "np8_d1k_tps": 19.61,
+    "np8_d32k_tps": 3.59,
+    "mtp_d0_tps": 93.14,
+    "mtp_d1_tps": 62.47,
+    "mtp_d2_tps": 68.93,
+    "mtp_d3_tps": 71.0,
+    "mtp_d3_al": 2.69
+  },
+  "overall_pass": true
+}
