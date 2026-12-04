@@ -1,0 +1,34 @@
+{
+  "task_id": "DS41-CONF.1",
+  "session": "antigravity-cpu-v12",
+  "chat_template_date": "2026-12-04",
+  "target_port": 18412,
+  "draft_port": 18413,
+  "dry_run": false,
+  "out": "data/ds41-verify-20261204/p6_conf1_rounds.jsonl",
+  "jsonl_bytes": 359127,
+  "jsonl_sha256": "328b457b30cd25772470f92eab0814d38cacd1cd6de777f4a2b4e0357497b2cf",
+  "conf1": {
+    "base_rate": 0.009765625,
+    "brier": 0.143419969178798,
+    "brier_scaled": 0.1375472976339869,
+    "entropy": 0.5312083747194848,
+    "log_loss": 0.48627102666643013,
+    "log_loss_scaled": 0.4814874149045817,
+    "min_rounds": 500,
+    "n_rounds": 512,
+    "regret": 0.0810546875,
+    "regret_cost": 0.5,
+    "regret_scaled": 0.0810546875,
+    "status": "OK",
+    "temperature": 0.8183048027968857
+  },
+  "validation": {
+    "min_rounds": 500,
+    "n_bad_schema": 0,
+    "n_censored": 0,
+    "n_duplicate_rounds": 0,
+    "n_rounds": 512,
+    "status": "OK"
+  }
+}
