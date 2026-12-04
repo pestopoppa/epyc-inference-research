@@ -34,7 +34,7 @@ def make_env(base, enabled, groups=None):
 def command(server, model, port, kv_type):
     return ['numactl', '--physcpubind=48-95', '--interleave=2,3', server,
             '-m', model, '-t', '48', '-ngl', '0', '-fa', 'on', '-c', '4096',
-            '-np', '1', '--host', '127.0.0.1', '--port', str(port), '--temp', '0',
+            '-np', '1', '--kv-unified', '--fit', 'off', '--host', '127.0.0.1', '--port', str(port), '--temp', '0',
             '--seed', '42', '--no-warmup', '-ctk', kv_type, '-ctv', kv_type]
 
 

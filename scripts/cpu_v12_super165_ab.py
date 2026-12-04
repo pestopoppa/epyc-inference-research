@@ -15,6 +15,7 @@ import cpu_v12_super155_ab as s155
 from cpu_v12_wave22_24_ab import bench_cmd, check_binary, compare, parse_bench
 from ds41_spec_verify_48t_ab import DRAFT, PROMPTS, completion, extract, log_acceptance, wait_health
 from ds41_spec_verify_48t_ab import compare as compare_spec
+from cpu_v12_super_server_safe import bench_skip_reason, harden_server_cmd
 
 SERVER = s140.SERVER
 BINARY = s140.BINARY
@@ -77,12 +78,12 @@ def make_env(base, arm):
 
 
 def spec_cmd(threads_draft, kv, draft_max, port=DEFAULT_PORT):
-    return ['numactl', '--physcpubind=48-95', '--interleave=2,3', SERVER,
+    return harden_server_cmd(['numactl', '--physcpubind=48-95', '--interleave=2,3', SERVER,
             '-m', MODELS['ds41f'][0], '-md', DRAFT, '-t', '48', '-tb', '48',
             '-td', str(threads_draft), '-ngl', '0', '-fa', 'on', '-c', '4096', '-np', '1',
             '--host', '127.0.0.1', '--port', str(port), '--no-warmup',
             '--spec-draft-n-max', str(draft_max), '--spec-draft-n-min', '1', '--temp', '0',
-            '--seed', '42', '-ctk', kv, '-ctv', kv]
+            '--seed', '42', '-ctk', kv, '-ctv', kv])
 
 
 def spec_check(args):
@@ -177,6 +178,10 @@ def main(argv=None):
                     case = {'model': name, 'model_path': model, 'kv_type': kv,
                             'depth': depth, 'arms': {}}
                     receipt['cases'][f'{name}:{kv}:{depth}'] = case
+                    skip = bench_skip_reason(name, depth)
+                    if skip:
+                        case['skipped'] = skip
+                        continue
                     cmd = bench_cmd(BINARY, model, SUITE, args.trials, kv, depth)
                     for arm in args.arms:
                         env = make_env(os.environ, arm)
@@ -185,9 +190,11 @@ def main(argv=None):
                         if not args.dry_run:
                             run = subprocess.run(cmd, env=env, capture_output=True, text=True, check=False)
                             if run.returncode:
-                                raise RuntimeError(f'{arm} failed rc={run.returncode}: {run.stderr[-4000:]}')
+                                item['error'] = f'rc={run.returncode}: {run.stderr[-4000:]}'
+                                case['failed'] = arm
+                                break
                             item['throughput_tps'] = parse_bench(run.stdout, SUITE, depth)
-                    if not args.dry_run:
+                    if not args.dry_run and 'failed' not in case:
                         baseline = case['arms'][BASELINE]['throughput_tps']
                         case['comparison'] = {arm: compare(baseline, item['throughput_tps'])
                                               for arm, item in case['arms'].items()}
@@ -197,10 +204,14 @@ def main(argv=None):
                 receipt['spec_check'] = {'skipped': True, 'reason': 'missing model files', 'paths': missing}
             else:
                 receipt['spec_check'] = spec_check(args)
+        receipt['failed_cases'] = sorted(k for k, c in receipt['cases'].items() if 'failed' in c)
         output = json.dumps(receipt, indent=2, allow_nan=False) + '\n'
         if args.out:
             args.out.write_text(output)
         print(output, end='')
+        if receipt['failed_cases']:
+            print(f"error: llama-bench failed for cases: {receipt['failed_cases']}", file=sys.stderr)
+            return 4
         if args.spec_check and not args.dry_run and not receipt['spec_check'].get('skipped'):
             if not all(c['token_parity'] for case in receipt['spec_check']['cases'].values()
                        for c in case['comparisons'].values()):

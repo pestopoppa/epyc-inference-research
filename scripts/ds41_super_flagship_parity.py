@@ -107,9 +107,17 @@ def extract(response):
     logprobs = []
     top_ids = []
     for step in steps:
-        top = step.get('top_probs', step.get('probs'))
-        if not isinstance(top, list) or not top:
-            raise ValueError('missing top probabilities')
+        if not isinstance(step, dict):
+            raise ValueError('invalid completion probability step')
+        # Current llama-server: 'top_logprobs' (n_probs, default) or 'top_probs'
+        # (post_sampling_probs=true); legacy builds used 'probs'.
+        top = next((step[k] for k in ('top_logprobs', 'top_probs', 'probs')
+                    if isinstance(step.get(k), list) and step[k]), None)
+        if top is None:
+            if type(step.get('id')) is int and ('logprob' in step or 'prob' in step):
+                top = [step]
+            else:
+                raise ValueError('missing top probabilities')
         best = top[0]
         token_id = best.get('id')
         if type(token_id) is not int:
