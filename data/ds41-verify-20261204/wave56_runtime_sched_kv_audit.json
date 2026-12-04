@@ -1,0 +1,68 @@
+[
+  {
+    "rank": 1,
+    "id": "W56-1-DISPATCH-PLAN",
+    "env_gate": "GGML_CPU_DISPATCH_PLAN=1",
+    "file_lines": ["ggml/src/ggml-cpu/ggml-cpu.c:10225-10290", "ggml/src/ggml-cpu/ggml-cpu.c:10252", "ggml/src/ggml-cpu/ggml-cpu.c:10352", "ggml/src/ggml-cpu/ggml-cpu.c:10390", "ggml/src/ggml-cpu/ggml-cpu.c:8418", "ggml/src/ggml-cpu/ggml-cpu.c:4845-4902"],
+    "root_cause": "Every one of the 48 workers re-runs the same metadata-only decisions for every node of every token: op_is_empty/COMPUTE/empty_skip/conv_skipped, is_ds41_route_head, ggml_cpu_moe_sig_route_head, ggml_cpu_add_rms_norm_match, ggml_cpu_loop_node_is_solo (+ ggml_cpu_next_exec_node forward scans), ggml_cpu_try_fuse_ops (~30 sequential matcher branches, some with 16-node look-ahead loops), ggml_cpu_need_barrier_after and the DBE eligibility/independence chain. The TODO at :10350 admits fusion detection belongs in planning. These are pure functions of graph metadata, so they are identical across threads and across tokens when the graph is reused.",
+    "fix": "Thread 0 builds a compact per-graph dispatch table once (keyed by cgraph ptr + n_nodes + a graph-build generation): {action: SKIP|SOLO_RUN(end)|FUSED(head,n)|CONSUMED|NORMAL, barrier_after, dbe_elide}. Workers then do one table load per node. Rebuild the table when the key changes, the graph is re-allocated or the fusion env flags change.",
+    "models": ["DS41F", "Qwen3.8-27B", "Qwen3.8-Flash-Next", "Nemotron-Bolt", "Inkling-2-NVFP4"],
+    "expected_speedup": "600-2500 nodes/tok x ~60-250 ns matcher cost on each thread's critical path = ~0.1-0.5 ms/tok; ~1-3% decode tok/s at 48T (largest on DS41F and Flash-Next, which have the most nodes and fusion heads).",
+    "safety": "Bit-identical if every predicate is metadata-only. Audit each matcher for reads of tensor->data or runtime state (e.g. HC_SKIP flags, conv/gdn fwd tables set per graph) and recompute those parts per eval. All threads must read the same table so the barrier count stays identical across the team. Fall back to the live path when use_ref or abort_callback is set."
+  },
+  {
+    "rank": 2,
+    "id": "W56-2-CPLAN-SETUP-CACHE",
+    "env_gate": "GGML_CPU_CPLAN_CACHE=1",
+    "file_lines": ["ggml/src/ggml-cpu/ggml-cpu.cpp:221", "ggml/src/ggml-cpu/ggml-cpu.c:5526", "ggml/src/ggml-cpu/ggml-cpu.c:10749-10757"],
+    "root_cause": "Before each kickoff, ggml_backend_cpu_graph_compute runs ggml_graph_plan over all nodes (n_tasks plus a work_size switch per node), then 5 more full-graph setup scans run serially on the main thread while 47 workers spin: conv_fwd, gdn_fwd, ssm_fwd, qsa_mask_elide and hc_fuse_setup (which allocates). Each matching teardown also runs every token. All of this repeats on reused graphs.",
+    "fix": "Memoize the cplan (n_threads, work_size) and the setup tables per graph identity (same key as W56-1). Under graph reuse, skip the re-scan and only re-validate pointers that can change (data addresses after the KV view rebind).",
+    "models": ["DS41F", "Qwen3.8-27B", "Qwen3.8-Flash-Next", "Nemotron-Bolt", "Inkling-2-NVFP4"],
+    "expected_speedup": "~6 passes x 600-2500 nodes on the serial pre-kick path = ~20-100 us/tok; 0.3-1.5%. Gains are larger under spec-verify d=4..6, where several graphs are computed per round.",
+    "safety": "Setup tables hold tensor pointers. Invalidate on graph rebuild or a sched realloc (a generation counter bumped in llama-context graph_build / sched_alloc). hc_plan ownership moves from per-eval teardown to cache eviction."
+  },
+  {
+    "rank": 3,
+    "id": "W56-3-KQ-MASK-INCREMENTAL",
+    "env_gate": "LLAMA_KQ_MASK_INCR=1",
+    "file_lines": ["src/llama-kv-cache.cpp:2182-2336", "src/llama-kv-cache.cpp:2216-2217", "src/llama-kv-cache.cpp:2377-2409", "src/llama-graph.cpp:801-822"],
+    "root_cause": "For the first query row of each sequence, every token walks all n_kv cells: is_empty + seq_has bitset + pos_get + causal/SWA branches, then a scalar store. It also builds two std::unordered_map objects (plus a vector reserve) per stream per call. This runs serially on the main thread inside set_inputs, before the threadpool kicks. iSWA and hybrid models do it once per mask. Under the default PREV path, d=4..6 verify rows each still std::copy n_kv elements.",
+    "fix": "Keep the last mask row per (seq, mask tensor) together with a KV-cell generation stamp. On decode or verify where only cells >= the previous head were appended, or a seq_rm rollback touched a known range, rewrite only that dirty range plus the SWA window edge. Replace the unordered_maps with fixed LLAMA_MAX_SEQ arrays. Optionally write with AVX-512 masked stores from a cell-validity bitmap.",
+    "models": ["Qwen3.8-27B", "DS41F", "Nemotron-Bolt", "Inkling-2-NVFP4", "Qwen3.8-Flash-Next (attention layers only)"],
+    "expected_speedup": "At n_kv = 16k-64k: ~50-300 us/tok/mask of serial host time drops to <5 us; 1-4% at long context, negligible below 4k.",
+    "safety": "Must invalidate on seq_rm, seq_cp, seq_add/kshift, defrag, slot switch and n_kv padding changes (hook the existing LLAMA_KV_FAST_ROLLBACK / KSHIFT_FAST paths). Disable for alibi and M-RoPE 2D. Validate with a debug mode that memcmps against a full rebuild."
+  },
+  {
+    "rank": 4,
+    "id": "W56-4-SERVER-CHAT-PARSE-INCR",
+    "env_gate": "LLAMA_SERVER_CHAT_PARSE_STRIDE=N (or =incr)",
+    "file_lines": ["tools/server/server-task.cpp:176-200", "tools/server/server-task.cpp:1058"],
+    "root_cause": "update_chat_msg appends the delta and then re-runs common_chat_parse over the entire generated_text on every streamed partial. It also copies chat_msg_visible twice and runs compute_diffs. That is O(N) per token and O(N^2) per response: on 4-16k-token reasoning or tool outputs it reaches ~0.2-1.5 ms per token on an HTTP thread that competes with the 48 pinned compute threads.",
+    "fix": "Re-parse only when the delta contains a parser-significant byte (e.g. '<', '{', '[', a newline, or the reasoning/tool markers), or every N tokens. Otherwise append the raw delta straight to the open content/reasoning field and emit a trivial diff. Always do a full parse at is_partial=false.",
+    "models": ["all (server streaming, OAI-compat chat)"],
+    "expected_speedup": "End-to-end streaming throughput +2-8% on long generations; removes tail-latency spikes. ~0 on short replies.",
+    "safety": "Final message is bit-identical because the full final parse is kept. Partial deltas may arrive slightly coarser, so check the client diff contract (tool_call header ordering in the filter_tool_calls path)."
+  },
+  {
+    "rank": 5,
+    "id": "W56-5-NUMA-AFFINITY-ONCE",
+    "env_gate": "GGML_CPU_NUMA_AFFINITY_ONCE=1",
+    "file_lines": ["ggml/src/ggml-cpu/ggml-cpu.c:10135", "ggml/src/ggml-cpu/ggml-cpu.c:3782-3826"],
+    "root_cause": "When --numa is set, ggml_graph_compute_thread calls set_numa_thread_affinity on every graph eval and in every worker. Each call does CPU_ALLOC, CPU_SET over all node CPUs, pthread_setaffinity_np (a sched_setaffinity syscall) and CPU_FREE, so 48 syscalls per token (more per spec round). It also widens a worker's mask from its pinned core to the whole node, which can undo --cpu-mask/strict pinning and allow migrations.",
+    "fix": "Use a thread-local 'applied' flag and skip the call when the threadpool already has a strict cpumask.",
+    "models": ["all, only when launched with --numa distribute|isolate|numactl"],
+    "expected_speedup": "~1-5 us per worker per graph, plus fewer migrations; 0.3-2% when --numa is used, 0 otherwise.",
+    "safety": "Trivial. Behaviour stays the same apart from not repeating an idempotent syscall. Keep the per-eval call when the NUMA strategy changes at runtime (it does not today)."
+  },
+  {
+    "rank": 6,
+    "id": "W56-6-PROCESS-TOKEN-STOPSCAN",
+    "env_gate": "LLAMA_SERVER_FAST_STOPSCAN=1",
+    "file_lines": ["tools/server/server-context.cpp:2909-2955", "tools/server/server-context.cpp:1057-1085"],
+    "root_cause": "process_token runs on the decode thread for every accepted token (4-6 per spec round). Each call copies the unsent tail (str_test substr at :2927) and runs a full-stop find plus string_find_partial_stop for every antiprompt over that tail. It also does a second substr for text_to_send, and send_partial_response copies the task params / probs. When a partial-stop prefix holds output back, the tail grows and the cost grows with it.",
+    "fix": "Work on a string_view of generated_text from n_sent_text instead of copying. Precompute the max antiprompt length and only scan the last (max_len + token_len) bytes. Short-circuit when antiprompt is empty. Under spec accept, coalesce with the existing OPT-176 BATCH_STREAM_TOKENS path.",
+    "models": ["all (server decode loop, especially spec-verify d=4..6)"],
+    "expected_speedup": "~2-20 us/token on the critical path; 0.2-1% at high tok/s (Flash-Next, Nemotron-Bolt), more with many stop strings.",
+    "safety": "Bit-identical output if the scan window is a provable superset (stop word size + last token size). Keep the UTF-8 incomplete path unchanged."
+  }
+]
