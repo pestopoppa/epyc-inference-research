@@ -44,10 +44,10 @@ BASE = ["-ngl", "99", "-ngld", "99", "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0"
         "--spec-type", "draft-dflash", "--temp", "0", "--seed", "42"]
 PHASE1_NMAX = (1, 2, 4, 7)
 ARMS = {
-    "baseline_nmax4": ["--draft-max", "4"],
-    "baseline_nmax7": ["--draft-max", "7"],
-    "conf_budget16": ["--draft-max", "7", "--spec-conf-budget", "16"],
-    "conf_budget12": ["--draft-max", "7", "--spec-conf-budget", "12"],
+    "baseline_nmax4": ["--spec-draft-n-max", "4"],
+    "baseline_nmax7": ["--spec-draft-n-max", "7"],
+    "conf_budget16": ["--spec-draft-n-max", "7", "--spec-conf-budget", "16"],
+    "conf_budget12": ["--spec-draft-n-max", "7", "--spec-conf-budget", "12"],
 }
 CONF_ARMS = ("conf_budget16", "conf_budget12")
 REF_ARM = "baseline_nmax7"
@@ -88,7 +88,7 @@ def git_sha() -> str:
 
 
 def check_binary(bin_dir: Path) -> dict:
-    need = ["draft-dflash", "--draft-max", "--spec-conf-budget"]
+    need = ["draft-dflash", "--spec-draft-n-max", "--spec-conf-budget"]
     found = dict.fromkeys(need, False)
     for f in [bin_dir / "llama-server", *sorted(bin_dir.glob("lib*.so"))]:
         if f.is_file():
@@ -182,7 +182,7 @@ def strip(res: dict) -> dict:
 def run(a, prompts: list[dict], data: dict) -> None:
     p1 = {}
     for n in PHASE1_NMAX:
-        res = run_arm(a, ["--draft-max", str(n)], prompts, 128, f"p1-nmax{n}")
+        res = run_arm(a, ["--spec-draft-n-max", str(n)], prompts, 128, f"p1-nmax{n}")
         p1[str(n)] = strip(res)
         data["phase1"] = p1
         save(data)
