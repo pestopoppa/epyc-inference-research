@@ -1,0 +1,92 @@
+[
+  {
+    "id": "W66-01",
+    "file_line": "ggml/src/ggml-cpu/ops.cpp:16025",
+    "root_cause": "Without OPT-7 mask compaction, gemm_rows is Q_TILE_SZ even when tile_rows is smaller at a work-chunk or head boundary. Zero-filled dummy Q rows still execute both GEMMs and online softmax for every KV tile. Proposed default-off GGML_CPU_W66_FA_VALID_ROWS: use tile_rows for GEMM/softmax when compact_rows is false; retain existing compact slot mapping otherwise. This removes invalid slots, independently of OPT-7 filtering fully masked valid rows. Route: non-IQK tiled F32/F16 KV prefill; neq1 >= Q_TILE_SZ.",
+    "models": [
+      "Gemma-4/Inkling-2 when non-IQK tiled F16 FA is selected",
+      "Any F32/F16-KV attention with fragmented row chunks"
+    ],
+    "est_gain": "Unmeasured: if only r of Q slots are valid, remove (Q-r)/Q of row-dependent GEMM work for that tile. Hypothesis 1.05-1.4x affected FA with many partial tiles; near zero for full tiles. No established total-model gain.",
+    "risk": "Low-medium: prove simd_gemm supports every r=1..Q, retain row order, slot_row/sinks indexing and tail stores. Does not reduce K/V packing. Non-finite dummy-row side effects must not affect valid outputs.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed candidate; unimplemented in inspected HEAD; performance unmeasured",
+    "novelty_scope": "Compared git log --oneline 32a68f07a..HEAD, targeted all-ref commit subjects, and all 44 available /tmp/wave*_audit.json files. No matching specific proposal found. Complete OPT-1..299 registry unavailable; global novelty and high ROI cannot be certified.",
+    "scope_notes": "No new ggml-cpu.c scheduler candidate ranked: broad dispatch/setup caching, barrier/wakeup changes, NUMA pinning and router ownership overlap prior records or named exclusions. Existing SIMD MAD/scale, SiLU/SwiGLU, BF16 dpbf16, GELU/GEGLU and quantized V fusions are not claimed missing. Audit commands pinned to CPU 27 at nice 19; no repository edits or benchmarks."
+  },
+  {
+    "id": "W66-02",
+    "file_line": "ggml/src/ggml-cpu/ops.cpp:15541",
+    "root_cause": "BF16 V in the non-IQK one-chunk loop takes v_to_float into V32 followed by ggml_vec_mad_f32: a scratch write/read for every visible KV cell. F16 already has ggml_vec_mad_f32_f16 and Q8_0/Q4_0 have OPT-123/137 fused helpers. Proposed default-off GGML_CPU_W66_FA_BF16_V_FUSED: widen BF16 with zero-extension and shift directly into ZMMs and FMA into VKQ32, eliminating V32. BF16 is excluded from tiled dispatch and from ordinary split-KV unless a grouped route admits it, so verify this fallback is actually reached.",
+    "models": [
+      "Gemma-4/Inkling-2 with BF16 V and non-IQK FA",
+      "Any BF16-KV model whose attention falls back here"
+    ],
+    "est_gain": "Unmeasured hypothesis: 1.1-1.4x BF16 V accumulation, 0-8% affected FA op. Zero if IQK intercepts; end-to-end gain requires route and phase profiling.",
+    "risk": "Low-medium: preserve exact BF16 bit widening, FMA versus scalar-tail arithmetic, signed zero/NaN behavior, strides and use_ref fallback. This is consumer fusion, distinct from OPT-145 row converters.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed candidate; unimplemented in inspected HEAD; performance unmeasured",
+    "novelty_scope": "Compared git log --oneline 32a68f07a..HEAD, targeted all-ref commit subjects, and all 44 available /tmp/wave*_audit.json files. No matching specific proposal found. Complete OPT-1..299 registry unavailable; global novelty and high ROI cannot be certified.",
+    "scope_notes": "No new ggml-cpu.c scheduler candidate ranked: broad dispatch/setup caching, barrier/wakeup changes, NUMA pinning and router ownership overlap prior records or named exclusions. Existing SIMD MAD/scale, SiLU/SwiGLU, BF16 dpbf16, GELU/GEGLU and quantized V fusions are not claimed missing. Audit commands pinned to CPU 27 at nice 19; no repository edits or benchmarks."
+  },
+  {
+    "id": "W66-03",
+    "file_line": "ggml/src/ggml-cpu/ops.cpp:16135",
+    "root_cause": "Non-IQK tiled FA materializes score scale, optional tanh, softcap scale, mask add and max as separate passes over KQ. OPT-106 only covers accumulate_reg in the one-chunk implementation; OPT-290 fuses graph nodes, not this internal tiled loop. Proposed default-off GGML_CPU_W66_FA_TILE_SCORE_EPILOGUE combines these operations in a ZMM row pass and computes tile_max before the existing exp/sum pass. Preserve separate multiply/add rounding rather than silently contracting into FMA.",
+    "models": [
+      "Gemma-4/Inkling-2 when softcap and tiled non-IQK F16/F32 FA are active",
+      "Other tiled non-IQK FA models for scale/mask/max fusion"
+    ],
+    "est_gain": "Unmeasured hypothesis: 1.2-2x score postprocessing, 0-10% FA op depending on DK/DV and softcap. Packing/GEMM may dominate; no guaranteed inference-wide gain.",
+    "risk": "Medium: use the same tanh approximation or define numerical tolerance; preserve NaN/max semantics, all-masked rows, arbitrary mask strides and ALiBi slope. Retain the existing order for padded entries, including its softcap behavior. Test sinks and compact_rows mappings.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed candidate; unimplemented in inspected HEAD; performance unmeasured",
+    "novelty_scope": "Compared git log --oneline 32a68f07a..HEAD, targeted all-ref commit subjects, and all 44 available /tmp/wave*_audit.json files. No matching specific proposal found. Complete OPT-1..299 registry unavailable; global novelty and high ROI cannot be certified.",
+    "scope_notes": "No new ggml-cpu.c scheduler candidate ranked: broad dispatch/setup caching, barrier/wakeup changes, NUMA pinning and router ownership overlap prior records or named exclusions. Existing SIMD MAD/scale, SiLU/SwiGLU, BF16 dpbf16, GELU/GEGLU and quantized V fusions are not claimed missing. Audit commands pinned to CPU 27 at nice 19; no repository edits or benchmarks."
+  },
+  {
+    "id": "W66-04",
+    "file_line": "ggml/src/ggml-cpu/ops.cpp:18416",
+    "root_cause": "Each worker independently derives identical split-KV live bounds by scanning raw F16 mask cells in scalar loops across every query row. Long SWA leading/trailing spans are re-scanned by all 48 workers before useful attention work. Proposed default-off GGML_CPU_W66_FA_SPLIT_MASK_SIMD keeps the no-barrier per-worker design but tests 32 F16 entries at once with AVX512BW equality against 0xfc00, ORs live masks across query rows, and uses first/last set bit for exact boundary refinement. This changes neither mask construction nor KV partitioning and is separate from IQK W55-6.",
+    "models": [
+      "Gemma-4/Inkling-2 SWA with non-IQK split-KV F16 path",
+      "Other non-IQK split-KV workloads with long masked padding"
+    ],
+    "est_gain": "Unmeasured hypothesis: 4-16x bounds-scan component for long dead spans; 0-5% FA op on narrow SWA windows at large padded n_kv, negligible on dense masks. No shared-scan synchronization claimed.",
+    "risk": "Low-medium: union visibility across all query rows, arbitrary row stride, scalar/masked tails, empty windows and exact raw -inf comparison. Preserve current support checks and kv_start/kv_end including sinks applied in the first processed chunk. Additional barrier could erase gain, so none proposed.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed candidate; unimplemented in inspected HEAD; performance unmeasured",
+    "novelty_scope": "Compared git log --oneline 32a68f07a..HEAD, targeted all-ref commit subjects, and all 44 available /tmp/wave*_audit.json files. No matching specific proposal found. Complete OPT-1..299 registry unavailable; global novelty and high ROI cannot be certified.",
+    "scope_notes": "No new ggml-cpu.c scheduler candidate ranked: broad dispatch/setup caching, barrier/wakeup changes, NUMA pinning and router ownership overlap prior records or named exclusions. Existing SIMD MAD/scale, SiLU/SwiGLU, BF16 dpbf16, GELU/GEGLU and quantized V fusions are not claimed missing. Audit commands pinned to CPU 27 at nice 19; no repository edits or benchmarks."
+  },
+  {
+    "id": "W66-05",
+    "file_line": "ggml/src/ggml-cpu/ops.cpp:16129",
+    "root_cause": "Tiled FA has an explicit 16x16 conversion/transpose pack for F16 K, but the F32 K arm remains tk-outer/dk-inner scalar scatter into K_f32[dk*KV_TILE_SZ+tk]. Proposed default-off GGML_CPU_W66_FA_F32_KPACK uses a bounded 16x16 F32 register transpose, with the current scalar tail. OPT-99 accelerates tensor DUP/CONT, not this private FA scratch packing. Reuse an existing transpose primitive where available.",
+    "models": [
+      "F32-KV configurations reaching non-IQK tiled prefill",
+      "Gemma-4/Inkling-2 only when explicitly using F32 K/V"
+    ],
+    "est_gain": "Unmeasured hypothesis: 2-4x F32 K packing, 0-10% FA op if packing is material. No benefit for usual F16/quantized KV or IQK interception; compiler assembly and phase measurements must confirm the scalar scatter cost.",
+    "risk": "Low-medium: honor nbk1/head/batch strides, DK and kv_tile tails and zero padding. Small query tiles may not amortize transpose overhead. Source form alone does not establish emitted instruction quality.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed candidate; unimplemented in inspected HEAD; performance unmeasured",
+    "novelty_scope": "Compared git log --oneline 32a68f07a..HEAD, targeted all-ref commit subjects, and all 44 available /tmp/wave*_audit.json files. No matching specific proposal found. Complete OPT-1..299 registry unavailable; global novelty and high ROI cannot be certified.",
+    "scope_notes": "No new ggml-cpu.c scheduler candidate ranked: broad dispatch/setup caching, barrier/wakeup changes, NUMA pinning and router ownership overlap prior records or named exclusions. Existing SIMD MAD/scale, SiLU/SwiGLU, BF16 dpbf16, GELU/GEGLU and quantized V fusions are not claimed missing. Audit commands pinned to CPU 27 at nice 19; no repository edits or benchmarks."
+  },
+  {
+    "id": "W66-06",
+    "file_line": "ggml/src/ggml-cpu/vec.cpp:723",
+    "root_cause": "ggml_vec_soft_max_f32 already has ZMM exp, but horizontally reduces every 16 exponentials and serially adds each subtotal to a double sum. Proposed default-off GGML_CPU_W66_VEC_SOFTMAX_BATCHSUM accumulates four independent vector sums before one horizontal reduction, reducing extract/shuffle and scalar dependency work; retain exp/store and current scalar tail. Unlike OPT-33 this applies to the vec primitive used by tiled FA and other unfused callers, without another max or normalization fusion.",
+    "models": [
+      "All models with non-IQK tiled FA",
+      "Other graphs reaching ggml_vec_soft_max_f32 instead of OPT-33 fused softmax"
+    ],
+    "est_gain": "Unmeasured hypothesis: 1.05-1.3x primitive on reduction-sensitive rows, typically 0-3% affected FA. KV tile size and exp throughput may make improvement negligible. No measured end-to-end speedup.",
+    "risk": "Medium: reassociates floating sums and is not bit-exact; require attention/logit error and speculative-acceptance checks. Long rows need bounded block accumulation to control FP32 error, potentially converting vector subtotals to FP64. Reject if accuracy or extra register pressure outweighs saved reductions.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed candidate; unimplemented in inspected HEAD; performance unmeasured",
+    "novelty_scope": "Compared git log --oneline 32a68f07a..HEAD, targeted all-ref commit subjects, and all 44 available /tmp/wave*_audit.json files. No matching specific proposal found. Complete OPT-1..299 registry unavailable; global novelty and high ROI cannot be certified.",
+    "scope_notes": "No new ggml-cpu.c scheduler candidate ranked: broad dispatch/setup caching, barrier/wakeup changes, NUMA pinning and router ownership overlap prior records or named exclusions. Existing SIMD MAD/scale, SiLU/SwiGLU, BF16 dpbf16, GELU/GEGLU and quantized V fusions are not claimed missing. Audit commands pinned to CPU 27 at nice 19; no repository edits or benchmarks."
+  }
+]
