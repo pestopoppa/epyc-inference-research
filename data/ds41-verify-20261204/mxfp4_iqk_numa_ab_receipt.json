@@ -1,0 +1,192 @@
+{
+  "tree": "/mnt/raid0/llm/llama-worktrees/cpu-v12-ds41-verify-20261204",
+  "model": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+  "threads": 48,
+  "cores": "48-95",
+  "summary": {
+    "A": {
+      "n": 2,
+      "tg_median": 12.495921761483118,
+      "vs_B_pct": -0.17
+    },
+    "B": {
+      "n": 2,
+      "tg_median": 12.51762477909396,
+      "vs_B_pct": 0.0
+    },
+    "C": {
+      "n": 2,
+      "tg_median": 11.233855624160167,
+      "vs_B_pct": -10.26
+    },
+    "D": {
+      "n": 2,
+      "tg_median": 11.267530829329694,
+      "vs_B_pct": -9.99
+    }
+  },
+  "results": [
+    {
+      "arm": "A",
+      "trial": 0,
+      "env": {
+        "GGML_IQK_MXFP4": "0"
+      },
+      "interleave": "1,2,3",
+      "log": "/tmp/ds41_mxfp4_iqk_numa_ab/armA_t0.log",
+      "tg_tps": [
+        12.391916830101204,
+        12.501231810829797,
+        12.264885498670122,
+        12.235763665077705,
+        12.388041861903336
+      ],
+      "tg_median": 12.388041861903336,
+      "iqk_banners": [
+        "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)"
+      ]
+    },
+    {
+      "arm": "B",
+      "trial": 0,
+      "env": {
+        "GGML_IQK_MXFP4": "1"
+      },
+      "interleave": "1,2,3",
+      "log": "/tmp/ds41_mxfp4_iqk_numa_ab/armB_t0.log",
+      "tg_tps": [
+        12.563884407551994,
+        12.388496274643671,
+        12.449593734741955,
+        12.505006887523326,
+        12.629663725336387
+      ],
+      "tg_median": 12.505006887523326,
+      "iqk_banners": [
+        "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)"
+      ]
+    },
+    {
+      "arm": "C",
+      "trial": 0,
+      "env": {
+        "GGML_IQK_MXFP4": "1"
+      },
+      "interleave": "2,3",
+      "log": "/tmp/ds41_mxfp4_iqk_numa_ab/armC_t0.log",
+      "tg_tps": [
+        11.288754160743744,
+        11.268682904017055,
+        11.275378299953076,
+        11.246689365648937,
+        11.164007379757754
+      ],
+      "tg_median": 11.268682904017055,
+      "iqk_banners": [
+        "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)"
+      ]
+    },
+    {
+      "arm": "D",
+      "trial": 0,
+      "env": {
+        "GGML_IQK_MXFP4": "1",
+        "GGML_IQK_PRIV_MAX_ELEMS": "32768"
+      },
+      "interleave": "2,3",
+      "log": "/tmp/ds41_mxfp4_iqk_numa_ab/armD_t0.log",
+      "tg_tps": [
+        11.436067157947008,
+        11.380009271151303,
+        11.430880058097449,
+        11.484191830504813,
+        11.411856116108503
+      ],
+      "tg_median": 11.430880058097449,
+      "iqk_banners": [
+        "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)"
+      ]
+    },
+    {
+      "arm": "A",
+      "trial": 1,
+      "env": {
+        "GGML_IQK_MXFP4": "0"
+      },
+      "interleave": "1,2,3",
+      "log": "/tmp/ds41_mxfp4_iqk_numa_ab/armA_t1.log",
+      "tg_tps": [
+        12.6038016610629,
+        12.630445115634192,
+        12.63146468247409,
+        12.539031408804261,
+        12.580610507542124
+      ],
+      "tg_median": 12.6038016610629,
+      "iqk_banners": [
+        "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)"
+      ]
+    },
+    {
+      "arm": "B",
+      "trial": 1,
+      "env": {
+        "GGML_IQK_MXFP4": "1"
+      },
+      "interleave": "1,2,3",
+      "log": "/tmp/ds41_mxfp4_iqk_numa_ab/armB_t1.log",
+      "tg_tps": [
+        12.368919649275417,
+        12.530242670664597,
+        12.664724280542243,
+        12.594560055290119,
+        12.372219379941095
+      ],
+      "tg_median": 12.530242670664597,
+      "iqk_banners": [
+        "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)"
+      ]
+    },
+    {
+      "arm": "C",
+      "trial": 1,
+      "env": {
+        "GGML_IQK_MXFP4": "1"
+      },
+      "interleave": "2,3",
+      "log": "/tmp/ds41_mxfp4_iqk_numa_ab/armC_t1.log",
+      "tg_tps": [
+        11.280825848108792,
+        11.199028344303278,
+        11.25130807443971,
+        11.191749022929708,
+        10.79451874577812
+      ],
+      "tg_median": 11.199028344303278,
+      "iqk_banners": [
+        "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)"
+      ]
+    },
+    {
+      "arm": "D",
+      "trial": 1,
+      "env": {
+        "GGML_IQK_MXFP4": "1",
+        "GGML_IQK_PRIV_MAX_ELEMS": "32768"
+      },
+      "interleave": "2,3",
+      "log": "/tmp/ds41_mxfp4_iqk_numa_ab/armD_t1.log",
+      "tg_tps": [
+        11.10418160056194,
+        11.210646470687049,
+        11.274891635519046,
+        10.958629205620099,
+        10.986598238470638
+      ],
+      "tg_median": 11.10418160056194,
+      "iqk_banners": [
+        "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)"
+      ]
+    }
+  ]
+}
