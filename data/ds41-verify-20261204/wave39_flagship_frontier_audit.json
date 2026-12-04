@@ -1,0 +1,545 @@
+{
+  "audit": "Wave39 flagship frontier static execution-path audit",
+  "created_utc": "2026-12-04T05:14:21.373493+00:00",
+  "requested_output": "/tmp/wave39_flagship_frontier_audit.json",
+  "method": {
+    "type": "Read-only source/call-path audit; no model benchmark, perf sampling or implementation",
+    "initial_log_head": "25d0027f3",
+    "source_snapshot": "/tmp/wave39_flagship_source_snapshot",
+    "manifest": {
+      "head_at_capture": "e537e46a46dc3f8ced505ce368ef7cb9c337e5e9",
+      "files": {
+        "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp": "9ec660dc9a31e2735994c4435f89643c79b615bdabc53d12a30931dac1765420",
+        "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp": "ad6efdb4ddcbc8da6bc5de0d1782bd8f1fbea70a3c70bcc85bffd7a2e38c17c4",
+        "ggml/src/ggml-cpu/iqk/iqk_flash_attn.cpp": "40b33bb2665bc97152bf55b315f1498d6fff53a6cb0c0bf6da772003d4579d52",
+        "ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h": "d58071171678d606634fe4dfd1690c1162dca9ff72074a8ed418a55ddbe83ede",
+        "ggml/src/ggml-cpu/ggml-cpu.c": "b70331ade95b705fa6505994b6b364a855a7554d3a0144074081ece17bd89d95",
+        "ggml/src/ggml-cpu/ops.cpp": "813f4124b73dab6c6dfef3ea11b5eb200269187689b4704ad48e75fae008c1d4",
+        "src/models/deepseek2.cpp": "2746b7ca65408a3212d726b5753986fc25c9dc1a6592e91d91a21c19cb958bed",
+        "src/models/deepseek41.cpp": "5656813a3b4188edfd2bae3ca59819165b1ce9df563d993f2a37ad945a435e85",
+        "src/models/qwen3next.cpp": "9fe63f7463fe7d26ccdaa103a27b11996d711854517e265152b76c003bb4b63f",
+        "src/models/qwen35.cpp": "9c4d7e7f96499e829a405e88c4aa544815d1a6b9fa04f72a279d60fc1ad7b269",
+        "src/models/nemotron-h.cpp": "4f61184c2517c60887c7f17b508470b9b43b1be984c3b2df3b1bd825b84cb641",
+        "src/models/mamba-base.cpp": "e4cfb1af7fb82c79a72c525c52be182e9607b28096555c88cdaddbc21fd71155",
+        "src/models/lfm2.cpp": "ea664e5b356cdec27491f4d8187f757e50f6022ca25ea8a76b1e7381a5434b70",
+        "src/models/inkling2.cpp": "f23b15528dbd668cb640b10b81eb27503b68653d7a936f9acda0f04835e91d01",
+        "src/llama-context.cpp": "2d67e67444b0b6174df06c0eee0fe985928c19205d4bfd6cdb618b4819965b62"
+      }
+    },
+    "concurrent_checkout_change": "HEAD changed while auditing. Line references refer to saved per-file bytes and hashes, not a guaranteed atomic Git tree.",
+    "shell_constraint": "All shell invocations prefixed nice -n 19 taskset -c 29-30",
+    "repository_mutations_by_audit": false,
+    "platform_observed": "AMD EPYC 9655,96 physical cores,192 logical CPUs,4 NUMA nodes,AVX512/VNNI/VBMI; no Super-82 runtime benchmark settings inferred.",
+    "ranking_basis": "Potential reduction in affected execution path after excluding available OPT mechanisms; neither measured high impact nor an exhaustive proven global top six."
+  },
+  "novelty": {
+    "checked": "First git log -80 --oneline, then all-ref OPT subjects; prior wave audit records and current source mechanisms.",
+    "catalog_paths": [
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204",
+      "/tmp/wave27b_sol_audit.json",
+      "/tmp/wave38_next_frontier_audit.json"
+    ],
+    "strict_OPT_1_to_119_novelty_certified": false,
+    "unavailable_definitions": [
+      "OPT-72",
+      "OPT-110",
+      "OPT-115",
+      "OPT-116",
+      "OPT-117",
+      "OPT-118",
+      "OPT-119"
+    ],
+    "reason": "No definitions found in inspected logs/catalogs. These six are provisional against those missing definitions; cannot honestly certify never proposed.",
+    "known_exclusions": [
+      "MoE page affinity/slabs/weighted prefill (OPT-2/49)",
+      "Private/sibling verify quantization and maps (OPT-4/6)",
+      "Sparse DS41 gather, gather-FA fusion and chunk preallocation (OPT-7/8/50)",
+      "FA query-position/K-row tiling, split tuning, V register tile (OPT-12/13/38/73/81)",
+      "GDN K1 verify row tile (OPT-44), GDN state forwarding and conv-state scatter/tree gather (OPT-52)",
+      "Sampler softmax/lazy draft-map/KV rollback (OPT-80/83/84)",
+      "NVFP4 decode-once panels and IQ2 repack (OPT-69/70/79)",
+      "Barrier elision/solo dispatch (OPT-3/71/91)",
+      "Inkling tap-chain fusion (OPT-87), Mamba tail/conv fusion (OPT-86)",
+      "SOLVE_TRI/SSM_SCAN exp/CUMSUM (OPT-111/112/114); excluded despite some commits existing only on other refs"
+    ]
+  },
+  "model_path_corrections": {
+    "DS41F": "Dedicated deepseek41.cpp graph with build_moe_ffn; deepseek2.cpp MLA absorption inspected but it is not the DS41F CSA2 graph.",
+    "Qwen3.8": "qwen3next.cpp inspected; qwen35.cpp is also needed for this family GDN/tree-verify path. Exact loaded architecture requires GGUF metadata.",
+    "Nemotron-Bolt": "nemotron-h.cpp -> mamba-base.cpp -> SSM_SCAN, plus routed IQ2_XXS MoE in FFN layers.",
+    "Inkling-2-Mini": "inkling2.cpp contains dynamic convolve/mix/relative-bias attention; lfm2.cpp shortconv is a different graph. Do not assign Inkling hot-path claims to lfm2.cpp."
+  },
+  "host_path_check": {
+    "evidence": [
+      {
+        "file": "src/llama-context.cpp",
+        "line": 2674,
+        "file_line": "src/llama-context.cpp:2674",
+        "source": "const bool lazy = llama_device_accept_enabled() && argmax_valid && res->t_argmax != nullptr &&",
+        "proof": "Existing lazy logits route is already present; no blanket claim that every verify row always copies host logits."
+      },
+      {
+        "file": "src/llama-context.cpp",
+        "line": 3306,
+        "file_line": "src/llama-context.cpp:3306",
+        "source": "auto status = ggml_backend_sched_graph_compute_async(sched.get(), gf);",
+        "proof": "All model graphs reach scheduler/backend compute here."
+      }
+    ],
+    "outcome": "No new host-runtime item ranked without profiles; thread pools, graph cache, argmax, lazy logits and rollback already have prior coverage."
+  },
+  "findings": [
+    {
+      "rank": 1,
+      "title": "Compute Inkling relative-position bias inside attention instead of expanding a per-head KV mask",
+      "models_affected": [
+        "Inkling-2-Mini NVFP4"
+      ],
+      "execution_phases": [
+        "long-context prefill",
+        "long-context decode",
+        "spec-verify"
+      ],
+      "evidence": [
+        {
+          "file": "src/models/inkling2.cpp",
+          "line": 448,
+          "file_line": "src/models/inkling2.cpp:448",
+          "source": "auto * table = ggml_mul_mat(ctx0, ggml_pad(ctx0, l.attn_rel_bias, 0, 1, 0, 0), r);",
+          "proof": "The compact relative-position table is projected before expansion by distances."
+        },
+        {
+          "file": "src/models/inkling2.cpp",
+          "line": 469,
+          "file_line": "src/models/inkling2.cpp:469",
+          "source": "fa_mask = ggml_cast(ctx0, ggml_add(ctx0, bias, mask_f32), GGML_TYPE_F16);",
+          "proof": "Short-query/decode branch materializes bias+mask as a full per-head F16 tensor."
+        },
+        {
+          "file": "src/models/inkling2.cpp",
+          "line": 475,
+          "file_line": "src/models/inkling2.cpp:475",
+          "source": "fa_mask = ggml_repeat_4d(ctx0, mask_f16, n_kv, n_tps, nh, streams);",
+          "proof": "Long-query branch still allocates the full per-head mask; chunking bounds temporary F32 bias, not final mask size."
+        }
+      ],
+      "cost_model": {
+        "symbols": "N=context KV rows, T=query rows, H=query heads, B=relative buckets. Numbers below are illustrative, not parsed model dimensions.",
+        "bandwidth_math": "Final mask alone is 2*N*T*H bytes written and read (>=4*N*T*H traffic). GET_ROWS F32 output plus CONT permutation add at least 16*N*T*H bytes before add/cast. N=32768,T=512,H=32: final mask=1 GiB; its write+read=2 GiB and gather+CONT traffic >=8 GiB/layer. At an assumed effective 200 GB/s these two terms alone cost >=53.7 ms/layer; 3 GHz =>161 million elapsed core cycles. These are aggregate traffic lower bounds, not necessarily DRAM traffic.",
+        "barrier_math": "Removes GET_ROWS/CONT/ADD/CAST groups per chunk, but adds no new FA synchronization; exact dispatch count depends on graph fusions."
+      },
+      "implementation_sketch": [
+        "Pass compact table, distances and base causal mask to existing CPU FA as optional inputs. Resolve table[bucket(distance),head,query] per KV tile, then add base mask.",
+        "Preserve table sink subtraction, F16 rounding of the combined mask, finite biases and per-head mask semantics before softmax. Start with dense no-gather path; extend gathered KV only with explicit mapping.",
+        "Use existing FA loops; do not generate N*T*H bias/mask tensors. Small B*T*H table and distance metadata remain."
+      ],
+      "novelty_against_available_definitions": "OPT-7 handles DS41 masked blocks/gather, OPT-32/38 attention partitioning, OPT-81 V tiling, OPT-106 exp/softcap. None of those available records removes Inkling relative-bias expansion. This is separate from OPT-87 dynamic convolution.",
+      "estimate": {
+        "status": "Unmeasured, conditional Amdahl scenario; not observed Super-82 throughput",
+        "affected_time_fraction_assumed": [
+          0.2,
+          0.4
+        ],
+        "component_speedup_assumed": [
+          1.35,
+          1.8
+        ],
+        "end_to_end_throughput_gain_percent": [
+          5.47,
+          21.62
+        ],
+        "formula": "throughput_gain = 1/(1-f+f/s)-1",
+        "zero_gain_possible": true
+      },
+      "risks": [
+        "Benefit depends on context and attention fraction; short contexts may regress from indexed bias loads.",
+        "The required FA optional-input contract spans graph and CPU kernel.",
+        "Original F16 mask rounding must be reproduced; adding F32 bias directly changes results."
+      ],
+      "validation": [
+        "Profile mask producers and FA separately at N=4k/32k,T=1/3/4/5/512.",
+        "Compare mask values including causal -inf, bucket boundaries, streams and sinks; compare final logits.",
+        "Measure allocation peak, memory-controller bytes and total prefill/decode wall time."
+      ]
+    },
+    {
+      "rank": 2,
+      "title": "Shard Mamba-2 scan by independent state rows and retain row state across token blocks",
+      "models_affected": [
+        "Nemotron-Bolt IQ2_XXS/Mamba-2"
+      ],
+      "execution_phases": [
+        "prefill",
+        "decode when head count underfills team",
+        "spec-verify"
+      ],
+      "evidence": [
+        {
+          "file": "src/models/nemotron-h.cpp",
+          "line": 181,
+          "file_line": "src/models/nemotron-h.cpp:181",
+          "source": "cur = build_mamba2_layer(inp->get_recr(), cur, model, ubatch, il);",
+          "proof": "Nemotron recurrent layers use the Mamba-2 builder."
+        },
+        {
+          "file": "src/models/mamba-base.cpp",
+          "line": 261,
+          "file_line": "src/models/mamba-base.cpp:261",
+          "source": "return ggml_ssm_scan(ctx, ssm, x, dt, A, B, C, ids, K);",
+          "proof": "Builder reaches SSM_SCAN, including rollback snapshots."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/ops.cpp",
+          "line": 17634,
+          "file_line": "ggml/src/ggml-cpu/ops.cpp:17634",
+          "source": "const int dh = (nh + nth - 1)/nth;",
+          "proof": "Parallelism is limited to heads; sequences are looped serially by each head owner."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/ops.cpp",
+          "line": 17646,
+          "file_line": "ggml/src/ggml-cpu/ops.cpp:17646",
+          "source": "for (int i2 = 0; i2 < nt; ++i2) {",
+          "proof": "Token-outer loop streams all assigned state rows again each token."
+        }
+      ],
+      "cost_model": {
+        "symbols": "State bytes S=4*nc*nr*nh*ns; Mamba-2 scalar A branch only.",
+        "bandwidth_math": "Working-state traffic is at least 2*S*T bytes (read+write per token), excluding B/C and snapshots. Illustrative nc=128,nr=64,nh=128,ns=1 gives S=4 MiB. T=512 =>4 GiB state traffic per layer. A row tile retained across time can reduce lower-cache-level state traffic toward 2*S plus compulsory snapshot writes. This is a cache-traffic opportunity, not a claim that current 4 GiB comes from DRAM.",
+        "cycle_math": "An illustrative state row has 128 floats =8 ZMMs. Retain one row plus accumulation vectors in registers or a small L1 tile. Independent tasks=ns*nh*ceil(nr/row_tile), versus nh today. For nh=48,nth=96 existing head allocation uses <=48 workers; sufficient rows permit all 96, with <=2x scheduling ceiling.",
+        "barrier_math": "No extra per-token team barriers are needed because dim rows and their output y elements are independent."
+      },
+      "implementation_sketch": [
+        "Flatten tasks across sequence, head and dim-row tiles, aligned to cache lines. Within each task execute a bounded token block before moving to another state row tile.",
+        "For scalar-A Mamba-2, cache head/token decay and reuse B/C; preserve the existing state reduction order and token recurrence.",
+        "Retain all requested K snapshots with existing reverse-slot semantics; snapshot traffic remains compulsory. Fall back for Mamba-1 or unsupported layouts."
+      ],
+      "novelty_against_available_definitions": "OPT-112 is already excluded even though its commit is on another ref: it addresses SSM_SCAN exp/vectorization. This finding targets the already-SIMD scalar-A Mamba-2 branch, row-level work distribution and token-loop locality. OPT-86 is output-tail/conv fusion.",
+      "estimate": {
+        "status": "Unmeasured, conditional Amdahl scenario; not observed Super-82 throughput",
+        "affected_time_fraction_assumed": [
+          0.15,
+          0.3
+        ],
+        "component_speedup_assumed": [
+          1.4,
+          1.9
+        ],
+        "end_to_end_throughput_gain_percent": [
+          4.48,
+          16.56
+        ],
+        "formula": "throughput_gain = 1/(1-f+f/s)-1",
+        "zero_gain_possible": true
+      },
+      "risks": [
+        "On-head state may already fit L1/L2, reducing traffic benefit.",
+        "Repeated B/C/decay loads after loop interchange can offset state savings.",
+        "Snapshot writes cap verify speedup; dispatch overhead matters for short rows."
+      ],
+      "validation": [
+        "Benchmark scalar-A branch at T=1/3/4/5/64/512,K=1 and multiple snapshots, nth=48/96.",
+        "Check output, state and every rollback slot against baseline, including multiple sequence IDs.",
+        "Collect active-worker time, L1/L2 refills and scan share of end-to-end wall time."
+      ]
+    },
+    {
+      "rank": 3,
+      "title": "Reuse skinny-prefill repacks across query tiles instead of converting the same weight rows repeatedly",
+      "models_affected": [
+        "Qwen3.8-27B Q8_0",
+        "Qwen3.8-Flash-Next IQ4_NL/Q8_0",
+        "DS41F MXFP4 dense projections"
+      ],
+      "execution_phases": [
+        "prefill"
+      ],
+      "evidence": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+          "line": 880,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:880",
+          "source": "const int min_step = Ny <= 16 ? 16 : 32;",
+          "proof": "Skinny branch forms a 2D row/column tile grid."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+          "line": 923,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:923",
+          "source": "for (int itile = ith; itile < ntile; itile += nth) {",
+          "proof": "Thread assignment distributes each (ix,iy) tile independently."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+          "line": 935,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:935",
+          "source": "iqk_convert_iq4_nl_q80_r16u(ne00, (const char *)A + ix*row_size_qx, row_size_qx, f.data(), nrc_x);",
+          "proof": "Conversion lies inside the 2D tile loop and depends on ix, not iy."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+          "line": 941,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:941",
+          "source": "iqk_convert_q80_q80_r16u(ne00, (const char *)A + ix*row_size_qx, row_size_qx, f.data(), nrc_x);",
+          "proof": "Q8_0 has the same redundant per-column-tile repack."
+        }
+      ],
+      "cost_model": {
+        "bandwidth_math": "For Nx/nth<32, Ny=512 gives 16 Y tiles of width32. Each 32-row weight panel is converted 16 times. K=4096: one R16U panel is 32*4096*34/32=139264 bytes; 16 conversions write 2.125 MiB versus136 KiB once. At Nx=640 there are20 row panels:42.5 MiB conversion writes versus2.65625 MiB per op, plus repeated source reads. Full Ny kernel sweeps of the repacked panel still exist; this finding removes conversion duplication only.",
+        "cycle_math": "Let repack cost be C cycles/panel, and same-row output Y tiles be y=16. Saved work=(y-1)*C per panel; end-to-end benefit depends on conversion fraction.",
+        "barrier_math": "Group q Y-tiles per owner and reuse local scratch, without new barriers; alternatively shared row panels need one publication barrier and enough workspace."
+      },
+      "implementation_sketch": [
+        "Keep the existing R16U format and kernels. Group a few consecutive Y tiles for the same ix on one worker and convert only once per group.",
+        "Choose group size from available Nx/Y tasks so small Nx does not underfill 48/96 workers. A Ny=512,Nx=640 case has320 existing tasks; grouping4 retains80 tasks.",
+        "Bound TLS scratch to one row panel per worker. Avoid a persistent cross-graph cache, weight invalidation rules or a new format."
+      ],
+      "novelty_against_available_definitions": "OPT-51/64/65/79/95 introduce repack formats, routes or faster converters. This removes repeated identical conversions in the skinny two-dimensional schedule. It is also different from W27B-01 K-blocking of already-repacked GEMM sweeps.",
+      "estimate": {
+        "status": "Unmeasured, conditional Amdahl scenario; not observed Super-82 throughput",
+        "affected_time_fraction_assumed": [
+          0.15,
+          0.3
+        ],
+        "component_speedup_assumed": [
+          1.25,
+          1.5
+        ],
+        "end_to_end_throughput_gain_percent": [
+          3.09,
+          11.11
+        ],
+        "formula": "throughput_gain = 1/(1-f+f/s)-1",
+        "zero_gain_possible": true
+      },
+      "risks": [
+        "Grouping too many Y tiles reduces thread utilization.",
+        "Only shapes taking the skinny repack branch benefit; MoE expert-local counts must be checked separately.",
+        "R16U requant parity follows the existing converter, not guaranteed exact equality against a direct kernel."
+      ],
+      "validation": [
+        "Count repack calls/bytes before and after for Nx=320/640/2560,K=4096/14336,Ny=32/64/512,nth=48/96.",
+        "Compare outputs against the same R16U baseline.",
+        "Use total prefill wall time and conversion fraction to validate the Amdahl estimate."
+      ]
+    },
+    {
+      "rank": 4,
+      "title": "Write Mamba-2 rollback states directly into the recurrent cache",
+      "models_affected": [
+        "Nemotron-Bolt Mamba-2"
+      ],
+      "execution_phases": [
+        "decode",
+        "spec-verify",
+        "prefill final-state handoff"
+      ],
+      "evidence": [
+        {
+          "file": "src/models/mamba-base.cpp",
+          "line": 273,
+          "file_line": "src/models/mamba-base.cpp:273",
+          "source": "ggml_view_3d(ctx0, y_ssm, D, n_seqs, n_written,",
+          "proof": "After SSM_SCAN, the builder copies returned snapshot tensors into the recurrent cache."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/ops.cpp",
+          "line": 17810,
+          "file_line": "ggml/src/ggml-cpu/ops.cpp:17810",
+          "source": "memcpy((char *) s_snapshot + h*src0->nb[2], (char *) s + h*src0->nb[2], src0->nb[2]);",
+          "proof": "SSM_SCAN separately copies intermediate working state into its temporary snapshot output."
+        }
+      ],
+      "cost_model": {
+        "symbols": "S=4*d_state*d_inner*n_seqs bytes per layer; K_written=min(T,K).",
+        "bandwidth_math": "The final graph CPY reads and writes K_written*S bytes:2*K_written*S traffic. Intermediate snapshots also memcpy working state to temporary output: another2*(K_written-1)*S. For illustrative S=4 MiB,K_written=5, avoidable logical copy traffic is40+32=72 MiB/layer. At assumed effective200 GB/s that is0.377 ms/layer,1.13 million elapsed cycles at3 GHz if those copies reach the modeled bandwidth level. Actual DRAM savings may be smaller due to cache reuse.",
+        "barrier_math": "At least one state CPY graph dispatch per recurrent layer can disappear; saved synchronization cost=L*B for L layers and measured barrier B. Example L=40,B=2.5 us =>0.10 ms/eval; source does not establish those runtime values."
+      },
+      "implementation_sketch": [
+        "Reuse the graph forwarding approach used for GDN state in ggml-cpu.c: recognize SSM_SCAN output-state CPY and pass cache destination/strides to the scan.",
+        "Use final-state storage as scan working storage only after all referenced input rows are safe. Stream each intermediate snapshot from update vectors directly into its cache slot.",
+        "Preserve seq-ID mappings, reverse slot order, noncontiguous cache strides and multi-sequence alias safety. Retain baseline for externally observed scan-state outputs or unsafe overlap."
+      ],
+      "novelty_against_available_definitions": "Existing GGML_CPU_GDN_STATE_FWD targets GATED_DELTA_NET, not SSM_SCAN. OPT-86 fuses Mamba output arithmetic; OPT-112 vectorizes exp/state arithmetic. This removes state handoff copies and is independent of rank2 scheduling.",
+      "estimate": {
+        "status": "Unmeasured, conditional Amdahl scenario; not observed Super-82 throughput",
+        "affected_time_fraction_assumed": [
+          0.1,
+          0.25
+        ],
+        "component_speedup_assumed": [
+          1.5,
+          1.8
+        ],
+        "end_to_end_throughput_gain_percent": [
+          3.45,
+          12.5
+        ],
+        "formula": "throughput_gain = 1/(1-f+f/s)-1",
+        "zero_gain_possible": true
+      },
+      "risks": [
+        "A direct destination may overwrite a later sequence input if ID mappings alias.",
+        "Direct output removes temporary copies but cannot eliminate mandatory rollback-state writes.",
+        "Combining with rank2 yields overlapping gains; estimates must not be added."
+      ],
+      "validation": [
+        "Compare every state slot after full and partial speculative acceptance at d=2/3/4.",
+        "Test permuted/repeated seq IDs, cache wrap, K>T and noncontiguous cache views.",
+        "Measure CPY and scan separately, then verify total evaluation time."
+      ]
+    },
+    {
+      "rank": 5,
+      "title": "Keep complete GDN state rows in ZMM registers across delta and output dots",
+      "models_affected": [
+        "Qwen3.8-27B Gated DeltaNet",
+        "Qwen3.8-Flash-Next Gated DeltaNet"
+      ],
+      "execution_phases": [
+        "decode",
+        "linear-chain spec-verify",
+        "recurrent GDN prefill path"
+      ],
+      "evidence": [
+        {
+          "file": "ggml/src/ggml-cpu/ops.cpp",
+          "line": 19413,
+          "file_line": "ggml/src/ggml-cpu/ops.cpp:19413",
+          "source": "alignas(64) float tile[4 * 256];",
+          "proof": "Existing row-tile state is stack-resident rather than a complete register-resident row."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/ops.cpp",
+          "line": 19444,
+          "file_line": "ggml/src/ggml-cpu/ops.cpp:19444",
+          "source": "// Fast path for n_tokens == 1 (plain decode): 4-row L1d tile without extra stack copy",
+          "proof": "Decode uses separate passes over each state row for delta and output."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/ops.cpp",
+          "line": 19556,
+          "file_line": "ggml/src/ggml-cpu/ops.cpp:19556",
+          "source": "// Multi-token path (MTP verify n_tokens=2..8 & prefill): j-outer, t-inner in a 2 KiB L1d stack tile!",
+          "proof": "Multi-token path retains a tile in L1 but rereads and stores it for each token."
+        }
+      ],
+      "cost_model": {
+        "bandwidth_math": "Let S=4*D*D*H*ns. Decode reads old state twice and writes once:3*S logical L1/state traffic. A resident-row kernel reads once and writes once:2*S, saving S. Example D=128,H=48 gives S=3 MiB/layer. Multi-token L1 stack update similarly uses about3*S*T bytes; register residency can avoid intermediate stack traffic while preserving mandatory snapshots. This is primarily L1/load-port savings, not DRAM savings.",
+        "cycle_math": "D=128 needs8 ZMMs per row; two rows need16 registers, leaving16 for k/q vectors, accumulators, decay and delta. Existing four complete rows would consume32 registers before temporaries. Use one/two-row specialization to avoid spills; old four-row reduction sequence must be preserved per row.",
+        "barrier_math": "No barrier reduction claimed; arithmetic and load-port optimization within existing node."
+      },
+      "implementation_sketch": [
+        "Specialize D=128 (then D=64/256 if worthwhile). Load one or two entire state rows into named ZMMs, compute delta with the existing accumulation/reduction order, then update the retained registers and compute the q dot.",
+        "For chain verify keep those state rows across tokens; emit required snapshots in the same slot order. Preserve existing decay multiplication rounding; do not fuse it away.",
+        "Check assembly for spills; fall back to existing four-row tile if specialization loses throughput. Do not merely enable ROW_TILE=2 or relax the OPT-44 gate."
+      ],
+      "novelty_against_available_definitions": "OPT-44 already supplies K==1 verify L1 row tiling; mode2 already supports K>1, so neither is reproposed. This proposal removes the second old-state load and stack tile handoff within an independent register-resident row specialization.",
+      "estimate": {
+        "status": "Unmeasured, conditional Amdahl scenario; not observed Super-82 throughput",
+        "affected_time_fraction_assumed": [
+          0.15,
+          0.25
+        ],
+        "component_speedup_assumed": [
+          1.15,
+          1.3
+        ],
+        "end_to_end_throughput_gain_percent": [
+          2.0,
+          6.12
+        ],
+        "formula": "throughput_gain = 1/(1-f+f/s)-1",
+        "zero_gain_possible": true
+      },
+      "risks": [
+        "Halving row parallelism per microkernel may reduce FMA/reduction throughput.",
+        "Compiler spills can erase all gains.",
+        "K>1 snapshot stores remain mandatory; tree parents/replay require fallback or explicit handling."
+      ],
+      "validation": [
+        "Inspect assembly and hardware load/store counters before claiming any gain.",
+        "Compare complete outputs/states at D=64/128/256,T=1/3/4/5/512,K=1 and K>1.",
+        "Profile actual model GDN fraction; distinguish recurrent GDN path from chunked SOLVE_TRI prefill."
+      ]
+    },
+    {
+      "rank": 6,
+      "title": "Quantize FFN producer outputs once per completed block for the down projection",
+      "models_affected": [
+        "DS41F MXFP4 MoE spec-verify d=2/3/4",
+        "Qwen3.8-27B Q8_0",
+        "Qwen3.8-Flash-Next IQ4_NL/Q8_0/Q6_K",
+        "Nemotron-Bolt IQ2_XXS MoE",
+        "Inkling-2-Mini NVFP4 FFN"
+      ],
+      "execution_phases": [
+        "decode",
+        "spec-verify",
+        "prefill with compatible producer partition"
+      ],
+      "evidence": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+          "line": 685,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:685",
+          "source": "iqk_quantize_activation(activation_type, (const float *) src1->data, wdata, ne10);",
+          "proof": "Dense single-row consumer quantizes the complete activation privately on each worker."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+          "line": 908,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:908",
+          "source": "// DS41F-C26 #35g: lazy per-slab activation quantization \u2014 when src1->ne[1] > 1 (e.g. down",
+          "proof": "MoE already lazily quantizes only activation rows required by a slab; optimization must beat this baseline."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+          "line": 344,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:344",
+          "source": "for (int j = 0; j < this_nrc_x; ++j) result[j] *= tmp[ky*xstep + j];",
+          "proof": "FFN fused up/gate produces F32 intermediates; its down consumer subsequently quantizes those outputs."
+        }
+      ],
+      "cost_model": {
+        "bandwidth_math": "For dense activation width F and P active consumers, private quantization reads about4*F*P bytes versus4*F for a single producer-owned block quantization pass. Illustrative F=8192,P=48:1.5 MiB versus32 KiB activation reads/op; these are repeated cache reads, not48 DRAM copies. Additional packed output is ~F to1.125*F bytes/token depending on Q8 format. MoE uses fewer lazy rows per worker already, so measure its true replication factor.",
+        "cycle_math": "If quantization costs c cycles/element, private critical path includesF*c per worker; producer block epilogue distributes work but may add packing cost. Shared publication must be cheaper than that avoided path.",
+        "barrier_math": "Default private-quantization decode has zero internal quant barrier. Reuse the producer final barrier for publication; claiming one saved barrier here would be wrong. Shared multi-token routes may eliminate their separate quantization barrier only when fusion scheduling proves publication."
+      },
+      "implementation_sketch": [
+        "Extend the existing producer/consumer fusion with an optional packed activation side output in existing workspace; maintain F32 output when visible.",
+        "Assign complete128/256-element quantization grains to producer workers, preserving the exact downstream block quantizer, fp16 scale clamp and packed layout.",
+        "Down projection consumes the published packed buffer only when producer tensor, generation, type, stride and quant-format match. Begin with dense FFN; expert/token mapping support comes after the lazy MoE baseline is measured."
+      ],
+      "novelty_against_available_definitions": "OPT-4 caches quantization for sibling consumers of the same input; OPT-6 privatizes verify quant/maps; OPT-45/85 accelerate quantizers; OPT-66 fuses up/gate. This instead moves quantization to completed producer-output blocks and shares that output with the dependent down node.",
+      "estimate": {
+        "status": "Unmeasured, conditional Amdahl scenario; not observed Super-82 throughput",
+        "affected_time_fraction_assumed": [
+          0.08,
+          0.18
+        ],
+        "component_speedup_assumed": [
+          1.2,
+          1.4
+        ],
+        "end_to_end_throughput_gain_percent": [
+          1.35,
+          5.42
+        ],
+        "formula": "throughput_gain = 1/(1-f+f/s)-1",
+        "zero_gain_possible": true
+      },
+      "risks": [
+        "128/256-element complete-block ownership may conflict with current row slabs, requiring extra synchronization that loses the benefit.",
+        "Quantization side output must not survive graph generations or alias reused workspace.",
+        "Weight bandwidth dominates many flagship nodes, limiting total gain."
+      ],
+      "validation": [
+        "Measure quantization time and replication against current private/lazy paths before changing scheduling.",
+        "Require byte-identical packed buffers and logits against the existing quantizer for all supported formats.",
+        "Benchmark accepted-token throughput for DS41F d=2/3/4 with identical draft acceptance, plus each model prefill/decode."
+      ]
+    }
+  ],
+  "interpretation": "All six cost mechanisms are present in inspected source. Estimated gains are conditional hypotheses, not measured bottleneck attribution. Gains overlap, are not additive, and may be zero on actual workload. In particular rank1 needs long context; rank3 needs skinny repack branch; rank5 needs the recurrent GDN path."
+}
