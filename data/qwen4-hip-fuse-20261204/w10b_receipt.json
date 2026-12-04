@@ -1,0 +1,28 @@
+{
+  "wave": "Wave 10B (k_moe_fused_gu_down_q8 single-launch 9-slot MoE mega-kernel) Gate & ABBA",
+  "date": "2026-12-04",
+  "base_commit": "6ede0b1fc",
+  "gates": {
+    "p8_canaries": "8/8 PASS (p8_w10b.json)",
+    "qwen36_kld_10k": {"mean_kld": -0.000000, "rms_dp_pct": 0.001, "same_top_p_pct": 100.000},
+    "qwen4_kld_5k_vs_w6": {"mean_kld": -0.000000, "rms_dp_pct": 0.001, "same_top_p_pct": 100.000}
+  },
+  "abba_llama_bench_tg128": {
+    "qwen36_6ede0b1fc_off_a": 172.92,
+    "qwen36_mega_on": 176.53,
+    "qwen36_6ede0b1fc_off_b": 178.88,
+    "qwen36_6ede0b1fc_eff_bw_gbs": 584.0,
+    "qwen4_6ede0b1fc_off_a": 102.43,
+    "qwen4_mega_on": 128.11,
+    "qwen4_6ede0b1fc_off_b": 128.41
+  },
+  "rocprofv3_comparison": {
+    "q4_2launch_shexp9_us": 31.04,
+    "q4_1launch_mega_us": 32.63,
+    "q4_gpu_ms_delta": "+7.49 ms (553.49 -> 560.98)",
+    "q36_2launch_shexp9_us": 31.28,
+    "q36_1launch_mega_us": 33.46,
+    "q36_gpu_ms_delta": "+33.80 ms (413.42 -> 447.22)"
+  },
+  "verdict": "DECLINE Wave 10B — bit-exact (-0.000000 KLD) and cut launches to 584.2/tok, but lower phase-1 occupancy (1,152 vs 4,608 waves) made 1-launch 32.63/33.46 us slower than 2-launch 31.04/31.28 us. Champion 6ede0b1fc also set new Qwen3.6 tg128 record 178.88 +- 1.20 t/s (584.0 GB/s = 46.7% ceiling)."
+}
