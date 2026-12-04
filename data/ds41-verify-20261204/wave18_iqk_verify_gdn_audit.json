@@ -1,0 +1,76 @@
+{
+ "audit_commit": "f53517f5d",
+ "inspected_files": [
+  "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:2317-2720,4365-4440,5390-5401 (MXFP4 ZMM ny1/nyN + fused up_gate nyN)",
+  "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:834-1090,1262-1482,3528-3973 (Q4_K/Q5_K AVX2 T-kernel, Q6_K ZMM, Q4_K fused up_gate ZMM, dispatch 3790-3830)",
+  "ggml/src/ggml-cpu/iqk/iqk_gemm_iqk_quants.cpp (IQ4_XS DequantizerIQ4XS; 0 software prefetches in file)",
+  "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:700-760,1092-1290 (repack/skinny routing, MoE fused up_gate dispatch)",
+  "ggml/src/ggml-cpu/ops.cpp:4119-4390 (GEGLU/SWIGLU), 6448-6530 (L2_NORM Wave18A), 17081-18080 (GATED_DELTA_NET one_chunk + rowtile_avx512)",
+  "ggml/src/ggml-cpu/gdn-conv-l2-fuse.cpp",
+  "ggml/src/ggml-cpu/ggml-cpu.c:602-870 (ggml_barrier + 2-level CCD barrier), env-gated fusions 6622-8320"
+ ],
+ "already_optimal": [
+  "MXFP4 nyN<2..8> (legacy_quants:2620): R_ROWS=2 for ny<=6, ay/ay_neg hoisted ny<=3, ay hoisted ny=5, L1-streamed ny>=6; <=31 ZMM no spills; prefetch +12 blocks per row. NOTE: register-budget comment at 2625-2630 is stale (claims R_ROWS=4 for ny=2..4; code is 2) - doc only.",
+  "MXFP4 fused up+gate+clamped SwiGLU exists for ny=2..8 (legacy_quants:4365, dispatch 5395-5401) with vectorized SwiGLU (R_ROWS*ny<=16); gate+up prefetched. Residual 5 uops/(r,iy) (mask_sub,dpbusd,mul,cvt,fmadd) - scalef/E8M0 folding saves ~1 uop, <5%, not ranked.",
+  "MXFP4 ny=1 TILE_R=16 + da_pre path (legacy_quants:3230) with +16-block prefetch.",
+  "Q6_K ZMM impl (kquants:1306, default-on GGML_IQK_Q6_K_ZMM) with 5-line prefetch; Q8_0 4-row ZMM + R16U repack routing; Q4_K/IQ4_XS fused up_gate ZMM ny=1..8.",
+  "GDN rowtile_avx512 T=1 4-row L1 tile and T>=8 j-outer tile; L2_NORM flattened AVX-512 (Wave18A); SWIGLU/GEGLU via ggml_vec_* AVX-512.",
+  "ggml_barrier: 2-level CCD-grouped barrier with seq-cst arrive and relaxed spin; no remaining structural barrier bottleneck found beyond node count (fusions OPT-1..36 already cut tiny ops)."
+ ],
+ "candidates": [
+  {
+   "id": "OPT-41",
+   "env_flag": "GGML_IQK_Q4_K_ZMM_DENSE=1",
+   "file_lines": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:834-1090 (mul_mat_qX_K_q8_2_X4_T), dispatch 3809-3816; reuse 512-bit Q4_K block dot from 3528-3790",
+   "models_benefiting": [
+    "Qwen3.8-27B (Q4_K attn/GDN proj/dense FFN)",
+    "Qwen3.8-Flash-Next (Q4_K dense+shexp)",
+    "Q5_K tensors in both"
+   ],
+   "mechanism": "Dense (non-fused) Q4_K/Q5_K GEMV/verify still run the AVX2 256-bit T-kernel with no prefetch, while fused up_gate and Q6_K already have ZMM kernels. Add mul_mat_q4_K_q8_2_X4_zmm<ny=1..8> (2-row x ny ZMM accumulators, VNNI 512 dpbusd, +2 superblock prefetch) mirroring the Q6_K ZMM impl.",
+   "expected_speedup": "Q4_K matmul node 1.15-1.3x at ny=1 (48T BW-bound), 1.4-1.8x at ny=2..5 verify; ~5-10% e2e verify step on Qwen3.8-27B",
+   "parity_mode": "fp32 reassociation tolerance (max rel err <=1e-6 vs AVX2 T-kernel); integer dot byte-exact per superblock",
+   "risk": "medium - new kernel, Q5_K qh handling; keep AVX2 path as default/kill-switch"
+  },
+  {
+   "id": "OPT-42",
+   "env_flag": "GGML_IQK_KQ_META_TLS=1",
+   "file_lines": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:845-865,1089",
+   "models_benefiting": [
+    "Qwen3.8-27B",
+    "Qwen3.8-Flash-Next",
+    "any Q4_K/Q5_K/Q3_K via qX_K_q8_2_X4_T"
+   ],
+   "mechanism": "Every call does new ActivationMetadata[nb*ny] + delete[] (heap malloc/free per thread per matmul chunk, glibc arena contention at 96T) and fills it even for ny=1, where prepare_block reloads q8 d/m directly and metadata is unused. Replace with thread_local 64B-aligned grow-only buffer and skip the fill when nrc_y==1.",
+   "expected_speedup": "removes ~0.2-1 us/call/thread; 1-3% decode tok/s on Q4_K-heavy models, more at 96T",
+   "parity_mode": "byte-exact",
+   "risk": "low"
+  },
+  {
+   "id": "OPT-43",
+   "env_flag": "GGML_IQK_KQ_PREFETCH=1",
+   "file_lines": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:834-1090 (qX_K/qY_K T-kernels, IQ4_XS set_functions<DequantizerIQ4XS> at 3824); ggml/src/ggml-cpu/iqk/iqk_gemm_iqk_quants.cpp (0 _mm_prefetch)",
+   "models_benefiting": [
+    "Qwen3.8-Flash-Next (IQ4_XS experts, Q4_K)",
+    "Qwen3.8-27B (Q4_K/Q5_K)"
+   ],
+   "mechanism": "Add _mm_prefetch(T0) of x[i+2] superblock (144B Q4_K / 176B Q5_K / 136B IQ4_XS) in the ix/i loops of AVX2 T-kernels and IQ4_XS non-fused path; at ny=2..5 compute shares the core and HW prefetcher loses stride across row switches (deq.new_row).",
+   "expected_speedup": "3-8% on those matmul nodes at ny=2..5; ~0-3% at ny=1",
+   "parity_mode": "byte-exact",
+   "risk": "low (tune distance; fold into OPT-41 if that lands)"
+  },
+  {
+   "id": "OPT-44",
+   "env_flag": "GGML_CPU_GDN_VERIFY_TILE=1",
+   "file_lines": "ggml/src/ggml-cpu/ops.cpp:17616-17620 (row_tile_mode==1 gate), 17822-17960 (j-outer multi-token tile), 18001-18056 (one_chunk fallback)",
+   "models_benefiting": [
+    "Qwen3.8-27B (GDN)",
+    "Qwen3.8-Flash-Next (GDN)"
+   ],
+   "mechanism": "Default mode 1 rejects K==1 verify with n_tokens 2..7 when nth<=H*n_seqs (48T), so MTP/spec verify T=2..5 falls back to generic one_chunk (state re-streamed per token). Relax gate to n_tokens>=2 for K==1 so the j-outer/t-inner 2 KiB L1 tile + decay cache reads each state row once for all T tokens; keep K>1 excluded.",
+   "expected_speedup": "GDN node 1.2-1.6x at T=3..5 (state traffic /T); ~2-4% e2e verify step",
+   "parity_mode": "byte-exact vs GGML_CPU_GDN_ROW_TILE=2 (same code path); <=1e-6 rel vs one_chunk",
+   "risk": "low-medium - path already reachable via ROW_TILE=2; must re-bench 48T vs 96T and par_d tree-verify guard"
+  }
+ ]
+}
