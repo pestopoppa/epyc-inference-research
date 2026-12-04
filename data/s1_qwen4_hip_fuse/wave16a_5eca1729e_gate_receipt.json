@@ -1,0 +1,22 @@
+{
+  "schema": "s1.q4.wave_gate.v1",
+  "wave": "Wave 16A (3-way piggyback GEMV)",
+  "commit": "5eca1729e",
+  "branch": "experimental/s1-qwen4-hip-fuse-20261204",
+  "gates": {
+    "p8_canaries": "PASS (8/8)",
+    "kld_q36_10k": {"mean": -0.0, "max": 0.000065, "same_top_p_pct": 100.0},
+    "kld_q4_5k": {"mean": -0.0, "max": 0.000058, "same_top_p_pct": 100.0}
+  },
+  "abba_single_binary": {
+    "qwen36_tg128_d1024_off": [185.17, 185.92],
+    "qwen36_tg128_d1024_on": [193.58, 193.54],
+    "qwen36_whole_model_eff_bw_gbs": 632.0,
+    "qwen36_pct_of_1250_ceiling": 50.6,
+    "qwen36_launches_64tok": [36846, 34961],
+    "qwen36_total_gpu_ms": [718.25, 714.88],
+    "qwen4_tg128_d1024_on_peak": 143.62,
+    "qwen4_whole_model_eff_bw_gbs": 542.3,
+    "qwen4_total_gpu_ms": 917.58
+  }
+}
