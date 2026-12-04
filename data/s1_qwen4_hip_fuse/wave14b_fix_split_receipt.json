@@ -1,0 +1,26 @@
+{
+  "schema": "s1.q4.wave_diag.v1",
+  "wave": "Wave 14B-Fix (HIP-graph-safe all-WG coop14b)",
+  "base_commit": "5eca1729e",
+  "gates": {
+    "hip_graph_replay": "PASS (0 faults)",
+    "p8_canaries": "PASS (8/8)",
+    "kld_q4_5k": {"mean": -0.0, "same_top_p_pct": 100.0},
+    "greedy_t1_32tok_parity": "PASS (exact match)"
+  },
+  "rocprof_split": {
+    "bf16_cmix8_before_us": 21.37,
+    "bf16_coop14b_after_us": 19.56,
+    "bf16_delta_us": -1.81,
+    "q8_mix8_before_us": 15.12,
+    "q8_coop14b_after_us": 17.76,
+    "q8_delta_us": 2.64
+  },
+  "champion_5eca1729e_q4_record": {
+    "tg128_d1024": 145.34,
+    "whole_model_eff_bw_gbs": 548.8,
+    "speedup_vs_unfused_67_1": 2.17,
+    "total_gpu_ms_64tok": 908.48
+  },
+  "action": "Narrowing Wave 14B-Fix to BF16-only (21.37->19.56 us) while keeping Q8_0 on 15.12 us mix8"
+}
