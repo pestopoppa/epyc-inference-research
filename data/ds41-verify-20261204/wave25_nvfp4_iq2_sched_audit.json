@@ -1,0 +1,59 @@
+{
+  "audit_commit": "bcd613b2a",
+  "inspected_files": [
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:3401-3930,5285-5311,5436-5466",
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:360-460,1210-1290,1400-1420",
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_iquants.cpp:137-180,988-1030,1134-1290,2683-2770,3575-3590",
+    "ggml/src/ggml-cpu/quants.c:177-215",
+    "ggml/src/ggml-cpu/arch-fallback.h:84-90",
+    "ggml/src/ggml-cpu/ggml-cpu.c:270-290,819-860,3855-3995,8573-8870"
+  ],
+  "already_optimal": [
+    "NVFP4 decode ny=1..8: ZMM VNNI nyN<2..8> with R_ROWS=2 (ny<=6), b0+8 T0 prefetch, bit-exact vs ggml_vec_dot_nvfp4_q8_0",
+    "NVFP4 fused up+gate+SwiGLU for Ny=1..8 (iqk_nvfp4_zmm_up_gate_rows), xg/xu dual prefetch",
+    "IQ2_XXS ny=1..8 VBMI ZMM kernel (22+nrc_y ZMMs, 0 spills), default ON via GGML_IQK_VBMI_IQ23",
+    "Graph loop: empty ops (NONE/VIEW/RESHAPE/PERMUTE/TRANSPOSE) and zero-element/non-COMPUTE nodes skipped with NO barrier; tiny_solo coalesces solo runs into one barrier; OPT-24 consumed-by-fusion nodes skip barrier; CCD-hierarchical barrier at high nth"
+  ],
+  "candidates": [
+    {
+      "id": "OPT-68",
+      "env_flag": "GGML_CPU_Q2_0_AVX512=1",
+      "file_lines": "ggml/src/ggml-cpu/quants.c:177-215; ggml/src/ggml-cpu/arch-fallback.h:86 (x86 aliases generic); ggml/src/ggml-cpu/ggml-cpu.c:277-282 (nrows=1, no IQK path)",
+      "models_benefiting": "Flash-Next GSQ-RCO (Q2_0 9.4%)",
+      "mechanism": "Q2_0 x86 vec_dot is the scalar generic loop (4 shifts+mul per byte), and Q2_0 has no IQK dispatch at all. Add AVX-512 VNNI kernel: 16B qs -> 64 2-bit codes via vpsrlvb/vpermb + and 3, dpbusd with q8 (unsigned code) minus 1*sum(q8) bias term from Q8_0 block, per-32 d1 scale; plus IQK mul_mat ny=1..8 tiling so weights decode once per 8 columns",
+      "expected_speedup": "10-25x op-level vs scalar; ~1.08-1.15x end-to-end on Flash-Next (9.4% share)",
+      "parity_mode": "bit-exact int32 sumi per Q8_0 block; float accumulation order identical to generic (sumi*d1 then *d0)",
+      "risk": "low"
+    },
+    {
+      "id": "OPT-69",
+      "env_flag": "GGML_IQK_NVFP4_PANEL=1",
+      "file_lines": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:412,451 (NVFP4 'return type', no prefill repack); iqk_gemm_legacy_quants.cpp:3532-3690 (nyN<=8), 5299-5311; iqk_mul_mat.cpp:1262-1272 (fused up+gate Ny<=8 only)",
+      "models_benefiting": "Inkling NVFP4 (65%), Nemotron-3.5-Bolt (NVFP4 11%)",
+      "mechanism": "For ny>=16 the kernel re-runs iqk_nvfp4_unpack_imm50 + wscale16 for every 8-column slab. Add decode-once L1 panel: per 16-row x K-chunk unpack mag/neg int8 + float ue4m3 scales once into scratch, then sweep all ny columns in 8-col VNNI tiles; extend fused up+gate+SwiGLU to Ny>8 by tiling the same panel (gate/up both resident)",
+      "expected_speedup": "1.4-1.9x NVFP4 prefill GEMM at ny>=64; ~1.25-1.5x pp512 on Inkling",
+      "parity_mode": "bit-exact (same per-sub-block dpbusd and ue4m3*dy fp32 FMA order per column)",
+      "risk": "medium (scratch sizing per thread, K-chunk L1 fit)"
+    },
+    {
+      "id": "OPT-70",
+      "env_flag": "GGML_IQK_IQ2XXS_PANEL=1",
+      "file_lines": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:378-382 (IQ2_XXS/XS/S/IQ3_XXS forced direct at all ny: Q8_K_R8 converter disabled for Zen4 large-Ny bug); iqk_gemm_iquants.cpp:1250-1290 (VBMI ny<=8), 2732-2770 (iqk_convert_iq2_xxs_q8_k_r8)",
+      "models_benefiting": "Nemotron-3.5-Bolt (IQ2_XXS 79.5%); also IQ2_XS/IQ2_S/IQ3_XXS models",
+      "mechanism": "At ny>=32 every 8-col slab redoes 32 iq2xxs_grid gathers + VBMI sign-parity decode per superblock. Either (a) root-cause/fix the iqk_convert_iq2_xxs_q8_k_r8 large-Ny defect and re-enable repack behind flag, or (b) in-kernel decode-once: decode superblock to int8 (256B)+scales into L1 panel, then sweep all columns with dpbusd (VBMI kernel's integer folding reused)",
+      "expected_speedup": "1.6-2.5x IQ2_XXS GEMM at ny>=32; ~1.4-1.9x pp512 on Nemotron-3.5-Bolt",
+      "parity_mode": "(b) bit-exact vs VBMI ny<=8 kernel (same 8-lane fold + fp32 order); (a) tolerance (Q8_K_R8 path, max_rel<=1e-5, PPL gate)",
+      "risk": "medium ((a) has known prior correctness failure; prefer (b))"
+    },
+    {
+      "id": "OPT-71",
+      "env_flag": "GGML_CPU_DEP_BARRIER_ELIDE=1",
+      "file_lines": "ggml/src/ggml-cpu/ggml-cpu.c:8799-8801 (unconditional barrier after every executed multi-thread node), 8748-8751, 8865",
+      "models_benefiting": "all models at 48T/96T decode (barrier-bound tiny ops); largest on hybrid/SSM graphs (Nemotron-3.5-Bolt, Flash-Next)",
+      "mechanism": "Precompute per-graph bitmap (once in graph_compute setup): skip barrier after node k when the next executed node(s) up to the next barrier do not read k (src/view_src walk) and do not alias k's dst (e.g. independent Q/K/V side-branches, K-norm vs V-matmul), and when consecutive row-partitioned elementwise nodes use identical get_thread_range splits over the same rows (thread i only consumes rows it wrote). Also drop the redundant trailing per-node barrier when all remaining nodes are empty (double barrier with line 8865). Exclude ops with internal barriers / wdata reuse (MUL_MAT* shared wsize, FA, GDN)",
+      "expected_speedup": "10-30% fewer barriers/token; ~2-5% tg at 48T/96T (~2.4us per elided barrier)",
+      "parity_mode": "bit-exact (no arithmetic change; ordering only)",
+      "risk": "medium-high (shared cplan->work_data reuse between consecutive nodes must force a barrier; needs TSAN + 1/48/96T identical-logits gate)"
+    }
+  ]
+}
