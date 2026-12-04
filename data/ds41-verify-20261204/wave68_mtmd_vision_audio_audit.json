@@ -1,0 +1,112 @@
+[
+  {
+    "id": "W68-01",
+    "file_line": "tools/mtmd/mtmd-audio.cpp:183",
+    "root_cause": "fft_impl recursively deinterleaves/copies even and odd inputs and falls back to O(N^2) dft_impl for every odd leaf (lines 145-175, 201-204). For N=400, the radix-2 recursion ends in sixteen N=25 DFTs, each using nested loops and integer remainder for twiddle lookup. This is not a ggml SIN/COS op and OPT-142/226 do not accelerate it.",
+    "models": [
+      "Whisper-based mtmd audio encoders",
+      "Qwen3 audio / ASR",
+      "Conformer / Granite Speech",
+      "Gemma4 audio when its configured FFT size is eligible"
+    ],
+    "env_gate": "MTMD_CPU_FFT_MIXED_RADIX=1 (proposed, default off)",
+    "proposal": "Cache a forward real-FFT plan in mtmd_audio_cache. Specialize mixed radix 2/5 for 400 and other supported factors, precompute twiddle indices and reuse per-worker scratch, computing only the nonredundant spectrum. Keep the existing transform for unsupported lengths and initially leave streaming inverse FFT unchanged.",
+    "est_gain": "Hypothesis: 2-6x forward FFT at N=400, 1.3-3x full log-mel preprocessing if FFT dominates. No encoder or TTFT gain established.",
+    "risk": "Medium-high: butterfly order changes FP rounding; validate spectrum and final normalized mel on tones, silence, impulses, random and clipped inputs. Preserve FFT scale, Nyquist, Hann and centering. N=400 is conditional on model metadata, not universal.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "method": "Read-only source audit; no implementation or performance measurements. Commands pinned to CPU 35 at nice 19. Repository status clean.",
+    "novelty_scope": "No equivalent found in all 46 prior /tmp/wave*_audit.json files, commit subjects in 32a68f07a..HEAD, available OPT branch scopes through 309, /tmp/wave44_opt_catalog.json, and all-ref OPT subject searches. Some OPT branches have inherited subjects and no independent definition; exhaustive OPT-1..309 novelty cannot be certified. IDs below are audit IDs, not newly allocated OPT IDs.",
+    "estimate_scope": "Component-only prioritization hypotheses, not measured speedups or guaranteed high ROI. Whole-request gain depends on measured component fraction; zero gain or regression possible. Do not add estimates."
+  },
+  {
+    "id": "W68-02",
+    "file_line": "tools/mtmd/mtmd-audio.cpp:333",
+    "root_cause": "Every frame scans the full dense n_mel x n_fft_bins filter matrix even though fill_mel_filterbank_matrix (lines 97-115) constructs compact triangular bands surrounded by exact zeros. Four-term FP32 expressions are accumulated into double; most work multiplies zero filter entries.",
+    "models": [
+      "Whisper-based mtmd audio encoders",
+      "Qwen3 audio / ASR",
+      "Conformer",
+      "Granite Speech",
+      "Gemma4 audio"
+    ],
+    "env_gate": "MTMD_CPU_MEL_BAND_SPANS=1 (proposed, default off)",
+    "proposal": "At filter initialization cache the first and last nonzero four-bin groups for each mel row. Evaluate the original four-term expression in the original group order only within that aligned span, retaining original n_fft_bins remainder handling. Preserve floor/log and silent-frame behavior. Guard non-finite spectra with dense fallback because zero times infinity/NaN is not zero. SIMD can batch independent mel rows without changing reduction order.",
+    "est_gain": "Hypothesis: 3-10x mel projection for sufficiently sparse filters; 1.1-2x log-mel preprocessing if projection is material. Measure actual nonzero-group density for each filterbank.",
+    "risk": "Low-medium: skipping individual bins would change FP32 grouping; skip whole zero groups only. Preserve double accumulation, signed-zero/NaN policy, natural-log versus log10, and per-model floors. FFT improvements and this estimate overlap in total frontend time.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "method": "Read-only source audit; no implementation or performance measurements. Commands pinned to CPU 35 at nice 19. Repository status clean.",
+    "novelty_scope": "No equivalent found in all 46 prior /tmp/wave*_audit.json files, commit subjects in 32a68f07a..HEAD, available OPT branch scopes through 309, /tmp/wave44_opt_catalog.json, and all-ref OPT subject searches. Some OPT branches have inherited subjects and no independent definition; exhaustive OPT-1..309 novelty cannot be certified. IDs below are audit IDs, not newly allocated OPT IDs.",
+    "estimate_scope": "Component-only prioritization hypotheses, not measured speedups or guaranteed high ROI. Whole-request gain depends on measured component fraction; zero gain or regression possible. Do not add estimates."
+  },
+  {
+    "id": "W68-03",
+    "file_line": "tools/mtmd/mtmd-image.cpp:525",
+    "root_cause": "Pillow-compatible resize already precomputes coefficients and performs separable passes, but the vertical pass loops over pixels and then tap rows, with three scalar int32 accumulators per pixel. Each tap coefficient applies to an entire contiguous RGB row but that reuse is not expressed as a vector-width row operation. Both passes run serially (horizontal begins at line 485). This is host uint8 resizing, distinct from OPT-107 ggml float UPSCALE.",
+    "models": [
+      "Qwen2/2.5/3 VL configurations using RESIZE_ALGO_BICUBIC_PILLOW",
+      "Gemma4 vision configurations using Pillow resize",
+      "Other Pillow resize configurations; verify hparams selector"
+    ],
+    "env_gate": "MTMD_CPU_PILLOW_ROWS=1 (proposed, default off)",
+    "proposal": "For vertical output row, process consecutive RGB bytes in AVX-512BW widened int32 lanes; broadcast the tap coefficient, accumulate taps in current order, apply exact 22-bit bias/shift/clamp and pack. Partition independent output rows across a bounded worker count for both passes, with a pass boundary before vertical reads and a small-image threshold. Retain the intermediate uint8 rounding.",
+    "est_gain": "Hypothesis: 2-5x Pillow resize on large images/crops; lower if horizontal processing or allocation dominates. End-to-end vision gain unmeasured.",
+    "risk": "Medium: preserve signed coefficients, int32 accumulator semantics, fixed-point shift, channel order and two-pass quantization. Compare output bytes exactly, including downscale antialias support, single-axis resize, tiny dimensions and edges. Avoid oversubscribing concurrent media requests.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "method": "Read-only source audit; no implementation or performance measurements. Commands pinned to CPU 35 at nice 19. Repository status clean.",
+    "novelty_scope": "No equivalent found in all 46 prior /tmp/wave*_audit.json files, commit subjects in 32a68f07a..HEAD, available OPT branch scopes through 309, /tmp/wave44_opt_catalog.json, and all-ref OPT subject searches. Some OPT branches have inherited subjects and no independent definition; exhaustive OPT-1..309 novelty cannot be certified. IDs below are audit IDs, not newly allocated OPT IDs.",
+    "estimate_scope": "Component-only prioritization hypotheses, not measured speedups or guaranteed high ROI. Whole-request gain depends on measured component fraction; zero gain or regression possible. Do not add estimates."
+  },
+  {
+    "id": "W68-04",
+    "file_line": "tools/mtmd/mtmd-image.cpp:7",
+    "root_cause": "append first calls clip_image_f32::from_u8 (clip-impl.h:543-555), writing a complete RGB float buffer, then normalize (line 563) reads and writes it again with channel-dependent subtraction/division. The same deterministic mapping from each of 256 byte values is repeated for every pixel and crop. append_overview repeats this sequence at mtmd-image.cpp:29.",
+    "models": [
+      "Normalized uint8 append paths for CLIP/SigLIP",
+      "Gemma vision",
+      "Qwen VL",
+      "LLaVA and other tiled encoders using append/append_overview"
+    ],
+    "env_gate": "MTMD_CPU_RGB_NORMALIZE_LUT=1 (proposed, default off)",
+    "proposal": "Add a bounded helper that combines byte conversion and normalization using three 256-entry float tables computed with the exact existing staged float arithmetic. Expand interleaved byte lanes and gather channel-specific table values into the existing interleaved float destination; retain current layout and later clip.cpp input packing. Cache tables by exact mean/std bits in the preprocessor. Leave normalized=false and already-float paths unchanged.",
+    "est_gain": "Hypothesis: 1.5-3x combined from_u8+normalize phase from removing one float-buffer pass and per-pixel arithmetic. Whole image frontend benefit depends on resize share.",
+    "risk": "Low-medium: table construction must match float rounding of byte/255 then subtract then divide; reciprocal multiplication or fused expressions can change results. Test all 256 codes for all three channels and actual model parameters. Preserve placeholders and ownership; this does not remove the subsequent HWC-to-CHW copy at clip.cpp:3666.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "method": "Read-only source audit; no implementation or performance measurements. Commands pinned to CPU 35 at nice 19. Repository status clean.",
+    "novelty_scope": "No equivalent found in all 46 prior /tmp/wave*_audit.json files, commit subjects in 32a68f07a..HEAD, available OPT branch scopes through 309, /tmp/wave44_opt_catalog.json, and all-ref OPT subject searches. Some OPT branches have inherited subjects and no independent definition; exhaustive OPT-1..309 novelty cannot be certified. IDs below are audit IDs, not newly allocated OPT IDs.",
+    "estimate_scope": "Component-only prioritization hypotheses, not measured speedups or guaranteed high ROI. Whole-request gain depends on measured component fraction; zero gain or regression possible. Do not add estimates."
+  },
+  {
+    "id": "W68-05",
+    "file_line": "tools/mtmd/models/qwen2vl.cpp:12",
+    "root_cause": "The still-image branch feeds the same inp_raw to two equal-geometry patch convolutions. Each ggml_conv_2d independently creates an IM2COL tensor at ggml.c:4993; identical input patch extraction and type conversion are performed twice. Pointer-distinct nodes are not a shared patch matrix. OPT-117 concerns im2col kernel acceleration; this proposal removes one full duplicate invocation instead.",
+    "models": [
+      "Qwen2-VL still images",
+      "Qwen2.5-VL still images using clip_graph_qwen2vl"
+    ],
+    "env_gate": "MTMD_CPU_QWEN_STILL_SHARED_PATCHES=1 (proposed, default off, CPU-only)",
+    "proposal": "For n_batch==1 and matching patch kernel geometry and required IM2COL output types, create one ggml_im2col and reuse its reshaped result in the two existing matmuls. Reproduce each convolution output reshape/permute/CONT before the existing ADD initially. Do not sum weights: that changes precision and reduction semantics. Keep n_batch==2 unchanged because its frame inputs differ.",
+    "est_gain": "Exactly one of two patch extraction nodes can be eliminated, approximately 50% less IM2COL work and one patch buffer lifetime; hypothetical 1.1-1.6x patch front-end depending on matmul share. No whole-ViT gain established.",
+    "risk": "Low-medium: reproduce unusual ggml_conv_2d operand order and layout exactly, preserve F16/BF16 conversion choice, gate on backend ownership and verify shapes/strides. Compare embeddings and graph node counts; both GEMMs remain.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "method": "Read-only source audit; no implementation or performance measurements. Commands pinned to CPU 35 at nice 19. Repository status clean.",
+    "novelty_scope": "No equivalent found in all 46 prior /tmp/wave*_audit.json files, commit subjects in 32a68f07a..HEAD, available OPT branch scopes through 309, /tmp/wave44_opt_catalog.json, and all-ref OPT subject searches. Some OPT branches have inherited subjects and no independent definition; exhaustive OPT-1..309 novelty cannot be certified. IDs below are audit IDs, not newly allocated OPT IDs.",
+    "estimate_scope": "Component-only prioritization hypotheses, not measured speedups or guaranteed high ROI. Whole-request gain depends on measured component fraction; zero gain or regression possible. Do not add estimates."
+  },
+  {
+    "id": "W68-06",
+    "file_line": "tools/mtmd/models/qwen2vl.cpp:52",
+    "root_cause": "Initial patch ordering materializes CONT at lines 53-55, reshapes that buffer, permutes again, then materializes a second CONT at lines 60-62. Both are required under the current intermediate layout, but their composed index transformation is a single permutation. OPT-99/233 accelerate individual copies rather than eliminate the intermediate allocation and pass.",
+    "models": [
+      "Qwen2-VL image/video patch ordering",
+      "Qwen2.5-VL image/video patch ordering using this graph builder"
+    ],
+    "env_gate": "MTMD_CPU_QWEN_MERGE_PACK=1 (proposed, default off, CPU-only)",
+    "proposal": "Use an existing custom CPU map facility to write the final contiguous [n_embd, n_patches, batch] tensor directly from convolution ADD output, composing channel-major to spatial-major and 2x2 merge order. Shard by disjoint final token blocks and copy/vectorize contiguous runs. Fall back to the existing graph on non-CPU backends or incompatible shapes; do not simply delete CONT around reshape.",
+    "est_gain": "Hypothesis: 1.3-2x this two-CONT segment, removing one complete intermediate read/write pass and one dispatch. Lower-priority whole-ViT ROI: segment occurs only once before the transformer; may be negligible if attention/GEMM dominates.",
+    "risk": "Medium: custom-map scheduling and precise 2x2 patch order need validation on rectangular grids, both temporal input branches and window attention indices. A direct gather may be slower than two tiled transposes, so retain only with measured wall-time reduction. No new generic op subsystem required.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "method": "Read-only source audit; no implementation or performance measurements. Commands pinned to CPU 35 at nice 19. Repository status clean.",
+    "novelty_scope": "No equivalent found in all 46 prior /tmp/wave*_audit.json files, commit subjects in 32a68f07a..HEAD, available OPT branch scopes through 309, /tmp/wave44_opt_catalog.json, and all-ref OPT subject searches. Some OPT branches have inherited subjects and no independent definition; exhaustive OPT-1..309 novelty cannot be certified. IDs below are audit IDs, not newly allocated OPT IDs.",
+    "estimate_scope": "Component-only prioritization hypotheses, not measured speedups or guaranteed high ROI. Whole-request gain depends on measured component fraction; zero gain or regression possible. Do not add estimates."
+  }
+]
