@@ -1,0 +1,49 @@
+{
+  "task": "Wave 8B / OPT-12",
+  "kind": "static audit; optimization hypotheses, not benchmark results",
+  "source": "/mnt/raid0/llm/llama-worktrees/cpu-v12-opt11-indexer-f16-20261204/ggml/src/ggml-cpu/ops.cpp",
+  "scope": "Read-only inspection; no inference or performance measurements. Dispatch is conditional on earlier sparse/IQK paths, split override, types, shape, masks and runtime flags; every-token execution must be verified with runtime traces.",
+  "workload_assumptions": "DS41F: 64 query heads, one KV head, D=512, 38 layers, batch dimension 1. Eight groups of eight heads. Illustrative split calculations use n_tot=640, sufficient scratch and no empty masked spans; actual active spans and scheduling can differ.",
+  "current_kernel": {
+    "tiling": "32 KV rows per block, independent group per query position and eight heads; K loaded/converted once per row for eight heads. Query loaded again for every K row. K and V are traversed separately even when aliased.",
+    "f16": "32 16-wide K conversions per row with eight FMA chains, then eight-way horizontal reduction. V uses sixteen 32-dimension strips, 16 accumulators, eight weight broadcasts per row per strip.",
+    "q8": "Conditional AVX512VNNI/VL; query heads quantized and packed once per group/split. Eight paired-block VNNI operations per head per row; signed K represented as unsigned XOR 0x80 with -16*sum(Q) seed per 32-element block/lane. Q8 V widens bytes to FP32 and scales weights per block; V is not VNNI.",
+    "softmax": "16-wide polynomial exp via range reduction and scalef, not a native exp2 instruction; scalar bmax, scalar expf for rescaling and remainder. Masks compact rows; tail may be entirely scalar when nv<16. Softcap uses scalar tanhf.",
+    "prefetch": "K prefetches m+4 per row at 128-byte intervals within the compacted 32-row block; V prefetches m+2 at each 32-dimension strip. Final rows have no next-block prefetch; tuning can help or hurt and requires counters.",
+    "split": "n_groups=neq3*neq1*(neq2/8). For n_tot>=256 and groups<nth, split count is ceil(nth/groups), capped by ceil(n_tot/128) and 16 by default; optional SPLIT64 cap ceil(n_tot/64) and 32. Scratch can force floor or disable splitting. Active span, not n_tot, partitions work; sparse holes can imbalance. Barrier and per-head ordered merge add overhead.",
+    "thread_examples_n_tot_640": {
+      "decode_neq1_1": "48T: 8 groups x 5 splits = 40 tasks; 96T: 8 x 5 = 40. SPLIT64: 48T 8 x 6 = 48; 96T 8 x 10 = 80. Empty spans may reduce useful work.",
+      "verify_neq1_3_to_5": "48T: 24x2, 32x2, 40x2 tasks; 96T: 24x4, 32x3, 40x3. Tasks >= threads, but e.g. 64 tasks on 48 threads means some threads execute two and others one.",
+      "prefill_neq1_32": "256 groups; no splits: 48T gets 5-6 groups/thread, 96T gets 2-3. Cross-token tiling trades parallelism for reuse."
+    }
+  },
+  "ranked_optimizations": [
+    {
+      "rank": 1,
+      "name": "Tile multiple query positions over shared KV rows",
+      "proposal": "For neq1>=3, process a small tile of 2 query positions for the same head group and KV segment; load/convert each K and V strip once and update both positions. Keep independent masks, active spans, online softmax state and causal visibility; use intersection plus per-position masks or a correct union. Increase tile size only if registers/cache permit. Schedule enough tiles to retain 48T/96T occupancy.",
+      "benefit": "Reduces repeated K/V load and conversion across positions; especially 32-token prefill, then verification. At 2 rows ideal common-KV load and conversion count halves for the tiled pair; actual DRAM saving depends on cache, aliasing and masks. Decode has no query-position reuse.",
+      "numerics": "Preserve each position score FMA order, block boundaries, per-head softmax and V FMA order for bit-exact target; changed split boundaries, block compaction or merge order require tight-NMSE testing instead.",
+      "risks": "32 accumulators already consumed by two 8-head V tiles at 32 dimensions; use 16-dimension strips or stage converted data, inspect spills. Different masks and k1 token-specific addresses prohibit naive reuse."
+    },
+    {
+      "rank": 2,
+      "name": "K-row microtile with resident query vectors",
+      "proposal": "For F16 scores, process two K rows together per dimension strip, loading each Q vector once for both K vectors; maintain independent eight-head score accumulators per row and preserve per-row FMA sequence. Explore 2-row Q8 VNNI analog to reuse packed Q and scale/seed loads; check ZMM register pressure and generated assembly.",
+      "benefit": "Cuts repeated Q load instructions and increases independent FMA/VNNI chains across all decode, verify and prefill workloads; K remains shared across eight heads. Q resides in cache, so this is a core throughput hypothesis, not a DRAM reduction claim.",
+      "numerics": "Bit-exact if individual row operations and reduction order stay unchanged, compiler preserves arithmetic and tails/masks remain identical; compare exact outputs including Q8 signed extremes.",
+      "risks": "16 score accumulators plus query, K and Q8 temporaries can spill; test one versus two rows and do not assume speedup."
+    },
+    {
+      "rank": 3,
+      "name": "Reduce V weight broadcast and prefetch overhead",
+      "proposal": "Transpose the 8x32 weights to row-major after softmax, and evaluate a two-strip or staged-weight V microkernel that reuses each broadcast across more output elements; tune or eliminate m+2 per-strip V prefetch and test next-block K prefetch with bounds checks. Apply separately to F16 and Q8 V, preserving per-element accumulation order.",
+      "benefit": "Targets 16 repeated weight broadcasts per head and row across 512 dimensions and many prefetch instructions; matters for all query lengths and may complement query tiling. Measure instruction count, cache misses and cycles; any gain is unproven.",
+      "numerics": "Weight transposition and prefetch changes are bit-exact; preserving exact weight scaling, FMA order and online rescale is required for bit identity. Alternative accumulation/reassociation requires tight NMSE.",
+      "risks": "Wider strips increase register pressure and may spill; Q8 scales vary every 32 elements so weight-times-scale cannot be reused across blocks."
+    }
+  ],
+  "other_findings": "Vectorizing scalar max and masked exp tails is a secondary candidate, especially fragmented masks or short splits. The current vector exp is already implemented; replacing it is not inherently an optimization and changes numerical behavior. SPLIT64 is already implemented default off and changes merge grouping; test against merge overhead and reduced active-span size, especially 96T decode.",
+  "validation": "Before implementation collect actual type, n_tot, active spans, mask density, cache alias, dispatch and affinity; inspect disassembly for spills. Compare fixed-thread exact output where claimed and tight NMSE/max error plus downstream logits for changed order, including masks, sinks, softcap, two segments, tails and Q8 extremes. Benchmark canonical locked recipes on authorized cores only, separate 48T and 96T cases, with warm/cold cache, repetitions, token latency and counters. No claim of measured speedup.",
+  "tooling": "gitnexus status stale; impact query failed due to incompatible database version, so blast radius unknown. Reindex not run because only the requested JSON may be touched."
+}
