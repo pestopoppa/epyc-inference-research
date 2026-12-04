@@ -1,0 +1,303 @@
+{
+  "box": "DS41-KV.1 (epyc-root origin/main:handoffs/active/deepseek-v41-flash-evaluation.md:735)",
+  "head": "83ca1bf72",
+  "branch": "cpu-v12-handoff-ds41-kv1-20261204",
+  "selectability_matrix_at_HEAD": {
+    "standard_kv_-ctk/-ctv (common/arg.cpp:306 kv_cache_types)": {
+      "f16": true,
+      "q8_0": true,
+      "q4_0": true,
+      "nvfp4": false
+    },
+    "llama-bench -ctk/-ctv (tools/llama-bench/llama-bench.cpp:587 ggml_type_from_name)": {
+      "f16": true,
+      "q8_0": true,
+      "q4_0": true,
+      "nvfp4": false
+    },
+    "ds41_compressed_plane": {
+      "f16": true,
+      "q8_0": true,
+      "q4_0": true,
+      "nvfp4": false,
+      "note": "No separate plane type: src/llama-kv-cache-dsv4.cpp:1253/1302/1310/1318/1327 pass the same type_k/type_v to kv_raw, kv_csa, kv_hca, kv_lid, kv_lid_b. Comp-state tensors (:959-960) are hard F32. A per-plane-only type needs a new cparam/env (not done)."
+    },
+    "backend_support_nvfp4": {
+      "SET_ROWS": "supported (ggml-cpu.cpp:521 does not exclude NVFP4; from_float=quantize_row_nvfp4 at ggml-cpu.c:336)",
+      "FLASH_ATTN_EXT": "generic path OK: vec_dot=ggml_vec_dot_nvfp4_q8_0, vec_dot_type=Q8_0, to_float present (ops.cpp:16162-16168 asserts satisfied)",
+      "block_constraint": "QK_NVFP4=64; head_k 512 and indexer 128 are %64 -> passes llama-context.cpp:5220-5238 checks; quantized V requires -fa on (llama-context.cpp:5209)",
+      "attn_rot": "quantized K/V enables Hadamard rotation by default (llama-kv-cache.cpp:606-637, llama-kv-rot-plan.h:31); disable with LLAMA_ATTN_ROT_DISABLE=1"
+    }
+  },
+  "minimal_patch": {
+    "status": "IMPLEMENTED in worktree (uncommitted), default-off: default -ctk/-ctv stays f16, nvfp4 only via explicit -ctk nvfp4/-ctv nvfp4",
+    "files": [
+      "common/arg.cpp:315 add GGML_TYPE_NVFP4 to kv_cache_types",
+      "tools/llama-bench/llama-bench.cpp:611 add 'nvfp4' -> GGML_TYPE_NVFP4"
+    ],
+    "diff_file": "/tmp/ds41_kv1_nvfp4_kvtype.patch",
+    "diff": "diff --git a/common/arg.cpp b/common/arg.cpp\nindex 7f2358524..9e095effa 100644\n--- a/common/arg.cpp\n+++ b/common/arg.cpp\n@@ -313,6 +313,7 @@ const std::vector<ggml_type> kv_cache_types = {\n     GGML_TYPE_IQ4_NL,\n     GGML_TYPE_Q5_0,\n     GGML_TYPE_Q5_1,\n+    GGML_TYPE_NVFP4, // DS41-KV.1: opt-in only (-ctk/-ctv nvfp4); block 64 -> needs head_dim % 64 == 0\n };\n \n static ggml_type kv_cache_type_from_str(const std::string & s) {\ndiff --git a/tools/llama-bench/llama-bench.cpp b/tools/llama-bench/llama-bench.cpp\nindex e79ba9f26..9f35cfb85 100644\n--- a/tools/llama-bench/llama-bench.cpp\n+++ b/tools/llama-bench/llama-bench.cpp\n@@ -609,6 +609,9 @@ static ggml_type ggml_type_from_name(const std::string & s) {\n     if (s == \"iq4_nl\") {\n         return GGML_TYPE_IQ4_NL;\n     }\n+    if (s == \"nvfp4\") {\n+        return GGML_TYPE_NVFP4;\n+    }\n \n     return GGML_TYPE_COUNT;\n }\n",
+    "validation": "g++ -fsyntax-only clean on both files; full binary NOT rebuilt (single core). No changes to llama-kv-cache*.cpp/ops.cpp required."
+  },
+  "nmse_bench": {
+    "source": "/tmp/ds41_kv1_nmse_bench.cpp",
+    "binary": "/tmp/ds41_kv1_nmse_bench",
+    "linked": "/tmp/ds41_kv1_build/bin/libggml-base.so (built from HEAD 83ca1bf72)",
+    "run": "nice -n 19 taskset -c 38 /tmp/ds41_kv1_nmse_bench",
+    "deterministic": "md5 identical across 2 runs (ec8065c197558ab4555b8572a201e097)",
+    "method": "ggml_quantize_chunk -> type_traits.to_float, N=4096 rows x D=512, NMSE=sum(err^2)/sum(x^2); dists: N(0,1), Student-t(4) with 10 fixed channels x10 outliers, U(-1,1); each with and without normalized 64-block Hadamard (approximates default attn_rot)",
+    "D": 512,
+    "N": 4096,
+    "results": [
+      {
+        "dist": "normal",
+        "hadamard64": false,
+        "type": "f16",
+        "bpw": 16.0,
+        "nmse": 4.311762e-08,
+        "worst_row_nmse": 6.085572e-08
+      },
+      {
+        "dist": "normal",
+        "hadamard64": false,
+        "type": "q8_0",
+        "bpw": 8.5,
+        "nmse": 2.856565e-05,
+        "worst_row_nmse": 3.811848e-05
+      },
+      {
+        "dist": "normal",
+        "hadamard64": false,
+        "type": "q4_0",
+        "bpw": 4.5,
+        "nmse": 0.007370648,
+        "worst_row_nmse": 0.00984794
+      },
+      {
+        "dist": "normal",
+        "hadamard64": false,
+        "type": "nvfp4",
+        "bpw": 4.5,
+        "nmse": 0.009046599,
+        "worst_row_nmse": 0.01157035
+      },
+      {
+        "dist": "normal",
+        "hadamard64": false,
+        "stop_rule": "nvfp4_nmse > q4_0_nmse",
+        "nvfp4_over_q4_0": 1.2274,
+        "verdict": "STOP"
+      },
+      {
+        "dist": "heavy_tail_t4_10x_channel_outliers",
+        "hadamard64": false,
+        "type": "f16",
+        "bpw": 16.0,
+        "nmse": 4.333766e-08,
+        "worst_row_nmse": 1.638135e-07
+      },
+      {
+        "dist": "heavy_tail_t4_10x_channel_outliers",
+        "hadamard64": false,
+        "type": "q8_0",
+        "bpw": 8.5,
+        "nmse": 0.0001171617,
+        "worst_row_nmse": 0.0002043075
+      },
+      {
+        "dist": "heavy_tail_t4_10x_channel_outliers",
+        "hadamard64": false,
+        "type": "q4_0",
+        "bpw": 4.5,
+        "nmse": 0.02157951,
+        "worst_row_nmse": 0.03322989
+      },
+      {
+        "dist": "heavy_tail_t4_10x_channel_outliers",
+        "hadamard64": false,
+        "type": "nvfp4",
+        "bpw": 4.5,
+        "nmse": 0.00773943,
+        "worst_row_nmse": 0.01280103
+      },
+      {
+        "dist": "heavy_tail_t4_10x_channel_outliers",
+        "hadamard64": false,
+        "stop_rule": "nvfp4_nmse > q4_0_nmse",
+        "nvfp4_over_q4_0": 0.3586,
+        "verdict": "GO"
+      },
+      {
+        "dist": "uniform",
+        "hadamard64": false,
+        "type": "f16",
+        "bpw": 16.0,
+        "nmse": 3.405344e-08,
+        "worst_row_nmse": 3.980907e-08
+      },
+      {
+        "dist": "uniform",
+        "hadamard64": false,
+        "type": "q8_0",
+        "bpw": 8.5,
+        "nmse": 1.417768e-05,
+        "worst_row_nmse": 1.720529e-05
+      },
+      {
+        "dist": "uniform",
+        "hadamard64": false,
+        "type": "q4_0",
+        "bpw": 4.5,
+        "nmse": 0.004227938,
+        "worst_row_nmse": 0.00510321
+      },
+      {
+        "dist": "uniform",
+        "hadamard64": false,
+        "type": "nvfp4",
+        "bpw": 4.5,
+        "nmse": 0.01032331,
+        "worst_row_nmse": 0.01257358
+      },
+      {
+        "dist": "uniform",
+        "hadamard64": false,
+        "stop_rule": "nvfp4_nmse > q4_0_nmse",
+        "nvfp4_over_q4_0": 2.4417,
+        "verdict": "STOP"
+      },
+      {
+        "dist": "normal",
+        "hadamard64": true,
+        "type": "f16",
+        "bpw": 16.0,
+        "nmse": 4.31748e-08,
+        "worst_row_nmse": 5.579143e-08
+      },
+      {
+        "dist": "normal",
+        "hadamard64": true,
+        "type": "q8_0",
+        "bpw": 8.5,
+        "nmse": 2.860831e-05,
+        "worst_row_nmse": 3.846024e-05
+      },
+      {
+        "dist": "normal",
+        "hadamard64": true,
+        "type": "q4_0",
+        "bpw": 4.5,
+        "nmse": 0.007379151,
+        "worst_row_nmse": 0.009967419
+      },
+      {
+        "dist": "normal",
+        "hadamard64": true,
+        "type": "nvfp4",
+        "bpw": 4.5,
+        "nmse": 0.009038009,
+        "worst_row_nmse": 0.01165294
+      },
+      {
+        "dist": "normal",
+        "hadamard64": true,
+        "stop_rule": "nvfp4_nmse > q4_0_nmse",
+        "nvfp4_over_q4_0": 1.2248,
+        "verdict": "STOP"
+      },
+      {
+        "dist": "heavy_tail_t4_10x_channel_outliers",
+        "hadamard64": true,
+        "type": "f16",
+        "bpw": 16.0,
+        "nmse": 4.300681e-08,
+        "worst_row_nmse": 6.208924e-08
+      },
+      {
+        "dist": "heavy_tail_t4_10x_channel_outliers",
+        "hadamard64": true,
+        "type": "q8_0",
+        "bpw": 8.5,
+        "nmse": 1.843799e-05,
+        "worst_row_nmse": 3.228902e-05
+      },
+      {
+        "dist": "heavy_tail_t4_10x_channel_outliers",
+        "hadamard64": true,
+        "type": "q4_0",
+        "bpw": 4.5,
+        "nmse": 0.004866552,
+        "worst_row_nmse": 0.008668021
+      },
+      {
+        "dist": "heavy_tail_t4_10x_channel_outliers",
+        "hadamard64": true,
+        "type": "nvfp4",
+        "bpw": 4.5,
+        "nmse": 0.01023259,
+        "worst_row_nmse": 0.01793053
+      },
+      {
+        "dist": "heavy_tail_t4_10x_channel_outliers",
+        "hadamard64": true,
+        "stop_rule": "nvfp4_nmse > q4_0_nmse",
+        "nvfp4_over_q4_0": 2.1026,
+        "verdict": "STOP"
+      },
+      {
+        "dist": "uniform",
+        "hadamard64": true,
+        "type": "f16",
+        "bpw": 16.0,
+        "nmse": 4.321695e-08,
+        "worst_row_nmse": 5.684972e-08
+      },
+      {
+        "dist": "uniform",
+        "hadamard64": true,
+        "type": "q8_0",
+        "bpw": 8.5,
+        "nmse": 2.894514e-05,
+        "worst_row_nmse": 3.959246e-05
+      },
+      {
+        "dist": "uniform",
+        "hadamard64": true,
+        "type": "q4_0",
+        "bpw": 4.5,
+        "nmse": 0.007462987,
+        "worst_row_nmse": 0.0100051
+      },
+      {
+        "dist": "uniform",
+        "hadamard64": true,
+        "type": "nvfp4",
+        "bpw": 4.5,
+        "nmse": 0.009026277,
+        "worst_row_nmse": 0.01158619
+      },
+      {
+        "dist": "uniform",
+        "hadamard64": true,
+        "stop_rule": "nvfp4_nmse > q4_0_nmse",
+        "nvfp4_over_q4_0": 1.2095,
+        "verdict": "STOP"
+      }
+    ]
+  },
+  "stop_rule": "DS41-KV.1: stop NVFP4 arm if NVFP4 NMSE > Q4_0 NMSE",
+  "verdict": "STOP",
+  "verdict_reason": "With default attn_rot (the path quantized KV actually takes) NVFP4 is worse than q4_0 on all 3 distributions (1.21x/2.10x/1.21x NMSE at equal 4.5 bpw). Only the unrotated outlier case favours NVFP4 (0.36x), and even that (7.74e-3) loses to rotated q4_0 (4.87e-3). q8_0 NMSE 1.4e-5..1.2e-4, f16 ~3e-8..4e-8 -> proceed with f16 vs q8_0 live A/B only.",
+  "live_ab_48T": {
+    "note": "Requires full Release build of this worktree (cmake --build build -j <allowed cores>); run from worktree root. NVFP4 arm omitted (STOP).",
+    "commands": [
+      "taskset -c 0-47 ./build/bin/llama-perplexity -m /mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf -f /mnt/raid0/llm/datasets/wikitext-2-raw/wiki.test.raw -t 48 -fa on -c 8192 -b 2048 -ub 512 -ctk f16 -ctv f16 --chunks 16",
+      "taskset -c 0-47 ./build/bin/llama-perplexity -m /mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf -f /mnt/raid0/llm/datasets/wikitext-2-raw/wiki.test.raw -t 48 -fa on -c 32768 -b 2048 -ub 512 -ctk f16 -ctv f16 --chunks 4",
+      "taskset -c 0-47 ./build/bin/llama-bench -m /mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf -t 48 -fa 1 -ctk f16 -ctv f16 -p 512 -n 128 -d 8192,32768 -r 3 -o json",
+      "taskset -c 0-47 ./build/bin/llama-perplexity -m /mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf -f /mnt/raid0/llm/datasets/wikitext-2-raw/wiki.test.raw -t 48 -fa on -c 8192 -b 2048 -ub 512 -ctk q8_0 -ctv q8_0 --chunks 16",
+      "taskset -c 0-47 ./build/bin/llama-perplexity -m /mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf -f /mnt/raid0/llm/datasets/wikitext-2-raw/wiki.test.raw -t 48 -fa on -c 32768 -b 2048 -ub 512 -ctk q8_0 -ctv q8_0 --chunks 4",
+      "taskset -c 0-47 ./build/bin/llama-bench -m /mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf -t 48 -fa 1 -ctk q8_0 -ctv q8_0 -p 512 -n 128 -d 8192,32768 -r 3 -o json"
+    ],
+    "nvfp4_if_overridden": "taskset -c 0-47 ./build/bin/llama-perplexity -m /mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf -f /mnt/raid0/llm/datasets/wikitext-2-raw/wiki.test.raw -t 48 -fa on -c 8192 -ctk nvfp4 -ctv nvfp4 --chunks 16"
+  }
+}
