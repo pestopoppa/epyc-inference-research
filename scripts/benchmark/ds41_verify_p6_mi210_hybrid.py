@@ -50,8 +50,14 @@ DEPTHS = (0, 1, 2, 3, 4)
 CONTEXTS = {"d1k": 1024, "d32k": 32768}
 CV_GATE = 0.04
 MIN_CONF_ROUNDS = 500
-SPECFIT_COSTS = "0:1.000,1:1.634,2:2.917,3:3.622,4:4.327"
-SPECFIT_D0_SUNK = "0.634"
+# llama_specfit_parse_costs (src/llama-sync-plan.h): plain comma-separated positive floats indexed by depth d=0..;
+# any malformed token (e.g. "0:1.0") silently falls back to built-in defaults, so the format is asserted below.
+SPECFIT_COSTS = "1.000,1.634,2.917,3.622,4.327"
+SPEC_TYPE = "draft-dspark"  # common/speculative.cpp type-name table
+CONF1_TARGET_PORT, CONF1_DRAFT_PORT = 18361, 18362
+CONF1_DIR = REPO / "data" / "ds41-verify-20261204"
+CONF1_ROUNDS_OUT = CONF1_DIR / "p6_mi210_conf1_rounds.jsonl"
+COLLECTOR = REPO / "scripts" / "ds41_collect_conf1_rounds.py"
 REQUIRED_KEYS = ("schema", "task_id", "arm", "status", "chat_template_date", "binary", "p1_specfit_sha",
                  "target_model", "draft_model", "partition", "port", "depths", "contexts", "cv_gate",
                  "min_conf_rounds", "commands", "sweep", "futility", "conf1", "content_sha256")
@@ -73,10 +79,18 @@ def check_binary(binary: Path) -> Path:
 
 
 def chat_template_kwargs(date_iso: str) -> dict:
+    """Identical to ds41_verify_p6_cpu_calib.chat_template_kwargs (CrossArch-Det: same rendered prompt on CPU/GPU)."""
     d = _dt.date.fromisoformat(date_iso)
     if d.isoformat() != date_iso:
         raise ValueError(f"pinned template date must be YYYY-MM-DD, got {date_iso!r}")
-    return {"date_string": d.strftime("%d %b %Y"), "datetime": d.strftime("%b %d %Y")}
+    return {"date_string": date_iso}
+
+
+def check_specfit_costs(costs: str = SPECFIT_COSTS) -> list[float]:
+    vals = [float(x) for x in costs.split(",")]
+    if len(vals) < 2 or not all(v > 0 for v in vals):
+        raise ValueError(f"SpecFit costs {costs!r} would be rejected by llama_specfit_parse_costs")
+    return vals
 
 
 def arm_name(depth: int | None) -> str:
@@ -91,14 +105,14 @@ def build_server_cmd(*, port: int = DEFAULT_PORT, depth: int | None, ctx_tokens:
         raise ValueError(f"depth {depth} not in {DEPTHS}")
     env = list(ENV_PREFIX)
     if depth is not None:
-        env += ["LLAMA_DSPARK_SPECFIT=1", f"LLAMA_DSPARK_SPECFIT_COSTS={SPECFIT_COSTS}",
-                f"LLAMA_DSPARK_SPECFIT_D0_SUNK={SPECFIT_D0_SUNK}"]
+        check_specfit_costs()
+        env += ["LLAMA_DSPARK_SPECFIT=1", f"LLAMA_DSPARK_SPECFIT_COSTS={SPECFIT_COSTS}"]
     cmd = [*LOCK_PREFIX, *env, *NUMA_PREFIX, *TASKSET_PREFIX, str(binary),
            "-m", str(target), "-ngl", "99", "-ncmoe", str(NCMOE), "-t", str(THREADS), "-tb", str(THREADS),
            "-c", str(ctx_tokens + 1024), "--host", "127.0.0.1", "--port", str(port), "-np", "1",
            "--no-warmup", "--jinja", "--chat-template-kwargs", json.dumps(chat_template_kwargs(date), sort_keys=True)]
     if depth is not None:
-        cmd += ["-md", str(draft), "-ngld", "99", "--spec-type", "draft-dspark", "--spec-draft-n-max", str(depth),
+        cmd += ["-md", str(draft), "-ngld", "99", "--spec-type", SPEC_TYPE, "--spec-draft-n-max", str(depth),
                 "--spec-draft-n-min", "0", "-td", str(THREADS)]
     return cmd
 
@@ -270,9 +284,62 @@ def base_receipt(port: int, date: str, binary: Path) -> dict:
             "draft_model": str(DRAFT_MODEL),
             "partition": {"region_lock": LOCK_PREFIX[:-1], "hip_visible_devices": "0", "numa_node": 0,
                           "cores": CORES, "threads": THREADS, "ncmoe": NCMOE, "port_band": [PORT_MIN, PORT_MAX]},
-            "specfit": {"costs": SPECFIT_COSTS, "d0_sunk": SPECFIT_D0_SUNK},
+            "specfit": {"enabled": True, "costs": SPECFIT_COSTS}, "spec_type": SPEC_TYPE,
             "port": port, "depths": list(DEPTHS), "contexts": CONTEXTS, "cv_gate": CV_GATE,
             "min_conf_rounds": MIN_CONF_ROUNDS, "commands": cmds, "sweep": None, "futility": None, "conf1": None}
+
+
+# ------------------------------------------------------------------------------------------- DS41-CONF.1 live
+def build_conf1_cmds(date: str = DEFAULT_DATE, binary: Path = BINARY) -> dict:
+    """ds41_run_p6_conf1_live.py protocol on the MI210 lane: two plain (no-spec) servers, target + standalone draft.
+    The target holds the exclusive mi210-run lock; the draft is launched only after the target is healthy (lock held)."""
+    check_binary(binary)
+    common = ["--host", "127.0.0.1", "-np", "1", "--no-warmup", "--jinja",
+              "--chat-template-kwargs", json.dumps(chat_template_kwargs(date), sort_keys=True)]
+    pin = [*NUMA_PREFIX, *TASKSET_PREFIX, str(binary)]
+    return {"target": [*LOCK_PREFIX, *ENV_PREFIX, *pin, "-m", str(TARGET_MODEL), "-ngl", "99", "-ncmoe", str(NCMOE),
+                       "-t", str(THREADS), "--port", str(check_port(CONF1_TARGET_PORT)), *common],
+            "draft": [*ENV_PREFIX, *pin, "-m", str(DRAFT_MODEL), "-ngl", "99", "-t", str(THREADS),
+                      "--port", str(check_port(CONF1_DRAFT_PORT)), *common]}
+
+
+def load_collector():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ds41_collect_conf1_rounds", COLLECTOR)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def run_conf1_live(n_rounds: int, date: str, cost: float, binary: Path, rounds_out: Path, log_dir: Path) -> dict:
+    """Collect >= n_rounds uncensored rounds (target greedy vs standalone-draft top-1) and score them."""
+    if n_rounds < MIN_CONF_ROUNDS:
+        raise ValueError(f"conf1 rounds must be >= {MIN_CONF_ROUNDS}")
+    col = load_collector()
+    cmds = build_conf1_cmds(date, binary)
+    procs = []
+    try:
+        for role in ("target", "draft"):
+            log = log_dir / f"p6_mi210_conf1_{role}.log"
+            with open(log, "w") as lf:
+                proc = subprocess.Popen(cmds[role], stdout=lf, stderr=subprocess.STDOUT)
+            procs.append(proc)
+            _wait_health(CONF1_TARGET_PORT if role == "target" else CONF1_DRAFT_PORT, proc)
+        rows = col.collect(col.http_fetch_factory(CONF1_DRAFT_PORT, CONF1_TARGET_PORT), n_rounds, date, progress=True)
+    finally:
+        for proc in reversed(procs):
+            proc.terminate()
+            try:
+                proc.wait(timeout=60)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+    val = col.validate_rows(rows, MIN_CONF_ROUNDS)
+    out = {"protocol": "ds41_run_p6_conf1_live", "commands": cmds, "validation": val, "rounds_out": None}
+    if val["n_censored"] == 0:
+        out["rounds_out"], out["jsonl_sha256"] = str(rounds_out), col.write_jsonl(rows, rounds_out)
+    out.update(conf1_summary(rows, cost) if val["status"] == "OK" else {"status": f"INVALID_{val['status']}"})
+    return out
 
 
 # ------------------------------------------------------------------------------------------- live run
@@ -338,6 +405,10 @@ def parse_args(argv=None) -> argparse.Namespace:
     ap.add_argument("--reps", type=int, default=5)
     ap.add_argument("--conf-rounds", type=Path, help="JSONL of uncensored fixed-depth DS41-CONF.1 rounds {p, accepted}")
     ap.add_argument("--conf-cost", type=float, default=0.5)
+    ap.add_argument("--conf-live-rounds", type=int, default=512,
+                    help="rounds for built-in live DS41-CONF.1 collection when --conf-rounds is not given")
+    ap.add_argument("--no-conf-live", action="store_true", help="skip built-in live DS41-CONF.1 collection")
+    ap.add_argument("--conf-rounds-out", type=Path, default=CONF1_ROUNDS_OUT)
     ap.add_argument("--out", type=Path, default=None, help=f"receipt path (live default {RECEIPT})")
     return ap.parse_args(argv)
 
@@ -346,9 +417,12 @@ def main(argv=None) -> int:
     a = parse_args(argv)
     if not 0 <= a.conf_cost <= 1:
         raise ValueError("--conf-cost must be in [0, 1]")
+    if a.conf_live_rounds < MIN_CONF_ROUNDS:
+        raise ValueError(f"--conf-live-rounds must be >= {MIN_CONF_ROUNDS}")
     doc = base_receipt(check_port(a.port), a.date, check_binary(a.binary))
     if a.dry_run:
         doc["conf1"] = conf1_summary(synthetic_rounds(MIN_CONF_ROUNDS), a.conf_cost)
+        doc["conf1_live_commands"] = build_conf1_cmds(a.date, a.binary)
         doc["status"] = "DRY_RUN_OK"
         validate_receipt(sign(doc))
         if a.out:
@@ -373,8 +447,14 @@ def main(argv=None) -> int:
         doc["futility"] = fut = futility_verdict(sweep)
         if fut["verdict"] == "STOP_ON_FUTILITY":
             doc["status"], doc["conf1"] = "STOPPED_ON_FUTILITY", {"status": "SKIPPED_FUTILE"}
-        elif a.conf_rounds and a.conf_rounds.exists():
+        elif a.conf_rounds:
+            if not a.conf_rounds.exists():
+                raise FileNotFoundError(a.conf_rounds)
             doc["conf1"] = conf1_summary(load_rounds(a.conf_rounds), a.conf_cost)
+            doc["status"] = "OK" if doc["conf1"]["status"] == "OK" else f"CONF1_{doc['conf1']['status']}"
+        elif not a.no_conf_live:
+            doc["conf1"] = run_conf1_live(a.conf_live_rounds, a.date, a.conf_cost, a.binary, a.conf_rounds_out,
+                                          out.parent)
             doc["status"] = "OK" if doc["conf1"]["status"] == "OK" else f"CONF1_{doc['conf1']['status']}"
         else:
             doc["status"], doc["conf1"] = "SWEEP_ONLY", {"status": "BLOCKED_NO_CONF_ROUNDS"}

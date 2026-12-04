@@ -38,9 +38,13 @@ def test_partition_flags():
     assert "HIP_VISIBLE_DEVICES=0" in c and ["taskset", "-c", "0-15"] == c[c.index("taskset"):c.index("taskset") + 3]
     assert c[c.index("-t") + 1] == "16" and c[c.index("-ncmoe") + 1] == "37"
     assert c[c.index("--spec-draft-n-max") + 1] == "4"
-    assert any(x.startswith("LLAMA_DSPARK_SPECFIT_COSTS=0:") for x in c)
+    assert any(x.startswith("LLAMA_DSPARK_SPECFIT_COSTS=1.") for x in c)
     kw = json.loads(c[c.index("--chat-template-kwargs") + 1])
-    assert kw == {"date_string": "04 Dec 2026", "datetime": "Dec 04 2026"}
+    assert kw == {"date_string": "2026-12-04"}
+    assert c[c.index("--spec-type") + 1] == "draft-dspark" and c[c.index("-ngld") + 1] == "99"
+    assert c[c.index("-md") + 1] == str(m.DRAFT_MODEL)
+    env = [x for x in c if x.startswith("LLAMA_")]
+    assert env == ["LLAMA_DSPARK_SPECFIT=1", "LLAMA_DSPARK_SPECFIT_COSTS=1.000,1.634,2.917,3.622,4.327"]
     ns = m.build_server_cmd(depth=None, ctx_tokens=32768)
     assert "-md" not in ns and not any("SPECFIT" in x for x in ns)
     m.validate_cmd(ns, m.DEFAULT_PORT)
@@ -90,3 +94,57 @@ def test_dry_run(tmp_path, capsys):
     with pytest.raises(ValueError, match="sha256"):
         m.validate_receipt(doc)
     assert m.RECEIPT.name == "DS41-VERIFY-0-LIVE-COST-CALIB-1-MI210-HYBRID.json"
+
+
+def test_flags_exist_in_arg_cpp():
+    arg = Path("/mnt/raid0/llm/worktrees-cow/worktrees/s1-postv11-gpu-20261203/common/arg.cpp")
+    if not arg.exists():
+        pytest.skip("S1 worktree absent")
+    txt = arg.read_text()
+    for flag in ("-md", "-ngld", "--spec-type", "--spec-draft-n-max", "--spec-draft-n-min", "-td", "-ncmoe",
+                 "--chat-template-kwargs"):
+        assert f'"{flag}"' in txt, flag
+    spec = arg.parent / "speculative.cpp"
+    assert '"draft-dspark"' in spec.read_text() and '"LLAMA_DSPARK_SPECFIT_COSTS"' in spec.read_text()
+
+
+def test_specfit_costs_format():
+    assert m.check_specfit_costs() == [1.0, 1.634, 2.917, 3.622, 4.327]
+    with pytest.raises(ValueError):
+        m.check_specfit_costs("0:1.0,1:1.6")
+
+
+def test_conf1_live_cmds_and_default_wiring(tmp_path, monkeypatch):
+    c = m.build_conf1_cmds()
+    assert c["target"][:8] == m.LOCK_PREFIX and "--spec-type" not in c["target"] and "-md" not in c["target"]
+    assert c["draft"][0:2] == ["env", "HIP_VISIBLE_DEVICES=0"] and "region-lock" not in c["draft"]
+    assert c["draft"][c["draft"].index("-m") + 1] == str(m.DRAFT_MODEL)
+    assert {c["target"][c["target"].index("--port") + 1], c["draft"][c["draft"].index("--port") + 1]} == {"18361", "18362"}
+    assert m.parse_args([]).conf_live_rounds >= 500
+    calls = {}
+
+    def fake_arm(cmd, port, n, reps, date, log):
+        return {"mean": 12.0 if "-md" in cmd else 10.0, "cv_ok": True}
+
+    def fake_conf1(n, date, cost, binary, out, log_dir):
+        calls["n"] = n
+        return m.conf1_summary(m.synthetic_rounds(n), cost)
+
+    binary = tmp_path / "llama-server"
+    binary.write_text("")
+    monkeypatch.setattr(m, "run_arm", fake_arm)
+    monkeypatch.setattr(m, "run_conf1_live", fake_conf1)
+    out = tmp_path / "r.json"
+    assert m.main(["--binary", str(binary), "--out", str(out)]) == 0
+    doc = json.loads(out.read_text())
+    assert doc["status"] == "OK" and calls["n"] == 512 and doc["conf1"]["n_rounds"] == 512
+    monkeypatch.setattr(m, "run_arm", lambda cmd, *a: {"mean": 9.0 if "-md" in cmd else 10.0, "cv_ok": True})
+    calls.clear()
+    assert m.main(["--binary", str(binary), "--out", str(out)]) == 0
+    assert json.loads(out.read_text())["status"] == "STOPPED_ON_FUTILITY" and not calls
+
+
+def test_collector_protocol_offline():
+    col = m.load_collector()
+    rows = col.collect(col.synthetic_fetch_factory(), 512, m.DEFAULT_DATE)
+    assert col.validate_rows(rows)["status"] == "OK" and m.conf1_summary(rows)["status"] == "OK"
