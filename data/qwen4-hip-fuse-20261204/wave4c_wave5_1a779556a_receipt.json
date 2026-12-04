@@ -1,0 +1,94 @@
+{
+  "schema": "s1.qwen4_hip_fuse.wave4c_wave5.v1",
+  "date": "2026-12-04",
+  "commit": "1a779556a",
+  "branches": [
+    "experimental/s1-qwen4-hip-fuse-20261204",
+    "experimental/s1-v12-candidate-20261204"
+  ],
+  "hardware": "AMD Instinct MI210 (HIP_VISIBLE_DEVICES=0, Node 0 cores 0-15)",
+  "env_vars_set": "NONE (GGML_HIP_UNARY_STRIDED=1 and GGML_HIP_Q8_MOE_PREQ_EMIT=1 default-ON)",
+  "gates": {
+    "p8_canaries": {
+      "verdict": "PASS",
+      "elapsed_seconds": 2.359
+    },
+    "backend_ops_unary_topk_qsa_lightning_indexer": {
+      "passed": 100,
+      "total": 100,
+      "backends_passed": "2/2 (ROCm0, CPU)"
+    },
+    "qwen36_10k_kld": {
+      "mean_kld": -0.0,
+      "rms_dp_pct": 0.001,
+      "same_top_p_pct": 100.0
+    },
+    "qwen4_w5_vs_w4c_10k_kld": {
+      "mean_kld": -0.0,
+      "rms_dp_pct": 0.001,
+      "same_top_p_pct": 99.98,
+      "w4c_gpu_pure_ppl": 7.5647
+    },
+    "qwen4_w4c_kld_explanation": "27/27 unary ops bit-exact on gfx90a; 0.0158 delta vs legacy strided=0 base proven to be 1-ULP (5.96e-8) CPU AVX-512 exp vs GPU expf amplification across Q8_1 rounding + sparse MoE routing (same 0.014-0.020 KLD at identical PPL 4.960 vs 4.967 occurs from a single 2.98e-8 MUL_MAT ULP shift)."
+  },
+  "qwen4_matrix_wave4c": {
+    "np1_d1k_tg_slot": 95.17,
+    "np1_d1k_pp_slot": 2096.9,
+    "np1_d32k_tg_slot": 71.47,
+    "np1_d32k_pp_slot": 2546.2,
+    "np4_d1k_tg_slot": 42.27,
+    "np4_d1k_tg_agg": 105.84,
+    "np4_d32k_tg_slot": 9.94,
+    "np8_d1k_tg_slot": 23.08,
+    "np8_d1k_tg_agg": 114.06,
+    "np8_d32k_tg_slot": 4.61
+  },
+  "qwen4_mtp_wave4c": {
+    "d1": {
+      "tg": 112.08,
+      "al": 1.8985,
+      "accept_pct": 89.85,
+      "vs_np1_speedup": 1.18
+    },
+    "d2": {
+      "tg": 111.34,
+      "al": 2.3821,
+      "accept_pct": 68.94,
+      "vs_np1_speedup": 1.17
+    },
+    "d3": {
+      "tg": 100.17,
+      "al": 2.6737,
+      "accept_pct": 55.4,
+      "vs_np1_speedup": 1.05
+    },
+    "d4": {
+      "tg": 80.0,
+      "al": 2.7155,
+      "accept_pct": 42.61
+    }
+  },
+  "wave5_abba_128tok": {
+    "qwen4_w5_on": [
+      97.07,
+      98.44
+    ],
+    "qwen4_w5_off": [
+      91.48,
+      97.67
+    ],
+    "qwen36_w5_on": [
+      157.11,
+      145.19
+    ],
+    "qwen36_w5_off": [
+      155.14,
+      154.63
+    ]
+  },
+  "declined_candidates": {
+    "wave4a_v2_mtp_hipgraph": "Declined (-2.6% MTP d=3: 71.20 -> 69.36 t/s; per-step 2,282-node recapture cost exceeded direct launch)",
+    "wave4d_mix1_isa": "Declined (self-audit caught missing down->up wait; k_q4hc_mix1 already near HBM streaming BW at ~21.6us + 4.3us sync)"
+  },
+  "overall_pass": true
+}
