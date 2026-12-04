@@ -1,0 +1,16 @@
+{
+  "schema": "s1.q4.backend_ops.v1",
+  "commit": "1de00aa9b",
+  "backend": "ROCm0",
+  "ops_verified": {
+    "TOPK_QSA": "4/4 tests passed",
+    "LIGHTNING_INDEXER": "96/96 tests passed",
+    "GATED_DELTA_NET": "329/329 tests passed",
+    "RMS_NORM": "21/21 tests passed",
+    "MUL_MAT_ID": "854/854 tests passed",
+    "FLASH_ATTN_EXT_prior_0e159d62a": "4326/4326 tests passed"
+  },
+  "total_passed": 5630,
+  "total_failed": 0,
+  "parser_note": "Confirmed earlier v12 receipt ok_lines=0 was a log-parser regex artifact; test-backend-ops outputs N/N tests passed + Backend ROCm0: OK and all 1,304 targeted + 4,326 FA tests genuinely executed and passed."
+}
