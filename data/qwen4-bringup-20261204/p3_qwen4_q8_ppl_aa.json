@@ -1,0 +1,49 @@
+{
+  "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+  "corpus": "/mnt/raid0/llm/datasets/wikitext-2-raw/wiki.test.raw",
+  "flags": "-ot per_layer_token_embd\\.weight=CPU --device ROCm0 -ngl 99 -fa on -t 8 -c 512 -b 512 -ub 512 --chunks 20",
+  "ppl": 7.5375,
+  "aa_kld_floor_mean": -0.0,
+  "run1_rc": 0,
+  "run2_rc": 0,
+  "kld_base_file": "/mnt/raid0/llm/tmp/s1-queue/out/kld/q4_q8_run1.kld",
+  "peak_vram_bytes": {
+    "run1": 39824982016,
+    "run2": 39824957440
+  },
+  "tensor_quant": {
+    "shards_read": [
+      "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+      "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00002-of-00003.gguf",
+      "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf"
+    ],
+    "n_tensors": 882,
+    "total_tensor_bytes": 48992961024,
+    "by_type": {
+      "F32": {
+        "tensors": 324,
+        "bytes": 90952192
+      },
+      "Q8_0": {
+        "tensors": 424,
+        "bytes": 37001052160
+      },
+      "IQ4_NL": {
+        "tensors": 1,
+        "bytes": 11520258048
+      },
+      "BF16": {
+        "tensors": 133,
+        "bytes": 380698624
+      }
+    },
+    "per_layer_token_embd": {
+      "found": true,
+      "type": "IQ4_NL",
+      "bytes": 11520258048
+    },
+    "host_mmapped_bytes_expected": 11520258048,
+    "resident_vram_bytes_expected": 37472702976
+  },
+  "comparison_note": "Reference points: ggml-org Qwen4 KLD 0.0359 (not directly comparable unless the same corpus/ctx/chunks were used); Qwen3.6-35B-A3B PPL 6.9233 is a DIFFERENT model, shown only as a sanity band. A/A KLD should be ~0; anything materially above 0 indicates nondeterminism in the HIP path."
+}
