@@ -1,0 +1,128 @@
+{
+ "wave": 45,
+ "head": "e32271833",
+ "scope": [
+  "ggml/src/ggml-cpu/ops.cpp",
+  "ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h",
+  "src/llama-kv-cache.cpp"
+ ],
+ "excluded_already_covered": [
+  "soft_max_f32 AVX-512 mask/slope (present)",
+  "group_norm OPT-94",
+  "pool_2d OPT-108",
+  "conv_transpose_1d OPT-109",
+  "rope vision OPT-144",
+  "GDN conv/verify/solve_tri/state OPT-16/31/44/111",
+  "FA V-accum fused OPT-123/137/140",
+  "FA softcap exp OPT-106",
+  "FA GQA group OPT-32",
+  "IQK V reg tile OPT-81",
+  "set_input_kq_mask already reuse-optimised (PR 18842 shortcut)"
+ ],
+ "deprioritised": [
+  {
+   "kernel": "timestep_embedding_f32",
+   "line": 12862,
+   "why": "O(dim) per timestep, negligible"
+  },
+  {
+   "kernel": "pool_1d_ksp",
+   "line": 11790,
+   "why": "scalar but tiny in audio front-ends"
+  },
+  {
+   "kernel": "win_part/win_unpart/get_rel_pos",
+   "line": 18180,
+   "why": "memory-copy bound, SAM-only, small"
+  },
+  {
+   "kernel": "add_rel_pos_f32",
+   "line": 18495,
+   "why": "scalar strided RMW, SAM-only; candidate W46"
+  },
+  {
+   "kernel": "conv_2d_impl im2col + permute",
+   "line": 11255,
+   "why": "scalar per-element im2col and strided dst permute (11307); GEMM dominates; candidate W46 (reuse OPT-99 16x16 transpose)"
+  },
+  {
+   "kernel": "rms_norm_back_f32",
+   "line": 6858,
+   "why": "training-only, ggml_float scalar sums"
+  }
+ ],
+ "ranked": [
+  {
+   "id": "W45-1",
+   "kernel": "rwkv_wkv7_f32 (RWKV-7 recurrent prefill/decode)",
+   "file": "ggml/src/ggml-cpu/ops.cpp",
+   "line": 20876,
+   "range": "20801-20998",
+   "current": "GGML_SIMD ZMM but t-outermost: per token/head/row i the 64-float state row is loaded+stored to memory, sa=dot(a,state_row) reduced horizontally per row; heads split across threads (HEADS<nth leaves threads idle)",
+   "bottleneck": "state L1/L2 round-trip every token (16KB/head), 2 horizontal reductions per row, thread under-utilisation at decode",
+   "est_speedup": "1.6-3.0x prefill (T>=64), 1.3-2x decode at nth>HEADS",
+   "sketch": "Env GGML_CPU_WKV7_ROWREG_AVX512=1, head_size==64: rows i are independent (state[i][:] = state[i]*w + v_i*k + sa_i*b; dst_i = dot(state_new[i], r)). Partition work as (seq,head,row-block of 4 rows) across threads -> HEADS*16 units. For each row-block keep 4x4 ZMM state rows in registers and loop t inside: load w,k,b,r,a (4 ZMM each, L1-hot, shared by the 4 rows), sa via 4 FMA chains + one reduce, update, dst_i via reduce. Write state once at end of sequence chunk. Same FMA order per element -> bit-exact except dot-reduction order (match GGML_F32_VEC_REDUCE tree to stay byte-exact).",
+   "risk": "low-medium: per-seq state_prev switch at t%(T/n_seqs)==0 must be preserved; reduction order must mirror GGML_F32_VEC_REDUCE for byte-exactness"
+  },
+  {
+   "id": "W45-2",
+   "kernel": "rwkv_wkv6_f32 + gla_f32 (RWKV-6 / Gated Linear Attention)",
+   "file": "ggml/src/ggml-cpu/ops.cpp",
+   "line": 18656,
+   "range": "18576-18768 (wkv6), 18788-18968 (gla, loop 18868)",
+   "current": "ZMM FMA but per (t,h,i,jvec): 3 loads (v,state,dst)+2 stores (dst,state); dst row re-loaded/stored head_size times per token; t-outermost so state streams through cache each token; split by heads only",
+   "bottleneck": "load/store bound (~5 mem ops per 3 FMAs), dst RMW 64x per token, idle threads when nth>HEADS (e.g. 40 heads @48 thr)",
+   "est_speedup": "1.8-2.5x prefill, up to nth/HEADS more threads at decode",
+   "sketch": "Env GGML_CPU_WKV6_GLA_REG_AVX512=1, head_size==64: per (seq,head,16-col block jb) work unit (HEADS*4 units -> fills 48+ threads; columns of state are independent). Loop t inside the unit: acc=0 ZMM; for i in 0..63: s=load state[i][jb] (L1, 4KB block stays resident), kv=v[jb]*k_i, temp=fma(prev,...), acc=fma(acc,temp,r_i|q_i), store state. Store dst[t][jb]=acc once (no RMW, drop the memset+barrier). Keeps exact per-element FMA order since dst accumulates over i in same order -> byte-exact.",
+   "risk": "low: removes memset+barrier (dst written fully by owners); keep scalar fallback for head_size%16!=0"
+  },
+  {
+   "id": "W45-3",
+   "kernel": "non-IQK FlashAttention accumulate_reg / split-KV one_chunk K-dot (Q8_0/Q4_0/Q5_0/F16 K, SWA/ALiBi/sinks)",
+   "file": "ggml/src/ggml-cpu/ops.cpp",
+   "line": 14233,
+   "range": "14202-14330 (accumulate_reg), 14119, 17134 split-KV caller",
+   "current": "block-scored (GGML_FA_REG_BLK=64) softmax already ZMM, but K-dot is one indirect kq_vec_dot call per KV row (DK=64..256) through function pointer; Q_q re-loaded from memory every row; no K/V prefetch",
+   "bottleneck": "call overhead + per-row Q reload + horizontal reduce per row; ~35-50% of FA time at kv=16k-32k decode when IQK declines (SWA+sinks, odd DK, Q5_0/Q4_0 K, split_kv==1 forced)",
+   "est_speedup": "1.3-1.7x FA decode at kv 16k-64k on non-IQK path",
+   "sketch": "Env GGML_CPU_FA_KDOT_4ROW_AVX512=1: inside accumulate_reg block loop, after mask-run skip build list of live rows; process 4 live K rows at a time with inlined type-specialised kernels (Q8_0: VNNI dpbusd with Q held in ZMM per 32-block, 4 independent accumulators; Q4_0/Q5_0: nibble unpack once per row; F16: vcvtph2ps + 4 FMA chains), one 4-way transposed horizontal reduce; _mm_prefetch K rows ic+8 and V rows for next block. Fallback to kq_vec_dot for remainder/other types. Bit-exact vs per-row vec_dot if per-block int32 sums and float scale order match ggml_vec_dot_q8_0_q8_0.",
+   "risk": "medium: must replicate vec_dot accumulation order per type for byte-exactness; ALiBi slope/sinks/softcap untouched (post-score)"
+  },
+  {
+   "id": "W45-4",
+   "kernel": "conv_transpose_2d_impl (SAM/vision upsampler, audio 2D decoders)",
+   "file": "ggml/src/ggml-cpu/ops.cpp",
+   "line": 11496,
+   "range": "11475-11578",
+   "current": "ith==0 performs ENTIRE kernel permute + src permute (scalar, fp16 convert per element) + 2 memsets while other threads wait at barrier; main loop = per (Cout,i11,i10,i01,i00) ggml_vec_dot of length Cin then scalar scattered += into dst",
+   "bottleneck": "serial prologue (Amdahl at 48-96 threads), Cout*H*W*Kh*Kw dot products of short length with no register reuse, threads split only over Cout",
+   "est_speedup": "3-8x at nth>=32 (prologue alone is O(Cin*Cout*Kh*Kw) single-threaded)",
+   "sketch": "Env GGML_CPU_CONV_TRANSPOSE_2D_GEMM=1: (1) parallelise both permutes across threads by i02/i12 rows (FP32->FP16 via OPT-145 row converter), memset dst per-thread slice; (2) replace dot loop with GEMM: cols[Cout*Kh*Kw, H*W] = Wperm[Cout*Kh*Kw, Cin] x Xperm[Cin, H*W] via ggml_call_mul_mat (as conv_2d_impl does at 11297), then col2im scatter-add parallel over Cout with ZMM along i10 when stride==1 (stride>1: masked scatter per i00 phase). Not bit-exact (sum order) -> gate behind env and test rel-err<=1e-5.",
+   "risk": "medium: wsize must grow for cols buffer (update ggml_graph_plan size); non-bit-exact"
+  },
+  {
+   "id": "W45-5",
+   "kernel": "conv_2d_dw_whcn (depthwise conv, WHCN layout \u2014 vision ConvNeXt/MobileNet-style encoders, audio conformer dw-conv)",
+   "file": "ggml/src/ggml-cpu/ops.cpp",
+   "line": 11710,
+   "range": "11710-11752",
+   "current": "fully scalar: per output pixel, per (ky,kx) bounds-checked branch, kernel fetched through ggml_conv_2d_dw_knl_f32 type switch (F16->F32 convert per tap), threads split over channels*batch",
+   "bottleneck": "scalar FMA + per-tap branch + per-tap kernel type dispatch; cwhn variant is vectorised but whcn (default for ggml_conv_2d_dw_direct with contiguous WHCN input) is not",
+   "est_speedup": "6-12x for 3x3/7x7 stride 1",
+   "sketch": "Env GGML_CPU_CONV2D_DW_WHCN_AVX512=1: hoist kernel taps to float k[KH*KW] per channel; for each dst_y, compute interior x-range where all taps are in-bounds; vectorise 16 dst_x per ZMM: acc=sum_{ky,kx} k[ky,kx]*loadu(src_row(ky)+x*stride+kx*dil) (stride==1 contiguous; stride 2 via permutexvar of two loads); edges keep scalar path. Same tap order as scalar -> byte-exact (fma vs mul+add: use separate mul+add or -ffp-contract=off to match).",
+   "risk": "low: interior/edge split; ensure fp-contract matches scalar (scalar may be contracted by compiler)"
+  },
+  {
+   "id": "W45-6",
+   "kernel": "IQK FA compute_helper / compute_helper_q K/V/mask streaming at kv=16k-64k (Q8_0/F16)",
+   "file": "ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h",
+   "line": 1442,
+   "range": "1397-1452 (compute_helper), 1458-1520 (compute_helper_q)",
+   "current": "zero software prefetch anywhere in iqk_fa_templates.h; per k_step block: K block, V block and F16 mask row are three independent strided streams (plus per-head stride jumps under GQA/split) relying on HW prefetcher",
+   "bottleneck": "DRAM/L3 latency on K/V streams when per-thread kv slice > L2 (Q8_0 DK=128: 32k*136B=4.4MB K + same V per head), HW prefetcher resets at 4KB page boundaries and across head-stride jumps",
+   "est_speedup": "1.04-1.15x FA at kv>=16k decode/small-batch (larger on multi-CCD where L3 miss latency is high)",
+   "sketch": "Env GGML_IQK_FA_PREFETCH=<dist> (default off, dist=2 blocks): add BaseHelper::prefetch_block(int ahead,int rows) issuing _mm_prefetch(block+ahead*k_step*stride + r*stride, _MM_HINT_T0) per 64B line for k_step rows (only every other cache line for F16 DK=128 to cap issue slots); call kh/vh.prefetch_block(dist) and prefetch mr+dist*k_step*2 before multiply_mask_kq in both loops (1442, ~1508). Pure performance hint -> byte-exact.",
+   "risk": "low: no numeric change; risk is only regression from issue-slot pressure at short kv (gate on nk1>=8192)"
+  }
+ ]
+}
