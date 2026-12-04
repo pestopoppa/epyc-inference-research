@@ -16,8 +16,9 @@ import shlex
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import numpy as np
@@ -42,6 +43,11 @@ SPEC = ["-md", str(DRAFT), "-ngld", "99", "--device-draft", "ROCm0",
 PROMPT = "Continue this story: Once upon a time"
 RANK_BINS = (0, 1, 2, 4, 8)  # bins [0],[1],[2,3],[4,7],[8,inf)
 RANK_ALPHA = 1e-3
+# v11 /completion always runs common_chat_parse on the final text (server-task.h update());
+# no CLI flag/request field skips it. At high T the content-only parser can reject output
+# (HTTP 500 "does not match the expected Content-only format"). Retry, then log + skip.
+PARSE_ERR = "does not match the expected"
+MAX_RETRY = 2
 
 
 def server_cmd(arm, port):
@@ -113,6 +119,20 @@ def request(base, arm, t, top_p, seed, max_tokens, timeout):
             "missing_probs": sum(1 for r in recs if None in pit_pair(r))}
 
 
+def request_retry(base, arm, t, top_p, seed, max_tokens, timeout):
+    """Bounded retry on server 500; chat-parse rejections become a logged error row."""
+    for attempt in range(MAX_RETRY + 1):
+        try:
+            return request(base, arm, t, top_p, seed, max_tokens, timeout)
+        except urllib.error.HTTPError as exc:
+            msg = exc.read().decode(errors="replace")
+            if exc.code != 500:
+                raise
+            if PARSE_ERR in msg or attempt == MAX_RETRY:
+                return {"seed": seed, "error": f"HTTP {exc.code}: {msg}", "attempts": attempt + 1}
+            time.sleep(1)
+
+
 def failfast(arm, row):
     if not row["n_tok"] or row["missing_probs"]:
         raise SystemExit(f"FAILFAST {arm}: PIT probs missing ({row['missing_probs']}/{row['n_tok']})")
@@ -137,12 +157,24 @@ def run_arm(arm, port, args):
                 failfast(arm, row)
                 path.open("a").write(json.dumps(row) + "\n")
                 seeds = seeds[1:]
-            with ThreadPoolExecutor(4) as ex, path.open("a") as fh:
-                futs = [ex.submit(request, base, arm, t, p, s, args.max_tokens, args.timeout)
-                        for s in seeds]
-                for f in futs:
-                    fh.write(json.dumps(f.result()) + "\n")
-                    fh.flush()
+            errpath = CKPT / f"{arm}-c{ci}.errors.jsonl"
+            skip = {json.loads(x)["seed"] for x in errpath.open()} if errpath.exists() else set()
+            seeds = [s for s in seeds if s not in skip]
+            with ThreadPoolExecutor(4) as ex, path.open("a") as fh, errpath.open("a") as eh:
+                futs = {ex.submit(request_retry, base, arm, t, p, s, args.max_tokens,
+                                  args.timeout): s for s in seeds}
+                try:
+                    for f in as_completed(futs):
+                        row = f.result()
+                        out = eh if "error" in row else fh
+                        out.write(json.dumps(row) + "\n")
+                        out.flush()
+                        if "error" in row:
+                            print(f"WARN {arm} c{ci} seed={row['seed']}: {row['error'][:160]}",
+                                  file=sys.stderr)
+                except BaseException:
+                    ex.shutdown(wait=False, cancel_futures=True)
+                    raise
             smi[f"cell{ci}"] = rocm_smi()
     finally:
         proc.terminate()
