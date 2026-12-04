@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "audit": {
+    "model": "RadixArk/Qwen4-35B-A3B-Dflash2",
+    "config": {
+      "parameters": 395158784,
+      "layers": 5,
+      "hidden_size": 2048,
+      "block_size": 8,
+      "proposal_count": 7,
+      "target_layers": [
+        19,
+        23,
+        27,
+        31,
+        35
+      ],
+      "conv_taps": 2,
+      "conv_group_size": 16,
+      "selector_rank": 256,
+      "selector_top_k": 16,
+      "vocab_size": 248320
+    },
+    "layout_diff": [
+      {
+        "component": "architecture and format",
+        "checkpoint": "DFlash2 BF16 safetensors",
+        "loader": "GGUF DFlash path, DFlash2 selected by positive selector_top_k",
+        "compatibility": "conversion and tensor mapping unverified"
+      },
+      {
+        "component": "target features",
+        "checkpoint": "five target layer taps",
+        "loader": "concatenates target taps; validates declared target hidden width",
+        "compatibility": "structurally plausible; metadata and taps require verification"
+      },
+      {
+        "component": "convolution and selector",
+        "checkpoint": "grouped dynamic conv, rank 256 top-k 16 selector",
+        "loader": "DFlash2 selector metadata and implementation",
+        "compatibility": "tensor names, shapes, operations and numerical parity unverified"
+      },
+      {
+        "component": "output head width",
+        "checkpoint": "target lm_head directly consumes draft hidden width 2048",
+        "loader": "target-width check defaults to draft width unless metadata overrides it",
+        "compatibility": "zero-adapter width folding blocked; head input must match draft width"
+      }
+    ],
+    "overall_compatibility": "UNVERIFIED; not load-ready without conversion and parity checks",
+    "published_al": {
+      "value": 4.354,
+      "hardware": "GB300",
+      "target_quantization": "NVFP4",
+      "temperature": 1.0,
+      "concurrency": 64,
+      "meaning": "output tokens / verification"
+    },
+    "mtp_structural_ceiling": 4.0,
+    "decision_rule": "P3 missing: DEFER; P3 AL < 4.354: GO investigate port; otherwise NO-GO AL screen. AL alone does not establish speedup.",
+    "sources": [
+      "https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2",
+      "https://github.com/sgl-project/SpecForge/blob/2dadea10e317842af21c79e2097dc05abe1e2b5a/specforge/modeling/draft/dflash2.py",
+      "/mnt/raid0/llm/llama.cpp/common/speculative.cpp:1360"
+    ],
+    "source_path_note": "Requested /mnt/raid0/llm/epyc-llama path absent; inspected production llama.cpp source read-only."
+  },
+  "decision": {
+    "p3_builtin_mtp_al": null,
+    "result": "DEFER: P3 built-in MTP AL missing"
+  },
+  "simulation": {
+    "trace_kind": "deterministic synthetic counterfactuals; not measured throughput",
+    "calibration_rows": 120,
+    "heldout_rows": 120,
+    "cost_units": "synthetic time per verification cycle",
+    "reward": "1 + min(depth, accepted prefix); rate = total reward / total cost",
+    "signals": "lagged confidence, lagged KLD stability, batch-specific cost curve",
+    "extra_per_step_syncs": 0,
+    "methods": "SpecFit-inspired static baseline; CurveK-inspired cost curves; Nightjar/AdaEDL/DSDE-inspired stability and early exit; BASS/Synergy-inspired batch input. Proxies, not paper implementations.",
+    "erratum": "DSDE Table 4 CNNDM 234% is AdaEDL; WVIR is 180%.",
+    "static_calibrated_depth": 3,
+    "static_specfit": {
+      "renewal_rate": 1.785058737151,
+      "oracle_rate": 2.177901081721,
+      "regret": 0.39284234457,
+      "relative_regret": 0.180376578104,
+      "depths": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 120,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0
+      }
+    },
+    "adaptive": {
+      "renewal_rate": 1.8823951237,
+      "oracle_rate": 2.177901081721,
+      "regret": 0.295505958021,
+      "relative_regret": 0.135683829032,
+      "depths": {
+        "0": 0,
+        "1": 46,
+        "2": 43,
+        "3": 21,
+        "4": 10,
+        "5": 0,
+        "6": 0,
+        "7": 0
+      }
+    }
+  }
+}
