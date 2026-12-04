@@ -1,0 +1,61 @@
+{
+  "wave": 14,
+  "date": "2026-12-04",
+  "branch": "experimental/cpu-v12-wave12-super-20261204",
+  "method": "static read only; no build, no inference",
+  "checks": {
+    "add_rms_norm_mul_fusion_exists": false,
+    "add_rms_norm_evidence": "ggml-cpu.c:7686 fuses only RMS_NORM->MUL via ggml_can_fuse (requires use_count==1 on intermediates, so a use_count==2 residual ADD can never be absorbed). No ADD->RMS_NORM matcher anywhere in ggml-cpu.c/ops.cpp; existing ADD fusions are GDN gate (7705), ADD->SCALE (7084), SHEXP sigmoid-mul-add (7978), mask/maxpool chains.",
+    "already_covered": [
+      "SIGMOID->MUL attn gate (GGML_CPU_SIGMOID_MUL_FUSE, ggml-cpu.c:7164)",
+      "SIGMOID->MUL->ADD shared-expert tail (GGML_CPU_SHEXP_GATE_ADD_FUSE, ggml-cpu.c:7978) = qwen35moe.cpp:556-563",
+      "GDN gate ADD->SOFTPLUS->MUL (GGML_CPU_GDN_GATE_FUSE, ggml-cpu.c:7705) = qwen35moe.cpp:410-414",
+      "RMS_NORM->MUL->SIGMOID->MUL norm-gated GDN out (ggml-cpu.c:7629)",
+      "GDN conv scatter / CONV_T4 (OPT-16, Wave20B)"
+    ],
+    "not_rerecommended_open_from_wave13": [
+      "OPT-23 GGML_CPU_HC_PRE_NORM_FUSE (deepseek41.cpp:1606/1627 -> 1609/1634) still unimplemented; remains valid",
+      "OPT-25 GGML_CPU_HC_MIXES_NORM_FUSE"
+    ]
+  },
+  "top3": [
+    {
+      "id": "OPT-28",
+      "title": "Dual-output fused ADD(residual) -> RMS_NORM -> MUL(gamma)",
+      "env": "GGML_CPU_ADD_RMS_NORM_FUSE=1",
+      "sites": [
+        "qwen35.cpp:409->416 (attn_residual -> attn_post_norm), qwen35.cpp:424 -> next layer :389 attn_norm",
+        "qwen35moe.cpp:203->210, :218 -> next layer :183",
+        "insert matcher in ggml-cpu.c just before :7685 (RMS_NORM+MUL block)"
+      ],
+      "frequency": "2 per layer: ~128/tok Qwen3.8-27B (64L), ~96/tok Flash-Next (48L); also Qwen3/Llama",
+      "design": "Match nodes[n]=ADD(F32, contiguous, same-shape or row-broadcast), nodes[n+1]=RMS_NORM(src0==add), nodes[n+2]=MUL(norm, w[ne0]); allow ADD use_count==2 if the other consumer is later in the graph; RMS_NORM use_count==1; no OUTPUT flag on norm. Rows split across threads: per row compute s=a+b, store to add->data, accumulate sumsq in the SAME ggml_float order as ggml_compute_forward_rms_norm_f32, then write norm*w. Return 2. For T=1 decode (1 row) keep current path unless a 2-phase col-split variant is added later.",
+      "saving": "1 barrier + 1 full F32 row re-read per sublayer; mostly prefill/batch, decode saves barrier only",
+      "risk": "low: additive matcher, env-gated, falls through on any mismatch",
+      "verify": "test-backend-ops style harness: ADD+RMS_NORM+MUL graphs over ne0 {2048,5120,8192} x T {1,4,512}, broadcast/in-place variants, byte-exact vs unfused for BOTH add and mul outputs; then llama-perplexity logits byte-diff on Qwen3.8-27B 1 chunk with env 0/1; GGML_SCHED barrier counter delta == 2*n_layer"
+    },
+    {
+      "id": "OPT-29",
+      "title": "Fold ADD(moe_out, ffn_shexp) into DSV4_HC_POST (x = a + b on the fly)",
+      "env": "GGML_CPU_HC_POST_ADD_FUSE=1",
+      "sites": ["deepseek41.cpp:1660 -> :1663", "ops.cpp:17783 ggml_compute_forward_dsv4_hc_post_f32", "matcher in ggml-cpu.c near :7978"],
+      "frequency": "1 per DS41F layer (every token, prefill+decode)",
+      "design": "nodes[n]=ADD(F32 contiguous [n_embd,T]) use_count==1, nodes[n+1]=DSV4_HC_POST with src[0]==add. New entry hc_post_f32_add(a,b,...) identical loop but x[i] := a[i]+b[i] (single fp32 add, bit-identical to materialized ADD). Skip when either src is on non-host buffer (GPU shexp path) or overlaps dst.",
+      "saving": "1 barrier + 1 [n_embd,T] write+read per layer",
+      "risk": "low: elementwise, bit-exact by construction",
+      "verify": "unit graph ADD->HC_POST hc=4 n_embd {4096,7168} T {1,8,256}, byte-exact; DS41F 32-tok greedy decode token-identical + logits memcmp env 0/1; confirm pure-CPU (no MI210) placement"
+    },
+    {
+      "id": "OPT-30",
+      "title": "Drop gate ggml_cont_2d; strided-z SIGMOID*MUL for Qwen3.8 gated attention",
+      "env": "GGML_CPU_SIGMOID_MUL_STRIDED=1 (+ model flag LLAMA_QWEN35_GATE_NOCONT=1)",
+      "sites": ["qwen35moe.cpp:321", "qwen35.cpp:642, :1174 (MTP)", "ggml-cpu.c:7164-7175 (requires ggml_is_contiguous(z) + same_shape)"],
+      "frequency": "1 per full-attention layer (~16/tok 27B, ~12/tok Flash-Next) + MTP",
+      "design": "Keep gate as 3-D strided view [hd, n_head, T] (nb1=2*hd*4) and reshape attn output to 3-D; extend sigmoid-mul matcher to accept z with nb0==4 and row-strided nb1/nb2 (iterate rows, contiguous inner hd). Removes a CONT node, its barrier and an [n_embd_q,T] copy.",
+      "saving": "1 CONT node + barrier + copy per attn layer; small decode, larger prefill",
+      "risk": "low-med: touches model graph (gated by flag) + matcher; CONT fallback when unmatched",
+      "verify": "graph harness strided-z vs contiguous byte-exact; Qwen3.8-Flash-Next/27B perplexity 1 chunk logits memcmp flag 0/1; node-count delta == n_attn_layers"
+    }
+  ],
+  "skipped_cold_or_done": ["qwen35moe shexp gate (done Wave20C)", "GDN gate (done Wave19A)", "DS41 block8 maxpool (done Wave19B)", "DS41 LID/TOPK (done OPT-19)"]
+}
