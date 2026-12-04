@@ -1,0 +1,32 @@
+{
+  "wave": "Wave 9D (k_q4hc_cmix8: 40x k_q4hc_combine folded into k_q4hc_mix8) on clean Wave 7+8 (b2de2810a)",
+  "date": "2026-12-04",
+  "base_commit": "b2de2810a",
+  "gates": {
+    "p8_canaries": "8/8 PASS (p8_w9d.json)",
+    "qwen36_kld_10k": {"mean_kld": -0.000000, "rms_dp_pct": 0.001, "same_top_p_pct": 100.000},
+    "qwen4_kld_5k_vs_w6": {"mean_kld": -0.000000, "rms_dp_pct": 0.001, "same_top_p_pct": 100.000}
+  },
+  "abba_llama_bench_tg128": {
+    "qwen4_9d_off_a": 126.22,
+    "qwen4_9d_on": 131.06,
+    "qwen4_9d_on_sd": 0.21,
+    "qwen4_9d_off_b": 126.51,
+    "qwen4_delta_pct": 3.7,
+    "qwen4_whole_model_eff_bw_gbs": 494.9,
+    "qwen4_speedup_vs_unfused_67_1": 1.953,
+    "qwen36_clean": 171.84
+  },
+  "rocprofv3_qwen4_np1_64tok": {
+    "total_gpu_ms": 553.49,
+    "ms_per_tok": 8.648,
+    "launches_per_tok": 622.7,
+    "gpu_eff_bw_gbs": 436.6,
+    "k_q4hc_combine_calls": 0,
+    "k_q4hc_cmix8_bf16_us": 21.17,
+    "k_q4hc_mix8_q8_us": 22.43,
+    "k_q4_moe_shexp_hc_combine_w7_us": 5.74,
+    "outproj_preq_us": 12.09,
+    "moe_9slot_us": 31.04
+  }
+}
