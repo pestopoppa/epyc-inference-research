@@ -1,0 +1,19 @@
+{
+  "schema": "s1.q4.wave_ablation.v1",
+  "base_commit": "0e159d62a",
+  "gates_all8_on": {
+    "p8_canaries": "PASS (8/8)",
+    "kld_q36_10k": {"mean": -0.0, "max": 0.000065, "same_top_p_pct": 100.0},
+    "kld_q4_5k": {"mean": -0.0, "max": 0.000058, "same_top_p_pct": 100.0}
+  },
+  "verdicts": {
+    "KEEP_10A_Q8HC": {"kernel": "k_q4hc_mix8<Q8_0>", "us_before": 22.62, "us_after": 16.99, "delta_pct": -24.9, "q4_d1024_tps": 139.63, "ms_saved_q4": 0.225},
+    "KEEP_12B_BF16HC": {"kernel": "k_q4hc_cmix8<BF16>", "us_before": 21.32, "us_after": 19.49, "delta_pct": -8.6, "q4_d0_tps": 136.69, "ms_saved_q4": 0.073},
+    "KEEP_11B2_GDN_T1": {"kernel": "gdn_sublayer_cuda", "q4_us": [16.07, 13.93], "q36_us": [14.90, 13.42], "q36_d1024_tps": 190.45, "q4_d0_tps": 135.55},
+    "KEEP_11A_GQA4_MINKV4096": {"kernel": "flash_attn_ext_vec_gqa_d256<4>", "q4_d32k_tps": [72.37, 81.15], "q36_d32k_tps": [139.31, 154.94], "note": "Gated to n_kv >= 4096 because occ=2 loses at d<=1024 (56.5 vs 28.2 us) while smashing d32k (+12.1% Q4, +11.2% Q36)"},
+    "KEEP_11C2_NOVOLATILE": {"file": "common.cuh:786", "note": "Bit-exact, fattn-tile vmcnt(0) 1534->1445"},
+    "KEEP_11C1_MF_NE2": {"file": "mmq-q8-mf.cu", "note": "Pending P3 np=4/8 & MTP gate"},
+    "DECLINED_12A_MOE_YT2": {"kernel": "q8_moe_m1_w64_preq<2>", "q4_us": [20.82, 22.95], "q36_us": [20.38, 22.57], "reason": "Sequential K-loop lost 2-stage prefetch (+2.15 us slower); reverted"},
+    "DECLINED_11B1_OUTPROJ": {"kernel": "q8mf6_direct_m1_packed_split2_preq", "q4_us": [11.98, 12.17], "q36_us": [11.38, 11.98], "reason": "+0.19..0.60 us slower than LDS ksplit<2>; reverted"}
+  }
+}
