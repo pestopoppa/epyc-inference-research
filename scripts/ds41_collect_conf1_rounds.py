@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""DS41-CONF.1 collector: >= 500 uncensored draft-confidence rounds -> JSONL for ds41_verify_p6_cpu_calib.py --conf-rounds.
+"""Legacy probability-proxy diagnostic (synthetic only); native collection uses ds41_run_p6_conf1_live.py.
+
+Historical DS41-CONF.1 collector: >= 500 uncensored draft-confidence rounds -> JSONL for ds41_verify_p6_cpu_calib.py --conf-rounds.
 
 A "round" is one draft proposal, logged for EVERY position regardless of any controller decision (uncensored):
   * the draft llama-server (already running, port 18400-18499) is asked for the next token at temperature 0 with
@@ -208,6 +210,34 @@ def collect(fetch: Fetch, n_rounds: int, date: str, per_prompt: int = 48, n_prob
     return rows
 
 
+def native_rows(records: list[dict], date: str) -> list[dict]:
+    """Use depth-one verify rounds: every logged confidence has a native label.
+
+    Deeper blocks contain unevaluated tails after the first rejection; these must
+    never be converted into negative labels or silently dropped for calibration.
+    """
+    rows = []
+    seen = set()
+    for record in records:
+        key = (record["round"], record["slot"])
+        if key in seen:
+            raise ValueError("duplicate native verify round")
+        seen.add(key)
+        conf, labels, evaluated = record["conf"], record["accepted"], record["evaluated"]
+        if record["block"] != 1 or len(conf) != 1 or len(labels) != 1 or evaluated != [1]:
+            raise ValueError("native CONF.1 requires uncensored depth-one rounds")
+        q, label = conf[0], labels[0]
+        if not isinstance(q, (int, float)) or not math.isfinite(q) or not 0 <= q <= 1:
+            raise ValueError("invalid native confidence")
+        if label not in (0, 1) or record["n_accepted"] != label:
+            raise ValueError("invalid native acceptance label")
+        rows.append({"schema": "epyc.ds41.conf1_native_round.v1", "round": record["round"],
+                     "slot": record["slot"], "n_past": record["n_past"], "p": q,
+                     "accepted": bool(label), "censored": False,
+                     "confidence_source": "dspark_confidence_head", "chat_template_date": date})
+    return rows
+
+
 def write_jsonl(rows: list[dict], out: Path) -> str:
     out.parent.mkdir(parents=True, exist_ok=True)
     text = "".join(json.dumps(r, sort_keys=True) + "\n" for r in rows)
@@ -231,7 +261,9 @@ def main(argv=None) -> int:
     if a.rounds < MIN_ROUNDS:
         ap.error(f"--rounds must be >= {MIN_ROUNDS}")
     dp, tp = check_ports(a.draft_port, a.target_port)
-    fetch = synthetic_fetch_factory() if a.dry_run else http_fetch_factory(dp, tp)
+    if not a.dry_run:
+        ap.error("standalone DSpark probability proxy is invalid; use ds41_run_p6_conf1_live.py for native telemetry")
+    fetch = synthetic_fetch_factory()
     rows = collect(fetch, a.rounds, a.date, a.per_prompt, a.n_probs, progress=not a.dry_run)
     val = validate_rows(rows)
     summary = {"task_id": TASK_ID, "dry_run": a.dry_run, "draft_port": dp, "target_port": tp,

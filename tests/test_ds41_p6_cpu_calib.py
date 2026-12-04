@@ -89,9 +89,9 @@ def test_cv_gate():
 def _sweep(spec_means, base=10.0):
     s = {}
     for ctx in ("d1k", "d32k"):
-        s[ctx] = {"nospec": p6.summarize([base] * 4)}
+        s[ctx] = {"nospec": p6.summarize([base] * 5)}
         for d, m in zip(p6.DEPTHS, spec_means):
-            s[ctx][f"d{d}"] = p6.summarize([m] * 4)
+            s[ctx][f"d{d}"] = p6.summarize([m] * 5)
     return s
 
 
@@ -155,3 +155,63 @@ def test_conf1_requires_500_uncensored():
 def test_sign_roundtrip():
     doc = p6.sign({"a": 1})
     assert doc["content_sha256"] == p6.canonical_sha(doc)
+
+
+def test_dspark_engagement_and_missing_counters():
+    cmd = p6.build_server_cmd(depth=1, ctx_tokens=1024)
+    assert cmd[cmd.index("--spec-type") + 1] == "draft-dspark"
+    assert cmd[cmd.index("--spec-draft-p-min") + 1] == "0"
+    with pytest.raises(ValueError, match="missing native"):
+        p6.draft_counts({}, True)
+    assert p6.draft_counts({"draft_n": 10, "draft_n_accepted": 0}, True) == (10, 0)
+    with pytest.raises(ValueError):
+        p6.draft_counts({"draft_n": 1, "draft_n_accepted": 2}, True)
+
+
+def test_auc_ties_single_class_and_holdout():
+    assert p6.roc_auc([0.1, 0.9], [0, 1]) == 1
+    assert p6.roc_auc([0.5, 0.5], [0, 1]) == 0.5
+    assert p6.roc_auc([0.1, 0.9], [1, 0]) == 0
+    assert p6.roc_auc([0.1, 0.9], [0, 0]) is None
+    rows = _rounds(600)
+    result = p6.conf1_summary(rows)
+    assert result["holdout"]["evaluation"] == [480, 600]
+    assert sum(b["n"] for b in result["reliability_10bin"]) == 120
+    changed = rows[:480] + [dict(r, accepted=not r["accepted"]) for r in rows[480:]]
+    assert p6.conf1_summary(changed)["temperature"] == result["temperature"]
+
+
+def test_full_context_warmup_and_fixed_workload(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+    proc = Mock()
+    monkeypatch.setattr(p6.subprocess, "Popen", Mock(return_value=proc))
+    monkeypatch.setattr(p6, "_wait_health", Mock())
+    post = Mock(return_value={"timings": {"predicted_per_second": 10, "draft_n": 100,
+                                        "draft_n_accepted": 50}})
+    monkeypatch.setattr(p6, "_post", post)
+    result = p6.run_arm(p6.build_server_cmd(depth=1, ctx_tokens=32768), 18412, 32768,
+                        5, p6.DEFAULT_DATE, tmp_path / "arm.log")
+    assert post.call_count == 7
+    bodies = [call.args[1] for call in post.call_args_list]
+    assert all(body == bodies[0] for body in bodies)
+    assert bodies[0]["max_tokens"] == 512 and bodies[0]["ignore_eos"]
+    assert result["draft_n"] == 500 and result["cv_ok"]
+    assert (tmp_path / "arm.responses.json").exists()
+    proc.terminate.assert_called_once()
+
+
+def test_live_summary_rejects_probability_proxy():
+    assert p6.conf1_summary(_rounds(512), require_native=True)["status"] == "REJECTED_NON_NATIVE_CONFIDENCE"
+
+
+def test_failed_cv_cannot_be_promoted_by_valid_confidence(tmp_path, monkeypatch):
+    binary = tmp_path / "server"
+    binary.touch()
+    rounds_path = tmp_path / "native.jsonl"
+    rounds_path.write_text("")
+    monkeypatch.setattr(p6, "run_arm", lambda *a: p6.summarize([8, 12, 8, 12, 10]))
+    out = tmp_path / "receipt.json"
+    assert p6.main(["--binary", str(binary), "--conf-rounds", str(rounds_path), "--out", str(out)]) == 2
+    doc = json.loads(out.read_text())
+    assert doc["status"] == "INCONCLUSIVE_CV_GATE"
+    p6.validate_receipt(doc)

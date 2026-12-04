@@ -86,7 +86,8 @@ def build_server_cmd(*, port: int = DEFAULT_PORT, depth: int | None, ctx_tokens:
            "--host", "127.0.0.1", "--port", str(port), "-np", "1", "--no-warmup", "--jinja",
            "--chat-template-kwargs", json.dumps(chat_template_kwargs(date), sort_keys=True)]
     if depth is not None:
-        cmd += ["-md", str(draft), "--spec-draft-n-max", str(depth), "--spec-draft-n-min", "0", "-td", str(THREADS)]
+        cmd += ["-md", str(draft), "--spec-draft-n-max", str(depth), "--spec-draft-n-min", "0", "--spec-type", "draft-dspark",
+                "--spec-draft-p-min", "0", "-td", str(THREADS)]
     return cmd
 
 
@@ -96,7 +97,7 @@ def arm_name(depth: int | None) -> str:
 
 def build_request(prompt: str, date: str = DEFAULT_DATE, n_predict: int = 128, seed: int = 0) -> dict:
     return {"messages": [{"role": "user", "content": prompt}], "max_tokens": n_predict, "temperature": 0.0,
-            "seed": seed, "cache_prompt": False, "chat_template_kwargs": chat_template_kwargs(date)}
+            "seed": seed, "cache_prompt": True, "ignore_eos": True, "chat_template_kwargs": chat_template_kwargs(date)}
 
 
 def validate_cmd(cmd: list[str], port: int) -> None:
@@ -115,7 +116,7 @@ def summarize(samples: list[float]) -> dict:
     mean = statistics.fmean(samples)
     sd = statistics.stdev(samples) if n > 1 else 0.0
     cv = sd / mean if mean > 0 else math.inf
-    return {"n": n, "mean": mean, "median": statistics.median(samples), "cv": cv, "cv_ok": bool(cv <= CV_GATE)}
+    return {"n": n, "mean": mean, "median": statistics.median(samples), "cv": cv, "cv_ok": bool(n >= 5 and cv <= CV_GATE)}
 
 
 def renewal_rate(drafted: int, accepted: int) -> float | None:
@@ -200,20 +201,52 @@ def regret(p: list[float], y: list[int], cost: float) -> float:
     return statistics.fmean(max(yi - cost, 0.0) - ((yi - cost) if pi >= cost else 0.0) for pi, yi in zip(p, y))
 
 
-def conf1_summary(rounds: list[dict], cost: float = 0.5, min_rounds: int = MIN_CONF_ROUNDS) -> dict:
-    p = [float(r["p"]) for r in rounds]
-    y = [int(bool(r["accepted"])) for r in rounds]
-    censored = sum(1 for r in rounds if r.get("censored"))
-    if censored:
-        return {"status": "REJECTED_CENSORED_ROUNDS", "n_rounds": len(rounds), "n_censored": censored}
+def conf1_summary(rounds: list[dict], cost: float = 0.5, min_rounds: int = MIN_CONF_ROUNDS, *, require_native: bool = False) -> dict:
+    if require_native and any(r.get("confidence_source") != "dspark_confidence_head" for r in rounds):
+        return {"status": "REJECTED_NON_NATIVE_CONFIDENCE", "n_rounds": len(rounds)}
+    if any(r.get("censored") for r in rounds):
+        return {"status": "REJECTED_CENSORED_ROUNDS", "n_rounds": len(rounds)}
     if len(rounds) < min_rounds:
         return {"status": "INSUFFICIENT_ROUNDS", "n_rounds": len(rounds), "min_rounds": min_rounds}
-    t = fit_temperature(p, y)
-    pt = [_sigmoid(_logit(q) / t) for q in p]
-    return {"status": "OK", "n_rounds": len(rounds), "min_rounds": min_rounds, "base_rate": statistics.fmean(y),
-            "brier": brier(p, y), "log_loss": log_loss(p, y), "entropy": mean_entropy(p),
-            "temperature": t, "brier_scaled": brier(pt, y), "log_loss_scaled": log_loss(pt, y),
-            "regret_cost": cost, "regret": regret(p, y, cost), "regret_scaled": regret(pt, y, cost)}
+    if any(not isinstance(r.get("accepted"), (bool, int)) or r["accepted"] not in (0, 1)
+           or not isinstance(r.get("p"), (int, float)) or not math.isfinite(r["p"])
+           or not 0 <= r["p"] <= 1 for r in rounds):
+        return {"status": "INVALID_ROUNDS", "n_rounds": len(rounds)}
+    p = [float(r["p"]) for r in rounds]
+    y = [int(r["accepted"]) for r in rounds]
+    # Chronological split: never fit on the evaluation window.
+    split = int(len(rounds) * 0.8)
+    t = fit_temperature(p[:split], y[:split])
+    hp, hy = p[split:], y[split:]
+    pt = [_sigmoid(_logit(q) / t) for q in hp]
+    bins = []
+    for i in range(10):
+        ids = [j for j, q in enumerate(hp) if min(int(q * 10), 9) == i]
+        bins.append({"lo": i / 10, "hi": (i + 1) / 10, "n": len(ids),
+                     "mean_p": statistics.fmean(hp[j] for j in ids) if ids else None,
+                     "acceptance": statistics.fmean(hy[j] for j in ids) if ids else None})
+    return {"status": "OK", "n_rounds": len(rounds), "min_rounds": min_rounds,
+            "base_rate": statistics.fmean(y), "metric_window": "chronological_holdout",
+            "holdout": {"train": [0, split], "evaluation": [split, len(rounds)], "end_exclusive": True},
+            "auc": roc_auc(hp, hy), "reliability_10bin": bins,
+            "brier": brier(hp, hy), "log_loss": log_loss(hp, hy), "entropy": mean_entropy(hp),
+            "temperature": t, "brier_scaled": brier(pt, hy), "log_loss_scaled": log_loss(pt, hy),
+            "regret_cost": cost, "regret": regret(hp, hy, cost), "regret_scaled": regret(pt, hy, cost)}
+
+
+def roc_auc(p: list[float], y: list[int]) -> float | None:
+    positives, negatives = sum(y), len(y) - sum(y)
+    if not positives or not negatives:
+        return None
+    ordered = sorted(zip(p, y))
+    rank_sum, i = 0.0, 0
+    while i < len(ordered):
+        j = i + 1
+        while j < len(ordered) and ordered[j][0] == ordered[i][0]:
+            j += 1
+        rank_sum += sum(label for _, label in ordered[i:j]) * (i + 1 + j) / 2
+        i = j
+    return (rank_sum - positives * (positives + 1) / 2) / (positives * negatives)
 
 
 # ----------------------------------------------------------------------------------------------- receipt
@@ -289,7 +322,18 @@ def make_prompt(ctx_tokens: int, seed: int) -> str:
     return f"{body}\n\nSummarise the text above and then continue writing a short technical note."
 
 
+def draft_counts(timings: dict, expected: bool) -> tuple[int, int]:
+    if expected and ("draft_n" not in timings or "draft_n_accepted" not in timings):
+        raise ValueError("missing native draft telemetry: DSpark did not engage")
+    n, accepted = int(timings.get("draft_n", 0)), int(timings.get("draft_n_accepted", 0))
+    if n < 0 or not 0 <= accepted <= n or (expected and n == 0):
+        raise ValueError("invalid or empty native draft telemetry")
+    return n, accepted
+
+
 def run_arm(cmd: list[str], port: int, ctx_tokens: int, reps: int, date: str, log: Path) -> dict:
+    if reps < 5:
+        raise ValueError("at least 5 repetitions required")
     with open(log, "w") as lf:
         proc = subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT)
     t_launch = time.time()
@@ -297,18 +341,26 @@ def run_arm(cmd: list[str], port: int, ctx_tokens: int, reps: int, date: str, lo
     try:
         _wait_health(port, proc=proc, log=log)
         print(f"[p6] healthy {log.name} ({time.time() - t_launch:.0f}s)", flush=True)
-        _post(f"http://127.0.0.1:{port}/v1/chat/completions", build_request("warmup", date, 16))
+        # Warm the actual context and decode path, then repeat an identical workload.
+        body = build_request(make_prompt(ctx_tokens, 0), date, 512, seed=0)
+        for _ in range(2):
+            _post(f"http://127.0.0.1:{port}/v1/chat/completions", body)
+        expected = "--spec-type" in cmd and int(cmd[cmd.index("--spec-draft-n-max") + 1]) > 0
+        raw = []
         tps, drafted, accepted = [], 0, 0
         for i in range(reps):
             r = _post(f"http://127.0.0.1:{port}/v1/chat/completions",
-                      build_request(make_prompt(ctx_tokens, i), date, seed=i))
+                      body)
             t = r.get("timings", {})
             tps.append(float(t["predicted_per_second"]))
-            drafted += int(t.get("draft_n", 0))
-            accepted += int(t.get("draft_n_accepted", 0))
+            raw.append(r)
+            log.with_suffix(".responses.json").write_text(json.dumps(raw, indent=1) + "\n")
+            n, na = draft_counts(t, expected)
+            drafted += n
+            accepted += na
             print(f"[p6] {log.name} rep {i + 1}/{reps}: {tps[-1]:.2f} t/s", flush=True)
         s = summarize(tps)
-        s.update(samples=tps, draft_n=drafted, draft_n_accepted=accepted, renewal_rate=renewal_rate(drafted, accepted))
+        s.update(warmup_requests=2, decode_tokens=512, workload_seed=0, samples=tps, draft_n=drafted, draft_n_accepted=accepted, renewal_rate=renewal_rate(drafted, accepted))
         return s
     finally:
         proc.terminate()
@@ -328,12 +380,14 @@ def main(argv=None) -> int:
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
     ap.add_argument("--date", default=DEFAULT_DATE, help="pinned chat-template date string")
     ap.add_argument("--binary", type=Path, default=BINARY)
-    ap.add_argument("--reps", type=int, default=5)
+    ap.add_argument("--reps", type=int, default=10)
     ap.add_argument("--conf-rounds", type=Path, help="JSONL of uncensored DS41-CONF.1 rounds {p, accepted}")
     ap.add_argument("--conf-cost", type=float, default=0.5)
     ap.add_argument("--out", type=Path, default=None, help=f"receipt path (live default {RECEIPT})")
     a = ap.parse_args(argv)
 
+    if a.reps < 5:
+        ap.error("--reps must be >= 5")
     doc = base_receipt(check_port(a.port), a.date, check_binary(a.binary))
     if a.dry_run:
         doc["status"] = "DRY_RUN_OK"
@@ -359,11 +413,13 @@ def main(argv=None) -> int:
         doc["sweep"] = sweep
         fut = futility_verdict(sweep)
         doc["futility"] = fut
-        if fut["verdict"] == "STOP_ON_FUTILITY":
+        if not fut["cv_gate_passed"]:
+            doc["status"] = "INCONCLUSIVE_CV_GATE"
+        elif fut["verdict"] == "STOP_ON_FUTILITY":
             doc["status"] = "STOPPED_ON_FUTILITY"
             doc["conf1"] = {"status": "SKIPPED_FUTILE"}
         elif a.conf_rounds and a.conf_rounds.exists():
-            doc["conf1"] = conf1_summary(load_rounds(a.conf_rounds), a.conf_cost)
+            doc["conf1"] = conf1_summary(load_rounds(a.conf_rounds), a.conf_cost, require_native=True)
             doc["status"] = "OK" if doc["conf1"]["status"] == "OK" else f"CONF1_{doc['conf1']['status']}"
         else:
             doc["conf1"] = {"status": "BLOCKED_NO_CONF_ROUNDS"}
@@ -371,7 +427,7 @@ def main(argv=None) -> int:
     validate_receipt(sign(doc))
     out.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
     print(json.dumps({"status": doc["status"], "receipt": str(out)}), flush=True)
-    return 0
+    return 0 if doc["status"] in {"OK", "STOPPED_ON_FUTILITY"} else 2
 
 
 if __name__ == "__main__":

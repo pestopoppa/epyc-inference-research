@@ -135,3 +135,22 @@ def test_main_rejects_low_rounds_and_bad_port():
         c1.main(["--dry-run", "--rounds", "499"])
     with pytest.raises(ValueError):
         c1.main(["--dry-run", "--draft-port", "8080"])
+
+
+def test_native_round_parser_rejects_censored_tails_and_duplicates():
+    record = {"round": 0, "slot": 0, "n_past": 10, "block": 1,
+              "conf": [0.8], "accepted": [1], "evaluated": [1], "n_accepted": 1}
+    rows = c1.native_rows([record], "2026-12-04")
+    assert rows[0]["p"] == 0.8 and rows[0]["accepted"]
+    assert rows[0]["confidence_source"] == "dspark_confidence_head"
+    with pytest.raises(ValueError, match="depth-one"):
+        c1.native_rows([dict(record, evaluated=[0])], "d")
+    with pytest.raises(ValueError, match="duplicate"):
+        c1.native_rows([record, record], "d")
+    with pytest.raises(ValueError, match="confidence"):
+        c1.native_rows([dict(record, conf=[float("nan")])], "d")
+
+
+def test_live_proxy_collection_disabled():
+    with pytest.raises(SystemExit):
+        c1.main([])

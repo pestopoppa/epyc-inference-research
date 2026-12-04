@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Run the uncensored DS41-CONF.1 calibration collection on two CPU servers."""
+"""Run DS41-CONF.1 using an integrated target + DSpark server and native confidence logging."""
 from __future__ import annotations
 
 import argparse
 import json
+import mmap
+import os
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.request
 from pathlib import Path
@@ -14,7 +15,7 @@ from pathlib import Path
 import ds41_collect_conf1_rounds as collector
 
 p6 = collector.p6
-SERVER = Path('/mnt/raid0/llm/llama-worktrees/cpu-v12-opt10-indexer-tile-20261204/build-opt10-exp/bin/llama-server')
+SERVER = p6.BINARY
 OUT_DIR = p6.REPO / 'data/ds41-verify-20261204'
 ROUNDS_OUT = OUT_DIR / 'p6_conf1_rounds.jsonl'
 REPORT_OUT = OUT_DIR / 'p6_conf1_calib_report.json'
@@ -22,20 +23,21 @@ REPORT_OUT = OUT_DIR / 'p6_conf1_calib_report.json'
 
 def commands(server: Path, date: str) -> dict:
     p6.check_binary(server)
-    common = ['--host', '127.0.0.1', '-np', '1', '--no-warmup', '--jinja',
-              '--chat-template-kwargs', json.dumps(p6.chat_template_kwargs(date), sort_keys=True)]
-    return {
-        'draft': ['env', 'HIP_VISIBLE_DEVICES=-1', 'numactl', '--cpunodebind=1',
-                  'taskset', '-c', '24-31', str(server), '-m', str(p6.DRAFT_MODEL),
-                  '-t', '8', '--port', '18413', *common],
-        'target': ['env', 'HIP_VISIBLE_DEVICES=-1', 'GGML_IQK_MXFP4=1', 'numactl',
-                   '--cpunodebind=2,3', '--interleave=2,3', 'taskset', '-c', '48-95',
-                   str(server), '-m', str(p6.TARGET_MODEL), '-t', '48', '--port', '18412', *common],
-    }
+    return {'target': p6.build_server_cmd(depth=1, ctx_tokens=1024, date=date, binary=server)}
+
+
+def require_native_logger(server: Path) -> None:
+    # Refuse an unsupported build before loading hundreds of GB of weights.
+    with server.open('rb') as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as binary:
+        if binary.find(b'LLAMA_DSPARK_CONF_LOG') < 0:
+            raise ValueError('native confidence logger absent: port commit '
+                             'b428d7392edc1740fe410ef1b8bcdd37f992e090 from '
+                             'experimental/ds41-conf1-logging-20261021 (common/speculative.cpp, '
+                             'common/speculative.h, tools/server/server-context.cpp), then rebuild')
 
 
 def wait_health(procs: list[subprocess.Popen], timeout: float = 1800) -> None:
-    pending = {18413, 18412}
+    pending = {18412}
     deadline = time.monotonic() + timeout
     while pending and time.monotonic() < deadline:
         for proc in procs:
@@ -84,32 +86,44 @@ def run(args: argparse.Namespace) -> dict:
         doc['conf1'] = p6.conf1_summary(rows, args.cost)
         doc['status'] = 'DRY_RUN_OK'
         return p6.sign(doc)
+    require_native_logger(args.server)
+    args.rounds_out.parent.mkdir(parents=True, exist_ok=True)
+    native_log = args.rounds_out.with_suffix('.native.jsonl')
+    server_log = args.rounds_out.with_suffix('.server.log')
+    # Append-only kernel logging requires a fresh file, never mix sessions.
+    with native_log.open('x'):
+        pass
+    env = dict(os.environ, LLAMA_DSPARK_CONF_LOG=str(native_log.resolve()),
+               LLAMA_DSPARK_CONF_PMIN_LOG='0', LLAMA_DSPARK_SPECFIT='0')
     procs = []
     try:
-        with tempfile.TemporaryDirectory(prefix='ds41-conf1-') as tmp:
-            for role in ('draft', 'target'):
-                log = Path(tmp) / f'{role}.log'
-                with log.open('w') as stream:
-                    proc = subprocess.Popen(cmds[role], stdout=stream, stderr=subprocess.STDOUT)
-                procs.append(proc)
-            wait_health(procs)
-            args.rounds_out.parent.mkdir(parents=True, exist_ok=True)
-            subprocess.run([sys.executable, str(Path(collector.__file__).resolve()), '--rounds', str(args.rounds),
-                            '--date', args.date, '--cost', str(args.cost), '--out', str(args.rounds_out)], check=True)
-            rows = p6.load_rounds(args.rounds_out)
-            doc['validation'] = collector.validate_rows(rows, 512)
-            if doc['validation']['status'] != 'OK':
-                raise ValueError(f"invalid rounds: {doc['validation']}")
-            doc['conf1'] = p6.conf1_summary(rows, args.cost)
-            if doc['conf1']['status'] != 'OK':
-                raise ValueError(f"invalid summary: {doc['conf1']}")
-            import hashlib
-            doc['jsonl_sha256'] = hashlib.sha256(args.rounds_out.read_bytes()).hexdigest()
-            doc['status'] = 'OK'
-            p6.sign(doc)
-            args.report_out.parent.mkdir(parents=True, exist_ok=True)
-            args.report_out.write_text(json.dumps(doc, indent=1, sort_keys=True) + '\n')
-            return doc
+        with server_log.open('w') as stream:
+            procs.append(subprocess.Popen(cmds['target'], stdout=stream, stderr=subprocess.STDOUT, env=env))
+        wait_health(procs)
+        rows = []
+        for pid in range(args.rounds):  # bounded: fail if native rounds never arrive
+            prompt = collector.PROMPTS[pid % len(collector.PROMPTS)]
+            response = p6._post('http://127.0.0.1:18412/v1/chat/completions',
+                                p6.build_request(prompt, args.date, n_predict=128, seed=pid))
+            p6.draft_counts(response.get('timings', {}), expected=True)
+            rows = collector.native_rows(p6.load_rounds(native_log), args.date)
+            if not rows:
+                raise ValueError('native logger produced no verify rounds; refusing probability fallback')
+            if len(rows) >= args.rounds:
+                break
+        if len(rows) < args.rounds:
+            raise ValueError('insufficient native verify rounds')
+        rows = rows[:args.rounds]
+        doc['jsonl_sha256'] = collector.write_jsonl(rows, args.rounds_out)
+        doc['native_log'] = str(native_log)
+        doc['confidence_source'] = 'dspark_confidence_head'
+        doc['validation'] = {'status': 'OK', 'n_rounds': len(rows), 'depth': 1, 'n_censored': 0}
+        doc['conf1'] = p6.conf1_summary(rows, args.cost, require_native=True)
+        doc['status'] = 'OK' if doc['conf1']['status'] == 'OK' else 'INVALID_CONF1'
+        p6.sign(doc)
+        args.report_out.parent.mkdir(parents=True, exist_ok=True)
+        args.report_out.write_text(json.dumps(doc, indent=1, sort_keys=True) + '\n')
+        return doc
     finally:
         stop_servers(procs)
 
@@ -126,7 +140,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     doc = run(args)
     print(json.dumps({'status': doc['status'], 'content_sha256': doc['content_sha256']}))
-    return 0
+    return 0 if doc['status'] in {'OK', 'DRY_RUN_OK'} else 2
 
 
 if __name__ == '__main__':
