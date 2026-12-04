@@ -1,0 +1,41 @@
+{
+  "schema": "s1.q4.champion_gate.v1",
+  "commit": "b0ed9220c",
+  "branch": "experimental/s1-qwen4-hip-fuse-20261204",
+  "parent_commit": "0e159d62a",
+  "included_waves": ["10A/11D (mix8/cmix8<Q8_0>)", "11A (FA256 GQA=4 min_kv=4096)", "11B-2 (GDN T==1)", "11C-1 (mmq-q8-mf ne2=2..8)", "11C-2 (common.cuh novolatile)", "12B (cmix8<BF16>)", "13B (Q36 moe_norm+add_norm)", "13C (T=2..8 cmix6)"],
+  "declined_reverted": ["13A (RoPE+set_rows: shifted KLD 0.00256/0.01567 and slowed Q4 140.85->139.12; reverted cleanly)"],
+  "gates_zero_env": {
+    "p8_canaries": "PASS (8/8)",
+    "kld_q36_10k": {"mean": -0.0, "max": 0.000065, "same_top_p_pct": 100.0},
+    "kld_q4_5k": {"mean": -0.0, "max": 0.000058, "same_top_p_pct": 100.0}
+  },
+  "throughput_and_bw": {
+    "qwen4_35b_a3b_q8_0": {
+      "active_gb_per_tok": 3.776,
+      "tg128_d0": 140.85,
+      "whole_model_eff_bw_gbs": 531.9,
+      "pct_of_1250_ceiling": 42.6,
+      "speedup_vs_unfused_67_1": 2.10,
+      "tg128_d1024": 137.48,
+      "tg64_d32768": 76.42,
+      "rocprof_mix8_q8_us": 14.81,
+      "rocprof_cmix8_bf16_us": 20.50,
+      "rocprof_gdn_us": 14.86
+    },
+    "qwen36_35b_a3b_mtp_q8_0": {
+      "active_gb_per_tok": 3.265,
+      "tg128_d0": 189.85,
+      "tg128_d1024": 191.66,
+      "whole_model_eff_bw_gbs": 625.8,
+      "pct_of_1250_ceiling": 50.1,
+      "tg64_d32768": 154.41,
+      "wave13b_lift_tps": "+9.45 (180.40 -> 189.85)",
+      "rocprof_moe_norm_w13b_us": 5.88,
+      "rocprof_moe_norm_before_us": 9.64,
+      "rocprof_add_norm_w13b_us": 5.35,
+      "rocprof_add_norm_before_us": 6.86,
+      "rocprof_gdn_us": 13.96
+    }
+  }
+}
