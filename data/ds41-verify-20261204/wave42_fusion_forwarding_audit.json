@@ -1,0 +1,79 @@
+{
+  "wave": 42,
+  "date": "2026-12-04",
+  "method": "static code audit only (no runs, no profiling); barrier counts derived from graph construction; us/tok figures are ESTIMATES assuming ~1.5-3 us per graph barrier at decode thread counts and must be A/B-measured",
+  "already_covered_excluded": [
+    "OPT-29 ADD->RMS_NORM->MUL (exists, GGML_CPU_ADD_RMS_NORM_FUSE, default OFF) ggml-cpu.c:6721",
+    "Wave21A DS41 SOFTPLUS->SQRT MoE route chain ggml-cpu.c:8855 (SOFTPLUS head only)",
+    "Wave21B ROPE->CONCAT ggml-cpu.c:8806",
+    "MOE_TOPK_NORM for SOFTMAX+norm_w gating llama-graph.cpp:2627-2653 (Qwen3.8-Flash-Next already fused)",
+    "MOE_WSUM_FOLD, SHEXP_GATE_ADD_FUSE, HC_PRE_NORM/HC_POST_ADD, GDNPROJ sibling, GDN_CONV_L2, RMS_NORM_GATED, SIGMOID_MUL_FUSE, OPT-71 DEP_BARRIER_ELIDE"
+  ],
+  "findings": [
+    {
+      "id": "W42-1", "rank": 1,
+      "title": "Generalize Wave21A MoE router fusion to SIGMOID(+exp_probs_b) gating head",
+      "files": ["src/llama-graph.cpp:2539 (ggml_sigmoid)", "src/llama-graph.cpp:2556 (ADD exp_probs_b)", "src/llama-graph.cpp:2637 (argsort_top_k)", "src/llama-graph.cpp:2655 (GET_ROWS probs)", "src/llama-graph.cpp:2665-2679 (SUM_ROWS/CLAMP/DIV)", "src/llama-graph.cpp:2684 (SCALE w_scale)", "ggml/src/ggml-cpu/ggml-cpu.c:8855-8860 (head matches GGML_UNARY_OP_SOFTPLUS only)"],
+      "models": ["Nemotron-Bolt (nemotron-h.cpp:258-267 SIGMOID+bias+w_scale)", "Inkling-2 (inkling2.cpp:568-570 SIGMOID+optional bias)"],
+      "not_impacted": "DS41F (Wave21A), Qwen3.8-Flash-Next (MOE_TOPK_NORM)",
+      "chain": "SIGMOID -> [RESHAPE] -> ADD(bias) -> ARGSORT(DESC) -> VIEW(K) -> GET_ROWS -> RESHAPE -> SUM_ROWS -> CLAMP -> DIV -> RESHAPE -> [SCALE]",
+      "barriers_saved": "~6-8 compute nodes -> 1 per MoE layer (ARGSORT nr==1 already tiny_solo barrier-free, so net ~5-7 barriers/MoE layer)",
+      "mb_per_tok_saved": "~0 (n_expert*4 B per layer, L1-resident); win is pure barrier/dispatch latency",
+      "soundness": ["selection uses biased probs, weights gathered from UNBIASED probs (probs use_count==2: ADD + RESHAPE->GET_ROWS; Wave21A expects sq_use==bias?2:1 -> same rule)", "sigmoid must be bit-identical to ggml_vec_sigmoid_f32 used by unary op (reuse same helper)", "ARGSORT tie order must match ggml argsort DESC stable semantics", "no intermediate flagged OUTPUT; cb() names only, no external views", "CLAMP min 6.103515625e-5 vs SCALE_BIAS eps branch both handled as in Wave21A", "n_expert_groups>1 path (FILL/SET_ROWS mask) -> decline"],
+      "sketch": "Parametrize Wave21A matcher by head kind {SOFTPLUS+SQRT, SIGMOID}; replace probs computation in kernel with sigmoid; keep rest of matcher/kernel unchanged; extend tiny_solo exclusion (ggml-cpu.c:9279) to SIGMOID head; new knob GGML_CPU_MOE_ROUTE_SIGMOID_FUSE (default OFF until bit-exact test)."
+    },
+    {
+      "id": "W42-2", "rank": 2,
+      "title": "Residual ADD -> RMS_NORM -> MUL: OPT-29 exists but default OFF; promote + cover cross-layer boundary",
+      "files": ["ggml/src/ggml-cpu/ggml-cpu.c:6721-6782 (matcher, requires RMS_NORM at node_n+1)", "src/models/qwen35.cpp:409-416 (attn residual->post_norm), :424 -> next layer :389", "src/models/nemotron-h.cpp:195 -> :176 (next layer attn_norm)", "src/models/inkling2.cpp:559->567, :574->next layer norm"],
+      "models": ["Qwen3.8-27B (2 sites/layer)", "Qwen3.8-Flash-Next (2 sites/layer)", "Nemotron-Bolt (1 site/layer)", "Inkling-2 (2 sites/layer)"],
+      "not_impacted": "DS41F (residual is HC path, covered by OPT-23 HC_PRE_NORM / HC_POST_ADD)",
+      "status": "PARTIAL: implemented, opt-in only; last-layer inp_out_ids GET_ROWS and any non-adjacent node ordering break adjacency",
+      "barriers_saved": "1-2 per site -> ~2*n_layer for Qwen3.8/Inkling, ~n_layer for Nemotron-Bolt",
+      "mb_per_tok_saved": "~n_embd*4 B re-read per site (L2-hot at decode -> ~0 DRAM; meaningful only for prefill)",
+      "soundness": ["add stays materialized (residual reused later)", "rms use_count==1 for 3-node form", "alias rule: dst==src exact or no overlap (already in ggml_cpu_add_rms_alias_ok)", "bit-exact sum order of sum(x^2) must match ggml_compute_forward_rms_norm_f32 (ggml_float accumulation)"],
+      "sketch": "Run test-backend-ops + bit-exact logits A/B per model, then flip default ON; verify adjacency with GGML_CPU_PROF_NODES on each model; add Nemotron cross-layer case to test."
+    },
+    {
+      "id": "W42-3", "rank": 3,
+      "title": "KV producer forwarding: [RMS_NORM+MUL] -> ROPE(K) -> SET_ROWS(k_cache) single node; V: MUL_MAT -> SET_ROWS",
+      "files": ["src/llama-kv-cache.cpp:1833-1877 (cpy_k: view_2d + SET_ROWS, head_major permute at :1858)", "src/llama-kv-cache.cpp:1879-1941 (cpy_v; v_trans path adds CONT/PAD at :1922-1935)", "src/models/qwen35.cpp:634 (K norm) + rope + build_attn :702", "ggml/src/ggml-cpu/ggml-cpu.c:3495/4771 (SET_ROWS dispatch), :3965 (SET_ROWS <=16KB tiny_solo)"],
+      "models": ["Qwen3.8-27B GQA layers", "Qwen3.8-Flash-Next GQA layers", "Nemotron-Bolt attention layers", "Inkling-2 attention layers"],
+      "barriers_saved": "K: 1 per attention layer (ROPE->SET_ROWS), 2 if K-norm folded in; V: 1 per attention layer only if GEMV epilogue converts to cache type (harder). Partly overlapped already if SET_ROWS<=16KB goes tiny_solo (thread-0 serial, still a dependency stall).",
+      "mb_per_tok_saved": "~n_kv_head*head_dim*4 B per layer (few KB) -> ~0 DRAM; latency-only win",
+      "soundness": ["ROPE output use_count==1 and not OUTPUT (FA reads K via cache view get_k, not K_cur)", "dst cache view and rope src non-overlapping; idx rows unique per ubatch (kv slot_info guarantees)", "cache type F16/BF16/Q8_0: per-row from_float identical to SET_ROWS path", "head_major permute and n_stream>1 reshape: handle strides or decline", "k_rot Hadamard (LLAMA_ATTN_ROT_K) inserts MUL_MAT -> decline", "v_trans=true path (no FA) -> decline"],
+      "sketch": "In ggml_cpu_try_fuse_ops: on ROPE head, peek past empty views for SET_ROWS with src[0]==view-of-rope; compute rope per (token,head) row into a stack tmp, from_float into dst row idx[t]; return nodes consumed. Optional prefix: accept RMS_NORM->MUL->[RESHAPE]->ROPE."
+    },
+    {
+      "id": "W42-4", "rank": 4,
+      "title": "DS41F MLA raw-cache write: fused ROPE+CONCAT (Wave21B) -> SET_ROWS still separate",
+      "files": ["src/models/deepseek41.cpp:1525-1542 (wkv MUL_MAT -> RMS_NORM+MUL -> view nope/pe -> ROPE -> CONCAT)", "src/models/deepseek41.cpp:1210-1220 (optional k_rot Hadamard, cpy_k SET_ROWS)", "src/models/deepseek41.cpp:1127-1158 (compressor/indexer ROPE->CONCAT->cpy_k, same pattern)", "ggml/src/ggml-cpu/ggml-cpu.c:8806 (Wave21B)"],
+      "models": ["DS41F (61 layers; plus compressed/indexer cpy_k sites on compressed layers)"],
+      "barriers_saved": "1 per layer (CONCAT->SET_ROWS) for raw KV, +1 per compressor/indexer write on compressed layers; up to 2/layer more if RMS_NORM+MUL prefix folded",
+      "mb_per_tok_saved": "512*4 B scratch per site -> ~0 DRAM",
+      "soundness": ["kv CONCAT use_count==1 (true only when k_rot==nullptr; Hadamard path declines)", "Q path untouched (q concat feeds FA)", "SET_ROWS src[2] = raw cache non-overlapping with kv_nope view source", "rope mode/dims checks identical to Wave21B"],
+      "sketch": "Extend Wave21B matcher: after CONCAT, peek empty views to SET_ROWS consuming it; write nope copy + roped tail directly to cache row via from_float (or memcpy for F32 cache)."
+    },
+    {
+      "id": "W42-5", "rank": 5,
+      "title": "MoE combine epilogue: WSUM_FOLD output + shared-expert ADD + residual ADD (+ next RMS_NORM)",
+      "files": ["src/models/nemotron-h.cpp:287 (moe_out + ffn_shexp) -> :195 residual -> :176 next norm", "src/models/qwen35moe.cpp (shexp gate add, then residual)", "src/models/inkling2.cpp:574", "ggml/src/ggml-cpu/ggml-cpu.c MOE_WSUM_FOLD / SHEXP_GATE_ADD_FUSE"],
+      "models": ["Nemotron-Bolt", "Qwen3.8-Flash-Next", "Inkling-2"],
+      "barriers_saved": "2-3 per MoE layer (ADD shexp, ADD residual, chained into OPT-29 norm)",
+      "mb_per_tok_saved": "~2-3 * n_embd*4 B per layer (L2-hot) -> ~0 DRAM at decode",
+      "soundness": ["fp add order must match graph: ((wsum)+shexp)+resid", "residual sum is materialized (reused next layer)", "shexp output ready before fold (dependency, not adjacency)"],
+      "sketch": "3-input ADD+ADD[+RMS_NORM+MUL] fused node chained after WSUM_FOLD; generalize OPT-29 matcher to accept ADD(ADD(a,b),c)."
+    },
+    {
+      "id": "W42-6", "rank": 6,
+      "title": "Q-path per-head RMS_NORM(q_norm)+MUL -> ROPE single pass (Qwen3.8 attention, Inkling-2)",
+      "files": ["src/models/qwen35.cpp:626 (Q norm), rope, :702 build_attn; :708-711 output gate (already SIGMOID_MUL)", "src/models/qwen35.cpp:1166-1179 (MTP)", "src/models/inkling2.cpp:395-397 (q/k/v inp norms)"],
+      "models": ["Qwen3.8-27B", "Qwen3.8-Flash-Next", "Inkling-2"],
+      "barriers_saved": "1 per attention layer for Q (K covered by W42-3)",
+      "mb_per_tok_saved": "~0 (n_head*head_dim*4 B, L1/L2)",
+      "soundness": ["norm over head_dim rows of a strided view (q/gate interleaved): must honor nb1/nb2", "RMS_NORM+MUL result use_count==1", "rope NEOX/IMROPE sections (mrope) params identical to ggml_compute_forward_rope"],
+      "sketch": "Matcher RMS_NORM->MUL(gamma[head_dim])->[RESHAPE]->ROPE; per (token,head) row: norm, scale, rotate in registers, store once."
+    }
+  ],
+  "overall_note": "At decode all six are barrier/dispatch-latency wins, not DRAM wins: forwarded intermediates are KB-scale and cache-resident. Expected total ~10-15 barriers per layer-type pass; verify with GGML_CPU_DEP_BARRIER_ELIDE_STATS and GGML_CPU_PROF before implementing."
+}
