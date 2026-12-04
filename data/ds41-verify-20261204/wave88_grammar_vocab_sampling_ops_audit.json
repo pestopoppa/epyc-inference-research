@@ -1,0 +1,840 @@
+{
+  "audit": "Wave 88 Fresh Sol read-only host grammar/vocab/sampling/chat/CPU op audit",
+  "output_path": "/tmp/wave88_grammar_vocab_sampling_ops_audit.json",
+  "audit_head": "83ca1bf7200351576829dbca0e767e60cee6d9a5",
+  "baseline": "Super-230 83ca1bf72",
+  "method": "Static source inspection and existing local test binaries only. LIVE means reachable in the stated runtime configuration, not measured profile hotness. Candidate gains are unmeasured hypotheses for the named component; no model throughput gain is established. No implementation, rebuild, commit, push or repository file edits.",
+  "command_policy": "Every shell command invoked through nice -n 19 taskset -c 37; test and git subprocesses also explicitly pinned.",
+  "novelty_check": {
+    "prior_audit_count": 65,
+    "prior_audits": [
+      {
+        "path": "/tmp/wave27_fa_audit.json",
+        "sha256": "4ab61121aee16a0e5d053c5f710c75441bb5a0b1ae21d5d0262fbcf04e251073"
+      },
+      {
+        "path": "/tmp/wave27_gdn_ops_audit.json",
+        "sha256": "5edb9ae6ccecf62b5d73d81469341fce7bfba47d74d14a818881f1a46a0475b1"
+      },
+      {
+        "path": "/tmp/wave27_host_audit.json",
+        "sha256": "93957a4efc4508685b4a236e0ecf0b244eba8db32318bc1229a3da0a7c8718fb"
+      },
+      {
+        "path": "/tmp/wave27_q80_audit.json",
+        "sha256": "ef069a5d35fa7afa5e4d8d377d8de30fa53a478c0f8ef011ab189ce2a17a4238"
+      },
+      {
+        "path": "/tmp/wave27_r16u_sampler_audit.json",
+        "sha256": "7ea1bea2cb2ca88e493778ca99f5d71c67c68a6ed33a4db37dd7e1b2755b281f"
+      },
+      {
+        "path": "/tmp/wave27b_sol_audit.json",
+        "sha256": "2787ba506064f6a82f2ad73edac6e0649278cb0665384a3c973e4b0dc9091fab"
+      },
+      {
+        "path": "/tmp/wave29_iqk_quantize_audit.json",
+        "sha256": "52ae2859212f29059ece496df22ecb50946d5c7c3a8e430579146782f459f630"
+      },
+      {
+        "path": "/tmp/wave30_graph_fusion_audit.json",
+        "sha256": "6223a87160a6b55a5b7b3ad550b389c8e200dc4b6b332864ac21419ae3f6ff46"
+      },
+      {
+        "path": "/tmp/wave31_dispatch_solo_audit.json",
+        "sha256": "f4a88c34c8c2fafec1749fe0f5272392cecb52ccc26d5f8137b3d3ffc2076e76"
+      },
+      {
+        "path": "/tmp/wave31_quants_ops_audit.json",
+        "sha256": "63c31c378dd1e8dea6f1628a99ecd33e587133728df481870ab14d116272796a"
+      },
+      {
+        "path": "/tmp/wave31c_mmid_prep_audit.json",
+        "sha256": "6a94ce5b31c8617567a48d541ec5fde66a9a43bd4cf19400a15a75613648cb03"
+      },
+      {
+        "path": "/tmp/wave32_kqmask_glu_sparse_audit.json",
+        "sha256": "335342edce78f0344aaf62f94882533a177a914d94192be8ca1ad1d6972a7ccf"
+      },
+      {
+        "path": "/tmp/wave33_kvwrite_rope_audit.json",
+        "sha256": "878faeeccc13730374ee1b8574cc200576a52d4178adc2a2c36f970e634ded65"
+      },
+      {
+        "path": "/tmp/wave34_cpy_cast_audit.json",
+        "sha256": "91e13a7fe91dbeb21cee4b64078ec1d886405edd4815dae4ed67e885788b8ff0"
+      },
+      {
+        "path": "/tmp/wave35_unary_binary_audit.json",
+        "sha256": "33f1f92b7b5bc1f5db60a89f9d08e21ca11bb18a76d57a45245c9f30a37a22c9"
+      },
+      {
+        "path": "/tmp/wave36_fa_softcap_audit.json",
+        "sha256": "3b281ee2fdeca3ffe34dcc22fd87d9e4ef1e2822a7341c3ce61dcb87f2c4dd35"
+      },
+      {
+        "path": "/tmp/wave37_vision_ops_audit.json",
+        "sha256": "c99756155b7e9e239de8de9ac4b64e63890ae2c9b477cf7d7c76c92c7cbb4822"
+      },
+      {
+        "path": "/tmp/wave38_next_frontier_audit.json",
+        "sha256": "f153b5d7e72c8a80f1a1625dc4be31206c4992b2681bfc7de24d6d10f79880d2"
+      },
+      {
+        "path": "/tmp/wave39_flagship_frontier_audit.json",
+        "sha256": "4a85278b472dc6beb8013a7fe715a296e41710bc2b4e49c56d5d3630b4405051"
+      },
+      {
+        "path": "/tmp/wave40_runtime_overhead_audit.json",
+        "sha256": "70a40186ad5320e48ee1c8a78a448c0ce55e31f2e398b86b8a78ab95440632d9"
+      },
+      {
+        "path": "/tmp/wave41_frontier_audit.json",
+        "sha256": "ea0031b5bf76c6e95122dfedfdeee801ef344f33771b282aa4b7947e179781fe"
+      },
+      {
+        "path": "/tmp/wave42_fusion_forwarding_audit.json",
+        "sha256": "30b9762ade0cc488d9ae3547f14ee991d4cbd78d86e4ca857dd9e7ab3e7b7e9c"
+      },
+      {
+        "path": "/tmp/wave43_spec_host_audit.json",
+        "sha256": "484bd2940b0a2f4dc4849002ca1323ca48fe66b2227140bc89adb0eb34a37331"
+      },
+      {
+        "path": "/tmp/wave44_zen5_iqk_gemm_audit.json",
+        "sha256": "775c91acf69b9da246292bf093054099c62b819c0cc84be671ff7913ec72a525"
+      },
+      {
+        "path": "/tmp/wave45_longctx_multimodal_audit.json",
+        "sha256": "897e2f957d0be79629f4a882e2c3e537f67377a088a2157202f0227f9616dbe3"
+      },
+      {
+        "path": "/tmp/wave46_graph_sched_prefill_audit.json",
+        "sha256": "8aae2c717f87c74e1d545af01fb1bebe8360fc7c920f64d3b393622c680aa001"
+      },
+      {
+        "path": "/tmp/wave47_quant_repack_audit.json",
+        "sha256": "5fcb70b35851ba0bf25107e354439e03fc23084e68455e36f698b068c8675ce7"
+      },
+      {
+        "path": "/tmp/wave48_model_graph_fusion_audit.json",
+        "sha256": "38f85d96f42f180a1313a8f13f1342232b09bce8dac8a8d6596b57f1e98f1d42"
+      },
+      {
+        "path": "/tmp/wave49_spec_server_audit.json",
+        "sha256": "e4c9abe39d1105f4f2523bba1c4a3a7f01059d3ff70f8a895c1ced70d1eb3a07"
+      },
+      {
+        "path": "/tmp/wave50_prefill_bottlenecks_audit.json",
+        "sha256": "6f2903a4f8823e9226290e98aac22badc04ed4481a330c4e180e76372a6608b6"
+      },
+      {
+        "path": "/tmp/wave51_iqk_moe_upgate_audit.json",
+        "sha256": "9599801831061c4ebe486c57decfccc37585f2ff7885dee28f19eeae367cfcc6"
+      },
+      {
+        "path": "/tmp/wave52_final_frontier_audit.json",
+        "sha256": "79d2cc173d56d5f4669ceb5f736f51d2baa8c507427419dd3d4290462ea26fa5"
+      },
+      {
+        "path": "/tmp/wave53_kvwrite_norm_server_audit.json",
+        "sha256": "2300443606b622318f62869972fe8f10aaa592f37cd8a312ebb9c1d785b6f8da"
+      },
+      {
+        "path": "/tmp/wave54_iqk_fa_mla_audit.json",
+        "sha256": "038e8284f88a9c4bfc597f642882212dcd4a9d6a07d5e5085a65f6f36a3740af"
+      },
+      {
+        "path": "/tmp/wave55_iqk_prefill_gemm_fa_audit.json",
+        "sha256": "2dae99e901582dbef74f8d429944b66565463f5217dc60538f8c30d2935e8f94"
+      },
+      {
+        "path": "/tmp/wave56_runtime_sched_kv_audit.json",
+        "sha256": "8ce81d5e94ca8ea007a14f65063f6e69f6de80fd1dd8f2fe125aa1ff1607d42d"
+      },
+      {
+        "path": "/tmp/wave57_quant_moe_repack_audit.json",
+        "sha256": "7a474a724c5aa47f56bea5240124914d3984cf0fd8fb2ebe8e75b592d66306d3"
+      },
+      {
+        "path": "/tmp/wave58_vec_grammar_spec_audit.json",
+        "sha256": "e9b5bd993f7ae734deed0832854ff3e132568663bbfd834b9ced50ff0c916f67"
+      },
+      {
+        "path": "/tmp/wave59_router_lmhead_sgemm_audit.json",
+        "sha256": "1915145fd14b7b8db902ab5678ccf624ec1b0b181f9261819c37d1dc5028bd73"
+      },
+      {
+        "path": "/tmp/wave60_server_recurrent_spec_audit.json",
+        "sha256": "0d298d5e8f121c3bdb2afee1115feacab56e93aa2e2f99793db0b22f593a8791"
+      },
+      {
+        "path": "/tmp/wave61_q8kv_iswa_iqk_audit.json",
+        "sha256": "dd1ab8b6d528c2b7abfcf0f9500f7baf22a656f05ca9e578f2507f50c7e7fd09"
+      },
+      {
+        "path": "/tmp/wave62_models_iquants_audit.json",
+        "sha256": "66db09db6f79c90ad7e9361f840517ffe1ba7647b6cb3056ee4af69665503c04"
+      },
+      {
+        "path": "/tmp/wave63_repack_quants_fusion_audit.json",
+        "sha256": "f5370dedbe1e6b9d8e6a34a47741bd00213110d8daf8e452b6c4c36b4fefd073"
+      },
+      {
+        "path": "/tmp/wave64_spec_vocab_samplers_ops_audit.json",
+        "sha256": "c52a009324e194b791e180b2b97ffeceaea9b75c4dedf2e905369a8d23bdc035"
+      },
+      {
+        "path": "/tmp/wave65_sgemm_server_jinja_audit.json",
+        "sha256": "26513dc4d255ae1bced408ccc3adc1f119fa3ce15a5797563143bf7fd1306fd6"
+      },
+      {
+        "path": "/tmp/wave66_noniqk_fa_vec_sched_audit.json",
+        "sha256": "ede3cb34ba4ffa1b0de51f0bd698c3946f0a03e9d87b61240b2995ab60f3ee5a"
+      },
+      {
+        "path": "/tmp/wave67_iqk_quant_sched_audit.json",
+        "sha256": "8737079e8692ac92c7955563b03d659a8ca5fefe32eccbfb51a95c55fae6d851"
+      },
+      {
+        "path": "/tmp/wave68_mtmd_vision_audio_audit.json",
+        "sha256": "4ea31028f6566ce4a272483fced2706e5e760a4ba2f0e231036bd6d6f8b76a66"
+      },
+      {
+        "path": "/tmp/wave69_quants_jinja_chat_audit.json",
+        "sha256": "29fd325368f78c7e4bd4eabcba316fd95b6f8fb84661b15254853ce74a54e874"
+      },
+      {
+        "path": "/tmp/wave70_r4_ktquants_zmm_audit.json",
+        "sha256": "86e6f16dc48403932d81cf078e0720cd5aec4840a0b5d31bb341dd1ab0d624ce"
+      },
+      {
+        "path": "/tmp/wave71_iqk_1bit_2bit_models_audit.json",
+        "sha256": "956d8e4ebd843b50039deca65665bf99dcd8326624924ee13e9caf2d967873da"
+      },
+      {
+        "path": "/tmp/wave72_ops_hybrid_mem_spectree_audit.json",
+        "sha256": "5b811ef9cb30c00c7a78a0011a162a8010acad635b7232c63ca127a1cd6d5bff"
+      },
+      {
+        "path": "/tmp/wave73_x86_quants_repack_audit.json",
+        "sha256": "5dafd91fb67d63c2d0b61dd936a6dac912769cdee203453ae1d7a53026faa5cc"
+      },
+      {
+        "path": "/tmp/wave74_flagship_model_builders_audit.json",
+        "sha256": "2ee6b20f8e4e8fb033193510f08823a191613195c55870698e17d4fe26f9ed62"
+      },
+      {
+        "path": "/tmp/wave75_48t_mxfp4_nvfp4_scaling_audit.json",
+        "sha256": "aa05b416615691fa5ec4c22c989ddf755b8322d889c3e0fe4c91c00e8c1fa9c0"
+      },
+      {
+        "path": "/tmp/wave76_ops_fusions_simd_audit.json",
+        "sha256": "51a66292202dfbd10c6ef85c2679c44702a8956dabbe1c95692e25db3603c778"
+      },
+      {
+        "path": "/tmp/wave77_host_vocab_sampling_server_audit.json",
+        "sha256": "9d033f445df912c726231bf6a90267f97d1e869051713e763c04cabf557fe466"
+      },
+      {
+        "path": "/tmp/wave78_iqk_quant_load_numa_audit.json",
+        "sha256": "ad4aa34ab129ed3615b8961f540fe7106d91278eec5a8e468d7dad6934d7389c"
+      },
+      {
+        "path": "/tmp/wave79_live_flagship_iqk_prefill_audit.json",
+        "sha256": "6e7f9b3579a62f239efdc831ded34db6016c5dc47bdf5afb7bdba4b1f650282c"
+      },
+      {
+        "path": "/tmp/wave80_live_spec_decode_server_audit.json",
+        "sha256": "e85df83c95335596228afacb219b4f3e5d8bd2205601e0b96da0898dc1d8a6ed"
+      },
+      {
+        "path": "/tmp/wave81_flagship_deep_kernels_audit.json",
+        "sha256": "044d679dfe42b53f13e12166b3a15f72111a8e77786c6de10b1136bb5e0eac68"
+      },
+      {
+        "path": "/tmp/wave82_server_alloc_np4_audit.json",
+        "sha256": "06f0cdf75cc747b97db2566c685d0effe1aad51a019975c32412227a14453074"
+      },
+      {
+        "path": "/tmp/wave83_kv_fa_rope_simd_audit.json",
+        "sha256": "70269821a2aae2122732d2fd30eda104c47fa5e00be8f39dc619ce94f3e96d9e"
+      },
+      {
+        "path": "/tmp/wave84_llama_runtime_graph_audit.json",
+        "sha256": "7593f356687614917cdb13f94cadef6ea8abf587745109b10f0f698deebfab5f"
+      },
+      {
+        "path": "/tmp/wave86_x86_numa_threadpool_audit.json",
+        "sha256": "9005520da7216266b3618758b4ad065faa07b2e8e23f9c9d38170020cc8bcb25"
+      }
+    ],
+    "all_json_files_parsed": true,
+    "comparison": "Read relevant candidate records and searched all scalar JSON fields across every available prior audit for matching root causes/proposals; compared all requested commit subjects and targeted source-path history. Novelty is limited to these accessible records.",
+    "git_range": "32a68f07a..83ca1bf72",
+    "commit_count": 320,
+    "commit_subjects": [
+      "83ca1bf72 cpu-v12(OPT-325): env-gated GGML_IQK_KT_ZMM=1 ZMM KT trellis & IQ4_KT vector seed assembly",
+      "bea15d783 cpu-v12(OPT-324): env-gated GGML_IQK_IQ1_R4_ZMM=1 vectorized IQ1_M_R4 ny=4 ZMM",
+      "ae7998f7c cpu-v12(OPT-323): env-gated GGML_IQK_IQ23K_R4_ZMM=1 paired-R4 ZMM IQ2_K_R4/IQ3_K_R4",
+      "136c47abb cpu-v12(OPT-322): env-gated GGML_CPU_W69_IQ4_INDEX_SIMD=1 AVX-512 branchless IQ4_NL/IQ4_XS codebook index search",
+      "72472a937 cpu-v12(OPT-321): env-gated GGML_IQK_IQ4KSR4_ZMM=1 paired-R4 ZMM IQ4_KS_R4",
+      "d0cdb4e61 cpu-v12(OPT-320): bound incremental PEG session cache size and harden arena uid",
+      "bd4db7c1e cpu-v12(OPT-320): env-gated LLAMA_W69_PEG_INCREMENTAL_PARSE=1 incremental streaming PEG chat parser",
+      "9f1cf4345 cpu-v12(OPT-319): env-gated GGML_IQK_LEGACY_R_DECODE_ZMM=1 paired-group ZMM+VNNI ny=1 decode for Q4_0_R8/Q5_0_R4",
+      "2d3a59144 cpu-v12(OPT-318): env-gated GGML_BACKEND_SCHED_CPU_FAST=1 & LLAMA_CPU_SCHED_OUTPUT_FAST=1",
+      "44b708583 cpu-v12(OPT-316): env-gated GGML_IQK_IQ45K_R4_ZMM=1 paired-R4 ZMM IQ4_K_R4/IQ5_K_R4",
+      "9b5028aab cpu-v12(OPT-315): env-gated GGML_IQK_Q23K_R4_ZMM=1 paired-R4 ZMM+VNNI Q2_K_R4/Q3_K_R4 kernels ny=1..8",
+      "abe49934c cpu-v12(OPT-313): env-gated GGML_CPU_W69_TRI_RUNS=1 run-copy TRI + GGML_CPU_W69_NVFP4_QUANT_SIMD=1 AVX-512 NVFP4 quantize",
+      "36cd1dec4 cpu-v12(OPT-312): env-gated LLAMA_W69_JINJA_FAST=1 zero-copy Jinja builtins & fast loop rendering",
+      "eb06263a1 cpu-v12(OPT-311): env-gated MTMD_CPU_IMAGE_RESIZE_NORM_FAST=1 fast Pillow resize & RGB norm LUT",
+      "22635b220 cpu-v12(OPT-310): env-gated MTMD_CPU_AUDIO_FFT_MEL_FAST=1 mixed-radix FFT & sparse mel filterbank",
+      "0657b3083 cpu-v12(OPT-309): env-gated LLAMA_W65_SCHEMA_ASCII_SCAN=1 regex-free schema->GBNF scans + GGML_CPU_W65_SET_ROWS_F16_DIRECT=1 direct F16->F32 SET_ROWS",
+      "8b90c81fd cpu-v12(OPT-307): env-gated LLAMA_SERVER_FAST_SSE_DELTA=1 & LLAMA_SERVER_W65_CONTROL_SCAN_SIMD=1",
+      "5139ed263 cpu-v12(OPT-303): preserve reference NaN score maxima",
+      "ad41f94d0 cpu-v12(OPT-303): env-gated GGML_CPU_W66_FA_OPT=1 non-IQK FA query-trim + fused score/softcap/mask/max + AVX-512 mask-bound scan",
+      "5ac687be9 cpu-v12(OPT-302): fix stale ngram index",
+      "2f050771b cpu-v12(OPT-302): env-gated LLAMA_W64_NGRAM_FAST=1 zero-copy ngram-map & indexed ngram-simple drafting",
+      "10ccb8ad2 cpu-v12(OPT-287): env-gated LLAMA_KV_POS_GATHER_HOST_DIRECT=1 fused direct host pos-gather (multi-token)",
+      "c98e85e00 cpu-v12(OPT-306): fix BF16 AVX512F guard",
+      "89d1c7dbd cpu-v12(OPT-306): env-gated GGML_CPU_W66_VEC_FA_PACK=1 BF16 V fused FA accum, F32 K 16x16 pack, batched softmax sum",
+      "7b4191873 cpu-v12(OPT-304): env-gated GGML_CPU_SIGMOID_MUL_STRIDED_AVX512=1 vectorized AVX-512F fused SIGMOID*MUL (contiguous+strided)",
+      "6dd2a06a2 cpu-v12(OPT-301): env-gated LLAMA_W64_DENSE_PENALTY_COUNTS=1 O(1) dense/direct penalty sampler",
+      "0da292554 cpu-v12(OPT-299): env-gated GGML_CPU_W63_Q80_NRC2_ZMM=1 ZMM VNNI Q8_0 nrc==2 2x2 vec_dot",
+      "47cdcf166 cpu-v12(OPT-297): preserve clamp writes and reject unsafe fusion aliases",
+      "1ffa0f418 cpu-v12(OPT-297): env-gated GGML_CPU_POST_SILU_CLAMP_GLU_FUSE=1 single-pass AVX-512F post-SiLU clamped GLU fusion",
+      "222092892 cpu-v12(OPT-296): env-gated GGML_CPU_W63_TQ_VNNI=1 ZMM AVX-512 VNNI TQ1_0/TQ2_0 x Q8_K vec_dot",
+      "3da111a69 cpu-v12(OPT-295): env-gated GGML_CPU_W63_Q40_Q80_Q81_ZMM=1 ZMM VNNI repacked Q4_0 8x8 GEMV",
+      "117d38555 cpu-v12(OPT-294): fix scale conversion without F16C",
+      "7eab2514b cpu-v12(OPT-294): env-gated GGML_CPU_W63_Q40_IQ4NL_GEMM_ZMM=1 ZMM VNNI tiles for native repacked Q4_0/IQ4_NL GEMM",
+      "b895cff0e cpu-v12(OPT-292): env-gated GGML_IQK_IQ3XXS_VBMI_NY8=1 IQ3_XXS AVX-512 VBMI ny=5..8 kernels",
+      "1b47340fe cpu-v12(OPT-290): preserve softcap alias and TANH semantics",
+      "28ebe9ea9 cpu-v12(OPT-290): env-gated GGML_CPU_LOGIT_SOFTCAP_FUSE=1 fused AVX-512F SCALE->TANH->SCALE logit softcap",
+      "628d25080 cpu-v12(OPT-289): env-gated LLAMA_GEMMA4_SHARED_NORM=1 share redundant MoE/dense/router RMS_NORM in Gemma-4",
+      "95c7ff0ab cpu-v12(OPT-288): Sol audit fixes",
+      "eaa084659 cpu-v12(OPT-288): env-gated LLAMA_KV_FIND_SLOT_BITMAP=1 ctz occupancy bitmap for fragmented KV find_slot",
+      "d989164fd cpu-v12(OPT-286): env-gated GGML_IQK_Q41_Q51_ZMM_ROWS=1 2-row ZMM Q4_1/Q5_1 x Q8_2_X4 IQK GEMM",
+      "4112707a9 cpu-v12(OPT-284): env-gated LLAMA_KV_SINGLE_UBATCH_PLAN=1 zero-simulation single-ubatch KV prepare",
+      "a51fa7f58 cpu-v12(OPT-283): fix timestep embedding edge cases",
+      "dc6fbfba0 cpu-v12(OPT-283): env-gated GGML_CPU_PAD_DIAGMASK_AVX512=1 AVX-512F timestep_embedding cos/sin",
+      "98899c314 cpu-v12(OPT-282): clamp tree paths and draft distributions",
+      "0a8f393e5 cpu-v12(OPT-282): env-gated LLAMA_SPEC_CLAMP_DRAFT_RS=1 avoid redundant recurrent spec checkpoints",
+      "e7d12acdc cpu-v12(OPT-281): env-gated GGML_CPU_ROUTER_CACHELINE_OWN=1 cache-line router ownership + SCALE/GET_ROWS task budget",
+      "1051a72fc cpu-v12(OPT-280): Sol audit fixes and atomic planner gate",
+      "fd670ef94 cpu-v12(OPT-280): env-gated GGML_CPU_SGEMM_STATIC_JOBS=1 & GGML_CPU_RMS_PAD_PARTIALS=1 (48T bit-exact)",
+      "7568b2691 cpu-v12(OPT-279): restore zero-overhead OFF nested loop and overflow-safe 3D shard range (Terra audit)",
+      "258c1c3f7 cpu-v12(OPT-279): env-gated GGML_CPU_SOFTMAX_SHARD_3D=1 3D (ne01*ne02*ne03) softmax thread sharding",
+      "f502adf5e cpu-v12(OPT-278): zero-overhead OFF path and edge-case hardening",
+      "2bee4b4c5 cpu-v12(OPT-278): env-gated LLAMA_BATCH_LAZY_CLEAR=1 & GGML_GALLOC_SPARSE_RESET=1",
+      "0e6f5bf14 cpu-v12(OPT-277): guard parallel checkpoint copy ranges",
+      "4e5a84ae5 cpu-v12(OPT-277): env-gated LLAMA_RECURRENT_CKPT_MT=1 parallel host recurrent state checkpoint copy",
+      "5cd87e6d2 cpu-v12(OPT-276): env-gated LLAMA_RS_STABLE_HEAD=1 stable recurrent cell & fast prepare",
+      "99b5b9b82 cpu-v12(OPT-273): guard mixed-width dst/src0 overlap and mask tail div (Terra P2)",
+      "be746bfeb cpu-v12(OPT-273): env-gated GGML_CPU_BINARY_BCAST_AVX512=1 AVX-512 BF16 scalar-broadcast (ne10==1) binary ops",
+      "0759274b4 cpu-v12(OPT-272): eliminate padded-edge pointer UB and verify edge cases",
+      "f409cd6d6 cpu-v12(OPT-272): env-gated GGML_CPU_CONV2D_DW_POOL2D_AVX512=1 AVX-512 conv_2d_dw (WHCN, stride_x 1/2) + general POOL_2D F32",
+      "cb756f964 cpu-v12(OPT-271): fix prefix index publication and bounds",
+      "7bd0a4eae cpu-v12(OPT-271): env-gated LLAMA_GRAMMAR_PREFIX_TRIE=1 sorted-LCP prefix-skipping grammar apply",
+      "de9a891f4 cpu-v12(OPT-270): env-gated GGML_CPU_NORM_SOFTMAX_BACK_AVX512=1 AVX-512 RMS_NORM_BACK & SOFT_MAX_EXT_BACK",
+      "cb6cc79fe cpu-v12(OPT-269): env-gated GGML_CPU_ROUTER_SMALLN_AVX512=1 4-row x C-col AVX-512 small-N F32 router GEMM",
+      "6fecbbf41 cpu-v12(OPT-265): env-gated GGML_CPU_SUM_ROWS_MEAN_AVX512=1 4x16 ZMM MEAN row sum",
+      "9ed8eeb37 cpu-v12(OPT-264): env-gated GGML_CPU_F16_ACTIVATION_ZMM=1 AVX-512 F16 GEGLU table gather",
+      "007e83f2e cpu-v12(OPT-263): bound prefetch pointer to ibl+8 < nbl (Sol audit P2)",
+      "f6d43efd9 cpu-v12(OPT-263): env-gated GGML_IQK_IQ4XS_R8_ZMM=1 AVX-512 VNNI IQ4_XS_R8 kernel",
+      "44f84e034 cpu-v12(OPT-262): preserve default-off diagnostics",
+      "759d753c7 cpu-v12(OPT-262): env-gated LLAMA_VERIFY_BORROW_HOST_LOGITS=1 read-only borrowed host logits rows",
+      "83b9bcb9b cpu: complete OPT-261 R4 ZMM verify kernels",
+      "1156cf13c cpu-v12(OPT-261): env-gated GGML_IQK_R4_VERIFY_ZMM=1 Q4_K_R4 ZMM+VNNI kernel for ny=2..8",
+      "b6884481c cpu-v12(OPT-260): env-gated LLAMA_GRAMMAR_CACHE_UTF8=1 flat CSR vocab UTF-8 decode cache",
+      "a8c543cb1 cpu-v12(OPT-259): env-gated LLAMA_GRAMMAR_FAST_APPLY=1 exact first-byte bitmap grammar pre-filter",
+      "eb26f11d7 cpu-v12(OPT-258): env-gated GGML_CPU_GLU_AVX512=1 AVX-512 F32 GEGLU_ERF (split/fused/swapped, masked tail)",
+      "0d3e9fa66 cpu : add opt-in MMID down weighted-sum fusion",
+      "c5274cab2 cpu-v12(OPT-254): env-gated GGML_CPU_Q8H_BATCH_SCALE=1 packed maddubs/madd Q8_K bsum reduction",
+      "2f830e5ad cpu-v12(OPT-253): env-gated GGML_CPU_REPACK_Q8_ZMM_4ROW=1 AVX-512 4-row Q8_0/Q8_K matrix quantizer/packer",
+      "8a2885f18 cpu-v12(OPT-252): env-gated GGML_IQK_MOE_COMPACT_ACTIVE_EXPERTS=1 compact active-expert list for MoE verify",
+      "225048cc5 cpu: fuse softmax MoE top-k selection and normalization",
+      "1cb997e0d cpu-v12(OPT-249): env-gated LLAMA_SAMPLER_FAST_FILTER=1 AVX-512 min-p & top-k fast path (6.9x min_p, 2.2x top_k, 10872/10872 bit-exact)",
+      "225ddfa25 cpu-v12(OPT-246): cache key only on rv==0 and drop bench counter (Terra P2)",
+      "d81446dc2 cpu-v12(OPT-246): env-gated GGML_CPU_NUMA_PIN_ONCE=1 cache per-worker NUMA affinity pinning",
+      "84ad913d0 cpu-v12(OPT-245): env-gated LLAMA_SERVER_FAST_STREAM_SCAN=1 bounded stop-string & fast stream delta path",
+      "099a295cb kv: fix fast mask edge cases and repeated sequence copies",
+      "148b0652e cpu-v12(OPT-244): env-gated LLAMA_KV_FAST_MASK_BUILD=1 zero-hashmap SIMD KQ mask builder",
+      "5aa9a33e3 cpu-v12(OPT-243): env-gated GGML_CPU_GRAPH_SETUP_FUSE=1 single op-index pre-pass for serial graph setup",
+      "64cacd402 ggml-cpu: add optional per-evaluation graph dispatch plan",
+      "2f4b5b167 cpu: add opt-in NVFP4 prefill tiles",
+      "cdac10fe7 cpu-v12(OPT-238): validate tuning and preserve bit-exact dispatch bounds",
+      "42b177f56 cpu-v12(OPT-238): env-gated GGML_IQK_PREFILL_Y_BLOCK=1 bit-exact prefill L2 y-blocking (48T candidate)",
+      "28a422e32 cpu-v12(OPT-237): env-gated GGML_IQK_FA_CAUSAL_PAIR_BALANCE=1 symmetric causal FA prefill chunk pairing",
+      "732f49235 cpu-v12(OPT-236): env-gated GGML_IQK_FA_SHARED_Q_QUANT=1 shared MLA split-KV Q-row quantization (0-bit diff, 4-48x fewer Q quants)",
+      "be3276ccf cpu-v12(OPT-235): env-gated GGML_IQK_FA_MLA_MERGE_AVX512=1 AVX-512 (head,16-col) split-KV merge",
+      "29ed3433b cpu-v12(OPT-234): env-gated LLAMA_SERVER_LCP_FAST=1 AVX-512 32k prompt-cache LCP slot matcher (3.4-4.1x bit-exact)",
+      "9a1c738ad cpu-v12(OPT-233): env-gated GGML_CPU_CONT_TRANSPOSE4D_AVX512=1 AVX-512 16-bit transposed CONT",
+      "a06fc3854 cpu-v12(OPT-232): env-gated GGML_CPU_CPY_QUANT_SHARD=1 block-chunk sharding for CPY F32->Q8_0/Q4_x/Q5_x when rows < nth",
+      "52847e3f8 cpu-v12(OPT-229): fix Sol P1 atomic cs init and non-finite/positive gate chunk fallback",
+      "ba264f4f5 cpu-v12(OPT-229): env-gated GGML_CPU_GDN_CHUNK_OPT=1 chunked WY AVX-512 GATED_DELTA_NET prefill",
+      "489c75e26 cpu-v12(OPT-228): env-gated GGML_IQK_IQ4NL_FUSED_UPGATE_NY1=1 lockstep 1-pass IQ4_NL up+gate m=1",
+      "4900715e6 cpu-v12(OPT-227): env-gated GGML_CPU_TINY_SOLO_VERIFY=1 widen tiny_solo to <=8 rows / <=8192 elems for spec verify",
+      "338a53fd5 cpu-v12(OPT-226): env-gated GGML_CPU_ROPE_SINCOS_AVX512=1 AVX-512 rope_cache_init",
+      "b4bd88bae cpu-v12(OPT-225): guard regular/disjoint dst rows (Terra audit P2)",
+      "326484216 cpu-v12(OPT-225): env-gated GGML_CPU_GET_ROWS_QUANT_PREFETCH=1 Zipfian row reuse + prefetch (1.45-1.56x Q6_K bit-exact)",
+      "09e3cb6b5 cpu-v12(OPT-223): env-gated LLAMA_BPE_WORD_CACHE=1 per-call BPE word cache (1.74-2.6x qwen2, 100% exact)",
+      "a4d287b0c cpu-v12(OPT-221): harden chunk64 SSD against non-finite/deep decay and paired-row tail (Sol audit P2)",
+      "d72cb52f1 cpu-v12(OPT-221): env-gated GGML_CPU_MAMBA2_CHUNK64_PREFILL=1 chunked-64 SSD Mamba-2 prefill",
+      "91663191c cpu-v12(OPT-219): fix Sol P1 self-weight overlap check in QKV shared-quant fusion",
+      "2dbcb5e07 cpu-v12(OPT-219): env-gated GGML_CPU_QKV_SHARED_QUANT_FUSE=1 1-barrier shared-quant IQK sibling Q/K/V fusion (48T candidate)",
+      "b2e98b3a8 cpu: preserve GELU storage and validate OPT-208 aliases",
+      "68716514e cpu-v12(OPT-208): env-gated GGML_CPU_GEMMA4_POST_FUSE=1 bit-exact GELU->MUL fusion for Gemma-4/Inkling-2",
+      "43cc0207b cpu-v12(OPT-207): fix Sol P1 inner-buffer overlap guard and include header decl",
+      "fca3c06df cpu-v12(OPT-207): env-gated GGML_CPU_ADD3_RESIDUAL_FUSE=1 3-way residual ADD fusion",
+      "e2e5e654b cpu-v12(OPT-205): fix Sol P1 sig/a overlap guard and P2 sigmoid env check",
+      "36fbf3c89 cpu-v12(OPT-205): env-gated GGML_CPU_GDN_DT_SIGMOID_FUSE=1 broadcast SIGMOID->MUL fusion",
+      "127b120c8 cpu-v12(OPT-202): env-gated LLAMA_SPEC_REUSE_CHECKPOINT_BUF=1 reusable spec checkpoint & draft prompt buffers",
+      "cd343405f cpu-v12(OPT-215): env-gated LLAMA_KV_FAST_ROLLBACK=1 O(d) partial/wraparound seq_rm rollback",
+      "3277f254e cpu-v12(OPT-213): env-gated GGML_CPU_GDN_COL_SHARD_AVX512=1 GDN (seq,head,16-col) L1-resident sharding",
+      "f1f4b75c4 cpu-v12(OPT-210): env-gated GGML_CPU_SSM_CONV_PREFILL_AVX512=1 register-sliding ssm_conv prefill",
+      "a11add2bb cpu-v12(OPT-204): require COMPUTE flag on optional skipped view node (Sol audit P2)",
+      "fbcc32427 cpu-v12(OPT-204): env-gated GGML_CPU_GDN_GATED_RMSNORM_FUSE=1 fused RMS_NORM+MUL+SILU+MUL for Qwen3.8 GDN",
+      "9f2aa97d4 cpu-v12(OPT-203): env-gated LLAMA_RECURRENT_FAST_CHECKPOINT=1 non-temporal host state copy",
+      "6fdef37e3 cpu-v12(OPT-199): guard ne[3]==1 and disjoint dst buffers (Terra audit P2)",
+      "f0f878163 cpu-v12(OPT-199): env-gated GGML_CPU_CONV_TRANSPOSE_2D_GEMM=1 parallel permute + 4x4 AVX-512 conv_transpose_2d",
+      "112e8b9ca cpu-v12(OPT-195): discard unread lazy rows at new decode start for real 60-80% memcpy reduction",
+      "19a4d937e cpu-v12(OPT-195): per-row lazy copy preserving get_logits pointer aliasing and default-OFF guard (Terra audit P1)",
+      "f512a7cef cpu-v12(OPT-195): env-gated LLAMA_LAZY_VERIFY_ARGMAX=1 zero-copy multi-output logits",
+      "b6661ba3a cpu-v12(OPT-190): 64B-pad seed row stride and use unaligned ZMM seed loads/stores (Sol audit P1)",
+      "dbf5dc5e4 cpu-v12(OPT-190): env-gated GGML_IQK_FP4_VNNI_BIAS_SEED=1 MXFP4/NVFP4 unsigned-LUT VNNI bias seed",
+      "37fa67eb1 cpu-v12(OPT-189): fix -128 edge and match generic scale multiply order (Terra audit P2)",
+      "fc28651b7 cpu-v12(OPT-189): env-gated GGML_CPU_REPACK_MXFP4_AVX512=1 512-bit ZMM MXFP4 8x8 repacked gemv",
+      "6bbaf8cd7 cpu-v12(OPT-188): env-gated GGML_CPU_VEC_DOT_IQ4XS_Q2K_AVX512=1 AVX-512 BW/VNNI vec_dot for IQ4_XS and Q2_K x Q8_K",
+      "cd1c4b4c7 cpu-v12(OPT-187): add __F16C__ guard (Sol P2) and restrict default repack selection to Q5_K",
+      "ba81e4297 cpu-v12(OPT-187): env-gated GGML_CPU_REPACK_Q5K_Q6K_AVX512=1 AVX-512 VNNI Q5_K/Q6_K 8x8 repack gemv/gemm",
+      "71d8489ca cpu-v12(OPT-182): use pairwise 4-chunk reduction matching baseline (Terra audit P2)",
+      "68a197a47 cpu-v12(OPT-182): env-gated GGML_CPU_RWKV7_REG_TILE_AVX512=1 RWKV-7 register-resident 4-row state tiles, (seq,head,tile) sharding",
+      "9da9945be cpu-v12(OPT-170): guard examples/speculative candidate reader and reject +inf max (Terra audit P1)",
+      "1172c710c cpu-v12(OPT-170): fix pure-greedy guard and spec-tree candidate safety (Terra audit P1)",
+      "16ff3f12e cpu-v12(OPT-170): env-gated LLAMA_SAMPLER_FAST_GREEDY=1 zero-copy greedy argmax + spec debug-log guard",
+      "6e2b94b73 cpu-v12(OPT-73): skip zero-weight masked rows in partial-tile V-accum to prevent NaN V leakage (Sol audit P2).",
+      "730d65fdf cpu-v12(OPT-73): env-gated GGML_IQK_FA_SINGLE_PASS_VERIFY=1 runs verify nq=3 / 5..7 as one partial q-tile",
+      "aef514f8a cpu-v12(OPT-186): guard non-overlapping w/g/m/v buffers and clarify FMA parity comment (Terra audit P2)",
+      "1216d3774 cpu-v12(OPT-186): env-gated GGML_CPU_OPT_BACK_AVX512=1 AVX-512 adamw",
+      "26d54bf18 cpu-v12(OPT-184): env-gated GGML_CPU_FA_K_4ROW_AVX512=1 non-IQK FA 4-row AVX-512 K-dot (Q8_0/Q4_0/F16)",
+      "aee74eb10 cpu-v12(OPT-183): guard positive HEADS/n_seqs/T and T%n_seqs==0 (Terra audit P1)",
+      "f39f89130 cpu-v12(OPT-183): env-gated GGML_CPU_WKV6_GLA_COLBLOCK_AVX512=1 (head,16-col) ZMM-accumulator WKV6/GLA",
+      "ad59374d2 cpu-v12(OPT-179): match scalar logf rounding and non-finite assertions (Terra audit P2)",
+      "9be614862 cpu-v12(OPT-179): env-gated GGML_CPU_XENT_WIN_AVX512=1 AVX-512 cross_entropy_loss_f32 log-sum-exp",
+      "224423bc2 cpu-v12(OPT-178): fix NaN/signed-zero max parity, overlap/int32 guards, and border pointer UB (Terra audit P1/P2)",
+      "06bc8f223 cpu-v12(OPT-178): env-gated GGML_CPU_POOL1D_TSTEP_AVX512=1 AVX-512 pool_1d/timestep_embedding/add_rel_pos",
+      "f82c5bbe5 cpu-v12(OPT-176): flush first decoded token separately to preserve n_decoded==1 SSE headers (Terra audit P1)",
+      "d9a70c225 cpu-v12(OPT-176): env-gated LLAMA_SERVER_BATCH_STREAM_TOKENS=1 coalesce speculative-round stream partials",
+      "b4eca74c2 cpu-v12(OPT-164): require COMPUTE flag on all consumed nodes and guard cat overlap (Sol audit P2)",
+      "b9781cce6 cpu-v12(OPT-164): env-gated GGML_CPU_DS41_MLA_STORE_FUSE=1 fused MLA RoPE+CONCAT+SET_ROWS KV store",
+      "e64db867c cpu-v12(OPT-162): require GGML_TENSOR_FLAG_COMPUTE on all consumed router nodes (Sol audit P2)",
+      "7a1ada1ec cpu-v12(OPT-162): env-gated GGML_CPU_MOE_SIGMOID_ROUTER_FUSE=1 fused SIGMOID+bias MoE router chain",
+      "d77413206 cpu-v12(OPT-129+131): integrate OPT-131 ssm_fwd into OPT-129 sharded Mamba-2 SSM_SCAN",
+      "dc919f415 cpu-v12(OPT-131): check forwarded GDN_FWD/SSM_FWD dst_out writes in ggml_cpu_ssm_fwd_dynamic",
+      "3bdd54670 cpu-v12(OPT-131): check CONCAT index up to k and guard GDN_FWD hidden reads (Sol re-audit P1s)",
+      "2acb1092a cpu-v12(OPT-131): guard dynamic ids, dynamic get_rows & conv_fwd overlap (Sol audit 3 P1s)",
+      "f961d05bb cpu-v12(OPT-131): env-gated GGML_CPU_MAMBA2_STATE_FWD=1 direct SSM_SCAN state cache forwarding",
+      "0a5aa986e cpu-v12(OPT-129): env-gated GGML_CPU_MAMBA2_SCAN_SHARD=1 row-tile sharded Mamba-2 SSM_SCAN",
+      "8445562b0 cpu-v12(OPT-174): env-gated LLAMA_KV_KSHIFT_FAST=1 fast set_input_k_shift",
+      "3d9435b34 cpu-v12(OPT-169): env-gated GGML_CPU_CONV_DW_AVX512=1 AVX-512 WHCN depthwise conv_2d_dw",
+      "5f48d6d43 cpu-v12(OPT-168): fall back to scalar xielu when eps is NaN (Terra audit P2)",
+      "29ab3eaa5 cpu-v12(OPT-168): env-gated GGML_CPU_CLAMP_LRELU_AVX512=1 AVX-512 clamp_f16/leaky_relu/xielu/sqr",
+      "61fce0144 cpu-v12(OPT-165): env-gated GGML_CPU_MOE_WSUM_RESIDUAL_FUSE=1 fold shared+residual ADDs into MOE_WSUM_FOLD",
+      "7eb82f6bc cpu-v12(OPT-163): require disjoint dst row strides and COMPUTE flag in RoPE->SET_ROWS fuse (Sol audit P2)",
+      "8bd42ada4 cpu-v12(OPT-163): env-gated GGML_CPU_ROPE_SET_ROWS_FUSE=1 fused RoPE(K)->SET_ROWS KV store",
+      "fbb47556a cpu-v12(OPT-146): env-gated LLAMA_GRAPH_CACHE_SLOTS per-slot sched+graph cache",
+      "ed4dbc18c cpu-v12(OPT-119): reject in-place/aliased intermediates in QK-Norm+RoPE fusion (Terra audit P2)",
+      "171a071d9 cpu-v12(OPT-119): env-gated GGML_CPU_RMS_ROPE_FUSE=1 fused QK-Norm + RoPE",
+      "edcf3b2d4 cpu-v12(OPT-177): fix -mno-avx512f and -mno-avx512dq ISA guards across Super-113 core files",
+      "e32271833 cpu-v12(OPT-166): env-gated GGML_CPU_UNARY_ROUND_AVX512=1 AVX-512 F32 FLOOR/CEIL/TRUNC/ROUND/ABS/NEG/SGN/STEP",
+      "8a7f6ed8c cpu-v12(OPT-161): use int64_t safe loop bound i <= n - 16 in OPT161_ROWFN (Terra audit P1)",
+      "973250d2c cpu-v12(OPT-161): env-gated GGML_CPU_UNARY_EXP_AVX512=1 AVX-512 EXP/SQRT/HARDSWISH/HARDSIGMOID (F32, masked tails)",
+      "967c2aff4 cpu-v12(OPT-160): env-gated GGML_CPU_DEQUANT_ZOO6_AVX512=1 target(avx512) bit-exact IQ1/Q8_K/TQ dequant",
+      "791ec625d cpu-v12(OPT-156): reject overlapping src0/dst buffers in diag_mask and circular pad (Terra audit P2s)",
+      "4c5e22ac2 cpu-v12(OPT-156): env-gated GGML_CPU_DIAG_MASK_PAD_AVX512=1 AVX-512 diag_mask & circular pad",
+      "6145d5e50 cpu-v12(OPT-155): env-gated GGML_CPU_ARGSORT_AVX512=1 AVX-512 bitonic argsort (N<=512) on (key<<32|idx) u64",
+      "266570551 cpu-v12(OPT-154): require AVX512BW+VL macro guard for F16 masked intrinsics (Terra audit P1)",
+      "b9f9d1d54 cpu-v12(OPT-154): env-gated GGML_CPU_BINARY_OPS_AVX512=1 AVX-512 F16 + scalar-broadcast binary ops",
+      "a500e558b cpu-v12(OPT-152): check avx2 CPUID for IQ3_S gather (Terra audit P1)",
+      "ac275d323 cpu-v12(OPT-152): env-gated GGML_CPU_DEQUANT_IQ_ZOO_AVX512=1 target(avx512) bit-exact IQ-quant dequant",
+      "722eab9e9 cpu-v12(OPT-151): env-gated GGML_CPU_DEQUANT_ZOO4_AVX512=1 target(avx512) bit-exact Q4_K/Q3_K/Q4_1/Q5_1 dequant",
+      "63b8aa889 cpu-v12(OPT-149): env-gated LLAMA_SAMPLER_FAST_TOPK=1 zero-copy greedy/top-k sampling fast path",
+      "db7c71678 cpu-v12(OPT-145): env-gated GGML_CPU_FP16_BF16_ROW_AVX512=1 target(avx512f) bit-exact FP16/BF16 row converters",
+      "231699977 cpu-v12(OPT-144): env-gated GGML_CPU_ROPE_VISION_AVX512=1 F16 VISION RoPE AVX-512",
+      "932d9737e cpu-v12(OPT-143): preserve assert(k%qk==0) and all-+Inf min=FLT_MAX parity (Terra audit P2s)",
+      "2220c69f1 cpu-v12(OPT-143): env-gated GGML_CPU_QUANT_REF2_AVX512=1 target(avx512) bit-exact quantize_row_q5_1/mxfp4_ref",
+      "ea3ca642b cpu-v12(OPT-142): use int64_t loop index in ggml_vec_sincos_f32_avx512 (Terra audit P2)",
+      "2568c8979 cpu-v12(OPT-142): env-gated GGML_CPU_SIN_COS_AVX512=1 AVX-512 F32 SIN/COS",
+      "92ea6375a cpu-v12(OPT-141): env-gated GGML_CPU_QUANT_REF_AVX512=1 bit-exact AVX-512 quantize_row_{q4_0,q4_1,q5_0}_ref",
+      "1fa4f885c cpu-v12(OPT-140): env-gated GGML_CPU_FA_V_Q41_Q50_FUSED_AVX512=1 fused AVX-512 Q4_1/Q5_0/Q5_1 FA V-accum",
+      "8b3f0c928 cpu-v12(OPT-139): avoid signed int overflow in loop bounds (Terra audit P2)",
+      "53b62da4a cpu-v12(OPT-139): env-gated GGML_CPU_SOFTPLUS_LOG_AVX512=1 AVX-512 F32 SOFTPLUS/LOG/ELU",
+      "4c06982b5 cpu-v12(OPT-138): env-gated GGML_CPU_DEQUANT_ZOO3_AVX512=1 target(avx512) bit-exact dequant for Q5_0/Q3_K/Q2_K/IQ3_S",
+      "6a1bea771 cpu-v12(OPT-130): env-gated GGML_IQK_SKINNY_REPACK_REUSE=1 reuse weight repack across Y-tiles in skinny prefill",
+      "93ae075b1 cpu-v12(OPT-128): env-gated GGML_CPU_INKLING_RELBIAS_FA=1 Inkling-2 fused relative-bias F16 mask (3.83x bias, 1.23-1.47x bias+FA, bit-exact)",
+      "0c2cc5bf9 cpu-v12(OPT-137): env-gated GGML_CPU_FA_V_Q40_FUSED_AVX512=1 fused AVX-512 Q4_0 V-accum in FlashAttention",
+      "c553f6040 cpu-v12(OPT-136): env-gated GGML_CPU_DEQUANT_ZOO2_AVX512=1 target(avx512) bit-exact dequant for Q5_K/IQ4_XS/IQ2_XXS",
+      "cc3bccb1d cpu-v12(OPT-134): env-gated GGML_CPU_DEQUANT_ZOO_AVX512=1 target(avx512) bit-exact dequant for IQ4_NL/NVFP4/Q4_0/Q6_K",
+      "9c7e510ff cpu-v12(OPT-126): env-gated GGML_CPU_LAYER_NORM_AVX512=1 4-way ZMM LayerNorm",
+      "d9c383d48 cpu-v12(OPT-125): env-gated GGML_CPU_ROPE_F16_AVX512=1 AVX-512 F16 RoPE rotation (Sonnet audit CLEAN)",
+      "c3291010b cpu-v12(OPT-124): use target(avx512f,avx512bw) + runtime CPUID in ggml-base (Terra audit P2)",
+      "b33dc9dbf cpu-v12(OPT-124): env-gated GGML_CPU_DEQUANT_Q80_AVX512=1 bit-exact AVX-512 dequantize_row_q8_0 & mxfp4",
+      "ff8e75196 cpu-v12(OPT-123): env-gated GGML_CPU_FA_V_Q80_FUSED_AVX512=1 fused AVX-512 Q8_0 V-accum in FlashAttention",
+      "e8a8ca8b0 cpu-v12(OPT-112): mask inactive tail lanes in SSM_SCAN accumulation (Terra audit P2)",
+      "99562b4e8 cpu-v12(OPT-112): env-gated GGML_CPU_SSM_SCAN_EXPF_AVX512=1 AVX-512 SSM_SCAN",
+      "bcd2a053b cpu : finish OPT-71 dependency barrier elision",
+      "e537e46a4 cpu-v12(OPT-114): env-gated GGML_CPU_CUMSUM_AVX512=1 AVX-512 ZMM prefix sum",
+      "3c6eb5060 cpu-v12(OPT-113): env-gated GGML_CPU_VEC_DOT_Q3K_Q5K_ZMM=1 AVX-512 VNNI Q5_K/Q3_K vec_dot",
+      "e3922f605 cpu-v12(OPT-111): env-gated GGML_CPU_SOLVE_TRI_AVX512=1 ZMM-blocked SOLVE_TRI for GDN prefill",
+      "25d0027f3 cpu-v12(OPT-108): env-gated GGML_CPU_POOL2D_AVX512=1 gather-free AVX-512 POOL_2D (k=2,4)",
+      "c7b640f4f cpu-v12(OPT-106): preserve small-|x| precision in softcap AVX-512 tanh (Terra audit P2)",
+      "3e73b4172 cpu-v12(OPT-106): env-gated GGML_CPU_FA_SOFTCAP_EXP_AVX512=1 AVX-512 softcap tanh + online-softmax exp in REG FA block loop (max_abs<=6.3e-6, 2.0-3.6x softcap, 1.0-1.5x no-cap)",
+      "cbdca168f cpu-v12(OPT-103): avoid signed int overflow in loop bound (Terra audit P2)",
+      "c51eb0538 cpu-v12(OPT-103): env-gated GGML_CPU_GELU_AVX512=1 AVX-512 GELU & GELU_QUICK",
+      "bad3827de cpu-v12(OPT-91): env-gated GGML_CPU_SOLO_EXT2=1 extended single-thread tiny-op dispatch",
+      "6079678e5 cpu-v12(OPT-109): env-gated GGML_CPU_CONV_TRANSPOSE_1D_AVX512=1 AVX-512 ZMM-blocked CONV_TRANSPOSE_1D f32 (max_abs<1e-7, 2.47-3.17x)",
+      "4b4206537 cpu-v12(OPT-107): skip x-table allocation on idle threads (Terra audit P2)",
+      "1fcb2cfae cpu-v12(OPT-107): env-gated GGML_CPU_UPSCALE_AVX512=1 AVX-512 bilinear/bicubic UPSCALE with precomputed x tables (bit-exact, max_abs=0.0, 2.5-4.0x)",
+      "9c72e9eff cpu-v12(OPT-105): match scalar -inf->NaN semantics in AVX-512 GELU_ERF (Terra audit P2)",
+      "7c4c3e6f5 cpu-v12(OPT-105): env-gated GGML_CPU_GELU_ERF_SIGMOID_AVX512=1 AVX-512 F32 GELU_ERF + SIGMOID (max_abs<=2.4e-7, gelu_erf 7.8-48x, sigmoid 5-15.7x)",
+      "76728497b cpu-v12(OPT-102): preserve small-|x| precision in AVX-512 TANH (Sonnet audit P2)",
+      "087f0755f cpu-v12(OPT-102): env-gated GGML_CPU_TANH_AVX512=1 16-wide AVX-512 TANH",
+      "a895c33c6 cpu-v12(OPT-101): drop regressive repeat_f32 arm & cross-family audit fixes",
+      "fce6ece88 cpu-v12(OPT-101): env-gated GGML_CPU_REPEAT_CONCAT_MT=1 multi-thread repeat_f16/repeat_f32 fallback + concat_any row-flattened memcpy runs (bit-exact)",
+      "e5c27e4a6 cpu-v12(OPT-100): add nb>=2 guard & cross-family audit fixes",
+      "1e8476518 cpu-v12(OPT-100): env-gated GGML_CPU_VEC_DOT_KQ_ZMM=1 AVX-512 VNNI Q6_K x Q8_K vec_dot (bit-exact, 1.25-1.48x K=512..14336; Q4_K variant 1.04-1.17x dropped)",
+      "693034378 cpu-v12(OPT-104): raise ZMM guard to nb>=16 (K>=512) & cross-family audit Q4_0/Q5_0 vec_dot",
+      "d7b7f1104 cpu-v12(OPT-104): env-gated GGML_CPU_VEC_DOT_Q50_ZMM=1 AVX-512 VNNI ZMM vec_dot for Q4_0/Q5_0 x Q8_0 (1.27-1.43x at K>=2048)",
+      "88342e0af cpu-v12(OPT-99): env-gated GGML_CPU_DUP_TRANSPOSE_AVX512=1 8x8/16x16 AVX-512 F32 transposed DUP/CONT",
+      "5ba38fc83 cpu-v12(OPT-97): restrict ZMM fallback vec_dot to nb>=4 (K>=128) & cross-family audit",
+      "d343e678e cpu-v12(OPT-97): env-gated GGML_CPU_VEC_DOT_MXFP4_ZMM=1 AVX-512 VNNI ZMM vec_dot for MXFP4/IQ4_NL x Q8_0 (2 blocks/iter, bit-exact vs AVX2; 1.30-1.39x K>=2048)",
+      "630ec8f3e cpu-v12(OPT-96): drop regressive REGLU arm & cross-family audit GEGLU/GEGLU_QUICK",
+      "c3387698d cpu-v12(OPT-96): env-gated GGML_CPU_GEGLU_REGLU_AVX512=1 AVX-512 F32 REGLU/GEGLU/GEGLU_QUICK rows",
+      "ab95cda75 cpu-v12(OPT-95): fix header commit & clamp finite FP16 dsc (Sol audit P1+P2)",
+      "f58ed7317 cpu-v12(OPT-95): env-gated GGML_IQK_Q6_K_R16U_ZMM=1 direct AVX-512 ZMM Q6_K -> Q8_0_R16U converter (NMSE 1e-12 vs default; 1.35-1.53x full matmul ny=64..512)",
+      "c2816878d cpu-v12(OPT-87): enforce exact ADD shape, full-chain flag check & Clang fp-contract (Terra audit P1+P2)",
+      "d175b2930 cpu-v12(OPT-87): env-gated GGML_CPU_INKLING_FUSE=1 fuses Inkling-2-Mini dynamic-conv tap chain (4x CONT+MUL+ADD + ADD+SCALE -> 1 dispatch)",
+      "a868e864d cpu-v12(OPT-86): check HC skip/anchor flags before Mamba-2 fusion",
+      "717865068 cpu-v12(OPT-86): env-gated GGML_CPU_MAMBA2_FUSE=1 Mamba-2 output tail & conv bias+SiLU fusions",
+      "081998d72 cpu-v12(OPT-94): env-gated GGML_CPU_GROUP_NORM_AVX512=1 AVX-512 ZMM GROUP_NORM",
+      "e0df21509 cpu-v12(OPT-93): env-gated GGML_CPU_SSM_CONV_TREE_AVX512=1 AVX-512 nc=4 noncontiguous tree SSM_CONV windows (bit-exact, 1.46-1.79x)",
+      "7681732f7 cpu-v12(OPT-92): apply sign XOR before db/dl multiply so NaN scales match scalar sign semantics",
+      "c10674b71 cpu-v12(OPT-92): env-gated GGML_CPU_GET_ROWS_IQ_AVX512=1 AVX-512 get_rows dequant for IQ4_XS/IQ3_S/IQ2_XXS/NVFP4 (bit-exact, max_abs=0.0)",
+      "99a3749d3 cpu-v12(OPT-90): env-gated GGML_CPU_GET_ROWS_Q_AVX512=1 AVX-512 get_rows dequant for MXFP4/IQ4_NL/Q4_K/Q6_K (bit-exact, max_abs=0.0; 8-10x/8-10x/1.4-1.8x/12-14x)",
+      "4ae5efa1c cpu-v12(OPT-85): env-gated GGML_IQK_CONVERT_Q8K_ZMM=1 AVX-512 convert_to_q8_k_r8 (bit-exact 0-byte diff, 1.34-1.35x K=2048..14336)",
+      "2ce9abfb8 cpu-v12(OPT-84): env-gated LLAMA_SPEC_VERIFY_LAZY_MAP=1 defer draft hash-map allocation to rejection only",
+      "f4e85e36a cpu-v12(OPT-83): lower expf clamp to -103.97208f (scalef subnormal parity with expf), static_assert llama_token_data AoS offsets",
+      "199aeaf2b cpu-v12(OPT-83): env-gated LLAMA_SAMPLER_AVX512_SOFTMAX=1 AVX-512 softmax (permute-deinterleave AoS, 16-wide expf, f64 sum; 6.9x at V=128k/152k)",
+      "d53020b78 cpu-v12(OPT-81): env-gated GGML_IQK_FA_V_REG_TILE=1 Q8_0-only register-resident V tiling (1.11-1.16x bit-exact)",
+      "7c46b216f cpu-v12(OPT-80): fix Sonnet audit P1 chunk_inject invalidation + P2 zero-overhead OFF & seq_has check",
+      "e1ea9d629 cpu-v12(OPT-80): env-gated LLAMA_KV_SEQ_RM_FAST=1 bounded suffix-cell KV rollback",
+      "7cafda919 cpu-v12(OPT-79): fix Sol audit P2s (MoE Nx%num_rows fallback + finite FP16 scale clamp)",
+      "7e35eb26b cpu-v12(OPT-79): env-gated GGML_IQK_IQ2XXS_REPACK=1 (IQ2_XXS/XS/S ny>=64, IQ3_XXS ny>=32 -> Q8_K_R16) and GGML_IQK_Q4_0_R16U=1 (Q4_0 ny>=32, Q5_0 ny>=64 -> lossless Q8_0_R16U); default OFF",
+      "cda15dc73 cpu-v12(OPT-76): skip ZMM RMS_NORM path when params->use_ref (Terra audit P2)",
+      "29573cf58 cpu-v12(OPT-76): env-gated GGML_CPU_RMS_NORM_ZMM=1 AVX-512 RMS_NORM / RMS_NORM*MUL row path (FP32 products, FP64 ZMM accum; bit-identical, 2.2-4.3x)",
+      "3603b5e51 cpu-v12(OPT-49): env-gated GGML_IQK_MMID_PREFILL_SLAB=1 flat work-weighted MoE prefill slabs (byte-exact)",
+      "8186ff873 cpu : add opt-in NVFP4 prefill panel",
+      "bfc46c9d6 cpu-v12(OPT-66-HYBRID): env-gated GGML_IQK_MXFP4_FUSED_HYBRID=1 routes MXFP4 fused up+gate Ny in {1,3,4,5} to 2-pass",
+      "17dc01868 cpu-v12(OPT-68): env-gated GGML_CPU_Q2_0_AVX512=1 AVX-512 VNNI Q2_0 x Q8_0 vec_dot (bit-exact, max_abs=0.0; 2.9-3.2x K=256..14336)",
+      "b5b819549 cpu-v12(OPT-65): env-gated GGML_IQK_IQ3S_ZMM_PREFILL=1 broadcast-from-memory Q8_K_R16 ZMM VNNI kernel (bit-identical, kernel 1.15-1.24x)",
+      "4176e7141 cpu : add opt-in IQ4_NL R16U prefill",
+      "7d9686730 ggml-cpu : add opt-in exact four-row F16 dots",
+      "bcd613b2a cpu-v12(OPT-63): require __AVX512DQ__ and finite alpha/limit (Terra audit P1/P2)",
+      "e0ee982d2 cpu-v12(OPT-63): env-gated GGML_CPU_GLU_AVX512=1 AVX-512 SWIGLU_OAI (masked tail, NaN-preserving clamp, overlap guard); 8-15x, max_rel 3.5e-7",
+      "d19578297 cpu-v12(OPT-56): guard GNU target attr/cpuid on __GNUC__||__clang__ (Sol audit P1)",
+      "b713a48d9 cpu-v12(OPT-56): env-gated GGML_CPU_DS41_ENGRAM_GATE_FUSED=1 fuses 21-op Engram gate -> 1 AVX-512 kernel (max_abs=0.0, 1/48/96T identical, 10.4-12.4x T=1..64 / 6.4x T=512)",
+      "27163ac7b cpu-v12(OPT-51): guard Q8_0_R16U dispatch on typeB == Q8_2_X4 (Opus audit P2)",
+      "f193223a7 cpu: add opt-in K-quant R16U prefill",
+      "4a94706f9 cpu-v12(OPT-41): zero-init stack part[] for K==0 safety (Sol audit P2)",
+      "91ce1f38e cpu-v12(OPT-41): env-gated GGML_IQK_Q4_K_ZMM_DENSE=1 512-bit Zen-5 ZMM dense Q4_K+Q5_K kernel (774/774 PASS, max_rel 3.23e-6, up to 1.55x ny=1 / 2.20x ny=2..8)",
+      "8ba700edf cpu-v12(OPT-55): restrict fast argmax to top_k <= 128 (Terra audit P2)",
+      "515b6ec40 cpu-v12(OPT-55): env-gated LLAMA_DSPARK_HOST_ARGMAX=1 AVX-512 unique-max scan for DSpark greedy proposals",
+      "5af5b4c2d cpu-v12(OPT-50): tighten prealloc threshold to >=4 chunks (avoid nt<=96 regression)",
+      "1d0f7072b cpu-v12(OPT-50): env-gated LLAMA_DSV41_SPARSE_CHUNK_PREALLOC=1 prealloc+view+cpy replaces quadratic ggml_concat in OPT-8 chunk loop (byte-exact, 1.7-3.6x at nt>=256 synthetic)",
+      "7792930e3 cpu-v12(OPT-46+47+48): env-gated CPY_Q8_SPLIT (3.05x), CPY_STRIDED_F16 (15.8-20.8x), SCALE_SPLIT (2.55x) \u2014 all 32/32 byte-exact",
+      "dda770c3c cpu-v12(OPT-45): add __AVX512DQ__ feature guard for _mm512_and_ps (Terra audit P1)",
+      "892838194 cpu-v12(OPT-45): env-gated GGML_CPU_Q8_QUANT_ZMM=1 AVX-512 ZMM Q8_0 (1.33-1.43x), Q8_2_X4 (1.51-1.64x), Q8_K/K32/KR8 (1.43-1.68x), Q8_1_X4 (2.28-2.68x) \u2014 18.16MB 0-byte-diff",
+      "a1ec53206 cpu-v12(OPT-44): env-gated GGML_CPU_GDN_VERIFY_TILE=1 row-tile for K==1 spec-verify T=2..7 at nth<=H*n_seqs (default OFF, stack-only tile, no wsize/barrier change)",
+      "88ff878e1 iqk: add opt-in metadata reuse and prefetch",
+      "44f7bbfd3 cpu-v12(OPT-38): env-gated GGML_IQK_FA_BALANCED_SPLIT=1 balanced decode GQA split-KV (+ n_kv==32 sizer fix)",
+      "c11593dd3 cpu: fall back from grouped attention for sinks",
+      "5a326109b cpu-v12(OPT-32): env-gated GGML_CPU_FA_GQA_GROUP=1 GQA-grouped FlashAttention for hs=256 (1.69-2.85x non-IQK, 0-1.68e-7 diff, clean IQK passthrough)",
+      "f53517f5d cpu-v12(OPT-35+36): env-gated GGML_CPU_ROPE_CONCAT_AVX512=1 (byte-exact) + GGML_CPU_DS41_MOE_ROUTE_AVX512=1 (3.1-6.3x, 5.96e-8)",
+      "377bb8ab3 cpu-v12(audit): add Sonnet OPT-33 P2 !params->use_ref guard",
+      "d811c8e1e cpu-v12(OPT-33): env-gated GGML_CPU_SOFTMAX_FUSED=1 2-pass AVX-512 softmax (1536 cases max_err 5.96e-8, 2.13x geomean / 2.7-2.9x 4k-32k)",
+      "e54f4aaaa cpu-v12(OPT-34): env-gated GGML_CPU_BINARY_SPLAT=1 AVX-512 size-1 broadcast ADD/SUB/MUL/DIV (96/96 byte-exact, 14-31x) + EXP (35-36x, <=2 ULP)",
+      "400fea1c8 cpu-v12(audit): add Sol OPT-29 P2 guards (COMPUTE flag on rms/mul + !overlap(rms, add))",
+      "2875b4bb2 cpu-v12(OPT-29): env-gated GGML_CPU_ADD_RMS_NORM_FUSE=1 multi-output ADD+RMS_NORM+MUL (44/44 byte-exact, 1.55-2.47x, -128 barriers/tok Qwen3.8)",
+      "1386baa7f cpu-v12(audit): add cross-family OPT-25 (w->extra==NULL) & OPT-30 (COMPUTE/conv_skipped/!empty) guards",
+      "3c267fa67 cpu-v12(OPT-30): env-gated GGML_CPU_HC_POST_ADD_FUSE=1 fusing ADD+DSV4_HC_POST (6/6 byte-exact, 1.21x T=1 2T, -40 barriers/tok)",
+      "5e8130c21 cpu-v12(OPT-25): env-gated GGML_CPU_HC_MIXES_NORM_FUSE=1 fusing RMS_NORM+MUL_MAT(hc_fn) (128/128 bit-exact, 1.16-2.64x F32)",
+      "dcd1919f9 cpu-v12(OPT-31): env-gated GGML_CPU_FUSE_EXPF_AVX512=1 AVX-512 norm-gated GDN sigmoid (13.28x, 1.19e-7) + softplus (11.64x, 1.79e-7)",
+      "c4069b2c9 cpu-v12(OPT-28): env-gated GGML_CPU_SIGMOID_MUL_AVX512=1 AVX-512 ggml_v_sigmoid fused SIGMOID->MUL (max_err 4.77e-7, 5.7-11.7x)",
+      "e21343a40 cpu-v12(OPT-24): env-gated GGML_CPU_CSA2_SOFTPOOL=1 fusing 6-node CSA2 compressor softmax-pool (32/32 byte-exact under gallocr, 1.60-4.83x)",
+      "37a1f54b6 cpu-v12(OPT-23): env-gated GGML_CPU_HC_PRE_NORM_FUSE=1 fusing DSV4_HC_PRE+RMS_NORM+MUL (20/20 byte-exact, 1.11-1.18x on 2T, -2 barriers/layer)",
+      "290521f09 cpu-v12(OPT-22): env-gated GGML_CPU_SET_ROWS_COLSPLIT=1 deterministic col/head-split parallel SET_ROWS (384/384 byte-exact, 1.73-1.98x on 2T)",
+      "4eeebe4d5 cpu-v12(OPT-21): env-gated GGML_CPU_GET_ROWS_Q8_AVX512=1 AVX-512 Q8_0 dequant + next-row prefetch (12/12 byte-exact, 1.58-2.83x Q8_0 / 1.48-2.69x F16)",
+      "cd3cf79e0 cpu-v12(OPT-20): env-gated GGML_CPU_ROPE_AVX512=1 AVX-512 F32 rotation + n_dims cache bound + memcpy tail (bit-exact, 2.39-28.37x F32)",
+      "003a9b36d cpu-v12(OPT-19): env-gated GGML_CPU_LID_TOPK_FUSED=1 fusing LIGHTNING_INDEXER+TOP_K+CONT (48/48 byte-exact, 5->2 barriers decode, k>0 guard)",
+      "d0243044f cpu-v12(OPT-16): env-gated GGML_CPU_GDN_CONV_T4=1 stack 4-tok sliding-window AVX-512 GDN conv (bit-exact, 1.186x T=4 / 1.912x T=512 fused)",
+      "d3a0a98d8 cpu-v12(OPT-15): env-gated GGML_CPU_ENGRAM_AVX512=1 (10.40x, 65536/65536 bit-exact) + GGML_CPU_FWHT_AVX512=1 (3.31-5.25x, bit-exact)",
+      "f6df25dbb cpu-v12(OPT-13): env-gated GGML_CPU_MQA512_Q8_K2TILE=1 2-K-row AVX-512 VNNI Q8_0 mqa512 score microtile (bit-exact, 2.030x microbench)",
+      "2cc142d87 cpu-v12(OPT-12): env-gated GGML_CPU_MQA512_K2TILE=1 2-K-row AVX-512 F16 mqa512 score microtile (bit-exact, 1.159x microbench)",
+      "b84fb3902 cpu-v12(OPT-11): env-gated GGML_CPU_LIGHTNING_INDEXER_F16_TILED=1 4-K-row tiled AVX-512 F16 lightning_indexer (bit-exact, 1.402x microbench)",
+      "500f6f129 cpu-v12(OPT-10): env-gated GGML_CPU_LIGHTNING_INDEXER_TILED=1 4-K-row tiled AVX-512 VNNI lightning_indexer (bit-exact, 1.136x microbench)",
+      "38dee16e4 cpu-v12(OPT-9): env-gated GGML_CPU_TOPK_PREFILL_RADIX=1 L1d-local AVX-512 radix top_k for many-row d32k prefill",
+      "049f1d0db cpu-v12(OPT-3): use native OpenMP barrier under GGML_USE_OPENMP + bounds-check CCD group array (fix 100x oversubscription spin)",
+      "08fb8798c cpu-v12(OPT-8): env-gated LLAMA_DSV41_PREFILL_SPARSE_GATHER=1 32-token chunked CSA2 sparse gather for d32k prefill",
+      "942073ebd cpu-v12(OPT-6): env-gated GGML_IQK_VERIFY_NOBARRIER=1 local quant+expert-map for 2..5-token speculative verify",
+      "6bf3ac32d cpu-v12(OPT-7): env-gated GGML_CPU_FA_SKIP_MASKED_BLOCKS=1 & GGML_CPU_FA_KV_SPLIT64=1 for CSA2 d32k prefill/decode",
+      "3fadb1c4a cpu-v12(OPT-3): env-gated GGML_CPU_CCD_BARRIER=1 2-level hierarchical per-CCD combining-tree spin barrier",
+      "4a9323f45 cpu-v12(cherrypick): port GGML_IQK_PREFETCH_NTA non-temporal weight stream from ak/cpu-nt-weight-stream-20261124",
+      "4d06ed90b cpu-v12(OPT-2): env-gated GGML_CPU_HINA_MOE=1 zero-copy local-page-affinity MUL_MAT_ID dispatch",
+      "05642e4bd cpu-v12(OPT-4): env-gated GGML_CPU_SIBLING_GEMV=1 per-thread src1 quantization cache for adjacent decode MUL_MAT",
+      "66b2e0e4e cpu-v12(D6): env-gated GGML_CPU_D6_SMALL_GEMV=1 byte-capped threads, 16-row chunks, 4/2-row Q8_0 ZMM",
+      "fd0cb69d7 ds41-verify(P3): fix MXFP4 per-thread scratch multiplier for ne[1]=1..4 private-quant + stale WSUM_FOLD comment",
+      "fa6678f4a ds41-verify(P1): fail-closed depth-keyed SpecFit validation, d=0..K search, explicit d=0 sunk draft latency"
+    ]
+  },
+  "candidates": [
+    {
+      "id": "W88-01",
+      "title": "Search only the new suffix for literal lazy grammar triggers",
+      "file_line": "src/llama-grammar.cpp:2110",
+      "locations": [
+        "src/llama-grammar.cpp:381",
+        "src/llama-grammar.cpp:2104",
+        "common/sampling.cpp:251",
+        "common/chat.cpp:1495",
+        "common/chat.cpp:1727"
+      ],
+      "root_cause": "While awaiting a trigger, accept_impl appends each accepted piece and calls trigger_pattern.find on the entire growing trigger_buffer for every pattern. WORD triggers are converted to escaped regexes by common/sampling.cpp and still use std::regex_search from byte zero. A long reasoning answer with no literal tool marker repeatedly searches the same prefix; summed scanned input can grow quadratically with output length. The UTF-8 cache and prefix index optimize active constraint application, which is bypassed while awaiting a trigger.",
+      "models": [
+        "Gemma-4 optional tool calls using literal <|tool_call>",
+        "Kimi-K2 optional tool calls using literal <|tool_call_begin|>",
+        "Ministral-3, LFM2 and other templates configured with WORD triggers; verify the active template and grammar_lazy"
+      ],
+      "proposed_env_gate": "LLAMA_W88_GRAMMAR_LITERAL_TRIGGER=1 (default off)",
+      "proposal": "Recognize only provably capture-free literal regexes produced by regex_escape, or preserve WORD metadata internally. For each such pattern of byte length L, after an append search from max(0, old_buffer_size-(L-1)), retaining the full trigger buffer and token-position list for unchanged replay. Preserve trigger-pattern iteration order and global match offsets. Use the existing regex implementation for all other patterns, empty literals, anchors, captures and lookarounds. Reset saved offsets on clone/reset or buffer replacement; do not truncate replay history.",
+      "est_gain": {
+        "measurement": "Unmeasured source hypothesis",
+        "component": "For fixed short literal markers, replace repeated full-prefix regex work with searches over new bytes plus L-1 overlap. Potential 5-50x trigger-search component on long marker-free reasoning; often little end-to-end gain.",
+        "end_to_end": null
+      },
+      "risk": "Medium: literal decoding must be exact under ECMAScript escaping, pattern ordering must stay unchanged, and matches spanning token boundaries must replay the original overlapping tokens. Arbitrary regexes cannot use this suffix bound.",
+      "live_evidence": "common/sampling.cpp:251-254 builds escaped WORD trigger patterns; common/chat.cpp:1495 and :1727 install literal lazy tool triggers; src/llama-grammar.cpp:2104-2110 runs the repeated search on accepted tokens.",
+      "novelty": "No equivalent literal-trigger suffix search found in all prior audit JSONs or requested commit subjects. W58/OPT-259/260/271 concern active grammar candidate filtering; W69/OPT-320 concern PEG message parsing, not grammar activation.",
+      "validation_needed": [
+        "Differential triggers split at every byte boundary, multiple competing literals, escaped regex punctuation, empty pieces, token triggers, clone/reset, and fallback regex captures/anchors.",
+        "Measure regex calls and bytes searched on long no-tool and late-tool outputs with the actual template."
+      ]
+    },
+    {
+      "id": "W88-02",
+      "title": "Preindex grammar alternative boundaries for repeated rule expansion",
+      "file_line": "src/llama-grammar.cpp:908",
+      "locations": [
+        "src/llama-grammar.cpp:857",
+        "src/llama-grammar.cpp:895",
+        "src/llama-grammar.cpp:1042",
+        "src/llama-grammar.cpp:1118",
+        "src/llama-grammar.cpp:1878",
+        "src/llama-grammar.cpp:2187"
+      ],
+      "root_cause": "Each RULE_REF expansion starts at rules[rule_id].data() and scans every element of each alternative just to find ALT/END. Those rule bodies are immutable, but their boundary discovery repeats during candidate rejection and accepted-token stack advancement. Long literal alternatives in schema enums or tool names cause many element visits that do not contribute to matching.",
+      "models": [
+        "Any model with active GBNF/JSON-schema constraints containing long alternatives or large enums",
+        "Tool-call grammars with many or long tool-name alternatives; all vocabulary and weight quantization types"
+      ],
+      "proposed_env_gate": "LLAMA_W88_GRAMMAR_ALT_INDEX=1 (default off)",
+      "proposal": "After grammar rules reach final storage, construct an immutable list of alternative-start offsets for each rule. Under the gate, RULE_REF expansion visits those starts in exactly the existing order and creates the same stacks without scanning to ALT/END. Keep seen-set behavior, work-stack order and duplicate handling untouched. Store offsets rather than copied raw pointers, rebuild or safely share metadata across grammar clones, and preserve the original rules-only helper path for tests/fallback.",
+      "est_gain": {
+        "measurement": "Unmeasured source hypothesis",
+        "component": "Eliminate O(sum of alternative body lengths) boundary-discovery work per expansion, retaining O(number of alternatives + stack copies). Hypothesis 1.1-1.8x expansion component for long-enum schemas; near 1.0x for short rules or when allocation dominates.",
+        "end_to_end": null
+      },
+      "risk": "Medium: empty and final alternatives, rule pointer stability after construction/copy, order of todo processing, metadata lifetime and the testing helper API must remain exact. No claim that stack allocation or combinatorial ambiguity disappears.",
+      "live_evidence": "The same advance_stack helper is called from rejection (:1118), the enabled OPT-271 successor construction (:1878) and accepted token transitions (:2187), so existing grammar optimizations do not remove this boundary scan.",
+      "novelty": "No alternative-boundary indexing proposal found in prior audits or requested log. W58-02/OPT-271 share vocabulary prefixes and intern successor stacks; this proposal indexes immutable grammar rule layout and leaves candidate traversal unchanged.",
+      "validation_needed": [
+        "Compare exact resulting stack sequences for empty alternatives, nested references, nullable rules, long literals and many-alternative enums.",
+        "Run grammar integration and prefix-trie differential tests with the gate independently and combined with OPT-259/260/271; profile rule-expansion element visits."
+      ]
+    },
+    {
+      "id": "W88-03",
+      "title": "Memoize exact DRY penalties by clamped repeat exponent",
+      "file_line": "src/llama-sampler.cpp:3434",
+      "locations": [
+        "src/llama-sampler.cpp:3411",
+        "src/llama-sampler.cpp:3430",
+        "src/llama-sampler.cpp:3487",
+        "common/sampling.cpp:370"
+      ],
+      "root_cause": "DRY recomputes log(dry_base) for its overflow bound on every apply and computes dry_multiplier*std::pow(dry_base,repeat_exp) independently for every penalized candidate. Parameters are immutable for the sampler, and exponents recur across different tokens and successive apply calls. This repeats scalar libm work even after the existing linear Z algorithm has found repetitions.",
+      "models": [
+        "Any host-sampled Llama, Qwen, Gemma or other model with DRY enabled",
+        "Most relevant for repetitive generation with many penalized token IDs; no benefit with DRY disabled or no eligible repeats"
+      ],
+      "proposed_env_gate": "LLAMA_W88_DRY_EXPONENT_CACHE=1 (default off)",
+      "proposal": "For ordinary finite parameters, cache the existing max_exponent computation once per sampler and retain a bounded lazy exponent-to-float penalty cache. Populate each entry using exactly the existing std::pow overload, multiplication and float assignment, then reuse the stored float. Keep candidate hashing, breaker checks, Z algorithm, candidate order and subtraction unchanged. Use a validity bitmap, preserve bounded memory, and fall back for uncommon exponents/nonfinite parameters or changed floating-point rounding policy. Do not generate powers by repeated multiplication.",
+      "est_gain": {
+        "measurement": "Unmeasured source hypothesis",
+        "component": "Warm penalties replace one libm pow per hit with a cache read. Hypothesis 2-8x penalty-value computation and 1.0-1.2x complete DRY apply; vocabulary hash probes and history processing may dominate.",
+        "end_to_end": null
+      },
+      "risk": "Low-medium: std::pow overload promotion and float rounding must match exactly; near-one bases have a special overflow-bound branch. Do not eagerly allocate the full context-sized exponent range or alter nonfinite behavior. Libm exception/errno observers may require fallback.",
+      "live_evidence": "common/sampling.cpp:370 constructs the DRY sampler; src/llama-sampler.cpp:3430-3435 calculates and subtracts each hit penalty in every active apply.",
+      "novelty": "W64-01 and OPT-301 optimize ordinary penalties token counts; W64 merely notes DRY hashing as related. This candidate keeps that hashing unchanged and removes repeated exponent evaluation. W77 correctly notes DRY already uses a linear Z algorithm; no suffix-search replacement is proposed.",
+      "validation_needed": [
+        "Bitwise logits comparison for repeated exponents, clamping, base=1, near-one bases, multiplier edge cases, duplicate IDs and single-token breakers.",
+        "Warm/cold DRY microbenchmarks with real repetition histories; count unique exponents versus penalized candidates and report cache memory."
+      ]
+    },
+    {
+      "id": "W88-04",
+      "title": "Replace Jinja split front erasure with offset scanning",
+      "file_line": "common/jinja/value.cpp:713",
+      "locations": [
+        "common/jinja/value.cpp:700",
+        "common/jinja/value.cpp:710",
+        "models/templates/GigaChat3.1-10B-A1.8B.jinja:135",
+        "models/templates/google-gemma-4-31B-it.jinja:150",
+        "models/templates/Qwen3.5-4B.jinja:95"
+      ],
+      "root_cause": "The string split builtin copies its input, finds each separator, creates a token and then erases the entire consumed prefix. erase(0,...) shifts the remaining suffix after every split. A large multiline tool description or marker-dense history performs quadratic total suffix-copy work, independent of the builtin-map and loop optimizations in OPT-312.",
+      "models": [
+        "GigaChat3/3.1 templates splitting multiline tool descriptions",
+        "Gemma-4 channel splitting",
+        "Qwen3.5 and other reasoning templates using split; strongest benefit requires many separators, not a single think marker"
+      ],
+      "proposed_env_gate": "LLAMA_W88_JINJA_SPLIT_CURSOR=1 (default off)",
+      "proposal": "Materialize the input once, retain it unchanged and use find(delimiter,start) plus an advancing byte offset. Construct the same owning output strings from the original ranges and emit the remaining suffix at the end. Preserve empty outputs, maxsplit=0/negative semantics, multibyte delimiters, embedded NULs, exception behavior and the current input-provenance marking, which marks only the final suffix here. Leave rsplit unchanged unless separately justified.",
+      "est_gain": {
+        "measurement": "Unmeasured source hypothesis",
+        "component": "Remove sum-of-remaining-suffix byte movement; output copying remains linear in input length for fixed separators. Hypothesis 2-10x split builtin on large delimiter-dense strings; 1.0-1.1x for normal one-marker reasoning splits.",
+        "end_to_end": null
+      },
+      "risk": "Low: provenance flags influence special-token parsing and must be preserved exactly rather than incidentally corrected. Custom builtin split semantics are authoritative, including its current whitespace behavior.",
+      "live_evidence": "Shipped GigaChat tool templates call description.split(newline); Gemma-4 loops over text.split(channel marker). Common template rendering uses the builtin in value.cpp, whose erase remains after OPT-312.",
+      "novelty": "W69-01/03 and OPT-312 remove builtin-map copies and loop closures; they do not alter split internals. No cursor-based split proposal found in any prior audit or requested commit subject.",
+      "validation_needed": [
+        "Existing test-jinja split/maxsplit cases plus differential empty, adjacent/trailing delimiters, UTF-8, NUL, negative limits and input-span checks.",
+        "Benchmark large multiline descriptions and ordinary think-marker content separately; measure bytes copied, allocations and complete render time."
+      ]
+    },
+    {
+      "id": "W88-05",
+      "title": "Decode infill candidate pieces once before the pairwise prefix loop",
+      "file_line": "src/llama-sampler.cpp:3983",
+      "locations": [
+        "src/llama-sampler.cpp:3973",
+        "src/llama-sampler.cpp:3990",
+        "src/llama-sampler.cpp:4002",
+        "common/sampling.cpp:395"
+      ],
+      "root_cause": "The infill sampler compares candidates in nested loops and calls token_to_piece twice per eligible ordered pair, copying immutable vocabulary text into two scratch buffers on every comparison. The vocabulary cache avoids reconstructing BPE/SPM spelling but this buffer API still performs repeated filtering, lookup and memcpy. With N surviving candidates the same pieces can be copied O(N) times each.",
+      "models": [
+        "Code/FIM models such as Qwen coder and StarCoder-family only when the explicit INFILL sampler is selected",
+        "Any vocabulary admitted by llama_sampler_init_infill; no benefit for ordinary generation without that sampler"
+      ],
+      "proposed_env_gate": "LLAMA_W88_INFILL_PIECE_SNAPSHOT=1 (default off)",
+      "proposal": "After the EOG-only early return and before prefix combination, decode each distinct candidate ID once using the existing buffer API with special=false into a per-apply owning arena plus offsets/lengths. Use those immutable slices in the existing nested loop. Retain the exact i0/i1 order, p accumulation, logit checks, memcmp lengths, and all later thresholds. Handle negative required buffer lengths with their positive magnitude in the snapshot builder and retain legacy behavior for invalid IDs; do not reuse cached special=true pieces without matching suppression semantics. Skip the snapshot when N is too small to amortize it.",
+      "est_gain": {
+        "measurement": "Unmeasured source hypothesis",
+        "component": "Reduce piece lookup/copy calls from up to 2*N*(N-1) to at most N while retaining O(N^2) prefix comparisons. Hypothesis 1.2-3x prefix-combination phase when pieces are copied repeatedly; full sampling can still be sort/comparison dominated.",
+        "end_to_end": null
+      },
+      "risk": "Medium: pairwise merging changes probabilities and removes candidates during traversal, so a reordered prefix algorithm is unsafe. Arena offsets must survive resizing, empty/suppressed pieces must match, duplicate IDs need exact handling, and long pieces expose the current legacy resize(len<0) issue. No broad default-sampling gain is claimed.",
+      "live_evidence": "COMMON_SAMPLER_TYPE_INFILL dispatch in common/sampling.cpp:395 reaches this loop every sample when selected. The EOG-ratio early return can bypass the loop and must be measured.",
+      "novelty": "No infill prefix-loop piece snapshot proposal found in prior audit JSONs or requested log. This is separate from cached detokenization spelling, grammar UTF-8 decoding and generic sampler softmax/sorting proposals.",
+      "validation_needed": [
+        "Differential ordered distributions for equal probabilities, nested prefixes, duplicate IDs, EOG-only and empty pieces; long pieces need an explicit expected-behavior test.",
+        "Measure post-upstream-filter candidate counts and EOG bypass rate on an actual infill configuration before prioritizing implementation."
+      ]
+    },
+    {
+      "id": "W88-06",
+      "title": "Emit BPE tokens directly from the final symbol vector",
+      "file_line": "src/llama-vocab.cpp:724",
+      "locations": [
+        "src/llama-vocab.cpp:701",
+        "src/llama-vocab.cpp:727",
+        "src/llama-vocab.cpp:728",
+        "src/llama-vocab.cpp:634"
+      ],
+      "root_cause": "After collecting final merged symbols for every regex word into symbols_final, BPE assigns the entire vector to symbols just to traverse its next links and look up token IDs. This duplicates every final symbol record and may grow the scratch symbols allocation to prompt size even though it was previously per-word. Both normal merge results and OPT-223 cache hits populate symbols_final and incur this pass.",
+      "models": [
+        "BPE-configured Qwen2/Qwen3.5, Llama3 and Gemma-4 vocabularies; confirm GGUF tokenizer type",
+        "Long prompt tokenization, especially when BPE word caching makes the merging stage cheaper; TTFT/ingestion only"
+      ],
+      "proposed_env_gate": "LLAMA_W88_BPE_FINAL_DIRECT=1 (default off)",
+      "proposal": "Select symbols_final as the const emission vector under the gate and follow the same next links directly, eliminating symbols=symbols_final. Keep symbols as per-word merge scratch, retain word_collection lifetime through emission, and leave all token lookups and byte fallback behavior unchanged. Do not change heap ordering, regex splitting or cached word contents.",
+      "est_gain": {
+        "measurement": "Unmeasured source hypothesis",
+        "component": "Eliminate one O(number of final symbols) vector copy and possible allocation per fragment. Hypothesis 1.01-1.10x complete tokenization on long cache-friendly prompts; can be indistinguishable from noise when regex/merging dominates. Savings are sizeof(llm_symbol)*N bytes copied plus possible scratch allocation, not weight/model bytes.",
+        "end_to_end": null
+      },
+      "risk": "Low: symbol text points into word_collection and must remain alive; use the same next indices and emission/fallback order. Special-token partitioning can invoke multiple fragments, so benchmark fragment sizes and retained session state.",
+      "live_evidence": "The unconditional copy at :724 occurs after the per-call word cache and before all BPE emission. Common tokenization dispatch reaches this session for active BPE vocabularies.",
+      "novelty": "OPT-223/W52 cache repeated word merges and W77 removes SPM rev_merge bookkeeping. Neither removes the final BPE symbol-vector copy. No equivalent proposal found in all prior audits or requested log.",
+      "validation_needed": [
+        "Exact token-ID comparisons for BPE vocabularies, empty/special-separated fragments, unknown bytes and cache on/off.",
+        "Measure tokenizer-only latency and allocation bytes on short/long prompts; reject the optimization if the gain falls below run-to-run noise."
+      ]
+    }
+  ],
+  "coverage": {
+    "grammar": "Inspected rejection, stack expansion, UTF-8/prefix paths and accepted-token/lazy-trigger handling; W88-01/02 are separate from active apply prefix filtering.",
+    "sampling": "Inspected common chain construction/acceptance, top-k/top-p/min-p, XTC, Mirostat paths, penalties, DRY and infill. Existing generic softmax/sort/greedy/filter and count proposals excluded; no renamed Mirostat/XTC sorting candidate.",
+    "vocab": "Inspected SPM heap/resegmentation, BPE merging/cache/emission, UGM trie/DP, token_to_piece cache and detokenization cleanup. Existing SPM bookkeeping, special-token predecessor, BPE word cache, WPM trie and UGM flat trie proposals excluded.",
+    "chat": "Requested common/chat-parser.cpp does not exist at HEAD. Inspected common/chat.cpp, common/chat-peg-parser.cpp, common/chat-auto-parser-helpers.cpp and Jinja runtime/value/string handling. Streaming PEG reuse is already OPT-320; Jinja builtin/loop optimization already OPT-312.",
+    "cpu_ops": "Inspected binary contiguous/noncontiguous/broadcast dispatch and unary scalar/F16/BF16/F32 dispatch. W41 covers mixed/BF16 binary vectorization and modulo/run handling; W35/W58/W72/W76 cover low-precision unary gaps, and OPT-34/103/105/139/142/154/161/166/168/258/264/273 cover implemented vector paths. Generic EXPM1 still exists at unary-ops.cpp:830, but no live target-model hot caller established, so it was not promoted."
+  },
+  "exclusions": [
+    "Do not reinterpret source-level scalar loops as proof of scalar machine instructions.",
+    "Do not count cached token spelling as a new detokenization cache opportunity.",
+    "Do not call DRY suffix matching quadratic: it already uses a linear Z algorithm.",
+    "No independent novel high-confidence CPU binary/unary SIMD candidate survived prior-audit deduplication.",
+    "No assumption that every listed model enables optional grammar, DRY or infill paths."
+  ],
+  "validation": {
+    "scope": "Existing build-w13-exp binaries were executed without rebuilding; binary freshness against every current source file is not certified. Baseline passes do not validate proposed changes.",
+    "results": [
+      {
+        "test": "build-w13-exp/bin/test-sampling",
+        "exit_code": 0,
+        "seconds": 0.961,
+        "output_tail": "0\nSampler queue  km OK with n_vocab=10000 top_k=  100 top_p=0.800000 min_p=0.100000\nSampler queue  pk OK with n_vocab=10000 top_k=  100 top_p=0.800000 min_p=0.100000\nSampler queue  pm OK with n_vocab=10000 top_k=  100 top_p=0.800000 min_p=0.100000\nSampler queue  mk OK with n_vocab=10000 top_k=  100 top_p=0.800000 min_p=0.100000\nSampler queue  mp OK with n_vocab=10000 top_k=  100 top_p=0.800000 min_p=0.999890\nSampler queue  mp OK with n_vocab=10000 top_k=  100 top_p=0.800000 min_p=0.100000\nSampler queue kpm OK with n_vocab=10000 top_k=  100 top_p=0.800000 min_p=0.100000\nSampler queue kmp OK with n_vocab=10000 top_k=  100 top_p=0.800000 min_p=0.100000\nSampler queue pkm OK with n_vocab=10000 top_k=  100 top_p=0.800000 min_p=0.100000\nSampler queue pmk OK with n_vocab=10000 top_k=  100 top_p=0.800000 min_p=0.100000\nSampler queue mkp OK with n_vocab=10000 top_k=  100 top_p=0.800000 min_p=0.100000\nSampler queue mpk OK with n_vocab=10000 top_k=  100 top_p=0.800000 min_p=0.100000\nOK\nllama_sampler_init_top_k (40)              :   72.438 us/iter\nllama_sampler_init_top_p (0.8f, 1)         : 7879.562 us/iter\nllama_sampler_init_min_p (0.2f, 1)         :  802.062 us/iter\nllama_sampler_init_typical(0.5f, 1)        : 12623.156 us/iter\nllama_sampler_init_xtc (1.0f, 0.1f, 1, 1)  : 7114.625 us/iter\n"
+      },
+      {
+        "test": "build-w13-exp/bin/test-jinja",
+        "exit_code": 0,
+        "seconds": 0.054,
+        "output_tail": "dge cases (13 assertion(s))                                            [PASS]\n  empty and none operations\n  empty and none operations (9 assertion(s))                                    [PASS]\n  arithmetic edge cases\n  arithmetic edge cases (7 assertion(s))                                        [PASS]\n  deeply nested structures\n  deeply nested structures (20 assertion(s))                                    [PASS]\n  special characters in strings\n  special characters in strings (6 assertion(s))                                [PASS]\n  random template generation\n  random template generation (100 assertion(s))                                 [PASS]\n  malformed templates (should error, not crash)\n  malformed templates (should error, not crash) (166 assertion(s))              [PASS]\n  type coercion edge cases\n  type coercion edge cases (100 assertion(s))                                   [PASS]\n  fuzz builtin functions\n  fuzz builtin functions (100 assertion(s))                                     [PASS]\n  tojson ensure_ascii=true with invalid utf-8\n  tojson ensure_ascii=true with invalid utf-8 (1 assertion(s))                  [PASS]\nfuzzing (1122 assertion(s))                                                     [PASS]\n\ntests      : 320\nassertions : 1437\nfailures   : 0\nexceptions : 0\n"
+      },
+      {
+        "test": "build-w13-exp/bin/test-chat-peg-parser",
+        "exit_code": 0,
+        "seconds": 0.022,
+        "output_tail": "8 assertion(s))                            [PASS]\n  parse short tool name\n  parse short tool name (4 assertion(s))                                        [PASS]\nprefix tool names (46 assertion(s))                                             [PASS]\ntagged peg parser\n  basic tag extraction\n  basic tag extraction (3 assertion(s))                                         [PASS]\n  duplicate tags overwrite\n  duplicate tags overwrite (2 assertion(s))                                     [PASS]\n  no tags extracted\n  no tags extracted (2 assertion(s))                                            [PASS]\n  structured extraction\n  structured extraction (3 assertion(s))                                        [PASS]\n  partial parse\n  partial parse (3 assertion(s))                                                [PASS]\n  find in the middle\n  find in the middle (1 assertion(s))                                           [PASS]\n  fail find in the middle\n  fail find in the middle (1 assertion(s))                                      [PASS]\n  find function tag with name\n  find function tag with name (3 assertion(s))                                  [PASS]\ntagged peg parser (18 assertion(s))                                             [PASS]\n\ntests      : 32\nassertions : 198\nfailures   : 0\nexceptions : 0\n"
+      },
+      {
+        "test": "build-w13-exp/bin/test-grammar-prefix-trie",
+        "exit_code": -6,
+        "seconds": 0.005,
+        "output_tail": "test-grammar-prefix-trie: /mnt/raid0/llm/llama-worktrees/cpu-v12-wave13-super-20261204/tests/test-grammar-prefix-trie.cpp:75: int main(int, char**): Assertion `argc == 2' failed.\n"
+      },
+      {
+        "test": "build-w13-exp/bin/test-grammar-prefix-trie",
+        "arguments": [
+          "models/ggml-vocab-llama-spm.gguf"
+        ],
+        "exit_code": 0,
+        "seconds": 0.317,
+        "output_tail": "  20:               tokenizer.ggml.add_bos_token bool             = true\nllama_model_loader: - kv  21:               tokenizer.ggml.add_eos_token bool             = false\nprint_info: file format = GGUF V3 (latest)\nprint_info: file type   = F16\nprint_info: file size   = 0.00 MiB (-nan BPW) \ninit_tokenizer: initializing tokenizer for type 1\nload: 0 unused tokens\nload: control token:      1 '<s>' is not marked as EOG\nload: printing all EOG tokens:\nload:   - 2 ('</s>')\nload: special tokens cache size = 3\nload: token to piece cache size = 0.1684 MB\nprint_info: arch                  = llama\nprint_info: vocab_only            = 1\nprint_info: no_alloc              = 0\nprint_info: vocab type            = SPM\nprint_info: n_vocab               = 32000\nprint_info: n_merges              = 0\nprint_info: BOS token             = 1 '<s>'\nprint_info: EOS token             = 2 '</s>'\nprint_info: UNK token             = 0 '<unk>'\nprint_info: LF token              = 13 '<0x0A>'\nprint_info: EOG token             = 2 '</s>'\nprint_info: max token length      = 48\nllama_model_load: vocab only - skipping tensors\nGrammar triggered on regex: 'abc'\nGrammar triggered on regex: 'abc'\nGrammar triggered on token 11 (`abc`)Grammar triggered on token 11 (`abc`)PASS: 86 differential cases and concurrent apply/clone\n"
+      }
+    ]
+  },
+  "repository_status": ""
+}
