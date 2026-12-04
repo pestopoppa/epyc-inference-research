@@ -1,0 +1,15 @@
+{
+  "schema": "s1.q4.wave_diag.v1",
+  "wave": "Wave 15A (wave64 zero-LDS out-proj)",
+  "base_commit": "1de00aa9b",
+  "verdict": "DECLINED_AND_REVERTED",
+  "gates": {"p8": "PASS", "kld_q36": -0.0, "kld_q4": -0.0},
+  "rocprof_us": {
+    "baseline_ksplit2_q4": 11.55,
+    "baseline_ksplit2_q36": 11.89,
+    "w15a_r1_q4": 14.72,
+    "w15a_r1_q36": 14.90,
+    "w15a_r2_q36": 13.03
+  },
+  "reason": "Crossbar ds_bpermute_b32 shuffles + scattered K stages cost +1.14..3.17 us over LDS ksplit_preq<2,0>; reverted cleanly"
+}
