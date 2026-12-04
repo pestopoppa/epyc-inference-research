@@ -1,0 +1,45 @@
+{
+  "wave": "Wave 6 (6A+6B-ne2+6C+6D+6E+6F+6G+6H)",
+  "date": "2026-12-04",
+  "base_commit": "1a779556a",
+  "device": "AMD Instinct MI210 (gfx90a, 64 GiB HBM2e, 1,250 GB/s sustained ceiling)",
+  "gates": {
+    "p8_canaries": "8/8 PASS (p8_wave6all.json)",
+    "backend_ops": "681/681 PASS (ARGSORT,TOP_K,GET_ROWS,TOPK_QSA,LIGHTNING_INDEXER)",
+    "qwen36_kld_10k": {"mean_kld": -0.000000, "rms_dp_pct": 0.001, "same_top_p_pct": 100.000},
+    "qwen4_kld_bisect_c512": {
+      "6A_only": {"mean_kld": 0.000000, "rms_dp_pct": 0.001, "same_top_p_pct": 99.902},
+      "6B_only": {"mean_kld": 0.000000, "rms_dp_pct": 0.001, "same_top_p_pct": 99.902},
+      "6CDEGH": {"mean_kld": 0.000000, "rms_dp_pct": 0.001, "same_top_p_pct": 99.902},
+      "6F_vs_6F0_fa_off": {"mean_kld": -0.000001, "rms_dp_pct": 0.002, "same_top_p_pct": 100.000},
+      "6F1_fa_on_vs_fa_off": {"mean_kld": 0.013638, "rms_dp_pct": 3.195},
+      "6F0_fa_on_vs_fa_off": {"mean_kld": 0.013469, "rms_dp_pct": 4.197}
+    }
+  },
+  "throughput_tps": {
+    "qwen4_llama_bench_tg128": {"all_off": 97.27, "all_on": 112.87, "delta_pct": 16.0, "eff_bw_gbs": 426.2},
+    "qwen4_llama_bench_pp1024": {"all_off": 1987.30, "all_on": 2117.23, "delta_pct": 6.5},
+    "qwen4_p3_np1_d1k": {"all_off": 90.17, "all_on": 102.91, "delta_pct": 14.1},
+    "qwen4_p3_np4_d1k_slot": {"all_off": 42.02, "all_on": 46.47, "delta_pct": 10.6},
+    "qwen4_p3_np8_d1k_slot": {"all_off": 21.47, "all_on": 23.45, "delta_pct": 9.2},
+    "qwen4_mtp_d1": {"all_off": 115.77, "w6_all": 122.88, "w6_no6b_ne1": 126.74},
+    "qwen4_mtp_d3": {"all_off": 98.49, "w6_all": 111.27, "w6_no6b_ne1": 119.50},
+    "qwen36_llama_bench_tg128": {"all_off": 148.92, "all_on": 160.42, "delta_pct": 7.7, "eff_bw_gbs": 523.8},
+    "qwen36_p3_np1_d1k": {"base": 145.65, "all_on": 149.53, "delta_pct": 2.7},
+    "qwen36_p3_np4_d1k_slot": {"base": 68.82, "all_on": 69.69, "delta_pct": 1.3}
+  },
+  "rocprofv3_qwen4_np1_64tok": {
+    "gpu_ms_total": {"v12_1a779": 726.8, "wave6": 622.75, "delta_pct": -14.3},
+    "gpu_ms_per_tok": {"v12_1a779": 11.356, "wave6": 9.731},
+    "launches_per_tok": {"baseline": 2333, "v12_1a779": 934.2, "wave6": 734.9},
+    "gpu_eff_bw_gbs": {"v12_1a779": 332.5, "wave6": 388.0},
+    "per_op_us": {
+      "fa256": {"before": 70.91, "after": 45.06, "delta_pct": -36.4},
+      "moe_router": {"before": 6.72, "after": 5.16, "delta_pct": -23.2, "eff_bw_gbs": 407},
+      "ple_proj": {"before": 7.85, "after": 4.54, "delta_pct": -42.2},
+      "k_q4hc_mix_bf16": {"before": 23.89, "after": 21.52},
+      "k_q4hc_mix_q8": {"before": 24.17, "after": 23.75},
+      "gdn_sublayer": {"before": 16.80, "after": 16.78, "eff_bw_gbs": 250}
+    }
+  }
+}
