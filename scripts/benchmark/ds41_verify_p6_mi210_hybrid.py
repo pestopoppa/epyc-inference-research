@@ -39,7 +39,7 @@ RECEIPT = REPO / "data" / "c26-campaign-20261130" / f"{TASK_ID}-{ARM}.json"
 
 LOCK_PREFIX = ["/mnt/raid0/llm/epyc-orchestrator/scripts/region-lock", "run", "--slot", "mi210-run", "--pin", "--gpu-quiet", "exclusive", "--"]
 ENV_PREFIX = ["env", "HIP_VISIBLE_DEVICES=0"]
-NUMA_PREFIX = ["numactl", "--cpunodebind=0", "--membind=0"]
+NUMA_PREFIX = ["numactl", "--cpunodebind=0", "--interleave=all"]
 TASKSET_PREFIX = ["taskset", "-c", "0-15"]
 CORES = "0-15"
 THREADS = 16
@@ -105,15 +105,15 @@ def build_server_cmd(*, port: int = DEFAULT_PORT, depth: int | None, ctx_tokens:
         raise ValueError(f"depth {depth} not in {DEPTHS}")
     env = list(ENV_PREFIX)
     if depth is not None:
-        check_specfit_costs()
-        env += ["LLAMA_DSPARK_SPECFIT=1", f"LLAMA_DSPARK_SPECFIT_COSTS={SPECFIT_COSTS}"]
+        # Fixed-depth cost calibration disables SpecFit pruning (same as S2 CPU arm) so d=0..4 measure true per-depth cost.
+        env += ["LLAMA_DSPARK_SPECFIT=0"]
     cmd = [*LOCK_PREFIX, *env, *NUMA_PREFIX, *TASKSET_PREFIX, str(binary),
            "-m", str(target), "-ngl", "99", "-ncmoe", str(NCMOE), "-t", str(THREADS), "-tb", str(THREADS),
            "-c", str(ctx_tokens + 1024), "--host", "127.0.0.1", "--port", str(port), "-np", "1",
            "--no-warmup", "--jinja", "--chat-template-kwargs", json.dumps(chat_template_kwargs(date), sort_keys=True)]
     if depth is not None:
         cmd += ["-md", str(draft), "-ngld", "99", "--spec-type", SPEC_TYPE, "--spec-draft-n-max", str(depth),
-                "--spec-draft-n-min", "0", "-td", str(THREADS)]
+                "--spec-draft-n-min", "0", "--spec-draft-p-min", "0", "-td", str(THREADS)]
     return cmd
 
 

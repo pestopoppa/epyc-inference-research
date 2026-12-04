@@ -2,7 +2,7 @@
   "id": "V12-DF2-EXL3-HIP-PARITY-MI210",
   "commit": "eb407b30a",
   "branch": "s1-df2-exl3-20261204",
-  "timestamp": "2026-12-04T11:32:33.952625+00:00",
+  "timestamp": "2026-12-04T11:36:38.595485+00:00",
   "command": [
     "/mnt/raid0/llm/epyc-orchestrator/scripts/region-lock",
     "run",
@@ -21,23 +21,23 @@
     "/mnt/raid0/llm/worktrees-cow/worktrees/s1-df2-exl3-20261204/build-hip-exl3/bin/test-exl3-hip-parity"
   ],
   "threshold_rel_l2": 0.003,
-  "rc": 1,
+  "rc": 0,
   "cases": [
     {
       "type": "exl3_4",
       "op": "MUL_MAT",
       "M": 1,
-      "max_abs": 0.004164308,
-      "rel_l2": 0.005612624,
-      "pass": false
+      "max_abs": 0.0001788139,
+      "rel_l2": 0.0002016658,
+      "pass": true
     },
     {
       "type": "exl3_4",
       "op": "MUL_MAT",
       "M": 4,
-      "max_abs": 0.005513847,
-      "rel_l2": 0.005886719,
-      "pass": false
+      "max_abs": 0.0001593232,
+      "rel_l2": 0.0001968685,
+      "pass": true
     },
     {
       "type": "exl3_4",
@@ -59,17 +59,17 @@
       "type": "exl3_4",
       "op": "MUL_MAT_ID",
       "M": 1,
-      "max_abs": 0.005815648,
-      "rel_l2": 0.007108083,
-      "pass": false
+      "max_abs": 0.0001606643,
+      "rel_l2": 0.0001972447,
+      "pass": true
     },
     {
       "type": "exl3_4",
       "op": "MUL_MAT_ID",
       "M": 4,
-      "max_abs": 0.004765928,
-      "rel_l2": 0.006438117,
-      "pass": false
+      "max_abs": 0.0001963377,
+      "rel_l2": 0.0002070612,
+      "pass": true
     },
     {
       "type": "exl3_4",
@@ -152,7 +152,7 @@
       "pass": true
     }
   ],
-  "stdout": "exl3_4   MUL_MAT     M=1   max_abs=4.164308e-03 rel_l2=5.612624e-03 FAIL\nexl3_4   MUL_MAT     M=4   max_abs=5.513847e-03 rel_l2=5.886719e-03 FAIL\nexl3_4   MUL_MAT     M=32  max_abs=1.761615e-04 rel_l2=2.073735e-04 PASS\nexl3_4   MUL_MAT     M=64  max_abs=2.275556e-04 rel_l2=2.059217e-04 PASS\nexl3_4   MUL_MAT_ID  M=1   max_abs=5.815648e-03 rel_l2=7.108083e-03 FAIL\nexl3_4   MUL_MAT_ID  M=4   max_abs=4.765928e-03 rel_l2=6.438117e-03 FAIL\nexl3_4   MUL_MAT_ID  M=32  max_abs=2.320409e-04 rel_l2=2.047499e-04 PASS\nexl3_4   MUL_MAT_ID  M=64  max_abs=2.880394e-04 rel_l2=2.088608e-04 PASS\nexl3m_4  MUL_MAT     M=1   max_abs=1.794025e-04 rel_l2=2.216996e-04 PASS\nexl3m_4  MUL_MAT     M=4   max_abs=2.162457e-04 rel_l2=1.845101e-04 PASS\nexl3m_4  MUL_MAT     M=32  max_abs=2.584606e-04 rel_l2=2.123045e-04 PASS\nexl3m_4  MUL_MAT     M=64  max_abs=2.755225e-04 rel_l2=2.062228e-04 PASS\nexl3m_4  MUL_MAT_ID  M=1   max_abs=1.697391e-04 rel_l2=1.876280e-04 PASS\nexl3m_4  MUL_MAT_ID  M=4   max_abs=2.337545e-04 rel_l2=2.052531e-04 PASS\nexl3m_4  MUL_MAT_ID  M=32  max_abs=2.821982e-04 rel_l2=2.055706e-04 PASS\nexl3m_4  MUL_MAT_ID  M=64  max_abs=2.731867e-04 rel_l2=2.039666e-04 PASS\nSUMMARY cases=16 fail=4 FAIL\n",
+  "stdout": "exl3_4   MUL_MAT     M=1   max_abs=1.788139e-04 rel_l2=2.016658e-04 PASS\nexl3_4   MUL_MAT     M=4   max_abs=1.593232e-04 rel_l2=1.968685e-04 PASS\nexl3_4   MUL_MAT     M=32  max_abs=1.761615e-04 rel_l2=2.073735e-04 PASS\nexl3_4   MUL_MAT     M=64  max_abs=2.275556e-04 rel_l2=2.059217e-04 PASS\nexl3_4   MUL_MAT_ID  M=1   max_abs=1.606643e-04 rel_l2=1.972447e-04 PASS\nexl3_4   MUL_MAT_ID  M=4   max_abs=1.963377e-04 rel_l2=2.070612e-04 PASS\nexl3_4   MUL_MAT_ID  M=32  max_abs=2.320409e-04 rel_l2=2.047499e-04 PASS\nexl3_4   MUL_MAT_ID  M=64  max_abs=2.880394e-04 rel_l2=2.088608e-04 PASS\nexl3m_4  MUL_MAT     M=1   max_abs=1.794025e-04 rel_l2=2.216996e-04 PASS\nexl3m_4  MUL_MAT     M=4   max_abs=2.162457e-04 rel_l2=1.845101e-04 PASS\nexl3m_4  MUL_MAT     M=32  max_abs=2.584606e-04 rel_l2=2.123045e-04 PASS\nexl3m_4  MUL_MAT     M=64  max_abs=2.755225e-04 rel_l2=2.062228e-04 PASS\nexl3m_4  MUL_MAT_ID  M=1   max_abs=1.697391e-04 rel_l2=1.876280e-04 PASS\nexl3m_4  MUL_MAT_ID  M=4   max_abs=2.337545e-04 rel_l2=2.052531e-04 PASS\nexl3m_4  MUL_MAT_ID  M=32  max_abs=2.821982e-04 rel_l2=2.055706e-04 PASS\nexl3m_4  MUL_MAT_ID  M=64  max_abs=2.731867e-04 rel_l2=2.039666e-04 PASS\nSUMMARY cases=16 fail=0 PASS\n",
   "stderr": "[conv-state-fwd] CONV_STATE_FWD enabled\n[moe-wsum-fold] MOE_WSUM_FOLD enabled\nggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\nggml_cuda_install_gemm_down_override: GGML_HIP_GEMM_DOWN_TILE rocBLAS override installed (13 CDNA2 prefill shapes)\nggml_cuda_q8ip: in-place Q8_0 stage-contiguous repack enabled (GGML_HIP_Q8_MF_INPLACE=1, MF=6)\noperator(): GGML_HIP_MMID_COMPACT_FUSE mode=1 (ggml-cuda: WAVE5-DEFAULT-GATING-TUNE GGML_HIP_MMID_COMPACT_FUSE auto>=4 / 0=off / 1=all)\n",
-  "status": "FAIL"
+  "status": "PASS"
 }
