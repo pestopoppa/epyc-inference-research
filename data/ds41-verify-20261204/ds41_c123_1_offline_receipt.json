@@ -1,0 +1,1435 @@
+{
+  "additional_checks": [
+    {
+      "exit_code": 0,
+      "log": "/tmp/ds41_c123_ctest_default.log",
+      "name": "ctest_default",
+      "sha256": "66cc21a46956e28cab9a99c84292f1340069e9996e5bf8d5501c5f5919f4fd7c"
+    },
+    {
+      "exit_code": 0,
+      "log": "/tmp/ds41_c123_ctest_noavx_default.log",
+      "name": "ctest_noavx_default",
+      "sha256": "e30c64d3e9bcc2d7ad55bb05b05bac05da6ee2fe9ae29491ae10a7b4c3eea774"
+    },
+    {
+      "exit_code": 0,
+      "log": "/tmp/ds41_c123_test_rebuild.log",
+      "name": "test_rebuild",
+      "sha256": "55f9736c582759c5a65e3b4ef907a0fa118caf9e1abd8605974572a8813984b9"
+    },
+    {
+      "exit_code": 0,
+      "log": "/tmp/ds41_c123_test_noavx_rebuild.log",
+      "name": "test_noavx_rebuild",
+      "sha256": "293cc4c5e9a26add9b7384a6db4b482927e417f08c7b30c3125c0952ddd5ac92"
+    }
+  ],
+  "audit": {
+    "aliasing": "Two-segment K=V aliases have identical types, 512-element rows and strides; no unequal-row-size reuse added",
+    "baseline": "HEAD already gathers by default; this change preserves that existing selection and zero-concat policy",
+    "bounds": "No mask-to-index conversion added; GET_ROWS checks I32 row bounds with release-active GGML_ASSERT; F32 sorting exact below 2^24",
+    "limitations": [
+      "Legacy un-gated verify-width zero-concat mask behavior is preserved by the default-off requirement",
+      "No real-model DS41-T2 cap probe, frozen-manifest champion A/B, noise-floor keep decision, or sanitizer proof",
+      "Dedicated fixture uses F16 KV; targeted backend corpus covers broader attention layouts",
+      "iqk gathered verification widths 2-3 use existing fallback; no new indexed iqk kernel port"
+    ],
+    "new_gate": "LLAMA_DSV41_DECODE_GATHER=1; exact string, default off; mask correction only for single-sequence, single-stream widths 1-3",
+    "prefill_multistream": "New gate is false for widths >3, multiple streams or multiple unique sequences; existing paths retained",
+    "sinks": "Per-head sinks, absent sinks, causal raw/compressed masks, boundary ids and fully masked rows exercised",
+    "unset_zero_diff": "Static proof: false gate selects exactly the HEAD reshape; no model-level A/B performed"
+  },
+  "backend_result_reuse": "Backend and library sources unchanged after passing these runs; only dedicated-test iqk sink opt-in guard was adjusted",
+  "benchmark_medians": [
+    {
+      "ctx": 32768,
+      "gather_ms": 0.731,
+      "gather_speedup": 1.49384405,
+      "kernel": "generic",
+      "mask_ms": 1.092,
+      "nt": 1,
+      "pairs": 5,
+      "two_segment_ms": null
+    },
+    {
+      "ctx": 32768,
+      "gather_ms": 1.36,
+      "gather_speedup": 1.45588235,
+      "kernel": "generic",
+      "mask_ms": 1.98,
+      "nt": 2,
+      "pairs": 5,
+      "two_segment_ms": null
+    },
+    {
+      "ctx": 32768,
+      "gather_ms": 1.978,
+      "gather_speedup": 1.41456016,
+      "kernel": "generic",
+      "mask_ms": 2.798,
+      "nt": 3,
+      "pairs": 5,
+      "two_segment_ms": null
+    },
+    {
+      "ctx": 65536,
+      "gather_ms": 0.723,
+      "gather_speedup": 2.1659751,
+      "kernel": "generic",
+      "mask_ms": 1.566,
+      "nt": 1,
+      "pairs": 5,
+      "two_segment_ms": null
+    },
+    {
+      "ctx": 65536,
+      "gather_ms": 1.359,
+      "gather_speedup": 1.84841795,
+      "kernel": "generic",
+      "mask_ms": 2.512,
+      "nt": 2,
+      "pairs": 5,
+      "two_segment_ms": null
+    },
+    {
+      "ctx": 65536,
+      "gather_ms": 1.986,
+      "gather_speedup": 1.79355488,
+      "kernel": "generic",
+      "mask_ms": 3.562,
+      "nt": 3,
+      "pairs": 5,
+      "two_segment_ms": null
+    },
+    {
+      "ctx": 131072,
+      "gather_ms": 0.721,
+      "gather_speedup": 3.89320388,
+      "kernel": "generic",
+      "mask_ms": 2.807,
+      "nt": 1,
+      "pairs": 5,
+      "two_segment_ms": null
+    },
+    {
+      "ctx": 131072,
+      "gather_ms": 1.38,
+      "gather_speedup": 2.91376812,
+      "kernel": "generic",
+      "mask_ms": 4.021,
+      "nt": 2,
+      "pairs": 5,
+      "two_segment_ms": null
+    },
+    {
+      "ctx": 131072,
+      "gather_ms": 2.024,
+      "gather_speedup": 2.53804348,
+      "kernel": "generic",
+      "mask_ms": 5.137,
+      "nt": 3,
+      "pairs": 5,
+      "two_segment_ms": null
+    },
+    {
+      "ctx": 32768,
+      "gather_ms": 0.334,
+      "gather_speedup": 1.64371257,
+      "kernel": "mqa",
+      "mask_ms": 0.549,
+      "nt": 1,
+      "pairs": 5,
+      "two_segment_ms": 0.328592
+    },
+    {
+      "ctx": 32768,
+      "gather_ms": 0.681,
+      "gather_speedup": 1.42437592,
+      "kernel": "mqa",
+      "mask_ms": 0.97,
+      "nt": 2,
+      "pairs": 5,
+      "two_segment_ms": 0.65574
+    },
+    {
+      "ctx": 32768,
+      "gather_ms": 0.922,
+      "gather_speedup": 1.38611714,
+      "kernel": "mqa",
+      "mask_ms": 1.278,
+      "nt": 3,
+      "pairs": 5,
+      "two_segment_ms": 0.882802
+    },
+    {
+      "ctx": 65536,
+      "gather_ms": 0.334,
+      "gather_speedup": 2.45808383,
+      "kernel": "mqa",
+      "mask_ms": 0.821,
+      "nt": 1,
+      "pairs": 5,
+      "two_segment_ms": 0.329298
+    },
+    {
+      "ctx": 65536,
+      "gather_ms": 0.682,
+      "gather_speedup": 1.93255132,
+      "kernel": "mqa",
+      "mask_ms": 1.318,
+      "nt": 2,
+      "pairs": 5,
+      "two_segment_ms": 0.648145
+    },
+    {
+      "ctx": 65536,
+      "gather_ms": 0.921,
+      "gather_speedup": 1.834962,
+      "kernel": "mqa",
+      "mask_ms": 1.69,
+      "nt": 3,
+      "pairs": 5,
+      "two_segment_ms": 0.872225
+    },
+    {
+      "ctx": 131072,
+      "gather_ms": 0.337,
+      "gather_speedup": 5.32047478,
+      "kernel": "mqa",
+      "mask_ms": 1.793,
+      "nt": 1,
+      "pairs": 5,
+      "two_segment_ms": 0.328786
+    },
+    {
+      "ctx": 131072,
+      "gather_ms": 0.689,
+      "gather_speedup": 3.63425254,
+      "kernel": "mqa",
+      "mask_ms": 2.504,
+      "nt": 2,
+      "pairs": 5,
+      "two_segment_ms": 0.644608
+    },
+    {
+      "ctx": 131072,
+      "gather_ms": 0.927,
+      "gather_speedup": 3.1596548,
+      "kernel": "mqa",
+      "mask_ms": 2.929,
+      "nt": 3,
+      "pairs": 5,
+      "two_segment_ms": 0.873332
+    }
+  ],
+  "binary_sha256": {
+    "build-noavx512/bin/test-ds41-gather-decode-attn": "8df707893adda72981f5f47e35659482d13dedbc1b87cf5be04a143ce521821d",
+    "build/bin/test-ds41-gather-decode-attn": "fa2dcbc6596370ab4f956a8e70a9e3cfe19d1c2d05fb29f06ee9665476f76a2f"
+  },
+  "branch": "cpu-v12-handoff-ds41-c123-c72-20261204",
+  "builds": [
+    {
+      "clean": true,
+      "directory": "build",
+      "exit_code": 0,
+      "flags": "-march=znver5",
+      "iqk": false,
+      "log": "/tmp/ds41_c123_build_clean.log"
+    },
+    {
+      "clean": true,
+      "directory": "build-noavx512",
+      "exit_code": 0,
+      "flags": "-march=znver5 -mno-avx512f",
+      "iqk": false,
+      "log": "/tmp/ds41_c123_build_noavx_clean.log"
+    },
+    {
+      "clean": false,
+      "directory": "build",
+      "exit_code": 0,
+      "flags": "-march=znver5",
+      "iqk": true,
+      "log": "/tmp/ds41_c123_build_iqk.log"
+    }
+  ],
+  "commit": "24140480fac26b73d6f922ad05699868fb286152",
+  "contexts": [
+    32768,
+    65536,
+    131072
+  ],
+  "cpus": [
+    35,
+    36,
+    37
+  ],
+  "handoff": "DS41-C123.1",
+  "microbenchmark_protocol": {
+    "baseline": "concat raw + whole compressed plane with identical selected sets masked",
+    "candidate": "concat raw + gathered sorted compressed rows (640 rows)",
+    "includes": "gather, sorting, cast, concat and attention graph compute; excludes host allocations and full-plane top-k mask construction",
+    "keep_rule": "Diagnostic synthetic timing only; no champion acceptance claim or measured window noise floor",
+    "order": "AB,BA,AB,BA,AB",
+    "pairs": 5,
+    "reps_per_arm": 20
+  },
+  "nice": 19,
+  "pushed": false,
+  "runs": [
+    {
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "35-37",
+        "build/bin/test-ds41-gather-decode-attn",
+        "3",
+        "0",
+        "32768,65536,131072"
+      ],
+      "elapsed_s": 1.51204897,
+      "environment": {
+        "AUTOKERNEL_BACKEND_THREADS": "3",
+        "AUTOKERNEL_CPU_N_THREADS": "3",
+        "GGML_CPU_FA_SPLIT_KV": "0",
+        "GGML_FA_SPLIT_KV": "0",
+        "GGML_IQK_FA": "0",
+        "GGML_IQK_FA_SINKS": "1",
+        "OMP_NUM_THREADS": "3"
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "failed": 0,
+      "log": "/tmp/ds41_c123_build_generic_verified.log",
+      "name": "build_generic_verified",
+      "passed": 28,
+      "sha256": "4020e2a09ff4d195ea7bbda694c363a6be099b5b133aaac0b15c20183897e9ea"
+    },
+    {
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "35-37",
+        "build/bin/test-backend-ops",
+        "-b",
+        "CPU",
+        "-o",
+        "FLASH_ATTN_EXT",
+        "-p",
+        "hsk=(512|576)",
+        "-j",
+        "3"
+      ],
+      "elapsed_s": 22.70189104,
+      "environment": {
+        "AUTOKERNEL_BACKEND_THREADS": "3",
+        "AUTOKERNEL_CPU_N_THREADS": "3",
+        "GGML_CPU_FA_SPLIT_KV": "0",
+        "GGML_FA_SPLIT_KV": "0",
+        "GGML_IQK_FA": "0",
+        "GGML_IQK_FA_SINKS": "1",
+        "OMP_NUM_THREADS": "3"
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "log": "/tmp/ds41_c123_build_backend_verified.log",
+      "name": "build_backend_verified",
+      "passed": 370,
+      "sha256": "31465d47ccd6d369d6d3a534de7770cb9f6fffd21583f0d89429633b27e7b795",
+      "total": 370
+    },
+    {
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "35-37",
+        "build-noavx512/bin/test-ds41-gather-decode-attn",
+        "3",
+        "0",
+        "32768,65536,131072"
+      ],
+      "elapsed_s": 1.34365443,
+      "environment": {
+        "AUTOKERNEL_BACKEND_THREADS": "3",
+        "AUTOKERNEL_CPU_N_THREADS": "3",
+        "GGML_CPU_FA_SPLIT_KV": "0",
+        "GGML_FA_SPLIT_KV": "0",
+        "GGML_IQK_FA": "0",
+        "GGML_IQK_FA_SINKS": "1",
+        "OMP_NUM_THREADS": "3"
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "failed": 0,
+      "log": "/tmp/ds41_c123_build-noavx512_generic_verified.log",
+      "name": "build-noavx512_generic_verified",
+      "passed": 22,
+      "sha256": "d49667e82f6e466920384b14fb70ef2789e42b73690061b13a6f6054aa62842f"
+    },
+    {
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "35-37",
+        "build-noavx512/bin/test-backend-ops",
+        "-b",
+        "CPU",
+        "-o",
+        "FLASH_ATTN_EXT",
+        "-p",
+        "hsk=(512|576)",
+        "-j",
+        "3"
+      ],
+      "elapsed_s": 23.45268828,
+      "environment": {
+        "AUTOKERNEL_BACKEND_THREADS": "3",
+        "AUTOKERNEL_CPU_N_THREADS": "3",
+        "GGML_CPU_FA_SPLIT_KV": "0",
+        "GGML_FA_SPLIT_KV": "0",
+        "GGML_IQK_FA": "0",
+        "GGML_IQK_FA_SINKS": "1",
+        "OMP_NUM_THREADS": "3"
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "log": "/tmp/ds41_c123_build-noavx512_backend_verified.log",
+      "name": "build-noavx512_backend_verified",
+      "passed": 370,
+      "sha256": "9c7719cc731bd59c53b9f9aecdadc1fef4bc47688cec253fd77a4c3a224d1d39",
+      "total": 370
+    },
+    {
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "35-37",
+        "build/bin/test-ds41-gather-decode-attn",
+        "3",
+        "0",
+        "2047"
+      ],
+      "elapsed_s": 0.00271956,
+      "environment": {
+        "AUTOKERNEL_BACKEND_THREADS": "3",
+        "AUTOKERNEL_CPU_N_THREADS": "3",
+        "GGML_CPU_FA_SPLIT_KV": "0",
+        "GGML_FA_SPLIT_KV": "0",
+        "GGML_IQK_FA": "0",
+        "GGML_IQK_FA_SINKS": "1",
+        "OMP_NUM_THREADS": "3"
+      },
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "log": "/tmp/ds41_c123_invalid_context.log",
+      "name": "invalid_context",
+      "sha256": "06f5c2f0fe7b9f41c04864249b5f516552d86c54748a4f6fc6678efa4663e9b1"
+    },
+    {
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "35-37",
+        "build/bin/test-ds41-gather-decode-attn",
+        "3",
+        "20",
+        "32768,65536,131072",
+        "forward"
+      ],
+      "elapsed_s": 2.13783186,
+      "environment": {
+        "AUTOKERNEL_BACKEND_THREADS": "3",
+        "AUTOKERNEL_CPU_N_THREADS": "3",
+        "GGML_CPU_FA_SPLIT_KV": "0",
+        "GGML_FA_SPLIT_KV": "0",
+        "GGML_IQK_FA": "0",
+        "GGML_IQK_FA_SINKS": "1",
+        "OMP_NUM_THREADS": "3"
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "failed": 0,
+      "log": "/tmp/ds41_c123_bench_generic_1.log",
+      "name": "bench_generic_1",
+      "passed": 28,
+      "sha256": "f6138eba47580bd73d631510150227d07e0735935589823581849ec8b6584118",
+      "timings": [
+        {
+          "ctx": 32768,
+          "gather_ms": 0.734,
+          "mask_ms": 1.092,
+          "nt": 1,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 1.36,
+          "mask_ms": 1.98,
+          "nt": 2,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 1.978,
+          "mask_ms": 2.798,
+          "nt": 3,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.728,
+          "mask_ms": 1.591,
+          "nt": 1,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 1.389,
+          "mask_ms": 2.514,
+          "nt": 2,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 2.001,
+          "mask_ms": 3.562,
+          "nt": 3,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.735,
+          "mask_ms": 2.839,
+          "nt": 1,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 1.391,
+          "mask_ms": 4.021,
+          "nt": 2,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 2.024,
+          "mask_ms": 5.137,
+          "nt": 3,
+          "two_segment_ms": null
+        }
+      ]
+    },
+    {
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "35-37",
+        "build/bin/test-ds41-gather-decode-attn",
+        "3",
+        "20",
+        "32768,65536,131072",
+        "forward"
+      ],
+      "elapsed_s": 2.00147145,
+      "environment": {
+        "AUTOKERNEL_BACKEND_THREADS": "3",
+        "AUTOKERNEL_CPU_N_THREADS": "3",
+        "GGML_CPU_FA_SPLIT_KV": "0",
+        "GGML_FA_SPLIT_KV": "0",
+        "GGML_IQK_FA": "0",
+        "GGML_IQK_FA_SINKS": "1",
+        "OMP_NUM_THREADS": "3"
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "failed": 0,
+      "log": "/tmp/ds41_c123_bench_mqa_1.log",
+      "name": "bench_mqa_1",
+      "passed": 39,
+      "sha256": "9c83242cf19f21cb963c4bddc158eea2949831d6ae3ab0537f9179444c483ea2",
+      "timings": [
+        {
+          "ctx": 32768,
+          "gather_ms": 0.334,
+          "mask_ms": 0.559,
+          "nt": 1,
+          "two_segment_ms": 0.328592
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 0.681,
+          "mask_ms": 1.002,
+          "nt": 2,
+          "two_segment_ms": 0.668511
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 0.922,
+          "mask_ms": 1.319,
+          "nt": 3,
+          "two_segment_ms": 0.883102
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.334,
+          "mask_ms": 0.845,
+          "nt": 1,
+          "two_segment_ms": 0.329298
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.688,
+          "mask_ms": 1.373,
+          "nt": 2,
+          "two_segment_ms": 0.65356
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 1.027,
+          "mask_ms": 1.745,
+          "nt": 3,
+          "two_segment_ms": 0.888256
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.347,
+          "mask_ms": 1.886,
+          "nt": 1,
+          "two_segment_ms": 0.330776
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.701,
+          "mask_ms": 2.692,
+          "nt": 2,
+          "two_segment_ms": 0.660281
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.95,
+          "mask_ms": 3.014,
+          "nt": 3,
+          "two_segment_ms": 0.891769
+        }
+      ]
+    },
+    {
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "35-37",
+        "build/bin/test-ds41-gather-decode-attn",
+        "3",
+        "20",
+        "32768,65536,131072",
+        "reverse"
+      ],
+      "elapsed_s": 2.14836018,
+      "environment": {
+        "AUTOKERNEL_BACKEND_THREADS": "3",
+        "AUTOKERNEL_CPU_N_THREADS": "3",
+        "GGML_CPU_FA_SPLIT_KV": "0",
+        "GGML_FA_SPLIT_KV": "0",
+        "GGML_IQK_FA": "0",
+        "GGML_IQK_FA_SINKS": "1",
+        "OMP_NUM_THREADS": "3"
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "failed": 0,
+      "log": "/tmp/ds41_c123_bench_generic_2.log",
+      "name": "bench_generic_2",
+      "passed": 28,
+      "sha256": "525d0e40e237af60569a09f6ad0ebcba9ac4e61f54fb66b2150803f493a179d8",
+      "timings": [
+        {
+          "ctx": 32768,
+          "gather_ms": 0.73,
+          "mask_ms": 1.087,
+          "nt": 1,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 1.367,
+          "mask_ms": 2.0,
+          "nt": 2,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 1.989,
+          "mask_ms": 2.816,
+          "nt": 3,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.723,
+          "mask_ms": 1.566,
+          "nt": 1,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 1.359,
+          "mask_ms": 2.512,
+          "nt": 2,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 1.973,
+          "mask_ms": 3.626,
+          "nt": 3,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.721,
+          "mask_ms": 2.814,
+          "nt": 1,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 1.37,
+          "mask_ms": 4.036,
+          "nt": 2,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 1.989,
+          "mask_ms": 5.18,
+          "nt": 3,
+          "two_segment_ms": null
+        }
+      ]
+    },
+    {
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "35-37",
+        "build/bin/test-ds41-gather-decode-attn",
+        "3",
+        "20",
+        "32768,65536,131072",
+        "reverse"
+      ],
+      "elapsed_s": 1.93213816,
+      "environment": {
+        "AUTOKERNEL_BACKEND_THREADS": "3",
+        "AUTOKERNEL_CPU_N_THREADS": "3",
+        "GGML_CPU_FA_SPLIT_KV": "0",
+        "GGML_FA_SPLIT_KV": "0",
+        "GGML_IQK_FA": "0",
+        "GGML_IQK_FA_SINKS": "1",
+        "OMP_NUM_THREADS": "3"
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "failed": 0,
+      "log": "/tmp/ds41_c123_bench_mqa_2.log",
+      "name": "bench_mqa_2",
+      "passed": 39,
+      "sha256": "163b32e57b0f7c2e619558df2340cb4ecaf37f9aced383e7864e6096197fa0f7",
+      "timings": [
+        {
+          "ctx": 32768,
+          "gather_ms": 0.336,
+          "mask_ms": 0.995,
+          "nt": 1,
+          "two_segment_ms": 0.329405
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 0.695,
+          "mask_ms": 0.97,
+          "nt": 2,
+          "two_segment_ms": 0.656679
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 0.923,
+          "mask_ms": 1.278,
+          "nt": 3,
+          "two_segment_ms": 0.876798
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.335,
+          "mask_ms": 0.821,
+          "nt": 1,
+          "two_segment_ms": 0.33013
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.687,
+          "mask_ms": 1.318,
+          "nt": 2,
+          "two_segment_ms": 0.657619
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.929,
+          "mask_ms": 1.69,
+          "nt": 3,
+          "two_segment_ms": 0.885993
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.337,
+          "mask_ms": 1.793,
+          "nt": 1,
+          "two_segment_ms": 0.330957
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.688,
+          "mask_ms": 2.504,
+          "nt": 2,
+          "two_segment_ms": 0.659618
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.94,
+          "mask_ms": 2.929,
+          "nt": 3,
+          "two_segment_ms": 0.897244
+        }
+      ]
+    },
+    {
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "35-37",
+        "build/bin/test-ds41-gather-decode-attn",
+        "3",
+        "20",
+        "32768,65536,131072",
+        "forward"
+      ],
+      "elapsed_s": 2.21885025,
+      "environment": {
+        "AUTOKERNEL_BACKEND_THREADS": "3",
+        "AUTOKERNEL_CPU_N_THREADS": "3",
+        "GGML_CPU_FA_SPLIT_KV": "0",
+        "GGML_FA_SPLIT_KV": "0",
+        "GGML_IQK_FA": "0",
+        "GGML_IQK_FA_SINKS": "1",
+        "OMP_NUM_THREADS": "3"
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "failed": 0,
+      "log": "/tmp/ds41_c123_bench_generic_3.log",
+      "name": "bench_generic_3",
+      "passed": 28,
+      "sha256": "1e693413ee9f4f5eb745cb465d73601c6aa64d5ddd3fe5218379d60ee40b7f62",
+      "timings": [
+        {
+          "ctx": 32768,
+          "gather_ms": 4.368,
+          "mask_ms": 1.092,
+          "nt": 1,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 1.368,
+          "mask_ms": 1.98,
+          "nt": 2,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 1.98,
+          "mask_ms": 2.805,
+          "nt": 3,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.721,
+          "mask_ms": 1.571,
+          "nt": 1,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 1.37,
+          "mask_ms": 2.535,
+          "nt": 2,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 1.986,
+          "mask_ms": 3.586,
+          "nt": 3,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.734,
+          "mask_ms": 2.807,
+          "nt": 1,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 1.38,
+          "mask_ms": 4.037,
+          "nt": 2,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 2.496,
+          "mask_ms": 5.168,
+          "nt": 3,
+          "two_segment_ms": null
+        }
+      ]
+    },
+    {
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "35-37",
+        "build/bin/test-ds41-gather-decode-attn",
+        "3",
+        "20",
+        "32768,65536,131072",
+        "forward"
+      ],
+      "elapsed_s": 1.91755205,
+      "environment": {
+        "AUTOKERNEL_BACKEND_THREADS": "3",
+        "AUTOKERNEL_CPU_N_THREADS": "3",
+        "GGML_CPU_FA_SPLIT_KV": "0",
+        "GGML_FA_SPLIT_KV": "0",
+        "GGML_IQK_FA": "0",
+        "GGML_IQK_FA_SINKS": "1",
+        "OMP_NUM_THREADS": "3"
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "failed": 0,
+      "log": "/tmp/ds41_c123_bench_mqa_3.log",
+      "name": "bench_mqa_3",
+      "passed": 39,
+      "sha256": "025a133027536d7113ca8ba4bef1b82e892e1ba85022cce3ef6dc5c5c6e5d6dc",
+      "timings": [
+        {
+          "ctx": 32768,
+          "gather_ms": 0.334,
+          "mask_ms": 0.549,
+          "nt": 1,
+          "two_segment_ms": 0.33108
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 0.683,
+          "mask_ms": 0.984,
+          "nt": 2,
+          "two_segment_ms": 0.65574
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 0.921,
+          "mask_ms": 1.276,
+          "nt": 3,
+          "two_segment_ms": 0.882802
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.334,
+          "mask_ms": 0.861,
+          "nt": 1,
+          "two_segment_ms": 0.333925
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.682,
+          "mask_ms": 1.351,
+          "nt": 2,
+          "two_segment_ms": 0.648145
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.921,
+          "mask_ms": 1.686,
+          "nt": 3,
+          "two_segment_ms": 0.872225
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.341,
+          "mask_ms": 2.072,
+          "nt": 1,
+          "two_segment_ms": 0.328786
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.708,
+          "mask_ms": 2.534,
+          "nt": 2,
+          "two_segment_ms": 0.644608
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.909,
+          "mask_ms": 2.538,
+          "nt": 3,
+          "two_segment_ms": 0.858231
+        }
+      ]
+    },
+    {
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "35-37",
+        "build/bin/test-ds41-gather-decode-attn",
+        "3",
+        "20",
+        "32768,65536,131072",
+        "reverse"
+      ],
+      "elapsed_s": 2.13904755,
+      "environment": {
+        "AUTOKERNEL_BACKEND_THREADS": "3",
+        "AUTOKERNEL_CPU_N_THREADS": "3",
+        "GGML_CPU_FA_SPLIT_KV": "0",
+        "GGML_FA_SPLIT_KV": "0",
+        "GGML_IQK_FA": "0",
+        "GGML_IQK_FA_SINKS": "1",
+        "OMP_NUM_THREADS": "3"
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "failed": 0,
+      "log": "/tmp/ds41_c123_bench_generic_4.log",
+      "name": "bench_generic_4",
+      "passed": 28,
+      "sha256": "79690c2eaf6df2fecb3743f993b1c3afd58b6c08d6e99acd083656c98f6f1903",
+      "timings": [
+        {
+          "ctx": 32768,
+          "gather_ms": 0.724,
+          "mask_ms": 1.099,
+          "nt": 1,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 1.357,
+          "mask_ms": 1.958,
+          "nt": 2,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 1.962,
+          "mask_ms": 2.795,
+          "nt": 3,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.711,
+          "mask_ms": 1.429,
+          "nt": 1,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 1.353,
+          "mask_ms": 2.43,
+          "nt": 2,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 5.604,
+          "mask_ms": 3.448,
+          "nt": 3,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.713,
+          "mask_ms": 2.436,
+          "nt": 1,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 1.36,
+          "mask_ms": 3.583,
+          "nt": 2,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 2.469,
+          "mask_ms": 4.76,
+          "nt": 3,
+          "two_segment_ms": null
+        }
+      ]
+    },
+    {
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "35-37",
+        "build/bin/test-ds41-gather-decode-attn",
+        "3",
+        "20",
+        "32768,65536,131072",
+        "reverse"
+      ],
+      "elapsed_s": 1.85229675,
+      "environment": {
+        "AUTOKERNEL_BACKEND_THREADS": "3",
+        "AUTOKERNEL_CPU_N_THREADS": "3",
+        "GGML_CPU_FA_SPLIT_KV": "0",
+        "GGML_FA_SPLIT_KV": "0",
+        "GGML_IQK_FA": "0",
+        "GGML_IQK_FA_SINKS": "1",
+        "OMP_NUM_THREADS": "3"
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "failed": 0,
+      "log": "/tmp/ds41_c123_bench_mqa_4.log",
+      "name": "bench_mqa_4",
+      "passed": 39,
+      "sha256": "8fc16501cfdf40771c85c75c1ac535141dd7fdd734f7c39b1b38ff74b809d4dc",
+      "timings": [
+        {
+          "ctx": 32768,
+          "gather_ms": 0.327,
+          "mask_ms": 0.518,
+          "nt": 1,
+          "two_segment_ms": 0.325143
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 0.665,
+          "mask_ms": 0.937,
+          "nt": 2,
+          "two_segment_ms": 0.63324
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 0.901,
+          "mask_ms": 1.237,
+          "nt": 3,
+          "two_segment_ms": 0.850194
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.328,
+          "mask_ms": 0.764,
+          "nt": 1,
+          "two_segment_ms": 0.321523
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.672,
+          "mask_ms": 1.254,
+          "nt": 2,
+          "two_segment_ms": 0.637237
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.898,
+          "mask_ms": 1.569,
+          "nt": 3,
+          "two_segment_ms": 0.856375
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.328,
+          "mask_ms": 1.596,
+          "nt": 1,
+          "two_segment_ms": 0.320233
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.669,
+          "mask_ms": 2.107,
+          "nt": 2,
+          "two_segment_ms": 0.638522
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.908,
+          "mask_ms": 2.58,
+          "nt": 3,
+          "two_segment_ms": 0.858446
+        }
+      ]
+    },
+    {
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "35-37",
+        "build/bin/test-ds41-gather-decode-attn",
+        "3",
+        "20",
+        "32768,65536,131072",
+        "forward"
+      ],
+      "elapsed_s": 2.15887651,
+      "environment": {
+        "AUTOKERNEL_BACKEND_THREADS": "3",
+        "AUTOKERNEL_CPU_N_THREADS": "3",
+        "GGML_CPU_FA_SPLIT_KV": "0",
+        "GGML_FA_SPLIT_KV": "0",
+        "GGML_IQK_FA": "0",
+        "GGML_IQK_FA_SINKS": "1",
+        "OMP_NUM_THREADS": "3"
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "failed": 0,
+      "log": "/tmp/ds41_c123_bench_generic_5.log",
+      "name": "bench_generic_5",
+      "passed": 28,
+      "sha256": "e33f17ad2fd783c58d403e091fa8a788ab4cb5320a896ffa5c7d8fb3502a8082",
+      "timings": [
+        {
+          "ctx": 32768,
+          "gather_ms": 0.731,
+          "mask_ms": 1.084,
+          "nt": 1,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 1.343,
+          "mask_ms": 1.946,
+          "nt": 2,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 1.956,
+          "mask_ms": 2.766,
+          "nt": 3,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.723,
+          "mask_ms": 1.432,
+          "nt": 1,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 1.355,
+          "mask_ms": 2.369,
+          "nt": 2,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 1.965,
+          "mask_ms": 3.384,
+          "nt": 3,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.72,
+          "mask_ms": 2.427,
+          "nt": 1,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 1.387,
+          "mask_ms": 3.589,
+          "nt": 2,
+          "two_segment_ms": null
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 1.998,
+          "mask_ms": 4.738,
+          "nt": 3,
+          "two_segment_ms": null
+        }
+      ]
+    },
+    {
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "35-37",
+        "build/bin/test-ds41-gather-decode-attn",
+        "3",
+        "20",
+        "32768,65536,131072",
+        "forward"
+      ],
+      "elapsed_s": 1.86200797,
+      "environment": {
+        "AUTOKERNEL_BACKEND_THREADS": "3",
+        "AUTOKERNEL_CPU_N_THREADS": "3",
+        "GGML_CPU_FA_SPLIT_KV": "0",
+        "GGML_FA_SPLIT_KV": "0",
+        "GGML_IQK_FA": "0",
+        "GGML_IQK_FA_SINKS": "1",
+        "OMP_NUM_THREADS": "3"
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "failed": 0,
+      "log": "/tmp/ds41_c123_bench_mqa_5.log",
+      "name": "bench_mqa_5",
+      "passed": 39,
+      "sha256": "46f312076b63e23ab68e1b045ecfe103a740b00a472f106a8cc3234d6f873ddd",
+      "timings": [
+        {
+          "ctx": 32768,
+          "gather_ms": 0.325,
+          "mask_ms": 0.526,
+          "nt": 1,
+          "two_segment_ms": 0.319852
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 0.677,
+          "mask_ms": 0.945,
+          "nt": 2,
+          "two_segment_ms": 0.635379
+        },
+        {
+          "ctx": 32768,
+          "gather_ms": 0.969,
+          "mask_ms": 1.408,
+          "nt": 3,
+          "two_segment_ms": 0.890541
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.325,
+          "mask_ms": 0.74,
+          "nt": 1,
+          "two_segment_ms": 0.3216
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.666,
+          "mask_ms": 1.212,
+          "nt": 2,
+          "two_segment_ms": 0.635486
+        },
+        {
+          "ctx": 65536,
+          "gather_ms": 0.902,
+          "mask_ms": 1.758,
+          "nt": 3,
+          "two_segment_ms": 0.8643
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.33,
+          "mask_ms": 1.592,
+          "nt": 1,
+          "two_segment_ms": 0.319821
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.689,
+          "mask_ms": 2.132,
+          "nt": 2,
+          "two_segment_ms": 0.643749
+        },
+        {
+          "ctx": 131072,
+          "gather_ms": 0.927,
+          "mask_ms": 3.106,
+          "nt": 3,
+          "two_segment_ms": 0.873332
+        }
+      ]
+    }
+  ],
+  "scope": "model-free final-attention audit and microbenchmark",
+  "source_sha256": {
+    "src/models/deepseek41.cpp": "d03b6624a0678fa137bfd87c21dee99ad778f625d6fa4da2a9a68a99b4fa8f4d",
+    "tests/CMakeLists.txt": "422c85d1d4f18134eeabdbe144da17a41b626e46be1014b0cdacffa28aa2cfe3",
+    "tests/test-ds41-gather-decode-attn.cpp": "b8d258d8b5b5facd9736129f6dfd50b4bc2f979347e25f1afba065bf5a57dd45"
+  },
+  "targets": [
+    "ggml-cpu",
+    "llama",
+    "test-backend-ops",
+    "test-ds41-gather-decode-attn"
+  ],
+  "threads": 3,
+  "verification_status": "passed for stated model-free scope; full handoff acceptance remains open",
+  "widths": [
+    1,
+    2,
+    3
+  ],
+  "working_tree_clean": true
+}
