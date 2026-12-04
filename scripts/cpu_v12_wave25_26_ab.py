@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""48-thread cumulative Wave 25–26 throughput and speculative verification ablations."""
+import argparse
+import json
+import os
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+from cpu_v12_wave22_24_ab import ENV_KEYS as SUPER_KEYS, MODELS as BASE_MODELS
+from cpu_v12_wave22_24_ab import bench_cmd, check_binary, compare, make_env as super_env, parse_bench
+from ds41_spec_verify_48t_ab import DRAFT, PROMPTS, completion, extract, log_acceptance, wait_health
+from ds41_spec_verify_48t_ab import compare as compare_spec
+
+BINARY = '/mnt/raid0/llm/llama-worktrees/cpu-v12-wave13-super-20261204/build-w13-exp/bin/llama-bench'
+SERVER = str(Path(BINARY).with_name('llama-server'))
+MODELS = {**BASE_MODELS,
+          'nemotron_bolt': ('/mnt/raid0/llm/models/nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-GGUF/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf', None),
+          'inkling_nvfp4': ('/mnt/raid0/llm/models/ggml-org/Inkling-2-Mini-GGUF/Inkling-2-Mini-NVFP4.gguf', None)}
+WAVE = {
+    'opt66_mxfp4_hybrid': ('GGML_IQK_MXFP4_FUSED_HYBRID',),
+    'opt69_nvfp4_panel': ('GGML_IQK_NVFP4_PANEL',),
+    'opt70_iq2xxs_panel': ('GGML_IQK_IQ2XXS_PANEL',),
+    'opt71_dep_barrier': ('GGML_CPU_DEP_BARRIER_ELIDE',),
+    'opt49_mmid_slab': ('GGML_IQK_MMID_PREFILL_SLAB',),
+}
+ARMS = ('super51_base', *WAVE, 'super56_all')
+SPEC_ARMS = ('super51_base', 'opt66_mxfp4_hybrid', 'super56_all')
+ENV_KEYS = SUPER_KEYS | {flag for flags in WAVE.values() for flag in flags} | {'GGML_CPU_Q2_0_AVX512'}
+SUITE = {'prompts': (512,), 'generation': 64}
+
+
+def make_env(base, arm):
+    if arm not in ARMS:
+        raise ValueError(f'unknown arm: {arm}')
+    env = super_env(base, 'super51_all')
+    env['GGML_CPU_Q2_0_AVX512'] = '1'
+    env.update({flag: '0' for flags in WAVE.values() for flag in flags})
+    for name, flags in WAVE.items():
+        if arm == 'super56_all' or (arm in WAVE and list(WAVE).index(name) <= list(WAVE).index(arm)):
+            env.update({flag: '1' for flag in flags})
+    return env
+
+
+def spec_cmd(threads_draft, kv, draft_max):
+    return ['numactl', '--physcpubind=48-95', '--interleave=2,3', SERVER,
+            '-m', MODELS['ds41f'][0], '-md', DRAFT, '-t', '48', '-tb', '48',
+            '-td', str(threads_draft), '-ngl', '0', '-fa', 'on', '-c', '4096', '-np', '1',
+            '--host', '127.0.0.1', '--port', '18436', '--no-warmup',
+            '--spec-draft-n-max', str(draft_max), '--spec-draft-n-min', '1', '--temp', '0',
+            '--seed', '42', '-ctk', kv, '-ctv', kv]
+
+
+def spec_check(args):
+    result = {'dry_run': args.dry_run, 'draft_max': [3, 4], 'n_ctx': 4096,
+              'n_predict': 128, 'reps': args.trials, 'prompts': PROMPTS, 'cases': {}}
+    for kv, draft_max in ((kv, d) for kv in args.kv_types for d in (3, 4)):
+        case = {'kv_type': kv, 'draft_max': draft_max, 'arms': {}}
+        result['cases'][f'{kv}:{draft_max}'] = case
+        for arm in SPEC_ARMS:
+            env = make_env(os.environ, arm)
+            item = {'command': spec_cmd(args.threads_draft, kv, draft_max),
+                    'env': {k: env[k] for k in sorted(ENV_KEYS)}}
+            case['arms'][arm] = item
+            if args.dry_run:
+                continue
+            with tempfile.TemporaryFile(mode='w+t') as log:
+                proc = subprocess.Popen(item['command'], env=env, stdout=log, stderr=log)
+                try:
+                    wait_health(18436, proc, log)
+                    item['samples'] = [extract(completion(18436, prompt, 128))
+                                       for _ in range(args.trials) for prompt in PROMPTS]
+                finally:
+                    if proc.poll() is None:
+                        proc.terminate()
+                    try:
+                        proc.wait(timeout=60)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                        proc.wait()
+                item['log_acceptance'] = log_acceptance(log)
+            item['mean_tps'] = statistics.fmean(s['tps'] for s in item['samples'])
+        if not args.dry_run:
+            baseline = case['arms']['super51_base']['samples']
+            case['comparisons'] = {arm: compare_spec(baseline, item['samples'])
+                                   for arm, item in case['arms'].items()}
+    return result
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--models', nargs='+', choices=MODELS, default=list(MODELS))
+    parser.add_argument('--kv-types', nargs='+', choices=('q8_0', 'f16'), default=['f16', 'q8_0'])
+    parser.add_argument('--depths', nargs='+', type=int, default=[0, 8192, 16384])
+    parser.add_argument('--arms', nargs='+', choices=ARMS, default=list(ARMS))
+    parser.add_argument('--trials', type=int, default=2)
+    parser.add_argument('--spec-check', action='store_true')
+    parser.add_argument('--threads-draft', '--td', type=int, default=12)
+    parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--out', type=Path)
+    args = parser.parse_args(argv)
+    if not 0 < args.trials < 10**11 or not 0 < args.threads_draft <= 48:
+        parser.error('trials must be positive and draft threads must be in 1..48')
+    if any(not 0 <= d < 10**11 for d in args.depths):
+        parser.error('depths must be nonnegative and below 1e11')
+    for field in ('models', 'kv_types', 'depths', 'arms'):
+        values = getattr(args, field)
+        if len(set(values)) != len(values):
+            parser.error(f'{field} must be unique')
+    if 'super51_base' not in args.arms:
+        parser.error('--arms must include super51_base')
+    try:
+        check_binary(BINARY)
+        if args.spec_check:
+            check_binary(SERVER)
+        if not args.dry_run and not Path(BINARY).is_file():
+            raise ValueError(f'missing file: {BINARY}')
+        if args.spec_check and not args.dry_run and not Path(SERVER).is_file():
+            raise ValueError(f'missing file: {SERVER}')
+        receipt = {'timestamp_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+                   'binary': BINARY, 'trials': args.trials, 'dry_run': args.dry_run,
+                   'threads': 48, 'cores': '48-95', 'nodes': '2,3',
+                   'parity': 'throughput only; output correctness not checked', 'cases': {},
+                   'skipped_models': {}}
+        for name in args.models:
+            model = MODELS[name][0]
+            if not Path(model).is_file():
+                receipt['skipped_models'][name] = {'path': model, 'reason': 'model file missing'}
+                continue
+            for kv in args.kv_types:
+                for depth in args.depths:
+                    case = {'model': name, 'model_path': model, 'kv_type': kv,
+                            'depth': depth, 'arms': {}}
+                    receipt['cases'][f'{name}:{kv}:{depth}'] = case
+                    cmd = bench_cmd(BINARY, model, SUITE, args.trials, kv, depth)
+                    for arm in args.arms:
+                        env = make_env(os.environ, arm)
+                        item = {'env': {k: env[k] for k in sorted(ENV_KEYS)}, 'command': cmd}
+                        case['arms'][arm] = item
+                        if not args.dry_run:
+                            run = subprocess.run(cmd, env=env, capture_output=True, text=True, check=False)
+                            if run.returncode:
+                                raise RuntimeError(f'{arm} failed rc={run.returncode}: {run.stderr[-4000:]}')
+                            item['throughput_tps'] = parse_bench(run.stdout, SUITE, depth)
+                    if not args.dry_run:
+                        baseline = case['arms']['super51_base']['throughput_tps']
+                        case['comparison'] = {arm: compare(baseline, item['throughput_tps'])
+                                              for arm, item in case['arms'].items()}
+        if args.spec_check:
+            missing = [path for path in (MODELS['ds41f'][0], DRAFT) if not Path(path).is_file()]
+            if missing:
+                receipt['spec_check'] = {'skipped': True, 'reason': 'missing model files', 'paths': missing}
+                receipt['skipped_models'].setdefault('ds41f_spec', {'paths': missing, 'reason': 'model file missing'})
+            else:
+                receipt['spec_check'] = spec_check(args)
+        output = json.dumps(receipt, indent=2, allow_nan=False) + '\n'
+        if args.out:
+            args.out.write_text(output)
+        print(output, end='')
+        if args.spec_check and not args.dry_run and not receipt['spec_check'].get('skipped'):
+            if not all(c['token_parity'] for case in receipt['spec_check']['cases'].values()
+                       for c in case['comparisons'].values()):
+                return 3
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError, TimeoutError) as exc:
+        print(f'error: {exc}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
