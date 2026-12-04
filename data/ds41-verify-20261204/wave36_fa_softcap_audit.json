@@ -1,0 +1,6 @@
+{"wave":36,"file":"ggml/src/ggml-cpu/ops.cpp",
+"findings":[
+{"id":1,"loc":["ops.cpp:13053","ops.cpp:13144","ops.cpp:13203"],"issue":"non-IQK FA softcap is scalar logit_softcap*tanhf(s) per KQ score (scale pre-divided at :12924)","note":"tanh ~20-40 cyc/score; dot product for DK=128 ~10-20 cyc, so softcap can dominate when enabled (Gemma2/Grok)","est_speedup":"tanh 8-16x with batched 16-wide ggml_v_tanh / iqk v_tanh(__m512) (iqk_utils.h:126); FA end-to-end 1.2-1.6x on softcap models"},
+{"id":"1b","loc":["iqk/fa/iqk_fa_templates.h:882","iqk/fa/iqk_fa_templates.h:912-914"],"issue":"none: IQK x86 path already vectorized via F16::mul(v_softcap, v_tanh(...)) -> __m512 v_tanh on AVX-512 (NEON variants at :835-868)"},
+{"id":2,"loc":["ops.cpp:13069-13101","ops.cpp:13161-13164","ops.cpp:13218-13228","ops.cpp:13261-13265"],"issue":"online softmax is scalar expf per KV cell (inherent to 1-row online form); V accumulate uses ggml_vec_mad_f16/scale_f16/mad_f32 (GGML_SIMD macros = AVX-512 if built with it, but f16 path converts per step); quantized V goes through v_to_float(V32) then mad_f32 = 2 passes","est_speedup":"tiled/batched variant (:13161 sb[] loop) can use 16-wide ggml_v_expf: 4-8x on exp; fusing dequant+mad for Q8_0/Q4_0 V: 1.3-1.8x V-accum; overall non-IQK FA ~1.2-1.5x"}],
+"verified_by":"grep/sed static read only; no benchmarks run"}

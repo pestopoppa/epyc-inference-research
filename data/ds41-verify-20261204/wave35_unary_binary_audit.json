@@ -1,0 +1,12 @@
+{"wave":35,"scope":["unary-ops.cpp","binary-ops.cpp","vec.cpp","vec.h"],
+"already_vectorized":{"TANH_f32":"vec.cpp:552 AVX-512 ggml_v_tanh (GELU/softcap tanh path covered)","EXP_f32":"OPT-34 env-gated","DIV":"binary vec path/OPT-34","SQR/CLAMP/LEAKY_RELU/HARD_SWISH/HARD_SIGMOID":"plain loops, compiler auto-vectorizes; memory-bound, <3x"},
+"still_scalar_candidates":[
+ {"op":"GELU_ERF_f32","loc":"vec.h ~1076 erff() per element","workloads":"Whisper, CLIP/SigLIP vision, BERT encoders","est_speedup":"4-8x","priority":1},
+ {"op":"GELU_f32 (non-FP16-LUT build)","loc":"vec.h ~1069 tanhf scalar; default uses FP16 LUT with gather-like lookup","workloads":"Gemma, ViT","est_speedup":"3-5x vs LUT (ggml_v_tanh exists)","priority":2},
+ {"op":"GELU_QUICK_f32","loc":"vec.h ~1095/1104 LUT or expf","workloads":"CLIP","est_speedup":"3-5x","priority":3},
+ {"op":"SIGMOID (standalone unary)","loc":"unary-ops.cpp:36 expf","est_speedup":"5-10x","priority":4},
+ {"op":"ELU","loc":"vec.h:980 expm1f","est_speedup":"4-8x","workloads":"rare in LLMs","priority":6},
+ {"op":"LOG/SIN/COS","loc":"vec.h:937-949 libm","workloads":"rope-like/audio pre-proc only, low frequency","est_speedup":"5-10x kernel, negligible e2e","priority":7},
+ {"op":"SQRT","loc":"vec.h:931","note":"auto-vectorizes to vsqrtps with -fno-math-errno; verify","priority":8}],
+"not_found":{"POW":"no GGML_OP_POW in CPU backend","SOFT_CAP":"Gemma softcap = SCALE+TANH (tanh vectorized) / inlined in flash-attn ops.cpp:12924 (separate audit)"},
+"f16_variants":"all *_f16 unary paths scalar FP16<->FP32 per element; F16 activations rare on CPU"}
