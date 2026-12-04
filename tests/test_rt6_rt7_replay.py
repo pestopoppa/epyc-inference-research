@@ -70,3 +70,80 @@ def test_replays(tmp_path, skew):
                                '--json-out', residency])
     data = json.loads(residency.read_text())
     assert data['train_rows'] == data['eval_rows'] == 90
+
+
+# --- HiNa-MoE zero-copy local-page-affinity arm (DS41-VERIFY-2 P3) ------------------------------
+# NPS4 model: 4 nodes x 12 threads. Each active expert's rows are split across all threads with the
+# iqk u0/u1 rule. "local_first" homes every 4 KiB page on the node whose thread touches its first
+# byte (first-touch / mbind of the existing mmap pages: zero copy, no 269 GiB repack). "interleave"
+# homes page p on node p % 4. Remote bytes = bytes read by a node other than the page's home.
+PAGE, NODES, TPN = 4096, 4, 12
+
+
+def _slices(ne01, row_bytes, nth=NODES * TPN):
+    for ith in range(nth):
+        r0, r1 = ne01 * ith // nth, ne01 * (ith + 1) // nth
+        if r1 > r0:
+            yield ith // TPN, r0 * row_bytes, r1 * row_bytes
+
+
+def _page_homes(ne01, row_bytes, policy):
+    n_pages = -(-ne01 * row_bytes // PAGE)
+    if policy == 'interleave':
+        return np.arange(n_pages) % NODES
+    homes = np.full(n_pages, -1)
+    for node, b0, b1 in _slices(ne01, row_bytes):
+        for p in range(b0 // PAGE, -(-b1 // PAGE)):
+            if homes[p] < 0:
+                homes[p] = node
+    return homes
+
+
+def _remote_bytes(ne01, row_bytes, homes):
+    remote = 0
+    for node, b0, b1 in _slices(ne01, row_bytes):
+        for p in range(b0 // PAGE, -(-b1 // PAGE)):
+            lo, hi = max(b0, p * PAGE), min(b1, (p + 1) * PAGE)
+            remote += (hi - lo) * (homes[p] != node)
+    return remote
+
+
+def hina_moe_arm(trace, ne01=2048, row_bytes=3808):
+    """Remote-traffic metrics for one MXFP4 expert matrix (ne01 rows, 7168/32*17 B/row)."""
+    meta = json.loads((trace / 'manifest.json').read_text())['layers']
+    ids = np.fromfile(trace / 'routing_trace.ids.i16', dtype='<i2').reshape(
+        -1, len(meta), meta[0]['top_k'])
+    active = sum(len(np.unique(ids[i, layer])) for i in range(ids.shape[0])
+                 for layer in range(len(meta)))
+    expert_bytes = ne01 * row_bytes
+    out = {}
+    for policy in ('local_first', 'interleave'):
+        rb = _remote_bytes(ne01, row_bytes, _page_homes(ne01, row_bytes, policy))
+        out[policy] = {'remote_fraction': rb / expert_bytes,
+                       'remote_bytes_total': rb * active,
+                       'repack_bytes': 0}
+    out['streamed_bytes_total'] = expert_bytes * active
+    return out
+
+
+@pytest.mark.parametrize('skew', [True, False])
+def test_hina_moe_zero_copy_local_affinity(tmp_path, skew):
+    trace = tmp_path / 'trace'
+    make_trace(trace, skew)
+    arm = hina_moe_arm(trace)
+    local, inter = arm['local_first'], arm['interleave']
+    assert local['repack_bytes'] == inter['repack_bytes'] == 0  # zero copy, no 269 GiB repack
+    # interleave sends ~3/4 of every expert stream across the fabric under NPS4
+    assert abs(inter['remote_fraction'] - 0.75) < 0.02
+    # local-first leaves only page-straddle bytes at the 47 thread-slice boundaries remote
+    assert local['remote_fraction'] < 0.05
+    assert local['remote_bytes_total'] <= (NODES * TPN - 1) * PAGE * arm['streamed_bytes_total'] // (
+        2048 * 3808)
+    assert local['remote_bytes_total'] * 10 < inter['remote_bytes_total']
+
+
+def test_hina_moe_page_aligned_rows_fully_local():
+    # 4 KiB-aligned row slices (row_bytes = PAGE, ne01 divisible by 48) -> zero remote under local_first
+    homes = _page_homes(48 * 8, PAGE, 'local_first')
+    assert _remote_bytes(48 * 8, PAGE, homes) == 0
+    assert _remote_bytes(48 * 8, PAGE, _page_homes(48 * 8, PAGE, 'interleave')) == 48 * 8 * PAGE * 3 // 4

@@ -1,0 +1,57 @@
+{
+ "byte_weighting": {
+  "expert_bytes_per_layer": 18800640,
+  "source": "GGUF blk.*.ffn_{gate,up,down}_exps MXFP4 = 3 x 2406481920 B / 384 experts",
+  "uniform_across_layers": true
+ },
+ "content_sha256": "bb529283c6c85c6d2a567d8250fbd58d0c5d4d6d5f8104a8469f8957e65b4677",
+ "cost_model": {
+  "c_base": 1.0,
+  "c_draft": 0.15,
+  "c_expert": 1.0,
+  "c_sunk": 0.1
+ },
+ "d_max": 4,
+ "date": "2026-12-04",
+ "domains": {
+  "code": {
+   "ids_sha256_expected": "38c4336223d5238bffb07ab21f72cb1f090901d2a167dee48863499c69404f94",
+   "rows_sha256_expected": "3edd4b736adcb0c008fb4da6cf40cb33fb0fcfca2878f18d224d08a3bd52e6ab",
+   "searched_roots": [
+    "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/traces",
+    "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/rt10-traces",
+    "/mnt/raid0/llm/tmp"
+   ],
+   "status": "BLOCKED_TRACE_BINARIES_NOT_RETAINED"
+  },
+  "prose": {
+   "ids_sha256_expected": "164750f3be369a93749335d160f810aafbc1ba66b0e9a804d3bbb108d3deb829",
+   "rows_sha256_expected": "3edd4b736adcb0c008fb4da6cf40cb33fb0fcfca2878f18d224d08a3bd52e6ab",
+   "searched_roots": [
+    "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/traces",
+    "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/rt10-traces",
+    "/mnt/raid0/llm/tmp"
+   ],
+   "status": "BLOCKED_TRACE_BINARIES_NOT_RETAINED"
+  }
+ },
+ "fixed_depth": 1,
+ "gate": 0.05,
+ "gate_result": {
+  "gate_pass": null,
+  "note": "Gate cannot be evaluated without the RT-10 shard binaries; the trained \u00a77 predictor stays blocked until this gate passes. Re-run with --trace-dir prose=DIR --trace-dir code=DIR once retained.",
+  "status": "NOT_EVALUATED"
+ },
+ "hash_layer_source": "deepseek41.cpp:L109-111 (DeepSeek V4.1 has no hash-routed layers)",
+ "kind": "offline_byte_weighted_verify_census_and_optimal_depth_oracle",
+ "manifest": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/RT10-DS41F-TRACE-MANIFEST.json",
+ "manifest_sha256": "861cd8c654eefb86be9e1412fc862e14b50e8688aa3e01ea9e3f6c6032c97299",
+ "model": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+ "n_hash_layers": 0,
+ "n_layers": 40,
+ "n_routed_layers": 40,
+ "oracle": "retrospective optimal-depth path over d=0..4 (Dinkelbach + DP), explicit d=0 sunk latency",
+ "phase": "P2",
+ "status": "BLOCKED_TRACE_BINARIES_NOT_RETAINED",
+ "task_id": "DS41-VERIFY-1-CENSUS-ORACLE-1"
+}

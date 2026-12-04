@@ -1,0 +1,49 @@
+{
+ "content_sha256": "1ff5ca461a615187bd4dfb273f8be95d4a15a8fda36fb84a67b2cf6aa9be4f60",
+ "controllers": [
+  "turbospec_d0",
+  "adaspec_np",
+  "r0_ewma_stmoe",
+  "fate_r4_floor"
+ ],
+ "cost_model": {
+  "c_base": 1.0,
+  "c_draft": 0.15,
+  "c_expert": 1.0,
+  "c_sunk": 0.1
+ },
+ "d_max": 4,
+ "date": "2026-12-04",
+ "domains": {
+  "code": {
+   "ids_sha256_expected": "38c4336223d5238bffb07ab21f72cb1f090901d2a167dee48863499c69404f94",
+   "rows_sha256_expected": "3edd4b736adcb0c008fb4da6cf40cb33fb0fcfca2878f18d224d08a3bd52e6ab",
+   "searched_roots": [
+    "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/traces",
+    "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/rt10-traces",
+    "/mnt/raid0/llm/tmp"
+   ],
+   "status": "BLOCKED_TRACE_BINARIES_NOT_RETAINED"
+  },
+  "prose": {
+   "ids_sha256_expected": "164750f3be369a93749335d160f810aafbc1ba66b0e9a804d3bbb108d3deb829",
+   "rows_sha256_expected": "3edd4b736adcb0c008fb4da6cf40cb33fb0fcfca2878f18d224d08a3bd52e6ab",
+   "searched_roots": [
+    "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/traces",
+    "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/rt10-traces",
+    "/mnt/raid0/llm/tmp"
+   ],
+   "status": "BLOCKED_TRACE_BINARIES_NOT_RETAINED"
+  }
+ },
+ "kind": "offline_exact_routing_only_controller_replay",
+ "manifest": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/RT10-DS41F-TRACE-MANIFEST.json",
+ "manifest_sha256": "861cd8c654eefb86be9e1412fc862e14b50e8688aa3e01ea9e3f6c6032c97299",
+ "model": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+ "note": "No controller numbers emitted: the RT-10 shard binaries pinned by the manifest sha256 were not found/valid. Re-run with --trace-dir prose=DIR --trace-dir code=DIR once retained.",
+ "oracle": "retrospective optimal-depth path (Dinkelbach + DP, exact max renewal rate)",
+ "phase": "P5",
+ "pred_k": 12,
+ "status": "BLOCKED_TRACE_BINARIES_NOT_RETAINED",
+ "task_id": "DS41-VERIFY-4-COST-CONTROLLER-SPEC-1"
+}
