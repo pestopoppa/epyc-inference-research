@@ -1,0 +1,61 @@
+{
+  "audit": "wave11_cpu_kernel_opportunity_audit",
+  "worktree": "cpu-v12-opt15-engram-fwht-20261204",
+  "commit": "d3a0a98d8",
+  "date": "2026-12-04",
+  "method": "static source inspection only (no build, no inference); line numbers at d3a0a98d8",
+  "already_optimized_excluded": ["rms_norm (K-split AVX-512 FP64, fused MUL/SIGMOID)", "swiglu (ggml_vec_swiglu_f32)", "quantize_row_q8_K/q8_0 (AVX-512 path present)", "GDN K==1 rowtile (GGML_CPU_GDN_ROW_TILE default ON)", "all 16 lineage patches"],
+  "candidates": [
+    {
+      "rank": 1,
+      "id": "OPT-17",
+      "proposed_env_var": "GGML_CPU_MQA512_Q2TILE=1",
+      "target_file": "ggml/src/ggml-cpu/ops.cpp",
+      "exact_line_range": "13574-14287 (ggml_cpu_try_flash_attn_ext_mqa512_f16; grouping/splits 13671-13700, run_group_range 13729+)",
+      "current_bottleneck": "Work unit g = (iq3, iq1, 8-head group); every query token iq1 re-streams the identical dense compressed K/V rows (src[1]/src[2], DK=DV=512, F16 or Q8_0) and re-runs cvtph/dequant. For m=2..5 verify and OPT-8 32-tok prefill (neq1 up to 32) the dense segment is read neq1 times; only the per-token sparse k1/m1 segment is genuinely distinct.",
+      "exact_optimization_design": "Add QT=2 (and QT=4 for neq1>=8) query-row tiling over iq1 for the dense nek1 segment: one K row load+convert feeds 8 heads x QT tokens (16 ZMM score accumulators at QT=2 with q streamed from L1 as in the existing pq[] loadu variant; V accumulate shares one cvtph across QT*8 acc rows). Per-token mask spans computed per row (causal lo/hi differ), union span scanned with per-row -inf masking; online-softmax M/S/acc stay per (token, head) so FMA and reduction order per output are unchanged -> bit-exact. Sparse k1 segment keeps current per-token path. Enable only when n_groups/QT*n_splits >= nth so 48T/96T occupancy is not lost; scratch PARTIAL_STRIDE unchanged.",
+      "expected_scope": {"model": "DS41F", "phases": ["verify m=2..5", "prefill 32-tok (OPT-8)"], "contexts": ["d32k primary", "d1k minor"], "expected_gain": "dense-segment K/V bytes / QT; ~1.3-1.7x op-level at d32k verify, decode m=1 unaffected"},
+      "verification_plan": "Extend existing mqa512 K2TILE microbench: neq1 in {2,3,4,5,32}, F16 and Q8_0, with/without k1/m1, causal mask; memcmp dst vs flag-off (bit-exact required) at nth 1/48/96; then llama-perplexity + spec-verify acceptance on DS41F d1k/d32k unchanged token stream."
+    },
+    {
+      "rank": 2,
+      "id": "OPT-18",
+      "proposed_env_var": "GGML_CPU_GDN_VERIFY_FUSED=1",
+      "target_file": "ggml/src/ggml-cpu/ops.cpp",
+      "exact_line_range": "16334-16773 (gated_delta_net_one_chunk; AVX-512 per-token loop ~16640-16760); gate at 16827 (rowtile mode 1 rejects K>1)",
+      "current_bottleneck": "Qwen3.8 spec-verify (K>1 multi-snapshot) bypasses rowtile and runs t-outer: per token 4 full sweeps of the 64 KiB S_v=128 state per head: ggml_vec_scale_f32(exp g), 4-row dot S.k, mad S+=delta*k (dual store to snapshot), 4-row dot S.q. State bounces L1->L2 every pass; 48 heads x m tokens.",
+      "exact_optimization_design": "Collapse to 2 passes per 4-row strip, reproducing the exact same per-element roundings: pass A computes S1=round(g*S) on the fly (same mul) and accumulates S1.k with the identical 4-row accumulator layout of ggml_vec_dot_f32_4_avx512, storing S1 back; pass B does S2=fma(k,delta,S1), stores to s_out + streams snapshot, and accumulates S2.q in the same register pattern. Same FMA sequence and horizontal-reduction order per row j -> bit-exact vs t-outer AVX-512 path. Keep snapshot stream order per token (avoids the K-distant-WC-stream issue that blocked rowtile for K>1).",
+      "expected_scope": {"model": "Qwen3.8-27B / Qwen3.8-Flash-Next", "phases": ["verify m=2..5 (K>1)", "decode fallback"], "contexts": ["d1k", "d32k"], "expected_gain": "~40-50% fewer state bytes touched; 1.3-1.6x GDN op time in verify"},
+      "verification_plan": "Standalone GDN harness (S_v=128, H=48, n_tokens 1..8, K 1..5, with par_d chains): memcmp dst + every snapshot vs flag-off at nth 1/48/96; test-backend-ops GATED_DELTA_NET; Qwen3.8 MTP verify acceptance identical over fixed prompt set."
+    },
+    {
+      "rank": 3,
+      "id": "OPT-19",
+      "proposed_env_var": "GGML_CPU_LID_TOPK_FUSED=1",
+      "target_file": "ggml/src/ggml-cpu/ggml-cpu.c + ggml/src/ggml-cpu/ops.cpp (+ src/models/deepseek4.cpp)",
+      "exact_line_range": "ops.cpp 18449-19069 (lightning_indexer), 11211-11609 (top_k_f32/select/radix); ggml-cpu.c 3598/3677 (n_tasks), 5434/5503 (wsize); deepseek4.cpp 683-713",
+      "current_bottleneck": "Per DS41F CSA layer: LIGHTNING_INDEXER writes [n_kv x n_tok] F32 scores -> barrier -> TOP_K re-reads them -> barrier -> GGML_OP_CONT copies the already-contiguous I32 result -> barrier. 3 graph nodes/2 extra full-team barriers per layer and a score round-trip through L2/L3; dominant at decode/verify where each op is microseconds.",
+      "exact_optimization_design": "CPU-side pattern fusion in the graph loop: when node i=LIGHTNING_INDEXER and i+1=TOP_K(src=node i) [and i+2=CONT of a contiguous TOP_K], run a fused task: threads own query rows (or KV splits followed by a per-row merge reusing OPT-9 radix/select code), compute masked scores into per-thread scratch, then run the identical top_k selection on that row and write directly into the CONT destination; skip the intermediate nodes. Scores bit-identical (same kernel), selection identical (same algorithm + tie order). Graph-side alternative: drop the ggml_cont when top_k output is contiguous.",
+      "expected_scope": {"model": "DS41F", "phases": ["decode", "verify m=2..5", "prefill (via OPT-9 radix)"], "contexts": ["d32k primary (n_kv large)", "d1k"], "expected_gain": "2 barriers + 1 copy removed per CSA layer; ~2-4% decode/verify tok/s at d32k"},
+      "verification_plan": "Dump lid_top_k indices with flag on/off for d1k/d32k decode, verify, 32-tok prefill and compare int-exact (sorted and unsorted); count barriers via existing perf counters; end-to-end DS41F greedy token stream identical."
+    },
+    {
+      "rank": 4,
+      "id": "OPT-20",
+      "proposed_env_var": "GGML_CPU_ROPE_AVX512=1",
+      "target_file": "ggml/src/ggml-cpu/ops.cpp",
+      "exact_line_range": "8180-8194 (ggml_rope_cache_init), 8268-8284 (rotate_pairs), 8371-8430 (rope_flt row loop + tail copy)",
+      "current_bottleneck": "Scalar rotate_pairs (2 elems/iter) and scalar tail copy for i0 in [n_dims, ne0); cache_init evaluates rope_yarn (sin/cos/log) over ne0/2 pairs even when only n_dims are rotated. DS41F: q_pe/kv_pe/indexer_q_pe/comp_pe/out_pe rope_back = 5+ ROPE nodes per layer x 64 heads; Qwen3.8 GQA q/k rope (partial rotary).",
+      "exact_optimization_design": "(1) cache_init loop bound min(ne0, n_dims) for non-vision modes (unused entries never read -> bit-exact). (2) NEOX/MROPE rotate_pairs: deinterleave cos/sin from cache via _mm512_permutex2var_ps, x0/x1 are contiguous 16-lane loads at offsets 0 and n_dims/2; compute with separate _mm512_mul_ps/_mm512_sub_ps/_mm512_add_ps matching the scalar codegen (confirm scalar is not FMA-contracted via objdump; if it is, use _mm512_fmsub/fmadd in the same association) -> bit-exact. NORMAL mode: in-lane even/odd shuffle. (3) Tail copy -> memcpy (pure move, bit-exact).",
+      "expected_scope": {"model": "DS41F + Qwen3.8", "phases": ["prefill", "verify", "decode"], "contexts": ["d1k", "d32k"], "expected_gain": "3-6x ROPE op; ~0.5-1.5% e2e (larger in 32-tok prefill)"},
+      "verification_plan": "objdump scalar rotate_pairs for vfmadd presence first; test-backend-ops -o ROPE (f32/f16, NORMAL/NEOX/MROPE/IMROPE, n_dims<ne0, rope_back) memcmp vs flag-off; DS41F/Qwen3.8 greedy streams identical."
+    }
+  ],
+  "checked_not_ranked": {
+    "rms_norm": "already AVX-512 with K-split and fused MUL / MUL_SIGMOID_MUL variants",
+    "glu": "swiglu uses vectorized ggml_vec_swiglu_f32",
+    "src1_quant": "quantize_row_q8_K / q8_0 already have __AVX512F__ paths",
+    "shexp_routed_overlap": "deepseek4.cpp 1352-1378: shexp build_ffn + ggml_add after MoE; overlap needs scheduler-level concurrency (not low-risk) - defer",
+    "soft_max": "small HC comb / compressor softmax (deepseek4.cpp 317/507/591), low share"
+  }
+}
