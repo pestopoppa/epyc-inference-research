@@ -1,0 +1,346 @@
+{
+ "acceptance_labels": "255 denotes unknown, never accepted",
+ "alpha_sweep": {
+  "0.3": {
+   "alpha": 0.3,
+   "clairvoyant_oracle_gain_vs_static_z": 0.262678,
+   "heldout_rate_tok_s": {
+    "clairvoyant_oracle": 15.595128,
+    "routing_oracle": 12.694208,
+    "static_C_d_z": 12.350832,
+    "static_global_best_d": 12.694208,
+    "true_no_spec_d0": 11.930849
+   },
+   "label_kind": "iid_bernoulli_geometric_runs",
+   "routing_gate_pass": false,
+   "routing_oracle_gain_seed_range": [
+    -0.030612,
+    0.065767
+   ],
+   "routing_oracle_gain_vs_best_static": 0.0,
+   "routing_oracle_gain_vs_static_z": 0.027802,
+   "seeds": 8,
+   "static_z_gain_vs_global_static": -0.02705,
+   "static_z_gain_vs_no_spec": 0.035201,
+   "static_z_policies_seen": [
+    "{\"code|early\": 0, \"code|late\": 1, \"prose|early\": 0, \"prose|late\": 2}",
+    "{\"code|early\": 0, \"code|late\": 1, \"prose|early\": 0, \"prose|late\": 3}",
+    "{\"code|early\": 0, \"code|late\": 1, \"prose|early\": 1, \"prose|late\": 1}",
+    "{\"code|early\": 0, \"code|late\": 1, \"prose|early\": 1, \"prose|late\": 2}",
+    "{\"code|early\": 0, \"code|late\": 4, \"prose|early\": 0, \"prose|late\": 2}",
+    "{\"code|early\": 1, \"code|late\": 0, \"prose|early\": 0, \"prose|late\": 1}",
+    "{\"code|early\": 1, \"code|late\": 0, \"prose|early\": 1, \"prose|late\": 1}",
+    "{\"code|early\": 1, \"code|late\": 0, \"prose|early\": 2, \"prose|late\": 1}",
+    "{\"code|early\": 1, \"code|late\": 0, \"prose|early\": 2, \"prose|late\": 3}",
+    "{\"code|early\": 1, \"code|late\": 1, \"prose|early\": 0, \"prose|late\": 1}",
+    "{\"code|early\": 1, \"code|late\": 1, \"prose|early\": 1, \"prose|late\": 0}",
+    "{\"code|early\": 1, \"code|late\": 1, \"prose|early\": 1, \"prose|late\": 1}",
+    "{\"code|early\": 1, \"code|late\": 1, \"prose|early\": 1, \"prose|late\": 2}",
+    "{\"code|early\": 1, \"code|late\": 2, \"prose|early\": 1, \"prose|late\": 0}",
+    "{\"code|early\": 2, \"code|late\": 0, \"prose|early\": 1, \"prose|late\": 1}",
+    "{\"code|early\": 2, \"code|late\": 0, \"prose|early\": 2, \"prose|late\": 1}",
+    "{\"code|early\": 2, \"code|late\": 1, \"prose|early\": 1, \"prose|late\": 1}"
+   ]
+  },
+  "0.5": {
+   "alpha": 0.5,
+   "clairvoyant_oracle_gain_vs_static_z": 0.342342,
+   "heldout_rate_tok_s": {
+    "clairvoyant_oracle": 18.949632,
+    "routing_oracle": 14.696211,
+    "static_C_d_z": 14.116842,
+    "static_global_best_d": 14.512279,
+    "true_no_spec_d0": 11.930849
+   },
+   "label_kind": "iid_bernoulli_geometric_runs",
+   "routing_gate_pass": false,
+   "routing_oracle_gain_seed_range": [
+    -0.018474,
+    0.097701
+   ],
+   "routing_oracle_gain_vs_best_static": 0.012674,
+   "routing_oracle_gain_vs_static_z": 0.041041,
+   "seeds": 8,
+   "static_z_gain_vs_global_static": -0.027248,
+   "static_z_gain_vs_no_spec": 0.183222,
+   "static_z_policies_seen": [
+    "{\"code|early\": 0, \"code|late\": 2, \"prose|early\": 4, \"prose|late\": 1}",
+    "{\"code|early\": 1, \"code|late\": 1, \"prose|early\": 1, \"prose|late\": 1}",
+    "{\"code|early\": 1, \"code|late\": 1, \"prose|early\": 1, \"prose|late\": 2}",
+    "{\"code|early\": 1, \"code|late\": 1, \"prose|early\": 2, \"prose|late\": 1}",
+    "{\"code|early\": 1, \"code|late\": 2, \"prose|early\": 1, \"prose|late\": 1}",
+    "{\"code|early\": 1, \"code|late\": 2, \"prose|early\": 1, \"prose|late\": 2}",
+    "{\"code|early\": 1, \"code|late\": 2, \"prose|early\": 1, \"prose|late\": 3}",
+    "{\"code|early\": 1, \"code|late\": 2, \"prose|early\": 2, \"prose|late\": 2}",
+    "{\"code|early\": 1, \"code|late\": 2, \"prose|early\": 3, \"prose|late\": 1}",
+    "{\"code|early\": 1, \"code|late\": 2, \"prose|early\": 4, \"prose|late\": 2}",
+    "{\"code|early\": 1, \"code|late\": 3, \"prose|early\": 3, \"prose|late\": 1}",
+    "{\"code|early\": 1, \"code|late\": 4, \"prose|early\": 1, \"prose|late\": 2}",
+    "{\"code|early\": 2, \"code|late\": 1, \"prose|early\": 1, \"prose|late\": 1}",
+    "{\"code|early\": 2, \"code|late\": 1, \"prose|early\": 1, \"prose|late\": 2}",
+    "{\"code|early\": 2, \"code|late\": 1, \"prose|early\": 2, \"prose|late\": 1}",
+    "{\"code|early\": 2, \"code|late\": 1, \"prose|early\": 2, \"prose|late\": 2}",
+    "{\"code|early\": 2, \"code|late\": 1, \"prose|early\": 3, \"prose|late\": 1}",
+    "{\"code|early\": 2, \"code|late\": 1, \"prose|early\": 3, \"prose|late\": 4}",
+    "{\"code|early\": 2, \"code|late\": 1, \"prose|early\": 4, \"prose|late\": 1}",
+    "{\"code|early\": 2, \"code|late\": 3, \"prose|early\": 1, \"prose|late\": 1}",
+    "{\"code|early\": 2, \"code|late\": 3, \"prose|early\": 4, \"prose|late\": 1}",
+    "{\"code|early\": 3, \"code|late\": 0, \"prose|early\": 1, \"prose|late\": 2}",
+    "{\"code|early\": 3, \"code|late\": 1, \"prose|early\": 1, \"prose|late\": 1}",
+    "{\"code|early\": 3, \"code|late\": 1, \"prose|early\": 1, \"prose|late\": 2}",
+    "{\"code|early\": 3, \"code|late\": 4, \"prose|early\": 1, \"prose|late\": 2}",
+    "{\"code|early\": 4, \"code|late\": 1, \"prose|early\": 1, \"prose|late\": 1}"
+   ]
+  },
+  "0.7": {
+   "alpha": 0.7,
+   "clairvoyant_oracle_gain_vs_static_z": 0.314415,
+   "heldout_rate_tok_s": {
+    "clairvoyant_oracle": 23.350458,
+    "routing_oracle": 18.296205,
+    "static_C_d_z": 17.764908,
+    "static_global_best_d": 17.957232,
+    "true_no_spec_d0": 11.930849
+   },
+   "label_kind": "iid_bernoulli_geometric_runs",
+   "routing_gate_pass": false,
+   "routing_oracle_gain_seed_range": [
+    -0.054312,
+    0.07391
+   ],
+   "routing_oracle_gain_vs_best_static": 0.018877,
+   "routing_oracle_gain_vs_static_z": 0.029907,
+   "seeds": 8,
+   "static_z_gain_vs_global_static": -0.01071,
+   "static_z_gain_vs_no_spec": 0.488989,
+   "static_z_policies_seen": [
+    "{\"code|early\": 1, \"code|late\": 2, \"prose|early\": 1, \"prose|late\": 3}",
+    "{\"code|early\": 1, \"code|late\": 2, \"prose|early\": 3, \"prose|late\": 3}",
+    "{\"code|early\": 1, \"code|late\": 2, \"prose|early\": 4, \"prose|late\": 2}",
+    "{\"code|early\": 1, \"code|late\": 3, \"prose|early\": 2, \"prose|late\": 3}",
+    "{\"code|early\": 1, \"code|late\": 3, \"prose|early\": 3, \"prose|late\": 3}",
+    "{\"code|early\": 1, \"code|late\": 3, \"prose|early\": 4, \"prose|late\": 3}",
+    "{\"code|early\": 1, \"code|late\": 4, \"prose|early\": 4, \"prose|late\": 2}",
+    "{\"code|early\": 2, \"code|late\": 2, \"prose|early\": 2, \"prose|late\": 2}",
+    "{\"code|early\": 2, \"code|late\": 2, \"prose|early\": 4, \"prose|late\": 2}",
+    "{\"code|early\": 2, \"code|late\": 2, \"prose|early\": 4, \"prose|late\": 3}",
+    "{\"code|early\": 2, \"code|late\": 4, \"prose|early\": 3, \"prose|late\": 3}",
+    "{\"code|early\": 2, \"code|late\": 4, \"prose|early\": 4, \"prose|late\": 2}",
+    "{\"code|early\": 2, \"code|late\": 4, \"prose|early\": 4, \"prose|late\": 3}",
+    "{\"code|early\": 3, \"code|late\": 1, \"prose|early\": 4, \"prose|late\": 2}",
+    "{\"code|early\": 3, \"code|late\": 3, \"prose|early\": 2, \"prose|late\": 2}",
+    "{\"code|early\": 3, \"code|late\": 3, \"prose|early\": 3, \"prose|late\": 2}",
+    "{\"code|early\": 3, \"code|late\": 3, \"prose|early\": 4, \"prose|late\": 2}",
+    "{\"code|early\": 3, \"code|late\": 3, \"prose|early\": 4, \"prose|late\": 3}",
+    "{\"code|early\": 3, \"code|late\": 4, \"prose|early\": 2, \"prose|late\": 3}",
+    "{\"code|early\": 4, \"code|late\": 3, \"prose|early\": 2, \"prose|late\": 2}",
+    "{\"code|early\": 4, \"code|late\": 3, \"prose|early\": 3, \"prose|late\": 4}",
+    "{\"code|early\": 4, \"code|late\": 3, \"prose|early\": 4, \"prose|late\": 2}",
+    "{\"code|early\": 4, \"code|late\": 4, \"prose|early\": 4, \"prose|late\": 3}"
+   ]
+  },
+  "0.75": {
+   "alpha": 0.75,
+   "clairvoyant_oracle_gain_vs_static_z": 0.266282,
+   "heldout_rate_tok_s": {
+    "clairvoyant_oracle": 24.896577,
+    "routing_oracle": 20.088124,
+    "static_C_d_z": 19.66117,
+    "static_global_best_d": 19.782611,
+    "true_no_spec_d0": 11.930849
+   },
+   "label_kind": "iid_bernoulli_geometric_runs",
+   "routing_gate_pass": false,
+   "routing_oracle_gain_seed_range": [
+    -0.062288,
+    0.082494
+   ],
+   "routing_oracle_gain_vs_best_static": 0.015444,
+   "routing_oracle_gain_vs_static_z": 0.021716,
+   "seeds": 8,
+   "static_z_gain_vs_global_static": -0.006139,
+   "static_z_gain_vs_no_spec": 0.647927,
+   "static_z_policies_seen": [
+    "{\"code|early\": 1, \"code|late\": 3, \"prose|early\": 4, \"prose|late\": 3}",
+    "{\"code|early\": 2, \"code|late\": 3, \"prose|early\": 3, \"prose|late\": 4}",
+    "{\"code|early\": 2, \"code|late\": 4, \"prose|early\": 4, \"prose|late\": 2}",
+    "{\"code|early\": 2, \"code|late\": 4, \"prose|early\": 4, \"prose|late\": 3}",
+    "{\"code|early\": 3, \"code|late\": 2, \"prose|early\": 1, \"prose|late\": 3}",
+    "{\"code|early\": 3, \"code|late\": 2, \"prose|early\": 3, \"prose|late\": 4}",
+    "{\"code|early\": 3, \"code|late\": 3, \"prose|early\": 3, \"prose|late\": 2}",
+    "{\"code|early\": 3, \"code|late\": 3, \"prose|early\": 3, \"prose|late\": 3}",
+    "{\"code|early\": 3, \"code|late\": 3, \"prose|early\": 4, \"prose|late\": 3}",
+    "{\"code|early\": 3, \"code|late\": 3, \"prose|early\": 4, \"prose|late\": 4}",
+    "{\"code|early\": 3, \"code|late\": 4, \"prose|early\": 3, \"prose|late\": 2}",
+    "{\"code|early\": 3, \"code|late\": 4, \"prose|early\": 3, \"prose|late\": 3}",
+    "{\"code|early\": 3, \"code|late\": 4, \"prose|early\": 3, \"prose|late\": 4}",
+    "{\"code|early\": 3, \"code|late\": 4, \"prose|early\": 4, \"prose|late\": 2}",
+    "{\"code|early\": 3, \"code|late\": 4, \"prose|early\": 4, \"prose|late\": 3}",
+    "{\"code|early\": 4, \"code|late\": 3, \"prose|early\": 3, \"prose|late\": 4}",
+    "{\"code|early\": 4, \"code|late\": 3, \"prose|early\": 4, \"prose|late\": 2}",
+    "{\"code|early\": 4, \"code|late\": 4, \"prose|early\": 2, \"prose|late\": 2}",
+    "{\"code|early\": 4, \"code|late\": 4, \"prose|early\": 3, \"prose|late\": 2}",
+    "{\"code|early\": 4, \"code|late\": 4, \"prose|early\": 3, \"prose|late\": 3}",
+    "{\"code|early\": 4, \"code|late\": 4, \"prose|early\": 3, \"prose|late\": 4}",
+    "{\"code|early\": 4, \"code|late\": 4, \"prose|early\": 4, \"prose|late\": 2}",
+    "{\"code|early\": 4, \"code|late\": 4, \"prose|early\": 4, \"prose|late\": 3}"
+   ]
+  },
+  "0.85": {
+   "alpha": 0.85,
+   "clairvoyant_oracle_gain_vs_static_z": 0.189548,
+   "heldout_rate_tok_s": {
+    "clairvoyant_oracle": 27.182145,
+    "routing_oracle": 23.387928,
+    "static_C_d_z": 22.850821,
+    "static_global_best_d": 23.077156,
+    "true_no_spec_d0": 11.930849
+   },
+   "label_kind": "iid_bernoulli_geometric_runs",
+   "routing_gate_pass": false,
+   "routing_oracle_gain_seed_range": [
+    -0.022485,
+    0.066001
+   ],
+   "routing_oracle_gain_vs_best_static": 0.013467,
+   "routing_oracle_gain_vs_static_z": 0.023505,
+   "seeds": 8,
+   "static_z_gain_vs_global_static": -0.009808,
+   "static_z_gain_vs_no_spec": 0.915272,
+   "static_z_policies_seen": [
+    "{\"code|early\": 2, \"code|late\": 3, \"prose|early\": 4, \"prose|late\": 3}",
+    "{\"code|early\": 3, \"code|late\": 3, \"prose|early\": 3, \"prose|late\": 3}",
+    "{\"code|early\": 3, \"code|late\": 3, \"prose|early\": 3, \"prose|late\": 4}",
+    "{\"code|early\": 3, \"code|late\": 3, \"prose|early\": 4, \"prose|late\": 3}",
+    "{\"code|early\": 3, \"code|late\": 3, \"prose|early\": 4, \"prose|late\": 4}",
+    "{\"code|early\": 3, \"code|late\": 4, \"prose|early\": 3, \"prose|late\": 3}",
+    "{\"code|early\": 3, \"code|late\": 4, \"prose|early\": 3, \"prose|late\": 4}",
+    "{\"code|early\": 3, \"code|late\": 4, \"prose|early\": 4, \"prose|late\": 3}",
+    "{\"code|early\": 3, \"code|late\": 4, \"prose|early\": 4, \"prose|late\": 4}",
+    "{\"code|early\": 4, \"code|late\": 3, \"prose|early\": 2, \"prose|late\": 3}",
+    "{\"code|early\": 4, \"code|late\": 3, \"prose|early\": 3, \"prose|late\": 3}",
+    "{\"code|early\": 4, \"code|late\": 3, \"prose|early\": 3, \"prose|late\": 4}",
+    "{\"code|early\": 4, \"code|late\": 3, \"prose|early\": 4, \"prose|late\": 3}",
+    "{\"code|early\": 4, \"code|late\": 3, \"prose|early\": 4, \"prose|late\": 4}",
+    "{\"code|early\": 4, \"code|late\": 4, \"prose|early\": 3, \"prose|late\": 4}",
+    "{\"code|early\": 4, \"code|late\": 4, \"prose|early\": 4, \"prose|late\": 3}",
+    "{\"code|early\": 4, \"code|late\": 4, \"prose|early\": 4, \"prose|late\": 4}"
+   ]
+  },
+  "1": {
+   "alpha": 1.0,
+   "clairvoyant_oracle_gain_vs_static_z": 0.003347,
+   "heldout_rate_tok_s": {
+    "clairvoyant_oracle": 30.642427,
+    "routing_oracle": 30.642427,
+    "static_C_d_z": 30.540197,
+    "static_global_best_d": 30.570061,
+    "true_no_spec_d0": 11.930849
+   },
+   "label_kind": "deterministic_all_accept_envelope",
+   "routing_gate_pass": false,
+   "routing_oracle_gain_seed_range": [
+    0.003347,
+    0.003347
+   ],
+   "routing_oracle_gain_vs_best_static": 0.002367,
+   "routing_oracle_gain_vs_static_z": 0.003347,
+   "seeds": 1,
+   "static_z_gain_vs_global_static": -0.000977,
+   "static_z_gain_vs_no_spec": 1.559767,
+   "static_z_policies_seen": [
+    "{\"code|early\": 4, \"code|late\": 4, \"prose|early\": 4, \"prose|late\": 3}",
+    "{\"code|early\": 4, \"code|late\": 4, \"prose|early\": 4, \"prose|late\": 4}"
+   ]
+  }
+ },
+ "cost_residual_accounting": {
+  "bytes_x_occupancy_power": {
+   "max_abs_rel": 0.006222,
+   "rms_rel": 0.001673
+  },
+  "linear_bytes": {
+   "max_abs_rel": 0.050046,
+   "rms_rel": 0.013653
+  }
+ },
+ "empirical_alpha": {
+  "base_rate": 0.75,
+  "depth": 1,
+  "n_censored": 0,
+  "n_rounds": 512,
+  "sha256": "6fad137a17018d35e16a6c551ff6f29b05a58b50711ce0d8c951302c802c43e6",
+  "source": "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/p6_conf1_calib_report.json",
+  "status": "OK"
+ },
+ "gate_decision": {
+  "alphas_passing_routing_gate": [],
+  "decision": "NO-GO: held-out routing-aware oracle (true future routing known) gains <=5% over static C(d,z) at empirical alpha; learned routing predictors cannot clear the gate.",
+  "gate": 0.05,
+  "interpretation": "clairvoyant_oracle gains under synthetic iid labels measure foresight of independent coin flips, which no routing feature can predict; only routing_oracle gains are attributable to routing and are used for the gate. alpha=1.0 is the deterministic all-accept envelope where both oracles coincide.",
+  "primary_alpha": 0.75,
+  "primary_clairvoyant_oracle_gain_vs_static_z": 0.266282,
+  "primary_routing_oracle_gain_seed_range": [
+   -0.062288,
+   0.082494
+  ],
+  "primary_routing_oracle_gain_vs_best_static": 0.015444,
+  "primary_routing_oracle_gain_vs_static_z": 0.021716,
+  "sample_caveat": "pooled over few short decode windows; per-seed routing gains span the reported seed range, so single seeds can exceed 5% while the pooled estimate does not.",
+  "verdict": "NO-GO"
+ },
+ "holdout_trace_labels": {
+  "code": {
+   "status": "NOT_EVALUATED_UNKNOWN_ACCEPTANCE_LABELS"
+  },
+  "prose": {
+   "status": "NOT_EVALUATED_UNKNOWN_ACCEPTANCE_LABELS"
+  }
+ },
+ "no_spec_anchor": {
+  "caveat": "p6 d0..d4 arms report draft_n=0 (no draft tokens issued), so no measured per-depth verify cost exists; only the no-spec step time is used, as the absolute anchor.",
+  "ctx": "d1k",
+  "cv": 0.002446,
+  "cv_ok": true,
+  "nospec_tok_s": 11.930849,
+  "source": "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/p6_cpu_calib_receipt.json",
+  "spec_depth_arms_draft_n": {
+   "d0": 0,
+   "d1": 0,
+   "d2": 0,
+   "d3": 0,
+   "d4": 0,
+   "nospec": 0
+  },
+  "status": "OK",
+  "step_us": 83816.329851
+ },
+ "protocol": {
+  "clairvoyant_oracle": "knows held-out routing AND realised labels (Dinkelbach+DP)",
+  "d_range": [
+   0,
+   4
+  ],
+  "decode_rows": 128,
+  "decode_windows": 4,
+  "heldout": "leave-one-decode-window-out over all windows (domains pooled, z includes domain)",
+  "no_spec": "d=0 is true no-spec: zero draft latency, no sunk cost",
+  "routing_oracle": "knows held-out future routing costs, acceptance only in law (alpha)",
+  "seed0": 20261204,
+  "seeds": 8,
+  "static_C_d_z": "per-context depth z=(domain, early/late window half) fit on training folds"
+ },
+ "routing_only_caveat": "llama-moe-trace rows carry spec_accepted=255 (routing-only, no DSpark acceptance labels); acceptance is synthesised per decode window from the empirical live CONF.1 base rate and a parametric sensitivity grid, so acceptance/routing correlation is NOT represented.",
+ "status": "EVALUATED_SYNTHETIC_ACCEPTANCE",
+ "task_id": "DS41-VERIFY-1-CENSUS-ORACLE-1",
+ "timing": {
+  "base_source": "measured p6 no-spec step minus modelled d=0 expert stream",
+  "base_us_non_expert": 74792.022651,
+  "cost_fit_selected": "bytes_x_occupancy_power",
+  "cost_fit_verified_lt_5pct": true,
+  "draft_source": "ASSUMED 0.15 x measured no-spec step (DSpark draft cost unmeasured)",
+  "draft_us_per_token": 12572.449478,
+  "modelled_expert_share_of_nospec_step": 0.107668
+ },
+ "verdict": "NO-GO"
+}
