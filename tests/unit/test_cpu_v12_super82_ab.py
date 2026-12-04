@@ -102,3 +102,14 @@ def test_dry_run_receipt(monkeypatch, tmp_path, capsys):
     assert set(case['arms']) == set(ab.ARMS)
     assert case['arms']['super82_all']['env']['GGML_CPU_SOLVE_TRI_AVX512'] == '1'
     assert len(receipt['spec_check']['cases']) == 3
+
+
+def test_super82_extra_exact_verified_flags():
+    expected = (('GGML_CPU_DEP_BARRIER_ELIDE', 'GGML_IQK_FA_SINGLE_PASS_VERIFY', 'GGML_CPU_MAMBA2_FUSE', 'GGML_CPU_INKLING_FUSE', 'GGML_CPU_GET_ROWS_Q_AVX512', 'GGML_CPU_SOLO_EXT2', 'GGML_CPU_GET_ROWS_IQ_AVX512', 'GGML_CPU_SSM_CONV_TREE_AVX512', 'GGML_CPU_GROUP_NORM_AVX512', 'GGML_IQK_Q6_K_R16U_ZMM', 'GGML_CPU_GEGLU_REGLU_AVX512', 'GGML_CPU_VEC_DOT_MXFP4_ZMM', 'GGML_CPU_DUP_TRANSPOSE_AVX512', 'GGML_CPU_VEC_DOT_KQ_ZMM', 'GGML_CPU_REPEAT_CONCAT_MT', 'GGML_CPU_TANH_AVX512', 'GGML_CPU_GELU_AVX512', 'GGML_CPU_VEC_DOT_Q50_ZMM', 'GGML_CPU_GELU_ERF_SIGMOID_AVX512', 'GGML_CPU_FA_SOFTCAP_EXP_AVX512', 'GGML_CPU_UPSCALE_AVX512', 'GGML_CPU_POOL2D_AVX512', 'GGML_CPU_CONV_TRANSPOSE_1D_AVX512', 'GGML_CPU_SOLVE_TRI_AVX512', 'GGML_CPU_SSM_SCAN_EXPF_AVX512', 'GGML_CPU_VEC_DOT_Q3K_Q5K_ZMM', 'GGML_CPU_CUMSUM_AVX512'))
+    assert ab.SUPER82_EXTRA == expected
+    for dropped in ('GGML_IQK_Q6_K_R16U', 'GGML_IQK_FA_Q8_SCORE_ZMM', 'GGML_IQK_KQ_R16U_FAST_CONV'):
+        assert dropped not in ab.SUPER82_FLAGS
+    env = ab.make_env({}, 'super82_all')
+    assert all(env[f] == '1' for f in expected)
+    base = ab.make_env({}, ab.BASELINE)
+    assert all(base[f] == '0' for f in expected)
