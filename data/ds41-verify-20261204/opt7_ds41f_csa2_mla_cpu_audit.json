@@ -1,0 +1,76 @@
+{
+  "id": "OPT-7-DS41F-CSA2-MLA-CPU-AUDIT",
+  "date": "2026-12-04",
+  "worktree": "/mnt/raid0/llm/llama-worktrees/cpu-v12-composite-20261204",
+  "commit": "3fadb1c4a",
+  "method": "static source audit only (read-only); no build, no inference. Prefill timings re-read from existing data/ds41-verify-20261204/p6_d32k_nospec.log",
+  "model_geometry": {
+    "attention": "MQA latent: n_head=64, n_head_kv=1, head_dim K=V=512, K tensor reused as V (build_attn_mha(q,k_all,k_all,...)), attn_sinks per head",
+    "layers": 40,
+    "compress_ratios": "L0..1=0 (pure SWA-128), L2..19=2, L20..39=1 (from DF2-TARGET-KV-CONTRACT)",
+    "kv_planes_at_d32k": {"raw_window_rows": 128, "comp_rows_ratio2": 16384, "comp_rows_ratio1": 32768, "comp_plane_shared_from": "kv_source_layer (consumers read src_il plane)"},
+    "indexer": "lightning indexer, 32 heads x 128 dim, Hadamard-rotated q; owners (shared_topk_il) = 2,8,14,20,24,28,32,36; L24/28/32/36 read L20 keys through 2-level candidate stage (2048 blocks x 8 = 16384 candidates)",
+    "k_sel_decode": "512 selected compressed rows per token (per Wave11 comment ne01=k_sel*nt=512 at decode)",
+    "source_refs": ["src/models/deepseek41.cpp:1174-1370 (CSA2 attention)", "src/models/deepseek41.cpp:843-990 (lid top-k)", "ggml/src/ggml-cpu/ops.cpp:13394-13930 (mqa512 FA)", "ggml/src/ggml-cpu/ops.cpp:18074+ (lightning_indexer)", "ggml/src/ggml-cpu/ops.cpp:11050-11140 (top_k select)"]
+  },
+  "graph_paths": {
+    "decode_verify_nt_le_32": "gather path: argsort(top_k) -> get_rows 512 comp rows -> cast -> zero-concat two-segment FA (src[7]/src[8]) in ggml_cpu_try_flash_attn_ext_mqa512_f16; F16 or Q8_0 (VNNI) KV; FA over 128+512=640 rows only, independent of d",
+    "prefill_nt_gt_32": "NON-gather dense path: ggml_concat(raw_k, full comp plane n_comp) + build_top_k_mask(n_comp x nt) + FA over ALL n_comp rows with -inf mask; cost O(nt * n_comp) i.e. quadratic in context",
+    "indexer": "fused ggml_lightning_indexer (Q8_0 VNNI fast path, default ON) over n_comp (owners 2/8/14/20) or 16384 gathered candidates (24/28/32/36); dense mul_mat fallback only if fused disabled"
+  },
+  "thread_partitioning": {
+    "mqa512_fa": {
+      "unit": "(head_group of 8 heads) x kv_split; n_groups = neq3*neq1*(64/8)",
+      "decode_nt1": {"n_groups": 8, "n_tot": 640, "max_sp": "min(16,ceil(640/128))=5", "n_splits_48T": 5, "tasks": 40, "busy_threads_48T": 40, "idle_48T": 8, "idle_96T": 56, "occupancy_48T": "83%", "occupancy_96T": "42%"},
+      "verify_nt4": {"n_groups": 32, "n_splits_48T": 2, "tasks": 64, "note": "64 tasks over 48T -> 16 threads do 2 tasks: 1.33x imbalance (critical path = 2 tasks vs ideal 1.33)"},
+      "verify_nt8": {"n_groups": 64, "n_splits": 1, "note": "n_groups >= nth -> head-group only; 64/48 -> 2 vs 1.33 tasks imbalance"},
+      "verdict": "No 'half cores idle' at 48T: split-KV exists. The real limiter is max_sp capped by n_tot/128=5 because sparse FA only sees 640 rows; at 96T 58% idle, but absolute FA cost at decode is ~1 MiB/layer so impact is small (~tens of us/layer)."
+    },
+    "lightning_indexer": "row-partition over n_kv (dr=ceil(n_kv/nth)) -> full 48T/96T occupancy at d32k (683 rows/thread at 48T for 32768)",
+    "top_k_select": "multi-thread-per-row (tpr_avail = nth/nr) -> decode single row still parallel",
+    "get_rows_cast": "cast placed before reshape so ne01=k_sel*nt=512 rows -> parallel (Wave11)"
+  },
+  "memory_traffic_per_token_d32k_decode": {
+    "fa_kv_read": "38 sparse layers x 640 rows x 1 KiB (F16) = ~24 MiB (Q8_0 ~13 MiB); +512-row gather copy per owner-selection",
+    "indexer_k_read": "owners L2/8/14: 16384 x 128 x 2B = 4 MiB each; L20: 32768 rows = 8 MiB; L24-36: 16384 cand gathered+cast = 4 MiB each x4 -> ~36 MiB F16 (~19 MiB Q8_0)",
+    "total_attention_side": "~60 MiB/token F16 (~32 MiB Q8_0) vs multi-GB MoE weight stream -> attention+indexer < ~5% of d32k decode bytes; decode at d32k is NOT attention-bound on this graph",
+    "note": "no measured d32k decode TPS in repo for this commit; p6_d32k_nospec.log only reached prefill 26.6k"
+  },
+  "prefill_evidence": {
+    "source": "data/ds41-verify-20261204/p6_d32k_nospec.log prefill-budget iters, ubatch 2048",
+    "t_iter_ms_vs_kv_pos": {"4097": 28011.7, "8193": 37172.0, "12289": 44648.1, "16385": 51101.4, "20481": 59340.9, "24577": 64785.0, "26625": 69911.4},
+    "slope": "~1.86 s extra per 1k context per 2048-token ubatch -> ~70% of the 26.6k ubatch time (49.5 of 69.9 s; ~20.4 s intercept) is context-proportional",
+    "attribution": "dense non-gather FA over full n_comp plane: 64 heads x 2048 q x n_comp x 2048 FLOP/elem ~= 8.8 TFLOP/layer at n_comp=32k; matches observed growth order. Plus per-ubatch ggml_concat copy of the whole comp plane (32 MiB/layer F16 at ratio1) and n_comp x nt F16 mask build"
+  },
+  "top3_optimizations": [
+    {
+      "rank": 1,
+      "name": "Sparse-gather FA for prefill/large verify (remove nt<=32 cap)",
+      "where": "src/models/deepseek41.cpp:1221-1225 gather condition + mqa512 seg1 path",
+      "what": "For nt>32 sub-tile the ubatch into 32-token slices (or pass top_k ids via existing src[5] fa_sparse_topk index path) so FA reads only 128 window + 512 selected rows per query instead of concat(full n_comp)+mask. Per-query work 640 vs ~32.9k rows (~51x fewer FLOP); also eliminates per-layer full-plane concat and n_comp x nt mask.",
+      "expected": "d32k prefill: context-proportional term (~70% of ubatch at 26k) mostly removed -> ~2x prefill at d26-32k; also needed for any verify batch >32",
+      "risk": "gathered K per 32-token slice = 512x32x1KiB = 16 MiB (L2/L3-friendly); bit-exactness vs dense masked FA requires sorted ids (already done #35c)"
+    },
+    {
+      "rank": 2,
+      "name": "Block-skip in mqa512 FA via per-64-row mask summary for dense fallback",
+      "where": "ggml/src/ggml-cpu/ops.cpp ggml_cpu_try_flash_attn_ext_mqa512_f16 find_active_span (only trims lo/hi)",
+      "what": "Precompute a 64-row bitmap of all -inf blocks per (q-tile) once per owner selection and skip interior dead blocks (currently only leading/trailing spans are trimmed). Top-512 of 32k leaves >=98% of 64-row blocks dead for a single query; for 32-query tiles still ~60-80% dead.",
+      "expected": "cheap fallback win when gather path disabled (dump/mask capture, GPU-mixed, nt in 33..2048 before #1 lands)",
+      "risk": "low; mask-scan already vectorized via ggml_fa_mask_run_is_neginf"
+    },
+    {
+      "rank": 3,
+      "name": "Decode/verify FA split-count retune + fuse gather into FA",
+      "where": "ops.cpp:13486-13499 n_splits; deepseek41.cpp:1238-1258 get_rows+cast",
+      "what": "(a) allow kv_split granularity 64 rows (max_sp = n_tot/64 = 10) so decode uses 80 tasks -> 48T fully busy and 96T 83%; balance verify nt=4..8 to multiples of nth. (b) read selected comp rows by index inside seg1 (no get_rows+cast materialisation, saves 0.5-1 MiB write+read per owner-layer and 2 graph nodes x 8 owners).",
+      "expected": "small: removes ~17% FA idle at 48T (58% at 96T) and ~16 nodes/token of barrier+launch overhead; relevant mainly for MTP/spec verify where per-node overhead dominates",
+      "risk": "partials scratch grows 2x (n_groups*8*n_splits*514 floats = ~1.3 MiB at decode, fine)"
+    }
+  ],
+  "non_issues": [
+    "Head-parallel-only idle-core concern does not apply: mqa512 already balances (head_group, kv_split) at decode",
+    "Lightning indexer and top_k are row-parallel and VNNI-accelerated; d32k indexer bytes ~20-36 MiB/token"
+  ],
+  "open_measurements_needed": ["d32k decode TPS + per-op perf (FA vs LID vs MoE) on Nodes 2+3 at 48T", "prefill A/B of gather-for-nt>32 prototype"]
+}
