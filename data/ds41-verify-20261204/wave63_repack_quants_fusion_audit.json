@@ -1,0 +1,104 @@
+[
+  {
+    "id": "W63-01",
+    "file_line": "ggml/src/ggml-cpu/arch/x86/repack.cpp:665",
+    "root_cause": "Native Q4_0/IQ4_NL LUT GEMM computes anr=nr-nr%16; its ZMM loop therefore never executes for nr=4 or 8. The four-row tail at 1277 uses YMM. Add default-off GGML_CPU_W63_LUT_VERIFY_ZMM with 4x16/8x16 output tiles, sharing unpacked weights across activation rows. Keep 1..3-row dispatch and remainder handling explicit. Excludes MXFP4 already proposed in W47-4 and IQK tiles in W55.",
+    "models": [
+      "DS41F",
+      "Qwen3.8",
+      "Nemotron-Bolt"
+    ],
+    "est_gain": "Hypothesis: 1.15-1.5x affected native GEMM; 0-3% end-to-end if native Q4_0/IQ4_NL verify dispatch is material.",
+    "risk": "Medium: preserve per-output accumulation order and layout, packed four-row activation semantics, nc=8 tails, and avoid register spills. IQK interception can make benefit zero.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "requested_head": "cd343405f",
+    "status": "source-confirmed gap; unbenchmarked conditional candidate, not certified high ROI",
+    "novelty_scope": "Checked available /tmp/wave*_audit.json and git log 32a68f07a..HEAD; no complete OPT-1..293 registry was available. No claim of global novelty.",
+    "scope_notes": "No additional fusion ranked: prior audits already cover the inspected MLA/GDN/Mamba/Gemma chains; BF16 vec_dot already uses dpbf16. IQ4_XS_8_8 and Q8_0_8_8 names are not native x86 repack traits in this tree; do not infer missing kernels from those names."
+  },
+  {
+    "id": "W63-02",
+    "file_line": "ggml/src/ggml-cpu/arch/x86/repack.cpp:1450",
+    "root_cause": "Native repacked Q4_0 GEMV always calls the YMM LUT helper at 524, including AVX-512 builds. IQ4_NL has a separate ZMM GEMV and MXFP4 has OPT-189, but neither covers Q4_0. Add default-off GGML_CPU_W63_Q40_REPACK_GEMV_ZMM, reusing the established eight-column layout and ZMM unsigned-nibble VNNI with the exact signed-nibble correction. This is native repack, not OPT-104 ordinary vec_dot.",
+    "models": [
+      "DS41F",
+      "Qwen3.8",
+      "Nemotron-Bolt"
+    ],
+    "est_gain": "Hypothesis: 1.15-1.4x native Q4_0 GEMV; 0-2% end-to-end, route and bandwidth dependent.",
+    "risk": "Medium: negative-nibble mapping, activation -128, block scales and reduction order need exhaustive checks. Q4_0_4_8 is not the selected x86 AVX2 trait; do not optimize an unreachable trait.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "requested_head": "cd343405f",
+    "status": "source-confirmed gap; unbenchmarked conditional candidate, not certified high ROI",
+    "novelty_scope": "Checked available /tmp/wave*_audit.json and git log 32a68f07a..HEAD; no complete OPT-1..293 registry was available. No claim of global novelty.",
+    "scope_notes": "No additional fusion ranked: prior audits already cover the inspected MLA/GDN/Mamba/Gemma chains; BF16 vec_dot already uses dpbf16. IQ4_XS_8_8 and Q8_0_8_8 names are not native x86 repack traits in this tree; do not infer missing kernels from those names."
+  },
+  {
+    "id": "W63-03",
+    "file_line": "ggml/src/ggml-cpu/arch/x86/quants.c:1848",
+    "root_cause": "Q8_0 nrc==2 enters a separate YMM 2x2 dot kernel and returns before the existing nrc==1 ZMM VNNI path at 1920. Add default-off GGML_CPU_W63_Q80_NRC2_ZMM packing independent outputs into ZMM halves, retaining four separate output accumulations and the existing lane reduction. This is not a missing Q8_0 single-row ZMM claim or a packed Q8 activation quantizer proposal.",
+    "models": [
+      "DS41F",
+      "Qwen3.8",
+      "Nemotron-Bolt"
+    ],
+    "est_gain": "Hypothesis: 1.1-1.35x affected generic 2x2 dots; 0-1% end-to-end unless generic Q8_0 fallback dominates.",
+    "risk": "Medium: confirm nrc==2 call frequency; preserve bx/by/bs, FP16 scale multiplication and signed-code edge semantics. Existing IQK/native repack routes can bypass this entirely.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "requested_head": "cd343405f",
+    "status": "source-confirmed gap; unbenchmarked conditional candidate, not certified high ROI",
+    "novelty_scope": "Checked available /tmp/wave*_audit.json and git log 32a68f07a..HEAD; no complete OPT-1..293 registry was available. No claim of global novelty.",
+    "scope_notes": "No additional fusion ranked: prior audits already cover the inspected MLA/GDN/Mamba/Gemma chains; BF16 vec_dot already uses dpbf16. IQ4_XS_8_8 and Q8_0_8_8 names are not native x86 repack traits in this tree; do not infer missing kernels from those names."
+  },
+  {
+    "id": "W63-04",
+    "file_line": "ggml/src/ggml-cpu/arch/x86/quants.c:455",
+    "root_cause": "Native quantize_row_q8_1 still uses four eight-float loads, YMM reductions and pack/permutation stages without a ZMM branch. Add default-off GGML_CPU_W63_Q81_QUANT_ZMM using two 16-float vectors and direct narrowing. Preserve both FP16 d and FP16 s=d*sum(codes). OPT-45 IQK Q8_1_X4 is a different layout; OPT-253/254 packed Q8_0/Q8_K also do not implement this function.",
+    "models": [
+      "DS41F with Q4_1/Q5_1 tensors",
+      "Qwen3.8 with Q4_1/Q5_1 tensors",
+      "Nemotron-Bolt with Q4_1/Q5_1 tensors"
+    ],
+    "est_gain": "Hypothesis: 1.2-1.5x this quantizer; usually 0-0.5% end-to-end, possibly higher with repeated generic fallback quantization.",
+    "risk": "Low-medium: exact rounding, zero blocks, FP16 sum conversion and byte ordering must match. These legacy weight types are not established in the named flagship deployments.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "requested_head": "cd343405f",
+    "status": "source-confirmed gap; unbenchmarked conditional candidate, not certified high ROI",
+    "novelty_scope": "Checked available /tmp/wave*_audit.json and git log 32a68f07a..HEAD; no complete OPT-1..293 registry was available. No claim of global novelty.",
+    "scope_notes": "No additional fusion ranked: prior audits already cover the inspected MLA/GDN/Mamba/Gemma chains; BF16 vec_dot already uses dpbf16. IQ4_XS_8_8 and Q8_0_8_8 names are not native x86 repack traits in this tree; do not infer missing kernels from those names."
+  },
+  {
+    "id": "W63-05",
+    "file_line": "ggml/src/ggml-cpu/arch/x86/quants.c:2363",
+    "root_cause": "TQ1_0 dot has only AVX2 and generic paths. Its base-3 expansion performs repeated byte multiply emulation, saturated subtraction, nested averages and shifts before maddubs. Add default-off GGML_CPU_W63_TQ1_VBMI_VNNI; evaluate byte-table decode via bounded VBMI permutes and combine independent 32-value fragments into ZMM VNNI dots. Keep qh tail and bsums subtraction exact; derive tables from the existing decoder rather than assuming ordinary base-3 division.",
+    "models": [
+      "DS41F only if converted to TQ1_0",
+      "Qwen3.8 only if converted to TQ1_0",
+      "Nemotron-Bolt only if converted to TQ1_0"
+    ],
+    "est_gain": "Hypothesis: 1.3-2x TQ1 dot; no expected gain for the supplied deployments without TQ1_0 weights.",
+    "risk": "Medium-high: table selection overhead may erase benefit; test all byte codes and qh values, integer correction placement and original FP32 summation order. Conditional exploration, not demonstrated flagship high ROI.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "requested_head": "cd343405f",
+    "status": "source-confirmed gap; unbenchmarked conditional candidate, not certified high ROI",
+    "novelty_scope": "Checked available /tmp/wave*_audit.json and git log 32a68f07a..HEAD; no complete OPT-1..293 registry was available. No claim of global novelty.",
+    "scope_notes": "No additional fusion ranked: prior audits already cover the inspected MLA/GDN/Mamba/Gemma chains; BF16 vec_dot already uses dpbf16. IQ4_XS_8_8 and Q8_0_8_8 names are not native x86 repack traits in this tree; do not infer missing kernels from those names."
+  },
+  {
+    "id": "W63-06",
+    "file_line": "ggml/src/ggml-cpu/arch/x86/quants.c:2495",
+    "root_cause": "TQ2_0 dot has only AVX2 and generic paths. Each block runs two 32-byte unpack groups and eight YMM maddubs operations followed by 16-bit additions/madd. Add default-off GGML_CPU_W63_TQ2_VNNI: combine corresponding fragments in ZMM halves, use dpbusd, and subtract the exact activation-sum correction before scaling. Distinct from OPT-188 Q2_K, whose scale/min metadata and bit layout differ.",
+    "models": [
+      "DS41F only if converted to TQ2_0",
+      "Qwen3.8 only if converted to TQ2_0",
+      "Nemotron-Bolt only if converted to TQ2_0"
+    ],
+    "est_gain": "Hypothesis: 1.2-1.6x TQ2 dot; no expected gain for deployments without TQ2_0 weights.",
+    "risk": "Medium: correct 32-byte-plane ordering is essential; a contiguous 64-byte load alone does not give the right activation pairing. Preserve baseline reduction lanes and handle invalid code 3 consistently.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "requested_head": "cd343405f",
+    "status": "source-confirmed gap; unbenchmarked conditional candidate, not certified high ROI",
+    "novelty_scope": "Checked available /tmp/wave*_audit.json and git log 32a68f07a..HEAD; no complete OPT-1..293 registry was available. No claim of global novelty.",
+    "scope_notes": "No additional fusion ranked: prior audits already cover the inspected MLA/GDN/Mamba/Gemma chains; BF16 vec_dot already uses dpbf16. IQ4_XS_8_8 and Q8_0_8_8 names are not native x86 repack traits in this tree; do not infer missing kernels from those names."
+  }
+]
