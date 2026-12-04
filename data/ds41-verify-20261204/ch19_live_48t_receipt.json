@@ -1,0 +1,62 @@
+{
+  "handoff": "CH-19",
+  "model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "threads": 48,
+  "pinning": "numactl --physcpubind=48-95 --membind=2,3",
+  "commit": "2cf4169d92987b0f2982ed92a8ddc24629f1a63f",
+  "pairs": [
+    {
+      "pair": 1,
+      "pp512_off": 252.534602,
+      "tg128_off": 24.428646,
+      "pp512_on": 900.966627,
+      "tg128_on": 38.420557,
+      "pp512_pct": 256.769575,
+      "tg128_pct": 57.276654
+    },
+    {
+      "pair": 2,
+      "pp512_off": 1098.489979,
+      "tg128_off": 42.366604,
+      "pp512_on": 1012.986663,
+      "tg128_on": 32.291132,
+      "pp512_pct": -7.783714,
+      "tg128_pct": -23.781637
+    },
+    {
+      "pair": 3,
+      "pp512_off": 1102.304307,
+      "tg128_off": 42.544235,
+      "pp512_on": 1101.580437,
+      "tg128_on": 40.525193,
+      "pp512_pct": -0.065669,
+      "tg128_pct": -4.745748
+    },
+    {
+      "pair": 4,
+      "pp512_off": 1109.537812,
+      "tg128_off": 41.553876,
+      "pp512_on": 1099.801337,
+      "tg128_on": 40.274325,
+      "pp512_pct": -0.877525,
+      "tg128_pct": -3.079258
+    },
+    {
+      "pair": 5,
+      "pp512_off": 1113.959843,
+      "tg128_off": 40.787011,
+      "pp512_on": 1096.647018,
+      "tg128_on": 41.131184,
+      "pp512_pct": -1.55417,
+      "tg128_pct": 0.84383
+    }
+  ],
+  "pp512_off_median": 1102.304307,
+  "pp512_on_median": 1096.647018,
+  "pp512_delta_pct_median": -0.877525,
+  "tg128_off_median": 41.553876,
+  "tg128_on_median": 40.274325,
+  "tg128_delta_pct_median": -3.079258,
+  "verdict": "DECLINE_KEEP_DEFAULT_OFF",
+  "note": "Pair 1 off was cold page-cache; 5-pair median tg128 -3.08% (41.55 -> 40.27 t/s) and pp512 -0.88% (1102.30 -> 1096.65 t/s) vs champion default flat-slab."
+}
