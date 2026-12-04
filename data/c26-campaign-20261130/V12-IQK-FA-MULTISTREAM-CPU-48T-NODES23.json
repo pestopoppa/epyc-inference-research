@@ -1,0 +1,744 @@
+{
+  "benchmark": "V12-IQK-FA-MULTISTREAM-CPU-48T-NODES23",
+  "timestamp_utc": "2026-12-04T00:06:56Z",
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s2-postv11-cpu-20261203",
+  "base_git_head": "59049235757f7ab5468e26764284b3407856fb53",
+  "hardware": "EPYC 9655 Nodes 2+3 48T (taskset -c 48-95, numactl --cpunodebind=2,3 --interleave=2,3, HIP_VISIBLE_DEVICES=-1)",
+  "unit_tests": {
+    "test-iqk-fa-multistream": "288/288 PASS, 0 NaN/Inf, nk=16384 GQA 32:4 F16 8T unified 2.55->0.40 ms (6.4x), split 13.74->2.26 ms (6.1x)",
+    "test-c27r6-champion-defaults": "178/178 PASS",
+    "test-backend-ops -o FLASH_ATTN_EXT": "PASS",
+    "test-iqk-fa-worksize": "PASS"
+  },
+  "qwen3_vl_30b_q4km_d32k_48t": {
+    "model": "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+    "flags": "-t 48 -tb 48 --no-mmap -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots --cache-ram 0 -np 4 -c 140000 -b 2048 -ub 2048",
+    "cached_tokens_per_slot": 30968,
+    "n_predict": 48,
+    "split_kv": {
+      "np1": {
+        "ms0_sum_tps": 33.75,
+        "ms1_sum_tps": 34.02,
+        "ms0_ov_tps": 33.05,
+        "ms1_ov_tps": 33.31,
+        "speedup": 1.01
+      },
+      "np2": {
+        "ms0_sum_tps": 4.08,
+        "ms1_sum_tps": 38.68,
+        "ms0_ov_tps": 3.95,
+        "ms1_ov_tps": 38.21,
+        "ms1_per_slot": [
+          19.47,
+          19.21
+        ],
+        "speedup": 9.48
+      },
+      "np4": {
+        "ms0_sum_tps": 4.4,
+        "ms1_sum_tps": 45.27,
+        "ms0_ov_tps": 4.21,
+        "ms1_ov_tps": 43.46,
+        "ms1_per_slot": [
+          11.28,
+          11.28,
+          11.28,
+          11.43
+        ],
+        "speedup": 10.29
+      }
+    },
+    "unified_kv": {
+      "np1": {
+        "ms0_sum_tps": 22.47,
+        "ms1_sum_tps": 23.05,
+        "ms0_ov_tps": 22.01,
+        "ms1_ov_tps": 22.57,
+        "speedup": 1.03
+      },
+      "np2": {
+        "ms0_sum_tps": 2.68,
+        "ms1_sum_tps": 24.36,
+        "ms0_ov_tps": 2.6,
+        "ms1_ov_tps": 23.61,
+        "ms1_per_slot": [
+          12.18,
+          12.18
+        ],
+        "speedup": 9.09
+      },
+      "np4": {
+        "ms0_sum_tps": 7.71,
+        "ms1_sum_tps": 31.55,
+        "ms0_ov_tps": 7.48,
+        "ms1_ov_tps": 30.4,
+        "ms1_per_slot": [
+          7.89,
+          7.89,
+          7.89,
+          7.89
+        ],
+        "speedup": 4.09
+      }
+    },
+    "multi_instance_v11_reference_48t_d32k": {
+      "2x24T_numa_local_sum_tps": 31.0,
+      "4x12T_numa_local_sum_tps": 28.9
+    }
+  },
+  "qwen3_vl_30b_q4km_d4k_greedy_parity": {
+    "split_kv": {
+      "ms0": {
+        "np1": {
+          "np": 1,
+          "sum_predicted_tps": 67.61,
+          "overlap_sum_tps": 66.21,
+          "per_slot_tps": [
+            67.61
+          ],
+          "cache_n": [
+            3936
+          ],
+          "prompt_n": [
+            1
+          ],
+          "predicted_n": [
+            48
+          ],
+          "draft_n": [
+            0
+          ],
+          "draft_n_accepted": [
+            0
+          ],
+          "text_sha256": [
+            "75dfa8e9183cfb4e"
+          ],
+          "slots": [
+            {
+              "slot_id": 0,
+              "t_first": 359635.149840364,
+              "t_last": 359635.859733907,
+              "text": " - Distributed cache coherence ensures consistent data across multiple processors in a system, crucial for maintaining data integrity in parallel computing environments.  \n- NUMA (Non-Uniform Memory Access) locality optimizes memory access by prioritizing data from nearby memory channels",
+              "text_sha256": "75dfa8e9183cfb4e",
+              "cache_n": 3936,
+              "prompt_n": 1,
+              "predicted_n": 48,
+              "predicted_ms": 709.956,
+              "predicted_per_second": 67.60982370738469,
+              "draft_n": 0,
+              "draft_n_accepted": 0
+            }
+          ]
+        },
+        "np2": {
+          "np": 2,
+          "sum_predicted_tps": 28.17,
+          "overlap_sum_tps": 27.3,
+          "per_slot_tps": [
+            14.09,
+            14.09
+          ],
+          "cache_n": [
+            3936,
+            3936
+          ],
+          "prompt_n": [
+            1,
+            1
+          ],
+          "predicted_n": [
+            48,
+            48
+          ],
+          "draft_n": [
+            0,
+            0
+          ],
+          "draft_n_accepted": [
+            0,
+            0
+          ],
+          "text_sha256": [
+            "6aa8a77179131595",
+            "6aa8a77179131595"
+          ],
+          "slots": [
+            {
+              "slot_id": 0,
+              "t_first": 359635.939604182,
+              "t_last": 359639.346741292,
+              "text": " - Distributed cache coherence ensures consistent data across multiple processors in a system, crucial for maintaining data integrity in parallel computing environments.  \n- NUMA (Non-Uniform Memory Access) locality optimizes memory access by prioritizing data stored in local memory",
+              "text_sha256": "6aa8a77179131595",
+              "cache_n": 3936,
+              "prompt_n": 1,
+              "predicted_n": 48,
+              "predicted_ms": 3407.17,
+              "predicted_per_second": 14.087938083512125,
+              "draft_n": 0,
+              "draft_n_accepted": 0
+            },
+            {
+              "slot_id": 1,
+              "t_first": 359635.939637662,
+              "t_last": 359639.347164195,
+              "text": " - Distributed cache coherence ensures consistent data across multiple processors in a system, crucial for maintaining data integrity in parallel computing environments.  \n- NUMA (Non-Uniform Memory Access) locality optimizes memory access by prioritizing data stored in local memory",
+              "text_sha256": "6aa8a77179131595",
+              "cache_n": 3936,
+              "prompt_n": 1,
+              "predicted_n": 48,
+              "predicted_ms": 3407.464,
+              "predicted_per_second": 14.086722559651403,
+              "draft_n": 0,
+              "draft_n_accepted": 0
+            }
+          ]
+        }
+      },
+      "ms1": {
+        "np1": {
+          "np": 1,
+          "sum_predicted_tps": 62.55,
+          "overlap_sum_tps": 61.25,
+          "per_slot_tps": [
+            62.55
+          ],
+          "cache_n": [
+            3936
+          ],
+          "prompt_n": [
+            1
+          ],
+          "predicted_n": [
+            48
+          ],
+          "draft_n": [
+            0
+          ],
+          "draft_n_accepted": [
+            0
+          ],
+          "text_sha256": [
+            "75dfa8e9183cfb4e"
+          ],
+          "slots": [
+            {
+              "slot_id": 0,
+              "t_first": 359651.270141256,
+              "t_last": 359652.037506343,
+              "text": " - Distributed cache coherence ensures consistent data across multiple processors in a system, crucial for maintaining data integrity in parallel computing environments.  \n- NUMA (Non-Uniform Memory Access) locality optimizes memory access by prioritizing data from nearby memory channels",
+              "text_sha256": "75dfa8e9183cfb4e",
+              "cache_n": 3936,
+              "prompt_n": 1,
+              "predicted_n": 48,
+              "predicted_ms": 767.411,
+              "predicted_per_second": 62.54796973199498,
+              "draft_n": 0,
+              "draft_n_accepted": 0
+            }
+          ]
+        },
+        "np2": {
+          "np": 2,
+          "sum_predicted_tps": 109.12,
+          "overlap_sum_tps": 105.73,
+          "per_slot_tps": [
+            54.57,
+            54.55
+          ],
+          "cache_n": [
+            3936,
+            3936
+          ],
+          "prompt_n": [
+            1,
+            1
+          ],
+          "predicted_n": [
+            48,
+            48
+          ],
+          "draft_n": [
+            0,
+            0
+          ],
+          "draft_n_accepted": [
+            0,
+            0
+          ],
+          "text_sha256": [
+            "6aa8a77179131595",
+            "6aa8a77179131595"
+          ],
+          "slots": [
+            {
+              "slot_id": 0,
+              "t_first": 359652.064855886,
+              "t_last": 359652.944447908,
+              "text": " - Distributed cache coherence ensures consistent data across multiple processors in a system, crucial for maintaining data integrity in parallel computing environments.  \n- NUMA (Non-Uniform Memory Access) locality optimizes memory access by prioritizing data stored in local memory",
+              "text_sha256": "6aa8a77179131595",
+              "cache_n": 3936,
+              "prompt_n": 1,
+              "predicted_n": 48,
+              "predicted_ms": 879.612,
+              "predicted_per_second": 54.56951474059018,
+              "draft_n": 0,
+              "draft_n_accepted": 0
+            },
+            {
+              "slot_id": 1,
+              "t_first": 359652.064887806,
+              "t_last": 359652.944826091,
+              "text": " - Distributed cache coherence ensures consistent data across multiple processors in a system, crucial for maintaining data integrity in parallel computing environments.  \n- NUMA (Non-Uniform Memory Access) locality optimizes memory access by prioritizing data stored in local memory",
+              "text_sha256": "6aa8a77179131595",
+              "cache_n": 3936,
+              "prompt_n": 1,
+              "predicted_n": 48,
+              "predicted_ms": 879.896,
+              "predicted_per_second": 54.551901588369546,
+              "draft_n": 0,
+              "draft_n_accepted": 0
+            }
+          ]
+        }
+      }
+    },
+    "unified_kv": {
+      "ms0": {
+        "np1": {
+          "np": 1,
+          "sum_predicted_tps": 63.13,
+          "overlap_sum_tps": 61.82,
+          "per_slot_tps": [
+            63.13
+          ],
+          "cache_n": [
+            3936
+          ],
+          "prompt_n": [
+            1
+          ],
+          "predicted_n": [
+            48
+          ],
+          "draft_n": [
+            0
+          ],
+          "draft_n_accepted": [
+            0
+          ],
+          "text_sha256": [
+            "6ba204d8c8edb5bc"
+          ],
+          "slots": [
+            {
+              "slot_id": 0,
+              "t_first": 359666.107401666,
+              "t_last": 359666.867661797,
+              "text": " - Distributed cache coherence ensures consistent data across multiple processors in a system, crucial for maintaining data integrity in parallel computing environments.  \n- NUMA (Non-Uniform Memory Access) locality optimizes memory access by prioritizing data retrieval from local memory",
+              "text_sha256": "6ba204d8c8edb5bc",
+              "cache_n": 3936,
+              "prompt_n": 1,
+              "predicted_n": 48,
+              "predicted_ms": 760.318,
+              "predicted_per_second": 63.13147919686236,
+              "draft_n": 0,
+              "draft_n_accepted": 0
+            }
+          ]
+        },
+        "np2": {
+          "np": 2,
+          "sum_predicted_tps": 33.79,
+          "overlap_sum_tps": 32.74,
+          "per_slot_tps": [
+            16.9,
+            16.9
+          ],
+          "cache_n": [
+            3936,
+            3936
+          ],
+          "prompt_n": [
+            1,
+            1
+          ],
+          "predicted_n": [
+            48,
+            48
+          ],
+          "draft_n": [
+            0,
+            0
+          ],
+          "draft_n_accepted": [
+            0,
+            0
+          ],
+          "text_sha256": [
+            "6aa8a77179131595",
+            "6aa8a77179131595"
+          ],
+          "slots": [
+            {
+              "slot_id": 0,
+              "t_first": 359666.925612102,
+              "t_last": 359669.766121859,
+              "text": " - Distributed cache coherence ensures consistent data across multiple processors in a system, crucial for maintaining data integrity in parallel computing environments.  \n- NUMA (Non-Uniform Memory Access) locality optimizes memory access by prioritizing data stored in local memory",
+              "text_sha256": "6aa8a77179131595",
+              "cache_n": 3936,
+              "prompt_n": 1,
+              "predicted_n": 48,
+              "predicted_ms": 2840.516,
+              "predicted_per_second": 16.89833818925857,
+              "draft_n": 0,
+              "draft_n_accepted": 0
+            },
+            {
+              "slot_id": 1,
+              "t_first": 359666.925651712,
+              "t_last": 359669.766494442,
+              "text": " - Distributed cache coherence ensures consistent data across multiple processors in a system, crucial for maintaining data integrity in parallel computing environments.  \n- NUMA (Non-Uniform Memory Access) locality optimizes memory access by prioritizing data stored in local memory",
+              "text_sha256": "6aa8a77179131595",
+              "cache_n": 3936,
+              "prompt_n": 1,
+              "predicted_n": 48,
+              "predicted_ms": 2840.822,
+              "predicted_per_second": 16.896517979655183,
+              "draft_n": 0,
+              "draft_n_accepted": 0
+            }
+          ]
+        }
+      },
+      "ms1": {
+        "np1": {
+          "np": 1,
+          "sum_predicted_tps": 63.8,
+          "overlap_sum_tps": 62.48,
+          "per_slot_tps": [
+            63.8
+          ],
+          "cache_n": [
+            3936
+          ],
+          "prompt_n": [
+            1
+          ],
+          "predicted_n": [
+            48
+          ],
+          "draft_n": [
+            0
+          ],
+          "draft_n_accepted": [
+            0
+          ],
+          "text_sha256": [
+            "6ba204d8c8edb5bc"
+          ],
+          "slots": [
+            {
+              "slot_id": 0,
+              "t_first": 359682.788175041,
+              "t_last": 359683.540429341,
+              "text": " - Distributed cache coherence ensures consistent data across multiple processors in a system, crucial for maintaining data integrity in parallel computing environments.  \n- NUMA (Non-Uniform Memory Access) locality optimizes memory access by prioritizing data retrieval from local memory",
+              "text_sha256": "6ba204d8c8edb5bc",
+              "cache_n": 3936,
+              "prompt_n": 1,
+              "predicted_n": 48,
+              "predicted_ms": 752.3,
+              "predicted_per_second": 63.804333377641896,
+              "draft_n": 0,
+              "draft_n_accepted": 0
+            }
+          ]
+        },
+        "np2": {
+          "np": 2,
+          "sum_predicted_tps": 105.89,
+          "overlap_sum_tps": 102.61,
+          "per_slot_tps": [
+            52.95,
+            52.94
+          ],
+          "cache_n": [
+            3936,
+            3936
+          ],
+          "prompt_n": [
+            1,
+            1
+          ],
+          "predicted_n": [
+            48,
+            48
+          ],
+          "draft_n": [
+            0,
+            0
+          ],
+          "draft_n_accepted": [
+            0,
+            0
+          ],
+          "text_sha256": [
+            "6ba204d8c8edb5bc",
+            "6aa8a77179131595"
+          ],
+          "slots": [
+            {
+              "slot_id": 0,
+              "t_first": 359683.640295998,
+              "t_last": 359684.546698083,
+              "text": " - Distributed cache coherence ensures consistent data across multiple processors in a system, crucial for maintaining data integrity in parallel computing environments.  \n- NUMA (Non-Uniform Memory Access) locality optimizes memory access by prioritizing data retrieval from local memory",
+              "text_sha256": "6ba204d8c8edb5bc",
+              "cache_n": 3936,
+              "prompt_n": 1,
+              "predicted_n": 48,
+              "predicted_ms": 906.456,
+              "predicted_per_second": 52.95348036749715,
+              "draft_n": 0,
+              "draft_n_accepted": 0
+            },
+            {
+              "slot_id": 1,
+              "t_first": 359683.640335988,
+              "t_last": 359684.547111907,
+              "text": " - Distributed cache coherence ensures consistent data across multiple processors in a system, crucial for maintaining data integrity in parallel computing environments.  \n- NUMA (Non-Uniform Memory Access) locality optimizes memory access by prioritizing data stored in local memory",
+              "text_sha256": "6aa8a77179131595",
+              "cache_n": 3936,
+              "prompt_n": 1,
+              "predicted_n": 48,
+              "predicted_ms": 906.731,
+              "predicted_per_second": 52.93742024922497,
+              "draft_n": 0,
+              "draft_n_accepted": 0
+            }
+          ]
+        }
+      }
+    }
+  },
+  "qwen36_35b_mtp_q8_d32k_48t": {
+    "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+    "flags": "-t 48 -tb 48 --no-mmap -fa on -ctk q8_0 -ctv q8_0 --kv-unified --spec-type draft-mtp --spec-draft-n-max 4 --spec-draft-n-min 1 --no-cache-idle-slots --cache-ram 0 -np 2 -c 70000 -b 2048 -ub 2048",
+    "unified_kv": {
+      "ms0": {
+        "np1": {
+          "np": 1,
+          "sum_predicted_tps": 39.26,
+          "overlap_sum_tps": 38.65,
+          "per_slot_tps": [
+            39.26
+          ],
+          "cache_n": [
+            30966
+          ],
+          "prompt_n": [
+            4
+          ],
+          "predicted_n": [
+            64
+          ],
+          "draft_n": [
+            68
+          ],
+          "draft_n_accepted": [
+            46
+          ],
+          "text_sha256": [
+            "fd1f1bceb7e801a6"
+          ],
+          "slots": [
+            {
+              "slot_id": 0,
+              "t_first": 359780.712972779,
+              "t_last": 359782.343083734,
+              "text": "\n\n<think>\n\n</think>\n\n*   **Distributed Cache Coherence**: The system manages data consistency across multiple processing units in a distributed architecture.\n*   **NUMA Locality on Zen 5**: It optimizes memory access patterns by leveraging Non-Uniform Memory Access characteristics specific to AMD's Zen 5 memory channels",
+              "text_sha256": "fd1f1bceb7e801a6",
+              "cache_n": 30966,
+              "prompt_n": 4,
+              "predicted_n": 64,
+              "predicted_ms": 1630.089,
+              "predicted_per_second": 39.26165994617472,
+              "draft_n": 68,
+              "draft_n_accepted": 46
+            }
+          ]
+        },
+        "np2": {
+          "np": 2,
+          "sum_predicted_tps": 51.44,
+          "overlap_sum_tps": 49.42,
+          "per_slot_tps": [
+            27.99,
+            23.45
+          ],
+          "cache_n": [
+            30966,
+            30966
+          ],
+          "prompt_n": [
+            4,
+            4
+          ],
+          "predicted_n": [
+            64,
+            64
+          ],
+          "draft_n": [
+            69,
+            88
+          ],
+          "draft_n_accepted": [
+            45,
+            40
+          ],
+          "text_sha256": [
+            "89d2236e4e55f8f7",
+            "888b129735c068d1"
+          ],
+          "slots": [
+            {
+              "slot_id": 0,
+              "t_first": 359782.702034179,
+              "t_last": 359784.988599152,
+              "text": "\n\n<think>\n\n</think>\n\n*   **Distributed Cache Coherence**: The system manages data consistency across multiple processing units in a distributed architecture.\n*   **NUMA Locality on Zen 5**: It optimizes memory access patterns by leveraging Non-Uniform Memory Access (NUMA) locality across Zen 5 memory",
+              "text_sha256": "89d2236e4e55f8f7",
+              "cache_n": 30966,
+              "prompt_n": 4,
+              "predicted_n": 64,
+              "predicted_ms": 2286.55,
+              "predicted_per_second": 27.98976624171787,
+              "draft_n": 69,
+              "draft_n_accepted": 45
+            },
+            {
+              "slot_id": 1,
+              "t_first": 359782.70207847,
+              "t_last": 359785.431040139,
+              "text": "\n\n<think>\n\n</think>\n\n*   **Distributed Cache Coherence**: The log documents the management and synchronization of data consistency across distributed memory systems.\n*   **NUMA Locality on Zen 5**: It addresses the optimization of memory access patterns and locality within Non-Uniform Memory Architecture (NUMA) systems utilizing",
+              "text_sha256": "888b129735c068d1",
+              "cache_n": 30966,
+              "prompt_n": 4,
+              "predicted_n": 64,
+              "predicted_ms": 2728.89,
+              "predicted_per_second": 23.452759180472647,
+              "draft_n": 88,
+              "draft_n_accepted": 40
+            }
+          ]
+        }
+      },
+      "ms1": {
+        "np1": {
+          "np": 1,
+          "sum_predicted_tps": 53.73,
+          "overlap_sum_tps": 52.89,
+          "per_slot_tps": [
+            53.73
+          ],
+          "cache_n": [
+            30966
+          ],
+          "prompt_n": [
+            4
+          ],
+          "predicted_n": [
+            64
+          ],
+          "draft_n": [
+            64
+          ],
+          "draft_n_accepted": [
+            46
+          ],
+          "text_sha256": [
+            "f904cafd7304dbe6"
+          ],
+          "slots": [
+            {
+              "slot_id": 0,
+              "t_first": 359882.690781763,
+              "t_last": 359883.881844326,
+              "text": "\n\n<think>\n\n</think>\n\n*   **Distributed Cache Coherence**: The system manages data consistency across multiple processing units in a distributed architecture.\n*   **NUMA Locality on Zen 5**: It optimizes memory access patterns by leveraging Non-Uniform Memory Access characteristics specific to AMD Zen 5 memory channels.",
+              "text_sha256": "f904cafd7304dbe6",
+              "cache_n": 30966,
+              "prompt_n": 4,
+              "predicted_n": 64,
+              "predicted_ms": 1191.098,
+              "predicted_per_second": 53.731934735848775,
+              "draft_n": 64,
+              "draft_n_accepted": 46
+            }
+          ]
+        },
+        "np2": {
+          "np": 2,
+          "sum_predicted_tps": 63.41,
+          "overlap_sum_tps": 59.94,
+          "per_slot_tps": [
+            28.53,
+            34.88
+          ],
+          "cache_n": [
+            30966,
+            30966
+          ],
+          "prompt_n": [
+            4,
+            4
+          ],
+          "predicted_n": [
+            64,
+            64
+          ],
+          "draft_n": [
+            94,
+            72
+          ],
+          "draft_n_accepted": [
+            38,
+            44
+          ],
+          "text_sha256": [
+            "2cdd1a704000076c",
+            "88f92b971e120c64"
+          ],
+          "slots": [
+            {
+              "slot_id": 0,
+              "t_first": 359884.114205012,
+              "t_last": 359886.357068354,
+              "text": "\n\n<think>\n\n</think>\n\n*   **Distributed Cache Coherence**: The system manages data consistency across multiple processing units to ensure accurate state synchronization in a distributed environment.\n*   **NUMA Locality on Zen 5**: Optimization strategies are applied to leverage Non-Uniform Memory Access characteristics, specifically aligning data access",
+              "text_sha256": "2cdd1a704000076c",
+              "cache_n": 30966,
+              "prompt_n": 4,
+              "predicted_n": 64,
+              "predicted_ms": 2242.922,
+              "predicted_per_second": 28.534206717843954,
+              "draft_n": 94,
+              "draft_n_accepted": 38
+            },
+            {
+              "slot_id": 1,
+              "t_first": 359884.114254382,
+              "t_last": 359885.949304487,
+              "text": "\n\n<think>\n\n</think>\n\n*   **Distributed Cache Coherence**: The log highlights the management of data consistency across multiple processing units in a distributed system.\n*   **NUMA Locality on Zen 5**: It emphasizes optimizing memory access patterns by leveraging Non-Uniform Memory Access (NUMA) locality across the",
+              "text_sha256": "88f92b971e120c64",
+              "cache_n": 30966,
+              "prompt_n": 4,
+              "predicted_n": 64,
+              "predicted_ms": 1834.914,
+              "predicted_per_second": 34.87901885319966,
+              "draft_n": 72,
+              "draft_n_accepted": 44
+            }
+          ]
+        }
+      }
+    }
+  },
+  "llama_cpp_commit": "e299f22cbf60c4887d97f5d324165dd589eb354c"
+}
