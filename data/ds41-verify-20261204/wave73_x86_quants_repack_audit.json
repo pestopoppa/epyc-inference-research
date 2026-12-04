@@ -1,0 +1,405 @@
+{
+  "audit": "Wave 73 Fresh Sol read-only x86 quants/repack audit",
+  "generated_utc": "2026-12-04T08:05:31.153074+00:00",
+  "requested_revision": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+  "checkout_revision": "99b5b9b822e846fb926c8737ac0bfa46965e826b",
+  "line_reference_revision": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+  "candidates": [
+    {
+      "id": "W73-01",
+      "title": "Bound native Q4_K/Q2_K GEMM register tiles to remove stack traffic",
+      "file_line": "ggml/src/ggml-cpu/arch/x86/repack.cpp:2768",
+      "related_locations": [
+        "ggml/src/ggml-cpu/arch/x86/repack.cpp:2774",
+        "ggml/src/ggml-cpu/arch/x86/repack.cpp:4266",
+        "ggml/src/ggml-cpu/arch/x86/repack.cpp:4271"
+      ],
+      "root_cause": "The main 16-activation-row x 16-output-column ZMM tiles retain acc_rows[16] and acc_min_rows[16], consuming all 32 vector registers before weights, scales and temporary dots. Compiling the requested revision confirms extensive vector stack accesses, rather than merely inferring spills from source arrays.",
+      "models": [
+        "Qwen/Llama/Gemma GGUFs with Q4_K tensors actually reaching native CPU repack",
+        "Q2_K models actually reaching the native Q2_K 8x8 trait; no benefit on intercepted IQK routes"
+      ],
+      "proposed_env_gate": "GGML_CPU_W73_K_REPACK_SMALL_TILE=1 (proposed; default off)",
+      "proposal": "Try 8x16 and 4x16 ZMM tiles with separate dot/min accumulators, retaining the existing packed activation layout. Keep each output lane's K/subblock FMA order and final subtraction unchanged. Select by nr/nc and retain eight-column tails. Include Q2_K in this same experiment because it has the same accumulator-lifetime problem; do not count it as a second finding.",
+      "est_gain": {
+        "kernel_speedup_hypothesis": "1.15-1.6x Q4_K; 1.2-1.8x Q2_K on compute-bound native prefill",
+        "end_to_end": "Unestablished; zero if these routes are unused or memory bandwidth dominates. Amdahl scaling required.",
+        "measured": false
+      },
+      "risk": "Medium: smaller tiles reread weights and metadata more often. Preserve existing maddubs/add_epi16 behavior and per-output FMA order; do not silently change overflow semantics. Stack-access counts include initialization and tail paths and are not dynamic spill counts.",
+      "evidence": {
+        "requested_revision_compile": "PASS, unmodified source from git show compiled to /tmp/wave73_baseline_repack.o using existing -O3 -march=native build flags",
+        "q4k_static_vector_stack_access_instructions": 970,
+        "q2k_static_vector_stack_access_instructions": 2529,
+        "q4k_disassembled_instruction_lines": 3586,
+        "q2k_disassembled_instruction_lines": 5925
+      },
+      "novelty": "No matching mechanism found in the prior audits or available OPT records. OPT-253 packs activations; OPT-294/295 optimize Q4_0/IQ4_NL LUT tiles/GEMV; OPT-299 optimizes Q8_0 2x2 dots. W72-03 adds scattered MMID multirow K GEMV; this changes existing contiguous native GEMM register tiling.",
+      "required_validation": [
+        "Compare assembly stack traffic and cycles for nr=4,8,16,32,64,512; nc multiples of 8 including 8-column tails.",
+        "Bitwise compare outputs against the original native kernels; benchmark 48T through actual native dispatch with gates held fixed."
+      ],
+      "roi_status": "Highest-priority source/assembly-backed candidate; performance not demonstrated"
+    },
+    {
+      "id": "W73-02",
+      "title": "One-pass signed first-maximum selection in native Q8_K quantization",
+      "file_line": "ggml/src/ggml-cpu/arch/x86/quants.c:619",
+      "related_locations": [
+        "ggml/src/ggml-cpu/arch/x86/quants.c:634"
+      ],
+      "root_cause": "The already-ZMM quantizer first scans 256 values for absolute maximum, then rereads vectors until the first matching signed value is found. OPT-254 changes bsums after quantization and leaves this sign-recovery scan intact.",
+      "models": [
+        "Any K/IQ weight model using CPU quantize_row_q8_K for activations",
+        "No gain in calls routed to separate IQK quantizers or packed four-row quantizers"
+      ],
+      "proposed_env_gate": "GGML_CPU_W73_Q8K_SIGNED_ARGMAX=1 (proposed; default off)",
+      "proposal": "Track absolute maximum plus original index per SIMD lane with strict-greater updates in the first scan. Reduce to the minimum original index among lanes attaining the global maximum, then load that signed element. Retain the existing quantization and bsum code. Start with finite inputs and preserve the original zero-block/non-finite behavior through fallback. Benchmark index tracking against the short second scan before retaining it.",
+      "est_gain": {
+        "kernel_speedup_hypothesis": "1.0-1.15x; regression is possible because lane index tracking adds instructions",
+        "end_to_end": "Unestablished and likely small; shared activation quantization must be a measured bottleneck.",
+        "measured": false
+      },
+      "risk": "Medium: opposite-sign equal-magnitude ties must select the first source element. NaNs, signed zero, infinity, and all-zero blocks require original semantics. Added compare/mask/index work may cost more than saved L1 reads.",
+      "evidence": {
+        "algorithm_model": "5004 finite/tie/zero cases passed scalar-first-maximum versus lane/index tracking",
+        "not_validated": "No SIMD implementation, output-byte comparison or performance test"
+      },
+      "novelty": "Specific signed-maximum scan elimination was not found in prior audits. Distinct from OPT-45 width conversion, OPT-254 bsum packing, W57 packed matrix quantization and W67 store ownership.",
+      "required_validation": [
+        "Compare every quantized byte, d and initialized bsums for ties, zero blocks, extremes and all supported rounding modes.",
+        "Benchmark K=256..16384 at 1T and in the real 48T quantization phase."
+      ],
+      "roi_status": "Potential low-cost experiment; high ROI not established"
+    },
+    {
+      "id": "W73-03",
+      "title": "Vector six-bit metadata decode for native Q4_K/Q5_K repack kernels",
+      "file_line": "ggml/src/ggml-cpu/arch/x86/repack.cpp:2899",
+      "related_locations": [
+        "ggml/src/ggml-cpu/arch/x86/repack.cpp:1577",
+        "ggml/src/ggml-cpu/arch/x86/repack.cpp:7139"
+      ],
+      "root_cause": "Q4_K native kernels reconstruct 12-byte packed scale/min records with scalar memcpy/uint32 shifts and then rebuild SIMD vectors. The Q5_K OPT-187 helper repeats an eight-record scalar expansion into utmp[32] before SIMD consumption. These are metadata paths inside already-existing dot kernels, not missing dot ISA support.",
+      "models": [
+        "Models with native-repacked Q4_K tensors",
+        "Models with Q5_K tensors routed through the existing OPT-187 selection gate"
+      ],
+      "proposed_env_gate": "GGML_CPU_W73_K_SCALE_DECODE_VBMI=1 (proposed; default off)",
+      "proposal": "Decode the 96 metadata bytes for eight records using bounded loads and VBMI byte permutations plus mask/shift operations; produce the existing scale/min ordering directly in vectors. For Q4_K GEMM combine the records from the two output panels. Keep weight layout and every dot/FMA unchanged. Check compiler assembly first and benchmark independently of W73-01; use masked loads rather than reading 16 bytes from a final 12-byte record.",
+      "est_gain": {
+        "kernel_speedup_hypothesis": "1.03-1.15x if scalar metadata assembly materially contributes",
+        "end_to_end": "Unestablished; may be zero under weight bandwidth limits or different dispatch.",
+        "measured": false
+      },
+      "risk": "Medium: physical record order differs from logical subblock order; permutations and the two high scale bits must be exact. Additional live vectors can worsen W73-01 pressure. Compiler may already optimize parts of the scalar expansion.",
+      "evidence": {
+        "metadata_bitfield_model": "131072 two-byte scale/min field combinations passed formula equivalence",
+        "scope": "Bitfield invariants only; no SIMD permutation implementation or kernel timing"
+      },
+      "novelty": "No matching metadata-only VBMI proposal found in prior audits/available OPT records. Not W47 Q4_K generic dot widening (which already had a weak prior result), nor OPT-187's original Q5_K/Q6_K dot implementation.",
+      "required_validation": [
+        "Exhaustively validate scale/min decoding and lane mapping for every record position; test guard-page metadata tails.",
+        "Compare old/new kernel assembly and timing with W73-01 off and on; preserve FP results bitwise."
+      ],
+      "roi_status": "Concrete metadata experiment; high ROI not established"
+    },
+    {
+      "id": "W73-04",
+      "title": "Batch independent affine K-quant fitting groups in SIMD lanes",
+      "file_line": "ggml/src/ggml-quants.c:1463",
+      "related_locations": [
+        "ggml/src/ggml-quants.c:1555",
+        "ggml/src/ggml-quants.c:2134",
+        "ggml/src/ggml-quants.c:2551"
+      ],
+      "root_cause": "Q2_K/Q4_K/Q5_K reference writers invoke scalar make_qkx2_quants for every independent 16/32-value subgroup. Each helper repeatedly accumulates weighted fit/error statistics and accepts improved scale/min estimates. Existing reference-writer SIMD gates cover legacy Q4_x/Q5_x/MXFP4, not these K-quant fitters.",
+      "models": [
+        "Any architecture performing runtime F32-to-Q2_K/Q4_K/Q5_K CPY or SET_ROWS",
+        "Offline quantization users of these reference writers; ordinary inference from prequantized weights does not exercise the writer merely because weights are K-quants"
+      ],
+      "proposed_env_gate": "GGML_CPU_W73_K_AFFINE_FIT_ZMM=1 (proposed; default off)",
+      "proposal": "Use one independent subgroup per SIMD lane, with transposed source/weight scratch. Process element indices in the original order, maintaining sum_w/sum_x and trial accumulators independently per lane. Preserve the adaptive per-group min update and strict cur_error < best_error at every trial; trials themselves cannot be batched independently because accepted min changes later trials. Use 16 Q2 groups or two blocks of eight Q4/Q5 groups and a bounded tail fallback. Keep final requantization/packing unchanged initially.",
+      "est_gain": {
+        "kernel_speedup_hypothesis": "2-5x fitter component, potentially 1.5-3x full reference writer if fitting dominates",
+        "end_to_end": "Zero on ordinary prequantized-weight inference without a live F32-to-K-quant writer. No standard CLI K-quant KV-cache route established.",
+        "measured": false
+      },
+      "risk": "High: changed reduction order or FMA contraction can change winning fits and output bytes. Keep each lane's scalar operation order, nearest_int behavior and branch predicates; gate non-finite fallback. Transpose cost and small calls can erase benefit.",
+      "evidence": {
+        "runtime_hook": "ggml/src/ggml-cpu/quants.c:71/83/91 forward these CPU writers to the reference functions; CPU type traits expose them",
+        "cache_scope": "common/arg.cpp:306 CLI cache types exclude K-quants"
+      },
+      "novelty": "No prior audit/available OPT match for make_qkx2_quants group-parallel fitting. W69-05/OPT-313 concern IQ4 codebook search/NVFP4, while OPT-141/143 concern other legacy reference writers.",
+      "required_validation": [
+        "Bytewise writer comparison on zeros, constants, tiny scales, ties and random/adversarial inputs at one/two/many blocks.",
+        "Use test-quantize-perf --op quantize_row_q_reference --type q2_K/q4_K/q5_K and prove runtime caller frequency before inference prioritization."
+      ],
+      "roi_status": "Large component opportunity, but conditional/cold for standard inference; not certified high ROI"
+    },
+    {
+      "id": "W73-05",
+      "title": "Vectorize independent Q6_K scale trials while replaying the winner decisions",
+      "file_line": "ggml/src/ggml-quants.c:1337",
+      "related_locations": [
+        "ggml/src/ggml-quants.c:1292",
+        "ggml/src/ggml-quants.c:2799"
+      ],
+      "root_cause": "Q6_K_ref calls make_qx_quants(16,32,...,rmse_type=1,NULL) sixteen times per superblock. The helper evaluates eighteen nonzero scale perturbations with a scalar 16-value weighted dot/square reduction per trial. Each trial's candidate scale is based on the fixed signed maximum; trial statistics are independent even though best is updated sequentially.",
+      "models": [
+        "Models/workflows invoking runtime F32-to-Q6_K CPY/SET_ROWS",
+        "Offline Q6_K reference quantization; not ordinary Q6_K weight dequantization or matmul"
+      ],
+      "proposed_env_gate": "GGML_CPU_W73_Q6K_TRIALS_ZMM=1 (proposed; default off)",
+      "proposal": "Specialize the exact n=16, nmax=32, rmse_type=1, qw=NULL call: put independent trial scales in SIMD lanes, broadcast source elements in ascending order, and retain scalar multiplication/addition ordering within each lane. Compute two batches for eighteen trials. Replay the original strict winner test in original is order with the same scale/best arithmetic, then reconstruct final L for the final winner. Leave signed-max selection, final FP16 scale rounding, requantization and packing unchanged.",
+      "est_gain": {
+        "kernel_speedup_hypothesis": "2-5x trial-search component; 1.5-3x Q6_K reference writer if this dominates",
+        "end_to_end": "Zero without a demonstrated live Q6_K writer; no ordinary CLI Q6_K cache configuration.",
+        "measured": false
+      },
+      "risk": "Medium-high: do not parallel-reduce the 16 inputs or change expression association/FMA. Candidate winner comparisons use sequentially rounded best and must be replayed, not replaced by a mathematical argmax. Preserve zero/near-zero and extreme-value fallback.",
+      "evidence": {
+        "source_call": "quantize_row_q6_K_ref uses the exact specialization above; helper trial loop is is=-9..9 excluding 0",
+        "validation_limit": "No optimized writer was implemented or benchmarked"
+      },
+      "novelty": "Not W73-04: symmetric fixed-maximum scale-trial search, independent trials, no adaptive affine min. No matching prior audit or available OPT definition found.",
+      "required_validation": [
+        "Bytewise compare every block with original Q6_K_ref and direct helper behavior for each winning-trial position.",
+        "Measure test-quantize-perf reference and CPU writer paths separately; require demonstrated runtime frequency for a high inference ROI claim."
+      ],
+      "roi_status": "Conditional quantization throughput opportunity; high inference ROI not established"
+    },
+    {
+      "id": "W73-06",
+      "title": "Vectorize Q3_K coordinate descent across independent subgroups",
+      "file_line": "ggml/src/ggml-quants.c:1384",
+      "related_locations": [
+        "ggml/src/ggml-quants.c:1361",
+        "ggml/src/ggml-quants.c:1912"
+      ],
+      "root_cause": "Q3_K_ref fits sixteen independent groups with scalar make_q3_quants. Its five-pass coordinate refinement updates sumlx/suml2 immediately after each accepted coordinate, making naive vectorization across coordinates incorrect; the independent subgroup dimension remains available for SIMD.",
+      "models": [
+        "Runtime F32-to-Q3_K CPY/SET_ROWS workflows",
+        "Offline Q3_K reference quantization; prequantized Q3_K weights alone do not reach this writer"
+      ],
+      "proposed_env_gate": "GGML_CPU_W73_Q3K_GROUP_DESCENT_ZMM=1 (proposed; default off)",
+      "proposal": "Transpose the sixteen 16-value groups so a ZMM lane holds one group. Run coordinate i and pass itry in original order, retaining per-lane sumlx/suml2, L and n_changed. Use masked divisions and updates for slx/sl2 tests and freeze a lane when its group reaches the original early exit. Preserve signed first-maximum selection, scale packing and final requantization. No simultaneous Jacobi-style coordinate updates.",
+      "est_gain": {
+        "kernel_speedup_hypothesis": "2-4x fitting component; 1.3-2.5x full Q3_K writer if fitting dominates",
+        "end_to_end": "Zero without a live Q3_K writer; not a standard CLI K-quant KV-cache optimization.",
+        "measured": false
+      },
+      "risk": "High: masks must preserve per-coordinate sequential updates, exact predicate evaluation and early exits for each lane. Division, transposition and divergent convergence may reduce gains. Bytewise equivalence is required before considering use.",
+      "evidence": {
+        "source_call": "quantize_row_q3_K_ref calls make_q3_quants(16,4,...,true) per group",
+        "validation_limit": "Source dependence analysis only; no SIMD implementation/performance evidence"
+      },
+      "novelty": "Distinct from W73-04 affine fitting and W73-05 independent Q6 trial batching. No matching subgroup-parallel coordinate-descent proposal found in prior audits or available OPT definitions.",
+      "required_validation": [
+        "Compare scales/codes/packed bytes after every fitting pass against scalar behavior; include groups with different convergence counts.",
+        "Benchmark reference writer and confirm actual runtime CPY/SET_ROWS call sites before assigning inference ROI."
+      ],
+      "roi_status": "Sixth-ranked conditional writer exploration; not demonstrated high ROI"
+    }
+  ],
+  "scope_and_limits": {
+    "result": "Six concrete candidate mechanisms; no duplicates found within inspected evidence. Six NEW globally novel high-ROI opportunities cannot be certified from the available registry and static evidence.",
+    "top_priority": "W73-01 has direct baseline assembly evidence; W73-02/03 are smaller conditional experiments; W73-04/05/06 are writer-only and require a live caller to justify inference work.",
+    "performance": "All gains are hypotheses, not measured 48T Zen-5 results. No model execution or 48T benchmark performed.",
+    "cpu": "AMD EPYC 9655 96-Core Processor; commands pinned to CPU 25 at nice 19",
+    "read_only": "No repository files edited, stashed, committed or pushed. Only /tmp audit and baseline compilation artifacts written.",
+    "head_mismatch": "Actual checkout is newer than the requested Super-165 revision; source line references and baseline compilation use 2f4b5b167 explicitly.",
+    "dequantization": "Requested ordinary dequantize_row functions already have prior OPT-124/134/136/138/151/152/160 coverage; no missing-SIMD claim is made for those functions.",
+    "kv_cache": "CLI cache-type list is F32/F16/BF16/Q8_0/Q4_0/Q4_1/IQ4_NL/Q5_0/Q5_1. K-quant reference writers are not ordinary CLI KV-cache hot paths.",
+    "test_scope": "Compiled unmodified requested-revision repack TU and inspected disassembly; finite signed-first-amax model: 5004 PASS; two-byte metadata fields: 131072 PASS. No optimized SIMD code exists to run backend parity tests against."
+  },
+  "novelty_check": {
+    "prior_audit_count": 52,
+    "prior_audit_files": [
+      "/tmp/wave27_fa_audit.json",
+      "/tmp/wave27_gdn_ops_audit.json",
+      "/tmp/wave27_host_audit.json",
+      "/tmp/wave27_q80_audit.json",
+      "/tmp/wave27_r16u_sampler_audit.json",
+      "/tmp/wave27b_sol_audit.json",
+      "/tmp/wave29_iqk_quantize_audit.json",
+      "/tmp/wave30_graph_fusion_audit.json",
+      "/tmp/wave31_dispatch_solo_audit.json",
+      "/tmp/wave31_quants_ops_audit.json",
+      "/tmp/wave31c_mmid_prep_audit.json",
+      "/tmp/wave32_kqmask_glu_sparse_audit.json",
+      "/tmp/wave33_kvwrite_rope_audit.json",
+      "/tmp/wave34_cpy_cast_audit.json",
+      "/tmp/wave35_unary_binary_audit.json",
+      "/tmp/wave36_fa_softcap_audit.json",
+      "/tmp/wave37_vision_ops_audit.json",
+      "/tmp/wave38_next_frontier_audit.json",
+      "/tmp/wave39_flagship_frontier_audit.json",
+      "/tmp/wave40_runtime_overhead_audit.json",
+      "/tmp/wave41_frontier_audit.json",
+      "/tmp/wave42_fusion_forwarding_audit.json",
+      "/tmp/wave43_spec_host_audit.json",
+      "/tmp/wave44_zen5_iqk_gemm_audit.json",
+      "/tmp/wave45_longctx_multimodal_audit.json",
+      "/tmp/wave46_graph_sched_prefill_audit.json",
+      "/tmp/wave47_quant_repack_audit.json",
+      "/tmp/wave48_model_graph_fusion_audit.json",
+      "/tmp/wave49_spec_server_audit.json",
+      "/tmp/wave50_prefill_bottlenecks_audit.json",
+      "/tmp/wave51_iqk_moe_upgate_audit.json",
+      "/tmp/wave52_final_frontier_audit.json",
+      "/tmp/wave53_kvwrite_norm_server_audit.json",
+      "/tmp/wave54_iqk_fa_mla_audit.json",
+      "/tmp/wave55_iqk_prefill_gemm_fa_audit.json",
+      "/tmp/wave56_runtime_sched_kv_audit.json",
+      "/tmp/wave57_quant_moe_repack_audit.json",
+      "/tmp/wave58_vec_grammar_spec_audit.json",
+      "/tmp/wave59_router_lmhead_sgemm_audit.json",
+      "/tmp/wave60_server_recurrent_spec_audit.json",
+      "/tmp/wave61_q8kv_iswa_iqk_audit.json",
+      "/tmp/wave62_models_iquants_audit.json",
+      "/tmp/wave63_repack_quants_fusion_audit.json",
+      "/tmp/wave64_spec_vocab_samplers_ops_audit.json",
+      "/tmp/wave65_sgemm_server_jinja_audit.json",
+      "/tmp/wave66_noniqk_fa_vec_sched_audit.json",
+      "/tmp/wave67_iqk_quant_sched_audit.json",
+      "/tmp/wave68_mtmd_vision_audio_audit.json",
+      "/tmp/wave69_quants_jinja_chat_audit.json",
+      "/tmp/wave70_r4_ktquants_zmm_audit.json",
+      "/tmp/wave71_iqk_1bit_2bit_models_audit.json",
+      "/tmp/wave72_ops_hybrid_mem_spectree_audit.json"
+    ],
+    "git_history_checked": "git log --oneline 32a68f07a..HEAD, plus all-ref OPT commit subjects",
+    "OPT_ids_found_in_all_ref_subjects": 215,
+    "OPT_ids_without_explicit_all_ref_subject": [
+      1,
+      5,
+      14,
+      17,
+      18,
+      26,
+      27,
+      37,
+      39,
+      40,
+      42,
+      43,
+      52,
+      53,
+      54,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      64,
+      67,
+      69,
+      70,
+      72,
+      74,
+      75,
+      77,
+      78,
+      82,
+      88,
+      89,
+      98,
+      110,
+      115,
+      116,
+      117,
+      120,
+      121,
+      122,
+      127,
+      132,
+      133,
+      135,
+      148,
+      153,
+      157,
+      158,
+      159,
+      167,
+      171,
+      172,
+      173,
+      175,
+      180,
+      181,
+      185,
+      191,
+      192,
+      193,
+      194,
+      196,
+      197,
+      198,
+      200,
+      201,
+      206,
+      209,
+      211,
+      212,
+      214,
+      216,
+      217,
+      218,
+      220,
+      222,
+      224,
+      230,
+      231,
+      239,
+      240,
+      241,
+      242,
+      247,
+      248,
+      250,
+      251,
+      255,
+      256,
+      257,
+      266,
+      267,
+      268,
+      274,
+      275,
+      285,
+      287,
+      291,
+      293,
+      298,
+      300,
+      302,
+      308,
+      314,
+      317,
+      320
+    ],
+    "additional_OPT_evidence": [
+      "OPT-314 /tmp/opt314_kern.inc: K_R4 ny=1 decode",
+      "OPT-316 /tmp/opt316_kern.inc: IQ4_K_R4/IQ5_K_R4",
+      "OPT-320 /tmp/opt320/patch.py: PEG incremental parser state",
+      "OPT-321 /tmp/opt321-src/kernel.inc and report.json: IQ4_KS_R4 ZMM"
+    ],
+    "certification": "No full authoritative OPT-1..321 specification registry was supplied or found. Missing numbered subjects and unnamed prior implementations prevent an unconditional global novelty guarantee.",
+    "known_exclusions": [
+      "W47 Q4_K generic widening and IQ4_XS/Q2_K widening",
+      "OPT-45 native row Q8 SIMD, OPT-253 packed four-row quantization, OPT-254 bsum packing",
+      "OPT-97/100/104/113/188/189 ordinary vec_dot/repack implementations",
+      "W63-01/02/03 and OPT-294/295/299",
+      "W69 IQ4 lookup and NVFP4 write quantization",
+      "W70/W71 internal R4/KT widths",
+      "W72-03 scattered native MMID K multirow reuse; W72-05 dense activation packing ownership"
+    ]
+  },
+  "artifacts": {
+    "audit_json": "/tmp/wave73_x86_quants_repack_audit.json",
+    "requested_revision_baseline_object": "/tmp/wave73_baseline_repack.o",
+    "baseline_source_sha256": "176c977aa344ff89aa88304704ecb4bc3e09857a63f735b4232e5a76509896b7"
+  }
+}
