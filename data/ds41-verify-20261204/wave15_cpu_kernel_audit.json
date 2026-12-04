@@ -1,0 +1,75 @@
+{
+  "wave": 15,
+  "date": "2026-12-04",
+  "scope": "static read-only audit; no build/inference run",
+  "findings": {
+    "fa_gqa_hs256": {
+      "verdict": "NOT microtiled: 1 K-row x 1 Q-head per step",
+      "evidence": [
+        "ops.cpp:12125-12205 one_chunk accumulate(): per-ic kq_vec_dot(DK,1 row) + scalar expf + vec_mad, one q head",
+        "ops.cpp:12226-12260 accumulate_reg (GGML_FA_VKQ_REG): blocks scores but still 1 head per K pass",
+        "ops.cpp:14711-14715 split-KV decode: loops q_row over all neq2 heads, each re-walks same K/V chunk (rk2=6 on 27B -> K/V streamed 6x)",
+        "ops.cpp:14756 tiled path only when neq1>=Q_TILE (prefill), no GQA head grouping",
+        "ops.cpp:13899 mqa512 requires rk2%8==0 && DK=DV=512 -> Qwen3.8 rk2=6/hs=256 excluded",
+        "caveat: ggml_iqk_try_flash_attn_ext (ops.cpp:12981) may catch F16/Q8_0 when GGML_IQK_FA on + mask present; measure which path fires first"
+      ]
+    },
+    "unary_binary": {
+      "verdict": "two scalar hot spots",
+      "evidence": [
+        "binary-ops.cpp:108-123 src1 ne10==1 broadcast (MoE weight MUL, scale ADD): r-loop issues ne00 calls of n=1 -> fully scalar",
+        "binary-ops.cpp:37-46 non-contig path: per-element % ne10 + scalar op",
+        "unary-ops.cpp:40 op_exp = scalar expf via vec_unary_op (GGML_OP_EXP); tanh/sigmoid already have AVX-512 rowfn (unary-ops.cpp:316-329)",
+        "contiguous F32 ADD/MUL/SUB/DIV autovectorize -> skip"
+      ]
+    },
+    "soft_max": {
+      "verdict": "partially vectorized, 5 passes",
+      "evidence": [
+        "ops.cpp:8009-8025 cpy + scale + scalar mask add (per-element _cvtsh_ss F16->F32)",
+        "vec.h:1674 ggml_vec_max_f32 scalar loop (MAX ternary, no -ffast-math -> not vectorized)",
+        "vec.cpp:658-663 exp loop AVX-512 but _mm512_reduce_add_ps every 16 elems (serial horizontal chain)"
+      ]
+    },
+    "cpy_dup_concat": {
+      "verdict": "already optimal on hot paths, skip",
+      "evidence": [
+        "ops.cpp:216-240 Wave10/11 MT AVX-512 F16<->F32 contiguous casts",
+        "ops.cpp:403 dup_to_q uses from_float (quantize_row_q8_0 AVX-512)",
+        "ops.cpp:309/533 per-element memcpy only for non-contiguous dst (cold)"
+      ]
+    }
+  },
+  "top3": [
+    {
+      "id": "OPT-32",
+      "title": "GQA-grouped split-KV decode FA for hs=256 (rk2 in 2..12)",
+      "file_line": "ggml/src/ggml-cpu/ops.cpp:14711 (q_row loop) + ops.cpp:12125 (accumulate)",
+      "env": "GGML_CPU_FA_GQA_GROUP=1",
+      "design": "for each KV head, process its rk2 Q heads together: load K row once (F16 cvtph or Q8_0 dequant into zmm), rk2 dot products, per-head online softmax, V row loaded once and FMA'd into rk2 register/L1 accumulators; 2-K-row microtile like OPT-12/13; per-head partials keep same reduce_partials layout",
+      "expected": "K/V bandwidth /rk2 (6x less on 27B); est 1.3-2x FA decode at 16k+",
+      "risk": "low-med: FP32 accum order per head unchanged if one row at a time -> bit-exact vs FA_VKQ_F32",
+      "verify": "test-backend-ops -o FLASH_ATTN_EXT hs=256 nh=24 nh_kv=4 F16/Q8_0, kv 512..64k, mask/sinks/softcap; NMSE vs ref + byte-exact vs FA_VKQ_F32; llama-bench tg 27B/Flash-Next 48T/96T"
+    },
+    {
+      "id": "OPT-33",
+      "title": "Fused single-pass AVX-512 softmax (scale+mask+max, then exp+vector-sum)",
+      "file_line": "ggml/src/ggml-cpu/ops.cpp:8009-8045; vec.h:1674; vec.cpp:654",
+      "env": "GGML_CPU_SOFTMAX_FUSED=1",
+      "design": "pass1: zmm load*scale + slope*cvtph_ps(mask) fma, store wp, running _mm512_max_ps; pass2: ggml_v_expf, store, accumulate in __m512 (reduce once), sinks fold; pass3 scale",
+      "expected": "1.5-3x SOFT_MAX op (MoE routing, drafter attention, non-FA paths)",
+      "risk": "low; sum order changes -> not byte-exact, gate on NMSE<1e-7",
+      "verify": "test-backend-ops -o SOFT_MAX all mask F16/F32, sinks, ALiBi, ne00 non-mult-16; op microbench"
+    },
+    {
+      "id": "OPT-34",
+      "title": "Binary-op scalar-broadcast splat + AVX-512 GGML_OP_EXP",
+      "file_line": "ggml/src/ggml-cpu/binary-ops.cpp:108-123; unary-ops.cpp:40,341",
+      "env": "GGML_CPU_BINARY_SPLAT=1",
+      "design": "if ne10==1 (or nb10==0): broadcast y[0] to zmm and run vector op over whole chunk; EXP F32 -> rowfn using ggml_v_expf like sigmoid/tanh",
+      "expected": "5-15x on ne10==1 MUL/ADD (MoE weight scaling), ~8x EXP",
+      "risk": "low; elementwise identical for ADD/SUB/MUL/DIV -> byte-exact; EXP ~1ulp",
+      "verify": "test-backend-ops -o ADD/MUL/SUB/DIV broadcast ne10=1 F32/F16/BF16 + EXP; graph op-profile on DS41F/Qwen3.8 MoE"
+    }
+  ]
+}
