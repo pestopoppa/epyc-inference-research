@@ -203,8 +203,11 @@ def compare(a, b):
     for name in sorted(set(a['files']) & set(b['files'])):
         if not name.endswith(('.bin', '.f32', '.npy')):
             continue
-        load = (lambda p: np.load(p)) if name.endswith('.npy') else \
-            (lambda p: np.fromfile(p, dtype=np.float32))
+        def load(p):  # qwen debug.h: int32 ndims, int32 shape[ndims], f32 data
+            if p.suffix == '.npy':
+                return np.load(p)
+            raw = np.fromfile(p, dtype=np.int32)
+            return raw[1 + int(raw[0]):].view(np.float32) if p.suffix == '.bin' else raw.view(np.float32)
         x, y = load(da / name).ravel(), load(db / name).ravel()
         n = min(x.size, y.size)
         x, y = x[:n].astype(np.float64), y[:n].astype(np.float64)
@@ -235,8 +238,7 @@ def stage_gpu_locked():
         rec['backend_ops'] = backend_ops(env_h, tbo_hip)
         rec['cpu'] = synth(cpu_bin, env_c, 'cpu')
         rec['hip'] = synth(hip_bin, env_h, 'hip')
-        rec['hip_graphs_off'] = synth(hip_bin, env_h, 'hip-nograph', {'GGML_HIP_DISABLE_GRAPHS': '1',
-                                                                      'GGML_CUDA_DISABLE_GRAPHS': '1'})
+        rec['hip_graphs_off'] = synth(hip_bin, env_h, 'hip-nograph', {'GGML_CUDA_DISABLE_GRAPHS': '1'})
         rec['hip_fusion_off'] = synth(hip_bin, env_h, 'hip-nofusion', {'GGML_CUDA_DISABLE_FUSION': '1'})
         rec['prod_v1'] = synth(PROD_BIN, lib_env(PROD_BIN.parent), 'prod-v1') if PROD_BIN.exists() else None
     finally:
