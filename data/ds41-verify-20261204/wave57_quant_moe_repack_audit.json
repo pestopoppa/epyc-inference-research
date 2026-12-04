@@ -1,0 +1,84 @@
+[
+  {
+    "id": "W57-01",
+    "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1020",
+    "root_cause": "For m=2..8 the shared route builds counts once but every worker repeatedly scans all n_as experts for eligibility, weighting and execution (1049,1097,1138). Publish a stable compact active-expert list and prefix work alongside counts, then traverse only active experts. Proposed default-off gate GGML_CPU_W57_MMID_COMPACT. This extends existing slabs; it does not re-propose bucketing, weighted slabs or batch-1 lazy quantization.",
+    "models": [
+      "DS41F",
+      "Qwen3.8-Flash-Next",
+      "Nemotron-Bolt",
+      "Inkling-2-NVFP4"
+    ],
+    "est_gain": "Hypothesis: 20-60% less metadata time, 0-2% end-to-end for sparse m=2..8 routing. Measure cycles per MMID and token throughput.",
+    "risk": "Low-medium: retain ascending expert and within-expert token/slot order, invalid-ID zeroing, scratch bounds and fallback agreement. Existing fused up/gate has separate metadata handling and needs separate inspection. Static audit at HEAD cd343405fbff48dd25119c82085fcf323f53b496; no benchmarks or full OPT-1..249 historical registry verification. Model applicability requires loaded tensor types and dispatch evidence."
+  },
+  {
+    "id": "W57-02",
+    "file_line": "ggml/src/ggml-cpu/arch/x86/repack.cpp:292",
+    "root_cause": "ggml_quantize_mat_q8_K_4x8 is AVX2-only, retains srcv[4][32] (4096 bytes of source vectors), then interleaves quantized output and bsums. Implement a register-budgeted ZMM four-row quantizer writing the packed layout directly. Proposed default-off gate GGML_CPU_W57_REPACK_Q8K_ZMM. OPT-45 row quantizers do not cover this function.",
+    "models": [
+      "DS41F",
+      "Qwen3.8-27B",
+      "Qwen3.8-Flash-Next",
+      "Nemotron-Bolt",
+      "Inkling-2-NVFP4"
+    ],
+    "est_gain": "Hypothesis: 1.3-2.0x this quantize/repack stage; 0-3% end-to-end when native repacked K-quant GEMM is selected.",
+    "risk": "Medium: conditional on actual K-quant weight format and backend route, not model name. Preserve signed-maximum tie selection, nearest_int rounding, bsums and byte layout. Inspect assembly for actual spills before attributing cost to the source array. Static audit at HEAD cd343405fbff48dd25119c82085fcf323f53b496; no benchmarks or full OPT-1..249 historical registry verification. Model applicability requires loaded tensor types and dispatch evidence."
+  },
+  {
+    "id": "W57-03",
+    "file_line": "ggml/src/ggml-cpu/arch/x86/repack.cpp:180",
+    "root_cause": "ggml_quantize_mat_q8_0_4x8 remains AVX/AVX2 with four scalar maximum reductions, scale calculations and FP16 conversions per block group. Process independent rows/blocks together in ZMM registers and directly interleave bytes. Proposed default-off gate GGML_CPU_W57_REPACK_Q80_ZMM; existing GGML_CPU_Q8_QUANT_ZMM affects row quantizers, not this packed-matrix helper.",
+    "models": [
+      "DS41F",
+      "Qwen3.8-27B",
+      "Qwen3.8-Flash-Next",
+      "Nemotron-Bolt",
+      "Inkling-2-NVFP4"
+    ],
+    "est_gain": "Hypothesis: 1.2-1.7x activation packing; 0-2% end-to-end on native Q4_0/IQ4_NL-style repacked paths.",
+    "risk": "Low-medium: format/dispatch dependent, including no benefit for NVFP4 IQK routes. Preserve ties-to-even, zero blocks, FP16 scale conversion and exact four-row layout; do not infer missing VNNI because helpers already use it. Static audit at HEAD cd343405fbff48dd25119c82085fcf323f53b496; no benchmarks or full OPT-1..249 historical registry verification. Model applicability requires loaded tensor types and dispatch evidence."
+  },
+  {
+    "id": "W57-04",
+    "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:520",
+    "root_cause": "Q8_2_X4_H already has direct ZMM quantization but quant_blk32 horizontally reduces each 32-value block, extracts scalar amax and divides before the next block. Batch independent block maxima and exact scale divisions in vector lanes, then quantize and store existing x4 layout. Proposed default-off gate GGML_CPU_W57_Q8H_BATCH_SCALE. Distinct from eliminating the temporary buffer, which is already done.",
+    "models": [
+      "DS41F",
+      "Qwen3.8-27B",
+      "Qwen3.8-Flash-Next",
+      "Nemotron-Bolt",
+      "Inkling-2-NVFP4"
+    ],
+    "est_gain": "Hypothesis: 10-30% faster Q8_2_X4_H quantization; 0-2% end-to-end for Q8_0/IQ4_NL/MXFP4/NVFP4 weight routes.",
+    "risk": "Medium: preserve amax/127 and 127/amax separately, ties-to-even codes, FP16 scales and integer sums. Do not substitute reciprocal approximation. Longer register live ranges can erase gains; compare emitted code and cycles. Static audit at HEAD cd343405fbff48dd25119c82085fcf323f53b496; no benchmarks or full OPT-1..249 historical registry verification. Model applicability requires loaded tensor types and dispatch evidence."
+  },
+  {
+    "id": "W57-05",
+    "file_line": "ggml/src/ggml-cpu/arch/x86/quants.c:638",
+    "root_cause": "The existing Q8_K ZMM path horizontally sums sixteen int32 lanes separately for every 16-code subgroup. After narrowing codes, use signed-byte pair reduction (ones as unsigned operand for maddubs, then madd_epi16) and vector packing to form multiple bsums together. Proposed default-off gate GGML_CPU_W57_Q8K_BSUM_PACK. Analogous reductions exist in iqk_quantize.cpp:3854, but its scale semantics differ and must remain separate.",
+    "models": [
+      "DS41F",
+      "Qwen3.8-27B",
+      "Qwen3.8-Flash-Next",
+      "Nemotron-Bolt",
+      "Inkling-2-NVFP4"
+    ],
+    "est_gain": "Hypothesis: 10-25% faster Q8_K quantization; 0-1.5% end-to-end where Q8_K activation quantization is material.",
+    "risk": "Medium: integer sums are exact within range, but shuffle overhead may outweigh saved horizontal reductions. Preserve the native signed-first-maximum convention and zero-block behavior; never replace it with IQK absolute-max semantics. Static audit at HEAD cd343405fbff48dd25119c82085fcf323f53b496; no benchmarks or full OPT-1..249 historical registry verification. Model applicability requires loaded tensor types and dispatch evidence."
+  },
+  {
+    "id": "W57-06",
+    "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1182",
+    "root_cause": "Down-projection MMID writes the full [output,top-k,token] tensor, then MOE_WSUM_FOLD reads it again. Existing ggml-cpu.c:7302 and OPT-165 fuse weighting/summation/residual after MMID, not into the matrix kernel. Add a row-tile epilogue owning all expert slots for a token, reducing in original slot order and writing final output. Proposed default-off gate GGML_CPU_W57_MMID_DOWN_WSUM.",
+    "models": [
+      "DS41F",
+      "Qwen3.8-Flash-Next",
+      "Nemotron-Bolt",
+      "Inkling-2-NVFP4"
+    ],
+    "est_gain": "Hypothesis: remove one top-k-sized output write/read pair and a graph boundary; 0-3% end-to-end decode/verify. Benefit requires output traffic or barriers to be measurable.",
+    "risk": "High: scheduling across experts changes weight locality and balance; atomics would lose determinism. Require sole-consumer graph match, exact weighting and sum order, alias checks, scale/bias semantics and fallback. Candidate only, not a confirmed high-ROI win; no additional novel model-builder fusion was established after checking existing GDN, router and residual fusions. Static audit at HEAD cd343405fbff48dd25119c82085fcf323f53b496; no benchmarks or full OPT-1..249 historical registry verification. Model applicability requires loaded tensor types and dispatch evidence."
+  }
+]
