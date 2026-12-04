@@ -1,0 +1,82 @@
+{
+  "handoff": "DS41-C123.1",
+  "commit": "24140480f",
+  "model": "DeepSeek-V4.1-Flash-1017-MXFP4",
+  "pinning": "numactl --physcpubind=48-95 --interleave=1,2,3 -t 48 -fa 1 -ctk q8_0 -ctv q8_0",
+  "results": {
+    "d32768": {
+      "pairs": [
+        {
+          "pair": 1,
+          "tg64_gather_0": 12.093,
+          "tg64_gather_1": 12.276,
+          "delta_pct": 1.51
+        },
+        {
+          "pair": 2,
+          "tg64_gather_1": 12.422,
+          "tg64_gather_0": 12.171,
+          "delta_pct": 2.06
+        },
+        {
+          "pair": 3,
+          "tg64_gather_0": 12.412,
+          "tg64_gather_1": 12.157,
+          "delta_pct": -2.05
+        },
+        {
+          "pair": 4,
+          "tg64_gather_1": 12.259,
+          "tg64_gather_0": 12.474,
+          "delta_pct": -1.72
+        },
+        {
+          "pair": 5,
+          "tg64_gather_0": 12.472,
+          "tg64_gather_1": 12.568,
+          "delta_pct": 0.77
+        }
+      ],
+      "gather_0_median": 12.412,
+      "gather_1_median": 12.276,
+      "delta_pct_median": 0.77
+    },
+    "d65536": {
+      "pairs": [
+        {
+          "pair": 1,
+          "tg64_gather_0": 12.429,
+          "tg64_gather_1": 12.452,
+          "delta_pct": 0.19
+        },
+        {
+          "pair": 2,
+          "tg64_gather_1": 12.481,
+          "tg64_gather_0": 12.442,
+          "delta_pct": 0.31
+        },
+        {
+          "pair": 3,
+          "tg64_gather_0": 12.627,
+          "tg64_gather_1": 12.379,
+          "delta_pct": -1.96
+        },
+        {
+          "pair": 4,
+          "tg64_gather_1": 12.493,
+          "tg64_gather_0": 12.578,
+          "delta_pct": -0.68
+        },
+        {
+          "pair": 5,
+          "tg64_gather_0": 12.611,
+          "tg64_gather_1": 12.613,
+          "delta_pct": 0.02
+        }
+      ],
+      "gather_0_median": 12.578,
+      "gather_1_median": 12.481,
+      "delta_pct_median": 0.02
+    }
+  }
+}
