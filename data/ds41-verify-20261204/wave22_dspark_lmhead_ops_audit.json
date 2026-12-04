@@ -1,0 +1,68 @@
+{
+  "audit_commit": "88ff878e14506af2701a6411a90bd151e87c68ab",
+  "inspected_files": [
+    "ggml/src/ggml-cpu/ops.cpp (rms_norm_f32 4888-5090, l2_norm_f32 6448-6520, get_rows_q 7399-7465, gather_rows_e4m3_e8m0 7681-7720, argsort_f32 11637-11700, top_k 11881-12080, ssm_conv_f32 16172-16260, glu 4119-4760)",
+    "ggml/src/ggml-cpu/unary-ops.cpp",
+    "ggml/src/ggml-cpu/ggml-cpu.c (n_tasks planner: SUM_ROWS_MT 4535, ARGMAX_FAST 4551)",
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp (iqk_mul_mat_impl skinny branch 655-730)",
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_floats.cpp (F16 MxN k_nx 286-330)",
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp / iqk_gemm_kquants.cpp (env gates Q8_0_ZMM, Q6_K_ZMM)",
+    "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp (env gates)",
+    "src/models/deepseek41.cpp (build_engram 425-516, CSA compressor pooling 670-690, op census)"
+  ],
+  "already_optimal": [
+    "RMS_NORM standalone: flattened ne01*ne02*ne03 row split + AVX-512 K-split FP64 reduction for wide rows (#35h)",
+    "L2_NORM: Wave 18A flattened rows + AVX-512 sumsq/scale",
+    "TOP_K decode k<=2048: Wave8 TOPK_EXACT=2 parallel 11-bit radix + compressstore (default on); prefill radix opt-in",
+    "ARGSORT 32..1024: Wave 23C branchless LSB radix (default on)",
+    "ARGMAX lm_head logits: Wave 23B parallel AVX-512 (default on)",
+    "SUM_ROWS multi-task planner (default on)",
+    "SIGMOID/TANH/EXP/SOFTPLUS AVX-512 row fns (unary-ops.cpp); GLU uses vectorized ggml_vec_*glu",
+    "Engram FP8 gather: GGML_CPU_ENGRAM_AVX512; get_rows Q8_0 AVX-512 dequant",
+    "Q8_0 GEMV/verify: GGML_IQK_Q8_0_ZMM(+4ROW, R16U repack); Q6_K: GGML_IQK_Q6_K_ZMM / Q6K_R1_MTP; skinny Nx/nth<32 balance via GGML_IQK_SKINNY_BALANCE",
+    "lm_head M=128256..152064: Nx/nth >> 32 at 8..96T, rows evenly chunked, DRAM-bound; no structural gap found",
+    "SSM_CONV: row-split over d_inner with ggml_ssm_conv_rows_f32; IM2COL/CONV_1D not on any target model hot path"
+  ],
+  "candidates": [
+    {
+      "id": "OPT-56",
+      "env_flag": "GGML_CPU_DS41_ENGRAM_GATE_FUSED=1",
+      "file_lines": "src/models/deepseek41.cpp:471-515; new CPU op in ggml/src/ggml-cpu/ops.cpp",
+      "models_benefiting": ["DS41F (V4.1-Flash engram layers)"],
+      "mechanism": "Replace ~18-node gate chain (2x cont key/val split, 2x rms_norm, 3x mul, sum_rows, scale, abs/clamp/sqrt, neg/step/scale_bias, mul, sigmoid, mask mul, repeat_4d, mul, add) with one fused per-(token,stream) AVX-512 kernel reading kv strided in place: rstd_h*rstd_k, weighted dot, signed-sqrt sigmoid gate, h + gate*val. Removes ~16 graph nodes/barriers and the repeat/cont materializations per engram layer.",
+      "expected_speedup": "engram block 4-8x at 48/96T (barrier-dominated at decode); ~1-3% DS41F decode tok/s",
+      "parity_mode": "<=1e-6 rel vs unfused (keep FP32 accumulation order of rms_norm/sum_rows to aim byte-exact; copysign +0.0 semantics preserved)",
+      "risk": "low-medium: graph-level rewrite, needs gate_mask and -0.0 sign handling identical"
+    },
+    {
+      "id": "OPT-57",
+      "env_flag": "GGML_CPU_DS41_CSA_POOL_FUSED=1",
+      "file_lines": "src/models/deepseek41.cpp:675-686 (CSA2 compressor pooling); ggml/src/ggml-cpu/ops.cpp new op",
+      "models_benefiting": ["DS41F (CSA2/MLA compressed KV path)"],
+      "mechanism": "Fuse cont(permute(kv)) + cont(permute(score)) + soft_max over ratio axis + mul + sum_rows + cont(permute) into one strided softmax-weighted pooling over the ratio timesteps per channel, vectorized across head_dim (16 channels/ZMM) with no transposes.",
+      "expected_speedup": "pooling 3-6x (3 transposes + 4 nodes removed); 0.5-2% decode, larger at long-context prefill",
+      "parity_mode": "<=1e-6 rel (softmax max-subtract and sum order per channel kept)",
+      "risk": "low: self-contained, ratio small (4..128), easy reference test"
+    },
+    {
+      "id": "OPT-58",
+      "env_flag": "GGML_CPU_LMHEAD_ARGMAX_EPILOGUE=1",
+      "file_lines": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:655-700 (impl) + ggml-cpu.c:4551 ARGMAX planner",
+      "models_benefiting": ["DSpark drafter (Q8_0/Q4_K/F16 ~1B)", "Qwen3.8 greedy draft/MTP heads"],
+      "mechanism": "For greedy drafter steps (lm_head mul_mat feeding only ARGMAX), compute per-thread (max,idx) in the GEMV epilogue on each ny=1..5 row chunk, then single-cacheline reduction; skips separate ARGMAX node, its barrier and the 0.5-0.6 MB logits re-read.",
+      "expected_speedup": "1.02-1.06x drafter step at -td 8..16 (one fewer node/barrier per token, logits re-read removed)",
+      "parity_mode": "byte-exact token ids (lowest-index tie-break, NaN fallback); logits still written when consumer needs them",
+      "risk": "medium: graph pattern match must ensure logits have no other consumer (sampler/probs)"
+    },
+    {
+      "id": "OPT-59",
+      "env_flag": "GGML_IQK_F16_NY1_ZEN5=1",
+      "file_lines": "ggml/src/ggml-cpu/iqk/iqk_gemm_floats.cpp:298-330 (k_nx=5 MxN, F16 X via vcvtph2ps)",
+      "models_benefiting": ["DSpark F16 drafter matrices + F16 lm_head/embeddings", "Qwen3.8 F16 lm_head"],
+      "mechanism": "At low thread counts (-td 8..16) per-core F16 GEMV is load-latency bound, not DRAM bound: add 8-row x ny(1..5) tile with software prefetch 2-4 KB ahead per row stream and 2x K-unroll of the vcvtph2ps+fma chain (per-row accumulation order unchanged), selected only when Nx/nth >= 256.",
+      "expected_speedup": "1.05-1.15x F16 GEMV at 8-16T; ~neutral at 48/96T (DRAM-bound)",
+      "parity_mode": "byte-exact if per-row K accumulation order kept (row blocking/prefetch only)",
+      "risk": "low: kernel-local, gated, fallback to existing k_nx=5"
+    }
+  ]
+}
