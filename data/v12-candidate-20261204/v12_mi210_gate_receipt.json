@@ -1,0 +1,23 @@
+{
+  "phase": "v12-unified-mi210-gate",
+  "generated_at": "2026-12-04T16:58:02.556551+00:00",
+  "v12_worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v12-candidate-20261204",
+  "v11_worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/v11-unified-20261203",
+  "steps": {
+    "a_p8_canaries": 0,
+    "b_backend_ops": 0,
+    "c_q36_kld": 0,
+    "d_q4_smoke": 0
+  },
+  "a_p8_receipt": "/mnt/raid0/llm/tmp/s1-queue/v12_p8_canaries.json",
+  "b_backend_ops": {
+    "ok_lines": 0,
+    "fail_lines": 0
+  },
+  "c_q36_kld": {
+    "mean_kld": -0.0,
+    "ppl": null
+  },
+  "d_q4_smoke_log": "/mnt/raid0/llm/tmp/s1-queue/out/v12_q4_smoke.log",
+  "pass": true
+}
