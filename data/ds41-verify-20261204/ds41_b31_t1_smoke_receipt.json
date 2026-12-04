@@ -1,0 +1,15 @@
+{
+  "handoff": "DS41-B3.1",
+  "base_commit": "83ca1bf72",
+  "candidate_commit": "7350938e4",
+  "model": "DeepSeek-V4.1-Flash-1017-MXFP4",
+  "corpus": "/mnt/raid0/llm/datasets/wikitext-2-raw/wiki.test.raw",
+  "mode": "T1 decode-logits smoke (ub=1, c=128, chunks=1, 48T)",
+  "unit_test_engram_gate": "640/640 PASS (exact +1 at dot==+0.0, fused vs graph 0/2400 diff, NaN parity fixed)",
+  "ppl": 1.1784,
+  "ln_ppl_ratio": 0.0,
+  "kl_divergence": 0.0,
+  "delta_p_rms_pct": 0.0,
+  "same_top_p_pct": 100.0,
+  "bit_identical_smoke_pass": true
+}
