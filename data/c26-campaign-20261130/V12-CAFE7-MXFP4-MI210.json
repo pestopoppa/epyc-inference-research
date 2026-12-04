@@ -1,0 +1,78 @@
+{
+ "id": "V12-CAFE7-MXFP4-MI210",
+ "ts": "2026-12-04T11:08:18+0000",
+ "commit": "6f5f52c3e40d3351c608a94f8e5628295ed38923",
+ "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-p4-cafe7-20261204",
+ "bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-p4-cafe7-20261204/build-hip-cafe7/bin",
+ "dry_run": false,
+ "missing": [],
+ "tbo_built": true,
+ "mxfp4_models": [
+  {
+   "model": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+   "gb": 501.6,
+   "files": 9,
+   "fits": false
+  }
+ ],
+ "vehicle": "test-backend-ops",
+ "witness_string": "[CAFE7-MXFP4] direct-packed exact path active",
+ "region_lock": {
+  "slot": "mi210-run",
+  "pin": true,
+  "gpu_quiet": "exclusive"
+ },
+ "host_suite": {
+  "rc": 0,
+  "ok": true,
+  "tail": "test-cafe7-seqmoe (host-only, no GPU)\n  (i)   MXFP4 exact parity: 384/384 rows bit-exact vs generic CPU order; SIMD-vs-generic max rel 1.29e-05 (info)\n  (ii)  fixed top-6 merge: 46080 split x permutation cases bit-identical; naive arrival order differs in 45952\n  (iii) free-route KLD: 2-class 0.091516 (analytic 0.091516), flip rate 0.50, gate ok\n  (iv)  SeqMoE slot pool: 200 epoch swaps, 8 slot + 1 table addresses invariant, 200 in-flight commits refused\ntest-cafe7-seqmoe: OK\n[conv-state-fwd] CONV_STATE_FWD enabled\n[moe-wsum-fold] MOE_WSUM_FOLD enabled\n[CAFE7-MXFP4] direct-packed exact path active\n"
+ },
+ "live": [
+  {
+   "vehicle": "test-backend-ops",
+   "op": "MUL_MAT",
+   "exact": 1,
+   "rc": 0,
+   "passed": 1699,
+   "total": 1699,
+   "ok": true,
+   "witness": true,
+   "tail": "aph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nAK_SEED_SCHEME=ak-served-shape-fnv1a64-casekey-v1\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\n"
+  },
+  {
+   "vehicle": "test-backend-ops",
+   "op": "MUL_MAT",
+   "exact": 0,
+   "rc": 0,
+   "passed": 1699,
+   "total": 1699,
+   "ok": true,
+   "witness": false,
+   "tail": "aph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nAK_SEED_SCHEME=ak-served-shape-fnv1a64-casekey-v1\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\n"
+  },
+  {
+   "vehicle": "test-backend-ops",
+   "op": "MUL_MAT_ID",
+   "exact": 1,
+   "rc": 0,
+   "passed": 854,
+   "total": 854,
+   "ok": true,
+   "witness": true,
+   "tail": "mpute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nAK_SEED_SCHEME=ak-served-shape-fnv1a64-casekey-v1\n"
+  },
+  {
+   "vehicle": "test-backend-ops",
+   "op": "MUL_MAT_ID",
+   "exact": 0,
+   "rc": 0,
+   "passed": 854,
+   "total": 854,
+   "ok": true,
+   "witness": false,
+   "tail": "mpute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nAK_SEED_SCHEME=ak-served-shape-fnv1a64-casekey-v1\n"
+  }
+ ],
+ "verdict": "KEEP_V12",
+ "verdict_rule": "FAIL_HOST if test-cafe7-seqmoe rc!=0/FAIL; FAIL_CORRECTNESS if any live run fails; NO_WITNESS unless witness fires with EXACT=1 and never with EXACT=0"
+}
