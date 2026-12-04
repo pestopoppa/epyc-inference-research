@@ -1,0 +1,2476 @@
+{
+  "wave": 74,
+  "date": "2026-12-04",
+  "audit_head": "99b5b9b822e846fb926c8737ac0bfa46965e826b",
+  "method": "Read-only source, GGUF header/tensor-directory and historical audit inspection. All shell commands pinned with nice -n 19 taskset -c 37; no model weights loaded, inference, builds or benchmarks. Only requested /tmp report written.",
+  "qualification": "Six ranked source-backed hypotheses. Cannot certify six LIVE high-ROI non-duplicates: no running benchmark recipe/node trace or 48T measurements, and complete OPT-1..321 definitions are unavailable. Model architecture is confirmed for the local files listed; benchmark selection of those exact files is not independently established. Gains are conditional, may be zero or negative, and must not be added together.",
+  "model_builder_map": {
+    "DS41F": [
+      "src/llama-model.cpp:196",
+      "src/models/deepseek41.cpp",
+      "src/models/deepseek4.cpp (inherited HC/raw attention helpers)"
+    ],
+    "Inkling-2-NVFP4": [
+      "src/llama-model.cpp:288",
+      "src/models/inkling2-loop.cpp",
+      "src/models/inkling2.cpp"
+    ],
+    "Qwen3.8-27B": [
+      "src/llama-model.cpp:308",
+      "src/models/qwen35.cpp"
+    ],
+    "Qwen3.8-Flash-Next": [
+      "src/llama-model.cpp:312",
+      "src/models/qwen4exp.cpp",
+      "src/models/qwen4exp-fused.cpp (optional batch1 bypass)"
+    ],
+    "Nemotron-Bolt": [
+      "src/llama-model.cpp:222",
+      "src/models/nemotron-h-moe.cpp",
+      "src/models/nemotron-h.cpp",
+      "src/models/mamba-base.cpp"
+    ]
+  },
+  "architecture_corrections": [
+    "Inkling NVFP4 is inkling2_loop, not gemma4.",
+    "Flash-Next is qwen4exp, not qwen35moe or qwen3next for the examined local artifact.",
+    "DS41F declares n_routed_experts=384; Bolt declares expert_count=496 and loads per-layer router sizes. User-supplied 256/128 uniform labels must not substitute for metadata."
+  ],
+  "local_model_evidence": [
+    {
+      "path": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+      "gguf_version": 3,
+      "metadata": {
+        "general.architecture": "deepseek41",
+        "general.name": "DeepSeek V4.1 Flash",
+        "general.source.url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017",
+        "general.source.revision": "1bae0e1088993b9b82de08f59de5be5a34e42170",
+        "general.alignment": 32,
+        "deepseek41.config": "{\"architectures\":[\"DeepseekV41ForCausalLM\"],\"bos_token_id\":0,\"dtype\":\"bfloat16\",\"eos_token_id\":1,\"image_token_id\":129264,\"model_type\":\"deepseek_v41\",\"pad_token_id\":2,\"quantization_config\":{\"activation_scheme\":\"dynamic\",\"expert_dtype\":\"fp4\",\"quant_method\":\"fp8\",\"scale_fmt\":\"ue8m0\",\"weight_block_size\":[32,32]},\"text_config\":{\"attention_bias\":false,\"attention_dropout\":0.0,\"candidate_block_size\":8,\"candidate_source_layer_id\":20,\"candidate_topk_blocks\":2048,\"compress_ratios\":[0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0],\"compress_rope_theta\":160000,\"dspark_block_size\":5,\"dspark_markov_rank\":256,\"dspark_n_routed_experts\":128,\"dspark_noise_token_id\":128799,\"dspark_num_experts_per_tok\":3,\"dspark_target_layer_ids\":[37,38,39],\"engram_compressed_vocab_size\":99092,\"engram_head_dim\":256,\"engram_layer_ids\":[1,14],\"engram_max_ngram_size\":4,\"engram_n_heads\":8,\"engram_num_embeddings\":[384006168,384016682],\"engram_pad_token_id\":2,\"engram_vocab_size\":16000000,\"hc_eps\":1e-06,\"hc_mult\":4,\"hc_sinkhorn_iters\":20,\"head_dim\":512,\"hidden_act\":\"silu\",\"hidden_size\":5120,\"index_head_dim\":128,\"index_n_heads\":32,\"index_source_layer_ids\":[2,8,14,20,24,28,32,36],\"index_topk\":512,\"initializer_range\":0.02,\"kv_source_layer_ids\":[2,8,14,20],\"max_position_embeddings\":1048576,\"model_type\":\"deepseek_v41_text\",\"moe_intermediate_size\":2304,\"n_routed_experts\":384,\"n_shared_experts\":1,\"norm_topk_prob\":true,\"num_attention_heads\":64,\"num_experts_per_tok\":6,\"num_hidden_layers\":40,\"num_key_value_heads\":1,\"num_nextn_predict_layers\":3,\"o_groups\":8,\"o_lora_rank\":1024,\"q_lora_rank\":1280,\"qk_rope_head_dim\":64,\"rms_norm_eps\":1e-20,\"rope_scaling\":{\"beta_fast\":32,\"beta_slow\":1,\"factor\":16,\"original_max_position_embeddings\":65536,\"rope_type\":\"yarn\"},\"rope_theta\":10000,\"routed_scaling_factor\":1.5,\"scoring_func\":\"sqrtsoftplus\",\"sliding_window\":128,\"swiglu_limit\":10.0,\"tie_word_embeddings\":false,\"topk_method\":\"noaux_tc\",\"use_cache\":true,\"vocab_size\":129280},\"transformers_version\":\"5.6.0\",\"vision_config\":{\"downsample_ratio\":3,\"hidden_size\":1024,\"intermediate_size\":2816,\"max_image_tokens\":1024,\"max_wh_ratio\":null,\"min_pixels\":295936,\"model_type\":\"deepseek_v41_vision\",\"num_attention_heads\":16,\"num_hidden_layers\":32,\"patch_size\":14,\"rope_theta\":10000}}",
+        "deepseek41.engram.encoding": "e4m3_e8m0_32_row264",
+        "deepseek41.engram.layer_ids": [
+          1,
+          14
+        ],
+        "deepseek41.engram.rows": [
+          384006168,
+          384016682
+        ],
+        "deepseek41.engram.compressed_vocab_size": 99092,
+        "deepseek41.engram.pad_id": 2,
+        "deepseek41.engram.token_map": {
+          "count": 129280,
+          "first_values": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "sha256_of_json": "de40bcdd71f24430ba82752ef385093be962adbf845a1c97db39161597d5dc28"
+        },
+        "deepseek41.engram.primes": [
+          16000057,
+          16000079,
+          16000081,
+          16000097,
+          16000121,
+          16000129,
+          16000133,
+          16000183,
+          16000189,
+          16000207,
+          16000211,
+          16000253,
+          16000277,
+          16000289,
+          16000307,
+          16000321,
+          16000339,
+          16000381,
+          16000393,
+          16000399,
+          16000403,
+          16000409,
+          16000447,
+          16000463,
+          16000477,
+          16000487,
+          16000499,
+          16000507,
+          16000511,
+          16000573,
+          16000609,
+          16000627,
+          16000667,
+          16000669,
+          16000693,
+          16000697,
+          16000711,
+          16000729,
+          16000759,
+          16000769,
+          16000781,
+          16000799,
+          16000813,
+          16000819,
+          16000841,
+          16000877,
+          16000879,
+          16000889
+        ],
+        "deepseek41.engram.multipliers": [
+          "0x45b24cdcfca5",
+          "0x466df186581",
+          "0x20b4837ead75",
+          "0x434a84f792d7",
+          "0x3d968c730e3d",
+          "0x2ed94b576a13",
+          "0x1c1f6fea7ea1",
+          "0x4b2449a57357"
+        ],
+        "deepseek41.vocab_size": 129280,
+        "deepseek41.hidden_size": 5120,
+        "deepseek41.moe_intermediate_size": 2304,
+        "deepseek41.num_hidden_layers": 40,
+        "deepseek41.num_attention_heads": 64,
+        "deepseek41.num_key_value_heads": 1,
+        "deepseek41.head_dim": 512,
+        "deepseek41.qk_rope_head_dim": 64,
+        "deepseek41.q_lora_rank": 1280,
+        "deepseek41.o_lora_rank": 1024,
+        "deepseek41.o_groups": 8,
+        "deepseek41.n_routed_experts": 384,
+        "deepseek41.n_shared_experts": 1,
+        "deepseek41.num_experts_per_tok": 6,
+        "deepseek41.max_position_embeddings": 1048576,
+        "deepseek41.sliding_window": 128,
+        "deepseek41.index_n_heads": 32,
+        "deepseek41.index_head_dim": 128,
+        "deepseek41.index_topk": 512,
+        "deepseek41.candidate_source_layer_id": 20,
+        "deepseek41.candidate_topk_blocks": 2048,
+        "deepseek41.candidate_block_size": 8,
+        "deepseek41.hc_mult": 4,
+        "deepseek41.hc_sinkhorn_iters": 20,
+        "deepseek41.rope_theta": 10000,
+        "deepseek41.compress_rope_theta": 160000,
+        "deepseek41.rms_norm_eps": 9.999999682655225e-21,
+        "deepseek41.hc_eps": 9.999999974752427e-07,
+        "deepseek41.swiglu_limit": 10.0,
+        "deepseek41.routed_scaling_factor": 1.5,
+        "deepseek41.scoring_func": "sqrtsoftplus",
+        "deepseek41.hidden_act": "silu",
+        "deepseek41.topk_method": "noaux_tc",
+        "deepseek41.norm_topk_prob": true,
+        "deepseek41.compress_ratios": [
+          0,
+          0,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "deepseek41.kv_source_layer_ids": [
+          2,
+          8,
+          14,
+          20
+        ],
+        "deepseek41.index_source_layer_ids": [
+          2,
+          8,
+          14,
+          20,
+          24,
+          28,
+          32,
+          36
+        ],
+        "deepseek41.rope_scaling.factor": 16.0,
+        "deepseek41.rope_scaling.beta_fast": 32.0,
+        "deepseek41.rope_scaling.beta_slow": 1.0,
+        "deepseek41.rope_scaling.original_max_position_embeddings": 65536.0,
+        "deepseek41.quantization": "native MXFP4 gate/up/down; Q8_0 attention/shared/head",
+        "deepseek41.calibration": "native MXFP4; imatrix provenance only",
+        "quantize.imatrix.file": "bootstrap-calibration-8192.dat",
+        "quantize.imatrix.sha256": "75fadebe6d743fe7f751a5e5cdc13d198e2f3aae2504afeaf7f6acd24cce052f",
+        "split.no": 0,
+        "split.tensors.count": 1046,
+        "split.count": 9
+      },
+      "router_tensors_in_this_shard": [
+        {
+          "name": "blk.0.ffn_gate_inp.weight",
+          "dims": [
+            5120,
+            384
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.1.ffn_gate_inp.weight",
+          "dims": [
+            5120,
+            384
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.2.ffn_gate_inp.weight",
+          "dims": [
+            5120,
+            384
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.3.ffn_gate_inp.weight",
+          "dims": [
+            5120,
+            384
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.4.ffn_gate_inp.weight",
+          "dims": [
+            5120,
+            384
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.5.ffn_gate_inp.weight",
+          "dims": [
+            5120,
+            384
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.6.ffn_gate_inp.weight",
+          "dims": [
+            5120,
+            384
+          ],
+          "ggml_type": 0
+        }
+      ]
+    },
+    {
+      "path": "/mnt/raid0/llm/models/ggml-org/Inkling-2-Mini-GGUF/Inkling-2-Mini-NVFP4.gguf",
+      "gguf_version": 3,
+      "metadata": {
+        "general.architecture": "inkling2_loop",
+        "general.type": "model",
+        "general.sampling.temp": 1.0,
+        "general.name": "Inkling 2 Mini",
+        "general.basename": "Inkling-2",
+        "general.size_label": "Mini",
+        "general.license": "apache-2.0",
+        "general.license.link": "https://www.apache.org/licenses/LICENSE-2.0",
+        "general.tags": [
+          "conversational",
+          "image-text-to-text",
+          "moe",
+          "image-text-to-text"
+        ],
+        "inkling2_loop.block_count": 24,
+        "inkling2_loop.context_length": 1048576,
+        "inkling2_loop.embedding_length": 2304,
+        "inkling2_loop.feed_forward_length": 1152,
+        "inkling2_loop.attention.head_count": [
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24
+        ],
+        "inkling2_loop.attention.head_count_kv": [
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "inkling2_loop.attention.layer_norm_rms_epsilon": 9.999999974752427e-07,
+        "inkling2_loop.expert_count": 128,
+        "inkling2_loop.expert_used_count": 8,
+        "inkling2_loop.attention.key_length": 128,
+        "inkling2_loop.attention.value_length": 128,
+        "inkling2_loop.vocab_size": 201024,
+        "inkling2_loop.vocab_size_unpadded": 200058,
+        "inkling2_loop.expert_feed_forward_length": 1152,
+        "inkling2_loop.attention.key_length_swa": 128,
+        "inkling2_loop.attention.value_length_swa": 128,
+        "inkling2_loop.rope.dimension_count": 0,
+        "inkling2_loop.attention.sliding_window": 1024,
+        "inkling2_loop.attention.sliding_window_pattern": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false
+        ],
+        "inkling2_loop.shortconv.l_cache": 4,
+        "inkling2_loop.expert_weights_scale": 8.0,
+        "inkling2_loop.activation.situ_beta": 4.0,
+        "inkling2_loop.activation.situ_linear_beta": 25.0,
+        "inkling2_loop.attn_res.block_size": 6,
+        "inkling2_loop.final_logit_softcapping": 30.0,
+        "inkling2_loop.attention.relative_length": 16,
+        "inkling2_loop.attention.relative_extent": 1024,
+        "inkling2_loop.attention.qk_clip": 22.627416610717773,
+        "inkling2_loop.attention.relative_clip": 8.0,
+        "inkling2_loop.attention.log_scale_floor": 8192,
+        "inkling2_loop.attention.log_scale_alpha": 0.10000000149011612,
+        "inkling2_loop.loop.start": 6,
+        "inkling2_loop.loop.end": 18,
+        "inkling2_loop.loop.count": 3,
+        "inkling2_loop.loop.gate_rank": 64,
+        "inkling2_loop.loop.varying": false,
+        "general.quantization_version": 2,
+        "general.file_type": 7
+      },
+      "router_tensors_in_this_shard": [
+        {
+          "name": "blk.0.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.1.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.2.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.3.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.4.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.5.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.6.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.7.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.8.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.9.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.10.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.11.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.12.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.13.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.14.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.15.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.16.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.17.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.18.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.19.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.20.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.21.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.22.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.23.ffn_gate_inp.weight",
+          "dims": [
+            2304,
+            128
+          ],
+          "ggml_type": 0
+        }
+      ]
+    },
+    {
+      "path": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+      "gguf_version": 3,
+      "metadata": {
+        "general.architecture": "qwen35",
+        "general.type": "model",
+        "general.sampling.top_k": 20,
+        "general.sampling.top_p": 0.949999988079071,
+        "general.sampling.temp": 1.0,
+        "general.name": "Qwen3.8-27B",
+        "general.basename": "Qwen3.8-27B",
+        "general.description": "Renewal of the beloved Qwen model, delivering unmatched intelligence density.",
+        "general.quantized_by": "Unsloth",
+        "general.size_label": "27B",
+        "general.license": "apache-2.0",
+        "general.repo_url": "https://huggingface.co/unsloth",
+        "general.base_model.count": 1,
+        "general.base_model.0.name": "Qwen3.8 27B",
+        "general.base_model.0.organization": "Qwen",
+        "general.base_model.0.repo_url": "https://huggingface.co/Qwen/Qwen3.8-27B",
+        "general.tags": [
+          "unsloth"
+        ],
+        "qwen35.block_count": 65,
+        "qwen35.context_length": 262144,
+        "qwen35.embedding_length": 5120,
+        "qwen35.feed_forward_length": 17408,
+        "qwen35.attention.head_count": 24,
+        "qwen35.attention.head_count_kv": 4,
+        "qwen35.rope.dimension_sections": [
+          11,
+          11,
+          10,
+          0
+        ],
+        "qwen35.rope.freq_base": 10000000.0,
+        "qwen35.attention.layer_norm_rms_epsilon": 9.999999974752427e-07,
+        "qwen35.attention.key_length": 256,
+        "qwen35.attention.value_length": 256,
+        "qwen35.nextn_predict_layers": 1,
+        "qwen35.ssm.conv_kernel": 4,
+        "qwen35.ssm.state_size": 128,
+        "qwen35.ssm.group_count": 16,
+        "qwen35.ssm.time_step_rank": 48,
+        "qwen35.ssm.inner_size": 6144,
+        "qwen35.full_attention_interval": 4,
+        "qwen35.rope.dimension_count": 64,
+        "general.quantization_version": 2,
+        "general.file_type": 7,
+        "quantize.imatrix.file": "Qwen3.8-27B-GGUF/imatrix_unsloth.gguf",
+        "quantize.imatrix.dataset": "unsloth_calibration_Qwen3.8-27B.txt",
+        "quantize.imatrix.entries_count": 496,
+        "quantize.imatrix.chunks_count": 45
+      },
+      "router_tensors_in_this_shard": []
+    },
+    {
+      "path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+      "gguf_version": 3,
+      "metadata": {
+        "general.architecture": "qwen4exp",
+        "general.type": "model",
+        "general.sampling.top_k": 20,
+        "general.sampling.top_p": 0.949999988079071,
+        "general.sampling.temp": 1.0,
+        "general.name": "Qwen3.8 Flash Next",
+        "general.description": "A Preview of the Qwen4 Architecture",
+        "general.size_label": "512x56B",
+        "qwen4exp.block_count": 48,
+        "qwen4exp.context_length": 262144,
+        "qwen4exp.embedding_length": 2560,
+        "qwen4exp.attention.head_count": 24,
+        "qwen4exp.attention.head_count_kv": 2,
+        "qwen4exp.rope.dimension_sections": [
+          11,
+          11,
+          10,
+          0
+        ],
+        "qwen4exp.rope.freq_base": 10000000.0,
+        "qwen4exp.attention.layer_norm_rms_epsilon": 9.999999974752427e-07,
+        "qwen4exp.expert_count": 512,
+        "qwen4exp.expert_used_count": 10,
+        "qwen4exp.attention.key_length": 256,
+        "qwen4exp.attention.value_length": 256,
+        "qwen4exp.expert_feed_forward_length": 640,
+        "qwen4exp.expert_shared_feed_forward_length": 640,
+        "qwen4exp.ssm.conv_kernel": 4,
+        "qwen4exp.ssm.state_size": 128,
+        "qwen4exp.ssm.group_count": 16,
+        "qwen4exp.ssm.time_step_rank": 48,
+        "qwen4exp.ssm.inner_size": 6144,
+        "qwen4exp.full_attention_interval": 4,
+        "qwen4exp.rope.dimension_count": 64,
+        "qwen4exp.hyper_connection.count": 4,
+        "qwen4exp.hyper_connection.low_rank": 320,
+        "qwen4exp.attention.indexer.head_count": 4,
+        "qwen4exp.attention.indexer.key_length": 128,
+        "qwen4exp.attention.indexer.top_k": 2048,
+        "qwen4exp.attention.compress_ratios": [
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          4
+        ],
+        "qwen4exp.ple.layers": [
+          1
+        ],
+        "qwen4exp.ple.ngram_size": 3,
+        "qwen4exp.ple.heads_per_ngram": 8,
+        "qwen4exp.ple.conv_kernel": 4,
+        "qwen4exp.ple.eos_token_id": 248044,
+        "qwen4exp.embedding_length_per_layer_input": 160,
+        "qwen4exp.ple.layer_multipliers": [
+          "0x158eeb0ed789",
+          "0x124a0230ff35",
+          "0x752f6eb3ba7"
+        ],
+        "qwen4exp.ple.head_offsets": [
+          0,
+          20000003,
+          40000026,
+          60000059,
+          80000106,
+          100000165,
+          120000228,
+          140000297,
+          160000374,
+          180000455,
+          200000548,
+          220000655,
+          240000802,
+          260000955,
+          280001114,
+          300001275
+        ],
+        "qwen4exp.ple.head_vocab_sizes": [
+          20000003,
+          20000023,
+          20000033,
+          20000047,
+          20000059,
+          20000063,
+          20000069,
+          20000077,
+          20000081,
+          20000093,
+          20000107,
+          20000147,
+          20000153,
+          20000159,
+          20000161,
+          20000171
+        ],
+        "qwen4exp.ple.image_token_id": 248056,
+        "general.quantized_by": "Unsloth",
+        "general.repo_url": "https://huggingface.co/unsloth",
+        "general.tags": [
+          "unsloth"
+        ],
+        "general.quantization_version": 2,
+        "general.file_type": 30,
+        "quantize.imatrix.file": "Qwen3.8-Flash-Next-GGUF/imatrix_unsloth.gguf",
+        "quantize.imatrix.dataset": "unsloth_calibration_Qwen3.8-Flash-Next.txt",
+        "quantize.imatrix.entries_count": 926,
+        "quantize.imatrix.chunks_count": 45,
+        "split.no": 0,
+        "split.tensors.count": 1224,
+        "split.count": 3
+      },
+      "router_tensors_in_this_shard": []
+    },
+    {
+      "path": "/mnt/raid0/llm/models/nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-GGUF/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf",
+      "gguf_version": 3,
+      "metadata": {
+        "general.architecture": "nemotron_h_moe",
+        "general.type": "model",
+        "general.sampling.top_p": 0.949999988079071,
+        "general.sampling.temp": 1.0,
+        "general.name": "Hf Packed 6226",
+        "general.version": "6226",
+        "general.basename": "hf-packed",
+        "general.size_label": "345x8.1B",
+        "nemotron_h_moe.block_count": 88,
+        "nemotron_h_moe.context_length": 262144,
+        "nemotron_h_moe.embedding_length": 4096,
+        "nemotron_h_moe.feed_forward_length": [
+          0,
+          2048,
+          0,
+          1536,
+          0,
+          2048,
+          0,
+          0,
+          2304,
+          0,
+          2304,
+          0,
+          2048,
+          0,
+          2048,
+          0,
+          0,
+          2304,
+          0,
+          2048,
+          0,
+          2560,
+          0,
+          2304,
+          0,
+          0,
+          2048,
+          0,
+          2304,
+          0,
+          2560,
+          0,
+          2304,
+          0,
+          2304,
+          0,
+          0,
+          2304,
+          0,
+          2048,
+          0,
+          2304,
+          0,
+          2560,
+          0,
+          2560,
+          0,
+          0,
+          2560,
+          0,
+          2560,
+          0,
+          2304,
+          0,
+          2304,
+          0,
+          2560,
+          0,
+          0,
+          2048,
+          0,
+          2304,
+          0,
+          2304,
+          0,
+          2048,
+          0,
+          2048,
+          0,
+          0,
+          2048,
+          0,
+          2304,
+          0,
+          2304,
+          0,
+          2560,
+          0,
+          0,
+          2560,
+          0,
+          2560,
+          0,
+          2560,
+          0,
+          2560,
+          0,
+          2560
+        ],
+        "nemotron_h_moe.attention.head_count": 32,
+        "nemotron_h_moe.attention.head_count_kv": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nemotron_h_moe.attention.layer_norm_rms_epsilon": 9.999999747378752e-06,
+        "nemotron_h_moe.attention.layer_norm_epsilon": 9.999999747378752e-06,
+        "nemotron_h_moe.expert_count": 496,
+        "nemotron_h_moe.expert_group_count": 1,
+        "nemotron_h_moe.expert_group_used_count": 1,
+        "nemotron_h_moe.expert_gating_func": 2,
+        "general.file_type": 19,
+        "nemotron_h_moe.vocab_size": 131072,
+        "nemotron_h_moe.rope.dimension_count": 128,
+        "nemotron_h_moe.ssm.conv_kernel": 4,
+        "nemotron_h_moe.ssm.state_size": 128,
+        "nemotron_h_moe.ssm.group_count": 8,
+        "nemotron_h_moe.ssm.inner_size": 8192,
+        "nemotron_h_moe.ssm.time_step_rank": 128,
+        "nemotron_h_moe.rope.scaling.finetuned": false,
+        "nemotron_h_moe.attention.key_length": 128,
+        "nemotron_h_moe.attention.value_length": 128,
+        "nemotron_h_moe.expert_feed_forward_length": [
+          0,
+          2048,
+          0,
+          1536,
+          0,
+          2048,
+          0,
+          0,
+          2304,
+          0,
+          2304,
+          0,
+          2048,
+          0,
+          2048,
+          0,
+          0,
+          2304,
+          0,
+          2048,
+          0,
+          2560,
+          0,
+          2304,
+          0,
+          0,
+          2048,
+          0,
+          2304,
+          0,
+          2560,
+          0,
+          2304,
+          0,
+          2304,
+          0,
+          0,
+          2304,
+          0,
+          2048,
+          0,
+          2304,
+          0,
+          2560,
+          0,
+          2560,
+          0,
+          0,
+          2560,
+          0,
+          2560,
+          0,
+          2304,
+          0,
+          2304,
+          0,
+          2560,
+          0,
+          0,
+          2048,
+          0,
+          2304,
+          0,
+          2304,
+          0,
+          2048,
+          0,
+          2048,
+          0,
+          0,
+          2048,
+          0,
+          2304,
+          0,
+          2304,
+          0,
+          2560,
+          0,
+          0,
+          2560,
+          0,
+          2560,
+          0,
+          2560,
+          0,
+          2560,
+          0,
+          2560
+        ],
+        "nemotron_h_moe.expert_used_count": [
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9,
+          0,
+          9
+        ],
+        "nemotron_h_moe.expert_shared_feed_forward_length": 5376,
+        "nemotron_h_moe.expert_shared_count": 1,
+        "nemotron_h_moe.expert_weights_norm": true,
+        "nemotron_h_moe.expert_weights_scale": 5.0,
+        "nemotron_h_moe.moe_latent_size": 1024,
+        "general.quantization_version": 2
+      },
+      "router_tensors_in_this_shard": [
+        {
+          "name": "blk.1.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            240
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.3.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            240
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.5.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            240
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.8.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            304
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.10.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            240
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.12.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            240
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.14.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            240
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.17.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            304
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.19.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            304
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.21.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            432
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.23.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            432
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.26.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            240
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.28.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            432
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.30.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            304
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.32.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            304
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.34.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            432
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.37.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            368
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.39.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            368
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.41.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            368
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.43.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            432
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.45.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            368
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.48.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            496
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.50.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            432
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.52.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            240
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.54.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            368
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.56.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            368
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.59.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            304
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.61.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            240
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.63.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            240
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.65.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            240
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.67.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            240
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.70.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            368
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.72.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            368
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.74.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            432
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.76.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            432
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.79.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            496
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.81.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            432
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.83.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            432
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.85.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            496
+          ],
+          "ggml_type": 0
+        },
+        {
+          "name": "blk.87.ffn_gate_inp.weight",
+          "dims": [
+            4096,
+            368
+          ],
+          "ggml_type": 0
+        }
+      ]
+    }
+  ],
+  "source_inventory": [
+    {
+      "file": "src/models/deepseek41.cpp",
+      "sha256": "5656813a3b4188edfd2bae3ca59819165b1ce9df563d993f2a37ad945a435e85",
+      "lines": 1744,
+      "ggml_call_census": {
+        "ggml_new_tensor_2d": 1,
+        "ggml_set_input": 2,
+        "ggml_format_name": 1,
+        "ggml_new_tensor_3d": 1,
+        "ggml_set_name": 1,
+        "ggml_gather_rows_e4m3_e8m0": 1,
+        "ggml_reshape_2d": 11,
+        "ggml_mul_mat": 5,
+        "ggml_cont": 16,
+        "ggml_view_3d": 17,
+        "ggml_view_2d": 7,
+        "ggml_rms_norm": 3,
+        "ggml_mul": 9,
+        "ggml_sum_rows": 3,
+        "ggml_scale": 7,
+        "ggml_sgn": 1,
+        "ggml_sqrt": 1,
+        "ggml_clamp": 2,
+        "ggml_abs": 1,
+        "ggml_scale_bias": 3,
+        "ggml_step": 3,
+        "ggml_neg": 1,
+        "ggml_sigmoid": 1,
+        "ggml_repeat_4d": 6,
+        "ggml_reshape_3d": 17,
+        "ggml_add": 9,
+        "ggml_row_size": 31,
+        "ggml_get_rows": 21,
+        "ggml_permute": 9,
+        "ggml_soft_max": 1,
+        "ggml_new_tensor_4d": 4,
+        "ggml_fill": 3,
+        "ggml_concat": 18,
+        "ggml_reshape_4d": 21,
+        "ggml_view_4d": 13,
+        "ggml_relu": 2,
+        "ggml_sub": 2,
+        "ggml_arange": 2,
+        "ggml_top_k": 2,
+        "ggml_cast": 12,
+        "ggml_set_rows": 1,
+        "ggml_rope_ext": 5,
+        "ggml_reshape_1d": 3,
+        "ggml_lightning_indexer": 2,
+        "ggml_build_forward_expand": 17,
+        "ggml_cpu_has_avx512": 4,
+        "ggml_cpu_has_f16c": 4,
+        "ggml_cpu_has_avx512_vnni": 2,
+        "ggml_argsort": 2,
+        "ggml_cpy": 1,
+        "ggml_is_quantized": 1,
+        "ggml_map_custom1": 1,
+        "ggml_rope_ext_back": 1,
+        "ggml_cont_2d": 1
+      }
+    },
+    {
+      "file": "src/models/deepseek4.cpp",
+      "sha256": "7a1b03a9337cc8dd219f8252f4bfe5ff83f4103e1e569bfb58915b791f188c32",
+      "lines": 1559,
+      "ggml_call_census": {
+        "ggml_row_size": 33,
+        "ggml_view_1d": 2,
+        "ggml_view_2d": 12,
+        "ggml_scale_bias": 3,
+        "ggml_scale": 4,
+        "ggml_reshape_2d": 5,
+        "ggml_concat": 29,
+        "ggml_get_rows": 21,
+        "ggml_add": 14,
+        "ggml_mul": 7,
+        "ggml_dsv4_hc_pre": 1,
+        "ggml_soft_max": 3,
+        "ggml_new_tensor_1d": 2,
+        "ggml_fill": 3,
+        "ggml_cont": 14,
+        "ggml_permute": 14,
+        "ggml_sum_rows": 5,
+        "ggml_div": 2,
+        "ggml_rms_norm": 3,
+        "ggml_mul_mat": 6,
+        "ggml_sigmoid": 3,
+        "ggml_dsv4_hc_comb": 1,
+        "ggml_reshape_3d": 18,
+        "ggml_dsv4_hc_post": 1,
+        "ggml_view_3d": 12,
+        "ggml_rope_ext": 5,
+        "ggml_view_4d": 8,
+        "ggml_lightning_indexer": 1,
+        "ggml_relu": 1,
+        "ggml_top_k": 1,
+        "ggml_new_tensor_4d": 1,
+        "ggml_set_rows": 1,
+        "ggml_build_forward_expand": 32,
+        "ggml_rope_ext_back": 1,
+        "ggml_cont_2d": 1,
+        "ggml_repeat_4d": 2,
+        "ggml_set_input": 3,
+        "ggml_new_tensor_2d": 2,
+        "ggml_set_name": 1
+      }
+    },
+    {
+      "file": "src/models/inkling2.cpp",
+      "sha256": "f23b15528dbd668cb640b10b81eb27503b68653d7a936f9acda0f04835e91d01",
+      "lines": 627,
+      "ggml_call_census": {
+        "ggml_backend_tensor_set": 1,
+        "ggml_nbytes": 1,
+        "ggml_mul": 8,
+        "ggml_sqrt": 1,
+        "ggml_sum_rows": 1,
+        "ggml_sqr": 1,
+        "ggml_scale_bias": 3,
+        "ggml_div": 1,
+        "ggml_fill": 2,
+        "ggml_clamp": 2,
+        "ggml_reshape_3d": 14,
+        "ggml_concat": 3,
+        "ggml_rms_norm": 4,
+        "ggml_cast": 7,
+        "ggml_repeat_4d": 2,
+        "ggml_mul_mat": 3,
+        "ggml_soft_max_ext": 1,
+        "ggml_cont": 12,
+        "ggml_transpose": 3,
+        "ggml_view_3d": 4,
+        "ggml_element_size": 2,
+        "ggml_ssm_conv": 1,
+        "ggml_reshape_2d": 4,
+        "ggml_add": 7,
+        "ggml_scale": 5,
+        "ggml_tanh": 3,
+        "ggml_sub": 2,
+        "ggml_new_tensor_2d": 2,
+        "ggml_set_input": 4,
+        "ggml_new_tensor_1d": 3,
+        "ggml_set_name": 1,
+        "ggml_log": 1,
+        "ggml_build_forward_expand": 18,
+        "ggml_view_2d": 5,
+        "ggml_is_contiguous": 4,
+        "ggml_reshape_4d": 5,
+        "ggml_pad": 1,
+        "ggml_permute": 5,
+        "ggml_get_rows": 5,
+        "ggml_view_4d": 2,
+        "ggml_set_rows": 1,
+        "ggml_view_1d": 1,
+        "ggml_sigmoid": 1,
+        "ggml_mul_mat_set_prec": 1
+      }
+    },
+    {
+      "file": "src/models/inkling2-loop.cpp",
+      "sha256": "cf4c5542552a750451e059f7394e50bf3cb07059a227ca74fe13d17888ee5296",
+      "lines": 139,
+      "ggml_call_census": {
+        "ggml_build_forward_expand": 3
+      }
+    },
+    {
+      "file": "src/models/qwen35.cpp",
+      "sha256": "9c4d7e7f96499e829a405e88c4aa544815d1a6b9fa04f72a279d60fc1ad7b269",
+      "lines": 1251,
+      "ggml_call_census": {
+        "ggml_sub": 1,
+        "ggml_add": 7,
+        "ggml_scale": 3,
+        "ggml_rms_norm": 1,
+        "ggml_sqrt": 1,
+        "ggml_scale_bias": 1,
+        "ggml_mean": 1,
+        "ggml_sqr": 1,
+        "ggml_mul": 5,
+        "ggml_build_forward_expand": 12,
+        "ggml_get_rows": 8,
+        "ggml_reshape_3d": 11,
+        "ggml_silu": 2,
+        "ggml_mul_mat": 1,
+        "ggml_element_size": 10,
+        "ggml_view_2d": 4,
+        "ggml_view_3d": 10,
+        "ggml_cont_2d": 2,
+        "ggml_rope_multi": 4,
+        "ggml_sigmoid": 3,
+        "ggml_reshape_4d": 10,
+        "ggml_softplus": 1,
+        "ggml_concat": 3,
+        "ggml_cont": 3,
+        "ggml_transpose": 3,
+        "ggml_cpy": 5,
+        "ggml_row_size": 16,
+        "ggml_permute": 1,
+        "ggml_view_4d": 7,
+        "ggml_l2_norm": 2,
+        "ggml_cont_4d": 3,
+        "ggml_repeat_4d": 2,
+        "ggml_gated_delta_net_ext": 1,
+        "ggml_cast": 2,
+        "ggml_gated_delta_net_tree": 1,
+        "ggml_reshape_2d": 1,
+        "ggml_new_tensor_1d": 1,
+        "ggml_set_input": 3,
+        "ggml_new_tensor_2d": 2,
+        "ggml_build_forward_select": 1,
+        "ggml_set_name": 1
+      }
+    },
+    {
+      "file": "src/models/qwen4exp.cpp",
+      "sha256": "b1556eb2c0449553db993a772b33352500f390a0eb7f9eabfb760d115f8209d1",
+      "lines": 1583,
+      "ggml_call_census": {
+        "ggml_mul": 14,
+        "ggml_rms_norm": 3,
+        "ggml_reshape_2d": 11,
+        "ggml_silu": 3,
+        "ggml_scale": 6,
+        "ggml_sigmoid": 8,
+        "ggml_reshape_3d": 32,
+        "ggml_mean_d1": 1,
+        "ggml_repeat_4d": 6,
+        "ggml_add": 12,
+        "ggml_view_2d": 5,
+        "ggml_build_forward_expand": 17,
+        "ggml_get_rows": 13,
+        "ggml_new_tensor_1d": 3,
+        "ggml_set_input": 8,
+        "ggml_new_tensor_2d": 4,
+        "ggml_set_name": 1,
+        "ggml_concat": 2,
+        "ggml_view_3d": 10,
+        "ggml_element_size": 13,
+        "ggml_cont_2d": 2,
+        "ggml_rope_multi": 6,
+        "ggml_new_tensor_3d": 1,
+        "ggml_reshape_4d": 7,
+        "ggml_cont": 11,
+        "ggml_cpy": 2,
+        "ggml_is_contiguous": 1,
+        "ggml_mul_mat": 1,
+        "ggml_relu": 1,
+        "ggml_permute": 3,
+        "ggml_sum_rows": 2,
+        "ggml_cast": 2,
+        "ggml_top_k": 1,
+        "ggml_fill": 2,
+        "ggml_view_4d": 6,
+        "ggml_new_tensor_4d": 1,
+        "ggml_set_rows": 2,
+        "ggml_softplus": 1,
+        "ggml_row_size": 8,
+        "ggml_l2_norm": 2,
+        "ggml_backend_tensor_set": 1,
+        "ggml_transpose": 2,
+        "ggml_sqrt": 1,
+        "ggml_clamp": 1,
+        "ggml_abs": 1,
+        "ggml_sgn": 1,
+        "ggml_reshape_1d": 1
+      }
+    },
+    {
+      "file": "src/models/qwen4exp-fused.cpp",
+      "sha256": "d2c66056aee7c7a1d2d497455acb440f40c9dce4640e9200cd25f569ed2ab4c9",
+      "lines": 2013,
+      "ggml_call_census": {
+        "ggml_compute_forward_ssm_conv": 1,
+        "ggml_compute_forward_gated_delta_net": 2,
+        "ggml_compute_forward_sigmoid": 1,
+        "ggml_vec_silu_f32": 3,
+        "ggml_compute_forward_mul_mat": 1,
+        "ggml_get_type_traits_cpu": 6,
+        "ggml_row_size": 8,
+        "ggml_rms_norm": 1,
+        "ggml_type_name": 14,
+        "ggml_cpu_has_avx2": 1,
+        "ggml_backend_buffer_name": 6,
+        "ggml_fp16_to_fp32": 12,
+        "ggml_compute_forward_l2_norm_f32": 1,
+        "ggml_init": 4,
+        "ggml_new_tensor_4d": 10,
+        "ggml_gated_delta_net": 1,
+        "ggml_threadpool_params_default": 2,
+        "ggml_threadpool_new": 2,
+        "ggml_free": 5,
+        "ggml_compute_forward_rope": 2,
+        "ggml_compute_forward_flash_attn_ext": 2,
+        "ggml_new_tensor_3d": 1,
+        "ggml_new_tensor_1d": 1,
+        "ggml_rope_multi": 1,
+        "ggml_fp32_to_fp16": 5,
+        "ggml_permute": 3,
+        "ggml_flash_attn_ext": 1,
+        "ggml_type_size": 3,
+        "ggml_get_type_traits": 3,
+        "ggml_backend_buft_name": 2,
+        "ggml_backend_buffer_get_type": 2,
+        "ggml_nelements": 1,
+        "ggml_bf16_to_fp32": 1
+      }
+    },
+    {
+      "file": "src/models/nemotron-h.cpp",
+      "sha256": "4f61184c2517c60887c7f17b508470b9b43b1be984c3b2df3b1bd825b84cb641",
+      "lines": 295,
+      "ggml_call_census": {
+        "ggml_build_forward_expand": 2,
+        "ggml_get_rows": 2,
+        "ggml_add": 2,
+        "ggml_mul_mat": 2
+      }
+    },
+    {
+      "file": "src/models/nemotron-h-moe.cpp",
+      "sha256": "3ee1d81961f2f4a9e5dfb4bfd58f4eb91fb3682fbef76fdc8958476f65b953c6",
+      "lines": 6,
+      "ggml_call_census": {}
+    },
+    {
+      "file": "src/models/mamba-base.cpp",
+      "sha256": "e4cfb1af7fb82c79a72c525c52be182e9607b28096555c88cdaddbc21fd71155",
+      "lines": 304,
+      "ggml_call_census": {
+        "ggml_reshape_3d": 5,
+        "ggml_view_3d": 10,
+        "ggml_element_size": 10,
+        "ggml_concat": 2,
+        "ggml_transpose": 2,
+        "ggml_build_forward_expand": 4,
+        "ggml_cpy": 4,
+        "ggml_view_1d": 3,
+        "ggml_ssm_conv": 2,
+        "ggml_add": 6,
+        "ggml_silu": 2,
+        "ggml_view_4d": 7,
+        "ggml_reshape_4d": 4,
+        "ggml_ssm_scan": 2,
+        "ggml_mul": 2,
+        "ggml_swiglu_split": 2,
+        "ggml_cont": 3,
+        "ggml_reshape_2d": 2,
+        "ggml_row_size": 3,
+        "ggml_view_2d": 1,
+        "ggml_nelements": 1
+      }
+    },
+    {
+      "file": "src/models/delta-net-base.cpp",
+      "sha256": "1ac55c666209a0f0e53fa7b4a783842cbb3473fc6cac59bb51c51fa4aee5db2c",
+      "lines": 897,
+      "ggml_call_census": {
+        "ggml_view_4d": 9,
+        "ggml_backend_buffer_get_type": 1,
+        "ggml_backend_buft_is_host": 1,
+        "ggml_backend_buft_get_device": 1,
+        "ggml_backend_cpu_buffer_type": 1,
+        "ggml_backend_dev_type": 1,
+        "ggml_scale": 2,
+        "ggml_permute": 12,
+        "ggml_pad": 5,
+        "ggml_mul": 15,
+        "ggml_reshape_4d": 25,
+        "ggml_cumsum": 1,
+        "ggml_cont": 13,
+        "ggml_transpose": 15,
+        "ggml_repeat_4d": 2,
+        "ggml_sub": 5,
+        "ggml_tri": 4,
+        "ggml_exp": 6,
+        "ggml_cont_4d": 1,
+        "ggml_mul_mat": 10,
+        "ggml_view_1d": 1,
+        "ggml_fill": 1,
+        "ggml_diag": 1,
+        "ggml_add": 5,
+        "ggml_neg": 2,
+        "ggml_solve_tri": 1,
+        "ggml_row_size": 27,
+        "ggml_set_inplace": 1,
+        "ggml_sum_rows": 2,
+        "ggml_repeat": 1,
+        "ggml_gated_delta_net": 2,
+        "ggml_reshape_3d": 4,
+        "ggml_view_3d": 9,
+        "ggml_concat": 2,
+        "ggml_get_rows": 2,
+        "ggml_build_forward_expand": 9,
+        "ggml_cpy": 8,
+        "ggml_view_2d": 5,
+        "ggml_ssm_conv_tree_fused": 1,
+        "ggml_ssm_conv_tree": 1,
+        "ggml_ssm_conv": 1,
+        "ggml_gated_delta_net_ext": 1,
+        "ggml_cast": 3,
+        "ggml_element_size": 2,
+        "ggml_gated_delta_net_tree": 1,
+        "ggml_gated_delta_net_set_snap_dst": 1
+      }
+    },
+    {
+      "file": "src/llama-graph.cpp",
+      "sha256": "5a2a7408aeed5dc6d4d0e4d80ede6e4c121f56f95c3a5ba7cfb2e7ea0eb9bd15",
+      "lines": 4856,
+      "ggml_call_census": {
+        "ggml_new_tensor_4d": 9,
+        "ggml_set_input": 26,
+        "ggml_set_name": 12,
+        "ggml_backend_tensor_set": 16,
+        "ggml_element_size": 14,
+        "ggml_backend_buffer_is_host": 15,
+        "ggml_nbytes": 1,
+        "ggml_nelements": 5,
+        "ggml_backend_reg_count": 1,
+        "ggml_backend_reg_get": 1,
+        "ggml_backend_reg_get_proc_address": 1,
+        "ggml_fp16_to_fp32": 1,
+        "ggml_new_tensor_1d": 8,
+        "ggml_tensor_overhead": 1,
+        "ggml_graph_overhead_custom": 1,
+        "ggml_init": 1,
+        "ggml_new_graph_custom": 1,
+        "ggml_time_us": 2,
+        "ggml_set_output": 10,
+        "ggml_mul_mat": 17,
+        "ggml_type_is_exl3": 2,
+        "ggml_exl3_bits": 2,
+        "ggml_exl3_codebook": 2,
+        "ggml_mul": 17,
+        "ggml_scale": 17,
+        "ggml_add": 30,
+        "ggml_mul_mat_id": 4,
+        "ggml_reshape_3d": 14,
+        "ggml_repeat_4d": 2,
+        "ggml_get_rows": 11,
+        "ggml_norm": 1,
+        "ggml_rms_norm": 1,
+        "ggml_group_norm": 1,
+        "ggml_reshape_2d": 8,
+        "ggml_clamp": 11,
+        "ggml_view_3d": 9,
+        "ggml_row_size": 8,
+        "ggml_swiglu_split": 4,
+        "ggml_silu": 4,
+        "ggml_geglu_split": 2,
+        "ggml_gelu": 3,
+        "ggml_div": 2,
+        "ggml_reglu_split": 2,
+        "ggml_relu": 4,
+        "ggml_sqr": 2,
+        "ggml_swiglu": 1,
+        "ggml_geglu": 1,
+        "ggml_reglu": 1,
+        "ggml_mul_mat_set_prec": 6,
+        "ggml_soft_max": 4,
+        "ggml_sigmoid": 3,
+        "ggml_sqrt": 1,
+        "ggml_softplus": 1,
+        "ggml_argsort_top_k": 4,
+        "ggml_reshape_4d": 2,
+        "ggml_sum_rows": 3,
+        "ggml_set_rows": 4,
+        "ggml_fill": 4,
+        "ggml_cont": 14,
+        "ggml_transpose": 8,
+        "ggml_reshape_1d": 2,
+        "ggml_cast": 7,
+        "ggml_backend_sched_get_n_backends": 1,
+        "ggml_backend_sched_get_backend": 1,
+        "ggml_backend_get_device": 1,
+        "ggml_backend_dev_type": 1,
+        "ggml_moe_topk_norm": 1,
+        "ggml_scale_bias": 1,
+        "ggml_build_forward_expand": 54,
+        "ggml_add_id": 4,
+        "ggml_is_contiguous": 3,
+        "ggml_tanh": 5,
+        "ggml_swiglu_oai": 1,
+        "ggml_view_2d": 4,
+        "ggml_new_tensor_2d": 8,
+        "ggml_pad": 2,
+        "ggml_are_same_shape": 1,
+        "ggml_are_same_stride": 1,
+        "ggml_build_forward_select": 5,
+        "ggml_new_tensor_3d": 2,
+        "ggml_view_tensor": 1,
+        "ggml_permute": 11,
+        "ggml_view_4d": 9,
+        "ggml_is_vector": 2,
+        "ggml_flash_attn_ext": 1,
+        "ggml_flash_attn_ext_add_sinks": 1,
+        "ggml_flash_attn_ext_set_prec": 1,
+        "ggml_flash_attn_ext_set_split_kv": 1,
+        "ggml_flash_attn_ext_set_n_seq": 1,
+        "ggml_flash_attn_ext_set_rows_key": 1,
+        "ggml_concat": 1,
+        "ggml_soft_max_ext": 2,
+        "ggml_soft_max_add_sinks": 1,
+        "ggml_cont_2d": 2,
+        "ggml_backend_sched_set_tensor_backend": 1,
+        "ggml_sub": 2,
+        "ggml_view_1d": 7,
+        "ggml_rope_multi": 1,
+        "ggml_rope_ext": 1,
+        "ggml_scale_inplace": 1,
+        "ggml_cpy": 5,
+        "ggml_graph_n_nodes": 1,
+        "ggml_graph_node": 1,
+        "ggml_n_dims": 1,
+        "ggml_argmax": 1,
+        "ggml_format_name": 1
+      }
+    },
+    {
+      "file": "src/llama-model.cpp",
+      "sha256": "fc384d926d36e4fc5d400e18bdf273f372f96bd86ccfe34db038d983df3c2d60",
+      "lines": 3207,
+      "ggml_call_census": {
+        "ggml_blck_size": 1,
+        "ggml_backend_dev_count": 2,
+        "ggml_backend_dev_get": 2,
+        "ggml_backend_dev_type": 2,
+        "ggml_backend_dev_buffer_type": 4,
+        "ggml_backend_cpu_buffer_type": 1,
+        "ggml_backend_dev_host_buffer_type": 1,
+        "ggml_backend_dev_by_type": 3,
+        "ggml_backend_dev_backend_reg": 4,
+        "ggml_backend_reg_get_proc_address": 3,
+        "ggml_backend_dev_get_extra_bufts_fn": 2,
+        "ggml_backend_reg_dev_count": 1,
+        "ggml_backend_reg_dev_get": 1,
+        "ggml_backend_dev_name": 5,
+        "ggml_backend_split_buffer_type_fn": 1,
+        "ggml_backend_dev_memory": 2,
+        "ggml_get_first_tensor": 3,
+        "ggml_get_next_tensor": 2,
+        "ggml_get_name": 1,
+        "ggml_backend_buft_get_device": 1,
+        "ggml_backend_dev_get_props": 1,
+        "ggml_get_max_tensor_size": 1,
+        "ggml_backend_dev_buffer_from_host_ptr": 1,
+        "ggml_backend_buft_name": 2,
+        "ggml_backend_buft_alloc_buffer": 2,
+        "ggml_backend_alloc_ctx_tensors_from_buft": 1,
+        "ggml_backend_buffer_is_host": 4,
+        "ggml_backend_buffer_get_base": 3,
+        "ggml_backend_buffer_get_size": 3,
+        "ggml_backend_buffer_set_usage": 1,
+        "ggml_backend_buffer_name": 1,
+        "ggml_c27r6_default_llama_qkv_concat": 1,
+        "ggml_tensor_overhead": 2,
+        "ggml_init": 2,
+        "ggml_is_contiguous": 3,
+        "ggml_nbytes": 2,
+        "ggml_type_is_exl3": 2,
+        "ggml_new_tensor_2d": 1,
+        "ggml_format_name": 1,
+        "ggml_backend_buffer_get_type": 2,
+        "ggml_backend_alloc_ctx_tensors_from_buft_size": 1,
+        "ggml_backend_dev_supports_op": 1,
+        "ggml_new_tensor_1d": 2,
+        "ggml_add": 1
+      }
+    }
+  ],
+  "deduplication": {
+    "prior_wave_files": [
+      "/tmp/wave27_fa_audit.json",
+      "/tmp/wave27_gdn_ops_audit.json",
+      "/tmp/wave27_host_audit.json",
+      "/tmp/wave27_q80_audit.json",
+      "/tmp/wave27_r16u_sampler_audit.json",
+      "/tmp/wave27b_sol_audit.json",
+      "/tmp/wave29_iqk_quantize_audit.json",
+      "/tmp/wave30_graph_fusion_audit.json",
+      "/tmp/wave31_dispatch_solo_audit.json",
+      "/tmp/wave31_quants_ops_audit.json",
+      "/tmp/wave31c_mmid_prep_audit.json",
+      "/tmp/wave32_kqmask_glu_sparse_audit.json",
+      "/tmp/wave33_kvwrite_rope_audit.json",
+      "/tmp/wave34_cpy_cast_audit.json",
+      "/tmp/wave35_unary_binary_audit.json",
+      "/tmp/wave36_fa_softcap_audit.json",
+      "/tmp/wave37_vision_ops_audit.json",
+      "/tmp/wave38_next_frontier_audit.json",
+      "/tmp/wave39_flagship_frontier_audit.json",
+      "/tmp/wave40_runtime_overhead_audit.json",
+      "/tmp/wave41_frontier_audit.json",
+      "/tmp/wave42_fusion_forwarding_audit.json",
+      "/tmp/wave43_spec_host_audit.json",
+      "/tmp/wave44_zen5_iqk_gemm_audit.json",
+      "/tmp/wave45_longctx_multimodal_audit.json",
+      "/tmp/wave46_graph_sched_prefill_audit.json",
+      "/tmp/wave47_quant_repack_audit.json",
+      "/tmp/wave48_model_graph_fusion_audit.json",
+      "/tmp/wave49_spec_server_audit.json",
+      "/tmp/wave50_prefill_bottlenecks_audit.json",
+      "/tmp/wave51_iqk_moe_upgate_audit.json",
+      "/tmp/wave52_final_frontier_audit.json",
+      "/tmp/wave53_kvwrite_norm_server_audit.json",
+      "/tmp/wave54_iqk_fa_mla_audit.json",
+      "/tmp/wave55_iqk_prefill_gemm_fa_audit.json",
+      "/tmp/wave56_runtime_sched_kv_audit.json",
+      "/tmp/wave57_quant_moe_repack_audit.json",
+      "/tmp/wave58_vec_grammar_spec_audit.json",
+      "/tmp/wave59_router_lmhead_sgemm_audit.json",
+      "/tmp/wave60_server_recurrent_spec_audit.json",
+      "/tmp/wave61_q8kv_iswa_iqk_audit.json",
+      "/tmp/wave62_models_iquants_audit.json",
+      "/tmp/wave63_repack_quants_fusion_audit.json",
+      "/tmp/wave64_spec_vocab_samplers_ops_audit.json",
+      "/tmp/wave65_sgemm_server_jinja_audit.json",
+      "/tmp/wave66_noniqk_fa_vec_sched_audit.json",
+      "/tmp/wave67_iqk_quant_sched_audit.json",
+      "/tmp/wave68_mtmd_vision_audio_audit.json",
+      "/tmp/wave69_quants_jinja_chat_audit.json",
+      "/tmp/wave70_r4_ktquants_zmm_audit.json",
+      "/tmp/wave71_iqk_1bit_2bit_models_audit.json",
+      "/tmp/wave72_ops_hybrid_mem_spectree_audit.json",
+      "/tmp/wave73_x86_quants_repack_audit.json",
+      "/tmp/wave77_host_vocab_sampling_server_audit.json"
+    ],
+    "additional_historical_sources": [
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave21_spec_runtime_overhead_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave12_cpu_kernel_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave19_quant_unary_graph_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave24_model_zoo_zmm_gap_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/d6_small_gemv_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave17_iqk_fa_gemv_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave16_drafter_moe_cpu_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave13_cpu_kernel_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave22_dspark_lmhead_ops_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave11_cpu_kernel_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave18_iqk_verify_gdn_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/opt7_ds41f_csa2_mla_cpu_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/ds41f_mxfp4_bw_roofline_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/opt6_mxfp4_verify_tile_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/opt15_ds41f_engram_hc_gdn_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave25_nvfp4_iq2_sched_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave23_float_gemm_binary_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/opt9_ds41f_indexer_topk_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/p3_mxfp4_numa_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave20_prefill_moe_batch_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/opt12_mqa512_fa_cpu_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave15_cpu_kernel_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave14_qwen38_ds41f_fusion_audit.json"
+    ],
+    "catalog": "/tmp/wave44_opt_catalog.json",
+    "opt_comparison": "Compared all-ref git subjects, current src/ggml source OPT tags and available catalog. Numeric presence is not proof of complete design coverage.",
+    "OPT_ids_without_tag_or_subject_or_catalog_hit": [
+      14,
+      26,
+      27,
+      72,
+      74,
+      75,
+      77,
+      78,
+      82,
+      88,
+      89,
+      98,
+      110,
+      115,
+      116,
+      117,
+      120,
+      121,
+      122,
+      127,
+      132,
+      133,
+      135,
+      148,
+      153,
+      157,
+      158,
+      159,
+      167,
+      171,
+      172,
+      173,
+      175,
+      180,
+      181,
+      185,
+      191,
+      192,
+      193,
+      194,
+      196,
+      197,
+      198,
+      200,
+      201,
+      206,
+      209,
+      211,
+      212,
+      214,
+      216,
+      217,
+      218,
+      220,
+      222,
+      224,
+      230,
+      231,
+      239,
+      240,
+      247,
+      248,
+      250,
+      256,
+      257,
+      266,
+      267,
+      268,
+      274,
+      275,
+      285,
+      287,
+      291,
+      293,
+      298,
+      300,
+      308,
+      314,
+      317,
+      320
+    ],
+    "global_novelty_certified": false
+  },
+  "excluded_already_implemented": [
+    "HC_PRE+norm OPT-23, HC-mixes norm OPT-25 and HC-post ADD OPT-30",
+    "qwen4exp HC seam fusion in hc-fuse-cpu.cpp including mix tail, combine, RMS gamma, scale SiLU",
+    "CSA compressor softpool OPT-24 and DS41 RoPE/concat/store OPT-164",
+    "Engram gate OPT-56; MoE routers OPT-36/162 and shared/residual OPT-165/207",
+    "Inkling clip/control/SITU/concat-norm Wave18B, dynamic conv OPT-87, relative bias OPT-128",
+    "GDN conv L2, dt chain, gated RMS OPT-204/205 and existing sigmoid gated RMS",
+    "QSA pooled-key fusion/cache, Wave10 head reduction, sparse FA and mask elision already exist",
+    "Mamba output/conv tails OPT-86, scan sharding OPT-129, state forwarding OPT-131 and chunked prefill OPT-221",
+    "Strided sigmoid-MUL OPT-304; generic CONT/CPY/ROPE/softmax acceleration is not a new builder opportunity"
+  ],
+  "candidates": [
+    {
+      "id": "W74-01",
+      "title": "Reuse the fixed normalized message bank across Inkling loop layers",
+      "file_line": [
+        "src/models/inkling2-loop.cpp:101",
+        "src/models/inkling2-loop.cpp:125",
+        "src/models/inkling2.cpp:230"
+      ],
+      "root_cause": "Within each pass after pass 0, bank and bank_out remain identical through the core-layer loop. Every layer calls mix(bank, bank_out, its own msg_query), rebuilding CONCAT, RMS_NORM and the transposed CONT for identical states. Only the query and resulting scores vary.",
+      "models": [
+        "Inkling-2-NVFP4 (inkling2_loop)"
+      ],
+      "proposed_env_gate": "LLAMA_W74_INK2_BANK_REUSE=1 (proposed; default off)",
+      "proposal": "Split state preparation from query scoring. Build one normalized states tensor and its transposed contiguous form per fixed previous-pass bank; reuse them for all message queries in that pass. Preserve the reverse block order in mix(). Scope caching to this graph and pass, with graph edges retaining storage.",
+      "est_gain": "Unmeasured: if core length is L, state preparation runs once rather than L times per later pass. Hypothesis 0.5-3% end-to-end on looped decode/prefill; zero if preparation is negligible.",
+      "risk": "Medium: longer tensor lifetimes and allocator pressure; never cache across ubatches or changing current-layer attention/FFN banks. Keep epsilon and RMS reduction order.",
+      "novelty": "Wave18B CONCAT->RMS fusion already exists at ggml-cpu.c:9332. This removes repeated identical fused work across layers, rather than proposing that fusion again. W30 control and dynamic-conv proposals do not cache message-bank state.",
+      "validation": [
+        "Compare message tensors and logits for each loop pass, multiple sequences and T=1/4/512.",
+        "Count one state-preparation subgraph per later pass; benchmark wall time at 48T."
+      ],
+      "live_path": "Header architecture inkling2_loop; later passes call shared inkling2 graph::mix and build_layer. No claim that all mix() call sites have identical inputs.",
+      "status": "Source-backed candidate; no measured 48T gain or runtime hit-count proof"
+    },
+    {
+      "id": "W74-02",
+      "title": "Fuse DS41 candidate block reduction and newest-block pinning",
+      "file_line": [
+        "src/models/deepseek41.cpp:743",
+        "src/models/deepseek41.cpp:756",
+        "src/models/deepseek41.cpp:784"
+      ],
+      "root_cause": "Candidate selection clamps scores, copies every block-column slice, executes block-1 SUB->RELU->ADD updates, then materializes ARANGE/SCALE/REPEAT/STEP/MUL/ADD pinning tensors before block TOP_K. The compact path still needs this producer.",
+      "models": [
+        "DS41F"
+      ],
+      "proposed_env_gate": "GGML_CPU_W74_DS41_CAND_POOL_PIN=1 (proposed; default off)",
+      "proposal": "Use one CPU producer of pooled block scores, reading scores and n_visible directly. Evaluate the original clamp and sequential a+relu(b-a) expressions in their existing order, handle padding with -1e30, and add exactly the original pin contribution. Keep existing TOP_K and candidate-ID expansion unchanged. Shard across query/block groups.",
+      "est_gain": "Unmeasured: eliminates roughly 4*(block-1) slice/arithmetic nodes plus most pinning nodes at the candidate-source layer. Hypothesis 0.2-1.5% end-to-end at long context; potentially larger candidate-stage speedup.",
+      "risk": "Medium: replacing arithmetic max with hardware MAX can change rounding, infinities and ties; the newest block receives +1e30, not a literal +inf. Preserve exact predicates and overflow/nonfinite behavior.",
+      "novelty": "OPT-19 fuses LIGHTNING_INDEXER->TOP_K; OPT-9 accelerates TOP_K. Neither fuses this intervening block reduction/pinning producer. Existing candidate compaction and OPT-24 compressor softpool are separate.",
+      "validation": [
+        "Compare pooled scores and both candidate/top-k ID arrays, including ties, all-masked rows, partial blocks and visibility=0.",
+        "Profile candidate stage at short and long context before claiming high ROI."
+      ],
+      "live_path": "build_v41_lid_top_k calls build_v41_candidate_mask only at configured candidate_source_layer; not every layer.",
+      "status": "Source-backed candidate; no measured 48T gain or runtime hit-count proof"
+    },
+    {
+      "id": "W74-03",
+      "title": "Gather compressor rows from two sources without CONCAT materialization",
+      "file_line": [
+        "src/models/deepseek41.cpp:668",
+        "src/models/deepseek41.cpp:1093",
+        "src/models/deepseek41.cpp:1099",
+        "src/models/deepseek41.cpp:1167"
+      ],
+      "root_cause": "The compressor materializes base-state + projected-current CONCAT for KV and gate scores, then GET_ROWS copies selected rows. Rollback snapshot preparation builds another restored-state + current CONCAT before another gather. CONCAT copies rows that selected IDs may never consume.",
+      "models": [
+        "DS41F"
+      ],
+      "proposed_env_gate": "GGML_CPU_W74_DS41_SEGMENT_GATHER=1 (proposed; default off)",
+      "proposal": "Add a narrowly matched two-source gather reading base or current projection according to each virtual CONCAT row index, preserving output order and dtype. Use the existing base-length boundary separately for active-state and full-restored-state snapshot paths; keep restore/snapshot/persist ordering. Leave pooling and state writes intact.",
+      "est_gain": "Unmeasured: removes 1-4 CONCAT materializations per producing layer/ubatch, depending on gating and live snapshots. Hypothesis 0.1-1% end-to-end; prioritize only if copied-row bytes or barrier time is material.",
+      "risk": "Medium-high: the active-state base view excludes snapshot rows whereas restored.kv can include them. In-place state writes can race if the gather reads past data after mutation; retain explicit dependency and allocation lifetime edges.",
+      "novelty": "OPT-24 starts at compressor transpose/softmax pooling; OPT-164 is attention KV RoPE/store. Neither removes state CONCAT feeding GET_ROWS. W72 replay/checkpoint work is different.",
+      "validation": [
+        "Compare latent, partial-group state and every rollback snapshot for ratio1/ratio2 and T=1/4/512.",
+        "Count actual materialized CONCAT bytes, including cases with no live snapshot output."
+      ],
+      "live_path": "KV-source branches only; ratio1 has no gate/snapshot branch. Snapshot CONCAT is dead if snapshot indices are absent, so do not count it then.",
+      "status": "Source-backed candidate; no measured 48T gain or runtime hit-count proof"
+    },
+    {
+      "id": "W74-04",
+      "title": "Produce QSA head-reduced scores without the full per-head score tensor",
+      "file_line": [
+        "src/models/qwen4exp.cpp:889",
+        "src/models/qwen4exp.cpp:894",
+        "ggml/src/ggml-cpu/ggml-cpu.c:9808"
+      ],
+      "root_cause": "The QSA builder still emits MUL_MAT producing n_blocks*n_index_heads*n_query F32 dots. Existing Wave10 fusion rectifies and reduces that tensor, but the GEMM output must first be written and read. The final score needs only one float per query/block.",
+      "models": [
+        "Qwen3.8-Flash-Next (qwen4exp)"
+      ],
+      "proposed_env_gate": "GGML_CPU_W74_QSA_DOT_REDUCE=1 (proposed; default off)",
+      "proposal": "Introduce a bounded CPU tiled dot+ReLU+head-sum producer that streams each pooled key across the index-query heads and writes only reduced block scores. Reuse existing dot helpers where their exact accumulation semantics match. Keep block bias, cell expansion and TOP_K unchanged. Preserve multi-stream query/key mapping.",
+      "est_gain": "Unmeasured: removes the full per-head score intermediate (4*B*H*T*S bytes) and its consumer read. Hypothesis 1.1-1.6x QSA scoring and 0-3% end-to-end long-context prefill; GEMM efficiency may make it slower.",
+      "risk": "High: generic F16/F32 MUL_MAT and LIGHTNING_INDEXER can quantize or reduce differently. Blindly replacing this with weighted LID using ones is not a parity proof; preserve dot and head-sum order and benchmark against optimized GEMM.",
+      "novelty": "Wave10 QSA-IDX-REDUCE-FUSE already covers RELU/PERMUTE/CONT/SUM_ROWS; this moves the reduction into the dot producer. OPT-19 is DS41 LID/top-k and does not remove this QSA MUL_MAT intermediate.",
+      "validation": [
+        "Compare per-block reduced scores and final selected cell IDs across tied scores and T=1/4/512.",
+        "Measure matrix bytes and score-phase time with existing Wave10 fusion enabled."
+      ],
+      "live_path": "Local Flash-Next header is qwen4exp; full-attention layers enter QSA only when configured ratio/cache budget activates it. Fused batch1 decoder is separately opt-in and bypasses this graph.",
+      "status": "Source-backed candidate; no measured 48T gain or runtime hit-count proof"
+    },
+    {
+      "id": "W74-05",
+      "title": "Prune unrequested Qwen-27B final FFN rows when no full hidden export is needed",
+      "file_line": [
+        "src/models/qwen35.cpp:403",
+        "src/models/qwen35.cpp:419",
+        "src/models/qwen35.cpp:533"
+      ],
+      "root_cause": "The final-layer attention result and residual are gathered before FFN only when embeddings_nextn_masked is true. When no nextn export is requested and that flag is false, all prompt rows still execute the final dense FFN and output norm; output IDs are applied only afterward.",
+      "models": [
+        "Qwen3.8-27B (qwen35)"
+      ],
+      "proposed_env_gate": "LLAMA_W74_Q35_LAST_FFN_ROWS=1 (proposed; default off)",
+      "proposal": "Extend early row selection to the no-export case using the existing qwen4exp gather_now rule as a starting pattern. Guard full final-layer feature/embedding consumers, callback requirements and Euler/LoopCD dependencies; retain full attention/recurrent state updates for every token. Start with standard one-pass inference and no full hidden export.",
+      "est_gain": "Unmeasured: final FFN activation/GEMM work changes from T rows to n_outputs rows. At T=512,n_outputs=1 this removes 511/512 of one final FFN, not the entire model FFN. Hypothesis 0.3-1.5% prefill; zero single-token decode gain.",
+      "risk": "Medium-high: t_h_nextn is assigned unconditionally later in this builder, so check actual consumers rather than only the pointer. Euler loops need full hidden rows for feedback; full embedding outputs and feature capture require fallback. Update later gather logic to avoid applying original IDs twice.",
+      "novelty": "W59 says output filtering exists before LM heads; this advances it before the final dense FFN in a guard case currently missed. Flash-Next qwen4exp already uses the broader no-export guard, so this is not proposed there.",
+      "validation": [
+        "Compare logits, embeddings and KV/recurrent states with arbitrary output IDs and no-export/masked/unmasked feature configurations.",
+        "Test Euler disabled first; preserve existing full-row path for Euler/LoopCD and requested exports."
+      ],
+      "live_path": "No-export prefill with embeddings_nextn_masked=false and sparse output rows; runtime flag combination must be confirmed. Existing masked-export path is already optimized.",
+      "status": "Source-backed candidate; no measured 48T gain or runtime hit-count proof"
+    },
+    {
+      "id": "W74-06",
+      "title": "Read strided Mamba timestep values and bias directly in the scan prologue",
+      "file_line": [
+        "src/models/mamba-base.cpp:248",
+        "src/models/mamba-base.cpp:261",
+        "src/models/nemotron-h.cpp:181"
+      ],
+      "root_cause": "Each Mamba2 layer copies the timestep slice out of zxBCdt using CONT, then ADDs ssm_dt_b into another tensor. SSM_SCAN immediately reads the biased timestep to compute softplus and decay. The original slice is already addressable using its strides.",
+      "models": [
+        "Nemotron-Bolt (nemotron_h_moe -> nemotron_h)"
+      ],
+      "proposed_env_gate": "GGML_CPU_W74_MAMBA_DT_PROLOGUE=1 (proposed; default off)",
+      "proposal": "Match sole-consumer CONT(dt_view)->ADD(bias)->SSM_SCAN and pass the original strided timestep view plus bias to a CPU scan prologue. Preserve float(dt+bias) rounding before existing softplus. Use existing scan kernels, row sharding and state forwarding; provide a fallback for unsupported layouts and other consumers.",
+      "est_gain": "Unmeasured: saves two tiny graph nodes and timestep-buffer write/read per recurrent layer. Hypothesis 0-0.5% end-to-end; lower-priority sixth candidate, not established high ROI.",
+      "risk": "Medium: sparse graph adjacency, callback consumers and alias lifetime; retain every K snapshot and all existing OPT-129/131/221 paths. Extra prologue addressing can offset saved dispatches.",
+      "novelty": "W30/OPT-86 concerns convolution/output gating tails. OPT-131 forwards states, OPT-129 shards scan and OPT-221 chunks prefill. W48 GDN alpha+softplus is a different operator; this candidate only removes Mamba timestep CONT/ADD.",
+      "validation": [
+        "Compare scan outputs and all state snapshots bitwise for T=1/4/512,K=1 and K>1.",
+        "Verify the two nodes execute in the baseline and measure saved wall time at 48T."
+      ],
+      "live_path": "Header nemotron_h_moe selects inherited nemotron-h recurrent layers and build_mamba2_layer. Actual per-layer expert dimensions are recorded from router tensors; do not assume 128 experts uniformly.",
+      "status": "Source-backed candidate; no measured 48T gain or runtime hit-count proof"
+    }
+  ],
+  "verification": {
+    "json_schema": "Six distinct IDs W74-01..W74-06; all requested fields present; referenced source lines exist.",
+    "runtime_tests": "Not run: audit only. 48T profiling requires a separate run without the one-CPU command affinity constraint.",
+    "repo_files_changed": false,
+    "final_repo_status": ""
+  },
+  "layer_path_coverage": {
+    "deepseek41": "Engram -> incoming HC collapse and norm -> low-rank Q and shared latent KV -> raw SWA or compressed KV/DSA candidate indexer -> sparse gather/two-segment or dense masked attention -> output de-RoPE and grouped projection -> HC post -> HC FFN collapse -> shared expert plus routed MoE -> HC post. Also output selection/head and state restore/snapshot/persist branches.",
+    "inkling2_loop": "Prelude, first core pass, later core passes with fixed bank message mix and Q/K/V/FFN controls, epilogue and output. Shared build_layer covers SWA/full separate input norms, fixed/dynamic K/V conv, clip and log scaling, relative bias/chunked FA masks, cache position gathers, attention gate, output conv, residual-bank boundaries, SITU MoE and FFN conv.",
+    "qwen35": "Standard and Euler/LoopCD trunk loops; dense attention with Q/K norm, MRoPE, attention gate and DCA/loop cache reuse; GDN projections, dt gates, convolution/history, Q/K L2, ordinary/tree/replay state transitions and gated norm; dense FFN, final norm/output selection and MTP head.",
+    "qwen4exp": "PLE at configured layer; grouped HC mix/combine surrounding full attention or GDN and routed/shared MoE. QSA raw index key store, block pooling/cache, norm/RoPE, head score reduction, cell expansion/top-k and sparse attention mask. PLE hash/gather, gate, dilated conv and state. Main/MTP heads and opt-in fused batch1 decoder considered separately.",
+    "nemotron_h_moe": "Inherited recurrent Mamba2, ordinary QKV attention and dense/MoE layer branches; per-layer router sizes, optional latent projections, ReLU-square experts/shared expert, residuals and output selection. Mamba2 input split, conv history/snapshots, bias/SiLU, timestep preparation, SSM_SCAN, D skip, SwiGLU, grouped norm and output projection."
+  }
+}
