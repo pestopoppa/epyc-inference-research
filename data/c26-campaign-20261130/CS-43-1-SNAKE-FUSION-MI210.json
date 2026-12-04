@@ -1,0 +1,610 @@
+{
+  "id": "CS-43-1-SNAKE-FUSION-MI210",
+  "check_2b_snake": {
+    "ggml_commit": "cc5df49a6b878db2b68b9a7b45976e279594627d",
+    "grep_ggml_snake_or_GGML_OP_SNAKE_in_ggml_include_src": [],
+    "snake_op_present_in_ggml": false,
+    "hip_fused_snake_kernel": [
+      "/mnt/raid0/llm/tmp/cs43-1-qwentts/source/ggml/src/ggml-cuda/snake.cuh:4:void ggml_cuda_op_snake_fused(ggml_backend_cuda_context & ctx,",
+      "/mnt/raid0/llm/tmp/cs43-1-qwentts/source/ggml/src/ggml-cuda/snake.cu:9:static __global__ void snake_kernel(",
+      "/mnt/raid0/llm/tmp/cs43-1-qwentts/source/ggml/src/ggml-cuda/snake.cu:48:            snake_kernel<<<grid_size, block_size, 0, stream>>>(",
+      "/mnt/raid0/llm/tmp/cs43-1-qwentts/source/ggml/src/ggml-cuda/snake.cu:52:            snake_kernel<<<grid_size, block_size, 0, stream>>>(",
+      "/mnt/raid0/llm/tmp/cs43-1-qwentts/source/ggml/src/ggml-cuda/snake.cu:56:            snake_kernel<<<grid_size, block_size, 0, stream>>>(",
+      "/mnt/raid0/llm/tmp/cs43-1-qwentts/source/ggml/src/ggml-cuda/snake.cu:66:void ggml_cuda_op_snake_fused(ggml_backend_cuda_context & ctx,",
+      "/mnt/raid0/llm/tmp/cs43-1-qwentts/source/ggml/src/ggml-cuda/ggml-cuda.cu:3853:            ggml_cuda_op_snake_fused(*cuda_ctx, x, a, inv_b, add);"
+    ],
+    "backend_ops_test_name": [
+      "/mnt/raid0/llm/tmp/cs43-1-qwentts/source/ggml/tests/test-backend-ops.cpp:4348:        return \"SNAKE_FUSE\";"
+    ],
+    "note": "Snake = 5-op chain mul,sin,sqr,mul,add; HIP fuses it (snake.cu). test-backend-ops -o SNAKE matches nothing; the case is SNAKE_FUSE.",
+    "parity": {
+      "tol_max_rel": 0.0001,
+      "cases": [
+        {
+          "shape_TC": [
+            256,
+            64
+          ],
+          "alpha": 0.5,
+          "runs": {
+            "cpu": {
+              "rc": 0,
+              "stdout": "ok CPU 256 64 0.5\n",
+              "stderr": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\n"
+            },
+            "hip": {
+              "rc": 0,
+              "stdout": "ok ROCm0 256 64 0.5\n",
+              "stderr": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\n"
+            },
+            "hip_fusion_off": {
+              "rc": 0,
+              "stdout": "ok ROCm0 256 64 0.5\n",
+              "stderr": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\n"
+            }
+          },
+          "cpu_vs_f64_ref": {
+            "n": 16384,
+            "max_abs_diff": 3.6062936992209416e-07,
+            "max_rel_diff": 7.517627708707222e-08,
+            "max_elem_rel": 2.581431777459255e-07,
+            "cossim": 0.9999999999999997,
+            "bit_identical": false
+          },
+          "cpu_vs_hip": {
+            "n": 16384,
+            "max_abs_diff": 4.76837158203125e-07,
+            "max_rel_diff": 9.940078226425555e-08,
+            "max_elem_rel": 3.3899941562419404e-07,
+            "cossim": 0.9999999999999999,
+            "bit_identical": false,
+            "PASS": true
+          },
+          "cpu_vs_hip_fusion_off": {
+            "n": 16384,
+            "max_abs_diff": 4.76837158203125e-07,
+            "max_rel_diff": 9.940078226425555e-08,
+            "max_elem_rel": 3.605705054891305e-07,
+            "cossim": 0.9999999999999997,
+            "bit_identical": false,
+            "PASS": true
+          },
+          "hip_vs_hip_fusion_off": {
+            "n": 16384,
+            "max_abs_diff": 4.76837158203125e-07,
+            "max_rel_diff": 9.940078226425555e-08,
+            "max_elem_rel": 1.1918085903196552e-07,
+            "cossim": 0.9999999999999996,
+            "bit_identical": false
+          }
+        },
+        {
+          "shape_TC": [
+            256,
+            64
+          ],
+          "alpha": 2.0,
+          "runs": {
+            "cpu": {
+              "rc": 0,
+              "stdout": "ok CPU 256 64 2\n",
+              "stderr": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\n"
+            },
+            "hip": {
+              "rc": 0,
+              "stdout": "ok ROCm0 256 64 2\n",
+              "stderr": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\n"
+            },
+            "hip_fusion_off": {
+              "rc": 0,
+              "stdout": "ok ROCm0 256 64 2\n",
+              "stderr": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\n"
+            }
+          },
+          "cpu_vs_f64_ref": {
+            "n": 16384,
+            "max_abs_diff": 5.304329988575773e-07,
+            "max_rel_diff": 1.1078805155294205e-07,
+            "max_elem_rel": 0.00024481891835044365,
+            "cossim": 0.9999999999999988,
+            "bit_identical": false
+          },
+          "cpu_vs_hip": {
+            "n": 16384,
+            "max_abs_diff": 4.76837158203125e-07,
+            "max_rel_diff": 9.959384633523937e-08,
+            "max_elem_rel": 4.284974975950713e-05,
+            "cossim": 0.9999999999999994,
+            "bit_identical": false,
+            "PASS": true
+          },
+          "cpu_vs_hip_fusion_off": {
+            "n": 16384,
+            "max_abs_diff": 4.76837158203125e-07,
+            "max_rel_diff": 9.959384633523937e-08,
+            "max_elem_rel": 0.00013527125997257858,
+            "cossim": 0.9999999999999994,
+            "bit_identical": false,
+            "PASS": true
+          },
+          "hip_vs_hip_fusion_off": {
+            "n": 16384,
+            "max_abs_diff": 4.76837158203125e-07,
+            "max_rel_diff": 9.959384633523937e-08,
+            "max_elem_rel": 0.00013527125997257858,
+            "cossim": 0.9999999999999998,
+            "bit_identical": false
+          }
+        },
+        {
+          "shape_TC": [
+            512,
+            128
+          ],
+          "alpha": 0.5,
+          "runs": {
+            "cpu": {
+              "rc": 0,
+              "stdout": "ok CPU 512 128 0.5\n",
+              "stderr": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\n"
+            },
+            "hip": {
+              "rc": 0,
+              "stdout": "ok ROCm0 512 128 0.5\n",
+              "stderr": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\n"
+            },
+            "hip_fusion_off": {
+              "rc": 0,
+              "stdout": "ok ROCm0 512 128 0.5\n",
+              "stderr": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\n"
+            }
+          },
+          "cpu_vs_f64_ref": {
+            "n": 65536,
+            "max_abs_diff": 3.8211809627597404e-07,
+            "max_rel_diff": 7.905110437645512e-08,
+            "max_elem_rel": 4.223770387134343e-07,
+            "cossim": 0.9999999999999999,
+            "bit_identical": false
+          },
+          "cpu_vs_hip": {
+            "n": 65536,
+            "max_abs_diff": 4.76837158203125e-07,
+            "max_rel_diff": 9.86462187523101e-08,
+            "max_elem_rel": 4.536731484767981e-07,
+            "cossim": 0.9999999999999997,
+            "bit_identical": false,
+            "PASS": true
+          },
+          "cpu_vs_hip_fusion_off": {
+            "n": 65536,
+            "max_abs_diff": 4.76837158203125e-07,
+            "max_rel_diff": 9.86462187523101e-08,
+            "max_elem_rel": 4.536731484767981e-07,
+            "cossim": 0.9999999999999996,
+            "bit_identical": false,
+            "PASS": true
+          },
+          "hip_vs_hip_fusion_off": {
+            "n": 65536,
+            "max_abs_diff": 4.76837158203125e-07,
+            "max_rel_diff": 9.86462187523101e-08,
+            "max_elem_rel": 1.2671602359937649e-07,
+            "cossim": 0.9999999999999996,
+            "bit_identical": false
+          }
+        },
+        {
+          "shape_TC": [
+            512,
+            128
+          ],
+          "alpha": 2.0,
+          "runs": {
+            "cpu": {
+              "rc": 0,
+              "stdout": "ok CPU 512 128 2\n",
+              "stderr": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\n"
+            },
+            "hip": {
+              "rc": 0,
+              "stdout": "ok ROCm0 512 128 2\n",
+              "stderr": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\n"
+            },
+            "hip_fusion_off": {
+              "rc": 0,
+              "stdout": "ok ROCm0 512 128 2\n",
+              "stderr": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\n"
+            }
+          },
+          "cpu_vs_f64_ref": {
+            "n": 65536,
+            "max_abs_diff": 5.313331090661677e-07,
+            "max_rel_diff": 1.1031265589727474e-07,
+            "max_elem_rel": 0.00024481891835044365,
+            "cossim": 0.9999999999999996,
+            "bit_identical": false
+          },
+          "cpu_vs_hip": {
+            "n": 65536,
+            "max_abs_diff": 4.76837158203125e-07,
+            "max_rel_diff": 9.899849165896052e-08,
+            "max_elem_rel": 5.011714664185959e-05,
+            "cossim": 0.9999999999999999,
+            "bit_identical": false,
+            "PASS": true
+          },
+          "cpu_vs_hip_fusion_off": {
+            "n": 65536,
+            "max_abs_diff": 4.76837158203125e-07,
+            "max_rel_diff": 9.899849165896052e-08,
+            "max_elem_rel": 0.00013527125997257858,
+            "cossim": 0.9999999999999997,
+            "bit_identical": false,
+            "PASS": true
+          },
+          "hip_vs_hip_fusion_off": {
+            "n": 65536,
+            "max_abs_diff": 4.76837158203125e-07,
+            "max_rel_diff": 9.899849165896052e-08,
+            "max_elem_rel": 0.00013527125997257858,
+            "cossim": 0.9999999999999997,
+            "bit_identical": false
+          }
+        },
+        {
+          "shape_TC": [
+            1024,
+            256
+          ],
+          "alpha": 0.5,
+          "runs": {
+            "cpu": {
+              "rc": 0,
+              "stdout": "ok CPU 1024 256 0.5\n",
+              "stderr": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\n"
+            },
+            "hip": {
+              "rc": 0,
+              "stdout": "ok ROCm0 1024 256 0.5\n",
+              "stderr": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\n"
+            },
+            "hip_fusion_off": {
+              "rc": 0,
+              "stdout": "ok ROCm0 1024 256 0.5\n",
+              "stderr": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\n"
+            }
+          },
+          "cpu_vs_f64_ref": {
+            "n": 262144,
+            "max_abs_diff": 4.1226911928760046e-07,
+            "max_rel_diff": 8.526727198789029e-08,
+            "max_elem_rel": 4.223770387134343e-07,
+            "cossim": 1.0000000000000007,
+            "bit_identical": false
+          },
+          "cpu_vs_hip": {
+            "n": 262144,
+            "max_abs_diff": 4.76837158203125e-07,
+            "max_rel_diff": 9.8621508009624e-08,
+            "max_elem_rel": 4.737434347206385e-07,
+            "cossim": 1.0000000000000002,
+            "bit_identical": false,
+            "PASS": true
+          },
+          "cpu_vs_hip_fusion_off": {
+            "n": 262144,
+            "max_abs_diff": 4.76837158203125e-07,
+            "max_rel_diff": 9.8621508009624e-08,
+            "max_elem_rel": 5.236692767649829e-07,
+            "cossim": 0.9999999999999996,
+            "bit_identical": false,
+            "PASS": true
+          },
+          "hip_vs_hip_fusion_off": {
+            "n": 262144,
+            "max_abs_diff": 4.76837158203125e-07,
+            "max_rel_diff": 9.8621508009624e-08,
+            "max_elem_rel": 1.3169518956199512e-07,
+            "cossim": 0.9999999999999999,
+            "bit_identical": false
+          }
+        },
+        {
+          "shape_TC": [
+            1024,
+            256
+          ],
+          "alpha": 2.0,
+          "runs": {
+            "cpu": {
+              "rc": 0,
+              "stdout": "ok CPU 1024 256 2\n",
+              "stderr": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\n"
+            },
+            "hip": {
+              "rc": 0,
+              "stdout": "ok ROCm0 1024 256 2\n",
+              "stderr": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\n"
+            },
+            "hip_fusion_off": {
+              "rc": 0,
+              "stdout": "ok ROCm0 1024 256 2\n",
+              "stderr": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):\n  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB\n"
+            }
+          },
+          "cpu_vs_f64_ref": {
+            "n": 262144,
+            "max_abs_diff": 6.288245852914542e-07,
+            "max_rel_diff": 1.3035327054381567e-07,
+            "max_elem_rel": 0.0015655349834593588,
+            "cossim": 1.0,
+            "bit_identical": false
+          },
+          "cpu_vs_hip": {
+            "n": 262144,
+            "max_abs_diff": 4.76837158203125e-07,
+            "max_rel_diff": 9.884677445180495e-08,
+            "max_elem_rel": 0.0006989950860391762,
+            "cossim": 0.9999999999999997,
+            "bit_identical": false,
+            "PASS": true
+          },
+          "cpu_vs_hip_fusion_off": {
+            "n": 262144,
+            "max_abs_diff": 4.76837158203125e-07,
+            "max_rel_diff": 9.884677445180495e-08,
+            "max_elem_rel": 0.0013698470737119543,
+            "cossim": 0.9999999999999999,
+            "bit_identical": false,
+            "PASS": true
+          },
+          "hip_vs_hip_fusion_off": {
+            "n": 262144,
+            "max_abs_diff": 4.76837158203125e-07,
+            "max_rel_diff": 9.884677445180495e-08,
+            "max_elem_rel": 0.0013698470737119543,
+            "cossim": 0.9999999999999997,
+            "bit_identical": false
+          }
+        }
+      ],
+      "all_pass": true
+    }
+  },
+  "check_3b_fusion_delta": {
+    "dirs": [
+      "/mnt/raid0/llm/tmp/cs43-1-qwentts/runs/hip",
+      "/mnt/raid0/llm/tmp/cs43-1-qwentts/runs/hip-nofusion"
+    ],
+    "tensors": {
+      "codes-full.bin": {
+        "n": 4096,
+        "max_abs_diff": 1536.0,
+        "max_rel_diff": 0.7699248120300748,
+        "max_elem_rel": 0.8467475188275922,
+        "cossim": 0.9997309355194118,
+        "bit_identical": false,
+        "shape": [
+          256,
+          16
+        ],
+        "shape_equal": true
+      },
+      "codes-step0.bin": {
+        "n": 16,
+        "max_abs_diff": 0.0,
+        "max_rel_diff": 0.0,
+        "max_elem_rel": 0.0,
+        "cossim": 1.0000000000000002,
+        "bit_identical": true,
+        "shape": [
+          16
+        ],
+        "shape_equal": true
+      },
+      "next-emb-step0.bin": {
+        "n": 1024,
+        "max_abs_diff": 0.0,
+        "max_rel_diff": 0.0,
+        "max_elem_rel": 0.0,
+        "cossim": 0.9999999999998498,
+        "bit_identical": true,
+        "shape": [
+          1024
+        ],
+        "shape_equal": true
+      },
+      "output-audio.bin": {
+        "n": 491520,
+        "max_abs_diff": 7.317226845771074e-06,
+        "max_rel_diff": 0.026337471054169427,
+        "max_elem_rel": 0.5483978686398143,
+        "cossim": 0.9996919302806553,
+        "bit_identical": false,
+        "shape": [
+          491520
+        ],
+        "shape_equal": true
+      },
+      "prompt-ids.bin": {
+        "n": 25,
+        "max_abs_diff": 0.0,
+        "max_rel_diff": 0.0,
+        "max_elem_rel": 0.0,
+        "cossim": 0.9999999999999998,
+        "bit_identical": true,
+        "shape": [
+          25
+        ],
+        "shape_equal": true
+      },
+      "talker-hidden-prefill-final.bin": {
+        "n": 26624,
+        "max_abs_diff": 0.8648586273193359,
+        "max_rel_diff": 0.005468554548034096,
+        "max_elem_rel": 187.84599326650428,
+        "cossim": 0.9999387041138166,
+        "bit_identical": false,
+        "shape": [
+          26,
+          1024
+        ],
+        "shape_equal": true
+      },
+      "talker-hidden-prefill-l0.bin": {
+        "n": 26624,
+        "max_abs_diff": 0.0,
+        "max_rel_diff": 0.0,
+        "max_elem_rel": 0.0,
+        "cossim": 0.9999999999999982,
+        "bit_identical": true,
+        "shape": [
+          26,
+          1024
+        ],
+        "shape_equal": true
+      },
+      "talker-hidden-prefill-l14.bin": {
+        "n": 26624,
+        "max_abs_diff": 0.153778076171875,
+        "max_rel_diff": 0.00013640925787624717,
+        "max_elem_rel": 5857.281360505662,
+        "cossim": 0.9999998317535886,
+        "bit_identical": false,
+        "shape": [
+          26,
+          1024
+        ],
+        "shape_equal": true
+      },
+      "talker-hidden-prefill-l21.bin": {
+        "n": 26624,
+        "max_abs_diff": 1.4381561279296875,
+        "max_rel_diff": 0.001278049256214412,
+        "max_elem_rel": 95.41589978861188,
+        "cossim": 0.9999985046178779,
+        "bit_identical": false,
+        "shape": [
+          26,
+          1024
+        ],
+        "shape_equal": true
+      },
+      "talker-hidden-prefill-l27.bin": {
+        "n": 26624,
+        "max_abs_diff": 1.1627578735351562,
+        "max_rel_diff": 0.0010481452618951222,
+        "max_elem_rel": 185.42311142840074,
+        "cossim": 0.9999988076898353,
+        "bit_identical": false,
+        "shape": [
+          26,
+          1024
+        ],
+        "shape_equal": true
+      },
+      "talker-hidden-prefill-l7.bin": {
+        "n": 26624,
+        "max_abs_diff": 0.013802528381347656,
+        "max_rel_diff": 1.219901861124692e-05,
+        "max_elem_rel": 109.23932658008403,
+        "cossim": 0.9999999892452234,
+        "bit_identical": false,
+        "shape": [
+          26,
+          1024
+        ],
+        "shape_equal": true
+      },
+      "talker-hidden-step1.bin": {
+        "n": 1024,
+        "max_abs_diff": 0.44469356536865234,
+        "max_rel_diff": 0.005203857238998981,
+        "max_elem_rel": 15.763612663292324,
+        "cossim": 0.9997535786718521,
+        "bit_identical": false,
+        "shape": [
+          1024
+        ],
+        "shape_equal": true
+      },
+      "talker-input-embed.bin": {
+        "n": 26624,
+        "max_abs_diff": 0.0,
+        "max_rel_diff": 0.0,
+        "max_elem_rel": 0.0,
+        "cossim": 0.9999999999999865,
+        "bit_identical": true,
+        "shape": [
+          26,
+          1024
+        ],
+        "shape_equal": true
+      },
+      "talker-logits-prefill.bin": {
+        "n": 3072,
+        "max_abs_diff": 0.24779748916625977,
+        "max_rel_diff": 0.010701102619090538,
+        "max_elem_rel": 24.58528312142262,
+        "cossim": 0.9999429934099923,
+        "bit_identical": false,
+        "shape": [
+          3072
+        ],
+        "shape_equal": true
+      },
+      "trailing-text-hidden.bin": {
+        "n": 1024,
+        "max_abs_diff": 0.0,
+        "max_rel_diff": 0.0,
+        "max_elem_rel": 0.0,
+        "cossim": 0.9999999999995778,
+        "bit_identical": true,
+        "shape": [
+          1,
+          1024
+        ],
+        "shape_equal": true
+      },
+      "tts-pad-embed.bin": {
+        "n": 1024,
+        "max_abs_diff": 0.0,
+        "max_rel_diff": 0.0,
+        "max_elem_rel": 0.0,
+        "cossim": 0.9999999999995778,
+        "bit_identical": true,
+        "shape": [
+          1024
+        ],
+        "shape_equal": true
+      }
+    },
+    "codes_step0_equal": true,
+    "codes_full_equal": false,
+    "codes_full_first_divergence": 468,
+    "out_wav": {
+      "n": 491520,
+      "max_abs_diff": 1.0,
+      "max_rel_diff": 0.11111111111109877,
+      "max_elem_rel": 1000000.0,
+      "cossim": 0.852457136678521,
+      "bit_identical": false,
+      "rate": [
+        24000,
+        24000
+      ],
+      "len": [
+        491520,
+        491520
+      ],
+      "snr_db": 5.198970444924399
+    },
+    "summary": {
+      "n_tensors": 16,
+      "n_bit_identical": 7,
+      "worst_max_rel": 0.7699248120300748,
+      "min_cossim": 0.9996919302806553
+    }
+  }
+}
