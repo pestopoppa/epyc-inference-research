@@ -1,0 +1,10 @@
+{"set_rows":{"chain":"ops.cpp:8308 from_float=type_traits_cpu(dst)->from_float -> ggml-cpu.c:316 quantize_row_q8_0 (arch/x86/quants.c:348) -> ggml_quantize_q8_0_zmm_x8 when GGML_CPU_Q8_QUANT_ZMM=1 (8-block chunks, AVX2 tail)",
+ "q8_0":"OPT-45 ZMM hit (env-gated); default OFF = AVX2 path; colsplit chunks are 64B-aligned multiples so tails rare",
+ "f16":"ggml-cpu.c:266 ggml_cpu_fp32_to_fp16 (ggml-cpu.c:9240) already AVX-512 vcvtps2ph 16-wide; F16->F16 memcpy (ops.cpp:8338)",
+ "gap":"none material; est speedup 0-5% of op, <0.1% e2e"},
+ "rope":{"opt20_gate":"ops.cpp:9407 rope_avx512 && mode in {NORMAL,NEOX,MROPE,IMROPE} && src0 F32",
+ "mrope_imrope":"rotate hits OPT-20; cache built by ggml_mrope_cache_init (9149) scalar rope_yarn sinf/cosf, once per token (amortized over heads)",
+ "yarn":"rope_yarn scalar sinf/cosf+logf (9116-9131) in cache init for all modes, per token; rotate vectorized",
+ "f16":"src0 F16 misses OPT-20 -> scalar rotate_pairs<T> (9415-9425) + scalar tail copy",
+ "vision":"scalar rotate_pairs",
+ "est":"vector sincos cache init: ~2-4x on cache build, <0.5% e2e decode; F16 rope AVX-512: ~4-8x op-level, only matters if F16 rope used (rare on CPU)"}}

@@ -1,0 +1,91 @@
+{
+  "scope": "Static audit of current source; no benchmark or model graph replay performed",
+  "model_evidence": "No per-node graph traces verified for the named models; the prompt names four model families but refers to five models. No model-specific incidence, <2 us compute, 48/96-thread latency, or per-token saving is established.",
+  "findings": [
+    {
+      "finding": "Non-F32 output or any non-F32 source rejects the general solo path, except the earlier SOFT_MAX, ARGSORT, MOE_TOPK_NORM, SET_ROWS and GET_ROWS cases. Thus otherwise supported F16/BF16/I32 copies or arithmetic break a run; actual kernel support must be checked individually.",
+      "lines": [
+        "ggml/src/ggml-cpu/ggml-cpu.c:3944",
+        "ggml/src/ggml-cpu/ggml-cpu.c:3978",
+        "ggml/src/ggml-cpu/ggml-cpu.c:3981",
+        "ggml/src/ggml-cpu/ggml-cpu.c:3984"
+      ]
+    },
+    {
+      "finding": "CONT/CPY/DUP are eligible only if all tensors are F32, both input and output contiguous, each relevant row count <=5, and default element limits pass. 16 KB alone does not establish eligibility. CONCAT additionally requires src1 <=5 rows. SUM_ROWS has its own <=4096 element input/output exception to row limits.",
+      "lines": [
+        "ggml/src/ggml-cpu/ggml-cpu.c:3981",
+        "ggml/src/ggml-cpu/ggml-cpu.c:3990",
+        "ggml/src/ggml-cpu/ggml-cpu.c:3997",
+        "ggml/src/ggml-cpu/ggml-cpu.c:4000",
+        "ggml/src/ggml-cpu/ggml-cpu.c:4026"
+      ]
+    },
+    {
+      "finding": "F32 ADD/MUL/SCALE, CLAMP, SQRT, SQR and UNARY already qualify within general size and row guards, including F32 broadcast inputs if all guards pass. ADD->RMS_NORM and SOFTPLUS->SQRT heads are intentionally withheld for fusion.",
+      "lines": [
+        "ggml/src/ggml-cpu/ggml-cpu.c:3990",
+        "ggml/src/ggml-cpu/ggml-cpu.c:4004",
+        "ggml/src/ggml-cpu/ggml-cpu.c:4017",
+        "ggml/src/ggml-cpu/ggml-cpu.c:8699",
+        "ggml/src/ggml-cpu/ggml-cpu.c:8706"
+      ]
+    },
+    {
+      "finding": "SOFT_MAX qualifies only for F32, single input row <=1024 and no mask or extra src; other softmax, L2_NORM, RMS_NORM, PAD and a distinct TOP_K op are not included in the solo switch. TOP_K may be represented as ARGSORT or fused MOE_TOPK_NORM, which have explicit narrower exceptions; verify actual graph representation.",
+      "lines": [
+        "ggml/src/ggml-cpu/ggml-cpu.c:3948",
+        "ggml/src/ggml-cpu/ggml-cpu.c:3954",
+        "ggml/src/ggml-cpu/ggml-cpu.c:3960",
+        "ggml/src/ggml-cpu/ggml-cpu.c:4032"
+      ]
+    },
+    {
+      "finding": "Empty metadata ops NONE/VIEW/RESHAPE/PERMUTE/TRANSPOSE skip before dispatch and barrier. Each loop iteration still performs the relaxed abort load and metadata tests. Zero-element computed ops skip by default only when ggml_cpu_empty_skip is enabled. The solo lookahead skips these nodes; thread 0 scans them again inside a run.",
+      "lines": [
+        "ggml/src/ggml-impl.h:90",
+        "ggml/src/ggml-cpu/ggml-cpu.c:8664",
+        "ggml/src/ggml-cpu/ggml-cpu.c:8667",
+        "ggml/src/ggml-cpu/ggml-cpu.c:8686",
+        "ggml/src/ggml-cpu/ggml-cpu.c:4492",
+        "ggml/src/ggml-cpu/ggml-cpu.c:8734"
+      ]
+    },
+    {
+      "finding": "A fused group advances node_n by n_fused and pays one post-group graph barrier; a negative fusion return skips barrier. Fusion discovery and sibling-cache reset still run per eligible head on each thread, and fusion itself can contain barriers. A trailing metadata-only node can cause a final unnecessary graph barrier since the check uses node_n+1 < n_nodes, not next executable node. Correctness requires considering graph completion and abort synchronization before changing it.",
+      "lines": [
+        "ggml/src/ggml-cpu/ggml-cpu.c:8790",
+        "ggml/src/ggml-cpu/ggml-cpu.c:8795",
+        "ggml/src/ggml-cpu/ggml-cpu.c:8798",
+        "ggml/src/ggml-cpu/ggml-cpu.c:8815",
+        "ggml/src/ggml-cpu/ggml-cpu.c:7682"
+      ]
+    },
+    {
+      "finding": "Generic MUL_MAT does per-thread type and shape setup and chunk planning; on batch-1 mismatch it converts the full activation independently per active thread into preallocated scratch unless sibling cache hits. Batch-1 can avoid the internal barrier when its chunk/scratch conditions hold, including matching dot type; otherwise a barrier publishes conversion and chunk counter even if conversion is unnecessary. Earlier AVX512, IQK, llamafile, router BF16 or EXL3 paths can bypass this. No router shape is proven to reach generic path or benefit from changing it.",
+      "lines": [
+        "ggml/src/ggml-cpu/ggml-cpu.c:1991",
+        "ggml/src/ggml-cpu/ggml-cpu.c:2039",
+        "ggml/src/ggml-cpu/ggml-cpu.c:2051",
+        "ggml/src/ggml-cpu/ggml-cpu.c:2099",
+        "ggml/src/ggml-cpu/ggml-cpu.c:2123",
+        "ggml/src/ggml-cpu/ggml-cpu.c:2133",
+        "ggml/src/ggml-cpu/ggml-cpu.c:2155",
+        "ggml/src/ggml-cpu/ggml-cpu.c:2202",
+        "ggml/src/ggml-cpu/ggml-cpu.c:2274"
+      ]
+    }
+  ],
+  "barrier_estimate": {
+    "unit": "per graph evaluation",
+    "formula": "If a newly eligible node joins an existing solo run, or merges two runs, the graph-barrier reduction is typically 1 per node, subject to boundaries, fusion, and final-node behavior. Isolated newly eligible singletons are not serialized by this implementation and save 0.",
+    "time_us": "Unknown for 48/96 threads; illustrative 2.4 us per removed barrier only uses source comment at ggml-cpu.c:8685 and is not a measurement for these models or configurations. Net speedup also subtracts serial compute and lost parallelism.",
+    "per_model": null
+  },
+  "validation_needed": [
+    "Collect graph node order, source/destination types, dimensions, strides, flags and fusion outcomes for each actual model and decode configuration.",
+    "Measure barrier latency and node compute separately at 48 and 96 threads; compare end-to-end throughput and exact outputs under candidate changes.",
+    "Audit each kernel for nth=1 correctness, supported types, aliases, internal barriers, scratch requirements and reduction order before widening eligibility."
+  ],
+  "tracked_files_modified": false
+}

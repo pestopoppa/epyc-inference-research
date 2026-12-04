@@ -1,0 +1,31 @@
+{
+ "wave": 30, "date": "2026-12-04",
+ "method": "static read of model graph builders + ggml_cpu_try_fuse_ops (ggml-cpu.c:7118-8600); layer counts are estimates, not measured; impact = barriers_saved * ~8-15us/48T barrier",
+ "excluded_already_fused": ["HC_PRE+RMS+MUL","HC mixes norm","ADD+HC_POST","CSA2 softpool","Engram gate","DS41 MoE route","LID+TopK","ADD+RMS_NORM(+MUL)","SIGMOID+MUL (generic, covers qwen35.cpp:708-711 attn gate and inkling2.cpp:553)","GDN SSM_CONV+SILU+L2_NORM x2","GDN ADD+SOFTPLUS+MUL","INK2 clip / SITU / TANH+MUL+ADDSUB","SHEXP gate add","DS41 rope concat"],
+ "candidates": [
+  {"rank":1,"id":"W30-MAMBA2-DSKIP-SWIGLU-GNORM","model":"nemotron-h (Nemotron-3.5-Bolt)","file":"src/models/mamba-base.cpp:283-290",
+   "ops":"MUL(x,ssm_d) -> ADD(y_ssm) -> CONT(z) -> GLU(SWIGLU split) -> RESHAPE -> RMS_NORM(group) -> MUL(ssm_norm)",
+   "barriers_saved_per_layer":5,"layers":"mamba layers (~half of stack, est 20-26)","barriers_saved_per_token":"~100-130",
+   "mem_roundtrips_eliminated":"4 x d_inner f32 write+read","parity":"0-bit (same per-element order; group RMS sum order kept per row)","est_48T_decode_gain":"1.5-3%"},
+  {"rank":2,"id":"W30-MAMBA2-CONV-BIAS-SILU","model":"nemotron-h","file":"src/models/mamba-base.cpp:229-234 (also mamba1 path :77-82)",
+   "ops":"SSM_CONV -> ADD(conv1d_b) -> SILU (GDN variant fused in Wave13, mamba2 bias variant not matched)",
+   "barriers_saved_per_layer":2,"layers":"est 20-26","barriers_saved_per_token":"~40-52",
+   "mem_roundtrips_eliminated":"2 x (d_inner+2*ng*ds)","parity":"0-bit if scalar silu kept","est_48T_decode_gain":"0.7-1.2%"},
+  {"rank":3,"id":"W30-INK2-DYNCONV-TAPS","model":"inkling2 (Inkling-2-Mini-NVFP4)","file":"src/models/inkling2.cpp:262-271",
+   "ops":"per tap k: VIEW -> MUL(window,tap) -> RESHAPE -> ADD(out) ; then ADD(cur,out) -> SCALE",
+   "barriers_saved_per_layer":"2*kernel (e.g. 6-8 for k=3-4)","layers":"all inkling2 layers x loop iterations","barriers_saved_per_token":"~150-300 (loop-unrolled)",
+   "mem_roundtrips_eliminated":"2K+1 x channels f32","parity":"0-bit with same left-to-right accumulation order","est_48T_decode_gain":"2-4% (highest raw barrier count; verify kernel size/dynamic flag in hparams)"},
+  {"rank":4,"id":"W30-INK2-CONTROL-RETENTION","model":"inkling2","file":"src/models/inkling2.cpp:275-282",
+   "ops":"TANH(gain_mm), TANH(forget_mm) -> MUL(forget,cur) -> SUB(cur,.) -> MUL(gain,msg) -> ADD; existing TANH+MUL+ADDSUB fuses at most one half, leaving >=2 barriers",
+   "barriers_saved_per_layer":"2-3","layers":"per loop control point x loop iters","barriers_saved_per_token":"~40-90",
+   "mem_roundtrips_eliminated":"3 x n_embd","parity":"0-bit (cur - f*cur + g*m same order)","est_48T_decode_gain":"0.5-1%"},
+  {"rank":5,"id":"W30-DS41-HC-MEAN","model":"deepseek41 (V4.1-Flash)","file":"src/models/deepseek41.cpp:559-567 (called :1622 per layer, :1708)",
+   "ops":"(hc-1) x ADD(acc, VIEW(x,s)) -> SCALE(1/hc)","barriers_saved_per_layer":"hc-1 (=3 for hc=4)","layers":"all (est 43)","barriers_saved_per_token":"~130",
+   "mem_roundtrips_eliminated":"hc-1 x n_embd","parity":"0-bit (keep sequential s order, scale last)",
+   "caveat":"only useful if t_layer_inp is kept in the decode graph (may be DSpark/capture only) - confirm node presence with GGML_SCHED debug before implementing","est_48T_decode_gain":"0-2%"},
+  {"rank":6,"id":"W30-Q35-EULER-BLEND","model":"qwen35 (Qwen3.8 loop/euler variant)","file":"src/models/qwen35.cpp:444-446 (and CD extrapolation :209-213)",
+   "ops":"SCALE(x_in,1-s), SCALE(x_out,s) -> ADD ; CD: SUB -> SCALE -> ADD -> RMS_NORM, SQR->MEAN->SCALE_BIAS->SQRT -> MUL",
+   "barriers_saved_per_layer":"2 (euler) / 6 (CD)","layers":"only when euler/CD cfg enabled","barriers_saved_per_token":"~128 (64L euler)",
+   "parity":"<1e-6 for CD (sqrt/mean reorder), 0-bit for euler","est_48T_decode_gain":"~1-2% when feature on, 0 otherwise"}
+ ]
+}

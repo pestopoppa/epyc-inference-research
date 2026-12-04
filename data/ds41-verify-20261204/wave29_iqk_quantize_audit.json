@@ -1,0 +1,10 @@
+{"wave":29,"measured":false,"note":"Static audit only; speedups are estimates, not benchmarked.",
+"already_zmm":[
+ {"what":"Q8_1_X4/Q8_2_X4 activation quant","loc":"iqk/iqk_quantize.cpp:921-1076 (OPT-45, GGML_CPU_Q8_QUANT_ZMM=1)"},
+ {"what":"Q8_K / Q8_KR8 (iqk_quantize_row_q8_K_T)","loc":"iqk/iqk_quantize.cpp:3822 (OPT-45 ZMM, env-gated)"},
+ {"what":"Q8_2_X4_H (MXFP4/NVFP4/Q8_0/IQ4_NL)","loc":"iqk/iqk_dispatch.cpp:500-539 single-pass ZMM, unconditional under AVX512F/BW"}],
+"findings":[
+ {"id":"W29-1","loc":"iqk/iqk_quantize.cpp:3999-4040 iqk_quantize_row_q8_K128","issue":"AVX2-only YMM (16 loads/128-block, scalar hmax); no OPT-45 ZMM path","hot":"activation quant for IQ1_S/IQ1_M/IQ1_KT kernels (iqk_gemm_1bit.cpp:1008,1095,1917,2903)","est":"1.3-1.8x quant kernel; small end-to-end (IQ1 models only)"},
+ {"id":"W29-2","loc":"iqk/iqk_common.h:589-640 convert_to_q8_k_r8","issue":"AVX2 YMM requant (i16 mul, cvtepi16_epi32 -> cvtps -> packs -> permutevar) per 256-block; shared by IQ2_XXS/IQ2_XS/IQ2_S/IQ3_XXS/IQ3_S/IQ1 ->Q8_K_R8 converters (iqk_gemm_iquants.cpp:2770,2827,3154,3327,3435)","hot":"on-the-fly repack in prefill for every such weight tile","est":"1.4-1.8x converter (ZMM cvtepi16_epi32 x16 + _mm512_cvtsepi32_epi8, skip permutevar); prefill gain bounded by repack share (typically 5-15%)"}],
+"dispatch":{"loc":"iqk/iqk_dispatch.cpp:620-709, 794-960","result":"No redundant per-expert requant found: dense path splits quant by units across threads (687-709); MoE single-token path quantizes privately (D1) and multi-token path quantizes only touched expert rows (~line 894-940)."},
+"unchecked":["iqk_quantize_row_q8_KV (iqk_quantize.cpp:4106)","Q4_K/Q5_K/MXFP4/Q8_0 -> Q8_0_R16U converters in iqk_gemm_kquants/legacy_quants"]}

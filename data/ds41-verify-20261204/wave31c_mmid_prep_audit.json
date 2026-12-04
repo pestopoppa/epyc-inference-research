@@ -1,0 +1,77 @@
+{
+  "scope": "Static source audit; no model runs, disassembly, timings, or tracked file changes. Speedups are theoretical work bounds, not measured end-to-end predictions. IQK routing depends on type, shape and runtime flags.",
+  "findings": [
+    {
+      "id": "decode-routing",
+      "locations": [
+        "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:843",
+        "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:854",
+        "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:864",
+        "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:893"
+      ],
+      "proof": "T=1 eligible path: every worker reads all K IDs, insertion-sorts private arrays and groups them, with no internal barrier. K=6 or 8 implies at most 15 or 28 insertion comparisons/shifts per worker, respectively. Each projection rebuilds its own mapping; fused up/gate and fallback routes can differ.",
+      "estimate": "Eliminating duplicated sorting could remove up to nth-fold aggregate sorting work, not necessarily reduce latency: sharing introduces synchronization. End-to-end speedup unknown."
+    },
+    {
+      "id": "multitoken-routing",
+      "locations": [
+        "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:985",
+        "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1007",
+        "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1017",
+        "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1031",
+        "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1046",
+        "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1138"
+      ],
+      "proof": "T>1: disjoint token partitions scan K*T IDs for inactive rows, and thread 0 independently scans all K*T IDs to count and append expert rows; no per-thread full ID scan or sort. All threads scan E counts for dispatch and, if slab enabled, additional scans. Counts and mappings have one writer; no demonstrated writer-writer false sharing there. The barrier publishes both shared quantization and mapping; it is not demonstrably redundant. Adjacent quantization partitions or output boundaries may share a cache line; no contention measured.",
+      "estimate": "At T=64..512 thread 0 makes 384..3072 appends for K=6 or 512..4096 for K=8, plus the distributed scan. A perfect parallel map has at most nth-fold map-only speedup; synchronization and GEMM limit actual benefit. T=2..5 has just 12..30 or 16..40 entries. No credible numerical end-to-end estimate without profiling."
+    },
+    {
+      "id": "gather-scatter",
+      "locations": [
+        "ggml/src/ggml-cpu/iqk/iqk_common.h:113",
+        "ggml/src/ggml-cpu/iqk/iqk_common.h:141",
+        "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1207"
+      ],
+      "proof": "Mapped source and destination row addresses are resolved from (id, token); src1_row uses runtime modulo ne11. Expert GEMM consumes this map directly; output is scattered to expert/token rows, not collected by a separate bulk gather/scatter pass in this path.",
+      "estimate": "Unknown; depends on kernel inlining, division optimization and workload."
+    },
+    {
+      "id": "weighted-fold",
+      "locations": [
+        "src/models/deepseek41.cpp:1682",
+        "src/models/qwen35moe.cpp:531",
+        "src/models/nemotron-h.cpp:257",
+        "src/llama-graph.cpp:2079",
+        "src/llama-graph.cpp:2105",
+        "src/llama-graph.cpp:2900",
+        "src/llama-graph.cpp:2917",
+        "src/llama-graph.cpp:2922",
+        "src/llama-graph.cpp:2937",
+        "ggml/src/ggml-cpu/ggml-cpu.c:6852",
+        "ggml/src/ggml-cpu/ggml-cpu.c:6911",
+        "ggml/src/ggml-cpu/ggml-cpu.c:6945",
+        "ggml/src/ggml-cpu/ggml-cpu.c:7533"
+      ],
+      "proof": "All three builders call shared MoE graph, whose tail is MUL followed by expert VIEWs and ADDs, not SUM_ROWS. Fold is default enabled and can match these models, but coverage is conditional: direct F32 contiguous MUL_MAT_ID input, matching shape, exact consecutive view/add chain, use counts, no output flags, no overlapping output and inputs. Optional down expert scale inserts MUL; down bias, LoRA and cache graphs may also prevent match. No runtime evidence establishes hits for any particular model/configuration. AVX512F build explicitly uses 16-wide __m512 loads, multiply/add and stores; otherwise scalar source loop, with scalar tail. Compiler output not inspected.",
+      "estimate": "When it matches, removes K-1 ADD node passes and intermediate weighted tensor pass; theoretical pass count falls from K to 1 (6x or 8x pass count, not throughput or end-to-end speedup). Runtime benefit unknown."
+    },
+    {
+      "id": "ssm-conv",
+      "locations": [
+        "ggml/src/ggml-cpu/ops.cpp:16272",
+        "ggml/src/ggml-cpu/ops.cpp:16275",
+        "ggml/src/ggml-cpu/ops.cpp:16334",
+        "ggml/src/ggml-cpu/ops.cpp:16380",
+        "ggml/src/ggml-cpu/ops.cpp:16399",
+        "ggml/src/ggml-cpu/ops.cpp:16409",
+        "ggml/src/ggml-cpu/ops.cpp:16471",
+        "ggml/src/ggml-cpu/ops.cpp:16494"
+      ],
+      "proof": "SSM_CONV (conv1d weights) uses AVX-512 for nc=4 and at least 16 rows, with scalar remainder and all other tap counts scalar. Noncontiguous speculative tree windows use scalar row-by-tap loop. Fused tree path also has scalar history copy, per-token window gather and state scatter loops. Standard contiguous path calls shared vector helper.",
+      "estimate": "Unknown without timings; a 16-lane vector is not evidence of 16x speedup. Tree path applicability depends on graph and speculative mode."
+    }
+  ],
+  "limitations": [
+    "No runtime measurements, model metadata, actual fusion hit counts, binary flags, or hardware counters were supplied or collected. No claim that all models or tensor types use IQK or that possible cacheline sharing is material."
+  ]
+}
