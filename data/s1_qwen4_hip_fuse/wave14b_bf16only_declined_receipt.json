@@ -1,0 +1,14 @@
+{
+  "schema": "s1.q4.wave_diag.v1",
+  "wave": "Wave 14B-Fix BF16-only",
+  "base_commit": "5eca1729e",
+  "verdict": "DECLINED_AND_REVERTED",
+  "abba_q4_d1024": {"off_avg": 141.11, "off_peak": 143.15, "on_avg": 139.48},
+  "rocprof_q4_d1024": {
+    "total_gpu_ms_off": 908.48,
+    "total_gpu_ms_on": 919.99,
+    "bf16_us": [21.37, 19.75],
+    "subsequent_q8_mix8_us": [15.12, 19.15]
+  },
+  "reason": "BF16 coop14b saved -1.62 us itself, but its 132-WG L2 traffic pushed subsequent k_q4hc_mix8<Q8_0> from 15.12->19.15 us (+4.03 us), net -1.6 t/s; cleanly declined & reverted to Champion 5eca1729e"
+}
