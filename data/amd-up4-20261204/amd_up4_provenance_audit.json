@@ -1,0 +1,67 @@
+{
+  "row": "AMD-UP-4",
+  "handoff": "INF-88",
+  "date": "2026-12-04",
+  "commit": {
+    "sha": "97873eae1fce7b7b60f3c6dee9dfb7a47353a2a6",
+    "parent": "9886b15be3b13169a4319a4d33f73fffc69bb0e8",
+    "author": "pestopoppa (repo owner)",
+    "date": "2026-12-02",
+    "files": {
+      "ggml/src/ggml-cuda/inkling2-fuse.cu": "+245",
+      "ggml/src/ggml-cuda/mmq-q8-mf.cu": "+271/-9 (net, 280 changed)",
+      "ggml/src/ggml-cuda/mmvq.cu": "+206",
+      "ggml/src/ggml-cuda/set-rows.cu": "+117"
+    },
+    "total": "839 insertions, 9 deletions, 4 files"
+  },
+  "selected_hunk": {
+    "file": "ggml/src/ggml-cuda/set-rows.cu",
+    "loc_added": 117,
+    "loc_deleted": 0,
+    "symbols": [
+      "k_set_rows_quant_q8_0_w32<idx_t>",
+      "set_rows_cuda_quant_q8_0_w32<idx_t>",
+      "dispatch branch in set_rows_cuda (Q8_0)"
+    ],
+    "other_3_files": "out of scope for PR; inkling2-fuse.cu & mmq-q8-mf.cu are fork-only files"
+  },
+  "license_provenance": {
+    "verdict": "PASS (clean, MIT-compatible)",
+    "checks": {
+      "copyright/SPDX/license/'adapted'/'derived'/AITER strings in hunk": "none",
+      "third_party_code": "none found; kernel is a warp-parallel rewrite of upstream quantize_f32_q8_0_block (MIT, ggml) using upstream helpers fast_div_modulo/fastmodulo/init_fastdiv_values/ggml_cuda_pdl_sync and HIP __shfl_xor",
+      "author": "fork owner; upstream PR requires DCO/attribution by owner only",
+      "project_license": "llama.cpp MIT; no Apache-2.0 material introduced"
+    }
+  },
+  "arch_dispatch_audit": {
+    "compile_guard": "#if defined(GGML_USE_HIP) around kernel, launcher and dispatch; CUDA/MUSA builds unaffected",
+    "runtime_guard": "GGML_CUDA_CC_IS_CDNA2(cc) -> gfx90a only; other HIP archs (CDNA1/3, RDNA) fall back to generic set_rows_cuda_quant",
+    "env_gate": "NONE (unconditional on CDNA2) -> A/B needs two binaries",
+    "correctness_notes": [
+      "bit-exact math vs quantize_f32_q8_0_block: same amax/127, same id=d?1/d:0, roundf; max reduction order irrelevant (fmaxf exact)",
+      "__shfl_xor width 32 on wave64: two independent 32-lane groups per wavefront, correct",
+      "no bounds check beyond blk>=ne_total; relies on ne00%32==0 (asserted)",
+      "uint32 index truncation inherited from upstream pattern (same limit as upstream kernel)",
+      "dst_row from src1 unvalidated, same as upstream"
+    ],
+    "upstream_review_risks": [
+      "CDNA2-only guard likely questioned by maintainers; consider broadening to all wave64/all HIP or CUDA after measurement",
+      "__launch_bounds__(256,4) tuned for gfx90a"
+    ]
+  },
+  "upstream_equivalence": {
+    "origin_master": "a274a3948fa5c917d54a3f28fe8af74bca513688 (2026-12-04)",
+    "equivalent_upstream_kernel": "none (no w32/sub-warp Q8_0 SET_ROWS; still 1 thread per block via quantize_f32_q8_0_block)",
+    "patch_applies_to_origin_master": "NO - git apply --check fails at set-rows.cu:298 (dispatch hunk)",
+    "conflict_cause": "upstream 7fce5439f (BF16 SET_ROWS, #32387) added src_t template param: set_rows_cuda_quant<src_t, idx_t, block_q8_0,...>; kernel must accept src_t (F32 and BF16) or guard src_t==float",
+    "whole_commit_merge_tree": "conflicts (in unrelated tools/server files); irrelevant as only set-rows hunk is proposed",
+    "rebase_effort": "small: re-target dispatch to new signature, add src_t==float condition (or template on src_t)"
+  },
+  "measurement_sufficiency": {
+    "existing_evidence": "commit msg: Ink2 tg16 set_rows 11.03->7.80 ms (-29.3%); 27B & Ink2 bit-exact hashes; no protocol id / no isolated microbench receipt",
+    "needed": "job7 ABBA receipt (fork binaries) then clean origin/master +/- patch build for PR numbers"
+  },
+  "side_note": "An inline git checkout --detach was run accidentally during this audit in /mnt/raid0/llm/llama.cpp; HEAD restored to production-consolidated-v11 (same commit 32a68f07a, no file changes)."
+}
