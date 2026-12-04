@@ -26,14 +26,14 @@ def test_cmd_pinning_and_port():
     assert cmd[8] == str(p6.BINARY)
     assert cmd[cmd.index("--port") + 1] == "18412"
     assert cmd[cmd.index("-t") + 1] == "48"
-    assert cmd[cmd.index("--draft-max") + 1] == "2"
+    assert cmd[cmd.index("--spec-draft-n-max") + 1] == "2"
     assert cmd[cmd.index("-md") + 1] == str(p6.DRAFT_MODEL)
     assert json.loads(cmd[cmd.index("--chat-template-kwargs") + 1]) == {"date_string": "2026-12-04"}
 
 
 def test_true_nospec_has_no_draft():
     cmd = p6.build_server_cmd(depth=None, ctx_tokens=32768)
-    assert "-md" not in cmd and "--draft-max" not in cmd
+    assert "-md" not in cmd and "--spec-draft-n-max" not in cmd
     assert cmd[cmd.index("-m") + 1] == str(p6.TARGET_MODEL)
 
 

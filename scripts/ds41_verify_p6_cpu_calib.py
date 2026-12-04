@@ -76,7 +76,7 @@ def chat_template_kwargs(date: str) -> dict:
 def build_server_cmd(*, port: int = DEFAULT_PORT, depth: int | None, ctx_tokens: int,
                      date: str = DEFAULT_DATE, binary: Path = BINARY, target: Path = TARGET_MODEL,
                      draft: Path = DRAFT_MODEL) -> list[str]:
-    """depth=None -> true no-spec (draft model not loaded). depth=0..4 -> DSpark loaded, --draft-max depth."""
+    """depth=None -> true no-spec (draft model not loaded). depth=0..4 -> DSpark loaded, --spec-draft-n-max depth."""
     check_port(port)
     check_binary(binary)
     if depth is not None and depth not in DEPTHS:
@@ -86,7 +86,7 @@ def build_server_cmd(*, port: int = DEFAULT_PORT, depth: int | None, ctx_tokens:
            "--host", "127.0.0.1", "--port", str(port), "-np", "1", "--no-warmup", "--jinja",
            "--chat-template-kwargs", json.dumps(chat_template_kwargs(date), sort_keys=True)]
     if depth is not None:
-        cmd += ["-md", str(draft), "--draft-max", str(depth), "--draft-min", "0", "-td", str(THREADS)]
+        cmd += ["-md", str(draft), "--spec-draft-n-max", str(depth), "--spec-draft-n-min", "0", "-td", str(THREADS)]
     return cmd
 
 
@@ -260,9 +260,18 @@ def _post(url: str, body: dict, timeout: float = 1800) -> dict:
         return json.loads(r.read())
 
 
-def _wait_health(port: int, timeout: float = 1800) -> None:
+def _log_tail(log: Path | None, n: int = 40) -> str:
+    if log is None or not Path(log).exists():
+        return "<no log>"
+    return "\n".join(Path(log).read_text(errors="replace").splitlines()[-n:])
+
+
+def _wait_health(port: int, timeout: float = 1800, proc: subprocess.Popen | None = None,
+                 log: Path | None = None) -> None:
     t0 = time.time()
     while time.time() - t0 < timeout:
+        if proc is not None and proc.poll() is not None:
+            raise RuntimeError(f"llama-server exited prematurely (rc={proc.returncode}); log tail:\n{_log_tail(log)}")
         try:
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=5) as r:
                 if r.status == 200:
@@ -270,7 +279,7 @@ def _wait_health(port: int, timeout: float = 1800) -> None:
         except Exception:
             pass
         time.sleep(2)
-    raise TimeoutError("llama-server did not become healthy")
+    raise TimeoutError(f"llama-server did not become healthy in {timeout}s; log tail:\n{_log_tail(log)}")
 
 
 def make_prompt(ctx_tokens: int, seed: int) -> str:
@@ -283,8 +292,11 @@ def make_prompt(ctx_tokens: int, seed: int) -> str:
 def run_arm(cmd: list[str], port: int, ctx_tokens: int, reps: int, date: str, log: Path) -> dict:
     with open(log, "w") as lf:
         proc = subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT)
+    t_launch = time.time()
+    print(f"[p6] launch ctx={ctx_tokens} log={log.name}", flush=True)
     try:
-        _wait_health(port)
+        _wait_health(port, proc=proc, log=log)
+        print(f"[p6] healthy {log.name} ({time.time() - t_launch:.0f}s)", flush=True)
         _post(f"http://127.0.0.1:{port}/v1/chat/completions", build_request("warmup", date, 16))
         tps, drafted, accepted = [], 0, 0
         for i in range(reps):
@@ -294,6 +306,7 @@ def run_arm(cmd: list[str], port: int, ctx_tokens: int, reps: int, date: str, lo
             tps.append(float(t["predicted_per_second"]))
             drafted += int(t.get("draft_n", 0))
             accepted += int(t.get("draft_n_accepted", 0))
+            print(f"[p6] {log.name} rep {i + 1}/{reps}: {tps[-1]:.2f} t/s", flush=True)
         s = summarize(tps)
         s.update(samples=tps, draft_n=drafted, draft_n_accepted=accepted, renewal_rate=renewal_rate(drafted, accepted))
         return s
@@ -329,7 +342,7 @@ def main(argv=None) -> int:
             a.out.parent.mkdir(parents=True, exist_ok=True)
             a.out.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
         print(json.dumps({"status": doc["status"], "n_commands": sum(len(v) for v in doc["commands"].values()),
-                          "content_sha256": doc["content_sha256"]}))
+                          "content_sha256": doc["content_sha256"]}), flush=True)
         return 0
 
     out = a.out or RECEIPT
@@ -357,7 +370,7 @@ def main(argv=None) -> int:
             doc["status"] = "SWEEP_ONLY"
     validate_receipt(sign(doc))
     out.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
-    print(json.dumps({"status": doc["status"], "receipt": str(out)}))
+    print(json.dumps({"status": doc["status"], "receipt": str(out)}), flush=True)
     return 0
 
 
