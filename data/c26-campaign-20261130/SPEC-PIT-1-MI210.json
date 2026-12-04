@@ -1,0 +1,230 @@
+{
+ "id": "SPEC-PIT-1-MI210",
+ "server": "/mnt/raid0/llm/kernels/builds/gpu-20261203-32a68f07a-v11/bin/llama-server",
+ "target": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+ "draft": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+ "env": {
+  "HIP_VISIBLE_DEVICES": "0",
+  "LLAMA_KV_HEAD_MAJOR": "1",
+  "GGML_HIP_I8PC": "1"
+ },
+ "common_args": [
+  "-ngl",
+  "99",
+  "-fa",
+  "on",
+  "-ctk",
+  "q8_0",
+  "-ctv",
+  "q8_0",
+  "-np",
+  "4",
+  "-c",
+  "32768",
+  "--kv-unified",
+  "--no-mmap",
+  "--device",
+  "ROCm0"
+ ],
+ "spec_args": [
+  "-md",
+  "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+  "-ngld",
+  "99",
+  "--device-draft",
+  "ROCm0",
+  "--spec-type",
+  "draft-dflash",
+  "--spec-draft-n-max",
+  "7"
+ ],
+ "n_traj": 128,
+ "max_tokens": 1024,
+ "alpha_ks": 1e-05,
+ "alpha_rank": 0.001,
+ "cells": [
+  {
+   "temperature": 1.0,
+   "top_p": 1.0,
+   "n_traj": [
+    128,
+    128
+   ],
+   "ks_plain_uniform": {
+    "n": 131072,
+    "ks_d": 0.0024105291802958284,
+    "ks_p": 0.4310759317193214,
+    "verdict": "PASS"
+   },
+   "ks_spec_uniform": {
+    "n": 131072,
+    "ks_d": 0.0019052543482236395,
+    "ks_p": 0.7278035399616668,
+    "verdict": "PASS"
+   },
+   "ks_two_sample": {
+    "n": 65536.0,
+    "ks_d": 0.00296783447265625,
+    "ks_p": 0.6101538874570678,
+    "verdict": "PASS",
+    "n_plain": 131072,
+    "n_spec": 131072
+   },
+   "support_violations": {
+    "plain": 0,
+    "spec": 0
+   },
+   "rank_request_level": {
+    "chi2": 32.86990951791363,
+    "perm_p": 0.1794102948525737,
+    "n_perm": 2000,
+    "verdict": "PASS"
+   },
+   "draft_acceptance": {
+    "n_drafted": 357198,
+    "n_accepted": 79716,
+    "rate": 0.22317034249911813
+   },
+   "tok_s": {
+    "plain": {
+     "tokens": 131072,
+     "mean_req_tok_s": 9.409013223056796,
+     "sum_wall_s": 16816.45851135254
+    },
+    "spec": {
+     "tokens": 131072,
+     "mean_req_tok_s": 7.167252265829973,
+     "sum_wall_s": 19576.17130923271
+    }
+   },
+   "verdict": "PASS"
+  },
+  {
+   "temperature": 1.0,
+   "top_p": 0.95,
+   "n_traj": [
+    128,
+    128
+   ],
+   "ks_plain_uniform": {
+    "n": 131072,
+    "ks_d": 0.002547822687964718,
+    "ks_p": 0.3621386050866614,
+    "verdict": "PASS"
+   },
+   "ks_spec_uniform": {
+    "n": 131072,
+    "ks_d": 0.0033662069352680124,
+    "ks_p": 0.10234492738710158,
+    "verdict": "PASS"
+   },
+   "ks_two_sample": {
+    "n": 65536.0,
+    "ks_d": 0.00243377685546875,
+    "ks_p": 0.8319537029963872,
+    "verdict": "PASS",
+    "n_plain": 131072,
+    "n_spec": 131072
+   },
+   "support_violations": {
+    "plain": 0,
+    "spec": 0
+   },
+   "rank_request_level": {
+    "chi2": 7.3226798601513625,
+    "perm_p": 0.3308345827086457,
+    "n_perm": 2000,
+    "verdict": "PASS"
+   },
+   "draft_acceptance": {
+    "n_drafted": 351333,
+    "n_accepted": 80553,
+    "rate": 0.22927820614630565
+   },
+   "tok_s": {
+    "plain": {
+     "tokens": 131072,
+     "mean_req_tok_s": 21.2629451379038,
+     "sum_wall_s": 9055.74056839943
+    },
+    "spec": {
+     "tokens": 131072,
+     "mean_req_tok_s": 17.601322473669747,
+     "sum_wall_s": 8479.023801088333
+    }
+   },
+   "verdict": "PASS"
+  },
+  {
+   "temperature": 4.0,
+   "top_p": 0.95,
+   "n_traj": [
+    104,
+    94
+   ],
+   "ks_plain_uniform": {
+    "n": 106496,
+    "ks_d": 0.0028993428752698003,
+    "ks_p": 0.33178630936135073,
+    "verdict": "PASS"
+   },
+   "ks_spec_uniform": {
+    "n": 96256,
+    "ks_d": 0.00310477960696276,
+    "ks_p": 0.31103375744572864,
+    "verdict": "PASS"
+   },
+   "ks_two_sample": {
+    "n": 50558.707070707074,
+    "ks_d": 0.004408116816693952,
+    "ks_p": 0.2789947981427516,
+    "verdict": "PASS",
+    "n_plain": 106496,
+    "n_spec": 96256
+   },
+   "support_violations": {
+    "plain": 0,
+    "spec": 0
+   },
+   "rank_request_level": {
+    "chi2": 226.19695431836664,
+    "perm_p": 0.5077461269365318,
+    "n_perm": 2000,
+    "verdict": "PASS"
+   },
+   "draft_acceptance": {
+    "n_drafted": 562448,
+    "n_accepted": 15457,
+    "rate": 0.02748165163712912
+   },
+   "tok_s": {
+    "plain": {
+     "tokens": 106496,
+     "mean_req_tok_s": 10.49633475902735,
+     "sum_wall_s": 11889.742783784866
+    },
+    "spec": {
+     "tokens": 96256,
+     "mean_req_tok_s": 7.441951548886432,
+     "sum_wall_s": 14790.309674263
+    }
+   },
+   "verdict": "PASS"
+  }
+ ],
+ "rocm_smi": {
+  "plain": {
+   "pre": "{\"card0\": {\"Temperature (Sensor edge) (C)\": \"65.0\", \"Temperature (Sensor junction) (C)\": \"68.0\", \"Temperature (Sensor memory) (C)\": \"70.0\", \"Temperature (Sensor HBM 0) (C)\": \"66.0\", \"Temperature (Sensor HBM 1) (C)\": \"67.0\", \"Temperature (Sensor HBM 2) (C)\": \"67.0\", \"Temperature (Sensor HBM 3) (C)\": \"70.0\", \"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\", \"Average Graphics Package Power (W)\": \"65.0\", \"GPU use (%)\": \"0\", \"GFX Activity\": \"545835018\", \"GPU Memory Allocated (VRAM%)\": \"1\", \"GPU Memory Read/Write Activity (%)\": \"0\", \"Memory Activity\": \"3175127281\", \"Avg. Memory Bandwidth\": \"0\"}}\n",
+   "cell0": "{\"card0\": {\"Temperature (Sensor edge) (C)\": \"60.0\", \"Temperature (Sensor junction) (C)\": \"63.0\", \"Temperature (Sensor memory) (C)\": \"65.0\", \"Temperature (Sensor HBM 0) (C)\": \"61.0\", \"Temperature (Sensor HBM 1) (C)\": \"61.0\", \"Temperature (Sensor HBM 2) (C)\": \"61.0\", \"Temperature (Sensor HBM 3) (C)\": \"65.0\", \"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\", \"Average Graphics Package Power (W)\": \"55.0\", \"GPU use (%)\": \"0\", \"GFX Activity\": \"546027317\", \"GPU Memory Allocated (VRAM%)\": \"45\", \"GPU Memory Read/Write Activity (%)\": \"0\", \"Memory Activity\": \"3175147147\", \"Avg. Memory Bandwidth\": \"0\"}}\n",
+   "cell1": "{\"card0\": {\"Temperature (Sensor edge) (C)\": \"59.0\", \"Temperature (Sensor junction) (C)\": \"63.0\", \"Temperature (Sensor memory) (C)\": \"65.0\", \"Temperature (Sensor HBM 0) (C)\": \"61.0\", \"Temperature (Sensor HBM 1) (C)\": \"62.0\", \"Temperature (Sensor HBM 2) (C)\": \"61.0\", \"Temperature (Sensor HBM 3) (C)\": \"65.0\", \"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\", \"Average Graphics Package Power (W)\": \"53.0\", \"GPU use (%)\": \"0\", \"GFX Activity\": \"546027317\", \"GPU Memory Allocated (VRAM%)\": \"45\", \"GPU Memory Read/Write Activity (%)\": \"0\", \"Memory Activity\": \"3175147147\", \"Avg. Memory Bandwidth\": \"0\"}}\n",
+   "cell2": "{\"card0\": {\"Temperature (Sensor edge) (C)\": \"45.0\", \"Temperature (Sensor junction) (C)\": \"48.0\", \"Temperature (Sensor memory) (C)\": \"51.0\", \"Temperature (Sensor HBM 0) (C)\": \"46.0\", \"Temperature (Sensor HBM 1) (C)\": \"47.0\", \"Temperature (Sensor HBM 2) (C)\": \"46.0\", \"Temperature (Sensor HBM 3) (C)\": \"51.0\", \"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\", \"Average Graphics Package Power (W)\": \"150.0\", \"GPU use (%)\": \"0\", \"GFX Activity\": \"726189253\", \"GPU Memory Allocated (VRAM%)\": \"45\", \"GPU Memory Read/Write Activity (%)\": \"0\", \"Memory Activity\": \"3244113030\", \"Avg. Memory Bandwidth\": \"0\"}}\n"
+  },
+  "spec": {
+   "pre": "{\"card0\": {\"Temperature (Sensor edge) (C)\": \"44.0\", \"Temperature (Sensor junction) (C)\": \"47.0\", \"Temperature (Sensor memory) (C)\": \"50.0\", \"Temperature (Sensor HBM 0) (C)\": \"46.0\", \"Temperature (Sensor HBM 1) (C)\": \"47.0\", \"Temperature (Sensor HBM 2) (C)\": \"45.0\", \"Temperature (Sensor HBM 3) (C)\": \"50.0\", \"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(800Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\", \"Average Graphics Package Power (W)\": \"123.0\", \"GPU use (%)\": \"0\", \"GFX Activity\": \"726191245\", \"GPU Memory Allocated (VRAM%)\": \"42\", \"GPU Memory Read/Write Activity (%)\": \"1\", \"Memory Activity\": \"3244114034\", \"Avg. Memory Bandwidth\": \"0\"}}\n",
+   "cell0": "{\"card0\": {\"Temperature (Sensor edge) (C)\": \"38.0\", \"Temperature (Sensor junction) (C)\": \"41.0\", \"Temperature (Sensor memory) (C)\": \"43.0\", \"Temperature (Sensor HBM 0) (C)\": \"39.0\", \"Temperature (Sensor HBM 1) (C)\": \"40.0\", \"Temperature (Sensor HBM 2) (C)\": \"38.0\", \"Temperature (Sensor HBM 3) (C)\": \"43.0\", \"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(1700Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\", \"Average Graphics Package Power (W)\": \"87.0\", \"GPU use (%)\": \"99\", \"GFX Activity\": \"901969772\", \"GPU Memory Allocated (VRAM%)\": \"55\", \"GPU Memory Read/Write Activity (%)\": \"0\", \"Memory Activity\": \"3282816983\", \"Avg. Memory Bandwidth\": \"0\"}}\n",
+   "cell1": "{\"card0\": {\"Temperature (Sensor edge) (C)\": \"50.0\", \"Temperature (Sensor junction) (C)\": \"53.0\", \"Temperature (Sensor memory) (C)\": \"55.0\", \"Temperature (Sensor HBM 0) (C)\": \"50.0\", \"Temperature (Sensor HBM 1) (C)\": \"51.0\", \"Temperature (Sensor HBM 2) (C)\": \"50.0\", \"Temperature (Sensor HBM 3) (C)\": \"55.0\", \"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(1700Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\", \"Average Graphics Package Power (W)\": \"138.0\", \"GPU use (%)\": \"99\", \"GFX Activity\": \"1077230200\", \"GPU Memory Allocated (VRAM%)\": \"55\", \"GPU Memory Read/Write Activity (%)\": \"0\", \"Memory Activity\": \"3320153585\", \"Avg. Memory Bandwidth\": \"0\"}}\n",
+   "cell2": "{\"card0\": {\"Temperature (Sensor edge) (C)\": \"46.0\", \"Temperature (Sensor junction) (C)\": \"50.0\", \"Temperature (Sensor memory) (C)\": \"51.0\", \"Temperature (Sensor HBM 0) (C)\": \"47.0\", \"Temperature (Sensor HBM 1) (C)\": \"48.0\", \"Temperature (Sensor HBM 2) (C)\": \"47.0\", \"Temperature (Sensor HBM 3) (C)\": \"51.0\", \"fclk clock speed:\": \"(400Mhz)\", \"fclk clock level:\": \"0\", \"mclk clock speed:\": \"(1600Mhz)\", \"mclk clock level:\": \"3\", \"sclk clock speed:\": \"(1700Mhz)\", \"sclk clock level:\": \"1\", \"socclk clock speed:\": \"(1090Mhz)\", \"socclk clock level:\": \"3\", \"Average Graphics Package Power (W)\": \"133.0\", \"GPU use (%)\": \"99\", \"GFX Activity\": \"1411461374\", \"GPU Memory Allocated (VRAM%)\": \"55\", \"GPU Memory Read/Write Activity (%)\": \"0\", \"Memory Activity\": \"3403712332\", \"Avg. Memory Bandwidth\": \"0\"}}\n"
+  }
+ },
+ "verdict": "PASS"
+}
