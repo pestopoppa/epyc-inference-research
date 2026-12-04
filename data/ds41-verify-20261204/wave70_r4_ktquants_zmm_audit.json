@@ -1,0 +1,50 @@
+[
+  {
+    "id": "W70-01",
+    "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:2248; :2322; :2401; dispatch :4141-4148",
+    "root_cause": "Q4_K_R4/Q5_K_R4/Q6_K_R4 ny=1 still use __m256 accumulators and YMM unpack/dot under HAVE_FANCY_SIMD. Pair independent R4 groups into ZMM halves behind GGML_IQK_KR4_DECODE_ZMM=1, preserving each half reduction. Excludes ny=2..8 already proposed by W58-03 and attributed by user to OPT-261. R4 direct prefill also uses <=8 YMM tiles, but not separately ranked to avoid extending the existing verify proposal. Claimed OPT-261 1.33-2.18x and zero-bit results cannot be verified on this HEAD.",
+    "models": "Actual Q4_K_R4/Q5_K_R4/Q6_K_R4 tensors; dense or expert-local decode",
+    "est_gain": "Hypothesis: 1.10-1.40x compute-bound kernel; bandwidth-bound decode may gain nothing.",
+    "risk": "Medium: min corrections and Q8_K32 versus Q8_K layouts; pair-row tails. Static audit of HEAD 2f4b5b167; no benchmark or bit-exact validation. Checked git log 32a68f07a..HEAD and all available /tmp/wave*_audit.json; OPT-261/263/286/292 absent from those records, so global OPT-1..309 uniqueness cannot be certified. Require ISA guards for every intrinsic (including DQ/VL/F16C where used), default-off gate, exact reduction-order tests and MMID/tail tests."
+  },
+  {
+    "id": "W70-02",
+    "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:1952; :2066; dispatch :4135-4139",
+    "root_cause": "Q2_K_R4/Q3_K_R4 retain YMM unpack, integer scales and VNNI even under HAVE_FANCY_SIMD for ny=1..8; no func16 assignment. Pair independent R4 groups into ZMM and reuse unpack across verify columns behind GGML_IQK_Q23R4_ZMM=1. Direct R4 ny=16..64 continues through <=8-column tiles, unlike native Q2_K/Q3_K prefill conversion.",
+    "models": "Actual Q2_K_R4/Q3_K_R4 tensors; decode, verify and direct R4 prefill",
+    "est_gain": "Hypothesis: 1.15-1.60x compute-bound kernels; no end-to-end estimate without tensor profiles.",
+    "risk": "Medium-high: Q2 affine minima and Q3 signed scales/high bits; register pressure. Static audit of HEAD 2f4b5b167; no benchmark or bit-exact validation. Checked git log 32a68f07a..HEAD and all available /tmp/wave*_audit.json; OPT-261/263/286/292 absent from those records, so global OPT-1..309 uniqueness cannot be certified. Require ISA guards for every intrinsic (including DQ/VL/F16C where used), default-off gate, exact reduction-order tests and MMID/tail tests."
+  },
+  {
+    "id": "W70-03",
+    "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_iqk_quants.cpp:1823; :1925; dispatch :3376-3396",
+    "root_cause": "IQ4_K_R4/IQ5_K_R4 use 256-bit LUT/unpack and accumulators for ny=1..8 and existing func16 prefill. Pair independent R4 groups in ZMM with shared activation broadcasts behind GGML_IQK_IQ45R4_ZMM=1. Native IQ4_K/IQ5_K are already AVX512 via set_functions:2280 and must not be counted as YMM gaps.",
+    "models": "Actual IQ4_K_R4/IQ5_K_R4 tensors; decode/verify and direct prefill ny=16..64",
+    "est_gain": "Hypothesis: 1.15-1.55x affected compute-bound kernels.",
+    "risk": "Medium-high: IQ5 two-LUT selection, shifted unsigned LUT corrections, per-group scale order and spills at ny=16. Static audit of HEAD 2f4b5b167; no benchmark or bit-exact validation. Checked git log 32a68f07a..HEAD and all available /tmp/wave*_audit.json; OPT-261/263/286/292 absent from those records, so global OPT-1..309 uniqueness cannot be certified. Require ISA guards for every intrinsic (including DQ/VL/F16C where used), default-off gate, exact reduction-order tests and MMID/tail tests."
+  },
+  {
+    "id": "W70-04",
+    "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_iqk_quants.cpp:2049; dispatch :3380-3385",
+    "root_cause": "IQ4_KS_R4 hot arithmetic remains YMM; a __m512i helper for scale extraction does not make the dot ZMM. HAVE_FANCY_SIMD explicitly omits func16, with a Zen4-specific comment. Add paired-R4 ZMM dot and benchmark a separate 16-column tile for Zen5 behind GGML_IQK_IQ4KSR4_ZMM=1. Native IQ4_KS already has AVX512 dispatch.",
+    "models": "Actual IQ4_KS_R4 tensors with Q8_K32 activations; ny=1..8 and direct prefill",
+    "est_gain": "Hypothesis: 1.10-1.50x affected kernel; 16-column tile may regress.",
+    "risk": "Medium-high: persistent row scales, shift/correction decoding, Zen4 heuristic must not be globally removed. Static audit of HEAD 2f4b5b167; no benchmark or bit-exact validation. Checked git log 32a68f07a..HEAD and all available /tmp/wave*_audit.json; OPT-261/263/286/292 absent from those records, so global OPT-1..309 uniqueness cannot be certified. Require ISA guards for every intrinsic (including DQ/VL/F16C where used), default-off gate, exact reduction-order tests and MMID/tail tests."
+  },
+  {
+    "id": "W70-05",
+    "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:1171; :1339; dispatch :6003-6009",
+    "root_cause": "Q4_0_R8 and Q5_0_R4 explicitly choose AVX2/YMM for ny=1 even in HAVE_FANCY_SIMD; ny>=2 already has ZMM. Add paired-group decode only behind GGML_IQK_LEGACY_R_DECODE_ZMM=1. Distinct from OPT-189 MXFP4 repack.cpp and OPT-228 native IQ4_NL fused up/gate. Q5_0_R8 and MXFP4_R4 have no matching symbols in IQK sources and are not invented as dispatch targets.",
+    "models": "Actual Q4_0_R8/Q5_0_R4 tensors on IQK decode paths",
+    "est_gain": "Hypothesis: 1.10-1.35x compute-bound decode kernel; likely small when weights stream from DRAM.",
+    "risk": "Medium: Q5 high-bit assembly, unsigned activation offset corrections, preserve fallback for incomplete paired groups. Static audit of HEAD 2f4b5b167; no benchmark or bit-exact validation. Checked git log 32a68f07a..HEAD and all available /tmp/wave*_audit.json; OPT-261/263/286/292 absent from those records, so global OPT-1..309 uniqueness cannot be certified. Require ISA guards for every intrinsic (including DQ/VL/F16C where used), default-off gate, exact reduction-order tests and MMID/tail tests."
+  },
+  {
+    "id": "W70-06",
+    "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:1639-1680; dispatch :6027",
+    "root_cause": "Q8_0_R8 ny=1 branch uses YMM dot/scales and two accumulators; ny>=2 branch already processes 16 rows with ZMM. Introduce paired-R8 ny=1 ZMM dot retaining separate bias accumulator behind GGML_IQK_Q80R8_DECODE_ZMM=1. Native Q8_0 ZMM row gates do not change this R8 type branch. IQ4_NL_R4 already uses ZMM at :876; NVFP4 already has ZMM and OPT-241 prefill tile, so neither is a missing-width candidate.",
+    "models": "Actual Q8_0_R8 tensors at ny=1; not ordinary Q8_0 repacked only for prefill",
+    "est_gain": "Hypothesis: 1.05-1.30x hot-cache kernel; bandwidth-bound decode may show zero gain.",
+    "risk": "Medium: -127 bias accumulation, fp16_scale template variants and K-block remainder handling. Static audit of HEAD 2f4b5b167; no benchmark or bit-exact validation. Checked git log 32a68f07a..HEAD and all available /tmp/wave*_audit.json; OPT-261/263/286/292 absent from those records, so global OPT-1..309 uniqueness cannot be certified. Require ISA guards for every intrinsic (including DQ/VL/F16C where used), default-off gate, exact reduction-order tests and MMID/tail tests."
+  }
+]
