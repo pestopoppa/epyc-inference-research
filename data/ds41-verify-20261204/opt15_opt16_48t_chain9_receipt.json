@@ -1,0 +1,194 @@
+{
+  "timestamp_utc": "2026-12-04T08:17:11Z",
+  "binary": "/mnt/raid0/llm/llama-worktrees/cpu-v12-opt15-engram-fwht-20261204/build-opt16-exp/bin/llama-bench",
+  "trials": 2,
+  "dry_run": false,
+  "threads": 48,
+  "cores": "48-95",
+  "nodes": "2,3",
+  "parity": "throughput comparison only; output correctness not checked",
+  "suites": {
+    "opt15_ds41f": {
+      "model": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+      "arms": {
+        "arm0_off": {
+          "env": {
+            "GGML_CPU_ENGRAM_AVX512": "0",
+            "GGML_CPU_FWHT_AVX512": "0",
+            "GGML_IQK": "1",
+            "GGML_IQK_MXFP4": "1",
+            "GGML_IQK_MXFP4_PRIV_QUANT": "1",
+            "HIP_VISIBLE_DEVICES": "-1",
+            "OMP_NUM_THREADS": "48"
+          },
+          "command": [
+            "numactl",
+            "--physcpubind=48-95",
+            "--interleave=2,3",
+            "/mnt/raid0/llm/llama-worktrees/cpu-v12-opt15-engram-fwht-20261204/build-opt16-exp/bin/llama-bench",
+            "-m",
+            "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+            "-t",
+            "48",
+            "-p",
+            "512,2048",
+            "-n",
+            "128",
+            "-r",
+            "2",
+            "-fa",
+            "1",
+            "-o",
+            "json"
+          ],
+          "throughput_tps": {
+            "pp512": 199.852438,
+            "pp2048": 167.731978,
+            "tg128": 13.784347
+          }
+        },
+        "arm1_engram_fwht": {
+          "env": {
+            "GGML_CPU_ENGRAM_AVX512": "1",
+            "GGML_CPU_FWHT_AVX512": "1",
+            "GGML_IQK": "1",
+            "GGML_IQK_MXFP4": "1",
+            "GGML_IQK_MXFP4_PRIV_QUANT": "1",
+            "HIP_VISIBLE_DEVICES": "-1",
+            "OMP_NUM_THREADS": "48"
+          },
+          "command": [
+            "numactl",
+            "--physcpubind=48-95",
+            "--interleave=2,3",
+            "/mnt/raid0/llm/llama-worktrees/cpu-v12-opt15-engram-fwht-20261204/build-opt16-exp/bin/llama-bench",
+            "-m",
+            "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+            "-t",
+            "48",
+            "-p",
+            "512,2048",
+            "-n",
+            "128",
+            "-r",
+            "2",
+            "-fa",
+            "1",
+            "-o",
+            "json"
+          ],
+          "throughput_tps": {
+            "pp512": 200.496361,
+            "pp2048": 163.62132,
+            "tg128": 12.920632
+          }
+        }
+      },
+      "comparison": {
+        "pp512": {
+          "speedup": 1.0032219922180785,
+          "delta_pct": 0.32219922180785066
+        },
+        "pp2048": {
+          "speedup": 0.9754926994302779,
+          "delta_pct": -2.4507300569722057
+        },
+        "tg128": {
+          "speedup": 0.9373408838300428,
+          "delta_pct": -6.265911616995723
+        }
+      }
+    },
+    "opt16_qwen38": {
+      "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+      "arms": {
+        "arm0_off": {
+          "env": {
+            "GGML_CPU_GDN_CONV_L2_FUSE": "1",
+            "GGML_CPU_GDN_CONV_T4": "0",
+            "HIP_VISIBLE_DEVICES": "-1",
+            "OMP_NUM_THREADS": "48"
+          },
+          "command": [
+            "numactl",
+            "--physcpubind=48-95",
+            "--interleave=2,3",
+            "/mnt/raid0/llm/llama-worktrees/cpu-v12-opt15-engram-fwht-20261204/build-opt16-exp/bin/llama-bench",
+            "-m",
+            "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+            "-t",
+            "48",
+            "-p",
+            "4,512,2048",
+            "-n",
+            "64",
+            "-r",
+            "2",
+            "-fa",
+            "1",
+            "-o",
+            "json"
+          ],
+          "throughput_tps": {
+            "pp4": 15.732055,
+            "pp512": 123.606909,
+            "pp2048": 125.927053,
+            "tg64": 4.096268
+          }
+        },
+        "arm1_gdn_t4": {
+          "env": {
+            "GGML_CPU_GDN_CONV_L2_FUSE": "1",
+            "GGML_CPU_GDN_CONV_T4": "1",
+            "HIP_VISIBLE_DEVICES": "-1",
+            "OMP_NUM_THREADS": "48"
+          },
+          "command": [
+            "numactl",
+            "--physcpubind=48-95",
+            "--interleave=2,3",
+            "/mnt/raid0/llm/llama-worktrees/cpu-v12-opt15-engram-fwht-20261204/build-opt16-exp/bin/llama-bench",
+            "-m",
+            "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+            "-t",
+            "48",
+            "-p",
+            "4,512,2048",
+            "-n",
+            "64",
+            "-r",
+            "2",
+            "-fa",
+            "1",
+            "-o",
+            "json"
+          ],
+          "throughput_tps": {
+            "pp4": 15.536082,
+            "pp512": 127.389718,
+            "pp2048": 125.05085,
+            "tg64": 4.113098
+          }
+        }
+      },
+      "comparison": {
+        "pp4": {
+          "speedup": 0.9875430768580455,
+          "delta_pct": -1.2456923141954457
+        },
+        "pp512": {
+          "speedup": 1.0306035401305926,
+          "delta_pct": 3.0603540130592632
+        },
+        "pp2048": {
+          "speedup": 0.99304197962927,
+          "delta_pct": -0.6958020370730011
+        },
+        "tg64": {
+          "speedup": 1.004108617893165,
+          "delta_pct": 0.41086178931650785
+        }
+      }
+    }
+  }
+}
