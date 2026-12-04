@@ -1,0 +1,69 @@
+{
+  "audit": "Wave 40 Deep Runtime & Graph-Build Overhead Audit (non-kernel, per-token CPU)",
+  "base_commit": "0c2cc5bf9 (branch experimental/cpu-v12-wave13-super-20261204; Super-91 ref 9c7e510ff)",
+  "method": "Static code inspection only; no runs. All us estimates are back-of-envelope at 48T and must be confirmed with GGML_CPU_PROF / llama perf 'graphs reused' counter before implementing.",
+  "top6": [
+    {
+      "rank": 1,
+      "id": "W40-1",
+      "title": "Single-slot graph reuse breaks on spec decode: graph rebuilt + sched re-alloc whenever ubatch n_tokens changes",
+      "locations": ["src/llama-context.cpp:1729", "src/llama-context.cpp:1741-1769", "src/llama-graph.h:866-872", "common/speculative.cpp:295", "common/speculative.cpp:364-393"],
+      "mechanism": "gf_res_prev holds one graph; can_reuse requires identical n_tokens/n_seq_tokens/n_outputs. Target verify size varies with draft length (p_min early stop at speculative.cpp:364), and the draft ctx alternates catch-up batch (process(), :295) with n=1 steps (:393), so both contexts rebuild ~3000-node graphs + ggml_backend_sched_reset/alloc_graph several times per round.",
+      "est_cost_us_per_token_48T": "300-1500 amortised (1.5-4 ms per rebuild, 1-3 rebuilds per round)",
+      "fix_sketch": "Low-risk path: pad verify batch to fixed n_max+1 (extra rows logits=false, positions beyond accepted are masked/rolled back already by OPT-80/83/84) so shape is constant; for the draft ctx, split catch-up into a fixed-size ubatch. Larger path: 2-4 slot LRU of llm_graph_result keyed by (n_tokens,n_outputs) each with its own gallocr. Verify first via n_reused / LLAMA_GRAPH_RESULT_DEBUG=1.",
+      "risk": "low (padding) / medium (LRU)"
+    },
+    {
+      "rank": 2,
+      "id": "W40-2",
+      "title": "Per-node dispatch/fusion decisions recomputed by every thread for every node every token",
+      "locations": ["ggml/src/ggml-cpu/ggml-cpu.c:9157-9180", "ggml/src/ggml-cpu/ggml-cpu.c:7439 (ggml_cpu_try_fuse_ops, ~1450 lines of pattern chains)", "ggml/src/ggml-cpu/ggml-cpu.c:4567 (loop_node_is_solo)", "ggml/src/ggml-cpu/ggml-cpu.c:4590 (need_barrier_after -> next_exec_node scan)", "ggml/src/ggml-cpu/ggml-cpu.c:6745 (add_rms_norm_match)", "ggml/src/ggml-cpu/ggml-cpu.c:8970 (dbe_eligible)"],
+      "mechanism": "All 48 threads re-run identical branchy pattern matching (try_fuse_ops chain, solo-run extension, add_rms match, next_exec_node scans, DBE eligibility) on each of ~3000 nodes; this sits on the critical path between barriers.",
+      "est_cost_us_per_token_48T": "100-300",
+      "fix_sketch": "Thread 0 builds a compact exec-plan once per graph (per node: {skip | solo_run_end | fused_n + fused_kind | plain}, need_barrier bit, dbe bit) into threadpool-owned array; loop reads plan[node_n]. Fused kernels take pre-matched node indices (split match from execute in try_fuse_ops). Cache with W40-3 key. Bit-exact by construction (same decisions).",
+      "risk": "medium (refactor of try_fuse_ops match/execute split); can be landed incrementally per fusion behind env knob"
+    },
+    {
+      "rank": 3,
+      "id": "W40-3",
+      "title": "Graph-level setup/teardown passes rerun every token even when llama reused the graph",
+      "locations": ["ggml/src/ggml-cpu/ggml-cpu.c:9640 (router_bf16_setup)", "ggml/src/ggml-cpu/ggml-cpu.c:9665-9671 (conv_fwd/gdn_fwd/qsa_mask_elide/hc_fuse setup)", "ggml/src/ggml-cpu/ggml-cpu.c:9711-9715 (teardowns)", "ggml/src/ggml-cpu/ggml-cpu.c:4053 (find_back window 4096)", "ggml/src/ggml-cpu/ggml-cpu.c:4093-4094, 4257+"],
+      "mechanism": "5 full single-threaded scans of ~3000 nodes plus ggml_cpu_graph_find_back (up to 4096-node backward scans per GDN/CONV site, x2) run on thread 0 before kickoff while 47 workers wait; teardown discards the result so nothing persists.",
+      "est_cost_us_per_token_48T": "40-150 (Qwen3.5/Next-style hybrids with 36-48 GDN sites worst)",
+      "fix_sketch": "Add a graph-identity key (cgraph ptr, n_nodes, nodes[0], nodes[n-1], plus a uint64 generation bumped by ggml_backend_sched_alloc_graph / ggml_graph_reset) stored in threadpool; on match skip setup and skip teardown. Re-validate only data-dependent bits (e.g. gdn index tensor ->data pointer non-NULL). Replace find_back with a one-time tensor->node-index hash (ggml_hash_find on cgraph->visited_hash_set) when the plan is (re)built.",
+      "risk": "low"
+    },
+    {
+      "rank": 4,
+      "id": "W40-4",
+      "title": "Draft/verify sampling materialises full-vocab llama_token_data per draft token for top_k=10 greedy",
+      "locations": ["common/speculative.cpp:349 (common_sampler_sample per draft step)", "common/speculative.cpp:257-262 (top_k=10 chain)", "common/sampling.cpp:165-167 (cur.resize(n_vocab) + fill)", "common/sampling.cpp:578-591"],
+      "mechanism": "Each draft step writes n_vocab (150k-262k) x 12 B (~1.8-3 MB) then runs top_k over it, single-threaded, while the 48-thread pool idles; same for each of the k+1 verify rows in sample_and_accept_n.",
+      "est_cost_us_per_token_48T": "150-400 per draft token; 100-300 per verified row",
+      "fix_sketch": "Greedy fast path: when chain is (top_k,dist) with temp<=0 or draft greedy, compute top-10 directly from llama_get_logits_ith with an AVX-512 partial-selection (no cur fill), softmax over the 10 for p; or enable existing params.draft.backend_sampling by default for drafts. Keep full path when grammar/penalties active.",
+      "risk": "low (bit-identical argmax/top-k; probabilities identical if softmax is over the same full-vocab max/sum — compute sum in the same pass)"
+    },
+    {
+      "rank": 5,
+      "id": "W40-5",
+      "title": "ggml_graph_plan (+fused_moe work-size scan) recomputed per token on reused graph",
+      "locations": ["ggml/src/ggml-cpu/ggml-cpu.cpp:221-225", "ggml/src/ggml-cpu/ggml-cpu.c:5224-5460"],
+      "mechanism": "Backend graph_compute path calls ggml_graph_plan every call: full node loop with ggml_get_n_tasks + big work-size switch (incl. IQK type probes), then ggml_cpu_fused_moe_upgate_q8_work_size scans again.",
+      "est_cost_us_per_token_48T": "20-60",
+      "fix_sketch": "Cache last cplan in ggml_backend_cpu_context keyed by the same graph-identity key as W40-3 + n_threads + threadpool; on hit only refresh abort_callback/use_ref/work_data fields.",
+      "risk": "low"
+    },
+    {
+      "rank": 6,
+      "id": "W40-6",
+      "title": "KQ mask rebuilt from scratch every ubatch (O(n_tokens x n_kv) with per-cell seq_has/SWA checks), per KV cache",
+      "locations": ["src/llama-kv-cache.cpp:2093-2245 (set_input_kq_mask_impl)", "src/llama-kv-cache.cpp:2288", "src/llama-kv-cache.cpp:1206-1240 (find_slot debug log formatting)"],
+      "mechanism": "Single-threaded per-cell loop over n_kv (up to 32-64k) for each distinct row, repeated for SWA and full caches; at long context and verify n=k+1 this is a measurable serial phase in set_inputs.",
+      "est_cost_us_per_token_48T": "30-250 (scales with context)",
+      "fix_sketch": "Single-sequence fast path (n_seqs_unq==1, no alibi/2D): cells are contiguous & monotone in pos -> per row fill keep for [lo,hi) computed by binary search on pos / SWA window, drop elsewhere via memset-style fills (vectorised). Optional incremental: when graph reused and only appended, update only columns >= prev used_max_p1.",
+      "risk": "low (bit-identical mask values); guard with equality self-check under debug env"
+    }
+  ],
+  "not_counted_already_addressed": ["OPT-3 hierarchical CCD barrier", "OPT-4/91 solo runs", "OPT-24 fusion skip", "OPT-71 dep-barrier elide", "OPT-80/83/84 KV rollback"],
+  "validation_plan": "Instrument with llama_host_prof_add (ctx.build_alloc_set_inputs exists at src/llama-context.cpp:1869) + GGML_CPU_PROF graph wall vs sum-of-node time; confirm n_reused ratio on spec runs before W40-1."
+}
