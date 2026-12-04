@@ -102,7 +102,7 @@ def http(port: int, path: str, payload: dict | None = None, timeout: float = 10)
 
 def server_cmd(bin_dir: Path, np_: int, port) -> list[str]:
     return [str(bin_dir / "llama-server"), "-m", MODEL, "-md", DRAFT, *BASE, "-np", str(np_),
-            "--host", "127.0.0.1", "--port", str(port)]
+            "-lv", "4", "--host", "127.0.0.1", "--port", str(port)]
 
 
 def stop(proc: subprocess.Popen) -> None:
