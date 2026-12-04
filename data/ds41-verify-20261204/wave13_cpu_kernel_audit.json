@@ -1,0 +1,67 @@
+{
+  "audit": "wave13_cpu_kernel_audit",
+  "date": "2026-12-04",
+  "worktree": "llama-worktrees/cpu-v12-opt15-engram-fwht-20261204",
+  "head": "d0243044f",
+  "base": "32a68f07a (production-v11)",
+  "note": "git log 32a68f07a..HEAD shows 18 commits; no OPT-19..OPT-22 commits are on this branch",
+  "method": "static source read only; no build, no inference, no timing. The impact figures are estimates.",
+  "already_optimal_skip": [
+    "iqk_gemm_legacy_quants.cpp:2415/2621/3071 MXFP4 ny1/nyN/up_gate ZMM GEMV already has T0 prefetch (+12 blocks), private quant (P3), NTA option",
+    "ops.cpp:4690 rms_norm_f32 already has AVX-512 K-split FP64 for wide rows (#35h) and RMS_NORM+MUL / +MUL_SIGMOID_MUL fusion",
+    "ggml-cpu.c:6755 MoE WSUM_FOLD default ON; ggml-cpu.c:7164 SIGMOID->MUL fuse default ON (covers qwen35.cpp:708-711 gate)",
+    "Qwen3.8 GDN conv+silu+l2_norm already fused (ggml-cpu.c:7485 GDN-CONV-L2-FUSE); HC pre/post/comb already have fused ops"
+  ],
+  "candidates": [
+    {
+      "id": "OPT-23",
+      "rank": 1,
+      "model": "DS41F",
+      "title": "Fuse DSV4_HC_PRE -> RMS_NORM -> MUL(attn_norm|ffn_norm) into one pass",
+      "where": [
+        "src/models/deepseek41.cpp:1606-1609 (attn: build_hc_pre then build_norm)",
+        "src/models/deepseek41.cpp:1627-1635 (ffn: build_hc_pre then build_norm)",
+        "ggml/src/ggml-cpu/ops.cpp:17421 ggml_compute_forward_dsv4_hc_pre_f32",
+        "ggml/src/ggml-cpu/ggml-cpu.c:3685 (HC_PRE dispatch; no fusion matcher references DSV4_HC_PRE)"
+      ],
+      "env": "GGML_CPU_HC_PRE_NORM_FUSE=1",
+      "design": "In the CPU fusion scan, match DSV4_HC_PRE(x,w) with use_count==1 -> RMS_NORM -> MUL(gamma). Assign one token row per thread (7168 floats fit in L1/L2). Pass 1 computes the hc collapse in the same summation order as hc_pre_f32 and writes it to dst while accumulating sum(y^2) in the same order as rms_norm_f32. Pass 2 rescales in place by rsqrt*gamma. This removes 2 barriers and 2 F32 round-trips per sublayer, i.e. 4 per layer.",
+      "expected": "about 2-4% decode tok/s at m=1 and m=2..5 verify, where DS41F decode is dominated by barriers and small ops. Prefill gain is small.",
+      "risk": "low: opt-in, graph-local, and should be bit-exact if the reduction order matches",
+      "verify": "test-backend-ops-style A/B of the fused vs unfused chain with memcmp==0 on random [7168,4,T] for T in {1,2,5,32,512}; then a GGML_CPU_PROF node-count and barrier delta; then llama-bench decode at 48T/96T in 3 runs with a greedy token-identical check"
+    },
+    {
+      "id": "OPT-24",
+      "rank": 2,
+      "model": "DS41F",
+      "title": "Fused CSA2 compressor softmax-pool over ratio axis (removes 3 CONT + SOFT_MAX + MUL + SUM_ROWS)",
+      "where": [
+        "src/models/deepseek41.cpp:679-685 (permute+cont values, permute+cont scores, soft_max, mul, sum_rows, permute+cont)",
+        "src/models/deepseek41.cpp:667-672 (always taken when ratio>1; there is no fused alternative)"
+      ],
+      "env": "GGML_CPU_CSA2_SOFTPOOL=1 (graph flag LLAMA_DSV41_FUSED_SOFTPOOL=1 plus a new CPU op, or a CPU matcher on the 7-node pattern)",
+      "design": "Use one op: out[c,b] = sum_r softmax_r(score[c,r,b]) * kv[c,r,b], reading the native [n_embd_head, ratio, n_blocks] layout. Vectorize over c with 16-lane ZMM and run online max/exp/sum across r; no transposes are needed. Thread over blocks*channels. For bit-exactness, mirror ggml_soft_max's max-subtract, ggml_vec_expf and 1/sum multiply order, then sum_rows' sequential r order.",
+      "expected": "removes 4 full F32 materializations plus 6 barriers per compressor per layer; meaningful in d32k prefill and modest at decode",
+      "risk": "low-medium: bit-exactness needs care with the exp and sum order; there is a tolerance fallback",
+      "verify": "standalone microbench against the 7-op reference on random [128|512, ratio in {4,128}, nb] shapes, memcmp or max-ulp<=1; then a ppl/KLD check on the DS41F 4k slice; then prefill pp512/pp8192 at 48T/96T"
+    },
+    {
+      "id": "OPT-25",
+      "rank": 3,
+      "model": "DS41F",
+      "title": "Fold hc_mixes RMS_NORM(flat 4*n_embd) into the hc_fn MUL_MAT src1 conversion",
+      "where": [
+        "src/models/deepseek4.cpp:377-379 (flat_norm = rms_norm(flat) -> mul_mat(hc_fn, flat_norm)), called 2x per layer from deepseek41.cpp:1597/1620",
+        "ggml/src/ggml-cpu/ops.cpp:4724 (K-split rms already parallel, but its output is still materialized and needs a barrier before the mul_mat)"
+      ],
+      "env": "GGML_CPU_HC_MIXES_NORM_FUSE=1",
+      "design": "Match RMS_NORM(no gamma, use_count==1) -> MUL_MAT(src0=hc_fn, 24 rows). Keep the existing K-split FP64 sum-of-squares partials, then apply the scale inside the mul_mat src1 from_float/convert loop: the scaled values are identical to the rms output but are never stored. Bit-exact, and it removes one 28672-float F32 write+read and one barrier, 2x per layer.",
+      "expected": "about 1-2% decode at m=1..5. It compounds with OPT-23: together they remove about 6 barriers per layer.",
+      "risk": "low: no math change and the result is identical",
+      "verify": "memcmp of fused vs reference mixes for T in {1,2,5,64}; node/barrier count via GGML_CPU_PROF; then llama-bench tg128 and spec-verify m=2..5 at 48T/96T, token-identical"
+    }
+  ],
+  "honorable_mention": {
+    "qwen35.cpp:642/1174": "Qwen3.8 GQA gate ggml_cont_2d. Could feed SIGMOID_MUL a 3d strided view instead and drop one CONT and its barrier per attention layer. This is a small gain, because GQA layers are only 1/4 of the layers."
+  }
+}
