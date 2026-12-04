@@ -1,0 +1,50 @@
+[
+  {
+    "id": "W58-01-grammar-decode-cache",
+    "file_line": "src/llama-grammar.cpp:1354",
+    "root_cause": "Every active apply allocates decoded vectors and calls decode_utf8 for every ordinary candidate at 1371. Cache immutable vocabulary codepoints in a flat arena for partial_utf8.n_remain==0; retain exact decoder fallback for partial UTF-8. Proposed gate LLAMA_GRAMMAR_DECODE_CACHE. No such cache in this apply path.",
+    "models": "All actively constrained models, especially Qwen-family 152k and Gemma-family 262k vocabularies; cost scales with actual cur_p->size.",
+    "est_gain": "Unmeasured hypothesis: 1.3-3x grammar-apply speedup when decoding/allocation dominates; end-to-end gain requires profiling.",
+    "risk": "Medium: byte tokens, malformed UTF-8, NUL handling, vocab lifetime and concurrent grammar clones must remain exact."
+  },
+  {
+    "id": "W58-02-grammar-prefix-sharing",
+    "file_line": "src/llama-grammar.cpp:1088",
+    "root_cause": "Recursive rejection filters candidate arrays and copies/advances stacks per codepoint at 1109-1116. Tokens sharing prefixes repeat matching work. Traverse an immutable token-prefix trie against the current grammar stacks, then scatter allowed/rejected token IDs; proposed LLAMA_GRAMMAR_PREFIX_TRIE gate. Distinct from caching decoded token pieces.",
+    "models": "JSON-schema and tool-call grammars with large candidate sets and shared vocabulary prefixes; all quantization formats.",
+    "est_gain": "Unmeasured hypothesis: 2-8x recursive matching component on prefix-heavy constrained vocabularies; no guaranteed total-token gain.",
+    "risk": "High: alternatives, recursion, partial UTF-8, EOG, lazy triggers, stack explosion and token-order independence require differential testing. Trie build/memory can outweigh savings."
+  },
+  {
+    "id": "W58-03-repacked-kquant-zmm",
+    "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:2248",
+    "root_cause": "Q4_K_R4, Q5_K_R4 (2322), Q6_K_R4 (2401) retain explicit YMM kernels and dispatch at 4141-4148; native Q4_K/Q5_K already have GGML_IQK_Q4_K_ZMM_DENSE and Q6_K has GGML_IQK_Q6_K_ZMM, so those are excluded. Add m=2..5 ZMM row-tiled kernels for persistent R4 weights, reusing unpack across verify columns; proposed GGML_IQK_R4_VERIFY_ZMM.",
+    "models": "Models actually stored/dispatched as Q4_K_R4/Q5_K_R4/Q6_K_R4, dense or expert-local MMID groups with 2..5 rows; ordinary native K models do not automatically benefit.",
+    "est_gain": "Unmeasured hypothesis: 1.1-1.5x affected compute-bound kernels on Zen 5; bandwidth-bound or fragmented expert groups may show no gain.",
+    "risk": "Medium-high: register pressure, scale/min correction, tails, MMID row scatter. Requires F/BW/DQ plus VNNI if using vpdpbusd; F/BW/DQ alone is insufficient for VNNI instructions."
+  },
+  {
+    "id": "W58-04-iq4xs-r8-zmm",
+    "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:4150",
+    "root_cause": "IQ4_XS_R8 dispatch explicitly selects mul_mat_iq4_xs_r8_q8_k_avx2. The nominal fancy-SIMD wrapper at 1857 calls AVX2 and returns before its ZMM body. Native IQ4_XS already has AVX-512 and GGML_IQK_IQ4XS_ZMM, and IQ4_NL has ZMM ny=1..8 in iqk_gemm_legacy_quants.cpp:2812, so neither is a new native-format opportunity. Proposed GGML_IQK_IQ4XS_R8_VERIFY_ZMM with independently validated m=2..5 implementation.",
+    "models": "Persistent IQ4_XS_R8 models and skinny-repack configurations that actually choose this format; verify dispatch counters before benchmarking.",
+    "est_gain": "Unmeasured hypothesis: 1.1-1.6x affected kernel if LUT/unpack/dot throughput limits it; no claimed end-to-end uplift.",
+    "risk": "Medium-high: existing unreachable ZMM code is not proof of correctness or speed; validate scale layout, LUT signs, saturation, scatter and register pressure. Avoid per-round weight repacking."
+  },
+  {
+    "id": "W58-05-f16-activation-rows",
+    "file_line": "ggml/src/ggml-cpu/vec.h:1038",
+    "root_cause": "F16 GELU/GELU_QUICK use per-element table lookups; GELU_ERF uses scalar conversion+erff (1045), and GEGLU F16 uses scalar table/conversion/multiply (1573). F32 GELU/QUICK already have OPT-103 in ops.cpp:3505 and F32 GEGLU has OPT-96, excluded here. Add exact widened table gathers for F16 GELU/QUICK/GEGLU and separately validated approximate GELU_ERF under proposed GGML_CPU_F16_ACTIVATION_ZMM.",
+    "models": "Only models/graphs executing F16 activation tensors, including GELU/GEGLU transformer or encoder workloads. Typical quantized LLM F32 activations will not benefit.",
+    "est_gain": "Unmeasured hypothesis: 1.5-4x affected activation rows; conditional ROI depends on F16 graph prevalence and table-cache behavior.",
+    "risk": "Medium: gather tables store 16-bit values; safe widening/packing must avoid out-of-bounds loads and preserve NaN/table semantics. Approximate erf requires numerical acceptance criteria."
+  },
+  {
+    "id": "W58-06-borrowed-host-verify-logits",
+    "file_line": "src/llama-context.cpp:1134",
+    "root_cause": "OPT-195 already skips unread verify rows, but each requested host row still memcpy-copies n_vocab floats at 1147 before sampling. Add an internal read-only borrowed host-row view, valid only until next compute/reserve/reorder; route eligible sampler reads through it and retain materializing public getters. Proposed LLAMA_VERIFY_BORROW_HOST_LOGITS. common/speculative.cpp:349 samples each draft row; cannot skip probability work at 365 because p_min needs normalized confidence.",
+    "models": "CPU-host-resident large-vocabulary target/draft models with multiple accessed verify rows; 152k-262k vocab implies roughly 0.58-1 MiB copied per accessed row.",
+    "est_gain": "Unmeasured hypothesis: eliminate that memcpy per borrowed row; perhaps 1-5% host sampling/verify overhead reduction, not a model throughput prediction.",
+    "risk": "High: tensor/scheduler lifetime, async synchronization, output row reorder, mutable public pointer aliasing, samplers that modify logits. Grammar/token acceptance and KV rollback semantics must stay unchanged; do not bypass rollback."
+  }
+]
