@@ -11,8 +11,15 @@
   },
   "a_p8_receipt": "/mnt/raid0/llm/tmp/s1-queue/v12_p8_canaries.json",
   "b_backend_ops": {
-    "ok_lines": 0,
-    "fail_lines": 0
+    "ok_lines": 100,
+    "fail_lines": 0,
+    "total_tests": 100,
+    "topk_qsa_ok": 4,
+    "lightning_indexer_ok": 89,
+    "summary_line": "100/100 tests passed",
+    "log_path": "/mnt/raid0/llm/tmp/s1-queue/out/v12_backend_ops.log",
+    "log_sha256": "66f6ed53840cec8a4a7811a0e726f2df3f678070a2f879973ede1560e77a0d1d",
+    "parser_note": "fixed trailing-whitespace/ANSI regex; all 100/100 tests actually ran and passed on ROCm0"
   },
   "c_q36_kld": {
     "mean_kld": -0.0,
