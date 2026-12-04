@@ -1,0 +1,1269 @@
+{
+  "audit": "Wave 98 Sol Deep Audit",
+  "head": "83ca1bf7200351576829dbca0e767e60cee6d9a5",
+  "scope": "SUPER-230 read-only CPU/48T source audit",
+  "status": "Six novel-mechanism candidates; high-impact potential conditional and unbenchmarked",
+  "novelty_review": {
+    "remote_ref": "c0d8ab415cd689699bdb56665b1ffbd29e204fbb",
+    "remote_jsons_read": 91,
+    "local_jsons_read": 83,
+    "commit_range": "32a68f07a..83ca1bf72",
+    "commits_reviewed": 320,
+    "commit_log": [
+      "83ca1bf72 cpu-v12(OPT-325): env-gated GGML_IQK_KT_ZMM=1 ZMM KT trellis & IQ4_KT vector seed assembly",
+      "bea15d783 cpu-v12(OPT-324): env-gated GGML_IQK_IQ1_R4_ZMM=1 vectorized IQ1_M_R4 ny=4 ZMM",
+      "ae7998f7c cpu-v12(OPT-323): env-gated GGML_IQK_IQ23K_R4_ZMM=1 paired-R4 ZMM IQ2_K_R4/IQ3_K_R4",
+      "136c47abb cpu-v12(OPT-322): env-gated GGML_CPU_W69_IQ4_INDEX_SIMD=1 AVX-512 branchless IQ4_NL/IQ4_XS codebook index search",
+      "72472a937 cpu-v12(OPT-321): env-gated GGML_IQK_IQ4KSR4_ZMM=1 paired-R4 ZMM IQ4_KS_R4",
+      "d0cdb4e61 cpu-v12(OPT-320): bound incremental PEG session cache size and harden arena uid",
+      "bd4db7c1e cpu-v12(OPT-320): env-gated LLAMA_W69_PEG_INCREMENTAL_PARSE=1 incremental streaming PEG chat parser",
+      "9f1cf4345 cpu-v12(OPT-319): env-gated GGML_IQK_LEGACY_R_DECODE_ZMM=1 paired-group ZMM+VNNI ny=1 decode for Q4_0_R8/Q5_0_R4",
+      "2d3a59144 cpu-v12(OPT-318): env-gated GGML_BACKEND_SCHED_CPU_FAST=1 & LLAMA_CPU_SCHED_OUTPUT_FAST=1",
+      "44b708583 cpu-v12(OPT-316): env-gated GGML_IQK_IQ45K_R4_ZMM=1 paired-R4 ZMM IQ4_K_R4/IQ5_K_R4",
+      "9b5028aab cpu-v12(OPT-315): env-gated GGML_IQK_Q23K_R4_ZMM=1 paired-R4 ZMM+VNNI Q2_K_R4/Q3_K_R4 kernels ny=1..8",
+      "abe49934c cpu-v12(OPT-313): env-gated GGML_CPU_W69_TRI_RUNS=1 run-copy TRI + GGML_CPU_W69_NVFP4_QUANT_SIMD=1 AVX-512 NVFP4 quantize",
+      "36cd1dec4 cpu-v12(OPT-312): env-gated LLAMA_W69_JINJA_FAST=1 zero-copy Jinja builtins & fast loop rendering",
+      "eb06263a1 cpu-v12(OPT-311): env-gated MTMD_CPU_IMAGE_RESIZE_NORM_FAST=1 fast Pillow resize & RGB norm LUT",
+      "22635b220 cpu-v12(OPT-310): env-gated MTMD_CPU_AUDIO_FFT_MEL_FAST=1 mixed-radix FFT & sparse mel filterbank",
+      "0657b3083 cpu-v12(OPT-309): env-gated LLAMA_W65_SCHEMA_ASCII_SCAN=1 regex-free schema->GBNF scans + GGML_CPU_W65_SET_ROWS_F16_DIRECT=1 direct F16->F32 SET_ROWS",
+      "8b90c81fd cpu-v12(OPT-307): env-gated LLAMA_SERVER_FAST_SSE_DELTA=1 & LLAMA_SERVER_W65_CONTROL_SCAN_SIMD=1",
+      "5139ed263 cpu-v12(OPT-303): preserve reference NaN score maxima",
+      "ad41f94d0 cpu-v12(OPT-303): env-gated GGML_CPU_W66_FA_OPT=1 non-IQK FA query-trim + fused score/softcap/mask/max + AVX-512 mask-bound scan",
+      "5ac687be9 cpu-v12(OPT-302): fix stale ngram index",
+      "2f050771b cpu-v12(OPT-302): env-gated LLAMA_W64_NGRAM_FAST=1 zero-copy ngram-map & indexed ngram-simple drafting",
+      "10ccb8ad2 cpu-v12(OPT-287): env-gated LLAMA_KV_POS_GATHER_HOST_DIRECT=1 fused direct host pos-gather (multi-token)",
+      "c98e85e00 cpu-v12(OPT-306): fix BF16 AVX512F guard",
+      "89d1c7dbd cpu-v12(OPT-306): env-gated GGML_CPU_W66_VEC_FA_PACK=1 BF16 V fused FA accum, F32 K 16x16 pack, batched softmax sum",
+      "7b4191873 cpu-v12(OPT-304): env-gated GGML_CPU_SIGMOID_MUL_STRIDED_AVX512=1 vectorized AVX-512F fused SIGMOID*MUL (contiguous+strided)",
+      "6dd2a06a2 cpu-v12(OPT-301): env-gated LLAMA_W64_DENSE_PENALTY_COUNTS=1 O(1) dense/direct penalty sampler",
+      "0da292554 cpu-v12(OPT-299): env-gated GGML_CPU_W63_Q80_NRC2_ZMM=1 ZMM VNNI Q8_0 nrc==2 2x2 vec_dot",
+      "47cdcf166 cpu-v12(OPT-297): preserve clamp writes and reject unsafe fusion aliases",
+      "1ffa0f418 cpu-v12(OPT-297): env-gated GGML_CPU_POST_SILU_CLAMP_GLU_FUSE=1 single-pass AVX-512F post-SiLU clamped GLU fusion",
+      "222092892 cpu-v12(OPT-296): env-gated GGML_CPU_W63_TQ_VNNI=1 ZMM AVX-512 VNNI TQ1_0/TQ2_0 x Q8_K vec_dot",
+      "3da111a69 cpu-v12(OPT-295): env-gated GGML_CPU_W63_Q40_Q80_Q81_ZMM=1 ZMM VNNI repacked Q4_0 8x8 GEMV",
+      "117d38555 cpu-v12(OPT-294): fix scale conversion without F16C",
+      "7eab2514b cpu-v12(OPT-294): env-gated GGML_CPU_W63_Q40_IQ4NL_GEMM_ZMM=1 ZMM VNNI tiles for native repacked Q4_0/IQ4_NL GEMM",
+      "b895cff0e cpu-v12(OPT-292): env-gated GGML_IQK_IQ3XXS_VBMI_NY8=1 IQ3_XXS AVX-512 VBMI ny=5..8 kernels",
+      "1b47340fe cpu-v12(OPT-290): preserve softcap alias and TANH semantics",
+      "28ebe9ea9 cpu-v12(OPT-290): env-gated GGML_CPU_LOGIT_SOFTCAP_FUSE=1 fused AVX-512F SCALE->TANH->SCALE logit softcap",
+      "628d25080 cpu-v12(OPT-289): env-gated LLAMA_GEMMA4_SHARED_NORM=1 share redundant MoE/dense/router RMS_NORM in Gemma-4",
+      "95c7ff0ab cpu-v12(OPT-288): Sol audit fixes",
+      "eaa084659 cpu-v12(OPT-288): env-gated LLAMA_KV_FIND_SLOT_BITMAP=1 ctz occupancy bitmap for fragmented KV find_slot",
+      "d989164fd cpu-v12(OPT-286): env-gated GGML_IQK_Q41_Q51_ZMM_ROWS=1 2-row ZMM Q4_1/Q5_1 x Q8_2_X4 IQK GEMM",
+      "4112707a9 cpu-v12(OPT-284): env-gated LLAMA_KV_SINGLE_UBATCH_PLAN=1 zero-simulation single-ubatch KV prepare",
+      "a51fa7f58 cpu-v12(OPT-283): fix timestep embedding edge cases",
+      "dc6fbfba0 cpu-v12(OPT-283): env-gated GGML_CPU_PAD_DIAGMASK_AVX512=1 AVX-512F timestep_embedding cos/sin",
+      "98899c314 cpu-v12(OPT-282): clamp tree paths and draft distributions",
+      "0a8f393e5 cpu-v12(OPT-282): env-gated LLAMA_SPEC_CLAMP_DRAFT_RS=1 avoid redundant recurrent spec checkpoints",
+      "e7d12acdc cpu-v12(OPT-281): env-gated GGML_CPU_ROUTER_CACHELINE_OWN=1 cache-line router ownership + SCALE/GET_ROWS task budget",
+      "1051a72fc cpu-v12(OPT-280): Sol audit fixes and atomic planner gate",
+      "fd670ef94 cpu-v12(OPT-280): env-gated GGML_CPU_SGEMM_STATIC_JOBS=1 & GGML_CPU_RMS_PAD_PARTIALS=1 (48T bit-exact)",
+      "7568b2691 cpu-v12(OPT-279): restore zero-overhead OFF nested loop and overflow-safe 3D shard range (Terra audit)",
+      "258c1c3f7 cpu-v12(OPT-279): env-gated GGML_CPU_SOFTMAX_SHARD_3D=1 3D (ne01*ne02*ne03) softmax thread sharding",
+      "f502adf5e cpu-v12(OPT-278): zero-overhead OFF path and edge-case hardening",
+      "2bee4b4c5 cpu-v12(OPT-278): env-gated LLAMA_BATCH_LAZY_CLEAR=1 & GGML_GALLOC_SPARSE_RESET=1",
+      "0e6f5bf14 cpu-v12(OPT-277): guard parallel checkpoint copy ranges",
+      "4e5a84ae5 cpu-v12(OPT-277): env-gated LLAMA_RECURRENT_CKPT_MT=1 parallel host recurrent state checkpoint copy",
+      "5cd87e6d2 cpu-v12(OPT-276): env-gated LLAMA_RS_STABLE_HEAD=1 stable recurrent cell & fast prepare",
+      "99b5b9b82 cpu-v12(OPT-273): guard mixed-width dst/src0 overlap and mask tail div (Terra P2)",
+      "be746bfeb cpu-v12(OPT-273): env-gated GGML_CPU_BINARY_BCAST_AVX512=1 AVX-512 BF16 scalar-broadcast (ne10==1) binary ops",
+      "0759274b4 cpu-v12(OPT-272): eliminate padded-edge pointer UB and verify edge cases",
+      "f409cd6d6 cpu-v12(OPT-272): env-gated GGML_CPU_CONV2D_DW_POOL2D_AVX512=1 AVX-512 conv_2d_dw (WHCN, stride_x 1/2) + general POOL_2D F32",
+      "cb756f964 cpu-v12(OPT-271): fix prefix index publication and bounds",
+      "7bd0a4eae cpu-v12(OPT-271): env-gated LLAMA_GRAMMAR_PREFIX_TRIE=1 sorted-LCP prefix-skipping grammar apply",
+      "de9a891f4 cpu-v12(OPT-270): env-gated GGML_CPU_NORM_SOFTMAX_BACK_AVX512=1 AVX-512 RMS_NORM_BACK & SOFT_MAX_EXT_BACK",
+      "cb6cc79fe cpu-v12(OPT-269): env-gated GGML_CPU_ROUTER_SMALLN_AVX512=1 4-row x C-col AVX-512 small-N F32 router GEMM",
+      "6fecbbf41 cpu-v12(OPT-265): env-gated GGML_CPU_SUM_ROWS_MEAN_AVX512=1 4x16 ZMM MEAN row sum",
+      "9ed8eeb37 cpu-v12(OPT-264): env-gated GGML_CPU_F16_ACTIVATION_ZMM=1 AVX-512 F16 GEGLU table gather",
+      "007e83f2e cpu-v12(OPT-263): bound prefetch pointer to ibl+8 < nbl (Sol audit P2)",
+      "f6d43efd9 cpu-v12(OPT-263): env-gated GGML_IQK_IQ4XS_R8_ZMM=1 AVX-512 VNNI IQ4_XS_R8 kernel",
+      "44f84e034 cpu-v12(OPT-262): preserve default-off diagnostics",
+      "759d753c7 cpu-v12(OPT-262): env-gated LLAMA_VERIFY_BORROW_HOST_LOGITS=1 read-only borrowed host logits rows",
+      "83b9bcb9b cpu: complete OPT-261 R4 ZMM verify kernels",
+      "1156cf13c cpu-v12(OPT-261): env-gated GGML_IQK_R4_VERIFY_ZMM=1 Q4_K_R4 ZMM+VNNI kernel for ny=2..8",
+      "b6884481c cpu-v12(OPT-260): env-gated LLAMA_GRAMMAR_CACHE_UTF8=1 flat CSR vocab UTF-8 decode cache",
+      "a8c543cb1 cpu-v12(OPT-259): env-gated LLAMA_GRAMMAR_FAST_APPLY=1 exact first-byte bitmap grammar pre-filter",
+      "eb26f11d7 cpu-v12(OPT-258): env-gated GGML_CPU_GLU_AVX512=1 AVX-512 F32 GEGLU_ERF (split/fused/swapped, masked tail)",
+      "0d3e9fa66 cpu : add opt-in MMID down weighted-sum fusion",
+      "c5274cab2 cpu-v12(OPT-254): env-gated GGML_CPU_Q8H_BATCH_SCALE=1 packed maddubs/madd Q8_K bsum reduction",
+      "2f830e5ad cpu-v12(OPT-253): env-gated GGML_CPU_REPACK_Q8_ZMM_4ROW=1 AVX-512 4-row Q8_0/Q8_K matrix quantizer/packer",
+      "8a2885f18 cpu-v12(OPT-252): env-gated GGML_IQK_MOE_COMPACT_ACTIVE_EXPERTS=1 compact active-expert list for MoE verify",
+      "225048cc5 cpu: fuse softmax MoE top-k selection and normalization",
+      "1cb997e0d cpu-v12(OPT-249): env-gated LLAMA_SAMPLER_FAST_FILTER=1 AVX-512 min-p & top-k fast path (6.9x min_p, 2.2x top_k, 10872/10872 bit-exact)",
+      "225ddfa25 cpu-v12(OPT-246): cache key only on rv==0 and drop bench counter (Terra P2)",
+      "d81446dc2 cpu-v12(OPT-246): env-gated GGML_CPU_NUMA_PIN_ONCE=1 cache per-worker NUMA affinity pinning",
+      "84ad913d0 cpu-v12(OPT-245): env-gated LLAMA_SERVER_FAST_STREAM_SCAN=1 bounded stop-string & fast stream delta path",
+      "099a295cb kv: fix fast mask edge cases and repeated sequence copies",
+      "148b0652e cpu-v12(OPT-244): env-gated LLAMA_KV_FAST_MASK_BUILD=1 zero-hashmap SIMD KQ mask builder",
+      "5aa9a33e3 cpu-v12(OPT-243): env-gated GGML_CPU_GRAPH_SETUP_FUSE=1 single op-index pre-pass for serial graph setup",
+      "64cacd402 ggml-cpu: add optional per-evaluation graph dispatch plan",
+      "2f4b5b167 cpu: add opt-in NVFP4 prefill tiles",
+      "cdac10fe7 cpu-v12(OPT-238): validate tuning and preserve bit-exact dispatch bounds",
+      "42b177f56 cpu-v12(OPT-238): env-gated GGML_IQK_PREFILL_Y_BLOCK=1 bit-exact prefill L2 y-blocking (48T candidate)",
+      "28a422e32 cpu-v12(OPT-237): env-gated GGML_IQK_FA_CAUSAL_PAIR_BALANCE=1 symmetric causal FA prefill chunk pairing",
+      "732f49235 cpu-v12(OPT-236): env-gated GGML_IQK_FA_SHARED_Q_QUANT=1 shared MLA split-KV Q-row quantization (0-bit diff, 4-48x fewer Q quants)",
+      "be3276ccf cpu-v12(OPT-235): env-gated GGML_IQK_FA_MLA_MERGE_AVX512=1 AVX-512 (head,16-col) split-KV merge",
+      "29ed3433b cpu-v12(OPT-234): env-gated LLAMA_SERVER_LCP_FAST=1 AVX-512 32k prompt-cache LCP slot matcher (3.4-4.1x bit-exact)",
+      "9a1c738ad cpu-v12(OPT-233): env-gated GGML_CPU_CONT_TRANSPOSE4D_AVX512=1 AVX-512 16-bit transposed CONT",
+      "a06fc3854 cpu-v12(OPT-232): env-gated GGML_CPU_CPY_QUANT_SHARD=1 block-chunk sharding for CPY F32->Q8_0/Q4_x/Q5_x when rows < nth",
+      "52847e3f8 cpu-v12(OPT-229): fix Sol P1 atomic cs init and non-finite/positive gate chunk fallback",
+      "ba264f4f5 cpu-v12(OPT-229): env-gated GGML_CPU_GDN_CHUNK_OPT=1 chunked WY AVX-512 GATED_DELTA_NET prefill",
+      "489c75e26 cpu-v12(OPT-228): env-gated GGML_IQK_IQ4NL_FUSED_UPGATE_NY1=1 lockstep 1-pass IQ4_NL up+gate m=1",
+      "4900715e6 cpu-v12(OPT-227): env-gated GGML_CPU_TINY_SOLO_VERIFY=1 widen tiny_solo to <=8 rows / <=8192 elems for spec verify",
+      "338a53fd5 cpu-v12(OPT-226): env-gated GGML_CPU_ROPE_SINCOS_AVX512=1 AVX-512 rope_cache_init",
+      "b4bd88bae cpu-v12(OPT-225): guard regular/disjoint dst rows (Terra audit P2)",
+      "326484216 cpu-v12(OPT-225): env-gated GGML_CPU_GET_ROWS_QUANT_PREFETCH=1 Zipfian row reuse + prefetch (1.45-1.56x Q6_K bit-exact)",
+      "09e3cb6b5 cpu-v12(OPT-223): env-gated LLAMA_BPE_WORD_CACHE=1 per-call BPE word cache (1.74-2.6x qwen2, 100% exact)",
+      "a4d287b0c cpu-v12(OPT-221): harden chunk64 SSD against non-finite/deep decay and paired-row tail (Sol audit P2)",
+      "d72cb52f1 cpu-v12(OPT-221): env-gated GGML_CPU_MAMBA2_CHUNK64_PREFILL=1 chunked-64 SSD Mamba-2 prefill",
+      "91663191c cpu-v12(OPT-219): fix Sol P1 self-weight overlap check in QKV shared-quant fusion",
+      "2dbcb5e07 cpu-v12(OPT-219): env-gated GGML_CPU_QKV_SHARED_QUANT_FUSE=1 1-barrier shared-quant IQK sibling Q/K/V fusion (48T candidate)",
+      "b2e98b3a8 cpu: preserve GELU storage and validate OPT-208 aliases",
+      "68716514e cpu-v12(OPT-208): env-gated GGML_CPU_GEMMA4_POST_FUSE=1 bit-exact GELU->MUL fusion for Gemma-4/Inkling-2",
+      "43cc0207b cpu-v12(OPT-207): fix Sol P1 inner-buffer overlap guard and include header decl",
+      "fca3c06df cpu-v12(OPT-207): env-gated GGML_CPU_ADD3_RESIDUAL_FUSE=1 3-way residual ADD fusion",
+      "e2e5e654b cpu-v12(OPT-205): fix Sol P1 sig/a overlap guard and P2 sigmoid env check",
+      "36fbf3c89 cpu-v12(OPT-205): env-gated GGML_CPU_GDN_DT_SIGMOID_FUSE=1 broadcast SIGMOID->MUL fusion",
+      "127b120c8 cpu-v12(OPT-202): env-gated LLAMA_SPEC_REUSE_CHECKPOINT_BUF=1 reusable spec checkpoint & draft prompt buffers",
+      "cd343405f cpu-v12(OPT-215): env-gated LLAMA_KV_FAST_ROLLBACK=1 O(d) partial/wraparound seq_rm rollback",
+      "3277f254e cpu-v12(OPT-213): env-gated GGML_CPU_GDN_COL_SHARD_AVX512=1 GDN (seq,head,16-col) L1-resident sharding",
+      "f1f4b75c4 cpu-v12(OPT-210): env-gated GGML_CPU_SSM_CONV_PREFILL_AVX512=1 register-sliding ssm_conv prefill",
+      "a11add2bb cpu-v12(OPT-204): require COMPUTE flag on optional skipped view node (Sol audit P2)",
+      "fbcc32427 cpu-v12(OPT-204): env-gated GGML_CPU_GDN_GATED_RMSNORM_FUSE=1 fused RMS_NORM+MUL+SILU+MUL for Qwen3.8 GDN",
+      "9f2aa97d4 cpu-v12(OPT-203): env-gated LLAMA_RECURRENT_FAST_CHECKPOINT=1 non-temporal host state copy",
+      "6fdef37e3 cpu-v12(OPT-199): guard ne[3]==1 and disjoint dst buffers (Terra audit P2)",
+      "f0f878163 cpu-v12(OPT-199): env-gated GGML_CPU_CONV_TRANSPOSE_2D_GEMM=1 parallel permute + 4x4 AVX-512 conv_transpose_2d",
+      "112e8b9ca cpu-v12(OPT-195): discard unread lazy rows at new decode start for real 60-80% memcpy reduction",
+      "19a4d937e cpu-v12(OPT-195): per-row lazy copy preserving get_logits pointer aliasing and default-OFF guard (Terra audit P1)",
+      "f512a7cef cpu-v12(OPT-195): env-gated LLAMA_LAZY_VERIFY_ARGMAX=1 zero-copy multi-output logits",
+      "b6661ba3a cpu-v12(OPT-190): 64B-pad seed row stride and use unaligned ZMM seed loads/stores (Sol audit P1)",
+      "dbf5dc5e4 cpu-v12(OPT-190): env-gated GGML_IQK_FP4_VNNI_BIAS_SEED=1 MXFP4/NVFP4 unsigned-LUT VNNI bias seed",
+      "37fa67eb1 cpu-v12(OPT-189): fix -128 edge and match generic scale multiply order (Terra audit P2)",
+      "fc28651b7 cpu-v12(OPT-189): env-gated GGML_CPU_REPACK_MXFP4_AVX512=1 512-bit ZMM MXFP4 8x8 repacked gemv",
+      "6bbaf8cd7 cpu-v12(OPT-188): env-gated GGML_CPU_VEC_DOT_IQ4XS_Q2K_AVX512=1 AVX-512 BW/VNNI vec_dot for IQ4_XS and Q2_K x Q8_K",
+      "cd1c4b4c7 cpu-v12(OPT-187): add __F16C__ guard (Sol P2) and restrict default repack selection to Q5_K",
+      "ba81e4297 cpu-v12(OPT-187): env-gated GGML_CPU_REPACK_Q5K_Q6K_AVX512=1 AVX-512 VNNI Q5_K/Q6_K 8x8 repack gemv/gemm",
+      "71d8489ca cpu-v12(OPT-182): use pairwise 4-chunk reduction matching baseline (Terra audit P2)",
+      "68a197a47 cpu-v12(OPT-182): env-gated GGML_CPU_RWKV7_REG_TILE_AVX512=1 RWKV-7 register-resident 4-row state tiles, (seq,head,tile) sharding",
+      "9da9945be cpu-v12(OPT-170): guard examples/speculative candidate reader and reject +inf max (Terra audit P1)",
+      "1172c710c cpu-v12(OPT-170): fix pure-greedy guard and spec-tree candidate safety (Terra audit P1)",
+      "16ff3f12e cpu-v12(OPT-170): env-gated LLAMA_SAMPLER_FAST_GREEDY=1 zero-copy greedy argmax + spec debug-log guard",
+      "6e2b94b73 cpu-v12(OPT-73): skip zero-weight masked rows in partial-tile V-accum to prevent NaN V leakage (Sol audit P2).",
+      "730d65fdf cpu-v12(OPT-73): env-gated GGML_IQK_FA_SINGLE_PASS_VERIFY=1 runs verify nq=3 / 5..7 as one partial q-tile",
+      "aef514f8a cpu-v12(OPT-186): guard non-overlapping w/g/m/v buffers and clarify FMA parity comment (Terra audit P2)",
+      "1216d3774 cpu-v12(OPT-186): env-gated GGML_CPU_OPT_BACK_AVX512=1 AVX-512 adamw",
+      "26d54bf18 cpu-v12(OPT-184): env-gated GGML_CPU_FA_K_4ROW_AVX512=1 non-IQK FA 4-row AVX-512 K-dot (Q8_0/Q4_0/F16)",
+      "aee74eb10 cpu-v12(OPT-183): guard positive HEADS/n_seqs/T and T%n_seqs==0 (Terra audit P1)",
+      "f39f89130 cpu-v12(OPT-183): env-gated GGML_CPU_WKV6_GLA_COLBLOCK_AVX512=1 (head,16-col) ZMM-accumulator WKV6/GLA",
+      "ad59374d2 cpu-v12(OPT-179): match scalar logf rounding and non-finite assertions (Terra audit P2)",
+      "9be614862 cpu-v12(OPT-179): env-gated GGML_CPU_XENT_WIN_AVX512=1 AVX-512 cross_entropy_loss_f32 log-sum-exp",
+      "224423bc2 cpu-v12(OPT-178): fix NaN/signed-zero max parity, overlap/int32 guards, and border pointer UB (Terra audit P1/P2)",
+      "06bc8f223 cpu-v12(OPT-178): env-gated GGML_CPU_POOL1D_TSTEP_AVX512=1 AVX-512 pool_1d/timestep_embedding/add_rel_pos",
+      "f82c5bbe5 cpu-v12(OPT-176): flush first decoded token separately to preserve n_decoded==1 SSE headers (Terra audit P1)",
+      "d9a70c225 cpu-v12(OPT-176): env-gated LLAMA_SERVER_BATCH_STREAM_TOKENS=1 coalesce speculative-round stream partials",
+      "b4eca74c2 cpu-v12(OPT-164): require COMPUTE flag on all consumed nodes and guard cat overlap (Sol audit P2)",
+      "b9781cce6 cpu-v12(OPT-164): env-gated GGML_CPU_DS41_MLA_STORE_FUSE=1 fused MLA RoPE+CONCAT+SET_ROWS KV store",
+      "e64db867c cpu-v12(OPT-162): require GGML_TENSOR_FLAG_COMPUTE on all consumed router nodes (Sol audit P2)",
+      "7a1ada1ec cpu-v12(OPT-162): env-gated GGML_CPU_MOE_SIGMOID_ROUTER_FUSE=1 fused SIGMOID+bias MoE router chain",
+      "d77413206 cpu-v12(OPT-129+131): integrate OPT-131 ssm_fwd into OPT-129 sharded Mamba-2 SSM_SCAN",
+      "dc919f415 cpu-v12(OPT-131): check forwarded GDN_FWD/SSM_FWD dst_out writes in ggml_cpu_ssm_fwd_dynamic",
+      "3bdd54670 cpu-v12(OPT-131): check CONCAT index up to k and guard GDN_FWD hidden reads (Sol re-audit P1s)",
+      "2acb1092a cpu-v12(OPT-131): guard dynamic ids, dynamic get_rows & conv_fwd overlap (Sol audit 3 P1s)",
+      "f961d05bb cpu-v12(OPT-131): env-gated GGML_CPU_MAMBA2_STATE_FWD=1 direct SSM_SCAN state cache forwarding",
+      "0a5aa986e cpu-v12(OPT-129): env-gated GGML_CPU_MAMBA2_SCAN_SHARD=1 row-tile sharded Mamba-2 SSM_SCAN",
+      "8445562b0 cpu-v12(OPT-174): env-gated LLAMA_KV_KSHIFT_FAST=1 fast set_input_k_shift",
+      "3d9435b34 cpu-v12(OPT-169): env-gated GGML_CPU_CONV_DW_AVX512=1 AVX-512 WHCN depthwise conv_2d_dw",
+      "5f48d6d43 cpu-v12(OPT-168): fall back to scalar xielu when eps is NaN (Terra audit P2)",
+      "29ab3eaa5 cpu-v12(OPT-168): env-gated GGML_CPU_CLAMP_LRELU_AVX512=1 AVX-512 clamp_f16/leaky_relu/xielu/sqr",
+      "61fce0144 cpu-v12(OPT-165): env-gated GGML_CPU_MOE_WSUM_RESIDUAL_FUSE=1 fold shared+residual ADDs into MOE_WSUM_FOLD",
+      "7eb82f6bc cpu-v12(OPT-163): require disjoint dst row strides and COMPUTE flag in RoPE->SET_ROWS fuse (Sol audit P2)",
+      "8bd42ada4 cpu-v12(OPT-163): env-gated GGML_CPU_ROPE_SET_ROWS_FUSE=1 fused RoPE(K)->SET_ROWS KV store",
+      "fbb47556a cpu-v12(OPT-146): env-gated LLAMA_GRAPH_CACHE_SLOTS per-slot sched+graph cache",
+      "ed4dbc18c cpu-v12(OPT-119): reject in-place/aliased intermediates in QK-Norm+RoPE fusion (Terra audit P2)",
+      "171a071d9 cpu-v12(OPT-119): env-gated GGML_CPU_RMS_ROPE_FUSE=1 fused QK-Norm + RoPE",
+      "edcf3b2d4 cpu-v12(OPT-177): fix -mno-avx512f and -mno-avx512dq ISA guards across Super-113 core files",
+      "e32271833 cpu-v12(OPT-166): env-gated GGML_CPU_UNARY_ROUND_AVX512=1 AVX-512 F32 FLOOR/CEIL/TRUNC/ROUND/ABS/NEG/SGN/STEP",
+      "8a7f6ed8c cpu-v12(OPT-161): use int64_t safe loop bound i <= n - 16 in OPT161_ROWFN (Terra audit P1)",
+      "973250d2c cpu-v12(OPT-161): env-gated GGML_CPU_UNARY_EXP_AVX512=1 AVX-512 EXP/SQRT/HARDSWISH/HARDSIGMOID (F32, masked tails)",
+      "967c2aff4 cpu-v12(OPT-160): env-gated GGML_CPU_DEQUANT_ZOO6_AVX512=1 target(avx512) bit-exact IQ1/Q8_K/TQ dequant",
+      "791ec625d cpu-v12(OPT-156): reject overlapping src0/dst buffers in diag_mask and circular pad (Terra audit P2s)",
+      "4c5e22ac2 cpu-v12(OPT-156): env-gated GGML_CPU_DIAG_MASK_PAD_AVX512=1 AVX-512 diag_mask & circular pad",
+      "6145d5e50 cpu-v12(OPT-155): env-gated GGML_CPU_ARGSORT_AVX512=1 AVX-512 bitonic argsort (N<=512) on (key<<32|idx) u64",
+      "266570551 cpu-v12(OPT-154): require AVX512BW+VL macro guard for F16 masked intrinsics (Terra audit P1)",
+      "b9f9d1d54 cpu-v12(OPT-154): env-gated GGML_CPU_BINARY_OPS_AVX512=1 AVX-512 F16 + scalar-broadcast binary ops",
+      "a500e558b cpu-v12(OPT-152): check avx2 CPUID for IQ3_S gather (Terra audit P1)",
+      "ac275d323 cpu-v12(OPT-152): env-gated GGML_CPU_DEQUANT_IQ_ZOO_AVX512=1 target(avx512) bit-exact IQ-quant dequant",
+      "722eab9e9 cpu-v12(OPT-151): env-gated GGML_CPU_DEQUANT_ZOO4_AVX512=1 target(avx512) bit-exact Q4_K/Q3_K/Q4_1/Q5_1 dequant",
+      "63b8aa889 cpu-v12(OPT-149): env-gated LLAMA_SAMPLER_FAST_TOPK=1 zero-copy greedy/top-k sampling fast path",
+      "db7c71678 cpu-v12(OPT-145): env-gated GGML_CPU_FP16_BF16_ROW_AVX512=1 target(avx512f) bit-exact FP16/BF16 row converters",
+      "231699977 cpu-v12(OPT-144): env-gated GGML_CPU_ROPE_VISION_AVX512=1 F16 VISION RoPE AVX-512",
+      "932d9737e cpu-v12(OPT-143): preserve assert(k%qk==0) and all-+Inf min=FLT_MAX parity (Terra audit P2s)",
+      "2220c69f1 cpu-v12(OPT-143): env-gated GGML_CPU_QUANT_REF2_AVX512=1 target(avx512) bit-exact quantize_row_q5_1/mxfp4_ref",
+      "ea3ca642b cpu-v12(OPT-142): use int64_t loop index in ggml_vec_sincos_f32_avx512 (Terra audit P2)",
+      "2568c8979 cpu-v12(OPT-142): env-gated GGML_CPU_SIN_COS_AVX512=1 AVX-512 F32 SIN/COS",
+      "92ea6375a cpu-v12(OPT-141): env-gated GGML_CPU_QUANT_REF_AVX512=1 bit-exact AVX-512 quantize_row_{q4_0,q4_1,q5_0}_ref",
+      "1fa4f885c cpu-v12(OPT-140): env-gated GGML_CPU_FA_V_Q41_Q50_FUSED_AVX512=1 fused AVX-512 Q4_1/Q5_0/Q5_1 FA V-accum",
+      "8b3f0c928 cpu-v12(OPT-139): avoid signed int overflow in loop bounds (Terra audit P2)",
+      "53b62da4a cpu-v12(OPT-139): env-gated GGML_CPU_SOFTPLUS_LOG_AVX512=1 AVX-512 F32 SOFTPLUS/LOG/ELU",
+      "4c06982b5 cpu-v12(OPT-138): env-gated GGML_CPU_DEQUANT_ZOO3_AVX512=1 target(avx512) bit-exact dequant for Q5_0/Q3_K/Q2_K/IQ3_S",
+      "6a1bea771 cpu-v12(OPT-130): env-gated GGML_IQK_SKINNY_REPACK_REUSE=1 reuse weight repack across Y-tiles in skinny prefill",
+      "93ae075b1 cpu-v12(OPT-128): env-gated GGML_CPU_INKLING_RELBIAS_FA=1 Inkling-2 fused relative-bias F16 mask (3.83x bias, 1.23-1.47x bias+FA, bit-exact)",
+      "0c2cc5bf9 cpu-v12(OPT-137): env-gated GGML_CPU_FA_V_Q40_FUSED_AVX512=1 fused AVX-512 Q4_0 V-accum in FlashAttention",
+      "c553f6040 cpu-v12(OPT-136): env-gated GGML_CPU_DEQUANT_ZOO2_AVX512=1 target(avx512) bit-exact dequant for Q5_K/IQ4_XS/IQ2_XXS",
+      "cc3bccb1d cpu-v12(OPT-134): env-gated GGML_CPU_DEQUANT_ZOO_AVX512=1 target(avx512) bit-exact dequant for IQ4_NL/NVFP4/Q4_0/Q6_K",
+      "9c7e510ff cpu-v12(OPT-126): env-gated GGML_CPU_LAYER_NORM_AVX512=1 4-way ZMM LayerNorm",
+      "d9c383d48 cpu-v12(OPT-125): env-gated GGML_CPU_ROPE_F16_AVX512=1 AVX-512 F16 RoPE rotation (Sonnet audit CLEAN)",
+      "c3291010b cpu-v12(OPT-124): use target(avx512f,avx512bw) + runtime CPUID in ggml-base (Terra audit P2)",
+      "b33dc9dbf cpu-v12(OPT-124): env-gated GGML_CPU_DEQUANT_Q80_AVX512=1 bit-exact AVX-512 dequantize_row_q8_0 & mxfp4",
+      "ff8e75196 cpu-v12(OPT-123): env-gated GGML_CPU_FA_V_Q80_FUSED_AVX512=1 fused AVX-512 Q8_0 V-accum in FlashAttention",
+      "e8a8ca8b0 cpu-v12(OPT-112): mask inactive tail lanes in SSM_SCAN accumulation (Terra audit P2)",
+      "99562b4e8 cpu-v12(OPT-112): env-gated GGML_CPU_SSM_SCAN_EXPF_AVX512=1 AVX-512 SSM_SCAN",
+      "bcd2a053b cpu : finish OPT-71 dependency barrier elision",
+      "e537e46a4 cpu-v12(OPT-114): env-gated GGML_CPU_CUMSUM_AVX512=1 AVX-512 ZMM prefix sum",
+      "3c6eb5060 cpu-v12(OPT-113): env-gated GGML_CPU_VEC_DOT_Q3K_Q5K_ZMM=1 AVX-512 VNNI Q5_K/Q3_K vec_dot",
+      "e3922f605 cpu-v12(OPT-111): env-gated GGML_CPU_SOLVE_TRI_AVX512=1 ZMM-blocked SOLVE_TRI for GDN prefill",
+      "25d0027f3 cpu-v12(OPT-108): env-gated GGML_CPU_POOL2D_AVX512=1 gather-free AVX-512 POOL_2D (k=2,4)",
+      "c7b640f4f cpu-v12(OPT-106): preserve small-|x| precision in softcap AVX-512 tanh (Terra audit P2)",
+      "3e73b4172 cpu-v12(OPT-106): env-gated GGML_CPU_FA_SOFTCAP_EXP_AVX512=1 AVX-512 softcap tanh + online-softmax exp in REG FA block loop (max_abs<=6.3e-6, 2.0-3.6x softcap, 1.0-1.5x no-cap)",
+      "cbdca168f cpu-v12(OPT-103): avoid signed int overflow in loop bound (Terra audit P2)",
+      "c51eb0538 cpu-v12(OPT-103): env-gated GGML_CPU_GELU_AVX512=1 AVX-512 GELU & GELU_QUICK",
+      "bad3827de cpu-v12(OPT-91): env-gated GGML_CPU_SOLO_EXT2=1 extended single-thread tiny-op dispatch",
+      "6079678e5 cpu-v12(OPT-109): env-gated GGML_CPU_CONV_TRANSPOSE_1D_AVX512=1 AVX-512 ZMM-blocked CONV_TRANSPOSE_1D f32 (max_abs<1e-7, 2.47-3.17x)",
+      "4b4206537 cpu-v12(OPT-107): skip x-table allocation on idle threads (Terra audit P2)",
+      "1fcb2cfae cpu-v12(OPT-107): env-gated GGML_CPU_UPSCALE_AVX512=1 AVX-512 bilinear/bicubic UPSCALE with precomputed x tables (bit-exact, max_abs=0.0, 2.5-4.0x)",
+      "9c72e9eff cpu-v12(OPT-105): match scalar -inf->NaN semantics in AVX-512 GELU_ERF (Terra audit P2)",
+      "7c4c3e6f5 cpu-v12(OPT-105): env-gated GGML_CPU_GELU_ERF_SIGMOID_AVX512=1 AVX-512 F32 GELU_ERF + SIGMOID (max_abs<=2.4e-7, gelu_erf 7.8-48x, sigmoid 5-15.7x)",
+      "76728497b cpu-v12(OPT-102): preserve small-|x| precision in AVX-512 TANH (Sonnet audit P2)",
+      "087f0755f cpu-v12(OPT-102): env-gated GGML_CPU_TANH_AVX512=1 16-wide AVX-512 TANH",
+      "a895c33c6 cpu-v12(OPT-101): drop regressive repeat_f32 arm & cross-family audit fixes",
+      "fce6ece88 cpu-v12(OPT-101): env-gated GGML_CPU_REPEAT_CONCAT_MT=1 multi-thread repeat_f16/repeat_f32 fallback + concat_any row-flattened memcpy runs (bit-exact)",
+      "e5c27e4a6 cpu-v12(OPT-100): add nb>=2 guard & cross-family audit fixes",
+      "1e8476518 cpu-v12(OPT-100): env-gated GGML_CPU_VEC_DOT_KQ_ZMM=1 AVX-512 VNNI Q6_K x Q8_K vec_dot (bit-exact, 1.25-1.48x K=512..14336; Q4_K variant 1.04-1.17x dropped)",
+      "693034378 cpu-v12(OPT-104): raise ZMM guard to nb>=16 (K>=512) & cross-family audit Q4_0/Q5_0 vec_dot",
+      "d7b7f1104 cpu-v12(OPT-104): env-gated GGML_CPU_VEC_DOT_Q50_ZMM=1 AVX-512 VNNI ZMM vec_dot for Q4_0/Q5_0 x Q8_0 (1.27-1.43x at K>=2048)",
+      "88342e0af cpu-v12(OPT-99): env-gated GGML_CPU_DUP_TRANSPOSE_AVX512=1 8x8/16x16 AVX-512 F32 transposed DUP/CONT",
+      "5ba38fc83 cpu-v12(OPT-97): restrict ZMM fallback vec_dot to nb>=4 (K>=128) & cross-family audit",
+      "d343e678e cpu-v12(OPT-97): env-gated GGML_CPU_VEC_DOT_MXFP4_ZMM=1 AVX-512 VNNI ZMM vec_dot for MXFP4/IQ4_NL x Q8_0 (2 blocks/iter, bit-exact vs AVX2; 1.30-1.39x K>=2048)",
+      "630ec8f3e cpu-v12(OPT-96): drop regressive REGLU arm & cross-family audit GEGLU/GEGLU_QUICK",
+      "c3387698d cpu-v12(OPT-96): env-gated GGML_CPU_GEGLU_REGLU_AVX512=1 AVX-512 F32 REGLU/GEGLU/GEGLU_QUICK rows",
+      "ab95cda75 cpu-v12(OPT-95): fix header commit & clamp finite FP16 dsc (Sol audit P1+P2)",
+      "f58ed7317 cpu-v12(OPT-95): env-gated GGML_IQK_Q6_K_R16U_ZMM=1 direct AVX-512 ZMM Q6_K -> Q8_0_R16U converter (NMSE 1e-12 vs default; 1.35-1.53x full matmul ny=64..512)",
+      "c2816878d cpu-v12(OPT-87): enforce exact ADD shape, full-chain flag check & Clang fp-contract (Terra audit P1+P2)",
+      "d175b2930 cpu-v12(OPT-87): env-gated GGML_CPU_INKLING_FUSE=1 fuses Inkling-2-Mini dynamic-conv tap chain (4x CONT+MUL+ADD + ADD+SCALE -> 1 dispatch)",
+      "a868e864d cpu-v12(OPT-86): check HC skip/anchor flags before Mamba-2 fusion",
+      "717865068 cpu-v12(OPT-86): env-gated GGML_CPU_MAMBA2_FUSE=1 Mamba-2 output tail & conv bias+SiLU fusions",
+      "081998d72 cpu-v12(OPT-94): env-gated GGML_CPU_GROUP_NORM_AVX512=1 AVX-512 ZMM GROUP_NORM",
+      "e0df21509 cpu-v12(OPT-93): env-gated GGML_CPU_SSM_CONV_TREE_AVX512=1 AVX-512 nc=4 noncontiguous tree SSM_CONV windows (bit-exact, 1.46-1.79x)",
+      "7681732f7 cpu-v12(OPT-92): apply sign XOR before db/dl multiply so NaN scales match scalar sign semantics",
+      "c10674b71 cpu-v12(OPT-92): env-gated GGML_CPU_GET_ROWS_IQ_AVX512=1 AVX-512 get_rows dequant for IQ4_XS/IQ3_S/IQ2_XXS/NVFP4 (bit-exact, max_abs=0.0)",
+      "99a3749d3 cpu-v12(OPT-90): env-gated GGML_CPU_GET_ROWS_Q_AVX512=1 AVX-512 get_rows dequant for MXFP4/IQ4_NL/Q4_K/Q6_K (bit-exact, max_abs=0.0; 8-10x/8-10x/1.4-1.8x/12-14x)",
+      "4ae5efa1c cpu-v12(OPT-85): env-gated GGML_IQK_CONVERT_Q8K_ZMM=1 AVX-512 convert_to_q8_k_r8 (bit-exact 0-byte diff, 1.34-1.35x K=2048..14336)",
+      "2ce9abfb8 cpu-v12(OPT-84): env-gated LLAMA_SPEC_VERIFY_LAZY_MAP=1 defer draft hash-map allocation to rejection only",
+      "f4e85e36a cpu-v12(OPT-83): lower expf clamp to -103.97208f (scalef subnormal parity with expf), static_assert llama_token_data AoS offsets",
+      "199aeaf2b cpu-v12(OPT-83): env-gated LLAMA_SAMPLER_AVX512_SOFTMAX=1 AVX-512 softmax (permute-deinterleave AoS, 16-wide expf, f64 sum; 6.9x at V=128k/152k)",
+      "d53020b78 cpu-v12(OPT-81): env-gated GGML_IQK_FA_V_REG_TILE=1 Q8_0-only register-resident V tiling (1.11-1.16x bit-exact)",
+      "7c46b216f cpu-v12(OPT-80): fix Sonnet audit P1 chunk_inject invalidation + P2 zero-overhead OFF & seq_has check",
+      "e1ea9d629 cpu-v12(OPT-80): env-gated LLAMA_KV_SEQ_RM_FAST=1 bounded suffix-cell KV rollback",
+      "7cafda919 cpu-v12(OPT-79): fix Sol audit P2s (MoE Nx%num_rows fallback + finite FP16 scale clamp)",
+      "7e35eb26b cpu-v12(OPT-79): env-gated GGML_IQK_IQ2XXS_REPACK=1 (IQ2_XXS/XS/S ny>=64, IQ3_XXS ny>=32 -> Q8_K_R16) and GGML_IQK_Q4_0_R16U=1 (Q4_0 ny>=32, Q5_0 ny>=64 -> lossless Q8_0_R16U); default OFF",
+      "cda15dc73 cpu-v12(OPT-76): skip ZMM RMS_NORM path when params->use_ref (Terra audit P2)",
+      "29573cf58 cpu-v12(OPT-76): env-gated GGML_CPU_RMS_NORM_ZMM=1 AVX-512 RMS_NORM / RMS_NORM*MUL row path (FP32 products, FP64 ZMM accum; bit-identical, 2.2-4.3x)",
+      "3603b5e51 cpu-v12(OPT-49): env-gated GGML_IQK_MMID_PREFILL_SLAB=1 flat work-weighted MoE prefill slabs (byte-exact)",
+      "8186ff873 cpu : add opt-in NVFP4 prefill panel",
+      "bfc46c9d6 cpu-v12(OPT-66-HYBRID): env-gated GGML_IQK_MXFP4_FUSED_HYBRID=1 routes MXFP4 fused up+gate Ny in {1,3,4,5} to 2-pass",
+      "17dc01868 cpu-v12(OPT-68): env-gated GGML_CPU_Q2_0_AVX512=1 AVX-512 VNNI Q2_0 x Q8_0 vec_dot (bit-exact, max_abs=0.0; 2.9-3.2x K=256..14336)",
+      "b5b819549 cpu-v12(OPT-65): env-gated GGML_IQK_IQ3S_ZMM_PREFILL=1 broadcast-from-memory Q8_K_R16 ZMM VNNI kernel (bit-identical, kernel 1.15-1.24x)",
+      "4176e7141 cpu : add opt-in IQ4_NL R16U prefill",
+      "7d9686730 ggml-cpu : add opt-in exact four-row F16 dots",
+      "bcd613b2a cpu-v12(OPT-63): require __AVX512DQ__ and finite alpha/limit (Terra audit P1/P2)",
+      "e0ee982d2 cpu-v12(OPT-63): env-gated GGML_CPU_GLU_AVX512=1 AVX-512 SWIGLU_OAI (masked tail, NaN-preserving clamp, overlap guard); 8-15x, max_rel 3.5e-7",
+      "d19578297 cpu-v12(OPT-56): guard GNU target attr/cpuid on __GNUC__||__clang__ (Sol audit P1)",
+      "b713a48d9 cpu-v12(OPT-56): env-gated GGML_CPU_DS41_ENGRAM_GATE_FUSED=1 fuses 21-op Engram gate -> 1 AVX-512 kernel (max_abs=0.0, 1/48/96T identical, 10.4-12.4x T=1..64 / 6.4x T=512)",
+      "27163ac7b cpu-v12(OPT-51): guard Q8_0_R16U dispatch on typeB == Q8_2_X4 (Opus audit P2)",
+      "f193223a7 cpu: add opt-in K-quant R16U prefill",
+      "4a94706f9 cpu-v12(OPT-41): zero-init stack part[] for K==0 safety (Sol audit P2)",
+      "91ce1f38e cpu-v12(OPT-41): env-gated GGML_IQK_Q4_K_ZMM_DENSE=1 512-bit Zen-5 ZMM dense Q4_K+Q5_K kernel (774/774 PASS, max_rel 3.23e-6, up to 1.55x ny=1 / 2.20x ny=2..8)",
+      "8ba700edf cpu-v12(OPT-55): restrict fast argmax to top_k <= 128 (Terra audit P2)",
+      "515b6ec40 cpu-v12(OPT-55): env-gated LLAMA_DSPARK_HOST_ARGMAX=1 AVX-512 unique-max scan for DSpark greedy proposals",
+      "5af5b4c2d cpu-v12(OPT-50): tighten prealloc threshold to >=4 chunks (avoid nt<=96 regression)",
+      "1d0f7072b cpu-v12(OPT-50): env-gated LLAMA_DSV41_SPARSE_CHUNK_PREALLOC=1 prealloc+view+cpy replaces quadratic ggml_concat in OPT-8 chunk loop (byte-exact, 1.7-3.6x at nt>=256 synthetic)",
+      "7792930e3 cpu-v12(OPT-46+47+48): env-gated CPY_Q8_SPLIT (3.05x), CPY_STRIDED_F16 (15.8-20.8x), SCALE_SPLIT (2.55x) \u2014 all 32/32 byte-exact",
+      "dda770c3c cpu-v12(OPT-45): add __AVX512DQ__ feature guard for _mm512_and_ps (Terra audit P1)",
+      "892838194 cpu-v12(OPT-45): env-gated GGML_CPU_Q8_QUANT_ZMM=1 AVX-512 ZMM Q8_0 (1.33-1.43x), Q8_2_X4 (1.51-1.64x), Q8_K/K32/KR8 (1.43-1.68x), Q8_1_X4 (2.28-2.68x) \u2014 18.16MB 0-byte-diff",
+      "a1ec53206 cpu-v12(OPT-44): env-gated GGML_CPU_GDN_VERIFY_TILE=1 row-tile for K==1 spec-verify T=2..7 at nth<=H*n_seqs (default OFF, stack-only tile, no wsize/barrier change)",
+      "88ff878e1 iqk: add opt-in metadata reuse and prefetch",
+      "44f7bbfd3 cpu-v12(OPT-38): env-gated GGML_IQK_FA_BALANCED_SPLIT=1 balanced decode GQA split-KV (+ n_kv==32 sizer fix)",
+      "c11593dd3 cpu: fall back from grouped attention for sinks",
+      "5a326109b cpu-v12(OPT-32): env-gated GGML_CPU_FA_GQA_GROUP=1 GQA-grouped FlashAttention for hs=256 (1.69-2.85x non-IQK, 0-1.68e-7 diff, clean IQK passthrough)",
+      "f53517f5d cpu-v12(OPT-35+36): env-gated GGML_CPU_ROPE_CONCAT_AVX512=1 (byte-exact) + GGML_CPU_DS41_MOE_ROUTE_AVX512=1 (3.1-6.3x, 5.96e-8)",
+      "377bb8ab3 cpu-v12(audit): add Sonnet OPT-33 P2 !params->use_ref guard",
+      "d811c8e1e cpu-v12(OPT-33): env-gated GGML_CPU_SOFTMAX_FUSED=1 2-pass AVX-512 softmax (1536 cases max_err 5.96e-8, 2.13x geomean / 2.7-2.9x 4k-32k)",
+      "e54f4aaaa cpu-v12(OPT-34): env-gated GGML_CPU_BINARY_SPLAT=1 AVX-512 size-1 broadcast ADD/SUB/MUL/DIV (96/96 byte-exact, 14-31x) + EXP (35-36x, <=2 ULP)",
+      "400fea1c8 cpu-v12(audit): add Sol OPT-29 P2 guards (COMPUTE flag on rms/mul + !overlap(rms, add))",
+      "2875b4bb2 cpu-v12(OPT-29): env-gated GGML_CPU_ADD_RMS_NORM_FUSE=1 multi-output ADD+RMS_NORM+MUL (44/44 byte-exact, 1.55-2.47x, -128 barriers/tok Qwen3.8)",
+      "1386baa7f cpu-v12(audit): add cross-family OPT-25 (w->extra==NULL) & OPT-30 (COMPUTE/conv_skipped/!empty) guards",
+      "3c267fa67 cpu-v12(OPT-30): env-gated GGML_CPU_HC_POST_ADD_FUSE=1 fusing ADD+DSV4_HC_POST (6/6 byte-exact, 1.21x T=1 2T, -40 barriers/tok)",
+      "5e8130c21 cpu-v12(OPT-25): env-gated GGML_CPU_HC_MIXES_NORM_FUSE=1 fusing RMS_NORM+MUL_MAT(hc_fn) (128/128 bit-exact, 1.16-2.64x F32)",
+      "dcd1919f9 cpu-v12(OPT-31): env-gated GGML_CPU_FUSE_EXPF_AVX512=1 AVX-512 norm-gated GDN sigmoid (13.28x, 1.19e-7) + softplus (11.64x, 1.79e-7)",
+      "c4069b2c9 cpu-v12(OPT-28): env-gated GGML_CPU_SIGMOID_MUL_AVX512=1 AVX-512 ggml_v_sigmoid fused SIGMOID->MUL (max_err 4.77e-7, 5.7-11.7x)",
+      "e21343a40 cpu-v12(OPT-24): env-gated GGML_CPU_CSA2_SOFTPOOL=1 fusing 6-node CSA2 compressor softmax-pool (32/32 byte-exact under gallocr, 1.60-4.83x)",
+      "37a1f54b6 cpu-v12(OPT-23): env-gated GGML_CPU_HC_PRE_NORM_FUSE=1 fusing DSV4_HC_PRE+RMS_NORM+MUL (20/20 byte-exact, 1.11-1.18x on 2T, -2 barriers/layer)",
+      "290521f09 cpu-v12(OPT-22): env-gated GGML_CPU_SET_ROWS_COLSPLIT=1 deterministic col/head-split parallel SET_ROWS (384/384 byte-exact, 1.73-1.98x on 2T)",
+      "4eeebe4d5 cpu-v12(OPT-21): env-gated GGML_CPU_GET_ROWS_Q8_AVX512=1 AVX-512 Q8_0 dequant + next-row prefetch (12/12 byte-exact, 1.58-2.83x Q8_0 / 1.48-2.69x F16)",
+      "cd3cf79e0 cpu-v12(OPT-20): env-gated GGML_CPU_ROPE_AVX512=1 AVX-512 F32 rotation + n_dims cache bound + memcpy tail (bit-exact, 2.39-28.37x F32)",
+      "003a9b36d cpu-v12(OPT-19): env-gated GGML_CPU_LID_TOPK_FUSED=1 fusing LIGHTNING_INDEXER+TOP_K+CONT (48/48 byte-exact, 5->2 barriers decode, k>0 guard)",
+      "d0243044f cpu-v12(OPT-16): env-gated GGML_CPU_GDN_CONV_T4=1 stack 4-tok sliding-window AVX-512 GDN conv (bit-exact, 1.186x T=4 / 1.912x T=512 fused)",
+      "d3a0a98d8 cpu-v12(OPT-15): env-gated GGML_CPU_ENGRAM_AVX512=1 (10.40x, 65536/65536 bit-exact) + GGML_CPU_FWHT_AVX512=1 (3.31-5.25x, bit-exact)",
+      "f6df25dbb cpu-v12(OPT-13): env-gated GGML_CPU_MQA512_Q8_K2TILE=1 2-K-row AVX-512 VNNI Q8_0 mqa512 score microtile (bit-exact, 2.030x microbench)",
+      "2cc142d87 cpu-v12(OPT-12): env-gated GGML_CPU_MQA512_K2TILE=1 2-K-row AVX-512 F16 mqa512 score microtile (bit-exact, 1.159x microbench)",
+      "b84fb3902 cpu-v12(OPT-11): env-gated GGML_CPU_LIGHTNING_INDEXER_F16_TILED=1 4-K-row tiled AVX-512 F16 lightning_indexer (bit-exact, 1.402x microbench)",
+      "500f6f129 cpu-v12(OPT-10): env-gated GGML_CPU_LIGHTNING_INDEXER_TILED=1 4-K-row tiled AVX-512 VNNI lightning_indexer (bit-exact, 1.136x microbench)",
+      "38dee16e4 cpu-v12(OPT-9): env-gated GGML_CPU_TOPK_PREFILL_RADIX=1 L1d-local AVX-512 radix top_k for many-row d32k prefill",
+      "049f1d0db cpu-v12(OPT-3): use native OpenMP barrier under GGML_USE_OPENMP + bounds-check CCD group array (fix 100x oversubscription spin)",
+      "08fb8798c cpu-v12(OPT-8): env-gated LLAMA_DSV41_PREFILL_SPARSE_GATHER=1 32-token chunked CSA2 sparse gather for d32k prefill",
+      "942073ebd cpu-v12(OPT-6): env-gated GGML_IQK_VERIFY_NOBARRIER=1 local quant+expert-map for 2..5-token speculative verify",
+      "6bf3ac32d cpu-v12(OPT-7): env-gated GGML_CPU_FA_SKIP_MASKED_BLOCKS=1 & GGML_CPU_FA_KV_SPLIT64=1 for CSA2 d32k prefill/decode",
+      "3fadb1c4a cpu-v12(OPT-3): env-gated GGML_CPU_CCD_BARRIER=1 2-level hierarchical per-CCD combining-tree spin barrier",
+      "4a9323f45 cpu-v12(cherrypick): port GGML_IQK_PREFETCH_NTA non-temporal weight stream from ak/cpu-nt-weight-stream-20261124",
+      "4d06ed90b cpu-v12(OPT-2): env-gated GGML_CPU_HINA_MOE=1 zero-copy local-page-affinity MUL_MAT_ID dispatch",
+      "05642e4bd cpu-v12(OPT-4): env-gated GGML_CPU_SIBLING_GEMV=1 per-thread src1 quantization cache for adjacent decode MUL_MAT",
+      "66b2e0e4e cpu-v12(D6): env-gated GGML_CPU_D6_SMALL_GEMV=1 byte-capped threads, 16-row chunks, 4/2-row Q8_0 ZMM",
+      "fd0cb69d7 ds41-verify(P3): fix MXFP4 per-thread scratch multiplier for ne[1]=1..4 private-quant + stale WSUM_FOLD comment",
+      "fa6678f4a ds41-verify(P1): fail-closed depth-keyed SpecFit validation, d=0..K search, explicit d=0 sunk draft latency"
+    ],
+    "prior_audit_manifest": [
+      {
+        "path": "data/ds41-verify-20261204/wave11_cpu_kernel_audit.json",
+        "canonical_json_sha256": "3d235466f827c250af98e6ea66e3f0426fe67e1593b64ce655093186aef77951"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave12_cpu_kernel_audit.json",
+        "canonical_json_sha256": "5eba10e6b457691dce59277f4d25746f8e421d291edd425bb294f4f9218bcdcf"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave13_cpu_kernel_audit.json",
+        "canonical_json_sha256": "be8e5c169d5dff2a3dbdfd909759d93f23db7f47194cd3f03a92085f77291e77"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave14_qwen38_ds41f_fusion_audit.json",
+        "canonical_json_sha256": "8615f446aa3c91e145728aaa4bb20b778fe011538da3d6d2dc3c131fe63313b5"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave15_cpu_kernel_audit.json",
+        "canonical_json_sha256": "8f851d554a7851ea260d85d993c1b2e85e2a0d1800cba3cbc89077c7c5fbca46"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave16_drafter_moe_cpu_audit.json",
+        "canonical_json_sha256": "332a8788dcea76a6012fb569f395ce1b718ae8c4166d97cd704395dc721cf267"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave17_iqk_fa_gemv_audit.json",
+        "canonical_json_sha256": "b514d17a398fa91ca83ba20dba69ba3742dc7451e505c3987d9c04aca4f47d5f"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave18_iqk_verify_gdn_audit.json",
+        "canonical_json_sha256": "3a1003990d2c0a6b655c27f82aa4d90884456873f33a7bf8f28f81294d285e60"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave19_quant_unary_graph_audit.json",
+        "canonical_json_sha256": "9de965792735f0bce793c598fb4934bd7654df351457641aee11b1b0eeb5a422"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave20_prefill_moe_batch_audit.json",
+        "canonical_json_sha256": "bebbc096a9b67c2d0190228c5d425594d70237ac9f21426d6df85a6739945aad"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave21_spec_runtime_overhead_audit.json",
+        "canonical_json_sha256": "496abf17e96b6b276bb4ae2fec95393eb12ac268acf22ad024634b6036cdd0d8"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave22_dspark_lmhead_ops_audit.json",
+        "canonical_json_sha256": "552c728a63fb4e55759ca7ae4bbe8e4fda15a76eb97736af582762a37b205c4b"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave23_float_gemm_binary_audit.json",
+        "canonical_json_sha256": "eedb196cdd9bdccec4e2cdffacdc88af9a639a710a4f971da56de72bb028c7e1"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave24_model_zoo_zmm_gap_audit.json",
+        "canonical_json_sha256": "bda31adeee3106cedbe43a7efd267efe2f051dc95e2591461f2642fc03e4c8c6"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave25_nvfp4_iq2_sched_audit.json",
+        "canonical_json_sha256": "2eee0a346906e80f3c01353869871788a621847dc24b416b646bfef0b4101db0"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave27_fa_audit.json",
+        "canonical_json_sha256": "2e658553eea12ded5fe9c01c37bea0f6de3e026ec84dca7f254b51ba0271e1b1"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave27_gdn_ops_audit.json",
+        "canonical_json_sha256": "7e696d3719166588221a9000a239e466b46614f5af05dc57a0bca85db8801edb"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave27_host_audit.json",
+        "canonical_json_sha256": "df8b31022f09c28773f6c2cd59db1994e72efa51b6c224c2ca04ce1ff3c3e16a"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave27_q80_audit.json",
+        "canonical_json_sha256": "629426fad20124704d23770c5551b3d18a09935b0138e32db966d85e15e26ac8"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave27_r16u_sampler_audit.json",
+        "canonical_json_sha256": "095f7a0930925687545c0768387d4236c97e6ed6cc5aff3d6bc32775d7748e89"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave27b_sol_audit.json",
+        "canonical_json_sha256": "6b96502d6cc8faad81c95429375609e734320ea4009a8fe217525bcddcf32577"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave29_iqk_quantize_audit.json",
+        "canonical_json_sha256": "567c416f13c7aac415ca0604d113a02a673327bac6d960652c3360ad76713059"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave30_graph_fusion_audit.json",
+        "canonical_json_sha256": "f66c204aae4384f91325d144e9934d381a1bde1bd4b69470304ad6ad9847ce94"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave31_dispatch_solo_audit.json",
+        "canonical_json_sha256": "8735cc85cbebfd9b976f06a572727b56290a4e0b01610d66af9e32749dfbb7d8"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave31_quants_ops_audit.json",
+        "canonical_json_sha256": "816c2c70f2734aa1284e4c80b240973332e79a42e4ea880f55bf0297b6b2a700"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave31c_mmid_prep_audit.json",
+        "canonical_json_sha256": "2b4083a51985d423c60199c4e793601346523b1b27b0d12c5f4add1c8892bc33"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave32_kqmask_glu_sparse_audit.json",
+        "canonical_json_sha256": "80bb8cc698fee40b444b6a78215a3ab227121348f084e48ca6fc6007a16c1ff2"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave33_kvwrite_rope_audit.json",
+        "canonical_json_sha256": "089fdd1fc52fea96442addd7d84b8b898ec69edb22940d7237e89d6bdac30848"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave34_cpy_cast_audit.json",
+        "canonical_json_sha256": "36c5cebcadf23926ab865ef9fe5d8e08ff709805d4d320018d1266f9d140fef9"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave35_unary_binary_audit.json",
+        "canonical_json_sha256": "a577489da22269191c3834af0192aabcd0e0dea64931ec57e9fd4210694377c4"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave36_fa_softcap_audit.json",
+        "canonical_json_sha256": "cafc46b69492c507ed450f51649f11b6553b002323b63beca34e1bf22df6b0c1"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave37_vision_ops_audit.json",
+        "canonical_json_sha256": "f928725139370bbf157af3b525b33cb71d59db602ce3580cfa5e0c92a565526d"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave38_next_frontier_audit.json",
+        "canonical_json_sha256": "4f126cd9b835cfeb3d679291338491f5e18f13e55030898ffd8c7a3ea18b8fb4"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave39_flagship_frontier_audit.json",
+        "canonical_json_sha256": "ce778ced43010ce31852fe7dfdff4c4756879952f535b9350306728fea40f659"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave40_runtime_overhead_audit.json",
+        "canonical_json_sha256": "763c8f04bb272e6ad96faccc69b47aa5b1a88d6e174278fdfd9f6806c47cd45a"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave41_frontier_audit.json",
+        "canonical_json_sha256": "de7b0bfb6112a79212cf4fba18acf3f14a92923789a852c6a1a6c0da75ee2fb2"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave42_fusion_forwarding_audit.json",
+        "canonical_json_sha256": "eb5e95817fcd87414ae99c2a4829c1c73faeb60e94daaec30b775be2bd9570f3"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave43_spec_host_audit.json",
+        "canonical_json_sha256": "776bceff95445f40c4efb3b8409f9a9a9b9b013a621c81aebbe2e49ffe4f4d59"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave44_zen5_iqk_gemm_audit.json",
+        "canonical_json_sha256": "a4e1cec5b071984fa580796648875b7900d862baa184bd50cb8c23088dbc702e"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave45_longctx_multimodal_audit.json",
+        "canonical_json_sha256": "f13dea2c2a6786e9c020948a646f06b91791d1d835a24cd090a5299876d27c3a"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave46_graph_sched_prefill_audit.json",
+        "canonical_json_sha256": "b13265ff664637b06a6195a79b1ded890263c8b02e847562a6caafd759707e0a"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave47_quant_repack_audit.json",
+        "canonical_json_sha256": "3f108f012fcafc5d1a7bc54333aa775eea52513c8d36a5d3e7d0afdc7fe1ff3a"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave48_model_graph_fusion_audit.json",
+        "canonical_json_sha256": "9088e86bf038a37a642ca5d2f54f21928f2dd3b2ecbb27496084845ac66fccda"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave49_spec_server_audit.json",
+        "canonical_json_sha256": "29f057ec934712d81ee76c87f3052066fc8ec77a042233be0a8bf68039716de5"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave50_prefill_bottlenecks_audit.json",
+        "canonical_json_sha256": "6cce0783dd1266632e2ca442c806d011832bffa690f5f844e5a917adacb9cbdb"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave51_iqk_moe_upgate_audit.json",
+        "canonical_json_sha256": "59c79b2d8845f4eee43160c9bd58b8d3e68d569b23df761f67467b65743c9bb1"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave52_final_frontier_audit.json",
+        "canonical_json_sha256": "13e28a07d03a9616e47c10416ea50d0e2e6bd1f5ffa722f92e05403da4630cc9"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave53_kvwrite_norm_server_audit.json",
+        "canonical_json_sha256": "885bbfeccfea31fd49fc86b477518f6670a1a7a72eff52b5d7f8e47f1a4f32d2"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave54_iqk_fa_mla_audit.json",
+        "canonical_json_sha256": "c988ecb40ca77456556e29c76486860babd18ff65072a754b951df1635bd9bd4"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave55_iqk_prefill_gemm_fa_audit.json",
+        "canonical_json_sha256": "f7e6870080400be53fc4dd48974e8b70df44f4ece9ca32bd4047148ddde2b15a"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave56_runtime_sched_kv_audit.json",
+        "canonical_json_sha256": "b42fb6e14bab93f8cb026c90ee660d0f67e7f704b495f55bbd758b2a7e792eb3"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave57_quant_moe_repack_audit.json",
+        "canonical_json_sha256": "70cdc8eab7483379e13fb72bb34417b842b3571a20f13feacd738c808362bd1c"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave58_vec_grammar_spec_audit.json",
+        "canonical_json_sha256": "700ba1be8b22088810b1cb614f916850ff2555f580042b5c6f78e3dff972f114"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave59_router_lmhead_sgemm_audit.json",
+        "canonical_json_sha256": "ec80ec4b785d0040a8648d9822b03a2eb13bc5c3796a5d2e90040cfcee0ba9dd"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave60_server_recurrent_spec_audit.json",
+        "canonical_json_sha256": "712b2e2a8b6ab9d6607d4c7ce0e01b289402f39d8954923fc667de9f28cb7662"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave61_q8kv_iswa_iqk_audit.json",
+        "canonical_json_sha256": "92a1c33c021b2dce6b7eeb5f32f41719a24b0eaff2fcb68dc3a240add158eee0"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave62_models_iquants_audit.json",
+        "canonical_json_sha256": "f151b3671cdd825c6da3d8a352eead42b3225d46066fe7ef1bc4b1514963b8dc"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave63_repack_quants_fusion_audit.json",
+        "canonical_json_sha256": "2c8cfc90e6d8b3618e21615b95ed6ba8113b98c24b118525067744e76294124a"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave64_spec_vocab_samplers_ops_audit.json",
+        "canonical_json_sha256": "1678659aaab3f7fcbbcb7a36f2a99af33e196bc1c02870b1007c6f77c0e46b97"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave65_sgemm_server_jinja_audit.json",
+        "canonical_json_sha256": "5beaa411f141de4604f9ca714a152cc7097b83c963e8d7e7909efe7765d6f94f"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave66_noniqk_fa_vec_sched_audit.json",
+        "canonical_json_sha256": "b10f5ffca9834e4207dc52d539fa67702fadd99f09e08c42c15aabbe27dd9450"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave67_iqk_quant_sched_audit.json",
+        "canonical_json_sha256": "540e166bdc10b71ca18338f171b5e334d6cdd42cb7c9ae34308edeaf63798b74"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave68_mtmd_vision_audio_audit.json",
+        "canonical_json_sha256": "546ebdc393c7b8a9d319788c92d0f70973972b052c58ccd9531a0a925b5df494"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave69_quants_jinja_chat_audit.json",
+        "canonical_json_sha256": "abff22a772754e30b2601772ac688f9ff20704ca852c6833194d802f9f6fd00c"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave70_r4_ktquants_zmm_audit.json",
+        "canonical_json_sha256": "4f4d49ef0643c6eb2b81c4cbcaf25c96ad4fc5e6b3818fa68e9952de58b44fb5"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave71_iqk_1bit_2bit_models_audit.json",
+        "canonical_json_sha256": "58a5632a8ee38d268df3c43daf0e3e7cb4f70ae240b04c49ba2d3a364450960c"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave72_ops_hybrid_mem_spectree_audit.json",
+        "canonical_json_sha256": "3c084da725ed67a6a5cfe80ad3c26dc72583a354944aab6066c33be4d121abac"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave73_x86_quants_repack_audit.json",
+        "canonical_json_sha256": "658a6c94516e075f3424e5e1533b46d3d000e655e5fb49a9664fd57973cd7d60"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave74_flagship_model_builders_audit.json",
+        "canonical_json_sha256": "4c9a86b6c3114d949823a76ed13ab82306f8ff2686d5eadc0cabb3b6d0ecba67"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave75_48t_mxfp4_nvfp4_scaling_audit.json",
+        "canonical_json_sha256": "c31d44a627e28cdc551b686eb261a90dccb3002e66e877cd30ab5db172f84fa1"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave76_ops_fusions_simd_audit.json",
+        "canonical_json_sha256": "5ef4b5c175867bbfd5092e067bcee7bc08241f8010436c8298b0ee479500b012"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave77_host_vocab_sampling_server_audit.json",
+        "canonical_json_sha256": "829203fec28243cc97a2e09695fe1e1d39c32f20a756c1630af7610777278a9d"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave78_iqk_quant_load_numa_audit.json",
+        "canonical_json_sha256": "0abf4ff691ceb4834047399dfe3d83537ffe148a20e65755466a31db2710ab44"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave79_live_flagship_iqk_prefill_audit.json",
+        "canonical_json_sha256": "8333d6e9d2529c6905c651ed2bfafff48cf737065086dc8aa5961b8d9664f28a"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave80_live_spec_decode_server_audit.json",
+        "canonical_json_sha256": "42e217c0fc5be7471b1db1be1b386191d7b07b8f47789695af0d1c5330de76a5"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave81_flagship_deep_kernels_audit.json",
+        "canonical_json_sha256": "24b1d218b42cb23d32360cab98a6b00fe7c5ccf753221d61babb3b7ece17e9f3"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave82_server_alloc_np4_audit.json",
+        "canonical_json_sha256": "e6bc118ccf6936e0396b237ba66a740c6abc2a896a1fa5dc5834fa49b2819b5f"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave83_kv_fa_rope_simd_audit.json",
+        "canonical_json_sha256": "b4088fa3276e42c67eec86226f91bfd84c971b863180868d1dc59a3e42da33db"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave84_llama_runtime_graph_audit.json",
+        "canonical_json_sha256": "f2ade5e7e553b3b135c6929a9cf2a1f597e68f3cc4116851cc03f490d3917e04"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave85_iqk_fa_ds41f_assert_audit.json",
+        "canonical_json_sha256": "dca5df002bc68ecb202d1805e07e2a52b3ca1fccd6b62caa275ebc66105cf136"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave86_x86_numa_threadpool_audit.json",
+        "canonical_json_sha256": "53e8ded49272f0eef6aab8eb35fb3ee7c8ac2473506afbdac0071acc03d78626"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave87_moe_sgemm_fp16_bf16_audit.json",
+        "canonical_json_sha256": "d3ec3008b0a2e7c6cb364570d8ee4ad94651e6f6983ab35c9e553b886aa36fc0"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave88_grammar_vocab_sampling_ops_audit.json",
+        "canonical_json_sha256": "c2fec869b8ae4917f9798e4b645669a89bade1e9e0036c8f834463b76d1133e9"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave89_flagship_quant_vec_audit.json",
+        "canonical_json_sha256": "96995121daf9ef711f94d9959bf0b58f7d260f821097e94c6cdbaa24bde8029d"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave90_mtmd_ggml_graph_spec_audit.json",
+        "canonical_json_sha256": "5209e65a2213634075101b0c5be54fe1a45b9c3c1889ed8aae13513c1e0358d0"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave91_zen5_iqk_repack_deep_audit.json",
+        "canonical_json_sha256": "60c6d5bc021d04c47fcfccf386d6772ce1a40c4806f1fc2a09f0a960dd75fdda"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave92_server_spec_common_audit.json",
+        "canonical_json_sha256": "b7d7073d70d39c05902f905c7f088815170cd2fd6a208decc8f82e93d9398fab"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave93_flagship_deep_frontier_audit.json",
+        "canonical_json_sha256": "400f18333e6b22a54f489ca41f1555cd6acaecdd369ae8b8aee471866f2b2be4"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave94_zen5_vec_quants_ops_audit.json",
+        "canonical_json_sha256": "a1b8dc9f209b6539c5a6c953b3564d2b8163e4ce7727ae9bf0eba66e5b76aaed"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave95_dispatch_threading_kv_audit.json",
+        "canonical_json_sha256": "2ea4bc8a49b706d3f5a14e9dbe8b6fcdb286d21617b722d03c5787982322d090"
+      },
+      {
+        "path": "data/ds41-verify-20261204/wave96_post_s230_ops_frontier_audit.json",
+        "canonical_json_sha256": "00dfa66ca75aca356c446968087d91a8fd49859f27534ce68f13f38392409df7"
+      },
+      {
+        "path": "/tmp/wave63_repack_quants_fusion_audit.json",
+        "canonical_json_sha256": "2c8cfc90e6d8b3618e21615b95ed6ba8113b98c24b118525067744e76294124a"
+      },
+      {
+        "path": "/tmp/wave98_spec_kv_runtime_audit.json",
+        "canonical_json_sha256": "10bc9047fa8f2c8ec6c41be946fc524bda5f53d75093e8f1c4c310018a67e997"
+      },
+      {
+        "path": "/tmp/wave86_x86_numa_threadpool_audit.json",
+        "canonical_json_sha256": "53e8ded49272f0eef6aab8eb35fb3ee7c8ac2473506afbdac0071acc03d78626"
+      },
+      {
+        "path": "/tmp/wave71_iqk_1bit_2bit_models_audit.json",
+        "canonical_json_sha256": "58a5632a8ee38d268df3c43daf0e3e7cb4f70ae240b04c49ba2d3a364450960c"
+      },
+      {
+        "path": "/tmp/wave40_runtime_overhead_audit.json",
+        "canonical_json_sha256": "763c8f04bb272e6ad96faccc69b47aa5b1a88d6e174278fdfd9f6806c47cd45a"
+      },
+      {
+        "path": "/tmp/wave34_cpy_cast_audit.json",
+        "canonical_json_sha256": "36c5cebcadf23926ab865ef9fe5d8e08ff709805d4d320018d1266f9d140fef9"
+      },
+      {
+        "path": "/tmp/wave75_48t_mxfp4_nvfp4_scaling_audit.json",
+        "canonical_json_sha256": "c31d44a627e28cdc551b686eb261a90dccb3002e66e877cd30ab5db172f84fa1"
+      },
+      {
+        "path": "/tmp/wave80_live_spec_decode_server_audit.json",
+        "canonical_json_sha256": "42e217c0fc5be7471b1db1be1b386191d7b07b8f47789695af0d1c5330de76a5"
+      },
+      {
+        "path": "/tmp/wave95_dispatch_threading_kv_audit.json",
+        "canonical_json_sha256": "2ea4bc8a49b706d3f5a14e9dbe8b6fcdb286d21617b722d03c5787982322d090"
+      },
+      {
+        "path": "/tmp/wave79_live_flagship_iqk_prefill_audit.json",
+        "canonical_json_sha256": "8333d6e9d2529c6905c651ed2bfafff48cf737065086dc8aa5961b8d9664f28a"
+      },
+      {
+        "path": "/tmp/wave48_model_graph_fusion_audit.json",
+        "canonical_json_sha256": "9088e86bf038a37a642ca5d2f54f21928f2dd3b2ecbb27496084845ac66fccda"
+      },
+      {
+        "path": "/tmp/wave68_mtmd_vision_audio_audit.json",
+        "canonical_json_sha256": "546ebdc393c7b8a9d319788c92d0f70973972b052c58ccd9531a0a925b5df494"
+      },
+      {
+        "path": "/tmp/wave81_flagship_deep_kernels_audit.json",
+        "canonical_json_sha256": "24b1d218b42cb23d32360cab98a6b00fe7c5ccf753221d61babb3b7ece17e9f3"
+      },
+      {
+        "path": "/tmp/wave57_quant_moe_repack_audit.json",
+        "canonical_json_sha256": "70cdc8eab7483379e13fb72bb34417b842b3571a20f13feacd738c808362bd1c"
+      },
+      {
+        "path": "/tmp/wave76_ops_fusions_simd_audit.json",
+        "canonical_json_sha256": "5ef4b5c175867bbfd5092e067bcee7bc08241f8010436c8298b0ee479500b012"
+      },
+      {
+        "path": "/tmp/wave49_spec_server_audit.json",
+        "canonical_json_sha256": "29f057ec934712d81ee76c87f3052066fc8ec77a042233be0a8bf68039716de5"
+      },
+      {
+        "path": "/tmp/wave50_prefill_bottlenecks_audit.json",
+        "canonical_json_sha256": "6cce0783dd1266632e2ca442c806d011832bffa690f5f844e5a917adacb9cbdb"
+      },
+      {
+        "path": "/tmp/wave78_iqk_quant_load_numa_audit.json",
+        "canonical_json_sha256": "0abf4ff691ceb4834047399dfe3d83537ffe148a20e65755466a31db2710ab44"
+      },
+      {
+        "path": "/tmp/wave29_iqk_quantize_audit.json",
+        "canonical_json_sha256": "567c416f13c7aac415ca0604d113a02a673327bac6d960652c3360ad76713059"
+      },
+      {
+        "path": "/tmp/wave39_flagship_frontier_audit.json",
+        "canonical_json_sha256": "ce778ced43010ce31852fe7dfdff4c4756879952f535b9350306728fea40f659"
+      },
+      {
+        "path": "/tmp/wave27_host_audit.json",
+        "canonical_json_sha256": "df8b31022f09c28773f6c2cd59db1994e72efa51b6c224c2ca04ce1ff3c3e16a"
+      },
+      {
+        "path": "/tmp/wave37_vision_ops_audit.json",
+        "canonical_json_sha256": "f928725139370bbf157af3b525b33cb71d59db602ce3580cfa5e0c92a565526d"
+      },
+      {
+        "path": "/tmp/wave59_router_lmhead_sgemm_audit.json",
+        "canonical_json_sha256": "ec80ec4b785d0040a8648d9822b03a2eb13bc5c3796a5d2e90040cfcee0ba9dd"
+      },
+      {
+        "path": "/tmp/wave31c_mmid_prep_audit.json",
+        "canonical_json_sha256": "2b4083a51985d423c60199c4e793601346523b1b27b0d12c5f4add1c8892bc33"
+      },
+      {
+        "path": "/tmp/wave64_spec_vocab_samplers_ops_audit.json",
+        "canonical_json_sha256": "1678659aaab3f7fcbbcb7a36f2a99af33e196bc1c02870b1007c6f77c0e46b97"
+      },
+      {
+        "path": "/tmp/wave41_frontier_audit.json",
+        "canonical_json_sha256": "de7b0bfb6112a79212cf4fba18acf3f14a92923789a852c6a1a6c0da75ee2fb2"
+      },
+      {
+        "path": "/tmp/wave38_next_frontier_audit.json",
+        "canonical_json_sha256": "4f126cd9b835cfeb3d679291338491f5e18f13e55030898ffd8c7a3ea18b8fb4"
+      },
+      {
+        "path": "/tmp/wave93_flagship_deep_frontier_audit.json",
+        "canonical_json_sha256": "400f18333e6b22a54f489ca41f1555cd6acaecdd369ae8b8aee471866f2b2be4"
+      },
+      {
+        "path": "/tmp/wave74_flagship_model_builders_audit.json",
+        "canonical_json_sha256": "4c9a86b6c3114d949823a76ed13ab82306f8ff2686d5eadc0cabb3b6d0ecba67"
+      },
+      {
+        "path": "/tmp/wave87_moe_sgemm_fp16_bf16_audit.json",
+        "canonical_json_sha256": "d3ec3008b0a2e7c6cb364570d8ee4ad94651e6f6983ab35c9e553b886aa36fc0"
+      },
+      {
+        "path": "/tmp/wave31_quants_ops_audit.json",
+        "canonical_json_sha256": "816c2c70f2734aa1284e4c80b240973332e79a42e4ea880f55bf0297b6b2a700"
+      },
+      {
+        "path": "/tmp/wave77_host_vocab_sampling_server_audit.json",
+        "canonical_json_sha256": "829203fec28243cc97a2e09695fe1e1d39c32f20a756c1630af7610777278a9d"
+      },
+      {
+        "path": "/tmp/wave30_graph_fusion_audit.json",
+        "canonical_json_sha256": "f66c204aae4384f91325d144e9934d381a1bde1bd4b69470304ad6ad9847ce94"
+      },
+      {
+        "path": "/tmp/wave47_quant_repack_audit.json",
+        "canonical_json_sha256": "3f108f012fcafc5d1a7bc54333aa775eea52513c8d36a5d3e7d0afdc7fe1ff3a"
+      },
+      {
+        "path": "/tmp/wave69_quants_jinja_chat_audit.json",
+        "canonical_json_sha256": "abff22a772754e30b2601772ac688f9ff20704ca852c6833194d802f9f6fd00c"
+      },
+      {
+        "path": "/tmp/wave43_spec_host_audit.json",
+        "canonical_json_sha256": "776bceff95445f40c4efb3b8409f9a9a9b9b013a621c81aebbe2e49ffe4f4d59"
+      },
+      {
+        "path": "/tmp/wave85_iqk_fa_ds41f_assert_audit.json",
+        "canonical_json_sha256": "dca5df002bc68ecb202d1805e07e2a52b3ca1fccd6b62caa275ebc66105cf136"
+      },
+      {
+        "path": "/tmp/wave44_source_manifest.json",
+        "canonical_json_sha256": "0780a4b4f2fd2d67b860704f3124b75c82454ff9d9f55f3c0cf5b212def1d5ed"
+      },
+      {
+        "path": "/tmp/wave60_server_recurrent_spec_audit.json",
+        "canonical_json_sha256": "712b2e2a8b6ab9d6607d4c7ce0e01b289402f39d8954923fc667de9f28cb7662"
+      },
+      {
+        "path": "/tmp/wave56_runtime_sched_kv_audit.json",
+        "canonical_json_sha256": "b42fb6e14bab93f8cb026c90ee660d0f67e7f704b495f55bbd758b2a7e792eb3"
+      },
+      {
+        "path": "/tmp/wave51_iqk_moe_upgate_audit.json",
+        "canonical_json_sha256": "59c79b2d8845f4eee43160c9bd58b8d3e68d569b23df761f67467b65743c9bb1"
+      },
+      {
+        "path": "/tmp/wave82_server_alloc_np4_audit.json",
+        "canonical_json_sha256": "e6bc118ccf6936e0396b237ba66a740c6abc2a896a1fa5dc5834fa49b2819b5f"
+      },
+      {
+        "path": "/tmp/wave27_q80_audit.json",
+        "canonical_json_sha256": "629426fad20124704d23770c5551b3d18a09935b0138e32db966d85e15e26ac8"
+      },
+      {
+        "path": "/tmp/wave91_zen5_iqk_repack_deep_audit.json",
+        "canonical_json_sha256": "60c6d5bc021d04c47fcfccf386d6772ce1a40c4806f1fc2a09f0a960dd75fdda"
+      },
+      {
+        "path": "/tmp/wave35_unary_binary_audit.json",
+        "canonical_json_sha256": "a577489da22269191c3834af0192aabcd0e0dea64931ec57e9fd4210694377c4"
+      },
+      {
+        "path": "/tmp/wave53_kvwrite_norm_server_audit.json",
+        "canonical_json_sha256": "885bbfeccfea31fd49fc86b477518f6670a1a7a72eff52b5d7f8e47f1a4f32d2"
+      },
+      {
+        "path": "/tmp/wave52_final_frontier_audit.json",
+        "canonical_json_sha256": "13e28a07d03a9616e47c10416ea50d0e2e6bd1f5ffa722f92e05403da4630cc9"
+      },
+      {
+        "path": "/tmp/wave90_mtmd_ggml_graph_spec_audit.json",
+        "canonical_json_sha256": "5209e65a2213634075101b0c5be54fe1a45b9c3c1889ed8aae13513c1e0358d0"
+      },
+      {
+        "path": "/tmp/wave44_opt_catalog.json",
+        "canonical_json_sha256": "9e0b0c46a5732a6db94b6dfb3cf2f93c1b2dfb984bee15d4e66e0106b82502cf"
+      },
+      {
+        "path": "/tmp/wave27b_sol_audit.json",
+        "canonical_json_sha256": "6b96502d6cc8faad81c95429375609e734320ea4009a8fe217525bcddcf32577"
+      },
+      {
+        "path": "/tmp/wave58_vec_grammar_spec_audit.json",
+        "canonical_json_sha256": "700ba1be8b22088810b1cb614f916850ff2555f580042b5c6f78e3dff972f114"
+      },
+      {
+        "path": "/tmp/wave27_gdn_ops_audit.json",
+        "canonical_json_sha256": "7e696d3719166588221a9000a239e466b46614f5af05dc57a0bca85db8801edb"
+      },
+      {
+        "path": "/tmp/wave33_kvwrite_rope_audit.json",
+        "canonical_json_sha256": "089fdd1fc52fea96442addd7d84b8b898ec69edb22940d7237e89d6bdac30848"
+      },
+      {
+        "path": "/tmp/wave46_graph_sched_prefill_audit.json",
+        "canonical_json_sha256": "b13265ff664637b06a6195a79b1ded890263c8b02e847562a6caafd759707e0a"
+      },
+      {
+        "path": "/tmp/wave42_fusion_forwarding_audit.json",
+        "canonical_json_sha256": "eb5e95817fcd87414ae99c2a4829c1c73faeb60e94daaec30b775be2bd9570f3"
+      },
+      {
+        "path": "/tmp/wave54_iqk_fa_mla_audit.json",
+        "canonical_json_sha256": "c988ecb40ca77456556e29c76486860babd18ff65072a754b951df1635bd9bd4"
+      },
+      {
+        "path": "/tmp/wave70_r4_ktquants_zmm_audit.json",
+        "canonical_json_sha256": "4f4d49ef0643c6eb2b81c4cbcaf25c96ad4fc5e6b3818fa68e9952de58b44fb5"
+      },
+      {
+        "path": "/tmp/wave62_models_iquants_audit.json",
+        "canonical_json_sha256": "f151b3671cdd825c6da3d8a352eead42b3225d46066fe7ef1bc4b1514963b8dc"
+      },
+      {
+        "path": "/tmp/wave36_fa_softcap_audit.json",
+        "canonical_json_sha256": "cafc46b69492c507ed450f51649f11b6553b002323b63beca34e1bf22df6b0c1"
+      },
+      {
+        "path": "/tmp/wave66_noniqk_fa_vec_sched_audit.json",
+        "canonical_json_sha256": "b10f5ffca9834e4207dc52d539fa67702fadd99f09e08c42c15aabbe27dd9450"
+      },
+      {
+        "path": "/tmp/wave72_ops_hybrid_mem_spectree_audit.json",
+        "canonical_json_sha256": "3c084da725ed67a6a5cfe80ad3c26dc72583a354944aab6066c33be4d121abac"
+      },
+      {
+        "path": "/tmp/wave65_sgemm_server_jinja_audit.json",
+        "canonical_json_sha256": "5beaa411f141de4604f9ca714a152cc7097b83c963e8d7e7909efe7765d6f94f"
+      },
+      {
+        "path": "/tmp/wave31_dispatch_solo_audit.json",
+        "canonical_json_sha256": "8735cc85cbebfd9b976f06a572727b56290a4e0b01610d66af9e32749dfbb7d8"
+      },
+      {
+        "path": "/tmp/wave73_x86_quants_repack_audit.json",
+        "canonical_json_sha256": "658a6c94516e075f3424e5e1533b46d3d000e655e5fb49a9664fd57973cd7d60"
+      },
+      {
+        "path": "/tmp/wave88_test_results.json",
+        "canonical_json_sha256": "c9ec2d7c8f468c2f59d918a7730d6d70aa72cfd7a3d3f6c85d0b1dad383794d3"
+      },
+      {
+        "path": "/tmp/wave88_grammar_vocab_sampling_ops_audit.json",
+        "canonical_json_sha256": "c2fec869b8ae4917f9798e4b645669a89bade1e9e0036c8f834463b76d1133e9"
+      },
+      {
+        "path": "/tmp/wave32_kqmask_glu_sparse_audit.json",
+        "canonical_json_sha256": "80bb8cc698fee40b444b6a78215a3ab227121348f084e48ca6fc6007a16c1ff2"
+      },
+      {
+        "path": "/tmp/wave84_llama_runtime_graph_audit.json",
+        "canonical_json_sha256": "f2ade5e7e553b3b135c6929a9cf2a1f597e68f3cc4116851cc03f490d3917e04"
+      },
+      {
+        "path": "/tmp/wave45_longctx_multimodal_audit.json",
+        "canonical_json_sha256": "f13dea2c2a6786e9c020948a646f06b91791d1d835a24cd090a5299876d27c3a"
+      },
+      {
+        "path": "/tmp/wave94_zen5_vec_quants_ops_audit.json",
+        "canonical_json_sha256": "a1b8dc9f209b6539c5a6c953b3564d2b8163e4ce7727ae9bf0eba66e5b76aaed"
+      },
+      {
+        "path": "/tmp/wave61_q8kv_iswa_iqk_audit.json",
+        "canonical_json_sha256": "92a1c33c021b2dce6b7eeb5f32f41719a24b0eaff2fcb68dc3a240add158eee0"
+      },
+      {
+        "path": "/tmp/wave27_r16u_sampler_audit.json",
+        "canonical_json_sha256": "095f7a0930925687545c0768387d4236c97e6ed6cc5aff3d6bc32775d7748e89"
+      },
+      {
+        "path": "/tmp/wave44_zen5_iqk_gemm_audit.json",
+        "canonical_json_sha256": "a4e1cec5b071984fa580796648875b7900d862baa184bd50cb8c23088dbc702e"
+      },
+      {
+        "path": "/tmp/wave67_iqk_quant_sched_audit.json",
+        "canonical_json_sha256": "540e166bdc10b71ca18338f171b5e334d6cdd42cb7c9ae34308edeaf63798b74"
+      },
+      {
+        "path": "/tmp/wave27_fa_audit.json",
+        "canonical_json_sha256": "2e658553eea12ded5fe9c01c37bea0f6de3e026ec84dca7f254b51ba0271e1b1"
+      },
+      {
+        "path": "/tmp/wave55_iqk_prefill_gemm_fa_audit.json",
+        "canonical_json_sha256": "f7e6870080400be53fc4dd48974e8b70df44f4ece9ca32bd4047148ddde2b15a"
+      },
+      {
+        "path": "/tmp/wave92_server_spec_common_audit.json",
+        "canonical_json_sha256": "b7d7073d70d39c05902f905c7f088815170cd2fd6a208decc8f82e93d9398fab"
+      },
+      {
+        "path": "/tmp/wave83_kv_fa_rope_simd_audit.json",
+        "canonical_json_sha256": "b4088fa3276e42c67eec86226f91bfd84c971b863180868d1dc59a3e42da33db"
+      },
+      {
+        "path": "/tmp/wave92_prior_manifest.json",
+        "canonical_json_sha256": "754de221bb3825229b6ada5766f4f7c9e9ff79ecb2b45a0f92223886d5c548be"
+      },
+      {
+        "path": "/tmp/wave44_static_checks.json",
+        "canonical_json_sha256": "fdfe71b1087b122db55c8c236a3e07428141e4f9e6b6b1435d57d18f2347adde"
+      },
+      {
+        "path": "/tmp/wave89_flagship_quant_vec_audit.json",
+        "canonical_json_sha256": "96995121daf9ef711f94d9959bf0b58f7d260f821097e94c6cdbaa24bde8029d"
+      },
+      {
+        "path": "/tmp/wave96_post_s230_ops_frontier_audit.json",
+        "canonical_json_sha256": "00dfa66ca75aca356c446968087d91a8fd49859f27534ce68f13f38392409df7"
+      },
+      {
+        "path": "/tmp/wave97_ds41f_spec_5flagship_audit.json",
+        "canonical_json_sha256": "2dd1d29903e8dd4eb588d8cbcfe207a44598210a8e5ec9d815997939a2c6d959"
+      }
+    ],
+    "result": "No equivalent specific proposed mechanism found in the inspected prior JSON corpus or commit subjects; conceptual overlap is called out per item. This is an evidence-based novelty assessment, not a mathematical guarantee.",
+    "rejected_duplicates": [
+      "DSV4 snapshot prefix planner: W93",
+      "DSV4 persistent-destination lookup: W95-02",
+      "Shared DSV4 current-token lookup: W95-06",
+      "MTP per-slot cap: W80-01",
+      "Deferred drafter catch-up: W80-02",
+      "Repeated tree argmax cache: W72-01",
+      "Immutable static-ngram successor summaries: W92-05",
+      "QSA indexed pooling: W93",
+      "Feature gather/sanitize fusion: W72-04"
+    ]
+  },
+  "measurement_policy": "No implementation, build, model execution or 48T latency measurement. Speedups are component hypotheses or exact work/space reductions. No six proven high-impact optimizations are claimed.",
+  "checks": {
+    "rolling_hash_property_windows": 8192,
+    "tracked_worktree_clean": true
+  },
+  "items": [
+    {
+      "id": "W98-01",
+      "title": "Skip identity DSV4 compressor restores without changing graph geometry",
+      "file": "src/llama-kv-cache-dsv4.cpp",
+      "line": 678,
+      "target_models": [
+        "DeepSeek-V4/V4.1 (DS41F), including DSpark/draft-target verification with n_rs_seq > 0"
+      ],
+      "root_cause": "With no pending rollback, src_plane is zero and every state_restore_src_idxs entry equals its destination. Fixed-width restore inputs still cause GET_ROWS -> SET_ROWS for both F32 KV and score at each compressor layer. This gathers unchanged base-state rows into scratch and writes them straight back, even on fully accepted speculative rounds.",
+      "exact_fix": "Keep the planner arrays and fixed graph shape. Add a narrowly recognized CPU GET_ROWS -> SET_ROWS identity-restore bypass: require sole non-output gather consumer, identical underlying F32 state storage and row geometry, and equal source/destination row indices for the entire invocation. When all indices are identity, skip both payload kernels while retaining the SET_ROWS alias result and normal dependency/barrier ordering. If any row differs, execute the original gather-then-scatter unchanged. Recheck indices every evaluation; do not cache the predicate with the graph. Apply only to the proved DSV4 restore pair initially.",
+      "est_speedup": {
+        "measured": false,
+        "component_hypothesis": "Removes essentially all payload traffic of eligible identity restore pairs (two state tensors per compressor layer); remaining work is index comparison and dispatch. Whole restore-pair phase could improve several-fold when state rows are wide; model throughput is unmeasured.",
+        "end_to_end": "Unknown. Zero gain or regression is possible; no 48T model benchmark was run. Do not add these estimates."
+      },
+      "env_flag": "GGML_CPU_W98_DSV4_IDENTITY_RESTORE (proposed, default off)",
+      "safety_invariants": [
+        "Real rollback, mixed identity/nonidentity and aliased cyclic copies use the original two-stage implementation.",
+        "Preserve state dependencies, tensor aliasing, COMPUTE/OUTPUT semantics and scheduler workspace contracts.",
+        "Only F32 same-storage exact-row copies qualify; never apply to snapshot/persist copies or format conversion."
+      ],
+      "source_evidence": [
+        "src/llama-kv-cache-dsv4.cpp:678-682 constructs zero-plane self-restore indices when rollback==0.",
+        "src/models/deepseek41.cpp:597-617 builds KV/score GET_ROWS then cpy operations.",
+        "src/llama-kv-cache-dsv4.cpp:1182-1187 implements cpy with ggml_set_rows.",
+        "src/llama-kv-cache-dsv4.cpp:960-962 allocates F32 state tensors."
+      ],
+      "novelty": "W93 covers snapshot-index prefix planning; W95-02 and W95-06 cover host planner lookups; OPT-203/277 cover serialized recurrent checkpoints. None removes runtime identity DSV4 state-restore payloads. No matching CPU bypass found at HEAD.",
+      "required_validation": [
+        "Compare entire state and logits for no rollback, every legal rollback depth and mixed-slot rollback at 1/48T.",
+        "Test NaN payloads, signed zero, empty inputs, output flags and extra gather consumers.",
+        "Count eligible pairs and removed bytes; profile pair time and full DS41F rounds with no extra graph rebuilds."
+      ],
+      "high_impact_condition": "The served model must build DSV4 restore pairs with n_rs_seq>0 and frequently run with rollback==0; layers and state_size*n_embd_state determine saved bytes.",
+      "status": "Unimplemented source-backed candidate; high-impact potential is conditional, not certified"
+    },
+    {
+      "id": "W98-02",
+      "title": "Reuse QSA block mapping between cache-validity planning and input filling",
+      "file": "src/llama-memory-hybrid-idx.cpp",
+      "line": 646,
+      "target_models": [
+        "Qwen4exp / Qwen3.8-Flash-Next using hybrid-idx QSA and LLAMA_QSA_IDXK_CACHE=1"
+      ],
+      "root_cause": "get_idxk_plan already scans cell positions and builds per-stream blk_cells/filled to determine reusable keys. set_input_qsa subsequently allocates blk_of/filled, clears the mapping and scans the same cells again to recreate those arrays. Inputs are already shared across layers by ratio, so this is a duplicated planner/input traversal per ratio, not a per-layer duplication.",
+      "exact_fix": "Extend the current ubatch-local idxk_plan to retain the raw per-cell block IDs and out-of-range status while building its existing tree-filtered blk_cells/filled. In set_input_qsa, when the exact ratio, stream range, n_kv, ubatch/tree cut and applied-memory generation match, copy the existing mappings to input tensors and derive cell_blk/bias from retained raw IDs and filled. Preserve a separate raw block ID for tree-tail cells: the cache plan intentionally excludes their pooling membership. Use the existing full path for failed/off/reserve plans. Clear derived metadata at apply/next as existing plans are cleared; do not introduce cross-step mapping persistence.",
+      "est_speedup": {
+        "measured": false,
+        "component_hypothesis": "Hypothesis 1.3-2x for the mapping/planning portion by removing one cell scan and repeated map construction. Bias emission and tensor copies remain; no claim of a layer-count multiplier.",
+        "end_to_end": "Unknown. Zero gain or regression is possible; no 48T model benchmark was run. Do not add these estimates."
+      },
+      "env_flag": "LLAMA_W98_QSA_PLAN_INPUT_MAP (proposed, default off)",
+      "safety_invariants": [
+        "Keep tree siblings unpooled and tail-visible; raw block IDs and tree-filtered pooling membership are different.",
+        "Preserve ascending-cell last-writer behavior, duplicate-position filled counts, out-of-range fallback and block-bias assertions.",
+        "Never reuse metadata across cell mutation, apply/next, layout changes, ratios or stream ranges."
+      ],
+      "source_evidence": [
+        "src/llama-memory-hybrid-idx.cpp:546-572 builds mappings and validates the reusable prefix.",
+        "src/llama-memory-hybrid-idx.cpp:646-711 reconstructs blk_of, filled and blk_cells.",
+        "src/models/qwen4exp.cpp:795-820 already shares one QSA input set per ratio."
+      ],
+      "novelty": "W56/OPT-244 target generic KQ masks; W74 targets QSA scoring; W93 targets indexed key pooling. This removes duplicate host metadata construction between the existing idxk plan and QSA input fill, without changing attention math.",
+      "required_validation": [
+        "Byte-compare all four QSA inputs for both bias modes, tree/linear batches, holes, duplicates, multi-stream layouts and out-of-window positions.",
+        "Test graph reuse and idxk-off/failed-plan fallback.",
+        "Measure host preparation at 32k/128k KV and count actual scans per ratio at 48T."
+      ],
+      "high_impact_condition": "Long-context QSA with idxk cache active, where serialized host preparation is visible; no benefit to dense attention or idxk-disabled routes.",
+      "status": "Unimplemented source-backed candidate; high-impact potential is conditional, not certified"
+    },
+    {
+      "id": "W98-03",
+      "title": "Preserve pooled QSA keys across recurrent-only checkpoint restoration",
+      "file": "src/llama-memory-hybrid-idx.cpp",
+      "line": 349,
+      "target_models": [
+        "Qwen4exp / Qwen3.8-Flash-Next using hybrid-idx QSA and checkpoint-backed speculative rollback"
+      ],
+      "root_cause": "state_read unconditionally resets all pooled-key validity before checking PARTIAL_ONLY. That flag skips both attention and indexer state reads, restoring recurrent state alone. Thus a recurrent-only checkpoint restore discards unchanged pooled indexer prefixes for every stream and can force full long-context pooling/norm/RoPE recomputation. Server rollback then separately calls seq_rm, whose on_write already invalidates the affected suffix.",
+      "exact_fix": "For a successful PARTIAL_ONLY read, preserve idxk validity while retaining the recurrent restore. Keep the existing reset for full reads. On any failure keep state_drop and its full conservative reset. Preserve existing seq_rm/on_write invalidation before suffix re-decode and apply-time on_write on every subsequent indexer write. Do not mark new blocks valid or reuse changed rows; retain n_reusable layout checks. Verify that only recurrent storage is modified by this specific flag path before enabling.",
+      "est_speedup": {
+        "measured": false,
+        "component_hypothesis": "Avoids recomputing the cached long-context prefix after each qualifying checkpoint rollback. With B total blocks and U tail/slack blocks, avoided key-preparation work is proportional to B-U instead of zero; component savings can be large at long context, but no model percentage is established.",
+        "end_to_end": "Unknown. Zero gain or regression is possible; no 48T model benchmark was run. Do not add these estimates."
+      },
+      "env_flag": "LLAMA_W98_QSA_PARTIAL_RESTORE_KEEP (proposed, default off)",
+      "safety_invariants": [
+        "Full restores, unknown flag combinations and failed reads retain conservative invalidation.",
+        "Every indexer write/removal still invalidates from its earliest changed position, including same-cell same-position token replacement.",
+        "Recurrent restore must not alter indexer bytes/cells or model weights; cached rows remain subject to normal layout comparison and commit rules."
+      ],
+      "source_evidence": [
+        "src/llama-memory-hybrid-idx.cpp:349 unconditional idxk_reset.",
+        "src/llama-memory-hybrid-idx.cpp:352-362 skips both non-recurrent reads under PARTIAL_ONLY.",
+        "src/llama-memory-hybrid-idx.cpp:254-261 seq_rm invalidates affected stream/suffix.",
+        "tools/server/server-context.cpp:6718-6721 performs PARTIAL_ONLY load then sequence suffix removal."
+      ],
+      "novelty": "W80-05 preserves KV recent-cell rollback histories, a different cache. W72/93 optimize QSA key preparation, but no prior item found preserving pooled-key validity specifically across a successful recurrent-only state_read.",
+      "required_validation": [
+        "Snapshot indexer bytes/cells around PARTIAL_ONLY read and verify they remain identical.",
+        "Compare outputs and validity prefixes through reject/restore/redecode, full restore, failed restore and multiple independent slots.",
+        "Measure blocks repooled per rollback with idxk caching on, then 48T throughput; no benefit if clamping already prevents checkpoints."
+      ],
+      "high_impact_condition": "LLAMA_QSA_IDXK_CACHE=1 plus actual checkpoint fallback. OPT-282 or ample native rollback capacity can make this route rare.",
+      "status": "Unimplemented source-backed candidate; high-impact potential is conditional, not certified"
+    },
+    {
+      "id": "W98-04",
+      "title": "Roll the existing ngram-mod polynomial across adjacent windows",
+      "file": "common/ngram-mod.cpp",
+      "line": 18,
+      "target_models": [
+        "All CPU-served target models configured with ngram-mod, especially long repetitive prompts and larger n_match"
+      ],
+      "root_cause": "idx recomputes an n-step dependent Horner hash for every overlapping window. begin and incremental ingestion call add for adjacent prompt starts, and the draft chain calls get on adjacent windows of its growing buffer. Those windows differ by one outgoing and one incoming token, yet each repeats n multiplications. This is separate from unordered ngram-cache hashing and ngram-simple search.",
+      "exact_fix": "Retain the exact 64-bit polynomial and table. For a contiguous run, compute H once and precompute A^(n-1) modulo 2^64, A=0x5851f42d4c957f2d. Advance with H_next=((H-uint64(old)*A^(n-1))*A+uint64(new)) modulo 2^64; reduce H modulo entries.size only at access. Add a bounded bulk-adjacent ingestion helper and use the same local recurrence for the generated chain. Preserve sequential insertion/overwrite order and EMPTY/used accounting. Retain idx for isolated calls, n==0 and non-64-bit platforms. Do not parallelize table mutations.",
+      "est_speedup": {
+        "measured": false,
+        "component_hypothesis": "Changes hash arithmetic for N windows from O(N*n_match) to O(N+n_match); hypothesize 2-8x hash phase for n_match>=16, bounded by random table misses. Full prompt admission benefits more than a short draft chain; 48T model gain unknown.",
+        "end_to_end": "Unknown. Zero gain or regression is possible; no 48T model benchmark was run. Do not add these estimates."
+      },
+      "env_flag": "LLAMA_W98_NGRAM_MOD_ROLLING (proposed, default off)",
+      "safety_invariants": [
+        "Unsigned wraparound and signed token conversion must exactly match size_t Horner on the supported 64-bit platform.",
+        "Keep hash/table layout, collisions, overwrite order, occupancy and reset policy unchanged.",
+        "Restart recurrence at every discontinuity; do not reuse it across prompt replacement, reset or independent sequence runs."
+      ],
+      "source_evidence": [
+        "common/ngram-mod.cpp:15-24 recomputes the full hash.",
+        "common/speculative.cpp:3583-3584 ingests adjacent prompt windows.",
+        "common/speculative.cpp:3619-3620 ingests incremental windows.",
+        "common/speculative.cpp:3632-3633 queries adjacent generated windows."
+      ],
+      "novelty": "W64-03 changes permutation-colliding XOR hashing in ngram-cache; W64-04/OPT-302 index ngram-simple. This preserves the already ordered ngram-mod polynomial and accelerates overlapping-window evaluation. W64 excluded ngram-mod reset as lifecycle-only; this is hashing, not reset.",
+      "required_validation": [
+        "Independent Python property check passed for 8192 windows, signed int32 inputs, n=1..127 and four table sizes; not an implementation benchmark.",
+        "Future C++ test must compare every table entry, used count and full draft output after collisions, resets and incremental ingestion.",
+        "Benchmark long prompt ingestion and short drafting separately with n_match=16/24/32; then served TTFT and throughput at 48T."
+      ],
+      "high_impact_condition": "Requires ngram-mod selected and sufficient ingestion/hash work. This targets serial host work; it does not claim that 48 inference threads accelerate the hasher.",
+      "status": "Unimplemented source-backed candidate; high-impact potential is conditional, not certified"
+    },
+    {
+      "id": "W98-05",
+      "title": "Share the immutable static ngram cache across server sequences",
+      "file": "common/speculative.cpp",
+      "line": 3750,
+      "target_models": [
+        "All CPU target models using ngram-cache with a substantial loaded static cache and multiple server slots"
+      ],
+      "root_cause": "The constructor loads a static cache once, then deep-copies its nested unordered maps into each seq_info. Its served use is read-only lookup in common_ngram_cache_draft. np slots therefore retain np equivalent static maps and perform np node-allocation/copy passes; construction through make_unique(state) can copy this owning structure again. Large static corpora increase startup latency and resident memory on the same host as model weights/KV.",
+      "exact_fix": "Move the loaded static map into one implementation-owned shared_ptr<const common_ngram_cache> shared by all sequences and implementation copies. Make only the static-cache lookup arguments const-correct; retain independent mutable context/dynamic maps. Keep absent-static-cache semantics through one immutable empty map. A future merge/reload must construct and publish a new immutable owner, never mutate an object in use. Inspect copy/clone lifetimes and eliminate the extra static-map deep copy in factory construction through shared ownership rather than changing dynamic-cache semantics.",
+      "est_speedup": {
+        "measured": false,
+        "component_hypothesis": "Static-map retained memory falls from np*M to approximately M (75% saved at np=4), excluding small owner metadata. Static deep-copy allocations are removed. Startup/cache-footprint impact can be high for large corpora; no steady token/s speedup is claimed.",
+        "end_to_end": "Unknown. Zero gain or regression is possible; no 48T model benchmark was run. Do not add these estimates."
+      },
+      "env_flag": "LLAMA_W98_NGRAM_STATIC_SHARED (proposed, default off)",
+      "safety_invariants": [
+        "Static iteration order and per-entry counts must remain those of the original loaded map; no rebuilding in a different insertion order.",
+        "Context and dynamic caches remain per-sequence and mutable.",
+        "Keep ownership alive across all drafts and copied implementations; reload/merge requires a distinct immutable version.",
+        "Check file-load errors and empty-cache behavior are unchanged."
+      ],
+      "source_evidence": [
+        "common/speculative.cpp:3717-3719 owns three maps in every seq_info.",
+        "common/speculative.cpp:3746-3752 loads once and deep-copies static map per slot.",
+        "common/speculative.cpp:3810-3814 passes static map to drafting.",
+        "common/speculative.cpp:4326 constructs the final implementation from state."
+      ],
+      "novelty": "W64-02 borrows successor maps during individual lookups; W92-05 caches per-ngram winner summaries. Neither shares the complete loaded immutable corpus between seq_info objects. This changes persistent ownership, not lookup arithmetic.",
+      "required_validation": [
+        "Compare tokens, confidence-threshold decisions and tied successor selection against existing behavior for np=1/4/16.",
+        "Measure constructor allocation count, peak and retained RSS for a real large static cache.",
+        "Exercise owner copying/destruction and reload/error paths; verify dynamic updates do not leak across slots."
+      ],
+      "high_impact_condition": "High memory/startup impact requires a large static map and multiple slots. For no static file or np=1, impact is limited; this is not a measured steady decode optimization.",
+      "status": "Unimplemented source-backed candidate; high-impact potential is conditional, not certified"
+    },
+    {
+      "id": "W98-06",
+      "title": "Borrow host target layer outputs during synchronous DFlash feature gathering",
+      "file": "src/llama-context.cpp",
+      "line": 3338,
+      "target_models": [
+        "DS41F + DSpark41 and compatible DFlash/DFlash2 target-drafter pairs using captured target layer inputs"
+      ],
+      "root_cause": "extract_layer_inputs eagerly copies every enabled target layer tensor to embd_layer_inp. DFlash process then reads these copied rows and memcpy-gathers them again into features_buf. On a single target ubatch, captured layer tensors are graph outputs already protected from allocator reuse within that graph; a synchronous host consumer can potentially read their allocated bytes directly until the next target mutation.",
+      "exact_fix": "Introduce a private read-only borrowed-layer view for the synchronous speculative consumer, restricted to one/last target ubatch, plain host F32 contiguous tensors with verified row stride and protected graph-output lifetime. In this explicit internal mode, retain tensor descriptors and skip the eager extraction copy; synchronize the target before exposing bytes and let DFlash gather from the borrowed rows. Invalidate before any target encode/decode, scheduler reset/reallocation, graph eviction, memory update or output mutation. Keep the public mutable getters on materialized storage, and eagerly use the old path for multi-ubatch, reordered, asynchronous overlap, shared-memory drafter or unproved lifetimes. No promise of zero-copy multi-ubatch extraction.",
+      "est_speedup": {
+        "measured": false,
+        "component_hypothesis": "Eliminates one write/read staging round trip of 4*layers*target_width*tokens bytes before the existing feature gather. Hypothesis 1.2-2x extraction-plus-gather memory phase for sizable batches; target inference and draft compute remain, so model gain is unknown.",
+        "end_to_end": "Unknown. Zero gain or regression is possible; no 48T model benchmark was run. Do not add these estimates."
+      },
+      "env_flag": "LLAMA_W98_SPEC_BORROW_LAYER_INPUTS (proposed, default off)",
+      "safety_invariants": [
+        "Only internal const consumers may borrow; public pointer mutability/aliasing semantics must remain intact.",
+        "The target graph allocation must outlive the entire gather; exclude target/draft memory sharing and overlapped target mutation.",
+        "Preserve original batch-row indexing; fallback on nonidentity output reordering and multi-ubatch accumulation.",
+        "Retain all finite-value sanitation and corruption checks in DFlash."
+      ],
+      "source_evidence": [
+        "src/llama-context.cpp:3313-3338 eagerly extracts each captured layer.",
+        "src/llama-graph.cpp:1879-1884 marks captured layer tensors as graph outputs.",
+        "common/speculative.cpp:1880-1889 resolves target feature pointers.",
+        "common/speculative.cpp:1907-1913 gathers those rows into features_buf."
+      ],
+      "novelty": "OPT-262/W58 borrows logits, W80-03 compacts DSpark confidence, and W72-04 fuses feature gather with sanitation. This removes the earlier target-layer extraction copy while retaining the gather and sanitizer. No borrowed hidden-layer mechanism found in the inspected corpus/history.",
+      "required_validation": [
+        "Byte-compare gathered features and final logits for finite/nonfinite inputs, scattered tree winner rows and multiple active sequences.",
+        "Exercise all fallback guards and public getter materialization after private-mode extraction.",
+        "Use allocator generation/lifetime assertions and ASan in a future implementation; measure removed bytes and host phase at 48T."
+      ],
+      "high_impact_condition": "Single-ubatch synchronous CPU host feature capture. Larger prefill/verify batches offer more savings; multi-ubatch prompt processing and overlapping/shared target execution initially receive no benefit.",
+      "status": "Unimplemented source-backed candidate; high-impact potential is conditional, not certified"
+    }
+  ]
+}
