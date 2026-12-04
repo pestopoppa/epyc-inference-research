@@ -1600,6 +1600,530 @@ def run_rankserve_offline_evaluation(
 
 
 # ---------------------------------------------------------------------------
+# Component 6: DS41-VERIFY-3-HYBRID-STATIC-PARITY-1 (static/slow-epoch hot-expert
+# HBM residency + exact CPU cold execution, concurrent critical-path scorer)
+# ---------------------------------------------------------------------------
+
+HYBRID_STATIC_TASK_ID = "DS41-VERIFY-3-HYBRID-STATIC-PARITY-1"
+HYBRID_STATIC_PROMOTION_SPEEDUP = 1.05  # stop rule: <1.05x vs whole-layer -ncmoe => retain whole-layer
+HYBRID_RESIDUAL_HBM_GIB = (4.0, 8.0, 16.0, 24.0)  # residual MI210 HBM after DSpark/KV/attention
+
+ExpertKey = tuple[int, int]  # (layer, expert)
+
+
+@dataclass(frozen=True)
+class HybridCriticalPathModel:
+    """Concurrent CPU || (GPU + copy) per-layer-step latency model.
+
+    Defaults reproduce the P4 anchors for an 18.8 MB DS41 MXFP4 expert: PCIe Gen4
+    copy ``~783 us`` vs EPYC DDR5-5600 exact CPU execution ``~37.6 us`` (35-39 us
+    band) => ``~21``-use break-even, so on-demand decode paging is closed.
+    """
+
+    ddr5_bw_gb_s: float = 500.0  # effective per-expert DDR5 stream bandwidth (NPS4, 485.9-539.3 GB/s)
+    pcie_bw_gb_s: float = 24.0  # MI210 PCIe Gen4 effective H2D
+    gpu_hbm_bw_gb_s: float = 1200.0  # MI210 HBM2e effective resident-expert read
+    cpu_launch_us: float = 0.0
+    gpu_launch_us: float = 0.0
+    pcie_overhead_us: float = 0.0
+    cpu_token_exponent: float = 0.2  # sublinear weight-once CPU scaling: t(m) = t(1) * m**exp
+    gpu_token_slope: float = 0.02
+    ddr5_contention_factor: float = 1.0  # DDR5 GB/s lost per GB/s of concurrent PCIe DMA from host DDR5
+    min_ddr5_fraction: float = 0.05
+    activation_bytes_per_token: int = 0  # hidden-state PCIe round trip when a layer step is split CPU+GPU
+
+    def effective_ddr5_bw_gb_s(self, concurrent_pcie_gb_s: float = 0.0) -> float:
+        lost = self.ddr5_contention_factor * max(0.0, float(concurrent_pcie_gb_s))
+        return max(self.ddr5_bw_gb_s * self.min_ddr5_fraction, self.ddr5_bw_gb_s - lost)
+
+    def cpu_expert_us(self, expert_bytes: int, tokens: float = 1.0, concurrent_pcie_gb_s: float = 0.0) -> float:
+        t = max(1.0, float(tokens))
+        bw = self.effective_ddr5_bw_gb_s(concurrent_pcie_gb_s)
+        return self.cpu_launch_us + expert_bytes / (bw * 1e3) * (t ** self.cpu_token_exponent)
+
+    def gpu_expert_us(self, expert_bytes: int, tokens: float = 1.0) -> float:
+        t = max(1.0, float(tokens))
+        return self.gpu_launch_us + expert_bytes / (self.gpu_hbm_bw_gb_s * 1e3) * (1.0 + self.gpu_token_slope * (t - 1.0))
+
+    def pcie_copy_us(self, n_bytes: int) -> float:
+        return self.pcie_overhead_us + n_bytes / (self.pcie_bw_gb_s * 1e3) if n_bytes > 0 else 0.0
+
+    def activation_us(self, n_tokens: int) -> float:
+        b = self.activation_bytes_per_token * max(0, int(n_tokens))
+        return b / (self.pcie_bw_gb_s * 1e3) if b > 0 else 0.0
+
+    def pcie_vs_ddr5_ratio(self, expert_bytes: int) -> float:
+        return self.pcie_copy_us(expert_bytes) / self.cpu_expert_us(expert_bytes, 1.0)
+
+    def break_even_uses(self, expert_bytes: int) -> int:
+        """Uses needed for one PCIe copy to amortize vs exact CPU execution (P4 definition: copy / CPU-use)."""
+        return int(math.ceil(self.pcie_copy_us(expert_bytes) / self.cpu_expert_us(expert_bytes, 1.0)))
+
+    def net_break_even_uses(self, expert_bytes: int) -> float:
+        """Stricter: copy / (CPU - GPU) per-use saving; ``inf`` if GPU never wins."""
+        gain = self.cpu_expert_us(expert_bytes, 1.0) - self.gpu_expert_us(expert_bytes, 1.0)
+        return math.inf if gain <= 0 else self.pcie_copy_us(expert_bytes) / gain
+
+    def sublinear_cpu_scaling(self, expert_bytes: int, tokens: Sequence[int] = (1, 2, 3, 4, 5, 6, 8)) -> list[dict[str, float]]:
+        """Apex Fig. 3c-style check: per-token CPU efficiency ``m * t(1) / t(m)`` (>1 => sublinear)."""
+        t1 = self.cpu_expert_us(expert_bytes, 1.0)
+        return [
+            {"tokens": int(m), "cpu_us": round(self.cpu_expert_us(expert_bytes, m), 4),
+             "linear_us": round(m * t1, 4), "efficiency": round(m * t1 / self.cpu_expert_us(expert_bytes, m), 4)}
+            for m in tokens
+        ]
+
+
+def group_micro_batch(ids: Sequence[int], reread_guard: bool = True) -> list[tuple[int, int]]:
+    """``CoX-MoE`` micro-batch re-read guard.
+
+    Guarded: each expert shared by several tokens of one micro-batch is read once
+    (``(expert, n_tokens)`` weight-once group). Unguarded: every token occurrence
+    re-reads the expert weights (``(expert, 1)`` repeated) -- the double-counting /
+    thrash pattern intake-3396 warns against.
+    """
+    if reread_guard:
+        return sorted(Counter(int(x) for x in ids if int(x) >= 0).items())
+    return [(int(x), 1) for x in ids if int(x) >= 0]
+
+
+def _layer_bytes_fn(expert_bytes: int | Sequence[int]) -> Callable[[int], int]:
+    if isinstance(expert_bytes, (int, np.integer)):
+        b = int(expert_bytes)
+        return lambda _il: b
+    arr = [int(x) for x in expert_bytes]
+    return lambda il: arr[il]
+
+
+def whole_layer_placement(
+    n_layers: int, n_experts: int, expert_bytes: int | Sequence[int], budget_bytes: float
+) -> set[ExpertKey]:
+    """Whole-layer ``-ncmoe`` baseline: GPU keeps the LAST layers' full expert banks within budget."""
+    bfn = _layer_bytes_fn(expert_bytes)
+    used = 0
+    resident: set[ExpertKey] = set()
+    for il in range(n_layers - 1, -1, -1):
+        layer_b = bfn(il) * n_experts
+        if used + layer_b > budget_bytes:
+            break
+        used += layer_b
+        resident.update((il, e) for e in range(n_experts))
+    return resident
+
+
+class HybridStaticPlacementScorer:
+    """Critical-path ``sum_steps max(CPU, GPU + copy + act)`` scorer over MCT1 layer steps.
+
+    Cold (non-resident) experts run exactly on CPU (no on-demand PCIe paging); resident
+    experts run from HBM. Maintains per-step CPU/GPU totals so ``MoEpic`` local exchange
+    can update/rollback incrementally.
+    """
+
+    def __init__(
+        self,
+        records: Sequence[MCT1Record],
+        expert_bytes: int | Sequence[int],
+        hw: HybridCriticalPathModel | None = None,
+        reread_guard: bool = True,
+    ) -> None:
+        self.hw = hw or HybridCriticalPathModel()
+        self.bytes_of = _layer_bytes_fn(expert_bytes)
+        self.reread_guard = reread_guard
+        self.steps: list[list[tuple[ExpertKey, int]]] = []
+        self.step_tokens: list[int] = []
+        self.key_steps: dict[ExpertKey, list[int]] = {}
+        self.reread_bytes_avoided = 0
+        for rec in records:
+            groups = group_micro_batch(rec.ids, reread_guard)
+            si = len(self.steps)
+            self.steps.append([((rec.layer, e), c) for e, c in groups])
+            self.step_tokens.append(max(1, len(rec.ids) // max(1, rec.n_used)))
+            b = self.bytes_of(rec.layer)
+            for e, c in groups:
+                lst = self.key_steps.setdefault((rec.layer, e), [])
+                if not lst or lst[-1] != si:
+                    lst.append(si)
+                if reread_guard:
+                    self.reread_bytes_avoided += (c - 1) * b
+        self._cpu: list[float] = []
+        self._gpu: list[float] = []
+        self._step_us: list[float] = []
+        self.resident: set[ExpertKey] = set()
+        self.total_us = 0.0
+
+    # -- per-expert costs ------------------------------------------------
+    def _cpu_cost(self, key: ExpertKey, c: int) -> float:
+        return self.hw.cpu_expert_us(self.bytes_of(key[0]), c)
+
+    def _gpu_cost(self, key: ExpertKey, c: int) -> float:
+        return self.hw.gpu_expert_us(self.bytes_of(key[0]), c)
+
+    def _combine(self, si: int, cpu: float, gpu: float) -> float:
+        act = self.hw.activation_us(self.step_tokens[si]) if (cpu > 0.0 and gpu > 0.0) else 0.0
+        return max(cpu, gpu + act)
+
+    def first_order_scores(self) -> dict[ExpertKey, float]:
+        """Per-HBM-byte savings ``sum_uses (cpu_us - gpu_us) / bytes`` (ignores max/activation coupling)."""
+        out: dict[ExpertKey, float] = {}
+        for step in self.steps:
+            for key, c in step:
+                out[key] = out.get(key, 0.0) + (self._cpu_cost(key, c) - self._gpu_cost(key, c))
+        return {k: v / max(1, self.bytes_of(k[0])) for k, v in out.items()}
+
+    def greedy_placement(self, budget_bytes: float, scores: dict[ExpertKey, float] | None = None) -> set[ExpertKey]:
+        sc = scores if scores is not None else self.first_order_scores()
+        used = 0
+        res: set[ExpertKey] = set()
+        for k in sorted(sc, key=lambda k: (-sc[k], k)):
+            b = self.bytes_of(k[0])
+            if sc[k] <= 0.0 or used + b > budget_bytes:
+                continue
+            res.add(k)
+            used += b
+        return res
+
+    def placement_bytes(self, resident: set[ExpertKey]) -> int:
+        return sum(self.bytes_of(k[0]) for k in resident)
+
+    # -- evaluation --------------------------------------------------------
+    def set_placement(self, resident: set[ExpertKey]) -> float:
+        self.resident = set(resident)
+        self._cpu, self._gpu, self._step_us = [], [], []
+        for si, step in enumerate(self.steps):
+            cpu = gpu = 0.0
+            for key, c in step:
+                if key in self.resident:
+                    gpu += self._gpu_cost(key, c)
+                else:
+                    cpu += self._cpu_cost(key, c)
+            self._cpu.append(cpu)
+            self._gpu.append(gpu)
+            self._step_us.append(self._combine(si, cpu, gpu))
+        self.total_us = float(sum(self._step_us))
+        return self.total_us
+
+    def hit_rates(self, resident: set[ExpertKey] | None = None) -> dict[str, float]:
+        """RT-7 hit rates: count-weighted (per access) and byte-weighted (per weight byte read)."""
+        res = self.resident if resident is None else resident
+        acc = hit = 0
+        acc_b = hit_b = 0
+        for step in self.steps:
+            for key, _c in step:
+                b = self.bytes_of(key[0])
+                acc += 1
+                acc_b += b
+                if key in res:
+                    hit += 1
+                    hit_b += b
+        return {
+            "count_weighted_hit_rate": round(hit / max(1, acc), 6),
+            "byte_weighted_hit_rate": round(hit_b / max(1, acc_b), 6),
+            "accesses": acc,
+            "bytes_read": acc_b,
+            "hbm_hit_bytes": hit_b,
+        }
+
+    def _apply_toggle(self, key: ExpertKey, to_gpu: bool, touched: dict[int, tuple[float, float, float]]) -> None:
+        for si in self.key_steps.get(key, ()):
+            if si not in touched:
+                touched[si] = (self._cpu[si], self._gpu[si], self._step_us[si])
+            for k, c in self.steps[si]:
+                if k != key:
+                    continue
+                cc, gc = self._cpu_cost(k, c), self._gpu_cost(k, c)
+                if to_gpu:
+                    self._cpu[si] -= cc
+                    self._gpu[si] += gc
+                else:
+                    self._gpu[si] -= gc
+                    self._cpu[si] += cc
+            self._cpu[si] = max(0.0, self._cpu[si])
+            self._gpu[si] = max(0.0, self._gpu[si])
+
+    def try_exchange(self, out_key: ExpertKey | None, in_key: ExpertKey | None, eps_us: float = 1e-9) -> tuple[bool, float]:
+        """Apply swap, keep iff critical path strictly improves by > eps; else exact rollback."""
+        touched: dict[int, tuple[float, float, float]] = {}
+        if out_key is not None:
+            self._apply_toggle(out_key, False, touched)
+        if in_key is not None:
+            self._apply_toggle(in_key, True, touched)
+        delta = 0.0
+        for si, (_c, _g, old) in touched.items():
+            new = self._combine(si, self._cpu[si], self._gpu[si])
+            self._step_us[si] = new
+            delta += new - old
+        if delta < -eps_us:
+            if out_key is not None:
+                self.resident.discard(out_key)
+            if in_key is not None:
+                self.resident.add(in_key)
+            self.total_us += delta
+            return True, delta
+        for si, (c, g, s) in touched.items():  # rollback
+            self._cpu[si], self._gpu[si], self._step_us[si] = c, g, s
+        return False, delta
+
+    def moepic_local_exchange(
+        self, budget_bytes: float, max_rounds: int = 256, frontier: int = 32, eps_us: float = 1e-9
+    ) -> dict[str, Any]:
+        """``MoEpic`` 1-swap local exchange on the current placement with rollback on worse critical path."""
+        scores = self.first_order_scores()
+        start = self.total_us
+        accepted = rolled_back = 0
+        for _ in range(max(0, max_rounds)):
+            improved = False
+            res_sorted = sorted(self.resident, key=lambda k: (scores.get(k, 0.0), k))[:frontier]
+            cand = sorted((k for k in scores if k not in self.resident), key=lambda k: (-scores[k], k))[:frontier]
+            used = self.placement_bytes(self.resident)
+            for ck in cand:
+                cb = self.bytes_of(ck[0])
+                outs: list[ExpertKey | None] = [None] if used + cb <= budget_bytes else []
+                outs += [r for r in res_sorted if used - self.bytes_of(r[0]) + cb <= budget_bytes]
+                for rk in outs:
+                    ok, _d = self.try_exchange(rk, ck, eps_us)
+                    if ok:
+                        accepted += 1
+                        improved = True
+                        break
+                    rolled_back += 1
+                if improved:
+                    break
+            if not improved:
+                break
+        assert self.placement_bytes(self.resident) <= budget_bytes
+        return {
+            "accepted_swaps": accepted,
+            "rolled_back_swaps": rolled_back,
+            "start_us": round(start, 4),
+            "final_us": round(self.total_us, 4),
+            "improvement_us": round(start - self.total_us, 4),
+        }
+
+
+def replay_on_demand_pcie_lru(
+    records: Sequence[MCT1Record],
+    expert_bytes: int | Sequence[int],
+    budget_bytes: float,
+    hw: HybridCriticalPathModel | None = None,
+    reread_guard: bool = True,
+) -> dict[str, Any]:
+    """Closed arm: dynamic LRU HBM cache paging misses over PCIe at decode time (GPU + copy path).
+
+    With ``reread_guard`` the experts of the current micro-batch are pinned so they cannot be
+    evicted (and re-copied) by sibling tokens of the same step.
+    """
+    from collections import OrderedDict
+
+    hw = hw or HybridCriticalPathModel()
+    bfn = _layer_bytes_fn(expert_bytes)
+    lru: OrderedDict[ExpertKey, int] = OrderedDict()
+    used = 0
+    total = 0.0
+    hits = acc = 0
+    hit_b = acc_b = pcie_b = 0
+    for rec in records:
+        groups = group_micro_batch(rec.ids, reread_guard)
+        pinned = {(rec.layer, e) for e, _ in groups} if reread_guard else set()
+        gpu = copy_b = 0.0
+        for e, c in groups:
+            key = (rec.layer, e)
+            b = bfn(rec.layer)
+            acc += 1
+            acc_b += b
+            if key in lru:
+                lru.move_to_end(key)
+                hits += 1
+                hit_b += b
+            else:
+                copy_b += b
+                if b <= budget_bytes:
+                    while used + b > budget_bytes and lru:
+                        victim = next((k for k in lru if k not in pinned), None)
+                        if victim is None:
+                            break
+                        used -= lru.pop(victim)
+                    if used + b <= budget_bytes:
+                        lru[key] = b
+                        used += b
+            gpu += hw.gpu_expert_us(b, c)
+        pcie_b += int(copy_b)
+        total += gpu + hw.pcie_copy_us(int(copy_b))
+    return {
+        "total_us": round(total, 4),
+        "count_weighted_hit_rate": round(hits / max(1, acc), 6),
+        "byte_weighted_hit_rate": round(hit_b / max(1, acc_b), 6),
+        "pcie_bytes": pcie_b,
+    }
+
+
+def replay_slow_epoch_placement(
+    records: Sequence[MCT1Record],
+    expert_bytes: int | Sequence[int],
+    budget_bytes: float,
+    initial: set[ExpertKey],
+    hw: HybridCriticalPathModel | None = None,
+    epoch_steps: int = 4096,
+    reread_guard: bool = True,
+) -> dict[str, Any]:
+    """Slow-epoch re-placement: refit hot set from the previous epoch; migrate in background.
+
+    Departing experts drop to CPU at the epoch boundary; arrivals become resident only once
+    their PCIe copy completes. While migration DMA runs, CPU DDR5 bandwidth is reduced by the
+    concurrent contention term.
+    """
+    hw = hw or HybridCriticalPathModel()
+    bfn = _layer_bytes_fn(expert_bytes)
+    active = set(initial)
+    pending: set[ExpertKey] = set()
+    remaining_b = 0.0
+    total = 0.0
+    migrated = 0
+    n = len(records)
+    for start in range(0, n, max(1, epoch_steps)):
+        if start > 0:
+            prev = HybridStaticPlacementScorer(records[max(0, start - epoch_steps):start], expert_bytes, hw, reread_guard)
+            target = prev.greedy_placement(budget_bytes)
+            active = (active | pending) & target
+            pending = target - active
+            remaining_b = float(sum(bfn(k[0]) for k in pending))
+            migrated += int(remaining_b)
+        for rec in records[start:start + epoch_steps]:
+            contend = hw.pcie_bw_gb_s if remaining_b > 0 else 0.0
+            cpu = gpu = 0.0
+            for e, c in group_micro_batch(rec.ids, reread_guard):
+                key = (rec.layer, e)
+                b = bfn(rec.layer)
+                if key in active:
+                    gpu += hw.gpu_expert_us(b, c)
+                else:
+                    cpu += hw.cpu_expert_us(b, c, contend)
+            n_tok = max(1, len(rec.ids) // max(1, rec.n_used))
+            act = hw.activation_us(n_tok) if (cpu > 0 and gpu > 0) else 0.0
+            step = max(cpu, gpu + act)
+            total += step
+            if remaining_b > 0:
+                remaining_b -= step * hw.pcie_bw_gb_s * 1e3
+                if remaining_b <= 0:
+                    active |= pending
+                    pending = set()
+                    remaining_b = 0.0
+    return {"total_us": round(total, 4), "migrated_bytes": migrated, "epoch_steps": epoch_steps}
+
+
+def hybrid_static_verdict(best_static_speedup: float, threshold: float = HYBRID_STATIC_PROMOTION_SPEEDUP) -> str:
+    return "PROMOTE_STATIC_HOT_HBM" if best_static_speedup >= threshold else "RETAIN_WHOLE_LAYER_NCMOE"
+
+
+def _hybrid_arm_recorder(
+    held: HybridStaticPlacementScorer, arms: dict[str, dict[str, Any]]
+) -> Callable[..., None]:
+    def _arm(name: str, res: set[ExpertKey], extra: dict[str, Any] | None = None) -> None:
+        us = held.set_placement(res)
+        arms[name] = {"total_us": round(us, 4), "hbm_bytes": held.placement_bytes(res),
+                      **held.hit_rates(res), **(extra or {})}
+    return _arm
+
+
+def replay_hybrid_static_comparison(
+    spec: MoEModelSpec,
+    train_sessions: Sequence[MoESessionTrace],
+    heldout_sessions: Sequence[MoESessionTrace],
+    residual_hbm_gib: Sequence[float] = HYBRID_RESIDUAL_HBM_GIB,
+    hw: HybridCriticalPathModel | None = None,
+    ubatch_tokens: int = 4,
+    reread_guard: bool = True,
+    moepic_rounds: int = 64,
+    epoch_steps: int = 4096,
+) -> dict[str, Any]:
+    """Equal-HBM static-vs-whole-layer critical-path rankings on held-out traces.
+
+    Placement is fit on ``train_sessions`` only; all arms are scored on held-out records.
+    """
+    hw = hw or HybridCriticalPathModel(activation_bytes_per_token=2 * 2 * spec.n_embd)
+    n_layers = int(heldout_sessions[0].decode_ids.shape[1])
+    sub = MoEModelSpec(
+        name=spec.name, n_layers=n_layers, n_experts=spec.n_experts, top_k=spec.top_k, n_embd=spec.n_embd,
+        n_kv_heads=spec.n_kv_heads, head_dim_kv=spec.head_dim_kv, kv_bytes_per_elem=spec.kv_bytes_per_elem,
+        routed_expert_bytes_total=spec.bytes_per_expert * spec.n_experts * n_layers,
+        dense_and_attn_bytes=spec.dense_and_attn_bytes,
+    )
+    eb = spec.bytes_per_expert
+    train_recs = sessions_to_mct1_trace(train_sessions, sub, ubatch_tokens).records
+    held_recs = sessions_to_mct1_trace(heldout_sessions, sub, ubatch_tokens).records
+    n_tokens = sum(int(s.decode_ids.shape[0]) for s in heldout_sessions)
+    fit = HybridStaticPlacementScorer(train_recs, eb, hw, reread_guard)
+    held = HybridStaticPlacementScorer(held_recs, eb, hw, reread_guard)
+    all_cpu_us = held.set_placement(set())
+    budgets: list[dict[str, Any]] = []
+    best_speedup = 0.0
+    for gib in residual_hbm_gib:
+        budget = gib * (1 << 30) * n_layers / spec.n_layers  # scale nominal budget to simulated layers
+        arms: dict[str, dict[str, Any]] = {}
+        _arm = _hybrid_arm_recorder(held, arms)
+        arms["all_cpu"] = {"total_us": round(all_cpu_us, 4), "hbm_bytes": 0, **held.hit_rates(set())}
+        _arm("whole_layer_ncmoe", whole_layer_placement(n_layers, spec.n_experts, eb, budget))
+        greedy = fit.greedy_placement(budget)
+        _arm("static_hot_greedy", greedy)
+        fit.set_placement(greedy)
+        ex = fit.moepic_local_exchange(budget, max_rounds=moepic_rounds)
+        _arm("static_hot_moepic", set(fit.resident), {"moepic": ex})
+        sl = replay_slow_epoch_placement(held_recs, eb, budget, greedy, hw, epoch_steps, reread_guard)
+        arms["slow_epoch_hot"] = {"total_us": sl["total_us"], "hbm_bytes": held.placement_bytes(greedy),
+                                  "migrated_bytes": sl["migrated_bytes"]}
+        od = replay_on_demand_pcie_lru(held_recs, eb, budget, hw, reread_guard)
+        arms["on_demand_pcie_lru_closed"] = {"hbm_bytes": int(budget), **od}
+        base = arms["whole_layer_ncmoe"]["total_us"]
+        for a in arms.values():
+            a["projected_tpot_ms"] = round(a["total_us"] / max(1, n_tokens) / 1000.0, 6)
+            a["speedup_vs_whole_layer"] = round(base / a["total_us"], 6) if a["total_us"] > 0 else 0.0
+            assert a["hbm_bytes"] <= budget + 1  # equal-HBM accounting
+        static_best = max(arms[k]["speedup_vs_whole_layer"] for k in ("static_hot_greedy", "static_hot_moepic", "slow_epoch_hot"))
+        best_speedup = max(best_speedup, static_best)
+        budgets.append({
+            "residual_hbm_gib": gib,
+            "effective_budget_bytes": int(budget),
+            "ranking": sorted(arms, key=lambda k: arms[k]["total_us"]),
+            "arms": arms,
+            "best_static_speedup_vs_whole_layer": static_best,
+        })
+    return {
+        "task_id": HYBRID_STATIC_TASK_ID,
+        "model": spec.name,
+        "n_layers_simulated": n_layers,
+        "n_heldout_tokens": n_tokens,
+        "expert_bytes": eb,
+        "reread_guard": reread_guard,
+        "reread_bytes_avoided_heldout": held.reread_bytes_avoided,
+        "hardware_model": asdict(hw),
+        "pcie_break_even": {
+            "pcie_copy_us": round(hw.pcie_copy_us(eb), 3),
+            "cpu_ddr5_us": round(hw.cpu_expert_us(eb, 1), 3),
+            "pcie_vs_ddr5_ratio": round(hw.pcie_vs_ddr5_ratio(eb), 3),
+            "break_even_uses": hw.break_even_uses(eb),
+            "net_break_even_uses": round(hw.net_break_even_uses(eb), 3),
+        },
+        "sublinear_cpu_scaling": hw.sublinear_cpu_scaling(eb),
+        "budgets": budgets,
+        "gate": {"threshold_speedup": HYBRID_STATIC_PROMOTION_SPEEDUP, "best_static_speedup": best_speedup,
+                 "verdict": hybrid_static_verdict(best_speedup)},
+    }
+
+
+def run_hybrid_static_offline_evaluation(
+    residual_hbm_gib: Sequence[float] = HYBRID_RESIDUAL_HBM_GIB,
+    reread_guard: bool = True,
+    **gen_kwargs: Any,
+) -> dict[str, Any]:
+    tr, he, info = generate_calibrated_ds41_sessions(**gen_kwargs)
+    return {
+        "schema": SCHEMA_VERSION,
+        "task_id": HYBRID_STATIC_TASK_ID,
+        "trace_provenance": info,
+        "replay": replay_hybrid_static_comparison(DS41_SPEC, tr, he, residual_hbm_gib, reread_guard=reread_guard),
+    }
+
+
+# ---------------------------------------------------------------------------
 # End-to-End Offline Evaluation & CLI
 # ---------------------------------------------------------------------------
 
@@ -1779,7 +2303,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--rankserve-output", type=Path, default=None,
                         help="Run only the MOE-CACHE-RANKSERVE-1 replay and write its JSON here")
     parser.add_argument("--hbm-budget-mib", type=float, default=RANKSERVE_DEFAULT_HBM_MIB)
+    parser.add_argument("--hybrid-static-output", type=Path, default=None,
+                        help="Run only the DS41-VERIFY-3-HYBRID-STATIC-PARITY-1 critical-path replay and write JSON here")
+    parser.add_argument("--residual-hbm-gib", type=float, nargs="+", default=list(HYBRID_RESIDUAL_HBM_GIB))
+    parser.add_argument("--no-reread-guard", action="store_true", help="Disable CoX-MoE micro-batch re-read guard")
     args = parser.parse_args(argv)
+
+    if args.hybrid_static_output is not None:
+        out_obj = run_hybrid_static_offline_evaluation(args.residual_hbm_gib, reread_guard=not args.no_reread_guard)
+        args.hybrid_static_output.parent.mkdir(parents=True, exist_ok=True)
+        args.hybrid_static_output.write_text(json.dumps(out_obj, indent=2) + "\n")
+        print(f"wrote {args.hybrid_static_output}")
+        return 0
 
     if args.rankserve_output is not None:
         out_obj = run_rankserve_offline_evaluation(hbm_budget_mib=args.hbm_budget_mib)
