@@ -1,0 +1,1068 @@
+{
+  "audit": "Wave 44 Deep Zen-5 AVX-512 GEMV/GEMM and MoE hot-kernel audit",
+  "created_utc": "2026-12-04T06:07:46.266042+00:00",
+  "requested_output": "/tmp/wave44_zen5_iqk_gemm_audit.json",
+  "requested_commit": "92ea6375a260bbfaf6b473567946f6b66ef652c6",
+  "worktree_head_observed": "8445562b01c40fa454fdb6146c25a4f64fd09a70",
+  "revision_resolution": "Worktree HEAD differs from the requested HEAD. All eight inspected source/dependency files match git show 92ea6375a byte for byte; line references refer to that fixed commit, copied under /tmp/wave44_source_snapshot.",
+  "source_manifest": {
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp": {
+      "sha256": "e219e50bbfdc8b19cb43a39f73a98031b0f2fccd00f6326e4cc1074a6f39f587",
+      "matches_worktree": true
+    },
+    "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp": {
+      "sha256": "ad6efdb4ddcbc8da6bc5de0d1782bd8f1fbea70a3c70bcc85bffd7a2e38c17c4",
+      "matches_worktree": true
+    },
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp": {
+      "sha256": "3983e55468dfb262285139fb2d99dd9d3b0fd27c834ea2040c47932c18e1a381",
+      "matches_worktree": true
+    },
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp": {
+      "sha256": "e48366471ca16cfe0593729029328a005c6c7170cc1030caf72641201061c27d",
+      "matches_worktree": true
+    },
+    "ggml/src/ggml-cpu/iqk/iqk_common.h": {
+      "sha256": "067d8b90c32ace80a72109c037abde61158d4ed92bec7c40532adde16aa2dfae",
+      "matches_worktree": true
+    },
+    "ggml/src/ggml-cpu/ggml-cpu.c": {
+      "sha256": "dee40a4c423ffb4331e563d6732ab491f757048a4891bb874580f88e572a77cd",
+      "matches_worktree": true
+    },
+    "ggml/src/ggml-cpu/arch/x86/quants.c": {
+      "sha256": "e46fe25b9ee135df0e252ab6eaf0fd3ea6fa6625922b2caaf2357535f036d4f5",
+      "matches_worktree": true
+    },
+    "ggml/include/ggml-c27r6-defaults.h": {
+      "sha256": "efc6b3c0e9a524ceaab456c0cced4ecda826b63c106281039bd3870759305eac",
+      "matches_worktree": true
+    }
+  },
+  "execution": {
+    "shell_prefix": "nice -n 19 taskset -c 34,38",
+    "host_observed": "AMD EPYC 9655, 96 physical cores, AVX-512/VNNI",
+    "tracked_files_edited": false,
+    "commits_or_pushes": false,
+    "forbidden_instruction_files_read": false,
+    "agents_spawned": false,
+    "model_runs": false,
+    "48T_benchmarks": false,
+    "method": "Read-only source/call-path audit, available OPT catalogs and all-ref commit subjects, small isolated /tmp decoder probe, scalar algebra and scheduling checks, advisory existing-object disassembly."
+  },
+  "ranking_interpretation": "Six ranked source-level candidates, not six proven high-impact wins. User-supplied 75-85% runtime attribution was not profiled here. The two-CPU affinity cannot establish real 48T speedups. No active service flags, actual GGUF tensor shapes, hit counts, production binary, or perf samples were verified. Estimates are conditional, overlap, and can be zero or negative.",
+  "novelty": {
+    "inspected_catalog": "/tmp/wave44_opt_catalog.json",
+    "inspected_all_ref_OPT_history": "/tmp/wave44_opt_history.txt",
+    "inspected_recent_IQK_history": "/tmp/wave44_iqk_history.txt",
+    "catalog_source_directory": "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204",
+    "unresolved_OPT_ids_without_definition_in_inspected_subjects_or_records": [
+      14,
+      26,
+      27,
+      72,
+      74,
+      75,
+      77,
+      78,
+      82,
+      88,
+      89,
+      98,
+      110,
+      115,
+      116,
+      117,
+      120,
+      121,
+      122,
+      127,
+      132,
+      133,
+      135,
+      148,
+      153,
+      157,
+      158,
+      159,
+      163,
+      167,
+      170
+    ],
+    "strict_OPT_1_to_170_novelty_certified": false,
+    "note": "Compared mechanisms, including opt-in implementations on other refs. Unknown definitions cannot be certified absent; this limitation is explicit rather than relabeling existing optimizations. Branch names identify broad scopes for additional IDs (including OPT-170 fast greedy spec guard); they are not treated as full implementation definitions.",
+    "additional_branch_scope_evidence": {
+      "110": [
+        "cpu-v12-opt110-topk-moe-avx512-20261204"
+      ],
+      "115": [
+        "cpu-v12-opt115-vec-dot-q41-q51-iq1-zmm-20261204"
+      ],
+      "116": [
+        "cpu-v12-opt116-vec-dot-iq1-zmm-20261204"
+      ],
+      "117": [
+        "cpu-v12-opt117-im2col-avx512-20261204"
+      ],
+      "120": [
+        "cpu-v12-opt120-rope-mrope-f16-avx512-20261204"
+      ],
+      "121": [
+        "cpu-v12-opt121-quantize-q8k-avx512-20261204"
+      ],
+      "122": [
+        "cpu-v12-opt122-gdn-state-avx512-20261204"
+      ],
+      "127": [
+        "cpu-v12-opt127-gdn-verify-rowtile-20261204"
+      ],
+      "132": [
+        "cpu-v12-opt132-gdn-reg-state-d128-20261204"
+      ],
+      "133": [
+        "cpu-v12-opt133-ffn-producer-quant-20261204"
+      ],
+      "135": [
+        "cpu-v12-opt135-iqk-iq4xs-r16u-zmm-20261204"
+      ],
+      "148": [
+        "cpu-v12-opt148-graph-setup-cache-20261204"
+      ],
+      "153": [
+        "cpu-v12-opt153-quant-q80-ref-avx512-20261204"
+      ],
+      "157": [
+        "cpu-v12-opt157-set-rows-mt-avx512-20261204"
+      ],
+      "158": [
+        "cpu-v12-opt158-moe-router-fuse-20261204"
+      ],
+      "159": [
+        "cpu-v12-opt159-l2norm-softmax-f16-avx512-20261204"
+      ],
+      "163": [
+        "cpu-v12-opt163-rope-set-rows-fuse-20261204"
+      ],
+      "167": [
+        "cpu-v12-opt167-add-rms-mul-fuse-20261204"
+      ],
+      "170": [
+        "cpu-v12-opt170-fast-greedy-spec-guard-20261204"
+      ]
+    },
+    "OPT_ids_without_either_definition_or_branch_scope": [
+      14,
+      26,
+      27,
+      72,
+      74,
+      75,
+      77,
+      78,
+      82,
+      88,
+      89,
+      98
+    ]
+  },
+  "dispatch_audit": {
+    "global_gates": [
+      {
+        "file": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+        "line": 53,
+        "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:53",
+        "evidence": "GGML_IQK=1 is required; the global hook defaults off."
+      },
+      {
+        "file": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+        "line": 427,
+        "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:427",
+        "evidence": "MXFP4 and IQ4_NL routes additionally require their type gates; NVFP4 type gate defaults on under HAVE_FANCY_SIMD."
+      },
+      {
+        "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+        "line": 202,
+        "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:202",
+        "evidence": "Rowexact may replace ny-specialized GEMM with repeated ny=1 kernels."
+      },
+      {
+        "file": "ggml/src/ggml-cpu/ggml-cpu.c",
+        "line": 2331,
+        "file_line": "ggml/src/ggml-cpu/ggml-cpu.c:2331",
+        "evidence": "Rowexact threshold defaults to the build macro, whose local default is 0; environment can override."
+      }
+    ],
+    "NVFP4": {
+      "answer": "Supported IQK layouts hit direct ZMM VNNI/FMA for m=1 and m=2..5 and in prefill slices; no blanket scalar or repack fallback gap.",
+      "locations": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 5473,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5473",
+          "evidence": "Registers direct ny=1..8 kernels."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+          "line": 505,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:505",
+          "evidence": "NVFP4 keeps its original type even at large Ny."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+          "line": 218,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:218",
+          "evidence": "Existing opt-in panel requires remaining Ny>=16, Ny%8==0 and K%128==0."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 5354,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5354",
+          "evidence": "Panel already decodes pairs of output rows; odd row remainder exists."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/arch/x86/quants.c",
+          "line": 1435,
+          "file_line": "ggml/src/ggml-cpu/arch/x86/quants.c:1435",
+          "evidence": "Even native NVFP4 fallback has AVX-512 VNNI/FMA when compiled with the stated ISA."
+        }
+      ],
+      "prefill": "Default direct slices repeat unpack per <=8 columns. GGML_IQK_NVFP4_PANEL=1 already addresses decode reuse for eligible batches (OPT-69), so not reranked.",
+      "fusion": "MoE has ny=1..8 dispatch and multi-token chunking. Dense up/gate also requires its fusion policy to allow NVFP4. Ny=1 fused implementation evaluates gate/up dot_row passes separately; its name is not proof of load-once lockstep.",
+      "tails": "K%128==64 is handled by a vector 64-element NVFP4 tail, not a whole scalar GEMV."
+    },
+    "MXFP4": {
+      "decode": "Existing ny=1 row-blocking selector and T0 prefetch; 1/2/4-row choices already exist.",
+      "verify": "R_ROWS=2 for ny<=6 and 1 for ny=7..8; ny=2/3 hoists ay and ay_neg, ny=5 hoists ay. The older four-row register-budget comment is stale after de93b4c89 stream tuning.",
+      "fusion": "iqk_moe_fused_up_gate_rows dispatches ny=1..8, including m=2..5. OPT-66-HYBRID already sends ny in {1,3,4,5} through two passes when explicitly enabled.",
+      "prefill": "Ny>=32 can use existing Q8_0_R16U repack; OPT-130 already adds skinny repack reuse. Ny is per expert occupancy in MoE, not global token count.",
+      "locations": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 2426,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:2426",
+          "evidence": "Existing decode kernel."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 2641,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:2641",
+          "evidence": "Actual row tile, not the stale comment."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+          "line": 1479,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:1479",
+          "evidence": "Existing fused dispatcher."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+          "line": 1458,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:1458",
+          "evidence": "Hybrid two-pass selection."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+          "line": 503,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:503",
+          "evidence": "Existing large-Ny R16U route."
+        }
+      ]
+    },
+    "IQ4_NL": {
+      "decode_verify": "GGML_IQK_IQ4_NL=1 is needed for IQK. Its separate GGML_IQK_IQ4NL_ZMM flag defaults off because YMM was faster on 48T. The optional ZMM ny=1..8 kernels exist; ny=2..4 already use two output rows.",
+      "prefill": "Existing GGML_IQK_IQ4_NL_R16U=1 selects R16U at Ny>=32; otherwise the current large-Ny choice is Q8_0_R8. These are OPT-64 mechanisms.",
+      "fusion": "Decode can use generic two-pass fused plumbing. IQ4_NL is absent from lockstep type branches; multi-token MoE fusion is not zmm_mt_native and requires GGML_IQK_FUSE_UPGATE_ALL_MT=1 with n_tok<=8. This coverage gap overlaps the explicit IQ4_NL scope of OPT-66 and is excluded from new IDs.",
+      "locations": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+          "line": 292,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:292",
+          "evidence": "IQ4_NL type route defaults off."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 2817,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:2817",
+          "evidence": "Separate ZMM route defaults off."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 5443,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5443",
+          "evidence": "YMM/ZMM dispatch."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+          "line": 501,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:501",
+          "evidence": "Existing R16U threshold."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+          "line": 1476,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:1476",
+          "evidence": "No IQ4_NL lockstep branch."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+          "line": 1604,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1604",
+          "evidence": "Multi-token eligibility and opt-in fallback."
+        }
+      ]
+    },
+    "Q4_K_Q6_K": {
+      "decode_verify": "Both have VNNI paths. Q4_K dense ZMM is OPT-41 and opt-in; the fallback T-kernel remains. Q6_K ZMM is default on, and its ny=3..6 one-row preference is default on despite an older default-OFF comment.",
+      "activation_reuse": "Q4_K OPT-41 preorders activation panels in chunks <=24 KiB and reuses them across up to 64 rows; it does not use a register row-pair. Q6_K R_ROWS=2 exists for ny=3..6 behind the alternate selector. Do not relabel those existing alternatives as new.",
+      "prefill": "Q4_K at Ny>=32 can use Q8_1 or the existing opt-in R16U mechanism; Q6_K at Ny>=64 uses Q8_0_R8 or OPT-95 R16U. Threshold tuning and format introduction are excluded.",
+      "locations": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp",
+          "line": 1224,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:1224",
+          "evidence": "Existing L1 activation panel and 64-row tile."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp",
+          "line": 1300,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:1300",
+          "evidence": "Residual dependent integer dot chain."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp",
+          "line": 1708,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:1708",
+          "evidence": "Actual one-row MTP default."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp",
+          "line": 4102,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:4102",
+          "evidence": "Actual Q4_K/Q6_K dispatch."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+          "line": 479,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:479",
+          "evidence": "Existing Q4_K and Q6_K repack thresholds."
+        }
+      ]
+    },
+    "Q8_0_DS41F": "Existing ZMM decode/verify, k-paired variants, fused up/gate and R16U prefill remain; no new width or repack gap was invented for this audit."
+  },
+  "moe_audit": {
+    "48T_sharding": "m=1 has existing flat active-expert x output-row slabs, lazily quantized private activations. m=2..5 has existing shared quantization, mapping barrier and default-on weighted slabs. The main gross sharding issue is already covered by B3-k/OPT-49 and weighted-all defaults.",
+    "straggler_limits": "Decode equal slabs balance output row units to one granule. Verify uses an occupancy heuristic: FP4 ceil(cne1/8)*16+cne1 versus cne1 for other direct types; fused zmm_mt_native types use the first form. Actual cost can differ by quant/kernel/cache state. No runtime straggler or load-imbalance percentage is established.",
+    "activation_quantization": {
+      "decode_up_gate": "With shared src1 row ne11=1, each participating worker privately quantizes that row once and reuses it across owned experts. Globally this is up to 48 copies; it is intentional barrier avoidance, not a per-expert quantizer inside the hot dot loop.",
+      "decode_down": "Distinct per-expert activations are lazily quantized only for expert input rows touched by a worker slab. If several workers split one expert, they each make a private copy. Different expert down activations are not identical tokens that can simply be deduplicated.",
+      "verify_default": "Quantization units partition activation rows/K grains across workers once globally; the resulting buffer is reused by all expert calls. This is once per distinct src1 activation row, including expert-specific down rows.",
+      "OPT6_exception": "Eligible fused verify with GGML_IQK_VERIFY_NOBARRIER=1 builds private quantization/maps on every worker, trading duplicate work for the barrier. Already OPT-6; not a new finding.",
+      "locations": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+          "line": 927,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:927",
+          "evidence": "Decode lazy per-i11 quantization with a local quantized[] guard."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+          "line": 990,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:990",
+          "evidence": "Verify quantization work partition."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+          "line": 1031,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1031",
+          "evidence": "Publication barrier before consuming shared activation/maps."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+          "line": 1534,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1534",
+          "evidence": "Fused decode once per worker/touched activation."
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+          "line": 1624,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1624",
+          "evidence": "Optional private verify eligibility."
+        }
+      ]
+    },
+    "false_sharing": {
+      "source_evidence": "FP32 output row ownership is disjoint, but base granularity can be 1 row and MXFP4/NVFP4 slab granularity is 4 rows (16 bytes), not a 64-byte output cache line. Counts/maps have a single writer; do not call their read-sharing false sharing.",
+      "examples": [
+        {
+          "active_experts": 8,
+          "output_rows": 2048,
+          "granularity": 4,
+          "min_rows": 340,
+          "max_rows": 344,
+          "interior_non_cacheline_boundaries": 32
+        },
+        {
+          "active_experts": 8,
+          "output_rows": 512,
+          "granularity": 1,
+          "min_rows": 85,
+          "max_rows": 86,
+          "interior_non_cacheline_boundaries": 32
+        },
+        {
+          "active_experts": 6,
+          "output_rows": 1536,
+          "granularity": 4,
+          "min_rows": 192,
+          "max_rows": 192,
+          "interior_non_cacheline_boundaries": 0
+        },
+        {
+          "active_experts": 8,
+          "output_rows": 2560,
+          "granularity": 1,
+          "min_rows": 426,
+          "max_rows": 427,
+          "interior_non_cacheline_boundaries": 32
+        }
+      ],
+      "interpretation": "Synthetic arithmetic examples prove potentially shared boundary lines, not observed contention. At most 47 worker cuts in a contiguous flat partition; actual routed token rows may replicate boundary lines. No dominant 48T false-sharing bottleneck is proven.",
+      "novelty": "Dense chunk alignment is already proposed in OPT-4-ALIGNED-CHUNKS; do not relabel generic cache-line alignment as an unexplored top-six win."
+    },
+    "prefill": "OPT-49 weighted prefill slabs are already implemented opt-in; not included in W44 candidates.",
+    "locations": [
+      {
+        "file": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+        "line": 900,
+        "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:900",
+        "evidence": "Decode FP4 four-row slab granularity."
+      },
+      {
+        "file": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+        "line": 1033,
+        "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1033",
+        "evidence": "Verify slab eligibility and granularity."
+      },
+      {
+        "file": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+        "line": 1084,
+        "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1084",
+        "evidence": "Weighted-all path."
+      },
+      {
+        "file": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+        "line": 1754,
+        "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:1754",
+        "evidence": "Existing fused weighted work partition."
+      },
+      {
+        "file": "ggml/src/ggml-cpu/ggml-cpu.c",
+        "line": 2946,
+        "file_line": "ggml/src/ggml-cpu/ggml-cpu.c:2946",
+        "evidence": "Native MUL_MAT_ID calls the IQK hook before its fallback."
+      }
+    ]
+  },
+  "ranked_top_6": [
+    {
+      "id": "W44-1",
+      "rank": 1,
+      "title": "Remove FP4 weight-dependent activation negation with exact per-four-element VNNI bias seeds",
+      "flagship_models_and_quants": [
+        "DS41F MXFP4",
+        "Inkling-2 NVFP4",
+        "Other named models only where their actual tensors are MXFP4/NVFP4"
+      ],
+      "modes": [
+        "decode m=1",
+        "verify expert occupancy 1..5",
+        "direct prefill tiles and existing fused up/gate"
+      ],
+      "locations": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 2363,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:2363",
+          "evidence": "MXFP4 unpack emits a separate sign mask and magnitude LUT result.",
+          "source_line": "static inline void iqk_mxfp4_unpack2_sign("
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 2695,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:2695",
+          "evidence": "Each output row/token dot subsequently blends signed activations.",
+          "source_line": "                        iqk_mxfp4_unpack2_sign(x[r] + b0 + blk_off, z_m0f, z_mag_lut, z_sign8, mag, neg);"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 3506,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:3506",
+          "evidence": "NVFP4 performs weight-dependent masked byte negation before VNNI.",
+          "source_line": "            iqk_nvfp4_unpack_imm50(x + b0 + 0, z_m0f, z_mag_lut, z_sign8, mag0, neg0);"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 3604,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:3604",
+          "evidence": "NVFP4 verify repeats the negation per output row and token.",
+          "source_line": "                            const __m512i d = _mm512_dpbusd_epi32(z_zero, mag, _mm512_mask_sub_epi8(ay[iy], neg, z_zero, ay[iy]));"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 4444,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:4444",
+          "evidence": "Existing fused MXFP4 gate and up repeat sign application for their independent weights.",
+          "source_line": "                        iqk_mxfp4_unpack2_sign(xg[r] + b0 + blk_off, z_m0f, z_mag_lut, z_sign8, mag, neg);"
+        }
+      ],
+      "root_cause": "Both FP4 formats split signed E2M1 into unsigned magnitude plus a mask, then negate/blend activations depending on each weight row. This adds a weight-dependent dependency ahead of each dot. Existing Q8/IQ4 bias techniques do not remove it in these FP4 kernels.",
+      "exact_implementation_sketch": [
+        "Create a 16-byte unsigned LUT: [16,17,18,19,20,22,24,28,16,15,14,13,12,10,8,4], equal to signed integer E2M1 + 16.",
+        "For each exact group of four Q8 codes, prepare int32 seed = -16 * sum(a[0..3]); place seeds in the identical VNNI lane order used by the current unpack. Reuse across output rows and, where present, gate/up. A block-wide sum broadcast is NOT equivalent lane by lane.",
+        "Use dpbusd(seed, lut_unsigned_fp4, unmodified_q8); remove the weight sign-mask extraction and activation mask_sub/blend. Keep every scale multiplication, per-row FMA chain, block traversal and final reduction unchanged.",
+        "Use bounded prepared-activation scratch in the existing call path; compare full-K metadata versus small panels because seeds add approximately one byte per activation element. Retain the current path for unsupported layouts/tails and row-exact configurations until parity is established."
+      ],
+      "risk": {
+        "level": "medium",
+        "details": "Seed layout mistakes silently corrupt outputs; extra metadata can lose in L1/L2. Need all nibble codes, signed zero, UE4M3/E8M0 extremes and activation tails. Existing Q8_0-derived codes are in [-127,127]; do not assume equivalence to wrapped byte-negation for arbitrary -128 inputs."
+      },
+      "estimated_real_48T_speedup": {
+        "measured_48T": false,
+        "conditional_end_to_end_throughput_gain_pct": [
+          1,
+          5
+        ],
+        "zero_gain_possible": true,
+        "affected_runtime_fraction_assumed": [
+          0.35,
+          0.65
+        ],
+        "hypothetical_kernel_speedup_x": [
+          1.04,
+          1.1
+        ],
+        "basis": "Potential removal of sign extraction and row/token-dependent mask operations; no instruction-throughput or model benchmark has validated a net gain.",
+        "formula": "end_to_end_speedup = 1 / (1 - affected_fraction + affected_fraction / kernel_speedup)",
+        "caveat": "These are prioritization estimates, not measured Super-100 tok/s predictions. Memory saturation can erase gains; regressions are possible. Do not add estimates across findings."
+      },
+      "novelty_against_inspected_OPT_records": "Different from OPT-66 lockstep fusion, OPT-69 decoded-weight panels, OPT-97 native vec_dot vectorization and OPT-133 producer quantization. It changes FP4 signed-dot representation and preserves each int32 lane. No matching mechanism found in the inspected catalogs or source.",
+      "required_validation": [
+        "50,000 deterministic random four-element lane identities passed in /tmp/wave44_static_checks.json; this validates algebra only, not a kernel implementation.",
+        "Implement and check lane-wise integer equality, bitwise logits where required, spills and seed-preparation cost; benchmark 48T per expert occupancy and K."
+      ],
+      "confidence": "High confidence in missing mechanism and algebra; low confidence in speedup until metadata costs are measured.",
+      "status": "Unimplemented candidate in the requested source tree; performance unproven"
+    },
+    {
+      "id": "W44-2",
+      "rank": 2,
+      "title": "Split the serial Q4_K ZMM VNNI chain into independent integer chains",
+      "flagship_models_and_quants": [
+        "Qwen3.8-27B Q4_K",
+        "Qwen3.8-Flash-Next Q4_K",
+        "DS41F/Nemotron-Bolt Q4_K tensors when this non-fused kernel is selected"
+      ],
+      "modes": [
+        "dense/non-fused decode m=1",
+        "verify m=2..5"
+      ],
+      "locations": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp",
+          "line": 1298,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:1298",
+          "evidence": "Four dpbusd operations at 1300..1303 update the same integer accumulator.",
+          "source_line": "                    const Q4KZmmDenseAct * a = act + (size_t) (i - i0) * nrc_y;"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp",
+          "line": 1250,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:1250",
+          "evidence": "Output rows are processed individually; activation load amortization is cache-level, not a row-pair register tile.",
+          "source_line": "            for (int r = 0; r < nx; ++r) {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp",
+          "line": 1164,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:1164",
+          "evidence": "This OPT-41 kernel requires GGML_IQK_Q4_K_ZMM_DENSE=1.",
+          "source_line": "static inline bool iqk_q4_k_zmm_dense_enabled() {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp",
+          "line": 4104,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:4104",
+          "evidence": "Dispatcher otherwise retains the established T-kernel.",
+          "source_line": "            if (iqk_q4_k_zmm_dense_enabled()) {"
+        }
+      ],
+      "root_cause": "The four 64-byte fragments are chained through one dpbusd destination despite independent integer partial products. This imposes four dependent VNNI operations per block; ny=1 has the least independent work to hide that latency.",
+      "exact_implementation_sketch": [
+        "Compute s01 = dpbusd(dpbusd(zero,v0,a0),v1,a1) and s23 = dpbusd(dpbusd(zero,v2,a2),v3,a3); add int32 s01+s23 before the existing conversion/FMA.",
+        "First keep the existing one-row K chunking, Q4 scale/min layout, partial sums and prefetch distance. Compare four independent partial dots plus an add tree only if two chains win.",
+        "For Q4_K each final lane sums 16 products, bounded by 16*15*128=30720, so int32 reassociation is exact. Do not change FP32 accumulation order or enable OPT-41 by default as part of this candidate."
+      ],
+      "risk": {
+        "level": "low to medium",
+        "details": "One extra integer add and more registers can outweigh shorter dependency depth, especially at m>=3. Four-row tiling is intentionally not bundled; prior stream-count tuning warns against it."
+      },
+      "estimated_real_48T_speedup": {
+        "measured_48T": false,
+        "conditional_end_to_end_throughput_gain_pct": [
+          0.5,
+          3
+        ],
+        "zero_gain_possible": true,
+        "affected_runtime_fraction_assumed": [
+          0.2,
+          0.55
+        ],
+        "hypothetical_kernel_speedup_x": [
+          1.03,
+          1.08
+        ],
+        "basis": "Source shows the dependency; an existing build object also has four vpdpbusd to zmm2 at 0x9b79d/0x9b7bc/0x9b7c3/0x9b7ca. That object is advisory, not a verified build of the requested commit. Gain is zero when the OPT-41 gate is off.",
+        "formula": "end_to_end_speedup = 1 / (1 - affected_fraction + affected_fraction / kernel_speedup)",
+        "caveat": "These are prioritization estimates, not measured Super-100 tok/s predictions. Memory saturation can erase gains; regressions are possible. Do not add estimates across findings."
+      },
+      "novelty_against_inspected_OPT_records": "OPT-41 introduced the dense ZMM kernel; this is a residual integer dependency inside it. OPT-100 native Q6_K vec_dot and the rejected native Q4_K variant are different paths. Existing Q4_K fused functions also include YMM arithmetic despite their zmm names.",
+      "required_validation": [
+        "Rebuild exact target into /tmp, confirm dependency shortening and no accumulator spills.",
+        "Parity over Q4_K block boundaries, m=1..5, K=256..17408 and short output ranges; compare both cache-hot and streaming 48T shapes."
+      ],
+      "confidence": "High source confidence; conditional on an opt-in kernel and unknown runtime share.",
+      "status": "Unimplemented candidate in the requested source tree; performance unproven"
+    },
+    {
+      "id": "W44-3",
+      "rank": 3,
+      "title": "Share prepared Q6_K activation metadata in verify; reuse it across rowexact/NTA subcalls",
+      "flagship_models_and_quants": [
+        "Qwen3.8-27B Q6_K",
+        "Qwen3.8-Flash-Next Q6_K tensors",
+        "Other named models only for actual Q6_K output/projection tensors"
+      ],
+      "modes": [
+        "shared-activation verify m=2..5",
+        "rowexact verify subcalls when enabled",
+        "NTA-chunked decode/verify when enabled"
+      ],
+      "locations": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp",
+          "line": 1558,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:1558",
+          "evidence": "Q6KActMeta has 16 int32 biases and 16 FP32 scales, 128 bytes per K-block/token.",
+          "source_line": "    struct alignas(64) Q6KActMeta {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp",
+          "line": 1574,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:1574",
+          "evidence": "The entire activation metadata is recomputed before every kernel call.",
+          "source_line": "    for (int i = 0; i < nb; ++i) {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp",
+          "line": 1562,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:1562",
+          "evidence": "A fixed 512-entry stack array is 65536 bytes; larger active tables allocate a local vector.",
+          "source_line": "    constexpr int kMaxStackEntries = 64 * 8;"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+          "line": 204,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:204",
+          "evidence": "Row-exact paths invoke funcs[0] repeatedly over 64-row tiles.",
+          "source_line": "            for (int ix = 0; ix < nrc_x; ix += k_x_step) {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+          "line": 279,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:279",
+          "evidence": "Only the optional NTA remainder branch splits m=1..5 into 16-row calls; normal small-Ny remainder calls once at 291.",
+          "source_line": "            if (const long nta = iqk_prefetch_nta_distance(); nta > 0 && nrc_x > k_nta_rows) {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+          "line": 736,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:736",
+          "evidence": "Shared dense activation quantization already has a publication barrier; Q6 metadata can be prepared before it.",
+          "source_line": "        ggml_barrier(params->threadpool);"
+        }
+      ],
+      "root_cause": "Q6KActMeta is recomputed once per kernel invocation by every worker. For default direct m=1..5, the remainder branch normally makes ONE such call per worker, not a series of 64-row calls. With shared verify activations this is identical activation-only work repeated across up to 48 workers. Rowexact and NTA configurations additionally repeat preparation across 64-row and 16-row subcalls respectively.",
+      "exact_implementation_sketch": [
+        "Factor Q6KActMeta preparation from the compute loop. In the shared verify path, construct the immutable bsum32/dy16 sidecar alongside quantization once per activation row/K block, publish with the EXISTING barrier, then pass pointer/stride via DataInfo and resolve the expert/token row map.",
+        "For barrier-free decode keep per-worker preparation; do not introduce a team barrier merely to share a small table. Reuse prepared metadata across that worker's rowexact/NTA subcalls or repeated calls that actually share identical activation bytes. Do not claim a normal m=1..5 64-row tiling benefit.",
+        "Size scratch from actual active entries; preserve alignment and lifetime through the consumer. Key any cache by graph/node generation, K, activation format and mapped row identity; never reuse merely because a scratch pointer is unchanged.",
+        "Leave scale/FMA arithmetic untouched, keep a local-preparation fallback, and check rowexact and expert mappings."
+      ],
+      "risk": {
+        "level": "medium",
+        "details": "Stale generation or row-map indexing can silently reuse another token; moving scratch needs planner sizing and alias checks. Small tables already live in stack memory, so allocation-only savings must not be exaggerated."
+      },
+      "estimated_real_48T_speedup": {
+        "measured_48T": false,
+        "conditional_end_to_end_throughput_gain_pct": [
+          0.1,
+          1.5
+        ],
+        "zero_gain_possible": true,
+        "affected_runtime_fraction_assumed": [
+          0.1,
+          0.4
+        ],
+        "hypothetical_kernel_speedup_x": [
+          1.02,
+          1.07
+        ],
+        "basis": "Shared verify can remove up to 48-fold aggregate metadata preparation, not 48-fold latency: workers currently do it concurrently. A 14336-output/48T projection has about five 64-row subcalls per worker ONLY if rowexact forces that branch. Normal m=1..5 without rowexact/NTA already prepares once per worker.",
+        "formula": "end_to_end_speedup = 1 / (1 - affected_fraction + affected_fraction / kernel_speedup)",
+        "caveat": "These are prioritization estimates, not measured Super-100 tok/s predictions. Memory saturation can erase gains; regressions are possible. Do not add estimates across findings."
+      },
+      "novelty_against_inspected_OPT_records": "OPT-42 changes allocation/unused metadata in the AVX2 Q4/Q5 T-kernel. It neither owns Q6KActMeta nor hoists computed values across calls. OPT-45/95/121 quantization/repack and OPT-133 producer Q8 codes are separate work.",
+      "required_validation": [
+        "Count actual metadata preparations separately for normal remainder, rowexact and NTA configurations; measure critical-path latency instead of interpreting aggregate work reduction as a 48x speedup.",
+        "Check shared versus private decode, arbitrary expert maps, rowexact, large K, workspace overlap and repeated graph evaluation."
+      ],
+      "confidence": "High confidence in replicated prepasses; modest and configuration-dependent latency benefit, especially with default barrier-free decode.",
+      "status": "Unimplemented candidate in the requested source tree; performance unproven"
+    },
+    {
+      "id": "W44-4",
+      "rank": 4,
+      "title": "Add a two-output-row NVFP4 decode microtile while retaining each row's two accumulator chains",
+      "flagship_models_and_quants": [
+        "Inkling-2 NVFP4",
+        "Nemotron-Bolt only if actual tensors use NVFP4"
+      ],
+      "modes": [
+        "m=1 dense/down GEMV",
+        "MoE expert occupancy=1 inside m=2..5 verification"
+      ],
+      "locations": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 3491,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:3491",
+          "evidence": "Ny=1 processes exactly one output row at a time.",
+          "source_line": "    for (int ix = 0; ix < nrc_x; ++ix) {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 3500,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:3500",
+          "evidence": "Identical activation FP16 conversion and two ZMM loads repeat for every row.",
+          "source_line": "            const __m128  da128 = _mm_cvtph_ps(_mm_loadl_epi64((const __m128i *) y4[i4].d));"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 3537,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:3537",
+          "evidence": "Ny>=2 already has a two-row tile through ny=6; it is not missing VNNI.",
+          "source_line": "    constexpr int R_ROWS = (nrc_y <= 6) ? 2 : 1;"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 3725,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:3725",
+          "evidence": "Fused ny=1 uses separate dot_row evaluations; existing fusion is not automatically load-once lockstep.",
+          "source_line": "    auto dot_row = [&](const block_nvfp4 * x) -> float {"
+        }
+      ],
+      "root_cause": "The direct ny=1 kernel has two K-parity accumulators for one row, but no activation reuse across output rows. The same Q8 loads and FP16 conversions repeat for each row, even though a two-row tile fits comfortably in the ZMM register file.",
+      "exact_implementation_sketch": [
+        "Create a two-row ny=1 path with acc0[2], acc1[2]. Load y4[i4].d and ay0/ay1 once; unpack and scale each of the two independent weight rows, retaining each row's even/odd FMA chains.",
+        "Store each row with the original reduce(add(acc0,acc1)); keep the one-row implementation for odd output tails. Preserve K%128==64 handling and +8 prefetch.",
+        "Initially apply to non-fused direct GEMV only, avoiding duplication of the prior lockstep-fusion proposal. Dispatch by measured K/output shape and 48T stream behavior; retain the current one-row alternative."
+      ],
+      "risk": {
+        "level": "medium",
+        "details": "Doubling concurrent weight streams can regress DRAM bandwidth; past MXFP4/IQ4_NL stream-count tuning is explicit evidence against assuming wider row tiles always win. This is a candidate for bounded shapes, not a request to force four rows globally."
+      },
+      "estimated_real_48T_speedup": {
+        "measured_48T": false,
+        "conditional_end_to_end_throughput_gain_pct": [
+          0.5,
+          3
+        ],
+        "zero_gain_possible": true,
+        "affected_runtime_fraction_assumed": [
+          0.2,
+          0.5
+        ],
+        "hypothetical_kernel_speedup_x": [
+          1.03,
+          1.09
+        ],
+        "basis": "Eliminates half the activation loads/conversions for paired output rows without removing any weight bytes. Benefits can disappear when 48T is already limited by weight bandwidth.",
+        "formula": "end_to_end_speedup = 1 / (1 - affected_fraction + affected_fraction / kernel_speedup)",
+        "caveat": "These are prioritization estimates, not measured Super-100 tok/s predictions. Memory saturation can erase gains; regressions are possible. Do not add estimates across findings."
+      },
+      "novelty_against_inspected_OPT_records": "The current Wave16 direct ny=1 loop is single-row. OPT-69 is a ny>=16 decoded-weight prefill panel; this is activation reuse in ny=1, with no weight repack. Existing ny>=2 row tiling and OPT-66 fusion are explicitly excluded.",
+      "required_validation": [
+        "Compare one/two rows at 48T for Inkling actual K/output shapes and expert occupancy=1; do not infer a 48T win from single-core cache tests.",
+        "Bitwise parity for even/odd row counts, all UE4M3 codes, K=64/128 multiples and arbitrary row mapping."
+      ],
+      "confidence": "High confidence in repeated loads; low to medium confidence in 48T gain.",
+      "status": "Unimplemented candidate in the requested source tree; performance unproven"
+    },
+    {
+      "id": "W44-5",
+      "rank": 5,
+      "title": "Interleave two IQ4_NL rows in the established YMM path instead of globally promoting the slower ZMM path",
+      "flagship_models_and_quants": [
+        "DS41F IQ4_NL tensors",
+        "Qwen3.8-Flash-Next IQ4_NL",
+        "Nemotron-Bolt IQ4_NL"
+      ],
+      "modes": [
+        "decode m=1",
+        "verify occupancy 1..5 in the direct YMM path"
+      ],
+      "locations": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 5443,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5443",
+          "evidence": "IQ4_NL selects the YMM generic helper unless its separate ZMM flag is enabled.",
+          "source_line": "        if (typeA == GGML_TYPE_IQ4_NL) {   // Q38FN-GEMV2 + Wave 7B-1: fp16-scale activations for GGML_IQK_IQ4_NL"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 2817,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:2817",
+          "evidence": "GGML_IQK_IQ4NL_ZMM defaults OFF; the log explicitly says YMM is faster on 48T.",
+          "source_line": "static inline bool iqk_iq4_nl_zmm_enabled() {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 422,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:422",
+          "evidence": "Generic helper completes one entire output row before the next.",
+          "source_line": "template <typename Unpacker, typename AccumType, typename Scales, typename Q8, int nrc_y>"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 354,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:354",
+          "evidence": "Scale preparation and activation loads are inside the per-row K loop.",
+          "source_line": "        for (int i = 0; i < nb/4; ++i) {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 2869,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:2869",
+          "evidence": "The optional ZMM ny=1 implementation is also single-row; ny=2..4 already has two-row tiling.",
+          "source_line": "    for (int ix = 0; ix < nrc_x; ++ix) {"
+        }
+      ],
+      "root_cause": "The preferred direct IQK IQ4_NL path repeats the same activation-scale conversion and four activation-vector loads for each complete output row. Merely enabling the existing ZMM switch is a known weak proposal because its default was deliberately disabled at 48T.",
+      "exact_implementation_sketch": [
+        "Specialize only IQ4_NL_UnpackerU/ScaleHelperQ8_2H for two interleaved output rows. Hoist each four-block activation scale preparation and Q8 loads once, then apply both unpackers.",
+        "Keep independent per-row dot accumulators AND MinusType1 correction accumulators in exactly the existing lane and block order. Preserve existing reduction and tails; use the original row loop for an odd remainder.",
+        "Start with YMM arithmetic and existing activation numerics. Evaluate a ZMM version only as a separate comparison; do not turn on the current ZMM kernel and label that new optimization."
+      ],
+      "risk": {
+        "level": "medium",
+        "details": "More live vectors can spill at ny=5; more weight streams can lose at 48T. Gate by ny/register budget, use one-row fallback and preserve the separate correction accumulator order for numerical parity."
+      },
+      "estimated_real_48T_speedup": {
+        "measured_48T": false,
+        "conditional_end_to_end_throughput_gain_pct": [
+          0.3,
+          2.5
+        ],
+        "zero_gain_possible": true,
+        "affected_runtime_fraction_assumed": [
+          0.2,
+          0.5
+        ],
+        "hypothetical_kernel_speedup_x": [
+          1.02,
+          1.07
+        ],
+        "basis": "Potential activation reuse in the actually preferred IQK path; no gain if GGML_IQK_IQ4_NL is off or CPU_REPACK/native kernels own the tensor.",
+        "formula": "end_to_end_speedup = 1 / (1 - affected_fraction + affected_fraction / kernel_speedup)",
+        "caveat": "These are prioritization estimates, not measured Super-100 tok/s predictions. Memory saturation can erase gains; regressions are possible. Do not add estimates across findings."
+      },
+      "novelty_against_inspected_OPT_records": "Distinct from OPT-64 R16U large-Ny repack, OPT-66 up/gate fusion and OPT-97 native vec_dot widening. Native repacked IQ4_NL multi-token kernels already exist and are not claimed missing.",
+      "required_validation": [
+        "Confirm route hits first: GGML_IQK=1, GGML_IQK_IQ4_NL=1, no backend-extra interception; compare preferred current YMM baseline.",
+        "Inspect ny=1..5 assembly for spills, verify correction/reduction parity and run streaming 48T measurements."
+      ],
+      "confidence": "High confidence in source opportunity; baseline history requires caution.",
+      "status": "Unimplemented candidate in the requested source tree; performance unproven"
+    },
+    {
+      "id": "W44-6",
+      "rank": 6,
+      "title": "Carry legacy FP4/IQ4_NL software prefetch across output-row boundaries",
+      "flagship_models_and_quants": [
+        "DS41F MXFP4/IQ4_NL",
+        "Qwen3.8-Flash-Next IQ4_NL",
+        "Nemotron-Bolt IQ4_NL",
+        "Inkling-2 NVFP4"
+      ],
+      "modes": [
+        "decode m=1",
+        "verify occupancy 1..5",
+        "direct legacy-quant calls with enough assigned output rows"
+      ],
+      "locations": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 2463,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:2463",
+          "evidence": "MXFP4 prefetch is guarded by b0+12<nb, and stops before the end of each row.",
+          "source_line": "                if (b0 + 12 < nb) {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 2875,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:2875",
+          "evidence": "IQ4_NL has the same within-row-only guard.",
+          "source_line": "            if (b0 + 12 < nb) {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 3497,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:3497",
+          "evidence": "NVFP4 stops at b0+8<nb.",
+          "source_line": "            if (b0 + 8 < nb) {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 3562,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:3562",
+          "evidence": "The direct verify row tile similarly prefetches only within each current row.",
+          "source_line": "            if (b0 + 8 < nb) {"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp",
+          "line": 1605,
+          "file_line": "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:1605",
+          "evidence": "Q6_K already redirects its final prefetches to the next output row, providing an existing pattern to reuse.",
+          "source_line": "        for (int i = 0; i < nb; ++i) {"
+        }
+      ],
+      "root_cause": "Legacy software prefetches go silent during the final lookahead window of every row. The next output row starts without equivalent software lookahead, and flat MoE slabs introduce repeated row/tile stream starts. Existing K-block T0 and NTA options do not provide this cross-row continuation.",
+      "exact_implementation_sketch": [
+        "At the last lookahead window, wrap the predicted block offset into the next row or next row-group owned by this invocation, using byte stride bx rather than assuming tightly packed rows.",
+        "For R_ROWS>1, prefetch the corresponding next row-group; prove ix+R_ROWS+r<nrc_x before forming/accessing the target. For single-row paths use ix+1<nrc_x. Keep the final row bounded and do not cross expert/slab ownership.",
+        "Reuse the Q6_K conditional pattern. Sweep existing versus continuation with bounded +8/+12 distances and no extra steady-state prefetch count; do not introduce a blanket prefetch of every expert."
+      ],
+      "risk": {
+        "level": "low correctness, medium performance",
+        "details": "Hardware prefetch may already hide the gap; extra cache allocation or an overly long window can reduce bandwidth. Potential benefit is largest for short/medium K and many row transitions; first row and final row of each invocation remain bounded."
+      },
+      "estimated_real_48T_speedup": {
+        "measured_48T": false,
+        "conditional_end_to_end_throughput_gain_pct": [
+          0.1,
+          1.5
+        ],
+        "zero_gain_possible": true,
+        "affected_runtime_fraction_assumed": [
+          0.2,
+          0.65
+        ],
+        "hypothetical_kernel_speedup_x": [
+          1.01,
+          1.03
+        ],
+        "basis": "A scheduling/lookahead refinement, not a SIMD-width improvement; source proves missing continuation, not actual LLC-miss stalls.",
+        "formula": "end_to_end_speedup = 1 / (1 - affected_fraction + affected_fraction / kernel_speedup)",
+        "caveat": "These are prioritization estimates, not measured Super-100 tok/s predictions. Memory saturation can erase gains; regressions are possible. Do not add estimates across findings."
+      },
+      "novelty_against_inspected_OPT_records": "OPT-43 adds basic K-quant prefetch; existing legacy +8/+12 and NTA streaming were excluded as already present. The new delta is crossing row boundaries in legacy direct kernels, copying the existing Q6_K technique.",
+      "required_validation": [
+        "Bound-check row/tile tails and padded bx; compare cache misses and latency at 48T on real MoE row slices.",
+        "Require a positive streaming result over the current prefetcher before retaining the change."
+      ],
+      "confidence": "High source confidence, low impact confidence; sixth-ranked fallback candidate.",
+      "status": "Unimplemented candidate in the requested source tree; performance unproven"
+    }
+  ],
+  "rejected_or_already_covered": [
+    {
+      "candidate": "Enable existing Q4_K dense ZMM, R16U routes, NVFP4 panels, quantizer ZMM or generic fusion",
+      "reason": "Already OPT-41/45/51/64/66/69/95/97/100/130/133; gates and missing subtype coverage are documented, not relabeled."
+    },
+    {
+      "candidate": "Restore MXFP4 four-row verify from its comment",
+      "reason": "de93b4c89 deliberately changed the code to two rows for DDR5 stream behavior. Stale comments are not evidence of an unimplemented fast path."
+    },
+    {
+      "candidate": "Explicitly hoist ny=4 MXFP4 activation vectors",
+      "reason": "Source repeats load expressions, but advisory current build assembly already loads each activation half once and reuses it for the second output row. Not ranked without an exact-target build disproving CSE."
+    },
+    {
+      "candidate": "Vector arithmetic instead of four UE4M3 LUT loads",
+      "reason": "Isolated /tmp probe checked every 8-bit scale code exactly but ran slower: warm old 23.37..24.55 ms versus new 34.51..35.63 ms. No full-kernel or 48T inference claim. Existing helper retained.",
+      "evidence": "/tmp/wave44_scale_probe.txt"
+    },
+    {
+      "candidate": "Once-global decode activation quantization",
+      "reason": "Private decode copies intentionally avoid a barrier; producer forwarding/sibling reuse already OPT-4/133. No unconditional speedup established."
+    },
+    {
+      "candidate": "Generic row/cacheline-aligned MoE splitting",
+      "reason": "Flat slabs and weighted scheduling already exist; dense aligned chunks already have an OPT definition. Potential MoE boundary contention is documented, not promoted as a proven high-impact gap."
+    }
+  ],
+  "validation": {
+    "json_tool_command": "nice -n 19 taskset -c 34,38 python3 -m json.tool /tmp/wave44_zen5_iqk_gemm_audit.json",
+    "static_algebra_checks": {
+      "fp4_bias_random_lane_cases": 50000,
+      "fp4_bias_exact": true,
+      "fp4_bias_contract": "4 int8 activation codes in [-127,127], signed FP4 integer LUT in [-12,12]; preserve the SAME per-4 lane group",
+      "flat_slab_48_worker_examples": [
+        {
+          "active_experts": 8,
+          "output_rows": 2048,
+          "granularity": 4,
+          "min_rows": 340,
+          "max_rows": 344,
+          "interior_non_cacheline_boundaries": 32
+        },
+        {
+          "active_experts": 8,
+          "output_rows": 512,
+          "granularity": 1,
+          "min_rows": 85,
+          "max_rows": 86,
+          "interior_non_cacheline_boundaries": 32
+        },
+        {
+          "active_experts": 6,
+          "output_rows": 1536,
+          "granularity": 4,
+          "min_rows": 192,
+          "max_rows": 192,
+          "interior_non_cacheline_boundaries": 0
+        },
+        {
+          "active_experts": 8,
+          "output_rows": 2560,
+          "granularity": 1,
+          "min_rows": 426,
+          "max_rows": 427,
+          "interior_non_cacheline_boundaries": 32
+        }
+      ]
+    },
+    "decoder_probe": "/tmp/wave44_scale_probe.txt",
+    "advisory_assembly": [
+      "/tmp/wave44_legacy_asm.txt",
+      "/tmp/wave44_q4_asm.txt"
+    ],
+    "assembly_provenance_limit": "Existing build-w13-exp objects were inspected read-only. Their source commit was not established; source references and manifest, rather than object identity, define this audit. No actual assembly proof is asserted for an implementation not built.",
+    "repository_tests": "Not run: no repository code was changed. No 48T benchmark was run on the two-CPU audit affinity.",
+    "json_tool_result": "PASS (python3 -m json.tool exited 0)",
+    "ranked_source_anchors": "PASS: all ranked file:line anchors captured from requested fixed commit",
+    "tracked_status_end": ""
+  }
+}
