@@ -1,0 +1,4785 @@
+{
+  "id": "CS-43-1-QWENTTS-MI210",
+  "inventory": {
+    "repo": "/mnt/raid0/llm/qwentts.cpp",
+    "repo_head": "2c1b5182e7e9f1acaa04405ff21747d8a7acf4d5",
+    "repo_branch": "production-speech-v1",
+    "repo_ggml_head": "b86f660238dcc1a83b7cbf5a72d355a965de9245",
+    "upstream_5916bf7_local": true,
+    "ggml_cc5df49_local": true,
+    "b86f660_local": true,
+    "worktree": "/mnt/raid0/llm/tmp/cs43-1-qwentts/source",
+    "worktree_exists": true,
+    "worktree_head": "5916bf7c79dbb4e66fc059cdc507a79a23a28bb4",
+    "tts_ggufs": [
+      "/mnt/raid0/llm/models/Qwen3-TTS-12Hz-0.6B-CodePredictor-Q8_0.gguf",
+      "/mnt/raid0/llm/models/Qwen3-TTS-12Hz-0.6B-Talker-Q4_K_M.gguf",
+      "/mnt/raid0/llm/models/Qwen3-TTS-qwentts/qwen-talker-0.6b-base-Q8_0.gguf",
+      "/mnt/raid0/llm/models/Qwen3-TTS-qwentts/qwen-tokenizer-12hz-Q8_0.gguf"
+    ],
+    "talker": "/mnt/raid0/llm/models/Qwen3-TTS-qwentts/qwen-talker-0.6b-base-Q8_0.gguf",
+    "codec": "/mnt/raid0/llm/models/Qwen3-TTS-qwentts/qwen-tokenizer-12hz-Q8_0.gguf"
+  },
+  "text": "The quick brown fox jumps over the lazy dog. Verification prompt for CS forty three.",
+  "seed": 42,
+  "rocm_smi_pre": "): 0\nGPU[0]\t\t: GFX Activity: 4255424150\n==========================================================================================\n=================================== Current Memory Use ===================================\nGPU[0]\t\t: GPU Memory Allocated (VRAM%): 0\nGPU[0]\t\t: GPU Memory Read/Write Activity (%): 0\nGPU[0]\t\t: Memory Activity: 2909543511\nGPU[0]\t\t: Avg. Memory Bandwidth: 0\n==========================================================================================\n===================================== Memory Vendor ======================================\nGPU[0]\t\t: GPU memory vendor: samsung\n==========================================================================================\n================================== PCIe Replay Counter ===================================\nGPU[0]\t\t: PCIe Replay Count: 0\n==========================================================================================\n===================================== Serial Number ======================================\nGPU[0]\t\t: Serial Number: 692350002498\n==========================================================================================\n===================================== KFD Processes ======================================\nNo KFD PIDs currently running\n==========================================================================================\n================================== GPUs Indexed by PID ===================================\nNo KFD PIDs currently running\n==========================================================================================\n======================= GPU Memory clock frequencies and voltages ========================\nGPU[0]\t\t: OD_SCLK:\nGPU[0]\t\t: 0: 500Mhz\nGPU[0]\t\t: 1: 1700Mhz\nGPU[0]\t\t: OD_MCLK:\nGPU[0]\t\t: 0: 400Mhz\nGPU[0]\t\t: 1: 1600Mhz\n==========================================================================================\n==================================== Current voltage =====================================\nGPU[0]\t\t: Voltage (mV): 818\n==========================================================================================\n======================================= PCI Bus ID =======================================\nGPU[0]\t\t: PCI Bus: 0000:43:00.0\n==========================================================================================\n================================== Firmware Information ==================================\nGPU[0]\t\t: get_firmware_version_ASD, Not supported on the given system\nGPU[0]\t\t: get_firmware_version_CE, Not supported on the given system\nGPU[0]\t\t: get_firmware_version_DMCU, Not supported on the given system\nGPU[0]\t\t: get_firmware_version_MC, Not supported on the given system\nGPU[0]\t\t: get_firmware_version_ME, Not supported on the given system\nGPU[0]\t\t: MEC firmware version: \t96\nGPU[0]\t\t: MEC2 firmware version: \t96\nGPU[0]\t\t: get_firmware_version_MES, Not supported on the given system\nGPU[0]\t\t: get_firmware_version_MES KIQ, Not supported on the given system\nGPU[0]\t\t: get_firmware_version_PFP, Not supported on the given system\nGPU[0]\t\t: RLC firmware version: \t17\nGPU[0]\t\t: RLC SRLC firmware version: \t4\nGPU[0]\t\t: RLC SRLG firmware version: \t4\nGPU[0]\t\t: RLC SRLS firmware version: \t4\nGPU[0]\t\t: SDMA firmware version: \t9\nGPU[0]\t\t: SDMA2 firmware version: \t9\nGPU[0]\t\t: SMC firmware version: \t00.68.66.00\nGPU[0]\t\t: SOS firmware version: \t0x00270087\nGPU[0]\t\t: TA RAS firmware version: \t27.39.01.63\nGPU[0]\t\t: TA XGMI firmware version: \t32.39.01.21\nGPU[0]\t\t: get_firmware_version_UVD, Not supported on the given system\nGPU[0]\t\t: get_firmware_version_VCE, Not supported on the given system\nGPU[0]\t\t: VCN firmware version: \t0x0110101c\n==========================================================================================\n====================================== Product Info ======================================\nGPU[0]\t\t: Card Series: \t\tInstinct MI210\nGPU[0]\t\t: Card Model: \t\t0x740f\nGPU[0]\t\t: Card Vendor: \t\tAdvanced Micro Devices, Inc. [AMD/ATI]\nGPU[0]\t\t: Card SKU: \t\tD67301V\nGPU[0]\t\t: Subsystem ID: \t0x0c34\nGPU[0]\t\t: Device Rev: \t\t0x02\nGPU[0]\t\t: Node ID: \t\t4\nGPU[0]\t\t: GUID: \t\t25466\nGPU[0]\t\t: GFX Version: \t\tgfx9010\n==========================================================================================\n======================================= Pages Info =======================================\n==========================================================================================\n================================= Show Valid sclk Range ==================================\nGPU[0]\t\t: Valid sclk range: 500Mhz - 1700Mhz\n==========================================================================================\n================================= Show Valid mclk Range ==================================\nGPU[0]\t\t: Valid mclk range: 400Mhz - 1600Mhz\n==========================================================================================\n================================ Show Valid voltage Range ================================\n==========================================================================================\n================================== Voltage Curve Points ==================================\n==========================================================================================\n==================================== Consumed Energy =====================================\nGPU[0]\t\t: Energy counter: 2612771710920\nGPU[0]\t\t: Accumulated Energy (uJ): 39975407675422.66\n==========================================================================================\n=============================== Current Compute Partition ================================\nGPU[0]\t\t: Not supported on the given system\n==========================================================================================\n================================ Current Memory Partition ================================\nGPU[0]\t\t: Not supported on the given system\n==========================================================================================\n================================== End of ROCm SMI Log ===================================\n",
+  "linkage": {
+    "ldd_hip": "\tlinux-vdso.so.1 (0x00007ffefe585000)\n\tlibggml.so.0 => /mnt/raid0/llm/tmp/cs43-1-qwentts/build-hip/libggml.so.0 (0x000070995d8f2000)\n\tlibggml-base.so.0 => /mnt/raid0/llm/tmp/cs43-1-qwentts/build-hip/libggml-base.so.0 (0x000070995d81c000)\n\tlibstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x000070995d577000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x000070995d48e000)\n\tlibgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x000070995d460000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x000070995d24b000)\n\tlibggml-cpu.so.0 => /mnt/raid0/llm/tmp/cs43-1-qwentts/build-hip/libggml-cpu.so.0 (0x000070995d07c000)\n\tlibggml-hip.so.0 => /mnt/raid0/llm/tmp/cs43-1-qwentts/build-hip/libggml-hip.so.0 (0x0000709958a00000)\n\tlibgomp.so.1 => /lib/x86_64-linux-gnu/libgomp.so.1 (0x000070995d01e000)\n\t/lib64/ld-linux-x86-64.so.2 (0x000070995d968000)\n\tlibhipblas.so.2 => /opt/rocm/lib/libhipblas.so.2 (0x00007099588e5000)\n\tlibrocblas.so.4 => /opt/rocm/lib/librocblas.so.4 (0x0000709917400000)\n\tlibamdhip64.so.6 => /opt/rocm/lib/libamdhip64.so.6 (0x0000709915c00000)\n\tlibrocsolver.so.0 => /opt/rocm/lib/librocsolver.so.0 (0x00007098b0e00000)\n\tlibrocprofiler-register.so.0 => /opt/rocm/lib/librocprofiler-register.so.0 (0x0000709958860000)\n\tlibamd_comgr.so.2 => /opt/rocm/lib/libamd_comgr.so.2 (0x00007098a8200000)\n\tlibhsa-runtime64.so.1 => /opt/rocm/lib/libhsa-runtime64.so.1 (0x00007098a7e00000)\n\tlibnuma.so.1 => /lib/x86_64-linux-gnu/libnuma.so.1 (0x000070995d00c000)\n\tlibrocsparse.so.1 => /opt/rocm/lib/librocsparse.so.1 (0x0000709853c00000)\n\tlibz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x000070995cff0000)\n\tlibzstd.so.1 => /lib/x86_64-linux-gnu/libzstd.so.1 (0x0000709917346000)\n\tlibtinfo.so.6 => /lib/x86_64-linux-gnu/libtinfo.so.6 (0x000070995882c000)\n\tlibelf.so.1 => /lib/x86_64-linux-gnu/libelf.so.1 (0x000070995880d000)\n\tlibdrm.so.2 => /lib/x86_64-linux-gnu/libdrm.so.2 (0x00007099587f6000)\n\tlibdrm_amdgpu.so.1 => /lib/x86_64-linux-gnu/libdrm_amdgpu.so.1 (0x00007099587e9000)\n",
+    "verify_ggml_linkage": "binary : /mnt/raid0/llm/tmp/cs43-1-qwentts/build-hip/qwen-tts\nexpect : libraries under /mnt/raid0/llm/tmp/cs43-1-qwentts/build-hip\n\n  OK   libggml.so.0                 -> /mnt/raid0/llm/tmp/cs43-1-qwentts/build-hip/libggml.so.0\n  OK   libggml-base.so.0            -> /mnt/raid0/llm/tmp/cs43-1-qwentts/build-hip/libggml-base.so.0\n  OK   libggml-cpu.so.0             -> /mnt/raid0/llm/tmp/cs43-1-qwentts/build-hip/libggml-cpu.so.0\n  OK   libggml-hip.so.0             -> /mnt/raid0/llm/tmp/cs43-1-qwentts/build-hip/libggml-hip.so.0\n\nLD_LIBRARY_PATH order as the loader sees it:\n         1\t/mnt/raid0/llm/tmp/cs43-1-qwentts/build-hip\n         2\t/opt/rocm/lib\n\nPASS: all linked ggml libraries resolve inside /mnt/raid0/llm/tmp/cs43-1-qwentts/build-hip\nNOTE: ggml backends (ggml-hip, ggml-cpu-<arch>) are dlopened at RUNTIME and\n      are not covered by ldd. Confirm the intended device appears in the\n      program's own startup log (e.g. 'Device 0: AMD Instinct MI210') and\n      do not trust a 'use gpu = 1' flag alone \u2014 that flag reports what was\n      REQUESTED, not what was loaded.\n"
+  },
+  "backend_ops": {
+    "full": {
+      "rc": 1,
+      "sec": 365.2154176235199,
+      "passed_total": [
+        "18469",
+        "18522"
+      ],
+      "tail": "_V=bf16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0)\n  FLASH_ATTN_EXT(hsk=64,hsv=64,nh=4,nr23=[4,3],kv=512,nb=1,mask=1,sinks=0,max_bias=8.000000,logit_softcap=0.000000,prec=f32,type_K=bf16,type_V=bf16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0)\n  FLASH_ATTN_EXT(hsk=64,hsv=64,nh=4,nr23=[1,1],kv=512,nb=1,mask=0,sinks=1,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=bf16,type_V=bf16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0)\n  FLASH_ATTN_EXT(hsk=64,hsv=64,nh=4,nr23=[1,1],kv=1024,nb=1,mask=0,sinks=1,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=bf16,type_V=bf16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0)\n  FLASH_ATTN_EXT(hsk=64,hsv=64,nh=4,nr23=[4,1],kv=512,nb=1,mask=0,sinks=1,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=bf16,type_V=bf16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0)\n  FLASH_ATTN_EXT(hsk=64,hsv=64,nh=4,nr23=[1,3],kv=512,nb=1,mask=0,sinks=1,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=bf16,type_V=bf16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0)\n  FLASH_ATTN_EXT(hsk=64,hsv=64,nh=4,nr23=[1,3],kv=1024,nb=1,mask=0,sinks=1,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=bf16,type_V=bf16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0)\n  FLASH_ATTN_EXT(hsk=64,hsv=64,nh=4,nr23=[4,3],kv=512,nb=1,mask=0,sinks=1,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=bf16,type_V=bf16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0)\n  FLASH_ATTN_EXT(hsk=64,hsv=64,nh=4,nr23=[1,1],kv=512,nb=1,mask=0,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=bf16,type_V=bf16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0)\n  FLASH_ATTN_EXT(hsk=64,hsv=64,nh=4,nr23=[1,1],kv=1024,nb=1,mask=0,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=bf16,type_V=bf16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0)\n  FLASH_ATTN_EXT(hsk=64,hsv=64,nh=4,nr23=[4,1],kv=512,nb=1,mask=0,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=bf16,type_V=bf16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0)\n  FLASH_ATTN_EXT(hsk=64,hsv=64,nh=4,nr23=[1,3],kv=512,nb=1,mask=0,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=bf16,type_V=bf16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0)\n  FLASH_ATTN_EXT(hsk=64,hsv=64,nh=4,nr23=[1,3],kv=1024,nb=1,mask=0,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=bf16,type_V=bf16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0)\n  FLASH_ATTN_EXT(hsk=64,hsv=64,nh=4,nr23=[4,3],kv=512,nb=1,mask=0,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=bf16,type_V=bf16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0)\n  LIGHTNING_INDEXER(hsk=128,nh=4,kv=256,nb=1,ns=1,nm=1,type_K=bf16)\n  LIGHTNING_INDEXER(hsk=128,nh=4,kv=256,nb=1,ns=4,nm=4,type_K=bf16)\n  LIGHTNING_INDEXER(hsk=128,nh=4,kv=256,nb=1,ns=4,nm=1,type_K=bf16)\n  LIGHTNING_INDEXER(hsk=128,nh=32,kv=256,nb=1,ns=1,nm=1,type_K=bf16)\n  LIGHTNING_INDEXER(hsk=128,nh=32,kv=256,nb=1,ns=4,nm=4,type_K=bf16)\n  LIGHTNING_INDEXER(hsk=128,nh=32,kv=256,nb=1,ns=4,nm=1,type_K=bf16)\n  LIGHTNING_INDEXER(hsk=128,nh=64,kv=256,nb=1,ns=1,nm=1,type_K=bf16)\n  LIGHTNING_INDEXER(hsk=128,nh=64,kv=256,nb=1,ns=4,nm=4,type_K=bf16)\n  LIGHTNING_INDEXER(hsk=128,nh=64,kv=256,nb=1,ns=4,nm=1,type_K=bf16)\n  LIGHTNING_INDEXER(hsk=128,nh=4,kv=256,nb=512,ns=1,nm=1,type_K=bf16)\n  LIGHTNING_INDEXER(hsk=128,nh=4,kv=256,nb=512,ns=4,nm=1,type_K=bf16)\n  LIGHTNING_INDEXER(hsk=128,nh=64,kv=1,nb=32,ns=4,nm=1,type_K=bf16)\n  LIGHTNING_INDEXER(hsk=128,nh=64,kv=7,nb=32,ns=4,nm=1,type_K=bf16)\n  LIGHTNING_INDEXER(hsk=128,nh=64,kv=8,nb=32,ns=4,nm=1,type_K=bf16)\n  LIGHTNING_INDEXER(hsk=128,nh=64,kv=63,nb=32,ns=4,nm=1,type_K=bf16)\n  LIGHTNING_INDEXER(hsk=128,nh=64,kv=64,nb=32,ns=4,nm=1,type_K=bf16)\n  LIGHTNING_INDEXER(hsk=128,nh=64,kv=65,nb=32,ns=4,nm=1,type_K=bf16)\n  Backend ROCm0: \u001b[1;31mFAIL\u001b[0m\nBackend 2/2: CPU\n  Skipping\n1/2 backends passed\n\u001b[1;31mFAIL\u001b[0m\n"
+    },
+    "ARGSORT": {
+      "rc": 0,
+      "n_cases": 98,
+      "present": true,
+      "cols_1025_2047_2048": {
+        "1025": true,
+        "2047": true,
+        "2048": true
+      },
+      "tail": " ARGSORT(type=f32,ne=[7,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[8,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[15,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[16,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[31,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[32,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[63,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[64,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[127,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[128,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[255,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[256,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[511,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[512,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[1023,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[1024,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[2047,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[2048,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[4095,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[4096,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[8191,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[8192,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[16383,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[16384,1,1,1],order=0): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[32767,1,1,1],order=0): not supported [ROCm0] \n  ARGSORT(type=f32,ne=[32768,1,1,1],order=0): not supported [ROCm0] \n  ARGSORT(type=f32,ne=[65535,1,1,1],order=0): not supported [ROCm0] \n  ARGSORT(type=f32,ne=[65536,1,1,1],order=0): not supported [ROCm0] \n  ARGSORT(type=f32,ne=[131071,1,1,1],order=0): not supported [ROCm0] \n  ARGSORT(type=f32,ne=[131072,1,1,1],order=0): not supported [ROCm0] \n  ARGSORT(type=f32,ne=[262143,1,1,1],order=0): not supported [ROCm0] \n  ARGSORT(type=f32,ne=[262144,1,1,1],order=0): not supported [ROCm0] \n  ARGSORT(type=f32,ne=[524287,1,1,1],order=0): not supported [ROCm0] \n  ARGSORT(type=f32,ne=[524288,1,1,1],order=0): not supported [ROCm0] \n  ARGSORT(type=f32,ne=[1048575,1,1,1],order=0): not supported [ROCm0] \n  ARGSORT(type=f32,ne=[1048576,1,1,1],order=0): not supported [ROCm0] \n  ARGSORT(type=f32,ne=[16,10,10,10],order=1): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[60,10,10,10],order=1): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[1023,2,1,3],order=1): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[1024,2,1,3],order=1): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[1025,2,1,3],order=1): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[1025,256,1,1],order=1): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[2047,2,1,3],order=1): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[2048,2,1,3],order=1): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[2049,2,1,3],order=1): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[2,8,8192,1],order=1): \u001b[1;32mOK\u001b[0m\n  ARGSORT(type=f32,ne=[2048,512,1,1],order=1): \u001b[1;32mOK\u001b[0m\n  74/74 tests passed\n  Backend ROCm0: \u001b[1;32mOK\u001b[0m\nBackend 2/2: CPU\n  Skipping\n2/2 backends passed\n\u001b[1;32mOK\u001b[0m\n"
+    },
+    "TOP_K": {
+      "rc": 0,
+      "n_cases": 533,
+      "present": true,
+      "cols_1025_2047_2048": {
+        "1025": true,
+        "2047": true,
+        "2048": true
+      },
+      "tail": "OK\u001b[0m\n  TOP_K(type=f32,ne=[2049,2,1,3],k=1,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[16,10,10,10],k=2,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[60,10,10,10],k=2,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[1023,2,1,3],k=2,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[1024,2,1,3],k=2,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[1025,2,1,3],k=2,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[16384,1,1,1],k=2,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[2047,2,1,3],k=2,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[2048,2,1,3],k=2,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[2049,2,1,3],k=2,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[16,10,10,10],k=3,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[60,10,10,10],k=3,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[1023,2,1,3],k=3,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[1024,2,1,3],k=3,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[1025,2,1,3],k=3,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[16384,1,1,1],k=3,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[2047,2,1,3],k=3,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[2048,2,1,3],k=3,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[2049,2,1,3],k=3,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[16,10,10,10],k=7,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[60,10,10,10],k=7,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[1023,2,1,3],k=7,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[1024,2,1,3],k=7,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[1025,2,1,3],k=7,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[16384,1,1,1],k=7,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[2047,2,1,3],k=7,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[2048,2,1,3],k=7,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[2049,2,1,3],k=7,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[16,10,10,10],k=15,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[60,10,10,10],k=15,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[1023,2,1,3],k=15,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[1024,2,1,3],k=15,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[1025,2,1,3],k=15,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[16384,1,1,1],k=15,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[2047,2,1,3],k=15,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[2048,2,1,3],k=15,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[2049,2,1,3],k=15,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[1024,1,1,1],k=1024,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[2048,2,1,1],k=1024,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[4096,1,1,1],k=2048,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[8192,2,1,1],k=2051,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[33024,1,1,1],k=2051,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[33024,4,1,1],k=2051,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[8192,2,1,1],k=2051,ties=1): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[33024,4,1,1],k=2051,ties=1): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[500,40000,1,1],k=16,ties=0): \u001b[1;32mOK\u001b[0m\n  TOP_K(type=f32,ne=[1100,33000,1,1],k=16,ties=0): \u001b[1;32mOK\u001b[0m\n  533/533 tests passed\n  Backend ROCm0: \u001b[1;32mOK\u001b[0m\nBackend 2/2: CPU\n  Skipping\n2/2 backends passed\n\u001b[1;32mOK\u001b[0m\n"
+    },
+    "COL2IM_1D": {
+      "rc": 0,
+      "n_cases": 33,
+      "present": true,
+      "cols_1025_2047_2048": {
+        "1025": false,
+        "2047": false,
+        "2048": false
+      },
+      "tail": "Testing 2 devices\n\nBackend 1/2: ROCm0\n  Device description: AMD Instinct MI210\n  Device memory: 65520 MB (65432 MB free)\n\n  COL2IM_1D(type=f32,K=16,OC=32,T_in=197,s0=8,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f32,K=4,OC=3,T_in=7,s0=2,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f32,K=1,OC=5,T_in=13,s0=1,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f32,K=6,OC=4,T_in=11,s0=3,p0=1): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f32,K=2,OC=3,T_in=9,s0=3,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f32,K=5,OC=4,T_in=11,s0=2,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f32,K=8,OC=4,T_in=13,s0=4,p0=2): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f32,K=4,OC=3,T_in=1,s0=2,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f32,K=16,OC=1,T_in=197,s0=8,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f32,K=1,OC=5,T_in=13,s0=3,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f32,K=8,OC=2,T_in=3,s0=2,p0=5): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f16,K=16,OC=32,T_in=197,s0=8,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f16,K=4,OC=3,T_in=7,s0=2,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f16,K=1,OC=5,T_in=13,s0=1,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f16,K=6,OC=4,T_in=11,s0=3,p0=1): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f16,K=2,OC=3,T_in=9,s0=3,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f16,K=5,OC=4,T_in=11,s0=2,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f16,K=8,OC=4,T_in=13,s0=4,p0=2): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f16,K=4,OC=3,T_in=1,s0=2,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f16,K=16,OC=1,T_in=197,s0=8,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f16,K=1,OC=5,T_in=13,s0=3,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=f16,K=8,OC=2,T_in=3,s0=2,p0=5): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=bf16,K=16,OC=32,T_in=197,s0=8,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=bf16,K=4,OC=3,T_in=7,s0=2,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=bf16,K=1,OC=5,T_in=13,s0=1,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=bf16,K=6,OC=4,T_in=11,s0=3,p0=1): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=bf16,K=2,OC=3,T_in=9,s0=3,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=bf16,K=5,OC=4,T_in=11,s0=2,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=bf16,K=8,OC=4,T_in=13,s0=4,p0=2): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=bf16,K=4,OC=3,T_in=1,s0=2,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=bf16,K=16,OC=1,T_in=197,s0=8,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=bf16,K=1,OC=5,T_in=13,s0=3,p0=0): \u001b[1;32mOK\u001b[0m\n  COL2IM_1D(type=bf16,K=8,OC=2,T_in=3,s0=2,p0=5): \u001b[1;32mOK\u001b[0m\n  33/33 tests passed\n  Backend ROCm0: \u001b[1;32mOK\u001b[0m\nBackend 2/2: CPU\n  Skipping\n2/2 backends passed\n\u001b[1;32mOK\u001b[0m\n"
+    },
+    "SNAKE": {
+      "rc": 0,
+      "n_cases": 0,
+      "present": false,
+      "cols_1025_2047_2048": {
+        "1025": false,
+        "2047": false,
+        "2048": false
+      },
+      "tail": "Testing 2 devices\n\nBackend 1/2: ROCm0\n  Device description: AMD Instinct MI210\n  Device memory: 65520 MB (65432 MB free)\n\n  0/0 tests passed\n  Backend ROCm0: \u001b[1;32mOK\u001b[0m\nBackend 2/2: CPU\n  Skipping\n2/2 backends passed\n\u001b[1;32mOK\u001b[0m\n"
+    },
+    "missing_op_followup": [
+      "SNAKE"
+    ]
+  },
+  "cpu": {
+    "rc": 0,
+    "sec": 89.85953855514526,
+    "audio_s": 20.48,
+    "rtf": 4.387672781012952,
+    "files": {
+      "codes-full.bin": "1f9b05d4c0b53970a0d391c7a0d98052dbeb15566f9ff0af75335fc9402672eb",
+      "codes-step0.bin": "8f0744c1e704c4c4f728b50ad373da7c406ce7ae987854c7ab9137e753f36749",
+      "next-emb-step0.bin": "cabc175f656c4219dbda2d0c8a1905e364cad1541ce8adb9f5f3c137066126db",
+      "out.wav": "e312485c36197db0185c1f23a47697c0639d519ab9480cd8a8f08ec02add24e1",
+      "output-audio.bin": "502a70e5b3ab24943b42b2d4493c507ea1f8d121d30f2cc2fd5b4a3f333ae50a",
+      "prompt-ids.bin": "71aa1e188a5fa5ff20333c4ff4f6dedc6b3c3f091ce4b641d29bd82b02dd1635",
+      "talker-hidden-prefill-final.bin": "c922c91bae7af10ddb64597ccbb6a627d310be70144edba24ebac9f4e64b6a5f",
+      "talker-hidden-prefill-l0.bin": "c7f781b8c23dc7498d225d6ad4923e0b52442cf561ff3aacc39e9d6721739c0f",
+      "talker-hidden-prefill-l14.bin": "520eed704bd5dd71c6aad9bebed9f8f2ce743f449abb0c693323ef37f9719542",
+      "talker-hidden-prefill-l21.bin": "ebe8da80904772e99c7c2710c375619ee556630747df08f53f95a46d98ed22a7",
+      "talker-hidden-prefill-l27.bin": "7bfb1e0d4e38a85dd30813384d47f123a6244344d161a90076ae23098bc6147a",
+      "talker-hidden-prefill-l7.bin": "5784fd2b80d41e682051b253606507b7abd5ec9d269a59ce81a7143255ed292b",
+      "talker-hidden-step1.bin": "443ade5c61ed2b2b03814461a138dd6c11d4b3cc734b668942702c887cd73662",
+      "talker-input-embed.bin": "ccdf41ef36d875d080501fe4c5275adcdf1be19d8425dab1ed9fa09b31383026",
+      "talker-logits-prefill.bin": "53a85232f6d8fa6ee2a8d457586de6f8e6d225660d17f61f9cdc2b66b8027cd9",
+      "trailing-text-hidden.bin": "46fcb8d24d23928d6be73a0ba56f99b0ceaa4d5062bdb7eca12bd89b4620465b",
+      "tts-pad-embed.bin": "521c69af350902c2910e00ee390f7a741cf4807c5db32772d9508c813c816d3a"
+    },
+    "stderr_tail": "(slot 0)\n[Pipeline] Generated 24 frames (slot 0)\n[Pipeline] Generated 32 frames (slot 0)\n[Pipeline] Generated 40 frames (slot 0)\n[Pipeline] Generated 48 frames (slot 0)\n[Pipeline] Generated 56 frames (slot 0)\n[Pipeline] Generated 64 frames (slot 0)\n[Pipeline] Generated 72 frames (slot 0)\n[Pipeline] Generated 80 frames (slot 0)\n[Pipeline] Generated 88 frames (slot 0)\n[Pipeline] Generated 96 frames (slot 0)\n[Pipeline] Generated 104 frames (slot 0)\n[Pipeline] Generated 112 frames (slot 0)\n[Pipeline] Generated 120 frames (slot 0)\n[Pipeline] Generated 128 frames (slot 0)\n[Pipeline] Generated 136 frames (slot 0)\n[Pipeline] Generated 144 frames (slot 0)\n[Pipeline] Generated 152 frames (slot 0)\n[Pipeline] Generated 160 frames (slot 0)\n[Pipeline] Generated 168 frames (slot 0)\n[Pipeline] Generated 176 frames (slot 0)\n[Pipeline] Generated 184 frames (slot 0)\n[Pipeline] Generated 192 frames (slot 0)\n[Pipeline] Generated 200 frames (slot 0)\n[Pipeline] Generated 208 frames (slot 0)\n[Pipeline] Generated 216 frames (slot 0)\n[Pipeline] Generated 224 frames (slot 0)\n[Pipeline] Generated 232 frames (slot 0)\n[Pipeline] Generated 240 frames (slot 0)\n[Pipeline] Generated 248 frames (slot 0)\n[Pipeline] Generated 256 frames (slot 0)\n[Pipeline] Generation done : 256 frames\n[Debug] codes-full: [256, 16] first4: 1995.000000 1159.000000 355.000000 22.000000\n[Debug] output-audio: [491520] first4: 0.000013 0.000015 0.000015 0.000017\n[Perf] PromptBuild 5.6 ms\n[Perf] Prefill 195.6 ms (T_ctx prefill)\n[Perf] TTFA 523.7 ms (first frame codes)\n[Perf] TalkerDecode 22210.5 ms (256 frames, 86.76 ms/frame)\n[Perf] CodePredictor 62408.8 ms (243.78 ms/frame)\n[Perf] HostCompose 0.8 ms (c0 sample + next emb)\n[Perf] CodecDecode 3909.3 ms\n[Perf] Total 88767.6 ms (256 frames, 330.55 ms/frame AR, audio 20.48 s, RTF 4.334)\n[WAV] Wrote /mnt/raid0/llm/tmp/cs43-1-qwentts/runs/cpu/out.wav: 491520 samples, 24000 Hz, mono S16\n[Pipeline] Wrote 491520 samples (20.48 s) -> /mnt/raid0/llm/tmp/cs43-1-qwentts/runs/cpu/out.wav\n",
+    "dir": "/mnt/raid0/llm/tmp/cs43-1-qwentts/runs/cpu"
+  },
+  "hip": {
+    "rc": 0,
+    "sec": 4.6761274337768555,
+    "audio_s": 20.48,
+    "rtf": 0.22832653485238552,
+    "files": {
+      "codes-full.bin": "f08b367131a7e8c95bcd5c10d9bf5aead35d80d7b4795bd28bf1322d2bfaa42c",
+      "codes-step0.bin": "8f0744c1e704c4c4f728b50ad373da7c406ce7ae987854c7ab9137e753f36749",
+      "next-emb-step0.bin": "1f59d7c86e857663bc6fb823051aed507e308d99c384775a9326154960f845c9",
+      "out.wav": "433fd27a1af8796005d8777fa8d6f9c7659f8cdb1cb674d73ecd18f5d5886d65",
+      "output-audio.bin": "56c1b82d89f19e0e1a6b986bedf4acc602bf3eb64c016594f28abad274d3ae89",
+      "prompt-ids.bin": "71aa1e188a5fa5ff20333c4ff4f6dedc6b3c3f091ce4b641d29bd82b02dd1635",
+      "talker-hidden-prefill-final.bin": "10a4dbc936cf09024bbd1561e4747e44670d6a27d0a007c1260999bc1c8a5ff3",
+      "talker-hidden-prefill-l0.bin": "2f122c00500fc02f5ccf96e286620cc7a29c2aba5514dfe8c486c30c75e8720b",
+      "talker-hidden-prefill-l14.bin": "43948900ab37f08906c063e97e8fdeb155e44a2191141e681f795e377bacc41e",
+      "talker-hidden-prefill-l21.bin": "bae88483ccab589e3a76d3d5b4ad0c8f6cf986ba8eb8746a641f66ae3243ddad",
+      "talker-hidden-prefill-l27.bin": "cd5fa697c584a66e8842dfda5b076e8f899cf9372445f1cf9b121559a27a7632",
+      "talker-hidden-prefill-l7.bin": "132ab94e14001a580159059a712c16338dae1d8c81cc8e90dc12734e2f833c64",
+      "talker-hidden-step1.bin": "4c848ad48235c4c832049355212515a4b24f03e67261a2b57b8cb5b460aff605",
+      "talker-input-embed.bin": "7e5c5ee5fb1b7b419c61c5ceb9b621b607c30072dd953b828339270ed585b13a",
+      "talker-logits-prefill.bin": "88cab1689f21c70624b2245e3cbc974fde571b2c4a92d020ee46c5f97b8ce80c",
+      "trailing-text-hidden.bin": "51d55cadea6c14a223e733e0c76a6b6cfcf9ef02f042b7675391c89250611ea8",
+      "tts-pad-embed.bin": "3606789bce06c1446f34b7c14f518ccfa87b2a435405b2a70dd460434ab3488c"
+    },
+    "stderr_tail": "16 frames (slot 0)\n[Pipeline] Generated 24 frames (slot 0)\n[Pipeline] Generated 32 frames (slot 0)\n[Pipeline] Generated 40 frames (slot 0)\n[Pipeline] Generated 48 frames (slot 0)\n[Pipeline] Generated 56 frames (slot 0)\n[Pipeline] Generated 64 frames (slot 0)\n[Pipeline] Generated 72 frames (slot 0)\n[Pipeline] Generated 80 frames (slot 0)\n[Pipeline] Generated 88 frames (slot 0)\n[Pipeline] Generated 96 frames (slot 0)\n[Pipeline] Generated 104 frames (slot 0)\n[Pipeline] Generated 112 frames (slot 0)\n[Pipeline] Generated 120 frames (slot 0)\n[Pipeline] Generated 128 frames (slot 0)\n[Pipeline] Generated 136 frames (slot 0)\n[Pipeline] Generated 144 frames (slot 0)\n[Pipeline] Generated 152 frames (slot 0)\n[Pipeline] Generated 160 frames (slot 0)\n[Pipeline] Generated 168 frames (slot 0)\n[Pipeline] Generated 176 frames (slot 0)\n[Pipeline] Generated 184 frames (slot 0)\n[Pipeline] Generated 192 frames (slot 0)\n[Pipeline] Generated 200 frames (slot 0)\n[Pipeline] Generated 208 frames (slot 0)\n[Pipeline] Generated 216 frames (slot 0)\n[Pipeline] Generated 224 frames (slot 0)\n[Pipeline] Generated 232 frames (slot 0)\n[Pipeline] Generated 240 frames (slot 0)\n[Pipeline] Generated 248 frames (slot 0)\n[Pipeline] Generated 256 frames (slot 0)\n[Pipeline] Generation done : 256 frames\n[Debug] codes-full: [256, 16] first4: 1995.000000 1159.000000 355.000000 22.000000\n[Debug] output-audio: [491520] first4: 0.000102 0.000113 0.000111 0.000094\n[Perf] PromptBuild 10.3 ms\n[Perf] Prefill 26.5 ms (T_ctx prefill)\n[Perf] TTFA 52.4 ms (first frame codes)\n[Perf] TalkerDecode 818.3 ms (256 frames, 3.20 ms/frame)\n[Perf] CodePredictor 2454.2 ms (9.59 ms/frame)\n[Perf] HostCompose 0.7 ms (c0 sample + next emb)\n[Perf] CodecDecode 245.5 ms\n[Perf] Total 3557.6 ms (256 frames, 12.79 ms/frame AR, audio 20.48 s, RTF 0.174)\n[WAV] Wrote /mnt/raid0/llm/tmp/cs43-1-qwentts/runs/hip/out.wav: 491520 samples, 24000 Hz, mono S16\n[Pipeline] Wrote 491520 samples (20.48 s) -> /mnt/raid0/llm/tmp/cs43-1-qwentts/runs/hip/out.wav\n",
+    "dir": "/mnt/raid0/llm/tmp/cs43-1-qwentts/runs/hip"
+  },
+  "hip_graphs_off": {
+    "rc": 0,
+    "sec": 5.327452659606934,
+    "audio_s": 20.48,
+    "rtf": 0.2601295243948698,
+    "files": {
+      "codes-full.bin": "f08b367131a7e8c95bcd5c10d9bf5aead35d80d7b4795bd28bf1322d2bfaa42c",
+      "codes-step0.bin": "8f0744c1e704c4c4f728b50ad373da7c406ce7ae987854c7ab9137e753f36749",
+      "next-emb-step0.bin": "1f59d7c86e857663bc6fb823051aed507e308d99c384775a9326154960f845c9",
+      "out.wav": "433fd27a1af8796005d8777fa8d6f9c7659f8cdb1cb674d73ecd18f5d5886d65",
+      "output-audio.bin": "56c1b82d89f19e0e1a6b986bedf4acc602bf3eb64c016594f28abad274d3ae89",
+      "prompt-ids.bin": "71aa1e188a5fa5ff20333c4ff4f6dedc6b3c3f091ce4b641d29bd82b02dd1635",
+      "talker-hidden-prefill-final.bin": "10a4dbc936cf09024bbd1561e4747e44670d6a27d0a007c1260999bc1c8a5ff3",
+      "talker-hidden-prefill-l0.bin": "2f122c00500fc02f5ccf96e286620cc7a29c2aba5514dfe8c486c30c75e8720b",
+      "talker-hidden-prefill-l14.bin": "43948900ab37f08906c063e97e8fdeb155e44a2191141e681f795e377bacc41e",
+      "talker-hidden-prefill-l21.bin": "bae88483ccab589e3a76d3d5b4ad0c8f6cf986ba8eb8746a641f66ae3243ddad",
+      "talker-hidden-prefill-l27.bin": "cd5fa697c584a66e8842dfda5b076e8f899cf9372445f1cf9b121559a27a7632",
+      "talker-hidden-prefill-l7.bin": "132ab94e14001a580159059a712c16338dae1d8c81cc8e90dc12734e2f833c64",
+      "talker-hidden-step1.bin": "4c848ad48235c4c832049355212515a4b24f03e67261a2b57b8cb5b460aff605",
+      "talker-input-embed.bin": "7e5c5ee5fb1b7b419c61c5ceb9b621b607c30072dd953b828339270ed585b13a",
+      "talker-logits-prefill.bin": "88cab1689f21c70624b2245e3cbc974fde571b2c4a92d020ee46c5f97b8ce80c",
+      "trailing-text-hidden.bin": "51d55cadea6c14a223e733e0c76a6b6cfcf9ef02f042b7675391c89250611ea8",
+      "tts-pad-embed.bin": "3606789bce06c1446f34b7c14f518ccfa87b2a435405b2a70dd460434ab3488c"
+    },
+    "stderr_tail": ")\n[Pipeline] Generated 24 frames (slot 0)\n[Pipeline] Generated 32 frames (slot 0)\n[Pipeline] Generated 40 frames (slot 0)\n[Pipeline] Generated 48 frames (slot 0)\n[Pipeline] Generated 56 frames (slot 0)\n[Pipeline] Generated 64 frames (slot 0)\n[Pipeline] Generated 72 frames (slot 0)\n[Pipeline] Generated 80 frames (slot 0)\n[Pipeline] Generated 88 frames (slot 0)\n[Pipeline] Generated 96 frames (slot 0)\n[Pipeline] Generated 104 frames (slot 0)\n[Pipeline] Generated 112 frames (slot 0)\n[Pipeline] Generated 120 frames (slot 0)\n[Pipeline] Generated 128 frames (slot 0)\n[Pipeline] Generated 136 frames (slot 0)\n[Pipeline] Generated 144 frames (slot 0)\n[Pipeline] Generated 152 frames (slot 0)\n[Pipeline] Generated 160 frames (slot 0)\n[Pipeline] Generated 168 frames (slot 0)\n[Pipeline] Generated 176 frames (slot 0)\n[Pipeline] Generated 184 frames (slot 0)\n[Pipeline] Generated 192 frames (slot 0)\n[Pipeline] Generated 200 frames (slot 0)\n[Pipeline] Generated 208 frames (slot 0)\n[Pipeline] Generated 216 frames (slot 0)\n[Pipeline] Generated 224 frames (slot 0)\n[Pipeline] Generated 232 frames (slot 0)\n[Pipeline] Generated 240 frames (slot 0)\n[Pipeline] Generated 248 frames (slot 0)\n[Pipeline] Generated 256 frames (slot 0)\n[Pipeline] Generation done : 256 frames\n[Debug] codes-full: [256, 16] first4: 1995.000000 1159.000000 355.000000 22.000000\n[Debug] output-audio: [491520] first4: 0.000102 0.000113 0.000111 0.000094\n[Perf] PromptBuild 10.3 ms\n[Perf] Prefill 26.6 ms (T_ctx prefill)\n[Perf] TTFA 51.4 ms (first frame codes)\n[Perf] TalkerDecode 948.6 ms (256 frames, 3.71 ms/frame)\n[Perf] CodePredictor 3000.6 ms (11.72 ms/frame)\n[Perf] HostCompose 0.7 ms (c0 sample + next emb)\n[Perf] CodecDecode 242.8 ms\n[Perf] Total 4233.0 ms (256 frames, 15.43 ms/frame AR, audio 20.48 s, RTF 0.207)\n[WAV] Wrote /mnt/raid0/llm/tmp/cs43-1-qwentts/runs/hip-nograph/out.wav: 491520 samples, 24000 Hz, mono S16\n[Pipeline] Wrote 491520 samples (20.48 s) -> /mnt/raid0/llm/tmp/cs43-1-qwentts/runs/hip-nograph/out.wav\n",
+    "dir": "/mnt/raid0/llm/tmp/cs43-1-qwentts/runs/hip-nograph"
+  },
+  "hip_fusion_off": {
+    "rc": 0,
+    "sec": 5.398480415344238,
+    "audio_s": 20.48,
+    "rtf": 0.2635976765304804,
+    "files": {
+      "codes-full.bin": "9510a166fd2fca3223713e2fa270cb83279d59fec9c487a753ee89852e86e0b4",
+      "codes-step0.bin": "8f0744c1e704c4c4f728b50ad373da7c406ce7ae987854c7ab9137e753f36749",
+      "next-emb-step0.bin": "1f59d7c86e857663bc6fb823051aed507e308d99c384775a9326154960f845c9",
+      "out.wav": "8add8904c0ed9340b46ceb19d5abf0db69903960379670e6edcd4787d0552ebd",
+      "output-audio.bin": "c2ea93162450dca8b58ead3e4de4fcaf0173df170994052377e88443b98a0bd3",
+      "prompt-ids.bin": "71aa1e188a5fa5ff20333c4ff4f6dedc6b3c3f091ce4b641d29bd82b02dd1635",
+      "talker-hidden-prefill-final.bin": "4e7ef9ce77f2adda9c198dac22ce67da2f81eae544f94a057c756face32b2445",
+      "talker-hidden-prefill-l0.bin": "2f122c00500fc02f5ccf96e286620cc7a29c2aba5514dfe8c486c30c75e8720b",
+      "talker-hidden-prefill-l14.bin": "b21d63d8bd0461c72848e8ea97592d234363ed039f202a53aa810bbd3c6fb754",
+      "talker-hidden-prefill-l21.bin": "e2cdcb20b342dd999a19fb81fa5200b1382f1ba1e0f3676d7d2effa33b772ab1",
+      "talker-hidden-prefill-l27.bin": "db248c9c43e2184a8999ec56a3a324ece2c01c0c85017987e030b80513c7b115",
+      "talker-hidden-prefill-l7.bin": "be1954386c79ee1a7f06b21073baa748631424f736a6a9dcff2a3a1943f7750b",
+      "talker-hidden-step1.bin": "91535bbdc1dc7a35d3298414bf94f661c73fd717d971476435b7540f13cadda5",
+      "talker-input-embed.bin": "7e5c5ee5fb1b7b419c61c5ceb9b621b607c30072dd953b828339270ed585b13a",
+      "talker-logits-prefill.bin": "5cc462603ce6c3902af4543b8d328a7c1d5429c0d88438b806bab1eb9aeee21a",
+      "trailing-text-hidden.bin": "51d55cadea6c14a223e733e0c76a6b6cfcf9ef02f042b7675391c89250611ea8",
+      "tts-pad-embed.bin": "3606789bce06c1446f34b7c14f518ccfa87b2a435405b2a70dd460434ab3488c"
+    },
+    "stderr_tail": "Pipeline] Generated 24 frames (slot 0)\n[Pipeline] Generated 32 frames (slot 0)\n[Pipeline] Generated 40 frames (slot 0)\n[Pipeline] Generated 48 frames (slot 0)\n[Pipeline] Generated 56 frames (slot 0)\n[Pipeline] Generated 64 frames (slot 0)\n[Pipeline] Generated 72 frames (slot 0)\n[Pipeline] Generated 80 frames (slot 0)\n[Pipeline] Generated 88 frames (slot 0)\n[Pipeline] Generated 96 frames (slot 0)\n[Pipeline] Generated 104 frames (slot 0)\n[Pipeline] Generated 112 frames (slot 0)\n[Pipeline] Generated 120 frames (slot 0)\n[Pipeline] Generated 128 frames (slot 0)\n[Pipeline] Generated 136 frames (slot 0)\n[Pipeline] Generated 144 frames (slot 0)\n[Pipeline] Generated 152 frames (slot 0)\n[Pipeline] Generated 160 frames (slot 0)\n[Pipeline] Generated 168 frames (slot 0)\n[Pipeline] Generated 176 frames (slot 0)\n[Pipeline] Generated 184 frames (slot 0)\n[Pipeline] Generated 192 frames (slot 0)\n[Pipeline] Generated 200 frames (slot 0)\n[Pipeline] Generated 208 frames (slot 0)\n[Pipeline] Generated 216 frames (slot 0)\n[Pipeline] Generated 224 frames (slot 0)\n[Pipeline] Generated 232 frames (slot 0)\n[Pipeline] Generated 240 frames (slot 0)\n[Pipeline] Generated 248 frames (slot 0)\n[Pipeline] Generated 256 frames (slot 0)\n[Pipeline] Generation done : 256 frames\n[Debug] codes-full: [256, 16] first4: 1995.000000 1159.000000 355.000000 22.000000\n[Debug] output-audio: [491520] first4: 0.000102 0.000113 0.000111 0.000094\n[Perf] PromptBuild 10.0 ms\n[Perf] Prefill 27.3 ms (T_ctx prefill)\n[Perf] TTFA 55.6 ms (first frame codes)\n[Perf] TalkerDecode 1101.1 ms (256 frames, 4.30 ms/frame)\n[Perf] CodePredictor 2901.8 ms (11.34 ms/frame)\n[Perf] HostCompose 0.8 ms (c0 sample + next emb)\n[Perf] CodecDecode 266.4 ms\n[Perf] Total 4311.1 ms (256 frames, 15.64 ms/frame AR, audio 20.48 s, RTF 0.211)\n[WAV] Wrote /mnt/raid0/llm/tmp/cs43-1-qwentts/runs/hip-nofusion/out.wav: 491520 samples, 24000 Hz, mono S16\n[Pipeline] Wrote 491520 samples (20.48 s) -> /mnt/raid0/llm/tmp/cs43-1-qwentts/runs/hip-nofusion/out.wav\n",
+    "dir": "/mnt/raid0/llm/tmp/cs43-1-qwentts/runs/hip-nofusion"
+  },
+  "prod_v1": {
+    "rc": 0,
+    "sec": 4.710986614227295,
+    "audio_s": 20.48,
+    "rtf": 0.23002864327281713,
+    "files": {
+      "codes-full.bin": "9e5eef64311f1a286fa1debf23467366170daaa48c2c1505c42f3216d5325f34",
+      "codes-step0.bin": "8f0744c1e704c4c4f728b50ad373da7c406ce7ae987854c7ab9137e753f36749",
+      "next-emb-step0.bin": "29ad91b111febebd9776d7fdcb72ed5ef49dbc7847612e2db6a626e43d2dc54b",
+      "out.wav": "840d598f62cdd6e35725912d23272e6fb5fa20a71cfe133bfc88e2d08a0219f9",
+      "output-audio.bin": "73abe583aa2a19df89195f5dc11f9b046c2259b9cb5560437134733a64fb3e95",
+      "prompt-ids.bin": "71aa1e188a5fa5ff20333c4ff4f6dedc6b3c3f091ce4b641d29bd82b02dd1635",
+      "talker-hidden-prefill-final.bin": "60d9ec42d6e4b0022d363aed133136e0894e43e20058cb91bd279aab91c72009",
+      "talker-hidden-prefill-l0.bin": "7573e0e321edd31ae8b52a6cd0f97f131a806a9c06bc5594473aa3ab3e323be6",
+      "talker-hidden-prefill-l14.bin": "323640e87bcb4eed1b48c960766added63f99419e2bb1d97ad1145a51fbd61c0",
+      "talker-hidden-prefill-l21.bin": "ca335593ad2f015911682a81ad7a47c5fca55733487c84ff9c6922c16d2fd4d1",
+      "talker-hidden-prefill-l27.bin": "8e03b3b32358390e1a251c6e5309050145b9ce73902ed826f2b80b56d7b15b20",
+      "talker-hidden-prefill-l7.bin": "558c56339ee51f1ce05369a25e6a9f94c42d80cec3a97a82cb21e2644496a446",
+      "talker-hidden-step1.bin": "816bfdfb83cd5fba80779600693953e954b20ebdd41a3a63ab4eaf1bfe205eab",
+      "talker-input-embed.bin": "8f56e6f6e4e0163446fe5f08c55d76d73e317a7a8034bdd611ed935c710da0bf",
+      "talker-logits-prefill.bin": "3513ebbccd39bd0e69043dc5f3f7703a075a138e1ed21cc320a9cf4d0bd49410",
+      "trailing-text-hidden.bin": "2ab0e5e749f4d1f0766f4a35510f07055e3993deb530cbb9279ebba60eb44fd3",
+      "tts-pad-embed.bin": "057f736fbaf2d978986582385c1bb6e82812f162f8f39c50f20f4a448330c6ec"
+    },
+    "stderr_tail": "es (slot 0)\n[Pipeline] Generated 24 frames (slot 0)\n[Pipeline] Generated 32 frames (slot 0)\n[Pipeline] Generated 40 frames (slot 0)\n[Pipeline] Generated 48 frames (slot 0)\n[Pipeline] Generated 56 frames (slot 0)\n[Pipeline] Generated 64 frames (slot 0)\n[Pipeline] Generated 72 frames (slot 0)\n[Pipeline] Generated 80 frames (slot 0)\n[Pipeline] Generated 88 frames (slot 0)\n[Pipeline] Generated 96 frames (slot 0)\n[Pipeline] Generated 104 frames (slot 0)\n[Pipeline] Generated 112 frames (slot 0)\n[Pipeline] Generated 120 frames (slot 0)\n[Pipeline] Generated 128 frames (slot 0)\n[Pipeline] Generated 136 frames (slot 0)\n[Pipeline] Generated 144 frames (slot 0)\n[Pipeline] Generated 152 frames (slot 0)\n[Pipeline] Generated 160 frames (slot 0)\n[Pipeline] Generated 168 frames (slot 0)\n[Pipeline] Generated 176 frames (slot 0)\n[Pipeline] Generated 184 frames (slot 0)\n[Pipeline] Generated 192 frames (slot 0)\n[Pipeline] Generated 200 frames (slot 0)\n[Pipeline] Generated 208 frames (slot 0)\n[Pipeline] Generated 216 frames (slot 0)\n[Pipeline] Generated 224 frames (slot 0)\n[Pipeline] Generated 232 frames (slot 0)\n[Pipeline] Generated 240 frames (slot 0)\n[Pipeline] Generated 248 frames (slot 0)\n[Pipeline] Generated 256 frames (slot 0)\n[Pipeline] Generation done : 256 frames\n[Debug] codes-full: [256, 16] first4: 1995.000000 1159.000000 355.000000 22.000000\n[Debug] output-audio: [491520] first4: 0.000102 0.000112 0.000111 0.000093\n[Perf] PromptBuild 4.0 ms\n[Perf] Prefill 23.8 ms (T_ctx prefill)\n[Perf] TTFA 42.5 ms (first frame codes)\n[Perf] TalkerDecode 797.6 ms (256 frames, 3.12 ms/frame)\n[Perf] CodePredictor 2513.2 ms (9.82 ms/frame)\n[Perf] HostCompose 0.7 ms (c0 sample + next emb)\n[Perf] CodecDecode 234.2 ms\n[Perf] Total 3577.7 ms (256 frames, 12.94 ms/frame AR, audio 20.48 s, RTF 0.175)\n[WAV] Wrote /mnt/raid0/llm/tmp/cs43-1-qwentts/runs/prod-v1/out.wav: 491520 samples, 24000 Hz, mono S16\n[Pipeline] Wrote 491520 samples (20.48 s) -> /mnt/raid0/llm/tmp/cs43-1-qwentts/runs/prod-v1/out.wav\n",
+    "dir": "/mnt/raid0/llm/tmp/cs43-1-qwentts/runs/prod-v1"
+  },
+  "vram_samples": [
+    {
+      "t": 1796353883.3749068,
+      "vram_used": [
+        289337344
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353883.8533053,
+      "vram_used": [
+        417386496
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353885.0475392,
+      "vram_used": [
+        417542144
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353885.5253806,
+      "vram_used": [
+        418471936
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353886.877339,
+      "vram_used": [
+        418582528
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353887.3686647,
+      "vram_used": [
+        418582528
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353887.8404748,
+      "vram_used": [
+        727310336
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353889.0769465,
+      "vram_used": [
+        1067065344
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353889.5875335,
+      "vram_used": [
+        1067102208
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353891.056304,
+      "vram_used": [
+        758829056
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353891.5283716,
+      "vram_used": [
+        758833152
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353892.898095,
+      "vram_used": [
+        421244928
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353893.3991613,
+      "vram_used": [
+        421244928
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353894.940766,
+      "vram_used": [
+        453251072
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353895.4236243,
+      "vram_used": [
+        453263360
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353896.9248307,
+      "vram_used": [
+        453275648
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353897.414298,
+      "vram_used": [
+        428175360
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353898.908705,
+      "vram_used": [
+        426102784
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353899.388,
+      "vram_used": [
+        421937152
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353899.8654792,
+      "vram_used": [
+        421953536
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353901.0514874,
+      "vram_used": [
+        422035456
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353901.527266,
+      "vram_used": [
+        430432256
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353902.9414165,
+      "vram_used": [
+        438824960
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353903.4062543,
+      "vram_used": [
+        434630656
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353903.8857036,
+      "vram_used": [
+        438824960
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353905.0977476,
+      "vram_used": [
+        438824960
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353905.5870814,
+      "vram_used": [
+        512225280
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353907.0680275,
+      "vram_used": [
+        509972480
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353907.5507953,
+      "vram_used": [
+        509972480
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353908.956568,
+      "vram_used": [
+        545640448
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353909.447497,
+      "vram_used": [
+        587583488
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353910.9416194,
+      "vram_used": [
+        549842944
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353911.4272718,
+      "vram_used": [
+        549847040
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353912.9260101,
+      "vram_used": [
+        510005248
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353913.4195185,
+      "vram_used": [
+        579211264
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353914.9085186,
+      "vram_used": [
+        512110592
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353915.3897164,
+      "vram_used": [
+        518402048
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353915.855043,
+      "vram_used": [
+        614866944
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353917.100338,
+      "vram_used": [
+        614871040
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353917.5875971,
+      "vram_used": [
+        614871040
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353918.9409432,
+      "vram_used": [
+        516304896
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353919.406487,
+      "vram_used": [
+        524804096
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353920.982639,
+      "vram_used": [
+        715649024
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353921.440274,
+      "vram_used": [
+        512229376
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353921.8808286,
+      "vram_used": [
+        512229376
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353923.0569553,
+      "vram_used": [
+        581447680
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353923.5098755,
+      "vram_used": [
+        512241664
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353924.9567804,
+      "vram_used": [
+        615026688
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353925.432656,
+      "vram_used": [
+        615026688
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353926.9417844,
+      "vram_used": [
+        619323392
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353927.4692197,
+      "vram_used": [
+        524951552
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353928.988975,
+      "vram_used": [
+        576049152
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353929.474755,
+      "vram_used": [
+        576188416
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353930.9727182,
+      "vram_used": [
+        1670860800
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353931.4567757,
+      "vram_used": [
+        1670860800
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353932.957014,
+      "vram_used": [
+        1670975488
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353933.484541,
+      "vram_used": [
+        1670975488
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353934.94061,
+      "vram_used": [
+        664342528
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353935.4188786,
+      "vram_used": [
+        865640448
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353936.9891543,
+      "vram_used": [
+        865644544
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353937.474978,
+      "vram_used": [
+        865644544
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353938.9773118,
+      "vram_used": [
+        618164224
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353939.5972908,
+      "vram_used": [
+        618164224
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353940.956656,
+      "vram_used": [
+        618156032
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353941.4462268,
+      "vram_used": [
+        1018716160
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353943.005198,
+      "vram_used": [
+        1832415232
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353943.496434,
+      "vram_used": [
+        1832390656
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353944.9888148,
+      "vram_used": [
+        1832402944
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353945.5050027,
+      "vram_used": [
+        1832407040
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353946.974718,
+      "vram_used": [
+        1832407040
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353947.5271235,
+      "vram_used": [
+        1832407040
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353948.9575784,
+      "vram_used": [
+        1832407040
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353949.4879737,
+      "vram_used": [
+        1832415232
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353951.0042708,
+      "vram_used": [
+        2371358720
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353951.496467,
+      "vram_used": [
+        2371358720
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353952.98964,
+      "vram_used": [
+        7483420672
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353953.5149276,
+      "vram_used": [
+        7483445248
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353954.9727643,
+      "vram_used": [
+        8020295680
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353955.448957,
+      "vram_used": [
+        8020295680
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353955.9226491,
+      "vram_used": [
+        8020295680
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353957.1666048,
+      "vram_used": [
+        8020344832
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353957.6515563,
+      "vram_used": [
+        8020344832
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353959.2010913,
+      "vram_used": [
+        8020443136
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353959.7332182,
+      "vram_used": [
+        8020443136
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353961.1763167,
+      "vram_used": [
+        8020443136
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353961.700615,
+      "vram_used": [
+        8020443136
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353963.1490238,
+      "vram_used": [
+        8020443136
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353963.683853,
+      "vram_used": [
+        8020443136
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353965.1872702,
+      "vram_used": [
+        8020443136
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353965.7454026,
+      "vram_used": [
+        8020443136
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353967.171093,
+      "vram_used": [
+        8020443136
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353967.7654443,
+      "vram_used": [
+        8020443136
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353969.2008033,
+      "vram_used": [
+        8020443136
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353969.6913502,
+      "vram_used": [
+        8020463616
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353971.2075665,
+      "vram_used": [
+        8027869184
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353971.6908426,
+      "vram_used": [
+        8027885568
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353973.213478,
+      "vram_used": [
+        8027885568
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353973.7452223,
+      "vram_used": [
+        8027885568
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353975.1628048,
+      "vram_used": [
+        9103613952
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353975.6351128,
+      "vram_used": [
+        9103613952
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353976.98909,
+      "vram_used": [
+        9103687680
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353977.5046337,
+      "vram_used": [
+        9103687680
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353979.0385332,
+      "vram_used": [
+        19264327680
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353979.559519,
+      "vram_used": [
+        19264327680
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353981.0218964,
+      "vram_used": [
+        19264327680
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353981.5548904,
+      "vram_used": [
+        19266215936
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353983.0048356,
+      "vram_used": [
+        19266215936
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353983.5133798,
+      "vram_used": [
+        19265392640
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353985.052697,
+      "vram_used": [
+        19265392640
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353985.544986,
+      "vram_used": [
+        19265392640
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353987.0369306,
+      "vram_used": [
+        19265392640
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353987.5732174,
+      "vram_used": [
+        19265392640
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353989.022502,
+      "vram_used": [
+        16037883904
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353989.685399,
+      "vram_used": [
+        16037883904
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353991.1753204,
+      "vram_used": [
+        16042078208
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353991.6672983,
+      "vram_used": [
+        16039985152
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353993.0534658,
+      "vram_used": [
+        16040464384
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353993.5675426,
+      "vram_used": [
+        16040464384
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353995.0378578,
+      "vram_used": [
+        16040464384
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353995.5320487,
+      "vram_used": [
+        16059338752
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353997.0215957,
+      "vram_used": [
+        16055087104
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353997.5657485,
+      "vram_used": [
+        16055087104
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353999.069734,
+      "vram_used": [
+        16073949184
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796353999.5628567,
+      "vram_used": [
+        16055992320
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354001.0561938,
+      "vram_used": [
+        16055992320
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354001.5505939,
+      "vram_used": [
+        16060186624
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354003.0373049,
+      "vram_used": [
+        16056938496
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354003.554287,
+      "vram_used": [
+        16056938496
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354005.0921595,
+      "vram_used": [
+        16056938496
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354005.5795977,
+      "vram_used": [
+        16061132800
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354007.0689995,
+      "vram_used": [
+        16057962496
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354007.5807655,
+      "vram_used": [
+        16057970688
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354009.0530953,
+      "vram_used": [
+        16062164992
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354009.593024,
+      "vram_used": [
+        16057970688
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354011.1012115,
+      "vram_used": [
+        16059035648
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354011.6521106,
+      "vram_used": [
+        16059035648
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354013.0853424,
+      "vram_used": [
+        16063229952
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354013.5792723,
+      "vram_used": [
+        16059035648
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354015.0691843,
+      "vram_used": [
+        16068829184
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354015.5667458,
+      "vram_used": [
+        16068825088
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354017.052949,
+      "vram_used": [
+        16085602304
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354017.5856209,
+      "vram_used": [
+        16068825088
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354019.1028962,
+      "vram_used": [
+        16103956480
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354019.588806,
+      "vram_used": [
+        16103960576
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354021.0852585,
+      "vram_used": [
+        16114446336
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354021.5917163,
+      "vram_used": [
+        16110252032
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354023.0690029,
+      "vram_used": [
+        16103960576
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354023.5660784,
+      "vram_used": [
+        16112349184
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354025.1173465,
+      "vram_used": [
+        16118636544
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354025.6226614,
+      "vram_used": [
+        16118636544
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354027.1027384,
+      "vram_used": [
+        16108154880
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354027.5873888,
+      "vram_used": [
+        16240275456
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354029.0865662,
+      "vram_used": [
+        16246566912
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354029.6037827,
+      "vram_used": [
+        16118644736
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354031.1542773,
+      "vram_used": [
+        16133324800
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354031.6936135,
+      "vram_used": [
+        16133324800
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354033.1176968,
+      "vram_used": [
+        16133324800
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354033.677521,
+      "vram_used": [
+        16133324800
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354035.2953901,
+      "vram_used": [
+        16120737792
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354035.786227,
+      "vram_used": [
+        16135417856
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354037.3032925,
+      "vram_used": [
+        16127029248
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354037.9677484,
+      "vram_used": [
+        16120737792
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354039.3710895,
+      "vram_used": [
+        16143806464
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354039.9587238,
+      "vram_used": [
+        16254943232
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354041.2829547,
+      "vram_used": [
+        16103956480
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354041.7747061,
+      "vram_used": [
+        16103956480
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354043.2607465,
+      "vram_used": [
+        16103956480
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354043.7541535,
+      "vram_used": [
+        16103956480
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354045.2402227,
+      "vram_used": [
+        16103956480
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354045.7371976,
+      "vram_used": [
+        16103956480
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354047.1355004,
+      "vram_used": [
+        16103956480
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354047.6316915,
+      "vram_used": [
+        16103956480
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354049.1178527,
+      "vram_used": [
+        16103956480
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354049.7078772,
+      "vram_used": [
+        16103956480
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354051.1011853,
+      "vram_used": [
+        16103956480
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354051.6478372,
+      "vram_used": [
+        16103956480
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354053.084955,
+      "vram_used": [
+        16508661760
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354053.5722756,
+      "vram_used": [
+        16508661760
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354054.0737503,
+      "vram_used": [
+        16219258880
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354055.4128346,
+      "vram_used": [
+        16219267072
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354055.8889875,
+      "vram_used": [
+        16219267072
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354057.272026,
+      "vram_used": [
+        16911306752
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354057.7582195,
+      "vram_used": [
+        16911306752
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354059.1016495,
+      "vram_used": [
+        16508682240
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354059.657471,
+      "vram_used": [
+        16219279360
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354061.1585262,
+      "vram_used": [
+        16219287552
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354061.887964,
+      "vram_used": [
+        17085411328
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354063.3015325,
+      "vram_used": [
+        16567382016
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354063.7945392,
+      "vram_used": [
+        16567382016
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354065.273014,
+      "vram_used": [
+        16277995520
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354065.817533,
+      "vram_used": [
+        16277999616
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354069.149151,
+      "vram_used": [
+        16117002240
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354069.6478987,
+      "vram_used": [
+        16127492096
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354071.132788,
+      "vram_used": [
+        16117219328
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354071.6288202,
+      "vram_used": [
+        16258478080
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354073.1170099,
+      "vram_used": [
+        16392679424
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354073.6243994,
+      "vram_used": [
+        16392679424
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354075.1648252,
+      "vram_used": [
+        16392695808
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354075.6729205,
+      "vram_used": [
+        16392695808
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354077.149089,
+      "vram_used": [
+        16392695808
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354077.6495776,
+      "vram_used": [
+        16199761920
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354079.1326442,
+      "vram_used": [
+        16199761920
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354079.6314576,
+      "vram_used": [
+        16191373312
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354080.1026928,
+      "vram_used": [
+        16191373312
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354081.3096333,
+      "vram_used": [
+        16191381504
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354081.8277445,
+      "vram_used": [
+        16199770112
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354083.3698578,
+      "vram_used": [
+        16199774208
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354083.8722458,
+      "vram_used": [
+        16191385600
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354085.356361,
+      "vram_used": [
+        16191385600
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354085.881438,
+      "vram_used": [
+        16191385600
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354087.32054,
+      "vram_used": [
+        16191385600
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354087.830418,
+      "vram_used": [
+        16199774208
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354089.3964133,
+      "vram_used": [
+        16392712192
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354089.9068792,
+      "vram_used": [
+        16392712192
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354091.3227708,
+      "vram_used": [
+        16392712192
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354091.8092868,
+      "vram_used": [
+        16191385600
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354093.3222907,
+      "vram_used": [
+        16199774208
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354093.810916,
+      "vram_used": [
+        16191385600
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354095.3659427,
+      "vram_used": [
+        16199774208
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354095.841062,
+      "vram_used": [
+        16180899840
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354097.335424,
+      "vram_used": [
+        16199774208
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354097.8236742,
+      "vram_used": [
+        16191385600
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354099.1647232,
+      "vram_used": [
+        16180899840
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354099.747857,
+      "vram_used": [
+        16181006336
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354101.2144096,
+      "vram_used": [
+        16181006336
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354101.7156565,
+      "vram_used": [
+        16185200640
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354103.196453,
+      "vram_used": [
+        16181030912
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354103.6672444,
+      "vram_used": [
+        16181030912
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354105.1813064,
+      "vram_used": [
+        16181030912
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354105.6524162,
+      "vram_used": [
+        16181030912
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354106.1311297,
+      "vram_used": [
+        16181030912
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354107.3815637,
+      "vram_used": [
+        16189444096
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354107.8561296,
+      "vram_used": [
+        16181055488
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354109.3657715,
+      "vram_used": [
+        16264941568
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354109.849454,
+      "vram_used": [
+        16329961472
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354111.3519123,
+      "vram_used": [
+        16329961472
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354111.8224163,
+      "vram_used": [
+        16214654976
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354113.1801987,
+      "vram_used": [
+        16212811776
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354113.6530166,
+      "vram_used": [
+        16181612544
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354114.1706378,
+      "vram_used": [
+        16219463680
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354115.3949838,
+      "vram_used": [
+        16424685568
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354115.8679595,
+      "vram_used": [
+        16410005504
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354117.3776524,
+      "vram_used": [
+        16441470976
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354117.865679,
+      "vram_used": [
+        16402173952
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354119.3585105,
+      "vram_used": [
+        16408465408
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354119.856418,
+      "vram_used": [
+        16402173952
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354121.246821,
+      "vram_used": [
+        16406368256
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354121.7411528,
+      "vram_used": [
+        16406368256
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354123.2311645,
+      "vram_used": [
+        16405008384
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354123.7148385,
+      "vram_used": [
+        16405008384
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354125.2137542,
+      "vram_used": [
+        16405553152
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354125.7062018,
+      "vram_used": [
+        16405553152
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354127.197358,
+      "vram_used": [
+        16411844608
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354127.698781,
+      "vram_used": [
+        16411844608
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354129.2450485,
+      "vram_used": [
+        16411844608
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354129.7527072,
+      "vram_used": [
+        16411844608
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354131.2298489,
+      "vram_used": [
+        16409747456
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354131.7330654,
+      "vram_used": [
+        16409747456
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354133.2131276,
+      "vram_used": [
+        16405553152
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354133.7708697,
+      "vram_used": [
+        16409747456
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354135.1972406,
+      "vram_used": [
+        16405553152
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354135.7005243,
+      "vram_used": [
+        16405553152
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354137.247005,
+      "vram_used": [
+        16416038912
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354137.7466238,
+      "vram_used": [
+        16416038912
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354139.2287378,
+      "vram_used": [
+        16411844608
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354139.7092664,
+      "vram_used": [
+        16409751552
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354140.1960616,
+      "vram_used": [
+        16405561344
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354141.3770795,
+      "vram_used": [
+        16405561344
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354141.8659112,
+      "vram_used": [
+        16405561344
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354143.2606926,
+      "vram_used": [
+        16405561344
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354143.8224757,
+      "vram_used": [
+        16405561344
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354145.2447643,
+      "vram_used": [
+        16409755648
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354145.746729,
+      "vram_used": [
+        16411852800
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354147.2286668,
+      "vram_used": [
+        16409755648
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354147.7269604,
+      "vram_used": [
+        16409755648
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354148.2030253,
+      "vram_used": [
+        16409755648
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354149.3757813,
+      "vram_used": [
+        16411852800
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354149.8592973,
+      "vram_used": [
+        16405561344
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354151.2609196,
+      "vram_used": [
+        16405561344
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354151.7490232,
+      "vram_used": [
+        16405561344
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354153.2452118,
+      "vram_used": [
+        16411852800
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354153.766937,
+      "vram_used": [
+        16411852800
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354155.2313101,
+      "vram_used": [
+        16409755648
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354155.7070234,
+      "vram_used": [
+        16411852800
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354156.197361,
+      "vram_used": [
+        16405561344
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354157.4562814,
+      "vram_used": [
+        16405561344
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354157.9481335,
+      "vram_used": [
+        16406147072
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354159.42655,
+      "vram_used": [
+        16410341376
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354159.9176133,
+      "vram_used": [
+        16422924288
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354161.4193184,
+      "vram_used": [
+        16410341376
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354161.9141898,
+      "vram_used": [
+        16412438528
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354163.484462,
+      "vram_used": [
+        16406147072
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354163.9695573,
+      "vram_used": [
+        16406147072
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354165.4490907,
+      "vram_used": [
+        16410341376
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354165.9125211,
+      "vram_used": [
+        16414535680
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354167.4282641,
+      "vram_used": [
+        16420831232
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354167.9104626,
+      "vram_used": [
+        16412442624
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354169.2448258,
+      "vram_used": [
+        16407363584
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354169.7287426,
+      "vram_used": [
+        16407363584
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354170.2142975,
+      "vram_used": [
+        16411557888
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354171.476537,
+      "vram_used": [
+        16407363584
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354171.9672413,
+      "vram_used": [
+        16407363584
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354173.4785142,
+      "vram_used": [
+        16407363584
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354173.968058,
+      "vram_used": [
+        16411557888
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354175.4339373,
+      "vram_used": [
+        16407363584
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354175.9166014,
+      "vram_used": [
+        16407363584
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354177.4762259,
+      "vram_used": [
+        16411557888
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354177.9629302,
+      "vram_used": [
+        16407363584
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354179.4503858,
+      "vram_used": [
+        16407363584
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354179.9395523,
+      "vram_used": [
+        16407363584
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354181.4567366,
+      "vram_used": [
+        16407363584
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354181.9392865,
+      "vram_used": [
+        16407363584
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354183.3251052,
+      "vram_used": [
+        16411557888
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354183.8141682,
+      "vram_used": [
+        16407363584
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354185.3088756,
+      "vram_used": [
+        16407363584
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354185.80288,
+      "vram_used": [
+        16411557888
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354187.2926755,
+      "vram_used": [
+        16407969792
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354187.7808104,
+      "vram_used": [
+        16407969792
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354189.2764895,
+      "vram_used": [
+        16407969792
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354189.7527127,
+      "vram_used": [
+        16412164096
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354190.24659,
+      "vram_used": [
+        16412164096
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354191.4781199,
+      "vram_used": [
+        16407969792
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354191.9632807,
+      "vram_used": [
+        16414261248
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354193.463003,
+      "vram_used": [
+        16538611712
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354193.929635,
+      "vram_used": [
+        16538611712
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354195.292493,
+      "vram_used": [
+        16538611712
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354195.7690957,
+      "vram_used": [
+        16532320256
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354196.2592802,
+      "vram_used": [
+        16538611712
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354197.5066495,
+      "vram_used": [
+        16536514560
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354198.053176,
+      "vram_used": [
+        16536514560
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354199.489286,
+      "vram_used": [
+        16538611712
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354199.9742842,
+      "vram_used": [
+        16536514560
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354201.4651563,
+      "vram_used": [
+        16536506368
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354201.9377751,
+      "vram_used": [
+        16536506368
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354203.292723,
+      "vram_used": [
+        16536506368
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354203.7786746,
+      "vram_used": [
+        16536702976
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354205.3412683,
+      "vram_used": [
+        16686927872
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354205.8229742,
+      "vram_used": [
+        16682733568
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354207.324448,
+      "vram_used": [
+        16684830720
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354207.7985702,
+      "vram_used": [
+        16676442112
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354208.2743766,
+      "vram_used": [
+        16684830720
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354209.472776,
+      "vram_used": [
+        16691425280
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354209.9624803,
+      "vram_used": [
+        16687742976
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354211.357531,
+      "vram_used": [
+        16723922944
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354211.845671,
+      "vram_used": [
+        16706048000
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354213.341586,
+      "vram_used": [
+        16821182464
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354213.8334596,
+      "vram_used": [
+        16890380288
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354215.3252125,
+      "vram_used": [
+        16882020352
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354215.8178327,
+      "vram_used": [
+        16873631744
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354217.3107119,
+      "vram_used": [
+        16995266560
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354217.8863587,
+      "vram_used": [
+        16995266560
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354219.3577569,
+      "vram_used": [
+        16986873856
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354219.8637514,
+      "vram_used": [
+        16986873856
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354221.3411489,
+      "vram_used": [
+        16866385920
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354221.832816,
+      "vram_used": [
+        16874790912
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354223.3248212,
+      "vram_used": [
+        16862216192
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354223.8147058,
+      "vram_used": [
+        16826564608
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354224.276519,
+      "vram_used": [
+        16834953216
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354225.6008813,
+      "vram_used": [
+        16818245632
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354226.0878975,
+      "vram_used": [
+        16818245632
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354227.5102277,
+      "vram_used": [
+        16818249728
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354227.9946516,
+      "vram_used": [
+        16818249728
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354229.4980063,
+      "vram_used": [
+        16818257920
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354229.9858475,
+      "vram_used": [
+        16818257920
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354231.3248537,
+      "vram_used": [
+        16818257920
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354231.8124478,
+      "vram_used": [
+        16818257920
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354232.300523,
+      "vram_used": [
+        16818257920
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354233.5321074,
+      "vram_used": [
+        16818483200
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354234.002277,
+      "vram_used": [
+        16835358720
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354235.5574098,
+      "vram_used": [
+        17168752640
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354236.0362864,
+      "vram_used": [
+        16818810880
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354237.640754,
+      "vram_used": [
+        16829296640
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354238.1599553,
+      "vram_used": [
+        16856563712
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354239.5548217,
+      "vram_used": [
+        16856563712
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354240.0450985,
+      "vram_used": [
+        16856563712
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354241.5374007,
+      "vram_used": [
+        16892219392
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354242.0363648,
+      "vram_used": [
+        16890130432
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354243.5362551,
+      "vram_used": [
+        16890130432
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354244.0637422,
+      "vram_used": [
+        16890130432
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354245.5607772,
+      "vram_used": [
+        16890130432
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354246.0676308,
+      "vram_used": [
+        16890130432
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354247.6400487,
+      "vram_used": [
+        16825118720
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354248.1151662,
+      "vram_used": [
+        16642666496
+      ],
+      "kfd_pids": [
+        "397291"
+      ]
+    },
+    {
+      "t": 1796354249.5349143,
+      "vram_used": [
+        416743424
+      ],
+      "kfd_pids": [
+        "1246119"
+      ]
+    },
+    {
+      "t": 1796354250.008968,
+      "vram_used": [
+        427249664
+      ],
+      "kfd_pids": [
+        "1246119"
+      ]
+    },
+    {
+      "t": 1796354251.3566334,
+      "vram_used": [
+        13271040
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354251.831283,
+      "vram_used": [
+        416743424
+      ],
+      "kfd_pids": [
+        "1275400"
+      ]
+    },
+    {
+      "t": 1796354252.302366,
+      "vram_used": [
+        423092224
+      ],
+      "kfd_pids": [
+        "1275400"
+      ]
+    },
+    {
+      "t": 1796354253.4993367,
+      "vram_used": [
+        502808576
+      ],
+      "kfd_pids": [
+        "1275400"
+      ]
+    },
+    {
+      "t": 1796354253.9669158,
+      "vram_used": [
+        502808576
+      ],
+      "kfd_pids": [
+        "1275400"
+      ]
+    },
+    {
+      "t": 1796354255.3995278,
+      "vram_used": [
+        639135744
+      ],
+      "kfd_pids": [
+        "1275400"
+      ]
+    },
+    {
+      "t": 1796354255.878616,
+      "vram_used": [
+        639135744
+      ],
+      "kfd_pids": [
+        "1275400"
+      ]
+    },
+    {
+      "t": 1796354257.425063,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354257.9329405,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354259.370311,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354259.900459,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354261.406247,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354261.9361858,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354263.3908286,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354263.9059849,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354265.438642,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354265.9604857,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354267.4227972,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354267.9480512,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354269.4068513,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354269.9385483,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354271.392136,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354271.910682,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354273.4398031,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354273.9728434,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354275.4224784,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354275.9407008,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354277.4062755,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354277.9259567,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354279.4544003,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354280.0027795,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354281.4379947,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354281.984241,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354283.422752,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354283.9452357,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354285.4062872,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354285.9239185,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354287.454067,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354288.0004656,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354289.438601,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354289.9645507,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354291.4221797,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354291.9458108,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354293.406251,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354293.939733,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354295.4555,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354296.0057454,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354297.4386632,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354297.94911,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354299.4223292,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354299.9608135,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354301.4708276,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354302.0733602,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354303.4554107,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354303.983354,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354305.4377995,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354305.9698853,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354307.4223611,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354307.9654806,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354309.470702,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354309.9793408,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354311.455987,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354312.0288553,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354313.439011,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354313.957296,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354315.486456,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354315.9929433,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354317.4702601,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354318.0000925,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354319.4563391,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354320.0031974,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354321.43836,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354322.009826,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354323.4860694,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354323.986259,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354325.4709227,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354325.9653962,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354327.4541395,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354327.9466875,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354329.5032468,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354329.992499,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354331.4864728,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354331.9852817,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354333.4704869,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354334.003327,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354335.454072,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354335.9842563,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354337.5023909,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354338.0116804,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354339.4895508,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354340.012512,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354341.5464172,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354342.0467515,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354343.524779,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354344.384558,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354346.361661,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354347.7232504,
+      "vram_used": [
+        2523656192
+      ],
+      "kfd_pids": [
+        "52836"
+      ]
+    },
+    {
+      "t": 1796354348.192199,
+      "vram_used": [
+        2737246208
+      ],
+      "kfd_pids": [
+        "52836"
+      ]
+    },
+    {
+      "t": 1796354349.6892195,
+      "vram_used": [
+        2737246208
+      ],
+      "kfd_pids": [
+        "52836"
+      ]
+    },
+    {
+      "t": 1796354350.1811862,
+      "vram_used": [
+        2737246208
+      ],
+      "kfd_pids": [
+        "52836"
+      ]
+    },
+    {
+      "t": 1796354351.6677039,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    },
+    {
+      "t": 1796354352.1435926,
+      "vram_used": [
+        1102499840
+      ],
+      "kfd_pids": [
+        "202447"
+      ]
+    },
+    {
+      "t": 1796354353.501004,
+      "vram_used": [
+        2671480832
+      ],
+      "kfd_pids": [
+        "202447"
+      ]
+    },
+    {
+      "t": 1796354353.9712036,
+      "vram_used": [
+        2671480832
+      ],
+      "kfd_pids": [
+        "202447"
+      ]
+    },
+    {
+      "t": 1796354354.4579346,
+      "vram_used": [
+        2671480832
+      ],
+      "kfd_pids": [
+        "202447"
+      ]
+    },
+    {
+      "t": 1796354355.7328162,
+      "vram_used": [
+        2671480832
+      ],
+      "kfd_pids": [
+        "202447"
+      ]
+    },
+    {
+      "t": 1796354356.2128234,
+      "vram_used": [
+        2675675136
+      ],
+      "kfd_pids": [
+        "202447"
+      ]
+    },
+    {
+      "t": 1796354357.7111955,
+      "vram_used": [
+        1583468544
+      ],
+      "kfd_pids": [
+        "359575"
+      ]
+    },
+    {
+      "t": 1796354358.1862893,
+      "vram_used": [
+        2739347456
+      ],
+      "kfd_pids": [
+        "359575"
+      ]
+    },
+    {
+      "t": 1796354359.5168867,
+      "vram_used": [
+        2739347456
+      ],
+      "kfd_pids": [
+        "359575"
+      ]
+    },
+    {
+      "t": 1796354359.9923244,
+      "vram_used": [
+        2739347456
+      ],
+      "kfd_pids": [
+        "359575"
+      ]
+    },
+    {
+      "t": 1796354360.4869528,
+      "vram_used": [
+        2739347456
+      ],
+      "kfd_pids": [
+        "359575"
+      ]
+    },
+    {
+      "t": 1796354361.7392087,
+      "vram_used": [
+        2743545856
+      ],
+      "kfd_pids": [
+        "359575"
+      ]
+    },
+    {
+      "t": 1796354362.229339,
+      "vram_used": [
+        3283214336
+      ],
+      "kfd_pids": [
+        "359575"
+      ]
+    },
+    {
+      "t": 1796354363.7348096,
+      "vram_used": [
+        2772869120
+      ],
+      "kfd_pids": [
+        "463083"
+      ]
+    },
+    {
+      "t": 1796354364.216942,
+      "vram_used": [
+        2772869120
+      ],
+      "kfd_pids": [
+        "463083"
+      ]
+    },
+    {
+      "t": 1796354365.6867907,
+      "vram_used": [
+        2772869120
+      ],
+      "kfd_pids": [
+        "463083"
+      ]
+    },
+    {
+      "t": 1796354366.1571074,
+      "vram_used": [
+        2772869120
+      ],
+      "kfd_pids": [
+        "463083"
+      ]
+    },
+    {
+      "t": 1796354367.5167234,
+      "vram_used": [
+        13070336
+      ],
+      "kfd_pids": []
+    }
+  ],
+  "vram_peak_used": 19266215936,
+  "graph_fusion_identity": {
+    "graphs_off_bit_identical": true,
+    "fusion_off_bit_identical": false
+  },
+  "cpu_vs_hip": {
+    "codes-full.bin": {
+      "n": 4096,
+      "max_rel": 0.7699248120300748,
+      "cossim": 0.99852777477706,
+      "identical": false
+    },
+    "codes-step0.bin": {
+      "n": 16,
+      "max_rel": 0.0,
+      "cossim": 1.0000000000000002,
+      "identical": true
+    },
+    "next-emb-step0.bin": {
+      "n": 1024,
+      "max_rel": 7.945586083904542e-08,
+      "cossim": 0.9999999999998491,
+      "identical": false
+    },
+    "output-audio.bin": {
+      "n": 491520,
+      "max_rel": 14.151317446023922,
+      "cossim": 0.9800682315597687,
+      "identical": false
+    },
+    "prompt-ids.bin": {
+      "n": 25,
+      "max_rel": 0.0,
+      "cossim": 0.9999999999999998,
+      "identical": true
+    },
+    "talker-hidden-prefill-final.bin": {
+      "n": 26624,
+      "max_rel": 0.003604586841240442,
+      "cossim": 0.9999335825186506,
+      "identical": false
+    },
+    "talker-hidden-prefill-l0.bin": {
+      "n": 26624,
+      "max_rel": 0.00033383190233056984,
+      "cossim": 0.9999990441741023,
+      "identical": false
+    },
+    "talker-hidden-prefill-l14.bin": {
+      "n": 26624,
+      "max_rel": 0.0005849261975728102,
+      "cossim": 0.9999996371207989,
+      "identical": false
+    },
+    "talker-hidden-prefill-l21.bin": {
+      "n": 26624,
+      "max_rel": 0.0006824847658286195,
+      "cossim": 0.9999987361315701,
+      "identical": false
+    },
+    "talker-hidden-prefill-l27.bin": {
+      "n": 26624,
+      "max_rel": 0.0012248897902302765,
+      "cossim": 0.9999986176576233,
+      "identical": false
+    },
+    "talker-hidden-prefill-l7.bin": {
+      "n": 26624,
+      "max_rel": 0.0005789195435539099,
+      "cossim": 0.9999998953662591,
+      "identical": false
+    },
+    "talker-hidden-step1.bin": {
+      "n": 1024,
+      "max_rel": 0.007715903216706384,
+      "cossim": 0.9997153125953452,
+      "identical": false
+    },
+    "talker-input-embed.bin": {
+      "n": 26624,
+      "max_rel": 2.2701498810203508e-05,
+      "cossim": 0.9999999991460272,
+      "identical": false
+    },
+    "talker-logits-prefill.bin": {
+      "n": 3072,
+      "max_rel": 0.011474203907712453,
+      "cossim": 0.9999626585043787,
+      "identical": false
+    },
+    "trailing-text-hidden.bin": {
+      "n": 1024,
+      "max_rel": 7.964728994117107e-08,
+      "cossim": 0.9999999999995779,
+      "identical": false
+    },
+    "tts-pad-embed.bin": {
+      "n": 1024,
+      "max_rel": 7.964728994117107e-08,
+      "cossim": 0.9999999999995779,
+      "identical": false
+    }
+  },
+  "hip_vs_prod_v1": {
+    "codes-full.bin": {
+      "n": 4096,
+      "max_rel": 0.29122807017543845,
+      "cossim": 0.9999693068630534,
+      "identical": false
+    },
+    "codes-step0.bin": {
+      "n": 16,
+      "max_rel": 0.0,
+      "cossim": 1.0000000000000002,
+      "identical": true
+    },
+    "next-emb-step0.bin": {
+      "n": 1024,
+      "max_rel": 9.931983394034968e-09,
+      "cossim": 0.9999999999998499,
+      "identical": false
+    },
+    "output-audio.bin": {
+      "n": 491520,
+      "max_rel": 0.02582390352954989,
+      "cossim": 0.9996902490452743,
+      "identical": false
+    },
+    "prompt-ids.bin": {
+      "n": 25,
+      "max_rel": 0.0,
+      "cossim": 0.9999999999999998,
+      "identical": true
+    },
+    "talker-hidden-prefill-final.bin": {
+      "n": 26624,
+      "max_rel": 0.014708270054540992,
+      "cossim": 0.9997096242105143,
+      "identical": false
+    },
+    "talker-hidden-prefill-l0.bin": {
+      "n": 26624,
+      "max_rel": 5.6600937028789535e-05,
+      "cossim": 0.9999998911789202,
+      "identical": false
+    },
+    "talker-hidden-prefill-l14.bin": {
+      "n": 26624,
+      "max_rel": 0.00042442289598668175,
+      "cossim": 0.9999993578387847,
+      "identical": false
+    },
+    "talker-hidden-prefill-l21.bin": {
+      "n": 26624,
+      "max_rel": 0.0013946994326234044,
+      "cossim": 0.999996115424662,
+      "identical": false
+    },
+    "talker-hidden-prefill-l27.bin": {
+      "n": 26624,
+      "max_rel": 0.004113175862479897,
+      "cossim": 0.9999937457294403,
+      "identical": false
+    },
+    "talker-hidden-prefill-l7.bin": {
+      "n": 26624,
+      "max_rel": 2.954297089766017e-05,
+      "cossim": 0.9999999620831701,
+      "identical": false
+    },
+    "talker-hidden-step1.bin": {
+      "n": 1024,
+      "max_rel": 0.006474566818171039,
+      "cossim": 0.9997193780714396,
+      "identical": false
+    },
+    "talker-input-embed.bin": {
+      "n": 26624,
+      "max_rel": 6.817267374722337e-08,
+      "cossim": 0.9999999999999855,
+      "identical": false
+    },
+    "talker-logits-prefill.bin": {
+      "n": 3072,
+      "max_rel": 0.010696283420546697,
+      "cossim": 0.9999564412158015,
+      "identical": false
+    },
+    "trailing-text-hidden.bin": {
+      "n": 1024,
+      "max_rel": 1.2444890044509745e-09,
+      "cossim": 0.9999999999995779,
+      "identical": false
+    },
+    "tts-pad-embed.bin": {
+      "n": 1024,
+      "max_rel": 1.2444890044509745e-09,
+      "cossim": 0.9999999999995779,
+      "identical": false
+    }
+  },
+  "rocm_smi_post": "\n\n========================================= ROCm System Management Interface =========================================\n=================================================== Concise Info ===================================================\nDevice  Node  IDs              Temp    Power  Partitions          SCLK    MCLK     Fan  Perf  PwrCap  VRAM%  GPU%  \n\u001b[3m              (DID,     GUID)  (Edge)  (Avg)  (Mem, Compute, ID)                                                   \u001b[0m\n====================================================================================================================\n0       4     0x740f,   25466  35.0\u00b0C  73.0W  N/A, N/A, 0         800Mhz  1600Mhz  0%   auto  300.0W  0%     0%    \n====================================================================================================================\n=============================================== End of ROCm SMI Log ================================================\n",
+  "verdict_inputs": {
+    "linkage_hip": true,
+    "vram_nonzero": true,
+    "argsort_rc0": true,
+    "top_k_rc0": true
+  }
+}
