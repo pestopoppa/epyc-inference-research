@@ -1,0 +1,60 @@
+{
+  "wave": 17,
+  "worktree": "cpu-v12-wave13-super-20261204 @ f53517f5d",
+  "method": "static source read only; no build, no inference",
+  "premise_check": {
+    "claim": "iqk FA decode parallelizes only over nh_kv=4, so 44 of 48 cores are idle",
+    "verdict": "FALSE",
+    "evidence": "iqk_flash_attn.cpp:395-436 (LB49 route 2) handles GQA decode (neq1==1, rk2==rv2, nek2*nek1>=32*nth). gcd(nek2=4,nth)=4 -> nth_k=12 (48T) / 24 (96T) threads per KV head, KV split into nk-row chunks, strided over all nth threads, one barrier, then a log-sum-exp combine. Route 0 (:242) is MLA-only (nek2==1)."
+  },
+  "fa_inner_loops": {
+    "exp": "vectorized v_expf on AVX-512 (fa/iqk_fa_templates.h:771,781); scalar expf only per-row M rescale (:754) and combine (:1131,:1139, iqk_flash_attn.cpp:47,53) = O(rows), negligible",
+    "prefetch": "no software prefetch in fa/iqk_fa_templates.h (0 hits); K/V are sequential streams, so HW prefetch probably covers them (unmeasured)",
+    "hs512": "supported: fa/iqk_fa_512_512.cpp, iqk_fa_576_512.cpp; also ops.cpp:14379 mqa512_f16 path"
+  },
+  "split_balance_model_route2": {
+    "48T_4k":  {"nk": 128,  "nkk_per_head": 32, "nstep_k": 128, "max_steps_per_thread": 3, "efficiency": 0.89},
+    "48T_32k": {"nk": 1024, "nkk_per_head": 32, "nstep_k": 128, "max_steps_per_thread": 3, "efficiency": 0.89},
+    "96T_4k":  {"nk": 64,   "nkk_per_head": 64, "nstep_k": 256, "max_steps_per_thread": 3, "efficiency": 0.89},
+    "96T_32k": {"nk": 512,  "nkk_per_head": 64, "nstep_k": 256, "max_steps_per_thread": 3, "efficiency": 0.89},
+    "note": "the power-of-2 nm fallback (:407-413) runs whenever nchunk is not divisible by nth_k (always for nth_k=12). It gives 128 or 256 steps, which leaves 11% tail idle"
+  },
+  "gemm_audit": {
+    "mxfp4_legacy": "ny=1 and ny=2 paths have T0 prefetch at +8..+16 blocks (:2454-3812). Fused gate+up+SwiGLU uses AVX-512 v_silu for 4/16-wide tiles (:3058,:3320,:3764). Scalar expf in iqk_mxfp4_clamp_swiglu_1 (:3068) runs once per output row after a 2880-element dot product: negligible. No gap found",
+    "iq4_xs_iquants": "no scalar expf or SwiGLU in iqk_gemm_iquants.cpp; no actionable gap found in this pass",
+    "verify_m2_5": "MXFP4 has explicit r=2 tiles; m=3..5 not separately audited (follow-up)"
+  },
+  "dispatch_audit": {
+    "mul_mat_id": "iqk_dispatch.cpp:818-975: barrier-free single-token path (INF-70 D1), slab partition (B3-k), private small-batch quant (#35h). Already tuned",
+    "flash_attn": "ops.cpp:13552-13628: plain pass-through with one FA barrier (ggml_iqk_fa_barrier). Nothing redundant"
+  },
+  "ranked_opportunities": [
+    {
+      "id": "OPT-38",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_flash_attn.cpp:398-417 (+ iqk_fa_work_buffer_size :65-90)",
+      "env": "GGML_IQK_FA_BALANCED_SPLIT=1",
+      "design": "choose nk = 32*ceil(nek2*nek1/(32*nth)), with nk capped at nek1, so nstep_k ~= nth and every thread gets 1 step (or k*nth steps evenly). Keep the power-of-2 fallback when off. Extend the worksize sizer to the new nstep_k",
+      "expected": "about 1.1x on FA decode wall time at 48T/96T (removes the 11% tail); end-to-end gain scales with the FA share at long context",
+      "risk": "low: combine math unchanged; partial ordering changes, so not byte-exact (expect ~1e-6 relative)",
+      "verify": "tests/test-iqk-fa-worksize.cpp over the new nk; test-backend-ops FLASH_ATTN_EXT hs=256 nh=24 nh_kv=4 F16/Q8_0, n_kv 512..32k, nth 48/96, max_err<1e-5; A/B FA op timing at 4k/32k"
+    },
+    {
+      "id": "OPT-39",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_flash_attn.cpp:438 (and MLA combine :276)",
+      "env": "GGML_IQK_FA_COMBINE_SPLIT=1",
+      "design": "the combine loop iterates iq2 < neq2=24, so 24/48 (72/96) threads sit idle. Split it over (iq2, Dv/64 slice): each slice recomputes the cheap scalar M/S across nkk and rescales only its own Dv slice",
+      "expected": "small: combine is ~nkk*Dv FMAs per head (a few us); worth it only if profiling shows the combine phase above ~3% of FA time",
+      "risk": "low; byte-exact if the M/S recompute is identical per slice",
+      "verify": "byte-exact compare vs off; FA op timing"
+    },
+    {
+      "id": "OPT-40",
+      "file_line": "ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h (K/V tile loads near :890-924)",
+      "env": "GGML_IQK_FA_PREFETCH=<dist>",
+      "design": "_mm_prefetch K and V rows k_step ahead in the per-chunk loop",
+      "expected": "speculative, 0-5%; HW prefetch likely already covers the sequential stream",
+      "risk": "low; byte-exact",
+      "verify": "byte-exact; perf stat L2 miss counts plus FA timing sweep over dist={0,1,2} k_steps"
+    }
+  ]
+}
