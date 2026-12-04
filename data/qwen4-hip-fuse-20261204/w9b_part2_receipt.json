@@ -1,0 +1,28 @@
+{
+  "wave": "Clean Wave 7+8 (b2de2810a) + Wave 9B Part 2 P3 Matrix, MTP d=1..3 & rocprofv3 BW",
+  "date": "2026-12-04",
+  "base_commit": "b2de2810a",
+  "all_time_records_p3_d1k": {
+    "qwen4_np4_slot": 46.832,
+    "qwen4_np8_slot": 25.617,
+    "qwen4_mtp_d1": 134.360,
+    "qwen4_mtp_d2": 135.980,
+    "qwen4_mtp_d3": 122.962,
+    "qwen36_np4_slot": 70.257,
+    "qwen36_mtp_d3": 191.578
+  },
+  "rocprofv3_np1_64tok": {
+    "qwen4_gpu_ms": 560.53,
+    "qwen4_ms_per_tok": 8.758,
+    "qwen4_gpu_eff_bw_gbs": 431.1,
+    "qwen4_combine_w7_us": 5.86,
+    "qwen4_mix8_bf16_us": 18.80,
+    "qwen4_mix8_q8_us": 23.67,
+    "qwen4_outproj_preq_us": 12.08,
+    "qwen36_gpu_ms": 413.42,
+    "qwen36_ms_per_tok": 6.460,
+    "qwen36_gpu_eff_bw_gbs": 505.4,
+    "wave9b_topk_us_q4_vs_aiter": "9.44 vs 9.68",
+    "wave9b_topk_us_q36_vs_aiter": "8.28 vs 6.78 (SLOWER -> confirms Wave 9B DECLINE)"
+  }
+}
