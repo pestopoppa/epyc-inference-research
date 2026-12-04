@@ -1,0 +1,256 @@
+{
+ "audit_commit": "8ba700edf",
+ "date": "2026-12-04",
+ "method": "read-only GGUF header parse (tensor bytes = offset deltas), static grep of iqk dispatch",
+ "models_censused": {
+  "DeepSeek-V4.1-Flash-1017-DSpark.gguf": {
+   "GB": 10.0,
+   "pct": {
+    "MXFP4": 72.2,
+    "F16": 14.6,
+    "Q8_0": 13.0,
+    "F32": 0.2
+   }
+  },
+  "dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf": {
+   "GB": 7.97,
+   "pct": {
+    "MXFP4": 90.6,
+    "Q8_0": 7.5,
+    "BF16": 1.7,
+    "F32": 0.2
+   }
+  },
+  "Qwen3.8-27B-Q8_0.gguf": {
+   "GB": 29.04,
+   "pct": {
+    "Q8_0": 100.0
+   }
+  },
+  "Qwen3.8-Flash-Next-UD-IQ4_XS (unsloth)": {
+   "GB": 93.68,
+   "pct": {
+    "IQ4_NL": 52.4,
+    "IQ3_S": 36.2,
+    "Q8_0": 9.5,
+    "IQ4_XS": 1.0,
+    "Q6_K": 0.5,
+    "F32": 0.3
+   }
+  },
+  "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS": {
+   "GB": 75.83,
+   "pct": {
+    "IQ4_NL": 49.2,
+    "IQ3_S": 12.9,
+    "Q2_0": 9.4,
+    "IQ2_S": 7.1,
+    "IQ2_XS": 6.4,
+    "IQ2_XXS": 5.1,
+    "IQ3_XXS": 5.1,
+    "BF16": 2.0,
+    "Q6_K": 1.1,
+    "Q5_K": 0.7,
+    "IQ4_XS": 0.5,
+    "Q4_K": 0.4
+   }
+  },
+  "NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf": {
+   "GB": 22.01,
+   "pct": {
+    "IQ2_XXS": 79.5,
+    "NVFP4": 11.2,
+    "Q8_0": 8.2,
+    "F32": 1.1
+   }
+  },
+  "Qwen3.6-35B-A3B-MTP-Q8_0.gguf": {
+   "GB": 37.79,
+   "pct": {
+    "Q8_0": 99.8,
+    "F32": 0.2
+   }
+  },
+  "Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf": {
+   "GB": 18.55,
+   "pct": {
+    "Q4_K": 76.9,
+    "Q6_K": 22.9,
+    "F32": 0.3
+   }
+  },
+  "Inkling-2-Mini-NVFP4.gguf": {
+   "GB": 17.62,
+   "pct": {
+    "NVFP4": 65.1,
+    "Q8_0": 34.1,
+    "F32": 0.8
+   }
+  },
+  "KnowLine-35B-A3B-Gen1.Q4_K_M.gguf": {
+   "GB": 21.7,
+   "pct": {
+    "Q4_K": 75.4,
+    "Q6_K": 24.2,
+    "F32": 0.4
+   }
+  },
+  "DeepSeek-V4.1-Flash-1017-MXFP4 (antirez, shards 1-7)": {
+   "GB": 298.84,
+   "pct": {
+    "MXFP4": 96.6,
+    "Q8_0": 2.5,
+    "F16": 0.7
+   }
+  },
+  "ANOMALY antirez shards 8-9 (one I8 tensor each, 101GB; not matmul weights)": {
+   "GB": 202.76,
+   "pct": {
+    "I8": 100.0
+   }
+  }
+ },
+ "coverage_matrix": {
+  "MXFP4": {
+   "decode_ny1": "ZMM (GGML_IQK_MXFP4, legacy_quants.cpp:5274)",
+   "verify_ny2_8": "ZMM fp16-scale",
+   "prefill_ny16_31": "direct ZMM nyN",
+   "prefill_ny32+": "ZMM Q8_0_R16U (mul_mat.cpp:389)",
+   "fused_upgate": "generic 2-pass mul_mat_up_gate_NxM (mul_mat.cpp:213): gate then up, separate B sweeps, scalar bias/limit loops"
+  },
+  "Q8_0": {
+   "decode_ny1": "ZMM (Wave11 K-paired NR=2/1, legacy_quants.cpp:5189)",
+   "verify_ny2_8": "ZMM",
+   "prefill_ny16+": "ZMM Q8_0_R16U >= repack_min_ny",
+   "fused_upgate": "generic 2-pass"
+  },
+  "IQ4_NL": {
+   "decode_ny1": "ZMM (GGML_IQK_IQ4_NL, legacy_quants.cpp:5259)",
+   "verify_ny2_8": "ZMM",
+   "prefill_ny32+": "GAP: Q8_0_R8 -> mul_mat_q8_0_r8_q8_2 256-bit YMM dpbusd (legacy_quants.cpp:1636, mul_mat.cpp:388/427); no R16U like Q8_0/MXFP4",
+   "fused_upgate": "generic 2-pass"
+  },
+  "IQ3_S": {
+   "decode_ny1": "ZMM VBMI (GGML_IQK_IQ3S_ZMM, iquants.cpp:3619)",
+   "verify_ny2_8": "ZMM VBMI",
+   "prefill_ny32+": "GAP: Q8_K_R8 -> mul_mat_q8_k_r8_q8_k 256-bit (kquants.cpp:2491)",
+   "fused_upgate": "generic 2-pass"
+  },
+  "IQ2_XXS": {
+   "decode_ny1": "ZMM VBMI (GGML_IQK_VBMI_IQ23, iquants.cpp:3580)",
+   "verify_ny2_8": "ZMM VBMI",
+   "prefill_ny32+": "GAP: no repack on FANCY path (mul_mat.cpp:357 returns type) -> per-row VBMI decode re-done per ny tile",
+   "fused_upgate": "generic 2-pass"
+  },
+  "NVFP4": {
+   "decode_ny1": "ZMM (Wave16, legacy_quants.cpp:5289)",
+   "verify_ny2_8": "ZMM nyN<8>",
+   "prefill_ny16+": "direct ZMM, no repack (mul_mat.cpp:391) \u2014 partial gap",
+   "fused_upgate": "generic 2-pass"
+  },
+  "Q4_K": {
+   "decode_ny1": "ZMM (OPT-41)",
+   "verify_ny2_8": "ZMM (OPT-41)",
+   "prefill_ny32+": "Q8_1 repack",
+   "fused_upgate": "generic 2-pass"
+  },
+  "Q6_K": {
+   "decode_ny1": "ZMM (GGML_IQK_Q6_K_ZMM, kquants.cpp:1310-1348, ny=1..8)",
+   "verify_ny2_8": "ZMM",
+   "prefill_ny9_63": "GAP: falls back to mul_mat_qY_K_q8_K_T (non-ZMM)",
+   "prefill_ny64+": "Q8_0_R8 256-bit (mul_mat.cpp:371)",
+   "fused_upgate": "generic 2-pass"
+  },
+  "Q2_0": {
+   "all": "GAP: no IQK kernel at all (no GGML_TYPE_Q2_0 in iqk/*); falls to ggml-cpu generic vec_dot",
+   "note": "15.1% of GSQ-RCO shard 1 only"
+  },
+  "F16/BF16": {
+   "all": "ZMM (_mm512_dpbf16_ps bf16_r16, floats.cpp:333; __m512 set_mul_mat_f); minor (DSpark F16 14.6% = non-FFN)"
+  }
+ },
+ "candidates": [
+  {
+   "id": "OPT-64",
+   "env_flag": "GGML_IQK_IQ4_NL_R16U=1",
+   "quant_type": "IQ4_NL",
+   "file_lines": [
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:388,427",
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:1636 (mul_mat_q8_0_r8_q8_2 YMM)",
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:2168 (mul_mat_q8_0_r16u_q8_2H to reuse)",
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5173 (convert)"
+   ],
+   "models_benefiting": [
+    "Qwen3.8-Flash-Next-UD-IQ4_XS (IQ4_NL ~50% bytes)",
+    "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS (~47%)"
+   ],
+   "mechanism": "Route IQ4_NL ny>=32 to Q8_0_R16U (iqk_convert_qX_q80_r16u<block_iq4_nl>) so prefill uses existing ZMM R16U kernel already proven for Q8_0/MXFP4 instead of 256-bit R8",
+   "expected_speedup": "1.3-1.8x IQ4_NL prefill GEMM; ~+10-25% pp512 Flash-Next",
+   "parity_mode": "byte-exact vs R8 path (same int8 dequant, same fp16 scales; int32 accum order-independent)",
+   "risk": "low (reuse of shipped kernel; R16U nrc_x%16 tail handling)"
+  },
+  {
+   "id": "OPT-65",
+   "env_flag": "GGML_IQK_Q8_K_R16_ZMM=1",
+   "quant_type": "IQ3_S / IQ2_XXS (Q8_K_R8 repack targets)",
+   "file_lines": [
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:2491 (mul_mat_q8_k_r8_q8_k 256-bit)",
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:347-361,413,417",
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_iquants.cpp:3682,4570 (convert)"
+   ],
+   "models_benefiting": [
+    "NVIDIA-Nemotron-3.5-Bolt-74B-A9B (IQ2_XXS 79.5%)",
+    "Qwen3.8-Flash-Next-UD-IQ4_XS (IQ3_S ~36%)",
+    "Qwen3.8-Flash-Next-GSQ-RCO (IQ3_S/IQ2_* ~50% of shard1)"
+   ],
+   "mechanism": "512-bit Q8_K_R16 repack + _mm512_dpbusd kernel (16 rows x 4 ny tiles); enable IQ2_XXS ny>=32 repack on FANCY path (currently returns type) once ZMM converter validated",
+   "expected_speedup": "1.4-2.0x prefill GEMM for these types; Nemotron pp +25-40%",
+   "parity_mode": "byte-exact vs Q8_K_R8 (int8 identical, int32 sums); PPL-gate vs direct for newly-enabled IQ2_XXS repack (historic Zen4 converter bug, mul_mat.cpp:340)",
+   "risk": "medium (prior iquant->Q8_K repack correctness bugs; must 32/32 gate per shape incl. MoE)"
+  },
+  {
+   "id": "OPT-66",
+   "env_flag": "GGML_IQK_FUSED_UPGATE_ZMM=1",
+   "quant_type": "MXFP4 (also Q8_0, IQ4_NL)",
+   "file_lines": [
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:213-260 (mul_mat_up_gate_NxM)",
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:1092-1165,1212-1280 (iqk_moe_fused_up_gate[_rows])",
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp:5274 (MXFP4 ZMM kernel)"
+   ],
+   "models_benefiting": [
+    "DeepSeek-V4.1-Flash MXFP4 (92-97%)",
+    "DSpark (MXFP4 72-91%)",
+    "Inkling-2-Mini NVFP4 (65%) via same pattern"
+   ],
+   "mechanism": "True single-pass gate+up ZMM kernel: interleave gate/up rows, load+broadcast Q8_2_X4_H activations once for both, apply SiLU*up on 16-lane ZMM accumulators in-register (current path calls func twice, sweeps B twice, scalar bias/limit loops, tmp[64*16] round-trip)",
+   "expected_speedup": "1.10-1.25x MoE FFN decode/verify (ny=1..8); ~+5-10% DS41 t/s",
+   "parity_mode": "byte-exact for dot products; activation within 1 ulp (use same SiLU impl) -> gate 32/32 greedy-token parity",
+   "risk": "medium (touches MoE hot path, register pressure at ny=8 with 2x accumulators)"
+  },
+  {
+   "id": "OPT-67",
+   "env_flag": "GGML_IQK_Q6_K_ZMM_NY16=1",
+   "quant_type": "Q6_K",
+   "file_lines": [
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:1310-1460 (ZMM ny=1..8 only)",
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_kquants.cpp:2480-2486 (mul_mat_qY_K_q8_K_T fallback)",
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:371 (Q8_0_R8 at ny>=64)"
+   ],
+   "models_benefiting": [
+    "Qwen3-Coder-30B-A3B-Q4_K_M (Q6_K 22.9%)",
+    "KnowLine-35B-A3B-Q4_K_M (24.2%)",
+    "Qwen3-VL-30B-A3B-Q4_K_M",
+    "all Q4_K_M models (complements OPT-41)"
+   ],
+   "mechanism": "Extend Q6_K ZMM to ny=9..63 via ny-tiling of the 8-wide kernel and drop R8 threshold to ny>=16 with Q8_0_R16U repack (reuse Q8_0 R16U kernel)",
+   "expected_speedup": "1.3-1.6x Q6_K GEMM at ny 16-63; +5-10% pp for Q4_K_M MoE",
+   "parity_mode": "byte-exact vs existing ZMM ny<=8 path per tile; R16U vs R8 byte-exact",
+   "risk": "low"
+  }
+ ],
+ "notes": [
+  "Q2_0 (GSQ-RCO 15% of shard1) has no IQK kernel at all \u2014 5th candidate if GSQ-RCO becomes flagship",
+  "Qwen3.8-27B and Qwen3.6-35B are ~100% Q8_0 \u2014 already ZMM everywhere",
+  "antirez shards 8-9 each hold one 101GB I8 tensor (likely non-weight blob) \u2014 excluded from DS41 aggregate"
+ ]
+}
