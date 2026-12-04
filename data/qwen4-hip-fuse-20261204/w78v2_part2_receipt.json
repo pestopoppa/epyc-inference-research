@@ -1,0 +1,50 @@
+{
+  "wave": "Wave 7+8v2 Part 2 (P3 Matrix, MTP d=1..3, rocprofv3 Effective HBM BW Scorecard)",
+  "date": "2026-12-04",
+  "base_commit": "975387c92",
+  "p3_server_d1k": {
+    "qwen4_np1": 113.96,
+    "qwen4_np4_slot": 39.235,
+    "qwen4_np8_slot": 23.261,
+    "qwen4_mtp_d1": 119.643,
+    "qwen4_mtp_d2": 130.245,
+    "qwen4_mtp_d3": 109.235,
+    "qwen36_np1": 153.47,
+    "qwen36_np4_slot": 56.466,
+    "qwen36_mtp_d3": 156.39
+  },
+  "rocprofv3_np1_64tok": {
+    "qwen4": {
+      "total_gpu_ms": 573.20,
+      "ms_per_tok": 8.956,
+      "launches_per_tok": 651.9,
+      "gpu_eff_bw_gbs": 421.6,
+      "shexp_standalone_calls": 0,
+      "moe_9slot_combined_us": 31.62,
+      "moe_9slot_eff_bw_gbs": 950,
+      "outproj_preq_us": 12.24,
+      "outproj_eff_bw_gbs": 727,
+      "combine_w7_us": 6.49,
+      "mix8_bf16_us": 19.30,
+      "mix8_q8_us": 24.17,
+      "rope_setrows_8d_us": 16.19
+    },
+    "qwen36": {
+      "total_gpu_ms": 417.34,
+      "ms_per_tok": 6.521,
+      "launches_per_tok": 522.1,
+      "gpu_eff_bw_gbs": 500.7,
+      "shexp_standalone_calls": 0,
+      "moe_9slot_combined_us": 31.42,
+      "outproj_preq_us": 11.79,
+      "topksoftmax_us": 6.78,
+      "rope_setrows_8d_us": 14.52
+    }
+  },
+  "actionable_findings": [
+    "Wave 7D-R1 (shexp9) eliminated 100% of standalone q8m1_gemv shexp launches (0 calls) for +1.55 us marginal cost (-0.546 ms/tok measured on both models; Q4 GPU ms 622.75->573.20, Q4 MTP d=2 new record 130.25 t/s).",
+    "Wave 7C-R3 (out-proj preq: 12.24/11.79 us) and Wave 7C-R5 (combine_w7: 9.15->6.49 us, -29.1%) and Wave 8A (mix8 BF16: 21.52->19.30 us) all verified wins.",
+    "Wave 8D (rope+set_rows) regressed 13.18->16.19 us on Q4 and 14.52 us on Q36 -> DECLINED.",
+    "Wave 8C (gdn CTAS=4/W8) regressed np=4/MTP d=3 (-16..-19%) and shifted KLD -> DECLINED; adding strict T==1 guard to shexp9_order next."
+  ]
+}
