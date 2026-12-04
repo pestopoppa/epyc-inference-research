@@ -1,0 +1,17 @@
+{
+  "wave": "Champion 6ede0b1fc d32k 6-Cell Baseline (pre-Wave 10C FA256)",
+  "date": "2026-12-04",
+  "commit": "6ede0b1fc",
+  "p3_d32k": {
+    "qwen4_np1": 67.677,
+    "qwen4_np4_slot": 10.200,
+    "qwen4_np8_slot": 5.780,
+    "qwen36_np1": 117.865,
+    "qwen36_np4_slot": 19.329,
+    "qwen36_np8_slot": 10.528
+  },
+  "vs_v12_1a779556a": {
+    "qwen4_np8_d32k_delta_pct": 25.4,
+    "qwen36_np8_d32k_delta_pct": 14.1
+  }
+}
