@@ -1,0 +1,80 @@
+[
+  {
+    "id": "W69-01",
+    "file_line": "common/jinja/runtime.cpp:85; common/jinja/runtime.cpp:302; common/jinja/value.cpp:378",
+    "root_cause": "Every identifier evaluation copies global_builtins() into auto builtins, even when the identifier is a local. Every try_builtin_func similarly copies the complete per-type builtin map. Both accessors return const references to static tables. Default-off LLAMA_W69_JINJA_BUILTINS_REF can select const-reference lookup and defer global lookup until local lookup fails. This removes map-node and std::function copies on each message/template expression; template AST compilation already persists in common/chat.h:53-68 and is not the missing optimization.",
+    "models": [
+      "All Jinja chat templates; long Qwen, Gemma and tool-heavy conversations"
+    ],
+    "est_gain": "Unmeasured: 2-10x affected builtin lookup/allocation component; hypothesize 1.1-2x render on expression-heavy histories. No established inference-wide improvement.",
+    "risk": "Low: static table lifetime is stable; preserve local shadowing, undefined lookup, bound input values, stats and debug behavior. Measure allocation counts and render latency; compiler assembly must confirm copies survive optimization.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed gap; unimplemented proposal; performance unmeasured",
+    "novelty_scope": "Checked requested git log 32a68f07a..HEAD, all 47 available wave audit JSON files and targeted all-ref subjects/branch names including OPT-300..309. No equivalent specific proposal found. No complete authoritative OPT-1..309 specification registry was available; global novelty and high ROI cannot be certified."
+  },
+  {
+    "id": "W69-02",
+    "file_line": "ggml/src/ggml-quants.c:617; ggml/src/ggml-quants.c:418; ggml/src/ggml-cpu/quants.c:61",
+    "root_cause": "NVFP4 from_float still calls scalar quantize_row_nvfp4_ref: each 16-element subblock performs scalar amax then 16 separate exhaustive 16-code searches. Default-off GGML_CPU_W69_NVFP4_QUANT_SIMD can reuse existing OPT-143 ggml_qref2_mxfp4_idx on one full subblock and pack its two eight-code halves. Keep UE4M3 scale creation unchanged and preserve scalar amax semantics. OPT-143 optimizes MXFP4 reference quantization, not this NVFP4 caller; NVFP4 dequant/GEMM panels are different directions. CPU traits at ggml-cpu.c:337 expose this to CPY/SET_ROWS.",
+    "models": [
+      "Any NVFP4 destination CPY/SET_ROWS; NVFP4 KV only where model/backend configuration admits that cache type"
+    ],
+    "est_gain": "Unmeasured: 3-8x exhaustive code-selection component, 1.5-4x qualifying quantization. Potential write-phase benefit; zero for usual F16/Q8 KV and NVFP4 weight-only inference.",
+    "risk": "Low-medium: exact first-minimum tie selection, NaN/Inf behavior, signed zero, UE4M3 extrema and nibble ordering. Retain ISA checks and scalar/reference fallback. Differential byte tests plus real write-route profiling required.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed gap; unimplemented proposal; performance unmeasured",
+    "novelty_scope": "Checked requested git log 32a68f07a..HEAD, all 47 available wave audit JSON files and targeted all-ref subjects/branch names including OPT-300..309. No equivalent specific proposal found. No complete authoritative OPT-1..309 specification registry was available; global novelty and high ROI cannot be certified."
+  },
+  {
+    "id": "W69-03",
+    "file_line": "common/jinja/runtime.cpp:504; common/jinja/runtime.cpp:530; common/jinja/runtime.cpp:598",
+    "root_cause": "for_statement materializes items, filtered_items and one std::function closure per item even for the common unfiltered identifier loop, then allocates a loop object and nine metadata values per iteration. Default-off LLAMA_W69_JINJA_SIMPLE_FOR can specialize array plus identifier plus no selection: retain a snapshot of item references for mutation compatibility, bind the identifier directly, and omit filter staging/closures. Compile a conservative loop-field-use mask to skip constructing unused metadata only when loop cannot escape or be dynamically indexed; fall back otherwise. Applies to every history/tool loop independently of compiled-template reuse.",
+    "models": [
+      "All Jinja templates with messages/tools array loops; multi-turn Qwen and Gemma histories"
+    ],
+    "est_gain": "Unmeasured: 1.3-3x loop setup/metadata component; hypothesize 5-25% rendering reduction for many short messages. Long message byte copying may dominate.",
+    "risk": "Medium: preserve per-loop scope, array mutation snapshot semantics, break/continue and else behavior, nested loops, stats, loop.previtem/nextitem and escaped loop-object identity. Do not reuse one mutable loop object across iterations.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed gap; unimplemented proposal; performance unmeasured",
+    "novelty_scope": "Checked requested git log 32a68f07a..HEAD, all 47 available wave audit JSON files and targeted all-ref subjects/branch names including OPT-300..309. No equivalent specific proposal found. No complete authoritative OPT-1..309 specification registry was available; global novelty and high ROI cannot be certified."
+  },
+  {
+    "id": "W69-04",
+    "file_line": "common/chat.cpp:3134; common/chat.cpp:3145; tools/server/server-task.cpp:184",
+    "root_cause": "Each partial output update copies the complete effective_input, creates a fresh PEG context, parses from the start and maps the complete AST. For long streamed JSON/XML tool arguments this repeats growing-prefix work, unlike OPT-245 plain-text scanning and OPT-307 SSE/control serialization. Default-off LLAMA_W69_TOOL_PEG_RESUME should retain per-response parser state and completed AST segments, invalidate memo entries whose result depended on the old end-of-input, and remap only stable completed tool calls plus the open suffix. Start with explicitly supported tool grammars and always perform the existing full parse/validation on final output; generic grammars and rewrites fall back.",
+    "models": [
+      "Qwen XML/JSON tool calls; Gemma tool output; long generated tool arguments in multi-turn agent sessions"
+    ],
+    "est_gain": "Unmeasured: potential 2-10x partial parsing on long tool output, reducing repeated-prefix work; negligible when generation dominates or streams are short. This depends on generated output length, not prior history length directly.",
+    "risk": "High: PEG lookahead, ordered alternatives and partial end-of-input can invalidate apparently completed prefixes. Require grammar-specific safe checkpoints, parser/prompt identity invalidation, append-only ownership, bounded memory and per-update differential message/delta testing. Engineering ROI less certain than rank 1.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed gap; unimplemented proposal; performance unmeasured",
+    "novelty_scope": "Checked requested git log 32a68f07a..HEAD, all 47 available wave audit JSON files and targeted all-ref subjects/branch names including OPT-300..309. No equivalent specific proposal found. No complete authoritative OPT-1..309 specification registry was available; global novelty and high ROI cannot be certified."
+  },
+  {
+    "id": "W69-05",
+    "file_line": "ggml/src/ggml-quants.c:6078; ggml/src/ggml-quants.c:6118; ggml/src/ggml-cpu/quants.c:1331",
+    "root_cause": "IQ4_NL and IQ4_XS CPU write quantizers reach quantize_row_iq4_nl_impl and invoke branchy scalar best_index_int8 binary search for every value and refinement. Default-off GGML_CPU_W69_IQ4_INDEX_SIMD can batch sixteen inputs through the same four-level search using lane-wise low/high indices, gathered codebook entries and exact final distance comparison, then SIMD-pack nibbles. Keep scale fitting and weighted scalar reductions in their existing order. IQ4_NL ref passes ntry=-1, while IQ4_XS uses the weighted/refinement path; optimize both actual call modes without assuming they run identical iterations. Existing IQ4 dequant/dot/repack OPTs do not quantize these destinations.",
+    "models": [
+      "IQ4_NL/IQ4_XS destination CPY and SET_ROWS; KV only if admitted by cache configuration"
+    ],
+    "est_gain": "Unmeasured: 2-5x codebook-index component; 1.2-2.5x qualifying row quantization. Zero benefit to ordinary read-only IQ4 weight inference.",
+    "risk": "Medium: preserve upper-code tie selection, NaN search behavior, division versus multiplication order, fitted scale bits and all scalar reduction order. Direct midpoint thresholds are not automatically equivalent to the current subtract-and-compare rounding. Profile write incidence first.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed gap; unimplemented proposal; performance unmeasured",
+    "novelty_scope": "Checked requested git log 32a68f07a..HEAD, all 47 available wave audit JSON files and targeted all-ref subjects/branch names including OPT-300..309. No equivalent specific proposal found. No complete authoritative OPT-1..309 specification registry was available; global novelty and high ROI cannot be certified."
+  },
+  {
+    "id": "W69-06",
+    "file_line": "ggml/src/ggml-cpu/ops.cpp:3911; ggml/src/ggml-cpu/ops.cpp:3940; src/models/delta-net-base.cpp:183",
+    "root_cause": "TRI selects a function-pointer predicate and invokes it per element to choose source or zero, although each row has a single contiguous kept interval and one zero interval. Default-off GGML_CPU_W69_TRI_RUNS can clamp the row boundary for each of four triangle variants and use a contiguous copy plus positive-zero fill, retaining existing row parallelism. This removes per-element indirect calls and decisions rather than widening SOLVE_TRI (OPT-111/214) or CUMSUM (OPT-114). Delta-net-base builds multiple TRI nodes for chunked attention/decay masks.",
+    "models": [
+      "Delta-net-base chunked prefill graphs that retain TRI nodes; no gain when fused GDN replaces the chain"
+    ],
+    "est_gain": "Unmeasured: 2-6x predicate-heavy TRI op, falling toward bandwidth limit; likely small model-wide gain unless unfused chunked GDN spends measurable time here.",
+    "risk": "Low-medium: clamp rectangular boundaries, distinguish diagonal variants, preserve raw kept NaNs/signed zeros and positive-zero discarded values; require disjoint or exactly identical source/destination regions and fallback on partial overlap. Compiler may already devirtualize predicate; inspect assembly and benchmark before adoption.",
+    "audit_head": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+    "status": "Source-confirmed gap; unimplemented proposal; performance unmeasured",
+    "novelty_scope": "Checked requested git log 32a68f07a..HEAD, all 47 available wave audit JSON files and targeted all-ref subjects/branch names including OPT-300..309. No equivalent specific proposal found. No complete authoritative OPT-1..309 specification registry was available; global novelty and high ROI cannot be certified."
+  }
+]
