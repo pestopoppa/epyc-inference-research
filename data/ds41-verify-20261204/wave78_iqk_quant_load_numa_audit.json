@@ -1,0 +1,372 @@
+{
+  "audit": "Wave 78 Fresh Sol read-only IQK/load/NUMA audit",
+  "requested_revision": "2f4b5b1676f450ea4e8cca8f1ec5ca3c55e880dd",
+  "checkout_head": "99b5b9b822e846fb926c8737ac0bfa46965e826b",
+  "revision_note": "Line numbers and evidence refer to requested Super-165 revision; all four primary IQK and loader files are byte-identical to checkout HEAD. CPU core dispatch differs after target.",
+  "method": "Static source and test-source inspection; all shell commands under nice -n 19 taskset -c 35. No builds, model runs, cold-cache eviction, benchmarks or repo edits.",
+  "performance_claim": "Six ranked investigation candidates, not six certified high-ROI wins. No runtime incidence or gain established.",
+  "novelty": {
+    "audit_files_checked": [
+      "/tmp/wave27_fa_audit.json",
+      "/tmp/wave27_gdn_ops_audit.json",
+      "/tmp/wave27_host_audit.json",
+      "/tmp/wave27_q80_audit.json",
+      "/tmp/wave27_r16u_sampler_audit.json",
+      "/tmp/wave27b_sol_audit.json",
+      "/tmp/wave29_iqk_quantize_audit.json",
+      "/tmp/wave30_graph_fusion_audit.json",
+      "/tmp/wave31_dispatch_solo_audit.json",
+      "/tmp/wave31_quants_ops_audit.json",
+      "/tmp/wave31c_mmid_prep_audit.json",
+      "/tmp/wave32_kqmask_glu_sparse_audit.json",
+      "/tmp/wave33_kvwrite_rope_audit.json",
+      "/tmp/wave34_cpy_cast_audit.json",
+      "/tmp/wave35_unary_binary_audit.json",
+      "/tmp/wave36_fa_softcap_audit.json",
+      "/tmp/wave37_vision_ops_audit.json",
+      "/tmp/wave38_next_frontier_audit.json",
+      "/tmp/wave39_flagship_frontier_audit.json",
+      "/tmp/wave40_runtime_overhead_audit.json",
+      "/tmp/wave41_frontier_audit.json",
+      "/tmp/wave42_fusion_forwarding_audit.json",
+      "/tmp/wave43_spec_host_audit.json",
+      "/tmp/wave44_zen5_iqk_gemm_audit.json",
+      "/tmp/wave45_longctx_multimodal_audit.json",
+      "/tmp/wave46_graph_sched_prefill_audit.json",
+      "/tmp/wave47_quant_repack_audit.json",
+      "/tmp/wave48_model_graph_fusion_audit.json",
+      "/tmp/wave49_spec_server_audit.json",
+      "/tmp/wave50_prefill_bottlenecks_audit.json",
+      "/tmp/wave51_iqk_moe_upgate_audit.json",
+      "/tmp/wave52_final_frontier_audit.json",
+      "/tmp/wave53_kvwrite_norm_server_audit.json",
+      "/tmp/wave54_iqk_fa_mla_audit.json",
+      "/tmp/wave55_iqk_prefill_gemm_fa_audit.json",
+      "/tmp/wave56_runtime_sched_kv_audit.json",
+      "/tmp/wave57_quant_moe_repack_audit.json",
+      "/tmp/wave58_vec_grammar_spec_audit.json",
+      "/tmp/wave59_router_lmhead_sgemm_audit.json",
+      "/tmp/wave60_server_recurrent_spec_audit.json",
+      "/tmp/wave61_q8kv_iswa_iqk_audit.json",
+      "/tmp/wave62_models_iquants_audit.json",
+      "/tmp/wave63_repack_quants_fusion_audit.json",
+      "/tmp/wave64_spec_vocab_samplers_ops_audit.json",
+      "/tmp/wave65_sgemm_server_jinja_audit.json",
+      "/tmp/wave66_noniqk_fa_vec_sched_audit.json",
+      "/tmp/wave67_iqk_quant_sched_audit.json",
+      "/tmp/wave68_mtmd_vision_audio_audit.json",
+      "/tmp/wave69_quants_jinja_chat_audit.json",
+      "/tmp/wave70_r4_ktquants_zmm_audit.json",
+      "/tmp/wave71_iqk_1bit_2bit_models_audit.json",
+      "/tmp/wave72_ops_hybrid_mem_spectree_audit.json",
+      "/tmp/wave73_x86_quants_repack_audit.json",
+      "/tmp/wave74_flagship_model_builders_audit.json",
+      "/tmp/wave75_48t_mxfp4_nvfp4_scaling_audit.json",
+      "/tmp/wave77_host_vocab_sampling_server_audit.json"
+    ],
+    "audit_count": 56,
+    "required_history_range": "32a68f07a..HEAD",
+    "history_commit_count": 265,
+    "history_sha256": "d189538b21be8b5833db6c1a55972ec10315895f6eb31b5c7642b0fbb17fea38",
+    "additional_check": "All-ref OPT commit subjects and targeted loading/repack/NUMA subjects inspected. Subject-level comparison is not proof against every historical implementation.",
+    "opt_numbers_not_found_in_all_ref_subjects_1_to_325": [
+      1,
+      5,
+      14,
+      17,
+      18,
+      26,
+      27,
+      36,
+      37,
+      39,
+      40,
+      42,
+      43,
+      47,
+      48,
+      52,
+      53,
+      54,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      64,
+      67,
+      69,
+      70,
+      72,
+      74,
+      75,
+      77,
+      78,
+      82,
+      88,
+      89,
+      98,
+      110,
+      115,
+      116,
+      117,
+      120,
+      121,
+      122,
+      127,
+      132,
+      133,
+      135,
+      148,
+      153,
+      157,
+      158,
+      159,
+      167,
+      171,
+      172,
+      173,
+      175,
+      180,
+      181,
+      185,
+      191,
+      192,
+      193,
+      194,
+      196,
+      197,
+      198,
+      200,
+      201,
+      206,
+      209,
+      211,
+      212,
+      214,
+      216,
+      217,
+      218,
+      220,
+      222,
+      224,
+      230,
+      231,
+      239,
+      240,
+      241,
+      242,
+      247,
+      248,
+      250,
+      251,
+      255,
+      256,
+      257,
+      266,
+      267,
+      268,
+      274,
+      275,
+      285,
+      287,
+      291,
+      293,
+      298,
+      300,
+      308,
+      314,
+      317,
+      323,
+      324,
+      325
+    ],
+    "certified_global_OPT_1_to_325_novelty": false
+  },
+  "inspected_exclusions": [
+    "IQK Q8_K_R8/Q8_0_R8 packing/dequant and Q8_KV/Q8_1 paths: prior audits/OPT-45,85,253,254 and wave29/55/61/70 already cover obvious SIMD/tiling gaps.",
+    "ggml-cpu.cpp and traits.cpp: extra-buffer probing and work sizing inspected; graph-plan/dispatch/setup caching overlaps W40/W56/OPT-242/243.",
+    "ggml-cpu.c: NUMA affinity and poll/wakeup inspected; pin caching is OPT-246, and adaptive polling/wakeup is W46-2. No duplicate scheduler finding ranked.",
+    "arch/x86/repack.cpp and quants.c: existing native packing, ISA routes and previous wave57/63/72 exclusions retained.",
+    "IQK x86 F16/BF16/F32 MUL_MAT registration is disabled at iqk_gemm_floats.cpp:563 and :614; float kernels are retained for FA helpers. Uncalled repack_bf16 and iqk_repack_tensor helpers are not advertised as live flagship opportunities.",
+    "Floating paths retain existing BF16 dot-product and F16 four-row optimizations; W59 static jobs and W65 F16 B-panel reuse are prior candidates."
+  ],
+  "findings": [
+    {
+      "id": "W78-01",
+      "title": "Bound concurrent tensor validation by workers and bytes",
+      "file_line": "src/llama-model-loader.cpp:2564",
+      "related_locations": [
+        "src/llama-model-loader.cpp:2592",
+        "src/llama-model-loader.cpp:2679"
+      ],
+      "root_cause": "With check_tensors enabled, mmap and host paths launch std::async(std::launch::async) once per tensor and retain every future until the end. There is no worker or outstanding-byte bound. Large tensor counts can cause thread creation, oversubscription, competing full-memory scans and poorly controlled page faults. This validates row data; it is not a cryptographic checksum.",
+      "models": [
+        "DS41F and Qwen3.8 25-100 GB GGUFs when check_tensors is enabled; independent of weight dtype"
+      ],
+      "env_gate": "LLAMA_W78_VALIDATE_WORKERS=8 (proposed; unset retains baseline)",
+      "proposal": "Use a bounded validation queue with configurable worker count and outstanding bytes. Preserve validation of original bytes, all tensor diagnostics, cancellation cleanup and completion before unmapping. Schedule large tensors in valid row/block ranges only after proving ggml_validate_row_data composability; whole-tensor tasks are the initial safe implementation.",
+      "est_gain": "Unmeasured: target 1.2-2x the validation-enabled loading phase when launch overhead or oversubscription dominates; 0% when validation is off. No supported whole-load percentage.",
+      "risk": "Medium: bounded concurrency can lose existing I/O overlap; futures currently also enforce source lifetime. Do not free, overwrite, repack in place or unmap input before validation completes. CPU affinity inherited by std::async workers must be measured.",
+      "novelty": "No bounded loader-validation mechanism found in the available prior audits or inspected OPT subjects; unrelated to sampler/speculative validation.",
+      "required_validation": [
+        "Compare invalid-tensor names and verdicts for F32/F16/BF16 and quantized models, including non-finite rows.",
+        "Measure maximum live threads, peak RSS, wall time and cancellation under warm and cold cache."
+      ],
+      "source_evidence": {
+        "file_line": "src/llama-model-loader.cpp:2564",
+        "line_text": "                validation_result.emplace_back(std::async(std::launch::async, [cur, data, n_size] {"
+      },
+      "status": "Source-backed proposal; unimplemented, unbenchmarked, conditional ROI"
+    },
+    {
+      "id": "W78-02",
+      "title": "Overlap CPU_REPACK input reads with existing parallel repacking",
+      "file_line": "src/llama-model-loader.cpp:2651",
+      "related_locations": [
+        "src/llama-model-loader.cpp:2369",
+        "ggml/src/ggml-cpu/repack.cpp:3253",
+        "ggml/src/ggml-cpu/repack.cpp:4974"
+      ],
+      "root_cause": "The existing parallel reader admits only host buffers. CPU_REPACK is not a host buffer and follows read_buf.resize(full tensor), seek/read_raw, then synchronous ggml_backend_tensor_set. Repacking is already parallel, but source I/O and repack of successive tensors are serialized; a complete temporary tensor is required.",
+      "models": [
+        "DS41F or Qwen3.8 with native CPU_REPACK Q4_K/Q5_K/Q6_K/IQ4_NL tensors, use_mmap=false and no GPU async upload; no benefit where IQK bypasses CPU_REPACK"
+      ],
+      "env_gate": "LLAMA_W78_REPACK_READ_AHEAD=1 (proposed, default off)",
+      "proposal": "Start with two byte-budgeted whole-tensor buffers: pread the next eligible CPU_REPACK tensor while the loading thread calls the existing repack setter on the current tensor. Preserve whole-tensor setter contracts and existing OpenMP placement. Apply backpressure by bytes; retain serial fallback for oversized tensors. A later bounded row-group reader requires an explicit adapter and is not assumed to exist.",
+      "est_gain": "Unmeasured: for read time R and repack time P, ideal pipelined steady-state cost approaches max(R,P) instead of R+P, at most 2x this phase and often substantially less. 0% on mmap/IQK-only loading.",
+      "risk": "Medium-high: extra memory, I/O-thread affinity, memory-bandwidth contention and ordered cancellation. Do not pass partial tensors to set_tensor: it asserts full size. Keep buffer lifetime through validation and repack.",
+      "novelty": "Existing parallel host reads and native OpenMP repack are acknowledged; this is overlap between those stages, not their reimplementation. No matching pipeline in prior audit JSON or inspected OPT subjects.",
+      "required_validation": [
+        "Use test-repack-parallel byte comparisons for existing types, then compare complete loaded weights and first inference outputs.",
+        "Exercise test-model-load-cancel and I/O-error cleanup with multiple GGUF shards; measure read/repack overlap and peak buffered bytes."
+      ],
+      "source_evidence": {
+        "file_line": "src/llama-model-loader.cpp:2651",
+        "line_text": "                    read_buf.resize(n_size);"
+      },
+      "status": "Source-backed proposal; unimplemented, unbenchmarked, conditional ROI"
+    },
+    {
+      "id": "W78-03",
+      "title": "Replace eager whole-file mmap population with a bounded load window",
+      "file_line": "src/llama-mmap.cpp:487",
+      "related_locations": [
+        "src/llama-mmap.cpp:507",
+        "src/llama-model-loader.cpp:2123",
+        "src/llama-model-loader.cpp:2697"
+      ],
+      "root_cause": "On non-NUMA Linux with prefetch and no lazy ranges, the full file is mapped with MAP_POPULATE. init_mappings passes prefetch=-1 as size_t, and the constructor subsequently advises WILLNEED over the whole eligible file. Population happens before consumption; copied/repacked/offloaded input pages may compete with final allocations and can be evicted before use. MAP_POPULATE alone does not guarantee every page is resident.",
+      "models": [
+        "25-100 GB DS41F/Qwen3.8 GGUFs on non-NUMA Linux, especially mixed offload or mmap-to-native-repack with limited RAM headroom; fully resident CPU mmap can have no benefit"
+      ],
+      "env_gate": "LLAMA_W78_MMAP_WINDOW_MB=512 (proposed; unset retains eager policy)",
+      "proposal": "Under the gate omit MAP_POPULATE, retain lazy-range exclusions, and prefetch bounded file-offset extents ahead of actual tensor consumption. Track copied versus retained mmap ranges. Do not discard retained model pages; evaluate release of copied pages separately and only when ownership permits. Include first-evaluation time in comparison so merely deferring faults does not count as a win.",
+      "est_gain": "Unmeasured: limits requested lookahead from whole-file scale to the configured window; may reduce peak source-page residency and startup stalls under pressure. No defensible speedup percentage without cold-cache and first-token measurement; regression possible for ample-RAM CPU-only loading.",
+      "risk": "Medium: kernel readahead behavior, load order versus file order, mlock, lazy experts and split files. This is the least certain high-ROI candidate unless memory pressure is demonstrated.",
+      "novelty": "Distinct from existing lazy_ranges, which already disable MAP_POPULATE when present. No prior bounded non-NUMA tensor-consumption window found. W78-04 targets the mutually exclusive NUMA branch.",
+      "required_validation": [
+        "Compare mapping, load and first-evaluation times together, major/minor faults, peak RSS and storage bytes on fresh process runs.",
+        "Exercise test-mmap-evict, lazy expert ranges, mlock, mixed offload and split-GGUF loading."
+      ],
+      "source_evidence": {
+        "file_line": "src/llama-mmap.cpp:487",
+        "line_text": "        if (prefetch && lazy_ranges.empty()) { flags |= MAP_POPULATE; }"
+      },
+      "status": "Source-backed proposal; unimplemented, unbenchmarked, conditional ROI"
+    },
+    {
+      "id": "W78-04",
+      "title": "Decouple NUMA cold-start readahead policy from steady random access",
+      "file_line": "src/llama-mmap.cpp:480",
+      "related_locations": [
+        "src/llama-mmap.cpp:515",
+        "src/llama-model-loader.cpp:2114",
+        "src/llama-model-loader.cpp:2581"
+      ],
+      "root_cause": "NUMA detection sets prefetch=0 and applies POSIX_MADV_RANDOM over the entire mapping, even though loading may sequentially copy/repack selected tensors. This avoids eager first-touch placement but also leaves cold-start reads without mapping readahead. The constructor does issue file-level SEQUENTIAL advice; actual impact of the competing hints is OS-dependent and unmeasured.",
+      "models": [
+        "DS41F/Qwen3.8 cold mmap loads on multiple NUMA nodes with a substantial copied/repacked tensor set; decode-only demand-faulted resident mmap may not benefit"
+      ],
+      "env_gate": "LLAMA_W78_NUMA_LOAD_READAHEAD=1 (proposed, default off)",
+      "proposal": "During loading only, permit bounded readahead for the known copy/repack source extents while keeping inference-retained and lazy-expert spans under the current policy. Restore RANDOM for those mapping extents after loading. Retain destination first-touch by existing bound repack workers; do not assume storage prefetch distributes pages or impose a new memory policy. Profile source page-cache placement as well as destination placement.",
+      "est_gain": "Unmeasured: hypothesis 1.2-2x the affected cold fault/read phase if suppressed readahead is limiting NVMe queue depth; no guarantee for whole load or steady inference. 0% expected on warm-cache runs.",
+      "risk": "Medium-high: speculative source pages can land on an unfavorable node and remote traffic can erase the I/O win. Preserve lazy-range policy, NUMACTL/interleave/isolate semantics and compare first-token latency. Avoid reading every expert simply to warm the map.",
+      "novelty": "Not OPT-246/W56 affinity pin caching, existing CPU_REPACK placement, HINA ownership or W78-03 non-NUMA eager population. No prior load-phase NUMA mapping advice transition found.",
+      "required_validation": [
+        "Record numa_maps/node residency, storage throughput, page faults and local/remote traffic with interleave and isolate policies.",
+        "A/B cold versus warm source pages, mmap-to-repack versus retained mmap, lazy experts, load plus first evaluation."
+      ],
+      "source_evidence": {
+        "file_line": "src/llama-mmap.cpp:480",
+        "line_text": "        if (numa) { prefetch = 0; }"
+      },
+      "status": "Source-backed proposal; unimplemented, unbenchmarked, conditional ROI"
+    },
+    {
+      "id": "W78-05",
+      "title": "Bound and parallelize aligned direct-I/O host loads",
+      "file_line": "src/llama-model-loader.cpp:2340",
+      "related_locations": [
+        "src/llama-mmap.cpp:319",
+        "src/llama-mmap.cpp:326",
+        "src/llama-mmap.cpp:340"
+      ],
+      "root_cause": "Any direct-I/O file disables the whole parallel host-reader path. Each sequential read_raw allocates an aligned buffer spanning the entire tensor plus alignment padding, reads into it, and memcpy-copies it into the final buffer. Large tensors therefore combine one outstanding caller, tensor-sized transient allocation and a full extra copy.",
+      "models": [
+        "25-100 GB DS41F/Qwen3.8 host-buffer loads with use_mmap=false and direct I/O enabled; no effect on ordinary buffered or mmap loading"
+      ],
+      "env_gate": "LLAMA_W78_DIRECT_READ_WORKERS=4 (proposed; unset retains baseline)",
+      "proposal": "Use a bounded number of independent aligned pread operations with reusable chunk-sized bounce buffers. Read directly into destination only when address, file offset and length all satisfy the actual filesystem alignment; trim prefix/suffix via bounce buffers otherwise. Preserve existing buffered fallback, short-read/EOF-padding semantics and main-thread progress callbacks. Do not reopen O_RDONLY without O_DIRECT or call shared seek/read concurrently.",
+      "est_gain": "Unmeasured: peak bounce allocation becomes workers x chunk_size instead of largest tensor; aligned interiors may avoid most memcpy bytes. Throughput can improve if current single-reader queue depth is limiting, but one large read can already saturate storage; no guaranteed multiplier.",
+      "risk": "Medium-high: alignment, filesystem O_DIRECT support, EOF, split files and fallback coordination. Additional copies may remain for 32-byte-aligned GGUF offsets. Keep native CPU_REPACK pipeline W78-02 separate from this host-only path.",
+      "novelty": "Existing parallel pread deliberately excludes direct I/O. No equivalent direct-I/O chunk scheduling or reusable bounded bounce scheme found in prior audits/inspected OPT subjects.",
+      "required_validation": [
+        "Byte-compare sequential and proposed loads for unaligned offsets/sizes, split files, EOF padding and injected EINTR/short reads.",
+        "Verify fallback and cancellation cleanup; measure outstanding I/O, RSS, memcpy bytes and load plus first-evaluation time."
+      ],
+      "source_evidence": {
+        "file_line": "src/llama-model-loader.cpp:2340",
+        "line_text": "        if (file->has_direct_io()) {"
+      },
+      "status": "Source-backed proposal; unimplemented, unbenchmarked, conditional ROI"
+    },
+    {
+      "id": "W78-06",
+      "title": "Fuse Q4_K/Q5_K R16U conversion without full-row intermediates",
+      "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:738",
+      "related_locations": [
+        "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:461",
+        "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:744",
+        "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:747"
+      ],
+      "root_cause": "The existing opt-in K-quant R16U route allocates a float row(n) and a 16-row block_q8_0 array on every conversion call, dequantizes full rows, requantizes them to Q8_0, then invokes another converter to interleave into R16U. The intermediates are written and read despite only the final packed bytes being consumed.",
+      "models": [
+        "Qwen3.8 Q4_K/Q5_K dense prefill, and DS41F only with qualifying K-quant tensors; requires existing GGML_IQK_KQ_PREFILL_R16U=1, Q8_2_X4 activation layout and Ny>=256"
+      ],
+      "env_gate": "GGML_IQK_W78_KQ_R16U_DIRECT=1 (proposed, default off; does not enable existing route by itself)",
+      "proposal": "Decode one independent 32-value Q8_0 quantization block into registers or bounded stack scratch, use exactly the existing dequantization arithmetic and Q8_0 scale/code rounding, then write directly into the established R16U positions. Preserve per-32-block maxima and the existing signed/unsigned code transform. Reuse caller-owned scratch only as a fallback; do not change quantization quality or route thresholds.",
+      "est_gain": "Unmeasured: hypothesis 1.3-2x converter component from removing full-row materialization, intermediate Q8 reads/writes and heap calls. Whole-GEMM gain is Amdahl-limited by converter share, potentially zero; no decode gain.",
+      "risk": "High numerical sensitivity: affine K-quant minima, FP32 rounding, per-32 scale selection, FP16 conversion and byte interleave must match current lossy route byte-for-byte. The existing route is optional and its quality must not be confused with lossless Q4_0/Q5_0 R16U.",
+      "novelty": "Not introducing/enabling K-quant R16U, OPT-95 Q6_K direct converter, OPT-85 Q8_K requantization, OPT-238 blocking, W55 R16U compute tiles, or W57 native activation packing. No matching Q4_K/Q5_K intermediate-elimination proposal found.",
+      "required_validation": [
+        "Byte-compare against current dequantize -> quantize_row_q8_0 -> iqk_convert_q80_q80_r16u across K blocks, zeros, scale extremes and row tails.",
+        "Run applicable MUL_MAT/MUL_MAT_ID backend cases at Ny>=256 and record actual route hits, converter share and 48-thread end-to-end prefill."
+      ],
+      "source_evidence": {
+        "file_line": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp:738",
+        "line_text": "        std::vector<float> row(n);"
+      },
+      "status": "Source-backed proposal; unimplemented, unbenchmarked, conditional ROI"
+    }
+  ],
+  "verification": {
+    "json_parse_and_required_fields": true,
+    "exact_primary_source_lines": true,
+    "primary_target_files_unchanged_through_HEAD": true,
+    "repository_status_at_start": "clean (git status --porcelain=v1 -uno empty)",
+    "runtime_tests_run": false,
+    "reason": "Read-only proposal audit; no implementation to test and no model execution requested."
+  }
+}
