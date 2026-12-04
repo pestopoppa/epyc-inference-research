@@ -1,0 +1,24 @@
+{
+  "wave": "Clean Wave 7+8 (b2de2810a) + Wave 9B (topksoftmax_256x8) Part 1 Gate & ABBA",
+  "date": "2026-12-04",
+  "base_commit": "b2de2810a",
+  "gates": {
+    "p8_canaries": "8/8 PASS (p8_w9b.json)",
+    "qwen36_kld_10k_with_9b": {"mean_kld": 0.002684, "rms_dp_pct": 1.333, "same_top_p_pct": 98.235},
+    "qwen4_kld_5k_with_9b": {"mean_kld": 0.020850, "rms_dp_pct": 3.746, "same_top_p_pct": 94.275}
+  },
+  "abba_llama_bench_tg128": {
+    "qwen4_b2de2810a_9b_off_a": 127.51,
+    "qwen4_9b_on": 125.75,
+    "qwen4_b2de2810a_9b_off_b": 128.08,
+    "qwen4_b2de2810a_mean": 127.80,
+    "qwen4_b2de2810a_eff_bw_gbs": 482.6,
+    "qwen36_b2de2810a_9b_off_a": 172.01,
+    "qwen36_9b_on": 175.95,
+    "qwen36_b2de2810a_9b_off_b": 172.37
+  },
+  "verdict": {
+    "b2de2810a": "MASSIVE RECORD: Qwen4 tg128 127.80 +- 0.30 t/s (+31.4% vs 97.27 pre-Wave-6, +90.5% vs 67.1 unfused, 482.6 GB/s eff BW = 38.6% MI210 ceiling)",
+    "wave_9b": "DECLINE — regressed Qwen4 (127.80 -> 125.75 t/s) and introduced 0.00268/0.02085 KLD shift"
+  }
+}
