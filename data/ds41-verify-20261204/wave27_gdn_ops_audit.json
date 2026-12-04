@@ -1,0 +1,71 @@
+{
+  "scope": "Static source audit; AVX-512 build assumed. No binaries, model metadata, profiles, or benchmarks checked. Estimates are speculative kernel-only ranges, not measured or end-to-end.",
+  "findings": [
+    {
+      "op": "SSM_SCAN Mamba-2",
+      "location": "ggml/src/ggml-cpu/ops.cpp:16625",
+      "model_path": "src/models/nemotron-h.cpp:181 -> src/models/mamba-base.cpp:261",
+      "proof": "Scalar-decay Mamba-2 loop vectors in 64-float blocks; AVX-512 mapping is 4 ZMM vectors (ggml/src/ggml-cpu/simd-mappings.h:450). Tail at ops.cpp:16657 is scalar; d_state below 64 makes entire state loop scalar. Actual Bolt d_state not verified. Head-wise softplus and expf at ops.cpp:16584 are scalar once per head/token.",
+      "candidate": "16-wide ZMM tail for d_state 16/32/48 and residual 16-wide blocks; evaluate B/C reuse across dim.",
+      "estimated_speedup": "1.2-3x scan kernel only when d_state is 16-48; unknown for Bolt until metadata and benchmark establish shape."
+    },
+    {
+      "op": "RMS_NORM standalone",
+      "location": "ggml/src/ggml-cpu/ops.cpp:5108",
+      "model_path": "src/models/deepseek41.cpp:503; src/llama-graph.cpp:2144",
+      "proof": "Normal row path uses eight scalar-source double accumulators of FP32 squares; compiler may auto-vectorize, actual machine code not inspected. Wide low-row K-split path at ops.cpp:5014 already uses AVX-512. Output scale loop at ops.cpp:5171 may auto-vectorize.",
+      "candidate": "Inspect generated code and benchmark explicit ZMM FP32 square plus FP64 reduction for shapes missing K-split, preserving required numerical tolerance.",
+      "estimated_speedup": "1.1-2x reduction only, speculative; may already auto-vectorize."
+    },
+    {
+      "op": "L2_NORM + GDN",
+      "location": "src/models/qwen35.cpp:936",
+      "proof": "Q and K are separate L2_NORM graph nodes before GDN at src/models/qwen35.cpp:996. Contiguous normalization is explicitly ZMM in ggml/src/ggml-cpu/ops.cpp:6568 and 6581; noncontiguous fallback is scalar at 6589. Normalization is not fused in the GDN kernel.",
+      "candidate": "Assess graph fusion or per-head reuse only after profiling; cannot assume noncontiguous path is used.",
+      "estimated_speedup": "Unknown; no defensible estimate without shape, fusion dispatch and timing."
+    }
+  ],
+  "already_vectorized": [
+    {
+      "op": "GATED_DELTA_NET",
+      "proof": "ggml/src/ggml-cpu/ops.cpp:17925 and 17977 implement ZMM four-row k dot, recurrent update, outer product and q dot for scalar gate and S_v divisible by 16. Default row tile at 18140 selects K=1 T>=8 or oversubscribed decode, subject to guards at 18172-18199. Other decode uses fused ZMM path; KDA and replay use different fallback at 17845 and 18063. No universal dispatch guarantee."
+    },
+    {
+      "op": "SSM_CONV",
+      "proof": "ggml/src/ggml-cpu/ops.cpp:16276 explicitly uses ZMM across 16 channels when nc=4; generic nc, tails and noncontiguous tree path are scalar at 16334 and 16471. Nemotron graph uses src/models/mamba-base.cpp:229; actual kernel width is model metadata, not verified."
+    },
+    {
+      "op": "SILU",
+      "proof": "ggml/src/ggml-cpu/vec.cpp:566 uses ZMM with AVX512F/DQ; scalar tail."
+    }
+  ],
+  "other_checks": [
+    {
+      "op": "SOFTPLUS",
+      "proof": "Default scalar unary path ggml/src/ggml-cpu/unary-ops.cpp:443; optional OPT-31 AVX-512 path at 418. Qwen uses it at src/models/qwen35.cpp:760; excluded OPT-31 prevents listing it as a new candidate."
+    },
+    {
+      "op": "NORM",
+      "proof": "ggml/src/ggml-cpu/ops.cpp:4891 uses vector helpers for contiguous rows; scalar strided fallback at 4908. Target-model NORM execution not established."
+    },
+    {
+      "op": "GELU and GELU_ERF",
+      "proof": "Scalar source loops with tanhf/erff at ggml/src/ggml-cpu/vec.h:1069 and 1076. Target-model use not established; no hot-loop or speedup claim."
+    },
+    {
+      "op": "CUMSUM",
+      "proof": "Scalar dependent prefix loop ggml/src/ggml-cpu/vec.h:1643; target-model execution not established."
+    },
+    {
+      "op": "PAD",
+      "proof": "Contiguous path uses memcpy/memset at ggml/src/ggml-cpu/ops.cpp:11500; target model hotness not established."
+    },
+    {
+      "op": "IM2COL and CONV_1D",
+      "proof": "IM2COL scalar element copy at ggml/src/ggml-cpu/ops.cpp:9794; model hotness not established. CONV_1D graph lowering and target execution not established."
+    }
+  ],
+  "limitations": [
+    "Source-level loops do not prove generated instruction width or runtime hotness. Model names were not mapped to concrete GGUF metadata or measured runs. No tracked files modified."
+  ]
+}

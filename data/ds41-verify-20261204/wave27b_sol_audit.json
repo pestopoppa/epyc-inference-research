@@ -1,0 +1,403 @@
+{
+  "audit": "Wave 27B Cross-Family Zen-5 Deep Audit",
+  "mode": "read-only static source audit; no implementation or performance benchmark",
+  "head": "7d9686730c16b2d6b7fc9eb39c4870cd2a3301ae",
+  "initial_head": "bcd613b2ac91e0fd6b4587d6e82f5b2496144ccd",
+  "concurrency_note": "HEAD changed and staged/conflicted files appeared during audit, from another process. Evidence is exclusively from git show of the fixed audited commit copied under /tmp/wave27b_head_snapshot. No tracked file was modified by this audit.",
+  "requested_platform": {
+    "cpu": "AMD EPYC 9655 Zen 5",
+    "features": [
+      "AVX-512",
+      "VNNI",
+      "VBMI",
+      "BF16"
+    ],
+    "threads": 48,
+    "numa_nodes": [
+      2,
+      3
+    ],
+    "provenance": "User supplied; no performance run or topology verification performed."
+  },
+  "execution_constraint": "All shell commands and subprocess commands prefixed nice -n 19 taskset -c 31; no git commit or push performed.",
+  "novelty_status": {
+    "head_gap_verification": "Verified for all five candidates against fixed audited commit.",
+    "catalogs_read": [
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/d6_small_gemv_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/ds41f_mxfp4_bw_roofline_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/opt12_mqa512_fa_cpu_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/opt15_ds41f_engram_hc_gdn_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/opt6_mxfp4_verify_tile_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/opt7_ds41f_csa2_mla_cpu_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/opt9_ds41f_indexer_topk_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/p3_mxfp4_numa_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave11_cpu_kernel_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave12_cpu_kernel_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave13_cpu_kernel_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave14_qwen38_ds41f_fusion_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave15_cpu_kernel_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave16_drafter_moe_cpu_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave17_iqk_fa_gemv_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave18_iqk_verify_gdn_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave19_quant_unary_graph_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave20_prefill_moe_batch_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave21_spec_runtime_overhead_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave22_dspark_lmhead_ops_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave23_float_gemm_binary_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave24_model_zoo_zmm_gap_audit.json",
+      "/mnt/raid0/llm/epyc-inference-research/data/ds41-verify-20261204/wave25_nvfp4_iq2_sched_audit.json"
+    ],
+    "exclusion_evidence": "Read OPT-17..71 audit records plus HEAD/all-ref commit subjects and implemented CPU code. Excluded Q8 decode/verify ZMM, R16U introduction, activation quantizers, persistent pools, graph cache, DSpark argmax, FA softmax vectorization/prefetch/balanced split/merge parallelism and existing layer fusions.",
+    "limitation": "No OPT-72 definition found in searched audit directory, progress records or git log. Cannot certify absolute novelty against an unavailable definition, nor against concurrent uncommitted changes. Earlier OPT numbering is inconsistent across some catalogs; compare mechanisms, not IDs alone.",
+    "strict_opt_1_through_72_novelty_certified": false
+  },
+  "findings": [
+    {
+      "id": "W27B-01",
+      "rank": 1,
+      "title": "K-block Q8_0_R16U prefill across column tiles",
+      "scope": "Q8_0 GEMM Ny>=16 when R16U repack selected, especially Ny=64..512 and K=4096..16384; dense and applicable expert matrices",
+      "confidence": {
+        "source_gap": "high",
+        "performance": "medium-low"
+      },
+      "evidence": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+          "line": 183,
+          "end_line": 191,
+          "proof": "Each column tile calls the kernel with the full K dimension and same weight slab.",
+          "head_excerpt": "183:             else {\n184:                 for (int ix = 0; ix < nrc_x; ix += k_x_step) {\n185:                     auto this_info = info;\n186:                     this_info.s += ix;\n187:                     int this_nrc_x = ix + k_x_step <= nrc_x ? k_x_step : nrc_x - ix;\n188:                     for (int iy = 0; iy < n_step; ++iy) {\n189:                         funcs[ny-1](n, (const void *)((const char *)vx + ix*bx), bx, this_info, this_nrc_x);\n190:                         this_info.cur_y += ny;\n191:                     }"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp",
+          "line": 838,
+          "end_line": 846,
+          "proof": "Dense prefill converts at most 32 rows once, then sweeps all Ny through mul_mat_NxM.",
+          "head_excerpt": "838:         for (int ix = 0; ix < nrc_x; ix += k_x_step) {\n839:             auto this_info = info;\n840:             this_info.s += ix;\n841:             int this_nrc_x = ix + k_x_step <= nrc_x ? k_x_step : nrc_x - ix;\n842:             if (f.size() < row_size_qx*this_nrc_x) f.resize(row_size_qx*this_nrc_x);\n843:             if (!iqk_convert_repack(typeA, dequant_type, ne00, (const char *)A + (first_x + ix)*strideA, strideA, f.data(), ne00, this_nrc_x)) {\n844:                 GGML_ABORT(\"Fatal error\");\n845:             }\n846:             mm.mul_mat_NxM(ne00, f.data(), row_size_qx, this_info, this_nrc_x, Ny);"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 2167,
+          "end_line": 2174,
+          "proof": "R16U kernel admits only R=1..6 columns.",
+          "head_excerpt": "2167: template <int R, bool FP16 = true>\n2168: static IQK_Q8_ZMM_NOINLINE void mul_mat_q8_0_r16u_q8_2H(\n2169:         int n, const void * vx, size_t bx, const DataInfo& info, int nrc_x) {\n2170:     static_assert(R >= 1 && R <= 6, \"mul_mat_q8_0_r16u_q8_2H expects R in 1..6\");\n2171:     GGML_ASSERT(nrc_x % 16 == 0);\n2172:     Q8<R, block_q8_2_x4> q8(info);\n2173:     const int nb  = n / QK8_0;\n2174:     const int nb4 = nb / 4;"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 2224,
+          "end_line": 2234,
+          "proof": "Each R-column invocation starts a full nb4 K sweep for its 32 rows.",
+          "head_excerpt": "2224:     int ix = 0;\n2225:     for (; ix + 31 < nrc_x; ix += 32) {\n2226:         const block_q8_0_r16u * p0 = (const block_q8_0_r16u *) ((const char *) vx + (ix +  0) * bx);\n2227:         const block_q8_0_r16u * p1 = (const block_q8_0_r16u *) ((const char *) vx + (ix + 16) * bx);\n2228:         __m512 acc0[R], acc1[R];\n2229:         for (int c = 0; c < R; ++c) {\n2230:             acc0[c] = _mm512_setzero_ps();\n2231:             acc1[c] = _mm512_setzero_ps();\n2232:         }\n2233:         for (int i4 = 0; i4 < nb4; ++i4) {\n2234:             float   da_4[R][4];"
+        }
+      ],
+      "hot_loop_proof": "Ny/6 calls each stream the same 32*K*34/32-byte repacked weight slab. At K=4096 the slab is 139264 bytes, exceeding Zen-5 48 KiB L1D; at K=14336 it is 487424 bytes. This is L1/L2 traffic, not proof of repeated DRAM reads.",
+      "proposed_change": "Add a bounded K panel to existing R16U execution: keep a 16/32-row by K-chunk weight panel in L1 while sweeping column tiles, retaining per-column FP32 accumulators across ascending K chunks. Preserve block FMA order; account for partial accumulator traffic and activation panels. Do not propose R16U introduction or simple Ny7/8 extension as the optimization.",
+      "novelty": "Existing Q8 ZMM/R16U and OPT-51 already repack; OPT-64/65/67 concern other quant types, OPT-69/70 decode-once panels for NVFP4/IQ2_XXS. This targets repeated full-K sweeps of already-repacked Q8_0. No equivalent found in inspected HEAD/catalog.",
+      "estimate": {
+        "status": "unmeasured hypothesis",
+        "affected_component": "Q8_0 prefill GEMM wall time",
+        "component_speedup_range": [
+          1.05,
+          1.3
+        ],
+        "end_to_end": "Unknown until profile; for fraction f of baseline time use 1/((1-f)+f/s). Estimates are not additive."
+      },
+      "risks": [
+        "Partial accumulator loads/stores may erase L1 gains.",
+        "K-panel sizing must include activation traffic and avoid L1 conflict misses.",
+        "DRAM bandwidth saturation may make total gain negligible."
+      ],
+      "validation": [
+        "Compare baseline R16U vs K-panel at Ny=16,32,64,128,512; K=4096,5120,14336; Nx=256,4096,14336.",
+        "Measure cycles, L1D refill and L2 traffic; benchmark 48T pinned to NUMA nodes 2+3 after separate single-core tests.",
+        "Byte-compare outputs with fixed ascending K FMA order; test non-panel K tails and odd Ny."
+      ]
+    },
+    {
+      "id": "W27B-02",
+      "rank": 2,
+      "title": "Give Q8_0 attention scores a native ZMM kernel for nq=1/2",
+      "scope": "IQK Q8_0 K, decode and two-query verify; Dk=128,256,512,576. Must actually route through IQK rather than mqa512 special kernels.",
+      "confidence": {
+        "source_gap": "high",
+        "performance": "medium"
+      },
+      "evidence": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h",
+          "line": 1285,
+          "end_line": 1297,
+          "proof": "Q8_0 K routes through iqk_gemm_legacy_fa, independently of dense GEMM dispatch.",
+          "head_excerpt": "1285:         //constexpr int kMaxQ = 8;\n1286:         //static_assert(q_step < kMaxQ || q_step%kMaxQ == 0);\n1287:         DataInfo info{fms.cache, (const char *)q, k_step, (D/KHelper::block_size_q)*sizeof(block_q8), 0, 1, nullptr};\n1288:         if constexpr (std::is_same_v<KHelper, HelperQ8KVR8<D>> ||\n1289:                       std::is_same_v<KHelper, HelperQ8KV<D>>) {\n1290:             iqk_gemm_q8kv_fa(D, q_step, kh.type, kh.block, kh.stride, info, k_step);\n1291:         } else {\n1292:             iqk_gemm_legacy_fa(D, q_step, kh.type, kh.block, kh.stride, info, k_step);\n1293:         }\n1294: #ifdef __aarch64__\n1295:         float32x4_t vk[k_step/4];\n1296:         for (int j = 0; j < q_step; ++j) {\n1297:             fms.update_M_S(j, vk, mask + stride_m*j);"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 6828,
+          "end_line": 6836,
+          "proof": "The FA dispatcher selects legacy Tx kernels for nq=1/2, rather than dense Q8 ZMM kernels.",
+          "head_excerpt": "6828:     if (typeA == GGML_TYPE_Q8_0) {\n6829: #ifdef __aarch64__\n6830:         MAKE_FUNCS(mul_mat_qX_0_q8_0<DequantizerQ80, nq);\n6831: #else\n6832: #ifdef HAVE_FANCY_SIMD\n6833:         if (nq == 1) return std::make_pair(mul_mat_qX_0_q8_2_Tx<Q8_0_1_Unpacker, 1, k_step>, 1);\n6834:         if (nq == 2) return std::make_pair(mul_mat_qX_0_q8_2_Tx<Q8_0_1_Unpacker, 2, k_step>, 2);\n6835:         if (nq == 4) return std::make_pair(mul_mat_qX_0_q8_2_Tx<Q8_0_1_Unpacker, 4, k_step>, 4);\n6836:         MAKE_FUNCS(mul_mat_qX_1_q8_2_T<Q8_0_1_Unpacker, nq);"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 573,
+          "end_line": 581,
+          "proof": "Legacy Tx kernel uses eight YMM result registers.",
+          "head_excerpt": "573: template <typename Unpacker, int nrc_y, int nrc_x>\n574: void mul_mat_qX_0_q8_2_Tx(int n, const void * vx, size_t bx, const DataInfo& info, int) {\n575:     static_assert(8%nrc_y == 0);\n576:     Q8<nrc_y, block_q8_2> q8(info);\n577:     int nb = n/Unpacker::block_size();\n578:     Unpacker unp(vx, bx);\n579:     typename Unpacker::Sum4T sum4;\n580:     ScaleHelperQ8_2 scales;\n581:     __m256 result[8];"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 345,
+          "end_line": 362,
+          "proof": "The core four-block accumulation uses __m256 and _mm256_fmadd_ps.",
+          "head_excerpt": "345: template <typename Minus, int nrc_y, bool is_multiple_of_4> struct AccumT {\n346:     __m256 acc[nrc_y];\n347:     Minus accm;\n348:     AccumT() {  for (int iy = 0; iy < nrc_y; ++iy) acc[iy] = _mm256_setzero_ps(); }\n349:     template <typename Unpacker, typename Scales, typename Sum, typename Q8>\n350:     inline void compute(int nb, Unpacker& unp, Scales& scales, Sum& sum, const Q8 ** y, const DataInfo& info, int ix) {\n351:         auto qx = unp.quants();\n352:         __m256 dall[nrc_y];\n353:         for (int i = 0; i < nb/4; ++i) {\n354:             auto other_scales = unp.set_block_4(i);\n355:             for (int iy = 0; iy < nrc_y; ++iy) {\n356:                 auto s12 = scales.prepare4(other_scales, y[iy] + 4*i);\n357:                 dall[iy] = accm.compute(s12, iy);\n358:             }\n359:             for (int iy = 0; iy < nrc_y; ++iy) {\n360:                 auto pall = sum.compute(qx, y[iy] + 4*i);\n361:                 acc[iy] = _mm256_fmadd_ps(dall[iy], _mm256_cvtepi32_ps(pall), acc[iy]);\n362:             }"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp",
+          "line": 244,
+          "end_line": 248,
+          "proof": "FA activation scales follow ScaleHelperQ8_2 rather than assuming Q8_2_X4_H fp16 scale interpretation.",
+          "head_excerpt": "244: struct ScaleHelperQ8_2 {\n245:     template <typename Q>\n246:     inline __m256 prepare4(const Q * y) {\n247:         const block_q8_2_x4 * y4 = (const block_q8_2_x4 *)y;\n248:         return convert_scales((const uint16_t *)y4->d);"
+        }
+      ],
+      "hot_loop_proof": "Every K tile calls the legacy score dispatcher; its nrc_y=1/2 implementation accumulates the head-dimension block loop through 256-bit vectors even on HAVE_FANCY_SIMD. Dense Q8 ZMM existence does not close this FA-specific dispatch gap.",
+      "proposed_change": "Create a Q8_2 activation-scale-compatible ZMM score microkernel that pairs independent K rows or K blocks into full lanes. Retain the current -127 offset compensation and per-block scale semantics; use a distinct typed wrapper rather than aliasing Q8_2 activations to Q8_2_X4_H.",
+      "novelty": "OPT-12/13 and prior mqa512 ZMM kernels are a different ops.cpp attention route. OPT-38..40 cover split balance, combine and prefetch. Existing R8 nq>1 attention can already use ZMM: do not classify all attention dot kernels as YMM.",
+      "estimate": {
+        "status": "unmeasured hypothesis",
+        "affected_component": "Q8_0 K*Q score phase only",
+        "component_speedup_range": [
+          1.15,
+          1.5
+        ],
+        "end_to_end": "Unknown until profile; for fraction f of baseline time use 1/((1-f)+f/s). Estimates are not additive."
+      },
+      "risks": [
+        "Masking, reduction order and FP32 compensation can change scores.",
+        "K/V bandwidth or V accumulation may dominate total FA time.",
+        "Avoid extrapolating theoretical vector width to 2x measured speed."
+      ],
+      "validation": [
+        "Compare K*Q scores and final FA outputs for Dk=128,256,512,576 and nq=1,2 at KV=32,512,4096,32768.",
+        "Include scale extremes, all-masked rows, sinks, softcap and mixed F16/Q8_0 V.",
+        "Disassemble to verify vpdpbusd ZMM in actual selected kernel; benchmark score and full FA separately."
+      ]
+    },
+    {
+      "id": "W27B-03",
+      "rank": 3,
+      "title": "Exact nq=3/5 attention tiles avoid a second KV traversal",
+      "scope": "F16/Q8_0 ordinary IQK FA, per-worker query count 3 or 5; Dk=128,256,512. Dk=576 already has an exact nq=3 specialization, but nq=5 remains 4+1.",
+      "confidence": {
+        "source_gap": "high",
+        "performance": "medium"
+      },
+      "evidence": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/iqk_flash_attn.cpp",
+          "line": 588,
+          "end_line": 598,
+          "proof": "General multi-query dispatch passes this_neq1 per head to the implementation; the relevant nq is per worker, not necessarily request batch size.",
+          "head_excerpt": "588:                 int iq1 = (ith%ntg)*neq1g;\n589:                 int this_neq1 = std::min(neq1g, neq1-iq1);\n590:                 if (this_neq1 > 0) {\n591:                 if (!iqk_flash_attn_impl(int_type_k, int_type_v,\n592:                         Dk, Dv, this_neq1, nek1, stride_q, stride_k, stride_v, stride_m, ne1*nb1/sizeof(float),\n593:                         (const float *)((const char *)q + iq2*nbq2 + iq3*nbq3 + iq1*stride_q),\n594:                         (const void  *)((const char *)k + iq2/rk2*nbk2 + iq3/rk3*nbk3),\n595:                         (const void  *)((const char *)v + iq2/rv2*nbv2 + iq3/rv3*nbv3),\n596:                         mask ? (const void  *)((const char *)mask + iq1*stride_m) : nullptr, sinksf, 1,\n597:                         scale, softcap,\n598:                         (float *)((char *)qkv + (iq3*ne2*ne1 + iq2 + iq1*ne1)*nb1), nullptr, nullptr)) return false;"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h",
+          "line": 2088,
+          "end_line": 2101,
+          "proof": "Generic nq=3 dispatches a two-row pass plus one-row pass; nq=5 dispatches four plus one.",
+          "head_excerpt": "2088:     else if (nq1 >= 4) {\n2089:         int n_step = nq1/4;\n2090:         FlashAttn<Dk, Dv, 4, k_step> fa(scale, softcap, sinkf);\n2091:         fa.compute(kh, vh, 4*n_step, nk1, stride_q, stride_m, stride_qkv, q, (const char *)mask, qkv, M, S);\n2092:         if (update(4*n_step)) return;\n2093:     }\n2094:     else if (nq1 >= 2) {\n2095:         int n_step = nq1/2;\n2096:         FlashAttn<Dk, Dv, 2, k_step> fa(scale, softcap, sinkf);\n2097:         fa.compute(kh, vh, 2*n_step, nk1, stride_q, stride_m, stride_qkv, q, (const char *)mask, qkv, M, S);\n2098:         if (update(2*n_step)) return;\n2099:     }\n2100:     FlashAttn<Dk, Dv, 1, k_step> fa(scale, softcap, sinkf);\n2101:     fa.compute(kh, vh, nq1, nk1, stride_q, stride_m, stride_qkv, q, (const char *)mask, qkv, M, S);"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h",
+          "line": 1362,
+          "end_line": 1378,
+          "proof": "Each F16 query tile resets K/V and traverses KV independently.",
+          "head_excerpt": "1362:     for (int i1 = 0; i1 < nq1/q_step; ++i1) {\n1363:         fms.init_qstep();\n1364:         kh.reset_block();\n1365:         vh.reset_block();\n1366: #ifdef __aarch64__\n1367:         KQHelper::convert(q_step, stride_q, q, q_f16);\n1368: #endif\n1369:         auto mr = mask;\n1370:         const int ik = fa_kv_extent<q_step, k_step>(mr, stride_m, nk1);\n1371:         for (int k1 = 0; k1 < ik/k_step; ++k1) {\n1372: #ifdef __aarch64__\n1373:             KQHelper::multiply_mask_kq(kh, Dk, stride_m, q_f16, mr, fms);\n1374: #else\n1375:             KQHelper::multiply_mask_kq(kh, stride_q, stride_m, q, mr, fms);\n1376: #endif\n1377:             fqkv.accumulate_qkv(vh, fms);\n1378:             kh.next_block(k_step);"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h",
+          "line": 1452,
+          "end_line": 1474,
+          "proof": "Quantized query tiles also reset K/V and run a complete KV tile loop.",
+          "head_excerpt": "1452:         fms.init_qstep();\n1453:         kh.reset_block();\n1454:         vh.reset_block();\n1455:         HelperQ80::convert<Dk>(q_step, stride_q, q, q8);\n1456: #if FA_TIMING\n1457:         perf.accum_nolock(0, t1);\n1458: #endif\n1459:         auto mr = mask;\n1460:         const int ik = fa_kv_extent<q_step, k_step>(mr, stride_m, nk1);\n1461:         for (int k1 = 0; k1 < ik/k_step; ++k1) {\n1462: #if FA_TIMING\n1463:             t1 = Perf::cur_time();\n1464:             KQHelper::mul_mask_kq(kh, stride_m, q8, mr, fms);\n1465:             perf.accum_nolock(1, t1);\n1466:             t1 = Perf::cur_time();\n1467:             fqkv.accumulate_qkv(vh, fms);\n1468:             perf.accum_nolock(2, t1);\n1469: #else\n1470:             KQHelper::mul_mask_kq(kh, stride_m, q8, mr, fms);\n1471:             fqkv.accumulate_qkv(vh, fms);\n1472: #endif\n1473:             kh.next_block(k_step);\n1474:             vh.next_block(k_step);"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/fa/iqk_fa_576_512.cpp",
+          "line": 35,
+          "end_line": 50,
+          "proof": "576/512 already implements nq=3; exclude it from the three-query gap.",
+          "head_excerpt": "35:     if (nq1 >= 4) {\n36:         int n_step = nq1/4;\n37:         FlashAttn<576, 512, 4, step_k> fa(scale, softcap, sinkf);\n38:         fa.compute(kh, vh, 4*n_step, nk1, stride_q, stride_m, stride_qkv, q, mask, qkv, M, S);\n39:         if (update(4*n_step)) return;\n40:     }\n41:     if (nq1 == 3) {\n42:         FlashAttn<576, 512, 3, step_k> fa(scale, softcap, sinkf);\n43:         fa.compute(kh, vh, 3, nk1, stride_q, stride_m, stride_qkv, q, mask, qkv, M, S);\n44:     }\n45:     else if (nq1 == 2) {\n46:         FlashAttn<576, 512, 2, step_k> fa(scale, softcap, sinkf);\n47:         fa.compute(kh, vh, 2, nk1, stride_q, stride_m, stride_qkv, q, mask, qkv, M, S);\n48:     } else {\n49:         FlashAttn<576, 512, 1, step_k> fa(scale, softcap, sinkf);\n50:         fa.compute(kh, vh, 1, nk1, stride_q, stride_m, stride_qkv, q, mask, qkv, M, S);"
+        }
+      ],
+      "hot_loop_proof": "With this_neq1=3 or 5, generic dispatch invokes fa.compute twice on the same K/V extent. A single exact query tile shares each K/V load/dequantization across all queries instead of the current 2+1 or 4+1 passes.",
+      "proposed_change": "Dispatch FlashAttn<Dk,Dv,3,k_step> and FlashAttn<Dk,Dv,5,k_step> for the actual per-worker nq. Preserve query masks, sinks and individual M/S normalization. Reuse templates; do not extend the fragile exact-q>=4 Q8 repack path without its own correctness gate.",
+      "novelty": "OPT-17 was query tiling of the distinct mqa512 sparse/two-segment kernel; this is ordinary IQK dispatch for shapes still decomposed into multiple compute passes.",
+      "estimate": {
+        "status": "unmeasured hypothesis",
+        "affected_component": "FA wall time at affected odd per-worker query counts",
+        "component_speedup_range": [
+          1.05,
+          1.35
+        ],
+        "end_to_end": "Unknown until profile; for fraction f of baseline time use 1/((1-f)+f/s). Estimates are not additive."
+      },
+      "risks": [
+        "Per-worker splitting may reduce nq to 1/2 so the optimization does not trigger.",
+        "nq=5 register pressure may outweigh avoided loads.",
+        "Q8 nq=4 currently activates on-the-fly R8 repacking; compare full behavior, not just load counts."
+      ],
+      "validation": [
+        "Verify nq=1..5, all listed head dimensions, kv=32..32768, causal/noncausal masks and varying nth.",
+        "Count K/V passes and compare actual DRAM/L2 traffic: a repeated logical pass may hit cache.",
+        "Compare exact token acceptance and numerical error with current FA; keep per-query K accumulation order where feasible."
+      ]
+    },
+    {
+      "id": "W27B-04",
+      "rank": 4,
+      "title": "Keep small-query V accumulator slices resident across the KV tile",
+      "scope": "IQK F16/Q8_0 V, q_step=2..5, Dv=128,256,512; Dk=576 uses Dv=512. Already-ZMM implementation; gap is accumulator lifetime.",
+      "confidence": {
+        "source_gap": "high",
+        "performance": "medium-low"
+      },
+      "evidence": [
+        {
+          "file": "ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h",
+          "line": 1008,
+          "end_line": 1035,
+          "proof": "For every four V rows, the q loop explicitly loads and stores four ZMM output accumulators per query.",
+          "head_excerpt": "1008:         if constexpr ((D/F16::block_size)%4 == 0) {\n1009:             F16::Data v[16];\n1010:             F16::Data vs[4];\n1011:             for (int i = 0; i < D/F16::block_size; i += 4) {\n1012:                 for (int l = 0; l < k_step; l += 4) {\n1013:                     for (int k = 0; k < 4; ++k) {\n1014:                         vh.load(l+k, i+0, v[4*k+0], v[4*k+1]);\n1015:                         vh.load(l+k, i+2, v[4*k+2], v[4*k+3]);\n1016:                     }\n1017:                     for (int j = 0; j < q_step; ++j) {\n1018:                         auto R = qkv_cache + D*j;\n1019:                         auto s1 = F16::load(R + F16::block_size*(i+0));\n1020:                         auto s2 = F16::load(R + F16::block_size*(i+1));\n1021:                         auto s3 = F16::load(R + F16::block_size*(i+2));\n1022:                         auto s4 = F16::load(R + F16::block_size*(i+3));\n1023:                         F16::set4(fms.cache + k_step*j + l, vs);\n1024:                         for (int k = 0; k < 4; ++k) {\n1025:                             s1 = F16::fmadd(s1, v[4*k+0], vs[k]);\n1026:                             s2 = F16::fmadd(s2, v[4*k+1], vs[k]);\n1027:                             s3 = F16::fmadd(s3, v[4*k+2], vs[k]);\n1028:                             s4 = F16::fmadd(s4, v[4*k+3], vs[k]);\n1029:                         }\n1030:                         F16::store(R + F16::block_size*(i+0), s1);\n1031:                         F16::store(R + F16::block_size*(i+1), s2);\n1032:                         F16::store(R + F16::block_size*(i+2), s3);\n1033:                         F16::store(R + F16::block_size*(i+3), s4);\n1034:                     }\n1035:                 }"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h",
+          "line": 1098,
+          "end_line": 1118,
+          "proof": "Runtime-tail implementation similarly round-trips two accumulators per query every four KV rows.",
+          "head_excerpt": "1098:         for (int i = 0; i < D/F16::block_size; i += 2) {\n1099:             for (int l = 0; l < k_step; l += 4) {\n1100:                 vh.load(l+0, i, v[0], v[4]);\n1101:                 vh.load(l+1, i, v[1], v[5]);\n1102:                 vh.load(l+2, i, v[2], v[6]);\n1103:                 vh.load(l+3, i, v[3], v[7]);\n1104:                 for (int j = 0; j < nq1; ++j) {\n1105:                     auto R = qkv_cache + D*j;\n1106:                     auto s1 = F16::load(R + F16::block_size*(i+0));\n1107:                     auto s2 = F16::load(R + F16::block_size*(i+1));\n1108:                     auto vs = F16::set4(fms.cache + k_step*j + l);\n1109:                     s1 = F16::fmadd_lane0(s1, v[0], vs);\n1110:                     s2 = F16::fmadd_lane0(s2, v[4], vs);\n1111:                     s1 = F16::fmadd_lane1(s1, v[1], vs);\n1112:                     s2 = F16::fmadd_lane1(s2, v[5], vs);\n1113:                     s1 = F16::fmadd_lane2(s1, v[2], vs);\n1114:                     s2 = F16::fmadd_lane2(s2, v[6], vs);\n1115:                     s1 = F16::fmadd_lane3(s1, v[3], vs);\n1116:                     s2 = F16::fmadd_lane3(s2, v[7], vs);\n1117:                     F16::store(R + F16::block_size*(i+0), s1);\n1118:                     F16::store(R + F16::block_size*(i+1), s2);"
+        },
+        {
+          "file": "ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h",
+          "line": 950,
+          "end_line": 983,
+          "proof": "q_step=1 already keeps accumulators in vq registers across k_step: exclude decode nq=1 from this gap.",
+          "head_excerpt": "950:     inline void accumulate_qkv_1(const VHelper& vh, const FMS& fms) {\n951:         static_assert(q_step == FMS::q_step);\n952:         F16::Data vq[D/F16::block_size];\n953:         if (fms.need_scaling[0] == 2) {\n954:             for (int i = 0; i < D/F16::block_size; ++i) vq[i] = F16::zero();\n955:         } else {\n956:             for (int i = 0; i < D/F16::block_size; ++i) vq[i] = F16::load(qkv_cache + F16::block_size*i);\n957:             if (fms.need_scaling[0] == 1) {\n958:                 auto vms = F16::set1(fms.vms[0]);\n959:                 for (int i = 0; i < D/F16::block_size; ++i) vq[i] = F16::mul(vms, vq[i]);\n960:             }\n961:         }\n962:         F16::Data v0, v1;\n963:         for (int l = 0; l < k_step; l += 4) {\n964:             auto vs0 = F16::set1(fms.cache[l + 0]);\n965:             auto vs1 = F16::set1(fms.cache[l + 1]);\n966:             auto vs2 = F16::set1(fms.cache[l + 2]);\n967:             auto vs3 = F16::set1(fms.cache[l + 3]);\n968:             for (int i = 0; i < D/F16::block_size; i += 2) {\n969:                 vh.load(l+0, i, v0, v1);\n970:                 vq[i+0] = F16::fmadd(vq[i+0], v0, vs0);\n971:                 vq[i+1] = F16::fmadd(vq[i+1], v1, vs0);\n972:                 vh.load(l+1, i, v0, v1);\n973:                 vq[i+0] = F16::fmadd(vq[i+0], v0, vs1);\n974:                 vq[i+1] = F16::fmadd(vq[i+1], v1, vs1);\n975:                 vh.load(l+2, i, v0, v1);\n976:                 vq[i+0] = F16::fmadd(vq[i+0], v0, vs2);\n977:                 vq[i+1] = F16::fmadd(vq[i+1], v1, vs2);\n978:                 vh.load(l+3, i, v0, v1);\n979:                 vq[i+0] = F16::fmadd(vq[i+0], v0, vs3);\n980:                 vq[i+1] = F16::fmadd(vq[i+1], v1, vs3);\n981:             }\n982:         }\n983:         for (int i = 0; i < D/F16::block_size; ++i) F16::store(qkv_cache + F16::block_size*i, vq[i]);"
+        }
+      ],
+      "hot_loop_proof": "At q_step=4,k_step=32,Dv=128 the source-level main V path requests 8192 bytes of accumulator load+store traffic per tile: 2*4*128*4*(32/4). A slice held across the KV loop needs 1024 bytes for the same accumulators. Compiler may already remove part of this traffic; assembly confirmation is mandatory.",
+      "proposed_change": "Specialize small q_step with a smaller resident D slice: allocate 2..4 ZMM accumulators per query outside the KV loop, stream/dequantize V rows into a small temporary set, then store once per slice. Retain each output element's sequential K FMA order. Tune D-slice width against 32 ZMM registers rather than merely widening current vectors.",
+      "novelty": "Distinct from OPT-38/39 split scheduling/merge and OPT-40 prefetch; current V code already uses AVX-512, so no claimed vector-width gap.",
+      "estimate": {
+        "status": "unmeasured hypothesis",
+        "affected_component": "V accumulation phase only, conditional on compiler retaining baseline accumulator traffic",
+        "component_speedup_range": [
+          1.05,
+          1.25
+        ],
+        "end_to_end": "Unknown until profile; for fraction f of baseline time use 1/((1-f)+f/s). Estimates are not additive."
+      },
+      "risks": [
+        "Compiler may already keep the small q_step outputs in registers.",
+        "Changing loop order can increase V loads or spills.",
+        "Not independent of W27B-03 in end-to-end effects; benchmark singly and jointly."
+      ],
+      "validation": [
+        "Inspect compiled q_step=2/3/4/5 specializations for stack/L1 accumulator loads inside l loop before implementation.",
+        "Measure V phase and full FA separately, F16 and Q8_0, Dv=128/256/512.",
+        "Byte-compare if per-element FMA order is unchanged; measure spills and L1 loads."
+      ]
+    },
+    {
+      "id": "W27B-05",
+      "rank": 5,
+      "title": "Bound speculative tail rollback to recently inserted KV cells",
+      "scope": "Server draft/verify rounds on ordinary KV cache, particularly 128k+ capacity with only 1..5 newly inserted tokens; shared sequences and shifted layouts require fallback.",
+      "confidence": {
+        "source_gap": "high",
+        "performance": "medium-low"
+      },
+      "evidence": [
+        {
+          "file": "src/llama-kv-cache.cpp",
+          "line": 614,
+          "end_line": 635,
+          "proof": "Single-sequence seq_rm scans cells.size() unconditionally, even for narrow tail positions.",
+          "head_excerpt": "614:     if (seq_id >= 0) {\n615:         auto & cells = v_cells[seq_to_stream[seq_id]];\n616:         auto & head  = v_heads[seq_to_stream[seq_id]];\n617: \n618:         uint32_t new_head = cells.size();\n619: \n620:         for (uint32_t i = 0; i < cells.size(); ++i) {\n621:             if (!cells.pos_in(i, p0, p1)) {\n622:                 continue;\n623:             }\n624: \n625:             if (cells.seq_has(i, seq_id) && cells.seq_rm(i, seq_id)) {\n626:                 if (new_head == cells.size()) {\n627:                     new_head = i;\n628:                 }\n629:             }\n630:         }\n631: \n632:         // If we freed up a slot, set head to it so searching can start there.\n633:         if (new_head != cells.size() && new_head < head) {\n634:             head = new_head;\n635:         }"
+        },
+        {
+          "file": "tools/server/server-context.cpp",
+          "line": 6713,
+          "end_line": 6725,
+          "proof": "The per-round trimming callback removes the target tail and potentially the draft tail.",
+          "head_excerpt": "6713:             // SPEC-STALE-1 (b) (upstream #32771 shape): the memory is trimmed ONCE per round, at the final position,\n6714:             // after the stop check -- a recurrent partial rollback can be done only once before the next decode\n6715:             auto trim_memory = [&]() {\n6716:                 scoped_timer t_rollback(t_zos2_rollback, n_zos2_rollback);\n6717:                 if (!llama_memory_seq_rm(llama_get_memory(slot.ctx_tgt), slot.id, slot.prompt.tokens.pos_next(), -1)) {\n6718:                     // never continue from the unrolled state: drop it and rebuild before the next decode\n6719:                     SLT_WRN(slot, \"target memory refused the rollback to pos %d, scheduling a state rebuild\\n\", slot.prompt.tokens.pos_next());\n6720:                     common_context_seq_rm(slot.ctx_tgt, slot.id, -1, -1);\n6721:                     slot.rs_rebuild = true;\n6722:                 }\n6723:                 if (slot.ctx_dft) {\n6724:                     common_context_seq_rm(slot.ctx_dft, slot.id, slot.prompt.tokens.pos_next(), -1);\n6725:                 }"
+        },
+        {
+          "file": "common/speculative.cpp",
+          "line": 2876,
+          "end_line": 2878,
+          "proof": "DSpark draft block cleanup also calls tail seq_rm.",
+          "head_excerpt": "2876:             // Drop the temporary draft-block KV cells so the drafter cache holds only\n2877:             // target-derived context K/V (matching DS41-B13 & upstream PR #32218).\n2878:             llama_memory_seq_rm(llama_get_memory(ctx_dft), seq_id, dp.n_past, -1);"
+        }
+      ],
+      "hot_loop_proof": "The live speculative rollback call reaches a loop over every allocated cell in the stream. At capacity=131072 and removing 1..5 positions, it still makes 131072 pos_in checks per seq_rm, on the host critical path. This is metadata scanning, not shifting/copying the KV tensor.",
+      "proposed_change": "Track bounded recent insertion cell IDs and their sequence/position generation. For a proven suffix removal in the current insertion epoch, inspect only matching recent cells; otherwise use the current full scan. Preserve shared-cell membership and minimum freed-cell head behavior, and invalidate after seq_add/div/copy, restore or reuse. A small insertion-span fast path is preferable to a general cache index subsystem.",
+      "novelty": "OPT-53 pools, OPT-54 graph cache, OPT-55 argmax and OPT-58 lm-head epilogue do not address seq_rm traversal. No suffix-cell fast path is present in inspected HEAD.",
+      "estimate": {
+        "status": "unmeasured hypothesis",
+        "affected_component": "seq_rm metadata scan only at 128k capacity and a proven 1..5-cell suffix; total speedup unknown",
+        "component_speedup_range": [
+          10.0,
+          100.0
+        ],
+        "end_to_end": "Unknown until profile; for fraction f of baseline time use 1/((1-f)+f/s). Estimates are not additive."
+      },
+      "risks": [
+        "Bookkeeping and validation can erase gains when context is small.",
+        "Shared cells, SWA wraps, interleaved slots and shifted positions break naive position-to-cell arithmetic.",
+        "Recurrent memory rollback is a separate implementation and is not covered."
+      ],
+      "validation": [
+        "Exercise multi-slot/shared-prefix, SWA wrap, shifted positions, seq_div, checkpoint restore and rejected drafts; compare all cell memberships and v_heads to full scan.",
+        "Use existing t_zos2_rollback timer and add per-round counts of scanned cells without changing benchmark semantics.",
+        "Benchmark single-slot 128k/152k capacity and n_removed=0..5 plus fallback scenarios at full 48T inference load."
+      ]
+    }
+  ],
+  "other_areas_checked": {
+    "F16_BF16_dots": "Exact multirow F16 dots arrived in new HEAD (7d9686730); OPT-60/61 cover float reuse/tiling. Excluded.",
+    "L2_NORM": "ops.cpp:6551..6585 already flattens rows and uses AVX-512 sum and scale; excluded.",
+    "CUMSUM": "vec.h:1640..1647 is scalar prefix recurrence, but no evidence it is a significant inference hotspot for the requested Qwen graphs. Not promoted. SIMD prefix reassociation also affects exactness.",
+    "SSM_SCAN": "ops.cpp:16713..16720 has scalar expf in elementwise Mamba-1 decay (model route src/models/mamba-base.cpp:123). Candidate vector exp is conditional on Mamba-1 usage, absent evidence for named Qwen models; not promoted. Do not claim nr-fold exp redundancy when nr=1. Mamba-2 branch is already SIMD.",
+    "PAD": "Prior Wave23 introduced parallel PAD; excluded.",
+    "CONV_GDN": "Existing sliding-window conv, GDN verify tile OPT-44 and prior state-forward/fusion changes cover obvious requested decode gaps; no unverified high-leverage finding promoted.",
+    "FA_exp_softmax": "fa/iqk_fa_templates.h:778..784 already calls vector v_expf and vector reduction; excluded.",
+    "split_KV_merge": "OPT-39 already proposes combine dimension splitting; excluded.",
+    "large_vocab_copies": "Existing lazy downloads, backend sampling, greedy fast path and OPT-55/58 overlap the obvious proposals; excluded."
+  },
+  "measurement_limits": [
+    "Hot-loop proof means source-level repeated work and reachable dispatch, not sampled production hotness. No model execution traces were supplied or collected.",
+    "All speedups are hypotheses for the named component, not measured tok/s gains; no claim that every candidate is high leverage in every model.",
+    "CPU31 pinning was honored for audit work; a meaningful 48T NUMA2+3 benchmark requires a separately authorized affinity configuration."
+  ],
+  "snapshot_sha256": {
+    "common/sampling.cpp": "bbed70f1972f627e22b8c86865d698387477e7cc2fa3f928c0afe264ab2e2bed",
+    "common/speculative.cpp": "f7958f82bcbc7154934ea7c163573988e83017a2ee8bb04ccd957e941faa6af9",
+    "src/llama-context.cpp": "2d67e67444b0b6174df06c0eee0fe985928c19205d4bfd6cdb618b4819965b62",
+    "src/llama-graph.cpp": "5a2a7408aeed5dc6d4d0e4d80ede6e4c121f56f95c3a5ba7cfb2e7ea0eb9bd15",
+    "src/llama-sampler.cpp": "ab1fbede09c548f54abf8b361c80bd6675d43f299564bf34eb0d33aedf6c7ef7",
+    "src/llama-kv-cache.cpp": "fd8bd4306012e0a48e0df4b28f9b77ddd3d80891324e78cc56bc7d33f6b79286",
+    "tools/server/server-context.cpp": "7e4a904610d9077bebe87e10765f4c5b4e5d59971636ff770faa173b5f213198",
+    "src/models/mamba-base.cpp": "e4cfb1af7fb82c79a72c525c52be182e9607b28096555c88cdaddbc21fd71155",
+    "ggml/src/ggml-cpu/vec.h": "28614ca48db140ca04a6ed68ba95ec9fa33a94958191b5f6606771a80362888c",
+    "ggml/src/ggml-cpu/vec.cpp": "cf76603118d51839574661fb399625cb73478e6fa2813fb9f87c7a0549abd477",
+    "ggml/src/ggml-cpu/ops.cpp": "a5cad52bf88928cd61b9ee43f1c5e4838891f5fa8399d4992e496c5137f46337",
+    "ggml/src/ggml-cpu/iqk/iqk_gemm_legacy_quants.cpp": "6b5166a734db3f43f63cae9eff84283f827628187ab80028c449cb7a1b651434",
+    "ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp": "20aafa92d47f30b71f8c7fcdb0bbd8e747644bb7cb0554038bc229cfcced3deb",
+    "ggml/src/ggml-cpu/iqk/iqk_flash_attn.cpp": "40b33bb2665bc97152bf55b315f1498d6fff53a6cb0c0bf6da772003d4579d52",
+    "ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h": "89b6887e91ecdd3a53eb1b6c80d010310c834248b91b892b5eb3e3beacd742a3",
+    "ggml/src/ggml-cpu/iqk/fa/iqk_fa_512_512.cpp": "31a2579bca41305a5b170a1076faaed27c9976d93335c79b88f409e9325c89cf",
+    "ggml/src/ggml-cpu/iqk/fa/iqk_fa_128_128.cpp": "6a63ac9d71bbf86c55e6c93e8e7ec082a5cede944afbeb4e8fcf49fe96b7c514",
+    "ggml/src/ggml-cpu/iqk/fa/iqk_fa_256_256.cpp": "1db9ad8102be0f9eed4e16d07928b75fb62bd252b5ba96d4490302ae4a531ab8",
+    "ggml/src/ggml-cpu/iqk/fa/iqk_fa_576_512.cpp": "e4dfdb19841d7d21c272a101f2f4b90138c5e1159e4fd7b3c137278f14e41b90"
+  }
+}

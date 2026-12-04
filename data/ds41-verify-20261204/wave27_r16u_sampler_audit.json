@@ -1,0 +1,22 @@
+{
+ "note": "iqk_mul_mat.cpp has unresolved merge conflict (UU) at L359-363 (is_dequant_better typeB default Q8_2_X4 vs Q8_2_X4_H) and L605-624 (Q4_K/Q5_K R16U vs IQ4_NL R16U branch in iqk_convert_repack); both sides must be kept/combined.",
+ "repack_audit_fancy_simd_arm": [
+  {"rank":1,"type":"IQ4_XS","line":387,"target":"Q8_K_R16 (ZMM, via q8_k_type L369) at Ny>=32, kill-switch GGML_IQK_IQ4XS_REPACK","status":"already 512-bit K-path; no R16U needed","est":"0%"},
+  {"rank":2,"type":"Q4_0","line":424,"target":"Q8_0_R8 (YMM)","status":"CANDIDATE: add R16U like IQ4_NL (L429) / Q8_0 (L434)","est":"pp +8-15% (IQ4_NL R16U analog)"},
+  {"rank":3,"type":"IQ3_S","line":388,"target":"Q8_K_R16 (ZMM)","status":"already 512-bit","est":"0%"},
+  {"rank":4,"type":"Q3_K","line":406,"target":"Q8_K_R16 (ZMM)","status":"already 512-bit","est":"0%"},
+  {"rank":5,"type":"Q2_K","line":405,"target":"Q8_K_R16 (ZMM)","status":"already 512-bit","est":"0%"},
+  {"rank":6,"type":"Q5_0","line":426,"target":"Q8_0_R8 (YMM)","status":"CANDIDATE R16U","est":"pp +8-15%"},
+  {"rank":7,"type":"Q4_1/Q5_1","line":"425,427","target":"Q8_1 (non-interleaved)","status":"CANDIDATE (needs min/offset handling)","est":"pp +5-15%, low zoo usage"},
+  {"rank":8,"type":"IQ2_XXS/IQ2_XS/IQ2_S/IQ3_XXS","line":"398-402","target":"NEVER repack (returns type) - disabled for Zen4 large-Ny correctness bugs (L381-383)","status":"CANDIDATE: re-enable after same iqk_block_q8_K_sum fix as Wave9A IQ4_XS; verify PPL","est":"pp +10-20% if fixed (IQ4_XS gained +10.3%)"},
+  {"rank":9,"type":"Q8_K","line":null,"target":"not in switch (activation-side type)","status":"N/A","est":"0%"}
+ ],
+ "sampler_audit": {
+  "softmax_impl":{"line":"290-316","finding":"scalar expf L308 + separate divide loop L313 over full size; called by top_p (L1384) before any truncation"},
+  "top_k_impl":{"line":"318-334","finding":"k<=128: std::partial_sort heap over 152k (L200); k>128: 128-bucket histogram sort L136-191. Not a full sort."},
+  "top_p":{"line":"1377-1425","finding":"softmax over full 152k, then adaptive partial sort k=256 (L1392-1395); full re-sort fallback only if cum<p at 256 (L1416-1419)"},
+  "min_p":{"line":"1569-1600","finding":"unsorted path: scalar max + threshold filter with push_back into fresh std::vector each call (L1580-1591); no exp, no sort"},
+  "cost_estimate":"Default chain (top_k 20/40 first) truncates to <=40 before softmax -> top_k heap ~0.2-0.4 ms/token over 152k, rest negligible. Only with top_k=0 + top_p: scalar expf 152k ~0.4-0.7 ms + bucket sort ~0.3 ms.",
+  "speedup_estimate":"AVX-512 softmax (max+exp+sum fused, 16-wide) ~6-10x on that loop -> save ~0.4-0.6 ms/token only when top_k=0; AVX-512 max+compress threshold prefilter before top_k heap -> ~0.2-0.3 ms/token. Vs decode 30-100 ms/token on DS41F/Qwen3.8 = 0.3-1.5% end-to-end. Low priority vs Q4_0/Q5_0 R16U and IQ2/IQ3_XXS repack re-enable."
+ }
+}

@@ -1,0 +1,17 @@
+{"scope":"iqk_flash_attn.cpp + fa/iqk_fa_templates.h (Zen5 AVX-512)","method":"static read only; no benchmarks run",
+"findings":[
+{"id":"FA-1","area":"speculative nq=2..5 dispatch","file":"ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h","line":2082,
+ "issue":"if/else-if chain 8/4/2 then FlashAttn<...,1> tail: nq=3 -> q_step=2 pass + q_step=1 pass; nq=5 -> q_step=4 pass + q_step=1 pass. Each pass re-streams full K and V (nk1*(Dk+Dv) bytes) and redoes Q8_0 dequant.",
+ "hot_loop_proof":"fa.compute iterates all nk1 k_steps per pass; KV read count = passes",
+ "fix":"route nq=3 to q_step=4 and nq=5..7 to q_step=8 using existing nq<q_step tail path (accumulate_qkv(nq1,...) L1079, GGML_ASSERT(nq<q_step) L1310)",
+ "est_speedup":"FA op 1.3-1.8x at nq=3/5/6/7 for long ctx (KV-bandwidth bound), DS41F MLA 576/512 and Qwen 256/128","confidence":"high"},
+{"id":"FA-2","area":"V accumulation tail path","file":"ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h","line":1093,
+ "issue":"accumulate_qkv(nq1<q_step) uses 2-ZMM-wide/4-key inner loop, while full-q_step path (L1006) has AVX-512 4x4 ZMM register tile. Tail path reloads/stores R per 4 keys with only 8 FMAs per 2 loads+2 stores.",
+ "fix":"port the (D/16)%4==0 AVX512 tile to the nq1 variant (needed once FA-1 lands)","est_speedup":"1.1-1.25x V-accum for nq<q_step","confidence":"medium"},
+{"id":"FA-3","area":"Q8_0 K dot","file":"ggml/src/ggml-cpu/iqk/fa/iqk_fa_templates.h","line":1553,
+ "issue":"HelperQ80R8 repack path disabled ('if (false && nq1 >= 8)'); Q8_0 K uses iqk_gemm_legacy_fa per k_step. Not a speculative (nq<=5) win since repack cost amortizes only for large nq.",
+ "est_speedup":"none for nq<=5; possibly PP only","confidence":"low"}],
+"verified_non_issues":[
+ "expf/online softmax: FlashMS::update_S (L779-786) uses v_expf on F16::Data=__m512 (16 lanes) under __AVX512F__; no scalar/AVX2 expf in hot loop",
+ "Q8_0 V dequant: HelperQ80::load AVX-512 branch L251-253 (cvtepi8_epi32 zmm, 16/lane); correct since callers pass even i",
+ "split-KV merge iqk_flash_attn.cpp L35-58, L296-324: scalar expf only per (row,thread), Dv loops auto-vectorizable; O(nth*Dv) vs O(nk*D) compute -> <1% , no win"]}

@@ -1,0 +1,116 @@
+{
+  "scope": "Static audit; OPT-55 excluded. DS41F/DSpark and Qwen3.8-27B applicability depends on active memory backend and sampler configuration. No model benchmark performed.",
+  "latency_estimate_policy": "No defensible per-token savings without measured baseline, acceptance rate, CPU bandwidth and active configuration; null means unmeasured, not zero. Dividing a per-round saving by emitted tokens is required for speculative decoding.",
+  "findings": [
+    {
+      "id": "sampling",
+      "locations": [
+        "src/llama-sampler.cpp:285",
+        "src/llama-sampler.cpp:290",
+        "src/llama-sampler.cpp:307",
+        "src/llama-sampler.cpp:1044",
+        "src/llama-sampler.cpp:1070",
+        "src/llama-sampler.cpp:1377",
+        "common/sampling.cpp:1161",
+        "tools/server/server-context.cpp:5585"
+      ],
+      "hot_loop_proof": "Non-greedy batched verification samples each visited row through the chain until rejection and samples the bonus row on full acceptance. softmax and dist each contain a scalar expf loop over their current candidates; positive temp divides each current logit. Top-p softmaxes current candidates. With top-k first, these loops generally see k, not V. With top-k disabled or later, top-p sees V; dist can see V when untruncated. Backend sampling may bypass host path.",
+      "opportunity": "Measure SIMD exp or fused passes for full-vocab paths, preserving distribution and RNG behavior.",
+      "estimated_latency_saved_us_per_emitted_token": null
+    },
+    {
+      "id": "sort",
+      "locations": [
+        "src/llama-sampler.cpp:194",
+        "src/llama-sampler.cpp:318",
+        "src/llama-sampler.cpp:1391",
+        "src/llama-sampler.cpp:1415",
+        "src/llama-sampler.cpp:293"
+      ],
+      "hot_loop_proof": "k <= 128 uses partial_sort over V, not full sort; larger k uses histogram plus bucket sorts. Unsorted top-p starts with 256 and falls back to sorting all candidates when the cumulative probability threshold is not reached. Sorted softmax explicitly sorts all candidates when requested and unsorted. Thus full V log V behavior is conditional, not universal.",
+      "estimated_latency_saved_us_per_emitted_token": null
+    },
+    {
+      "id": "logits_and_buffers",
+      "locations": [
+        "src/llama-context.cpp:2541",
+        "src/llama-context.cpp:2660",
+        "src/llama-context.cpp:2684",
+        "src/llama-context.cpp:2928",
+        "src/llama-context.cpp:2960",
+        "src/llama-context.cpp:3023",
+        "src/llama-context.cpp:718",
+        "src/llama-context.cpp:1727",
+        "src/llama-context.cpp:1740",
+        "src/llama-context.cpp:3187"
+      ],
+      "hot_loop_proof": "decode requests raw logits when needed: n_outputs * V floats, 0.512-0.608 MB per row or 0.512-3.04 MB for 1-5 rows. Lazy device-argmax and backend sampling paths can avoid or defer this. Output allocation grows only and buffer clear occurs only on allocation; no full logits zero per steady decode. sched_reserve exits unless flagged; graph_reserve is not unconditionally called on each width change. process graph reuse failure resets scheduler and rebuilds graph; changing width may cause failure depending on graph inputs.",
+      "opportunity": "Measure graph rebuilds at alternating widths and raw-output transfer on actual backend; do not infer savings from transfer bytes alone.",
+      "estimated_latency_saved_us_per_emitted_token": null
+    },
+    {
+      "id": "kv_mask_and_search",
+      "locations": [
+        "src/llama-kv-cache.cpp:995",
+        "src/llama-kv-cache.cpp:1239",
+        "src/llama-kv-cache.cpp:1254",
+        "src/llama-kv-cache.cpp:2038",
+        "src/llama-kv-cache.cpp:2085",
+        "src/llama-kv-cache.cpp:2096",
+        "src/llama-kv-cache.cpp:2110"
+      ],
+      "hot_loop_proof": "prepare calls find_slot per ubatch; search starts at head and scans until enough usable cells, so normally proportional to search distance, worst case cache capacity. Mask first row scans n_kv cells; non-ALiBi later same-sequence rows copy n_kv entries and patch affected cells. At n_kv 16k-32k this is a full first-row metadata walk plus row copies per ubatch, not necessarily a full walk for each verify row. Other memory backends may implement different paths.",
+      "estimated_latency_saved_us_per_emitted_token": null
+    },
+    {
+      "id": "kv_trim_and_fork",
+      "locations": [
+        "src/llama-kv-cache.cpp:598",
+        "src/llama-kv-cache.cpp:620",
+        "src/llama-kv-cache.cpp:666",
+        "src/llama-kv-cache.cpp:696",
+        "tools/server/server-context.cpp:6713",
+        "tools/server/server-context.cpp:6723",
+        "common/speculative.cpp:688",
+        "common/speculative.cpp:764"
+      ],
+      "hot_loop_proof": "seq_rm scans cells.size even for a short tail; same-stream seq_cp also scans cells.size. Server trim can call target and draft removal once per applicable speculative round; tree drafter copies sequences at branching. Cost scales with configured capacity, not merely removed cells; actual memory implementation and rollback mode determine applicability.",
+      "opportunity": "Position-to-cell indexing or safe tail fast path, with shared-cell, SWA, fragmentation and sequence semantics tested.",
+      "estimated_latency_saved_us_per_emitted_token": null
+    },
+    {
+      "id": "verify_rejection_and_clone",
+      "locations": [
+        "common/sampling.cpp:509",
+        "common/sampling.cpp:1074",
+        "common/sampling.cpp:1087",
+        "common/sampling.cpp:1118",
+        "common/sampling.cpp:1161",
+        "tools/server/server-context.cpp:6537",
+        "tools/server/server-context.cpp:6543"
+      ],
+      "hot_loop_proof": "When draft distributions are supplied, every visited speculative row builds an unordered_map of draft probabilities before acceptance; rejected rows additionally allocate and walk a target-sized residual, with a hash lookup per candidate. Optional sampler clone copies cur and state per round unless lazy-save conditions skip it. Work depends on candidate sizes and rejection rate.",
+      "opportunity": "Avoid building a full lookup before the acceptance decision; only construct residual lookup on rejection while retaining duplicate-id semantics. Measure cloned candidate size and lazy-save rate.",
+      "estimated_latency_saved_us_per_emitted_token": null
+    },
+    {
+      "id": "draft_loop",
+      "locations": [
+        "common/speculative.cpp:306",
+        "common/speculative.cpp:329",
+        "common/speculative.cpp:337",
+        "common/speculative.cpp:349",
+        "common/speculative.cpp:392",
+        "tools/server/server-context.cpp:4796",
+        "tools/server/server-context.cpp:4586"
+      ],
+      "hot_loop_proof": "The draft-simple implementation samples each active sequence per iteration and issues another draft decode until stopping or n_max; this is not proof DSpark uses draft-simple. The server calls the configured drafter per round; serial verification is conditional and temp > 0 selects batched verification.",
+      "estimated_latency_saved_us_per_emitted_token": null
+    }
+  ],
+  "limitations": [
+    "Static code evidence only; no latency estimates can be verified without a controlled benchmark.",
+    "src/llama-sampling.cpp does not exist in this checkout; sampling implementation is src/llama-sampler.cpp plus common/sampling.cpp.",
+    "No tracked files modified."
+  ]
+}
