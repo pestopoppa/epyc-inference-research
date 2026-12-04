@@ -1,0 +1,219 @@
+{
+ "id": "V12-MOE-MMQ-MI210",
+ "ts": "2026-12-04T11:04:31+0000",
+ "dry_run": false,
+ "targets": {
+  "moe_mmq_mmf": "#31047+#32067/db6e603d6",
+  "baseline": "c1f2d3daa"
+ },
+ "arms": {
+  "baseline": {
+   "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-postv11-gpu-20261203",
+   "bin": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-postv11-gpu-20261203/build-hip/bin",
+   "commit": "c1f2d3daa23721005ef1b14778b8277b52e0e057",
+   "expected": "c1f2d3daa"
+  },
+  "mmq_opt": {
+   "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-moe-mmq-20261204",
+   "bin": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-moe-mmq-20261204/build-hip-mmq/bin",
+   "commit": "db6e603d67d3285265f6d8cb76d5b44e9b92c59e",
+   "expected": "db6e603d6"
+  }
+ },
+ "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+ "bench_args": [
+  "-ngl",
+  "99",
+  "-fa",
+  "1",
+  "-p",
+  "512,2048",
+  "-n",
+  "128",
+  "-r",
+  "3",
+  "-o",
+  "json"
+ ],
+ "missing": [],
+ "region_lock": {
+  "slot": "mi210-run",
+  "pin": true,
+  "gpu_quiet": "exclusive"
+ },
+ "correctness": {
+  "op": "MUL_MAT_ID",
+  "rc": 0,
+  "passed": 854,
+  "total": 854,
+  "ok": true,
+  "fail_lines": [],
+  "tail": "_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nAK_SEED_SCHEME=ak-served-shape-fnv1a64-casekey-v1\n"
+ },
+ "bench_runs": [
+  {
+   "pair": 0,
+   "arm": "baseline",
+   "rc": 0,
+   "stderr_tail": "D (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=4 flushed=0\nllama_device_accept: lazy_skipped=0 flushed=0\n[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=32, T=1, B=1, K_state=1, K_conv=1, ctas=2, ops_fused=18, state=f32)\nllama_device_accept: lazy_skipped=385 flushed=0\n",
+   "tests": {
+    "pp512": 2691.074427,
+    "pp2048": 2647.471284,
+    "tg128": 156.011881
+   }
+  },
+  {
+   "pair": 0,
+   "arm": "mmq_opt",
+   "rc": 0,
+   "stderr_tail": "D (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=4 flushed=0\nllama_device_accept: lazy_skipped=0 flushed=0\n[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=32, T=1, B=1, K_state=1, K_conv=1, ctas=2, ops_fused=18, state=f32)\nllama_device_accept: lazy_skipped=385 flushed=0\n",
+   "tests": {
+    "pp512": 2606.349251,
+    "pp2048": 2601.868554,
+    "tg128": 157.690486
+   }
+  },
+  {
+   "pair": 0,
+   "arm": "mmq_opt",
+   "rc": 0,
+   "stderr_tail": "D (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=4 flushed=0\nllama_device_accept: lazy_skipped=0 flushed=0\n[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=32, T=1, B=1, K_state=1, K_conv=1, ctas=2, ops_fused=18, state=f32)\nllama_device_accept: lazy_skipped=385 flushed=0\n",
+   "tests": {
+    "pp512": 2649.742713,
+    "pp2048": 2554.389719,
+    "tg128": 155.188726
+   }
+  },
+  {
+   "pair": 0,
+   "arm": "baseline",
+   "rc": 0,
+   "stderr_tail": "D (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=4 flushed=0\nllama_device_accept: lazy_skipped=0 flushed=0\n[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=32, T=1, B=1, K_state=1, K_conv=1, ctas=2, ops_fused=18, state=f32)\nllama_device_accept: lazy_skipped=385 flushed=0\n",
+   "tests": {
+    "pp512": 2689.598974,
+    "pp2048": 2644.240773,
+    "tg128": 151.782234
+   }
+  },
+  {
+   "pair": 1,
+   "arm": "baseline",
+   "rc": 0,
+   "stderr_tail": "D (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=4 flushed=0\nllama_device_accept: lazy_skipped=0 flushed=0\n[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=32, T=1, B=1, K_state=1, K_conv=1, ctas=2, ops_fused=18, state=f32)\nllama_device_accept: lazy_skipped=385 flushed=0\n",
+   "tests": {
+    "pp512": 2686.795467,
+    "pp2048": 2646.833927,
+    "tg128": 151.266356
+   }
+  },
+  {
+   "pair": 1,
+   "arm": "mmq_opt",
+   "rc": 0,
+   "stderr_tail": "D (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=4 flushed=0\nllama_device_accept: lazy_skipped=0 flushed=0\n[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=32, T=1, B=1, K_state=1, K_conv=1, ctas=2, ops_fused=18, state=f32)\nllama_device_accept: lazy_skipped=385 flushed=0\n",
+   "tests": {
+    "pp512": 2420.714051,
+    "pp2048": 2619.075027,
+    "tg128": 151.160914
+   }
+  },
+  {
+   "pair": 1,
+   "arm": "mmq_opt",
+   "rc": 0,
+   "stderr_tail": "D (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=4 flushed=0\nllama_device_accept: lazy_skipped=0 flushed=0\n[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=32, T=1, B=1, K_state=1, K_conv=1, ctas=2, ops_fused=18, state=f32)\nllama_device_accept: lazy_skipped=385 flushed=0\n",
+   "tests": {
+    "pp512": 2649.033317,
+    "pp2048": 2616.328568,
+    "tg128": 149.951052
+   }
+  },
+  {
+   "pair": 1,
+   "arm": "baseline",
+   "rc": 0,
+   "stderr_tail": "D (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=4 flushed=0\nllama_device_accept: lazy_skipped=0 flushed=0\n[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=32, T=1, B=1, K_state=1, K_conv=1, ctas=2, ops_fused=18, state=f32)\nllama_device_accept: lazy_skipped=385 flushed=0\n",
+   "tests": {
+    "pp512": 2688.714202,
+    "pp2048": 2619.728697,
+    "tg128": 154.073799
+   }
+  },
+  {
+   "pair": 2,
+   "arm": "baseline",
+   "rc": 0,
+   "stderr_tail": "D (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=4 flushed=0\nllama_device_accept: lazy_skipped=0 flushed=0\n[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=32, T=1, B=1, K_state=1, K_conv=1, ctas=2, ops_fused=18, state=f32)\nllama_device_accept: lazy_skipped=385 flushed=0\n",
+   "tests": {
+    "pp512": 2691.595767,
+    "pp2048": 2560.231629,
+    "tg128": 154.29701
+   }
+  },
+  {
+   "pair": 2,
+   "arm": "mmq_opt",
+   "rc": 0,
+   "stderr_tail": "D (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=4 flushed=0\nllama_device_accept: lazy_skipped=0 flushed=0\n[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=32, T=1, B=1, K_state=1, K_conv=1, ctas=2, ops_fused=18, state=f32)\nllama_device_accept: lazy_skipped=385 flushed=0\n",
+   "tests": {
+    "pp512": 2646.356726,
+    "pp2048": 2551.149664,
+    "tg128": 154.993905
+   }
+  },
+  {
+   "pair": 2,
+   "arm": "mmq_opt",
+   "rc": 0,
+   "stderr_tail": "D (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=4 flushed=0\nllama_device_accept: lazy_skipped=0 flushed=0\n[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=32, T=1, B=1, K_state=1, K_conv=1, ctas=2, ops_fused=18, state=f32)\nllama_device_accept: lazy_skipped=385 flushed=0\n",
+   "tests": {
+    "pp512": 2649.707734,
+    "pp2048": 2546.525684,
+    "tg128": 155.572178
+   }
+  },
+  {
+   "pair": 2,
+   "arm": "baseline",
+   "rc": 0,
+   "stderr_tail": "D (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\nllama_device_accept: lazy_skipped=4 flushed=0\nllama_device_accept: lazy_skipped=0 flushed=0\n[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=32, T=1, B=1, K_state=1, K_conv=1, ctas=2, ops_fused=18, state=f32)\nllama_device_accept: lazy_skipped=385 flushed=0\n",
+   "tests": {
+    "pp512": 2691.359282,
+    "pp2048": 2667.589296,
+    "tg128": 152.102504
+   }
+  }
+ ],
+ "per_test": {
+  "pp512": {
+   "baseline_ts_med": 2690.3367005,
+   "mmq_opt_ts_med": 2647.6950214999997,
+   "speedup_pct": -1.58,
+   "n": [
+    6,
+    6
+   ]
+  },
+  "pp2048": {
+   "baseline_ts_med": 2645.53735,
+   "mmq_opt_ts_med": 2578.1291364999997,
+   "speedup_pct": -2.55,
+   "n": [
+    6,
+    6
+   ]
+  },
+  "tg128": {
+   "baseline_ts_med": 153.0881515,
+   "mmq_opt_ts_med": 155.0913155,
+   "speedup_pct": 1.31,
+   "n": [
+    6,
+    6
+   ]
+  }
+ },
+ "geomean_speedup_pct": -0.95,
+ "verdict": "NEUTRAL",
+ "verdict_rule": "FAIL_CORRECTNESS if MUL_MAT_ID passed!=total; REGRESS if geomean<-2.0% or any test<-4.0%; KEEP_V12 if geomean>=2.0%; else NEUTRAL"
+}
