@@ -1,0 +1,30 @@
+{
+  "wrap_up": 46,
+  "commit": "bdb278b11",
+  "base_commit": "c52182442",
+  "branch": "experimental/s1-qwen4-hip-fuse-20261204",
+  "verdict": "KEPT_COMMITTED",
+  "gates": {
+    "p8_canaries": "PASS (8/8)",
+    "q36_kld_10k": {"mean": -0.000000, "max": 0.000065, "same_top_p": 100.000},
+    "q4_kld_5k": {"mean": -0.000000, "max": 0.000058, "same_top_p": 100.000},
+    "t1_greedy_q4_w18c": "EXACT_PASS"
+  },
+  "wave18c_q4hc_occ5": {
+    "env_flag": "GGML_HIP_Q4HC_W18C (default 1)",
+    "file": "ggml/src/ggml-cuda/qwen4-hc-fuse.cu",
+    "resources": "132 down + 64 up WGs filling all 104 MI210 CUs, 96/86 VGPRs, occ=5, 0 spills",
+    "q4_abba_d0": {"off": [142.32, 142.69], "on": [143.84, 145.81]},
+    "q4_abba_d1024": {"off": [145.60, 145.62], "on": [147.58, 149.68]},
+    "q4_whole_model_eff_hbm_bw_gb_s": 565.2,
+    "q4_pct_mi210_ceiling_1250": 45.2,
+    "q4_speedup_vs_original_67_1": 2.23,
+    "q4_gpu_busy_us_per_tok": 6624.8
+  },
+  "wave18e_rope_powf_hoist": {
+    "file": "ggml/src/ggml-cuda/rope.cu",
+    "isa_reduction": "2,077 -> 864 lines (-58%), 7 -> 1 v_exp_f32, 32 VGPRs, 0 spills, 8 waves/SIMD",
+    "q4_rope_us_per_tok": {"before": 181.9, "after": 114.1, "saved_us_per_tok": 67.8, "per_call_us": 5.70},
+    "q36_rope_us_per_tok": {"before": 148.0, "after": 96.8, "saved_us_per_tok": 51.2, "per_call_us": 4.84}
+  }
+}
