@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-05",
+  "wrap_up": 89,
+  "status": "ready_for_mi210_gate",
+  "queue_position": "immediately after Wave 31B (task-3578)",
+  "wave31a": {
+    "task": "task-3481",
+    "kernel": "qsa-expand-fuse",
+    "audit_platform": "CPU",
+    "elements_audited": 482362572,
+    "mismatches": 0,
+    "coverage_notes": ["allocator reuse", "exceptional arithmetic"],
+    "max_kld_discrepancy": 1.747609,
+    "max_kld_status": "requires live MI210 tensor dump; deferred behind higher-impact decode/concurrent waves"
+  },
+  "wave31f": {
+    "task": "task-3532",
+    "diff": "wave31_f.diff",
+    "diff_path": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave31_f_host_cpu_gap/wave31_f.diff",
+    "diff_sha256": "c642e43f5c8ecd59faf3cb5912da530c934377f31f0af31606d494b3e8e1abb6",
+    "base_commit": "6ed192bfc",
+    "base_repo": "llama.cpp",
+    "applies_cleanly_to_base": true,
+    "changes": [
+      {
+        "id": 1,
+        "summary": "True O(1) llama_kv_cache::get_prev_tokens() via direct cell probe",
+        "flag": "LLAMA_KV_PREV_PROBE=1",
+        "verification": "3000 test cases / 3814 probed lookups bit-identical to walk"
+      },
+      {
+        "id": 2,
+        "summary": "ggml_q4hc_detail::match_mix() 3x faster via view lookup table",
+        "timing": {"before_ms_per_build": 2.1, "after_ms_per_build": 0.7},
+        "verification": "480/480 test graphs plan-identical; HIP syntax-checked"
+      },
+      {
+        "id": 3,
+        "summary": "HIP-graph reuse diagnosis: graph reuse breaks when active slot count changes, forcing full rebuild and 2x q4hc plan builds",
+        "locations": ["llama-context.cpp:1850", "llama-graph.h:865-935"]
+      }
+    ]
+  }
+}
