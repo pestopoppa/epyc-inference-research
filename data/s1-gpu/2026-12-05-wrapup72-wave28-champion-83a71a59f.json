@@ -1,0 +1,23 @@
+{
+  "timestamp_utc": "2026-12-05T12:58:41Z",
+  "wrapup": 72,
+  "session": "S1-GPU (MI210)",
+  "new_champion_commit": "83a71a59f",
+  "prev_champion_commit": "76ac532e2",
+  "kept_waves": ["28B-2 (QSA mask elide)", "28D (fused QSA score, -60 launches)", "28F (fixed FA sigmoid epilogue)"],
+  "declined_waves": ["28C (LLAMA_Q4_HC_BF16_TO_Q8=1: only +0.6..0.9 t/s d32k..128k & +66 t/s pp2048 for 95.88% Same top p lossy KLD — cleanly reverted)"],
+  "gates": {
+    "p8_canaries": "8/8 PASS",
+    "q4_b4_kld": "Max 0.000044, Same top p 100.000%",
+    "q36_b4_kld": "Max 0.000049, Same top p 100.000%",
+    "q4_20k_kld": "Same top p 97.939% (above 97.695% A/A floor)",
+    "q36_greedy": "EXACT_PASS"
+  },
+  "mi210_bench_83a71a59f": {
+    "q4_f16_tg64": {"d0": 137.19, "d1024": 150.21, "d32768": 114.20, "d65536": 110.75, "d131072": 103.01},
+    "q4_f16_pp2048": {"d0": 3101.73, "d32768": 2325.43, "d65536": 2142.81, "d131072": 1849.63},
+    "q36_f16_tg128": {"d0": 209.80, "d1024": 211.33, "d32768": 165.20},
+    "q36_q8_tg128": {"d0": 192.05, "d1024": 188.75, "d32768": 185.08, "d131072": 152.98}
+  },
+  "next_active": "MI210 Mega Wave 29 Build + Gate (all 10 Wave 29 diffs: 28E+29A-R2+29B+29C+29D+29E+29F+29G+29H+29I) launched immediately on W1"
+}
