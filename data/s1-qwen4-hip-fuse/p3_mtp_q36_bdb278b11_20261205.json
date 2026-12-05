@@ -1,0 +1,19 @@
+{
+  "wrap_up": 48,
+  "commit": "bdb278b11",
+  "model": "Qwen3.6-35B-A3B-MTP-Q8_0 (3.265 GB/tok active)",
+  "harness": "run_p3_gpu_matrix.py (zero env vars)",
+  "p3_6cell_matrix": {
+    "d1k_np1": {"tg_slot": 200.38, "pp_slot": 2964.8, "eff_bw_gb_s": 654.2, "pct_ceiling": 52.3, "vs_d31ccb7a6": "+9.67 (+5.1%)", "vs_pre_w6": "+30.6%"},
+    "d1k_np4": {"tg_slot": 74.73, "agg": 298.9, "pp_slot": 917.3},
+    "d1k_np8": {"tg_slot": 41.57, "agg": 332.6, "pp_slot": 724.1, "vs_d31ccb7a6": "+9.4%"},
+    "d32k_np1": {"tg_slot": 162.98, "pp_slot": 3737.6, "vs_d31ccb7a6": "+6.50 (+4.2%)", "vs_pre_w6": "+38.3%"},
+    "d32k_np4": {"tg_slot": 22.17, "pp_slot": 3004.1},
+    "d32k_np8": {"tg_slot": 10.44, "pp_slot": 2865.5}
+  },
+  "mtp_d1k_np1": {
+    "d1": {"tg": 167.86, "accept_pct": 88.15, "AL": 1.8815},
+    "d2": {"tg": 179.41, "accept_pct": 73.04, "AL": 2.4608},
+    "d3": {"tg": 183.73, "accept_pct": 63.91, "AL": 2.9234}
+  }
+}
