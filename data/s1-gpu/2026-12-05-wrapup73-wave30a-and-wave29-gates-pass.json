@@ -1,0 +1,12 @@
+{
+  "timestamp_utc": "2026-12-05T13:07:09Z",
+  "wrapup": 73,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "83a71a59f",
+  "events": [
+    "Mega Wave 29 (all 10 diffs stacked on 83a71a59f) built cleanly on first shot and PASSED all MI210 backend-ops & canary gates: test-backend-ops CONCAT (incl. 20 new GDN tests) OK, SSM_CONV OK, TOP_K OK, P8 8/8 PASS",
+    "Completed Wave 30A (Codex gpt-6.1-sol): compile-checked wave30_a.diff extending QSA score fusion (Wave 28D) to T=2..8 (0 spills/0 scratch, 99 matcher checks PASS) + crucial finding that Wave 28E rejects multi-sequence np=4/8 batches",
+    "Launched Wave 30C (Codex Sol) extending Wave 28E O(1) incremental set_input_qsa to multi-sequence np=4/8 concurrent long-ctx serving"
+  ],
+  "artifact": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave30_a_concurrent_longctx/wave30_a.diff"
+}
