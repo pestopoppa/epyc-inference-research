@@ -1,0 +1,39 @@
+{
+  "wrap_up": 45,
+  "commit": "c52182442",
+  "base_commit": "4a34c1d9a",
+  "branches_fast_forwarded": ["experimental/s1-qwen4-hip-fuse-20261204", "experimental/s1-v12-candidate-20261204"],
+  "verdict": "KEPT_COMMITTED_UNIFIED_V12_CHAMPION",
+  "wave18a_moe_early_act": {
+    "env_flag": "GGML_HIP_MOE_W18A (default 1)",
+    "file": "ggml/src/ggml-cuda/mmq-q8-m1.cu",
+    "gates": {"p8": "PASS", "q36_kld_10k": -0.000000, "q4_kld_5k": -0.000000, "t1_greedy": "EXACT_PASS (Q36 & Q4)"},
+    "q36_tg128_d0": 202.35,
+    "q36_tg128_d1024": 204.59,
+    "q36_whole_model_eff_hbm_bw_gb_s": 668.0,
+    "q36_pct_mi210_ceiling_1250": 53.4,
+    "q36_gpu_busy_us_per_tok": 4771.0,
+    "q36_gpu_only_tps": 209.6,
+    "moe_w64_us": {"before": 20.65, "after": 20.27, "eff_bw_gb_s": 992.0},
+    "moe_hw16_us": {"before": 10.47, "after": 10.29, "eff_bw_gb_s": 977.0}
+  },
+  "wave17d_hc_t28_mix17": {
+    "env_flag": "GGML_HIP_Q4HC_T28_W17D (default 1)",
+    "file": "ggml/src/ggml-cuda/qwen4-hc-fuse.cu",
+    "resources": "All 14 T=2..8 instantiations <= 122 VGPRs, 0 VGPR/SGPR spills, 0 scratch, occ=4",
+    "gates": {
+      "direct_gpu_bitwise_vs_mix6": "56/56 PASS",
+      "q4_b4_ub4_kld_vs_off": {"mean": -0.000001, "max": 0.000044, "rms_dp_pct": 0.001, "same_top_p": 100.000}
+    },
+    "q4_t4_rocprofv3": {
+      "total_gpu_ms": {"before": 4551.26, "after": 3878.05, "pct_reduction": -14.8},
+      "hc_q8_us": {"before": 69.00, "after": 39.12, "bw_gb_s_before": 65.1, "bw_gb_s_after": 114.8},
+      "hc_bf16_us": {"before": 58.87, "after": 37.18, "bw_gb_s_before": 143.5, "bw_gb_s_after": 227.3}
+    },
+    "q4_batched_abba_d1024": {
+      "pp3_off": [123.30, 168.02], "pp3_on": 191.54,
+      "pp4_off": [181.80, 195.73], "pp4_on": 225.56,
+      "pp8_off": [266.75, 269.66], "pp8_on": 327.74
+    }
+  }
+}
