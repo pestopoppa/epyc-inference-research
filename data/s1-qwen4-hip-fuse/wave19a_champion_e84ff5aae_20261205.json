@@ -1,0 +1,35 @@
+{
+  "wrap_up": 49,
+  "commit": "e84ff5aae",
+  "base_commit": "bdb278b11",
+  "branch": "experimental/s1-qwen4-hip-fuse-20261204",
+  "title": "Wave 19A q8mf6 activation-first staging + FMA-preserving paired loops (nosk/ksplit/r8)",
+  "env_flag": "GGML_HIP_Q8MF_W19A (default 1)",
+  "verdict": "KEPT_COMMITTED",
+  "resources": "All 16 new gfx90a variants 0 spills, 8 waves/SIMD (33 VGPRs ksplit_preq, 45 VGPRs r8_preq)",
+  "gates": {
+    "p8_canaries": "PASS (8/8)",
+    "q36_kld_10k": {"mean": -0.000000, "max": 0.000065, "same_top_p": 100.000},
+    "q4_kld_5k": {"mean": -0.000000, "max": 0.000058, "same_top_p": 100.000},
+    "t1_greedy_parity": {"q36": "EXACT_PASS", "q4": "EXACT_PASS"}
+  },
+  "q36_abba_tg128": {
+    "d0_off": [201.80, 204.69], "d0_on": [207.05, 207.54],
+    "d1024_off": [205.86, 200.72], "d1024_on": [210.08, 207.27],
+    "whole_model_eff_hbm_bw_gb_s": 685.9,
+    "pct_mi210_ceiling_1250": 54.9,
+    "gpu_busy_us_per_tok": 4677.2,
+    "gpu_only_tps": 213.8
+  },
+  "q4_abba_tg128": {
+    "d1024_off": [146.51, 145.11], "d1024_on": [147.01, 148.79],
+    "gpu_busy_us_per_tok": 6565.8
+  },
+  "per_op_eff_bw_e84ff5aae": {
+    "ksplit_outproj_q36_us": 11.83, "ksplit_outproj_q4_us": 11.79, "ksplit_bw_gb_s": 756,
+    "quad_gdn_q36_us": 23.29, "quad_gdn_q4_us": 22.89, "quad_gdn_bw_gb_s": 1175,
+    "lm_head_q36_us": 381.69, "lm_head_q4_us": 392.90, "lm_head_bw_gb_s": 1415,
+    "rope_q36_us": 4.74, "q36_moe_norm_512_us": 5.41,
+    "q4_hc_cmix8_bf16_us": 19.09, "q4_hc_mix8_q8_us": 15.52
+  }
+}
