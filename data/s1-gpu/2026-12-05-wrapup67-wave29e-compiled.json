@@ -1,0 +1,12 @@
+{
+  "timestamp_utc": "2026-12-05T12:41:11Z",
+  "wrapup": 67,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "76ac532e2",
+  "events": [
+    "Completed Wave 29E (Codex gpt-6.1-sol): compile-checked wave29_e_prefill_topk.diff implementing 12-bit 2-3 scan prefill TOP_K (GGML_HIP_TOPK_PREFILL_W29E=1, cuts ~50 GiB/chunk at d128k down to 20-30 GiB); 0 register spills, 216 CPU-model cases PASS, git apply --check OK",
+    "Launched Wave 29H (Codex Sol) fast Q8_0-KV decode in qsa-sparse w25d (dp4a + vectorized loads + occ 3+)",
+    "MI210 Wave 28 gate (task-3191) checkpoints: P8 8/8 PASS, Q3.6 28F EXACT_PASS greedy, 28B-2 alone Q4 d131072 95.29 -> 96.78 t/s (+1.49 t/s), continuing +28D/+28F/+28C/pp2048/Q3.6 ABBA"
+  ],
+  "artifact": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave29_e_prefill_topk/wave29_e_prefill_topk.diff"
+}
