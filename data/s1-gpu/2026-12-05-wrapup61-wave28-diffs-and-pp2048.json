@@ -1,0 +1,23 @@
+{
+  "timestamp_utc": "2026-12-05T12:24:00Z",
+  "wrapup": 61,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "76ac532e2",
+  "events": [
+    "Wave 28C (Codex gpt-6.1-terra) compiled: opt-in LLAMA_Q4_HC_BF16_TO_Q8=1 converts 80 FFN BF16 HC tensors to Q8_0 (wave28_c_hc_q8.diff, -158 MB/tok decode + 2x smaller HC prefill, pending MI210 KLD+speed gate)",
+    "Wave 28F (Claude Sonnet) compiled: root-caused why Waves 18B/21C/26A FA sigmoid epilogue never fired (VIEW of external Q|gate rejected by ggml_can_fuse_subgraph); 6-node ggml_can_fuse_subgraph_ext fix in wave28_f_fa_sigmoid.diff (pending MI210 gate)",
+    "Champion 76ac532e2 apples-to-apples pp2048 matrix (llama-bench -b 2048 -ub 2048 -r 2, MI210): Q4 beats Q3.6 at d64k (+6.4% F16) and crushes Q3.6 at d128k (+55.5% F16, +7.5% Q8_0), while lagging -15.9% at d=0 and -20.7% at d=32k"
+  ],
+  "pp2048_matrix_76ac532e2": {
+    "q4_f16_kv": {"d0": 3092.70, "d32768": 2231.64, "d65536": 2105.16, "d131072": 1790.99},
+    "q4_q8_kv":  {"d0": 3043.44, "d32768": 2089.24, "d65536": 1925.93, "d131072": 1493.42},
+    "q36_f16_kv": {"d0": 3677.00, "d32768": 2814.57, "d65536": 1978.63, "d131072": 1151.53},
+    "q36_q8_kv":  {"d0": 3627.79, "d32768": 2757.65, "d65536": 1766.21, "d131072": 1389.26}
+  },
+  "ready_compiled_diffs": [
+    "/mnt/raid0/llm/tmp/s1-q4-fuse/wave28_b2_qsa_elide/wave28_b2_qsa_elide.diff",
+    "/mnt/raid0/llm/tmp/s1-q4-fuse/wave28_c_hc_bf16_q8/wave28_c_hc_q8.diff",
+    "/mnt/raid0/llm/tmp/s1-q4-fuse/wave28_d_qsa_score_fuse/wave28_d_qsa_score.diff",
+    "/mnt/raid0/llm/tmp/s1-q4-fuse/wave28_f_fa_sigmoid_fix/wave28_f_fa_sigmoid.diff"
+  ]
+}
