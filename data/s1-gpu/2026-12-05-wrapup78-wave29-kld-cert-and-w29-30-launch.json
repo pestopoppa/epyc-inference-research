@@ -1,0 +1,22 @@
+{
+  "timestamp_utc": "2026-12-05T13:35:56Z",
+  "wrapup": 78,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "83a71a59f",
+  "events": [
+    "Completed 60s single-feature-ON Q4 20k KLD certification (task-3362/3371/3375, baseline all_W29_off = 98.066% Same top p / Max KLD 0.682, A/A floor 97.695%)",
+    "CERTIFIED CLEAN ZERO-KLD: 29B (98.193%), 29E (97.734% / Max 0.781), clean_29D_29G_29F_28E (98.056% / Max 0.890)",
+    "ISOLATED CULPRITS & REVERTED FOR SNIPER FIX: 29C (96.045% / Max 1.748 -> Codex Sol Wave 29C-Fix) and 29I (95.644% / Max 1.497 -> Codex Sol Wave 29I-Fix-R2); 29A-R2 RATIO=1 stays opt-in default OFF (8x)",
+    "Confirmed Wave 30C independently fixed the 1-line init_update() idxk_reset() bug (guards with get_status() != NO_UPDATE)",
+    "Launched MI210 Clean 12-Diff Wave 29+30 Gate (28E+29A-R2+29B+29D+29E+29F+29G+29H+30A+30B+30C+30D) with full P8, F16 & Q8_0 20k KLD, TAIL_FUSE=1 check, and d0..d128k decode + pp2048 ABBA"
+  ],
+  "q4_20k_single_feature_kld": {
+    "all_W29_off": {"same_top_p": 98.066, "max_kld": 0.682449},
+    "only_29B": {"same_top_p": 98.193, "max_kld": 1.116416},
+    "only_29E": {"same_top_p": 97.734, "max_kld": 0.781143},
+    "clean_29D_29G_29F_28E": {"same_top_p": 98.056, "max_kld": 0.889796},
+    "only_29C_bug": {"same_top_p": 96.045, "max_kld": 1.747609},
+    "only_29I_bug": {"same_top_p": 95.644, "max_kld": 1.497131},
+    "only_29A_ratio1": {"same_top_p": 95.400, "max_kld": 1.978976}
+  }
+}
