@@ -1,0 +1,49 @@
+{
+  "task": "task-3493",
+  "wrapup": "Per-Task Wrap-Up #86",
+  "title": "Wave 31 rocprofv3 Q4 np=4 @ ctx=31k steady concurrent decode smoking gun",
+  "commit": "6ed192bfc",
+  "model": "Qwen4-35B-A3B-Q8_0",
+  "kv_cache": "q8_0",
+  "mode": "llama-server -np 4 @ ctx=31k steady concurrent decode (10 steps, T=4 tok/step)",
+  "metrics_per_step": {
+    "wall_ms_per_step": 31.99,
+    "agg_tok_s": 125.0,
+    "gpu_busy_ms_per_step": 18.25,
+    "host_idle_gap_ms_per_step": 13.74,
+    "host_idle_gap_breakdown": {
+      "single_inter_step_cpu_gap_ms": 13.345,
+      "gap_between": ["argmax_f32_stage2", "layer0 k_get_rows"],
+      "mid_graph_non_hip_graph_launch_gaps_ms_approx": 3.0
+    },
+    "dispatches_per_step": 1341.0,
+    "graph_notes": "graphs reused = 14 (cgraph reuse); no HIP graph replay"
+  },
+  "top_kernels_us_per_step": [
+    {"kernel": "k_q4hc_mix17", "us_per_step": 2962.8, "calls": "81x 36.58 us"},
+    {"kernel": "q8_moe_m1_w64_preq", "us_per_step": 2177.8, "calls": "40x"},
+    {"kernel": "q8mf6_mul_mat_det<2,0,0>", "us_per_step": 2110.8, "calls": "52x"},
+    {"kernel": "q8mf6_mul_mat_det<2,0,4>", "us_per_step": 1175.8, "calls": "30x"},
+    {"kernel": "q8_moe_m1_hw16_w64_preq", "us_per_step": 1156.0, "calls": "40x"},
+    {"kernel": "mul_mat_vec_q", "us_per_step": 1068.6, "calls": "141x"},
+    {"kernel": "k_qsa_sparse_attn_w25d", "us_per_step": 755.9, "calls": "10x"},
+    {"kernel": "gdn_sublayer_cuda<T=4>", "us_per_step": 651.6, "calls": "30x"},
+    {"kernel": "k_get_rows_wave6d", "us_per_step": 613.6, "calls": "63x"},
+    {"kernel": "mul_mat_vec_f_cdna_mt<bf16>", "us_per_step": 444.9, "calls": "50x"},
+    {"kernel": "quantize_q8_1", "us_per_step": 403.2, "calls": "91x"},
+    {"kernel": "router_gate", "us_per_step": 390.3, "calls": "40x"},
+    {"kernel": "aiter::topksoftmax_4x256x8", "us_per_step": 385.2, "calls": "40x"},
+    {"kernel": "copyBufferRectAligned", "us_per_step": 370.7, "calls": "20x"},
+    {"kernel": "k_q4_moe_shexp_hc_combine_w30", "us_per_step": 298.6, "calls": "40x"},
+    {"kernel": "k_q4hc_combine", "us_per_step": 181.4, "calls": "40x"},
+    {"kernel": "qsa_score_blk_kernel", "us_per_step": 144.2, "calls": "7x", "note": "3 of 10 QSA layers fell back to mul_mat_vec_f (127.1 us)"}
+  ],
+  "smoking_gun": {
+    "finding": "13.345 ms inter-step CPU stall scales linearly with np*ctx",
+    "cross_check": {
+      "np4_ctx64k": {"ms_per_step": 48.5, "agg_tok_s": 82.9},
+      "np8_ctx32k": {"ms_per_step": 57.1, "agg_tok_s": 141.1}
+    },
+    "in_progress": "perf record (task-3516) is isolating the exact C++ function"
+  }
+}
