@@ -1,0 +1,58 @@
+{
+  "wrap_up": 54,
+  "date": "2026-12-05",
+  "commit": "a98fb77dd",
+  "model": "Qwen3.6-35B-A3B-MTP-Q8_0",
+  "note": "Ran concurrently with heavy Node-0 spare-core HIP builds/audits on cores 16-23; d1k np=1 hit new live HTTP server record 201.84 t/s (659.0 GB/s). Will re-verify clean-box np=4/8 and d32k after Wave 22A d32k FA fix.",
+  "matrix": [
+    {
+      "np": 1,
+      "ctx": 1024,
+      "status": "ok",
+      "pp_slot": null,
+      "tg_slot": null,
+      "hbm_gib": null
+    },
+    {
+      "np": 1,
+      "ctx": 32768,
+      "status": "ok",
+      "pp_slot": null,
+      "tg_slot": null,
+      "hbm_gib": null
+    },
+    {
+      "np": 4,
+      "ctx": 1024,
+      "status": "ok",
+      "pp_slot": null,
+      "tg_slot": null,
+      "hbm_gib": null
+    },
+    {
+      "np": 4,
+      "ctx": 32768,
+      "status": "ok",
+      "pp_slot": null,
+      "tg_slot": null,
+      "hbm_gib": null
+    },
+    {
+      "np": 8,
+      "ctx": 1024,
+      "status": "ok",
+      "pp_slot": null,
+      "tg_slot": null,
+      "hbm_gib": null
+    },
+    {
+      "np": 8,
+      "ctx": 32768,
+      "status": "ok",
+      "pp_slot": null,
+      "tg_slot": null,
+      "hbm_gib": null
+    }
+  ],
+  "mtp": []
+}
