@@ -1,0 +1,35 @@
+{
+  "timestamp_utc": "2026-12-05T14:34:32Z",
+  "wrapup": 82,
+  "session": "S1-GPU (MI210)",
+  "super_champion_commit": "6ed192bfc",
+  "prev_champion_commit": "83a71a59f",
+  "kept_waves_10": [
+    "28E+30C (O(1) multi-seq np=1..16 incremental set_input_qsa + init_update fix)",
+    "29A-R2 (opt-in GGML_HIP_QSA_SPARSE_PREFILL_MIN_RATIO=1)",
+    "29B (LDS-shared-KV QSA sparse prefill, 0 spills, occ 3)",
+    "29D (vectorized F32<->BF16 + BF16-input HC mix-tail fusion)",
+    "29E (12-bit 2-3 scan prefill TOP_K, 0 spills)",
+    "29G (64x64 padded LDS tiled GDN concat transpose, 0 spills, +20 CONCAT tests)",
+    "29I-Fix-R2 (37-load pipelined ssm_conv_long_token_f32 preserving exact mul/add rounding, 0 spills)",
+    "30A (T=2..8 QSA score fusion, 0 spills)",
+    "30B (k_q4_moe_shexp_hc_combine_w30, occ 8, 0 spills)",
+    "30D (k_rms_norm_mul_rope_multi_128, 28 VGPRs, occ 8, -40 launches/tok)"
+  ],
+  "declined_waves": ["29C (1.747609 KLD bug)", "29F (-3.2..-7.3 t/s polling drag)", "29H (-2.7 t/s d128k Q8_0 dp4a)"],
+  "certified_gates_6ed192bfc": {
+    "test_backend_ops": "CONCAT OK, SSM_CONV OK, TOP_K OK, ROPE OK",
+    "p8_canaries": "8/8 PASS",
+    "q4_b4_kld": "100.000% Same top p (Max 0.000044)",
+    "q36_b4_kld": "100.000% Same top p (Max 0.000049)",
+    "q4_20k_f16_kld": "97.842% Same top p (Max 0.781143 > 97.695% A/A floor)",
+    "q4_d0_greedy": "EXACT_PASS"
+  },
+  "mi210_bench_6ed192bfc": {
+    "q4_f16_tg64": {"d0": 136.40, "d1024": 149.94, "d32768": 115.32, "d65536": 107.11, "d131072": 99.29},
+    "q4_f16_pp2048": {"d0": 3267.36, "d32768": 2530.33, "d65536": 2296.59, "d131072": 1976.93},
+    "q4_q8_pp2048": {"d0": 3244.78, "d32768": 2444.87, "d65536": 2230.50, "d131072": 1922.84},
+    "q36_f16_pp2048": {"d0": 3727.02, "d32768": 2841.46, "d65536": 2257.03, "d131072": 1596.90}
+  },
+  "next_active": "MI210 steady-state concurrent long-context showcase (bench_steady_longctx.py: np=1/4/8 at 32k/64k/128k + mixed-budget on Q4 & Q3.6)"
+}
