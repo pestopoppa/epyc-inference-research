@@ -1,0 +1,19 @@
+{
+  "wrap_up": 47,
+  "commit": "bdb278b11",
+  "model": "Qwen4-35B-A3B-Q8_0 (3.776 GB/tok active)",
+  "harness": "run_p3_gpu_matrix.py (zero env vars)",
+  "p3_6cell_matrix": {
+    "d1k_np1": {"tg_slot": 144.70, "pp_slot": 2248.8, "eff_bw_gb_s": 546.4, "vs_d31ccb7a6": "+7.41 (+5.4%)", "vs_pre_w6": "+60.5%"},
+    "d1k_np4": {"tg_slot": 57.40, "agg": 229.6, "pp_slot": 743.6, "vs_d31ccb7a6": "+21.1%", "vs_pre_w6": "+93.0%"},
+    "d1k_np8": {"tg_slot": 31.92, "agg": 255.4, "pp_slot": 560.1, "vs_d31ccb7a6": "+26.5%", "vs_pre_w6": "+94.6%"},
+    "d32k_np1": {"tg_slot": 87.93, "pp_slot": 2584.7, "vs_d31ccb7a6": "+5.0%", "vs_pre_w6": "+29.9%"},
+    "d32k_np4": {"tg_slot": 11.06, "pp_slot": 2104.6, "vs_d31ccb7a6": "+6.5%", "vs_pre_w6": "+15.8%"},
+    "d32k_np8": {"tg_slot": 5.35, "pp_slot": 1998.0, "vs_pre_w6": "+16.1%"}
+  },
+  "mtp_d1k_np1": {
+    "d1": {"tg": 141.40, "accept_pct": 96.12, "AL": 1.9612, "vs_d31ccb7a6": "+10.88"},
+    "d2": {"tg": 132.62, "accept_pct": 67.83, "AL": 2.3598},
+    "d3": {"tg": 130.51, "accept_pct": 54.97, "AL": 2.6582, "vs_d31ccb7a6": "+8.25"}
+  }
+}
