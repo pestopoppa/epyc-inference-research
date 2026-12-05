@@ -1,0 +1,28 @@
+{
+  "wrap_up": 42,
+  "base_commit": "a61802472",
+  "entries": [
+    {
+      "wave": "17I-B",
+      "title": "F16 SET_ROWS fusion into k_rms_norm_mul_rope_multi_256<64>",
+      "verdict": "DECLINED_REVERTED",
+      "gates": {"p8": "PASS", "q36_kld": 0.002564, "q4_kld": 0.015673, "t1_greedy": "EXACT_PASS"},
+      "perf": {
+        "q36_tg128_d1024": {"off": [194.64, 193.34], "on": [190.97, 192.86]},
+        "q4_tg128_d1024": {"off": [142.98, 144.73], "on": [141.68, 141.63]},
+        "rope_us_tok_q36": {"before": 148.0, "after": 222.8}
+      },
+      "root_cause": "Both shifted KLD (0.002564 Q36 / 0.015673 Q4, matching Wave 13A) and slowed k_rms_norm_mul_rope_multi_256 by +75us/tok despite removing 10 set_rows launches."
+    },
+    {
+      "wave": "17J-Inline",
+      "title": "Enable existing inline INLINE_CNT=2/4/8 MF6 quantization for dense M=2..8",
+      "verdict": "DECLINED_REVERTED",
+      "perf": {
+        "q36_pp4_d1024": {"off": [300.72, 298.62], "on": [281.61, 283.94]},
+        "q4_pp4_d1024": {"off_warm": 194.13, "on": [185.42, 185.26]}
+      },
+      "root_cause": "Per-WG inline re-quantization of 4 tokens costs more than one shared q8mf_pre_i8 launch (-17 t/s on Q36 pp4@d1024, -8.8 t/s on Q4 pp4@d1024)."
+    }
+  ]
+}
