@@ -1,0 +1,23 @@
+{
+  "wrap_up": 60,
+  "date": "2026-12-05",
+  "champion_commit": "76ac532e2",
+  "prefill_baseline_bdb278b11": {
+    "q4_pp_slot_d1k_np1": 2248.8,
+    "q36_pp_slot_d1k_np1": 2964.8,
+    "q4_pp_slot_d32k_np1": 2584.7,
+    "q36_pp_slot_d32k_np1": 3737.6,
+    "q4_vs_q36_d32k_gap_pct": "-30.8%"
+  },
+  "active_wave28_fanout": [
+    "MI210 task-3107: pp2048 at d=0,32k,64k,128k (F16 & Q8_0 KV) + rocprofv3 pp2k & pp24k Q4 vs Q3.6",
+    "W2 build sync task-3108: s1-v12-candidate-20261204 rebuilt at 76ac532e2",
+    "Wave 28A (codex gpt-6.1-sol high): Q4 -30% prefill gap audit (4-stream HC M=2048, QSA chunked prefill, GDN/MoE parity)",
+    "Wave 28B-1 (sonnet): Fix Wave 24C blk.1 PLE 37->1 launch KLD 0.0138 bug",
+    "Wave 28B-2 (opus): Elide unused dense O(L) F16 QSA mask when k_qsa_sparse_attn runs",
+    "Wave 28C (codex gpt-6.1-terra): Opt-in load-time BF16->Q8_0 Q4 HC quant (-158 MB/tok decode + 2x smaller HC prefill)",
+    "Wave 28D (opus): Fused QSA indexer scoring kernel (60->10 launches/tok at d32k..1M)",
+    "Wave 28E (codex gpt-6.1-sol): Incremental O(1) set_input_qsa (eliminate O(L) CPU scan + 2.5 MB H2D/tok at d128k)",
+    "Wave 28F (sonnet): Fix 1-line matcher guard in Wave 26A FA-vec pb==1 sigmoid (-62..71 us/tok on Q3.6 & Q4)"
+  ]
+}
