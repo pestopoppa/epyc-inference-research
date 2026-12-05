@@ -1,0 +1,13 @@
+{
+  "timestamp_utc": "2026-12-05T13:43:22Z",
+  "wrapup": 80,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "83a71a59f",
+  "events": [
+    "Clean 12-Diff Wave 29+30 stack (28E+29A-R2+29B+29D+29E+29F+29G+29H+30A+30B+30C+30D) PASSED EVERY MI210 QUALITY GATE: CONCAT OK, TOP_K OK, ROPE OK, P8 8/8 PASS, Q4 -b 4 KLD 100.000% (Max 0.000044), Q3.6 -b 4 KLD 100.000% (Max 0.000049), Q4 20k F16-KV KLD 97.842% (Max 0.781, above 97.695% A/A floor!)",
+    "Confirmed GGML_HIP_Q4_TAIL_FUSE=1 (MASK=15) is lossy (94.902% Same top p / Max KLD 0.764) — kept OFF",
+    "Completed Wave 29I-Fix-R2 (Codex gpt-6.1-sol): root-caused ssm_conv_long_token_f32 KLD shift (full unrolling turned separate mul/add into FMA); CPU emulation 0 mismatches across 219,947,008 outputs, sanitizers PASS, all 10 gfx90a variants 0 spills/0 scratch (wave29_i_fixed.diff ready to re-gate alongside wave29_c_fixed.diff!)",
+    "Running task-3407 MI210 full Wave 29+30 speed & per-feature isolation matrix (F16 + Q8_0 d0..d128k decode & pp2048)"
+  ],
+  "artifact": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave29_i_fix/wave29_i_fixed.diff"
+}
