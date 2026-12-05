@@ -1,0 +1,33 @@
+{
+  "task": "task-3480",
+  "wrapup": 85,
+  "title": "Wave 31 rocprofv3 Q4 T=1 d=1024 decode ground truth",
+  "commit": "6ed192bfc",
+  "model": "Qwen4-35B-A3B-Q8_0",
+  "mode": "T=1 d=1024; 10 steady decode tokens under rocprofv3",
+  "gpu_busy_us_per_tok": 6415.9,
+  "gpu_busy_prev_us_per_tok": 6566,
+  "dispatches_per_tok": 512.9,
+  "top_kernels": [
+    {"name": "q8_moe_m1_w64_preq", "us_per_tok": 833.0, "calls_per_tok": 40, "us_per_call": 20.82},
+    {"name": "k_q4hc_cmix8", "us_per_tok": 765.1, "calls_per_tok": 40, "us_per_call": 19.13},
+    {"name": "q8mf6_direct_m1_nosk_preq", "us_per_tok": 689.3, "calls_per_tok": 30, "us_per_call": 22.98},
+    {"name": "k_q4hc_mix8", "us_per_tok": 603.4, "calls_per_tok": 41, "us_per_call": 14.72},
+    {"name": "q8mf6_ksplit", "us_per_tok": 479.3},
+    {"name": "gdn_sublayer_cuda", "us_per_tok": 452.9, "calls_per_tok": 30, "us_per_call": 15.10},
+    {"name": "q8_moe_m1_hw16", "us_per_tok": 424.3},
+    {"name": "lm_head", "us_per_tok": 390.7},
+    {"name": "aiter::topksoftmax_4x256x8", "us_per_tok": 352.1, "calls_per_tok": 40, "us_per_call": 8.80},
+    {"name": "flash_attn_ext_vec", "us_per_tok": 251.4},
+    {"name": "k_q4_moe_shexp_hc_combine_w30<8>", "us_per_tok": 217.3, "calls_per_tok": 40, "us_per_call": 5.43, "prev_us_per_call": 6.92},
+    {"name": "mul_mat_vec_f_cdna_m1<float, 8> (router gate)", "us_per_tok": 183.9, "calls_per_tok": 40, "us_per_call": 4.60},
+    {"name": "k_rms_norm_mul_rope_multi_256<64>", "us_per_tok": 130.7}
+  ],
+  "key_finding": {
+    "summary": "MoE router gate (183.9 us) + aiter::topksoftmax_4x256x8 (352.1 us) = 536.0 us/tok, 8.4% of Q4 GPU time; affects both Q4 and Q3.6",
+    "router_total_us_per_tok": 536.0,
+    "share_of_q4_gpu_time_pct": 8.4,
+    "affects_models": ["Q4", "Q3.6"],
+    "followup": "Wave 31E (alongside Waves 31A-31D)"
+  }
+}
