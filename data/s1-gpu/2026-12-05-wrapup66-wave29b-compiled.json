@@ -1,0 +1,12 @@
+{
+  "timestamp_utc": "2026-12-05T12:39:07Z",
+  "wrapup": 66,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "76ac532e2",
+  "events": [
+    "Completed Wave 29B (Opus + Sonnet finisher): compile-checked wave29_b_qsa_prefill.diff (432 lines) adding dedicated LDS-shared-KV QSA sparse prefill kernel (GGML_HIP_QSA_PREFILL_W29B=1, n_tokens>=16); all 10 F16/Q8_0 variants have 0 VGPR/SGPR spills & 0 scratch, G=8 occupancy 3 for BOTH F16 and Q8_0 (up from 2 on W25D Q8_0)",
+    "Also folding Wrap-Up #64 EIR@45bd5ff1f (Wave 29C compiled, 0 spills) into epyc-root progress log",
+    "Launched Wave 29G (Claude Opus) attacking concat_non_cont<unsigned int, 0> (35.5-36.8 ms pp2k / 180-235 ms pp24k on BOTH Qwen4 and Qwen3.6)"
+  ],
+  "artifact": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave29_b_qsa_prefill/wave29_b_qsa_prefill.diff"
+}
