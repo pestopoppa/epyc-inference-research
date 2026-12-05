@@ -1,0 +1,22 @@
+{
+  "timestamp_utc": "2026-12-05T12:45:52Z",
+  "wrapup": 69,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "76ac532e2",
+  "events": [
+    "MI210 Wave 28 combined zero-KLD milestone (28B-2 + 28D + 28F, task-3191 live): Q4 F16-KV tg64 broke 103.01 t/s at d131072 (+8.1% vs 76ac532e2, +87.1% vs pre-W23 55.05!), d65536 110.75 t/s (+59.7%), d32768 114.20 t/s (+35.0%), d1024 150.21 t/s",
+    "Completed Wave 29I (Claude Opus): compile-checked wave29_i_gdn_ssm_prefill.diff fixing 37-load/37-waitcnt stall in ssm_conv_long_token_f32 (0 spills across 10 templates, bit-exact order, est 302->100 us = -12 ms pp2k / -120 ms pp24k on BOTH Q4 & Q3.6); also confirmed GGML_CUDA_ENABLE_GDN_MMA=1 is slower on MI210 and should stay OFF",
+    "Completed Wave 29 Rebase Bundle (Claude Sonnet): wave29_bundle_on_w28.diff (2297 lines: 28E + 29A-R2 + 29B + 29C + 29D + 29E + 29G) passed hipcc --offload-arch=gfx90a -fsyntax-only on top of Wave 28"
+  ],
+  "q4_f16_wave28_combined_tg64": {
+    "d0": 137.19,
+    "d1024": 150.21,
+    "d32768": 114.20,
+    "d65536": 110.75,
+    "d131072": 103.01
+  },
+  "artifacts": [
+    "/mnt/raid0/llm/tmp/s1-q4-fuse/wave29_i_gdn_ssm_prefill/wave29_i_gdn_ssm_prefill.diff",
+    "/mnt/raid0/llm/tmp/s1-q4-fuse/wave29_rebased/wave29_bundle_on_w28.diff"
+  ]
+}
