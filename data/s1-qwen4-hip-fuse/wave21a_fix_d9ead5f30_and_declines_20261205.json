@@ -1,0 +1,44 @@
+{
+  "wrap_up": 55,
+  "date": "2026-12-05",
+  "commit": "d9ead5f30",
+  "parent_commit": "a98fb77dd",
+  "v12_candidate_synced_to": "d9ead5f30",
+  "wave21a_fix_committed": {
+    "summary": "GPU GGML_TYPE_IQ4_NL GET_ROWS + safe zero-env auto-VRAM offload for per_layer_token_embd (10986 MiB IQ4_NL -> ROCm0 when free_mem >= model + 8 GiB; LLAMA_PLE_GPU=0 disables)",
+    "files": [
+      "ggml/src/ggml-cuda/dequantize.cuh",
+      "ggml/src/ggml-cuda/getrows.cu",
+      "ggml/src/ggml-cuda/ggml-cuda.cu",
+      "src/llama-model-loader.cpp"
+    ],
+    "gates": {
+      "p8_canaries": "PASS (8/8)",
+      "rocm0_get_rows": "67/67 PASS",
+      "q4_b4_matched_kld": -0.000001,
+      "q4_b4_max_kld": 0.000044,
+      "q4_b4_same_top_p": "100.000%",
+      "q4_b4_ear_full": "99.999081%",
+      "q4_t1_greedy_parity": "EXACT_PASS"
+    },
+    "metrics": {
+      "q4_tg128_d0_mmap_abba_off": [143.04, 141.83],
+      "q4_tg128_d0_mmap_abba_on": [144.65, 144.48],
+      "q4_tg128_d1024_mmap_abba_off": [146.52, 145.77],
+      "q4_tg128_d1024_mmap_abba_on": [148.61, 148.19],
+      "q4_tg128_d0_nommap_off_vs_on": [142.56, 147.94],
+      "q4_tg128_d1024_nommap_off_vs_on": [148.44, 150.73],
+      "q4_peak_eff_bw_gbs": 569.2,
+      "rocm0_model_buffer_mib": 46723.34
+    }
+  },
+  "declined_and_reverted": {
+    "wave21c_fa_sigmoid_epilogue": "parallel_blocks==1 at d<=1024 skips combine kernel; regressed Q36 206.1->204.9, Q4 147.9->143.5",
+    "wave21d_gdn_ctas4_128wg": "neutral (11.66 vs 11.68 us Q36, 14.08 vs 13.8 us Q4); 4-WG RMS sync offset 64->128 WG fill",
+    "wave22b_q4hc_p0p2p3": "regressed cmix8 19.09->21.41 us, mix8 15.52->18.69 us (147.9->139..143 t/s); barrier gating serialized HBM"
+  },
+  "long_context_audit_wave22a": {
+    "finding_1": "d32k np=4/8 server drops were prefill-decode head-of-line blocking (Slot 0 waited 96.8s on 7x32k prefills while Slot 7 decoded at 21.24 t/s Q4 / 52.17 t/s Q36), NOT quadratic FA",
+    "finding_2": "Q4 d32k np=1 +4.46ms gap caused by CPU-only QSA pooled indexer key cache (llama-memory-hybrid-idx.cpp:83-85) recomputing all L/4 (8192 at d32k, 262144 at 1M) pooled keys every token + 18-WG QSA sparse under-occupancy"
+  }
+}
