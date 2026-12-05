@@ -1,0 +1,12 @@
+{
+  "timestamp_utc": "2026-12-05T12:51:42Z",
+  "wrapup": 70,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "76ac532e2",
+  "events": [
+    "Completed Wave 29H (Codex gpt-6.1-sol): compile-checked wave29_h_qsa_q8_dp4a.diff optimizing Q8_0-KV decode in qsa-sparse w25d (GGML_HIP_QSA_Q8_DP4A=1): G=8 VGPRs 176 -> 108, occupancy DOUBLED 2 -> 4, 0 spills/0 scratch across all 5 specializations, mean synthetic KLD 1.38e-5, applies & compiles cleanly both standalone and stacked on Wave 29B",
+    "Wave 28B-2 mask elision also boosted MI210 Q4 F16-KV prefill (task-3191): pp2048 @ d65536 2100.68 -> 2142.81 t/s (+2.0%), d131072 1785.28 -> 1849.63 t/s (+3.6%)",
+    "Wave 29F (Opus) compiled cand.o for qwen4-hc-fuse.cu; Sonnet finisher (task-3279) finalizing wave29_f_hc_w29f.diff now"
+  ],
+  "artifact": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave29_h_qsa_q8_dp4a/wave29_h_qsa_q8_dp4a.diff"
+}
