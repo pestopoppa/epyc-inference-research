@@ -1,0 +1,37 @@
+{
+  "wrap_up": 53,
+  "date": "2026-12-05",
+  "base_commit": "a98fb77dd",
+  "v12_candidate_synced_to": "a98fb77dd",
+  "waves_evaluated": {
+    "wave20a_combine_512t": {
+      "kernel": "k_q4_moe_shexp_hc_combine_w20a",
+      "file": "ggml/src/ggml-cuda/qwen4-wave2b.cuh",
+      "decision": "DECLINED_AND_REVERTED",
+      "gates": {"p8": "8/8 PASS", "q4_5k_kld": -0.000000, "t1_greedy": "EXACT_PASS"},
+      "metrics": {
+        "combine_us_off": 5.53,
+        "combine_us_w20a_1wg": 8.72,
+        "delta_us_per_tok_1wg": 124.4,
+        "q4_tg128_off": 146.22,
+        "q4_tg128_w20a_1wg": 144.91,
+        "q4_tg128_w20a_4_8wg": 146.21
+      },
+      "reason": "1 WG slowed combine +124 us/tok; 4/8 WGs only tied combine_w7"
+    },
+    "wave20b_hcup_128wg_256t": {
+      "kernel": "k_q4hc_mix20b",
+      "file": "ggml/src/ggml-cuda/qwen4-hc-fuse.cu",
+      "decision": "DECLINED_AND_REVERTED",
+      "gates": {"p8": "8/8 PASS", "q4_5k_kld": -0.000000, "t1_greedy": "EXACT_PASS"},
+      "metrics": {
+        "hc_total_us_per_tok_w18c": 1400.1,
+        "hc_total_us_per_tok_w20b": 1501.1,
+        "delta_us_per_tok": 101.0,
+        "q4_abba_d1024_off": [146.72, 147.45],
+        "q4_abba_d1024_on": [145.63, 145.89]
+      },
+      "reason": "Doubling nu from 64 to 128 doubled SiLU/down-partial reconstruction traffic (512 KB -> 1 MB/layer), regressing Q4 -1.3 t/s"
+    }
+  }
+}
