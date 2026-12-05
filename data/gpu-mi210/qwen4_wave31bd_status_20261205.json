@@ -1,0 +1,38 @@
+{
+  "tasks": ["task-3578", "task-3498", "task-3598"],
+  "wrapup": "Per-Task Wrap-Up #90",
+  "title": "Wave 31B 2-kernel HC split DECLINED & cleanly reverted; Wave 31D multistream QSA pooled-key copy elision diff ready, gating with Wave 31F on MI210",
+  "base": "6ed192bfc",
+  "wave31b": {
+    "task": "task-3578",
+    "verdict": "DECLINED_REVERTED",
+    "p8": "8/8 PASS",
+    "kld": {"model": "Q4", "flags": "-b 4", "kld_pct": 100.000, "median_kld": -0.000000},
+    "abba_speed_tok_s": [
+      {"config": "base", "d0": 142.8, "d32768": 115.5},
+      {"config": "W31B=1,PF=1", "d0": 141.8, "d32768": 109.9},
+      {"config": "W31B=1,PF=0", "d0": 142.6, "d32768": 113.3}
+    ],
+    "delta_range_tok_s": [-0.2, -5.7],
+    "decline_reason": "80 extra kernel launch boundaries outweigh the removed wbinvl1_vol/atomics; slower on every ABBA cell. Reverted cleanly.",
+    "diff": "wave31_b_hc_split.diff"
+  },
+  "wave31d": {
+    "task": "task-3498",
+    "status": "DIFF_READY_GATING_ON_MI210",
+    "gate_task": "task-3598",
+    "gate_companion": "Wave 31F",
+    "diff": "data/gpu-mi210/wave31_d_multistream_qsa.diff",
+    "diff_source": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave31_d_multistream_qsa_audit/wave31_d.diff",
+    "diff_sha256": "ff9adbd2c87ffa69c73299290b83cf1550b856575b1413e7aeca2ad1b1cecf83",
+    "description": "Elides repeated O(B*S*128) pooled-key CONT copies; scorer kernels byte-identical",
+    "savings_per_step": {"np4_64k": "320 MiB", "np8_32k": "320 MiB"},
+    "checks": {
+      "hipcc_compile": "pass",
+      "host_guard_tests": "48/48 pass",
+      "apply_check_on_6ed192bfc": "pass",
+      "score_kernel_source_unchanged": true,
+      "gpu_runtime_tested": false
+    }
+  }
+}
