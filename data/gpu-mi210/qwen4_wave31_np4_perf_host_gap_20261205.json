@@ -1,0 +1,59 @@
+{
+  "task": "task-3516",
+  "wrapup": "Per-Task Wrap-Up #87",
+  "title": "Wave 31 perf record host-gap root causes: Q4 np=4 @ ctx=31k steady concurrent decode",
+  "commit": "6ed192bfc",
+  "commit_note": "6ed192bfc is the Super-Champion build label used across the s1 logs; it is not an object in the epyc-inference-research git history.",
+  "model": "Qwen4-35B-A3B-Q8_0",
+  "kv_cache": "q8_0",
+  "mode": "llama-server -np 4 @ ctx=31k, perf record -F 999 -g during steady concurrent decode",
+  "metrics_per_step": {
+    "wall_ms_per_step": 31.99,
+    "agg_tok_s": 125.0,
+    "host_idle_gap_ms_per_step": 13.74,
+    "single_inter_step_cpu_gap_ms": 13.345,
+    "slot_collapse_3_of_4_step_ms": 63.63,
+    "graphs_reused_of_48_steps_at_3_active_slots": 1
+  },
+  "root_causes": [
+    {
+      "id": 1,
+      "name": "llama_kv_cache::get_prev_tokens() O(n_kv) scan",
+      "perf": {"self_pct": 4.92, "children_pct": 5.30},
+      "mechanism": "Forward walk from cell 0 to n_kv scans all cells on every decode step to reach pos - 1 at the tail: 4x31k = 124k cells at np=4 @ 31k; 256k cells at 4x64k and 8x32k.",
+      "fix_target": "O(1) lookup of pos - 1 (Wave 31F, task-3532)"
+    },
+    {
+      "id": 2,
+      "name": "ggml_q4hc_detail::match_mix() + fuse-plan rebuild per step",
+      "perf": {"match_mix_self_pct": 8.91, "match_mix_total_pct": 13.18, "add_alloc_deps_pct": 6.54, "fuse_plan_pct": 6.64, "ggml_ink2_fuse_plan_build_pct": 2.26, "ggml_cuda_graph_evaluate_and_capture_pct": 15.50},
+      "mechanism": "match_mix runs inside add_alloc_deps and fuse_plan on each step; at T=4 there is no HIP graph replay, so graph evaluate-and-capture is paid every step.",
+      "fix_target": "Cache match_mix and fuse plan; enable HIP graph replay at T=4 (Wave 31F, task-3532)"
+    },
+    {
+      "id": 3,
+      "name": "Graph reuse collapse when slots finish",
+      "mechanism": "Slot 2 finishes at token 3; with 3 of 4 slots active only 1 of 48 steps reuses the graph, doubling step latency from 31.99 ms to 63.63 ms.",
+      "fix_target": "Graph reuse across active-slot-count changes (Wave 31F, task-3532)"
+    }
+  ],
+  "cross_check": {
+    "np4_ctx64k_step_ms": 48.5,
+    "np8_ctx32k_step_ms": 57.1,
+    "note": "Host gap scales with np * ctx, consistent with root cause 1."
+  },
+  "spawned": {"wave": "31F", "task": "task-3532", "agent": "Claude Opus", "scope": "O(1) get_prev_tokens, match_mix, HIP graph/graph reuse"},
+  "wave_31e": {
+    "task": "task-3499 / task-3537",
+    "kernel": "topk-moe-w31e.cuh",
+    "resources": {"vgpr": 30, "spills": 0, "lds_bytes": 0, "occupancy": 8},
+    "unit_matches": "122400/122400",
+    "build": "clean",
+    "p8": "8/8 PASS",
+    "status": "KLD+ABBA running on MI210"
+  },
+  "linked_receipts": [
+    "data/gpu-mi210/qwen4_wave31_np4_31k_rocprof_20261205.json",
+    "data/gpu-mi210/qwen4_wave31_d1k_rocprof_20261205.json"
+  ]
+}
