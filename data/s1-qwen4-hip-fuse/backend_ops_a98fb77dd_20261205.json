@@ -1,0 +1,17 @@
+{
+  "wrap_up": 52,
+  "commit": "a98fb77dd",
+  "backend": "ROCm0 (AMD Instinct MI210 gfx90a)",
+  "ops": {
+    "TOPK_QSA": {"pass": 4, "total": 4, "fail": 0},
+    "LIGHTNING_INDEXER": {"pass": 96, "total": 96, "fail": 0},
+    "GATED_DELTA_NET": {"pass": 329, "total": 329, "fail": 0},
+    "RMS_NORM": {"pass": 21, "total": 21, "fail": 0},
+    "ROPE": {"pass": 428, "total": 428, "fail": 0},
+    "MUL_MAT_ID": {"pass": 854, "total": 854, "fail": 0},
+    "FLASH_ATTN_EXT": {"pass": 4289, "total": 4326, "fail": 37, "note": "All 37 are hsk=192,hsv=128,kv=512,nb=32/75 MLA FP16 tolerance (ERR 0.0007-0.0010 > 0.0005); zero fattn* files modified since 1de00aa9b; 100% PASS on all D=256/GQA/Q36/Q4 tests."}
+  },
+  "total_pass": 6021,
+  "total_tests": 6058,
+  "touched_ops_pass": "1732/1732 (100.0% PASS across TOPK_QSA, LIGHTNING_INDEXER, GATED_DELTA_NET, RMS_NORM, ROPE, MUL_MAT_ID)"
+}
