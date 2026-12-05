@@ -1,0 +1,12 @@
+{
+  "timestamp_utc": "2026-12-05T12:33:37Z",
+  "wrapup": 64,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "76ac532e2",
+  "events": [
+    "Completed Wave 29C (Codex gpt-6.1-sol): compile-checked wave29_c_qsa_expand.diff fusing QSA prefill CONT(PERMUTE)->GET_ROWS(cell_blk)->CONT(PERMUTE)->ADD(base_mask) for T>8 (Wave 28A Rank #1: ~46 GiB/chunk saved at d128k); 0 register spills, planner tests passed, clean apply with Wave 28D in either order",
+    "Wave 28B-2+28D+28F passed P8 8/8 canary on MI210 (task-3191 continuing Q4 20k KLD + ABBA)",
+    "Launched Wave 29E (Codex Sol) 12-bit 2-pass prefill TOP_K (cutting 50 GiB -> 20 GiB/chunk at d128k)"
+  ],
+  "artifact": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave29_c_qsa_prefill_expand/wave29_c_qsa_expand.diff"
+}
