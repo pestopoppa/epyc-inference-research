@@ -1,0 +1,48 @@
+{
+  "wrapup": "Per-Task Wrap-Up #92",
+  "title": "Wave 31C batched HC ready (hipcc-verified); Wave 31H re-dispatched as 31H-R2 + Wave 31I dispatched on Codex Sol",
+  "base": "6ed192bfc",
+  "wave31c": {
+    "task": "task-3483",
+    "diff": "wave31_c_hc_batch.diff",
+    "diff_in_repo": false,
+    "base_llamacpp": "6ed192bfc",
+    "file": "qwen4-hc-batch-w31c.cuh",
+    "status": "HIPCC_VERIFIED_QUEUED_FOR_MI210",
+    "verification": {
+      "new_t2_t8_variants": 28,
+      "spills": 0,
+      "atomics": 0,
+      "s_sleep": 0,
+      "planner_tests": "144/144 PASS",
+      "t1_kernels_isa_identical": "39/39"
+    },
+    "vgpr_occ_drops": {
+      "bf16_t4": {"vgpr": "78->52/66", "occ": "6->8/7"},
+      "bf16_t8": {"vgpr": "88->64/66", "occ": "5->8/6"},
+      "q8_0_t4": {"vgpr": "88->72/84", "occ": "5->7/5"},
+      "q8_0_t8": {"vgpr": "88->74/84", "occ": "5->6/5"}
+    },
+    "queue": "next on MI210, after task-3613"
+  },
+  "wave31h_r2": {
+    "task": "task-3632",
+    "predecessor": "task-3618 (Opus, hit max turns)",
+    "agent": "Codex Sol",
+    "cores": "16-17",
+    "scope": "fuse 240 T=2..8 shared-expert MMVQ launches",
+    "baseline_ms_per_step": 1.45,
+    "applies_to": ["Q4", "Q3.6"],
+    "status": "DISPATCHED"
+  },
+  "wave31i": {
+    "task": "task-3633",
+    "agent": "Codex Sol",
+    "cores": "20-21",
+    "scope": "audit and optimize T=4/8 MoE experts + prequant",
+    "baseline_ms_per_step": 3.69,
+    "baseline_share_gpu_time": "20.2%",
+    "applies_to": ["Q4", "Q3.6"],
+    "status": "DISPATCHED"
+  }
+}
