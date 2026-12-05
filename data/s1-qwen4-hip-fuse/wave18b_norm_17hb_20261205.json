@@ -1,0 +1,32 @@
+{
+  "wrap_up": 43,
+  "commit": "4a34c1d9a",
+  "base_commit": "a61802472",
+  "entries": [
+    {
+      "wave": "18B-Norm",
+      "title": "512-thread k_q36_moe_norm_w13b_512 issuing all 13 float4 loads upfront",
+      "verdict": "KEPT_COMMITTED",
+      "env_flag": "GGML_HIP_Q36_MOE_NORM_W18B (default 1)",
+      "gates": {"p8": "PASS", "q36_kld_10k": {"mean": -0.000000, "max": 0.000065, "same_top_p": 100.000}, "t1_greedy": "EXACT_PASS"},
+      "perf": {
+        "k_q36_moe_norm_us": {"before": 7.27, "after": 6.32, "saved_us_per_tok": 38.2},
+        "q36_gpu_busy_us_per_tok": {"before": 4945.6, "after": 4919.4, "gpu_only_tps": 203.3},
+        "q36_abba_d0": {"off": [193.07, 194.39], "on": [193.80, 194.60]},
+        "q36_abba_d1024": {"off": [193.99, 196.05], "on": [194.59, 195.37]}
+      }
+    },
+    {
+      "wave": "17H-b",
+      "title": "8KB LDS MoE combine folding into k_q4hc_cmix8<Q8_0>",
+      "verdict": "DECLINED_REVERTED",
+      "gates": {"p8": "PASS", "q4_kld_5k": -0.000000, "t1_greedy": "EXACT_PASS"},
+      "perf": {
+        "q4_launches_per_tok": {"before": 535, "after": 497},
+        "q4_hc_plus_combine_us_per_tok": {"before": 1703.2, "after": 1885.2},
+        "q4_abba_d1024": {"off": [145.08, 144.03], "on": [142.52, 141.46]}
+      },
+      "root_cause": "Bit-exact and cut 38 combine_w7 launches/tok, but redundant 8-expert (64 KB) loads across all 128 down-WGs added 8 MB/layer L2 traffic (+182us/tok, -2.5 t/s on Q4)."
+    }
+  ]
+}
