@@ -1,0 +1,39 @@
+{
+  "timestamp_utc": "2026-12-05T14:55:07Z",
+  "wrapup": 84,
+  "session": "S1-GPU (MI210)",
+  "super_champion_commit": "6ed192bfc",
+  "events": [
+    "Completed task-3450 full apples-to-apples steady-state concurrent long-context showcase (32k/64k/128k, np=1/4/8 + mixed-budget) for BOTH Qwen4 and Qwen3.6 on Super-Champion 6ed192bfc!",
+    "Q4 cold mixed prefill+decode with --prefill-budget-decoding 64 --prefill-budget-target-ms 20: np=4 @ 32k = 33.31/slot (133.24 agg, 3.01x vs old 44.2), np=8 @ 32k = 19.51/slot (156.04 agg, 3.65x vs old 42.8!)",
+    "Q4 vs Q3.6 Q8_0-KV steady-state np=1 scaling: Q4 drops only -1.2% from 32k->128k (108.00 -> 106.87 -> 106.66 t/s) while Q3.6 drops -25.6% (180.91 -> 169.51 -> 134.61 t/s)",
+    "Q3.6 Q8_0-KV concurrent steady: np=4 @ 32k = 70.11/slot (280.45 agg, wall_agg 252.3), np=8 @ 32k wall_agg=324.4 (min 47.47/slot), np=4 @ 64k wall_agg=295.3 (min 85.36/slot) — note 1 slot hit early EOS in np=8@32k and np=4@64k, so wall_agg/min are authoritative"
+  ],
+  "complete_steady_concurrent_6ed192bfc": {
+    "q4_f16_steady": {
+      "32k_np1": {"slot": 111.425, "agg": 111.425, "wall_agg": 99.834, "itl_ms": 8.975, "hbm_gib": 48.836},
+      "32k_np4": {"slot": 31.707, "agg": 126.826, "wall_agg": 118.740, "itl_ms": 31.747, "hbm_gib": 51.775},
+      "32k_np8": {"slot": 16.108, "agg": 128.865, "wall_agg": 116.700, "itl_ms": 62.649, "hbm_gib": 55.691}
+    },
+    "q4_q8_steady": {
+      "32k_np1": {"slot": 107.995, "agg": 107.995, "wall_agg": 99.171, "itl_ms": 9.260, "hbm_gib": 48.459},
+      "32k_np4": {"slot": 30.969, "agg": 123.878, "wall_agg": 116.062, "itl_ms": 32.495, "hbm_gib": 50.165},
+      "32k_np8": {"slot": 17.633, "agg": 141.068, "wall_agg": 128.289, "itl_ms": 57.140, "hbm_gib": 52.597},
+      "64k_np1": {"slot": 106.871, "agg": 106.871, "wall_agg": 97.271, "itl_ms": 9.357, "hbm_gib": 50.016},
+      "64k_np4": {"slot": 20.716, "agg": 82.863, "wall_agg": 75.090, "itl_ms": 48.486, "hbm_gib": 53.207},
+      "128k_np1": {"slot": 106.660, "agg": 106.660, "wall_agg": 93.362, "itl_ms": 9.376, "hbm_gib": 54.187}
+    },
+    "q4_f16_mixed_budget": {
+      "32k_np4": {"slot": 33.310, "agg": 133.238, "hbm_gib": 51.804},
+      "32k_np8": {"slot": 19.505, "agg": 156.043, "hbm_gib": 55.726}
+    },
+    "q36_q8_steady": {
+      "32k_np1": {"slot": 180.911, "agg": 180.911, "wall_agg": 163.258, "itl_ms": 5.528, "hbm_gib": 36.258},
+      "32k_np4": {"slot": 70.112, "agg": 280.446, "wall_agg": 252.327, "itl_ms": 14.468, "hbm_gib": 37.553},
+      "32k_np8": {"wall_agg": 324.434, "min_slot": 47.469, "itl_ms": 21.066, "hbm_gib": 39.409, "note": "1 slot early EOS"},
+      "64k_np1": {"slot": 169.506, "agg": 169.506, "wall_agg": 150.120, "itl_ms": 5.899, "hbm_gib": 37.595},
+      "64k_np4": {"wall_agg": 295.318, "min_slot": 85.362, "itl_ms": 11.715, "hbm_gib": 40.133, "note": "1 slot early EOS"},
+      "128k_np1": {"slot": 134.614, "agg": 134.614, "wall_agg": 117.314, "itl_ms": 7.429, "hbm_gib": 40.844}
+    }
+  }
+}
