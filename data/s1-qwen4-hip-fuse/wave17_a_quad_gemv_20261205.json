@@ -1,0 +1,34 @@
+{
+  "wave": "17A",
+  "wrap_up": 39,
+  "commit": "a61802472",
+  "base_commit": "d31ccb7a6",
+  "branch": "experimental/s1-qwen4-hip-fuse-20261204",
+  "title": "4-way quad piggyback GEMV (qkv+z+alpha+beta) for Q36 GDN layers",
+  "env_flag": "GGML_HIP_Q8MF_QUAD_W17A (default 1)",
+  "verdict": "KEPT_COMMITTED",
+  "gates": {
+    "p8_canaries": "PASS (8/8)",
+    "q36_kld_10k": {"mean": -0.000000, "max": 0.000065, "same_top_p": 100.000},
+    "q4_kld_5k": {"mean": -0.000000, "max": 0.000058, "same_top_p": 100.000},
+    "t1_greedy_32tok_parity": {"q36": "EXACT_PASS", "q4": "EXACT_PASS"}
+  },
+  "q36_abba_5rep_tg128": {
+    "d0_off": [191.33, 195.76],
+    "d0_on": [196.42, 196.92],
+    "d1024_off": [195.78, 193.74],
+    "d1024_on": [198.04, 195.06],
+    "d1024_on_gate_b1": 198.56,
+    "whole_model_eff_hbm_bw_gb_s": 648.3,
+    "pct_mi210_ceiling_1250": 51.9
+  },
+  "rocprofv3_q36_d1024_64tok": {
+    "launches_before": 34246,
+    "launches_after": 32296,
+    "launches_saved_per_tok": 30.0,
+    "gdn_qkv_z_ab_ms_before": 62.63,
+    "gdn_qkv_z_ab_ms_after": 58.06,
+    "gdn_proj_saved_us_per_tok": 71.4
+  },
+  "q4_note": "Qwen4 already merges wqkv+wqkv_gate into wqkv_z at load time (qwen4exp.cpp:234), so W16B already runs 4-way qkvz+alpha+beta (23.46us) on Q4; W17A brings Q36 to matching 4-way parity (23.59us)."
+}
