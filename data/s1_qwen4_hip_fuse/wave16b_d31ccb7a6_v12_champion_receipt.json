@@ -1,0 +1,38 @@
+{
+  "schema": "s1.q4.v12_champion.v1",
+  "wave": "Wave 16B (40/40 Piggyback GEMV on Q4 & Q36) — Unified v12 Candidate",
+  "commit": "d31ccb7a6",
+  "branches": ["experimental/s1-qwen4-hip-fuse-20261204", "s1-v12-candidate-20261204 (fast-forwarded from 1a779556a)"],
+  "gates_zero_env": {
+    "p8_canaries": "PASS (8/8)",
+    "kld_q36_10k": {"mean": -0.0, "max": 0.000065, "same_top_p_pct": 100.0},
+    "kld_q4_5k": {"mean": -0.0, "max": 0.000058, "same_top_p_pct": 100.0},
+    "greedy_t1_32tok_parity_q4": "EXACT_PASS",
+    "greedy_t1_32tok_parity_q36": "EXACT_PASS"
+  },
+  "abba_single_binary": {
+    "qwen4_35b_a3b_q8_0": {
+      "active_gb_per_tok": 3.776,
+      "tg128_d0_off": [137.40, 137.98],
+      "tg128_d0_on": [143.77, 143.52],
+      "tg128_d1024_on_peak": 146.21,
+      "whole_model_eff_bw_gbs": 552.1,
+      "pct_of_1250_ceiling": 44.2,
+      "speedup_vs_unfused_67_1": 2.18,
+      "rocprof_launches_64tok": [43826, 41226],
+      "rocprof_launches_saved_per_tok": 40.0,
+      "rocprof_total_gpu_ms": 902.24
+    },
+    "qwen36_35b_a3b_mtp_q8_0": {
+      "active_gb_per_tok": 3.265,
+      "tg128_d0_off": [187.20, 186.33],
+      "tg128_d0_on": [194.08, 193.78],
+      "tg128_d1024_on_peak": 195.43,
+      "whole_model_eff_bw_gbs": 638.1,
+      "pct_of_1250_ceiling": 51.0,
+      "rocprof_launches_64tok": [36846, 34246],
+      "rocprof_launches_saved_per_tok": 40.0,
+      "rocprof_total_gpu_ms": 701.52
+    }
+  }
+}
