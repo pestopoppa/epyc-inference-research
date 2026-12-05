@@ -1,0 +1,45 @@
+{
+  "tasks": ["task-3598", "task-3582", "task-3613", "task-3618"],
+  "wrapup": "Per-Task Wrap-Up #91",
+  "title": "Wave 31D+31F 100% zero-KLD MI210 quality gate PASS; Wave 31G T=4 GPU audit complete (wave31_g.diff ready); Wave 31H spawned",
+  "base": "6ed192bfc",
+  "wave31df_quality_gate": {
+    "task": "task-3598",
+    "base_llamacpp": "6ed192bfc",
+    "p8": "8/8 PASS",
+    "q4_b4_kld": {"kld_pct": "100.000 +/- 0.000%", "median_kld": -0.000000},
+    "q4_20k_f16kv_kld": {"kld_pct": "97.842 +/- 0.144%", "median_kld": 0.000013, "note": "digit-for-digit identical to 6ed192bfc"},
+    "live_bench": {"task": "task-3613", "status": "RUNNING", "configs": ["np=4,8@32k", "np=4@64k", "np=1@128k"], "kind": "steady concurrent decode"}
+  },
+  "wave31g_audit": {
+    "task": "task-3582",
+    "status": "AUDIT_COMPLETE_DIFF_READY",
+    "steady_np4_31k": {
+      "mid_step_gaps": 0,
+      "gpu_busy_ms": 18.246,
+      "dispatches": 1341,
+      "idle_gap_ms": 13.345,
+      "conclusion": "100% of idle gap is inter-step CPU overhead"
+    },
+    "dispatch_map": {
+      "mmvq_total": 141,
+      "mmvq_shared_expert_1_06_MiB": 120,
+      "mmvq_qsa_kv": 20,
+      "mmvq_ple_value": 1,
+      "copyBufferRectAligned_total": 20,
+      "copy_tail_writeback": 10,
+      "copy_full_pooled_key_CONT_elided_by_31D": 10
+    },
+    "diff": "data/gpu-mi210/wave31_g.diff",
+    "diff_source": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave31_g_t4_gpu_audit/wave31_g.diff",
+    "diff_sha256": "ece4d53b9ce8a34c7dd561578deeb7e78b1359534ed6b0f6e259702f469a3bc3",
+    "description": "Bit-preserving uint4 2D copy in cpy.cu",
+    "checks": {"hipcc_compile": "pass"}
+  },
+  "wave31h_spawned": {
+    "task": "task-3618",
+    "agent": "Claude Opus",
+    "goal": "Fuse the 240 T=2..8 shared-expert launches (~1.45 ms/step); benefits Q4 and Q3.6",
+    "status": "SPAWNED"
+  }
+}

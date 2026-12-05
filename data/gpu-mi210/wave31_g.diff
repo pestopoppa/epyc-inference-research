@@ -1,0 +1,44 @@
+--- a/ggml/src/ggml-cuda/cpy.cu
++++ b/ggml/src/ggml-cuda/cpy.cu
+@@ -432,6 +432,18 @@
+ 
+     return spitch >= width && dpitch >= width;
+ }
++
++#if defined(GGML_USE_HIP)
++static __global__ void cpy_2d_vec4(const char * src, char * dst, const size_t width,
++                                 const size_t spitch, const size_t dpitch) {
++    const size_t col = ((size_t) blockIdx.x * blockDim.x + threadIdx.x) * sizeof(uint4);
++    if (col < width) {
++        const size_t row = blockIdx.y;
++        *reinterpret_cast<uint4 *>(dst + row * dpitch + col) =
++            *reinterpret_cast<const uint4 *>(src + row * spitch + col);
++    }
++}
++#endif
+ 
+ void ggml_cuda_cpy(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, ggml_tensor * src1) {
+     const int64_t ne = ggml_nelements(src0);
+@@ -482,8 +494,20 @@
+             CUDA_CHECK(cudaMemcpyAsync(src1_ddc, src0_ddc, ggml_nbytes(src0), cudaMemcpyDeviceToDevice, main_stream));
+         }
+     } else if (ggml_cuda_cpy_as_memcpy_2d(src0, src1, mc_width, mc_height, mc_spitch, mc_dpitch)) {
+-        CUDA_CHECK(cudaMemcpy2DAsync(src1_ddc, mc_dpitch, src0_ddc, mc_spitch,
+-                                     mc_width, mc_height, cudaMemcpyDeviceToDevice, main_stream));
++#if defined(GGML_USE_HIP)
++        // Copy aligned wide rows without the runtime's rectangular-copy tiling.
++        if (mc_width >= 4096 && mc_height <= 65535 &&
++            ((uintptr_t(src0_ddc) | uintptr_t(src1_ddc) | mc_width | mc_spitch | mc_dpitch) & 15u) == 0) {
++            const dim3 grid((mc_width + 4095) / 4096, mc_height, 1);
++            cpy_2d_vec4<<<grid, 256, 0, main_stream>>>(
++                src0_ddc, src1_ddc, mc_width, mc_spitch, mc_dpitch);
++            CUDA_CHECK(cudaGetLastError());
++        } else
++#endif
++        {
++            CUDA_CHECK(cudaMemcpy2DAsync(src1_ddc, mc_dpitch, src0_ddc, mc_spitch,
++                                         mc_width, mc_height, cudaMemcpyDeviceToDevice, main_stream));
++        }
+     } else if (src0->type == GGML_TYPE_F32 && src1->type == GGML_TYPE_F32) {
+         if (can_be_transposed) {
+             ggml_cpy_scalar_cuda<float, float, true>
