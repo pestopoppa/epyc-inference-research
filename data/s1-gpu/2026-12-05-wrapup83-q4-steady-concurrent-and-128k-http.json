@@ -1,0 +1,24 @@
+{
+  "timestamp_utc": "2026-12-05T14:47:36Z",
+  "wrapup": 83,
+  "session": "S1-GPU (MI210)",
+  "super_champion_commit": "6ed192bfc",
+  "events": [
+    "Completed W2 (s1-v12-candidate-20261204) clean HIP rebuild at Super-Champion 6ed192bfc",
+    "Live llama-server Qwen4 steady-state concurrent long-context records on 6ed192bfc (MI210): Q4 Q8_0-KV is nearly FLAT from 32k -> 64k -> 128k (108.00 -> 106.87 -> 106.66 t/s live HTTP, only -1.2% drop across 4x context, 9.38 ms ITL at 128k, +93.8% vs pre-W23 55.05!)",
+    "Q4 concurrent 32k (vs old bdb278b11 44.2 / 42.8 agg): np=4 steady 126.83 agg F16 (2.87x) / 123.88 Q8_0; np=8 steady 128.87 agg F16 / 141.07 agg Q8_0 (17.63/slot, 3.30x, 52.6 GiB HBM for 256k total KV!); np=4 @ 64k Q8_0 82.86 agg (20.72/slot, 53.2 GiB)",
+    "Q4 cold mixed prefill+decode with --prefill-budget-decoding 64 --prefill-budget-target-ms 20 (np=4 @ 32k): 33.31/slot = 133.24 agg (3.01x vs old 44.2 agg!)"
+  ],
+  "q4_steady_concurrent_6ed192bfc": {
+    "f16_32k_np1": {"slot": 111.425, "agg": 111.425, "itl_ms": 8.975, "hbm_gib": 48.836},
+    "f16_32k_np4": {"slot": 31.707, "agg": 126.826, "itl_ms": 31.747, "hbm_gib": 51.775},
+    "f16_32k_np8": {"slot": 16.108, "agg": 128.865, "itl_ms": 62.649, "hbm_gib": 55.691},
+    "q8_32k_np1": {"slot": 107.995, "agg": 107.995, "itl_ms": 9.260, "hbm_gib": 48.459},
+    "q8_32k_np4": {"slot": 30.969, "agg": 123.878, "itl_ms": 32.495, "hbm_gib": 50.165},
+    "q8_32k_np8": {"slot": 17.633, "agg": 141.068, "itl_ms": 57.140, "hbm_gib": 52.597},
+    "q8_64k_np1": {"slot": 106.871, "agg": 106.871, "itl_ms": 9.357, "hbm_gib": 50.016},
+    "q8_64k_np4": {"slot": 20.716, "agg": 82.863, "itl_ms": 48.486, "hbm_gib": 53.207},
+    "q8_128k_np1": {"slot": 106.660, "agg": 106.660, "itl_ms": 9.376, "hbm_gib": 54.187},
+    "f16_mixed_budget_32k_np4": {"slot": 33.310, "agg": 133.238, "hbm_gib": 51.804}
+  }
+}
