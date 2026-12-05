@@ -1,0 +1,37 @@
+{
+  "wrap_up": 40,
+  "base_commit": "a61802472",
+  "entries": [
+    {
+      "wave": "17E",
+      "title": "gdn_sublayer_cuda deferred S_new store after RMS fence + CTAS=1 A/B",
+      "verdict": "DECLINED_REVERTED",
+      "gates": {"p8": "PASS", "q36_kld": -0.000000, "q4_kld": -0.000000, "t1_greedy": "EXACT_PASS (W17E & CTAS=1)"},
+      "results": {
+        "gdn_sublayer_us": {"off": 14.02, "w17e": 12.83, "ctas1": 13.08},
+        "gdn_state_bw_gb_s": {"off": 299.1, "w17e": 326.9, "ctas1": 320.8},
+        "q36_abba_d0": {"off": [194.83, 193.05], "w17e": [195.61, 198.27], "ctas1": 195.74},
+        "q36_abba_d1024": {"off": [193.76, 194.81], "w17e": [194.74, 196.24], "ctas1": 194.95},
+        "q4_abba_d0": {"off": [140.69, 141.24], "w17e": [140.10, 140.46], "ctas1": 141.10},
+        "q4_abba_d1024": {"off": [143.36, 145.49], "w17e": [143.30, 143.18], "ctas1": 145.77}
+      },
+      "root_cause": "Deferring 4.19 MB S_new write to end of gdn_sublayer_cuda cut gdn by -1.19us (-2.33ms/64tok) but spilled L2 writeback backpressure onto the immediately following ssm_out (+0.77ms) and regressed Q4 by -0.7 to -1.2 t/s across both ABBA arms."
+    },
+    {
+      "wave": "17G",
+      "title": "Single-wavefront register topksoftmax_256x8 replacement",
+      "verdict": "DECLINED_PRE_GPU",
+      "root_cause": "Disassembly confirmed aiter::topksoftmax_4x256x8 is already a 1-wavefront, 0-LDS, 24-VGPR hand-tuned GCN assembly kernel using unshifted v_exp_f32 + DPP sum. Standalone HIP replacement hit 33 VGPRs and cannot preserve unshifted edge semantics or beat hardware ASM."
+    },
+    {
+      "wave": "17D_profile",
+      "title": "Q4 vs Q36 T=4 batched/MTP rocprofv3 diagnosis",
+      "verdict": "DIAGNOSTIC_COMPLETE",
+      "key_findings": [
+        "Q4 T=4 pp4@d1024 = 181.8 t/s vs Q36 300.1 t/s; Q4 HC k_q4hc_mix6 takes 29.6% of total T=4 GPU time (Q8_0 69.00us = 65.1 GB/s = 5.2% ceiling; BF16 58.87us = 143.5 GB/s; unfused combine 4.51us).",
+        "Q36 T=4 spends 22.6% of GPU time in unfused mul_mat_vec_q (11.2%) + quantize_q8_1 (4.4%) + q8mf_pre_i8 (4.0%) + q8_prequant_vecs_f32 (3.0%).",
+        "Wave 17F root-caused Q4's 346.4 us/tok dead GPU idle gap to CPU-side ggml_get_rows on TENSOR_READ_LAZY per_layer_tok_embd (10.7 GiB IQ4_NL) splitting the GPU graph between layer 0 MoE and layer 1 PLE."
+      ]
+    }
+  ]
+}
