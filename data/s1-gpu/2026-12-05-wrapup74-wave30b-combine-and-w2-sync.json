@@ -1,0 +1,13 @@
+{
+  "timestamp_utc": "2026-12-05T13:09:18Z",
+  "wrapup": 74,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "83a71a59f",
+  "events": [
+    "Completed Wave 30B (Claude Opus): compile-checked wave30_b.diff (k_q4_moe_shexp_hc_combine_w30<8>, 64 VGPRs, occ 8, 0 spills, 0 loads after barrier — eliminates 8 serial L2 round-trips in w7; est -90..130 us/tok) + shortctx_audit.md",
+    "Completed W2 (s1-v12-candidate-20261204) full HIP rebuild at champion 83a71a59f",
+    "Launched Wave 30D (Claude Opus) fusing QSA rms_norm<256> + rope_multi (-80..120 us/tok)",
+    "Mega Wave 29 MI210 gate live diagnostics: Q4 -b 4 100.000% Same top p + Q4_D0_GREEDY=EXACT_PASS + Q3.6 -b 4 100.000% (29D/29F/29G/29I clean); Q4 20k KLD 95.38% & d128k 66.25 t/s caught by gate (isolating 28E/29B/29C/29E now)"
+  ],
+  "artifact": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave30_b_q4_shortctx_parity/wave30_b.diff"
+}
