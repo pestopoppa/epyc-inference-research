@@ -1,0 +1,42 @@
+{
+  "task": "task-3713",
+  "record": "Wave 31 Super-Champion 97163a1a5",
+  "date": "2026-12-05",
+  "llama_cpp_branch": "experimental/s1-qwen4-hip-fuse-20261204",
+  "llama_cpp_repo": "/mnt/raid0/llm/llama.cpp",
+  "stack": [
+    {"commit": "6ed192bfc", "role": "base", "note": "pre-W6 reference for Wave 31 deltas"},
+    {"commit": "4ff40f735", "wave": "W31D+W31F", "note": "W31D pooled-key CONT elision + W31F O(1) get_prev_tokens() probe & 3x match_mix"},
+    {"commit": "23309c0d1", "wave": "W31C", "note": "qwen4-hc-batch-w31c.cuh T=2..8 HC kernels"},
+    {"commit": "97163a1a5", "wave": "W31J", "note": "s_copy_is_identity in-place GDN batch B=2..8"}
+  ],
+  "cleanly_declined_reverted": [
+    {"wave": "31B", "what": "2-kernel T=1 HC split", "result": "neutral, -0.2..-5.7 t/s"},
+    {"wave": "31E", "what": "topk-moe-w31e", "result": "95.1% KLD, -6.6..-11.6 t/s"},
+    {"wave": "31G", "what": "cpy.cu", "result": "-1%; 31D already elides full copies"},
+    {"wave": "31H", "what": "shexp-batch-w31h", "result": "100% KLD, -13.8..-29.8 agg"}
+  ],
+  "audited_empty": [
+    {"wave": "31I", "what": "q8_moe_m1", "result": "1310/1234 GB/s HBM peak, no headroom"}
+  ],
+  "deferred": [
+    {"wave": "31A", "reason": "needs live GPU tensor dump"}
+  ],
+  "quality_gates_97163a1a5": {
+    "test-gdn-sublayer-plan": "ALL PASSED (199 planner cases, 46,233 permutations)",
+    "P8": "8/8 PASS",
+    "Q4_b4_KLD": "100.000 +/- 0.000%",
+    "Q3.6_b4_KLD": "100.000 +/- 0.000%",
+    "Q4_20k_F16KV_KLD": "97.842 +/- 0.144%"
+  },
+  "live_mi210_steady_concurrent_decode_Q8_0_KV": [
+    {"model": "Q4", "np": 4, "ctx": "1k", "agg_23309c0d1": 253.65, "agg_97163a1a5": 246.69, "vs_pre_w6": "2.1x (pre-W6 119.0)"},
+    {"model": "Q4", "np": 8, "ctx": "1k", "agg": 353.47, "peak": 354.83, "per_slot": 44.35, "itl_ms": 23.01, "delta_w31j_agg": 19.96, "vs_pre_w6": "2.70x (pre-W6 131.2)"},
+    {"model": "Q4", "np": 4, "ctx": "32k", "agg_23309c0d1": 210.04, "agg_97163a1a5": 208.98, "per_slot": 52.25, "itl_ms": 19.35, "vs_6ed192bfc": "+69% (123.88)", "vs_pre_w6": "4.73x (pre-W6 44.2)"},
+    {"model": "Q4", "np": 8, "ctx": "32k", "agg": 284.18, "per_slot": 35.52, "itl_ms": 28.63, "vs_6ed192bfc": "+101.4% (2.01x) (141.07)", "vs_pre_w6": "6.64x (pre-W6 42.8)", "note": "exceeds Q3.6 weight-parity 280.4"},
+    {"model": "Q4", "np": 4, "ctx": "64k", "agg_23309c0d1": 196.62, "agg_97163a1a5": 194.36, "per_slot": 48.59, "itl_ms": 20.81, "vs_6ed192bfc": "+134.6% (2.35x) (82.86)"},
+    {"model": "Q4", "np": 1, "ctx": "128k", "tps": 108.36, "itl_ms": 9.23, "note": "+1.70 t/s new all-time Q4 d128k Q8_0 steady record"},
+    {"model": "Q3.6", "np": 4, "ctx": "1k", "agg_before": 310.55, "agg_after": 322.77, "delta_agg": 12.21, "per_slot": 80.69, "itl_ms": 12.59},
+    {"model": "Q3.6", "np": 8, "ctx": "1k", "agg_before": 417.67, "agg_after": 441.46, "delta_agg": 23.79, "per_slot": 55.18, "itl_ms": 18.57}
+  ]
+}
