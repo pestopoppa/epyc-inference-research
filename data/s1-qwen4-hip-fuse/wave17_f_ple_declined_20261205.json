@@ -1,0 +1,22 @@
+{
+  "wave": "17F-Fix",
+  "wrap_up": 41,
+  "base_commit": "a61802472",
+  "title": "Zero-VRAM host-side PLE gather inside llm_graph_input_ple::set_input",
+  "verdict": "DECLINED_REVERTED",
+  "gates": {
+    "q4_kld_5k_on": {"mean": 0.016898, "max": 1.239299, "same_top_p": 94.353},
+    "q4_kld_2chunk_off": {"mean": 0.000001, "max": 0.000058, "same_top_p": 100.000},
+    "t1_greedy_parity": "DIFF (token 25)"
+  },
+  "perf": {
+    "q4_gpu_wall_us_before": 7061.3,
+    "q4_gpu_wall_us_after": 6719.3,
+    "q4_gpu_idle_gap_us_after": 0.0,
+    "q4_abba_d1024_warm_off2": 144.42,
+    "q4_abba_d1024_on": [144.86, 144.60],
+    "q4_abba_pp512_warm_off2": 2106.95,
+    "q4_abba_pp512_on": [2070.76, 2078.06]
+  },
+  "root_cause": "Moving IQ4_NL per_layer_tok_embd gather into set_input eliminated the 346.4us mid-graph GPU gap (wall 7061->6719us) but shifted the CPU gather latency to pre-graph set_input (+0.18..0.44 t/s net only vs warm OFF_2, -30 t/s pp512) and caused KLD drift (0.016898). Reverted cleanly."
+}
