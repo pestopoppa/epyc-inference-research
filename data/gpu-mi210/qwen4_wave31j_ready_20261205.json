@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-05",
+  "wrap_up": 98,
+  "status": "ready_for_mi210_gate",
+  "queue_position": "immediately after task-3702 (23309c0d1 clean np=4@64k + np=8@32k check)",
+  "wave31j": {
+    "task": "task-3651",
+    "diff": "wave31_j.diff",
+    "description": "GDN in-place indexed batch B=2..8; targets 60x k_get_rows_wave6d (503 MB/step at T=4, 1.01 GB/step at T=8) for Q4 and Q3.6",
+    "base_commit": "6ed192bfc",
+    "base_repo": "llama.cpp",
+    "verification": {
+      "hipcc_compilations": 6,
+      "planner_cases": 199,
+      "index_permutations": 46233,
+      "bitwise_scalar_comparisons": 76,
+      "kernel_variants": 36,
+      "spills": 0
+    }
+  },
+  "mi210_gate_plan": [
+    "P8 8/8",
+    "Q4 and Q3.6 -b 4 KLD",
+    "ABBA np=4,8 on Q4 and Q3.6"
+  ]
+}
