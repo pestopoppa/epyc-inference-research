@@ -1,0 +1,39 @@
+{
+  "wrapup": "Per-Task Wrap-Up #94",
+  "title": "Wave 31I MoE saturation proof (task-3633) + Wave 31J GDN in-place batch spawn (task-3651)",
+  "base": "6ed192bfc",
+  "wave31i": {
+    "task": "task-3633",
+    "doc": "moe_batch_audit.md",
+    "status": "COMPLETE_EMPTY_DIFF",
+    "diff_in_repo": false,
+    "finding": "q8_moe_m1 at T=4 already saturates MI210 HBM",
+    "measurements": {
+      "gate_up_gbps": 1309.52,
+      "down_gbps": 1233.62,
+      "vgpr": 35,
+      "down_vgpr": 32,
+      "spills": 0,
+      "lds_bytes": 0,
+      "fraction_of_practical_hbm_peak": "~100%"
+    },
+    "expected_duplicate_expert_pairs_uniform_routing": {
+      "T4": "4.59%",
+      "T8": "10.28%"
+    },
+    "note": "Intentionally empty diff; no further GPU cycles spent on MoE kernels at T=4."
+  },
+  "wave31j": {
+    "task": "task-3651",
+    "agent": "Codex Sol high",
+    "cores": "20-21",
+    "status": "DISPATCHED",
+    "goal": "Eliminate 60x k_get_rows_wave6d GDN state and conv gathers by enabling safe in-place indexed updates when B=2..8 sequence slots are pairwise distinct",
+    "target_overhead": {
+      "T4": {"bytes_per_step": "503 MB", "time_per_step": "611 us"},
+      "T8": {"bytes_per_step": "1.01 GB", "time_per_step": "~1.22 ms"}
+    },
+    "models": ["Q4", "Q3.6"],
+    "diff_in_repo": false
+  }
+}
