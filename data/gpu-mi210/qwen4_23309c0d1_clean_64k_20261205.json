@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-05",
+  "wrap_up": 99,
+  "status": "measured_clean_steady_concurrent_decode",
+  "task": "task-3702",
+  "commit": "23309c0d1",
+  "commit_branch": "experimental/s1-qwen4-hip-fuse-20261204",
+  "commit_repo": "llama.cpp",
+  "commit_contents": "W31D+31F+31C",
+  "model": "Qwen4-35B-A3B-Q8_0",
+  "kv": "q8_0",
+  "measurements": [
+    {
+      "config": "np=4 @ 64k",
+      "agg_tok_s": 196.62,
+      "per_slot_tok_s": 49.16,
+      "itl_ms": 20.55,
+      "hbm_gib": 53.21,
+      "vs_6ed192bfc_agg": "+137.3% (2.37x; 82.86 agg)",
+      "vs_4ff40f735_agg": "+9.20 (187.42 agg)"
+    },
+    {
+      "config": "np=8 @ 32k",
+      "agg_tok_s": 275.43,
+      "per_slot_tok_s": 34.43,
+      "itl_ms": 29.57,
+      "hbm_gib": 52.60
+    }
+  ],
+  "next_gating": {
+    "task": "task-3713",
+    "diff": "wave31_j.diff",
+    "description": "batched in-place GDN state and conv reads for B=2..8 (Wave 31J) on MI210"
+  }
+}
