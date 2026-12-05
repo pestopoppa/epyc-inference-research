@@ -1,0 +1,28 @@
+{
+  "wrap_up": 59,
+  "date": "2026-12-05",
+  "commit": "76ac532e2",
+  "parent_commit": "3dbfd9864",
+  "v12_candidate_synced_to": "76ac532e2",
+  "committed_waves": {
+    "wave25c_topk_12bit_104cu": "12-bit pass-1 histogram + 104-CU parallel refinement in top-k.cu (GGML_HIP_TOPK_W25C=1, 0 spills): k_cand_exact_refine 632.6->(<60) us/tok (>10x!), threshold 153.3->103.7 us/tok",
+    "wave25d_qsa_sparse_4wave_64wg": "4-wave zero-LDS coalesced k_qsa_sparse_attn + 64-WG parallel k_qsa_sparse_combine in qsa-sparse.cu (GGML_HIP_QSA_W25D=1, 0 spills): attn 472.2->227.7 us (2.07x), combine 263.8->62.9 us (4.19x)",
+    "wave26b_paired_set_rows": "Bit-exact paired K+V k_set_rows_multi in set-rows.cu (GGML_HIP_SET_ROWS_PAIR=1): 88.5->45.8 us/tok (-10 launches/tok), SET_ROWS 159/159 PASS, Q36 & Q4 greedy EXACT_PASS"
+  },
+  "declined_and_reverted": {
+    "wave26a_favec_pb1_sigmoid": "Did not fire (k_sigmoid_mul remained 10/tok); reverted cleanly"
+  },
+  "gates": {
+    "p8_canaries": "PASS (8/8)",
+    "rocm0_set_rows": "159/159 PASS",
+    "q36_q4_greedy": "EXACT_PASS",
+    "q4_20k_kld": {"mean": 0.004662, "max": 0.551446, "same_top_p": "98.222%", "aa_floor": 0.005596}
+  },
+  "q4_long_ctx_tg64_f16_kv": {
+    "d32768": {"pre_w23": 84.58, "w23_base": 96.63, "w25c": 104.98, "w25d": 102.37, "w25cd_final": 108.74, "vs_pre_w23": "+28.6%"},
+    "d65536": {"pre_w23": 69.37, "w23_base": 86.28, "w25c": 101.57, "w25d": 93.60, "w25cd_final": 104.95, "vs_pre_w23": "+51.3%"},
+    "d131072": {"pre_w23": 55.05, "w23_base": 79.15, "w25c": 89.04, "w25d": 82.92, "w25cd_final": 96.15, "vs_pre_w23": "+74.7%"}
+  },
+  "d23k_rocprof_delta": {"wall_before_us": 8977.8, "wall_after_us": 8097.5, "saved_us_per_tok": 880.3},
+  "wave27a_mtp_d0_note": "121.7 t/s d0 in task-3066 omitted --spec-draft-n-max 0 (ran depth 3); 42-line harness fix ready at /mnt/raid0/llm/tmp/s1-q4-fuse/wave27_a_mtp_d0_gap/wave27_a.diff"
+}
