@@ -1,0 +1,11 @@
+{
+  "timestamp_utc": "2026-12-05T12:35:49Z",
+  "wrapup": 65,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "76ac532e2",
+  "events": [
+    "Completed Wave 28E (Codex gpt-6.1-sol): compile-checked wave28_e_incr_qsa.diff implementing O(1) incremental set_input_qsa (LLAMA_QSA_INCR_INPUT=1); 4 TUs compiled, CPU unit tests PASS with default/=0/=1, byte-identical verified through 1M cells (eliminates 2.5 MB/tok at d128k & 20 MB/tok at 1M H2D + O(L) CPU scan)",
+    "Launched Wave 29F (Claude Opus high) on qwen4-hc-fuse.cu targeting mix8<Q8_0> (289 GB/s, 621 us/tok) and cmix8<BF16> (443 GB/s, 764 us/tok)"
+  ],
+  "artifact": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave28_e_incr_qsa_input/wave28_e_incr_qsa.diff"
+}
