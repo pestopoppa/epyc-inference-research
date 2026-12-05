@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-05",
+  "wrap_up": 96,
+  "task": "task-3646",
+  "status": "verified_committed",
+  "commit": {
+    "llama_cpp": "23309c0d1",
+    "branch": "experimental/s1-qwen4-hip-fuse-20261204",
+    "parent": "4ff40f735",
+    "files": 2,
+    "lines_added": 369,
+    "new_file": "ggml/src/ggml-cuda/qwen4-hc-batch-w31c.cuh",
+    "wave31g_cpy_cu": "cleanly dropped (W31C=0 + 31G was slightly slower than 4ff40f735; Wave 31D already elides full copies)"
+  },
+  "quality_gates": {
+    "P8": "8/8 PASS",
+    "Q4_b4_KLD": {"value_pct": 100.000, "stderr_pct": 0.000, "median_kld": -0.000000}
+  },
+  "mi210_abba": {
+    "config": "Q4 Q8_0-KV steady",
+    "results": [
+      {"np": 4, "ctx": "1k", "before_agg": 248.39, "after_agg": 253.65, "delta_agg": 5.26, "per_slot": 63.4, "itl_ms": 15.97, "vs_pre_w6_119.0": "2.13x"},
+      {"np": 8, "ctx": "1k", "before_agg": 317.29, "after_agg": 325.60, "peak_agg": 326.73, "delta_agg": 8.31, "per_slot": 40.70, "itl_ms": 24.95, "vs_q36_raw_332.6": "within 1.8%", "vs_pre_w6_131.2": "2.48x"},
+      {"np": 4, "ctx": "32k", "before_agg": 202.08, "after_agg": 210.04, "delta_agg": 7.96, "per_slot": 52.51, "itl_ms": 19.25, "vs_6ed192bfc": "+69.6%", "vs_pre_w6_44.2": "4.75x"},
+      {"np": 8, "ctx": "32k", "before_agg": 268.26, "after_agg": 283.78, "delta_agg": 15.52, "per_slot": 35.47, "itl_ms": 28.66, "vs_6ed192bfc": "+101.2% (2.01x)", "vs_pre_w6_42.8": "6.63x", "vs_q36_weight_normalized_280.4": "exceeds parity"}
+    ]
+  },
+  "next_gate": {
+    "task": "task-3682",
+    "kernel": "shexp-batch-w31h.cuh (Wave 31H, 3-line hook)",
+    "scope": "Q4 and Q3.6, live on MI210"
+  }
+}
