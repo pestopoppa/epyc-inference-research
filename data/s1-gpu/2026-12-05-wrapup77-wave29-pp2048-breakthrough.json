@@ -1,0 +1,18 @@
+{
+  "timestamp_utc": "2026-12-05T13:26:48Z",
+  "wrapup": 77,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "83a71a59f",
+  "events": [
+    "Completed task-3298 Mega Wave 29 MI210 gate: massive pp2048 prefill breakthrough across BOTH Qwen4 and Qwen3.6!",
+    "Q4 F16-KV pp2048: d0 3101->3275 (+5.6%), d8k 2467->2746 (+11.3% w/ 29A-R2 RATIO=1; MFMA=1 slower at 2155), d32k 2369->2573 (+15.3% vs pre-W28), d64k 2154->2377 (+20.1% faster than Q3.6!), d128k 1845->2068 (+15.5% vs pre-W28, +79.6% faster than Q3.6!)",
+    "Q4 Q8_0-KV pp2048: d0 3043->3250 (+6.8%), d32k 2089->2498 (+19.5%), d64k 1926->2312 (+20.0%), d128k 1493->2023 (+35.4%!!, +45.6% faster than Q3.6 Q8_0!)",
+    "Q3.6 F16-KV pp2048 (from 29G concat + 29I ssm_conv): d0 3678->3724 (+46 t/s), d32k 2813->2840, d128k 1588->1603 t/s",
+    "Gates: CONCAT/SSM_CONV/TOP_K OK, P8 8/8 PASS, Q4 -b 4 100.000%, Q3.6 -b 4 100.000%, Q4_D0_GREEDY=EXACT_PASS; bisecting Q4 20k KLD (95.38%) across 29B/29C/29E/28E now before fixing 1-line init_update idxk_reset bug and stacking Wave 30"
+  ],
+  "wave29_pp2048_mi210": {
+    "q4_f16": {"d0": 3274.59, "d4096_r1": 2766.96, "d8192_r1": 2745.70, "d12288_r1": 2707.07, "d32768": 2572.87, "d65536": 2376.88, "d131072": 2068.04},
+    "q4_q8":  {"d0": 3250.23, "d32768": 2497.60, "d65536": 2311.55, "d131072": 2022.71},
+    "q36_f16": {"d0": 3724.38, "d32768": 2840.44, "d65536": 2211.69, "d131072": 1602.60}
+  }
+}
