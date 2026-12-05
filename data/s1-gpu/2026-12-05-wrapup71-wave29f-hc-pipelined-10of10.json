@@ -1,0 +1,12 @@
+{
+  "timestamp_utc": "2026-12-05T12:53:47Z",
+  "wrapup": 71,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "76ac532e2",
+  "events": [
+    "Completed Wave 29F (Opus + Sonnet): compile-checked wave29_f_hc_w29f.diff (298 lines, GGML_HIP_Q4_HC_W29F=1) eliminating grid-counter barrier in qwen4-hc-fuse.cu via tagged-slot down->up pipelining: cmix8<BF16> VGPR 96->72 / occ 5->7 (+40%), mix8<Q8_0> VGPR 86->80 / occ 5->6 (+20%), 0 spills/0 scratch",
+    "10-for-10 Wave 29 clean sweep verified: all 10 compile-checked diffs (28E + 29A-R2 + 29B + 29C + 29D + 29E + 29F + 29G + 29H + 29I) stack with zero conflicts on top of Wave 28",
+    "Wave 28C (opt-in LLAMA_Q4_HC_BF16_TO_Q8=1) MI210 decode check: only +0.6..0.9 t/s at d32k..128k (115.09 / 110.86 / 103.63 t/s) for 95.88% Same top p lossy trade-off"
+  ],
+  "artifact": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave29_f_hc_bw_crush/wave29_f_hc_w29f.diff"
+}
