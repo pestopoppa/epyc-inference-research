@@ -1,0 +1,21 @@
+{
+  "timestamp_utc": "2026-12-05T14:02:15Z",
+  "wrapup": 81,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "83a71a59f",
+  "events": [
+    "Completed task-3407 MI210 Wave 29+30 ABBA isolation: clean scientific verdicts on all 12 diffs!",
+    "VERIFIED WINNERS KEPT: 28E+30C (+4.67 t/s at d128k: 95.29->99.96 even under 29F drag), 30D (+2.91 t/s at d1024: 143.08->145.99), 29B+29D+29E+29G (Q4 F16 pp2048 d0 3101->3255, d32k 2369->2525, d64k 2154->2293, d128k 1845->1970; Q4 Q8_0 d128k 1493->1923 [+28.8%]; Q3.6 d0 3678->3717), 30A (T=2..8 score fuse), 29A-R2 (opt-in RATIO=1)",
+    "CLEANLY DECLINED & REVERTED: 29F (HC tagged-slot polling regressed -3.2..-7.3 t/s; 29F=0 jumped Q4 d32k to 115.13 t/s NEW RECORD!) and 29H (Q8_0 dp4a regressed d128k 98.29->95.56 despite 99.990% Same top p KLD)",
+    "Immediately reverted 29F & 29H, added freshly fixed Wave 29C-Fix (39.8M->0 mismatches) + Wave 29I-Fix-R2 (219.9M 0 mismatches), and launched MI210 Super-Champion Gate"
+  ],
+  "task_3407_highlights": {
+    "q4_f16_d32k_no29f": 115.13,
+    "q4_f16_d128k_28e_gain": "+4.67 t/s (95.29 -> 99.96 under 29F drag)",
+    "q4_f16_d1024_30d_gain": "+2.91 t/s (143.08 -> 145.99 under 29F drag)",
+    "q4_20k_q8_29h_kld": "99.990% Same top p, Max 0.000062 (declined on -2.73 t/s speed)",
+    "q4_f16_pp2048_clean": {"d0": 3254.55, "d32768": 2525.32, "d65536": 2292.86, "d131072": 1969.96},
+    "q4_q8_pp2048_clean": {"d0": 3244.78, "d32768": 2444.87, "d65536": 2230.50, "d131072": 1922.84},
+    "q36_f16_pp2048_clean": {"d0": 3716.61, "d32768": 2833.23, "d65536": 2250.17, "d131072": 1599.97}
+  }
+}
