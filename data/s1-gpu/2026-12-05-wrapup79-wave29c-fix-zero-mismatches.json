@@ -1,0 +1,10 @@
+{
+  "timestamp_utc": "2026-12-05T13:41:11Z",
+  "wrapup": 79,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "83a71a59f",
+  "events": [
+    "Completed Wave 29C-Fix (Codex gpt-6.1-sol): root-caused and fixed wave29_c_qsa_expand.diff (removed unsafe F16 cast bypass where planner missed prior buffer overwrites); CPU repro at 20480x2048 dropped from 39,846,912 mismatches to ZERO, full HIP compile passed with 0 spills, git apply --check OK"
+  ],
+  "artifact": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave29_c_fix/wave29_c_fixed.diff"
+}
