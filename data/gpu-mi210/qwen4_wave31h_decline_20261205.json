@@ -1,0 +1,36 @@
+{
+  "tasks": ["task-3682"],
+  "wrapup": "Per-Task Wrap-Up #97",
+  "title": "Wave 31H shexp-batch-w31h.cuh DECLINED & reverted after ABBA regression on MI210; base 23309c0d1 clean at np=8@1k peak 336.55 agg",
+  "wave": "31H",
+  "source": "shexp-batch-w31h.cuh",
+  "base": "23309c0d1",
+  "verdict": "DECLINED_REVERTED",
+  "quality_gates": {
+    "P8": "8/8 PASS",
+    "Q4_b4_kld": {"kld_pct": 100.000, "kld_pm_pct": 0.000},
+    "Q3.6_b4_kld": {"kld_pct": 100.000, "kld_pm_pct": 0.000, "note": "bit-exact"}
+  },
+  "abba_speed_tok_s": {
+    "model": "Q4",
+    "kv": "Q8_0",
+    "contexts": "1k",
+    "W31H=0": {
+      "note": "23309c0d1 clean without cpy.cu",
+      "np=4@1k": {"runs": [253.29, 254.33], "agg": 253.81, "per_slot": 63.45},
+      "np=8@1k": {"runs": [336.55, 328.13], "agg": 332.34, "peak_agg": 336.55, "per_slot": 42.07}
+    },
+    "W31H=1": {
+      "np=4@1k": {"runs": [238.74, 241.27], "agg": 240.01, "delta_agg": -13.8},
+      "np=8@1k": {"runs": [302.15, 302.99], "agg": 302.57, "delta_agg": -29.8}
+    }
+  },
+  "q3.6_baseline_23309c0d1": {
+    "kv": "Q8_0",
+    "W31H": 0,
+    "np=4@1k": {"agg": 307.07, "per_slot": 76.77},
+    "np=8@1k": {"agg": 417.53, "per_slot": 52.19}
+  },
+  "decline_reason": "Batched shared-expert fusion regresses Q4 ABBA on MI210 at np=4@1k (-13.8 agg) and np=8@1k (-29.8 agg) versus 23309c0d1 clean. Cancelled early to avoid spending GPU on 32k cells; reverted.",
+  "revert": "llama.cpp base 23309c0d1 kept as the shipped state; W31H hook and shexp-batch-w31h.cuh not carried forward."
+}
