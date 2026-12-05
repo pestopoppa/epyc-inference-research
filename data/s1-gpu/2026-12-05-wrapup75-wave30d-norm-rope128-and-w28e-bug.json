@@ -1,0 +1,11 @@
+{
+  "timestamp_utc": "2026-12-05T13:12:23Z",
+  "wrapup": 75,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "83a71a59f",
+  "events": [
+    "Completed Wave 30D (Opus + Sonnet): compile-checked wave30_d.diff adding k_rms_norm_mul_rope_multi_128<64/128> (28/26 VGPRs, 0 spills, 0 LDS, 8 waves/SIMD max occupancy, GGML_HIP_QSA_NORM_ROPE_W30D=1) — cuts 40 launches/tok across Qwen4's 10 QSA layers",
+    "Root-caused Wave 29 MI210 d32k..128k decode regression (103 -> 66 t/s): wave28_e_incr_qsa.diff line 434 added unconditional idxk_reset() inside llama_memory_hybrid_idx::init_update(), wiping Wave 23A GPU pooled-key cache every step; even with that bug, 28E=1 beat 28E=0 by +2.87 t/s at d64k (85.74 vs 82.87)"
+  ],
+  "artifact": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave30_d_qsa_norm_rope_fuse/wave30_d.diff"
+}
