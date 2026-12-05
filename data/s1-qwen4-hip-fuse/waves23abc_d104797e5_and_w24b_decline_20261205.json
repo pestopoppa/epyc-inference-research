@@ -1,0 +1,58 @@
+{
+  "wrap_up": 56,
+  "date": "2026-12-05",
+  "commit": "d104797e5",
+  "parent_commit": "d9ead5f30",
+  "v12_candidate_synced_to": "d104797e5",
+  "committed_waves": {
+    "wave23a_gpu_qsa_idxk_cache": {
+      "env": "LLAMA_QSA_IDXK_CACHE_GPU (default ON, =0 disables)",
+      "unit_test": "test-qsa-idxk-cache OK (rows bit-identical, scores bit-identical)"
+    },
+    "wave23b_q8_kv_gqa4": {
+      "env": "GGML_HIP_FA256_GQA_Q8 (default ON, =0 disables)",
+      "q36_20k_q8_kld": {"mean": 0.000000, "max": 0.000057, "same_top_p": "100.000%"},
+      "q36_18k_q8_greedy": "EXACT_PASS"
+    },
+    "wave23c_qsa_sparse_130wg": {
+      "env": "GGML_HIP_QSA_W23C (default ON, =0 disables, MIN_CELLS=32 -> 130 WGs)"
+    }
+  },
+  "gates": {
+    "p8_canaries": "PASS (8/8)",
+    "q4_b4_kld": {"mean": -0.000001, "max": 0.000044, "same_top_p": "100.000%"},
+    "q36_b4_kld": {"mean": 0.000000, "max": 0.000049, "same_top_p": "100.000%"},
+    "q4_20k_kld_vs_aa": {
+      "off_vs_off_aa_floor": {"mean": 0.005596, "same_top_p": "97.695%"},
+      "w23a_alone": {"mean": 0.004465, "same_top_p": "98.222%"},
+      "w23c_alone": {"mean": 0.005799, "same_top_p": "97.763%"},
+      "w23ac_combined": {"mean": 0.004665, "same_top_p": "98.086%"}
+    }
+  },
+  "benchmarks_tg64": {
+    "q4_f16_kv": {
+      "d32768": {"base": 84.58, "w23a": 88.66, "w23c": 91.50, "w23ac": 92.39, "gain_pct": "+9.2%"},
+      "d65536": {"base": 69.37, "w23a": 79.68, "w23c": 76.69, "w23ac": 88.80, "gain_pct": "+28.0%"},
+      "d131072": {"base": 55.05, "w23a": 73.80, "w23c": 58.97, "w23ac": 76.86, "gain_pct": "+39.6%"}
+    },
+    "q4_q8_kv": {
+      "d32768": {"base": 86.93, "w23abc": 94.15},
+      "d65536": {"base": 70.78, "w23abc": 83.08},
+      "d131072": {"base": 55.66, "w23abc": 74.72}
+    },
+    "q36_f16_vs_q8_kv": {
+      "d32768": {"f16": 149.40, "q8_off": 168.37, "q8_w23b": 180.42, "gain_vs_f16": "+20.8%"},
+      "d65536": {"f16": 138.49, "q8_off": 172.86, "q8_w23b": 174.13, "gain_vs_f16": "+25.7%"},
+      "d131072": {"f16": 106.97, "q8_off": 153.74, "q8_w23b": 152.19, "gain_vs_f16": "+42.3%"}
+    }
+  },
+  "d23k_rocprof_remaining_hotspots": {
+    "k_cand_exact_refine_us_per_tok": 632.6,
+    "k_qsa_sparse_attn_us_per_tok": 472.2,
+    "k_qsa_sparse_combine_us_per_tok": 263.8,
+    "k_cand_threshold_exact_us_per_tok": 153.3
+  },
+  "declined_and_reverted": {
+    "wave24b_fused_router_topk": "Cut -38 launches/tok (456.6->418.6) but ran 14.16 us/call (538.3 us/tok) vs 4.59+7.12=11.71 us/call (mmvf + aiter ASM), regressing Q36 208.9->198.8 and Q4 146.5->142..145"
+  }
+}
