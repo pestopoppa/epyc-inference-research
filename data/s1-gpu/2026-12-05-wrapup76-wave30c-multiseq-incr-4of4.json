@@ -1,0 +1,12 @@
+{
+  "timestamp_utc": "2026-12-05T13:23:02Z",
+  "wrapup": 76,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "83a71a59f",
+  "events": [
+    "Completed Wave 30C (Codex gpt-6.1-sol): compile-checked wave30_c_on_w28e.diff extending O(1) incremental set_input_qsa to multi-sequence np=2/4/8/16 concurrent decode (unified & separate layouts, invalidation, disjoint uploads, byte-identical through 262,144 cells, flag 0/1 hashes match)",
+    "4-for-4 Wave 30 diffs compile-checked and ready: 30A (T=2..8 QSA score fuse), 30B (combine_w30 occ 8, 0 loads after barrier), 30C (multi-seq np=2..16 incremental set_input_qsa), 30D (norm+rope_multi_128 occ 8, -40 launches/tok)",
+    "Mega Wave 29 MI210 live checkpoint: Wave 29H (Q8_0-KV dp4a occ 2->4) already +3.8% at d128k (65.67 -> 68.18 t/s even under init_update idxk_reset bug); pp2048 breakthrough matrix running now"
+  ],
+  "artifact": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave30_c_multiseq_incr_qsa/wave30_c_on_w28e.diff"
+}
