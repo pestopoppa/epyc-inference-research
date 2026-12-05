@@ -1,0 +1,29 @@
+{
+  "tasks": ["task-3554", "task-3559", "task-3482"],
+  "wrapup": "Per-Task Wrap-Up #88",
+  "title": "Wave 31E topk-moe-w31e DECLINED & reverted; Wave 31B 2-kernel zero-barrier HC split compile-verified, gating on MI210",
+  "wave": "31E",
+  "source": "topk-moe-w31e.cuh",
+  "base": "6ed192bfc",
+  "verdict": "DECLINED_REVERTED",
+  "kld": {
+    "W31E=0_vs_base": {"kld_pct": 100.000, "same_top_p": true, "median_kld": -0.000000},
+    "W31E=1": {"kld_pct": 95.098, "kld_pm_pct": 0.957, "median_kld": 0.002282, "max_delta_p_pct": 32.469}
+  },
+  "abba_speed_tok_s": [
+    {"model": "Q4", "context": "d0", "base": 142.6, "w31e": 131.0, "delta": -11.6},
+    {"model": "Q4", "context": "d1024", "base": 149.9, "w31e": 143.3, "delta": -6.6},
+    {"model": "Q3.6", "context": "d0", "base": 204.5, "w31e": 197.0, "delta": -7.5}
+  ],
+  "decline_reason": "Single-wave 8-round top-k reduction is slower than the 4-wave AITER ASM topksoftmax_4x256x8 kernel on all three ABBA cells and degrades KLD (95.098 +/- 0.957% vs 100%). Reverted.",
+  "wave_31b": {
+    "diff": "wave31_b_hc_split.diff",
+    "task": "task-3482",
+    "description": "2-kernel zero-barrier HC split; compile-verified",
+    "atomics": 0,
+    "wbinvl1_vol": 0,
+    "spills": 0,
+    "occupancy": {"q8_0": "5/6", "bf16": "4/7"},
+    "status": "GATING_ON_MI210"
+  }
+}
