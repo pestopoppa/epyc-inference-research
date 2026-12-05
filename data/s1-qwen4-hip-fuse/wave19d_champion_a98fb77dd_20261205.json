@@ -1,0 +1,21 @@
+{
+  "wrap_up": 51,
+  "commit": "a98fb77dd",
+  "base_commit": "3defc9754",
+  "branch": "experimental/s1-qwen4-hip-fuse-20261204",
+  "title": "Wave 19D Q4 T=2..8 k_q4hc_mix17 8-row down tiles (132 down WGs, Q8_0 116->88 VGPRs occ 4->5, BF16 78 VGPRs occ 6, 0 spills)",
+  "env_flag": "GGML_HIP_Q4HC_T28_W19D (default 1)",
+  "verdict": "KEPT_COMMITTED",
+  "gates": {
+    "p8_canaries": "PASS (8/8)",
+    "q4_kld_b512": {"mean": -0.000000, "max": 0.000058, "same_top_p": 100.000},
+    "q4_kld_b4_matched": {"mean": -0.000001, "max": 0.000044, "same_top_p": 100.000}
+  },
+  "q4_batched_abba_d1024": {
+    "pp2_off": [142.55, 141.90], "pp2_on": [143.34, 143.51],
+    "pp3_off": [192.49, 192.11], "pp3_on": [192.64, 194.61],
+    "pp4_off": [226.56, 227.01], "pp4_on": [226.97, 227.97],
+    "pp8_off": [328.11, 329.38], "pp8_on": [331.32, 331.12]
+  },
+  "q4_t4_total_gpu_ms": {"pre_w17d": 4551.26, "w19c": 3893.42, "w19d": 3851.48, "total_reduction_pct": -15.4}
+}
