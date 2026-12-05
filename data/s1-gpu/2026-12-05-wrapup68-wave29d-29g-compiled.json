@@ -1,0 +1,16 @@
+{
+  "timestamp_utc": "2026-12-05T12:43:41Z",
+  "wrapup": 68,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "76ac532e2",
+  "events": [
+    "Completed Wave 29G (Claude Opus): compile-checked wave29_g_concat_fast.diff fixing GDN concat(conv_states, transpose(qkv), 0) 32KB-stride transpose with 64x64 padded LDS tiled kernel (27-29 VGPRs, 0 spills, 3 waves/SIMD, 6-shape CPU emulation 0 mismatches + 20 new test-backend-ops CONCAT tests; est -28..31 ms pp2k / -150..200 ms pp24k on BOTH Q4 and Q3.6)",
+    "Completed Wave 29D (Codex gpt-6.1-sol): compile-checked wave29_d_hc_bf16_seam.diff adding vectorized F32<->BF16 conversion + BF16-input HC mix-tail fusion across 3 .cu files (host+planner tests PASS; targets 40.05 ms pp2k / 241 ms pp24k)",
+    "Launched Wave 29I (Claude Opus) optimizing ssm_conv_long_token_f32 (18.1 ms pp2k) + GDN prefill, and pre-verifying clean 11-diff stack merge on top of Wave 28",
+    "MI210 Wave 28 ABBA (task-3191) verified per-feature wins: +28D Q4 d32k 109.85->112.24 (+2.39 t/s) & d64k 105.63->109.17 (+3.54 t/s); +28B-2 d128k 95.29->96.78 (+1.49 t/s); +28F d0 133.14->135.05 & d1024 146.90->148.52 t/s"
+  ],
+  "artifacts": [
+    "/mnt/raid0/llm/tmp/s1-q4-fuse/wave29_g_concat_fast/wave29_g_concat_fast.diff",
+    "/mnt/raid0/llm/tmp/s1-q4-fuse/wave29_d_hc_bf16_seam/wave29_d_hc_bf16_seam.diff"
+  ]
+}
