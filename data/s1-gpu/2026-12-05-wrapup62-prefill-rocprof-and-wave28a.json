@@ -1,0 +1,24 @@
+{
+  "timestamp_utc": "2026-12-05T12:26:47Z",
+  "wrapup": 62,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "76ac532e2",
+  "events": [
+    "Completed task-3107 rocprofv3 Q4 vs Q3.6 prefill traces (pp2k and pp24k) on champion 76ac532e2",
+    "Completed task-3108 W2 (s1-v12-candidate-20261204) full HIP build at 76ac532e2",
+    "Completed task-3109 Wave 28A (Codex Sol high) static M=2048 prefill audit + ple_gated_default.diff",
+    "Launched MI210 Wave 28 gate (28B-2 + 28D + 28F + 28C) on W1 AND 3 parallel Wave 29 prefill sniper workers (29A Opus ck_tile fix, 29B Opus qsa-sparse prefill, 29C Codex Sol QSA score expand+transpose+mask fusion)"
+  ],
+  "rocprofv3_prefill_76ac532e2": {
+    "q4_pp2k_busy_ms": 1080.30,
+    "q36_pp2k_busy_ms": 847.77,
+    "q4_pp24k_busy_ms": 8777.90,
+    "q36_pp24k_busy_ms": 6348.75,
+    "smoking_guns": {
+      "1_ck_tile_fallback": "Q4 pp24k ran 70x flash_attn_ext_f16 = 1060.13 ms (15.14 ms/call) vs Q3.6 120x ck_tile::FmhaFwdKernel = 748.70 ms (6.24 ms/call); even at pp2k chunk 1 fell back to flash_attn_ext_f16 (3.00 ms vs 0.89 ms = 3.37x slower)",
+      "2_qsa_sparse_prefill": "Q4 pp24k ran 40x k_qsa_sparse_attn_w25d = 475.74 ms (11.89 ms/call) + 110x k_top_k_radix = 85.13 ms",
+      "3_qsa_score_expand_transpose_mask": "Q4 pp24k cpy_scalar_transpose 106.82 ms + k_bin_bcast 121.63 ms (~46 GiB/chunk at d128k per Wave 28A Rank #1)",
+      "4_bf16_hc_conversions": "Q4 pp2k convert_unary F32<->BF16 = 40.05 ms (241 ms on pp24k)"
+    }
+  }
+}
