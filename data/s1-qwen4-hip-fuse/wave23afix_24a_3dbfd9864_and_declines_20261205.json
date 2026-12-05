@@ -1,0 +1,26 @@
+{
+  "wrap_up": 57,
+  "date": "2026-12-05",
+  "commit": "3dbfd9864",
+  "parent_commit": "d104797e5",
+  "v12_candidate_synced_to": "3dbfd9864",
+  "committed": {
+    "wave23a_short_skip_fix": {
+      "root_cause": "get_idxk_plan() ran vector allocs, cell scans, and set pl.on=true when n_kv<=indexer_top_k (short_skip), breaking HIP graph reuse every 4 tokens (-13.8 t/s at d<=1024)",
+      "fix": "Early return in get_idxk_plan() when idxk_batch && short_skip_enabled && n_kv <= mem->get_indexer_top_k()",
+      "unit_test": "test-qsa-idxk-cache OK (rows & scores bit-identical)",
+      "q4_d0_restored": 146.74,
+      "q4_d32k_f16_peak": 96.05
+    },
+    "wave24a_mtp_zerocopy_gpu_h_nextn": {
+      "env": "LLAMA_MTP_ZEROCOPY_H (default ON, =0 disables)",
+      "q4_mtp_d1_off": {"rounds": 131, "accept_pct": 93.89, "AL": 1.9389, "tg": 131.581, "speedup": 1.0811},
+      "q4_mtp_d1_on":  {"rounds": 131, "accept_pct": 93.89, "AL": 1.9389, "tg": 134.516, "speedup": 1.1054},
+      "delta_tps": "+2.94 t/s (+2.4%, bit-exact rounds & accept%)"
+    }
+  },
+  "declined_and_reverted": {
+    "wave24c_q4_ple_fuse": "Shifted Q4 -b 4 KLD to 0.013837 (95.29% Same top p) and greedy DIFF; reverted cleanly",
+    "wave25a_topk_1cu_wave_hist": "Ballot loop on 1 CU slowed k_cand_exact_refine 632.6->749.6 us/tok (d32k 95.81->90.94, d128k 77.59->72.61); superseded by Wave 25C 12-bit + 104-CU parallel top-k"
+  }
+}
