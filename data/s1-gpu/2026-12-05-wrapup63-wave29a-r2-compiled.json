@@ -1,0 +1,12 @@
+{
+  "timestamp_utc": "2026-12-05T12:32:26Z",
+  "wrapup": 63,
+  "session": "S1-GPU (MI210)",
+  "champion_commit": "76ac532e2",
+  "events": [
+    "Completed Wave 29A-R2 (Codex gpt-6.1-sol): compile-checked wave29_a_ck_tile_q4.diff adding HIP global/prefill QSA sparse ratio controls (ratio=1 admits L=4096, eliminating 2k<L<16k 1060ms dense rocWMMA fallback!) + opt-in dense MFMA override",
+    "Wave 28B-2 + 28D + 28F + 28C compiled cleanly on MI210 W1 and passed -b 4 KLD (Q4 100.000% Same top p Max 0.000044; Q3.6 100.000% Same top p Max 0.000049); full P8/20k-KLD/ABBA gate running in task-3191",
+    "Launched Wave 29D (Codex Sol) attacking the 40.05 ms pp2k / 241 ms pp24k BF16 HC conversion seam"
+  ],
+  "artifact": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave29_a_ck_tile_q4/wave29_a_ck_tile_q4.diff"
+}
