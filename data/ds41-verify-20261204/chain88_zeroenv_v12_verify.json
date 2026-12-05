@@ -1,0 +1,36 @@
+{
+  "commit": "3acafef49",
+  "env": "ZERO tuning env vars (only HIP_VISIBLE_DEVICES=-1, GGML_NOHUGEPAGE_PROCESS=1)",
+  "qwen4": {
+    "d0": {
+      "pp512": 742.86,
+      "tg64": 38.8
+    },
+    "d8192": {
+      "pp512": 716.67,
+      "tg64": 37.44
+    },
+    "parity": {
+      "matches": [
+        true,
+        true,
+        true
+      ],
+      "all_match": true
+    }
+  },
+  "ds41f": {
+    "d0": {
+      "pp512": 125.73,
+      "tg64": 10.09
+    },
+    "parity": {
+      "matches": [
+        true,
+        true,
+        true
+      ],
+      "all_match": true
+    }
+  }
+}
