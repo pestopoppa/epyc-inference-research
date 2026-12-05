@@ -1,0 +1,23 @@
+{
+  "wrap_up": 50,
+  "commit": "3defc9754",
+  "base_commit": "e84ff5aae",
+  "branch": "experimental/s1-qwen4-hip-fuse-20261204",
+  "title": "Wave 19C batched T=2..8 MoE W18A early staging (61->35 VGPRs) + rope_multi prefill powf hoist",
+  "env_flag": "GGML_HIP_MOE_T28_W19C (default 1)",
+  "verdict": "KEPT_COMMITTED",
+  "gates": {
+    "p8_canaries": "PASS (8/8)",
+    "q36_kld_b512": {"mean": -0.000000, "max": 0.000065, "same_top_p": 100.000},
+    "q4_kld_b512": {"mean": -0.000000, "max": 0.000058, "same_top_p": 100.000},
+    "q36_kld_b4_matched": {"mean": 0.000000, "max": 0.000049, "same_top_p": 100.000},
+    "q4_kld_b4_matched": {"mean": -0.000001, "max": 0.000044, "same_top_p": 100.000}
+  },
+  "t4_rocprofv3_moe_savings": {
+    "q36_moe_w64_us": {"before": 53.66, "after": 53.02},
+    "q36_moe_hw16_us": {"before": 27.20, "after": 25.82, "pct": -5.1},
+    "q36_moe_total_ms": {"before": 834.4, "after": 813.6, "saved_ms": 20.8},
+    "q4_moe_w64_us": {"before": 55.28, "after": 53.69},
+    "q4_moe_hw16_us": {"before": 26.90, "after": 26.55}
+  }
+}
