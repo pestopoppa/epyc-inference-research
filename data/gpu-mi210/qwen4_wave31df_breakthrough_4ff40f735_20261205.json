@@ -1,0 +1,33 @@
+{
+  "task": "task-3613",
+  "wrap_up": 93,
+  "date": "2026-12-05",
+  "commit": "4ff40f735",
+  "commit_subject": "s1: Wave 31D+31F zero-KLD concurrent breakthrough (+65..+126% steady agg)",
+  "branch": "experimental/s1-qwen4-hip-fuse-20261204",
+  "repo_code": "llama.cpp",
+  "stacked_on": "6ed192bfc",
+  "diffstat": {"files": 8, "insertions": 203, "deletions": 12},
+  "model": "Qwen4-35B-A3B-Q8_0",
+  "kv": "q8_0",
+  "quality_gates": {
+    "P8": "8/8 PASS",
+    "Q4_b4_KLD": "100.000 +/- 0.000%",
+    "Q4_b4_median_KLD": "-0.000000",
+    "Q4_20k_F16KV_KLD": "97.842 +/- 0.144%",
+    "identical_to": "6ed192bfc"
+  },
+  "live_mi210_steady_concurrent_decode": {
+    "harness": "bench_steady_longctx.py",
+    "results": [
+      {"np": 4, "ctx": "32k", "before_agg_tps": 123.88, "after_agg_tps": 204.61, "delta_pct": 65.2, "per_slot_tps": 51.15, "itl_ms": 19.75, "vs_pre_w6_agg": "4.63x (pre-W6 44.2 agg)"},
+      {"np": 8, "ctx": "32k", "before_agg_tps": 141.07, "after_agg_tps": 272.38, "delta_pct": 93.1, "per_slot_tps": 34.05, "itl_ms": 29.85, "vs_pre_w6_agg": "6.36x (pre-W6 42.8 agg)"},
+      {"np": 4, "ctx": "64k", "before_agg_tps": 82.86, "after_agg_tps": 187.42, "delta_pct": 126.2, "per_slot_tps": 46.86, "itl_ms": 21.56,
+       "isolation_LLAMA_KV_PREV_PROBE_0_agg_tps": 85.17,
+       "attribution": "+102.25 agg / -25.6 ms/step from O(1) get_prev_tokens probe; +2.31 agg from Wave 31D + 3x match_mix"},
+      {"np": 1, "ctx": "128k", "before_tps": 106.66, "after_tps": 108.36, "delta_tps": 1.70, "itl_ms": 9.23, "note": "new all-time Q4 d128k Q8_0 steady record"}
+    ]
+  },
+  "next_gating_on_mi210": ["Wave 31C (qwen4-hc-batch-w31c.cuh)", "Wave 31G (cpy.cu)"],
+  "stacking_base_for_next": "4ff40f735"
+}
