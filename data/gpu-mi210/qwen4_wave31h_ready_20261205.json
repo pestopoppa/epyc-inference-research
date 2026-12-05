@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-05",
+  "wrap_up": 95,
+  "status": "ready_for_mi210_gate",
+  "queue_position": "immediately after task-3646 (Wave 31C+31G)",
+  "wave31h": {
+    "task": "task-3632",
+    "kernel": "shexp-batch-w31h.cuh",
+    "base_commit": "6ed192bfc",
+    "base_repo": "llama.cpp",
+    "compile": {
+      "toolchain": "hipcc",
+      "target": "gfx90a",
+      "variants": "T=2..8 (14 compiled variants)",
+      "all_compiled_cleanly": true,
+      "spills": 0,
+      "scratch": 0
+    },
+    "resources": {
+      "T=4": {"gate_up": {"vgprs": 58, "occupancy": 8}, "down": {"vgprs": 18, "occupancy": 8}},
+      "T=8": {"gate_up": {"vgprs": 78, "occupancy": 6}, "down": {"vgprs": 18, "occupancy": 8}}
+    },
+    "cpu_arithmetic_parity": {
+      "baseline": "MMVQ",
+      "T_range": "2..8",
+      "bitwise_pass": 501760,
+      "bitwise_total": 501760
+    },
+    "launch_reduction": {
+      "before": 240,
+      "after": 80,
+      "models": ["Qwen4", "Qwen3.6"],
+      "saving_ms_per_step_at_T4": 1.45
+    },
+    "integration": {
+      "applied_in_this_commit": false,
+      "required_hook": "shexp_batch_w31h::try_fuse (3 lines) inside ggml_cuda_try_fuse, gated on MI210",
+      "order": "apply after task-3646 (Wave 31C+31G)"
+    },
+    "prerequisite_context": {
+      "task": "task-3646",
+      "wave": "31C+31G",
+      "np4_1k": {"delta_agg": 5.26, "aggregate_tps": 253.7},
+      "np8_1k": {"delta_agg": 8.31, "aggregate_tps": 325.6},
+      "kld_pct": 100.000
+    },
+    "live_mi210_gate": "pending"
+  }
+}
