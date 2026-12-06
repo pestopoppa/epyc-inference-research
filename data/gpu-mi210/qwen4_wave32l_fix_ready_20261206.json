@@ -1,0 +1,19 @@
+{
+  "task": "task-4096",
+  "wave": "Wave 32L-FIX",
+  "agent": "Claude Opus (high)",
+  "status": "ready; reported by operator, artifacts not located in git or handoffs at time of recording",
+  "llama_cpp_base_commit": "97163a1a558adc89c35197e2f75feb436d5e7b02",
+  "base_commit_note": "does not resolve in epyc-inference-research; resolves to 8da4dbd7b in epyc-root per wave32_round1_2 record (0de1d87a6)",
+  "file": "mmvf.cu",
+  "replaces": "wave32_l.diff",
+  "env": {"GGML_HIP_MMVF_W32L": "1"},
+  "kld_root_cause": {
+    "reported": "In the ROCm 6.2 production build the compiler paired the last two F32 columns of cdna_mt into separate mul + add (two roundings), whereas 32L used single-rounding FMA for every column, shifting MoE router logits on tokens 2 and 3 by a few ULP; MoE top-8 routing amplified this into 95.882% (Q4) and 98.431% (Q3.6).",
+    "prior_record": "task-4030 Stage 5B: q36_only_L 98.431% (Mean KLD 0.003328); Wave 32L declined and reverted at that time"
+  },
+  "fix": {
+    "reported": "Reproduces production rounding per column; 0 spills, occ 8, <=63 VGPRs; host-emulated production ISA bit-identical for N=1..8 (F32 and BF16, contiguous and padded); 493920 dispatch combinations verified; git apply --check clean on 97163a1a5."
+  },
+  "stage7": {"task": "task-4170", "diff_index": 19, "state": "building/gating on MI210 (W1), reported live; not verified"}
+}
