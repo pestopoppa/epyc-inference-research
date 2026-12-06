@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-06",
+  "source": "operator-reported live MI210 results (Wrap-Up #117)",
+  "task-4059_stage5c": {
+    "mtp_k1_32G_32K_32L0": {"baseline_tps": 140.24, "result_tps": 152.65, "delta_tps": 12.41, "acceptance": "120/135", "acceptance_pct": 88.9, "bit_identical": true},
+    "mtp_k2_32G_32K_32L0": {"baseline_tps": 134.09, "result_tps": 155.20, "delta_tps": 21.11, "acceptance": "146/217", "acceptance_pct": 67.3, "bit_identical": true},
+    "q36_np8_1k_isolation": {
+      "ONLY_32I": {"agg_tps": 439.98, "max_itl_ms": 18.64},
+      "ONLY_32J": {"agg_tps": 415.72, "delta_agg": -24.3, "q36_regression": true, "q4_delta_agg_range": "-23..-29", "status": "DECLINED/REVERT"},
+      "ONLY_32L": {"agg_tps": 447.23, "delta_agg": 7.3, "status": "KLD culprit; 32L-FIX dispatched"}
+    }
+  },
+  "task-4062_wave32B1_q8_0_fix": {
+    "agent": "Opus",
+    "summary": "Fixed cpy.cu:618 q8_0->q8_0 abort and latent Memcpy2D inflated-width overwrite via k_cpy_same_type_blocks_w32b1",
+    "spills": 0,
+    "cases_memcmp_equal": 2703,
+    "apply_check": "clean before/after 32U"
+  },
+  "task-4013_wave32V": {
+    "agent": "Codex Sol",
+    "kernel": "rms_norm_f32 single-read float4 prefill",
+    "spills": 0,
+    "occupancy": 8,
+    "values_checked": 36918528,
+    "bit_mismatches": 0,
+    "max_error": 0,
+    "flag": "GGML_HIP_RMSNORM_W32V=1"
+  },
+  "task-3988_wave32S": {
+    "agent": "Codex Sol",
+    "kernel": "gdn_ch_scan + gdn_ch_prep prefill",
+    "spills": 0,
+    "vgpr": "138->82",
+    "lds_bytes": "21248->16128",
+    "occupancy": "3->4",
+    "f32_values_bit_exact": 240525312,
+    "flag": "GGML_HIP_GDN_PREFILL_W32S=1"
+  },
+  "stage6_task-4088": {
+    "status": "launched, PID-chained to Stage 5C",
+    "action": "revert 32L and gate all 8 Round-2 diffs: 32B-1-FIX, 32M, 32N, 32O, 32P, 32Q, 32R, 32U-cpy"
+  }
+}
