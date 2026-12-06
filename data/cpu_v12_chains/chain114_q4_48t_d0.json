@@ -1,0 +1,56 @@
+{
+  "commit": "6f3e5b046",
+  "threads": 48,
+  "numa": "physcpubind=48-95 --interleave=1,2,3",
+  "note": "Part 1 (d=0 short prompts; d8k/d32k + Qwen3.6 continued in Chain #114b after prompt token calibration)",
+  "results": [
+    {
+      "tag": "q4_d0_full_d2_p0.05",
+      "dm": 2,
+      "topk": 0,
+      "p_min": 0.05,
+      "mean_tg": 60.39,
+      "peak_tg": 65.34,
+      "mean_pp": 249.2,
+      "acc_pct": 69.65,
+      "tgs": [
+        65.34,
+        62.27,
+        54.31,
+        59.62
+      ]
+    },
+    {
+      "tag": "q4_d0_k64k_d2_p0.30",
+      "dm": 2,
+      "topk": 65536,
+      "p_min": 0.3,
+      "mean_tg": 67.01,
+      "peak_tg": 73.83,
+      "mean_pp": 238.13,
+      "acc_pct": 73.17,
+      "tgs": [
+        73.83,
+        67.45,
+        63.38,
+        63.39
+      ]
+    },
+    {
+      "tag": "q4_d0_k32k_d2_p0.30",
+      "dm": 2,
+      "topk": 32768,
+      "p_min": 0.3,
+      "mean_tg": 68.2,
+      "peak_tg": 73.23,
+      "mean_pp": 254.14,
+      "acc_pct": 71.71,
+      "tgs": [
+        73.23,
+        64.8,
+        64.0,
+        70.76
+      ]
+    }
+  ]
+}
