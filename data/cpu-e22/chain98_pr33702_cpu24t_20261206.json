@@ -1,0 +1,111 @@
+{
+  "box_id": "QWEN4-MTP-EHPROJ-PR33702-PORT-1",
+  "device": "EPYC-9655-CPU-24T",
+  "base_commit": "9811e364a",
+  "pr33702_commit": "4219d7c69",
+  "parity_mtp_on": {
+    "matches": [
+      true,
+      true,
+      true
+    ],
+    "all_match": true
+  },
+  "parity_mtp_off": {
+    "matches": [
+      true,
+      true,
+      true
+    ],
+    "all_match": true
+  },
+  "pp2048": {
+    "base_mtp_off_med": 232.277,
+    "base_mtp_on_med": 218.663,
+    "pr_mtp_off_med": 223.862,
+    "pr_mtp_on_med": 215.68,
+    "pr_vs_base_mtp_on_pct": -1.36,
+    "runs": {
+      "base_off": [
+        {
+          "prompt_n": 3530,
+          "prompt_ms": 15316.9,
+          "pp_tps": 230.464,
+          "tg_tps": 25.583
+        },
+        {
+          "prompt_n": 3530,
+          "prompt_ms": 15197.37,
+          "pp_tps": 232.277,
+          "tg_tps": 25.58
+        },
+        {
+          "prompt_n": 3530,
+          "prompt_ms": 15131.37,
+          "pp_tps": 233.29,
+          "tg_tps": 24.856
+        }
+      ],
+      "base_on": [
+        {
+          "prompt_n": 3530,
+          "prompt_ms": 16182.72,
+          "pp_tps": 218.134,
+          "tg_tps": 36.279
+        },
+        {
+          "prompt_n": 3530,
+          "prompt_ms": 16143.53,
+          "pp_tps": 218.663,
+          "tg_tps": 36.298
+        },
+        {
+          "prompt_n": 3530,
+          "prompt_ms": 15873.66,
+          "pp_tps": 222.381,
+          "tg_tps": 36.389
+        }
+      ],
+      "pr_off": [
+        {
+          "prompt_n": 3530,
+          "prompt_ms": 15776.41,
+          "pp_tps": 223.752,
+          "tg_tps": 25.689
+        },
+        {
+          "prompt_n": 3530,
+          "prompt_ms": 15325.31,
+          "pp_tps": 230.338,
+          "tg_tps": 24.988
+        },
+        {
+          "prompt_n": 3530,
+          "prompt_ms": 15768.61,
+          "pp_tps": 223.862,
+          "tg_tps": 23.354
+        }
+      ],
+      "pr_on": [
+        {
+          "prompt_n": 3530,
+          "prompt_ms": 16366.85,
+          "pp_tps": 215.68,
+          "tg_tps": 35.294
+        },
+        {
+          "prompt_n": 3530,
+          "prompt_ms": 16103.3,
+          "pp_tps": 219.21,
+          "tg_tps": 36.317
+        },
+        {
+          "prompt_n": 3530,
+          "prompt_ms": 16432.47,
+          "pp_tps": 214.819,
+          "tg_tps": 36.342
+        }
+      ]
+    }
+  }
+}
