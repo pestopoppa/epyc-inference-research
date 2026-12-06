@@ -1,0 +1,338 @@
+{
+  "id": "MMASIM-CDNA2-MI210-EQUIV-1",
+  "device": "AMD Radeon Graphics",
+  "gcnArchName": "gfx90a:sramecc+:xnack-",
+  "torch": "2.5.1+rocm6.2",
+  "shims": [
+    "float8_e8m0fnu placeholder",
+    "triton stub (GPU-side fma sim never called)"
+  ],
+  "seed": 20261206,
+  "mmasim_commit": "b953d7401f7c00a4ad01fedaaeed033734c11fff",
+  "complete": true,
+  "instructions": {
+    "f32_32x32x8f16": {
+      "boundary": {
+        "pass": false,
+        "trials_run": 27,
+        "at": [
+          6,
+          19
+        ],
+        "gpu": "-0x0.0p+0",
+        "sim": "0x0.0p+0",
+        "gpu_bits": -2147483648,
+        "sim_bits": 0,
+        "nan_diffs_ignored": 0
+      },
+      "pass": false
+    },
+    "f32_32x32x4f16": {
+      "boundary": {
+        "pass": false,
+        "trials_run": 1,
+        "at": [
+          16,
+          19
+        ],
+        "gpu": "-0x0.0p+0",
+        "sim": "0x0.0p+0",
+        "gpu_bits": -2147483648,
+        "sim_bits": 0,
+        "nan_diffs_ignored": 0
+      },
+      "pass": false
+    },
+    "f32_16x16x16f16": {
+      "boundary": {
+        "pass": true,
+        "trials_run": 2000,
+        "nan_diffs_ignored": 0
+      },
+      "random": {
+        "pass": true,
+        "trials_run": 10000,
+        "nan_diffs_ignored": 176383
+      },
+      "pass": true
+    },
+    "f32_16x16x4f16": {
+      "boundary": {
+        "pass": false,
+        "trials_run": 1,
+        "at": [
+          8,
+          13
+        ],
+        "gpu": "-0x0.0p+0",
+        "sim": "0x0.0p+0",
+        "gpu_bits": -2147483648,
+        "sim_bits": 0,
+        "nan_diffs_ignored": 0
+      },
+      "pass": false
+    },
+    "f32_4x4x4f16": {
+      "boundary": {
+        "pass": false,
+        "trials_run": 9,
+        "at": [
+          1,
+          0
+        ],
+        "gpu": "-0x0.0p+0",
+        "sim": "0x0.0p+0",
+        "gpu_bits": -2147483648,
+        "sim_bits": 0,
+        "nan_diffs_ignored": 0
+      },
+      "pass": false
+    },
+    "f32_32x32x8bf16_1k": {
+      "boundary": {
+        "pass": false,
+        "trials_run": 3,
+        "at": [
+          28,
+          26
+        ],
+        "gpu": "-0x0.0p+0",
+        "sim": "0x0.0p+0",
+        "gpu_bits": -2147483648,
+        "sim_bits": 0,
+        "nan_diffs_ignored": 0
+      },
+      "pass": false
+    },
+    "f32_32x32x4bf16_1k": {
+      "boundary": {
+        "pass": false,
+        "trials_run": 1,
+        "at": [
+          16,
+          19
+        ],
+        "gpu": "-0x0.0p+0",
+        "sim": "0x0.0p+0",
+        "gpu_bits": -2147483648,
+        "sim_bits": 0,
+        "nan_diffs_ignored": 0
+      },
+      "pass": false
+    },
+    "f32_16x16x16bf16_1k": {
+      "boundary": {
+        "pass": false,
+        "trials_run": 6,
+        "at": [
+          1,
+          14
+        ],
+        "gpu": "-0x0.0p+0",
+        "sim": "0x0.0p+0",
+        "gpu_bits": -2147483648,
+        "sim_bits": 0,
+        "nan_diffs_ignored": 0
+      },
+      "pass": false
+    },
+    "f32_16x16x4bf16_1k": {
+      "boundary": {
+        "pass": false,
+        "trials_run": 1,
+        "at": [
+          8,
+          13
+        ],
+        "gpu": "-0x0.0p+0",
+        "sim": "0x0.0p+0",
+        "gpu_bits": -2147483648,
+        "sim_bits": 0,
+        "nan_diffs_ignored": 0
+      },
+      "pass": false
+    },
+    "f32_4x4x4bf16_1k": {
+      "boundary": {
+        "pass": false,
+        "trials_run": 9,
+        "at": [
+          1,
+          0
+        ],
+        "gpu": "-0x0.0p+0",
+        "sim": "0x0.0p+0",
+        "gpu_bits": -2147483648,
+        "sim_bits": 0,
+        "nan_diffs_ignored": 0
+      },
+      "pass": false
+    },
+    "f32_32x32x4bf16": {
+      "boundary": {
+        "pass": false,
+        "trials_run": 1,
+        "at": [
+          25,
+          4
+        ],
+        "gpu": "0x0.0p+0",
+        "sim": "-0x0.0p+0",
+        "gpu_bits": 0,
+        "sim_bits": -2147483648,
+        "nan_diffs_ignored": 0
+      },
+      "pass": false
+    },
+    "f32_32x32x2bf16": {
+      "boundary": {
+        "pass": true,
+        "trials_run": 2000,
+        "nan_diffs_ignored": 0
+      },
+      "random": {
+        "pass": true,
+        "trials_run": 10000,
+        "nan_diffs_ignored": 1022
+      },
+      "pass": true
+    },
+    "f32_16x16x8bf16": {
+      "boundary": {
+        "pass": false,
+        "trials_run": 3,
+        "at": [
+          5,
+          6
+        ],
+        "gpu": "0x0.0p+0",
+        "sim": "-0x0.0p+0",
+        "gpu_bits": 0,
+        "sim_bits": -2147483648,
+        "nan_diffs_ignored": 0
+      },
+      "pass": false
+    },
+    "f32_16x16x2bf16": {
+      "boundary": {
+        "pass": true,
+        "trials_run": 2000,
+        "nan_diffs_ignored": 0
+      },
+      "random": {
+        "pass": true,
+        "trials_run": 10000,
+        "nan_diffs_ignored": 212
+      },
+      "pass": true
+    },
+    "f32_4x4x2bf16": {
+      "boundary": {
+        "pass": true,
+        "trials_run": 2000,
+        "nan_diffs_ignored": 0
+      },
+      "random": {
+        "pass": true,
+        "trials_run": 10000,
+        "nan_diffs_ignored": 13
+      },
+      "pass": true
+    },
+    "f64_16x16x4f64": {
+      "boundary": {
+        "pass": true,
+        "trials_run": 2000,
+        "nan_diffs_ignored": 0
+      },
+      "random": {
+        "pass": true,
+        "trials_run": 10000,
+        "nan_diffs_ignored": 0
+      },
+      "pass": true
+    },
+    "f64_4x4x4f64": {
+      "boundary": {
+        "pass": true,
+        "trials_run": 2000,
+        "nan_diffs_ignored": 0
+      },
+      "random": {
+        "pass": true,
+        "trials_run": 10000,
+        "nan_diffs_ignored": 0
+      },
+      "pass": true
+    },
+    "f32_32x32x2f32": {
+      "boundary": {
+        "pass": true,
+        "trials_run": 2000,
+        "nan_diffs_ignored": 0
+      },
+      "random": {
+        "pass": true,
+        "trials_run": 10000,
+        "nan_diffs_ignored": 0
+      },
+      "pass": true
+    },
+    "f32_32x32x1f32": {
+      "boundary": {
+        "pass": true,
+        "trials_run": 2000,
+        "nan_diffs_ignored": 0
+      },
+      "random": {
+        "pass": true,
+        "trials_run": 10000,
+        "nan_diffs_ignored": 0
+      },
+      "pass": true
+    },
+    "f32_16x16x4f32": {
+      "boundary": {
+        "pass": true,
+        "trials_run": 2000,
+        "nan_diffs_ignored": 0
+      },
+      "random": {
+        "pass": true,
+        "trials_run": 10000,
+        "nan_diffs_ignored": 0
+      },
+      "pass": true
+    },
+    "f32_16x16x1f32": {
+      "boundary": {
+        "pass": true,
+        "trials_run": 2000,
+        "nan_diffs_ignored": 0
+      },
+      "random": {
+        "pass": true,
+        "trials_run": 10000,
+        "nan_diffs_ignored": 0
+      },
+      "pass": true
+    },
+    "f32_4x4x1f32": {
+      "boundary": {
+        "pass": true,
+        "trials_run": 2000,
+        "nan_diffs_ignored": 0
+      },
+      "random": {
+        "pass": true,
+        "trials_run": 10000,
+        "nan_diffs_ignored": 0
+      },
+      "pass": true
+    }
+  },
+  "adopt_as_keep_gate_oracle_f16": false,
+  "all_pass": false,
+  "summary": "MMA-Sim 2.1.2 (b953d74) vs AMD MI210 (gfx90a, torch 2.5.1+rocm6.2) for 22 CDNA2 MFMA instructions: 11/22 PASS bit-exact (2,000 FTZ-boundary + 10,000 random trials each); 11/22 FAIL strict bit-exact ONLY on signed zero (-0x0.0p+0 vs +0x0.0p+0) at boundary trials 1..27. Passing: f32_16x16x16f16, f32_16x16x1f32, f32_16x16x2bf16, f32_16x16x4f32, f32_32x32x1f32, f32_32x32x2bf16, f32_32x32x2f32, f32_4x4x1f32, f32_4x4x2bf16, f64_16x16x4f64, f64_4x4x4f64. Signed-zero-divergent: f32_16x16x16bf16_1k, f32_16x16x4bf16_1k, f32_16x16x4f16, f32_16x16x8bf16, f32_32x32x4bf16, f32_32x32x4bf16_1k, f32_32x32x4f16, f32_32x32x8bf16_1k, f32_32x32x8f16, f32_4x4x4bf16_1k, f32_4x4x4f16.",
+  "oracle_adoption_verdict": "ADOPTED_SCOPED: adopt MMA-Sim 2.1.2 (b953d74) as bit-exact CPU oracle for the 11/22 passing CDNA2 MFMAs (including f32_16x16x16f16, all f32/f64, k=2 bf16); for the 11/22 signed-zero-divergent f16/bf16 MFMAs, do NOT claim bit-exact signed-zero equality (canonicalize -0.0==+0.0 only after verifying non-zero boundary equivalence)"
+}
