@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-06",
+  "status": "mmvq-ready; GPU timing and zero-KLD pending Stage 6",
+  "wave": "32P",
+  "task": "task-3921",
+  "model_role": "Codex gpt-6.1-sol (high)",
+  "llama_cpp_base_commit": "97163a1a558adc89c35197e2f75feb436d5e7b02",
+  "files_touched": ["mmvq.cu", "mmvq-w32p.cuh (new)"],
+  "patch_apply_check": "clean (git apply --check)",
+  "gate": {
+    "env": "GGML_HIP_MMVQ_W32P",
+    "default": 1
+  },
+  "change": {
+    "id": "fused-q8_1-quant-in-lds-mmvq",
+    "description": "Fuses Q8_1 activation quantization directly into LDS inside mmvq for Q8_0 weights; eliminates separate quantize_q8_1<0> launches and global scratch",
+    "weight_type": "Q8_0",
+    "shape_range": {"K": "512..2048", "N": "256..4096", "T": "2..8"},
+    "removed_kernel": "quantize_q8_1<0>",
+    "T_range_removing_launches": "2..4",
+    "inter_node_cache_aliasing_risk": "none",
+    "hip_graph_safe": true
+  },
+  "validation": {
+    "specializations": 7,
+    "T_range": "2..8",
+    "spills": 0,
+    "scratch_bytes": 0,
+    "max_waves_per_simd": 8,
+    "max_lds_bytes": 4608,
+    "host_model_cases": 168,
+    "host_bitwise_output_comparisons": 1326080,
+    "host_model_result": "PASS"
+  },
+  "pending": ["GPU timing (Stage 6)", "zero-KLD gate (Stage 6)"],
+  "followup_launched": {
+    "task": "task-4013",
+    "wave": "32V",
+    "agent": "Codex Sol",
+    "core": 21,
+    "description": "single-read register-cached float4 rms_norm_f32 in norm.cu",
+    "target": "3.3% of 32k/128k prefill on both Q4 and Q3.6"
+  }
+}
