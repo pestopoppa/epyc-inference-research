@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-06",
+  "task": "task-4098",
+  "wave": "Wave 32Z",
+  "status": "prefill-ready; GPU speedup and model KLD pending Stage 7",
+  "codex_model": "gpt-6.1-sol",
+  "codex_effort": "high",
+  "llama_cpp_base_commit": "97163a1a558adc89c35197e2f75feb436d5e7b02",
+  "env_flags": {"GGML_HIP_BINBCAST_W32Z": "1", "GGML_HIP_MOERED_W32Z": "1"},
+  "targets": [
+    {"kernel": "k_bin_bcast", "file": "binbcast.cu", "prefill_share_pct_32k": 1.5},
+    {"kernel": "moe_weighted_reduction_f32_vec4", "file": "moe-weighted-reduction.cu", "prefill_share_pct_32k": 1.4}
+  ],
+  "combined_prefill_share_pct_32k": 2.9,
+  "models": ["Qwen Q4", "Qwen Q3.6"],
+  "checks": {
+    "hipcc_gfx90a": "pass",
+    "spills": 0,
+    "waves_per_simd": 8,
+    "host_parity": "PASS",
+    "sanitizer": "PASS",
+    "assembly_arithmetic_order_audit": "PASS",
+    "git_apply_check_on_base": "clean"
+  },
+  "pending": ["GPU speedup", "model KLD (Stage 7)"],
+  "related": {
+    "task_4140": "read-only pre-scout over 16 new S1 boxes filed at 6560cd464; Wave 32 finishes first; none preempt Wave 32",
+    "preserved_scratch": "/mnt/raid0/llm/tmp/s1-q4-fuse preserved for S3"
+  }
+}
