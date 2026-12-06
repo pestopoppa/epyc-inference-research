@@ -1,0 +1,64 @@
+{
+  "commit": "1c85e5fee",
+  "env": "ZERO tuning env vars, ZERO external fadvise",
+  "ds41f": {
+    "n123_d0": {
+      "wall_s": 125.7,
+      "pp512": 150.36,
+      "tg64": 17.37
+    },
+    "n23_d0": {
+      "wall_s": 183.0,
+      "pp512": 101.98,
+      "tg64": 14.72
+    },
+    "prof_tg32": {
+      "wall_s": 152.1,
+      "tg64": 17.45
+    },
+    "gate_layers_0_29_med": 9.2,
+    "gate_layers_30_39_max": 9.3,
+    "parity": {
+      "matches": [
+        true,
+        true,
+        true
+      ],
+      "all_match": true
+    },
+    "d32k": {
+      "ok": false,
+      "error": "Remote end closed connection without response"
+    }
+  },
+  "qwen4": {
+    "n123_d0": {
+      "wall_s": 16.8,
+      "pp512": 808.19,
+      "tg64": 46.13
+    },
+    "n123_d8192": {
+      "wall_s": 32.4,
+      "pp512": 738.02,
+      "tg64": 43.17
+    },
+    "parity": {
+      "matches": [
+        true,
+        true,
+        true
+      ],
+      "all_match": true
+    },
+    "mtp_d2_3prompt": {
+      "tgs": [
+        63.91,
+        61.67,
+        53.33
+      ],
+      "mean_tg": 59.64,
+      "drafted": 324,
+      "accepted": 218
+    }
+  }
+}
