@@ -1,0 +1,192 @@
+{
+  "commit": "59da113a3",
+  "threads": 24,
+  "results": [
+    {
+      "tag": "d2_base",
+      "draft_max": 2,
+      "env": {},
+      "mean_tg": 28.98,
+      "acc_pct": 68.96,
+      "da_dn": [
+        331,
+        480
+      ],
+      "tgs": [
+        31.797,
+        29.162,
+        25.982
+      ],
+      "parity": [
+        true,
+        true,
+        true
+      ],
+      "all_match": true
+    },
+    {
+      "tag": "d2_nobarrier",
+      "draft_max": 2,
+      "env": {
+        "GGML_IQK_VERIFY_NOBARRIER": "1"
+      },
+      "mean_tg": 28.063,
+      "acc_pct": 68.96,
+      "da_dn": [
+        331,
+        480
+      ],
+      "tgs": [
+        31.411,
+        28.403,
+        24.375
+      ],
+      "parity": [
+        true,
+        true,
+        true
+      ],
+      "all_match": true
+    },
+    {
+      "tag": "d2_priv16k",
+      "draft_max": 2,
+      "env": {
+        "GGML_IQK_PRIV_MAX_ELEMS": "16384"
+      },
+      "mean_tg": 29.653,
+      "acc_pct": 68.96,
+      "da_dn": [
+        331,
+        480
+      ],
+      "tgs": [
+        32.453,
+        30.246,
+        26.259
+      ],
+      "parity": [
+        true,
+        true,
+        true
+      ],
+      "all_match": true
+    },
+    {
+      "tag": "d2_both16k",
+      "draft_max": 2,
+      "env": {
+        "GGML_IQK_VERIFY_NOBARRIER": "1",
+        "GGML_IQK_PRIV_MAX_ELEMS": "16384"
+      },
+      "mean_tg": 26.431,
+      "acc_pct": 68.96,
+      "da_dn": [
+        331,
+        480
+      ],
+      "tgs": [
+        24.71,
+        28.637,
+        25.947
+      ],
+      "parity": [
+        true,
+        true,
+        true
+      ],
+      "all_match": true
+    },
+    {
+      "tag": "d2_base_r2",
+      "draft_max": 2,
+      "env": {},
+      "mean_tg": 29.257,
+      "acc_pct": 68.96,
+      "da_dn": [
+        331,
+        480
+      ],
+      "tgs": [
+        33.046,
+        29.775,
+        24.949
+      ],
+      "parity": [
+        true,
+        true,
+        true
+      ],
+      "all_match": true
+    },
+    {
+      "tag": "d3_base",
+      "draft_max": 3,
+      "env": {},
+      "mean_tg": 27.403,
+      "acc_pct": 51.04,
+      "da_dn": [
+        345,
+        676
+      ],
+      "tgs": [
+        31.44,
+        28.187,
+        22.582
+      ],
+      "parity": [
+        true,
+        true,
+        true
+      ],
+      "all_match": true
+    },
+    {
+      "tag": "d3_both16k",
+      "draft_max": 3,
+      "env": {
+        "GGML_IQK_VERIFY_NOBARRIER": "1",
+        "GGML_IQK_PRIV_MAX_ELEMS": "16384"
+      },
+      "mean_tg": 27.882,
+      "acc_pct": 51.04,
+      "da_dn": [
+        345,
+        676
+      ],
+      "tgs": [
+        31.59,
+        28.766,
+        23.291
+      ],
+      "parity": [
+        true,
+        true,
+        true
+      ],
+      "all_match": true
+    },
+    {
+      "tag": "d3_base_r2",
+      "draft_max": 3,
+      "env": {},
+      "mean_tg": 27.94,
+      "acc_pct": 51.04,
+      "da_dn": [
+        345,
+        676
+      ],
+      "tgs": [
+        32.04,
+        28.296,
+        23.484
+      ],
+      "parity": [
+        true,
+        true,
+        true
+      ],
+      "all_match": true
+    }
+  ]
+}
