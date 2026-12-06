@@ -1,0 +1,39 @@
+{
+  "task_id": "task-4230",
+  "box": 11,
+  "box_name": "FA-VERIFY-P-TAIL-FTZ-PROBE-1",
+  "date": "2026-12-06",
+  "owner_model": "Claude Sonnet (medium)",
+  "status": "harness_ready; GPU capture and Gate-2 witnesses queued, not yet run",
+  "artifacts_dir": "/mnt/raid0/llm/tmp/s1-q4-fuse/box11_fa_verify_ftz_probe/",
+  "findings": {
+    "existing_27b_dumps": "none found on disk for 27B Q/K/V or attention logits",
+    "synthetic_dropped_fraction_bounds": {
+      "median_range": "0 to 5.7e-3",
+      "key_range": "1k-32k keys",
+      "non_adversarial_tail": "5.2e-2",
+      "worst_case": "0.33"
+    },
+    "code_notes": [
+      "fattn-gqa-verify.cu casts exp(s - running_max) (not the normalized probability) to f16",
+      "GGML_HIP_VATTN_RF7_PREC=1 also keeps V in f32; single-tile, contiguous-KV only"
+    ]
+  },
+  "harness": {
+    "dump_hook_diff": "applies and compiles cleanly",
+    "gate2_cpu_selftest": "PASS",
+    "queued_on_mi210": ["real 27B GPU capture", "Gate-2 witness_sub", "Gate-2 witness_normal"]
+  },
+  "wave1_launch": {
+    "note": "16 new S1 boxes; Wave 1 launched in parallel",
+    "active": [
+      {"box": 6, "name": "SPEC-NP-ONOFF-CURVE-1", "where": "MI210 live"},
+      {"box": 1, "name": "PR33702", "where": "spare cores 16-23"},
+      {"box": 3, "name": "HIP-GRAPH-REUSE-TAIL-PROBE-1", "where": "spare cores 16-23"},
+      {"box": 5, "name": "HIP-MMVQ-MMQ-GFX90A-CROSSOVER-1", "where": "spare cores 16-23"},
+      {"box": "7+10", "name": "MTP-LMHEAD-SHARE-1 + SPEC-VERIFY-CPU-SAMPLER-TIMING-1", "where": "spare cores 16-23"},
+      {"box": 8, "name": "QWEN4-HC-CHAIN-FUSION-SIZING-1", "where": "spare cores 16-23"},
+      {"box": 9, "name": "KV-ATTN-SHARE-RECEIPT-1", "where": "spare cores 16-23"}
+    ]
+  }
+}
