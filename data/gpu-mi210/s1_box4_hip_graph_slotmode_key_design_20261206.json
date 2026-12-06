@@ -1,0 +1,208 @@
+{
+ "box": "HIP-GRAPH-SLOTMODE-KEY-DESIGN-1",
+ "code": "7c367be77",
+ "gpu_used": false,
+ "decision": {
+  "option_B_pack_llama_memory_hybrid": "GO (gated patch, first)",
+  "option_A_keyed_cache": "NO-GO now; fallback if B fails its gates",
+  "np1_promotion": "NO-GO"
+ },
+ "receipt": {
+  "path": "/mnt/raid0/llm/tmp/s1-q4-fuse/box3_graph_reuse_tail_probe/run/receipt.json",
+  "verdict_97163a1a5": "key the cache",
+  "verdict_7c367be77": "undecided",
+  "threshold_pct": 5.0,
+  "max_keyed_saving_pct_7c367be77": 4.9748,
+  "lower_bound": true
+ },
+ "cases": {
+  "1": "live-set change",
+  "2": "non-contiguous multi-ubatch ping-pong",
+  "3": "copy_identity flip after partial draft acceptance (inferred from code and step pattern, not logged)"
+ },
+ "split_steps_27b_7c367be77": {
+  "np4": "33 of 42 rebuilt",
+  "np8": "89 of 96 rebuilt"
+ },
+ "directory_key": {
+  "slot_bucket": "n_seqs 1..8",
+  "mode": [
+   "plain",
+   "verify"
+  ],
+  "max_buckets": 16,
+  "verify_width": "stored in entry"
+ },
+ "exact_key": [
+  "n_tokens",
+  "n_seq_tokens",
+  "n_seqs",
+  "n_seqs_unq",
+  "equal_seqs",
+  "token/embd form",
+  "parent==null",
+  "ordered seq_id_unq",
+  "ordered strm/run list",
+  "n_outputs",
+  "samplers+output[]",
+  "n_kv",
+  "kv_rows_key/n_rows/n_slices",
+  "rs head",
+  "n_rs",
+  "rs_z",
+  "copy_identity",
+  "rs_replay",
+  "qwen4 idxk plan",
+  "gtype/arch/cvec/loras/cross/cparams flags"
+ ],
+ "cache_policy": {
+  "K_default": 4,
+  "K_max": 8,
+  "eviction": "LRU, byte cap, main scheduler pinned",
+  "hbm_cap_mib": 640
+ },
+ "per_entry_cost_bounds_not_measured": {
+  "hbm_compute_mib": 128,
+  "hbm_capture_mib": 20,
+  "hbm_total_mib": 148,
+  "host_mib": 16
+ },
+ "opt146_gaps_on_hip": [
+  "self-disables: needs one backend, GPU contexts have two",
+  "reserved main scheduler is in the LRU",
+  "no per-backend plan handling",
+  "predates copy_identity and W32K",
+  "no byte budget or explicit sync on free"
+ ],
+ "estimated_saving_pct_burst_wall_27b": {
+  "np4": {
+   "A_K2": [
+    7.6,
+    6.88,
+    7.34
+   ],
+   "A_K4": [
+    8.52,
+    8.39,
+    8.39
+   ],
+   "A_K8": [
+    8.52,
+    8.39,
+    8.39
+   ],
+   "B_central": [
+    19.43,
+    18.09,
+    18.57
+   ],
+   "B_conservative": [
+    8.8,
+    7.46,
+    7.94
+   ],
+   "AB_K4_central": [
+    20.66,
+    20.27,
+    20.4
+   ],
+   "AB_K4_conservative": [
+    10.03,
+    9.64,
+    9.77
+   ]
+  },
+  "np8": {
+   "A_K2": [
+    4.29,
+    3.55,
+    3.22
+   ],
+   "A_K4": [
+    6.79,
+    6.59,
+    6.52
+   ],
+   "A_K8": [
+    7.07,
+    6.91,
+    6.88
+   ],
+   "B_central": [
+    21.13,
+    20.44,
+    19.79
+   ],
+   "B_conservative": [
+    14.9,
+    14.21,
+    13.56
+   ],
+   "AB_K4_central": [
+    21.49,
+    21.3,
+    21.11
+   ],
+   "AB_K4_conservative": [
+    15.27,
+    15.07,
+    14.88
+   ]
+  }
+ },
+ "estimated_saving_note": "three values = chance a slot accepts its whole draft 0.4/0.65/0.9; f(2,3,5,6,7) never measured",
+ "qwen4": {
+  "max_keyed_saving_pct": [
+   2.4279,
+   2.1069
+  ],
+  "option_A_expected": "~0 on a draining burst, up to ~2 if live sets recur"
+ },
+ "option_B_copy_ms_per_step": {
+  "0xa nkv=2048": 0.57,
+  "0xa nkv=8192": 2.28,
+  "0xa nkv=32768": 9.13,
+  "0xa nkv=131072": 36.51,
+  "0x4a nkv=2048": 1.14,
+  "0x4a nkv=8192": 4.56,
+  "0x4a nkv=32768": 18.25,
+  "0x4a nkv=131072": 73.01,
+  "0xfb nkv=2048": 2.0,
+  "0xfb nkv=8192": 7.99,
+  "0xfb nkv=32768": 31.94,
+  "0xfb nkv=131072": 127.78
+ },
+ "ubatch_misses_by_K_np8": {
+  "1": 217,
+  "2": 104,
+  "3": 53,
+  "4": 53,
+  "6": 49,
+  "8": 47,
+  "16": 47
+ },
+ "drafter_lead": {
+  "np4": {
+   "decodes": 199,
+   "reused": 0,
+   "ubatches": 287,
+   "build_ms": 75.5,
+   "build_pct_wall": 1.42,
+   "host_ms": 588.2
+  },
+  "np8": {
+   "decodes": 642,
+   "reused": 0,
+   "ubatches": 1061,
+   "build_ms": 279.2,
+   "build_pct_wall": 1.53,
+   "host_ms": 2486.7
+  }
+ },
+ "open": [
+  "measure f(k) and failing predicate",
+  "measure HBM per entry with GGML_CUDA_GRAPH_MEMLOG=1",
+  "KLD for B",
+  "copy the note to the handoff"
+ ]
+}
