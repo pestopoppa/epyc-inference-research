@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-06",
+  "wrap_up": "Immediate Wrap-Up #118",
+  "tasks": {
+    "task-3989": {
+      "name": "Wave 32T",
+      "model_hint": "Claude Opus high",
+      "llama_cpp_base_commit": "97163a1a558adc89c35197e2f75feb436d5e7b02",
+      "env": {"GGML_HIP_FATTN_PREFILL_W32T": "1"},
+      "status": "fix ready; GPU speedup and model KLD pending Stage 7",
+      "root_cause": {
+        "trace": "np=4@31k",
+        "kernel": "flash_attn_ext_f16<256, 16, 4, 64>",
+        "defect": "launched with ncols2=1, so all 8 GQA heads re-read K/V",
+        "cost_per_31k_prompt_ms": 1066,
+        "cost_over_4_prompts_ms": 4262,
+        "mfma_peak_utilization_approx": "12%",
+        "kv_load_instructions_per_64cols_x_256kv_rows": 5120
+      },
+      "fix": {
+        "files": ["fattn-wmma-f16.cu", "fattn-wmma-w32t.cuh"],
+        "tile": "8 tokens x 8 GQA heads = 64 columns per block",
+        "lds_double_buffer_kb": {"new": 16.4, "old": 25.3},
+        "kv_traffic_reduction": "4x",
+        "kv_load_instructions": {"old": 5120, "new": 512, "reduction": "10x"}
+      },
+      "verification": {
+        "spills": 0,
+        "new_warnings": 0,
+        "value_diffs_vs_base": 0,
+        "shapes_checked": "12 (seq_q=33..2048, seq_kv=256..4096)",
+        "planted_bugs_caught": "6/6",
+        "git_apply_check": "clean on 97163a1a5"
+      }
+    },
+    "task-4088": {
+      "name": "Stage 6",
+      "status": "early milestone",
+      "description": "All 16 Wave 32 diffs (minus 32L) built on first try and passed 100.000% zero-KLD",
+      "results": {
+        "P8": "8/8 PASS",
+        "Q4_b4": {"agreement": "100.000%", "kld": 0.000000},
+        "Q3.6_b4": {"agreement": "100.000%", "kld": 0.000000},
+        "Q4_20k": {"agreement": "97.842%", "kld": 0.000013}
+      },
+      "abba_early": {
+        "ONLY_32O_CMIX": "+1.65 agg @ np=4 (winner)",
+        "ONLY_32N": {"np4_agg": "-49.6", "np8_agg": "-20.6", "verdict": "regressed"}
+      },
+      "next": "Wave 32N-V2: keep fast MFMA kernel, fix ne[2] inline quant and split-K atomics"
+    }
+  }
+}
