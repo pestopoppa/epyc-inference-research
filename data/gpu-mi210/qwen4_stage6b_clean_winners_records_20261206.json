@@ -1,0 +1,39 @@
+{
+  "task": "task-4116",
+  "title": "Stage 6B clean winners-only live MI210 bench (100.000% zero-KLD; without 32J/32L/32N/32O_UP/32P)",
+  "date": "2026-12-06",
+  "wave_32R_verdict": {
+    "reps": 2,
+    "winner": "32R=0",
+    "np4_1k": {"32R0_agg_tps": 268.05, "32R0_max_itl_ms": 15.14},
+    "others_agg_tps": {"32R1": 261.38, "32R2": 261.88, "32R3": 260.39},
+    "delta_agg_tps": "-6.2..-7.7",
+    "decision": "Wave 32R DECLINED; omitted from Stage 7"
+  },
+  "live_mixed_slot_q8_0_kv": {
+    "waves": ["32B-1", "32B-1-FIX", "32B-2"],
+    "slots": "{0,1,3}",
+    "at_1k": {"tps": [76.79, 76.01, 75.28], "ms_per_tok": "13.02-13.28", "graph_reuses": "61/64"},
+    "at_31k": {"tps": [52.43, 52.04, 51.68], "ms_per_tok": "19.07-19.35", "graph_reuses": 121, "speedup_vs_prior_graph_reuse_collapse": "3.3x (prior 63.6 ms/tok)"}
+  },
+  "all_time_records": {
+    "note": "32R=0; 32M=1 still on in 6B, reverted in Stage 7",
+    "q4_np4_1k": {"agg_tps": 268.05, "max_itl_ms": 15.14},
+    "q4_np4_32k": {"agg_tps": 215.73, "per_slot_tps": 53.93, "max_itl_ms": 18.76, "vs_prew6_44.2_per_slot": "4.88x"},
+    "q4_np8_32k": {"agg_tps": 289.23, "per_slot_tps": 36.15, "max_itl_ms": 28.14, "vs_prew6_42.8_per_slot": "6.76x"},
+    "q3_6_np4_1k": {"agg_tps": 331.41, "per_slot_tps": 82.85, "max_itl_ms": 12.27, "delta_vs_322.8": "+8.6"},
+    "q3_6_np8_1k": {"agg_tps": 435.93, "per_slot_tps": 54.49, "max_itl_ms": 18.80},
+    "qwen4_mtp_k1_tps": {"value": 153.97, "delta": "+13.73"},
+    "qwen4_mtp_k2_tps": {"value": 158.08, "delta_vs_134.09": "+23.99", "acceptance": "146/217"}
+  },
+  "observations": {
+    "q4_np4_64k_agg_tps": 156.82,
+    "q4_np1_128k_tps": 105.58,
+    "note": "both showed 32M=1 drag; removed in Stage 7"
+  },
+  "stage7": {
+    "task": "task-4170",
+    "contents": "clean winners + 32N-V2 + prefill waves 32S/32T/32V/32W/32X/32Y/32Z (71.1% of prefill)",
+    "status": "auto-started on MI210, 0.0s gap"
+  }
+}
