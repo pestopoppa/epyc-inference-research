@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-06",
+  "base": "97163a1a5 (llama.cpp)",
+  "wave32i": {
+    "task": "task-3800",
+    "patch": "wave32_i.diff",
+    "env_gate": "GGML_HIP_ROPE_SETROWS_W32I=1",
+    "fusion": "RMS_NORM+MUL+ROPE_MULTI_256+FWHT+SET_ROWS for both K and V",
+    "build": {
+      "target": "gfx90a",
+      "spills": 0,
+      "scratch": 0,
+      "lds": 0,
+      "occupancy": 8,
+      "variants": 6
+    },
+    "tests": {
+      "cpu_cache_byte_parity": "60/60 passing, 0 mismatches"
+    },
+    "git_apply_check": "PASS",
+    "launches_saved_per_step": {
+      "Q4_Q8_0_KV": 30,
+      "Q3.6_Q8_0_KV": 20,
+      "F16_KV": 10
+    },
+    "time_saved_estimate": {
+      "Q4_Q8_0_KV_T4": "~144 us",
+      "F16_KV": "~45 us"
+    },
+    "status": "queued for MI210 gate after Stages 3-4"
+  },
+  "wave32l_spawn": {
+    "task": "task-3836",
+    "agent": "Codex Sol high",
+    "core": 18,
+    "target": "mul_mat_vec_f_cdna_mt",
+    "baseline": {
+      "T4_us_per_step": 824,
+      "T8_us_per_step": 1052,
+      "launches_per_step": 90,
+      "hbm_peak_utilization_pct": "1.8-12.8",
+      "models": ["Q4", "Q3.6"]
+    }
+  }
+}
