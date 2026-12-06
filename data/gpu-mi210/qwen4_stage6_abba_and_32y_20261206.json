@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-06",
+  "wrap_up": "#122",
+  "platform": "MI210 (gfx90a)",
+  "task-4097": {
+    "wave": "32Y",
+    "scope": "ssm-conv prefill",
+    "agent": "Codex Sol high",
+    "file": "ssm-conv.cu",
+    "flag": "GGML_HIP_SSM_CONV_W32Y=1",
+    "lds_bytes": {"before": 17920, "after": 5248},
+    "occupancy": {"before": 2, "after": 6},
+    "spills": 0,
+    "host_comparisons": 812700000,
+    "host_comparison_result": "bit-identical",
+    "git_apply_check": "clean on 97163a1a5",
+    "prefill_waves_ready_clean_apply": ["32S", "32T", "32V", "32W", "32X", "32Y", "32Z"],
+    "prefill_waves_ready_fraction": 0.711
+  },
+  "task-4088": {
+    "stage": "Stage 6 complete Round-2 Mega-Gate",
+    "platform": "MI210",
+    "correctness_and_zero_kld": {
+      "note": "all 16 diffs except 32L",
+      "test-gdn-sublayer-plan": "PASS",
+      "test-mixed-slot-graph-reuse": "PASS",
+      "P8": "8/8 PASS",
+      "Q4_b4": {"agreement": 100.000, "kld": -0.000000},
+      "Q3.6_b4": {"agreement": 100.000, "kld": 0.000000},
+      "Q4_20k": {"agreement": 97.842, "kld": 0.000013}
+    },
+    "live_mixed_slot_0_1_3_Q8_0_KV": {
+      "result": "PASS",
+      "crashes": 0,
+      "graph_reuses": "61/64 consecutive on all 3 non-contiguous slots",
+      "features": ["32B-1", "32B-1-FIX"]
+    },
+    "per_feature_abba_keep": {
+      "32Q": {"np4_tps_delta": 3.36, "np8_tps_delta": 17.37, "np8_ms_delta": -1.23},
+      "32O_CMIX": {"np4_tps_delta": 1.65, "np8_tps_delta": 11.73, "np8_ms_delta": -0.83},
+      "32R=2_MoE_emit": {"np4_tps_delta": 0.34, "np8_tps_delta": 13.30, "np8_ms_delta": -0.95}
+    },
+    "per_feature_abba_decline_revert": {
+      "32J": {"np8_agg_delta": -24},
+      "32M": {"np8_32k_agg_delta": -7.2, "np1_128k_tps_delta": -7.1},
+      "32N-V1": {"np4_delta": -49.6},
+      "32O_UP": {"np8_delta": -1.3},
+      "32P": {"np4_delta": -71.8},
+      "32R=1": {"status": "declined"},
+      "32R=3": {"status": "declined"},
+      "32U": {
+        "pp2048_tps": "2255.6 -> 2245.1",
+        "d16k_tps": "1899.9 -> 1870.3",
+        "d32k_tps": "1821.6 -> 1789.9",
+        "delta_tps_range": "-10 to -32"
+      }
+    },
+    "stage_6b": {"task": "task-4116", "scope": "clean winners-only", "live_on_mi210": true, "gap_s": 0.0}
+  }
+}
