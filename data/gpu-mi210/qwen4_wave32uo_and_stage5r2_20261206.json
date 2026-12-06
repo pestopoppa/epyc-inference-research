@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-06",
+  "wrap_up": "#115",
+  "records": {
+    "task-4002": {
+      "wave": "32U",
+      "model_tier": "Opus high",
+      "summary": "cpy.cu diagonal 64x64 tiled transpose + no-LDS 4-head QSA score transpose",
+      "spills": 0,
+      "transposes_bit_identical": 1482,
+      "env_flag": "GGML_HIP_CPY_TRANSPOSE_W32U=1",
+      "top_k_cu_branch_B": "unreached at k=2048; omitted"
+    },
+    "task-3900": {
+      "wave": "32O",
+      "model_tier": "Opus high",
+      "summary": "k_q4hc_batch_cdown_w32o folds all 40x k_q4hc_combine at T=2..8; k_q4hc_batch_up_w32o",
+      "cdown_vector_instructions_per_token_T8": {"before": 142, "after": 64},
+      "up_vector_instructions_across_80_mixes": {"before": 307, "after": 243},
+      "spills": 0,
+      "isa_identical_existing_kernels": "233/233",
+      "bit_identical": "42/42",
+      "applies_cleanly_on": "32B-2"
+    },
+    "task-3966": {
+      "stage": "5R2",
+      "gate": "9-diff Mega-Gate on MI210",
+      "tests": {
+        "test-gdn-sublayer-plan": "PASS",
+        "test-mixed-slot-graph-reuse": "PASS",
+        "P8": "8/8 PASS",
+        "Q4_20k_KLD": "PASS (97.842%)"
+      },
+      "concurrent_ALL_ON": {
+        "Q4_np4_1k": {"agg_tok_s": 268.77, "max_ITL_ms": 15.08},
+        "Q4_np4_64k": {"agg_tok_s": 197.14},
+        "Q3.6_np4_1k": {"agg_tok_s": 326.34}
+      },
+      "live_mixed_slot_013_bug": {
+        "error": "cpy.cu:618: unsupported type combination (q8_0 to q8_0)",
+        "fix_dispatched": "Wave 32B-1 Q8_0 Fix Sniper (task-4062)"
+      }
+    },
+    "task-4030": {
+      "stage": "5B",
+      "live_bisect": {
+        "q36_all_off": "100.000%",
+        "q36_only_H": "100.000%",
+        "q36_only_L": "98.431% (Mean KLD 0.003328)"
+      },
+      "kld_culprit": "Wave 32L (mmvf.cu)",
+      "np8_regressor": "282.45 agg",
+      "status": "DECLINED/REVERT"
+    },
+    "task-4059": {
+      "stage": "5C",
+      "summary": "MTP k=1,2 + Q3.6 np=8 isolation",
+      "status": "PID-chained behind Stage 5B"
+    }
+  }
+}
