@@ -1,0 +1,117 @@
+{
+  "commit": "3acafef49",
+  "env": "ZERO tuning env vars",
+  "qwen4_3node": {
+    "nospec": {
+      "d0": {
+        "prompt_n": 28,
+        "mean_pp": 161.97,
+        "mean_tg": 40.55,
+        "tgs": [
+          40.79,
+          40.3
+        ],
+        "drafted": 0,
+        "accepted": 0,
+        "acc_pct": 0.0
+      },
+      "d8k": {
+        "prompt_n": 7769,
+        "mean_pp": 676.54,
+        "mean_tg": 38.76,
+        "tgs": [
+          38.76,
+          38.76
+        ],
+        "drafted": 0,
+        "accepted": 0,
+        "acc_pct": 0.0
+      },
+      "d32k": {
+        "prompt_n": 32777,
+        "mean_pp": 641.81,
+        "mean_tg": 37.64,
+        "tgs": [
+          37.73,
+          37.56
+        ],
+        "drafted": 0,
+        "accepted": 0,
+        "acc_pct": 0.0
+      }
+    },
+    "mtp_d2": {
+      "d0": {
+        "prompt_n": 28,
+        "mean_pp": 147.51,
+        "mean_tg": 44.75,
+        "tgs": [
+          44.65,
+          44.86
+        ],
+        "drafted": 206,
+        "accepted": 150,
+        "acc_pct": 72.8
+      },
+      "d8k": {
+        "prompt_n": 7769,
+        "mean_pp": 605.12,
+        "mean_tg": 40.02,
+        "tgs": [
+          40.02,
+          40.01
+        ],
+        "drafted": 226,
+        "accepted": 140,
+        "acc_pct": 61.9
+      },
+      "d32k": {
+        "prompt_n": 32777,
+        "mean_pp": 544.81,
+        "mean_tg": 39.12,
+        "tgs": [
+          39.11,
+          39.14
+        ],
+        "drafted": 220,
+        "accepted": 144,
+        "acc_pct": 65.5
+      }
+    },
+    "speedup": {
+      "d0": 1.104,
+      "d8k": 1.033,
+      "d32k": 1.039
+    }
+  },
+  "ds41f_vs_v11": {
+    "nodes_2,3": {
+      "v11": {
+        "pp512": 80.55,
+        "tg64": 13.2,
+        "wall_s": 200.0
+      },
+      "v12_zeroenv": {
+        "pp512": 130.04,
+        "tg64": 10.34,
+        "wall_s": 105.3
+      },
+      "pp_pct": 61.44,
+      "tg_pct": -21.67
+    },
+    "nodes_1,2,3": {
+      "v11": {
+        "pp512": 26.58,
+        "tg64": 11.11,
+        "wall_s": 268.3
+      },
+      "v12_zeroenv": {
+        "pp512": 131.66,
+        "tg64": 14.23,
+        "wall_s": 95.8
+      },
+      "pp_pct": 395.33,
+      "tg_pct": 28.08
+    }
+  }
+}
