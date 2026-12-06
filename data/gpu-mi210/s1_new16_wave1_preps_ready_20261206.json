@@ -1,0 +1,26 @@
+{
+  "schema": "s1.new16-wave1-preps-ready.v1",
+  "date": "2026-12-06",
+  "wrap_up": "#128",
+  "status": "PREP / CPU-VERIFIED RECEIPTS ONLY. GPU runs are queued. No GPU numbers are claimed here; no [x] handoff checkboxes flipped.",
+  "mi210_pid_chain_zero_gap_10_jobs": ["#6", "#6B", "#3", "#9", "#7+#10", "#8", "#11", "#1", "#2", "#12"],
+  "prep_findings": [
+    {"box": "#3", "task": "task-4228", "note": "prep verified; GPU run queued"},
+    {"box": "#7+#10", "task": "task-4229", "note": "prep verified; GPU run queued"},
+    {"box": "#9", "task": "task-4226", "note": "KPF-50 23.1% is prefill share; 27B at 14-15.5% decode boundary; Qwen4 MTP dense KV 143 MB/draft at d128k"},
+    {"box": "#8", "task": "task-4227", "note": "hc_boundary_bench: 0 warnings, 0 errors"},
+    {"box": "#11", "task": "task-4279", "note": "overlay prep verified; GPU run queued"},
+    {"box": "#1", "task": "task-4267", "note": "driver prep; Q38FN 87.3/89.8 GiB exceeds 64 GiB MI210 -> not runnable as-is"},
+    {"box": "#2", "task": "task-4307", "note": "driver prep; Q38FN 87.3/89.8 GiB exceeds 64 GiB MI210 -> not runnable as-is"},
+    {"box": "#12", "task": "task-4312", "note": "NOT futile: local ROCm 6.2 + torch 2.5.1 + MMA-Sim 2.1.2 b953d74; 22 CDNA2 MFMA simulators compile and pass CPU self-test"},
+    {"box": "#15", "task": "task-4288", "note": "draft at autokernel-akx-program.md:56-57"},
+    {"box": "#4", "task": "task-4288", "note": "prescout cites OPT-146 fbb47556a and GGML_CUDA_GRAPH_OPT 1-graph limit"},
+    {"box": "#16", "task": "task-4268", "note": "EA-POOL-SCREEN still OPEN; 97163a1a5 missing c9f2e34ce"},
+    {"box": "S3", "task": "task-4301", "note": "trace-to-commit enrichment: 101/107 matched; 24 explicit + 77 reflog base SHAs"}
+  ],
+  "s3_enrichment_artifact": {
+    "path": "data/gpu-mi210/s1_trace_commit_enrichment_for_s3_20261206.json",
+    "source": "/mnt/raid0/llm/tmp/s1-q4-fuse/s3_trace_commit_map/trace_commit_manifest.json",
+    "bytes": 176824
+  }
+}
