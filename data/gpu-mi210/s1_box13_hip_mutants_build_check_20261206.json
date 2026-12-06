@@ -1,0 +1,152 @@
+{
+ "schema": "akx.mutation_kill_table.hip.v1",
+ "base": "97163a1a558adc89c35197e2f75feb436d5e7b02",
+ "mode": "build",
+ "gpu": null,
+ "backend": "ROCm0",
+ "pre_gate": "run_p8_canaries.py, unmodified",
+ "post_gate": "P8 + K14 (new_canaries.diff)",
+ "gate_patch_sha256": "f89241ae67696c1a8123a1a64e93800870128439f3b4a780205c6f00040ad7c9",
+ "control": {
+  "id": "M00_control",
+  "gfx90a_text_sha256": {
+   "concat.cu": "65b5e99c0534f7f23de6efa0893e9f136b2f4e0b9cef1839726702586928adb4",
+   "fattn-gqa-verify.cu": "b1bc45eed0b2d0f10f568afee735c28febff0a06a5aad6bfbd1b96bb604beb1f",
+   "moe-weighted-reduction.cu": "292cec05882bf81d2f02c40ea38b2c8b7b1582a3249fdf44dab096e9ad3954af",
+   "qsa-sparse.cu": "95a2af4f3f977ae503111b6aebece3590b2202927235820d9052decea4e0e642",
+   "softmax.cu": "65477b13164bffdad6a76984c7940ea7c41567a9636c9a6344021c6d22d5cf00"
+  }
+ },
+ "mutants": [
+  {
+   "id": "M01_off_by_one_tail",
+   "family": "boundary",
+   "file": "ggml/src/ggml-cuda/softmax.cu",
+   "kernel": "soft_max_f32 (runtime width)",
+   "fault": "exp loop stops one column early",
+   "predicted_pre": "killed",
+   "predicted_post": "killed",
+   "p8_reach": "reached: P8 SOFT_MAX n = 15..1025",
+   "gfx90a_text_sha256": {
+    "softmax.cu": "0227aa8da8d75d6633c535b7507873cd8d439a72dbc24b6a1acd150066c5b6b1"
+   }
+  },
+  {
+   "id": "M02_wrong_stride",
+   "family": "index",
+   "file": "ggml/src/ggml-cuda/moe-weighted-reduction.cu",
+   "kernel": "moe_weighted_reduction_f32_vec4",
+   "fault": "token stride is one expert short",
+   "predicted_pre": "survived",
+   "predicted_post": "killed",
+   "p8_reach": "not reached: every P8 n_embd is odd, the vec4 kernel needs n_embd % 4 == 0",
+   "gfx90a_text_sha256": {
+    "moe-weighted-reduction.cu": "147e1ee36567a20d19f0001b41c17217fc2c5f7089216db69cd13e707d085f6c"
+   }
+  },
+  {
+   "id": "M03_missing_barrier",
+   "family": "synchronization",
+   "file": "ggml/src/ggml-cuda/concat.cu",
+   "kernel": "concat_dim0_tiled_w29g",
+   "fault": "barrier between LDS tile load and store removed",
+   "predicted_pre": "survived",
+   "predicted_post": "killed",
+   "p8_reach": "not reached: P8 CONCAT inputs are contiguous, W29G needs a transposed src1 and >= 32 x 32",
+   "gfx90a_text_sha256": {
+    "concat.cu": "a0789a44ca83034b1dd4a9ab8638146a4782f65e8c87442d51cd4311b708fff8"
+   }
+  },
+  {
+   "id": "M04_ftz_early_flush",
+   "family": "precision",
+   "file": "ggml/src/ggml-cuda/fattn-gqa-verify.cu",
+   "kernel": "gv7_softmax (RF7 verify attention, Q8_0 KV)",
+   "fault": "P below 2^-12 is flushed before the PV product but stays in sum(p)",
+   "predicted_pre": "survived",
+   "predicted_post": "killed",
+   "p8_reach": "not reached: GQA verify needs kv % 256 == 0. Uniform random Q/K would also miss it: no P is that small",
+   "gfx90a_text_sha256": {
+    "fattn-gqa-verify.cu": "8335081836a526f178237dcc80a27c692f0257919e4f11dab9fc170944e7b7f2"
+   }
+  },
+  {
+   "id": "M05_scale_error",
+   "family": "precision",
+   "file": "ggml/src/ggml-cuda/qsa-sparse.cu",
+   "kernel": "k_qsa_sparse_attn_w29b",
+   "fault": "logit scale 1 % too large",
+   "predicted_pre": "survived",
+   "predicted_post": "killed",
+   "p8_reach": "reached by the 17-token QSA case, but the change is far below NMSE 5e-4",
+   "gfx90a_text_sha256": {
+    "qsa-sparse.cu": "35cd65f365e89425b36a11ac1b140233205fb52e4fae0749f1982ddbfd025685"
+   }
+  },
+  {
+   "id": "M06_wrong_mask_plane",
+   "family": "index",
+   "file": "ggml/src/ggml-cuda/softmax.cu",
+   "kernel": "soft_max_f32",
+   "fault": "mask plane offset i12 dropped",
+   "predicted_pre": "survived",
+   "predicted_post": "killed",
+   "p8_reach": "reached, but equivalent there: every P8 SOFT_MAX has ne[2] = 1",
+   "gfx90a_text_sha256": {
+    "softmax.cu": "81a05783d2c5c82ad6cd5907161029fdc5534bfacf72611b71d3cbe6fdf3794e"
+   }
+  },
+  {
+   "id": "M07_constant_softmax",
+   "family": "precision",
+   "file": "ggml/src/ggml-cuda/softmax.cu",
+   "kernel": "soft_max_f32<use_shared = false> (> 16k columns)",
+   "fault": "writes a constant row",
+   "predicted_pre": "survived",
+   "predicted_post": "killed",
+   "p8_reach": "not reached: the longest P8 row is 1025",
+   "gfx90a_text_sha256": {
+    "softmax.cu": "02df7b776429239f6d1522a920f051b9870132699b90ea7037b81d11e049bf4e"
+   }
+  },
+  {
+   "id": "M08_lds_race",
+   "family": "synchronization",
+   "file": "ggml/src/ggml-cuda/qsa-sparse.cu",
+   "kernel": "k_qsa_sparse_attn_w29b",
+   "fault": "barrier removed: batch m overwrites LDS while other waves still read batch m-1",
+   "predicted_pre": "survived",
+   "predicted_post": "uncertain",
+   "p8_reach": "reached, but with one batch only (width 7 <= 8). Timing dependent, so a POST kill is not guaranteed",
+   "gfx90a_text_sha256": {
+    "qsa-sparse.cu": "77f36f1e5d756b3e858d464c488d4f5e8125efeb325fcaf552e34bf306987d26"
+   }
+  },
+  {
+   "id": "M09_wrong_head_index",
+   "family": "index",
+   "file": "ggml/src/ggml-cuda/qsa-sparse.cu",
+   "kernel": "k_qsa_sparse_attn_w25d",
+   "fault": "output head index interleaved instead of grouped",
+   "predicted_pre": "survived",
+   "predicted_post": "killed",
+   "p8_reach": "reached, but equivalent there: every P8 QSA case has one KV head",
+   "gfx90a_text_sha256": {
+    "qsa-sparse.cu": "b767bc318e698a1ed0f432b483e5e0479ee23db465385d56e4c6b21386c33f66"
+   }
+  },
+  {
+   "id": "M10_sign_flip",
+   "family": "precision",
+   "file": "ggml/src/ggml-cuda/softmax.cu",
+   "kernel": "soft_max_f32_short_masked (<= 8 columns)",
+   "fault": "mask subtracted",
+   "predicted_pre": "killed",
+   "predicted_post": "killed",
+   "p8_reach": "reached: P8 SOFT_MAX n = 3 and 7",
+   "gfx90a_text_sha256": {
+    "softmax.cu": "01cedd7847a86bc8337b807745bbedcce8900894f8577a393710045d06dae887"
+   }
+  }
+ ]
+}
