@@ -1,0 +1,21 @@
+{
+  "artifact": "qwen4_stage4_incr_input_declined_20261206",
+  "date": "2026-12-06",
+  "task": "task-3826",
+  "stage": "Stage 4",
+  "base_commit": "97163a1a5",
+  "gate": "LLAMA_QSA_INCR_INPUT=1",
+  "verdict": "DECLINED",
+  "decision": "Keep LLAMA_QSA_INCR_INPUT default OFF (src/llama-qsa-idxk-cache.h:61)",
+  "quality": {
+    "q4_20k_kld": {"result": "PASS", "same_top_p_pct": 97.842, "same_top_p_pm": 0.144, "median_kld": 0.000013}
+  },
+  "serving": [
+    {"config": "np=4@32k", "treatment_agg_tps": 191.378, "per_slot_tps": 47.844, "itl_max_ms": 21.967, "gpu_gib": 50.166, "baseline_agg_tps": 210.0, "delta_agg_tps": -18.6, "result": "REGRESSION"},
+    {"config": "np=8@32k", "treatment_agg_tps": 249.682, "per_slot_tps": 31.21, "itl_max_ms": 36.132, "gpu_gib": 52.601, "baseline_agg_tps": 284.18, "delta_agg_tps": -34.5, "result": "REGRESSION"},
+    {"config": "np=4@64k", "treatment_agg_tps": 194.363, "per_slot_tps": 48.591, "itl_max_ms": 20.799, "gpu_gib": 53.207, "baseline_agg_tps": 194.4, "delta_agg_tps": 0.0, "result": "flat"},
+    {"config": "np=1@128k", "treatment_tps": 102.672, "itl_ms": 9.757, "gpu_gib": 54.187, "baseline_tps": 108.36, "baseline_itl_ms": 9.23, "delta_tps": -5.7, "result": "REGRESSION"}
+  ],
+  "next": "Stage 5 (task-3892): 8-diff Wave 32 PID-chained mega-gate auto-started with 0.0s idle gap",
+  "status_note": "Figures transcribed from the Wrap-Up #108 brief; raw logs not re-verified in this commit."
+}
