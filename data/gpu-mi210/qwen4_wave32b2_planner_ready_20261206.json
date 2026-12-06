@@ -1,0 +1,47 @@
+{
+  "task": "task-3760",
+  "title": "Wave 32B-2 — 10x host planner speedup",
+  "date": "2026-12-06",
+  "status": "planner_ready",
+  "reviewer_model": "Claude Opus (high)",
+  "provenance_note": "Figures as reported by the operator in the wrap-up request. Source commit 97163a1a5 was not present in this clone at wrap-up time (git cat-file failed); re-verify before citing externally.",
+  "applies_cleanly_onto": ["97163a1a5 (per report; not found locally)", "Stage 5R (task-3950)"],
+  "workload": {"graph": "Qwen4-like", "nodes": 5349, "measure": "host planning per graph rebuild"},
+  "host_planning_ms_per_rebuild": {"before": 5.48, "after": 0.55, "speedup": 10.0},
+  "per_graph": {
+    "q4hc": {
+      "graph_optimize_ms": {"before": 1.385, "after": 0.193, "speedup": 7.2},
+      "fuse_plan_ms": {"before": 1.483, "after": 0.214, "speedup": 6.9},
+      "mallocs_per_build": {"before": 31000, "after": 10}
+    },
+    "q4_tail": {
+      "graph_optimize_ms": {"before": 0.435, "after": 0.064, "speedup": 6.8},
+      "fuse_plan_ms": {"before": 0.521, "after": 0.066, "speedup": 8.0}
+    },
+    "ink2": {
+      "graph_optimize_ms": {"before": 1.657, "after": 0.012, "speedup": 142},
+      "mallocs_on_qwen4": 0,
+      "speedup_on_inkling2": "3.2-3.5x"
+    }
+  },
+  "verification": {
+    "graphs_compared": 7128,
+    "identical_plan_pairs": 99537,
+    "identity_includes_iteration_order": true,
+    "injected_bug_detection": "7/7",
+    "asan_ubsan": "clean",
+    "compiler_warnings": "0 across 4 .cu files"
+  },
+  "active_pipeline": {
+    "gpu_spare_core": {
+      "stage": "5R (task-3950)",
+      "description": "9-diff Wave 32 Mega-Gate: 32B-1, 32B-2, 32F-2, 32G, 32H, 32I, 32J, 32K, 32L; LLAMA_QSA_INCR_INPUT=0 default",
+      "state": "building/running on MI210 (as reported)"
+    },
+    "spare_core_workers": {
+      "ids": ["32N", "32O", "32P", "32Q", "32R"],
+      "focus": "SwiGLU + q8_prequant_vecs_f32 T=2..8 fuse",
+      "state": "active (as reported)"
+    }
+  }
+}
