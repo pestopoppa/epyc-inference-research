@@ -1,0 +1,43 @@
+{
+  "qwen4_mtp_diag": {
+    "zeroenv_n23": {
+      "tg": 56.29,
+      "acc": 75,
+      "drafted": 104
+    },
+    "zeroenv_n123": {
+      "tg": 65.91,
+      "acc": 75,
+      "drafted": 104
+    },
+    "zeroenv_n23_verify_off": {
+      "tg": 54.93,
+      "acc": 74,
+      "drafted": 106
+    },
+    "zeroenv_n123_verify_off": {
+      "tg": 62.31,
+      "acc": 74,
+      "drafted": 106
+    },
+    "zeroenv_n23_all218_off": {
+      "tg": 52.5,
+      "acc": 74,
+      "drafted": 105
+    }
+  },
+  "ds41f_2node_diag": {
+    "zeroenv_n23": {
+      "pp512": 116.3,
+      "tg64": 11.0
+    },
+    "hina_prefetch_numa_off": {
+      "pp512": 133.66,
+      "tg64": 11.52
+    },
+    "all218_off": {
+      "pp512": 72.31,
+      "tg64": 11.41
+    }
+  }
+}
