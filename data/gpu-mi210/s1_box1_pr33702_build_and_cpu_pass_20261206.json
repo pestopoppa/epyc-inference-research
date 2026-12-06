@@ -1,0 +1,212 @@
+{
+  "task": "QWEN4-MTP-EHPROJ-PR33702-PORT-1",
+  "wrap_up": "#131",
+  "lane": {
+    "branch": "lane/s1-qwen4-mtp-pr33702-20261206",
+    "commit": "7db87e35b9c3d6ee7c5087c708191b9c35b71989",
+    "parent": "9811e364aba6d6774a77e6d900ded1b72e17a502",
+    "base_branch": "champion/llama-cpp",
+    "scope": "PR #33702 only; src/models/qwen4exp.cpp (6 insertions, 3 deletions)",
+    "source_pr_commit": "a105b192467c08611c1a00aec4f322bb947275ee"
+  },
+  "builds": {
+    "cpu": {
+      "exit_code": 0,
+      "targets": [
+        "test-llama-archs",
+        "llama-bench",
+        "llama-completion",
+        "llama-server"
+      ],
+      "status": "PASS"
+    },
+    "hip": {
+      "exit_code": 0,
+      "targets": [
+        "test-llama-archs",
+        "llama-bench",
+        "llama-completion",
+        "llama-server"
+      ],
+      "arch": "gfx90a",
+      "status": "PASS"
+    }
+  },
+  "cpu_qwen4exp": {
+    "command": "HIP_VISIBLE_DEVICES=-1 test-llama-archs -a qwen4exp -s 33702",
+    "exit_code": 0,
+    "seed": 33702,
+    "roundtrip_ok": true,
+    "status": "PASS",
+    "note": "architecture test uses synthetic graphs; does not exercise the modified MTP projection",
+    "cpu_row": {
+      "device": "AMD EPYC 9655 (CPU)",
+      "nmse_vs_cpu": "0.00e+00",
+      "roundtrip": "OK"
+    },
+    "meta_row": "SKIP"
+  },
+  "hip_device_validation": {
+    "status": "not_run",
+    "reason": "HIP_VISIBLE_DEVICES=-1 throughout task; MI210 follow-up"
+  },
+  "hnorm_shapes": [
+    {
+      "path": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/mtp-Qwen4-35B-A3B-Q8_0.gguf",
+      "version": 3,
+      "tensor_count": 32,
+      "header_bytes_read": 10949277,
+      "metadata": {
+        "general.architecture": "qwen4exp",
+        "qwen4exp.block_count": 41,
+        "qwen4exp.embedding_length": 2048,
+        "qwen4exp.nextn_predict_layers": 1,
+        "qwen4exp.hyper_connection.count": 4,
+        "qwen4exp.hyper_connection.low_rank": 256
+      },
+      "hnorm_tensors": [
+        {
+          "name": "blk.40.nextn.hnorm.weight",
+          "shape": [
+            8192
+          ],
+          "ggml_type": 0,
+          "offset": 1995824128
+        }
+      ]
+    },
+    {
+      "path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "version": 3,
+      "tensor_count": 753,
+      "header_bytes_read": 10991364,
+      "metadata": {
+        "general.architecture": "qwen35moe",
+        "qwen35moe.block_count": 41,
+        "qwen35moe.embedding_length": 2048,
+        "qwen35moe.nextn_predict_layers": 1
+      },
+      "hnorm_tensors": [
+        {
+          "name": "blk.40.nextn.hnorm.weight",
+          "shape": [
+            2048
+          ],
+          "ggml_type": 0,
+          "offset": 37790081536
+        }
+      ]
+    },
+    {
+      "path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+      "version": 3,
+      "tensor_count": 32,
+      "header_bytes_read": 10946608,
+      "metadata": {
+        "general.architecture": "qwen4exp",
+        "qwen4exp.block_count": 49,
+        "qwen4exp.embedding_length": 2560,
+        "qwen4exp.nextn_predict_layers": 1,
+        "qwen4exp.hyper_connection.count": 4,
+        "qwen4exp.hyper_connection.low_rank": 320
+      },
+      "hnorm_tensors": [
+        {
+          "name": "blk.48.nextn.hnorm.weight",
+          "shape": [
+            10240
+          ],
+          "ggml_type": 0,
+          "offset": 2775580672
+        }
+      ]
+    },
+    {
+      "path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+      "version": 3,
+      "tensor_count": 0,
+      "header_bytes_read": 10946618,
+      "metadata": {
+        "general.architecture": "qwen4exp",
+        "qwen4exp.block_count": 48,
+        "qwen4exp.embedding_length": 2560,
+        "qwen4exp.hyper_connection.count": 4,
+        "qwen4exp.hyper_connection.low_rank": 320,
+        "qwen4exp.embedding_length_per_layer_input": 160
+      },
+      "hnorm_tensors": []
+    },
+    {
+      "path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf",
+      "version": 3,
+      "tensor_count": 373,
+      "header_bytes_read": 23584,
+      "metadata": {},
+      "hnorm_tensors": []
+    },
+    {
+      "path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00003-of-00003.gguf",
+      "version": 3,
+      "tensor_count": 851,
+      "header_bytes_read": 54317,
+      "metadata": {},
+      "hnorm_tensors": []
+    },
+    {
+      "path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/mmproj-F16.gguf",
+      "version": 3,
+      "tensor_count": 334,
+      "header_bytes_read": 19929,
+      "metadata": {
+        "general.architecture": "clip",
+        "clip.vision.embedding_length": 1152,
+        "clip.vision.block_count": 27
+      },
+      "hnorm_tensors": []
+    }
+  ],
+  "overlays": {
+    "champion_9811e364a": {
+      "path": "/mnt/raid0/llm/tmp/s1-q4-fuse/box1_pr33702_port/overlay_champion_9811e364a/libllama.so.0",
+      "sha256": "c104f7a9e6108f2159532970f3d7aef578c107de9b67b9b31c6a51b626b10ab9",
+      "expected_sha256": "c104f7a9e6108f2159532970f3d7aef578c107de9b67b9b31c6a51b626b10ab9",
+      "status": "SHA_VERIFIED"
+    },
+    "pr33702": {
+      "status": "NOT_BUILT",
+      "expected_sha256": "689f528464...",
+      "reason": "no CPU-built PR #33702 overlay exists in the bundle; pinned single-core run did not build it. The 689f5284... hash belongs to the lane HIP build artifact, see hip_build_artifact below."
+    },
+    "pr33702_plus_adapted_0a069810e": {
+      "status": "NOT_BUILT",
+      "expected_sha256": "562227f504...",
+      "reason": "adapted candidate (hnorm_port_candidate.diff) passes git apply --check only; not applied, not committed, not built."
+    },
+    "hip_build_artifact": {
+      "path": "worktrees-cow/worktrees/s1-lane-qwen4-mtp-pr33702-20261206/build-hip/bin/libllama.so.0.0.10993",
+      "sha256": "689f5284648c4d6ae598c3e9a36746e17cadf78aa9ff6c8019ea62c73b26c689",
+      "note": "HIP build of lane commit; not a CPU overlay"
+    }
+  },
+  "mi210_follow_up": {
+    "queued_slots": [
+      "#8",
+      "#9"
+    ],
+    "status": "queued_not_run",
+    "validation_pending": [
+      "HIP qwen4exp architecture",
+      "greedy token parity vs champion",
+      "pp2048 MTP off/on"
+    ]
+  },
+  "unresolved": {
+    "task_ids": [
+      "task-4225",
+      "task-4406",
+      "task-4408"
+    ],
+    "eir_sha": "not provided",
+    "note": "IDs not found in repo; reported as supplied"
+  }
+}
