@@ -1,0 +1,21 @@
+{
+  "artifact": "qwen4_wave32_round1_2_ready_20261206",
+  "date": "2026-12-06",
+  "baseline": "97163a1a5 (epyc-root; resolves to 8da4dbd7b6fb88b2c9706284d4580e7d457974fb; not present in epyc-inference-research clone)",
+  "evidence_root": "/mnt/raid0/llm/tmp/s1-q4-fuse",
+  "status_note": "Ready diffs only. Not merged. Stage 4/5 and spare-core workers 32B-2, 32N, 32O are active and have no final verdict here.",
+  "ready_diffs": [
+    {"id": "32B-1", "task": "task-3759", "title": "mixed-slot graph reuse", "diff": "wave32_b1_graph_reuse_collapse/wave32_b1.diff", "claims": {"allow_reuse_misses": "90/90 -> 45/45 reuses"}, "evidence_found": "validation.json; test-mixed-slot-graph-reuse.log"},
+    {"id": "32J", "task": "task-3813", "title": "q8sk_mul_mat local LDS reduction", "diff": "wave32_j_q8sk_t8_crush/wave32_j.diff", "claims": {"vgprs": "103 -> 44/40", "occupancy": "2 -> 8/3", "quant_launches_per_step": "-50", "bitwise_checks": 199680}, "evidence_found": "verification.json; agent.log"},
+    {"id": "32K", "task": "task-3823", "title": "MTP dedicated catch-up graph and scheduler", "diff": "wave32_k_mtp_speed_rocket/wave32_k.diff", "claims": {"k1_draft_reuse_per_round": "0 -> 2 (100%)", "k2_reuse": "23 -> 68/72"}, "evidence_found": "not yet re-verified in this wrap-up"},
+    {"id": "32L", "task": "task-3836", "title": "mmvf_cdna_mt grid=(M,N,1)", "diff": "wave32_l_mmvf_cdna_mt/wave32_l.diff", "claims": {"occupancy": 8, "spills": 0, "bitwise_checks": 238080}, "evidence_found": "agent.log; grid.csv; cpu-parity logs"},
+    {"id": "32M", "task": "task-3853", "title": "qsa-sparse-w32m packed Q8_0 V loads", "diff": "wave32_m_qsa_sparse_q8_bw/wave32_m.diff", "claims": {"v_loads": "24 -> 16", "vgprs": "176 -> 160", "occupancy": "2 -> 3", "spills": 0, "bitwise_checks": 4614688, "slices": "S=1/4/8"}, "evidence_found": "validation.json; host-parity.log; agent.log"}
+  ],
+  "active": [
+    {"id": "Stage4", "gate": "LLAMA_QSA_INCR_INPUT=1", "result": "Q4 20k KLD 97.842%, median KLD 0.000013 (reported; not re-verified here)"},
+    {"id": "Stage5", "description": "PID-chained 8-diff Wave 32 mega-gate", "status": "pending"},
+    {"id": "32B-2", "description": "10x host planners", "status": "active spare-core"},
+    {"id": "32N", "description": "q8mf6_mul_mat_det T=2..8 crush", "status": "active spare-core"},
+    {"id": "32O", "description": "40x k_q4hc_combine T=2..8 fold", "status": "active spare-core"}
+  ]
+}
