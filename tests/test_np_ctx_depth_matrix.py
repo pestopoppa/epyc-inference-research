@@ -393,3 +393,24 @@ def test_production_t96_is_an_exact_serving_mask_not_a_cpu_count():
     with pytest.raises(ValueError, match="serving placement"):
         ndm.validate_placement(server, {"cpus": list(range(96, 192))}, False)
     ndm.validate_placement(server, {"cpus": list(range(4))}, True)
+
+
+def _bad_req(n, ms):
+    def req(s, prompt, n_predict):
+        return {"timings": {"prompt_n": len(prompt), "prompt_ms": 10.0, "predicted_n": n, "predicted_ms": ms,
+                            "cache_n": 0}}
+    return req
+
+
+@pytest.mark.parametrize("n,ms,np_n,kw", [
+    (1, 0.001, 1, {}),                 # classic 1-token / 1e6 tok/s placeholder (n_predict=1)
+    (1, 5.0, 8, {}),                   # predicted_n=1 < n_predict
+    (8, 0.001, 8, {}),                 # 1us clamp => 8e6 tok/s
+    (8, 10.0, 8, {"max_decode_tok_s": 100.0}),  # 800 tok/s > configured ceiling
+])
+def test_run_steps_rejects_placeholder_decode(n, ms, np_n, kw):
+    rows = ndm.run_steps(_bad_req(n, ms), [list(range(2000))], {"np": 1, "depths": ["1k"]}, np_n, 1e9, {}, **kw)
+    r = rows[0]
+    assert r["status"] == "ERRORS" and not r["streams"][0]["ok"]
+    assert "invalid" in r["streams"][0]["error"]
+    assert r["decode_tok_s_per_request_med"] is None and r["decode_tok_s_aggregate"] is None

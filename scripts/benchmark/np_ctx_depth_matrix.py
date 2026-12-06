@@ -495,8 +495,24 @@ def ensure_window(grant):
         raise WindowClosed()
 
 
+MAX_DECODE_TOK_S = 50000.0  # sanity ceiling; llama-server clamps n_decoded==1 to 1us => 1e6 tok/s placeholder
+MIN_PREDICTED_MS = 0.01
+
+
+def decode_timing_error(t, n_predict, max_tok_s=MAX_DECODE_TOK_S):
+    """Reason string if predicted_n/predicted_ms cannot be a real multi-token decode, else None."""
+    n, ms = t.get("predicted_n"), t.get("predicted_ms")
+    if type(n) is not int or n <= 1 or n < n_predict:
+        return f"invalid decode: predicted_n={n!r} (<=1 or < n_predict={n_predict})"
+    if type(ms) not in (int, float) or not math.isfinite(ms) or ms <= MIN_PREDICTED_MS:
+        return f"invalid decode: predicted_ms={ms!r} <= {MIN_PREDICTED_MS} (1us clamp placeholder)"
+    if n / ms * 1000.0 > max_tok_s:
+        return f"invalid decode: {n / ms * 1000.0:.1f} tok/s exceeds sanity ceiling {max_tok_s}"
+    return None
+
+
 def run_steps(req_fn, tokens_by_stream, launch, n_predict, step_cap_s, stamp, *,
-              min_decode_s=0, record=None, sample=None, start_after=None, before_step=None):
+              min_decode_s=0, max_decode_tok_s=MAX_DECODE_TOK_S, record=None, sample=None, start_after=None, before_step=None):
     """Incremental sweep for one launch.  req_fn(stream, prompt_tokens, n_predict) -> server response dict.
     Pure w.r.t. the server (injected), so it is unit-tested with a fake."""
     rows, stopped = [], None
@@ -543,6 +559,8 @@ def run_steps(req_fn, tokens_by_stream, launch, n_predict, step_cap_s, stamp, *,
                         for k in ("prompt_ms", "predicted_ms"))
             ):
                 errs[s] = "missing/invalid timing, incomplete decode, or unproven incremental prefix reuse"
+            if errs[s] is None and (bad := decode_timing_error(t, n_predict, max_decode_tok_s)):
+                errs[s] = bad
             per.append({"stream": s, "ok": errs[s] is None, "error": errs[s], "request_wall_ms": request_wall_ms[s],
                         "prompt_n": t.get("prompt_n"), "prompt_ms": t.get("prompt_ms"),
                         "predicted_n": t.get("predicted_n"), "predicted_ms": t.get("predicted_ms"),
