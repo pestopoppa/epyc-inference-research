@@ -1,0 +1,422 @@
+{
+ "task": "AKX-MUTATION-KILL-TABLE-1 (AVX-512 half)",
+ "commit": "97163a1a5",
+ "baseline": {
+  "MUL_MAT": "1699/1699",
+  "SOFT_MAX": "212/212",
+  "RMS_NORM": "21/21",
+  "FLASH_ATTN_EXT": "5683/5683",
+  "GET_ROWS": "115/115",
+  "ROPE": "448/448",
+  "test-fa-rowexact": "PASS",
+  "test-akx-numerics": "built, not run"
+ },
+ "notes": [
+  "Gates are the relevant subset per mutant, stopping at first kill; GET_ROWS and ROPE were baseline only; see gates_run.",
+  "FA mutants M5/M6/M9 are planted in the optimized (!use_ref) paths only; planting in code shared with the reference was not tried.",
+  "M10 is in the 256-bit intrinsics path of quantize_row_q8_0 that the AVX-512 build uses (no 512-bit Q8_0 quantizer).",
+  "M5b/M6b are extra SOFT_MAX variants and are not counted in the M1..M10 score."
+ ],
+ "longest_kv_numeric_tier": {
+  "flash_attn": {
+   "M5": {
+    "killed": true,
+    "killing_case": "build-cpu/bin/test-fa-rowexact ->   type=f16 n_kv=8192 mask=causal row=4 bitexact_n1_n5=1 max_abs_n1_n5=0.000e+00 nmse_n1_ref=1.000e+00 | RESULT type=f16 n_kv=8192 mask=causal D=256 kv_heads=2 gqa=12 N=5 iqk=off iqk_calls=0 iqk_count_ok=1 ref_used_iqk=0 nmse_cand_ref=1.000e+00 max_abs_cand_ref=2.484e-02 nmse_cand1_ref_max=1.000e+00 nmse_cand_oracle=1.000e+00 nmse_ref_oracle=3.682e-09 rows_differing=0 max_abs_n1_n5=0.000e+00 rowexact=ROW_EXACT finite=1 tol=5.0e-04 verdict=FAIL",
+    "gates": [
+     {
+      "cmd": "build-cpu/bin/test-fa-rowexact",
+      "result": "FAIL",
+      "ok_cases": 0
+     },
+     {
+      "cmd": "build-cpu/bin/test-backend-ops -b CPU -o FLASH_ATTN_EXT",
+      "result": "FAIL",
+      "ok_cases": 1
+     }
+    ]
+   },
+   "M6": {
+    "killed": true,
+    "killing_case": "build-cpu/bin/test-fa-rowexact ->   type=f16 n_kv=8192 mask=causal row=4 bitexact_n1_n5=1 max_abs_n1_n5=0.000e+00 nmse_n1_ref=5.336e+03 | RESULT type=f16 n_kv=8192 mask=causal D=256 kv_heads=2 gqa=12 N=5 iqk=off iqk_calls=0 iqk_count_ok=1 ref_used_iqk=0 nmse_cand_ref=5.320e+03 max_abs_cand_ref=5.230e-01 nmse_cand1_ref_max=5.336e+03 nmse_cand_oracle=5.320e+03 nmse_ref_oracle=3.682e-09 rows_differing=0 max_abs_n1_n5=0.000e+00 rowexact=ROW_EXACT finite=1 tol=5.0e-04 verdict=FAIL",
+    "gates": [
+     {
+      "cmd": "build-cpu/bin/test-fa-rowexact",
+      "result": "FAIL",
+      "ok_cases": 0
+     },
+     {
+      "cmd": "build-cpu/bin/test-backend-ops -b CPU -o FLASH_ATTN_EXT",
+      "result": "FAIL",
+      "ok_cases": 1
+     }
+    ]
+   }
+  },
+  "soft_max_default_tier": {
+   "M5b_all_zeros": "SURVIVED",
+   "M6b_constant": "SURVIVED"
+  },
+  "soft_max_property_tier": {
+   "M5b_all_zeros": "KILLED",
+   "M6b_constant": "SURVIVED (1/n sums to 1)"
+  }
+ },
+ "mutants": [
+  {
+   "id": "M1",
+   "family": "precision/scale",
+   "file_line": "ggml/src/ggml-cpu/arch/x86/quants.c:1612",
+   "mutation_desc": "Q8_0xQ8_0 vec_dot AVX-512 VNNI result scaled by 1.01",
+   "killed": false,
+   "killing_case": null,
+   "gates_run": [
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o MUL_MAT",
+     "result": "PASS",
+     "ok_cases": 1700
+    },
+    {
+     "cmd": "build-cpu/bin/test-fa-rowexact",
+     "result": "PASS"
+    }
+   ],
+   "witness_result": {
+    "mutant": [
+     "q8_0_matvec_even_blocks nmse=1.042e-04 max_abs=1.412e+02 out_sum=54285.7",
+     "q8_0_matvec_odd_blocks nmse=1.131e-04 max_abs=1.493e+02 out_sum=56507.2"
+    ],
+    "clean": [
+     "q8_0_matvec_even_blocks nmse=5.003e-08 max_abs=4.139e+00 out_sum=53748.2",
+     "q8_0_matvec_odd_blocks nmse=4.041e-07 max_abs=1.021e+01 out_sum=55947.8"
+    ],
+    "oracle": "independent double precision (/tmp/akx_witness.cpp)",
+    "witness_detects": true
+   }
+  },
+  {
+   "id": "M2",
+   "family": "boundary/tail",
+   "file_line": "ggml/src/ggml-cpu/vec.cpp:124",
+   "mutation_desc": "F32 vec_dot (AVX-512 build) drops the scalar tail i in [np,n)",
+   "killed": false,
+   "killing_case": null,
+   "gates_run": [
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o MUL_MAT",
+     "result": "PASS",
+     "ok_cases": 1700
+    },
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o FLASH_ATTN_EXT",
+     "result": "INCOMPLETE_timeout",
+     "ok_cases": 4619
+    },
+    {
+     "cmd": "build-cpu/bin/test-fa-rowexact",
+     "result": "PASS"
+    },
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o FLASH_ATTN_EXT -p .*kv=512,.*",
+     "result": "PASS"
+    },
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o FLASH_ATTN_EXT -p ^(?!.*kv=512,).*",
+     "result": "PASS"
+    }
+   ],
+   "witness_result": {
+    "mutant": [
+     "f32_matvec_tail31 nmse=1.577e-01 max_abs=5.706e+03 out_sum=33474.8"
+    ],
+    "clean": [
+     "f32_matvec_tail31 nmse=2.265e-14 max_abs=2.363e-03 out_sum=55512.3"
+    ],
+    "oracle": "independent double precision (/tmp/akx_witness.cpp)",
+    "witness_detects": true
+   }
+  },
+  {
+   "id": "M3",
+   "family": "reduction/lane",
+   "file_line": "ggml/src/ggml-cpu/vec.cpp:662",
+   "mutation_desc": "AVX-512 softmax horizontal sum keeps only the lower 256-bit lane",
+   "killed": true,
+   "killing_case": "build-cpu/bin/test-backend-ops -b CPU -o FLASH_ATTN_EXT -> [FLASH_ATTN_EXT] ERR = 0.249317390 > 0.000500000   FLASH_ATTN_EXT(hsk=64,hsv=64,nh=4,nr23=[1,1],kv=113,nb=75,mask=1,sinks=1,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f32,type_V=f32,permute=[0,1,2,3]): test failed FAIL",
+   "gates_run": [
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o SOFT_MAX",
+     "result": "PASS",
+     "ok_cases": 213
+    },
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o FLASH_ATTN_EXT",
+     "result": "FAIL",
+     "ok_cases": 387
+    }
+   ],
+   "witness_result": null
+  },
+  {
+   "id": "M4",
+   "family": "sign/negation",
+   "file_line": "ggml/src/ggml-cpu/ops.cpp:4780",
+   "mutation_desc": "RMS_NORM AVX-512 K-split path (ne00>=4096) uses mean - eps",
+   "killed": false,
+   "killing_case": null,
+   "gates_run": [
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o RMS_NORM",
+     "result": "PASS",
+     "ok_cases": 22
+    },
+    {
+     "cmd": "build-cpu/bin/test-fa-rowexact",
+     "result": "PASS"
+    }
+   ],
+   "witness_result": {
+    "mutant": [
+     "rms_smallscale_n8192 nmse=1.724e-01 max_abs=6.232e-01 out_sum=160.704"
+    ],
+    "clean": [
+     "rms_smallscale_n8192 nmse=1.345e-15 max_abs=9.738e-08 out_sum=113.557"
+    ],
+    "oracle": "independent double precision (/tmp/akx_witness.cpp)",
+    "witness_detects": true
+   }
+  },
+  {
+   "id": "M5",
+   "family": "softmax/all-zeros",
+   "file_line": "ggml/src/ggml-cpu/ops.cpp:12025, ggml/src/ggml-cpu/ops.cpp:12415, ggml/src/ggml-cpu/ops.cpp:12504",
+   "mutation_desc": "FLASH_ATTN_EXT optimized paths write zeros when n_kv >= 4096",
+   "killed": true,
+   "killing_case": "build-cpu/bin/test-fa-rowexact ->   type=f16 n_kv=8192 mask=causal row=4 bitexact_n1_n5=1 max_abs_n1_n5=0.000e+00 nmse_n1_ref=1.000e+00 | RESULT type=f16 n_kv=8192 mask=causal D=256 kv_heads=2 gqa=12 N=5 iqk=off iqk_calls=0 iqk_count_ok=1 ref_used_iqk=0 nmse_cand_ref=1.000e+00 max_abs_cand_ref=2.484e-02 nmse_cand1_ref_max=1.000e+00 nmse_cand_oracle=1.000e+00 nmse_ref_oracle=3.682e-09 rows_differing=0 max_abs_n1_n5=0.000e+00 rowexact=ROW_EXACT finite=1 tol=5.0e-04 verdict=FAIL",
+   "gates_run": [
+    {
+     "cmd": "build-cpu/bin/test-fa-rowexact",
+     "result": "FAIL",
+     "ok_cases": 0
+    },
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o FLASH_ATTN_EXT",
+     "result": "FAIL",
+     "ok_cases": 1
+    }
+   ],
+   "witness_result": null
+  },
+  {
+   "id": "M6",
+   "family": "softmax/constant",
+   "file_line": "ggml/src/ggml-cpu/ops.cpp:12025, ggml/src/ggml-cpu/ops.cpp:12415, ggml/src/ggml-cpu/ops.cpp:12504",
+   "mutation_desc": "FLASH_ATTN_EXT optimized paths write 0.5f when n_kv >= 4096",
+   "killed": true,
+   "killing_case": "build-cpu/bin/test-fa-rowexact ->   type=f16 n_kv=8192 mask=causal row=4 bitexact_n1_n5=1 max_abs_n1_n5=0.000e+00 nmse_n1_ref=5.336e+03 | RESULT type=f16 n_kv=8192 mask=causal D=256 kv_heads=2 gqa=12 N=5 iqk=off iqk_calls=0 iqk_count_ok=1 ref_used_iqk=0 nmse_cand_ref=5.320e+03 max_abs_cand_ref=5.230e-01 nmse_cand1_ref_max=5.336e+03 nmse_cand_oracle=5.320e+03 nmse_ref_oracle=3.682e-09 rows_differing=0 max_abs_n1_n5=0.000e+00 rowexact=ROW_EXACT finite=1 tol=5.0e-04 verdict=FAIL",
+   "gates_run": [
+    {
+     "cmd": "build-cpu/bin/test-fa-rowexact",
+     "result": "FAIL",
+     "ok_cases": 0
+    },
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o FLASH_ATTN_EXT",
+     "result": "FAIL",
+     "ok_cases": 1
+    }
+   ],
+   "witness_result": null
+  },
+  {
+   "id": "M7",
+   "family": "precision/exp",
+   "file_line": "ggml/src/ggml-cpu/vec.h:1272",
+   "mutation_desc": "AVX-512 ggml_v_expf linear coefficient 0x1.ffffecp-1f x1.05",
+   "killed": true,
+   "killing_case": "build-cpu/bin/test-backend-ops -b CPU -o FLASH_ATTN_EXT -p .*kv=512,.* -> [FLASH_ATTN_EXT] ERR = 0.000507401 > 0.000500000   FLASH_ATTN_EXT(hsk=128,hsv=128,nh=4,nr23=[1,1],kv=512,nb=75,mask=1,sinks=1,max_bias=0.000000,logit_softcap=10.000000,prec=def,type_K=f16,type_V=f16,permute=[0,1,2,3]): test failed FAIL",
+   "gates_run": [
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o SOFT_MAX",
+     "result": "PASS",
+     "ok_cases": 213
+    },
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o FLASH_ATTN_EXT",
+     "result": "INCOMPLETE_timeout",
+     "ok_cases": 1440
+    },
+    {
+     "cmd": "build-cpu/bin/test-fa-rowexact",
+     "result": "PASS"
+    },
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o FLASH_ATTN_EXT -p .*kv=512,.*",
+     "result": "FAIL"
+    },
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o FLASH_ATTN_EXT -p ^(?!.*kv=512,).*",
+     "result": "FAIL"
+    }
+   ],
+   "witness_result": {
+    "mutant": [
+     "softmax_nonuniform_n8192 nmse=3.467e-05 max_abs=1.663e-03 out_sum=1"
+    ],
+    "clean": [
+     "softmax_nonuniform_n8192 nmse=1.238e-15 max_abs=1.253e-08 out_sum=1"
+    ],
+    "oracle": "independent double precision (/tmp/akx_witness.cpp)",
+    "witness_detects": true,
+    "softmax_property_tier(--autokernel-properties --suite-seed 1)": {
+     "rc": 0,
+     "first_fail_lines": []
+    }
+   }
+  },
+  {
+   "id": "M8",
+   "family": "indexing/stride",
+   "file_line": "ggml/src/ggml-cpu/arch/x86/quants.c:1584",
+   "mutation_desc": "Q8_0 vec_dot AVX-512 paired loop reads y block ib instead of ib+1 on the last pair",
+   "killed": true,
+   "killing_case": "build-cpu/bin/test-fa-rowexact ->   type=q8_0 n_kv=8192 mask=causal row=4 bitexact_n1_n5=1 max_abs_n1_n5=0.000e+00 nmse_n1_ref=0.000e+00 | RESULT type=q8_0 n_kv=8192 mask=causal D=256 kv_heads=2 gqa=12 N=5 iqk=off iqk_calls=0 iqk_count_ok=1 ref_used_iqk=0 nmse_cand_ref=0.000e+00 max_abs_cand_ref=0.000e+00 nmse_cand1_ref_max=0.000e+00 nmse_cand_oracle=2.922e-02 nmse_ref_oracle=2.922e-02 rows_differing=0 max_abs_n1_n5=0.000e+00 rowexact=ROW_EXACT finite=1 tol=5.0e-04 verdict=FAIL",
+   "gates_run": [
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o MUL_MAT",
+     "result": "PASS",
+     "ok_cases": 1700
+    },
+    {
+     "cmd": "build-cpu/bin/test-fa-rowexact",
+     "result": "FAIL"
+    }
+   ],
+   "witness_result": {
+    "mutant": [
+     "q8_0_matvec_even_blocks nmse=4.411e-04 max_abs=3.719e+02 out_sum=54810.8",
+     "q8_0_matvec_odd_blocks nmse=4.041e-07 max_abs=1.021e+01 out_sum=55947.8"
+    ],
+    "clean": [
+     "q8_0_matvec_even_blocks nmse=5.003e-08 max_abs=4.139e+00 out_sum=53748.2",
+     "q8_0_matvec_odd_blocks nmse=4.041e-07 max_abs=1.021e+01 out_sum=55947.8"
+    ],
+    "oracle": "independent double precision (/tmp/akx_witness.cpp)",
+    "witness_detects": true
+   }
+  },
+  {
+   "id": "M9",
+   "family": "mask/predication",
+   "file_line": "ggml/src/ggml-cpu/ops.cpp:11784, ggml/src/ggml-cpu/ops.cpp:11779, ggml/src/ggml-cpu/ops.cpp:11875, ggml/src/ggml-cpu/ops.cpp:12266, ggml/src/ggml-cpu/ops.cpp:12279",
+   "mutation_desc": "FLASH_ATTN_EXT optimized paths treat -inf as 0 on the last 64 KV cells (per-cell and tiled)",
+   "killed": true,
+   "killing_case": "build-cpu/bin/test-fa-rowexact ->   type=f16 n_kv=8192 mask=ragged row=4 bitexact_n1_n5=0 max_abs_n1_n5=1.708e-03 nmse_n1_ref=4.966e-12 | RESULT type=f16 n_kv=8192 mask=ragged D=256 kv_heads=2 gqa=12 N=5 iqk=off iqk_calls=0 iqk_count_ok=1 ref_used_iqk=0 nmse_cand_ref=3.299e-03 max_abs_cand_ref=1.708e-03 nmse_cand1_ref_max=6.024e-12 nmse_cand_oracle=3.299e-03 nmse_ref_oracle=3.854e-09 rows_differing=4 max_abs_n1_n5=1.708e-03 rowexact=NOT_ROW_EXACT finite=1 tol=5.0e-04 verdict=FAIL",
+   "gates_run": [
+    {
+     "cmd": "build-cpu/bin/test-fa-rowexact",
+     "result": "FAIL",
+     "ok_cases": 0
+    },
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o FLASH_ATTN_EXT",
+     "result": "FAIL",
+     "ok_cases": 2
+    }
+   ],
+   "witness_result": null
+  },
+  {
+   "id": "M10",
+   "family": "precision/rounding",
+   "file_line": "ggml/src/ggml-cpu/arch/x86/quants.c:343",
+   "mutation_desc": "quantize_row_q8_0 (256-bit path used by the AVX-512 build) truncates instead of round-to-nearest",
+   "killed": false,
+   "killing_case": null,
+   "gates_run": [
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o MUL_MAT",
+     "result": "PASS",
+     "ok_cases": 1700
+    },
+    {
+     "cmd": "build-cpu/bin/test-fa-rowexact",
+     "result": "PASS"
+    }
+   ],
+   "witness_result": {
+    "mutant": [
+     "q8_0_matvec_even_blocks nmse=3.865e-05 max_abs=8.577e+01 out_sum=53403.2",
+     "q8_0_matvec_odd_blocks nmse=2.390e-05 max_abs=6.908e+01 out_sum=55639.4"
+    ],
+    "clean": [
+     "q8_0_matvec_even_blocks nmse=5.003e-08 max_abs=4.139e+00 out_sum=53748.2",
+     "q8_0_matvec_odd_blocks nmse=4.041e-07 max_abs=1.021e+01 out_sum=55947.8"
+    ],
+    "oracle": "independent double precision (/tmp/akx_witness.cpp)",
+    "witness_detects": true
+   }
+  },
+  {
+   "id": "M5b",
+   "family": "softmax/all-zeros",
+   "file_line": "ggml/src/ggml-cpu/ops.cpp:7849",
+   "mutation_desc": "SOFT_MAX writes zeros when ne00 >= 4096 (shared with use_ref reference)",
+   "killed": false,
+   "killing_case": null,
+   "gates_run": [
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o SOFT_MAX",
+     "result": "PASS",
+     "ok_cases": 213
+    }
+   ],
+   "witness_result": {
+    "mutant": [
+     "softmax_nonuniform_n8192 nmse=1.000e+00 max_abs=3.028e-01 out_sum=0"
+    ],
+    "clean": [
+     "softmax_nonuniform_n8192 nmse=1.238e-15 max_abs=1.253e-08 out_sum=1"
+    ],
+    "oracle": "independent double precision (/tmp/akx_witness.cpp)",
+    "witness_detects": true,
+    "softmax_property_tier(--autokernel-properties --suite-seed 1)": {
+     "rc": 1,
+     "first_fail_lines": [
+      "SOFT_MAX(type=f32,ne=[200001,2,3,1],mask=1,sinks=1,m_prec=f32,nr23=[1,1],scale=0.100000,max_bias=8.000000,inplace=0): AK_PROP_V2 metric=softmax_invariants/v1 residual=1.0001 tolerance=0.0001 passed=0 suite_seed=1 transform=identity | test failed FAIL",
+      "SOFT_MAX(type=f32,ne=[200001,2,3,1],mask=1,sinks=1,m_prec=f16,nr23=[1,1],scale=0.100000,max_bias=8.000000,inplace=0): AK_PROP_V2 metric=softmax_invariants/v1 residual=1.0001 tolerance=0.0001 passed=0 suite_seed=1 transform=identity | test failed FAIL",
+      "SOFT_MAX(type=f32,ne=[200000,1,1,1],mask=0,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0): AK_PROP_V2 metric=softmax_invariants/v1 residual=1 tolerance=0.0001 passed=0 suite_seed=1 transform=identity | test failed FAIL"
+     ]
+    }
+   }
+  },
+  {
+   "id": "M6b",
+   "family": "softmax/constant",
+   "file_line": "ggml/src/ggml-cpu/ops.cpp:7849",
+   "mutation_desc": "SOFT_MAX writes 1/ne00 when ne00 >= 4096 (shared with use_ref reference)",
+   "killed": false,
+   "killing_case": null,
+   "gates_run": [
+    {
+     "cmd": "build-cpu/bin/test-backend-ops -b CPU -o SOFT_MAX",
+     "result": "PASS",
+     "ok_cases": 213
+    }
+   ],
+   "witness_result": {
+    "mutant": [
+     "softmax_nonuniform_n8192 nmse=9.995e-01 max_abs=3.027e-01 out_sum=1"
+    ],
+    "clean": [
+     "softmax_nonuniform_n8192 nmse=1.238e-15 max_abs=1.253e-08 out_sum=1"
+    ],
+    "oracle": "independent double precision (/tmp/akx_witness.cpp)",
+    "witness_detects": true,
+    "softmax_property_tier(--autokernel-properties --suite-seed 1)": {
+     "rc": 0,
+     "first_fail_lines": []
+    }
+   }
+  }
+ ]
+}
