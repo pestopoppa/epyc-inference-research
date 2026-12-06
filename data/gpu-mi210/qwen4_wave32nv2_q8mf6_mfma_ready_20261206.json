@@ -1,0 +1,38 @@
+{
+  "task_id": "task-4108",
+  "wave": "Wave 32N-V2",
+  "date": "2026-12-06",
+  "status": "ready_for_stage7",
+  "codex_model": "gpt-6.1-sol",
+  "codex_reasoning_effort": "high",
+  "llama_cpp_base_commit": "97163a1a558adc89c35197e2f75feb436d5e7b02",
+  "files_changed": ["mmq-q8-mf.cu"],
+  "patch_check": "git apply --check clean",
+  "design": {
+    "compute_core": "MFMA + LDS retained (supersedes Wave 32N-V1, which regressed without MFMA)",
+    "dispatch": "T=1 dispatch preserved verbatim"
+  },
+  "fixes": {
+    "fix_a": {
+      "env": "GGML_HIP_Q8MF6_PREQ_BATCH_W32NV2=1",
+      "default": "on",
+      "vgprs": 122,
+      "description": "routes ne[2] batch through q8mf_pre_i8 + prequantized MFMA; removes N/32x inline quant and the 147-VGPR cliff"
+    },
+    "fix_b": {
+      "env": "GGML_HIP_Q8MF6_NOSK_MFMA_W32NV2=1",
+      "default": "on",
+      "vgprs": "102-120",
+      "waves_per_simd": 4,
+      "spills": 0,
+      "atomics": 0,
+      "wbinvl1_vol": 0,
+      "description": "independent default-on gate; ISA-verified"
+    }
+  },
+  "host_parity": {
+    "cases": 924,
+    "result": "bit-exact, 0 ULP across all tested routes"
+  },
+  "pending": ["GPU timing", "model KLD (Stage 7)"]
+}
