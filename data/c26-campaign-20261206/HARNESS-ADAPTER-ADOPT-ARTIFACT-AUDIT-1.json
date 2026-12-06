@@ -1,0 +1,274 @@
+{
+  "task_id": "HARNESS-ADAPTER-ADOPT-ARTIFACT-AUDIT-1",
+  "generated_at_utc": "2026-12-06T19:50:57.823797+00:00",
+  "sources": [
+    "https://huggingface.co/api/models/harness-hub/Inkling-2-Mini-pi-adapted/tree/main?recursive=true&limit=1000",
+    "https://huggingface.co/api/models/harness-hub/Inkling-2-Mini-pi-adapted-GGUF/tree/main?recursive=true&limit=1000",
+    "https://huggingface.co/api/models/harness-hub/Inkling-2-Mini-hermes-adapted/tree/main?recursive=true&limit=1000",
+    "https://huggingface.co/api/models/harness-hub/Inkling-2-Mini-hermes-adapted-GGUF/tree/main?recursive=true&limit=1000",
+    "https://huggingface.co/api/models/harness-hub/Inkling-2-Mini-codex-adapted/tree/main?recursive=true&limit=1000",
+    "https://huggingface.co/api/models/harness-hub/Inkling-2-Mini-codex-adapted-GGUF/tree/main?recursive=true&limit=1000"
+  ],
+  "scope": "All GGUF and safetensors files in the six listed model repositories; metadata only.",
+  "artifacts": [
+    {
+      "repo_id": "harness-hub/Inkling-2-Mini-pi-adapted",
+      "path": "adapter_model.safetensors",
+      "size_bytes": 53507400,
+      "size_gib": 0.049833,
+      "sha256": "fbe6a110c14435d6ccaede0f9d3e0ecb8040f5c16029a6d5e38bbd77858b0b12",
+      "git_blob_oid": "a157482f207653f7468f8f6785e0f39713ce40e9",
+      "hash_source": "hf_lfs_sha256",
+      "base_model_id": "thinkingmachines/Inkling-2-Mini",
+      "lora_rank": 32,
+      "lora_alpha": 64,
+      "target_modules": ".*language_model.*self_attn\\.(q_proj|k_proj|v_proj|o_proj)\\.linear",
+      "config_source": "https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted/blob/main/adapter_config.json",
+      "artifact_type": "peft_adapter",
+      "offline_merge_go_nogo": {
+        "verdict": "no-go",
+        "reason": "No-go now: evaluator's PEFT BF16 merge requires base weights and disk headroom; its 27B estimate alone is 164 GiB, above the reported ~27 GB free; Inkling architecture and vLLM variants are not validated by that evaluator."
+      }
+    },
+    {
+      "repo_id": "harness-hub/Inkling-2-Mini-pi-adapted",
+      "path": "vllm/adapter_model.safetensors",
+      "size_bytes": 53504520,
+      "size_gib": 0.04983,
+      "sha256": "5bc115a58d2129fa91fa7a89856191cd0dabc1066ef07ebfedf8f496a392b4d1",
+      "git_blob_oid": "6f96970a6332246e415e8b43324d1aef898c2dd0",
+      "hash_source": "hf_lfs_sha256",
+      "base_model_id": "thinkingmachines/Inkling-2-Mini",
+      "lora_rank": 32,
+      "lora_alpha": 64,
+      "target_modules": [
+        "wk_dv",
+        "wo_ud",
+        "wq_du",
+        "wv_dv"
+      ],
+      "config_source": "https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted/blob/main/vllm/adapter_config.json",
+      "artifact_type": "peft_adapter",
+      "offline_merge_go_nogo": {
+        "verdict": "no-go",
+        "reason": "No-go now: evaluator's PEFT BF16 merge requires base weights and disk headroom; its 27B estimate alone is 164 GiB, above the reported ~27 GB free; Inkling architecture and vLLM variants are not validated by that evaluator."
+      }
+    },
+    {
+      "repo_id": "harness-hub/Inkling-2-Mini-pi-adapted-GGUF",
+      "path": "Inkling-2-Mini-pi-adapted-Q8_0.gguf",
+      "size_bytes": 27820099264,
+      "size_gib": 25.909486,
+      "sha256": "1a51644605e6c930123e96c114765f73d6a7c41fc0772e05e8b5a58f5635a430",
+      "git_blob_oid": "5e3de0e1db331b6c9acc76f766f4f911026e8f0d",
+      "hash_source": "hf_lfs_sha256",
+      "base_model_id": "thinkingmachines/Inkling-2-Mini",
+      "lora_rank": 32,
+      "lora_alpha": 64,
+      "target_modules": ".*language_model.*self_attn\\.(q_proj|k_proj|v_proj|o_proj)\\.linear",
+      "config_source": "https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted/blob/main/adapter_config.json",
+      "artifact_type": "merged_gguf",
+      "offline_merge_go_nogo": {
+        "verdict": "no-go",
+        "reason": "No-go for offline merge: already merged and quantized; the evaluator's PEFT BF16 merge path does not consume merged GGUF."
+      }
+    },
+    {
+      "repo_id": "harness-hub/Inkling-2-Mini-pi-adapted-GGUF",
+      "path": "Inkling-2-Mini-pi-adapted-lora-F16.gguf",
+      "size_bytes": 26752000,
+      "size_gib": 0.024915,
+      "sha256": "cb4e8974357f1014b161a57533e6aca626fcc55a0f4300ef61c08d671bbb78dc",
+      "git_blob_oid": "a416297bc15464caec76695001ab1040226391d9",
+      "hash_source": "hf_lfs_sha256",
+      "base_model_id": "thinkingmachines/Inkling-2-Mini",
+      "lora_rank": 32,
+      "lora_alpha": 64,
+      "target_modules": ".*language_model.*self_attn\\.(q_proj|k_proj|v_proj|o_proj)\\.linear",
+      "config_source": "https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted/blob/main/adapter_config.json",
+      "artifact_type": "lora_gguf",
+      "offline_merge_go_nogo": {
+        "verdict": "no-go",
+        "reason": "No-go: evaluator forbids runtime LoRA and export-lora; use the PEFT adapter for a BF16 merge after readiness and architecture checks."
+      }
+    },
+    {
+      "repo_id": "harness-hub/Inkling-2-Mini-hermes-adapted",
+      "path": "adapter_model.safetensors",
+      "size_bytes": 53507400,
+      "size_gib": 0.049833,
+      "sha256": "b10a3e00c0f0f5768bcbd1f727ad1f280c9fdfc4695a7c996f9cb1cc4b088112",
+      "git_blob_oid": "766a09af54fbd2482e1212df552b8febcb12e925",
+      "hash_source": "hf_lfs_sha256",
+      "base_model_id": "thinkingmachines/Inkling-2-Mini",
+      "lora_rank": 32,
+      "lora_alpha": 64,
+      "target_modules": ".*language_model.*self_attn\\.(q_proj|k_proj|v_proj|o_proj)\\.linear",
+      "config_source": "https://huggingface.co/harness-hub/Inkling-2-Mini-hermes-adapted/blob/main/adapter_config.json",
+      "artifact_type": "peft_adapter",
+      "offline_merge_go_nogo": {
+        "verdict": "no-go",
+        "reason": "No-go now: evaluator's PEFT BF16 merge requires base weights and disk headroom; its 27B estimate alone is 164 GiB, above the reported ~27 GB free; Inkling architecture and vLLM variants are not validated by that evaluator."
+      }
+    },
+    {
+      "repo_id": "harness-hub/Inkling-2-Mini-hermes-adapted",
+      "path": "vllm/adapter_model.safetensors",
+      "size_bytes": 53504520,
+      "size_gib": 0.04983,
+      "sha256": "a7559df0affdae49fbe21185de48db5045295cb52ee6d14668fb9d0512530451",
+      "git_blob_oid": "086f5893c9529ddda7c927e88126152703639259",
+      "hash_source": "hf_lfs_sha256",
+      "base_model_id": "thinkingmachines/Inkling-2-Mini",
+      "lora_rank": 32,
+      "lora_alpha": 64,
+      "target_modules": [
+        "wk_dv",
+        "wo_ud",
+        "wq_du",
+        "wv_dv"
+      ],
+      "config_source": "https://huggingface.co/harness-hub/Inkling-2-Mini-hermes-adapted/blob/main/vllm/adapter_config.json",
+      "artifact_type": "peft_adapter",
+      "offline_merge_go_nogo": {
+        "verdict": "no-go",
+        "reason": "No-go now: evaluator's PEFT BF16 merge requires base weights and disk headroom; its 27B estimate alone is 164 GiB, above the reported ~27 GB free; Inkling architecture and vLLM variants are not validated by that evaluator."
+      }
+    },
+    {
+      "repo_id": "harness-hub/Inkling-2-Mini-hermes-adapted-GGUF",
+      "path": "Inkling-2-Mini-hermes-adapted-Q8_0.gguf",
+      "size_bytes": 27820099264,
+      "size_gib": 25.909486,
+      "sha256": "bee0364841194d184e9d2006120833321b0d546c00e14181da12b0765e6498c2",
+      "git_blob_oid": "b16a6aee10f5486b6ae4bfcba3c9274bbcae410e",
+      "hash_source": "hf_lfs_sha256",
+      "base_model_id": "thinkingmachines/Inkling-2-Mini",
+      "lora_rank": 32,
+      "lora_alpha": 64,
+      "target_modules": ".*language_model.*self_attn\\.(q_proj|k_proj|v_proj|o_proj)\\.linear",
+      "config_source": "https://huggingface.co/harness-hub/Inkling-2-Mini-hermes-adapted/blob/main/adapter_config.json",
+      "artifact_type": "merged_gguf",
+      "offline_merge_go_nogo": {
+        "verdict": "no-go",
+        "reason": "No-go for offline merge: already merged and quantized; the evaluator's PEFT BF16 merge path does not consume merged GGUF."
+      }
+    },
+    {
+      "repo_id": "harness-hub/Inkling-2-Mini-hermes-adapted-GGUF",
+      "path": "Inkling-2-Mini-hermes-adapted-lora-F16.gguf",
+      "size_bytes": 26752000,
+      "size_gib": 0.024915,
+      "sha256": "9746d58d23bea31ce67acbe1721cea9ef8d20ab4bacbafa0f96cddd66b87a8a7",
+      "git_blob_oid": "204504fbb862832a81eccd1952358eb16873aa50",
+      "hash_source": "hf_lfs_sha256",
+      "base_model_id": "thinkingmachines/Inkling-2-Mini",
+      "lora_rank": 32,
+      "lora_alpha": 64,
+      "target_modules": ".*language_model.*self_attn\\.(q_proj|k_proj|v_proj|o_proj)\\.linear",
+      "config_source": "https://huggingface.co/harness-hub/Inkling-2-Mini-hermes-adapted/blob/main/adapter_config.json",
+      "artifact_type": "lora_gguf",
+      "offline_merge_go_nogo": {
+        "verdict": "no-go",
+        "reason": "No-go: evaluator forbids runtime LoRA and export-lora; use the PEFT adapter for a BF16 merge after readiness and architecture checks."
+      }
+    },
+    {
+      "repo_id": "harness-hub/Inkling-2-Mini-codex-adapted",
+      "path": "adapter_model.safetensors",
+      "size_bytes": 53507400,
+      "size_gib": 0.049833,
+      "sha256": "e35567ab39e43dd2c1409e64ce5ec7238927a5d114cbc4e31b663c692273550c",
+      "git_blob_oid": "dea0379a1e621dacc8a9f160f836b901d45f889d",
+      "hash_source": "hf_lfs_sha256",
+      "base_model_id": "thinkingmachines/Inkling-2-Mini",
+      "lora_rank": 32,
+      "lora_alpha": 64,
+      "target_modules": ".*language_model.*self_attn\\.(q_proj|k_proj|v_proj|o_proj)\\.linear",
+      "config_source": "https://huggingface.co/harness-hub/Inkling-2-Mini-codex-adapted/blob/main/adapter_config.json",
+      "artifact_type": "peft_adapter",
+      "offline_merge_go_nogo": {
+        "verdict": "no-go",
+        "reason": "No-go now: evaluator's PEFT BF16 merge requires base weights and disk headroom; its 27B estimate alone is 164 GiB, above the reported ~27 GB free; Inkling architecture and vLLM variants are not validated by that evaluator."
+      }
+    },
+    {
+      "repo_id": "harness-hub/Inkling-2-Mini-codex-adapted",
+      "path": "vllm/adapter_model.safetensors",
+      "size_bytes": 53504520,
+      "size_gib": 0.04983,
+      "sha256": "1f6efa0bbdba65425273622599bc2a52c8951d45fb58ddac5b3089a088f33276",
+      "git_blob_oid": "40c6a32c7c9a564f1338729cd178729f0d0c1949",
+      "hash_source": "hf_lfs_sha256",
+      "base_model_id": "thinkingmachines/Inkling-2-Mini",
+      "lora_rank": 32,
+      "lora_alpha": 64,
+      "target_modules": [
+        "wk_dv",
+        "wo_ud",
+        "wq_du",
+        "wv_dv"
+      ],
+      "config_source": "https://huggingface.co/harness-hub/Inkling-2-Mini-codex-adapted/blob/main/vllm/adapter_config.json",
+      "artifact_type": "peft_adapter",
+      "offline_merge_go_nogo": {
+        "verdict": "no-go",
+        "reason": "No-go now: evaluator's PEFT BF16 merge requires base weights and disk headroom; its 27B estimate alone is 164 GiB, above the reported ~27 GB free; Inkling architecture and vLLM variants are not validated by that evaluator."
+      }
+    },
+    {
+      "repo_id": "harness-hub/Inkling-2-Mini-codex-adapted-GGUF",
+      "path": "Inkling-2-Mini-codex-adapted-Q8_0.gguf",
+      "size_bytes": 27820099264,
+      "size_gib": 25.909486,
+      "sha256": "a990315d7349213b2f6c7b62a25b416700b229a844e08eee96a1a1f020f246bd",
+      "git_blob_oid": "c32fdcc0e33424aec2bc57de49d09421959f546c",
+      "hash_source": "hf_lfs_sha256",
+      "base_model_id": "thinkingmachines/Inkling-2-Mini",
+      "lora_rank": 32,
+      "lora_alpha": 64,
+      "target_modules": ".*language_model.*self_attn\\.(q_proj|k_proj|v_proj|o_proj)\\.linear",
+      "config_source": "https://huggingface.co/harness-hub/Inkling-2-Mini-codex-adapted/blob/main/adapter_config.json",
+      "artifact_type": "merged_gguf",
+      "offline_merge_go_nogo": {
+        "verdict": "no-go",
+        "reason": "No-go for offline merge: already merged and quantized; the evaluator's PEFT BF16 merge path does not consume merged GGUF."
+      }
+    },
+    {
+      "repo_id": "harness-hub/Inkling-2-Mini-codex-adapted-GGUF",
+      "path": "Inkling-2-Mini-codex-adapted-lora-F16.gguf",
+      "size_bytes": 26752000,
+      "size_gib": 0.024915,
+      "sha256": "6d7a452b7aa31cc15392ab1b7251da7688bbff00300a2b70a7cac025dd914876",
+      "git_blob_oid": "70fd994844765aae3094c2d9bcbed65e333e9b6c",
+      "hash_source": "hf_lfs_sha256",
+      "base_model_id": "thinkingmachines/Inkling-2-Mini",
+      "lora_rank": 32,
+      "lora_alpha": 64,
+      "target_modules": ".*language_model.*self_attn\\.(q_proj|k_proj|v_proj|o_proj)\\.linear",
+      "config_source": "https://huggingface.co/harness-hub/Inkling-2-Mini-codex-adapted/blob/main/adapter_config.json",
+      "artifact_type": "lora_gguf",
+      "offline_merge_go_nogo": {
+        "verdict": "no-go",
+        "reason": "No-go: evaluator forbids runtime LoRA and export-lora; use the PEFT adapter for a BF16 merge after readiness and architecture checks."
+      }
+    }
+  ],
+  "qwen4_checkpoint_bucket": {
+    "repo_id": "harness-hub/harness-adapters-checkpoints",
+    "url": "https://huggingface.co/api/buckets/harness-hub/harness-adapters-checkpoints/tree",
+    "http_status": 401,
+    "status": "inaccessible_or_not_found",
+    "artifacts": null,
+    "note": "Inventory unknown; HTTP response cannot distinguish private from nonexistent."
+  },
+  "codex_q8_size_resolution": {
+    "repo_id": "harness-hub/Inkling-2-Mini-codex-adapted-GGUF",
+    "path": "Inkling-2-Mini-codex-adapted-Q8_0.gguf",
+    "size_bytes": 27820099264,
+    "size_gib": 25.909486,
+    "conclusion": "HF metadata confirms approximately 28 decimal GB; the base model card states 26.4B total and 3.4B active parameters, not 276B. File content was not downloaded or validated.",
+    "base_card": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/blob/main/README.md"
+  }
+}
