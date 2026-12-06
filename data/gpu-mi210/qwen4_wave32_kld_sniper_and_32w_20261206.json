@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-06",
+  "task": "task-3977",
+  "title": "Wave 32 KLD Sniper + Stage 5B PID-chained bisect + Wave 32W prefill #1 launch",
+  "model_role": "Claude Opus medium",
+  "status": "partial: static audit complete, no defect proven; GPU bisect queued, not run",
+  "kld_sniper": {
+    "symptom": "-b 4 KLD shift: Q4 95.882% top / median 0.002295 ; Q3.6 98.431% / 0.000720 ; Q4 20k clean 97.842%",
+    "audited_diffs": ["wave32_h.diff", "wave32_i.diff", "wave32_l.diff", "wave32_b2.diff"],
+    "result": "no clear static logic defect; culprit NOT identified; no fix.diff written",
+    "leading_hypotheses": ["subtle numeric mismatch amplified by MoE routing", "rare GPU race (32H most likely: 30 layers, cross-workgroup hand-off)"],
+    "bisect_script": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave32_b4_kld_sniper/bisect_b4.sh",
+    "bisect_status": "written, NOT run (needs idle MI210)",
+    "report": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave32_b4_kld_sniper/report.md"
+  },
+  "stage5r2": {
+    "status": "still running at wrap-up (pid 1229292)",
+    "q4_1k_ALL_ON": {"aggregate_tg_tps": 268.77, "wall_aggregate_tg_tps": 241.927, "source": "wave32_stage5r2_9diff_gate/q4_1k_ALL_ON.json"}
+  },
+  "stage5b": {
+    "task": "task-4030",
+    "status": "queued: waiter pid 1370814 blocks on stage5r2 pid, then runs bisect_b4.sh; not yet executed",
+    "pid_file": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave32_b4_kld_sniper/stage5b/stage5b.pid"
+  },
+  "wave32w": {
+    "task": "task-4031",
+    "status": "launched (workspace present: wave32_w_mmq_prefill_crush/agent.log); profile percentages not independently verified",
+    "target": "prefill: mul_mat_q 37.9%, mm_ids_helper<8> 2.1%, quantize_mmq_q8_1 0.9% (= 40.9%) of 32k/128k prefill, Q4 and Q3.6"
+  }
+}
