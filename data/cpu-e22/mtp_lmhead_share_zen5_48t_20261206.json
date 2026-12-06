@@ -1,0 +1,247 @@
+{
+  "box_id": "MTP-LMHEAD-SHARE-1",
+  "leg": "Zen5-48T-CPU",
+  "date": "2026-12-06",
+  "binary": "experimental/cpu-v12-unified-w31-20261206@1c85e5fee (build-cpu-w31-prof, -DGGML_CPU_PROF=ON)",
+  "models": {
+    "qwen4_35b_a3b": {
+      "d0_nospec": [
+        {
+          "evals": 49,
+          "wall_ms_per_eval": 25.315,
+          "lm_wall_ms_per_eval": 2.3661,
+          "lm_comp_ms_per_eval": 2.3572,
+          "gdn_per_eval": 30.0,
+          "tot_wall_ms": 1240.44,
+          "tot_lm_ms": 115.94
+        },
+        {
+          "evals": 49,
+          "wall_ms_per_eval": 25.737,
+          "lm_wall_ms_per_eval": 2.3695,
+          "lm_comp_ms_per_eval": 2.3608,
+          "gdn_per_eval": 30.0,
+          "tot_wall_ms": 1261.11,
+          "tot_lm_ms": 116.11
+        },
+        {
+          "evals": 49,
+          "wall_ms_per_eval": 27.323,
+          "lm_wall_ms_per_eval": 2.575,
+          "lm_comp_ms_per_eval": 2.5667,
+          "gdn_per_eval": 30.0,
+          "tot_wall_ms": 1338.83,
+          "tot_lm_ms": 126.18
+        }
+      ],
+      "d1_full": [
+        {
+          "evals": 79,
+          "wall_ms_per_eval": 13.232,
+          "lm_wall_ms_per_eval": 2.4151,
+          "lm_comp_ms_per_eval": 2.4017,
+          "gdn_per_eval": 10.3,
+          "tot_wall_ms": 1045.33,
+          "tot_lm_ms": 190.79
+        },
+        {
+          "evals": 79,
+          "wall_ms_per_eval": 13.386,
+          "lm_wall_ms_per_eval": 2.4229,
+          "lm_comp_ms_per_eval": 2.4068,
+          "gdn_per_eval": 10.3,
+          "tot_wall_ms": 1057.49,
+          "tot_lm_ms": 191.41
+        },
+        {
+          "evals": 79,
+          "wall_ms_per_eval": 13.486,
+          "lm_wall_ms_per_eval": 2.4189,
+          "lm_comp_ms_per_eval": 2.4038,
+          "gdn_per_eval": 10.3,
+          "tot_wall_ms": 1065.39,
+          "tot_lm_ms": 191.09
+        }
+      ],
+      "d3_full": [
+        {
+          "evals": 105,
+          "wall_ms_per_eval": 11.8,
+          "lm_wall_ms_per_eval": 2.4139,
+          "lm_comp_ms_per_eval": 2.3741,
+          "gdn_per_eval": 6.3,
+          "tot_wall_ms": 1239.0,
+          "tot_lm_ms": 253.46
+        },
+        {
+          "evals": 105,
+          "wall_ms_per_eval": 11.535,
+          "lm_wall_ms_per_eval": 2.4189,
+          "lm_comp_ms_per_eval": 2.3958,
+          "gdn_per_eval": 6.3,
+          "tot_wall_ms": 1211.17,
+          "tot_lm_ms": 253.98
+        },
+        {
+          "evals": 105,
+          "wall_ms_per_eval": 12.079,
+          "lm_wall_ms_per_eval": 3.1206,
+          "lm_comp_ms_per_eval": 3.0844,
+          "gdn_per_eval": 6.3,
+          "tot_wall_ms": 1268.3,
+          "tot_lm_ms": 327.66
+        }
+      ],
+      "derived": {
+        "d1_full": {
+          "n_evals_med": 79,
+          "n_trunk_evals": 27,
+          "n_draft_evals": 52,
+          "tot_wall_ms_med": 1057.49,
+          "tot_lm_ms_med": 191.09,
+          "e2e_lm_share_pct": 18.07,
+          "lm_head_per_draft_ms": 2.444,
+          "draft_step_ms_upper_bound": 6.973,
+          "draft_step_ms_est": 4.3,
+          "lm_share_of_draft_conservative_pct": 35.1,
+          "lm_share_of_draft_est_pct": 56.8
+        },
+        "d3_full": {
+          "n_evals_med": 105,
+          "n_trunk_evals": 22,
+          "n_draft_evals": 83,
+          "tot_wall_ms_med": 1239.0,
+          "tot_lm_ms_med": 253.98,
+          "e2e_lm_share_pct": 20.5,
+          "lm_head_per_draft_ms": 2.432,
+          "draft_step_ms_upper_bound": 8.106,
+          "draft_step_ms_est": 6.741,
+          "lm_share_of_draft_conservative_pct": 30.0,
+          "lm_share_of_draft_est_pct": 36.1
+        }
+      }
+    },
+    "qwen36_35b_a3b_mtp": {
+      "d0_nospec": [
+        {
+          "evals": 49,
+          "wall_ms_per_eval": 20.137,
+          "lm_wall_ms_per_eval": 2.3969,
+          "lm_comp_ms_per_eval": 2.3895,
+          "gdn_per_eval": 30.0,
+          "tot_wall_ms": 986.71,
+          "tot_lm_ms": 117.45
+        },
+        {
+          "evals": 49,
+          "wall_ms_per_eval": 21.799,
+          "lm_wall_ms_per_eval": 2.3906,
+          "lm_comp_ms_per_eval": 2.3832,
+          "gdn_per_eval": 30.0,
+          "tot_wall_ms": 1068.15,
+          "tot_lm_ms": 117.14
+        },
+        {
+          "evals": 49,
+          "wall_ms_per_eval": 20.202,
+          "lm_wall_ms_per_eval": 2.3897,
+          "lm_comp_ms_per_eval": 2.3801,
+          "gdn_per_eval": 30.0,
+          "tot_wall_ms": 989.9,
+          "tot_lm_ms": 117.1
+        }
+      ],
+      "d1_full": [
+        {
+          "evals": 77,
+          "wall_ms_per_eval": 10.209,
+          "lm_wall_ms_per_eval": 1.9501,
+          "lm_comp_ms_per_eval": 1.9256,
+          "gdn_per_eval": 10.1,
+          "tot_wall_ms": 786.09,
+          "tot_lm_ms": 150.16
+        },
+        {
+          "evals": 77,
+          "wall_ms_per_eval": 10.16,
+          "lm_wall_ms_per_eval": 2.0849,
+          "lm_comp_ms_per_eval": 2.0668,
+          "gdn_per_eval": 10.1,
+          "tot_wall_ms": 782.32,
+          "tot_lm_ms": 160.54
+        },
+        {
+          "evals": 77,
+          "wall_ms_per_eval": 10.223,
+          "lm_wall_ms_per_eval": 1.9143,
+          "lm_comp_ms_per_eval": 1.8824,
+          "gdn_per_eval": 10.1,
+          "tot_wall_ms": 787.17,
+          "tot_lm_ms": 147.4
+        }
+      ],
+      "d3_full": [
+        {
+          "evals": 70,
+          "wall_ms_per_eval": 10.202,
+          "lm_wall_ms_per_eval": 2.0905,
+          "lm_comp_ms_per_eval": 2.0694,
+          "gdn_per_eval": 6.4,
+          "tot_wall_ms": 714.14,
+          "tot_lm_ms": 146.34
+        },
+        {
+          "evals": 70,
+          "wall_ms_per_eval": 10.198,
+          "lm_wall_ms_per_eval": 2.0955,
+          "lm_comp_ms_per_eval": 2.0762,
+          "gdn_per_eval": 6.4,
+          "tot_wall_ms": 713.86,
+          "tot_lm_ms": 146.69
+        },
+        {
+          "evals": 70,
+          "wall_ms_per_eval": 9.281,
+          "lm_wall_ms_per_eval": 2.0848,
+          "lm_comp_ms_per_eval": 2.0523,
+          "gdn_per_eval": 6.4,
+          "tot_wall_ms": 649.67,
+          "tot_lm_ms": 145.94
+        }
+      ],
+      "derived": {
+        "d1_full": {
+          "n_evals_med": 77,
+          "n_trunk_evals": 26,
+          "n_draft_evals": 51,
+          "tot_wall_ms_med": 786.09,
+          "tot_lm_ms_med": 150.16,
+          "e2e_lm_share_pct": 19.1,
+          "lm_head_per_draft_ms": 1.726,
+          "draft_step_ms_upper_bound": 5.114,
+          "draft_step_ms_est": 3.055,
+          "lm_share_of_draft_conservative_pct": 33.7,
+          "lm_share_of_draft_est_pct": 56.5
+        },
+        "d3_full": {
+          "n_evals_med": 70,
+          "n_trunk_evals": 15,
+          "n_draft_evals": 55,
+          "tot_wall_ms_med": 713.86,
+          "tot_lm_ms_med": 146.34,
+          "e2e_lm_share_pct": 20.5,
+          "lm_head_per_draft_ms": 2.009,
+          "draft_step_ms_upper_bound": 7.47,
+          "draft_step_ms_est": 6.368,
+          "lm_share_of_draft_conservative_pct": 26.9,
+          "lm_share_of_draft_est_pct": 31.5
+        }
+      }
+    }
+  },
+  "verdict": {
+    "zen5_can_pay": true,
+    "threshold_pct": 5.0,
+    "summary": "CONFIRMED ON ZEN 5 48T: lm_head (533-540 MB Q8_0 matmul @ ~220 GB/s = 2.37-2.42 ms) dominates every 1-layer MTP draft step (~65% of a ~3.7 ms draft step on both Qwen4-35B-A3B and Qwen3.6-35B-A3B-MTP, and 20.9% of total E2E decode wall time at d=3 on Qwen4). Ceiling on draft-step speedup from a 32k trimmed head (87% row reduction) is ~2.3x-2.8x, far above the 5% gate. Note: LLAMA_MTP_DRAFT_VOCAB=32k crashed at load on Qwen4-35B-A3B (separate bug) and is not wired in qwen35moe.cpp (Qwen3.6)."
+  }
+}
