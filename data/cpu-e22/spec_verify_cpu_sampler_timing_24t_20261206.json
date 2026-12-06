@@ -1,0 +1,47 @@
+{
+  "box_id": "SPEC-VERIFY-CPU-SAMPLER-TIMING-1",
+  "leg": "EPYC-9655-CPU-24T",
+  "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "sampling_params": {
+    "temp": 1.0,
+    "top_k": 20,
+    "top_p": 0.95,
+    "draft_max": 3,
+    "verify_batch_n": 4
+  },
+  "n_verify_steps": 303,
+  "logits_d2h_bytes": 0,
+  "logits_d2h_us": 0.0,
+  "sampler_us_mean": 608.5,
+  "sampler_us_median": 621,
+  "sampler_us_p95": 872,
+  "mean_verify_step_us": 90329.2,
+  "sampler_pct_of_step": 0.674,
+  "under_1pct_close_cpu": true,
+  "runs": [
+    {
+      "idx": 0,
+      "n_pred": 256,
+      "eval_ms": 10765.69,
+      "tg_tps": 23.78,
+      "draft_n": 308,
+      "draft_acc": 152
+    },
+    {
+      "idx": 1,
+      "n_pred": 256,
+      "eval_ms": 8049.47,
+      "tg_tps": 31.8,
+      "draft_n": 292,
+      "draft_acc": 157
+    },
+    {
+      "idx": 2,
+      "n_pred": 256,
+      "eval_ms": 8554.59,
+      "tg_tps": 29.93,
+      "draft_n": 305,
+      "draft_acc": 153
+    }
+  ]
+}
