@@ -1,0 +1,56 @@
+{
+  "record_id": "qwen4_wave32n_q8mf6_ready_20261206",
+  "date": "2026-12-06",
+  "task": "task-3899",
+  "wave": "32N",
+  "author_codex_model": "gpt-6.1-sol",
+  "reasoning_effort": "high",
+  "llama_cpp_base_commit": "97163a1a558adc89c35197e2f75feb436d5e7b02",
+  "patch": {
+    "file": "ggml/src/ggml-cuda/mmq-q8-mf.cu",
+    "added_lines": 130,
+    "deleted_lines": 1,
+    "git_apply_check": "clean",
+    "default_gate": "GGML_HIP_Q8MF6_W32N=1",
+    "gate_off_behavior": "original dispatch, including batch inline quantization"
+  },
+  "artifacts_dir": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave32_n_q8mf6_t2_t8_crush",
+  "target": {
+    "kernel": "q8mf6_mul_mat_det",
+    "rank": 1,
+    "T2_T8_bottleneck": true,
+    "t4_us_per_step": 3598,
+    "t4_share_pct": 21.1,
+    "t8_us_per_step": 4374,
+    "t8_share_pct": 18.5,
+    "mtp_t2_verify": ["Q4", "Q3.6"]
+  },
+  "root_causes": [
+    "N/32x repeated inline activation quantization (47.1% of weight bytes at T=4, 94.1% at T=8)",
+    "15,360 B LDS staging plus global split-K partials, atomics and wbinvl1_vol",
+    "T=8 VGPR cliff: 147 VGPRs -> 3 waves/SIMD"
+  ],
+  "candidate_resources_hipcc_gfx90a": {
+    "vgpr": 59,
+    "vgpr_base_t2_t4_t8": [117, 127, 147],
+    "waves_per_simd": 8,
+    "waves_per_simd_base": [4, 4, 3],
+    "lds_bytes": 0,
+    "lds_bytes_base": 15360,
+    "spills": 0,
+    "partials_atomics_wbinvl1_vol_barriers": 0
+  },
+  "host_parity": {
+    "cases": 897,
+    "output_values": 994560,
+    "max_ulp": 0
+  },
+  "gpu_timing": "pending Stage 6",
+  "gpu_zero_kld": "pending Stage 6",
+  "prefill_fanout_launched_on_cores": [16, 18],
+  "prefill_fanout": [
+    {"wave": "32S", "task": "task-3988", "agent": "Codex Sol", "target": "gdn_ch_scan + gdn_ch_prep", "prefill_share_pct": 5.0, "artifacts_dir": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave32_s_gdn_prefill_crush"},
+    {"wave": "32T", "task": "task-3989", "agent": "Opus", "target": "flash_attn_ext_f16<256,16,4,64>", "prefill_share_pct": 10.3, "artifacts_dir": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave32_t_fattn_wmma_prefill"}
+  ],
+  "status": "compile-verified candidate; not GPU-measured"
+}
