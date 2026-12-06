@@ -1,0 +1,48 @@
+{
+  "task": "task-4205",
+  "title": "Stage 7B final default-ON Wave 32 Super-Champion certification",
+  "date": "2026-12-06",
+  "llama_cpp_repo_branch": "experimental/s1-qwen4-hip-fuse-20261204",
+  "llama_cpp_commit": "7c367be7705a9bf15ca764c7314bfcbdf3955376",
+  "llama_cpp_base_commit": "97163a1a558adc89c35197e2f75feb436d5e7b02",
+  "diff_stat": {"files": 35, "insertions": 4815, "deletions": 341},
+  "preserved_clean": {"s1-v12-candidate-20261204": "97163a1a5"},
+  "raw_logs_dir": "/mnt/raid0/llm/tmp/s1-q4-fuse/wave32_stage7b_final_cert/",
+  "default_on_winners": ["32B-1 + 32B-1-FIX", "32B-2", "32F-2", "32G", "32H", "32I", "32K", "32L-FIX", "32N-V2 Fix A", "32O_CMIX", "32Q", "32S", "32T", "32V", "32W", "32X", "32Y", "32Z"],
+  "default_off_or_declined": ["LLAMA_QSA_INCR_INPUT=1", "32J", "32M", "32N-V1", "32N-V2 Fix B", "32O_UP", "32P", "32R", "32U"],
+  "notes": "32O_UP and 32N-V2 Fix B are default OFF. Quality and perf gates run with zero env vars.",
+  "quality_gates": {
+    "test-gdn-sublayer-plan": "PASS",
+    "test-mixed-slot-graph-reuse": "PASS",
+    "P8": "8/8 PASS",
+    "Q4_b4_top1_agreement": "100.000% (-0.000000 KLD)",
+    "Q3.6_b4": "100.000% (0.000000 KLD)",
+    "Q4_20k": "97.803% (0.000013 KLD)",
+    "greedy_parity": "PASS on Q4 and Q3.6"
+  },
+  "concurrent_and_mtp_decode_Q8_0_KV_zero_env": {
+    "Q4": {
+      "np4_1k": {"agg_tps": 285.24, "per_slot_tps": 71.31, "itl_ms": 14.22, "delta_agg": 31.5},
+      "np8_1k": {"agg_tps": 378.08, "per_slot_tps": 47.26, "itl_ms": 21.64, "delta_agg": 24.6, "vs_pre_w6": "2.88x"},
+      "np4_32k": {"agg_tps": 226.70, "per_slot_tps": 56.68, "itl_ms": 17.86, "delta_agg": 16.7, "vs_pre_w6": "5.13x"},
+      "np8_32k": {"agg_tps": 307.25, "per_slot_tps": 38.41, "itl_ms": 26.52, "delta_agg": 23.1, "vs_pre_w6": "7.18x"},
+      "np4_64k": {"agg_tps": 215.35, "per_slot_tps": 53.84, "itl_ms": 18.79, "delta_agg": 21.0},
+      "np1_128k": {"tps": 108.19, "itl_ms": 9.25},
+      "mixed_slots_{0,1,3}_31k": {"ms_per_tok": "19.07-19.35", "vs_baseline_ms_per_tok": 63.6, "speedup": "3.3x", "graph_reuses": 121},
+      "mtp_k1": {"tps": 155.95, "delta_tps": 15.7},
+      "mtp_k2": {"tps": 163.02, "delta_tps": 28.9, "acceptance": "146/217"}
+    },
+    "Q3.6": {
+      "np4_1k": {"agg_tps": 342.78, "per_slot_tps": 85.70, "itl_ms": 11.87, "delta_agg": 20.0},
+      "np8_1k": {"agg_tps": 469.92, "per_slot_tps": 58.74, "itl_ms": 17.49, "delta_agg": 28.4}
+    },
+    "llama_bench_T1_tg": {
+      "Q4": {"d0": 138.62, "d1k": 144.78, "d32k": 115.23},
+      "Q3.6": {"d0": 188.91, "d1k": 194.69, "d32k": 182.84}
+    }
+  },
+  "prefill_pp2048_Q8_0_KV": {
+    "Q4": {"d0": 3295.0, "d16k": 2870.5, "d32k": 2703.8, "d128k": 2069.6, "vs_pre": ["+46%", "+51%", "+48%", "+37%"]},
+    "Q3.6": {"d0": 4246.8, "d16k": 3415.6, "d32k": 2857.0, "vs_pre": ["+65%", "+46%", "+38%"], "F16_KV_d32k": 2890.6, "F16_KV_delta_with_32T": "+7.2 t/s"}
+  }
+}
