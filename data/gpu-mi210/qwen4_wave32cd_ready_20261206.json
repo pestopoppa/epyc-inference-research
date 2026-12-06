@@ -1,0 +1,51 @@
+{
+  "wrapup": 103,
+  "title": "Wave 32C harness ready + Wave 32D PLE audit complete + Wave 32H/32I spawned",
+  "date": "2026-12-06",
+  "base": {"repo": "llama.cpp", "commit": "97163a1a5"},
+  "wave32c_prep": {
+    "task": "task-3761",
+    "artifact": "wave32_c_diag.diff",
+    "hipcc_offload_arch": "gfx90a",
+    "hipcc_compile": "PASS",
+    "isolated_library_linked": true,
+    "git_apply_check": "PASS",
+    "env_gate": "GGML_HIP_QSA_EXPAND_DIFF=1",
+    "purpose": "live GPU comparator to pinpoint Wave 29C Max KLD 1.747609 bug on MI210",
+    "status": "ready"
+  },
+  "wave32d_ple": {
+    "task": "task-3762",
+    "artifacts": ["ple_audit.md", "wave32_d_ple.diff"],
+    "findings": {
+      "wave21a_commit": "d9ead5f30",
+      "per_layer_tok_embd": "already auto-offloaded to MI210 VRAM (10.7 GiB, 160M x 72B)",
+      "graph_splits": 1,
+      "gpu_kernel_per_step_us": 4.6
+    },
+    "patch": {
+      "env_gate": "LLAMA_Q4_PLE_SCAN_SKIP=1",
+      "equivalence": "bit-exact, 4000 random cases",
+      "skips": "leftover 5800-node CPU scan during MTP",
+      "decode_cost_us": "32-66"
+    },
+    "status": "complete"
+  },
+  "wave32h_spawn": {
+    "task": "task-3799",
+    "agent": "Codex Sol high",
+    "cores": "19-20",
+    "target": "gdn_sublayer_cuda",
+    "baseline": {"us_per_tok_T1": 453, "bw_GBps": 278, "bw_pct_hbm_peak": 22, "cus_active": "64/104", "models": ["Q4", "Q3.6"]},
+    "status": "spawned"
+  },
+  "wave32i_spawn": {
+    "task": "task-3800",
+    "agent": "Claude Opus medium",
+    "cores": "18",
+    "target": "fuse attention RMS_NORM+MUL+ROPE_MULTI_256+SET_ROWS",
+    "expected_launch_delta_per_step": -20,
+    "models": ["Q4", "Q3.6"],
+    "status": "spawned"
+  }
+}
