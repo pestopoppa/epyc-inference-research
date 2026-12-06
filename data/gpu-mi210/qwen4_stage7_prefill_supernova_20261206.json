@@ -1,0 +1,47 @@
+{
+  "task": "task-4170",
+  "stage": "Stage 7",
+  "date": "2026-12-06",
+  "summary": "Stage 7: all 19 Wave 32 diffs built on first try; 100.000% zero-KLD across all 3 gates (32L-FIX eliminates the -b 4 KLD shift). Prefill Supernova on Q8_0-KV pp2048. Fix A (32N-V2) kept default-on; Fix B declined (default OFF).",
+  "correctness_and_zero_kld": {
+    "test-gdn-sublayer-plan": "PASS",
+    "test-mixed-slot-graph-reuse": "PASS",
+    "test-backend-ops MUL_MAT_ID": "OK",
+    "test-backend-ops TOPK_MOE": "OK",
+    "P8": "8/8 PASS",
+    "Q4 -b 4": "100.000% (-0.000000)",
+    "Q3.6 -b 4": "100.000% (0.000000)",
+    "Q4 20k": "97.803% (0.000013)"
+  },
+  "prefill_pp2048_Q8_0-KV": {
+    "Q4 d0": {"before": 2256.45, "after": 3295.01, "delta": 1038.6, "pct": 46.0},
+    "Q4 d16k": {"before": 1895.27, "after": 2870.52, "delta": 975.3, "pct": 51.5},
+    "Q4 d32k": {"before": 1831.10, "after": 2703.75, "delta": 872.7, "pct": 47.7},
+    "Q4 d128k": {"before": 1508.68, "after": 2069.55, "delta": 560.9, "pct": 37.2},
+    "Q3.6 d0": {"before": 2569.48, "after": 4246.83, "delta": 1677.4, "pct": 65.3},
+    "Q3.6 d16k": {"before": 2342.01, "after": 3415.55, "delta": 1073.5, "pct": 45.8},
+    "Q3.6 d32k": {"before": 2074.59, "after": 2856.96, "delta": 782.4, "pct": 37.7}
+  },
+  "prefill_per_feature_Q4_pp2048_d0_d16k_d32k": {
+    "32W": {"d0": 3205.7, "d16k": 2510.1, "d32k": 2374.7, "delta_d0_d16k_d32k": [949, 615, 544]},
+    "32X": {"d0": 2255.7, "d16k": 2045.0, "d32k": 1978.1, "delta_d0_d16k": [150, 147]},
+    "32V": {"delta_d0_d16k": [16.5, 14.2]},
+    "32Z": {"delta_d0_d16k": [16.0, 12.7]},
+    "32S": {"delta_d0_d16k_d32k": [5.5, 8.7, 7.5]},
+    "32Y": {"delta_d0_d16k_d32k": [5.6, 2.9, 4.3]},
+    "32T": {"note": "flat on Q8_0-KV; gated to F16-KV in Stage 7B"}
+  },
+  "decode_isolation_Q4_Q3.6_np4_np8_at_1k": {
+    "DEC_OFF": {"Q4 np4": 266.41, "Q4 np8": 359.28},
+    "ONLY_NV2_FIXA": {"Q4 np4": 281.67, "Q4 np4 delta": 15.26, "Q4 np4 max_itl_ms": 14.40, "Q4 np8": 377.37, "Q4 np8 delta": 18.09, "Q4 np8 max_itl_ms": 21.66},
+    "NV2_BOTH (Fix A+B)": {"Q4 np4": 272.87, "Q4 np8": 368.58, "note": "Fix B drops -8.8 agg vs Fix A alone; Fix B declined, default OFF"},
+    "ALL_S7_ON_vs_NV2_BOTH (32L-FIX delta)": {"Q4 np4": 278.20, "delta_np4": 5.33, "Q4 np8": 376.48, "delta_np8": 7.90},
+    "Q3.6 ALL_S7_ON": {"np4": 344.88, "np4_max_itl_ms": 11.79, "np8": 484.90, "np8_per_slot": 60.61, "np8_max_itl_ms": 16.98, "np8_delta_vs_441.5": 43.4}
+  },
+  "decisions": {
+    "32N-V2 Fix A": "default ON (winner)",
+    "32N-V2 Fix B": "declined, default OFF",
+    "32L-FIX": "default ON (zero-KLD winner)"
+  },
+  "units": "t/s prefill; agg tok/s decode; ms max ITL"
+}
