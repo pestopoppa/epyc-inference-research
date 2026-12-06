@@ -1,0 +1,710 @@
+{
+  "schema": "epyc.kernel_runbook_calibration.v1",
+  "date": "2026-12-06",
+  "raw_ledger_path": "/mnt/raid0/llm/tmp/kernel-lever-ledger/etl_v2/calibration/kernel_attempt_ledger_v1.jsonl",
+  "raw_ledger_sha256": "830863d5702e09ddd92b0073d9cb9fdcda3f543c4f3e35eb42057b54bf676145",
+  "inputs_sha256": {
+    "summary_v2.json": "e6ca167dfa746fc7a95af02568d44703b13bf0ca1cceefa6ed83aa28fa6dc4eb",
+    "calibration/stage2_calibration_report.json": "a9269001135eaea1ed09e80012105f56181a5c8ea42e2740f8770e2f16507335",
+    "analysis/qwen4_w1_17_causal_audit.json": "51fe4e5a98a1541e28d9cf48c883f46bd683a6aea29de7a8af6b3fca8a482c71",
+    "analysis/qwen4_w18_31_causal_audit.json": "e5e1af4e5d6b4450b2ded321cc405fb47ce8832d65fd34b659e25cbf843b3c44",
+    "analysis/multidepth_ab_pairs.json": "c48c7583ce23d35046d12535f4e871b23f424e31601a5927b8d55a39ece5d18c",
+    "analysis/cuda_mi210_efficiency.json": "f44ae7decc942f867a1e45da7617453e53d99cd2084fe9dad0ab1c3af0cbda16"
+  },
+  "corpus_counts": {
+    "merged_rows": 6998,
+    "evaluated_local_opt": 2931,
+    "rebase_duplicates_collapsed": 854,
+    "qwen4_waves": 137,
+    "experiments_db_stores": 13,
+    "experiments_db_stores_contributing_rows": 10
+  },
+  "experiments_db_failure_taxonomy": {
+    "denominator_evaluated_drops": 1502,
+    "caught_pre_e2e_count": 630,
+    "caught_pre_e2e_pct": 41.9,
+    "g2_compile_spill_count": 484,
+    "g2_compile_spill_pct": 32.2,
+    "g0_g1_count": 104,
+    "g0_g1_pct": 6.9,
+    "g3_count": 42,
+    "g3_pct": 2.8,
+    "g4_measured_null_or_regress_count": 838,
+    "other_count": 34,
+    "measured_g4_drops_le_0": {
+      "pct": 75.7,
+      "n": 881,
+      "provenance": "recomputed from ledger"
+    },
+    "provenance": "recomputed deterministically from kernel_attempt_ledger_v1.jsonl refusal_reason keyword taxonomy"
+  },
+  "qwen4_causal_audit_before_vs_after_rule_fixes": {
+    "before": {
+      "drops_caught": 8,
+      "drops": 37,
+      "w18_31_caught_frac": 0.375,
+      "winner_false_prunes": [
+        "10C",
+        "15C",
+        "31J",
+        "31D",
+        "28F"
+      ]
+    },
+    "after_4_fixes": {
+      "winner_recall_retrospective": "23/23 (10/10 W1-17 + 13/13 W18-31 incl. 18A/18C/19A; 5/5 on >=5% winners)",
+      "provenance": "retrospective in-sample check on the 23 spot-checked winners after applying the 4 fixes to the 5 false-prune waves (10C, 15C, 31J, 31D, 28F); true prospective out-of-sample test happens in Iteration 1",
+      "derived_from_audit_rows": {
+        "hard_catches_retained": [
+          "11E",
+          "21C",
+          "26A",
+          "31G",
+          "31I"
+        ],
+        "sub_attempt_spill_catch": [
+          "17D-HC first draft (50-60 spills)"
+        ],
+        "downgraded_to_advisory_occupancy_only": [
+          "6B",
+          "22B",
+          "31B"
+        ],
+        "note": "31I had an empty diff, so its catch avoided no build"
+      }
+    }
+  },
+  "funnel_replay": {
+    "holdout_pruned": 2,
+    "holdout_pruned_gate": "G2",
+    "train_pruned": 0,
+    "holdout_gate_coverage": 0.573,
+    "train_gate_coverage": 0.055,
+    "note": "1.000 winner recall in the ledger replay is near-vacuous: only 2 rows were pruned"
+  },
+  "lever_keep_rates_by_substrate_and_era": {
+    "columns": [
+      "split",
+      "substrate_era",
+      "lever",
+      "n",
+      "keep_rate",
+      "keep_rate_adjudicated",
+      "median_keep_pct"
+    ],
+    "rows": [
+      [
+        "holdout_dec4_6",
+        "cpu_post_e22",
+        "C1",
+        144,
+        0.979,
+        0.927,
+        79.0
+      ],
+      [
+        "holdout_dec4_6",
+        "cpu_post_e22",
+        "C2",
+        15,
+        1.0,
+        1.0,
+        28.0
+      ],
+      [
+        "holdout_dec4_6",
+        "cpu_post_e22",
+        "C3",
+        29,
+        1.0,
+        1.0,
+        96.0
+      ],
+      [
+        "holdout_dec4_6",
+        "cpu_post_e22",
+        "C4",
+        4,
+        1.0,
+        1.0,
+        560.0
+      ],
+      [
+        "holdout_dec4_6",
+        "cpu_post_e22",
+        "C5",
+        16,
+        0.938,
+        0.938,
+        315.1
+      ],
+      [
+        "holdout_dec4_6",
+        "cpu_post_e22",
+        "C6",
+        19,
+        0.842,
+        0.812,
+        505.0
+      ],
+      [
+        "holdout_dec4_6",
+        "cpu_post_e22",
+        "H2",
+        1,
+        1.0,
+        1.0,
+        60.0
+      ],
+      [
+        "holdout_dec4_6",
+        "cpu_post_e22",
+        "H3",
+        10,
+        1.0,
+        1.0,
+        700.0
+      ],
+      [
+        "holdout_dec4_6",
+        "cpu_post_e22",
+        "UNCLASSIFIED",
+        7,
+        1.0,
+        1.0,
+        116.0
+      ],
+      [
+        "holdout_dec4_6",
+        "hybrid",
+        "C6",
+        1,
+        1.0,
+        1.0,
+        null
+      ],
+      [
+        "holdout_dec4_6",
+        "hybrid",
+        "G5",
+        2,
+        1.0,
+        1.0,
+        79.4
+      ],
+      [
+        "holdout_dec4_6",
+        "hybrid",
+        "H2",
+        6,
+        1.0,
+        1.0,
+        34.0
+      ],
+      [
+        "holdout_dec4_6",
+        "hybrid",
+        "UNCLASSIFIED",
+        1,
+        1.0,
+        1.0,
+        67.0
+      ],
+      [
+        "holdout_dec4_6",
+        "mi210",
+        "G1",
+        42,
+        0.714,
+        0.621,
+        2.2
+      ],
+      [
+        "holdout_dec4_6",
+        "mi210",
+        "G2",
+        36,
+        0.583,
+        0.545,
+        30.9
+      ],
+      [
+        "holdout_dec4_6",
+        "mi210",
+        "G3",
+        5,
+        0.6,
+        0.6,
+        null
+      ],
+      [
+        "holdout_dec4_6",
+        "mi210",
+        "G4",
+        13,
+        0.538,
+        0.5,
+        5.8
+      ],
+      [
+        "holdout_dec4_6",
+        "mi210",
+        "G5",
+        10,
+        0.6,
+        0.6,
+        5.9
+      ],
+      [
+        "holdout_dec4_6",
+        "mi210",
+        "G6",
+        9,
+        1.0,
+        1.0,
+        65.2
+      ],
+      [
+        "holdout_dec4_6",
+        "mi210",
+        "G7",
+        13,
+        0.846,
+        0.833,
+        7.15
+      ],
+      [
+        "holdout_dec4_6",
+        "mi210",
+        "UNCLASSIFIED",
+        8,
+        0.625,
+        0.0,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "cpu_post_e22",
+        "C1",
+        47,
+        0.489,
+        0.25,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "cpu_post_e22",
+        "C2",
+        3,
+        0.333,
+        0.0,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "cpu_post_e22",
+        "C3",
+        5,
+        0.8,
+        0.5,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "cpu_post_e22",
+        "C4",
+        8,
+        0.25,
+        0.25,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "cpu_post_e22",
+        "C5",
+        15,
+        0.4,
+        0.357,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "cpu_post_e22",
+        "C6",
+        11,
+        0.273,
+        0.273,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "cpu_post_e22",
+        "UNCLASSIFIED",
+        28,
+        0.464,
+        0.464,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "cpu_pre_e22",
+        "C1",
+        538,
+        0.093,
+        0.062,
+        0.848
+      ],
+      [
+        "train_jul_dec3",
+        "cpu_pre_e22",
+        "C2",
+        147,
+        0.17,
+        0.159,
+        1.716
+      ],
+      [
+        "train_jul_dec3",
+        "cpu_pre_e22",
+        "C3",
+        31,
+        0.516,
+        0.4,
+        1.185
+      ],
+      [
+        "train_jul_dec3",
+        "cpu_pre_e22",
+        "C4",
+        7,
+        0.143,
+        0.143,
+        1.054
+      ],
+      [
+        "train_jul_dec3",
+        "cpu_pre_e22",
+        "C5",
+        9,
+        0.222,
+        0.0,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "cpu_pre_e22",
+        "C6",
+        12,
+        0.583,
+        0.375,
+        0.92
+      ],
+      [
+        "train_jul_dec3",
+        "cpu_pre_e22",
+        "G5",
+        1,
+        1.0,
+        1.0,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "cpu_pre_e22",
+        "UNCLASSIFIED",
+        9,
+        0.111,
+        0.0,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "hybrid",
+        "C1",
+        2,
+        0.5,
+        0.5,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "hybrid",
+        "G1",
+        26,
+        0.308,
+        0.15,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "hybrid",
+        "G2",
+        5,
+        0.6,
+        0.0,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "hybrid",
+        "G3",
+        1,
+        0.0,
+        0.0,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "hybrid",
+        "G5",
+        2,
+        1.0,
+        1.0,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "hybrid",
+        "G6",
+        1,
+        0.0,
+        0.0,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "hybrid",
+        "G7",
+        3,
+        0.0,
+        0.0,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "hybrid",
+        "H1",
+        8,
+        0.375,
+        0.375,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "hybrid",
+        "H3",
+        3,
+        1.0,
+        1.0,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "hybrid",
+        "UNCLASSIFIED",
+        3,
+        0.333,
+        0.333,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "mi210",
+        "C3",
+        1,
+        1.0,
+        1.0,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "mi210",
+        "G1",
+        731,
+        0.077,
+        0.023,
+        2.135
+      ],
+      [
+        "train_jul_dec3",
+        "mi210",
+        "G2",
+        237,
+        0.194,
+        0.162,
+        2.093
+      ],
+      [
+        "train_jul_dec3",
+        "mi210",
+        "G3",
+        319,
+        0.113,
+        0.081,
+        3.431
+      ],
+      [
+        "train_jul_dec3",
+        "mi210",
+        "G4",
+        44,
+        0.386,
+        0.372,
+        2.995
+      ],
+      [
+        "train_jul_dec3",
+        "mi210",
+        "G5",
+        16,
+        0.312,
+        0.154,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "mi210",
+        "G6",
+        17,
+        0.176,
+        0.067,
+        null
+      ],
+      [
+        "train_jul_dec3",
+        "mi210",
+        "G7",
+        58,
+        0.293,
+        0.255,
+        2.018
+      ],
+      [
+        "train_jul_dec3",
+        "mi210",
+        "UNCLASSIFIED",
+        72,
+        0.764,
+        0.667,
+        null
+      ]
+    ],
+    "note": "holdout is KEEP-skewed (champion/git survivorship); large CPU medians are op-level, not end-to-end"
+  },
+  "multidepth_transfer": {
+    "primary_isolated_ab_decode": {
+      "d32_to_d64": {
+        "n": 21,
+        "sign_agreement": 0.81,
+        "rho": 0.77
+      },
+      "d32_to_d128": {
+        "n": 6,
+        "sign_agreement": 0.5,
+        "rho": 0.37
+      }
+    },
+    "all_rows": {
+      "d32_to_d64": {
+        "n": 29,
+        "sign_agreement": 0.862,
+        "rho": 0.865
+      },
+      "d32_to_d128": {
+        "n": 12,
+        "sign_agreement": 0.75,
+        "rho": 0.762
+      }
+    },
+    "non_noise_sign_flips_all_attention_kv_g7_c5": [
+      "C15-GV-BW-REHAB",
+      "C25-rf7_v2_mt1-vs-rf7_v1_mt0",
+      "DRAFT-FA-W8192_SINK64",
+      "WAVE34-KV-HEAD-MAJOR"
+    ]
+  },
+  "mi210_ceiling_note": {
+    "b_achievable_gbs": 1433,
+    "b_conservative_gbs": 1250,
+    "b_datasheet_gbs": 1638,
+    "dense_27b_frac_of_1250": 0.93,
+    "shape": "Qwen3.8-27B Q8_0, R1, tg32, 41.87 tok/s, 27.685 GB active bytes",
+    "note": "against 1433 every efficiency and alpha is 13% lower"
+  },
+  "alpha_mi210_by_class": {
+    "dense": {
+      "R1": {
+        "mean_alpha_mid": 1.236,
+        "range_alpha_mid": [
+          1.236,
+          1.236
+        ],
+        "n": 1
+      },
+      "R2": {
+        "mean_alpha_mid": 1.098,
+        "range_alpha_mid": [
+          1.048,
+          1.148
+        ],
+        "n": 2
+      }
+    },
+    "moe": {
+      "R1": {
+        "mean_alpha_mid": 0.552,
+        "range_alpha_mid": [
+          0.269,
+          0.836
+        ],
+        "n": 2
+      },
+      "R2": {
+        "mean_alpha_mid": 0.5,
+        "range_alpha_mid": [
+          0.182,
+          0.714
+        ],
+        "n": 3
+      }
+    },
+    "hybrid_gdn_hc": {
+      "R1": {
+        "mean_alpha_mid": 0.69,
+        "range_alpha_mid": [
+          0.69,
+          0.69
+        ],
+        "n": 1
+      },
+      "R2": {
+        "mean_alpha_mid": 0.497,
+        "range_alpha_mid": [
+          0.472,
+          0.523
+        ],
+        "n": 2
+      }
+    },
+    "longctx_fa_op": {
+      "R2": {
+        "mean_alpha_mid": 1.169,
+        "range_alpha_mid": [
+          1.12,
+          1.217
+        ],
+        "n": 2
+      }
+    }
+  },
+  "cuda_bands_note": "CUDA reference bands are assumptions, not local measurements",
+  "eir_1mtps_fix_sha": "4a3a8996c",
+  "honest_limitations": [
+    "target_effect n=0 historically: predictors enter Iteration 1 as ADVISORY_ONLY",
+    "hard fail-closed only: G2 spills/dynamic stack, G1 already-elided, G1 <1% wall-chain floor",
+    "G3 untested in the Qwen4 audit (no pre-build op timing found)",
+    "302 evaluated git KEEPs were not read by Stage B; 215 evaluated rows have no lever class",
+    "pre-build ordering rests on file mtimes and statements, not immutable timestamps",
+    "post-fix 23/23 Qwen4 winner recall is retrospective in-sample (rules were fixed against those 5 false-prune waves); true prospective calibration begins in Iteration 1 with mandatory target_effect logging"
+  ]
+}
