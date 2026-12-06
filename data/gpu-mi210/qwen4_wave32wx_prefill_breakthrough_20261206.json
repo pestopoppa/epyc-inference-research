@@ -1,0 +1,65 @@
+{
+  "record": "qwen4_wave32wx_prefill_breakthrough",
+  "date": "2026-12-06",
+  "wrap_up": "#119",
+  "status": "Host emulation and compile/ISA checks only. GPU measurements and model KLD pending Stage 7. Prefill shares are profile shares, not measured speedups.",
+  "tasks": {
+    "task-4046": {
+      "wave": "32X",
+      "model": "Opus high",
+      "file": "qsa-sparse-w32x.cuh",
+      "flag": "GGML_HIP_QSA_PREFILL_W32X=1",
+      "target_kernel": "k_qsa_sparse_attn_w29b",
+      "prefill_share_pct": 8.3,
+      "root_cause": "Instruction-issue bound: 12.92 ms per call, 354 scalar vector ops, all K/V staged through LDS.",
+      "fix": "One wave handles all 8 GQA heads via FP32 MFMA straight from registers (0 LDS, 0 barriers).",
+      "non_mfma_vector_ops": {"Q8_0": {"before": 2832, "after": 635}, "F16": {"before": 2448, "after": 380}},
+      "spills": 0,
+      "mfma_ceiling_x": 4.1,
+      "parity": {"main_cases": "144/144", "max_abs_diff": 5.5e-6, "sigmoid_cases": "132/132"}
+    },
+    "task-4031": {
+      "wave": "32W",
+      "model": "Opus high",
+      "file": "mmq.cu",
+      "diff_lines_added": 604,
+      "flag": "GGML_HIP_MMQ_PREFILL_W32W=1",
+      "target_kernels": {"mul_mat_q": "37.9% of prefill", "mm_ids_helper": "2.1% of prefill", "combined_pct": 40.0, "applies_to": ["Q4", "Q3.6"]},
+      "root_causes": [
+        "Q8_0 loader re-checked the packed-layout flag before every row load, forcing 8 serial load-then-wait stalls per K-step while MFMA idled.",
+        "Uneven expert work: p99 4.7 ms vs 2.6 ms mean.",
+        "1 VGPR spill.",
+        "mm_ids_helper rescanned all 16,384 IDs 256 times (191 us per call)."
+      ],
+      "fix": [
+        "Batched/prefetched loads.",
+        "Load-balanced active tiles.",
+        "Skip empty column groups (22-26% fewer MFMAs).",
+        "8-block mm_ids_helper (191 us -> ~14 us)."
+      ],
+      "spills": 0,
+      "scratch": 0,
+      "host_emulation_gfx90a_isa": {"ids_cases": "220/220", "values_compared": "83.9M", "values_differing": 0, "bit_identical": true},
+      "projection": "~25% drop in total prefill GPU time (projected, not measured)"
+    }
+  },
+  "patch_check": {
+    "method": "git apply --check on W1",
+    "result": "CLEAN, 0 conflicts",
+    "waves": [
+      {"wave": "32S", "prefill_share_pct": 5.0},
+      {"wave": "32T", "prefill_share_pct": 10.3},
+      {"wave": "32V", "prefill_share_pct": 3.3},
+      {"wave": "32W", "prefill_share_pct": 40.0},
+      {"wave": "32X", "prefill_share_pct": 8.3}
+    ],
+    "combined_prefill_share_pct": 66.9
+  },
+  "stage6_early_live": {
+    "status": "early live results, not final",
+    "ONLY_32Q": {"np4_agg_delta": 3.36, "np8_agg_delta": 17.37, "np8_latency_delta_ms": -1.23},
+    "ONLY_32O_CMIX": {"np4_agg_delta": 1.65, "np8_agg_delta": 11.73, "np8_latency_delta_ms": -0.83}
+  },
+  "queued": {"stage6b_task": "task-4116", "description": "zero-rebuild clean winners-only run, PID-chained behind Stage 6"},
+  "pending": ["GPU measurements for 32W and 32X", "model KLD (Stage 7)"]
+}
