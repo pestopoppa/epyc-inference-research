@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-06",
+  "status": "preq-ready; GPU timing and zero-KLD pending Stage 6",
+  "wave": "32R",
+  "task": "task-3946",
+  "model_role": "Claude Opus (high)",
+  "llama_cpp_base_commit": "97163a1a558adc89c35197e2f75feb436d5e7b02",
+  "patch_apply_check": "clean (git apply --check)",
+  "gate": {
+    "env": "GGML_HIP_SWIGLU_PREQ_W32R",
+    "modes": {"0": "baseline", "1": "mode 1", "2": "mode 2", "3": "mode 3"}
+  },
+  "changes": [
+    {
+      "id": "moe-gate-up-prequant",
+      "kernel": "q8_moe_m1_w64_preq",
+      "description": "emits {aq, ad} into existing 128 KB slot (72 KB at T=8)",
+      "removes_launches_per_step": 40,
+      "removed_kernel": "q8_prequant_vecs_f32",
+      "T_range": "2..8"
+    },
+    {
+      "id": "shared-expert-swiglu-q8_1",
+      "kernel": "unary_gated_op_kernel",
+      "description": "SwiGLU emits q8_1 bytes directly",
+      "removes_launches_per_step": 40,
+      "removed_kernel": "quantize_q8_1<0>",
+      "T_range": "2..4"
+    }
+  ],
+  "validation": {
+    "existing_kernels_instruction_identical": 139,
+    "includes_T1": true,
+    "new_kernels": 3,
+    "new_kernel_spills": 0,
+    "new_kernel_occupancy": 8,
+    "host_parity_mismatches": 0,
+    "host_parity_T_range": "1..8",
+    "cache_invalidation_tests": "PASS"
+  },
+  "upper_bound_estimate": {
+    "np4_us_per_step": 350,
+    "T5_to_T8_us_per_step": 180
+  },
+  "pending": ["GPU timing (Stage 6)", "zero-KLD gate (Stage 6)"]
+}
