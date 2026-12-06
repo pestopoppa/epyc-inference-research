@@ -1,0 +1,1069 @@
+--- a/tests/test-backend-ops.cpp
++++ b/tests/test-backend-ops.cpp
+@@ -37,6 +37,8 @@
+ #include <ctime>
+ #include <future>
+ #include <fstream>
++#include <functional>
++#include <map>
+ #include <memory>
+ #include <mutex>
+ #include <random>
+@@ -2315,8 +2317,11 @@
+     size_t                  padded = 0;
+     std::vector<uint8_t>    snap;             // parent bytes before the run (view case)
+ 
++    bool force = false;            // K14 red_zone cases: bands on without AKX_GUARD_BANDS
++    int  inject_band = -1;         // K14 redzone fault: 0 = head byte, 1 = tail byte
++
+     void prepare(ggml_backend_t backend, ggml_tensor * out_tensor) {
+-        if (!akx_guard_enabled()) {
++        if (!force && !akx_guard_enabled()) {
+             return;
+         }
+         out  = out_tensor;
+@@ -2377,6 +2382,11 @@
+                 ggml_backend_tensor_set(region, &z, BAND + extent, 1);
+             }
+         }
++        if (inject_band >= 0) {
++            const size_t  at = inject_band == 0 ? BAND - 1 : BAND + extent;
++            const uint8_t z  = (uint8_t) ~akx_poison(inject_band == 0 ? BAND - 1 : 0);
++            ggml_backend_tensor_set(region, &z, at, 1);
++        }
+         std::vector<uint8_t> all(BAND + padded + BAND);
+         ggml_backend_tensor_get(region, all.data(), 0, all.size());
+         const char * root_name = (out == root) ? "dst" : "kv";
+@@ -2455,6 +2465,7 @@
+ 
+ static bool canary_boundary = false;
+ static int canary_race = 0;
++static int canary_k14 = 0;
+ static std::string canary_fault = "none";
+ 
+ struct test_case {
+@@ -2673,6 +2684,58 @@
+     bool canary_boundary_injected = false;
+     std::string canary_output_name;
+ 
++    // K14: numeric class of the HIP leg, closed-form oracle (worst error; < 0 = the err() tier is the oracle) and its bound
++    bool   canary_k14_case    = false;
++    bool   canary_value_bad   = false;
++    bool   canary_oracle_bad  = false;
++    double canary_oracle_seen = -1.0;
++    double canary_oracle_ref  = -1.0; // the same check on the CPU reference
++    virtual const char * k14_class() { return "UNCLASSIFIED"; }
++    virtual const char * k14_probe() { return "none"; }
++    virtual double k14_tol() { return 0.0; }
++    virtual double k14_repeat_tol() { return 0.0; } // elementwise relative; 0 = bitwise
++    double canary_repeat_rel = 0.0;   // worst relative difference between a repeat and the first launch (F32 outputs)
++    bool   canary_ftz        = false; // the judged output comes from the device: the oracle models its f16 flush
++    virtual double k14_oracle(const float * f, size_t n) { GGML_UNUSED(f); GGML_UNUSED(n); return -1.0; }
++    virtual size_t k14_row(const ggml_tensor * t) { return t->ne[0]; } // elements of one logical output row
++    virtual bool   k14_guard()      { return false; } // red zones around the output
++    virtual bool   k14_nan_poison() { return false; } // output filled with NaN before the compute
++    virtual size_t k14_need_bytes() { return 0; }     // free device memory required, else K14_SKIP
++    bool canary_poisoned    = false;
++    bool canary_judging_out = false; // err() is being applied to the canary output, not to an input view
++
++    static bool canary_fault_is_output() {
++        return canary_fault == "zeros" || canary_fault == "constant" || canary_fault == "eps" || canary_fault == "swap";
++    }
++    // Seeded output faults, applied to the host copy of the candidate output.
++    void canary_corrupt(const ggml_tensor * t, std::vector<float> & f) {
++        if (canary_fault == "zeros") {
++            std::fill(f.begin(), f.end(), 0.0f);
++        } else if (canary_fault == "constant") {
++            // the mean is the constant closest to the reference in MSE
++            double sum = 0.0;
++            for (float x : f) {
++                sum += x;
++            }
++            std::fill(f.begin(), f.end(), (float) (sum/f.size()));
++        } else if (canary_fault == "eps") {
++            if (t->type == GGML_TYPE_I32) {
++                f.back() += 1.0f;
++            } else {
++                for (float & x : f) {
++                    x *= 1.0f + 0x1p-7f; // NMSE 6e-5: below the 5e-4 attention tolerance
++                }
++            }
++        } else if (canary_fault == "swap") {
++            const size_t row = k14_row(t);
++            if (f.size() < 2*row) {
++                return; // one row: nothing to exchange, the case is reported as not injected
++            }
++            std::swap_ranges(f.begin(), f.begin() + row, f.end() - row);
++        }
++        canary_boundary_injected = true;
++    }
++
+     bool canary_repeat_probe(ggml_backend_t backend, ggml_tensor * out, int & completed,
+                              bool & injected, bool & caught) {
+         std::vector<ggml_tensor *> outputs = fusion_test_nodes();
+@@ -2681,8 +2744,9 @@
+         }
+         std::vector<std::vector<uint8_t>> baseline(outputs.size());
+         bool all_ok = true;
+-        const int fault_run = 1 + suite_seed % (canary_race - 1);
+-        for (int run = 0; run < canary_race; ++run) {
++        const int n_runs = canary_k14_case ? canary_k14 : canary_race;
++        const int fault_run = 1 + suite_seed % (n_runs - 1);
++        for (int run = 0; run < n_runs; ++run) {
+             auto copy = ggml_backend_graph_copy(backend, gf);
+             if (!copy.buffer) {
+                 return false;
+@@ -2713,7 +2777,11 @@
+                 ggml_backend_tensor_get(t, bytes.data(), 0, bytes.size());
+                 if (canary_fault == "race" && run == fault_run && i == 0) {
+                     // Flip one mantissa LSB (or index LSB) in exactly one seeded launch.
+-                    bytes[0] ^= 1;
++                    if (k14_repeat_tol() > 0.0) {
++                        bytes[1] ^= 4; // f32 mantissa bit 10 (relative 2^-14 .. 2^-13): an LSB is inside the order jitter
++                    } else {
++                        bytes[0] ^= 1;
++                    }
+                     ggml_backend_tensor_set(t, bytes.data(), 0, bytes.size());
+                     ggml_backend_tensor_get(t, bytes.data(), 0, bytes.size());
+                     injected = true;
+@@ -2736,8 +2804,26 @@
+                 if (run == 0) {
+                     baseline[i] = bytes;
+                 } else if (bytes != baseline[i]) {
+-                    caught = injected;
+-                    ok = false;
++                    bool same = false;
++                    if (canary_k14_case && t->type == GGML_TYPE_F32) {
++                        const double tol = k14_repeat_tol();
++                        same = tol > 0.0;
++                        for (size_t b = 0; b < bytes.size(); b += sizeof(float)) {
++                            float x, y;
++                            memcpy(&x, bytes.data() + b, sizeof(x));
++                            memcpy(&y, baseline[i].data() + b, sizeof(y));
++                            if (x == y) {
++                                continue;
++                            }
++                            const double rel = std::fabs((double) x - y)/std::fabs((double) y);
++                            canary_repeat_rel = rel <= canary_repeat_rel ? canary_repeat_rel : std::isnan(rel) ? INFINITY : rel;
++                            same = same && rel <= tol; // false for NaN
++                        }
++                    }
++                    if (!same) {
++                        caught = injected;
++                        ok = false;
++                    }
+                 }
+             }
+             ggml_backend_graph_copy_free(copy);
+@@ -2866,8 +2952,21 @@
+             ggml_backend_buffer_set_usage(buf_weights.get(), GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
+         }
+ 
++        if (canary_k14_case && k14_need_bytes()) {
++            size_t mem_free = 0, mem_total = 0;
++            ggml_backend_dev_memory(ggml_backend_get_device(backend1), &mem_free, &mem_total);
++            if (mem_free < k14_need_bytes()) {
++                printf("K14_SKIP probe=%s free=%zu need=%zu\n", k14_probe(), mem_free, k14_need_bytes());
++                return test_status_t::SKIPPED;
++            }
++        }
++
+         // allocate
+         akx_guard guard;
++        guard.force = canary_k14_case && k14_guard();
++        if (guard.force && canary_fault == "redzone") {
++            guard.inject_band = (int) (suite_case_index & 1);
++        }
+         guard.prepare(backend1, out); // no-op unless AKX_GUARD_BANDS=1 / AKX_GUARD_SELFTEST=1
+         ggml_backend_buffer_ptr buf(ggml_backend_alloc_ctx_tensors(ctx.get(), backend1));
+ 
+@@ -2895,11 +2994,18 @@
+             initialize_tensors(ctx_weights.get());
+         }
+         guard.snapshot();
++        if (canary_k14_case && k14_nan_poison()) {
++            GGML_ASSERT(out->type == GGML_TYPE_F32 && ggml_is_contiguous(out));
++            std::vector<uint8_t> nan_bytes(ggml_nbytes(out), 0xFF);
++            ggml_backend_tensor_set(out, nan_bytes.data(), 0, nan_bytes.size());
++            const std::vector<float> back = tensor_to_float(out);
++            canary_poisoned = std::all_of(back.begin(), back.end(), [](float x) { return std::isnan(x); });
++        }
+         int canary_completed = 0;
+         bool canary_injected = false;
+         bool canary_caught = false;
+         bool canary_repeat_ok = true;
+-        if (canary_repeat_case && canary_race) {
++        if (canary_repeat_case && (canary_k14_case ? canary_k14 : canary_race)) {
+             canary_repeat_ok = canary_repeat_probe(backend1, out, canary_completed,
+                                                  canary_injected, canary_caught);
+         }
+@@ -2984,6 +3090,28 @@
+             }
+             std::vector<float> f1 = tensor_to_float(t1);
+             std::vector<float> f2 = tensor_to_float(t2);
++            const bool canary_out = ud->tc->canary_case && ud->tc->canary_output_name == t1->name;
++            // gate self-test without a device: judge the reference itself, so a seeded fault is the only defect
++            static const bool canary_ref_selftest = std::getenv("AUTOKERNEL_CANARY_REF_SELFTEST") != nullptr;
++            if (canary_out && canary_ref_selftest && canary_fault != "boundary") { // boundary is written into t1
++                f1 = f2;
++            }
++            if (canary_out && canary_fault_is_output()) {
++                ud->tc->canary_corrupt(t1, f1);
++            }
++            if (canary_out && ud->tc->canary_k14_case) {
++                ud->tc->canary_ftz = !canary_ref_selftest &&
++                    ggml_backend_dev_type(ggml_backend_get_device(ud->backend1)) != GGML_BACKEND_DEVICE_TYPE_CPU;
++                const double seen = ud->tc->k14_oracle(f1.data(), f1.size());
++                ud->tc->canary_ftz = false;
++                ud->tc->canary_oracle_seen = seen;
++                ud->tc->canary_oracle_ref  = ud->tc->k14_oracle(f2.data(), f2.size());
++                if (!(seen <= ud->tc->k14_tol())) { // also true for NaN
++                    ud->tc->canary_oracle_bad = true;
++                    printf("[%s] ORACLE = %.9g > %.9g ", ggml_op_desc(t1), seen, ud->tc->k14_tol());
++                    ud->ok = false;
++                }
++            }
+ 
+             if (t2->op != GGML_OP_NONE && !f2.empty()) {
+                 uint64_t & hash = ud->output_hashes[ud->transform_index];
+@@ -3027,6 +3155,7 @@
+             for (size_t i = 0; i < f1.size(); i++) {
+                 // check for nans
+                 if (std::isnan(f1[i]) || std::isnan(f2[i])) {
++                    ud->tc->canary_value_bad = true;
+                     printf("[%s] NaN at index %zu (%s=%f %s=%f) ", ggml_op_desc(t1), i, bn1, f1[i], bn2, f2[i]);
+                     ud->ok = false;
+                     return true;
+@@ -3047,8 +3176,10 @@
+                 }
+             }
+ 
++            ud->tc->canary_judging_out = canary_out;
+             double err = ud->tc->err(f1.data(), f2.data(), f1.size());
+             if (!std::isfinite(err) || err < 0.0) {
++                ud->tc->canary_value_bad = true;
+                 printf("[%s] ERR is invalid ", ggml_op_desc(t1));
+                 ud->ok = false;
+                 return true;
+@@ -3062,6 +3193,7 @@
+                 //}
+                 //printf("\n");
+                 //exit(1);
++                ud->tc->canary_value_bad = true;
+                 ud->ok = false;
+             }
+             return true;
+@@ -3180,10 +3312,29 @@
+                 canary_injected = true;
+                 canary_caught = !ud.ok;
+             }
+-            printf("P8_CANARY op=%s case=%zu repeats=%d injected=%d caught=%d passed=%d elapsed_us=%" PRId64 " shape=%s\n",
+-                   current_op_name.c_str(), suite_case_index, canary_completed, canary_injected,
+-                   canary_caught, ud.ok && cmp_ok && canary_repeat_ok,
+-                   ggml_time_us() - canary_start_us, vars().c_str());
++            if (guard.inject_band >= 0 && guard.active) {
++                canary_injected = true;
++                canary_caught = !guard_reason.empty();
++            }
++            if (canary_k14_case && ((k14_guard() && !guard.active) || (k14_nan_poison() && !canary_poisoned))) {
++                printf("K14 guard/poison not armed ");
++                ud.ok = false;
++            }
++            if (canary_k14_case) {
++                printf("K14_CANARY op=%s case=%zu class=%s probe=%s repeats=%d repeat_ok=%d injected=%d caught=%d value_bad=%d oracle_bad=%d "
++                       "passed=%d err=%.6g tol=%.6g oracle=%.6g oracle_ref=%.6g oracle_tol=%.6g repeat_rel=%.6g repeat_tol=%.6g guarded=%d redzone_bad=%d poisoned=%d elapsed_us=%" PRId64 " shape=%s\n",
++                       current_op_name.c_str(), suite_case_index, k14_class(), k14_probe(), canary_completed, canary_repeat_ok,
++                       canary_injected, canary_caught, canary_value_bad, canary_oracle_bad, ud.ok && cmp_ok && canary_repeat_ok,
++                       ud.max_error_observed, ud.tolerance, canary_oracle_seen, canary_oracle_ref, k14_tol(),
++                       canary_repeat_rel, k14_repeat_tol(), guard.force && guard.active, !guard_reason.empty(), canary_poisoned,
++                       ggml_time_us() - canary_start_us,
++                       vars().c_str());
++            } else {
++                printf("P8_CANARY op=%s case=%zu repeats=%d injected=%d caught=%d passed=%d elapsed_us=%" PRId64 " shape=%s\n",
++                       current_op_name.c_str(), suite_case_index, canary_completed, canary_injected,
++                       canary_caught, ud.ok && cmp_ok && canary_repeat_ok,
++                       ggml_time_us() - canary_start_us, vars().c_str());
++            }
+         }
+         bool        test_passed = ud.ok && cmp_ok && canary_repeat_ok;
+         std::string error_msg   = test_passed ? "" : (!cmp_ok ? "compare failed" : "test failed");
+@@ -14028,6 +14179,717 @@
+     }
+ }
+ 
++// ---------------------------------------------------------------------------------------------------------------------
++// K14 canaries (AK-KEEPGATE-NUMERIC-CLASS-AND-CANARIES-1): structured inputs whose exact output is known in closed form, so
++// the verdict does not depend on the CPU reference or on a whole-tensor NMSE. Select with --canary-k14 -p canary=k14.
++// Probe operands are >= 2^-14 (FTZ-safe as f16 MFMA operands on gfx90a) with one exception: the rocWMMA kernel stores P/8
++// (FATTN_KQ_MAX_OFFSET), which takes the edge probe below 2^-14. k14_fa_dense::k14_edge models that flush.
++
++static uint32_t k14_hash(uint64_t x) {
++    x ^= x >> 33; x *= 0xff51afd7ed558ccdULL; x ^= x >> 33; x *= 0xc4ceb9fe1a85ec53ULL; x ^= x >> 33;
++    return (uint32_t) x;
++}
++
++// Order-free compare inside each logical row only. test_top_k/test_topk_moe compare one multiset over the whole tensor, so
++// an output with exchanged rows passes there.
++static double k14_rowwise_set_err(const float * a, const float * b, size_t n, size_t row) {
++    GGML_ASSERT(row > 0 && n % row == 0);
++    std::vector<float> x(row), y(row);
++    double e = 0.0;
++    for (size_t r = 0; r < n; r += row) {
++        std::copy(a + r, a + r + row, x.begin());
++        std::copy(b + r, b + r + row, y.begin());
++        std::sort(x.begin(), x.end());
++        std::sort(y.begin(), y.end());
++        e = std::max(e, nmse(x.data(), y.data(), row));
++    }
++    return e;
++}
++
++static double k14_max_abs_diff(const float * a, const float * b, size_t n) {
++    double e = 0.0;
++    for (size_t i = 0; i < n; ++i) {
++        e = std::max(e, std::fabs((double) a[i] - (double) b[i]));
++    }
++    return e;
++}
++
++template<class T> struct test_k14_canary : T {
++    template<class... Args> test_k14_canary(Args... args) : T(args...) { this->canary_case = true; this->canary_k14_case = true; }
++    std::string vars() override { return T::vars() + ",probe=" + this->k14_probe() + ",canary=k14"; }
++    void initialize_tensors(ggml_context * ctx) override {
++        canary_initializing = true;
++        T::initialize_tensors(ctx);
++        canary_initializing = false;
++    }
++    ggml_tensor * build_graph(ggml_context * ctx) override {
++        ggml_tensor * out = T::build_graph(ctx);
++        ggml_set_name(out, "k14_out");
++        return out;
++    }
++};
++
++// ---- SOFT_MAX: elementwise FP64 reference; row patterns uniform / spread / leading -inf / one hot at the last column
++struct k14_soft_max : test_soft_max {
++    std::vector<float> in_a;
++    std::vector<float> in_m;
++
++    using test_soft_max::test_soft_max;
++    const char * k14_class() override { return "TRANSCENDENTAL"; }
++    const char * k14_probe() override { return "fp64_rows"; }
++    double k14_tol() override { return 0x1p-14; }
++
++    void initialize_tensors(ggml_context * ctx) override {
++        in_m.clear();
++        for (ggml_tensor * t = ggml_get_first_tensor(ctx); t != nullptr; t = ggml_get_next_tensor(ctx, t)) {
++            const int64_t n = t->ne[0];
++            if (strcmp(t->name, "a") == 0) {
++                in_a.resize(ggml_nelements(t));
++                for (int64_t r = 0; r < ggml_nrows(t); ++r) {
++                    for (int64_t j = 0; j < n; ++j) {
++                        const float u = (k14_hash(r*n + j) >> 8) * 0x1p-24f;
++                        float x = 0.5f;
++                        switch (r % 4) {
++                            case 1: x = 16.0f*u - 8.0f; break;
++                            case 2: x = j < n/2 ? -INFINITY : 4.0f*u; break;
++                            case 3: x = j == n - 1 ? 8.0f : -4.0f*u; break;
++                        }
++                        in_a[r*n + j] = x;
++                    }
++                }
++                ggml_backend_tensor_set(t, in_a.data(), 0, ggml_nbytes(t));
++            } else if (strcmp(t->name, "mask") == 0) {
++                // -inf pattern depends on i1 and i2: a dropped plane or row stride changes the visible set
++                in_m.resize(ggml_nelements(t));
++                for (int64_t i2 = 0; i2 < t->ne[2]*t->ne[3]; ++i2) {
++                    for (int64_t i1 = 0; i1 < t->ne[1]; ++i1) {
++                        for (int64_t j = 0; j < n; ++j) {
++                            in_m[(i2*t->ne[1] + i1)*n + j] = j != n - 1 && (j + 5*i1 + 3*i2) % 11 == 0 ? -INFINITY : 0.0f;
++                        }
++                    }
++                }
++                if (t->type == GGML_TYPE_F16) {
++                    std::vector<ggml_fp16_t> h(in_m.size());
++                    ggml_fp32_to_fp16_row(in_m.data(), h.data(), h.size());
++                    ggml_backend_tensor_set(t, h.data(), 0, ggml_nbytes(t));
++                } else {
++                    ggml_backend_tensor_set(t, in_m.data(), 0, ggml_nbytes(t));
++                }
++            } else {
++                init_tensor_uniform(t);
++            }
++        }
++    }
++
++    double k14_oracle(const float * f, size_t size) override {
++        const size_t n = ne[0];
++        double worst = 0.0;
++        std::vector<double> e(n);
++        for (size_t r = 0; r*n < size; ++r) {
++            double mx = -INFINITY;
++            for (size_t j = 0; j < n; ++j) {
++                e[j] = (double) in_a[r*n + j] + (in_m.empty() ? 0.0 : (double) in_m[r*n + j]);
++                mx = std::max(mx, e[j]);
++            }
++            double sum = 0.0;
++            for (size_t j = 0; j < n; ++j) {
++                e[j] = std::exp(e[j] - mx);
++                sum += e[j];
++            }
++            for (size_t j = 0; j < n; ++j) {
++                const double ref = e[j]/sum;
++                const double err = ref == 0.0 ? (f[r*n + j] == 0.0f ? 0.0 : INFINITY) : std::fabs(f[r*n + j] - ref)/ref;
++                worst = std::max(worst, err);
++            }
++        }
++        return worst;
++    }
++};
++
++// ---- attention (dense/verify FLASH_ATTN_EXT and fused QSA): tensors q [hs, nh, nb, ns], kc/vc [hs, nh_kv, kv, ns], m, score
++//   edge:     V is the same for every visible key, so O = V whatever Q and K are. Most keys have p = exp(-9) = 2^-13, just
++//             above the f16 normal limit 2^-14. P that is dropped from O but kept in sum(p) lowers O.
++//   contrast: two key classes with a logit gap of 2.9..4.9 that depends on (head, token), V = 0 on the high class: O is close
++//             to proportional to exp(-gap), so a relative logit-scale error e moves O by about gap*e.
++//   needle:   every (token, head) has one matching key (margin 64 in the logit) at a distinct cell, first and last cell
++//             included, next to a better match that only its own mask row hides: O = V[cell] (absolute error, |V| <= 1).
++//   edge and contrast also hide a V = 64 trap in every 16th cell for all queries.
++enum k14_fa_mode { K14_EDGE, K14_CONTRAST, K14_NEEDLE };
++
++template<class T> struct k14_fa : T {
++    k14_fa_mode pm;
++    std::vector<float> v_ref;    // needle: [hs, nh, nb, ns]
++    std::vector<uint8_t> chosen; // QSA: cell selected for (token, stream)
++
++    template<class... Args> k14_fa(k14_fa_mode pm, Args... args) : T(args...), pm(pm) {}
++    const char * k14_probe() override { return pm == K14_EDGE ? "edge" : pm == K14_CONTRAST ? "contrast" : "needle"; }
++    // twice the 2^-11 rounding of P to f16, plus the worst case of kv serial f32 additions (kv * 2^-24 / 2)
++    double k14_tol() override { return 0x1p-10 + this->kv*0x1p-25; }
++
++    int64_t gqa() const { return this->nh/this->nh_kv; }
++    float   scale() const { return 1.0f/sqrtf((float) this->hs); }
++    static float f16r(float x) { return ggml_fp16_to_fp32(ggml_fp32_to_fp16(x)); }
++
++    static bool  trap(int64_t j) { return j % 16 == 5; }
++    bool  high(int64_t j) const {
++        if (pm == K14_EDGE) {
++            return j % 1024 < 64 && j % 16 == 0;
++        }
++        uint32_t x = (uint32_t) j;
++        x ^= x >> 16; x ^= x >> 8; x ^= x >> 4; x ^= x >> 2; x ^= x >> 1;
++        return (x & 1) != 0;
++    }
++    float k_high() const { return pm == K14_EDGE ? 127.0f/8 : 127.0f/16; } // 127 * 2^-n: exact in f16 and in Q8_0
++    float q_high(int64_t h, int64_t t) const {
++        if (pm == K14_EDGE) {
++            return f16r(9.0f/(k_high()*scale()));
++        }
++        // 127*m*2^-8: exact in f16 and in Q8_0 (some kernels quantize Q); gap = 63*m/256 = 2.95 .. 4.92 at hs = 256
++        static const int m[7] = { 12, 13, 14, 15, 16, 18, 20 };
++        return 127.0f*m[(h + 3*t) % 7]/256.0f*(16.0f*scale() == 1.0f ? 1.0f : 1.0f/(16.0f*scale()));
++    }
++    // 7-bit magnitude in [64, 127]/256 with 127 in each block of 32: exact in f16 and in Q8_0
++    static float v_flat(int64_t d, int64_t g, int64_t s) {
++        const uint32_t r = k14_hash(1000003*(s*64 + g) + d);
++        const int m = d % 32 == 0 ? 127 : 64 + (int) (r % 64);
++        return (r & 0x10000 ? -m : m)/256.0f;
++    }
++    static float v_rand(int64_t d, int64_t g, int64_t j, int64_t s) {
++        const uint32_t r = k14_hash((((uint64_t) s*64 + g)*(1 << 20) + j)*4096 + d);
++        const float a = 0.25f + 0.75f*((r >> 8)*0x1p-24f);
++        return r & 1 ? -a : a;
++    }
++    // needle/trap cells of query (token t, KV head g, group head i): ordinal o owns the pair (2p, 2p + 1)
++    void cells(int64_t t, int64_t g, int64_t i, int64_t & needle, int64_t & bait) const {
++        const int64_t n = this->nb*this->nh;
++        const int64_t o = (t*gqa() + i)*this->nh_kv + g;
++        const int64_t p = n == 1 ? 0 : o*(this->kv/2 - 1)/(n - 1);
++        needle = 2*p + (o & 1);
++        bait   = 2*p + 1 - (o & 1);
++    }
++    void code(int64_t t, int64_t i, int64_t & d0, int64_t & d1) const {
++        const int64_t a = t*gqa() + i, half = this->hs/2;
++        d0 = a % half;
++        d1 = half + a/half;
++    }
++
++    static void put_rows(ggml_tensor * t, const std::function<void(int64_t, int64_t, int64_t, float *)> & fill) {
++        const int64_t n = t->ne[0];
++        const size_t  rs = ggml_row_size(t->type, n);
++        GGML_ASSERT(ggml_is_contiguous(t));
++        std::vector<float>   row(n);
++        std::vector<uint8_t> data(ggml_nbytes(t));
++        for (int64_t i3 = 0; i3 < t->ne[3]; ++i3) {
++            for (int64_t i2 = 0; i2 < t->ne[2]; ++i2) {
++                for (int64_t i1 = 0; i1 < t->ne[1]; ++i1) {
++                    std::fill(row.begin(), row.end(), 0.0f);
++                    fill(i1, i2, i3, row.data());
++                    void * dst = data.data() + ((i3*t->ne[2] + i2)*t->ne[1] + i1)*rs;
++                    if (t->type == GGML_TYPE_F32) {
++                        memcpy(dst, row.data(), rs);
++                    } else if (t->type == GGML_TYPE_F16) {
++                        ggml_fp32_to_fp16_row(row.data(), (ggml_fp16_t *) dst, n);
++                    } else {
++                        ggml_quantize_chunk(t->type, row.data(), dst, 0, 1, n, nullptr);
++                    }
++                }
++            }
++        }
++        ggml_backend_tensor_set(t, data.data(), 0, data.size());
++    }
++
++    bool masked(int64_t j, int64_t t) const {
++        if (pm != K14_NEEDLE) {
++            return trap(j);
++        }
++        int64_t c, b;
++        for (int64_t g = 0; g < this->nh_kv; ++g) {
++            for (int64_t i = 0; i < gqa(); ++i) {
++                cells(t, g, i, c, b);
++                if (j == b) {
++                    return true;
++                }
++            }
++        }
++        return false;
++    }
++
++    void initialize_tensors(ggml_context * ctx) override {
++        const int64_t hs = this->hs, nh = this->nh, nkv = this->nh_kv, kv = this->kv, nb = this->nb, ns = this->ns, G = gqa();
++        GGML_ASSERT(pm != K14_NEEDLE || (kv >= 2*nb*nh && nb*G <= hs*hs/4));
++        const float ka = 127.0f/4;
++        const float qb = f16r(64.0f/(ka*scale()));
++        for (ggml_tensor * t = ggml_get_first_tensor(ctx); t != nullptr; t = ggml_get_next_tensor(ctx, t)) {
++            if (t->op != GGML_OP_NONE) {
++                continue;
++            }
++            if (strcmp(t->name, "q") == 0) {
++                put_rows(t, [&](int64_t h, int64_t tok, int64_t, float * x) {
++                    if (pm == K14_NEEDLE) {
++                        int64_t d0, d1;
++                        code(tok, h % G, d0, d1);
++                        x[d0] = x[d1] = qb;
++                    } else {
++                        x[0] = q_high(h, tok);
++                    }
++                });
++            } else if (strcmp(t->name, "kc") == 0) {
++                std::map<std::pair<int64_t, int64_t>, std::pair<int64_t, float>> hot; // (g, cell) -> (token*G + i, amplitude)
++                if (pm == K14_NEEDLE) {
++                    for (int64_t tok = 0; tok < nb; ++tok) {
++                        for (int64_t g = 0; g < nkv; ++g) {
++                            for (int64_t i = 0; i < G; ++i) {
++                                int64_t c, b;
++                                cells(tok, g, i, c, b);
++                                hot[{g, c}] = {tok*G + i, ka};
++                                hot[{g, b}] = {tok*G + i, 1.5f*ka};
++                            }
++                        }
++                    }
++                    GGML_ASSERT((int64_t) hot.size() == 2*nb*nh);
++                }
++                put_rows(t, [&](int64_t g, int64_t j, int64_t, float * x) {
++                    if (pm == K14_NEEDLE) {
++                        const auto it = hot.find({g, j});
++                        if (it != hot.end()) {
++                            int64_t d0, d1;
++                            code(it->second.first / G, it->second.first % G, d0, d1);
++                            x[d0] = x[d1] = it->second.second;
++                        }
++                    } else if (high(j) || trap(j)) {
++                        x[0] = k_high();
++                    }
++                });
++            } else if (strcmp(t->name, "vc") == 0) {
++                put_rows(t, [&](int64_t g, int64_t j, int64_t s, float * x) {
++                    for (int64_t d = 0; d < hs; ++d) {
++                        x[d] = pm == K14_NEEDLE ? v_rand(d, g, j, s) : trap(j) ? 64.0f :
++                               pm == K14_CONTRAST && high(j) ? 0.0f : v_flat(d, g, s);
++                    }
++                });
++                if (pm == K14_NEEDLE) {
++                    std::vector<float> all = tensor_to_float(t); // what the backend stores after quantization
++                    v_ref.resize(hs*nh*nb*ns);
++                    for (int64_t s = 0; s < ns; ++s) {
++                        for (int64_t tok = 0; tok < nb; ++tok) {
++                            for (int64_t h = 0; h < nh; ++h) {
++                                int64_t c, b;
++                                cells(tok, h/G, h % G, c, b);
++                                const float * src = all.data() + ((s*kv + c)*nkv + h/G)*hs;
++                                std::copy(src, src + hs, v_ref.begin() + ((s*nb + tok)*nh + h)*hs);
++                            }
++                        }
++                    }
++                }
++            } else if (strcmp(t->name, "m") == 0) {
++                std::vector<ggml_fp16_t> data(ggml_nelements(t), ggml_fp32_to_fp16(0.0f));
++                for (int64_t s = 0; s < ns; ++s) {
++                    for (int64_t tok = 0; tok < nb; ++tok) {
++                        ggml_fp16_t * row = data.data() + (s*nb + tok)*kv;
++                        if (pm == K14_NEEDLE) {
++                            for (int64_t h = 0; h < nh; ++h) {
++                                int64_t c, b;
++                                cells(tok, h/G, h % G, c, b);
++                                row[b] = ggml_fp32_to_fp16(-INFINITY);
++                            }
++                        } else {
++                            for (int64_t j = 0; j < kv; ++j) {
++                                if (trap(j)) {
++                                    row[j] = ggml_fp32_to_fp16(-INFINITY);
++                                }
++                            }
++                        }
++                    }
++                }
++                ggml_backend_tensor_set(t, data.data(), 0, ggml_nbytes(t));
++            } else if (strcmp(t->name, "score") == 0) {
++                // distinct scores; needle and bait cells of the token first, so the selected set always holds them
++                const int64_t width = k14_width();
++                std::vector<float> data(ggml_nelements(t));
++                chosen.assign(kv*nb*ns, 0);
++                std::vector<int32_t> order(kv);
++                for (int64_t r = 0; r < nb*ns; ++r) {
++                    for (int64_t j = 0; j < kv; ++j) {
++                        order[j] = (int32_t) j;
++                    }
++                    std::sort(order.begin(), order.end(), [&](int32_t a, int32_t b) {
++                        const uint32_t ha = k14_hash(r*kv + a), hb = k14_hash(r*kv + b);
++                        return ha != hb ? ha < hb : a < b;
++                    });
++                    if (pm == K14_NEEDLE) {
++                        std::set<int32_t> must;
++                        for (int64_t h = 0; h < nh; ++h) {
++                            int64_t c, b;
++                            cells(r % nb, h/G, h % G, c, b);
++                            must.insert((int32_t) c);
++                            must.insert((int32_t) b);
++                        }
++                        GGML_ASSERT((int64_t) must.size() <= width);
++                        std::stable_partition(order.begin(), order.end(), [&](int32_t j) { return must.count(j) != 0; });
++                    }
++                    for (int64_t i = 0; i < kv; ++i) {
++                        data[r*kv + order[i]] = 100.0f - 200.0f*(float) i/(float) kv;
++                        chosen[r*kv + order[i]] = i < width;
++                    }
++                }
++                ggml_backend_tensor_set(t, data.data(), 0, ggml_nbytes(t));
++            } else {
++                init_tensor_uniform(t);
++            }
++        }
++    }
++
++    virtual int64_t k14_width() const { return 0; }
++    virtual double  k14_edge(double p_low) const { GGML_UNUSED(p_low); return 1.0; } // O/V of the edge probe on the device
++
++    double k14_oracle(const float * f, size_t size) override {
++        const int64_t hs = this->hs, nh = this->nh, kv = this->kv, nb = this->nb, ns = this->ns, G = gqa();
++        GGML_ASSERT((int64_t) size == hs*nh*nb*ns);
++        double worst = 0.0;
++        for (int64_t s = 0; s < ns; ++s) {
++            for (int64_t t = 0; t < nb; ++t) {
++                int64_t n_hi = 0, n_lo = 0;
++                for (int64_t j = 0; pm == K14_CONTRAST && j < kv; ++j) {
++                    if (!trap(j) && (chosen.empty() || chosen[(s*nb + t)*kv + j])) {
++                        (high(j) ? n_hi : n_lo)++;
++                    }
++                }
++                for (int64_t h = 0; h < nh; ++h) {
++                    const float * o = f + ((s*nb + t)*nh + h)*hs;
++                    const double lo = std::exp(-(double) q_high(h, t)*k_high()*scale());
++                    const double w  = pm == K14_CONTRAST ? n_lo*lo/(n_hi + n_lo*lo) :
++                                      pm == K14_EDGE && this->canary_ftz ? k14_edge(lo) : 1.0;
++                    for (int64_t d = 0; d < hs; ++d) {
++                        const double ref = pm == K14_NEEDLE ? v_ref[((s*nb + t)*nh + h)*hs + d] : w*v_flat(d, h/G, s);
++                        const double err = std::fabs(o[d] - ref);
++                        worst = std::max(worst, pm == K14_NEEDLE ? err : err/std::fabs(ref));
++                    }
++                }
++            }
++        }
++        return worst;
++    }
++};
++
++struct k14_fa_dense : k14_fa<test_fa_gqa_verify> {
++    using k14_fa<test_fa_gqa_verify>::k14_fa;
++    const char * k14_class() override { return "FTZ-MULADD"; }
++
++    // Two kernels reached here accumulate PV in f16: rocWMMA (hs = 64) and vec (one query, F16 KV). Their bounds are calibrated
++    // on the MI210 champion (worst 0.0019 / 0.0013 at kv 1024, 0.0071 at kv 131072 contrast) and stay below what the eps fault
++    // (2^-7) leaves there. All other legs, GQA verify included, accumulate in f32 and keep the tight bound.
++    double k14_tol() override {
++        const bool f16_acc = hs == 64 || (nb == 1 && type_KV == GGML_TYPE_F16);
++        if (f16_acc && kv <= 1024) {
++            return 0x1p-8;
++        }
++        if (f16_acc && pm == K14_CONTRAST) {
++            return 0.0085;
++        }
++        return k14_fa<test_fa_gqa_verify>::k14_tol();
++    }
++    // rocWMMA: P/8 < 2^-14 is flushed in PV but stays in the row sum. P is relative to the maximum seen by the workgroup, and at
++    // kv = 1024 each 256-key chunk has its own workgroup, so only the low keys that share a chunk with a high key are lost.
++    double k14_edge(double p_low) const override {
++        if (hs != 64 || p_low/8 >= 0x1p-14) {
++            return 1.0;
++        }
++        GGML_ASSERT(kv == 1024);
++        int64_t n_hi = 0, n_lo = 0, n_lost = 0;
++        for (int64_t c = 0; c < kv; c += 256) {
++            int64_t hi = 0, lo = 0;
++            for (int64_t j = c; j < c + 256; ++j) {
++                if (!trap(j)) {
++                    (high(j) ? hi : lo)++;
++                }
++            }
++            n_hi += hi;
++            n_lo += lo;
++            n_lost += hi ? lo : 0;
++        }
++        return (n_hi + p_low*(n_lo - n_lost))/(n_hi + p_low*n_lo);
++    }
++};
++struct k14_fa_qsa : k14_fa<test_qsa_sparse_attn> {
++    using k14_fa<test_qsa_sparse_attn>::k14_fa;
++    const char * k14_class() override { return "FMA-CHAIN"; }
++    int64_t k14_width() const override { return width; }
++    // top-k.cu appends the selected cells with atomicAdd, so their order, and with it the f32 summation order, changes between
++    // launches. One misread cell in contrast moves O by >= 1/width = 4e-3. needle has one nonzero term: it stays bitwise.
++    double k14_repeat_tol() override { return pm == K14_NEEDLE ? 0.0 : 1e-5; }
++    std::string op_desc(ggml_tensor *) override { return "QSA_SPARSE_ATTN"; }
++};
++
++// ---- exact legs: zero tolerance
++struct k14_moe_weighted_reduction : test_moe_weighted_reduction {
++    using test_moe_weighted_reduction::test_moe_weighted_reduction;
++    const char * k14_class() override { return "FMA-CHAIN"; }
++    const char * k14_probe() override { return "exact_ints"; } // small ints * powers of two: every partial sum is exact
++    double max_nmse_err() override { return 0.0; }
++    double err(const float * a, const float * b, size_t n) override { return k14_max_abs_diff(a, b, n); }
++    void initialize_tensors(ggml_context * ctx) override {
++        for (ggml_tensor * t = ggml_get_first_tensor(ctx); t != nullptr; t = ggml_get_next_tensor(ctx, t)) {
++            if (t->op != GGML_OP_NONE) {
++                continue;
++            }
++            std::vector<float> x(ggml_nelements(t));
++            const bool w = strcmp(t->name, "experts") != 0;
++            for (size_t i = 0; i < x.size(); ++i) {
++                const uint32_t r = k14_hash(i + (w ? 77777 : 0));
++                x[i] = w ? ldexpf(r & 16 ? -1.0f : 1.0f, -(int) (r % 4)) : (float) (1 + (int) (r % 255))*(r & 4096 ? -1.0f : 1.0f);
++            }
++            ggml_backend_tensor_set(t, x.data(), 0, ggml_nbytes(t));
++        }
++    }
++};
++struct k14_concat : test_concat_transpose_dim0 {
++    using test_concat_transpose_dim0::test_concat_transpose_dim0;
++    const char * k14_class() override { return "INT-EXACT"; }
++    const char * k14_probe() override { return "bytes"; }
++    double max_nmse_err() override { return 0.0; }
++    double err(const float * a, const float * b, size_t n) override { return k14_max_abs_diff(a, b, n); }
++};
++// Index legs: the base cases end up at the default NMSE 1e-7 (eval reads max_err(backend), which skips the max_err() = 0
++// override of test_top_k), so one index off by one passes there once the indices are large enough.
++struct k14_argsort : test_argsort {
++    using test_argsort::test_argsort;
++    const char * k14_class() override { return "INT-EXACT"; }
++    const char * k14_probe() override { return "ids"; } // unique keys: one valid order
++    double max_nmse_err() override { return 0.0; }
++    double err(const float * a, const float * b, size_t n) override { return k14_max_abs_diff(a, b, n); }
++};
++struct k14_top_k : test_top_k {
++    using test_top_k::test_top_k;
++    const char * k14_class() override { return "INT-EXACT"; }
++    const char * k14_probe() override { return "row_sets"; }
++    double max_nmse_err() override { return 0.0; }
++    double err(const float * a, const float * b, size_t n) override { return k14_rowwise_set_err(a, b, n, k); }
++};
++struct k14_topk_moe : test_topk_moe {
++    using test_topk_moe::test_topk_moe;
++    const char * k14_class() override { return "TRANSCENDENTAL"; } // ids INT-EXACT, weights softmax
++    const char * k14_probe() override { return "row_sets"; }
++    size_t k14_row(const ggml_tensor *) override { return n_expert_used; }
++    double err(const float * a, const float * b, size_t n) override { return k14_rowwise_set_err(a, b, n, n_expert_used); }
++};
++
++static void k14_add_canaries(std::vector<std::unique_ptr<test_case>> & cases) {
++    auto add = [&](test_case * c, bool repeat = false) {
++        c->canary_repeat_case = repeat;
++        cases.emplace_back(c);
++    };
++    using ne4 = std::array<int64_t, 4>;
++    // SOFT_MAX: short rows, compile-time widths, runtime width, and the path without an LDS copy (> 16k columns)
++    for (int64_t n : {4, 8, 32, 256, 1024, 4096, 5000}) {
++        add(new test_k14_canary<k14_soft_max>(GGML_TYPE_F32, ne4{n, 5, 3, 1}, true), n == 1024);
++    }
++    add(new test_k14_canary<k14_soft_max>(GGML_TYPE_F32, ne4{1024, 5, 3, 1}, true, false, GGML_TYPE_F16));
++    add(new test_k14_canary<k14_soft_max>(GGML_TYPE_F32, ne4{131072, 4, 1, 1}, false));
++    add(new test_k14_canary<k14_soft_max>(GGML_TYPE_F32, ne4{131072, 2, 2, 1}, true));
++    for (k14_fa_mode pm : {K14_EDGE, K14_CONTRAST, K14_NEEDLE}) {
++        for (ggml_type type : {GGML_TYPE_Q8_0, GGML_TYPE_F16}) {
++            add(new test_k14_canary<k14_fa_dense>(pm, 256, 12, 2,   1024,  1, 1, type, 0));
++            add(new test_k14_canary<k14_fa_dense>(pm, 256, 12, 2,   4096,  5, 2, type, 0), true);
++            add(new test_k14_canary<k14_fa_dense>(pm, 256, 12, 2,   4096, 64, 1, type, 0));
++            add(new test_k14_canary<k14_fa_dense>(pm,  64,  8, 2,   1024, 17, 1, type, 0));
++            add(new test_k14_canary<k14_fa_dense>(pm, 256, 12, 2, 131072,  1, 1, type, 0));
++            add(new test_k14_canary<k14_fa_dense>(pm, 256, 12, 2, 131072,  8, 1, type, 0));
++            // fused only when kv >= 8*width; < 16 tokens selects W25D, >= 16 W29B; width 259 gives several LDS batches
++            add(new test_k14_canary<k14_fa_qsa>(pm, 256, 24, 2, 4096,  4, 259, 1, type));
++            add(new test_k14_canary<k14_fa_qsa>(pm, 256, 24, 2, 4096, 32, 259, 1, type), true);
++        }
++    }
++    for (int64_t n : {4, 256, 2048}) { // n % 4 == 0 selects the vec4 kernel; every P8 width is odd
++        add(new test_k14_canary<k14_moe_weighted_reduction>(n, (int64_t) 8, (int64_t) 5));
++    }
++    for (int64_t nb : {61, 512}) {     // transposed src1, >= 32 x 32: the LDS-tiled copy
++        add(new test_k14_canary<k14_concat>(GGML_TYPE_F32, (int64_t) 2, 2, (int64_t) 3, (int64_t) 1030, nb), true);
++    }
++    for (int64_t n : {256, 1000}) {
++        add(new test_k14_canary<k14_argsort>(GGML_TYPE_F32, ne4{n, 5, 1, 1}));
++    }
++    add(new test_k14_canary<k14_top_k>(GGML_TYPE_F32, ne4{1000, 5, 1, 1}, 7));
++    add(new test_k14_canary<k14_top_k>(GGML_TYPE_F32, ne4{32768, 4, 1, 1}, 2051));
++    add(new test_k14_canary<k14_topk_moe>(ne4{256, 17, 1, 1}, 8, true));
++}
++
++// ---- v2: num_splits == 1 with a NaN-poisoned output. kv = 256 is one KV tile, so there is nothing to split (not witnessed on device).
++struct k14_fa_split1 : k14_fa_dense {
++    using k14_fa_dense::k14_fa_dense;
++    const char * k14_probe() override { return "num_splits1_nan_poison"; }
++    bool k14_nan_poison() override { return true; }
++};
++
++template<class T> struct k14_redzone : T {
++    template<class... Args> k14_redzone(Args... args) : T(args...) {}
++    const char * k14_probe() override { return "red_zone"; }
++    bool k14_guard() override { return true; }
++};
++
++// ---- v2: a strided source whose rows sit 512 MiB apart, so row 4 starts at byte 2^31 and row 5 at 2.5 GiB
++struct k14_offset_2g : test_case {
++    static constexpr int64_t N = 64, ROWS = 6, STRIDE = (int64_t) 1 << 29;
++    std::string vars() override { return "op=concat0,ne=[64,6],nb1=536870912,max_offset=2684354560"; }
++    const char * k14_class() override { return "INT-EXACT"; }
++    const char * k14_probe() override { return "offset_2g"; }
++    size_t k14_need_bytes() override { return (size_t) 4 << 30; }
++    double max_nmse_err() override { return 0.0; }
++    double err(const float * a, const float * b, size_t n) override { return k14_max_abs_diff(a, b, n); }
++    static float value(int64_t r, int64_t i, bool y) { return (float) ((y ? 100000 : 1) + r*1000 + i); }
++    ggml_tensor * build_graph(ggml_context * ctx) override {
++        ggml_tensor * big = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, (ROWS - 1)*(STRIDE/4) + N);
++        ggml_set_name(big, "big");
++        ggml_tensor * x = ggml_view_2d(ctx, big, N, ROWS, STRIDE, 0);
++        ggml_set_name(x, "x_view");
++        ggml_tensor * y = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, N, ROWS);
++        ggml_set_name(y, "y");
++        ggml_tensor * out = ggml_concat(ctx, x, y, 0);
++        ggml_set_name(out, "out");
++        return out;
++    }
++    void initialize_tensors(ggml_context * ctx) override {
++        ggml_tensor * big = ggml_get_tensor(ctx, "big");
++        ggml_tensor * y   = ggml_get_tensor(ctx, "y");
++        std::vector<float> row(N);
++        for (int64_t r = 0; r < ROWS; ++r) {
++            for (int64_t i = 0; i < N; ++i) { row[i] = value(r, i, false); }
++            ggml_backend_tensor_set(big, row.data(), (size_t) r*STRIDE, N*sizeof(float));
++            for (int64_t i = 0; i < N; ++i) { row[i] = value(r, i, true); }
++            ggml_backend_tensor_set(y, row.data(), (size_t) r*N*sizeof(float), N*sizeof(float));
++        }
++    }
++    double k14_oracle(const float * f, size_t n) override {
++        GGML_ASSERT((int64_t) n == 2*N*ROWS);
++        double worst = 0.0;
++        for (int64_t r = 0; r < ROWS; ++r) {
++            for (int64_t i = 0; i < 2*N; ++i) {
++                worst = std::max(worst, std::fabs((double) f[r*2*N + i] - value(r, i % N, i >= N)));
++            }
++        }
++        return worst;
++    }
++};
++
++// ---- v2: BF16 MUL_MAT across n / batch configs. a = [64,127]*2^-66, b = {1,3,5,7}*2^-66: every product and partial sum is >= 2^-126
++// and exact in f32 (integer sum < 2^24). The output has two legal forms: exact f32 (MMVF/MMF kernels) or, on CDNA, that value
++// rounded to nearest bf16 (rocBLAS with bf16 output). a is odd except at l = 0, so every sum is odd and never a rounding tie.
++// One form for the whole tensor, bit for bit. On gfx90a the bf16 vs bf16_1k MFMA choice is compile time, so it is not compared.
++struct k14_bf16 : test_mul_mat {
++    std::vector<double> exact;
++    k14_bf16(int64_t n, int64_t batch) : test_mul_mat(GGML_TYPE_BF16, GGML_TYPE_F32, 64, n, 256, {batch, 1}, {1, 1}) {}
++    const char * k14_class() override { return "FTZ-MULADD"; }
++    const char * k14_probe() override { return "bf16_reduct_order"; }
++    double max_nmse_err() override { return 0.0; }
++    double max_nmse_err(ggml_backend_t) override { return 0.0; }
++    double err(const float * a, const float * b, size_t size) override { return std::max(k14_oracle(a, size), k14_oracle(b, size)); }
++    size_t k14_row(const ggml_tensor * t) override { return t->ne[1]*t->ne[2] > 1 ? t->ne[0] : 1; }
++    static int ua(int64_t i, int64_t l) { return 64 + 2*(int) (k14_hash(i*256 + l) % 32) + (l != 0); }
++    static int ub(int64_t j, int64_t l) { return 1 + 2*(int) (k14_hash(7000000 + j*256 + l) % 4); }
++    void initialize_tensors(ggml_context * ctx) override {
++        ggml_tensor * a = ggml_get_tensor(ctx, "a");
++        ggml_tensor * b = ggml_get_tensor(ctx, "b");
++        std::vector<float> fa(ggml_nelements(a)), fb(ggml_nelements(b));
++        for (size_t x = 0; x < fa.size(); ++x) { fa[x] = ldexpf((float) ua((x/k) % m, x % k), -66); }
++        for (size_t x = 0; x < fb.size(); ++x) { fb[x] = ldexpf((float) ub((x/k) % n, x % k), -66); }
++        std::vector<ggml_bf16_t> ha(fa.size());
++        ggml_fp32_to_bf16_row(fa.data(), ha.data(), fa.size());
++        ggml_backend_tensor_set(a, ha.data(), 0, ggml_nbytes(a));
++        ggml_backend_tensor_set(b, fb.data(), 0, ggml_nbytes(b));
++        exact.assign(m*n, 0.0);
++        for (int64_t j = 0; j < n; ++j) {
++            for (int64_t i = 0; i < m; ++i) {
++                int64_t sum = 0;
++                for (int64_t l = 0; l < k; ++l) { sum += ua(i, l)*ub(j, l); }
++                exact[j*m + i] = std::ldexp((double) sum, -132);
++            }
++        }
++    }
++    double k14_oracle(const float * f, size_t size) override {
++        double full = 0.0, rounded = 0.0;
++        for (size_t x = 0; x < size; ++x) {
++            const double ref = exact[x % exact.size()];
++            int e2 = 0;
++            const double m2 = std::frexp(ref, &e2); // 8 significant bits = bf16; no ties by construction
++            const double bf = std::ldexp(std::nearbyint(std::ldexp(m2, 8)), e2 - 8);
++            full    = std::max(full,    std::fabs(f[x] - ref)/ref);
++            rounded = std::max(rounded, std::fabs(f[x] - bf)/bf);
++        }
++        return std::min(full, rounded);
++    }
++};
++
++// ---- v2: FTZ-MULADD flush-aware envelope. q = 0 gives P = 1/1024 exactly. Even cells hold V = c*2^-13 (f16 normal), odd cells
++// V = c*2^-17 (f16 subnormal, < 2^-14). A correct output is either the unflushed mean or the mean with the subnormals flushed to 0
++// (two points, not the range between them). Repeats are bitwise on the pinned config.
++struct k14_fa_ftz : test_fa_gqa_verify {
++    k14_fa_ftz(int64_t nb) : test_fa_gqa_verify(256, 12, 2, 1024, nb, 1, GGML_TYPE_F16, 0) {}
++    const char * k14_class() override { return "FTZ-MULADD"; }
++    const char * k14_probe() override { return "ftz_envelope"; }
++    double k14_tol() override { return 0x1p-10; }
++    static int c(int64_t d, int64_t g) { return (int) (1 + g + d % 3); }
++    void initialize_tensors(ggml_context * ctx) override {
++        for (ggml_tensor * t = ggml_get_first_tensor(ctx); t != nullptr; t = ggml_get_next_tensor(ctx, t)) {
++            if (t->op != GGML_OP_NONE) { continue; }
++            if (strcmp(t->name, "vc") == 0) {
++                std::vector<ggml_fp16_t> h(ggml_nelements(t));
++                for (size_t x = 0; x < h.size(); ++x) {
++                    const int64_t d = x % hs, g = (x/hs) % nh_kv, j = (x/(hs*nh_kv)) % kv;
++                    h[x] = ggml_fp32_to_fp16(ldexpf((float) c(d, g), j % 2 ? -17 : -13));
++                }
++                ggml_backend_tensor_set(t, h.data(), 0, ggml_nbytes(t));
++            } else {
++                std::vector<uint8_t> zero(ggml_nbytes(t), 0);
++                ggml_backend_tensor_set(t, zero.data(), 0, zero.size());
++            }
++        }
++    }
++    double k14_oracle(const float * f, size_t size) override {
++        double keep = 0.0, flush = 0.0;
++        for (size_t x = 0; x < size; ++x) {
++            const int64_t d = x % hs, g = ((x/hs) % nh)/(nh/nh_kv);
++            const double hi = std::ldexp((double) c(d, g), -14), lo = std::ldexp((double) c(d, g), -18);
++            keep  = std::max(keep,  std::fabs(f[x] - (hi + lo))/(hi + lo));
++            flush = std::max(flush, std::fabs(f[x] - hi)/hi);
++        }
++        return std::min(keep, flush); // one behaviour for the whole tensor
++    }
++    double err(const float * a, const float * b, size_t n) override {
++        if (!canary_judging_out) { return test_fa_gqa_verify::err(a, b, n); }
++        return std::max(k14_oracle(a, n), k14_oracle(b, n));
++    }
++    double max_nmse_err() override { return 5e-4; }
++};
++
++static void k14_add_v2(std::vector<std::unique_ptr<test_case>> & cases) {
++    auto add = [&](test_case * t, bool repeat = false) {
++        t->canary_repeat_case = repeat;
++        cases.emplace_back(t);
++    };
++    using ne4 = std::array<int64_t, 4>;
++    for (ggml_type type : {GGML_TYPE_Q8_0, GGML_TYPE_F16}) {
++        add(new test_k14_canary<k14_fa_split1>(K14_NEEDLE, 256, 8, 2, 256, 1, 1, type, 0));
++        add(new test_k14_canary<k14_fa_split1>(K14_NEEDLE, 256, 12, 2, 256, 5, 1, type, 0));
++        add(new test_k14_canary<k14_fa_split1>(K14_NEEDLE, 64, 8, 2, 256, 5, 1, type, 0));
++    }
++    add(new test_k14_canary<k14_redzone<k14_soft_max>>(GGML_TYPE_F32, ne4{1024, 5, 3, 1}, true));
++    add(new test_k14_canary<k14_redzone<k14_fa_dense>>(K14_NEEDLE, 256, 12, 2, 1024, 5, 1, GGML_TYPE_Q8_0, 0));
++    add(new test_k14_canary<k14_redzone<k14_fa_qsa>>(K14_NEEDLE, 256, 24, 2, 4096, 32, 259, 1, GGML_TYPE_F16));
++    add(new test_k14_canary<k14_redzone<k14_moe_weighted_reduction>>((int64_t) 256, (int64_t) 8, (int64_t) 5));
++    add(new test_k14_canary<k14_redzone<k14_concat>>(GGML_TYPE_F32, (int64_t) 2, 2, (int64_t) 3, (int64_t) 1030, (int64_t) 61));
++    add(new test_k14_canary<k14_redzone<k14_argsort>>(GGML_TYPE_F32, ne4{256, 5, 1, 1}));
++    add(new test_k14_canary<k14_redzone<k14_top_k>>(GGML_TYPE_F32, ne4{1000, 5, 1, 1}, 7));
++    add(new test_k14_canary<k14_redzone<k14_topk_moe>>(ne4{256, 17, 1, 1}, 8, true));
++    add(new test_k14_canary<k14_redzone<k14_bf16>>((int64_t) 9, (int64_t) 1));
++    for (int64_t n : {1, 9, 128, 512}) {
++        add(new test_k14_canary<k14_bf16>(n, (int64_t) 1));
++    }
++    add(new test_k14_canary<k14_bf16>((int64_t) 9, (int64_t) 3));
++    for (int64_t nb : {5, 8}) {
++        add(new test_k14_canary<k14_fa_ftz>(nb), true);
++    }
++    add(new test_k14_canary<k14_offset_2g>()); // last: a device fault here loses no other row
++}
++
+ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
+     std::vector<std::unique_ptr<test_case>> test_cases;
+     mmvf_add_i64_offset_cases(test_cases);      // MMVF-I64-OFFSET
+@@ -16701,6 +17563,10 @@
+     if (canary_boundary || canary_race) {
+         p8_add_canaries(test_cases);
+     }
++    if (canary_k14) {
++        k14_add_canaries(test_cases);
++        k14_add_v2(test_cases);
++    }
+     return test_cases;
+ }
+ #ifdef _MSC_VER
+@@ -17711,7 +18577,8 @@
+     printf(" [--show-coverage] [--test-file <path>] [-j <n>] [--suite-seed <u64>] [--repeat-suite <n>] [--autokernel-properties] [--autokernel-layouts] [--autokernel-value-transforms] [--autokernel-hostile-distributions] [--autokernel-stateful]\n");
+     printf("    --canary-boundary adds P8 tail/edge shapes (select with -p canary=p8)\n");
+     printf("    --canary-race [N] adds fresh-buffer bitwise repeat probes (default 100, range 2..10000)\n");
+-    printf("    --canary-fault-inject <boundary|race|none> seeds harness validation defects\n");
++    printf("    --canary-k14 [N] adds closed-form structured-value canaries (select with -p canary=k14); N repeat launches (default 20)\n");
++    printf("    --canary-fault-inject <boundary|race|zeros|constant|eps|swap|redzone|none> seeds harness validation defects\n");
+     printf("    valid modes:\n");
+     printf("      - test (default, compare with CPU backend for correctness)\n");
+     printf("      - grad (compare gradients from backpropagation with method of finite differences)\n");
+@@ -17859,10 +18726,19 @@
+                 if (!argv[i][0] || *end || n < 2 || n > 10000) { return 1; }
+                 canary_race = int(n);
+             }
++        } else if (strcmp(argv[i], "--canary-k14") == 0) {
++            canary_k14 = 20;
++            if (i + 1 < argc && argv[i + 1][0] != '-') {
++                char * end = nullptr;
++                const long n = strtol(argv[++i], &end, 10);
++                if (!argv[i][0] || *end || n < 2 || n > 10000) { return 1; }
++                canary_k14 = int(n);
++            }
+         } else if (strcmp(argv[i], "--canary-fault-inject") == 0) {
+             if (++i == argc) { return 1; }
+             canary_fault = argv[i];
+-            if (canary_fault != "none" && canary_fault != "boundary" && canary_fault != "race") { return 1; }
++            if (canary_fault != "none" && canary_fault != "boundary" && canary_fault != "race" && canary_fault != "redzone" &&
++                    !test_case::canary_fault_is_output()) { return 1; }
+         } else if (strcmp(argv[i], "--autokernel-properties") == 0) {
+             autokernel_properties = true;
+         } else if (strcmp(argv[i], "--autokernel-layouts") == 0) {
+@@ -17886,14 +18762,16 @@
+         }
+     }
+ 
+-    if ((canary_boundary || canary_race || canary_fault != "none") &&
++    if ((canary_boundary || canary_race || canary_k14 || canary_fault != "none") &&
+             (mode != MODE_TEST || parallel_workers != 1 || test_file_path ||
+              (canary_fault == "boundary" && !canary_boundary) ||
+-             (canary_fault == "race" && !canary_race))) {
++             (canary_fault == "race" && !canary_race && !canary_k14) ||
++             (canary_fault == "redzone" && !canary_k14) ||
++             (test_case::canary_fault_is_output() && !canary_boundary && !canary_race && !canary_k14))) {
+         fprintf(stderr, "canaries require test mode, -j 1, built-in cases, and matching fault gate\n");
+         return 1;
+     }
+-    if ((canary_boundary || canary_race) && !suite_seed_enabled) {
++    if ((canary_boundary || canary_race || canary_k14) && !suite_seed_enabled) {
+         suite_seed_enabled = true;
+         suite_seed = 8;
+     }

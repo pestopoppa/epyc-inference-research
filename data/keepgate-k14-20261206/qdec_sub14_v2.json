@@ -1,0 +1,419 @@
+{
+ "schema": "ak.keepgate.qdec_sub14.v2",
+ "threshold": "0 < |x| < 2^-14",
+ "complete": true,
+ "code_space": {
+  "Q8_0": {
+   "scales": 31743,
+   "codes": 256,
+   "pairs": 8126208,
+   "sub_pairs": 10987,
+   "largest_scale_with_a_sub_value": 6.097555160522461e-05
+  },
+  "Q4_0": {
+   "scales": 31743,
+   "codes": 16,
+   "pairs": 507888,
+   "sub_pairs": 5427,
+   "largest_scale_with_a_sub_value": 6.097555160522461e-05
+  },
+  "IQ4_NL": {
+   "scales": 31743,
+   "codes": 16,
+   "pairs": 507888,
+   "sub_pairs": 1461,
+   "largest_scale_with_a_sub_value": 6.097555160522461e-05
+  }
+ },
+ "files": [
+  {
+   "file": "Qwen3-Coder-Instruct-DRAFT-0.75B-32k-Q4_0.gguf",
+   "role": "representative",
+   "tensors_total": 311,
+   "seconds": 11.9,
+   "types": {
+    "Q6_K": {
+     "tensors": 1,
+     "elements": 155582464,
+     "sub": 0,
+     "sub_after_f16_round": 0,
+     "worst_tensor_fraction": 0.0,
+     "worst_tensor": "output.weight",
+     "fraction": 0.0
+    },
+    "Q4_0": {
+     "tensors": 197,
+     "elements": 595984384,
+     "sub": 0,
+     "sub_after_f16_round": 0,
+     "worst_tensor_fraction": 0.0,
+     "worst_tensor": "token_embd.weight",
+     "fraction": 0.0
+    }
+   }
+  },
+  {
+   "file": "LightOnOCR-2-1B-bbox-F16.gguf",
+   "role": "representative",
+   "tensors_total": 310,
+   "seconds": 14.5,
+   "types": {
+    "F16": {
+     "tensors": 197,
+     "elements": 595984384,
+     "sub": 1093496,
+     "sub_after_f16_round": 1093496,
+     "bf16_sub_2^-126": 0,
+     "worst_tensor_fraction": 0.0022978782653808594,
+     "worst_tensor": "blk.13.attn_output.weight",
+     "fraction": 0.0018347729057276777
+    }
+   }
+  },
+  {
+   "file": "Llama-3.2-1B-Instruct-f16.gguf",
+   "role": "representative",
+   "tensors_total": 147,
+   "seconds": 17.4,
+   "types": {
+    "F16": {
+     "tensors": 113,
+     "elements": 1235746816,
+     "sub": 3488156,
+     "sub_after_f16_round": 3488156,
+     "bf16_sub_2^-126": 0,
+     "worst_tensor_fraction": 0.008243560791015625,
+     "worst_tensor": "blk.0.attn_v.weight",
+     "fraction": 0.002822710894203105
+    }
+   }
+  },
+  {
+   "file": "dflash/df2-11-20261101/Qwen3.8-27B-DFlash2-BF16.gguf",
+   "role": "roster",
+   "tensors_total": 81,
+   "seconds": 23.2,
+   "types": {
+    "BF16": {
+     "tensors": 49,
+     "elements": 1924136960,
+     "sub": 1039103,
+     "sub_after_f16_round": 1039103,
+     "bf16_sub_2^-126": 0,
+     "worst_tensor_fraction": 0.0394586181640625,
+     "worst_tensor": "blk.0.attn_conv_proj.weight",
+     "fraction": 0.0005400358818532336
+    }
+   }
+  },
+  {
+   "file": "Qwen3.8-27B-DFlash2-Q8_0.gguf",
+   "role": "running",
+   "tensors_total": 81,
+   "seconds": 21.4,
+   "types": {
+    "Q8_0": {
+     "tensors": 49,
+     "elements": 1924136960,
+     "sub": 205473,
+     "sub_after_f16_round": 205473,
+     "worst_tensor_fraction": 0.03134963989257813,
+     "worst_tensor": "blk.0.attn_conv_proj.weight",
+     "fraction": 0.00010678709690187543
+    }
+   }
+  },
+  {
+   "file": "ggml-org/Qwen4-35B-A3B-GGUF/mtp-Qwen4-35B-A3B-Q8_0.gguf",
+   "role": "running",
+   "tensors_total": 32,
+   "seconds": 22.7,
+   "types": {
+    "Q8_0": {
+     "tensors": 19,
+     "elements": 1873870848,
+     "sub": 158518,
+     "sub_after_f16_round": 158518,
+     "worst_tensor_fraction": 0.0008474588394165039,
+     "worst_tensor": "blk.40.nextn.eh_proj.weight",
+     "fraction": 8.459387698420504e-05
+    },
+    "BF16": {
+     "tensors": 2,
+     "elements": 1310720,
+     "sub": 5214,
+     "sub_after_f16_round": 5214,
+     "bf16_sub_2^-126": 0,
+     "worst_tensor_fraction": 0.004467010498046875,
+     "worst_tensor": "blk.40.indexer.k_proj.weight",
+     "fraction": 0.00397796630859375
+    }
+   }
+  },
+  {
+   "file": "Qwen3.8-27B-Q8_0.gguf",
+   "role": "running",
+   "tensors_total": 866,
+   "seconds": 31.1,
+   "types": {
+    "Q8_0": {
+     "tensors": 506,
+     "elements": 27318026240,
+     "sub": 251721,
+     "sub_after_f16_round": 251721,
+     "worst_tensor_fraction": 0.0009568023681640625,
+     "worst_tensor": "blk.16.attn_qkv.weight",
+     "fraction": 9.214465122352851e-06
+    }
+   }
+  },
+  {
+   "file": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+   "role": "running",
+   "tensors_total": 753,
+   "seconds": 37.9,
+   "types": {
+    "Q8_0": {
+     "tensors": 443,
+     "elements": 35482501120,
+     "sub": 221692,
+     "sub_after_f16_round": 221692,
+     "worst_tensor_fraction": 0.0169677734375,
+     "worst_tensor": "blk.0.ssm_alpha.weight",
+     "fraction": 6.247924836252355e-06
+    },
+    "BF16": {
+     "tensors": 2,
+     "elements": 526336,
+     "sub": 3096,
+     "sub_after_f16_round": 3096,
+     "bf16_sub_2^-126": 0,
+     "worst_tensor_fraction": 0.02490234375,
+     "worst_tensor": "blk.40.ffn_gate_inp_shexp.weight",
+     "fraction": 0.005882174124513619
+    }
+   }
+  },
+  {
+   "file": "ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+   "role": "running",
+   "tensors_total": 0,
+   "seconds": 21.2,
+   "types": {}
+  },
+  {
+   "file": "ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00002-of-00003.gguf",
+   "role": "running",
+   "tensors_total": 118,
+   "seconds": 14.1,
+   "types": {
+    "Q8_0": {
+     "tensors": 112,
+     "elements": 29263659008,
+     "sub": 0,
+     "sub_after_f16_round": 0,
+     "worst_tensor_fraction": 0.0,
+     "worst_tensor": "blk.0.ffn_gate_exps.weight",
+     "fraction": 0.0
+    },
+    "IQ4_NL": {
+     "tensors": 1,
+     "elements": 20480458752,
+     "sub": 0,
+     "sub_after_f16_round": 0,
+     "worst_tensor_fraction": 0.0,
+     "worst_tensor": "per_layer_token_embd.weight",
+     "fraction": 0.0
+    },
+    "BF16": {
+     "tensors": 1,
+     "elements": 2097152,
+     "sub": 1392,
+     "sub_after_f16_round": 1392,
+     "bf16_sub_2^-126": 0,
+     "worst_tensor_fraction": 0.00066375732421875,
+     "worst_tensor": "blk.32.hc_ffn_up.weight",
+     "fraction": 0.00066375732421875
+    }
+   }
+  },
+  {
+   "file": "ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf",
+   "role": "running",
+   "tensors_total": 764,
+   "seconds": 3.1,
+   "types": {
+    "Q8_0": {
+     "tensors": 312,
+     "elements": 5560860672,
+     "sub": 156003,
+     "sub_after_f16_round": 156003,
+     "worst_tensor_fraction": 0.00099945068359375,
+     "worst_tensor": "blk.1.ple_value.weight",
+     "fraction": 2.8053750885273035e-05
+    },
+    "BF16": {
+     "tensors": 132,
+     "elements": 188252160,
+     "sub": 234258,
+     "sub_after_f16_round": 234258,
+     "bf16_sub_2^-126": 0,
+     "worst_tensor_fraction": 0.06601715087890625,
+     "worst_tensor": "blk.0.ssm_beta_alpha.weight",
+     "fraction": 0.001244384128182115
+    }
+   }
+  },
+  {
+   "file": "lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+   "role": "roster",
+   "tensors_total": 579,
+   "seconds": 395.9,
+   "types": {
+    "Q6_K": {
+     "tensors": 49,
+     "elements": 5168168960,
+     "sub": 2,
+     "sub_after_f16_round": 2,
+     "worst_tensor_fraction": 9.934107462565104e-09,
+     "worst_tensor": "blk.0.ffn_down_exps.weight",
+     "fraction": 3.86984252155719e-10
+    },
+    "Q4_K": {
+     "tensors": 289,
+     "elements": 25351159808,
+     "sub": 69156330,
+     "sub_after_f16_round": 69156330,
+     "worst_tensor_fraction": 0.019937093059221905,
+     "worst_tensor": "blk.0.ffn_gate_exps.weight",
+     "fraction": 0.0027279355470820124
+    }
+   }
+  },
+  {
+   "file": "unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+   "role": "roster",
+   "tensors_total": 0,
+   "seconds": 17.7,
+   "types": {}
+  },
+  {
+   "file": "unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf",
+   "role": "roster",
+   "tensors_total": 373,
+   "seconds": 50.5,
+   "types": {
+    "Q6_K": {
+     "tensors": 1,
+     "elements": 635699200,
+     "sub": 0,
+     "sub_after_f16_round": 0,
+     "worst_tensor_fraction": 0.0,
+     "worst_tensor": "output.weight",
+     "fraction": 0.0
+    },
+    "Q8_0": {
+     "tensors": 154,
+     "elements": 3434086400,
+     "sub": 113887,
+     "sub_after_f16_round": 113887,
+     "worst_tensor_fraction": 0.003997039794921875,
+     "worst_tensor": "blk.1.ple_value.weight",
+     "fraction": 3.316369675497972e-05
+    },
+    "IQ4_NL": {
+     "tensors": 14,
+     "elements": 62105436160,
+     "sub": 381319,
+     "sub_after_f16_round": 381319,
+     "worst_tensor_fraction": 7.44660488129657e-06,
+     "worst_tensor": "per_layer_token_embd.weight",
+     "fraction": 6.139865100015103e-06
+    },
+    "IQ3_S": {
+     "tensors": 27,
+     "elements": 22649241600,
+     "sub": 0,
+     "sub_after_f16_round": 0,
+     "worst_tensor_fraction": 0.0,
+     "worst_tensor": "blk.0.ffn_gate_exps.weight",
+     "fraction": 0.0
+    },
+    "IQ4_XS": {
+     "tensors": 2,
+     "elements": 1677721600,
+     "sub": 3,
+     "sub_after_f16_round": 3,
+     "worst_tensor_fraction": 3.5762786865234374e-09,
+     "worst_tensor": "blk.2.ffn_gate_exps.weight",
+     "fraction": 1.7881393432617187e-09
+    },
+    "BF16": {
+     "tensors": 6,
+     "elements": 4915200,
+     "sub": 10234,
+     "sub_after_f16_round": 10234,
+     "bf16_sub_2^-126": 0,
+     "worst_tensor_fraction": 0.0022735595703125,
+     "worst_tensor": "blk.11.indexer.k_proj.weight",
+     "fraction": 0.0020821126302083335
+    }
+   }
+  },
+  {
+   "file": "unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00003-of-00003.gguf",
+   "role": "roster",
+   "tensors_total": 851,
+   "seconds": 17.1,
+   "types": {
+    "IQ3_S": {
+     "tensors": 67,
+     "elements": 56203673600,
+     "sub": 0,
+     "sub_after_f16_round": 0,
+     "worst_tensor_fraction": 0.0,
+     "worst_tensor": "blk.14.ffn_up_exps.weight",
+     "fraction": 0.0
+    },
+    "Q8_0": {
+     "tensors": 348,
+     "elements": 4974182400,
+     "sub": 1621,
+     "sub_after_f16_round": 1621,
+     "worst_tensor_fraction": 0.0002313232421875,
+     "worst_tensor": "blk.47.ffn_gate_shexp.weight",
+     "fraction": 3.258827018486495e-07
+    },
+    "IQ4_NL": {
+     "tensors": 30,
+     "elements": 25165824000,
+     "sub": 511,
+     "sub_after_f16_round": 511,
+     "worst_tensor_fraction": 1.8239021301269532e-07,
+     "worst_tensor": "blk.31.ffn_down_exps.weight",
+     "fraction": 2.0305315653483073e-08
+    },
+    "BF16": {
+     "tensors": 18,
+     "elements": 14745600,
+     "sub": 31321,
+     "sub_after_f16_round": 31321,
+     "bf16_sub_2^-126": 0,
+     "worst_tensor_fraction": 0.0034759521484375,
+     "worst_tensor": "blk.43.indexer.k_proj.weight",
+     "fraction": 0.002124091254340278
+    }
+   }
+  }
+ ],
+ "split_coverage": {
+  "Qwen4-35B-A3B-Q8_0": {
+   "scanned": 3,
+   "total": 3
+  },
+  "Qwen3.8-Flash-Next-UD-IQ4_XS": {
+   "scanned": 3,
+   "total": 3
+  }
+ }
+}
