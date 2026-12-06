@@ -1,0 +1,29 @@
+{
+  "task": "task-4030",
+  "stage": "5B",
+  "description": "Complete 11-arm zero-rebuild -b 4 KLD bisect on MI210",
+  "date": "2026-12-06",
+  "q3_6_b4": {
+    "all_off": "100.000% (0.000000)",
+    "only_H": "100.000% (0.000000)",
+    "only_I": "100.000% (0.000000)",
+    "only_L": "98.431% (0.003328)",
+    "all_on_1": "98.431% (0.003328)",
+    "all_on_2": "98.431% (0.003328)",
+    "deterministic": true
+  },
+  "q4_b4": {
+    "all_off": "100.000% (-0.000001)",
+    "only_H": "100.000% (-0.000001)",
+    "only_I": "100.000% (-0.000001)",
+    "only_F2": "100.000% (-0.000001)",
+    "only_L": "95.882% (0.015467)"
+  },
+  "verdict": {
+    "sole_culprit": "Wave 32L (mmvf.cu)",
+    "also_np_4_8_speed_regressor": true,
+    "action": "DECLINED & REVERTED",
+    "zero_kld_verified_both_models": ["32B-1", "32B-2", "32F-2", "32G", "32H", "32I", "32K"]
+  },
+  "next": "Stage 5C (task-4059): MTP k=1,2 + Q3.6 np=8 isolation, auto-started"
+}
