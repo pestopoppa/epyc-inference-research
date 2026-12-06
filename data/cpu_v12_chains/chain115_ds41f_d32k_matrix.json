@@ -1,0 +1,206 @@
+{
+  "commit": "6f3e5b046",
+  "zero_env": true,
+  "threads": 48,
+  "numa": "48-95 --interleave=1,2,3",
+  "bench_d32k": {
+    "d0": {
+      "rc": 0,
+      "pp512": 133.52,
+      "tg64": 17.06,
+      "wall_s": 167.0
+    },
+    "d32768": {
+      "rc": 0,
+      "pp512": null,
+      "tg64": 16.36,
+      "wall_s": 510.8
+    }
+  },
+  "matrix": [
+    {
+      "cell": "short_np1",
+      "np": 1,
+      "prompt_n": 39,
+      "n_pred": 128,
+      "mean_pp": 71.5,
+      "user_tg": 17.28,
+      "agg_tg": 17.28,
+      "wall_s": 4.85,
+      "rows": [
+        {
+          "prompt_n": 39,
+          "pred_n": 73,
+          "pp": 71.5,
+          "tg": 17.28,
+          "pred_ms": 4224.3,
+          "wall_s": 4.77
+        }
+      ]
+    },
+    {
+      "cell": "short_np2",
+      "np": 2,
+      "prompt_n": 39,
+      "n_pred": 128,
+      "mean_pp": 56.33,
+      "user_tg": 13.87,
+      "agg_tg": 27.74,
+      "wall_s": 6.27,
+      "rows": [
+        {
+          "prompt_n": 39,
+          "pred_n": 62,
+          "pp": 56.28,
+          "tg": 13.55,
+          "pred_ms": 4576.5,
+          "wall_s": 5.28
+        },
+        {
+          "prompt_n": 39,
+          "pred_n": 79,
+          "pp": 56.38,
+          "tg": 14.19,
+          "pred_ms": 5565.7,
+          "wall_s": 6.27
+        }
+      ]
+    },
+    {
+      "cell": "short_np4",
+      "np": 4,
+      "prompt_n": 39,
+      "n_pred": 128,
+      "mean_pp": 36.14,
+      "user_tg": 11.33,
+      "agg_tg": 45.31,
+      "wall_s": 7.89,
+      "rows": [
+        {
+          "prompt_n": 39,
+          "pred_n": 57,
+          "pp": 36.12,
+          "tg": 11.08,
+          "pred_ms": 5145.3,
+          "wall_s": 6.23
+        },
+        {
+          "prompt_n": 39,
+          "pred_n": 79,
+          "pp": 36.21,
+          "tg": 11.63,
+          "pred_ms": 6794.3,
+          "wall_s": 7.88
+        },
+        {
+          "prompt_n": 39,
+          "pred_n": 55,
+          "pp": 36.08,
+          "tg": 11.09,
+          "pred_ms": 4958.4,
+          "wall_s": 6.05
+        },
+        {
+          "prompt_n": 39,
+          "pred_n": 74,
+          "pp": 36.17,
+          "tg": 11.51,
+          "pred_ms": 6429.5,
+          "wall_s": 7.52
+        }
+      ]
+    },
+    {
+      "cell": "d32k_np1",
+      "np": 1,
+      "prompt_n": 32577,
+      "n_pred": 64,
+      "mean_pp": 78.59,
+      "user_tg": 16.46,
+      "agg_tg": 16.46,
+      "wall_s": 418.4,
+      "rows": [
+        {
+          "prompt_n": 32577,
+          "pred_n": 64,
+          "pp": 78.59,
+          "tg": 16.46,
+          "pred_ms": 3888.5,
+          "wall_s": 418.4
+        }
+      ]
+    },
+    {
+      "cell": "d32k_np2",
+      "np": 2,
+      "prompt_n": 32577,
+      "n_pred": 64,
+      "mean_pp": 76.5,
+      "user_tg": 7.87,
+      "agg_tg": 15.74,
+      "wall_s": 836.75,
+      "rows": [
+        {
+          "prompt_n": 32577,
+          "pred_n": 64,
+          "pp": 78.27,
+          "tg": 0.15,
+          "pred_ms": 416305.8,
+          "wall_s": 832.52
+        },
+        {
+          "prompt_n": 32577,
+          "pred_n": 64,
+          "pp": 74.72,
+          "tg": 15.59,
+          "pred_ms": 4104.2,
+          "wall_s": 836.75
+        }
+      ]
+    },
+    {
+      "cell": "d32k_np4",
+      "np": 4,
+      "prompt_n": 32577,
+      "n_pred": 64,
+      "mean_pp": 73.95,
+      "user_tg": 4.22,
+      "agg_tg": 16.89,
+      "wall_s": 1712.39,
+      "rows": [
+        {
+          "prompt_n": 32577,
+          "pred_n": 64,
+          "pp": 74.37,
+          "tg": 0.15,
+          "pred_ms": 423007.7,
+          "wall_s": 861.05
+        },
+        {
+          "prompt_n": 32577,
+          "pred_n": 64,
+          "pp": 73.07,
+          "tg": 0.15,
+          "pred_ms": 421182.7,
+          "wall_s": 1286.17
+        },
+        {
+          "prompt_n": 32577,
+          "pred_n": 64,
+          "pp": 73.59,
+          "tg": 0.15,
+          "pred_ms": 418263.8,
+          "wall_s": 1708.5
+        },
+        {
+          "prompt_n": 32577,
+          "pred_n": 64,
+          "pp": 74.78,
+          "tg": 16.44,
+          "pred_ms": 3893.6,
+          "wall_s": 1712.39
+        }
+      ]
+    }
+  ]
+}
