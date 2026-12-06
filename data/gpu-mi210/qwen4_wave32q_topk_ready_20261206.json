@@ -1,0 +1,55 @@
+{
+  "task": "task-3922",
+  "wave": "32Q",
+  "date": "2026-12-06",
+  "status": "ready (operator-reported; see verification_status)",
+  "owner_model": "Claude Opus (high)",
+  "kernel": {
+    "name": "topk-moe-asm-gfx90a fused topksoftmax + unique_ids",
+    "file_touched": "topk-moe-asm-gfx90a.cu",
+    "only_file_touched": true,
+    "base_commit_reported": "97163a1a5",
+    "git_apply_check": "reported clean on 97163a1a5",
+    "design": "single-launch register-only wave64 kernel for T <= 32",
+    "variants": ["256x8", "256x6", "128x8", "128x6", "128x4"],
+    "vgprs": 11,
+    "spills": 0,
+    "lds_bytes": 0,
+    "occupancy": 8,
+    "codegen_matches": "real aiter gfx90a machine code: v_exp(x*log2e) without max subtraction, raw v_rcp, denormal flush"
+  },
+  "verification": {
+    "host_rows": 2400000,
+    "coverage": "ties, extremes, NaN",
+    "id_mismatches": 0,
+    "weight_bit_mismatches": 0
+  },
+  "projection": {
+    "delta_us_per_step": -285,
+    "mechanism": "eliminates 40x topk_asm_unique_ids launches per step",
+    "models": ["Qwen4 Q4", "Qwen3.6 Q3"],
+    "T_range": "2..32"
+  },
+  "gate": "GGML_HIP_TOPK_FUSED_W32Q=1",
+  "wave_31e_note": "Wave 31E missed KLD; the lack of max subtraction and denormal flush is the reported cause",
+  "stage_5r2_early_telemetry": {
+    "task": "task-3966",
+    "results": {
+      "test-gdn-sublayer-plan": "PASS",
+      "test-mixed-slot-graph-reuse": "PASS (45/45 steady reuses + bitwise parity)",
+      "P8": "8/8 PASS",
+      "Q4_20k_KLD": "PASS (97.842% / 0.000013)",
+      "b4_KLD_shift_caught": {"Q4": "95.882%", "Q3.6": "98.431%"}
+    }
+  },
+  "kld_sniper": {
+    "task": "task-3977",
+    "owner_model": "Claude Opus",
+    "status": "active",
+    "hunting": ["32H", "32I", "32L"]
+  },
+  "verification_status": {
+    "commit_97163a1a5_in_epyc_inference_research": false,
+    "note": "Commit 97163a1a5 does not resolve in /workspace/repos/epyc-inference-research (checked 2026-12-06 after fetch). The git-apply-check claim and all numbers above are operator-reported and not independently reproduced here. Resolve the base commit before relying on the patch."
+  }
+}
