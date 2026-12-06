@@ -1,0 +1,54 @@
+{
+  "wrapup": 104,
+  "title": "Wave 32A rocprofv3 truth + Wave 32E MTP 88.9% acceptance + Wave 32G catch-up fix + LLAMA_QSA_INCR_INPUT default-OFF discovery",
+  "date": "2026-12-06",
+  "base": {"repo": "llama.cpp", "commit": "97163a1a5"},
+  "wave32a_rocprof": {
+    "task": "task-3786",
+    "tool": "rocprofv3",
+    "np4_1k": {
+      "W31J_0": {"ms_per_step": 16.32, "gpu_ms": 15.57, "dispatches": 1226},
+      "W31J_1": {"ms_per_step": 15.81, "gpu_ms": 15.08, "dispatches": 1166, "delta_ms": -0.51, "k_get_rows_wave6d": "0x"}
+    },
+    "np4_31k": {"ms_per_step": 18.77, "agg_tok_s_steady": 213.1, "gpu_ms": 17.03, "host_gap_ms": 1.99, "pre_W31_host_gap_ms": 13.74},
+    "np8_31k": {
+      "ms_per_step": 25.82,
+      "agg_tok_s_steady": 309.8,
+      "gpu_ms": 23.63,
+      "host_gap_ms": 2.52,
+      "exposed_kernels": {
+        "q8sk_mul_mat_true": {"calls": 141, "total_us": 1971.2, "bw_GBps": 75.8},
+        "q8sk_quantize": {"calls": 141, "total_us": 620.4, "cache_reuse": "zero"}
+      },
+      "exposed_us_per_step": 2591.6,
+      "exposed_pct_gpu": 11.0
+    },
+    "spawned": {"wave": "32J", "task": "task-3813"}
+  },
+  "wave32e_mtp_baseline": {
+    "task": "task-3789",
+    "note": "measured before Wave 32G fix",
+    "model": "mtp-Qwen4-35B-A3B-Q8_0.gguf",
+    "acceptance": {
+      "k1": {"code": "120/135 (88.9%)", "edit": "119/136", "prose": "111/143"},
+      "k2": {"code": "146/217 (67.3%)"}
+    },
+    "tok_s": {"mtp": 131.9, "base": 142.9},
+    "diagnosis": "slower than base due to catch-up and draft-graph thrash"
+  },
+  "wave32g_fix": {
+    "task": "task-3791",
+    "artifact": "wave32_g.diff (tmp: /mnt/raid0/llm/tmp/s1-q4-fuse/wave32_g_mtp_verify_audit/)",
+    "target": "common/speculative.cpp:3136 KV-only catch-up regression",
+    "result": {"catchup_ms_before": "26-31", "catchup_ms_after": "1.2-2.3", "speedup": "~15x", "draft_kv_logits": "byte-identical"},
+    "fix_shape": "catch-up graph is KV-only unless LLAMA_MTP_KV_ONLY_CATCHUP=0; qwen4exp runs full graph with one output when disabled; llama_synchronize guards added between catch-up and overwrite",
+    "discovery": {
+      "env": "LLAMA_QSA_INCR_INPUT",
+      "location": "src/llama-qsa-idxk-cache.h:61",
+      "default": "OFF (unset -> std::atoi nullptr path -> false); verified on 97163a1a5",
+      "explains": "remaining 1.17-1.70 ms O(S*L) inter-step host gap at 31k",
+      "status": "not yet flipped; needs gated A/B before default change"
+    },
+    "spawned": {"wave": "32K", "task": "active draft-graph cache task (task-3818 or successor)", "scope": "fix 2x/round draft graph thrashing"}
+  }
+}
