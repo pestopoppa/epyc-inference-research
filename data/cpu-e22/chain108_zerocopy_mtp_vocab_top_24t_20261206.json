@@ -1,0 +1,84 @@
+{
+  "results": [
+    {
+      "tag": "qwen4_d2_topfull",
+      "top_k": 248320,
+      "mean_tg": 28.91,
+      "tgs": [
+        31.14,
+        29.49,
+        26.09
+      ],
+      "acc_pct": 70.13,
+      "hits": []
+    },
+    {
+      "tag": "qwen4_d2_top65536",
+      "top_k": 65536,
+      "mean_tg": 35.0,
+      "tgs": [
+        36.93,
+        37.11,
+        30.97
+      ],
+      "acc_pct": 66.46,
+      "hits": [
+        "[mtp-vocab-top] INFO: LLAMA_MTP_DRAFT_VOCAB_TOP ACTIVE: zero-copy K 65536 of vocab 248320 (0 MB extra RAM)"
+      ]
+    },
+    {
+      "tag": "qwen4_d2_top32768",
+      "top_k": 32768,
+      "mean_tg": 31.25,
+      "tgs": [
+        35.05,
+        30.88,
+        27.82
+      ],
+      "acc_pct": 59.31,
+      "hits": [
+        "[mtp-vocab-top] INFO: LLAMA_MTP_DRAFT_VOCAB_TOP ACTIVE: zero-copy K 32768 of vocab 248320 (0 MB extra RAM)"
+      ]
+    },
+    {
+      "tag": "qwen36_d2_topfull",
+      "top_k": 248320,
+      "mean_tg": 39.47,
+      "tgs": [
+        42.04,
+        40.56,
+        35.8
+      ],
+      "acc_pct": 82.01,
+      "hits": []
+    },
+    {
+      "tag": "qwen36_d2_top65536",
+      "top_k": 65536,
+      "mean_tg": 44.47,
+      "tgs": [
+        46.13,
+        45.25,
+        42.04
+      ],
+      "acc_pct": 83.1,
+      "hits": [
+        "[mtp-vocab-top] INFO: LLAMA_MTP_DRAFT_VOCAB_TOP ACTIVE: zero-copy K 65536 of vocab 248320 (0 MB extra RAM)"
+      ]
+    },
+    {
+      "tag": "qwen36_d2_top32768",
+      "top_k": 32768,
+      "mean_tg": 43.49,
+      "tgs": [
+        45.22,
+        44.88,
+        40.38
+      ],
+      "acc_pct": 76.87,
+      "hits": [
+        "[mtp-vocab-top] INFO: LLAMA_MTP_DRAFT_VOCAB_TOP ACTIVE: zero-copy K 32768 of vocab 248320 (0 MB extra RAM)"
+      ]
+    }
+  ]
+}
