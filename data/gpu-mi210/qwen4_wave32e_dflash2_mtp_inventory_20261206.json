@@ -1,0 +1,64 @@
+{
+  "task": "task-3763",
+  "title": "Wave 32E DFlash2 / MTP drafter audit",
+  "date": "2026-12-06",
+  "status": "complete",
+  "base": {
+    "repo": "llama.cpp",
+    "commit": "97163a1a5"
+  },
+  "tokenizer": {
+    "shared_models": [
+      "Qwen4",
+      "Qwen3.6-35B-A3B-MTP",
+      "Qwen3.8-27B",
+      "Qwen3.8-27B-DFlash2"
+    ],
+    "vocab_size": 248320,
+    "vocab_md5": "86b06fa6..."
+  },
+  "dflash2_on_disk": {
+    "present": true,
+    "models": ["Qwen3.8-27B"],
+    "hidden_size": 5120,
+    "compatible_with_qwen4": false,
+    "qwen4_hidden_size": 2048,
+    "qwen4_hc": 8192,
+    "notes": "Only Qwen3.8-27B DFlash2/DSpine weights exist on disk; incompatible with Qwen4. Target-side DFlash2 hooks already exist in src/models/qwen4exp.cpp and activate once a Qwen4 DFlash2 drafter is available."
+  },
+  "mtp_on_disk": {
+    "present": true,
+    "path": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/mtp-Qwen4-35B-A3B-Q8_0.gguf",
+    "size": "2.0 GiB",
+    "nextn_predict_layers": 1,
+    "code_path": "src/models/qwen4exp.cpp:141 (mtp_only)",
+    "supported": true,
+    "invocation": "--spec-type draft-mtp --spec-draft-model <sidecar> --spec-draft-n-max 1..4"
+  },
+  "active_mi210_queue": [
+    {
+      "stage": 1,
+      "task": "task-3786",
+      "scope": "rocprofv3 on 97163a1a5; np=4@1k (W31J 0v1) + np=4,8@31k"
+    },
+    {
+      "stage": 2,
+      "task": "task-3789",
+      "scope": "MTP k=1..4 + ngram-mod lossless bench",
+      "depends_on": "task-3786"
+    },
+    {
+      "stage": 3,
+      "task": "task-3790",
+      "scope": "256k / 384k / 512k + np=2@128k",
+      "depends_on": "task-3789"
+    }
+  ],
+  "related_waves": [
+    {
+      "wave": "32G",
+      "task": "task-3791",
+      "scope": "Audit Q4 MTP draft + B=1, T=2..5 verify fast paths"
+    }
+  ]
+}
