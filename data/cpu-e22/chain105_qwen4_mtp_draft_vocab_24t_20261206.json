@@ -1,0 +1,208 @@
+{
+  "results": [
+    {
+      "tag": "d2_vfull",
+      "draft_max": 2,
+      "vocab_k": 248320,
+      "mean_tg": 30.43,
+      "tgs": [
+        33.03,
+        31.38,
+        27.64,
+        29.68
+      ],
+      "acc_pct": 69.04,
+      "da_dn": [
+        591,
+        856
+      ],
+      "mtp_vocab_lines": [],
+      "exact_text_match": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "tag": "d2_v32768",
+      "draft_max": 2,
+      "vocab_k": 32768,
+      "mean_tg": 34.41,
+      "tgs": [
+        37.54,
+        32.6,
+        30.92,
+        36.57
+      ],
+      "acc_pct": 61.94,
+      "da_dn": [
+        563,
+        909
+      ],
+      "mtp_vocab_lines": [
+        "[mtp-vocab] INFO: LLAMA_MTP_DRAFT_VOCAB=/tmp/draft_vocab_32768.txt ACTIVE: K 32768 of vocab 248320, head q8_0 (71.3 MB sub-head)"
+      ],
+      "exact_text_match": [
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "tag": "d2_v65536",
+      "draft_max": 2,
+      "vocab_k": 65536,
+      "mean_tg": 34.77,
+      "tgs": [
+        37.13,
+        36.29,
+        30.6,
+        35.05
+      ],
+      "acc_pct": 67.09,
+      "da_dn": [
+        583,
+        869
+      ],
+      "mtp_vocab_lines": [
+        "[mtp-vocab] INFO: LLAMA_MTP_DRAFT_VOCAB=/tmp/draft_vocab_65536.txt ACTIVE: K 65536 of vocab 248320, head q8_0 (142.6 MB sub-head)"
+      ],
+      "exact_text_match": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "tag": "d2_v16384",
+      "draft_max": 2,
+      "vocab_k": 16384,
+      "mean_tg": 33.84,
+      "tgs": [
+        37.94,
+        32.76,
+        30.57,
+        34.1
+      ],
+      "acc_pct": 57.61,
+      "da_dn": [
+        545,
+        946
+      ],
+      "mtp_vocab_lines": [
+        "[mtp-vocab] INFO: LLAMA_MTP_DRAFT_VOCAB=/tmp/draft_vocab_16384.txt ACTIVE: K 16384 of vocab 248320, head q8_0 (35.7 MB sub-head)"
+      ],
+      "exact_text_match": [
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "tag": "d3_vfull",
+      "draft_max": 3,
+      "vocab_k": 248320,
+      "mean_tg": 27.29,
+      "tgs": [
+        28.98,
+        29.38,
+        22.43,
+        28.35
+      ],
+      "acc_pct": 49.71,
+      "da_dn": [
+        609,
+        1225
+      ],
+      "mtp_vocab_lines": [],
+      "exact_text_match": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "tag": "d3_v32768",
+      "draft_max": 3,
+      "vocab_k": 32768,
+      "mean_tg": 32.29,
+      "tgs": [
+        36.05,
+        31.38,
+        26.65,
+        35.09
+      ],
+      "acc_pct": 46.69,
+      "da_dn": [
+        593,
+        1270
+      ],
+      "mtp_vocab_lines": [
+        "[mtp-vocab] INFO: LLAMA_MTP_DRAFT_VOCAB=/tmp/draft_vocab_32768.txt ACTIVE: K 32768 of vocab 248320, head q8_0 (71.3 MB sub-head)"
+      ],
+      "exact_text_match": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "tag": "d3_v65536",
+      "draft_max": 3,
+      "vocab_k": 65536,
+      "mean_tg": 31.99,
+      "tgs": [
+        34.58,
+        33.44,
+        24.56,
+        35.37
+      ],
+      "acc_pct": 47.61,
+      "da_dn": [
+        598,
+        1256
+      ],
+      "mtp_vocab_lines": [
+        "[mtp-vocab] INFO: LLAMA_MTP_DRAFT_VOCAB=/tmp/draft_vocab_65536.txt ACTIVE: K 65536 of vocab 248320, head q8_0 (142.6 MB sub-head)"
+      ],
+      "exact_text_match": [
+        true,
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "tag": "d3_v16384",
+      "draft_max": 3,
+      "vocab_k": 16384,
+      "mean_tg": 32.51,
+      "tgs": [
+        35.87,
+        31.71,
+        26.8,
+        35.66
+      ],
+      "acc_pct": 44.92,
+      "da_dn": [
+        584,
+        1300
+      ],
+      "mtp_vocab_lines": [
+        "[mtp-vocab] INFO: LLAMA_MTP_DRAFT_VOCAB=/tmp/draft_vocab_16384.txt ACTIVE: K 16384 of vocab 248320, head q8_0 (35.7 MB sub-head)"
+      ],
+      "exact_text_match": [
+        false,
+        false,
+        false,
+        false
+      ]
+    }
+  ]
+}
