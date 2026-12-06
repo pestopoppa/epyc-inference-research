@@ -1,0 +1,178 @@
+{
+  "commit": "59da113a3",
+  "threads": 24,
+  "arms": [
+    {
+      "tag": "base_d0",
+      "env": {},
+      "depth": 0,
+      "pp512": 519.18,
+      "tg64": 23.48,
+      "wall_s": 23.2,
+      "rc": 0,
+      "notes": [
+        "[conv-state-fwd] CONV_STATE_FWD enabled",
+        "[conv-state-fwd] engaged: 1",
+        "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)",
+        "[iqk] INFO: GGML_IQK_MXFP4_FUSE_UPGATE=1 (DS41F #35g: fused flat-slab MoE up+gate+clamp+SwiGLU)",
+        "[iqk] ACTIVE: fused flat-slab MoE up+gate+clamp+SwiGLU (type=8 limit=0 n_tok=1)"
+      ]
+    },
+    {
+      "tag": "gdn_verbose",
+      "env": {
+        "GGML_CPU_GDN_CONV_L2_FUSE_VERBOSE": "1"
+      },
+      "depth": 0,
+      "pp512": 518.04,
+      "tg64": 23.3,
+      "wall_s": 23.3,
+      "rc": 0,
+      "notes": [
+        "[conv-state-fwd] CONV_STATE_FWD enabled",
+        "[conv-state-fwd] engaged: 1",
+        "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)",
+        "[iqk] INFO: GGML_IQK_MXFP4_FUSE_UPGATE=1 (DS41F #35g: fused flat-slab MoE up+gate+clamp+SwiGLU)",
+        "[iqk] ACTIVE: fused flat-slab MoE up+gate+clamp+SwiGLU (type=8 limit=0 n_tok=1)"
+      ]
+    },
+    {
+      "tag": "ple_im2col",
+      "env": {
+        "LLAMA_QWEN4_PLE_CONV_IM2COL": "1"
+      },
+      "depth": 0,
+      "pp512": 492.42,
+      "tg64": 23.43,
+      "wall_s": 15.7,
+      "rc": 0,
+      "notes": [
+        "[conv-state-fwd] CONV_STATE_FWD enabled",
+        "[conv-state-fwd] engaged: 1",
+        "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)",
+        "[iqk] INFO: GGML_IQK_MXFP4_FUSE_UPGATE=1 (DS41F #35g: fused flat-slab MoE up+gate+clamp+SwiGLU)",
+        "[iqk] ACTIVE: fused flat-slab MoE up+gate+clamp+SwiGLU (type=8 limit=0 n_tok=1)"
+      ]
+    },
+    {
+      "tag": "cafe5_raw_gates",
+      "env": {
+        "LLAMA_CAFE5_RAW_GATES": "1"
+      },
+      "depth": 0,
+      "pp512": null,
+      "tg64": null,
+      "wall_s": 12.2,
+      "rc": -6,
+      "notes": [
+        "[conv-state-fwd] CONV_STATE_FWD enabled"
+      ]
+    },
+    {
+      "tag": "q8_4row_0",
+      "env": {
+        "GGML_CPU_Q8_0_4ROW_ZMM": "0"
+      },
+      "depth": 0,
+      "pp512": 528.81,
+      "tg64": 23.75,
+      "wall_s": 14.9,
+      "rc": 0,
+      "notes": [
+        "[conv-state-fwd] CONV_STATE_FWD enabled",
+        "[conv-state-fwd] engaged: 1",
+        "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)",
+        "[iqk] INFO: GGML_IQK_MXFP4_FUSE_UPGATE=1 (DS41F #35g: fused flat-slab MoE up+gate+clamp+SwiGLU)",
+        "[iqk] ACTIVE: fused flat-slab MoE up+gate+clamp+SwiGLU (type=8 limit=0 n_tok=1)"
+      ]
+    },
+    {
+      "tag": "q8_4row_4",
+      "env": {
+        "GGML_CPU_Q8_0_4ROW_ZMM": "4"
+      },
+      "depth": 0,
+      "pp512": 537.61,
+      "tg64": 23.5,
+      "wall_s": 18.4,
+      "rc": 0,
+      "notes": [
+        "[conv-state-fwd] CONV_STATE_FWD enabled",
+        "[conv-state-fwd] engaged: 1",
+        "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)",
+        "[iqk] INFO: GGML_IQK_MXFP4_FUSE_UPGATE=1 (DS41F #35g: fused flat-slab MoE up+gate+clamp+SwiGLU)",
+        "[iqk] ACTIVE: fused flat-slab MoE up+gate+clamp+SwiGLU (type=8 limit=0 n_tok=1)"
+      ]
+    },
+    {
+      "tag": "priv_16k",
+      "env": {
+        "GGML_IQK_PRIV_MAX_ELEMS": "16384"
+      },
+      "depth": 0,
+      "pp512": 525.06,
+      "tg64": 23.02,
+      "wall_s": 12.5,
+      "rc": 0,
+      "notes": [
+        "[conv-state-fwd] CONV_STATE_FWD enabled",
+        "[conv-state-fwd] engaged: 1",
+        "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)",
+        "[iqk] INFO: GGML_IQK_MXFP4_FUSE_UPGATE=1 (DS41F #35g: fused flat-slab MoE up+gate+clamp+SwiGLU)",
+        "[iqk] ACTIVE: fused flat-slab MoE up+gate+clamp+SwiGLU (type=8 limit=0 n_tok=1)"
+      ]
+    },
+    {
+      "tag": "priv_32k",
+      "env": {
+        "GGML_IQK_PRIV_MAX_ELEMS": "32768"
+      },
+      "depth": 0,
+      "pp512": 523.28,
+      "tg64": 23.25,
+      "wall_s": 12.4,
+      "rc": 0,
+      "notes": [
+        "[conv-state-fwd] CONV_STATE_FWD enabled",
+        "[conv-state-fwd] engaged: 1",
+        "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)",
+        "[iqk] INFO: GGML_IQK_MXFP4_FUSE_UPGATE=1 (DS41F #35g: fused flat-slab MoE up+gate+clamp+SwiGLU)",
+        "[iqk] ACTIVE: fused flat-slab MoE up+gate+clamp+SwiGLU (type=8 limit=0 n_tok=1)"
+      ]
+    },
+    {
+      "tag": "fused_decode",
+      "env": {
+        "GGML_FUSED_DECODE_ON": "1"
+      },
+      "depth": 0,
+      "pp512": 534.86,
+      "tg64": 22.57,
+      "wall_s": 12.6,
+      "rc": 0,
+      "notes": [
+        "[conv-state-fwd] CONV_STATE_FWD enabled",
+        "[conv-state-fwd] engaged: 1",
+        "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)",
+        "[iqk] INFO: GGML_IQK_MXFP4_FUSE_UPGATE=1 (DS41F #35g: fused flat-slab MoE up+gate+clamp+SwiGLU)",
+        "[iqk] ACTIVE: fused flat-slab MoE up+gate+clamp+SwiGLU (type=8 limit=0 n_tok=1)"
+      ]
+    },
+    {
+      "tag": "base_d0_r2",
+      "env": {},
+      "depth": 0,
+      "pp512": 534.55,
+      "tg64": 23.32,
+      "wall_s": 12.4,
+      "rc": 0,
+      "notes": [
+        "[conv-state-fwd] CONV_STATE_FWD enabled",
+        "[conv-state-fwd] engaged: 1",
+        "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)",
+        "[iqk] INFO: GGML_IQK_MXFP4_FUSE_UPGATE=1 (DS41F #35g: fused flat-slab MoE up+gate+clamp+SwiGLU)",
+        "[iqk] ACTIVE: fused flat-slab MoE up+gate+clamp+SwiGLU (type=8 limit=0 n_tok=1)"
+      ]
+    }
+  ]
+}
