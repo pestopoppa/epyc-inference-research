@@ -1,0 +1,21 @@
+{
+  "wrapup": 101,
+  "title": "Wave 32 max fanout launch + Wave 32F sigmoid-preemption discovery",
+  "date": "2026-12-06",
+  "base": {"commit": "97163a1a5", "repo": "llama.cpp"},
+  "wave32_active": [
+    {"id": "32A-Prof", "task": "task-3758", "scope": "MI210 rocprofv3 np=4@1k W31J 0v1 + np=4,8@31k"},
+    {"id": "32D-LongCtx", "task": "task-3768", "scope": "PID-chained 256k/384k/512k + np=2@128k"},
+    {"id": "32B-1", "task": "task-3759", "scope": "3-of-4 graph-reuse collapse"},
+    {"id": "32B-2", "task": "task-3760", "scope": "q4hc/ink2/q4_tail host planners, 10x faster"},
+    {"id": "32C-Prep", "task": "task-3761", "scope": "live MI210 qsa-expand diff harness"},
+    {"id": "32D-PLE", "task": "task-3762", "scope": "Engram/PLE gather 332-346 us"},
+    {"id": "32E-DFlash2", "task": "task-3763", "scope": "DFlash2/drafter inventory"}
+  ],
+  "wave32f_completed": {
+    "task": "task-3764",
+    "finding": "Wave 28B-2 qsa_elide_plan dispatches qsa-sparse BEFORE Wave 28F sigmoid epilogue matcher (ggml-cuda.cu:5830) can arm it; all 10 QSA sparse layers at d>=32k run k_sigmoid_mul_strided_3d_vec4_f32 separately",
+    "cost_us_per_step": {"np=4": 58, "np=8": 116},
+    "spawned": {"id": "Wave 32F-2", "agent": "codex gpt-6.1-sol high", "goal": "wire sigmoid epilogue through qsa_elide + qsa-sparse.cu"}
+  }
+}
