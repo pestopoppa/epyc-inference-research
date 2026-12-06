@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-06",
+  "wrapup": "S1 Wrap-Up #106",
+  "base": {"repo": "llama.cpp", "commit": "97163a1a5"},
+  "entries": {
+    "wave32f2": {
+      "task": "task-3772",
+      "patch": "wave32_f2.diff",
+      "flag": "GGML_HIP_QSA_SIGMOID_W32F=1",
+      "status": "completed",
+      "summary": "Wires Wave 28F FA sigmoid epilogue through qsa_elide and qsa-sparse.cu",
+      "evidence": {
+        "build": "compiled cleanly on gfx90a",
+        "spills": 0,
+        "spill_scope": "all 55 QSA variants",
+        "vgpr": {"before": 56, "after": 58},
+        "occupancy_regression": false,
+        "matcher_layouts": 256,
+        "dispatch_cases": 6144,
+        "host_bitwise_comparisons_passed": 31850496,
+        "git_apply_check": "PASS"
+      }
+    },
+    "wave32h": {
+      "task": "task-3799",
+      "patch": "wave32_h.diff",
+      "flag": "GGML_HIP_GDN_W32H=1",
+      "status": "completed",
+      "summary": "Expands gdn_sublayer_cuda CTAs; applies to Q4 and Q3.6",
+      "evidence": {
+        "cta_expansion": {"B1": "64->128 WGs (fills all 104 CUs)", "B4": "128->256 WGs", "B8": "256->512 WGs"},
+        "vgpr": {"before": 69, "after": 54},
+        "occupancy": {"before": 7, "after": 8},
+        "spills": 0,
+        "spill_scope": "all 48 specializations",
+        "float_bit_patterns_matched": 26672640,
+        "fallback_isa_unchanged": "36/36",
+        "git_apply_check": "PASS"
+      }
+    },
+    "wave32m_spawn": {
+      "task": "task-3853",
+      "agent": "Codex Sol high",
+      "core": 23,
+      "status": "spawned",
+      "target": "k_qsa_sparse_attn_w25d Q8_0-KV bandwidth",
+      "baseline": {"step_time_us": "744-1411", "bandwidth_GBps": 120, "fraction_of_MI210_HBM_peak": 0.10}
+    }
+  },
+  "related": {
+    "mi210_stage3": {
+      "task": "task-3790",
+      "config": "Q4 Q8_0-KV d=256k, single 64 GiB MI210",
+      "decode_tps": 87.15,
+      "prefill_tps": 1094.8,
+      "note": "measured before LLAMA_QSA_INCR_INPUT=1 (Stage 4)"
+    }
+  }
+}
