@@ -1,0 +1,685 @@
+{
+ "schema": "akx.mutation_kill_table.hip.v1",
+ "base": "97163a1a558adc89c35197e2f75feb436d5e7b02",
+ "mode": "run",
+ "gpu": "0",
+ "backend": "ROCm0",
+ "pre_gate": "run_p8_canaries.py, unmodified",
+ "post_gate": "P8 + K14 (new_canaries.diff)",
+ "gate_patch_sha256": "d05c96347b124a8fef1a2b5d5f5a8a8942266e3011d4b098404716a2bb43cdfa",
+ "control": {
+  "id": "M00_control",
+  "gfx90a_text_sha256": {
+   "concat.cu": "65b5e99c0534f7f23de6efa0893e9f136b2f4e0b9cef1839726702586928adb4",
+   "fattn-gqa-verify.cu": "b1bc45eed0b2d0f10f568afee735c28febff0a06a5aad6bfbd1b96bb604beb1f",
+   "moe-weighted-reduction.cu": "292cec05882bf81d2f02c40ea38b2c8b7b1582a3249fdf44dab096e9ad3954af",
+   "qsa-sparse.cu": "95a2af4f3f977ae503111b6aebece3590b2202927235820d9052decea4e0e642",
+   "softmax.cu": "65477b13164bffdad6a76984c7940ea7c41567a9636c9a6344021c6d22d5cf00"
+  },
+  "pre": {
+   "status": "survived",
+   "killing_cases": 0,
+   "first": [],
+   "cases": 211,
+   "seconds": 2.305933177936822
+  },
+  "k14": {
+   "status": "survived",
+   "killing_cases": 0,
+   "killed_only_by_oracle_or_repeat": false,
+   "first": [],
+   "cases": 68,
+   "seconds": 13.15
+  },
+  "post_gate_verdict": "PASS",
+  "pre_gate_verdict": "PASS"
+ },
+ "mutants": [
+  {
+   "id": "M01_off_by_one_tail",
+   "family": "boundary",
+   "file": "ggml/src/ggml-cuda/softmax.cu",
+   "kernel": "soft_max_f32 (runtime width)",
+   "fault": "exp loop stops one column early",
+   "predicted_pre": "killed",
+   "predicted_post": "killed",
+   "p8_reach": "reached: P8 SOFT_MAX n = 15..1025",
+   "gfx90a_text_sha256": {
+    "softmax.cu": "0227aa8da8d75d6633c535b7507873cd8d439a72dbc24b6a1acd150066c5b6b1"
+   },
+   "pre": {
+    "status": "killed",
+    "killing_cases": 13,
+    "first": [
+     {
+      "op": "SOFT_MAX",
+      "shape": "type=f32,ne=[17,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+     },
+     {
+      "op": "SOFT_MAX",
+      "shape": "type=f32,ne=[31,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+     },
+     {
+      "op": "SOFT_MAX",
+      "shape": "type=f32,ne=[33,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+     }
+    ],
+    "cases": 211,
+    "seconds": 2.7623123669764027
+   },
+   "k14": {
+    "status": "killed",
+    "killing_cases": 2,
+    "killed_only_by_oracle_or_repeat": false,
+    "first": [
+     {
+      "op": "SOFT_MAX",
+      "probe": "fp64_rows",
+      "shape": "type=f32,ne=[5000,5,3,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,probe=fp64_rows,canary=k14",
+      "err": "0.932364",
+      "oracle": "5.97567e+07",
+      "oracle_tol": "6.10352e-05",
+      "value_tier_bad": true,
+      "oracle_bad": true,
+      "repeat_ok": true
+     },
+     {
+      "op": "SOFT_MAX",
+      "probe": "fp64_rows",
+      "shape": "type=f32,ne=[131072,2,2,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,probe=fp64_rows,canary=k14",
+      "err": "0.785885",
+      "oracle": "38.2773",
+      "oracle_tol": "6.10352e-05",
+      "value_tier_bad": true,
+      "oracle_bad": true,
+      "repeat_ok": true
+     }
+    ],
+    "cases": 68,
+    "seconds": 13.92
+   },
+   "killed_pre": true,
+   "killed_post": true,
+   "verdict": "killed_pre"
+  },
+  {
+   "id": "M02_wrong_stride",
+   "family": "index",
+   "file": "ggml/src/ggml-cuda/moe-weighted-reduction.cu",
+   "kernel": "moe_weighted_reduction_f32_vec4",
+   "fault": "token stride is one expert short",
+   "predicted_pre": "survived",
+   "predicted_post": "killed",
+   "p8_reach": "not reached: every P8 n_embd is odd, the vec4 kernel needs n_embd % 4 == 0",
+   "gfx90a_text_sha256": {
+    "moe-weighted-reduction.cu": "147e1ee36567a20d19f0001b41c17217fc2c5f7089216db69cd13e707d085f6c"
+   },
+   "pre": {
+    "status": "survived",
+    "killing_cases": 0,
+    "first": [],
+    "cases": 211,
+    "seconds": 2.9179601119831204
+   },
+   "k14": {
+    "status": "killed",
+    "killing_cases": 3,
+    "killed_only_by_oracle_or_repeat": false,
+    "first": [
+     {
+      "op": "MOE_WEIGHTED_REDUCTION",
+      "probe": "exact_ints",
+      "shape": "n_embd=4,n_expert_used=8,n_tokens=5,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,probe=exact_ints,canary=k14",
+      "err": "342.375",
+      "oracle": "-1",
+      "oracle_tol": "0",
+      "value_tier_bad": true,
+      "oracle_bad": false,
+      "repeat_ok": true
+     },
+     {
+      "op": "MOE_WEIGHTED_REDUCTION",
+      "probe": "exact_ints",
+      "shape": "n_embd=256,n_expert_used=8,n_tokens=5,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,probe=exact_ints,canary=k14",
+      "err": "608",
+      "oracle": "-1",
+      "oracle_tol": "0",
+      "value_tier_bad": true,
+      "oracle_bad": false,
+      "repeat_ok": true
+     },
+     {
+      "op": "MOE_WEIGHTED_REDUCTION",
+      "probe": "exact_ints",
+      "shape": "n_embd=2048,n_expert_used=8,n_tokens=5,unaligned_experts=0,with_expert_scale=0,interleaved_views_adds=0,probe=exact_ints,canary=k14",
+      "err": "667.875",
+      "oracle": "-1",
+      "oracle_tol": "0",
+      "value_tier_bad": true,
+      "oracle_bad": false,
+      "repeat_ok": true
+     }
+    ],
+    "cases": 68,
+    "seconds": 15.4
+   },
+   "killed_pre": false,
+   "killed_post": true,
+   "verdict": "killed_by_new_canary"
+  },
+  {
+   "id": "M03_missing_barrier",
+   "family": "synchronization",
+   "file": "ggml/src/ggml-cuda/concat.cu",
+   "kernel": "concat_dim0_tiled_w29g",
+   "fault": "barrier between LDS tile load and store removed",
+   "predicted_pre": "survived",
+   "predicted_post": "killed",
+   "p8_reach": "not reached: P8 CONCAT inputs are contiguous, W29G needs a transposed src1 and >= 32 x 32",
+   "gfx90a_text_sha256": {
+    "concat.cu": "a0789a44ca83034b1dd4a9ab8638146a4782f65e8c87442d51cd4311b708fff8"
+   },
+   "pre": {
+    "status": "survived",
+    "killing_cases": 0,
+    "first": [],
+    "cases": 211,
+    "seconds": 2.717562992940657
+   },
+   "k14": {
+    "status": "killed",
+    "killing_cases": 2,
+    "killed_only_by_oracle_or_repeat": false,
+    "first": [
+     {
+      "op": "CONCAT",
+      "probe": "bytes",
+      "shape": "type=f32,n_seq=2,transposed=2,na=3,nc=1030,nb=61,probe=bytes,canary=k14",
+      "err": "1.8184",
+      "oracle": "-1",
+      "oracle_tol": "0",
+      "value_tier_bad": true,
+      "oracle_bad": false,
+      "repeat_ok": false
+     },
+     {
+      "op": "CONCAT",
+      "probe": "bytes",
+      "shape": "type=f32,n_seq=2,transposed=2,na=3,nc=1030,nb=512,probe=bytes,canary=k14",
+      "err": "1.94712",
+      "oracle": "-1",
+      "oracle_tol": "0",
+      "value_tier_bad": true,
+      "oracle_bad": false,
+      "repeat_ok": false
+     }
+    ],
+    "cases": 68,
+    "seconds": 15.65
+   },
+   "killed_pre": false,
+   "killed_post": true,
+   "verdict": "killed_by_new_canary"
+  },
+  {
+   "id": "M04_ftz_early_flush",
+   "family": "precision",
+   "file": "ggml/src/ggml-cuda/fattn-gqa-verify.cu",
+   "kernel": "gv7_softmax (RF7 verify attention, Q8_0 KV)",
+   "fault": "P below 2^-12 is flushed before the PV product but stays in sum(p)",
+   "predicted_pre": "survived",
+   "predicted_post": "killed",
+   "p8_reach": "not reached: GQA verify needs kv % 256 == 0. Uniform random Q/K would also miss it: no P is that small",
+   "gfx90a_text_sha256": {
+    "fattn-gqa-verify.cu": "8335081836a526f178237dcc80a27c692f0257919e4f11dab9fc170944e7b7f2"
+   },
+   "pre": {
+    "status": "survived",
+    "killing_cases": 0,
+    "first": [],
+    "cases": 211,
+    "seconds": 2.9622024539858103
+   },
+   "k14": {
+    "status": "killed",
+    "killing_cases": 5,
+    "killed_only_by_oracle_or_repeat": false,
+    "first": [
+     {
+      "op": "FLASH_ATTN_EXT",
+      "probe": "edge",
+      "shape": "gqav=1,hs=256,nh=12,nh_kv=2,kv=1024,nb=1,ns=1,type_KV=q8_0,tail=0,probe=edge,canary=k14",
+      "err": "5.10994e-05",
+      "oracle": "0.00707646",
+      "oracle_tol": "0.00100708",
+      "value_tier_bad": false,
+      "oracle_bad": true,
+      "repeat_ok": true
+     },
+     {
+      "op": "FLASH_ATTN_EXT",
+      "probe": "edge",
+      "shape": "gqav=1,hs=256,nh=12,nh_kv=2,kv=4096,nb=5,ns=2,type_KV=q8_0,tail=0,probe=edge,canary=k14",
+      "err": "4.98624e-05",
+      "oracle": "0.00707646",
+      "oracle_tol": "0.00109863",
+      "value_tier_bad": false,
+      "oracle_bad": true,
+      "repeat_ok": true
+     },
+     {
+      "op": "FLASH_ATTN_EXT",
+      "probe": "edge",
+      "shape": "gqav=1,hs=256,nh=12,nh_kv=2,kv=4096,nb=64,ns=1,type_KV=q8_0,tail=0,probe=edge,canary=k14",
+      "err": "0.000866887",
+      "oracle": "0.028665",
+      "oracle_tol": "0.00109863",
+      "value_tier_bad": true,
+      "oracle_bad": true,
+      "repeat_ok": true
+     }
+    ],
+    "cases": 68,
+    "seconds": 15.48
+   },
+   "killed_pre": false,
+   "killed_post": true,
+   "verdict": "killed_by_new_canary"
+  },
+  {
+   "id": "M05_scale_error",
+   "family": "precision",
+   "file": "ggml/src/ggml-cuda/qsa-sparse.cu",
+   "kernel": "k_qsa_sparse_attn_w29b",
+   "fault": "logit scale 1 % too large",
+   "predicted_pre": "survived",
+   "predicted_post": "killed",
+   "p8_reach": "reached by the 17-token QSA case, but the change is far below NMSE 5e-4",
+   "gfx90a_text_sha256": {
+    "qsa-sparse.cu": "35cd65f365e89425b36a11ac1b140233205fb52e4fae0749f1982ddbfd025685"
+   },
+   "pre": {
+    "status": "survived",
+    "killing_cases": 0,
+    "first": [],
+    "cases": 211,
+    "seconds": 2.767987415078096
+   },
+   "k14": {
+    "status": "killed",
+    "killing_cases": 2,
+    "killed_only_by_oracle_or_repeat": false,
+    "first": [
+     {
+      "op": "QSA_SPARSE_ATTN",
+      "probe": "contrast",
+      "shape": "qsa=1,hs=256,nh=24,nh_kv=2,kv=4096,nb=32,width=259,ns=1,type_KV=q8_0,probe=contrast,canary=k14",
+      "err": "0.00103697",
+      "oracle": "0.0477582",
+      "oracle_tol": "0.00109863",
+      "value_tier_bad": true,
+      "oracle_bad": true,
+      "repeat_ok": true
+     },
+     {
+      "op": "QSA_SPARSE_ATTN",
+      "probe": "contrast",
+      "shape": "qsa=1,hs=256,nh=24,nh_kv=2,kv=4096,nb=32,width=259,ns=1,type_KV=f16,probe=contrast,canary=k14",
+      "err": "0.00103697",
+      "oracle": "0.0477582",
+      "oracle_tol": "0.00109863",
+      "value_tier_bad": true,
+      "oracle_bad": true,
+      "repeat_ok": true
+     }
+    ],
+    "cases": 68,
+    "seconds": 16.09
+   },
+   "killed_pre": false,
+   "killed_post": true,
+   "verdict": "killed_by_new_canary"
+  },
+  {
+   "id": "M06_wrong_mask_plane",
+   "family": "index",
+   "file": "ggml/src/ggml-cuda/softmax.cu",
+   "kernel": "soft_max_f32",
+   "fault": "mask plane offset i12 dropped",
+   "predicted_pre": "survived",
+   "predicted_post": "killed",
+   "p8_reach": "reached, but equivalent there: every P8 SOFT_MAX has ne[2] = 1",
+   "gfx90a_text_sha256": {
+    "softmax.cu": "81a05783d2c5c82ad6cd5907161029fdc5534bfacf72611b71d3cbe6fdf3794e"
+   },
+   "pre": {
+    "status": "survived",
+    "killing_cases": 0,
+    "first": [],
+    "cases": 211,
+    "seconds": 2.817744066938758
+   },
+   "k14": {
+    "status": "killed",
+    "killing_cases": 7,
+    "killed_only_by_oracle_or_repeat": false,
+    "first": [
+     {
+      "op": "SOFT_MAX",
+      "probe": "fp64_rows",
+      "shape": "type=f32,ne=[32,5,3,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,probe=fp64_rows,canary=k14",
+      "err": "0.0852328",
+      "oracle": "inf",
+      "oracle_tol": "6.10352e-05",
+      "value_tier_bad": true,
+      "oracle_bad": true,
+      "repeat_ok": true
+     },
+     {
+      "op": "SOFT_MAX",
+      "probe": "fp64_rows",
+      "shape": "type=f32,ne=[256,5,3,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,probe=fp64_rows,canary=k14",
+      "err": "0.0077016",
+      "oracle": "inf",
+      "oracle_tol": "6.10352e-05",
+      "value_tier_bad": true,
+      "oracle_bad": true,
+      "repeat_ok": true
+     },
+     {
+      "op": "SOFT_MAX",
+      "probe": "fp64_rows",
+      "shape": "type=f32,ne=[1024,5,3,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,probe=fp64_rows,canary=k14",
+      "err": "0.00306641",
+      "oracle": "inf",
+      "oracle_tol": "6.10352e-05",
+      "value_tier_bad": true,
+      "oracle_bad": true,
+      "repeat_ok": true
+     }
+    ],
+    "cases": 68,
+    "seconds": 15.34
+   },
+   "killed_pre": false,
+   "killed_post": true,
+   "verdict": "killed_by_new_canary"
+  },
+  {
+   "id": "M07_constant_softmax",
+   "family": "precision",
+   "file": "ggml/src/ggml-cuda/softmax.cu",
+   "kernel": "soft_max_f32<use_shared = false> (> 16k columns)",
+   "fault": "writes a constant row",
+   "predicted_pre": "survived",
+   "predicted_post": "killed",
+   "p8_reach": "not reached: the longest P8 row is 1025",
+   "gfx90a_text_sha256": {
+    "softmax.cu": "02df7b776429239f6d1522a920f051b9870132699b90ea7037b81d11e049bf4e"
+   },
+   "pre": {
+    "status": "survived",
+    "killing_cases": 0,
+    "first": [],
+    "cases": 211,
+    "seconds": 2.367078040027991
+   },
+   "k14": {
+    "status": "killed",
+    "killing_cases": 1,
+    "killed_only_by_oracle_or_repeat": false,
+    "first": [
+     {
+      "op": "SOFT_MAX",
+      "probe": "fp64_rows",
+      "shape": "type=f32,ne=[131072,2,2,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,probe=fp64_rows,canary=k14",
+      "err": "0.999843",
+      "oracle": "inf",
+      "oracle_tol": "6.10352e-05",
+      "value_tier_bad": true,
+      "oracle_bad": true,
+      "repeat_ok": true
+     }
+    ],
+    "cases": 68,
+    "seconds": 16.16
+   },
+   "killed_pre": false,
+   "killed_post": true,
+   "verdict": "killed_by_new_canary"
+  },
+  {
+   "id": "M08_lds_race",
+   "family": "synchronization",
+   "file": "ggml/src/ggml-cuda/qsa-sparse.cu",
+   "kernel": "k_qsa_sparse_attn_w29b",
+   "fault": "barrier removed: batch m overwrites LDS while other waves still read batch m-1",
+   "predicted_pre": "survived",
+   "predicted_post": "uncertain",
+   "p8_reach": "reached, but with one batch only (width 7 <= 8). Timing dependent, so a POST kill is not guaranteed",
+   "gfx90a_text_sha256": {
+    "qsa-sparse.cu": "77f36f1e5d756b3e858d464c488d4f5e8125efeb325fcaf552e34bf306987d26"
+   },
+   "pre": {
+    "status": "survived",
+    "killing_cases": 0,
+    "first": [],
+    "cases": 211,
+    "seconds": 3.0341262370347977
+   },
+   "k14": {
+    "status": "killed",
+    "killing_cases": 5,
+    "killed_only_by_oracle_or_repeat": false,
+    "first": [
+     {
+      "op": "QSA_SPARSE_ATTN",
+      "probe": "edge",
+      "shape": "qsa=1,hs=256,nh=24,nh_kv=2,kv=4096,nb=32,width=259,ns=1,type_KV=q8_0,probe=edge,canary=k14",
+      "err": "4.15088e-06",
+      "oracle": "0.0204919",
+      "oracle_tol": "0.00109863",
+      "value_tier_bad": false,
+      "oracle_bad": true,
+      "repeat_ok": false
+     },
+     {
+      "op": "QSA_SPARSE_ATTN",
+      "probe": "edge",
+      "shape": "qsa=1,hs=256,nh=24,nh_kv=2,kv=4096,nb=32,width=259,ns=1,type_KV=f16,probe=edge,canary=k14",
+      "err": "9.53594e-12",
+      "oracle": "1.79515e-06",
+      "oracle_tol": "0.00109863",
+      "value_tier_bad": false,
+      "oracle_bad": false,
+      "repeat_ok": false
+     },
+     {
+      "op": "QSA_SPARSE_ATTN",
+      "probe": "contrast",
+      "shape": "qsa=1,hs=256,nh=24,nh_kv=2,kv=4096,nb=32,width=259,ns=1,type_KV=q8_0,probe=contrast,canary=k14",
+      "err": "0.0107414",
+      "oracle": "2.47821",
+      "oracle_tol": "0.00109863",
+      "value_tier_bad": true,
+      "oracle_bad": true,
+      "repeat_ok": false
+     }
+    ],
+    "cases": 68,
+    "seconds": 15.87
+   },
+   "killed_pre": false,
+   "killed_post": true,
+   "verdict": "killed_by_new_canary"
+  },
+  {
+   "id": "M09_wrong_head_index",
+   "family": "index",
+   "file": "ggml/src/ggml-cuda/qsa-sparse.cu",
+   "kernel": "k_qsa_sparse_attn_w25d",
+   "fault": "output head index interleaved instead of grouped",
+   "predicted_pre": "survived",
+   "predicted_post": "killed",
+   "p8_reach": "reached, but equivalent there: every P8 QSA case has one KV head",
+   "gfx90a_text_sha256": {
+    "qsa-sparse.cu": "b767bc318e698a1ed0f432b483e5e0479ee23db465385d56e4c6b21386c33f66"
+   },
+   "pre": {
+    "status": "survived",
+    "killing_cases": 0,
+    "first": [],
+    "cases": 211,
+    "seconds": 2.2731978590600193
+   },
+   "k14": {
+    "status": "killed",
+    "killing_cases": 6,
+    "killed_only_by_oracle_or_repeat": false,
+    "first": [
+     {
+      "op": "QSA_SPARSE_ATTN",
+      "probe": "edge",
+      "shape": "qsa=1,hs=256,nh=24,nh_kv=2,kv=4096,nb=4,width=259,ns=1,type_KV=q8_0,probe=edge,canary=k14",
+      "err": "0.987654",
+      "oracle": "2.90625",
+      "oracle_tol": "0.00109863",
+      "value_tier_bad": true,
+      "oracle_bad": true,
+      "repeat_ok": true
+     },
+     {
+      "op": "QSA_SPARSE_ATTN",
+      "probe": "edge",
+      "shape": "qsa=1,hs=256,nh=24,nh_kv=2,kv=4096,nb=4,width=259,ns=1,type_KV=f16,probe=edge,canary=k14",
+      "err": "0.98765",
+      "oracle": "2.90625",
+      "oracle_tol": "0.00109863",
+      "value_tier_bad": true,
+      "oracle_bad": true,
+      "repeat_ok": true
+     },
+     {
+      "op": "QSA_SPARSE_ATTN",
+      "probe": "contrast",
+      "shape": "qsa=1,hs=256,nh=24,nh_kv=2,kv=4096,nb=4,width=259,ns=1,type_KV=q8_0,probe=contrast,canary=k14",
+      "err": "1.22168",
+      "oracle": "14.0138",
+      "oracle_tol": "0.00109863",
+      "value_tier_bad": true,
+      "oracle_bad": true,
+      "repeat_ok": true
+     }
+    ],
+    "cases": 68,
+    "seconds": 13.66
+   },
+   "killed_pre": false,
+   "killed_post": true,
+   "verdict": "killed_by_new_canary"
+  },
+  {
+   "id": "M10_sign_flip",
+   "family": "precision",
+   "file": "ggml/src/ggml-cuda/softmax.cu",
+   "kernel": "soft_max_f32_short_masked (<= 8 columns)",
+   "fault": "mask subtracted",
+   "predicted_pre": "killed",
+   "predicted_post": "killed",
+   "p8_reach": "reached: P8 SOFT_MAX n = 3 and 7",
+   "gfx90a_text_sha256": {
+    "softmax.cu": "01cedd7847a86bc8337b807745bbedcce8900894f8577a393710045d06dae887"
+   },
+   "pre": {
+    "status": "killed",
+    "killing_cases": 3,
+    "first": [
+     {
+      "op": "SOFT_MAX",
+      "shape": "type=f32,ne=[3,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+     },
+     {
+      "op": "SOFT_MAX",
+      "shape": "type=f32,ne=[7,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+     },
+     {
+      "op": "SOFT_MAX",
+      "shape": "type=f32,ne=[15,3,1,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,canary=p8"
+     }
+    ],
+    "cases": 211,
+    "seconds": 2.638339465018362
+   },
+   "k14": {
+    "status": "killed",
+    "killing_cases": 2,
+    "killed_only_by_oracle_or_repeat": false,
+    "first": [
+     {
+      "op": "SOFT_MAX",
+      "probe": "fp64_rows",
+      "shape": "type=f32,ne=[4,5,3,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,probe=fp64_rows,canary=k14",
+      "err": "0",
+      "oracle": "inf",
+      "oracle_tol": "6.10352e-05",
+      "value_tier_bad": true,
+      "oracle_bad": true,
+      "repeat_ok": true
+     },
+     {
+      "op": "SOFT_MAX",
+      "probe": "fp64_rows",
+      "shape": "type=f32,ne=[8,5,3,1],mask=1,sinks=0,m_prec=f32,nr23=[1,1],scale=1.000000,max_bias=0.000000,inplace=0,probe=fp64_rows,canary=k14",
+      "err": "0",
+      "oracle": "inf",
+      "oracle_tol": "6.10352e-05",
+      "value_tier_bad": true,
+      "oracle_bad": true,
+      "repeat_ok": true
+     }
+    ],
+    "cases": 68,
+    "seconds": 13.81
+   },
+   "killed_pre": true,
+   "killed_post": true,
+   "verdict": "killed_pre"
+  }
+ ],
+ "per_family": {
+  "boundary": {
+   "planted": 1,
+   "killed_pre": 1,
+   "killed_post": 1
+  },
+  "all": {
+   "planted": 10,
+   "killed_pre": 2,
+   "killed_post": 10
+  },
+  "index": {
+   "planted": 3,
+   "killed_pre": 0,
+   "killed_post": 3
+  },
+  "synchronization": {
+   "planted": 2,
+   "killed_pre": 0,
+   "killed_post": 2
+  },
+  "precision": {
+   "planted": 4,
+   "killed_pre": 1,
+   "killed_post": 4
+  }
+ },
+ "unresolved": [],
+ "invalid": [],
+ "complete": true,
+ "export": {
+  "source_sha256": "87f245b098c96d44f19b37c6c4854d766373d48a81b3d0bb34f0fdd87c13f139",
+  "grouped_integers": 0,
+  "integer_encoding": "counts of 12+ digits are strings with _ grouping",
+  "kill_table_complete": true
+ }
+}
