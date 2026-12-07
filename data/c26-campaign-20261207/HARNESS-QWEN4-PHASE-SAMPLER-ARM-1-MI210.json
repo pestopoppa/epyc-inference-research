@@ -1,0 +1,269 @@
+{
+  "schema": "harness-qwen4-phase-sampler-arm-1.mi210.v1",
+  "leg": "mi210_gpu",
+  "status": "MI210_LEG_COMPLETE_AWAITING_S2_CPU_LEG",
+  "overall_mi210_verdict": "DROP",
+  "provenance": {
+    "date_utc": "2026-12-07",
+    "hardware": "MI210 gfx90a (HIP_VISIBLE_DEVICES=0, Node 0 cores 0-15)",
+    "model": "Qwen4-35B-A3B-Q8_0 (/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf)",
+    "server_branch_sha": "experimental/s1-wave34-super-champion-phase-20261207@c1db8492b",
+    "server_binary_sha256": "89025b2767253e3d72b24691c8ca4bb3e08bc0aed77eb322af4fbfdfbc2705b2",
+    "server_flags": "-ngl 99 -fa on --jinja --no-mmap --cache-ram 0 --parallel 4 -c 131072 -t 8",
+    "phase_sampler_live_smoke": {
+      "timings_phase_sampler": {
+        "in_think": false,
+        "transitions": 1,
+        "temperature": 0.6000000238418579
+      },
+      "usage": {
+        "completion_tokens": 83,
+        "prompt_tokens": 41,
+        "total_tokens": 124,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    },
+    "raw_artifacts": {
+      "qwen4_hang_screen_rows.jsonl": {
+        "path": "/mnt/raid0/llm/tmp/s3_bulk_inference/window3_mi210_out/qwen4_hang_screen_rows.jsonl",
+        "bytes": 91323,
+        "sha256": "9588d09b71ffe2337ab42a74525747440c0895dabaf75b662c40de90b847341d"
+      },
+      "qwen4_stage2_rows.jsonl": {
+        "path": "/mnt/raid0/llm/tmp/s3_bulk_inference/window3_mi210_out/qwen4_stage2_rows.jsonl",
+        "bytes": 1206874,
+        "sha256": "4ef9a5e312597a2b4baf4f4447b50fc57b5565a453da94a5f0273067177f1cfa"
+      },
+      "qwen4_hang_screen_rows_uncalibrated_monolith_56_archive.jsonl": {
+        "path": "/mnt/raid0/llm/tmp/s3_bulk_inference/window3_mi210_out/qwen4_hang_screen_rows_uncalibrated_monolith_56_archive.jsonl",
+        "bytes": 12788,
+        "sha256": "9314f9f61f056f4a7b10edf1f810dc4e0ec396ce41fb28a7da8f4cdb0d650c14"
+      },
+      "diag_probes.json": {
+        "path": "/mnt/raid0/llm/tmp/s3_bulk_inference/window3_mi210_out/diag_probes.json",
+        "bytes": 2917,
+        "sha256": "cfd0d0f891feda407ff9fc3690265ef9aa304bb6f0d34c0c3d94d714a2189acd"
+      },
+      "tap_10_turns.jsonl": {
+        "path": "/mnt/raid0/llm/tmp/s3_bulk_inference/window3_mi210_out/tap_10_turns.jsonl",
+        "bytes": 2000,
+        "sha256": "762091b8dc8fe61609ccd2a5e41b8cb2d02b3172013b135087495320c5f6ceba"
+      }
+    },
+    "uncalibrated_monolith_screen_note": "Initial 56 rows on synthetic screen_48_tasks.jsonl hit 30,001 tokens on 5/7 (71.4%) even for official t1.0_p0.0; text capture diag_probes.json proved coherent non-repetitive deep reasoning (even with presence_penalty=1.5), not repetition looping. Calibrated 48-longest-real-coding screen (calibrated_screen_48_real_tasks.jsonl) recorded 0/384 (0.0%) hangs across all 8 arms."
+  },
+  "phase_sampler_arm_verdict": {
+    "rule": "DROP if screen hang rate > 10% or gain < 3 percentage points without loop reduction; otherwise GO",
+    "loop_definition": "finish_reason == 'length' (output-limit proxy)",
+    "arms": {
+      "phase_t0.90_a0.60": {
+        "screen": {
+          "hangs": 0,
+          "denominator": 48,
+          "hang_rate": 0.0
+        },
+        "screen_metrics": {
+          "hang_rate": 0.0,
+          "loop_rate": 0.0,
+          "mean_transitions": 1,
+          "transition_telemetry_count": 48,
+          "call_denominator": 48
+        },
+        "comparisons": {
+          "t0.6_p0.0": {
+            "verdict": "DROP",
+            "paired_difference": -0.005050505050504972,
+            "paired_ci_95": [
+              -0.030303030303030304,
+              0.020202020202020204
+            ],
+            "task_denominator": 198,
+            "phase_metrics": {
+              "hang_rate": 0.0,
+              "loop_rate": 0.0,
+              "mean_transitions": 1,
+              "transition_telemetry_count": 594,
+              "call_denominator": 594
+            },
+            "control_metrics": {
+              "hang_rate": 0.0,
+              "loop_rate": 0.0,
+              "mean_transitions": null,
+              "transition_telemetry_count": 0,
+              "call_denominator": 594
+            }
+          },
+          "t1.0_p0.0": {
+            "verdict": "DROP",
+            "paired_difference": -0.015151515151515138,
+            "paired_ci_95": [
+              -0.045454545454545456,
+              0.015151515151515152
+            ],
+            "task_denominator": 198,
+            "phase_metrics": {
+              "hang_rate": 0.0,
+              "loop_rate": 0.0,
+              "mean_transitions": 1,
+              "transition_telemetry_count": 594,
+              "call_denominator": 594
+            },
+            "control_metrics": {
+              "hang_rate": 0.0,
+              "loop_rate": 0.0,
+              "mean_transitions": null,
+              "transition_telemetry_count": 0,
+              "call_denominator": 594
+            }
+          }
+        }
+      },
+      "phase_t0.93_a0.60": {
+        "screen": {
+          "hangs": 0,
+          "denominator": 48,
+          "hang_rate": 0.0
+        },
+        "screen_metrics": {
+          "hang_rate": 0.0,
+          "loop_rate": 0.0,
+          "mean_transitions": 1,
+          "transition_telemetry_count": 48,
+          "call_denominator": 48
+        },
+        "comparisons": {
+          "t0.6_p0.0": {
+            "verdict": "DROP",
+            "paired_difference": 0.025252525252525304,
+            "paired_ci_95": [
+              -0.005050505050505051,
+              0.05555555555555555
+            ],
+            "task_denominator": 198,
+            "phase_metrics": {
+              "hang_rate": 0.0016835016835016834,
+              "loop_rate": 0.0016835016835016834,
+              "mean_transitions": 0.9983164983164983,
+              "transition_telemetry_count": 594,
+              "call_denominator": 594
+            },
+            "control_metrics": {
+              "hang_rate": 0.0,
+              "loop_rate": 0.0,
+              "mean_transitions": null,
+              "transition_telemetry_count": 0,
+              "call_denominator": 594
+            }
+          },
+          "t1.0_p0.0": {
+            "verdict": "DROP",
+            "paired_difference": 0.015151515151515138,
+            "paired_ci_95": [
+              -0.020202020202020204,
+              0.050505050505050504
+            ],
+            "task_denominator": 198,
+            "phase_metrics": {
+              "hang_rate": 0.0016835016835016834,
+              "loop_rate": 0.0016835016835016834,
+              "mean_transitions": 0.9983164983164983,
+              "transition_telemetry_count": 594,
+              "call_denominator": 594
+            },
+            "control_metrics": {
+              "hang_rate": 0.0,
+              "loop_rate": 0.0,
+              "mean_transitions": null,
+              "transition_telemetry_count": 0,
+              "call_denominator": 594
+            }
+          }
+        }
+      }
+    }
+  },
+  "control_arms": {
+    "t0.6_p0.0": {
+      "sampler": {
+        "temperature": 0.6,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0.0
+      },
+      "resolved_rate": 0.9242424242424242,
+      "paired_difference": -0.010101010101010166,
+      "paired_ci_95": [
+        -0.04040404040404041,
+        0.020202020202020204
+      ],
+      "task_denominator": 198,
+      "hang_rate": 0.0,
+      "call_denominator": 594,
+      "mean_output_tokens": 754.9915824915824,
+      "mean_wall_s": 12.266657897659464
+    },
+    "t1.0_p0.0": {
+      "sampler": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0.0
+      },
+      "resolved_rate": 0.9343434343434344,
+      "paired_difference": 0.0,
+      "paired_ci_95": [
+        0.0,
+        0.0
+      ],
+      "task_denominator": 198,
+      "hang_rate": 0.0,
+      "call_denominator": 594,
+      "mean_output_tokens": 799.5252525252525,
+      "mean_wall_s": 13.052317747525613
+    },
+    "phase_t0.90_a0.60": {
+      "sampler": {
+        "temperature": 0.6,
+        "thinking_temperature": 0.9,
+        "answer_temperature": 0.6,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0.0
+      },
+      "resolved_rate": 0.9191919191919192,
+      "paired_difference": -0.015151515151515138,
+      "paired_ci_95": [
+        -0.045454545454545456,
+        0.015151515151515152
+      ],
+      "task_denominator": 198,
+      "hang_rate": 0.0,
+      "call_denominator": 594,
+      "mean_output_tokens": 777.956228956229,
+      "mean_wall_s": 12.686328813602978
+    },
+    "phase_t0.93_a0.60": {
+      "sampler": {
+        "temperature": 0.6,
+        "thinking_temperature": 0.93,
+        "answer_temperature": 0.6,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0.0
+      },
+      "resolved_rate": 0.9494949494949495,
+      "paired_difference": 0.015151515151515138,
+      "paired_ci_95": [
+        -0.020202020202020204,
+        0.050505050505050504
+      ],
+      "task_denominator": 198,
+      "hang_rate": 0.0016835016835016834,
+      "call_denominator": 594,
+      "mean_output_tokens": 812.1279461279461,
+      "mean_wall_s": 13.32752179745322
+    }
+  }
+}
