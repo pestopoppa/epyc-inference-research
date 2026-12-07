@@ -1,0 +1,1054 @@
+{
+  "schema": "epyc.spec_coredraft_np48_screen.v1",
+  "task": "SPEC-COREDRAFT-NP48-OFFLINE-SCREEN-1",
+  "inference_run": false,
+  "rule": {
+    "go_threshold_pct": 5.0,
+    "metric": "equal-weight geomean of net tok/s gain over held-out np=4/8 cells, each against the static policy (off, fixed depth or p_min) that was best on train",
+    "solver_overhead_charged_us_per_step": 9.57
+  },
+  "solver": {
+    "optimality": {
+      "random_cases": 400,
+      "floor_binding_cases": 340,
+      "max_relative_suboptimality": 0.0,
+      "naive_algorithm1_suboptimal_cases": 256,
+      "d08_counterexample": {
+        "brute_force_ratio": 2.9,
+        "guarded_ratio": 2.9,
+        "guarded_depths": [
+          1,
+          0
+        ],
+        "naive_algorithm1_ratio": 2.0
+      },
+      "pass": true
+    },
+    "latency": {
+      "np": 8,
+      "d_max": 7,
+      "steps": 4000,
+      "p50_us": 6.91,
+      "p95_us": 9.57,
+      "mean_us": 10.111,
+      "budget_us": 50.0,
+      "pass": true
+    }
+  },
+  "sources": [
+    {
+      "name": "np_onoff",
+      "commit": "cb499e50ecdf1886e6ddef396a236a19c3dac362",
+      "path": "data/gpu-mi210/s1_box6_spec_np_onoff_curve_complete_20261206.json",
+      "sha256": "d7b4fca51a9b9f4e8f7a26f397bd52ecb97753649cd003c3c3046b42d6e9f3eb"
+    },
+    {
+      "name": "mi210_depth_np1",
+      "commit": "202779725",
+      "path": "data/gpu-mi210/s1_box7_10_lmhead_sampler_complete_20261206.json",
+      "sha256": "a873ec0672a24a03e7ec9939b46a72b727b4c975bb7bada47843a1b381eb26ac"
+    },
+    {
+      "name": "spec_conf2",
+      "commit": "f29d91339",
+      "path": "data/c26-campaign-20261130/SPEC-CONF-2-MI210.json",
+      "sha256": "7c67b95e65b11fa58b3acde2471cb7a1975db67b657180212daa4a83f45e4b54"
+    },
+    {
+      "name": "cpu_conc",
+      "commit": "f29d91339",
+      "path": "data/c26-campaign-20261130/G2-CONC-V11-32A68F07A-Q38FN-48T.json",
+      "sha256": "7da53305c1c0352f0faf020997cdac15b11ab91397418a1c501a88c288bf52d7"
+    },
+    {
+      "name": "cpu_depth_np1",
+      "commit": "f29d91339",
+      "path": "data/c26-campaign-20261130/c26_post1129_specdec_recal_q38fn_48t_nodes23.json",
+      "sha256": "e6788876ea92d015b3c7c501c8208f19b8abcc96df6e4717d639922f4f8fac72"
+    },
+    {
+      "name": "chain109",
+      "commit": "5dd8317fe",
+      "path": "data/cpu-e22/chain109_mtp_depth_sweep_top65k_24t_20261206.json",
+      "sha256": "1cfdc20d504276346bb4a6b180b868619aa97ba0eb6405c5b2a05ecffc000201"
+    },
+    {
+      "name": "chain110",
+      "commit": "14cb4e493",
+      "path": "data/cpu-e22/chain110_qwen4_mtp_pmin_tree_k81k_24t_20261206.json",
+      "sha256": "1f93670bfecda760814369b6e3de1bccc6958c7ccb0771cbc0aa0ff573569bac"
+    },
+    {
+      "name": "chain111",
+      "commit": "fa41b9d7f",
+      "path": "data/cpu_v12_chains/chain111_pmin_fine_sweep.json",
+      "sha256": "6dc0b57a90339fdda3430c2dbf796312f8f8393e22c086151f79aa3fe17326de"
+    },
+    {
+      "name": "chain112",
+      "commit": "a50f78e10",
+      "path": "data/cpu_v12_chains/chain112_topk_pmin_parity.json",
+      "sha256": "7870e259c540488807c4985fed9b1bd9d59fb04bd65b1c2298c9c8e13696370d"
+    },
+    {
+      "name": "chain113",
+      "commit": "9edabee81",
+      "path": "data/cpu_v12_chains/chain113_q36_pmin_hi_q4_priv.json",
+      "sha256": "ab0401a5d642b9d76970f9bc87c8a3266fc2e0cdb30a2c3371aa7c3c06c5bc4a"
+    }
+  ],
+  "calibration": [
+    {
+      "group": "mi210_qwen4_mtp_2k",
+      "device": "MI210",
+      "split": "train = build 97163a1a5 (all np) + build 7c367be77 at np not in {4,8}; holdout = later build 7c367be77 at np 4/8",
+      "request_disjoint": false,
+      "d_max": 3,
+      "coef_ms": {
+        "const": 4.8017,
+        "per_slot": 2.3876,
+        "spec_const": 2.0382,
+        "spec_per_slot": 1.4842,
+        "per_draft_token": 2.9136
+      },
+      "t_floor_ms": 3.4157,
+      "latency_mape_train_pct": 7.71,
+      "train_rows": [
+        "97163a1a5/np1/off",
+        "97163a1a5/np1/fixed_d2",
+        "97163a1a5/np4/off",
+        "97163a1a5/np4/fixed_d2",
+        "97163a1a5/np8/off",
+        "97163a1a5/np8/fixed_d2",
+        "7c367be77/np1/off",
+        "7c367be77/np1/fixed_d2",
+        "7c367be77/np2/off",
+        "7c367be77/np2/fixed_d2",
+        "rescaled-shape:97163a1a5-timing/np1/fixed_d1",
+        "rescaled-shape:97163a1a5-timing/np1/fixed_d2",
+        "rescaled-shape:97163a1a5-timing/np1/fixed_d3"
+      ],
+      "holdout_rows": [
+        "7c367be77/np4/off",
+        "7c367be77/np4/fixed_d2",
+        "7c367be77/np8/off",
+        "7c367be77/np8/fixed_d2"
+      ],
+      "notes": [
+        "same prompts in both builds: build/time-disjoint, not request-disjoint"
+      ]
+    },
+    {
+      "group": "mi210_qwen4_mtp_32k",
+      "device": "MI210",
+      "split": "train = build 97163a1a5 (all np) + build 7c367be77 at np not in {4,8}; holdout = later build 7c367be77 at np 4/8",
+      "request_disjoint": false,
+      "d_max": 3,
+      "coef_ms": {
+        "const": 5.7848,
+        "per_slot": 2.9035,
+        "spec_const": 0.3187,
+        "spec_per_slot": 3.4726,
+        "per_draft_token": 3.6477
+      },
+      "t_floor_ms": 4.2844,
+      "latency_mape_train_pct": 4.4,
+      "train_rows": [
+        "97163a1a5/np1/off",
+        "97163a1a5/np1/fixed_d2",
+        "97163a1a5/np4/off",
+        "97163a1a5/np4/fixed_d2",
+        "97163a1a5/np8/off",
+        "97163a1a5/np8/fixed_d2",
+        "7c367be77/np1/off",
+        "7c367be77/np1/fixed_d2",
+        "rescaled-shape:97163a1a5-timing/np1/fixed_d1",
+        "rescaled-shape:97163a1a5-timing/np1/fixed_d2",
+        "rescaled-shape:97163a1a5-timing/np1/fixed_d3"
+      ],
+      "holdout_rows": [
+        "7c367be77/np4/off",
+        "7c367be77/np4/fixed_d2",
+        "7c367be77/np8/off",
+        "7c367be77/np8/fixed_d2"
+      ],
+      "notes": [
+        "same prompts in both builds: build/time-disjoint, not request-disjoint"
+      ]
+    },
+    {
+      "group": "mi210_27b_dflash2_2k",
+      "device": "MI210",
+      "split": "train = build 97163a1a5 (all np) + build 7c367be77 at np not in {4,8}; holdout = later build 7c367be77 at np 4/8",
+      "request_disjoint": false,
+      "d_max": 7,
+      "coef_ms": {
+        "const": 22.4627,
+        "per_slot": 2.0228,
+        "spec_const": 0.0,
+        "spec_per_slot": 3.3666,
+        "per_draft_token": 2.2064
+      },
+      "t_floor_ms": 12.61,
+      "latency_mape_train_pct": 4.66,
+      "train_rows": [
+        "97163a1a5/np1/off",
+        "97163a1a5/np1/fixed_d7",
+        "97163a1a5/np4/off",
+        "97163a1a5/np4/fixed_d7",
+        "97163a1a5/np8/off",
+        "97163a1a5/np8/fixed_d7",
+        "97163a1a5/np6/off",
+        "97163a1a5/np6/fixed_d7",
+        "7c367be77/np1/off",
+        "7c367be77/np1/fixed_d7",
+        "7c367be77/np6/off",
+        "7c367be77/np6/fixed_d7",
+        "rescaled-shape:conf2-phase1/np4/fixed_d1",
+        "rescaled-shape:conf2-phase1/np4/fixed_d2",
+        "rescaled-shape:conf2-phase1/np4/fixed_d4",
+        "rescaled-shape:conf2-phase1/np4/fixed_d7"
+      ],
+      "holdout_rows": [
+        "7c367be77/np4/off",
+        "7c367be77/np4/fixed_d7",
+        "7c367be77/np8/off",
+        "7c367be77/np8/fixed_d7"
+      ],
+      "notes": [
+        "same prompts in both builds: build/time-disjoint, not request-disjoint"
+      ]
+    },
+    {
+      "group": "mi210_27b_dflash2_conf2",
+      "device": "MI210",
+      "split": "train = phase-1 dev12-* prompts; holdout = later ABBA pairs, holdout36-* prompts",
+      "request_disjoint": true,
+      "d_max": 7,
+      "coef_ms": {
+        "const": 70.2002,
+        "per_slot": 0.0,
+        "spec_const": 0.0,
+        "spec_per_slot": 0.0,
+        "per_draft_token": 3.2742
+      },
+      "t_floor_ms": 40.2752,
+      "latency_mape_train_pct": 2.99,
+      "train_rows": [
+        "conf2-phase1/np4/fixed_d1",
+        "conf2-phase1/np4/fixed_d2",
+        "conf2-phase1/np4/fixed_d4",
+        "conf2-phase1/np4/fixed_d7"
+      ],
+      "holdout_rows": [
+        "conf2-pairs/np4/fixed_d4",
+        "conf2-pairs/np4/fixed_d7"
+      ],
+      "notes": [
+        "no draft-free arm at this shape, so d=0 is not an action here"
+      ]
+    },
+    {
+      "group": "zen5_48t_q38fn_mtp",
+      "device": "Zen5",
+      "split": "train = salt_* prompts at 1/2/3/5 slots; holdout = np4 batches of other prompts",
+      "request_disjoint": true,
+      "d_max": 4,
+      "coef_ms": {
+        "const": 22.3142,
+        "per_slot": 14.9746,
+        "spec_const": 0.0,
+        "spec_per_slot": 18.157,
+        "per_draft_token": 8.171
+      },
+      "t_floor_ms": 18.0322,
+      "latency_mape_train_pct": 4.56,
+      "train_rows": [
+        "solo_np1_mtp/pmin0.5_d4",
+        "solo_np1_nomtp/off",
+        "c_np5-mtp_c2/pmin0.5_d4",
+        "c_np5-nomtp_c2/off",
+        "c_np5-mtp_c3/pmin0.5_d4",
+        "c_np5-nomtp_c3/off",
+        "c_np5-mtp_c5/pmin0.5_d4",
+        "c_np5-nomtp_c5/off",
+        "rescaled-shape:recal-ce91b69d2/D2_p0.00/rep1",
+        "rescaled-shape:recal-ce91b69d2/D4_p0.00/rep1",
+        "rescaled-shape:recal-ce91b69d2/D4_p0.50/rep1",
+        "rescaled-shape:recal-ce91b69d2/D4_p0.50/rep2",
+        "rescaled-shape:recal-ce91b69d2/D4_p0.00/rep2",
+        "rescaled-shape:recal-ce91b69d2/D2_p0.00/rep2"
+      ],
+      "holdout_rows": [
+        "b1_np4_short/pmin0.5_d4",
+        "b1v2_np4_short12/pmin0.5_d4",
+        "b2_np4_long/pmin0.5_d4"
+      ],
+      "notes": [
+        "np4 speculation-off was not measured; its tok/s is model-anchored"
+      ]
+    },
+    {
+      "group": "zen5_24t_qwen4_mtp_chains",
+      "device": "Zen5",
+      "split": "train = Chain #109 p_min=0 depth sweep; holdout = Chains #110-#113",
+      "request_disjoint": false,
+      "d_max": 4,
+      "coef_ms": {
+        "const": 39.1861,
+        "per_slot": 0.0,
+        "spec_const": 0.0,
+        "spec_per_slot": 0.0,
+        "per_draft_token": 13.0018
+      },
+      "t_floor_ms": 33.1512,
+      "latency_mape_train_pct": 2.62,
+      "train_rows": [
+        "chain109/qwen4_d2_k65536",
+        "chain109/qwen4_d3_k65536",
+        "chain109/qwen4_d4_k65536"
+      ],
+      "holdout_rows": [
+        "chain110/d2_k65k_p0",
+        "chain110/d2_k65k_p0.3",
+        "chain110/d2_k65k_p0.5",
+        "chain110/d3_k65k_p0.4",
+        "chain110/d3_k65k_p0.6",
+        "chain111/qwen4_d2_p0.15",
+        "chain111/qwen4_d2_p0.25",
+        "chain111/qwen4_d2_p0.35",
+        "chain111/qwen4_d3_p0.15",
+        "chain111/qwen4_d3_p0.25",
+        "chain111/qwen4_d3_p0.35",
+        "chain112/q4_k64k_d2_p0.40",
+        "chain113/q4_k64k_d2_p0.30_base"
+      ],
+      "notes": [
+        "np=1 only; chains keep no per-request draft counts; depths 2-4 measured"
+      ]
+    },
+    {
+      "group": "zen5_24t_qwen36_mtp_chains",
+      "device": "Zen5",
+      "split": "train = Chain #109 p_min=0 depth sweep; holdout = Chains #110-#113",
+      "request_disjoint": false,
+      "d_max": 4,
+      "coef_ms": {
+        "const": 32.394,
+        "per_slot": 0.0,
+        "spec_const": 0.0,
+        "spec_per_slot": 0.0,
+        "per_draft_token": 13.1926
+      },
+      "t_floor_ms": 30.1673,
+      "latency_mape_train_pct": 4.06,
+      "train_rows": [
+        "chain109/qwen36_d2_k65536",
+        "chain109/qwen36_d3_k65536",
+        "chain109/qwen36_d4_k65536"
+      ],
+      "holdout_rows": [
+        "chain111/qwen36_d3_p0.15",
+        "chain111/qwen36_d3_p0.25",
+        "chain111/qwen36_d3_p0.35",
+        "chain112/q36_k64k_d3_p0.45",
+        "chain113/q36_k64k_d3_p0.55",
+        "chain113/q36_k64k_d4_p0.45",
+        "chain113/q36_k64k_d4_p0.55"
+      ],
+      "notes": [
+        "np=1 only; chains keep no per-request draft counts; depths 2-4 measured"
+      ]
+    }
+  ],
+  "cells": [
+    {
+      "group": "mi210_qwen4_mtp_2k",
+      "device": "MI210",
+      "cell": "np4",
+      "np": 4,
+      "gating": true,
+      "q_train": 0.67,
+      "q_holdout": 0.6753,
+      "latency_mape_holdout_pct": 3.3,
+      "incumbents": {
+        "off": {
+          "tok_s": 285.611,
+          "basis": "measured",
+          "router_net_gain_pct": -0.068
+        },
+        "fixed_d2": {
+          "tok_s": 194.95,
+          "basis": "measured",
+          "router_net_gain_pct": 46.405
+        }
+      },
+      "strongest_incumbent": "off",
+      "incumbent_selection": "best static policy on train",
+      "router": {
+        "depths": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gross_tok_s": 285.611,
+        "net_tok_s": 285.415,
+        "basis": "measured",
+        "net_gain_pct": -0.068
+      },
+      "net_gain_pct": -0.068,
+      "sensitivity_holdout_survival": {
+        "depths": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gross_tok_s": 285.611,
+        "net_tok_s": 285.415,
+        "basis": "measured",
+        "net_gain_pct": -0.068
+      }
+    },
+    {
+      "group": "mi210_qwen4_mtp_2k",
+      "device": "MI210",
+      "cell": "np8",
+      "np": 8,
+      "gating": true,
+      "q_train": 0.67,
+      "q_holdout": 0.6647,
+      "latency_mape_holdout_pct": 6.54,
+      "incumbents": {
+        "off": {
+          "tok_s": 376.377,
+          "basis": "measured",
+          "router_net_gain_pct": -0.045
+        },
+        "fixed_d2": {
+          "tok_s": 199.084,
+          "basis": "measured",
+          "router_net_gain_pct": 88.969
+        }
+      },
+      "strongest_incumbent": "off",
+      "incumbent_selection": "best static policy on train",
+      "router": {
+        "depths": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "gross_tok_s": 376.377,
+        "net_tok_s": 376.208,
+        "basis": "measured",
+        "net_gain_pct": -0.045
+      },
+      "net_gain_pct": -0.045,
+      "sensitivity_holdout_survival": {
+        "depths": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "gross_tok_s": 376.377,
+        "net_tok_s": 376.208,
+        "basis": "measured",
+        "net_gain_pct": -0.045
+      }
+    },
+    {
+      "group": "mi210_qwen4_mtp_32k",
+      "device": "MI210",
+      "cell": "np4",
+      "np": 4,
+      "gating": true,
+      "q_train": 0.8657,
+      "q_holdout": 0.8501,
+      "latency_mape_holdout_pct": 7.41,
+      "incumbents": {
+        "off": {
+          "tok_s": 217.97,
+          "basis": "measured",
+          "router_net_gain_pct": -0.052
+        },
+        "fixed_d2": {
+          "tok_s": 184.374,
+          "basis": "measured",
+          "router_net_gain_pct": 18.16
+        }
+      },
+      "strongest_incumbent": "off",
+      "incumbent_selection": "best static policy on train",
+      "router": {
+        "depths": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gross_tok_s": 217.97,
+        "net_tok_s": 217.856,
+        "basis": "measured",
+        "net_gain_pct": -0.052
+      },
+      "net_gain_pct": -0.052,
+      "sensitivity_holdout_survival": {
+        "depths": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gross_tok_s": 217.97,
+        "net_tok_s": 217.856,
+        "basis": "measured",
+        "net_gain_pct": -0.052
+      }
+    },
+    {
+      "group": "mi210_qwen4_mtp_32k",
+      "device": "MI210",
+      "cell": "np8",
+      "np": 8,
+      "gating": true,
+      "q_train": 0.8657,
+      "q_holdout": 0.8662,
+      "latency_mape_holdout_pct": 7.94,
+      "incumbents": {
+        "off": {
+          "tok_s": 295.79,
+          "basis": "measured",
+          "router_net_gain_pct": -0.035
+        },
+        "fixed_d2": {
+          "tok_s": 195.879,
+          "basis": "measured",
+          "router_net_gain_pct": 50.953
+        }
+      },
+      "strongest_incumbent": "off",
+      "incumbent_selection": "best static policy on train",
+      "router": {
+        "depths": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "gross_tok_s": 295.79,
+        "net_tok_s": 295.685,
+        "basis": "measured",
+        "net_gain_pct": -0.035
+      },
+      "net_gain_pct": -0.035,
+      "sensitivity_holdout_survival": {
+        "depths": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "gross_tok_s": 295.79,
+        "net_tok_s": 295.685,
+        "basis": "measured",
+        "net_gain_pct": -0.035
+      }
+    },
+    {
+      "group": "mi210_27b_dflash2_2k",
+      "device": "MI210",
+      "cell": "np4",
+      "np": 4,
+      "gating": true,
+      "q_train": 0.7828,
+      "q_holdout": 0.7954,
+      "latency_mape_holdout_pct": 4.39,
+      "incumbents": {
+        "off": {
+          "tok_s": 128.663,
+          "basis": "measured",
+          "router_net_gain_pct": 39.782
+        },
+        "fixed_d7": {
+          "tok_s": 168.279,
+          "basis": "measured",
+          "router_net_gain_pct": 6.875
+        }
+      },
+      "strongest_incumbent": "fixed_d7",
+      "incumbent_selection": "best static policy on train",
+      "router": {
+        "depths": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "gross_tok_s": 179.872,
+        "net_tok_s": 179.849,
+        "basis": "model-anchored:fixed_d7",
+        "net_gain_pct": 6.875
+      },
+      "net_gain_pct": 6.875,
+      "sensitivity_holdout_survival": {
+        "depths": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "gross_tok_s": 179.872,
+        "net_tok_s": 179.849,
+        "basis": "model-anchored:fixed_d7",
+        "net_gain_pct": 6.875
+      }
+    },
+    {
+      "group": "mi210_27b_dflash2_2k",
+      "device": "MI210",
+      "cell": "np8",
+      "np": 8,
+      "gating": true,
+      "q_train": 0.7828,
+      "q_holdout": 0.7696,
+      "latency_mape_holdout_pct": 7.68,
+      "incumbents": {
+        "off": {
+          "tok_s": 234.316,
+          "basis": "measured",
+          "router_net_gain_pct": -0.028
+        },
+        "fixed_d7": {
+          "tok_s": 160.35,
+          "basis": "measured",
+          "router_net_gain_pct": 46.087
+        }
+      },
+      "strongest_incumbent": "off",
+      "incumbent_selection": "best static policy on train",
+      "router": {
+        "depths": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "gross_tok_s": 234.316,
+        "net_tok_s": 234.25,
+        "basis": "measured",
+        "net_gain_pct": -0.028
+      },
+      "net_gain_pct": -0.028,
+      "sensitivity_holdout_survival": {
+        "depths": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "gross_tok_s": 234.316,
+        "net_tok_s": 234.25,
+        "basis": "measured",
+        "net_gain_pct": -0.028
+      }
+    },
+    {
+      "group": "mi210_27b_dflash2_conf2",
+      "device": "MI210",
+      "cell": "np4",
+      "np": 4,
+      "gating": true,
+      "q_train": 0.8776,
+      "q_holdout": 0.9074,
+      "latency_mape_holdout_pct": 35.04,
+      "incumbents": {
+        "fixed_d4": {
+          "tok_s": 79.65,
+          "basis": "measured",
+          "router_net_gain_pct": 26.883
+        },
+        "fixed_d7": {
+          "tok_s": 100.802,
+          "basis": "measured",
+          "router_net_gain_pct": 0.259
+        }
+      },
+      "strongest_incumbent": "fixed_d7",
+      "incumbent_selection": "best static policy on train",
+      "router": {
+        "depths": [
+          6,
+          6,
+          6,
+          6
+        ],
+        "gross_tok_s": 101.067,
+        "net_tok_s": 101.063,
+        "basis": "model-anchored:fixed_d7",
+        "net_gain_pct": 0.259
+      },
+      "net_gain_pct": 0.259,
+      "sensitivity_holdout_survival": {
+        "depths": [
+          7,
+          7,
+          7,
+          7
+        ],
+        "gross_tok_s": 100.802,
+        "net_tok_s": 100.797,
+        "basis": "measured",
+        "net_gain_pct": -0.004
+      }
+    },
+    {
+      "group": "zen5_48t_q38fn_mtp",
+      "device": "Zen5",
+      "cell": "np4_short",
+      "np": 4,
+      "gating": true,
+      "q_train": 0.8591,
+      "q_holdout": 0.8319,
+      "latency_mape_holdout_pct": 2.41,
+      "incumbents": {
+        "pmin0.5_d4": {
+          "tok_s": 49.77,
+          "basis": "measured",
+          "router_net_gain_pct": 3.145
+        },
+        "off": {
+          "tok_s": 49.828,
+          "basis": "model-anchored:pmin0.5_d4",
+          "router_net_gain_pct": 3.025
+        }
+      },
+      "strongest_incumbent": "pmin0.5_d4",
+      "incumbent_selection": "best static policy on train",
+      "router": {
+        "depths": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "gross_tok_s": 51.337,
+        "net_tok_s": 51.335,
+        "basis": "model-anchored:pmin0.5_d4",
+        "net_gain_pct": 3.145
+      },
+      "net_gain_pct": 3.145,
+      "sensitivity_holdout_survival": {
+        "depths": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "gross_tok_s": 51.337,
+        "net_tok_s": 51.335,
+        "basis": "model-anchored:pmin0.5_d4",
+        "net_gain_pct": 3.145
+      }
+    },
+    {
+      "group": "zen5_48t_q38fn_mtp",
+      "device": "Zen5",
+      "cell": "np4_short12",
+      "np": 4,
+      "gating": true,
+      "q_train": 0.8591,
+      "q_holdout": 0.8572,
+      "latency_mape_holdout_pct": 0.06,
+      "incumbents": {
+        "pmin0.5_d4": {
+          "tok_s": 49.764,
+          "basis": "measured",
+          "router_net_gain_pct": 5.819
+        },
+        "off": {
+          "tok_s": 48.624,
+          "basis": "model-anchored:pmin0.5_d4",
+          "router_net_gain_pct": 8.301
+        }
+      },
+      "strongest_incumbent": "pmin0.5_d4",
+      "incumbent_selection": "best static policy on train",
+      "router": {
+        "depths": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "gross_tok_s": 52.662,
+        "net_tok_s": 52.66,
+        "basis": "model-anchored:pmin0.5_d4",
+        "net_gain_pct": 5.82
+      },
+      "net_gain_pct": 5.82,
+      "sensitivity_holdout_survival": {
+        "depths": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "gross_tok_s": 52.662,
+        "net_tok_s": 52.66,
+        "basis": "model-anchored:pmin0.5_d4",
+        "net_gain_pct": 5.82
+      }
+    },
+    {
+      "group": "zen5_48t_q38fn_mtp",
+      "device": "Zen5",
+      "cell": "np4_long",
+      "np": 4,
+      "gating": true,
+      "q_train": 0.8591,
+      "q_holdout": 0.7282,
+      "latency_mape_holdout_pct": 4.84,
+      "incumbents": {
+        "pmin0.5_d4": {
+          "tok_s": 39.435,
+          "basis": "measured",
+          "router_net_gain_pct": -1.11
+        },
+        "off": {
+          "tok_s": 46.299,
+          "basis": "model-anchored:pmin0.5_d4",
+          "router_net_gain_pct": -15.772
+        }
+      },
+      "strongest_incumbent": "pmin0.5_d4",
+      "incumbent_selection": "best static policy on train",
+      "router": {
+        "depths": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "gross_tok_s": 38.998,
+        "net_tok_s": 38.997,
+        "basis": "model-anchored:pmin0.5_d4",
+        "net_gain_pct": -1.11
+      },
+      "net_gain_pct": -1.11,
+      "sensitivity_holdout_survival": {
+        "depths": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gross_tok_s": 46.299,
+        "net_tok_s": 46.294,
+        "basis": "model-anchored:pmin0.5_d4",
+        "net_gain_pct": 17.393
+      }
+    },
+    {
+      "group": "zen5_24t_qwen4_mtp_chains",
+      "device": "Zen5",
+      "cell": "np1",
+      "np": 1,
+      "gating": false,
+      "q_train": 0.6856,
+      "router": {
+        "depths": [
+          2
+        ],
+        "gross_tok_s": 35.235,
+        "net_tok_s": 35.229,
+        "basis": "measured:chain110/d2_k65k_p0,chain111/qwen4_d2_p0.15"
+      },
+      "strongest_incumbent": "chain113/q4_k64k_d2_p0.30_base",
+      "incumbent_selection": "best held-out arm (hindsight; support only)",
+      "incumbents": {
+        "chain110/d2_k65k_p0": {
+          "tok_s": 35.39,
+          "basis": "measured",
+          "router_net_gain_pct": -0.454
+        },
+        "chain110/d2_k65k_p0.3": {
+          "tok_s": 36.08,
+          "basis": "measured",
+          "router_net_gain_pct": -2.357
+        },
+        "chain110/d2_k65k_p0.5": {
+          "tok_s": 35.24,
+          "basis": "measured",
+          "router_net_gain_pct": -0.03
+        },
+        "chain110/d3_k65k_p0.4": {
+          "tok_s": 34.76,
+          "basis": "measured",
+          "router_net_gain_pct": 1.351
+        },
+        "chain110/d3_k65k_p0.6": {
+          "tok_s": 34.5,
+          "basis": "measured",
+          "router_net_gain_pct": 2.114
+        },
+        "chain111/qwen4_d2_p0.15": {
+          "tok_s": 35.08,
+          "basis": "measured",
+          "router_net_gain_pct": 0.426
+        },
+        "chain111/qwen4_d2_p0.25": {
+          "tok_s": 34.68,
+          "basis": "measured",
+          "router_net_gain_pct": 1.584
+        },
+        "chain111/qwen4_d2_p0.35": {
+          "tok_s": 35.69,
+          "basis": "measured",
+          "router_net_gain_pct": -1.29
+        },
+        "chain111/qwen4_d3_p0.15": {
+          "tok_s": 31.81,
+          "basis": "measured",
+          "router_net_gain_pct": 10.75
+        },
+        "chain111/qwen4_d3_p0.25": {
+          "tok_s": 32.99,
+          "basis": "measured",
+          "router_net_gain_pct": 6.788
+        },
+        "chain111/qwen4_d3_p0.35": {
+          "tok_s": 33.25,
+          "basis": "measured",
+          "router_net_gain_pct": 5.953
+        },
+        "chain112/q4_k64k_d2_p0.40": {
+          "tok_s": 29.29,
+          "basis": "measured",
+          "router_net_gain_pct": 20.278
+        },
+        "chain113/q4_k64k_d2_p0.30_base": {
+          "tok_s": 36.36,
+          "basis": "measured",
+          "router_net_gain_pct": -3.109
+        }
+      },
+      "net_gain_pct": -3.109
+    },
+    {
+      "group": "zen5_24t_qwen36_mtp_chains",
+      "device": "Zen5",
+      "cell": "np1",
+      "np": 1,
+      "gating": false,
+      "q_train": 0.8287,
+      "router": {
+        "depths": [
+          3
+        ],
+        "gross_tok_s": 47.2,
+        "net_tok_s": 47.193,
+        "basis": "measured:chain111/qwen36_d3_p0.15"
+      },
+      "strongest_incumbent": "chain112/q36_k64k_d3_p0.45",
+      "incumbent_selection": "best held-out arm (hindsight; support only)",
+      "incumbents": {
+        "chain111/qwen36_d3_p0.15": {
+          "tok_s": 47.2,
+          "basis": "measured",
+          "router_net_gain_pct": -0.015
+        },
+        "chain111/qwen36_d3_p0.25": {
+          "tok_s": 47.55,
+          "basis": "measured",
+          "router_net_gain_pct": -0.751
+        },
+        "chain111/qwen36_d3_p0.35": {
+          "tok_s": 47.62,
+          "basis": "measured",
+          "router_net_gain_pct": -0.896
+        },
+        "chain112/q36_k64k_d3_p0.45": {
+          "tok_s": 51.11,
+          "basis": "measured",
+          "router_net_gain_pct": -7.664
+        },
+        "chain113/q36_k64k_d3_p0.55": {
+          "tok_s": 50.45,
+          "basis": "measured",
+          "router_net_gain_pct": -6.456
+        },
+        "chain113/q36_k64k_d4_p0.45": {
+          "tok_s": 47.83,
+          "basis": "measured",
+          "router_net_gain_pct": -1.332
+        },
+        "chain113/q36_k64k_d4_p0.55": {
+          "tok_s": 50.86,
+          "basis": "measured",
+          "router_net_gain_pct": -7.21
+        }
+      },
+      "net_gain_pct": -7.664
+    }
+  ],
+  "summary": {
+    "net_gain_pct": 1.442,
+    "by_device_pct": {
+      "MI210": 0.959,
+      "Zen5": 2.578
+    },
+    "holdout_survival_sensitivity_pct": 3.17,
+    "holdout_survival_sensitivity_by_device_pct": {
+      "MI210": 0.921,
+      "Zen5": 8.614
+    },
+    "all_router_choices_uniform": true,
+    "gating_cells": 10,
+    "cells_at_or_above_threshold": [
+      "mi210_27b_dflash2_2k/np4",
+      "zen5_48t_q38fn_mtp/np4_short12"
+    ]
+  },
+  "verdict": "DROP",
+  "next_action": "no live server hook",
+  "limitations": [
+    "Receipts keep aggregate draft/accept counts, not per-step confidences or per-position acceptance. A confidence-driven per-step router is NOT tested by this replay.",
+    "No Zen 5 np=8 shared-batch speculation trace was found; CPU gating cells are np=4.",
+    "Chains #110-#113 are np=1 and only support. #114, #114b, #121 and #123 lack a p_min=0 depth sweep to calibrate on; the other chains up to #123 are not depth or p_min sweeps.",
+    "No MI210 np=4/8 p_min arm was found in these receipts; MI210 incumbents are off and fixed depth.",
+    "SPEC-NP-ONOFF-CURVE-1 measured only d=0 and one depth per model. Other depths borrow a rescaled depth shape from another build and are labelled model-anchored.",
+    "Survival is fitted per regime, so every slot looks alike and the router picks uniform depths: any gain here could also be had from a static depth setting.",
+    "Bias toward the router on Zen 5: survival fitted on p_min=.50 drafts is inflated, because p_min already removed the weak drafts. In the np1 recalibration receipt (d4k) D4,p0 was measured slower than D4,p.50.",
+    "The 27B np4 d=4 gain is model-anchored, not measured. SPEC-CONF-2 measured d=4 slower than d=7 at np4, on prompts with higher acceptance.",
+    "The SPEC-CONF-2 holdout latency fit is poor (see latency_mape_holdout_pct): its four requests run with unrecorded batch occupancy.",
+    "The solver is timed in Python on the host; confidence extraction, device sync and ragged-batch graph costs are not charged."
+  ]
+}
