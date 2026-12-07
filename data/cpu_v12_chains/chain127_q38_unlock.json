@@ -1,0 +1,103 @@
+{
+  "chain": "Chain #127",
+  "commit": "d3154ebb5",
+  "pin": "48-95 --interleave=1,2,3 (Node 1 idle)",
+  "bench": [
+    {
+      "tag": "q38_tg64_hcfuse_on",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "avg_ts": 32.96,
+          "stddev_ts": 0.63
+        }
+      ],
+      "hc_lines": [
+        "[hc-fuse-cpu] GGML_CPU_HC_FUSE enabled",
+        "[hc-fuse-cpu] engaged: 390 anchors, 1064 elided ops (unsafe_dropped=0)"
+      ]
+    },
+    {
+      "tag": "q38_tg64_hcfuse_off",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "avg_ts": 31.58,
+          "stddev_ts": 0.56
+        }
+      ]
+    },
+    {
+      "tag": "q38_tg64_hcfuse_on_B2",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "avg_ts": 32.85,
+          "stddev_ts": 0.64
+        }
+      ]
+    }
+  ],
+  "srv": [
+    {
+      "tag": "q38_mtp_k64k_d3_p030",
+      "mean_tg": 62.88,
+      "peak_tg": 68.61,
+      "acc_pct": 81.74,
+      "tgs": [
+        68.61,
+        67.26,
+        51.7,
+        63.93
+      ],
+      "shas": [
+        "564a5a1921693345",
+        "d91e00081e9a0194",
+        "423a9e3d888db13e",
+        "c7c5d210fd80072d"
+      ]
+    },
+    {
+      "tag": "q38_mtp_k64k_d3_p030_hcoff",
+      "mean_tg": 62.68,
+      "peak_tg": 67.88,
+      "acc_pct": 81.68,
+      "tgs": [
+        67.88,
+        67.51,
+        53.32,
+        62.02
+      ],
+      "shas": [
+        "564a5a1921693345",
+        "d91e00081e9a0194",
+        "93329d75fe28a110",
+        "369d9f713fb4f2d5"
+      ]
+    },
+    {
+      "tag": "q4_mtp_k64k_d2_p030",
+      "mean_tg": 74.14,
+      "peak_tg": 81.18,
+      "acc_pct": 77.35,
+      "tgs": [
+        78.27,
+        72.68,
+        64.44,
+        81.18
+      ],
+      "shas": [
+        "4ac17d59135ec828",
+        "b18a1333811cb1ac",
+        "aa1b4b03e6169d8d",
+        "680199504fba946e"
+      ]
+    }
+  ]
+}
