@@ -1,0 +1,271 @@
+{
+  "box": "ISTA-GSQ-RCO-IQ3XXS-KLD-SPEED-1",
+  "leg": "cpu_zen5_48t",
+  "commit": "2e389504a",
+  "pin": "Nodes 2+3 48-95 --interleave=2,3 (HIP_VISIBLE_DEVICES=-1)",
+  "k1_compliance": "Unedited ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/IQ3_XXS only; alesha-pro excluded",
+  "manifest": {
+    "box": "ISTA-GSQ-RCO-IQ3XXS-KLD-SPEED-1",
+    "dir": "/mnt/raid0/llm/models/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/IQ3_XXS",
+    "provenance": "repo=ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF\nrevision=ed59f92082b1e93c0e96d60a8b11aab089b52f09\nsource=HF API tree expand=true (lfs.oid = sha256)\nfetched_end=2026-10-22T16:27:55Z",
+    "sha256_verified": true,
+    "sha256sums": [
+      "219ea929900dfa9ef091f3aa473fdba6874b65fcb36526d7d851ac9e95856d15  Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "316b46f3a2dbd68c900f43136ab9449f9dcc3725dfd8c794847c204bc161e113  Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf"
+    ],
+    "k1_alesha_excluded": true,
+    "total_tensors": 1224,
+    "type_counts": {
+      "Q5_K": 15,
+      "BF16": 484,
+      "F32": 292,
+      "IQ3_S": 82,
+      "IQ4_XS": 67,
+      "IQ4_NL": 59,
+      "IQ2_XS": 20,
+      "Q6_K": 71,
+      "T42": 38,
+      "IQ2_XXS": 18,
+      "F16": 1,
+      "Q4_K": 45,
+      "IQ2_S": 20,
+      "IQ3_XXS": 12
+    },
+    "by_role_type_counts": {
+      "output.weight": {
+        "Q5_K": 1
+      },
+      "output_hc_down.weight": {
+        "BF16": 1
+      },
+      "output_hc_norm.weight": {
+        "F32": 1
+      },
+      "output_hc_up.weight": {
+        "BF16": 1
+      },
+      "token_embd.weight": {
+        "IQ3_S": 1
+      },
+      "attn_gate.weight": {
+        "IQ3_S": 10,
+        "Q6_K": 5,
+        "IQ4_XS": 11,
+        "Q4_K": 7,
+        "Q5_K": 3
+      },
+      "attn_qkv.weight": {
+        "IQ4_XS": 11,
+        "Q6_K": 14,
+        "Q4_K": 8,
+        "Q5_K": 3
+      },
+      "ffn_down_exps.weight": {
+        "IQ4_NL": 18,
+        "T42": 30
+      },
+      "ffn_down_shexp.weight": {
+        "IQ4_NL": 40,
+        "T42": 8
+      },
+      "ffn_gate_exps.weight": {
+        "IQ2_XS": 10,
+        "IQ2_XXS": 9,
+        "IQ3_S": 13,
+        "IQ2_S": 10,
+        "IQ3_XXS": 6
+      },
+      "ffn_gate_inp.weight": {
+        "BF16": 48
+      },
+      "ffn_gate_inp_shexp.weight": {
+        "BF16": 48
+      },
+      "ffn_gate_shexp.weight": {
+        "IQ4_XS": 21,
+        "Q4_K": 12,
+        "IQ3_S": 13,
+        "Q5_K": 1,
+        "Q6_K": 1
+      },
+      "ffn_up_exps.weight": {
+        "IQ2_XS": 10,
+        "IQ2_XXS": 9,
+        "IQ3_S": 13,
+        "IQ2_S": 10,
+        "IQ3_XXS": 6
+      },
+      "ffn_up_shexp.weight": {
+        "IQ3_S": 27,
+        "Q5_K": 1,
+        "Q4_K": 7,
+        "Q6_K": 3,
+        "IQ4_XS": 10
+      },
+      "hc_attn_down.weight": {
+        "BF16": 48
+      },
+      "hc_attn_inject.weight": {
+        "BF16": 48
+      },
+      "hc_attn_norm.weight": {
+        "F32": 48
+      },
+      "hc_attn_up.weight": {
+        "BF16": 48
+      },
+      "hc_ffn_down.weight": {
+        "BF16": 48
+      },
+      "hc_ffn_inject.weight": {
+        "BF16": 48
+      },
+      "hc_ffn_norm.weight": {
+        "F32": 48
+      },
+      "hc_ffn_up.weight": {
+        "BF16": 48
+      },
+      "ssm_a": {
+        "F32": 36
+      },
+      "ssm_alpha.weight": {
+        "BF16": 36
+      },
+      "ssm_beta.weight": {
+        "BF16": 36
+      },
+      "ssm_conv1d.weight": {
+        "F32": 36
+      },
+      "ssm_dt.bias": {
+        "F32": 36
+      },
+      "ssm_norm.weight": {
+        "F32": 36
+      },
+      "ssm_out.weight": {
+        "IQ4_XS": 6,
+        "IQ3_S": 3,
+        "Q4_K": 4,
+        "Q5_K": 4,
+        "Q6_K": 19
+      },
+      "ple_conv1d.weight": {
+        "F16": 1
+      },
+      "ple_key.weight": {
+        "BF16": 1
+      },
+      "ple_norm_conv.weight": {
+        "F32": 1
+      },
+      "ple_norm_key.weight": {
+        "F32": 1
+      },
+      "ple_norm_query.weight": {
+        "F32": 1
+      },
+      "ple_value.weight": {
+        "BF16": 1
+      },
+      "attn_k.weight": {
+        "IQ4_XS": 2,
+        "Q4_K": 2,
+        "Q6_K": 6,
+        "Q5_K": 1,
+        "IQ3_S": 1
+      },
+      "attn_k_norm.weight": {
+        "F32": 12
+      },
+      "attn_output.weight": {
+        "Q6_K": 10,
+        "Q5_K": 1,
+        "Q4_K": 1
+      },
+      "attn_q.weight": {
+        "IQ4_XS": 4,
+        "Q4_K": 3,
+        "Q6_K": 4,
+        "IQ3_S": 1
+      },
+      "attn_q_norm.weight": {
+        "F32": 12
+      },
+      "attn_v.weight": {
+        "Q6_K": 9,
+        "Q4_K": 1,
+        "IQ4_XS": 2
+      },
+      "indexer.k_norm.weight": {
+        "F32": 12
+      },
+      "indexer.k_proj.weight": {
+        "BF16": 12
+      },
+      "indexer.q_norm.weight": {
+        "F32": 12
+      },
+      "indexer.q_proj.weight": {
+        "BF16": 12
+      },
+      "per_layer_token_embd.weight": {
+        "IQ4_NL": 1
+      }
+    }
+  },
+  "bench_48t": {
+    "ista_iq3_xxs": {
+      "pp512": {
+        "avg_ts": 364.33,
+        "stddev_ts": 9.43,
+        "samples_ts": [
+          353.51,
+          370.78,
+          368.7
+        ],
+        "model_size_gib": 70.62,
+        "model_type": "qwen4exp A3B IQ3_XXS - 3.0625 bpw"
+      },
+      "tg128": {
+        "avg_ts": 17.54,
+        "stddev_ts": 0.08,
+        "samples_ts": [
+          17.45,
+          17.61,
+          17.56
+        ],
+        "model_size_gib": 70.62,
+        "model_type": "qwen4exp A3B IQ3_XXS - 3.0625 bpw"
+      }
+    },
+    "unsloth_ud_iq4_xs": {
+      "pp512": {
+        "avg_ts": 447.36,
+        "stddev_ts": 57.07,
+        "samples_ts": [
+          381.46,
+          479.53,
+          481.09
+        ],
+        "model_size_gib": 87.24,
+        "model_type": "qwen4exp A3B IQ4_XS - 4.25 bpw"
+      },
+      "tg128": {
+        "avg_ts": 26.96,
+        "stddev_ts": 2.24,
+        "samples_ts": [
+          28.21,
+          24.37,
+          28.3
+        ],
+        "model_size_gib": 87.24,
+        "model_type": "qwen4exp A3B IQ4_XS - 4.25 bpw"
+      }
+    },
+    "speedup_tg128_ista_vs_ud4_pct": -34.94,
+    "speedup_pp512_ista_vs_ud4_pct": -18.56
+  },
+  "dense_iq3_xxs_mmvq_verdict": "DROP dense IQ3_XXS MMVQ kernel work: exact GGUF tensor recipe audit proves 0 dense tensors use IQ3_XXS (all 12 IQ3_XXS and 58 IQ2_* tensors are exclusively MoE ffn_gate_exps/ffn_up_exps; all 48 hc_* and 36 ssm_alpha/beta are BF16)."
+}
