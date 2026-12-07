@@ -1,0 +1,173 @@
+{
+  "chain": "Chain #136",
+  "commit": "eda5e2afe",
+  "pin": "48-95 --interleave=1,2,3 (Node 1 idle)",
+  "bench": [
+    {
+      "tag": "q4_pp3_tg64_all_on",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 3,
+          "n_gen": 0,
+          "n_depth": 0,
+          "avg_ts": 101.47,
+          "stddev_ts": 1.13
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "avg_ts": 48.21,
+          "stddev_ts": 1.12
+        }
+      ],
+      "fuse_lines": [
+        "[hc-fuse-cpu] GGML_CPU_HC_FUSE enabled",
+        "[hc-fuse-cpu] engaged: 326 anchors, 728 elided ops (unsafe_dropped=0)",
+        "[gdn-conv-l2-fuse] fused: nr=8192 T=3 S=1 D=128 Hq=16 Hk=16 nc=4",
+        "[gdn-gated-rmsnorm-cpu] fused 30 chains (silu=0, sigmoid=30, empty_nodes_skipped=60)"
+      ]
+    },
+    {
+      "tag": "q38_pp4_tg64_all_on",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 4,
+          "n_gen": 0,
+          "n_depth": 0,
+          "avg_ts": 87.12,
+          "stddev_ts": 1.7
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "avg_ts": 32.67,
+          "stddev_ts": 0.61
+        }
+      ],
+      "fuse_lines": [
+        "[hc-fuse-cpu] GGML_CPU_HC_FUSE enabled",
+        "[hc-fuse-cpu] drop kind=1 node=6304: node 6298 (GET_ROWS) overwrites input  (reshaped)",
+        "[hc-fuse-cpu] engaged: 389 anchors, 1058 elided ops (unsafe_dropped=1)",
+        "[gdn-conv-l2-fuse] fused: nr=10240 T=4 S=1 D=128 Hq=16 Hk=16 nc=4",
+        "[gdn-gated-rmsnorm-cpu] fused 36 chains (silu=0, sigmoid=36, empty_nodes_skipped=36)"
+      ]
+    },
+    {
+      "tag": "ds41_pp512_all_on",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "avg_ts": 251.15,
+          "stddev_ts": 3.03
+        }
+      ]
+    },
+    {
+      "tag": "ds41_d0_tg64_all_on",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "avg_ts": 17.31,
+          "stddev_ts": 0.01
+        }
+      ]
+    },
+    {
+      "tag": "ds41_d32768_tg64_all_on",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 32768,
+          "avg_ts": 16.63,
+          "stddev_ts": 0.0
+        }
+      ]
+    }
+  ],
+  "srv": [
+    {
+      "tag": "q4_mtp_k64k_all_on",
+      "mean_tg": 77.74,
+      "peak_tg": 85.73,
+      "acc_pct": 77.35,
+      "tgs": [
+        81.56,
+        76.45,
+        67.23,
+        85.73
+      ],
+      "shas": [
+        "4ac17d59135ec828",
+        "b18a1333811cb1ac",
+        "aa1b4b03e6169d8d",
+        "680199504fba946e"
+      ]
+    },
+    {
+      "tag": "q4_mtp_k32k_all_on",
+      "mean_tg": 76.37,
+      "peak_tg": 83.38,
+      "acc_pct": 72.74,
+      "tgs": [
+        80.2,
+        72.45,
+        69.45,
+        83.38
+      ],
+      "shas": [
+        "102ac4b9c8c49ed9",
+        "4ba9085e490a4626",
+        "65456abae10eb6aa",
+        "fad28f5c30d6ad7b"
+      ]
+    },
+    {
+      "tag": "q38_mtp_k64k_all_on",
+      "mean_tg": 63.22,
+      "peak_tg": 70.37,
+      "acc_pct": 76.86,
+      "tgs": [
+        69.18,
+        70.37,
+        48.22,
+        65.1
+      ],
+      "shas": [
+        "564a5a1921693345",
+        "d91e00081e9a0194",
+        "550bb8b7a7d308aa",
+        "84b654b22d1dd83d"
+      ]
+    },
+    {
+      "tag": "q36_mtp_k64k_all_on",
+      "mean_tg": 103.0,
+      "peak_tg": 107.82,
+      "acc_pct": 80.91,
+      "tgs": [
+        107.82,
+        104.55,
+        97.06,
+        102.57
+      ],
+      "shas": [
+        "35b57cb2e95ed568",
+        "2793e2c303088f24",
+        "abd9d2db5905199f",
+        "efd868cab3b36cce"
+      ]
+    }
+  ]
+}
