@@ -1,0 +1,63 @@
+{
+  "chain": "Chain #131",
+  "commit": "5bbe46b7b",
+  "pin": "48-95 --interleave=1,2,3 (Node 1 idle)",
+  "bench": [
+    {
+      "tag": "q38_pp4_tg64",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 4,
+          "n_gen": 0,
+          "avg_ts": 85.25,
+          "stddev_ts": 1.61
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "avg_ts": 32.69,
+          "stddev_ts": 0.71
+        }
+      ]
+    }
+  ],
+  "srv": [
+    {
+      "tag": "q38_mtp_k64k_all_on",
+      "mean_tg": 64.09,
+      "peak_tg": 68.51,
+      "acc_pct": 81.74,
+      "tgs": [
+        68.01,
+        68.51,
+        53.02,
+        66.81
+      ],
+      "shas": [
+        "564a5a1921693345",
+        "d91e00081e9a0194",
+        "423a9e3d888db13e",
+        "c7c5d210fd80072d"
+      ]
+    },
+    {
+      "tag": "q4_mtp_k64k_all_on",
+      "mean_tg": 75.34,
+      "peak_tg": 82.31,
+      "acc_pct": 77.35,
+      "tgs": [
+        80.65,
+        73.41,
+        64.99,
+        82.31
+      ],
+      "shas": [
+        "4ac17d59135ec828",
+        "b18a1333811cb1ac",
+        "aa1b4b03e6169d8d",
+        "680199504fba946e"
+      ]
+    }
+  ]
+}
