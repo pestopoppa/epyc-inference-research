@@ -1,0 +1,224 @@
+{
+  "experiment": "DS41F-754B-SUFFIX-V5-MIN4-AND-DSPARK-CPU-48T",
+  "commit": "8e6fd5ea3",
+  "pin": "Nodes 2+3 48-95 --interleave=2,3 (HIP_VISIBLE_DEVICES=-1)",
+  "model": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+  "dspark": "/mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf",
+  "arms": {
+    "none": {
+      "edit_t1": {
+        "n_prompt": 665,
+        "n_predicted": 300,
+        "prompt_ms": 6570.7,
+        "predicted_ms": 47673.69,
+        "predicted_tps": 6.29,
+        "wall_s": 54.248,
+        "draft_n": 0,
+        "draft_accepted": 0,
+        "accept_rate_pct": 0.0,
+        "token_sha16": "c65d17780b9bb687"
+      },
+      "edit_t2": {
+        "n_prompt": 59,
+        "n_predicted": 320,
+        "prompt_ms": 798.78,
+        "predicted_ms": 30824.24,
+        "predicted_tps": 10.38,
+        "wall_s": 31.628,
+        "draft_n": 0,
+        "draft_accepted": 0,
+        "accept_rate_pct": 0.0,
+        "token_sha16": "2974a400077bbf17"
+      },
+      "edit_net_tps": 7.9,
+      "edit_accept_rate_pct": 0.0,
+      "edit_exact": true,
+      "novel_prose": {
+        "n_prompt": 50,
+        "n_predicted": 39,
+        "prompt_ms": 769.47,
+        "predicted_ms": 4717.95,
+        "predicted_tps": 8.27,
+        "wall_s": 5.494,
+        "draft_n": 0,
+        "draft_accepted": 0,
+        "accept_rate_pct": 0.0,
+        "token_sha16": "263bfd5a6fa1931d"
+      },
+      "novel_exact": true,
+      "all_greedy_exact": true
+    },
+    "ngram-simple": {
+      "edit_t1": {
+        "n_prompt": 665,
+        "n_predicted": 300,
+        "prompt_ms": 7435.76,
+        "predicted_ms": 10933.53,
+        "predicted_tps": 27.44,
+        "wall_s": 18.374,
+        "draft_n": 274,
+        "draft_accepted": 260,
+        "accept_rate_pct": 94.89,
+        "token_sha16": "c65d17780b9bb687"
+      },
+      "edit_t2": {
+        "n_prompt": 59,
+        "n_predicted": 320,
+        "prompt_ms": 892.33,
+        "predicted_ms": 11670.38,
+        "predicted_tps": 27.42,
+        "wall_s": 12.568,
+        "draft_n": 304,
+        "draft_accepted": 290,
+        "accept_rate_pct": 95.39,
+        "token_sha16": "2974a400077bbf17"
+      },
+      "edit_net_tps": 27.43,
+      "edit_accept_rate_pct": 95.16,
+      "edit_exact": true,
+      "novel_prose": {
+        "n_prompt": 50,
+        "n_predicted": 39,
+        "prompt_ms": 887.8,
+        "predicted_ms": 4115.52,
+        "predicted_tps": 9.48,
+        "wall_s": 5.009,
+        "draft_n": 0,
+        "draft_accepted": 0,
+        "accept_rate_pct": 0.0,
+        "token_sha16": "263bfd5a6fa1931d"
+      },
+      "novel_exact": true,
+      "all_greedy_exact": true
+    },
+    "suffix-v5": {
+      "edit_t1": {
+        "n_prompt": 665,
+        "n_predicted": 300,
+        "prompt_ms": 4804.83,
+        "predicted_ms": 14570.9,
+        "predicted_tps": 20.59,
+        "wall_s": 19.381,
+        "draft_n": 292,
+        "draft_accepted": 274,
+        "accept_rate_pct": 93.84,
+        "token_sha16": "c65d17780b9bb687"
+      },
+      "edit_t2": {
+        "n_prompt": 59,
+        "n_predicted": 320,
+        "prompt_ms": 1956.12,
+        "predicted_ms": 11772.34,
+        "predicted_tps": 27.18,
+        "wall_s": 13.732,
+        "draft_n": 312,
+        "draft_accepted": 297,
+        "accept_rate_pct": 95.19,
+        "token_sha16": "2974a400077bbf17"
+      },
+      "edit_net_tps": 23.54,
+      "edit_accept_rate_pct": 94.54,
+      "edit_exact": true,
+      "novel_prose": {
+        "n_prompt": 50,
+        "n_predicted": 39,
+        "prompt_ms": 941.44,
+        "predicted_ms": 4635.3,
+        "predicted_tps": 8.41,
+        "wall_s": 5.583,
+        "draft_n": 8,
+        "draft_accepted": 0,
+        "accept_rate_pct": 0.0,
+        "token_sha16": "263bfd5a6fa1931d"
+      },
+      "novel_exact": true,
+      "all_greedy_exact": true
+    },
+    "draft-dspark": {
+      "edit_t1": {
+        "n_prompt": 665,
+        "n_predicted": 300,
+        "prompt_ms": 6043.87,
+        "predicted_ms": 38014.38,
+        "predicted_tps": 7.89,
+        "wall_s": 44.061,
+        "draft_n": 254,
+        "draft_accepted": 235,
+        "accept_rate_pct": 92.52,
+        "token_sha16": "c65d17780b9bb687"
+      },
+      "edit_t2": {
+        "n_prompt": 59,
+        "n_predicted": 320,
+        "prompt_ms": 1330.2,
+        "predicted_ms": 45532.61,
+        "predicted_tps": 7.03,
+        "wall_s": 46.867,
+        "draft_n": 261,
+        "draft_accepted": 253,
+        "accept_rate_pct": 96.93,
+        "token_sha16": "2974a400077bbf17"
+      },
+      "edit_net_tps": 7.42,
+      "edit_accept_rate_pct": 94.76,
+      "edit_exact": true,
+      "novel_prose": {
+        "n_prompt": 50,
+        "n_predicted": 39,
+        "prompt_ms": 1045.99,
+        "predicted_ms": 4885.12,
+        "predicted_tps": 7.98,
+        "wall_s": 5.937,
+        "draft_n": 64,
+        "draft_accepted": 22,
+        "accept_rate_pct": 34.38,
+        "token_sha16": "263bfd5a6fa1931d"
+      },
+      "novel_exact": true,
+      "all_greedy_exact": true
+    },
+    "suffix-v5+dspark": {
+      "edit_t1": {
+        "n_prompt": 665,
+        "n_predicted": 300,
+        "prompt_ms": 6806.48,
+        "predicted_ms": 38815.21,
+        "predicted_tps": 7.73,
+        "wall_s": 45.624,
+        "draft_n": 288,
+        "draft_accepted": 279,
+        "accept_rate_pct": 96.88,
+        "token_sha16": "c65d17780b9bb687"
+      },
+      "edit_t2": {
+        "n_prompt": 59,
+        "n_predicted": 320,
+        "prompt_ms": 1209.7,
+        "predicted_ms": 42955.28,
+        "predicted_tps": 7.45,
+        "wall_s": 44.169,
+        "draft_n": 313,
+        "draft_accepted": 298,
+        "accept_rate_pct": 95.21,
+        "token_sha16": "2974a400077bbf17"
+      },
+      "edit_net_tps": 7.58,
+      "edit_accept_rate_pct": 96.01,
+      "edit_exact": true,
+      "novel_prose": {
+        "n_prompt": 50,
+        "n_predicted": 39,
+        "prompt_ms": 1274.93,
+        "predicted_ms": 5899.26,
+        "predicted_tps": 6.61,
+        "wall_s": 7.181,
+        "draft_n": 75,
+        "draft_accepted": 23,
+        "accept_rate_pct": 30.67,
+        "token_sha16": "263bfd5a6fa1931d"
+      },
+      "novel_exact": true,
+      "all_greedy_exact": true
+    }
+  }
+}
