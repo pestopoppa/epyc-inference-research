@@ -1,0 +1,247 @@
+{
+  "box": "QWEN4-35B-MI210-CPU-BRINGUP-AND-KLD-1",
+  "leg": "cpu_zen5_s2",
+  "commit": "8e6fd5ea3",
+  "pin": "Nodes 2+3 48-95 --interleave=2,3 --no-mmap (HIP_VISIBLE_DEVICES=-1)",
+  "bench_depth_sweep": {
+    "qwen4_q8_48t": [
+      {
+        "depth": 0,
+        "avg_ts": 22.51,
+        "stddev_ts": 0.05
+      },
+      {
+        "depth": 1024,
+        "avg_ts": 27.39,
+        "stddev_ts": 0.42
+      },
+      {
+        "depth": 32768,
+        "avg_ts": 25.99,
+        "stddev_ts": 0.48
+      }
+    ],
+    "qwen4_q8_24t": [
+      {
+        "depth": 0,
+        "avg_ts": 21.59,
+        "stddev_ts": 0.1
+      },
+      {
+        "depth": 1024,
+        "avg_ts": 21.9,
+        "stddev_ts": 0.63
+      },
+      {
+        "depth": 32768,
+        "avg_ts": 21.23,
+        "stddev_ts": 0.38
+      }
+    ],
+    "qwen36_q8_48t": [
+      {
+        "depth": 0,
+        "avg_ts": 33.64,
+        "stddev_ts": 0.85
+      },
+      {
+        "depth": 1024,
+        "avg_ts": 32.48,
+        "stddev_ts": 0.68
+      },
+      {
+        "depth": 32768,
+        "avg_ts": 24.1,
+        "stddev_ts": 1.26
+      }
+    ]
+  },
+  "concurrency_d1k_48t": {
+    "qwen4_np1": {
+      "np": 1,
+      "slot_mean_ts": 22.98,
+      "agg_ts": 22.98,
+      "slots": [
+        {
+          "prompt_n": 1295,
+          "predicted_n": 96,
+          "pp_tps": 603.54,
+          "tg_tps": 22.98,
+          "draft_n": 0,
+          "draft_accepted": 0,
+          "acc_pct": 0.0,
+          "sha16": "c208bfa66a37d7c5"
+        }
+      ]
+    },
+    "qwen4_np4": {
+      "np": 4,
+      "slot_mean_ts": 11.55,
+      "agg_ts": 46.21,
+      "slots": [
+        {
+          "prompt_n": 1295,
+          "predicted_n": 96,
+          "pp_tps": 150.47,
+          "tg_tps": 12.23,
+          "draft_n": 0,
+          "draft_accepted": 0,
+          "acc_pct": 0.0,
+          "sha16": "d209e6789d7260ae"
+        },
+        {
+          "prompt_n": 1295,
+          "predicted_n": 96,
+          "pp_tps": 304.73,
+          "tg_tps": 12.25,
+          "draft_n": 0,
+          "draft_accepted": 0,
+          "acc_pct": 0.0,
+          "sha16": "84c3358a3aab3d01"
+        },
+        {
+          "prompt_n": 1295,
+          "predicted_n": 96,
+          "pp_tps": 179.51,
+          "tg_tps": 12.1,
+          "draft_n": 0,
+          "draft_accepted": 0,
+          "acc_pct": 0.0,
+          "sha16": "efdd10ef05bcee49"
+        },
+        {
+          "prompt_n": 1295,
+          "predicted_n": 96,
+          "pp_tps": 257.71,
+          "tg_tps": 9.63,
+          "draft_n": 0,
+          "draft_accepted": 0,
+          "acc_pct": 0.0,
+          "sha16": "2cbb14f3d074951f"
+        }
+      ]
+    },
+    "qwen36_np1": {
+      "np": 1,
+      "slot_mean_ts": 32.87,
+      "agg_ts": 32.87,
+      "slots": [
+        {
+          "prompt_n": 1295,
+          "predicted_n": 96,
+          "pp_tps": 757.68,
+          "tg_tps": 32.87,
+          "draft_n": 0,
+          "draft_accepted": 0,
+          "acc_pct": 0.0,
+          "sha16": "db677fdf9072383b"
+        }
+      ]
+    },
+    "qwen36_np4": {
+      "np": 4,
+      "slot_mean_ts": 15.83,
+      "agg_ts": 63.33,
+      "slots": [
+        {
+          "prompt_n": 1295,
+          "predicted_n": 96,
+          "pp_tps": 229.21,
+          "tg_tps": 13.89,
+          "draft_n": 0,
+          "draft_accepted": 0,
+          "acc_pct": 0.0,
+          "sha16": "db677fdf9072383b"
+        },
+        {
+          "prompt_n": 1295,
+          "predicted_n": 96,
+          "pp_tps": 179.64,
+          "tg_tps": 17.63,
+          "draft_n": 0,
+          "draft_accepted": 0,
+          "acc_pct": 0.0,
+          "sha16": "db677fdf9072383b"
+        },
+        {
+          "prompt_n": 1295,
+          "predicted_n": 96,
+          "pp_tps": 297.81,
+          "tg_tps": 13.91,
+          "draft_n": 0,
+          "draft_accepted": 0,
+          "acc_pct": 0.0,
+          "sha16": "db677fdf9072383b"
+        },
+        {
+          "prompt_n": 1295,
+          "predicted_n": 96,
+          "pp_tps": 401.45,
+          "tg_tps": 17.9,
+          "draft_n": 0,
+          "draft_accepted": 0,
+          "acc_pct": 0.0,
+          "sha16": "db677fdf9072383b"
+        }
+      ]
+    }
+  },
+  "qwen4_mtp_depth_sweep_48t": {
+    "d0": {
+      "prompt_n": 26,
+      "predicted_n": 192,
+      "pp_tps": 123.59,
+      "tg_tps": 22.83,
+      "draft_n": 0,
+      "draft_accepted": 0,
+      "acc_pct": 0.0,
+      "sha16": "8e7530151d757702",
+      "mean_accept_len": 1.0
+    },
+    "d1": {
+      "prompt_n": 26,
+      "predicted_n": 192,
+      "pp_tps": 116.1,
+      "tg_tps": 31.31,
+      "draft_n": 101,
+      "draft_accepted": 90,
+      "acc_pct": 89.11,
+      "sha16": "69970b1f071bb8da",
+      "mean_accept_len": 1.882
+    },
+    "d2": {
+      "prompt_n": 26,
+      "predicted_n": 192,
+      "pp_tps": 103.08,
+      "tg_tps": 28.42,
+      "draft_n": 172,
+      "draft_accepted": 104,
+      "acc_pct": 60.47,
+      "sha16": "2c5cfc578d55eb77",
+      "mean_accept_len": 2.182
+    },
+    "d3": {
+      "prompt_n": 26,
+      "predicted_n": 192,
+      "pp_tps": 122.81,
+      "tg_tps": 32.81,
+      "draft_n": 226,
+      "draft_accepted": 115,
+      "acc_pct": 50.88,
+      "sha16": "84cfb239491992c3",
+      "mean_accept_len": 2.494
+    },
+    "d4": {
+      "prompt_n": 26,
+      "predicted_n": 192,
+      "pp_tps": 109.63,
+      "tg_tps": 22.71,
+      "draft_n": 318,
+      "draft_accepted": 111,
+      "acc_pct": 34.91,
+      "sha16": "fec2dc8d322a6a55",
+      "mean_accept_len": 2.37
+    }
+  },
+  "q4_k_m_reference_note": "Paired Qwen4 Q4_K_M vs Q8_0 20k KLD & 48T tg128 already filed in EIR 5ee47c492 (PR #33685 ON: tg128 34.25 t/s, pp512 942.4 t/s, 20k KLD 2.0523 vs OFF 2.4276; Q8_0 PPL 6.6561). BF16-ref KLD remains blocked by 113.65 GB BF16 model not on disk."
+}
