@@ -1,0 +1,374 @@
+{
+  "box_id": "QWEN4-MTP-HNORM-AB-1",
+  "arm": "Q38FN_Zen5_48T_isolated_1commit",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "mtp": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+  "hnorm_tensor_shape": [
+    10240
+  ],
+  "old_commit": "4219d7c69",
+  "new_commit": "1af8330f6",
+  "threads": 48,
+  "nospec_parity": {
+    "matched": 3,
+    "total": 3
+  },
+  "mtp_sha_match": {
+    "matched": 20,
+    "total": 20
+  },
+  "code_10": {
+    "old_acc_mean": 78.02,
+    "new_acc_mean": 72.52,
+    "delta_acc_pp": -5.5,
+    "se_pp": 0.68,
+    "t_stat": -8.04,
+    "old_tg_mean": 50.11,
+    "new_tg_mean": 47.25,
+    "delta_tg_pct": -5.7
+  },
+  "chat_10": {
+    "old_acc_mean": 64.15,
+    "new_acc_mean": 60.2,
+    "delta_acc_pp": -3.95,
+    "se_pp": 0.63,
+    "t_stat": -6.3,
+    "old_tg_mean": 43.46,
+    "new_tg_mean": 41.71,
+    "delta_tg_pct": -4.02
+  },
+  "all_20": {
+    "old_acc_mean": 71.08,
+    "new_acc_mean": 66.36,
+    "delta_acc_pp": -4.72,
+    "se_pp": 0.48,
+    "t_stat": -9.74,
+    "old_tg_mean": 46.78,
+    "new_tg_mean": 44.48,
+    "delta_tg_pct": -4.92
+  },
+  "rows_old": [
+    {
+      "idx": 0,
+      "tg": 50.86,
+      "dn": 223,
+      "da": 180,
+      "acc_pct": 80.72,
+      "sha": "b4bee096e0f7b462"
+    },
+    {
+      "idx": 1,
+      "tg": 50.81,
+      "dn": 225,
+      "da": 179,
+      "acc_pct": 79.56,
+      "sha": "ed0f4608e5c07f7e"
+    },
+    {
+      "idx": 2,
+      "tg": 46.39,
+      "dn": 248,
+      "da": 172,
+      "acc_pct": 69.35,
+      "sha": "5a3fe52fa8678e89"
+    },
+    {
+      "idx": 3,
+      "tg": 50.08,
+      "dn": 229,
+      "da": 178,
+      "acc_pct": 77.73,
+      "sha": "dad3bccaacaee466"
+    },
+    {
+      "idx": 4,
+      "tg": 51.82,
+      "dn": 220,
+      "da": 181,
+      "acc_pct": 82.27,
+      "sha": "305addb029e2da33"
+    },
+    {
+      "idx": 5,
+      "tg": 51.64,
+      "dn": 222,
+      "da": 180,
+      "acc_pct": 81.08,
+      "sha": "02d6149c5c7c0b26"
+    },
+    {
+      "idx": 6,
+      "tg": 50.86,
+      "dn": 226,
+      "da": 179,
+      "acc_pct": 79.2,
+      "sha": "b1ae593001445daf"
+    },
+    {
+      "idx": 7,
+      "tg": 48.34,
+      "dn": 235,
+      "da": 176,
+      "acc_pct": 74.89,
+      "sha": "cd823bbb062aa4c8"
+    },
+    {
+      "idx": 8,
+      "tg": 44.56,
+      "dn": 258,
+      "da": 169,
+      "acc_pct": 65.5,
+      "sha": "a0dd44fbf9a24019"
+    },
+    {
+      "idx": 9,
+      "tg": 55.74,
+      "dn": 207,
+      "da": 186,
+      "acc_pct": 89.86,
+      "sha": "ffb0f2cef8c2097f"
+    },
+    {
+      "idx": 10,
+      "tg": 39.83,
+      "dn": 277,
+      "da": 162,
+      "acc_pct": 58.48,
+      "sha": "3fc0e375245d0bde"
+    },
+    {
+      "idx": 11,
+      "tg": 42.16,
+      "dn": 267,
+      "da": 165,
+      "acc_pct": 61.8,
+      "sha": "ffb1c63580be91e3"
+    },
+    {
+      "idx": 12,
+      "tg": 43.64,
+      "dn": 256,
+      "da": 169,
+      "acc_pct": 66.02,
+      "sha": "a692b006aeedeea3"
+    },
+    {
+      "idx": 13,
+      "tg": 50.55,
+      "dn": 228,
+      "da": 179,
+      "acc_pct": 78.51,
+      "sha": "35b824233a0661c0"
+    },
+    {
+      "idx": 14,
+      "tg": 38.26,
+      "dn": 297,
+      "da": 156,
+      "acc_pct": 52.53,
+      "sha": "bf949f4954bf99bf"
+    },
+    {
+      "idx": 15,
+      "tg": 45.49,
+      "dn": 251,
+      "da": 171,
+      "acc_pct": 68.13,
+      "sha": "2862b3c033beb63b"
+    },
+    {
+      "idx": 16,
+      "tg": 39.48,
+      "dn": 290,
+      "da": 158,
+      "acc_pct": 54.48,
+      "sha": "91e018a3e4495413"
+    },
+    {
+      "idx": 17,
+      "tg": 45.41,
+      "dn": 253,
+      "da": 170,
+      "acc_pct": 67.19,
+      "sha": "3c288f77dd32d00f"
+    },
+    {
+      "idx": 18,
+      "tg": 44.45,
+      "dn": 254,
+      "da": 170,
+      "acc_pct": 66.93,
+      "sha": "7a0a97a1fe339171"
+    },
+    {
+      "idx": 19,
+      "tg": 45.3,
+      "dn": 252,
+      "da": 170,
+      "acc_pct": 67.46,
+      "sha": "11262b224507585d"
+    }
+  ],
+  "rows_new": [
+    {
+      "idx": 0,
+      "tg": 47.97,
+      "dn": 234,
+      "da": 176,
+      "acc_pct": 75.21,
+      "sha": "b4bee096e0f7b462"
+    },
+    {
+      "idx": 1,
+      "tg": 47.62,
+      "dn": 239,
+      "da": 175,
+      "acc_pct": 73.22,
+      "sha": "ed0f4608e5c07f7e"
+    },
+    {
+      "idx": 2,
+      "tg": 43.58,
+      "dn": 263,
+      "da": 167,
+      "acc_pct": 63.5,
+      "sha": "5a3fe52fa8678e89"
+    },
+    {
+      "idx": 3,
+      "tg": 46.15,
+      "dn": 247,
+      "da": 172,
+      "acc_pct": 69.64,
+      "sha": "dad3bccaacaee466"
+    },
+    {
+      "idx": 4,
+      "tg": 48.67,
+      "dn": 232,
+      "da": 177,
+      "acc_pct": 76.29,
+      "sha": "305addb029e2da33"
+    },
+    {
+      "idx": 5,
+      "tg": 49.07,
+      "dn": 232,
+      "da": 177,
+      "acc_pct": 76.29,
+      "sha": "02d6149c5c7c0b26"
+    },
+    {
+      "idx": 6,
+      "tg": 49.21,
+      "dn": 231,
+      "da": 177,
+      "acc_pct": 76.62,
+      "sha": "b1ae593001445daf"
+    },
+    {
+      "idx": 7,
+      "tg": 46.83,
+      "dn": 242,
+      "da": 174,
+      "acc_pct": 71.9,
+      "sha": "cd823bbb062aa4c8"
+    },
+    {
+      "idx": 8,
+      "tg": 39.79,
+      "dn": 285,
+      "da": 160,
+      "acc_pct": 56.14,
+      "sha": "a0dd44fbf9a24019"
+    },
+    {
+      "idx": 9,
+      "tg": 53.64,
+      "dn": 213,
+      "da": 184,
+      "acc_pct": 86.38,
+      "sha": "ffb0f2cef8c2097f"
+    },
+    {
+      "idx": 10,
+      "tg": 39.22,
+      "dn": 291,
+      "da": 158,
+      "acc_pct": 54.3,
+      "sha": "3fc0e375245d0bde"
+    },
+    {
+      "idx": 11,
+      "tg": 41.29,
+      "dn": 273,
+      "da": 163,
+      "acc_pct": 59.71,
+      "sha": "ffb1c63580be91e3"
+    },
+    {
+      "idx": 12,
+      "tg": 42.06,
+      "dn": 269,
+      "da": 165,
+      "acc_pct": 61.34,
+      "sha": "a692b006aeedeea3"
+    },
+    {
+      "idx": 13,
+      "tg": 47.62,
+      "dn": 240,
+      "da": 175,
+      "acc_pct": 72.92,
+      "sha": "35b824233a0661c0"
+    },
+    {
+      "idx": 14,
+      "tg": 37.55,
+      "dn": 303,
+      "da": 154,
+      "acc_pct": 50.83,
+      "sha": "bf949f4954bf99bf"
+    },
+    {
+      "idx": 15,
+      "tg": 43.9,
+      "dn": 260,
+      "da": 168,
+      "acc_pct": 64.62,
+      "sha": "2862b3c033beb63b"
+    },
+    {
+      "idx": 16,
+      "tg": 35.9,
+      "dn": 317,
+      "da": 149,
+      "acc_pct": 47.0,
+      "sha": "91e018a3e4495413"
+    },
+    {
+      "idx": 17,
+      "tg": 43.01,
+      "dn": 262,
+      "da": 167,
+      "acc_pct": 63.74,
+      "sha": "3c288f77dd32d00f"
+    },
+    {
+      "idx": 18,
+      "tg": 44.13,
+      "dn": 257,
+      "da": 169,
+      "acc_pct": 65.76,
+      "sha": "7a0a97a1fe339171"
+    },
+    {
+      "idx": 19,
+      "tg": 42.44,
+      "dn": 267,
+      "da": 165,
+      "acc_pct": 61.8,
+      "sha": "11262b224507585d"
+    }
+  ]
+}
