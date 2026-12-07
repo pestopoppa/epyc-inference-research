@@ -1,0 +1,207 @@
+{
+  "chain": "Chain #134",
+  "commit": "72e61dded",
+  "pin": "48-95 --interleave=1,2,3 (Node 1 idle)",
+  "bench": [
+    {
+      "tag": "q4_pp3_priv0",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 3,
+          "n_gen": 0,
+          "avg_ts": 35.07,
+          "stddev_ts": 57.13
+        }
+      ]
+    },
+    {
+      "tag": "q4_pp3_priv1280",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 3,
+          "n_gen": 0,
+          "avg_ts": 91.29,
+          "stddev_ts": 13.96
+        }
+      ]
+    },
+    {
+      "tag": "q4_pp3_priv6144",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 3,
+          "n_gen": 0,
+          "avg_ts": 102.52,
+          "stddev_ts": 0.83
+        }
+      ]
+    },
+    {
+      "tag": "q4_pp3_priv12288",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 3,
+          "n_gen": 0,
+          "avg_ts": 100.21,
+          "stddev_ts": 1.06
+        }
+      ]
+    },
+    {
+      "tag": "q4_pp3_priv24576",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 3,
+          "n_gen": 0,
+          "avg_ts": 90.98,
+          "stddev_ts": 12.67
+        }
+      ]
+    },
+    {
+      "tag": "q38_pp4_priv0",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 4,
+          "n_gen": 0,
+          "avg_ts": 88.41,
+          "stddev_ts": 2.85
+        }
+      ]
+    },
+    {
+      "tag": "q38_pp4_priv1280",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 4,
+          "n_gen": 0,
+          "avg_ts": 83.26,
+          "stddev_ts": 9.61
+        }
+      ]
+    },
+    {
+      "tag": "q38_pp4_priv10240",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 4,
+          "n_gen": 0,
+          "avg_ts": 87.79,
+          "stddev_ts": 1.43
+        }
+      ]
+    },
+    {
+      "tag": "q38_pp4_priv24576",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 4,
+          "n_gen": 0,
+          "avg_ts": 86.78,
+          "stddev_ts": 1.37
+        }
+      ]
+    }
+  ],
+  "srv": [
+    {
+      "tag": "q4_mtp_priv12288",
+      "mean_tg": 76.1,
+      "peak_tg": 83.77,
+      "acc_pct": 77.35,
+      "tgs": [
+        80.25,
+        74.51,
+        65.88,
+        83.77
+      ],
+      "shas": [
+        "4ac17d59135ec828",
+        "b18a1333811cb1ac",
+        "aa1b4b03e6169d8d",
+        "680199504fba946e"
+      ]
+    },
+    {
+      "tag": "q4_mtp_priv6144",
+      "mean_tg": 76.52,
+      "peak_tg": 81.82,
+      "acc_pct": 77.35,
+      "tgs": [
+        81.0,
+        75.67,
+        67.6,
+        81.82
+      ],
+      "shas": [
+        "4ac17d59135ec828",
+        "b18a1333811cb1ac",
+        "aa1b4b03e6169d8d",
+        "680199504fba946e"
+      ]
+    },
+    {
+      "tag": "q38_mtp_priv10240",
+      "mean_tg": 65.05,
+      "peak_tg": 69.85,
+      "acc_pct": 81.74,
+      "tgs": [
+        69.85,
+        69.8,
+        53.92,
+        66.62
+      ],
+      "shas": [
+        "564a5a1921693345",
+        "d91e00081e9a0194",
+        "423a9e3d888db13e",
+        "c7c5d210fd80072d"
+      ]
+    },
+    {
+      "tag": "q38_mtp_priv24576",
+      "mean_tg": 65.04,
+      "peak_tg": 70.16,
+      "acc_pct": 81.74,
+      "tgs": [
+        68.94,
+        70.16,
+        54.01,
+        67.06
+      ],
+      "shas": [
+        "564a5a1921693345",
+        "d91e00081e9a0194",
+        "423a9e3d888db13e",
+        "c7c5d210fd80072d"
+      ]
+    },
+    {
+      "tag": "q36_mtp_priv12288",
+      "mean_tg": 101.72,
+      "peak_tg": 106.26,
+      "acc_pct": 80.91,
+      "tgs": [
+        106.26,
+        103.18,
+        95.31,
+        102.11
+      ],
+      "shas": [
+        "35b57cb2e95ed568",
+        "2793e2c303088f24",
+        "abd9d2db5905199f",
+        "efd868cab3b36cce"
+      ]
+    }
+  ]
+}
