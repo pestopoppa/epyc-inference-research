@@ -1,0 +1,85 @@
+{
+  "phase": "wave33_stage2_v2_kld",
+  "base_commit": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+  "canaries": {
+    "levers_on": [
+      "33I"
+    ],
+    "mixed_slot_graph_reuse": {
+      "rc": 0,
+      "pass": true
+    },
+    "p8": {
+      "rc": 0,
+      "pass": true
+    },
+    "gdn_sublayer_plan": {
+      "rc": 0,
+      "pass": true
+    },
+    "pass": true
+  },
+  "33I_v2": {
+    "lever": "33I",
+    "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+    "build_id": "729153f510a97c20",
+    "built": true,
+    "kld": {
+      "shapes": {
+        "q4_b4": {
+          "status": "PASS",
+          "mean_kld": -1e-06,
+          "rc": 0,
+          "log": "/dev/shm/s1-wave33-v2stage/out/kld/q4_b4.33I.log",
+          "aa_mean_kld": -1e-06,
+          "limit": 0.0005
+        },
+        "q36_b4": {
+          "status": "PASS",
+          "mean_kld": 0.0,
+          "rc": 0,
+          "log": "/dev/shm/s1-wave33-v2stage/out/kld/q36_b4.33I.log",
+          "aa_mean_kld": 0.0,
+          "limit": 0.0005
+        }
+      },
+      "clean": true
+    }
+  },
+  "33O_v2": {
+    "lever": "33O",
+    "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+    "build_id": "729153f510a97c20",
+    "built": true,
+    "kld": {
+      "shapes": {
+        "q4_b4": {
+          "status": "PASS",
+          "mean_kld": -1e-06,
+          "rc": 0,
+          "log": "/dev/shm/s1-wave33-v2stage/out/kld/q4_b4.33O.log",
+          "aa_mean_kld": -1e-06,
+          "limit": 0.0005
+        },
+        "q36_b4": {
+          "status": "PASS",
+          "mean_kld": 0.0,
+          "rc": 0,
+          "log": "/dev/shm/s1-wave33-v2stage/out/kld/q36_b4.33O.log",
+          "aa_mean_kld": 0.0,
+          "limit": 0.0005
+        },
+        "q4_20k": {
+          "status": "REJECT",
+          "mean_kld": 0.002198,
+          "rc": 0,
+          "log": "/dev/shm/s1-wave33-v2stage/out/kld/q4_20k.33O.log",
+          "aa_mean_kld": 0.0,
+          "limit": 0.002
+        }
+      },
+      "clean": false
+    }
+  },
+  "verdict": "33I-v2 exact 0.000000 KLD PASS + all canaries PASS (proceeding to ABBA); 33O-v2 halved KLD 0.004649->0.002198 but still >0.002 vs 0.0 aa -> DROP."
+}
