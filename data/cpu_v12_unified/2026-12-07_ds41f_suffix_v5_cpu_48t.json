@@ -1,0 +1,144 @@
+{
+  "experiment": "DS41F-754B-SUFFIX-V5-CPU-48T",
+  "commit": "301f9760e",
+  "pin": "Nodes 2+3 48-95 --interleave=2,3 (HIP_VISIBLE_DEVICES=-1)",
+  "model": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+  "dspark": "/mnt/raid0/llm/models/unsloth/DeepSeek-V4.1-Flash-1017-GGUF/dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf",
+  "arms": {
+    "none": {
+      "edit_t1": {
+        "n_prompt": 665,
+        "n_predicted": 300,
+        "prompt_ms": 3378.92,
+        "predicted_ms": 21280.64,
+        "predicted_tps": 14.1,
+        "wall_s": 24.666,
+        "draft_n": 0,
+        "draft_accepted": 0,
+        "accept_rate_pct": 0.0,
+        "token_sha16": "c65d17780b9bb687"
+      },
+      "edit_t2": {
+        "n_prompt": 59,
+        "n_predicted": 320,
+        "prompt_ms": 730.48,
+        "predicted_ms": 22667.4,
+        "predicted_tps": 14.12,
+        "wall_s": 23.402,
+        "draft_n": 0,
+        "draft_accepted": 0,
+        "accept_rate_pct": 0.0,
+        "token_sha16": "2974a400077bbf17"
+      },
+      "edit_net_tps": 14.11,
+      "edit_accept_rate_pct": 0.0,
+      "edit_exact": true,
+      "novel_prose": {
+        "n_prompt": 50,
+        "n_predicted": 39,
+        "prompt_ms": 618.41,
+        "predicted_ms": 2613.92,
+        "predicted_tps": 14.92,
+        "wall_s": 3.24,
+        "draft_n": 0,
+        "draft_accepted": 0,
+        "accept_rate_pct": 0.0,
+        "token_sha16": "263bfd5a6fa1931d"
+      },
+      "novel_exact": true,
+      "all_greedy_exact": true
+    },
+    "ngram-simple": {
+      "edit_t1": {
+        "n_prompt": 665,
+        "n_predicted": 300,
+        "prompt_ms": 3476.24,
+        "predicted_ms": 7564.02,
+        "predicted_tps": 39.66,
+        "wall_s": 11.043,
+        "draft_n": 274,
+        "draft_accepted": 260,
+        "accept_rate_pct": 94.89,
+        "token_sha16": "c65d17780b9bb687"
+      },
+      "edit_t2": {
+        "n_prompt": 59,
+        "n_predicted": 320,
+        "prompt_ms": 711.19,
+        "predicted_ms": 8058.51,
+        "predicted_tps": 39.71,
+        "wall_s": 8.774,
+        "draft_n": 304,
+        "draft_accepted": 290,
+        "accept_rate_pct": 95.39,
+        "token_sha16": "2974a400077bbf17"
+      },
+      "edit_net_tps": 39.69,
+      "edit_accept_rate_pct": 95.16,
+      "edit_exact": true,
+      "novel_prose": {
+        "n_prompt": 50,
+        "n_predicted": 39,
+        "prompt_ms": 591.22,
+        "predicted_ms": 2597.43,
+        "predicted_tps": 15.01,
+        "wall_s": 3.196,
+        "draft_n": 0,
+        "draft_accepted": 0,
+        "accept_rate_pct": 0.0,
+        "token_sha16": "263bfd5a6fa1931d"
+      },
+      "novel_exact": true,
+      "all_greedy_exact": true
+    },
+    "suffix-v5": {
+      "edit_t1": {
+        "n_prompt": 665,
+        "n_predicted": 300,
+        "prompt_ms": 3554.2,
+        "predicted_ms": 7225.75,
+        "predicted_tps": 41.52,
+        "wall_s": 10.783,
+        "draft_n": 311,
+        "draft_accepted": 274,
+        "accept_rate_pct": 88.1,
+        "token_sha16": "c65d17780b9bb687"
+      },
+      "edit_t2": {
+        "n_prompt": 59,
+        "n_predicted": 320,
+        "prompt_ms": 701.94,
+        "predicted_ms": 7424.98,
+        "predicted_tps": 43.1,
+        "wall_s": 8.131,
+        "draft_n": 304,
+        "draft_accepted": 298,
+        "accept_rate_pct": 98.03,
+        "token_sha16": "2974a400077bbf17"
+      },
+      "edit_net_tps": 42.32,
+      "edit_accept_rate_pct": 93.01,
+      "edit_exact": true,
+      "novel_prose": {
+        "n_prompt": 50,
+        "n_predicted": 39,
+        "prompt_ms": 592.85,
+        "predicted_ms": 3615.51,
+        "predicted_tps": 10.79,
+        "wall_s": 4.216,
+        "draft_n": 66,
+        "draft_accepted": 3,
+        "accept_rate_pct": 4.55,
+        "token_sha16": "263bfd5a6fa1931d"
+      },
+      "novel_exact": true,
+      "all_greedy_exact": true
+    },
+    "draft-dspark": {
+      "error": "server exited rc=1"
+    },
+    "suffix-v5+dspark": {
+      "error": "server exited rc=1"
+    }
+  }
+}
