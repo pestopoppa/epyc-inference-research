@@ -1,0 +1,135 @@
+{
+  "chain": "Chain #130",
+  "commit": "0929f4d90",
+  "pin": "48-95 --interleave=1,2,3 (Node 1 idle)",
+  "bench": [
+    {
+      "tag": "q4_pp3_tg64",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 3,
+          "n_gen": 0,
+          "avg_ts": 99.01,
+          "stddev_ts": 2.34
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "avg_ts": 48.35,
+          "stddev_ts": 1.48
+        }
+      ]
+    },
+    {
+      "tag": "q38_pp4_tg64",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 4,
+          "n_gen": 0,
+          "avg_ts": 86.92,
+          "stddev_ts": 1.6
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "avg_ts": 31.98,
+          "stddev_ts": 0.52
+        }
+      ]
+    }
+  ],
+  "srv": [
+    {
+      "tag": "q4_mtp_k64k_all_on",
+      "mean_tg": 76.62,
+      "peak_tg": 82.89,
+      "acc_pct": 77.35,
+      "tgs": [
+        80.55,
+        76.45,
+        66.61,
+        82.89
+      ],
+      "shas": [
+        "4ac17d59135ec828",
+        "b18a1333811cb1ac",
+        "aa1b4b03e6169d8d",
+        "680199504fba946e"
+      ]
+    },
+    {
+      "tag": "q4_mtp_k64k_d1_999999",
+      "mean_tg": 76.29,
+      "peak_tg": 83.57,
+      "acc_pct": 77.35,
+      "tgs": [
+        80.19,
+        75.08,
+        66.33,
+        83.57
+      ],
+      "shas": [
+        "4ac17d59135ec828",
+        "b18a1333811cb1ac",
+        "aa1b4b03e6169d8d",
+        "680199504fba946e"
+      ]
+    },
+    {
+      "tag": "q4_mtp_k32k_all_on",
+      "mean_tg": 75.23,
+      "peak_tg": 82.0,
+      "acc_pct": 72.74,
+      "tgs": [
+        79.13,
+        71.15,
+        68.64,
+        82.0
+      ],
+      "shas": [
+        "102ac4b9c8c49ed9",
+        "4ba9085e490a4626",
+        "65456abae10eb6aa",
+        "fad28f5c30d6ad7b"
+      ]
+    },
+    {
+      "tag": "q38_mtp_k64k_all_on",
+      "mean_tg": 59.84,
+      "peak_tg": 68.78,
+      "acc_pct": 73.45,
+      "tgs": [
+        68.78,
+        68.77,
+        47.32,
+        54.48
+      ],
+      "shas": [
+        "564a5a1921693345",
+        "d91e00081e9a0194",
+        "3266a1d3c0acee00",
+        "0eef640b1ca98a93"
+      ]
+    },
+    {
+      "tag": "q36_mtp_k64k_all_on",
+      "mean_tg": 102.6,
+      "peak_tg": 106.88,
+      "acc_pct": 80.91,
+      "tgs": [
+        106.88,
+        104.67,
+        96.24,
+        102.61
+      ],
+      "shas": [
+        "35b57cb2e95ed568",
+        "2793e2c303088f24",
+        "abd9d2db5905199f",
+        "efd868cab3b36cce"
+      ]
+    }
+  ]
+}
