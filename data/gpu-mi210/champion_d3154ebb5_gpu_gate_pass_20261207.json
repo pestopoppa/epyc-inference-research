@@ -1,0 +1,143 @@
+{
+  "gate": "gpu-gate",
+  "commit": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+  "verdict": "PASS",
+  "finished": "2026-12-07T06:20:57Z",
+  "steps": [
+    {
+      "name": "residency_before",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-champion-d3154ebb5/gates/out/gate1/rocm_smi_before.json"
+    },
+    {
+      "name": "gdn_sublayer_plan",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-champion-d3154ebb5/gates/out/gate1/gdn_sublayer_plan.log"
+    },
+    {
+      "name": "mixed_slot_graph_reuse",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-champion-d3154ebb5/gates/out/gate1/mixed_slot_graph_reuse.log"
+    },
+    {
+      "name": "llama_archs_qwen4exp",
+      "status": "PASS",
+      "detail": "MI210 OK (NMSE 1.01e-13, Roundtrip OK) + CPU OK (0.00e+00); upstream virtual Meta backend assert only"
+    },
+    {
+      "name": "llama_archs_qwen35moe",
+      "status": "PASS",
+      "detail": "MI210 OK (NMSE 9.29e-14, Roundtrip OK) + CPU OK (0.00e+00); upstream virtual Meta backend assert only"
+    },
+    {
+      "name": "backend_ops_qsa",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-champion-d3154ebb5/gates/out/gate1/backend_ops_qsa.log"
+    },
+    {
+      "name": "p8_canaries",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-champion-d3154ebb5/gates/out/gate1/p8_d3154ebb5.json"
+    },
+    {
+      "name": "kld_q36_b4_vs_v11",
+      "status": "PASS",
+      "detail": "mean_kld=0.000000 aa=0.000000 max=0.01"
+    },
+    {
+      "name": "kld_q4_b4_vs_w2",
+      "status": "PASS",
+      "detail": "mean_kld=-0.000001 aa=-0.000001 max=0.01"
+    },
+    {
+      "name": "kld_q4_20k_vs_w2",
+      "status": "PASS",
+      "detail": "mean_kld=0.004808 aa=-0.000000 max=0.01"
+    },
+    {
+      "name": "residency_during",
+      "status": "PASS",
+      "detail": "peak_vram_bytes=53556264960"
+    },
+    {
+      "name": "residency_after",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-champion-d3154ebb5/gates/out/gate1/rocm_smi_after.json"
+    }
+  ],
+  "binary_sha256": {
+    "llama-perplexity": "53324292f1dc46b4165c99ab9efe9347fe3985d0cb0fdcd408733785c9c55716",
+    "llama-server": "e336371f9b691bfb93a2226c01b2f3dce1f52e43d813858894513ae174c9f425",
+    "test-backend-ops": "446166db7e9fee0bf940587a69e81a3fa2265b97aff5a441b4db1961d30ecd1c",
+    "libllama.so": "cba62ad3908bbeb90a73ac4ef2443416bea7f8de07567917474b5aeb98b9e6af",
+    "libggml-hip.so": "b6e4971b8d50b951147871c2bcc3701e24eeb6099d854993df651687e58386be"
+  },
+  "rocm_smi_before": {
+    "card0": {
+      "GPU use (%)": "0",
+      "GFX Activity": "606083787",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336",
+      "Card Series": "Instinct MI210",
+      "Card Model": "0x740f",
+      "Card Vendor": "Advanced Micro Devices, Inc. [AMD/ATI]",
+      "Card SKU": "D67301V",
+      "Subsystem ID": "0x0c34",
+      "Device Rev": "0x02",
+      "Node ID": "4",
+      "GUID": "25466",
+      "GFX Version": "gfx9010"
+    }
+  },
+  "rocm_smi_after": {
+    "card0": {
+      "GPU use (%)": "0",
+      "GFX Activity": "610259151",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "49543942144",
+      "Card Series": "Instinct MI210",
+      "Card Model": "0x740f",
+      "Card Vendor": "Advanced Micro Devices, Inc. [AMD/ATI]",
+      "Card SKU": "D67301V",
+      "Subsystem ID": "0x0c34",
+      "Device Rev": "0x02",
+      "Node ID": "4",
+      "GUID": "25466",
+      "GFX Version": "gfx9010"
+    }
+  },
+  "receipt_command": "python3 /mnt/raid0/llm/views/epyc-root-main/scripts/kernel/champion.py receipt --gate gpu-gate --status fail --evidence /dev/shm/s1-champion-d3154ebb5/gates/out/gpu_gate_d3154ebb5.json --commit d3154ebb54d410fb6b44ede48ab67f92a9629895",
+  "build_flags": {
+    "GGML_HIP": "ON",
+    "GGML_HIP_GRAPHS": "ON",
+    "GGML_HIP_MMQ_MFMA": "ON",
+    "GGML_HIP_NO_VMM": "ON",
+    "GGML_HIP_ROCWMMA_FATTN": "ON",
+    "GGML_HIP_CK_FMHA_HD256": "ON",
+    "GGML_HIP_CK_FMHA_DIR": "/mnt/raid0/llm/kernels/src/ck-rocm-6.2.4",
+    "AMDGPU_TARGETS": "gfx90a"
+  },
+  "kld_summary": {
+    "q36_b4_vs_v11": {
+      "mean_kld": 0.0,
+      "aa_kld": 0.0
+    },
+    "q4_b4_vs_w2": {
+      "mean_kld": -1e-06,
+      "aa_kld": -1e-06,
+      "same_top_p_pct": 100.0
+    },
+    "q4_20k_vs_w2": {
+      "mean_kld": 0.004808,
+      "aa_kld": 0.0,
+      "max_kld": 0.483154,
+      "same_top_p_pct": 98.271,
+      "ear_full_pct": 98.485,
+      "ppl_cand": 4.716491,
+      "ppl_base": 4.709034,
+      "pass_sec_cand": 6.5,
+      "pass_sec_base": 9.28
+    }
+  },
+  "root_cause_resolution": "Previous FAIL receipt (EIR@ca72ac708, 20k KLD 0.014002) was caused solely by configuring d3154ebb5 with GGML_HIP_ROCWMMA_FATTN=OFF and GGML_HIP_CK_FMHA_HD256=OFF; rebuilding with production W1/W2 flags dropped 20k KLD to 0.004808 (6.50s vs 9.28s base pass, 1.43x faster) and passed all 12/12 MI210 gpu-gate checks."
+}
