@@ -1,0 +1,123 @@
+{
+  "task": "PFXC-SAVE-2 part B (#30137)",
+  "base": "d3154ebb5 (own probe build; build-cpu-w32 is at 7ecff96ae so was not used)",
+  "candidate": "5f5392e70 (part A cf052d9e0 #32758 + part B 5f5392e70 #30137)",
+  "changed_files": [
+    " M common/common.cpp",
+    " M common/common.h",
+    " M tests/CMakeLists.txt",
+    " M tools/server/server-context.cpp",
+    " M tools/server/server-task.cpp",
+    " M tools/server/server-task.h",
+    "?? tests/test-server-prompt-cache-sharing.cpp"
+  ],
+  "probes": "-DLLAMA_LB7_PROBES=ON in both out-of-tree A/B builds; CMake default stays OFF",
+  "pin": "24-31, nice 19, HIP_VISIBLE_DEVICES=-1; host shared (load ~70), timings indicative",
+  "tests": {
+    "test-server-prompt-cache-restore": "56/56",
+    "test-server-prompt-cache-sharing": "55/55",
+    "related_ctests": "11/11 pass excluding test-snapslot-ckpt",
+    "preexisting_failures": {
+      "test-snapslot-ckpt": "ctest passes no model; with Qwen3.5-0.8B fails KLD gate with output identical on d3154ebb5",
+      "test-dflash-dev-inject": "does not compile on d3154ebb5 either"
+    }
+  },
+  "no_sharing_admission": {
+    "direct_trace_ops": 10000,
+    "identical": true,
+    "sha256": "c14e8ce74ffb55dfc98873a3c23021d4dff2f1268a1b2562f427ee3ee37d46bc",
+    "live_cache_ram_300MiB": {
+      "cache_events_identical": true,
+      "evictions": [
+        15,
+        15
+      ],
+      "outputs_identical": true
+    }
+  },
+  "live": {
+    "model": "Qwen3.5-0.8B-Q8_0",
+    "order": [
+      "base",
+      "cand",
+      "cand",
+      "base"
+    ],
+    "ctx_checkpoints": 32,
+    "covers": [
+      "save",
+      "idle eviction",
+      "restore-from-cache",
+      "checkpoint rollback",
+      "slot save/restore file"
+    ],
+    "token_ids_and_logprobs_identical": true,
+    "tokens_compared_per_run": 600,
+    "slot_file_sha_identical": true,
+    "cache_events_identical": true,
+    "restores_from_cache": 19,
+    "checkpoints_created": 97,
+    "checkpoints_restored": 20,
+    "base": {
+      "n_saves": 46,
+      "alloc_us": {
+        "p50": 12426.0,
+        "p95": 17038,
+        "sum": 579578
+      },
+      "tgt_us": {
+        "p50": 2631.0,
+        "p95": 3676,
+        "sum": 122956
+      },
+      "save_total_us": {
+        "p50": 15179.5,
+        "p95": 20729,
+        "sum": 706643
+      },
+      "peak_rss_kib": [
+        2953188,
+        2953232
+      ]
+    },
+    "cand": {
+      "n_saves": 46,
+      "alloc_us": {
+        "p50": 22.0,
+        "p95": 32,
+        "sum": 1033
+      },
+      "tgt_us": {
+        "p50": 4928.5,
+        "p95": 7598,
+        "sum": 234199
+      },
+      "save_total_us": {
+        "p50": 5034.0,
+        "p95": 7759,
+        "sum": 239538
+      },
+      "peak_rss_kib": [
+        2697668,
+        2697684
+      ]
+    }
+  },
+  "live_sharing_copy_load": {
+    "outputs_identical": true,
+    "tokens": 600,
+    "final_cache_state": {
+      "base": "cache state: 4 prompts, 1073.153 MiB (limits: 8192.000 MiB, 32768 tokens, 108992 est)",
+      "cand": "cache state: 4 prompts, 1034.621 MiB (limits: 8192.000 MiB, 32768 tokens, 113051 est)"
+    },
+    "peak_rss_kib": {
+      "base": 3227864,
+      "cand": 2808808
+    }
+  },
+  "branch": "experimental/cpu-lane-pfxc-save-2-20261207",
+  "commits": [
+    "cf052d9e0",
+    "5f5392e70"
+  ]
+}
