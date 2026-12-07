@@ -1,0 +1,36 @@
+{
+  "box": "QWEN4-HC-POST-3OP-FUSION-1",
+  "date": "2026-12-07",
+  "device": "AMD Instinct MI210 (gfx90a)",
+  "base_commit": "7a95c7527",
+  "pr_refs": [
+    "llama.cpp#33707",
+    "llama.cpp#33710"
+  ],
+  "test_backend_ops_rocm0": {
+    "op": "DSV4_HC_POST",
+    "passed": 7,
+    "total": 7,
+    "gate_prescaled_0_passed": 4,
+    "gate_prescaled_0_total": 4,
+    "hcpost3op_match_events_in_test": 4,
+    "hip_graph_warmup_ok": true,
+    "cases": [
+      "n_embd=1,n_tokens=1,identity=0,gated=0,gate_prescaled=1: OK",
+      "n_embd=31,n_tokens=17,identity=0,gated=0,gate_prescaled=1: OK",
+      "n_embd=128,n_tokens=257,identity=0,gated=0,gate_prescaled=1: OK (HCPOST3OP_MATCH)",
+      "n_embd=31,n_tokens=17,identity=1,gated=1,gate_prescaled=0: OK (HCPOST3OP_MATCH, graph warmup complete)",
+      "n_embd=31,n_tokens=17,identity=0,gated=1,gate_prescaled=0: OK (HCPOST3OP_MATCH, graph warmup reset)",
+      "n_embd=2048,n_tokens=21,identity=1,gated=1,gate_prescaled=0: OK (HCPOST3OP_MATCH)",
+      "n_embd=2048,n_tokens=1,identity=1,gated=1,gate_prescaled=0: OK"
+    ]
+  },
+  "qwen4exp_live_graph_probe": {
+    "model": "Qwen4-35B-A3B-Q8_0",
+    "flags": "GGML_HIP_HC_POST_3OP=1 GGML_HIP_Q4_HC_FUSE=1 -ngl 99 -fa 1",
+    "three_op_matches_on_qwen4exp": 0,
+    "dispatch_delta_per_tok": 0,
+    "reason": "Track A (qwen4-hc-fuse.cu, GGML_HIP_Q4_HC_FUSE=1) already fuses Qwen4 HC mix/combine and qwen4exp emits no standalone SIGMOID->SCALE->DSV4_HC_POST chain"
+  },
+  "verdict": "SUBSUMED / DROP on qwen4exp (0 matches / 0 dispatch delta; PR #33707+#33710 verified 7/7 PASS on MI210 ROCm0 incl. all 4 gate_prescaled=0 cases; no merge into champion needed)"
+}
