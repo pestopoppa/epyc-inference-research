@@ -1,0 +1,415 @@
+{
+  "device": "AMD Instinct MI210 (gfx90a:sramecc+:xnack-, ROCm 6.2.4, Clang 18.0.0)",
+  "base_commit": "4290d00641acefd320084bd296f5ab84031d64ba",
+  "hip_dpp_prefix_sum_gfx90a": {
+    "pr": "#32867",
+    "correctness_test": "test-backend-ops test -b ROCm0 -o CUMSUM -> 15/15 PASS (RC=0)",
+    "shapes_benchmarked": 43,
+    "median_speedup_x": 1.2233,
+    "min_speedup_x": 1.0567,
+    "max_speedup_x": 1.2975,
+    "all_faster": true,
+    "table": [
+      {
+        "shape": "type=f32,ne=[128,128,4,4]",
+        "shuffle_us": 7.77,
+        "dpp_us": 5.99,
+        "speedup_x": 1.2972,
+        "gain_pct": 29.72,
+        "shuffle_gbps": 251.24,
+        "dpp_gbps": 326.24
+      },
+      {
+        "shape": "type=f32,ne=[2048,16,5,4]",
+        "shuffle_us": 12.67,
+        "dpp_us": 11.99,
+        "speedup_x": 1.0567,
+        "gain_pct": 5.67,
+        "shuffle_gbps": 385.5,
+        "dpp_gbps": 407.39
+      },
+      {
+        "shape": "type=f32,ne=[20000,10,4,1]",
+        "shuffle_us": 50.4,
+        "dpp_us": 41.26,
+        "speedup_x": 1.2215,
+        "gain_pct": 22.15,
+        "shuffle_gbps": 118.28,
+        "dpp_gbps": 144.47
+      },
+      {
+        "shape": "type=f32,ne=[128,1,1,1]",
+        "shuffle_us": 3.31,
+        "dpp_us": 2.92,
+        "speedup_x": 1.1336,
+        "gain_pct": 13.36,
+        "shuffle_gbps": 0.29,
+        "dpp_gbps": 0.33
+      },
+      {
+        "shape": "type=f32,ne=[1024,1,1,1]",
+        "shuffle_us": 4.38,
+        "dpp_us": 3.79,
+        "speedup_x": 1.1557,
+        "gain_pct": 15.57,
+        "shuffle_gbps": 1.74,
+        "dpp_gbps": 2.01
+      },
+      {
+        "shape": "type=f32,ne=[4096,1,1,1]",
+        "shuffle_us": 11.81,
+        "dpp_us": 9.44,
+        "speedup_x": 1.2511,
+        "gain_pct": 25.11,
+        "shuffle_gbps": 2.58,
+        "dpp_gbps": 3.23
+      },
+      {
+        "shape": "type=f32,ne=[8192,1,1,1]",
+        "shuffle_us": 20.61,
+        "dpp_us": 16.85,
+        "speedup_x": 1.2231,
+        "gain_pct": 22.31,
+        "shuffle_gbps": 2.96,
+        "dpp_gbps": 3.62
+      },
+      {
+        "shape": "type=f32,ne=[16384,1,1,1]",
+        "shuffle_us": 38.8,
+        "dpp_us": 32.02,
+        "speedup_x": 1.2117,
+        "gain_pct": 21.17,
+        "shuffle_gbps": 3.15,
+        "dpp_gbps": 3.81
+      },
+      {
+        "shape": "type=f32,ne=[32768,1,1,1]",
+        "shuffle_us": 75.65,
+        "dpp_us": 61.34,
+        "speedup_x": 1.2333,
+        "gain_pct": 23.33,
+        "shuffle_gbps": 3.23,
+        "dpp_gbps": 3.98
+      },
+      {
+        "shape": "type=f32,ne=[65536,1,1,1]",
+        "shuffle_us": 145.06,
+        "dpp_us": 118.53,
+        "speedup_x": 1.2238,
+        "gain_pct": 22.38,
+        "shuffle_gbps": 3.37,
+        "dpp_gbps": 4.12
+      },
+      {
+        "shape": "type=f32,ne=[131072,1,1,1]",
+        "shuffle_us": 286.93,
+        "dpp_us": 239.88,
+        "speedup_x": 1.1961,
+        "gain_pct": 19.61,
+        "shuffle_gbps": 3.4,
+        "dpp_gbps": 4.07
+      },
+      {
+        "shape": "type=f32,ne=[200000,1,1,1]",
+        "shuffle_us": 439.16,
+        "dpp_us": 357.64,
+        "speedup_x": 1.2279,
+        "gain_pct": 22.79,
+        "shuffle_gbps": 3.39,
+        "dpp_gbps": 4.17
+      },
+      {
+        "shape": "type=f32,ne=[2000000,1,1,1]",
+        "shuffle_us": 4626.8,
+        "dpp_us": 3849.24,
+        "speedup_x": 1.202,
+        "gain_pct": 20.2,
+        "shuffle_gbps": 3.22,
+        "dpp_gbps": 3.87
+      },
+      {
+        "shape": "type=f32,ne=[128,4,1,1]",
+        "shuffle_us": 3.41,
+        "dpp_us": 2.74,
+        "speedup_x": 1.2445,
+        "gain_pct": 24.45,
+        "shuffle_gbps": 1.12,
+        "dpp_gbps": 1.39
+      },
+      {
+        "shape": "type=f32,ne=[1024,4,1,1]",
+        "shuffle_us": 4.39,
+        "dpp_us": 3.83,
+        "speedup_x": 1.1462,
+        "gain_pct": 14.62,
+        "shuffle_gbps": 6.95,
+        "dpp_gbps": 7.96
+      },
+      {
+        "shape": "type=f32,ne=[4096,4,1,1]",
+        "shuffle_us": 11.35,
+        "dpp_us": 9.46,
+        "speedup_x": 1.1998,
+        "gain_pct": 19.98,
+        "shuffle_gbps": 10.76,
+        "dpp_gbps": 12.91
+      },
+      {
+        "shape": "type=f32,ne=[8192,4,1,1]",
+        "shuffle_us": 21.24,
+        "dpp_us": 17.59,
+        "speedup_x": 1.2075,
+        "gain_pct": 20.75,
+        "shuffle_gbps": 11.5,
+        "dpp_gbps": 13.88
+      },
+      {
+        "shape": "type=f32,ne=[16384,4,1,1]",
+        "shuffle_us": 39.01,
+        "dpp_us": 31.87,
+        "speedup_x": 1.224,
+        "gain_pct": 22.4,
+        "shuffle_gbps": 12.52,
+        "dpp_gbps": 15.32
+      },
+      {
+        "shape": "type=f32,ne=[32768,4,1,1]",
+        "shuffle_us": 75.89,
+        "dpp_us": 61.79,
+        "speedup_x": 1.2282,
+        "gain_pct": 22.82,
+        "shuffle_gbps": 12.87,
+        "dpp_gbps": 15.8
+      },
+      {
+        "shape": "type=f32,ne=[65536,4,1,1]",
+        "shuffle_us": 145.84,
+        "dpp_us": 118.9,
+        "speedup_x": 1.2266,
+        "gain_pct": 22.66,
+        "shuffle_gbps": 13.39,
+        "dpp_gbps": 16.43
+      },
+      {
+        "shape": "type=f32,ne=[131072,4,1,1]",
+        "shuffle_us": 289.57,
+        "dpp_us": 233.04,
+        "speedup_x": 1.2426,
+        "gain_pct": 24.26,
+        "shuffle_gbps": 13.49,
+        "dpp_gbps": 16.76
+      },
+      {
+        "shape": "type=f32,ne=[200000,4,1,1]",
+        "shuffle_us": 458.0,
+        "dpp_us": 372.87,
+        "speedup_x": 1.2283,
+        "gain_pct": 22.83,
+        "shuffle_gbps": 13.02,
+        "dpp_gbps": 15.99
+      },
+      {
+        "shape": "type=f32,ne=[2000000,4,1,1]",
+        "shuffle_us": 4730.82,
+        "dpp_us": 3844.21,
+        "speedup_x": 1.2306,
+        "gain_pct": 23.06,
+        "shuffle_gbps": 12.61,
+        "dpp_gbps": 15.52
+      },
+      {
+        "shape": "type=f32,ne=[128,8,1,1]",
+        "shuffle_us": 3.31,
+        "dpp_us": 2.73,
+        "speedup_x": 1.2125,
+        "gain_pct": 21.25,
+        "shuffle_gbps": 2.31,
+        "dpp_gbps": 2.79
+      },
+      {
+        "shape": "type=f32,ne=[1024,8,1,1]",
+        "shuffle_us": 4.44,
+        "dpp_us": 4.01,
+        "speedup_x": 1.1072,
+        "gain_pct": 10.72,
+        "shuffle_gbps": 13.75,
+        "dpp_gbps": 15.22
+      },
+      {
+        "shape": "type=f32,ne=[4096,8,1,1]",
+        "shuffle_us": 11.83,
+        "dpp_us": 9.49,
+        "speedup_x": 1.2466,
+        "gain_pct": 24.66,
+        "shuffle_gbps": 20.64,
+        "dpp_gbps": 25.74
+      },
+      {
+        "shape": "type=f32,ne=[8192,8,1,1]",
+        "shuffle_us": 20.65,
+        "dpp_us": 17.52,
+        "speedup_x": 1.1787,
+        "gain_pct": 17.87,
+        "shuffle_gbps": 23.65,
+        "dpp_gbps": 27.87
+      },
+      {
+        "shape": "type=f32,ne=[16384,8,1,1]",
+        "shuffle_us": 39.12,
+        "dpp_us": 31.83,
+        "speedup_x": 1.229,
+        "gain_pct": 22.9,
+        "shuffle_gbps": 24.96,
+        "dpp_gbps": 30.68
+      },
+      {
+        "shape": "type=f32,ne=[32768,8,1,1]",
+        "shuffle_us": 75.74,
+        "dpp_us": 61.82,
+        "speedup_x": 1.2252,
+        "gain_pct": 22.52,
+        "shuffle_gbps": 25.79,
+        "dpp_gbps": 31.59
+      },
+      {
+        "shape": "type=f32,ne=[65536,8,1,1]",
+        "shuffle_us": 146.37,
+        "dpp_us": 120.57,
+        "speedup_x": 1.214,
+        "gain_pct": 21.4,
+        "shuffle_gbps": 26.69,
+        "dpp_gbps": 32.4
+      },
+      {
+        "shape": "type=f32,ne=[131072,8,1,1]",
+        "shuffle_us": 312.02,
+        "dpp_us": 255.06,
+        "speedup_x": 1.2233,
+        "gain_pct": 22.33,
+        "shuffle_gbps": 25.04,
+        "dpp_gbps": 30.63
+      },
+      {
+        "shape": "type=f32,ne=[200000,8,1,1]",
+        "shuffle_us": 483.61,
+        "dpp_us": 392.91,
+        "speedup_x": 1.2308,
+        "gain_pct": 23.08,
+        "shuffle_gbps": 24.65,
+        "dpp_gbps": 30.35
+      },
+      {
+        "shape": "type=f32,ne=[2000000,8,1,1]",
+        "shuffle_us": 4798.73,
+        "dpp_us": 3900.43,
+        "speedup_x": 1.2303,
+        "gain_pct": 23.03,
+        "shuffle_gbps": 24.89,
+        "dpp_gbps": 30.62
+      },
+      {
+        "shape": "type=f32,ne=[128,16,1,1]",
+        "shuffle_us": 3.32,
+        "dpp_us": 2.77,
+        "speedup_x": 1.1986,
+        "gain_pct": 19.86,
+        "shuffle_gbps": 4.59,
+        "dpp_gbps": 5.51
+      },
+      {
+        "shape": "type=f32,ne=[1024,16,1,1]",
+        "shuffle_us": 4.77,
+        "dpp_us": 3.88,
+        "speedup_x": 1.2294,
+        "gain_pct": 22.94,
+        "shuffle_gbps": 25.59,
+        "dpp_gbps": 31.46
+      },
+      {
+        "shape": "type=f32,ne=[4096,16,1,1]",
+        "shuffle_us": 11.43,
+        "dpp_us": 9.97,
+        "speedup_x": 1.1464,
+        "gain_pct": 14.64,
+        "shuffle_gbps": 42.74,
+        "dpp_gbps": 48.99
+      },
+      {
+        "shape": "type=f32,ne=[8192,16,1,1]",
+        "shuffle_us": 21.98,
+        "dpp_us": 16.94,
+        "speedup_x": 1.2975,
+        "gain_pct": 29.75,
+        "shuffle_gbps": 44.43,
+        "dpp_gbps": 57.65
+      },
+      {
+        "shape": "type=f32,ne=[16384,16,1,1]",
+        "shuffle_us": 39.41,
+        "dpp_us": 32.88,
+        "speedup_x": 1.1986,
+        "gain_pct": 19.86,
+        "shuffle_gbps": 49.56,
+        "dpp_gbps": 59.4
+      },
+      {
+        "shape": "type=f32,ne=[32768,16,1,1]",
+        "shuffle_us": 76.86,
+        "dpp_us": 66.97,
+        "speedup_x": 1.1477,
+        "gain_pct": 14.77,
+        "shuffle_gbps": 50.82,
+        "dpp_gbps": 58.33
+      },
+      {
+        "shape": "type=f32,ne=[65536,16,1,1]",
+        "shuffle_us": 161.12,
+        "dpp_us": 133.38,
+        "speedup_x": 1.208,
+        "gain_pct": 20.8,
+        "shuffle_gbps": 48.5,
+        "dpp_gbps": 58.58
+      },
+      {
+        "shape": "type=f32,ne=[131072,16,1,1]",
+        "shuffle_us": 321.75,
+        "dpp_us": 265.48,
+        "speedup_x": 1.212,
+        "gain_pct": 21.2,
+        "shuffle_gbps": 48.57,
+        "dpp_gbps": 58.87
+      },
+      {
+        "shape": "type=f32,ne=[200000,16,1,1]",
+        "shuffle_us": 488.15,
+        "dpp_us": 398.01,
+        "speedup_x": 1.2265,
+        "gain_pct": 22.65,
+        "shuffle_gbps": 48.86,
+        "dpp_gbps": 59.93
+      },
+      {
+        "shape": "type=f32,ne=[2000000,16,1,1]",
+        "shuffle_us": 4819.92,
+        "dpp_us": 3921.06,
+        "speedup_x": 1.2292,
+        "gain_pct": 22.92,
+        "shuffle_gbps": 49.65,
+        "dpp_gbps": 61.03
+      }
+    ]
+  },
+  "wave34_kld_gate": {
+    "q4_20k_aa": 0.0,
+    "q4_20k_w34c2": 0.0,
+    "w34c2_verdict": "PASS (EXACT 0.000000 KLD!)",
+    "q4_b12_aa": -1e-06,
+    "q4_b12_w34d1": -1e-06,
+    "w34d1_verdict": "PASS (EXACT -0.000001 KLD, matches aa!)",
+    "q4_b24_aa": -1e-06,
+    "q4_b24_w34d2": 0.013804,
+    "w34d2_verdict": "FAIL (0.013804 > 0.005 \u2014 dispatched to Opus for root-cause fix)",
+    "q4_b3_w34a2": 0.0,
+    "w34a2_verdict": "PASS (EXACT 0.000000 KLD!)"
+  }
+}
