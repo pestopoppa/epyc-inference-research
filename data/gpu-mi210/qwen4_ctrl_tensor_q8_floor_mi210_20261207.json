@@ -1,0 +1,163 @@
+{
+  "box": "QWEN4-CTRL-TENSOR-Q8-FLOOR-1",
+  "leg": "gpu_mi210",
+  "date": "2026-12-07",
+  "device": "AMD Instinct MI210 (gfx90a)",
+  "commit": "184b8c93f",
+  "model": "Qwen4-35B-A3B-Q8_0 (requantized without imatrix)",
+  "kld_corpus": "/mnt/raid0/llm/data/wikitext2_test.txt",
+  "kld_context": 512,
+  "kld_chunks": 40,
+  "kld_tokens": 20480,
+  "runs": {
+    "q4km_off": {
+      "quantize": {
+        "in_mb": null,
+        "quant_mb": null,
+        "hc_dst_types": {
+          "q4_K": 142,
+          "q6_K": 20
+        },
+        "ctrl_dst_types": {
+          "q4_K": 30,
+          "f16": 1
+        }
+      },
+      "bench_mi210": {
+        "pp512_ts": 2452.53,
+        "pp512_sd": 6.38,
+        "tg128_ts": 106.96,
+        "tg128_sd": 4.25,
+        "model_size_mib": 33847.1
+      },
+      "kld_20k": {
+        "mean_kld": 0.134378,
+        "mean_kld_se": 0.003217,
+        "median_kld": 0.046754,
+        "p95_kld": 0.531954,
+        "p99_kld": 1.42542,
+        "max_kld": 9.418262,
+        "ppl_q": 6.79424,
+        "ppl_base": 6.676374,
+        "same_top_p_pct": 85.716,
+        "ear_full_vocab_pct": 87.174993,
+        "ear_top10_pct": 88.529854
+      }
+    },
+    "q4km_on": {
+      "quantize": {
+        "in_mb": null,
+        "quant_mb": null,
+        "hc_dst_types": {
+          "q8_0": 82
+        },
+        "ctrl_dst_types": {}
+      },
+      "bench_mi210": {
+        "pp512_ts": 2464.62,
+        "pp512_sd": 18.19,
+        "tg128_ts": 128.96,
+        "tg128_sd": 4.82,
+        "model_size_mib": 34005.27
+      },
+      "kld_20k": {
+        "mean_kld": 0.101926,
+        "mean_kld_se": 0.002754,
+        "median_kld": 0.033892,
+        "p95_kld": 0.388576,
+        "p99_kld": 1.013582,
+        "max_kld": 8.222504,
+        "ppl_q": 6.740329,
+        "ppl_base": 6.676374,
+        "same_top_p_pct": 87.569,
+        "ear_full_vocab_pct": 89.000434,
+        "ear_top10_pct": 90.129822
+      }
+    },
+    "q2k_off": {
+      "quantize": {
+        "in_mb": null,
+        "quant_mb": null,
+        "hc_dst_types": {
+          "q2_K": 122,
+          "q3_K": 40
+        },
+        "ctrl_dst_types": {
+          "q2_K": 30,
+          "f16": 1
+        }
+      },
+      "bench_mi210": {
+        "pp512_ts": 2212.14,
+        "pp512_sd": 5.44,
+        "tg128_ts": 96.63,
+        "tg128_sd": 2.88,
+        "model_size_mib": 23500.62
+      },
+      "kld_20k": {
+        "mean_kld": 2.095712,
+        "mean_kld_se": 0.020336,
+        "median_kld": 1.5696,
+        "p95_kld": 6.082208,
+        "p99_kld": 8.633836,
+        "max_kld": 15.545715,
+        "ppl_q": 34.600912,
+        "ppl_base": 6.676374,
+        "same_top_p_pct": 48.686,
+        "ear_full_vocab_pct": 47.370673,
+        "ear_top10_pct": 57.202613
+      }
+    },
+    "q2k_on": {
+      "quantize": {
+        "in_mb": null,
+        "quant_mb": null,
+        "hc_dst_types": {
+          "q8_0": 82
+        },
+        "ctrl_dst_types": {}
+      },
+      "bench_mi210": {
+        "pp512_ts": 2191.33,
+        "pp512_sd": 5.21,
+        "tg128_ts": 113.71,
+        "tg128_sd": 0.37,
+        "model_size_mib": 23738.41
+      },
+      "kld_20k": {
+        "mean_kld": 0.588332,
+        "mean_kld_se": 0.009829,
+        "median_kld": 0.277633,
+        "p95_kld": 2.247919,
+        "p99_kld": 4.978981,
+        "max_kld": 16.240822,
+        "ppl_q": 8.802541,
+        "ppl_base": 6.676374,
+        "same_top_p_pct": 70.824,
+        "ear_full_vocab_pct": 72.092341,
+        "ear_top10_pct": 75.837723
+      }
+    }
+  },
+  "comparisons": {
+    "q4km": {
+      "size_delta_mib": 158.17,
+      "size_delta_pct": 0.467,
+      "kld_delta_pct": -24.15,
+      "ppl_off": 6.79424,
+      "ppl_on": 6.740329,
+      "pp512_delta_pct": 0.49,
+      "tg128_delta_pct": 20.57
+    },
+    "q2k": {
+      "size_delta_mib": 237.79,
+      "size_delta_pct": 1.012,
+      "kld_delta_pct": -71.93,
+      "ppl_off": 34.600912,
+      "ppl_on": 8.802541,
+      "pp512_delta_pct": -0.94,
+      "tg128_delta_pct": 17.68
+    }
+  },
+  "verdict": "STRONG GO (ADOPT PR #33685 floor \u2014 already merged into unified 184b8c93f): On MI210 Qwen4-35B-A3B, Q4_K_M (+158.17 MiB / +0.467%) cuts 20k KLD 0.134378 -> 0.101926 (-24.15%, PPL 6.794 -> 6.740, EAR 87.17% -> 89.00%) AND speeds up tg128 +20.57% (106.96 -> 128.96 t/s) by keeping hc_* on fused Q8_0 Track A HC kernels; Q2_K (+237.79 MiB / +1.012%) cuts 20k KLD 2.095712 -> 0.588332 (-71.93%, rescuing PPL 34.60 -> 8.80, EAR 47.37% -> 72.09%) AND speeds up tg128 +17.68% (96.63 -> 113.71 t/s)."
+}
