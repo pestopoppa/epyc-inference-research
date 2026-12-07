@@ -23,7 +23,13 @@ def check_witness(enabled_levers, witness_json):
             witness_json = json.loads(Path(witness_json).read_text())
     entries = witness_json.get("levers", witness_json)
     if isinstance(entries, list):
-        entries = {entry.get("id", entry.get("name")): entry for entry in entries}
+        # epyc.ggml.lever_witness.v1: "id" is an integer enum index, "key" is the lever name.
+        indexed = {}
+        for entry in entries:
+            key = entry.get("key")
+            k = key if isinstance(key, str) and key else entry.get("id", entry.get("name"))
+            indexed[k] = entry
+        entries = indexed
     specs = {x.id: x for x in enabled_levers if isinstance(x, LeverSpec)}
     ids = {x.id if isinstance(x, LeverSpec) else x for x in enabled_levers}
     invalid = []

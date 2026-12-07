@@ -154,6 +154,78 @@ def load_q38p_cpu_profile(receipt_path: Path, mode: str = "plain") -> dict:
                      "profiled_visits": len(visits), "inter_eval_gap_us": gap}}
 
 
+def load_rocprofv3_dual_capture(rocprof_csv: Path, wall_bench_json: Path, bw_floor_us: float,
+                                b_sust: float = MI210["conservative"]) -> dict:
+    """Gap budget from a rocprofv3 kernel trace plus a separate Graph-ON llama-bench wall.
+
+    Steps end at argmax_f32_stage2 (else any argmax kernel). The first segment (load and
+    prefill) is dropped, then steps within +/-20% of the median kernel count are kept.
+    """
+    with Path(rocprof_csv).open(newline="") as handle:
+        rows = [(int(r["Start_Timestamp"]), int(r["End_Timestamp"]), r["Kernel_Name"])
+                for r in csv.DictReader(handle)]
+    if any(end < start for start, end, _ in rows):
+        raise ValueError("bad rocprof timestamp row")
+    rows.sort()
+    boundary = next((b for b in ("argmax_f32_stage2", "argmax")
+                     if any(b in name for *_, name in rows)), None)
+    if boundary is None:
+        raise ValueError("no decode-step boundary kernel in trace")
+    steps, current = [], []
+    for row in rows:
+        current.append(row)
+        if boundary in row[2]:
+            steps.append(current)
+            current = []
+    post = steps[1:]
+    if not post:
+        raise ValueError("no post-warmup decode steps")
+    mid = statistics.median(len(s) for s in post)
+    steady = [s for s in post if abs(len(s) - mid) <= 0.2 * mid]
+    if not steady:
+        raise ValueError("no steady decode steps")
+
+    kern, launch, copy, span, per_name = [], [], [], [], []
+    for step in steady:
+        names: dict[str, list] = {}
+        busy_end, gaps = step[0][0], 0
+        for start, end, name in step:
+            gaps += max(0, start - busy_end)
+            busy_end = max(busy_end, end)
+            item = names.setdefault(name, [0, 0])
+            item[0] += 1
+            item[1] += end - start
+        per_name.append(names)
+        kern.append(sum(ns for _, ns in names.values()) / 1e3)
+        copy.append(sum(ns for n, (_, ns) in names.items()
+                        if COPY_RE.search(n) and not SYNC_RE.search(n)) / 1e3)
+        launch.append(gaps / 1e3)
+        span.append((busy_end - step[0][0]) / 1e3)
+    families = []
+    for name in sorted({n for names in per_name for n in names}):
+        count, ns = (statistics.median(x.get(name, (0, 0))[i] for x in per_name) for i in (0, 1))
+        families.append({"family": name, "dispatches": count, "device_duration_ns_total": ns})
+
+    bench = next((r for r in json.loads(Path(wall_bench_json).read_text())
+                  if r.get("n_gen", 0) > 0 and not r.get("n_prompt")), None)
+    if bench is None or bench.get("avg_ts", 0) <= 0:
+        raise ValueError("no decode row in wall bench JSON")
+    wall = 1e6 / bench["avg_ts"]
+    t_kern, t_launch = statistics.median(kern), statistics.median(launch)
+    # Trace overhead can push kernel time slightly past the untraced wall: clamp, never hide.
+    timing = {"t_wall_us": wall, "gpu_busy_us": t_kern, "launch_us": t_launch,
+              "host_bubble_us": max(0.0, wall - t_kern - t_launch)}
+    result = reduce_gpu(timing, families, bw_floor_us=bw_floor_us)
+    meta = {"source": "rocprofv3_dual_capture", "boundary_kernel": boundary,
+            "segmented_steps": len(steps), "steady_steps": len(steady),
+            "n_launches": statistics.median(len(s) for s in steady),
+            "t_kernel_sum_us": t_kern, "t_copy_recomp_us": statistics.median(copy),
+            "t_graph_off_span_us": statistics.median(span), "t_wall_us": wall,
+            "kernel_minus_wall_us": t_kern - wall, "b_sust_gbps": b_sust,
+            "wall_n_depth": bench.get("n_depth"), "wall_build": bench.get("build_commit")}
+    return self_hash({**result, "provenance": meta})
+
+
 def _finish(buckets: dict, wall: float, errors: list[str], extra: dict) -> dict:
     unattributed = wall - sum(buckets.values())
     err_pct = abs(unattributed) / wall * 100.0
@@ -318,6 +390,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--s1-audit-dir", type=Path, help="s1-q4-fuse GPU audit directory")
     ap.add_argument("--q38p-receipt", type=Path, help="Q38P CPU pathrow receipt")
     ap.add_argument("--mode", choices=["plain", "mtp"], default="plain")
+    ap.add_argument("--rocprofv3-csv", type=Path, help="rocprofv3 kernel_trace.csv")
+    ap.add_argument("--wall-bench-json", type=Path, help="Graph-ON llama-bench JSON")
     ap.add_argument("--timing", type=Path,
                     help="gpu: Graph-ON step timing JSON; cpu: node-profile JSON")
     ap.add_argument("--attribution", type=Path)
@@ -337,14 +411,27 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("--s1-audit-dir and --q38p-receipt are exclusive")
     if a.allow_missing_thermal and not a.q38p_receipt:
         ap.error("--allow-missing-thermal is only for --q38p-receipt replay")
+    dual = a.rocprofv3_csv or a.wall_bench_json
+    if dual:
+        if not (a.rocprofv3_csv and a.wall_bench_json):
+            ap.error("--rocprofv3-csv and --wall-bench-json go together")
+        if a.lane != "gpu":
+            ap.error("the rocprofv3 dual capture needs --lane gpu")
+        if real or a.timing or a.attribution or a.resources:
+            ap.error("the rocprofv3 dual capture takes no other capture inputs")
+        if a.bw_floor_us is None:
+            ap.error("--bw-floor-us is required (see m_step --gguf)")
     if real:
         if a.timing or a.attribution:
             ap.error("--timing/--attribution cannot be combined with a real-capture adapter")
         if a.lane and a.lane != ("gpu" if a.s1_audit_dir else "cpu"):
             ap.error("--lane contradicts the capture")
-    elif not (a.lane and a.timing):
+    elif not dual and not (a.lane and a.timing):
         ap.error("--lane and --timing are required")
-    if a.s1_audit_dir:
+    if dual:
+        result = load_rocprofv3_dual_capture(a.rocprofv3_csv, a.wall_bench_json, a.bw_floor_us,
+                                             a.b_sust or MI210["conservative"])
+    elif a.s1_audit_dir:
         if a.bw_floor_us is None:
             ap.error("--bw-floor-us is required (see m_step --gguf)")
         cap = load_s1_gpu_profile(a.s1_audit_dir, a.resources)
