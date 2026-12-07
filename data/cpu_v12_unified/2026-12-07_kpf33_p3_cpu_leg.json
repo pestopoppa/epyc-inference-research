@@ -1,0 +1,59 @@
+{
+  "box": "KPF-33",
+  "leg": "CPU_CORRECTNESS_POOLFULL_INTERLEAVED",
+  "binary_commit": "184b8c93f",
+  "correctness": {
+    "flash_attn_ext": "5683/5683 PASS",
+    "test_kpf32_affine_chunk": "PASS (mixed 256-cell blocks 100.0% -> 0.0%, 0 fallbacks)",
+    "test_kpf_restore_recovery": "PASS",
+    "output_equiv_splitkv_off": "128/128 bit-exact (max_dlogprob=0.0, GGML_CPU_FA_SPLIT_KV=0); default split-KV benign FP16-vs-FP32 partial-merge rounding when n_kv crosses 512",
+    "pool_full_stress": "0/0 slot errors, 0/0 ubatch errors (qwen3-0.6b & qwen3.5-0.8b at -c 2048 -np 4)"
+  },
+  "interleaved_4x512_q35_0.8b_22t": {
+    "mean_chunk0_agg_tps": 282.26,
+    "mean_chunk256_agg_tps": 287.62,
+    "delta_pct": 1.9,
+    "runs": [
+      {
+        "arm": 0,
+        "chunk": 0,
+        "agg_tps": 286.71,
+        "wall_s": 7.14,
+        "errs": "0/0"
+      },
+      {
+        "arm": 1,
+        "chunk": 256,
+        "agg_tps": 276.11,
+        "wall_s": 7.42,
+        "errs": "0/0"
+      },
+      {
+        "arm": 2,
+        "chunk": 256,
+        "agg_tps": 299.14,
+        "wall_s": 6.85,
+        "errs": "0/0"
+      },
+      {
+        "arm": 3,
+        "chunk": 0,
+        "agg_tps": 277.82,
+        "wall_s": 7.37,
+        "errs": "0/0"
+      }
+    ]
+  },
+  "batched_4x16k_q38_27b_22t_pair": {
+    "note": "Shape stand-in only (27B is MI210 serving role, not CPU); contiguous prefill in batched-bench has <1% mixed blocks",
+    "chunk0": {
+      "pp": 68.88,
+      "tg": 3.104
+    },
+    "chunk256": {
+      "pp": 71.6,
+      "tg": 3.078
+    }
+  },
+  "status": "CPU_LEG_PASS_AWAITS_MI210_27B_SPEED_GATE"
+}

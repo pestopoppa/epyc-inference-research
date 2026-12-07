@@ -1,0 +1,161 @@
+{
+  "gate": "UNIFIED_CHAMPION_184b8c93f_CPU_GATE",
+  "candidate": "184b8c93f (experimental/cpu-unified-w34-preview-20261207)",
+  "baseline": "7ecff96ae (experimental/cpu-v12-unified-w32-20261207, default-ON identical CPU kernels to d3154ebb5)",
+  "config": "22T Node 1 (24-45 --membind=1, excluding core 46) -fa 1 --no-mmap",
+  "unit_tests_already_passed": "22/22 CPU-gate suites + test-backend-ops -b CPU -o FLASH_ATTN_EXT 5683/5683",
+  "perf": {
+    "qwen4_35b_a3b_q8_d0": {
+      "base_pp256": 248.6,
+      "cand_pp256": 265.55,
+      "pp_delta_pct": 6.82,
+      "base_tg32": 11.13,
+      "cand_tg32": 17.38,
+      "tg_delta_pct": 56.1,
+      "pass_within_2pct": true,
+      "arms": [
+        {
+          "idx": 0,
+          "arm": "base",
+          "pp256": 25.399,
+          "tg32": 0.155
+        },
+        {
+          "idx": 1,
+          "arm": "cand",
+          "pp256": 24.414,
+          "tg32": 11.584
+        },
+        {
+          "idx": 2,
+          "arm": "cand",
+          "pp256": 506.676,
+          "tg32": 23.174
+        },
+        {
+          "idx": 3,
+          "arm": "base",
+          "pp256": 471.801,
+          "tg32": 22.112
+        }
+      ]
+    },
+    "qwen4_35b_a3b_q8_d1024": {
+      "base_pp256": 461.42,
+      "cand_pp256": 457.44,
+      "pp_delta_pct": -0.86,
+      "base_tg32": 21.36,
+      "cand_tg32": 21.74,
+      "tg_delta_pct": 1.76,
+      "pass_within_2pct": true,
+      "arms": [
+        {
+          "idx": 0,
+          "arm": "base",
+          "pp256": 464.828,
+          "tg32": 20.16
+        },
+        {
+          "idx": 1,
+          "arm": "cand",
+          "pp256": 461.838,
+          "tg32": 21.877
+        },
+        {
+          "idx": 2,
+          "arm": "cand",
+          "pp256": 453.043,
+          "tg32": 21.604
+        },
+        {
+          "idx": 3,
+          "arm": "base",
+          "pp256": 458.019,
+          "tg32": 22.567
+        }
+      ]
+    },
+    "q38fn_ud_iq4xs_d0": {
+      "base_pp256": 277.3,
+      "cand_pp256": 274.4,
+      "pp_delta_pct": -1.05,
+      "base_tg32": 15.07,
+      "cand_tg32": 15.23,
+      "tg_delta_pct": 1.07,
+      "pass_within_2pct": true,
+      "arms": [
+        {
+          "idx": 0,
+          "arm": "base",
+          "pp256": 265.268,
+          "tg32": 15.336
+        },
+        {
+          "idx": 1,
+          "arm": "cand",
+          "pp256": 267.651,
+          "tg32": 15.45
+        },
+        {
+          "idx": 2,
+          "arm": "cand",
+          "pp256": 281.145,
+          "tg32": 15.005
+        },
+        {
+          "idx": 3,
+          "arm": "base",
+          "pp256": 289.329,
+          "tg32": 14.796
+        }
+      ]
+    },
+    "q38_27b_q8_d0": {
+      "base_pp256": 137.71,
+      "cand_pp256": 143.55,
+      "pp_delta_pct": 4.24,
+      "base_tg32": 3.65,
+      "cand_tg32": 3.61,
+      "tg_delta_pct": -1.07,
+      "pass_within_2pct": true,
+      "arms": [
+        {
+          "idx": 0,
+          "arm": "base",
+          "pp256": 138.097,
+          "tg32": 3.651
+        },
+        {
+          "idx": 1,
+          "arm": "cand",
+          "pp256": 143.673,
+          "tg32": 3.506
+        },
+        {
+          "idx": 2,
+          "arm": "cand",
+          "pp256": 143.429,
+          "tg32": 3.718
+        },
+        {
+          "idx": 3,
+          "arm": "base",
+          "pp256": 137.319,
+          "tg32": 3.651
+        }
+      ]
+    }
+  },
+  "greedy_shas_qwen4": {
+    "base": [
+      "6294dd698a19cfc1",
+      "8d14acdbe08e7740"
+    ],
+    "cand": [
+      "6294dd698a19cfc1",
+      "8d14acdbe08e7740"
+    ],
+    "bit_exact": true
+  },
+  "all_pass": true
+}
