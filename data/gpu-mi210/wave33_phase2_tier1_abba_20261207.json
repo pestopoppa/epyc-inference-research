@@ -1,0 +1,3176 @@
+{
+  "phase": "wave33_phase2_tier1_abba",
+  "base_commit": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+  "levers": {
+    "33J": {
+      "lever": "33J",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33J.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33J.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q4_20k": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_20k.33J.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.002
+          }
+        },
+        "clean": true
+      },
+      "abba": {
+        "verdict": "KEEP",
+        "reason": "",
+        "off_env": {
+          "LLAMA_DEVICE_SAMPLED_ACCEPT": "0",
+          "LLAMA_HYBRID_MIXED_SLOT_PACK": "0",
+          "GGML_HIP_MMVF_W33C": "0",
+          "LLAMA_QSA_INCR_INPUT": "0",
+          "GGML_HIP_Q4HC_W33E": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_TOP": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_GPU_CTX": "0",
+          "GGML_HIP_MOE_M1_W33I": "0",
+          "GGML_HIP_MMQ_MOE_W33J": "0",
+          "GGML_HIP_Q8MF_W33K": "0",
+          "GGML_HIP_Q4HC_BATCH_W33L": "0",
+          "GGML_HIP_Q8SK_W33M": "0",
+          "GGML_HIP_GDN_W33N": "0",
+          "GGML_HIP_TOPK_PREFILL_W33O": "0",
+          "GGML_HIP_QSA_ATTN_W33P": "0",
+          "GGML_HIP_CPY_TRANSPOSE_W33Q": "0",
+          "GGML_HIP_GV7_W33R": "0",
+          "GGML_HIP_MMVQ_W33S": "0",
+          "GGML_HIP_INDEXTAIL_W33T": "0",
+          "GGML_HIP_QUANTIZE_W33U": "0",
+          "GGML_HIP_NORM_ROPE_W33V": "0",
+          "GGML_HIP_MOE_SSM_W33W": "0",
+          "GGML_HIP_QSA_IDXFUSE_W33X": "0",
+          "GGML_HIP_FATTN_W33Y": "0",
+          "GGML_HIP_TOPK_MOE_W33Z": "0"
+        },
+        "on_env": {
+          "LLAMA_DEVICE_SAMPLED_ACCEPT": "0",
+          "LLAMA_HYBRID_MIXED_SLOT_PACK": "0",
+          "GGML_HIP_MMVF_W33C": "0",
+          "LLAMA_QSA_INCR_INPUT": "0",
+          "GGML_HIP_Q4HC_W33E": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_TOP": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_GPU_CTX": "0",
+          "GGML_HIP_MOE_M1_W33I": "0",
+          "GGML_HIP_MMQ_MOE_W33J": "1",
+          "GGML_HIP_Q8MF_W33K": "0",
+          "GGML_HIP_Q4HC_BATCH_W33L": "0",
+          "GGML_HIP_Q8SK_W33M": "0",
+          "GGML_HIP_GDN_W33N": "0",
+          "GGML_HIP_TOPK_PREFILL_W33O": "0",
+          "GGML_HIP_QSA_ATTN_W33P": "0",
+          "GGML_HIP_CPY_TRANSPOSE_W33Q": "0",
+          "GGML_HIP_GV7_W33R": "0",
+          "GGML_HIP_MMVQ_W33S": "0",
+          "GGML_HIP_INDEXTAIL_W33T": "0",
+          "GGML_HIP_QUANTIZE_W33U": "0",
+          "GGML_HIP_NORM_ROPE_W33V": "0",
+          "GGML_HIP_MOE_SSM_W33W": "0",
+          "GGML_HIP_QSA_IDXFUSE_W33X": "0",
+          "GGML_HIP_FATTN_W33Y": "0",
+          "GGML_HIP_TOPK_MOE_W33Z": "0"
+        },
+        "cells": [
+          {
+            "cell": {
+              "id": "q4_pp2048_d2k",
+              "model": "q4",
+              "kind": "pp",
+              "np": 1,
+              "depth": 2048,
+              "spec": false,
+              "sampled": false
+            },
+            "status": "OK",
+            "metric": "prefill tok/s",
+            "threads": 8,
+            "n_predict": 1,
+            "off": 4582.073934526858,
+            "on": 4658.693571314465,
+            "gain": 0.0167216063909974,
+            "abba_spread": 0.009618219907247882,
+            "noisy": false,
+            "accept_off": null,
+            "accept_on": null,
+            "accept_delta": null,
+            "token_parity": {
+              "off_off": true,
+              "off_on": true
+            },
+            "graphs_reused": {
+              "off": [
+                8,
+                8
+              ],
+              "on": [
+                8,
+                8
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    3865.99640960685,
+                    4569.582378547953,
+                    4625.144253461518
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33J.q4_pp2048_d2k.0.off.log",
+                  "tokens_sha256": "c0205d316b393067"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    3868.8373463705097,
+                    4594.565490505761,
+                    4640.181982137112
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33J.q4_pp2048_d2k.3.off.log",
+                  "tokens_sha256": "c0205d316b393067"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    3880.4047140854145,
+                    4670.403597670272,
+                    4646.983544958658
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33J.q4_pp2048_d2k.1.on.log",
+                  "tokens_sha256": "c0205d316b393067"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    3786.7091685325945,
+                    4691.791884208043,
+                    4767.9245326945065
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33J.q4_pp2048_d2k.2.on.log",
+                  "tokens_sha256": "c0205d316b393067"
+                }
+              ]
+            }
+          },
+          {
+            "cell": {
+              "id": "q36_pp2048_d2k",
+              "model": "q36",
+              "kind": "pp",
+              "np": 1,
+              "depth": 2048,
+              "spec": false,
+              "sampled": false
+            },
+            "status": "OK",
+            "metric": "prefill tok/s",
+            "threads": 8,
+            "n_predict": 1,
+            "off": 5527.147407655579,
+            "on": 5647.520848680486,
+            "gain": 0.021778583443998523,
+            "abba_spread": 0.005481226596498451,
+            "noisy": false,
+            "accept_off": null,
+            "accept_on": null,
+            "accept_delta": null,
+            "token_parity": {
+              "off_off": true,
+              "off_on": true
+            },
+            "graphs_reused": {
+              "off": [
+                8,
+                8
+              ],
+              "on": [
+                8,
+                8
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    4605.279431176033,
+                    5511.999633968774,
+                    5585.632270117686
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33J.q36_pp2048_d2k.0.off.log",
+                  "tokens_sha256": "c0205d316b393067"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    4711.013373941287,
+                    5542.295181342383,
+                    5602.210247011516
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33J.q36_pp2048_d2k.3.off.log",
+                  "tokens_sha256": "c0205d316b393067"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    4779.106344450356,
+                    5646.991350287175,
+                    5725.020127023884
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33J.q36_pp2048_d2k.1.on.log",
+                  "tokens_sha256": "c0205d316b393067"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    4782.733584457984,
+                    5648.050347073797,
+                    5678.667287770901
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33J.q36_pp2048_d2k.2.on.log",
+                  "tokens_sha256": "c0205d316b393067"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "33I": {
+      "lever": "33I",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33I.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33I.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          }
+        },
+        "clean": true
+      },
+      "abba": {
+        "verdict": "DROP",
+        "reason": "regression > 1%: ['q4_np1_d1k', 'q4_np1_d1k_mtp2', 'q36_np1_d1k_mtp2']",
+        "off_env": {
+          "LLAMA_DEVICE_SAMPLED_ACCEPT": "0",
+          "LLAMA_HYBRID_MIXED_SLOT_PACK": "0",
+          "GGML_HIP_MMVF_W33C": "0",
+          "LLAMA_QSA_INCR_INPUT": "0",
+          "GGML_HIP_Q4HC_W33E": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_TOP": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_GPU_CTX": "0",
+          "GGML_HIP_MOE_M1_W33I": "0",
+          "GGML_HIP_MMQ_MOE_W33J": "0",
+          "GGML_HIP_Q8MF_W33K": "0",
+          "GGML_HIP_Q4HC_BATCH_W33L": "0",
+          "GGML_HIP_Q8SK_W33M": "0",
+          "GGML_HIP_GDN_W33N": "0",
+          "GGML_HIP_TOPK_PREFILL_W33O": "0",
+          "GGML_HIP_QSA_ATTN_W33P": "0",
+          "GGML_HIP_CPY_TRANSPOSE_W33Q": "0",
+          "GGML_HIP_GV7_W33R": "0",
+          "GGML_HIP_MMVQ_W33S": "0",
+          "GGML_HIP_INDEXTAIL_W33T": "0",
+          "GGML_HIP_QUANTIZE_W33U": "0",
+          "GGML_HIP_NORM_ROPE_W33V": "0",
+          "GGML_HIP_MOE_SSM_W33W": "0",
+          "GGML_HIP_QSA_IDXFUSE_W33X": "0",
+          "GGML_HIP_FATTN_W33Y": "0",
+          "GGML_HIP_TOPK_MOE_W33Z": "0"
+        },
+        "on_env": {
+          "LLAMA_DEVICE_SAMPLED_ACCEPT": "0",
+          "LLAMA_HYBRID_MIXED_SLOT_PACK": "0",
+          "GGML_HIP_MMVF_W33C": "0",
+          "LLAMA_QSA_INCR_INPUT": "0",
+          "GGML_HIP_Q4HC_W33E": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_TOP": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_GPU_CTX": "0",
+          "GGML_HIP_MOE_M1_W33I": "1",
+          "GGML_HIP_MMQ_MOE_W33J": "0",
+          "GGML_HIP_Q8MF_W33K": "0",
+          "GGML_HIP_Q4HC_BATCH_W33L": "0",
+          "GGML_HIP_Q8SK_W33M": "0",
+          "GGML_HIP_GDN_W33N": "0",
+          "GGML_HIP_TOPK_PREFILL_W33O": "0",
+          "GGML_HIP_QSA_ATTN_W33P": "0",
+          "GGML_HIP_CPY_TRANSPOSE_W33Q": "0",
+          "GGML_HIP_GV7_W33R": "0",
+          "GGML_HIP_MMVQ_W33S": "0",
+          "GGML_HIP_INDEXTAIL_W33T": "0",
+          "GGML_HIP_QUANTIZE_W33U": "0",
+          "GGML_HIP_NORM_ROPE_W33V": "0",
+          "GGML_HIP_MOE_SSM_W33W": "0",
+          "GGML_HIP_QSA_IDXFUSE_W33X": "0",
+          "GGML_HIP_FATTN_W33Y": "0",
+          "GGML_HIP_TOPK_MOE_W33Z": "0"
+        },
+        "cells": [
+          {
+            "cell": {
+              "id": "q4_np1_d1k",
+              "model": "q4",
+              "kind": "steady",
+              "np": 1,
+              "depth": 1024,
+              "spec": false,
+              "sampled": false
+            },
+            "status": "OK",
+            "metric": "aggregate decode tok/s",
+            "threads": 8,
+            "n_predict": 64,
+            "off": 144.55894323783343,
+            "on": 142.71276730461193,
+            "gain": -0.012771094557492035,
+            "abba_spread": 0.009227945910098881,
+            "noisy": false,
+            "accept_off": null,
+            "accept_on": null,
+            "accept_delta": null,
+            "token_parity": {
+              "off_off": true,
+              "off_on": true
+            },
+            "graphs_reused": {
+              "off": [
+                195,
+                195
+              ],
+              "on": [
+                195,
+                195
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    144.5292299076142,
+                    144.5886565680527,
+                    144.45746066355633
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 195,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q4_np1_d1k.0.off.log",
+                  "tokens_sha256": "3b9a7fdf25697035"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    144.70078590614347,
+                    143.79857414726322,
+                    145.06156049973708
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 195,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q4_np1_d1k.3.off.log",
+                  "tokens_sha256": "3b9a7fdf25697035"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    142.35508697006094,
+                    140.08391902273956,
+                    142.8255809542088
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 195,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q4_np1_d1k.1.on.log",
+                  "tokens_sha256": "3b9a7fdf25697035"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    143.67203266742843,
+                    142.59995365501507,
+                    143.93731529918722
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 195,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q4_np1_d1k.2.on.log",
+                  "tokens_sha256": "3b9a7fdf25697035"
+                }
+              ]
+            }
+          },
+          {
+            "cell": {
+              "id": "q4_np4_d1k",
+              "model": "q4",
+              "kind": "steady",
+              "np": 4,
+              "depth": 1024,
+              "spec": false,
+              "sampled": false
+            },
+            "status": "OK",
+            "metric": "aggregate decode tok/s",
+            "threads": 8,
+            "n_predict": 64,
+            "off": 289.2811896371794,
+            "on": 289.80639803107965,
+            "gain": 0.0018155635855858776,
+            "abba_spread": 0.0039451571392169925,
+            "noisy": false,
+            "accept_off": null,
+            "accept_on": null,
+            "accept_delta": null,
+            "token_parity": {
+              "off_off": true,
+              "off_on": true
+            },
+            "graphs_reused": {
+              "off": [
+                194,
+                194
+              ],
+              "on": [
+                194,
+                194
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    286.2797701897605,
+                    289.4135226661251,
+                    289.14885660823376
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 194,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q4_np4_d1k.0.off.log",
+                  "tokens_sha256": "849a0bc5c6cbcb0b"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    269.7811730571424,
+                    290.60804146158824,
+                    289.917359799916
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 194,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q4_np4_d1k.3.off.log",
+                  "tokens_sha256": "849a0bc5c6cbcb0b"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    289.8742330421721,
+                    290.26036581942583,
+                    289.7385630199873
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 194,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q4_np4_d1k.1.on.log",
+                  "tokens_sha256": "849a0bc5c6cbcb0b"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    272.14563366521344,
+                    290.1926316022689,
+                    288.730901261989
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 194,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q4_np4_d1k.2.on.log",
+                  "tokens_sha256": "849a0bc5c6cbcb0b"
+                }
+              ]
+            }
+          },
+          {
+            "cell": {
+              "id": "q4_np8_d1k",
+              "model": "q4",
+              "kind": "steady",
+              "np": 8,
+              "depth": 1024,
+              "spec": false,
+              "sampled": false
+            },
+            "status": "OK",
+            "metric": "aggregate decode tok/s",
+            "threads": 8,
+            "n_predict": 64,
+            "off": 388.46560105316684,
+            "on": 385.60434394059996,
+            "gain": -0.00736553533906148,
+            "abba_spread": 0.01166668978911738,
+            "noisy": true,
+            "accept_off": null,
+            "accept_on": null,
+            "accept_delta": null,
+            "token_parity": {
+              "off_off": true,
+              "off_on": true
+            },
+            "graphs_reused": {
+              "off": [
+                194,
+                194
+              ],
+              "on": [
+                194,
+                194
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    388.73792434128455,
+                    387.0876886778571,
+                    388.1932777650491
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 194,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q4_np8_d1k.0.off.log",
+                  "tokens_sha256": "5d376bd934d4ba1a"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    392.72538542627944,
+                    376.36950102913113,
+                    393.4753651445488
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 194,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q4_np8_d1k.3.off.log",
+                  "tokens_sha256": "5d376bd934d4ba1a"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    385.6412259630305,
+                    371.3179909653995,
+                    382.60463329003437
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 194,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q4_np8_d1k.1.on.log",
+                  "tokens_sha256": "5d376bd934d4ba1a"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    386.3356605567094,
+                    385.5674619181695,
+                    385.99460702731
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 194,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q4_np8_d1k.2.on.log",
+                  "tokens_sha256": "5d376bd934d4ba1a"
+                }
+              ]
+            }
+          },
+          {
+            "cell": {
+              "id": "q4_np1_d1k_mtp2",
+              "model": "q4",
+              "kind": "spec",
+              "np": 1,
+              "depth": 1024,
+              "spec": true,
+              "sampled": false
+            },
+            "status": "OK",
+            "metric": "aggregate decode tok/s",
+            "threads": 8,
+            "n_predict": 256,
+            "off": 150.77377449800966,
+            "on": 146.2069906975375,
+            "gain": -0.03028897973587874,
+            "abba_spread": 0.023184892564529436,
+            "noisy": true,
+            "accept_off": 0.6002886002886003,
+            "accept_on": 0.6002886002886003,
+            "accept_delta": 0.0,
+            "token_parity": {
+              "off_off": true,
+              "off_on": true
+            },
+            "graphs_reused": {
+              "off": [
+                348,
+                348
+              ],
+              "on": [
+                348,
+                348
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    147.07673498840623,
+                    150.63271624915123,
+                    151.7179989107122
+                  ],
+                  "accept": 0.6002886002886003,
+                  "draft_n": 693,
+                  "graphs_reused_max": 348,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q4_np1_d1k_mtp2.0.off.log",
+                  "tokens_sha256": "9878f217075d00db"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    146.79328351918548,
+                    150.9148327468681,
+                    153.3017667429782
+                  ],
+                  "accept": 0.6002886002886003,
+                  "draft_n": 693,
+                  "graphs_reused_max": 348,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q4_np1_d1k_mtp2.3.off.log",
+                  "tokens_sha256": "9878f217075d00db"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    147.205877194647,
+                    145.208104200428,
+                    142.41210502892747
+                  ],
+                  "accept": 0.6002886002886003,
+                  "draft_n": 693,
+                  "graphs_reused_max": 348,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q4_np1_d1k_mtp2.1.on.log",
+                  "tokens_sha256": "9878f217075d00db"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    148.59789757193357,
+                    141.91544832808634,
+                    148.61351140637726
+                  ],
+                  "accept": 0.6002886002886003,
+                  "draft_n": 693,
+                  "graphs_reused_max": 348,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q4_np1_d1k_mtp2.2.on.log",
+                  "tokens_sha256": "9878f217075d00db"
+                }
+              ]
+            }
+          },
+          {
+            "cell": {
+              "id": "q36_np1_d1k_mtp2",
+              "model": "q36",
+              "kind": "spec",
+              "np": 1,
+              "depth": 1024,
+              "spec": true,
+              "sampled": false
+            },
+            "status": "OK",
+            "metric": "aggregate decode tok/s",
+            "threads": 8,
+            "n_predict": 256,
+            "off": 218.67889686639614,
+            "on": 212.74641941489472,
+            "gain": -0.027128714917223684,
+            "abba_spread": 0.006076213394093013,
+            "noisy": false,
+            "accept_off": 0.8374125874125874,
+            "accept_on": 0.8374125874125874,
+            "accept_delta": 0.0,
+            "token_parity": {
+              "off_off": true,
+              "off_on": true
+            },
+            "graphs_reused": {
+              "off": [
+                286,
+                286
+              ],
+              "on": [
+                286,
+                286
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    203.45750599245935,
+                    219.75437298326005,
+                    219.40913804777293
+                  ],
+                  "accept": 0.8374125874125874,
+                  "draft_n": 572,
+                  "graphs_reused_max": 286,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q36_np1_d1k_mtp2.0.off.log",
+                  "tokens_sha256": "20ff444104062a13"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    204.56548612670434,
+                    218.08039840562785,
+                    219.27739532716444
+                  ],
+                  "accept": 0.8374125874125874,
+                  "draft_n": 572,
+                  "graphs_reused_max": 286,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q36_np1_d1k_mtp2.3.off.log",
+                  "tokens_sha256": "20ff444104062a13"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    200.98482564566373,
+                    213.21091473312404,
+                    214.20586522434715
+                  ],
+                  "accept": 0.8374125874125874,
+                  "draft_n": 572,
+                  "graphs_reused_max": 286,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q36_np1_d1k_mtp2.1.on.log",
+                  "tokens_sha256": "20ff444104062a13"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    200.9884549405082,
+                    212.7389053752307,
+                    212.75393345455873
+                  ],
+                  "accept": 0.8374125874125874,
+                  "draft_n": 572,
+                  "graphs_reused_max": 286,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33I.q36_np1_d1k_mtp2.2.on.log",
+                  "tokens_sha256": "20ff444104062a13"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "33X": {
+      "lever": "33X",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33X.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q4_20k": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_20k.33X.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.002
+          }
+        },
+        "clean": true
+      },
+      "abba": {
+        "verdict": "KEEP",
+        "reason": "mode =2 chosen",
+        "off_env": {
+          "LLAMA_DEVICE_SAMPLED_ACCEPT": "0",
+          "LLAMA_HYBRID_MIXED_SLOT_PACK": "0",
+          "GGML_HIP_MMVF_W33C": "0",
+          "LLAMA_QSA_INCR_INPUT": "0",
+          "GGML_HIP_Q4HC_W33E": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_TOP": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_GPU_CTX": "0",
+          "GGML_HIP_MOE_M1_W33I": "0",
+          "GGML_HIP_MMQ_MOE_W33J": "0",
+          "GGML_HIP_Q8MF_W33K": "0",
+          "GGML_HIP_Q4HC_BATCH_W33L": "0",
+          "GGML_HIP_Q8SK_W33M": "0",
+          "GGML_HIP_GDN_W33N": "0",
+          "GGML_HIP_TOPK_PREFILL_W33O": "0",
+          "GGML_HIP_QSA_ATTN_W33P": "0",
+          "GGML_HIP_CPY_TRANSPOSE_W33Q": "0",
+          "GGML_HIP_GV7_W33R": "0",
+          "GGML_HIP_MMVQ_W33S": "0",
+          "GGML_HIP_INDEXTAIL_W33T": "0",
+          "GGML_HIP_QUANTIZE_W33U": "0",
+          "GGML_HIP_NORM_ROPE_W33V": "0",
+          "GGML_HIP_MOE_SSM_W33W": "0",
+          "GGML_HIP_QSA_IDXFUSE_W33X": "0",
+          "GGML_HIP_FATTN_W33Y": "0",
+          "GGML_HIP_TOPK_MOE_W33Z": "0"
+        },
+        "on_env": {
+          "LLAMA_DEVICE_SAMPLED_ACCEPT": "0",
+          "LLAMA_HYBRID_MIXED_SLOT_PACK": "0",
+          "GGML_HIP_MMVF_W33C": "0",
+          "LLAMA_QSA_INCR_INPUT": "0",
+          "GGML_HIP_Q4HC_W33E": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_TOP": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_GPU_CTX": "0",
+          "GGML_HIP_MOE_M1_W33I": "0",
+          "GGML_HIP_MMQ_MOE_W33J": "0",
+          "GGML_HIP_Q8MF_W33K": "0",
+          "GGML_HIP_Q4HC_BATCH_W33L": "0",
+          "GGML_HIP_Q8SK_W33M": "0",
+          "GGML_HIP_GDN_W33N": "0",
+          "GGML_HIP_TOPK_PREFILL_W33O": "0",
+          "GGML_HIP_QSA_ATTN_W33P": "0",
+          "GGML_HIP_CPY_TRANSPOSE_W33Q": "0",
+          "GGML_HIP_GV7_W33R": "0",
+          "GGML_HIP_MMVQ_W33S": "0",
+          "GGML_HIP_INDEXTAIL_W33T": "0",
+          "GGML_HIP_QUANTIZE_W33U": "0",
+          "GGML_HIP_NORM_ROPE_W33V": "0",
+          "GGML_HIP_MOE_SSM_W33W": "0",
+          "GGML_HIP_QSA_IDXFUSE_W33X": "2",
+          "GGML_HIP_FATTN_W33Y": "0",
+          "GGML_HIP_TOPK_MOE_W33Z": "0"
+        },
+        "cells": [
+          {
+            "cell": {
+              "id": "q4_pp2048_d64k",
+              "model": "q4",
+              "kind": "pp",
+              "np": 1,
+              "depth": 65536,
+              "spec": false,
+              "sampled": false
+            },
+            "status": "OK",
+            "metric": "prefill tok/s",
+            "threads": 8,
+            "n_predict": 1,
+            "off": 3003.014953837366,
+            "on": 3435.1763575964014,
+            "gain": 0.14390917474679998,
+            "abba_spread": 0.06878845441271028,
+            "noisy": true,
+            "accept_off": null,
+            "accept_on": null,
+            "accept_delta": null,
+            "token_parity": {
+              "off_off": true,
+              "off_on": false
+            },
+            "graphs_reused": {
+              "off": [
+                8,
+                8
+              ],
+              "on": [
+                8,
+                8
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    2800.51142151936,
+                    3121.109090992217,
+                    2899.728575211002
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_pp2048_d64k.0.off.log",
+                  "tokens_sha256": "c0205d316b393067"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    2777.6873582674175,
+                    3118.048905257292,
+                    3106.301332463731
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_pp2048_d64k.3.off.log",
+                  "tokens_sha256": "c0205d316b393067"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    3290.869123677546,
+                    3446.2623702813717,
+                    3438.8438230943216
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_pp2048_d64k.1.on.log",
+                  "tokens_sha256": "b3644a5c71d69a53"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    3306.847337648812,
+                    3458.5772885632214,
+                    3431.5088920984817
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_pp2048_d64k.2.on.log",
+                  "tokens_sha256": "c0205d316b393067"
+                }
+              ]
+            }
+          },
+          {
+            "cell": {
+              "id": "q4_pp2048_d32k",
+              "model": "q4",
+              "kind": "pp",
+              "np": 1,
+              "depth": 32768,
+              "spec": false,
+              "sampled": false
+            },
+            "status": "OK",
+            "metric": "prefill tok/s",
+            "threads": 8,
+            "n_predict": 1,
+            "off": 3440.563562219628,
+            "on": 3667.667898643923,
+            "gain": 0.06600788862560125,
+            "abba_spread": 0.005300245020835562,
+            "noisy": false,
+            "accept_off": null,
+            "accept_on": null,
+            "accept_delta": null,
+            "token_parity": {
+              "off_off": true,
+              "off_on": true
+            },
+            "graphs_reused": {
+              "off": [
+                8,
+                8
+              ],
+              "on": [
+                8,
+                8
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    3348.2763243511895,
+                    3449.681477164389,
+                    3459.7458235563417
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_pp2048_d32k.0.off.log",
+                  "tokens_sha256": "b3644a5c71d69a53"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    3353.364007008007,
+                    3463.2327451361703,
+                    3431.445647274866
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_pp2048_d32k.3.off.log",
+                  "tokens_sha256": "b3644a5c71d69a53"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    3679.3834158260197,
+                    3664.8390190829314,
+                    3668.396975005463
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_pp2048_d32k.1.on.log",
+                  "tokens_sha256": "b3644a5c71d69a53"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    3658.3775595692114,
+                    3666.9388222823827,
+                    3678.933971398444
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_pp2048_d32k.2.on.log",
+                  "tokens_sha256": "b3644a5c71d69a53"
+                }
+              ]
+            }
+          },
+          {
+            "cell": {
+              "id": "q4_np4_d32k",
+              "model": "q4",
+              "kind": "steady",
+              "np": 4,
+              "depth": 32768,
+              "spec": false,
+              "sampled": false
+            },
+            "status": "OK",
+            "metric": "aggregate decode tok/s",
+            "threads": 8,
+            "n_predict": 64,
+            "off": 223.34369718566455,
+            "on": 225.97678777700776,
+            "gain": 0.011789410780436382,
+            "abba_spread": 0.014279534108175541,
+            "noisy": true,
+            "accept_off": null,
+            "accept_on": null,
+            "accept_delta": null,
+            "token_parity": {
+              "off_off": true,
+              "off_on": true
+            },
+            "graphs_reused": {
+              "off": [
+                189,
+                189
+              ],
+              "on": [
+                189,
+                189
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    223.02121099430906,
+                    229.18863918324712,
+                    216.01790939216517
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 189,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_np4_d32k.0.off.log",
+                  "tokens_sha256": "a8e9cbe686cd1d46"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    234.9391860159926,
+                    223.66618337702008,
+                    221.70752190913853
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 189,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_np4_d32k.3.off.log",
+                  "tokens_sha256": "a8e9cbe686cd1d46"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    227.59020940136662,
+                    213.72918027954893,
+                    236.22505903667073
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 189,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_np4_d32k.1.on.log",
+                  "tokens_sha256": "a8e9cbe686cd1d46"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    224.3633661526489,
+                    220.63015763789627,
+                    236.0358094456792
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 189,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_np4_d32k.2.on.log",
+                  "tokens_sha256": "a8e9cbe686cd1d46"
+                }
+              ]
+            }
+          }
+        ],
+        "mode1_verdict": "KEEP",
+        "mode2": {
+          "on_env": {
+            "LLAMA_DEVICE_SAMPLED_ACCEPT": "0",
+            "LLAMA_HYBRID_MIXED_SLOT_PACK": "0",
+            "GGML_HIP_MMVF_W33C": "0",
+            "LLAMA_QSA_INCR_INPUT": "0",
+            "GGML_HIP_Q4HC_W33E": "0",
+            "LLAMA_MTP_DRAFT_VOCAB_TOP": "0",
+            "LLAMA_MTP_DRAFT_VOCAB_GPU_CTX": "0",
+            "GGML_HIP_MOE_M1_W33I": "0",
+            "GGML_HIP_MMQ_MOE_W33J": "0",
+            "GGML_HIP_Q8MF_W33K": "0",
+            "GGML_HIP_Q4HC_BATCH_W33L": "0",
+            "GGML_HIP_Q8SK_W33M": "0",
+            "GGML_HIP_GDN_W33N": "0",
+            "GGML_HIP_TOPK_PREFILL_W33O": "0",
+            "GGML_HIP_QSA_ATTN_W33P": "0",
+            "GGML_HIP_CPY_TRANSPOSE_W33Q": "0",
+            "GGML_HIP_GV7_W33R": "0",
+            "GGML_HIP_MMVQ_W33S": "0",
+            "GGML_HIP_INDEXTAIL_W33T": "0",
+            "GGML_HIP_QUANTIZE_W33U": "0",
+            "GGML_HIP_NORM_ROPE_W33V": "0",
+            "GGML_HIP_MOE_SSM_W33W": "0",
+            "GGML_HIP_QSA_IDXFUSE_W33X": "2",
+            "GGML_HIP_FATTN_W33Y": "0",
+            "GGML_HIP_TOPK_MOE_W33Z": "0"
+          },
+          "mean_kld": 0.0,
+          "kld_pass": true,
+          "verdict": "KEEP",
+          "reason": "",
+          "cells": [
+            {
+              "cell": {
+                "id": "q4_pp2048_d64k",
+                "model": "q4",
+                "kind": "pp",
+                "np": 1,
+                "depth": 65536,
+                "spec": false,
+                "sampled": false
+              },
+              "status": "OK",
+              "metric": "prefill tok/s",
+              "threads": 8,
+              "n_predict": 1,
+              "off": 3003.014953837366,
+              "on": 3435.1763575964014,
+              "gain": 0.14390917474679998,
+              "abba_spread": 0.06878845441271028,
+              "noisy": true,
+              "accept_off": null,
+              "accept_on": null,
+              "accept_delta": null,
+              "token_parity": {
+                "off_off": true,
+                "off_on": false
+              },
+              "graphs_reused": {
+                "off": [
+                  8,
+                  8
+                ],
+                "on": [
+                  8,
+                  8
+                ]
+              },
+              "arms": {
+                "off": [
+                  {
+                    "sampled_rounds": {
+                      "device": 0,
+                      "host_no_deferred_logits": 0,
+                      "host_undecided": 0
+                    },
+                    "reps": [
+                      2800.51142151936,
+                      3121.109090992217,
+                      2899.728575211002
+                    ],
+                    "accept": null,
+                    "draft_n": 0,
+                    "graphs_reused_max": 8,
+                    "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_pp2048_d64k.0.off.log",
+                    "tokens_sha256": "c0205d316b393067"
+                  },
+                  {
+                    "sampled_rounds": {
+                      "device": 0,
+                      "host_no_deferred_logits": 0,
+                      "host_undecided": 0
+                    },
+                    "reps": [
+                      2777.6873582674175,
+                      3118.048905257292,
+                      3106.301332463731
+                    ],
+                    "accept": null,
+                    "draft_n": 0,
+                    "graphs_reused_max": 8,
+                    "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_pp2048_d64k.3.off.log",
+                    "tokens_sha256": "c0205d316b393067"
+                  }
+                ],
+                "on": [
+                  {
+                    "sampled_rounds": {
+                      "device": 0,
+                      "host_no_deferred_logits": 0,
+                      "host_undecided": 0
+                    },
+                    "reps": [
+                      3290.869123677546,
+                      3446.2623702813717,
+                      3438.8438230943216
+                    ],
+                    "accept": null,
+                    "draft_n": 0,
+                    "graphs_reused_max": 8,
+                    "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_pp2048_d64k.1.on.log",
+                    "tokens_sha256": "b3644a5c71d69a53"
+                  },
+                  {
+                    "sampled_rounds": {
+                      "device": 0,
+                      "host_no_deferred_logits": 0,
+                      "host_undecided": 0
+                    },
+                    "reps": [
+                      3306.847337648812,
+                      3458.5772885632214,
+                      3431.5088920984817
+                    ],
+                    "accept": null,
+                    "draft_n": 0,
+                    "graphs_reused_max": 8,
+                    "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_pp2048_d64k.2.on.log",
+                    "tokens_sha256": "c0205d316b393067"
+                  }
+                ]
+              }
+            },
+            {
+              "cell": {
+                "id": "q4_pp2048_d32k",
+                "model": "q4",
+                "kind": "pp",
+                "np": 1,
+                "depth": 32768,
+                "spec": false,
+                "sampled": false
+              },
+              "status": "OK",
+              "metric": "prefill tok/s",
+              "threads": 8,
+              "n_predict": 1,
+              "off": 3440.563562219628,
+              "on": 3667.667898643923,
+              "gain": 0.06600788862560125,
+              "abba_spread": 0.005300245020835562,
+              "noisy": false,
+              "accept_off": null,
+              "accept_on": null,
+              "accept_delta": null,
+              "token_parity": {
+                "off_off": true,
+                "off_on": true
+              },
+              "graphs_reused": {
+                "off": [
+                  8,
+                  8
+                ],
+                "on": [
+                  8,
+                  8
+                ]
+              },
+              "arms": {
+                "off": [
+                  {
+                    "sampled_rounds": {
+                      "device": 0,
+                      "host_no_deferred_logits": 0,
+                      "host_undecided": 0
+                    },
+                    "reps": [
+                      3348.2763243511895,
+                      3449.681477164389,
+                      3459.7458235563417
+                    ],
+                    "accept": null,
+                    "draft_n": 0,
+                    "graphs_reused_max": 8,
+                    "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_pp2048_d32k.0.off.log",
+                    "tokens_sha256": "b3644a5c71d69a53"
+                  },
+                  {
+                    "sampled_rounds": {
+                      "device": 0,
+                      "host_no_deferred_logits": 0,
+                      "host_undecided": 0
+                    },
+                    "reps": [
+                      3353.364007008007,
+                      3463.2327451361703,
+                      3431.445647274866
+                    ],
+                    "accept": null,
+                    "draft_n": 0,
+                    "graphs_reused_max": 8,
+                    "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_pp2048_d32k.3.off.log",
+                    "tokens_sha256": "b3644a5c71d69a53"
+                  }
+                ],
+                "on": [
+                  {
+                    "sampled_rounds": {
+                      "device": 0,
+                      "host_no_deferred_logits": 0,
+                      "host_undecided": 0
+                    },
+                    "reps": [
+                      3679.3834158260197,
+                      3664.8390190829314,
+                      3668.396975005463
+                    ],
+                    "accept": null,
+                    "draft_n": 0,
+                    "graphs_reused_max": 8,
+                    "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_pp2048_d32k.1.on.log",
+                    "tokens_sha256": "b3644a5c71d69a53"
+                  },
+                  {
+                    "sampled_rounds": {
+                      "device": 0,
+                      "host_no_deferred_logits": 0,
+                      "host_undecided": 0
+                    },
+                    "reps": [
+                      3658.3775595692114,
+                      3666.9388222823827,
+                      3678.933971398444
+                    ],
+                    "accept": null,
+                    "draft_n": 0,
+                    "graphs_reused_max": 8,
+                    "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_pp2048_d32k.2.on.log",
+                    "tokens_sha256": "b3644a5c71d69a53"
+                  }
+                ]
+              }
+            },
+            {
+              "cell": {
+                "id": "q4_np4_d32k",
+                "model": "q4",
+                "kind": "steady",
+                "np": 4,
+                "depth": 32768,
+                "spec": false,
+                "sampled": false
+              },
+              "status": "OK",
+              "metric": "aggregate decode tok/s",
+              "threads": 8,
+              "n_predict": 64,
+              "off": 223.34369718566455,
+              "on": 225.97678777700776,
+              "gain": 0.011789410780436382,
+              "abba_spread": 0.014279534108175541,
+              "noisy": true,
+              "accept_off": null,
+              "accept_on": null,
+              "accept_delta": null,
+              "token_parity": {
+                "off_off": true,
+                "off_on": true
+              },
+              "graphs_reused": {
+                "off": [
+                  189,
+                  189
+                ],
+                "on": [
+                  189,
+                  189
+                ]
+              },
+              "arms": {
+                "off": [
+                  {
+                    "sampled_rounds": {
+                      "device": 0,
+                      "host_no_deferred_logits": 0,
+                      "host_undecided": 0
+                    },
+                    "reps": [
+                      223.02121099430906,
+                      229.18863918324712,
+                      216.01790939216517
+                    ],
+                    "accept": null,
+                    "draft_n": 0,
+                    "graphs_reused_max": 189,
+                    "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_np4_d32k.0.off.log",
+                    "tokens_sha256": "a8e9cbe686cd1d46"
+                  },
+                  {
+                    "sampled_rounds": {
+                      "device": 0,
+                      "host_no_deferred_logits": 0,
+                      "host_undecided": 0
+                    },
+                    "reps": [
+                      234.9391860159926,
+                      223.66618337702008,
+                      221.70752190913853
+                    ],
+                    "accept": null,
+                    "draft_n": 0,
+                    "graphs_reused_max": 189,
+                    "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_np4_d32k.3.off.log",
+                    "tokens_sha256": "a8e9cbe686cd1d46"
+                  }
+                ],
+                "on": [
+                  {
+                    "sampled_rounds": {
+                      "device": 0,
+                      "host_no_deferred_logits": 0,
+                      "host_undecided": 0
+                    },
+                    "reps": [
+                      227.59020940136662,
+                      213.72918027954893,
+                      236.22505903667073
+                    ],
+                    "accept": null,
+                    "draft_n": 0,
+                    "graphs_reused_max": 189,
+                    "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_np4_d32k.1.on.log",
+                    "tokens_sha256": "a8e9cbe686cd1d46"
+                  },
+                  {
+                    "sampled_rounds": {
+                      "device": 0,
+                      "host_no_deferred_logits": 0,
+                      "host_undecided": 0
+                    },
+                    "reps": [
+                      224.3633661526489,
+                      220.63015763789627,
+                      236.0358094456792
+                    ],
+                    "accept": null,
+                    "draft_n": 0,
+                    "graphs_reused_max": 189,
+                    "log": "/dev/shm/s1-wave33-gate/out/logs/33X_m2.q4_np4_d32k.2.on.log",
+                    "tokens_sha256": "a8e9cbe686cd1d46"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "chosen_mode": 2,
+        "mode1_cells": [
+          {
+            "cell": {
+              "id": "q4_pp2048_d64k",
+              "model": "q4",
+              "kind": "pp",
+              "np": 1,
+              "depth": 65536,
+              "spec": false,
+              "sampled": false
+            },
+            "status": "OK",
+            "metric": "prefill tok/s",
+            "threads": 8,
+            "n_predict": 1,
+            "off": 3100.7306527203023,
+            "on": 3102.6521611765684,
+            "gain": 0.0006196953787587223,
+            "abba_spread": 0.10172523865108776,
+            "noisy": true,
+            "accept_off": null,
+            "accept_on": null,
+            "accept_delta": null,
+            "token_parity": {
+              "off_off": false,
+              "off_on": false
+            },
+            "graphs_reused": {
+              "off": [
+                8,
+                8
+              ],
+              "on": [
+                8,
+                8
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    2783.0057277193077,
+                    3106.6358834647485,
+                    3101.1555135607414
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X.q4_pp2048_d64k.0.off.log",
+                  "tokens_sha256": "c0205d316b393067"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    2779.523273757256,
+                    3100.305791879863,
+                    3108.99863829503
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X.q4_pp2048_d64k.3.off.log",
+                  "tokens_sha256": "b3644a5c71d69a53"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    2870.791934868908,
+                    3263.9374751977407,
+                    2944.8431454030683
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X.q4_pp2048_d64k.1.on.log",
+                  "tokens_sha256": "b3644a5c71d69a53"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    2912.098146807854,
+                    3278.2109419894323,
+                    3260.461176950068
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X.q4_pp2048_d64k.2.on.log",
+                  "tokens_sha256": "b3644a5c71d69a53"
+                }
+              ]
+            }
+          },
+          {
+            "cell": {
+              "id": "q4_pp2048_d32k",
+              "model": "q4",
+              "kind": "pp",
+              "np": 1,
+              "depth": 32768,
+              "spec": false,
+              "sampled": false
+            },
+            "status": "OK",
+            "metric": "prefill tok/s",
+            "threads": 8,
+            "n_predict": 1,
+            "off": 3514.3667771796886,
+            "on": 3621.8864332021485,
+            "gain": 0.030594318362167527,
+            "abba_spread": 0.004995569972350217,
+            "noisy": false,
+            "accept_off": null,
+            "accept_on": null,
+            "accept_delta": null,
+            "token_parity": {
+              "off_off": true,
+              "off_on": true
+            },
+            "graphs_reused": {
+              "off": [
+                8,
+                8
+              ],
+              "on": [
+                8,
+                8
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    3396.514923603291,
+                    3525.072248490054,
+                    3528.6800014473106
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X.q4_pp2048_d32k.0.off.log",
+                  "tokens_sha256": "b3644a5c71d69a53"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    3392.795610570679,
+                    3521.2175710132274,
+                    3507.51598334615
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X.q4_pp2048_d32k.3.off.log",
+                  "tokens_sha256": "b3644a5c71d69a53"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    3483.7397129316823,
+                    3624.6697002037104,
+                    3627.0898271465007
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X.q4_pp2048_d32k.1.on.log",
+                  "tokens_sha256": "b3644a5c71d69a53"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    3480.288279347514,
+                    3624.560645908034,
+                    3619.212220496263
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 8,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X.q4_pp2048_d32k.2.on.log",
+                  "tokens_sha256": "b3644a5c71d69a53"
+                }
+              ]
+            }
+          },
+          {
+            "cell": {
+              "id": "q4_np4_d32k",
+              "model": "q4",
+              "kind": "steady",
+              "np": 4,
+              "depth": 32768,
+              "spec": false,
+              "sampled": false
+            },
+            "status": "OK",
+            "metric": "aggregate decode tok/s",
+            "threads": 8,
+            "n_predict": 64,
+            "off": 224.33360059433608,
+            "on": 227.68528222552288,
+            "gain": 0.014940613542987036,
+            "abba_spread": 0.009128394150477047,
+            "noisy": false,
+            "accept_off": null,
+            "accept_on": null,
+            "accept_delta": null,
+            "token_parity": {
+              "off_off": true,
+              "off_on": true
+            },
+            "graphs_reused": {
+              "off": [
+                188,
+                189
+              ],
+              "on": [
+                189,
+                189
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    225.69615473614107,
+                    214.82411896362046,
+                    225.35750335804647
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 188,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X.q4_np4_d32k.0.off.log",
+                  "tokens_sha256": "a8e9cbe686cd1d46"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    233.87568015829646,
+                    223.30969783062568,
+                    211.23212930422346
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 189,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X.q4_np4_d32k.3.off.log",
+                  "tokens_sha256": "a8e9cbe686cd1d46"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    217.53927033918325,
+                    226.40802354644472,
+                    235.2417910531441
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 189,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X.q4_np4_d32k.1.on.log",
+                  "tokens_sha256": "a8e9cbe686cd1d46"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    236.68482481688176,
+                    227.05582669465974,
+                    228.31473775638602
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 189,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33X.q4_np4_d32k.2.on.log",
+                  "tokens_sha256": "a8e9cbe686cd1d46"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "33K": {
+      "lever": "33K",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33K.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33K.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q27_b4": {
+            "status": "PASS",
+            "mean_kld": 1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q27_b4.33K.log",
+            "aa_mean_kld": 1e-06,
+            "limit": 0.0005
+          }
+        },
+        "clean": true
+      },
+      "abba": {
+        "verdict": "INCOMPLETE",
+        "reason": "at least one target cell errored",
+        "off_env": {
+          "LLAMA_DEVICE_SAMPLED_ACCEPT": "0",
+          "LLAMA_HYBRID_MIXED_SLOT_PACK": "0",
+          "GGML_HIP_MMVF_W33C": "0",
+          "LLAMA_QSA_INCR_INPUT": "0",
+          "GGML_HIP_Q4HC_W33E": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_TOP": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_GPU_CTX": "0",
+          "GGML_HIP_MOE_M1_W33I": "0",
+          "GGML_HIP_MMQ_MOE_W33J": "0",
+          "GGML_HIP_Q8MF_W33K": "0",
+          "GGML_HIP_Q4HC_BATCH_W33L": "0",
+          "GGML_HIP_Q8SK_W33M": "0",
+          "GGML_HIP_GDN_W33N": "0",
+          "GGML_HIP_TOPK_PREFILL_W33O": "0",
+          "GGML_HIP_QSA_ATTN_W33P": "0",
+          "GGML_HIP_CPY_TRANSPOSE_W33Q": "0",
+          "GGML_HIP_GV7_W33R": "0",
+          "GGML_HIP_MMVQ_W33S": "0",
+          "GGML_HIP_INDEXTAIL_W33T": "0",
+          "GGML_HIP_QUANTIZE_W33U": "0",
+          "GGML_HIP_NORM_ROPE_W33V": "0",
+          "GGML_HIP_MOE_SSM_W33W": "0",
+          "GGML_HIP_QSA_IDXFUSE_W33X": "0",
+          "GGML_HIP_FATTN_W33Y": "0",
+          "GGML_HIP_TOPK_MOE_W33Z": "0"
+        },
+        "on_env": {
+          "LLAMA_DEVICE_SAMPLED_ACCEPT": "0",
+          "LLAMA_HYBRID_MIXED_SLOT_PACK": "0",
+          "GGML_HIP_MMVF_W33C": "0",
+          "LLAMA_QSA_INCR_INPUT": "0",
+          "GGML_HIP_Q4HC_W33E": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_TOP": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_GPU_CTX": "0",
+          "GGML_HIP_MOE_M1_W33I": "0",
+          "GGML_HIP_MMQ_MOE_W33J": "0",
+          "GGML_HIP_Q8MF_W33K": "1",
+          "GGML_HIP_Q4HC_BATCH_W33L": "0",
+          "GGML_HIP_Q8SK_W33M": "0",
+          "GGML_HIP_GDN_W33N": "0",
+          "GGML_HIP_TOPK_PREFILL_W33O": "0",
+          "GGML_HIP_QSA_ATTN_W33P": "0",
+          "GGML_HIP_CPY_TRANSPOSE_W33Q": "0",
+          "GGML_HIP_GV7_W33R": "0",
+          "GGML_HIP_MMVQ_W33S": "0",
+          "GGML_HIP_INDEXTAIL_W33T": "0",
+          "GGML_HIP_QUANTIZE_W33U": "0",
+          "GGML_HIP_NORM_ROPE_W33V": "0",
+          "GGML_HIP_MOE_SSM_W33W": "0",
+          "GGML_HIP_QSA_IDXFUSE_W33X": "0",
+          "GGML_HIP_FATTN_W33Y": "0",
+          "GGML_HIP_TOPK_MOE_W33Z": "0"
+        },
+        "cells": [
+          {
+            "cell": {
+              "id": "q4_np4_d1k",
+              "model": "q4",
+              "kind": "steady",
+              "np": 4,
+              "depth": 1024,
+              "spec": false,
+              "sampled": false
+            },
+            "status": "OK",
+            "metric": "aggregate decode tok/s",
+            "threads": 8,
+            "n_predict": 64,
+            "off": 288.75593063334793,
+            "on": 289.0334156266473,
+            "gain": 0.0009609672524846236,
+            "abba_spread": 0.010484434610211653,
+            "noisy": true,
+            "accept_off": null,
+            "accept_on": null,
+            "accept_delta": null,
+            "token_parity": {
+              "off_off": true,
+              "off_on": true
+            },
+            "graphs_reused": {
+              "off": [
+                194,
+                194
+              ],
+              "on": [
+                194,
+                194
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    288.3214227315382,
+                    289.5367191152876,
+                    289.5876037732383
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 194,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33K.q4_np4_d1k.0.off.log",
+                  "tokens_sha256": "849a0bc5c6cbcb0b"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    267.90507142099375,
+                    286.50927644225146,
+                    289.1904385351576
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 194,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33K.q4_np4_d1k.3.off.log",
+                  "tokens_sha256": "849a0bc5c6cbcb0b"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    290.63277931840923,
+                    289.47187818929086,
+                    288.7611467205171
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 194,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33K.q4_np4_d1k.1.on.log",
+                  "tokens_sha256": "849a0bc5c6cbcb0b"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    266.76469826942406,
+                    288.07853748185215,
+                    289.30568453277755
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 194,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33K.q4_np4_d1k.2.on.log",
+                  "tokens_sha256": "849a0bc5c6cbcb0b"
+                }
+              ]
+            }
+          },
+          {
+            "cell": {
+              "id": "q4_np8_d1k",
+              "model": "q4",
+              "kind": "steady",
+              "np": 8,
+              "depth": 1024,
+              "spec": false,
+              "sampled": false
+            },
+            "status": "OK",
+            "metric": "aggregate decode tok/s",
+            "threads": 8,
+            "n_predict": 64,
+            "off": 390.3053977654377,
+            "on": 387.41767327379773,
+            "gain": -0.007398628120883433,
+            "abba_spread": 0.025609206192005927,
+            "noisy": true,
+            "accept_off": null,
+            "accept_on": null,
+            "accept_delta": null,
+            "token_parity": {
+              "off_off": true,
+              "off_on": true
+            },
+            "graphs_reused": {
+              "off": [
+                194,
+                194
+              ],
+              "on": [
+                194,
+                194
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    394.9152384540546,
+                    394.8346823026637,
+                    394.16342273825853
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 194,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33K.q4_np8_d1k.0.off.log",
+                  "tokens_sha256": "5d376bd934d4ba1a"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    386.4473727926169,
+                    373.79019561762897,
+                    384.8392708934357
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 194,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33K.q4_np8_d1k.3.off.log",
+                  "tokens_sha256": "5d376bd934d4ba1a"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    388.02754444822557,
+                    374.12961584258164,
+                    384.8069148604892
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 194,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33K.q4_np8_d1k.1.on.log",
+                  "tokens_sha256": "5d376bd934d4ba1a"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    389.50694410672924,
+                    389.39427892949857,
+                    386.80780209936995
+                  ],
+                  "accept": null,
+                  "draft_n": 0,
+                  "graphs_reused_max": 194,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33K.q4_np8_d1k.2.on.log",
+                  "tokens_sha256": "5d376bd934d4ba1a"
+                }
+              ]
+            }
+          },
+          {
+            "cell": {
+              "id": "q27_np1_d1k_df2",
+              "model": "q27",
+              "kind": "spec",
+              "np": 1,
+              "depth": 1024,
+              "spec": true,
+              "sampled": false
+            },
+            "status": "ERROR",
+            "error": "RuntimeError: server exited rc=-6: /dev/shm/s1-wave33-gate/out/logs/33K.q27_np1_d1k_df2.0.off.log"
+          }
+        ]
+      }
+    },
+    "33B": {
+      "lever": "33B",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33B.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33B.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q27_b4": {
+            "status": "PASS",
+            "mean_kld": 1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q27_b4.33B.log",
+            "aa_mean_kld": 1e-06,
+            "limit": 0.0005
+          }
+        },
+        "clean": true
+      },
+      "abba": {
+        "verdict": "INCOMPLETE",
+        "reason": "at least one target cell errored",
+        "off_env": {
+          "LLAMA_DEVICE_SAMPLED_ACCEPT": "0",
+          "LLAMA_HYBRID_MIXED_SLOT_PACK": "0",
+          "GGML_HIP_MMVF_W33C": "0",
+          "LLAMA_QSA_INCR_INPUT": "0",
+          "GGML_HIP_Q4HC_W33E": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_TOP": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_GPU_CTX": "0",
+          "GGML_HIP_MOE_M1_W33I": "0",
+          "GGML_HIP_MMQ_MOE_W33J": "0",
+          "GGML_HIP_Q8MF_W33K": "0",
+          "GGML_HIP_Q4HC_BATCH_W33L": "0",
+          "GGML_HIP_Q8SK_W33M": "0",
+          "GGML_HIP_GDN_W33N": "0",
+          "GGML_HIP_TOPK_PREFILL_W33O": "0",
+          "GGML_HIP_QSA_ATTN_W33P": "0",
+          "GGML_HIP_CPY_TRANSPOSE_W33Q": "0",
+          "GGML_HIP_GV7_W33R": "0",
+          "GGML_HIP_MMVQ_W33S": "0",
+          "GGML_HIP_INDEXTAIL_W33T": "0",
+          "GGML_HIP_QUANTIZE_W33U": "0",
+          "GGML_HIP_NORM_ROPE_W33V": "0",
+          "GGML_HIP_MOE_SSM_W33W": "0",
+          "GGML_HIP_QSA_IDXFUSE_W33X": "0",
+          "GGML_HIP_FATTN_W33Y": "0",
+          "GGML_HIP_TOPK_MOE_W33Z": "0"
+        },
+        "on_env": {
+          "LLAMA_DEVICE_SAMPLED_ACCEPT": "0",
+          "LLAMA_HYBRID_MIXED_SLOT_PACK": "1",
+          "GGML_HIP_MMVF_W33C": "0",
+          "LLAMA_QSA_INCR_INPUT": "0",
+          "GGML_HIP_Q4HC_W33E": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_TOP": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_GPU_CTX": "0",
+          "GGML_HIP_MOE_M1_W33I": "0",
+          "GGML_HIP_MMQ_MOE_W33J": "0",
+          "GGML_HIP_Q8MF_W33K": "0",
+          "GGML_HIP_Q4HC_BATCH_W33L": "0",
+          "GGML_HIP_Q8SK_W33M": "0",
+          "GGML_HIP_GDN_W33N": "0",
+          "GGML_HIP_TOPK_PREFILL_W33O": "0",
+          "GGML_HIP_QSA_ATTN_W33P": "0",
+          "GGML_HIP_CPY_TRANSPOSE_W33Q": "0",
+          "GGML_HIP_GV7_W33R": "0",
+          "GGML_HIP_MMVQ_W33S": "0",
+          "GGML_HIP_INDEXTAIL_W33T": "0",
+          "GGML_HIP_QUANTIZE_W33U": "0",
+          "GGML_HIP_NORM_ROPE_W33V": "0",
+          "GGML_HIP_MOE_SSM_W33W": "0",
+          "GGML_HIP_QSA_IDXFUSE_W33X": "0",
+          "GGML_HIP_FATTN_W33Y": "0",
+          "GGML_HIP_TOPK_MOE_W33Z": "0"
+        },
+        "cells": [
+          {
+            "cell": {
+              "id": "q27_np4_d1k_df2",
+              "model": "q27",
+              "kind": "spec",
+              "np": 4,
+              "depth": 1024,
+              "spec": true,
+              "sampled": false
+            },
+            "status": "ERROR",
+            "error": "RuntimeError: server exited rc=-6: /dev/shm/s1-wave33-gate/out/logs/33B.q27_np4_d1k_df2.0.off.log"
+          },
+          {
+            "cell": {
+              "id": "q27_np8_d1k_df2",
+              "model": "q27",
+              "kind": "spec",
+              "np": 8,
+              "depth": 1024,
+              "spec": true,
+              "sampled": false
+            },
+            "status": "ERROR",
+            "error": "RuntimeError: server exited rc=-6: /dev/shm/s1-wave33-gate/out/logs/33B.q27_np8_d1k_df2.0.off.log"
+          }
+        ]
+      }
+    },
+    "33A": {
+      "lever": "33A",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33A.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33A.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          }
+        },
+        "clean": true
+      },
+      "abba": {
+        "verdict": "KEEP",
+        "reason": "",
+        "off_env": {
+          "LLAMA_DEVICE_SAMPLED_ACCEPT": "0",
+          "LLAMA_HYBRID_MIXED_SLOT_PACK": "0",
+          "GGML_HIP_MMVF_W33C": "0",
+          "LLAMA_QSA_INCR_INPUT": "0",
+          "GGML_HIP_Q4HC_W33E": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_TOP": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_GPU_CTX": "0",
+          "GGML_HIP_MOE_M1_W33I": "0",
+          "GGML_HIP_MMQ_MOE_W33J": "0",
+          "GGML_HIP_Q8MF_W33K": "0",
+          "GGML_HIP_Q4HC_BATCH_W33L": "0",
+          "GGML_HIP_Q8SK_W33M": "0",
+          "GGML_HIP_GDN_W33N": "0",
+          "GGML_HIP_TOPK_PREFILL_W33O": "0",
+          "GGML_HIP_QSA_ATTN_W33P": "0",
+          "GGML_HIP_CPY_TRANSPOSE_W33Q": "0",
+          "GGML_HIP_GV7_W33R": "0",
+          "GGML_HIP_MMVQ_W33S": "0",
+          "GGML_HIP_INDEXTAIL_W33T": "0",
+          "GGML_HIP_QUANTIZE_W33U": "0",
+          "GGML_HIP_NORM_ROPE_W33V": "0",
+          "GGML_HIP_MOE_SSM_W33W": "0",
+          "GGML_HIP_QSA_IDXFUSE_W33X": "0",
+          "GGML_HIP_FATTN_W33Y": "0",
+          "GGML_HIP_TOPK_MOE_W33Z": "0"
+        },
+        "on_env": {
+          "LLAMA_DEVICE_SAMPLED_ACCEPT": "1",
+          "LLAMA_HYBRID_MIXED_SLOT_PACK": "0",
+          "GGML_HIP_MMVF_W33C": "0",
+          "LLAMA_QSA_INCR_INPUT": "0",
+          "GGML_HIP_Q4HC_W33E": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_TOP": "0",
+          "LLAMA_MTP_DRAFT_VOCAB_GPU_CTX": "0",
+          "GGML_HIP_MOE_M1_W33I": "0",
+          "GGML_HIP_MMQ_MOE_W33J": "0",
+          "GGML_HIP_Q8MF_W33K": "0",
+          "GGML_HIP_Q4HC_BATCH_W33L": "0",
+          "GGML_HIP_Q8SK_W33M": "0",
+          "GGML_HIP_GDN_W33N": "0",
+          "GGML_HIP_TOPK_PREFILL_W33O": "0",
+          "GGML_HIP_QSA_ATTN_W33P": "0",
+          "GGML_HIP_CPY_TRANSPOSE_W33Q": "0",
+          "GGML_HIP_GV7_W33R": "0",
+          "GGML_HIP_MMVQ_W33S": "0",
+          "GGML_HIP_INDEXTAIL_W33T": "0",
+          "GGML_HIP_QUANTIZE_W33U": "0",
+          "GGML_HIP_NORM_ROPE_W33V": "0",
+          "GGML_HIP_MOE_SSM_W33W": "0",
+          "GGML_HIP_QSA_IDXFUSE_W33X": "0",
+          "GGML_HIP_FATTN_W33Y": "0",
+          "GGML_HIP_TOPK_MOE_W33Z": "0"
+        },
+        "cells": [
+          {
+            "cell": {
+              "id": "q4_np1_d1k_mtp2_sampled",
+              "model": "q4",
+              "kind": "spec",
+              "np": 1,
+              "depth": 1024,
+              "spec": true,
+              "sampled": true
+            },
+            "status": "OK",
+            "metric": "aggregate decode tok/s",
+            "threads": 8,
+            "n_predict": 256,
+            "off": 145.53854906932685,
+            "on": 149.5682690672798,
+            "gain": 0.027688334284777127,
+            "abba_spread": 0.007090965868774595,
+            "noisy": false,
+            "accept_off": 0.5948275862068966,
+            "accept_on": 0.5948275862068966,
+            "accept_delta": 0.0,
+            "token_parity": {
+              "off_off": true,
+              "off_on": true
+            },
+            "graphs_reused": {
+              "off": [
+                350,
+                350
+              ],
+              "on": [
+                350,
+                350
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    140.21450628610114,
+                    146.67872946426166,
+                    145.47297754204084
+                  ],
+                  "accept": 0.5948275862068966,
+                  "draft_n": 696,
+                  "graphs_reused_max": 350,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33A.q4_np1_d1k_mtp2_sampled.0.off.log",
+                  "tokens_sha256": "6a1e6ce4736a6f2d"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    146.07569916622728,
+                    145.6041205966129,
+                    141.57170025952968
+                  ],
+                  "accept": 0.5948275862068966,
+                  "draft_n": 696,
+                  "graphs_reused_max": 350,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33A.q4_np1_d1k_mtp2_sampled.3.off.log",
+                  "tokens_sha256": "6a1e6ce4736a6f2d"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 348,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    149.0379773217759,
+                    150.84689334947865,
+                    143.9078629907202
+                  ],
+                  "accept": 0.5948275862068966,
+                  "draft_n": 696,
+                  "graphs_reused_max": 350,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33A.q4_np1_d1k_mtp2_sampled.1.on.log",
+                  "tokens_sha256": "6a1e6ce4736a6f2d"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 348,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    144.49178682720304,
+                    150.28686592591677,
+                    150.0985608127837
+                  ],
+                  "accept": 0.5948275862068966,
+                  "draft_n": 696,
+                  "graphs_reused_max": 350,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33A.q4_np1_d1k_mtp2_sampled.2.on.log",
+                  "tokens_sha256": "6a1e6ce4736a6f2d"
+                }
+              ]
+            },
+            "sampled_rounds": {
+              "off": [
+                {
+                  "device": 0,
+                  "host_no_deferred_logits": 0,
+                  "host_undecided": 0
+                },
+                {
+                  "device": 0,
+                  "host_no_deferred_logits": 0,
+                  "host_undecided": 0
+                }
+              ],
+              "on": [
+                {
+                  "device": 348,
+                  "host_no_deferred_logits": 0,
+                  "host_undecided": 0
+                },
+                {
+                  "device": 348,
+                  "host_no_deferred_logits": 0,
+                  "host_undecided": 0
+                }
+              ]
+            }
+          },
+          {
+            "cell": {
+              "id": "q4_np4_d1k_mtp2_sampled",
+              "model": "q4",
+              "kind": "spec",
+              "np": 4,
+              "depth": 1024,
+              "spec": true,
+              "sampled": true
+            },
+            "status": "OK",
+            "metric": "aggregate decode tok/s",
+            "threads": 8,
+            "n_predict": 256,
+            "off": 203.52464789287,
+            "on": 210.99406240372636,
+            "gain": 0.03670029447631351,
+            "abba_spread": 0.006891942050554221,
+            "noisy": false,
+            "accept_off": 0.6094545454545455,
+            "accept_on": 0.6094545454545455,
+            "accept_delta": 0.0,
+            "token_parity": {
+              "off_off": true,
+              "off_on": true
+            },
+            "graphs_reused": {
+              "off": [
+                326,
+                326
+              ],
+              "on": [
+                326,
+                326
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    205.66715072825437,
+                    203.17753783871092,
+                    202.49075038168405
+                  ],
+                  "accept": 0.6094545454545455,
+                  "draft_n": 2750,
+                  "graphs_reused_max": 326,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33A.q4_np4_d1k_mtp2_sampled.0.off.log",
+                  "tokens_sha256": "4caf2ca1484bdb54"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    205.4737950886258,
+                    203.87175794702907,
+                    202.79666522947457
+                  ],
+                  "accept": 0.6094545454545455,
+                  "draft_n": 2750,
+                  "graphs_reused_max": 326,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33A.q4_np4_d1k_mtp2_sampled.3.off.log",
+                  "tokens_sha256": "4caf2ca1484bdb54"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 1342,
+                    "host_no_deferred_logits": 30,
+                    "host_undecided": 6
+                  },
+                  "reps": [
+                    212.37779003549986,
+                    211.36298245327833,
+                    210.6251423541744
+                  ],
+                  "accept": 0.6094545454545455,
+                  "draft_n": 2750,
+                  "graphs_reused_max": 326,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33A.q4_np4_d1k_mtp2_sampled.1.on.log",
+                  "tokens_sha256": "4caf2ca1484bdb54"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 1342,
+                    "host_no_deferred_logits": 30,
+                    "host_undecided": 6
+                  },
+                  "reps": [
+                    212.349959624134,
+                    209.90882360218083,
+                    208.87480107260313
+                  ],
+                  "accept": 0.6094545454545455,
+                  "draft_n": 2750,
+                  "graphs_reused_max": 326,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33A.q4_np4_d1k_mtp2_sampled.2.on.log",
+                  "tokens_sha256": "4caf2ca1484bdb54"
+                }
+              ]
+            },
+            "sampled_rounds": {
+              "off": [
+                {
+                  "device": 0,
+                  "host_no_deferred_logits": 0,
+                  "host_undecided": 0
+                },
+                {
+                  "device": 0,
+                  "host_no_deferred_logits": 0,
+                  "host_undecided": 0
+                }
+              ],
+              "on": [
+                {
+                  "device": 1342,
+                  "host_no_deferred_logits": 30,
+                  "host_undecided": 6
+                },
+                {
+                  "device": 1342,
+                  "host_no_deferred_logits": 30,
+                  "host_undecided": 6
+                }
+              ]
+            }
+          },
+          {
+            "cell": {
+              "id": "q36_np1_d1k_mtp2_sampled",
+              "model": "q36",
+              "kind": "spec",
+              "np": 1,
+              "depth": 1024,
+              "spec": true,
+              "sampled": true
+            },
+            "status": "OK",
+            "metric": "aggregate decode tok/s",
+            "threads": 8,
+            "n_predict": 256,
+            "off": 213.80910022437195,
+            "on": 220.76562749926012,
+            "gain": 0.03253616084436062,
+            "abba_spread": 0.005133958812623365,
+            "noisy": false,
+            "accept_off": 0.8858695652173914,
+            "accept_on": 0.8858695652173914,
+            "accept_delta": 0.0,
+            "token_parity": {
+              "off_off": true,
+              "off_on": true
+            },
+            "graphs_reused": {
+              "off": [
+                276,
+                276
+              ],
+              "on": [
+                276,
+                276
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    213.7146358628186,
+                    213.01345812371756,
+                    213.90356458592532
+                  ],
+                  "accept": 0.8858695652173914,
+                  "draft_n": 552,
+                  "graphs_reused_max": 276,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33A.q36_np1_d1k_mtp2_sampled.0.off.log",
+                  "tokens_sha256": "8345dc3a2a98da43"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    214.77050596910996,
+                    206.6347512835973,
+                    214.85179841865718
+                  ],
+                  "accept": 0.8858695652173914,
+                  "draft_n": 552,
+                  "graphs_reused_max": 276,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33A.q36_np1_d1k_mtp2_sampled.3.off.log",
+                  "tokens_sha256": "8345dc3a2a98da43"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 276,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    219.83608471933115,
+                    209.12128217486134,
+                    220.85548718046053
+                  ],
+                  "accept": 0.8858695652173914,
+                  "draft_n": 552,
+                  "graphs_reused_max": 276,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33A.q36_np1_d1k_mtp2_sampled.1.on.log",
+                  "tokens_sha256": "8345dc3a2a98da43"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 276,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    221.50636441431035,
+                    220.6757678180597,
+                    220.9694863581553
+                  ],
+                  "accept": 0.8858695652173914,
+                  "draft_n": 552,
+                  "graphs_reused_max": 276,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33A.q36_np1_d1k_mtp2_sampled.2.on.log",
+                  "tokens_sha256": "8345dc3a2a98da43"
+                }
+              ]
+            },
+            "sampled_rounds": {
+              "off": [
+                {
+                  "device": 0,
+                  "host_no_deferred_logits": 0,
+                  "host_undecided": 0
+                },
+                {
+                  "device": 0,
+                  "host_no_deferred_logits": 0,
+                  "host_undecided": 0
+                }
+              ],
+              "on": [
+                {
+                  "device": 276,
+                  "host_no_deferred_logits": 0,
+                  "host_undecided": 0
+                },
+                {
+                  "device": 276,
+                  "host_no_deferred_logits": 0,
+                  "host_undecided": 0
+                }
+              ]
+            }
+          },
+          {
+            "cell": {
+              "id": "q36_np4_d1k_mtp2_sampled",
+              "model": "q36",
+              "kind": "spec",
+              "np": 4,
+              "depth": 1024,
+              "spec": true,
+              "sampled": true
+            },
+            "status": "OK",
+            "metric": "aggregate decode tok/s",
+            "threads": 8,
+            "n_predict": 256,
+            "off": 309.3745437752125,
+            "on": 326.46474223819655,
+            "gain": 0.055241126999128864,
+            "abba_spread": 0.00881304748446871,
+            "noisy": false,
+            "accept_off": 0.7077896401739818,
+            "accept_on": 0.7077896401739818,
+            "accept_delta": 0.0,
+            "token_parity": {
+              "off_off": true,
+              "off_on": true
+            },
+            "graphs_reused": {
+              "off": [
+                241,
+                241
+              ],
+              "on": [
+                241,
+                241
+              ]
+            },
+            "arms": {
+              "off": [
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    309.0338167098329,
+                    311.4400555196392,
+                    304.451825757235
+                  ],
+                  "accept": 0.7077896401739818,
+                  "draft_n": 2529,
+                  "graphs_reused_max": 241,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33A.q36_np4_d1k_mtp2_sampled.0.off.log",
+                  "tokens_sha256": "d728cf9edf76f079"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 0,
+                    "host_no_deferred_logits": 0,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    307.9158858029266,
+                    309.71527084059204,
+                    310.69552120761114
+                  ],
+                  "accept": 0.7077896401739818,
+                  "draft_n": 2529,
+                  "graphs_reused_max": 241,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33A.q36_np4_d1k_mtp2_sampled.3.off.log",
+                  "tokens_sha256": "d728cf9edf76f079"
+                }
+              ],
+              "on": [
+                {
+                  "sampled_rounds": {
+                    "device": 1201,
+                    "host_no_deferred_logits": 65,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    325.30220813986506,
+                    327.62727633652804,
+                    329.5139690787217
+                  ],
+                  "accept": 0.7077896401739818,
+                  "draft_n": 2529,
+                  "graphs_reused_max": 241,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33A.q36_np4_d1k_mtp2_sampled.1.on.log",
+                  "tokens_sha256": "d728cf9edf76f079"
+                },
+                {
+                  "sampled_rounds": {
+                    "device": 1201,
+                    "host_no_deferred_logits": 65,
+                    "host_undecided": 0
+                  },
+                  "reps": [
+                    324.750127061178,
+                    330.0668310403257,
+                    322.66370439076013
+                  ],
+                  "accept": 0.7077896401739818,
+                  "draft_n": 2529,
+                  "graphs_reused_max": 241,
+                  "log": "/dev/shm/s1-wave33-gate/out/logs/33A.q36_np4_d1k_mtp2_sampled.2.on.log",
+                  "tokens_sha256": "d728cf9edf76f079"
+                }
+              ]
+            },
+            "sampled_rounds": {
+              "off": [
+                {
+                  "device": 0,
+                  "host_no_deferred_logits": 0,
+                  "host_undecided": 0
+                },
+                {
+                  "device": 0,
+                  "host_no_deferred_logits": 0,
+                  "host_undecided": 0
+                }
+              ],
+              "on": [
+                {
+                  "device": 1201,
+                  "host_no_deferred_logits": 65,
+                  "host_undecided": 0
+                },
+                {
+                  "device": 1201,
+                  "host_no_deferred_logits": 65,
+                  "host_undecided": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}
