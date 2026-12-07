@@ -1,0 +1,589 @@
+{
+  "suite": "spec_q36_d64k",
+  "commit": "4290d00641acefd320084bd296f5ab84031d64ba",
+  "base_commit": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+  "winners_default_on": [
+    "33A",
+    "33I-v2",
+    "33J",
+    "33K",
+    "33Q",
+    "33S-v2",
+    "33X=2"
+  ],
+  "updated": "2026-12-07T11:48:34Z",
+  "cells": {
+    "q4_np1_d1k_mtp2_greedy": {
+      "status": "OK",
+      "base_med": 151.99540478337505,
+      "cand_med": 149.25045526385378,
+      "ratio": 0.9819405756152076,
+      "gain_pct": -1.8059424384792355,
+      "spread_pct": 1.5599221612949503,
+      "accept_base": 0.6002886002886003,
+      "accept_cand": 0.6002886002886003,
+      "accept_delta": 0.0,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      },
+      "cand_w33a_enabled": true,
+      "cand_sampled_rounds": [
+        {
+          "device": 0,
+          "host_no_deferred_logits": 0,
+          "host_undecided": 0
+        },
+        {
+          "device": 0,
+          "host_no_deferred_logits": 0,
+          "host_undecided": 0
+        }
+      ],
+      "base_reps": [
+        [
+          153.96977380877917,
+          152.52639719542088,
+          147.64557219003368
+        ],
+        [
+          154.01701647380446,
+          151.46441237132922,
+          148.4388408782013
+        ]
+      ],
+      "cand_reps": [
+        [
+          150.414550727601,
+          143.33441767313371,
+          150.92969152565155
+        ],
+        [
+          144.9277823728188,
+          148.08635980010655,
+          150.54767597905976
+        ]
+      ]
+    },
+    "q4_np1_d1k_mtp2_sampled": {
+      "status": "OK",
+      "base_med": 139.2162555829879,
+      "cand_med": 140.12761727269248,
+      "ratio": 1.0065463740989735,
+      "gain_pct": 0.6546374098973518,
+      "spread_pct": 0.8740293200491864,
+      "accept_base": 0.5561719833564494,
+      "accept_cand": 0.5561719833564494,
+      "accept_delta": 0.0,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      },
+      "cand_w33a_enabled": true,
+      "cand_sampled_rounds": [
+        {
+          "device": 362,
+          "host_no_deferred_logits": 0,
+          "host_undecided": 0
+        },
+        {
+          "device": 362,
+          "host_no_deferred_logits": 0,
+          "host_undecided": 0
+        }
+      ],
+      "base_reps": [
+        [
+          138.6240051290882,
+          137.3156296297091,
+          140.87669327181717
+        ],
+        [
+          139.8085060368876,
+          137.37126139550955,
+          140.5854946522596
+        ]
+      ],
+      "cand_reps": [
+        [
+          134.7120976199635,
+          142.51636015442983,
+          139.51523904246767
+        ],
+        [
+          140.7399955029173,
+          144.2463186198332,
+          136.2756089017783
+        ]
+      ]
+    },
+    "q4_np4_d1k_mtp2_sampled": {
+      "status": "OK",
+      "base_med": 206.8641402329788,
+      "cand_med": 214.5459714003473,
+      "ratio": 1.0371346679937707,
+      "gain_pct": 3.7134667993770742,
+      "spread_pct": 1.3065895202060187,
+      "accept_base": 0.6339650687476774,
+      "accept_cand": 0.6339650687476774,
+      "accept_delta": 0.0,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      },
+      "cand_w33a_enabled": true,
+      "cand_sampled_rounds": [
+        {
+          "device": 1320,
+          "host_no_deferred_logits": 25,
+          "host_undecided": 3
+        },
+        {
+          "device": 1320,
+          "host_no_deferred_logits": 25,
+          "host_undecided": 3
+        }
+      ],
+      "base_reps": [
+        [
+          206.98198428990665,
+          206.36876061836833,
+          201.7433512234524
+        ],
+        [
+          207.9765897451976,
+          208.5288306547058,
+          206.74629617605095
+        ]
+      ],
+      "cand_reps": [
+        [
+          212.67928937433493,
+          215.61891507497612,
+          211.08484204490108
+        ],
+        [
+          216.5778131768133,
+          215.48252455267607,
+          213.6094182480185
+        ]
+      ]
+    },
+    "q36_np1_d1k_mtp3_greedy": {
+      "status": "OK",
+      "base_med": 191.44900199758064,
+      "cand_med": 205.66165259858755,
+      "ratio": 1.0742372665969109,
+      "gain_pct": 7.423726659691088,
+      "spread_pct": 0.09138696546664682,
+      "accept_base": 0.6039360393603936,
+      "accept_cand": 0.6039360393603936,
+      "accept_delta": 0.0,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      },
+      "cand_w33a_enabled": true,
+      "cand_sampled_rounds": [
+        {
+          "device": 0,
+          "host_no_deferred_logits": 0,
+          "host_undecided": 0
+        },
+        {
+          "device": 0,
+          "host_no_deferred_logits": 0,
+          "host_undecided": 0
+        }
+      ],
+      "base_reps": [
+        [
+          187.16788666984462,
+          191.36152228090975,
+          193.1855313092621
+        ],
+        [
+          187.22524147302383,
+          191.53648171425152,
+          191.68735791923373
+        ]
+      ],
+      "cand_reps": [
+        [
+          201.2774830250748,
+          205.61076436604822,
+          206.175603627402
+        ],
+        [
+          201.16012817671918,
+          205.84817892709677,
+          205.7125408311269
+        ]
+      ]
+    },
+    "q36_np1_d1k_mtp2_sampled": {
+      "status": "OK",
+      "base_med": 175.79495841099634,
+      "cand_med": 182.63191133710438,
+      "ratio": 1.0388916325468431,
+      "gain_pct": 3.8891632546843136,
+      "spread_pct": 1.4735471066273784,
+      "accept_base": 0.6475903614457831,
+      "accept_cand": 0.6475903614457831,
+      "accept_delta": 0.0,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      },
+      "cand_w33a_enabled": true,
+      "cand_sampled_rounds": [
+        {
+          "device": 331,
+          "host_no_deferred_logits": 0,
+          "host_undecided": 1
+        },
+        {
+          "device": 331,
+          "host_no_deferred_logits": 0,
+          "host_undecided": 1
+        }
+      ],
+      "base_reps": [
+        [
+          176.43856009593847,
+          175.7801100685611,
+          175.29888116858615
+        ],
+        [
+          186.6415672642356,
+          175.80980675343156,
+          168.1950957989333
+        ]
+      ],
+      "cand_reps": [
+        [
+          191.2107299096156,
+          180.26594860730472,
+          178.6180267452586
+        ],
+        [
+          194.2715688871047,
+          182.30670682161787,
+          182.9571158525909
+        ]
+      ]
+    },
+    "q36_np4_d1k_mtp2_sampled": {
+      "status": "OK",
+      "base_med": 309.6863109234407,
+      "cand_med": 326.54213960120035,
+      "ratio": 1.0544287173285056,
+      "gain_pct": 5.442871732850563,
+      "spread_pct": 1.7814598406275834,
+      "accept_base": 0.7273092369477911,
+      "accept_cand": 0.7273092369477911,
+      "accept_delta": 0.0,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      },
+      "cand_w33a_enabled": true,
+      "cand_sampled_rounds": [
+        {
+          "device": 1150,
+          "host_no_deferred_logits": 99,
+          "host_undecided": 0
+        },
+        {
+          "device": 1150,
+          "host_no_deferred_logits": 99,
+          "host_undecided": 0
+        }
+      ],
+      "base_reps": [
+        [
+          312.95516977280386,
+          311.80811672131426,
+          307.8173673550798
+        ],
+        [
+          310.38590029853515,
+          304.8650723838293,
+          308.9867215483462
+        ]
+      ],
+      "cand_reps": [
+        [
+          327.93925034733974,
+          324.65561262833245,
+          325.145028855061
+        ],
+        [
+          330.96224593478246,
+          331.0717413743065,
+          325.0356305839414
+        ]
+      ]
+    },
+    "q36_np1_d1k": {
+      "status": "OK",
+      "base_med": 197.00500409166364,
+      "cand_med": 194.49311061263495,
+      "ratio": 0.9872495955592075,
+      "gain_pct": -1.275040444079245,
+      "spread_pct": 0.43995493312739387,
+      "accept_base": null,
+      "accept_cand": null,
+      "accept_delta": null,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      },
+      "cand_w33a_enabled": true,
+      "cand_sampled_rounds": [
+        {
+          "device": 0,
+          "host_no_deferred_logits": 0,
+          "host_undecided": 0
+        },
+        {
+          "device": 0,
+          "host_no_deferred_logits": 0,
+          "host_undecided": 0
+        }
+      ],
+      "base_reps": [
+        [
+          190.97921608999894,
+          197.28486701766934,
+          197.4833219163288
+        ],
+        [
+          196.72514116565793,
+          197.8716431384916,
+          192.52347131851502
+        ]
+      ],
+      "cand_reps": [
+        [
+          189.43598395714008,
+          194.50463620035194,
+          194.1812378447096
+        ],
+        [
+          194.48158502491796,
+          195.07318292378125,
+          195.03691987944282
+        ]
+      ]
+    },
+    "q36_np4_d1k": {
+      "status": "OK",
+      "base_med": 348.4847269110101,
+      "cand_med": 390.1496826938681,
+      "ratio": 1.1195603496089448,
+      "gain_pct": 11.95603496089448,
+      "spread_pct": 0.5998510931389447,
+      "accept_base": null,
+      "accept_cand": null,
+      "accept_delta": null,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      },
+      "cand_w33a_enabled": true,
+      "cand_sampled_rounds": [
+        {
+          "device": 0,
+          "host_no_deferred_logits": 0,
+          "host_undecided": 0
+        },
+        {
+          "device": 0,
+          "host_no_deferred_logits": 0,
+          "host_undecided": 0
+        }
+      ],
+      "base_reps": [
+        [
+          350.21635596453655,
+          345.423934933903,
+          350.14487422488384
+        ],
+        [
+          348.91496904093435,
+          322.7306380234691,
+          348.0544847810859
+        ]
+      ],
+      "cand_reps": [
+        [
+          386.41544462715757,
+          390.81126244083055,
+          390.77438186013273
+        ],
+        [
+          389.9995913026683,
+          384.8455892593991,
+          390.2997740850679
+        ]
+      ]
+    },
+    "q36_pp2048_d2k": {
+      "status": "OK",
+      "base_med": 5589.954459304028,
+      "cand_med": 5746.062497345397,
+      "ratio": 1.0279265312763934,
+      "gain_pct": 2.792653127639344,
+      "spread_pct": 0.044891110998868916,
+      "accept_base": null,
+      "accept_cand": null,
+      "accept_delta": null,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      },
+      "cand_w33a_enabled": true,
+      "cand_sampled_rounds": [
+        {
+          "device": 0,
+          "host_no_deferred_logits": 0,
+          "host_undecided": 0
+        },
+        {
+          "device": 0,
+          "host_no_deferred_logits": 0,
+          "host_undecided": 0
+        }
+      ],
+      "base_reps": [
+        [
+          5535.3445806057525,
+          5597.953248343574,
+          5590.0078609485545
+        ],
+        [
+          5529.7100412298205,
+          5595.032223342321,
+          5589.901057659502
+        ]
+      ],
+      "cand_reps": [
+        [
+          5688.351655676964,
+          5744.772761698523,
+          5749.417478453722
+        ],
+        [
+          5685.603873317638,
+          5747.352232992271,
+          5749.288357129622
+        ]
+      ]
+    },
+    "q4_mixed_slots_013_d1k": {
+      "status": "OK",
+      "base_med": 247.08250620226113,
+      "cand_med": 238.56351351164648,
+      "ratio": 0.9655216679579856,
+      "gain_pct": -3.447833204201445,
+      "spread_pct": 0.9559653851958437,
+      "accept_base": null,
+      "accept_cand": null,
+      "accept_delta": null,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      },
+      "cand_w33a_enabled": true,
+      "cand_sampled_rounds": [
+        {
+          "device": 0,
+          "host_no_deferred_logits": 0,
+          "host_undecided": 0
+        },
+        {
+          "device": 0,
+          "host_no_deferred_logits": 0,
+          "host_undecided": 0
+        }
+      ],
+      "base_reps": [
+        [
+          227.67944339591355,
+          245.58519998145954,
+          246.82232633302635
+        ],
+        [
+          247.69345646124813,
+          247.4462251351547,
+          247.3426860714959
+        ]
+      ],
+      "cand_reps": [
+        [
+          239.12945014576823,
+          219.84995585316497,
+          237.99757687752475
+        ],
+        [
+          240.3489670592661,
+          240.2781614884031,
+          222.04629854391402
+        ]
+      ]
+    },
+    "q4_np8_d64k": {
+      "status": "OK",
+      "base_med": 263.6986674032063,
+      "cand_med": 286.50075909121676,
+      "ratio": 1.086470257557825,
+      "gain_pct": 8.64702575578249,
+      "spread_pct": 1.6199627028885166,
+      "accept_base": null,
+      "accept_cand": null,
+      "accept_delta": null,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      },
+      "cand_w33a_enabled": true,
+      "cand_sampled_rounds": [
+        {
+          "device": 0,
+          "host_no_deferred_logits": 0,
+          "host_undecided": 0
+        },
+        {
+          "device": 0,
+          "host_no_deferred_logits": 0,
+          "host_undecided": 0
+        }
+      ],
+      "base_reps": [
+        [
+          265.8345774331793,
+          272.14237016504836,
+          259.4230867603479
+        ],
+        [
+          255.6689528272961,
+          268.0502008158755,
+          261.5627573732333
+        ]
+      ],
+      "cand_reps": [
+        [
+          287.57221086599134,
+          285.42930731644225,
+          295.94693371931
+        ],
+        [
+          288.4336893013826,
+          281.0075059018998,
+          283.4441344935787
+        ]
+      ]
+    }
+  }
+}
