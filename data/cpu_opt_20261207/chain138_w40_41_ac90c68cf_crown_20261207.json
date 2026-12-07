@@ -1,0 +1,254 @@
+{
+  "chain": "Chain #138",
+  "commit": "ac90c68cf",
+  "pin": "48-95 --interleave=1,2,3 (Node 1 idle)",
+  "bench": [
+    {
+      "tag": "ds41_pp512_w41_all_on_A1",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "avg_ts": 268.05,
+          "stddev_ts": 5.75
+        }
+      ]
+    },
+    {
+      "tag": "ds41_pp512_w41_hcmix_off",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "avg_ts": 263.93,
+          "stddev_ts": 3.23
+        }
+      ]
+    },
+    {
+      "tag": "ds41_pp512_w40_41_off",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "avg_ts": 249.99,
+          "stddev_ts": 7.77
+        }
+      ]
+    },
+    {
+      "tag": "ds41_pp512_w41_all_on_B2",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "avg_ts": 268.59,
+          "stddev_ts": 3.28
+        }
+      ]
+    },
+    {
+      "tag": "ds41_d0_tg64_w41_on",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "avg_ts": 17.19,
+          "stddev_ts": 0.04
+        }
+      ]
+    },
+    {
+      "tag": "q4_pp3_tg64_w41_on",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 3,
+          "n_gen": 0,
+          "n_depth": 0,
+          "avg_ts": 100.67,
+          "stddev_ts": 1.04
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "avg_ts": 47.55,
+          "stddev_ts": 0.13
+        }
+      ],
+      "fuse_lines": [
+        "[hc-fuse-cpu] GGML_CPU_HC_FUSE enabled",
+        "[hc-fuse-cpu] engaged: 326 anchors, 808 elided ops (unsafe_dropped=0)",
+        "[gdn-conv-2src] armed 30/30 chains, 30 tail writebacks elided",
+        "[gdn-conv-l2-fuse] fused: nr=8192 T=3 S=1 D=128 Hq=16 Hk=16 nc=4",
+        "[gdn-gated-rmsnorm-cpu] fused 30 chains (silu=0, sigmoid=30, empty_nodes_skipped=60)"
+      ]
+    },
+    {
+      "tag": "q38_pp4_tg64_w41_on",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 4,
+          "n_gen": 0,
+          "n_depth": 0,
+          "avg_ts": 83.61,
+          "stddev_ts": 1.93
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "avg_ts": 31.27,
+          "stddev_ts": 0.63
+        }
+      ],
+      "fuse_lines": [
+        "[hc-fuse-cpu] GGML_CPU_HC_FUSE enabled",
+        "[hc-fuse-cpu] drop kind=1 node=6160: node 6154 (GET_ROWS) overwrites input  (reshaped)",
+        "[hc-fuse-cpu] engaged: 389 anchors, 1058 elided ops (unsafe_dropped=1)",
+        "[gdn-conv-2src] armed 36/36 chains, 36 tail writebacks elided",
+        "[gdn-conv-l2-fuse] fused: nr=10240 T=4 S=1 D=128 Hq=16 Hk=16 nc=4",
+        "[gdn-gated-rmsnorm-cpu] fused 36 chains (silu=0, sigmoid=36, empty_nodes_skipped=36)"
+      ]
+    }
+  ],
+  "srv": [
+    {
+      "tag": "q4_mtp_k64k_w41_on_A1",
+      "mean_tg": 70.09,
+      "peak_tg": 77.62,
+      "acc_pct": 73.74,
+      "tgs": [
+        74.04,
+        70.47,
+        58.25,
+        77.62
+      ],
+      "shas": [
+        "e82e3a1b17135512",
+        "b18a1333811cb1ac",
+        "6f3fbbaa7448141a",
+        "e790d75532bd22d7"
+      ],
+      "fuse_lines": [
+        "[mtp-vocab-top] INFO: LLAMA_MTP_DRAFT_VOCAB_TOP ACTIVE: zero-copy K 65536 of vocab 248320 (0 MB extra RAM)",
+        "[gdn-conv-2src] armed 30/30 chains, 90 tail writebacks elided",
+        "[gdn-conv-l2-fuse] fused: nr=8192 T=2 S=1 D=128 Hq=16 Hk=16 nc=4",
+        "[gdn-conv-2src] armed 0/30 chains, 0 tail writebacks elided; first rejection at node 49: n_tokens > 4"
+      ]
+    },
+    {
+      "tag": "q4_mtp_k64k_w40_41_off",
+      "mean_tg": 74.6,
+      "peak_tg": 85.07,
+      "acc_pct": 77.35,
+      "tgs": [
+        78.54,
+        69.6,
+        65.19,
+        85.07
+      ],
+      "shas": [
+        "4ac17d59135ec828",
+        "b18a1333811cb1ac",
+        "aa1b4b03e6169d8d",
+        "680199504fba946e"
+      ]
+    },
+    {
+      "tag": "q4_mtp_k64k_w41_on_B2",
+      "mean_tg": 69.95,
+      "peak_tg": 76.89,
+      "acc_pct": 73.74,
+      "tgs": [
+        73.45,
+        70.51,
+        58.96,
+        76.89
+      ],
+      "shas": [
+        "e82e3a1b17135512",
+        "b18a1333811cb1ac",
+        "6f3fbbaa7448141a",
+        "e790d75532bd22d7"
+      ]
+    },
+    {
+      "tag": "q4_mtp_k32k_w41_on",
+      "mean_tg": 70.69,
+      "peak_tg": 79.39,
+      "acc_pct": 71.38,
+      "tgs": [
+        72.59,
+        70.14,
+        60.66,
+        79.39
+      ],
+      "shas": [
+        "89c2445d629e5425",
+        "a8ed163de464f5a9",
+        "3fafbe059c313ccb",
+        "e790d75532bd22d7"
+      ]
+    },
+    {
+      "tag": "q38_mtp_k64k_w41_on",
+      "mean_tg": 52.03,
+      "peak_tg": 56.5,
+      "acc_pct": 79.58,
+      "tgs": [
+        56.5,
+        55.46,
+        41.53,
+        54.64
+      ],
+      "shas": [
+        "564a5a1921693345",
+        "d91e00081e9a0194",
+        "2f462eea70674dc6",
+        "84b654b22d1dd83d"
+      ],
+      "fuse_lines": [
+        "[gdn-conv-2src] armed 36/36 chains, 144 tail writebacks elided",
+        "[gdn-conv-l2-fuse] fused: nr=10240 T=2 S=1 D=128 Hq=16 Hk=16 nc=4",
+        "[mtp-vocab-top] INFO: LLAMA_MTP_DRAFT_VOCAB_TOP ACTIVE: zero-copy K 65536 of vocab 248320 (0 MB extra RAM)",
+        "[gdn-conv-2src] armed 0/36 chains, 0 tail writebacks elided; first rejection at node 54: n_tokens > 4"
+      ]
+    },
+    {
+      "tag": "q36_mtp_k64k_w41_on",
+      "mean_tg": 105.28,
+      "peak_tg": 118.0,
+      "acc_pct": 82.31,
+      "tgs": [
+        101.68,
+        110.54,
+        90.9,
+        118.0
+      ],
+      "shas": [
+        "87a17c908342b01d",
+        "04958be98289bae5",
+        "b15561f53b0d926c",
+        "e8ea5d3267939caa"
+      ],
+      "fuse_lines": [
+        "[mtp-vocab-top] INFO: LLAMA_MTP_DRAFT_VOCAB_TOP ACTIVE: zero-copy K 65536 of vocab 248320 (0 MB extra RAM)",
+        "[gdn-conv-2src] armed 0/30 chains, 0 tail writebacks elided; first rejection at node 39: CONCAT has another consumer",
+        "[gdn-conv-l2-fuse] fused: nr=8192 T=2 S=1 D=128 Hq=16 Hk=16 nc=4"
+      ]
+    }
+  ]
+}
