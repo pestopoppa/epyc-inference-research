@@ -1,0 +1,2185 @@
+{
+ "all_rows_including_non_production": {
+  "autopilot": {
+   "n_gaps": 0,
+   "qualified_sessions": 0,
+   "status": "deferred_insufficient_n",
+   "total_sessions": 0
+  },
+  "chat_repl": {
+   "n_gaps": 0,
+   "qualified_sessions": 0,
+   "status": "deferred_insufficient_n",
+   "total_sessions": 0
+  },
+  "opencode_v1": {
+   "n_gaps": 47,
+   "qualified_sessions": 1,
+   "status": "deferred_insufficient_n",
+   "total_sessions": 6
+  },
+  "unmapped:None": {
+   "n_gaps": 0,
+   "qualified_sessions": 0,
+   "status": "deferred_insufficient_n",
+   "total_sessions": 0
+  },
+  "unmapped:external_passthrough": {
+   "n_gaps": 0,
+   "qualified_sessions": 0,
+   "status": "deferred_insufficient_n",
+   "total_sessions": 0
+  },
+  "unmapped:orchestrator_internal": {
+   "n_gaps": 61,
+   "qualified_sessions": 33,
+   "status": "deferred_insufficient_n",
+   "total_sessions": 47
+  }
+ },
+ "classes": {
+  "autopilot": {
+   "calls_without_session_key_or_enqueue": 0,
+   "n_gaps": 0,
+   "overlapping_pairs_excluded": 0,
+   "p50_s": null,
+   "p90_s": null,
+   "p99_s": null,
+   "per_role": {},
+   "qualified_sessions": 0,
+   "replicate": {
+    "early": {
+     "n_gaps": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "return_within": null,
+     "sessions": 0
+    },
+    "late": {
+     "n_gaps": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "return_within": null,
+     "sessions": 0
+    }
+   },
+   "return_within": null,
+   "status": "deferred_insufficient_n",
+   "total_sessions": 0
+  },
+  "chat_repl": {
+   "calls_without_session_key_or_enqueue": 0,
+   "n_gaps": 0,
+   "overlapping_pairs_excluded": 0,
+   "p50_s": null,
+   "p90_s": null,
+   "p99_s": null,
+   "per_role": {},
+   "qualified_sessions": 0,
+   "replicate": {
+    "early": {
+     "n_gaps": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "return_within": null,
+     "sessions": 0
+    },
+    "late": {
+     "n_gaps": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "return_within": null,
+     "sessions": 0
+    }
+   },
+   "return_within": null,
+   "status": "deferred_insufficient_n",
+   "total_sessions": 0
+  },
+  "opencode_v1": {
+   "calls_without_session_key_or_enqueue": 20,
+   "n_gaps": 0,
+   "overlapping_pairs_excluded": 0,
+   "p50_s": null,
+   "p90_s": null,
+   "p99_s": null,
+   "per_role": {},
+   "qualified_sessions": 0,
+   "replicate": {
+    "early": {
+     "n_gaps": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "return_within": null,
+     "sessions": 0
+    },
+    "late": {
+     "n_gaps": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "return_within": null,
+     "sessions": 0
+    }
+   },
+   "return_within": null,
+   "status": "deferred_insufficient_n",
+   "total_sessions": 0
+  },
+  "unmapped:None": {
+   "calls_without_session_key_or_enqueue": 1,
+   "n_gaps": 0,
+   "overlapping_pairs_excluded": 0,
+   "p50_s": null,
+   "p90_s": null,
+   "p99_s": null,
+   "per_role": {},
+   "qualified_sessions": 0,
+   "replicate": {
+    "early": {
+     "n_gaps": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "return_within": null,
+     "sessions": 0
+    },
+    "late": {
+     "n_gaps": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "return_within": null,
+     "sessions": 0
+    }
+   },
+   "return_within": null,
+   "status": "deferred_insufficient_n",
+   "total_sessions": 0
+  },
+  "unmapped:external_passthrough": {
+   "calls_without_session_key_or_enqueue": 10,
+   "n_gaps": 0,
+   "overlapping_pairs_excluded": 0,
+   "p50_s": null,
+   "p90_s": null,
+   "p99_s": null,
+   "per_role": {},
+   "qualified_sessions": 0,
+   "replicate": {
+    "early": {
+     "n_gaps": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "return_within": null,
+     "sessions": 0
+    },
+    "late": {
+     "n_gaps": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "return_within": null,
+     "sessions": 0
+    }
+   },
+   "return_within": null,
+   "status": "deferred_insufficient_n",
+   "total_sessions": 0
+  },
+  "unmapped:orchestrator_internal": {
+   "calls_without_session_key_or_enqueue": 162,
+   "n_gaps": 0,
+   "overlapping_pairs_excluded": 0,
+   "p50_s": null,
+   "p90_s": null,
+   "p99_s": null,
+   "per_role": {},
+   "qualified_sessions": 0,
+   "replicate": {
+    "early": {
+     "n_gaps": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "return_within": null,
+     "sessions": 0
+    },
+    "late": {
+     "n_gaps": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "return_within": null,
+     "sessions": 0
+    }
+   },
+   "return_within": null,
+   "status": "deferred_insufficient_n",
+   "total_sessions": 0
+  }
+ },
+ "generated_at": "2026-12-07T11:25:56.488407+00:00",
+ "horizons_s": {
+  "1h": 3600,
+  "24h": 86400,
+  "3m": 180,
+  "72h": 259200,
+  "7d": 604800
+ },
+ "inference_calls": 0,
+ "item": "HSF-3",
+ "method": {
+  "class_mapping": "opencode_v1 = derived v1_client/external:opencode or tap x_session_id (not proof the client was OpenCode); autopilot = campaign workload; chat_repl = session_messages",
+  "gap": "next ts_enqueue - previous ts_completion, same session key, negatives excluded",
+  "population": "classes uses localhost backends on ports 8000-9999; all_rows_including_non_production is for source pricing only",
+  "replicate": "qualified sessions split in half by first enqueue time",
+  "return_within": "share of observed gaps <= T; sessions that never return are not seen"
+ },
+ "min_qualified_sessions": 50,
+ "progress_log_distinct_session_keys": 10,
+ "scanned_sources": [
+  {
+   "bytes": 24202,
+   "kind": "inference_tap_events",
+   "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/ds41-c95/results/C1/orsv/r1/tap-events.jsonl",
+   "pricing": {
+    "requests": 11,
+    "requests_with_x_session_id": 0
+   },
+   "sha256": "820d0b787042674ac6902e01f8d69ac573c20c2ba54d8441ce4fa9bbdef16a6a",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 17892,
+   "kind": "inference_tap_events",
+   "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/ds41-c95/results/C1/orv/r1/tap-events.jsonl",
+   "pricing": {
+    "requests": 8,
+    "requests_with_x_session_id": 0
+   },
+   "sha256": "de247c0e1dc33273033d0a3b6ee2e09a6abf1ede8c09932a2d78dde9888f8f3c",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 16014,
+   "kind": "inference_tap_events",
+   "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/ds41-c95/results/C2/orsv/r1/tap-events.jsonl",
+   "pricing": {
+    "requests": 7,
+    "requests_with_x_session_id": 0
+   },
+   "sha256": "98451f074d722c2868b46bc75c3eb5926cfc41674a8e8c17f521753a248c2a9f",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 33054,
+   "kind": "inference_tap_events",
+   "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/ds41-c95/results/C2/orv/r1/tap-events.jsonl",
+   "pricing": {
+    "requests": 15,
+    "requests_with_x_session_id": 0
+   },
+   "sha256": "e851bd203d243912e2b8019b35950e1b56aefdd5a498f0476832b8e980b509df",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 6695,
+   "kind": "inference_tap_events",
+   "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/ds41-c95/results/smoke/orsv/r1790876854/tap-events.jsonl",
+   "pricing": {
+    "requests": 3,
+    "requests_with_x_session_id": 0
+   },
+   "sha256": "281348b2791b2fbda4adee3e9282d503f8b854c7bcacbb372f7318f9d7962e83",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 21380,
+   "kind": "inference_tap_events",
+   "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/ds41-c95/results/smoke/orv/r1790856693/tap-events.jsonl",
+   "pricing": {
+    "requests": 9,
+    "requests_with_x_session_id": 0
+   },
+   "sha256": "d005d7fc106cba91de28742d40d1660321ad598214bcb3bf5850dfeef549b570",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 2361,
+   "kind": "inference_tap_events",
+   "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/ds41-c95/results/smoke/orv/r1790875827/tap-events.jsonl",
+   "pricing": {
+    "requests": 1,
+    "requests_with_x_session_id": 0
+   },
+   "sha256": "a0425a23896d786821c5d308b77ee46e4b5c3e5a2a7b5c6ee669e17aa7b58a83",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 9590190,
+   "kind": "inference_tap_text",
+   "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/inference_tap_backup_20260929/inference_tap.log",
+   "pricing": {
+    "headers_with_session_key": 0,
+    "request_headers": 3235
+   },
+   "sha256": "628780db7ca32ef83f4ca93664995b9e26b69d112514f7f832c019c582421b38",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 9632678,
+   "kind": "inference_tap_text",
+   "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/inference_tap_backup_20260929/inference_tap.log.pre-rewrite-20260930T045216Z",
+   "pricing": {
+    "headers_with_session_key": 0,
+    "request_headers": 3259
+   },
+   "sha256": "c97fc8b912b69c656825c7b31ecc622d7e49d2059c9a5a2dca57af30349d64dc",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 5016376,
+   "kind": "inference_tap_events",
+   "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/ri18/run-v1/tap/noise-revise-20261001T125927.events.jsonl",
+   "pricing": {
+    "requests": 30,
+    "requests_with_x_session_id": 0
+   },
+   "sha256": "2b2f81c78539835065375a69dda5df2e63f697df13623a29e8d83d1249495838",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 411806,
+   "kind": "inference_tap_events",
+   "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/ri18/run-v1/tap/noise-verdict-20261001T054735.events.jsonl",
+   "pricing": {
+    "requests": 36,
+    "requests_with_x_session_id": 0
+   },
+   "sha256": "fdd94aaed994ba8ac0943887268432ae1a9702e041921989d6592b12459efe7a",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 48870473,
+   "kind": "inference_tap_events",
+   "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/ri18/run-v1/tap/revise-20261001T055134.events.jsonl",
+   "pricing": {
+    "requests": 274,
+    "requests_with_x_session_id": 0
+   },
+   "sha256": "2978358b57f31c30c2f2690e9824c59bd4bd13b1f797f5cdd50e762eb289de16",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 43615316,
+   "kind": "inference_tap_events",
+   "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/ri18/run-v1/tap/revise-20261001T113322.events.jsonl",
+   "pricing": {
+    "requests": 108,
+    "requests_with_x_session_id": 0
+   },
+   "sha256": "87c08e58d1facaaf630c1efc08dbbcff0f882051555c9a359f4c0498516cab9a",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 9246274,
+   "kind": "inference_tap_events",
+   "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/ri18/run-v1/tap/verdict-20261001T044726.events.jsonl",
+   "pricing": {
+    "requests": 720,
+    "requests_with_x_session_id": 0
+   },
+   "sha256": "a544fbb6abe66406a97b0b95f0dbbcecb0b89502b7969bea24cff83a41e84e07",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 4353040,
+   "kind": "inference_tap_events",
+   "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/ri18/run-v1/tap/verdict-20261001T105048.events.jsonl",
+   "pricing": {
+    "requests": 314,
+    "requests_with_x_session_id": 0
+   },
+   "sha256": "68527f45083d4ffd778564ab5168b0e87aa4d4f41515cfae96c4dea9a3de6073",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 1385573,
+   "kind": "dispatch_ledger",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/dispatch/dispatch.jsonl",
+   "pricing": {
+    "dispatch_rows": 882,
+    "non_production_backend_rows": 689,
+    "rows_with_session_key": 161
+   },
+   "sha256": "8d018e8d7e8e0f0a2e568dc272431a69276929ddb116047a0ab6c95004af2f3e",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 1455141,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-02-27.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 4018
+   },
+   "sha256": "b5613cdd5bd096beb6d09357e122c044d2ce7497bb840103c3e4f1d81fa7f333",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 2877960,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-02-28.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 7869
+   },
+   "sha256": "cd09ec091092d907b4d2f52e0bd11b8ee94eed4ab5df19f2f2d0e706ece0b87c",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 2671602,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-03-01.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 7202
+   },
+   "sha256": "dc88939b1cb2cb6c85fe981e003f9de50f5228d047f8b4bc271d458f238ea453",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 6830861,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-03-02.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 21950
+   },
+   "sha256": "f11541a508441a60ebda81a4ddbed4c2375b1107210cfdf892c4288e27ace8a9",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 1455765,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-03-03.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 3432
+   },
+   "sha256": "d122f3379d59ff58adcfbf9c3caf87c6f64d2d58d377282e0662f4fc685e337b",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 3506575,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-03-04.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 11399
+   },
+   "sha256": "072ecb27e3dd7c8fcb0157e34fd39fca757c73706e06905f212c9a2656da088f",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 6741204,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-03-05.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 21912
+   },
+   "sha256": "c45ee307ca7ea384662f465298149ac6958d54b92adc4da9959e87278e998f3f",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 148834,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-03-09.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 450
+   },
+   "sha256": "e6383551db09216446e00ccbb9118297655d98e57059cc3b0881e022455d6b65",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 29548,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-03-16.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 72
+   },
+   "sha256": "93365a682340c9c1a6de96e4e90a48ef02c2308766cfabb9857022004ab6fddd",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 5046724,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-03-29.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 1703
+   },
+   "sha256": "8ca740151ca03eff7fc009f109aed6b54698bf4de6df40032d14e02e0a4148e6",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 3270623,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-03-30.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 1109
+   },
+   "sha256": "29805b7d1220e5d52c8e28a0e307ac7c4cf7c294e74e965d259639c95db2ff5a",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 11434355,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-03-31.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 3680
+   },
+   "sha256": "6d38b9fcc42f6eddf90499ea14ed738363fcb5e5050f06147c5c1fa6f8ae86c9",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 19054213,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-04-01.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 9106
+   },
+   "sha256": "98337770a5a896cd85cb7d71e2f6a2c984985ab1510a22c24c829e72eba2df5c",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 20422653,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-04-02.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 10340
+   },
+   "sha256": "013e45d9c0aa069880e66de5e96eada85321dde65ed767d622c1080470adcce9",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 27177752,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-04-03.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 8418
+   },
+   "sha256": "0557daf1130ca367cf425553049dece16cce691b9414b42620ac726a8ab1f593",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 9007132,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-04-04.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 13994
+   },
+   "sha256": "f4976054ef8afb9e208dba19035b9846cd65b76db92560e33aafaac9fec7617c",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 8873781,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-04-05.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 9400
+   },
+   "sha256": "148e7f4ee058c3300a48bc5e29fd69da946dc7bc22506346e34de0223b7016af",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 11597561,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-04-06.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 8646
+   },
+   "sha256": "4d13e9d7a2167efec00e1b6870a9ee9eba245d4bec77dfc4a30c0aebf5367be8",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 18668645,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-04-07.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 12367
+   },
+   "sha256": "7825188c33c781da8cde81dd9060eba8f6f937ac19061aa2f4299060d082f4c8",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 8940,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-04-08.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 30
+   },
+   "sha256": "adb8fef286f3d04f8251bcbebeab515ce34b37ed100e64a6fbe755beaf086e35",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 18037823,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-04-09.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 16540
+   },
+   "sha256": "fed72353e3c0767377b85ef0b91dccf61fb47191e1fa5c2da7bf42c66ab81cef",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 11091430,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-04-10.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 22333
+   },
+   "sha256": "e0abc47ece25fcb709984e549081138c75c9b6af3b0a546d81cb3981d14da26d",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 26443023,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-04-11.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 32563
+   },
+   "sha256": "e0c85b230623fac0e3578b133bc7e6d430a19b20cad675849010ef3960fd2a20",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 35128135,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-04-12.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 35933
+   },
+   "sha256": "d523e4a57a04036c774b6b553a13346730a6100f3f82db35c0abff84a2393db2",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 23604780,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-04-13.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 23834
+   },
+   "sha256": "8731a94cc2c1d295e7bc6ebdca870b69efe0fc40682a8daf843205ff3011adcc",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 34327601,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-04-14.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 30031
+   },
+   "sha256": "d5c66410d7026b3bbe01267f7d096921d5593fb38423756590075ce9a3ddd3a0",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 38003296,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-04-15.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 36859
+   },
+   "sha256": "31e1140ba087fde052b30b0722b2145fbd0c35edc998fa082956dccffb46abf7",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 38788623,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-04-16.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 36899
+   },
+   "sha256": "6dcd1058c0a3d7cb2ab4b7581feedecb03faedcbf3d7a9fad1d74f2f3ffb81df",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 1105697,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-04-17.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 1096
+   },
+   "sha256": "b2d7573af6890ac752606cc0d8f89b3f6bdc0a24e44e6522a46cf864f9be8868",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 158886,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-05-08.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 196
+   },
+   "sha256": "ba2545af707051b11215ab07cb1718ed9ff1c8e16571b5a6b17b0c1cf6d5cec6",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 13756305,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-05-09.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 27286
+   },
+   "sha256": "7da239b44ea02955f54ad3dee90919a8d0cb880360f40556a923bca52763c3cc",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 5964,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-05-10.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 20
+   },
+   "sha256": "3fd0ff1269cb941da2842da40a74c0f022d3c1226f3a2cf5acd1f1216090c6b4",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 5202937,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-05-19.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 12772
+   },
+   "sha256": "f1d5768c0ca7302ec14426000f400cde0884016b1a8547123ef0c0c2c441264b",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 3363461,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-05-20.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 4919
+   },
+   "sha256": "f1ebc43deb706570403a86103a5d7adb4fe6fe7e0c1d4a88a7ba933efbc0d62b",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 8800952,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-05-21.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 13175
+   },
+   "sha256": "510545f34b6060d2c6bc4d06b9986c350ef216a4d3ccfd55d589ed859218389c",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 2248230,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-05-22.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 2837
+   },
+   "sha256": "42c939febcf947d8712f5a9d0f6869845d0454839dfbb674a0070e30d6e66ec7",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 32407528,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-05-23.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 26821
+   },
+   "sha256": "202d0f949a9277279cc7f5dd67a4188fedfe654d1b48956bcd4201fb188c20f0",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 18962689,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-05-24.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 29139
+   },
+   "sha256": "61540d32cae5c711a4747a462bbba5c7a037da2f417495b7d7e028fc57785faa",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 31323707,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-05-25.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 32545
+   },
+   "sha256": "0067d7a221f2d128189b8ae99709263a09e0adf977037bc12d4e5653989040a6",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 9884854,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-05-26.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 17270
+   },
+   "sha256": "5b0931b24c53322330432c86d5e70b7a035df14fda307cde34b590e903303fd5",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 24436040,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-05-27.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 28516
+   },
+   "sha256": "4e5b82dea3f7fb92e325c3a1cd1eeb9d54a9fa2c4e64fe3afb84fdeb9b1e24b1",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 31649073,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-05-28.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 28287
+   },
+   "sha256": "c497cd3841d2c444093efa6fdcb5ecaff9dda2cc3c869af8dd1895fbdf08d3a5",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 23566548,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-05-29.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 14526
+   },
+   "sha256": "c30082cb65f39d1af3c04ad665489cf30318a012e04f51a76e1e41c290da0572",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 58411569,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-05-30.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 32528
+   },
+   "sha256": "daa53cad08b73c24a062225746f058d236dd9d711788fd26c9d79ef9730157bd",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 13817323,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-05-31.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 20989
+   },
+   "sha256": "ccbbdb9946e4110ab6232086fd803eb0c20db24ee10090e278fff5a2f2f8ea1b",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 69820239,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-01.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 43192
+   },
+   "sha256": "4ef396594d5895e96b7e960d1b84807762c7b419db10dd2ffd004268860b3b1b",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 46813511,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-02.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 36116
+   },
+   "sha256": "6d339471d9e05d2328232cdc7490f73d8b0d47c579c731f9f449096dd9f342e4",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 39066452,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-03.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 30712
+   },
+   "sha256": "a24640c32a7fa2c03304f7e4c127694e1f6f6c560072138db8fe657e6d4a3eca",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 42250185,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-04.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 29041
+   },
+   "sha256": "93e7a84c65385a59c5f0556991d39a08b6627ae2163c9e7922007b0604cfd8f4",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 60743363,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-05.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 38538
+   },
+   "sha256": "7966cb84910982a42227baa6830daacd39e45a25bc2943b6b4d49b072c572d06",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 33645016,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-06.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 32943
+   },
+   "sha256": "adefac4027084b65f41be40c432860f7631589966545d68f4f50cb1d25df2fd0",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 3451193,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-07.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 8237
+   },
+   "sha256": "fdcb4ab78034cfe5aca44290483bea9f821f4fab9b2b885088adc363d1cd4df2",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 2980,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-08.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 10
+   },
+   "sha256": "6129870784586a3f9d2cb3cf0d8c73e3d1b1b5cda994c142f779c029114f6533",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 26683062,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-10.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 15102
+   },
+   "sha256": "ff7a9dc6428aea676e769ed65a9fd3566561969528eae801775f27d0b53f54b7",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 24054371,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-11.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 24997
+   },
+   "sha256": "eba6d2421a6d2400f107b8e7a58a7859602132577d285bf599e78a570e5bbab7",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 12670603,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-12.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 12432
+   },
+   "sha256": "5e8ab0bebb8876e85a3ab26fcff0286cf63358892680a91ebf10c1fa3aca5d2f",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 18900974,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-13.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 23124
+   },
+   "sha256": "b9d38343cc00d278156ce8cdcca5c8645564320a4eb955f7057d461179c14288",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 23226041,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-14.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 26390
+   },
+   "sha256": "b0627b3364642758e2614a2ae3bfb2578ccfa2c7d75c13d42cb5dbd0638e29f9",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 29372539,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-15.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 17284
+   },
+   "sha256": "19836814abebb0b5d512af8e7f5366c1969713ebbd31225c557a6850b5a059ea",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 14860869,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-18.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 12696
+   },
+   "sha256": "a1159842ddb01551608c42946e7f2f5d4085a69c79fc36ebffa6de96d50b5e3a",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 44945013,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-19.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 37492
+   },
+   "sha256": "c0fe3c1d896c0af660145de9276f4b5325e25b3a2d7bea3b2154c728b3f73c2a",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 28972803,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-20.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 23141
+   },
+   "sha256": "e4f9e32b3136a7ffe29078ccac63689e478766c5c3a1ac9d2a84a8eb0c92d3fb",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 57551492,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-21.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 42889
+   },
+   "sha256": "aa47f9b453107cb2e4846e5d7f406f10ae7ac915807214d07fe27fb6a8c459c4",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 35972725,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-22.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 34776
+   },
+   "sha256": "643e32a01d15bb7250dba781cf1f1580cfc1d01206ad85525b444142130b51c8",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 2980,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-23.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 10
+   },
+   "sha256": "16d4116fdc9edf9e97b8b6da1c33846241820714084b4d32478713fb36064ad1",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 24427397,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-27.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 24408
+   },
+   "sha256": "6d463ac7e16af3a4fd810c974c204f713bedbc8d1c1c82539d14f5bdf61494fc",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 27101580,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-06-28.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 41181
+   },
+   "sha256": "9a889429f9acbb23fc29e5b26e9b70bad3c6e5b007d708a1dce969268c07378c",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 4285849,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-02.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 6831
+   },
+   "sha256": "9b53d6aad838433db2b2681ef4b90e7d5307d467ac4b4f23b3ee709e28fac21a",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 22987771,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-03.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 34606
+   },
+   "sha256": "8e97e76cf4c71bdb2cd68c7ffd8192eae64032a1da80a4db5369946d19944856",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 28742963,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-04.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 40995
+   },
+   "sha256": "01db19736ebda758b801e9fc65750c22f9027a75e814c12cb5bbc0a48adb1b1c",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 26245310,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-05.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 32969
+   },
+   "sha256": "626b5b004e85a1434c297143859ef3fc8633f0f221d042871ec2e0e848fefeae",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 25855183,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-06.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 33081
+   },
+   "sha256": "76154ef21e59e0661b29a1482e3b8a6c21ecded9d592a8fe1c55d347b9156410",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 10233761,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-07.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 22273
+   },
+   "sha256": "e7abd9602915d5795b66e4a1e02e6c3446488f6826990e36e9322a4a5159fb39",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 25937242,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-08.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 31904
+   },
+   "sha256": "9a53148b1d3024d805257a7a34e0a952b86d6775cfcdcc02b43147a41fc35536",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 7152,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-09.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 24
+   },
+   "sha256": "c984f815ef9b34b49229a03eb04d72ddb30cb3430f1bbc23d0c7df4505abac20",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 4251433,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-10.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 11921
+   },
+   "sha256": "fcbe1a42865c5650770e70ae23b53523e55fc3a11d0d3dc8ff19dab39ebc029e",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 6587454,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-11.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 7430
+   },
+   "sha256": "af368d2302b59a6ba3647dd73346b2b96828ab991b5a333ad0ba6287849da582",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 10969086,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-12.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 22532
+   },
+   "sha256": "8764d39188e1dd19b7e644aec80c087844cb1a784f8c4cb8e7ea3cc798ff1455",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 8344,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-13.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 28
+   },
+   "sha256": "a47aab0af8fd0de0f875290514342a3af3339cb3dc5611fb9d2027b7ae6c43b5",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 13512634,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-14.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 14671
+   },
+   "sha256": "c3c7309cc1cc47736001971c80e34f42dd63c311b7b22d4c3f97bc65a9a895af",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 28569846,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-15.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 30588
+   },
+   "sha256": "5573ec3fcc20ecbd36544a9208177ccc3babbe2a977814bd7d311fc78790799a",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 15080779,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-16.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 18612
+   },
+   "sha256": "4ec05e43c3b5c05dee43333d6fb0e32ea7140506755c7504b34fef84023b2e38",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 452745,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-19.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 1231
+   },
+   "sha256": "c2583c56875a2d253995805ea24f9e26932c2150aa6a62423513898dc6c1f5ae",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 9083206,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-20.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 13092
+   },
+   "sha256": "9434d05132ff99a9ddf2db35c06a8fec9c0c08e27708462be6c481acb9a9b342",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 33549079,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-21.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 33311
+   },
+   "sha256": "cf1fb1a91f09c14352e6a7a62459c3cae2fb1b5deafff1562a0bcd4502fd8e67",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 52671917,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-22.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 44818
+   },
+   "sha256": "c5f3d90a13d3f87c664f0edb4acb794be75a5c456904efbe63ea2046e63b9959",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 7481181,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-23.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 14917
+   },
+   "sha256": "6e4838d6d890ee15f107436ce8e678c39ede98d0865eed8b6c5acb1eda8a1c93",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 312,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-24.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 1
+   },
+   "sha256": "5cb17ac8694393665d15dd631176cf10b61dd91203f4456f39fa8d073daea2d8",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 4860930,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-26.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 5774
+   },
+   "sha256": "488cf70b6b555b522b19722d82b0bea00b7801b27af4f5c3225096483d860478",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 11997163,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-27.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 21682
+   },
+   "sha256": "39774144a7544bca1575bc843c229a1f370b1b7eb9f87ad31e4d8d0e7160cf3d",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 7980114,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-28.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 13452
+   },
+   "sha256": "da79cd72fc10b7df27cda723543bf8587c2b09554ebc44e61a2ef7291bdc0cb9",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 208570,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-07-30.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 207
+   },
+   "sha256": "4c3d4a5012e6f650aced59400ea8ce1a75cda604580e383a41913bcf642113eb",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 1126889,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-02.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 3285
+   },
+   "sha256": "aacfa33e9be52e6d231b18cdcd6bf431017ef7e649ac37af8462b6d4076b1064",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 8013393,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-03.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 14482
+   },
+   "sha256": "dd359798425cbd1e4cbde9f471ba4983c6be0e62f5e11147b39c8f8eaa56f5f8",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 10743066,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-04.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 17444
+   },
+   "sha256": "3927a43cf4ff20fa16dd92b0708d0cbe8147c2e4b0c0462921f7f46706a8ba82",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 2060874,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-05.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 3959
+   },
+   "sha256": "57770c4ef4678dd69bb18648ce98a95a40b5a38e1d7d355b5b1906c08f42d4ab",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 5547297,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-06.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 15202
+   },
+   "sha256": "facfdeabca506f0db1ea46b48fe9c560cafd8d05f5133b93ba378b340e517606",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 7678307,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-07.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 17575
+   },
+   "sha256": "f8b2d5379f9da3879eb9d0eb646d98d8878db707d8063eb6f78faf07e677f154",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 14306320,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-08.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 19933
+   },
+   "sha256": "d5c68b6aa5a1f80f6696b5e7184dc48c37ba6950093c194b1b3d875803358312",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 22187032,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-09.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 31986
+   },
+   "sha256": "fa971e8b5bbafc02d6aece13ac99d08f016489f6e0ea1eb44b79e6d97971b14b",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 11966388,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-10.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 18043
+   },
+   "sha256": "57ebe83e41559bfa0db7d9184530432261c4d1654910c216cd4d9fada2971fc2",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 254683,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-11.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 183
+   },
+   "sha256": "31801137135da1c04202c7ca520efae3c83c94f240145d576a85f2b38957aad3",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 928357,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-12.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 750
+   },
+   "sha256": "f36f0216d3b89c002a586e522d16c47468bf025f89272f4ce49b63d59714aa57",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 50705,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-13.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 36
+   },
+   "sha256": "6bb6e985b1d1ab28df351f0b3bdfaab709489def38e11942845cfde78bc24504",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 51091,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-20.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 37
+   },
+   "sha256": "f2d14c309c676b3cf7f5e0a033793004d4f96875be164af69a916035ee69ca7f",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 2702,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-23.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 7
+   },
+   "sha256": "33979d2dc24cf5808f561f8a693f4f14a9a39fe95b0ae5ee2b0fe3793d64a704",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 7182486,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-24.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 20499
+   },
+   "sha256": "e5226d04418ee51631bbf3cd124bf0499aecaa61f2ab6f4b607069264673bf85",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 3036901,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-26.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 9268
+   },
+   "sha256": "2fac236160ab73ab0d9757aa295e9c5a21dec37e43ce942990ddf73fc0dcf7f2",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 3233,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-27.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 10
+   },
+   "sha256": "76894fb23dc5702a315553217bfdb0007586929dbeea9225e7fad63833389159",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 7995826,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-28.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 16801
+   },
+   "sha256": "92c018e0cbe60b2b5cb871ff44b83f2627783f45e1aff9f8a14a5d80562376d2",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 3383,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-08-29.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 10
+   },
+   "sha256": "de54f15fd517ddbcfe3671dab21a24cb1800255bd3611fe0153eb5bb58dfe825",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 1488551,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-09-07.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 4364
+   },
+   "sha256": "e5d765516fbdd8b010eaa0e96bf9fb96e94fd4e5b4bd81421eb6267359975091",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 6596,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-09-08.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 20
+   },
+   "sha256": "1887791f147b328682b30017ee5f1809b594d0b3443686bf9de554a22d3a5851",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 3474,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-09-17.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 9
+   },
+   "sha256": "700f42f1cb50f4a3feb8bea4be87e6d8308ed23e5d5f69d39c7901e9bf47d10c",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 772,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-09-18.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 2
+   },
+   "sha256": "bfff860d03722e3cd050a46236646c751f34d42bf3eee1c9d57072be360f74fa",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 3794404,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-09-22.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 11306
+   },
+   "sha256": "0500782d05acb2c2afa0802ebc5a005a2c222b67824d80aa72f59b5de4a8746f",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 3288,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-09-23.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 10
+   },
+   "sha256": "d68a9bf91c5c5b40f9f1edc50466d26b8ca22b91d2c4c388b702cd13fa87f555",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 4630609,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-09-24.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 13436
+   },
+   "sha256": "b12868bee3640e0c7e2b267a8bb0d681bcdc419ce4193038142d01883fa874fe",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 28981,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-09-25.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 31
+   },
+   "sha256": "2fd8b4b4525fe3315b6458f6d20a39a27a12edf8edf72a3acaf7a3ac3fda013e",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 5380,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-09-27.jsonl",
+   "pricing": {
+    "distinct_session_keys": 10,
+    "rows": 10,
+    "session_keyed:session_created": 10
+   },
+   "sha256": "d57034eef503b0d2f5f40d7c81b88c3cc17ff62190aec7c6d25550d7b6426727",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 6530301,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-10-01.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 19117
+   },
+   "sha256": "1c4af7563f5884ad6fc1e16f475bf17006ff8b6ae338938dc074a9e122959deb",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 13312,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-10-03.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 8
+   },
+   "sha256": "cdf769e77443f2b4fe40e6445807dcbf953781f72f9e908fc0cda9e8b61b7472",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 22597,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-11-01.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 16
+   },
+   "sha256": "483214af0a5668275fcf3662be64aceb253286d9634a65c2df89be0947c035c8",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 5645,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-11-02.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 4
+   },
+   "sha256": "8a532efe3f55b12d6307c79b7381de2d875295650c4b7fdeb0eeac2857a53379",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 20034,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-11-18.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 15
+   },
+   "sha256": "06ea72c83c6e820159dbe655a6d209324e1c625e3557c94b4d81116a66afd9eb",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 29140,
+   "kind": "progress_log",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/logs/progress/2026-11-19.jsonl",
+   "pricing": {
+    "distinct_session_keys": 0,
+    "rows": 20
+   },
+   "sha256": "e99907bfb21fc571c2010a998179c2696a368a8cdf201abe625ada1160ecc64f",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 66351104,
+   "kind": "sqlite",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/data/trace/events.sqlite",
+   "pricing": {
+    "tables": {
+     "approval_record": {
+      "rows": 0
+     },
+     "behavior_signature": {
+      "rows": 0
+     },
+     "consult_integration_quality": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "decision_envelope": {
+      "rows": 0
+     },
+     "event": {
+      "distinct_session_ids": 1586,
+      "rows": 12265
+     },
+     "event_fts_config": {
+      "rows": 1
+     },
+     "event_fts_data": {
+      "rows": 3558
+     },
+     "event_fts_docsize": {
+      "rows": 12265
+     },
+     "event_fts_idx": {
+      "rows": 1740
+     },
+     "failure_case": {
+      "rows": 0
+     },
+     "failure_case_fts_config": {
+      "rows": 1
+     },
+     "failure_case_fts_data": {
+      "rows": 2
+     },
+     "failure_case_fts_docsize": {
+      "rows": 0
+     },
+     "failure_case_fts_idx": {
+      "rows": 0
+     },
+     "harness_metrics": {
+      "rows": 0
+     },
+     "oracle_adequacy": {
+      "rows": 0
+     },
+     "review_ledger": {
+      "rows": 0
+     },
+     "working_state": {
+      "rows": 0
+     }
+    }
+   },
+   "sha256": "0610048b23f398e1d5de44f8427410f9c492121a29acebd47a75f3e4a7013a4c",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 524288,
+   "kind": "sqlite",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/data/trace/review_ledger.sqlite",
+   "pricing": {
+    "tables": {
+     "approval_record": {
+      "rows": 0
+     },
+     "behavior_signature": {
+      "rows": 0
+     },
+     "decision_envelope": {
+      "rows": 0
+     },
+     "event": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "event_fts_config": {
+      "rows": 1
+     },
+     "event_fts_data": {
+      "rows": 2
+     },
+     "event_fts_docsize": {
+      "rows": 0
+     },
+     "event_fts_idx": {
+      "rows": 0
+     },
+     "failure_case": {
+      "rows": 0
+     },
+     "failure_case_fts_config": {
+      "rows": 1
+     },
+     "failure_case_fts_data": {
+      "rows": 2
+     },
+     "failure_case_fts_docsize": {
+      "rows": 0
+     },
+     "failure_case_fts_idx": {
+      "rows": 0
+     },
+     "harness_metrics": {
+      "rows": 0
+     },
+     "oracle_adequacy": {
+      "rows": 0
+     },
+     "review_ledger": {
+      "rows": 813
+     },
+     "working_state": {
+      "rows": 0
+     }
+    }
+   },
+   "sha256": "1c7b72da4c1a5ee54e3ae9f48793b58234a7397346a56901445a5cf95fba3fc8",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 401408,
+   "kind": "sqlite",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/data/trace/review_replay_rd12.sqlite",
+   "pricing": {
+    "tables": {
+     "approval_record": {
+      "rows": 0
+     },
+     "behavior_signature": {
+      "rows": 0
+     },
+     "decision_envelope": {
+      "rows": 0
+     },
+     "event": {
+      "distinct_session_ids": 50,
+      "rows": 187
+     },
+     "event_fts_config": {
+      "rows": 1
+     },
+     "event_fts_data": {
+      "rows": 23
+     },
+     "event_fts_docsize": {
+      "rows": 187
+     },
+     "event_fts_idx": {
+      "rows": 21
+     },
+     "failure_case": {
+      "rows": 0
+     },
+     "failure_case_fts_config": {
+      "rows": 1
+     },
+     "failure_case_fts_data": {
+      "rows": 2
+     },
+     "failure_case_fts_docsize": {
+      "rows": 0
+     },
+     "failure_case_fts_idx": {
+      "rows": 0
+     },
+     "harness_metrics": {
+      "rows": 0
+     },
+     "oracle_adequacy": {
+      "rows": 0
+     },
+     "review_ledger": {
+      "rows": 0
+     },
+     "working_state": {
+      "rows": 0
+     }
+    }
+   },
+   "sha256": "a7ef242b23f0967c3d5dcf980dd72d9261fd4efb115bcc3f39160253429ad791",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 539058176,
+   "kind": "sqlite",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/repl_memory/sessions/episodic.db",
+   "pricing": {
+    "tables": {
+     "_q_consolidation_meta": {
+      "rows": 1
+     },
+     "_q_consolidation_provenance": {
+      "rows": 31561
+     },
+     "memories": {
+      "rows": 64515
+     },
+     "memories_appendonly_legacy": {
+      "rows": 680918
+     }
+    }
+   },
+   "sha256": "40fd373128096bcaeadfc3904fc21c2d27b97c0a4c5c35fb3280ecdf08a090d3",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 147456,
+   "kind": "sqlite",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/repl_memory/sessions/sessions.db",
+   "pricing": {
+    "tables": {
+     "checkpoints": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "embeddings": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "findings": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "graph_snapshots": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "session_conversation_summaries": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "session_documents": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "session_leases": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "session_messages": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "session_tags": {
+      "distinct_session_ids": 40,
+      "rows": 40
+     },
+     "sessions": {
+      "rows": 0
+     },
+     "side_effect_journal": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "sqlite_sequence": {
+      "rows": 0
+     }
+    }
+   },
+   "sha256": "bdf714cd12e077788c4fac5456fe43060ec2b20a473821422fe2e804438d56ba",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 90112,
+   "kind": "sqlite",
+   "path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/repl_memory/sessions/skills.db",
+   "pricing": {
+    "tables": {
+     "skills": {
+      "rows": 0
+     }
+    }
+   },
+   "sha256": "d84012381c230fd4f7a6d65be7ba0fd1214f09e91f2d20f84b920eb874b6a31b",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 102400,
+   "kind": "sqlite",
+   "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/cal-1025/ufh12-reqb/copy/sessions/sessions.db",
+   "pricing": {
+    "tables": {
+     "checkpoints": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "embeddings": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "findings": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "graph_snapshots": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "session_documents": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "session_leases": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "session_tags": {
+      "distinct_session_ids": 39,
+      "rows": 39
+     },
+     "sessions": {
+      "rows": 0
+     }
+    }
+   },
+   "sha256": "8f4b4545e2106f6bd729ef72924fccad8843ff1375773d15fa680a8b48599666",
+   "stable_during_scan": true
+  },
+  {
+   "bytes": 102400,
+   "kind": "sqlite",
+   "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/cal-1025/ufh12-reqb/copy/sessions.pre-eg2-20261026T054229Z-3a990d/sessions.db",
+   "pricing": {
+    "tables": {
+     "checkpoints": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "embeddings": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "findings": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "graph_snapshots": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "session_documents": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "session_leases": {
+      "distinct_session_ids": 0,
+      "rows": 0
+     },
+     "session_tags": {
+      "distinct_session_ids": 39,
+      "rows": 39
+     },
+     "sessions": {
+      "rows": 0
+     }
+    }
+   },
+   "sha256": "8f4b4545e2106f6bd729ef72924fccad8843ff1375773d15fa680a8b48599666",
+   "stable_during_scan": true
+  }
+ ],
+ "schema": "epyc.hsf3.intercall_gap_census.v1"
+}
