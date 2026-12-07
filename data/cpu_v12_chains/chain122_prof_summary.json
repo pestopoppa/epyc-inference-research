@@ -1,0 +1,891 @@
+{
+  "chain": "Chain #122",
+  "commit": "03d8da9d0",
+  "build": "build-cpu-w32-prof (-DGGML_CPU_PROF=ON)",
+  "pin": "numactl --physcpubind=48-95 --interleave=1,2,3 (48T)",
+  "archive_dir": "/mnt/raid0/llm/tmp/chain122_prof",
+  "profiles": {
+    "q4_tg64": {
+      "raw_sha256_16": "0f05fa5f156491b0",
+      "evals": "127/129",
+      "n_nodes": 5145,
+      "total_compute_us": 16829.8,
+      "total_wall_us": 21331.6,
+      "skew_us": 4501.7,
+      "skew_pct": 21.1,
+      "barriers": 1627.5,
+      "fused": {
+        "count": 304.0,
+        "compute_us": 2637.244,
+        "wall_us": 3877.598
+      },
+      "paths": [
+        {
+          "path": "dense_mul_mat",
+          "calls": 544.0,
+          "compute_us": 9126.102,
+          "wall_us": 11117.394,
+          "bytes": 2144288768,
+          "GBs_on_compute": 234.962,
+          "GBs_on_wall": 192.877
+        },
+        {
+          "path": "expert_mul_mat_id",
+          "calls": 40.0,
+          "compute_us": 1449.575,
+          "wall_us": 1630.835,
+          "bytes": 356515840,
+          "GBs_on_compute": 245.945,
+          "GBs_on_wall": 218.609
+        },
+        {
+          "path": "lm_head",
+          "calls": 1.0,
+          "compute_us": 1907.654,
+          "wall_us": 1915.969,
+          "bytes": 540344320,
+          "GBs_on_compute": 283.251,
+          "GBs_on_wall": 282.022
+        }
+      ],
+      "top_ops": [
+        {
+          "op": "MUL_MAT",
+          "cnt": 545.0,
+          "comp_us": 11033.8,
+          "wall_us": 13033.4,
+          "pct_wall": 61.1,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "MUL_MAT_ID",
+          "cnt": 40.0,
+          "comp_us": 1449.6,
+          "wall_us": 1630.8,
+          "pct_wall": 7.65,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "UNARY",
+          "cnt": 450.0,
+          "comp_us": 590.3,
+          "wall_us": 837.5,
+          "pct_wall": 3.93,
+          "occ_pct": 2.5
+        },
+        {
+          "op": "REPEAT",
+          "cnt": 196.0,
+          "comp_us": 371.3,
+          "wall_us": 390.6,
+          "pct_wall": 1.83,
+          "occ_pct": 2.1
+        },
+        {
+          "op": "GATED_DELTA_NET",
+          "cnt": 30.0,
+          "comp_us": 284.7,
+          "wall_us": 362.6,
+          "pct_wall": 1.7,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "MUL",
+          "cnt": 97.0,
+          "comp_us": 33.0,
+          "wall_us": 196.3,
+          "pct_wall": 0.92,
+          "occ_pct": 89.9
+        },
+        {
+          "op": "MEAN_D1",
+          "cnt": 81.0,
+          "comp_us": 31.8,
+          "wall_us": 174.4,
+          "pct_wall": 0.82,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "CONCAT",
+          "cnt": 31.0,
+          "comp_us": 78.7,
+          "wall_us": 156.7,
+          "pct_wall": 0.73,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "SCALE",
+          "cnt": 160.5,
+          "comp_us": 34.7,
+          "wall_us": 142.9,
+          "pct_wall": 0.67,
+          "occ_pct": 2.1
+        },
+        {
+          "op": "ARGSORT",
+          "cnt": 40.0,
+          "comp_us": 85.8,
+          "wall_us": 97.1,
+          "pct_wall": 0.46,
+          "occ_pct": 2.1
+        }
+      ]
+    },
+    "q4_mtp_k32k": {
+      "raw_sha256_16": "5c0c9a907a714c3b",
+      "evals": "865/867",
+      "n_nodes": 36,
+      "total_compute_us": 7451.5,
+      "total_wall_us": 12098.8,
+      "skew_us": 4647.4,
+      "skew_pct": 38.41,
+      "barriers": 668.7,
+      "fused": {
+        "count": 88.321,
+        "compute_us": 1672.557,
+        "wall_us": 2397.506
+      },
+      "paths": [
+        {
+          "path": "dense_mul_mat",
+          "calls": 128.132,
+          "compute_us": 3752.371,
+          "wall_us": 4815.31,
+          "bytes": 691550689,
+          "GBs_on_compute": 184.297,
+          "GBs_on_wall": 143.615
+        },
+        {
+          "path": "expert_mul_mat_id",
+          "calls": 10.757,
+          "compute_us": 903.06,
+          "wall_us": 1508.42,
+          "bytes": 441677788,
+          "GBs_on_compute": 489.09,
+          "GBs_on_wall": 292.808
+        },
+        {
+          "path": "lm_head",
+          "calls": 0.491,
+          "compute_us": 132.846,
+          "wall_us": 141.238,
+          "bytes": 35033348,
+          "GBs_on_compute": 263.714,
+          "GBs_on_wall": 248.045
+        }
+      ],
+      "top_ops": [
+        {
+          "op": "MUL_MAT",
+          "cnt": 128.6,
+          "comp_us": 3885.2,
+          "wall_us": 4956.5,
+          "pct_wall": 40.97,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "MUL_MAT_ID",
+          "cnt": 10.8,
+          "comp_us": 903.1,
+          "wall_us": 1508.4,
+          "pct_wall": 12.47,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "UNARY",
+          "cnt": 124.0,
+          "comp_us": 174.1,
+          "wall_us": 648.7,
+          "pct_wall": 5.36,
+          "occ_pct": 24.8
+        },
+        {
+          "op": "GATED_DELTA_NET",
+          "cnt": 7.6,
+          "comp_us": 365.6,
+          "wall_us": 497.7,
+          "pct_wall": 4.11,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "MUL",
+          "cnt": 55.7,
+          "comp_us": 22.6,
+          "wall_us": 341.1,
+          "pct_wall": 2.82,
+          "occ_pct": 99.9
+        },
+        {
+          "op": "SCALE",
+          "cnt": 44.0,
+          "comp_us": 24.7,
+          "wall_us": 272.8,
+          "pct_wall": 2.25,
+          "occ_pct": 2.3
+        },
+        {
+          "op": "ADD",
+          "cnt": 45.4,
+          "comp_us": 23.5,
+          "wall_us": 202.2,
+          "pct_wall": 1.67,
+          "occ_pct": 45.8
+        },
+        {
+          "op": "CONT",
+          "cnt": 6.3,
+          "comp_us": 17.3,
+          "wall_us": 169.7,
+          "pct_wall": 1.4,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "REPEAT",
+          "cnt": 22.3,
+          "comp_us": 25.2,
+          "wall_us": 167.0,
+          "pct_wall": 1.38,
+          "occ_pct": 2.1
+        },
+        {
+          "op": "MEAN_D1",
+          "cnt": 22.3,
+          "comp_us": 27.1,
+          "wall_us": 159.6,
+          "pct_wall": 1.32,
+          "occ_pct": 100.0
+        }
+      ]
+    },
+    "q38_tg64": {
+      "raw_sha256_16": "177f913aa37f61cc",
+      "evals": "127/129",
+      "n_nodes": 6377,
+      "total_compute_us": 24814.4,
+      "total_wall_us": 33306.3,
+      "skew_us": 8491.9,
+      "skew_pct": 25.5,
+      "barriers": 2335.6,
+      "fused": {
+        "count": 364.0,
+        "compute_us": 3125.827,
+        "wall_us": 5096.11
+      },
+      "paths": [
+        {
+          "path": "dense_mul_mat",
+          "calls": 820.0,
+          "compute_us": 16193.252,
+          "wall_us": 20056.622,
+          "bytes": 4119724032,
+          "GBs_on_compute": 254.41,
+          "GBs_on_wall": 205.405
+        },
+        {
+          "path": "expert_mul_mat_id",
+          "calls": 48.0,
+          "compute_us": 1975.614,
+          "wall_us": 2567.717,
+          "bytes": 483328000,
+          "GBs_on_compute": 244.647,
+          "GBs_on_wall": 188.233
+        },
+        {
+          "path": "lm_head",
+          "calls": 1.0,
+          "compute_us": 1837.394,
+          "wall_us": 1850.472,
+          "bytes": 521472000,
+          "GBs_on_compute": 283.811,
+          "GBs_on_wall": 281.805
+        }
+      ],
+      "top_ops": [
+        {
+          "op": "MUL_MAT",
+          "cnt": 821.0,
+          "comp_us": 18030.6,
+          "wall_us": 21907.1,
+          "pct_wall": 65.77,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "MUL_MAT_ID",
+          "cnt": 48.0,
+          "comp_us": 1975.6,
+          "wall_us": 2567.7,
+          "pct_wall": 7.71,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "MUL",
+          "cnt": 258.0,
+          "comp_us": 273.9,
+          "wall_us": 791.5,
+          "pct_wall": 2.38,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "GATED_DELTA_NET",
+          "cnt": 36.0,
+          "comp_us": 452.1,
+          "wall_us": 555.9,
+          "pct_wall": 1.67,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "UNARY",
+          "cnt": 290.0,
+          "comp_us": 154.6,
+          "wall_us": 446.4,
+          "pct_wall": 1.34,
+          "occ_pct": 35.2
+        },
+        {
+          "op": "REPEAT",
+          "cnt": 98.0,
+          "comp_us": 59.3,
+          "wall_us": 303.1,
+          "pct_wall": 0.91,
+          "occ_pct": 2.1
+        },
+        {
+          "op": "SCALE",
+          "cnt": 285.6,
+          "comp_us": 48.0,
+          "wall_us": 288.2,
+          "pct_wall": 0.87,
+          "occ_pct": 2.1
+        },
+        {
+          "op": "MEAN_D1",
+          "cnt": 97.0,
+          "comp_us": 59.7,
+          "wall_us": 264.2,
+          "pct_wall": 0.79,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "ADD",
+          "cnt": 450.0,
+          "comp_us": 189.8,
+          "wall_us": 242.7,
+          "pct_wall": 0.73,
+          "occ_pct": 3.2
+        },
+        {
+          "op": "CONCAT",
+          "cnt": 37.0,
+          "comp_us": 80.8,
+          "wall_us": 232.4,
+          "pct_wall": 0.7,
+          "occ_pct": 100.0
+        }
+      ]
+    },
+    "q38_mtp_k64k": {
+      "raw_sha256_16": "8c2490a26a4cd6fa",
+      "evals": "736/738",
+      "n_nodes": 37,
+      "total_compute_us": 9102.3,
+      "total_wall_us": 11537.9,
+      "skew_us": 2435.6,
+      "skew_pct": 21.11,
+      "barriers": 679.5,
+      "fused": {
+        "count": 99.421,
+        "compute_us": 1948.731,
+        "wall_us": 2469.073
+      },
+      "paths": [
+        {
+          "path": "dense_mul_mat",
+          "calls": 159.823,
+          "compute_us": 4267.904,
+          "wall_us": 5082.5,
+          "bytes": 974138463,
+          "GBs_on_compute": 228.248,
+          "GBs_on_wall": 191.665
+        },
+        {
+          "path": "expert_mul_mat_id",
+          "calls": 10.636,
+          "compute_us": 1359.226,
+          "wall_us": 1640.611,
+          "bytes": 693657391,
+          "GBs_on_compute": 510.333,
+          "GBs_on_wall": 422.804
+        },
+        {
+          "path": "lm_head",
+          "calls": 0.592,
+          "compute_us": 195.393,
+          "wall_us": 231.942,
+          "bytes": 81528209,
+          "GBs_on_compute": 417.253,
+          "GBs_on_wall": 351.503
+        }
+      ],
+      "top_ops": [
+        {
+          "op": "MUL_MAT",
+          "cnt": 160.4,
+          "comp_us": 4463.3,
+          "wall_us": 5314.4,
+          "pct_wall": 46.06,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "MUL_MAT_ID",
+          "cnt": 10.6,
+          "comp_us": 1359.2,
+          "wall_us": 1640.6,
+          "pct_wall": 14.22,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "GATED_DELTA_NET",
+          "cnt": 7.3,
+          "comp_us": 688.2,
+          "wall_us": 837.2,
+          "pct_wall": 7.26,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "ADD",
+          "cnt": 115.7,
+          "comp_us": 53.8,
+          "wall_us": 237.1,
+          "pct_wall": 2.06,
+          "occ_pct": 77.1
+        },
+        {
+          "op": "MUL",
+          "cnt": 55.1,
+          "comp_us": 93.7,
+          "wall_us": 222.6,
+          "pct_wall": 1.93,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "FLASH_ATTN_EXT",
+          "cnt": 3.0,
+          "comp_us": 131.5,
+          "wall_us": 147.2,
+          "pct_wall": 1.28,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "MEAN_D1",
+          "cnt": 21.7,
+          "comp_us": 77.8,
+          "wall_us": 127.8,
+          "pct_wall": 1.11,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "REPEAT",
+          "cnt": 20.8,
+          "comp_us": 56.7,
+          "wall_us": 109.6,
+          "pct_wall": 0.95,
+          "occ_pct": 2.1
+        },
+        {
+          "op": "CONCAT",
+          "cnt": 8.9,
+          "comp_us": 65.0,
+          "wall_us": 103.0,
+          "pct_wall": 0.89,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "UNARY",
+          "cnt": 36.2,
+          "comp_us": 19.9,
+          "wall_us": 89.0,
+          "pct_wall": 0.77,
+          "occ_pct": 68.1
+        }
+      ]
+    },
+    "ds41_tg32_d0": {
+      "raw_sha256_16": "bc36a7f063be8b51",
+      "evals": "32/33",
+      "n_nodes": 6105,
+      "total_compute_us": 52243.2,
+      "total_wall_us": 56420.9,
+      "skew_us": 4177.8,
+      "skew_pct": 7.4,
+      "barriers": 2030.3,
+      "fused": {
+        "count": 550.812,
+        "compute_us": 20754.562,
+        "wall_us": 22050.719
+      },
+      "paths": [
+        {
+          "path": "dense_mul_mat",
+          "calls": 444.719,
+          "compute_us": 25531.438,
+          "wall_us": 27106.312,
+          "bytes": 7079751680,
+          "GBs_on_compute": 277.295,
+          "GBs_on_wall": 261.185
+        },
+        {
+          "path": "expert_mul_mat_id",
+          "calls": 13.438,
+          "compute_us": 1821.906,
+          "wall_us": 1859.5,
+          "bytes": 505267200,
+          "GBs_on_compute": 277.329,
+          "GBs_on_wall": 271.722
+        },
+        {
+          "path": "lm_head",
+          "calls": 1.0,
+          "compute_us": 2681.375,
+          "wall_us": 2706.312,
+          "bytes": 703283200,
+          "GBs_on_compute": 262.285,
+          "GBs_on_wall": 259.868
+        }
+      ],
+      "top_ops": [
+        {
+          "op": "MUL_MAT",
+          "cnt": 445.7,
+          "comp_us": 28212.8,
+          "wall_us": 29812.6,
+          "pct_wall": 52.84,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "MUL_MAT_ID",
+          "cnt": 13.4,
+          "comp_us": 1821.9,
+          "wall_us": 1859.5,
+          "pct_wall": 3.3,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "FLASH_ATTN_EXT",
+          "cnt": 40.0,
+          "comp_us": 752.6,
+          "wall_us": 855.8,
+          "pct_wall": 1.52,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "DSV4_HC_POST",
+          "cnt": 80.0,
+          "comp_us": 119.0,
+          "wall_us": 341.8,
+          "pct_wall": 0.61,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "CONCAT",
+          "cnt": 88.9,
+          "comp_us": 106.5,
+          "wall_us": 263.4,
+          "pct_wall": 0.47,
+          "occ_pct": 84.6
+        },
+        {
+          "op": "MUL",
+          "cnt": 806.0,
+          "comp_us": 193.3,
+          "wall_us": 254.3,
+          "pct_wall": 0.45,
+          "occ_pct": 2.7
+        },
+        {
+          "op": "ADD",
+          "cnt": 90.4,
+          "comp_us": 49.2,
+          "wall_us": 232.0,
+          "pct_wall": 0.41,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "CONT",
+          "cnt": 63.9,
+          "comp_us": 66.3,
+          "wall_us": 216.0,
+          "pct_wall": 0.38,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "SET_ROWS",
+          "cnt": 97.4,
+          "comp_us": 61.4,
+          "wall_us": 174.2,
+          "pct_wall": 0.31,
+          "occ_pct": 2.1
+        },
+        {
+          "op": "FILL",
+          "cnt": 78.9,
+          "comp_us": 19.1,
+          "wall_us": 170.4,
+          "pct_wall": 0.3,
+          "occ_pct": 96.3
+        }
+      ]
+    },
+    "ds41_pp512": {
+      "raw_sha256_16": "1f1e85378bcd21b5",
+      "evals": "2/2",
+      "n_nodes": 6105,
+      "total_compute_us": 2507662.5,
+      "total_wall_us": 3466732.0,
+      "skew_us": 959069.5,
+      "skew_pct": 27.66,
+      "barriers": 3580.0,
+      "fused": {
+        "count": 391.0,
+        "compute_us": 63250.5,
+        "wall_us": 117642.5
+      },
+      "paths": [
+        {
+          "path": "dense_mul_mat",
+          "calls": 605.0,
+          "compute_us": 676690.5,
+          "wall_us": 775485.5,
+          "bytes": 8162115584,
+          "GBs_on_compute": 12.062,
+          "GBs_on_wall": 10.525
+        },
+        {
+          "path": "expert_mul_mat_id",
+          "calls": 120.0,
+          "compute_us": 1178027.0,
+          "wall_us": 1751883.0,
+          "bytes": 2310222643200,
+          "GBs_on_compute": 1961.095,
+          "GBs_on_wall": 1318.708
+        },
+        {
+          "path": "lm_head",
+          "calls": 1.0,
+          "compute_us": 2738.0,
+          "wall_us": 2746.0,
+          "bytes": 703283200,
+          "GBs_on_compute": 256.86,
+          "GBs_on_wall": 256.112
+        }
+      ],
+      "top_ops": [
+        {
+          "op": "MUL_MAT_ID",
+          "cnt": 120.0,
+          "comp_us": 1178027.0,
+          "wall_us": 1751883.0,
+          "pct_wall": 50.53,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "MUL_MAT",
+          "cnt": 606.0,
+          "comp_us": 679428.5,
+          "wall_us": 778231.5,
+          "pct_wall": 22.45,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "FLASH_ATTN_EXT",
+          "cnt": 40.0,
+          "comp_us": 489210.5,
+          "wall_us": 532223.5,
+          "pct_wall": 15.35,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "CLAMP",
+          "cnt": 161.0,
+          "comp_us": 11718.5,
+          "wall_us": 47921.0,
+          "pct_wall": 1.38,
+          "occ_pct": 2.1
+        },
+        {
+          "op": "RMS_NORM",
+          "cnt": 80.0,
+          "comp_us": 23896.5,
+          "wall_us": 47235.0,
+          "pct_wall": 1.36,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "DSV4_HC_POST",
+          "cnt": 80.0,
+          "comp_us": 20473.5,
+          "wall_us": 34104.5,
+          "pct_wall": 0.98,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "GLU",
+          "cnt": 80.0,
+          "comp_us": 12808.5,
+          "wall_us": 34053.5,
+          "pct_wall": 0.98,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "ADD",
+          "cnt": 253.0,
+          "comp_us": 3704.0,
+          "wall_us": 22685.5,
+          "pct_wall": 0.65,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "CONT",
+          "cnt": 145.0,
+          "comp_us": 10641.5,
+          "wall_us": 21147.0,
+          "pct_wall": 0.61,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "SCALE",
+          "cnt": 173.0,
+          "comp_us": 95.0,
+          "wall_us": 13645.0,
+          "pct_wall": 0.39,
+          "occ_pct": 8.3
+        }
+      ]
+    },
+    "ds41_tg48_d32k": {
+      "raw_sha256_16": "662d4f5a1e3794a7",
+      "evals": "47/113",
+      "n_nodes": 5890,
+      "total_compute_us": 57154.7,
+      "total_wall_us": 61618.8,
+      "skew_us": 4464.1,
+      "skew_pct": 7.24,
+      "barriers": 1961.0,
+      "fused": {
+        "count": 551.0,
+        "compute_us": 18751.298,
+        "wall_us": 20163.0
+      },
+      "paths": [
+        {
+          "path": "dense_mul_mat",
+          "calls": 445.0,
+          "compute_us": 27812.064,
+          "wall_us": 29395.298,
+          "bytes": 7080771584,
+          "GBs_on_compute": 254.594,
+          "GBs_on_wall": 240.881
+        },
+        {
+          "path": "expert_mul_mat_id",
+          "calls": 32.0,
+          "compute_us": 4412.17,
+          "wall_us": 4507.511,
+          "bytes": 1203240960,
+          "GBs_on_compute": 272.71,
+          "GBs_on_wall": 266.941
+        },
+        {
+          "path": "lm_head",
+          "calls": 1.0,
+          "compute_us": 2400.319,
+          "wall_us": 2423.66,
+          "bytes": 703283200,
+          "GBs_on_compute": 292.996,
+          "GBs_on_wall": 290.174
+        }
+      ],
+      "top_ops": [
+        {
+          "op": "MUL_MAT",
+          "cnt": 446.0,
+          "comp_us": 30212.4,
+          "wall_us": 31819.0,
+          "pct_wall": 51.64,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "MUL_MAT_ID",
+          "cnt": 32.0,
+          "comp_us": 4412.2,
+          "wall_us": 4507.5,
+          "pct_wall": 7.32,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "FLASH_ATTN_EXT",
+          "cnt": 40.0,
+          "comp_us": 2079.5,
+          "wall_us": 2219.9,
+          "pct_wall": 3.6,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "CONCAT",
+          "cnt": 60.0,
+          "comp_us": 287.6,
+          "wall_us": 507.4,
+          "pct_wall": 0.82,
+          "occ_pct": 77.2
+        },
+        {
+          "op": "LIGHTNING_INDEXER",
+          "cnt": 5.0,
+          "comp_us": 392.6,
+          "wall_us": 416.2,
+          "pct_wall": 0.68,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "DSV4_HC_POST",
+          "cnt": 80.0,
+          "comp_us": 113.9,
+          "wall_us": 322.9,
+          "pct_wall": 0.52,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "GET_ROWS",
+          "cnt": 32.0,
+          "comp_us": 179.5,
+          "wall_us": 309.3,
+          "pct_wall": 0.5,
+          "occ_pct": 35.7
+        },
+        {
+          "op": "MUL",
+          "cnt": 807.0,
+          "comp_us": 202.5,
+          "wall_us": 269.0,
+          "pct_wall": 0.44,
+          "occ_pct": 2.8
+        },
+        {
+          "op": "TOP_K",
+          "cnt": 6.0,
+          "comp_us": 262.4,
+          "wall_us": 265.4,
+          "pct_wall": 0.43,
+          "occ_pct": 100.0
+        },
+        {
+          "op": "CONT",
+          "cnt": 62.0,
+          "comp_us": 56.0,
+          "wall_us": 203.4,
+          "pct_wall": 0.33,
+          "occ_pct": 100.0
+        }
+      ]
+    }
+  }
+}
