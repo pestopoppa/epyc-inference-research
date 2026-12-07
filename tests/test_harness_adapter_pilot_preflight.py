@@ -77,7 +77,7 @@ def test_rollout_failures_stay_in_denominator():
         calls["n"] += 1
         if calls["n"] % 2:
             raise TimeoutError("slow")
-        assert body["n_probs"] and body["return_tokens"] and body["post_sampling_probs"]
+        assert body["n_probs"] and body["return_tokens"] and body["post_sampling_probs"] is False
         return payload()
     r = pf.run_cpu_rollout(pf.BUILTIN_PROMPTS[:4], "http://x", post=post)
     assert r["denominator"] == 4 and r["n_ok"] == 2 and r["stop_reason"] is None
@@ -146,3 +146,14 @@ def test_time_swap_refuses_frozen():
     import pytest
     with pytest.raises(ValueError):
         pf.time_swap("offline_merge", 1, None, ["/opt/llama-v11/server"])
+
+
+def test_degenerate_all_zero_logprobs_rejected():
+    cpu = mk_traces(20, ok=True, lp=0.0)
+    gpu = [{"_header": True, "load_success": True}] + [
+        {"prompt_id": f"p{i}", "ok": True, "logprobs_mi210": [-0.5] * 5} for i in range(20)
+    ]
+    swap = {"path": "restart_lora", "n_trials": 3, "convert_s": 1.0, "restart_s": 1.0, "total_s": 2.0}
+    rec = pf.score_receipt(cpu, gpu, swap)
+    assert rec["verdict"] == "STOP_ON_FUTILITY"
+    assert "all-zero" in rec["stop_reason"]

@@ -104,7 +104,7 @@ def run_cpu_rollout(prompts: list[dict[str, str]], server: str, n_predict: int =
             payload = post(f"{server}/completion", {
                 "prompt": ptoks, "n_predict": n_predict, "temperature": 0.0, "seed": 0,
                 "cache_prompt": False, "n_probs": 1, "return_tokens": True,
-                "post_sampling_probs": True}, timeout)
+                "post_sampling_probs": False}, timeout)
             tr = extract_trace(p["prompt_id"], ptoks, payload, time.monotonic() - t0)
         except Exception as e:  # timeouts/failures stay in the denominator
             tr = {"prompt_id": p["prompt_id"], "prompt_token_ids": [], "completion_token_ids": [],
@@ -166,6 +166,9 @@ def score_receipt(cpu_traces: list[dict[str, Any]], gpu_rows: list[dict[str, Any
         reasons.append(f"fewer than {MIN_PROMPTS} prompts in denominator ({len(cpu_traces)})")
     if load_cpu and n_ok == 0:
         reasons.append("no trace with logprobs")
+    all_cpu_lps = [lp for t in cpu_traces if t.get("ok") for lp in t.get("per_token_logprobs", [])]
+    if all_cpu_lps and all(lp == 0.0 for lp in all_cpu_lps):
+        reasons.append("degenerate all-zero cpu logprobs (post_sampling_probs=True under temperature=0.0)")
     if load_cpu and load_gpu and stats["n_prompts_scored"] < MIN_PROMPTS:
         reasons.append(f"only {stats['n_prompts_scored']} prompts scored (<{MIN_PROMPTS})")
     upd = None
@@ -188,7 +191,8 @@ def _default_health(url: str, timeout: float) -> bool:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
-            with urllib.request.urlopen(f"{url}/health", timeout=5) as r:  # noqa: S310
+            hurl = url if url.rstrip("/").endswith("/health") else f"{url.rstrip('/')}/health"
+            with urllib.request.urlopen(hurl, timeout=5) as r:  # noqa: S310
                 if r.status == 200:
                     return True
         except Exception:
