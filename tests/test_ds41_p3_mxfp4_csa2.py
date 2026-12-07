@@ -34,13 +34,13 @@ def test_audit_json_shape():
 
 
 @need_src
-def test_mxfp4_dense_planner_only_scales_single_row():
-    src = lines(CPU_C, 4500, 4516)
-    assert 'GGML_TYPE_MXFP4' in src and 'getenv("GGML_IQK_MXFP4")' in src
-    assert re.search(r'ne\[1\]\*node->src\[1\]->ne\[2\]\*node->src\[1\]->ne\[3\] == 1\)\s*\{\s*'
-                     r'iqk_act \*= n_tasks;', src)
-    q8 = lines(CPU_C, 4494, 4505)  # Q8_0 sibling does grant per-thread slices for ne[1] <= 4
-    assert 'ne[1] <= 4' in q8 and 'iqk_act *= (size_t) n_tasks' in q8
+def test_mxfp4_dense_planner_covers_ne1_le_4():
+    body = CPU_C.read_text()
+    m = re.search(r'node->src\[0\]->type == GGML_TYPE_MXFP4 && node->src\[1\]->type == GGML_TYPE_F32.*?cur = MAX\(cur, iqk_act\);', body, re.S)
+    assert m, 'MXFP4 dense planner block not found'
+    block = m.group(0)
+    assert 'getenv("GGML_IQK_MXFP4")' in block
+    assert 'node->src[1]->ne[1] <= 4' in block and 'iqk_act *= (size_t) n_tasks;' in block
     priv = IQK.read_text()
     assert 'ne11 >= 2 && ne11 <= 4' in priv and 'params->wsize >= (size_t) nth * nbw3' in priv
 
@@ -51,15 +51,16 @@ def test_mxfp4_mmid_slab_chunks_of_eight():
     assert 'slab_max_ntok = (tA == GGML_TYPE_MXFP4 || tA == GGML_TYPE_NVFP4) ? 32 : 8' in src
     assert src.count('const int64_t chunk = (cne1 - off) > 8 ? 8 : (cne1 - off);') >= 3
     assert 'return ((cne1 + 7) / 8) * 16 + cne1;' in src
-    mmid = lines(CPU_C, 4600, 4614)
-    assert 'GGML_TYPE_MXFP4' in mmid and 'ids->ne[1] == 1 ? (size_t) n_tasks : 1' in mmid
+    body = CPU_C.read_text()
+    assert re.search(r'src0->type == GGML_TYPE_MXFP4.*?ids->ne\[1\] == 1 \? \(size_t\) n_tasks : 1', body, re.S)
 
 
 @need_src
-def test_wsum_fold_source_order_and_doc_drift():
-    hdr, init = lines(CPU_C, 6018, 6032), lines(CPU_C, 8558, 8570)
-    assert 'GGML_MOE_WSUM_FOLD, default OFF' in hdr          # stale header comment
-    assert 'default ON' in init and 'ggml_c27r6_default_moe_wsum_fold' in init
+def test_wsum_fold_source_order_and_doc_sync():
+    body = CPU_C.read_text()
+    assert 'GGML_MOE_WSUM_FOLD, default ON' in body
+    assert 'GGML_MOE_WSUM_FOLD, default OFF' not in body
+    assert 'ggml_c27r6_default_moe_wsum_fold' in body
     body = CPU_C.read_text()
     fn = body[body.index('static void ggml_cpu_moe_wsum_compute'):]
     fn = fn[:fn.index('static bool ggml_cpu_sigmoid_mul_fuse_enabled')]
