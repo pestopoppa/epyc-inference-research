@@ -1,0 +1,378 @@
+{
+  "box": "CPU-GDN-STATE-ROLLBACK-PROFILE-1",
+  "commit": "2e389504a",
+  "pin": "Nodes 2+3 48-95 --interleave=2,3 (HIP_VISIBLE_DEVICES=-1)",
+  "preflight_membw": {
+    "node2_24T": {
+      "read-sum": 123.8,
+      "gemv-2560": 124.7,
+      "triad": 81.1
+    },
+    "node3_24T": {
+      "read-sum": 123.5,
+      "gemv-2560": 124.4,
+      "triad": 81.5
+    },
+    "nodes23_48T": {
+      "read-sum": 244.2,
+      "gemv-2560": 245.9,
+      "triad": 159.5
+    }
+  },
+  "arms": [
+    {
+      "tag": "q4_mtp_off",
+      "tg": 41.84,
+      "predicted_ms": 3824.03,
+      "draft_n": 0,
+      "draft_accepted": 0,
+      "sha": "02cf71122823b95a",
+      "evals": 161,
+      "graph_wall_ms": 23.903,
+      "graph_compute_ms": 19.967,
+      "barriers": 1503.0,
+      "gdn_op_ms": 0.4567,
+      "gdn_op_pct": 1.91,
+      "copy_only_ms": 0.2716,
+      "copy_only_pct": 1.136,
+      "all_state_ops_ms": 0.7634,
+      "all_state_ops_pct": 3.194,
+      "state_op_breakdown": {
+        "GATED_DELTA_NET": {
+          "count": 30.0,
+          "compute_ms": 0.3955,
+          "wall_ms": 0.4567,
+          "pct_wall": 1.91
+        },
+        "CONCAT": {
+          "count": 31.0,
+          "compute_ms": 0.0819,
+          "wall_ms": 0.1616,
+          "pct_wall": 0.68
+        },
+        "CONT": {
+          "count": 19.0,
+          "compute_ms": 0.0401,
+          "wall_ms": 0.0742,
+          "pct_wall": 0.31
+        },
+        "CPY": {
+          "count": 5.0,
+          "compute_ms": 0.0112,
+          "wall_ms": 0.018,
+          "pct_wall": 0.08
+        },
+        "GET_ROWS": {
+          "count": 10.9,
+          "compute_ms": 0.0127,
+          "wall_ms": 0.0178,
+          "pct_wall": 0.07
+        },
+        "SET_ROWS": {
+          "count": 30.0,
+          "compute_ms": 0.0112,
+          "wall_ms": 0.0351,
+          "pct_wall": 0.15
+        }
+      }
+    },
+    {
+      "tag": "q4_mtp_on_inplace1",
+      "tg": 66.75,
+      "predicted_ms": 2397.05,
+      "draft_n": 125,
+      "draft_accepted": 94,
+      "sha": "0d0a2993431edbcd",
+      "evals": 67,
+      "graph_wall_ms": 33.916,
+      "graph_compute_ms": 27.715,
+      "barriers": 1728.6,
+      "gdn_op_ms": 1.4475,
+      "gdn_op_pct": 4.27,
+      "copy_only_ms": 0.3414,
+      "copy_only_pct": 1.007,
+      "all_state_ops_ms": 1.8279,
+      "all_state_ops_pct": 5.389,
+      "state_op_breakdown": {
+        "GATED_DELTA_NET": {
+          "count": 30.0,
+          "compute_ms": 1.1343,
+          "wall_ms": 1.4475,
+          "pct_wall": 4.27
+        },
+        "CONCAT": {
+          "count": 31.0,
+          "compute_ms": 0.1601,
+          "wall_ms": 0.217,
+          "pct_wall": 0.64
+        },
+        "CONT": {
+          "count": 21.0,
+          "compute_ms": 0.0516,
+          "wall_ms": 0.0892,
+          "pct_wall": 0.26
+        },
+        "CPY": {
+          "count": 7.0,
+          "compute_ms": 0.0121,
+          "wall_ms": 0.0238,
+          "pct_wall": 0.07
+        },
+        "GET_ROWS": {
+          "count": 3.0,
+          "compute_ms": 0.0047,
+          "wall_ms": 0.0114,
+          "pct_wall": 0.03
+        },
+        "SET_ROWS": {
+          "count": 30.0,
+          "compute_ms": 0.0223,
+          "wall_ms": 0.039,
+          "pct_wall": 0.11
+        }
+      }
+    },
+    {
+      "tag": "q4_mtp_on_inplace0",
+      "tg": 61.72,
+      "predicted_ms": 2592.48,
+      "draft_n": 125,
+      "draft_accepted": 94,
+      "sha": "0d0a2993431edbcd",
+      "evals": 67,
+      "graph_wall_ms": 37.061,
+      "graph_compute_ms": 30.579,
+      "barriers": 1758.6,
+      "gdn_op_ms": 2.7458,
+      "gdn_op_pct": 7.41,
+      "copy_only_ms": 2.1044,
+      "copy_only_pct": 5.678,
+      "all_state_ops_ms": 4.8895,
+      "all_state_ops_pct": 13.193,
+      "state_op_breakdown": {
+        "GATED_DELTA_NET": {
+          "count": 30.0,
+          "compute_ms": 1.2056,
+          "wall_ms": 2.7458,
+          "pct_wall": 7.41
+        },
+        "CONCAT": {
+          "count": 31.0,
+          "compute_ms": 0.1505,
+          "wall_ms": 0.2154,
+          "pct_wall": 0.58
+        },
+        "CONT": {
+          "count": 21.0,
+          "compute_ms": 0.0465,
+          "wall_ms": 0.2519,
+          "pct_wall": 0.68
+        },
+        "CPY": {
+          "count": 37.0,
+          "compute_ms": 1.3123,
+          "wall_ms": 1.6261,
+          "pct_wall": 4.39
+        },
+        "GET_ROWS": {
+          "count": 3.0,
+          "compute_ms": 0.0048,
+          "wall_ms": 0.011,
+          "pct_wall": 0.03
+        },
+        "SET_ROWS": {
+          "count": 30.0,
+          "compute_ms": 0.0224,
+          "wall_ms": 0.0393,
+          "pct_wall": 0.11
+        }
+      }
+    },
+    {
+      "tag": "q38_mtp_off",
+      "tg": 28.03,
+      "predicted_ms": 5708.13,
+      "draft_n": 0,
+      "draft_accepted": 0,
+      "sha": "ca0d12789961fd8d",
+      "evals": 161,
+      "graph_wall_ms": 36.035,
+      "graph_compute_ms": 32.25,
+      "barriers": 1959.9,
+      "gdn_op_ms": 0.7153,
+      "gdn_op_pct": 1.98,
+      "copy_only_ms": 0.3164,
+      "copy_only_pct": 0.878,
+      "all_state_ops_ms": 1.0754,
+      "all_state_ops_pct": 2.984,
+      "state_op_breakdown": {
+        "GATED_DELTA_NET": {
+          "count": 36.0,
+          "compute_ms": 0.6297,
+          "wall_ms": 0.7153,
+          "pct_wall": 1.98
+        },
+        "CONCAT": {
+          "count": 37.0,
+          "compute_ms": 0.1184,
+          "wall_ms": 0.2128,
+          "pct_wall": 0.59
+        },
+        "CONT": {
+          "count": 21.0,
+          "compute_ms": 0.0476,
+          "wall_ms": 0.0854,
+          "pct_wall": 0.24
+        },
+        "CPY": {
+          "count": 1.0,
+          "compute_ms": 0.0002,
+          "wall_ms": 0.0042,
+          "pct_wall": 0.01
+        },
+        "GET_ROWS": {
+          "count": 8.0,
+          "compute_ms": 0.005,
+          "wall_ms": 0.014,
+          "pct_wall": 0.04
+        },
+        "SET_ROWS": {
+          "count": 36.0,
+          "compute_ms": 0.0163,
+          "wall_ms": 0.0437,
+          "pct_wall": 0.12
+        }
+      }
+    },
+    {
+      "tag": "q38_mtp_on_inplace1",
+      "tg": 55.54,
+      "predicted_ms": 2881.03,
+      "draft_n": 134,
+      "draft_accepted": 114,
+      "sha": "b85a33b298c9e5fb",
+      "evals": 47,
+      "graph_wall_ms": 61.302,
+      "graph_compute_ms": 49.33,
+      "barriers": 2175.2,
+      "gdn_op_ms": 3.559,
+      "gdn_op_pct": 5.81,
+      "copy_only_ms": 0.6202,
+      "copy_only_pct": 1.012,
+      "all_state_ops_ms": 4.2365,
+      "all_state_ops_pct": 6.911,
+      "state_op_breakdown": {
+        "GATED_DELTA_NET": {
+          "count": 36.0,
+          "compute_ms": 2.9562,
+          "wall_ms": 3.559,
+          "pct_wall": 5.81
+        },
+        "CONCAT": {
+          "count": 37.0,
+          "compute_ms": 0.3529,
+          "wall_ms": 0.439,
+          "pct_wall": 0.72
+        },
+        "CONT": {
+          "count": 24.0,
+          "compute_ms": 0.0906,
+          "wall_ms": 0.151,
+          "pct_wall": 0.25
+        },
+        "CPY": {
+          "count": 4.0,
+          "compute_ms": 0.0024,
+          "wall_ms": 0.0161,
+          "pct_wall": 0.03
+        },
+        "GET_ROWS": {
+          "count": 3.0,
+          "compute_ms": 0.0061,
+          "wall_ms": 0.0141,
+          "pct_wall": 0.02
+        },
+        "SET_ROWS": {
+          "count": 36.0,
+          "compute_ms": 0.0341,
+          "wall_ms": 0.0573,
+          "pct_wall": 0.09
+        }
+      }
+    },
+    {
+      "tag": "q38_mtp_on_inplace0",
+      "tg": 50.65,
+      "predicted_ms": 3158.86,
+      "draft_n": 134,
+      "draft_accepted": 114,
+      "sha": "b85a33b298c9e5fb",
+      "evals": 47,
+      "graph_wall_ms": 67.976,
+      "graph_compute_ms": 57.089,
+      "barriers": 2211.2,
+      "gdn_op_ms": 3.9423,
+      "gdn_op_pct": 5.8,
+      "copy_only_ms": 4.763,
+      "copy_only_pct": 7.007,
+      "all_state_ops_ms": 8.7608,
+      "all_state_ops_pct": 12.888,
+      "state_op_breakdown": {
+        "GATED_DELTA_NET": {
+          "count": 36.0,
+          "compute_ms": 3.3715,
+          "wall_ms": 3.9423,
+          "pct_wall": 5.8
+        },
+        "CONCAT": {
+          "count": 37.0,
+          "compute_ms": 0.3732,
+          "wall_ms": 0.6566,
+          "pct_wall": 0.97
+        },
+        "CONT": {
+          "count": 24.0,
+          "compute_ms": 0.0927,
+          "wall_ms": 0.1429,
+          "pct_wall": 0.21
+        },
+        "CPY": {
+          "count": 40.0,
+          "compute_ms": 3.1955,
+          "wall_ms": 3.9495,
+          "pct_wall": 5.81
+        },
+        "GET_ROWS": {
+          "count": 3.0,
+          "compute_ms": 0.0068,
+          "wall_ms": 0.014,
+          "pct_wall": 0.02
+        },
+        "SET_ROWS": {
+          "count": 36.0,
+          "compute_ms": 0.0338,
+          "wall_ms": 0.0555,
+          "pct_wall": 0.08
+        }
+      }
+    }
+  ],
+  "n_rs_seq0_baseline": {
+    "q4_pp3_gdn_compute_ms": 0.3507,
+    "q38_pp4_gdn_compute_ms": 0.748,
+    "q4_mtp_inplace1_gdn_compute_ms": 1.1343,
+    "q38_mtp_inplace1_gdn_compute_ms": 2.9562,
+    "q4_inplace_snapshot_delta_ms": 0.7836,
+    "q4_inplace_snapshot_delta_pct_wall": 2.31,
+    "q4_combined_snapshot_plus_copy_pct_wall": 3.317,
+    "q38_inplace_snapshot_delta_ms": 2.2082,
+    "q38_inplace_snapshot_delta_pct_wall": 3.602,
+    "q38_combined_snapshot_plus_copy_pct_wall": 4.614
+  },
+  "deltalog_gate_3pct": {
+    "threshold_pct": 3.0,
+    "qwen4_35b_a3b_verdict": "PASS_BELOW_GATE_ON_SNAP_ONLY",
+    "qwen38_flash_next_verdict": "TRIGGERED_ABOVE_GATE",
+    "summary": "With CPU default LLAMA_GDN_SNAP_INPLACE=1 (already saving +8.1% Qwen4 / +9.7% Q38FN vs INPLACE=0 explicit CPYs), standalone copy_only is 1.01% on both models. Isolating the in-place S snapshot write inside GATED_DELTA_NET (vs n_rs_seq=0 T=3/4 baseline): Qwen4 (60 MiB S, d=2) = 0.784 ms (2.31% wall; 3.32% incl copy_only), Q38FN (108 MiB S, d=3, 432 MiB written/verify) = 2.208 ms (3.60% wall; 4.61% incl copy_only). Conditional GO: DeltaLog deferred factor rollback crosses the >=3% gate on large-S hybrids (Q38FN: 3.60% snap-only / 4.61% total), while Qwen4 snap-only (2.31%) is below 3%."
+  }
+}
