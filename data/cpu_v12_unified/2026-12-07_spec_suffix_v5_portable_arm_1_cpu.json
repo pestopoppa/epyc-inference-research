@@ -1,0 +1,158 @@
+{
+  "box": "SPEC-SUFFIX-V5-PORTABLE-ARM-1",
+  "leg": "cpu_zen5_48t",
+  "commit": "301f9760e",
+  "pin": "Nodes 2+3 48-95 --interleave=2,3 (HIP_VISIBLE_DEVICES=-1)",
+  "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+  "unit_test": "test-spec-suffix-v5: 24787/24787 PASS (0.003 us draft, 0.887 us sync+draft on 8K-10K history, zero CUDA deps)",
+  "arms": {
+    "none": {
+      "turn1": {
+        "n_prompt": 716,
+        "n_predicted": 320,
+        "prompt_ms": 1214.23,
+        "predicted_ms": 13707.49,
+        "predicted_tps": 23.34,
+        "wall_s": 14.941,
+        "draft_n": 0,
+        "draft_accepted": 0,
+        "accept_rate_pct": 0.0,
+        "token_sha16": "c03ac201bc04c663"
+      },
+      "turn2": {
+        "n_prompt": 58,
+        "n_predicted": 340,
+        "prompt_ms": 305.44,
+        "predicted_ms": 14398.05,
+        "predicted_tps": 23.61,
+        "wall_s": 14.709,
+        "draft_n": 0,
+        "draft_accepted": 0,
+        "accept_rate_pct": 0.0,
+        "token_sha16": "cbc7a97814d6b334"
+      },
+      "turn1_greedy_exact": true,
+      "turn2_greedy_exact": true,
+      "greedy_exact_100pct": true,
+      "net_predicted_tokens": 660,
+      "net_predicted_ms": 28105.54,
+      "net_tps": 23.48,
+      "total_draft_n": 0,
+      "total_draft_accepted": 0,
+      "total_accept_rate_pct": 0.0
+    },
+    "ngram-simple": {
+      "turn1": {
+        "n_prompt": 716,
+        "n_predicted": 320,
+        "prompt_ms": 1225.43,
+        "predicted_ms": 3778.55,
+        "predicted_tps": 84.69,
+        "wall_s": 5.023,
+        "draft_n": 287,
+        "draft_accepted": 280,
+        "accept_rate_pct": 97.56,
+        "token_sha16": "c03ac201bc04c663"
+      },
+      "turn2": {
+        "n_prompt": 58,
+        "n_predicted": 340,
+        "prompt_ms": 313.49,
+        "predicted_ms": 3134.96,
+        "predicted_tps": 108.45,
+        "wall_s": 3.454,
+        "draft_n": 320,
+        "draft_accepted": 310,
+        "accept_rate_pct": 96.88,
+        "token_sha16": "cbc7a97814d6b334"
+      },
+      "turn1_greedy_exact": true,
+      "turn2_greedy_exact": true,
+      "greedy_exact_100pct": true,
+      "net_predicted_tokens": 660,
+      "net_predicted_ms": 6913.51,
+      "net_tps": 95.47,
+      "total_draft_n": 607,
+      "total_draft_accepted": 590,
+      "total_accept_rate_pct": 97.2
+    },
+    "suffix-v5": {
+      "turn1": {
+        "n_prompt": 716,
+        "n_predicted": 320,
+        "prompt_ms": 1220.15,
+        "predicted_ms": 3233.68,
+        "predicted_tps": 98.96,
+        "wall_s": 4.474,
+        "draft_n": 326,
+        "draft_accepted": 293,
+        "accept_rate_pct": 89.88,
+        "token_sha16": "c03ac201bc04c663"
+      },
+      "turn2": {
+        "n_prompt": 58,
+        "n_predicted": 340,
+        "prompt_ms": 303.31,
+        "predicted_ms": 2856.05,
+        "predicted_tps": 119.05,
+        "wall_s": 3.167,
+        "draft_n": 320,
+        "draft_accepted": 317,
+        "accept_rate_pct": 99.06,
+        "token_sha16": "cbc7a97814d6b334"
+      },
+      "turn1_greedy_exact": true,
+      "turn2_greedy_exact": true,
+      "greedy_exact_100pct": true,
+      "net_predicted_tokens": 660,
+      "net_predicted_ms": 6089.73,
+      "net_tps": 108.38,
+      "total_draft_n": 646,
+      "total_draft_accepted": 610,
+      "total_accept_rate_pct": 94.43
+    },
+    "draft-mtp": {
+      "turn1": {
+        "n_prompt": 716,
+        "n_predicted": 320,
+        "prompt_ms": 1352.84,
+        "predicted_ms": 8295.9,
+        "predicted_tps": 38.57,
+        "wall_s": 9.667,
+        "draft_n": 234,
+        "draft_accepted": 202,
+        "accept_rate_pct": 86.32,
+        "token_sha16": "c03ac201bc04c663"
+      },
+      "turn2": {
+        "n_prompt": 58,
+        "n_predicted": 340,
+        "prompt_ms": 322.46,
+        "predicted_ms": 8583.09,
+        "predicted_tps": 39.61,
+        "wall_s": 8.914,
+        "draft_n": 249,
+        "draft_accepted": 214,
+        "accept_rate_pct": 85.94,
+        "token_sha16": "cbc7a97814d6b334"
+      },
+      "turn1_greedy_exact": true,
+      "turn2_greedy_exact": true,
+      "greedy_exact_100pct": true,
+      "net_predicted_tokens": 660,
+      "net_predicted_ms": 16878.99,
+      "net_tps": 39.1,
+      "total_draft_n": 483,
+      "total_draft_accepted": 416,
+      "total_accept_rate_pct": 86.13
+    }
+  },
+  "comparisons": {
+    "suffix_v5_vs_none_pct": 361.58,
+    "suffix_v5_vs_ngram_simple_pct": 13.52,
+    "suffix_v5_vs_draft_mtp_pct": 177.19,
+    "ngram_simple_vs_none_pct": 306.6,
+    "draft_mtp_vs_none_pct": 66.52
+  },
+  "gate_5pct_vs_incumbent_verdict": "GO"
+}
