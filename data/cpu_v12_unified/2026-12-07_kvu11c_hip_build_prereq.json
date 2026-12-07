@@ -1,0 +1,53 @@
+{
+  "task": "KVU-11c HIP build prerequisite",
+  "status": "PASS",
+  "qwentts_sha": "aca703283192f892f1e85636fbc48832c4d5560a",
+  "ggml_sha": "b86f660238dcc1a83b7cbf5a72d355a965de9245",
+  "source_clean": true,
+  "env": {
+    "HIP_VISIBLE_DEVICES": "-1",
+    "CMAKE_PREFIX_PATH": "/opt/rocm",
+    "HIPCXX": "/opt/rocm/llvm/bin/clang++",
+    "pin": "nice -n 19 taskset -c 32-39"
+  },
+  "cmake_args": [
+    "-G",
+    "Unix Makefiles",
+    "-S",
+    "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/source",
+    "-B",
+    "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build",
+    "-DCMAKE_BUILD_TYPE=Release",
+    "-DGGML_HIP=ON",
+    "-DAMDGPU_TARGETS=gfx90a",
+    "-DGPU_TARGETS=gfx90a",
+    "-DCMAKE_PREFIX_PATH=/opt/rocm",
+    "-DGGML_CCACHE=OFF"
+  ],
+  "build_args": "--target tts-server --parallel 8",
+  "ldd_own": {
+    "libggml.so.0": "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml.so.0",
+    "libggml-base.so.0": "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml-base.so.0",
+    "libggml-cpu.so.0": "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml-cpu.so.0",
+    "libggml-hip.so.0": "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/libggml-hip.so.0"
+  },
+  "ldd_rocm": {
+    "librocblas.so.4": "/opt/rocm/lib/librocblas.so.4",
+    "libamdhip64.so.6": "/opt/rocm/lib/libamdhip64.so.6"
+  },
+  "libqwentts": "none: static (QWEN_SHARED=OFF default)",
+  "gfx90a_code_object_marker": true,
+  "threads_help_marker": true,
+  "tts_server": "/mnt/raid0/llm/tmp/kvu11c-hip-build-20261207/build/tts-server",
+  "tts_server_sha256": "86ae12cbc5aeb9eb3044b077bb662cff4876cf7bb4d18af703fe80cbbfac0925",
+  "libraries_sha256": {
+    "libggml-base.so.0.17.0": "cf7af572cc19d131ca921d5987b30de502691e0ed1ae757b0e0dbbd376390d9a",
+    "libggml-cpu.so.0.17.0": "8acf167192a206ddae14ae74dfe327388a91012c01d79f8557549e795279de07",
+    "libggml-hip.so.0.17.0": "b1cb1522dd3f2dbd4448438aade8dba1265eee843dc96859dd6f1c65360b3db7",
+    "libggml.so.0.17.0": "abd53311a21f384c34a53871f2873966c9e2d5fd0ddc7d16b2c8fd37b78c628e"
+  },
+  "gpu_execution": false,
+  "threads_help_line": [
+    "--threads <n>           GGML CPU backend threads (default: half logical CPUs)"
+  ]
+}

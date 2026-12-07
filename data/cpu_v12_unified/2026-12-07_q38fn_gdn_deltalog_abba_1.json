@@ -1,0 +1,270 @@
+{
+  "experiment": "Q38FN-GDN-DELTALOG-ABBA-1",
+  "binary_commit": "7ecff96ae",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "mtp": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+  "config": "48T cores 48-95 --interleave=2,3 --no-mmap --spec-type draft-mtp d=3 LLAMA_MTP_DRAFT_VOCAB_TOP=65536",
+  "schedule": [
+    0,
+    1,
+    1,
+    0
+  ],
+  "bit_exact_all_arms": true,
+  "mismatches": [],
+  "summary_dl0": {
+    "mean_tps": 28.1324,
+    "median_tps": 26.8991,
+    "weighted_tps": 27.5433,
+    "n_samples": 8,
+    "tot_tok": 1536,
+    "tot_ms": 55766.65
+  },
+  "summary_dl1": {
+    "mean_tps": 30.1173,
+    "median_tps": 29.9371,
+    "weighted_tps": 29.6524,
+    "n_samples": 8,
+    "tot_tok": 1536,
+    "tot_ms": 51800.21
+  },
+  "weighted_tps_gain_pct": 7.657,
+  "arms": [
+    {
+      "arm_idx": 0,
+      "deltalog": 0,
+      "rows": [
+        {
+          "sha256": "519cce20a6f89d9af09aff73152d08e9710ac59e41bfb75f81aebb99879ebb17",
+          "chars": 805,
+          "predicted_n": 192,
+          "predicted_ms": 7617.832,
+          "predicted_per_second": 25.204021301598665,
+          "prompt_n": 29,
+          "prompt_ms": 336.302,
+          "draft_n": 210,
+          "draft_n_accepted": 119,
+          "wall_s": 7.9679,
+          "prompt_name": "code_cpp"
+        },
+        {
+          "sha256": "e8ca5ad42d03f203b63a3e22c4dd2124a9d7a7ea1e36e642f4d7f19119f7603c",
+          "chars": 637,
+          "predicted_n": 192,
+          "predicted_ms": 5730.491,
+          "predicted_per_second": 33.504982382835955,
+          "prompt_n": 32,
+          "prompt_ms": 339.059,
+          "draft_n": 165,
+          "draft_n_accepted": 135,
+          "wall_s": 6.0832,
+          "prompt_name": "math_proof"
+        },
+        {
+          "sha256": "034dd40b8cba4b3c0b2633dda7cf0b7818a6f3edfd7ca581750d3b18e2478050",
+          "chars": 722,
+          "predicted_n": 192,
+          "predicted_ms": 7039.875,
+          "predicted_per_second": 27.27321152719331,
+          "prompt_n": 39,
+          "prompt_ms": 382.052,
+          "draft_n": 203,
+          "draft_n_accepted": 123,
+          "wall_s": 7.4365,
+          "prompt_name": "systems_numa"
+        },
+        {
+          "sha256": "d1bff750f4ddcf54eac2004b60c38c87243f50700c62200fee4d44870b27c527",
+          "chars": 744,
+          "predicted_n": 192,
+          "predicted_ms": 5722.436,
+          "predicted_per_second": 33.55214457619098,
+          "prompt_n": 40,
+          "prompt_ms": 418.496,
+          "draft_n": 159,
+          "draft_n_accepted": 137,
+          "wall_s": 6.1545,
+          "prompt_name": "json_schema"
+        }
+      ],
+      "log": "/tmp/q38fn_deltalog_arm0_dl0.log"
+    },
+    {
+      "arm_idx": 1,
+      "deltalog": 1,
+      "rows": [
+        {
+          "sha256": "519cce20a6f89d9af09aff73152d08e9710ac59e41bfb75f81aebb99879ebb17",
+          "chars": 805,
+          "predicted_n": 192,
+          "predicted_ms": 7363.01,
+          "predicted_per_second": 26.076292168556066,
+          "prompt_n": 29,
+          "prompt_ms": 340.214,
+          "draft_n": 210,
+          "draft_n_accepted": 119,
+          "wall_s": 7.7171,
+          "prompt_name": "code_cpp"
+        },
+        {
+          "sha256": "e8ca5ad42d03f203b63a3e22c4dd2124a9d7a7ea1e36e642f4d7f19119f7603c",
+          "chars": 637,
+          "predicted_n": 192,
+          "predicted_ms": 5995.903,
+          "predicted_per_second": 32.0218655972253,
+          "prompt_n": 32,
+          "prompt_ms": 342.959,
+          "draft_n": 165,
+          "draft_n_accepted": 135,
+          "wall_s": 6.3527,
+          "prompt_name": "math_proof"
+        },
+        {
+          "sha256": "034dd40b8cba4b3c0b2633dda7cf0b7818a6f3edfd7ca581750d3b18e2478050",
+          "chars": 722,
+          "predicted_n": 192,
+          "predicted_ms": 6991.157,
+          "predicted_per_second": 27.46326537939285,
+          "prompt_n": 39,
+          "prompt_ms": 380.042,
+          "draft_n": 203,
+          "draft_n_accepted": 123,
+          "wall_s": 7.4575,
+          "prompt_name": "systems_numa"
+        },
+        {
+          "sha256": "d1bff750f4ddcf54eac2004b60c38c87243f50700c62200fee4d44870b27c527",
+          "chars": 744,
+          "predicted_n": 192,
+          "predicted_ms": 5560.783,
+          "predicted_per_second": 34.527511683156845,
+          "prompt_n": 40,
+          "prompt_ms": 373.487,
+          "draft_n": 159,
+          "draft_n_accepted": 137,
+          "wall_s": 5.9481,
+          "prompt_name": "json_schema"
+        }
+      ],
+      "log": "/tmp/q38fn_deltalog_arm1_dl1.log"
+    },
+    {
+      "arm_idx": 2,
+      "deltalog": 1,
+      "rows": [
+        {
+          "sha256": "519cce20a6f89d9af09aff73152d08e9710ac59e41bfb75f81aebb99879ebb17",
+          "chars": 805,
+          "predicted_n": 192,
+          "predicted_ms": 7723.207,
+          "predicted_per_second": 24.86013905881326,
+          "prompt_n": 29,
+          "prompt_ms": 323.043,
+          "draft_n": 210,
+          "draft_n_accepted": 119,
+          "wall_s": 8.0598,
+          "prompt_name": "code_cpp"
+        },
+        {
+          "sha256": "e8ca5ad42d03f203b63a3e22c4dd2124a9d7a7ea1e36e642f4d7f19119f7603c",
+          "chars": 637,
+          "predicted_n": 192,
+          "predicted_ms": 5578.177,
+          "predicted_per_second": 34.419847200976236,
+          "prompt_n": 32,
+          "prompt_ms": 349.748,
+          "draft_n": 165,
+          "draft_n_accepted": 135,
+          "wall_s": 5.9422,
+          "prompt_name": "math_proof"
+        },
+        {
+          "sha256": "034dd40b8cba4b3c0b2633dda7cf0b7818a6f3edfd7ca581750d3b18e2478050",
+          "chars": 722,
+          "predicted_n": 192,
+          "predicted_ms": 6893.506,
+          "predicted_per_second": 27.852300411430697,
+          "prompt_n": 39,
+          "prompt_ms": 441.669,
+          "draft_n": 203,
+          "draft_n_accepted": 123,
+          "wall_s": 7.3496,
+          "prompt_name": "systems_numa"
+        },
+        {
+          "sha256": "d1bff750f4ddcf54eac2004b60c38c87243f50700c62200fee4d44870b27c527",
+          "chars": 744,
+          "predicted_n": 192,
+          "predicted_ms": 5694.469,
+          "predicted_per_second": 33.716927776760215,
+          "prompt_n": 40,
+          "prompt_ms": 408.412,
+          "draft_n": 159,
+          "draft_n_accepted": 137,
+          "wall_s": 6.117,
+          "prompt_name": "json_schema"
+        }
+      ],
+      "log": "/tmp/q38fn_deltalog_arm2_dl1.log"
+    },
+    {
+      "arm_idx": 3,
+      "deltalog": 0,
+      "rows": [
+        {
+          "sha256": "519cce20a6f89d9af09aff73152d08e9710ac59e41bfb75f81aebb99879ebb17",
+          "chars": 805,
+          "predicted_n": 192,
+          "predicted_ms": 7597.013,
+          "predicted_per_second": 25.273090884535804,
+          "prompt_n": 29,
+          "prompt_ms": 332.485,
+          "draft_n": 210,
+          "draft_n_accepted": 119,
+          "wall_s": 7.943,
+          "prompt_name": "code_cpp"
+        },
+        {
+          "sha256": "e8ca5ad42d03f203b63a3e22c4dd2124a9d7a7ea1e36e642f4d7f19119f7603c",
+          "chars": 637,
+          "predicted_n": 192,
+          "predicted_ms": 8806.245,
+          "predicted_per_second": 21.802709327301248,
+          "prompt_n": 32,
+          "prompt_ms": 490.003,
+          "draft_n": 165,
+          "draft_n_accepted": 135,
+          "wall_s": 9.3122,
+          "prompt_name": "math_proof"
+        },
+        {
+          "sha256": "034dd40b8cba4b3c0b2633dda7cf0b7818a6f3edfd7ca581750d3b18e2478050",
+          "chars": 722,
+          "predicted_n": 192,
+          "predicted_ms": 7238.455,
+          "predicted_per_second": 26.52499739239935,
+          "prompt_n": 39,
+          "prompt_ms": 393.273,
+          "draft_n": 203,
+          "draft_n_accepted": 123,
+          "wall_s": 7.6431,
+          "prompt_name": "systems_numa"
+        },
+        {
+          "sha256": "d1bff750f4ddcf54eac2004b60c38c87243f50700c62200fee4d44870b27c527",
+          "chars": 744,
+          "predicted_n": 192,
+          "predicted_ms": 6014.298,
+          "predicted_per_second": 31.923925286043357,
+          "prompt_n": 40,
+          "prompt_ms": 418.917,
+          "draft_n": 159,
+          "draft_n_accepted": 137,
+          "wall_s": 6.447,
+          "prompt_name": "json_schema"
+        }
+      ],
+      "log": "/tmp/q38fn_deltalog_arm3_dl0.log"
+    }
+  ]
+}
