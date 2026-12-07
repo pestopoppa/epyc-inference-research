@@ -6,6 +6,8 @@ import argparse
 import json
 from pathlib import Path
 
+from .gguf_reader import load_model_spec, to_m_step_spec
+
 CENSUS_PATH = Path(__file__).resolve().parents[1] / "autokernel/loop/census/mi210_bandwidth_census.json"
 
 MI210 = {"sheet": 1638.0, "achievable": 1433.0, "conservative": 1250.0}
@@ -153,7 +155,9 @@ def compute_target_efficiency(arch_class: str, regime: str, peer_eff: float | No
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--spec", required=True, type=Path)
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument("--spec", type=Path)
+    src.add_argument("--gguf", type=Path, help="GGUF file (first shard if split)")
     ap.add_argument("--batch", type=int, default=1)
     ap.add_argument("--ctx", type=int, default=1024)
     ap.add_argument("--lane", default="mi210", choices=["mi210", *CPU_GBPS])
@@ -161,7 +165,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ceiling-mode", default="conservative", choices=list(MI210))
     ap.add_argument("--b-sust", type=float)
     a = ap.parse_args(argv)
-    out = {"m_step": compute_m_step(json.loads(a.spec.read_text()), a.batch, a.ctx)}
+    model = load_model_spec(a.gguf) if a.gguf else None
+    spec = to_m_step_spec(model) if model else json.loads(a.spec.read_text())
+    out = {"m_step": compute_m_step(spec, a.batch, a.ctx)}
+    if model:
+        total = out["m_step"]["total_bytes"]
+        ceilings = lane_ceilings(a.lane, a.b_sust, a.ceiling_mode)
+        out["model_spec"] = model
+        out["ceilings"] = {k: {"gbps": v, "bw_floor_us": total / v / 1e3,
+                               "max_steps_per_s": v * 1e9 / total}
+                           for k, v in ceilings.items()}
     if a.steps_per_s is not None:
         out["roofline"] = compute_roofline(out["m_step"]["total_bytes"], a.steps_per_s,
                                            a.lane, a.ceiling_mode, a.b_sust)

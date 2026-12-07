@@ -7,6 +7,8 @@ import csv
 import json
 import math
 import re
+import statistics
+import subprocess
 from pathlib import Path
 
 from . import self_hash
@@ -47,6 +49,109 @@ def load_attribution(path: Path, prompt_tokens: int | None = None) -> list[dict]
             raise ValueError("select exactly one profile with prompt_tokens")
         data = picked[0]["attribution"]
     return data["families"]
+
+
+def _demangle(names: list[str]) -> list[str] | None:
+    try:
+        out = subprocess.run(["c++filt"], input="\n".join(names) + "\n", capture_output=True,
+                             text=True, check=True).stdout.splitlines()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return out if len(out) == len(names) else None
+
+
+def _symbol(name: str) -> str:
+    return re.sub(r"\s*\[clone [^\]]*\]|\.kd$", "", name).strip()
+
+
+def load_s1_gpu_profile(dir_or_files, resources_path: Path | None = None) -> dict:
+    """s1-q4-fuse steady-step audit: step_metrics, kernel_totals, optional ledger/CSV.
+
+    Accepts the audit directory or a list of those files. The capture is a rocprof kernel
+    trace: no host timeline exists, so host bubble is reported as unmeasured.
+    """
+    if isinstance(dir_or_files, (str, Path)):
+        files = {p.name: p for p in Path(dir_or_files).iterdir()}
+    else:
+        files = {Path(p).name: Path(p) for p in dir_or_files}
+    for required in ("step_metrics.json", "kernel_totals.json"):
+        if required not in files:
+            raise ValueError(f"missing {required}")
+    step = json.loads(files["step_metrics.json"].read_text())
+    totals = json.loads(files["kernel_totals.json"].read_text())  # name -> [count, us]
+    busy = sum(us for _, us in totals.values())
+    dispatches = sum(n for n, _ in totals.values())
+    if dispatches != step["dispatches"] or abs(busy - step["gpu_us"]) > 1e-3 * step["gpu_us"]:
+        raise ValueError("kernel_totals disagrees with step_metrics")
+    meta = {"source": "s1_gpu_audit", "dispatches": dispatches, "host_bubble_measured": False,
+            "timing_basis": "rocprof kernel trace (not a Graph-ON host timing)"}
+    if "dispatch_ledger.json" in files:
+        ledger = json.loads(files["dispatch_ledger.json"].read_text())
+        if any(row["kernel"] not in totals for row in ledger):
+            raise ValueError("dispatch_ledger names a kernel absent from kernel_totals")
+        meta["ledger_rows"] = len(ledger)
+    if "steady_step.csv" in files:
+        rows = load_attribution(files["steady_step.csv"])
+        if {r["family"]: r["dispatches"] for r in rows} != {k: v[0] for k, v in totals.items()}:
+            raise ValueError("steady_step.csv disagrees with kernel_totals")
+        meta["csv_checked"] = True
+    timing = {"t_wall_us": (step["end"] - step["start"]) / 1e3, "gpu_busy_us": busy,
+              "launch_us": sum(g for g in step["gaps_ns"] if g > 0) / 1e3,
+              "host_bubble_us": 0.0}
+    families = [{"family": k, "dispatches": n, "device_duration_ns_total": us * 1e3}
+                for k, (n, us) in totals.items()]
+    resources = None
+    if resources_path:
+        records = json.loads(Path(resources_path).read_text())["kernels"]
+        demangled = _demangle([r["name"] for r in records])
+        wanted = {_symbol(k): k for k in totals}
+        joined = [{**r, "name": wanted[_symbol(d)], "mangled": r["name"]}
+                  for r, d in zip(records, demangled or []) if _symbol(d) in wanted]
+        resources = {"kernels": joined}
+        hit = {r["name"] for r in joined}
+        meta.update(resources_path=str(resources_path), demangler_ok=demangled is not None,
+                    resources_matched=len(hit), resources_unmatched=sorted(set(totals) - hit),
+                    resources_matched_time_pct=100.0 * sum(totals[k][1] for k in hit) / busy)
+    return {"timing": timing, "families": families, "resources": resources, "meta": meta}
+
+
+def load_q38p_cpu_profile(receipt_path: Path, mode: str = "plain") -> dict:
+    """Q38P pathrow receipt: per-eval path rows from the profiled (kind P) visits.
+
+    Wall is the receipt's headline eval_wall_ms; buckets come from the visits, so the
+    reconciliation compares two reductions. Time outside the three path rows has no bytes.
+    """
+    data = json.loads(Path(receipt_path).read_text())
+    if mode not in ("plain", "mtp"):
+        raise ValueError(f"unknown mode: {mode}")
+    summary = data["summary"][mode]
+    visits = [v for v in data["visits"][mode] if v["kind"] == "P"]
+    if not visits:
+        raise ValueError("no profiled visits")
+    if not summary.get("recon_pass_3pct"):
+        raise ValueError("receipt failed its own 3% reconciliation")
+
+    def med(fn):
+        return statistics.median(fn(v) for v in visits)
+
+    nodes, barrier, path_wall = [], 0.0, 0.0
+    for path in visits[0]["paths"]:
+        compute = med(lambda v: v["paths"][path]["compute_ms"]) * 1e3
+        wall = med(lambda v: v["paths"][path]["wall_ms"]) * 1e3
+        nodes.append({"name": path, "op": "MUL_MAT_ID" if "mat_id" in path else "MUL_MAT",
+                      "time_us": compute, "bytes": med(lambda v: v["paths"][path]["bytes"]),
+                      "count": med(lambda v: v["paths"][path]["count"])})
+        barrier += wall - compute
+        path_wall += wall
+    node_wall = med(lambda v: v["evals_summary"]["node_wall_us"] / v["evals_summary"]["n_evals"])
+    nodes.append({"name": "other_nodes", "op": "OTHER", "time_us": node_wall - path_wall})
+    profile = {"t_wall_us": summary["eval_wall_ms"] * 1e3, "nodes": nodes,
+               "barrier_us": barrier, "host_us": 0.0, "launch_us": 0.0}
+    gap = med(lambda v: v["evals_summary"]["gap_us"] / v["evals_summary"]["n_evals"])
+    return {"profile": profile, "read_sum_gbps": data["readbw"]["median_gbs"],
+            "peak_dimm_c": None,  # not recorded in the receipt
+            "meta": {"source": "q38p_receipt", "mode": mode, "era": data.get("era"),
+                     "profiled_visits": len(visits), "inter_eval_gap_us": gap}}
 
 
 def _finish(buckets: dict, wall: float, errors: list[str], extra: dict) -> dict:
@@ -96,13 +201,16 @@ def reduce_gpu(timing: dict, families: list[dict], resources: dict | None = None
                                            "launch_derived": derived})
 
 
-def reduce_cpu(profile: dict, read_sum_gbps: float, peak_dimm_c: float | None) -> dict:
+def reduce_cpu(profile: dict, read_sum_gbps: float, peak_dimm_c: float | None,
+               allow_missing_thermal: bool = False) -> dict:
     """profile: {t_wall_us, nodes:[{name, op, time_us, bytes}], barrier_us, host_us, launch_us}."""
     wall = float(profile["t_wall_us"])
     if wall <= 0 or read_sum_gbps <= 0:
         raise ValueError("non-positive wall or read-sum")
-    errors = []
-    if peak_dimm_c is None or not math.isfinite(peak_dimm_c):
+    errors, warnings = [], []
+    if peak_dimm_c is None and allow_missing_thermal:
+        warnings.append("thermal_not_recorded_offline_replay")
+    elif peak_dimm_c is None or not math.isfinite(peak_dimm_c):
         errors.append("peak DIMM temperature missing")
     elif peak_dimm_c >= DIMM_LIMIT_C:
         errors.append(f"peak DIMM {peak_dimm_c} C >= {DIMM_LIMIT_C} C")
@@ -127,7 +235,7 @@ def reduce_cpu(profile: dict, read_sum_gbps: float, peak_dimm_c: float | None) -
         float(profile.get("barrier_us", 0.0)), copy, float(profile.get("host_us", 0.0)))))
     return _finish(buckets, wall, errors, {"lane": "cpu", "kernels": kernels,
                                            "read_sum_gbps": read_sum_gbps,
-                                           "peak_dimm_c": peak_dimm_c})
+                                           "peak_dimm_c": peak_dimm_c, "warnings": warnings})
 
 
 def check_g2_resources(before_res: dict, after_res: dict) -> dict:
@@ -206,8 +314,11 @@ def score_candidates(gap_budget: dict | None, candidates: list[dict],
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--lane", choices=["gpu", "cpu"], required=True)
-    ap.add_argument("--timing", type=Path, required=True,
+    ap.add_argument("--lane", choices=["gpu", "cpu"])
+    ap.add_argument("--s1-audit-dir", type=Path, help="s1-q4-fuse GPU audit directory")
+    ap.add_argument("--q38p-receipt", type=Path, help="Q38P CPU pathrow receipt")
+    ap.add_argument("--mode", choices=["plain", "mtp"], default="plain")
+    ap.add_argument("--timing", type=Path,
                     help="gpu: Graph-ON step timing JSON; cpu: node-profile JSON")
     ap.add_argument("--attribution", type=Path)
     ap.add_argument("--prompt-tokens", type=int)
@@ -215,18 +326,44 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--bw-floor-us", type=float)
     ap.add_argument("--read-sum-gbps", type=float)
     ap.add_argument("--peak-dimm-c", type=float)
+    ap.add_argument("--allow-missing-thermal", action="store_true",
+                    help="offline replay of historical --q38p-receipt only")
     ap.add_argument("--candidates", type=Path)
     ap.add_argument("--b-sust", type=float)
     ap.add_argument("--out", type=Path)
     a = ap.parse_args(argv)
-    timing = json.loads(a.timing.read_text())
-    if a.lane == "gpu":
+    real = a.s1_audit_dir or a.q38p_receipt
+    if a.s1_audit_dir and a.q38p_receipt:
+        ap.error("--s1-audit-dir and --q38p-receipt are exclusive")
+    if a.allow_missing_thermal and not a.q38p_receipt:
+        ap.error("--allow-missing-thermal is only for --q38p-receipt replay")
+    if real:
+        if a.timing or a.attribution:
+            ap.error("--timing/--attribution cannot be combined with a real-capture adapter")
+        if a.lane and a.lane != ("gpu" if a.s1_audit_dir else "cpu"):
+            ap.error("--lane contradicts the capture")
+    elif not (a.lane and a.timing):
+        ap.error("--lane and --timing are required")
+    if a.s1_audit_dir:
+        if a.bw_floor_us is None:
+            ap.error("--bw-floor-us is required (see m_step --gguf)")
+        cap = load_s1_gpu_profile(a.s1_audit_dir, a.resources)
+        result = reduce_gpu(cap["timing"], cap["families"], cap["resources"], a.bw_floor_us)
+        result = self_hash({**result, "provenance": cap["meta"]})
+    elif a.q38p_receipt:
+        cap = load_q38p_cpu_profile(a.q38p_receipt, a.mode)
+        result = reduce_cpu(cap["profile"], a.read_sum_gbps or cap["read_sum_gbps"],
+                            a.peak_dimm_c, a.allow_missing_thermal)
+        result = self_hash({**result, "provenance": cap["meta"]})
+    elif a.lane == "gpu":
+        timing = json.loads(a.timing.read_text())
         if not a.attribution:
             ap.error("--attribution is required for the gpu lane")
         resources = json.loads(a.resources.read_text()) if a.resources else None
         result = reduce_gpu(timing, load_attribution(a.attribution, a.prompt_tokens),
                             resources, a.bw_floor_us)
     else:
+        timing = json.loads(a.timing.read_text())
         if a.read_sum_gbps is None:
             ap.error("--read-sum-gbps is required for the cpu lane")
         result = reduce_cpu(timing, a.read_sum_gbps, a.peak_dimm_c)

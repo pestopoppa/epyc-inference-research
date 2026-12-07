@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -109,36 +110,59 @@ def log_decision_telemetry(run_dir, phase, agent_tier, decision_kind, inputs_sha
     return _append(run_dir, "decision_telemetry.jsonl", locals() | {"run_dir": str(run_dir)})
 
 
+def _bin_dir(root):
+    return root / "bin" if (root / "bin").is_dir() else root
+
+
+def _executables(directory):
+    """Runbook P3: find -maxdepth 1 -type f -perm -u+x ! -name '*.so*'."""
+    if not directory.is_dir():
+        return set()
+    return {p.name for p in directory.iterdir()
+            if not p.is_symlink() and p.is_file() and p.stat().st_mode & 0o100 and ".so" not in p.name}
+
+
+def _relocatable(directory, names):
+    """Runbook P1 on llama-server, else the first ELF executable."""
+    ordered = ["llama-server"] if "llama-server" in names else sorted(names)
+    for name in ordered:
+        try:
+            with (directory / name).open("rb") as stream:
+                if stream.read(4) != b"\x7fELF":
+                    continue
+            out = subprocess.run(["readelf", "-d", str(directory / name)], capture_output=True,
+                                 text=True, check=True).stdout
+        except (OSError, subprocess.CalledProcessError):
+            return False
+        paths = re.findall(r"\((?:RUNPATH|RPATH)\)[^\[]*\[([^\]]*)\]", out)
+        elements = [e for path in paths for e in path.split(":")]
+        return "$ORIGIN" in elements and set(elements) <= {"$ORIGIN", "/opt/rocm/lib"}
+    return False
+
+
 def precheck_champion_fold(build_dir, incumbent_dir=None):
+    """Runbook P1-P4. P2/P3 fail closed without an incumbent; added binaries are allowed."""
     root = Path(build_dir).resolve()
     allowed = Path("/mnt/raid0/llm/kernels/builds")
     p4 = root != allowed and root.is_relative_to(allowed)
     manifest_path = root / "manifest.json"
     try:
         manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
-    except (ValueError, OSError):
-        manifest = {}
-    binary_dir = root / "bin"
-    binaries = {p.name for p in binary_dir.iterdir() if p.is_file()} if binary_dir.is_dir() else set()
-    required = set(manifest.get("required_targets", []))
-    p2 = bool(required) and required <= binaries
-    p1 = bool(binaries)
-    for name in binaries:
-        try:
-            result = subprocess.run(["readelf", "-d", str(binary_dir / name)], capture_output=True,
-                                    text=True, check=True)
-            p1 &= any("RUNPATH" in line and "$ORIGIN" in line for line in result.stdout.splitlines())
-        except (OSError, subprocess.CalledProcessError):
-            p1 = False
-    if not binaries:
-        p1 = manifest.get("runpath") == "$ORIGIN"
-    incumbent_bin = Path(incumbent_dir) / "bin" if incumbent_dir else None
-    incumbent = ({p.name for p in incumbent_bin.iterdir() if p.is_file()}
-                 if incumbent_bin and incumbent_bin.is_dir() else None)
-    p3 = incumbent is not None and binaries == incumbent
-    checks = {"P1": p1, "P2": p2, "P3": p3, "P4": p4}
+        required = set(manifest.get("required_targets", []))
+        manifest_ok = True
+    except (ValueError, OSError, AttributeError, TypeError):
+        required, manifest_ok = set(), False
+    binary_dir = _bin_dir(root)
+    binaries = _executables(binary_dir)
+    incumbent = _executables(_bin_dir(Path(incumbent_dir).resolve())) if incumbent_dir else set()
+    missing = incumbent - binaries
+    parity = bool(incumbent) and not missing
+    checks = {"P1": _relocatable(binary_dir, binaries), "P2": parity and manifest_ok and required <= binaries,
+              "P3": parity, "P4": p4}
     return {"schema": "epyc.runbook.champion_fold_precheck.v1", "checks": checks,
-            "passed": all(checks.values()), "binary_set_diff": sorted(binaries ^ incumbent) if incumbent is not None else None}
+            "passed": all(checks.values()),
+            "binary_set_diff": sorted(missing) if incumbent else None,
+            "binaries_added": sorted(binaries - incumbent) if incumbent else None}
 
 
 class PhaseRunner:

@@ -13,6 +13,9 @@ COMMENT = re.compile(r'("(?:[^"\\\n]|\\.)*")|//[^\n]*|/\*.*?\*/', re.DOTALL)
 ENTRY = re.compile(r"\bGGML_LEVER\s*\(\s*" + r"\s*,\s*".join(
     [r"(\w+)", STRING, STRING, r"([01])", STRING, STRING, STRING, STRING]) + r"\s*\)")
 
+# The registry's own controls; they are not levers and have no registry entry.
+META_ENVS = frozenset({"GGML_LEVER_OVERRIDE", "GGML_LEVER_WITNESS"})
+
 
 def registry_entries(text):
     """Parse 8-argument GGML_LEVER entries; reject any entry that does not parse."""
@@ -35,6 +38,7 @@ def registered_envs(registry, allowlist=None):
 
 
 def lint_diff(diff, registered):
+    registered = set(registered) | META_ENVS
     violations = []
     path = None
     for line in diff.splitlines():
@@ -46,6 +50,7 @@ def lint_diff(diff, registered):
 
 
 def lint_sources(roots, registered):
+    registered = set(registered) | META_ENVS
     violations = []
     for root in roots:
         for path in Path(root).rglob("*"):

@@ -98,3 +98,40 @@ def test_phase_runner_cli(tmp_path, capsys):
     assert runner.main(["check-stop", "--run-dir", str(tmp_path)]) == 2
     assert runner.main(["precheck-fold", "--build-dir", str(tmp_path)]) == 2
     assert '"P4": false' in capsys.readouterr().out
+
+
+def test_lint_meta_envs(tmp_path):
+    registry = tmp_path / "registry.def"
+    registry.write_text("")
+    diff = tmp_path / "a.diff"
+    argv = ["lint", "--registry", str(registry), "--diff", str(diff)]
+    ok = '+++ b/a.cpp\n+getenv("GGML_LEVER_OVERRIDE");\n+getenv("GGML_LEVER_WITNESS");\n'
+    for text, code in ((ok, 0), (ok + '+getenv("GGML_HIP_W99_ADHOC");\n', 2)):
+        diff.write_text(text)
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(sys, "argv", argv)
+            assert lint.main() == code
+
+
+def test_fold_bin_layout_ignores_versioned_so(tmp_path, monkeypatch):
+    def build(name, version, tools):
+        directory = tmp_path / name / "bin"
+        directory.mkdir(parents=True)
+        for item in (*tools, f"libllama.so.0.0.{version}"):
+            (directory / item).write_bytes(b"\x7fELF")
+            (directory / item).chmod(0o755)
+        return directory.parent
+
+    old = build("old", 10896, ["llama-server", "llama-bench"])
+    new = build("new", 10897, ["llama-server", "llama-bench", "llama-extra"])
+    runpath = ["$ORIGIN:/opt/rocm/lib"]
+    monkeypatch.setattr(runner.subprocess, "run", lambda cmd, **kw: runner.subprocess.CompletedProcess(
+        cmd, 0, f" 0x1d (RUNPATH) Library runpath: [{runpath[0]}]\n"))
+    for incumbent in (old, old / "bin"):
+        result = runner.precheck_champion_fold(new, incumbent)
+        assert result["checks"] == {"P1": True, "P2": True, "P3": True, "P4": False}
+        assert result["binary_set_diff"] == [] and result["binaries_added"] == ["llama-extra"]
+    assert runner.precheck_champion_fold(old, new)["binary_set_diff"] == ["llama-extra"]
+    for bad in ("/mnt/x/bin:/opt/rocm/lib", "$ORIGIN:", ""):
+        runpath[0] = bad
+        assert not runner.precheck_champion_fold(new, old)["checks"]["P1"]

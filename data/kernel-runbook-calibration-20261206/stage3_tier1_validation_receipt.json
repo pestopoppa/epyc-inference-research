@@ -1,0 +1,534 @@
+{
+ "schema": "epyc.runbook.stage3_tier1_validation.v1",
+ "gpu_used": false,
+ "g0": {
+  "Qwen4-35B-A3B": {
+   "header_read_ms": 50.1,
+   "spec": {
+    "model_name": "Qwen4-35B-A3B",
+    "arch": "qwen4exp",
+    "n_layers": 40,
+    "n_mtp_layers": 0,
+    "hidden_size": 2048,
+    "n_heads": 16,
+    "n_kv_heads": 2,
+    "head_dim": 256,
+    "n_experts": 256,
+    "active_experts_per_tok": 8,
+    "quants": [
+     "Q8_0"
+    ],
+    "motifs": [
+     "gdn",
+     "hyper_connections",
+     "moe",
+     "sparse_qsa"
+    ],
+    "n_attn_layers": 10,
+    "n_recurrent_layers": 30,
+    "n_moe_layers": 40,
+    "approx_dense_weight_bytes": 2706838016.0,
+    "approx_moe_expert_bytes": 34225520640.0,
+    "expert_params_per_layer": 3145728.0,
+    "expert_quant": "Q8_0",
+    "sparse_kv_topk": 2048,
+    "recurrent_state_elems": 524288
+   },
+   "best_peer": "Qwen4-35B-A3B",
+   "status": {
+    "gdn": "COVERED_GENERIC",
+    "hyper_connections": "COVERED_GENERIC",
+    "moe": "COVERED_GENERIC",
+    "sparse_qsa": "COVERED_GENERIC"
+   },
+   "depths": {
+    "none": [
+     "d32k"
+    ],
+    "G7": [
+     "d32k",
+     "d128k"
+    ],
+    "C5": [
+     "d32k",
+     "d128k"
+    ]
+   }
+  },
+  "Qwen3.6-35B-A3B": {
+   "header_read_ms": 49.5,
+   "spec": {
+    "model_name": "Qwen3.6-35B-A3B",
+    "arch": "qwen35moe",
+    "n_layers": 40,
+    "n_mtp_layers": 1,
+    "hidden_size": 2048,
+    "n_heads": 16,
+    "n_kv_heads": 2,
+    "head_dim": 256,
+    "n_experts": 256,
+    "active_experts_per_tok": 8,
+    "quants": [
+     "Q8_0"
+    ],
+    "motifs": [
+     "gdn",
+     "moe",
+     "gqa",
+     "mtp"
+    ],
+    "n_attn_layers": 10,
+    "n_recurrent_layers": 30,
+    "n_moe_layers": 40,
+    "approx_dense_weight_bytes": 2126285312.0,
+    "approx_moe_expert_bytes": 34225520640.0,
+    "expert_params_per_layer": 3145728.0,
+    "expert_quant": "Q8_0",
+    "sparse_kv_topk": null,
+    "recurrent_state_elems": 524288
+   },
+   "best_peer": "Qwen3.6-35B-A3B",
+   "status": {
+    "gdn": "COVERED_GENERIC",
+    "moe": "COVERED_GENERIC",
+    "gqa": "COVERED_GENERIC",
+    "mtp": "COVERED_GENERIC"
+   },
+   "depths": {
+    "none": [
+     "d32k"
+    ],
+    "G7": [
+     "d32k",
+     "d128k"
+    ],
+    "C5": [
+     "d32k",
+     "d128k"
+    ]
+   }
+  },
+  "Qwen3.8-27B": {
+   "header_read_ms": 49.7,
+   "spec": {
+    "model_name": "Qwen3.8-27B",
+    "arch": "qwen35",
+    "n_layers": 64,
+    "n_mtp_layers": 1,
+    "hidden_size": 5120,
+    "n_heads": 24,
+    "n_kv_heads": 4,
+    "head_dim": 256,
+    "n_experts": 0,
+    "active_experts_per_tok": 0,
+    "quants": [
+     "Q8_0"
+    ],
+    "motifs": [
+     "gdn",
+     "dense_ffn",
+     "gqa",
+     "mtp"
+    ],
+    "n_attn_layers": 16,
+    "n_recurrent_layers": 48,
+    "n_moe_layers": 0,
+    "approx_dense_weight_bytes": 27233908736.0,
+    "approx_moe_expert_bytes": 0.0,
+    "expert_params_per_layer": 0,
+    "expert_quant": null,
+    "sparse_kv_topk": null,
+    "recurrent_state_elems": 786432
+   },
+   "best_peer": "Qwen3.8-27B",
+   "status": {
+    "gdn": "COVERED_GENERIC",
+    "dense_ffn": "COVERED_GENERIC",
+    "gqa": "COVERED_GENERIC",
+    "mtp": "COVERED_SHAPE_MISMATCH"
+   },
+   "depths": {
+    "none": [
+     "d32k"
+    ],
+    "G7": [
+     "d32k",
+     "d128k"
+    ],
+    "C5": [
+     "d32k",
+     "d128k"
+    ]
+   }
+  }
+ },
+ "m_step": {
+  "Qwen4-35B-A3B T1 C1024": {
+   "gb": {
+    "dense_weight_bytes": 2.7068,
+    "moe_weight_bytes": 1.0695,
+    "kv_bytes": 0.021,
+    "recurrent_state_bytes": 0.1258,
+    "activation_bytes": 0.0007,
+    "total_bytes": 3.9238
+   },
+   "floor_us_conservative": 3139.1,
+   "max_steps_s": {
+    "sheet": 417.4,
+    "achievable": 365.2,
+    "conservative": 318.6
+   }
+  },
+  "Qwen4-35B-A3B T1 C32768": {
+   "gb": {
+    "dense_weight_bytes": 2.7068,
+    "moe_weight_bytes": 1.0695,
+    "kv_bytes": 0.0419,
+    "recurrent_state_bytes": 0.1258,
+    "activation_bytes": 0.0007,
+    "total_bytes": 3.9448
+   },
+   "floor_us_conservative": 3155.9,
+   "max_steps_s": {
+    "sheet": 415.2,
+    "achievable": 363.3,
+    "conservative": 316.9
+   }
+  },
+  "Qwen4-35B-A3B T4 C32768": {
+   "gb": {
+    "dense_weight_bytes": 2.7068,
+    "moe_weight_bytes": 4.0818,
+    "kv_bytes": 0.1678,
+    "recurrent_state_bytes": 0.5033,
+    "activation_bytes": 0.0026,
+    "total_bytes": 7.4623
+   },
+   "floor_us_conservative": 5969.9,
+   "max_steps_s": {
+    "sheet": 219.5,
+    "achievable": 192.0,
+    "conservative": 167.5
+   }
+  },
+  "Qwen3.6-35B-A3B T1 C1024": {
+   "gb": {
+    "dense_weight_bytes": 2.1263,
+    "moe_weight_bytes": 1.0695,
+    "kv_bytes": 0.021,
+    "recurrent_state_bytes": 0.1258,
+    "activation_bytes": 0.0007,
+    "total_bytes": 3.3433
+   },
+   "floor_us_conservative": 2674.6,
+   "max_steps_s": {
+    "sheet": 489.9,
+    "achievable": 428.6,
+    "conservative": 373.9
+   }
+  },
+  "Qwen3.6-35B-A3B T1 C32768": {
+   "gb": {
+    "dense_weight_bytes": 2.1263,
+    "moe_weight_bytes": 1.0695,
+    "kv_bytes": 0.6711,
+    "recurrent_state_bytes": 0.1258,
+    "activation_bytes": 0.0007,
+    "total_bytes": 3.9934
+   },
+   "floor_us_conservative": 3194.7,
+   "max_steps_s": {
+    "sheet": 410.2,
+    "achievable": 358.8,
+    "conservative": 313.0
+   }
+  },
+  "Qwen3.6-35B-A3B T4 C32768": {
+   "gb": {
+    "dense_weight_bytes": 2.1263,
+    "moe_weight_bytes": 4.0818,
+    "kv_bytes": 2.6844,
+    "recurrent_state_bytes": 0.5033,
+    "activation_bytes": 0.0026,
+    "total_bytes": 9.3984
+   },
+   "floor_us_conservative": 7518.7,
+   "max_steps_s": {
+    "sheet": 174.3,
+    "achievable": 152.5,
+    "conservative": 133.0
+   }
+  }
+ },
+ "gap_gpu": {
+  "t_wall_us": 18245.883,
+  "t_bw_floor_us": 5969.9,
+  "t_bw_ineff_us": 11791.337999999998,
+  "t_launch_us": 0.0,
+  "t_sync_barrier_us": 0.0,
+  "t_copy_recomp_us": 484.64500000000004,
+  "t_host_bubble_us": 0.0,
+  "reconciliation_err_pct": 1.993862838587594e-14,
+  "valid": true,
+  "errors": [],
+  "provenance": {
+   "source": "s1_gpu_audit",
+   "dispatches": 1341,
+   "host_bubble_measured": false,
+   "timing_basis": "rocprof kernel trace (not a Graph-ON host timing)",
+   "ledger_rows": 325,
+   "csv_checked": true,
+   "resources_path": "/mnt/raid0/llm/kernels/builds/gpu-20261202-a8ae93177-c27r15/resources.json",
+   "demangler_ok": true,
+   "resources_matched": 36,
+   "resources_unmatched": [
+    "__amd_rocclr_copyBuffer",
+    "__amd_rocclr_copyBufferRect",
+    "__amd_rocclr_copyBufferRectAligned",
+    "__amd_rocclr_fillBufferAligned",
+    "k_cand_w25c_collect(int const*, unsigned int const*, int*, int*, int, int)",
+    "k_get_rows_wave6d(float const*, int const*, float*, long, long, HIP_vector_type<unsigned int, 3u>, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long)",
+    "k_q4hc_combine(float const*, long, long, float const*, long, char const*, long, float*, int, int, int, int, float, float, float, float)",
+    "k_q4t_qsa_pool(q4t_pool_args)",
+    "k_sigmoid_mul_strided_3d_vec4_f32(float const*, float const*, float*, long, long, long, long, long, int*, float*)",
+    "qsa_score_blk_kernel(float const*, float const*, float const*, float*, int, int, long, long, long, long, long, long)",
+    "qsa_score_expand_kernel(float const*, int const*, float const*, float*, int, int, int, long, long, long, long, long)",
+    "void gdn_sublayer_cuda<128, false, float, 4, false, true, true>(gdn_sublayer_params<float>)",
+    "void k_cand_exact_split<12, 9>(float const*, int*, int*, int*, unsigned int*, int, int, int)",
+    "void k_cand_w25c_hist<0, 10, false>(float const*, unsigned int const*, int const*, int*, int, int)",
+    "void k_cand_w25c_hist<10, 10, false>(float const*, unsigned int const*, int const*, int*, int, int)",
+    "void k_cand_w25c_hist<20, 12, true>(float const*, unsigned int const*, int const*, int*, int, int)",
+    "void k_cand_w25c_threshold<0, 10, false>(int*, int*, int)",
+    "void k_cand_w25c_threshold<10, 10, false>(int*, int*, int)",
+    "void k_cand_w25c_threshold<20, 12, true>(int*, int*, int)",
+    "void k_get_rows<32, 2, &(dequantize_iq4_nl(void const*, long, int, HIP_vector_type<float, 2u>&)), float>(void const*, int const*, float*, long, long, HIP_vector_type<unsigned int, 3u>, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long)",
+    "void k_q4_moe_shexp_hc_combine_w30<8>(float const*, float const*, float const*, int, float const*, float const*, float const*, float const*, long, long, char const*, long, float*, int, int, int, float, float, float, float)",
+    "void k_q4hc_mix17<(ggml_type)30, 4, true>(q4hc_down_args, q4hc_up_args, int, int)",
+    "void k_q4hc_mix17<(ggml_type)8, 4, true>(q4hc_down_args, q4hc_up_args, int, int)",
+    "void k_qsa_sparse_attn_w25d<256, 8, (ggml_type)8>(qsa_params)",
+    "void k_qsa_sparse_combine_w25d<256>(float const*, HIP_vector_type<float, 2u> const*, float*, int, long)",
+    "void k_rms_norm_mul_rope_multi_128<64>(float const*, float const*, float*, long, long, long, long, int, float, int const*, float, float, float, rope_corr_dims, float, mrope_sections, bool)",
+    "void mul_mat_vec_f_cdna_mt<__hip_bfloat16, 4, 8>(__hip_bfloat16 const*, float const*, float*, int, long, int, int)",
+    "void mul_mat_vec_f_cdna_mt<float, 4, 8>(float const*, float const*, float*, int, long, int, int)",
+    "void q8_moe_m1_hw16_w64_preq<0, true>(char const*, int, int, unsigned int, int, int const*, float const*, int, int const*, int, unsigned int, char*, unsigned int, unsigned int, char const*, char*)",
+    "void q8_moe_m1_w64_preq<1, true, 0, true>(char const*, char const*, int, int, int, unsigned int, int, int const*, float const*, int, int const*, int, unsigned int, char*, unsigned int, unsigned int, int*, float*, unsigned int*, char const*, char const*, char*)",
+    "void q8mf6_mul_mat_det<2, 0, 0>(char const*, unsigned int, char const*, unsigned int, int, int, int, int, float*, long, float*, unsigned int*, float const*, long)",
+    "void q8mf6_mul_mat_det<2, 0, 4>(char const*, unsigned int, char const*, unsigned int, int, int, int, int, float*, long, float*, unsigned int*, float const*, long)"
+   ],
+   "resources_matched_time_pct": 21.38358554639422
+  },
+  "candidate_scores": [
+   {
+    "id": "31I_gate_up",
+    "lever": "G2",
+    "status": "HARD_PRUNE_HBM_SATURATED",
+    "hard_pruned": true,
+    "notes": [],
+    "advisory_status": null
+   },
+   {
+    "id": "31I_down",
+    "lever": "G2",
+    "status": "HARD_PRUNE_HBM_SATURATED",
+    "hard_pruned": true,
+    "notes": [],
+    "advisory_status": null
+   },
+   {
+    "id": "31J_gdn_inplace",
+    "lever": "G1",
+    "status": "PASS",
+    "hard_pruned": false,
+    "notes": [
+     "chain_share_pct=3.350"
+    ],
+    "advisory_status": "ADVISORY_ONLY"
+   },
+   {
+    "id": "31D_pooled_key_copy",
+    "lever": "G1",
+    "status": "PASS",
+    "hard_pruned": false,
+    "notes": [
+     "chain_share_pct=2.028"
+    ],
+    "advisory_status": "ADVISORY_ONLY"
+   }
+  ],
+  "top_kernel_resources": [
+   {
+    "kernel": "void mul_mat_vec_q<(ggml_type)8, 4, false, false, 0, false, false, false>(void c",
+    "us": 1072.5,
+    "vgpr": 69,
+    "occ": 7,
+    "vgpr_spill": 0,
+    "sgpr_spill": 0
+   },
+   {
+    "kernel": "void quantize_q8_1<0>(float const*, void*, long, long, long, long, long, unsigne",
+    "us": 404.5,
+    "vgpr": 10,
+    "occ": 8,
+    "vgpr_spill": 0,
+    "sgpr_spill": 0
+   },
+   {
+    "kernel": "aiter::topksoftmax_4x256x8",
+    "us": 382.9,
+    "vgpr": 24,
+    "occ": 7,
+    "vgpr_spill": 0,
+    "sgpr_spill": 0
+   },
+   {
+    "kernel": "q8_prequant_vecs_f32(char const*, unsigned int, int, int, int*, float*)",
+    "us": 361.3,
+    "vgpr": 17,
+    "occ": 8,
+    "vgpr_spill": 0,
+    "sgpr_spill": 0
+   },
+   {
+    "kernel": "topk_asm_unique_ids(int const*, long, int*, long, int, int, int)",
+    "us": 284.3,
+    "vgpr": 36,
+    "occ": 8,
+    "vgpr_spill": 0,
+    "sgpr_spill": 0
+   },
+   {
+    "kernel": "q8mf_pre_i8(float const*, long, int, int, char*, int*, int, float*, long, int, f",
+    "us": 245.6,
+    "vgpr": 27,
+    "occ": 8,
+    "vgpr_spill": 0,
+    "sgpr_spill": 0
+   },
+   {
+    "kernel": "void unary_gated_op_kernel<&(op_silu(float)), float>(float const*, float const*,",
+    "us": 180.5,
+    "vgpr": 13,
+    "occ": 8,
+    "vgpr_spill": 0,
+    "sgpr_spill": 0
+   },
+   {
+    "kernel": "void k_set_rows_quant_q8_0_w32<long>(float const*, long const*, block_q8_0*, lon",
+    "us": 161.0,
+    "vgpr": 19,
+    "occ": 8,
+    "vgpr_spill": 0,
+    "sgpr_spill": 0
+   },
+   {
+    "kernel": "void mul_mat_vec_f<float, float, 4, 64, false, false>(float const*, float const*",
+    "us": 127.0,
+    "vgpr": 28,
+    "occ": 8,
+    "vgpr_spill": 0,
+    "sgpr_spill": 0
+   },
+   {
+    "kernel": "void k_rms_norm_mul_rope_multi_256<64>(float const*, float const*, float*, long,",
+    "us": 126.2,
+    "vgpr": 31,
+    "occ": 8,
+    "vgpr_spill": 0,
+    "sgpr_spill": 0
+   }
+  ],
+  "joined_with_spills": []
+ },
+ "gap_cpu": {
+  "plain": {
+   "t_wall_us": 32363.999999999996,
+   "t_bw_floor_us": 18562.04777737752,
+   "t_bw_ineff_us": 12109.73746666334,
+   "t_launch_us": 0.0,
+   "t_sync_barrier_us": 1652.2000000000023,
+   "t_copy_recomp_us": 0.0,
+   "t_host_bubble_us": 0.0,
+   "reconciliation_err_pct": 0.12363971066349981,
+   "valid": true,
+   "errors": [],
+   "warnings": [
+    "thermal_not_recorded_offline_replay"
+   ],
+   "provenance": {
+    "source": "q38p_receipt",
+    "mode": "plain",
+    "era": "E22-cpu-membw-ddr5-5600-20261129",
+    "profiled_visits": 3,
+    "inter_eval_gap_us": 799.9160045402951
+   }
+  },
+  "mtp": {
+   "t_wall_us": 13187.0,
+   "t_bw_floor_us": 5881.102968299712,
+   "t_bw_ineff_us": 6417.413235185924,
+   "t_launch_us": 0.0,
+   "t_sync_barrier_us": 872.6999999999988,
+   "t_copy_recomp_us": 0.0,
+   "t_host_bubble_us": 0.0,
+   "reconciliation_err_pct": 0.11969209459592356,
+   "valid": true,
+   "errors": [],
+   "warnings": [
+    "thermal_not_recorded_offline_replay"
+   ],
+   "provenance": {
+    "source": "q38p_receipt",
+    "mode": "mtp",
+    "era": "E22-cpu-membw-ddr5-5600-20261129",
+    "profiled_visits": 3,
+    "inter_eval_gap_us": 624.222326895902
+   }
+  }
+ },
+ "phase_runner": {
+  "phase0": 0,
+  "phase1": 0,
+  "phase2": 0,
+  "check_stop_rc": 2,
+  "phase3_while_latched_rc": 1,
+  "ingest_manual": {
+   "rerun_gates": [
+    "P1",
+    "G2",
+    "G3",
+    "G4a"
+   ]
+  },
+  "precheck_fold": {
+   "build": "gpu-20261202-a85d71b87-c27r16",
+   "incumbent": "gpu-20261202-a8ae93177-c27r15",
+   "rc": 0,
+   "binaries_added": [],
+   "binary_set_diff": [],
+   "checks": {
+    "P1": true,
+    "P2": true,
+    "P3": true,
+    "P4": true
+   },
+   "passed": true,
+   "schema": "epyc.runbook.champion_fold_precheck.v1"
+  }
+ },
+ "lint": {
+  "w3_diff": {
+   "rc": 0,
+   "out": "",
+   "err": ""
+  },
+  "negative_control_rc": 2,
+  "diff_sha256": "45b76a6207549d6adf781ffcb82ddb5cd116692c2adbe6d1a6692c82d431b004"
+ },
+ "caveats": [
+  "GPU reconciliation is near-identity: one rocprof trace, no host timeline, host bubble unmeasured",
+  "resources.json is build a8ae93177; Wave 31 audits cite base 6ed192bfc; join is exact-signature only: hot kernels are absent or have different signatures in it (21.4% of kernel time joined), so 'no spills' covers only that part",
+  "Q38P receipt has no DIMM temperature: CPU budgets are valid only as offline replay (--allow-missing-thermal), not thermally verified",
+  "GPU bw floor assumes Qwen4 T=4 C=32768; QSA indexer scan bytes not modelled"
+ ],
+ "self_sha256": "ce8a4ec68bf93196ae76ad83416f5deb02dff61f8e8d7f172dae6305c2fc312c"
+}

@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from . import self_hash
+from .gguf_reader import load_model_spec, to_g0_model
 
 SCHEMA = "epyc.runbook.g0_classify.v1"
 MOTIFS = ("dense_attn", "gqa", "mla", "sparse_qsa", "gdn", "ssm", "hyper_connections", "moe",
@@ -83,7 +84,9 @@ def classify(model: dict, ops: list[str] | None = None, peers: dict | None = Non
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--model", type=Path, required=True)
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument("--model", type=Path)
+    src.add_argument("--gguf", type=Path, help="GGUF file (first shard if split)")
     ap.add_argument("--ops", type=Path, help="JSON list of cgraph op names")
     ap.add_argument("--peers", type=Path)
     ap.add_argument("--levers", nargs="*", default=[])
@@ -93,7 +96,8 @@ def main(argv: list[str] | None = None) -> int:
     def load(p):
         return json.loads(p.read_text()) if p else None
 
-    text = json.dumps(classify(load(a.model), load(a.ops), load(a.peers), a.levers), indent=2)
+    model = to_g0_model(load_model_spec(a.gguf)) if a.gguf else load(a.model)
+    text = json.dumps(classify(model, load(a.ops), load(a.peers), a.levers), indent=2)
     if a.out:
         a.out.write_text(text + "\n")
     print(text)
