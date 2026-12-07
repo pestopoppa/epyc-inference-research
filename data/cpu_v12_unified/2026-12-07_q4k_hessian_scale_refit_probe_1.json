@@ -1,0 +1,215 @@
+{
+  "box": "Q4K-HESSIAN-SCALE-REFIT-PROBE-1",
+  "commit": "8e6fd5ea3",
+  "pin": "Nodes 2+3 48-95 --interleave=2,3 (HIP_VISIBLE_DEVICES=-1)",
+  "ref_model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+  "q4_model": "/mnt/raid0/llm/tmp/gguf-recipe/smoke_qwen38_27b_q4_k_m.gguf",
+  "target_tensor": "blk.15.attn_output.weight",
+  "shape": [
+    6144,
+    5120
+  ],
+  "tensor_bytes": 17694720,
+  "probe_metrics_lambda_001": {
+    "tensor": "blk.15.attn_output.weight",
+    "shape": [
+      6144,
+      5120
+    ],
+    "q4_model": "/mnt/raid0/llm/tmp/gguf-recipe/smoke_qwen38_27b_q4_k_m.gguf",
+    "tensor_file": "/mnt/raid0/llm/tmp/gguf-recipe/smoke_qwen38_27b_q4_k_m.gguf",
+    "file_offset": 5330223584,
+    "size": 17694720,
+    "ref_model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+    "n_cal": 2048,
+    "n_val": 2048,
+    "lambda": 0.01,
+    "passes": 3,
+    "threads": 48,
+    "arms": {
+      "stock_imatrix_q4k": {
+        "file": "arm1_stock.bin",
+        "val_sse": 107.9234785,
+        "val_mse": 1.029238495e-05,
+        "val_rel_l2": 0.0449547497,
+        "val_block_rel_l2": 0.05552403797,
+        "cal_sse": 102.2098165,
+        "cal_mse": 9.747487685e-06,
+        "cal_rel_l2": 0.04424426729,
+        "cal_block_rel_l2": 0.05480751999,
+        "imx_weighted_werr": 0.049875801,
+        "val_mse_reduction_pct": 0,
+        "cal_mse_reduction_pct": 0
+      },
+      "imatrix_exact_refit": {
+        "file": "arm2_imx_refit.bin",
+        "val_sse": 104.0044499,
+        "val_mse": 9.918637263e-06,
+        "val_rel_l2": 0.04413098056,
+        "val_block_rel_l2": 0.05451648103,
+        "cal_sse": 98.28432242,
+        "cal_mse": 9.3731234e-06,
+        "cal_rel_l2": 0.0433863212,
+        "cal_block_rel_l2": 0.05372249031,
+        "imx_weighted_werr": 0.04788899115,
+        "val_mse_reduction_pct": 3.6313,
+        "cal_mse_reduction_pct": 3.84062
+      },
+      "block_hessian_refit": {
+        "file": "arm3_hessian_refit.bin",
+        "val_sse": 110.8102678,
+        "val_mse": 1.056769064e-05,
+        "val_rel_l2": 0.04555201773,
+        "val_block_rel_l2": 0.05624080817,
+        "cal_sse": 42.38337759,
+        "cal_mse": 4.041993865e-06,
+        "cal_rel_l2": 0.02849105196,
+        "cal_block_rel_l2": 0.03530289585,
+        "imx_weighted_werr": 0.07881570889,
+        "val_mse_reduction_pct": -2.67485,
+        "cal_mse_reduction_pct": 58.533
+      },
+      "q4_model_existing": {
+        "file": "",
+        "val_sse": 125.2094309,
+        "val_mse": 1.194090184e-05,
+        "val_rel_l2": 0.0484212657,
+        "val_block_rel_l2": 0.05988018357,
+        "cal_sse": 122.7116843,
+        "cal_mse": 1.170269816e-05,
+        "cal_rel_l2": 0.04847900098,
+        "cal_block_rel_l2": 0.05999291855,
+        "imx_weighted_werr": 0.05976245935,
+        "val_mse_reduction_pct": -16.0169,
+        "cal_mse_reduction_pct": -20.0586
+      }
+    }
+  },
+  "probe_metrics_lambda_025": {
+    "tensor": "blk.15.attn_output.weight",
+    "shape": [
+      6144,
+      5120
+    ],
+    "q4_model": "/mnt/raid0/llm/tmp/gguf-recipe/smoke_qwen38_27b_q4_k_m.gguf",
+    "tensor_file": "/mnt/raid0/llm/tmp/gguf-recipe/smoke_qwen38_27b_q4_k_m.gguf",
+    "file_offset": 5330223584,
+    "size": 17694720,
+    "ref_model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+    "n_cal": 2048,
+    "n_val": 2048,
+    "lambda": 0.25,
+    "passes": 3,
+    "threads": 48,
+    "arms": {
+      "stock_imatrix_q4k": {
+        "file": "arm1_stock.bin",
+        "val_sse": 107.9234785,
+        "val_mse": 1.029238495e-05,
+        "val_rel_l2": 0.0449547497,
+        "val_block_rel_l2": 0.05552403797,
+        "cal_sse": 102.2098165,
+        "cal_mse": 9.747487685e-06,
+        "cal_rel_l2": 0.04424426729,
+        "cal_block_rel_l2": 0.05480751999,
+        "imx_weighted_werr": 0.049875801,
+        "val_mse_reduction_pct": 0,
+        "cal_mse_reduction_pct": 0
+      },
+      "imatrix_exact_refit": {
+        "file": "arm2_imx_refit.bin",
+        "val_sse": 104.0044499,
+        "val_mse": 9.918637263e-06,
+        "val_rel_l2": 0.04413098056,
+        "val_block_rel_l2": 0.05451648103,
+        "cal_sse": 98.28432242,
+        "cal_mse": 9.3731234e-06,
+        "cal_rel_l2": 0.0433863212,
+        "cal_block_rel_l2": 0.05372249031,
+        "imx_weighted_werr": 0.04788899115,
+        "val_mse_reduction_pct": 3.6313,
+        "cal_mse_reduction_pct": 3.84062
+      },
+      "block_hessian_refit": {
+        "file": "arm3_hessian_refit.bin",
+        "val_sse": 89.94802083,
+        "val_mse": 8.578111728e-06,
+        "val_rel_l2": 0.04104057365,
+        "val_block_rel_l2": 0.0507404383,
+        "cal_sse": 42.38879264,
+        "cal_mse": 4.042510285e-06,
+        "cal_rel_l2": 0.02849287196,
+        "cal_block_rel_l2": 0.03531408709,
+        "imx_weighted_werr": 0.06244808921,
+        "val_mse_reduction_pct": 16.6557,
+        "cal_mse_reduction_pct": 58.5277
+      },
+      "q4_model_existing": {
+        "file": "",
+        "val_sse": 125.2094309,
+        "val_mse": 1.194090184e-05,
+        "val_rel_l2": 0.0484212657,
+        "val_block_rel_l2": 0.05988018357,
+        "cal_sse": 122.7116843,
+        "cal_mse": 1.170269816e-05,
+        "cal_rel_l2": 0.04847900098,
+        "cal_block_rel_l2": 0.05999291855,
+        "imx_weighted_werr": 0.05976245935,
+        "val_mse_reduction_pct": -16.0169,
+        "cal_mse_reduction_pct": -20.0586
+      }
+    }
+  },
+  "held_out_reduction_vs_stock_imatrix_pct": {
+    "arm2_imx_exact_refit_mse": 3.631,
+    "arm2_imx_exact_refit_rel_l2": 1.832,
+    "arm3_block_hessian_l001_mse": -2.675,
+    "arm3_block_hessian_l001_rel_l2": -1.329,
+    "arm3b_block_hessian_l025_mse": 16.656,
+    "arm3b_block_hessian_l025_rel_l2": 8.707
+  },
+  "single_tensor_swap_kld_final_16ch": {
+    "arm1_stock_imatrix": {
+      "base_ppl": 5.659527,
+      "test_ppl": 5.755545,
+      "mean_kld": 0.017848,
+      "mean_kld_se": 0.000657,
+      "median_kld": 0.00799,
+      "p99_kld": 0.153232,
+      "same_top_p_pct": 94.412,
+      "ear_full_vocab_pct": 95.021902
+    },
+    "arm2_imatrix_exact_refit": {
+      "base_ppl": 5.659527,
+      "test_ppl": 5.755551,
+      "mean_kld": 0.017745,
+      "mean_kld_se": 0.00066,
+      "median_kld": 0.008018,
+      "p99_kld": 0.155529,
+      "same_top_p_pct": 94.314,
+      "ear_full_vocab_pct": 95.034049
+    },
+    "arm3_block_hessian_l001": {
+      "base_ppl": 5.659527,
+      "test_ppl": 5.75938,
+      "mean_kld": 0.017645,
+      "mean_kld_se": 0.000646,
+      "median_kld": 0.00796,
+      "p99_kld": 0.154017,
+      "same_top_p_pct": 94.24,
+      "ear_full_vocab_pct": 95.036856
+    },
+    "arm3b_block_hessian_l025": {
+      "base_ppl": 5.659527,
+      "test_ppl": 5.756644,
+      "mean_kld": 0.017891,
+      "mean_kld_se": 0.000676,
+      "median_kld": 0.00811,
+      "p99_kld": 0.15694,
+      "same_top_p_pct": 94.289,
+      "ear_full_vocab_pct": 95.017471
+    }
+  },
+  "gate_3pct_passed": true,
+  "verdict": "GO_SCOPE_PASS (block-Hessian held-out rel_l2=8.707%, mse=16.66%, KLD 0.017848 -> 0.017645)"
+}
