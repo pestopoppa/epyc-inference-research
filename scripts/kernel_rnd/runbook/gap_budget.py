@@ -1,0 +1,244 @@
+"""Non-overlapping wall-time gap budget and the Stage-2 calibrated skip/prune rules."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+import re
+from pathlib import Path
+
+from . import self_hash
+from .m_step import MI210
+
+SCHEMA = "epyc.runbook.gap_budget.v1"
+BUCKETS = ("t_bw_floor_us", "t_bw_ineff_us", "t_launch_us", "t_sync_barrier_us",
+           "t_copy_recomp_us", "t_host_bubble_us")
+MAX_RECON_PCT = 3.0
+DIMM_LIMIT_C = 80.0
+THROUGHPUT_REWRITES = {"G2", "C1"}  # Rule 1 prunes only these.
+COPY_RE = re.compile(r"cpy|copy|cont|dup|convert|recomp", re.I)
+SYNC_RE = re.compile(r"barrier|sync", re.I)
+
+
+def load_attribution(path: Path, prompt_tokens: int | None = None) -> list[dict]:
+    """Kernel rows from a rocprof v1 timestamp CSV, summary JSON or receipt.json."""
+    path = Path(path)
+    if path.suffix == ".csv":
+        grouped: dict[str, list[float]] = {}
+        with path.open(newline="") as handle:
+            for row in csv.DictReader(handle):
+                name = row.get("Kernel_Name") or row.get("KernelName")
+                start = row.get("Start_Timestamp") or row.get("BeginNs")
+                end = row.get("End_Timestamp") or row.get("EndNs")
+                if not name or start is None or end is None or float(end) < float(start):
+                    raise ValueError("bad rocprof timestamp row")
+                grouped.setdefault(name, []).append(float(end) - float(start))
+        return [{"family": k, "dispatches": len(v), "device_duration_ns_total": sum(v)}
+                for k, v in grouped.items()]
+    data = json.loads(path.read_text())
+    if "profiles" in data:
+        if data.get("status") != "passed":
+            raise ValueError("attribution receipt did not pass")
+        picked = [p for p in data["profiles"]
+                  if prompt_tokens is None or p.get("prompt_tokens") == prompt_tokens]
+        if len(picked) != 1:
+            raise ValueError("select exactly one profile with prompt_tokens")
+        data = picked[0]["attribution"]
+    return data["families"]
+
+
+def _finish(buckets: dict, wall: float, errors: list[str], extra: dict) -> dict:
+    unattributed = wall - sum(buckets.values())
+    err_pct = abs(unattributed) / wall * 100.0
+    if err_pct > MAX_RECON_PCT:
+        errors.append(f"reconciliation error {err_pct:.2f}% > {MAX_RECON_PCT}%")
+    return self_hash({"schema": SCHEMA, "t_wall_us": wall, **buckets,
+                      "unattributed_us": unattributed, "reconciliation_err_pct": err_pct,
+                      "valid": not errors, "errors": errors, **extra})
+
+
+def reduce_gpu(timing: dict, families: list[dict], resources: dict | None = None,
+               bw_floor_us: float | None = None) -> dict:
+    """Scale instrumented kernel time onto Graph-ON gpu_busy_us (shares only)."""
+    wall, busy = float(timing["t_wall_us"]), float(timing["gpu_busy_us"])
+    total_ns = sum(f["device_duration_ns_total"] for f in families)
+    if wall <= 0 or busy < 0 or total_ns <= 0:
+        raise ValueError("non-positive wall or kernel time")
+    floor = bw_floor_us if bw_floor_us is not None else timing.get("bw_floor_us")
+    if floor is None:
+        raise ValueError("bw_floor_us is required (see m_step.compute_roofline)")
+    res = (resources or {}).get("kernels", [])
+    kernels, copy, sync = [], 0.0, 0.0
+    for f in families:
+        name = f["family"]
+        t = busy * f["device_duration_ns_total"] / total_ns
+        if SYNC_RE.search(name):
+            sync += t
+        elif COPY_RE.search(name):
+            copy += t
+        kernels.append({"name": name, "time_us": t, "dispatch_count": f.get("dispatches"),
+                        "resources": [r for r in res if name in r.get("name", "")]})
+    compute = busy - copy - sync
+    errors = []
+    if floor > compute * 1.05:
+        errors.append("bw floor exceeds measured compute time (impossible bytes or timing)")
+    floor_used = min(float(floor), compute)
+    host, extra_sync = float(timing["host_bubble_us"]), float(timing.get("sync_barrier_us", 0.0))
+    derived = timing.get("launch_us") is None
+    # Derived launch is the wall residual, so reconciliation cannot catch under-attribution.
+    launch = max(0.0, wall - busy - host - extra_sync) if derived else float(timing["launch_us"])
+    buckets = dict(zip(BUCKETS, (
+        floor_used, compute - floor_used, launch, sync + extra_sync, copy, host)))
+    return _finish(buckets, wall, errors, {"lane": "mi210", "kernels": kernels,
+                                           "graph_breaks": timing.get("graph_breaks"),
+                                           "launch_derived": derived})
+
+
+def reduce_cpu(profile: dict, read_sum_gbps: float, peak_dimm_c: float | None) -> dict:
+    """profile: {t_wall_us, nodes:[{name, op, time_us, bytes}], barrier_us, host_us, launch_us}."""
+    wall = float(profile["t_wall_us"])
+    if wall <= 0 or read_sum_gbps <= 0:
+        raise ValueError("non-positive wall or read-sum")
+    errors = []
+    if peak_dimm_c is None or not math.isfinite(peak_dimm_c):
+        errors.append("peak DIMM temperature missing")
+    elif peak_dimm_c >= DIMM_LIMIT_C:
+        errors.append(f"peak DIMM {peak_dimm_c} C >= {DIMM_LIMIT_C} C")
+    kernels, copy, compute, moved = [], 0.0, 0.0, 0.0
+    for node in profile["nodes"]:
+        t = float(node["time_us"])
+        nbytes = node.get("bytes")
+        if COPY_RE.search(node.get("op", "")):
+            copy += t
+        else:
+            compute += t
+            moved += nbytes or 0
+        kernels.append({"name": node["name"], "time_us": t,
+                        "dispatch_count": node.get("count", 1),
+                        "achieved_gbps": nbytes / t / 1e3 if nbytes and t > 0 else None})
+    floor = moved / (read_sum_gbps * 1e9) * 1e6
+    if floor > compute * 1.05:
+        errors.append("bw floor exceeds measured compute time")
+    floor = min(floor, compute)
+    buckets = dict(zip(BUCKETS, (
+        floor, compute - floor, float(profile.get("launch_us", 0.0)),
+        float(profile.get("barrier_us", 0.0)), copy, float(profile.get("host_us", 0.0)))))
+    return _finish(buckets, wall, errors, {"lane": "cpu", "kernels": kernels,
+                                           "read_sum_gbps": read_sum_gbps,
+                                           "peak_dimm_c": peak_dimm_c})
+
+
+def check_g2_resources(before_res: dict, after_res: dict) -> dict:
+    """Rule 4. Accepts KernelResource.to_dict() records."""
+    if after_res.get("compile_error") or after_res.get("linkage_error"):
+        return {"status": "HARD_REJECT_COMPILE_OR_LINK", "hard": True}
+    if after_res.get("vgpr_spill", 0) > 0 or after_res.get("sgpr_spill", 0) > 0:
+        return {"status": "HARD_REJECT_SPILL", "hard": True}
+    if after_res.get("uses_dynamic_stack") or after_res.get("dynamic_stack", 0):
+        return {"status": "HARD_REJECT_DYNAMIC_STACK", "hard": True}
+    key = "max_waves_per_simd_gfx90a"
+    if key in before_res and key in after_res and after_res[key] < before_res[key]:
+        return {"status": "ADVISORY_WARN_OCC_DROP", "hard": False}
+    return {"status": "PASS", "hard": False}
+
+
+def _is_number(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def _score(budget: dict | None, cand: dict, b_sust: float | None) -> tuple[str, list[str]]:
+    basis = cand.get("target_effect_basis") or cand.get("basis")
+    if not _is_number(cand.get("target_effect_pct")) or not basis:
+        return "HARD_REJECT_MISSING_TARGET_EFFECT", []
+    lever, notes = str(cand.get("lever", "")).upper(), []
+    if cand.get("compile_error"):
+        return "HARD_REJECT_COMPILE_OR_LINK", notes
+    if lever == "G2" and "resources_after" in cand:
+        res = check_g2_resources(cand.get("resources_before", {}), cand["resources_after"])
+        if res["hard"]:
+            return res["status"], notes
+        if res["status"] != "PASS":
+            notes.append(res["status"])
+    if cand.get("dispatch_count") == 0 or cand.get("copy_bytes") == 0:
+        return "HARD_PRUNE_G1_ALREADY_ELIDED", notes
+    # A budget that failed reconciliation or thermals is not a profile.
+    budget = budget if budget and budget.get("valid") else None
+    if lever in THROUGHPUT_REWRITES and cand.get("achieved_gbps") is not None:
+        ceiling = b_sust or (budget or {}).get("read_sum_gbps")
+        if ceiling is None and lever == "G2":
+            ceiling = MI210["conservative"]
+        if ceiling is None:
+            notes.append("RULE1_SKIPPED_NO_CPU_CEILING")
+        elif cand["achieved_gbps"] >= 0.85 * ceiling:
+            return "HARD_PRUNE_HBM_SATURATED", notes
+    if cand.get("is_bugfix") or (lever == "G5" and cand.get("graph_unblock")):
+        return "PASS", notes
+    chain_us = None
+    if budget:
+        chain_us = cand.get("chain_time_us")
+        names = cand.get("chain_kernels")
+        if chain_us is None and names:
+            times = {k["name"]: k["time_us"] for k in budget["kernels"]}
+            if all(n in times for n in names):  # a partial chain would understate share
+                chain_us = sum(times[n] for n in names)
+    if chain_us is None:
+        return "PASS_NO_PROFILE", notes
+    share = (chain_us + cand.get("host_bubble_us", 0.0)) / budget["t_wall_us"] * 100.0
+    notes.append(f"chain_share_pct={share:.3f}")
+    if share < 1.0:
+        return "HARD_PRUNE_SHARE_FLOOR", notes
+    return ("LOW_PRIORITY_STACK_ONLY" if share < 2.0 else "PASS"), notes
+
+
+def score_candidates(gap_budget: dict | None, candidates: list[dict],
+                     b_sust_override: float | None = None) -> list[dict]:
+    out = []
+    for cand in candidates:
+        status, notes = _score(gap_budget, cand, b_sust_override)
+        hard = status.startswith("HARD_")
+        out.append({"id": cand.get("id"), "lever": cand.get("lever"), "status": status,
+                    "hard_pruned": hard, "notes": notes,
+                    "advisory_status": None if hard else "ADVISORY_ONLY"})
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--lane", choices=["gpu", "cpu"], required=True)
+    ap.add_argument("--timing", type=Path, required=True,
+                    help="gpu: Graph-ON step timing JSON; cpu: node-profile JSON")
+    ap.add_argument("--attribution", type=Path)
+    ap.add_argument("--prompt-tokens", type=int)
+    ap.add_argument("--resources", type=Path)
+    ap.add_argument("--bw-floor-us", type=float)
+    ap.add_argument("--read-sum-gbps", type=float)
+    ap.add_argument("--peak-dimm-c", type=float)
+    ap.add_argument("--candidates", type=Path)
+    ap.add_argument("--b-sust", type=float)
+    ap.add_argument("--out", type=Path)
+    a = ap.parse_args(argv)
+    timing = json.loads(a.timing.read_text())
+    if a.lane == "gpu":
+        if not a.attribution:
+            ap.error("--attribution is required for the gpu lane")
+        resources = json.loads(a.resources.read_text()) if a.resources else None
+        result = reduce_gpu(timing, load_attribution(a.attribution, a.prompt_tokens),
+                            resources, a.bw_floor_us)
+    else:
+        if a.read_sum_gbps is None:
+            ap.error("--read-sum-gbps is required for the cpu lane")
+        result = reduce_cpu(timing, a.read_sum_gbps, a.peak_dimm_c)
+    if a.candidates:
+        scores = score_candidates(result, json.loads(a.candidates.read_text()), a.b_sust)
+        result = self_hash({**result, "candidate_scores": scores})
+    text = json.dumps(result, indent=2)
+    if a.out:
+        a.out.write_text(text + "\n")
+    print(text)
+    return 0 if result["valid"] else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
