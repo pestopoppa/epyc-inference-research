@@ -1,0 +1,193 @@
+{
+  "box": "QWEN4-CTRL-TENSOR-Q8-FLOOR-1",
+  "leg": "cpu_zen5_48t",
+  "commit": "301f9760e",
+  "lane_commit": "ec73ef559",
+  "pin": "Nodes 2+3 48-95 --interleave=2,3 (HIP_VISIBLE_DEVICES=-1)",
+  "unit_test": "test-qwen4-ctrl-q8-floor: 252/252 PASS (ssm_beta/alpha/beta_alpha/ba/ple_conv1d kept at source type; hc_* floored >= Q8_0; --pure & --tensor-type overrides preserved)",
+  "reference_model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+  "kld_corpus": "/mnt/raid0/llm/data/wikitext2_test.txt",
+  "kld_chunks": 40,
+  "kld_tokens": 20480,
+  "file_size_bytes": {
+    "pr33685_on": 35668110432,
+    "pr33685_off": 35491277920,
+    "delta_bytes": 176832512,
+    "delta_mib": 168.64,
+    "delta_pct": 0.498
+  },
+  "bench_48t_zen5": {
+    "pr33685_on": {
+      "pp512": {
+        "avg_ts": 942.41,
+        "stddev_ts": 67.84,
+        "samples_ts": [
+          864.97,
+          991.32,
+          970.95
+        ]
+      },
+      "tg128": {
+        "avg_ts": 34.25,
+        "stddev_ts": 0.83,
+        "samples_ts": [
+          34.44,
+          34.96,
+          33.33
+        ]
+      }
+    },
+    "pr33685_off": {
+      "pp512": {
+        "avg_ts": 945.25,
+        "stddev_ts": 63.65,
+        "samples_ts": [
+          872.66,
+          991.52,
+          971.58
+        ]
+      },
+      "tg128": {
+        "avg_ts": 36.27,
+        "stddev_ts": 0.39,
+        "samples_ts": [
+          36.66,
+          35.88,
+          36.28
+        ]
+      }
+    },
+    "tg128_delta_pct": -5.57,
+    "pp512_delta_pct": -0.3
+  },
+  "wikitext2_20k_kld_vs_q8_0": {
+    "q8_0_ref": {
+      "ppl": 6.6561,
+      "ppl_se": 0.1764
+    },
+    "pr33685_on": {
+      "mean_kld": 2.052339,
+      "mean_kld_se": 0.021652,
+      "median_kld": 1.421384,
+      "p95_kld": 6.405696,
+      "p99_kld": 9.956495,
+      "max_kld": 16.720488,
+      "same_top_p_pct": 44.696,
+      "ear_full_vocab_pct": 44.624076,
+      "ear_top10_pct": 56.517655,
+      "mean_dp_pct": -20.922,
+      "rms_dp_pct": 39.148,
+      "raw_summary_lines": [
+        "====== Perplexity statistics ======",
+        "Mean PPL(Q)                   :  31.782224 \u00b1   1.101159",
+        "Mean PPL(base)                :   6.646759 \u00b1   0.175598",
+        "Cor(ln(PPL(Q)), ln(PPL(base))):  64.74%",
+        "Mean ln(PPL(Q)/PPL(base))     :   1.564778 \u00b1   0.026707",
+        "Mean PPL(Q)/PPL(base)         :   4.781612 \u00b1   0.127700",
+        "Mean PPL(Q)-PPL(base)         :  25.135465 \u00b1   0.996510",
+        "====== KL divergence statistics ======",
+        "Mean    KLD:   2.052339 \u00b1   0.021652",
+        "Maximum KLD:  16.720488",
+        "99.9%   KLD:  15.362885",
+        "99.0%   KLD:   9.956495",
+        "95.0%   KLD:   6.405696",
+        "90.0%   KLD:   4.911427",
+        "Median  KLD:   1.421384",
+        "10.0%   KLD:   0.050772",
+        " 5.0%   KLD:   0.009881",
+        " 1.0%   KLD:   0.000946",
+        " 0.1%   KLD:   0.000137",
+        "Minimum KLD:   0.000016",
+        "====== Token probability statistics ======",
+        "Mean    \u0394p: -20.922 \u00b1 0.328 %",
+        "Maximum \u0394p: 99.876%",
+        "99.9%   \u0394p: 81.458%",
+        "99.0%   \u0394p: 51.122%",
+        "95.0%   \u0394p: 15.181%",
+        "90.0%   \u0394p:  3.782%",
+        "75.0%   \u0394p: -0.124%",
+        "Median  \u0394p: -7.062%",
+        "25.0%   \u0394p: -39.925%",
+        "10.0%   \u0394p: -75.988%",
+        " 5.0%   \u0394p: -91.471%",
+        " 1.0%   \u0394p: -99.499%",
+        " 0.1%   \u0394p: -99.968%",
+        "Minimum \u0394p: -100.000%",
+        "RMS \u0394p    : 39.148 \u00b1 0.331 %",
+        "Same top p: 44.696 \u00b1 0.492 %",
+        "====== EAR statistics ======",
+        "EAR full vocab   :  44.624076 \u00b1   0.309069 %",
+        "EAR top10 renorm :  56.517655 \u00b1   0.295906 %",
+        "EAR Pinsker floor:  -1.300022 %",
+        "EAR Pinsker check: pass"
+      ],
+      "chunk40_ppl": 31.7822,
+      "chunk40_ln_ppl_ratio": 1.56478,
+      "chunk40_mean_kld": 2.05234,
+      "chunk40_mean_kld_se": 0.02165
+    },
+    "pr33685_off": {
+      "mean_kld": 2.427569,
+      "mean_kld_se": 0.023838,
+      "median_kld": 1.801504,
+      "p95_kld": 7.245122,
+      "p99_kld": 10.966323,
+      "max_kld": 18.067484,
+      "same_top_p_pct": 39.931,
+      "ear_full_vocab_pct": 40.333483,
+      "ear_top10_pct": 53.125681,
+      "mean_dp_pct": -23.47,
+      "rms_dp_pct": 41.837,
+      "raw_summary_lines": [
+        "====== Perplexity statistics ======",
+        "Mean PPL(Q)                   :  45.940692 \u00b1   1.681341",
+        "Mean PPL(base)                :   6.646759 \u00b1   0.175598",
+        "Cor(ln(PPL(Q)), ln(PPL(base))):  61.65%",
+        "Mean ln(PPL(Q)/PPL(base))     :   1.933222 \u00b1   0.029074",
+        "Mean PPL(Q)/PPL(base)         :   6.911743 \u00b1   0.200952",
+        "Mean PPL(Q)-PPL(base)         :  39.293932 \u00b1   1.579157",
+        "====== KL divergence statistics ======",
+        "Mean    KLD:   2.427569 \u00b1   0.023838",
+        "Maximum KLD:  18.067484",
+        "99.9%   KLD:  15.223022",
+        "99.0%   KLD:  10.966323",
+        "95.0%   KLD:   7.245122",
+        "90.0%   KLD:   5.626210",
+        "Median  KLD:   1.801504",
+        "10.0%   KLD:   0.076415",
+        " 5.0%   KLD:   0.016366",
+        " 1.0%   KLD:   0.001536",
+        " 0.1%   KLD:   0.000221",
+        "Minimum KLD:   0.000024",
+        "====== Token probability statistics ======",
+        "Mean    \u0394p: -23.470 \u00b1 0.343 %",
+        "Maximum \u0394p: 99.812%",
+        "99.9%   \u0394p: 83.937%",
+        "99.0%   \u0394p: 50.187%",
+        "95.0%   \u0394p: 14.831%",
+        "90.0%   \u0394p:  2.782%",
+        "75.0%   \u0394p: -0.282%",
+        "Median  \u0394p: -8.996%",
+        "25.0%   \u0394p: -45.588%",
+        "10.0%   \u0394p: -82.097%",
+        " 5.0%   \u0394p: -93.968%",
+        " 1.0%   \u0394p: -99.660%",
+        " 0.1%   \u0394p: -99.977%",
+        "Minimum \u0394p: -100.000%",
+        "RMS \u0394p    : 41.837 \u00b1 0.332 %",
+        "Same top p: 39.931 \u00b1 0.485 %",
+        "====== EAR statistics ======",
+        "EAR full vocab   :  40.333483 \u00b1   0.309739 %",
+        "EAR top10 renorm :  53.125681 \u00b1   0.303561 %",
+        "EAR Pinsker floor: -10.171884 %",
+        "EAR Pinsker check: pass"
+      ],
+      "chunk40_ppl": 45.9407,
+      "chunk40_ln_ppl_ratio": 1.93322,
+      "chunk40_mean_kld": 2.42757,
+      "chunk40_mean_kld_se": 0.02384
+    },
+    "kld_reduction_pct": 15.46
+  },
+  "verdict": "ADOPT PR #33685 qwen4exp control-tensor Q8_0 floor (GO): for only +168.64 MiB (+0.498% file size) and -5.57% tg128 (34.25 vs 36.27 t/s, pp512 flat 942.4 vs 945.3 t/s on 48T Zen 5), 20k WikiText-2 Mean KLD drops 2.427569 -> 2.052339 (-15.46%), Same-top-p jumps 39.931% -> 44.696%, EAR full vocab jumps 40.333483% -> 44.624076% (Q4_K_M requantized from Q8_0 without imatrix)."
+}
