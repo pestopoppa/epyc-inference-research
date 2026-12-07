@@ -1,0 +1,157 @@
+{
+  "box": "QUANT-SHEXP-MTP-AB-1",
+  "commit": "8e6fd5ea3",
+  "pin": "Nodes 2+3 48-95 --interleave=2,3 (HIP_VISIBLE_DEVICES=-1)",
+  "k2_compliance": "Explicitly excluded Tenet de-refusal SCR layer list (22-29); overrode ONLY ffn_*_shexp.weight=q8_0 & nextn.*.weight=q8_0 (ffn_gate_inp already F32 at llama-quant.cpp:307).",
+  "ref_model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "kld_corpus": "/mnt/raid0/llm/tmp/gguf-recipe/search_split.txt",
+  "kld_chunks": 16,
+  "aa_integrity": {
+    "mean_kld": 0.0,
+    "same_top_p_pct": 100.0,
+    "ear_full_vocab_pct": 99.998848
+  },
+  "arms": {
+    "stock_q4_k_m": {
+      "bytes": 21712410912,
+      "kld_16ch": {
+        "base_ppl": 6.446044,
+        "test_ppl": 6.486061,
+        "mean_kld": 0.046752,
+        "mean_kld_se": 0.0019,
+        "median_kld": 0.0196,
+        "p99_kld": 0.466073,
+        "same_top_p_pct": 90.441,
+        "ear_full_vocab_pct": 91.967716
+      },
+      "loopchk": {
+        "n_prompts": 6,
+        "n_looped": 1,
+        "n_cut_off": 0,
+        "n_wrong": 0,
+        "n_ok": 5,
+        "n_answer_checked": 6,
+        "loop_rate": 0.166667,
+        "cutoff_rate": 0.0,
+        "wrong_rate": 0.0,
+        "ok_rate": 0.833333,
+        "total_n_tokens": 2041,
+        "mean_n_tokens": 340.167,
+        "cut_off_ratio_vs_ref": null,
+        "loop_ratio_vs_ref": null,
+        "r_len_mean": null
+      }
+    },
+    "prot_q4_k_m": {
+      "bytes": 21775415584,
+      "kld_16ch": {
+        "base_ppl": 6.446044,
+        "test_ppl": 6.464653,
+        "mean_kld": 0.044366,
+        "mean_kld_se": 0.001717,
+        "median_kld": 0.018264,
+        "p99_kld": 0.445399,
+        "same_top_p_pct": 90.858,
+        "ear_full_vocab_pct": 92.1566
+      },
+      "loopchk": {
+        "n_prompts": 6,
+        "n_looped": 1,
+        "n_cut_off": 0,
+        "n_wrong": 0,
+        "n_ok": 5,
+        "n_answer_checked": 6,
+        "loop_rate": 0.166667,
+        "cutoff_rate": 0.0,
+        "wrong_rate": 0.0,
+        "ok_rate": 0.833333,
+        "total_n_tokens": 2093,
+        "mean_n_tokens": 348.833,
+        "cut_off_ratio_vs_ref": null,
+        "loop_ratio_vs_ref": null,
+        "r_len_mean": null
+      }
+    },
+    "stock_iq4_xs": {
+      "bytes": 19389004064,
+      "kld_16ch": {
+        "base_ppl": 6.446044,
+        "test_ppl": 6.62067,
+        "mean_kld": 0.046444,
+        "mean_kld_se": 0.00161,
+        "median_kld": 0.02,
+        "p99_kld": 0.466508,
+        "same_top_p_pct": 90.564,
+        "ear_full_vocab_pct": 91.930267
+      },
+      "loopchk": {
+        "n_prompts": 6,
+        "n_looped": 1,
+        "n_cut_off": 1,
+        "n_wrong": 1,
+        "n_ok": 4,
+        "n_answer_checked": 6,
+        "loop_rate": 0.166667,
+        "cutoff_rate": 0.166667,
+        "wrong_rate": 0.166667,
+        "ok_rate": 0.666667,
+        "total_n_tokens": 2232,
+        "mean_n_tokens": 372.0,
+        "cut_off_ratio_vs_ref": null,
+        "loop_ratio_vs_ref": null,
+        "r_len_mean": null
+      }
+    },
+    "prot_iq4_xs": {
+      "bytes": 19461159200,
+      "kld_16ch": {
+        "base_ppl": 6.446044,
+        "test_ppl": 6.579768,
+        "mean_kld": 0.040978,
+        "mean_kld_se": 0.001388,
+        "median_kld": 0.017139,
+        "p99_kld": 0.420899,
+        "same_top_p_pct": 91.005,
+        "ear_full_vocab_pct": 92.459276
+      },
+      "loopchk": {
+        "n_prompts": 6,
+        "n_looped": 1,
+        "n_cut_off": 1,
+        "n_wrong": 1,
+        "n_ok": 4,
+        "n_answer_checked": 6,
+        "loop_rate": 0.166667,
+        "cutoff_rate": 0.166667,
+        "wrong_rate": 0.166667,
+        "ok_rate": 0.666667,
+        "total_n_tokens": 2311,
+        "mean_n_tokens": 385.167,
+        "cut_off_ratio_vs_ref": null,
+        "loop_ratio_vs_ref": null,
+        "r_len_mean": null
+      }
+    }
+  },
+  "comparisons": {
+    "q4_k_m": {
+      "size_delta_mib": 60.09,
+      "size_delta_pct": 0.29,
+      "kld_stock": 0.046752,
+      "kld_prot": 0.044366,
+      "kld_improvement_pct": 5.1,
+      "gate_10pct_at_le_2pct_size": false,
+      "verdict": "STOP_ON_FUTILITY"
+    },
+    "iq4_xs": {
+      "size_delta_mib": 68.81,
+      "size_delta_pct": 0.372,
+      "kld_stock": 0.046444,
+      "kld_prot": 0.040978,
+      "kld_improvement_pct": 11.77,
+      "gate_10pct_at_le_2pct_size": true,
+      "verdict": "ADOPT"
+    }
+  },
+  "overall_verdict": "Q4_K_M: STOP_ON_FUTILITY (KLD +5.10% at +60.09 MiB / +0.29%); IQ4_XS: ADOPT (KLD +11.77% at +68.81 MiB / +0.372%)"
+}
