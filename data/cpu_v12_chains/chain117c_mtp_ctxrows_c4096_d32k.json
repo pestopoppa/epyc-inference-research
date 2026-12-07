@@ -1,0 +1,157 @@
+{
+  "box_id": "MTP-DRAFTVOCAB-CTXROWS-AB-1",
+  "lane_commit": "05e12511c",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "mtp": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+  "vocab": "/mnt/raid0/llm/kernels/builds/cpu-20261126-ce6fcbbde-c22-composite/draft_vocab_32k.txt",
+  "threads": 48,
+  "numa": "48-95 --interleave=1,2,3",
+  "depths": {
+    "d32k": {
+      "futile_stop": true,
+      "summary": {
+        "exact": {
+          "med_tg": 41.09,
+          "mean_tg": 41.09,
+          "mean_acc": 69.64,
+          "tgs": [
+            41.49,
+            40.7
+          ],
+          "accs": [
+            69.64,
+            69.64
+          ],
+          "shas": [
+            "ef8b25e0a96ea23a",
+            "ef8b25e0a96ea23a"
+          ]
+        },
+        "sub32k": {
+          "med_tg": 41.24,
+          "mean_tg": 41.24,
+          "mean_acc": 62.64,
+          "tgs": [
+            41.31,
+            41.17
+          ],
+          "accs": [
+            62.64,
+            62.64
+          ],
+          "shas": [
+            "ef8b25e0a96ea23a",
+            "ef8b25e0a96ea23a"
+          ],
+          "delta_tg_pct": 0.37,
+          "delta_acc_pp": -7.0
+        },
+        "sub32k_ctx": {
+          "med_tg": 42.2,
+          "mean_tg": 42.2,
+          "mean_acc": 67.19,
+          "tgs": [
+            42.22,
+            42.18
+          ],
+          "accs": [
+            67.19,
+            67.19
+          ],
+          "shas": [
+            "ef8b25e0a96ea23a",
+            "ef8b25e0a96ea23a"
+          ],
+          "delta_tg_pct": 2.7,
+          "delta_acc_pp": -2.45
+        }
+      },
+      "runs": {
+        "exact": [
+          {
+            "arm": "d32k_b1_exact",
+            "mode": "exact",
+            "prompt_n": 32162,
+            "pred_n": 256,
+            "pp": 151.01,
+            "tg": 41.49,
+            "dn": 247,
+            "da": 172,
+            "acc_pct": 69.64,
+            "sha": "ef8b25e0a96ea23a",
+            "n_chars": 909
+          },
+          {
+            "arm": "d32k_b2_exact",
+            "mode": "exact",
+            "prompt_n": 32162,
+            "pred_n": 256,
+            "pp": 147.05,
+            "tg": 40.7,
+            "dn": 247,
+            "da": 172,
+            "acc_pct": 69.64,
+            "sha": "ef8b25e0a96ea23a",
+            "n_chars": 909
+          }
+        ],
+        "sub32k": [
+          {
+            "arm": "d32k_b1_sub32k",
+            "mode": "sub32k",
+            "prompt_n": 32162,
+            "pred_n": 256,
+            "pp": 154.72,
+            "tg": 41.31,
+            "dn": 265,
+            "da": 166,
+            "acc_pct": 62.64,
+            "sha": "ef8b25e0a96ea23a",
+            "n_chars": 909
+          },
+          {
+            "arm": "d32k_b2_sub32k",
+            "mode": "sub32k",
+            "prompt_n": 32162,
+            "pred_n": 256,
+            "pp": 149.65,
+            "tg": 41.17,
+            "dn": 265,
+            "da": 166,
+            "acc_pct": 62.64,
+            "sha": "ef8b25e0a96ea23a",
+            "n_chars": 909
+          }
+        ],
+        "sub32k_ctx": [
+          {
+            "arm": "d32k_b1_sub32k_ctx",
+            "mode": "sub32k_ctx",
+            "prompt_n": 32162,
+            "pred_n": 256,
+            "pp": 152.75,
+            "tg": 42.22,
+            "dn": 253,
+            "da": 170,
+            "acc_pct": 67.19,
+            "sha": "ef8b25e0a96ea23a",
+            "n_chars": 909
+          },
+          {
+            "arm": "d32k_b2_sub32k_ctx",
+            "mode": "sub32k_ctx",
+            "prompt_n": 32162,
+            "pred_n": 256,
+            "pp": 152.47,
+            "tg": 42.18,
+            "dn": 253,
+            "da": 170,
+            "acc_pct": 67.19,
+            "sha": "ef8b25e0a96ea23a",
+            "n_chars": 909
+          }
+        ]
+      }
+    }
+  }
+}
