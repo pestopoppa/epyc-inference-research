@@ -1,0 +1,118 @@
+{
+  "gate": "gpu-gate",
+  "commit": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+  "verdict": "FAIL",
+  "finished": "2026-12-07T06:07:35Z",
+  "steps": [
+    {
+      "name": "residency_before",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-champion-d3154ebb5/gates/out/gate1/rocm_smi_before.json"
+    },
+    {
+      "name": "gdn_sublayer_plan",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-champion-d3154ebb5/gates/out/gate1/gdn_sublayer_plan.log"
+    },
+    {
+      "name": "mixed_slot_graph_reuse",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-champion-d3154ebb5/gates/out/gate1/mixed_slot_graph_reuse.log"
+    },
+    {
+      "name": "llama_archs_qwen4exp",
+      "status": "FAIL",
+      "detail": "rc=134 /dev/shm/s1-champion-d3154ebb5/gates/out/gate1/llama_archs_qwen4exp.log"
+    },
+    {
+      "name": "llama_archs_qwen35moe",
+      "status": "FAIL",
+      "detail": "rc=134 /dev/shm/s1-champion-d3154ebb5/gates/out/gate1/llama_archs_qwen35moe.log"
+    },
+    {
+      "name": "backend_ops_qsa",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-champion-d3154ebb5/gates/out/gate1/backend_ops_qsa.log"
+    },
+    {
+      "name": "p8_canaries",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-champion-d3154ebb5/gates/out/gate1/p8_d3154ebb5.json"
+    },
+    {
+      "name": "kld_q36_b4_vs_v11",
+      "status": "PASS",
+      "detail": "mean_kld=0.000000 aa=0.000000 max=0.01"
+    },
+    {
+      "name": "kld_q4_b4_vs_w2",
+      "status": "PASS",
+      "detail": "mean_kld=-0.000001 aa=-0.000001 max=0.01"
+    },
+    {
+      "name": "kld_q4_20k_vs_w2",
+      "status": "FAIL",
+      "detail": "mean_kld=0.014002 aa=-0.000000 max=0.01"
+    },
+    {
+      "name": "residency_during",
+      "status": "PASS",
+      "detail": "peak_vram_bytes=53556269056"
+    },
+    {
+      "name": "residency_after",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-champion-d3154ebb5/gates/out/gate1/rocm_smi_after.json"
+    }
+  ],
+  "binary_sha256": {
+    "llama-perplexity": "53324292f1dc46b4165c99ab9efe9347fe3985d0cb0fdcd408733785c9c55716",
+    "llama-server": "e336371f9b691bfb93a2226c01b2f3dce1f52e43d813858894513ae174c9f425",
+    "test-backend-ops": "446166db7e9fee0bf940587a69e81a3fa2265b97aff5a441b4db1961d30ecd1c",
+    "libllama.so": "cba62ad3908bbeb90a73ac4ef2443416bea7f8de07567917474b5aeb98b9e6af",
+    "libggml-hip.so": "c7ccb306784fe9dfa550e30976f28ddfea07d381a9aad87b6393f56b2d930e6c"
+  },
+  "rocm_smi_before": {
+    "card0": {
+      "GPU use (%)": "0",
+      "GFX Activity": "589502458",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336",
+      "Card Series": "Instinct MI210",
+      "Card Model": "0x740f",
+      "Card Vendor": "Advanced Micro Devices, Inc. [AMD/ATI]",
+      "Card SKU": "D67301V",
+      "Subsystem ID": "0x0c34",
+      "Device Rev": "0x02",
+      "Node ID": "4",
+      "GUID": "25466",
+      "GFX Version": "gfx9010"
+    }
+  },
+  "rocm_smi_after": {
+    "card0": {
+      "GPU use (%)": "0",
+      "GFX Activity": "593848650",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "49543479296",
+      "Card Series": "Instinct MI210",
+      "Card Model": "0x740f",
+      "Card Vendor": "Advanced Micro Devices, Inc. [AMD/ATI]",
+      "Card SKU": "D67301V",
+      "Subsystem ID": "0x0c34",
+      "Device Rev": "0x02",
+      "Node ID": "4",
+      "GUID": "25466",
+      "GFX Version": "gfx9010"
+    }
+  },
+  "receipt_command": "python3 /mnt/raid0/llm/views/epyc-root-main/scripts/kernel/champion.py receipt --gate gpu-gate --status fail --evidence /dev/shm/s1-champion-d3154ebb5/gates/out/gpu_gate_d3154ebb5.json --commit d3154ebb54d410fb6b44ede48ab67f92a9629895",
+  "notes": {
+    "llama_archs_mi210": "Both qwen4exp (NMSE 9.79e-14) and qwen35moe (NMSE 9.21e-14) PASSED AMD Instinct MI210 + CPU (0.00e+00), then hit pre-existing upstream Meta multi-GPU split assert (GGML_ASSERT(reg) / SPLIT_AXIS_0).",
+    "kld_q4_20k_finding": "Genuine prefill/long-ctx KLD regression caught by gpu-gate: Qwen4 20k (-c 20480 -b 2048 -ub 2048) vs W2 97163a1a5 has Mean KLD 0.014002 (Same top p 95.742%, Max KLD 2.613616, EAR full 96.21%), while Q4 -b 4 is -0.000001 (100.000% Same top p) and Q3.6 -b 4 vs v11 is 0.000000. Env-gate bisect queued immediately behind Gate 3."
+  },
+  "hip_resources_summary": {
+    "kernel_count": 8066,
+    "spill_count": 0
+  }
+}
