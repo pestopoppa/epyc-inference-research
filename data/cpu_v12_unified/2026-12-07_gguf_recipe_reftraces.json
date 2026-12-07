@@ -1,0 +1,178 @@
+{
+  "box": "GGUF-RECIPE-REFTRACES",
+  "created_utc": "2026-12-07T12:23:32Z",
+  "generating_build": "experimental/cpu-v12-unified-w32-20261207@301f9760e",
+  "pin": "Nodes 2+3 48-95 --interleave=2,3 (HIP_VISIBLE_DEVICES=-1)",
+  "reference_model": {
+    "path": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+    "bytes": 29047086048,
+    "note": "Served 27B reference (Qwen3.8-27B-Q8_0.gguf; rescope of deleted Qwen3.6-27B X0 0.007607 per 2026-11-03 handoff note)."
+  },
+  "splits": {
+    "search": {
+      "chunks": 16,
+      "ctx": 512,
+      "tokens": 8192,
+      "composition": "2 agent + 2 code Qwen3.8-27B-Q8_0 ref traces + wiki lines 0..899",
+      "gen_stats": [
+        {
+          "idx": 0,
+          "category": "agent",
+          "n_predicted": 512,
+          "tps": 3.79
+        },
+        {
+          "idx": 1,
+          "category": "agent",
+          "n_predicted": 31,
+          "tps": 3.88
+        },
+        {
+          "idx": 2,
+          "category": "code",
+          "n_predicted": 512,
+          "tps": 2.61
+        },
+        {
+          "idx": 3,
+          "category": "code",
+          "n_predicted": 512,
+          "tps": 2.86
+        }
+      ],
+      "base_ppl": {
+        "ppl": 6.0791
+      }
+    },
+    "final": {
+      "chunks": 16,
+      "ctx": 512,
+      "tokens": 8192,
+      "composition": "2 disjoint agent + 2 disjoint code Qwen3.8-27B-Q8_0 ref traces + wiki lines 1100..1999",
+      "gen_stats": [
+        {
+          "idx": 0,
+          "category": "agent",
+          "n_predicted": 512,
+          "tps": 2.91
+        },
+        {
+          "idx": 1,
+          "category": "agent",
+          "n_predicted": 512,
+          "tps": 3.01
+        },
+        {
+          "idx": 2,
+          "category": "code",
+          "n_predicted": 512,
+          "tps": 3.03
+        },
+        {
+          "idx": 3,
+          "category": "code",
+          "n_predicted": 512,
+          "tps": 2.51
+        }
+      ],
+      "base_ppl": {
+        "ppl": 5.6677
+      }
+    },
+    "wiki_smoke": {
+      "chunks": 10,
+      "ctx": 512,
+      "tokens": 5120,
+      "composition": "WikiText-2 lines 0..1199 (10-chunk checkpoint)",
+      "base_ppl": {
+        "ppl": 7.6197
+      }
+    }
+  },
+  "base_integrity_aa_check": {
+    "base_ppl": 7.61325,
+    "test_ppl": 7.619687,
+    "mean_kld": -0.0,
+    "mean_kld_se": 0.0,
+    "median_kld": -0.0,
+    "p95_kld": 2.2e-05,
+    "p99_kld": 3.6e-05,
+    "max_kld": 5.6e-05,
+    "same_top_p_pct": 99.961,
+    "ear_full_vocab_pct": 99.998707
+  },
+  "smoke_q4_k_m_kld": {
+    "model": "/mnt/raid0/llm/tmp/gguf-recipe/smoke_qwen38_27b_q4_k_m.gguf",
+    "bytes": 16810716128,
+    "results": {
+      "wiki_smoke_10ch": {
+        "base_ppl": 7.61325,
+        "test_ppl": 7.737517,
+        "mean_kld": 0.018935,
+        "mean_kld_se": 0.000768,
+        "median_kld": 0.008853,
+        "p95_kld": 0.068331,
+        "p99_kld": 0.182724,
+        "max_kld": 0.873038,
+        "same_top_p_pct": 93.569,
+        "ear_full_vocab_pct": 94.620592
+      },
+      "search_16ch": {
+        "base_ppl": 6.077074,
+        "test_ppl": 6.164186,
+        "mean_kld": 0.020543,
+        "mean_kld_se": 0.001014,
+        "median_kld": 0.008179,
+        "p95_kld": 0.076951,
+        "p99_kld": 0.212214,
+        "max_kld": 2.775094,
+        "same_top_p_pct": 94.118,
+        "ear_full_vocab_pct": 94.753724
+      },
+      "final_16ch": {
+        "base_ppl": 5.659527,
+        "test_ppl": 5.761415,
+        "mean_kld": 0.017933,
+        "mean_kld_se": 0.000686,
+        "median_kld": 0.008082,
+        "p95_kld": 0.0618,
+        "p99_kld": 0.155844,
+        "max_kld": 1.679801,
+        "same_top_p_pct": 94.363,
+        "ear_full_vocab_pct": 95.007703
+      }
+    }
+  },
+  "files": {
+    "search_split.txt": {
+      "path": "/mnt/raid0/llm/tmp/gguf-recipe/search_split.txt",
+      "bytes": 178383,
+      "sha256": "08ec78e9673cf49a902eb123ff293c8dd451db9529dd9ac1f30066c21a5e4acf"
+    },
+    "final_split.txt": {
+      "path": "/mnt/raid0/llm/tmp/gguf-recipe/final_split.txt",
+      "bytes": 154596,
+      "sha256": "9651939c2b7b3c5e233fb4358020888673b3b62116ba685c7659aa573e4cc8ed"
+    },
+    "wiki_smoke_split.txt": {
+      "path": "/mnt/raid0/llm/tmp/gguf-recipe/wiki_smoke_split.txt",
+      "bytes": 230658,
+      "sha256": "a5a616472c3ba55e8282587762b5a2dd102d54448a79d33b52e5cd50c515010b"
+    },
+    "search_base.kld": {
+      "path": "/mnt/raid0/llm/tmp/gguf-recipe/search_base.kld",
+      "bytes": 2026356628,
+      "sha256": "a58f3f9d40dbc78cce6ccb5b4813b2be4bed298f5aba09eff2c630d93f71a403"
+    },
+    "final_base.kld": {
+      "path": "/mnt/raid0/llm/tmp/gguf-recipe/final_base.kld",
+      "bytes": 2026356628,
+      "sha256": "80d5dc0fe14b7100229972341de47e3d90210050bc2e9654a73f36ac55884575"
+    },
+    "wiki_smoke_base.kld": {
+      "path": "/mnt/raid0/llm/tmp/gguf-recipe/wiki_smoke_base.kld",
+      "bytes": 1266472900,
+      "sha256": "6cd6e538ca2ea0b6af9f8ac4d18a917677ce3f8bd606a8e91c0a677bfbd5a9ae"
+    }
+  }
+}
