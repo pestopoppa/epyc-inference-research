@@ -1,0 +1,98 @@
+{
+  "commit": "bdfd3987e",
+  "branch": "experimental/cpu-v12-unified-w32-20261207",
+  "threads": 48,
+  "numa": "48-95 --interleave=1,2,3",
+  "server": [
+    {
+      "tag": "q4_k32k_d2_p0.30_w32k",
+      "mean_tg": 69.78,
+      "peak_tg": 73.89,
+      "tgs": [
+        73.89,
+        66.18,
+        65.4,
+        73.64
+      ],
+      "acc_pct": 71.41,
+      "witness": [
+        "[qwen4exp-mtp] INFO: hnorm mode=global (n_embd=2048, n_layer=40, model=Qwen4-35B-A3B)",
+        "[mtp-vocab-top] INFO: LLAMA_MTP_DRAFT_VOCAB_TOP ACTIVE: zero-copy K 32768 of vocab 248320 (0 MB extra RAM)"
+      ]
+    },
+    {
+      "tag": "q4_k64k_d2_p0.30_w32k",
+      "mean_tg": 69.37,
+      "peak_tg": 75.25,
+      "tgs": [
+        75.25,
+        70.12,
+        65.03,
+        67.07
+      ],
+      "acc_pct": 72.95,
+      "witness": [
+        "[qwen4exp-mtp] INFO: hnorm mode=global (n_embd=2048, n_layer=40, model=Qwen4-35B-A3B)",
+        "[mtp-vocab-top] INFO: LLAMA_MTP_DRAFT_VOCAB_TOP ACTIVE: zero-copy K 65536 of vocab 248320 (0 MB extra RAM)"
+      ]
+    },
+    {
+      "tag": "q38fn_auto_d3_p0.05",
+      "mean_tg": 55.61,
+      "peak_tg": 60.8,
+      "tgs": [
+        57.32,
+        60.5,
+        43.83,
+        60.8
+      ],
+      "acc_pct": 75.29,
+      "witness": [
+        "[qwen4exp-mtp] INFO: hnorm mode=per-stream (n_embd=2560, n_layer=48, model=Ckpt_Q38)"
+      ]
+    },
+    {
+      "tag": "q38fn_k64k_d3_p0.30",
+      "mean_tg": 60.09,
+      "peak_tg": 66.73,
+      "tgs": [
+        60.17,
+        66.73,
+        51.48,
+        61.96
+      ],
+      "acc_pct": 78.34,
+      "witness": [
+        "[qwen4exp-mtp] INFO: hnorm mode=per-stream (n_embd=2560, n_layer=48, model=Ckpt_Q38)",
+        "[mtp-vocab-top] INFO: LLAMA_MTP_DRAFT_VOCAB_TOP ACTIVE: zero-copy K 65536 of vocab 248320 (0 MB extra RAM)"
+      ]
+    },
+    {
+      "tag": "q36_k64k_d3_p0.45_w32k",
+      "mean_tg": 100.75,
+      "peak_tg": 105.55,
+      "tgs": [
+        104.01,
+        105.55,
+        91.32,
+        102.11
+      ],
+      "acc_pct": 81.22,
+      "witness": [
+        "[mtp-vocab-top] INFO: LLAMA_MTP_DRAFT_VOCAB_TOP ACTIVE: zero-copy K 65536 of vocab 248320 (0 MB extra RAM)"
+      ]
+    }
+  ],
+  "ds41f_bench": {
+    "d0": {
+      "rc": 0,
+      "pp512": 150.34,
+      "tg64": 17.2
+    },
+    "d32768": {
+      "rc": 0,
+      "pp512": null,
+      "tg64": 16.35
+    }
+  }
+}
