@@ -1,0 +1,121 @@
+{
+  "commit": "184b8c93fc8a8964d5b10220b13b7fa734bb51e0",
+  "model": "Qwen3.8-27B-Q8_0",
+  "shape": "batched-bench np=4 kvu ctk/ctv=q8_0 ntg=128 b=2048 ub=512 t=16 ngl=99 fa=on, random tokens",
+  "runs": [
+    {
+      "pp": 16384,
+      "arm": 1,
+      "chunk": 0,
+      "rc": 0,
+      "ok": true,
+      "log": "/dev/shm/s1-kpf33-mi210/logs/pp16384_1_chunk0.log",
+      "pp_tps": 1099.148682,
+      "tg_tps": 80.112686
+    },
+    {
+      "pp": 16384,
+      "arm": 2,
+      "chunk": 256,
+      "rc": 0,
+      "ok": true,
+      "log": "/dev/shm/s1-kpf33-mi210/logs/pp16384_2_chunk256.log",
+      "pp_tps": 1075.597778,
+      "tg_tps": 79.584312
+    },
+    {
+      "pp": 16384,
+      "arm": 3,
+      "chunk": 256,
+      "rc": 0,
+      "ok": true,
+      "log": "/dev/shm/s1-kpf33-mi210/logs/pp16384_3_chunk256.log",
+      "pp_tps": 1066.19751,
+      "tg_tps": 72.066628
+    },
+    {
+      "pp": 16384,
+      "arm": 4,
+      "chunk": 0,
+      "rc": 0,
+      "ok": true,
+      "log": "/dev/shm/s1-kpf33-mi210/logs/pp16384_4_chunk0.log",
+      "pp_tps": 1066.379883,
+      "tg_tps": 69.212044
+    },
+    {
+      "pp": 81920,
+      "arm": 1,
+      "chunk": 0,
+      "rc": 0,
+      "ok": true,
+      "log": "/dev/shm/s1-kpf33-mi210/logs/pp81920_1_chunk0.log",
+      "pp_tps": 646.159241,
+      "tg_tps": 29.417027
+    },
+    {
+      "pp": 81920,
+      "arm": 2,
+      "chunk": 256,
+      "rc": 0,
+      "ok": true,
+      "log": "/dev/shm/s1-kpf33-mi210/logs/pp81920_2_chunk256.log",
+      "pp_tps": 645.107849,
+      "tg_tps": 29.172367
+    },
+    {
+      "pp": 81920,
+      "arm": 3,
+      "chunk": 256,
+      "rc": 0,
+      "ok": true,
+      "log": "/dev/shm/s1-kpf33-mi210/logs/pp81920_3_chunk256.log",
+      "pp_tps": 645.394592,
+      "tg_tps": 29.193344
+    },
+    {
+      "pp": 81920,
+      "arm": 4,
+      "chunk": 0,
+      "rc": 0,
+      "ok": true,
+      "log": "/dev/shm/s1-kpf33-mi210/logs/pp81920_4_chunk0.log",
+      "pp_tps": 645.25,
+      "tg_tps": 29.321997
+    }
+  ],
+  "summary": {
+    "4x16384": {
+      "pp_tps": {
+        "chunk0": 1082.7642825,
+        "chunk256": 1070.8976440000001,
+        "delta_pct": -1.0959576975148266,
+        "spread0_pct": 3.026401916799462,
+        "spread256_pct": 0.8777933215809834
+      },
+      "tg_tps": {
+        "chunk0": 74.662365,
+        "chunk256": 75.82547,
+        "delta_pct": 1.5578196592084925,
+        "spread0_pct": 14.599915231723495,
+        "spread256_pct": 9.914457503527514
+      }
+    },
+    "4x81920": {
+      "pp_tps": {
+        "chunk0": 645.7046204999999,
+        "chunk256": 645.2512205,
+        "delta_pct": -0.07021786519798567,
+        "spread0_pct": 0.1408137670280078,
+        "spread256_pct": 0.044438970573012854
+      },
+      "tg_tps": {
+        "chunk0": 29.369512,
+        "chunk256": 29.182855500000002,
+        "delta_pct": -0.6355451190336314,
+        "spread0_pct": 0.323566833524511,
+        "spread256_pct": 0.07188124547989647
+      }
+    }
+  }
+}
