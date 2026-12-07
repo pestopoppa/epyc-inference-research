@@ -1,0 +1,1148 @@
+{
+ "schema": "epyc.hsf4_reload_vs_reprefill.v1",
+ "item": "HSF-4",
+ "generated_utc": "2026-12-07T11:27:22+00:00",
+ "inference_run": false,
+ "assumptions": {
+  "attention_context_tokens": 8192,
+  "bandwidth_gbps": {
+   "mi210_h2d": {
+    "value": 28.9,
+    "basis": "measured plateau (HSF-4 box)"
+   },
+   "zen5_dram_copy": {
+    "value": 180.0,
+    "basis": "ASSUMED 48T copy band, not measured here (--dram-gbps)"
+   },
+   "cache_ram_save_inclusive": {
+    "value": 7.14,
+    "basis": "historical save-inclusive medians 6.54-7.64 (HSF-4 2026-11-19); not pure copy/restore"
+   }
+  },
+  "rho": {
+   "value": 1.601185770750988,
+   "basis": "decode_tok_s_proxy_not_prefill",
+   "source": "epyc-inference-research/data/numa_placement/20260730-P-BENCH-PLACEMENT-1/shapes_prodopt_results.txt (q35 full 40.51 / half 25.30, np=1)",
+   "applies_to": [
+    "frontdoor",
+    "worker",
+    "worker_general",
+    "worker_explore",
+    "worker_math",
+    "worker_summarize",
+    "toolrunner"
+   ],
+   "others": null
+  },
+  "excluded": "drafter/MTP-head KV, LM head, embeddings",
+  "reference_prefill_tok_s": "median of server-log requests >=1024 tokens; mixed ctx/concurrency, not a controlled benchmark"
+ },
+ "not_found": [
+  "Qwen4-35B-A3B: no registry entry or GGUF under /mnt/raid0/llm/models; the served qwen4exp model is Qwen3.8-Flash-Next",
+  "Qwen2.5 roles: none in server_mode"
+ ],
+ "models": [
+  {
+   "model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+   "path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+   "roles": [
+    "frontdoor",
+    "toolrunner",
+    "worker",
+    "worker_explore",
+    "worker_general",
+    "worker_math",
+    "worker_summarize"
+   ],
+   "ports": [
+    8070
+   ],
+   "architecture": {
+    "gguf_architecture": "qwen35moe",
+    "n_layers": 40,
+    "n_full_attention_layers": 10,
+    "n_recurrent_layers": 30,
+    "full_attention_fraction": 0.25,
+    "full_attention_interval": 4,
+    "n_embd": 2048,
+    "n_heads": 16,
+    "n_kv_heads": 2,
+    "head_dim": 256,
+    "value_dim": 256,
+    "n_active_params": 2437611520.0,
+    "attention_window": null,
+    "recurrent_state_bytes_per_seq": 65863680,
+    "recurrent_flops_per_token": 62914560.0
+   },
+   "reference_prefill_tok_s_port": 8070,
+   "registry_kv_bytes_per_token": {
+    "frontdoor": {
+     "f16": 20480,
+     "q8_0": 10880,
+     "q4_0": 5760
+    }
+   },
+   "quants": {
+    "fp16": {
+     "kv_bytes_per_token": 20480.0,
+     "kv_bytes_per_token_trunk": 20480.0,
+     "kv_bytes_per_token_indexer": 0.0,
+     "append_prefill_flops_per_token": 6280314880.0,
+     "flops_breakdown": {
+      "two_x_active_params": 4875223040.0,
+      "attention": 1342177280.0,
+      "recurrent": 62914560.0
+     },
+     "gb_per_pflop": 3.2609829907127206,
+     "crossover": {
+      "mi210_h2d": {
+       "bandwidth_gbps": 28.9,
+       "effective_prefill_tflops_crossover": 8862.3584,
+       "prefill_tok_s_crossover": 1411132.8125,
+       "reference_prefill_tok_s": 295.81,
+       "reload_wins": true,
+       "context_per_append_breakeven": 4770.402665562354,
+       "min_context_tokens_for_reload": 0.6742982770612439
+      },
+      "zen5_dram_copy": {
+       "bandwidth_gbps": 180.0,
+       "effective_prefill_tflops_crossover": 55198.079999999994,
+       "prefill_tok_s_crossover": 8789062.5,
+       "reference_prefill_tok_s": 295.81,
+       "reload_wins": true,
+       "context_per_append_breakeven": 29711.850512153072,
+       "min_context_tokens_for_reload": 0.10824328299469287
+      },
+      "cache_ram_save_inclusive": {
+       "bandwidth_gbps": 7.14,
+       "effective_prefill_tflops_crossover": 2189.52384,
+       "prefill_tok_s_crossover": 348632.8125,
+       "reference_prefill_tok_s": 295.81,
+       "reload_wins": true,
+       "context_per_append_breakeven": 1178.5700703154052,
+       "min_context_tokens_for_reload": 2.7310476727203277
+      }
+     }
+    },
+    "q8_0": {
+     "kv_bytes_per_token": 10880.0,
+     "kv_bytes_per_token_trunk": 10880.0,
+     "kv_bytes_per_token_indexer": 0.0,
+     "append_prefill_flops_per_token": 6280314880.0,
+     "flops_breakdown": {
+      "two_x_active_params": 4875223040.0,
+      "attention": 1342177280.0,
+      "recurrent": 62914560.0
+     },
+     "gb_per_pflop": 1.7323972138161328,
+     "crossover": {
+      "mi210_h2d": {
+       "bandwidth_gbps": 28.9,
+       "effective_prefill_tflops_crossover": 16682.0864,
+       "prefill_tok_s_crossover": 2656250.0,
+       "reference_prefill_tok_s": 295.81,
+       "reload_wins": true,
+       "context_per_append_breakeven": 8979.581488117372,
+       "min_context_tokens_for_reload": 0.6742320116863868
+      },
+      "zen5_dram_copy": {
+       "bandwidth_gbps": 180.0,
+       "effective_prefill_tflops_crossover": 103902.26823529412,
+       "prefill_tok_s_crossover": 16544117.647058824,
+       "reference_prefill_tok_s": 295.81,
+       "reload_wins": true,
+       "context_per_append_breakeven": 55928.18919934696,
+       "min_context_tokens_for_reload": 0.10824157526039617
+      },
+      "cache_ram_save_inclusive": {
+       "bandwidth_gbps": 7.14,
+       "effective_prefill_tflops_crossover": 4121.45664,
+       "prefill_tok_s_crossover": 656250.0,
+       "reference_prefill_tok_s": 295.81,
+       "reload_wins": true,
+       "context_per_append_breakeven": 2218.4848382407627,
+       "min_context_tokens_for_reload": 2.729960969485671
+      }
+     }
+    }
+   }
+  },
+  {
+   "model": "Qwen3.8-27B-Q8_0.gguf",
+   "path": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+   "roles": [
+    "architect_critic",
+    "coder_escalation",
+    "ingest_long_context"
+   ],
+   "ports": [
+    8083
+   ],
+   "architecture": {
+    "gguf_architecture": "qwen35",
+    "n_layers": 64,
+    "n_full_attention_layers": 16,
+    "n_recurrent_layers": 48,
+    "full_attention_fraction": 0.25,
+    "full_attention_interval": 4,
+    "n_embd": 5120,
+    "n_heads": 24,
+    "n_kv_heads": 4,
+    "head_dim": 256,
+    "value_dim": 256,
+    "n_active_params": 24352522240.0,
+    "attention_window": null,
+    "recurrent_state_bytes_per_seq": 156893184,
+    "recurrent_flops_per_token": 150994944.0
+   },
+   "reference_prefill_tok_s_port": 8083,
+   "registry_kv_bytes_per_token": {
+    "architect_critic": {
+     "f16": 65536,
+     "q8_0": 34816,
+     "q4_0": 18432
+    }
+   },
+   "quants": {
+    "fp16": {
+     "kv_bytes_per_token": 65536.0,
+     "kv_bytes_per_token_trunk": 65536.0,
+     "kv_bytes_per_token_indexer": 0.0,
+     "append_prefill_flops_per_token": 52077264896.0,
+     "flops_breakdown": {
+      "two_x_active_params": 48705044480.0,
+      "attention": 3221225472.0,
+      "recurrent": 150994944.0
+     },
+     "gb_per_pflop": 1.2584378256207873,
+     "crossover": {
+      "mi210_h2d": {
+       "bandwidth_gbps": 28.9,
+       "effective_prefill_tflops_crossover": 22964.980399999997,
+       "prefill_tok_s_crossover": 440979.00390625,
+       "reference_prefill_tok_s": 390.995,
+       "reload_wins": true,
+       "context_per_append_breakeven": 1127.837961882505,
+       "min_context_tokens_for_reload": 2.1245290636113854
+      },
+      "zen5_dram_copy": {
+       "bandwidth_gbps": 180.0,
+       "effective_prefill_tflops_crossover": 143034.48,
+       "prefill_tok_s_crossover": 2746582.03125,
+       "reference_prefill_tok_s": 390.995,
+       "reload_wins": true,
+       "context_per_append_breakeven": 7024.596302382383,
+       "min_context_tokens_for_reload": 0.34085102516327176
+      },
+      "cache_ram_save_inclusive": {
+       "bandwidth_gbps": 7.14,
+       "effective_prefill_tflops_crossover": 5673.70104,
+       "prefill_tok_s_crossover": 108947.75390625,
+       "reference_prefill_tok_s": 390.995,
+       "reload_wins": true,
+       "context_per_append_breakeven": 278.6423199945012,
+       "min_context_tokens_for_reload": 8.622604796154326
+      }
+     }
+    },
+    "q8_0": {
+     "kv_bytes_per_token": 34816.0,
+     "kv_bytes_per_token_trunk": 34816.0,
+     "kv_bytes_per_token_indexer": 0.0,
+     "append_prefill_flops_per_token": 52077264896.0,
+     "flops_breakdown": {
+      "two_x_active_params": 48705044480.0,
+      "attention": 3221225472.0,
+      "recurrent": 150994944.0
+     },
+     "gb_per_pflop": 0.6685450948610433,
+     "crossover": {
+      "mi210_h2d": {
+       "bandwidth_gbps": 28.9,
+       "effective_prefill_tflops_crossover": 43228.198399999994,
+       "prefill_tok_s_crossover": 830078.125,
+       "reference_prefill_tok_s": 390.995,
+       "reload_wins": true,
+       "context_per_append_breakeven": 2122.989104720009,
+       "min_context_tokens_for_reload": 2.123645654519547
+      },
+      "zen5_dram_copy": {
+       "bandwidth_gbps": 180.0,
+       "effective_prefill_tflops_crossover": 269241.37411764706,
+       "prefill_tok_s_crossover": 5170036.764705882,
+       "reference_prefill_tok_s": 390.995,
+       "reload_wins": true,
+       "context_per_append_breakeven": 13222.76951036684,
+       "min_context_tokens_for_reload": 0.3408282785177248
+      },
+      "cache_ram_save_inclusive": {
+       "bandwidth_gbps": 7.14,
+       "effective_prefill_tflops_crossover": 10679.90784,
+       "prefill_tok_s_crossover": 205078.125,
+       "reference_prefill_tok_s": 390.995,
+       "reload_wins": true,
+       "context_per_append_breakeven": 524.5031905778847,
+       "min_context_tokens_for_reload": 8.608071588259087
+      }
+     }
+    }
+   }
+  },
+  {
+   "model": "Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+   "path": "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+   "roles": [
+    "vision_escalation",
+    "worker_vision"
+   ],
+   "ports": [
+    8086
+   ],
+   "architecture": {
+    "gguf_architecture": "qwen3vlmoe",
+    "n_layers": 48,
+    "n_full_attention_layers": 48,
+    "n_recurrent_layers": 0,
+    "full_attention_fraction": 1.0,
+    "full_attention_interval": null,
+    "n_embd": 2048,
+    "n_heads": 32,
+    "n_kv_heads": 4,
+    "head_dim": 128,
+    "value_dim": 128,
+    "n_active_params": 2730491904.0,
+    "attention_window": null,
+    "recurrent_state_bytes_per_seq": 0,
+    "recurrent_flops_per_token": 0.0
+   },
+   "reference_prefill_tok_s_port": 8086,
+   "registry_kv_bytes_per_token": {
+    "worker_vision": {
+     "f16": 98304,
+     "q8_0": 52224,
+     "q4_0": 27648
+    }
+   },
+   "quants": {
+    "fp16": {
+     "kv_bytes_per_token": 98304.0,
+     "kv_bytes_per_token_trunk": 98304.0,
+     "kv_bytes_per_token_indexer": 0.0,
+     "append_prefill_flops_per_token": 11903434752.0,
+     "flops_breakdown": {
+      "two_x_active_params": 5460983808.0,
+      "attention": 6442450944.0,
+      "recurrent": 0.0
+     },
+     "gb_per_pflop": 8.258456659619451,
+     "crossover": {
+      "mi210_h2d": {
+       "bandwidth_gbps": 28.9,
+       "effective_prefill_tflops_crossover": 3499.4431999999997,
+       "prefill_tok_s_crossover": 293986.0026041667,
+       "reference_prefill_tok_s": 1415.93,
+       "reload_wins": true,
+       "context_per_append_breakeven": 207.62749754872533,
+       "min_context_tokens_for_reload": 0.0
+      },
+      "zen5_dram_copy": {
+       "bandwidth_gbps": 180.0,
+       "effective_prefill_tflops_crossover": 21795.839999999997,
+       "prefill_tok_s_crossover": 1831054.6875,
+       "reference_prefill_tok_s": 1415.93,
+       "reload_wins": true,
+       "context_per_append_breakeven": 1293.1816456321992,
+       "min_context_tokens_for_reload": 0.0
+      },
+      "cache_ram_save_inclusive": {
+       "bandwidth_gbps": 7.14,
+       "effective_prefill_tflops_crossover": 864.5683199999999,
+       "prefill_tok_s_crossover": 72631.8359375,
+       "reference_prefill_tok_s": 1415.93,
+       "reload_wins": true,
+       "context_per_append_breakeven": 51.296205276743905,
+       "min_context_tokens_for_reload": 0.0
+      }
+     }
+    },
+    "q8_0": {
+     "kv_bytes_per_token": 52224.0,
+     "kv_bytes_per_token_trunk": 52224.0,
+     "kv_bytes_per_token_indexer": 0.0,
+     "append_prefill_flops_per_token": 11903434752.0,
+     "flops_breakdown": {
+      "two_x_active_params": 5460983808.0,
+      "attention": 6442450944.0,
+      "recurrent": 0.0
+     },
+     "gb_per_pflop": 4.387305100422833,
+     "crossover": {
+      "mi210_h2d": {
+       "bandwidth_gbps": 28.9,
+       "effective_prefill_tflops_crossover": 6587.187199999999,
+       "prefill_tok_s_crossover": 553385.4166666666,
+       "reference_prefill_tok_s": 1415.93,
+       "reload_wins": true,
+       "context_per_append_breakeven": 390.82823067995355,
+       "min_context_tokens_for_reload": 0.0
+      },
+      "zen5_dram_copy": {
+       "bandwidth_gbps": 180.0,
+       "effective_prefill_tflops_crossover": 41027.46352941176,
+       "prefill_tok_s_crossover": 3446691.1764705884,
+       "reference_prefill_tok_s": 1415.93,
+       "reload_wins": true,
+       "context_per_append_breakeven": 2434.224274131199,
+       "min_context_tokens_for_reload": 0.0
+      },
+      "cache_ram_save_inclusive": {
+       "bandwidth_gbps": 7.14,
+       "effective_prefill_tflops_crossover": 1627.4227199999998,
+       "prefill_tok_s_crossover": 136718.75,
+       "reference_prefill_tok_s": 1415.93,
+       "reload_wins": true,
+       "context_per_append_breakeven": 96.55756287387088,
+       "min_context_tokens_for_reload": 0.0
+      }
+     }
+    }
+   }
+  },
+  {
+   "model": "Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+   "path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+   "roles": [
+    "architect_general"
+   ],
+   "ports": [
+    8074
+   ],
+   "architecture": {
+    "gguf_architecture": "qwen4exp",
+    "n_layers": 48,
+    "n_full_attention_layers": 12,
+    "n_recurrent_layers": 36,
+    "full_attention_fraction": 0.25,
+    "full_attention_interval": 4,
+    "n_embd": 2560,
+    "n_heads": 24,
+    "n_kv_heads": 2,
+    "head_dim": 256,
+    "value_dim": 256,
+    "n_active_params": 6027878400.0,
+    "attention_window": 2051,
+    "recurrent_state_bytes_per_seq": 117669888,
+    "recurrent_flops_per_token": 113246208.0
+   },
+   "reference_prefill_tok_s_port": 8074,
+   "registry_kv_bytes_per_token": {
+    "architect_general": {
+     "f16": 33792,
+     "q8_0": 17952,
+     "q4_0": 9504
+    }
+   },
+   "quants": {
+    "fp16": {
+     "kv_bytes_per_token": 33792.0,
+     "kv_bytes_per_token_trunk": 24576.0,
+     "kv_bytes_per_token_indexer": 9216.0,
+     "append_prefill_flops_per_token": 12773867520.0,
+     "flops_breakdown": {
+      "two_x_active_params": 12055756800.0,
+      "attention": 604864512.0,
+      "recurrent": 113246208.0
+     },
+     "gb_per_pflop": 2.6454008503761277,
+     "crossover": {
+      "mi210_h2d": {
+       "bandwidth_gbps": 28.9,
+       "effective_prefill_tflops_crossover": 10924.620363636364,
+       "prefill_tok_s_crossover": 855232.0075757576,
+       "reference_prefill_tok_s": 98.75,
+       "reload_wins": true,
+       "context_per_append_breakeven": 8660.577291906406,
+       "min_context_tokens_for_reload": 0.40211914517310293
+      },
+      "zen5_dram_copy": {
+       "bandwidth_gbps": 180.0,
+       "effective_prefill_tflops_crossover": 68042.61818181818,
+       "prefill_tok_s_crossover": 5326704.545454546,
+       "reference_prefill_tok_s": 98.75,
+       "reload_wins": true,
+       "context_per_append_breakeven": 53941.31185270426,
+       "min_context_tokens_for_reload": 0.06455620478596179
+      },
+      "cache_ram_save_inclusive": {
+       "bandwidth_gbps": 7.14,
+       "effective_prefill_tflops_crossover": 2699.023854545455,
+       "prefill_tok_s_crossover": 211292.61363636365,
+       "reference_prefill_tok_s": 98.75,
+       "reload_wins": true,
+       "context_per_append_breakeven": 2139.6720368239357,
+       "min_context_tokens_for_reload": 1.6281981333393598
+      }
+     }
+    },
+    "q8_0": {
+     "kv_bytes_per_token": 17952.0,
+     "kv_bytes_per_token_trunk": 13056.0,
+     "kv_bytes_per_token_indexer": 4896.0,
+     "append_prefill_flops_per_token": 12773867520.0,
+     "flops_breakdown": {
+      "two_x_active_params": 12055756800.0,
+      "attention": 604864512.0,
+      "recurrent": 113246208.0
+     },
+     "gb_per_pflop": 1.4053692017623178,
+     "crossover": {
+      "mi210_h2d": {
+       "bandwidth_gbps": 28.9,
+       "effective_prefill_tflops_crossover": 20563.991272727275,
+       "prefill_tok_s_crossover": 1609848.4848484849,
+       "reference_prefill_tok_s": 98.75,
+       "reload_wins": true,
+       "context_per_append_breakeven": 16302.263137706175,
+       "min_context_tokens_for_reload": 0.402097379313154
+      },
+      "zen5_dram_copy": {
+       "bandwidth_gbps": 180.0,
+       "effective_prefill_tflops_crossover": 128080.22245989306,
+       "prefill_tok_s_crossover": 10026737.967914438,
+       "reference_prefill_tok_s": 98.75,
+       "reload_wins": true,
+       "context_per_append_breakeven": 101536.58701685506,
+       "min_context_tokens_for_reload": 0.06455564378701711
+      },
+      "cache_ram_save_inclusive": {
+       "bandwidth_gbps": 7.14,
+       "effective_prefill_tflops_crossover": 5080.515490909092,
+       "prefill_tok_s_crossover": 397727.2727272727,
+       "reference_prefill_tok_s": 98.75,
+       "reload_wins": true,
+       "context_per_append_breakeven": 4027.6179516685843,
+       "min_context_tokens_for_reload": 1.627841346221979
+      }
+     }
+    }
+   },
+   "note": "q8_0 is hypothetical: the serving recipe asserts f16 KV"
+  }
+ ],
+ "uncached_length_by_server": {
+  "8070": {
+   "roles_mixed": [
+    "frontdoor",
+    "worker",
+    "worker_general",
+    "worker_explore",
+    "worker_math",
+    "worker_summarize",
+    "toolrunner"
+   ],
+   "status": "ok",
+   "n": 2921,
+   "source": "logs/llama-server-8070.log: prompt eval tokens (uncached, exact)",
+   "total_tokens": 2239249,
+   "p50": 201,
+   "p90": 1974,
+   "max": 64019,
+   "cuts": [
+    {
+     "B": 1024,
+     "mechanism": "prefill_compute_hol",
+     "alpha_requests": 0.87435809654228,
+     "alpha_uncached_tokens": 0.2661981762635598,
+     "ceiling_requests": 0.3282889816936085,
+     "ceiling_uncached_tokens": 0.0999475255731608
+    },
+    {
+     "B": 2048,
+     "mechanism": "intermediate",
+     "alpha_requests": 0.9185210544334133,
+     "alpha_uncached_tokens": 0.3692818440468211,
+     "ceiling_requests": 0.34487053166951903,
+     "ceiling_uncached_tokens": 0.13865161313137864
+    },
+    {
+     "B": 4096,
+     "mechanism": "intermediate",
+     "alpha_requests": 0.9715850736049298,
+     "alpha_uncached_tokens": 0.5444682569915181,
+     "ceiling_requests": 0.36479409947003166,
+     "ceiling_uncached_tokens": 0.20442760278550953
+    },
+    {
+     "B": 8192,
+     "mechanism": "kv_reservation",
+     "alpha_requests": 0.9856213625470729,
+     "alpha_uncached_tokens": 0.6587494289380056,
+     "ceiling_requests": 0.370064204501135,
+     "ceiling_uncached_tokens": 0.247335937154951
+    },
+    {
+     "B": 16384,
+     "mechanism": "kv_reservation",
+     "alpha_requests": 0.9938377268058884,
+     "alpha_uncached_tokens": 0.7968845804999801,
+     "ceiling_requests": 0.373149144031537,
+     "ceiling_uncached_tokens": 0.29920055466316214
+    },
+    {
+     "B": 65536,
+     "mechanism": "long_context_tail",
+     "alpha_requests": 1.0,
+     "alpha_uncached_tokens": 1.0,
+     "ceiling_requests": 0.37546284867933843,
+     "ceiling_uncached_tokens": 0.37546284867933843
+    }
+   ],
+   "median_prefill_tok_s_ge1024": 295.81,
+   "n_prefill_speed": 367
+  },
+  "8083": {
+   "roles_mixed": [
+    "architect_critic",
+    "coder_escalation",
+    "ingest_long_context"
+   ],
+   "status": "ok",
+   "n": 7331,
+   "source": "logs/llama-server-8083.log: prompt eval tokens (uncached, exact)",
+   "total_tokens": 33556045,
+   "p50": 407,
+   "p90": 10570,
+   "max": 157144,
+   "cuts": [
+    {
+     "B": 1024,
+     "mechanism": "prefill_compute_hol",
+     "alpha_requests": 0.6543445641795117,
+     "alpha_uncached_tokens": 0.040357020620278704,
+     "ceiling_requests": null,
+     "ceiling_uncached_tokens": null
+    },
+    {
+     "B": 2048,
+     "mechanism": "intermediate",
+     "alpha_requests": 0.7365980084572364,
+     "alpha_uncached_tokens": 0.06763118239947527,
+     "ceiling_requests": null,
+     "ceiling_uncached_tokens": null
+    },
+    {
+     "B": 4096,
+     "mechanism": "intermediate",
+     "alpha_requests": 0.8277179102441686,
+     "alpha_uncached_tokens": 0.12389672263224108,
+     "ceiling_requests": null,
+     "ceiling_uncached_tokens": null
+    },
+    {
+     "B": 8192,
+     "mechanism": "kv_reservation",
+     "alpha_requests": 0.8840540171872868,
+     "alpha_uncached_tokens": 0.19453189432783274,
+     "ceiling_requests": null,
+     "ceiling_uncached_tokens": null
+    },
+    {
+     "B": 16384,
+     "mechanism": "kv_reservation",
+     "alpha_requests": 0.9192470331469104,
+     "alpha_uncached_tokens": 0.28330928153183726,
+     "ceiling_requests": null,
+     "ceiling_uncached_tokens": null
+    },
+    {
+     "B": 65536,
+     "mechanism": "long_context_tail",
+     "alpha_requests": 0.9950893466102851,
+     "alpha_uncached_tokens": 0.9012499536223653,
+     "ceiling_requests": null,
+     "ceiling_uncached_tokens": null
+    }
+   ],
+   "median_prefill_tok_s_ge1024": 390.995,
+   "n_prefill_speed": 2534
+  },
+  "8074": {
+   "roles_mixed": [
+    "architect_general"
+   ],
+   "status": "ok",
+   "n": 2706,
+   "source": "logs/llama-server-8074.log: prompt eval tokens (uncached, exact)",
+   "total_tokens": 1649629,
+   "p50": 189.5,
+   "p90": 683,
+   "max": 61259,
+   "cuts": [
+    {
+     "B": 1024,
+     "mechanism": "prefill_compute_hol",
+     "alpha_requests": 0.9316334072431633,
+     "alpha_uncached_tokens": 0.3438567095995524,
+     "ceiling_requests": null,
+     "ceiling_uncached_tokens": null
+    },
+    {
+     "B": 2048,
+     "mechanism": "intermediate",
+     "alpha_requests": 0.9685883222468589,
+     "alpha_uncached_tokens": 0.4297620858993143,
+     "ceiling_requests": null,
+     "ceiling_uncached_tokens": null
+    },
+    {
+     "B": 4096,
+     "mechanism": "intermediate",
+     "alpha_requests": 0.9889135254988913,
+     "alpha_uncached_tokens": 0.5191094482456359,
+     "ceiling_requests": null,
+     "ceiling_uncached_tokens": null
+    },
+    {
+     "B": 8192,
+     "mechanism": "kv_reservation",
+     "alpha_requests": 0.9926090169992609,
+     "alpha_uncached_tokens": 0.5542561388045433,
+     "ceiling_requests": null,
+     "ceiling_uncached_tokens": null
+    },
+    {
+     "B": 16384,
+     "mechanism": "kv_reservation",
+     "alpha_requests": 0.9933481152993349,
+     "alpha_uncached_tokens": 0.5680665167743778,
+     "ceiling_requests": null,
+     "ceiling_uncached_tokens": null
+    },
+    {
+     "B": 65536,
+     "mechanism": "long_context_tail",
+     "alpha_requests": 1.0,
+     "alpha_uncached_tokens": 1.0,
+     "ceiling_requests": null,
+     "ceiling_uncached_tokens": null
+    }
+   ],
+   "median_prefill_tok_s_ge1024": 98.75,
+   "n_prefill_speed": 185
+  },
+  "8086": {
+   "roles_mixed": [
+    "worker_vision",
+    "vision_escalation"
+   ],
+   "status": "ok",
+   "n": 355,
+   "source": "logs/vision-worker-8086.log: prompt eval tokens (uncached, exact)",
+   "total_tokens": 479362,
+   "p50": 1323,
+   "p90": 1762,
+   "max": 5997,
+   "cuts": [
+    {
+     "B": 1024,
+     "mechanism": "prefill_compute_hol",
+     "alpha_requests": 0.11267605633802817,
+     "alpha_uncached_tokens": 0.0015186852524814232,
+     "ceiling_requests": null,
+     "ceiling_uncached_tokens": null
+    },
+    {
+     "B": 2048,
+     "mechanism": "intermediate",
+     "alpha_requests": 0.971830985915493,
+     "alpha_uncached_tokens": 0.9303928972258961,
+     "ceiling_requests": null,
+     "ceiling_uncached_tokens": null
+    },
+    {
+     "B": 4096,
+     "mechanism": "intermediate",
+     "alpha_requests": 0.9915492957746479,
+     "alpha_uncached_tokens": 0.9698411638803243,
+     "ceiling_requests": null,
+     "ceiling_uncached_tokens": null
+    },
+    {
+     "B": 8192,
+     "mechanism": "kv_reservation",
+     "alpha_requests": 1.0,
+     "alpha_uncached_tokens": 1.0,
+     "ceiling_requests": null,
+     "ceiling_uncached_tokens": null
+    },
+    {
+     "B": 16384,
+     "mechanism": "kv_reservation",
+     "alpha_requests": 1.0,
+     "alpha_uncached_tokens": 1.0,
+     "ceiling_requests": null,
+     "ceiling_uncached_tokens": null
+    },
+    {
+     "B": 65536,
+     "mechanism": "long_context_tail",
+     "alpha_requests": 1.0,
+     "alpha_uncached_tokens": 1.0,
+     "ceiling_requests": null,
+     "ceiling_uncached_tokens": null
+    }
+   ],
+   "median_prefill_tok_s_ge1024": 1415.93,
+   "n_prefill_speed": 315
+  }
+ },
+ "uncached_length_by_role": {
+  "architect_critic": {
+   "rho": null,
+   "serving_call_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "serving_call.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1_chars_div_4": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_chars/4 (TOTAL prompt estimate, not uncached)"
+   }
+  },
+  "architect_general": {
+   "rho": null,
+   "serving_call_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "serving_call.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1_chars_div_4": {
+    "status": "low_n",
+    "n": 7,
+    "source": "dispatch.v1: prompt_chars/4 (TOTAL prompt estimate, not uncached)",
+    "total_tokens": 14,
+    "p50": 2,
+    "p90": 2,
+    "max": 2,
+    "cuts": [
+     {
+      "B": 1024,
+      "mechanism": "prefill_compute_hol",
+      "alpha_requests": 1.0,
+      "alpha_uncached_tokens": 1.0,
+      "ceiling_requests": null,
+      "ceiling_uncached_tokens": null
+     },
+     {
+      "B": 2048,
+      "mechanism": "intermediate",
+      "alpha_requests": 1.0,
+      "alpha_uncached_tokens": 1.0,
+      "ceiling_requests": null,
+      "ceiling_uncached_tokens": null
+     },
+     {
+      "B": 4096,
+      "mechanism": "intermediate",
+      "alpha_requests": 1.0,
+      "alpha_uncached_tokens": 1.0,
+      "ceiling_requests": null,
+      "ceiling_uncached_tokens": null
+     },
+     {
+      "B": 8192,
+      "mechanism": "kv_reservation",
+      "alpha_requests": 1.0,
+      "alpha_uncached_tokens": 1.0,
+      "ceiling_requests": null,
+      "ceiling_uncached_tokens": null
+     },
+     {
+      "B": 16384,
+      "mechanism": "kv_reservation",
+      "alpha_requests": 1.0,
+      "alpha_uncached_tokens": 1.0,
+      "ceiling_requests": null,
+      "ceiling_uncached_tokens": null
+     },
+     {
+      "B": 65536,
+      "mechanism": "long_context_tail",
+      "alpha_requests": 1.0,
+      "alpha_uncached_tokens": 1.0,
+      "ceiling_requests": null,
+      "ceiling_uncached_tokens": null
+     }
+    ]
+   }
+  },
+  "coder_escalation": {
+   "rho": null,
+   "serving_call_v1": {
+    "status": "low_n",
+    "n": 5,
+    "source": "serving_call.v1: prompt_tokens - cached_prompt_tokens",
+    "total_tokens": 10419,
+    "p50": 2038,
+    "p90": 2919,
+    "max": 2919,
+    "cuts": [
+     {
+      "B": 1024,
+      "mechanism": "prefill_compute_hol",
+      "alpha_requests": 0.2,
+      "alpha_uncached_tokens": 0.048661099913619346,
+      "ceiling_requests": null,
+      "ceiling_uncached_tokens": null
+     },
+     {
+      "B": 2048,
+      "mechanism": "intermediate",
+      "alpha_requests": 0.6,
+      "alpha_uncached_tokens": 0.43967751223725887,
+      "ceiling_requests": null,
+      "ceiling_uncached_tokens": null
+     },
+     {
+      "B": 4096,
+      "mechanism": "intermediate",
+      "alpha_requests": 1.0,
+      "alpha_uncached_tokens": 1.0,
+      "ceiling_requests": null,
+      "ceiling_uncached_tokens": null
+     },
+     {
+      "B": 8192,
+      "mechanism": "kv_reservation",
+      "alpha_requests": 1.0,
+      "alpha_uncached_tokens": 1.0,
+      "ceiling_requests": null,
+      "ceiling_uncached_tokens": null
+     },
+     {
+      "B": 16384,
+      "mechanism": "kv_reservation",
+      "alpha_requests": 1.0,
+      "alpha_uncached_tokens": 1.0,
+      "ceiling_requests": null,
+      "ceiling_uncached_tokens": null
+     },
+     {
+      "B": 65536,
+      "mechanism": "long_context_tail",
+      "alpha_requests": 1.0,
+      "alpha_uncached_tokens": 1.0,
+      "ceiling_requests": null,
+      "ceiling_uncached_tokens": null
+     }
+    ],
+    "token_hit_rate": 0.2848023064250412
+   },
+   "dispatch_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1_chars_div_4": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_chars/4 (TOTAL prompt estimate, not uncached)"
+   }
+  },
+  "frontdoor": {
+   "rho": 1.601185770750988,
+   "serving_call_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "serving_call.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1_chars_div_4": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_chars/4 (TOTAL prompt estimate, not uncached)"
+   }
+  },
+  "ingest_long_context": {
+   "rho": null,
+   "serving_call_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "serving_call.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1_chars_div_4": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_chars/4 (TOTAL prompt estimate, not uncached)"
+   }
+  },
+  "toolrunner": {
+   "rho": 1.601185770750988,
+   "serving_call_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "serving_call.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1_chars_div_4": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_chars/4 (TOTAL prompt estimate, not uncached)"
+   }
+  },
+  "vision_escalation": {
+   "rho": null,
+   "serving_call_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "serving_call.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1_chars_div_4": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_chars/4 (TOTAL prompt estimate, not uncached)"
+   }
+  },
+  "worker": {
+   "rho": 1.601185770750988,
+   "serving_call_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "serving_call.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1_chars_div_4": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_chars/4 (TOTAL prompt estimate, not uncached)"
+   }
+  },
+  "worker_explore": {
+   "rho": 1.601185770750988,
+   "serving_call_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "serving_call.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1_chars_div_4": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_chars/4 (TOTAL prompt estimate, not uncached)"
+   }
+  },
+  "worker_general": {
+   "rho": 1.601185770750988,
+   "serving_call_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "serving_call.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1_chars_div_4": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_chars/4 (TOTAL prompt estimate, not uncached)"
+   }
+  },
+  "worker_math": {
+   "rho": 1.601185770750988,
+   "serving_call_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "serving_call.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1_chars_div_4": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_chars/4 (TOTAL prompt estimate, not uncached)"
+   }
+  },
+  "worker_summarize": {
+   "rho": 1.601185770750988,
+   "serving_call_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "serving_call.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1_chars_div_4": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_chars/4 (TOTAL prompt estimate, not uncached)"
+   }
+  },
+  "worker_vision": {
+   "rho": null,
+   "serving_call_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "serving_call.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_tokens - cached_prompt_tokens"
+   },
+   "dispatch_v1_chars_div_4": {
+    "status": "insufficient_log_coverage",
+    "n": 0,
+    "source": "dispatch.v1: prompt_chars/4 (TOTAL prompt estimate, not uncached)"
+   }
+  }
+ },
+ "excluded_non_production_rows": {
+  "dispatch_v1": 874,
+  "serving_call_v1": 216
+ }
+}
