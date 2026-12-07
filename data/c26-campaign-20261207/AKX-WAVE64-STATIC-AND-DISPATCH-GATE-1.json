@@ -1,0 +1,380 @@
+{
+  "task": "AKX-WAVE64-STATIC-AND-DISPATCH-GATE-1",
+  "mode": "advisory_offline",
+  "corpus": {
+    "sha256": "f2d121e1e52dfe715eed6d3cdb1001d2ec62658a9e5cb81da0c8789ec41a1d0d",
+    "total": 37,
+    "positives": 18,
+    "negatives": 19,
+    "fixtures": [
+      {
+        "id": "p-lane-define",
+        "lang": "hip",
+        "hazard": "W64-LANE-CONST",
+        "origin": "authored"
+      },
+      {
+        "id": "p-lane-mod32",
+        "lang": "hip",
+        "hazard": "W64-LANE-CONST",
+        "origin": "authored"
+      },
+      {
+        "id": "p-lane-and31",
+        "lang": "hip",
+        "hazard": "W64-LANE-CONST",
+        "origin": "authored"
+      },
+      {
+        "id": "p-lane-shift5",
+        "lang": "hip",
+        "hazard": "W64-LANE-CONST",
+        "origin": "authored"
+      },
+      {
+        "id": "p-mask-ballot",
+        "lang": "hip",
+        "hazard": "W64-MASK32",
+        "origin": "authored"
+      },
+      {
+        "id": "p-mask-activemask",
+        "lang": "hip",
+        "hazard": "W64-MASK32",
+        "origin": "authored"
+      },
+      {
+        "id": "p-mask-readlane",
+        "lang": "hip",
+        "hazard": "W64-MASK32",
+        "origin": "authored"
+      },
+      {
+        "id": "p-lds-reduce",
+        "lang": "hip",
+        "hazard": "LDS-UNGUARDED",
+        "origin": "authored"
+      },
+      {
+        "id": "p-lds-neighbor",
+        "lang": "hip",
+        "hazard": "LDS-UNGUARDED",
+        "origin": "authored"
+      },
+      {
+        "id": "p-lds-warpslot",
+        "lang": "hip",
+        "hazard": "LDS-UNGUARDED",
+        "origin": "authored"
+      },
+      {
+        "id": "p-lds-loop-reuse",
+        "lang": "hip",
+        "hazard": "LDS-UNGUARDED",
+        "origin": "authored"
+      },
+      {
+        "id": "p-fallback-30v60",
+        "lang": "py",
+        "hazard": "SILENT-FALLBACK",
+        "origin": "modeled on KernelOPT cli.py:741 / synthesis/assemble.py:38 audit"
+      },
+      {
+        "id": "p-fallback-except",
+        "lang": "py",
+        "hazard": "SILENT-FALLBACK",
+        "origin": "authored"
+      },
+      {
+        "id": "p-fallback-dictget",
+        "lang": "py",
+        "hazard": "SILENT-FALLBACK",
+        "origin": "authored"
+      },
+      {
+        "id": "p-hparam-bench",
+        "lang": "sh",
+        "hazard": "UNPINNED-HPARAM",
+        "origin": "authored"
+      },
+      {
+        "id": "p-hparam-server",
+        "lang": "sh",
+        "hazard": "UNPINNED-HPARAM",
+        "origin": "authored"
+      },
+      {
+        "id": "p-hparam-omp",
+        "lang": "cpu",
+        "hazard": "UNPINNED-HPARAM",
+        "origin": "authored"
+      },
+      {
+        "id": "p-hparam-sample",
+        "lang": "py",
+        "hazard": "UNPINNED-HPARAM",
+        "origin": "authored"
+      },
+      {
+        "id": "n-argmax-shfl",
+        "lang": "hip",
+        "hazard": null,
+        "origin": "llama.cpp@32a68f07aa52a7ece99bcccd365119071bb7feea:ggml/src/ggml-cuda/argmax.cu:23-32"
+      },
+      {
+        "id": "n-argmax-lds",
+        "lang": "hip",
+        "hazard": null,
+        "origin": "llama.cpp@32a68f07aa52a7ece99bcccd365119071bb7feea:ggml/src/ggml-cuda/argmax.cu:38-50"
+      },
+      {
+        "id": "n-count-equal",
+        "lang": "hip",
+        "hazard": null,
+        "origin": "llama.cpp@32a68f07aa52a7ece99bcccd365119071bb7feea:ggml/src/ggml-cuda/count-equal.cu:13-19"
+      },
+      {
+        "id": "n-gla-lds",
+        "lang": "hip",
+        "hazard": null,
+        "origin": "llama.cpp@32a68f07aa52a7ece99bcccd365119071bb7feea:ggml/src/ggml-cuda/gla.cu (selected lines)"
+      },
+      {
+        "id": "n-wave64-mask",
+        "lang": "hip",
+        "hazard": null,
+        "origin": "authored"
+      },
+      {
+        "id": "n-wave-portable",
+        "lang": "hip",
+        "hazard": null,
+        "origin": "authored"
+      },
+      {
+        "id": "n-algorithmic-32",
+        "lang": "hip",
+        "hazard": null,
+        "origin": "authored"
+      },
+      {
+        "id": "n-u32-sentinel",
+        "lang": "hip",
+        "hazard": null,
+        "origin": "authored"
+      },
+      {
+        "id": "n-comment-only",
+        "lang": "hip",
+        "hazard": null,
+        "origin": "authored"
+      },
+      {
+        "id": "n-lds-private-slot",
+        "lang": "hip",
+        "hazard": null,
+        "origin": "authored"
+      },
+      {
+        "id": "n-lds-helper-barrier",
+        "lang": "hip",
+        "hazard": null,
+        "origin": "authored"
+      },
+      {
+        "id": "n-avx512-dot",
+        "lang": "cpu",
+        "hazard": null,
+        "origin": "authored"
+      },
+      {
+        "id": "n-avx512-mask",
+        "lang": "cpu",
+        "hazard": null,
+        "origin": "authored"
+      },
+      {
+        "id": "n-omp-pinned",
+        "lang": "cpu",
+        "hazard": null,
+        "origin": "authored"
+      },
+      {
+        "id": "n-bench-pinned",
+        "lang": "sh",
+        "hazard": null,
+        "origin": "authored"
+      },
+      {
+        "id": "n-server-pinned",
+        "lang": "sh",
+        "hazard": null,
+        "origin": "authored"
+      },
+      {
+        "id": "n-sample-seeded",
+        "lang": "py",
+        "hazard": null,
+        "origin": "authored"
+      },
+      {
+        "id": "n-fail-closed",
+        "lang": "py",
+        "hazard": null,
+        "origin": "authored"
+      },
+      {
+        "id": "n-default-config",
+        "lang": "py",
+        "hazard": null,
+        "origin": "authored"
+      }
+    ]
+  },
+  "promotion_rule": "GO iff fp == 0 and fn == 0 and tp >= 3",
+  "rules": {
+    "W64-LANE-CONST": {
+      "tp": 3,
+      "fp": 0,
+      "tn": 18,
+      "fn": 1,
+      "n": 22,
+      "precision": 1.0,
+      "recall": 0.75,
+      "false_alarm_rate": 0.0,
+      "missed_hazards": [
+        "p-lane-shift5"
+      ],
+      "false_alarms": [],
+      "scope": [
+        "hip"
+      ],
+      "verdict": "HOLD"
+    },
+    "W64-MASK32": {
+      "tp": 3,
+      "fp": 1,
+      "tn": 18,
+      "fn": 0,
+      "n": 22,
+      "precision": 0.75,
+      "recall": 1.0,
+      "false_alarm_rate": 0.05263157894736842,
+      "missed_hazards": [],
+      "false_alarms": [
+        "n-argmax-shfl"
+      ],
+      "scope": [
+        "hip"
+      ],
+      "verdict": "HOLD"
+    },
+    "LDS-UNGUARDED": {
+      "tp": 3,
+      "fp": 1,
+      "tn": 17,
+      "fn": 1,
+      "n": 22,
+      "precision": 0.75,
+      "recall": 0.75,
+      "false_alarm_rate": 0.05555555555555555,
+      "missed_hazards": [
+        "p-lds-loop-reuse"
+      ],
+      "false_alarms": [
+        "n-lds-helper-barrier"
+      ],
+      "scope": [
+        "hip"
+      ],
+      "verdict": "HOLD"
+    },
+    "SILENT-FALLBACK": {
+      "tp": 2,
+      "fp": 0,
+      "tn": 4,
+      "fn": 1,
+      "n": 7,
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "false_alarm_rate": 0.0,
+      "missed_hazards": [
+        "p-fallback-dictget"
+      ],
+      "false_alarms": [],
+      "scope": [
+        "py"
+      ],
+      "verdict": "HOLD"
+    },
+    "UNPINNED-HPARAM": {
+      "tp": 4,
+      "fp": 0,
+      "tn": 11,
+      "fn": 0,
+      "n": 15,
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_alarm_rate": 0.0,
+      "missed_hazards": [],
+      "false_alarms": [],
+      "scope": [
+        "sh",
+        "cpu",
+        "py"
+      ],
+      "verdict": "GO"
+    }
+  },
+  "overall": {
+    "tp": 15,
+    "fp": 2,
+    "tn": 17,
+    "fn": 3,
+    "n": 37,
+    "precision": 0.8823529411764706,
+    "recall": 0.8333333333333334,
+    "false_alarm_rate": 0.10526315789473684,
+    "missed_hazards": [
+      "p-lane-shift5",
+      "p-lds-loop-reuse",
+      "p-fallback-dictget"
+    ],
+    "false_alarms": [
+      "n-argmax-shfl",
+      "n-lds-helper-barrier"
+    ]
+  },
+  "blocking_rules_enabled": [],
+  "limitations": [
+    "Fixtures and rules share one author; scores are in-sample, not held-out accuracy.",
+    "Hazard positives are authored (one modeled on an audit), not observed failures.",
+    "Hazards were not compiled or run on gfx90a.",
+    "GO means eligible for review on a held-out corpus; no rule is made blocking.",
+    "The dispatch witness binds file bytes, not runtime execution."
+  ],
+  "dispatch_witness_selftest": {
+    "status": "PASS",
+    "target": "host CPU object (no HIP compile, no runtime dispatch observed)",
+    "matching": {
+      "ok": true,
+      "failures": []
+    },
+    "unmodified_fallback": {
+      "ok": false,
+      "failures": [
+        "dispatched_sha_mismatch",
+        "silent_fallback_binary_unmodified"
+      ]
+    },
+    "tampered": {
+      "ok": false,
+      "failures": [
+        "dispatched_sha_mismatch"
+      ]
+    }
+  },
+  "permissive_bash_hook_policy": "REJECTED",
+  "permissive_bash_hook_reason": "Repo2Reproduce templates/enforce_bash.py allows any string starting with 'docker ' without rejecting shell operators, so a chained host command passes.",
+  "shell_hooks_installed": 0
+}
