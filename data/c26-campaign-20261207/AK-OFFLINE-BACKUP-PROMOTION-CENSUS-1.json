@@ -1,0 +1,2423 @@
+{
+  "scope": "offline census of the frozen manifest; selected, not exhaustive",
+  "coverage_gaps": [
+    "Only files with a listed candidate verdict are parsed.",
+    "CPU progress notes and 12-02/03 narrative-only verdicts are not transcribed.",
+    "gpu-mi210 has no materialized JSON; those receipts are read from git.",
+    "Transcribed verdicts are hand-classified; anchors check presence, not meaning."
+  ],
+  "manifest": [
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_stage4_incr_input_declined_20261206.json",
+      "sha256": "a9240b85a6cd9e7ffe9ec1aaf0d9ebe84b9b697fab7af33b3c25ed5a164677a1",
+      "timestamp": "2026-12-06T19:01:53Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "holdout"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_stage5b_kld_bisect_20261206.json",
+      "sha256": "4b1d9ab0113ad678df54c2a086b7c795b87f8dabc3f24a14cc46aace4cbe3b8f",
+      "timestamp": "2026-12-06T19:29:26Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "holdout"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_stage6_abba_and_32y_20261206.json",
+      "sha256": "232fcf6d141d5069f0f78e899aac9db38012c65a962fa92f15d5b31a727ea157",
+      "timestamp": "2026-12-06T19:55:11Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "holdout"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_stage7_prefill_supernova_20261206.json",
+      "sha256": "fa9b68f4c0db95df519b3c8b74b2f567b76a3e8460e35074aa79a19dcf5040c2",
+      "timestamp": "2026-12-06T20:24:37Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "holdout"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave31_superchampion_97163a1a5_20261205.json",
+      "sha256": "f9c6a74c0c007392c17f9d62b4cbc583bd4210fa9a8951f19a38672207437ef1",
+      "timestamp": "2026-12-05T16:21:44Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave32_superchampion_final_cert_20261206.json",
+      "sha256": "0198fa5c8b7c89024973f0b2f06f2772f2e7ec1e7aa56193e41a61baa641f765",
+      "timestamp": "2026-12-06T20:39:05Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "holdout"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase1_kld_24levers_20261207.json",
+      "sha256": "91ab6ccb40a2ec77e30cf4ea2d754ce643bcd80df4a064983fece9c15d7186b6",
+      "timestamp": "2026-12-07T07:26:11Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "holdout"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier1_abba_20261207.json",
+      "sha256": "03c066261cff7176abd74e1c0b46c68ea8e1e5065afc115cad00b2ea8cfd3138",
+      "timestamp": "2026-12-07T08:04:39Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "holdout"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier2_abba_20261207.json",
+      "sha256": "231e6957eac67c0c4de68bc9899613542ef35d04437fa46897454419fbdd4721",
+      "timestamp": "2026-12-07T08:31:10Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "holdout"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier3_abba_20261207.json",
+      "sha256": "e96494801b32ae428dcfc7bf601122bc4f5b550ae103fab6022341094dd135b6",
+      "timestamp": "2026-12-07T09:14:26Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "holdout"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_27b_rerun_20261207.json",
+      "sha256": "577322172e51ad3ebf76ff74a0568c97ed728dcfd8948f56a216c9d0149e222a",
+      "timestamp": "2026-12-07T09:33:41Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "holdout"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase3_combined_stack_20261207.json",
+      "sha256": "9926999d9cc2288cf77c2583c224dfd0e4706bf8f1d942185bbcc753b8bf6456",
+      "timestamp": "2026-12-07T10:18:55Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "holdout"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_q27_np4_bisect_20261207.json",
+      "sha256": "20c1abf8ad12be8a5275b0e96a8d71538ea47251b8fd508c41c9d7b0d67477f5",
+      "timestamp": "2026-12-07T10:40:54Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "holdout"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_stage2_33i_v2_abba_20261207.json",
+      "sha256": "4f06cfcd8336e4ba48e2805b3481f765343cf598b57a62f95b80c891b72fdf3b",
+      "timestamp": "2026-12-07T10:33:33Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "holdout"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_stage2_v2_kld_20261207.json",
+      "sha256": "abc8e7f679e356c83b26e6edcd2d94b624f66b2ec9a507c14182c817cf03ea25",
+      "timestamp": "2026-12-07T10:28:18Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "holdout"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33b_27b_mixed_slot_abba_20261207.json",
+      "sha256": "2d94fe8033d2da1b1b64914b6a08e1f355042647e72b9e8ece3e167256e72663",
+      "timestamp": "2026-12-07T10:24:29Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "holdout"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "sha256": "3a4c66cedb5de84a5a1d4c4813e6d81d277f6723935c55b99239c6bee82248b5",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "read_from": "disk",
+      "git_commit": null,
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-GATE-HELD-DECLS-1.json",
+      "sha256": "ebd0263d1a3f2d06097276c5041c782398bf6405fd1e18edae91a6763f0cc31e",
+      "timestamp": "2026-12-01T20:35:22Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AKX-WAVE64-REDUCE-CODEGEN.json",
+      "sha256": "57d2ee72f61dbbc4384096d2d1578f73fbcfa6a73f9e62f8c145243bbb4cd3c0",
+      "timestamp": "2026-12-01T01:11:50Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/C24-HIP-DPP-REDUCE-SMOKE-MI210.json",
+      "sha256": "fce9ae4daf2d45f9a371d035f46f593f25f4b97126fdcf56012d590d876499d0",
+      "timestamp": "2026-12-01T10:47:54Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/C24-I8PC-DIRECT-F16-PREFILL-MI210.json",
+      "sha256": "faf37b9e253490301ae8282db5f53ef139f3a8c1528eab7f9c57079ca3b80544",
+      "timestamp": "2026-12-01T10:19:37Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/DF2-HIPGRAPH-VERIFY-1-MI210.json",
+      "sha256": "32b890d264787792629b551b5b19f1e655e8bb7e9f347dc4482793c93a03f4e9",
+      "timestamp": "2026-12-02T22:19:59Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/DF2-LB1-BACKEND-SAMPLING-AB-MI210.json",
+      "sha256": "9e4336a23752f70a4b1ccc8a4abd51d600b9089366a5ade0e1dad07f5febdc09",
+      "timestamp": "2026-12-03T20:58:48Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/DRAFT-HEAD-SVD-WIRE-NODES23.json",
+      "sha256": "a06a0b32c818c4f832f2b4e35698a932142fc5e0692286f978000fd23e886447",
+      "timestamp": "2026-12-01T09:38:22Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/F32-ROUTER-SPLITK-CENSUS.json",
+      "sha256": "2fa85c9dd8946b5fa517389362c02e37264141d6d576b5049ad0e099fe3b5fca",
+      "timestamp": "2026-12-01T01:09:19Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/IQ4-PERM-PLACEMENT.json",
+      "sha256": "9d12dca582603d714824513049d0864e014b8d8a36a41beb5576ab430e490218",
+      "timestamp": "2026-12-01T03:09:09Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/KVU-19A-P3-SMOKE-MI210.json",
+      "sha256": "6428478679cf3ca2b973982466627010bff594dbcea6b832f904791bb1f7036b",
+      "timestamp": "2026-12-01T11:17:42Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/MMID-UB-CEIL-2-C21-VS-C27R17-MI210.json",
+      "sha256": "1abf4fe021e579bbbbdf89223cd199829bad420fad1dad742e464cd3f4cb74a0",
+      "timestamp": "2026-12-02T21:34:27Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/NARIQ-IMX-1.json",
+      "sha256": "0643dd2761975a9799536829824db0372fa6a6d09b462c8057ec3d75bda4d754",
+      "timestamp": "2026-12-01T06:19:43Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23.json",
+      "sha256": "013d2d1a9e2f3c71caba6250e2b3572a1caa6957ad4aa0da6bcdbd205c675b04",
+      "timestamp": "2026-12-02T18:02:43Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/Q38P-2-IQ4XS-DRAFT-HEAD-48T-NODES23.json",
+      "sha256": "0ef7eebc3e5c0e43874f3241cb012a3803fdb14e3e5a74fd7dfdb726ebb121f3",
+      "timestamp": "2026-12-02T21:50:08Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/RES-VMAB-1A-NOREPACK-Q38FN-48T.json",
+      "sha256": "0913d002404eef8dec0f457f723e8561320716a541ac13d58d2e2a52d1a104ca",
+      "timestamp": "2026-12-03T14:06:24Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S1-WAVE10-GPU-BW-ABBA-MI210.json",
+      "sha256": "67d28d8374970c4bb774fde7e9b8b7ea3265e01c2d2bbc8a23c492b4e1d9093a",
+      "timestamp": "2026-12-02T00:13:57Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-LSA-IQK-NATIVE-35B-D32K-24T-NODE1.json",
+      "sha256": "5ba800072073824741553f30edb50ae328fab491300ac408efbf2a119368296a",
+      "timestamp": "2026-12-02T01:11:48Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-LSA-IQK-NATIVE-35B-D32K-48T-NODES23.json",
+      "sha256": "061f8e26455caf5e47f210da10910761458152651c43489e022918e258615870",
+      "timestamp": "2026-12-02T01:11:48Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-LSA-IQK-NATIVE-PARITY-24T-NODE1.json",
+      "sha256": "dbaccb148d4f38c8c5631d68a68d2596377004afa4ea9a27a1c6ffa7c463fd08",
+      "timestamp": "2026-12-01T23:51:43Z",
+      "read_from": "disk",
+      "git_commit": null,
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-Q38FN-MTP-D5-D64K-48T-NODES23.json",
+      "sha256": "9187857e22c428b244f3bcadede8c3d1978607768a40cf5947a581471a0593ad",
+      "timestamp": "2026-12-02T03:52:53Z",
+      "read_from": "disk",
+      "git_commit": null,
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-Q38FN-SPARSE-TOPK-D32K-48T-NODES23.json",
+      "sha256": "679ad0949febe49f40f55776671646e04dd1bd1ffbff267c97bd62ad29ee07bc",
+      "timestamp": "2026-12-02T01:11:48Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-WAVE24-Q38FN-48T-NODES23.json",
+      "sha256": "0f29ed38b81deab3e67026f88f7123b7bfb74eae3b8331eaf3ee4dd9901017f1",
+      "timestamp": "2026-12-02T22:33:20Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-WAVE28-Q38FN-48T-NODES23.json",
+      "sha256": "f0b1aba7855f12a5c81ca027f215949a98aaf642924df1fda163812d4abe8f10",
+      "timestamp": "2026-12-03T03:59:44Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/V12-CAFE7-MXFP4-MI210.json",
+      "sha256": "cabb22c2706d9823eadd449df1825287938d2929896139f0ce8d0815d31cd9b8",
+      "timestamp": "2026-12-04T11:16:22Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/V12-DF2-CONV-SEL-FUSE-MI210.json",
+      "sha256": "e9594540ede5894b10fe6304f0ed224247b86168f360f9207676abad4a415963",
+      "timestamp": "2026-12-04T11:32:56Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/V12-LI-MFMA-MI210.json",
+      "sha256": "0266b796704141eb6573186d5f280551a7fb8c4cca433f186ae7a795c251f157",
+      "timestamp": "2026-12-04T10:41:37Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/V12-MOE-MMQ-MI210.json",
+      "sha256": "c55424d38446284ce69146582a875b6b0f2231cab197f39033a2490c1b7d3628",
+      "timestamp": "2026-12-04T11:08:34Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/WAVE6-LSA-CPU-SPARSE-48T-NODES23.json",
+      "sha256": "d5aa8a94a71b7afc1166349c1e712c0e111219067608b9aaf0492b22f6c87292",
+      "timestamp": "2026-12-01T20:44:57Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/WRAP8-STATIC-CHUNKS-W22-48T-NODES23.json",
+      "sha256": "62b2a0dcc5e67bb1e107bb203c47b3b3e335fb7b68a1d8c8c911c0230f58d70d",
+      "timestamp": "2026-12-02T21:00:52Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/XFER-4B-IQK-IQ4NL-PREFILL-AND-QUALITY-48T-NODES23.json",
+      "sha256": "3b1b5bcc4e021d02b1bda08f38cd043daad11694a6328d3e08c19398afc411aa",
+      "timestamp": "2026-12-02T22:14:06Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/c26_gdn_arm1_sublayer_verdict.json",
+      "sha256": "c6b0d451312fef4af250fa2e72416feb01bddddb103d1bd8a05da63f1cba6908",
+      "timestamp": "2026-12-01T02:02:37Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/c26_gdn_arm2_ozaki_drop_verdict.json",
+      "sha256": "9c6a18868863845c029e22f7ec9727937a83ea21718988858a3e437882e46813",
+      "timestamp": "2026-12-01T01:09:19Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/c26_rf7_multiseq_closure_ce91b69d2.json",
+      "sha256": "f05809a25de677848b1fee68d6d84e32b7a2c8c9002e23b89b95858758936de4",
+      "timestamp": "2026-12-01T01:09:19Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-CHAIN-ABT-FUTILITY.json",
+      "sha256": "5815756a792002096e269c553b9fe236b4611e0cd2e84de49145f58dfefb4258",
+      "timestamp": "2026-12-01T03:16:48Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-EVAL-FUT.json",
+      "sha256": "1d58cef767a9bef9ec9e61707b57850e4cbbdf5a52f939ad2214715b88bfe808",
+      "timestamp": "2026-12-01T03:58:38Z",
+      "read_from": "git",
+      "git_commit": "f29d91339",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "sha256": "9a2c252db6aa11a0e195edf63d863b0dcb15b5aa862165ae87c7cbc07d8ad644",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "read_from": "git",
+      "git_commit": "ac70206eb",
+      "split": "train"
+    },
+    {
+      "path": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-06-s1.md",
+      "sha256": "bed6cf2cbd9f8bc91fe7d3d7be155b8eff46030cb53172f1703f61895d1563aa",
+      "timestamp": "2026-12-07T01:57:25Z",
+      "read_from": "git",
+      "git_commit": "ac70206eb",
+      "split": "holdout"
+    },
+    {
+      "path": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-07-s1.md",
+      "sha256": "a33280fbe4ac8caab87d88ad5dcf1cecd41a1ec19ab9ab7a338adfa57eafa1c2",
+      "timestamp": "2026-12-07T11:06:21Z",
+      "read_from": "git",
+      "git_commit": "ac70206eb",
+      "split": "holdout"
+    }
+  ],
+  "holdout_from": "2026-12-06T00:00:00Z",
+  "outcomes": [
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-GATE-HELD-DECLS-1.json",
+      "timestamp": "2026-12-01T20:35:22Z",
+      "split": "train",
+      "candidate": "AK-GATE-HELD-DECLS-1/declarations/0/evidence",
+      "family": "AK-GATE-HELD-DECLS-1/declarations/0/evidence",
+      "outcome": "keep",
+      "evidence": "json:KEEP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-GATE-HELD-DECLS-1.json",
+      "timestamp": "2026-12-01T20:35:22Z",
+      "split": "train",
+      "candidate": "AK-GATE-HELD-DECLS-1/declarations/1/evidence",
+      "family": "AK-GATE-HELD-DECLS-1/declarations/1/evidence",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:FAIL_PERF_REGRESS"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AKX-WAVE64-REDUCE-CODEGEN.json",
+      "timestamp": "2026-12-01T01:11:50Z",
+      "split": "train",
+      "candidate": "AKX-WAVE64-REDUCE-CODEGEN/per_item_outcomes/0",
+      "family": "AKX-WAVE64-REDUCE-CODEGEN/per_item_outcomes/0",
+      "outcome": "compile_fail",
+      "evidence": "json:FAIL_COMPILE_ROCM62_OCP_FP8"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AKX-WAVE64-REDUCE-CODEGEN.json",
+      "timestamp": "2026-12-01T01:11:50Z",
+      "split": "train",
+      "candidate": "AKX-WAVE64-REDUCE-CODEGEN/per_item_outcomes/1",
+      "family": "AKX-WAVE64-REDUCE-CODEGEN/per_item_outcomes/1",
+      "outcome": "compile_fail",
+      "evidence": "json:FAIL_COMPILE_ROCM62_SCAN_H_WAVEFRONTSIZE"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AKX-WAVE64-REDUCE-CODEGEN.json",
+      "timestamp": "2026-12-01T01:11:50Z",
+      "split": "train",
+      "candidate": "AKX-WAVE64-REDUCE-CODEGEN/per_item_outcomes/2",
+      "family": "AKX-WAVE64-REDUCE-CODEGEN/per_item_outcomes/2",
+      "outcome": "compile_fail",
+      "evidence": "json:FAIL_COMPILE_ROCM62_REDUCE_H_WAVEFRONTSIZE"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/C24-HIP-DPP-REDUCE-SMOKE-MI210.json",
+      "timestamp": "2026-12-01T10:47:54Z",
+      "split": "train",
+      "candidate": "C24-HIP-DPP-REDUCE-SMOKE-MI210",
+      "family": "C24-HIP-DPP-REDUCE-SMOKE-MI210",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/C24-I8PC-DIRECT-F16-PREFILL-MI210.json",
+      "timestamp": "2026-12-01T10:19:37Z",
+      "split": "train",
+      "candidate": "C24-I8PC-DIRECT-F16-PREFILL-MI210",
+      "family": "C24-I8PC-DIRECT-F16-PREFILL-MI210",
+      "outcome": "keep",
+      "evidence": "json:KEEP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/DF2-HIPGRAPH-VERIFY-1-MI210.json",
+      "timestamp": "2026-12-02T22:19:59Z",
+      "split": "train",
+      "candidate": "DF2-HIPGRAPH-VERIFY-1-MI210",
+      "family": "DF2-HIPGRAPH-VERIFY-1-MI210",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:CLOSE_FUTILITY"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/DF2-HIPGRAPH-VERIFY-1-MI210.json",
+      "timestamp": "2026-12-02T22:19:59Z",
+      "split": "train",
+      "candidate": "DF2-HIPGRAPH-VERIFY-1-MI210/wave28_bucket_pool_prior_result",
+      "family": "DF2-HIPGRAPH-VERIFY-1-MI210/wave28_bucket_pool_prior_result",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:NO_KEEP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/DF2-LB1-BACKEND-SAMPLING-AB-MI210.json",
+      "timestamp": "2026-12-03T20:58:48Z",
+      "split": "train",
+      "candidate": "DF2-LB1-BACKEND-SAMPLING-AB-MI210/decision",
+      "family": "DF2-LB1-BACKEND-SAMPLING-AB-MI210/decision",
+      "outcome": "keep",
+      "evidence": "json:KEEP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/DRAFT-HEAD-SVD-WIRE-NODES23.json",
+      "timestamp": "2026-12-01T09:38:22Z",
+      "split": "train",
+      "candidate": "DRAFT-HEAD-SVD-WIRE-NODES23",
+      "family": "DRAFT-HEAD-SVD-WIRE-NODES23",
+      "outcome": "keep",
+      "evidence": "json:KEEP_EXACT_BELOW_3PCT_GATE"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/F32-ROUTER-SPLITK-CENSUS.json",
+      "timestamp": "2026-12-01T01:09:19Z",
+      "split": "train",
+      "candidate": "F32-ROUTER-SPLITK-CENSUS",
+      "family": "F32-ROUTER-SPLITK-CENSUS",
+      "outcome": "unseen_missing",
+      "evidence": "json:STOP_IMMATERIAL"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/IQ4-PERM-PLACEMENT.json",
+      "timestamp": "2026-12-01T03:09:09Z",
+      "split": "train",
+      "candidate": "IQ4-PERM-PLACEMENT/wave64_placement_pricing/alternative_placements/0",
+      "family": "IQ4-PERM-PLACEMENT/wave64_placement_pricing/alternative_placements/0",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:REJECT_STRICTLY_WORSE"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/IQ4-PERM-PLACEMENT.json",
+      "timestamp": "2026-12-01T03:09:09Z",
+      "split": "train",
+      "candidate": "IQ4-PERM-PLACEMENT/wave64_placement_pricing/alternative_placements/1",
+      "family": "IQ4-PERM-PLACEMENT/wave64_placement_pricing/alternative_placements/1",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:REJECT_NO_SERVED_GAIN_AND_CLIFF_RISK"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/IQ4-PERM-PLACEMENT.json",
+      "timestamp": "2026-12-01T03:09:09Z",
+      "split": "train",
+      "candidate": "IQ4-PERM-PLACEMENT/wave64_placement_pricing/alternative_placements/2",
+      "family": "IQ4-PERM-PLACEMENT/wave64_placement_pricing/alternative_placements/2",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:REJECT_OCCUPANCY_CLIFF"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/IQ4-PERM-PLACEMENT.json",
+      "timestamp": "2026-12-01T03:09:09Z",
+      "split": "train",
+      "candidate": "IQ4-PERM-PLACEMENT/wave64_placement_pricing/alternative_placements/3",
+      "family": "IQ4-PERM-PLACEMENT/wave64_placement_pricing/alternative_placements/3",
+      "outcome": "unseen_missing",
+      "evidence": "json:DEFER_ONLY_J16_FB0_THEORETICAL_NOT_BOTTLENECK"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/KVU-19A-P3-SMOKE-MI210.json",
+      "timestamp": "2026-12-01T11:17:42Z",
+      "split": "train",
+      "candidate": "KVU-19A-P3-SMOKE-MI210",
+      "family": "KVU-19A-P3-SMOKE-MI210",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/MMID-UB-CEIL-2-C21-VS-C27R17-MI210.json",
+      "timestamp": "2026-12-02T21:34:27Z",
+      "split": "train",
+      "candidate": "MMID-UB-CEIL-2-C21-VS-C27R17-MI210",
+      "family": "MMID-UB-CEIL-2-C21-VS-C27R17-MI210",
+      "outcome": "numeric_kld_fail",
+      "evidence": "json:FAIL_CORRECTNESS"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/NARIQ-IMX-1.json",
+      "timestamp": "2026-12-01T06:19:43Z",
+      "split": "train",
+      "candidate": "NARIQ-IMX-1",
+      "family": "NARIQ-IMX-1",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP_BELOW_2SE_FUTILITY"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23.json",
+      "timestamp": "2026-12-02T18:02:43Z",
+      "split": "train",
+      "candidate": "POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23/levers/LLAMA_KV_PREV_FAST",
+      "family": "POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23/levers/LLAMA_KV_PREV_FAST",
+      "outcome": "keep",
+      "evidence": "json:KEEP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23.json",
+      "timestamp": "2026-12-02T18:02:43Z",
+      "split": "train",
+      "candidate": "POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23/levers/GGML_Q38FN_GDNPROJ_FUSE",
+      "family": "POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23/levers/GGML_Q38FN_GDNPROJ_FUSE",
+      "outcome": "numeric_kld_fail",
+      "evidence": "json:DROP_NONEXACT_D1K_REGRESS"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23.json",
+      "timestamp": "2026-12-02T18:02:43Z",
+      "split": "train",
+      "candidate": "POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23/levers/GGML_CONV_STATE_FWD",
+      "family": "POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23/levers/GGML_CONV_STATE_FWD",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:FUTILITY_STOP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23.json",
+      "timestamp": "2026-12-02T18:02:43Z",
+      "split": "train",
+      "candidate": "POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23/levers/GGML_IQK_IQ4_NL",
+      "family": "POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23/levers/GGML_IQK_IQ4_NL",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:FUTILITY_STOP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23.json",
+      "timestamp": "2026-12-02T18:02:43Z",
+      "split": "train",
+      "candidate": "POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23/levers/GGML_IQK_IQ3S_REUSE",
+      "family": "POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23/levers/GGML_IQK_IQ3S_REUSE",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:FUTILITY_STOP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23.json",
+      "timestamp": "2026-12-02T18:02:43Z",
+      "split": "train",
+      "candidate": "POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23/levers/GGML_CPU_TOPK_SELECT",
+      "family": "POST1129-CPU-NONWEIGHT-LEVERS-PER-LEVER-NODES23/levers/GGML_CPU_TOPK_SELECT",
+      "outcome": "keep",
+      "evidence": "json:KEEP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/Q38P-2-IQ4XS-DRAFT-HEAD-48T-NODES23.json",
+      "timestamp": "2026-12-02T21:50:08Z",
+      "split": "train",
+      "candidate": "Q38P-2-IQ4XS-DRAFT-HEAD-48T-NODES23",
+      "family": "Q38P-2-IQ4XS-DRAFT-HEAD-48T-NODES23",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/RES-VMAB-1A-NOREPACK-Q38FN-48T.json",
+      "timestamp": "2026-12-03T14:06:24Z",
+      "split": "train",
+      "candidate": "RES-VMAB-1A-NOREPACK-Q38FN-48T",
+      "family": "RES-VMAB-1A-NOREPACK-Q38FN-48T",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:REJECT_NO_REPACK_PERF_COST"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S1-WAVE10-GPU-BW-ABBA-MI210.json",
+      "timestamp": "2026-12-02T00:13:57Z",
+      "split": "train",
+      "candidate": "S1-WAVE10-GPU-BW-ABBA-MI210",
+      "family": "S1-WAVE10-GPU-BW-ABBA-MI210",
+      "outcome": "keep",
+      "evidence": "json:PASS_KEEP_WAVE10_PRIZE1_AND_PRIZE2_ZERO_SPILLS_MI210"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-LSA-IQK-NATIVE-35B-D32K-24T-NODE1.json",
+      "timestamp": "2026-12-02T01:11:48Z",
+      "split": "train",
+      "candidate": "S2-LSA-IQK-NATIVE-35B-D32K-24T-NODE1",
+      "family": "S2-LSA-IQK-NATIVE-35B-D32K-24T-NODE1",
+      "outcome": "numeric_kld_fail",
+      "evidence": "json:FAIL_DRIFT"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-LSA-IQK-NATIVE-35B-D32K-48T-NODES23.json",
+      "timestamp": "2026-12-02T01:11:48Z",
+      "split": "train",
+      "candidate": "S2-LSA-IQK-NATIVE-35B-D32K-48T-NODES23",
+      "family": "S2-LSA-IQK-NATIVE-35B-D32K-48T-NODES23",
+      "outcome": "numeric_kld_fail",
+      "evidence": "json:FAIL_DRIFT"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-LSA-IQK-NATIVE-PARITY-24T-NODE1.json",
+      "timestamp": "2026-12-01T23:51:43Z",
+      "split": "train",
+      "candidate": "S2-LSA-IQK-NATIVE-PARITY-24T-NODE1",
+      "family": "S2-LSA-IQK-NATIVE-PARITY-24T-NODE1",
+      "outcome": "numeric_kld_fail",
+      "evidence": "json:FAIL_DRIFT"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-Q38FN-MTP-D5-D64K-48T-NODES23.json",
+      "timestamp": "2026-12-02T03:52:53Z",
+      "split": "train",
+      "candidate": "S2-Q38FN-MTP-D5-D64K-48T-NODES23",
+      "family": "S2-Q38FN-MTP-D5-D64K-48T-NODES23",
+      "outcome": "numeric_kld_fail",
+      "evidence": "json:FAIL_DRIFT"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-Q38FN-SPARSE-TOPK-D32K-48T-NODES23.json",
+      "timestamp": "2026-12-02T01:11:48Z",
+      "split": "train",
+      "candidate": "S2-Q38FN-SPARSE-TOPK-D32K-48T-NODES23",
+      "family": "S2-Q38FN-SPARSE-TOPK-D32K-48T-NODES23",
+      "outcome": "numeric_kld_fail",
+      "evidence": "json:FAIL_DRIFT"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-WAVE24-Q38FN-48T-NODES23.json",
+      "timestamp": "2026-12-02T22:33:20Z",
+      "split": "train",
+      "candidate": "S2-WAVE24-Q38FN-48T-NODES23/summary/negative_ablation",
+      "family": "S2-WAVE24-Q38FN-48T-NODES23/summary/negative_ablation",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP (keep GGML_TINY_SOLO_MAX=4096)"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/S2-WAVE28-Q38FN-48T-NODES23.json",
+      "timestamp": "2026-12-03T03:59:44Z",
+      "split": "train",
+      "candidate": "S2-WAVE28-Q38FN-48T-NODES23/wave27_causal_ablation_48t",
+      "family": "S2-WAVE28-Q38FN-48T-NODES23/wave27_causal_ablation_48t",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/V12-CAFE7-MXFP4-MI210.json",
+      "timestamp": "2026-12-04T11:16:22Z",
+      "split": "train",
+      "candidate": "V12-CAFE7-MXFP4-MI210",
+      "family": "V12-CAFE7-MXFP4-MI210",
+      "outcome": "keep",
+      "evidence": "json:KEEP_V12"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/V12-DF2-CONV-SEL-FUSE-MI210.json",
+      "timestamp": "2026-12-04T11:32:56Z",
+      "split": "train",
+      "candidate": "V12-DF2-CONV-SEL-FUSE-MI210",
+      "family": "V12-DF2-CONV-SEL-FUSE-MI210",
+      "outcome": "keep",
+      "evidence": "json:KEEP_V12"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/V12-LI-MFMA-MI210.json",
+      "timestamp": "2026-12-04T10:41:37Z",
+      "split": "train",
+      "candidate": "V12-LI-MFMA-MI210",
+      "family": "V12-LI-MFMA-MI210",
+      "outcome": "keep",
+      "evidence": "json:KEEP_V12"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/V12-MOE-MMQ-MI210.json",
+      "timestamp": "2026-12-04T11:08:34Z",
+      "split": "train",
+      "candidate": "V12-MOE-MMQ-MI210",
+      "family": "V12-MOE-MMQ-MI210",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:NEUTRAL"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/WAVE6-LSA-CPU-SPARSE-48T-NODES23.json",
+      "timestamp": "2026-12-01T20:44:57Z",
+      "split": "train",
+      "candidate": "WAVE6-LSA-CPU-SPARSE-48T-NODES23",
+      "family": "WAVE6-LSA-CPU-SPARSE-48T-NODES23",
+      "outcome": "unseen_missing",
+      "evidence": "json:FAIL_LSA_NOT_ENGAGED"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/WRAP8-STATIC-CHUNKS-W22-48T-NODES23.json",
+      "timestamp": "2026-12-02T21:00:52Z",
+      "split": "train",
+      "candidate": "WRAP8-STATIC-CHUNKS-W22-48T-NODES23",
+      "family": "WRAP8-STATIC-CHUNKS-W22-48T-NODES23",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP_FUTILITY"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/XFER-4B-IQK-IQ4NL-PREFILL-AND-QUALITY-48T-NODES23.json",
+      "timestamp": "2026-12-02T22:14:06Z",
+      "split": "train",
+      "candidate": "XFER-4B-IQK-IQ4NL-PREFILL-AND-QUALITY-48T-NODES23",
+      "family": "XFER-4B-IQK-IQ4NL-PREFILL-AND-QUALITY-48T-NODES23",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/c26_gdn_arm1_sublayer_verdict.json",
+      "timestamp": "2026-12-01T02:02:37Z",
+      "split": "train",
+      "candidate": "c26_gdn_arm1_sublayer_verdict",
+      "family": "c26_gdn_arm1_sublayer_verdict",
+      "outcome": "keep",
+      "evidence": "json:KEEP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/c26_gdn_arm2_ozaki_drop_verdict.json",
+      "timestamp": "2026-12-01T01:09:19Z",
+      "split": "train",
+      "candidate": "c26_gdn_arm2_ozaki_drop_verdict",
+      "family": "c26_gdn_arm2_ozaki_drop_verdict",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP_FUTILITY"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/c26_rf7_multiseq_closure_ce91b69d2.json",
+      "timestamp": "2026-12-01T01:09:19Z",
+      "split": "train",
+      "candidate": "c26_rf7_multiseq_closure_ce91b69d2",
+      "family": "c26_rf7_multiseq_closure_ce91b69d2",
+      "outcome": "keep",
+      "evidence": "json:KEEP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_noquantBf16_g1u0_atm_inlv_gelu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_noquantBf16_g1u0_atm_inlv_gelu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_noquantBf16_g1u0_atm_inlv_gelu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_noquantBf16_g1u0_atm_inlv_gelu_1tg_ps_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_noquantBf16_g1u0_vs_atm_inlv_gelu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_noquantBf16_g1u0_vs_atm_inlv_gelu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_noquantBf16_g1u0_vs_atm_inlv_gelu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_noquantBf16_g1u0_vs_atm_inlv_gelu_1tg_ps_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_atm_opt_gelu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_atm_opt_gelu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_atm_opt_gelu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_atm_opt_gelu_1tg_ps_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_gelu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_gelu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_gelu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_gelu_1tg_ps_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_smf_gelu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_smf_gelu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_vs_atm_opt_gelu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_vs_atm_opt_gelu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_vs_atm_opt_gelu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_vs_atm_opt_gelu_1tg_ps_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_vs_gelu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_vs_gelu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_vs_gelu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_vs_gelu_1tg_ps_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_vs_smf_gelu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u0_vs_smf_gelu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u1_gelu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u1_gelu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u1_gelu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u1_gelu_1tg_ps_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u1_multix_gelu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u1_multix_gelu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u1_multix_gelu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u1_multix_gelu_1tg_ps_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u1_vs_gelu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u1_vs_gelu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u1_vs_gelu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u1_vs_gelu_1tg_ps_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u1_vs_multix_gelu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u1_vs_multix_gelu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u1_vs_multix_gelu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_bf16_pertokenInt8_g1u1_vs_multix_gelu_1tg_ps_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_int8_g1u0_subGU_512_gelu.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_int8_g1u0_subGU_512_gelu.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_int8_g1u1_subGU_512_gelu.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/gelu/fmoe_int8_g1u1_subGU_512_gelu.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_noquantBf16_g1u0_atm_inlv_silu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_noquantBf16_g1u0_atm_inlv_silu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_noquantBf16_g1u0_atm_inlv_silu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_noquantBf16_g1u0_atm_inlv_silu_1tg_ps_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_noquantBf16_g1u0_vs_atm_inlv_silu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_noquantBf16_g1u0_vs_atm_inlv_silu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_noquantBf16_g1u0_vs_atm_inlv_silu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_noquantBf16_g1u0_vs_atm_inlv_silu_1tg_ps_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_atm_opt_silu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_atm_opt_silu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_atm_opt_silu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_atm_opt_silu_1tg_ps_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_silu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_silu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_silu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_silu_1tg_ps_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_smf_silu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_smf_silu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_vs_atm_opt_silu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_vs_atm_opt_silu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_vs_atm_opt_silu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_vs_atm_opt_silu_1tg_ps_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_vs_silu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_vs_silu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_vs_silu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_vs_silu_1tg_ps_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_vs_smf_silu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u0_vs_smf_silu_1tg_32x512.co",
+      "outcome": "numeric_kld_fail",
+      "evidence": "json:CORRECTNESS-FAIL"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u1_multix_silu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u1_multix_silu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u1_multix_silu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u1_multix_silu_1tg_ps_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u1_silu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u1_silu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u1_silu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u1_silu_1tg_ps_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u1_vs_multix_silu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u1_vs_multix_silu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u1_vs_multix_silu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u1_vs_multix_silu_1tg_ps_32x512.co",
+      "outcome": "keep",
+      "evidence": "json:KEEP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u1_vs_silu_1tg_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u1_vs_silu_1tg_32x512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u1_vs_silu_1tg_ps_32x512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_bf16_pertokenInt8_g1u1_vs_silu_1tg_ps_32x512.co",
+      "outcome": "keep",
+      "evidence": "json:KEEP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_int8_g1u0_subGU_512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_int8_g1u0_subGU_512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_int8_g1u1_subGU_512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe/silu/fmoe_int8_g1u1_subGU_512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe_b16.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe_b16.co",
+      "outcome": "keep",
+      "evidence": "json:KEEP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe_int8_g1u0.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe_int8_g1u0.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe_int8_g1u0_smf.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe_int8_g1u0_smf.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/fmoe_int8_g1u1_multix_subGU_512.co",
+      "family": "AK-ASM-T1-SPILL-R3/fmoe_int8_g1u1_multix_subGU_512.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AK-ASM-T1-SPILL-R3.json",
+      "timestamp": "2026-12-03T21:50:28Z",
+      "split": "train",
+      "candidate": "AK-ASM-T1-SPILL-R3/mla/mla_dec_stage1_bf16_a16w16_subQ128_mqa128.co",
+      "family": "AK-ASM-T1-SPILL-R3/mla/mla_dec_stage1_bf16_a16w16_subQ128_mqa128.co",
+      "outcome": "unseen_missing",
+      "evidence": "json:PENDING"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier1_abba_20261207.json",
+      "timestamp": "2026-12-07T08:04:39Z",
+      "split": "holdout",
+      "candidate": "33J",
+      "family": "33J",
+      "outcome": "keep",
+      "evidence": "json:KEEP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier1_abba_20261207.json",
+      "timestamp": "2026-12-07T08:04:39Z",
+      "split": "holdout",
+      "candidate": "33I",
+      "family": "33I",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier1_abba_20261207.json",
+      "timestamp": "2026-12-07T08:04:39Z",
+      "split": "holdout",
+      "candidate": "33X",
+      "family": "33X",
+      "outcome": "keep",
+      "evidence": "json:KEEP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier1_abba_20261207.json",
+      "timestamp": "2026-12-07T08:04:39Z",
+      "split": "holdout",
+      "candidate": "33K",
+      "family": "33K",
+      "outcome": "unseen_missing",
+      "evidence": "json:INCOMPLETE"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier1_abba_20261207.json",
+      "timestamp": "2026-12-07T08:04:39Z",
+      "split": "holdout",
+      "candidate": "33B",
+      "family": "33B",
+      "outcome": "unseen_missing",
+      "evidence": "json:INCOMPLETE"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier1_abba_20261207.json",
+      "timestamp": "2026-12-07T08:04:39Z",
+      "split": "holdout",
+      "candidate": "33A",
+      "family": "33A",
+      "outcome": "keep",
+      "evidence": "json:KEEP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier2_abba_20261207.json",
+      "timestamp": "2026-12-07T08:31:10Z",
+      "split": "holdout",
+      "candidate": "33P",
+      "family": "33P",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier2_abba_20261207.json",
+      "timestamp": "2026-12-07T08:31:10Z",
+      "split": "holdout",
+      "candidate": "33Q",
+      "family": "33Q",
+      "outcome": "keep",
+      "evidence": "json:KEEP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier2_abba_20261207.json",
+      "timestamp": "2026-12-07T08:31:10Z",
+      "split": "holdout",
+      "candidate": "33N",
+      "family": "33N",
+      "outcome": "unseen_missing",
+      "evidence": "json:INCOMPLETE"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier2_abba_20261207.json",
+      "timestamp": "2026-12-07T08:31:10Z",
+      "split": "holdout",
+      "candidate": "33M",
+      "family": "33M",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier2_abba_20261207.json",
+      "timestamp": "2026-12-07T08:31:10Z",
+      "split": "holdout",
+      "candidate": "33S",
+      "family": "33S",
+      "outcome": "unseen_missing",
+      "evidence": "json:INCOMPLETE"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier2_abba_20261207.json",
+      "timestamp": "2026-12-07T08:31:10Z",
+      "split": "holdout",
+      "candidate": "33L",
+      "family": "33L",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier3_abba_20261207.json",
+      "timestamp": "2026-12-07T09:14:26Z",
+      "split": "holdout",
+      "candidate": "33C",
+      "family": "33C",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier3_abba_20261207.json",
+      "timestamp": "2026-12-07T09:14:26Z",
+      "split": "holdout",
+      "candidate": "33E",
+      "family": "33E",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:KEEP; audit override: `33E`: plain decode regressed"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier3_abba_20261207.json",
+      "timestamp": "2026-12-07T09:14:26Z",
+      "split": "holdout",
+      "candidate": "33R",
+      "family": "33R",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier3_abba_20261207.json",
+      "timestamp": "2026-12-07T09:14:26Z",
+      "split": "holdout",
+      "candidate": "33G",
+      "family": "33G",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier3_abba_20261207.json",
+      "timestamp": "2026-12-07T09:14:26Z",
+      "split": "holdout",
+      "candidate": "33D",
+      "family": "QSA_INCR_INPUT",
+      "outcome": "crash_or_canary_fail",
+      "evidence": "json:KEEP; audit override: `LLAMA_QSA_INCR_INPUT=1` aborts `test-mixed-slot-graph-reuse`"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier3_abba_20261207.json",
+      "timestamp": "2026-12-07T09:14:26Z",
+      "split": "holdout",
+      "candidate": "33U",
+      "family": "33U",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier3_abba_20261207.json",
+      "timestamp": "2026-12-07T09:14:26Z",
+      "split": "holdout",
+      "candidate": "33V",
+      "family": "33V",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier3_abba_20261207.json",
+      "timestamp": "2026-12-07T09:14:26Z",
+      "split": "holdout",
+      "candidate": "33W",
+      "family": "33W",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier3_abba_20261207.json",
+      "timestamp": "2026-12-07T09:14:26Z",
+      "split": "holdout",
+      "candidate": "33Y",
+      "family": "33Y",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:KEEP; audit override: `33Y`: `q4_pp2048` `+6.09%` was a cold-start"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_tier3_abba_20261207.json",
+      "timestamp": "2026-12-07T09:14:26Z",
+      "split": "holdout",
+      "candidate": "33T",
+      "family": "33T",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_27b_rerun_20261207.json",
+      "timestamp": "2026-12-07T09:33:41Z",
+      "split": "holdout",
+      "candidate": "33B",
+      "family": "33B",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_27b_rerun_20261207.json",
+      "timestamp": "2026-12-07T09:33:41Z",
+      "split": "holdout",
+      "candidate": "33K",
+      "family": "33K",
+      "outcome": "keep",
+      "evidence": "json:KEEP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_27b_rerun_20261207.json",
+      "timestamp": "2026-12-07T09:33:41Z",
+      "split": "holdout",
+      "candidate": "33N",
+      "family": "33N",
+      "outcome": "keep",
+      "evidence": "json:KEEP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_27b_rerun_20261207.json",
+      "timestamp": "2026-12-07T09:33:41Z",
+      "split": "holdout",
+      "candidate": "33S",
+      "family": "33S",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:DROP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_stage2_33i_v2_abba_20261207.json",
+      "timestamp": "2026-12-07T10:33:33Z",
+      "split": "holdout",
+      "candidate": "33I-v2",
+      "family": "33I",
+      "outcome": "keep",
+      "evidence": "json:KEEP"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_q27_np4_bisect_20261207.json",
+      "timestamp": "2026-12-07T10:40:54Z",
+      "split": "holdout",
+      "candidate": "33K",
+      "family": "33K",
+      "outcome": "keep",
+      "evidence": "json:only_33K.gain=-0.00136"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_q27_np4_bisect_20261207.json",
+      "timestamp": "2026-12-07T10:40:54Z",
+      "split": "holdout",
+      "candidate": "33N",
+      "family": "33N",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "json:only_33N.gain=-0.03863"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "8B",
+      "family": "8B",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: Wave 8B (`router+topksoftmax`):** **DECLINED**"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "8C",
+      "family": "8C",
+      "outcome": "numeric_kld_fail",
+      "evidence": "transcribed: Wave 8C (`gdn` CTAS=4): DECLINED"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "8A",
+      "family": "8A",
+      "outcome": "keep",
+      "evidence": "transcribed: full R1+R3+R5+8A+8D stack"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "8D",
+      "family": "8D",
+      "outcome": "keep",
+      "evidence": "transcribed: full R1+R3+R5+8A+8D stack"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "9B",
+      "family": "9B",
+      "outcome": "numeric_kld_fail",
+      "evidence": "transcribed: Wave 9B (single-wave64 `topksoftmax_256x8`): DECLINED"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "10B",
+      "family": "10B",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: Wave 10B DECLINED"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "12A",
+      "family": "12A",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: `12A` (MoE YT=2"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "11B-1",
+      "family": "11B-1",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: `12A` (MoE YT=2"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "17E",
+      "family": "17E",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: Wave 17E DECLINED & REVERTED"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "17G",
+      "family": "17G",
+      "outcome": "unseen_missing",
+      "evidence": "transcribed: Wave 17G DECLINED pre-GPU"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "17F-Fix",
+      "family": "17F-Fix",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: Wave 17F-Fix DECLINED & REVERTED"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "17I-B",
+      "family": "17I-B",
+      "outcome": "numeric_kld_fail",
+      "evidence": "transcribed: Wave 17I-B (F16 SET_ROWS fusion"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "17J-Inline",
+      "family": "17J-Inline",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: Wave 17J-Inline"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "17H-b",
+      "family": "17H-b",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: Wave 17H-b"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "18B-FA",
+      "family": "18B-FA",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: Wave 18B-FA"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "17B",
+      "family": "17B",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: Wave 17B (SLC non-evicting"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "20A",
+      "family": "20A",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: Waves 20A and 20B both DECLINED"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "20B",
+      "family": "20B",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: Waves 20A and 20B both DECLINED"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "24B",
+      "family": "24B",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: Wave 24B (fused router+topk) DECLINED"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "28E+30C",
+      "family": "28E+30C",
+      "outcome": "keep",
+      "evidence": "transcribed: KEPT 10 verified zero-KLD winners"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "29A-R2",
+      "family": "29A-R2",
+      "outcome": "keep",
+      "evidence": "transcribed: KEPT 10 verified zero-KLD winners"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "29B",
+      "family": "29B",
+      "outcome": "keep",
+      "evidence": "transcribed: KEPT 10 verified zero-KLD winners"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "29D",
+      "family": "29D",
+      "outcome": "keep",
+      "evidence": "transcribed: KEPT 10 verified zero-KLD winners"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "29E",
+      "family": "29E",
+      "outcome": "keep",
+      "evidence": "transcribed: KEPT 10 verified zero-KLD winners"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "29G",
+      "family": "29G",
+      "outcome": "keep",
+      "evidence": "transcribed: KEPT 10 verified zero-KLD winners"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "29I-Fix-R2",
+      "family": "29I-Fix-R2",
+      "outcome": "keep",
+      "evidence": "transcribed: KEPT 10 verified zero-KLD winners"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "30A",
+      "family": "30A",
+      "outcome": "keep",
+      "evidence": "transcribed: KEPT 10 verified zero-KLD winners"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "30B",
+      "family": "30B",
+      "outcome": "keep",
+      "evidence": "transcribed: KEPT 10 verified zero-KLD winners"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "30D",
+      "family": "30D",
+      "outcome": "keep",
+      "evidence": "transcribed: KEPT 10 verified zero-KLD winners"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "29C",
+      "family": "29C",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: **Cleanly DECLINED & REVERTED:** 29C, 29F, 29H"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "29F",
+      "family": "29F",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: **Cleanly DECLINED & REVERTED:** 29C, 29F, 29H"
+    },
+    {
+      "source": "/mnt/raid0/llm/views/epyc-root-main/progress/2026-12/2026-12-04-antigravity-s1-gpu.md",
+      "timestamp": "2026-12-05T14:56:42Z",
+      "split": "train",
+      "candidate": "29H",
+      "family": "29H",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: **Cleanly DECLINED & REVERTED:** 29C, 29F, 29H"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave31_superchampion_97163a1a5_20261205.json",
+      "timestamp": "2026-12-05T16:21:44Z",
+      "split": "train",
+      "candidate": "31D",
+      "family": "31D",
+      "outcome": "keep",
+      "evidence": "transcribed: \"wave\": \"W31D+W31F\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave31_superchampion_97163a1a5_20261205.json",
+      "timestamp": "2026-12-05T16:21:44Z",
+      "split": "train",
+      "candidate": "31F",
+      "family": "31F",
+      "outcome": "keep",
+      "evidence": "transcribed: \"wave\": \"W31D+W31F\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave31_superchampion_97163a1a5_20261205.json",
+      "timestamp": "2026-12-05T16:21:44Z",
+      "split": "train",
+      "candidate": "31C",
+      "family": "31C",
+      "outcome": "keep",
+      "evidence": "transcribed: \"wave\": \"W31C\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave31_superchampion_97163a1a5_20261205.json",
+      "timestamp": "2026-12-05T16:21:44Z",
+      "split": "train",
+      "candidate": "31J",
+      "family": "31J",
+      "outcome": "keep",
+      "evidence": "transcribed: \"wave\": \"W31J\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave31_superchampion_97163a1a5_20261205.json",
+      "timestamp": "2026-12-05T16:21:44Z",
+      "split": "train",
+      "candidate": "31B",
+      "family": "31B",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: \"wave\": \"31B\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave31_superchampion_97163a1a5_20261205.json",
+      "timestamp": "2026-12-05T16:21:44Z",
+      "split": "train",
+      "candidate": "31G",
+      "family": "31G",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: \"wave\": \"31B\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave31_superchampion_97163a1a5_20261205.json",
+      "timestamp": "2026-12-05T16:21:44Z",
+      "split": "train",
+      "candidate": "31H",
+      "family": "31H",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: \"wave\": \"31B\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave31_superchampion_97163a1a5_20261205.json",
+      "timestamp": "2026-12-05T16:21:44Z",
+      "split": "train",
+      "candidate": "31E",
+      "family": "31E",
+      "outcome": "numeric_kld_fail",
+      "evidence": "transcribed: 95.1% KLD"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave31_superchampion_97163a1a5_20261205.json",
+      "timestamp": "2026-12-05T16:21:44Z",
+      "split": "train",
+      "candidate": "31I",
+      "family": "31I",
+      "outcome": "unseen_missing",
+      "evidence": "transcribed: \"audited_empty\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave31_superchampion_97163a1a5_20261205.json",
+      "timestamp": "2026-12-05T16:21:44Z",
+      "split": "train",
+      "candidate": "31A",
+      "family": "31A",
+      "outcome": "unseen_missing",
+      "evidence": "transcribed: \"audited_empty\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_stage4_incr_input_declined_20261206.json",
+      "timestamp": "2026-12-06T19:01:53Z",
+      "split": "holdout",
+      "candidate": "QSA_INCR_INPUT",
+      "family": "QSA_INCR_INPUT",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: \"verdict\": \"DECLINED\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_stage5b_kld_bisect_20261206.json",
+      "timestamp": "2026-12-06T19:29:26Z",
+      "split": "holdout",
+      "candidate": "32L",
+      "family": "32L",
+      "outcome": "numeric_kld_fail",
+      "evidence": "transcribed: \"sole_culprit\": \"Wave 32L"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_stage6_abba_and_32y_20261206.json",
+      "timestamp": "2026-12-06T19:55:11Z",
+      "split": "holdout",
+      "candidate": "32J",
+      "family": "32J",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: \"per_feature_abba_decline_revert\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_stage6_abba_and_32y_20261206.json",
+      "timestamp": "2026-12-06T19:55:11Z",
+      "split": "holdout",
+      "candidate": "32M",
+      "family": "32M",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: \"per_feature_abba_decline_revert\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_stage6_abba_and_32y_20261206.json",
+      "timestamp": "2026-12-06T19:55:11Z",
+      "split": "holdout",
+      "candidate": "32N-V1",
+      "family": "32N",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: \"per_feature_abba_decline_revert\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_stage6_abba_and_32y_20261206.json",
+      "timestamp": "2026-12-06T19:55:11Z",
+      "split": "holdout",
+      "candidate": "32O_UP",
+      "family": "32O_UP",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: \"per_feature_abba_decline_revert\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_stage6_abba_and_32y_20261206.json",
+      "timestamp": "2026-12-06T19:55:11Z",
+      "split": "holdout",
+      "candidate": "32P",
+      "family": "32P",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: \"per_feature_abba_decline_revert\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_stage6_abba_and_32y_20261206.json",
+      "timestamp": "2026-12-06T19:55:11Z",
+      "split": "holdout",
+      "candidate": "32U",
+      "family": "32U",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: \"per_feature_abba_decline_revert\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_stage6_abba_and_32y_20261206.json",
+      "timestamp": "2026-12-06T19:55:11Z",
+      "split": "holdout",
+      "candidate": "32R",
+      "family": "32R",
+      "outcome": "keep",
+      "evidence": "transcribed: \"32R=2_MoE_emit\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_stage7_prefill_supernova_20261206.json",
+      "timestamp": "2026-12-06T20:24:37Z",
+      "split": "holdout",
+      "candidate": "32L-FIX",
+      "family": "32L",
+      "outcome": "keep",
+      "evidence": "transcribed: 32L-FIX eliminates"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_stage7_prefill_supernova_20261206.json",
+      "timestamp": "2026-12-06T20:24:37Z",
+      "split": "holdout",
+      "candidate": "32N-V2-FixA",
+      "family": "32N",
+      "outcome": "keep",
+      "evidence": "transcribed: Fix A (32N-V2) kept default-on"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_stage7_prefill_supernova_20261206.json",
+      "timestamp": "2026-12-06T20:24:37Z",
+      "split": "holdout",
+      "candidate": "32N-V2-FixB",
+      "family": "32N",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: Fix B declined"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave32_superchampion_final_cert_20261206.json",
+      "timestamp": "2026-12-06T20:39:05Z",
+      "split": "holdout",
+      "candidate": "32B-1",
+      "family": "32B-1",
+      "outcome": "keep",
+      "evidence": "transcribed: \"default_on_winners\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave32_superchampion_final_cert_20261206.json",
+      "timestamp": "2026-12-06T20:39:05Z",
+      "split": "holdout",
+      "candidate": "32B-2",
+      "family": "32B-2",
+      "outcome": "keep",
+      "evidence": "transcribed: \"default_on_winners\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave32_superchampion_final_cert_20261206.json",
+      "timestamp": "2026-12-06T20:39:05Z",
+      "split": "holdout",
+      "candidate": "32F-2",
+      "family": "32F-2",
+      "outcome": "keep",
+      "evidence": "transcribed: \"default_on_winners\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave32_superchampion_final_cert_20261206.json",
+      "timestamp": "2026-12-06T20:39:05Z",
+      "split": "holdout",
+      "candidate": "32G",
+      "family": "32G",
+      "outcome": "keep",
+      "evidence": "transcribed: \"default_on_winners\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave32_superchampion_final_cert_20261206.json",
+      "timestamp": "2026-12-06T20:39:05Z",
+      "split": "holdout",
+      "candidate": "32H",
+      "family": "32H",
+      "outcome": "keep",
+      "evidence": "transcribed: \"default_on_winners\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave32_superchampion_final_cert_20261206.json",
+      "timestamp": "2026-12-06T20:39:05Z",
+      "split": "holdout",
+      "candidate": "32I",
+      "family": "32I",
+      "outcome": "keep",
+      "evidence": "transcribed: \"default_on_winners\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave32_superchampion_final_cert_20261206.json",
+      "timestamp": "2026-12-06T20:39:05Z",
+      "split": "holdout",
+      "candidate": "32K",
+      "family": "32K",
+      "outcome": "keep",
+      "evidence": "transcribed: \"default_on_winners\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave32_superchampion_final_cert_20261206.json",
+      "timestamp": "2026-12-06T20:39:05Z",
+      "split": "holdout",
+      "candidate": "32O_CMIX",
+      "family": "32O_CMIX",
+      "outcome": "keep",
+      "evidence": "transcribed: \"default_on_winners\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave32_superchampion_final_cert_20261206.json",
+      "timestamp": "2026-12-06T20:39:05Z",
+      "split": "holdout",
+      "candidate": "32Q",
+      "family": "32Q",
+      "outcome": "keep",
+      "evidence": "transcribed: \"default_on_winners\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave32_superchampion_final_cert_20261206.json",
+      "timestamp": "2026-12-06T20:39:05Z",
+      "split": "holdout",
+      "candidate": "32S",
+      "family": "32S",
+      "outcome": "keep",
+      "evidence": "transcribed: \"default_on_winners\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave32_superchampion_final_cert_20261206.json",
+      "timestamp": "2026-12-06T20:39:05Z",
+      "split": "holdout",
+      "candidate": "32T",
+      "family": "32T",
+      "outcome": "keep",
+      "evidence": "transcribed: \"default_on_winners\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave32_superchampion_final_cert_20261206.json",
+      "timestamp": "2026-12-06T20:39:05Z",
+      "split": "holdout",
+      "candidate": "32V",
+      "family": "32V",
+      "outcome": "keep",
+      "evidence": "transcribed: \"default_on_winners\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave32_superchampion_final_cert_20261206.json",
+      "timestamp": "2026-12-06T20:39:05Z",
+      "split": "holdout",
+      "candidate": "32W",
+      "family": "32W",
+      "outcome": "keep",
+      "evidence": "transcribed: \"default_on_winners\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave32_superchampion_final_cert_20261206.json",
+      "timestamp": "2026-12-06T20:39:05Z",
+      "split": "holdout",
+      "candidate": "32X",
+      "family": "32X",
+      "outcome": "keep",
+      "evidence": "transcribed: \"default_on_winners\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave32_superchampion_final_cert_20261206.json",
+      "timestamp": "2026-12-06T20:39:05Z",
+      "split": "holdout",
+      "candidate": "32Y",
+      "family": "32Y",
+      "outcome": "keep",
+      "evidence": "transcribed: \"default_on_winners\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave32_superchampion_final_cert_20261206.json",
+      "timestamp": "2026-12-06T20:39:05Z",
+      "split": "holdout",
+      "candidate": "32Z",
+      "family": "32Z",
+      "outcome": "keep",
+      "evidence": "transcribed: \"default_on_winners\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/qwen4_wave32_superchampion_final_cert_20261206.json",
+      "timestamp": "2026-12-06T20:39:05Z",
+      "split": "holdout",
+      "candidate": "32R",
+      "family": "32R",
+      "outcome": "perf_drop_or_flat",
+      "evidence": "transcribed: \"default_off_or_declined\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase1_kld_24levers_20261207.json",
+      "timestamp": "2026-12-07T07:26:11Z",
+      "split": "holdout",
+      "candidate": "33O",
+      "family": "33O",
+      "outcome": "numeric_kld_fail",
+      "evidence": "transcribed: \"kld_reject_levers\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase1_kld_24levers_20261207.json",
+      "timestamp": "2026-12-07T07:26:11Z",
+      "split": "holdout",
+      "candidate": "33Z",
+      "family": "33Z",
+      "outcome": "numeric_kld_fail",
+      "evidence": "transcribed: \"kld_reject_levers\""
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_stage2_v2_kld_20261207.json",
+      "timestamp": "2026-12-07T10:28:18Z",
+      "split": "holdout",
+      "candidate": "33O-v2",
+      "family": "33O",
+      "outcome": "numeric_kld_fail",
+      "evidence": "transcribed: 33O-v2 halved KLD"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33b_27b_mixed_slot_abba_20261207.json",
+      "timestamp": "2026-12-07T10:24:29Z",
+      "split": "holdout",
+      "candidate": "33B-mixed-slot",
+      "family": "33B",
+      "outcome": "numeric_kld_fail",
+      "evidence": "transcribed: \"off_on\": false"
+    },
+    {
+      "source": "/mnt/raid0/llm/epyc-inference-research/data/gpu-mi210/wave33_phase2_27b_rerun_20261207.json",
+      "timestamp": "2026-12-07T09:33:41Z",
+      "split": "holdout",
+      "candidate": "33S-v2",
+      "family": "33S",
+      "outcome": "unseen_missing",
+      "evidence": "transcribed: (33S-v2)"
+    }
+  ],
+  "failure_breakdown": {
+    "keep": 58,
+    "compile_fail": 3,
+    "numeric_kld_fail": 17,
+    "perf_drop_or_flat": 64,
+    "crash_or_canary_fail": 1,
+    "unseen_missing": 60
+  },
+  "failure_breakdown_by_split": {
+    "train": {
+      "keep": 31,
+      "compile_fail": 3,
+      "numeric_kld_fail": 12,
+      "perf_drop_or_flat": 39,
+      "crash_or_canary_fail": 0,
+      "unseen_missing": 55
+    },
+    "holdout": {
+      "keep": 27,
+      "compile_fail": 0,
+      "numeric_kld_fail": 5,
+      "perf_drop_or_flat": 25,
+      "crash_or_canary_fail": 1,
+      "unseen_missing": 5
+    }
+  },
+  "false_prune": {
+    "numerator": 3,
+    "denominator": 6,
+    "rate": 0.5,
+    "same_implementation": {
+      "numerator": 0,
+      "denominator": 2,
+      "rate": 0.0
+    },
+    "revised_implementation": {
+      "numerator": 3,
+      "denominator": 4,
+      "rate": 0.75
+    },
+    "pairs": [
+      {
+        "family": "QSA_INCR_INPUT",
+        "rejected": "QSA_INCR_INPUT",
+        "later": "33D",
+        "flipped_to_keep": false,
+        "revised_implementation": false
+      },
+      {
+        "family": "32L",
+        "rejected": "32L",
+        "later": "32L-FIX",
+        "flipped_to_keep": true,
+        "revised_implementation": true
+      },
+      {
+        "family": "32N",
+        "rejected": "32N-V1",
+        "later": "32N-V2-FixA",
+        "flipped_to_keep": true,
+        "revised_implementation": true
+      },
+      {
+        "family": "33O",
+        "rejected": "33O",
+        "later": "33O-v2",
+        "flipped_to_keep": false,
+        "revised_implementation": true
+      },
+      {
+        "family": "33I",
+        "rejected": "33I",
+        "later": "33I-v2",
+        "flipped_to_keep": true,
+        "revised_implementation": true
+      },
+      {
+        "family": "33B",
+        "rejected": "33B",
+        "later": "33B-mixed-slot",
+        "flipped_to_keep": false,
+        "revised_implementation": false
+      }
+    ]
+  },
+  "backup_rescue": {
+    "composites": [
+      {
+        "name": "wave8_stack",
+        "status": "rescued"
+      },
+      {
+        "name": "wave29_30_mega_gate",
+        "status": "rescued"
+      },
+      {
+        "name": "wave32_stage5_b4_kld",
+        "status": "rescued"
+      },
+      {
+        "name": "wave32nv2_both_fixes",
+        "status": "rescued"
+      },
+      {
+        "name": "wave33_phase1_canary",
+        "status": "rescued"
+      },
+      {
+        "name": "wave33_phase3_stack",
+        "status": "rescued"
+      },
+      {
+        "name": "v12_moe_mmq_two_prs",
+        "status": "unseen_missing"
+      },
+      {
+        "name": "33W_moe_red_plus_ssm",
+        "status": "unseen_missing"
+      }
+    ],
+    "observed_rescued": 6,
+    "bisected": 6,
+    "unseen_missing": 2,
+    "lower_bound": 0.75,
+    "upper_bound": 1.0
+  },
+  "slot_savings": {
+    "baseline": "AK-CHAIN-ABT-FUTILITY",
+    "threshold": 0.1,
+    "followup_slots": 19,
+    "total_slots": 155,
+    "upper_bound": 0.12258064516129032,
+    "measured": null,
+    "assumption": "Generous: backup promotion removes every revision and bisect slot.",
+    "futility_reference": {
+      "saved_pairs": 6862,
+      "pairs": 16427,
+      "note": "Different population; not a matched replay."
+    }
+  },
+  "verdict": "DROP",
+  "verdict_basis": "DROP: bound clears the threshold but no matched replay measures savings; inconclusive, not proof of no benefit"
+}
