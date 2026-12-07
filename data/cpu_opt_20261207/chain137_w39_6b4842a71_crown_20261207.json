@@ -1,0 +1,240 @@
+{
+  "chain": "Chain #137",
+  "commit": "6b4842a71",
+  "pin": "48-95 --interleave=1,2,3 (Node 1 idle)",
+  "bench": [
+    {
+      "tag": "q4_pp3_tg64_w39_on",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 3,
+          "n_gen": 0,
+          "n_depth": 0,
+          "avg_ts": 102.62,
+          "stddev_ts": 0.65
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "avg_ts": 48.83,
+          "stddev_ts": 1.31
+        }
+      ],
+      "fuse_lines": [
+        "[hc-fuse-cpu] GGML_CPU_HC_FUSE enabled",
+        "[hc-fuse-cpu] engaged: 326 anchors, 808 elided ops (unsafe_dropped=0)",
+        "[gdn-conv-l2-fuse] fused: nr=8192 T=3 S=1 D=128 Hq=16 Hk=16 nc=4",
+        "[gdn-gated-rmsnorm-cpu] fused 30 chains (silu=0, sigmoid=30, empty_nodes_skipped=60)"
+      ]
+    },
+    {
+      "tag": "q4_pp3_tg64_w39_off",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 3,
+          "n_gen": 0,
+          "n_depth": 0,
+          "avg_ts": 101.68,
+          "stddev_ts": 0.57
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "avg_ts": 48.09,
+          "stddev_ts": 1.19
+        }
+      ]
+    },
+    {
+      "tag": "q4_pp3_tg64_w39_on_B2",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 3,
+          "n_gen": 0,
+          "n_depth": 0,
+          "avg_ts": 102.55,
+          "stddev_ts": 1.03
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "avg_ts": 49.07,
+          "stddev_ts": 1.54
+        }
+      ]
+    },
+    {
+      "tag": "q38_pp4_tg64_w39_on",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 4,
+          "n_gen": 0,
+          "n_depth": 0,
+          "avg_ts": 82.1,
+          "stddev_ts": 7.93
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "avg_ts": 32.89,
+          "stddev_ts": 0.67
+        }
+      ],
+      "fuse_lines": [
+        "[hc-fuse-cpu] GGML_CPU_HC_FUSE enabled",
+        "[hc-fuse-cpu] drop kind=1 node=6160: node 6154 (GET_ROWS) overwrites input  (reshaped)",
+        "[hc-fuse-cpu] engaged: 389 anchors, 1058 elided ops (unsafe_dropped=1)",
+        "[gdn-conv-l2-fuse] fused: nr=10240 T=4 S=1 D=128 Hq=16 Hk=16 nc=4",
+        "[gdn-gated-rmsnorm-cpu] fused 36 chains (silu=0, sigmoid=36, empty_nodes_skipped=36)"
+      ]
+    },
+    {
+      "tag": "q38_pp4_tg64_w39_off",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 4,
+          "n_gen": 0,
+          "n_depth": 0,
+          "avg_ts": 81.49,
+          "stddev_ts": 1.98
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "avg_ts": 32.3,
+          "stddev_ts": 0.93
+        }
+      ]
+    },
+    {
+      "tag": "q38_pp4_tg64_w39_on_B2",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 4,
+          "n_gen": 0,
+          "n_depth": 0,
+          "avg_ts": 87.63,
+          "stddev_ts": 1.25
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "avg_ts": 32.45,
+          "stddev_ts": 0.71
+        }
+      ]
+    },
+    {
+      "tag": "ds41_pp512_w39_on",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_depth": 0,
+          "avg_ts": 250.32,
+          "stddev_ts": 3.13
+        }
+      ]
+    },
+    {
+      "tag": "ds41_d0_tg64_w39_on",
+      "rc": 0,
+      "rows": [
+        {
+          "n_prompt": 0,
+          "n_gen": 64,
+          "n_depth": 0,
+          "avg_ts": 17.3,
+          "stddev_ts": 0.04
+        }
+      ]
+    }
+  ],
+  "srv": [
+    {
+      "tag": "q4_mtp_k64k_w39_on",
+      "mean_tg": 75.58,
+      "peak_tg": 81.55,
+      "acc_pct": 77.35,
+      "tgs": [
+        80.45,
+        74.66,
+        65.65,
+        81.55
+      ],
+      "shas": [
+        "4ac17d59135ec828",
+        "b18a1333811cb1ac",
+        "aa1b4b03e6169d8d",
+        "680199504fba946e"
+      ]
+    },
+    {
+      "tag": "q4_mtp_k32k_w39_on",
+      "mean_tg": 76.69,
+      "peak_tg": 84.66,
+      "acc_pct": 72.74,
+      "tgs": [
+        81.76,
+        70.88,
+        69.46,
+        84.66
+      ],
+      "shas": [
+        "102ac4b9c8c49ed9",
+        "4ba9085e490a4626",
+        "65456abae10eb6aa",
+        "fad28f5c30d6ad7b"
+      ]
+    },
+    {
+      "tag": "q38_mtp_k64k_w39_on",
+      "mean_tg": 62.8,
+      "peak_tg": 69.32,
+      "acc_pct": 76.86,
+      "tgs": [
+        69.32,
+        68.89,
+        48.44,
+        64.56
+      ],
+      "shas": [
+        "564a5a1921693345",
+        "d91e00081e9a0194",
+        "550bb8b7a7d308aa",
+        "84b654b22d1dd83d"
+      ]
+    },
+    {
+      "tag": "q36_mtp_k64k_w39_on",
+      "mean_tg": 103.34,
+      "peak_tg": 108.37,
+      "acc_pct": 80.91,
+      "tgs": [
+        108.37,
+        104.82,
+        96.56,
+        103.59
+      ],
+      "shas": [
+        "35b57cb2e95ed568",
+        "2793e2c303088f24",
+        "abd9d2db5905199f",
+        "efd868cab3b36cce"
+      ]
+    }
+  ]
+}
