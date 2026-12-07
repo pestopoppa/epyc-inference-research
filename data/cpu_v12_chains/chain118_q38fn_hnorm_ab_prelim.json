@@ -1,0 +1,422 @@
+{
+  "box_id": "QWEN4-MTP-HNORM-AB-1",
+  "arm": "Q38FN_Zen5_48T",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "mtp": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+  "hnorm_tensor_shape": [
+    10240
+  ],
+  "old_commit": "05e12511c (9811e364a per-stream hnorm, draftvocab unset)",
+  "new_commit": "6f3e5b046 (PR #33778 / 0a069810 full hc*n_embd hnorm)",
+  "threads": 48,
+  "nospec_parity": {
+    "matched": 0,
+    "total": 3,
+    "old": [
+      {
+        "idx": 0,
+        "tg": 28.66,
+        "dn": 0,
+        "da": 0,
+        "acc_pct": 0.0,
+        "sha": "51070982fdac65c1"
+      },
+      {
+        "idx": 1,
+        "tg": 28.64,
+        "dn": 0,
+        "da": 0,
+        "acc_pct": 0.0,
+        "sha": "00656f34ff79b534"
+      },
+      {
+        "idx": 2,
+        "tg": 28.5,
+        "dn": 0,
+        "da": 0,
+        "acc_pct": 0.0,
+        "sha": "909f7111db93b76d"
+      }
+    ],
+    "new": [
+      {
+        "idx": 0,
+        "tg": 32.0,
+        "dn": 0,
+        "da": 0,
+        "acc_pct": 0.0,
+        "sha": "ee2ec355bdb3be3b"
+      },
+      {
+        "idx": 1,
+        "tg": 31.73,
+        "dn": 0,
+        "da": 0,
+        "acc_pct": 0.0,
+        "sha": "7ea3b48bf828f159"
+      },
+      {
+        "idx": 2,
+        "tg": 31.74,
+        "dn": 0,
+        "da": 0,
+        "acc_pct": 0.0,
+        "sha": "58c6abe475b6960e"
+      }
+    ]
+  },
+  "code_10": {
+    "old_acc_mean": 77.76,
+    "new_acc_mean": 72.19,
+    "delta_acc_pp": -5.57,
+    "se_pp": 2.38,
+    "t_stat": -2.34,
+    "old_tg_mean": 49.79,
+    "new_tg_mean": 51.7,
+    "delta_tg_pct": 3.83
+  },
+  "chat_10": {
+    "old_acc_mean": 64.24,
+    "new_acc_mean": 57.39,
+    "delta_acc_pp": -6.85,
+    "se_pp": 1.11,
+    "t_stat": -6.19,
+    "old_tg_mean": 43.67,
+    "new_tg_mean": 44.37,
+    "delta_tg_pct": 1.61
+  },
+  "all_20": {
+    "old_acc_mean": 71.0,
+    "new_acc_mean": 64.79,
+    "delta_acc_pp": -6.21,
+    "se_pp": 1.29,
+    "t_stat": -4.83,
+    "old_tg_mean": 46.73,
+    "new_tg_mean": 48.03,
+    "delta_tg_pct": 2.79
+  },
+  "rows_old": [
+    {
+      "idx": 0,
+      "tg": 50.55,
+      "dn": 225,
+      "da": 179,
+      "acc_pct": 79.56,
+      "sha": "b4bee096e0f7b462"
+    },
+    {
+      "idx": 1,
+      "tg": 50.67,
+      "dn": 225,
+      "da": 179,
+      "acc_pct": 79.56,
+      "sha": "ed0f4608e5c07f7e"
+    },
+    {
+      "idx": 2,
+      "tg": 45.79,
+      "dn": 248,
+      "da": 172,
+      "acc_pct": 69.35,
+      "sha": "5a3fe52fa8678e89"
+    },
+    {
+      "idx": 3,
+      "tg": 49.35,
+      "dn": 232,
+      "da": 177,
+      "acc_pct": 76.29,
+      "sha": "dad3bccaacaee466"
+    },
+    {
+      "idx": 4,
+      "tg": 51.67,
+      "dn": 220,
+      "da": 181,
+      "acc_pct": 82.27,
+      "sha": "305addb029e2da33"
+    },
+    {
+      "idx": 5,
+      "tg": 51.45,
+      "dn": 222,
+      "da": 180,
+      "acc_pct": 81.08,
+      "sha": "02d6149c5c7c0b26"
+    },
+    {
+      "idx": 6,
+      "tg": 50.7,
+      "dn": 226,
+      "da": 179,
+      "acc_pct": 79.2,
+      "sha": "b1ae593001445daf"
+    },
+    {
+      "idx": 7,
+      "tg": 48.53,
+      "dn": 235,
+      "da": 176,
+      "acc_pct": 74.89,
+      "sha": "cd823bbb062aa4c8"
+    },
+    {
+      "idx": 8,
+      "tg": 43.98,
+      "dn": 258,
+      "da": 169,
+      "acc_pct": 65.5,
+      "sha": "a0dd44fbf9a24019"
+    },
+    {
+      "idx": 9,
+      "tg": 55.24,
+      "dn": 207,
+      "da": 186,
+      "acc_pct": 89.86,
+      "sha": "ffb0f2cef8c2097f"
+    },
+    {
+      "idx": 10,
+      "tg": 40.59,
+      "dn": 277,
+      "da": 162,
+      "acc_pct": 58.48,
+      "sha": "3fc0e375245d0bde"
+    },
+    {
+      "idx": 11,
+      "tg": 42.86,
+      "dn": 267,
+      "da": 165,
+      "acc_pct": 61.8,
+      "sha": "ffb1c63580be91e3"
+    },
+    {
+      "idx": 12,
+      "tg": 44.41,
+      "dn": 256,
+      "da": 169,
+      "acc_pct": 66.02,
+      "sha": "a692b006aeedeea3"
+    },
+    {
+      "idx": 13,
+      "tg": 50.59,
+      "dn": 228,
+      "da": 179,
+      "acc_pct": 78.51,
+      "sha": "35b824233a0661c0"
+    },
+    {
+      "idx": 14,
+      "tg": 38.61,
+      "dn": 294,
+      "da": 157,
+      "acc_pct": 53.4,
+      "sha": "bf949f4954bf99bf"
+    },
+    {
+      "idx": 15,
+      "tg": 45.75,
+      "dn": 251,
+      "da": 171,
+      "acc_pct": 68.13,
+      "sha": "2862b3c033beb63b"
+    },
+    {
+      "idx": 16,
+      "tg": 39.54,
+      "dn": 290,
+      "da": 158,
+      "acc_pct": 54.48,
+      "sha": "91e018a3e4495413"
+    },
+    {
+      "idx": 17,
+      "tg": 45.3,
+      "dn": 253,
+      "da": 170,
+      "acc_pct": 67.19,
+      "sha": "3c288f77dd32d00f"
+    },
+    {
+      "idx": 18,
+      "tg": 43.79,
+      "dn": 254,
+      "da": 170,
+      "acc_pct": 66.93,
+      "sha": "7a0a97a1fe339171"
+    },
+    {
+      "idx": 19,
+      "tg": 45.27,
+      "dn": 252,
+      "da": 170,
+      "acc_pct": 67.46,
+      "sha": "11262b224507585d"
+    }
+  ],
+  "rows_new": [
+    {
+      "idx": 0,
+      "tg": 47.35,
+      "dn": 263,
+      "da": 167,
+      "acc_pct": 63.5,
+      "sha": "7b5751066bce0df0"
+    },
+    {
+      "idx": 1,
+      "tg": 59.07,
+      "dn": 210,
+      "da": 184,
+      "acc_pct": 87.62,
+      "sha": "00656f34ff79b534"
+    },
+    {
+      "idx": 2,
+      "tg": 47.08,
+      "dn": 264,
+      "da": 166,
+      "acc_pct": 62.88,
+      "sha": "364dcded0f2d69d2"
+    },
+    {
+      "idx": 3,
+      "tg": 49.63,
+      "dn": 252,
+      "da": 170,
+      "acc_pct": 67.46,
+      "sha": "4f521788ee7e232f"
+    },
+    {
+      "idx": 4,
+      "tg": 54.94,
+      "dn": 229,
+      "da": 178,
+      "acc_pct": 77.73,
+      "sha": "305addb029e2da33"
+    },
+    {
+      "idx": 5,
+      "tg": 47.79,
+      "dn": 261,
+      "da": 168,
+      "acc_pct": 64.37,
+      "sha": "b4ba6c9eab529c7d"
+    },
+    {
+      "idx": 6,
+      "tg": 51.23,
+      "dn": 244,
+      "da": 173,
+      "acc_pct": 70.9,
+      "sha": "c0580e8161a6767d"
+    },
+    {
+      "idx": 7,
+      "tg": 51.62,
+      "dn": 241,
+      "da": 174,
+      "acc_pct": 72.2,
+      "sha": "77036e9bfd7db3d3"
+    },
+    {
+      "idx": 8,
+      "tg": 47.6,
+      "dn": 259,
+      "da": 167,
+      "acc_pct": 64.48,
+      "sha": "6d7a1259cb80bfec"
+    },
+    {
+      "idx": 9,
+      "tg": 60.67,
+      "dn": 205,
+      "da": 186,
+      "acc_pct": 90.73,
+      "sha": "04253ed80d49b82b"
+    },
+    {
+      "idx": 10,
+      "tg": 43.01,
+      "dn": 289,
+      "da": 158,
+      "acc_pct": 54.67,
+      "sha": "e4e4ccab07ce33ee"
+    },
+    {
+      "idx": 11,
+      "tg": 43.72,
+      "dn": 288,
+      "da": 159,
+      "acc_pct": 55.21,
+      "sha": "e64ef00d46c5f0c5"
+    },
+    {
+      "idx": 12,
+      "tg": 40.94,
+      "dn": 298,
+      "da": 155,
+      "acc_pct": 52.01,
+      "sha": "097a8723a98a0aef"
+    },
+    {
+      "idx": 13,
+      "tg": 51.6,
+      "dn": 243,
+      "da": 174,
+      "acc_pct": 71.6,
+      "sha": "35b824233a0661c0"
+    },
+    {
+      "idx": 14,
+      "tg": 41.29,
+      "dn": 301,
+      "da": 154,
+      "acc_pct": 51.16,
+      "sha": "a952a32f0c6b4dfa"
+    },
+    {
+      "idx": 15,
+      "tg": 44.64,
+      "dn": 279,
+      "da": 161,
+      "acc_pct": 57.71,
+      "sha": "7afe9757015a277a"
+    },
+    {
+      "idx": 16,
+      "tg": 40.57,
+      "dn": 306,
+      "da": 152,
+      "acc_pct": 49.67,
+      "sha": "dc2f37a383497a1a"
+    },
+    {
+      "idx": 17,
+      "tg": 46.05,
+      "dn": 272,
+      "da": 164,
+      "acc_pct": 60.29,
+      "sha": "e23baba1b3e9b771"
+    },
+    {
+      "idx": 18,
+      "tg": 46.92,
+      "dn": 264,
+      "da": 166,
+      "acc_pct": 62.88,
+      "sha": "457831374041ebf5"
+    },
+    {
+      "idx": 19,
+      "tg": 44.98,
+      "dn": 276,
+      "da": 162,
+      "acc_pct": 58.7,
+      "sha": "bacbbe6a119573b0"
+    }
+  ]
+}
