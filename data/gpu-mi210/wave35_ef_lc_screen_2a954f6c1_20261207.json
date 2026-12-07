@@ -1,0 +1,406 @@
+{
+  "commit": "2a954f6c1",
+  "bin": "/dev/shm/s1-wave35-lc/build-hip/bin/llama-server",
+  "updated": "2026-12-07T22:48:46Z",
+  "cells": {
+    "q4_pp2048_d32k": {
+      "status": "OK",
+      "wave": "w35e",
+      "base_env": {
+        "GGML_HIP_QSA_W35E": "0",
+        "GGML_HIP_QSA_W35F": "0"
+      },
+      "cand_env": {
+        "GGML_HIP_QSA_W35E": "1",
+        "GGML_HIP_QSA_W35F": "0"
+      },
+      "base_med": 3871.131801267148,
+      "cand_med": 3867.8878168388446,
+      "ratio": 0.9991620062052029,
+      "gain_pct": -0.08379937947970983,
+      "spread_pct": 0.6813475463175557,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      },
+      "base_reps": [
+        [
+          3874.942292119185,
+          3864.3988482279997,
+          3877.781711942167
+        ],
+        [
+          3868.4427251365664,
+          3840.211211616639,
+          3873.8208773977303
+        ]
+      ],
+      "cand_reps": [
+        [
+          3872.297380337881,
+          3845.4677744918554,
+          3475.073811382224
+        ],
+        [
+          3871.8215332262025,
+          3863.9541004514863,
+          3882.0964837456168
+        ]
+      ],
+      "logs": [
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_pp2048_d32k.0.base.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_pp2048_d32k.3.base.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_pp2048_d32k.1.cand.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_pp2048_d32k.2.cand.log"
+      ],
+      "w35e_engaged_cand": [
+        true,
+        true
+      ],
+      "w35e_engaged_base": [
+        false,
+        false
+      ],
+      "w35e_lines": [
+        "0.07.438.483 I ggml_cuda_try_qsa_indexer_fuse: GGML_HIP_QSA_W35E gemm+reduce engaged (B=1024 T=2048 S=1)",
+        "0.07.567.630 I ggml_cuda_try_qsa_indexer_fuse: GGML_HIP_QSA_W35E gemm+top_k engaged (B=1024 T=2048 S=1)",
+        "0.08.422.650 I ggml_cuda_try_qsa_indexer_fuse: GGML_HIP_QSA_W35E gemm+reduce engaged (B=1024 T=2048 S=1)",
+        "0.08.480.236 I ggml_cuda_try_qsa_indexer_fuse: GGML_HIP_QSA_W35E gemm+top_k engaged (B=1024 T=2048 S=1)"
+      ]
+    },
+    "q4_pp2048_d64k": {
+      "status": "OK",
+      "wave": "w35e",
+      "base_env": {
+        "GGML_HIP_QSA_W35E": "0",
+        "GGML_HIP_QSA_W35F": "0"
+      },
+      "cand_env": {
+        "GGML_HIP_QSA_W35E": "1",
+        "GGML_HIP_QSA_W35F": "0"
+      },
+      "base_med": 3545.7432734356166,
+      "cand_med": 3589.459133326755,
+      "ratio": 1.0123291102936451,
+      "gain_pct": 1.232911029364514,
+      "spread_pct": 0.028047382763661043,
+      "parity": {
+        "base_base": false,
+        "base_cand": false
+      },
+      "base_reps": [
+        [
+          3442.7111350188275,
+          3545.246029341758,
+          3601.892400499481
+        ],
+        [
+          3451.419750277647,
+          3546.2405175294753,
+          3592.333315207954
+        ]
+      ],
+      "cand_reps": [
+        [
+          3565.9438433492014,
+          3612.7702962542203,
+          3589.2295073922705
+        ],
+        [
+          3577.2363403894087,
+          3614.2494608626907,
+          3589.6887592612393
+        ]
+      ],
+      "logs": [
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_pp2048_d64k.0.base.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_pp2048_d64k.3.base.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_pp2048_d64k.1.cand.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_pp2048_d64k.2.cand.log"
+      ],
+      "w35e_engaged_cand": [
+        true,
+        true
+      ],
+      "w35e_engaged_base": [
+        false,
+        false
+      ],
+      "w35e_lines": [
+        "0.08.308.499 I ggml_cuda_try_qsa_indexer_fuse: GGML_HIP_QSA_W35E gemm+reduce engaged (B=1024 T=2048 S=1)",
+        "0.08.365.381 I ggml_cuda_try_qsa_indexer_fuse: GGML_HIP_QSA_W35E gemm+top_k engaged (B=1024 T=2048 S=1)",
+        "0.08.402.132 I ggml_cuda_try_qsa_indexer_fuse: GGML_HIP_QSA_W35E gemm+reduce engaged (B=1024 T=2048 S=1)",
+        "0.08.459.384 I ggml_cuda_try_qsa_indexer_fuse: GGML_HIP_QSA_W35E gemm+top_k engaged (B=1024 T=2048 S=1)"
+      ]
+    },
+    "q4_pp2048_d128k": {
+      "status": "OK",
+      "wave": "w35e",
+      "base_env": {
+        "GGML_HIP_QSA_W35E": "0",
+        "GGML_HIP_QSA_W35F": "0"
+      },
+      "cand_env": {
+        "GGML_HIP_QSA_W35E": "1",
+        "GGML_HIP_QSA_W35F": "0"
+      },
+      "base_med": 3120.3601545402985,
+      "cand_med": 3129.904390728339,
+      "ratio": 1.0030586969821906,
+      "gain_pct": 0.3058696982190634,
+      "spread_pct": 2.1267294623888375,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      },
+      "base_reps": [
+        [
+          2692.88371291861,
+          3162.934362934363,
+          3161.1719180503223
+        ],
+        [
+          2436.7260301354477,
+          3145.910009769525,
+          3094.810299311072
+        ]
+      ],
+      "cand_reps": [
+        [
+          3059.492793460334,
+          3124.5518373524305,
+          3144.4850982421285
+        ],
+        [
+          3074.9734993738944,
+          3174.49491739803,
+          3135.2569441042474
+        ]
+      ],
+      "logs": [
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_pp2048_d128k.0.base.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_pp2048_d128k.3.base.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_pp2048_d128k.1.cand.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_pp2048_d128k.2.cand.log"
+      ],
+      "w35e_engaged_cand": [
+        true,
+        true
+      ],
+      "w35e_engaged_base": [
+        false,
+        false
+      ],
+      "w35e_lines": [
+        "0.08.434.041 I ggml_cuda_try_qsa_indexer_fuse: GGML_HIP_QSA_W35E gemm+reduce engaged (B=1024 T=2048 S=1)",
+        "0.08.492.085 I ggml_cuda_try_qsa_indexer_fuse: GGML_HIP_QSA_W35E gemm+top_k engaged (B=1024 T=2048 S=1)",
+        "0.23.636.924 I ggml_cuda_try_qsa_indexer_fuse: GGML_HIP_QSA_W35E gemm+reduce engaged (B=1024 T=2048 S=1)",
+        "0.23.693.419 I ggml_cuda_try_qsa_indexer_fuse: GGML_HIP_QSA_W35E gemm+top_k engaged (B=1024 T=2048 S=1)"
+      ]
+    },
+    "q4_np4_d32k": {
+      "status": "OK",
+      "wave": "w35f",
+      "base_env": {
+        "GGML_HIP_QSA_W35E": "0",
+        "GGML_HIP_QSA_W35F": "0"
+      },
+      "cand_env": {
+        "GGML_HIP_QSA_W35E": "0",
+        "GGML_HIP_QSA_W35F": "1"
+      },
+      "base_med": 235.21763848131408,
+      "cand_med": 204.62605702816901,
+      "ratio": 0.8699435057223598,
+      "gain_pct": -13.005649427764022,
+      "spread_pct": 7.361681614875668,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      },
+      "base_reps": [
+        [
+          253.19323152079235,
+          251.93673291127482,
+          234.7510676633264
+        ],
+        [
+          226.1785856675021,
+          235.68420929930176,
+          234.6207592642512
+        ]
+      ],
+      "cand_reps": [
+        [
+          194.6421525008096,
+          202.3187424871113,
+          206.93337156922672
+        ],
+        [
+          208.11436259898406,
+          202.0252202260322,
+          207.86665700685288
+        ]
+      ],
+      "logs": [
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_np4_d32k.0.base.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_np4_d32k.3.base.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_np4_d32k.1.cand.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_np4_d32k.2.cand.log"
+      ]
+    },
+    "q4_np4_d64k": {
+      "status": "OK",
+      "wave": "w35f",
+      "base_env": {
+        "GGML_HIP_QSA_W35E": "0",
+        "GGML_HIP_QSA_W35F": "0"
+      },
+      "cand_env": {
+        "GGML_HIP_QSA_W35E": "0",
+        "GGML_HIP_QSA_W35F": "1"
+      },
+      "base_med": 211.12677971524704,
+      "cand_med": 185.88333949734937,
+      "ratio": 0.8804346835965373,
+      "gain_pct": -11.956531640346268,
+      "spread_pct": 5.001972419780846,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      },
+      "base_reps": [
+        [
+          231.6227732720752,
+          221.18052544263523,
+          209.3286021689836
+        ],
+        [
+          211.63353727998694,
+          195.1405550943267,
+          210.6200221505071
+        ]
+      ],
+      "cand_reps": [
+        [
+          175.50218484152447,
+          185.84533643900485,
+          197.49320701774775
+        ],
+        [
+          187.54682741502418,
+          184.64332828447016,
+          185.9213425556939
+        ]
+      ],
+      "logs": [
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_np4_d64k.0.base.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_np4_d64k.3.base.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_np4_d64k.1.cand.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_np4_d64k.2.cand.log"
+      ]
+    },
+    "q4_np8_d32k": {
+      "status": "OK",
+      "wave": "w35f",
+      "base_env": {
+        "GGML_HIP_QSA_W35E": "0",
+        "GGML_HIP_QSA_W35F": "0"
+      },
+      "cand_env": {
+        "GGML_HIP_QSA_W35E": "0",
+        "GGML_HIP_QSA_W35F": "1"
+      },
+      "base_med": 319.3694069777979,
+      "cand_med": 291.5501321182001,
+      "ratio": 0.9128931129538912,
+      "gain_pct": -8.710688704610881,
+      "spread_pct": 2.067556570212459,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      },
+      "base_reps": [
+        [
+          322.7005879903304,
+          318.91495780147,
+          319.8238561541258
+        ],
+        [
+          313.22071299690776,
+          321.3745419486753,
+          302.46382488802215
+        ]
+      ],
+      "cand_reps": [
+        [
+          290.4102563868465,
+          292.6900078495537,
+          276.77357828649843
+        ],
+        [
+          287.4765373976039,
+          295.13541490122395,
+          293.13940902331115
+        ]
+      ],
+      "logs": [
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_np8_d32k.0.base.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_np8_d32k.3.base.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_np8_d32k.1.cand.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_np8_d32k.2.cand.log"
+      ]
+    },
+    "q4_np8_d64k": {
+      "status": "OK",
+      "wave": "w35f",
+      "base_env": {
+        "GGML_HIP_QSA_W35E": "0",
+        "GGML_HIP_QSA_W35F": "0"
+      },
+      "cand_env": {
+        "GGML_HIP_QSA_W35E": "0",
+        "GGML_HIP_QSA_W35F": "1"
+      },
+      "base_med": 274.700536262535,
+      "cand_med": 264.64635079384584,
+      "ratio": 0.9633994690892039,
+      "gain_pct": -3.660053091079607,
+      "spread_pct": 2.0194386937841973,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      },
+      "base_reps": [
+        [
+          277.47424072319416,
+          268.7020813824549,
+          278.51774652551893
+        ],
+        [
+          280.90421261314884,
+          271.92683180187584,
+          271.35823833455163
+        ]
+      ],
+      "cand_reps": [
+        [
+          265.9877445752503,
+          263.8773646146539,
+          265.5004291545655
+        ],
+        [
+          256.5403908864101,
+          265.4153369730378,
+          260.25700658098253
+        ]
+      ],
+      "logs": [
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_np8_d64k.0.base.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_np8_d64k.3.base.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_np8_d64k.1.cand.log",
+        "/dev/shm/s1-wave35-lc/wave35lc_screen_logs/q4_np8_d64k.2.cand.log"
+      ]
+    }
+  }
+}
