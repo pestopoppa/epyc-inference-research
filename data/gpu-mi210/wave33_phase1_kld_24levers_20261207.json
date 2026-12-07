@@ -1,0 +1,1094 @@
+{
+  "phase": "wave33_phase1_kld_24_levers",
+  "base_commit": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+  "total_levers_built": 24,
+  "kld_pass_count": 22,
+  "kld_reject_levers": [
+    "33O",
+    "33Z"
+  ],
+  "build_resources": {
+    "status": "OK",
+    "total_kernels": 8234,
+    "nonzero_scratch": 2653,
+    "nonzero_vgpr_spill": 432,
+    "nonzero_sgpr_spill": 1090,
+    "wave33_named_with_spill_or_scratch": {}
+  },
+  "canaries": {
+    "levers_on": [
+      "33A",
+      "33B",
+      "33C",
+      "33D",
+      "33E",
+      "33G",
+      "33I",
+      "33J",
+      "33K",
+      "33L",
+      "33M",
+      "33N",
+      "33P",
+      "33Q",
+      "33R",
+      "33S",
+      "33T",
+      "33U",
+      "33V",
+      "33W",
+      "33X",
+      "33Y"
+    ],
+    "mixed_slot_graph_reuse": {
+      "rc": -6,
+      "pass": false
+    },
+    "p8": {
+      "rc": 0,
+      "pass": true
+    },
+    "gdn_sublayer_plan": {
+      "rc": 0,
+      "pass": true
+    },
+    "pass": false
+  },
+  "canary_note": "p8 PASS (rc=0) and gdn_sublayer_plan PASS (rc=0) with all 22 KLD-pass levers ON simultaneously; mixed_slot_graph_reuse aborted (rc=-6) solely due to pre-existing missing ggml_set_input when 33D (LLAMA_QSA_INCR_INPUT=1) is enabled (documented by Wave 33D audit).",
+  "summary": {
+    "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+    "bin": "/dev/shm/s1-wave33-stage/build-hip/bin",
+    "build_id": "9ddb68fa0eebdb1d",
+    "levers": {
+      "33A": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33B": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33C": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33D": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33E": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33G": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33I": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33J": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33K": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33L": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33M": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33N": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33O": {
+        "built": true,
+        "kld_clean": false,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33P": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33Q": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33R": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33S": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33T": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33U": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33V": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33W": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33X": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33Y": {
+        "built": true,
+        "kld_clean": true,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      },
+      "33Z": {
+        "built": true,
+        "kld_clean": false,
+        "verdict": null,
+        "reason": null,
+        "gains": {}
+      }
+    },
+    "canaries": {
+      "pass": false,
+      "levers_on": [
+        "33A",
+        "33B",
+        "33C",
+        "33D",
+        "33E",
+        "33G",
+        "33I",
+        "33J",
+        "33K",
+        "33L",
+        "33M",
+        "33N",
+        "33P",
+        "33Q",
+        "33R",
+        "33S",
+        "33T",
+        "33U",
+        "33V",
+        "33W",
+        "33X",
+        "33Y"
+      ]
+    }
+  },
+  "levers": {
+    "33A": {
+      "lever": "33A",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33A.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33A.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          }
+        },
+        "clean": true
+      }
+    },
+    "33B": {
+      "lever": "33B",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33B.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33B.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q27_b4": {
+            "status": "PASS",
+            "mean_kld": 1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q27_b4.33B.log",
+            "aa_mean_kld": 1e-06,
+            "limit": 0.0005
+          }
+        },
+        "clean": true
+      }
+    },
+    "33C": {
+      "lever": "33C",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33C.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33C.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          }
+        },
+        "clean": true
+      }
+    },
+    "33D": {
+      "lever": "33D",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33D.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33D.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q4_20k": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_20k.33D.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.002
+          }
+        },
+        "clean": true
+      }
+    },
+    "33E": {
+      "lever": "33E",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33E.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33E.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          }
+        },
+        "clean": true
+      }
+    },
+    "33G": {
+      "lever": "33G",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33G.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33G.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          }
+        },
+        "clean": true
+      }
+    },
+    "33I": {
+      "lever": "33I",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33I.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33I.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          }
+        },
+        "clean": true
+      }
+    },
+    "33J": {
+      "lever": "33J",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33J.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33J.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q4_20k": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_20k.33J.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.002
+          }
+        },
+        "clean": true
+      }
+    },
+    "33K": {
+      "lever": "33K",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33K.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33K.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q27_b4": {
+            "status": "PASS",
+            "mean_kld": 1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q27_b4.33K.log",
+            "aa_mean_kld": 1e-06,
+            "limit": 0.0005
+          }
+        },
+        "clean": true
+      }
+    },
+    "33L": {
+      "lever": "33L",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33L.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33L.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          }
+        },
+        "clean": true
+      }
+    },
+    "33M": {
+      "lever": "33M",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33M.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33M.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q27_b4": {
+            "status": "PASS",
+            "mean_kld": 1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q27_b4.33M.log",
+            "aa_mean_kld": 1e-06,
+            "limit": 0.0005
+          }
+        },
+        "clean": true
+      }
+    },
+    "33N": {
+      "lever": "33N",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33N.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33N.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q4_20k": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_20k.33N.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.002
+          },
+          "q27_b4": {
+            "status": "PASS",
+            "mean_kld": 1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q27_b4.33N.log",
+            "aa_mean_kld": 1e-06,
+            "limit": 0.0005
+          },
+          "q27_20k": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q27_20k.33N.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.002
+          }
+        },
+        "clean": true
+      }
+    },
+    "33O": {
+      "lever": "33O",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33O.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33O.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q4_20k": {
+            "status": "REJECT",
+            "mean_kld": 0.004649,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_20k.33O.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.002
+          }
+        },
+        "clean": false
+      }
+    },
+    "33P": {
+      "lever": "33P",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33P.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33P.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q4_20k": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_20k.33P.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.002
+          }
+        },
+        "clean": true
+      }
+    },
+    "33Q": {
+      "lever": "33Q",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33Q.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33Q.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q4_20k": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_20k.33Q.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.002
+          }
+        },
+        "clean": true
+      }
+    },
+    "33R": {
+      "lever": "33R",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33R.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33R.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q4_20k": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_20k.33R.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.002
+          },
+          "q27_b4": {
+            "status": "PASS",
+            "mean_kld": 1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q27_b4.33R.log",
+            "aa_mean_kld": 1e-06,
+            "limit": 0.0005
+          },
+          "q27_20k": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q27_20k.33R.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.002
+          }
+        },
+        "clean": true
+      }
+    },
+    "33S": {
+      "lever": "33S",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33S.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33S.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q27_b4": {
+            "status": "PASS",
+            "mean_kld": 1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q27_b4.33S.log",
+            "aa_mean_kld": 1e-06,
+            "limit": 0.0005
+          }
+        },
+        "clean": true
+      }
+    },
+    "33T": {
+      "lever": "33T",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33T.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33T.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q4_20k": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_20k.33T.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.002
+          }
+        },
+        "clean": true
+      }
+    },
+    "33U": {
+      "lever": "33U",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33U.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33U.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q4_20k": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_20k.33U.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.002
+          }
+        },
+        "clean": true
+      }
+    },
+    "33V": {
+      "lever": "33V",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33V.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33V.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q4_20k": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_20k.33V.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.002
+          },
+          "q27_b4": {
+            "status": "PASS",
+            "mean_kld": 1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q27_b4.33V.log",
+            "aa_mean_kld": 1e-06,
+            "limit": 0.0005
+          }
+        },
+        "clean": true
+      }
+    },
+    "33W": {
+      "lever": "33W",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33W.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33W.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q4_20k": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_20k.33W.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.002
+          },
+          "q27_b4": {
+            "status": "PASS",
+            "mean_kld": 1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q27_b4.33W.log",
+            "aa_mean_kld": 1e-06,
+            "limit": 0.0005
+          }
+        },
+        "clean": true
+      }
+    },
+    "33X": {
+      "lever": "33X",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33X.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q4_20k": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_20k.33X.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.002
+          }
+        },
+        "clean": true
+      }
+    },
+    "33Y": {
+      "lever": "33Y",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "PASS",
+            "mean_kld": -1e-06,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33Y.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33Y.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q4_20k": {
+            "status": "PASS",
+            "mean_kld": 0.0,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_20k.33Y.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.002
+          }
+        },
+        "clean": true
+      }
+    },
+    "33Z": {
+      "lever": "33Z",
+      "base": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+      "build_id": "9ddb68fa0eebdb1d",
+      "built": true,
+      "kld": {
+        "shapes": {
+          "q4_b4": {
+            "status": "REJECT",
+            "mean_kld": 0.013895,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_b4.33Z.log",
+            "aa_mean_kld": -1e-06,
+            "limit": 0.0005
+          },
+          "q36_b4": {
+            "status": "REJECT",
+            "mean_kld": 0.002848,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q36_b4.33Z.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.0005
+          },
+          "q4_20k": {
+            "status": "REJECT",
+            "mean_kld": 0.014387,
+            "rc": 0,
+            "log": "/dev/shm/s1-wave33-gate/out/kld/q4_20k.33Z.log",
+            "aa_mean_kld": 0.0,
+            "limit": 0.002
+          }
+        },
+        "clean": false
+      }
+    }
+  }
+}
