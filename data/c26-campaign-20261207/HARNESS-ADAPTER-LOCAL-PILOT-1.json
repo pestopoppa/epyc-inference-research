@@ -1,0 +1,109 @@
+{
+  "schema": "harness-adapter-local-pilot.v1",
+  "box": "HARNESS-ADAPTER-LOCAL-PILOT-1",
+  "verdict": "NO_GO",
+  "verdict_reasons": [
+    "delta -8.00 pp, CI low -14.67 pp; need >= 10.0 and >= 5.0"
+  ],
+  "go_rule": {
+    "delta_pp_min": 10.0,
+    "ci_low_pp_min": 5.0,
+    "bootstrap_resamples": 10000,
+    "bootstrap_seed": 42
+  },
+  "heldout": {
+    "complete": true,
+    "incomplete_reasons": [],
+    "denominators": {
+      "expected_tasks": 150,
+      "n_base_rows": 150,
+      "n_trained_lora_rows": 150,
+      "n_pairs": 150,
+      "n_error_pairs": 0,
+      "n_base_resolved": 79,
+      "n_trained_lora_resolved": 67,
+      "n_both_resolved": 59,
+      "n_base_only": 20,
+      "n_trained_lora_only": 8,
+      "n_neither": 63
+    },
+    "commonly_solved": {
+      "n_tasks": 59,
+      "base": {
+        "completion_tokens": {
+          "mean": 106.37288135593221,
+          "median": 83
+        },
+        "tool_calls": {
+          "mean": 1.1355932203389831,
+          "median": 1
+        }
+      },
+      "trained_lora": {
+        "completion_tokens": {
+          "mean": 101.55932203389831,
+          "median": 75
+        },
+        "tool_calls": {
+          "mean": 1.1355932203389831,
+          "median": 1
+        }
+      }
+    },
+    "pass_at_1_base": 0.5266666666666666,
+    "pass_at_1_trained_lora": 0.44666666666666666,
+    "delta_pp": -8.0,
+    "ci_low_pp": -14.666666666666666,
+    "ci_high_pp": -1.3333333333333333
+  },
+  "screen": {
+    "schema": "harness-adapter-local-pilot.v1.screen",
+    "verdict": "PROCEED",
+    "stop_reason": null,
+    "n_candidates": 90,
+    "attempts_per_task": 6,
+    "n_rollouts_expected": 540,
+    "n_rollouts": 540,
+    "n_rollout_errors": 0,
+    "n_incomplete_tasks": 0,
+    "n_survivors": 41,
+    "n_selected": 30,
+    "n_pass_rate_0": 23,
+    "n_pass_rate_1": 26,
+    "min_survivors": 30,
+    "target_tasks": 30
+  },
+  "seconds_per_step": 39.75117489004818,
+  "step_timing": {
+    "seconds_per_step": 39.75117489004818,
+    "rollout_s": 31.48844110215127,
+    "train_s": 3.3828312856439013,
+    "swap_s": 4.8799025022530085,
+    "completion_tokens_per_step": 2966.1190476190477,
+    "n_groups": 50,
+    "n_updates": 42,
+    "n_zero_variance_skips": 8,
+    "seconds_per_group_including_skips": 35.44254699700279
+  },
+  "qwen4_120_step_projection": {
+    "box": "HARNESS-ADAPTER-QWEN4-OWN-RL-EXPLORE-1",
+    "steps": 120,
+    "qwen4_tok_s": 295.79,
+    "train_swap_scale": 23.333333333333332,
+    "futility_days": 14.0,
+    "projected_hours": 6.760830282798194,
+    "projected_days": 0.2817012617832581,
+    "exceeds_two_weeks_futility": false,
+    "pilot_rollout_tok_s": 94.1970749836963,
+    "throughput_ratio": 0.3184592953909743,
+    "projected_rollout_s": 10.027786766351289,
+    "projected_train_swap_s": 192.79712171759454,
+    "projected_seconds_per_step": 202.82490848394582,
+    "projected_days_train_swap_unscaled": 0.025403500769789162,
+    "assumptions": [
+      "rollout time scales by measured pilot tok/s over Qwen4 aggregate tok/s",
+      "train and swap time scale by train_swap_scale, which is assumed and not measured",
+      "Qwen4 generates as many tokens per step as the pilot; longer agentic episodes, prefill and zero-variance groups would add time"
+    ]
+  }
+}
