@@ -1,0 +1,909 @@
+{
+  "shards": [
+    {
+      "path": "/mnt/raid0/llm/models/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/IQ3_XXS/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "file_bytes": 47039860096,
+      "gguf_version": 3,
+      "n_tensors": 1223,
+      "header_end": 11024251,
+      "kv_selected": {
+        "general.architecture": "qwen4exp",
+        "general.type": "model",
+        "general.sampling.top_k": 20,
+        "general.sampling.top_p": 0.949999988079071,
+        "general.sampling.temp": 1.0,
+        "general.name": "Qwen3.8-Flash-Next GSQ-RCO",
+        "general.description": "A Preview of the Qwen4 Architecture",
+        "general.size_label": "512x56B",
+        "qwen4exp.block_count": 48,
+        "qwen4exp.context_length": 262144,
+        "qwen4exp.embedding_length": 2560,
+        "qwen4exp.attention.head_count": 24,
+        "qwen4exp.attention.head_count_kv": 2,
+        "qwen4exp.rope.dimension_sections": "<array>",
+        "qwen4exp.rope.freq_base": 10000000.0,
+        "qwen4exp.attention.layer_norm_rms_epsilon": 9.999999974752427e-07,
+        "qwen4exp.expert_count": 512,
+        "qwen4exp.expert_used_count": 10,
+        "qwen4exp.attention.key_length": 256,
+        "qwen4exp.attention.value_length": 256,
+        "qwen4exp.expert_feed_forward_length": 640,
+        "qwen4exp.expert_shared_feed_forward_length": 640,
+        "qwen4exp.ssm.conv_kernel": 4,
+        "qwen4exp.ssm.state_size": 128,
+        "qwen4exp.ssm.group_count": 16,
+        "qwen4exp.ssm.time_step_rank": 48,
+        "qwen4exp.ssm.inner_size": 6144,
+        "qwen4exp.full_attention_interval": 4,
+        "qwen4exp.rope.dimension_count": 64,
+        "qwen4exp.hyper_connection.count": 4,
+        "qwen4exp.hyper_connection.low_rank": 320,
+        "qwen4exp.attention.indexer.head_count": 4,
+        "qwen4exp.attention.indexer.key_length": 128,
+        "qwen4exp.attention.indexer.top_k": 2048,
+        "qwen4exp.attention.compress_ratios": "<array>",
+        "qwen4exp.ple.layers": "<array>",
+        "qwen4exp.ple.ngram_size": 3,
+        "qwen4exp.ple.heads_per_ngram": 8,
+        "qwen4exp.ple.conv_kernel": 4,
+        "qwen4exp.ple.eos_token_id": 248044,
+        "qwen4exp.embedding_length_per_layer_input": 160,
+        "qwen4exp.ple.layer_multipliers": "<array>",
+        "qwen4exp.ple.head_offsets": "<array>",
+        "qwen4exp.ple.head_vocab_sizes": "<array>",
+        "qwen4exp.ple.image_token_id": 248056,
+        "general.quantized_by": "ISTA DASLab",
+        "general.repo_url": "https://huggingface.co/ISTA-DASLab",
+        "general.tags": "<array>",
+        "general.file_type": 23,
+        "general.quantization_version": 2,
+        "split.no": 0,
+        "split.count": 2,
+        "split.tensors.count": 1224
+      },
+      "sha256": "219ea929900dfa9ef091f3aa473fdba6874b65fcb36526d7d851ac9e95856d15",
+      "sha256_matches_upstream_SHA256SUMS": true
+    },
+    {
+      "path": "/mnt/raid0/llm/models/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/IQ3_XXS/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf",
+      "file_bytes": 28800138432,
+      "gguf_version": 3,
+      "n_tensors": 1,
+      "header_end": 173,
+      "kv_selected": {
+        "split.no": 1,
+        "split.count": 2,
+        "split.tensors.count": 1224
+      },
+      "sha256": "316b46f3a2dbd68c900f43136ab9449f9dcc3725dfd8c794847c204bc161e113",
+      "sha256_matches_upstream_SHA256SUMS": true
+    }
+  ],
+  "tensor_count": 1224,
+  "families": {
+    "blk.*.attn_gate.weight": {
+      "count": 36,
+      "types": {
+        "IQ3_S": {
+          "count": 10,
+          "nbytes": 67584000,
+          "n_elements": 157286400,
+          "bpw": 3.4375
+        },
+        "Q6_K": {
+          "count": 5,
+          "nbytes": 64512000,
+          "n_elements": 78643200,
+          "bpw": 6.5625
+        },
+        "IQ4_XS": {
+          "count": 11,
+          "nbytes": 91914240,
+          "n_elements": 173015040,
+          "bpw": 4.25
+        },
+        "Q4_K": {
+          "count": 7,
+          "nbytes": 61931520,
+          "n_elements": 110100480,
+          "bpw": 4.5
+        },
+        "Q5_K": {
+          "count": 3,
+          "nbytes": 32440320,
+          "n_elements": 47185920,
+          "bpw": 5.5
+        }
+      },
+      "effective_bpw": 4.4983
+    },
+    "blk.*.attn_k.weight": {
+      "count": 12,
+      "types": {
+        "IQ4_XS": {
+          "count": 2,
+          "nbytes": 1392640,
+          "n_elements": 2621440,
+          "bpw": 4.25
+        },
+        "Q4_K": {
+          "count": 2,
+          "nbytes": 1474560,
+          "n_elements": 2621440,
+          "bpw": 4.5
+        },
+        "Q6_K": {
+          "count": 6,
+          "nbytes": 6451200,
+          "n_elements": 7864320,
+          "bpw": 6.5625
+        },
+        "Q5_K": {
+          "count": 1,
+          "nbytes": 901120,
+          "n_elements": 1310720,
+          "bpw": 5.5
+        },
+        "IQ3_S": {
+          "count": 1,
+          "nbytes": 563200,
+          "n_elements": 1310720,
+          "bpw": 3.4375
+        }
+      },
+      "effective_bpw": 5.4844
+    },
+    "blk.*.attn_k_norm.weight": {
+      "count": 12,
+      "types": {
+        "F32": {
+          "count": 12,
+          "nbytes": 12288,
+          "n_elements": 3072,
+          "bpw": 32.0
+        }
+      },
+      "effective_bpw": 32.0
+    },
+    "blk.*.attn_output.weight": {
+      "count": 12,
+      "types": {
+        "Q6_K": {
+          "count": 10,
+          "nbytes": 129024000,
+          "n_elements": 157286400,
+          "bpw": 6.5625
+        },
+        "Q5_K": {
+          "count": 1,
+          "nbytes": 10813440,
+          "n_elements": 15728640,
+          "bpw": 5.5
+        },
+        "Q4_K": {
+          "count": 1,
+          "nbytes": 8847360,
+          "n_elements": 15728640,
+          "bpw": 4.5
+        }
+      },
+      "effective_bpw": 6.3021
+    },
+    "blk.*.attn_q.weight": {
+      "count": 12,
+      "types": {
+        "IQ4_XS": {
+          "count": 4,
+          "nbytes": 66846720,
+          "n_elements": 125829120,
+          "bpw": 4.25
+        },
+        "Q4_K": {
+          "count": 3,
+          "nbytes": 53084160,
+          "n_elements": 94371840,
+          "bpw": 4.5
+        },
+        "Q6_K": {
+          "count": 4,
+          "nbytes": 103219200,
+          "n_elements": 125829120,
+          "bpw": 6.5625
+        },
+        "IQ3_S": {
+          "count": 1,
+          "nbytes": 13516800,
+          "n_elements": 31457280,
+          "bpw": 3.4375
+        }
+      },
+      "effective_bpw": 5.0156
+    },
+    "blk.*.attn_q_norm.weight": {
+      "count": 12,
+      "types": {
+        "F32": {
+          "count": 12,
+          "nbytes": 12288,
+          "n_elements": 3072,
+          "bpw": 32.0
+        }
+      },
+      "effective_bpw": 32.0
+    },
+    "blk.*.attn_qkv.weight": {
+      "count": 36,
+      "types": {
+        "IQ4_XS": {
+          "count": 11,
+          "nbytes": 153190400,
+          "n_elements": 288358400,
+          "bpw": 4.25
+        },
+        "Q6_K": {
+          "count": 14,
+          "nbytes": 301056000,
+          "n_elements": 367001600,
+          "bpw": 6.5625
+        },
+        "Q4_K": {
+          "count": 8,
+          "nbytes": 117964800,
+          "n_elements": 209715200,
+          "bpw": 4.5
+        },
+        "Q5_K": {
+          "count": 3,
+          "nbytes": 54067200,
+          "n_elements": 78643200,
+          "bpw": 5.5
+        }
+      },
+      "effective_bpw": 5.309
+    },
+    "blk.*.attn_v.weight": {
+      "count": 12,
+      "types": {
+        "Q6_K": {
+          "count": 9,
+          "nbytes": 9676800,
+          "n_elements": 11796480,
+          "bpw": 6.5625
+        },
+        "Q4_K": {
+          "count": 1,
+          "nbytes": 737280,
+          "n_elements": 1310720,
+          "bpw": 4.5
+        },
+        "IQ4_XS": {
+          "count": 2,
+          "nbytes": 1392640,
+          "n_elements": 2621440,
+          "bpw": 4.25
+        }
+      },
+      "effective_bpw": 6.0052
+    },
+    "blk.*.ffn_down_exps.weight": {
+      "count": 48,
+      "types": {
+        "IQ4_NL": {
+          "count": 18,
+          "nbytes": 8493465600,
+          "n_elements": 15099494400,
+          "bpw": 4.5
+        },
+        "TYPE42_INFERRED": {
+          "count": 30,
+          "nbytes": 7077888000,
+          "n_elements": 25165824000,
+          "bpw": 2.25
+        }
+      },
+      "effective_bpw": 3.0938
+    },
+    "blk.*.ffn_down_shexp.weight": {
+      "count": 48,
+      "types": {
+        "IQ4_NL": {
+          "count": 40,
+          "nbytes": 36864000,
+          "n_elements": 65536000,
+          "bpw": 4.5
+        },
+        "TYPE42_INFERRED": {
+          "count": 8,
+          "nbytes": 3686400,
+          "n_elements": 13107200,
+          "bpw": 2.25
+        }
+      },
+      "effective_bpw": 4.125
+    },
+    "blk.*.ffn_gate_exps.weight": {
+      "count": 48,
+      "types": {
+        "IQ2_XS": {
+          "count": 10,
+          "nbytes": 2424832000,
+          "n_elements": 8388608000,
+          "bpw": 2.3125
+        },
+        "IQ2_XXS": {
+          "count": 9,
+          "nbytes": 1946419200,
+          "n_elements": 7549747200,
+          "bpw": 2.0625
+        },
+        "IQ3_S": {
+          "count": 13,
+          "nbytes": 4685824000,
+          "n_elements": 10905190400,
+          "bpw": 3.4375
+        },
+        "IQ2_S": {
+          "count": 10,
+          "nbytes": 2686976000,
+          "n_elements": 8388608000,
+          "bpw": 2.5625
+        },
+        "IQ3_XXS": {
+          "count": 6,
+          "nbytes": 1926758400,
+          "n_elements": 5033164800,
+          "bpw": 3.0625
+        }
+      },
+      "effective_bpw": 2.7161
+    },
+    "blk.*.ffn_gate_inp.weight": {
+      "count": 48,
+      "types": {
+        "BF16": {
+          "count": 48,
+          "nbytes": 125829120,
+          "n_elements": 62914560,
+          "bpw": 16.0
+        }
+      },
+      "effective_bpw": 16.0
+    },
+    "blk.*.ffn_gate_inp_shexp.weight": {
+      "count": 48,
+      "types": {
+        "BF16": {
+          "count": 48,
+          "nbytes": 245760,
+          "n_elements": 122880,
+          "bpw": 16.0
+        }
+      },
+      "effective_bpw": 16.0
+    },
+    "blk.*.ffn_gate_shexp.weight": {
+      "count": 48,
+      "types": {
+        "IQ4_XS": {
+          "count": 21,
+          "nbytes": 18278400,
+          "n_elements": 34406400,
+          "bpw": 4.25
+        },
+        "Q4_K": {
+          "count": 12,
+          "nbytes": 11059200,
+          "n_elements": 19660800,
+          "bpw": 4.5
+        },
+        "IQ3_S": {
+          "count": 13,
+          "nbytes": 9152000,
+          "n_elements": 21299200,
+          "bpw": 3.4375
+        },
+        "Q5_K": {
+          "count": 1,
+          "nbytes": 1126400,
+          "n_elements": 1638400,
+          "bpw": 5.5
+        },
+        "Q6_K": {
+          "count": 1,
+          "nbytes": 1344000,
+          "n_elements": 1638400,
+          "bpw": 6.5625
+        }
+      },
+      "effective_bpw": 4.1667
+    },
+    "blk.*.ffn_up_exps.weight": {
+      "count": 48,
+      "types": {
+        "IQ2_XS": {
+          "count": 10,
+          "nbytes": 2424832000,
+          "n_elements": 8388608000,
+          "bpw": 2.3125
+        },
+        "IQ2_XXS": {
+          "count": 9,
+          "nbytes": 1946419200,
+          "n_elements": 7549747200,
+          "bpw": 2.0625
+        },
+        "IQ3_S": {
+          "count": 13,
+          "nbytes": 4685824000,
+          "n_elements": 10905190400,
+          "bpw": 3.4375
+        },
+        "IQ2_S": {
+          "count": 10,
+          "nbytes": 2686976000,
+          "n_elements": 8388608000,
+          "bpw": 2.5625
+        },
+        "IQ3_XXS": {
+          "count": 6,
+          "nbytes": 1926758400,
+          "n_elements": 5033164800,
+          "bpw": 3.0625
+        }
+      },
+      "effective_bpw": 2.7161
+    },
+    "blk.*.ffn_up_shexp.weight": {
+      "count": 48,
+      "types": {
+        "IQ3_S": {
+          "count": 27,
+          "nbytes": 19008000,
+          "n_elements": 44236800,
+          "bpw": 3.4375
+        },
+        "Q5_K": {
+          "count": 1,
+          "nbytes": 1126400,
+          "n_elements": 1638400,
+          "bpw": 5.5
+        },
+        "Q4_K": {
+          "count": 7,
+          "nbytes": 6451200,
+          "n_elements": 11468800,
+          "bpw": 4.5
+        },
+        "Q6_K": {
+          "count": 3,
+          "nbytes": 4032000,
+          "n_elements": 4915200,
+          "bpw": 6.5625
+        },
+        "IQ4_XS": {
+          "count": 10,
+          "nbytes": 8704000,
+          "n_elements": 16384000,
+          "bpw": 4.25
+        }
+      },
+      "effective_bpw": 4.0
+    },
+    "blk.*.hc_attn_down.weight": {
+      "count": 48,
+      "types": {
+        "BF16": {
+          "count": 48,
+          "nbytes": 314572800,
+          "n_elements": 157286400,
+          "bpw": 16.0
+        }
+      },
+      "effective_bpw": 16.0
+    },
+    "blk.*.hc_attn_inject.weight": {
+      "count": 48,
+      "types": {
+        "BF16": {
+          "count": 48,
+          "nbytes": 3932160,
+          "n_elements": 1966080,
+          "bpw": 16.0
+        }
+      },
+      "effective_bpw": 16.0
+    },
+    "blk.*.hc_attn_norm.weight": {
+      "count": 48,
+      "types": {
+        "F32": {
+          "count": 48,
+          "nbytes": 1966080,
+          "n_elements": 491520,
+          "bpw": 32.0
+        }
+      },
+      "effective_bpw": 32.0
+    },
+    "blk.*.hc_attn_up.weight": {
+      "count": 48,
+      "types": {
+        "BF16": {
+          "count": 48,
+          "nbytes": 314572800,
+          "n_elements": 157286400,
+          "bpw": 16.0
+        }
+      },
+      "effective_bpw": 16.0
+    },
+    "blk.*.hc_ffn_down.weight": {
+      "count": 48,
+      "types": {
+        "BF16": {
+          "count": 48,
+          "nbytes": 314572800,
+          "n_elements": 157286400,
+          "bpw": 16.0
+        }
+      },
+      "effective_bpw": 16.0
+    },
+    "blk.*.hc_ffn_inject.weight": {
+      "count": 48,
+      "types": {
+        "BF16": {
+          "count": 48,
+          "nbytes": 3932160,
+          "n_elements": 1966080,
+          "bpw": 16.0
+        }
+      },
+      "effective_bpw": 16.0
+    },
+    "blk.*.hc_ffn_norm.weight": {
+      "count": 48,
+      "types": {
+        "F32": {
+          "count": 48,
+          "nbytes": 1966080,
+          "n_elements": 491520,
+          "bpw": 32.0
+        }
+      },
+      "effective_bpw": 32.0
+    },
+    "blk.*.hc_ffn_up.weight": {
+      "count": 48,
+      "types": {
+        "BF16": {
+          "count": 48,
+          "nbytes": 314572800,
+          "n_elements": 157286400,
+          "bpw": 16.0
+        }
+      },
+      "effective_bpw": 16.0
+    },
+    "blk.*.indexer.k_norm.weight": {
+      "count": 12,
+      "types": {
+        "F32": {
+          "count": 12,
+          "nbytes": 6144,
+          "n_elements": 1536,
+          "bpw": 32.0
+        }
+      },
+      "effective_bpw": 32.0
+    },
+    "blk.*.indexer.k_proj.weight": {
+      "count": 12,
+      "types": {
+        "BF16": {
+          "count": 12,
+          "nbytes": 7864320,
+          "n_elements": 3932160,
+          "bpw": 16.0
+        }
+      },
+      "effective_bpw": 16.0
+    },
+    "blk.*.indexer.q_norm.weight": {
+      "count": 12,
+      "types": {
+        "F32": {
+          "count": 12,
+          "nbytes": 6144,
+          "n_elements": 1536,
+          "bpw": 32.0
+        }
+      },
+      "effective_bpw": 32.0
+    },
+    "blk.*.indexer.q_proj.weight": {
+      "count": 12,
+      "types": {
+        "BF16": {
+          "count": 12,
+          "nbytes": 31457280,
+          "n_elements": 15728640,
+          "bpw": 16.0
+        }
+      },
+      "effective_bpw": 16.0
+    },
+    "blk.*.ple_conv1d.weight": {
+      "count": 1,
+      "types": {
+        "F16": {
+          "count": 1,
+          "nbytes": 81920,
+          "n_elements": 40960,
+          "bpw": 16.0
+        }
+      },
+      "effective_bpw": 16.0
+    },
+    "blk.*.ple_key.weight": {
+      "count": 1,
+      "types": {
+        "BF16": {
+          "count": 1,
+          "nbytes": 52428800,
+          "n_elements": 26214400,
+          "bpw": 16.0
+        }
+      },
+      "effective_bpw": 16.0
+    },
+    "blk.*.ple_norm_conv.weight": {
+      "count": 1,
+      "types": {
+        "F32": {
+          "count": 1,
+          "nbytes": 40960,
+          "n_elements": 10240,
+          "bpw": 32.0
+        }
+      },
+      "effective_bpw": 32.0
+    },
+    "blk.*.ple_norm_key.weight": {
+      "count": 1,
+      "types": {
+        "F32": {
+          "count": 1,
+          "nbytes": 40960,
+          "n_elements": 10240,
+          "bpw": 32.0
+        }
+      },
+      "effective_bpw": 32.0
+    },
+    "blk.*.ple_norm_query.weight": {
+      "count": 1,
+      "types": {
+        "F32": {
+          "count": 1,
+          "nbytes": 40960,
+          "n_elements": 10240,
+          "bpw": 32.0
+        }
+      },
+      "effective_bpw": 32.0
+    },
+    "blk.*.ple_value.weight": {
+      "count": 1,
+      "types": {
+        "BF16": {
+          "count": 1,
+          "nbytes": 13107200,
+          "n_elements": 6553600,
+          "bpw": 16.0
+        }
+      },
+      "effective_bpw": 16.0
+    },
+    "blk.*.ssm_a": {
+      "count": 36,
+      "types": {
+        "F32": {
+          "count": 36,
+          "nbytes": 6912,
+          "n_elements": 1728,
+          "bpw": 32.0
+        }
+      },
+      "effective_bpw": 32.0
+    },
+    "blk.*.ssm_alpha.weight": {
+      "count": 36,
+      "types": {
+        "BF16": {
+          "count": 36,
+          "nbytes": 8847360,
+          "n_elements": 4423680,
+          "bpw": 16.0
+        }
+      },
+      "effective_bpw": 16.0
+    },
+    "blk.*.ssm_beta.weight": {
+      "count": 36,
+      "types": {
+        "BF16": {
+          "count": 36,
+          "nbytes": 8847360,
+          "n_elements": 4423680,
+          "bpw": 16.0
+        }
+      },
+      "effective_bpw": 16.0
+    },
+    "blk.*.ssm_conv1d.weight": {
+      "count": 36,
+      "types": {
+        "F32": {
+          "count": 36,
+          "nbytes": 5898240,
+          "n_elements": 1474560,
+          "bpw": 32.0
+        }
+      },
+      "effective_bpw": 32.0
+    },
+    "blk.*.ssm_dt.bias": {
+      "count": 36,
+      "types": {
+        "F32": {
+          "count": 36,
+          "nbytes": 6912,
+          "n_elements": 1728,
+          "bpw": 32.0
+        }
+      },
+      "effective_bpw": 32.0
+    },
+    "blk.*.ssm_norm.weight": {
+      "count": 36,
+      "types": {
+        "F32": {
+          "count": 36,
+          "nbytes": 18432,
+          "n_elements": 4608,
+          "bpw": 32.0
+        }
+      },
+      "effective_bpw": 32.0
+    },
+    "blk.*.ssm_out.weight": {
+      "count": 36,
+      "types": {
+        "IQ4_XS": {
+          "count": 6,
+          "nbytes": 50135040,
+          "n_elements": 94371840,
+          "bpw": 4.25
+        },
+        "IQ3_S": {
+          "count": 3,
+          "nbytes": 20275200,
+          "n_elements": 47185920,
+          "bpw": 3.4375
+        },
+        "Q4_K": {
+          "count": 4,
+          "nbytes": 35389440,
+          "n_elements": 62914560,
+          "bpw": 4.5
+        },
+        "Q5_K": {
+          "count": 4,
+          "nbytes": 43253760,
+          "n_elements": 62914560,
+          "bpw": 5.5
+        },
+        "Q6_K": {
+          "count": 19,
+          "nbytes": 245145600,
+          "n_elements": 298844160,
+          "bpw": 6.5625
+        }
+      },
+      "effective_bpw": 5.5694
+    },
+    "output.weight": {
+      "count": 1,
+      "types": {
+        "Q5_K": {
+          "count": 1,
+          "nbytes": 437043200,
+          "n_elements": 635699200,
+          "bpw": 5.5
+        }
+      },
+      "effective_bpw": 5.5
+    },
+    "output_hc_down.weight": {
+      "count": 1,
+      "types": {
+        "BF16": {
+          "count": 1,
+          "nbytes": 6553600,
+          "n_elements": 3276800,
+          "bpw": 16.0
+        }
+      },
+      "effective_bpw": 16.0
+    },
+    "output_hc_norm.weight": {
+      "count": 1,
+      "types": {
+        "F32": {
+          "count": 1,
+          "nbytes": 40960,
+          "n_elements": 10240,
+          "bpw": 32.0
+        }
+      },
+      "effective_bpw": 32.0
+    },
+    "output_hc_up.weight": {
+      "count": 1,
+      "types": {
+        "BF16": {
+          "count": 1,
+          "nbytes": 6553600,
+          "n_elements": 3276800,
+          "bpw": 16.0
+        }
+      },
+      "effective_bpw": 16.0
+    },
+    "per_layer_token_embd.weight": {
+      "count": 1,
+      "types": {
+        "IQ4_NL": {
+          "count": 1,
+          "nbytes": 28800138240,
+          "n_elements": 51200245760,
+          "bpw": 4.5
+        }
+      },
+      "effective_bpw": 4.5
+    },
+    "token_embd.weight": {
+      "count": 1,
+      "types": {
+        "IQ3_S": {
+          "count": 1,
+          "nbytes": 273152000,
+          "n_elements": 635699200,
+          "bpw": 3.4375
+        }
+      },
+      "effective_bpw": 3.4375
+    }
+  },
+  "totals": {
+    "n_tensors": 1224,
+    "n_elements_billions": 176.9439,
+    "tensor_nbytes": 75828974080,
+    "effective_bpw": 3.4284
+  },
+  "upstream": {
+    "repo": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF",
+    "revision": "ed59f92082b1e93c0e96d60a8b11aab089b52f09",
+    "sha256sums_file": "IQ3_XXS/SHA256SUMS"
+  },
+  "baselines_found": {
+    "q4_k_m_same_base": null,
+    "note": "no Qwen3.8-Flash-Next base Q4_K_M found; incoai/...-DFlash2-Q4_K_M.gguf is a DFlash2 draft artifact, not verified as base"
+  },
+  "full_manifest_path": "/mnt/raid0/llm/tmp/s1-ista-iq3/ista_rco_manifest.json",
+  "full_manifest_sha256": "ff9e0a8479bb438aa08a62c56cabb0eecdd386b2d8ef8158fca5c093596ea87b",
+  "k1_exclusion": "STRICTLY excluded alesha-pro uncensored repack; unedited ISTA-DASLab shards only",
+  "ggml_type_42_resolved": "GGML_TYPE_Q2_0 (256 elems / 72 bytes = 2.25 bpw in local ggml.h)",
+  "hardware_note": "75.83 GB tensor data exceeds single 64 GiB MI210 VRAM; base Flash-Next Q4_K_M/Q8_0 baseline not yet on disk"
+}

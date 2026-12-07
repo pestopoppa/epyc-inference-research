@@ -1,0 +1,73 @@
+{
+  "task": "SPEC-SUFFIX-V5-PORTABLE-ARM-1",
+  "status": "PASS",
+  "strategy": "--spec-type suffix-v5",
+  "enum": "COMMON_SPECULATIVE_TYPE_SUFFIX_V5",
+  "default_enabled": false,
+  "language": "C++17",
+  "gpu_used": false,
+  "algorithm": "Online suffix automaton; suffix link of last state gives longest repeated suffix; earliest occurrence continuation cursor",
+  "complexity": {
+    "append": "expected amortized O(1), unordered_map transitions",
+    "match_cursor": "O(1)",
+    "draft": "O(d) token copy",
+    "memory": "O(n) per sequence, at most 2n+1 states",
+    "turn_begin": "O(n) compare/rebuild on edit",
+    "round_advance": "expected amortized O(k) for k newly confirmed tokens; append-only within turn"
+  },
+  "unit_test": {
+    "passed": 128233,
+    "append_draft_mean_us": 0.0550504,
+    "latency_limit_us": 5,
+    "checksum": 2648265300
+  },
+  "sanitizers": {
+    "address": "PASS",
+    "undefined": "PASS",
+    "libstdcxx_assertions": "PASS",
+    "result": {
+      "passed": 128233,
+      "append_draft_mean_us": 1.02645,
+      "latency_limit_us": 5,
+      "checksum": 2648265300
+    }
+  },
+  "latency_measurement": "Mean over 20 x 16384 append+advance+draft steps including allocations and prompt append; CPU host measurement, not an ARM hardware benchmark or per-step maximum",
+  "coverage": [
+    "empty",
+    "one token",
+    "signed token extremes",
+    "multi-turn code edits",
+    "fallback to shorter suffix and root",
+    "earliest-occurrence tie",
+    "200 randomized 128-token traces vs brute force",
+    "determinism",
+    "16k repeated, periodic, unique and random tokens",
+    "zero and maximum draft caps",
+    "accepted-prefix jumps",
+    "anchor replacement",
+    "truncation"
+  ],
+  "compile": "nice -n 19 taskset -c 16-19 g++ -std=c++17 -O2 -Wall -Wextra -Werror -I. -Iinclude -Iggml/include /dev/shm/s1-ni-suffix-v5/test_suffix_v5.cpp -o /dev/shm/s1-ni-suffix-v5/test_suffix_v5",
+  "integration_syntax_check": "PASS: common/speculative.cpp, C++17 -fsyntax-only",
+  "git_apply_check": "PASS: git apply --check against pristine HEAD copies outside worktree",
+  "diff_check": "PASS",
+  "changed_files": [
+    "common/speculative.cpp",
+    "common/speculative.h",
+    "common/common.h"
+  ],
+  "artifacts": {
+    "test_suffix_v5.cpp": "/dev/shm/s1-ni-suffix-v5/test_suffix_v5.cpp",
+    "spec_suffix_v5_portable.diff": "/dev/shm/s1-ni-suffix-v5/spec_suffix_v5_portable.diff",
+    "unit_test_receipt.json": "/dev/shm/s1-ni-suffix-v5/unit_test_receipt.json"
+  },
+  "sha256": {
+    "test_suffix_v5.cpp": "d3381ce2e68b10f3c8d0b846e3260d83c62b748874877e6b2ecb9a26b24ff03e",
+    "spec_suffix_v5_portable.diff": "eab4daf0133276eaf96b1e71273aef0cf7b0ae779fcacb2898707ea5ab3ca0ab"
+  },
+  "limitations": [
+    "CPU unit tests only; no model inference, acceptance or throughput claim; no GPU or ARM hardware run",
+    "Hash transitions provide expected rather than worst-case constant-time append"
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "status": "UNRESOLVED - exported diff is the applied v1 patch only; no production parity fix established",
+  "base": "4290d00641acefd320084bd296f5ab84031d64ba",
+  "gpu_compilation_or_execution": false,
+  "first_divergent_target_row_or_draft_token": null,
+  "supplied_evidence_limitation": "Aggregate token hashes and acceptance tables do not locate the first divergence.",
+  "tests": {
+    "fresh_cpu_build_and_v1_regression": "PASS",
+    "external_four_head_probe": {
+      "source": "/dev/shm/s1-w34b-33b-parity/test-mixed-slot-multihead.cpp",
+      "log": "/dev/shm/s1-w34b-33b-parity/test-multihead.log",
+      "geometry": "S=32, H=4, conv=2; synthetic inputs, no model projections or DFlash selector",
+      "q8_attention_and_recurrent_output_bytes": "PASS",
+      "kv_recurrent_state_and_masks": "PASS",
+      "sparse_lifecycle": {
+        "slots": [
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            0,
+            1,
+            3,
+            5,
+            7
+          ]
+        ],
+        "width": 8,
+        "repetitions": 3,
+        "verify_steps_per_rep": 45
+      },
+      "f16_attention_byte_parity": "FAIL (reported, not asserted in completed probe)",
+      "f16_max_abs_difference": 6.49183057e-05
+    }
+  },
+  "source_findings": [
+    {
+      "location": "src/llama-memory-hybrid.cpp:80",
+      "finding": "Gate defaults off; packed input must be token-only, ascending sequence-contiguous, equal-width, within ubatch/rollback limits; replay, idle snapshots and unsafe CPU forwarding fall back."
+    },
+    {
+      "location": "src/llama-memory-recurrent.cpp:990",
+      "finding": "find_slot compacts cells; s_copy at line 1863 uses rs_idx[owner] * mem_size + src0, preserving the original snapshot source row."
+    },
+    {
+      "location": "src/models/delta-net-base.cpp:900",
+      "finding": "Snapshot destination uses physical mem_size between rollback groups, not packed sequence count."
+    },
+    {
+      "location": "src/llama-graph.h:874",
+      "finding": "Reuse checks sequence identity and batch dimensions; hybrid input additionally checks recurrent head, zero row and identity mode."
+    },
+    {
+      "location": "src/llama-graph.cpp:1467",
+      "finding": "Hybrid set_input refreshes K/V indices, causal mask and recurrent gather indices on reuse; pos input is independently refreshed."
+    },
+    {
+      "location": "src/llama-context.cpp:3222",
+      "finding": "Layer feature extraction appends by processed token offset. Eligible batches preserve original token order; DFlash feature gathering indexes original rows."
+    },
+    {
+      "location": "common/speculative.cpp:2319",
+      "finding": "Non-unified multi-slot DFlash2 injects sequence-contiguous feature chunks; offset is reset on encode and tracks draft ubatch token offset during decode."
+    }
+  ],
+  "unproven_numerical_candidates": [
+    {
+      "location": "ggml/src/ggml-cuda/mmq-q8-mf.cu:5350",
+      "finding": "Packed T=8 sparse sets change dense projection widths 16+8 -> 24 and 16+8+8+8 -> 40, affecting MF6 kernel eligibility and reduction partitioning."
+    },
+    {
+      "location": "ggml/src/ggml-cuda/gdn-sublayer.cu:1172",
+      "finding": "GDN CTA count depends on H_v * B; singleton vs packed groups can select different norm reductions."
+    },
+    {
+      "location": "ggml/src/ggml-cuda/fattn-gqa-verify.cu:3341",
+      "finding": "Attention split count depends on active streams and max KV extent. Different partitioning is a numerical candidate, not an established explanation of recorded token hashes."
+    }
+  ],
+  "required_next_evidence": "First differing per-slot target argmax/logit row or target feature/draft-token trace, with GDN/attention/projection dispatch recorded; no hardware runs performed in this task.",
+  "diff": {
+    "path": "/dev/shm/s1-w34b-33b-parity/wave34b_33b_parity_fix.diff",
+    "bytes": 25566,
+    "sha256": "0443aa1ff5749e5dc3a506429e829a9ec6394ca3914aa2738ae2a30b3f4848b4",
+    "contains_new_parity_fix": false
+  }
+}

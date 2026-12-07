@@ -1,0 +1,197 @@
+{
+ "audit": "GDN-RESTING-STATE-INT8-KLD-AUDIT-1",
+ "kind": "non-inference (no model decoded, no GPU used)",
+ "tree": "4290d00641acefd320084bd296f5ab84031d64ba",
+ "prior_result": {
+  "note": "The box was already closed on 2026-12-07 by another session with verdict DROP. This file does not reopen it; the MI210 leg would be confirmatory.",
+  "source": "handoffs/active/kv-cache-program.md:779-782; epyc-inference-research 98bd52e7d",
+  "leg": "CPU 48T, Qwen4-35B-A3B",
+  "aa_kld_max": 0.0,
+  "int8_kld_max": 0.145055183,
+  "int8_kld_mean": 0.0124232704,
+  "gate": 0.005,
+  "verdict": "DROP"
+ },
+ "formulas": {
+  "S_layer": "4*ssm_d_state*ssm_d_inner = 4*S_k*S_v*H_v (src/llama-hparams.cpp:244; F32: src/llama-model.cpp:2282-2292)",
+  "R_layer": "4*(d_conv-1)*(d_inner + 2*H_k*S_k) (src/llama-hparams.cpp:223)",
+  "PLE": "4*(k-1)*ngram*hc*n_embd on each PLE layer, qwen4exp only (src/llama-hparams.cpp:255-262)",
+  "device_allocation": "mem_size*(1+n_rs_seq)*row, mem_size = max(1,n_seq_max) (src/llama-memory-recurrent.cpp:244-246; src/llama-model.cpp:2517-2519). Snapshot mode; rs_replay keeps 1 row/cell plus F32 logs.",
+  "serialized_seq_state": "cell_count*row = 1*row for one sequence, independent of n_seq_max and n_rs_seq (src/llama-memory-recurrent.cpp:1190-1221, 1333-1337, 1383-1387). llama_state_seq_get_size runs the same writer (src/llama-context.cpp:4804-4810).",
+  "slot_save_file": "live full state + N_ckpt PARTIAL_ONLY states: KV + (1+N_ckpt)*row (tools/server/server-context.cpp:4787, 4800, 4254-4304)",
+  "int8_framed": "8 + 20 + ceil(n/8) + n_nonzero*(4+128), n = 128*H_v rows per layer (src/llama-memory-recurrent.cpp:24, 51-54, 1374-1379)"
+ },
+ "models": {
+  "Qwen4-35B-A3B": {
+   "L_gdn": 30,
+   "S_k": 128,
+   "S_v": 128,
+   "H_v": 32,
+   "H_k": 16,
+   "d_conv": 4,
+   "S_bytes_per_layer": 2097152,
+   "R_bytes_per_layer": 98304,
+   "PLE_bytes_total": 294912,
+   "S_bytes_per_row": 62914560,
+   "R_bytes_per_row": 2949120,
+   "one_logical_row_bytes": 66158592,
+   "one_logical_row_MiB": 63.09375,
+   "PARTIAL_ONLY_blob_bytes": 66159348,
+   "INT8_framed_blob_bytes_per_layer_no_zero_rows": 541212,
+   "PARTIAL_ONLY_int8_bytes": 19481148,
+   "int8_ratio_S_only": 3.8749177771372403,
+   "int8_ratio_PARTIAL_ONLY": 3.3960702931880604,
+   "device_allocation_examples_MiB_snapshot_mode": {
+    "np1_rs0": 63.09375,
+    "np1_rs3": 252.375,
+    "np1_rs7": 504.75,
+    "np4_rs0": 252.375,
+    "np4_rs3": 1009.5,
+    "np4_rs7": 2019.0,
+    "np8_rs0": 504.75,
+    "np8_rs3": 2019.0,
+    "np8_rs7": 4038.0
+   },
+   "slot_file_recurrent_MiB_live_plus_3_ckpts": 252.375,
+   "slot_file_S_only_MiB_live_plus_3_ckpts": 240.0
+  },
+  "Qwen3.8-27B": {
+   "L_gdn": 48,
+   "S_k": 128,
+   "S_v": 128,
+   "H_v": 48,
+   "H_k": 16,
+   "d_conv": 4,
+   "S_bytes_per_layer": 3145728,
+   "R_bytes_per_layer": 122880,
+   "PLE_bytes_total": 0,
+   "S_bytes_per_row": 150994944,
+   "R_bytes_per_row": 5898240,
+   "one_logical_row_bytes": 156893184,
+   "one_logical_row_MiB": 149.625,
+   "PARTIAL_ONLY_blob_bytes": 156894364,
+   "INT8_framed_blob_bytes_per_layer_no_zero_rows": 811804,
+   "PARTIAL_ONLY_int8_bytes": 44866012,
+   "int8_ratio_S_only": 3.8749846021946186,
+   "int8_ratio_PARTIAL_ONLY": 3.4969536405419763,
+   "device_allocation_examples_MiB_snapshot_mode": {
+    "np1_rs0": 149.625,
+    "np1_rs3": 598.5,
+    "np1_rs7": 1197.0,
+    "np4_rs0": 598.5,
+    "np4_rs3": 2394.0,
+    "np4_rs7": 4788.0,
+    "np8_rs0": 1197.0,
+    "np8_rs3": 4788.0,
+    "np8_rs7": 9576.0
+   },
+   "slot_file_recurrent_MiB_live_plus_3_ckpts": 598.5,
+   "slot_file_S_only_MiB_live_plus_3_ckpts": 576.0
+  },
+  "Qwen3.8-Flash-Next (the model the 4x came from)": {
+   "L_gdn": 36,
+   "S_k": 128,
+   "S_v": 128,
+   "H_v": 48,
+   "H_k": 16,
+   "d_conv": 4,
+   "S_bytes_per_layer": 3145728,
+   "R_bytes_per_layer": 122880,
+   "PLE_bytes_total": 368640,
+   "S_bytes_per_row": 113246208,
+   "R_bytes_per_row": 4423680,
+   "one_logical_row_bytes": 118038528,
+   "one_logical_row_MiB": 112.5703125,
+   "PARTIAL_ONLY_blob_bytes": 118039428,
+   "INT8_framed_blob_bytes_per_layer_no_zero_rows": 811804,
+   "PARTIAL_ONLY_int8_bytes": 34018164,
+   "int8_ratio_S_only": 3.8749846021946186,
+   "int8_ratio_PARTIAL_ONLY": 3.4698941424352,
+   "device_allocation_examples_MiB_snapshot_mode": {
+    "np1_rs0": 112.5703125
+   },
+   "slot_file_recurrent_MiB_live_plus_3_ckpts": 450.28125,
+   "slot_file_S_only_MiB_live_plus_3_ckpts": 432.0
+  }
+ },
+ "four_x": {
+  "claim": "D07: the DASC smoke receipt implies 431.79 MiB of FP32 S, GGUF metadata gives 108 MiB per sequence",
+  "scope": "Observed only on Qwen3.8-Flash-Next (KPF-DASC-INT8-CKPT-SMOKE-CPU-Q38FN-48T.json). Neither 27B nor 35B shows it; their 4-copy values are what the same file layout would give.",
+  "root_cause": "The measured object is a slot-save file, not one sequence state. It holds 4 S rows per layer: the live state plus 3 appended context checkpoints.",
+  "formula": "(1 live + 3 checkpoints) * 36 * 4*128*128*48 B = 4 * 108 MiB = 432 MiB",
+  "exact_proof": {
+   "off_bytes": 524887408,
+   "bf16_bytes": 298505520,
+   "int8_bytes": 188800240,
+   "saved_per_S_row_int8": 2333924,
+   "saved_per_S_row_bf16": 1572068,
+   "int8": "524887408-188800240 = 4*36*2333924 + 16*132",
+   "bf16": "524887408-298505520 = 4*36*1572068 + 16*256",
+   "reading": "Both arms give exactly N=4 with the same 16 all-zero 128-wide rows, to the byte.",
+   "est_431.79": "The receipt's estimate is 2*(off-bf16) = 431.79 MiB; header, mask and zero-row savings explain the 0.21 MiB below 432."
+  },
+  "cross_check_N1": "Filed 35B receipt: 80602356-33924156 = 46678200 = 1*30*(2097152-541212). One direct llama_state_seq_get call holds exactly 1 row.",
+  "evidence_grade": {
+   "N=4": "proven by byte arithmetic",
+   "1 live + 3 checkpoints": "inferred from the save path and from there being room for only one attention-KV copy; the file and server log were not inspected"
+  },
+  "ruled_out": {
+   "n_rs_seq planes": "the writer emits one logical row per cell, never the (1+n_rs_seq) planes",
+   "n_seq_max": "the writer filters on seq_id",
+   "dtype": "S is F32 in both accountings"
+  }
+ },
+ "corrections_to_earlier_records": [
+  "D07 FP32 S+conv is low because conv was undercounted: 27B 149.625 MiB (not 148.2), 35B 63.094 MiB incl. PLE (not 61.8), Flash-Next 112.570 MiB incl. PLE (not 111.2).",
+  "The filed receipt's r_conv_per_layer_bytes = 107520 does not match the code: R is 98304 B/layer plus one 294912 B PLE row. Its 63.094 MiB total is right."
+ ],
+ "rollback_exclusion": {
+  "verdict": "NOT CLEANLY EXCLUDED at 4290d0064. Clean by layout, not by codec.",
+  "clean": [
+   "In-memory rollback planes are never bulk-serialized or compressed; they stay F32 (src/llama-memory-recurrent.cpp:244-246, 1216, 1254-1257).",
+   "State in HBM is never compressed: the codec needs a host buffer (src/llama-memory-recurrent.cpp:143-146). On the MI210 with KV offload LLAMA_RS_CKPT_COMP does nothing.",
+   "The codec is off unless LLAMA_RS_CKPT_COMP=bf16|int8 (src/llama-memory-recurrent.cpp:26-32)."
+  ],
+  "gaps": [
+   {
+    "id": "G1",
+    "what": "With rs_idx > 0 (pending seq_rm, tree accept, or LLAMA_SNAPSLOT_CKPT) the row read comes from a rollback plane and goes into the codec without a check.",
+    "where": "src/llama-memory-recurrent.cpp:1216 selects rs_idx*size+src; 1367-1379 compresses it; tools/server/server-context.cpp:4160 is the snapslot caller",
+    "status": "Fixed by 28221f0e8 (is_rollback = cell >= size), present on experimental/cpu-v12-unified-w32-20261207, NOT in 4290d0064."
+   },
+   {
+    "id": "G2",
+    "what": "Speculative checkpoints (slot.spec_ckpt) use the same writer with the same PARTIAL_ONLY flag as resting prefix checkpoints. They normally have rs_idx = 0, so they read plane 0 and are quantized, then reloaded on each rejected draft: repeated INT8 rounding of the running state.",
+    "where": "save tools/server/server-context.cpp:5744, 5756, 5583; reload tools/server/server-context.cpp:5726, 7159, 7162, 7611, 7617; resting save tools/server/server-context.cpp:4103-4104 is indistinguishable to the writer",
+    "reachable_when": "state on host, codec enabled, and seq_rm type FULL (n_rs_seq = 0, e.g. drafters outside common/common.h:428-431) or draft/rollback > n_rs_seq (tools/server/server-context.cpp:5734-5739, 7589-7592). Normal MTP/DFlash2 rounds have n_rs_seq = n_max and use in-memory planes instead.",
+    "status": "OPEN. 28221f0e8 does not cover it: cell < size here."
+   },
+   {
+    "id": "G3",
+    "what": "With LLAMA_RS_REPLAY the rollback logs are written raw F32, but the committed S row under pending tokens is plane 0 and is compressed.",
+    "where": "src/llama-memory-recurrent.cpp:244, 1303-1305, 1367-1379, 1423-1436",
+    "status": "OPEN, also not covered by 28221f0e8. Same host-only and opt-in limits."
+   }
+  ],
+  "recommended_guard": "Make compression opt-in per call: a new state flag (e.g. RESTING) set only by create_checkpoint and its restore, required in llama_rs_ckpt_applies; keep the rs_idx check from 28221f0e8 and also refuse rs_pend > 0. Test: spec_ckpt save/load with LLAMA_RS_CKPT_COMP=int8 must be bit-exact.",
+  "method": "static code reading; no test was run for G2 or G3"
+ },
+ "k5_guardrails": [
+  "Running GDN state stays F32. GGML_CUDA_GDN_STATE_BF16 (src/llama-model.cpp:2282-2292) must stay unset.",
+  "Leave LLAMA_RS_CKPT_COMP unset in serving; resting INT8 already failed the gate.",
+  "Do not enable the codec on any host-state speculative server until G1-G3 are closed.",
+  "The harness scrubs GGML_*/LLAMA_* env, uses n_rs_seq = 0, asserts S is F32 in every blob and quantizes one checkpoint once."
+ ],
+ "k5_basis": "RTN INT8 on a repeatedly requantized state: Qwen-3.5 9B AIME 82.3 -> 54.0 (w3a deep dive, citing 2611.01864)",
+ "harness": {
+  "path": "/dev/shm/s1-ni-gdn-int8/run_gdn_resting_int8_kld.py",
+  "checked": [
+   "py_compile",
+   "--selftest (codec, parser, K5 refusal on synthetic bytes)",
+   "--build-only (shim compiles and links against build-hip)",
+   "GGUF geometry and half-lives for both models; 35B min/median/max match the filed receipt"
+  ],
+  "not_checked": "No model load, decode or restore was executed, so the first MI210 run is also its first end-to-end run. VRAM fit of the weights plus 3 contexts is not measured.",
+  "gate": "max full-vocab KLD over all 8192 positions <= 0.005 by default (--gate-stat mean available). The filed CPU receipt took its max over 31 sampled positions, so this is stricter."
+ }
+}

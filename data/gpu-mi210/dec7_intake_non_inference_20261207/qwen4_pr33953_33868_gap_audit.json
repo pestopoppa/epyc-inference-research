@@ -1,0 +1,86 @@
+{
+  "audit": "QWEN4-UBATCH-AND-BF16-MMVF-AUDIT-1",
+  "head": "4290d0064",
+  "method": "Static source reading plus GGUF header parse; nothing executed on GPU. Upstream PR/issue pages were read through a fetch subagent on 2026-12-07; parts it marked model-extracted are flagged unverified. Paths are relative to the repo root.",
+  "model_dtypes": {
+    "arch": "qwen4exp, 40 layers (30 GDN, 10 QSA attention), indexer top_k 2048",
+    "F32": "norms, ssm_conv1d, MoE router ffn_gate_inp",
+    "Q8_0": "experts, shared expert, QKV/out projections, hc_attn_up, hc_attn_down_inject, output",
+    "BF16 [ne00, ne01] x count": {
+      "hc_ffn_up": "[256, 8192] x40",
+      "hc_ffn_down_inject": "[8192, 260] x40",
+      "ssm_beta_alpha": "[2048, 64] x30",
+      "indexer.q_proj": "[2048, 512] x10",
+      "indexer.k_proj": "[2048, 128] x10",
+      "output_hc_down/up, ple_conv1d": "x1 each"
+    },
+    "correction": "BF16 here is not mostly norms (those are F32). It includes per-layer hyper-connection and GDN projections on the decode path."
+  },
+  "pr33953_bf16_uint4_mmvf": {
+    "upstream": "Open. uint4 BF16 loads in generic mul_mat_vec_f (HIP), CDNA block-size selection, multi-token MUL_MAT_ID fusion, BF16 MUL_MAT_ID ne11<=6. Author's +49% tg128 is on an MI308X with a BF16 Qwen4 model, so it does not transfer to Q8_0.",
+    "verdict": "PARTIAL: M=1 mostly subsumed; M>=2 and the 2048-column small-row shapes still use 4-byte BF16 loads",
+    "local_paths": [
+      {"case": "M=1 generic CDNA2 (ne00%8==0, 16B aligned, no fusion/ids)", "load": "uint4 (128-bit)", "lines": ["ggml/src/ggml-cuda/mmvf-cdna-m1.cuh:43-91", "ggml/src/ggml-cuda/mmvf.cu:1078-1100"]},
+      {"case": "M=1 pair (two adjacent GEMVs)", "load": "uint4 via the same row dot", "lines": ["ggml/src/ggml-cuda/mmvf.cu:32-69", "ggml/src/ggml-cuda/mmvf.cu:1512-1635"]},
+      {"case": "ne00==2048, 16<=ne01<=256, M=1..8 (W32L, takes precedence over M=1 uint4)", "load": "int (32-bit, 2 BF16), batched", "lines": ["ggml/src/ggml-cuda/mmvf.cu:170-200", "ggml/src/ggml-cuda/mmvf.cu:1034-1075"], "model_tensors": ["ssm_beta_alpha", "indexer.k_proj"]},
+      {"case": "M=2..8 CDNA2 (np>1 decode, MTP verify)", "load": "int (32-bit)", "lines": ["ggml/src/ggml-cuda/mmvf.cu:71-135", "ggml/src/ggml-cuda/mmvf.cu:1102-1128"]},
+      {"case": "M=9..16", "load": "int (32-bit)", "lines": ["ggml/src/ggml-cuda/mmvf.cu:1404-1510"]},
+      {"case": "generic: fusion/gate, MUL_MAT_ID, other fallbacks", "load": "int (32-bit)", "lines": ["ggml/src/ggml-cuda/mmvf.cu:520-557"]},
+      {"case": "CDNA dispatch cap for F32/BF16", "load": "ne11<=8 by default", "lines": ["ggml/src/ggml-cuda/mmvf.cu:1214-1221", "ggml/src/ggml-cuda/mmvf.cu:1296-1298"]}
+    ],
+    "port_value_q8_0": "Low for np=1 decode. Possible for np>1 / MTP verify on BF16 hc_ffn_up, hc_ffn_down_inject and indexer projections; unmeasured. MUL_MAT_ID part does not apply (experts are Q8_0). If pursued, widen only mul_mat_vec_f_cdna_mt and mmvf_w32l_dot, keeping FMA order for bit-exactness.",
+    "not_checked": "Whether any of these BF16 MUL_MATs are absorbed by other fused kernels at runtime and so never reach mmvf; confirm with a kernel trace before porting."
+  },
+  "pr33868_gdn_conv_fusion": {
+    "upstream": "Open, CUDA only. (a) GET_ROWS/CONCAT/state CPY/SSM_CONV/SILU for 1<=T<=32; (b) GDN prologue RMS_NORM+SCALE(q,k), alpha ADD/SOFTPLUS/MUL, beta SIGMOID folded into the GDN kernel, warp size 32 only (so it would not fire on MI210).",
+    "verdict_hip": "SUBSUMED for T<=16 only. T=17..32 and prefill are not: only the pairwise SSM_CONV(+ADD)+SILU fusion applies there.",
+    "verdict_cpu": "SUBSUMED for SSM_CONV+SILU+L2(q,k) at any T (D<=512). The CPU fuse does not cover the conv-state CPY chain or the alpha/beta chain.",
+    "hip_lines": [
+      "ggml/src/ggml-cuda/gdn-sublayer.cu:5-8 (fused chain)",
+      "ggml/src/ggml-cuda/gdn-sublayer.cu:37-46 (default ON, GGML_HIP_GDN_SUBLAYER=0 disables)",
+      "ggml/src/ggml-cuda/gdn-sublayer.cu:362-500 (conv+SiLU+L2 and conv-state writeback)",
+      "ggml/src/ggml-cuda/gdn-sublayer-plan.h:31 and :347-350 (T<=16 gate)",
+      "ggml/src/ggml-cuda/gdn-sublayer-plan.h:523-604 (matcher)",
+      "ggml/src/ggml-cuda/ggml-cuda.cu:6755-6771 (pairwise fallback)"
+    ],
+    "cpu_lines": [
+      "ggml/src/ggml-cpu/ggml-cpu.c:10241-10253 (Wave13 dispatch)",
+      "ggml/src/ggml-cpu/gdn-conv-l2-fuse.cpp:26-34 (GGML_CPU_GDN_CONV_L2_FUSE default ON)",
+      "ggml/src/ggml-cpu/gdn-conv-l2-fuse.cpp:52-130 (matcher)",
+      "ggml/src/ggml-cpu/gdn-conv-l2-fuse.cpp:276-333 (kernel; AVX-512 fast path)"
+    ],
+    "not_checked": "No fusion-hit counters were read from a live run."
+  },
+  "issue33751_ubatch_divergence": {
+    "upstream": "Open. Greedy output changes with prompt split on Qwen4-35B-A3B across CUDA and CPU; a non-GDN control also diverges. A comment placing first GDN state drift at position 1024 is unverified.",
+    "split_lines": [
+      "src/llama-context.cpp:375 (n_ubatch clamp)",
+      "src/llama-memory-hybrid-idx.cpp:205-224 (split_equal call, rollback tail kept together)",
+      "src/llama-batch.cpp:566 (split_equal)",
+      "ggml/src/ggml-cuda/gated_delta_net.cu:52-63 (chunked kernel if n_tokens>=64, else recurrent)",
+      "ggml/src/ggml-cuda/gated_delta_net.cu:115-123 (64-token chunk bounds relative to ubatch start)",
+      "ggml/src/ggml-cuda/gated_delta_net.cu:529-531 and :548-575 (chunk count and dispatch)",
+      "ggml/src/ggml-cuda/gdn-sublayer-plan.h:347-350 (a tail ubatch of <=16 tokens takes the sublayer kernel)",
+      "tools/server/server-context.cpp:128-132 (local note: multi-token forward is not row-exact against single-token)"
+    ],
+    "inference": "With -ub in {64,256,512,1024} every chunk starts on the same absolute position if the server submits the prompt in one batch, so these values may agree even though other splits diverge. Try --ubs 64 100 256 512 1024 as an extra run."
+  },
+  "pr33682_multistream_qsa": {
+    "upstream": "#33682 is a PR, not an issue: CUDA-only sparse FA decode for q8_0 K/V. A slot-1 garbage report at -np 2 --no-kv-unified with a fix commit on that branch is unverified (model-extracted). It targets a different code path from local qsa-sparse.cu.",
+    "graph_lines": [
+      "src/models/qwen4exp.cpp:947-958 (n_stream split, KQ mask shape)",
+      "src/models/qwen4exp.cpp:975-993 (per-stream indexer inputs, incremental dirty upload)",
+      "src/models/qwen4exp.cpp:1025-1033 (indexer cpy_k / get_k)",
+      "src/models/qwen4exp.cpp:1063-1090 (indexer-key cache rows per stream)",
+      "src/models/qwen4exp.cpp:1156-1160 (top_k)",
+      "src/models/qwen4exp.cpp:1201-1202 (KV write) and :1239-1240 (KV read)"
+    ],
+    "kernel_lines": [
+      "ggml/src/ggml-cuda/qsa-sparse.cu:232-235 (per-stream K, V, mask, top_k bases; mask uses st % mask_ne3)",
+      "ggml/src/ggml-cuda/qsa-sparse.cu:449 and :834 (same mask indexing, W25D and W29B)",
+      "ggml/src/ggml-cuda/qsa-sparse.cu:1198 (grid over n_stream)",
+      "src/llama-memory-hybrid-idx.cpp:76-92 and :140-154 (indexer-key cache per stream)"
+    ],
+    "test_caveat": "qsa-sparse.cu:45-60 requires n_kv >= 8*width by default; width is about 2048, so d=4096 would run dense attention. The script sets GGML_HIP_QSA_SPARSE_MIN_RATIO=1 and checks the log (-lv 4) for the sparse route and polls /slots for 4 concurrent slots. The n_stream debug line covers only the first 8 fused calls, so it is informational."
+  }
+}
