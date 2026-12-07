@@ -1,0 +1,273 @@
+{
+  "chain": "Chain #128",
+  "commit": "d3154ebb5",
+  "profiles": {
+    "q4_pp3": {
+      "total_wall_ms": 31.316,
+      "top_ops": [
+        {
+          "op": "MUL_MAT",
+          "count": 506,
+          "wall_ms": 13.752,
+          "compute_ms": 12.023,
+          "pct": 43.91
+        },
+        {
+          "op": "MUL_MAT_ID",
+          "count": 80,
+          "wall_ms": 10.278,
+          "compute_ms": 9.318,
+          "pct": 32.82
+        },
+        {
+          "op": "SCALE",
+          "count": 142,
+          "wall_ms": 1.978,
+          "compute_ms": 1.779,
+          "pct": 6.32
+        },
+        {
+          "op": "GATED_DELTA_NET",
+          "count": 30,
+          "wall_ms": 1.496,
+          "compute_ms": 0.368,
+          "pct": 4.78
+        },
+        {
+          "op": "MUL",
+          "count": 171,
+          "wall_ms": 0.714,
+          "compute_ms": 0.374,
+          "pct": 2.28
+        },
+        {
+          "op": "UNARY",
+          "count": 185,
+          "wall_ms": 0.595,
+          "compute_ms": 0.24,
+          "pct": 1.9
+        },
+        {
+          "op": "MEAN_D1",
+          "count": 81,
+          "wall_ms": 0.588,
+          "compute_ms": 0.376,
+          "pct": 1.88
+        },
+        {
+          "op": "ADD",
+          "count": 85,
+          "wall_ms": 0.449,
+          "compute_ms": 0.175,
+          "pct": 1.43
+        },
+        {
+          "op": "CONCAT",
+          "count": 31,
+          "wall_ms": 0.252,
+          "compute_ms": 0.19,
+          "pct": 0.8
+        },
+        {
+          "op": "SSM_CONV",
+          "count": 30,
+          "wall_ms": 0.229,
+          "compute_ms": 0.058,
+          "pct": 0.73
+        },
+        {
+          "op": "CONT",
+          "count": 49,
+          "wall_ms": 0.229,
+          "compute_ms": 0.097,
+          "pct": 0.73
+        },
+        {
+          "op": "RMS_NORM",
+          "count": 50,
+          "wall_ms": 0.201,
+          "compute_ms": 0.063,
+          "pct": 0.64
+        }
+      ]
+    },
+    "q38_pp4": {
+      "total_wall_ms": 49.671,
+      "top_ops": [
+        {
+          "op": "MUL_MAT",
+          "count": 774,
+          "wall_ms": 24.42,
+          "compute_ms": 20.539,
+          "pct": 49.16
+        },
+        {
+          "op": "MUL_MAT_ID",
+          "count": 96,
+          "wall_ms": 14.988,
+          "compute_ms": 13.996,
+          "pct": 30.17
+        },
+        {
+          "op": "SCALE",
+          "count": 74,
+          "wall_ms": 3.731,
+          "compute_ms": 3.691,
+          "pct": 7.51
+        },
+        {
+          "op": "GATED_DELTA_NET",
+          "count": 36,
+          "wall_ms": 1.818,
+          "compute_ms": 1.215,
+          "pct": 3.66
+        },
+        {
+          "op": "UNARY",
+          "count": 232,
+          "wall_ms": 0.774,
+          "compute_ms": 0.212,
+          "pct": 1.56
+        },
+        {
+          "op": "MUL",
+          "count": 125,
+          "wall_ms": 0.723,
+          "compute_ms": 0.464,
+          "pct": 1.45
+        },
+        {
+          "op": "MEAN_D1",
+          "count": 97,
+          "wall_ms": 0.693,
+          "compute_ms": 0.445,
+          "pct": 1.4
+        },
+        {
+          "op": "ADD",
+          "count": 102,
+          "wall_ms": 0.647,
+          "compute_ms": 0.388,
+          "pct": 1.3
+        },
+        {
+          "op": "SSM_CONV",
+          "count": 36,
+          "wall_ms": 0.415,
+          "compute_ms": 0.215,
+          "pct": 0.84
+        },
+        {
+          "op": "CONCAT",
+          "count": 37,
+          "wall_ms": 0.371,
+          "compute_ms": 0.275,
+          "pct": 0.75
+        },
+        {
+          "op": "CONT",
+          "count": 57,
+          "wall_ms": 0.301,
+          "compute_ms": 0.161,
+          "pct": 0.61
+        },
+        {
+          "op": "RMS_NORM",
+          "count": 60,
+          "wall_ms": 0.295,
+          "compute_ms": 0.095,
+          "pct": 0.59
+        }
+      ]
+    },
+    "ds41_pp512_w34": {
+      "total_wall_ms": 2585.889,
+      "top_ops": [
+        {
+          "op": "MUL_MAT_ID",
+          "count": 120,
+          "wall_ms": 1071.951,
+          "compute_ms": 1068.573,
+          "pct": 41.45
+        },
+        {
+          "op": "MUL_MAT",
+          "count": 606,
+          "wall_ms": 732.878,
+          "compute_ms": 705.9,
+          "pct": 28.34
+        },
+        {
+          "op": "FLASH_ATTN_EXT",
+          "count": 40,
+          "wall_ms": 516.572,
+          "compute_ms": 461.68,
+          "pct": 19.98
+        },
+        {
+          "op": "RMS_NORM",
+          "count": 169,
+          "wall_ms": 52.605,
+          "compute_ms": 29.415,
+          "pct": 2.03
+        },
+        {
+          "op": "ROPE",
+          "count": 96,
+          "wall_ms": 43.757,
+          "compute_ms": 40.066,
+          "pct": 1.69
+        },
+        {
+          "op": "DSV4_HC_POST",
+          "count": 80,
+          "wall_ms": 31.797,
+          "compute_ms": 27.517,
+          "pct": 1.23
+        },
+        {
+          "op": "CLAMP",
+          "count": 161,
+          "wall_ms": 20.649,
+          "compute_ms": 20.068,
+          "pct": 0.8
+        },
+        {
+          "op": "MUL",
+          "count": 206,
+          "wall_ms": 18.742,
+          "compute_ms": 17.091,
+          "pct": 0.72
+        },
+        {
+          "op": "GLU",
+          "count": 80,
+          "wall_ms": 18.032,
+          "compute_ms": 15.812,
+          "pct": 0.7
+        },
+        {
+          "op": "CONT",
+          "count": 148,
+          "wall_ms": 15.623,
+          "compute_ms": 12.011,
+          "pct": 0.6
+        },
+        {
+          "op": "DSV4_HC_PRE",
+          "count": 79,
+          "wall_ms": 14.666,
+          "compute_ms": 11.312,
+          "pct": 0.57
+        },
+        {
+          "op": "ROPE_BACK",
+          "count": 40,
+          "wall_ms": 12.6,
+          "compute_ms": 6.924,
+          "pct": 0.49
+        }
+      ]
+    }
+  }
+}
