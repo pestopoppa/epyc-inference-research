@@ -1,0 +1,141 @@
+{
+  "gate": "gpu-gate",
+  "commit": "7a95c752711aac134840fe1294c58b71f607c619",
+  "base_champion": "d3154ebb54d410fb6b44ede48ab67f92a9629895",
+  "winners_default_on": [
+    "33A",
+    "33I-v2",
+    "33J",
+    "33K",
+    "33Q",
+    "33S-v2",
+    "33X=2",
+    "34A=2",
+    "34B/33B",
+    "34C=2",
+    "34D=2",
+    "HIP-DPP-PREFIX-SUM",
+    "QWEN4-CTRL-Q8-FLOOR"
+  ],
+  "verdict": "PASS",
+  "finished": "2026-12-07T14:20:58Z",
+  "steps": [
+    {
+      "name": "residency_before",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-wave34-champion/gates/out/gate1/rocm_smi_before.json"
+    },
+    {
+      "name": "gdn_sublayer_plan",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-wave34-champion/gates/out/gate1/gdn_sublayer_plan.log"
+    },
+    {
+      "name": "mixed_slot_graph_reuse",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-wave34-champion/gates/out/gate1/mixed_slot_graph_reuse.log"
+    },
+    {
+      "name": "backend_ops_qsa",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-wave34-champion/gates/out/gate1/backend_ops_qsa.log"
+    },
+    {
+      "name": "llama_archs_qwen4exp",
+      "status": "PASS",
+      "detail": "MI210+CPU OK (upstream Meta virtual backend assert only) /dev/shm/s1-wave34-champion/gates/out/gate1/llama_archs_qwen4exp.log"
+    },
+    {
+      "name": "llama_archs_qwen35moe",
+      "status": "PASS",
+      "detail": "MI210+CPU OK (upstream Meta virtual backend assert only) /dev/shm/s1-wave34-champion/gates/out/gate1/llama_archs_qwen35moe.log"
+    },
+    {
+      "name": "p8_canaries",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-wave34-champion/gates/out/gate1/p8_wave34_champion.json"
+    },
+    {
+      "name": "kld_q36_b4_vs_v11",
+      "status": "PASS",
+      "detail": "mean_kld=0.000000 aa=0.000000 max=0.01"
+    },
+    {
+      "name": "kld_q4_b4_vs_w2",
+      "status": "PASS",
+      "detail": "mean_kld=-0.000001 aa=-0.000001 max=0.01"
+    },
+    {
+      "name": "kld_q4_20k_vs_w2",
+      "status": "PASS",
+      "detail": "mean_kld=0.004808 aa=-0.000000 max=0.01"
+    },
+    {
+      "name": "kld_q4_20k_vs_d315",
+      "status": "PASS",
+      "detail": "mean_kld=0.000000 aa=0.000000 max=0.0005"
+    },
+    {
+      "name": "kld_q27_b4_vs_d315",
+      "status": "PASS",
+      "detail": "mean_kld=0.000001 aa=0.000001 max=0.0005"
+    },
+    {
+      "name": "kld_q27_20k_vs_d315",
+      "status": "PASS",
+      "detail": "mean_kld=0.000000 aa=0.000000 max=0.0005"
+    },
+    {
+      "name": "residency_during",
+      "status": "PASS",
+      "detail": "peak_vram_bytes=53556264960"
+    },
+    {
+      "name": "residency_after",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-wave34-champion/gates/out/gate1/rocm_smi_after.json"
+    }
+  ],
+  "binary_sha256": {
+    "llama-perplexity": "b225c7e8470cca2d167ea2b3e9fa83642996c6dd336ffa19893b2bd36a71858f",
+    "llama-server": "83e0cb9d93155dbfdc0d6beff47ee068e9801fbd3c901e5f4f6d24083a457bbe",
+    "test-backend-ops": "69654b033dffad74c6b842eb2ec8c3bc1e7ed39ea5cc6ae28f9871320bc5a805",
+    "libllama.so": "1d98209a49bef4dee6b5c406c932b5c8f5d38d2d5d47c281602a2979ad058692",
+    "libggml-hip.so": "3b5ef078fc3fd71c263d602f210e6ebcc41813f4d2dad757825cfecd25efb957"
+  },
+  "rocm_smi_before": {
+    "card0": {
+      "GPU use (%)": "0",
+      "GFX Activity": "2027086877",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336",
+      "Card Series": "Instinct MI210",
+      "Card Model": "0x740f",
+      "Card Vendor": "Advanced Micro Devices, Inc. [AMD/ATI]",
+      "Card SKU": "D67301V",
+      "Subsystem ID": "0x0c34",
+      "Device Rev": "0x02",
+      "Node ID": "4",
+      "GUID": "25466",
+      "GFX Version": "gfx9010"
+    }
+  },
+  "rocm_smi_after": {
+    "card0": {
+      "GPU use (%)": "0",
+      "GFX Activity": "2039321681",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "29060009984",
+      "Card Series": "Instinct MI210",
+      "Card Model": "0x740f",
+      "Card Vendor": "Advanced Micro Devices, Inc. [AMD/ATI]",
+      "Card SKU": "D67301V",
+      "Subsystem ID": "0x0c34",
+      "Device Rev": "0x02",
+      "Node ID": "4",
+      "GUID": "25466",
+      "GFX Version": "gfx9010"
+    }
+  },
+  "receipt_command": "python3 /mnt/raid0/llm/views/epyc-root-main/scripts/kernel/champion.py receipt --gate gpu-gate --status pass --evidence /dev/shm/s1-wave34-champion/gates/out/gpu_gate_wave34_champion.json --commit 7a95c752711aac134840fe1294c58b71f607c619"
+}
