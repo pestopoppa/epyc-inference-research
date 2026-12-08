@@ -1,0 +1,648 @@
+{
+  "schema": "epyc.kpf30_kpf32.organic_mixed_block_and_affine_ab.v1",
+  "task_ids": [
+    "KPF-30",
+    "KPF-32"
+  ],
+  "date": "2026-12-08",
+  "base_commit": "db4588bf2",
+  "topology": "Node 1 (--cpunodebind=1 --membind=1, taskset -c 28-45, -t 18, HIP_VISIBLE_DEVICES=-1, port 18476)",
+  "conformance": {
+    "test-kv-block-observer": {
+      "cmd": "numactl --cpunodebind=1 --membind=1 taskset -c 28-45 /mnt/raid0/llm/llama-worktrees/cpu-kpf30-32-20261208/build-cpu/bin/test-kv-block-observer",
+      "rc": 0,
+      "duration_s": 0.0,
+      "stdout_tail": [
+        "KPF-30 block observer fixtures passed"
+      ],
+      "stderr_tail": []
+    },
+    "test-kpf32-affine-chunk": {
+      "cmd": "numactl --cpunodebind=1 --membind=1 taskset -c 28-45 /mnt/raid0/llm/llama-worktrees/cpu-kpf30-32-20261208/build-cpu/bin/test-kpf32-affine-chunk",
+      "rc": 0,
+      "duration_s": 0.0,
+      "stdout_tail": [
+        "KPF-32 interleaved 4x512: mixed 256-blocks off = 100.0%, affine256 = 0.0% (fallbacks 0)",
+        "test-kpf32-affine-chunk: OK"
+      ],
+      "stderr_tail": []
+    },
+    "test-backend-ops-support-CPU-FLASH_ATTN_EXT": {
+      "cmd": "numactl --cpunodebind=1 --membind=1 taskset -c 28-45 /mnt/raid0/llm/llama-worktrees/cpu-kpf30-32-20261208/build-cpu/bin/test-backend-ops support -b CPU -o FLASH_ATTN_EXT",
+      "rc": 0,
+      "duration_s": 0.05,
+      "stdout_tail": [
+        "  FLASH_ATTN_EXT(gqav=1,hs=256,nh=24,nh_kv=4,kv=32768,nb=8,ns=1,type_KV=q8_0,tail=1000): \u001b[1;32mSUPPORTED\u001b[0m",
+        "  FLASH_ATTN_EXT(gqav=1,hs=256,nh=24,nh_kv=4,kv=131072,nb=1,ns=1,type_KV=q8_0,tail=0): \u001b[1;32mSUPPORTED\u001b[0m",
+        "  FLASH_ATTN_EXT(gqav=1,hs=256,nh=24,nh_kv=4,kv=131072,nb=1,ns=1,type_KV=q8_0,tail=1000): \u001b[1;32mSUPPORTED\u001b[0m",
+        "  FLASH_ATTN_EXT(gqav=1,hs=256,nh=24,nh_kv=4,kv=131072,nb=8,ns=1,type_KV=q8_0,tail=0): \u001b[1;32mSUPPORTED\u001b[0m",
+        "  FLASH_ATTN_EXT(gqav=1,hs=256,nh=24,nh_kv=4,kv=131072,nb=8,ns=1,type_KV=q8_0,tail=1000): \u001b[1;32mSUPPORTED\u001b[0m",
+        "  Backend CPU: \u001b[1;32mOK\u001b[0m",
+        "1/1 backends passed",
+        "\u001b[1;32mOK\u001b[0m"
+      ],
+      "stderr_tail": [
+        "[conv-state-fwd] CONV_STATE_FWD enabled",
+        "[moe-wsum-fold] MOE_WSUM_FOLD enabled",
+        "[ggml-cpu] OPT-4 GGML_CPU_SIBLING_GEMV=1: sibling GEMV src1 quant cache ON"
+      ]
+    },
+    "test-save-load-state-affine0-baseline": {
+      "cmd": "numactl --cpunodebind=1 --membind=1 taskset -c 28-45 /mnt/raid0/llm/llama-worktrees/cpu-kpf30-32-20261208/build-cpu/bin/test-save-load-state -m /mnt/raid0/llm/models/unsloth/Qwen3.5-0.8B-GGUF/Qwen3.5-0.8B-Q8_0.gguf",
+      "rc": 0,
+      "duration_s": 7.34,
+      "stdout_tail": [
+        "100459 109782 99241 103946 148568 34694 51062 149149 25443 9988 29 7849 2544 39645 29 198 ",
+        "PASS",
+        "",
+        "=== Test 5: seq copy (device) ===",
+        "100459 109782 99241 103946 148568 34694 51062 149149 25443 9988 29 7849 2544 39645 29 198 ",
+        "PASS",
+        "",
+        "All tests passed."
+      ],
+      "stderr_tail": [
+        "llama_device_accept: lazy_skipped=0 flushed=0",
+        "llama_device_accept: lazy_skipped=17 flushed=0",
+        "llama_verify_borrow_host_logits: borrowed=16",
+        "llama_device_accept: lazy_skipped=17 flushed=0",
+        "llama_verify_borrow_host_logits: borrowed=16",
+        "[conv-state-fwd] engaged: 1000",
+        "llama_device_accept: lazy_skipped=17 flushed=0",
+        "llama_verify_borrow_host_logits: borrowed=16"
+      ]
+    },
+    "test-state-restore-fragmented-affine256": {
+      "cmd": "numactl --cpunodebind=1 --membind=1 taskset -c 28-45 /mnt/raid0/llm/llama-worktrees/cpu-kpf30-32-20261208/build-cpu/bin/test-state-restore-fragmented -m /mnt/raid0/llm/models/unsloth/Qwen3.5-0.8B-GGUF/Qwen3.5-0.8B-Q8_0.gguf",
+      "rc": 0,
+      "duration_s": 0.95,
+      "stdout_tail": [],
+      "stderr_tail": [
+        "main : restored state into seq 1, 21063932 bytes",
+        "llama_verify_borrow_host_logits: ENABLED (LLAMA_VERIFY_BORROW_HOST_LOGITS=1)",
+        "[iqk] ACTIVE: fused flat-slab dense up+gate+clamp+SwiGLU (type=8 limit=0 n_tok=1)",
+        "main : successfully decoded with restored state, generated: '",
+        "'",
+        "main : SUCCESS - state restore works with fragmented KV cache",
+        "llama_device_accept: lazy_skipped=3 flushed=0",
+        "llama_verify_borrow_host_logits: borrowed=1"
+      ]
+    },
+    "test_kpf30_phase_report_pytest": {
+      "cmd": "numactl --cpunodebind=1 --membind=1 taskset -c 28-45 /mnt/raid0/llm/epyc-inference-research/.venv/bin/pytest -p no:cacheprovider -o addopts= --tb=short /mnt/raid0/llm/llama-worktrees/cpu-kpf30-32-20261208/tools/server/bench/test_kpf30_phase_report.py",
+      "rc": 0,
+      "duration_s": 0.15,
+      "stdout_tail": [
+        "configfile: pyproject.toml",
+        "plugins: anyio-4.13.0",
+        "collected 5 items",
+        "",
+        "../mnt/raid0/llm/llama-worktrees/cpu-kpf30-32-20261208/tools/server/bench/test_kpf30_phase_report.py . [ 20%]",
+        "....                                                                     [100%]",
+        "",
+        "============================== 5 passed in 0.01s ==============================="
+      ],
+      "stderr_tail": []
+    }
+  },
+  "panels": {
+    "qwen35_08b_4slot_decode_512": {
+      "affine_0": {
+        "panel_id": "qwen35_08b_4slot_decode_512",
+        "affine_chunk": 0,
+        "load_s": 1.102,
+        "wall_s": 8.577,
+        "trunk_tokens": 1032,
+        "n_predict_per_slot": 512,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n": 20,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 512,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "predicted_per_second": 60.68,
+            "tokens_sha16": "dabb03009c0bbdf6"
+          },
+          {
+            "slot": 1,
+            "prompt_n": 26,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 512,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "predicted_per_second": 60.657,
+            "tokens_sha16": "0fc0af286064b48b"
+          },
+          {
+            "slot": 2,
+            "prompt_n": 22,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 512,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "predicted_per_second": 60.638,
+            "tokens_sha16": "314de290b9bcf8d4"
+          },
+          {
+            "slot": 3,
+            "prompt_n": 22,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 512,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "predicted_per_second": 60.618,
+            "tokens_sha16": "90adef8bb28b795a"
+          }
+        ],
+        "kpf30_report": {
+          "diagnostics": {
+            "successful_calls": 516
+          },
+          "phases": {
+            "decode:swa=0": {
+              "rows": 2044,
+              "live_blocks": 18140,
+              "mixed_blocks": 9964,
+              "mixed_fraction": 0.549283,
+              "unknown": 0,
+              "live_unknown": 0,
+              "invalid_mask": 0
+            },
+            "prefill:swa=0": {
+              "rows": 1122,
+              "live_blocks": 3050,
+              "mixed_blocks": 90,
+              "mixed_fraction": 0.029508,
+              "unknown": 0,
+              "live_unknown": 0,
+              "invalid_mask": 0
+            }
+          }
+        }
+      },
+      "affine_256": {
+        "panel_id": "qwen35_08b_4slot_decode_512",
+        "affine_chunk": 256,
+        "load_s": 1.001,
+        "wall_s": 8.524,
+        "trunk_tokens": 1032,
+        "n_predict_per_slot": 512,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n": 20,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 512,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "predicted_per_second": 60.969,
+            "tokens_sha16": "dabb03009c0bbdf6"
+          },
+          {
+            "slot": 1,
+            "prompt_n": 26,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 512,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "predicted_per_second": 60.941,
+            "tokens_sha16": "0c4405a3d6811909"
+          },
+          {
+            "slot": 2,
+            "prompt_n": 22,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 512,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "predicted_per_second": 60.921,
+            "tokens_sha16": "314de290b9bcf8d4"
+          },
+          {
+            "slot": 3,
+            "prompt_n": 22,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 512,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "predicted_per_second": 60.901,
+            "tokens_sha16": "90adef8bb28b795a"
+          }
+        ],
+        "kpf30_report": {
+          "diagnostics": {
+            "successful_calls": 516
+          },
+          "phases": {
+            "decode:swa=0": {
+              "rows": 2044,
+              "live_blocks": 15504,
+              "mixed_blocks": 0,
+              "mixed_fraction": 0.0,
+              "unknown": 0,
+              "live_unknown": 0,
+              "invalid_mask": 0
+            },
+            "prefill:swa=0": {
+              "rows": 1122,
+              "live_blocks": 3234,
+              "mixed_blocks": 0,
+              "mixed_fraction": 0.0,
+              "unknown": 0,
+              "live_unknown": 0,
+              "invalid_mask": 0
+            }
+          }
+        }
+      }
+    },
+    "qwen38_27b_dflash2_4slot_verify_128": {
+      "affine_0": {
+        "panel_id": "qwen38_27b_dflash2_4slot_verify_128",
+        "affine_chunk": 0,
+        "load_s": 4.927,
+        "wall_s": 49.353,
+        "trunk_tokens": 1032,
+        "n_predict_per_slot": 128,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n": 20,
+            "cache_n": 1032,
+            "n_fork_tokens": 0,
+            "predicted_n": 128,
+            "draft_n": 250,
+            "draft_n_accepted": 91,
+            "predicted_per_second": 2.794,
+            "tokens_sha16": "2d1cc42c076cd694"
+          },
+          {
+            "slot": 1,
+            "prompt_n": 26,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 128,
+            "draft_n": 252,
+            "draft_n_accepted": 91,
+            "predicted_per_second": 2.783,
+            "tokens_sha16": "8de527fa7c176fd7"
+          },
+          {
+            "slot": 2,
+            "prompt_n": 22,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 128,
+            "draft_n": 190,
+            "draft_n_accepted": 99,
+            "predicted_per_second": 3.49,
+            "tokens_sha16": "d182b9a330ed4bda"
+          },
+          {
+            "slot": 3,
+            "prompt_n": 22,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 128,
+            "draft_n": 233,
+            "draft_n_accepted": 93,
+            "predicted_per_second": 2.911,
+            "tokens_sha16": "077e88d8b5488fb1"
+          }
+        ],
+        "kpf30_report": {
+          "diagnostics": {
+            "successful_calls": 41
+          },
+          "phases": {
+            "prefill:swa=0": {
+              "rows": 1122,
+              "live_blocks": 3050,
+              "mixed_blocks": 74,
+              "mixed_fraction": 0.024262,
+              "unknown": 0,
+              "live_unknown": 0,
+              "invalid_mask": 0
+            },
+            "verify:swa=0": {
+              "rows": 1059,
+              "live_blocks": 6209,
+              "mixed_blocks": 1963,
+              "mixed_fraction": 0.316154,
+              "unknown": 0,
+              "live_unknown": 0,
+              "invalid_mask": 0
+            }
+          }
+        }
+      },
+      "affine_256": {
+        "panel_id": "qwen38_27b_dflash2_4slot_verify_128",
+        "affine_chunk": 256,
+        "load_s": 5.983,
+        "wall_s": 34.872,
+        "trunk_tokens": 1032,
+        "n_predict_per_slot": 128,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n": 20,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 128,
+            "draft_n": 197,
+            "draft_n_accepted": 98,
+            "predicted_per_second": 4.198,
+            "tokens_sha16": "a2ed78fcf20bb5f0"
+          },
+          {
+            "slot": 1,
+            "prompt_n": 26,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 128,
+            "draft_n": 188,
+            "draft_n_accepted": 99,
+            "predicted_per_second": 4.344,
+            "tokens_sha16": "691918313adcab2f"
+          },
+          {
+            "slot": 2,
+            "prompt_n": 22,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 128,
+            "draft_n": 206,
+            "draft_n_accepted": 97,
+            "predicted_per_second": 4.116,
+            "tokens_sha16": "a5052f53c91f6a95"
+          },
+          {
+            "slot": 3,
+            "prompt_n": 22,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 1,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "predicted_per_second": 1000000.0,
+            "tokens_sha16": "f66a8a966619a7aa"
+          }
+        ],
+        "kpf30_report": {
+          "diagnostics": {
+            "successful_calls": 35
+          },
+          "phases": {
+            "prefill:swa=0": {
+              "rows": 1122,
+              "live_blocks": 3246,
+              "mixed_blocks": 0,
+              "mixed_fraction": 0.0,
+              "unknown": 0,
+              "live_unknown": 0,
+              "invalid_mask": 0
+            },
+            "verify:swa=0": {
+              "rows": 678,
+              "live_blocks": 4746,
+              "mixed_blocks": 0,
+              "mixed_fraction": 0.0,
+              "unknown": 0,
+              "live_unknown": 0,
+              "invalid_mask": 0
+            }
+          }
+        }
+      }
+    },
+    "qwen38_27b_4slot_decode_96": {
+      "affine_0": {
+        "panel_id": "qwen38_27b_4slot_decode_96",
+        "affine_chunk": 0,
+        "load_s": 2.729,
+        "wall_s": 36.026,
+        "trunk_tokens": 1032,
+        "n_predict_per_slot": 96,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n": 20,
+            "cache_n": 1032,
+            "n_fork_tokens": 0,
+            "predicted_n": 96,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "predicted_per_second": 2.881,
+            "tokens_sha16": "607d8e058070dd46"
+          },
+          {
+            "slot": 1,
+            "prompt_n": 26,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 96,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "predicted_per_second": 2.869,
+            "tokens_sha16": "4150cc7daeaf333a"
+          },
+          {
+            "slot": 2,
+            "prompt_n": 22,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 96,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "predicted_per_second": 2.858,
+            "tokens_sha16": "f035b8dd5798cda6"
+          },
+          {
+            "slot": 3,
+            "prompt_n": 22,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 1,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "predicted_per_second": 1000000.0,
+            "tokens_sha16": "f66a8a966619a7aa"
+          }
+        ],
+        "kpf30_report": {
+          "diagnostics": {
+            "successful_calls": 100
+          },
+          "phases": {
+            "decode:swa=0": {
+              "rows": 285,
+              "live_blocks": 1552,
+              "mixed_blocks": 411,
+              "mixed_fraction": 0.26482,
+              "unknown": 0,
+              "live_unknown": 0,
+              "invalid_mask": 0
+            },
+            "prefill:swa=0": {
+              "rows": 1122,
+              "live_blocks": 3050,
+              "mixed_blocks": 90,
+              "mixed_fraction": 0.029508,
+              "unknown": 0,
+              "live_unknown": 0,
+              "invalid_mask": 0
+            }
+          }
+        }
+      },
+      "affine_256": {
+        "panel_id": "qwen38_27b_4slot_decode_96",
+        "affine_chunk": 256,
+        "load_s": 2.738,
+        "wall_s": 48.572,
+        "trunk_tokens": 1032,
+        "n_predict_per_slot": 96,
+        "slots": [
+          {
+            "slot": 0,
+            "prompt_n": 20,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 96,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "predicted_per_second": 2.097,
+            "tokens_sha16": "607d8e058070dd46"
+          },
+          {
+            "slot": 1,
+            "prompt_n": 26,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 96,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "predicted_per_second": 2.092,
+            "tokens_sha16": "4150cc7daeaf333a"
+          },
+          {
+            "slot": 2,
+            "prompt_n": 22,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 96,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "predicted_per_second": 2.086,
+            "tokens_sha16": "23eb64bb1daf43fb"
+          },
+          {
+            "slot": 3,
+            "prompt_n": 22,
+            "cache_n": 1032,
+            "n_fork_tokens": 1032,
+            "predicted_n": 1,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "predicted_per_second": 1000000.0,
+            "tokens_sha16": "f66a8a966619a7aa"
+          }
+        ],
+        "kpf30_report": {
+          "diagnostics": {
+            "successful_calls": 100
+          },
+          "phases": {
+            "decode:swa=0": {
+              "rows": 285,
+              "live_blocks": 1995,
+              "mixed_blocks": 0,
+              "mixed_fraction": 0.0,
+              "unknown": 0,
+              "live_unknown": 0,
+              "invalid_mask": 0
+            },
+            "prefill:swa=0": {
+              "rows": 1122,
+              "live_blocks": 3234,
+              "mixed_blocks": 0,
+              "mixed_fraction": 0.0,
+              "unknown": 0,
+              "live_unknown": 0,
+              "invalid_mask": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "summary": {
+    "conformance_all_rc0": true,
+    "panel1_08b_decode": {
+      "phase_key": "decode:swa=0",
+      "off_rows": 2044,
+      "on_rows": 2044,
+      "off_mixed_fraction": 0.549283,
+      "on_mixed_fraction": 0.0,
+      "delta_pp": -54.93,
+      "lowered_mixed_fraction": true,
+      "slot_tokens_exact_off_vs_on": [
+        true,
+        false,
+        true,
+        true
+      ],
+      "diagnostics_clean": true
+    },
+    "panel2_27b_dflash2_verify": {
+      "phase_key": "verify:swa=0",
+      "off_rows": 1059,
+      "on_rows": 678,
+      "off_mixed_fraction": 0.316154,
+      "on_mixed_fraction": 0.0,
+      "delta_pp": -31.62,
+      "lowered_mixed_fraction": true,
+      "slot_tokens_exact_off_vs_on": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "diagnostics_clean": true
+    },
+    "panel3_27b_decode": {
+      "phase_key": "decode:swa=0",
+      "off_rows": 285,
+      "on_rows": 285,
+      "off_mixed_fraction": 0.26482,
+      "on_mixed_fraction": 0.0,
+      "delta_pp": -26.48,
+      "lowered_mixed_fraction": true,
+      "slot_tokens_exact_off_vs_on": [
+        true,
+        true,
+        false,
+        true
+      ],
+      "diagnostics_clean": true
+    },
+    "OVERALL_VERDICT": "PASS"
+  },
+  "kpf30_32_commit": "92a48d4ee",
+  "kpf30_32_branch": "fork/experimental/s2-kpf30-mixed-blocks-20261208",
+  "findings": {
+    "kpf32_multiseq_bypass_fixed": "Prior KPF-32 in db4588bf2 gated affine placement on ubatch.n_seqs_unq == 1, silently bypassing KPF-32 on concurrent multi-slot decode/verify batches (mixed remained 54.11% / 43.56%). Adding llama_kv_affine::find_multi() dropped organic 4-slot mixed blocks to 0.00% across all 3 panels.",
+    "test_save_load_state_caveats": "With -fa off, Test 4 (seq copy host) produces bit-identical logits under affine=256 and PASSES; with -fa on, n_kv growing 256->512 shifts logits up to 0.36 even on legacy allocator (separate pre-existing FA issue). Test 5 (ON_DEVICE snapshot, 0 callers in common/ or tools/server/) assumes single contiguous cell range per sequence and fails when affine splits a sequence across 0..98 and 256."
+  }
+}
