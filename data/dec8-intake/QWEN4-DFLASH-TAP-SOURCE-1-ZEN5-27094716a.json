@@ -1,0 +1,438 @@
+{
+ "id": "QWEN4-DFLASH-TAP-SOURCE-1-ZEN5",
+ "commit": "27094716a",
+ "baseline": "db4588bf2",
+ "date": "2026-12-08",
+ "unit_tests": {
+  "test-qwen4-dflash-tap-source": "PASS",
+  "test-dflash-hc-last-layer": "PASS"
+ },
+ "cli_note": "--spec-type draft-dflash --spec-draft-n-max 7 (the spec'd dflash/--draft-max spellings are not in this binary)",
+ "gate_a": {
+  "matched_flags_control": {
+   "dflash": {
+    "code1": 0,
+    "code2": 0,
+    "prose1": 0,
+    "prose2": 0
+   },
+   "plain": {
+    "code1": 0,
+    "code2": 0,
+    "prose1": 0,
+    "prose2": 0
+   }
+  },
+  "prebuilt_db4588bf2_IQK_FLASH_ATTENTION_on": {
+   "dflash": {
+    "code1": 0,
+    "code2": 0,
+    "prose1": 49,
+    "prose2": 107
+   },
+   "plain": {
+    "code1": 0,
+    "code2": 11,
+    "prose1": 105,
+    "prose2": 117
+   }
+  },
+  "verdict_matched": "PASS",
+  "verdict_as_specified": "FAIL",
+  "repeats_deterministic": true
+ },
+ "gate_b": {
+  "auto_eq_attn_mix": {
+   "code1": true,
+   "code2": true,
+   "prose1": true,
+   "prose2": true,
+   "code3": true,
+   "math1": true
+  },
+  "mean_eq_attn_mix_tokens": {
+   "code1": true,
+   "code2": true,
+   "prose1": true,
+   "prose2": false,
+   "code3": true,
+   "math1": true
+  }
+ },
+ "ctl_dflash_eq_ctl_plain": {
+  "code1": true,
+  "code2": true,
+  "prose1": false,
+  "prose2": false
+ },
+ "arms": {
+  "old_dflash": {
+   "cmd": "nice -n 19 taskset -c 28-45 numactl --cpunodebind=1 --membind=1 /mnt/raid0/llm/llama-worktrees/cpu-w36-db4588bf2-20261208/build-cpu/bin/llama-server -m /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf -t 18 -tb 18 -ngl 0 -fa on -c 4096 --no-warmup --host 127.0.0.1 --port 18426 -np 1 --cache-ram 0 --spec-type draft-dflash -md /mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf --spec-draft-n-max 7 --spec-draft-p-min 0.0 --spec-draft-ngl 0",
+   "prompts": {
+    "code1": {
+     "n": 128,
+     "sha256": "2d339ceb65393bf1458d132d1810afcd7ec7008942d027aabe89c58fdd13895d",
+     "tok_s": 23.79,
+     "draft_n": 237,
+     "accepted": 92,
+     "acc_rate": 0.3882,
+     "mean_len": 3.63
+    },
+    "code2": {
+     "n": 116,
+     "sha256": "366c31bed5a0f3dfb3b77fafdb025ac0897e5ab3b83e4904f2d80b887801d4cb",
+     "tok_s": 31.81,
+     "draft_n": 161,
+     "accepted": 92,
+     "acc_rate": 0.5714,
+     "mean_len": 5.0
+    },
+    "prose1": {
+     "n": 128,
+     "sha256": "eab34e67f374d8960d02083c988cd2c6d113a3493e39b5c5c5945344c5f3ef8a",
+     "tok_s": 12.1,
+     "draft_n": 486,
+     "accepted": 56,
+     "acc_rate": 0.1152,
+     "mean_len": 1.8
+    },
+    "prose2": {
+     "n": 128,
+     "sha256": "1d055fa0495a74788b7a43e68e9a209f7144ad0b3ff4896c27303fe6be32eb68",
+     "tok_s": 12.62,
+     "draft_n": 465,
+     "accepted": 58,
+     "acc_rate": 0.1247,
+     "mean_len": 1.85
+    }
+   },
+   "summary": {
+    "tok_s_mean": 20.08,
+    "acc_rate": 0.2209,
+    "mean_len": 3.07
+   }
+  },
+  "mean": {
+   "cmd": "nice -n 19 taskset -c 28-45 numactl --cpunodebind=1 --membind=1 /mnt/raid0/llm/llama-worktrees/cpu-s1-dflash-tap-27094716a/build-cpu/bin/llama-server -m /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf -t 18 -tb 18 -ngl 0 -fa on -c 4096 --no-warmup --host 127.0.0.1 --port 18426 -np 1 --cache-ram 0 --spec-type draft-dflash -md /mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf --spec-draft-n-max 7 --spec-draft-p-min 0.0 --spec-draft-ngl 0 --dflash-tap-source mean",
+   "prompts": {
+    "code1": {
+     "n": 128,
+     "sha256": "2d339ceb65393bf1458d132d1810afcd7ec7008942d027aabe89c58fdd13895d",
+     "tok_s": 23.93,
+     "draft_n": 237,
+     "accepted": 92,
+     "acc_rate": 0.3882,
+     "mean_len": 3.63
+    },
+    "code2": {
+     "n": 116,
+     "sha256": "366c31bed5a0f3dfb3b77fafdb025ac0897e5ab3b83e4904f2d80b887801d4cb",
+     "tok_s": 28.43,
+     "draft_n": 182,
+     "accepted": 89,
+     "acc_rate": 0.489,
+     "mean_len": 4.42
+    },
+    "prose1": {
+     "n": 128,
+     "sha256": "40c1c13818032d2da7a7d0067c4a79d77ded4b67e3c680775e7f504ec548e78a",
+     "tok_s": 13.36,
+     "draft_n": 446,
+     "accepted": 61,
+     "acc_rate": 0.1368,
+     "mean_len": 1.94
+    },
+    "prose2": {
+     "n": 128,
+     "sha256": "9de51c054af400fbe525879324ae9e830f56d55ad48e231c8dde276c511e2ef8",
+     "tok_s": 12.09,
+     "draft_n": 500,
+     "accepted": 54,
+     "acc_rate": 0.108,
+     "mean_len": 1.74
+    },
+    "code3": {
+     "n": 128,
+     "sha256": "a69b9bb4a48ac0504246c678b4adcbdf763e06b80511dabbfda65727e951715d",
+     "tok_s": 21.79,
+     "draft_n": 263,
+     "accepted": 88,
+     "acc_rate": 0.3346,
+     "mean_len": 3.26
+    },
+    "math1": {
+     "n": 128,
+     "sha256": "47d16f90f8d2e7b264f9fb36abbae744f34dfd9c8cf2e3b125ca69e0d772bad4",
+     "tok_s": 28.36,
+     "draft_n": 207,
+     "accepted": 97,
+     "acc_rate": 0.4686,
+     "mean_len": 4.23
+    }
+   },
+   "summary": {
+    "tok_s_mean": 21.33,
+    "acc_rate": 0.2621,
+    "mean_len": 3.2
+   }
+  },
+  "attn_mix": {
+   "cmd": "nice -n 19 taskset -c 28-45 numactl --cpunodebind=1 --membind=1 /mnt/raid0/llm/llama-worktrees/cpu-s1-dflash-tap-27094716a/build-cpu/bin/llama-server -m /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf -t 18 -tb 18 -ngl 0 -fa on -c 4096 --no-warmup --host 127.0.0.1 --port 18426 -np 1 --cache-ram 0 --spec-type draft-dflash -md /mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf --spec-draft-n-max 7 --spec-draft-p-min 0.0 --spec-draft-ngl 0 --dflash-tap-source attn_mix",
+   "prompts": {
+    "code1": {
+     "n": 128,
+     "sha256": "2d339ceb65393bf1458d132d1810afcd7ec7008942d027aabe89c58fdd13895d",
+     "tok_s": 35.3,
+     "draft_n": 154,
+     "accepted": 105,
+     "acc_rate": 0.6818,
+     "mean_len": 5.77
+    },
+    "code2": {
+     "n": 116,
+     "sha256": "366c31bed5a0f3dfb3b77fafdb025ac0897e5ab3b83e4904f2d80b887801d4cb",
+     "tok_s": 43.64,
+     "draft_n": 119,
+     "accepted": 98,
+     "acc_rate": 0.8235,
+     "mean_len": 6.76
+    },
+    "prose1": {
+     "n": 128,
+     "sha256": "40c1c13818032d2da7a7d0067c4a79d77ded4b67e3c680775e7f504ec548e78a",
+     "tok_s": 17.37,
+     "draft_n": 334,
+     "accepted": 77,
+     "acc_rate": 0.2305,
+     "mean_len": 2.57
+    },
+    "prose2": {
+     "n": 128,
+     "sha256": "9521261ae65b605eefa7bc6f343b7e5aa48ba65a82289ab4ec10d95f1c5f7fcc",
+     "tok_s": 15.94,
+     "draft_n": 321,
+     "accepted": 79,
+     "acc_rate": 0.2461,
+     "mean_len": 2.65
+    },
+    "code3": {
+     "n": 128,
+     "sha256": "a69b9bb4a48ac0504246c678b4adcbdf763e06b80511dabbfda65727e951715d",
+     "tok_s": 31.82,
+     "draft_n": 156,
+     "accepted": 104,
+     "acc_rate": 0.6667,
+     "mean_len": 5.52
+    },
+    "math1": {
+     "n": 128,
+     "sha256": "47d16f90f8d2e7b264f9fb36abbae744f34dfd9c8cf2e3b125ca69e0d772bad4",
+     "tok_s": 28.89,
+     "draft_n": 174,
+     "accepted": 102,
+     "acc_rate": 0.5862,
+     "mean_len": 5.08
+    }
+   },
+   "summary": {
+    "tok_s_mean": 28.83,
+    "acc_rate": 0.4491,
+    "mean_len": 4.72
+   }
+  },
+  "auto": {
+   "cmd": "nice -n 19 taskset -c 28-45 numactl --cpunodebind=1 --membind=1 /mnt/raid0/llm/llama-worktrees/cpu-s1-dflash-tap-27094716a/build-cpu/bin/llama-server -m /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf -t 18 -tb 18 -ngl 0 -fa on -c 4096 --no-warmup --host 127.0.0.1 --port 18426 -np 1 --cache-ram 0 --spec-type draft-dflash -md /mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf --spec-draft-n-max 7 --spec-draft-p-min 0.0 --spec-draft-ngl 0 --dflash-tap-source auto",
+   "prompts": {
+    "code1": {
+     "n": 128,
+     "sha256": "2d339ceb65393bf1458d132d1810afcd7ec7008942d027aabe89c58fdd13895d",
+     "tok_s": 34.75,
+     "draft_n": 154,
+     "accepted": 105,
+     "acc_rate": 0.6818,
+     "mean_len": 5.77
+    },
+    "code2": {
+     "n": 116,
+     "sha256": "366c31bed5a0f3dfb3b77fafdb025ac0897e5ab3b83e4904f2d80b887801d4cb",
+     "tok_s": 43.62,
+     "draft_n": 119,
+     "accepted": 98,
+     "acc_rate": 0.8235,
+     "mean_len": 6.76
+    },
+    "prose1": {
+     "n": 128,
+     "sha256": "40c1c13818032d2da7a7d0067c4a79d77ded4b67e3c680775e7f504ec548e78a",
+     "tok_s": 17.74,
+     "draft_n": 334,
+     "accepted": 77,
+     "acc_rate": 0.2305,
+     "mean_len": 2.57
+    },
+    "prose2": {
+     "n": 128,
+     "sha256": "9521261ae65b605eefa7bc6f343b7e5aa48ba65a82289ab4ec10d95f1c5f7fcc",
+     "tok_s": 18.76,
+     "draft_n": 321,
+     "accepted": 79,
+     "acc_rate": 0.2461,
+     "mean_len": 2.65
+    },
+    "code3": {
+     "n": 128,
+     "sha256": "a69b9bb4a48ac0504246c678b4adcbdf763e06b80511dabbfda65727e951715d",
+     "tok_s": 37.41,
+     "draft_n": 156,
+     "accepted": 104,
+     "acc_rate": 0.6667,
+     "mean_len": 5.52
+    },
+    "math1": {
+     "n": 128,
+     "sha256": "47d16f90f8d2e7b264f9fb36abbae744f34dfd9c8cf2e3b125ca69e0d772bad4",
+     "tok_s": 33.6,
+     "draft_n": 174,
+     "accepted": 102,
+     "acc_rate": 0.5862,
+     "mean_len": 5.08
+    }
+   },
+   "summary": {
+    "tok_s_mean": 30.98,
+    "acc_rate": 0.4491,
+    "mean_len": 4.72
+   }
+  },
+  "old_plain": {
+   "cmd": "nice -n 19 taskset -c 28-45 numactl --cpunodebind=1 --membind=1 /mnt/raid0/llm/llama-worktrees/cpu-w36-db4588bf2-20261208/build-cpu/bin/llama-server -m /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf -t 18 -tb 18 -ngl 0 -fa on -c 4096 --no-warmup --host 127.0.0.1 --port 18426 -np 1 --cache-ram 0",
+   "prompts": {
+    "code1": {
+     "n": 128,
+     "sha256": "2d339ceb65393bf1458d132d1810afcd7ec7008942d027aabe89c58fdd13895d",
+     "tok_s": 18.05
+    },
+    "code2": {
+     "n": 116,
+     "sha256": "37a1fa79be0d5834aefe52ab5c600ec131cf981a68cd3e6898d566ca4a50b9f0",
+     "tok_s": 11.24
+    },
+    "prose1": {
+     "n": 128,
+     "sha256": "5c93f537a32aed7c6a79df0568206f77340531b1ad9c95b970ed910d04c866ff",
+     "tok_s": 10.88
+    },
+    "prose2": {
+     "n": 119,
+     "sha256": "d8bcb476181c4de16ae34210555ced7d150232612e21d38b618c7db6b48737bc",
+     "tok_s": 10.89
+    }
+   },
+   "summary": {
+    "tok_s_mean": 12.77
+   }
+  },
+  "new_plain": {
+   "cmd": "nice -n 19 taskset -c 28-45 numactl --cpunodebind=1 --membind=1 /mnt/raid0/llm/llama-worktrees/cpu-s1-dflash-tap-27094716a/build-cpu/bin/llama-server -m /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf -t 18 -tb 18 -ngl 0 -fa on -c 4096 --no-warmup --host 127.0.0.1 --port 18426 -np 1 --cache-ram 0 --dflash-tap-source mean",
+   "prompts": {
+    "code1": {
+     "n": 128,
+     "sha256": "2d339ceb65393bf1458d132d1810afcd7ec7008942d027aabe89c58fdd13895d",
+     "tok_s": 10.72
+    },
+    "code2": {
+     "n": 116,
+     "sha256": "366c31bed5a0f3dfb3b77fafdb025ac0897e5ab3b83e4904f2d80b887801d4cb",
+     "tok_s": 10.77
+    },
+    "prose1": {
+     "n": 128,
+     "sha256": "78e2a0569bb005d0ea4b3a12f984b6a8131620dfe119b65d9a521e8b21cd6631",
+     "tok_s": 10.73
+    },
+    "prose2": {
+     "n": 32,
+     "sha256": "f8c281a5c33b1af46e76e60a5b19047fb4790e97cf167cc0bcf87829cbc0b7c9",
+     "tok_s": 10.98
+    }
+   },
+   "summary": {
+    "tok_s_mean": 10.8
+   }
+  },
+  "ctl_dflash": {
+   "cmd": "nice -n 19 taskset -c 28-45 numactl --cpunodebind=1 --membind=1 /mnt/raid0/llm/tmp/qwen4_dflash_tap_20261208/build-ctl/bin/llama-server -m /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf -t 18 -tb 18 -ngl 0 -fa on -c 4096 --no-warmup --host 127.0.0.1 --port 18426 -np 1 --cache-ram 0 --spec-type draft-dflash -md /mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf --spec-draft-n-max 7 --spec-draft-p-min 0.0 --spec-draft-ngl 0",
+   "prompts": {
+    "code1": {
+     "n": 128,
+     "sha256": "2d339ceb65393bf1458d132d1810afcd7ec7008942d027aabe89c58fdd13895d",
+     "tok_s": 11.27,
+     "draft_n": 237,
+     "accepted": 92,
+     "acc_rate": 0.3882,
+     "mean_len": 3.63
+    },
+    "code2": {
+     "n": 116,
+     "sha256": "366c31bed5a0f3dfb3b77fafdb025ac0897e5ab3b83e4904f2d80b887801d4cb",
+     "tok_s": 13.45,
+     "draft_n": 182,
+     "accepted": 89,
+     "acc_rate": 0.489,
+     "mean_len": 4.42
+    },
+    "prose1": {
+     "n": 128,
+     "sha256": "40c1c13818032d2da7a7d0067c4a79d77ded4b67e3c680775e7f504ec548e78a",
+     "tok_s": 6.35,
+     "draft_n": 446,
+     "accepted": 61,
+     "acc_rate": 0.1368,
+     "mean_len": 1.94
+    },
+    "prose2": {
+     "n": 128,
+     "sha256": "9de51c054af400fbe525879324ae9e830f56d55ad48e231c8dde276c511e2ef8",
+     "tok_s": 6.06,
+     "draft_n": 500,
+     "accepted": 54,
+     "acc_rate": 0.108,
+     "mean_len": 1.74
+    }
+   },
+   "summary": {
+    "tok_s_mean": 9.28,
+    "acc_rate": 0.2168,
+    "mean_len": 2.93
+   }
+  },
+  "ctl_plain": {
+   "cmd": "nice -n 19 taskset -c 28-45 numactl --cpunodebind=1 --membind=1 /mnt/raid0/llm/tmp/qwen4_dflash_tap_20261208/build-ctl/bin/llama-server -m /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf -t 18 -tb 18 -ngl 0 -fa on -c 4096 --no-warmup --host 127.0.0.1 --port 18426 -np 1 --cache-ram 0",
+   "prompts": {
+    "code1": {
+     "n": 128,
+     "sha256": "2d339ceb65393bf1458d132d1810afcd7ec7008942d027aabe89c58fdd13895d",
+     "tok_s": 7.26
+    },
+    "code2": {
+     "n": 116,
+     "sha256": "366c31bed5a0f3dfb3b77fafdb025ac0897e5ab3b83e4904f2d80b887801d4cb",
+     "tok_s": 7.14
+    },
+    "prose1": {
+     "n": 128,
+     "sha256": "78e2a0569bb005d0ea4b3a12f984b6a8131620dfe119b65d9a521e8b21cd6631",
+     "tok_s": 7.5
+    },
+    "prose2": {
+     "n": 32,
+     "sha256": "f8c281a5c33b1af46e76e60a5b19047fb4790e97cf167cc0bcf87829cbc0b7c9",
+     "tok_s": 7.77
+    }
+   },
+   "summary": {
+    "tok_s_mean": 7.42
+   }
+  }
+ }
+}
