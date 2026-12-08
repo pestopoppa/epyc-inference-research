@@ -1,0 +1,78 @@
+{
+  "schema": "epyc.hip_q2_0_native_verify.v1",
+  "task_id": "HIP-Q2-0-NATIVE-VERIFY-1",
+  "date": "2026-12-08T13:47:13Z",
+  "champion_commit": "db4588bf24d1e577cea6d6070e01465dcf8e1ec8",
+  "experimental_branch": "experimental/s1-hip-q2-0-native-20261208",
+  "model": "/mnt/raid0/llm/models/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/IQ3_XXS/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+  "tbo_rocm0_q2_0": {
+    "rc": 0,
+    "passed": 376,
+    "total": 376,
+    "log": "/dev/shm/s1-q2-0-hip-build/mi210_verify/tbo_q2_0_rocm0.log"
+  },
+  "placement_proof": {
+    "champ_cpu_model_buf_mib": 0,
+    "champ_rocm0_model_buf_mib": 0,
+    "exp_cpu_model_buf_mib": 0,
+    "exp_rocm0_model_buf_mib": 0,
+    "exp_sched_cpu_down_ops": 0,
+    "exp_sched_rocm0_down_ops": 0
+  },
+  "ista_iq3_xxs_abba": {
+    "champ_tg128_mean": 33.55522172809187,
+    "exp_q2_0_tg128_mean": 54.46755669785492,
+    "speedup_ratio": 1.6232214806751102,
+    "speedup_pct": 62.322148067511016,
+    "champ_self_exact": true,
+    "exp_self_exact": true,
+    "runs": {
+      "champ_p0": {
+        "tag": "champ_p0",
+        "tg128_tps": 33.28713010326812,
+        "pp_tps": 69.3245478223839,
+        "predicted_n": 128,
+        "tokens_sha256": "f3c26956bd7b125ddacb5902688e9e6d1c49bca584378abaaa0148ad27acdf82",
+        "cpu_model_buf_mib": 0,
+        "rocm0_model_buf_mib": 0,
+        "sched_cpu_down_ops": null,
+        "sched_rocm0_down_ops": null
+      },
+      "exp_p0": {
+        "tag": "exp_q2_0_p0",
+        "tg128_tps": 49.17684492888759,
+        "pp_tps": 81.42880408229738,
+        "predicted_n": 128,
+        "tokens_sha256": "dc76c2643dfedd238ca67897f07dfae84bfd1dbd77260962a7baa7b2220a575f",
+        "cpu_model_buf_mib": 0,
+        "rocm0_model_buf_mib": 0,
+        "sched_cpu_down_ops": null,
+        "sched_rocm0_down_ops": null
+      },
+      "exp_p1": {
+        "tag": "exp_q2_0_p1",
+        "tg128_tps": 59.75826846682225,
+        "pp_tps": 84.11304793642657,
+        "predicted_n": 128,
+        "tokens_sha256": "dc76c2643dfedd238ca67897f07dfae84bfd1dbd77260962a7baa7b2220a575f",
+        "cpu_model_buf_mib": 0,
+        "rocm0_model_buf_mib": 0,
+        "sched_cpu_down_ops": null,
+        "sched_rocm0_down_ops": null
+      },
+      "champ_p1": {
+        "tag": "champ_p1",
+        "tg128_tps": 33.823313352915626,
+        "pp_tps": 68.15415821501014,
+        "predicted_n": 128,
+        "tokens_sha256": "f3c26956bd7b125ddacb5902688e9e6d1c49bca584378abaaa0148ad27acdf82",
+        "cpu_model_buf_mib": 0,
+        "rocm0_model_buf_mib": 0,
+        "sched_cpu_down_ops": null,
+        "sched_rocm0_down_ops": null
+      }
+    }
+  },
+  "verdict": "PASS",
+  "content_sha256": "08d4a752f9c3abf1f0772030d1cb9f829bfaed4da59de408989ff5c0f3a5faa7"
+}
