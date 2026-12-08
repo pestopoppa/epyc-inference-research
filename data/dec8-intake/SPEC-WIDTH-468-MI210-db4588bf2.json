@@ -1,0 +1,251 @@
+{
+  "task_id": "SPEC-WIDTH-468-AND-DETREND-PROBE-1",
+  "commit": "db4588bf24d1e577cea6d6070e01465dcf8e1ec8",
+  "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+  "draft_model": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+  "fixed_context_tokens": 2048,
+  "k1_note": "Strictly excluded alesha-pro Inkling-2-Mini uncensored pack per K1; anchored dense MMVQ->MMQ (mmvq.cu:727 ne11 4->5) probe on Qwen3.8-27B-Q8_0 + DFlash2-Q8_0.",
+  "created": "2026-12-08T11:16:17Z",
+  "summary": {
+    "plain": {
+      "verify_width": 1,
+      "n_max": null,
+      "mmvq_or_mmq_dense_route": "MMVQ (ne11<=4)",
+      "tps_mean": 37.733,
+      "tps_median": 37.385,
+      "tps_stdev": 0.628,
+      "speedup_vs_plain": 1.0,
+      "accept_rate_mean": null,
+      "mean_committed_per_round": 1.0,
+      "ms_per_round": 26.521,
+      "pairs": [
+        {
+          "pair": 0,
+          "tps_mean": 38.45849370224017,
+          "reps": [
+            39.07931574560587,
+            37.83767165887447
+          ],
+          "predicted_n": 512,
+          "predicted_ms": 13316.52,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "accept_rate": null,
+          "mean_committed_per_round": 1.0,
+          "ms_per_round": 26.009
+        },
+        {
+          "pair": 1,
+          "tps_mean": 37.35640406638859,
+          "reps": [
+            36.24790052443349,
+            38.4649076083437
+          ],
+          "predicted_n": 512,
+          "predicted_ms": 13717.9,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "accept_rate": null,
+          "mean_committed_per_round": 1.0,
+          "ms_per_round": 26.793
+        },
+        {
+          "pair": 2,
+          "tps_mean": 37.38506568523456,
+          "reps": [
+            36.6274476363421,
+            38.14268373412702
+          ],
+          "predicted_n": 512,
+          "predicted_ms": 13700.93,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "accept_rate": null,
+          "mean_committed_per_round": 1.0,
+          "ms_per_round": 26.76
+        }
+      ]
+    },
+    "w4_nmax3": {
+      "verify_width": 4,
+      "n_max": 3,
+      "mmvq_or_mmq_dense_route": "MMVQ (ne11<=4)",
+      "tps_mean": 78.413,
+      "tps_median": 77.884,
+      "tps_stdev": 5.096,
+      "speedup_vs_plain": 2.0781,
+      "accept_rate_mean": 0.6466,
+      "mean_committed_per_round": 2.9592,
+      "ms_per_round": 37.774,
+      "pairs": [
+        {
+          "pair": 0,
+          "tps_mean": 83.75262719119729,
+          "reps": [
+            84.46550656372874,
+            83.03974781866584
+          ],
+          "predicted_n": 512,
+          "predicted_ms": 6113.68,
+          "draft_n": 492,
+          "draft_n_accepted": 344,
+          "accept_rate": 0.6991869918699187,
+          "mean_committed_per_round": 3.122,
+          "ms_per_round": 37.279
+        },
+        {
+          "pair": 1,
+          "tps_mean": 73.60249632807881,
+          "reps": [
+            71.30879493707556,
+            75.89619771908208
+          ],
+          "predicted_n": 512,
+          "predicted_ms": 6963.05,
+          "draft_n": 546,
+          "draft_n_accepted": 328,
+          "accept_rate": 0.6007326007326007,
+          "mean_committed_per_round": 2.8132,
+          "ms_per_round": 38.259
+        },
+        {
+          "pair": 2,
+          "tps_mean": 77.88350492974965,
+          "reps": [
+            77.379682150865,
+            78.3873277086343
+          ],
+          "predicted_n": 512,
+          "predicted_ms": 6574.2,
+          "draft_n": 522,
+          "draft_n_accepted": 334,
+          "accept_rate": 0.6398467432950191,
+          "mean_committed_per_round": 2.9425,
+          "ms_per_round": 37.783
+        }
+      ]
+    },
+    "w6_nmax5": {
+      "verify_width": 6,
+      "n_max": 5,
+      "mmvq_or_mmq_dense_route": "MMQ (ne11>=5)",
+      "tps_mean": 85.877,
+      "tps_median": 86.708,
+      "tps_stdev": 2.425,
+      "speedup_vs_plain": 2.2759,
+      "accept_rate_mean": 0.5154,
+      "mean_committed_per_round": 3.6035,
+      "ms_per_round": 41.995,
+      "pairs": [
+        {
+          "pair": 0,
+          "tps_mean": 86.70835269842594,
+          "reps": [
+            87.59096116025177,
+            85.82574423660012
+          ],
+          "predicted_n": 512,
+          "predicted_ms": 5905.46,
+          "draft_n": 676,
+          "draft_n_accepted": 372,
+          "accept_rate": 0.5502958579881657,
+          "mean_committed_per_round": 3.787,
+          "ms_per_round": 43.679
+        },
+        {
+          "pair": 1,
+          "tps_mean": 87.77617919044857,
+          "reps": [
+            86.00373242760654,
+            89.5486259532906
+          ],
+          "predicted_n": 512,
+          "predicted_ms": 5835.4,
+          "draft_n": 724,
+          "draft_n_accepted": 364,
+          "accept_rate": 0.5027624309392266,
+          "mean_committed_per_round": 3.5359,
+          "ms_per_round": 40.3
+        },
+        {
+          "pair": 2,
+          "tps_mean": 83.14535907960126,
+          "reps": [
+            80.06698103382111,
+            86.22373712538143
+          ],
+          "predicted_n": 512,
+          "predicted_ms": 6166.34,
+          "draft_n": 734,
+          "draft_n_accepted": 362,
+          "accept_rate": 0.49318801089918257,
+          "mean_committed_per_round": 3.4877,
+          "ms_per_round": 42.005
+        }
+      ]
+    },
+    "w8_nmax7": {
+      "verify_width": 8,
+      "n_max": 7,
+      "mmvq_or_mmq_dense_route": "MMQ (ne11>=5)",
+      "tps_mean": 85.836,
+      "tps_median": 84.085,
+      "tps_stdev": 5.002,
+      "speedup_vs_plain": 2.2748,
+      "accept_rate_mean": 0.4093,
+      "mean_committed_per_round": 3.8997,
+      "ms_per_round": 46.272,
+      "pairs": [
+        {
+          "pair": 0,
+          "tps_mean": 84.08511191589743,
+          "reps": [
+            66.93627692583644,
+            101.23394690595842
+          ],
+          "predicted_n": 512,
+          "predicted_ms": 6353.33,
+          "draft_n": 828,
+          "draft_n_accepted": 388,
+          "accept_rate": 0.46859903381642515,
+          "mean_committed_per_round": 4.3285,
+          "ms_per_round": 53.712
+        },
+        {
+          "pair": 1,
+          "tps_mean": 91.47844693262104,
+          "reps": [
+            91.13868531022398,
+            91.81820855501812
+          ],
+          "predicted_n": 512,
+          "predicted_ms": 5597.02,
+          "draft_n": 936,
+          "draft_n_accepted": 374,
+          "accept_rate": 0.3995726495726496,
+          "mean_committed_per_round": 3.8291,
+          "ms_per_round": 41.858
+        },
+        {
+          "pair": 2,
+          "tps_mean": 81.94484953398765,
+          "reps": [
+            79.91576379022986,
+            83.97393527774543
+          ],
+          "predicted_n": 512,
+          "predicted_ms": 6251.94,
+          "draft_n": 1012,
+          "draft_n_accepted": 364,
+          "accept_rate": 0.35968379446640314,
+          "mean_committed_per_round": 3.5415,
+          "ms_per_round": 43.245
+        }
+      ]
+    }
+  },
+  "w4_vs_w6_pct": 9.52,
+  "w8_vs_w6_pct": -0.05,
+  "stop_on_futility_w6_w8_lt_1_5pct": true,
+  "best_width_arm": "w6_nmax5"
+}
