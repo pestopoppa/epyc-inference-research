@@ -1,11 +1,11 @@
 # Colab Ultra 20x packages (packaging only; never train on the local MI210/EPYC)
 
-Pool: ~200 G4-h/month (estimate 180-220). FT1 ceiling 16h; BLOCK16 1h, then at most 32h.
+Pool: ~200 G4-h/month (estimate 180-220). PHOTON ceiling 24h; FT1 ceiling 16h; BLOCK16 1h, then at most 32h.
 
 ## Month-1 Colab Ultra 20x Priority Queue
 | Slot | Package | Status |
 |---|---|---|
-| Immediate Queue #1 | COLAB-PHOTON-KV-COMPRESSOR-27B-1 | Stand by: package once S2 INF59-LUX-KV-POOLING-OFFLINE-SCREEN-1 clears GO |
+| Immediate Queue #1 | COLAB-PHOTON-KV-COMPRESSOR-27B-1 | Packaged here (grounded in S2 EIR@4a4133418 GO) |
 | Immediate Queue #2 | COLAB-DF2-BLOCK16-SWEEP-1 | ~1 G4-h feasibility sweep; packaged here |
 | Immediate Queue #3 | COLAB-SELECTOR-FIT-1 | 4-12 G4-h; DF2-LAT GO H=+0.274, LB95=+0.217, tau_B 5.647->7.193 (oracle potential); packaged here |
 | HOLD | COLAB-DF2-FT1-REALIGN-PILOT-1 | Do not execute or prep until the Qwen4-35B-A3B swap lands fresh traces |
@@ -53,6 +53,21 @@ fp32 c=15520 is refused (`--allow-fp32-c15520` to override). Needs no trainer ad
 - **Risk:** on the screen itself multilingual was 95.4% vs SVD 96.2%, so those numbers would DROP.
 - The screen's clustering algorithm is not in its receipt; the balanced spherical k-means here may not reproduce it.
 - Return `export/`, then run `sha256sum -c SHA256SUMS` and fill `cluster.validation.json`.
+
+## COLAB-PHOTON-KV-COMPRESSOR-27B-1 (12-24 G4-h)
+Rank-22 residual over 10:1 pooled KV chunks (sink 64, local 1024, 12% landmarks) on layers 3,7,...,63 of a frozen
+Qwen3.8-27B. Recurrent layers are refused. RoPE-free by default (`--use-rope-center-align` to opt in).
+- **Run / resume (same command):** `main(["--captures-dir",DIR])`.
+- **Inputs not shipped:** one `.pt` per prompt: `q`/`k`/`v` = {layer: tensor} (post-RoPE; q [24,NQ,256] for the last
+  NQ<=1024 positions, k/v [4,T,256]) and `lexical` [T] from `lexical_scores(pieces)`. No capture script is in this repo.
+- **Local gate is blocked on a runtime port:** nothing in llama.cpp loads these weights or writes pooled cells.
+  379bf8695 supplies only the per-cell bias (off unless `LLAMA_KV_AM_BETA=1`).
+- **Training proxy:** per-layer attention-output error, not logits or retrieval. Hyperparameters are untuned.
+- Pooling follows the S2 screen's math; parity with Lux@797e992c2 code was not tested.
+- **Local GO/DROP:** `evaluate_photon_kv_gate(receipt)` needs MI210 and Zen 5 at 32K and 64K: full-vocab KLD
+  <= 0.02 nats, 60-item retrieval drop <= 2.0 pp, decode >= 1.05x, ABBA >= 3, and a `budget_matched_control`
+  {entries, kld_mean, retrieval_60_drop_pp} with at least as many entries. KLD must be strictly lower than the
+  control's, retrieval drop no worse; both deltas are compressor minus control.
 
 ## COLAB-SELECTOR-FIT-1 (4-12 G4-h)
 Fits only `candidate_selector` (top-16, rank 256) with `df2_model.py`'s selector CE on a frozen trunk.

@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import colab_common as cc  # noqa: E402
 import colab_flashhead_qwen4_cluster_fit as fh  # noqa: E402
+import colab_photon_kv_compressor_27b as pk  # noqa: E402
 import colab_selector_fit as sf  # noqa: E402
 import make_notebooks  # noqa: E402
 
@@ -19,6 +20,10 @@ S2_RECEIPT = "data/w36-q4k-fix-20261208/QWEN4-FLASHHEAD-OFFLINE-SCREEN-1.json"
 S2_SHA256 = "178867010721e3f0b3393761e02bd0f5d87fce6dc302551121ebdd744849af73"
 SVD_BASELINE = {"name": "svd_r128_top8192", "rank": 128, "shortlist": 8192, "bytes_per_pos": 50604032,
                 "top1": 0.9717, "high_id_top1": 0.9276, "multilingual_top1": 0.9624}
+
+
+PHOTON_RECEIPT = "data/w36-q4k-fix-20261208/INF59-LUX-KV-POOLING-OFFLINE-SCREEN-1.json"
+PHOTON_SHA256 = "61e749c1a068cdb23f755dc3e43228b4e72e1fd6b319833f0b48854c56db6539"
 
 
 def validate_flashhead(m: dict, allow_fp32_c15520: bool = False) -> list[str]:
@@ -77,6 +82,44 @@ def validate_selector_fit(m: dict) -> list[str]:
     return errs
 
 
+def validate_photon_kv(m: dict) -> list[str]:
+    errs = []
+    g, comp, ex = m.get("grounding", {}), m.get("compressor", {}), m.get("export", {})
+    lv, budget = m.get("local_validation", {}), m.get("budget_g4h", {})
+    receipt = HERE.parents[1] / PHOTON_RECEIPT   # absent once the package is uploaded to Drive
+    if not (g.get("receipt_id") == "INF59-LUX-KV-POOLING-OFFLINE-SCREEN-1" and g.get("verdict") == "GO"
+            and g.get("commit") == "EIR@4a4133418" and g.get("path") == PHOTON_RECEIPT
+            and g.get("sha256") == PHOTON_SHA256
+            and (not receipt.exists() or cc.sha256_file(receipt) == PHOTON_SHA256)):
+        errs.append("INF59 GO receipt grounding missing or mismatched")
+    try:
+        pk.verify_full_attn_layer_scope(m.get("layers", []))
+    except cc.GateError as exc:
+        errs.append(str(exc))
+    if m.get("recurrent_layers_untouched") is not True or m.get("target", {}).get("trunk") != "frozen":
+        errs.append("recurrent layers must stay untouched and the trunk frozen")
+    if m.get("geometry") != {"n_head": 24, "n_head_kv": 4, "head_dim": 256, "n_rot": 64, "freq_base": 1e7}:
+        errs.append("geometry differs from the screened 27B full-attention layers")
+    if not (comp.get("rope_center_align_default") is False and comp.get("residual_rank") == 22
+            and comp.get("chunk_ratio") == 10):
+        errs.append("compressor must be RoPE-free by default, residual_rank=22, chunk_ratio=10")
+    if not (0 < budget.get("min", 0) <= budget.get("max", 0) <= budget.get("ceiling_g4h", 0) <= 24):
+        errs.append("budget must be within ceiling_g4h <= 24")
+    if not (ex.get("format") == "safetensors" and ex.get("sha256") is True
+            and ex.get("files") == ["qwen-kv-compressor.safetensors", "compressor_layout.json"]
+            and ex.get("post_prefill_per_cell_bias_ref") == "379bf8695"):
+        errs.append("export must be safetensors + layout + SHA-256 with per-cell bias ref")
+    fields = {"retrieval_60_drop_pp", "budget_matched_control", "budget_matched_control_kld_delta",
+              "budget_matched_control_retrieval_delta", "compressed_entries", "compression_ratio"}
+    if not (lv.get("require_budget_matched_controls") is True and lv.get("contexts") == list(pk.CONTEXTS)
+            and 0 <= lv.get("retrieval_60_max_drop_pp", 99) <= 2.0 and lv.get("decode_speedup_min", 0) >= 1.05
+            and fields <= set(lv.get("receipt_fields", []))):
+        errs.append("local budget-matched control / retrieval / decode gate weakened")
+    if not {"layer_cursor", "chunk_split_hash"} <= set(m.get("checkpoint", {}).get("state", [])):
+        errs.append("checkpoint must hold layer_cursor and chunk_split_hash")
+    return errs
+
+
 def validate_manifest(m: dict, allow_fp32_c15520: bool = False) -> list[str]:
     errs = [f"missing key {k}" for k in REQUIRED if k not in m]
     if errs:
@@ -87,12 +130,16 @@ def validate_manifest(m: dict, allow_fp32_c15520: bool = False) -> list[str]:
             and ck["keep_generations"] >= 2 and ck["resume"] == "fail_closed"
             and set(cc.STATE_KEYS) <= set(ck["state"])):
         errs.append("24h checkpoint/resume contract violated")
-    if not (0 < lv["kld_max_mean"] <= 0.005 and lv["min_abba_cycles"] >= 3
+    # 32K/64K KV compression is gated at 0.02 nats; drafter packages stay at 0.005
+    kld_ceiling = 0.02 if "PHOTON" in m["id"] else 0.005
+    if not (0 < lv["kld_max_mean"] <= kld_ceiling and lv["min_abba_cycles"] >= 3
             and {"MI210", "ZEN5"} <= set(lv["devices"])
             and {"decode_tok_s", "prefill_tok_s", "kld_mean"} <= set(lv["receipt_fields"])):
         errs.append("local KLD/ABBA gate incomplete")
     if "FLASHHEAD" in m["id"]:
         errs += validate_flashhead(m, allow_fp32_c15520)
+    elif "PHOTON" in m["id"]:
+        errs += validate_photon_kv(m)
     elif "SELECTOR" in m["id"]:
         errs += validate_selector_fit(m)
     elif m["export"]["format"] != "gguf" or m["export"]["sha256"] is not True:
@@ -129,8 +176,8 @@ def validate_script(path: Path) -> list[str]:
 def validate_all() -> list[str]:
     errs = []
     paths = sorted((HERE / "manifests").glob("*.manifest.json"))
-    if len(paths) != 4:
-        errs.append(f"expected 4 manifests, found {len(paths)}")
+    if len(paths) != 5:
+        errs.append(f"expected 5 manifests, found {len(paths)}")
     for p in paths:
         m = json.loads(p.read_text())
         errs += [f"{p.name}: {e}" for e in validate_manifest(m)]

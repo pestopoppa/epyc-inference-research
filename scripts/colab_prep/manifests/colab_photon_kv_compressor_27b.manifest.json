@@ -1,0 +1,79 @@
+{
+ "id": "COLAB-PHOTON-KV-COMPRESSOR-27B-1",
+ "script": "colab_photon_kv_compressor_27b.py",
+ "queue_rank": "Immediate Queue #1",
+ "budget_g4h": {"min": 12, "max": 24, "ceiling_g4h": 24},
+ "target": {"model_id": "Qwen/Qwen3.8-27B", "trunk": "frozen"},
+ "grounding": {
+  "receipt_id": "INF59-LUX-KV-POOLING-OFFLINE-SCREEN-1",
+  "verdict": "GO",
+  "commit": "EIR@4a4133418",
+  "path": "data/w36-q4k-fix-20261208/INF59-LUX-KV-POOLING-OFFLINE-SCREEN-1.json",
+  "sha256": "61e749c1a068cdb23f755dc3e43228b4e72e1fd6b319833f0b48854c56db6539",
+  "full_lux_vs_landmarks_only_12pct": {"rel_l2_reduction": 0.1375, "kl_reduction_floor1e-9": 0.8, "layers_won": "16/16"},
+  "lux_pool10_only_vs_landmarks_only_12pct": {"rel_l2_reduction": 0.041, "kl_reduction_floor1e-9": 0.776},
+  "norope_ablation": {"rel_l2": 0.1751, "full_lux_rel_l2": 0.175, "cos": 0.975, "kl": 1.12, "full_lux_kl": 1.13},
+  "budget_caveat": "full Lux keeps about 96 more entries than landmarks_only (4.6x vs 8.3x middle compression)",
+  "note": "teacher-forced offline attention output at L=2048, not task accuracy"
+ },
+ "layers": [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51, 55, 59, 63],
+ "recurrent_layers_untouched": true,
+ "geometry": {"n_head": 24, "n_head_kv": 4, "head_dim": 256, "n_rot": 64, "freq_base": 10000000.0},
+ "compressor": {
+  "style": "PHOTON-style learned residual over Lux pooled chunk summaries",
+  "reference_pooling": "Lux@797e992c2",
+  "residual_rank": 22,
+  "chunk_ratio": 10,
+  "rope_center_align_default": false,
+  "sink": 64,
+  "local": 1024,
+  "landmark_frac_of_middle": 0.12,
+  "suffix_queries": 256,
+  "loss": "per-layer relative squared error of attention output vs the full cache",
+  "lr": 0.001,
+  "weight_decay": 0.0,
+  "total_steps": 40000,
+  "seed": 0
+ },
+ "checkpoint": {
+  "every_s": 1800,
+  "session_stop_h": 20,
+  "flush_deadline_h": 22,
+  "hard_cap_h": 24,
+  "keep_generations": 2,
+  "storage": "google_drive",
+  "resume": "fail_closed",
+  "state": ["model", "optimizer", "scheduler", "scaler", "rng", "data_cursor", "layer_cursor", "chunk_split_hash"],
+  "ledger": ["step", "epoch", "best_val_kl", "gpu_hours"],
+  "smoke": "interrupt a 20-step fit after 10; resume; qwen-kv-compressor.safetensors must match uninterrupted"
+ },
+ "export": {
+  "format": "safetensors",
+  "sha256": true,
+  "files": ["qwen-kv-compressor.safetensors", "compressor_layout.json"],
+  "extra": ["SHA256SUMS", "photon_kv.validation.json"],
+  "post_prefill_per_cell_bias_ref": "379bf8695"
+ },
+ "local_validation": {
+  "devices": ["MI210", "ZEN5"],
+  "min_abba_cycles": 3,
+  "require_budget_matched_controls": true,
+  "contexts": [32768, 65536],
+  "kld_max_mean": 0.02,
+  "retrieval_60_max_drop_pp": 2.0,
+  "decode_speedup_min": 1.05,
+  "receipt_fields": [
+   "device", "context", "binary_sha256", "argv", "artifact_sha256", "kld_mean", "kld_full_vocab",
+   "retrieval_60_drop_pp", "budget_matched_control", "budget_matched_control_kld_delta",
+   "budget_matched_control_retrieval_delta", "compressed_entries", "compression_ratio", "prefill_tok_s",
+   "decode_tok_s", "decode_ratio", "abba_cycles", "verdict"
+  ],
+  "checklist": [
+   "sha256sum -c SHA256SUMS passes",
+   "only the 16 full-attention layers are rewritten; recurrent layers are byte-identical",
+   "budget-matched control has at least as many entries as the compressor, same prompts and binary",
+   "full-vocab KLD mean <= 0.02 nats at 32K and 64K on MI210 and Zen 5",
+   "60-item retrieval drop <= 2.0 pp and decode >= 1.05x vs full KV; paired ABBA >= 3 cycles"
+  ]
+ }
+}

@@ -1,4 +1,5 @@
 import copy
+import inspect
 import json
 import py_compile
 import random
@@ -15,6 +16,7 @@ import colab_common as cc  # noqa: E402
 import colab_df2_block16_sweep as b16  # noqa: E402
 import colab_df2_ft1_qwen4_realign as ft1  # noqa: E402
 import colab_flashhead_qwen4_cluster_fit as fh  # noqa: E402
+import colab_photon_kv_compressor_27b as pk  # noqa: E402
 import colab_selector_fit as sf  # noqa: E402
 import make_notebooks  # noqa: E402
 import validate_colab_package as val  # noqa: E402
@@ -241,8 +243,8 @@ SELECTOR = "colab_selector_fit"
 
 def test_selector_package_valid():
     assert val.validate_all() == []
-    assert len(list((PREP / "manifests").glob("*.manifest.json"))) == 4
-    assert len(make_notebooks.SCRIPTS) == 4 and f"{SELECTOR}.py" in make_notebooks.SCRIPTS
+    assert len(list((PREP / "manifests").glob("*.manifest.json"))) == 5
+    assert len(make_notebooks.SCRIPTS) == 5 and f"{SELECTOR}.py" in make_notebooks.SCRIPTS
     for script in make_notebooks.SCRIPTS:
         assert val.validate_script(PREP / script) == []
         assert (PREP / script).with_suffix(".ipynb").read_text() == make_notebooks.render(script)
@@ -408,3 +410,165 @@ def test_selector_loss_matches_df2_model(monkeypatch):
                "labels": lab, "valid": torch.ones(3, 7, dtype=torch.bool)}
     head = sf.SelectorHead(base, lattice, manifest(SELECTOR)["selector"])
     assert head.loss(torch.arange(3)).item() == pytest.approx(stats["selector"], rel=1e-5)
+
+
+PHOTON = "colab_photon_kv_compressor_27b"
+
+
+def test_photon_package_valid():
+    m = manifest(PHOTON)
+    assert val.validate_manifest(m) == [] and f"{PHOTON}.py" in make_notebooks.SCRIPTS
+    assert m["layers"] == list(pk.FULL_ATTN_LAYERS) and m["budget_g4h"] == {"min": 12, "max": 24, "ceiling_g4h": 24}
+    for cell in json.loads((PREP / f"{PHOTON}.ipynb").read_text())["cells"]:
+        if cell["cell_type"] == "code":
+            compile("".join(cell["source"]), "cell", "exec")
+    other = manifest(SELECTOR)
+    other["local_validation"]["kld_max_mean"] = 0.02
+    assert val.validate_manifest(other)
+
+
+@pytest.mark.parametrize("section,key,bad", [
+    (None, "layers", list(range(16))), (None, "recurrent_layers_untouched", False),
+    ("compressor", "rope_center_align_default", True), ("compressor", "residual_rank", 23),
+    ("budget_g4h", "ceiling_g4h", 25), ("export", "sha256", False), ("grounding", "sha256", "0" * 64),
+    ("local_validation", "require_budget_matched_controls", False), ("local_validation", "kld_max_mean", 0.021),
+    ("local_validation", "retrieval_60_max_drop_pp", 2.1), ("local_validation", "decode_speedup_min", 1.04),
+    ("checkpoint", "state", list(cc.STATE_KEYS))])
+def test_photon_validator_catches_violations(section, key, bad):
+    m = manifest(PHOTON)
+    (m[section] if section else m)[key] = bad
+    assert val.validate_manifest(m)
+
+
+def test_photon_layer_scope_fails_closed():
+    full = list(pk.FULL_ATTN_LAYERS)
+    assert len(full) == 16 and pk.verify_full_attn_layer_scope(full) == tuple(range(3, 64, 4))
+    for bad in (full[:-1], full + [3], full[:-1] + [3], full[:-1] + [4], full + [0], []):
+        with pytest.raises(cc.GateError):
+            pk.verify_full_attn_layer_scope(bad)
+
+
+def test_photon_rope_free_by_default():
+    assert pk.parse_args([]).use_rope_center_align is False
+    assert pk.parse_args(["--use-rope-center-align"]).use_rope_center_align is True
+    for fn in (pk.pool_kv_chunks, pk.PhotonKVCompressor, pk.train_photon_compressor_with_checkpoints):
+        assert inspect.signature(fn).parameters["use_rope_center_align"].default is False
+
+
+def test_photon_pooling_math():
+    np = pytest.importorskip("numpy")
+    k = np.random.default_rng(0).standard_normal((2, 23, 8)).astype(np.float32)
+    kp, vp, bias, last = pk.pool_kv_chunks(k, k, n_rot=4)
+    assert np.allclose(kp[:, 0], k[:, :10].mean(1)) and np.array_equal(kp, vp)
+    assert np.allclose(bias, np.log([10, 10, 3])) and last == [9, 19, 22]
+    rope = pk.pool_kv_chunks(k, k, use_rope_center_align=True, n_rot=4, freq_base=10.0)
+    assert not np.allclose(rope[0], kp) and np.array_equal(rope[1], vp)
+    gapped = pk.pool_kv_chunks(k[:, :3], k[:, :3], positions=[64, 73, 74], start=64)
+    assert np.allclose(gapped[2], np.log([2, 1])) and gapped[3] == [73, 74]
+
+
+def photon_receipt():
+    row = {"kld_mean": 0.01, "kld_full_vocab": True, "retrieval_60_drop_pp": 2.0, "decode_ratio": 1.05,
+           "abba_cycles": 3, "compressed_entries": 1000, "compression_ratio": 4.5,
+           "budget_matched_control": {"entries": 1000, "kld_mean": 0.03, "retrieval_60_drop_pp": 5.0},
+           "budget_matched_control_kld_delta": 0.01 - 0.03, "budget_matched_control_retrieval_delta": -3.0}
+    return {"receipts": [copy.deepcopy(row) | {"device": d, "context": n}
+                         for d in ("MI210", "ZEN5") for n in (32768, 65536)]}
+
+
+def test_photon_go_drop_gate():
+    assert pk.evaluate_photon_kv_gate(photon_receipt()) == {"decision": "GO", "failed": []}
+    for key, bad in (("kld_mean", 0.021), ("kld_full_vocab", False), ("retrieval_60_drop_pp", 2.1),
+                     ("decode_ratio", 1.049), ("abba_cycles", 2), ("compressed_entries", 1001),
+                     ("budget_matched_control", None), ("budget_matched_control_kld_delta", -0.5),
+                     ("decode_ratio", None)):
+        r = photon_receipt()
+        r["receipts"][3][key] = bad
+        assert pk.evaluate_photon_kv_gate(r)["decision"] == "DROP", key
+    for key, value, field in (("kld_mean", 0.01, "budget_matched_control_kld_delta"),     # tie
+                              ("retrieval_60_drop_pp", 1.0, "budget_matched_control_retrieval_delta")):
+        r = photon_receipt()
+        row = r["receipts"][0]
+        row["budget_matched_control"][key] = value
+        row[field] = row[key] - value                                  # honest delta, control wins/ties
+        assert pk.evaluate_photon_kv_gate(r)["failed"] == [f"MI210@32768:{field}"]
+    r = photon_receipt()
+    del r["receipts"][0]["budget_matched_control"]
+    assert pk.evaluate_photon_kv_gate(r)["failed"] == ["MI210@32768:budget_matched_control"]
+    r["receipts"] = r["receipts"][:2]
+    assert {"ZEN5@32768:receipt", "ZEN5@65536:receipt"} <= set(pk.evaluate_photon_kv_gate(r)["failed"])
+    assert pk.evaluate_photon_kv_gate({})["decision"] == "DROP"
+
+
+def test_photon_store_and_export_without_torch(tmp_path):
+    class Fit(Toy):
+        def state_blobs(self):
+            return super().state_blobs() | {"layer_cursor": str(self.cursor % 16).encode(),
+                                            "chunk_split_hash": b"h"}
+
+    random.seed(4)
+    straight = Fit()
+    cc.run_session(straight, cc.CheckpointStore(tmp_path / "a", {}), 20, 24)
+    random.seed(4)
+    store = cc.CheckpointStore(tmp_path / "b", {})
+    cc.run_session(Fit(), store, 10, 24)
+    resumed = Fit()
+    cc.run_session(resumed, store, 20, 24)
+    assert resumed.w == straight.w
+    (tmp_path / "b" / store.latest() / "chunk_split_hash.bin").write_bytes(b"x")
+    with pytest.raises(cc.GateError, match="sha256"):
+        store.load()
+    out = tmp_path / "x"
+    receipt = json.loads(pk.export_compressor(out, {"t": ([2], bytes(8))}, manifest(PHOTON)).read_text())
+    assert [(r["device"], r["context"]) for r in receipt["receipts"]] == [
+        ("MI210", 32768), ("MI210", 65536), ("ZEN5", 32768), ("ZEN5", 65536)]
+    for line in (out / "SHA256SUMS").read_text().splitlines():
+        digest, name = line.split()
+        assert cc.sha256_file(out / name) == digest
+    assert pk.evaluate_photon_kv_gate(receipt)["decision"] == "DROP"   # unfilled template
+
+
+def test_photon_real_fit_resume_tamper_and_export(tmp_path):
+    torch = pytest.importorskip("torch")
+    m = manifest(PHOTON)
+    m["geometry"] |= {"head_dim": 8, "n_rot": 4}
+    m["compressor"] |= {"sink": 4, "local": 16, "suffix_queries": 8, "lr": 0.01}
+    g = torch.Generator().manual_seed(2)
+    captures = []
+    for _ in range(2):
+        c = {key: {il: torch.randn(*shape, generator=g) for il in pk.FULL_ATTN_LAYERS}
+             for key, shape in (("q", (24, 8, 8)), ("k", (4, 80, 8)), ("v", (4, 80, 8)))}
+        captures.append(c | {"lexical": torch.rand(80, generator=g)})
+
+    def fit(root, steps, caps=captures):
+        return pk.train_photon_compressor_with_checkpoints(caps, root, m, total_steps=steps)
+
+    fit(tmp_path / "a", 20)
+    assert fit(tmp_path / "b", 10)["trainer"].layer_cursor == 10   # interrupted at step 10
+    torch.manual_seed(999)
+    done = fit(tmp_path / "b", 20)
+    trainer = done["trainer"]
+    assert done["status"] == "COMPLETE" and (trainer.data_cursor, trainer.layer_cursor) == (1, 4)
+    out = tmp_path / "b" / "export"
+    name = "qwen-kv-compressor.safetensors"
+    assert (out / name).read_bytes() == (tmp_path / "a" / "export" / name).read_bytes()
+    header, _ = sf.read_safetensors_header(out / name)
+    assert len(header) == 16 * 6 and header["blk.3.kv_compressor.k_down.weight"]["shape"] == [22, 8]
+    assert trainer.model.weights["3_k_up"].abs().sum() > 0
+    layout = json.loads((out / "compressor_layout.json").read_text())
+    assert layout["layers"] == list(pk.FULL_ATTN_LAYERS) and layout["use_rope_center_align"] is False
+    assert done["export"].name == "photon_kv.validation.json" and (out / "SHA256SUMS").exists()
+    fresh = pk.PhotonKVCompressor(8, n_rot=4)
+    k = torch.randn(4, 20, 8, generator=g)
+    assert torch.equal(fresh(3, k, k, list(range(20)), 0)[0], pk.pool_kv_chunks(k, k)[0])   # starts as pooling
+    with pytest.raises(cc.GateError):
+        fresh(4, k, k, list(range(20)), 0)
+    with pytest.raises(cc.GateError, match="recurrent"):
+        bad = captures[0] | {"k": captures[0]["k"] | {4: captures[0]["k"][3]}}
+        fit(tmp_path / "c", 40, [bad])
+    with pytest.raises(cc.GateError, match="binding"):
+        fit(tmp_path / "b", 20, captures[:1])
+    store = tmp_path / "b" / "ckpt"
+    (store / (store / "LATEST").read_text() / "layer_cursor.bin").write_bytes(b"0")
+    with pytest.raises(cc.GateError, match="sha256"):
+        fit(tmp_path / "b", 30)
