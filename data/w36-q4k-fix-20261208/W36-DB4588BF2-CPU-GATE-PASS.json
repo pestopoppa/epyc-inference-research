@@ -1,0 +1,78 @@
+{
+  "task_id": "WAVE36-CPU-GATE",
+  "timestamp_utc": "2026-12-08T08:34:32.295786+00:00",
+  "branch": "fork/experimental/s1-wave36-unified-champion-20261208",
+  "commit": "db4588bf24d1e577cea6d6070e01465dcf8e1ec8",
+  "parent_cpu_commit": "f2e7e9371",
+  "base_champion": "4db1a4c14",
+  "diff_vs_f2e7e9371": "3 files in ggml/src/ggml-cuda/ (+94/-16), 0 CPU edits",
+  "verdict": "PASS",
+  "checks": {
+    "cpu_only_linkage": "3/3 PASS (llama-bench, llama-server, test-backend-ops: 0 HIP/ROCm symbols)",
+    "standalone_unit_tests": {
+      "test-gdn-sublayer-plan": "PASS",
+      "test-mixed-slot-graph-reuse": "PASS",
+      "test-phase-sampler-seam": "PASS",
+      "test-spec-suffix-v5": "PASS",
+      "test-server-prompt-cache-sharing": "PASS"
+    },
+    "p8_canaries_cpu": {
+      "verdict": "PASS",
+      "binary_sha256": "bc5ef4782a30e5cc072835a9a497f103672157cfd70a9897caf1b76d7979a742",
+      "champion_elapsed_s": 1.3171649589203298,
+      "boundary_elapsed_s": 1.072142487973906,
+      "race_elapsed_s": 0.5279091879492626,
+      "seeded_fault_detection_matrix": {
+        "FLASH_ATTN_EXT": {
+          "boundary_fault": true,
+          "race_fault": true
+        },
+        "QSA_SPARSE_ATTN": {
+          "boundary_fault": true,
+          "race_fault": true
+        },
+        "SOFT_MAX": {
+          "boundary_fault": true,
+          "race_fault": true
+        },
+        "ARGSORT": {
+          "boundary_fault": true,
+          "race_fault": true
+        },
+        "CONCAT": {
+          "boundary_fault": true,
+          "race_fault": true
+        },
+        "TOP_K": {
+          "boundary_fault": true,
+          "race_fault": true
+        },
+        "TOPK_MOE": {
+          "boundary_fault": true,
+          "race_fault": true
+        },
+        "MOE_WEIGHTED_REDUCTION": {
+          "boundary_fault": true,
+          "race_fault": true
+        }
+      }
+    },
+    "test_backend_ops_cpu": {
+      "MUL_MAT": "1699/1699 PASS",
+      "MUL_MAT_ID": "854/854 PASS",
+      "FLASH_ATTN_EXT": "5683/5683 PASS"
+    },
+    "greedy_qwen4_parity_vs_4db1a4c14": {
+      "verdict": "BIT_EXACT_PASS",
+      "hashes_4db1a4c14": [
+        "a796af7d-b96e8679",
+        "fa2aee29-4ce33f50"
+      ],
+      "hashes_db4588bf2": [
+        "a796af7d-b96e8679",
+        "fa2aee29-4ce33f50"
+      ]
+    },
+    "cpu_no_regression_vs_v11_ref": "epyc-inference-research@10f824965 (16/16 cells strictly faster than v11 32a68f07a across 24T & 48T)"
+  }
+}
