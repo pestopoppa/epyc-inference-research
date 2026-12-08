@@ -1,0 +1,624 @@
+{
+  "task": "KSHIFT-FIX-MODEL-TEST",
+  "base": "0a183dfce (build cpu-w37-0a183dfce-20261208)",
+  "fixed": "0a183dfce + H2 + H3, uncommitted",
+  "h1": "already in base as dcc853b55; h1mutant = base source with that line reverted",
+  "method": {
+    "prefix": 448,
+    "probes": 64,
+    "kld": "KL(ref||test)",
+    "single": "prefill at +64, seq_add(-64)",
+    "rt": "k x (+64, flush, -64, flush)",
+    "div": "strided prefill at d*i, seq_div(d); oracle = same history moved by per-cell seq_add"
+  },
+  "probe": {
+    "rc": 0,
+    "note": "diagnostic only, exit code is always 0; H2 label prints CONFIRMED because err 1.70e-6 > its 1e-6 threshold, equals the correct-delta err"
+  },
+  "noshift": {
+    "NS_4b_f16": {
+      "n_logits": 9723904,
+      "max_abs_diff": 0.0,
+      "bit_identical": true
+    },
+    "NS_4b_yarn": {
+      "n_logits": 9723904,
+      "max_abs_diff": 0.0,
+      "bit_identical": true
+    },
+    "NS_4b_q8": {
+      "n_logits": 9723904,
+      "max_abs_diff": 0.0,
+      "bit_identical": true
+    },
+    "NS_35_f16": {
+      "n_logits": 15892480,
+      "max_abs_diff": 0.0,
+      "bit_identical": true
+    },
+    "NS_35_q8_0": {
+      "n_logits": 15892480,
+      "max_abs_diff": 0.0,
+      "bit_identical": true
+    },
+    "NS_35_q4_0": {
+      "n_logits": 15892480,
+      "max_abs_diff": 0.0,
+      "bit_identical": true
+    }
+  },
+  "fixed_q8_rot_k_disabled": {
+    "rc": -6,
+    "abort": [
+      "/mnt/raid0/llm/llama-worktrees/cpu-kshift-h1h3-w37-20261208/ggml/src/ggml-cpu/ops.cpp:675: not implemented"
+    ]
+  },
+  "cases": {
+    "H2_div2": {
+      "base": {
+        "rc": 0,
+        "seq_add_oracle": {
+          "mean_kld": 1.00783,
+          "max_kld": 9.28508,
+          "top1_mismatch": 17,
+          "max_abs": 20.1268
+        },
+        "fresh": {
+          "mean_kld": 1.00932,
+          "max_kld": 10.4732,
+          "top1_mismatch": 18,
+          "max_abs": 23.4996
+        },
+        "oracle_floor_vs_fresh": {
+          "mean_kld": 0.0507062,
+          "max_kld": 1.23027,
+          "top1_mismatch": 5,
+          "max_abs": 15.8189
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "99d80d416ed99b898afa49ac5cbfdcee09c1d67a0707b41d7afa68a07ab225fd"
+      },
+      "fixed": {
+        "rc": 0,
+        "seq_add_oracle": {
+          "mean_kld": 0.0,
+          "max_kld": 0.0,
+          "top1_mismatch": 0,
+          "max_abs": 0.0
+        },
+        "fresh": {
+          "mean_kld": 0.0507062,
+          "max_kld": 1.23027,
+          "top1_mismatch": 5,
+          "max_abs": 15.8189
+        },
+        "oracle_floor_vs_fresh": {
+          "mean_kld": 0.0507062,
+          "max_kld": 1.23027,
+          "top1_mismatch": 5,
+          "max_abs": 15.8189
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "99d80d416ed99b898afa49ac5cbfdcee09c1d67a0707b41d7afa68a07ab225fd"
+      }
+    },
+    "H2_div4": {
+      "base": {
+        "rc": 0,
+        "seq_add_oracle": {
+          "mean_kld": 0.601298,
+          "max_kld": 5.11508,
+          "top1_mismatch": 16,
+          "max_abs": 20.6136
+        },
+        "fresh": {
+          "mean_kld": 1.2166,
+          "max_kld": 10.7447,
+          "top1_mismatch": 18,
+          "max_abs": 24.6688
+        },
+        "oracle_floor_vs_fresh": {
+          "mean_kld": 0.651042,
+          "max_kld": 9.53786,
+          "top1_mismatch": 13,
+          "max_abs": 22.2569
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "99d80d416ed99b898afa49ac5cbfdcee09c1d67a0707b41d7afa68a07ab225fd"
+      },
+      "fixed": {
+        "rc": 0,
+        "seq_add_oracle": {
+          "mean_kld": 0.0,
+          "max_kld": 0.0,
+          "top1_mismatch": 0,
+          "max_abs": 0.0
+        },
+        "fresh": {
+          "mean_kld": 0.651042,
+          "max_kld": 9.53786,
+          "top1_mismatch": 13,
+          "max_abs": 22.2569
+        },
+        "oracle_floor_vs_fresh": {
+          "mean_kld": 0.651042,
+          "max_kld": 9.53786,
+          "top1_mismatch": 13,
+          "max_abs": 22.2569
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "99d80d416ed99b898afa49ac5cbfdcee09c1d67a0707b41d7afa68a07ab225fd"
+      }
+    },
+    "H1_yarn_single": {
+      "base": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.000241507,
+          "max_kld": 0.00173676,
+          "top1_mismatch": 0,
+          "max_abs": 7.072
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "64b81613d46950a084b6ec2dd45103a442f9da23116ec5545f7964e0819a839d"
+      },
+      "fixed": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.000241507,
+          "max_kld": 0.00173676,
+          "top1_mismatch": 0,
+          "max_abs": 7.072
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "64b81613d46950a084b6ec2dd45103a442f9da23116ec5545f7964e0819a839d"
+      },
+      "h1mutant": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.0231076,
+          "max_kld": 0.217054,
+          "top1_mismatch": 2,
+          "max_abs": 16.8204
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "64b81613d46950a084b6ec2dd45103a442f9da23116ec5545f7964e0819a839d"
+      }
+    },
+    "H1_yarn_rt1": {
+      "base": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.000180918,
+          "max_kld": 0.00124495,
+          "top1_mismatch": 0,
+          "max_abs": 8.41822
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "64b81613d46950a084b6ec2dd45103a442f9da23116ec5545f7964e0819a839d"
+      },
+      "fixed": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.000180918,
+          "max_kld": 0.00124495,
+          "top1_mismatch": 0,
+          "max_abs": 8.41822
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "64b81613d46950a084b6ec2dd45103a442f9da23116ec5545f7964e0819a839d"
+      },
+      "h1mutant": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.475156,
+          "max_kld": 7.57722,
+          "top1_mismatch": 12,
+          "max_abs": 18.885
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "64b81613d46950a084b6ec2dd45103a442f9da23116ec5545f7964e0819a839d"
+      }
+    },
+    "H1_yarn_rt4": {
+      "base": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.000172259,
+          "max_kld": 0.00192422,
+          "top1_mismatch": 0,
+          "max_abs": 8.2584
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "64b81613d46950a084b6ec2dd45103a442f9da23116ec5545f7964e0819a839d"
+      },
+      "fixed": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.000172259,
+          "max_kld": 0.00192422,
+          "top1_mismatch": 0,
+          "max_abs": 8.2584
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "64b81613d46950a084b6ec2dd45103a442f9da23116ec5545f7964e0819a839d"
+      },
+      "h1mutant": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 5.69718,
+          "max_kld": 27.4244,
+          "top1_mismatch": 51,
+          "max_abs": 28.3668
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "64b81613d46950a084b6ec2dd45103a442f9da23116ec5545f7964e0819a839d"
+      }
+    },
+    "CTL_native_single": {
+      "base": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.000138738,
+          "max_kld": 0.000989027,
+          "top1_mismatch": 0,
+          "max_abs": 3.60044
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "99d80d416ed99b898afa49ac5cbfdcee09c1d67a0707b41d7afa68a07ab225fd"
+      },
+      "fixed": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.000138738,
+          "max_kld": 0.000989027,
+          "top1_mismatch": 0,
+          "max_abs": 3.60044
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "99d80d416ed99b898afa49ac5cbfdcee09c1d67a0707b41d7afa68a07ab225fd"
+      }
+    },
+    "CTL_native_rt1": {
+      "base": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.000119968,
+          "max_kld": 0.000917178,
+          "top1_mismatch": 0,
+          "max_abs": 1.48307
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "99d80d416ed99b898afa49ac5cbfdcee09c1d67a0707b41d7afa68a07ab225fd"
+      },
+      "fixed": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.000119968,
+          "max_kld": 0.000917178,
+          "top1_mismatch": 0,
+          "max_abs": 1.48307
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "99d80d416ed99b898afa49ac5cbfdcee09c1d67a0707b41d7afa68a07ab225fd"
+      }
+    },
+    "CTL_native_rt4": {
+      "base": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.000142621,
+          "max_kld": 0.00141543,
+          "top1_mismatch": 0,
+          "max_abs": 2.85714
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "99d80d416ed99b898afa49ac5cbfdcee09c1d67a0707b41d7afa68a07ab225fd"
+      },
+      "fixed": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.000142621,
+          "max_kld": 0.00141543,
+          "top1_mismatch": 0,
+          "max_abs": 2.85714
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "99d80d416ed99b898afa49ac5cbfdcee09c1d67a0707b41d7afa68a07ab225fd"
+      }
+    },
+    "H3_q8_0_single": {
+      "base": {
+        "rc": -6,
+        "type_k": [
+          "q8_0"
+        ],
+        "attn_rot_k": [
+          "1"
+        ],
+        "error": [
+          "/mnt/raid0/llm/llama-worktrees/cpu-w37-0a183dfce-20261208/ggml/src/ggml-cpu/ops.cpp:675: not implemented",
+          "/mnt/raid0/llm/llama-worktrees/cpu-w37-0a183dfce-20261208/ggml/src/ggml-cpu/ops.cpp:675: not implemented",
+          "/mnt/raid0/llm/llama-worktrees/cpu-w37-0a183dfce-20261208/ggml/src/ggml-cpu/ops.cpp:675: not implemented"
+        ]
+      },
+      "fixed": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.000405005,
+          "max_kld": 0.0028229,
+          "top1_mismatch": 0,
+          "max_abs": 0.470954
+        },
+        "type_k": [
+          "q8_0"
+        ],
+        "attn_rot_k": [
+          "1"
+        ],
+        "ref_logits_sha256": "d2566cf76708c685b46ee4f94a75a56bf91ca7d3055db555cacc3fa50ba032f2"
+      }
+    },
+    "H3_q8_0_rt1": {
+      "base": {
+        "rc": -6,
+        "type_k": [
+          "q8_0"
+        ],
+        "attn_rot_k": [
+          "1"
+        ],
+        "error": [
+          "/mnt/raid0/llm/llama-worktrees/cpu-w37-0a183dfce-20261208/ggml/src/ggml-cpu/ops.cpp:675: not implemented",
+          "/mnt/raid0/llm/llama-worktrees/cpu-w37-0a183dfce-20261208/ggml/src/ggml-cpu/ops.cpp:675: not implemented",
+          "/mnt/raid0/llm/llama-worktrees/cpu-w37-0a183dfce-20261208/ggml/src/ggml-cpu/ops.cpp:675: not implemented"
+        ]
+      },
+      "fixed": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.000408131,
+          "max_kld": 0.00272397,
+          "top1_mismatch": 0,
+          "max_abs": 0.429752
+        },
+        "type_k": [
+          "q8_0"
+        ],
+        "attn_rot_k": [
+          "1"
+        ],
+        "ref_logits_sha256": "d2566cf76708c685b46ee4f94a75a56bf91ca7d3055db555cacc3fa50ba032f2"
+      }
+    },
+    "H3_q4_0_single": {
+      "base": {
+        "rc": -6,
+        "type_k": [
+          "q4_0"
+        ],
+        "attn_rot_k": [
+          "1"
+        ],
+        "error": [
+          "/mnt/raid0/llm/llama-worktrees/cpu-w37-0a183dfce-20261208/ggml/src/ggml-cpu/ops.cpp:675: not implemented",
+          "/mnt/raid0/llm/llama-worktrees/cpu-w37-0a183dfce-20261208/ggml/src/ggml-cpu/ops.cpp:675: not implemented",
+          "/mnt/raid0/llm/llama-worktrees/cpu-w37-0a183dfce-20261208/ggml/src/ggml-cpu/ops.cpp:675: not implemented"
+        ]
+      },
+      "fixed": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.0027075,
+          "max_kld": 0.023578,
+          "top1_mismatch": 1,
+          "max_abs": 2.16345
+        },
+        "type_k": [
+          "q4_0"
+        ],
+        "attn_rot_k": [
+          "1"
+        ],
+        "ref_logits_sha256": "a5a8b40e9a6d6b2eb4ea8d52a47b8986a0935586a5eb8d9bc73137ec5a506de6"
+      }
+    },
+    "H3_q4_0_rt1": {
+      "base": {
+        "rc": -6,
+        "type_k": [
+          "q4_0"
+        ],
+        "attn_rot_k": [
+          "1"
+        ],
+        "error": [
+          "/mnt/raid0/llm/llama-worktrees/cpu-w37-0a183dfce-20261208/ggml/src/ggml-cpu/ops.cpp:675: not implemented",
+          "/mnt/raid0/llm/llama-worktrees/cpu-w37-0a183dfce-20261208/ggml/src/ggml-cpu/ops.cpp:675: not implemented",
+          "/mnt/raid0/llm/llama-worktrees/cpu-w37-0a183dfce-20261208/ggml/src/ggml-cpu/ops.cpp:675: not implemented"
+        ]
+      },
+      "fixed": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.00117055,
+          "max_kld": 0.016902,
+          "top1_mismatch": 1,
+          "max_abs": 0.978819
+        },
+        "type_k": [
+          "q4_0"
+        ],
+        "attn_rot_k": [
+          "1"
+        ],
+        "ref_logits_sha256": "a5a8b40e9a6d6b2eb4ea8d52a47b8986a0935586a5eb8d9bc73137ec5a506de6"
+      }
+    },
+    "H3_f16_single": {
+      "base": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.00034667,
+          "max_kld": 0.00216072,
+          "top1_mismatch": 0,
+          "max_abs": 0.518645
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "ee42ce6a0c8108738a200fb2c439f1e0e56e1fd430a006b3496ab14936573f31"
+      },
+      "fixed": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.00034667,
+          "max_kld": 0.00216072,
+          "top1_mismatch": 0,
+          "max_abs": 0.518645
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "ee42ce6a0c8108738a200fb2c439f1e0e56e1fd430a006b3496ab14936573f31"
+      }
+    },
+    "H3_f16_rt1": {
+      "base": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.000336405,
+          "max_kld": 0.00257733,
+          "top1_mismatch": 0,
+          "max_abs": 0.534017
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "ee42ce6a0c8108738a200fb2c439f1e0e56e1fd430a006b3496ab14936573f31"
+      },
+      "fixed": {
+        "rc": 0,
+        "fresh": {
+          "mean_kld": 0.000336405,
+          "max_kld": 0.00257733,
+          "top1_mismatch": 0,
+          "max_abs": 0.534017
+        },
+        "type_k": [
+          "f16"
+        ],
+        "attn_rot_k": [
+          "0"
+        ],
+        "ref_logits_sha256": "ee42ce6a0c8108738a200fb2c439f1e0e56e1fd430a006b3496ab14936573f31"
+      }
+    }
+  },
+  "branch": "experimental/s2-kshift-h1-h3-w37-20261208",
+  "commit": "f810599a6"
+}
