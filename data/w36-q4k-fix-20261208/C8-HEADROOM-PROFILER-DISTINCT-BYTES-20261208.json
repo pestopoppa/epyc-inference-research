@@ -1,0 +1,94 @@
+{
+  "row": "C8-HEADROOM-PROFILER-DISTINCT-BYTES",
+  "date": "2026-12-08",
+  "base": "db4588bf2",
+  "ported": "79207cb1d",
+  "committed": false,
+  "model": "Qwen3.8-Flash-Next-UD-IQ4_XS",
+  "threads": 18,
+  "cpus": "28-45",
+  "unit_test": "test-cpu-prof-distinct-bytes PASS",
+  "fixes": [
+    "count ids before node compute (latent buffer-reuse race, found by inspection, not reproduced)",
+    "fused MUL_MAT_ID gate/up group attributed to expert path (2/144 calls were missing on db4588bf2; its group time incl. GLU goes to the path)"
+  ],
+  "no_truncation_bug_at_512": true,
+  "discrepancy": "synthetic (uniform random token ids) routes to fewer distinct experts than real text; profiler equals oracle on real text. Original moe_reuse.py no longer on disk and its prompts were not reused.",
+  "runs": {
+    "synth": {
+      "graphs": 1,
+      "shapes": [
+        {
+          "n_nodes": 6089,
+          "seen": 1,
+          "accumulated": 1
+        }
+      ],
+      "calls": 144.0,
+      "logical_bytes": 579107584000,
+      "distinct_bytes": 20967500800,
+      "distinct_experts": 25887.0,
+      "distinct_GBs_on_compute": 17.252
+    },
+    "code": {
+      "graphs": 1,
+      "shapes": [
+        {
+          "n_nodes": 6089,
+          "seen": 1,
+          "accumulated": 1
+        }
+      ],
+      "calls": 144.0,
+      "logical_bytes": 579107584000,
+      "distinct_bytes": 33906662400,
+      "distinct_experts": 42153.0,
+      "distinct_GBs_on_compute": 19.347,
+      "oracle_nodes": 144,
+      "n_expert": [
+        512
+      ],
+      "ids_per_node": [
+        10,
+        5120
+      ],
+      "oracle_logical_bytes": 579107584000,
+      "oracle_distinct_bytes": 33906662400,
+      "oracle_distinct_experts": 42153,
+      "diff_pct": 0.0,
+      "max_id": 511
+    },
+    "prose": {
+      "graphs": 1,
+      "shapes": [
+        {
+          "n_nodes": 6089,
+          "seen": 1,
+          "accumulated": 1
+        }
+      ],
+      "calls": 144.0,
+      "logical_bytes": 579107584000,
+      "distinct_bytes": 33105024000,
+      "distinct_experts": 41151.0,
+      "distinct_GBs_on_compute": 18.849,
+      "oracle_nodes": 144,
+      "n_expert": [
+        512
+      ],
+      "ids_per_node": [
+        10,
+        5120
+      ],
+      "oracle_logical_bytes": 579107584000,
+      "oracle_distinct_bytes": 33105024000,
+      "oracle_distinct_experts": 41151,
+      "diff_pct": 0.0,
+      "max_id": 511
+    }
+  },
+  "verdict": "PASS",
+  "non_prof_preprocessed_identical_modulo_assert_line_numbers": true,
+  "branch": "experimental/s2-c8-profbytes-20261208",
+  "commit": "ab76250ef"
+}
