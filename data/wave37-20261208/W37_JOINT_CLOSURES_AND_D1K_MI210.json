@@ -1,0 +1,343 @@
+{
+  "schema": "epyc.w37_joint_closures_and_d1k_mi210.v1",
+  "date": "2026-12-08T13:58:48Z",
+  "commit": "0a183dfce446f96c53f890ab5e6000a987d9c3f8",
+  "kpf_rs1_mi210": {
+    "ok": false,
+    "honest_rc": 1,
+    "honest_tail": [
+      "llama_device_accept: lazy_skipped=3 flushed=3",
+      "llama_device_accept: lazy_skipped=2 flushed=2",
+      "llama_device_accept: lazy_skipped=1 flushed=1",
+      "fork_np4: live d11008ecba994fb7 vs d11008ecba994fb7, next_ok=0 diff=0.270963 neigh=1 aa=1 mismatched_slots=[1,2,3,4,5,6,7,8]",
+      "llama_device_accept: lazy_skipped=9 flushed=9",
+      "llama_device_accept: lazy_skipped=2 flushed=2",
+      "note np=4 (informational): cross-shape 5-tok vs 1-tok ubatch state delta 0.198895",
+      "llama_device_accept: lazy_skipped=2 flushed=2",
+      "llama_device_accept: lazy_skipped=2 flushed=2",
+      "llama_device_accept: lazy_skipped=6 flushed=6",
+      "llama_device_accept: lazy_skipped=5 flushed=5",
+      "rollback_seq_rm_np4: live faf2739de7e47a16 vs faf2739de7e47a16, next_ok=1 diff=0 neigh=1 aa=1 mismatched_slots=[]",
+      "llama_device_accept: lazy_skipped=6 flushed=6",
+      "llama_device_accept: lazy_skipped=6 flushed=6",
+      "llama_device_accept: lazy_skipped=1 flushed=1",
+      "rollback_partial_restore_np4: live d11008ecba994fb7 vs d11008ecba994fb7, next_ok=0 diff=0.270963 neigh=1 aa=1 mismatched_slots=[1,2,3,4,5,6,7,8]",
+      "llama_device_accept: lazy_skipped=6 flushed=6",
+      "llama_device_accept: lazy_skipped=2 flushed=2",
+      "llama_device_accept: lazy_skipped=3 flushed=3",
+      "llama_device_accept: lazy_skipped=3 flushed=3"
+    ],
+    "mutate_rc": 1,
+    "mutate_tail": [
+      "llama_device_accept: lazy_skipped=3 flushed=3",
+      "llama_device_accept: lazy_skipped=2 flushed=2",
+      "llama_device_accept: lazy_skipped=1 flushed=1",
+      "fork_np4: live 5ae3f253ddb10e25 vs d11008ecba994fb7, next_ok=0 diff=0.57511 neigh=1 aa=1 mismatched_slots=[0,1,2,3,4,5,6,7,8]",
+      "llama_device_accept: lazy_skipped=9 flushed=9",
+      "llama_device_accept: lazy_skipped=2 flushed=2",
+      "note np=4 (informational): cross-shape 5-tok vs 1-tok ubatch state delta 0.198895",
+      "llama_device_accept: lazy_skipped=2 flushed=2",
+      "llama_device_accept: lazy_skipped=2 flushed=2",
+      "llama_device_accept: lazy_skipped=6 flushed=6",
+      "llama_device_accept: lazy_skipped=5 flushed=5",
+      "rollback_seq_rm_np4: live faf2739de7e47a16 vs faf2739de7e47a16, next_ok=1 diff=0 neigh=1 aa=1 mismatched_slots=[]",
+      "llama_device_accept: lazy_skipped=6 flushed=6",
+      "llama_device_accept: lazy_skipped=6 flushed=6",
+      "llama_device_accept: lazy_skipped=1 flushed=1",
+      "rollback_partial_restore_np4: live f85973cf89b5998b vs d11008ecba994fb7, next_ok=0 diff=0.499434 neigh=1 aa=1 mismatched_slots=[0,1,2,3,4,5,6,7,8]",
+      "llama_device_accept: lazy_skipped=6 flushed=6",
+      "llama_device_accept: lazy_skipped=2 flushed=2",
+      "llama_device_accept: lazy_skipped=3 flushed=3",
+      "llama_device_accept: lazy_skipped=3 flushed=3"
+    ]
+  },
+  "cafe4_mi210": {
+    "ok": false,
+    "n_pass": 8,
+    "n_total": 9,
+    "n_fault_detected": 2,
+    "runs": [
+      {
+        "prompt": "jet",
+        "verify_batch": 2,
+        "fault_inject": false,
+        "rc": 0,
+        "pass": true,
+        "tail": [
+          "llama_device_accept: lazy_skipped=3 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=14 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=2 flushed=2",
+          "~llama_context:      ROCm0 compute buffer size is 125.6299 MiB, matches expectation of 125.6299 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   0.1299 MiB, matches expectation of   0.1299 MiB",
+          "llama_device_accept: lazy_skipped=3 flushed=3",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB"
+        ]
+      },
+      {
+        "prompt": "jet",
+        "verify_batch": 4,
+        "fault_inject": false,
+        "rc": 2,
+        "pass": false,
+        "tail": [
+          "llama_device_accept: lazy_skipped=3 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=15 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=4 flushed=4",
+          "~llama_context:      ROCm0 compute buffer size is 125.6299 MiB, matches expectation of 125.6299 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   0.1299 MiB, matches expectation of   0.1299 MiB",
+          "llama_device_accept: lazy_skipped=3 flushed=3",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB"
+        ]
+      },
+      {
+        "prompt": "jet",
+        "verify_batch": 8,
+        "fault_inject": false,
+        "rc": 0,
+        "pass": true,
+        "tail": [
+          "llama_device_accept: lazy_skipped=3 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=17 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=8 flushed=8",
+          "~llama_context:      ROCm0 compute buffer size is 125.6299 MiB, matches expectation of 125.6299 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   0.1299 MiB, matches expectation of   0.1299 MiB",
+          "llama_device_accept: lazy_skipped=3 flushed=3",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB"
+        ]
+      },
+      {
+        "prompt": "python",
+        "verify_batch": 2,
+        "fault_inject": false,
+        "rc": 0,
+        "pass": true,
+        "tail": [
+          "llama_device_accept: lazy_skipped=3 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=18 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=2 flushed=2",
+          "~llama_context:      ROCm0 compute buffer size is 125.6299 MiB, matches expectation of 125.6299 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   0.1299 MiB, matches expectation of   0.1299 MiB",
+          "llama_device_accept: lazy_skipped=3 flushed=3",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB"
+        ]
+      },
+      {
+        "prompt": "python",
+        "verify_batch": 4,
+        "fault_inject": false,
+        "rc": 0,
+        "pass": true,
+        "tail": [
+          "llama_device_accept: lazy_skipped=3 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=19 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=4 flushed=4",
+          "~llama_context:      ROCm0 compute buffer size is 125.6299 MiB, matches expectation of 125.6299 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   0.1299 MiB, matches expectation of   0.1299 MiB",
+          "llama_device_accept: lazy_skipped=3 flushed=3",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB"
+        ]
+      },
+      {
+        "prompt": "python",
+        "verify_batch": 8,
+        "fault_inject": false,
+        "rc": 0,
+        "pass": true,
+        "tail": [
+          "llama_device_accept: lazy_skipped=3 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=21 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=8 flushed=8",
+          "~llama_context:      ROCm0 compute buffer size is 125.6299 MiB, matches expectation of 125.6299 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   0.1299 MiB, matches expectation of   0.1299 MiB",
+          "llama_device_accept: lazy_skipped=3 flushed=3",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB"
+        ]
+      },
+      {
+        "prompt": "math",
+        "verify_batch": 2,
+        "fault_inject": false,
+        "rc": 0,
+        "pass": true,
+        "tail": [
+          "llama_device_accept: lazy_skipped=3 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=34 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=2 flushed=2",
+          "~llama_context:      ROCm0 compute buffer size is 125.6299 MiB, matches expectation of 125.6299 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   0.1299 MiB, matches expectation of   0.1299 MiB",
+          "llama_device_accept: lazy_skipped=3 flushed=3",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB"
+        ]
+      },
+      {
+        "prompt": "math",
+        "verify_batch": 4,
+        "fault_inject": false,
+        "rc": 0,
+        "pass": true,
+        "tail": [
+          "llama_device_accept: lazy_skipped=3 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=34 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=4 flushed=4",
+          "~llama_context:      ROCm0 compute buffer size is 125.6299 MiB, matches expectation of 125.6299 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   0.1299 MiB, matches expectation of   0.1299 MiB",
+          "llama_device_accept: lazy_skipped=3 flushed=3",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB"
+        ]
+      },
+      {
+        "prompt": "math",
+        "verify_batch": 8,
+        "fault_inject": false,
+        "rc": 0,
+        "pass": true,
+        "tail": [
+          "llama_device_accept: lazy_skipped=3 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=34 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=8 flushed=8",
+          "~llama_context:      ROCm0 compute buffer size is 125.6299 MiB, matches expectation of 125.6299 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   0.1299 MiB, matches expectation of   0.1299 MiB",
+          "llama_device_accept: lazy_skipped=3 flushed=3",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB"
+        ]
+      }
+    ],
+    "fault_runs": [
+      {
+        "prompt": "jet",
+        "verify_batch": 2,
+        "fault_inject": true,
+        "rc": 1,
+        "detected": true,
+        "tail": [
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=14 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=2 flushed=2",
+          "~llama_context:      ROCm0 compute buffer size is 125.6299 MiB, matches expectation of 125.6299 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   0.1299 MiB, matches expectation of   0.1299 MiB",
+          "llama_device_accept: lazy_skipped=3 flushed=3",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB"
+        ]
+      },
+      {
+        "prompt": "jet",
+        "verify_batch": 4,
+        "fault_inject": true,
+        "rc": 2,
+        "detected": false,
+        "tail": [
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=15 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=4 flushed=4",
+          "~llama_context:      ROCm0 compute buffer size is 125.6299 MiB, matches expectation of 125.6299 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   0.1299 MiB, matches expectation of   0.1299 MiB",
+          "llama_device_accept: lazy_skipped=3 flushed=3",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB"
+        ]
+      },
+      {
+        "prompt": "jet",
+        "verify_batch": 8,
+        "fault_inject": true,
+        "rc": 1,
+        "detected": true,
+        "tail": [
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=17 flushed=1",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+          "llama_device_accept: lazy_skipped=8 flushed=8",
+          "~llama_context:      ROCm0 compute buffer size is 125.6299 MiB, matches expectation of 125.6299 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   0.1299 MiB, matches expectation of   0.1299 MiB",
+          "llama_device_accept: lazy_skipped=3 flushed=3",
+          "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+          "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB"
+        ]
+      }
+    ]
+  },
+  "d1k_control_vs_db4588bf2": {
+    "q4_np8_d1k": {
+      "base_med": 473.88523801844644,
+      "cand_med": 473.3466211458054,
+      "gain_pct": -0.1136597702205866,
+      "spread_pct": 0.5381295112176362,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      }
+    },
+    "q4_np4_d1k": {
+      "base_med": 315.80492966557586,
+      "cand_med": 315.81416756972163,
+      "gain_pct": 0.002925193142355731,
+      "spread_pct": 0.9292700187595558,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      }
+    },
+    "q4_np1_d1k": {
+      "base_med": 141.19902240251787,
+      "cand_med": 142.62605583901325,
+      "gain_pct": 1.0106539069564713,
+      "spread_pct": 1.3230216236151717,
+      "parity": {
+        "base_base": true,
+        "base_cand": true
+      }
+    }
+  },
+  "content_sha256": "b037b37de378bdf72b646e210f1e1a4d4a77e026b3ae7bb9b5374e8697800237"
+}
