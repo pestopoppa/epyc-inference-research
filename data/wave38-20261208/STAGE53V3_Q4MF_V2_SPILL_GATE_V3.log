@@ -1,0 +1,25 @@
+# 2026-12-08T17:02:30Z sha256 7e09a373aafcedacb46601e403084780a4caaa7f3397b7ee09d32dc07b21385f  build-hip/bin/libggml-hip.so.0.16.0
+Extracted 8139 unique kernels (9695 entries) in 1.907s | agpr>0: 816, scratch>0: 2653, vspill>0: 432, sspill>0: 1090, dynstack: 0
+Kernel                                                            VGPR  AGPR  TotV  SGPR   ScrB    LDS   VSp  SSp Dyn Occ
+-------------------------------------------------------------------------------------------------------------------------
+_ZL20flash_attn_ext_mma_qILi576ELi512ELi1ELi32ELb0ELb1EL9ggml...   512   256   512   106   1452      0   390   47   N   1
+... (8138 more kernels omitted; pass --top 0 to show all)
+
+REGRESSION GATE [PASS]: matched=8129 (baseline=8129, candidate=8139, new=10, removed=0, violations=0, improvements=0)
+exit=0
+
+## q4mf kernels
+Extracted 10 unique kernels (9695 entries) in 1.778s | agpr>0: 0, scratch>0: 0, vspill>0: 0, sspill>0: 0, dynstack: 0
+Kernel                                                            VGPR  AGPR  TotV  SGPR   ScrB    LDS   VSp  SSp Dyn Occ
+-------------------------------------------------------------------------------------------------------------------------
+_ZL12q4mf_mul_matIL9ggml_type13ELi2EEvPKcjjjjS2_jiiiiPflS3_Pj      126     0   126    90      0  21504     0    0   N   3
+_ZL12q4mf_mul_matIL9ggml_type12ELi2EEvPKcjjjjS2_jiiiiPflS3_Pj      113     0   113    84      0  20480     0    0   N   3
+_ZL12q4mf_mul_matIL9ggml_type12ELi1EEvPKcjjjjS2_jiiiiPflS3_Pj      106     0   106    78      0  15360     0    0   N   4
+_ZL12q4mf_mul_matIL9ggml_type23ELi2EEvPKcjjjjS2_jiiiiPflS3_Pj      104     0   104    84      0  19456     0    0   N   3
+_ZL12q4mf_mul_matIL9ggml_type13ELi1EEvPKcjjjjS2_jiiiiPflS3_Pj       97     0    97    78      0  16384     0    0   N   4
+_ZL12q4mf_mul_matIL9ggml_type23ELi1EEvPKcjjjjS2_jiiiiPflS3_Pj       92     0    92    78      0  14848     0    0   N   4
+_ZL11q4mf_repackPKmiilPm                                            21     0    21    30      0      0     0    0   N   8
+_ZL8q4mf_preIL9ggml_type12EEvPKfliiPcPji                            14     0    14    22      0      0     0    0   N   8
+_ZL8q4mf_preIL9ggml_type13EEvPKfliiPcPji                            14     0    14    22      0      0     0    0   N   8
+_ZL8q4mf_preIL9ggml_type23EEvPKfliiPcPji                            14     0    14    22      0      0     0    0   N   8
+exit=0
