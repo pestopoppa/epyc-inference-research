@@ -1,0 +1,566 @@
+{
+  "created": "2026-12-08T11:40:30Z",
+  "kld": {
+    "q4_b4": {
+      "base_aa": {
+        "rc": 0,
+        "mean_kld": -1e-06,
+        "ppl": null,
+        "log": "/dev/shm/s1-wave37-build/gates/q4_b4.aa.log"
+      },
+      "arms": {
+        "w37_default": {
+          "rc": 0,
+          "mean_kld": -1e-06,
+          "ppl": null,
+          "log": "/dev/shm/s1-wave37-build/gates/q4_b4.w37_default.log"
+        },
+        "w37_p123": {
+          "rc": 0,
+          "mean_kld": -1e-06,
+          "ppl": null,
+          "log": "/dev/shm/s1-wave37-build/gates/q4_b4.w37_p123.log"
+        },
+        "w37_d7": {
+          "rc": 0,
+          "mean_kld": -1e-06,
+          "ppl": null,
+          "log": "/dev/shm/s1-wave37-build/gates/q4_b4.w37_d7.log"
+        },
+        "w37_all": {
+          "rc": 0,
+          "mean_kld": -1e-06,
+          "ppl": null,
+          "log": "/dev/shm/s1-wave37-build/gates/q4_b4.w37_all.log"
+        }
+      }
+    },
+    "q4_20k": {
+      "base_aa": {
+        "rc": 0,
+        "mean_kld": 0.0,
+        "ppl": null,
+        "log": "/dev/shm/s1-wave37-build/gates/q4_20k.aa.log"
+      },
+      "arms": {
+        "w37_default": {
+          "rc": 0,
+          "mean_kld": 0.0,
+          "ppl": null,
+          "log": "/dev/shm/s1-wave37-build/gates/q4_20k.w37_default.log"
+        },
+        "w37_p123": {
+          "rc": 0,
+          "mean_kld": 0.0,
+          "ppl": null,
+          "log": "/dev/shm/s1-wave37-build/gates/q4_20k.w37_p123.log"
+        },
+        "w37_d7": {
+          "rc": 0,
+          "mean_kld": 0.0,
+          "ppl": null,
+          "log": "/dev/shm/s1-wave37-build/gates/q4_20k.w37_d7.log"
+        },
+        "w37_all": {
+          "rc": 0,
+          "mean_kld": 0.0,
+          "ppl": null,
+          "log": "/dev/shm/s1-wave37-build/gates/q4_20k.w37_all.log"
+        }
+      }
+    }
+  },
+  "g0_verify": {
+    "w37_default": {
+      "files": {
+        "kernel": "/dev/shm/s1-wave37-build/gates/g0_verify/w37_default/w37_default_kernel_trace.csv",
+        "hip": "/dev/shm/s1-wave37-build/gates/g0_verify/w37_default/w37_default_hip_api_trace.csv",
+        "mem": "/dev/shm/s1-wave37-build/gates/g0_verify/w37_default/w37_default_memory_copy_trace.csv"
+      },
+      "n_steady_steps": 27,
+      "gpu_span_med_ms": 19.13,
+      "gap_med_ms": 3.475,
+      "gap_min_ms": 3.217,
+      "gap_max_ms": 3.738,
+      "segments_med_ms": {
+        "wake_up": 0.659,
+        "host": 2.349,
+        "upload": 0.414,
+        "launch": 0.023
+      },
+      "h2d_copies_per_step_med": 16,
+      "h2d_bytes_per_step_med": 0,
+      "upload_syncs_per_step_med": 7,
+      "top15_hip_apis_in_gap": [
+        {
+          "api": "hipStreamSynchronize",
+          "calls_per_step": 10.07,
+          "ms_per_step": 0.283
+        },
+        {
+          "api": "hipMemcpyAsync",
+          "calls_per_step": 15.0,
+          "ms_per_step": 0.128
+        },
+        {
+          "api": "hipGraphLaunch",
+          "calls_per_step": 1.0,
+          "ms_per_step": 0.021
+        },
+        {
+          "api": "hipGetDevice",
+          "calls_per_step": 20.07,
+          "ms_per_step": 0.001
+        }
+      ],
+      "mem_columns_sample": [
+        "Kind",
+        "Direction",
+        "Source_Agent_Id",
+        "Destination_Agent_Id",
+        "Correlation_Id",
+        "Start_Timestamp",
+        "End_Timestamp"
+      ],
+      "agg_tps": 303.21,
+      "qsa_score_fuse_debug": [
+        "0.12.669.592 W qsa_score_fuse: indexer_score-3 T=2048 S=1: reject: T outside 1..8",
+        "0.12.730.110 W qsa_score_fuse: indexer_score-7 T=2048 S=1: reject: T outside 1..8",
+        "0.12.769.763 W qsa_score_fuse: indexer_score-11 T=2048 S=1: reject: T outside 1..8",
+        "0.12.809.643 W qsa_score_fuse: indexer_score-15 T=2048 S=1: reject: T outside 1..8",
+        "0.12.849.190 W qsa_score_fuse: indexer_score-19 T=2048 S=1: reject: T outside 1..8",
+        "0.12.889.780 W qsa_score_fuse: indexer_score-23 T=2048 S=1: reject: T outside 1..8",
+        "0.12.931.615 W qsa_score_fuse: indexer_score-27 T=2048 S=1: reject: T outside 1..8",
+        "0.12.986.921 W qsa_score_fuse: indexer_score-31 T=2048 S=1: reject: T outside 1..8",
+        "0.13.028.406 W qsa_score_fuse: indexer_score-35 T=2048 S=1: reject: T outside 1..8",
+        "0.13.070.972 W qsa_score_fuse: indexer_score-39 T=2048 S=1: reject: T outside 1..8",
+        "0.27.269.354 W qsa_score_fuse: indexer_score-3 T=2044 S=1: reject: T outside 1..8",
+        "0.27.271.040 W qsa_score_fuse: indexer_score-7 T=2044 S=1: reject: T outside 1..8",
+        "0.27.272.554 W qsa_score_fuse: indexer_score-11 T=2044 S=1: reject: T outside 1..8",
+        "0.27.273.903 W qsa_score_fuse: indexer_score-15 T=2044 S=1: reject: T outside 1..8",
+        "0.27.275.468 W qsa_score_fuse: indexer_score-19 T=2044 S=1: reject: T outside 1..8",
+        "0.27.277.034 W qsa_score_fuse: indexer_score-23 T=2044 S=1: reject: T outside 1..8",
+        "0.27.278.570 W qsa_score_fuse: indexer_score-27 T=2044 S=1: reject: T outside 1..8",
+        "0.27.280.034 W qsa_score_fuse: indexer_score-31 T=2044 S=1: reject: T outside 1..8",
+        "0.27.281.362 W qsa_score_fuse: indexer_score-35 T=2044 S=1: reject: T outside 1..8",
+        "0.27.282.699 W qsa_score_fuse: indexer_score-39 T=2044 S=1: reject: T outside 1..8",
+        "0.27.794.205 W qsa_score_fuse: indexer_score-3 T=4 S=1: reject: mask node is CPY, not RESHAPE",
+        "0.27.803.050 W qsa_score_fuse: indexer_score-7 T=4 S=1: match",
+        "0.27.803.782 W qsa_score_fuse: indexer_score-11 T=4 S=1: match",
+        "0.27.804.565 W qsa_score_fuse: indexer_score-15 T=4 S=1: match",
+        "0.27.805.254 W qsa_score_fuse: indexer_score-19 T=4 S=1: match",
+        "0.27.805.839 W qsa_score_fuse: indexer_score-23 T=4 S=1: match",
+        "0.27.806.470 W qsa_score_fuse: indexer_score-27 T=4 S=1: match",
+        "0.27.807.064 W qsa_score_fuse: indexer_score-31 T=4 S=1: match",
+        "0.27.807.640 W qsa_score_fuse: indexer_score-35 T=4 S=1: match",
+        "0.27.808.228 W qsa_score_fuse: indexer_score-39 T=4 S=1: match",
+        "2.17.647.218 W qsa_score_fuse: indexer_score-3 T=1 S=8: reject: mask node is CPY, not RESHAPE",
+        "2.17.647.730 W qsa_score_fuse: indexer_score-7 T=1 S=8: match",
+        "2.17.648.211 W qsa_score_fuse: indexer_score-11 T=1 S=8: match",
+        "2.17.648.613 W qsa_score_fuse: indexer_score-15 T=1 S=8: match",
+        "2.17.649.014 W qsa_score_fuse: indexer_score-19 T=1 S=8: match",
+        "2.17.649.403 W qsa_score_fuse: indexer_score-23 T=1 S=8: match",
+        "2.17.649.782 W qsa_score_fuse: indexer_score-27 T=1 S=8: match",
+        "2.17.650.158 W qsa_score_fuse: indexer_score-31 T=1 S=8: match",
+        "2.17.650.547 W qsa_score_fuse: indexer_score-35 T=1 S=8: match",
+        "2.17.650.956 W qsa_score_fuse: indexer_score-39 T=1 S=8: reject: out overlaps bias cell_blk",
+        "2.17.696.849 W qsa_score_fuse: indexer_score-3 T=3 S=7: reject: mask node is CPY, not RESHAPE",
+        "2.17.705.920 W qsa_score_fuse: indexer_score-7 T=3 S=7: match",
+        "2.17.706.644 W qsa_score_fuse: indexer_score-11 T=3 S=7: match",
+        "2.17.707.344 W qsa_score_fuse: indexer_score-15 T=3 S=7: match",
+        "2.17.707.983 W qsa_score_fuse: indexer_score-19 T=3 S=7: match",
+        "2.17.708.568 W qsa_score_fuse: indexer_score-23 T=3 S=7: match",
+        "2.17.709.310 W qsa_score_fuse: indexer_score-27 T=3 S=7: match",
+        "2.17.709.872 W qsa_score_fuse: indexer_score-31 T=3 S=7: match",
+        "2.17.710.423 W qsa_score_fuse: indexer_score-35 T=3 S=7: match",
+        "2.17.710.979 W qsa_score_fuse: indexer_score-39 T=3 S=7: match",
+        "2.17.836.318 W qsa_score_fuse: indexer_score-3 T=1 S=7: reject: mask node is CPY, not RESHAPE",
+        "2.17.836.790 W qsa_score_fuse: indexer_score-7 T=1 S=7: match",
+        "2.17.837.193 W qsa_score_fuse: indexer_score-11 T=1 S=7: match",
+        "2.17.837.586 W qsa_score_fuse: indexer_score-15 T=1 S=7: match",
+        "2.17.837.952 W qsa_score_fuse: indexer_score-19 T=1 S=7: match",
+        "2.17.838.330 W qsa_score_fuse: indexer_score-23 T=1 S=7: match",
+        "2.17.838.739 W qsa_score_fuse: indexer_score-27 T=1 S=7: match",
+        "2.17.839.159 W qsa_score_fuse: indexer_score-31 T=1 S=7: match",
+        "2.17.839.553 W qsa_score_fuse: indexer_score-35 T=1 S=7: match",
+        "2.17.840.205 W qsa_score_fuse: indexer_score-39 T=1 S=7: reject: out overlaps bias cell_blk",
+        "2.18.007.055 W qsa_score_fuse: indexer_score-3 T=4 S=3: reject: mask node is CPY, not RESHAPE",
+        "2.18.007.692 W qsa_score_fuse: indexer_score-7 T=4 S=3: match",
+        "2.18.008.217 W qsa_score_fuse: indexer_score-11 T=4 S=3: match",
+        "2.18.008.800 W qsa_score_fuse: indexer_score-15 T=4 S=3: match",
+        "2.18.009.351 W qsa_score_fuse: indexer_score-19 T=4 S=3: match",
+        "2.18.009.885 W qsa_score_fuse: indexer_score-23 T=4 S=3: match",
+        "2.18.010.378 W qsa_score_fuse: indexer_score-27 T=4 S=3: match",
+        "2.18.010.851 W qsa_score_fuse: indexer_score-31 T=4 S=3: match",
+        "2.18.011.355 W qsa_score_fuse: indexer_score-35 T=4 S=3: match",
+        "2.18.011.813 W qsa_score_fuse: indexer_score-39 T=4 S=3: match",
+        "2.18.203.440 W qsa_score_fuse: indexer_score-3 T=3 S=5: reject: mask node is CPY, not RESHAPE",
+        "2.18.204.057 W qsa_score_fuse: indexer_score-7 T=3 S=5: match",
+        "2.18.204.566 W qsa_score_fuse: indexer_score-11 T=3 S=5: match",
+        "2.18.205.047 W qsa_score_fuse: indexer_score-15 T=3 S=5: match",
+        "2.18.205.539 W qsa_score_fuse: indexer_score-19 T=3 S=5: match",
+        "2.18.206.249 W qsa_score_fuse: indexer_score-23 T=3 S=5: match",
+        "2.18.206.785 W qsa_score_fuse: indexer_score-27 T=3 S=5: match",
+        "2.18.207.313 W qsa_score_fuse: indexer_score-31 T=3 S=5: match",
+        "2.18.207.845 W qsa_score_fuse: indexer_score-35 T=3 S=5: match",
+        "2.18.208.336 W qsa_score_fuse: indexer_score-39 T=3 S=5: match",
+        "2.18.999.524 W qsa_score_fuse: indexer_score-3 T=1 S=5: reject: mask node is CPY, not RESHAPE",
+        "2.19.000.062 W qsa_score_fuse: indexer_score-7 T=1 S=5: match",
+        "2.19.000.537 W qsa_score_fuse: indexer_score-11 T=1 S=5: match",
+        "2.19.000.959 W qsa_score_fuse: indexer_score-15 T=1 S=5: match",
+        "2.19.001.348 W qsa_score_fuse: indexer_score-19 T=1 S=5: match",
+        "2.19.001.730 W qsa_score_fuse: indexer_score-23 T=1 S=5: match",
+        "2.19.002.132 W qsa_score_fuse: indexer_score-27 T=1 S=5: match",
+        "2.19.002.522 W qsa_score_fuse: indexer_score-31 T=1 S=5: match",
+        "2.19.003.353 W qsa_score_fuse: indexer_score-35 T=1 S=5: match",
+        "2.19.003.754 W qsa_score_fuse: indexer_score-39 T=1 S=5: reject: out overlaps bias cell_blk"
+      ],
+      "t1_s8_matches": 8,
+      "t1_s8_rejects": [
+        "2.17.647.218 W qsa_score_fuse: indexer_score-3 T=1 S=8: reject: mask node is CPY, not RESHAPE",
+        "2.17.650.956 W qsa_score_fuse: indexer_score-39 T=1 S=8: reject: out overlaps bias cell_blk"
+      ]
+    },
+    "w37_p123": {
+      "files": {
+        "kernel": "/dev/shm/s1-wave37-build/gates/g0_verify/w37_p123/w37_p123_kernel_trace.csv",
+        "hip": "/dev/shm/s1-wave37-build/gates/g0_verify/w37_p123/w37_p123_hip_api_trace.csv",
+        "mem": "/dev/shm/s1-wave37-build/gates/g0_verify/w37_p123/w37_p123_memory_copy_trace.csv"
+      },
+      "n_steady_steps": 28,
+      "gpu_span_med_ms": 19.672,
+      "gap_med_ms": 0.648,
+      "gap_min_ms": 0.608,
+      "gap_max_ms": 9.936,
+      "segments_med_ms": {
+        "wake_up": 0.036,
+        "host": 0.148,
+        "upload": 0.427,
+        "launch": 0.02
+      },
+      "h2d_copies_per_step_med": 28.5,
+      "h2d_bytes_per_step_med": 0.0,
+      "upload_syncs_per_step_med": 5.0,
+      "top15_hip_apis_in_gap": [
+        {
+          "api": "hipMemcpyAsync",
+          "calls_per_step": 29.04,
+          "ms_per_step": 0.291
+        },
+        {
+          "api": "hipStreamSynchronize",
+          "calls_per_step": 8.04,
+          "ms_per_step": 0.128
+        },
+        {
+          "api": "hipGraphInstantiate",
+          "calls_per_step": 0.04,
+          "ms_per_step": 0.063
+        },
+        {
+          "api": "hipLaunchKernel",
+          "calls_per_step": 35.86,
+          "ms_per_step": 0.027
+        },
+        {
+          "api": "hipGraphLaunch",
+          "calls_per_step": 1.0,
+          "ms_per_step": 0.018
+        },
+        {
+          "api": "hipGetDevice",
+          "calls_per_step": 42.75,
+          "ms_per_step": 0.002
+        },
+        {
+          "api": "hipGetLastError",
+          "calls_per_step": 35.04,
+          "ms_per_step": 0.001
+        },
+        {
+          "api": "hipStreamBeginCapture",
+          "calls_per_step": 0.04,
+          "ms_per_step": 0.0
+        },
+        {
+          "api": "hipMemcpy2DAsync",
+          "calls_per_step": 0.54,
+          "ms_per_step": 0.0
+        },
+        {
+          "api": "hipMemsetAsync",
+          "calls_per_step": 0.36,
+          "ms_per_step": 0.0
+        },
+        {
+          "api": "hipStreamEndCapture",
+          "calls_per_step": 0.04,
+          "ms_per_step": 0.0
+        }
+      ],
+      "mem_columns_sample": [
+        "Kind",
+        "Direction",
+        "Source_Agent_Id",
+        "Destination_Agent_Id",
+        "Correlation_Id",
+        "Start_Timestamp",
+        "End_Timestamp"
+      ],
+      "agg_tps": 341.04,
+      "qsa_score_fuse_debug": [
+        "0.12.720.805 W qsa_score_fuse: indexer_score-3 T=2048 S=1: reject: T outside 1..8",
+        "0.12.782.556 W qsa_score_fuse: indexer_score-7 T=2048 S=1: reject: T outside 1..8",
+        "0.12.822.907 W qsa_score_fuse: indexer_score-11 T=2048 S=1: reject: T outside 1..8",
+        "0.12.863.225 W qsa_score_fuse: indexer_score-15 T=2048 S=1: reject: T outside 1..8",
+        "0.12.902.986 W qsa_score_fuse: indexer_score-19 T=2048 S=1: reject: T outside 1..8",
+        "0.12.943.803 W qsa_score_fuse: indexer_score-23 T=2048 S=1: reject: T outside 1..8",
+        "0.12.985.664 W qsa_score_fuse: indexer_score-27 T=2048 S=1: reject: T outside 1..8",
+        "0.13.026.706 W qsa_score_fuse: indexer_score-31 T=2048 S=1: reject: T outside 1..8",
+        "0.13.068.220 W qsa_score_fuse: indexer_score-35 T=2048 S=1: reject: T outside 1..8",
+        "0.13.110.937 W qsa_score_fuse: indexer_score-39 T=2048 S=1: reject: T outside 1..8",
+        "0.27.192.102 W qsa_score_fuse: indexer_score-3 T=2044 S=1: reject: T outside 1..8",
+        "0.27.194.103 W qsa_score_fuse: indexer_score-7 T=2044 S=1: reject: T outside 1..8",
+        "0.27.195.720 W qsa_score_fuse: indexer_score-11 T=2044 S=1: reject: T outside 1..8",
+        "0.27.197.194 W qsa_score_fuse: indexer_score-15 T=2044 S=1: reject: T outside 1..8",
+        "0.27.198.867 W qsa_score_fuse: indexer_score-19 T=2044 S=1: reject: T outside 1..8",
+        "0.27.200.531 W qsa_score_fuse: indexer_score-23 T=2044 S=1: reject: T outside 1..8",
+        "0.27.202.639 W qsa_score_fuse: indexer_score-27 T=2044 S=1: reject: T outside 1..8",
+        "0.27.204.219 W qsa_score_fuse: indexer_score-31 T=2044 S=1: reject: T outside 1..8",
+        "0.27.205.660 W qsa_score_fuse: indexer_score-35 T=2044 S=1: reject: T outside 1..8",
+        "0.27.207.111 W qsa_score_fuse: indexer_score-39 T=2044 S=1: reject: T outside 1..8",
+        "0.27.718.067 W qsa_score_fuse: indexer_score-3 T=4 S=1: reject: mask node is CPY, not RESHAPE",
+        "0.27.736.196 W qsa_score_fuse: indexer_score-7 T=4 S=1: match",
+        "0.27.736.994 W qsa_score_fuse: indexer_score-11 T=4 S=1: match",
+        "0.27.738.150 W qsa_score_fuse: indexer_score-15 T=4 S=1: match",
+        "0.27.738.950 W qsa_score_fuse: indexer_score-19 T=4 S=1: match",
+        "0.27.739.659 W qsa_score_fuse: indexer_score-23 T=4 S=1: match",
+        "0.27.740.313 W qsa_score_fuse: indexer_score-27 T=4 S=1: match",
+        "0.27.741.069 W qsa_score_fuse: indexer_score-31 T=4 S=1: match",
+        "0.27.741.726 W qsa_score_fuse: indexer_score-35 T=4 S=1: match",
+        "0.27.742.368 W qsa_score_fuse: indexer_score-39 T=4 S=1: match",
+        "2.19.042.663 W qsa_score_fuse: indexer_score-3 T=1 S=7: reject: mask node is CPY, not RESHAPE",
+        "2.19.043.125 W qsa_score_fuse: indexer_score-7 T=1 S=7: match",
+        "2.19.043.843 W qsa_score_fuse: indexer_score-11 T=1 S=7: match",
+        "2.19.044.213 W qsa_score_fuse: indexer_score-15 T=1 S=7: match",
+        "2.19.044.578 W qsa_score_fuse: indexer_score-19 T=1 S=7: match",
+        "2.19.044.949 W qsa_score_fuse: indexer_score-23 T=1 S=7: match",
+        "2.19.045.312 W qsa_score_fuse: indexer_score-27 T=1 S=7: match",
+        "2.19.045.672 W qsa_score_fuse: indexer_score-31 T=1 S=7: match",
+        "2.19.046.029 W qsa_score_fuse: indexer_score-35 T=1 S=7: match",
+        "2.19.046.420 W qsa_score_fuse: indexer_score-39 T=1 S=7: match",
+        "2.19.117.605 W qsa_score_fuse: indexer_score-3 T=3 S=6: reject: mask node is CPY, not RESHAPE",
+        "2.19.126.059 W qsa_score_fuse: indexer_score-7 T=3 S=6: match",
+        "2.19.126.666 W qsa_score_fuse: indexer_score-11 T=3 S=6: match",
+        "2.19.127.203 W qsa_score_fuse: indexer_score-15 T=3 S=6: match",
+        "2.19.127.765 W qsa_score_fuse: indexer_score-19 T=3 S=6: match",
+        "2.19.128.310 W qsa_score_fuse: indexer_score-23 T=3 S=6: match",
+        "2.19.128.830 W qsa_score_fuse: indexer_score-27 T=3 S=6: match",
+        "2.19.129.416 W qsa_score_fuse: indexer_score-31 T=3 S=6: match",
+        "2.19.129.953 W qsa_score_fuse: indexer_score-35 T=3 S=6: match",
+        "2.19.130.507 W qsa_score_fuse: indexer_score-39 T=3 S=6: match",
+        "2.19.172.446 W qsa_score_fuse: indexer_score-3 T=1 S=8: reject: mask node is CPY, not RESHAPE",
+        "2.19.172.850 W qsa_score_fuse: indexer_score-7 T=1 S=8: match",
+        "2.19.173.193 W qsa_score_fuse: indexer_score-11 T=1 S=8: match",
+        "2.19.173.524 W qsa_score_fuse: indexer_score-15 T=1 S=8: match",
+        "2.19.173.848 W qsa_score_fuse: indexer_score-19 T=1 S=8: match",
+        "2.19.174.181 W qsa_score_fuse: indexer_score-23 T=1 S=8: match",
+        "2.19.174.518 W qsa_score_fuse: indexer_score-27 T=1 S=8: match",
+        "2.19.174.861 W qsa_score_fuse: indexer_score-31 T=1 S=8: match",
+        "2.19.175.198 W qsa_score_fuse: indexer_score-35 T=1 S=8: match",
+        "2.19.175.536 W qsa_score_fuse: indexer_score-39 T=1 S=8: match",
+        "2.19.638.570 W qsa_score_fuse: indexer_score-3 T=3 S=7: reject: mask node is CPY, not RESHAPE",
+        "2.19.639.271 W qsa_score_fuse: indexer_score-7 T=3 S=7: match",
+        "2.19.639.820 W qsa_score_fuse: indexer_score-11 T=3 S=7: match",
+        "2.19.640.351 W qsa_score_fuse: indexer_score-15 T=3 S=7: match",
+        "2.19.640.907 W qsa_score_fuse: indexer_score-19 T=3 S=7: match",
+        "2.19.641.452 W qsa_score_fuse: indexer_score-23 T=3 S=7: match",
+        "2.19.641.992 W qsa_score_fuse: indexer_score-27 T=3 S=7: match",
+        "2.19.642.507 W qsa_score_fuse: indexer_score-31 T=3 S=7: match",
+        "2.19.643.032 W qsa_score_fuse: indexer_score-35 T=3 S=7: match",
+        "2.19.643.562 W qsa_score_fuse: indexer_score-39 T=3 S=7: match"
+      ],
+      "t1_s8_matches": 9,
+      "t1_s8_rejects": [
+        "2.19.172.446 W qsa_score_fuse: indexer_score-3 T=1 S=8: reject: mask node is CPY, not RESHAPE"
+      ]
+    },
+    "w37_d7": {
+      "files": {
+        "kernel": "/dev/shm/s1-wave37-build/gates/g0_verify/w37_d7/w37_d7_kernel_trace.csv",
+        "hip": "/dev/shm/s1-wave37-build/gates/g0_verify/w37_d7/w37_d7_hip_api_trace.csv",
+        "mem": "/dev/shm/s1-wave37-build/gates/g0_verify/w37_d7/w37_d7_memory_copy_trace.csv"
+      },
+      "n_steady_steps": 27,
+      "gpu_span_med_ms": 19.271,
+      "gap_med_ms": 0.653,
+      "gap_min_ms": 0.619,
+      "gap_max_ms": 0.826,
+      "segments_med_ms": {
+        "wake_up": 0.037,
+        "host": 0.155,
+        "upload": 0.431,
+        "launch": 0.02
+      },
+      "h2d_copies_per_step_med": 28,
+      "h2d_bytes_per_step_med": 0,
+      "upload_syncs_per_step_med": 5,
+      "top15_hip_apis_in_gap": [
+        {
+          "api": "hipMemcpyAsync",
+          "calls_per_step": 28.96,
+          "ms_per_step": 0.288
+        },
+        {
+          "api": "hipStreamSynchronize",
+          "calls_per_step": 8.04,
+          "ms_per_step": 0.127
+        },
+        {
+          "api": "hipGraphLaunch",
+          "calls_per_step": 1.0,
+          "ms_per_step": 0.018
+        },
+        {
+          "api": "hipGetDevice",
+          "calls_per_step": 32.0,
+          "ms_per_step": 0.001
+        }
+      ],
+      "mem_columns_sample": [
+        "Kind",
+        "Direction",
+        "Source_Agent_Id",
+        "Destination_Agent_Id",
+        "Correlation_Id",
+        "Start_Timestamp",
+        "End_Timestamp"
+      ],
+      "agg_tps": 326.1,
+      "qsa_score_fuse_debug": [
+        "0.12.551.268 W qsa_score_fuse: indexer_score-3 T=2048 S=1: reject: T outside 1..8",
+        "0.12.612.834 W qsa_score_fuse: indexer_score-7 T=2048 S=1: reject: T outside 1..8",
+        "0.12.653.211 W qsa_score_fuse: indexer_score-11 T=2048 S=1: reject: T outside 1..8",
+        "0.12.693.392 W qsa_score_fuse: indexer_score-15 T=2048 S=1: reject: T outside 1..8",
+        "0.12.733.257 W qsa_score_fuse: indexer_score-19 T=2048 S=1: reject: T outside 1..8",
+        "0.12.774.143 W qsa_score_fuse: indexer_score-23 T=2048 S=1: reject: T outside 1..8",
+        "0.12.816.008 W qsa_score_fuse: indexer_score-27 T=2048 S=1: reject: T outside 1..8",
+        "0.12.857.241 W qsa_score_fuse: indexer_score-31 T=2048 S=1: reject: T outside 1..8",
+        "0.12.901.139 W qsa_score_fuse: indexer_score-35 T=2048 S=1: reject: T outside 1..8",
+        "0.12.943.858 W qsa_score_fuse: indexer_score-39 T=2048 S=1: reject: T outside 1..8",
+        "0.27.261.214 W qsa_score_fuse: indexer_score-3 T=2044 S=1: reject: T outside 1..8",
+        "0.27.262.522 W qsa_score_fuse: indexer_score-7 T=2044 S=1: reject: T outside 1..8",
+        "0.27.264.100 W qsa_score_fuse: indexer_score-11 T=2044 S=1: reject: T outside 1..8",
+        "0.27.265.309 W qsa_score_fuse: indexer_score-15 T=2044 S=1: reject: T outside 1..8",
+        "0.27.266.662 W qsa_score_fuse: indexer_score-19 T=2044 S=1: reject: T outside 1..8",
+        "0.27.268.017 W qsa_score_fuse: indexer_score-23 T=2044 S=1: reject: T outside 1..8",
+        "0.27.269.286 W qsa_score_fuse: indexer_score-27 T=2044 S=1: reject: T outside 1..8",
+        "0.27.270.570 W qsa_score_fuse: indexer_score-31 T=2044 S=1: reject: T outside 1..8",
+        "0.27.271.774 W qsa_score_fuse: indexer_score-35 T=2044 S=1: reject: T outside 1..8",
+        "0.27.273.035 W qsa_score_fuse: indexer_score-39 T=2044 S=1: reject: T outside 1..8",
+        "0.27.774.148 W qsa_score_fuse: indexer_score-3 T=4 S=1: match",
+        "0.27.774.720 W qsa_score_fuse: indexer_score-7 T=4 S=1: match",
+        "0.27.775.249 W qsa_score_fuse: indexer_score-11 T=4 S=1: match",
+        "0.27.775.754 W qsa_score_fuse: indexer_score-15 T=4 S=1: match",
+        "0.27.776.336 W qsa_score_fuse: indexer_score-19 T=4 S=1: match",
+        "0.27.776.834 W qsa_score_fuse: indexer_score-23 T=4 S=1: match",
+        "0.27.777.356 W qsa_score_fuse: indexer_score-27 T=4 S=1: match",
+        "0.27.777.829 W qsa_score_fuse: indexer_score-31 T=4 S=1: match",
+        "0.27.778.324 W qsa_score_fuse: indexer_score-35 T=4 S=1: match",
+        "0.27.778.814 W qsa_score_fuse: indexer_score-39 T=4 S=1: match",
+        "2.18.666.785 W qsa_score_fuse: indexer_score-3 T=4 S=2: match",
+        "2.18.667.217 W qsa_score_fuse: indexer_score-7 T=4 S=2: match",
+        "2.18.667.586 W qsa_score_fuse: indexer_score-11 T=4 S=2: match",
+        "2.18.667.946 W qsa_score_fuse: indexer_score-15 T=4 S=2: match",
+        "2.18.668.320 W qsa_score_fuse: indexer_score-19 T=4 S=2: match",
+        "2.18.668.683 W qsa_score_fuse: indexer_score-23 T=4 S=2: match",
+        "2.18.669.048 W qsa_score_fuse: indexer_score-27 T=4 S=2: match",
+        "2.18.669.409 W qsa_score_fuse: indexer_score-31 T=4 S=2: match",
+        "2.18.669.760 W qsa_score_fuse: indexer_score-35 T=4 S=2: match",
+        "2.18.670.120 W qsa_score_fuse: indexer_score-39 T=4 S=2: match",
+        "2.18.833.408 W qsa_score_fuse: indexer_score-3 T=1 S=8: match",
+        "2.18.833.845 W qsa_score_fuse: indexer_score-7 T=1 S=8: match",
+        "2.18.834.232 W qsa_score_fuse: indexer_score-11 T=1 S=8: match",
+        "2.18.834.601 W qsa_score_fuse: indexer_score-15 T=1 S=8: match",
+        "2.18.834.972 W qsa_score_fuse: indexer_score-19 T=1 S=8: match",
+        "2.18.835.344 W qsa_score_fuse: indexer_score-23 T=1 S=8: match",
+        "2.18.835.773 W qsa_score_fuse: indexer_score-27 T=1 S=8: match",
+        "2.18.836.147 W qsa_score_fuse: indexer_score-31 T=1 S=8: match",
+        "2.18.836.510 W qsa_score_fuse: indexer_score-35 T=1 S=8: match",
+        "2.18.836.875 W qsa_score_fuse: indexer_score-39 T=1 S=8: match",
+        "2.18.881.884 W qsa_score_fuse: indexer_score-3 T=3 S=6: match",
+        "2.18.882.534 W qsa_score_fuse: indexer_score-7 T=3 S=6: match",
+        "2.18.883.135 W qsa_score_fuse: indexer_score-11 T=3 S=6: match",
+        "2.18.883.715 W qsa_score_fuse: indexer_score-15 T=3 S=6: match",
+        "2.18.884.325 W qsa_score_fuse: indexer_score-19 T=3 S=6: match",
+        "2.18.884.926 W qsa_score_fuse: indexer_score-23 T=3 S=6: match",
+        "2.18.885.536 W qsa_score_fuse: indexer_score-27 T=3 S=6: match",
+        "2.18.886.136 W qsa_score_fuse: indexer_score-31 T=3 S=6: match",
+        "2.18.886.718 W qsa_score_fuse: indexer_score-35 T=3 S=6: match",
+        "2.18.887.415 W qsa_score_fuse: indexer_score-39 T=3 S=6: match",
+        "2.19.011.854 W qsa_score_fuse: indexer_score-3 T=1 S=6: match",
+        "2.19.012.282 W qsa_score_fuse: indexer_score-7 T=1 S=6: match",
+        "2.19.012.656 W qsa_score_fuse: indexer_score-11 T=1 S=6: match",
+        "2.19.013.015 W qsa_score_fuse: indexer_score-15 T=1 S=6: match",
+        "2.19.013.381 W qsa_score_fuse: indexer_score-19 T=1 S=6: match",
+        "2.19.013.742 W qsa_score_fuse: indexer_score-23 T=1 S=6: match",
+        "2.19.014.109 W qsa_score_fuse: indexer_score-27 T=1 S=6: match",
+        "2.19.014.473 W qsa_score_fuse: indexer_score-31 T=1 S=6: match",
+        "2.19.014.842 W qsa_score_fuse: indexer_score-35 T=1 S=6: match",
+        "2.19.015.240 W qsa_score_fuse: indexer_score-39 T=1 S=6: match",
+        "2.19.344.183 W qsa_score_fuse: indexer_score-3 T=1 S=3: match",
+        "2.19.344.747 W qsa_score_fuse: indexer_score-7 T=1 S=3: match",
+        "2.19.345.253 W qsa_score_fuse: indexer_score-11 T=1 S=3: match",
+        "2.19.345.755 W qsa_score_fuse: indexer_score-15 T=1 S=3: match",
+        "2.19.346.260 W qsa_score_fuse: indexer_score-19 T=1 S=3: match",
+        "2.19.346.841 W qsa_score_fuse: indexer_score-23 T=1 S=3: match",
+        "2.19.347.337 W qsa_score_fuse: indexer_score-27 T=1 S=3: match",
+        "2.19.347.822 W qsa_score_fuse: indexer_score-31 T=1 S=3: match",
+        "2.19.348.340 W qsa_score_fuse: indexer_score-35 T=1 S=3: match",
+        "2.19.348.872 W qsa_score_fuse: indexer_score-39 T=1 S=3: match",
+        "2.19.381.098 W qsa_score_fuse: indexer_score-3 T=1 S=5: match",
+        "2.19.381.478 W qsa_score_fuse: indexer_score-7 T=1 S=5: match",
+        "2.19.381.828 W qsa_score_fuse: indexer_score-11 T=1 S=5: match",
+        "2.19.382.175 W qsa_score_fuse: indexer_score-15 T=1 S=5: match",
+        "2.19.382.519 W qsa_score_fuse: indexer_score-19 T=1 S=5: match",
+        "2.19.382.860 W qsa_score_fuse: indexer_score-23 T=1 S=5: match",
+        "2.19.383.204 W qsa_score_fuse: indexer_score-27 T=1 S=5: match",
+        "2.19.383.545 W qsa_score_fuse: indexer_score-31 T=1 S=5: match",
+        "2.19.383.888 W qsa_score_fuse: indexer_score-35 T=1 S=5: match",
+        "2.19.384.225 W qsa_score_fuse: indexer_score-39 T=1 S=5: match",
+        "2.19.418.253 W qsa_score_fuse: indexer_score-3 T=3 S=1: match",
+        "2.19.418.757 W qsa_score_fuse: indexer_score-7 T=3 S=1: match",
+        "2.19.419.246 W qsa_score_fuse: indexer_score-11 T=3 S=1: match",
+        "2.19.419.714 W qsa_score_fuse: indexer_score-15 T=3 S=1: match",
+        "2.19.420.198 W qsa_score_fuse: indexer_score-19 T=3 S=1: match",
+        "2.19.420.673 W qsa_score_fuse: indexer_score-23 T=3 S=1: match",
+        "2.19.421.140 W qsa_score_fuse: indexer_score-27 T=3 S=1: match",
+        "2.19.421.610 W qsa_score_fuse: indexer_score-31 T=3 S=1: match",
+        "2.19.422.108 W qsa_score_fuse: indexer_score-35 T=3 S=1: match",
+        "2.19.422.621 W qsa_score_fuse: indexer_score-39 T=3 S=1: match",
+        "2.19.445.939 W qsa_score_fuse: indexer_score-3 T=3 S=4: match",
+        "2.19.446.490 W qsa_score_fuse: indexer_score-7 T=3 S=4: match",
+        "2.19.446.948 W qsa_score_fuse: indexer_score-11 T=3 S=4: match",
+        "2.19.447.395 W qsa_score_fuse: indexer_score-15 T=3 S=4: match",
+        "2.19.447.850 W qsa_score_fuse: indexer_score-19 T=3 S=4: match",
+        "2.19.448.308 W qsa_score_fuse: indexer_score-23 T=3 S=4: match",
+        "2.19.448.750 W qsa_score_fuse: indexer_score-27 T=3 S=4: match",
+        "2.19.449.199 W qsa_score_fuse: indexer_score-31 T=3 S=4: match",
+        "2.19.449.657 W qsa_score_fuse: indexer_score-35 T=3 S=4: match",
+        "2.19.450.138 W qsa_score_fuse: indexer_score-39 T=3 S=4: match",
+        "2.20.152.376 W qsa_score_fuse: indexer_score-3 T=1 S=5: match (out aliases K/Q)",
+        "2.20.152.913 W qsa_score_fuse: indexer_score-7 T=1 S=5: match (out aliases K/Q)",
+        "2.20.153.405 W qsa_score_fuse: indexer_score-11 T=1 S=5: match (out aliases K/Q)",
+        "2.20.153.875 W qsa_score_fuse: indexer_score-15 T=1 S=5: match (out aliases K/Q)",
+        "2.20.154.353 W qsa_score_fuse: indexer_score-19 T=1 S=5: match (out aliases K/Q)",
+        "2.20.154.841 W qsa_score_fuse: indexer_score-23 T=1 S=5: match (out aliases K/Q)",
+        "2.20.155.343 W qsa_score_fuse: indexer_score-27 T=1 S=5: match (out aliases K/Q)",
+        "2.20.155.811 W qsa_score_fuse: indexer_score-31 T=1 S=5: match (out aliases K/Q)",
+        "2.20.156.271 W qsa_score_fuse: indexer_score-35 T=1 S=5: match (out aliases K/Q)",
+        "2.20.156.718 W qsa_score_fuse: indexer_score-39 T=1 S=5: match (out aliases K/Q)"
+      ],
+      "t1_s8_matches": 10,
+      "t1_s8_rejects": []
+    }
+  }
+}
