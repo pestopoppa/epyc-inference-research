@@ -1,0 +1,127 @@
+{
+  "q4_radix_mean_exact": true,
+  "q38_static_champ_self_exact": false,
+  "q38_static_champ_vs_exp_exact": false,
+  "dflash_runs": {
+    "q4_c": {
+      "tag": "q4_radix_champ",
+      "combined_sha": "0dc476cdd0e860a4d6c74e90ceaec83f5035225d93c0c4076454a4a727fd85f0",
+      "rows": [
+        {
+          "id": "code_1",
+          "tps": 145.76927457009452,
+          "draft_n": 270,
+          "draft_ok": 88,
+          "sha": "0a173d652c7836369aca44050228a8e53d0e299826e1523d41901a51d484137a"
+        },
+        {
+          "id": "prose_1",
+          "tps": 89.56096932956618,
+          "draft_n": 440,
+          "draft_ok": 62,
+          "sha": "4e4b1578cecbafbbc0be5817ecb6bc7324c1dd8b1910649ea7c1c48704e84dd0"
+        }
+      ]
+    },
+    "q4_e": {
+      "tag": "q4_radix_exp_mean",
+      "combined_sha": "0dc476cdd0e860a4d6c74e90ceaec83f5035225d93c0c4076454a4a727fd85f0",
+      "rows": [
+        {
+          "id": "code_1",
+          "tps": 144.35352177482656,
+          "draft_n": 270,
+          "draft_ok": 88,
+          "sha": "0a173d652c7836369aca44050228a8e53d0e299826e1523d41901a51d484137a"
+        },
+        {
+          "id": "prose_1",
+          "tps": 88.84896855371233,
+          "draft_n": 440,
+          "draft_ok": 62,
+          "sha": "4e4b1578cecbafbbc0be5817ecb6bc7324c1dd8b1910649ea7c1c48704e84dd0"
+        }
+      ]
+    },
+    "q38_c1": {
+      "tag": "q38_static_champ_1",
+      "combined_sha": "a711e0bf91c937a008832ef4fe0ea08fc77bbbcd9520f4d9263b79616991cf8e",
+      "rows": [
+        {
+          "id": "code_1",
+          "tps": 44.91986191353699,
+          "draft_n": 191,
+          "draft_ok": 99,
+          "sha": "bbdf35814650a1d7dc4cf892310ab1189ea17b8557111c8b7adca48d3c760688"
+        },
+        {
+          "id": "prose_1",
+          "tps": 26.719225610043758,
+          "draft_n": 304,
+          "draft_ok": 80,
+          "sha": "6d5d8090b758101a810321cee1150206d3156115cbfc40f65c0d137a5ac32c3a"
+        }
+      ]
+    },
+    "q38_c2": {
+      "tag": "q38_static_champ_2",
+      "combined_sha": "86a5e6c1e1979ec91235737255f9e34b3219ce7e102348edc178c646a8fdcfe2",
+      "rows": [
+        {
+          "id": "code_1",
+          "tps": 19.976281287265323,
+          "draft_n": 173,
+          "draft_ok": 102,
+          "sha": "59749ff5c56e93df4edc2f29887c2ff7975eafd4b58b8907fee1ec0a9824ce9a"
+        },
+        {
+          "id": "prose_1",
+          "tps": 24.56097261451553,
+          "draft_n": 321,
+          "draft_ok": 80,
+          "sha": "1ff75beccabf580940cc623b24d348b578e4e8ae83327e9b66094afc3d080e56"
+        }
+      ]
+    },
+    "q38_e": {
+      "tag": "q38_static_exp_default",
+      "combined_sha": "453ad31207c2e3f65d8e32caeca42d5eaa76688d7a12403d6df4bdb60d357c13",
+      "rows": [
+        {
+          "id": "code_1",
+          "tps": 57.298381320727685,
+          "draft_n": 156,
+          "draft_ok": 104,
+          "sha": "59749ff5c56e93df4edc2f29887c2ff7975eafd4b58b8907fee1ec0a9824ce9a"
+        },
+        {
+          "id": "prose_1",
+          "tps": 29.943201489674273,
+          "draft_n": 304,
+          "draft_ok": 82,
+          "sha": "d94dca468f7f6305ebe27b39e7bf90224b50c2c30310b5604db35f90fe395da3"
+        }
+      ]
+    }
+  },
+  "iq2_iq3_tbo_perf_ab": {
+    "base": {
+      "rc": 0,
+      "lines": [
+        "  MUL_MAT(type_a=iq2_xxs,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1):             30672 runs -    32.61 us/run - 117.44 MFLOP/run - \u001b[1;34m  3.60 TFLOPS\u001b[0m",
+        "  MUL_MAT(type_a=iq2_xs,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1):              36636 runs -    27.86 us/run - 117.44 MFLOP/run - \u001b[1;34m  4.22 TFLOPS\u001b[0m",
+        "  MUL_MAT(type_a=iq2_s,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1):               31524 runs -    32.01 us/run - 117.44 MFLOP/run - \u001b[1;34m  3.67 TFLOPS\u001b[0m",
+        "  MUL_MAT(type_a=iq3_xxs,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1):             34932 runs -    28.88 us/run - 117.44 MFLOP/run - \u001b[1;34m  4.07 TFLOPS\u001b[0m"
+      ]
+    },
+    "cand": {
+      "rc": 0,
+      "lines": [
+        "  MUL_MAT(type_a=iq2_xxs,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1):             31524 runs -    31.82 us/run - 117.44 MFLOP/run - \u001b[1;34m  3.69 TFLOPS\u001b[0m",
+        "  MUL_MAT(type_a=iq2_xs,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1):              37488 runs -    26.91 us/run - 117.44 MFLOP/run - \u001b[1;34m  4.36 TFLOPS\u001b[0m",
+        "  MUL_MAT(type_a=iq2_s,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1):               32376 runs -    31.65 us/run - 117.44 MFLOP/run - \u001b[1;34m  3.71 TFLOPS\u001b[0m",
+        "  MUL_MAT(type_a=iq3_xxs,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1):             34932 runs -    28.87 us/run - 117.44 MFLOP/run - \u001b[1;34m  4.07 TFLOPS\u001b[0m"
+      ]
+    }
+  }
+}
