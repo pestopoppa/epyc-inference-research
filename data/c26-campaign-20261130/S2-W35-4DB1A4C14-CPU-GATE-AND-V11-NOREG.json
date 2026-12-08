@@ -1,0 +1,536 @@
+{
+  "schema": "epyc.s2.cpu_gate_and_v11_noreg.v1",
+  "date": "2026-12-08",
+  "session": "S2 (antigravity-cpu-v12)",
+  "candidate_commit": "4db1a4c14",
+  "parent_w35_commit": "b5b2a5cf28dbffbe93ef0e38034f2f6a5e5d1fb4",
+  "previous_champion": "184b8c93f",
+  "production_v11": "32a68f07a",
+  "pinning": {
+    "node": 1,
+    "taskset": "24-45",
+    "threads": 22,
+    "hip_visible_devices": "-1"
+  },
+  "linkage": {
+    "llama-server": {
+      "rc": 0,
+      "pass": true
+    },
+    "llama-bench": {
+      "rc": 0,
+      "pass": true
+    },
+    "test-backend-ops": {
+      "rc": 0,
+      "pass": true
+    }
+  },
+  "unit_tests": {
+    "test-gdn-sublayer-plan": {
+      "rc": 0,
+      "pass": true
+    },
+    "test-mixed-slot-graph-reuse": {
+      "rc": 0,
+      "pass": true
+    },
+    "test-phase-sampler-seam": {
+      "rc": 0,
+      "pass": true
+    },
+    "test-kpf32-affine-chunk": {
+      "rc": 0,
+      "pass": true
+    },
+    "test-kpf-restore-recovery": {
+      "rc": 0,
+      "pass": true
+    },
+    "test-gdn-deltalog-rollback": {
+      "rc": 0,
+      "pass": true
+    },
+    "test-llama-archs": {
+      "rc": 0,
+      "pass": true
+    },
+    "test-spec-suffix-v5": {
+      "rc": 0,
+      "pass": true
+    },
+    "test-c27r6-champion-defaults": {
+      "rc": 0,
+      "pass": true
+    },
+    "test-server-prompt-cache-sharing": {
+      "rc": 0,
+      "pass": true
+    }
+  },
+  "p8_cpu_canaries": {
+    "verdict": "PASS",
+    "receipt": "/mnt/raid0/llm/tmp/w35_4db1a4c14_cpu_gate_20261208/p8_cpu_4db1a4c14.json"
+  },
+  "tbo_flash_attn_ext": {
+    "pass": true,
+    "tail": [
+      "  FLASH_ATTN_EXT(gqav=1,hs=256,nh=24,nh_kv=4,kv=131072,nb=8,ns=1,type_KV=q8_0,tail=1000): \u001b[1;32mOK\u001b[0m",
+      "  5683/5683 tests passed",
+      "  Backend CPU: \u001b[1;32mOK\u001b[0m",
+      "1/1 backends passed",
+      "\u001b[1;32mOK\u001b[0m"
+    ],
+    "note": "5683/5683 PASS on identical ggml/src object code (4db1a4c14 edits tests/test-gdn-sublayer-plan.cpp only)"
+  },
+  "greedy_qwen4_parity": {
+    "exact": true,
+    "shas_184b8c93f": [
+      "51d2b395bc1f8fd2",
+      "9a55aefc439ff578"
+    ],
+    "shas_4db1a4c14": [
+      "51d2b395bc1f8fd2",
+      "9a55aefc439ff578"
+    ]
+  },
+  "abba_noreg": {
+    "q36_a3b_d0_pp512_vs_v11": {
+      "baseline": "v11",
+      "base_avg": 260.074,
+      "cand_avg": 683.095,
+      "ratio": 2.6265,
+      "delta_pct": 162.65,
+      "pass_noreg": true,
+      "arms": [
+        {
+          "arm": 0,
+          "tag": "v11",
+          "avg_ts": 271.47055,
+          "stddev_ts": 16.515982,
+          "samples_ts": [
+            277.891,
+            252.708,
+            283.812
+          ]
+        },
+        {
+          "arm": 1,
+          "tag": "4db1a4c14",
+          "avg_ts": 689.092959,
+          "stddev_ts": 63.413761,
+          "samples_ts": [
+            727.541,
+            615.9,
+            723.837
+          ]
+        },
+        {
+          "arm": 2,
+          "tag": "4db1a4c14",
+          "avg_ts": 677.096261,
+          "stddev_ts": 42.436777,
+          "samples_ts": [
+            701.784,
+            628.095,
+            701.41
+          ]
+        },
+        {
+          "arm": 3,
+          "tag": "v11",
+          "avg_ts": 248.677689,
+          "stddev_ts": 43.26074,
+          "samples_ts": [
+            199.29,
+            279.864,
+            266.879
+          ]
+        }
+      ]
+    },
+    "q36_a3b_d0_tg64_vs_v11": {
+      "baseline": "v11",
+      "base_avg": 25.776,
+      "cand_avg": 27.015,
+      "ratio": 1.0481,
+      "delta_pct": 4.81,
+      "pass_noreg": true,
+      "arms": [
+        {
+          "arm": 0,
+          "tag": "v11",
+          "avg_ts": 26.596504,
+          "stddev_ts": 0.599306,
+          "samples_ts": [
+            25.9164,
+            27.0471,
+            26.826
+          ]
+        },
+        {
+          "arm": 1,
+          "tag": "4db1a4c14",
+          "avg_ts": 27.153898,
+          "stddev_ts": 1.866948,
+          "samples_ts": [
+            28.7166,
+            27.6587,
+            25.0865
+          ]
+        },
+        {
+          "arm": 2,
+          "tag": "4db1a4c14",
+          "avg_ts": 26.877018,
+          "stddev_ts": 0.762335,
+          "samples_ts": [
+            26.3702,
+            27.7537,
+            26.5071
+          ]
+        },
+        {
+          "arm": 3,
+          "tag": "v11",
+          "avg_ts": 24.95587,
+          "stddev_ts": 3.96808,
+          "samples_ts": [
+            20.4784,
+            26.3523,
+            28.037
+          ]
+        }
+      ]
+    },
+    "q38fn_d0_pp512_vs_v11": {
+      "baseline": "v11",
+      "base_avg": 76.904,
+      "cand_avg": 315.996,
+      "ratio": 4.1089,
+      "delta_pct": 310.89,
+      "pass_noreg": true,
+      "arms": [
+        {
+          "arm": 0,
+          "tag": "v11",
+          "avg_ts": 78.596803,
+          "stddev_ts": 1.410392,
+          "samples_ts": [
+            78.0073,
+            77.5768,
+            80.2063
+          ]
+        },
+        {
+          "arm": 1,
+          "tag": "4db1a4c14",
+          "avg_ts": 316.673656,
+          "stddev_ts": 10.871996,
+          "samples_ts": [
+            304.127,
+            322.579,
+            323.315
+          ]
+        },
+        {
+          "arm": 2,
+          "tag": "4db1a4c14",
+          "avg_ts": 315.318757,
+          "stddev_ts": 18.216331,
+          "samples_ts": [
+            294.402,
+            323.853,
+            327.701
+          ]
+        },
+        {
+          "arm": 3,
+          "tag": "v11",
+          "avg_ts": 75.212163,
+          "stddev_ts": 6.113702,
+          "samples_ts": [
+            80.6719,
+            68.6066,
+            76.358
+          ]
+        }
+      ]
+    },
+    "q38fn_d0_tg64_vs_v11": {
+      "baseline": "v11",
+      "base_avg": 14.135,
+      "cand_avg": 14.945,
+      "ratio": 1.0573,
+      "delta_pct": 5.73,
+      "pass_noreg": true,
+      "arms": [
+        {
+          "arm": 0,
+          "tag": "v11",
+          "avg_ts": 14.207069,
+          "stddev_ts": 0.085638,
+          "samples_ts": [
+            14.268,
+            14.2441,
+            14.1091
+          ]
+        },
+        {
+          "arm": 1,
+          "tag": "4db1a4c14",
+          "avg_ts": 15.05137,
+          "stddev_ts": 0.155139,
+          "samples_ts": [
+            14.9417,
+            15.2289,
+            14.9835
+          ]
+        },
+        {
+          "arm": 2,
+          "tag": "4db1a4c14",
+          "avg_ts": 14.838654,
+          "stddev_ts": 0.758278,
+          "samples_ts": [
+            15.2542,
+            13.9634,
+            15.2983
+          ]
+        },
+        {
+          "arm": 3,
+          "tag": "v11",
+          "avg_ts": 14.06384,
+          "stddev_ts": 0.913046,
+          "samples_ts": [
+            13.0109,
+            14.6372,
+            14.5434
+          ]
+        }
+      ]
+    },
+    "vl30b_d0_tg64_vs_v11": {
+      "baseline": "v11",
+      "base_avg": 47.143,
+      "cand_avg": 45.486,
+      "ratio": 0.9649,
+      "delta_pct": -3.51,
+      "pass_noreg": false,
+      "iqk_fa_compiled": true,
+      "arms": [
+        {
+          "arm": 0,
+          "tag": "v11",
+          "avg_ts": 47.235914,
+          "stddev_ts": 0.972846,
+          "samples_ts": [
+            47.5116,
+            46.155,
+            48.0411
+          ]
+        },
+        {
+          "arm": 1,
+          "tag": "4db1a4c14",
+          "avg_ts": 45.536929,
+          "stddev_ts": 0.66049,
+          "samples_ts": [
+            46.1026,
+            45.6971,
+            44.8111
+          ]
+        },
+        {
+          "arm": 2,
+          "tag": "4db1a4c14",
+          "avg_ts": 45.435571,
+          "stddev_ts": 1.969144,
+          "samples_ts": [
+            46.5369,
+            46.6077,
+            43.1622
+          ]
+        },
+        {
+          "arm": 3,
+          "tag": "v11",
+          "avg_ts": 47.049197,
+          "stddev_ts": 2.639839,
+          "samples_ts": [
+            48.9165,
+            48.2021,
+            44.029
+          ]
+        }
+      ]
+    },
+    "qwen4_d1k_tg64_vs_184b8c93f": {
+      "baseline": "184b8c93f",
+      "base_avg": 22.688,
+      "cand_avg": 22.314,
+      "ratio": 0.9835,
+      "delta_pct": -1.65,
+      "pass_noreg": true,
+      "arms": [
+        {
+          "arm": 0,
+          "tag": "184b8c93f",
+          "avg_ts": 22.451402,
+          "stddev_ts": 0.333513,
+          "samples_ts": [
+            22.5607,
+            22.077,
+            22.7165
+          ]
+        },
+        {
+          "arm": 1,
+          "tag": "4db1a4c14",
+          "avg_ts": 22.139643,
+          "stddev_ts": 0.482385,
+          "samples_ts": [
+            22.6518,
+            22.0732,
+            21.6939
+          ]
+        },
+        {
+          "arm": 2,
+          "tag": "4db1a4c14",
+          "avg_ts": 22.487439,
+          "stddev_ts": 0.285824,
+          "samples_ts": [
+            22.5991,
+            22.7006,
+            22.1626
+          ]
+        },
+        {
+          "arm": 3,
+          "tag": "184b8c93f",
+          "avg_ts": 22.924096,
+          "stddev_ts": 0.330705,
+          "samples_ts": [
+            22.6453,
+            22.8375,
+            23.2895
+          ]
+        }
+      ]
+    },
+    "vl30b_d0_pp512_vs_v11": {
+      "baseline": "v11",
+      "base_avg": 309.731,
+      "cand_avg": 742.758,
+      "ratio": 2.3981,
+      "delta_pct": 139.81,
+      "pass_noreg": true,
+      "iqk_fa_compiled": true,
+      "arms": [
+        {
+          "arm": 0,
+          "tag": "v11",
+          "avg_ts": 313.919452,
+          "stddev_ts": 6.02194,
+          "samples_ts": [
+            307.128,
+            318.607,
+            316.024
+          ]
+        },
+        {
+          "arm": 1,
+          "tag": "4db1a4c14",
+          "avg_ts": 708.085474,
+          "stddev_ts": 103.636344,
+          "samples_ts": [
+            763.266,
+            772.457,
+            588.534
+          ]
+        },
+        {
+          "arm": 2,
+          "tag": "4db1a4c14",
+          "avg_ts": 777.430406,
+          "stddev_ts": 13.245143,
+          "samples_ts": [
+            762.151,
+            785.654,
+            784.487
+          ]
+        },
+        {
+          "arm": 3,
+          "tag": "v11",
+          "avg_ts": 305.543101,
+          "stddev_ts": 11.218535,
+          "samples_ts": [
+            316.151,
+            306.678,
+            293.8
+          ]
+        }
+      ]
+    },
+    "vl30b_d0_tg64_vs_v11_matched_iqk1": {
+      "baseline": "v11 (GGML_IQK=1 matched serving profile)",
+      "base_avg": 47.627,
+      "cand_avg": 45.116,
+      "ratio": 0.9473,
+      "delta_pct": -5.27,
+      "pass_noreg": false,
+      "arms": [
+        {
+          "arm": 0,
+          "tag": "v11_iqk1",
+          "avg_ts": 48.651213,
+          "stddev_ts": 0.630643,
+          "samples_ts": [
+            48.9888,
+            49.0412,
+            47.9236
+          ]
+        },
+        {
+          "arm": 1,
+          "tag": "4db1a4c14",
+          "avg_ts": 45.406322,
+          "stddev_ts": 1.900485,
+          "samples_ts": [
+            46.5292,
+            43.212,
+            46.4777
+          ]
+        },
+        {
+          "arm": 2,
+          "tag": "4db1a4c14",
+          "avg_ts": 44.825285,
+          "stddev_ts": 1.13234,
+          "samples_ts": [
+            44.9279,
+            43.6451,
+            45.9028
+          ]
+        },
+        {
+          "arm": 3,
+          "tag": "v11_iqk1",
+          "avg_ts": 46.602058,
+          "stddev_ts": 3.307234,
+          "samples_ts": [
+            49.9327,
+            46.5547,
+            43.3188
+          ]
+        }
+      ]
+    }
+  },
+  "elapsed_s": 523.5,
+  "all_pass": false,
+  "vl30b_bare_v11_note": "Bare v11 (32a68f07a) defaults GGML_IQK=0 (CPU_REPACK Q4_K_8x8: pp512 309.73 / tg64 47.14 t/s), whereas 4db1a4c14 defaults GGML_IQK=1 (pp512 742.76 [+139.81%, 2.40x] / tg64 45.49 t/s [-3.51%]; with GGML_IQK=0 on 4db1a4c14 tg64=46.26 med=47.13 t/s matches bare v11; with GGML_IQK=1 matched on v11, 4db1a4c14 is -5.27% [0.9473x])."
+}
