@@ -1,0 +1,307 @@
+{
+  "schema": "epyc.spec_id_noise_2.arm_d_cpu.v1",
+  "task_id": "SPEC-ID-NOISE-2",
+  "arm": "D (CPU quarter)",
+  "date": "2026-12-07",
+  "session": "S2 (antigravity-cpu-v12)",
+  "champion_commit": "184b8c93f",
+  "binary": "/mnt/raid0/llm/llama-worktrees/cpu-unified-w34-preview-20261207/build-cpu-w34/bin/llama-server",
+  "model": "/mnt/raid0/llm/models/Qwen3-4B-Instruct-2507-GGUF/Qwen3-4B-Instruct-2507-Q8_0.gguf",
+  "draft": "/mnt/raid0/llm/models/Qwen_Qwen3-0.6B-Q8_0.gguf",
+  "kv_types": {
+    "k": "f32",
+    "v": "f32"
+  },
+  "pinning": {
+    "node": 1,
+    "taskset": "24-45",
+    "threads": 22,
+    "hip_visible_devices": "-1"
+  },
+  "n_predict": 128,
+  "prompts_count": 64,
+  "prompts_sha256": "9d7eb064efa30c6401b3daa307dc82d2b54479c52b03c252fadeb0f5b9f49777",
+  "comparisons": {
+    "launch_to_launch_spec_default": {
+      "arm_a": "spec_default_L1",
+      "arm_b": "spec_default_L2",
+      "n_prompts": 64,
+      "divergences": 0,
+      "exact_match": true,
+      "first_5_divergences": []
+    },
+    "spec_default_vs_serial": {
+      "arm_a": "spec_default_L1",
+      "arm_b": "spec_serial",
+      "n_prompts": 64,
+      "divergences": 26,
+      "exact_match": false,
+      "first_5_divergences": [
+        {
+          "idx": 3,
+          "id": "dev12_3",
+          "sha_a": "0e21cc6eacea8a66",
+          "sha_b": "9b2cead2977de1fa",
+          "prefix_a": " We are given:\n\n- Two runners, $ A $ and $ B $, start at point $ O $ on a linear track and run in the same direction.\n- ",
+          "prefix_b": " We are given:\n\n- Two runners, $ A $ and $ B $, start at point $ O $ on a linear track and run in the same direction.\n- "
+        },
+        {
+          "idx": 4,
+          "id": "dev12_4",
+          "sha_a": "0b30cdd09264fa4a",
+          "sha_b": "270ff29882b9392a",
+          "prefix_a": " We are asked to compute:\n\n$$\n\\arcsin\\left(-\\frac{1}{2}\\right)\n$$\n\n### Step 1: Understand the arcsine function\nThe **arc",
+          "prefix_b": " We are asked to compute:\n\n$$\n\\arcsin\\left(-\\frac{1}{2}\\right)\n$$\n\n### Step 1: Understand the arcsine function\nThe **arc"
+        },
+        {
+          "idx": 16,
+          "id": "holdout36_4",
+          "sha_a": "87302d0c1b8822ba",
+          "sha_b": "a1026fd836791edc",
+          "prefix_a": " The JSON must contain a single key \"function\" with a value that is a string denoting the name of the function to call, ",
+          "prefix_b": " The JSON must contain a single key \"function\" with a value that is a string denoting the name of the function to call a"
+        },
+        {
+          "idx": 17,
+          "id": "holdout36_5",
+          "sha_a": "8d121edf3c3dce78",
+          "sha_b": "ff3329518ba27ea0",
+          "prefix_a": " Do not include any other text.\n\n{\"function\": \"execute_query\", \"arguments\": {\"database\": \"production\", \"query\": \"SELECT ",
+          "prefix_b": " Do not include any other text.\n\n{\"function\": \"execute_query\", \"arguments\": {\"database\": \"production\", \"query\": \"SELECT "
+        },
+        {
+          "idx": 20,
+          "id": "holdout36_8",
+          "sha_a": "d02ad24016c7d31a",
+          "sha_b": "d513df916d2477a3",
+          "prefix_a": " For example:\n```json\n{\"function\": \"create_event\", \"args\": {\"title\": \"Team Standup\", \"date\": \"2026-01-15\", \"time\": \"09:3",
+          "prefix_b": " For example:\n```json\n{\"function\": \"create_event\", \"args\": {\"title\": \"Team Standup\", \"date\": \"2026-01-15\", \"time\": \"09:3"
+        }
+      ]
+    },
+    "spec_serial_vs_plain": {
+      "arm_a": "spec_serial",
+      "arm_b": "plain_fresh",
+      "n_prompts": 64,
+      "divergences": 0,
+      "exact_match": true,
+      "first_5_divergences": []
+    },
+    "spec_default_vs_plain": {
+      "arm_a": "spec_default_L1",
+      "arm_b": "plain_fresh",
+      "n_prompts": 64,
+      "divergences": 26,
+      "exact_match": false,
+      "first_5_divergences": [
+        {
+          "idx": 3,
+          "id": "dev12_3",
+          "sha_a": "0e21cc6eacea8a66",
+          "sha_b": "9b2cead2977de1fa",
+          "prefix_a": " We are given:\n\n- Two runners, $ A $ and $ B $, start at point $ O $ on a linear track and run in the same direction.\n- ",
+          "prefix_b": " We are given:\n\n- Two runners, $ A $ and $ B $, start at point $ O $ on a linear track and run in the same direction.\n- "
+        },
+        {
+          "idx": 4,
+          "id": "dev12_4",
+          "sha_a": "0b30cdd09264fa4a",
+          "sha_b": "270ff29882b9392a",
+          "prefix_a": " We are asked to compute:\n\n$$\n\\arcsin\\left(-\\frac{1}{2}\\right)\n$$\n\n### Step 1: Understand the arcsine function\nThe **arc",
+          "prefix_b": " We are asked to compute:\n\n$$\n\\arcsin\\left(-\\frac{1}{2}\\right)\n$$\n\n### Step 1: Understand the arcsine function\nThe **arc"
+        },
+        {
+          "idx": 16,
+          "id": "holdout36_4",
+          "sha_a": "87302d0c1b8822ba",
+          "sha_b": "a1026fd836791edc",
+          "prefix_a": " The JSON must contain a single key \"function\" with a value that is a string denoting the name of the function to call, ",
+          "prefix_b": " The JSON must contain a single key \"function\" with a value that is a string denoting the name of the function to call a"
+        },
+        {
+          "idx": 17,
+          "id": "holdout36_5",
+          "sha_a": "8d121edf3c3dce78",
+          "sha_b": "ff3329518ba27ea0",
+          "prefix_a": " Do not include any other text.\n\n{\"function\": \"execute_query\", \"arguments\": {\"database\": \"production\", \"query\": \"SELECT ",
+          "prefix_b": " Do not include any other text.\n\n{\"function\": \"execute_query\", \"arguments\": {\"database\": \"production\", \"query\": \"SELECT "
+        },
+        {
+          "idx": 20,
+          "id": "holdout36_8",
+          "sha_a": "d02ad24016c7d31a",
+          "sha_b": "d513df916d2477a3",
+          "prefix_a": " For example:\n```json\n{\"function\": \"create_event\", \"args\": {\"title\": \"Team Standup\", \"date\": \"2026-01-15\", \"time\": \"09:3",
+          "prefix_b": " For example:\n```json\n{\"function\": \"create_event\", \"args\": {\"title\": \"Team Standup\", \"date\": \"2026-01-15\", \"time\": \"09:3"
+        }
+      ]
+    },
+    "plain_resumed_vs_fresh": {
+      "arm_a": "plain_resumed",
+      "arm_b": "plain_fresh",
+      "n_prompts": 64,
+      "divergences": 30,
+      "exact_match": false,
+      "first_5_divergences": [
+        {
+          "idx": 4,
+          "id": "dev12_4",
+          "sha_a": "0b30cdd09264fa4a",
+          "sha_b": "270ff29882b9392a",
+          "prefix_a": " We are asked to compute:\n\n$$\n\\arcsin\\left(-\\frac{1}{2}\\right)\n$$\n\n### Step 1: Understand the arcsine function\nThe **arc",
+          "prefix_b": " We are asked to compute:\n\n$$\n\\arcsin\\left(-\\frac{1}{2}\\right)\n$$\n\n### Step 1: Understand the arcsine function\nThe **arc"
+        },
+        {
+          "idx": 14,
+          "id": "holdout36_2",
+          "sha_a": "732a824166a51820",
+          "sha_b": "bd462bea24446cf0",
+          "prefix_a": " Format: ```json\n{\"function\": \"get_time\", \"args\": {\"timezone\": \"value\"}}```\n\n```json\n{\"function\": \"get_time\", \"args\": {\"",
+          "prefix_b": " Format: ```json\n{\"function\": \"get_time\", \"args\": {\"timezone\": \"string\"}}```\n\n\n```json\n{\"function\": \"get_time\", \"args\": "
+        },
+        {
+          "idx": 15,
+          "id": "holdout36_3",
+          "sha_a": "f84f2b9e115de739",
+          "sha_b": "387a64dfc7c01b33",
+          "prefix_a": " The JSON function call should contain the function name and arguments as key-value pairs inside the \"arguments\" field.\n",
+          "prefix_b": " The JSON must contain a single key \"function\" with a value that is a string denoting the name and arguments of the func"
+        },
+        {
+          "idx": 21,
+          "id": "holdout36_9",
+          "sha_a": "d2cedf9fd10f5312",
+          "sha_b": "d712c5b9ed0d20fe",
+          "prefix_a": " The JSON should contain only the function call and nothing else.\n\n```json\n{\"function\": \"merge_branch\", \"args\": {\"repo\":",
+          "prefix_b": " The JSON should contain only the function call and no other text.\n\n{\"function\": \"merge_branch\", \"arguments\": {\"repo\": \""
+        },
+        {
+          "idx": 24,
+          "id": "holdout36_12",
+          "sha_a": "84b5df51a61c2815",
+          "sha_b": "c62289e36b9729ff",
+          "prefix_a": " Just fix the bugs.\n\nWe are given a buggy C++ code for a \"Shortest Path to Collect All Keys\" problem.\n\nWe need to fix on",
+          "prefix_b": " Just fix the bugs.\n\nWe are given a buggy C++ code for a \"Shortest Path to Collect All Keys\" problem.\n\nWe need to fix on"
+        }
+      ]
+    },
+    "spec_resumed_vs_fresh": {
+      "arm_a": "spec_default_resumed",
+      "arm_b": "spec_default_L1",
+      "n_prompts": 64,
+      "divergences": 22,
+      "exact_match": false,
+      "first_5_divergences": [
+        {
+          "idx": 3,
+          "id": "dev12_3",
+          "sha_a": "9b2cead2977de1fa",
+          "sha_b": "0e21cc6eacea8a66",
+          "prefix_a": " We are given:\n\n- Two runners, $ A $ and $ B $, start at point $ O $ on a linear track and run in the same direction.\n- ",
+          "prefix_b": " We are given:\n\n- Two runners, $ A $ and $ B $, start at point $ O $ on a linear track and run in the same direction.\n- "
+        },
+        {
+          "idx": 16,
+          "id": "holdout36_4",
+          "sha_a": "3bfc65458da87143",
+          "sha_b": "87302d0c1b8822ba",
+          "prefix_a": " The JSON must contain a single key \"function\" with a value that is a string denoting the name of the available function",
+          "prefix_b": " The JSON must contain a single key \"function\" with a value that is a string denoting the name of the function to call, "
+        },
+        {
+          "idx": 17,
+          "id": "holdout36_5",
+          "sha_a": "ff3329518ba27ea0",
+          "sha_b": "8d121edf3c3dce78",
+          "prefix_a": " Do not include any other text.\n\n{\"function\": \"execute_query\", \"arguments\": {\"database\": \"production\", \"query\": \"SELECT ",
+          "prefix_b": " Do not include any other text.\n\n{\"function\": \"execute_query\", \"arguments\": {\"database\": \"production\", \"query\": \"SELECT "
+        },
+        {
+          "idx": 20,
+          "id": "holdout36_8",
+          "sha_a": "d513df916d2477a3",
+          "sha_b": "d02ad24016c7d31a",
+          "prefix_a": " For example:\n```json\n{\"function\": \"create_event\", \"args\": {\"title\": \"Team Standup\", \"date\": \"2026-01-15\", \"time\": \"09:3",
+          "prefix_b": " For example:\n```json\n{\"function\": \"create_event\", \"args\": {\"title\": \"Team Standup\", \"date\": \"2026-01-15\", \"time\": \"09:3"
+        },
+        {
+          "idx": 24,
+          "id": "holdout36_12",
+          "sha_a": "6e6b6889a66ed050",
+          "sha_b": "861401d7d52efa2c",
+          "prefix_a": " Just fix the bugs.\n\nWe are given a buggy C++ code for a \"Shortest Path to Collect All Keys\" problem.\n\nWe need to fix on",
+          "prefix_b": " Just fix the bugs.\n\nWe are given a buggy C++ code for a \"Shortest Path to Collect All Keys\" problem.\n\nWe need to fix on"
+        }
+      ]
+    }
+  },
+  "arms": {
+    "plain_fresh": {
+      "name": "plain_fresh",
+      "use_draft": false,
+      "spec_exact": null,
+      "cache_ram": 0,
+      "resume_mode": false,
+      "elapsed_s": 537.08,
+      "total_draft_n": 0,
+      "total_draft_accepted": 0,
+      "accept_rate": null
+    },
+    "spec_default_L1": {
+      "name": "spec_default_L1",
+      "use_draft": true,
+      "spec_exact": null,
+      "cache_ram": 0,
+      "resume_mode": false,
+      "elapsed_s": 312.49,
+      "total_draft_n": 9073,
+      "total_draft_accepted": 4599,
+      "accept_rate": 0.5069
+    },
+    "spec_default_L2": {
+      "name": "spec_default_L2",
+      "use_draft": true,
+      "spec_exact": null,
+      "cache_ram": 0,
+      "resume_mode": false,
+      "elapsed_s": 307.03,
+      "total_draft_n": 9073,
+      "total_draft_accepted": 4599,
+      "accept_rate": 0.5069
+    },
+    "spec_serial": {
+      "name": "spec_serial",
+      "use_draft": true,
+      "spec_exact": "serial",
+      "cache_ram": 0,
+      "resume_mode": false,
+      "elapsed_s": 843.57,
+      "total_draft_n": 9016,
+      "total_draft_accepted": 4613,
+      "accept_rate": 0.5116
+    },
+    "plain_resumed": {
+      "name": "plain_resumed",
+      "use_draft": false,
+      "spec_exact": null,
+      "cache_ram": 1024,
+      "resume_mode": true,
+      "elapsed_s": 672.13,
+      "total_draft_n": 0,
+      "total_draft_accepted": 0,
+      "accept_rate": null
+    },
+    "spec_default_resumed": {
+      "name": "spec_default_resumed",
+      "use_draft": true,
+      "spec_exact": null,
+      "cache_ram": 1024,
+      "resume_mode": true,
+      "elapsed_s": 377.9,
+      "total_draft_n": 9118,
+      "total_draft_accepted": 4598,
+      "accept_rate": 0.5043
+    }
+  },
+  "verdict": "DIVERGENCE_OBSERVED"
+}
