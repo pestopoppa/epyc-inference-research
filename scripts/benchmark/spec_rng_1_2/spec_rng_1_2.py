@@ -38,6 +38,10 @@ import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from kvu16h_no_draft_guard import assert_no_draft_server_isolation  # noqa: E402
 
 # ----------------------------------------------------------------------------------------------------------------- plan
 K_TOKENS = 12                 # generated tokens per request; indices 1..K-1 are tested (index 0 is the null control)
@@ -109,6 +113,7 @@ def schedule(blocks=MAX_BLOCKS):
 
 # ------------------------------------------------------------------------------------------------------------------ HTTP
 def post(port, body, timeout):
+    assert_no_draft_server_isolation(body, server_has_draft=True, arm_name="spec_rng_1_2")
     req = urllib.request.Request(f"http://127.0.0.1:{port}/completion", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -213,6 +218,9 @@ def drive(port, out, deadline, dry=False):
         print("DRY request (p7, prompt 0): " + json.dumps(main_body(0, ARMS[5], seed_of(5, 0, 0)))[:420])
         print(f"DRY seeds: main base {SEED_BASE_MAIN} + arm*100000 + prompt*10000 + k (disjoint per arm); probe {SEED_BASE_PROBE}.., filler {SEED_BASE_FILL}..")
         return 0
+    for _, _, depth in ARMS:
+        assert_no_draft_server_isolation({"speculative.n_max": depth}, server_has_draft=True,
+                                         arm_name="spec_rng_1_2")
     sink = Sink(os.path.join(out, "records.jsonl"))
     t_probe = time.time()
     run_probe(port, sink, deadline)

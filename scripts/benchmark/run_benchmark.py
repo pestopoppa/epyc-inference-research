@@ -41,6 +41,8 @@ except ImportError:
 # Add parent directory for lib imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from benchmark.kvu16h_no_draft_guard import assert_no_draft_server_isolation
+
 from lib.registry import ModelRegistry, load_registry
 from lib.executor import Executor, Config, ServerManager
 from lib.output_parser import parse_output
@@ -839,6 +841,7 @@ def _run_speed_test(
     speed_timeout = _compute_timeout(size_gb, base=300 if is_lookup else 180)
 
     spec_k = getattr(config, "spec_k", None)
+    assert_no_draft_server_isolation({"speculative.n_max": spec_k}, server_has_draft=True, arm_name="benchmark")
     if ss is not None and ss.server is not None and ss.server.is_running():
         result = ss.server.run_inference(
             prompt=speed_prompt,
@@ -1110,6 +1113,7 @@ def _run_speed_question(
 
         if use_server:
             spec_k = config.spec_k if config.config_type in ("spec", "moe_spec", "moe_spec_lookup", "spec_lookup") else None
+            assert_no_draft_server_isolation({"speculative.n_max": spec_k}, server_has_draft=True, arm_name="benchmark")
             result = ss.server.run_inference(
                 prompt=effective_prompt,
                 max_tokens=speed_max_tokens,
@@ -1356,6 +1360,7 @@ def _run_quality_question(
 
         if use_server:
             spec_k = config.spec_k if config.config_type in ("spec", "moe_spec", "moe_spec_lookup", "spec_lookup") else None
+            assert_no_draft_server_isolation({"speculative.n_max": spec_k}, server_has_draft=True, arm_name="benchmark")
             inference_record["endpoint"] = (
                 "chat_completions"
                 if (ss.server.mmproj_path is not None or ss.server.use_chat_api

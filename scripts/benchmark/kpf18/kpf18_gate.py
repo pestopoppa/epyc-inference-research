@@ -54,6 +54,8 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from kvu16h_no_draft_guard import assert_no_draft_server_isolation  # noqa: E402
 import kpf18_arms as ARMS  # noqa: E402  KPF-18.1/.2/.3 arms: pure helpers + step builders (they take this module as `gate`)
 
 HERE = Path(__file__).resolve().parent
@@ -511,6 +513,8 @@ class Client:
         self.base = base
 
     def _req(self, method: str, path: str, body: dict | None = None, timeout: float = 3600.0):
+        if body is not None:
+            assert_no_draft_server_isolation(body, server_has_draft=True, arm_name="kpf18")
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(self.base + path, data=data, method=method,
                                      headers={"Content-Type": "application/json"})
@@ -573,6 +577,7 @@ class Client:
         return out
 
     def stream(self, body: dict, stop: threading.Event | None = None, on_token=None, timeout: float = 7200.0) -> dict:
+        assert_no_draft_server_isolation(body, server_has_draft=True, arm_name="kpf18")
         body = {**body, "stream": True}
         req = urllib.request.Request(self.base + "/completion", data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json"})
