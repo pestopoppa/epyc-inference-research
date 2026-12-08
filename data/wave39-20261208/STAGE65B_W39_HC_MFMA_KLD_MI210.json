@@ -1,0 +1,61 @@
+{
+  "base_rc": 0,
+  "modes": {
+    "m1": {
+      "rc": 0,
+      "mean_kld": 0.0,
+      "max_kld": 7.1e-05,
+      "same_top_p": 100.0
+    },
+    "m2": {
+      "rc": 0,
+      "mean_kld": 0.016258,
+      "max_kld": 0.658208,
+      "same_top_p": 94.118
+    },
+    "m3": {
+      "rc": 0,
+      "mean_kld": 0.020467,
+      "max_kld": 1.131065,
+      "same_top_p": 94.412
+    },
+    "m4": {
+      "rc": 0,
+      "mean_kld": 0.021664,
+      "max_kld": 1.291633,
+      "same_top_p": 94.608
+    }
+  },
+  "unfused_ref_check": {
+    "unfused_ppl": 5.7409,
+    "m0_w31c_vs_unfused": {
+      "mean_kld": 0.040051,
+      "max_kld": 5.91588,
+      "same_top_p": 93.529
+    },
+    "m1_39a_vs_unfused": {
+      "mean_kld": 0.040051,
+      "max_kld": 5.91588,
+      "same_top_p": 93.529
+    },
+    "m2_39m_vs_unfused": {
+      "mean_kld": 0.036775,
+      "max_kld": 5.115523,
+      "same_top_p": 94.118
+    },
+    "m3_up_vs_unfused": {
+      "mean_kld": 0.040681,
+      "max_kld": 8.770737,
+      "same_top_p": 93.333
+    },
+    "m4_dn_vs_unfused": {
+      "mean_kld": 0.047752,
+      "max_kld": 8.906135,
+      "same_top_p": 93.235
+    }
+  },
+  "standalone_ppl_ub8": {
+    "m0": 5.6226,
+    "m2": 5.6866
+  }
+}
