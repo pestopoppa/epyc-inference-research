@@ -10,12 +10,39 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import colab_common as cc  # noqa: E402
+import colab_flashhead_qwen4_cluster_fit as fh  # noqa: E402
 import make_notebooks  # noqa: E402
 
 REQUIRED = ("id", "script", "target", "checkpoint", "export", "local_validation")
+S2_RECEIPT = "data/w36-q4k-fix-20261208/QWEN4-FLASHHEAD-OFFLINE-SCREEN-1.json"
+S2_SHA256 = "178867010721e3f0b3393761e02bd0f5d87fce6dc302551121ebdd744849af73"
+SVD_BASELINE = {"name": "svd_r128_top8192", "rank": 128, "shortlist": 8192, "bytes_per_pos": 50604032,
+                "top1": 0.9717, "high_id_top1": 0.9276, "multilingual_top1": 0.9624}
 
 
-def validate_manifest(m: dict) -> list[str]:
+def validate_flashhead(m: dict, allow_fp32_c15520: bool = False) -> list[str]:
+    errs = []
+    try:
+        cc.check_target([m["target"]["model_id"]])
+        fh.check_cluster_config(m.get("cluster", {}), allow_fp32_c15520)
+    except cc.GateError as exc:
+        errs.append(str(exc))
+    gate, prov = m.get("gate", {}), m.get("provenance", {})
+    if not (gate.get("baseline") == SVD_BASELINE and gate.get("min_top1_margin", 0) >= 0.005
+            and 0 < gate.get("max_bytes_per_pos", 0) <= 60_000_000 and gate.get("on_fail") == "DROP"
+            and gate.get("min_heldout_prompts", 0) >= 20 and gate.get("min_heldout_vectors", 0) >= 1520):
+        errs.append("SVD r=128 -> top-8192 comparison gate missing or weakened")
+    receipt = HERE.parents[1] / S2_RECEIPT   # absent once the package is uploaded to Drive
+    if not (prov.get("path") == S2_RECEIPT and prov.get("sha256") == S2_SHA256
+            and prov.get("commit") == "EIR@756478c66"
+            and (not receipt.exists() or cc.sha256_file(receipt) == S2_SHA256)):
+        errs.append("S2 receipt provenance missing or mismatched")
+    if m["export"]["format"] != "flashhead_cluster_npy" or m["export"]["sha256"] is not True:
+        errs.append("export must be int8 centroids + index + SHA-256")
+    return errs
+
+
+def validate_manifest(m: dict, allow_fp32_c15520: bool = False) -> list[str]:
     errs = [f"missing key {k}" for k in REQUIRED if k not in m]
     if errs:
         return errs
@@ -29,7 +56,9 @@ def validate_manifest(m: dict) -> list[str]:
             and {"MI210", "ZEN5"} <= set(lv["devices"])
             and {"decode_tok_s", "prefill_tok_s", "kld_mean"} <= set(lv["receipt_fields"])):
         errs.append("local KLD/ABBA gate incomplete")
-    if m["export"]["format"] != "gguf" or m["export"]["sha256"] is not True:
+    if "FLASHHEAD" in m["id"]:
+        errs += validate_flashhead(m, allow_fp32_c15520)
+    elif m["export"]["format"] != "gguf" or m["export"]["sha256"] is not True:
         errs.append("export must be GGUF + SHA-256")
     if "FT1" in m["id"]:
         try:
@@ -63,8 +92,8 @@ def validate_script(path: Path) -> list[str]:
 def validate_all() -> list[str]:
     errs = []
     paths = sorted((HERE / "manifests").glob("*.manifest.json"))
-    if len(paths) != 2:
-        errs.append(f"expected 2 manifests, found {len(paths)}")
+    if len(paths) != 3:
+        errs.append(f"expected 3 manifests, found {len(paths)}")
     for p in paths:
         m = json.loads(p.read_text())
         errs += [f"{p.name}: {e}" for e in validate_manifest(m)]

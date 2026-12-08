@@ -1,0 +1,91 @@
+{
+ "id": "COLAB-FLASHHEAD-QWEN4-CLUSTER-FIT-1",
+ "script": "colab_flashhead_qwen4_cluster_fit.py",
+ "target": {
+  "model_id": "Qwen/Qwen4-35B-A3B",
+  "frozen": true,
+  "vocab_size": 248320,
+  "hidden_size": 2048,
+  "mtp_sha256": "26cf4dec3de9cbca3ed3f5a72278b091f86ab90320d4eaffc2b1557b744f7eb2"
+ },
+ "provenance": {
+  "receipt_id": "QWEN4-FLASHHEAD-OFFLINE-SCREEN-1",
+  "commit": "EIR@756478c66",
+  "path": "data/w36-q4k-fix-20261208/QWEN4-FLASHHEAD-OFFLINE-SCREEN-1.json",
+  "sha256": "178867010721e3f0b3393761e02bd0f5d87fce6dc302551121ebdd744849af73",
+  "verdict": "GO (marginal)",
+  "variant": "flash_rawmean_c7760_b32_int8_p512"
+ },
+ "cluster": {
+  "centroid_kind": "raw_mean",
+  "centroid_dtype": "int8",
+  "n_clusters": 7760,
+  "block_size": 32,
+  "probe_k": 512,
+  "iterations": 25,
+  "seed": 0,
+  "ceiling_g4h": 2.0,
+  "screen": {
+   "bytes_per_pos": 51575104,
+   "x_top65536": 0.3617,
+   "top1": 0.9822,
+   "high_id_top1": 0.9276,
+   "multilingual_top1": 0.9543
+  }
+ },
+ "gate": {
+  "baseline": {
+   "name": "svd_r128_top8192",
+   "rank": 128,
+   "shortlist": 8192,
+   "bytes_per_pos": 50604032,
+   "top1": 0.9717,
+   "high_id_top1": 0.9276,
+   "multilingual_top1": 0.9624
+  },
+  "min_top1_margin": 0.005,
+  "max_bytes_per_pos": 60000000,
+  "min_heldout_prompts": 20,
+  "min_heldout_vectors": 1520,
+  "on_fail": "DROP",
+  "blocks": "any local FlashHead gather kernel work until GO"
+ },
+ "checkpoint": {
+  "every_s": 1800,
+  "session_stop_h": 20,
+  "flush_deadline_h": 22,
+  "hard_cap_h": 24,
+  "keep_generations": 2,
+  "storage": "google_drive",
+  "resume": "fail_closed",
+  "state": ["model", "optimizer", "scheduler", "scaler", "rng", "data_cursor"],
+  "ledger": ["step", "epoch", "best_val_kl", "gpu_hours"],
+  "smoke": "interrupt a 20-iteration fit after 10; resume; artifacts must match uninterrupted"
+ },
+ "export": {
+  "format": "flashhead_cluster_npy",
+  "sha256": true,
+  "files": ["centroids_int8.npy", "centroid_scales_f32.npy", "cluster_index_i32.npy"]
+ },
+ "local_validation": {
+  "kld_max_mean": 0.005,
+  "devices": ["MI210", "ZEN5"],
+  "min_abba_cycles": 3,
+  "receipt_fields": [
+   "device", "binary_sha256", "argv", "artifact_sha256", "kld_mean", "kld_p95", "kld_max", "aa_band",
+   "greedy_diffs", "accepted", "drafted", "accepted_per_verify", "prefill_tok_s", "decode_tok_s",
+   "wall_tok_s", "abba_cycles", "decode_ratio", "prefill_ratio", "verdict"
+  ],
+  "checklist": [
+   "sha256sum -c SHA256SUMS passes for every returned cluster file",
+   "gate_decision.json says GO; on DROP stop here and write no gather kernel",
+   "index is a permutation of the whole vocabulary (7760 x 32 = 248320)",
+   "held-out top-1 / high-ID / multilingual reproduced on this host from the returned arrays",
+   "greedy exactness and acceptance versus top-65536 and full vocabulary",
+   "full-vocabulary target-verifier KLD mean <= 0.005 and inside the measured A/A band",
+   "MI210: verify_ggml_linkage.sh, nonzero VRAM and KFD process during run",
+   "Zen 5: preflight_membw.sh, DIMM < 85C, CPU-only 24T and 48T",
+   "A/A before A/B; paired ABBA >= 3 cycles, fresh server per arm; measured tok/s, not the byte projection"
+  ]
+ }
+}

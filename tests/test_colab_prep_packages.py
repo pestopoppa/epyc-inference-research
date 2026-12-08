@@ -14,6 +14,8 @@ sys.path.insert(0, str(PREP))
 import colab_common as cc  # noqa: E402
 import colab_df2_block16_sweep as b16  # noqa: E402
 import colab_df2_ft1_qwen4_realign as ft1  # noqa: E402
+import colab_flashhead_qwen4_cluster_fit as fh  # noqa: E402
+import make_notebooks  # noqa: E402
 import validate_colab_package as val  # noqa: E402
 
 
@@ -141,3 +143,93 @@ def test_wall_clock_stop_and_periodic_saves(tmp_path):
     status = cc.run_session(Slow(), store, 1000, 100, clock=lambda: now[0])
     assert status == "SESSION_STOP" and now[0] < cc.SESSION_STOP_H * 3600
     assert len(saves) > 30 and len(list(tmp_path.glob("gen-*"))) == 2
+
+
+FLASH = "colab_flashhead_qwen4_cluster_fit"
+
+
+def test_flashhead_package_valid(tmp_path):
+    m = manifest(FLASH)
+    assert val.validate_manifest(m) == []
+    py_compile.compile(str(PREP / f"{FLASH}.py"), cfile=str(tmp_path / "f.pyc"), doraise=True)
+    nb = json.loads((PREP / f"{FLASH}.ipynb").read_text())
+    assert nb["nbformat"] == 4 and nb == make_notebooks.to_notebook((PREP / f"{FLASH}.py").read_text())
+    for cell in nb["cells"]:
+        if cell["cell_type"] == "code":
+            compile("".join(cell["source"]), "cell", "exec")
+    assert fh.bytes_per_pos(m["cluster"], 2048) == m["cluster"]["screen"]["bytes_per_pos"]
+
+
+def test_flashhead_rejects_fp32_c15520():
+    m = manifest(FLASH)
+    m["cluster"] |= {"centroid_dtype": "fp32", "n_clusters": 15520, "block_size": 16}
+    assert any("15520" in e for e in val.validate_manifest(m))
+    assert val.validate_manifest(m, allow_fp32_c15520=True) == []
+    for key, bad in (("centroid_dtype", "fp32"), ("n_clusters", 15520), ("block_size", 16), ("probe_k", 256)):
+        broken = manifest(FLASH)
+        broken["cluster"][key] = bad
+        assert val.validate_manifest(broken), key
+    for section, key, bad in (("provenance", "sha256", "0" * 64), ("gate", "min_top1_margin", 0),
+                              ("checkpoint", "session_stop_h", 24)):
+        broken = manifest(FLASH)
+        broken[section][key] = bad
+        assert val.validate_manifest(broken), key
+
+
+def test_flashhead_go_drop_gate():
+    gate = manifest(FLASH)["gate"]
+    good = {"flash": {"top1": 0.983, "high_id_top1": 0.94, "multilingual_top1": 0.97},
+            "svd": {"top1": 0.9717, "high_id_top1": 0.9276, "multilingual_top1": 0.9624},
+            "n_vectors": 1600, "n_prompts": 24, "heldout_disjoint_from_screen": True,
+            "bytes_per_pos": 51575104}
+    assert fh.decide(good, gate) == ("GO", [])
+    for top1 in (0.9717, 0.96, 0.9730):   # tie, worse, not clearly better
+        assert fh.decide(good | {"flash": good["flash"] | {"top1": top1}}, gate) == ("DROP", ["top1"])
+    assert fh.decide(good | {"bytes_per_pos": 127_000_000}, gate) == ("DROP", ["size"])
+    screen_multi = good["flash"] | {"multilingual_top1": 0.9543}
+    assert fh.decide(good | {"flash": screen_multi}, gate) == ("DROP", ["multilingual_top1"])
+    assert fh.decide(good | {"heldout_disjoint_from_screen": False}, gate)[0] == "DROP"
+    assert fh.decide({}, gate)[0] == "DROP"
+
+
+def test_flashhead_resume_and_export(tmp_path):
+    """Torch-free stand-in for ClusterFit: same state keys through the 24h store, then the export."""
+    class Fit(Toy):
+        def train_step(self):
+            return super().train_step() | {"val_kl": None}
+
+    random.seed(3)
+    straight = Fit()
+    cc.run_session(straight, cc.CheckpointStore(tmp_path / "a", {}), 20, 2)
+    random.seed(3)
+    store = cc.CheckpointStore(tmp_path / "b", {"weights": "x"})
+    cc.run_session(Fit(), store, 10, 2)
+    random.seed(11)
+    resumed = Fit()
+    assert cc.run_session(resumed, store, 20, 2) == "COMPLETE"
+    assert (resumed.w, resumed.cursor) == (straight.w, straight.cursor)
+    m = manifest(FLASH)
+    files = {n: n.encode() for n in m["export"]["files"]}
+    receipt = json.loads(fh.export_artifacts(tmp_path / "x", files, m, {"decision": "DROP"}).read_text())
+    for name, digest in receipt["sha256"].items():
+        assert cc.sha256_file(tmp_path / "x" / name) == digest
+    with pytest.raises(cc.GateError):
+        fh.export_artifacts(tmp_path / "y", {}, m, {"decision": "GO"})
+
+
+def test_flashhead_real_fit_resume(tmp_path):
+    torch = pytest.importorskip("torch")
+    cfg = manifest(FLASH)["cluster"] | {"n_clusters": 8, "block_size": 4, "probe_k": 8}
+    w = torch.randn(32, 16, generator=torch.Generator().manual_seed(1))
+    straight = fh.ClusterFit(w, cfg)
+    cc.run_session(straight, cc.CheckpointStore(tmp_path / "a", {}), 4, 2)
+    store = cc.CheckpointStore(tmp_path / "b", {})
+    cc.run_session(fh.ClusterFit(w, cfg), store, 2, 2)
+    resumed = fh.ClusterFit(w, cfg)
+    cc.run_session(resumed, store, 4, 2)
+    q, scales, index = resumed.artifacts()
+    assert torch.equal(index, straight.artifacts()[2]) and q.dtype == torch.int8
+    assert sorted(index.flatten().tolist()) == list(range(32))
+    base = {"rank": 16, "shortlist": 32}
+    got = fh.evaluate(w, w[:5], ["multilingual"] * 5, q, scales, index, cfg, base)
+    assert got["flash"]["top1"] == got["svd"]["top1"] == 1.0

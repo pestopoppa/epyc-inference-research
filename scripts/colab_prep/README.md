@@ -31,4 +31,15 @@ Download the GGUF, `.sha256`, `.validation.json`, HF weights and logs. On this h
 checklist and one receipt each for MI210 and Zen 5. KLD mean <= 0.005 **and** inside the A/A band; paired ABBA.
 No production config change or deployment follows from a pass.
 
+## COLAB-FLASHHEAD-QWEN4-CLUSTER-FIT-1 (ceiling 2 G4-h)
+Grounded in QWEN4-FLASHHEAD-OFFLINE-SCREEN-1 (EIR@756478c66, GO marginal): raw-mean int8, c=7760, b=32, p=512.
+fp32 c=15520 is refused (`--allow-fp32-c15520` to override). Needs no trainer adapter. Run
+`main(["--weights",W.npy,"--heldout",H.npz,"--heldout-disjoint-from-screen"])`; rerun the same command to resume.
+- **Inputs not shipped:** the dequantized output-weight `.npy` and held-out MTP hidden states (>=20 new prompts).
+- GO requires top-1 >= SVD r=128 -> top-8192 + 0.005 (proposed margin) on the same vectors and over 97.17%,
+  high-ID and multilingual not below SVD, and <=60 MB. Otherwise DROP: no local gather-kernel work.
+- **Risk:** on the screen itself multilingual was 95.4% vs SVD 96.2%, so those numbers would DROP.
+- The screen's clustering algorithm is not in its receipt; the balanced spherical k-means here may not reproduce it.
+- Return `export/`, then run `sha256sum -c SHA256SUMS` and fill `cluster.validation.json`.
+
 After editing a `.py` package, run `python3 make_notebooks.py`.
