@@ -36,7 +36,7 @@ DRAFT_MODEL = Path("/mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-D
 RECEIPT = REPO / "data" / "ds41-verify-20261204" / "p6_cpu_calib_receipt.json"
 
 ENV_PREFIX = ["env", "HIP_VISIBLE_DEVICES=-1"]
-NUMA_PREFIX = ["numactl", "--cpunodebind=2,3", "--interleave=1,2,3"]
+NUMA_PREFIX = ["numactl", "--cpunodebind=2,3", "--interleave=2,3"]
 TASKSET_PREFIX = ["taskset", "-c", "48-95"]
 THREADS = 48
 PORT_MIN, PORT_MAX, DEFAULT_PORT = 18400, 18499, 18412

@@ -21,7 +21,7 @@ _spec.loader.exec_module(p6)
 def test_cmd_pinning_and_port():
     cmd = p6.build_server_cmd(depth=2, ctx_tokens=1024)
     assert cmd[:2] == ["env", "HIP_VISIBLE_DEVICES=-1"]
-    assert cmd[2:5] == ["numactl", "--cpunodebind=2,3", "--interleave=1,2,3"]
+    assert cmd[2:5] == ["numactl", "--cpunodebind=2,3", "--interleave=2,3"]
     assert cmd[5:8] == ["taskset", "-c", "48-95"]
     assert cmd[8] == str(p6.BINARY)
     assert cmd[cmd.index("--port") + 1] == "18412"
