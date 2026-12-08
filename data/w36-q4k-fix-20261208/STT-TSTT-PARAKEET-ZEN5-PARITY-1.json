@@ -1,0 +1,640 @@
+{
+ "task": "STT-TSTT-PARAKEET-ZEN5-PARITY-1",
+ "date": "2026-12-08",
+ "pins": {
+  "tstt_commit": "db11cbe26a9dab8fa2aa15af8bd40fcccc312a0c",
+  "pin": "nice 19, numactl node1, cpus 24-27, HIP_VISIBLE_DEVICES=-1",
+  "cpu": "EPYC 9655",
+  "nemo_bytes": 459243520,
+  "nemo_sha256": "1e6b5c3bcaa390b479bd8112512ede515d2ef5b61495568f2c266d6d5e680c3a",
+  "q8_bytes": 116518407,
+  "q8_sha256": "2a817b96d9c9e134d413fbab0d6815bc95dd320a9bafb75f8d03434f04bfbc70"
+ },
+ "build": {
+  "binary_bytes": 344360,
+  "stripped_bytes": 330800,
+  "simd": "avx2+vnni (256-bit VEX AVX-VNNI; no AVX-512 table)",
+  "make_test": "rc0 before model download; kernel 10807/10807 (also ASan); model-dependent and numpy segmenter tests skipped"
+ },
+ "method": {
+  "wer": "lowercase, keep a-z and apostrophe, pooled word Levenshtein",
+  "timing": "process wall incl. load; clean = median of 3; long/noisy single run; host shared, loadavg ~60"
+ },
+ "results": {
+  "loadavg_start": [
+   58.96044921875,
+   60.40185546875,
+   61.56884765625
+  ],
+  "clean_t1": {
+   "errors": 183,
+   "ref_words": 6565,
+   "wer_pct": 2.788,
+   "missing": 0,
+   "n": 300,
+   "audio_s": 2450.6,
+   "wall_s": 30.136,
+   "wall_s_all": [
+    30.136,
+    30.637,
+    29.382
+   ],
+   "rtf": 0.012298,
+   "peak_rss_mib": 138.5,
+   "deterministic": true,
+   "threads": 1
+  },
+  "clean_t4": {
+   "errors": 183,
+   "ref_words": 6565,
+   "wer_pct": 2.788,
+   "missing": 0,
+   "n": 300,
+   "audio_s": 2450.6,
+   "wall_s": 8.865,
+   "wall_s_all": [
+    23.621,
+    8.865,
+    8.862
+   ],
+   "rtf": 0.003617,
+   "peak_rss_mib": 144.6,
+   "deterministic": true,
+   "threads": 4
+  },
+  "clean_t1_t4_transcripts_identical": true,
+  "noisy10db_300_t4": {
+   "errors": 337,
+   "ref_words": 6565,
+   "wer_pct": 5.133,
+   "missing": 0,
+   "n": 300,
+   "audio_s": 2450.6,
+   "wall_s": 8.861,
+   "wall_s_all": [
+    8.861
+   ],
+   "rtf": 0.003616,
+   "peak_rss_mib": 144.6,
+   "deterministic": true,
+   "threads": 4
+  },
+  "long30_t1": {
+   "errors": 9,
+   "ref_words": 441,
+   "wer_pct": 2.041,
+   "missing": 0,
+   "n": 5,
+   "audio_s": 175.98,
+   "wall_s": 1.838,
+   "wall_s_all": [
+    1.838
+   ],
+   "rtf": 0.010446,
+   "peak_rss_mib": 141.3,
+   "deterministic": true,
+   "threads": 1
+  },
+  "long30_t4": {
+   "errors": 9,
+   "ref_words": 441,
+   "wer_pct": 2.041,
+   "missing": 0,
+   "n": 5,
+   "audio_s": 175.98,
+   "wall_s": 0.573,
+   "wall_s_all": [
+    0.573
+   ],
+   "rtf": 0.003253,
+   "peak_rss_mib": 145.1,
+   "deterministic": true,
+   "threads": 4
+  },
+  "long30_noisy10db_t4": {
+   "errors": 14,
+   "ref_words": 441,
+   "wer_pct": 3.175,
+   "missing": 0,
+   "n": 5,
+   "audio_s": 175.98,
+   "wall_s": 0.708,
+   "wall_s_all": [
+    0.708
+   ],
+   "rtf": 0.004025,
+   "peak_rss_mib": 145.3,
+   "deterministic": true,
+   "threads": 4
+  },
+  "long30_same_clips_individually": {
+   "errors": 9,
+   "ref_words": 441,
+   "wer_pct": 2.041
+  },
+  "long60_t1": {
+   "errors": 15,
+   "ref_words": 897,
+   "wer_pct": 1.672,
+   "missing": 0,
+   "n": 5,
+   "audio_s": 349.98,
+   "wall_s": 4.417,
+   "wall_s_all": [
+    4.417
+   ],
+   "rtf": 0.012622,
+   "peak_rss_mib": 164.7,
+   "deterministic": true,
+   "threads": 1
+  },
+  "long60_t4": {
+   "errors": 15,
+   "ref_words": 897,
+   "wer_pct": 1.672,
+   "missing": 0,
+   "n": 5,
+   "audio_s": 349.98,
+   "wall_s": 1.477,
+   "wall_s_all": [
+    1.477
+   ],
+   "rtf": 0.00422,
+   "peak_rss_mib": 182.6,
+   "deterministic": true,
+   "threads": 4
+  },
+  "long60_noisy10db_t4": {
+   "errors": 27,
+   "ref_words": 897,
+   "wer_pct": 3.01,
+   "missing": 0,
+   "n": 5,
+   "audio_s": 349.98,
+   "wall_s": 1.507,
+   "wall_s_all": [
+    1.507
+   ],
+   "rtf": 0.004306,
+   "peak_rss_mib": 184.5,
+   "deterministic": true,
+   "threads": 4
+  },
+  "long60_same_clips_individually": {
+   "errors": 17,
+   "ref_words": 897,
+   "wer_pct": 1.895
+  },
+  "long120_t1": {
+   "errors": 35,
+   "ref_words": 1659,
+   "wer_pct": 2.11,
+   "missing": 0,
+   "n": 5,
+   "audio_s": 620.96,
+   "wall_s": 10.068,
+   "wall_s_all": [
+    10.068
+   ],
+   "rtf": 0.016214,
+   "peak_rss_mib": 174.2,
+   "deterministic": true,
+   "threads": 1
+  },
+  "long120_t4": {
+   "errors": 35,
+   "ref_words": 1659,
+   "wer_pct": 2.11,
+   "missing": 0,
+   "n": 5,
+   "audio_s": 620.96,
+   "wall_s": 3.313,
+   "wall_s_all": [
+    3.313
+   ],
+   "rtf": 0.005335,
+   "peak_rss_mib": 198.6,
+   "deterministic": true,
+   "threads": 4
+  },
+  "long120_noisy10db_t4": {
+   "errors": 70,
+   "ref_words": 1659,
+   "wer_pct": 4.219,
+   "missing": 0,
+   "n": 5,
+   "audio_s": 620.96,
+   "wall_s": 3.436,
+   "wall_s_all": [
+    3.436
+   ],
+   "rtf": 0.005533,
+   "peak_rss_mib": 199.5,
+   "deterministic": true,
+   "threads": 4
+  },
+  "long120_same_clips_individually": {
+   "errors": 35,
+   "ref_words": 1659,
+   "wer_pct": 2.11
+  },
+  "parakeet_cli_06b_v3_f16_cpu_t4": {
+   "errors": 159,
+   "ref_words": 6565,
+   "wer_pct": 2.422,
+   "missing": 0,
+   "rc": 0,
+   "wall_s": 179.36,
+   "rtf": 0.07319,
+   "peak_rss_mib": 1556.8
+  },
+  "loadavg_end": [
+   63.86865234375,
+   61.84033203125,
+   61.85595703125
+  ]
+ },
+ "tdt_guard": {
+  "source": "src/model.c tdt_greedy",
+  "blank_dur0": "advance 1 frame",
+  "nonblank_dur0": "stay, max_symbols=10 then advance 1",
+  "loader": "rejects max_symbols<1",
+  "matches": "whisper.cpp b3073792 parakeet.cpp rule as recorded in w3a dive (code reading)",
+  "limit": "edge suite did not instrument whether the symbol cap was hit"
+ },
+ "edge_cases": {
+  "timeout_s": 10,
+  "runs": 30,
+  "timeouts": 0,
+  "max_wall_s": 0.35,
+  "nonzero_rc": "zero_byte_file only (rc1, 'cannot read')",
+  "tdt_nonempty_text": [],
+  "ctc_nonempty_text": {
+   "silence_5s": "But.",
+   "silence_30s": ".",
+   "tiny_1e-6_float_5s": "I."
+  },
+  "rows": [
+   {
+    "case": "silence_0.05s",
+    "t": 1,
+    "head": "tdt",
+    "rc": 0,
+    "wall_s": 0.065,
+    "rss_mib": 115.6,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "silence_0.05s",
+    "t": 1,
+    "head": "ctc",
+    "rc": 0,
+    "wall_s": 0.133,
+    "rss_mib": 111.0,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "silence_0.05s",
+    "t": 4,
+    "head": "tdt",
+    "rc": 0,
+    "wall_s": 0.096,
+    "rss_mib": 112.5,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "silence_5s",
+    "t": 1,
+    "head": "tdt",
+    "rc": 0,
+    "wall_s": 0.107,
+    "rss_mib": 117.5,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "silence_5s",
+    "t": 1,
+    "head": "ctc",
+    "rc": 0,
+    "wall_s": 0.099,
+    "rss_mib": 113.0,
+    "text": "But.",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "silence_5s",
+    "t": 4,
+    "head": "tdt",
+    "rc": 0,
+    "wall_s": 0.064,
+    "rss_mib": 114.0,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "silence_30s",
+    "t": 1,
+    "head": "tdt",
+    "rc": 0,
+    "wall_s": 0.342,
+    "rss_mib": 132.5,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "silence_30s",
+    "t": 1,
+    "head": "ctc",
+    "rc": 0,
+    "wall_s": 0.35,
+    "rss_mib": 128.0,
+    "text": ".",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "silence_30s",
+    "t": 4,
+    "head": "tdt",
+    "rc": 0,
+    "wall_s": 0.184,
+    "rss_mib": 136.7,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "dc_offset_5s",
+    "t": 1,
+    "head": "tdt",
+    "rc": 0,
+    "wall_s": 0.101,
+    "rss_mib": 117.5,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "dc_offset_5s",
+    "t": 1,
+    "head": "ctc",
+    "rc": 0,
+    "wall_s": 0.079,
+    "rss_mib": 112.5,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "dc_offset_5s",
+    "t": 4,
+    "head": "tdt",
+    "rc": 0,
+    "wall_s": 0.064,
+    "rss_mib": 114.0,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "white_noise_5s",
+    "t": 1,
+    "head": "tdt",
+    "rc": 0,
+    "wall_s": 0.103,
+    "rss_mib": 117.0,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "white_noise_5s",
+    "t": 1,
+    "head": "ctc",
+    "rc": 0,
+    "wall_s": 0.099,
+    "rss_mib": 113.0,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "white_noise_5s",
+    "t": 4,
+    "head": "tdt",
+    "rc": 0,
+    "wall_s": 0.064,
+    "rss_mib": 114.0,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "clipped_impulses_5s",
+    "t": 1,
+    "head": "tdt",
+    "rc": 0,
+    "wall_s": 0.102,
+    "rss_mib": 117.5,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "clipped_impulses_5s",
+    "t": 1,
+    "head": "ctc",
+    "rc": 0,
+    "wall_s": 0.11,
+    "rss_mib": 112.5,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "clipped_impulses_5s",
+    "t": 4,
+    "head": "tdt",
+    "rc": 0,
+    "wall_s": 0.063,
+    "rss_mib": 114.0,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "tiny_1e-6_float_5s",
+    "t": 1,
+    "head": "tdt",
+    "rc": 0,
+    "wall_s": 0.102,
+    "rss_mib": 117.5,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "tiny_1e-6_float_5s",
+    "t": 1,
+    "head": "ctc",
+    "rc": 0,
+    "wall_s": 0.102,
+    "rss_mib": 112.5,
+    "text": "I.",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "tiny_1e-6_float_5s",
+    "t": 4,
+    "head": "tdt",
+    "rc": 0,
+    "wall_s": 0.049,
+    "rss_mib": 114.0,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "empty_0_samples",
+    "t": 1,
+    "head": "tdt",
+    "rc": 0,
+    "wall_s": 0.038,
+    "rss_mib": 112.5,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "empty_0_samples",
+    "t": 1,
+    "head": "ctc",
+    "rc": 0,
+    "wall_s": 0.035,
+    "rss_mib": 108.0,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "empty_0_samples",
+    "t": 4,
+    "head": "tdt",
+    "rc": 0,
+    "wall_s": 0.037,
+    "rss_mib": 112.5,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "one_sample",
+    "t": 1,
+    "head": "tdt",
+    "rc": 0,
+    "wall_s": 0.04,
+    "rss_mib": 112.5,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "one_sample",
+    "t": 1,
+    "head": "ctc",
+    "rc": 0,
+    "wall_s": 0.038,
+    "rss_mib": 108.0,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "one_sample",
+    "t": 4,
+    "head": "tdt",
+    "rc": 0,
+    "wall_s": 0.038,
+    "rss_mib": 112.5,
+    "text": "",
+    "err": "",
+    "timeout": false
+   },
+   {
+    "case": "zero_byte_file",
+    "t": 1,
+    "head": "tdt",
+    "rc": 1,
+    "wall_s": 0.04,
+    "rss_mib": 112.5,
+    "text": "",
+    "err": "cannot read /mnt/raid0/llm/tmp/tstt_parakeet_20261208/work/wav/edge_zero_byte_file.wav\n[tstt] fastconformer L=17 d=512 H=8 ff=2048 k=9 vocab=1024 head",
+    "timeout": false
+   },
+   {
+    "case": "zero_byte_file",
+    "t": 1,
+    "head": "ctc",
+    "rc": 1,
+    "wall_s": 0.038,
+    "rss_mib": 108.0,
+    "text": "",
+    "err": "cannot read /mnt/raid0/llm/tmp/tstt_parakeet_20261208/work/wav/edge_zero_byte_file.wav\n[tstt] fastconformer L=17 d=512 H=8 ff=2048 k=9 vocab=1024 head",
+    "timeout": false
+   },
+   {
+    "case": "zero_byte_file",
+    "t": 4,
+    "head": "tdt",
+    "rc": 1,
+    "wall_s": 0.038,
+    "rss_mib": 112.5,
+    "text": "",
+    "err": "cannot read /mnt/raid0/llm/tmp/tstt_parakeet_20261208/work/wav/edge_zero_byte_file.wav\n[tstt] fastconformer L=17 d=512 H=8 ff=2048 k=9 vocab=1024 head",
+    "timeout": false
+   }
+  ]
+ },
+ "baselines": {
+  "local_parakeet": {
+   "engine": "whisper.cpp b3073792 in-tree parakeet-cli (not mudler/parakeet.cpp)",
+   "note": "no recorded local CPU WER/RTF/RSS found; measured this run with 0.6b-v3 f16 (different, larger multilingual model). Loading converted 110m fails: unknown tensor encoder.layers.0.feed_forward1.linear1.bias",
+   "values": "results.parakeet_cli_06b_v3_f16_cpu_t4"
+  },
+  "whisper_cpp_mi210_recorded": {
+   "model": "large-v3-turbo f16 greedy",
+   "wer_pct": 3.37,
+   "errors_words": "63/1870",
+   "corpus": "LibriSpeech test-clean n=100 (NOT strat300)",
+   "wall_median_s_per_clip": 0.124,
+   "wall_max_s": 0.218,
+   "rtf": null,
+   "vram_gib": 2.06,
+   "vram_note": "2.06 GiB measured 2026-09-22 (S-12); S-10 of 2026-07-31 records 2.56 GB",
+   "host_rss": null,
+   "source": "measurement/protocols/speech.md App. S-A; multimodal-pipeline S-10/S-12; GPU not touched"
+  }
+ },
+ "not_done": [
+  "same-model token-id/frame-index decoder parity (A-W3A-2): parakeet-cli cannot load 110m and no NeMo run",
+  "same-corpus whisper MI210 run",
+  "real-world noise, non-English, streaming"
+ ],
+ "recommendation": {
+  "direct_adoption": "GO for an English-only CPU batch/utterance STT candidate (further evaluation and wrapper work); not a replacement verdict for production whisper",
+  "avx512_vnni_kernels": "DROP (RTF 0.012 at 1T already; no measured need)",
+  "qwen_audio_jev_tiny_vad": "DROP on this evidence (TDT emits empty text on all non-speech edge cases); turn-end detection not tested"
+ }
+}
