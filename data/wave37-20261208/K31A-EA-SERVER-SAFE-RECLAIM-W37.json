@@ -1,0 +1,154 @@
+{
+  "id": "K31A-EA-SERVER-SAFE-RECLAIM-W37",
+  "date": "2026-12-08",
+  "base": "0a183dfce",
+  "committed": false,
+  "files": [
+    " M src/llama-kv-compress.cpp",
+    " M src/llama-kv-compress.h",
+    " M tests/CMakeLists.txt",
+    " M tools/server/server-context.cpp",
+    " M tools/server/server-task.cpp",
+    " M tools/server/server-task.h",
+    "?? tests/test-k31-ea-server-reclaim.cpp"
+  ],
+  "unit_test": {
+    "name": "test-k31-ea-server-reclaim",
+    "checks": 145958,
+    "result": "PASS"
+  },
+  "check1_default_off_identical_to_base": true,
+  "check2": {
+    "n_prompt": 1191,
+    "turn0": "The secret code of the project is BLUE-HERON-42.",
+    "control_uncompacted_append_http": 400,
+    "compact1": {
+      "id_slot": 0,
+      "scorer": "expected_attention",
+      "n_evicted": 479,
+      "keep_ratio": 0.6000000238418579,
+      "pos_max_after": 726,
+      "compact_positions": true,
+      "logical_context_reclaimed": true,
+      "reclaim_mode": "position_compaction",
+      "prompt_tokens_after": 727,
+      "http": 200,
+      "n_kept": 727,
+      "head_ok": true,
+      "sorted": true
+    },
+    "turn1": {
+      "http": 200,
+      "content": "The secret code of the project is BLUE-HERON-42.",
+      "cache_n": 727,
+      "prompt_n": 19,
+      "n_sent": 746,
+      "expected_cache_n": 727
+    },
+    "turn2": {
+      "http": 200,
+      "content": "Let's break down the code: **BLUE-HERON-42**\n\nWe are asked to spell it **backwards word by word**.\n\nStep ",
+      "cache_n": 761,
+      "prompt_n": 19,
+      "n_sent": 780,
+      "expected_cache_n": 762
+    },
+    "capacity": {
+      "http": 200,
+      "content": "The secret code of the project is **BLUE-HERON-42**",
+      "cache_n": 811,
+      "prompt_n": 3221,
+      "n_sent": 4032,
+      "n_appended": 3220,
+      "expected_cache_n": 811,
+      "uncompacted_equivalent": 4512
+    },
+    "compact2": {
+      "id_slot": 0,
+      "scorer": "expected_attention",
+      "n_evicted": 1615,
+      "keep_ratio": 0.6000000238418579,
+      "pos_max_after": 2431,
+      "compact_positions": true,
+      "logical_context_reclaimed": true,
+      "reclaim_mode": "position_compaction",
+      "prompt_tokens_after": 2432,
+      "http": 200,
+      "n_kept": 2432,
+      "head_ok": true,
+      "sorted": true
+    },
+    "compact3": {
+      "id_slot": 0,
+      "scorer": "expected_attention",
+      "n_evicted": 969,
+      "keep_ratio": 0.6000000238418579,
+      "pos_max_after": 1462,
+      "compact_positions": true,
+      "logical_context_reclaimed": true,
+      "reclaim_mode": "position_compaction",
+      "prompt_tokens_after": 1463,
+      "http": 200,
+      "n_kept": 1463,
+      "head_ok": true,
+      "sorted": true
+    },
+    "post2_turn1": {
+      "http": 200,
+      "content": "The secret code of the project is **BLUE-HERON-42**.  \n\n(Note: \"BLUE-HERON-42\" is the correct",
+      "cache_n": 1463,
+      "prompt_n": 19,
+      "n_sent": 1482,
+      "expected_cache_n": 1463
+    },
+    "post2_turn2": {
+      "http": 200,
+      "content": "The entries logged were **sensor readings** from a warehouse monitoring system.\n\nEach log entry records that a specific warehouse sensor (numbered from 0 to 1",
+      "cache_n": 1513,
+      "prompt_n": 19,
+      "n_sent": 1532,
+      "expected_cache_n": 1514
+    },
+    "log_forcing_full": 0,
+    "log_http500": 0
+  },
+  "check3": {
+    "compact_true": [
+      400,
+      {
+        "error": {
+          "code": 400,
+          "message": "compact_positions: recurrent/hybrid memory cannot shift interior positions",
+          "type": "invalid_request_error"
+        }
+      }
+    ],
+    "continuation_after_reject": {
+      "http": 200,
+      "content": "<think>\nThinking Process:\n\n1.  **Analyze the Input:**\n",
+      "cache_n": 1207,
+      "prompt_n": 15
+    },
+    "compact_false": [
+      200,
+      {
+        "id_slot": 0,
+        "scorer": "expected_attention",
+        "n_evicted": 491,
+        "keep_ratio": 0.6000000238418579,
+        "pos_max_after": 1236,
+        "compact_positions": false,
+        "logical_context_reclaimed": false,
+        "reclaim_mode": "evict_only_gapped"
+      }
+    ]
+  },
+  "notes": [
+    "expected_cache_n is len-1 when the previous turn stopped at n_predict (last sampled token is not decoded)",
+    "default gapped mode left unchanged: its scorer assumes cell index == position, so it mis-scores a slot that was already evicted or compacted (pre-existing assumption)",
+    "compact_positions=true is rejected with a draft context; not live-tested: draft context, multi-slot, shared cells, prompt-cache restore of a compacted state",
+    "old in-library compact_positions shift loop mis-shifted with multiple gaps; now routed to the new helper"
+  ],
+  "branch": "experimental/s2-k31a-ea-reclaim-w37-20261208",
+  "commit": "1b25fd07c"
+}
