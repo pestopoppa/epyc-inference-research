@@ -1,0 +1,1100 @@
+{
+  "task_id": "HIP-Q2-0-PLACEMENT-AUDIT-1",
+  "commit": "db4588bf24d1e577cea6d6070e01465dcf8e1ec8",
+  "model": "/mnt/raid0/llm/models/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/IQ3_XXS/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+  "created": "2026-12-08T11:10:37Z",
+  "gguf_q2_0_summary": {
+    "total_count": 38,
+    "ffn_down_exps_count": 30,
+    "ffn_down_shexp_count": 8,
+    "total_bytes": 7081574400,
+    "total_gib": 6.5952,
+    "exps_gib": 6.5918,
+    "shexp_gib": 0.0034
+  },
+  "load_tensors_buffer_sizes_mib": {
+    "CPU": 0.0,
+    "ROCm0": 37836.2,
+    "ROCm_Host": 0.0,
+    "CPU_Mapped": 27465.95
+  },
+  "load_tensors_cpu_gib": 26.8222,
+  "load_tensors_gpu_gib": 36.9494,
+  "rocm_smi_vram_before_gib": 0.0122,
+  "rocm_smi_vram_loaded_gib": 37.7663,
+  "sched_debug_placement": {
+    "total_q2_0_tensors": 38,
+    "weight_buffer_cpu_count": 38,
+    "op_backend_cpu_count": 38,
+    "op_backend_gpu_count": 0,
+    "per_tensor": {
+      "blk.1.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.3.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.3.ffn_down_shexp.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 460800,
+        "dims": [
+          640,
+          2560
+        ]
+      },
+      "blk.4.ffn_down_shexp.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 460800,
+        "dims": [
+          640,
+          2560
+        ]
+      },
+      "blk.5.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.6.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.6.ffn_down_shexp.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 460800,
+        "dims": [
+          640,
+          2560
+        ]
+      },
+      "blk.7.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.8.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.9.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.10.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.11.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.12.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.12.ffn_down_shexp.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 460800,
+        "dims": [
+          640,
+          2560
+        ]
+      },
+      "blk.13.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.13.ffn_down_shexp.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 460800,
+        "dims": [
+          640,
+          2560
+        ]
+      },
+      "blk.14.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.14.ffn_down_shexp.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 460800,
+        "dims": [
+          640,
+          2560
+        ]
+      },
+      "blk.15.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.16.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.17.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.18.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.19.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.19.ffn_down_shexp.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 460800,
+        "dims": [
+          640,
+          2560
+        ]
+      },
+      "blk.20.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.20.ffn_down_shexp.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 460800,
+        "dims": [
+          640,
+          2560
+        ]
+      },
+      "blk.21.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.22.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.23.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.24.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.25.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.26.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.27.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.33.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.36.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.40.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.41.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      },
+      "blk.45.ffn_down_exps.weight": {
+        "op_backend": [
+          "CPU"
+        ],
+        "weight_buffer": [
+          "CPU"
+        ],
+        "nbytes": 235929600,
+        "dims": [
+          640,
+          2560,
+          512
+        ]
+      }
+    }
+  },
+  "dec7_mi210_result_confounded": true,
+  "sample_log_lines": [
+    "0.00.308.760 D create_tensor: loading tensor blk.0.ffn_down_exps.weight",
+    "0.00.308.777 D create_tensor: loading tensor blk.0.ffn_down_shexp.weight",
+    "0.00.308.839 D create_tensor: loading tensor blk.1.ffn_down_exps.weight",
+    "0.00.308.858 D create_tensor: loading tensor blk.1.ffn_down_shexp.weight",
+    "0.00.308.915 D create_tensor: loading tensor blk.2.ffn_down_shexp.weight",
+    "0.00.308.983 D create_tensor: loading tensor blk.3.ffn_down_shexp.weight",
+    "0.00.309.039 D create_tensor: loading tensor blk.4.ffn_down_shexp.weight",
+    "0.00.309.096 D create_tensor: loading tensor blk.5.ffn_down_shexp.weight",
+    "0.00.309.152 D create_tensor: loading tensor blk.6.ffn_down_shexp.weight",
+    "0.00.309.214 D create_tensor: loading tensor blk.7.ffn_down_shexp.weight",
+    "0.00.309.270 D create_tensor: loading tensor blk.8.ffn_down_shexp.weight",
+    "0.00.309.328 D create_tensor: loading tensor blk.9.ffn_down_shexp.weight",
+    "0.00.309.391 D create_tensor: loading tensor blk.10.ffn_down_shexp.weight",
+    "0.00.309.457 D create_tensor: loading tensor blk.11.ffn_down_shexp.weight",
+    "0.00.309.518 D create_tensor: loading tensor blk.12.ffn_down_shexp.weight",
+    "0.00.309.579 D create_tensor: loading tensor blk.13.ffn_down_shexp.weight",
+    "0.00.309.643 D create_tensor: loading tensor blk.14.ffn_down_shexp.weight",
+    "0.00.309.709 D create_tensor: loading tensor blk.15.ffn_down_shexp.weight",
+    "0.00.309.770 D create_tensor: loading tensor blk.16.ffn_down_shexp.weight",
+    "0.00.309.831 D create_tensor: loading tensor blk.17.ffn_down_shexp.weight",
+    "0.00.309.893 D create_tensor: loading tensor blk.18.ffn_down_shexp.weight",
+    "0.00.309.958 D create_tensor: loading tensor blk.19.ffn_down_shexp.weight",
+    "0.00.310.020 D create_tensor: loading tensor blk.20.ffn_down_shexp.weight",
+    "0.00.310.082 D create_tensor: loading tensor blk.21.ffn_down_shexp.weight",
+    "0.00.310.146 D create_tensor: loading tensor blk.22.ffn_down_shexp.weight",
+    "0.00.310.212 D create_tensor: loading tensor blk.23.ffn_down_shexp.weight",
+    "0.00.310.277 D create_tensor: loading tensor blk.24.ffn_down_shexp.weight",
+    "0.00.310.337 D create_tensor: loading tensor blk.25.ffn_down_shexp.weight",
+    "0.00.310.400 D create_tensor: loading tensor blk.26.ffn_down_shexp.weight",
+    "0.00.310.466 D create_tensor: loading tensor blk.27.ffn_down_shexp.weight",
+    "0.00.310.528 D create_tensor: loading tensor blk.28.ffn_down_shexp.weight",
+    "0.00.310.591 D create_tensor: loading tensor blk.29.ffn_down_shexp.weight",
+    "0.00.310.656 D create_tensor: loading tensor blk.30.ffn_down_shexp.weight",
+    "0.00.310.725 D create_tensor: loading tensor blk.31.ffn_down_shexp.weight",
+    "0.00.310.788 D create_tensor: loading tensor blk.32.ffn_down_shexp.weight",
+    "0.00.310.849 D create_tensor: loading tensor blk.33.ffn_down_shexp.weight",
+    "0.00.310.912 D create_tensor: loading tensor blk.34.ffn_down_shexp.weight",
+    "0.00.310.983 D create_tensor: loading tensor blk.35.ffn_down_shexp.weight",
+    "0.00.311.048 D create_tensor: loading tensor blk.36.ffn_down_shexp.weight",
+    "0.00.311.113 D create_tensor: loading tensor blk.37.ffn_down_shexp.weight"
+  ],
+  "q2_0_tensors": [
+    {
+      "name": "blk.1.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 1768277376,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.3.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 3591940736,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.3.ffn_down_shexp.weight",
+      "dims": [
+        640,
+        2560
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 3827870336,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 460800
+    },
+    {
+      "name": "blk.4.ffn_down_shexp.weight",
+      "dims": [
+        640,
+        2560
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 4795198080,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 460800
+    },
+    {
+      "name": "blk.5.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 5348560896,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.6.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 6132333952,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.6.ffn_down_shexp.weight",
+      "dims": [
+        640,
+        2560
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 6368263552,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 460800
+    },
+    {
+      "name": "blk.7.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 6873372416,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.8.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 7598982400,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.9.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 8626096256,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.10.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 9422044672,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.11.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 10218066816,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.12.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 10943167360,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.12.ffn_down_shexp.weight",
+      "dims": [
+        640,
+        2560
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 11179096960,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 460800
+    },
+    {
+      "name": "blk.13.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 11784107776,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.13.ffn_down_shexp.weight",
+      "dims": [
+        640,
+        2560
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 12020037376,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 460800
+    },
+    {
+      "name": "blk.14.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 12520682112,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.14.ffn_down_shexp.weight",
+      "dims": [
+        640,
+        2560
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 12756611712,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 460800
+    },
+    {
+      "name": "blk.15.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 13316030976,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.16.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 14150645760,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.17.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 14887079296,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.18.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 15728813312,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.19.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 16762605696,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.19.ffn_down_shexp.weight",
+      "dims": [
+        640,
+        2560
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 16998535296,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 460800
+    },
+    {
+      "name": "blk.20.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 17540401280,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.20.ffn_down_shexp.weight",
+      "dims": [
+        640,
+        2560
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 17776330880,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 460800
+    },
+    {
+      "name": "blk.21.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 18563462656,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.22.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 19404213632,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.23.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 20434532096,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.24.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 21456736000,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.25.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 22486798976,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.26.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 23276595712,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.27.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 24131917696,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.33.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 30711878016,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.36.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 34196716160,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.40.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 38523897600,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.41.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 39363048576,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    },
+    {
+      "name": "blk.45.ffn_down_exps.weight",
+      "dims": [
+        640,
+        2560,
+        512
+      ],
+      "type_id": 42,
+      "type": "Q2_0",
+      "offset": 43850752256,
+      "shard": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "nbytes": 235929600
+    }
+  ],
+  "timings_2tok": {
+    "cache_n": 0,
+    "prompt_n": 3,
+    "prompt_ms": 108.295,
+    "prompt_per_token_ms": 36.098333333333336,
+    "prompt_per_second": 27.702109977376608,
+    "predicted_n": 2,
+    "predicted_ms": 81.908,
+    "predicted_per_token_ms": 40.954,
+    "predicted_per_second": 24.41763930263222
+  },
+  "verdict": "CONFIRMED_CPU_FALLBACK_38_OF_38_Q2_0__DEC7_ISTA_MI210_CONFOUNDED"
+}
