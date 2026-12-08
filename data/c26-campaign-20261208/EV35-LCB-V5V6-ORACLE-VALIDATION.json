@@ -1,0 +1,51 @@
+{
+  "schema": "ev35-lcb-v5v6-oracle-validation/1",
+  "cutoff_inclusive": "2024-04-01",
+  "private_encoding": "base64 + zlib + protocol-4 literal-string pickle + JSON; parsed without unpickling",
+  "files": [
+    {
+      "path": "/mnt/raid0/llm/datasets/livecodebench_v5_v6/test5.jsonl",
+      "sha256": "7f77571c2a6df0c2a72a3277650309f67e01e0008e18117e624633df53f81214",
+      "hard_count": 74,
+      "testtype": {
+        "stdin": 57,
+        "functional": 17
+      },
+      "test_cases": {
+        "public": 185,
+        "private": 2784,
+        "total": 2969
+      },
+      "decoded_problems": 74,
+      "decode_success_rate": 1.0,
+      "sha256_verified_against_window_audit": true
+    },
+    {
+      "path": "/mnt/raid0/llm/datasets/livecodebench_v5_v6/test6.jsonl",
+      "sha256": "bb4c364f71921c4495a6ad15abe1a927350b720009f4933e2e71f8af0f6fd1f5",
+      "hard_count": 80,
+      "testtype": {
+        "stdin": 60,
+        "functional": 20
+      },
+      "test_cases": {
+        "public": 205,
+        "private": 2929,
+        "total": 3134
+      },
+      "decoded_problems": 80,
+      "decode_success_rate": 1.0,
+      "sha256_verified_against_window_audit": true
+    }
+  ],
+  "synthetic_controls": {
+    "stdin_positive": true,
+    "stdin_negative_rejected": true,
+    "stdin_negative_passed_cases": 0,
+    "stdin_negative_total_cases": 2,
+    "functional_positive": true,
+    "functional_negative_rejected": true,
+    "false_positive_rate": 0.0
+  },
+  "scope": "Dataset cases decoded and validated only; no dataset solutions executed."
+}
