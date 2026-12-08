@@ -1,0 +1,87 @@
+{
+  "stage": 51,
+  "wave": 38,
+  "commit": "079088017f4fba8f50d2a9d6e983395a1aa1e7c2",
+  "runs": [
+    {
+      "tag": "0_arm0",
+      "ple_pinned": 0,
+      "rocm0_buffers_mib": [
+        46723.34,
+        753.91
+      ],
+      "cells": {
+        "np1": {
+          "tps": 173.97,
+          "acc_pct": 43.38,
+          "sha16": "caeb285e00ca77a9"
+        },
+        "np4": {
+          "tps": 198.52,
+          "acc_pct": 33.4,
+          "sha16": "ce2b2158742dff35"
+        }
+      }
+    },
+    {
+      "tag": "1_arm1",
+      "ple_pinned": 1,
+      "rocm0_buffers_mib": [
+        35736.77,
+        753.91
+      ],
+      "cells": {
+        "np1": {
+          "tps": 161.12,
+          "acc_pct": 43.38,
+          "sha16": "caeb285e00ca77a9"
+        },
+        "np4": {
+          "tps": 201.34,
+          "acc_pct": 33.4,
+          "sha16": "ce2b2158742dff35"
+        }
+      }
+    },
+    {
+      "tag": "2_arm1",
+      "ple_pinned": 1,
+      "rocm0_buffers_mib": [
+        35736.77,
+        753.91
+      ],
+      "cells": {
+        "np1": {
+          "tps": 173.92,
+          "acc_pct": 43.38,
+          "sha16": "caeb285e00ca77a9"
+        },
+        "np4": {
+          "tps": 192.97,
+          "acc_pct": 33.4,
+          "sha16": "ce2b2158742dff35"
+        }
+      }
+    },
+    {
+      "tag": "3_arm0",
+      "ple_pinned": 0,
+      "rocm0_buffers_mib": [
+        46723.34,
+        753.91
+      ],
+      "cells": {
+        "np1": {
+          "tps": 159.75,
+          "acc_pct": 43.38,
+          "sha16": "caeb285e00ca77a9"
+        },
+        "np4": {
+          "tps": 198.85,
+          "acc_pct": 33.4,
+          "sha16": "ce2b2158742dff35"
+        }
+      }
+    }
+  ]
+}
