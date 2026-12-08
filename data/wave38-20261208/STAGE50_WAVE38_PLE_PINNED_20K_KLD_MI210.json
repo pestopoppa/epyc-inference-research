@@ -1,0 +1,26 @@
+{
+  "stage": 50,
+  "wave": 38,
+  "commit": "079088017f4fba8f50d2a9d6e983395a1aa1e7c2",
+  "base_rc": 0,
+  "base_seconds": 33.45,
+  "aa": {
+    "rc": 0,
+    "seconds": 24.56,
+    "mean_kld": -0.0,
+    "max_kld": 5.9e-05,
+    "same_top_p": 100.0,
+    "ppl_q": 4.708243,
+    "ppl_base": 4.704271
+  },
+  "ple_pinned_1": {
+    "rc": 0,
+    "seconds": 44.16,
+    "mean_kld": -0.0,
+    "max_kld": 5.9e-05,
+    "same_top_p": 100.0,
+    "ppl_q": 4.708243,
+    "ppl_base": 4.704271
+  },
+  "ple_log": []
+}
