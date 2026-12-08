@@ -1,0 +1,170 @@
+{
+  "task_id": "KPF-62-PHASE1-W38-CPU",
+  "timestamp_utc": "2026-12-08T20:10:39Z",
+  "branch": "experimental/s2-kpf62-phase1-w38-20261208",
+  "base_champion": "406a6fffe40403571a3e5508acc3a066bfa7504f",
+  "surface": "Zen5-Node1-physcpubind=28-45-membind=1-18T",
+  "real_role_model": "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+  "gate_a_summary": {
+    "cpu_only_linkage": "5/5 PASS (0 HIP/ROCm deps)",
+    "model_free_units": "4/4 PASS (test-server-chunk-store, test-chunk-kv-selector, test-chunk-kv-kdev-contract, test-server-reorder) + pytest 16/16 (scripts/chunk-kv/tests/)",
+    "hybrid_refusal_08b": "PASS (test-chunk-kv & test-chunk-kv-recompute both refuse cleanly, context usable)",
+    "g1a_inject_eq_seqadd": "PASS bit-identical (K/V/logits NMSE=0.000e+00 on 0.6B & 30B; RoPE round-trip 3.09e-15..3.84e-15)",
+    "g1_ref_kpf62_8_note": "Expected multi-layer FP drift identical to in-tree seq_add (30B delta=300 K=1.05e-3, V=4.38e-3, logits=4.56e-3 vs floor 2.89e-4/1.52e-3)",
+    "g0_recompute_06b_and_30b": "PASS bit-identical (G0a, G0a-al, G0a-inj NMSE=0.000e+00, G0-head PASS on both 0.6B & 30B)",
+    "g3_selftest_06b": "PASS (all-inject KL=0.000e+00 bit-identical; head W=16 6.93x KL reduction vs none)",
+    "server_pytest": "21/22 default ZMM=1 (1 benign 0.017 logprob repack_min=9 split diff, cache_n exact); 22/22 BIT-EXACT with GGML_IQK_Q8_0_ZMM=0"
+  },
+  "gate_b_g3_30b": {
+    "rc": 0,
+    "wall_s": 127.44,
+    "stdout_tail": [
+      "[4/8] req-03 kdev       r=0.465 mean KL=1.2208e-01 top1=0.8704 hits=2 (3269 ms)",
+      "[5/8] req-04 all-inject r=1.000 mean KL=0.0000e+00 top1=1.0000 hits=1 (3606 ms)",
+      "[5/8] req-04 none       r=0.000 mean KL=7.9290e-02 top1=0.9167 hits=2 (1116 ms)",
+      "[5/8] req-04 head       r=0.454 mean KL=2.9899e-02 top1=0.9333 hits=2 (1537 ms)",
+      "[5/8] req-04 kdev       r=0.454 mean KL=2.9899e-02 top1=0.9333 hits=2 (1439 ms)",
+      "[6/8] req-05 all-inject r=1.000 mean KL=0.0000e+00 top1=1.0000 hits=3 (3055 ms)",
+      "[6/8] req-05 none       r=0.000 mean KL=3.7876e-01 top1=0.7895 hits=3 (1810 ms)",
+      "[6/8] req-05 head       r=0.364 mean KL=1.6455e-01 top1=0.9123 hits=3 (1933 ms)",
+      "[6/8] req-05 kdev       r=0.364 mean KL=1.6455e-01 top1=0.9123 hits=3 (1821 ms)",
+      "[7/8] req-06 all-inject r=1.000 mean KL=0.0000e+00 top1=1.0000 hits=3 (2404 ms)",
+      "[7/8] req-06 none       r=0.000 mean KL=4.8640e-01 top1=0.6909 hits=3 (2785 ms)",
+      "[7/8] req-06 head       r=0.430 mean KL=1.4294e-01 top1=0.8909 hits=3 (5773 ms)",
+      "[7/8] req-06 kdev       r=0.430 mean KL=1.4294e-01 top1=0.8909 hits=3 (4302 ms)",
+      "[8/8] req-07 all-inject r=1.000 mean KL=0.0000e+00 top1=1.0000 hits=3 (4416 ms)",
+      "[8/8] req-07 none       r=0.000 mean KL=4.5951e-01 top1=0.7586 hits=3 (2796 ms)",
+      "[8/8] req-07 head       r=0.392 mean KL=1.1628e-01 top1=0.8621 hits=3 (3855 ms)",
+      "[8/8] req-07 kdev       r=0.392 mean KL=1.1628e-01 top1=0.8621 hits=3 (4052 ms)",
+      "sanity (all-inject vs reference): max KL=0.000e+00 max NMSE=0.000e+00 top1 misses=0 -> bit-identical",
+      "pooled mean KL: head W=64 9.2015e-02 | none 2.7625e-01 | naive/selector ratio 3.00",
+      "OK"
+    ],
+    "arms": {
+      "positions": {
+        "n_pos": 1816,
+        "mean_kl": 0.11507,
+        "p95_kl": 0.589007,
+        "max_kl": 4.693895,
+        "top1": 0.9102,
+        "nmse_med": 0.008689,
+        "nmse_p95": 0.171515
+      }
+    }
+  },
+  "gate_b_server_30b": {
+    "default_off_parity_vs_406a6fffe": {
+      "all_exact": true,
+      "exact_count": "3/3",
+      "w38_shas": [
+        "ca62242a2252c8dc",
+        "569a2c3a79daa003",
+        "9ce361fd14b6114f"
+      ],
+      "kpf62_shas": [
+        "ca62242a2252c8dc",
+        "569a2c3a79daa003",
+        "9ce361fd14b6114f"
+      ]
+    },
+    "speed_vs_tuned_prefill_30b": {
+      "prompt_tokens": 1007,
+      "reused_chunk_tokens": 975,
+      "reused_share_pct": 96.8,
+      "seed_kv_chunks": {
+        "requested": true,
+        "applied": true,
+        "mode": "none",
+        "n_chunks": 2,
+        "n_dropped_cached": 0,
+        "n_dropped_long": 0,
+        "window": 0,
+        "n_chunk_used": 2,
+        "n_chunk_tokens": 975,
+        "n_chunk_hit": 0,
+        "n_chunk_miss": 2,
+        "n_encode_failed": 0,
+        "n_chunk_injected": 975,
+        "n_chunk_recomputed": 0,
+        "n_gap": 8,
+        "chunk_store_hit_bytes": 0,
+        "assembled_until": 983,
+        "approx": true,
+        "encode_ms": 2138.538,
+        "assemble_ms": 2371.68,
+        "store_used_mib": 91.43492126464844,
+        "store_entries": 2
+      },
+      "cold_prefill_ms": [
+        2086.3,
+        2083.7,
+        2181.7
+      ],
+      "warm_chunk_none_ms": [
+        559.5,
+        552.2,
+        549.0
+      ],
+      "warm_chunk_head64_ms": [
+        1270.7,
+        1275.4,
+        1349.7
+      ],
+      "cold_med_ms": 2086.3,
+      "warm_none_med_ms": 552.2,
+      "warm_head64_med_ms": 1275.4,
+      "speedup_none_vs_cold_x": 3.778,
+      "speedup_head64_vs_cold_x": 1.636,
+      "kv_chunks_telemetry": {
+        "none": {
+          "requested": true,
+          "applied": true,
+          "mode": "none",
+          "n_chunks": 2,
+          "n_dropped_cached": 0,
+          "n_dropped_long": 0,
+          "window": 0,
+          "n_chunk_used": 2,
+          "n_chunk_tokens": 975,
+          "n_chunk_hit": 2,
+          "n_chunk_miss": 0,
+          "n_encode_failed": 0,
+          "n_chunk_injected": 975,
+          "n_chunk_recomputed": 0,
+          "n_gap": 14,
+          "chunk_store_hit_bytes": 95872152,
+          "assembled_until": 989,
+          "approx": true,
+          "encode_ms": 0.0,
+          "assemble_ms": 273.207,
+          "store_used_mib": 91.43492126464844,
+          "store_entries": 2
+        },
+        "head64": {
+          "requested": true,
+          "applied": true,
+          "mode": "head",
+          "n_chunks": 2,
+          "n_dropped_cached": 0,
+          "n_dropped_long": 0,
+          "window": 64,
+          "n_chunk_used": 2,
+          "n_chunk_tokens": 975,
+          "n_chunk_hit": 2,
+          "n_chunk_miss": 0,
+          "n_encode_failed": 0,
+          "n_chunk_injected": 975,
+          "n_chunk_recomputed": 128,
+          "n_gap": 14,
+          "chunk_store_hit_bytes": 95872152,
+          "assembled_until": 989,
+          "approx": true,
+          "encode_ms": 0.0,
+          "assemble_ms": 1076.974,
+          "store_used_mib": 91.43492126464844,
+          "store_entries": 2
+        }
+      }
+    }
+  }
+}
