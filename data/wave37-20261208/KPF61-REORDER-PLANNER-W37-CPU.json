@@ -1,0 +1,246 @@
+{
+  "id": "KPF61-REORDER-PLANNER-W37-CPU",
+  "date": "2026-12-08",
+  "head": "0a183dfce",
+  "port": "none needed: a62f64d5e already in HEAD as fcbb0cf2e (identical +/- lines)",
+  "uncommitted_change": "tools/server/server-context.cpp | 3 +++\n 1 file changed, 3 insertions(+)",
+  "unit": {
+    "test-server-reorder": "PASS",
+    "test_kv_reorder.py": "9 passed (--noconftest; wget import stubbed; stories15M)"
+  },
+  "notes": [
+    "base binary 0a183dfce also contains KPF-61",
+    "-np 1 added; t1/t2 rerun at 64 tokens with ignore_eos",
+    "t3 from the natural-EOS run, reordered arm first; TTFT proxy = prompt_ms+plan_ms",
+    "kv_chunks_reorder does not exist in a62f64d5e or HEAD",
+    "slot fork with kv_reorder not live-tested"
+  ],
+  "models": {
+    "35b": {
+      "t1": {
+        "identical": true,
+        "n_tokens": [
+          64,
+          64,
+          64
+        ],
+        "prompt_n": [
+          663,
+          664,
+          664
+        ]
+      },
+      "t2": {
+        "doc_tokens": [
+          194,
+          203,
+          210
+        ],
+        "q2_tokens": 32,
+        "full_prompt": 664,
+        "seed_prompt_n": 663,
+        "prompt_n": 32,
+        "cache_n": 632,
+        "kv": {
+          "requested": true,
+          "applied": true,
+          "n_candidates": 1,
+          "n_segment_tokens": 607,
+          "plan_ms": 0.092,
+          "candidate": {
+            "slot": 0
+          },
+          "baseline_prefix": 25,
+          "reordered_prefix": 632,
+          "common_prefix": 644,
+          "n_pieces": 3,
+          "n_moved": 607,
+          "timed_out": false,
+          "reordered": true,
+          "matched_prefix_tokens": 632,
+          "prompt_n": 32
+        },
+        "n_out": 64,
+        "bit_identical_vs_cold": true,
+        "cold_prompt_n": 664,
+        "restore": {
+          "prompt_n": 32,
+          "applied": true,
+          "bit_identical_vs_cold": true
+        }
+      }
+    },
+    "27b": {
+      "t1": {
+        "identical": true,
+        "n_tokens": [
+          64,
+          64,
+          64
+        ],
+        "prompt_n": [
+          663,
+          664,
+          664
+        ]
+      },
+      "t2": {
+        "doc_tokens": [
+          194,
+          203,
+          210
+        ],
+        "q2_tokens": 32,
+        "full_prompt": 664,
+        "seed_prompt_n": 663,
+        "prompt_n": 32,
+        "cache_n": 632,
+        "kv": {
+          "requested": true,
+          "applied": true,
+          "n_candidates": 1,
+          "n_segment_tokens": 607,
+          "plan_ms": 0.103,
+          "candidate": {
+            "slot": 0
+          },
+          "baseline_prefix": 25,
+          "reordered_prefix": 632,
+          "common_prefix": 644,
+          "n_pieces": 3,
+          "n_moved": 607,
+          "timed_out": false,
+          "reordered": true,
+          "matched_prefix_tokens": 632,
+          "prompt_n": 32
+        },
+        "n_out": 64,
+        "bit_identical_vs_cold": true,
+        "cold_prompt_n": 664,
+        "restore": {
+          "prompt_n": 32,
+          "applied": true,
+          "bit_identical_vs_cold": true
+        }
+      }
+    }
+  },
+  "t3_35b": [
+    {
+      "gold": "QM-9023",
+      "reordered": {
+        "prompt_n": 32,
+        "cache_n": 632,
+        "prompt_ms": 555.141,
+        "text": "QM-9023"
+      },
+      "plan_ms": 0.094,
+      "applied": true,
+      "unreordered": {
+        "prompt_n": 639,
+        "cache_n": 25,
+        "prompt_ms": 2231.873,
+        "text": "QM-9023"
+      },
+      "both_correct": true,
+      "same_text": true,
+      "prefill_speedup": 4.019690761569426
+    },
+    {
+      "gold": "Dublin",
+      "reordered": {
+        "prompt_n": 30,
+        "cache_n": 621,
+        "prompt_ms": 651.318,
+        "text": "Dublin"
+      },
+      "plan_ms": 0.103,
+      "applied": true,
+      "unreordered": {
+        "prompt_n": 626,
+        "cache_n": 25,
+        "prompt_ms": 2191.134,
+        "text": "Dublin"
+      },
+      "both_correct": true,
+      "same_text": true,
+      "prefill_speedup": 3.363621989466106
+    },
+    {
+      "gold": "1968",
+      "reordered": {
+        "prompt_n": 30,
+        "cache_n": 629,
+        "prompt_ms": 607.583,
+        "text": "1968"
+      },
+      "plan_ms": 0.11,
+      "applied": true,
+      "unreordered": {
+        "prompt_n": 634,
+        "cache_n": 25,
+        "prompt_ms": 2276.941,
+        "text": "1968"
+      },
+      "both_correct": true,
+      "same_text": true,
+      "prefill_speedup": 3.746860668133416
+    },
+    {
+      "gold": "GA-8213",
+      "reordered": {
+        "prompt_n": 32,
+        "cache_n": 624,
+        "prompt_ms": 648.301,
+        "text": "GA-8213"
+      },
+      "plan_ms": 0.113,
+      "applied": true,
+      "unreordered": {
+        "prompt_n": 631,
+        "cache_n": 25,
+        "prompt_ms": 2289.899,
+        "text": "GA-8213"
+      },
+      "both_correct": true,
+      "same_text": true,
+      "prefill_speedup": 3.531538492382952
+    }
+  ],
+  "control_0_8b": {
+    "model": "/mnt/raid0/llm/models/unsloth/Qwen3.5-0.8B-GGUF/Qwen3.5-0.8B-Q8_0.gguf",
+    "seed_prompt_n": 663,
+    "reordered_prompt_n": 32,
+    "reordered_cache_n": 632,
+    "cold_prompt_n": 664,
+    "kv_reorder_telemetry": {
+      "requested": true,
+      "applied": true,
+      "n_candidates": 1,
+      "n_segment_tokens": 607,
+      "plan_ms": 0.09,
+      "candidate": {
+        "slot": 0
+      },
+      "baseline_prefix": 25,
+      "reordered_prefix": 632,
+      "common_prefix": 644,
+      "n_pieces": 3,
+      "n_moved": 607,
+      "timed_out": false,
+      "reordered": true,
+      "matched_prefix_tokens": 632,
+      "prompt_n": 32
+    },
+    "reordered_tokens_eq_cold": false,
+    "first_diff_pos": 8,
+    "n_tokens": 64,
+    "reord_text_head": "QM-9023. The access code for the Heron project is QM-9023. (Found in Document Heron). The access code for the Falcon pro",
+    "cold_text_head": "QM-9023. The Heron project's access code is QM-9023. (Found in Document Heron). The other projects have codes ZX-4417, T",
+    "same_split_no_reorder_prompt_n": 4,
+    "same_split_no_reorder_cache_n": 660,
+    "reordered_tokens_eq_same_split_no_reorder": true
+  },
+  "telemetry_branch": "experimental/s2-kpf61-reorder-w37-20261208",
+  "telemetry_commit": "6ef78fda3"
+}
