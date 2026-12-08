@@ -1,0 +1,222 @@
+{
+  "task_id": "WAVE39-CPU-GATE",
+  "timestamp_utc": "2026-12-08T22:43:31Z",
+  "branch": "fork/experimental/s1-wave39-unified-20261208",
+  "commit": "3318353b41c064adc7725eddd246f3aa51abbbb1",
+  "base_champion": "406a6fffe40403571a3e5508acc3a066bfa7504f",
+  "surface": "Zen5-Node1-18T-cores28-45-membind1",
+  "env_overrides": "NONE (default-ON)",
+  "verdict": "PASS",
+  "total_wall_s": 1356.5,
+  "checks": {
+    "cpu_only_linkage": {
+      "llama-bench": "0 HIP/ROCm symbols PASS",
+      "llama-server": "0 HIP/ROCm symbols PASS",
+      "llama-perplexity": "0 HIP/ROCm symbols PASS",
+      "test-backend-ops": "0 HIP/ROCm symbols PASS",
+      "llama-rs-rollback": "0 HIP/ROCm symbols PASS"
+    },
+    "standalone_unit_tests": {
+      "test-qsa-idxk-cache": "PASS",
+      "test-mixed-slot-graph-reuse": "PASS",
+      "test-gdn-sublayer-plan": "PASS",
+      "test-qwen4-dflash-tap-source": "PASS",
+      "test-dflash-hc-last-layer": "PASS",
+      "test-qwen4-hc-alloc-guard": "PASS",
+      "test-kpf32-affine-chunk": "PASS",
+      "test-kpf-restore-recovery": "PASS",
+      "test-cafe3-controller": "PASS",
+      "test-server-reorder": "PASS",
+      "test-k31-ea-server-reclaim": "PASS",
+      "test-kshift-probe": "PASS",
+      "test-kpf-rs-refused-ctr": "PASS",
+      "test-chunk-kv-selector": "PASS",
+      "test-chunk-kv-kdev-contract": "PASS",
+      "test-recurrent-state-rollback": "PASS",
+      "test-chunk-kv-g3-selftest": "PASS",
+      "test-chunk-kv-recompute-0.6b": "PASS",
+      "test-kpf-rs1-state-hash-honest": "PASS (rc=0)",
+      "test-kpf-rs1-state-hash-mutate": "PASS (rc=3)"
+    },
+    "test_backend_ops_cpu": {
+      "MUL_MAT": "2025/2025 PASS",
+      "MUL_MAT_ID": "1057/1057 PASS",
+      "FLASH_ATTN_EXT": "5683/5683 PASS",
+      "total": "8765/8765 PASS"
+    },
+    "p8_canaries_cpu": {
+      "verdict": "PASS",
+      "receipt_local": "/mnt/raid0/llm/tmp/w39_cpu_gate_3318353b4/w39_3318353b4_p8_canaries.json"
+    },
+    "greedy_parity_vs_406a6fffe": {
+      "qwen4_35b_a3b_q8_0": {
+        "verdict": "BIT_EXACT_PASS",
+        "hashes_406a6fffe": [
+          "696624dbad15d4d8",
+          "3f029a01bd4e4e94"
+        ],
+        "hashes_3318353b4": [
+          "696624dbad15d4d8",
+          "3f029a01bd4e4e94"
+        ]
+      },
+      "qwen36_35b_a3b_q8_0": {
+        "verdict": "BIT_EXACT_PASS",
+        "hashes_406a6fffe": [
+          "14ff0d922978d67e",
+          "ba327261092948d2"
+        ],
+        "hashes_3318353b4": [
+          "14ff0d922978d67e",
+          "ba327261092948d2"
+        ]
+      }
+    },
+    "cpu_no_regression_abba_vs_406a6fffe": {
+      "qwen4_pp512": {
+        "pairs": 5,
+        "reps": 5,
+        "base_vals": [
+          573.672,
+          489.678,
+          567.23,
+          572.372,
+          565.787
+        ],
+        "cand_vals": [
+          526.896,
+          578.237,
+          578.535,
+          550.06,
+          580.373
+        ],
+        "base_mean": 553.748,
+        "cand_mean": 562.82,
+        "base_med": 567.23,
+        "cand_med": 578.237,
+        "delta_mean_pct": 1.64,
+        "delta_med_pct": 1.94,
+        "no_regression_pass": true
+      },
+      "qwen4_tg64": {
+        "pairs": 5,
+        "reps": 5,
+        "base_vals": [
+          21.963,
+          22.118,
+          22.217,
+          20.82,
+          21.17
+        ],
+        "cand_vals": [
+          21.564,
+          21.742,
+          22.013,
+          21.539,
+          17.592
+        ],
+        "base_mean": 21.658,
+        "cand_mean": 20.89,
+        "base_med": 21.963,
+        "cand_med": 21.564,
+        "delta_mean_pct": -3.54,
+        "delta_med_pct": -1.82,
+        "no_regression_pass": true
+      },
+      "qwen4_tg64_d8k": {
+        "pairs": 5,
+        "reps": 5,
+        "base_vals": [
+          20.6,
+          21.41,
+          20.42,
+          21.219,
+          21.18
+        ],
+        "cand_vals": [
+          19.495,
+          21.234,
+          21.541,
+          21.252,
+          20.678
+        ],
+        "base_mean": 20.966,
+        "cand_mean": 20.84,
+        "base_med": 21.18,
+        "cand_med": 21.234,
+        "delta_mean_pct": -0.6,
+        "delta_med_pct": 0.26,
+        "no_regression_pass": true
+      },
+      "q36_pp512": {
+        "pairs": 3,
+        "reps": 2,
+        "base_vals": [
+          677.437,
+          703.353,
+          706.301
+        ],
+        "cand_vals": [
+          699.261,
+          675.953,
+          708.504
+        ],
+        "base_mean": 695.697,
+        "cand_mean": 694.572,
+        "base_med": 703.353,
+        "cand_med": 699.261,
+        "delta_mean_pct": -0.16,
+        "delta_med_pct": -0.58,
+        "no_regression_pass": true
+      },
+      "q36_tg64": {
+        "pairs": 5,
+        "reps": 5,
+        "base_vals": [
+          27.175,
+          27.201,
+          26.709,
+          25.509,
+          25.523
+        ],
+        "cand_vals": [
+          27.239,
+          26.728,
+          27.19,
+          27.371,
+          23.286
+        ],
+        "base_mean": 26.423,
+        "cand_mean": 26.363,
+        "base_med": 26.709,
+        "cand_med": 27.19,
+        "delta_mean_pct": -0.23,
+        "delta_med_pct": 1.8,
+        "no_regression_pass": true
+      },
+      "vl30b_q4km_tg64": {
+        "pairs": 3,
+        "reps": 2,
+        "base_vals": [
+          43.686,
+          44.753,
+          43.066
+        ],
+        "cand_vals": [
+          44.582,
+          44.274,
+          44.059
+        ],
+        "base_mean": 43.835,
+        "cand_mean": 44.305,
+        "base_med": 43.686,
+        "cand_med": 44.274,
+        "delta_mean_pct": 1.07,
+        "delta_med_pct": 1.34,
+        "no_regression_pass": true
+      }
+    },
+    "n_regressed_cells": 0
+  },
+  "note": "4 noisy cells re-verified at 5p x r5 with zero Nodes 2+3 overlap (0 lines changed in ggml/src/ggml-cpu/ between 406a6fffe and 3318353b4)."
+}
