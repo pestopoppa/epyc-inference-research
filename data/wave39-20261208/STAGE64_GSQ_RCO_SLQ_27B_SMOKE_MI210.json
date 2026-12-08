@@ -1,0 +1,138 @@
+{
+  "stage": 64,
+  "task": "GSQ-RCO-SLQ-27B-SMOKE",
+  "commit": "406a6fffe",
+  "started_utc": "2026-12-08T19:39:11.746634+00:00",
+  "ista_size_bytes": 12120016960,
+  "slq_ear98_feasibility": {
+    "repo": "kaitchup/Qwen3.8-27B-SLQ-EAR98",
+    "quant_method": "humming",
+    "format": "safetensors (5 shards), NOT native GGUF",
+    "a_dtype": "bfloat16",
+    "group_size": 128,
+    "has_zero_point": true,
+    "dynamic_modules": 304,
+    "bit_distribution": {
+      "uint6": 147,
+      "uint5": 115,
+      "uint7": 32,
+      "uint4": 9
+    },
+    "verdict": "NOT directly runnable in llama.cpp (no asymmetric uint5/uint6/uint7 humming loader); per-module sensitivity map is directly reusable as a GGUF --tensor-type recipe (~5.5 bpw equivalent)."
+  },
+  "bench": {
+    "ista_iq3s_mtp": {
+      "rc": 0,
+      "results": {
+        "pp4": 88.05,
+        "pp8": 147.06,
+        "pp16": 262.85,
+        "pp32": 421.04,
+        "pp512": 1137.3,
+        "tg32": 48.9,
+        "tg128": 50.89
+      }
+    },
+    "plain_q4km": {
+      "rc": 0,
+      "results": {
+        "pp4": 90.23,
+        "pp8": 184.0,
+        "pp16": 347.8,
+        "pp32": 505.94,
+        "pp512": 1163.6,
+        "tg32": 47.19,
+        "tg128": 46.91
+      }
+    },
+    "q8_0": {
+      "rc": 0,
+      "results": {
+        "pp4": 121.01,
+        "pp8": 241.67,
+        "pp16": 435.89,
+        "pp32": 591.4,
+        "pp512": 1323.22,
+        "tg32": 38.62,
+        "tg128": 38.03
+      }
+    },
+    "ista_v3_nat": {
+      "rc": 0,
+      "results": {
+        "pp4": 96.82,
+        "pp8": 153.45,
+        "pp16": 271.75,
+        "pp32": 436.1,
+        "tg32": 48.44
+      }
+    },
+    "ista_v3_pack": {
+      "rc": 0,
+      "results": {
+        "pp4": 98.4,
+        "pp8": 155.54,
+        "pp16": 275.11,
+        "pp32": 437.82,
+        "tg32": 49.53
+      }
+    }
+  },
+  "kld_vs_q8_16c": {
+    "q8_0_base": {
+      "rc": 0,
+      "ppl": 7.465
+    },
+    "ista_iq3s_mtp": {
+      "ppl": null,
+      "mean_kld": 0.054856,
+      "mean_kld_se": 0.002357,
+      "max_kld": 3.548645,
+      "p999_kld": null,
+      "same_top_p": 90.049,
+      "pinsker_ear_floor_pct": 83.439,
+      "rc": 0
+    },
+    "plain_q4km": {
+      "ppl": null,
+      "mean_kld": 0.013815,
+      "mean_kld_se": 0.000615,
+      "max_kld": 0.814997,
+      "p999_kld": null,
+      "same_top_p": 94.412,
+      "pinsker_ear_floor_pct": 91.689,
+      "rc": 0
+    },
+    "ud_q4km": {
+      "ppl": null,
+      "mean_kld": 0.007379,
+      "mean_kld_se": 0.000353,
+      "max_kld": 0.675663,
+      "p999_kld": null,
+      "same_top_p": 96.299,
+      "pinsker_ear_floor_pct": 93.926,
+      "rc": 0
+    }
+  },
+  "dflash2_smoke": {
+    "ista_iq3s_mtp": {
+      "target_mib": 10827.36,
+      "pred_tps": 83.18,
+      "acceptance": 0.7754,
+      "step_rate_hz": 12.94
+    },
+    "plain_q4km": {
+      "target_mib": 18084.41,
+      "pred_tps": 100.48,
+      "acceptance": 0.8244,
+      "step_rate_hz": 14.84
+    },
+    "q8_0": {
+      "target_mib": 27260.57,
+      "pred_tps": 124.91,
+      "acceptance": 0.8244,
+      "step_rate_hz": 18.45
+    }
+  },
+  "finished_utc": "2026-12-08T19:41:23.360222+00:00"
+}

@@ -1,0 +1,81 @@
+{
+  "stage": "63b",
+  "started_utc": "2026-12-08T19:37:42.994239+00:00",
+  "ub_kld": {
+    "base_ub1024_rc": 0,
+    "arms": {
+      "ub512": {
+        "ppl": null,
+        "mean_kld": 0.012746,
+        "mean_kld_se": 0.000665,
+        "max_kld": 1.249353,
+        "p999_kld": null,
+        "same_top_p": 95.186,
+        "pinsker_ear_floor_pct": 92.017,
+        "rc": 0
+      },
+      "ub256": {
+        "ppl": null,
+        "mean_kld": 0.012859,
+        "mean_kld_se": 0.000711,
+        "max_kld": 1.770311,
+        "p999_kld": null,
+        "same_top_p": 95.479,
+        "pinsker_ear_floor_pct": 91.982,
+        "rc": 0
+      },
+      "ub64": {
+        "ppl": null,
+        "mean_kld": 0.016824,
+        "mean_kld_se": 0.000992,
+        "max_kld": 2.915915,
+        "p999_kld": null,
+        "same_top_p": 94.453,
+        "pinsker_ear_floor_pct": 90.828,
+        "rc": 0
+      }
+    }
+  },
+  "qsa_sync_np4_d4k": {
+    "all_aa_exact": false,
+    "slots": [
+      {
+        "slot": 0,
+        "aa_bit_exact": true,
+        "sha0": "f0c453653fff8333",
+        "sha1": "f0c453653fff8333",
+        "tps0": 67.0,
+        "tps1": 66.65,
+        "sample_text": " literary culture . His poetry was used as a tool for moral education , and his life was held up as an example of the id"
+      },
+      {
+        "slot": 1,
+        "aa_bit_exact": false,
+        "sha0": "0a45d09faace9167",
+        "sha1": "da166d1bc7aa3421",
+        "tps0": 66.41,
+        "tps1": 66.1,
+        "sample_text": " 24 @,@ 600 ft ) . \n\n The Ise @-@ class ships carried six 53 @-@ centimetre ( 20 @.@ 9 in ) Type 92 torpedo tubes in two"
+      },
+      {
+        "slot": 2,
+        "aa_bit_exact": false,
+        "sha0": "2059c05275042d66",
+        "sha1": "f0e6a8affe30aaef",
+        "tps0": 65.83,
+        "tps1": 65.56,
+        "sample_text": " buildings , were destroyed . The storm destroyed 100 boats in the city , and it damaged 100 others . The storm also dam"
+      },
+      {
+        "slot": 3,
+        "aa_bit_exact": false,
+        "sha0": "490b221de42a9f8f",
+        "sha1": "575f50084a7f0f67",
+        "tps0": 65.3,
+        "tps1": 65.04,
+        "sample_text": " position . He ordered his men to break out to the south . The men left their dead and dying behind and started down the"
+      }
+    ]
+  },
+  "finished_utc": "2026-12-08T19:39:09.543595+00:00"
+}

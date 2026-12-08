@@ -1,0 +1,113 @@
+{
+  "stage": 63,
+  "task": "QWEN4-UBATCH-AND-BF16-MMVF-AUDIT-1",
+  "commit": "406a6fffe",
+  "started_utc": "2026-12-08T19:35:04.325684+00:00",
+  "ubatch_sweep": {
+    "ub1024": {
+      "ub": 1024,
+      "n_chunks_for_1024": 1,
+      "aa_bit_exact": true,
+      "aa_first_diff_idx": null,
+      "vs_ub1024_bit_exact": true,
+      "vs_ub1024_first_diff_idx": null,
+      "rep0_sha": "7f25bab6d0cb494b7a1e6defd7253f415c6d386ca45e826b87a965ce79d295e1",
+      "rep1_sha": "7f25bab6d0cb494b7a1e6defd7253f415c6d386ca45e826b87a965ce79d295e1",
+      "rep0_prompt_ms": 371.44,
+      "rep0_pred_tps": 143.48,
+      "rep1_pred_tps": 134.54
+    },
+    "ub512": {
+      "ub": 512,
+      "n_chunks_for_1024": 2,
+      "aa_bit_exact": true,
+      "aa_first_diff_idx": null,
+      "vs_ub1024_bit_exact": false,
+      "vs_ub1024_first_diff_idx": 71,
+      "rep0_sha": "80eff5b3c92eda42869c3ea63c393350aae4b721f100249d6ea2ff7825b195b0",
+      "rep1_sha": "80eff5b3c92eda42869c3ea63c393350aae4b721f100249d6ea2ff7825b195b0",
+      "rep0_prompt_ms": 453.25,
+      "rep0_pred_tps": 143.45,
+      "rep1_pred_tps": 134.32
+    },
+    "ub256": {
+      "ub": 256,
+      "n_chunks_for_1024": 4,
+      "aa_bit_exact": true,
+      "aa_first_diff_idx": null,
+      "vs_ub1024_bit_exact": false,
+      "vs_ub1024_first_diff_idx": 81,
+      "rep0_sha": "6c2464bf4b0b06b179621d3b2560d63dd6bf6bd062d717b0b69e49d365870700",
+      "rep1_sha": "6c2464bf4b0b06b179621d3b2560d63dd6bf6bd062d717b0b69e49d365870700",
+      "rep0_prompt_ms": 559.2,
+      "rep0_pred_tps": 143.46,
+      "rep1_pred_tps": 134.43
+    },
+    "ub64": {
+      "ub": 64,
+      "n_chunks_for_1024": 16,
+      "aa_bit_exact": true,
+      "aa_first_diff_idx": null,
+      "vs_ub1024_bit_exact": false,
+      "vs_ub1024_first_diff_idx": 71,
+      "rep0_sha": "80eff5b3c92eda42869c3ea63c393350aae4b721f100249d6ea2ff7825b195b0",
+      "rep1_sha": "80eff5b3c92eda42869c3ea63c393350aae4b721f100249d6ea2ff7825b195b0",
+      "rep0_prompt_ms": 1149.02,
+      "rep0_pred_tps": 143.88,
+      "rep1_pred_tps": 142.72
+    }
+  },
+  "qsa_multistream": {
+    "depth": 4096,
+    "np": 4,
+    "all_aa_exact": false,
+    "all_vs_single_exact": false,
+    "slots": [
+      {
+        "slot": 0,
+        "single_sha": "badcb45753a01c1ab6695b2d09368b1112797a70673337480bbf73e93a54abc0",
+        "conc0_sha": "8378c7daff50c5a54d17aa7aa4b42b3c6c1ffc7208b6d1cfcf6406d013cfd427",
+        "conc1_sha": "9dde1d65db61394b7ab4ecd4b01dde4ed550ae8ecef2a90493cd5cf1986472ba",
+        "conc_aa_exact": false,
+        "conc_aa_first_diff": 15,
+        "conc0_vs_single_exact": false,
+        "conc0_vs_single_first_diff": 3,
+        "conc0_tps": 19.35
+      },
+      {
+        "slot": 1,
+        "single_sha": "b6532b071c304b8762a5e49aa3d9a046843eefbe458f3747b2c0718d22c26536",
+        "conc0_sha": "1d32ebd2bedff33821a40b235e8668f77ab583d162cc4c8c470a121285e70427",
+        "conc1_sha": "b38dae2fda701b5b8f19279e443807c5c8d662c9fb6b3ebffc10a47f42ee55f7",
+        "conc_aa_exact": false,
+        "conc_aa_first_diff": 22,
+        "conc0_vs_single_exact": false,
+        "conc0_vs_single_first_diff": 26,
+        "conc0_tps": 26.46
+      },
+      {
+        "slot": 2,
+        "single_sha": "13061c499ec83c29b652f0956c59d512360bb8ecd411b8e90eef451250e4be9a",
+        "conc0_sha": "01af864ee4ae261688a984501b18c00326e6551a88eb16eca339b5b532f33616",
+        "conc1_sha": "fe3762cd3c19da31d01cdee7b31aa30ebed3b82312b9a4ee51fe2c8aeae9ae53",
+        "conc_aa_exact": false,
+        "conc_aa_first_diff": 17,
+        "conc0_vs_single_exact": false,
+        "conc0_vs_single_first_diff": 17,
+        "conc0_tps": 42.72
+      },
+      {
+        "slot": 3,
+        "single_sha": "cc18d7d90104f1cca5b573d0f2fbe05178aea95965a2100e04cbd798e5bfa18a",
+        "conc0_sha": "dfdf81faed0398c6a1330ec440496011d55ccf8030232b238cd4b0c3a03e6d67",
+        "conc1_sha": "2bc6a5335c1042440446918aa52c55eb9f011528faa8fcb01722667d6af0e776",
+        "conc_aa_exact": false,
+        "conc_aa_first_diff": 4,
+        "conc0_vs_single_exact": false,
+        "conc0_vs_single_first_diff": 3,
+        "conc0_tps": 63.09
+      }
+    ]
+  },
+  "finished_utc": "2026-12-08T19:36:29.148612+00:00"
+}
