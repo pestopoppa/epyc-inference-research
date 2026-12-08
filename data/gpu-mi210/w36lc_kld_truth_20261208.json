@@ -1,0 +1,101 @@
+{
+  "commit": "df5389a93",
+  "rows": [
+    {
+      "name": "aa_20k_b2048",
+      "mean_kld": 0.0,
+      "same_top_p_pct": null,
+      "summary_lines": [
+        "5.0%   KLD:  -0.000023",
+        "1.0%   KLD:  -0.000038",
+        "0.1%   KLD:  -0.000052",
+        "Minimum KLD:  -0.000065",
+        "Mean    \u0394p: -0.000 \u00b1 0.000 %"
+      ]
+    },
+    {
+      "name": "aa_20k_b8",
+      "mean_kld": 0.015264,
+      "same_top_p_pct": null,
+      "summary_lines": [
+        "5.0%   KLD:   0.000002",
+        "1.0%   KLD:  -0.000001",
+        "0.1%   KLD:  -0.000018",
+        "Minimum KLD:  -0.000065",
+        "Mean    \u0394p: -0.022 \u00b1 0.035 %"
+      ]
+    },
+    {
+      "name": "w36all_20k_b2048",
+      "mean_kld": 0.013288,
+      "same_top_p_pct": null,
+      "summary_lines": [
+        "5.0%   KLD:   0.000002",
+        "1.0%   KLD:  -0.000001",
+        "0.1%   KLD:  -0.000022",
+        "Minimum KLD:  -0.000108",
+        "Mean    \u0394p:  0.063 \u00b1 0.032 %"
+      ]
+    },
+    {
+      "name": "w36all_20k_b8",
+      "mean_kld": 0.015121,
+      "same_top_p_pct": null,
+      "summary_lines": [
+        "5.0%   KLD:   0.000003",
+        "1.0%   KLD:  -0.000001",
+        "0.1%   KLD:  -0.000019",
+        "Minimum KLD:  -0.000079",
+        "Mean    \u0394p:  0.010 \u00b1 0.035 %"
+      ]
+    },
+    {
+      "name": "w36b_20k_b2048",
+      "mean_kld": 0.0,
+      "same_top_p_pct": null,
+      "summary_lines": [
+        "5.0%   KLD:  -0.000023",
+        "1.0%   KLD:  -0.000038",
+        "0.1%   KLD:  -0.000052",
+        "Minimum KLD:  -0.000065",
+        "Mean    \u0394p: -0.000 \u00b1 0.000 %"
+      ]
+    },
+    {
+      "name": "w36b_20k_b8",
+      "mean_kld": 0.015393,
+      "same_top_p_pct": null,
+      "summary_lines": [
+        "5.0%   KLD:   0.000002",
+        "1.0%   KLD:  -0.000001",
+        "0.1%   KLD:  -0.000020",
+        "Minimum KLD:  -0.000134",
+        "Mean    \u0394p:  0.031 \u00b1 0.034 %"
+      ]
+    },
+    {
+      "name": "w36cc2_20k_b2048",
+      "mean_kld": 0.013288,
+      "same_top_p_pct": null,
+      "summary_lines": [
+        "5.0%   KLD:   0.000002",
+        "1.0%   KLD:  -0.000001",
+        "0.1%   KLD:  -0.000022",
+        "Minimum KLD:  -0.000108",
+        "Mean    \u0394p:  0.063 \u00b1 0.032 %"
+      ]
+    },
+    {
+      "name": "w36cc2_20k_b8",
+      "mean_kld": 0.015489,
+      "same_top_p_pct": null,
+      "summary_lines": [
+        "5.0%   KLD:   0.000002",
+        "1.0%   KLD:  -0.000002",
+        "0.1%   KLD:  -0.000021",
+        "Minimum KLD:  -0.000093",
+        "Mean    \u0394p:  0.047 \u00b1 0.035 %"
+      ]
+    }
+  ]
+}
