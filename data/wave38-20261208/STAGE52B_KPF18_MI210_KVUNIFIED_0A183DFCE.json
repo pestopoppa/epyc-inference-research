@@ -1,0 +1,106 @@
+{
+  "stage": "52b",
+  "commit": "0a183dfce",
+  "base_commit": "db4588bf2",
+  "w37_fork0": {
+    "r0": {
+      "sha16": "5647fc4542a8ad79",
+      "prompt_n": 32788,
+      "cache_n": 0,
+      "prompt_ms": 23888.62,
+      "pred_tps": 36.24,
+      "wall_s": 25.664
+    },
+    "kids": [
+      {
+        "sha16": "90dd79a29741c648",
+        "prompt_n": 32788,
+        "cache_n": 0,
+        "prompt_ms": 36226.47,
+        "pred_tps": 0.72,
+        "wall_s": 125.058
+      },
+      {
+        "sha16": "55f34e9c98cff97a",
+        "prompt_n": 32788,
+        "cache_n": 0,
+        "prompt_ms": 54562.37,
+        "pred_tps": 1.42,
+        "wall_s": 125.906
+      },
+      {
+        "sha16": "7718696c5eb35069",
+        "prompt_n": 32788,
+        "cache_n": 0,
+        "prompt_ms": 50989.19,
+        "pred_tps": 18.96,
+        "wall_s": 126.615
+      }
+    ],
+    "fanout_wall_s": 126.621,
+    "total_kids_prompt_n": 98364,
+    "src_cont_sha16": "de9aa81b317b6e7c"
+  },
+  "w37_fork256": {
+    "r0": {
+      "sha16": "5647fc4542a8ad79",
+      "prompt_n": 32788,
+      "cache_n": 0,
+      "prompt_ms": 24376.56,
+      "pred_tps": 26.98,
+      "wall_s": 26.759
+    },
+    "kids": [
+      {
+        "sha16": "90dd79a29741c648",
+        "prompt_n": 2048,
+        "cache_n": 30740,
+        "prompt_ms": 6804.66,
+        "pred_tps": 8.89,
+        "wall_s": 14.058
+      },
+      {
+        "sha16": "63141528a116f85a",
+        "prompt_n": 2048,
+        "cache_n": 30740,
+        "prompt_ms": 10303.66,
+        "pred_tps": 17.01,
+        "wall_s": 14.137
+      },
+      {
+        "sha16": "9ece90184f573f32",
+        "prompt_n": 2048,
+        "cache_n": 30740,
+        "prompt_ms": 7066.1,
+        "pred_tps": 17.34,
+        "wall_s": 14.193
+      }
+    ],
+    "fanout_wall_s": 14.197,
+    "total_kids_prompt_n": 6144,
+    "src_cont_sha16": "de9aa81b317b6e7c",
+    "kid_same_suf0": {
+      "sha16": "5647fc4542a8ad79",
+      "prompt_n": 4,
+      "cache_n": 32784,
+      "prompt_ms": 73.18,
+      "pred_tps": 27.56,
+      "wall_s": 2.44
+    },
+    "fork_log_tail": [
+      "0.05.189.857 I srv  init_slot_fo: cross-slot prefix fork enabled: mode = checkpoint, min tokens = 256, cache_idle_slots = 1",
+      "0.32.373.073 I slot do_slot_fork: id  2 | task -1 | slot fork: src = 0 (idle), kind = checkpoint, n_fork_tokens = 30740, task.n_tokens = 32788, t = 9.79 ms",
+      "0.32.383.258 I slot do_slot_fork: id  1 | task -1 | slot fork: src = 0 (idle), kind = checkpoint, n_fork_tokens = 30740, task.n_tokens = 32788, t = 10.12 ms",
+      "0.32.393.288 I slot do_slot_fork: id  3 | task -1 | slot fork: src = 0 (idle), kind = checkpoint, n_fork_tokens = 30740, task.n_tokens = 32788, t = 9.96 ms",
+      "0.49.146.381 I slot do_slot_fork: id  1 | task -1 | slot fork: src = 0 (idle), kind = checkpoint, n_fork_tokens = 32784, task.n_tokens = 32788, t = 18.16 ms"
+    ]
+  },
+  "w36_champ_fork0_r0_sha16": "5647fc4542a8ad79",
+  "checks": {
+    "item2_fork_same_suf0_bit_exact": true,
+    "item3_source_invariance": true,
+    "item6_off_eq_champion": true,
+    "item7_fanout_speedup_x": 8.92,
+    "item7_prefill_tokens_saved": 92220
+  }
+}
