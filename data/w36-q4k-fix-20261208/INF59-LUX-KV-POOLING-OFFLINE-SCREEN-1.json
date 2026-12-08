@@ -1,0 +1,535 @@
+{
+ "task": "INF59-LUX-KV-POOLING-OFFLINE-SCREEN-1",
+ "gates": "COLAB-PHOTON-KV-COMPRESSOR-27B-1",
+ "verdict": "GO",
+ "rule": "GO iff lux+landmarks cuts rel-L2 AND KL (both floors) >=10% vs landmarks_only (threshold chosen by screen author)",
+ "lux_reduction_vs_landmarks_only": {
+  "rel_l2": 0.1375,
+  "kl_floor1e-9": 0.8,
+  "kl_floor1e-6": 0.6393,
+  "tv": 0.1628
+ },
+ "layers_where_lux_beats_landmarks_rel_l2": "16/16",
+ "reference_full_kv": {
+  "rel_l2": 0,
+  "kl": 0,
+  "cos": 1,
+  "kept_frac_total": 1
+ },
+ "setup": {
+  "model": "Qwen3.8-27B-Q8_0",
+  "layers": [
+   3,
+   7,
+   11,
+   15,
+   19,
+   23,
+   27,
+   31,
+   35,
+   39,
+   43,
+   47,
+   51,
+   55,
+   59,
+   63
+  ],
+  "n_head": 24,
+  "n_head_kv": 4,
+  "head_dim": 256,
+  "n_rot": 64,
+  "freq_base": 10000000.0,
+  "prompts": 4,
+  "L": 2048,
+  "suffix_queries": 256,
+  "sink": 64,
+  "local": 1024,
+  "chunk": 10,
+  "landmark_frac_of_middle": 0.12,
+  "landmark_score": "3*has_digit | 2*identifier-like + 1/count(rare) + z(mean-head K norm); per layer",
+  "caveats": [
+   "teacher-forced offline attention output, not task accuracy",
+   "KL for dropped tokens depends on probability floor; rel_l2/tv are floor-free",
+   "chunk probability spread uniformly over members",
+   "middle is only 960 tokens at L=2048"
+  ]
+ },
+ "aggregate": {
+  "window_only": {
+   "rel_l2": 0.229963,
+   "cos": 0.958849,
+   "kl_floor1e-9": 6.32117,
+   "kl_floor1e-6": 3.484259,
+   "tv": 0.410894,
+   "full_mid_mass_on_represented": 0.0,
+   "full_mid_mass_on_exact": 0.0,
+   "approx_over_full_mid_mass": 0.0,
+   "full_mid_mass": 0.410894,
+   "kept_entries": 1088.0,
+   "kept_frac_total": 0.53125,
+   "mid_compression_x": 0.0
+  },
+  "landmarks_only_12pct": {
+   "rel_l2": 0.202901,
+   "cos": 0.968123,
+   "kl_floor1e-9": 5.62916,
+   "kl_floor1e-6": 3.096684,
+   "tv": 0.36681,
+   "full_mid_mass_on_represented": 0.112069,
+   "full_mid_mass_on_exact": 0.112069,
+   "approx_over_full_mid_mass": 0.185943,
+   "full_mid_mass": 0.410894,
+   "kept_entries": 1203.0,
+   "kept_frac_total": 0.587402,
+   "mid_compression_x": 8.347826
+  },
+  "lux_pool10_only": {
+   "rel_l2": 0.194545,
+   "cos": 0.969161,
+   "kl_floor1e-9": 1.26043,
+   "kl_floor1e-6": 1.250674,
+   "tv": 0.342524,
+   "full_mid_mass_on_represented": 1.0,
+   "full_mid_mass_on_exact": 0.0,
+   "approx_over_full_mid_mass": 0.296951,
+   "full_mid_mass": 0.410894,
+   "kept_entries": 1184.0,
+   "kept_frac_total": 0.578125,
+   "mid_compression_x": 10.0
+  },
+  "lux_pool10_plus_landmarks12": {
+   "rel_l2": 0.175002,
+   "cos": 0.974813,
+   "kl_floor1e-9": 1.125568,
+   "kl_floor1e-6": 1.116854,
+   "tv": 0.307092,
+   "full_mid_mass_on_represented": 1.0,
+   "full_mid_mass_on_exact": 0.112069,
+   "approx_over_full_mid_mass": 0.412746,
+   "full_mid_mass": 0.410894,
+   "kept_entries": 1298.921875,
+   "kept_frac_total": 0.634239,
+   "mid_compression_x": 4.551475
+  },
+  "lux_pool10_norope_ablation": {
+   "rel_l2": 0.175127,
+   "cos": 0.974793,
+   "kl_floor1e-9": 1.124944,
+   "kl_floor1e-6": 1.116291,
+   "tv": 0.307263,
+   "full_mid_mass_on_represented": 1.0,
+   "full_mid_mass_on_exact": 0.112069,
+   "approx_over_full_mid_mass": 0.409734,
+   "full_mid_mass": 0.410894,
+   "kept_entries": 1298.921875,
+   "kept_frac_total": 0.634239,
+   "mid_compression_x": 4.551475
+  }
+ },
+ "per_prompt": {
+  "p0": {
+   "window_only": {
+    "rel_l2": 0.255734,
+    "cos": 0.946796,
+    "kl_floor1e-9": 6.709192,
+    "kl_floor1e-6": 3.693106,
+    "tv": 0.436836,
+    "full_mid_mass_on_represented": 0.0,
+    "full_mid_mass_on_exact": 0.0,
+    "approx_over_full_mid_mass": 0.0,
+    "full_mid_mass": 0.436836,
+    "kept_entries": 1088.0,
+    "kept_frac_total": 0.53125,
+    "mid_compression_x": 0.0
+   },
+   "landmarks_only_12pct": {
+    "rel_l2": 0.211834,
+    "cos": 0.965312,
+    "kl_floor1e-9": 6.053155,
+    "kl_floor1e-6": 3.322178,
+    "tv": 0.39555,
+    "full_mid_mass_on_represented": 0.084412,
+    "full_mid_mass_on_exact": 0.084412,
+    "approx_over_full_mid_mass": 0.195064,
+    "full_mid_mass": 0.436836,
+    "kept_entries": 1203.0,
+    "kept_frac_total": 0.587402,
+    "mid_compression_x": 8.347826
+   },
+   "lux_pool10_only": {
+    "rel_l2": 0.209316,
+    "cos": 0.963508,
+    "kl_floor1e-9": 1.380533,
+    "kl_floor1e-6": 1.367006,
+    "tv": 0.362819,
+    "full_mid_mass_on_represented": 1.0,
+    "full_mid_mass_on_exact": 0.0,
+    "approx_over_full_mid_mass": 0.313628,
+    "full_mid_mass": 0.436836,
+    "kept_entries": 1184.0,
+    "kept_frac_total": 0.578125,
+    "mid_compression_x": 10.0
+   },
+   "lux_pool10_plus_landmarks12": {
+    "rel_l2": 0.181519,
+    "cos": 0.973681,
+    "kl_floor1e-9": 1.255811,
+    "kl_floor1e-6": 1.242764,
+    "tv": 0.329494,
+    "full_mid_mass_on_represented": 1.0,
+    "full_mid_mass_on_exact": 0.084412,
+    "approx_over_full_mid_mass": 0.42325,
+    "full_mid_mass": 0.436836,
+    "kept_entries": 1298.6875,
+    "kept_frac_total": 0.634125,
+    "mid_compression_x": 4.556612
+   },
+   "lux_pool10_norope_ablation": {
+    "rel_l2": 0.181625,
+    "cos": 0.973669,
+    "kl_floor1e-9": 1.255095,
+    "kl_floor1e-6": 1.242128,
+    "tv": 0.329669,
+    "full_mid_mass_on_represented": 1.0,
+    "full_mid_mass_on_exact": 0.084412,
+    "approx_over_full_mid_mass": 0.419922,
+    "full_mid_mass": 0.436836,
+    "kept_entries": 1298.6875,
+    "kept_frac_total": 0.634125,
+    "mid_compression_x": 4.556612
+   }
+  },
+  "p1": {
+   "window_only": {
+    "rel_l2": 0.260596,
+    "cos": 0.94944,
+    "kl_floor1e-9": 6.784133,
+    "kl_floor1e-6": 3.794095,
+    "tv": 0.433066,
+    "full_mid_mass_on_represented": 0.0,
+    "full_mid_mass_on_exact": 0.0,
+    "approx_over_full_mid_mass": 0.0,
+    "full_mid_mass": 0.433066,
+    "kept_entries": 1088.0,
+    "kept_frac_total": 0.53125,
+    "mid_compression_x": 0.0
+   },
+   "landmarks_only_12pct": {
+    "rel_l2": 0.232518,
+    "cos": 0.958556,
+    "kl_floor1e-9": 5.996084,
+    "kl_floor1e-6": 3.347454,
+    "tv": 0.383629,
+    "full_mid_mass_on_represented": 0.127607,
+    "full_mid_mass_on_exact": 0.127607,
+    "approx_over_full_mid_mass": 0.206028,
+    "full_mid_mass": 0.433066,
+    "kept_entries": 1203.0,
+    "kept_frac_total": 0.587402,
+    "mid_compression_x": 8.347826
+   },
+   "lux_pool10_only": {
+    "rel_l2": 0.216361,
+    "cos": 0.962265,
+    "kl_floor1e-9": 1.302243,
+    "kl_floor1e-6": 1.293139,
+    "tv": 0.357536,
+    "full_mid_mass_on_represented": 1.0,
+    "full_mid_mass_on_exact": 0.0,
+    "approx_over_full_mid_mass": 0.317433,
+    "full_mid_mass": 0.433066,
+    "kept_entries": 1184.0,
+    "kept_frac_total": 0.578125,
+    "mid_compression_x": 10.0
+   },
+   "lux_pool10_plus_landmarks12": {
+    "rel_l2": 0.195953,
+    "cos": 0.967837,
+    "kl_floor1e-9": 1.160233,
+    "kl_floor1e-6": 1.152343,
+    "tv": 0.319106,
+    "full_mid_mass_on_represented": 1.0,
+    "full_mid_mass_on_exact": 0.127607,
+    "approx_over_full_mid_mass": 0.440949,
+    "full_mid_mass": 0.433066,
+    "kept_entries": 1299.0,
+    "kept_frac_total": 0.634277,
+    "mid_compression_x": 4.549763
+   },
+   "lux_pool10_norope_ablation": {
+    "rel_l2": 0.196142,
+    "cos": 0.967804,
+    "kl_floor1e-9": 1.15949,
+    "kl_floor1e-6": 1.151655,
+    "tv": 0.319267,
+    "full_mid_mass_on_represented": 1.0,
+    "full_mid_mass_on_exact": 0.127607,
+    "approx_over_full_mid_mass": 0.43809,
+    "full_mid_mass": 0.433066,
+    "kept_entries": 1299.0,
+    "kept_frac_total": 0.634277,
+    "mid_compression_x": 4.549763
+   }
+  },
+  "p2": {
+   "window_only": {
+    "rel_l2": 0.203982,
+    "cos": 0.968867,
+    "kl_floor1e-9": 6.014059,
+    "kl_floor1e-6": 3.301877,
+    "tv": 0.392835,
+    "full_mid_mass_on_represented": 0.0,
+    "full_mid_mass_on_exact": 0.0,
+    "approx_over_full_mid_mass": 0.0,
+    "full_mid_mass": 0.392835,
+    "kept_entries": 1088.0,
+    "kept_frac_total": 0.53125,
+    "mid_compression_x": 0.0
+   },
+   "landmarks_only_12pct": {
+    "rel_l2": 0.184965,
+    "cos": 0.973895,
+    "kl_floor1e-9": 5.297759,
+    "kl_floor1e-6": 2.904009,
+    "tv": 0.346723,
+    "full_mid_mass_on_represented": 0.123701,
+    "full_mid_mass_on_exact": 0.123701,
+    "approx_over_full_mid_mass": 0.17708,
+    "full_mid_mass": 0.392835,
+    "kept_entries": 1203.0,
+    "kept_frac_total": 0.587402,
+    "mid_compression_x": 8.347826
+   },
+   "lux_pool10_only": {
+    "rel_l2": 0.181227,
+    "cos": 0.973941,
+    "kl_floor1e-9": 1.214823,
+    "kl_floor1e-6": 1.207013,
+    "tv": 0.332209,
+    "full_mid_mass_on_represented": 1.0,
+    "full_mid_mass_on_exact": 0.0,
+    "approx_over_full_mid_mass": 0.268747,
+    "full_mid_mass": 0.392835,
+    "kept_entries": 1184.0,
+    "kept_frac_total": 0.578125,
+    "mid_compression_x": 10.0
+   },
+   "lux_pool10_plus_landmarks12": {
+    "rel_l2": 0.16479,
+    "cos": 0.977869,
+    "kl_floor1e-9": 1.067183,
+    "kl_floor1e-6": 1.060496,
+    "tv": 0.294242,
+    "full_mid_mass_on_represented": 1.0,
+    "full_mid_mass_on_exact": 0.123701,
+    "approx_over_full_mid_mass": 0.391312,
+    "full_mid_mass": 0.392835,
+    "kept_entries": 1299.0,
+    "kept_frac_total": 0.634277,
+    "mid_compression_x": 4.549763
+   },
+   "lux_pool10_norope_ablation": {
+    "rel_l2": 0.164854,
+    "cos": 0.977858,
+    "kl_floor1e-9": 1.066795,
+    "kl_floor1e-6": 1.060151,
+    "tv": 0.294386,
+    "full_mid_mass_on_represented": 1.0,
+    "full_mid_mass_on_exact": 0.123701,
+    "approx_over_full_mid_mass": 0.388851,
+    "full_mid_mass": 0.392835,
+    "kept_entries": 1299.0,
+    "kept_frac_total": 0.634277,
+    "mid_compression_x": 4.549763
+   }
+  },
+  "p3": {
+   "window_only": {
+    "rel_l2": 0.199539,
+    "cos": 0.970293,
+    "kl_floor1e-9": 5.777298,
+    "kl_floor1e-6": 3.147959,
+    "tv": 0.380841,
+    "full_mid_mass_on_represented": 0.0,
+    "full_mid_mass_on_exact": 0.0,
+    "approx_over_full_mid_mass": 0.0,
+    "full_mid_mass": 0.380841,
+    "kept_entries": 1088.0,
+    "kept_frac_total": 0.53125,
+    "mid_compression_x": 0.0
+   },
+   "landmarks_only_12pct": {
+    "rel_l2": 0.182287,
+    "cos": 0.97473,
+    "kl_floor1e-9": 5.169641,
+    "kl_floor1e-6": 2.813095,
+    "tv": 0.341337,
+    "full_mid_mass_on_represented": 0.112556,
+    "full_mid_mass_on_exact": 0.112556,
+    "approx_over_full_mid_mass": 0.165598,
+    "full_mid_mass": 0.380841,
+    "kept_entries": 1203.0,
+    "kept_frac_total": 0.587402,
+    "mid_compression_x": 8.347826
+   },
+   "lux_pool10_only": {
+    "rel_l2": 0.171276,
+    "cos": 0.976929,
+    "kl_floor1e-9": 1.144121,
+    "kl_floor1e-6": 1.135539,
+    "tv": 0.317531,
+    "full_mid_mass_on_represented": 1.0,
+    "full_mid_mass_on_exact": 0.0,
+    "approx_over_full_mid_mass": 0.287995,
+    "full_mid_mass": 0.380841,
+    "kept_entries": 1184.0,
+    "kept_frac_total": 0.578125,
+    "mid_compression_x": 10.0
+   },
+   "lux_pool10_plus_landmarks12": {
+    "rel_l2": 0.157746,
+    "cos": 0.979864,
+    "kl_floor1e-9": 1.019045,
+    "kl_floor1e-6": 1.011812,
+    "tv": 0.285524,
+    "full_mid_mass_on_represented": 1.0,
+    "full_mid_mass_on_exact": 0.112556,
+    "approx_over_full_mid_mass": 0.395472,
+    "full_mid_mass": 0.380841,
+    "kept_entries": 1299.0,
+    "kept_frac_total": 0.634277,
+    "mid_compression_x": 4.549763
+   },
+   "lux_pool10_norope_ablation": {
+    "rel_l2": 0.157887,
+    "cos": 0.979841,
+    "kl_floor1e-9": 1.018395,
+    "kl_floor1e-6": 1.011231,
+    "tv": 0.285732,
+    "full_mid_mass_on_represented": 1.0,
+    "full_mid_mass_on_exact": 0.112556,
+    "approx_over_full_mid_mass": 0.392072,
+    "full_mid_mass": 0.380841,
+    "kept_entries": 1299.0,
+    "kept_frac_total": 0.634277,
+    "mid_compression_x": 4.549763
+   }
+  }
+ },
+ "per_layer_rel_l2": {
+  "3": {
+   "window_only": 0.16531,
+   "landmarks_only_12pct": 0.15674,
+   "lux_pool10_only": 0.13509,
+   "lux_pool10_plus_landmarks12": 0.13019,
+   "lux_pool10_norope_ablation": 0.13025
+  },
+  "7": {
+   "window_only": 0.15437,
+   "landmarks_only_12pct": 0.14072,
+   "lux_pool10_only": 0.13171,
+   "lux_pool10_plus_landmarks12": 0.1209,
+   "lux_pool10_norope_ablation": 0.12108
+  },
+  "11": {
+   "window_only": 0.19027,
+   "landmarks_only_12pct": 0.17055,
+   "lux_pool10_only": 0.15912,
+   "lux_pool10_plus_landmarks12": 0.14394,
+   "lux_pool10_norope_ablation": 0.1442
+  },
+  "15": {
+   "window_only": 0.19324,
+   "landmarks_only_12pct": 0.17186,
+   "lux_pool10_only": 0.16463,
+   "lux_pool10_plus_landmarks12": 0.14628,
+   "lux_pool10_norope_ablation": 0.14646
+  },
+  "19": {
+   "window_only": 0.18864,
+   "landmarks_only_12pct": 0.1653,
+   "lux_pool10_only": 0.16241,
+   "lux_pool10_plus_landmarks12": 0.14332,
+   "lux_pool10_norope_ablation": 0.14356
+  },
+  "23": {
+   "window_only": 0.26918,
+   "landmarks_only_12pct": 0.23932,
+   "lux_pool10_only": 0.22327,
+   "lux_pool10_plus_landmarks12": 0.20162,
+   "lux_pool10_norope_ablation": 0.202
+  },
+  "27": {
+   "window_only": 0.27827,
+   "landmarks_only_12pct": 0.24456,
+   "lux_pool10_only": 0.22148,
+   "lux_pool10_plus_landmarks12": 0.2001,
+   "lux_pool10_norope_ablation": 0.20032
+  },
+  "31": {
+   "window_only": 0.31524,
+   "landmarks_only_12pct": 0.25602,
+   "lux_pool10_only": 0.24176,
+   "lux_pool10_plus_landmarks12": 0.20831,
+   "lux_pool10_norope_ablation": 0.20845
+  },
+  "35": {
+   "window_only": 0.29319,
+   "landmarks_only_12pct": 0.25101,
+   "lux_pool10_only": 0.24243,
+   "lux_pool10_plus_landmarks12": 0.21461,
+   "lux_pool10_norope_ablation": 0.2147
+  },
+  "39": {
+   "window_only": 0.26115,
+   "landmarks_only_12pct": 0.2214,
+   "lux_pool10_only": 0.21853,
+   "lux_pool10_plus_landmarks12": 0.18947,
+   "lux_pool10_norope_ablation": 0.18953
+  },
+  "43": {
+   "window_only": 0.22428,
+   "landmarks_only_12pct": 0.19594,
+   "lux_pool10_only": 0.19504,
+   "lux_pool10_plus_landmarks12": 0.17355,
+   "lux_pool10_norope_ablation": 0.17363
+  },
+  "47": {
+   "window_only": 0.28841,
+   "landmarks_only_12pct": 0.24915,
+   "lux_pool10_only": 0.23947,
+   "lux_pool10_plus_landmarks12": 0.21318,
+   "lux_pool10_norope_ablation": 0.21325
+  },
+  "51": {
+   "window_only": 0.29203,
+   "landmarks_only_12pct": 0.25719,
+   "lux_pool10_only": 0.26094,
+   "lux_pool10_plus_landmarks12": 0.23152,
+   "lux_pool10_norope_ablation": 0.23154
+  },
+  "55": {
+   "window_only": 0.33034,
+   "landmarks_only_12pct": 0.30349,
+   "lux_pool10_only": 0.29768,
+   "lux_pool10_plus_landmarks12": 0.27362,
+   "lux_pool10_norope_ablation": 0.27362
+  },
+  "59": {
+   "window_only": 0.16954,
+   "landmarks_only_12pct": 0.16056,
+   "lux_pool10_only": 0.15934,
+   "lux_pool10_plus_landmarks12": 0.15249,
+   "lux_pool10_norope_ablation": 0.15249
+  },
+  "63": {
+   "window_only": 0.06596,
+   "landmarks_only_12pct": 0.06261,
+   "lux_pool10_only": 0.05983,
+   "lux_pool10_plus_landmarks12": 0.05692,
+   "lux_pool10_norope_ablation": 0.05695
+  }
+ }
+}
