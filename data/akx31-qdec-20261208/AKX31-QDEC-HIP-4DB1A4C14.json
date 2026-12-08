@@ -1,0 +1,2461 @@
+{
+  "task_id": "AKX-ALL-31.QDEC",
+  "leg": "HIP_ROCm0_MI210",
+  "commit": "4db1a4c14061a1962cdb81a2175f491baedfa2ba",
+  "cpu_partner_eir": "f747c75af",
+  "timestamp_utc": "2026-12-08T04:56:57Z",
+  "random_suite_reach": {
+    "Q4_K": [
+      {
+        "n_blocks": 1,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.053125,
+        "arith_fraction_without_d": 0.09375,
+        "fields": {
+          "sc": 0.015625,
+          "m": 0.015625,
+          "q": 0.0625
+        }
+      },
+      {
+        "n_blocks": 16,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.5576171875,
+        "arith_fraction_without_d": 0.8125,
+        "fields": {
+          "sc": 0.22265625,
+          "m": 0.22265625,
+          "q": 0.641357421875
+        }
+      },
+      {
+        "n_blocks": 256,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.9970703125,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "sc": 0.986328125,
+          "m": 0.984375,
+          "q": 1.0
+        }
+      },
+      {
+        "n_blocks": 4096,
+        "model": "random_code_proxy",
+        "addressing_fraction": 1.0,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "sc": 1.0,
+          "m": 1.0,
+          "q": 1.0
+        }
+      }
+    ],
+    "Q6_K": [
+      {
+        "n_blocks": 1,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.01328125,
+        "arith_fraction_without_d": 0.01397705078125,
+        "fields": {
+          "sc": 0.00390625,
+          "q": 0.015625
+        }
+      },
+      {
+        "n_blocks": 16,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.189599609375,
+        "arith_fraction_without_d": 0.197509765625,
+        "fields": {
+          "sc": 0.060546875,
+          "q": 0.22186279296875
+        }
+      },
+      {
+        "n_blocks": 256,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.91279296875,
+        "arith_fraction_without_d": 0.9722900390625,
+        "fields": {
+          "sc": 0.62939453125,
+          "q": 0.983642578125
+        }
+      },
+      {
+        "n_blocks": 4096,
+        "model": "random_code_proxy",
+        "addressing_fraction": 1.0,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "sc": 1.0,
+          "q": 1.0
+        }
+      }
+    ],
+    "Q8_0": [
+      {
+        "n_blocks": 1,
+        "model": "emulated_ref_quantizer",
+        "addressing_fraction": 0.00390625,
+        "arith_fraction_without_d": 0.125,
+        "fields": {
+          "q": 0.00390625
+        }
+      },
+      {
+        "n_blocks": 16,
+        "model": "emulated_ref_quantizer",
+        "addressing_fraction": 0.0606689453125,
+        "arith_fraction_without_d": 0.875,
+        "fields": {
+          "q": 0.0606689453125
+        }
+      },
+      {
+        "n_blocks": 256,
+        "model": "emulated_ref_quantizer",
+        "addressing_fraction": 0.6241455078125,
+        "arith_fraction_without_d": 0.99609375,
+        "fields": {
+          "q": 0.6241455078125
+        }
+      },
+      {
+        "n_blocks": 4096,
+        "model": "emulated_ref_quantizer",
+        "addressing_fraction": 0.99609375,
+        "arith_fraction_without_d": 0.99609375,
+        "fields": {
+          "q": 0.99609375
+        }
+      }
+    ],
+    "IQ2_XXS": [
+      {
+        "n_blocks": 1,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.005798969072164949,
+        "arith_fraction_without_d": 0.5,
+        "fields": {
+          "s": 0.0625,
+          "grid": 0.00390625,
+          "sign": 0.0078125
+        }
+      },
+      {
+        "n_blocks": 16,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.08537371134020619,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "s": 0.640625,
+          "grid": 0.0604248046875,
+          "sign": 0.117919921875
+        }
+      },
+      {
+        "n_blocks": 256,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.7102126288659794,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "s": 1.0,
+          "grid": 0.6260986328125,
+          "sign": 0.869384765625
+        }
+      },
+      {
+        "n_blocks": 4096,
+        "model": "random_code_proxy",
+        "addressing_fraction": 1.0,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "s": 1.0,
+          "grid": 1.0,
+          "sign": 1.0
+        }
+      }
+    ],
+    "IQ2_XS": [
+      {
+        "n_blocks": 1,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.0038580246913580245,
+        "arith_fraction_without_d": 0.625,
+        "fields": {
+          "s": 0.0625,
+          "grid": 0.001953125,
+          "sign": 0.0078125
+        }
+      },
+      {
+        "n_blocks": 16,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.05594135802469136,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "s": 0.671875,
+          "grid": 0.03076171875,
+          "sign": 0.1181640625
+        }
+      },
+      {
+        "n_blocks": 256,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.4973958333333333,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "s": 1.0,
+          "grid": 0.3975830078125,
+          "sign": 0.865234375
+        }
+      },
+      {
+        "n_blocks": 4096,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.9998070987654321,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "s": 1.0,
+          "grid": 0.999755859375,
+          "sign": 1.0
+        }
+      }
+    ],
+    "IQ2_S": [
+      {
+        "n_blocks": 1,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.0019409937888198758,
+        "arith_fraction_without_d": 0.59375,
+        "fields": {
+          "s": 0.0625,
+          "grid": 0.0009765625,
+          "sign": 0.00390625
+        }
+      },
+      {
+        "n_blocks": 16,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.02843555900621118,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "s": 0.65625,
+          "grid": 0.01556396484375,
+          "sign": 0.060302734375
+        }
+      },
+      {
+        "n_blocks": 256,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.3073321040372671,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "s": 1.0,
+          "grid": 0.22076416015625,
+          "sign": 0.6319580078125
+        }
+      },
+      {
+        "n_blocks": 4096,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.9858307453416149,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "s": 1.0,
+          "grid": 0.982177734375,
+          "sign": 1.0
+        }
+      }
+    ],
+    "IQ3_XXS": [
+      {
+        "n_blocks": 1,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.005046583850931677,
+        "arith_fraction_without_d": 0.3984375,
+        "fields": {
+          "s": 0.0625,
+          "grid": 0.00390625,
+          "sign": 0.0078125
+        }
+      },
+      {
+        "n_blocks": 16,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.07550465838509317,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "s": 0.65625,
+          "grid": 0.0604248046875,
+          "sign": 0.11767578125
+        }
+      },
+      {
+        "n_blocks": 256,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.687402950310559,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "s": 1.0,
+          "grid": 0.63812255859375,
+          "sign": 0.874755859375
+        }
+      },
+      {
+        "n_blocks": 4096,
+        "model": "random_code_proxy",
+        "addressing_fraction": 1.0,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "s": 1.0,
+          "grid": 1.0,
+          "sign": 1.0
+        }
+      }
+    ],
+    "IQ3_S": [
+      {
+        "n_blocks": 1,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.0025311526479750777,
+        "arith_fraction_without_d": 0.3828125,
+        "fields": {
+          "s": 0.0625,
+          "grid": 0.001953125,
+          "sign": 0.00390625
+        }
+      },
+      {
+        "n_blocks": 16,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.038381035825545175,
+        "arith_fraction_without_d": 0.99609375,
+        "fields": {
+          "s": 0.5546875,
+          "grid": 0.03082275390625,
+          "sign": 0.060546875
+        }
+      },
+      {
+        "n_blocks": 256,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.4441929517133956,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "s": 1.0,
+          "grid": 0.392913818359375,
+          "sign": 0.640625
+        }
+      },
+      {
+        "n_blocks": 4096,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.9998296339563862,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "s": 1.0,
+          "grid": 0.999786376953125,
+          "sign": 1.0
+        }
+      }
+    ],
+    "IQ4_XS": [
+      {
+        "n_blocks": 1,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.057291666666666664,
+        "arith_fraction_without_d": 0.109375,
+        "fields": {
+          "s": 0.015625,
+          "q": 0.0625
+        }
+      },
+      {
+        "n_blocks": 16,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.5965711805555556,
+        "arith_fraction_without_d": 0.8486328125,
+        "fields": {
+          "s": 0.232421875,
+          "q": 0.64208984375
+        }
+      },
+      {
+        "n_blocks": 256,
+        "model": "random_code_proxy",
+        "addressing_fraction": 0.9969618055555556,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "s": 0.97265625,
+          "q": 1.0
+        }
+      },
+      {
+        "n_blocks": 4096,
+        "model": "random_code_proxy",
+        "addressing_fraction": 1.0,
+        "arith_fraction_without_d": 1.0,
+        "fields": {
+          "s": 1.0,
+          "q": 1.0
+        }
+      }
+    ],
+    "MXFP4": [
+      {
+        "n_blocks": 1,
+        "model": "emulated_ref_quantizer",
+        "addressing_fraction": 0.04296875,
+        "arith_fraction_without_d": 0.0029296875,
+        "fields": {
+          "e": 0.00390625,
+          "q": 0.0625
+        }
+      },
+      {
+        "n_blocks": 16,
+        "model": "emulated_ref_quantizer",
+        "addressing_fraction": 0.3450520833333333,
+        "arith_fraction_without_d": 0.003662109375,
+        "fields": {
+          "e": 0.00390625,
+          "q": 0.515625
+        }
+      },
+      {
+        "n_blocks": 256,
+        "model": "emulated_ref_quantizer",
+        "addressing_fraction": 0.6263020833333334,
+        "arith_fraction_without_d": 0.003662109375,
+        "fields": {
+          "e": 0.00390625,
+          "q": 0.9375
+        }
+      },
+      {
+        "n_blocks": 4096,
+        "model": "emulated_ref_quantizer",
+        "addressing_fraction": 0.6263020833333334,
+        "arith_fraction_without_d": 0.003662109375,
+        "fields": {
+          "e": 0.00390625,
+          "q": 0.9375
+        }
+      }
+    ]
+  },
+  "types": {
+    "Q4_K": {
+      "manifest": {
+        "schema": "epyc.autokernel.quant_codespace.v1.manifest",
+        "type": "Q4_K",
+        "ggml_type_name": "q4_K",
+        "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+        "shard": [
+          0,
+          1
+        ],
+        "n_blocks": 42162,
+        "block_bytes": 144,
+        "blocks": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/Q4_K/Q4_K.blocks",
+        "blocks_sha256": "e21e1753beae1440993da3123542ded0582f59ff388a906ebe8f51d763e21850",
+        "scales_file": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/harvested_scales.json",
+        "scale_rows": 5262,
+        "scale_counts": {
+          "d": 4163,
+          "dmin": 5262
+        },
+        "scale_bytes_ok": true,
+        "coverage": {
+          "type": "Q4_K",
+          "n_blocks": 42162,
+          "addressing": {
+            "sc": {
+              "reached": 512,
+              "total": 512,
+              "fraction": 1.0
+            },
+            "m": {
+              "reached": 512,
+              "total": 512,
+              "fraction": 1.0
+            },
+            "q": {
+              "reached": 4096,
+              "total": 4096,
+              "fraction": 1.0
+            }
+          },
+          "arith": {
+            "dxscxq": {
+              "reached": 4262912,
+              "total": 4262912,
+              "fraction": 1.0
+            },
+            "dminxm": {
+              "reached": 336768,
+              "total": 336768,
+              "fraction": 1.0
+            }
+          },
+          "scales_distinct": {
+            "d": 4164,
+            "dmin": 5263
+          },
+          "addressing_fraction": 1.0,
+          "arith_fraction": 1.0
+        }
+      },
+      "legs": {
+        "get_rows": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "Q4_K",
+          "leg": "get_rows",
+          "mode": "exact",
+          "n_blocks": 42162,
+          "n_elements": 10793472,
+          "blocks_sha256": "e21e1753beae1440993da3123542ded0582f59ff388a906ebe8f51d763e21850",
+          "mismatches": 0,
+          "classes": {
+            "nan_payload_differs": 0,
+            "zero_sign": 0,
+            "ftz_subnormal": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        },
+        "mul_mat": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "Q4_K",
+          "leg": "mul_mat",
+          "mode": "identity",
+          "n_blocks": 42162,
+          "n_elements": 10793472,
+          "blocks_sha256": "e21e1753beae1440993da3123542ded0582f59ff388a906ebe8f51d763e21850",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.05891847610473633,
+            "rel_err": 0.0004880429477794046,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 10473196,
+            "ftz_subnormal_scale": 100,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 10473296,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        },
+        "mul_mat_n1": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "Q4_K",
+          "leg": "mul_mat_n1",
+          "mode": "identity",
+          "n_blocks": 42162,
+          "n_elements": 10793472,
+          "blocks_sha256": "e21e1753beae1440993da3123542ded0582f59ff388a906ebe8f51d763e21850",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.0,
+            "rel_err": 0.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 0,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 0,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        },
+        "mul_mat_n16": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "Q4_K",
+          "leg": "mul_mat_n16",
+          "mode": "identity",
+          "n_blocks": 42162,
+          "n_elements": 10793472,
+          "blocks_sha256": "e21e1753beae1440993da3123542ded0582f59ff388a906ebe8f51d763e21850",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.05891847610473633,
+            "rel_err": 0.0004880429477794046,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 10473196,
+            "ftz_subnormal_scale": 100,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 10473296,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        }
+      }
+    },
+    "Q6_K": {
+      "manifest": {
+        "schema": "epyc.autokernel.quant_codespace.v1.manifest",
+        "type": "Q6_K",
+        "ggml_type_name": "q6_K",
+        "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+        "shard": [
+          0,
+          1
+        ],
+        "n_blocks": 238210,
+        "block_bytes": 210,
+        "blocks": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/Q6_K/Q6_K.blocks",
+        "blocks_sha256": "8bcadaafad109c0f80144d5d4c5f00f1b2a8ae7924b5ff93240be3ebb74c8dcd",
+        "scales_file": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/harvested_scales.json",
+        "scale_rows": 3718,
+        "scale_counts": {
+          "d": 3718
+        },
+        "scale_bytes_ok": true,
+        "coverage": {
+          "type": "Q6_K",
+          "n_blocks": 322,
+          "addressing": {
+            "sc": {
+              "reached": 4096,
+              "total": 4096,
+              "fraction": 1.0
+            },
+            "q": {
+              "reached": 16384,
+              "total": 16384,
+              "fraction": 1.0
+            }
+          },
+          "arith": {
+            "dxscxq": {
+              "reached": 16384,
+              "total": 16384,
+              "fraction": 1.0
+            }
+          },
+          "scales_distinct": {
+            "d": 2
+          },
+          "addressing_fraction": 1.0,
+          "arith_fraction": 1.0,
+          "structural": true
+        }
+      },
+      "legs": {
+        "get_rows": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "Q6_K",
+          "leg": "get_rows",
+          "mode": "exact",
+          "n_blocks": 238210,
+          "n_elements": 60981760,
+          "blocks_sha256": "8bcadaafad109c0f80144d5d4c5f00f1b2a8ae7924b5ff93240be3ebb74c8dcd",
+          "mismatches": 0,
+          "classes": {
+            "nan_payload_differs": 0,
+            "zero_sign": 0,
+            "ftz_subnormal": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        },
+        "mul_mat": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "Q6_K",
+          "leg": "mul_mat",
+          "mode": "identity",
+          "n_blocks": 238210,
+          "n_elements": 60981760,
+          "blocks_sha256": "8bcadaafad109c0f80144d5d4c5f00f1b2a8ae7924b5ff93240be3ebb74c8dcd",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 127.0,
+            "rel_err": 1.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 55369107,
+            "ftz_subnormal_scale": 53114,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 55422221,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        },
+        "mul_mat_n1": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "Q6_K",
+          "leg": "mul_mat_n1",
+          "mode": "identity",
+          "n_blocks": 238210,
+          "n_elements": 60981760,
+          "blocks_sha256": "8bcadaafad109c0f80144d5d4c5f00f1b2a8ae7924b5ff93240be3ebb74c8dcd",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.0,
+            "rel_err": 0.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 0,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 0,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        },
+        "mul_mat_n16": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "Q6_K",
+          "leg": "mul_mat_n16",
+          "mode": "identity",
+          "n_blocks": 238210,
+          "n_elements": 60981760,
+          "blocks_sha256": "8bcadaafad109c0f80144d5d4c5f00f1b2a8ae7924b5ff93240be3ebb74c8dcd",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.0,
+            "rel_err": 0.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 0,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 0,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        }
+      }
+    },
+    "Q8_0": {
+      "manifest": {
+        "schema": "epyc.autokernel.quant_codespace.v1.manifest",
+        "type": "Q8_0",
+        "ggml_type_name": "q8_0",
+        "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+        "shard": [
+          0,
+          1
+        ],
+        "n_blocks": 9696,
+        "block_bytes": 34,
+        "blocks": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/Q8_0/Q8_0.blocks",
+        "blocks_sha256": "efc80c281aa43dcc694c2bd800170860fea09f1db6c349170e866a1bba2a10ac",
+        "scales_file": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/harvested_scales.json",
+        "scale_rows": 1179,
+        "scale_counts": {
+          "d": 1179
+        },
+        "scale_bytes_ok": true,
+        "coverage": {
+          "type": "Q8_0",
+          "n_blocks": 9696,
+          "addressing": {
+            "q": {
+              "reached": 8192,
+              "total": 8192,
+              "fraction": 1.0
+            }
+          },
+          "arith": {
+            "dxq": {
+              "reached": 301824,
+              "total": 301824,
+              "fraction": 1.0
+            }
+          },
+          "scales_distinct": {
+            "d": 1180
+          },
+          "addressing_fraction": 1.0,
+          "arith_fraction": 1.0
+        }
+      },
+      "legs": {
+        "get_rows": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "Q8_0",
+          "leg": "get_rows",
+          "mode": "exact",
+          "n_blocks": 9696,
+          "n_elements": 310272,
+          "blocks_sha256": "efc80c281aa43dcc694c2bd800170860fea09f1db6c349170e866a1bba2a10ac",
+          "mismatches": 0,
+          "classes": {
+            "nan_payload_differs": 0,
+            "zero_sign": 0,
+            "ftz_subnormal": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        },
+        "mul_mat": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "Q8_0",
+          "leg": "mul_mat",
+          "mode": "identity",
+          "n_blocks": 9696,
+          "n_elements": 310272,
+          "blocks_sha256": "efc80c281aa43dcc694c2bd800170860fea09f1db6c349170e866a1bba2a10ac",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.248046875,
+            "rel_err": 1.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 263840,
+            "ftz_subnormal_scale": 370,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 264210,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        },
+        "mul_mat_n1": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "Q8_0",
+          "leg": "mul_mat_n1",
+          "mode": "identity",
+          "n_blocks": 9696,
+          "n_elements": 310272,
+          "blocks_sha256": "efc80c281aa43dcc694c2bd800170860fea09f1db6c349170e866a1bba2a10ac",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.0,
+            "rel_err": 0.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 0,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 0,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        },
+        "mul_mat_n16": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "Q8_0",
+          "leg": "mul_mat_n16",
+          "mode": "identity",
+          "n_blocks": 9696,
+          "n_elements": 310272,
+          "blocks_sha256": "efc80c281aa43dcc694c2bd800170860fea09f1db6c349170e866a1bba2a10ac",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.0,
+            "rel_err": 0.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 0,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 0,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        }
+      }
+    },
+    "IQ2_XXS": {
+      "manifest": {
+        "schema": "epyc.autokernel.quant_codespace.v1.manifest",
+        "type": "IQ2_XXS",
+        "ggml_type_name": "iq2_xxs",
+        "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+        "shard": [
+          0,
+          1
+        ],
+        "n_blocks": 4945,
+        "block_bytes": 66,
+        "blocks": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/IQ2_XXS/IQ2_XXS.blocks",
+        "blocks_sha256": "b934584c1debb42bb4ca677c429619b58f0b41a54862437d63db3c351831e0e9",
+        "scales_file": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/harvested_scales.json",
+        "scale_rows": 2344,
+        "scale_counts": {
+          "d": 2344
+        },
+        "scale_bytes_ok": true,
+        "coverage": {
+          "type": "IQ2_XXS",
+          "n_blocks": 4945,
+          "addressing": {
+            "s": {
+              "reached": 128,
+              "total": 128,
+              "fraction": 1.0
+            },
+            "grid": {
+              "reached": 8192,
+              "total": 8192,
+              "fraction": 1.0
+            },
+            "sign": {
+              "reached": 4096,
+              "total": 4096,
+              "fraction": 1.0
+            }
+          },
+          "arith": {
+            "dxsxmagxneg": {
+              "reached": 225024,
+              "total": 225024,
+              "fraction": 1.0
+            }
+          },
+          "scales_distinct": {
+            "d": 2345
+          },
+          "addressing_fraction": 1.0,
+          "arith_fraction": 1.0
+        }
+      },
+      "legs": {
+        "get_rows": {
+          "status": "unsupported",
+          "verdict": "unsupported"
+        },
+        "mul_mat": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "IQ2_XXS",
+          "leg": "mul_mat",
+          "mode": "identity",
+          "n_blocks": 4945,
+          "n_elements": 1265920,
+          "blocks_sha256": "b934584c1debb42bb4ca677c429619b58f0b41a54862437d63db3c351831e0e9",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.007592499256134033,
+            "rel_err": 0.0004880429477794046,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 1084364,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 1084364,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        },
+        "mul_mat_n1": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "IQ2_XXS",
+          "leg": "mul_mat_n1",
+          "mode": "identity",
+          "n_blocks": 4945,
+          "n_elements": 1265920,
+          "blocks_sha256": "b934584c1debb42bb4ca677c429619b58f0b41a54862437d63db3c351831e0e9",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.875,
+            "rel_err": 0.002204724409448819,
+            "abs_err_unexplained": 0.875,
+            "rel_err_unexplained": 0.002204724409448819,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 19856,
+          "classes": {
+            "fp16_scale_rounding": 459734,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 479590,
+            "unexplained": 19856,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [
+            {
+              "block": 0,
+              "element": 16,
+              "ref": "0x40480000",
+              "got": "0x43c60000",
+              "ref_value": 3.125,
+              "got_value": 396.0,
+              "codes": {
+                "s": 0,
+                "mag": 1,
+                "magv": 25,
+                "neg": 0,
+                "d": 15360
+              }
+            },
+            {
+              "block": 0,
+              "element": 17,
+              "ref": "0xc0480000",
+              "got": "0xc3c60000",
+              "ref_value": -3.125,
+              "got_value": -396.0,
+              "codes": {
+                "s": 0,
+                "mag": 1,
+                "magv": 25,
+                "neg": 1,
+                "d": 15360
+              }
+            },
+            {
+              "block": 9,
+              "element": 227,
+              "ref": "0x40480000",
+              "got": "0x43c60000",
+              "ref_value": 3.125,
+              "got_value": 396.0,
+              "codes": {
+                "s": 0,
+                "mag": 1,
+                "magv": 25,
+                "neg": 0,
+                "d": 15360
+              }
+            }
+          ],
+          "verdict": "fail"
+        },
+        "mul_mat_n16": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "IQ2_XXS",
+          "leg": "mul_mat_n16",
+          "mode": "identity",
+          "n_blocks": 4945,
+          "n_elements": 1265920,
+          "blocks_sha256": "b934584c1debb42bb4ca677c429619b58f0b41a54862437d63db3c351831e0e9",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.0,
+            "rel_err": 0.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 0,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 0,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        }
+      }
+    },
+    "IQ2_XS": {
+      "manifest": {
+        "schema": "epyc.autokernel.quant_codespace.v1.manifest",
+        "type": "IQ2_XS",
+        "ggml_type_name": "iq2_xs",
+        "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+        "shard": [
+          0,
+          1
+        ],
+        "n_blocks": 2831,
+        "block_bytes": 74,
+        "blocks": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/IQ2_XS/IQ2_XS.blocks",
+        "blocks_sha256": "b7fa161421ae2e8ec315562809303544ea9fedde742b06f70a5c2ea4a13dccc6",
+        "scales_file": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/harvested_scales.json",
+        "scale_rows": 2318,
+        "scale_counts": {
+          "d": 2318
+        },
+        "scale_bytes_ok": true,
+        "coverage": {
+          "type": "IQ2_XS",
+          "n_blocks": 2831,
+          "addressing": {
+            "s": {
+              "reached": 256,
+              "total": 256,
+              "fraction": 1.0
+            },
+            "grid": {
+              "reached": 16384,
+              "total": 16384,
+              "fraction": 1.0
+            },
+            "sign": {
+              "reached": 4096,
+              "total": 4096,
+              "fraction": 1.0
+            }
+          },
+          "arith": {
+            "dxsxmagxneg": {
+              "reached": 222528,
+              "total": 222528,
+              "fraction": 1.0
+            }
+          },
+          "scales_distinct": {
+            "d": 2319
+          },
+          "addressing_fraction": 1.0,
+          "arith_fraction": 1.0
+        }
+      },
+      "legs": {
+        "get_rows": {
+          "status": "unsupported",
+          "verdict": "unsupported"
+        },
+        "mul_mat": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "IQ2_XS",
+          "leg": "mul_mat",
+          "mode": "identity",
+          "n_blocks": 2831,
+          "n_elements": 724736,
+          "blocks_sha256": "b7fa161421ae2e8ec315562809303544ea9fedde742b06f70a5c2ea4a13dccc6",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.024768352508544922,
+            "rel_err": 0.0004880429477794046,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 537442,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 537442,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        },
+        "mul_mat_n1": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "IQ2_XS",
+          "leg": "mul_mat_n1",
+          "mode": "identity",
+          "n_blocks": 2831,
+          "n_elements": 724736,
+          "blocks_sha256": "b7fa161421ae2e8ec315562809303544ea9fedde742b06f70a5c2ea4a13dccc6",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.875,
+            "rel_err": 0.002204724409448819,
+            "abs_err_unexplained": 0.875,
+            "rel_err_unexplained": 0.002204724409448819,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 11556,
+          "classes": {
+            "fp16_scale_rounding": 274470,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 286026,
+            "unexplained": 11556,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [
+            {
+              "block": 1,
+              "element": 240,
+              "ref": "0xc0480000",
+              "got": "0xc3c60000",
+              "ref_value": -3.125,
+              "got_value": -396.0,
+              "codes": {
+                "s": 0,
+                "mag": 1,
+                "magv": 25,
+                "neg": 1,
+                "d": 15360
+              }
+            },
+            {
+              "block": 1,
+              "element": 244,
+              "ref": "0xc0480000",
+              "got": "0xc3c60000",
+              "ref_value": -3.125,
+              "got_value": -396.0,
+              "codes": {
+                "s": 0,
+                "mag": 1,
+                "magv": 25,
+                "neg": 1,
+                "d": 15360
+              }
+            },
+            {
+              "block": 1,
+              "element": 249,
+              "ref": "0x40480000",
+              "got": "0x43c60000",
+              "ref_value": 3.125,
+              "got_value": 396.0,
+              "codes": {
+                "s": 0,
+                "mag": 1,
+                "magv": 25,
+                "neg": 0,
+                "d": 15360
+              }
+            }
+          ],
+          "verdict": "fail"
+        },
+        "mul_mat_n16": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "IQ2_XS",
+          "leg": "mul_mat_n16",
+          "mode": "identity",
+          "n_blocks": 2831,
+          "n_elements": 724736,
+          "blocks_sha256": "b7fa161421ae2e8ec315562809303544ea9fedde742b06f70a5c2ea4a13dccc6",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.0,
+            "rel_err": 0.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 0,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 0,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        }
+      }
+    },
+    "IQ2_S": {
+      "manifest": {
+        "schema": "epyc.autokernel.quant_codespace.v1.manifest",
+        "type": "IQ2_S",
+        "ggml_type_name": "iq2_s",
+        "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+        "shard": [
+          0,
+          1
+        ],
+        "n_blocks": 5198,
+        "block_bytes": 82,
+        "blocks": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/IQ2_S/IQ2_S.blocks",
+        "blocks_sha256": "b0da4caa431f48f0476a3ceb519bd5bc9fc570201eb659d6ff62db207b2aafb8",
+        "scales_file": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/harvested_scales.json",
+        "scale_rows": 4173,
+        "scale_counts": {
+          "d": 4173
+        },
+        "scale_bytes_ok": true,
+        "coverage": {
+          "type": "IQ2_S",
+          "n_blocks": 5198,
+          "addressing": {
+            "s": {
+              "reached": 256,
+              "total": 256,
+              "fraction": 1.0
+            },
+            "grid": {
+              "reached": 32768,
+              "total": 32768,
+              "fraction": 1.0
+            },
+            "sign": {
+              "reached": 8192,
+              "total": 8192,
+              "fraction": 1.0
+            }
+          },
+          "arith": {
+            "dxsxmagxneg": {
+              "reached": 400608,
+              "total": 400608,
+              "fraction": 1.0
+            }
+          },
+          "scales_distinct": {
+            "d": 4174
+          },
+          "addressing_fraction": 1.0,
+          "arith_fraction": 1.0
+        }
+      },
+      "legs": {
+        "get_rows": {
+          "status": "unsupported",
+          "verdict": "unsupported"
+        },
+        "mul_mat": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "IQ2_S",
+          "leg": "mul_mat",
+          "mode": "identity",
+          "n_blocks": 5198,
+          "n_elements": 1330688,
+          "blocks_sha256": "b0da4caa431f48f0476a3ceb519bd5bc9fc570201eb659d6ff62db207b2aafb8",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.013686180114746094,
+            "rel_err": 1.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 962914,
+            "ftz_subnormal_scale": 3450,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 966364,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        },
+        "mul_mat_n1": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "IQ2_S",
+          "leg": "mul_mat_n1",
+          "mode": "identity",
+          "n_blocks": 5198,
+          "n_elements": 1330688,
+          "blocks_sha256": "b0da4caa431f48f0476a3ceb519bd5bc9fc570201eb659d6ff62db207b2aafb8",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.875,
+            "rel_err": 0.002204724409448819,
+            "abs_err_unexplained": 0.875,
+            "rel_err_unexplained": 0.002204724409448819,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 22180,
+          "classes": {
+            "fp16_scale_rounding": 516968,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 539148,
+            "unexplained": 22180,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [
+            {
+              "block": 1,
+              "element": 248,
+              "ref": "0x40480000",
+              "got": "0x43c60000",
+              "ref_value": 3.125,
+              "got_value": 396.0,
+              "codes": {
+                "s": 0,
+                "mag": 1,
+                "magv": 25,
+                "neg": 0,
+                "d": 15360
+              }
+            },
+            {
+              "block": 1,
+              "element": 249,
+              "ref": "0x40480000",
+              "got": "0x43c60000",
+              "ref_value": 3.125,
+              "got_value": 396.0,
+              "codes": {
+                "s": 0,
+                "mag": 1,
+                "magv": 25,
+                "neg": 0,
+                "d": 15360
+              }
+            },
+            {
+              "block": 2,
+              "element": 225,
+              "ref": "0xc0480000",
+              "got": "0xc3c60000",
+              "ref_value": -3.125,
+              "got_value": -396.0,
+              "codes": {
+                "s": 0,
+                "mag": 1,
+                "magv": 25,
+                "neg": 1,
+                "d": 15360
+              }
+            }
+          ],
+          "verdict": "fail"
+        },
+        "mul_mat_n16": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "IQ2_S",
+          "leg": "mul_mat_n16",
+          "mode": "identity",
+          "n_blocks": 5198,
+          "n_elements": 1330688,
+          "blocks_sha256": "b0da4caa431f48f0476a3ceb519bd5bc9fc570201eb659d6ff62db207b2aafb8",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.0,
+            "rel_err": 0.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 0,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 0,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        }
+      }
+    },
+    "IQ3_XXS": {
+      "manifest": {
+        "schema": "epyc.autokernel.quant_codespace.v1.manifest",
+        "type": "IQ3_XXS",
+        "ggml_type_name": "iq3_xxs",
+        "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+        "shard": [
+          0,
+          1
+        ],
+        "n_blocks": 13361,
+        "block_bytes": 98,
+        "blocks": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/IQ3_XXS/IQ3_XXS.blocks",
+        "blocks_sha256": "f4f70cfc2b71cd84ca717b7acc623cd8e9a1c40cec102ccdb269522c941eae9e",
+        "scales_file": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/harvested_scales.json",
+        "scale_rows": 3276,
+        "scale_counts": {
+          "d": 3276
+        },
+        "scale_bytes_ok": true,
+        "coverage": {
+          "type": "IQ3_XXS",
+          "n_blocks": 13361,
+          "addressing": {
+            "s": {
+              "reached": 128,
+              "total": 128,
+              "fraction": 1.0
+            },
+            "grid": {
+              "reached": 16384,
+              "total": 16384,
+              "fraction": 1.0
+            },
+            "sign": {
+              "reached": 4096,
+              "total": 4096,
+              "fraction": 1.0
+            }
+          },
+          "arith": {
+            "dxsxmagxneg": {
+              "reached": 838656,
+              "total": 838656,
+              "fraction": 1.0
+            }
+          },
+          "scales_distinct": {
+            "d": 3277
+          },
+          "addressing_fraction": 1.0,
+          "arith_fraction": 1.0
+        }
+      },
+      "legs": {
+        "get_rows": {
+          "status": "unsupported",
+          "verdict": "unsupported"
+        },
+        "mul_mat": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "IQ3_XXS",
+          "leg": "mul_mat",
+          "mode": "identity",
+          "n_blocks": 13361,
+          "n_elements": 3420416,
+          "blocks_sha256": "f4f70cfc2b71cd84ca717b7acc623cd8e9a1c40cec102ccdb269522c941eae9e",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.030581951141357422,
+            "rel_err": 1.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 3137012,
+            "ftz_subnormal_scale": 11064,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 3148076,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        },
+        "mul_mat_n1": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "IQ3_XXS",
+          "leg": "mul_mat_n1",
+          "mode": "identity",
+          "n_blocks": 13361,
+          "n_elements": 3420416,
+          "blocks_sha256": "f4f70cfc2b71cd84ca717b7acc623cd8e9a1c40cec102ccdb269522c941eae9e",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.5,
+            "rel_err": 0.000254000508001016,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 215059,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 215059,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        },
+        "mul_mat_n16": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "IQ3_XXS",
+          "leg": "mul_mat_n16",
+          "mode": "identity",
+          "n_blocks": 13361,
+          "n_elements": 3420416,
+          "blocks_sha256": "f4f70cfc2b71cd84ca717b7acc623cd8e9a1c40cec102ccdb269522c941eae9e",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.0,
+            "rel_err": 0.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 0,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 0,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        }
+      }
+    },
+    "IQ3_S": {
+      "manifest": {
+        "schema": "epyc.autokernel.quant_codespace.v1.manifest",
+        "type": "IQ3_S",
+        "ggml_type_name": "iq3_s",
+        "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+        "shard": [
+          0,
+          1
+        ],
+        "n_blocks": 18885,
+        "block_bytes": 110,
+        "blocks": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/IQ3_S/IQ3_S.blocks",
+        "blocks_sha256": "acb49fbee1e4880cceed7c1b3ca1bcca062c0bb4fdd321ce7ed6a9ddd2e337f0",
+        "scales_file": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/harvested_scales.json",
+        "scale_rows": 4593,
+        "scale_counts": {
+          "d": 4593
+        },
+        "scale_bytes_ok": true,
+        "coverage": {
+          "type": "IQ3_S",
+          "n_blocks": 18885,
+          "addressing": {
+            "s": {
+              "reached": 128,
+              "total": 128,
+              "fraction": 1.0
+            },
+            "grid": {
+              "reached": 32768,
+              "total": 32768,
+              "fraction": 1.0
+            },
+            "sign": {
+              "reached": 8192,
+              "total": 8192,
+              "fraction": 1.0
+            }
+          },
+          "arith": {
+            "dxsxmagxneg": {
+              "reached": 1175808,
+              "total": 1175808,
+              "fraction": 1.0
+            }
+          },
+          "scales_distinct": {
+            "d": 4594
+          },
+          "addressing_fraction": 1.0,
+          "arith_fraction": 1.0
+        }
+      },
+      "legs": {
+        "get_rows": {
+          "status": "unsupported",
+          "verdict": "unsupported"
+        },
+        "mul_mat": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "IQ3_S",
+          "leg": "mul_mat",
+          "mode": "identity",
+          "n_blocks": 18885,
+          "n_elements": 4834560,
+          "blocks_sha256": "acb49fbee1e4880cceed7c1b3ca1bcca062c0bb4fdd321ce7ed6a9ddd2e337f0",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.05934715270996094,
+            "rel_err": 1.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 4325364,
+            "ftz_subnormal_scale": 20728,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 4346092,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        },
+        "mul_mat_n1": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "IQ3_S",
+          "leg": "mul_mat_n1",
+          "mode": "identity",
+          "n_blocks": 18885,
+          "n_elements": 4834560,
+          "blocks_sha256": "acb49fbee1e4880cceed7c1b3ca1bcca062c0bb4fdd321ce7ed6a9ddd2e337f0",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.0,
+            "rel_err": 0.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 0,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 0,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        },
+        "mul_mat_n16": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "IQ3_S",
+          "leg": "mul_mat_n16",
+          "mode": "identity",
+          "n_blocks": 18885,
+          "n_elements": 4834560,
+          "blocks_sha256": "acb49fbee1e4880cceed7c1b3ca1bcca062c0bb4fdd321ce7ed6a9ddd2e337f0",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.0,
+            "rel_err": 0.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 0,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 0,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        }
+      }
+    },
+    "IQ4_XS": {
+      "manifest": {
+        "schema": "epyc.autokernel.quant_codespace.v1.manifest",
+        "type": "IQ4_XS",
+        "ggml_type_name": "iq4_xs",
+        "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+        "shard": [
+          0,
+          1
+        ],
+        "n_blocks": 24378,
+        "block_bytes": 136,
+        "blocks": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/IQ4_XS/IQ4_XS.blocks",
+        "blocks_sha256": "db3d301786a761180b97284b35403f53c74cb1564c79d914d6676e12def90d41",
+        "scales_file": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/harvested_scales.json",
+        "scale_rows": 3039,
+        "scale_counts": {
+          "d": 3039
+        },
+        "scale_bytes_ok": true,
+        "coverage": {
+          "type": "IQ4_XS",
+          "n_blocks": 24378,
+          "addressing": {
+            "s": {
+              "reached": 512,
+              "total": 512,
+              "fraction": 1.0
+            },
+            "q": {
+              "reached": 4096,
+              "total": 4096,
+              "fraction": 1.0
+            }
+          },
+          "arith": {
+            "dxsxq": {
+              "reached": 3111936,
+              "total": 3111936,
+              "fraction": 1.0
+            }
+          },
+          "scales_distinct": {
+            "d": 3040
+          },
+          "addressing_fraction": 1.0,
+          "arith_fraction": 1.0
+        }
+      },
+      "legs": {
+        "get_rows": {
+          "status": "unsupported",
+          "verdict": "unsupported"
+        },
+        "mul_mat": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "IQ4_XS",
+          "leg": "mul_mat",
+          "mode": "identity",
+          "n_blocks": 24378,
+          "n_elements": 6240768,
+          "blocks_sha256": "db3d301786a761180b97284b35403f53c74cb1564c79d914d6676e12def90d41",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 127.0,
+            "rel_err": 1.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 5714008,
+            "ftz_subnormal_scale": 25344,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 5739352,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        },
+        "mul_mat_n1": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "IQ4_XS",
+          "leg": "mul_mat_n1",
+          "mode": "identity",
+          "n_blocks": 24378,
+          "n_elements": 6240768,
+          "blocks_sha256": "db3d301786a761180b97284b35403f53c74cb1564c79d914d6676e12def90d41",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.0,
+            "rel_err": 0.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 0,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 0,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        },
+        "mul_mat_n16": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "IQ4_XS",
+          "leg": "mul_mat_n16",
+          "mode": "identity",
+          "n_blocks": 24378,
+          "n_elements": 6240768,
+          "blocks_sha256": "db3d301786a761180b97284b35403f53c74cb1564c79d914d6676e12def90d41",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.0,
+            "rel_err": 0.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 0,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 0,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 0,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 0,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 0,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 0
+          },
+          "first": [],
+          "verdict": "pass"
+        }
+      }
+    },
+    "MXFP4": {
+      "manifest": {
+        "schema": "epyc.autokernel.quant_codespace.v1.manifest",
+        "type": "MXFP4",
+        "ggml_type_name": "mxfp4",
+        "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+        "shard": [
+          0,
+          1
+        ],
+        "n_blocks": 520,
+        "block_bytes": 17,
+        "blocks": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/MXFP4/MXFP4.blocks",
+        "blocks_sha256": "49826989ab2f0bea5012a556aa1b2f7f7a0e88cca5a3e342895fc47fbd3fe76e",
+        "scales_file": "/mnt/raid0/llm/tmp/akx31_qdec_cpu_4db1a4c14_20261208/harvested_scales.json",
+        "scale_rows": 9,
+        "scale_counts": {},
+        "scale_bytes_ok": true,
+        "coverage": {
+          "type": "MXFP4",
+          "n_blocks": 520,
+          "addressing": {
+            "e": {
+              "reached": 256,
+              "total": 256,
+              "fraction": 1.0
+            },
+            "q": {
+              "reached": 512,
+              "total": 512,
+              "fraction": 1.0
+            }
+          },
+          "arith": {
+            "exq": {
+              "reached": 4096,
+              "total": 4096,
+              "fraction": 1.0
+            }
+          },
+          "scales_distinct": {
+            "e": 256
+          },
+          "addressing_fraction": 1.0,
+          "arith_fraction": 1.0
+        }
+      },
+      "legs": {
+        "get_rows": {
+          "status": "unsupported",
+          "verdict": "unsupported"
+        },
+        "mul_mat": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "MXFP4",
+          "leg": "mul_mat",
+          "mode": "identity",
+          "n_blocks": 520,
+          "n_elements": 16640,
+          "blocks_sha256": "49826989ab2f0bea5012a556aa1b2f7f7a0e88cca5a3e342895fc47fbd3fe76e",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.0058135986328125,
+            "rel_err": 1.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 7480,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 0,
+            "ftz_subnormal_scale": 84,
+            "ftz_output_subnormal": 24,
+            "int8_min_code": 0,
+            "onehot_overflow": 360,
+            "fp16_ftz_operand": 6224,
+            "fp16_intermediate_overflow": 7480,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 14172,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 96
+          },
+          "first": [],
+          "verdict": "out_of_domain"
+        },
+        "mul_mat_n1": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "MXFP4",
+          "leg": "mul_mat_n1",
+          "mode": "identity",
+          "n_blocks": 520,
+          "n_elements": 16640,
+          "blocks_sha256": "49826989ab2f0bea5012a556aa1b2f7f7a0e88cca5a3e342895fc47fbd3fe76e",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.0,
+            "rel_err": 0.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 244,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 0,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 360,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 244,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 604,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 96
+          },
+          "first": [],
+          "verdict": "out_of_domain"
+        },
+        "mul_mat_n16": {
+          "schema": "epyc.autokernel.quant_codespace.v1.verdict",
+          "marker": "AK_QDEC_V1",
+          "c12": "457d5fc523ba5cc687a333a588c1dc15db9346f4",
+          "type": "MXFP4",
+          "leg": "mul_mat_n16",
+          "mode": "identity",
+          "n_blocks": 520,
+          "n_elements": 16640,
+          "blocks_sha256": "49826989ab2f0bea5012a556aa1b2f7f7a0e88cca5a3e342895fc47fbd3fe76e",
+          "ulp_bound": 8,
+          "onehot": 127.0,
+          "requant_class": false,
+          "max_err": {
+            "abs_err": 0.0,
+            "rel_err": 0.0,
+            "abs_err_unexplained": 0.0,
+            "rel_err_unexplained": 0.0,
+            "abs_err_requant": 0.0,
+            "requant_err_over_bound": 0.0
+          },
+          "out_of_domain": 244,
+          "mismatches": 0,
+          "classes": {
+            "fp16_scale_rounding": 0,
+            "ftz_subnormal_scale": 0,
+            "ftz_output_subnormal": 0,
+            "int8_min_code": 0,
+            "onehot_overflow": 360,
+            "fp16_ftz_operand": 0,
+            "fp16_intermediate_overflow": 244,
+            "iqk_q6k_q8_0_requant": 0,
+            "identity_mismatch_total": 604,
+            "unexplained": 0,
+            "nonfinite_reference_skipped": 96
+          },
+          "first": [],
+          "verdict": "out_of_domain"
+        }
+      }
+    }
+  },
+  "summary": {
+    "total_hip_legs": 40,
+    "counts": {
+      "pass": 27,
+      "fail": 3,
+      "out_of_domain": 3,
+      "unsupported": 7
+    },
+    "non_pass_findings": [
+      {
+        "type": "IQ2_XXS",
+        "leg": "mul_mat_n1",
+        "verdict": "fail",
+        "mismatches": 19856,
+        "out_of_domain": 0,
+        "max_abs": 0.875,
+        "max_rel": 0.002204724409448819
+      },
+      {
+        "type": "IQ2_XS",
+        "leg": "mul_mat_n1",
+        "verdict": "fail",
+        "mismatches": 11556,
+        "out_of_domain": 0,
+        "max_abs": 0.875,
+        "max_rel": 0.002204724409448819
+      },
+      {
+        "type": "IQ2_S",
+        "leg": "mul_mat_n1",
+        "verdict": "fail",
+        "mismatches": 22180,
+        "out_of_domain": 0,
+        "max_abs": 0.875,
+        "max_rel": 0.002204724409448819
+      },
+      {
+        "type": "MXFP4",
+        "leg": "mul_mat",
+        "verdict": "out_of_domain",
+        "mismatches": 0,
+        "out_of_domain": 7480,
+        "max_abs": 0.0058135986328125,
+        "max_rel": 1.0
+      },
+      {
+        "type": "MXFP4",
+        "leg": "mul_mat_n1",
+        "verdict": "out_of_domain",
+        "mismatches": 0,
+        "out_of_domain": 244,
+        "max_abs": 0.0,
+        "max_rel": 0.0
+      },
+      {
+        "type": "MXFP4",
+        "leg": "mul_mat_n16",
+        "verdict": "out_of_domain",
+        "mismatches": 0,
+        "out_of_domain": 244,
+        "max_abs": 0.0,
+        "max_rel": 0.0
+      }
+    ],
+    "notes": "40 HIP legs across 10 served quant types (get_rows, mul_mat_n256, mul_mat_n1, mul_mat_n16): 27 PASS, 7 unsupported (HIP GET_ROWS unsupported for IQ*/MXFP4 by design), 3 MXFP4 out_of_domain (0 unexplained mismatches; 100% fp16_intermediate_overflow at onehot=127), 3 IQ2_* mul_mat_n1 FAIL (exact 0.875 / 0.22% truncation in vec_dot_iq2_*_q8_1 MMVQ; n=16 and n=256 PASS 100%)."
+  }
+}
