@@ -1,0 +1,252 @@
+{
+  "task_id": "HARNESS-QWEN4-PHASE-SAMPLER-ARM-1",
+  "leg": "CPU_2x24T_NUMA_LOCAL",
+  "timestamp_utc": "2026-12-08T03:24:26.755520+00:00",
+  "overall_verdict": "DROP",
+  "config": {
+    "topology": "2x24T NUMA-local (--cpunodebind=2 --membind=2 48-71 :18496 + --cpunodebind=3 --membind=3 72-95 :18497, -np 2 each = 4 slots)",
+    "model": "Qwen4-35B-A3B-Q8_0 + mtp-Qwen4-35B-A3B-Q8_0 (--spec-type draft-mtp --spec-draft-n-max 2)",
+    "binary_commit": "7ecff96ae (with 7338cbfc0 phase-sampler seam)",
+    "total_calls": 2376
+  },
+  "raw_rows_archive": {
+    "path": "/mnt/raid0/llm/tmp/s3_bulk_inference/s2_cpu_phase_out/qwen4_stage2_rows.jsonl",
+    "sha256": "e6c5f897696632d776803bc4b9325aef43b4d5a2487a86afe684b938fddf96d1",
+    "n_rows": 2376
+  },
+  "arm_summary": {
+    "phase_t0.90_a0.60": {
+      "n_calls": 594,
+      "n_tasks": 198,
+      "pass_attempt0": 0.9293,
+      "pass_mean_3att": 0.9074,
+      "pass_at_3": 0.9848,
+      "timed_out": 1,
+      "loops_length": 0,
+      "hangs_union": 1,
+      "hang_rate": 0.0017,
+      "loop_rate": 0.0,
+      "mean_transitions": 1.0,
+      "transition_telemetry_count": 593
+    },
+    "phase_t0.93_a0.60": {
+      "n_calls": 594,
+      "n_tasks": 198,
+      "pass_attempt0": 0.9242,
+      "pass_mean_3att": 0.9242,
+      "pass_at_3": 0.9747,
+      "timed_out": 0,
+      "loops_length": 1,
+      "hangs_union": 1,
+      "hang_rate": 0.0017,
+      "loop_rate": 0.0017,
+      "mean_transitions": 0.9983,
+      "transition_telemetry_count": 594
+    },
+    "t0.6_p0.0": {
+      "n_calls": 594,
+      "n_tasks": 198,
+      "pass_attempt0": 0.9242,
+      "pass_mean_3att": 0.9259,
+      "pass_at_3": 0.9697,
+      "timed_out": 0,
+      "loops_length": 0,
+      "hangs_union": 0,
+      "hang_rate": 0.0,
+      "loop_rate": 0.0,
+      "mean_transitions": null,
+      "transition_telemetry_count": 0
+    },
+    "t1.0_p0.0": {
+      "n_calls": 594,
+      "n_tasks": 198,
+      "pass_attempt0": 0.9141,
+      "pass_mean_3att": 0.9175,
+      "pass_at_3": 0.9798,
+      "timed_out": 0,
+      "loops_length": 0,
+      "hangs_union": 0,
+      "hang_rate": 0.0,
+      "loop_rate": 0.0,
+      "mean_transitions": null,
+      "transition_telemetry_count": 0
+    }
+  },
+  "calibrated_48_task_screen_attempt0": {
+    "manifest": "/mnt/raid0/llm/tmp/s3_bulk_inference/calibrated_screen_48_real_tasks.jsonl",
+    "manifest_sha256": "319ec45f880d47b8",
+    "n_manifest_tasks": 48,
+    "arms": {
+      "phase_t0.90_a0.60": {
+        "n_tasks": 48,
+        "passed": 48,
+        "pass_rate": 1.0,
+        "hangs": 0,
+        "hang_rate": 0.0,
+        "loops_length": 0,
+        "loop_rate": 0.0
+      },
+      "phase_t0.93_a0.60": {
+        "n_tasks": 48,
+        "passed": 47,
+        "pass_rate": 0.9792,
+        "hangs": 0,
+        "hang_rate": 0.0,
+        "loops_length": 0,
+        "loop_rate": 0.0
+      },
+      "t0.6_p0.0": {
+        "n_tasks": 48,
+        "passed": 47,
+        "pass_rate": 0.9792,
+        "hangs": 0,
+        "hang_rate": 0.0,
+        "loops_length": 0,
+        "loop_rate": 0.0
+      },
+      "t1.0_p0.0": {
+        "n_tasks": 48,
+        "passed": 45,
+        "pass_rate": 0.9375,
+        "hangs": 0,
+        "hang_rate": 0.0,
+        "loops_length": 0,
+        "loop_rate": 0.0
+      }
+    }
+  },
+  "phase_verdict": {
+    "rule": "DROP if screen hang rate > 10% or gain < 3 percentage points without loop reduction; otherwise GO",
+    "loop_definition": "finish_reason == 'length' (output-limit proxy)",
+    "arms": {
+      "phase_t0.90_a0.60": {
+        "screen": {
+          "hangs": 1,
+          "n": 594,
+          "hang_rate": 0.0017
+        },
+        "screen_metrics": {
+          "hang_rate": 0.0016835016835016834,
+          "loop_rate": 0.0,
+          "mean_transitions": 1,
+          "transition_telemetry_count": 593,
+          "call_denominator": 594
+        },
+        "comparisons": {
+          "t0.6_p0.0": {
+            "verdict": "DROP",
+            "paired_difference": -0.025252525252525193,
+            "paired_ci_95": [
+              -0.06060606060606061,
+              0.005050505050505051
+            ],
+            "task_denominator": 198,
+            "phase_metrics": {
+              "hang_rate": 0.0016835016835016834,
+              "loop_rate": 0.0,
+              "mean_transitions": 1,
+              "transition_telemetry_count": 593,
+              "call_denominator": 594
+            },
+            "control_metrics": {
+              "hang_rate": 0.0,
+              "loop_rate": 0.0,
+              "mean_transitions": null,
+              "transition_telemetry_count": 0,
+              "call_denominator": 594
+            }
+          },
+          "t1.0_p0.0": {
+            "verdict": "DROP",
+            "paired_difference": -0.02020202020202022,
+            "paired_ci_95": [
+              -0.06060606060606061,
+              0.020202020202020204
+            ],
+            "task_denominator": 198,
+            "phase_metrics": {
+              "hang_rate": 0.0016835016835016834,
+              "loop_rate": 0.0,
+              "mean_transitions": 1,
+              "transition_telemetry_count": 593,
+              "call_denominator": 594
+            },
+            "control_metrics": {
+              "hang_rate": 0.0,
+              "loop_rate": 0.0,
+              "mean_transitions": null,
+              "transition_telemetry_count": 0,
+              "call_denominator": 594
+            }
+          }
+        }
+      },
+      "phase_t0.93_a0.60": {
+        "screen": {
+          "hangs": 1,
+          "n": 594,
+          "hang_rate": 0.0017
+        },
+        "screen_metrics": {
+          "hang_rate": 0.0016835016835016834,
+          "loop_rate": 0.0016835016835016834,
+          "mean_transitions": 0.9983164983164983,
+          "transition_telemetry_count": 594,
+          "call_denominator": 594
+        },
+        "comparisons": {
+          "t0.6_p0.0": {
+            "verdict": "DROP",
+            "paired_difference": -0.005050505050504972,
+            "paired_ci_95": [
+              -0.03535353535353535,
+              0.025252525252525252
+            ],
+            "task_denominator": 198,
+            "phase_metrics": {
+              "hang_rate": 0.0016835016835016834,
+              "loop_rate": 0.0016835016835016834,
+              "mean_transitions": 0.9983164983164983,
+              "transition_telemetry_count": 594,
+              "call_denominator": 594
+            },
+            "control_metrics": {
+              "hang_rate": 0.0,
+              "loop_rate": 0.0,
+              "mean_transitions": null,
+              "transition_telemetry_count": 0,
+              "call_denominator": 594
+            }
+          },
+          "t1.0_p0.0": {
+            "verdict": "DROP",
+            "paired_difference": 0.0,
+            "paired_ci_95": [
+              -0.04040404040404041,
+              0.04040404040404041
+            ],
+            "task_denominator": 198,
+            "phase_metrics": {
+              "hang_rate": 0.0016835016835016834,
+              "loop_rate": 0.0016835016835016834,
+              "mean_transitions": 0.9983164983164983,
+              "transition_telemetry_count": 594,
+              "call_denominator": 594
+            },
+            "control_metrics": {
+              "hang_rate": 0.0,
+              "loop_rate": 0.0,
+              "mean_transitions": null,
+              "transition_telemetry_count": 0,
+              "call_denominator": 594
+            }
+          }
+        }
+      }
+    },
+    "device": "CPU_2x24T_NUMA_LOCAL",
+    "config": "2x24T (--membind=2 cores 48-71 + --membind=3 cores 72-95), np=2 each (4 concurrent slots), Qwen4-35B-A3B-Q8_0 + MTP d=2, unified 7ecff96ae (7338cbfc0 seam)",
+    "screen_skipped_reason": "uncalibrated_synthetic_monolith_screen_archived"
+  },
+  "paired_mi210_leg_ref": "epyc-inference-research@f431f4287"
+}
