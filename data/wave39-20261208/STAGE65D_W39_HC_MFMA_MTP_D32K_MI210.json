@@ -1,0 +1,128 @@
+{
+  "stage": "65d",
+  "commit": "0b32fe0e3",
+  "started_utc": "2026-12-08T19:53:31.048131+00:00",
+  "cells": {
+    "np1_d1k_mtp2_M3": {
+      "m0": {
+        "mode": 0,
+        "sum_slot_tps": 176.43,
+        "per_slot_tps": 176.43,
+        "wall_agg_tps": 143.57,
+        "acceptance": 0.9651,
+        "slot0_sha": "ffe6e97a831b"
+      },
+      "m2": {
+        "mode": 2,
+        "sum_slot_tps": 171.66,
+        "per_slot_tps": 171.66,
+        "wall_agg_tps": 147.51,
+        "acceptance": 0.9,
+        "slot0_sha": "bdeaa70d13e8"
+      },
+      "delta_pct": -2.7,
+      "slot0_exact": false
+    },
+    "np1_d1k_mtp3_M4": {
+      "m0": {
+        "mode": 0,
+        "sum_slot_tps": 171.84,
+        "per_slot_tps": 171.84,
+        "wall_agg_tps": 146.74,
+        "acceptance": 0.7857,
+        "slot0_sha": "a5f69a62f8ee"
+      },
+      "m2": {
+        "mode": 2,
+        "sum_slot_tps": 138.81,
+        "per_slot_tps": 138.81,
+        "wall_agg_tps": 120.65,
+        "acceptance": 0.4934,
+        "slot0_sha": "58e7ef1bd5bf"
+      },
+      "delta_pct": -19.22,
+      "slot0_exact": false
+    },
+    "np4_d1k_mtp2_M12": {
+      "m0": {
+        "mode": 0,
+        "sum_slot_tps": 299.03,
+        "per_slot_tps": 74.76,
+        "wall_agg_tps": 207.77,
+        "acceptance": 0.7772,
+        "slot0_sha": "ffe6e97a831b"
+      },
+      "m2": {
+        "mode": 2,
+        "sum_slot_tps": 333.48,
+        "per_slot_tps": 83.37,
+        "wall_agg_tps": 255.49,
+        "acceptance": 0.8435,
+        "slot0_sha": "c355d5aec7f6"
+      },
+      "delta_pct": 11.52,
+      "slot0_exact": false
+    },
+    "np4_d1k_mtp3_M16": {
+      "m0": {
+        "mode": 0,
+        "sum_slot_tps": 218.43,
+        "per_slot_tps": 54.61,
+        "wall_agg_tps": 130.76,
+        "acceptance": 0.4284,
+        "slot0_sha": "718e33730c02"
+      },
+      "m2": {
+        "mode": 2,
+        "sum_slot_tps": 326.29,
+        "per_slot_tps": 81.57,
+        "wall_agg_tps": 241.09,
+        "acceptance": 0.6154,
+        "slot0_sha": "18b9978d2b54"
+      },
+      "delta_pct": 49.38,
+      "slot0_exact": false
+    },
+    "np8_d1k_mtp2_M24": {
+      "m0": {
+        "mode": 0,
+        "sum_slot_tps": 382.89,
+        "per_slot_tps": 47.86,
+        "wall_agg_tps": 238.99,
+        "acceptance": 0.7746,
+        "slot0_sha": "ffe6e97a831b"
+      },
+      "m2": {
+        "mode": 2,
+        "sum_slot_tps": 422.49,
+        "per_slot_tps": 52.81,
+        "wall_agg_tps": 286.1,
+        "acceptance": 0.7949,
+        "slot0_sha": "c355d5aec7f6"
+      },
+      "delta_pct": 10.34,
+      "slot0_exact": false
+    },
+    "np8_d32k_pure_M8": {
+      "m0": {
+        "mode": 0,
+        "sum_slot_tps": 367.49,
+        "per_slot_tps": 45.94,
+        "wall_agg_tps": 292.2,
+        "acceptance": null,
+        "slot0_sha": "c4b4b4c7d189"
+      },
+      "m2": {
+        "mode": 2,
+        "sum_slot_tps": 395.81,
+        "per_slot_tps": 49.48,
+        "wall_agg_tps": 313.12,
+        "acceptance": null,
+        "slot0_sha": "fac1100aeef9"
+      },
+      "delta_pct": 7.71,
+      "slot0_exact": false
+    }
+  },
+  "finished_utc": "2026-12-08T19:57:07.895997+00:00"
+}
