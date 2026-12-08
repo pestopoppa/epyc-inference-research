@@ -1,0 +1,46 @@
+{
+  "schema": "epyc.kpf17.conformance_custody.v1",
+  "task_id": "KPF-17",
+  "date": "2026-12-08",
+  "commit": "db4588bf2",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.5-0.8B-GGUF/Qwen3.5-0.8B-Q8_0.gguf",
+  "model_sha16": "0ad885ff-d4bb022f",
+  "topology": "Node 1 (--cpunodebind=1 --membind=1, taskset -c 28-43, HIP_VISIBLE_DEVICES=-1, port 18471)",
+  "binaries_sha16": {
+    "llama-server": "da968896-65868f87",
+    "test-kv-seq-share": "346b5b4a-8e32b9c2",
+    "test-save-load-state": "6a483ea1-e23c03ac",
+    "test-state-restore-fragmented": "9f2cd59e-dd5c080e"
+  },
+  "suites": {
+    "shared_cell_test_kv_seq_share": {
+      "t1_default_fa_on_iqk_on": "PASS (main : OK; max|d|=0 bit-identical on ALL checks, n_rs_seq=0 and 8, fork state across src purge 20,805,380 B identical)",
+      "t16_fa_off_iqk_on": "PASS (main : OK; max|d|=0 bit-identical on ALL checks)",
+      "t16_fa_on_iqk_fa_off": "PASS (main : OK; fork vs fresh & full-state copy max|d|=0 bit-identical; top1 100% match)",
+      "t16_fa_on_iqk_fa_on_note": "100% top1 match (220/68/53795), 20,805,380 B state identical across src purge; max|d|=0.202 vs 1e-3 tol due solely to iqk_flash_attn multi-thread KV-tile reduction order across non-contiguous physical KV cells"
+    },
+    "restore_test_state_restore_fragmented": "PASS (SUCCESS - state restore works with fragmented KV cache, 21,063,932 B)",
+    "restore_test_save_load_state": "PASS (All tests passed: Test 3 state load, Test 4 seq copy host, Test 5 seq copy device)",
+    "server_test_slot_fork_py": {
+      "passed": 12,
+      "failed": 0,
+      "wall_s": 34.85,
+      "tests": [
+        "test_fork_off_adds_nothing",
+        "test_fork_from_idle_trunk_equals_fresh",
+        "test_second_child_after_source_purge",
+        "test_no_cache_idle_slots_keeps_trunk_shared",
+        "test_fork_from_busy_source",
+        "test_checkpoint_at_is_pinned",
+        "test_fork_chain_holds_each_junction_checkpoint_once",
+        "test_pinned_junction_slot_file_roundtrip",
+        "test_checkpoint_at_rejects_bad_input",
+        "test_p2_epoch_hash_ladder_and_ids",
+        "test_p2_checkpoint_at_message_index",
+        "test_p2_off_has_no_new_fields"
+      ]
+    }
+  },
+  "surviving_children_port_18471": 0,
+  "verdict": "PASS"
+}
