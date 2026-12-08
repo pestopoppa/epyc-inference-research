@@ -1,0 +1,1332 @@
+{
+  "protocol_id": "P-UPSTREAM-CPU-1",
+  "instrument_class": "bench",
+  "date_utc": "2026-12-08T22:45:49+00:00",
+  "pinning": "numactl --physcpubind=48-95 --interleave=2,3 -t 48 -fa 1 -ctk q8_0 -ctv q8_0 -r 3 -o json",
+  "preflight_membw": {
+    "mode": "partition_scoped_nodes23_post_reclaim",
+    "note": "POSIX_FADV_DONTNEED reclaimed 1753.41 GiB stale model page cache (340 files, 0 errors); Node 0 (0-23) held active S1 MI210 workload (edge 66C, mem 75C), so STREAM was verified strictly on S2's exclusive Nodes 2+3 partition (48-95) without touching Node 0.",
+    "pagecache_reclaim_gib": 1753.41,
+    "numa_memfree_mib_post_reclaim": {
+      "node0": 153065.0,
+      "node1": 163979.7,
+      "node2": 232662.8,
+      "node3": 254834.0
+    },
+    "warnings": [],
+    "tctl_preflight_c": 61.2,
+    "stream_nodes23_gbs": {
+      "node2_24t_read_sum": 112.2,
+      "node2_24t_read_dot": 115.5,
+      "node2_24t_gemv_2560": 111.3,
+      "node3_24t_read_sum": 113.6,
+      "node3_24t_read_dot": 117.0,
+      "node3_24t_gemv_2560": 113.2,
+      "nodes23_48t_read_sum": 218.9,
+      "nodes23_48t_read_dot": 247.0,
+      "nodes23_48t_gemv_2560": 216.1
+    },
+    "thresholds": {
+      "min_node_gbs": 105.0,
+      "nominal_48t_half_gbs": 248.8
+    },
+    "passed": true
+  },
+  "tctl_start": null,
+  "arms": {
+    "upstream": {
+      "bin": "/mnt/raid0/llm/llama-worktrees/upstream-cpu-0a59041a3-20261208/build-cpu/bin/llama-bench",
+      "sha256": "d0ced7f65feaf8ed32ebeb3b6264652f678c146d923bbac1f52d01d9e9fab7b4"
+    },
+    "v11_prod": {
+      "bin": "/mnt/raid0/llm/kernels/production/cpu/llama-bench",
+      "sha256": "e7b427a597a8feb07d35beb535724588744da667dfce2457f30d13b3ab8c1d1d"
+    },
+    "champion": {
+      "bin": "/mnt/raid0/llm/llama-worktrees/cpu-w39-3318353b4-20261208/build-cpu/bin/llama-bench",
+      "sha256": "7a00ac2ceb97074e7c96c477e35a8de430ca826f0d20a653ae3df39aa2531122"
+    }
+  },
+  "models": {
+    "qwen38_flash_next_iq4xs": {
+      "path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+      "supported_arms": [
+        "upstream",
+        "v11_prod",
+        "champion"
+      ],
+      "probe_notes": {
+        "upstream": "ok",
+        "v11_prod": "ok",
+        "champion": "ok"
+      },
+      "summary": {
+        "pp512": {
+          "upstream": {
+            "mean_ts": 181.344,
+            "cv_pct": 2.07,
+            "raw_ts": [
+              185.597,
+              178.45,
+              179.985
+            ]
+          },
+          "v11_prod": {
+            "mean_ts": 176.248,
+            "cv_pct": 0.64,
+            "raw_ts": [
+              177.507,
+              175.89,
+              175.346
+            ]
+          },
+          "champion": {
+            "mean_ts": 550.831,
+            "cv_pct": 1.62,
+            "raw_ts": [
+              561.074,
+              544.684,
+              546.734
+            ]
+          },
+          "champion_vs_upstream": {
+            "ratio": 3.03768,
+            "pct": 203.77,
+            "ci95": [
+              3.00137,
+              3.07399
+            ],
+            "ratios": [
+              3.02308,
+              3.05231,
+              3.03766
+            ]
+          },
+          "v11_vs_upstream": {
+            "ratio": 0.9721,
+            "pct": -2.79,
+            "ci95": [
+              0.93548,
+              1.00871
+            ],
+            "ratios": [
+              0.95641,
+              0.98565,
+              0.97423
+            ]
+          },
+          "champion_vs_v11": {
+            "ratio": 3.12521,
+            "pct": 212.52,
+            "ci95": [
+              3.04407,
+              3.20634
+            ],
+            "ratios": [
+              3.16086,
+              3.09673,
+              3.11803
+            ]
+          }
+        },
+        "pp2048": {
+          "upstream": {
+            "mean_ts": 184.17,
+            "cv_pct": 1.89,
+            "raw_ts": [
+              180.654,
+              187.616,
+              184.239
+            ]
+          },
+          "v11_prod": {
+            "mean_ts": 175.081,
+            "cv_pct": 0.25,
+            "raw_ts": [
+              175.577,
+              174.936,
+              174.729
+            ]
+          },
+          "champion": {
+            "mean_ts": 541.692,
+            "cv_pct": 0.88,
+            "raw_ts": [
+              538.997,
+              538.853,
+              547.227
+            ]
+          },
+          "champion_vs_upstream": {
+            "ratio": 2.94196,
+            "pct": 194.2,
+            "ci95": [
+              2.79075,
+              3.09318
+            ],
+            "ratios": [
+              2.98359,
+              2.87211,
+              2.9702
+            ]
+          },
+          "v11_vs_upstream": {
+            "ratio": 0.9509,
+            "pct": -4.91,
+            "ci95": [
+              0.90156,
+              1.00024
+            ],
+            "ratios": [
+              0.9719,
+              0.93242,
+              0.94838
+            ]
+          },
+          "champion_vs_v11": {
+            "ratio": 3.094,
+            "pct": 209.4,
+            "ci95": [
+              3.01153,
+              3.17648
+            ],
+            "ratios": [
+              3.06986,
+              3.08029,
+              3.13186
+            ]
+          }
+        },
+        "tg64_d0": {
+          "upstream": {
+            "mean_ts": 20.412,
+            "cv_pct": 0.86,
+            "raw_ts": [
+              20.568,
+              20.446,
+              20.221
+            ]
+          },
+          "v11_prod": {
+            "mean_ts": 24.601,
+            "cv_pct": 0.57,
+            "raw_ts": [
+              24.762,
+              24.53,
+              24.512
+            ]
+          },
+          "champion": {
+            "mean_ts": 26.44,
+            "cv_pct": 6.22,
+            "raw_ts": [
+              27.522,
+              27.25,
+              24.547
+            ]
+          },
+          "champion_vs_upstream": {
+            "ratio": 1.29494,
+            "pct": 29.49,
+            "ci95": [
+              1.12054,
+              1.46934
+            ],
+            "ratios": [
+              1.3381,
+              1.33278,
+              1.21394
+            ]
+          },
+          "v11_vs_upstream": {
+            "ratio": 1.20529,
+            "pct": 20.53,
+            "ci95": [
+              1.18953,
+              1.22104
+            ],
+            "ratios": [
+              1.20391,
+              1.19975,
+              1.21221
+            ]
+          },
+          "champion_vs_v11": {
+            "ratio": 1.07459,
+            "pct": 7.46,
+            "ci95": [
+              0.91718,
+              1.232
+            ],
+            "ratios": [
+              1.11146,
+              1.11088,
+              1.00143
+            ]
+          }
+        },
+        "tg32_d8192": {
+          "upstream": {
+            "mean_ts": 18.951,
+            "cv_pct": 0.67,
+            "raw_ts": [
+              18.996,
+              19.049,
+              18.809
+            ]
+          },
+          "v11_prod": {
+            "mean_ts": 24.538,
+            "cv_pct": 0.95,
+            "raw_ts": [
+              24.277,
+              24.729,
+              24.609
+            ]
+          },
+          "champion": {
+            "mean_ts": 26.677,
+            "cv_pct": 1.1,
+            "raw_ts": [
+              26.339,
+              26.849,
+              26.844
+            ]
+          },
+          "champion_vs_upstream": {
+            "ratio": 1.40774,
+            "pct": 40.77,
+            "ci95": [
+              1.35713,
+              1.45835
+            ],
+            "ratios": [
+              1.38656,
+              1.40947,
+              1.42719
+            ]
+          },
+          "v11_vs_upstream": {
+            "ratio": 1.29485,
+            "pct": 29.48,
+            "ci95": [
+              1.25647,
+              1.33323
+            ],
+            "ratios": [
+              1.27801,
+              1.29818,
+              1.30836
+            ]
+          },
+          "champion_vs_v11": {
+            "ratio": 1.08716,
+            "pct": 8.72,
+            "ci95": [
+              1.07923,
+              1.09509
+            ],
+            "ratios": [
+              1.08494,
+              1.08573,
+              1.09082
+            ]
+          }
+        },
+        "tg32_d32768": {
+          "upstream": {
+            "mean_ts": 18.179,
+            "cv_pct": 0.94,
+            "raw_ts": [
+              18.038,
+              18.128,
+              18.37
+            ]
+          },
+          "v11_prod": {
+            "mean_ts": 23.958,
+            "cv_pct": 1.74,
+            "raw_ts": [
+              23.631,
+              23.816,
+              24.428
+            ]
+          },
+          "champion": {
+            "mean_ts": 25.988,
+            "cv_pct": 0.21,
+            "raw_ts": [
+              25.979,
+              26.047,
+              25.937
+            ]
+          },
+          "champion_vs_upstream": {
+            "ratio": 1.42967,
+            "pct": 42.97,
+            "ci95": [
+              1.39126,
+              1.46807
+            ],
+            "ratios": [
+              1.44024,
+              1.43684,
+              1.41192
+            ]
+          },
+          "v11_vs_upstream": {
+            "ratio": 1.31787,
+            "pct": 31.79,
+            "ci95": [
+              1.29185,
+              1.3439
+            ],
+            "ratios": [
+              1.31007,
+              1.31377,
+              1.32978
+            ]
+          },
+          "champion_vs_v11": {
+            "ratio": 1.08494,
+            "pct": 8.49,
+            "ci95": [
+              1.0346,
+              1.13527
+            ],
+            "ratios": [
+              1.09936,
+              1.09368,
+              1.06177
+            ]
+          }
+        }
+      },
+      "pairs_raw": [
+        {
+          "rep": 0,
+          "order": [
+            "upstream",
+            "v11_prod",
+            "champion"
+          ],
+          "arms": {
+            "upstream": {
+              "pp512": {
+                "avg_ts": 185.597,
+                "stddev_ts": 11.875,
+                "avg_ns": 2766097772
+              },
+              "pp2048": {
+                "avg_ts": 180.654,
+                "stddev_ts": 0.303,
+                "avg_ns": 11336626029
+              },
+              "tg64_d0": {
+                "avg_ts": 20.568,
+                "stddev_ts": 0.333,
+                "avg_ns": 3112160412
+              },
+              "tg32_d8192": {
+                "avg_ts": 18.996,
+                "stddev_ts": 0.436,
+                "avg_ns": 1685196664
+              },
+              "tg32_d32768": {
+                "avg_ts": 18.038,
+                "stddev_ts": 0.38,
+                "avg_ns": 1774522570
+              }
+            },
+            "v11_prod": {
+              "pp512": {
+                "avg_ts": 177.507,
+                "stddev_ts": 2.495,
+                "avg_ns": 2884768529
+              },
+              "pp2048": {
+                "avg_ts": 175.577,
+                "stddev_ts": 0.575,
+                "avg_ns": 11664492764
+              },
+              "tg64_d0": {
+                "avg_ts": 24.762,
+                "stddev_ts": 0.345,
+                "avg_ns": 2584929737
+              },
+              "tg32_d8192": {
+                "avg_ts": 24.277,
+                "stddev_ts": 0.766,
+                "avg_ns": 1319035452
+              },
+              "tg32_d32768": {
+                "avg_ts": 23.631,
+                "stddev_ts": 0.798,
+                "avg_ns": 1355212685
+              }
+            },
+            "champion": {
+              "pp512": {
+                "avg_ts": 561.074,
+                "stddev_ts": 2.635,
+                "avg_ns": 912548340
+              },
+              "pp2048": {
+                "avg_ts": 538.997,
+                "stddev_ts": 6.789,
+                "avg_ns": 3800048397
+              },
+              "tg64_d0": {
+                "avg_ts": 27.522,
+                "stddev_ts": 0.408,
+                "avg_ns": 2325745402
+              },
+              "tg32_d8192": {
+                "avg_ts": 26.339,
+                "stddev_ts": 0.898,
+                "avg_ns": 1215894039
+              },
+              "tg32_d32768": {
+                "avg_ts": 25.979,
+                "stddev_ts": 0.752,
+                "avg_ns": 1232457322
+              }
+            }
+          }
+        },
+        {
+          "rep": 1,
+          "order": [
+            "champion",
+            "v11_prod",
+            "upstream"
+          ],
+          "arms": {
+            "champion": {
+              "pp512": {
+                "avg_ts": 544.684,
+                "stddev_ts": 21.636,
+                "avg_ns": 941007766
+              },
+              "pp2048": {
+                "avg_ts": 538.853,
+                "stddev_ts": 1.708,
+                "avg_ns": 3800691681
+              },
+              "tg64_d0": {
+                "avg_ts": 27.25,
+                "stddev_ts": 0.545,
+                "avg_ns": 2349220088
+              },
+              "tg32_d8192": {
+                "avg_ts": 26.849,
+                "stddev_ts": 0.033,
+                "avg_ns": 1191834150
+              },
+              "tg32_d32768": {
+                "avg_ts": 26.047,
+                "stddev_ts": 0.623,
+                "avg_ns": 1229026468
+              }
+            },
+            "v11_prod": {
+              "pp512": {
+                "avg_ts": 175.89,
+                "stddev_ts": 2.179,
+                "avg_ns": 2911205797
+              },
+              "pp2048": {
+                "avg_ts": 174.936,
+                "stddev_ts": 0.461,
+                "avg_ns": 11707167997
+              },
+              "tg64_d0": {
+                "avg_ts": 24.53,
+                "stddev_ts": 0.446,
+                "avg_ns": 2609612691
+              },
+              "tg32_d8192": {
+                "avg_ts": 24.729,
+                "stddev_ts": 0.152,
+                "avg_ns": 1294034097
+              },
+              "tg32_d32768": {
+                "avg_ts": 23.816,
+                "stddev_ts": 0.491,
+                "avg_ns": 1344010999
+              }
+            },
+            "upstream": {
+              "pp512": {
+                "avg_ts": 178.45,
+                "stddev_ts": 21.45,
+                "avg_ns": 2895871213
+              },
+              "pp2048": {
+                "avg_ts": 187.616,
+                "stddev_ts": 0.484,
+                "avg_ns": 10915955125
+              },
+              "tg64_d0": {
+                "avg_ts": 20.446,
+                "stddev_ts": 0.166,
+                "avg_ns": 3130313426
+              },
+              "tg32_d8192": {
+                "avg_ts": 19.049,
+                "stddev_ts": 0.425,
+                "avg_ns": 1680449161
+              },
+              "tg32_d32768": {
+                "avg_ts": 18.128,
+                "stddev_ts": 0.347,
+                "avg_ns": 1765692174
+              }
+            }
+          }
+        },
+        {
+          "rep": 2,
+          "order": [
+            "upstream",
+            "v11_prod",
+            "champion"
+          ],
+          "arms": {
+            "upstream": {
+              "pp512": {
+                "avg_ts": 179.985,
+                "stddev_ts": 25.636,
+                "avg_ns": 2881813495
+              },
+              "pp2048": {
+                "avg_ts": 184.239,
+                "stddev_ts": 0.972,
+                "avg_ns": 11116181511
+              },
+              "tg64_d0": {
+                "avg_ts": 20.221,
+                "stddev_ts": 0.287,
+                "avg_ns": 3165471664
+              },
+              "tg32_d8192": {
+                "avg_ts": 18.809,
+                "stddev_ts": 0.401,
+                "avg_ns": 1701833005
+              },
+              "tg32_d32768": {
+                "avg_ts": 18.37,
+                "stddev_ts": 0.367,
+                "avg_ns": 1742406371
+              }
+            },
+            "v11_prod": {
+              "pp512": {
+                "avg_ts": 175.346,
+                "stddev_ts": 2.099,
+                "avg_ns": 2920225880
+              },
+              "pp2048": {
+                "avg_ts": 174.729,
+                "stddev_ts": 1.109,
+                "avg_ns": 11721294957
+              },
+              "tg64_d0": {
+                "avg_ts": 24.512,
+                "stddev_ts": 0.387,
+                "avg_ns": 2611344507
+              },
+              "tg32_d8192": {
+                "avg_ts": 24.609,
+                "stddev_ts": 0.026,
+                "avg_ns": 1300337823
+              },
+              "tg32_d32768": {
+                "avg_ts": 24.428,
+                "stddev_ts": 0.216,
+                "avg_ns": 1310041339
+              }
+            },
+            "champion": {
+              "pp512": {
+                "avg_ts": 546.734,
+                "stddev_ts": 21.196,
+                "avg_ns": 937430258
+              },
+              "pp2048": {
+                "avg_ts": 547.227,
+                "stddev_ts": 5.484,
+                "avg_ns": 3742752879
+              },
+              "tg64_d0": {
+                "avg_ts": 24.547,
+                "stddev_ts": 5.049,
+                "avg_ns": 2693289200
+              },
+              "tg32_d8192": {
+                "avg_ts": 26.844,
+                "stddev_ts": 0.101,
+                "avg_ns": 1192095338
+              },
+              "tg32_d32768": {
+                "avg_ts": 25.937,
+                "stddev_ts": 0.815,
+                "avg_ns": 1234581285
+              }
+            }
+          }
+        }
+      ]
+    },
+    "qwen36_35b_a3b_q8": {
+      "path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "supported_arms": [
+        "upstream",
+        "v11_prod",
+        "champion"
+      ],
+      "probe_notes": {
+        "upstream": "ok",
+        "v11_prod": "ok",
+        "champion": "ok"
+      },
+      "summary": {
+        "pp512": {
+          "upstream": {
+            "mean_ts": 475.034,
+            "cv_pct": 0.06,
+            "raw_ts": [
+              474.71,
+              475.086,
+              475.307
+            ]
+          },
+          "v11_prod": {
+            "mean_ts": 574.633,
+            "cv_pct": 1.78,
+            "raw_ts": [
+              585.777,
+              572.495,
+              565.627
+            ]
+          },
+          "champion": {
+            "mean_ts": 1300.409,
+            "cv_pct": 2.76,
+            "raw_ts": [
+              1259.33,
+              1316.015,
+              1325.881
+            ]
+          },
+          "champion_vs_upstream": {
+            "ratio": 2.73747,
+            "pct": 173.75,
+            "ci95": [
+              2.55379,
+              2.92116
+            ],
+            "ratios": [
+              2.65284,
+              2.77006,
+              2.78953
+            ]
+          },
+          "v11_vs_upstream": {
+            "ratio": 1.20968,
+            "pct": 20.97,
+            "ci95": [
+              1.15418,
+              1.26517
+            ],
+            "ratios": [
+              1.23397,
+              1.20503,
+              1.19002
+            ]
+          },
+          "champion_vs_v11": {
+            "ratio": 2.26422,
+            "pct": 126.42,
+            "ci95": [
+              2.01177,
+              2.51668
+            ],
+            "ratios": [
+              2.14985,
+              2.29874,
+              2.34409
+            ]
+          }
+        },
+        "tg64_d0": {
+          "upstream": {
+            "mean_ts": 40.069,
+            "cv_pct": 0.15,
+            "raw_ts": [
+              40.123,
+              40.08,
+              40.005
+            ]
+          },
+          "v11_prod": {
+            "mean_ts": 49.683,
+            "cv_pct": 0.14,
+            "raw_ts": [
+              49.736,
+              49.606,
+              49.707
+            ]
+          },
+          "champion": {
+            "mean_ts": 51.477,
+            "cv_pct": 0.22,
+            "raw_ts": [
+              51.462,
+              51.595,
+              51.374
+            ]
+          },
+          "champion_vs_upstream": {
+            "ratio": 1.2847,
+            "pct": 28.47,
+            "ci95": [
+              1.27877,
+              1.29063
+            ],
+            "ratios": [
+              1.28261,
+              1.2873,
+              1.28419
+            ]
+          },
+          "v11_vs_upstream": {
+            "ratio": 1.23993,
+            "pct": 23.99,
+            "ci95": [
+              1.23387,
+              1.24599
+            ],
+            "ratios": [
+              1.23959,
+              1.23767,
+              1.24252
+            ]
+          },
+          "champion_vs_v11": {
+            "ratio": 1.03611,
+            "pct": 3.61,
+            "ci95": [
+              1.02742,
+              1.04481
+            ],
+            "ratios": [
+              1.0347,
+              1.0401,
+              1.03354
+            ]
+          }
+        },
+        "tg32_d8192": {
+          "upstream": {
+            "mean_ts": 31.721,
+            "cv_pct": 0.73,
+            "raw_ts": [
+              31.499,
+              31.961,
+              31.703
+            ]
+          },
+          "v11_prod": {
+            "mean_ts": 47.482,
+            "cv_pct": 1.73,
+            "raw_ts": [
+              48.42,
+              47.127,
+              46.899
+            ]
+          },
+          "champion": {
+            "mean_ts": 48.66,
+            "cv_pct": 0.2,
+            "raw_ts": [
+              48.62,
+              48.589,
+              48.77
+            ]
+          },
+          "champion_vs_upstream": {
+            "ratio": 1.53405,
+            "pct": 53.4,
+            "ci95": [
+              1.50369,
+              1.56441
+            ],
+            "ratios": [
+              1.54354,
+              1.52026,
+              1.53834
+            ]
+          },
+          "v11_vs_upstream": {
+            "ratio": 1.49701,
+            "pct": 49.7,
+            "ci95": [
+              1.41035,
+              1.58367
+            ],
+            "ratios": [
+              1.53719,
+              1.47452,
+              1.47932
+            ]
+          },
+          "champion_vs_v11": {
+            "ratio": 1.02502,
+            "pct": 2.5,
+            "ci95": [
+              0.97875,
+              1.07128
+            ],
+            "ratios": [
+              1.00413,
+              1.03102,
+              1.03989
+            ]
+          }
+        }
+      },
+      "pairs_raw": [
+        {
+          "rep": 0,
+          "order": [
+            "upstream",
+            "v11_prod",
+            "champion"
+          ],
+          "arms": {
+            "upstream": {
+              "pp512": {
+                "avg_ts": 474.71,
+                "stddev_ts": 15.911,
+                "avg_ns": 1079377255
+              },
+              "tg64_d0": {
+                "avg_ts": 40.123,
+                "stddev_ts": 0.734,
+                "avg_ns": 1595461532
+              },
+              "tg32_d8192": {
+                "avg_ts": 31.499,
+                "stddev_ts": 1.228,
+                "avg_ns": 1016950670
+              }
+            },
+            "v11_prod": {
+              "pp512": {
+                "avg_ts": 585.777,
+                "stddev_ts": 4.777,
+                "avg_ns": 874091041
+              },
+              "tg64_d0": {
+                "avg_ts": 49.736,
+                "stddev_ts": 1.267,
+                "avg_ns": 1287367761
+              },
+              "tg32_d8192": {
+                "avg_ts": 48.42,
+                "stddev_ts": 0.178,
+                "avg_ns": 660887738
+              }
+            },
+            "champion": {
+              "pp512": {
+                "avg_ts": 1259.33,
+                "stddev_ts": 130.974,
+                "avg_ns": 409707978
+              },
+              "tg64_d0": {
+                "avg_ts": 51.462,
+                "stddev_ts": 1.482,
+                "avg_ns": 1244342325
+              },
+              "tg32_d8192": {
+                "avg_ts": 48.62,
+                "stddev_ts": 2.926,
+                "avg_ns": 659810944
+              }
+            }
+          }
+        },
+        {
+          "rep": 1,
+          "order": [
+            "champion",
+            "v11_prod",
+            "upstream"
+          ],
+          "arms": {
+            "champion": {
+              "pp512": {
+                "avg_ts": 1316.015,
+                "stddev_ts": 18.995,
+                "avg_ns": 389107648
+              },
+              "tg64_d0": {
+                "avg_ts": 51.595,
+                "stddev_ts": 1.365,
+                "avg_ns": 1241008742
+              },
+              "tg32_d8192": {
+                "avg_ts": 48.589,
+                "stddev_ts": 2.654,
+                "avg_ns": 659940898
+              }
+            },
+            "v11_prod": {
+              "pp512": {
+                "avg_ts": 572.495,
+                "stddev_ts": 24.445,
+                "avg_ns": 895446473
+              },
+              "tg64_d0": {
+                "avg_ts": 49.606,
+                "stddev_ts": 1.294,
+                "avg_ns": 1290749974
+              },
+              "tg32_d8192": {
+                "avg_ts": 47.127,
+                "stddev_ts": 2.597,
+                "avg_ns": 680439944
+              }
+            },
+            "upstream": {
+              "pp512": {
+                "avg_ts": 475.086,
+                "stddev_ts": 16.114,
+                "avg_ns": 1078542269
+              },
+              "tg64_d0": {
+                "avg_ts": 40.08,
+                "stddev_ts": 1.024,
+                "avg_ns": 1597507186
+              },
+              "tg32_d8192": {
+                "avg_ts": 31.961,
+                "stddev_ts": 1.136,
+                "avg_ns": 1002079170
+              }
+            }
+          }
+        },
+        {
+          "rep": 2,
+          "order": [
+            "upstream",
+            "v11_prod",
+            "champion"
+          ],
+          "arms": {
+            "upstream": {
+              "pp512": {
+                "avg_ts": 475.307,
+                "stddev_ts": 16.479,
+                "avg_ns": 1078079105
+              },
+              "tg64_d0": {
+                "avg_ts": 40.005,
+                "stddev_ts": 0.885,
+                "avg_ns": 1600319903
+              },
+              "tg32_d8192": {
+                "avg_ts": 31.703,
+                "stddev_ts": 1.127,
+                "avg_ns": 1010222288
+              }
+            },
+            "v11_prod": {
+              "pp512": {
+                "avg_ts": 565.627,
+                "stddev_ts": 24.998,
+                "avg_ns": 906400814
+              },
+              "tg64_d0": {
+                "avg_ts": 49.707,
+                "stddev_ts": 1.597,
+                "avg_ns": 1288454169
+              },
+              "tg32_d8192": {
+                "avg_ts": 46.899,
+                "stddev_ts": 2.757,
+                "avg_ns": 683938115
+              }
+            },
+            "champion": {
+              "pp512": {
+                "avg_ts": 1325.881,
+                "stddev_ts": 21.755,
+                "avg_ns": 386228403
+              },
+              "tg64_d0": {
+                "avg_ts": 51.374,
+                "stddev_ts": 1.605,
+                "avg_ns": 1246586004
+              },
+              "tg32_d8192": {
+                "avg_ts": 48.77,
+                "stddev_ts": 2.969,
+                "avg_ns": 657829488
+              }
+            }
+          }
+        }
+      ]
+    },
+    "qwen4_35b_a3b_q8": {
+      "path": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+      "supported_arms": [
+        "upstream",
+        "champion"
+      ],
+      "probe_notes": {
+        "upstream": "ok",
+        "v11_prod": "[conv-state-fwd] CONV_STATE_FWD enabled\n[moe-wsum-fold] MOE_WSUM_FOLD enabled\nllama_bench: cpu iqk flash attention: on\nllama_bench: error: failed to load model '/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf'",
+        "champion": "ok"
+      },
+      "summary": {
+        "pp512": {
+          "upstream": {
+            "mean_ts": 300.975,
+            "cv_pct": 30.98,
+            "raw_ts": [
+              193.335,
+              352.611,
+              356.98
+            ]
+          },
+          "champion": {
+            "mean_ts": 949.466,
+            "cv_pct": 2.18,
+            "raw_ts": [
+              961.275,
+              961.507,
+              925.616
+            ]
+          },
+          "champion_vs_upstream": {
+            "ratio": 3.4306,
+            "pct": 243.06,
+            "ci95": [
+              0.10996,
+              6.75124
+            ],
+            "ratios": [
+              4.97207,
+              2.72682,
+              2.59291
+            ]
+          }
+        },
+        "tg64_d0": {
+          "upstream": {
+            "mean_ts": 27.638,
+            "cv_pct": 1.88,
+            "raw_ts": [
+              27.048,
+              27.846,
+              28.021
+            ]
+          },
+          "champion": {
+            "mean_ts": 41.015,
+            "cv_pct": 0.28,
+            "raw_ts": [
+              41.088,
+              41.075,
+              40.883
+            ]
+          },
+          "champion_vs_upstream": {
+            "ratio": 1.48439,
+            "pct": 48.44,
+            "ci95": [
+              1.40714,
+              1.56164
+            ],
+            "ratios": [
+              1.51908,
+              1.47508,
+              1.45901
+            ]
+          }
+        },
+        "tg32_d8192": {
+          "upstream": {
+            "mean_ts": 28.697,
+            "cv_pct": 1.17,
+            "raw_ts": [
+              28.358,
+              29.03,
+              28.702
+            ]
+          },
+          "champion": {
+            "mean_ts": 39.615,
+            "cv_pct": 1.47,
+            "raw_ts": [
+              39.983,
+              38.945,
+              39.916
+            ]
+          },
+          "champion_vs_upstream": {
+            "ratio": 1.38073,
+            "pct": 38.07,
+            "ci95": [
+              1.2931,
+              1.46835
+            ],
+            "ratios": [
+              1.40994,
+              1.34154,
+              1.3907
+            ]
+          }
+        }
+      },
+      "pairs_raw": [
+        {
+          "rep": 0,
+          "order": [
+            "upstream",
+            "champion"
+          ],
+          "arms": {
+            "upstream": {
+              "pp512": {
+                "avg_ts": 193.335,
+                "stddev_ts": 53.354,
+                "avg_ns": 2771613017
+              },
+              "tg64_d0": {
+                "avg_ts": 27.048,
+                "stddev_ts": 2.928,
+                "avg_ns": 2386018010
+              },
+              "tg32_d8192": {
+                "avg_ts": 28.358,
+                "stddev_ts": 0.876,
+                "avg_ns": 1129175042
+              }
+            },
+            "champion": {
+              "pp512": {
+                "avg_ts": 961.275,
+                "stddev_ts": 15.902,
+                "avg_ns": 532724043
+              },
+              "tg64_d0": {
+                "avg_ts": 41.088,
+                "stddev_ts": 0.917,
+                "avg_ns": 1558152504
+              },
+              "tg32_d8192": {
+                "avg_ts": 39.983,
+                "stddev_ts": 0.27,
+                "avg_ns": 800356417
+              }
+            }
+          }
+        },
+        {
+          "rep": 1,
+          "order": [
+            "champion",
+            "upstream"
+          ],
+          "arms": {
+            "champion": {
+              "pp512": {
+                "avg_ts": 961.507,
+                "stddev_ts": 14.394,
+                "avg_ns": 532577816
+              },
+              "tg64_d0": {
+                "avg_ts": 41.075,
+                "stddev_ts": 0.822,
+                "avg_ns": 1558543419
+              },
+              "tg32_d8192": {
+                "avg_ts": 38.945,
+                "stddev_ts": 1.797,
+                "avg_ns": 822871021
+              }
+            },
+            "upstream": {
+              "pp512": {
+                "avg_ts": 352.611,
+                "stddev_ts": 12.604,
+                "avg_ns": 1453239384
+              },
+              "tg64_d0": {
+                "avg_ts": 27.846,
+                "stddev_ts": 4.684,
+                "avg_ns": 2347358849
+              },
+              "tg32_d8192": {
+                "avg_ts": 29.03,
+                "stddev_ts": 0.011,
+                "avg_ns": 1102305424
+              }
+            }
+          }
+        },
+        {
+          "rep": 2,
+          "order": [
+            "upstream",
+            "champion"
+          ],
+          "arms": {
+            "upstream": {
+              "pp512": {
+                "avg_ts": 356.98,
+                "stddev_ts": 5.783,
+                "avg_ns": 1434503677
+              },
+              "tg64_d0": {
+                "avg_ts": 28.021,
+                "stddev_ts": 3.566,
+                "avg_ns": 2309612034
+              },
+              "tg32_d8192": {
+                "avg_ts": 28.702,
+                "stddev_ts": 0.821,
+                "avg_ns": 1115506705
+              }
+            },
+            "champion": {
+              "pp512": {
+                "avg_ts": 925.616,
+                "stddev_ts": 65.629,
+                "avg_ns": 555081419
+              },
+              "tg64_d0": {
+                "avg_ts": 40.883,
+                "stddev_ts": 0.573,
+                "avg_ns": 1565633970
+              },
+              "tg32_d8192": {
+                "avg_ts": 39.916,
+                "stddev_ts": 0.291,
+                "avg_ns": 801717542
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "tctl_end": null,
+  "total_wall_s": 3297.62
+}
