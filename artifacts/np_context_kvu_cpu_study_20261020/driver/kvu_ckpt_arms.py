@@ -268,6 +268,7 @@ class ServerSim:
         self.arm, self.n_batch, self.n_ubatch = arm, n_batch, n_ubatch
         self.ckpts = [SimCkpt(int(h[0]), bool(h[1]) if len(h) > 1 else False, int(h[2]) if len(h) > 2 else 0) for h in held]
         self.cached = cached           # tokens the slot holds (prompt + generated - 1)
+        self.slot_ids = None           # their ids, when the caller captured them (HPR-B-SIM-FIX-2)
         self.task = max([c.task for c in self.ckpts] + [0])
 
     def positions(self):
@@ -352,12 +353,19 @@ class ServerSim:
                 self._create(start, pinned); created.append(start)
         return created
 
-    def request(self, n_total, user_starts, lcp, n_generated=PROBE_NPREDICT, checkpoint_at=()):
-        """One request: restore + prefill + generation. Returns dict(cache_n, prompt_n, restored_n_tokens, full_reprocess, created, positions)."""
+    def request(self, n_total, user_starts, lcp, n_generated=PROBE_NPREDICT, checkpoint_at=(), prompt_ids=None, gen_ids=None):
+        """One request: restore + prefill + generation. Returns dict(cache_n, prompt_n, restored_n_tokens, full_reprocess, created, positions).
+        The server matches a new prompt against its slot tokens (previous prompt + generated, the last sampled token not decoded), not
+        against the previous prompt alone: with token ids from the previous and this request, `lcp` is recomputed that way."""
         self.task += 1
+        if prompt_ids is not None:
+            assert len(prompt_ids) == n_total
+            if self.slot_ids is not None:
+                lcp = common_prefix(self.slot_ids, prompt_ids)
         n_past, restored, full = self.restore(n_total, lcp)
         created = self.prefill(n_total, user_starts, n_past, checkpoint_at)
         self.cached = n_total + max(0, n_generated - 1)
+        self.slot_ids = None if prompt_ids is None else list(prompt_ids) + list(gen_ids or ())[:max(0, n_generated - 1)]
         return dict(cache_n=n_past, prompt_n=n_total - n_past, restored_n_tokens=restored, full_reprocess=full, created=created,
                     positions=self.positions())
 
@@ -712,7 +720,7 @@ def stream_request(port, path, body, collect_ids=False, timeout=14400):
                 ch = (j.get("choices") or [{}])[0]
                 delta = ch.get("delta") or {}
                 piece = delta.get("content") or delta.get("reasoning_content") or j.get("content") or ""
-                toks = j.get("tokens") or []
+                toks = j.get("tokens") or [t["id"] for t in (ch.get("logprobs") or {}).get("content") or []]   # chat: ids only in logprobs
                 if collect_ids: rec["ids"] += toks
                 if (piece or toks) and rec["ttft"] is None:
                     rec["ttft"] = time.time() - t0
@@ -738,9 +746,9 @@ def stream_request(port, path, body, collect_ids=False, timeout=14400):
 
 def chat_request(port, messages, max_tokens, extra=None):
     body = {"messages": messages, "max_tokens": max_tokens, "temperature": 0, "seed": 42, "stream": True, "ignore_eos": True,
-            "cache_prompt": True, "id_slot": 0, "stream_options": {"include_usage": True}, "timings_per_token": False}
+            "cache_prompt": True, "id_slot": 0, "stream_options": {"include_usage": True}, "timings_per_token": False, "logprobs": True, "top_logprobs": 1}
     body.update(extra or {})
-    return stream_request(port, "/v1/chat/completions", body)
+    return stream_request(port, "/v1/chat/completions", body, collect_ids=True)
 
 
 def completion_request(port, prompt_ids, n_predict, extra=None):
@@ -1102,7 +1110,8 @@ def replay_cell_sim(arm, req_inputs, logged_rows, seed=None):
             bad.append(f"{q['probe']}: request failed or missing (status {None if row is None else row.get('status')})")
             continue
         at = (q["user_starts"][-1],) if (arm.junction and q["user_starts"]) else ()
-        res = sim.request(q["n_prompt_total"], q["user_starts"], q["lcp_prev"], n_generated=row.get("predicted_n") or PROBE_NPREDICT, checkpoint_at=at)
+        res = sim.request(q["n_prompt_total"], q["user_starts"], q["lcp_prev"], n_generated=row.get("predicted_n") or PROBE_NPREDICT, checkpoint_at=at,
+                          prompt_ids=q.get("prompt_ids"), gen_ids=q.get("gen_ids"))
         per[q["probe"]], b = sim_compare(res, row, sizes)
         bad += b
     return dict(per_probe=per, mismatches=bad, matches=not bad and bool(per))
@@ -1153,6 +1162,7 @@ def run_ckpt_cell(ctx, cell):
         ustarts, mst = user_starts_from_ids(ids, udelim), user_starts_from_ids(ids, mdelim)
         lcp = common_prefix(prev_ids, ids)
         rec = chat_request(port, messages, PROBE_NPREDICT, arm.request_extra())
+        gen_ids = list(rec.get("ids") or [])
         evs = tail.events()
         created = cs.apply(evs)
         res = resume_summary(evs)
@@ -1161,12 +1171,15 @@ def run_ckpt_cell(ctx, cell):
                    ttft_s=rec["ttft"], prompt_n=rec["prompt_n"], cache_n=rec["cache_n"], predicted_n=rec.get("predicted_n"), n_prompt_total=len(ids),
                    ideal_prompt_n_approx=len(ids) - lcp, regret_tok=(rec["prompt_n"] - (len(ids) - lcp) if rec["prompt_n"] is not None else None),
                    created_this_request=created, retained=cs.summary(), **res,
-                   sim_inputs=dict(n_prompt_total=len(ids), user_starts=ustarts, msg_starts=mst, lcp_prev=lcp),
+                   sim_inputs=dict(n_prompt_total=len(ids), user_starts=ustarts, msg_starts=mst, lcp_prev=lcp, prompt_ids=ids, gen_ids=gen_ids),
                    result_class="counts=correctness; ttft_s=INDICATIVE timing")
         sim_inputs.append(dict(probe=name, **row["sim_inputs"]))
         if ok:
             at = (ustarts[-1],) if (arm.junction and ustarts) else ()
-            sres = sim.request(len(ids), ustarts, lcp, n_generated=rec.get("predicted_n") or PROBE_NPREDICT, checkpoint_at=at)
+            sres = sim.request(len(ids), ustarts, lcp, n_generated=rec.get("predicted_n") or PROBE_NPREDICT, checkpoint_at=at,
+                               prompt_ids=ids, gen_ids=gen_ids)
+            if len(gen_ids) != rec.get("predicted_n"):
+                sim_bad.append(f"{name}: generated token ids not captured ({len(gen_ids)} of {rec.get('predicted_n')})")
             sizes = sizes_from_rows(reqs + [row])
             row["sim"], b = sim_compare(sres, row, sizes)
             sim_per[name] = row["sim"]; sim_bad.extend(b)

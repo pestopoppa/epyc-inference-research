@@ -833,6 +833,44 @@ class Fix3ExactSimulator(unittest.TestCase):
         self.assertEqual(r["full_reprocess"], False); self.assertEqual(r["cache_n"], 0)
 
 
+class SimFix2RetainedGeneration(unittest.TestCase):
+    """HPR-B-SIM-FIX-2: q36_35b|dense|ckpt|64k|w0 extend_1 logged prompt_n 2799 / cache_n 65333, the old simulator said 2818 / 65314.
+    Lengths are the recorded ones; the run did not capture token ids, so the ids (and the extend matching all 15 retained) are synthetic."""
+    N0, N1 = 65318, 68132
+
+    def run_pair(self, gen_ids, tail):
+        ids0 = list(range(self.N0))
+        ids1 = ids0 + tail + [-1] * (self.N1 - self.N0 - len(tail))
+        sim = K.ServerSim(K.ARM_DENSE)
+        sim.request(self.N0, [154], 0, n_generated=16, prompt_ids=ids0, gen_ids=gen_ids)
+        self.assertEqual(sim.positions()[-1], 65314)
+        return sim.request(self.N1, [154], self.N0, n_generated=16, prompt_ids=ids1, gen_ids=gen_ids)
+
+    def test_retained_generation_is_reused(self):
+        gen = list(range(100000, 100016))
+        r = self.run_pair(gen, gen[:15])
+        self.assertEqual((r["cache_n"], r["prompt_n"], r["restored_n_tokens"]), (65333, 2799, None))
+        r = self.run_pair(gen, gen)                                      # the 16th sampled token was never decoded
+        self.assertEqual((r["cache_n"], r["prompt_n"]), (65333, 2799))
+
+    def test_diverging_inside_the_generation_rolls_back_to_the_checkpoint(self):
+        gen = list(range(100000, 100016))
+        r = self.run_pair(gen, gen[:3])
+        self.assertEqual((r["cache_n"], r["prompt_n"], r["restored_n_tokens"]), (65314, 2818, 65314))
+
+    def test_without_generated_ids_the_old_prediction_stands(self):
+        r = self.run_pair(None, list(range(100000, 100015)))
+        self.assertEqual((r["cache_n"], r["prompt_n"]), (65314, 2818))
+
+    def test_chat_stream_collects_ids_from_logprobs(self):
+        chunk = dict(choices=[dict(delta=dict(content="a"), logprobs=dict(content=[dict(id=7)]))])
+        resp = mock.MagicMock(status=200)
+        resp.__enter__.return_value = resp
+        resp.__iter__.return_value = iter([f"data: {json.dumps(chunk)}\n".encode()])
+        with mock.patch.object(K.urllib.request, "urlopen", return_value=resp):
+            self.assertEqual(K.chat_request(1, [], 1)["ids"], [7])
+
+
 class Fix4FreshServerPerWave(unittest.TestCase):
     def test_every_ckpt_cell_is_its_own_launch(self):
         with tempfile.TemporaryDirectory() as d:

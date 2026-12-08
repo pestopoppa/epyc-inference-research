@@ -1,0 +1,719 @@
+{
+ "task": "HYBRID-PREFIX-REUSE HPR-B-SIM-FIX-2 + (a)",
+ "verdict": "SIMFIX_PASS; LIVE_PREFIX_HITS_PASS; TOKEN_IDENTITY_NOT_PROVEN",
+ "files": {
+  "kvu_ckpt_arms.py": "4660801a4eed15a28b19dbbffb3bbbaeefec62d7c5dd5433150734c624d2f7f0",
+  "test_kvu_ckpt_arms.py": "a463668c962a40eb203cd90c758e347ab87e752fa62223f892c7ce7f495f147a"
+ },
+ "pytest": "91 passed",
+ "ruff": "199 findings before and after (0 new); not clean",
+ "repro": {
+  "cache_n": 65333,
+  "prompt_n": 2799,
+  "token_ids": "synthetic (original run captured none); recorded lengths"
+ },
+ "live": {
+  "binary": "/mnt/raid0/llm/llama-worktrees/cpu-w37-0a183dfce-20261208/build-cpu/bin/llama-server",
+  "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "n_predict": 48,
+  "doc": "/mnt/raid0/llm/epyc-root/handoffs/active/kv-cache-program.md",
+  "arms": {
+   "cold_no_cache": {
+    "argv": [
+     "nice",
+     "-n",
+     "19",
+     "taskset",
+     "-c",
+     "28-45",
+     "numactl",
+     "--cpunodebind=1",
+     "--membind=1",
+     "/mnt/raid0/llm/llama-worktrees/cpu-w37-0a183dfce-20261208/build-cpu/bin/llama-server",
+     "-m",
+     "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+     "-t",
+     "18",
+     "-tb",
+     "18",
+     "-ngl",
+     "0",
+     "-fa",
+     "on",
+     "-c",
+     "8192",
+     "-np",
+     "1",
+     "--no-warmup",
+     "--port",
+     "18427",
+     "--host",
+     "127.0.0.1",
+     "--ctx-checkpoints",
+     "0",
+     "--checkpoint-min-step",
+     "8192",
+     "--cache-ram",
+     "0",
+     "-lv",
+     "4",
+     "--jinja"
+    ],
+    "turns": {
+     "T1": {
+      "n_prompt": 2940,
+      "prompt_n": 2940,
+      "cache_n": 0,
+      "hit_pct": 0.0,
+      "exact_vs_cold": true,
+      "gen_sha": "8356a5cf9f2c6a16",
+      "ckpts": [],
+      "ckpt_mib": 0
+     },
+     "T2_append": {
+      "n_prompt": 3008,
+      "prompt_n": 3008,
+      "cache_n": 0,
+      "hit_pct": 0.0,
+      "exact_vs_cold": true,
+      "gen_sha": "35b3a27a59445632",
+      "ckpts": [],
+      "ckpt_mib": 0
+     },
+     "T3_append": {
+      "n_prompt": 3079,
+      "prompt_n": 3079,
+      "cache_n": 0,
+      "hit_pct": 0.0,
+      "exact_vs_cold": true,
+      "gen_sha": "52d3289e16a15f86",
+      "ckpts": [],
+      "ckpt_mib": 0
+     },
+     "T4_branch_after_T1": {
+      "n_prompt": 3009,
+      "prompt_n": 3009,
+      "cache_n": 0,
+      "hit_pct": 0.0,
+      "exact_vs_cold": true,
+      "gen_sha": "9b24d8e716864dde",
+      "ckpts": [],
+      "ckpt_mib": 0
+     },
+     "T5_append_on_branch": {
+      "n_prompt": 3077,
+      "prompt_n": 3077,
+      "cache_n": 0,
+      "hit_pct": 0.0,
+      "exact_vs_cold": true,
+      "gen_sha": "d8d13d0f440a4da3",
+      "ckpts": [],
+      "ckpt_mib": 0
+     }
+    },
+    "peak_ckpt_mib": 0.0,
+    "peak_ckpt_bytes": 0
+   },
+   "no_ckpts": {
+    "argv": [
+     "nice",
+     "-n",
+     "19",
+     "taskset",
+     "-c",
+     "28-45",
+     "numactl",
+     "--cpunodebind=1",
+     "--membind=1",
+     "/mnt/raid0/llm/llama-worktrees/cpu-w37-0a183dfce-20261208/build-cpu/bin/llama-server",
+     "-m",
+     "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+     "-t",
+     "18",
+     "-tb",
+     "18",
+     "-ngl",
+     "0",
+     "-fa",
+     "on",
+     "-c",
+     "8192",
+     "-np",
+     "1",
+     "--no-warmup",
+     "--port",
+     "18427",
+     "--host",
+     "127.0.0.1",
+     "--ctx-checkpoints",
+     "0",
+     "--checkpoint-min-step",
+     "8192",
+     "--cache-ram",
+     "0",
+     "-lv",
+     "4",
+     "--jinja"
+    ],
+    "turns": {
+     "T1": {
+      "n_prompt": 2940,
+      "prompt_n": 2940,
+      "cache_n": 0,
+      "hit_pct": 0.0,
+      "exact_vs_cold": true,
+      "gen_sha": "8356a5cf9f2c6a16",
+      "ckpts": [],
+      "ckpt_mib": 0,
+      "sim_cache_n": 0,
+      "sim_positions_match": false
+     },
+     "T2_append": {
+      "n_prompt": 3008,
+      "prompt_n": 3008,
+      "cache_n": 0,
+      "hit_pct": 0.0,
+      "exact_vs_cold": true,
+      "gen_sha": "35b3a27a59445632",
+      "ckpts": [],
+      "ckpt_mib": 0,
+      "sim_cache_n": 2936,
+      "sim_positions_match": false
+     },
+     "T3_append": {
+      "n_prompt": 3079,
+      "prompt_n": 3079,
+      "cache_n": 0,
+      "hit_pct": 0.0,
+      "exact_vs_cold": true,
+      "gen_sha": "52d3289e16a15f86",
+      "ckpts": [],
+      "ckpt_mib": 0,
+      "sim_cache_n": 3004,
+      "sim_positions_match": false
+     },
+     "T4_branch_after_T1": {
+      "n_prompt": 3009,
+      "prompt_n": 3009,
+      "cache_n": 0,
+      "hit_pct": 0.0,
+      "exact_vs_cold": true,
+      "gen_sha": "9b24d8e716864dde",
+      "ckpts": [],
+      "ckpt_mib": 0,
+      "sim_cache_n": 0,
+      "sim_positions_match": false
+     },
+     "T5_append_on_branch": {
+      "n_prompt": 3077,
+      "prompt_n": 3077,
+      "cache_n": 0,
+      "hit_pct": 0.0,
+      "exact_vs_cold": true,
+      "gen_sha": "d8d13d0f440a4da3",
+      "ckpts": [],
+      "ckpt_mib": 0,
+      "sim_cache_n": 3005,
+      "sim_positions_match": false
+     }
+    },
+    "peak_ckpt_mib": 0.0,
+    "peak_ckpt_bytes": 0
+   },
+   "prefill_boundary": {
+    "argv": [
+     "nice",
+     "-n",
+     "19",
+     "taskset",
+     "-c",
+     "28-45",
+     "numactl",
+     "--cpunodebind=1",
+     "--membind=1",
+     "/mnt/raid0/llm/llama-worktrees/cpu-w37-0a183dfce-20261208/build-cpu/bin/llama-server",
+     "-m",
+     "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+     "-t",
+     "18",
+     "-tb",
+     "18",
+     "-ngl",
+     "0",
+     "-fa",
+     "on",
+     "-c",
+     "8192",
+     "-np",
+     "1",
+     "--no-warmup",
+     "--port",
+     "18427",
+     "--host",
+     "127.0.0.1",
+     "--ctx-checkpoints",
+     "32",
+     "--checkpoint-min-step",
+     "512",
+     "--cache-ram",
+     "4096",
+     "-lv",
+     "4",
+     "--jinja"
+    ],
+    "turns": {
+     "T1": {
+      "n_prompt": 2940,
+      "prompt_n": 22,
+      "cache_n": 2918,
+      "hit_pct": 99.3,
+      "exact_vs_cold": false,
+      "gen_sha": "95388ffcb0c311d8",
+      "ckpts": [
+       2402,
+       2918,
+       2936
+      ],
+      "ckpt_mib": 188.439,
+      "sim_cache_n": 2918,
+      "sim_positions_match": true,
+      "exact_vs_same_split": true
+     },
+     "T2_append": {
+      "n_prompt": 3008,
+      "prompt_n": 72,
+      "cache_n": 2936,
+      "hit_pct": 97.6,
+      "exact_vs_cold": true,
+      "gen_sha": "35b3a27a59445632",
+      "ckpts": [
+       2402,
+       2936,
+       2986,
+       3004
+      ],
+      "ckpt_mib": 251.252,
+      "sim_cache_n": 2936,
+      "sim_positions_match": false,
+      "exact_vs_same_split": true
+     },
+     "T3_append": {
+      "n_prompt": 3079,
+      "prompt_n": 75,
+      "cache_n": 3004,
+      "hit_pct": 97.6,
+      "exact_vs_cold": false,
+      "gen_sha": "b55d8daccd45ba48",
+      "ckpts": [
+       2402,
+       3004,
+       3054,
+       3075
+      ],
+      "ckpt_mib": 251.252,
+      "sim_cache_n": 3004,
+      "sim_positions_match": false,
+      "exact_vs_same_split": false
+     },
+     "T4_branch_after_T1": {
+      "n_prompt": 3009,
+      "prompt_n": 91,
+      "cache_n": 2918,
+      "hit_pct": 97.0,
+      "exact_vs_cold": true,
+      "gen_sha": "9b24d8e716864dde",
+      "ckpts": [
+       2402,
+       2918,
+       2986,
+       3005
+      ],
+      "ckpt_mib": 251.252,
+      "sim_cache_n": 2918,
+      "sim_positions_match": false,
+      "exact_vs_same_split": true
+     },
+     "T5_append_on_branch": {
+      "n_prompt": 3077,
+      "prompt_n": 72,
+      "cache_n": 3005,
+      "hit_pct": 97.7,
+      "exact_vs_cold": true,
+      "gen_sha": "d8d13d0f440a4da3",
+      "ckpts": [
+       2402,
+       3005,
+       3055,
+       3073
+      ],
+      "ckpt_mib": 251.252,
+      "sim_cache_n": 3005,
+      "sim_positions_match": false,
+      "exact_vs_same_split": true
+     }
+    },
+    "boundary_request": {
+     "n_tokens": 2918,
+     "prompt_n": 2918,
+     "ckpts": [
+      2402,
+      2914
+     ]
+    },
+    "peak_ckpt_mib": 251.252,
+    "peak_ckpt_bytes": 263456817
+   },
+   "w37_auto_user_msg_8k": {
+    "argv": [
+     "nice",
+     "-n",
+     "19",
+     "taskset",
+     "-c",
+     "28-45",
+     "numactl",
+     "--cpunodebind=1",
+     "--membind=1",
+     "/mnt/raid0/llm/llama-worktrees/cpu-w37-0a183dfce-20261208/build-cpu/bin/llama-server",
+     "-m",
+     "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+     "-t",
+     "18",
+     "-tb",
+     "18",
+     "-ngl",
+     "0",
+     "-fa",
+     "on",
+     "-c",
+     "8192",
+     "-np",
+     "1",
+     "--no-warmup",
+     "--port",
+     "18427",
+     "--host",
+     "127.0.0.1",
+     "--ctx-checkpoints",
+     "32",
+     "--checkpoint-min-step",
+     "8192",
+     "--cache-ram",
+     "4096",
+     "-lv",
+     "4",
+     "--jinja"
+    ],
+    "turns": {
+     "T1": {
+      "n_prompt": 2940,
+      "prompt_n": 2940,
+      "cache_n": 0,
+      "hit_pct": 0.0,
+      "exact_vs_cold": false,
+      "gen_sha": "95388ffcb0c311d8",
+      "ckpts": [
+       2424,
+       2915,
+       2936
+      ],
+      "ckpt_mib": 188.439,
+      "sim_cache_n": 0,
+      "sim_positions_match": true
+     },
+     "T2_append": {
+      "n_prompt": 3008,
+      "prompt_n": 72,
+      "cache_n": 2936,
+      "hit_pct": 97.6,
+      "exact_vs_cold": true,
+      "gen_sha": "35b3a27a59445632",
+      "ckpts": [
+       2424,
+       2936,
+       2986,
+       3004
+      ],
+      "ckpt_mib": 251.252,
+      "sim_cache_n": 2936,
+      "sim_positions_match": true,
+      "exact_vs_same_split": true
+     },
+     "T3_append": {
+      "n_prompt": 3079,
+      "prompt_n": 75,
+      "cache_n": 3004,
+      "hit_pct": 97.6,
+      "exact_vs_cold": false,
+      "gen_sha": "b55d8daccd45ba48",
+      "ckpts": [
+       2424,
+       3004,
+       3054,
+       3075
+      ],
+      "ckpt_mib": 251.252,
+      "sim_cache_n": 3004,
+      "sim_positions_match": true,
+      "exact_vs_same_split": false
+     },
+     "T4_branch_after_T1": {
+      "n_prompt": 3009,
+      "prompt_n": 585,
+      "cache_n": 2424,
+      "hit_pct": 80.6,
+      "exact_vs_cold": true,
+      "gen_sha": "9b24d8e716864dde",
+      "ckpts": [
+       2424,
+       2493,
+       2986,
+       3005
+      ],
+      "ckpt_mib": 251.252,
+      "sim_cache_n": 2424,
+      "sim_positions_match": true,
+      "exact_vs_same_split": true
+     },
+     "T5_append_on_branch": {
+      "n_prompt": 3077,
+      "prompt_n": 72,
+      "cache_n": 3005,
+      "hit_pct": 97.7,
+      "exact_vs_cold": true,
+      "gen_sha": "d8d13d0f440a4da3",
+      "ckpts": [
+       2424,
+       3005,
+       3055,
+       3073
+      ],
+      "ckpt_mib": 251.252,
+      "sim_cache_n": 3005,
+      "sim_positions_match": true,
+      "exact_vs_same_split": true
+     }
+    },
+    "peak_ckpt_mib": 251.252,
+    "peak_ckpt_bytes": 263456817
+   },
+   "w37_auto_user_msg_16k": {
+    "argv": [
+     "nice",
+     "-n",
+     "19",
+     "taskset",
+     "-c",
+     "28-45",
+     "numactl",
+     "--cpunodebind=1",
+     "--membind=1",
+     "/mnt/raid0/llm/llama-worktrees/cpu-w37-0a183dfce-20261208/build-cpu/bin/llama-server",
+     "-m",
+     "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+     "-t",
+     "18",
+     "-tb",
+     "18",
+     "-ngl",
+     "0",
+     "-fa",
+     "on",
+     "-c",
+     "8192",
+     "-np",
+     "1",
+     "--no-warmup",
+     "--port",
+     "18427",
+     "--host",
+     "127.0.0.1",
+     "--ctx-checkpoints",
+     "32",
+     "--checkpoint-min-step",
+     "16384",
+     "--cache-ram",
+     "4096",
+     "-lv",
+     "4",
+     "--jinja"
+    ],
+    "turns": {
+     "T1": {
+      "n_prompt": 2940,
+      "prompt_n": 2940,
+      "cache_n": 0,
+      "hit_pct": 0.0,
+      "exact_vs_cold": false,
+      "gen_sha": "95388ffcb0c311d8",
+      "ckpts": [
+       2424,
+       2915,
+       2936
+      ],
+      "ckpt_mib": 188.439,
+      "sim_cache_n": 0,
+      "sim_positions_match": true
+     },
+     "T2_append": {
+      "n_prompt": 3008,
+      "prompt_n": 72,
+      "cache_n": 2936,
+      "hit_pct": 97.6,
+      "exact_vs_cold": true,
+      "gen_sha": "35b3a27a59445632",
+      "ckpts": [
+       2424,
+       2936,
+       2986,
+       3004
+      ],
+      "ckpt_mib": 251.252,
+      "sim_cache_n": 2936,
+      "sim_positions_match": true,
+      "exact_vs_same_split": true
+     },
+     "T3_append": {
+      "n_prompt": 3079,
+      "prompt_n": 75,
+      "cache_n": 3004,
+      "hit_pct": 97.6,
+      "exact_vs_cold": false,
+      "gen_sha": "b55d8daccd45ba48",
+      "ckpts": [
+       2424,
+       3004,
+       3054,
+       3075
+      ],
+      "ckpt_mib": 251.252,
+      "sim_cache_n": 3004,
+      "sim_positions_match": true,
+      "exact_vs_same_split": false
+     },
+     "T4_branch_after_T1": {
+      "n_prompt": 3009,
+      "prompt_n": 585,
+      "cache_n": 2424,
+      "hit_pct": 80.6,
+      "exact_vs_cold": true,
+      "gen_sha": "9b24d8e716864dde",
+      "ckpts": [
+       2424,
+       2493,
+       2986,
+       3005
+      ],
+      "ckpt_mib": 251.252,
+      "sim_cache_n": 2424,
+      "sim_positions_match": true,
+      "exact_vs_same_split": true
+     },
+     "T5_append_on_branch": {
+      "n_prompt": 3077,
+      "prompt_n": 72,
+      "cache_n": 3005,
+      "hit_pct": 97.7,
+      "exact_vs_cold": true,
+      "gen_sha": "d8d13d0f440a4da3",
+      "ckpts": [
+       2424,
+       3005,
+       3055,
+       3073
+      ],
+      "ckpt_mib": 251.252,
+      "sim_cache_n": 3005,
+      "sim_positions_match": true,
+      "exact_vs_same_split": true
+     }
+    },
+    "peak_ckpt_mib": 251.252,
+    "peak_ckpt_bytes": 263456817
+   }
+  }
+ },
+ "split_controls": {
+  "auto:T1": {
+   "breaks": [
+    2424,
+    2915,
+    2936
+   ],
+   "gen_sha": "95388ffcb0c311d8"
+  },
+  "boundary:T1": {
+   "breaks": [
+    2402,
+    2918,
+    2936
+   ],
+   "gen_sha": "480495d016e4aca3"
+  },
+  "auto:T3_append": {
+   "breaks": [
+    2424,
+    2915,
+    2936,
+    2986,
+    3004
+   ],
+   "gen_sha": "1ccb51a701d557bb"
+  },
+  "boundary:T3_append": {
+   "breaks": [
+    2402,
+    2918,
+    2936,
+    2986,
+    3004
+   ],
+   "gen_sha": "db742fffc492f0cf"
+  },
+  "retained_generation_live": {
+   "n1": 2940,
+   "n2": 2961,
+   "server_cache_n": 2955,
+   "server_prompt_n": 6,
+   "sim_cache_n": 2955,
+   "sim_prompt_n": 6,
+   "prompt_only_lcp_checkpoint": 2936,
+   "exact_vs_cold_split": false
+  }
+ },
+ "logprob_margins": {
+  "T1": {
+   "first_diff": null,
+   "max_logprob_delta": 0.11921
+  },
+  "T2_append": {
+   "first_diff": 8,
+   "cached_top2_gap": 0.22438,
+   "cold_top2_gap": 0.12579,
+   "cached_tok": " mentioned",
+   "cold_tok": " and"
+  },
+  "T3_append": {
+   "first_diff": 35,
+   "cached_top2_gap": 0.0374,
+   "cold_top2_gap": 0.13279,
+   "cached_tok": " has",
+   "cold_tok": " was"
+  },
+  "retained_generation": {
+   "first_diff": 13,
+   "cached_top2_gap": 0.03314,
+   "cold_top2_gap": 0.05166,
+   "cached_tok": " which",
+   "cold_tok": " detailing"
+  }
+ },
+ "caveats": [
+  "T3_append differs from cold and from every split control in all 3 checkpoint arms",
+  "retained-generation live turn: server=sim 2955/6, tokens differ from split control",
+  "logprob_margins used a different cache lineage than the live arms; shows near-tie flips but does not prove the cause",
+  "ServerSim does not model ctx_checkpoints=0; prefill_boundary positions differ from sim after T1 (cache_n agrees)",
+  "8k and 16k arms identical: prompts ~3k tokens never reach either min step",
+  "64k predeclared holdout not run"
+ ]
+}
