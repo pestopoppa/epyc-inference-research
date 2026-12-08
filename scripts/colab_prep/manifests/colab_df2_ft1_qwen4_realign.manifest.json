@@ -1,0 +1,106 @@
+{
+ "id": "COLAB-DF2-FT1-REALIGN-PILOT-1",
+ "script": "colab_df2_ft1_qwen4_realign.py",
+ "target": {
+  "model_id": "Qwen/Qwen4-35B-A3B",
+  "frozen": true,
+  "revision": null
+ },
+ "drafters": {
+  "dflash2_attn_mix": {
+   "model_id": "RadixArk/Qwen4-35B-A3B-Dflash2",
+   "revision": null,
+   "blocked_on": "QWEN4-DFLASH-TAP-SOURCE-1 (local attn_mix runtime tap)"
+  },
+  "mtp_1207": {
+   "model_id": "ggml-org Qwen4-35B-A3B mtp 1207",
+   "sha256_prefix": "26cf4dec",
+   "blocked_on": "QWEN4-MTP-1207-BENCH-1 (P1 baseline)"
+  }
+ },
+ "arms": [
+  "H",
+  "K-seed1",
+  "K-seed2"
+ ],
+ "budget": {
+  "pilot_g4h": [
+   8,
+   16
+  ],
+  "pilot_ceiling_g4h": 16
+ },
+ "checkpoint": {
+  "every_s": 1800,
+  "session_stop_h": 20,
+  "flush_deadline_h": 22,
+  "hard_cap_h": 24,
+  "keep_generations": 2,
+  "storage": "google_drive",
+  "resume": "fail_closed",
+  "state": [
+   "model",
+   "optimizer",
+   "scheduler",
+   "scaler",
+   "rng",
+   "data_cursor"
+  ],
+  "ledger": [
+   "step",
+   "epoch",
+   "best_val_kl",
+   "gpu_hours"
+  ],
+  "smoke": "interrupt a 20-step run after 10; resume; steps 11-20 must match uninterrupted"
+ },
+ "export": {
+  "format": "gguf",
+  "quant": "Q8_0",
+  "sha256": true,
+  "name": "df2-ft1-{arm}-Q8_0.gguf"
+ },
+ "local_validation": {
+  "kld_max_mean": 0.005,
+  "devices": [
+   "MI210",
+   "ZEN5"
+  ],
+  "min_abba_cycles": 3,
+  "receipt_fields": [
+   "device",
+   "binary_sha256",
+   "argv",
+   "gguf_sha256",
+   "kld_mean",
+   "kld_p95",
+   "kld_max",
+   "aa_band",
+   "greedy_diffs",
+   "accepted",
+   "drafted",
+   "accepted_per_verify",
+   "prefill_tok_s",
+   "decode_tok_s",
+   "wall_tok_s",
+   "ttft_ms",
+   "p95_ms",
+   "abba_cycles",
+   "decode_ratio",
+   "prefill_ratio",
+   "verdict"
+  ],
+  "checklist": [
+   "sha256 of returned GGUF matches the .sha256 sidecar",
+   "untrained conversion-roundtrip control and incumbent pinned (binary/store SHA + argv)",
+   "full-vocabulary frozen-verifier KLD mean <= 0.005, and mean/p95/max inside measured A/A band",
+   "zero greedy output differences versus no-spec target",
+   "MI210: verify_ggml_linkage.sh, nonzero VRAM and KFD process during run",
+   "Zen 5: preflight_membw.sh, DIMM < 85C, CPU-only 24T and 48T",
+   "A/A before A/B; paired ABBA >= 3 cycles (max 5, else INCONCLUSIVE), fresh server per arm, np 1/4",
+   "weighted acceptance >= incumbent + 0.05 on both held-out reps; decode >= 1.08x; prefill >= 0.98x per device",
+   "12 DF2-4 prompts acceptance >= incumbent - 0.02; coherence clean; DF2-6 greedy pass count not lower",
+   "K-H >= 0.02 on both reps and seed2 same sign picks KL; |K-H| < 0.01 picks hard labels"
+  ]
+ }
+}
