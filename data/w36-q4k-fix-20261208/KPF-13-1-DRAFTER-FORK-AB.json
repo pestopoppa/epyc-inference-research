@@ -1,0 +1,851 @@
+{
+  "schema": "epyc.kpf13_1.drafter_fork_restore_vs_recompute.v1",
+  "task_id": "KPF-13.1",
+  "date": "2026-12-08",
+  "commit": "db4588bf2",
+  "binary": "/mnt/raid0/llm/llama-worktrees/cpu-w36-db4588bf2-20261208/build-cpu/bin/llama-server",
+  "binary_sha256": "da96889665868f87bb24845755bfb2760f135e0328edcb528a69904e08cb2563",
+  "topology": "Node 1 (--cpunodebind=1 --membind=1, taskset -c 28-45, -t 18, HIP_VISIBLE_DEVICES=-1)",
+  "untransferred_state_code_audit": {
+    "draft_mtp": "common_speculative_impl_draft_mtp does not override get_state/set_state (pending_h not carried; common_speculative_set_state at server-context.cpp:2638 is a no-op for draft-mtp)",
+    "draft_dflash": "DFlash2 per-seq selector RNG is not carried across slot fork (seed pinned to 42 in test; target verifies greedily so output is unaffected)"
+  },
+  "mtp_panel": {
+    "panel": "mtp_qwen36_35b_a3b",
+    "load_s": 3.641,
+    "n_suffixes": 6,
+    "aggregate": {
+      "baseline_nofork_r0": {
+        "total_drafted": 316,
+        "total_accepted": 255,
+        "weighted_acceptance": 0.806962
+      },
+      "baseline_nofork_r1": {
+        "total_drafted": 316,
+        "total_accepted": 255,
+        "weighted_acceptance": 0.806962
+      },
+      "fork_restore": {
+        "total_drafted": 312,
+        "total_accepted": 256,
+        "weighted_acceptance": 0.820513
+      },
+      "fork_recompute_N16": {
+        "total_drafted": 314,
+        "total_accepted": 255,
+        "weighted_acceptance": 0.812102
+      }
+    },
+    "all_aa_exact": true,
+    "restore_vs_base_exact_count": 6,
+    "restore_vs_recompute_exact_count": 6,
+    "restore_vs_recompute_first_token_exact_count": 6,
+    "all_restore_forked": true,
+    "all_recompute_forked": true,
+    "rows": [
+      {
+        "suffix_id": "s0_years",
+        "trunk_len": 167,
+        "suffix_len": 15,
+        "checks": {
+          "aa_tokens_exact": true,
+          "aa_acc_diff": 0.0,
+          "restore_vs_base_tokens_exact": true,
+          "restore_vs_recompute_tokens_exact": true,
+          "restore_vs_recompute_first_token_exact": true,
+          "restore_forked_from_slot0": true,
+          "recompute_forked_from_slot0": true
+        },
+        "arms": {
+          "baseline_nofork_r0": {
+            "prompt_n": 15,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 64,
+            "draft_n": 54,
+            "draft_n_accepted": 49,
+            "acceptance": 0.907407,
+            "first_token": 271,
+            "tokens_sha16": "30cc4bc4-9e37a3a5"
+          },
+          "baseline_nofork_r1": {
+            "prompt_n": 15,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 64,
+            "draft_n": 54,
+            "draft_n_accepted": 49,
+            "acceptance": 0.907407,
+            "first_token": 271,
+            "tokens_sha16": "30cc4bc4-9e37a3a5"
+          },
+          "fork_restore": {
+            "prompt_n": 15,
+            "cache_n": 167,
+            "n_fork_tokens": 167,
+            "fork_src_slot": 0,
+            "predicted_n": 64,
+            "draft_n": 54,
+            "draft_n_accepted": 49,
+            "acceptance": 0.907407,
+            "first_token": 271,
+            "tokens_sha16": "30cc4bc4-9e37a3a5"
+          },
+          "fork_recompute_N16": {
+            "prompt_n": 31,
+            "cache_n": 151,
+            "n_fork_tokens": 151,
+            "fork_src_slot": 0,
+            "predicted_n": 64,
+            "draft_n": 52,
+            "draft_n_accepted": 49,
+            "acceptance": 0.942308,
+            "first_token": 271,
+            "tokens_sha16": "30cc4bc4-9e37a3a5"
+          }
+        }
+      },
+      {
+        "suffix_id": "s1_gales",
+        "trunk_len": 167,
+        "suffix_len": 22,
+        "checks": {
+          "aa_tokens_exact": true,
+          "aa_acc_diff": 0.0,
+          "restore_vs_base_tokens_exact": true,
+          "restore_vs_recompute_tokens_exact": true,
+          "restore_vs_recompute_first_token_exact": true,
+          "restore_forked_from_slot0": true,
+          "recompute_forked_from_slot0": true
+        },
+        "arms": {
+          "baseline_nofork_r0": {
+            "prompt_n": 22,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 57,
+            "draft_n": 52,
+            "draft_n_accepted": 43,
+            "acceptance": 0.826923,
+            "first_token": 271,
+            "tokens_sha16": "c93f3253-0f4d4b34"
+          },
+          "baseline_nofork_r1": {
+            "prompt_n": 22,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 57,
+            "draft_n": 52,
+            "draft_n_accepted": 43,
+            "acceptance": 0.826923,
+            "first_token": 271,
+            "tokens_sha16": "c93f3253-0f4d4b34"
+          },
+          "fork_restore": {
+            "prompt_n": 22,
+            "cache_n": 167,
+            "n_fork_tokens": 167,
+            "fork_src_slot": 0,
+            "predicted_n": 57,
+            "draft_n": 52,
+            "draft_n_accepted": 43,
+            "acceptance": 0.826923,
+            "first_token": 271,
+            "tokens_sha16": "c93f3253-0f4d4b34"
+          },
+          "fork_recompute_N16": {
+            "prompt_n": 38,
+            "cache_n": 151,
+            "n_fork_tokens": 151,
+            "fork_src_slot": 0,
+            "predicted_n": 57,
+            "draft_n": 52,
+            "draft_n_accepted": 43,
+            "acceptance": 0.826923,
+            "first_token": 271,
+            "tokens_sha16": "c93f3253-0f4d4b34"
+          }
+        }
+      },
+      {
+        "suffix_id": "s2_baro",
+        "trunk_len": 167,
+        "suffix_len": 17,
+        "checks": {
+          "aa_tokens_exact": true,
+          "aa_acc_diff": 0.0,
+          "restore_vs_base_tokens_exact": true,
+          "restore_vs_recompute_tokens_exact": true,
+          "restore_vs_recompute_first_token_exact": true,
+          "restore_forked_from_slot0": true,
+          "recompute_forked_from_slot0": true
+        },
+        "arms": {
+          "baseline_nofork_r0": {
+            "prompt_n": 17,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 64,
+            "draft_n": 61,
+            "draft_n_accepted": 47,
+            "acceptance": 0.770492,
+            "first_token": 271,
+            "tokens_sha16": "256e9038-c2f61d87"
+          },
+          "baseline_nofork_r1": {
+            "prompt_n": 17,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 64,
+            "draft_n": 61,
+            "draft_n_accepted": 47,
+            "acceptance": 0.770492,
+            "first_token": 271,
+            "tokens_sha16": "256e9038-c2f61d87"
+          },
+          "fork_restore": {
+            "prompt_n": 17,
+            "cache_n": 167,
+            "n_fork_tokens": 167,
+            "fork_src_slot": 0,
+            "predicted_n": 64,
+            "draft_n": 57,
+            "draft_n_accepted": 48,
+            "acceptance": 0.842105,
+            "first_token": 271,
+            "tokens_sha16": "256e9038-c2f61d87"
+          },
+          "fork_recompute_N16": {
+            "prompt_n": 33,
+            "cache_n": 151,
+            "n_fork_tokens": 151,
+            "fork_src_slot": 0,
+            "predicted_n": 64,
+            "draft_n": 61,
+            "draft_n_accepted": 47,
+            "acceptance": 0.770492,
+            "first_token": 271,
+            "tokens_sha16": "256e9038-c2f61d87"
+          }
+        }
+      },
+      {
+        "suffix_id": "s3_fog",
+        "trunk_len": 167,
+        "suffix_len": 12,
+        "checks": {
+          "aa_tokens_exact": true,
+          "aa_acc_diff": 0.0,
+          "restore_vs_base_tokens_exact": true,
+          "restore_vs_recompute_tokens_exact": true,
+          "restore_vs_recompute_first_token_exact": true,
+          "restore_forked_from_slot0": true,
+          "recompute_forked_from_slot0": true
+        },
+        "arms": {
+          "baseline_nofork_r0": {
+            "prompt_n": 12,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 30,
+            "draft_n": 28,
+            "draft_n_accepted": 22,
+            "acceptance": 0.785714,
+            "first_token": 271,
+            "tokens_sha16": "9b22f7f7-fc5c1fad"
+          },
+          "baseline_nofork_r1": {
+            "prompt_n": 12,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 30,
+            "draft_n": 28,
+            "draft_n_accepted": 22,
+            "acceptance": 0.785714,
+            "first_token": 271,
+            "tokens_sha16": "9b22f7f7-fc5c1fad"
+          },
+          "fork_restore": {
+            "prompt_n": 12,
+            "cache_n": 167,
+            "n_fork_tokens": 167,
+            "fork_src_slot": 0,
+            "predicted_n": 30,
+            "draft_n": 28,
+            "draft_n_accepted": 22,
+            "acceptance": 0.785714,
+            "first_token": 271,
+            "tokens_sha16": "9b22f7f7-fc5c1fad"
+          },
+          "fork_recompute_N16": {
+            "prompt_n": 28,
+            "cache_n": 151,
+            "n_fork_tokens": 151,
+            "fork_src_slot": 0,
+            "predicted_n": 30,
+            "draft_n": 28,
+            "draft_n_accepted": 22,
+            "acceptance": 0.785714,
+            "first_token": 271,
+            "tokens_sha16": "9b22f7f7-fc5c1fad"
+          }
+        }
+      },
+      {
+        "suffix_id": "s4_list",
+        "trunk_len": 167,
+        "suffix_len": 13,
+        "checks": {
+          "aa_tokens_exact": true,
+          "aa_acc_diff": 0.0,
+          "restore_vs_base_tokens_exact": true,
+          "restore_vs_recompute_tokens_exact": true,
+          "restore_vs_recompute_first_token_exact": true,
+          "restore_forked_from_slot0": true,
+          "recompute_forked_from_slot0": true
+        },
+        "arms": {
+          "baseline_nofork_r0": {
+            "prompt_n": 13,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 64,
+            "draft_n": 53,
+            "draft_n_accepted": 49,
+            "acceptance": 0.924528,
+            "first_token": 271,
+            "tokens_sha16": "6aa71123-25a49e93"
+          },
+          "baseline_nofork_r1": {
+            "prompt_n": 13,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 64,
+            "draft_n": 53,
+            "draft_n_accepted": 49,
+            "acceptance": 0.924528,
+            "first_token": 271,
+            "tokens_sha16": "6aa71123-25a49e93"
+          },
+          "fork_restore": {
+            "prompt_n": 13,
+            "cache_n": 167,
+            "n_fork_tokens": 167,
+            "fork_src_slot": 0,
+            "predicted_n": 64,
+            "draft_n": 53,
+            "draft_n_accepted": 49,
+            "acceptance": 0.924528,
+            "first_token": 271,
+            "tokens_sha16": "6aa71123-25a49e93"
+          },
+          "fork_recompute_N16": {
+            "prompt_n": 29,
+            "cache_n": 151,
+            "n_fork_tokens": 151,
+            "fork_src_slot": 0,
+            "predicted_n": 64,
+            "draft_n": 53,
+            "draft_n_accepted": 49,
+            "acceptance": 0.924528,
+            "first_token": 271,
+            "tokens_sha16": "6aa71123-25a49e93"
+          }
+        }
+      },
+      {
+        "suffix_id": "s5_summary",
+        "trunk_len": 167,
+        "suffix_len": 15,
+        "checks": {
+          "aa_tokens_exact": true,
+          "aa_acc_diff": 0.0,
+          "restore_vs_base_tokens_exact": true,
+          "restore_vs_recompute_tokens_exact": true,
+          "restore_vs_recompute_first_token_exact": true,
+          "restore_forked_from_slot0": true,
+          "recompute_forked_from_slot0": true
+        },
+        "arms": {
+          "baseline_nofork_r0": {
+            "prompt_n": 15,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 64,
+            "draft_n": 68,
+            "draft_n_accepted": 45,
+            "acceptance": 0.661765,
+            "first_token": 271,
+            "tokens_sha16": "15188e38-63f35ebd"
+          },
+          "baseline_nofork_r1": {
+            "prompt_n": 15,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 64,
+            "draft_n": 68,
+            "draft_n_accepted": 45,
+            "acceptance": 0.661765,
+            "first_token": 271,
+            "tokens_sha16": "15188e38-63f35ebd"
+          },
+          "fork_restore": {
+            "prompt_n": 15,
+            "cache_n": 167,
+            "n_fork_tokens": 167,
+            "fork_src_slot": 0,
+            "predicted_n": 64,
+            "draft_n": 68,
+            "draft_n_accepted": 45,
+            "acceptance": 0.661765,
+            "first_token": 271,
+            "tokens_sha16": "15188e38-63f35ebd"
+          },
+          "fork_recompute_N16": {
+            "prompt_n": 31,
+            "cache_n": 151,
+            "n_fork_tokens": 151,
+            "fork_src_slot": 0,
+            "predicted_n": 64,
+            "draft_n": 68,
+            "draft_n_accepted": 45,
+            "acceptance": 0.661765,
+            "first_token": 271,
+            "tokens_sha16": "15188e38-63f35ebd"
+          }
+        }
+      }
+    ]
+  },
+  "dflash2_panel": {
+    "panel": "dflash2_qwen38_27b",
+    "load_s": 6.164,
+    "n_suffixes": 6,
+    "aggregate": {
+      "baseline_nofork_r0": {
+        "total_drafted": 554,
+        "total_accepted": 288,
+        "weighted_acceptance": 0.519856
+      },
+      "baseline_nofork_r1": {
+        "total_drafted": 554,
+        "total_accepted": 288,
+        "weighted_acceptance": 0.519856
+      },
+      "fork_restore": {
+        "total_drafted": 561,
+        "total_accepted": 288,
+        "weighted_acceptance": 0.513369
+      },
+      "fork_recompute_N16": {
+        "total_drafted": 554,
+        "total_accepted": 288,
+        "weighted_acceptance": 0.519856
+      }
+    },
+    "all_aa_exact": true,
+    "restore_vs_base_exact_count": 6,
+    "restore_vs_recompute_exact_count": 6,
+    "restore_vs_recompute_first_token_exact_count": 6,
+    "all_restore_forked": true,
+    "all_recompute_forked": true,
+    "rows": [
+      {
+        "suffix_id": "s0_years",
+        "trunk_len": 167,
+        "suffix_len": 15,
+        "checks": {
+          "aa_tokens_exact": true,
+          "aa_acc_diff": 0.0,
+          "restore_vs_base_tokens_exact": true,
+          "restore_vs_recompute_tokens_exact": true,
+          "restore_vs_recompute_first_token_exact": true,
+          "restore_forked_from_slot0": true,
+          "recompute_forked_from_slot0": true
+        },
+        "arms": {
+          "baseline_nofork_r0": {
+            "prompt_n": 15,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 64,
+            "draft_n": 80,
+            "draft_n_accepted": 51,
+            "acceptance": 0.6375,
+            "first_token": 271,
+            "tokens_sha16": "30cc4bc4-9e37a3a5"
+          },
+          "baseline_nofork_r1": {
+            "prompt_n": 15,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 64,
+            "draft_n": 80,
+            "draft_n_accepted": 51,
+            "acceptance": 0.6375,
+            "first_token": 271,
+            "tokens_sha16": "30cc4bc4-9e37a3a5"
+          },
+          "fork_restore": {
+            "prompt_n": 15,
+            "cache_n": 167,
+            "n_fork_tokens": 167,
+            "fork_src_slot": 0,
+            "predicted_n": 64,
+            "draft_n": 80,
+            "draft_n_accepted": 51,
+            "acceptance": 0.6375,
+            "first_token": 271,
+            "tokens_sha16": "30cc4bc4-9e37a3a5"
+          },
+          "fork_recompute_N16": {
+            "prompt_n": 31,
+            "cache_n": 151,
+            "n_fork_tokens": 151,
+            "fork_src_slot": 0,
+            "predicted_n": 64,
+            "draft_n": 80,
+            "draft_n_accepted": 51,
+            "acceptance": 0.6375,
+            "first_token": 271,
+            "tokens_sha16": "30cc4bc4-9e37a3a5"
+          }
+        }
+      },
+      {
+        "suffix_id": "s1_gales",
+        "trunk_len": 167,
+        "suffix_len": 22,
+        "checks": {
+          "aa_tokens_exact": true,
+          "aa_acc_diff": 0.0,
+          "restore_vs_base_tokens_exact": true,
+          "restore_vs_recompute_tokens_exact": true,
+          "restore_vs_recompute_first_token_exact": true,
+          "restore_forked_from_slot0": true,
+          "recompute_forked_from_slot0": true
+        },
+        "arms": {
+          "baseline_nofork_r0": {
+            "prompt_n": 22,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 58,
+            "draft_n": 119,
+            "draft_n_accepted": 40,
+            "acceptance": 0.336134,
+            "first_token": 271,
+            "tokens_sha16": "5c673cd8-fa4ef2e0"
+          },
+          "baseline_nofork_r1": {
+            "prompt_n": 22,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 58,
+            "draft_n": 119,
+            "draft_n_accepted": 40,
+            "acceptance": 0.336134,
+            "first_token": 271,
+            "tokens_sha16": "5c673cd8-fa4ef2e0"
+          },
+          "fork_restore": {
+            "prompt_n": 22,
+            "cache_n": 167,
+            "n_fork_tokens": 167,
+            "fork_src_slot": 0,
+            "predicted_n": 58,
+            "draft_n": 119,
+            "draft_n_accepted": 40,
+            "acceptance": 0.336134,
+            "first_token": 271,
+            "tokens_sha16": "5c673cd8-fa4ef2e0"
+          },
+          "fork_recompute_N16": {
+            "prompt_n": 38,
+            "cache_n": 151,
+            "n_fork_tokens": 151,
+            "fork_src_slot": 0,
+            "predicted_n": 58,
+            "draft_n": 119,
+            "draft_n_accepted": 40,
+            "acceptance": 0.336134,
+            "first_token": 271,
+            "tokens_sha16": "5c673cd8-fa4ef2e0"
+          }
+        }
+      },
+      {
+        "suffix_id": "s2_baro",
+        "trunk_len": 167,
+        "suffix_len": 17,
+        "checks": {
+          "aa_tokens_exact": true,
+          "aa_acc_diff": 0.0,
+          "restore_vs_base_tokens_exact": true,
+          "restore_vs_recompute_tokens_exact": true,
+          "restore_vs_recompute_first_token_exact": true,
+          "restore_forked_from_slot0": true,
+          "recompute_forked_from_slot0": true
+        },
+        "arms": {
+          "baseline_nofork_r0": {
+            "prompt_n": 17,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 64,
+            "draft_n": 105,
+            "draft_n_accepted": 47,
+            "acceptance": 0.447619,
+            "first_token": 271,
+            "tokens_sha16": "e02509fa-a154f9e3"
+          },
+          "baseline_nofork_r1": {
+            "prompt_n": 17,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 64,
+            "draft_n": 105,
+            "draft_n_accepted": 47,
+            "acceptance": 0.447619,
+            "first_token": 271,
+            "tokens_sha16": "e02509fa-a154f9e3"
+          },
+          "fork_restore": {
+            "prompt_n": 17,
+            "cache_n": 167,
+            "n_fork_tokens": 167,
+            "fork_src_slot": 0,
+            "predicted_n": 64,
+            "draft_n": 105,
+            "draft_n_accepted": 47,
+            "acceptance": 0.447619,
+            "first_token": 271,
+            "tokens_sha16": "e02509fa-a154f9e3"
+          },
+          "fork_recompute_N16": {
+            "prompt_n": 33,
+            "cache_n": 151,
+            "n_fork_tokens": 151,
+            "fork_src_slot": 0,
+            "predicted_n": 64,
+            "draft_n": 105,
+            "draft_n_accepted": 47,
+            "acceptance": 0.447619,
+            "first_token": 271,
+            "tokens_sha16": "e02509fa-a154f9e3"
+          }
+        }
+      },
+      {
+        "suffix_id": "s3_fog",
+        "trunk_len": 167,
+        "suffix_len": 12,
+        "checks": {
+          "aa_tokens_exact": true,
+          "aa_acc_diff": 0.0,
+          "restore_vs_base_tokens_exact": true,
+          "restore_vs_recompute_tokens_exact": true,
+          "restore_vs_recompute_first_token_exact": true,
+          "restore_forked_from_slot0": true,
+          "recompute_forked_from_slot0": true
+        },
+        "arms": {
+          "baseline_nofork_r0": {
+            "prompt_n": 12,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 64,
+            "draft_n": 91,
+            "draft_n_accepted": 49,
+            "acceptance": 0.538462,
+            "first_token": 271,
+            "tokens_sha16": "02816744-d014815c"
+          },
+          "baseline_nofork_r1": {
+            "prompt_n": 12,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 64,
+            "draft_n": 91,
+            "draft_n_accepted": 49,
+            "acceptance": 0.538462,
+            "first_token": 271,
+            "tokens_sha16": "02816744-d014815c"
+          },
+          "fork_restore": {
+            "prompt_n": 12,
+            "cache_n": 167,
+            "n_fork_tokens": 167,
+            "fork_src_slot": 0,
+            "predicted_n": 64,
+            "draft_n": 98,
+            "draft_n_accepted": 49,
+            "acceptance": 0.5,
+            "first_token": 271,
+            "tokens_sha16": "02816744-d014815c"
+          },
+          "fork_recompute_N16": {
+            "prompt_n": 28,
+            "cache_n": 151,
+            "n_fork_tokens": 151,
+            "fork_src_slot": 0,
+            "predicted_n": 64,
+            "draft_n": 91,
+            "draft_n_accepted": 49,
+            "acceptance": 0.538462,
+            "first_token": 271,
+            "tokens_sha16": "02816744-d014815c"
+          }
+        }
+      },
+      {
+        "suffix_id": "s4_list",
+        "trunk_len": 167,
+        "suffix_len": 13,
+        "checks": {
+          "aa_tokens_exact": true,
+          "aa_acc_diff": 0.0,
+          "restore_vs_base_tokens_exact": true,
+          "restore_vs_recompute_tokens_exact": true,
+          "restore_vs_recompute_first_token_exact": true,
+          "restore_forked_from_slot0": true,
+          "recompute_forked_from_slot0": true
+        },
+        "arms": {
+          "baseline_nofork_r0": {
+            "prompt_n": 13,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 62,
+            "draft_n": 70,
+            "draft_n_accepted": 51,
+            "acceptance": 0.728571,
+            "first_token": 271,
+            "tokens_sha16": "b438a355-5bf198da"
+          },
+          "baseline_nofork_r1": {
+            "prompt_n": 13,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 62,
+            "draft_n": 70,
+            "draft_n_accepted": 51,
+            "acceptance": 0.728571,
+            "first_token": 271,
+            "tokens_sha16": "b438a355-5bf198da"
+          },
+          "fork_restore": {
+            "prompt_n": 13,
+            "cache_n": 167,
+            "n_fork_tokens": 167,
+            "fork_src_slot": 0,
+            "predicted_n": 62,
+            "draft_n": 70,
+            "draft_n_accepted": 51,
+            "acceptance": 0.728571,
+            "first_token": 271,
+            "tokens_sha16": "b438a355-5bf198da"
+          },
+          "fork_recompute_N16": {
+            "prompt_n": 29,
+            "cache_n": 151,
+            "n_fork_tokens": 151,
+            "fork_src_slot": 0,
+            "predicted_n": 62,
+            "draft_n": 70,
+            "draft_n_accepted": 51,
+            "acceptance": 0.728571,
+            "first_token": 271,
+            "tokens_sha16": "b438a355-5bf198da"
+          }
+        }
+      },
+      {
+        "suffix_id": "s5_summary",
+        "trunk_len": 167,
+        "suffix_len": 15,
+        "checks": {
+          "aa_tokens_exact": true,
+          "aa_acc_diff": 0.0,
+          "restore_vs_base_tokens_exact": true,
+          "restore_vs_recompute_tokens_exact": true,
+          "restore_vs_recompute_first_token_exact": true,
+          "restore_forked_from_slot0": true,
+          "recompute_forked_from_slot0": true
+        },
+        "arms": {
+          "baseline_nofork_r0": {
+            "prompt_n": 15,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 64,
+            "draft_n": 89,
+            "draft_n_accepted": 50,
+            "acceptance": 0.561798,
+            "first_token": 271,
+            "tokens_sha16": "06954017-7986f7c7"
+          },
+          "baseline_nofork_r1": {
+            "prompt_n": 15,
+            "cache_n": 167,
+            "n_fork_tokens": 0,
+            "fork_src_slot": -1,
+            "predicted_n": 64,
+            "draft_n": 89,
+            "draft_n_accepted": 50,
+            "acceptance": 0.561798,
+            "first_token": 271,
+            "tokens_sha16": "06954017-7986f7c7"
+          },
+          "fork_restore": {
+            "prompt_n": 15,
+            "cache_n": 167,
+            "n_fork_tokens": 167,
+            "fork_src_slot": 0,
+            "predicted_n": 64,
+            "draft_n": 89,
+            "draft_n_accepted": 50,
+            "acceptance": 0.561798,
+            "first_token": 271,
+            "tokens_sha16": "06954017-7986f7c7"
+          },
+          "fork_recompute_N16": {
+            "prompt_n": 31,
+            "cache_n": 151,
+            "n_fork_tokens": 151,
+            "fork_src_slot": 0,
+            "predicted_n": 64,
+            "draft_n": 89,
+            "draft_n_accepted": 50,
+            "acceptance": 0.561798,
+            "first_token": 271,
+            "tokens_sha16": "06954017-7986f7c7"
+          }
+        }
+      }
+    ]
+  }
+}
