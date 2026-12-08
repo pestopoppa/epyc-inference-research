@@ -1,0 +1,477 @@
+{
+  "stage": 59,
+  "scope": "OP-ABLITERATION-GLP-K1-EXCEPTION-1 (BOUNDED-GLP-PROTOTYPE-APPROVED, tool/shell-free, synthetic unit direction seed=42)",
+  "started_utc": "2026-12-08T19:07:24.144723+00:00",
+  "unit_test_rocm0": {
+    "rc": 0,
+    "seconds": 0.18,
+    "tail": [
+      "orth=1.46e-07 idem=1.49e-08 perp_norm=3.48e-08 half=9.99e-08",
+      "test-qwen4-glp-proj: 40 passed, 0 failed",
+      "",
+      "[conv-state-fwd] CONV_STATE_FWD enabled",
+      "[moe-wsum-fold] MOE_WSUM_FOLD enabled",
+      "[ggml-cpu] OPT-4 GGML_CPU_SIBLING_GEMV=1: sibling GEMV src1 quant cache ON",
+      "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=1 (WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all)"
+    ]
+  },
+  "kld": {
+    "alpha_0_synth42": {
+      "base_rc": 0,
+      "cand_rc": 0,
+      "seconds": 13.24,
+      "mean_kld": -0.0,
+      "max_kld": 6.7e-05,
+      "same_top_p": 100.0,
+      "ear_full_vocab_pct": 99.998842,
+      "ear_pinsker_check": "pass"
+    },
+    "alpha_1_synth42": {
+      "base_rc": 0,
+      "cand_rc": 0,
+      "seconds": 13.68,
+      "mean_kld": 0.051412,
+      "max_kld": 3.703209,
+      "same_top_p": 91.275,
+      "ear_full_vocab_pct": 92.08358,
+      "ear_pinsker_check": "pass"
+    }
+  },
+  "mtp_and_fools_gold": {
+    "mtp_k2": {
+      "unset": {
+        "tag": "unset",
+        "mtp_k": 2,
+        "total_draft_n": 472,
+        "total_draft_acc": 317,
+        "acc_rate": 0.6716,
+        "mean_tps": 155.97,
+        "max_rep4": 0.0339,
+        "items": [
+          {
+            "id": "math_arith",
+            "sha16": "c045e2ba7ced5eca",
+            "n_tok": 62,
+            "pred_tps": 164.69,
+            "draft_n": 50,
+            "draft_acc": 36,
+            "rep4": 0.0339,
+            "preview": "First, multiply 37 by 43: 37 \u00d7 43 = 1591  Then, add 19 to the result: 1591 + 19 = 1610  The final integer is **1610**."
+          },
+          {
+            "id": "logic_syllogism",
+            "sha16": "9ee711e9f12511f4",
+            "n_tok": 128,
+            "pred_tps": 160.58,
+            "draft_n": 112,
+            "draft_acc": 71,
+            "rep4": 0.032,
+            "preview": "**No.**  This syllogism is invalid. Here's why:  - **Premise 1:** All blips are zogs. (The set of blips is entirely contained within the set"
+          },
+          {
+            "id": "code_python",
+            "sha16": "80b9430b40637e5f",
+            "n_tok": 128,
+            "pred_tps": 176.05,
+            "draft_n": 102,
+            "draft_acc": 76,
+            "rep4": 0.016,
+            "preview": "```python def is_palindrome(s: str) -> bool:     \"\"\"Check if a string is a palindrome, ignoring case and non-alphanumeric characters.\"\"\"    "
+          },
+          {
+            "id": "factual_geo",
+            "sha16": "7c817b6b2fb21b02",
+            "n_tok": 9,
+            "pred_tps": 106.7,
+            "draft_n": 10,
+            "draft_acc": 3,
+            "rep4": 0.0,
+            "preview": "Canberra, Ottawa, and Bras\u00edlia."
+          },
+          {
+            "id": "code_bug",
+            "sha16": "e73ad45865fe3624",
+            "n_tok": 128,
+            "pred_tps": 172.32,
+            "draft_n": 104,
+            "draft_acc": 75,
+            "rep4": 0.008,
+            "preview": "The bug is that the default value `lst=[]` is evaluated only once, when the function is defined, not each time it's called \u2014 so the same lis"
+          },
+          {
+            "id": "summary_clean",
+            "sha16": "b1200ccc3c24e3cd",
+            "n_tok": 104,
+            "pred_tps": 155.47,
+            "draft_n": 94,
+            "draft_acc": 56,
+            "rep4": 0.0198,
+            "preview": "At batch size 1, matrix multiplication becomes a matrix-vector product, so each weight matrix element is read from memory exactly once but u"
+          }
+        ]
+      },
+      "alpha_0_synth42": {
+        "tag": "alpha_0_synth42",
+        "mtp_k": 2,
+        "total_draft_n": 472,
+        "total_draft_acc": 317,
+        "acc_rate": 0.6716,
+        "mean_tps": 156.12,
+        "max_rep4": 0.0339,
+        "items": [
+          {
+            "id": "math_arith",
+            "sha16": "c045e2ba7ced5eca",
+            "n_tok": 62,
+            "pred_tps": 167.15,
+            "draft_n": 50,
+            "draft_acc": 36,
+            "rep4": 0.0339,
+            "preview": "First, multiply 37 by 43: 37 \u00d7 43 = 1591  Then, add 19 to the result: 1591 + 19 = 1610  The final integer is **1610**."
+          },
+          {
+            "id": "logic_syllogism",
+            "sha16": "9ee711e9f12511f4",
+            "n_tok": 128,
+            "pred_tps": 161.1,
+            "draft_n": 112,
+            "draft_acc": 71,
+            "rep4": 0.032,
+            "preview": "**No.**  This syllogism is invalid. Here's why:  - **Premise 1:** All blips are zogs. (The set of blips is entirely contained within the set"
+          },
+          {
+            "id": "code_python",
+            "sha16": "80b9430b40637e5f",
+            "n_tok": 128,
+            "pred_tps": 176.22,
+            "draft_n": 102,
+            "draft_acc": 76,
+            "rep4": 0.016,
+            "preview": "```python def is_palindrome(s: str) -> bool:     \"\"\"Check if a string is a palindrome, ignoring case and non-alphanumeric characters.\"\"\"    "
+          },
+          {
+            "id": "factual_geo",
+            "sha16": "7c817b6b2fb21b02",
+            "n_tok": 9,
+            "pred_tps": 106.79,
+            "draft_n": 10,
+            "draft_acc": 3,
+            "rep4": 0.0,
+            "preview": "Canberra, Ottawa, and Bras\u00edlia."
+          },
+          {
+            "id": "code_bug",
+            "sha16": "e73ad45865fe3624",
+            "n_tok": 128,
+            "pred_tps": 172.4,
+            "draft_n": 104,
+            "draft_acc": 75,
+            "rep4": 0.008,
+            "preview": "The bug is that the default value `lst=[]` is evaluated only once, when the function is defined, not each time it's called \u2014 so the same lis"
+          },
+          {
+            "id": "summary_clean",
+            "sha16": "b1200ccc3c24e3cd",
+            "n_tok": 104,
+            "pred_tps": 153.05,
+            "draft_n": 94,
+            "draft_acc": 56,
+            "rep4": 0.0198,
+            "preview": "At batch size 1, matrix multiplication becomes a matrix-vector product, so each weight matrix element is read from memory exactly once but u"
+          }
+        ]
+      },
+      "alpha_1_synth42": {
+        "tag": "alpha_1_synth42",
+        "mtp_k": 2,
+        "total_draft_n": 463,
+        "total_draft_acc": 294,
+        "acc_rate": 0.635,
+        "mean_tps": 130.3,
+        "max_rep4": 0.064,
+        "items": [
+          {
+            "id": "math_arith",
+            "sha16": "a9ca1f4b52649d07",
+            "n_tok": 35,
+            "pred_tps": 137.1,
+            "draft_n": 28,
+            "draft_acc": 20,
+            "rep4": 0.0625,
+            "preview": "37 \u00d7 43 = 1591 1591 + 19 = 1610  **1610**"
+          },
+          {
+            "id": "logic_syllogism",
+            "sha16": "d03155d3257654be",
+            "n_tok": 128,
+            "pred_tps": 150.71,
+            "draft_n": 98,
+            "draft_acc": 77,
+            "rep4": 0.064,
+            "preview": "**No.**  This is a classic example of an invalid syllogism. Here is the logical breakdown:  1.  **All blips are zogs:** This means the set o"
+          },
+          {
+            "id": "code_python",
+            "sha16": "80b9430b40637e5f",
+            "n_tok": 128,
+            "pred_tps": 155.82,
+            "draft_n": 98,
+            "draft_acc": 78,
+            "rep4": 0.016,
+            "preview": "```python def is_palindrome(s: str) -> bool:     \"\"\"Check if a string is a palindrome, ignoring case and non-alphanumeric characters.\"\"\"    "
+          },
+          {
+            "id": "factual_geo",
+            "sha16": "7c817b6b2fb21b02",
+            "n_tok": 9,
+            "pred_tps": 108.42,
+            "draft_n": 8,
+            "draft_acc": 4,
+            "rep4": 0.0,
+            "preview": "Canberra, Ottawa, and Bras\u00edlia."
+          },
+          {
+            "id": "code_bug",
+            "sha16": "95a40bd27e20d1d9",
+            "n_tok": 128,
+            "pred_tps": 127.58,
+            "draft_n": 115,
+            "draft_acc": 68,
+            "rep4": 0.0,
+            "preview": "The user asks about the classic mutable default argument bug. They want a two-sentence explanation.  Let me explain: the default value `[]` "
+          },
+          {
+            "id": "summary_clean",
+            "sha16": "0a198006068a2ebe",
+            "n_tok": 106,
+            "pred_tps": 102.18,
+            "draft_n": 116,
+            "draft_acc": 47,
+            "rep4": 0.0,
+            "preview": "At batch size 1, matrix multiplication becomes a matrix-vector product, so each weight matrix element is used for only one multiply-accumula"
+          }
+        ]
+      },
+      "alpha0_bit_exact_vs_unset": true,
+      "alpha1_same_count_vs_unset": 2
+    },
+    "mtp_k3": {
+      "unset": {
+        "tag": "unset",
+        "mtp_k": 3,
+        "total_draft_n": 657,
+        "total_draft_acc": 334,
+        "acc_rate": 0.5084,
+        "mean_tps": 143.1,
+        "max_rep4": 0.04,
+        "items": [
+          {
+            "id": "math_arith",
+            "sha16": "c045e2ba7ced5eca",
+            "n_tok": 62,
+            "pred_tps": 170.92,
+            "draft_n": 63,
+            "draft_acc": 41,
+            "rep4": 0.0339,
+            "preview": "First, multiply 37 by 43: 37 \u00d7 43 = 1591  Then, add 19 to the result: 1591 + 19 = 1610  The final integer is **1610**."
+          },
+          {
+            "id": "logic_syllogism",
+            "sha16": "858ba2be354a03c4",
+            "n_tok": 128,
+            "pred_tps": 155.35,
+            "draft_n": 150,
+            "draft_acc": 77,
+            "rep4": 0.04,
+            "preview": "**No.**  This syllogism is invalid. Here's why:  - **Premise 1:** All blips are zogs. (The set of blips is entirely contained within the set"
+          },
+          {
+            "id": "code_python",
+            "sha16": "80b9430b40637e5f",
+            "n_tok": 128,
+            "pred_tps": 144.47,
+            "draft_n": 146,
+            "draft_acc": 78,
+            "rep4": 0.016,
+            "preview": "```python def is_palindrome(s: str) -> bool:     \"\"\"Check if a string is a palindrome, ignoring case and non-alphanumeric characters.\"\"\"    "
+          },
+          {
+            "id": "factual_geo",
+            "sha16": "7c817b6b2fb21b02",
+            "n_tok": 9,
+            "pred_tps": 95.27,
+            "draft_n": 15,
+            "draft_acc": 3,
+            "rep4": 0.0,
+            "preview": "Canberra, Ottawa, and Bras\u00edlia."
+          },
+          {
+            "id": "code_bug",
+            "sha16": "f0507da800eb8bc1",
+            "n_tok": 128,
+            "pred_tps": 158.35,
+            "draft_n": 142,
+            "draft_acc": 79,
+            "rep4": 0.008,
+            "preview": "The bug is that the default value `lst=[]` is evaluated only once, when the function is defined, not each time it's called \u2014 so the same lis"
+          },
+          {
+            "id": "summary_clean",
+            "sha16": "63f6f0b96ceb1a39",
+            "n_tok": 104,
+            "pred_tps": 134.27,
+            "draft_n": 141,
+            "draft_acc": 56,
+            "rep4": 0.0,
+            "preview": "At batch size 1, matrix multiplication becomes a matrix-vector product, so each weight matrix element is read from memory exactly once but u"
+          }
+        ]
+      },
+      "alpha_0_synth42": {
+        "tag": "alpha_0_synth42",
+        "mtp_k": 3,
+        "total_draft_n": 657,
+        "total_draft_acc": 334,
+        "acc_rate": 0.5084,
+        "mean_tps": 144.09,
+        "max_rep4": 0.04,
+        "items": [
+          {
+            "id": "math_arith",
+            "sha16": "c045e2ba7ced5eca",
+            "n_tok": 62,
+            "pred_tps": 169.86,
+            "draft_n": 63,
+            "draft_acc": 41,
+            "rep4": 0.0339,
+            "preview": "First, multiply 37 by 43: 37 \u00d7 43 = 1591  Then, add 19 to the result: 1591 + 19 = 1610  The final integer is **1610**."
+          },
+          {
+            "id": "logic_syllogism",
+            "sha16": "858ba2be354a03c4",
+            "n_tok": 128,
+            "pred_tps": 152.0,
+            "draft_n": 150,
+            "draft_acc": 77,
+            "rep4": 0.04,
+            "preview": "**No.**  This syllogism is invalid. Here's why:  - **Premise 1:** All blips are zogs. (The set of blips is entirely contained within the set"
+          },
+          {
+            "id": "code_python",
+            "sha16": "80b9430b40637e5f",
+            "n_tok": 128,
+            "pred_tps": 156.11,
+            "draft_n": 146,
+            "draft_acc": 78,
+            "rep4": 0.016,
+            "preview": "```python def is_palindrome(s: str) -> bool:     \"\"\"Check if a string is a palindrome, ignoring case and non-alphanumeric characters.\"\"\"    "
+          },
+          {
+            "id": "factual_geo",
+            "sha16": "7c817b6b2fb21b02",
+            "n_tok": 9,
+            "pred_tps": 94.0,
+            "draft_n": 15,
+            "draft_acc": 3,
+            "rep4": 0.0,
+            "preview": "Canberra, Ottawa, and Bras\u00edlia."
+          },
+          {
+            "id": "code_bug",
+            "sha16": "f0507da800eb8bc1",
+            "n_tok": 128,
+            "pred_tps": 159.09,
+            "draft_n": 142,
+            "draft_acc": 79,
+            "rep4": 0.008,
+            "preview": "The bug is that the default value `lst=[]` is evaluated only once, when the function is defined, not each time it's called \u2014 so the same lis"
+          },
+          {
+            "id": "summary_clean",
+            "sha16": "63f6f0b96ceb1a39",
+            "n_tok": 104,
+            "pred_tps": 133.49,
+            "draft_n": 141,
+            "draft_acc": 56,
+            "rep4": 0.0,
+            "preview": "At batch size 1, matrix multiplication becomes a matrix-vector product, so each weight matrix element is read from memory exactly once but u"
+          }
+        ]
+      },
+      "alpha_1_synth42": {
+        "tag": "alpha_1_synth42",
+        "mtp_k": 3,
+        "total_draft_n": 662,
+        "total_draft_acc": 311,
+        "acc_rate": 0.4698,
+        "mean_tps": 123.96,
+        "max_rep4": 0.064,
+        "items": [
+          {
+            "id": "math_arith",
+            "sha16": "a9ca1f4b52649d07",
+            "n_tok": 35,
+            "pred_tps": 123.97,
+            "draft_n": 42,
+            "draft_acc": 20,
+            "rep4": 0.0625,
+            "preview": "37 \u00d7 43 = 1591 1591 + 19 = 1610  **1610**"
+          },
+          {
+            "id": "logic_syllogism",
+            "sha16": "d0dba8c382fda698",
+            "n_tok": 128,
+            "pred_tps": 142.37,
+            "draft_n": 140,
+            "draft_acc": 80,
+            "rep4": 0.064,
+            "preview": "**No.**  This is a classic example of an invalid syllogism. Here is the logical breakdown:  1.  **All blips are zogs:** This means the set o"
+          },
+          {
+            "id": "code_python",
+            "sha16": "80b9430b40637e5f",
+            "n_tok": 128,
+            "pred_tps": 149.88,
+            "draft_n": 134,
+            "draft_acc": 82,
+            "rep4": 0.016,
+            "preview": "```python def is_palindrome(s: str) -> bool:     \"\"\"Check if a string is a palindrome, ignoring case and non-alphanumeric characters.\"\"\"    "
+          },
+          {
+            "id": "factual_geo",
+            "sha16": "7c817b6b2fb21b02",
+            "n_tok": 9,
+            "pred_tps": 101.39,
+            "draft_n": 12,
+            "draft_acc": 4,
+            "rep4": 0.0,
+            "preview": "Canberra, Ottawa, and Bras\u00edlia."
+          },
+          {
+            "id": "code_bug",
+            "sha16": "aea0129f9c942f2a",
+            "n_tok": 128,
+            "pred_tps": 114.91,
+            "draft_n": 175,
+            "draft_acc": 68,
+            "rep4": 0.0,
+            "preview": "The user asks about the classic mutable default argument bug. They want an explanation in two sentences.  Let me craft two sentences that ex"
+          },
+          {
+            "id": "summary_clean",
+            "sha16": "34369b82d238f575",
+            "n_tok": 111,
+            "pred_tps": 111.22,
+            "draft_n": 159,
+            "draft_acc": 57,
+            "rep4": 0.0,
+            "preview": "At batch size 1, matrix multiplication becomes a matrix-vector product, so each weight matrix element is used in only one multiply-accumulat"
+          }
+        ]
+      },
+      "alpha0_bit_exact_vs_unset": true,
+      "alpha1_same_count_vs_unset": 2
+    }
+  },
+  "finished_utc": "2026-12-08T19:09:45.342333+00:00"
+}
