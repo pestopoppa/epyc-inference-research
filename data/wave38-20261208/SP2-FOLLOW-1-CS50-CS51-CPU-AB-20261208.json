@@ -1,0 +1,134 @@
+{
+  "handoff": "SP2-FOLLOW-1 (CS-50 + CS-51)",
+  "timestamp_utc": "2026-12-08T21:34:11Z",
+  "repo": "pestopoppa/whisper.cpp",
+  "base_branch": "champion/speech-whisper",
+  "base_commit": "fa5321e4",
+  "candidate_branch": "experimental/s2-sp2-follow1-cs50-cs51-20261208",
+  "candidate_commit": "0e3be1cc",
+  "build_flags": "Release, -DGGML_HIP=OFF -DGGML_CUDA=OFF -DGGML_OPENMP=OFF (0 HIP/rocBLAS links)",
+  "surface": "Zen5-Node1-8T-cores28-35-membind1",
+  "clips_3clip_bench": [
+    "jfk.wav",
+    "4329526_chunk0.wav",
+    "4329526_chunk109.wav"
+  ],
+  "pthread_create_audit_4T": {
+    "whisper_1clip": {
+      "base": 177,
+      "cand_pool1": 6,
+      "cand_pool0": 270,
+      "reduction_pct": -96.6
+    },
+    "whisper_3clip": {
+      "base": 861,
+      "cand_pool1": 6,
+      "reduction_pct": -99.3
+    },
+    "parakeet_1clip": {
+      "base": 261,
+      "cand_pool1": 6,
+      "cand_pool0": 261,
+      "reduction_pct": -97.7
+    },
+    "parakeet_3clip": {
+      "base": 1041,
+      "cand_pool1": 6,
+      "cand_pool0": 1041,
+      "reduction_pct": -99.4
+    }
+  },
+  "correctness_10clip_whisper_5clip_parakeet": {
+    "whisper_per_clip_exact": "10/10",
+    "whisper_5clip_single_proc_exact": true,
+    "parakeet_1clip_and_5clip_exact": true,
+    "test_parakeet_unit": "PASS"
+  },
+  "timing_legs": {
+    "whisper_quiet_8T": {
+      "base_s": [
+        14.1853,
+        14.0711,
+        13.97
+      ],
+      "cand_s": [
+        14.1118,
+        14.0031,
+        13.9881
+      ],
+      "base_med_s": 14.0711,
+      "cand_med_s": 14.0031,
+      "base_mean_s": 14.0755,
+      "cand_mean_s": 14.0343,
+      "speedup_med": 1.0049,
+      "speedup_mean": 1.0029,
+      "wall_delta_med_pct": -0.48,
+      "byte_exact": true,
+      "stdout_sha": "89f3b3a42697f90a"
+    },
+    "whisper_contended_8T_8spin": {
+      "base_s": [
+        15.4525,
+        15.7631,
+        15.6522
+      ],
+      "cand_s": [
+        14.9955,
+        14.8283,
+        14.9958
+      ],
+      "base_med_s": 15.6522,
+      "cand_med_s": 14.9955,
+      "base_mean_s": 15.6226,
+      "cand_mean_s": 14.9399,
+      "speedup_med": 1.0438,
+      "speedup_mean": 1.0457,
+      "wall_delta_med_pct": -4.2,
+      "byte_exact": true,
+      "stdout_sha": "89f3b3a42697f90a"
+    },
+    "parakeet_quiet_8T": {
+      "base_s": [
+        1.8015,
+        1.8235,
+        1.749
+      ],
+      "cand_s": [
+        1.695,
+        1.7288,
+        1.8105
+      ],
+      "base_med_s": 1.8015,
+      "cand_med_s": 1.7288,
+      "base_mean_s": 1.7913,
+      "cand_mean_s": 1.7448,
+      "speedup_med": 1.0421,
+      "speedup_mean": 1.0267,
+      "wall_delta_med_pct": -4.04,
+      "byte_exact": true,
+      "stdout_sha": "a30fde1534686232"
+    },
+    "parakeet_contended_8T_8spin": {
+      "base_s": [
+        5.3036,
+        5.419,
+        4.737
+      ],
+      "cand_s": [
+        1.9416,
+        2.005,
+        2.3959
+      ],
+      "base_med_s": 5.3036,
+      "cand_med_s": 2.005,
+      "base_mean_s": 5.1532,
+      "cand_mean_s": 2.1142,
+      "speedup_med": 2.6452,
+      "speedup_mean": 2.4375,
+      "wall_delta_med_pct": -62.2,
+      "byte_exact": true,
+      "stdout_sha": "a30fde1534686232"
+    }
+  },
+  "total_wall_s": 208.8
+}
