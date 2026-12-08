@@ -1,0 +1,1627 @@
+{
+  "row": "WG-LFMI-2",
+  "arm": "Zen5-Node1-18T-pure-CPU",
+  "commit": "3318353b4",
+  "build": "/mnt/raid0/llm/llama-worktrees/cpu-w39-3318353b4-20261208/build-cpu/bin",
+  "surface": "numactl --physcpubind=28-45 --membind=1 -t 18 -ngl 0",
+  "timestamp_utc": "2026-12-08T23:56:05+00:00",
+  "max_peak_rss_mib": 1504.48,
+  "rss_under_8gib_pass": true,
+  "summary": {
+    "bench": {
+      "Q4_K_M_fa0": {
+        "max_peak_rss_mib": 1011.34,
+        "cells": {
+          "pp512": {
+            "pooled_mean_ts": 2558.453,
+            "between_launch_stddev_ts": 330.705,
+            "within_launch_stddev_ts": [
+              54.329,
+              908.686,
+              55.199
+            ],
+            "launch_means_ts": [
+              2743.02,
+              2176.658,
+              2755.682
+            ]
+          },
+          "pp2048": {
+            "pooled_mean_ts": 2174.227,
+            "between_launch_stddev_ts": 27.161,
+            "within_launch_stddev_ts": [
+              71.747,
+              66.591,
+              116.147
+            ],
+            "launch_means_ts": [
+              2168.492,
+              2203.798,
+              2150.392
+            ]
+          },
+          "tg128": {
+            "pooled_mean_ts": 124.78,
+            "between_launch_stddev_ts": 2.785,
+            "within_launch_stddev_ts": [
+              5.101,
+              3.403,
+              5.118
+            ],
+            "launch_means_ts": [
+              121.936,
+              127.501,
+              124.903
+            ]
+          },
+          "tg512": {
+            "pooled_mean_ts": 124.331,
+            "between_launch_stddev_ts": 3.417,
+            "within_launch_stddev_ts": [
+              3.641,
+              1.013,
+              12.596
+            ],
+            "launch_means_ts": [
+              124.823,
+              127.476,
+              120.695
+            ]
+          }
+        }
+      },
+      "Q4_K_M_fa1": {
+        "max_peak_rss_mib": 846.56,
+        "cells": {
+          "pp512": {
+            "pooled_mean_ts": 3251.139,
+            "between_launch_stddev_ts": 23.135,
+            "within_launch_stddev_ts": [
+              26.501,
+              29.666,
+              32.472
+            ],
+            "launch_means_ts": [
+              3224.656,
+              3261.344,
+              3267.416
+            ]
+          },
+          "pp2048": {
+            "pooled_mean_ts": 2824.013,
+            "between_launch_stddev_ts": 199.583,
+            "within_launch_stddev_ts": [
+              895.695,
+              123.809,
+              124.052
+            ],
+            "launch_means_ts": [
+              2593.633,
+              2934.008,
+              2944.398
+            ]
+          },
+          "tg128": {
+            "pooled_mean_ts": 124.218,
+            "between_launch_stddev_ts": 0.725,
+            "within_launch_stddev_ts": [
+              4.917,
+              3.585,
+              5.477
+            ],
+            "launch_means_ts": [
+              125.037,
+              123.657,
+              123.959
+            ]
+          },
+          "tg512": {
+            "pooled_mean_ts": 125.058,
+            "between_launch_stddev_ts": 1.489,
+            "within_launch_stddev_ts": [
+              2.423,
+              0.576,
+              1.419
+            ],
+            "launch_means_ts": [
+              126.774,
+              124.114,
+              124.286
+            ]
+          }
+        }
+      },
+      "Q8_0_fa0": {
+        "max_peak_rss_mib": 1504.48,
+        "cells": {
+          "pp512": {
+            "pooled_mean_ts": 2809.558,
+            "between_launch_stddev_ts": 13.928,
+            "within_launch_stddev_ts": [
+              75.493,
+              70.083,
+              67.42
+            ],
+            "launch_means_ts": [
+              2811.692,
+              2794.686,
+              2822.296
+            ]
+          },
+          "pp2048": {
+            "pooled_mean_ts": 2121.108,
+            "between_launch_stddev_ts": 113.364,
+            "within_launch_stddev_ts": [
+              592.928,
+              73.743,
+              150.467
+            ],
+            "launch_means_ts": [
+              1990.214,
+              2187.792,
+              2185.318
+            ]
+          },
+          "tg128": {
+            "pooled_mean_ts": 73.931,
+            "between_launch_stddev_ts": 3.982,
+            "within_launch_stddev_ts": [
+              14.602,
+              1.468,
+              1.875
+            ],
+            "launch_means_ts": [
+              69.409,
+              75.473,
+              76.912
+            ]
+          },
+          "tg512": {
+            "pooled_mean_ts": 68.545,
+            "between_launch_stddev_ts": 5.737,
+            "within_launch_stddev_ts": [
+              1.577,
+              16.049,
+              10.471
+            ],
+            "launch_means_ts": [
+              74.618,
+              67.802,
+              63.216
+            ]
+          }
+        }
+      },
+      "Q8_0_fa1": {
+        "max_peak_rss_mib": 1337.94,
+        "cells": {
+          "pp512": {
+            "pooled_mean_ts": 3209.654,
+            "between_launch_stddev_ts": 93.158,
+            "within_launch_stddev_ts": [
+              74.727,
+              87.473,
+              505.965
+            ],
+            "launch_means_ts": [
+              3225.25,
+              3294.03,
+              3109.682
+            ]
+          },
+          "pp2048": {
+            "pooled_mean_ts": 2954.399,
+            "between_launch_stddev_ts": 85.015,
+            "within_launch_stddev_ts": [
+              145.388,
+              137.914,
+              485.028
+            ],
+            "launch_means_ts": [
+              2968.438,
+              3031.52,
+              2863.238
+            ]
+          },
+          "tg128": {
+            "pooled_mean_ts": 75.652,
+            "between_launch_stddev_ts": 1.486,
+            "within_launch_stddev_ts": [
+              1.649,
+              2.783,
+              1.787
+            ],
+            "launch_means_ts": [
+              74.095,
+              75.806,
+              77.056
+            ]
+          },
+          "tg512": {
+            "pooled_mean_ts": 69.913,
+            "between_launch_stddev_ts": 8.553,
+            "within_launch_stddev_ts": [
+              1.056,
+              1.329,
+              10.525
+            ],
+            "launch_means_ts": [
+              73.866,
+              75.774,
+              60.098
+            ]
+          }
+        }
+      }
+    },
+    "replay": {
+      "Q4_K_M_fa1": {
+        "ok": "12/12",
+        "total_completion_tokens": 203,
+        "mean_predicted_per_second": 184.11,
+        "peak_rss_mib": 831.09,
+        "finish_reasons": {
+          "stop": 12
+        }
+      },
+      "Q4_K_M_fa0": {
+        "ok": "12/12",
+        "total_completion_tokens": 158,
+        "mean_predicted_per_second": 174.92,
+        "peak_rss_mib": 832.48,
+        "finish_reasons": {
+          "stop": 12
+        }
+      },
+      "Q8_0_fa1": {
+        "ok": "12/12",
+        "total_completion_tokens": 119,
+        "mean_predicted_per_second": 117.99,
+        "peak_rss_mib": 1321.32,
+        "finish_reasons": {
+          "stop": 12
+        }
+      },
+      "Q8_0_fa0": {
+        "ok": "12/12",
+        "total_completion_tokens": 104,
+        "mean_predicted_per_second": 117.03,
+        "peak_rss_mib": 1322.5,
+        "finish_reasons": {
+          "stop": 12
+        }
+      }
+    },
+    "q4_vs_q8_fa1_exact": "8/12",
+    "q4_vs_q8_fa1_norm": "8/12",
+    "cpu_vs_mi210": {
+      "Q4_K_M": {
+        "exact_vs_mi210": "10/12",
+        "norm_vs_mi210": "10/12"
+      },
+      "Q8_0": {
+        "exact_vs_mi210": "11/12",
+        "norm_vs_mi210": "11/12"
+      }
+    }
+  },
+  "legs": [
+    {
+      "kind": "bench",
+      "quant": "Q4_K_M",
+      "fa": 0,
+      "rc": 0,
+      "wall_s": 33.037,
+      "peak_rss_mib": 1011.21,
+      "cells": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "samples_ts": [
+            2646.25,
+            2767.11,
+            2769.65,
+            2759.25,
+            2772.84
+          ],
+          "mean_ts": 2743.02,
+          "stddev_ts": 54.329
+        },
+        {
+          "n_prompt": 2048,
+          "n_gen": 0,
+          "samples_ts": [
+            2040.54,
+            2192.9,
+            2207.09,
+            2204.45,
+            2197.48
+          ],
+          "mean_ts": 2168.492,
+          "stddev_ts": 71.747
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 128,
+          "samples_ts": [
+            115.404,
+            122.51,
+            126.714,
+            126.859,
+            118.194
+          ],
+          "mean_ts": 121.936,
+          "stddev_ts": 5.101
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 512,
+          "samples_ts": [
+            126.806,
+            118.334,
+            125.962,
+            126.606,
+            126.408
+          ],
+          "mean_ts": 124.823,
+          "stddev_ts": 3.641
+        }
+      ]
+    },
+    {
+      "kind": "bench",
+      "quant": "Q4_K_M",
+      "fa": 1,
+      "rc": 0,
+      "wall_s": 31.953,
+      "peak_rss_mib": 846.56,
+      "cells": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "samples_ts": [
+            3181.35,
+            3217.59,
+            3236.54,
+            3244.89,
+            3242.91
+          ],
+          "mean_ts": 3224.656,
+          "stddev_ts": 26.501
+        },
+        {
+          "n_prompt": 2048,
+          "n_gen": 0,
+          "samples_ts": [
+            2989.83,
+            2989.24,
+            3014.73,
+            991.513,
+            2982.85
+          ],
+          "mean_ts": 2593.633,
+          "stddev_ts": 895.695
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 128,
+          "samples_ts": [
+            119.393,
+            129.14,
+            120.072,
+            129.336,
+            127.244
+          ],
+          "mean_ts": 125.037,
+          "stddev_ts": 4.917
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 512,
+          "samples_ts": [
+            126.552,
+            126.286,
+            129.569,
+            123.162,
+            128.3
+          ],
+          "mean_ts": 126.774,
+          "stddev_ts": 2.423
+        }
+      ]
+    },
+    {
+      "kind": "bench",
+      "quant": "Q8_0",
+      "fa": 0,
+      "rc": 0,
+      "wall_s": 52.497,
+      "peak_rss_mib": 1502.66,
+      "cells": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "samples_ts": [
+            2813.31,
+            2680.6,
+            2852.33,
+            2853.69,
+            2858.53
+          ],
+          "mean_ts": 2811.692,
+          "stddev_ts": 75.493
+        },
+        {
+          "n_prompt": 2048,
+          "n_gen": 0,
+          "samples_ts": [
+            2258.31,
+            2256.38,
+            2252.76,
+            2254.06,
+            929.559
+          ],
+          "mean_ts": 1990.214,
+          "stddev_ts": 592.928
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 128,
+          "samples_ts": [
+            76.849,
+            74.06,
+            75.338,
+            77.406,
+            43.395
+          ],
+          "mean_ts": 69.409,
+          "stddev_ts": 14.602
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 512,
+          "samples_ts": [
+            76.534,
+            75.011,
+            72.235,
+            75.126,
+            74.185
+          ],
+          "mean_ts": 74.618,
+          "stddev_ts": 1.577
+        }
+      ]
+    },
+    {
+      "kind": "bench",
+      "quant": "Q8_0",
+      "fa": 1,
+      "rc": 0,
+      "wall_s": 48.58,
+      "peak_rss_mib": 1335.96,
+      "cells": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "samples_ts": [
+            3228.57,
+            3244.96,
+            3255.73,
+            3099.56,
+            3297.43
+          ],
+          "mean_ts": 3225.25,
+          "stddev_ts": 74.727
+        },
+        {
+          "n_prompt": 2048,
+          "n_gen": 0,
+          "samples_ts": [
+            3090.3,
+            2862.83,
+            2767.44,
+            3084.07,
+            3037.55
+          ],
+          "mean_ts": 2968.438,
+          "stddev_ts": 145.388
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 128,
+          "samples_ts": [
+            74.441,
+            72.404,
+            75.525,
+            75.762,
+            72.341
+          ],
+          "mean_ts": 74.095,
+          "stddev_ts": 1.649
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 512,
+          "samples_ts": [
+            72.848,
+            75.418,
+            74.46,
+            73.183,
+            73.42
+          ],
+          "mean_ts": 73.866,
+          "stddev_ts": 1.056
+        }
+      ]
+    },
+    {
+      "kind": "bench",
+      "quant": "Q8_0",
+      "fa": 1,
+      "rc": 0,
+      "wall_s": 47.419,
+      "peak_rss_mib": 1335.98,
+      "cells": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "samples_ts": [
+            3303.16,
+            3331.48,
+            3148.19,
+            3305.42,
+            3381.9
+          ],
+          "mean_ts": 3294.03,
+          "stddev_ts": 87.473
+        },
+        {
+          "n_prompt": 2048,
+          "n_gen": 0,
+          "samples_ts": [
+            3115.21,
+            3074.61,
+            3065.04,
+            3114.54,
+            2788.2
+          ],
+          "mean_ts": 3031.52,
+          "stddev_ts": 137.914
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 128,
+          "samples_ts": [
+            77.571,
+            78.36,
+            74.993,
+            71.358,
+            76.748
+          ],
+          "mean_ts": 75.806,
+          "stddev_ts": 2.783
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 512,
+          "samples_ts": [
+            74.925,
+            76.232,
+            76.406,
+            73.964,
+            77.343
+          ],
+          "mean_ts": 75.774,
+          "stddev_ts": 1.329
+        }
+      ]
+    },
+    {
+      "kind": "bench",
+      "quant": "Q8_0",
+      "fa": 0,
+      "rc": 0,
+      "wall_s": 55.923,
+      "peak_rss_mib": 1502.65,
+      "cells": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "samples_ts": [
+            2802.03,
+            2809.59,
+            2674.12,
+            2844.63,
+            2843.06
+          ],
+          "mean_ts": 2794.686,
+          "stddev_ts": 70.083
+        },
+        {
+          "n_prompt": 2048,
+          "n_gen": 0,
+          "samples_ts": [
+            2241.21,
+            2237.98,
+            2121.58,
+            2244.25,
+            2093.94
+          ],
+          "mean_ts": 2187.792,
+          "stddev_ts": 73.743
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 128,
+          "samples_ts": [
+            73.59,
+            76.345,
+            74.241,
+            76.973,
+            76.216
+          ],
+          "mean_ts": 75.473,
+          "stddev_ts": 1.468
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 512,
+          "samples_ts": [
+            75.851,
+            69.762,
+            39.6,
+            76.255,
+            77.543
+          ],
+          "mean_ts": 67.802,
+          "stddev_ts": 16.049
+        }
+      ]
+    },
+    {
+      "kind": "bench",
+      "quant": "Q4_K_M",
+      "fa": 1,
+      "rc": 0,
+      "wall_s": 31.185,
+      "peak_rss_mib": 844.49,
+      "cells": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "samples_ts": [
+            3230.53,
+            3232.64,
+            3283.71,
+            3263.24,
+            3296.6
+          ],
+          "mean_ts": 3261.344,
+          "stddev_ts": 29.666
+        },
+        {
+          "n_prompt": 2048,
+          "n_gen": 0,
+          "samples_ts": [
+            2976.71,
+            2976.69,
+            3022.08,
+            2979.32,
+            2715.24
+          ],
+          "mean_ts": 2934.008,
+          "stddev_ts": 123.809
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 128,
+          "samples_ts": [
+            126.247,
+            126.423,
+            126.048,
+            120.598,
+            118.97
+          ],
+          "mean_ts": 123.657,
+          "stddev_ts": 3.585
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 512,
+          "samples_ts": [
+            124.416,
+            124.296,
+            124.462,
+            124.307,
+            123.091
+          ],
+          "mean_ts": 124.114,
+          "stddev_ts": 0.576
+        }
+      ]
+    },
+    {
+      "kind": "bench",
+      "quant": "Q4_K_M",
+      "fa": 0,
+      "rc": 0,
+      "wall_s": 35.053,
+      "peak_rss_mib": 1011.34,
+      "cells": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "samples_ts": [
+            681.57,
+            2744.64,
+            1932.86,
+            2760.98,
+            2763.24
+          ],
+          "mean_ts": 2176.658,
+          "stddev_ts": 908.686
+        },
+        {
+          "n_prompt": 2048,
+          "n_gen": 0,
+          "samples_ts": [
+            2238.25,
+            2228.18,
+            2230.79,
+            2084.91,
+            2236.86
+          ],
+          "mean_ts": 2203.798,
+          "stddev_ts": 66.591
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 128,
+          "samples_ts": [
+            126.714,
+            129.69,
+            129.526,
+            121.855,
+            129.721
+          ],
+          "mean_ts": 127.501,
+          "stddev_ts": 3.403
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 512,
+          "samples_ts": [
+            125.683,
+            127.887,
+            127.75,
+            127.891,
+            128.167
+          ],
+          "mean_ts": 127.476,
+          "stddev_ts": 1.013
+        }
+      ]
+    },
+    {
+      "kind": "bench",
+      "quant": "Q4_K_M",
+      "fa": 0,
+      "rc": 0,
+      "wall_s": 33.696,
+      "peak_rss_mib": 1011.2,
+      "cells": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "samples_ts": [
+            2742.05,
+            2779.55,
+            2793.09,
+            2798.56,
+            2665.16
+          ],
+          "mean_ts": 2755.682,
+          "stddev_ts": 55.199
+        },
+        {
+          "n_prompt": 2048,
+          "n_gen": 0,
+          "samples_ts": [
+            1969.28,
+            2220.24,
+            2218.28,
+            2098.83,
+            2245.33
+          ],
+          "mean_ts": 2150.392,
+          "stddev_ts": 116.147
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 128,
+          "samples_ts": [
+            116.315,
+            123.998,
+            127.755,
+            128.254,
+            128.195
+          ],
+          "mean_ts": 124.903,
+          "stddev_ts": 5.118
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 512,
+          "samples_ts": [
+            126.54,
+            126.677,
+            125.532,
+            98.178,
+            126.55
+          ],
+          "mean_ts": 120.695,
+          "stddev_ts": 12.596
+        }
+      ]
+    },
+    {
+      "kind": "bench",
+      "quant": "Q4_K_M",
+      "fa": 1,
+      "rc": 0,
+      "wall_s": 31.063,
+      "peak_rss_mib": 844.49,
+      "cells": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "samples_ts": [
+            3228.9,
+            3254.25,
+            3251.28,
+            3302.02,
+            3300.63
+          ],
+          "mean_ts": 3267.416,
+          "stddev_ts": 32.472
+        },
+        {
+          "n_prompt": 2048,
+          "n_gen": 0,
+          "samples_ts": [
+            2992.75,
+            2987.2,
+            3030.65,
+            2724.91,
+            2986.48
+          ],
+          "mean_ts": 2944.398,
+          "stddev_ts": 124.052
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 128,
+          "samples_ts": [
+            126.393,
+            126.446,
+            126.089,
+            114.169,
+            126.696
+          ],
+          "mean_ts": 123.959,
+          "stddev_ts": 5.477
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 512,
+          "samples_ts": [
+            122.888,
+            126.413,
+            124.647,
+            124.391,
+            123.089
+          ],
+          "mean_ts": 124.286,
+          "stddev_ts": 1.419
+        }
+      ]
+    },
+    {
+      "kind": "bench",
+      "quant": "Q8_0",
+      "fa": 0,
+      "rc": 0,
+      "wall_s": 56.817,
+      "peak_rss_mib": 1504.48,
+      "cells": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "samples_ts": [
+            2816.17,
+            2853.37,
+            2707.62,
+            2868.33,
+            2865.99
+          ],
+          "mean_ts": 2822.296,
+          "stddev_ts": 67.42
+        },
+        {
+          "n_prompt": 2048,
+          "n_gen": 0,
+          "samples_ts": [
+            1916.28,
+            2257.73,
+            2255.34,
+            2251.69,
+            2245.55
+          ],
+          "mean_ts": 2185.318,
+          "stddev_ts": 150.467
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 128,
+          "samples_ts": [
+            74.692,
+            78.424,
+            77.9,
+            75.064,
+            78.478
+          ],
+          "mean_ts": 76.912,
+          "stddev_ts": 1.875
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 512,
+          "samples_ts": [
+            67.85,
+            77.274,
+            65.266,
+            52.608,
+            53.081
+          ],
+          "mean_ts": 63.216,
+          "stddev_ts": 10.471
+        }
+      ]
+    },
+    {
+      "kind": "bench",
+      "quant": "Q8_0",
+      "fa": 1,
+      "rc": 0,
+      "wall_s": 57.75,
+      "peak_rss_mib": 1337.94,
+      "cells": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "samples_ts": [
+            2205.11,
+            3307.49,
+            3336.34,
+            3349.88,
+            3349.59
+          ],
+          "mean_ts": 3109.682,
+          "stddev_ts": 505.965
+        },
+        {
+          "n_prompt": 2048,
+          "n_gen": 0,
+          "samples_ts": [
+            3069.2,
+            3070.98,
+            3112.11,
+            3067.67,
+            1996.23
+          ],
+          "mean_ts": 2863.238,
+          "stddev_ts": 485.028
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 128,
+          "samples_ts": [
+            77.185,
+            78.181,
+            73.953,
+            77.704,
+            78.259
+          ],
+          "mean_ts": 77.056,
+          "stddev_ts": 1.787
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 512,
+          "samples_ts": [
+            64.636,
+            47.343,
+            74.038,
+            62.191,
+            52.282
+          ],
+          "mean_ts": 60.098,
+          "stddev_ts": 10.525
+        }
+      ]
+    },
+    {
+      "kind": "replay",
+      "quant": "Q4_K_M",
+      "fa": 1,
+      "peak_rss_mib": 831.09,
+      "rss_under_8gib_pass": true,
+      "total_completion_tokens": 203,
+      "mean_predicted_per_second": 184.11,
+      "tasks": [
+        {
+          "id": "arith1",
+          "text": "391",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 22,
+          "predicted_per_second": 235.62676720075402,
+          "prompt_per_second": 711.1915691472166,
+          "wall_s": 0.0411
+        },
+        {
+          "id": "arith2",
+          "text": "108",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 24,
+          "predicted_per_second": 239.4922763740869,
+          "prompt_per_second": 907.4410163339384,
+          "wall_s": 0.0369
+        },
+        {
+          "id": "arith3",
+          "text": "96",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 24,
+          "predicted_per_second": 239.52095808383234,
+          "prompt_per_second": 997.2575417601595,
+          "wall_s": 0.0365
+        },
+        {
+          "id": "capital",
+          "text": "Canberra",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 3,
+          "prompt_tokens": 19,
+          "predicted_per_second": 184.86566428395363,
+          "prompt_per_second": 926.8744816820333,
+          "wall_s": 0.0383
+        },
+        {
+          "id": "synonym",
+          "text": "Fast",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 20,
+          "predicted_per_second": 243.63503471799245,
+          "prompt_per_second": 964.5992090286485,
+          "wall_s": 0.0331
+        },
+        {
+          "id": "sort",
+          "text": "Here are the numbers sorted in ascending order:\n\n2, 4, 7, 9",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 21,
+          "prompt_tokens": 31,
+          "predicted_per_second": 134.11674543364413,
+          "prompt_per_second": 1136.613624697514,
+          "wall_s": 0.1859
+        },
+        {
+          "id": "json",
+          "text": "{\n  \"name\": \"lfm\",\n  \"size\": 1.2\n}",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 20,
+          "prompt_tokens": 37,
+          "predicted_per_second": 133.76852694098133,
+          "prompt_per_second": 901.1203117389186,
+          "wall_s": 0.1945
+        },
+        {
+          "id": "code",
+          "text": "You can use the built-in `sum()` function in Python to achieve this in a one-liner:\n\n```python\nsum(xs)\n```\n\nIf you want to include the list `xs` in the one-liner (e.g., for clarity or context), you could write:\n\n```python\nsum(xs)\n```\n\nHowever, if you're looking for a one-liner that directly returns the sum of the list `xs`, it's simply:\n\n```python\nsum(xs)\n```\n\nLet me know if you want to include additional logic or formatting!",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 120,
+          "prompt_tokens": 26,
+          "predicted_per_second": 98.89786570164327,
+          "prompt_per_second": 877.66675668377,
+          "wall_s": 1.2454
+        },
+        {
+          "id": "logic",
+          "text": "Yes.",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 3,
+          "prompt_tokens": 39,
+          "predicted_per_second": 184.15075808728744,
+          "prompt_per_second": 928.6156483642079,
+          "wall_s": 0.0598
+        },
+        {
+          "id": "reverse",
+          "text": "ecifirne",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 5,
+          "prompt_tokens": 22,
+          "predicted_per_second": 156.89227776208855,
+          "prompt_per_second": 850.800525949416,
+          "wall_s": 0.0609
+        },
+        {
+          "id": "count",
+          "text": "5",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 29,
+          "predicted_per_second": 244.140625,
+          "prompt_per_second": 1076.5861083268367,
+          "wall_s": 0.0373
+        },
+        {
+          "id": "summ",
+          "text": "The MI210 is a datacenter GPU featuring 64 GB of HBM2e memory.",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 21,
+          "prompt_tokens": 36,
+          "predicted_per_second": 114.21050627885855,
+          "prompt_per_second": 1108.1014528441272,
+          "wall_s": 0.2182
+        }
+      ]
+    },
+    {
+      "kind": "replay",
+      "quant": "Q4_K_M",
+      "fa": 0,
+      "peak_rss_mib": 832.48,
+      "rss_under_8gib_pass": true,
+      "total_completion_tokens": 158,
+      "mean_predicted_per_second": 174.92,
+      "tasks": [
+        {
+          "id": "arith1",
+          "text": "391",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 22,
+          "predicted_per_second": 230.97355352812102,
+          "prompt_per_second": 647.7065300594712,
+          "wall_s": 0.0441
+        },
+        {
+          "id": "arith2",
+          "text": "108",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 24,
+          "predicted_per_second": 235.15579071134624,
+          "prompt_per_second": 847.5474096832291,
+          "wall_s": 0.0382
+        },
+        {
+          "id": "arith3",
+          "text": "12",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 24,
+          "predicted_per_second": 234.7142354183781,
+          "prompt_per_second": 909.9871085159627,
+          "wall_s": 0.0364
+        },
+        {
+          "id": "capital",
+          "text": "Canberra",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 3,
+          "prompt_tokens": 19,
+          "predicted_per_second": 180.3534928459781,
+          "prompt_per_second": 848.4036615315919,
+          "wall_s": 0.0412
+        },
+        {
+          "id": "synonym",
+          "text": "Fast",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 20,
+          "predicted_per_second": 233.91812865497073,
+          "prompt_per_second": 872.5242125468982,
+          "wall_s": 0.0334
+        },
+        {
+          "id": "sort",
+          "text": "Here are the numbers sorted in ascending order:\n\n2, 4, 7, 9",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 21,
+          "prompt_tokens": 31,
+          "predicted_per_second": 123.69603760359544,
+          "prompt_per_second": 1009.9035704977847,
+          "wall_s": 0.2029
+        },
+        {
+          "id": "json",
+          "text": "{\n  \"name\": \"lfm\",\n  \"size\": 1.2\n}",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 20,
+          "prompt_tokens": 37,
+          "predicted_per_second": 131.33528585124967,
+          "prompt_per_second": 835.1767414563676,
+          "wall_s": 0.1989
+        },
+        {
+          "id": "code",
+          "text": "You can use the built-in `sum()` function in Python to achieve this in a one-liner:\n\n```python\nsum(xs)\n```\n\nIf you want a full one-liner that explicitly references the list, you could write:\n\n```python\nsum(xs)\n```\n\nBoth will work, but the first is more concise and idiomatic.",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 75,
+          "prompt_tokens": 26,
+          "predicted_per_second": 124.42102748543444,
+          "prompt_per_second": 813.4150919784759,
+          "wall_s": 0.6371
+        },
+        {
+          "id": "logic",
+          "text": "Yes.",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 3,
+          "prompt_tokens": 39,
+          "predicted_per_second": 179.88846914912753,
+          "prompt_per_second": 712.9277566539924,
+          "wall_s": 0.0756
+        },
+        {
+          "id": "reverse",
+          "text": "evilnif",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 5,
+          "prompt_tokens": 22,
+          "predicted_per_second": 153.2895947023116,
+          "prompt_per_second": 890.3278025091056,
+          "wall_s": 0.0598
+        },
+        {
+          "id": "count",
+          "text": "5",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 29,
+          "predicted_per_second": 235.59901048415594,
+          "prompt_per_second": 991.4190967830159,
+          "wall_s": 0.0392
+        },
+        {
+          "id": "summ",
+          "text": "The MI210 is a datacenter GPU featuring 64 GB of HBM2e memory.",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 21,
+          "prompt_tokens": 36,
+          "predicted_per_second": 35.65189489821384,
+          "prompt_per_second": 1011.5769360458582,
+          "wall_s": 0.627
+        }
+      ]
+    },
+    {
+      "kind": "replay",
+      "quant": "Q8_0",
+      "fa": 1,
+      "peak_rss_mib": 1321.32,
+      "rss_under_8gib_pass": true,
+      "total_completion_tokens": 119,
+      "mean_predicted_per_second": 117.99,
+      "tasks": [
+        {
+          "id": "arith1",
+          "text": "391",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 22,
+          "predicted_per_second": 152.36934328813044,
+          "prompt_per_second": 125.51059994066773,
+          "wall_s": 0.19
+        },
+        {
+          "id": "arith2",
+          "text": "108",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 24,
+          "predicted_per_second": 153.0338970081873,
+          "prompt_per_second": 604.4731009470079,
+          "wall_s": 0.0568
+        },
+        {
+          "id": "arith3",
+          "text": "96",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 24,
+          "predicted_per_second": 153.9882968894364,
+          "prompt_per_second": 631.3297382612127,
+          "wall_s": 0.0552
+        },
+        {
+          "id": "capital",
+          "text": "Canberra",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 3,
+          "prompt_tokens": 19,
+          "predicted_per_second": 116.06313834726092,
+          "prompt_per_second": 558.2324597485016,
+          "wall_s": 0.0619
+        },
+        {
+          "id": "synonym",
+          "text": "Fast",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 20,
+          "predicted_per_second": 152.94027682190105,
+          "prompt_per_second": 564.8600559211455,
+          "wall_s": 0.05
+        },
+        {
+          "id": "sort",
+          "text": "2, 4, 7, 9",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 11,
+          "prompt_tokens": 31,
+          "predicted_per_second": 86.27383314640669,
+          "prompt_per_second": 697.8681254361676,
+          "wall_s": 0.174
+        },
+        {
+          "id": "json",
+          "text": "{\n  \"name\": \"lfm\",\n  \"size\": 1.2\n}",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 20,
+          "prompt_tokens": 37,
+          "predicted_per_second": 82.08900089477011,
+          "prompt_per_second": 910.3882682938831,
+          "wall_s": 0.2863
+        },
+        {
+          "id": "code",
+          "text": "You can use the built-in `sum()` function in Python to achieve this in a one-liner:\n\n```python\nsum(xs)\n```\n\nThis will return the sum of all elements in the list `xs`.",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 47,
+          "prompt_tokens": 26,
+          "predicted_per_second": 66.3511926273943,
+          "prompt_per_second": 544.8677647847771,
+          "wall_s": 0.7587
+        },
+        {
+          "id": "logic",
+          "text": "Yes.",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 3,
+          "prompt_tokens": 39,
+          "predicted_per_second": 116.84973124561814,
+          "prompt_per_second": 876.2863434143711,
+          "wall_s": 0.072
+        },
+        {
+          "id": "reverse",
+          "text": "ecureni",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 4,
+          "prompt_tokens": 22,
+          "predicted_per_second": 103.72099053545962,
+          "prompt_per_second": 549.7526113249038,
+          "wall_s": 0.0803
+        },
+        {
+          "id": "count",
+          "text": "4",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 29,
+          "predicted_per_second": 152.71838729383018,
+          "prompt_per_second": 660.1411336216709,
+          "wall_s": 0.0614
+        },
+        {
+          "id": "summ",
+          "text": "The MI210 is a datacenter GPU featuring 64 GB of HBM2e memory.",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 21,
+          "prompt_tokens": 36,
+          "predicted_per_second": 79.48463675521003,
+          "prompt_per_second": 738.0073800738007,
+          "wall_s": 0.3145
+        }
+      ]
+    },
+    {
+      "kind": "replay",
+      "quant": "Q8_0",
+      "fa": 0,
+      "peak_rss_mib": 1322.5,
+      "rss_under_8gib_pass": true,
+      "total_completion_tokens": 104,
+      "mean_predicted_per_second": 117.03,
+      "tasks": [
+        {
+          "id": "arith1",
+          "text": "391",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 22,
+          "predicted_per_second": 148.19205690574984,
+          "prompt_per_second": 423.9002678278965,
+          "wall_s": 0.067
+        },
+        {
+          "id": "arith2",
+          "text": "108",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 24,
+          "predicted_per_second": 150.37593984962405,
+          "prompt_per_second": 564.1483710215787,
+          "wall_s": 0.0577
+        },
+        {
+          "id": "arith3",
+          "text": "96",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 24,
+          "predicted_per_second": 150.47776690993905,
+          "prompt_per_second": 576.3688760806916,
+          "wall_s": 0.058
+        },
+        {
+          "id": "capital",
+          "text": "Canberra",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 3,
+          "prompt_tokens": 19,
+          "predicted_per_second": 114.1422212076247,
+          "prompt_per_second": 514.1249052927806,
+          "wall_s": 0.0646
+        },
+        {
+          "id": "synonym",
+          "text": "Fast",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 20,
+          "predicted_per_second": 150.55706112616681,
+          "prompt_per_second": 523.8207485398497,
+          "wall_s": 0.0538
+        },
+        {
+          "id": "sort",
+          "text": "2, 4, 7, 9",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 11,
+          "prompt_tokens": 31,
+          "predicted_per_second": 84.95258101387043,
+          "prompt_per_second": 636.119262101656,
+          "wall_s": 0.1797
+        },
+        {
+          "id": "json",
+          "text": "{\n  \"name\": \"lfm\",\n  \"size\": 1.2\n}",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 20,
+          "prompt_tokens": 37,
+          "predicted_per_second": 78.62438771258068,
+          "prompt_per_second": 806.3813093888937,
+          "wall_s": 0.302
+        },
+        {
+          "id": "code",
+          "text": "You can use the built-in `sum()` function in Python to achieve this in a one-liner:\n\n```python\nsum(xs)\n```",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 32,
+          "prompt_tokens": 26,
+          "predicted_per_second": 80.20492357974625,
+          "prompt_per_second": 499.7597308986065,
+          "wall_s": 0.4527
+        },
+        {
+          "id": "logic",
+          "text": "Yes.",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 3,
+          "prompt_tokens": 39,
+          "predicted_per_second": 114.71397981033957,
+          "prompt_per_second": 832.0,
+          "wall_s": 0.0749
+        },
+        {
+          "id": "reverse",
+          "text": "ecureni",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 4,
+          "prompt_tokens": 22,
+          "predicted_per_second": 102.47476558897372,
+          "prompt_per_second": 532.159357538521,
+          "wall_s": 0.0823
+        },
+        {
+          "id": "count",
+          "text": "4",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 2,
+          "prompt_tokens": 29,
+          "predicted_per_second": 151.26304643775526,
+          "prompt_per_second": 602.8855349049936,
+          "wall_s": 0.0629
+        },
+        {
+          "id": "summ",
+          "text": "The MI210 is a datacenter GPU featuring 64 GB of HBM2e memory.",
+          "finish_reason": "stop",
+          "status": "OK",
+          "completion_tokens": 21,
+          "prompt_tokens": 36,
+          "predicted_per_second": 78.35528525055035,
+          "prompt_per_second": 679.001867255135,
+          "wall_s": 0.3225
+        }
+      ]
+    }
+  ],
+  "total_wall_s": 525.03
+}
