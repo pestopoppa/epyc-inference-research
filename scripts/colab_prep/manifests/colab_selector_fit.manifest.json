@@ -1,0 +1,97 @@
+{
+ "id": "COLAB-SELECTOR-FIT-1",
+ "script": "colab_selector_fit.py",
+ "queue_rank": "Immediate Queue #3",
+ "budget_g4h": {"min": 4, "max": 12, "ceiling_g4h": 12},
+ "target": {
+  "default": "qwen4_35b_a3b",
+  "model_id": "Qwen/Qwen4-35B-A3B",
+  "drafter": "RadixArk Qwen4-35B-A3B DFlash2",
+  "preflight_lattice_check": {
+   "required": true,
+   "reference": "Qwen3.8-27B DFlash2",
+   "selector_top_k": 16,
+   "on_fail": "fail_closed; rerun with --target qwen38_27b_dflash2"
+  },
+  "fallback": {
+   "target": "qwen38_27b_dflash2",
+   "model_id": "Qwen/Qwen3.8-27B",
+   "drafter": "z-lab/Qwen3.8-27B-DFlash2",
+   "selection": "explicit --target only"
+  }
+ },
+ "grounding": {
+  "receipt_id": "DF2-LAT",
+  "verdict": "GO",
+  "holdout_oracle_headroom_H": 0.274,
+  "lb95": 0.217,
+  "tau_B_from": 5.647,
+  "tau_B_to": 7.193,
+  "note": "measured oracle potential, not realized gain"
+ },
+ "selector": {
+  "top_k": 16,
+  "selector_rank": 256,
+  "tensors": [
+   "candidate_selector.predecessor_codebook",
+   "candidate_selector.successor_codebook",
+   "candidate_selector.hidden_projection"
+  ],
+  "loss": "dflash2_ft/train_df2.py selector CE (df2_model.py DF2Drafter.loss)",
+  "selector_weighting": "fixed",
+  "trunk": "frozen",
+  "full_vocab_domino_gru_cotraining": false,
+  "gamma": 7.0,
+  "lr": 0.0001,
+  "weight_decay": 0.0,
+  "batch_size": 256,
+  "total_steps": 20000,
+  "seed": 0
+ },
+ "parity_gate": {
+  "required_before_fit": true,
+  "kind": "exact offline server-parity replay of accepted counts",
+  "max_mismatches": 0,
+  "on_fail": "fail_closed"
+ },
+ "checkpoint": {
+  "every_s": 1800,
+  "session_stop_h": 20,
+  "flush_deadline_h": 22,
+  "hard_cap_h": 24,
+  "keep_generations": 2,
+  "storage": "google_drive",
+  "resume": "fail_closed",
+  "state": ["model", "optimizer", "scheduler", "scaler", "rng", "data_cursor", "lattice_ids", "candidate_vocab_map"],
+  "ledger": ["step", "epoch", "best_val_kl", "gpu_hours"],
+  "smoke": "interrupt a 20-step fit after 10; resume; selector.safetensors must match uninterrupted"
+ },
+ "export": {
+  "format": "safetensors",
+  "sha256": true,
+  "files": ["selector.safetensors", "projection_layout.json"],
+  "extra": ["SHA256SUMS", "selector.validation.json"],
+  "gguf_note": "optional experimental GGUF selector extension (selector_predecessor/successor/hidden.weight); not produced here"
+ },
+ "local_validation": {
+  "devices": ["MI210", "ZEN5"],
+  "min_abba_cycles": 3,
+  "kld_max_mean": 0.005,
+  "inside_aa_band": true,
+  "heldout_acceptance_delta_min": 0.02,
+  "decode_speedup_min": 1.05,
+  "prefill_ratio_min": 0.98,
+  "receipt_fields": [
+   "device", "binary_sha256", "argv", "artifact_sha256", "kld_mean", "aa_band", "inside_aa_band",
+   "acceptance_delta", "projection_overhead_ms", "prefill_tok_s", "decode_tok_s", "prefill_ratio",
+   "decode_ratio", "abba_cycles", "verdict"
+  ],
+  "checklist": [
+   "sha256sum -c SHA256SUMS passes",
+   "offline server-parity replay on this host has 0 mismatches (record parity_mismatches)",
+   "held-out acceptance delta >= +0.02 (absolute) over the stock selector",
+   "KLD mean <= 0.005 and inside the measured A/A band on MI210 and Zen 5",
+   "decode >= 1.05x and prefill >= 0.98x on MI210 and Zen 5; paired ABBA >= 3 cycles"
+  ]
+ }
+}

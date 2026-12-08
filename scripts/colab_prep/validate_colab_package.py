@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import colab_common as cc  # noqa: E402
 import colab_flashhead_qwen4_cluster_fit as fh  # noqa: E402
+import colab_selector_fit as sf  # noqa: E402
 import make_notebooks  # noqa: E402
 
 REQUIRED = ("id", "script", "target", "checkpoint", "export", "local_validation")
@@ -42,6 +43,40 @@ def validate_flashhead(m: dict, allow_fp32_c15520: bool = False) -> list[str]:
     return errs
 
 
+def validate_selector_fit(m: dict) -> list[str]:
+    errs = []
+    g, sel, par = m.get("grounding", {}), m.get("selector", {}), m.get("parity_gate", {})
+    tgt, lv, ex = m.get("target", {}), m.get("local_validation", {}), m.get("export", {})
+    pre, budget = tgt.get("preflight_lattice_check", {}), m.get("budget_g4h", {})
+    want = {"receipt_id": "DF2-LAT", "verdict": "GO", "holdout_oracle_headroom_H": 0.274, "lb95": 0.217,
+            "tau_B_from": 5.647, "tau_B_to": 7.193}
+    if any(g.get(k) != x for k, x in want.items()) or "not realized gain" not in g.get("note", ""):
+        errs.append("DF2-LAT grounding missing or altered (oracle potential, not realized gain)")
+    if not (sel.get("top_k") == 16 and sel.get("selector_rank") == 256 and sel.get("trunk") == "frozen"
+            and sel.get("full_vocab_domino_gru_cotraining") is False
+            and set(sel.get("tensors", [])) == {n.removeprefix("model.").removesuffix(".weight")
+                                                for n in sf.TENSORS}):
+        errs.append("selector must be frozen-trunk top_k=16 rank=256 candidate_selector")
+    if not (tgt.get("default") == "qwen4_35b_a3b" and tgt.get("fallback", {}).get("target") == sf.FALLBACK
+            and pre.get("required") is True and pre.get("selector_top_k") == 16):
+        errs.append("preflight_lattice_check / target selection contract missing")
+    if not (par.get("required_before_fit") is True and par.get("max_mismatches") == 0
+            and par.get("on_fail") == "fail_closed"):
+        errs.append("exact offline parity gate (max_mismatches=0) required")
+    if not (ex.get("format") == "safetensors" and ex.get("sha256") is True
+            and set(ex.get("files", [])) == {"selector.safetensors", "projection_layout.json"}):
+        errs.append("export must be safetensors + layout + SHA-256")
+    if not (0 < budget.get("min", 0) <= budget.get("max", 0) <= budget.get("ceiling_g4h", 0) <= 12):
+        errs.append("budget must be within ceiling_g4h <= 12")
+    if not (lv.get("heldout_acceptance_delta_min", 0) >= 0.02 and lv.get("decode_speedup_min", 0) >= 1.05
+            and lv.get("prefill_ratio_min", 0) >= 0.98 and lv.get("inside_aa_band") is True
+            and {"acceptance_delta", "projection_overhead_ms"} <= set(lv.get("receipt_fields", []))):
+        errs.append("local acceptance/decode/prefill/A-A thresholds weakened")
+    if not {"lattice_ids", "candidate_vocab_map"} <= set(m.get("checkpoint", {}).get("state", [])):
+        errs.append("checkpoint must hold lattice_ids and candidate_vocab_map")
+    return errs
+
+
 def validate_manifest(m: dict, allow_fp32_c15520: bool = False) -> list[str]:
     errs = [f"missing key {k}" for k in REQUIRED if k not in m]
     if errs:
@@ -58,6 +93,8 @@ def validate_manifest(m: dict, allow_fp32_c15520: bool = False) -> list[str]:
         errs.append("local KLD/ABBA gate incomplete")
     if "FLASHHEAD" in m["id"]:
         errs += validate_flashhead(m, allow_fp32_c15520)
+    elif "SELECTOR" in m["id"]:
+        errs += validate_selector_fit(m)
     elif m["export"]["format"] != "gguf" or m["export"]["sha256"] is not True:
         errs.append("export must be GGUF + SHA-256")
     if "FT1" in m["id"]:
@@ -92,8 +129,8 @@ def validate_script(path: Path) -> list[str]:
 def validate_all() -> list[str]:
     errs = []
     paths = sorted((HERE / "manifests").glob("*.manifest.json"))
-    if len(paths) != 3:
-        errs.append(f"expected 3 manifests, found {len(paths)}")
+    if len(paths) != 4:
+        errs.append(f"expected 4 manifests, found {len(paths)}")
     for p in paths:
         m = json.loads(p.read_text())
         errs += [f"{p.name}: {e}" for e in validate_manifest(m)]
