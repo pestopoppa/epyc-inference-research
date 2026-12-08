@@ -1,0 +1,755 @@
+{
+  "stage": "STAGE73_W40_Q4K_MOE_FIRST_LIGHT_MI210",
+  "started_utc": "2026-12-08T22:36:01Z",
+  "tbo": {
+    "mode_1": {
+      "rc": 0,
+      "tail": [
+        "  Backend ROCm0: \u001b[1;32mOK\u001b[0m",
+        "Backend 2/2: CPU",
+        "  Skipping",
+        "2/2 backends passed",
+        "\u001b[1;32mOK\u001b[0m"
+      ]
+    },
+    "mode_2": {
+      "rc": 0,
+      "tail": [
+        "  Backend ROCm0: \u001b[1;32mOK\u001b[0m",
+        "Backend 2/2: CPU",
+        "  Skipping",
+        "2/2 backends passed",
+        "\u001b[1;32mOK\u001b[0m"
+      ]
+    }
+  },
+  "runs": {
+    "np8_m0_a": {
+      "tag": "np8_m0_a",
+      "mode": 0,
+      "np": 8,
+      "depth": 1024,
+      "n_pred": 48,
+      "sum_slot_tps_med": 420.81288834892746,
+      "sum_slot_tps_reps": [
+        403.7855883801829,
+        437.840188317672
+      ],
+      "wall_agg_tps_med": 344.83071513651157,
+      "ms_per_step": 19.01082457666221,
+      "slot0_sha": "2c32314f0acb",
+      "w40_log_lines": []
+    },
+    "np8_m1": {
+      "tag": "np8_m1",
+      "mode": 1,
+      "np": 8,
+      "depth": 1024,
+      "n_pred": 48,
+      "sum_slot_tps_med": 474.95877548781004,
+      "sum_slot_tps_reps": [
+        473.19656157752223,
+        476.7209893980979
+      ],
+      "wall_agg_tps_med": 380.2168664830142,
+      "ms_per_step": 16.843567090182802,
+      "slot0_sha": "2c32314f0acb",
+      "w40_log_lines": []
+    },
+    "np8_m2": {
+      "tag": "np8_m2",
+      "mode": 2,
+      "np": 8,
+      "depth": 1024,
+      "n_pred": 48,
+      "sum_slot_tps_med": 525.8005462915215,
+      "sum_slot_tps_reps": [
+        526.5933813030775,
+        525.0077112799655
+      ],
+      "wall_agg_tps_med": 414.56229375193556,
+      "ms_per_step": 15.214894804549196,
+      "slot0_sha": "2c32314f0acb",
+      "w40_log_lines": []
+    },
+    "np8_m3": {
+      "tag": "np8_m3",
+      "mode": 3,
+      "np": 8,
+      "depth": 1024,
+      "n_pred": 48,
+      "sum_slot_tps_med": 557.0201394012845,
+      "sum_slot_tps_reps": [
+        554.2045678942917,
+        559.8357109082773
+      ],
+      "wall_agg_tps_med": 431.4937609639536,
+      "ms_per_step": 14.362137800975804,
+      "slot0_sha": "2c32314f0acb",
+      "w40_log_lines": []
+    },
+    "np8_m0_b": {
+      "tag": "np8_m0_b",
+      "mode": 0,
+      "np": 8,
+      "depth": 1024,
+      "n_pred": 48,
+      "sum_slot_tps_med": 436.51757287848193,
+      "sum_slot_tps_reps": [
+        434.79496808255425,
+        438.2401776744096
+      ],
+      "wall_agg_tps_med": 351.7282859825662,
+      "ms_per_step": 18.32686814243569,
+      "slot0_sha": "2c32314f0acb",
+      "w40_log_lines": []
+    },
+    "np4_m0": {
+      "tag": "np4_m0",
+      "mode": 0,
+      "np": 4,
+      "depth": 1024,
+      "n_pred": 48,
+      "sum_slot_tps_med": 293.429856879849,
+      "sum_slot_tps_reps": [
+        292.9357135257898,
+        293.92400023390815
+      ],
+      "wall_agg_tps_med": 250.80995530245698,
+      "ms_per_step": 13.631877964067861,
+      "slot0_sha": "2c32314f0acb",
+      "w40_log_lines": []
+    },
+    "np4_m3": {
+      "tag": "np4_m3",
+      "mode": 3,
+      "np": 4,
+      "depth": 1024,
+      "n_pred": 48,
+      "sum_slot_tps_med": 374.46089407787144,
+      "sum_slot_tps_reps": [
+        372.80503474679955,
+        376.1167534089434
+      ],
+      "wall_agg_tps_med": 308.1978142670449,
+      "ms_per_step": 10.682023312074278,
+      "slot0_sha": "2c32314f0acb",
+      "w40_log_lines": []
+    },
+    "np1_m0": {
+      "tag": "np1_m0",
+      "mode": 0,
+      "np": 1,
+      "depth": 1024,
+      "n_pred": 48,
+      "sum_slot_tps_med": 130.65664152532833,
+      "sum_slot_tps_reps": [
+        130.45498895209312,
+        130.85829409856353
+      ],
+      "wall_agg_tps_med": 117.1718623162304,
+      "ms_per_step": 7.653648435515204,
+      "slot0_sha": "2c32314f0acb",
+      "w40_log_lines": []
+    },
+    "np1_m3": {
+      "tag": "np1_m3",
+      "mode": 3,
+      "np": 1,
+      "depth": 1024,
+      "n_pred": 48,
+      "sum_slot_tps_med": 131.20559906897236,
+      "sum_slot_tps_reps": [
+        131.05945184384268,
+        131.35174629410204
+      ],
+      "wall_agg_tps_med": 119.23848497971093,
+      "ms_per_step": 7.6216259602939544,
+      "slot0_sha": "2c32314f0acb",
+      "w40_log_lines": []
+    },
+    "np8_m0_prof": {
+      "tag": "np8_m0_prof",
+      "mode": 0,
+      "np": 8,
+      "depth": 1024,
+      "n_pred": 32,
+      "sum_slot_tps_med": 412.8408784327624,
+      "sum_slot_tps_reps": [
+        412.8408784327624
+      ],
+      "wall_agg_tps_med": 310.795971154096,
+      "ms_per_step": 19.377926019268767,
+      "slot0_sha": "809d87d0e3f8",
+      "w40_log_lines": [],
+      "rocprof": {
+        "burst_dispatches": 32053,
+        "dispatches_per_step": 1001.7,
+        "est_steps": 32,
+        "gpu_ms_per_step": 18.907,
+        "top20": [
+          {
+            "kernel": "void mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fused<(ggml_type)12, 8, 0>(void const*, void const*, void co",
+            "ms_per_step": 4.063,
+            "calls_per_step": 40.0,
+            "avg_us": 101.58
+          },
+          {
+            "kernel": "void q8mf6_mul_mat_det<2, 0, 0, false, true>(char const*, unsigned int, char const*, unsigned int, int, int, i",
+            "ms_per_step": 2.811,
+            "calls_per_step": 79.5,
+            "avg_us": 35.37
+          },
+          {
+            "kernel": "void mmvq_q4_moe_w39<(ggml_type)12, false, false, 4>(char const*, char const*, block_q8_1 const*, int const*, ",
+            "ms_per_step": 2.133,
+            "calls_per_step": 38.8,
+            "avg_us": 54.99
+          },
+          {
+            "kernel": "void gdn_sublayer_cuda<128, false, float, 2, false, true, true>(gdn_sublayer_params<float>)",
+            "ms_per_step": 1.336,
+            "calls_per_step": 29.1,
+            "avg_us": 45.98
+          },
+          {
+            "kernel": "void k_q4hc_batch_down_w39m<(ggml_type)30, true, 8, false>(q4hc_down_args, q4w32o_cmb_args, float*, int, int)",
+            "ms_per_step": 0.725,
+            "calls_per_step": 43.7,
+            "avg_us": 16.61
+          },
+          {
+            "kernel": "void q8m1_gemv<1, true, 0, true>(char const*, char const*, int, int, int, unsigned int, float const*, int, int",
+            "ms_per_step": 0.593,
+            "calls_per_step": 38.8,
+            "avg_us": 15.29
+          },
+          {
+            "kernel": "void k_q4hc_batch_up_w39m<(ggml_type)30, 8, 4, false>(q4hc_up_args, q4w6_lo_args, int)",
+            "ms_per_step": 0.591,
+            "calls_per_step": 44.7,
+            "avg_us": 13.24
+          },
+          {
+            "kernel": "void q8m1_gemv<2, false, 0, true>(char const*, char const*, int, int, int, unsigned int, float const*, int, in",
+            "ms_per_step": 0.558,
+            "calls_per_step": 38.8,
+            "avg_us": 14.38
+          },
+          {
+            "kernel": "void k_q4hc_batch_down_w39m<(ggml_type)8, false, 8, false>(q4hc_down_args, q4w32o_cmb_args, float*, int, int)",
+            "ms_per_step": 0.531,
+            "calls_per_step": 38.8,
+            "avg_us": 13.71
+          },
+          {
+            "kernel": "void k_q4hc_batch_up_w39m<(ggml_type)8, 8, 4, false>(q4hc_up_args, q4w6_lo_args, int)",
+            "ms_per_step": 0.458,
+            "calls_per_step": 38.8,
+            "avg_us": 11.83
+          },
+          {
+            "kernel": "void gv7_kernel<0, false>(char const*, char const*, char const*, char const*, float*, HIP_vector_type<float, 2",
+            "ms_per_step": 0.416,
+            "calls_per_step": 10.0,
+            "avg_us": 41.57
+          },
+          {
+            "kernel": "void mul_mat_vec_f_cdna_w32l<float, false, 65535u>(float const*, float const*, float*, long, long, long, int)",
+            "ms_per_step": 0.407,
+            "calls_per_step": 38.8,
+            "avg_us": 10.49
+          },
+          {
+            "kernel": "q8mf_pre_i8(float const*, long, int, int, char*, int*, int, float*, long, int, float const*, long)",
+            "ms_per_step": 0.401,
+            "calls_per_step": 82.0,
+            "avg_us": 4.88
+          },
+          {
+            "kernel": "void mul_mat_vec_q_lowquant_wpr_moe_qk256_compact<(ggml_type)12, 8, 0>(void const*, void const*, mmid_compact_",
+            "ms_per_step": 0.389,
+            "calls_per_step": 1.2,
+            "avg_us": 319.41
+          },
+          {
+            "kernel": "void q8sk_mul_mat<true>(char const*, long, int, int, int, signed char const*, float const*, int, int, float*, ",
+            "ms_per_step": 0.364,
+            "calls_per_step": 20.3,
+            "avg_us": 17.88
+          },
+          {
+            "kernel": "void k_topk_moe_fused_w32q<256, 8>(unsigned int const*, unsigned int*, int*, int)",
+            "ms_per_step": 0.346,
+            "calls_per_step": 40.0,
+            "avg_us": 8.65
+          },
+          {
+            "kernel": "void k_q4_moe_shexp_hc_combine_w30<8>(float const*, float const*, float const*, int, float const*, float const",
+            "ms_per_step": 0.322,
+            "calls_per_step": 40.0,
+            "avg_us": 8.05
+          },
+          {
+            "kernel": "mmid_compact_pairs_kernel_v2(int const*, mmid_compact_pair*, unsigned int*, int, int, int, int, int)",
+            "ms_per_step": 0.296,
+            "calls_per_step": 40.0,
+            "avg_us": 7.39
+          },
+          {
+            "kernel": "void k_norm_rope_set_rows_w32i<true, true, true>(w32i_args)",
+            "ms_per_step": 0.246,
+            "calls_per_step": 10.0,
+            "avg_us": 24.57
+          },
+          {
+            "kernel": "void mul_mat_vec_f_cdna_w32l<__hip_bfloat16, false, 0u>(__hip_bfloat16 const*, float const*, float*, long, lon",
+            "ms_per_step": 0.201,
+            "calls_per_step": 38.8,
+            "avg_us": 5.18
+          }
+        ]
+      }
+    },
+    "np8_m1_prof": {
+      "tag": "np8_m1_prof",
+      "mode": 1,
+      "np": 8,
+      "depth": 1024,
+      "n_pred": 32,
+      "sum_slot_tps_med": 436.1175227481025,
+      "sum_slot_tps_reps": [
+        436.1175227481025
+      ],
+      "wall_agg_tps_med": 321.931169305951,
+      "ms_per_step": 18.343679358695997,
+      "slot0_sha": "809d87d0e3f8",
+      "w40_log_lines": [],
+      "rocprof": {
+        "burst_dispatches": 32053,
+        "dispatches_per_step": 1001.7,
+        "est_steps": 32,
+        "gpu_ms_per_step": 17.744,
+        "top20": [
+          {
+            "kernel": "void q8mf6_mul_mat_det<2, 0, 0, false, true>(char const*, unsigned int, char const*, unsigned int, int, int, i",
+            "ms_per_step": 2.807,
+            "calls_per_step": 79.5,
+            "avg_us": 35.32
+          },
+          {
+            "kernel": "void q4w40_gu<false>(char const*, char const*, void const*, int const*, int, int, float*, int, int, char const",
+            "ms_per_step": 2.154,
+            "calls_per_step": 38.8,
+            "avg_us": 55.54
+          },
+          {
+            "kernel": "void mmvq_q4_moe_w39<(ggml_type)12, false, false, 4>(char const*, char const*, block_q8_1 const*, int const*, ",
+            "ms_per_step": 2.144,
+            "calls_per_step": 38.8,
+            "avg_us": 55.29
+          },
+          {
+            "kernel": "void gdn_sublayer_cuda<128, false, float, 2, false, true, true>(gdn_sublayer_params<float>)",
+            "ms_per_step": 1.335,
+            "calls_per_step": 29.1,
+            "avg_us": 45.94
+          },
+          {
+            "kernel": "void k_q4hc_batch_down_w39m<(ggml_type)30, true, 8, false>(q4hc_down_args, q4w32o_cmb_args, float*, int, int)",
+            "ms_per_step": 0.684,
+            "calls_per_step": 43.7,
+            "avg_us": 15.67
+          },
+          {
+            "kernel": "void k_q4hc_batch_up_w39m<(ggml_type)30, 8, 4, false>(q4hc_up_args, q4w6_lo_args, int)",
+            "ms_per_step": 0.615,
+            "calls_per_step": 44.7,
+            "avg_us": 13.78
+          },
+          {
+            "kernel": "void q8m1_gemv<1, true, 0, true>(char const*, char const*, int, int, int, unsigned int, float const*, int, int",
+            "ms_per_step": 0.592,
+            "calls_per_step": 38.8,
+            "avg_us": 15.27
+          },
+          {
+            "kernel": "void q8m1_gemv<2, false, 0, true>(char const*, char const*, int, int, int, unsigned int, float const*, int, in",
+            "ms_per_step": 0.561,
+            "calls_per_step": 38.8,
+            "avg_us": 14.46
+          },
+          {
+            "kernel": "void k_q4hc_batch_down_w39m<(ggml_type)8, false, 8, false>(q4hc_down_args, q4w32o_cmb_args, float*, int, int)",
+            "ms_per_step": 0.531,
+            "calls_per_step": 38.8,
+            "avg_us": 13.7
+          },
+          {
+            "kernel": "q8mf_pre_i8(float const*, long, int, int, char*, int*, int, float*, long, int, float const*, long)",
+            "ms_per_step": 0.496,
+            "calls_per_step": 82.0,
+            "avg_us": 6.04
+          },
+          {
+            "kernel": "void k_q4hc_batch_up_w39m<(ggml_type)8, 8, 4, false>(q4hc_up_args, q4w6_lo_args, int)",
+            "ms_per_step": 0.459,
+            "calls_per_step": 38.8,
+            "avg_us": 11.85
+          },
+          {
+            "kernel": "void mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fused<(ggml_type)12, 8, 0>(void const*, void const*, void co",
+            "ms_per_step": 0.426,
+            "calls_per_step": 1.2,
+            "avg_us": 349.83
+          },
+          {
+            "kernel": "void gv7_kernel<0, false>(char const*, char const*, char const*, char const*, float*, HIP_vector_type<float, 2",
+            "ms_per_step": 0.414,
+            "calls_per_step": 10.0,
+            "avg_us": 41.4
+          },
+          {
+            "kernel": "void mul_mat_vec_f_cdna_w32l<float, false, 65535u>(float const*, float const*, float*, long, long, long, int)",
+            "ms_per_step": 0.409,
+            "calls_per_step": 38.8,
+            "avg_us": 10.54
+          },
+          {
+            "kernel": "void mul_mat_vec_q_lowquant_wpr_moe_qk256_compact<(ggml_type)12, 8, 0>(void const*, void const*, mmid_compact_",
+            "ms_per_step": 0.389,
+            "calls_per_step": 1.2,
+            "avg_us": 319.52
+          },
+          {
+            "kernel": "void q8sk_mul_mat<true>(char const*, long, int, int, int, signed char const*, float const*, int, int, float*, ",
+            "ms_per_step": 0.359,
+            "calls_per_step": 20.3,
+            "avg_us": 17.64
+          },
+          {
+            "kernel": "void k_topk_moe_fused_w32q<256, 8>(unsigned int const*, unsigned int*, int*, int)",
+            "ms_per_step": 0.335,
+            "calls_per_step": 40.0,
+            "avg_us": 8.37
+          },
+          {
+            "kernel": "void k_q4_moe_shexp_hc_combine_w30<8>(float const*, float const*, float const*, int, float const*, float const",
+            "ms_per_step": 0.322,
+            "calls_per_step": 40.0,
+            "avg_us": 8.06
+          },
+          {
+            "kernel": "mmid_compact_pairs_kernel_v2(int const*, mmid_compact_pair*, unsigned int*, int, int, int, int, int)",
+            "ms_per_step": 0.288,
+            "calls_per_step": 40.0,
+            "avg_us": 7.21
+          },
+          {
+            "kernel": "void quantize_q8_1_vec4<2, false>(float const*, void*, long, long, long, long, long, unsigned int, HIP_vector_",
+            "ms_per_step": 0.26,
+            "calls_per_step": 41.2,
+            "avg_us": 6.31
+          }
+        ]
+      }
+    },
+    "np8_m2_prof": {
+      "tag": "np8_m2_prof",
+      "mode": 2,
+      "np": 8,
+      "depth": 1024,
+      "n_pred": 32,
+      "sum_slot_tps_med": 501.49658199273415,
+      "sum_slot_tps_reps": [
+        501.49658199273415
+      ],
+      "wall_agg_tps_med": 363.7411024486449,
+      "ms_per_step": 15.95225229294964,
+      "slot0_sha": "809d87d0e3f8",
+      "w40_log_lines": [],
+      "rocprof": {
+        "burst_dispatches": 30812,
+        "dispatches_per_step": 962.9,
+        "est_steps": 32,
+        "gpu_ms_per_step": 15.733,
+        "top20": [
+          {
+            "kernel": "void q8mf6_mul_mat_det<2, 0, 0, false, true>(char const*, unsigned int, char const*, unsigned int, int, int, i",
+            "ms_per_step": 2.786,
+            "calls_per_step": 79.5,
+            "avg_us": 35.05
+          },
+          {
+            "kernel": "void q4w40_gu<false>(char const*, char const*, void const*, int const*, int, int, float*, int, int, char const",
+            "ms_per_step": 2.148,
+            "calls_per_step": 38.8,
+            "avg_us": 55.38
+          },
+          {
+            "kernel": "void gdn_sublayer_cuda<128, false, float, 2, false, true, true>(gdn_sublayer_params<float>)",
+            "ms_per_step": 1.317,
+            "calls_per_step": 29.1,
+            "avg_us": 45.31
+          },
+          {
+            "kernel": "void q4w40_dn<false>(char const*, void const*, int const*, int, int, float*, int, int, char const*, float*)",
+            "ms_per_step": 1.004,
+            "calls_per_step": 38.8,
+            "avg_us": 25.89
+          },
+          {
+            "kernel": "void k_q4hc_batch_down_w39m<(ggml_type)30, true, 8, false>(q4hc_down_args, q4w32o_cmb_args, float*, int, int)",
+            "ms_per_step": 0.678,
+            "calls_per_step": 43.7,
+            "avg_us": 15.53
+          },
+          {
+            "kernel": "void k_q4hc_batch_up_w39m<(ggml_type)30, 8, 4, false>(q4hc_up_args, q4w6_lo_args, int)",
+            "ms_per_step": 0.596,
+            "calls_per_step": 44.7,
+            "avg_us": 13.36
+          },
+          {
+            "kernel": "void q8m1_gemv<1, true, 0, true>(char const*, char const*, int, int, int, unsigned int, float const*, int, int",
+            "ms_per_step": 0.592,
+            "calls_per_step": 38.8,
+            "avg_us": 15.27
+          },
+          {
+            "kernel": "void k_q4hc_batch_down_w39m<(ggml_type)8, false, 8, false>(q4hc_down_args, q4w32o_cmb_args, float*, int, int)",
+            "ms_per_step": 0.527,
+            "calls_per_step": 38.8,
+            "avg_us": 13.61
+          },
+          {
+            "kernel": "void q8m1_gemv<2, false, 0, true>(char const*, char const*, int, int, int, unsigned int, float const*, int, in",
+            "ms_per_step": 0.512,
+            "calls_per_step": 38.8,
+            "avg_us": 13.2
+          },
+          {
+            "kernel": "void k_q4hc_batch_up_w39m<(ggml_type)8, 8, 4, false>(q4hc_up_args, q4w6_lo_args, int)",
+            "ms_per_step": 0.443,
+            "calls_per_step": 38.8,
+            "avg_us": 11.43
+          },
+          {
+            "kernel": "void mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fused<(ggml_type)12, 8, 0>(void const*, void const*, void co",
+            "ms_per_step": 0.427,
+            "calls_per_step": 1.2,
+            "avg_us": 349.97
+          },
+          {
+            "kernel": "void mul_mat_vec_f_cdna_w32l<float, false, 65535u>(float const*, float const*, float*, long, long, long, int)",
+            "ms_per_step": 0.411,
+            "calls_per_step": 38.8,
+            "avg_us": 10.59
+          },
+          {
+            "kernel": "void gv7_kernel<0, false>(char const*, char const*, char const*, char const*, float*, HIP_vector_type<float, 2",
+            "ms_per_step": 0.408,
+            "calls_per_step": 10.0,
+            "avg_us": 40.84
+          },
+          {
+            "kernel": "void mul_mat_vec_q_lowquant_wpr_moe_qk256_compact<(ggml_type)12, 8, 0>(void const*, void const*, mmid_compact_",
+            "ms_per_step": 0.389,
+            "calls_per_step": 1.2,
+            "avg_us": 318.87
+          },
+          {
+            "kernel": "q8mf_pre_i8(float const*, long, int, int, char*, int*, int, float*, long, int, float const*, long)",
+            "ms_per_step": 0.379,
+            "calls_per_step": 82.0,
+            "avg_us": 4.62
+          },
+          {
+            "kernel": "void q8sk_mul_mat<true>(char const*, long, int, int, int, signed char const*, float const*, int, int, float*, ",
+            "ms_per_step": 0.347,
+            "calls_per_step": 20.3,
+            "avg_us": 17.04
+          },
+          {
+            "kernel": "void k_topk_moe_fused_w32q<256, 8>(unsigned int const*, unsigned int*, int*, int)",
+            "ms_per_step": 0.339,
+            "calls_per_step": 40.0,
+            "avg_us": 8.48
+          },
+          {
+            "kernel": "void k_q4_moe_shexp_hc_combine_w30<8>(float const*, float const*, float const*, int, float const*, float const",
+            "ms_per_step": 0.298,
+            "calls_per_step": 40.0,
+            "avg_us": 7.45
+          },
+          {
+            "kernel": "void k_norm_rope_set_rows_w32i<true, true, true>(w32i_args)",
+            "ms_per_step": 0.248,
+            "calls_per_step": 10.0,
+            "avg_us": 24.76
+          },
+          {
+            "kernel": "void quantize_q8_1_vec4<2, false>(float const*, void*, long, long, long, long, long, unsigned int, HIP_vector_",
+            "ms_per_step": 0.191,
+            "calls_per_step": 41.2,
+            "avg_us": 4.62
+          }
+        ]
+      }
+    },
+    "np8_m3_prof": {
+      "tag": "np8_m3_prof",
+      "mode": 3,
+      "np": 8,
+      "depth": 1024,
+      "n_pred": 32,
+      "sum_slot_tps_med": 511.1146397155828,
+      "sum_slot_tps_reps": [
+        511.1146397155828
+      ],
+      "wall_agg_tps_med": 363.4900402998683,
+      "ms_per_step": 15.652065854446501,
+      "slot0_sha": "809d87d0e3f8",
+      "w40_log_lines": [],
+      "rocprof": {
+        "burst_dispatches": 28330,
+        "dispatches_per_step": 885.3,
+        "est_steps": 32,
+        "gpu_ms_per_step": 15.042,
+        "top20": [
+          {
+            "kernel": "void q8mf6_mul_mat_det<2, 0, 0, false, true>(char const*, unsigned int, char const*, unsigned int, int, int, i",
+            "ms_per_step": 2.762,
+            "calls_per_step": 79.5,
+            "avg_us": 34.75
+          },
+          {
+            "kernel": "void q4w40_gu<true>(char const*, char const*, void const*, int const*, int, int, float*, int, int, char const*",
+            "ms_per_step": 2.396,
+            "calls_per_step": 38.8,
+            "avg_us": 61.78
+          },
+          {
+            "kernel": "void gdn_sublayer_cuda<128, false, float, 2, false, true, true>(gdn_sublayer_params<float>)",
+            "ms_per_step": 1.324,
+            "calls_per_step": 29.1,
+            "avg_us": 45.57
+          },
+          {
+            "kernel": "void q4w40_dn<true>(char const*, void const*, int const*, int, int, float*, int, int, char const*, float*)",
+            "ms_per_step": 1.155,
+            "calls_per_step": 38.8,
+            "avg_us": 29.77
+          },
+          {
+            "kernel": "void k_q4hc_batch_down_w39m<(ggml_type)30, true, 8, false>(q4hc_down_args, q4w32o_cmb_args, float*, int, int)",
+            "ms_per_step": 0.673,
+            "calls_per_step": 43.7,
+            "avg_us": 15.42
+          },
+          {
+            "kernel": "void k_q4hc_batch_down_w39m<(ggml_type)8, false, 8, false>(q4hc_down_args, q4w32o_cmb_args, float*, int, int)",
+            "ms_per_step": 0.567,
+            "calls_per_step": 38.8,
+            "avg_us": 14.64
+          },
+          {
+            "kernel": "void k_q4hc_batch_up_w39m<(ggml_type)30, 8, 4, false>(q4hc_up_args, q4w6_lo_args, int)",
+            "ms_per_step": 0.534,
+            "calls_per_step": 44.7,
+            "avg_us": 11.95
+          },
+          {
+            "kernel": "void k_q4hc_batch_up_w39m<(ggml_type)8, 8, 4, false>(q4hc_up_args, q4w6_lo_args, int)",
+            "ms_per_step": 0.43,
+            "calls_per_step": 38.8,
+            "avg_us": 11.09
+          },
+          {
+            "kernel": "void mul_mat_vec_q_lowquant_wpr_moe_qk256_compact_fused<(ggml_type)12, 8, 0>(void const*, void const*, void co",
+            "ms_per_step": 0.427,
+            "calls_per_step": 1.2,
+            "avg_us": 349.96
+          },
+          {
+            "kernel": "void mul_mat_vec_f_cdna_w32l<float, false, 65535u>(float const*, float const*, float*, long, long, long, int)",
+            "ms_per_step": 0.42,
+            "calls_per_step": 38.8,
+            "avg_us": 10.83
+          },
+          {
+            "kernel": "q8mf_pre_i8(float const*, long, int, int, char*, int*, int, float*, long, int, float const*, long)",
+            "ms_per_step": 0.4,
+            "calls_per_step": 82.0,
+            "avg_us": 4.88
+          },
+          {
+            "kernel": "void gv7_kernel<0, false>(char const*, char const*, char const*, char const*, float*, HIP_vector_type<float, 2",
+            "ms_per_step": 0.393,
+            "calls_per_step": 10.0,
+            "avg_us": 39.26
+          },
+          {
+            "kernel": "void mul_mat_vec_q_lowquant_wpr_moe_qk256_compact<(ggml_type)12, 8, 0>(void const*, void const*, mmid_compact_",
+            "ms_per_step": 0.389,
+            "calls_per_step": 1.2,
+            "avg_us": 319.24
+          },
+          {
+            "kernel": "void q8sk_mul_mat<true>(char const*, long, int, int, int, signed char const*, float const*, int, int, float*, ",
+            "ms_per_step": 0.368,
+            "calls_per_step": 20.3,
+            "avg_us": 18.07
+          },
+          {
+            "kernel": "void k_topk_moe_fused_w32q<256, 8>(unsigned int const*, unsigned int*, int*, int)",
+            "ms_per_step": 0.355,
+            "calls_per_step": 40.0,
+            "avg_us": 8.86
+          },
+          {
+            "kernel": "void k_q4_moe_shexp_hc_combine_w30<8>(float const*, float const*, float const*, int, float const*, float const",
+            "ms_per_step": 0.275,
+            "calls_per_step": 40.0,
+            "avg_us": 6.87
+          },
+          {
+            "kernel": "void k_norm_rope_set_rows_w32i<true, true, true>(w32i_args)",
+            "ms_per_step": 0.249,
+            "calls_per_step": 10.0,
+            "avg_us": 24.89
+          },
+          {
+            "kernel": "void mul_mat_vec_f_cdna_w32l<__hip_bfloat16, false, 0u>(__hip_bfloat16 const*, float const*, float*, long, lon",
+            "ms_per_step": 0.197,
+            "calls_per_step": 38.8,
+            "avg_us": 5.08
+          },
+          {
+            "kernel": "q4w40_preq(float const*, float const*, int, void*)",
+            "ms_per_step": 0.186,
+            "calls_per_step": 38.8,
+            "avg_us": 4.8
+          },
+          {
+            "kernel": "void quantize_q8_1<2>(float const*, void*, long, long, long, long, long, unsigned int, HIP_vector_type<unsigne",
+            "ms_per_step": 0.183,
+            "calls_per_step": 38.8,
+            "avg_us": 4.72
+          }
+        ]
+      }
+    }
+  },
+  "kld": {
+    "q4km_b8_c2_m3_vs_m0": {
+      "rc_base": 0,
+      "rc_cand": 0,
+      "mean_kld": 0.01782,
+      "same_top_p": 94.118,
+      "ear_full": 96.033611,
+      "ln_ppl_ratio": 0.001453
+    }
+  },
+  "finished_utc": "2026-12-08T22:41:12Z"
+}
