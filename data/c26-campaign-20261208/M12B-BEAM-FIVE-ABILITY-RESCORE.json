@@ -1,0 +1,600 @@
+{
+  "schema": "epyc.m12b_beam_five_ability_rescore.v1",
+  "task": "M-12b / EVL-10",
+  "inference_performed": false,
+  "core_abilities": [
+    "information_extraction",
+    "multi_session_reasoning",
+    "knowledge_update",
+    "temporal_reasoning",
+    "summarization"
+  ],
+  "separate_abilities_list": [
+    "instruction_following",
+    "preference_following",
+    "event_ordering",
+    "contradiction_resolution",
+    "abstention"
+  ],
+  "arms": {
+    "full": {
+      "run_id": "20260918_195111",
+      "inputs": {
+        "judged": {
+          "path": "/mnt/raid0/llm/epyc-inference-research/benchmarks/results/runs/20260918_195111/judged-full.json",
+          "sha256": "0534eb214ed2cc359c8e074d260b016812d057b78037cf3eeb2ced9225310268"
+        },
+        "scored": {
+          "path": "/mnt/raid0/llm/epyc-inference-research/benchmarks/results/runs/20260918_195111/scored-beam-full.json",
+          "sha256": "4b11e47df812949b4bb8d967d0d9fba6b78634a74a1dbc0075932327f878f13f"
+        },
+        "reader_results": {
+          "path": "/mnt/raid0/llm/epyc-inference-research/benchmarks/results/runs/20260918_195111/qwen36_35b_a3b_mtp_q8_local_baseline.json",
+          "sha256": "25c1384a615ac90e126f9aa70835e7b7bbd5933a64deea2019df4ac648d53fcf"
+        }
+      },
+      "model_role": "qwen36_35b_a3b_mtp_q8_local",
+      "judge_model": "gemma-4-26B-A4B-it-ORIG-Q8_0",
+      "judge_prompt_version": "beam-unified-b2da22ea+question/v1",
+      "n_questions": 400,
+      "truncated_rows": 2,
+      "legacy_ten_ability_macro_mean": 0.6245262896825396,
+      "five_ability_core_mean": 0.6206636904761905,
+      "five_ability_core_breakdown": {
+        "information_extraction": {
+          "mean": 0.7479166666666667,
+          "n": 40
+        },
+        "multi_session_reasoning": {
+          "mean": 0.552797619047619,
+          "n": 40
+        },
+        "knowledge_update": {
+          "mean": 0.575,
+          "n": 40
+        },
+        "temporal_reasoning": {
+          "mean": 0.625,
+          "n": 40
+        },
+        "summarization": {
+          "mean": 0.6026041666666667,
+          "n": 40
+        }
+      },
+      "separate_abilities": {
+        "instruction_following": {
+          "mean": 0.84375,
+          "n": 40
+        },
+        "preference_following": {
+          "mean": 0.8625,
+          "n": 40
+        },
+        "event_ordering": {
+          "mean": 0.6231944444444444,
+          "n": 40
+        },
+        "contradiction_resolution": {
+          "mean": 0.4125,
+          "n": 40
+        },
+        "abstention": {
+          "mean": 0.4,
+          "n": 40
+        }
+      },
+      "abstention_excluded_from_core": true,
+      "event_ordering_basis": "nugget_mean_fallback",
+      "per_ability": {
+        "abstention": {
+          "n": 40,
+          "mean": 0.4,
+          "truncated": 0,
+          "in_core": false
+        },
+        "contradiction_resolution": {
+          "n": 40,
+          "mean": 0.4125,
+          "truncated": 0,
+          "in_core": false
+        },
+        "event_ordering": {
+          "n": 40,
+          "mean": 0.6231944444444444,
+          "truncated": 0,
+          "in_core": false
+        },
+        "information_extraction": {
+          "n": 40,
+          "mean": 0.7479166666666667,
+          "truncated": 0,
+          "in_core": true
+        },
+        "instruction_following": {
+          "n": 40,
+          "mean": 0.84375,
+          "truncated": 1,
+          "in_core": false
+        },
+        "knowledge_update": {
+          "n": 40,
+          "mean": 0.575,
+          "truncated": 0,
+          "in_core": true
+        },
+        "multi_session_reasoning": {
+          "n": 40,
+          "mean": 0.552797619047619,
+          "truncated": 0,
+          "in_core": true
+        },
+        "preference_following": {
+          "n": 40,
+          "mean": 0.8625,
+          "truncated": 1,
+          "in_core": false
+        },
+        "summarization": {
+          "n": 40,
+          "mean": 0.6026041666666667,
+          "truncated": 0,
+          "in_core": true
+        },
+        "temporal_reasoning": {
+          "n": 40,
+          "mean": 0.625,
+          "truncated": 0,
+          "in_core": true
+        }
+      }
+    },
+    "rag": {
+      "run_id": "20260918_221626",
+      "inputs": {
+        "judged": {
+          "path": "/mnt/raid0/llm/epyc-inference-research/benchmarks/results/runs/20260918_221626/judged-rag.json",
+          "sha256": "6ca00aaed79e98b6980b7a6797d2677cb0a015fa76275c0fc0e45f3ba5cd6222"
+        },
+        "scored": {
+          "path": "/mnt/raid0/llm/epyc-inference-research/benchmarks/results/runs/20260918_221626/scored-beam-rag.json",
+          "sha256": "ee33f1d9e94af121e6006a5602880cc3ef29107cd17c829b76d182c76d3ff7dc"
+        },
+        "reader_results": {
+          "path": "/mnt/raid0/llm/epyc-inference-research/benchmarks/results/runs/20260918_221626/qwen36_35b_a3b_mtp_q8_local_baseline.json",
+          "sha256": "11daa83e46815296360ff9fab8d7c65cffc1ce0760c2c899fdb59347e4e36ad7"
+        }
+      },
+      "model_role": "qwen36_35b_a3b_mtp_q8_local",
+      "judge_model": "gemma-4-26B-A4B-it-ORIG-Q8_0",
+      "judge_prompt_version": "beam-unified-b2da22ea+question/v1",
+      "n_questions": 400,
+      "truncated_rows": 3,
+      "legacy_ten_ability_macro_mean": 0.6258521825396826,
+      "five_ability_core_mean": 0.5964702380952381,
+      "five_ability_core_breakdown": {
+        "information_extraction": {
+          "mean": 0.8083333333333333,
+          "n": 40
+        },
+        "multi_session_reasoning": {
+          "mean": 0.5463095238095238,
+          "n": 40
+        },
+        "knowledge_update": {
+          "mean": 0.625,
+          "n": 40
+        },
+        "temporal_reasoning": {
+          "mean": 0.55,
+          "n": 40
+        },
+        "summarization": {
+          "mean": 0.4527083333333334,
+          "n": 40
+        }
+      },
+      "separate_abilities": {
+        "instruction_following": {
+          "mean": 0.7625,
+          "n": 40
+        },
+        "preference_following": {
+          "mean": 0.85,
+          "n": 40
+        },
+        "event_ordering": {
+          "mean": 0.526170634920635,
+          "n": 40
+        },
+        "contradiction_resolution": {
+          "mean": 0.5875,
+          "n": 40
+        },
+        "abstention": {
+          "mean": 0.55,
+          "n": 40
+        }
+      },
+      "abstention_excluded_from_core": true,
+      "event_ordering_basis": "nugget_mean_fallback",
+      "per_ability": {
+        "abstention": {
+          "n": 40,
+          "mean": 0.55,
+          "truncated": 0,
+          "in_core": false
+        },
+        "contradiction_resolution": {
+          "n": 40,
+          "mean": 0.5875,
+          "truncated": 0,
+          "in_core": false
+        },
+        "event_ordering": {
+          "n": 40,
+          "mean": 0.526170634920635,
+          "truncated": 0,
+          "in_core": false
+        },
+        "information_extraction": {
+          "n": 40,
+          "mean": 0.8083333333333333,
+          "truncated": 0,
+          "in_core": true
+        },
+        "instruction_following": {
+          "n": 40,
+          "mean": 0.7625,
+          "truncated": 1,
+          "in_core": false
+        },
+        "knowledge_update": {
+          "n": 40,
+          "mean": 0.625,
+          "truncated": 0,
+          "in_core": true
+        },
+        "multi_session_reasoning": {
+          "n": 40,
+          "mean": 0.5463095238095238,
+          "truncated": 0,
+          "in_core": true
+        },
+        "preference_following": {
+          "n": 40,
+          "mean": 0.85,
+          "truncated": 1,
+          "in_core": false
+        },
+        "summarization": {
+          "n": 40,
+          "mean": 0.4527083333333334,
+          "truncated": 0,
+          "in_core": true
+        },
+        "temporal_reasoning": {
+          "n": 40,
+          "mean": 0.55,
+          "truncated": 1,
+          "in_core": true
+        }
+      }
+    },
+    "trace": {
+      "run_id": "20260918_232546",
+      "inputs": {
+        "judged": {
+          "path": "/mnt/raid0/llm/epyc-inference-research/benchmarks/results/runs/20260918_232546/judged-trace.json",
+          "sha256": "0cbc062f5ff06302d0f9d71e7e8407caf6a6555708196c654ea21e62aff8cbbe"
+        },
+        "scored": {
+          "path": "/mnt/raid0/llm/epyc-inference-research/benchmarks/results/runs/20260918_232546/scored-beam-trace.json",
+          "sha256": "90ea330948f38dcccd2566981f1ea4a3e8e8c174a0b4a7d7da57ec8544dc8a6a"
+        },
+        "reader_results": {
+          "path": "/mnt/raid0/llm/epyc-inference-research/benchmarks/results/runs/20260918_232546/qwen36_35b_a3b_mtp_q8_local_baseline.json",
+          "sha256": "8d9ab2bd5aa5cf8346dea999c4289113af0d65564296093e184b0399f0d0ca06"
+        }
+      },
+      "model_role": "qwen36_35b_a3b_mtp_q8_local",
+      "judge_model": "gemma-4-26B-A4B-it-ORIG-Q8_0",
+      "judge_prompt_version": "beam-unified-b2da22ea+question/v1",
+      "n_questions": 400,
+      "truncated_rows": 3,
+      "legacy_ten_ability_macro_mean": 0.649610615079365,
+      "five_ability_core_mean": 0.6028660714285714,
+      "five_ability_core_breakdown": {
+        "information_extraction": {
+          "mean": 0.7822916666666667,
+          "n": 40
+        },
+        "multi_session_reasoning": {
+          "mean": 0.5976190476190476,
+          "n": 40
+        },
+        "knowledge_update": {
+          "mean": 0.625,
+          "n": 40
+        },
+        "temporal_reasoning": {
+          "mean": 0.53125,
+          "n": 40
+        },
+        "summarization": {
+          "mean": 0.4781696428571428,
+          "n": 40
+        }
+      },
+      "separate_abilities": {
+        "instruction_following": {
+          "mean": 0.80625,
+          "n": 40
+        },
+        "preference_following": {
+          "mean": 0.8375,
+          "n": 40
+        },
+        "event_ordering": {
+          "mean": 0.5317757936507936,
+          "n": 40
+        },
+        "contradiction_resolution": {
+          "mean": 0.55625,
+          "n": 40
+        },
+        "abstention": {
+          "mean": 0.75,
+          "n": 40
+        }
+      },
+      "abstention_excluded_from_core": true,
+      "event_ordering_basis": "nugget_mean_fallback",
+      "per_ability": {
+        "abstention": {
+          "n": 40,
+          "mean": 0.75,
+          "truncated": 0,
+          "in_core": false
+        },
+        "contradiction_resolution": {
+          "n": 40,
+          "mean": 0.55625,
+          "truncated": 0,
+          "in_core": false
+        },
+        "event_ordering": {
+          "n": 40,
+          "mean": 0.5317757936507936,
+          "truncated": 0,
+          "in_core": false
+        },
+        "information_extraction": {
+          "n": 40,
+          "mean": 0.7822916666666667,
+          "truncated": 0,
+          "in_core": true
+        },
+        "instruction_following": {
+          "n": 40,
+          "mean": 0.80625,
+          "truncated": 0,
+          "in_core": false
+        },
+        "knowledge_update": {
+          "n": 40,
+          "mean": 0.625,
+          "truncated": 0,
+          "in_core": true
+        },
+        "multi_session_reasoning": {
+          "n": 40,
+          "mean": 0.5976190476190476,
+          "truncated": 0,
+          "in_core": true
+        },
+        "preference_following": {
+          "n": 40,
+          "mean": 0.8375,
+          "truncated": 1,
+          "in_core": false
+        },
+        "summarization": {
+          "n": 40,
+          "mean": 0.4781696428571428,
+          "truncated": 0,
+          "in_core": true
+        },
+        "temporal_reasoning": {
+          "n": 40,
+          "mean": 0.53125,
+          "truncated": 2,
+          "in_core": true
+        }
+      }
+    }
+  },
+  "paired_core_comparisons": {
+    "trace_vs_full": {
+      "n_paired": 200,
+      "paired_mean_delta": -0.017797619047619045,
+      "bootstrap_ci95": [
+        -0.06816666666666667,
+        0.03302976190476191
+      ],
+      "bootstrap": {
+        "seed": 20261208,
+        "resamples": 10000,
+        "unit": "question, stratified by ability"
+      },
+      "conversation_cluster_bootstrap_ci95": [
+        -0.07223214285714286,
+        0.036458333333333336
+      ],
+      "n_conversation_clusters": 20,
+      "sign_test": {
+        "wins": 31,
+        "losses": 50,
+        "ties": 119,
+        "p_two_sided": 0.04482852238579866
+      },
+      "mcnemar_exact": {
+        "pass_rule": "question score >= 0.5",
+        "only_first_passes": 20,
+        "only_second_passes": 31,
+        "p_two_sided": 0.16077960181198847
+      }
+    },
+    "trace_vs_rag": {
+      "n_paired": 200,
+      "paired_mean_delta": 0.006395833333333334,
+      "bootstrap_ci95": [
+        -0.043708333333333335,
+        0.055678571428571424
+      ],
+      "bootstrap": {
+        "seed": 20261208,
+        "resamples": 10000,
+        "unit": "question, stratified by ability"
+      },
+      "conversation_cluster_bootstrap_ci95": [
+        -0.05329166666666667,
+        0.06118749999999999
+      ],
+      "n_conversation_clusters": 20,
+      "sign_test": {
+        "wins": 40,
+        "losses": 37,
+        "ties": 123,
+        "p_two_sided": 0.8198929037490487
+      },
+      "mcnemar_exact": {
+        "pass_rule": "question score >= 0.5",
+        "only_first_passes": 23,
+        "only_second_passes": 20,
+        "p_two_sided": 0.7607916425613439
+      }
+    },
+    "rag_vs_full": {
+      "n_paired": 200,
+      "paired_mean_delta": -0.024193452380952375,
+      "bootstrap_ci95": [
+        -0.0713125,
+        0.023696428571428573
+      ],
+      "bootstrap": {
+        "seed": 20261208,
+        "resamples": 10000,
+        "unit": "question, stratified by ability"
+      },
+      "conversation_cluster_bootstrap_ci95": [
+        -0.08289285714285714,
+        0.029681547619047628
+      ],
+      "n_conversation_clusters": 20,
+      "sign_test": {
+        "wins": 29,
+        "losses": 49,
+        "ties": 122,
+        "p_two_sided": 0.030786495821399938
+      },
+      "mcnemar_exact": {
+        "pass_rule": "question score >= 0.5",
+        "only_first_passes": 16,
+        "only_second_passes": 30,
+        "p_two_sided": 0.054076031858869555
+      }
+    }
+  },
+  "comparison_notes": "p-values are not corrected for the three comparisons. One reader, one judge, one pass; judge-human agreement is not measured here.",
+  "receipt_gap_audit": {
+    "beam_run_receipt_present": {
+      "full": false,
+      "rag": false,
+      "trace": false
+    },
+    "checks": {
+      "prompt_matching": {
+        "status": "partial",
+        "observed": {
+          "final_question_turn_identical_across_arms": true,
+          "context_header_kind_by_arm": {
+            "full": [
+              "full"
+            ],
+            "rag": [
+              "retrieved"
+            ],
+            "trace": [
+              "retrieved"
+            ]
+          },
+          "recorded_inference_settings_identical": true
+        },
+        "not_proven": "No prompt_sha256 or closed_book field, and no record of the system prompt or chat template the server applied. Headers differ between full and retrieved arms by design."
+      },
+      "both_role_ingestion": {
+        "status": "partial",
+        "observed": {
+          "prompts_containing_both_role_labels": {
+            "full": 400,
+            "rag": 400,
+            "trace": 400
+          }
+        },
+        "not_proven": "No ingest_roles or indexed_role_counts: label presence in a prompt does not show every turn of both roles was indexed.",
+        "indexed_role_counts_recorded": {
+          "full": false,
+          "rag": false,
+          "trace": false
+        }
+      },
+      "matched_retrieval_budget": {
+        "status": "partial",
+        "observed": {
+          "retrieval_top_k_by_arm": {
+            "full": [
+              "None"
+            ],
+            "rag": [
+              "10"
+            ],
+            "trace": [
+              "10"
+            ]
+          },
+          "mean_prompt_chars_by_arm": {
+            "full": 614879.8675,
+            "rag": 43776.6725,
+            "trace": 44537.11
+          }
+        },
+        "not_proven": "rag and trace record the same top_k, but no token budget or retrieved-chunk count. full is unbudgeted, so comparisons with it are not budget-matched."
+      },
+      "dataset_sha256": {
+        "status": "missing",
+        "observed": {
+          "dataset_sha256_recorded": {
+            "full": false,
+            "rag": false,
+            "trace": false
+          }
+        },
+        "not_proven": "No dataset digest was captured at run time; hashing today's file would not prove what these runs read."
+      }
+    },
+    "missing_receipt_fields": [
+      "prompt_sha256",
+      "closed_book",
+      "system_prompt/chat_template",
+      "ingest_roles",
+      "indexed_role_counts",
+      "retrieved_chunk_count",
+      "retrieval_token_budget",
+      "dataset_sha256",
+      "beam_run_receipt.json"
+    ],
+    "m12b_satisfied": false,
+    "verdict": "Descriptive rescore only. M-12b needs a fresh prompt-matched run that writes beam_run_receipt.json for every arm."
+  }
+}

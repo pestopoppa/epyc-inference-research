@@ -48,6 +48,49 @@ from beam_scoring import (
 )
 
 
+#: M-12b headline for memory-quality comparisons (intake-1330 dive).
+DISCRIMINATING_CORE_ABILITIES = (
+    "information_extraction", "multi_session_reasoning", "knowledge_update",
+    "temporal_reasoning", "summarization",
+)
+#: Reported one by one; never averaged into the core headline.
+SEPARATE_REPORT_ABILITIES = (
+    "instruction_following", "preference_following", "event_ordering",
+    "contradiction_resolution", "abstention",
+)
+
+
+def canonical_ability(name: Any) -> Any:
+    """Normalise case, spaces, hyphens and British spelling; unknown names pass through."""
+    if not isinstance(name, str):
+        return name
+    key = name.strip().lower().replace("-", "_").replace(" ", "_")
+    key = "summarization" if key == "summarisation" else key
+    known = DISCRIMINATING_CORE_ABILITIES + SEPARATE_REPORT_ABILITIES
+    return key if key in known else name
+
+
+def five_ability_core(per_ability: Mapping[str, Mapping[str, Any]]) -> dict:
+    """The M-12b view of a fold's ``per_ability`` table.
+
+    The core mean is ``None`` unless all five core abilities were scored: a mean
+    over fewer columns is a different number.
+    """
+    def cell(ability: str) -> dict:
+        row = per_ability.get(ability)
+        return {"mean": row["score"], "n": row["questions"]} if row else {"mean": None, "n": 0}
+
+    core = {a: cell(a) for a in DISCRIMINATING_CORE_ABILITIES}
+    means = [c["mean"] for c in core.values() if c["n"]]
+    complete = len(means) == len(DISCRIMINATING_CORE_ABILITIES)
+    return {
+        "five_ability_core_mean": sum(means) / len(means) if complete else None,
+        "five_ability_core_breakdown": core,
+        "separate_abilities": {a: cell(a) for a in SEPARATE_REPORT_ABILITIES},
+        "abstention_excluded_from_core": True,
+    }
+
+
 def build_prompt_index(adapter) -> dict[str, dict]:
     """Prompt dicts by id, so a judged artifact can be checked against the dataset."""
     return {p["id"]: p for p in adapter.extract_all()}
@@ -71,6 +114,7 @@ def score_judged_payload(payload: Mapping[str, Any],
         reasons = sorted({str(u.get("reason")) for u in unjudged if isinstance(u, Mapping)})
         raise BEAMFoldError(f"{len(unjudged)} question(s) were never judged ({reasons}); "
                             "re-run judge_beam_run.py before folding")
+    records = [{**r, "ability": canonical_ability(r.get("ability"))} for r in records]
     unknown_ids = 0
     if prompt_index is not None:
         for record in records:
@@ -110,6 +154,7 @@ def score_judged_payload(payload: Mapping[str, Any],
         **{k: payload[k] for k in ("judge_backend", "cloud_judge", "judge_model_id", "judge_response_models",
                                    "judge_usage_totals") if k in payload},
         **folded,
+        **five_ability_core(folded["per_ability"]),
     }
     return {"summary": summary, "per_question": per_question}
 
