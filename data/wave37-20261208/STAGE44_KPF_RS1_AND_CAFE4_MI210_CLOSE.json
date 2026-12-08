@@ -1,0 +1,209 @@
+{
+  "schema": "epyc.stage44_kpf_rs1_and_cafe4_mi210_close.v1",
+  "date": "2026-12-08T15:25:11Z",
+  "commit": "0a183dfce446f96c53f890ab5e6000a987d9c3f8",
+  "kpf_rs1_mi210": {
+    "pass": true,
+    "fa_off_honest": {
+      "rc": 0,
+      "stdout": [
+        "{\"mutate_skip_snapshot\":false,\"logical_state_pass\":true,\"all_snapshot_slots_equal_clean_p\":false,\"exit_code\":0,",
+        "\"unwritten_slot_byte_flip\":{\"detected\":true,\"next_logits_max_abs_diff\":0},",
+        "\"rollback_controls\":[{\"np\":1,\"same_shape_twin_exact\":true,\"rollback_vs_clean_state_max_abs_diff\":0.128448,\"no_rollback_ubatch_split_state_max_abs_diff\":0.172927},{\"np\":4,\"same_shape_twin_exact\":true,\"rollback_vs_clean_state_max_abs_diff\":0.128448,\"no_rollback_ubatch_split_state_max_abs_diff\":0.172927}],",
+        "\"cases\":[",
+        "{\"case\":\"restore_np1\",\"live_hash\":\"d7d0b7c4e443bc7b\",\"clean_hash\":\"d7d0b7c4e443bc7b\",\"live_match\":true,\"next_token_state_match\":true,\"next_logits_max_abs_diff\":0,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"a4896d611097bc7b\",\"all_slots_match\":false,\"mismatched_slots\":[1,2,3,4,5,6,7,8],\"first_compared_slot\":0,\"slots_1_up_zero\":true},",
+        "{\"case\":\"rollback_seq_rm_np1\",\"live_hash\":\"03e3f0c9f430a41a\",\"clean_hash\":\"03e3f0c9f430a41a\",\"live_match\":true,\"next_token_state_match\":true,\"next_logits_max_abs_diff\":0,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"3a4d08e7deacd0ed\",\"all_slots_match\":true,\"mismatched_slots\":[],\"first_compared_slot\":4,\"slots_1_up_zero\":false},",
+        "{\"case\":\"rollback_partial_restore_np1\",\"live_hash\":\"d7d0b7c4e443bc7b\",\"clean_hash\":\"d7d0b7c4e443bc7b\",\"live_match\":true,\"next_token_state_match\":true,\"next_logits_max_abs_diff\":0,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"a4896d611097bc7b\",\"all_slots_match\":false,\"mismatched_slots\":[1,2,3,4,5,6,7,8],\"first_compared_slot\":0,\"slots_1_up_zero\":true},",
+        "{\"case\":\"fork_np4\",\"live_hash\":\"d7d0b7c4e443bc7b\",\"clean_hash\":\"d7d0b7c4e443bc7b\",\"live_match\":true,\"next_token_state_match\":true,\"next_logits_max_abs_diff\":1.90735e-06,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"74a605d3827e59c2\",\"all_slots_match\":false,\"mismatched_slots\":[1,2,3,4,5,6,7,8],\"first_compared_slot\":0,\"slots_1_up_zero\":true},",
+        "{\"case\":\"rollback_seq_rm_np4\",\"live_hash\":\"03e3f0c9f430a41a\",\"clean_hash\":\"03e3f0c9f430a41a\",\"live_match\":true,\"next_token_state_match\":true,\"next_logits_max_abs_diff\":0,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"4936dd71103370c1\",\"all_slots_match\":true,\"mismatched_slots\":[],\"first_compared_slot\":4,\"slots_1_up_zero\":false},",
+        "{\"case\":\"rollback_partial_restore_np4\",\"live_hash\":\"d7d0b7c4e443bc7b\",\"clean_hash\":\"d7d0b7c4e443bc7b\",\"live_match\":true,\"next_token_state_match\":true,\"next_logits_max_abs_diff\":1.90735e-06,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"0a690f9ebfb435e8\",\"all_slots_match\":false,\"mismatched_slots\":[1,2,3,4,5,6,7,8],\"first_compared_slot\":0,\"slots_1_up_zero\":true}]}"
+      ],
+      "stderr_tail": [
+        "llama_device_accept: lazy_skipped=2 flushed=2",
+        "note np=4 (informational): cross-shape 5-tok vs 1-tok ubatch state delta 0.172927",
+        "llama_device_accept: lazy_skipped=2 flushed=2",
+        "llama_device_accept: lazy_skipped=2 flushed=2",
+        "llama_device_accept: lazy_skipped=6 flushed=6",
+        "llama_device_accept: lazy_skipped=5 flushed=5",
+        "rollback_seq_rm_np4: live 03e3f0c9f430a41a vs 03e3f0c9f430a41a, next_ok=1 diff=0 neigh=1 aa=1 mismatched_slots=[]",
+        "llama_device_accept: lazy_skipped=6 flushed=6",
+        "llama_device_accept: lazy_skipped=6 flushed=6",
+        "llama_device_accept: lazy_skipped=1 flushed=1",
+        "rollback_partial_restore_np4: live d7d0b7c4e443bc7b vs d7d0b7c4e443bc7b, next_ok=1 diff=1.90735e-06 neigh=1 aa=1 mismatched_slots=[1,2,3,4,5,6,7,8]",
+        "llama_device_accept: lazy_skipped=6 flushed=6",
+        "llama_device_accept: lazy_skipped=2 flushed=2",
+        "llama_device_accept: lazy_skipped=3 flushed=3",
+        "llama_device_accept: lazy_skipped=3 flushed=3"
+      ]
+    },
+    "fa_off_mutate": {
+      "rc": 1,
+      "stdout": [
+        "{\"mutate_skip_snapshot\":true,\"logical_state_pass\":false,\"all_snapshot_slots_equal_clean_p\":false,\"exit_code\":1,",
+        "\"unwritten_slot_byte_flip\":{\"detected\":true,\"next_logits_max_abs_diff\":0},",
+        "\"rollback_controls\":[{\"np\":1,\"same_shape_twin_exact\":true,\"rollback_vs_clean_state_max_abs_diff\":0.128448,\"no_rollback_ubatch_split_state_max_abs_diff\":0.172927},{\"np\":4,\"same_shape_twin_exact\":true,\"rollback_vs_clean_state_max_abs_diff\":0.128448,\"no_rollback_ubatch_split_state_max_abs_diff\":0.172927}],",
+        "\"cases\":[",
+        "{\"case\":\"restore_np1\",\"live_hash\":\"3e18b80bb7cdea9b\",\"clean_hash\":\"d7d0b7c4e443bc7b\",\"live_match\":false,\"next_token_state_match\":false,\"next_logits_max_abs_diff\":0.437647,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"700d04142421ea9b\",\"all_slots_match\":false,\"mismatched_slots\":[0,1,2,3,4,5,6,7,8],\"first_compared_slot\":0,\"slots_1_up_zero\":true},",
+        "{\"case\":\"rollback_seq_rm_np1\",\"live_hash\":\"03e3f0c9f430a41a\",\"clean_hash\":\"03e3f0c9f430a41a\",\"live_match\":true,\"next_token_state_match\":true,\"next_logits_max_abs_diff\":0,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"3a4d08e7deacd0ed\",\"all_slots_match\":true,\"mismatched_slots\":[],\"first_compared_slot\":4,\"slots_1_up_zero\":false},",
+        "{\"case\":\"rollback_partial_restore_np1\",\"live_hash\":\"3e18b80bb7cdea9b\",\"clean_hash\":\"d7d0b7c4e443bc7b\",\"live_match\":false,\"next_token_state_match\":false,\"next_logits_max_abs_diff\":0.437647,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"700d04142421ea9b\",\"all_slots_match\":false,\"mismatched_slots\":[0,1,2,3,4,5,6,7,8],\"first_compared_slot\":0,\"slots_1_up_zero\":true},",
+        "{\"case\":\"fork_np4\",\"live_hash\":\"cf1bc5a2c40f16a6\",\"clean_hash\":\"d7d0b7c4e443bc7b\",\"live_match\":false,\"next_token_state_match\":false,\"next_logits_max_abs_diff\":0.546495,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"dadac00fbf5c9063\",\"all_slots_match\":false,\"mismatched_slots\":[0,1,2,3,4,5,6,7,8],\"first_compared_slot\":0,\"slots_1_up_zero\":true},",
+        "{\"case\":\"rollback_seq_rm_np4\",\"live_hash\":\"03e3f0c9f430a41a\",\"clean_hash\":\"03e3f0c9f430a41a\",\"live_match\":true,\"next_token_state_match\":true,\"next_logits_max_abs_diff\":0,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"4936dd71103370c1\",\"all_slots_match\":true,\"mismatched_slots\":[],\"first_compared_slot\":4,\"slots_1_up_zero\":false},",
+        "{\"case\":\"rollback_partial_restore_np4\",\"live_hash\":\"d7b6749568c9273a\",\"clean_hash\":\"d7d0b7c4e443bc7b\",\"live_match\":false,\"next_token_state_match\":false,\"next_logits_max_abs_diff\":0.459381,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"f8ba4eab1be2c775\",\"all_slots_match\":false,\"mismatched_slots\":[0,1,2,3,4,5,6,7,8],\"first_compared_slot\":0,\"slots_1_up_zero\":true}]}"
+      ],
+      "stderr_tail": [
+        "llama_device_accept: lazy_skipped=2 flushed=2",
+        "note np=4 (informational): cross-shape 5-tok vs 1-tok ubatch state delta 0.172927",
+        "llama_device_accept: lazy_skipped=2 flushed=2",
+        "llama_device_accept: lazy_skipped=2 flushed=2",
+        "llama_device_accept: lazy_skipped=6 flushed=6",
+        "llama_device_accept: lazy_skipped=5 flushed=5",
+        "rollback_seq_rm_np4: live 03e3f0c9f430a41a vs 03e3f0c9f430a41a, next_ok=1 diff=0 neigh=1 aa=1 mismatched_slots=[]",
+        "llama_device_accept: lazy_skipped=6 flushed=6",
+        "llama_device_accept: lazy_skipped=6 flushed=6",
+        "llama_device_accept: lazy_skipped=1 flushed=1",
+        "rollback_partial_restore_np4: live d7b6749568c9273a vs d7d0b7c4e443bc7b, next_ok=0 diff=0.459381 neigh=1 aa=1 mismatched_slots=[0,1,2,3,4,5,6,7,8]",
+        "llama_device_accept: lazy_skipped=6 flushed=6",
+        "llama_device_accept: lazy_skipped=2 flushed=2",
+        "llama_device_accept: lazy_skipped=3 flushed=3",
+        "llama_device_accept: lazy_skipped=3 flushed=3"
+      ]
+    },
+    "affine64_falsification": {
+      "rc": 1,
+      "stdout": [
+        "{\"mutate_skip_snapshot\":false,\"logical_state_pass\":false,\"all_snapshot_slots_equal_clean_p\":false,\"exit_code\":1,",
+        "\"unwritten_slot_byte_flip\":{\"detected\":true,\"next_logits_max_abs_diff\":0},",
+        "\"rollback_controls\":[{\"np\":1,\"same_shape_twin_exact\":true,\"rollback_vs_clean_state_max_abs_diff\":0.161841,\"no_rollback_ubatch_split_state_max_abs_diff\":0.198895},{\"np\":4,\"same_shape_twin_exact\":true,\"rollback_vs_clean_state_max_abs_diff\":0.161841,\"no_rollback_ubatch_split_state_max_abs_diff\":0.198895}],",
+        "\"cases\":[",
+        "{\"case\":\"restore_np1\",\"live_hash\":\"d11008ecba994fb7\",\"clean_hash\":\"d11008ecba994fb7\",\"live_match\":true,\"next_token_state_match\":true,\"next_logits_max_abs_diff\":0,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"41867283b2754fb7\",\"all_slots_match\":false,\"mismatched_slots\":[1,2,3,4,5,6,7,8],\"first_compared_slot\":0,\"slots_1_up_zero\":true},",
+        "{\"case\":\"rollback_seq_rm_np1\",\"live_hash\":\"7d83fc2e841c22d5\",\"clean_hash\":\"7d83fc2e841c22d5\",\"live_match\":true,\"next_token_state_match\":true,\"next_logits_max_abs_diff\":0,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"10af957036f9628d\",\"all_slots_match\":true,\"mismatched_slots\":[],\"first_compared_slot\":4,\"slots_1_up_zero\":false},",
+        "{\"case\":\"rollback_partial_restore_np1\",\"live_hash\":\"d11008ecba994fb7\",\"clean_hash\":\"d11008ecba994fb7\",\"live_match\":true,\"next_token_state_match\":true,\"next_logits_max_abs_diff\":0,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"41867283b2754fb7\",\"all_slots_match\":false,\"mismatched_slots\":[1,2,3,4,5,6,7,8],\"first_compared_slot\":0,\"slots_1_up_zero\":true},",
+        "{\"case\":\"fork_np4\",\"live_hash\":\"d11008ecba994fb7\",\"clean_hash\":\"d11008ecba994fb7\",\"live_match\":true,\"next_token_state_match\":false,\"next_logits_max_abs_diff\":0.270963,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"8042b6c919c73142\",\"all_slots_match\":false,\"mismatched_slots\":[1,2,3,4,5,6,7,8],\"first_compared_slot\":0,\"slots_1_up_zero\":true},",
+        "{\"case\":\"rollback_seq_rm_np4\",\"live_hash\":\"7d83fc2e841c22d5\",\"clean_hash\":\"7d83fc2e841c22d5\",\"live_match\":true,\"next_token_state_match\":true,\"next_logits_max_abs_diff\":0,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"07ae1728afe3d248\",\"all_slots_match\":true,\"mismatched_slots\":[],\"first_compared_slot\":4,\"slots_1_up_zero\":false},",
+        "{\"case\":\"rollback_partial_restore_np4\",\"live_hash\":\"d11008ecba994fb7\",\"clean_hash\":\"d11008ecba994fb7\",\"live_match\":true,\"next_token_state_match\":true,\"next_logits_max_abs_diff\":0,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"bf0651fa68a91796\",\"all_slots_match\":false,\"mismatched_slots\":[1,2,3,4,5,6,7,8],\"first_compared_slot\":0,\"slots_1_up_zero\":true}]}"
+      ],
+      "stderr_tail": [
+        "llama_device_accept: lazy_skipped=2 flushed=2",
+        "note np=4 (informational): cross-shape 5-tok vs 1-tok ubatch state delta 0.198895",
+        "llama_device_accept: lazy_skipped=2 flushed=2",
+        "llama_device_accept: lazy_skipped=2 flushed=2",
+        "llama_device_accept: lazy_skipped=6 flushed=6",
+        "llama_device_accept: lazy_skipped=5 flushed=5",
+        "rollback_seq_rm_np4: live 7d83fc2e841c22d5 vs 7d83fc2e841c22d5, next_ok=1 diff=0 neigh=1 aa=1 mismatched_slots=[]",
+        "llama_device_accept: lazy_skipped=6 flushed=6",
+        "llama_device_accept: lazy_skipped=6 flushed=6",
+        "llama_device_accept: lazy_skipped=1 flushed=1",
+        "rollback_partial_restore_np4: live d11008ecba994fb7 vs d11008ecba994fb7, next_ok=1 diff=0 neigh=1 aa=1 mismatched_slots=[1,2,3,4,5,6,7,8]",
+        "llama_device_accept: lazy_skipped=6 flushed=6",
+        "llama_device_accept: lazy_skipped=2 flushed=2",
+        "llama_device_accept: lazy_skipped=3 flushed=3",
+        "llama_device_accept: lazy_skipped=3 flushed=3"
+      ]
+    },
+    "fa_auto_full": {
+      "rc": 1,
+      "stdout": [
+        "{\"mutate_skip_snapshot\":false,\"logical_state_pass\":false,\"all_snapshot_slots_equal_clean_p\":false,\"exit_code\":1,",
+        "\"unwritten_slot_byte_flip\":{\"detected\":true,\"next_logits_max_abs_diff\":0},",
+        "\"rollback_controls\":[{\"np\":1,\"same_shape_twin_exact\":true,\"rollback_vs_clean_state_max_abs_diff\":0.161841,\"no_rollback_ubatch_split_state_max_abs_diff\":0.198895},{\"np\":4,\"same_shape_twin_exact\":true,\"rollback_vs_clean_state_max_abs_diff\":0.144851,\"no_rollback_ubatch_split_state_max_abs_diff\":0.198895}],",
+        "\"cases\":[",
+        "{\"case\":\"restore_np1\",\"live_hash\":\"d11008ecba994fb7\",\"clean_hash\":\"d11008ecba994fb7\",\"live_match\":true,\"next_token_state_match\":true,\"next_logits_max_abs_diff\":0,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"41867283b2754fb7\",\"all_slots_match\":false,\"mismatched_slots\":[1,2,3,4,5,6,7,8],\"first_compared_slot\":0,\"slots_1_up_zero\":true},",
+        "{\"case\":\"rollback_seq_rm_np1\",\"live_hash\":\"7d83fc2e841c22d5\",\"clean_hash\":\"7d83fc2e841c22d5\",\"live_match\":true,\"next_token_state_match\":true,\"next_logits_max_abs_diff\":0,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"10af957036f9628d\",\"all_slots_match\":true,\"mismatched_slots\":[],\"first_compared_slot\":4,\"slots_1_up_zero\":false},",
+        "{\"case\":\"rollback_partial_restore_np1\",\"live_hash\":\"d11008ecba994fb7\",\"clean_hash\":\"d11008ecba994fb7\",\"live_match\":true,\"next_token_state_match\":true,\"next_logits_max_abs_diff\":0,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"41867283b2754fb7\",\"all_slots_match\":false,\"mismatched_slots\":[1,2,3,4,5,6,7,8],\"first_compared_slot\":0,\"slots_1_up_zero\":true},",
+        "{\"case\":\"fork_np4\",\"live_hash\":\"d11008ecba994fb7\",\"clean_hash\":\"d11008ecba994fb7\",\"live_match\":true,\"next_token_state_match\":false,\"next_logits_max_abs_diff\":0.270963,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"7943996efb2272e0\",\"all_slots_match\":false,\"mismatched_slots\":[1,2,3,4,5,6,7,8],\"first_compared_slot\":0,\"slots_1_up_zero\":true},",
+        "{\"case\":\"rollback_seq_rm_np4\",\"live_hash\":\"faf2739de7e47a16\",\"clean_hash\":\"faf2739de7e47a16\",\"live_match\":true,\"next_token_state_match\":true,\"next_logits_max_abs_diff\":0,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"8a595e498d86b229\",\"all_slots_match\":true,\"mismatched_slots\":[],\"first_compared_slot\":4,\"slots_1_up_zero\":false},",
+        "{\"case\":\"rollback_partial_restore_np4\",\"live_hash\":\"d11008ecba994fb7\",\"clean_hash\":\"d11008ecba994fb7\",\"live_match\":true,\"next_token_state_match\":false,\"next_logits_max_abs_diff\":0.270963,\"neighbours_unchanged\":true,\"aa_floor_exact\":true,\"full_buffer_hash\":\"096eaf160103a503\",\"all_slots_match\":false,\"mismatched_slots\":[1,2,3,4,5,6,7,8],\"first_compared_slot\":0,\"slots_1_up_zero\":true}]}"
+      ],
+      "stderr_tail": [
+        "llama_device_accept: lazy_skipped=2 flushed=2",
+        "note np=4 (informational): cross-shape 5-tok vs 1-tok ubatch state delta 0.198895",
+        "llama_device_accept: lazy_skipped=2 flushed=2",
+        "llama_device_accept: lazy_skipped=2 flushed=2",
+        "llama_device_accept: lazy_skipped=6 flushed=6",
+        "llama_device_accept: lazy_skipped=5 flushed=5",
+        "rollback_seq_rm_np4: live faf2739de7e47a16 vs faf2739de7e47a16, next_ok=1 diff=0 neigh=1 aa=1 mismatched_slots=[]",
+        "llama_device_accept: lazy_skipped=6 flushed=6",
+        "llama_device_accept: lazy_skipped=6 flushed=6",
+        "llama_device_accept: lazy_skipped=1 flushed=1",
+        "rollback_partial_restore_np4: live d11008ecba994fb7 vs d11008ecba994fb7, next_ok=0 diff=0.270963 neigh=1 aa=1 mismatched_slots=[1,2,3,4,5,6,7,8]",
+        "llama_device_accept: lazy_skipped=6 flushed=6",
+        "llama_device_accept: lazy_skipped=2 flushed=2",
+        "llama_device_accept: lazy_skipped=3 flushed=3",
+        "llama_device_accept: lazy_skipped=3 flushed=3"
+      ]
+    }
+  },
+  "cafe4_mi210": {
+    "pass": false,
+    "jet_vb4_auto": {
+      "rc": 2,
+      "stdout": [
+        "{\"verdict\":\"FAIL\",\"fault_injected\":false,\"nonfault_ok\":true,\"fault_detected\":false,\"verify_batch\":4,\"draft_len\":4,\"draft_source\":\"forced\",\"accepted\":2,\"floor\":1.32322359,\"off_observe\":0,\"off_error\":1.22422171,\"observe_error\":1.22422171,\"fault_error\":11.1089697,\"fault_observe\":10.9744081,\"selected\":1,\"faulted\":1,\"fnv1a_off\":\"9dfed42cb83df6f5\",\"fnv1a_observe\":\"9dfed42cb83df6f5\",\"fnv1a_fault\":\"c7f82c7a5a3ed6f0\",\"fnv1a_oracle\":\"7b062d2f1cc23e3f\",\"fnv1a_batched\":\"ebf7a4002fd803ff\"}"
+      ],
+      "stderr_tail": [
+        "sched_reserve: graph nodes  = 3728",
+        "sched_reserve: graph splits = 1",
+        "sched_reserve: reserve took 28.33 ms, sched copies = 1",
+        "llama_device_accept: lazy_skipped=3 flushed=1",
+        "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+        "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+        "llama_device_accept: lazy_skipped=15 flushed=1",
+        "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+        "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+        "llama_device_accept: lazy_skipped=4 flushed=4",
+        "~llama_context:      ROCm0 compute buffer size is 125.6299 MiB, matches expectation of 125.6299 MiB",
+        "~llama_context:  ROCm_Host compute buffer size is   0.1299 MiB, matches expectation of   0.1299 MiB",
+        "llama_device_accept: lazy_skipped=3 flushed=3",
+        "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+        "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB"
+      ]
+    },
+    "jet_vb4_forced": {
+      "rc": 2,
+      "stdout": [
+        "{\"verdict\":\"FAIL\",\"fault_injected\":false,\"nonfault_ok\":true,\"fault_detected\":false,\"verify_batch\":4,\"draft_len\":4,\"draft_source\":\"forced\",\"accepted\":2,\"floor\":1.32322359,\"off_observe\":0,\"off_error\":1.22422171,\"observe_error\":1.22422171,\"fault_error\":11.1089697,\"fault_observe\":10.9744081,\"selected\":1,\"faulted\":1,\"fnv1a_off\":\"9dfed42cb83df6f5\",\"fnv1a_observe\":\"9dfed42cb83df6f5\",\"fnv1a_fault\":\"c7f82c7a5a3ed6f0\",\"fnv1a_oracle\":\"7b062d2f1cc23e3f\",\"fnv1a_batched\":\"ebf7a4002fd803ff\"}"
+      ],
+      "stderr_tail": [
+        "sched_reserve: graph nodes  = 3728",
+        "sched_reserve: graph splits = 1",
+        "sched_reserve: reserve took 44.92 ms, sched copies = 1",
+        "llama_device_accept: lazy_skipped=3 flushed=1",
+        "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+        "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+        "llama_device_accept: lazy_skipped=15 flushed=1",
+        "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+        "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+        "llama_device_accept: lazy_skipped=4 flushed=4",
+        "~llama_context:      ROCm0 compute buffer size is 125.6299 MiB, matches expectation of 125.6299 MiB",
+        "~llama_context:  ROCm_Host compute buffer size is   0.1299 MiB, matches expectation of   0.1299 MiB",
+        "llama_device_accept: lazy_skipped=3 flushed=3",
+        "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+        "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB"
+      ]
+    },
+    "jet_vb4_forced_fault": {
+      "rc": 2,
+      "stdout": [
+        "{\"verdict\":\"FAIL\",\"fault_injected\":true,\"nonfault_ok\":true,\"fault_detected\":false,\"verify_batch\":4,\"draft_len\":4,\"draft_source\":\"forced\",\"accepted\":2,\"floor\":1.32322359,\"off_observe\":0,\"off_error\":1.22422171,\"observe_error\":1.22422171,\"fault_error\":11.1089697,\"fault_observe\":10.9744081,\"selected\":1,\"faulted\":1,\"fnv1a_off\":\"9dfed42cb83df6f5\",\"fnv1a_observe\":\"9dfed42cb83df6f5\",\"fnv1a_fault\":\"c7f82c7a5a3ed6f0\",\"fnv1a_oracle\":\"7b062d2f1cc23e3f\",\"fnv1a_batched\":\"ebf7a4002fd803ff\"}"
+      ],
+      "stderr_tail": [
+        "sched_reserve: graph nodes  = 3728",
+        "sched_reserve: graph splits = 1",
+        "sched_reserve: reserve took 33.25 ms, sched copies = 1",
+        "llama_device_accept: lazy_skipped=3 flushed=1",
+        "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+        "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+        "llama_device_accept: lazy_skipped=15 flushed=1",
+        "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+        "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB",
+        "llama_device_accept: lazy_skipped=4 flushed=4",
+        "~llama_context:      ROCm0 compute buffer size is 125.6299 MiB, matches expectation of 125.6299 MiB",
+        "~llama_context:  ROCm_Host compute buffer size is   0.1299 MiB, matches expectation of   0.1299 MiB",
+        "llama_device_accept: lazy_skipped=3 flushed=3",
+        "~llama_context:      ROCm0 compute buffer size is 136.3800 MiB, matches expectation of 136.3800 MiB",
+        "~llama_context:  ROCm_Host compute buffer size is   1.1299 MiB, matches expectation of   1.1299 MiB"
+      ]
+    }
+  },
+  "content_sha256": "436f78b28308945529f2bafe723b5dcf6ace76d227b244ce62ee90e511fb4c31"
+}
