@@ -1,0 +1,374 @@
+{
+  "stage": 62,
+  "commit": "9ac7fddb0",
+  "started_utc": "2026-12-08T19:21:36.691633+00:00",
+  "arms": {
+    "ud_q4km_stock": {
+      "arm": "ud_q4km_stock",
+      "model": "/mnt/raid0/llm/tmp/exl3-lb1b/Qwen3.8-27B-UD-Q4_K_M.gguf",
+      "env": {
+        "GGML_HIP_Q4_MF": "0"
+      },
+      "cells": {
+        "d0_np1": {
+          "decode_tok_s": 31.53,
+          "step_rate_hz": 14.84,
+          "wall_s_incl_prefill": 4.377,
+          "acceptance": 0.1607,
+          "tokens_sha256": "789658b01f25dbb7bb17b7f92885db24a9eecd167304e01b4a8c9db1d563b508"
+        },
+        "d0_np4": {
+          "decode_tok_s": 67.65,
+          "step_rate_hz": 27.53,
+          "wall_s_incl_prefill": 9.758,
+          "acceptance": 0.1962,
+          "tokens_sha256": "73fe0ad5f9168b19bc85da3999fedf22eb3383db96c4a2778a07362c2dbcd338"
+        },
+        "d2k_np1": {
+          "decode_tok_s": 37.87,
+          "step_rate_hz": 14.91,
+          "wall_s_incl_prefill": 5.797,
+          "acceptance": 0.22,
+          "tokens_sha256": "b5427a76f8515dd324d79353a944e7d1dc4400d5b9f84b7d2012c56aef8701c0"
+        },
+        "d2k_np4": {
+          "decode_tok_s": 73.99,
+          "step_rate_hz": 23.36,
+          "wall_s_incl_prefill": 18.191,
+          "acceptance": 0.2978,
+          "tokens_sha256": "814bf3770684afbc6e016dc7633eed4d15fb36b451dac7884bf489dec6ad6d38"
+        },
+        "d8k_np1": {
+          "decode_tok_s": 70.79,
+          "step_rate_hz": 15.05,
+          "wall_s_incl_prefill": 10.244,
+          "acceptance": 0.5291,
+          "tokens_sha256": "0127feb88756bfbb0efdb89c7b5155d16e084cb0c42474fb2669e45212625efd"
+        },
+        "d8k_np4": {
+          "decode_tok_s": 42.7,
+          "step_rate_hz": 14.72,
+          "wall_s_incl_prefill": 45.181,
+          "acceptance": 0.2832,
+          "tokens_sha256": "d34110381ea0a9d3e0994180ff9b7a56202ae8f991d8e07ea76f486d119e00f2"
+        }
+      },
+      "target_model_buffer_mib": 15451.68
+    },
+    "ud_q4km_v3_nat": {
+      "arm": "ud_q4km_v3_nat",
+      "model": "/mnt/raid0/llm/tmp/exl3-lb1b/Qwen3.8-27B-UD-Q4_K_M.gguf",
+      "env": {
+        "GGML_HIP_Q4_MF": "1"
+      },
+      "cells": {
+        "d0_np1": {
+          "decode_tok_s": 36.27,
+          "step_rate_hz": 17.07,
+          "wall_s_incl_prefill": 3.839,
+          "acceptance": 0.1607,
+          "tokens_sha256": "789658b01f25dbb7bb17b7f92885db24a9eecd167304e01b4a8c9db1d563b508"
+        },
+        "d0_np4": {
+          "decode_tok_s": 70.2,
+          "step_rate_hz": 28.33,
+          "wall_s_incl_prefill": 8.663,
+          "acceptance": 0.2074,
+          "tokens_sha256": "2c97505d5b67d45687f32745722975d2ce38966a5379db8a827350b3bc782243"
+        },
+        "d2k_np1": {
+          "decode_tok_s": 44.14,
+          "step_rate_hz": 16.94,
+          "wall_s_incl_prefill": 5.334,
+          "acceptance": 0.2294,
+          "tokens_sha256": "189555d1847525d52e600f30d5bd0e0d20371683b63fd53d3264c4fc881c50d9"
+        },
+        "d2k_np4": {
+          "decode_tok_s": 77.22,
+          "step_rate_hz": 24.48,
+          "wall_s_incl_prefill": 17.944,
+          "acceptance": 0.2973,
+          "tokens_sha256": "9907a9afa05337fa3a68b04af29ab9770721d7466412e36eeb3f6286be329215"
+        },
+        "d8k_np1": {
+          "decode_tok_s": 49.34,
+          "step_rate_hz": 16.45,
+          "wall_s_incl_prefill": 11.153,
+          "acceptance": 0.2857,
+          "tokens_sha256": "a742dfb5296316be005f64d9668a4a3eafb5ec78b6fd43887a2afe049458f5c8"
+        },
+        "d8k_np4": {
+          "decode_tok_s": 41.61,
+          "step_rate_hz": 15.26,
+          "wall_s_incl_prefill": 46.099,
+          "acceptance": 0.2545,
+          "tokens_sha256": "66cefcc1bc75d7c908d36494006933eedac9ac62271a9015cc270cf4d7e24c7f"
+        }
+      },
+      "target_model_buffer_mib": 15451.68
+    },
+    "ud_q4km_v3_pack": {
+      "arm": "ud_q4km_v3_pack",
+      "model": "/mnt/raid0/llm/tmp/exl3-lb1b/Qwen3.8-27B-UD-Q4_K_M.gguf",
+      "env": {
+        "GGML_HIP_Q4_MF": "1",
+        "GGML_HIP_Q4_MF_REPACK": "1"
+      },
+      "cells": {
+        "d0_np1": {
+          "decode_tok_s": 38.52,
+          "step_rate_hz": 18.13,
+          "wall_s_incl_prefill": 4.156,
+          "acceptance": 0.1607,
+          "tokens_sha256": "789658b01f25dbb7bb17b7f92885db24a9eecd167304e01b4a8c9db1d563b508"
+        },
+        "d0_np4": {
+          "decode_tok_s": 71.73,
+          "step_rate_hz": 28.95,
+          "wall_s_incl_prefill": 8.476,
+          "acceptance": 0.2074,
+          "tokens_sha256": "2c97505d5b67d45687f32745722975d2ce38966a5379db8a827350b3bc782243"
+        },
+        "d2k_np1": {
+          "decode_tok_s": 46.23,
+          "step_rate_hz": 17.74,
+          "wall_s_incl_prefill": 5.227,
+          "acceptance": 0.2294,
+          "tokens_sha256": "189555d1847525d52e600f30d5bd0e0d20371683b63fd53d3264c4fc881c50d9"
+        },
+        "d2k_np4": {
+          "decode_tok_s": 76.68,
+          "step_rate_hz": 24.32,
+          "wall_s_incl_prefill": 17.977,
+          "acceptance": 0.2973,
+          "tokens_sha256": "9907a9afa05337fa3a68b04af29ab9770721d7466412e36eeb3f6286be329215"
+        },
+        "d8k_np1": {
+          "decode_tok_s": 51.5,
+          "step_rate_hz": 17.17,
+          "wall_s_incl_prefill": 11.179,
+          "acceptance": 0.2857,
+          "tokens_sha256": "a742dfb5296316be005f64d9668a4a3eafb5ec78b6fd43887a2afe049458f5c8"
+        },
+        "d8k_np4": {
+          "decode_tok_s": 41.41,
+          "step_rate_hz": 15.22,
+          "wall_s_incl_prefill": 46.097,
+          "acceptance": 0.2545,
+          "tokens_sha256": "66cefcc1bc75d7c908d36494006933eedac9ac62271a9015cc270cf4d7e24c7f"
+        }
+      },
+      "target_model_buffer_mib": 15451.68
+    },
+    "plain_q4km_stock": {
+      "arm": "plain_q4km_stock",
+      "model": "/mnt/raid0/llm/tmp/df2/target-precision-inputs/Qwen3.8-27B-Q4_K_M.gguf",
+      "env": {
+        "GGML_HIP_Q4_MF": "0"
+      },
+      "cells": {
+        "d0_np1": {
+          "decode_tok_s": 36.32,
+          "step_rate_hz": 15.16,
+          "wall_s_incl_prefill": 3.829,
+          "acceptance": 0.1995,
+          "tokens_sha256": "b9a53b7524ee53ceec666f6efde36ffd726b4277c277def73213acaabccfe2fa"
+        },
+        "d0_np4": {
+          "decode_tok_s": 65.72,
+          "step_rate_hz": 27.37,
+          "wall_s_incl_prefill": 9.707,
+          "acceptance": 0.1926,
+          "tokens_sha256": "f3180901a9224ef6d685bcab51aca8b3199e88b8cf971d2298fc5be20a463f15"
+        },
+        "d2k_np1": {
+          "decode_tok_s": 55.66,
+          "step_rate_hz": 14.51,
+          "wall_s_incl_prefill": 4.662,
+          "acceptance": 0.4053,
+          "tokens_sha256": "229d6ff7d3cc55ff398e9f72c8aef4ef933b3722400817db45fda694d1cfa8ad"
+        },
+        "d2k_np4": {
+          "decode_tok_s": 76.05,
+          "step_rate_hz": 24.0,
+          "wall_s_incl_prefill": 17.915,
+          "acceptance": 0.2896,
+          "tokens_sha256": "9af90d99bb05790ea2232ab104cdd6a1d2b952ded6787fd463cd55652bff9c59"
+        },
+        "d8k_np1": {
+          "decode_tok_s": 53.94,
+          "step_rate_hz": 15.25,
+          "wall_s_incl_prefill": 10.712,
+          "acceptance": 0.3625,
+          "tokens_sha256": "8b8149fa33df76056e134521dfdbca5dc3c28343c78e2f74c11546bb034f2644"
+        },
+        "d8k_np4": {
+          "decode_tok_s": 45.27,
+          "step_rate_hz": 14.78,
+          "wall_s_incl_prefill": 45.036,
+          "acceptance": 0.2903,
+          "tokens_sha256": "2850c74499ef38634e6b679643031aa5277fe45990c4a41888bdb24df321b9b5"
+        }
+      },
+      "target_model_buffer_mib": 18084.41
+    },
+    "plain_q4km_v3_nat": {
+      "arm": "plain_q4km_v3_nat",
+      "model": "/mnt/raid0/llm/tmp/df2/target-precision-inputs/Qwen3.8-27B-Q4_K_M.gguf",
+      "env": {
+        "GGML_HIP_Q4_MF": "1"
+      },
+      "cells": {
+        "d0_np1": {
+          "decode_tok_s": 41.93,
+          "step_rate_hz": 17.5,
+          "wall_s_incl_prefill": 3.352,
+          "acceptance": 0.1995,
+          "tokens_sha256": "5ab440a3401b69f2fb034dd6af1746ecfef008c00c7e56ca0b1bfa0708d28380"
+        },
+        "d0_np4": {
+          "decode_tok_s": 64.84,
+          "step_rate_hz": 28.47,
+          "wall_s_incl_prefill": 9.719,
+          "acceptance": 0.1775,
+          "tokens_sha256": "ffd9ea5a96b9c3b7ea436b66728ab01698491426bef19f5da092b1d7abf5db8b"
+        },
+        "d2k_np1": {
+          "decode_tok_s": 50.16,
+          "step_rate_hz": 17.27,
+          "wall_s_incl_prefill": 5.02,
+          "acceptance": 0.2721,
+          "tokens_sha256": "8caf5d13e1b473fb667610c1e7f9ed5418dac0b2ab295da9eeea54f7dc66461b"
+        },
+        "d2k_np4": {
+          "decode_tok_s": 74.08,
+          "step_rate_hz": 25.57,
+          "wall_s_incl_prefill": 18.484,
+          "acceptance": 0.2584,
+          "tokens_sha256": "87b9abe46d8942758950c0d84aada097f5612397b8b7a92f9e6cc066d7a2fd45"
+        },
+        "d8k_np1": {
+          "decode_tok_s": 61.3,
+          "step_rate_hz": 17.33,
+          "wall_s_incl_prefill": 10.909,
+          "acceptance": 0.3625,
+          "tokens_sha256": "8b8149fa33df76056e134521dfdbca5dc3c28343c78e2f74c11546bb034f2644"
+        },
+        "d8k_np4": {
+          "decode_tok_s": 44.44,
+          "step_rate_hz": 14.38,
+          "wall_s_incl_prefill": 44.677,
+          "acceptance": 0.2974,
+          "tokens_sha256": "257f702d0c74b7b78139ed33f757548686ba5833a129013b59cb28f0cde22b4d"
+        }
+      },
+      "target_model_buffer_mib": 18084.41
+    },
+    "plain_q4km_v3_pack": {
+      "arm": "plain_q4km_v3_pack",
+      "model": "/mnt/raid0/llm/tmp/df2/target-precision-inputs/Qwen3.8-27B-Q4_K_M.gguf",
+      "env": {
+        "GGML_HIP_Q4_MF": "1",
+        "GGML_HIP_Q4_MF_REPACK": "1"
+      },
+      "cells": {
+        "d0_np1": {
+          "decode_tok_s": 43.22,
+          "step_rate_hz": 18.04,
+          "wall_s_incl_prefill": 3.67,
+          "acceptance": 0.1995,
+          "tokens_sha256": "5ab440a3401b69f2fb034dd6af1746ecfef008c00c7e56ca0b1bfa0708d28380"
+        },
+        "d0_np4": {
+          "decode_tok_s": 66.88,
+          "step_rate_hz": 29.37,
+          "wall_s_incl_prefill": 9.337,
+          "acceptance": 0.1775,
+          "tokens_sha256": "ffd9ea5a96b9c3b7ea436b66728ab01698491426bef19f5da092b1d7abf5db8b"
+        },
+        "d2k_np1": {
+          "decode_tok_s": 51.56,
+          "step_rate_hz": 17.75,
+          "wall_s_incl_prefill": 4.889,
+          "acceptance": 0.2721,
+          "tokens_sha256": "8caf5d13e1b473fb667610c1e7f9ed5418dac0b2ab295da9eeea54f7dc66461b"
+        },
+        "d2k_np4": {
+          "decode_tok_s": 76.52,
+          "step_rate_hz": 24.07,
+          "wall_s_incl_prefill": 15.944,
+          "acceptance": 0.3117,
+          "tokens_sha256": "55342c6e63800502223024a3d41af6428fe5787299dcd9c70a4daf383dce5c30"
+        },
+        "d8k_np1": {
+          "decode_tok_s": 63.3,
+          "step_rate_hz": 17.89,
+          "wall_s_incl_prefill": 10.387,
+          "acceptance": 0.3625,
+          "tokens_sha256": "8b8149fa33df76056e134521dfdbca5dc3c28343c78e2f74c11546bb034f2644"
+        },
+        "d8k_np4": {
+          "decode_tok_s": 48.45,
+          "step_rate_hz": 15.61,
+          "wall_s_incl_prefill": 44.053,
+          "acceptance": 0.2974,
+          "tokens_sha256": "257f702d0c74b7b78139ed33f757548686ba5833a129013b59cb28f0cde22b4d"
+        }
+      },
+      "target_model_buffer_mib": 18084.41
+    },
+    "q8_0_ref": {
+      "arm": "q8_0_ref",
+      "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+      "env": {
+        "GGML_HIP_Q4_MF": "0"
+      },
+      "cells": {
+        "d0_np1": {
+          "decode_tok_s": 82.39,
+          "step_rate_hz": 17.66,
+          "wall_s_incl_prefill": 1.862,
+          "acceptance": 0.5238,
+          "tokens_sha256": "d3f582d699f821a9f1031cf31599811ced84b48e5df9d3f9262a1745d14c7309"
+        },
+        "d0_np4": {
+          "decode_tok_s": 94.89,
+          "step_rate_hz": 32.07,
+          "wall_s_incl_prefill": 7.187,
+          "acceptance": 0.2534,
+          "tokens_sha256": "34fa21c4e89b1e268a1b8fd519f3ecad4b734599e462df9625331bd74864df07"
+        },
+        "d2k_np1": {
+          "decode_tok_s": 40.03,
+          "step_rate_hz": 18.5,
+          "wall_s_incl_prefill": 5.437,
+          "acceptance": 0.1663,
+          "tokens_sha256": "83e6f6ae86d4639c76d674d4c1ce3fe8a91dcc2cd991ab4941100b74364b24b3"
+        },
+        "d2k_np4": {
+          "decode_tok_s": 97.86,
+          "step_rate_hz": 27.59,
+          "wall_s_incl_prefill": 16.578,
+          "acceptance": 0.321,
+          "tokens_sha256": "2329137269706105f64ae374d598a5b37e52b125179be4e566ddc971bba8575c"
+        },
+        "d8k_np1": {
+          "decode_tok_s": 59.31,
+          "step_rate_hz": 16.52,
+          "wall_s_incl_prefill": 9.736,
+          "acceptance": 0.3699,
+          "tokens_sha256": "938f8f3756106b69600708eb6e34bf85bda98616b72cbe1a97c8fe663de545cf"
+        },
+        "d8k_np4": {
+          "decode_tok_s": 45.09,
+          "step_rate_hz": 16.39,
+          "wall_s_incl_prefill": 42.527,
+          "acceptance": 0.2674,
+          "tokens_sha256": "c561ac2e078803e1921f1cf79f95f25324e89f96ebd9126d9dad55eac8225c9d"
+        }
+      },
+      "target_model_buffer_mib": 27260.57
+    }
+  },
+  "finished_utc": "2026-12-08T19:33:01.177441+00:00"
+}
