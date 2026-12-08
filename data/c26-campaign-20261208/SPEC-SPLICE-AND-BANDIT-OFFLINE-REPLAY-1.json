@@ -1,0 +1,842 @@
+{
+ "cohorts": {
+  "frontdoor_eval_sensitivity": {
+   "gate": {
+    "rule": "GO iff UCB uplift vs best fixed >= +3% and speedup > 1.0x",
+    "speedup_vs_no_draft": 1.01963,
+    "uplift_vs_best_fixed": -0.04115,
+    "verdict": "DROP",
+    "winning_fixed_drafter": "ngram_n2_k4"
+   },
+   "mixed": {
+    "arms": {
+     "ngram_n2_k4": {
+      "committed_tok_s": 24.97141,
+      "draft_acceptance": 0.23873,
+      "hit_rate": 0.08737,
+      "mean_accept_len_per_drafted_round": 0.94739,
+      "mean_committed_per_round": 1.18622,
+      "speedup_vs_no_draft": 1.06339
+     },
+     "ngram_n3_k8": {
+      "committed_tok_s": 24.14197,
+      "draft_acceptance": 0.19363,
+      "hit_rate": 0.04583,
+      "mean_accept_len_per_drafted_round": 1.52392,
+      "mean_committed_per_round": 1.13135,
+      "speedup_vs_no_draft": 1.02807
+     },
+     "ngram_n4_k8": {
+      "committed_tok_s": 24.27804,
+      "draft_acceptance": 0.24379,
+      "hit_rate": 0.02907,
+      "mean_accept_len_per_drafted_round": 1.91919,
+      "mean_committed_per_round": 1.09119,
+      "speedup_vs_no_draft": 1.03386
+     },
+     "ngram_n6_k16": {
+      "committed_tok_s": 23.708,
+      "draft_acceptance": 0.18424,
+      "hit_rate": 0.01248,
+      "mean_accept_len_per_drafted_round": 2.82862,
+      "mean_committed_per_round": 1.05124,
+      "speedup_vs_no_draft": 1.00959
+     },
+     "no_draft": {
+      "committed_tok_s": 23.48289,
+      "draft_acceptance": 0.0,
+      "hit_rate": 0.0,
+      "mean_accept_len_per_drafted_round": 0.0,
+      "mean_committed_per_round": 1.0,
+      "speedup_vs_no_draft": 1.0
+     },
+     "splice_k16": {
+      "committed_tok_s": 24.38826,
+      "draft_acceptance": 0.20161,
+      "hit_rate": 0.06644,
+      "mean_accept_len_per_drafted_round": 1.17897,
+      "mean_committed_per_round": 1.16715,
+      "speedup_vs_no_draft": 1.03855
+     },
+     "suffix_automaton_k16": {
+      "committed_tok_s": 19.9485,
+      "draft_acceptance": 0.0723,
+      "hit_rate": 0.07723,
+      "mean_accept_len_per_drafted_round": 1.10436,
+      "mean_committed_per_round": 1.20392,
+      "speedup_vs_no_draft": 0.84949
+     }
+    },
+    "best_fixed_arm": "ngram_n2_k4",
+    "hindsight_oracle_uplift_vs_best_fixed": 0.00646,
+    "ucb_named_orders": {
+     "coding_then_research": {
+      "best_fixed_arm": "ngram_n2_k4",
+      "cumulative_regret_vs_best_fixed_s": 118.35593,
+      "cumulative_regret_vs_oracle_s": 134.72332,
+      "per_step_regret_vs_best_fixed_s": 0.77866,
+      "per_step_regret_vs_oracle_s": 0.88634,
+      "pulls": {
+       "ngram_n2_k4": 32,
+       "ngram_n3_k8": 26,
+       "ngram_n4_k8": 26,
+       "ngram_n6_k16": 19,
+       "no_draft": 19,
+       "splice_k16": 23,
+       "suffix_automaton_k16": 7
+      },
+      "speedup_vs_no_draft": 1.01621,
+      "switches": 147,
+      "tok_s": 23.86354,
+      "uplift_vs_best_fixed": -0.04437
+     },
+     "interleaved": {
+      "best_fixed_arm": "ngram_n2_k4",
+      "cumulative_regret_vs_best_fixed_s": 87.86258,
+      "cumulative_regret_vs_oracle_s": 104.22996,
+      "per_step_regret_vs_best_fixed_s": 0.57804,
+      "per_step_regret_vs_oracle_s": 0.68572,
+      "pulls": {
+       "ngram_n2_k4": 39,
+       "ngram_n3_k8": 26,
+       "ngram_n4_k8": 22,
+       "ngram_n6_k16": 18,
+       "no_draft": 18,
+       "splice_k16": 20,
+       "suffix_automaton_k16": 9
+      },
+      "speedup_vs_no_draft": 1.02796,
+      "switches": 142,
+      "tok_s": 24.13947,
+      "uplift_vs_best_fixed": -0.03332
+     },
+     "research_then_coding": {
+      "best_fixed_arm": "ngram_n2_k4",
+      "cumulative_regret_vs_best_fixed_s": 135.51486,
+      "cumulative_regret_vs_oracle_s": 151.88224,
+      "per_step_regret_vs_best_fixed_s": 0.89155,
+      "per_step_regret_vs_oracle_s": 0.99923,
+      "pulls": {
+       "ngram_n2_k4": 27,
+       "ngram_n3_k8": 23,
+       "ngram_n4_k8": 31,
+       "ngram_n6_k16": 20,
+       "no_draft": 19,
+       "splice_k16": 25,
+       "suffix_automaton_k16": 7
+      },
+      "speedup_vs_no_draft": 1.00972,
+      "switches": 141,
+      "tok_s": 23.71104,
+      "uplift_vs_best_fixed": -0.05047
+     }
+    },
+    "ucb_order_sensitivity": {
+     "orders": 53,
+     "speedup_vs_no_draft_mean": 1.01963,
+     "uplift_vs_best_fixed_max": -0.02994,
+     "uplift_vs_best_fixed_mean": -0.04115,
+     "uplift_vs_best_fixed_min": -0.05256
+    }
+   },
+   "response_proxy_tokens": 63662,
+   "sources": [
+    {
+     "path": "benchmarks/results/eval/seeding_a9_source_family_seeding_eval_architect_general_frontdoor_20260704T053533Z.json",
+     "sha256": "18fb8538937c77d3b1a95a87ac1798b62b596b317735fd1ff13e589d4ca591fd",
+     "traces": {
+      "coding": 5,
+      "research_general": 9
+     }
+    },
+    {
+     "path": "benchmarks/results/eval/seeding_a9_source_family_seeding_eval_coder_escalation_frontdoor_20260705T185704Z.json",
+     "sha256": "fa50e3790c29c0f6133a9a912d5810983a50363c6a05d75dcd041b2760aae6fa",
+     "traces": {
+      "coding": 6,
+      "research_general": 9
+     }
+    },
+    {
+     "path": "benchmarks/results/eval/seeding_a9_source_family_seeding_eval_coder_escalation_frontdoor_20260706T134745Z.json",
+     "sha256": "1b2ddd815dc6546bfc452566e8280a5ec57401a1dbcbe80d13db56ef52316fb8",
+     "traces": {
+      "coding": 5,
+      "research_general": 10
+     }
+    },
+    {
+     "path": "benchmarks/results/eval/seeding_a9_source_family_seeding_eval_coder_escalation_frontdoor_20260707T015010Z.json",
+     "sha256": "c09fe32d95c402e89f3b5573a36c237a102ac407cdceaac474c24a728b8bfde2",
+     "traces": {
+      "coding": 7,
+      "research_general": 7
+     }
+    },
+    {
+     "path": "benchmarks/results/eval/seeding_a9_suite_hotpotqa_architect_general_frontdoor_20260704T053533Z.json",
+     "sha256": "f562f90a45cd7a444af88c9162c917f48cc4dff87e534dae2b584f142c1d7b48",
+     "traces": {
+      "coding": 0,
+      "research_general": 3
+     }
+    },
+    {
+     "path": "benchmarks/results/eval/seeding_a9_suite_hotpotqa_architect_general_frontdoor_20260705T185704Z.json",
+     "sha256": "044f2b9a7804c9ac9a326557c4871b157554f890da9b38b1ad2dab98fe953815",
+     "traces": {
+      "coding": 0,
+      "research_general": 3
+     }
+    },
+    {
+     "path": "benchmarks/results/eval/seeding_a9_suite_hotpotqa_architect_general_frontdoor_20260706T134745Z.json",
+     "sha256": "1a7814525e669a9956bffdd89268cde75d6e967d07bf66bcd1af41d1bd202a15",
+     "traces": {
+      "coding": 0,
+      "research_general": 4
+     }
+    },
+    {
+     "path": "benchmarks/results/eval/seeding_a9_suite_hotpotqa_architect_general_frontdoor_20260707T015010Z.json",
+     "sha256": "568a0135192dc11be4485071f12f6ecf36c58e283faad45a467cbbbc1de697e9",
+     "traces": {
+      "coding": 0,
+      "research_general": 3
+     }
+    },
+    {
+     "path": "benchmarks/results/eval/seeding_a9_suite_instruction_precision_architect_general_coder_escalation_suite_instruction_precision_architect_general_frontdoor_20260704T165725Z.json",
+     "sha256": "c6975f990f99fe288fc929c709a1c5c0abf261c55d268d439ffa3a88cb944596",
+     "traces": {
+      "coding": 0,
+      "research_general": 1
+     }
+    },
+    {
+     "path": "benchmarks/results/eval/seeding_a9_suite_instruction_precision_architect_general_frontdoor_20260704T053533Z.json",
+     "sha256": "07dc4cc20f1a805c1004b7677a9ff72cdfabb9465ba72ae54c2812bb01efab85",
+     "traces": {
+      "coding": 0,
+      "research_general": 16
+     }
+    },
+    {
+     "path": "benchmarks/results/eval/seeding_a9_suite_instruction_precision_architect_general_frontdoor_20260704T070135Z.json",
+     "sha256": "b6a90c690406f9776c9f1e6f8106a94ca66e7ee6be9dc74cc88e802cd317edb4",
+     "traces": {
+      "coding": 0,
+      "research_general": 14
+     }
+    },
+    {
+     "path": "benchmarks/results/orchestrator/seeding_live_a9_source_family_orchestrator_live_seed_architect_general_frontdoor_20260704T053533Z.json",
+     "sha256": "5167c9e5e3cceb0a15cb32a71f57c661c9e6407363ffaeb0948147d699471afd",
+     "traces": {
+      "coding": 7,
+      "research_general": 9
+     }
+    },
+    {
+     "path": "benchmarks/results/orchestrator/seeding_live_seed42.json",
+     "sha256": "3d1901988b574d488c23ecf11c2bb7598a0ac712701127b37981c82fd3d4afb3",
+     "traces": {
+      "coding": 0,
+      "research_general": 34
+     }
+    }
+   ],
+   "strata": {
+    "coding": {
+     "arms": {
+      "ngram_n2_k4": {
+       "committed_tok_s": 24.86966,
+       "draft_acceptance": 0.22049,
+       "hit_rate": 0.0997,
+       "mean_accept_len_per_drafted_round": 0.87489,
+       "mean_committed_per_round": 1.20444,
+       "speedup_vs_no_draft": 1.05905
+      },
+      "ngram_n3_k8": {
+       "committed_tok_s": 23.90838,
+       "draft_acceptance": 0.17373,
+       "hit_rate": 0.05192,
+       "mean_accept_len_per_drafted_round": 1.36644,
+       "mean_committed_per_round": 1.13707,
+       "speedup_vs_no_draft": 1.01812
+      },
+      "ngram_n4_k8": {
+       "committed_tok_s": 24.08283,
+       "draft_acceptance": 0.21195,
+       "hit_rate": 0.03127,
+       "mean_accept_len_per_drafted_round": 1.67437,
+       "mean_committed_per_round": 1.09031,
+       "speedup_vs_no_draft": 1.02555
+      },
+      "ngram_n6_k16": {
+       "committed_tok_s": 23.4787,
+       "draft_acceptance": 0.1477,
+       "hit_rate": 0.0133,
+       "mean_accept_len_per_drafted_round": 2.22222,
+       "mean_committed_per_round": 1.04433,
+       "speedup_vs_no_draft": 0.99982
+      },
+      "no_draft": {
+       "committed_tok_s": 23.48289,
+       "draft_acceptance": 0.0,
+       "hit_rate": 0.0,
+       "mean_accept_len_per_drafted_round": 0.0,
+       "mean_committed_per_round": 1.0,
+       "speedup_vs_no_draft": 1.0
+      },
+      "splice_k16": {
+       "committed_tok_s": 24.1831,
+       "draft_acceptance": 0.18491,
+       "hit_rate": 0.07438,
+       "mean_accept_len_per_drafted_round": 1.06667,
+       "mean_committed_per_round": 1.17615,
+       "speedup_vs_no_draft": 1.02982
+      },
+      "suffix_automaton_k16": {
+       "committed_tok_s": 19.02341,
+       "draft_acceptance": 0.06424,
+       "hit_rate": 0.08859,
+       "mean_accept_len_per_drafted_round": 0.97811,
+       "mean_committed_per_round": 1.21939,
+       "speedup_vs_no_draft": 0.8101
+      }
+     },
+     "traces": 30,
+     "ucb_request_level": {
+      "best_fixed_arm": "ngram_n2_k4",
+      "cumulative_regret_vs_best_fixed_s": 57.57232,
+      "cumulative_regret_vs_oracle_s": 58.77725,
+      "per_step_regret_vs_best_fixed_s": 1.91908,
+      "per_step_regret_vs_oracle_s": 1.95924,
+      "pulls": {
+       "ngram_n2_k4": 5,
+       "ngram_n3_k8": 5,
+       "ngram_n4_k8": 5,
+       "ngram_n6_k16": 4,
+       "no_draft": 4,
+       "splice_k16": 5,
+       "suffix_automaton_k16": 2
+      },
+      "speedup_vs_no_draft": 0.9825,
+      "switches": 29,
+      "tok_s": 23.07187,
+      "uplift_vs_best_fixed": -0.07229
+     }
+    },
+    "research_general": {
+     "arms": {
+      "ngram_n2_k4": {
+       "committed_tok_s": 25.01294,
+       "draft_acceptance": 0.24803,
+       "hit_rate": 0.08247,
+       "mean_accept_len_per_drafted_round": 0.98439,
+       "mean_committed_per_round": 1.17898,
+       "speedup_vs_no_draft": 1.06516
+      },
+      "ngram_n3_k8": {
+       "committed_tok_s": 24.23805,
+       "draft_acceptance": 0.20362,
+       "hit_rate": 0.04338,
+       "mean_accept_len_per_drafted_round": 1.60297,
+       "mean_committed_per_round": 1.12904,
+       "speedup_vs_no_draft": 1.03216
+      },
+      "ngram_n4_k8": {
+       "committed_tok_s": 24.35816,
+       "draft_acceptance": 0.25941,
+       "hit_rate": 0.02818,
+       "mean_accept_len_per_drafted_round": 2.03865,
+       "mean_committed_per_round": 1.09154,
+       "speedup_vs_no_draft": 1.03727
+      },
+      "ngram_n6_k16": {
+       "committed_tok_s": 23.80232,
+       "draft_acceptance": 0.20093,
+       "hit_rate": 0.01215,
+       "mean_accept_len_per_drafted_round": 3.11394,
+       "mean_committed_per_round": 1.05407,
+       "speedup_vs_no_draft": 1.0136
+      },
+      "no_draft": {
+       "committed_tok_s": 23.48289,
+       "draft_acceptance": 0.0,
+       "hit_rate": 0.0,
+       "mean_accept_len_per_drafted_round": 0.0,
+       "mean_committed_per_round": 1.0,
+       "speedup_vs_no_draft": 1.0
+      },
+      "splice_k16": {
+       "committed_tok_s": 24.4725,
+       "draft_acceptance": 0.2098,
+       "hit_rate": 0.06325,
+       "mean_accept_len_per_drafted_round": 1.2352,
+       "mean_committed_per_round": 1.16353,
+       "speedup_vs_no_draft": 1.04214
+      },
+      "suffix_automaton_k16": {
+       "committed_tok_s": 20.35003,
+       "draft_acceptance": 0.07655,
+       "hit_rate": 0.07271,
+       "mean_accept_len_per_drafted_round": 1.17121,
+       "mean_committed_per_round": 1.19775,
+       "speedup_vs_no_draft": 0.86659
+      }
+     },
+     "traces": 122,
+     "ucb_request_level": {
+      "best_fixed_arm": "ngram_n2_k4",
+      "cumulative_regret_vs_best_fixed_s": 77.50108,
+      "cumulative_regret_vs_oracle_s": 92.66353,
+      "per_step_regret_vs_best_fixed_s": 0.63525,
+      "per_step_regret_vs_oracle_s": 0.75954,
+      "pulls": {
+       "ngram_n2_k4": 23,
+       "ngram_n3_k8": 22,
+       "ngram_n4_k8": 18,
+       "ngram_n6_k16": 17,
+       "no_draft": 15,
+       "splice_k16": 19,
+       "suffix_automaton_k16": 8
+      },
+      "speedup_vs_no_draft": 1.02143,
+      "switches": 119,
+      "tok_s": 23.9862,
+      "uplift_vs_best_fixed": -0.04105
+     }
+    }
+   },
+   "traces": {
+    "coding": 30,
+    "research_general": 122
+   }
+  },
+  "primary_qwen36_benchmark": {
+   "gate": {
+    "rule": "GO iff UCB uplift vs best fixed >= +3% and speedup > 1.0x",
+    "speedup_vs_no_draft": 1.08859,
+    "uplift_vs_best_fixed": -0.06386,
+    "verdict": "DROP",
+    "winning_fixed_drafter": "ngram_n2_k4"
+   },
+   "mixed": {
+    "arms": {
+     "ngram_n2_k4": {
+      "committed_tok_s": 27.30692,
+      "draft_acceptance": 0.28713,
+      "hit_rate": 0.1813,
+      "mean_accept_len_per_drafted_round": 1.14149,
+      "mean_committed_per_round": 1.40653,
+      "speedup_vs_no_draft": 1.16284
+     },
+     "ngram_n3_k8": {
+      "committed_tok_s": 25.60196,
+      "draft_acceptance": 0.22372,
+      "hit_rate": 0.10198,
+      "mean_accept_len_per_drafted_round": 1.76587,
+      "mean_committed_per_round": 1.32377,
+      "speedup_vs_no_draft": 1.09024
+     },
+     "ngram_n4_k8": {
+      "committed_tok_s": 25.93599,
+      "draft_acceptance": 0.28525,
+      "hit_rate": 0.07062,
+      "mean_accept_len_per_drafted_round": 2.24994,
+      "mean_committed_per_round": 1.24481,
+      "speedup_vs_no_draft": 1.10446
+     },
+     "ngram_n6_k16": {
+      "committed_tok_s": 24.47923,
+      "draft_acceptance": 0.21133,
+      "hit_rate": 0.03392,
+      "mean_accept_len_per_drafted_round": 3.28745,
+      "mean_committed_per_round": 1.15741,
+      "speedup_vs_no_draft": 1.04243
+     },
+     "no_draft": {
+      "committed_tok_s": 23.48289,
+      "draft_acceptance": 0.0,
+      "hit_rate": 0.0,
+      "mean_accept_len_per_drafted_round": 0.0,
+      "mean_committed_per_round": 1.0,
+      "speedup_vs_no_draft": 1.0
+     },
+     "splice_k16": {
+      "committed_tok_s": 26.27955,
+      "draft_acceptance": 0.23804,
+      "hit_rate": 0.13582,
+      "mean_accept_len_per_drafted_round": 1.5482,
+      "mean_committed_per_round": 1.39537,
+      "speedup_vs_no_draft": 1.11909
+     },
+     "suffix_automaton_k16": {
+      "committed_tok_s": 19.45552,
+      "draft_acceptance": 0.08944,
+      "hit_rate": 0.15671,
+      "mean_accept_len_per_drafted_round": 1.40274,
+      "mean_committed_per_round": 1.4632,
+      "speedup_vs_no_draft": 0.8285
+     }
+    },
+    "best_fixed_arm": "ngram_n2_k4",
+    "hindsight_oracle_uplift_vs_best_fixed": 0.00163,
+    "ucb_named_orders": {
+     "coding_then_research": {
+      "best_fixed_arm": "ngram_n2_k4",
+      "cumulative_regret_vs_best_fixed_s": 390.44961,
+      "cumulative_regret_vs_oracle_s": 399.23633,
+      "per_step_regret_vs_best_fixed_s": 3.07441,
+      "per_step_regret_vs_oracle_s": 3.14359,
+      "pulls": {
+       "ngram_n2_k4": 40,
+       "ngram_n3_k8": 17,
+       "ngram_n4_k8": 27,
+       "ngram_n6_k16": 11,
+       "no_draft": 11,
+       "splice_k16": 15,
+       "suffix_automaton_k16": 6
+      },
+      "speedup_vs_no_draft": 1.08428,
+      "switches": 104,
+      "tok_s": 25.46212,
+      "uplift_vs_best_fixed": -0.06756
+     },
+     "interleaved": {
+      "best_fixed_arm": "ngram_n2_k4",
+      "cumulative_regret_vs_best_fixed_s": 373.38049,
+      "cumulative_regret_vs_oracle_s": 382.16721,
+      "per_step_regret_vs_best_fixed_s": 2.94,
+      "per_step_regret_vs_oracle_s": 3.00919,
+      "pulls": {
+       "ngram_n2_k4": 38,
+       "ngram_n3_k8": 22,
+       "ngram_n4_k8": 14,
+       "ngram_n6_k16": 12,
+       "no_draft": 10,
+       "splice_k16": 23,
+       "suffix_automaton_k16": 8
+      },
+      "speedup_vs_no_draft": 1.0875,
+      "switches": 107,
+      "tok_s": 25.53754,
+      "uplift_vs_best_fixed": -0.0648
+     },
+     "research_then_coding": {
+      "best_fixed_arm": "ngram_n2_k4",
+      "cumulative_regret_vs_best_fixed_s": 443.0533,
+      "cumulative_regret_vs_oracle_s": 451.84002,
+      "per_step_regret_vs_best_fixed_s": 3.48861,
+      "per_step_regret_vs_oracle_s": 3.5578,
+      "pulls": {
+       "ngram_n2_k4": 27,
+       "ngram_n3_k8": 20,
+       "ngram_n4_k8": 23,
+       "ngram_n6_k16": 15,
+       "no_draft": 11,
+       "splice_k16": 26,
+       "suffix_automaton_k16": 5
+      },
+      "speedup_vs_no_draft": 1.0745,
+      "switches": 107,
+      "tok_s": 25.23246,
+      "uplift_vs_best_fixed": -0.07597
+     }
+    },
+    "ucb_order_sensitivity": {
+     "orders": 53,
+     "speedup_vs_no_draft_mean": 1.08859,
+     "uplift_vs_best_fixed_max": -0.03792,
+     "uplift_vs_best_fixed_mean": -0.06386,
+     "uplift_vs_best_fixed_min": -0.09221
+    }
+   },
+   "response_proxy_tokens": 147158,
+   "sensitivity": {
+    "exploration_c": {
+     "0.05": -0.06575,
+     "0.1": -0.06206,
+     "0.25": -0.05156,
+     "0.5": -0.07462,
+     "1.0": -0.07736,
+     "2.0": -0.0959
+    },
+    "per_draft_token_cost_scale": {
+     "0.25": {
+      "rule": "GO iff UCB uplift vs best fixed >= +3% and speedup > 1.0x",
+      "speedup_vs_no_draft": 1.26107,
+      "uplift_vs_best_fixed": -0.05637,
+      "verdict": "DROP",
+      "winning_fixed_drafter": "ngram_n2_k4"
+     },
+     "0.5": {
+      "rule": "GO iff UCB uplift vs best fixed >= +3% and speedup > 1.0x",
+      "speedup_vs_no_draft": 1.19476,
+      "uplift_vs_best_fixed": -0.0615,
+      "verdict": "DROP",
+      "winning_fixed_drafter": "ngram_n2_k4"
+     },
+     "2.0": {
+      "rule": "GO iff UCB uplift vs best fixed >= +3% and speedup > 1.0x",
+      "speedup_vs_no_draft": 0.95672,
+      "uplift_vs_best_fixed": -0.04328,
+      "verdict": "DROP",
+      "winning_fixed_drafter": "no_draft"
+     }
+    },
+    "stream_repeated_20x_uplift": -0.01665,
+    "switch_overhead_ms": {
+     "0.0": -0.07462,
+     "5.0": -0.07438,
+     "50.0": -0.04603,
+     "500.0": -0.06707
+    },
+    "ucb_per_round_informational": {
+     "committed_tok_s": 26.47295,
+     "note": "not implementable via per-request speculative.type",
+     "uplift_vs_best_fixed": -0.03054
+    }
+   },
+   "sources": [
+    {
+     "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-Q8_0.gguf",
+     "path": "benchmarks/results/runs/20260430_151713/qwen36_q8_0_baseline.json",
+     "proxy_over_reported_completion_tokens_median": 1.227,
+     "sha256": "5b407d9979d04641b3965933296ecb58deea89c07b66de115c4115f27a8bbeaf",
+     "traces": {
+      "coding": 10,
+      "research_general": 60
+     }
+    },
+    {
+     "model_path": "/mnt/raid0/llm/models/Qwen3.6-27B-Q8_0.gguf",
+     "path": "benchmarks/results/runs/20260430_151713/qwen36_27b_q8_baseline.json",
+     "proxy_over_reported_completion_tokens_median": 1.229,
+     "sha256": "05e80df42bdb7e856c204bc648db5449179b05f06c39c3c3cca06b6908cd61dd",
+     "traces": {
+      "coding": 8,
+      "research_general": 49
+     }
+    }
+   ],
+   "strata": {
+    "coding": {
+     "arms": {
+      "ngram_n2_k4": {
+       "committed_tok_s": 26.74001,
+       "draft_acceptance": 0.27327,
+       "hit_rate": 0.16292,
+       "mean_accept_len_per_drafted_round": 1.08415,
+       "mean_committed_per_round": 1.36193,
+       "speedup_vs_no_draft": 1.1387
+      },
+      "ngram_n3_k8": {
+       "committed_tok_s": 25.25979,
+       "draft_acceptance": 0.21808,
+       "hit_rate": 0.08591,
+       "mean_accept_len_per_drafted_round": 1.72278,
+       "mean_committed_per_round": 1.28036,
+       "speedup_vs_no_draft": 1.07567
+      },
+      "ngram_n4_k8": {
+       "committed_tok_s": 25.6231,
+       "draft_acceptance": 0.28492,
+       "hit_rate": 0.05918,
+       "mean_accept_len_per_drafted_round": 2.25223,
+       "mean_committed_per_round": 1.21054,
+       "speedup_vs_no_draft": 1.09114
+      },
+      "ngram_n6_k16": {
+       "committed_tok_s": 24.41239,
+       "draft_acceptance": 0.21779,
+       "hit_rate": 0.02842,
+       "mean_accept_len_per_drafted_round": 3.42227,
+       "mean_committed_per_round": 1.13509,
+       "speedup_vs_no_draft": 1.03958
+      },
+      "no_draft": {
+       "committed_tok_s": 23.48289,
+       "draft_acceptance": 0.0,
+       "hit_rate": 0.0,
+       "mean_accept_len_per_drafted_round": 0.0,
+       "mean_committed_per_round": 1.0,
+       "speedup_vs_no_draft": 1.0
+      },
+      "splice_k16": {
+       "committed_tok_s": 25.68887,
+       "draft_acceptance": 0.22384,
+       "hit_rate": 0.11942,
+       "mean_accept_len_per_drafted_round": 1.43927,
+       "mean_committed_per_round": 1.34369,
+       "speedup_vs_no_draft": 1.09394
+      },
+      "suffix_automaton_k16": {
+       "committed_tok_s": 19.5177,
+       "draft_acceptance": 0.08761,
+       "hit_rate": 0.14218,
+       "mean_accept_len_per_drafted_round": 1.36769,
+       "mean_committed_per_round": 1.4186,
+       "speedup_vs_no_draft": 0.83115
+      }
+     },
+     "traces": 18,
+     "ucb_request_level": {
+      "best_fixed_arm": "ngram_n2_k4",
+      "cumulative_regret_vs_best_fixed_s": 79.39652,
+      "cumulative_regret_vs_oracle_s": 79.5257,
+      "per_step_regret_vs_best_fixed_s": 4.41092,
+      "per_step_regret_vs_oracle_s": 4.41809,
+      "pulls": {
+       "ngram_n2_k4": 4,
+       "ngram_n3_k8": 2,
+       "ngram_n4_k8": 3,
+       "ngram_n6_k16": 2,
+       "no_draft": 2,
+       "splice_k16": 3,
+       "suffix_automaton_k16": 2
+      },
+      "speedup_vs_no_draft": 1.05299,
+      "switches": 17,
+      "tok_s": 24.72715,
+      "uplift_vs_best_fixed": -0.07528
+     }
+    },
+    "research_general": {
+     "arms": {
+      "ngram_n2_k4": {
+       "committed_tok_s": 27.43219,
+       "draft_acceptance": 0.28999,
+       "hit_rate": 0.18541,
+       "mean_accept_len_per_drafted_round": 1.15336,
+       "mean_committed_per_round": 1.41652,
+       "speedup_vs_no_draft": 1.16818
+      },
+      "ngram_n3_k8": {
+       "committed_tok_s": 25.67689,
+       "draft_acceptance": 0.22482,
+       "hit_rate": 0.10559,
+       "mean_accept_len_per_drafted_round": 1.77424,
+       "mean_committed_per_round": 1.33351,
+       "speedup_vs_no_draft": 1.09343
+      },
+      "ngram_n4_k8": {
+       "committed_tok_s": 26.00439,
+       "draft_acceptance": 0.28531,
+       "hit_rate": 0.07318,
+       "mean_accept_len_per_drafted_round": 2.24952,
+       "mean_committed_per_round": 1.25245,
+       "speedup_vs_no_draft": 1.10738
+      },
+      "ngram_n6_k16": {
+       "committed_tok_s": 24.49367,
+       "draft_acceptance": 0.21018,
+       "hit_rate": 0.03514,
+       "mean_accept_len_per_drafted_round": 3.26385,
+       "mean_committed_per_round": 1.16234,
+       "speedup_vs_no_draft": 1.04304
+      },
+      "no_draft": {
+       "committed_tok_s": 23.48289,
+       "draft_acceptance": 0.0,
+       "hit_rate": 0.0,
+       "mean_accept_len_per_drafted_round": 0.0,
+       "mean_committed_per_round": 1.0,
+       "speedup_vs_no_draft": 1.0
+      },
+      "splice_k16": {
+       "committed_tok_s": 26.41036,
+       "draft_acceptance": 0.24095,
+       "hit_rate": 0.13952,
+       "mean_accept_len_per_drafted_round": 1.57084,
+       "mean_committed_per_round": 1.40702,
+       "speedup_vs_no_draft": 1.12466
+      },
+      "suffix_automaton_k16": {
+       "committed_tok_s": 19.44217,
+       "draft_acceptance": 0.08982,
+       "hit_rate": 0.15996,
+       "mean_accept_len_per_drafted_round": 1.40989,
+       "mean_committed_per_round": 1.47317,
+       "speedup_vs_no_draft": 0.82793
+      }
+     },
+     "traces": 109,
+     "ucb_request_level": {
+      "best_fixed_arm": "ngram_n2_k4",
+      "cumulative_regret_vs_best_fixed_s": 382.69296,
+      "cumulative_regret_vs_oracle_s": 391.35049,
+      "per_step_regret_vs_best_fixed_s": 3.51094,
+      "per_step_regret_vs_oracle_s": 3.59037,
+      "pulls": {
+       "ngram_n2_k4": 31,
+       "ngram_n3_k8": 14,
+       "ngram_n4_k8": 19,
+       "ngram_n6_k16": 12,
+       "no_draft": 10,
+       "splice_k16": 18,
+       "suffix_automaton_k16": 5
+      },
+      "speedup_vs_no_draft": 1.07497,
+      "switches": 95,
+      "tok_s": 25.24343,
+      "uplift_vs_best_fixed": -0.07979
+     }
+    }
+   },
+   "traces": {
+    "coding": 18,
+    "research_general": 109
+   }
+  }
+ },
+ "cost_model": {
+  "base_ms": 42.5842,
+  "calibration_path": "data/cpu_v12_unified/2026-12-07_spec_suffix_v5_portable_arm_1_cpu.json",
+  "calibration_scope": "Zen 5 48T Qwen4-35B-A3B Q8_0, 2-turn C++ edit",
+  "calibration_sha256": "8791c038db51b5172da581207fb8bdbb3830c2c2fef481641576426e3bedd650",
+  "drafter_overhead_ms": {
+   "ngram_n2_k4": 0.005,
+   "ngram_n3_k8": 0.005,
+   "ngram_n4_k8": 0.005,
+   "ngram_n6_k16": 0.005,
+   "no_draft": 0.0,
+   "splice_k16": 0.05,
+   "suffix_automaton_k16": 0.001
+  },
+  "per_draft_token_ms": 6.2994
+ },
+ "evidence_class": "offline simulation; no inference, no GPU",
+ "frontdoor_sensitivity_verdict": {
+  "rule": "GO iff UCB uplift vs best fixed >= +3% and speedup > 1.0x",
+  "speedup_vs_no_draft": 1.01963,
+  "uplift_vs_best_fixed": -0.04115,
+  "verdict": "DROP",
+  "winning_fixed_drafter": "ngram_n2_k4"
+ },
+ "inspected_without_response_text": [
+  "epyc-orchestrator/logs/progress/*.jsonl (sampled first 100 lines per file)",
+  "epyc-orchestrator/logs/serving_calls/*.jsonl (sampled first 100 lines per file)",
+  "epyc-orchestrator/logs/inference_tap*.jsonl (no such file)"
+ ],
+ "limitations": [
+  "regex subword proxy, not model BPE",
+  "retained benchmark/eval transcripts, not live frontdoor traffic",
+  "single-turn traces: no multi-turn prior-turn context was found retained",
+  "frontdoor cohort prompts are truncated at 200 chars and some answers truncated",
+  "splice arm is a clean-room heuristic; MTP/DFlash arms not replayable",
+  "wall-clock is modelled, not measured"
+ ],
+ "schema": "epyc.spec_splice_bandit_offline_replay.v1",
+ "script_sha256": "63b501d49f81c8377a3406ae32c8402bdef23ae76af184a29d08e71b8f7dc6c3",
+ "task_id": "SPEC-SPLICE-AND-BANDIT-OFFLINE-REPLAY-1",
+ "verdict": {
+  "rule": "GO iff UCB uplift vs best fixed >= +3% and speedup > 1.0x",
+  "speedup_vs_no_draft": 1.08859,
+  "uplift_vs_best_fixed": -0.06386,
+  "verdict": "DROP",
+  "winning_fixed_drafter": "ngram_n2_k4"
+ }
+}
