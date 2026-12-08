@@ -1,0 +1,244 @@
+{
+  "id": "CAFE3-SPIRIT-CPU-DB4588BF2",
+  "date": "2026-12-08",
+  "base": "db4588bf2",
+  "state": "committed fork/experimental/s2-cafe3-spirit-20261208@3ca3f9a51",
+  "files": [
+    "common/CMakeLists.txt",
+    "common/speculative-cafe3.h",
+    "common/speculative.cpp",
+    "common/speculative.h",
+    "tests/CMakeLists.txt",
+    "tests/test-cafe3-controller.cpp"
+  ],
+  "unit": {
+    "target": "test-cafe3-controller",
+    "checks": 86,
+    "failures": 0,
+    "new_missing_field_initializer_warnings": 0,
+    "preexisting_llama_batch_parent_warnings": 7
+  },
+  "default_off_bit_identity": "4/4 vs db4588bf2 in both reps",
+  "spec_vs_target_only_identity": "FAIL for every speculative arm, including unmodified db4588bf2 k=4 (1/4)",
+  "base_k2_equals_new_off_k2": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "divergence_gaps_logprob": {
+    "base_k4_r0": [
+      {
+        "prompt": 1,
+        "pos": 36,
+        "top1_top2_gap": 0.4447,
+        "arm_token_gap": null
+      },
+      {
+        "prompt": 2,
+        "pos": 25,
+        "top1_top2_gap": 0.2579,
+        "arm_token_gap": 0.2579
+      },
+      {
+        "prompt": 3,
+        "pos": 80,
+        "top1_top2_gap": 0.1642,
+        "arm_token_gap": 0.1642
+      }
+    ],
+    "on_k4_r0": [
+      {
+        "prompt": 0,
+        "pos": 84,
+        "top1_top2_gap": 0.0387,
+        "arm_token_gap": 0.0387
+      },
+      {
+        "prompt": 1,
+        "pos": 45,
+        "top1_top2_gap": 0.1466,
+        "arm_token_gap": 0.1466
+      },
+      {
+        "prompt": 2,
+        "pos": 29,
+        "top1_top2_gap": 0.3289,
+        "arm_token_gap": 0.3289
+      },
+      {
+        "prompt": 3,
+        "pos": 80,
+        "top1_top2_gap": 0.1642,
+        "arm_token_gap": 0.1642
+      }
+    ],
+    "static_k2_r0": [
+      {
+        "prompt": 1,
+        "pos": 35,
+        "top1_top2_gap": 11.4771,
+        "arm_token_gap": 11.9028
+      },
+      {
+        "prompt": 3,
+        "pos": 80,
+        "top1_top2_gap": 0.1642,
+        "arm_token_gap": 0.1642
+      }
+    ],
+    "on_conf04_r0": [
+      {
+        "prompt": 0,
+        "pos": 84,
+        "top1_top2_gap": 0.0387,
+        "arm_token_gap": 0.0387
+      },
+      {
+        "prompt": 1,
+        "pos": 16,
+        "top1_top2_gap": 0.4092,
+        "arm_token_gap": 0.4219
+      },
+      {
+        "prompt": 3,
+        "pos": 80,
+        "top1_top2_gap": 0.1642,
+        "arm_token_gap": 0.1642
+      }
+    ],
+    "on_conf04_r1": [
+      {
+        "prompt": 1,
+        "pos": 16,
+        "top1_top2_gap": 0.4092,
+        "arm_token_gap": 0.4219
+      },
+      {
+        "prompt": 3,
+        "pos": 80,
+        "top1_top2_gap": 0.1642,
+        "arm_token_gap": 0.1642
+      }
+    ]
+  },
+  "arms": {
+    "base_k4": {
+      "tok_s": [
+        24.19,
+        16.1
+      ],
+      "accepted": 364,
+      "drafted": 562,
+      "match_base_k4": [
+        4,
+        4
+      ],
+      "match_nospec": [
+        1,
+        1
+      ],
+      "telemetry": []
+    },
+    "off_k4": {
+      "tok_s": [
+        24.31,
+        14.95
+      ],
+      "accepted": 364,
+      "drafted": 562,
+      "match_base_k4": [
+        4,
+        4
+      ],
+      "match_nospec": [
+        1,
+        1
+      ],
+      "telemetry": []
+    },
+    "on_k4": {
+      "tok_s": [
+        24.91,
+        12.99
+      ],
+      "accepted": 350,
+      "drafted": 500,
+      "match_base_k4": [
+        0,
+        0
+      ],
+      "match_nospec": [
+        0,
+        0
+      ],
+      "telemetry": [
+        "0.43.784.283 I statistics cafe3: selected-cap rounds [0..4] = 12,14,13,12,106, probes = 48, conf cuts = 0",
+        "0.43.784.284 I statistics cafe3: seq 0 incumbent = 4, switches = 0, slope = 0.000 us/token"
+      ]
+    },
+    "static_k2": {
+      "tok_s": [
+        19.29,
+        11.78
+      ],
+      "accepted": 313,
+      "drafted": 386,
+      "match_base_k4": [
+        1,
+        1
+      ],
+      "match_nospec": [
+        2,
+        2
+      ],
+      "telemetry": []
+    },
+    "nospec": {
+      "tok_s": [
+        7.57,
+        7.51
+      ],
+      "accepted": 0,
+      "drafted": 0,
+      "match_base_k4": [
+        1,
+        1
+      ],
+      "match_nospec": [
+        4,
+        4
+      ],
+      "telemetry": []
+    },
+    "on_conf04": {
+      "tok_s": [
+        11.32,
+        11.86
+      ],
+      "accepted": 333,
+      "drafted": 423,
+      "match_base_k4": [
+        1,
+        2
+      ],
+      "match_nospec": [
+        1,
+        2
+      ],
+      "telemetry": [
+        "0.47.337.401 I statistics cafe3: selected-cap rounds [0..4] = 12,13,14,13,111, probes = 48, conf cuts = 47",
+        "0.47.337.402 I statistics cafe3: seq 0 incumbent = 4, switches = 0, slope = 158.140 us/token"
+      ]
+    }
+  },
+  "server_crashes": 0,
+  "caveats": [
+    "host load ~68 from other jobs: tok/s not usable for a speed verdict",
+    "SPEC-WIDTH-468 handoff text not found; implemented from the task wording",
+    "de-trend control: with drift alone hysteresis already prevents collapse; de-trending shown to help recovery only",
+    "LLAMA_CAFE3_CONF_MIN (default 0) is an added knob",
+    "P9 gate not run"
+  ],
+  "commit": "3ca3f9a51"
+}
