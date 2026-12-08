@@ -1,0 +1,314 @@
+{
+  "commit": "184b8c93fc8a8964d5b10220b13b7fa734bb51e0",
+  "complete": true,
+  "shape": "llama-bench p=512 n=128 r=2 fa=1 mmp=0 t=16",
+  "fit": {
+    "iq3_xxs": {
+      "max_ngl": 49,
+      "oom_at_ngl": null,
+      "block_count": 48,
+      "fits_full_model_on_64gb": true,
+      "rc": 0,
+      "results": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_gpu_layers": 49,
+          "avg_ts": 365.875726,
+          "stddev_ts": 14.268168,
+          "model_size": 75828974080,
+          "model_n_params": 176943899520
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 128,
+          "n_gpu_layers": 49,
+          "avg_ts": 35.128642,
+          "stddev_ts": 0.308668,
+          "model_size": 75828974080,
+          "model_n_params": 176943899520
+        }
+      ]
+    },
+    "iq4_xs": {
+      "max_ngl": 49,
+      "oom_at_ngl": null,
+      "block_count": 48,
+      "fits_full_model_on_64gb": true,
+      "rc": 0,
+      "results": [
+        {
+          "n_prompt": 512,
+          "n_gen": 0,
+          "n_gpu_layers": 49,
+          "avg_ts": 1130.465506,
+          "stddev_ts": 1.347071,
+          "model_size": 93671559680,
+          "model_n_params": 176943899520
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 128,
+          "n_gpu_layers": 49,
+          "avg_ts": 67.244361,
+          "stddev_ts": 0.3765,
+          "model_size": 93671559680,
+          "model_n_params": 176943899520
+        }
+      ]
+    }
+  },
+  "mul_mat_rc": 0,
+  "mul_mat_count": 21,
+  "mul_mat": [
+    {
+      "case": "type_a=q4_K,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "q4_K",
+      "m": 4096,
+      "n": 1,
+      "k": 14336,
+      "runs": 25560,
+      "us_per_run": 40.09,
+      "tflops": 2.93
+    },
+    {
+      "case": "type_a=iq3_xxs,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "iq3_xxs",
+      "m": 4096,
+      "n": 1,
+      "k": 14336,
+      "runs": 34932,
+      "us_per_run": 28.95,
+      "tflops": 4.06
+    },
+    {
+      "case": "type_a=iq3_s,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "iq3_s",
+      "m": 4096,
+      "n": 1,
+      "k": 14336,
+      "runs": 29820,
+      "us_per_run": 33.71,
+      "tflops": 3.48
+    },
+    {
+      "case": "type_a=q4_K,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "q4_K",
+      "m": 4096,
+      "n": 2,
+      "k": 14336,
+      "runs": 17040,
+      "us_per_run": 60.1,
+      "tflops": 3.91
+    },
+    {
+      "case": "type_a=iq3_xxs,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "iq3_xxs",
+      "m": 4096,
+      "n": 2,
+      "k": 14336,
+      "runs": 14910,
+      "us_per_run": 68.02,
+      "tflops": 3.45
+    },
+    {
+      "case": "type_a=iq3_s,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "iq3_s",
+      "m": 4096,
+      "n": 2,
+      "k": 14336,
+      "runs": 23004,
+      "us_per_run": 43.47,
+      "tflops": 5.4
+    },
+    {
+      "case": "type_a=q4_K,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "q4_K",
+      "m": 4096,
+      "n": 3,
+      "k": 14336,
+      "runs": 11928,
+      "us_per_run": 84.18,
+      "tflops": 4.19
+    },
+    {
+      "case": "type_a=iq3_xxs,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "iq3_xxs",
+      "m": 4096,
+      "n": 3,
+      "k": 14336,
+      "runs": 11360,
+      "us_per_run": 89.37,
+      "tflops": 3.94
+    },
+    {
+      "case": "type_a=iq3_s,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "iq3_s",
+      "m": 4096,
+      "n": 3,
+      "k": 14336,
+      "runs": 18176,
+      "us_per_run": 55.35,
+      "tflops": 6.37
+    },
+    {
+      "case": "type_a=q4_K,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "q4_K",
+      "m": 4096,
+      "n": 4,
+      "k": 14336,
+      "runs": 10224,
+      "us_per_run": 99.86,
+      "tflops": 4.7
+    },
+    {
+      "case": "type_a=iq3_xxs,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "iq3_xxs",
+      "m": 4096,
+      "n": 4,
+      "k": 14336,
+      "runs": 10011,
+      "us_per_run": 99.92,
+      "tflops": 4.7
+    },
+    {
+      "case": "type_a=iq3_s,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "iq3_s",
+      "m": 4096,
+      "n": 4,
+      "k": 14336,
+      "runs": 15975,
+      "us_per_run": 63.27,
+      "tflops": 7.42
+    },
+    {
+      "case": "type_a=q4_K,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "q4_K",
+      "m": 4096,
+      "n": 5,
+      "k": 14336,
+      "runs": 10773,
+      "us_per_run": 93.98,
+      "tflops": 6.25
+    },
+    {
+      "case": "type_a=iq3_xxs,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "iq3_xxs",
+      "m": 4096,
+      "n": 5,
+      "k": 14336,
+      "runs": 9918,
+      "us_per_run": 101.68,
+      "tflops": 5.77
+    },
+    {
+      "case": "type_a=iq3_s,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "iq3_s",
+      "m": 4096,
+      "n": 5,
+      "k": 14336,
+      "runs": 11457,
+      "us_per_run": 87.77,
+      "tflops": 6.69
+    },
+    {
+      "case": "type_a=q4_K,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "q4_K",
+      "m": 4096,
+      "n": 8,
+      "k": 14336,
+      "runs": 11342,
+      "us_per_run": 88.61,
+      "tflops": 10.6
+    },
+    {
+      "case": "type_a=iq3_xxs,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "iq3_xxs",
+      "m": 4096,
+      "n": 8,
+      "k": 14336,
+      "runs": 6741,
+      "us_per_run": 149.92,
+      "tflops": 6.27
+    },
+    {
+      "case": "type_a=iq3_s,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "iq3_s",
+      "m": 4096,
+      "n": 8,
+      "k": 14336,
+      "runs": 10486,
+      "us_per_run": 95.81,
+      "tflops": 9.81
+    },
+    {
+      "case": "type_a=q4_K,type_b=f32,m=4096,n=512,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "q4_K",
+      "m": 4096,
+      "n": 512,
+      "k": 14336,
+      "runs": 826,
+      "us_per_run": 1213.22,
+      "tflops": 49.56
+    },
+    {
+      "case": "type_a=iq3_xxs,type_b=f32,m=4096,n=512,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "iq3_xxs",
+      "m": 4096,
+      "n": 512,
+      "k": 14336,
+      "runs": 828,
+      "us_per_run": 1208.93,
+      "tflops": 49.74
+    },
+    {
+      "case": "type_a=iq3_s,type_b=f32,m=4096,n=512,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1",
+      "type_a": "iq3_s",
+      "m": 4096,
+      "n": 512,
+      "k": 14336,
+      "runs": 828,
+      "us_per_run": 1209.79,
+      "tflops": 49.7
+    }
+  ],
+  "box": "ISTA-GSQ-RCO-IQ3XXS-KLD-SPEED-1",
+  "leg": "gpu_mi210_64gb",
+  "k1_compliance": "Unedited ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/IQ3_XXS only (sole local unedited ISTA-DASLab GSQ-RCO pack; alesha-pro strictly excluded per K1)",
+  "cpu_leg_eir_commit": "f29d91339",
+  "gguf_offset_memory_breakdown_gib": {
+    "iq3_xxs": {
+      "total_disk": 70.62,
+      "gpu_weights_all48_plus_out": 43.54,
+      "cpu_ple_plus_embd": 27.08,
+      "ple_cpu": 26.82,
+      "embd_cpu": 0.25,
+      "moe_exps": 39.97,
+      "blk_non_exps": 3.02,
+      "output": 0.55
+    },
+    "iq4_xs": {
+      "total_disk": 87.24,
+      "gpu_weights_all48_plus_out": 59.79,
+      "cpu_ple_plus_embd": 27.45,
+      "ple_cpu": 26.82,
+      "embd_cpu": 0.63,
+      "moe_exps": 55.43,
+      "blk_non_exps": 3.68,
+      "output": 0.67
+    }
+  },
+  "comparison_mi210_ngl49": {
+    "iq3_xxs_pp512_ts": 365.88,
+    "iq3_xxs_tg128_ts": 35.13,
+    "iq4_xs_pp512_ts": 1130.47,
+    "iq4_xs_tg128_ts": 67.24,
+    "iq3_vs_iq4_pp512_pct": -67.63,
+    "iq3_vs_iq4_tg128_pct": -47.76,
+    "vram_headroom_savings_gib": 16.25
+  },
+  "verdict": {
+    "dense_iq3_xxs_mmvq_kernel_work": "DROP",
+    "reason": "0 dense tensors in ISTA GSQ-RCO use IQ3_XXS (S2 EIR@f29d91339); on MI210 dense MUL_MAT(4096,14336) iq3_xxs is already +38.5% faster than q4_K at n=1 (28.95 vs 40.09 us) and flat at n=4 (99.92 vs 99.86 us). Both ISTA IQ3_XXS (43.54 GiB GPU weights) and UD-IQ4_XS (59.79 GiB GPU weights) fit all 48/48 layers + output (-ngl 49) on 64 GiB MI210 because 26.82 GiB per_layer_token_embd stays CPU-resident; UD-IQ4_XS beats ISTA IQ3_XXS by 1.91x decode (67.24 vs 35.13 t/s) and 3.09x prefill (1130.47 vs 365.88 t/s) because ISTA places 58 IQ2_* + 12 IQ3_XXS + 38 T42 tensors in MoE exps."
+  }
+}
