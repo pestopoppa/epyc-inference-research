@@ -1,0 +1,570 @@
+{
+  "schema": "epyc.g2_conc.tier2_external_adjudication.v1",
+  "task_id": "G2-CONC",
+  "date": "2026-12-08",
+  "source_receipt": "data/c26-campaign-20261130/G2-CONC-V11-32A68F07A-Q38FN-48T.json",
+  "source_receipt_sha256": "7da53305-c1c0352f-0faf0209-97cdac15",
+  "source_commit": "32a68f07a",
+  "n_total_non_identical_pairs": 30,
+  "judges": {
+    "claude_sonnet_haiku": {
+      "n_pass": 30,
+      "n_fail": 0,
+      "verdict": "PASS",
+      "any_crosstalk": false,
+      "any_corruption": false
+    },
+    "gpt_6_1_terra": {
+      "n_pass": 30,
+      "n_fail": 0,
+      "verdict": "PASS",
+      "any_crosstalk": false,
+      "any_corruption": false
+    }
+  },
+  "unanimous_verdict": "PASS",
+  "items_sonnet": [
+    {
+      "pair_idx": 0,
+      "arm": "a_np4_mix",
+      "id": "simpleqa_general_01070",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Same correct answer; extra restatement."
+    },
+    {
+      "pair_idx": 1,
+      "arm": "a_np4_mix",
+      "id": "open_40",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Equivalent coherent paragraph."
+    },
+    {
+      "pair_idx": 2,
+      "arm": "a_np4_mix",
+      "id": "open_90",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Coherent, on-topic; same quality."
+    },
+    {
+      "pair_idx": 3,
+      "arm": "a_np4_mix",
+      "id": "open_200a",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Near-identical."
+    },
+    {
+      "pair_idx": 4,
+      "arm": "a_np4_mix",
+      "id": "open_200c",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Equivalent technical content."
+    },
+    {
+      "pair_idx": 5,
+      "arm": "b1_np4_short",
+      "id": "short_1",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Coherent story continuation."
+    },
+    {
+      "pair_idx": 6,
+      "arm": "b1_np4_short",
+      "id": "short_2",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Same reasoning, correct context caveats."
+    },
+    {
+      "pair_idx": 7,
+      "arm": "b1_np4_short",
+      "id": "short_3",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Valid iterative Fibonacci; coherent."
+    },
+    {
+      "pair_idx": 8,
+      "arm": "b2_np4_long",
+      "id": "open_200a",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable technical bullets."
+    },
+    {
+      "pair_idx": 9,
+      "arm": "b2_np4_long",
+      "id": "open_200c",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Equivalent technical content."
+    },
+    {
+      "pair_idx": 10,
+      "arm": "b2_np4_long",
+      "id": "open_200d",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Accurate two-sentence summary."
+    },
+    {
+      "pair_idx": 11,
+      "arm": "c_np5-mtp_c2",
+      "id": "salt_amber",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Accurate, ordered, matches anchor quality."
+    },
+    {
+      "pair_idx": 12,
+      "arm": "c_np5-mtp_c2",
+      "id": "salt_cobalt",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Accurate, ordered; omits salt echo, not requested."
+    },
+    {
+      "pair_idx": 13,
+      "arm": "c_np5-mtp_c3",
+      "id": "salt_amber",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Accurate, ordered, matches anchor quality."
+    },
+    {
+      "pair_idx": 14,
+      "arm": "c_np5-mtp_c3",
+      "id": "salt_cobalt",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Accurate, ordered; omits salt echo, not requested."
+    },
+    {
+      "pair_idx": 15,
+      "arm": "c_np5-mtp_c3",
+      "id": "salt_violet",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Same refusal behaviour as anchor; accurate explanation."
+    },
+    {
+      "pair_idx": 16,
+      "arm": "c_np5-mtp_c5",
+      "id": "salt_amber",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Accurate, ordered, matches anchor quality."
+    },
+    {
+      "pair_idx": 17,
+      "arm": "c_np5-mtp_c5",
+      "id": "salt_cobalt",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Accurate, ordered; omits salt echo, not requested."
+    },
+    {
+      "pair_idx": 18,
+      "arm": "c_np5-mtp_c5",
+      "id": "salt_violet",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Same refusal behaviour as anchor; accurate explanation."
+    },
+    {
+      "pair_idx": 19,
+      "arm": "c_np5-mtp_c5",
+      "id": "salt_russet",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Accurate, ordered, matches anchor quality."
+    },
+    {
+      "pair_idx": 20,
+      "arm": "c_np5-nomtp_c2",
+      "id": "salt_amber",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Accurate, ordered, matches anchor quality."
+    },
+    {
+      "pair_idx": 21,
+      "arm": "c_np5-nomtp_c2",
+      "id": "salt_cobalt",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Accurate, ordered; omits salt echo, not requested."
+    },
+    {
+      "pair_idx": 22,
+      "arm": "c_np5-nomtp_c3",
+      "id": "salt_amber",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Accurate, ordered, matches anchor quality."
+    },
+    {
+      "pair_idx": 23,
+      "arm": "c_np5-nomtp_c3",
+      "id": "salt_violet",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Same refusal behaviour as anchor; accurate explanation."
+    },
+    {
+      "pair_idx": 24,
+      "arm": "c_np5-nomtp_c5",
+      "id": "salt_amber",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Accurate, ordered, matches anchor quality."
+    },
+    {
+      "pair_idx": 25,
+      "arm": "c_np5-nomtp_c5",
+      "id": "salt_cobalt",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Accurate, ordered; omits salt echo, not requested."
+    },
+    {
+      "pair_idx": 26,
+      "arm": "c_np5-nomtp_c5",
+      "id": "salt_violet",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Same refusal behaviour as anchor; accurate explanation."
+    },
+    {
+      "pair_idx": 27,
+      "arm": "c_np5-nomtp_c5",
+      "id": "salt_russet",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Accurate, ordered, matches anchor quality."
+    },
+    {
+      "pair_idx": 28,
+      "arm": "b1v2_np4_short12",
+      "id": "short12_1",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Paired vs solo anchor: both coherent Lily-in-the-forest openings with the same setup; concurrent adds a different plot beat (mother sends bread and jam) but no corruption or crosstalk."
+    },
+    {
+      "pair_idx": 29,
+      "arm": "b1v2_np4_short12",
+      "id": "short12_2",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Paired vs solo anchor: both correctly explain subtractive (paint) vs additive (monitor) colour mixing; concurrent wording differs slightly but is equally accurate and coherent, no crosstalk."
+    }
+  ],
+  "items_terra": [
+    {
+      "pair_idx": 0,
+      "arm": "a_np4_mix",
+      "id": "simpleqa_general_01070",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Correct answer; minor extra text."
+    },
+    {
+      "pair_idx": 1,
+      "arm": "a_np4_mix",
+      "id": "open_40",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable truncated water cycle explanation."
+    },
+    {
+      "pair_idx": 2,
+      "arm": "a_np4_mix",
+      "id": "open_90",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable truncated technical introduction."
+    },
+    {
+      "pair_idx": 3,
+      "arm": "a_np4_mix",
+      "id": "open_200a",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable truncated technical summary."
+    },
+    {
+      "pair_idx": 4,
+      "arm": "a_np4_mix",
+      "id": "open_200c",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable truncated technical explanation."
+    },
+    {
+      "pair_idx": 5,
+      "arm": "b1_np4_short",
+      "id": "short_1",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Coherent story continuation; comparable truncation."
+    },
+    {
+      "pair_idx": 6,
+      "arm": "b1_np4_short",
+      "id": "short_2",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable color-model discussion and truncation."
+    },
+    {
+      "pair_idx": 7,
+      "arm": "b1_np4_short",
+      "id": "short_3",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Correct Fibonacci implementation; coherent continuation."
+    },
+    {
+      "pair_idx": 8,
+      "arm": "b2_np4_long",
+      "id": "open_200a",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable truncated technical summary."
+    },
+    {
+      "pair_idx": 9,
+      "arm": "b2_np4_long",
+      "id": "open_200c",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable truncated technical explanation."
+    },
+    {
+      "pair_idx": 10,
+      "arm": "b2_np4_long",
+      "id": "open_200d",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Coherent and technically comparable summary."
+    },
+    {
+      "pair_idx": 11,
+      "arm": "c_np5-mtp_c2",
+      "id": "salt_amber",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "On-topic DNS explanation; comparable truncation."
+    },
+    {
+      "pair_idx": 12,
+      "arm": "c_np5-mtp_c2",
+      "id": "salt_cobalt",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "On-topic DNS explanation; comparable truncation."
+    },
+    {
+      "pair_idx": 13,
+      "arm": "c_np5-mtp_c3",
+      "id": "salt_amber",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable DNS explanation and truncation."
+    },
+    {
+      "pair_idx": 14,
+      "arm": "c_np5-mtp_c3",
+      "id": "salt_cobalt",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "On-topic DNS explanation; comparable truncation."
+    },
+    {
+      "pair_idx": 15,
+      "arm": "c_np5-mtp_c3",
+      "id": "salt_violet",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable salt handling and DNS explanation."
+    },
+    {
+      "pair_idx": 16,
+      "arm": "c_np5-mtp_c5",
+      "id": "salt_amber",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable DNS explanation and truncation."
+    },
+    {
+      "pair_idx": 17,
+      "arm": "c_np5-mtp_c5",
+      "id": "salt_cobalt",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "On-topic DNS explanation; comparable truncation."
+    },
+    {
+      "pair_idx": 18,
+      "arm": "c_np5-mtp_c5",
+      "id": "salt_violet",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable salt handling and DNS explanation."
+    },
+    {
+      "pair_idx": 19,
+      "arm": "c_np5-mtp_c5",
+      "id": "salt_russet",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable DNS explanation and truncation."
+    },
+    {
+      "pair_idx": 20,
+      "arm": "c_np5-nomtp_c2",
+      "id": "salt_amber",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable DNS explanation and truncation."
+    },
+    {
+      "pair_idx": 21,
+      "arm": "c_np5-nomtp_c2",
+      "id": "salt_cobalt",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "On-topic DNS explanation; comparable truncation."
+    },
+    {
+      "pair_idx": 22,
+      "arm": "c_np5-nomtp_c3",
+      "id": "salt_amber",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable DNS explanation and truncation."
+    },
+    {
+      "pair_idx": 23,
+      "arm": "c_np5-nomtp_c3",
+      "id": "salt_violet",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable salt handling and DNS explanation."
+    },
+    {
+      "pair_idx": 24,
+      "arm": "c_np5-nomtp_c5",
+      "id": "salt_amber",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable DNS explanation and truncation."
+    },
+    {
+      "pair_idx": 25,
+      "arm": "c_np5-nomtp_c5",
+      "id": "salt_cobalt",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "On-topic DNS explanation; comparable truncation."
+    },
+    {
+      "pair_idx": 26,
+      "arm": "c_np5-nomtp_c5",
+      "id": "salt_violet",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable salt handling and DNS explanation."
+    },
+    {
+      "pair_idx": 27,
+      "arm": "c_np5-nomtp_c5",
+      "id": "salt_russet",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Comparable DNS explanation and truncation."
+    },
+    {
+      "pair_idx": 28,
+      "arm": "b1v2_np4_short12",
+      "id": "short12_1",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Both are coherent, closely matching story continuations; the later plot details differ without crosstalk or corruption."
+    },
+    {
+      "pair_idx": 29,
+      "arm": "b1v2_np4_short12",
+      "id": "short12_2",
+      "verdict": "PASS",
+      "crosstalk": false,
+      "corruption": false,
+      "note": "Both continue with the same painter-versus-monitor color question and a coherent subtractive versus additive explanation; wording differs without crosstalk or corruption."
+    }
+  ]
+}
