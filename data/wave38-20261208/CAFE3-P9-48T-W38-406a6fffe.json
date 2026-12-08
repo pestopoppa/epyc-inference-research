@@ -1,0 +1,231 @@
+{
+  "task_id": "CAFE-3-P9-48T-W38",
+  "timestamp_utc": "2026-12-08T21:37:55Z",
+  "commit": "406a6fffe40403571a3e5508acc3a066bfa7504f",
+  "surface": "Zen5-Nodes2+3-48T-interleave2,3",
+  "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+  "mtp": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/mtp-Qwen4-35B-A3B-Q8_0-20261207.gguf",
+  "n_prompts": 12,
+  "n_predict": 160,
+  "n_pairs": 5,
+  "identity_and_absorbing": {
+    "serial_exact_vs_plain": {
+      "pass": true,
+      "matched": "4/4",
+      "plain_shas": [
+        "202a7900b13a180b",
+        "ce1252a731a0324e",
+        "db75a7fc9c020704",
+        "7c9186c886a7b4b6"
+      ],
+      "cafe3_serial_shas": [
+        "202a7900b13a180b",
+        "ce1252a731a0324e",
+        "db75a7fc9c020704",
+        "7c9186c886a7b4b6"
+      ]
+    },
+    "absorbing_state_recovery": {
+      "pass": true,
+      "hard1": {
+        "wall_s": 6.1902,
+        "predicted_n": 192,
+        "predicted_ms": 5193.533,
+        "draft_n": 221,
+        "draft_n_accepted": 119,
+        "sha": "56e164110ec0d1ec"
+      },
+      "hard2": {
+        "wall_s": 7.6485,
+        "predicted_n": 192,
+        "predicted_ms": 7409.659,
+        "draft_n": 333,
+        "draft_n_accepted": 85,
+        "sha": "97cd62f2476e95f8"
+      },
+      "easy1": {
+        "wall_s": 4.1203,
+        "predicted_n": 192,
+        "predicted_ms": 3766.671,
+        "draft_n": 160,
+        "draft_n_accepted": 138,
+        "sha": "0e6b8ca0c59208b0"
+      },
+      "easy2": {
+        "wall_s": 4.0229,
+        "predicted_n": 192,
+        "predicted_ms": 3627.779,
+        "draft_n": 142,
+        "draft_n_accepted": 142,
+        "sha": "d7485c9616dd7fd8"
+      },
+      "cafe3_log_lines": [
+        "0.15.921.116 I statistics cafe3: selected-cap rounds [0..4] = 14,16,17,16,114, probes = 58, conf cuts = 0",
+        "0.15.921.122 I statistics cafe3: seq 0 incumbent = 4, switches = 0, slope = 0.000 us/token",
+        "0.20.041.495 I statistics cafe3: selected-cap rounds [0..4] = 19,21,23,21,146, probes = 78, conf cuts = 0",
+        "0.20.041.501 I statistics cafe3: seq 0 incumbent = 4, switches = 0, slope = 9.073 us/token",
+        "0.24.064.496 I statistics cafe3: selected-cap rounds [0..4] = 24,26,28,26,174, probes = 98, conf cuts = 0",
+        "0.24.064.502 I statistics cafe3: seq 0 incumbent = 4, switches = 0, slope = 0.000 us/token"
+      ]
+    }
+  },
+  "static_k4_deterministic": true,
+  "best_static_arm": "static_k4",
+  "comparisons_vs_best_static": {
+    "cafe3_adaptive": {
+      "vs_best_static": "static_k4",
+      "delta_med_pct": -5.71,
+      "delta_mean_pct": -5.54,
+      "pair_ratios": [
+        0.9725,
+        0.9138,
+        0.948,
+        0.9429,
+        0.9461
+      ],
+      "wins_vs_best_static": "0/5",
+      "passes_p9_1pct_bar": false
+    },
+    "cafe3_conf015": {
+      "vs_best_static": "static_k4",
+      "delta_med_pct": -0.5,
+      "delta_mean_pct": -0.54,
+      "pair_ratios": [
+        1.0286,
+        0.9625,
+        0.9893,
+        0.995,
+        0.9977
+      ],
+      "wins_vs_best_static": "1/5",
+      "passes_p9_1pct_bar": false
+    }
+  },
+  "verdict": "P9_FUTILITY_KEEP_DEFAULT_OFF",
+  "arm_summary": {
+    "static_k0": {
+      "decode_tps_vals": [
+        17.756,
+        12.469,
+        12.378,
+        12.787,
+        13.569
+      ],
+      "decode_tps_med": 12.787,
+      "decode_tps_mean": 13.792,
+      "e2e_tps_med": 12.336,
+      "easy_decode_med": 13.242,
+      "hard_decode_med": 12.65,
+      "acc_rate_med": 0.0,
+      "cafe3_log_sample": []
+    },
+    "static_k1": {
+      "decode_tps_vals": [
+        18.854,
+        19.552,
+        18.472,
+        18.189,
+        21.26
+      ],
+      "decode_tps_med": 18.854,
+      "decode_tps_mean": 19.265,
+      "e2e_tps_med": 17.847,
+      "easy_decode_med": 19.788,
+      "hard_decode_med": 18.004,
+      "acc_rate_med": 0.8338,
+      "cafe3_log_sample": []
+    },
+    "static_k2": {
+      "decode_tps_vals": [
+        22.074,
+        21.962,
+        22.363,
+        21.2,
+        37.944
+      ],
+      "decode_tps_med": 22.074,
+      "decode_tps_mean": 25.109,
+      "e2e_tps_med": 20.708,
+      "easy_decode_med": 24.88,
+      "hard_decode_med": 19.662,
+      "acc_rate_med": 0.7255,
+      "cafe3_log_sample": []
+    },
+    "static_k3": {
+      "decode_tps_vals": [
+        23.238,
+        22.316,
+        23.021,
+        23.539,
+        32.458
+      ],
+      "decode_tps_med": 23.238,
+      "decode_tps_mean": 24.914,
+      "e2e_tps_med": 21.696,
+      "easy_decode_med": 28.561,
+      "hard_decode_med": 19.615,
+      "acc_rate_med": 0.6222,
+      "cafe3_log_sample": []
+    },
+    "static_k4": {
+      "decode_tps_vals": [
+        23.869,
+        24.0,
+        23.287,
+        24.001,
+        24.418
+      ],
+      "decode_tps_med": 24.0,
+      "decode_tps_mean": 23.915,
+      "e2e_tps_med": 22.302,
+      "easy_decode_med": 31.018,
+      "hard_decode_med": 19.244,
+      "acc_rate_med": 0.5584,
+      "cafe3_log_sample": []
+    },
+    "cafe3_adaptive": {
+      "decode_tps_vals": [
+        23.212,
+        21.931,
+        22.075,
+        22.63,
+        23.101
+      ],
+      "decode_tps_med": 22.63,
+      "decode_tps_mean": 22.59,
+      "e2e_tps_med": 21.1,
+      "easy_decode_med": 28.942,
+      "hard_decode_med": 18.579,
+      "acc_rate_med": 0.5966,
+      "cafe3_log_sample": [
+        "1.12.929.611 I statistics cafe3: seq 0 incumbent = 4, switches = 0, slope = 0.000 us/token",
+        "1.23.034.825 I statistics cafe3: selected-cap rounds [0..4] = 57,94,42,40,382, probes = 166, conf cuts = 0",
+        "1.23.034.837 I statistics cafe3: seq 0 incumbent = 1, switches = 2, slope = 0.000 us/token",
+        "1.31.575.336 I statistics cafe3: selected-cap rounds [0..4] = 60,97,46,43,437, probes = 178, conf cuts = 0",
+        "1.31.575.344 I statistics cafe3: seq 0 incumbent = 4, switches = 0, slope = 0.000 us/token"
+      ]
+    },
+    "cafe3_conf015": {
+      "decode_tps_vals": [
+        24.552,
+        23.099,
+        23.037,
+        23.88,
+        24.362
+      ],
+      "decode_tps_med": 23.88,
+      "decode_tps_mean": 23.786,
+      "e2e_tps_med": 22.288,
+      "easy_decode_med": 30.398,
+      "hard_decode_med": 19.664,
+      "acc_rate_med": 0.6184,
+      "cafe3_log_sample": [
+        "1.09.655.320 I statistics cafe3: seq 0 incumbent = 4, switches = 0, slope = 0.000 us/token",
+        "1.19.361.876 I statistics cafe3: selected-cap rounds [0..4] = 37,39,40,40,445, probes = 144, conf cuts = 102",
+        "1.19.361.883 I statistics cafe3: seq 0 incumbent = 4, switches = 0, slope = 8.566 us/token",
+        "1.26.852.187 I statistics cafe3: selected-cap rounds [0..4] = 40,42,43,43,491, probes = 156, conf cuts = 113",
+        "1.26.852.194 I statistics cafe3: seq 0 incumbent = 4, switches = 0, slope = 164.622 us/token"
+      ]
+    }
+  }
+}
