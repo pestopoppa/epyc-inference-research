@@ -1,0 +1,260 @@
+{
+  "schema": "epyc.c24_idle_gap_and_sync_probe.v1",
+  "task_id": "C24-CPUSHARE-IDLE-GAP-AND-SYNC-PROBE-1",
+  "date": "2026-12-08T13:40:48Z",
+  "commit": "db4588bf24d1e577cea6d6070e01465dcf8e1ec8",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "ncmoe": 10,
+  "n_layers_total": 48,
+  "moe_cache_mib": 6144,
+  "part_a_idle_gap": {
+    "topology": "Node 0 exclusive: 14 spinning workers cores 0-13, coordinator core 14, continuous DRAM helper core 15",
+    "working_set_mib": 128,
+    "pairs": 3,
+    "reps_per_pair": 20,
+    "pair_median_step_us": {
+      "idle": {
+        "0": [
+          1230.225,
+          1259.6605,
+          1225.6205
+        ],
+        "50": [
+          1231.45,
+          1247.8255,
+          1235.4650000000001
+        ],
+        "186": [
+          1228.315,
+          1244.8155,
+          1281.92
+        ],
+        "358": [
+          1228.1399999999999,
+          1259.19,
+          1221.0255
+        ]
+      },
+      "continuous": {
+        "0": [
+          1234.205,
+          1237.26,
+          1237.6350000000002
+        ],
+        "50": [
+          1233.0455,
+          1237.6149999999998,
+          1230.96
+        ],
+        "186": [
+          1223.391,
+          1232.32,
+          1243.6
+        ],
+        "358": [
+          1232.205,
+          1256.3355000000001,
+          1218.5149999999999
+        ]
+      }
+    },
+    "ratio_50_vs_0_idle": 1.0009957528094455,
+    "ratio_186_vs_0_idle": 0.9984474384767016,
+    "ratio_358_vs_0_idle": 0.9983051880753521,
+    "ratio_186_vs_0_continuous": 0.9960073064675169,
+    "idle_vs_continuous_ratio_186": 1.0101398175798493,
+    "idle_vs_continuous_ratio_358": 1.0020602947029786,
+    "max_idle_gap_ratio": 1.0101398175798493
+  },
+  "part_b_sync_breakout": {
+    "baseline_share_0": {
+      "arm": "share0_0",
+      "cpu_share": 0.0,
+      "command": [
+        "rocprofv3",
+        "--hip-runtime-trace",
+        "--memory-copy-trace",
+        "--kernel-trace",
+        "--output-format",
+        "csv",
+        "-d",
+        "/dev/shm/s1-dec8-intake/c24_probe/share0_0",
+        "-o",
+        "share0_0",
+        "--",
+        "numactl",
+        "--cpunodebind=0",
+        "--membind=0",
+        "taskset",
+        "-c",
+        "0-15",
+        "/dev/shm/s1-wave36-champion/build-hip/bin/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18365",
+        "--device",
+        "ROCm0",
+        "-ngl",
+        "99",
+        "-ncmoe",
+        "10",
+        "-t",
+        "16",
+        "-tb",
+        "16",
+        "--no-mmap",
+        "--no-warmup",
+        "--moe-cache-mib",
+        "6144",
+        "--moe-cache-cpu-share",
+        "0.00",
+        "-np",
+        "1",
+        "-c",
+        "1024",
+        "-fa",
+        "on",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0"
+      ],
+      "decode_window_ms": 326.97247,
+      "predicted_n": 16,
+      "prompt_n_in_window": 4,
+      "predicted_per_second": 61.603619212628736,
+      "predicted_ms": 259.725,
+      "ms_per_token": 16.2328125,
+      "hip_sync_calls": 718,
+      "hip_sync_total_us": 57755.249999999956,
+      "hip_sync_us_per_tok": 3609.7031249999973,
+      "hip_sync_us_per_offloaded_layer": 360.97031249999975,
+      "hip_sync_us_per_total_layer": 75.20214843749994,
+      "sync_by_function": {
+        "hipStreamSynchronize": {
+          "calls": 718,
+          "us": 57755.249999999956
+        }
+      },
+      "h2d_d2h_copy_calls": 731,
+      "h2d_d2h_copy_total_us": 16366.378000000053,
+      "h2d_d2h_copy_us_per_offloaded_layer": 102.28986250000034,
+      "copy_by_direction": {
+        "DEVICE_TO_HOST": {
+          "calls": 322,
+          "us": 9968.784999999885
+        },
+        "HOST_TO_DEVICE": {
+          "calls": 409,
+          "us": 6397.592999999962
+        }
+      }
+    },
+    "cpushare_0_5": {
+      "arm": "share0_5",
+      "cpu_share": 0.5,
+      "command": [
+        "rocprofv3",
+        "--hip-runtime-trace",
+        "--memory-copy-trace",
+        "--kernel-trace",
+        "--output-format",
+        "csv",
+        "-d",
+        "/dev/shm/s1-dec8-intake/c24_probe/share0_5",
+        "-o",
+        "share0_5",
+        "--",
+        "numactl",
+        "--cpunodebind=0",
+        "--membind=0",
+        "taskset",
+        "-c",
+        "0-15",
+        "/dev/shm/s1-wave36-champion/build-hip/bin/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18365",
+        "--device",
+        "ROCm0",
+        "-ngl",
+        "99",
+        "-ncmoe",
+        "10",
+        "-t",
+        "16",
+        "-tb",
+        "16",
+        "--no-mmap",
+        "--no-warmup",
+        "--moe-cache-mib",
+        "6144",
+        "--moe-cache-cpu-share",
+        "0.50",
+        "-np",
+        "1",
+        "-c",
+        "1024",
+        "-fa",
+        "on",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0"
+      ],
+      "decode_window_ms": 420.655888,
+      "predicted_n": 16,
+      "prompt_n_in_window": 4,
+      "predicted_per_second": 46.26349954459367,
+      "predicted_ms": 345.845,
+      "ms_per_token": 21.6153125,
+      "hip_sync_calls": 1518,
+      "hip_sync_total_us": 93373.28299999973,
+      "hip_sync_us_per_tok": 5835.830187499983,
+      "hip_sync_us_per_offloaded_layer": 583.5830187499984,
+      "hip_sync_us_per_total_layer": 121.57979557291632,
+      "sync_by_function": {
+        "hipStreamSynchronize": {
+          "calls": 1183,
+          "us": 93295.98299999983
+        },
+        "hipEventSynchronize": {
+          "calls": 335,
+          "us": 77.30000000000007
+        }
+      },
+      "h2d_d2h_copy_calls": 1241,
+      "h2d_d2h_copy_total_us": 19641.740999999496,
+      "h2d_d2h_copy_us_per_offloaded_layer": 122.76088124999686,
+      "copy_by_direction": {
+        "DEVICE_TO_HOST": {
+          "calls": 672,
+          "us": 11805.908999999812
+        },
+        "HOST_TO_DEVICE": {
+          "calls": 569,
+          "us": 7835.831999999989
+        }
+      }
+    },
+    "tps_ratio_0_5_vs_0_0": 0.7509867137012245,
+    "delta_sync_us_per_offloaded_layer": 222.6127062499986,
+    "delta_sync_us_per_total_layer": 46.37764713541638,
+    "sync_share_of_step_0_5_pct": 26.99859272217315
+  },
+  "gates": {
+    "idle_gap_threshold": 1.05,
+    "sync_us_per_layer_threshold": 15.5,
+    "gap_below_1_05x": true,
+    "sync_per_offloaded_layer_below_15_5us": false,
+    "delta_sync_per_offloaded_layer_below_15_5us": false
+  },
+  "verdict": "RETAIN_CONTRIBUTES",
+  "content_sha256": "981d1e28f0788395d240cb9cc4c9e755589446be6dcb65d82fc2a8c04e22bd7b"
+}
