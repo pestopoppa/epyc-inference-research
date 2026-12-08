@@ -1,0 +1,32 @@
+{
+  "commit": "df5389a93",
+  "base_champion": "4db1a4c14",
+  "verdict": "GO_FOR_WAVE36_W36B_AND_W36C2 (DROP W36C mask hoist from default-ON due to 0.013288 b2048 KLD)",
+  "rows": [
+    {
+      "name": "w36b_b4",
+      "mean_kld": -1e-06,
+      "ppl_ratio": 1.0
+    },
+    {
+      "name": "w36bc2_20k",
+      "mean_kld": 0.0,
+      "ppl_ratio": 1.000643
+    },
+    {
+      "name": "w36bc2_b4",
+      "mean_kld": -1e-06,
+      "ppl_ratio": 1.0
+    },
+    {
+      "name": "w36c2_20k",
+      "mean_kld": 0.0,
+      "ppl_ratio": 1.000643
+    },
+    {
+      "name": "w36c2_b4",
+      "mean_kld": -1e-06,
+      "ppl_ratio": 1.0
+    }
+  ]
+}
