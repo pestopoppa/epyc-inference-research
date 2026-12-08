@@ -1,0 +1,354 @@
+{
+  "updated": "2026-12-08T13:31:47Z",
+  "skipped_kld_arms": [],
+  "cells": {
+    "q4_np8_d64k:w37_p12c": {
+      "status": "OK",
+      "env": {},
+      "base_med": 292.35188970178604,
+      "cand_med": 320.09501123603593,
+      "gain_pct": 9.4896330454882,
+      "spread_pct": 11.690983186439894,
+      "accept_base": null,
+      "accept_cand": null,
+      "accept_delta_pp": null,
+      "parity_base_base": true,
+      "parity_base_cand": true,
+      "base_reused": [
+        188,
+        188
+      ],
+      "cand_reused": [
+        188,
+        188
+      ]
+    },
+    "q4_np4_d64k:w37_p12c": {
+      "status": "OK",
+      "env": {},
+      "base_med": 215.44712335291044,
+      "cand_med": 222.45245647525024,
+      "gain_pct": 3.2515324471818596,
+      "spread_pct": 0.7288602082886683,
+      "accept_base": null,
+      "accept_cand": null,
+      "accept_delta_pp": null,
+      "parity_base_base": true,
+      "parity_base_cand": true,
+      "base_reused": [
+        190,
+        189
+      ],
+      "cand_reused": [
+        189,
+        189
+      ]
+    },
+    "q4_np4_d32k:w37_p12c": {
+      "status": "OK",
+      "env": {},
+      "base_med": 235.094941763564,
+      "cand_med": 255.6929625505483,
+      "gain_pct": 8.761575486256024,
+      "spread_pct": 5.58326757193713,
+      "accept_base": null,
+      "accept_cand": null,
+      "accept_delta_pp": null,
+      "parity_base_base": true,
+      "parity_base_cand": true,
+      "base_reused": [
+        190,
+        190
+      ],
+      "cand_reused": [
+        191,
+        190
+      ]
+    },
+    "q4_np1_d128k:w37_p12c": {
+      "status": "OK",
+      "env": {},
+      "base_med": 99.14425575466632,
+      "cand_med": 103.69746380290488,
+      "gain_pct": 4.592508172642429,
+      "spread_pct": 14.259646288546826,
+      "accept_base": null,
+      "accept_cand": null,
+      "accept_delta_pp": null,
+      "parity_base_base": true,
+      "parity_base_cand": true,
+      "base_reused": [
+        191,
+        191
+      ],
+      "cand_reused": [
+        191,
+        191
+      ]
+    },
+    "q4_np8_d64k:w37_p123c": {
+      "status": "OK",
+      "env": {
+        "LLAMA_QSA_INCR_INPUT": "1"
+      },
+      "base_med": 272.3456090645194,
+      "cand_med": 330.40248078969006,
+      "gain_pct": 21.31735184737891,
+      "spread_pct": 17.31970269916183,
+      "accept_base": null,
+      "accept_cand": null,
+      "accept_delta_pp": null,
+      "parity_base_base": true,
+      "parity_base_cand": true,
+      "base_reused": [
+        191,
+        191
+      ],
+      "cand_reused": [
+        191,
+        191
+      ]
+    },
+    "q4_np4_d64k:w37_p123c": {
+      "status": "OK",
+      "env": {
+        "LLAMA_QSA_INCR_INPUT": "1"
+      },
+      "base_med": 215.61978730763525,
+      "cand_med": 240.84741351768568,
+      "gain_pct": 11.700051523590904,
+      "spread_pct": 8.275513282234282,
+      "accept_base": null,
+      "accept_cand": null,
+      "accept_delta_pp": null,
+      "parity_base_base": true,
+      "parity_base_cand": true,
+      "base_reused": [
+        189,
+        190
+      ],
+      "cand_reused": [
+        190,
+        188
+      ]
+    },
+    "q4_np1_d128k:w37_p123c": {
+      "status": "OK",
+      "env": {
+        "LLAMA_QSA_INCR_INPUT": "1"
+      },
+      "base_med": 102.97791673000395,
+      "cand_med": 114.90848203483833,
+      "gain_pct": 11.58555706279718,
+      "spread_pct": 2.462552188987427,
+      "accept_base": null,
+      "accept_cand": null,
+      "accept_delta_pp": null,
+      "parity_base_base": true,
+      "parity_base_cand": true,
+      "base_reused": [
+        191,
+        191
+      ],
+      "cand_reused": [
+        191,
+        191
+      ]
+    },
+    "q4_np4_d64k_mtp2_greedy:w37_p123c": {
+      "status": "OK",
+      "env": {
+        "LLAMA_QSA_INCR_INPUT": "1"
+      },
+      "base_med": 222.70957367605598,
+      "cand_med": 245.1071024931659,
+      "gain_pct": 10.056832513939629,
+      "spread_pct": 4.864976732488167,
+      "accept_base": 0.6265343755347649,
+      "accept_cand": 0.6482318278077215,
+      "accept_delta_pp": 2.1697452272956608,
+      "parity_base_base": false,
+      "parity_base_cand": false,
+      "base_reused": [
+        307,
+        296
+      ],
+      "cand_reused": [
+        268,
+        305
+      ]
+    },
+    "q4_np8_d64k:w37_d7": {
+      "status": "OK",
+      "env": {
+        "LLAMA_QSA_INCR_INPUT": "1",
+        "GGML_HIP_QSA_FUSE_W37D": "7"
+      },
+      "base_med": 307.5565919053038,
+      "cand_med": 368.39130443093984,
+      "gain_pct": 19.78000606287347,
+      "spread_pct": 0.9009102111818891,
+      "accept_base": null,
+      "accept_cand": null,
+      "accept_delta_pp": null,
+      "parity_base_base": true,
+      "parity_base_cand": true,
+      "base_reused": [
+        188,
+        190
+      ],
+      "cand_reused": [
+        188,
+        188
+      ]
+    },
+    "q4_np4_d64k_mtp2_greedy:w37_d7": {
+      "status": "OK",
+      "env": {
+        "LLAMA_QSA_INCR_INPUT": "1",
+        "GGML_HIP_QSA_FUSE_W37D": "7"
+      },
+      "base_med": 199.88531325708232,
+      "cand_med": 233.67501868964064,
+      "gain_pct": 16.904546353087845,
+      "spread_pct": 6.55963602285816,
+      "accept_base": 0.6375421706831703,
+      "accept_cand": 0.6454009766241378,
+      "accept_delta_pp": 0.7858805940967439,
+      "parity_base_base": false,
+      "parity_base_cand": false,
+      "base_reused": [
+        291,
+        272
+      ],
+      "cand_reused": [
+        311,
+        285
+      ]
+    },
+    "q4_pp2048_d128k:w37_d7": {
+      "status": "OK",
+      "env": {
+        "LLAMA_QSA_INCR_INPUT": "1",
+        "GGML_HIP_QSA_FUSE_W37D": "7"
+      },
+      "base_med": 2779.522661721268,
+      "cand_med": 3037.0432257411408,
+      "gain_pct": 9.264920468768501,
+      "spread_pct": 9.269996489778999,
+      "accept_base": null,
+      "accept_cand": null,
+      "accept_delta_pp": null,
+      "parity_base_base": true,
+      "parity_base_cand": true,
+      "base_reused": [
+        8,
+        8
+      ],
+      "cand_reused": [
+        8,
+        8
+      ]
+    },
+    "q4_np8_d64k:w37_all": {
+      "status": "OK",
+      "env": {
+        "LLAMA_QSA_INCR_INPUT": "1",
+        "GGML_HIP_QSA_FUSE_W37D": "7",
+        "GGML_HIP_QSA_W32X_SPLIT_ROUND": "1"
+      },
+      "base_med": 279.87601127223616,
+      "cand_med": 339.453548449973,
+      "gain_pct": 21.287118144536386,
+      "spread_pct": 21.62103994780785,
+      "accept_base": null,
+      "accept_cand": null,
+      "accept_delta_pp": null,
+      "parity_base_base": true,
+      "parity_base_cand": true,
+      "base_reused": [
+        188,
+        191
+      ],
+      "cand_reused": [
+        188,
+        191
+      ]
+    },
+    "q4_np4_d64k:w37_all": {
+      "status": "OK",
+      "env": {
+        "LLAMA_QSA_INCR_INPUT": "1",
+        "GGML_HIP_QSA_FUSE_W37D": "7",
+        "GGML_HIP_QSA_W32X_SPLIT_ROUND": "1"
+      },
+      "base_med": 196.30189687294757,
+      "cand_med": 234.5840947166219,
+      "gain_pct": 19.501695324142343,
+      "spread_pct": 7.895394481842582,
+      "accept_base": null,
+      "accept_cand": null,
+      "accept_delta_pp": null,
+      "parity_base_base": true,
+      "parity_base_cand": true,
+      "base_reused": [
+        188,
+        190
+      ],
+      "cand_reused": [
+        190,
+        189
+      ]
+    },
+    "q4_np8_d64k_mtp2_greedy:w37_all": {
+      "status": "OK",
+      "env": {
+        "LLAMA_QSA_INCR_INPUT": "1",
+        "GGML_HIP_QSA_FUSE_W37D": "7",
+        "GGML_HIP_QSA_W32X_SPLIT_ROUND": "1"
+      },
+      "base_med": 239.64649983749865,
+      "cand_med": 277.98182544975145,
+      "gain_pct": 15.996614028682888,
+      "spread_pct": 13.516840084785962,
+      "accept_base": 0.6292719940367981,
+      "accept_cand": 0.6461798727200497,
+      "accept_delta_pp": 1.690787868325161,
+      "parity_base_base": false,
+      "parity_base_cand": false,
+      "base_reused": [
+        301,
+        295
+      ],
+      "cand_reused": [
+        294,
+        289
+      ]
+    },
+    "q4_np8_d1k:w37_all": {
+      "status": "OK",
+      "env": {
+        "LLAMA_QSA_INCR_INPUT": "1",
+        "GGML_HIP_QSA_FUSE_W37D": "7",
+        "GGML_HIP_QSA_W32X_SPLIT_ROUND": "1"
+      },
+      "base_med": 473.58716443481194,
+      "cand_med": 452.92112549820524,
+      "gain_pct": -4.363724460579488,
+      "spread_pct": 6.9377945599162025,
+      "accept_base": null,
+      "accept_cand": null,
+      "accept_delta_pp": null,
+      "parity_base_base": true,
+      "parity_base_cand": true,
+      "base_reused": [
+        194,
+        194
+      ],
+      "cand_reused": [
+        194,
+        194
+      ]
+    }
+  }
+}
