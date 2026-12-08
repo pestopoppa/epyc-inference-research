@@ -65,6 +65,12 @@ def validate_selector_fit(m: dict) -> list[str]:
     if not (tgt.get("default") == "qwen4_35b_a3b" and tgt.get("fallback", {}).get("target") == sf.FALLBACK
             and pre.get("required") is True and pre.get("selector_top_k") == 16):
         errs.append("preflight_lattice_check / target selection contract missing")
+    if m.get("queue_rank") != "Immediate Queue #2" or tgt.get("legacy_27b_requires_override") is not True:
+        errs.append("selector must be Immediate Queue #2 with legacy_27b_requires_override")
+    try:   # no-throwaway guard: primary target and drafter are Qwen4
+        cc.check_target([tgt.get("model_id", ""), tgt.get("drafter", "").replace(" DFlash2", "-DFlash2")])
+    except cc.GateError as exc:
+        errs.append(str(exc))
     if not (par.get("required_before_fit") is True and par.get("max_mismatches") == 0
             and par.get("on_fail") == "fail_closed"):
         errs.append("exact offline parity gate (max_mismatches=0) required")
@@ -117,6 +123,13 @@ def validate_photon_kv(m: dict) -> list[str]:
         errs.append("local budget-matched control / retrieval / decode gate weakened")
     if not {"layer_cursor", "chunk_split_hash"} <= set(m.get("checkpoint", {}).get("state", [])):
         errs.append("checkpoint must hold layer_cursor and chunk_split_hash")
+    smoke = m.get("smoke_ceiling_g4h", 0)
+    if not (m.get("mode_default") == "smoke" and 0 < smoke <= 2.0 and pk.parse_args([]).mode == "smoke"
+            and m.get("smoke_steps") == 20 and m.get("smoke_interrupt_at") == 10):
+        errs.append("PHOTON must default to a 20-step (interrupt at 10) smoke <= 2.0 G4-h")
+    if not (m.get("queue_rank") == "Smoke 1-2h / HOLD Full (Qwen4-27B)"
+            and "Qwen4-27B" in m.get("full_hold_reason", "")):
+        errs.append("full-run hold for Qwen4-27B not recorded")
     return errs
 
 
@@ -150,6 +163,13 @@ def validate_manifest(m: dict, allow_fp32_c15520: bool = False) -> list[str]:
         except cc.GateError as exc:
             errs.append(str(exc))
     if "BLOCK16" in m["id"]:
+        tgt = m["target"]
+        try:
+            cc.check_target([tgt.get("model_id", ""), tgt.get("drafter", "")])
+        except cc.GateError as exc:
+            errs.append(str(exc))
+        if m.get("queue_rank") != "Immediate Queue #1" or tgt.get("legacy_27b_requires_override") is not True:
+            errs.append("BLOCK16 must be Immediate Queue #1 with legacy_27b_requires_override")
         if (m["export"].get("require_block_size") != 16
                 or m["export"].get("metadata", {}).get("dflash.block_size") != 16):
             errs.append("dflash.block_size=16 metadata requirement missing")

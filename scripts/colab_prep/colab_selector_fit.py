@@ -1,7 +1,8 @@
 # %% [markdown]
 # # COLAB-SELECTOR-FIT-1
 # Fit only the DFlash2 top-16 candidate selector on captured lattices (frozen trunk). Exact offline
-# server-parity replay must pass before any fitting. Colab NVIDIA only.
+# server-parity replay must pass before any fitting. Targets Qwen4-35B-A3B DFlash2; legacy 27B needs
+# --allow-legacy-27b. Colab NVIDIA only.
 
 # %%
 import argparse
@@ -44,7 +45,7 @@ def verify_candidate_lattice_preflight(geometry: dict, target: str) -> dict:
     if missing:
         problems.append(f"missing tensors {missing}")
     if problems:
-        hint = (f"rerun with --target {FALLBACK}" if target != FALLBACK
+        hint = (f"rerun with --target {FALLBACK} --allow-legacy-27b" if target != FALLBACK
                 else "check --drafter-dir points at z-lab/Qwen3.8-27B-DFlash2")
         raise cc.GateError(f"lattice preflight failed for {target}: {'; '.join(problems)}. Fallback: {hint}")
     return {"passed": True, "target": target} | {
@@ -348,12 +349,30 @@ def parse_args(argv=None):
     ap.add_argument("--lattice", help=f"torch.save dict of tensors {LATTICE_KEYS}")
     ap.add_argument("--parity-records", help="JSONL: draft_tokens, target_tokens, live_accepted_count")
     ap.add_argument("--drive-root", help="default: MyDrive/colab_runs/selector-fit/<target>")
+    ap.add_argument("--allow-legacy-27b", action="store_true")
     return ap.parse_args(argv)
+
+
+def preflight(args) -> dict:
+    """No-throwaway rule: the retiring 27B target or drafter needs --allow-legacy-27b."""
+    m = json.loads(MANIFEST.read_text())
+    tgt = m["target"]
+    chosen = tgt["fallback"] if args.target == FALLBACK else tgt
+    ids = [chosen["model_id"], chosen["drafter"]]
+    if args.drafter_dir:   # a 27B drafter must not slip in under the Qwen4 target
+        config = Path(args.drafter_dir) / "config.json"
+        seen = args.drafter_dir + (config.read_text() if config.exists() else "")
+        if "qwen3.8-27b" in seen.lower():
+            ids.append(args.drafter_dir)
+            if "27b" not in args.drafter_dir.lower():
+                ids.append("config.json names Qwen3.8-27B")
+    cc.check_target(ids, args.allow_legacy_27b)
+    return m
 
 
 def main(argv=None) -> int:
     args = parse_args(argv)
-    m = json.loads(MANIFEST.read_text())
+    m = preflight(args)
     gpu = cc.require_colab()
     if not (args.drafter_dir and args.lattice and args.parity_records):
         raise cc.GateError("--drafter-dir, --lattice and --parity-records are required")

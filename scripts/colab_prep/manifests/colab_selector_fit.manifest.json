@@ -1,23 +1,24 @@
 {
  "id": "COLAB-SELECTOR-FIT-1",
  "script": "colab_selector_fit.py",
- "queue_rank": "Immediate Queue #3",
+ "queue_rank": "Immediate Queue #2",
  "budget_g4h": {"min": 4, "max": 12, "ceiling_g4h": 12},
  "target": {
   "default": "qwen4_35b_a3b",
   "model_id": "Qwen/Qwen4-35B-A3B",
   "drafter": "RadixArk Qwen4-35B-A3B DFlash2",
+  "legacy_27b_requires_override": true,
   "preflight_lattice_check": {
    "required": true,
    "reference": "Qwen3.8-27B DFlash2",
    "selector_top_k": 16,
-   "on_fail": "fail_closed; rerun with --target qwen38_27b_dflash2"
+   "on_fail": "fail_closed; legacy only via --target qwen38_27b_dflash2 --allow-legacy-27b"
   },
   "fallback": {
    "target": "qwen38_27b_dflash2",
    "model_id": "Qwen/Qwen3.8-27B",
    "drafter": "z-lab/Qwen3.8-27B-DFlash2",
-   "selection": "explicit --target only"
+   "selection": "explicit --target plus --allow-legacy-27b only"
   }
  },
  "grounding": {

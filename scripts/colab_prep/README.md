@@ -1,16 +1,20 @@
 # Colab Ultra 20x packages (packaging only; never train on the local MI210/EPYC)
 
-Pool: ~200 G4-h/month (estimate 180-220). PHOTON ceiling 24h; FT1 ceiling 16h; BLOCK16 1h, then at most 32h.
+Pool: ~200 G4-h/month (estimate 180-220). BLOCK16 1h, then at most 32h; SELECTOR 12h; PHOTON smoke 2h; FT1 16h.
+
+## No-throwaway base-model rule (INF-89, epyc-root@0cbeb4335)
+Trained weights transfer 0% across base models. No full 12-32 G4-h training on retiring Qwen3.8-27B weights.
+Immediate work targets Qwen4; every legacy path needs an explicit override flag.
 
 ## Month-1 Colab Ultra 20x Priority Queue
 | Slot | Package | Status |
 |---|---|---|
-| Immediate Queue #1 | COLAB-PHOTON-KV-COMPRESSOR-27B-1 | Packaged here (grounded in S2 EIR@4a4133418 GO) |
-| Immediate Queue #2 | COLAB-DF2-BLOCK16-SWEEP-1 | ~1 G4-h feasibility sweep; packaged here |
-| Immediate Queue #3 | COLAB-SELECTOR-FIT-1 | 4-12 G4-h; DF2-LAT GO H=+0.274, LB95=+0.217, tau_B 5.647->7.193 (oracle potential); packaged here |
+| Immediate Queue #1 | COLAB-DF2-BLOCK16-SWEEP-1 | Qwen4-35B-A3B DFlash2; ~1 G4-h Phase 1, 16-32 G4-h full |
+| Immediate Queue #2 | COLAB-SELECTOR-FIT-1 | Qwen4-35B-A3B DFlash2; 4-12 G4-h; DF2-LAT GO H=+0.274, LB95=+0.217, tau_B 5.647->7.193 (oracle potential, measured on 27B) |
+| Smoke 1-2h / HOLD Full | COLAB-PHOTON-KV-COMPRESSOR-27B-1 | <= 2 G4-h pipeline smoke on 27B; full 12-24 G4-h held for Qwen4-27B |
 | HOLD | COLAB-DF2-FT1-REALIGN-PILOT-1 | Do not execute or prep until the Qwen4-35B-A3B swap lands fresh traces |
 | HOLD | COLAB-DISTILL-DWC-CDOPD-PILOT-1 | Do not execute or prep until the serving stack is finalized/tuned |
-| DEPRIORITIZED / PARKED | COLAB-FLASHHEAD-QWEN4-CLUSTER-FIT-1 | Shelf only |
+| PARKED | COLAB-FLASHHEAD-QWEN4-CLUSTER-FIT-1 | Shelf only |
 
 The FT1 and FlashHead notes below are reference only while held or parked.
 
@@ -20,7 +24,7 @@ The FT1 and FlashHead notes below are reference only while held or parked.
   completion, has no data cursor/RNG resume, and has no Qwen4-35B-A3B profile; MTP training is not in it.
 - RadixArk revision and geometry are unpinned; served-quant feature captures and their hash manifest do not exist here.
 - RadixArk uses `attn_mix`: local validation waits on QWEN4-DFLASH-TAP-SOURCE-1. 1207 MTP waits on its P1 baseline.
-- BLOCK16 still targets Qwen3.8-27B (existing tooling). Confirm or retarget before spending hours.
+- BLOCK16 targets Qwen4-35B-A3B, but the adapter and Qwen4 profile above do not exist yet.
 - BLOCK16 follows FT1's data/roundtrip pipeline and uses its winning objective.
 - BLOCK16 GO thresholds are proposed here, not measured or previously ratified.
 
@@ -30,7 +34,7 @@ The FT1 and FlashHead notes below are reference only while held or parked.
 3. Mount Drive, run all cells, record GPU/VRAM and unit burn.
 4. FT1: `main(["--arm","H","--trainer","mod:make","--data-manifest",PATH,"--total-steps",N])`, then K-seed1, K-seed2.
    Legacy 27B is refused unless `--allow-legacy-27b`.
-5. BLOCK16: `--phase 1`, read `phase1_decision.json`; `--phase 2` only runs on GO.
+5. BLOCK16 (legacy 27B refused unless `--allow-legacy-27b`): `--phase 1`, read `phase1_decision.json`; `--phase 2` only runs on GO.
 6. Run the 20-step interrupt-at-10 resume smoke before any paid run.
 
 ## 24h checkpoint/resume
@@ -54,10 +58,12 @@ fp32 c=15520 is refused (`--allow-fp32-c15520` to override). Needs no trainer ad
 - The screen's clustering algorithm is not in its receipt; the balanced spherical k-means here may not reproduce it.
 - Return `export/`, then run `sha256sum -c SHA256SUMS` and fill `cluster.validation.json`.
 
-## COLAB-PHOTON-KV-COMPRESSOR-27B-1 (12-24 G4-h)
+## COLAB-PHOTON-KV-COMPRESSOR-27B-1 (smoke <= 2 G4-h; full 12-24 G4-h HELD)
 Rank-22 residual over 10:1 pooled KV chunks (sink 64, local 1024, 12% landmarks) on layers 3,7,...,63 of a frozen
 Qwen3.8-27B. Recurrent layers are refused. RoPE-free by default (`--use-rope-center-align` to opt in).
-- **Run / resume (same command):** `main(["--captures-dir",DIR])`.
+- **Smoke (default `--mode smoke`):** `main(["--captures-dir",DIR])` stops at step 10, resumes to 20 and writes
+  `smoke/smoke_receipt.json`. Fill in the Colab compute units burned and the local C++ cache-rewrite result.
+- **Full:** `--mode full` is refused on Qwen3.8-27B unless `--allow-legacy-27b-full`.
 - **Inputs not shipped:** one `.pt` per prompt: `q`/`k`/`v` = {layer: tensor} (post-RoPE; q [24,NQ,256] for the last
   NQ<=1024 positions, k/v [4,T,256]) and `lexical` [T] from `lexical_scores(pieces)`. No capture script is in this repo.
 - **Local gate is blocked on a runtime port:** nothing in llama.cpp loads these weights or writes pooled cells.
@@ -73,7 +79,7 @@ Qwen3.8-27B. Recurrent layers are refused. RoPE-free by default (`--use-rope-cen
 Fits only `candidate_selector` (top-16, rank 256) with `df2_model.py`'s selector CE on a frozen trunk.
 DF2-LAT's H=+0.274 is measured oracle potential, not a realized gain.
 - **Pre-flight:** default `--target qwen4_35b_a3b` (RadixArk) must expose the 27B DFlash2 top-16 lattice and
-  selector tensors, else it stops. Fallback is explicit: `--target qwen38_27b_dflash2`.
+  selector tensors, else it stops. Legacy is explicit: `--target qwen38_27b_dflash2 --allow-legacy-27b`.
 - **Parity gate:** replayed accepted counts must equal live server counts on every block (0 mismatches) before
   fitting. It checks accept accounting, not that an offline scorer reproduces the server's token selections.
 - **Run / resume (same command):**

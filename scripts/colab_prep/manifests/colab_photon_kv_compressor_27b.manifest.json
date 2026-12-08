@@ -1,7 +1,12 @@
 {
  "id": "COLAB-PHOTON-KV-COMPRESSOR-27B-1",
  "script": "colab_photon_kv_compressor_27b.py",
- "queue_rank": "Immediate Queue #1",
+ "queue_rank": "Smoke 1-2h / HOLD Full (Qwen4-27B)",
+ "mode_default": "smoke",
+ "smoke_ceiling_g4h": 2.0,
+ "smoke_steps": 20,
+ "smoke_interrupt_at": 10,
+ "full_hold_reason": "Held for Qwen4-27B release (no-throwaway base-model rule)",
  "budget_g4h": {"min": 12, "max": 24, "ceiling_g4h": 24},
  "target": {"model_id": "Qwen/Qwen3.8-27B", "trunk": "frozen"},
  "grounding": {

@@ -1,5 +1,6 @@
 # %% [markdown]
 # # COLAB-DF2-BLOCK16-SWEEP-1
+# Targets Qwen4-35B-A3B DFlash2; retiring Qwen3.8-27B needs --allow-legacy-27b.
 # Phase 1 (~1 G4-h feasibility) -> GO/DROP -> Phase 2 (16-32 G4-h, checkpointed). Colab NVIDIA only.
 
 # %%
@@ -38,7 +39,20 @@ def parse_args(argv=None):
     ap.add_argument("--drive-root", default="/content/drive/MyDrive/colab_runs/df2-block16")
     ap.add_argument("--data-manifest")
     ap.add_argument("--total-steps", type=int)
+    ap.add_argument("--target-id", help="override manifest target")
+    ap.add_argument("--allow-legacy-27b", action="store_true")
     return ap.parse_args(argv)
+
+
+def preflight(args) -> dict:
+    """No-throwaway rule: refuse a retiring base model unless explicitly allowed."""
+    m = json.loads(MANIFEST.read_text())
+    tgt = m["target"]
+    model = args.target_id or tgt["model_id"]
+    drafter = tgt["legacy"]["drafter"] if "27b" in model.lower() else tgt["drafter"]
+    cc.check_target([model, drafter], args.allow_legacy_27b)
+    tgt["model_id"], tgt["drafter"] = model, drafter    # what the trainer adapter sees
+    return m
 
 
 def read_decision(root: Path) -> dict:
@@ -55,7 +69,7 @@ def read_decision(root: Path) -> dict:
 # %%
 def main(argv=None) -> int:
     args = parse_args(argv)
-    m = json.loads(MANIFEST.read_text())
+    m = preflight(args)
     root = Path(args.drive_root)
     if args.phase == 2:
         read_decision(root)
@@ -63,9 +77,12 @@ def main(argv=None) -> int:
     if not (args.trainer and args.data_manifest):
         raise cc.GateError("--trainer and --data-manifest are required")
     adapter = cc.load_adapter(args.trainer, manifest=m, phase=args.phase)
-    binding = {"phase": args.phase, "data": cc.sha256_file(Path(args.data_manifest))}
+    binding = {"phase": args.phase, "data": cc.sha256_file(Path(args.data_manifest)),
+               "target": m["target"]["model_id"]}
     if args.phase == 2 and read_decision(root).get("data") != binding["data"]:
         raise cc.GateError("data manifest differs from Phase 1")
+    if args.phase == 2 and read_decision(root).get("target") != binding["target"]:
+        raise cc.GateError("target differs from Phase 1")
     steps = args.total_steps or (m["phase1"]["steps"] if args.phase == 1 else m["phase2"]["total_steps"])
     budget = m["phase1"]["ceiling_g4h"] if args.phase == 1 else m["phase2"]["ceiling_g4h"]
     store = cc.CheckpointStore(root / f"phase{args.phase}", binding)
@@ -75,7 +92,7 @@ def main(argv=None) -> int:
         metrics = adapter.evaluate()    # BUDGET_STOP still gets a decision; missing metrics mean DROP
         decision, failed = decide(metrics, m["phase1"]["go_gate"])
         receipt = {"decision": decision, "failed": failed, "metrics": metrics, "status": status,
-                   "gpu": gpu, "data": binding["data"]}
+                   "gpu": gpu, "data": binding["data"], "target": binding["target"]}
         cc.write_atomic(root / "phase1_decision.json", json.dumps(receipt, indent=1).encode())
         print(decision, failed)
     elif status == "COMPLETE":

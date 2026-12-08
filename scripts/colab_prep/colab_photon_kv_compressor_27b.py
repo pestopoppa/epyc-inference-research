@@ -1,7 +1,8 @@
 # %% [markdown]
 # # COLAB-PHOTON-KV-COMPRESSOR-27B-1
 # Learn a rank-22 residual over Lux-style pooled KV chunks on the 16 full-attention layers of a frozen
-# Qwen3.8-27B. Recurrent GDN layers are never touched. Colab NVIDIA only.
+# Qwen3.8-27B. Recurrent GDN layers are never touched.
+# Default is a <= 2 G4-h pipeline smoke; the full run is HELD for Qwen4-27B (no-throwaway rule). Colab NVIDIA only.
 
 # %%
 import argparse
@@ -11,6 +12,7 @@ import json
 import math
 import re
 import sys
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -23,6 +25,24 @@ MANIFEST = HERE / "manifests" / "colab_photon_kv_compressor_27b.manifest.json"
 FULL_ATTN_LAYERS = tuple(range(3, 64, 4))
 RESIDUAL_RANK = 22
 CONTEXTS = (32768, 65536)
+SMOKE_CEILING_G4H = 2.0
+
+
+# %%
+def mode_budget_g4h(manifest: dict, mode: str, allow_legacy_27b_full: bool = False) -> float:
+    """G4-h ceiling for the mode; a full run on anything but Qwen4-27B fails closed without the override."""
+    if mode == "smoke":
+        ceiling = manifest.get("smoke_ceiling_g4h")
+        if type(ceiling) not in (int, float) or not 0 < ceiling <= SMOKE_CEILING_G4H:
+            raise cc.GateError(f"smoke ceiling must be in (0, {SMOKE_CEILING_G4H}] G4-h, got {ceiling!r}")
+        return ceiling
+    if mode != "full":
+        raise cc.GateError(f"unknown mode {mode!r}")
+    model = manifest["target"]["model_id"]
+    if "qwen4-27b" not in model.lower() and not allow_legacy_27b_full:
+        raise cc.GateError(f"full run on {model} refused: {manifest['full_hold_reason']}; "
+                           "pass --allow-legacy-27b-full to override")
+    return manifest["budget_g4h"]["ceiling_g4h"]
 
 
 # %%
@@ -308,16 +328,19 @@ def export_compressor(out: Path, tensors: dict, manifest: dict, use_rope_center_
 
 def train_photon_compressor_with_checkpoints(
         captures: list, root: Path, manifest: dict, total_steps: int | None = None, device: str = "cpu",
-        use_rope_center_align: bool = False, session_age_s: float = 0.0) -> dict:
+        use_rope_center_align: bool = False, session_age_s: float = 0.0, mode: str = "smoke",
+        allow_legacy_27b_full: bool = False) -> dict:
     """Fit with Drive checkpoint/resume; export once the fit is COMPLETE."""
+    budget = mode_budget_g4h(manifest, mode, allow_legacy_27b_full)
+    if total_steps is None:
+        total_steps = manifest["smoke_steps"] if mode == "smoke" else manifest["compressor"]["total_steps"]
     trainer = PhotonTrainer(captures, manifest, use_rope_center_align, device)
     binding = {"target": manifest["target"]["model_id"], "chunk_split_hash": trainer.split_hash,
                "layers": list(trainer.layers), "geometry": manifest["geometry"],
                "config": {k: manifest["compressor"][k] for k in ("residual_rank", "lr", "weight_decay")},
                "use_rope_center_align": use_rope_center_align}
     status = cc.run_session(trainer, cc.CheckpointStore(root / "ckpt", binding),
-                            manifest["compressor"]["total_steps"] if total_steps is None else total_steps,
-                            manifest["budget_g4h"]["ceiling_g4h"], session_age_s=session_age_s)
+                            total_steps, budget, session_age_s=session_age_s)
     export = None
     if status == "COMPLETE":
         tensors = {}
@@ -325,7 +348,26 @@ def train_photon_compressor_with_checkpoints(
             il, kv, part = key.removeprefix("weights.").split("_")
             tensors[f"blk.{il}.kv_compressor.{kv}_{part}.weight"] = (list(t.shape), sf._tensor_bytes(t.float()))
         export = export_compressor(root / "export", tensors, manifest, use_rope_center_align)
-    return {"status": status, "export": export, "trainer": trainer}
+    return {"status": status, "export": export, "trainer": trainer, "binding": binding}
+
+
+# %%
+def run_smoke(captures: list, root: Path, manifest: dict, **kwargs) -> dict:
+    """Stop at step 10, reload from Drive with a fresh trainer, finish step 20, record the burn."""
+    start = time.monotonic()
+    for steps in (manifest["smoke_interrupt_at"], manifest["smoke_steps"]):
+        result = train_photon_compressor_with_checkpoints(captures, root, manifest, total_steps=steps,
+                                                          mode="smoke", **kwargs)
+        if result["status"] != "COMPLETE":
+            break
+    progress, _ = cc.CheckpointStore(root / "ckpt", result["binding"]).load()
+    receipt = {"package": manifest["id"], "mode": "smoke", "status": result["status"],
+               "step": progress["step"], "interrupt_at": manifest["smoke_interrupt_at"],
+               "gpu_hours": progress["gpu_hours"], "wall_s": time.monotonic() - start,
+               "ceiling_g4h": mode_budget_g4h(manifest, "smoke"),
+               "compute_units_burned": None, "cpp_cache_rewrite_plumbing": None}   # operator fills
+    cc.write_atomic(root / "smoke_receipt.json", json.dumps(receipt, indent=1).encode())
+    return result
 
 
 # %%
@@ -375,20 +417,28 @@ def parse_args(argv=None):
     ap.add_argument("--layers", type=int, nargs="+", default=list(FULL_ATTN_LAYERS))
     ap.add_argument("--use-rope-center-align", action="store_true",
                     default=inspect.signature(pool_kv_chunks).parameters["use_rope_center_align"].default)
+    ap.add_argument("--mode", choices=("smoke", "full"), default="smoke")
+    ap.add_argument("--allow-legacy-27b-full", action="store_true")
     return ap.parse_args(argv)
 
 
 def main(argv=None) -> int:
     args = parse_args(argv)
     m = json.loads(MANIFEST.read_text())
+    mode_budget_g4h(m, args.mode, args.allow_legacy_27b_full)   # refuse before touching the GPU
     gpu = cc.require_colab()
     m["layers"] = list(verify_full_attn_layer_scope(args.layers))
     captures = sorted(Path(args.captures_dir).glob("*.pt")) if args.captures_dir else []
     if not captures:
         raise cc.GateError("--captures-dir with at least one *.pt capture is required")
-    result = train_photon_compressor_with_checkpoints(
-        captures, Path(args.drive_root), m, device="cuda",
-        use_rope_center_align=args.use_rope_center_align, session_age_s=cc.vm_uptime_s())
+    kwargs = {"device": "cuda", "use_rope_center_align": args.use_rope_center_align,
+              "session_age_s": cc.vm_uptime_s()}
+    root = Path(args.drive_root) / args.mode    # smoke checkpoints never seed a full run
+    if args.mode == "smoke":
+        result = run_smoke(captures, root, m, **kwargs)
+    else:
+        result = train_photon_compressor_with_checkpoints(
+            captures, root, m, mode="full", allow_legacy_27b_full=args.allow_legacy_27b_full, **kwargs)
     print(result["status"], result["export"], gpu)
     return 0
 

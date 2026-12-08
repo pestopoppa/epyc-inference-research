@@ -1,10 +1,15 @@
 {
  "id": "COLAB-DF2-BLOCK16-SWEEP-1",
  "script": "colab_df2_block16_sweep.py",
+ "queue_rank": "Immediate Queue #1",
  "target": {
-  "model_id": "Qwen/Qwen3.8-27B",
+  "model_id": "Qwen/Qwen4-35B-A3B",
+  "drafter": "RadixArk/Qwen4-35B-A3B-Dflash2",
   "frozen": true,
-  "note": "existing dflash2_ft tooling; the 2026-12-08 Qwen4 directive is recorded on FT1 only"
+  "blocked_on": "QWEN4-DFLASH-TAP-SOURCE-1 (local attn_mix runtime tap)",
+  "legacy_27b_requires_override": true,
+  "legacy": {"model_id": "Qwen/Qwen3.8-27B", "drafter": "z-lab/Qwen3.8-27B-DFlash2"},
+  "note": "no-throwaway base-model rule (INF-89): retiring Qwen3.8-27B refused without --allow-legacy-27b"
  },
  "phase1": {
   "ceiling_g4h": 1.0,

@@ -572,3 +572,59 @@ def test_photon_real_fit_resume_tamper_and_export(tmp_path):
     (store / (store / "LATEST").read_text() / "layer_cursor.bin").write_bytes(b"0")
     with pytest.raises(cc.GateError, match="sha256"):
         fit(tmp_path / "b", 30)
+
+
+def test_block16_no_throwaway_target():
+    m = b16.preflight(b16.parse_args([]))
+    assert m["queue_rank"] == "Immediate Queue #1" and m["target"]["model_id"] == "Qwen/Qwen4-35B-A3B"
+    legacy = ["--target-id", "Qwen/Qwen3.8-27B"]
+    with pytest.raises(cc.GateError, match="legacy 27B"):
+        b16.main(legacy)                      # refused before the Colab guard
+    got = b16.preflight(b16.parse_args(legacy + ["--allow-legacy-27b"]))["target"]
+    assert got["drafter"] == "z-lab/Qwen3.8-27B-DFlash2"
+    broken = manifest("colab_df2_block16_sweep")
+    broken["target"]["model_id"] = "Qwen/Qwen3.8-27B"
+    assert val.validate_manifest(broken)
+
+
+def test_selector_no_throwaway_target(tmp_path):
+    assert sf.preflight(sf.parse_args([]))["queue_rank"] == "Immediate Queue #2"
+    legacy = ["--target", "qwen38_27b_dflash2"]
+    with pytest.raises(cc.GateError, match="legacy 27B"):
+        sf.main(legacy)
+    sf.preflight(sf.parse_args(legacy + ["--allow-legacy-27b"]))
+    (tmp_path / "config.json").write_text(json.dumps({"_name_or_path": "z-lab/Qwen3.8-27B-DFlash2"}))
+    with pytest.raises(cc.GateError, match="legacy 27B"):   # 27B drafter under the Qwen4 default
+        sf.preflight(sf.parse_args(["--drafter-dir", str(tmp_path)]))
+    broken = manifest(SELECTOR)
+    broken["target"]["legacy_27b_requires_override"] = False
+    assert val.validate_manifest(broken)
+
+
+def test_photon_smoke_default_and_full_hold():
+    m = manifest(PHOTON)
+    assert pk.parse_args([]).mode == m["mode_default"] == "smoke"
+    assert pk.mode_budget_g4h(m, "smoke") <= 2.0
+    with pytest.raises(cc.GateError, match="allow-legacy-27b-full"):
+        pk.main(["--mode", "full"])           # refused before the Colab guard
+    with pytest.raises(cc.GateError, match="allow-legacy-27b-full"):
+        pk.train_photon_compressor_with_checkpoints([], Path("unused"), m, mode="full")
+    assert pk.mode_budget_g4h(m, "full", allow_legacy_27b_full=True) == 24
+    for key, bad in (("smoke_ceiling_g4h", 2.1), ("mode_default", "full"), ("full_hold_reason", "")):
+        assert val.validate_manifest(m | {key: bad}), key
+    with pytest.raises(cc.GateError, match="smoke ceiling"):
+        pk.mode_budget_g4h(m | {"smoke_ceiling_g4h": 24}, "smoke")
+
+
+def test_photon_smoke_interrupts_and_records(tmp_path, monkeypatch):
+    calls = []
+
+    def fake(captures, root, manifest, total_steps, mode):
+        calls.append((total_steps, mode))
+        cc.run_session(Toy(), cc.CheckpointStore(root / "ckpt", {}), total_steps, 2.0)
+        return {"status": "COMPLETE", "binding": {}}
+
+    monkeypatch.setattr(pk, "train_photon_compressor_with_checkpoints", fake)
+    pk.run_smoke([], tmp_path, manifest(PHOTON))
+    receipt = json.loads((tmp_path / "smoke_receipt.json").read_text())
+    assert calls == [(10, "smoke"), (20, "smoke")] and receipt["step"] == 20
