@@ -1,0 +1,137 @@
+{
+  "handoff": "HYBRID-PREFIX-REUSE",
+  "timestamp_utc": "2026-12-08T21:28:40Z",
+  "binary_commit": "406a6fffe40403571a3e5508acc3a066bfa7504f",
+  "binary_path": "/mnt/raid0/llm/llama-worktrees/cpu-w38-406a6fffe-20261208/build-cpu/bin/llama-server",
+  "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "surface": "Zen5-Node1-18T-cores28-45-membind1",
+  "smoke_8k": {
+    "cells": 4,
+    "status": "2/2 OK (dense + coarse, all_in_kernel_store=true)"
+  },
+  "holdout_64k_cells": [
+    {
+      "model": "q36_35b",
+      "arm": "dense",
+      "len": null,
+      "wave": 0,
+      "result": "OK",
+      "wall_s": 508.5
+    },
+    {
+      "model": "q36_35b",
+      "arm": "dense",
+      "len": null,
+      "wave": 1,
+      "result": "OK",
+      "wall_s": 515.1
+    },
+    {
+      "model": "q36_35b",
+      "arm": "dense",
+      "len": null,
+      "wave": 2,
+      "result": "OK",
+      "wall_s": 544.8
+    },
+    {
+      "model": "q36_35b",
+      "arm": "coarse",
+      "len": null,
+      "wave": 0,
+      "result": "OK",
+      "wall_s": 563.5
+    },
+    {
+      "model": "q36_35b",
+      "arm": "coarse",
+      "len": null,
+      "wave": 1,
+      "result": "OK",
+      "wall_s": 549.7
+    },
+    {
+      "model": "q36_35b",
+      "arm": "coarse",
+      "len": null,
+      "wave": 2,
+      "result": "OK",
+      "wall_s": 550.0
+    }
+  ],
+  "decide": {
+    "schema": "epyc.kvu121.ckpt_arms.v1",
+    "class_": "correctness (counts/prompt_n/bytes); TTFT indicative",
+    "rules": "PLAN.md section 11.4",
+    "kvu121": {
+      "q36_35b|coarse": {
+        "verdict": "DENSE_STAYS",
+        "per_L": {
+          "64k": {
+            "prompt_n_ok": false,
+            "bytes_ok": true,
+            "junction_materialized": true,
+            "bytes_arm_mib": 1022.394,
+            "bytes_dense_mib": 1399.551,
+            "probes": {
+              "edit_back_16384": {
+                "dense_med": 20283,
+                "arm_med": 30059,
+                "dense_spread": 1111,
+                "gap_tok": 9776,
+                "pass_": false
+              },
+              "edit_back_2048": {
+                "dense_med": 1908,
+                "arm_med": 1908,
+                "dense_spread": 202,
+                "gap_tok": 0,
+                "pass_": true
+              },
+              "edit_back_32768": {
+                "dense_med": 39143,
+                "arm_med": 34327,
+                "dense_spread": 1506,
+                "gap_tok": -4816,
+                "pass_": false
+              },
+              "edit_back_8192": {
+                "dense_med": 11032,
+                "arm_med": 14590,
+                "dense_spread": 1265,
+                "gap_tok": 3558,
+                "pass_": false
+              },
+              "extend_1": {
+                "dense_med": 2436,
+                "arm_med": 2436,
+                "dense_spread": 362,
+                "gap_tok": 0,
+                "pass_": true
+              }
+            },
+            "bytes_saved_pct": 26.95,
+            "status": "FAIL"
+          }
+        }
+      }
+    },
+    "selection": {},
+    "kvu123": {},
+    "blocked": []
+  },
+  "verdict": "DENSE_STAYS",
+  "ratified_production_setting": "--ctx-checkpoints 32 --checkpoint-min-step 8192 (dense)",
+  "local_raw_artifacts": {
+    "cells_jsonl": {
+      "path": "/mnt/raid0/llm/tmp/hpr_64k_holdout_w38_20261208/holdout64k/cells.jsonl",
+      "bytes": 12792825,
+      "sha256": "fc78fef9e20f14f5893941b0865a690ae7073729c2ff8db8c3cfccf80d4c5ba6"
+    },
+    "requests_jsonl": {
+      "path": "/mnt/raid0/llm/tmp/hpr_64k_holdout_w38_20261208/holdout64k/requests.jsonl",
+      "bytes": 12853280,
+      "sha256": "bbdc08c9ae669ac42582048c7b4f86609950ee745e697264545ad4a0083c3bdb"
+    }
+  }
+}
