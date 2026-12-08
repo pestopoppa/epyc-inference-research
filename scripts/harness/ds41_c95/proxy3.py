@@ -61,6 +61,7 @@ import gzip
 import http.client
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -358,6 +359,52 @@ def _text_of(item) -> str:
     return ""
 
 
+def _middle_truncated_task_match(original, candidate) -> bool:
+    """Recognize only an exact, metadata-preserving middle truncation."""
+    if not isinstance(original, dict) or not isinstance(candidate, dict):
+        return False
+    old_parts, new_parts = original.get("content"), candidate.get("content")
+    if not (
+        isinstance(old_parts, list)
+        and len(old_parts) == 1
+        and isinstance(old_parts[0], dict)
+        and old_parts[0].get("type") == "input_text"
+        and isinstance(old_parts[0].get("text"), str)
+        and isinstance(new_parts, list)
+        and len(new_parts) in (1, 3)
+        and all(
+            isinstance(p, dict)
+            and p.get("type") == "input_text"
+            and isinstance(p.get("text"), str)
+            and {k: v for k, v in p.items() if k != "text"}
+            == {k: v for k, v in old_parts[0].items() if k != "text"}
+            for p in new_parts
+        )
+    ):
+        return False
+    if {k: v for k, v in original.items() if k not in ("id", "content")} != {
+        k: v for k, v in candidate.items() if k not in ("id", "content")
+    }:
+        return False
+    old = old_parts[0]["text"]
+    new = "".join(p["text"] for p in new_parts)
+    pattern = r"…[1-9][0-9]* tokens truncated…"
+    if len(new_parts) == 3 and not re.fullmatch(pattern, new_parts[1]["text"]):
+        return False
+    if old == new:
+        return False
+    markers = list(re.finditer(pattern, new))
+    if len(markers) != 1:
+        return False
+    marker = markers[0]
+    prefix, suffix = new[:marker.start()], new[marker.end():]
+    return bool(
+        prefix and suffix
+        and old.startswith(prefix) and old.endswith(suffix)
+        and len(prefix) + len(suffix) < len(old)
+    )
+
+
 def _turns(body: dict) -> tuple[str, list]:
     if isinstance(body.get("messages"), list):
         return "chat", body["messages"]
@@ -519,18 +566,39 @@ class Transformer:
         if not task["text"] or api != task["api"]:
             return None
         if api == "responses":
-            for i, it in enumerate(turns):
-                if isinstance(it, dict) and task["id"] and it.get("id") == task["id"]:
-                    if _text_of(it) == task["text"]:
+            matches = [
+                i for i, it in enumerate(turns)
+                if _middle_truncated_task_match(task["item"], it)
+            ]
+            if any(_text_of(it) == task["text"] for it in turns):
+                return None
+            same_id = [
+                i for i, it in enumerate(turns)
+                if isinstance(it, dict) and task["id"] and it.get("id") == task["id"]
+            ]
+            if len(matches) > 1 or any(i not in matches for i in same_id):
+                return None
+            if matches:
+                i = matches[0]
+                # Another remembered full task with the same surviving spans makes
+                # restoration ambiguous, even if the pinned task also matches.
+                _, known = _turns(s.last_tool_body or {})
+                for it in known:
+                    if _middle_truncated_task_match(it, turns[i]) and {
+                        k: v for k, v in it.items() if k != "id"
+                    } != {k: v for k, v in task["item"].items() if k != "id"}:
                         return None
-                    old = len(_text_of(it))
-                    turns[i] = copy.deepcopy(task["item"])
-                    return {
-                        "mode": "restored-truncated",
-                        "index": i,
-                        "chars_before": old,
-                        "chars_after": len(task["text"]),
-                    }
+                old = len(_text_of(turns[i]))
+                turns[i] = copy.deepcopy(task["item"])
+                return {
+                    "mode": "restored-truncated",
+                    "index": i,
+                    "chars_before": old,
+                    "chars_after": len(task["text"]),
+                }
+            if any("…" in _text_of(it) or "truncated" in _text_of(it) for it in turns):
+                # An unverified truncation must not fall through to task insertion.
+                return None
             if not insert or any(
                 _text_of(it) == task["text"] for it in turns if isinstance(it, dict)
             ):
