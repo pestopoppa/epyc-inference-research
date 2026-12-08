@@ -1,0 +1,721 @@
+{
+ "id": "QWEN4-K2-LOGPROB-GAP-FORENSICS",
+ "date": "2026-12-08",
+ "base": "db4588bf2",
+ "verdict": "NEITHER requested label: banned-EOS metric artifact + near-tie flip from batch-shape numerics. No rollback bug found.",
+ "real_rollback_bug": false,
+ "prefix_shift_artifact": false,
+ "first_diff": {
+  "prompt": "The French Revolution began in 1789 because",
+  "pos": 35,
+  "prefix_0_34_identical": true,
+  "nospec": [
+   662,
+   "ition"
+  ],
+  "k2": [
+   3710,
+   "What"
+  ]
+ },
+ "explanation": "ignore_eos=true bans EOS 248044, which has logprob ~-0.0001 at pos 35. gap.py subtracts from that unselectable top-1, giving 11.9029. Between selectable tokens: nospec 662-3710 = +0.4258, k2 = -0.0340.",
+ "metric_fix": "gap.py: exclude banned tokens (EOG under ignore_eos) before taking top1",
+ "arms": {
+  "b_nospec": {
+   "tokens_0_36": [
+    314,
+    25,
+    198,
+    4205,
+    8,
+    561,
+    9870,
+    314,
+    88664,
+    6498,
+    318,
+    33,
+    8,
+    21846,
+    64301,
+    321,
+    75286,
+    318,
+    34,
+    8,
+    561,
+    10424,
+    2279,
+    314,
+    279,
+    83079,
+    318,
+    35,
+    8,
+    1942,
+    314,
+    279,
+    3294,
+    271,
+    35,
+    662,
+    314
+   ],
+   "first_diff": null,
+   "pos35_top5": [
+    [
+     248044,
+     "",
+     -0.0001
+    ],
+    [
+     662,
+     "ition",
+     -11.4771
+    ],
+    [
+     3710,
+     "What",
+     -11.9029
+    ],
+    [
+     1460,
+     "Se",
+     -12.3008
+    ],
+    [
+     248046,
+     "",
+     -12.3093
+    ]
+   ],
+   "eos_allowed_n": 36,
+   "eos_allowed_equals_nospec": true
+  },
+  "b_k2": {
+   "tokens_0_36": [
+    314,
+    25,
+    198,
+    4205,
+    8,
+    561,
+    9870,
+    314,
+    88664,
+    6498,
+    318,
+    33,
+    8,
+    21846,
+    64301,
+    321,
+    75286,
+    318,
+    34,
+    8,
+    561,
+    10424,
+    2279,
+    314,
+    279,
+    83079,
+    318,
+    35,
+    8,
+    1942,
+    314,
+    279,
+    3294,
+    271,
+    35,
+    3710,
+    513
+   ],
+   "first_diff": 35,
+   "pos35_top5": [
+    [
+     248044,
+     "",
+     -0.0002
+    ],
+    [
+     3710,
+     "What",
+     -10.7176
+    ],
+    [
+     662,
+     "ition",
+     -10.7516
+    ],
+    [
+     1460,
+     "Se",
+     -11.6435
+    ],
+    [
+     1596,
+     "We",
+     -12.09
+    ]
+   ],
+   "eos_allowed_n": 36,
+   "eos_allowed_equals_nospec": true
+  },
+  "b_k4": {
+   "tokens_0_36": [
+    314,
+    25,
+    198,
+    4205,
+    8,
+    561,
+    9870,
+    314,
+    88664,
+    6498,
+    318,
+    33,
+    8,
+    21846,
+    64301,
+    321,
+    75286,
+    318,
+    34,
+    8,
+    561,
+    10424,
+    2279,
+    314,
+    279,
+    83079,
+    318,
+    35,
+    8,
+    1942,
+    314,
+    279,
+    3294,
+    271,
+    35,
+    662,
+    286
+   ],
+   "first_diff": 36,
+   "pos35_top5": [
+    [
+     248044,
+     "",
+     -0.0001
+    ],
+    [
+     662,
+     "ition",
+     -10.7402
+    ],
+    [
+     3710,
+     "What",
+     -11.3642
+    ],
+    [
+     248046,
+     "",
+     -11.5944
+    ],
+    [
+     1460,
+     "Se",
+     -11.9626
+    ]
+   ],
+   "eos_allowed_n": 36,
+   "eos_allowed_equals_nospec": true
+  },
+  "b_base_k2": {
+   "tokens_0_36": [
+    314,
+    25,
+    198,
+    4205,
+    8,
+    561,
+    9870,
+    314,
+    88664,
+    6498,
+    318,
+    33,
+    8,
+    21846,
+    64301,
+    321,
+    75286,
+    318,
+    34,
+    8,
+    561,
+    10424,
+    2279,
+    314,
+    279,
+    83079,
+    318,
+    35,
+    8,
+    1942,
+    314,
+    279,
+    3294,
+    271,
+    35,
+    3710,
+    513
+   ],
+   "first_diff": 35,
+   "pos35_top5": [
+    [
+     248044,
+     "",
+     -0.0002
+    ],
+    [
+     3710,
+     "What",
+     -10.7176
+    ],
+    [
+     662,
+     "ition",
+     -10.7516
+    ],
+    [
+     1460,
+     "Se",
+     -11.6435
+    ],
+    [
+     1596,
+     "We",
+     -12.09
+    ]
+   ],
+   "eos_allowed_n": 36,
+   "eos_allowed_equals_nospec": true
+  },
+  "b_k2_serial": {
+   "tokens_0_36": [
+    314,
+    25,
+    198,
+    4205,
+    8,
+    561,
+    9870,
+    314,
+    88664,
+    6498,
+    318,
+    33,
+    8,
+    21846,
+    64301,
+    321,
+    75286,
+    318,
+    34,
+    8,
+    561,
+    10424,
+    2279,
+    314,
+    279,
+    83079,
+    318,
+    35,
+    8,
+    1942,
+    314,
+    279,
+    3294,
+    271,
+    35,
+    662,
+    314
+   ],
+   "first_diff": null,
+   "pos35_top5": [
+    [
+     248044,
+     "",
+     -0.0001
+    ],
+    [
+     662,
+     "ition",
+     -11.4771
+    ],
+    [
+     3710,
+     "What",
+     -11.9029
+    ],
+    [
+     1460,
+     "Se",
+     -12.3008
+    ],
+    [
+     248046,
+     "",
+     -12.3093
+    ]
+   ],
+   "eos_allowed_n": 36,
+   "eos_allowed_equals_nospec": true
+  },
+  "b_k2_incr0": {
+   "tokens_0_36": [
+    314,
+    25,
+    198,
+    4205,
+    8,
+    561,
+    9870,
+    314,
+    88664,
+    6498,
+    318,
+    33,
+    8,
+    21846,
+    64301,
+    321,
+    75286,
+    318,
+    34,
+    8,
+    561,
+    10424,
+    2279,
+    314,
+    279,
+    83079,
+    318,
+    35,
+    8,
+    1942,
+    314,
+    279,
+    3294,
+    271,
+    35,
+    3710,
+    513
+   ],
+   "first_diff": 35,
+   "pos35_top5": [
+    [
+     248044,
+     "",
+     -0.0002
+    ],
+    [
+     3710,
+     "What",
+     -10.7176
+    ],
+    [
+     662,
+     "ition",
+     -10.7516
+    ],
+    [
+     1460,
+     "Se",
+     -11.6435
+    ],
+    [
+     1596,
+     "We",
+     -12.09
+    ]
+   ],
+   "eos_allowed_n": 36,
+   "eos_allowed_equals_nospec": true
+  },
+  "b_k2_iqk0": {
+   "tokens_0_36": [
+    314,
+    25,
+    198,
+    4205,
+    8,
+    561,
+    9870,
+    314,
+    88664,
+    6498,
+    318,
+    33,
+    8,
+    21846,
+    64301,
+    321,
+    75286,
+    318,
+    34,
+    8,
+    561,
+    10424,
+    2279,
+    314,
+    279,
+    83079,
+    318,
+    35,
+    8,
+    1942,
+    314,
+    279,
+    3294,
+    271,
+    35,
+    662,
+    286
+   ],
+   "first_diff": 36,
+   "pos35_top5": [
+    [
+     248044,
+     "",
+     -0.0002
+    ],
+    [
+     662,
+     "ition",
+     -10.5827
+    ],
+    [
+     3710,
+     "What",
+     -11.0009
+    ],
+    [
+     1460,
+     "Se",
+     -11.6176
+    ],
+    [
+     248046,
+     "",
+     -12.0705
+    ]
+   ],
+   "eos_allowed_n": 36,
+   "eos_allowed_equals_nospec": true
+  },
+  "b_nospec_iqk0": {
+   "tokens_0_36": [
+    314,
+    25,
+    198,
+    4205,
+    8,
+    561,
+    9870,
+    314,
+    88664,
+    6498,
+    318,
+    33,
+    8,
+    21846,
+    64301,
+    321,
+    75286,
+    318,
+    34,
+    8,
+    561,
+    10424,
+    2279,
+    314,
+    279,
+    83079,
+    318,
+    35,
+    8,
+    1942,
+    314,
+    279,
+    3294,
+    271,
+    35,
+    662,
+    314
+   ],
+   "first_diff": null,
+   "pos35_top5": [
+    [
+     248044,
+     "",
+     -0.0001
+    ],
+    [
+     662,
+     "ition",
+     -11.4264
+    ],
+    [
+     1460,
+     "Se",
+     -12.2793
+    ],
+    [
+     3710,
+     "What",
+     -12.2993
+    ],
+    [
+     248046,
+     "",
+     -12.562
+    ]
+   ],
+   "eos_allowed_n": 36,
+   "eos_allowed_equals_nospec": true
+  }
+ },
+ "k2_rounds": {
+  "format": "[gen idx fed at row 0, accepted of 2]",
+  "rounds": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    3,
+    2
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    8,
+    1
+   ],
+   [
+    10,
+    2
+   ],
+   [
+    13,
+    0
+   ],
+   [
+    14,
+    0
+   ],
+   [
+    15,
+    0
+   ],
+   [
+    16,
+    2
+   ],
+   [
+    19,
+    1
+   ],
+   [
+    21,
+    2
+   ],
+   [
+    24,
+    0
+   ],
+   [
+    25,
+    2
+   ],
+   [
+    28,
+    2
+   ],
+   [
+    31,
+    2
+   ],
+   [
+    34,
+    0
+   ]
+  ],
+  "note": "pos 35 is sampled from row 0 of round [34,0]; the three rounds before it were fully accepted, last rollback was round [24,0]. No checkpoint restores, 0 refused rollbacks. Rejected draft token ids are not in the server log."
+ },
+ "rollback_controls": {
+  "unfused_exact": "probe3: node-by-node eval, different rejected tails then rollback=2 then identical batch: every computed token-row-0 tensor captured is bit-identical; 91/3284 differ, all raw cache_r/s/ple_r views of snapshot slot 0 (stale rejected state)",
+  "fused_k2_vs_T1_KL_mean_max": [
+   0.002993,
+   0.04524
+  ],
+  "fused_no_rollback_T3_vs_T1_KL_mean_max": [
+   0.003486,
+   0.04687
+  ],
+  "negative_control_lost_token_KL_mean_max": [
+   0.7447,
+   13.86
+  ],
+  "state_relL2": {
+   "k2_vs_T1_same_pos": 0.0321,
+   "allT3_vs_T1_same_pos": 0.0356,
+   "k2_vs_T1_off_by_one": 0.745
+  },
+  "margin_662_minus_3710": {
+   "no_rollback_random_partitions": {
+    "n": 24,
+    "mean": 0.356,
+    "sd": 0.304,
+    "min": -0.262,
+    "max": 0.883,
+    "flips": 5
+   },
+   "k2_schedule_random_rejected_tails": {
+    "n": 24,
+    "mean": 0.439,
+    "sd": 0.27,
+    "min": -0.204,
+    "max": 1.012,
+    "flips": 3
+   }
+  }
+ },
+ "toggles": {
+  "LLAMA_QSA_INCR_INPUT_0": "server k2 unchanged; probe identical",
+  "GGML_IQK_0": "moves first diff from 35 to 36 (compared with default nospec)",
+  "fa_off": "probe only: same noise level",
+  "LLAMA_GDN_SNAP_INPLACE_0": "probe identical",
+  "LLAMA_SPEC_EXACT_serial": "k2 matches nospec for all 40 tokens",
+  "KPF_RS_1_dce6578a7": "not built or run; by diff it only changes state_read, which these rounds never call"
+ },
+ "known_mechanism": "tools/server/server-context.cpp:129-133 documents qwen4exp multi-token forward as not row-exact vs single-token",
+ "limits": [
+  "The specific fused/batched kernel that makes accepted rows depend on rejected-tail content was not isolated; the effect is absent under node-by-node eval and persists with GGML_IQK=0",
+  "Bit-exact rollback check covers one rollback of depth 2, token row 0, unfused; the fused path is covered statistically",
+  "Only prompt 1 was investigated",
+  "An early probe run had an empty accept schedule (no rollbacks) and was discarded"
+ ],
+ "artifacts": "forensics/{h,r1,r2,inp}.py probe{,2,3}.cpp probe*.txt r2.json a_*.log b_*.log"
+}
