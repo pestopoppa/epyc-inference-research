@@ -1,0 +1,271 @@
+{
+  "schema": "ev35-lcb-window-audit/1",
+  "cutoff": "2024-04-01",
+  "files": [
+    {
+      "path": "/mnt/raid0/llm/cache/huggingface/hub/datasets--livecodebench--code_generation/snapshots/bb83f1c3c643a772b7a2a8f07bd62c2aab76be8f/test.jsonl",
+      "bytes": 9375644586,
+      "sha256": "412b80eacab2ac1deb5fc02a067ed3eddbf130f9a121d690bdbf76df09bc81c9",
+      "problem_count": 400,
+      "unique_ids": 400,
+      "difficulty": {
+        "easy": 142,
+        "hard": 90,
+        "medium": 168
+      },
+      "contest_date_min": "2023-05-07",
+      "contest_date_max": "2024-03-02",
+      "by_quarter": {
+        "2023-Q2": 73,
+        "2023-Q3": 133,
+        "2023-Q4": 119,
+        "2024-Q1": 75
+      },
+      "split": {
+        "pre_cutoff": {
+          "count": 400,
+          "difficulty": {
+            "easy": 142,
+            "hard": 90,
+            "medium": 168
+          }
+        },
+        "post_cutoff": {
+          "count": 0,
+          "difficulty": {}
+        },
+        "undated": {
+          "count": 0,
+          "difficulty": {}
+        }
+      }
+    },
+    {
+      "path": "/mnt/raid0/llm/datasets/livecodebench_v5_v6/test5.jsonl",
+      "bytes": 557699297,
+      "sha256": "7f77571c2a6df0c2a72a3277650309f67e01e0008e18117e624633df53f81214",
+      "problem_count": 167,
+      "unique_ids": 167,
+      "difficulty": {
+        "easy": 41,
+        "hard": 74,
+        "medium": 52
+      },
+      "contest_date_min": "2024-09-22",
+      "contest_date_max": "2025-01-04",
+      "by_quarter": {
+        "2024-Q3": 3,
+        "2024-Q4": 157,
+        "2025-Q1": 7
+      },
+      "split": {
+        "pre_cutoff": {
+          "count": 0,
+          "difficulty": {}
+        },
+        "post_cutoff": {
+          "count": 167,
+          "difficulty": {
+            "easy": 41,
+            "hard": 74,
+            "medium": 52
+          }
+        },
+        "undated": {
+          "count": 0,
+          "difficulty": {}
+        }
+      }
+    },
+    {
+      "path": "/mnt/raid0/llm/datasets/livecodebench_v5_v6/test6.jsonl",
+      "bytes": 134303240,
+      "sha256": "bb4c364f71921c4495a6ad15abe1a927350b720009f4933e2e71f8af0f6fd1f5",
+      "problem_count": 175,
+      "unique_ids": 175,
+      "difficulty": {
+        "easy": 43,
+        "hard": 80,
+        "medium": 52
+      },
+      "contest_date_min": "2025-01-04",
+      "contest_date_max": "2025-04-06",
+      "by_quarter": {
+        "2025-Q1": 163,
+        "2025-Q2": 12
+      },
+      "split": {
+        "pre_cutoff": {
+          "count": 0,
+          "difficulty": {}
+        },
+        "post_cutoff": {
+          "count": 175,
+          "difficulty": {
+            "easy": 43,
+            "hard": 80,
+            "medium": 52
+          }
+        },
+        "undated": {
+          "count": 0,
+          "difficulty": {}
+        }
+      }
+    },
+    {
+      "path": "/mnt/raid0/llm/datasets/livecodebench_v5_v6/questions_livecodebench_v5_hard.json",
+      "bytes": 97631979,
+      "sha256": "4f4ad108669ccf86a6f78eadd914bffacdc1202868d0b8a71574473037757dc3",
+      "problem_count": 57,
+      "unique_ids": 57,
+      "difficulty": {
+        "hard": 57
+      },
+      "contest_date_min": "2024-09-22",
+      "contest_date_max": "2024-12-28",
+      "by_quarter": {
+        "2024-Q3": 3,
+        "2024-Q4": 54
+      },
+      "split": {
+        "pre_cutoff": {
+          "count": 0,
+          "difficulty": {}
+        },
+        "post_cutoff": {
+          "count": 57,
+          "difficulty": {
+            "hard": 57
+          }
+        },
+        "undated": {
+          "count": 0,
+          "difficulty": {}
+        }
+      }
+    },
+    {
+      "path": "/mnt/raid0/llm/datasets/livecodebench_v5_v6/questions_livecodebench_v6_hard.json",
+      "bytes": 15051990,
+      "sha256": "5e709a3113fbe0f5907562562f63daa1e02a5f4f66f88f123dc76c94872e1abe",
+      "problem_count": 60,
+      "unique_ids": 60,
+      "difficulty": {
+        "hard": 60
+      },
+      "contest_date_min": "2025-01-04",
+      "contest_date_max": "2025-04-06",
+      "by_quarter": {
+        "2025-Q1": 54,
+        "2025-Q2": 6
+      },
+      "split": {
+        "pre_cutoff": {
+          "count": 0,
+          "difficulty": {}
+        },
+        "post_cutoff": {
+          "count": 60,
+          "difficulty": {
+            "hard": 60
+          }
+        },
+        "undated": {
+          "count": 0,
+          "difficulty": {}
+        }
+      }
+    },
+    {
+      "path": "/mnt/raid0/llm/datasets/livecodebench_v5_v6/questions_livecodebench_v6_v5_hard_n53.json",
+      "bytes": 11505946,
+      "sha256": "0e8a0c8f00f53347903a5d1d0a3fd4a45e0097a56fbffb99b4760895286f3219",
+      "problem_count": 53,
+      "unique_ids": 53,
+      "difficulty": {
+        "hard": 53
+      },
+      "contest_date_min": "2025-01-04",
+      "contest_date_max": "2025-03-29",
+      "by_quarter": {
+        "2025-Q1": 53
+      },
+      "split": {
+        "pre_cutoff": {
+          "count": 0,
+          "difficulty": {}
+        },
+        "post_cutoff": {
+          "count": 53,
+          "difficulty": {
+            "hard": 53
+          }
+        },
+        "undated": {
+          "count": 0,
+          "difficulty": {}
+        }
+      }
+    },
+    {
+      "path": "/mnt/raid0/llm/hf-home/hub/datasets--greengerong--leetcode/snapshots/00f2d466dc0f00f65a0b6938c4c11a57f721db81/leetcode-train.jsonl",
+      "bytes": 16061888,
+      "sha256": "401580706afc959a0b217cd69729956fe8fbf41ce3daf378b9431d4973d86ca0",
+      "problem_count": 2360,
+      "unique_ids": 2360,
+      "difficulty": {
+        "easy": 540,
+        "hard": 538,
+        "medium": 1281,
+        "unknown": 1
+      },
+      "contest_date_min": null,
+      "contest_date_max": null,
+      "by_quarter": {},
+      "split": {
+        "pre_cutoff": {
+          "count": 0,
+          "difficulty": {}
+        },
+        "post_cutoff": {
+          "count": 0,
+          "difficulty": {}
+        },
+        "undated": {
+          "count": 2360,
+          "difficulty": {
+            "easy": 540,
+            "hard": 538,
+            "medium": 1281,
+            "unknown": 1
+          }
+        }
+      }
+    }
+  ],
+  "sha256_verification": {
+    "against": "cj2a_manifest.json (test5, test6); HF blob name (test.jsonl, leetcode-train.jsonl). questions_*.json: hash recorded, no independent reference",
+    "matches": {
+      "test5.jsonl": true,
+      "test6.jsonl": true,
+      "test.jsonl": true,
+      "leetcode-train.jsonl": true
+    }
+  },
+  "refresh_gap": {
+    "old_window": "code_generation test.jsonl: 400 problems, 2023-05-07..2024-03-02, 0 post-cutoff",
+    "download": "v5 (167) and v6 (175) already local from code_generation_lite rev 0fe84c3912ea0c4d4a78037083943e8f0c4dd505; no pull needed for 2024-09-22..2025-04-06",
+    "uncovered": [
+      "no local audited problem dated 2024-03-03..2024-09-21",
+      "no local audited problem after 2025-04-06 (whether a newer upstream release exists was not checked)"
+    ],
+    "suite_caveat": "the repo 'livecodebench' adapter reads greengerong/leetcode, which has no contest_date, so its scores cannot be date-windowed",
+    "open": [
+      "oracle re-validation of the v5/v6 hard slices",
+      "old-vs-new window score comparison (needs inference)",
+      "per-model training cutoffs not verified; 2024-04-01 is a configured default"
+    ],
+    "not_audited": "cassanof/livecodebench_lite_filtered parquet cache; derived Arrow cache of test.jsonl"
+  }
+}

@@ -2,7 +2,7 @@
 
 CPU inference optimization research, benchmarks, and model evaluation for AMD EPYC 9655. Houses the ~79 K-question pool, 38 eval suites, master results table, model registry, and per-thread experimental scripts that power the autopilot optimization loop in [epyc-orchestrator](https://github.com/pestopoppa/epyc-orchestrator).
 
-Single AMD EPYC 9655 "Turin" — 96C/192T (Zen 5), 1.13 TB DDR5-5600 ECC across 12 channels (~460 GB/s aggregate), NPS4 NUMA. CPU is the primary inference regime; an AMD Instinct MI210 (gfx90a, 64 GB, ROCm) is also present and is used as a second measurement/serving lane — GPU rows in `docs/data/` and `orchestration/model_registry.yaml` are labelled by device.
+Single AMD EPYC 9655 "Turin" — 96C/192T (Zen 5), 1.13 TB DDR5-5600 ECC across 12 channels (537.6 GB/s theoretical peak, not a measured ceiling), NPS4 NUMA. CPU is the primary inference regime; an AMD Instinct MI210 (gfx90a, 64 GB, ROCm) is also present and is used as a second measurement/serving lane — GPU rows in `docs/data/` and `orchestration/model_registry.yaml` are labelled by device.
 
 ---
 
@@ -234,7 +234,7 @@ epyc-inference-research/
 |---|---|---|
 | **[epyc-orchestrator](https://github.com/pestopoppa/epyc-orchestrator)** | `/mnt/raid0/llm/epyc-orchestrator` | Production orchestration that consumes these benchmarks via the autopilot eval tower. Also owns `scripts/server/` (llama-server lifecycle via `orchestrator_stack.py`), `scripts/benchmark/seed_*.py` (routing/seeding), `scripts/region-lock`, and the **lean** registry compiled from this repo's full one |
 | **[epyc-root](https://github.com/pestopoppa/epyc-root)** | `/mnt/raid0/llm/epyc-root` | Governance, hooks, handoffs, the compiled knowledge base (`wiki/`, `research/`), `MEASUREMENT.md`, and the canonical model-probe scoreboard |
-| **[llama.cpp fork](https://github.com/pestopoppa/llama.cpp)** | `/mnt/raid0/llm/llama.cpp` | `production-consolidated-v10`, frozen 2026-09-22 at `ffc1bac82` (`llama-server --version` → `10303`), served from the kernel store (`kernels/production/{cpu,gpu}`), not the tree's own `build/`. Single serving kernel; `ik_llama.cpp` is deprecated as a serving path. **Production branches are immutable** — all kernel/benchmark experiments happen on `llama.cpp-experimental` branches and are promoted as a new version |
+| **[llama.cpp fork](https://github.com/pestopoppa/llama.cpp)** | `/mnt/raid0/llm/llama.cpp` | `production-consolidated-v11` at `32a68f07a` (build `10944`), promoted 2026-12-03, served from the kernel store (`kernels/production/{cpu,gpu}`), not the tree's own `build/`. Single serving kernel; `ik_llama.cpp` is deprecated as a serving path. **Production branches are immutable** — all kernel/benchmark experiments happen on `llama.cpp-experimental` branches and are promoted as a new version |
 
 ---
 
