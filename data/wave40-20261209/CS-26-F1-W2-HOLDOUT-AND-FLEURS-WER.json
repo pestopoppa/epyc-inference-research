@@ -1,0 +1,94 @@
+{
+  "row": "CS-26.F1",
+  "window": "S2-Node1-8T-Window2-Holdout-and-4Lang-FLEURS-WER",
+  "surface": "numactl --physcpubind=28-35 --membind=1 (pure CPU, 0 GPU)",
+  "sp2_follow1_commit": "0e3be1cc",
+  "timestamp_utc": "2026-12-09T04:46:23+00:00",
+  "window2_holdout": {
+    "parakeet_sp2_t4": {
+      "solo_p95_rtf": 0.1433,
+      "corun_p95_rtf": 0.3843,
+      "corun_median_rtf": 0.3033,
+      "corun_max_rtf": 0.4021,
+      "passes_cs12_p95_lt_0_5": true,
+      "parity": "22/22",
+      "neighbour_solo_avg_ts": 45.197,
+      "neighbour_corun_ts": 10.875,
+      "neighbour_drop_pct": -75.94
+    },
+    "parakeet_prod_t1": {
+      "solo_p95_rtf": 0.4094,
+      "corun_p95_rtf": 0.4688,
+      "corun_median_rtf": 0.3652,
+      "corun_max_rtf": 0.5495,
+      "passes_cs12_p95_lt_0_5": true,
+      "parity": "22/22",
+      "neighbour_solo_avg_ts": 45.222,
+      "neighbour_corun_ts": 7.148,
+      "neighbour_drop_pct": -84.19
+    }
+  },
+  "fleurs_paired_wer": {
+    "en_us": {
+      "n_clips": 40,
+      "total_ref_words": 881,
+      "parakeet_wer_pct": 7.26,
+      "whisper_wer_pct": 6.7,
+      "delta_parakeet_minus_whisper_pp": 0.57,
+      "ci95_pp": [
+        -1.06,
+        2.02
+      ],
+      "parakeet_not_worse_than_whisper": true,
+      "parakeet_mean_rtf": 0.1071,
+      "whisper_mean_rtf": 0.7482,
+      "speedup_parakeet_over_whisper": 6.99
+    },
+    "de_de": {
+      "n_clips": 40,
+      "total_ref_words": 730,
+      "parakeet_wer_pct": 5.48,
+      "whisper_wer_pct": 4.66,
+      "delta_parakeet_minus_whisper_pp": 0.82,
+      "ci95_pp": [
+        -0.69,
+        2.49
+      ],
+      "parakeet_not_worse_than_whisper": true,
+      "parakeet_mean_rtf": 0.1028,
+      "whisper_mean_rtf": 0.7449,
+      "speedup_parakeet_over_whisper": 7.25
+    },
+    "fr_fr": {
+      "n_clips": 40,
+      "total_ref_words": 950,
+      "parakeet_wer_pct": 7.58,
+      "whisper_wer_pct": 8.84,
+      "delta_parakeet_minus_whisper_pp": -1.26,
+      "ci95_pp": [
+        -3.7,
+        0.97
+      ],
+      "parakeet_not_worse_than_whisper": true,
+      "parakeet_mean_rtf": 0.106,
+      "whisper_mean_rtf": 0.7802,
+      "speedup_parakeet_over_whisper": 7.36
+    },
+    "it_it": {
+      "n_clips": 40,
+      "total_ref_words": 1053,
+      "parakeet_wer_pct": 2.47,
+      "whisper_wer_pct": 2.37,
+      "delta_parakeet_minus_whisper_pp": 0.09,
+      "ci95_pp": [
+        -0.76,
+        1.0
+      ],
+      "parakeet_not_worse_than_whisper": true,
+      "parakeet_mean_rtf": 0.1026,
+      "whisper_mean_rtf": 0.4943,
+      "speedup_parakeet_over_whisper": 4.82
+    }
+  },
+  "total_wall_s": 1725.06
+}
