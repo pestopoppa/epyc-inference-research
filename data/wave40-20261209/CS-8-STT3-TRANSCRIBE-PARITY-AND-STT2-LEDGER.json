@@ -1,0 +1,199 @@
+{
+  "row": "CS-8.STT2+CS-8.STT3-COMPLETE",
+  "transcribe_stt3_verdict": "PASS_TRANSCRIBE_WHISPER_PARITY",
+  "crispasr_stt3_verdict": "PASS_CRISP_WHISPER_PARITY (EIR@f255d08ad, 200/200 exact)",
+  "stt2_four_runner_ledger": {
+    "crispasr": {
+      "commit": "2aa8d766",
+      "ggml": "0.26.0",
+      "build": "PASS",
+      "linkage": "PASS (verify_ggml_linkage.sh strictly in-tree)",
+      "parakeet_40clip_smoke": "PASS (F16 WER 7.639% vs intree 7.755%, 35/40 exact, EIR@f255d08ad)"
+    },
+    "transcribe_cpp": {
+      "commit": "db678a03",
+      "version": "0.4.0",
+      "ggml": "0.26.0",
+      "build": "PASS (static ggml, 0 foreign .so via ldd)",
+      "binary_sha256": "f0c9c5183ba1c4c788f8048937b770fd3b52bb42d46f08a1adb60a956c6639b1",
+      "parakeet_40clip_smoke": {
+        "n": 40,
+        "cand_wer_pct": 7.755,
+        "base_wer_pct": 7.755,
+        "delta_pp": 0.0,
+        "ci95_pp": [
+          0.0,
+          0.0
+        ],
+        "ci_contains_zero": true,
+        "token_identical_count": 38,
+        "token_identical_frac": 0.95,
+        "transcribe_mean_s": 0.864,
+        "intree_mean_s": 1.28
+      }
+    },
+    "mudler_parakeet_cpp": {
+      "commit": "5c9b0fbb",
+      "ggml": "0.13.0 (e705c5fe-dirty, 4 patches)",
+      "build": "PASS",
+      "linkage": "PASS (verify_ggml_linkage.sh strictly in-tree)",
+      "binary_sha256": "48da70c56fe782b58c0296dec8caec816b58a1cb8b7d2a4ee58e11af15f65f9b",
+      "parakeet_smoke": "SCHEMA_INCOMPATIBLE_WITH_ONDISK_GGUFS (expects mudler/parakeet-cpp-gguf schema; none of 4 on-disk GGUF/bin files load)"
+    },
+    "nemo_speech_cpp": {
+      "commit": "2bdfb03b",
+      "ggml": "0.25.1",
+      "build": "FAIL_CMAKE_MISSING_DEP",
+      "error": "Could not find SENTENCEPIECE_LIB using the following names: sentencepiece (absent on host)"
+    }
+  },
+  "stt3_transcribe_fleurs_4lang": {
+    "en": {
+      "n": 40,
+      "cand_wer_pct": 6.829,
+      "base_wer_pct": 7.176,
+      "delta_pp": -0.347,
+      "ci95_pp": [
+        -0.813,
+        0.121
+      ],
+      "ci_contains_zero": true,
+      "token_identical_count": 33,
+      "token_identical_frac": 0.825,
+      "tc_mean_s": 7.609,
+      "base_mean_s": 13.171,
+      "differing_ordinals": [
+        0,
+        10,
+        11,
+        23,
+        33,
+        34,
+        38
+      ]
+    },
+    "it": {
+      "n": 40,
+      "cand_wer_pct": 4.642,
+      "base_wer_pct": 4.743,
+      "delta_pp": -0.101,
+      "ci95_pp": [
+        -0.318,
+        0.0
+      ],
+      "ci_contains_zero": true,
+      "token_identical_count": 38,
+      "token_identical_frac": 0.95,
+      "tc_mean_s": 10.201,
+      "base_mean_s": 18.789,
+      "differing_ordinals": [
+        32,
+        38
+      ]
+    },
+    "de": {
+      "n": 40,
+      "cand_wer_pct": 4.658,
+      "base_wer_pct": 4.658,
+      "delta_pp": 0.0,
+      "ci95_pp": [
+        -0.399,
+        0.425
+      ],
+      "ci_contains_zero": true,
+      "token_identical_count": 35,
+      "token_identical_frac": 0.875,
+      "tc_mean_s": 9.221,
+      "base_mean_s": 16.683,
+      "differing_ordinals": [
+        4,
+        14,
+        28,
+        38,
+        39
+      ]
+    },
+    "fr": {
+      "n": 40,
+      "cand_wer_pct": 13.421,
+      "base_wer_pct": 13.641,
+      "delta_pp": -0.22,
+      "ci95_pp": [
+        -0.572,
+        0.0
+      ],
+      "ci_contains_zero": true,
+      "token_identical_count": 36,
+      "token_identical_frac": 0.9,
+      "tc_mean_s": 9.46,
+      "base_mean_s": 18.412,
+      "differing_ordinals": [
+        6,
+        7,
+        21,
+        23
+      ]
+    }
+  },
+  "stt3_transcribe_en_kv_f32_control": {
+    "n": 40,
+    "cand_wer_pct": 6.829,
+    "base_wer_pct": 7.176,
+    "delta_pp": -0.347,
+    "ci95_pp": [
+      -0.813,
+      0.121
+    ],
+    "ci_contains_zero": true,
+    "token_identical_count": 33,
+    "token_identical_frac": 0.825
+  },
+  "stt3_transcribe_pause20_and_prompt": {
+    "n": 20,
+    "auto_vs_prod": {
+      "n": 20,
+      "cand_wer_pct": 7.944,
+      "base_wer_pct": 5.841,
+      "delta_pp": 2.103,
+      "ci95_pp": [
+        0.0,
+        5.012
+      ],
+      "ci_contains_zero": true,
+      "token_identical_count": 15,
+      "token_identical_frac": 0.75
+    },
+    "f32_vs_prod": {
+      "n": 20,
+      "cand_wer_pct": 7.71,
+      "base_wer_pct": 5.841,
+      "delta_pp": 1.869,
+      "ci95_pp": [
+        0.0,
+        4.492
+      ],
+      "ci_contains_zero": true,
+      "token_identical_count": 15,
+      "token_identical_frac": 0.75
+    },
+    "prompt_vs_prod": {
+      "n": 20,
+      "cand_wer_pct": 7.71,
+      "base_wer_pct": 5.841,
+      "delta_pp": 1.869,
+      "ci95_pp": [
+        0.0,
+        4.245
+      ],
+      "ci_contains_zero": true,
+      "token_identical_count": 13,
+      "token_identical_frac": 0.65
+    },
+    "silent_tail_drops_auto": 0,
+    "silent_tail_drops_f32": 0,
+    "drop_ordinals_auto": []
+  },
+  "surface": "Node 1 CPUs 28-45 (6 workers x 3T, --membind=1, HIP_VISIBLE_DEVICES=-1)",
+  "timestamp_utc": "2026-12-09T09:39:20+00:00",
+  "total_wall_s": 1020.1
+}
