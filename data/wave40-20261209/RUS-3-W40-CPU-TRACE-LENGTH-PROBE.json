@@ -1,0 +1,227 @@
+{
+  "task": "RUS-3",
+  "date": "2026-12-09",
+  "owner": "S2",
+  "box_disposition": "STAYS_OPEN_CHECKPOINT_STOP_FUTILE_TRUNCATION_INSUFFICIENT",
+  "model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf (Wave 40 fdfabc802, 48T Nodes 2+3 48-95, --reasoning on, --spec-type draft-mtp --spec-draft-n-max 4, T=0.8, K=4, n_predict=8192)",
+  "driver_stop": {
+    "verdict": "STOP_FUTILE",
+    "questions_run": 18,
+    "states": {
+      "rus3_q01": {
+        "untruncated": 1,
+        "computable": false
+      },
+      "rus3_q02": {
+        "untruncated": 4,
+        "computable": false
+      },
+      "rus3_q03": {
+        "untruncated": 0,
+        "computable": false
+      },
+      "rus3_q04": {
+        "untruncated": 0,
+        "computable": false
+      },
+      "rus3_q05": {
+        "untruncated": 0,
+        "computable": false
+      },
+      "rus3_q06": {
+        "untruncated": 1,
+        "computable": false
+      },
+      "rus3_q07": {
+        "untruncated": 0,
+        "computable": false
+      },
+      "rus3_q08": {
+        "untruncated": 2,
+        "computable": false
+      },
+      "rus3_q09": {
+        "untruncated": 2,
+        "computable": false
+      },
+      "rus3_q10": {
+        "untruncated": 0,
+        "computable": false
+      },
+      "rus3_q11": {
+        "untruncated": 4,
+        "computable": true
+      },
+      "rus3_q12": {
+        "untruncated": 3,
+        "computable": false
+      },
+      "rus3_q13": {
+        "untruncated": 2,
+        "computable": false
+      },
+      "rus3_q14": {
+        "untruncated": 1,
+        "computable": false
+      },
+      "rus3_q15": {
+        "untruncated": 2,
+        "computable": false
+      },
+      "rus3_q16": {
+        "untruncated": 0,
+        "computable": false
+      },
+      "rus3_q17": {
+        "untruncated": 0,
+        "computable": false
+      },
+      "rus3_q18": {
+        "untruncated": 4,
+        "computable": false
+      }
+    },
+    "computable": 1
+  },
+  "certificate": {
+    "writes": [
+      {
+        "path": "/mnt/raid0/llm/tmp/rus3_w40_cpu_20261209/rus3.samples.jsonl",
+        "bytes": 2465866,
+        "sha256": "6cc3bec72cb037947a24b6a7f5f917f2d51df156384e7619df9c00f0ab5bca06",
+        "verified": true
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/rus3_w40_cpu_20261209/rus3.result.json",
+        "bytes": 5496,
+        "sha256": "7355bbd7b201e804a56e08c8aa37672356a1552dd3897fc8dc84dcfe0c286ba1",
+        "verified": true
+      }
+    ],
+    "cleanup": {
+      "certified_clean": true,
+      "leftover": []
+    }
+  },
+  "rus2_probe_arm": {
+    "rc": 0,
+    "row": {
+      "role": "frontdoor_reasoning",
+      "mode": "direct",
+      "suite": "math",
+      "questions": 11,
+      "samples": 26,
+      "correct": 4,
+      "cap_proxy_excluded": 0,
+      "cap_value": null,
+      "between_auroc_tokens": 0.1705,
+      "between_pairs": 88,
+      "between_ci95": [
+        0.0,
+        0.375
+      ],
+      "within_questions_mixed": 2,
+      "within_pairs": 5,
+      "within_pooled_auroc": 0.6,
+      "within_ci95": null,
+      "within_share_correct_shorter": 0.5,
+      "review_ratio_samples": 26,
+      "review_ratio_auroc": 0.5568
+    },
+    "within_pooled_auroc": 0.6,
+    "within_questions_mixed": 2,
+    "script_sha256": "c7d597024250c3d5457124c1d9416bf51199ba28374ff950a1406c4d9bc738ed"
+  },
+  "scoring": {
+    "instrument": "rus3_within_question_sampler.v1",
+    "generated_at_utc": "2026-12-09T16:01:21Z",
+    "total_records": 138,
+    "total_cells": 1,
+    "all_truncation_preconditions_passed": false,
+    "cells": [
+      {
+        "role": "frontdoor_reasoning",
+        "suite": "math",
+        "temperatures_recorded": [
+          0.8
+        ],
+        "truncation_precondition": {
+          "passed": false,
+          "status": "TRUNCATION_INSUFFICIENT",
+          "failure_reason": "truncation_insufficient: 3/18 questions have >= 4 untruncated samples (required >= 8 questions and >= 80%)",
+          "min_untruncated_per_question": 4,
+          "min_qualifying_questions": 8,
+          "min_qualifying_fraction": 0.8,
+          "total_questions": 18,
+          "qualifying_questions": 3,
+          "qualifying_fraction": 0.166667,
+          "failing_question_ids": [
+            "rus3_q01",
+            "rus3_q03",
+            "rus3_q04",
+            "rus3_q05",
+            "rus3_q06",
+            "rus3_q07",
+            "rus3_q08",
+            "rus3_q09",
+            "rus3_q10",
+            "rus3_q12",
+            "rus3_q13",
+            "rus3_q14",
+            "rus3_q15",
+            "rus3_q16",
+            "rus3_q17"
+          ],
+          "total_samples": 138,
+          "untruncated_samples": 26,
+          "truncated_samples": 112,
+          "truncation_rate": 0.811594
+        },
+        "untruncated_arm": {
+          "total_questions": 11,
+          "total_samples": 26,
+          "dropped_zero_tokens": 0,
+          "dropped_single_sample": 3,
+          "dropped_all_correct": 0,
+          "dropped_all_wrong": 6,
+          "N_mixed_questions": 2,
+          "N_pairs": 5,
+          "pooled_auroc": 0.6,
+          "ci95": null,
+          "share_correct_shorter": 0.5,
+          "review_ratio_mixed_questions": 2,
+          "review_ratio_pairs": 5,
+          "review_ratio_pooled_auroc": 0.6
+        },
+        "truncated_stratum": {
+          "total_questions": 18,
+          "total_samples": 112,
+          "dropped_zero_tokens": 0,
+          "dropped_single_sample": 2,
+          "dropped_all_correct": 0,
+          "dropped_all_wrong": 16,
+          "N_mixed_questions": 0,
+          "N_pairs": 0,
+          "pooled_auroc": null,
+          "ci95": null,
+          "share_correct_shorter": null,
+          "review_ratio_mixed_questions": 0,
+          "review_ratio_pairs": 0,
+          "review_ratio_pooled_auroc": null
+        },
+        "N_mixed_questions": 2,
+        "N_pairs": 5,
+        "pooled_auroc": 0.6,
+        "rus1_length_row_recommendation": "INCONCLUSIVE_TRUNCATION_INSUFFICIENT",
+        "rus1_length_row_direction": "unmeasurable",
+        "rus1_length_row_rationale": "RUS-3-TRUNC precondition failed; fail closed without licensing KEEP or DROP."
+      }
+    ]
+  },
+  "raw_samples_jsonl": {
+    "path": "/mnt/raid0/llm/tmp/rus3_w40_cpu_20261209/rus3.samples.jsonl",
+    "sha256": "6cc3bec72cb037947a24b6a7f5f917f2d51df156384e7619df9c00f0ab5bca06",
+    "bytes": 2465866
+  },
+  "next_window_guidance": "Even at n_predict=8192, hard competition-math questions truncated 112/138 (81.16%) samples on Qwen3.6-35B-A3B reasoning-ON (only 3/18 questions reached >=4 untruncated samples; 1 computable). Next inference window should use medium-difficulty verifiable items (e.g. MATH L3-L4 / GSM8K-hard) or n_predict>=16384 so >=8/10 questions clear the RUS-3-TRUNC precondition."
+}
