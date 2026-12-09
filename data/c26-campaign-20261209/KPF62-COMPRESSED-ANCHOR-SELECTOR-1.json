@@ -1,0 +1,77 @@
+{
+  "budget": 0.25,
+  "date": "2026-12-09",
+  "gdn_guard": {
+    "assert_pure_attention_layers": "pass",
+    "layers": "all attention",
+    "refusal_code": "GDN_NON_PREFIX_SPLICING_FORBIDDEN"
+  },
+  "gpu": false,
+  "id": "KPF62-COMPRESSED-ANCHOR-SELECTOR-1",
+  "provenance": {
+    "kind": "synthetic_frozen_attention_chunk_fixture",
+    "n_prompts": 48,
+    "note": "No real per-token KPF-62 manifest on disk; metrics are proxies on synthetic data, NOT model accuracy. Real G3 (KL/top-1) needs a timing window.",
+    "real_kpf62_per_token_manifest_found": false,
+    "seed": 62062,
+    "sha256": "e9587f0d1d06ba7ab0a1361266764e9c5db88b1d5d6b8ebbf066c67514d2bf1f"
+  },
+  "selectors": {
+    "incumbent_check_layer_head_window": {
+      "fidelity_proxy": 0.5517415639783476,
+      "g0_identity": {
+        "max_abs_diff": 0.0,
+        "pass": true
+      },
+      "mass_capture": 0.5853649280995173,
+      "recall_vs_oracle": 0.4264322916666667,
+      "recomputed_token_fraction": 0.25,
+      "selection_overhead_ms_mean": 0.03526843647705391
+    },
+    "prophetkv_query_driven": {
+      "fidelity_proxy": 0.8701693761173551,
+      "g0_identity": {
+        "max_abs_diff": 0.0,
+        "pass": true
+      },
+      "g3_delta_vs_incumbent": {
+        "ci95_paired": [
+          0.35415568717491785,
+          0.4114014649381632
+        ],
+        "mean": 0.38272437398438214,
+        "metric": "mass_capture"
+      },
+      "mass_capture": 0.9680893020838993,
+      "recall_vs_oracle": 0.91015625,
+      "recomputed_token_fraction": 0.25,
+      "selection_overhead_ms_mean": 0.1358223550293284,
+      "verdict": "DROP"
+    },
+    "qcfuse_compressed_anchor": {
+      "fidelity_proxy": 0.7108979916146096,
+      "g0_identity": {
+        "max_abs_diff": 0.0,
+        "pass": true
+      },
+      "g3_delta_vs_incumbent": {
+        "ci95_paired": [
+          0.1567664244456731,
+          0.20846040407875635
+        ],
+        "mean": 0.18293082328108404,
+        "metric": "mass_capture"
+      },
+      "mass_capture": 0.7682957513806014,
+      "recall_vs_oracle": 0.6018880208333334,
+      "recomputed_token_fraction": 0.25,
+      "selection_overhead_ms_mean": 0.049501749648091696,
+      "verdict": "GO"
+    }
+  },
+  "verdict_summary": {
+    "incumbent_check_layer_head_window": "INCUMBENT",
+    "prophetkv_query_driven": "DROP",
+    "qcfuse_compressed_anchor": "GO"
+  }
+}
