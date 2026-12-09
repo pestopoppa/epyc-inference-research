@@ -1,0 +1,549 @@
+{
+  "row": "DS41-C7.2",
+  "verdict": "DO_NOT_OPEN_TOPK_AK_LANE",
+  "commit": "fdfabc802ac26c13b1b1bd9dfd6de53508b80972",
+  "build": "/mnt/raid0/llm/llama-worktrees/cpu-w40-final-fdfabc802-20261209/build-cpu-prof/bin",
+  "model": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+  "surface": "numactl --physcpubind=48-95 --interleave=2,3 -t 48 -ctk q8_0 -ctv q8_0 -fa on",
+  "timestamp_utc": "2026-12-09T02:32:18+00:00",
+  "contexts": {
+    "8192": {
+      "n_tokens": 8192,
+      "threads": 48,
+      "kv_type": "q8_0",
+      "prefill_s": 39.009,
+      "predicted_per_second_profiled": 13.94,
+      "decode_wall_us_per_eval": 71454.27,
+      "graph_evals_accumulated": 63,
+      "n_nodes": 5869,
+      "gates": {
+        "single_accumulated_shape": true,
+        "accumulated_evals_le_64": true,
+        "lightning_indexer_count_eq_8": true,
+        "argsort_count_eq_8": true,
+        "per_thread_compute": true
+      },
+      "groups": {
+        "lightning_indexer": {
+          "count": 8,
+          "wall_us": 939.19,
+          "compute_us": 925.84,
+          "share_of_decode_wall_pct": 1.314,
+          "eff_threads_mean": 45.31,
+          "eff_threads_min": 44.94,
+          "eff_threads_max": 45.86
+        },
+        "top_k": {
+          "count": 6,
+          "wall_us": 247.84,
+          "compute_us": 244.54,
+          "share_of_decode_wall_pct": 0.347,
+          "eff_threads_mean": 27.78,
+          "eff_threads_min": 1.62,
+          "eff_threads_max": 36.87
+        },
+        "argsort": {
+          "count": 8,
+          "wall_us": 24.76,
+          "compute_us": 20.62,
+          "share_of_decode_wall_pct": 0.035,
+          "eff_threads_mean": 8.76,
+          "eff_threads_min": 6.64,
+          "eff_threads_max": 10.74
+        },
+        "lid_other": {
+          "count": 44,
+          "wall_us": 117.53,
+          "compute_us": 23.06,
+          "share_of_decode_wall_pct": 0.164,
+          "eff_threads_mean": 37.94,
+          "eff_threads_min": 32.29,
+          "eff_threads_max": 43.4
+        },
+        "indexer_total_all_lid": {
+          "count": 52,
+          "wall_us": 1056.71,
+          "compute_us": 948.91,
+          "share_of_decode_wall_pct": 1.479,
+          "eff_threads_mean": 38.83,
+          "eff_threads_min": 32.29,
+          "eff_threads_max": 45.86
+        },
+        "topk_plus_argsort": {
+          "count": 14,
+          "wall_us": 272.6,
+          "compute_us": 265.16,
+          "share_of_decode_wall_pct": 0.382,
+          "eff_threads_mean": 16.91,
+          "eff_threads_min": 1.62,
+          "eff_threads_max": 36.87
+        },
+        "mul_mat_and_id": {
+          "count": 566,
+          "wall_us": 62379.6,
+          "compute_us": 59903.45,
+          "share_of_decode_wall_pct": 87.3,
+          "eff_threads_mean": 41.13,
+          "eff_threads_min": 17.61,
+          "eff_threads_max": 47.79
+        },
+        "flash_attn_ext": {
+          "count": 40,
+          "wall_us": 2661.64,
+          "compute_us": 2589.46,
+          "share_of_decode_wall_pct": 3.725,
+          "eff_threads_mean": 46.04,
+          "eff_threads_min": 44.6,
+          "eff_threads_max": 46.4
+        }
+      },
+      "legacy_group_nodes_table": {
+        "topk_index_source": {
+          "nodes": 0,
+          "wall_us": 0.0,
+          "compute_us": 0.0,
+          "dead_us": 0.0,
+          "share_of_decode_wall": 0.0,
+          "share_of_decode_compute": 0.0,
+          "effective_threads_mean": null,
+          "effective_threads_max": null,
+          "thread_occupancy_measured": false,
+          "example_names": []
+        },
+        "topk_candidate": {
+          "nodes": 6,
+          "wall_us": 247.841,
+          "compute_us": 244.54000000000002,
+          "dead_us": 3.3019999999999996,
+          "share_of_decode_wall": 0.003468526093682015,
+          "share_of_decode_compute": 0.0036505850042315973,
+          "effective_threads_mean": 27.779818545645924,
+          "effective_threads_max": 36.87134728299064,
+          "thread_occupancy_measured": true,
+          "example_names": [
+            "node_2997",
+            "node_3619",
+            "node_3630",
+            "node_4197",
+            "node_4764",
+            "node_5331"
+          ]
+        },
+        "lid_kq": {
+          "nodes": 0,
+          "wall_us": 0.0,
+          "compute_us": 0.0,
+          "dead_us": 0.0,
+          "share_of_decode_wall": 0.0,
+          "share_of_decode_compute": 0.0,
+          "effective_threads_mean": null,
+          "effective_threads_max": null,
+          "thread_occupancy_measured": false,
+          "example_names": []
+        },
+        "indexer_other": {
+          "nodes": 52,
+          "wall_us": 1056.7140000000004,
+          "compute_us": 948.9049999999997,
+          "dead_us": 107.807,
+          "share_of_decode_wall": 0.014788675330389637,
+          "share_of_decode_compute": 0.014165610384560328,
+          "effective_threads_mean": 38.83444589357009,
+          "effective_threads_max": 45.86268728563692,
+          "thread_occupancy_measured": true,
+          "example_names": [
+            "lid_q_pe-2",
+            "lid_weights-2",
+            "lid_score_masked-2",
+            "lid_top_k-2",
+            "lid_top_k-2 (reshaped) (copy)",
+            "lid_q_pe-8"
+          ]
+        },
+        "indexer_total": {
+          "nodes": 52,
+          "wall_us": 1056.7140000000004,
+          "compute_us": 948.9049999999997,
+          "dead_us": 0.0,
+          "share_of_decode_wall": 0.014788675330389637,
+          "share_of_decode_compute": 0.014165610384560328,
+          "effective_threads_mean": null,
+          "effective_threads_max": null,
+          "thread_occupancy_measured": false,
+          "example_names": []
+        },
+        "topk_all": {
+          "nodes": 6,
+          "wall_us": 247.841,
+          "compute_us": 244.54000000000002,
+          "dead_us": 3.3019999999999996,
+          "share_of_decode_wall": 0.003468526093682015,
+          "share_of_decode_compute": 0.0036505850042315973,
+          "effective_threads_mean": 27.779818545645924,
+          "effective_threads_max": 36.87134728299064,
+          "thread_occupancy_measured": true,
+          "example_names": []
+        }
+      }
+    },
+    "32768": {
+      "n_tokens": 32768,
+      "threads": 48,
+      "kv_type": "q8_0",
+      "prefill_s": 168.54,
+      "predicted_per_second_profiled": 13.96,
+      "decode_wall_us_per_eval": 71365.38,
+      "graph_evals_accumulated": 63,
+      "n_nodes": 5890,
+      "gates": {
+        "single_accumulated_shape": true,
+        "accumulated_evals_le_64": true,
+        "lightning_indexer_count_eq_8": true,
+        "argsort_count_eq_8": true,
+        "per_thread_compute": true
+      },
+      "groups": {
+        "lightning_indexer": {
+          "count": 8,
+          "wall_us": 1353.7,
+          "compute_us": 1334.67,
+          "share_of_decode_wall_pct": 1.897,
+          "eff_threads_mean": 47.01,
+          "eff_threads_min": 46.85,
+          "eff_threads_max": 47.06
+        },
+        "top_k": {
+          "count": 6,
+          "wall_us": 215.06,
+          "compute_us": 212.27,
+          "share_of_decode_wall_pct": 0.301,
+          "eff_threads_mean": 30.56,
+          "eff_threads_min": 26.25,
+          "eff_threads_max": 37.27
+        },
+        "argsort": {
+          "count": 8,
+          "wall_us": 24.6,
+          "compute_us": 20.06,
+          "share_of_decode_wall_pct": 0.034,
+          "eff_threads_mean": 8.73,
+          "eff_threads_min": 5.87,
+          "eff_threads_max": 10.52
+        },
+        "lid_other": {
+          "count": 36,
+          "wall_us": 93.62,
+          "compute_us": 21.5,
+          "share_of_decode_wall_pct": 0.131,
+          "eff_threads_mean": 36.14,
+          "eff_threads_min": 26.34,
+          "eff_threads_max": 43.66
+        },
+        "indexer_total_all_lid": {
+          "count": 44,
+          "wall_us": 1447.32,
+          "compute_us": 1356.17,
+          "share_of_decode_wall_pct": 2.028,
+          "eff_threads_mean": 37.78,
+          "eff_threads_min": 26.34,
+          "eff_threads_max": 47.06
+        },
+        "topk_plus_argsort": {
+          "count": 14,
+          "wall_us": 239.67,
+          "compute_us": 232.33,
+          "share_of_decode_wall_pct": 0.336,
+          "eff_threads_mean": 18.09,
+          "eff_threads_min": 5.87,
+          "eff_threads_max": 37.27
+        },
+        "mul_mat_and_id": {
+          "count": 566,
+          "wall_us": 61792.32,
+          "compute_us": 59337.1,
+          "share_of_decode_wall_pct": 86.586,
+          "eff_threads_mean": 41.24,
+          "eff_threads_min": 23.08,
+          "eff_threads_max": 47.89
+        },
+        "flash_attn_ext": {
+          "count": 40,
+          "wall_us": 2650.1,
+          "compute_us": 2582.51,
+          "share_of_decode_wall_pct": 3.713,
+          "eff_threads_mean": 46.05,
+          "eff_threads_min": 44.58,
+          "eff_threads_max": 46.41
+        }
+      },
+      "legacy_group_nodes_table": {
+        "topk_index_source": {
+          "nodes": 0,
+          "wall_us": 0.0,
+          "compute_us": 0.0,
+          "dead_us": 0.0,
+          "share_of_decode_wall": 0.0,
+          "share_of_decode_compute": 0.0,
+          "effective_threads_mean": null,
+          "effective_threads_max": null,
+          "thread_occupancy_measured": false,
+          "example_names": []
+        },
+        "topk_candidate": {
+          "nodes": 6,
+          "wall_us": 215.06400000000002,
+          "compute_us": 212.27100000000002,
+          "dead_us": 2.794,
+          "share_of_decode_wall": 0.0030135619958366095,
+          "share_of_decode_compute": 0.003171083961682396,
+          "effective_threads_mean": 30.561512267737346,
+          "effective_threads_max": 37.270498846727875,
+          "thread_occupancy_measured": true,
+          "example_names": [
+            "node_2997",
+            "node_3601",
+            "node_3642",
+            "node_4211",
+            "node_4780",
+            "node_5349"
+          ]
+        },
+        "lid_kq": {
+          "nodes": 0,
+          "wall_us": 0.0,
+          "compute_us": 0.0,
+          "dead_us": 0.0,
+          "share_of_decode_wall": 0.0,
+          "share_of_decode_compute": 0.0,
+          "effective_threads_mean": null,
+          "effective_threads_max": null,
+          "thread_occupancy_measured": false,
+          "example_names": []
+        },
+        "indexer_other": {
+          "nodes": 44,
+          "wall_us": 1447.3160000000005,
+          "compute_us": 1356.1719999999998,
+          "dead_us": 91.14099999999999,
+          "share_of_decode_wall": 0.02028036534969246,
+          "share_of_decode_compute": 0.020259645822946787,
+          "effective_threads_mean": 37.78320123550944,
+          "effective_threads_max": 47.06289308176101,
+          "thread_occupancy_measured": true,
+          "example_names": [
+            "lid_q_pe-2",
+            "lid_weights-2",
+            "lid_score_masked-2",
+            "lid_top_k-2 (reshaped) (copy)",
+            "lid_q_pe-8",
+            "lid_weights-8"
+          ]
+        },
+        "indexer_total": {
+          "nodes": 44,
+          "wall_us": 1447.3160000000005,
+          "compute_us": 1356.1719999999998,
+          "dead_us": 0.0,
+          "share_of_decode_wall": 0.02028036534969246,
+          "share_of_decode_compute": 0.020259645822946787,
+          "effective_threads_mean": null,
+          "effective_threads_max": null,
+          "thread_occupancy_measured": false,
+          "example_names": []
+        },
+        "topk_all": {
+          "nodes": 6,
+          "wall_us": 215.06400000000002,
+          "compute_us": 212.27100000000002,
+          "dead_us": 2.794,
+          "share_of_decode_wall": 0.0030135619958366095,
+          "share_of_decode_compute": 0.003171083961682396,
+          "effective_threads_mean": 30.561512267737346,
+          "effective_threads_max": 37.270498846727875,
+          "thread_occupancy_measured": true,
+          "example_names": []
+        }
+      }
+    },
+    "131072": {
+      "n_tokens": 131072,
+      "threads": 48,
+      "kv_type": "q8_0",
+      "prefill_s": 997.609,
+      "predicted_per_second_profiled": 7.56,
+      "decode_wall_us_per_eval": 132826.3,
+      "graph_evals_accumulated": 63,
+      "n_nodes": 5890,
+      "gates": {
+        "single_accumulated_shape": true,
+        "accumulated_evals_le_64": true,
+        "lightning_indexer_count_eq_8": true,
+        "argsort_count_eq_8": true,
+        "per_thread_compute": true
+      },
+      "groups": {
+        "lightning_indexer": {
+          "count": 8,
+          "wall_us": 2081.16,
+          "compute_us": 2051.48,
+          "share_of_decode_wall_pct": 1.567,
+          "eff_threads_mean": 47.22,
+          "eff_threads_min": 47.02,
+          "eff_threads_max": 47.47
+        },
+        "top_k": {
+          "count": 6,
+          "wall_us": 211.03,
+          "compute_us": 208.37,
+          "share_of_decode_wall_pct": 0.159,
+          "eff_threads_mean": 29.92,
+          "eff_threads_min": 27.05,
+          "eff_threads_max": 34.37
+        },
+        "argsort": {
+          "count": 8,
+          "wall_us": 24.43,
+          "compute_us": 20.02,
+          "share_of_decode_wall_pct": 0.018,
+          "eff_threads_mean": 8.46,
+          "eff_threads_min": 5.97,
+          "eff_threads_max": 10.95
+        },
+        "lid_other": {
+          "count": 36,
+          "wall_us": 110.87,
+          "compute_us": 38.28,
+          "share_of_decode_wall_pct": 0.083,
+          "eff_threads_mean": 36.54,
+          "eff_threads_min": 20.52,
+          "eff_threads_max": 42.92
+        },
+        "indexer_total_all_lid": {
+          "count": 44,
+          "wall_us": 2192.03,
+          "compute_us": 2089.76,
+          "share_of_decode_wall_pct": 1.65,
+          "eff_threads_mean": 38.16,
+          "eff_threads_min": 20.52,
+          "eff_threads_max": 47.47
+        },
+        "topk_plus_argsort": {
+          "count": 14,
+          "wall_us": 235.46,
+          "compute_us": 228.38,
+          "share_of_decode_wall_pct": 0.177,
+          "eff_threads_mean": 17.65,
+          "eff_threads_min": 5.97,
+          "eff_threads_max": 34.37
+        },
+        "mul_mat_and_id": {
+          "count": 566,
+          "wall_us": 121585.3,
+          "compute_us": 119229.56,
+          "share_of_decode_wall_pct": 91.537,
+          "eff_threads_mean": 40.58,
+          "eff_threads_min": 21.69,
+          "eff_threads_max": 47.93
+        },
+        "flash_attn_ext": {
+          "count": 40,
+          "wall_us": 2819.86,
+          "compute_us": 2738.08,
+          "share_of_decode_wall_pct": 2.123,
+          "eff_threads_mean": 46.13,
+          "eff_threads_min": 45.12,
+          "eff_threads_max": 46.44
+        }
+      },
+      "legacy_group_nodes_table": {
+        "topk_index_source": {
+          "nodes": 0,
+          "wall_us": 0.0,
+          "compute_us": 0.0,
+          "dead_us": 0.0,
+          "share_of_decode_wall": 0.0,
+          "share_of_decode_compute": 0.0,
+          "effective_threads_mean": null,
+          "effective_threads_max": null,
+          "thread_occupancy_measured": false,
+          "example_names": []
+        },
+        "topk_candidate": {
+          "nodes": 6,
+          "wall_us": 211.032,
+          "compute_us": 208.366,
+          "dead_us": 2.667,
+          "share_of_decode_wall": 0.001588781715838178,
+          "share_of_decode_compute": 0.001623197109059821,
+          "effective_threads_mean": 29.91571789164296,
+          "effective_threads_max": 34.36635384080639,
+          "thread_occupancy_measured": true,
+          "example_names": [
+            "node_2997",
+            "node_3601",
+            "node_3642",
+            "node_4211",
+            "node_4780",
+            "node_5349"
+          ]
+        },
+        "lid_kq": {
+          "nodes": 0,
+          "wall_us": 0.0,
+          "compute_us": 0.0,
+          "dead_us": 0.0,
+          "share_of_decode_wall": 0.0,
+          "share_of_decode_compute": 0.0,
+          "effective_threads_mean": null,
+          "effective_threads_max": null,
+          "thread_occupancy_measured": false,
+          "example_names": []
+        },
+        "indexer_other": {
+          "nodes": 44,
+          "wall_us": 2192.03,
+          "compute_us": 2089.762,
+          "dead_us": 102.271,
+          "share_of_decode_wall": 0.016502981465222152,
+          "share_of_decode_compute": 0.016279506431102337,
+          "effective_threads_mean": 38.1599307828579,
+          "effective_threads_max": 47.47314533100233,
+          "thread_occupancy_measured": true,
+          "example_names": [
+            "lid_q_pe-2",
+            "lid_weights-2",
+            "lid_score_masked-2",
+            "lid_top_k-2 (reshaped) (copy)",
+            "lid_q_pe-8",
+            "lid_weights-8"
+          ]
+        },
+        "indexer_total": {
+          "nodes": 44,
+          "wall_us": 2192.03,
+          "compute_us": 2089.762,
+          "dead_us": 0.0,
+          "share_of_decode_wall": 0.016502981465222152,
+          "share_of_decode_compute": 0.016279506431102337,
+          "effective_threads_mean": null,
+          "effective_threads_max": null,
+          "thread_occupancy_measured": false,
+          "example_names": []
+        },
+        "topk_all": {
+          "nodes": 6,
+          "wall_us": 211.032,
+          "compute_us": 208.366,
+          "dead_us": 2.667,
+          "share_of_decode_wall": 0.001588781715838178,
+          "share_of_decode_compute": 0.001623197109059821,
+          "effective_threads_mean": 29.91571789164296,
+          "effective_threads_max": 34.36635384080639,
+          "thread_occupancy_measured": true,
+          "example_names": []
+        }
+      }
+    }
+  },
+  "decision_summary": "At ctx 8K / 32K / 128K on Wave 40 fdfabc802 (build-cpu-prof, 48T Nodes 2+3, q8_0 KV): GGML_OP_TOP_K share is only 0.35% (248 us) / 0.30% (215 us) / 0.16% (211 us) of the decode step (ARGSORT adds 0.02-0.03%, 24.5 us), with mean effective threads 27.8-30.6 (only 1 small 8K node at 1.62 eff. threads = 0.06%). The unfused Oct-21 lid_kq nodes are now fused into GGML_OP_LIGHTNING_INDEXER with exact count == 8 across all 3 contexts (zero reuse-layer recomputation; 1.31% / 1.90% / 1.57% share at 45.3-47.2 effective threads; total indexer 1.48% / 2.03% / 1.65%). MUL_MAT + MUL_MAT_ID dominate 86.6%-91.5% of every decode step. A single-pass threshold-filter TOP_K (DeepSelect) is NOT worth an AutoKernel op lane (<=0.35% ceiling)."
+}
