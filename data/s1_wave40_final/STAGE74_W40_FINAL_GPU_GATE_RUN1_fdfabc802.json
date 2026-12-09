@@ -1,0 +1,133 @@
+{
+  "gate": "gpu-gate",
+  "commit": "fdfabc802ac26c13b1b1bd9dfd6de53508b80972",
+  "base_champion": "406a6fffe40403571a3e5508acc3a066bfa7504f",
+  "winners_new_in_w40_final": [
+    "S2-KPF62-Chunk-KV-Phase1(default-OFF)",
+    "S1-EXL3-LB1c-Q4K-MFMA-v3(default-ON-natural)",
+    "S1-Qwen4-HC-CDNA2-FP32-MFMA-v2b(default-ON=2,T=2..16,0-hazards)",
+    "S1-W39-Q4K-MoE-Down-Subgroup16(default-ON=3)+T1-Q8-Shexp(default-ON=1,after-shexp9)",
+    "S1-W40-Q4K-MoE-2304B-SingleFlight+Slot9-Q8-Shexp(default-ON=3,0-spills,8-waves/SIMD)"
+  ],
+  "verdict": "FAIL",
+  "finished": "2026-12-09T00:29:23Z",
+  "steps": [
+    {
+      "name": "residency_before",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-wave40-q4k-moe/gates/out/gate1/rocm_smi_before.json"
+    },
+    {
+      "name": "gdn_sublayer_plan",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-wave40-q4k-moe/gates/out/gate1/gdn_sublayer_plan.log"
+    },
+    {
+      "name": "mixed_slot_graph_reuse",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-wave40-q4k-moe/gates/out/gate1/mixed_slot_graph_reuse.log"
+    },
+    {
+      "name": "backend_ops_qsa",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-wave40-q4k-moe/gates/out/gate1/backend_ops_qsa.log"
+    },
+    {
+      "name": "llama_archs_qwen4exp",
+      "status": "FAIL",
+      "detail": "rc=134 /dev/shm/s1-wave40-q4k-moe/gates/out/gate1/llama_archs_qwen4exp.log"
+    },
+    {
+      "name": "llama_archs_qwen35moe",
+      "status": "PASS",
+      "detail": "MI210+CPU OK (upstream Meta virtual backend assert only) /dev/shm/s1-wave40-q4k-moe/gates/out/gate1/llama_archs_qwen35moe.log"
+    },
+    {
+      "name": "p8_canaries",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-wave40-q4k-moe/gates/out/gate1/p8_w40_fdfabc802.json"
+    },
+    {
+      "name": "kld_q36_b4_vs_v11",
+      "status": "PASS",
+      "detail": "mean_kld=0.000000 aa=0.000000 max=0.01"
+    },
+    {
+      "name": "kld_q4_b4_triangulated",
+      "status": "PASS",
+      "detail": "cand_vs_unf_ear=94.829%(w2=94.774%) top_p=92.55%(w2=92.84%) ppl=5.6304(w2=5.6500) cand_vs_w2_kld=0.017469"
+    },
+    {
+      "name": "kld_q4_20k_vs_w2",
+      "status": "PASS",
+      "detail": "mean_kld=0.004808 aa=-0.000000 max=0.01"
+    },
+    {
+      "name": "kld_q4_20k_vs_w38",
+      "status": "PASS",
+      "detail": "mean_kld=0.000000 aa=0.000000 max=0.0005"
+    },
+    {
+      "name": "kld_q27_b4_vs_w38",
+      "status": "PASS",
+      "detail": "mean_kld=0.000001 aa=0.000001 max=0.0005"
+    },
+    {
+      "name": "kld_q27_20k_vs_w38",
+      "status": "PASS",
+      "detail": "mean_kld=0.000000 aa=0.000000 max=0.0005"
+    },
+    {
+      "name": "residency_during",
+      "status": "PASS",
+      "detail": "peak_vram_bytes=53556264960"
+    },
+    {
+      "name": "residency_after",
+      "status": "PASS",
+      "detail": "/dev/shm/s1-wave40-q4k-moe/gates/out/gate1/rocm_smi_after.json"
+    }
+  ],
+  "binary_sha256": {
+    "llama-perplexity": "6514f00b53768e5b0bef594f5359db7860825f55827be532214eb525f1741d3d",
+    "llama-server": "a9da1223d5fafe7f72eb25d2b1a9b7ee5fa8cfdae1732c3023f9c21acb10c42a",
+    "test-backend-ops": "24dbfa85a94c0e787faafddc4f0ff17f644050522d69ae15c23ce8ed6cb2a498",
+    "libllama.so": "bcadf31780153ea6c30c1bf8aa9286b59e8cdbd6f57682bc13e5eecc9f5f3993",
+    "libggml-hip.so": "d1ff1884ded50254cc5b258bf7678586252bd1b618538aa9dd036f27401448fb"
+  },
+  "rocm_smi_before": {
+    "card0": {
+      "GPU use (%)": "100",
+      "GFX Activity": "1893307262",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336",
+      "Card Series": "Instinct MI210",
+      "Card Model": "0x740f",
+      "Card Vendor": "Advanced Micro Devices, Inc. [AMD/ATI]",
+      "Card SKU": "D67301V",
+      "Subsystem ID": "0x0c34",
+      "Device Rev": "0x02",
+      "Node ID": "4",
+      "GUID": "25466",
+      "GFX Version": "gfx9010"
+    }
+  },
+  "rocm_smi_after": {
+    "card0": {
+      "GPU use (%)": "0",
+      "GFX Activity": "1917933639",
+      "VRAM Total Memory (B)": "68702699520",
+      "VRAM Total Used Memory (B)": "13070336",
+      "Card Series": "Instinct MI210",
+      "Card Model": "0x740f",
+      "Card Vendor": "Advanced Micro Devices, Inc. [AMD/ATI]",
+      "Card SKU": "D67301V",
+      "Subsystem ID": "0x0c34",
+      "Device Rev": "0x02",
+      "Node ID": "4",
+      "GUID": "25466",
+      "GFX Version": "gfx9010"
+    }
+  },
+  "receipt_command": "python3 /mnt/raid0/llm/views/epyc-root-main/scripts/kernel/champion.py receipt --gate gpu-gate --status fail --evidence /dev/shm/s1-wave40-q4k-moe/gates/out/gpu_gate_w40_final_fdfabc802.json --commit fdfabc802ac26c13b1b1bd9dfd6de53508b80972"
+}
