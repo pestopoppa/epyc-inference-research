@@ -1,0 +1,1044 @@
+From 6d5698f0d9ceee27f555ebe64c1c66078c420aea Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Wed, 9 Dec 2026 12:00:31 +0000
+Subject: [PATCH] server(ckpt): KPF-CKPT-THINNING-25592-RESTORE-1
+ (#28302/#34101 thinning + #25592 exact hybrid restore, preserve
+ KPF-15/PFXC/KPF-64)
+
+---
+ common/common.cpp                      |   1 +
+ common/common.h                        |   2 +
+ tests/CMakeLists.txt                   |   2 +
+ tests/test-kpf-ckpt-thinning-25592.cpp | 436 +++++++++++++++++++++++++
+ tools/server/server-ckpt-policy.h      | 268 +++++++++++++++
+ tools/server/server-context.cpp        | 181 +++++-----
+ 6 files changed, 808 insertions(+), 82 deletions(-)
+ create mode 100644 tests/test-kpf-ckpt-thinning-25592.cpp
+ create mode 100644 tools/server/server-ckpt-policy.h
+
+diff --git a/common/common.cpp b/common/common.cpp
+index f3de91413..db6f021e2 100644
+--- a/common/common.cpp
++++ b/common/common.cpp
+@@ -2227,6 +2227,7 @@ void common_prompt_checkpoint::clear() {
+     n_tokens = 0;
+ 
+     pinned = false;
++    snapslot = false;
+ 
+     pos_min = 0;
+     pos_max = 0;
+diff --git a/common/common.h b/common/common.h
+index 3fe85c711..373402c0f 100644
+--- a/common/common.h
++++ b/common/common.h
+@@ -1273,6 +1273,8 @@ struct common_prompt_checkpoint {
+     // min-step erase loops (only invalidation, pos_max > pos_next, removes it)
+     bool pinned = false;
+ 
++    bool snapslot = false; // keep the n-4 rollback checkpoint during min-step thinning
++
+     size_t size() const;
+ 
+     bool empty() const;
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 722c7efa3..eafa9ce46 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -255,6 +255,8 @@ if (NOT WIN32 OR NOT BUILD_SHARED_LIBS)
+     target_include_directories(test-server-reorder PRIVATE ${PROJECT_SOURCE_DIR}/tools/server)
+     llama_build_and_test(test-server-chunk-store.cpp)
+     target_include_directories(test-server-chunk-store PRIVATE ${PROJECT_SOURCE_DIR}/tools/server)
++    llama_build_and_test(test-kpf-ckpt-thinning-25592.cpp) # KPF-CKPT-THINNING-25592: #28302/#34101 retention + #25592 exact hybrid restore (no model)
++    target_include_directories(test-kpf-ckpt-thinning-25592 PRIVATE ${PROJECT_SOURCE_DIR}/tools/server)
+     llama_build_and_test(test-dsv41-engram-hash.cpp)
+     llama_build_and_test(test-dsa-sparse-attn-oracle.cpp)
+     llama_build_and_test(test-ds41-gather-decode-attn.cpp) # DS41-C123.1 gather-form decode attention parity
+diff --git a/tests/test-kpf-ckpt-thinning-25592.cpp b/tests/test-kpf-ckpt-thinning-25592.cpp
+new file mode 100644
+index 000000000..a0c199646
+--- /dev/null
++++ b/tests/test-kpf-ckpt-thinning-25592.cpp
+@@ -0,0 +1,436 @@
++// [KPF-CKPT-THINNING-25592] deterministic tests for the server checkpoint policy (tools/server/server-ckpt-policy.h),
++// the exact functions server-context.cpp calls in create_checkpoint() and in the prompt-cache restore path:
++//   #28302 unpinned same-n_tokens supersede + KPF-15 pinned identity
++//   #34101 reverse-scan min-step thinning (current task, pinned, PFXC-A2 anchor, KPF-64 snapslot, recent window)
++//   #25592 exact-position hybrid/recurrent restore selection + invalidation (no #24797 trimming)
++// No model needed.
++
++#include "server-ckpt-policy.h"
++
++#include <cstdio>
++#include <list>
++#include <vector>
++
++static int n_check = 0;
++static int n_fail  = 0;
++#define CHECK(c) do { n_check++; if (!(c)) { fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); n_fail++; } } while (0)
++
++using metas_t = std::vector<server_ckpt_meta>;
++
++// text prompt checkpoint: n_tokens tokens, exact state at pos n_tokens-1
++static server_ckpt_meta mk(int64_t n, int task, bool pinned = false, bool snap = false) {
++    server_ckpt_meta m;
++    m.n_tokens = n;
++    m.pos_min  = (int32_t) n - 1;
++    m.pos_max  = (int32_t) n - 1;
++    m.id_task  = task;
++    m.pinned   = pinned;
++    m.snapslot = snap;
++    return m;
++}
++
++static bool has(const metas_t & v, int64_t n) {
++    for (const auto & m : v) {
++        if (m.n_tokens == n) {
++            return true;
++        }
++    }
++    return false;
++}
++
++static const server_ckpt_meta * find(const metas_t & v, int64_t n) {
++    for (const auto & m : v) {
++        if (m.n_tokens == n) {
++            return &m;
++        }
++    }
++    return nullptr;
++}
++
++// what create_checkpoint() does with the plan (the server applies the erase list to a std::list)
++static server_ckpt_plan create(metas_t & v, int64_t n, int task, int64_t min_step, int32_t n_max, bool pinned = false, bool snap = false) {
++    server_ckpt_new nw;
++    nw.n_tokens = n;
++    nw.pos_max  = (int32_t) n - 1;
++    nw.id_task  = task;
++    nw.pinned   = pinned;
++    const auto plan = server_ckpt_plan_create(v, nw, min_step, n_max);
++    if (plan.action == SERVER_CKPT_PIN_EXISTS) {
++        v[plan.existing].pinned = true;
++    } else if (plan.action == SERVER_CKPT_INSERT) {
++        std::list<server_ckpt_meta> l(v.begin(), v.end());
++        server_ckpt_apply_erase(l, plan.erase);
++        server_ckpt_apply_erase(v, plan.erase);
++        CHECK(l.size() == v.size());
++        v.insert(plan.insert_front ? v.begin() : v.end(), mk(n, task, pinned, snap));
++    }
++    return plan;
++}
++
++// the restore path of server-context.cpp (text prompt: pos == token index, n_swa = 0)
++struct reuse_res {
++    int     i_ckpt   = -1;
++    bool    searched = false;
++    int64_t n_past   = 0;  // after [TAG_PROMPT_LOGITS]
++    int32_t pos_next = 0;
++    int32_t restored_pos_max = -1;
++};
++
++static reuse_res reuse(metas_t & v, bool exact, int64_t n_common, int64_t n_task, int32_t live_pos_min, int32_t n_swa = 0) {
++    reuse_res r;
++    int64_t n_past   = n_common;
++    int32_t pos_next = (int32_t) n_past;
++    const bool has_new_tokens = n_past < n_task;
++    const int32_t thold = pos_next - n_swa - (has_new_tokens ? 0 : 1) < 0 ? 0 : pos_next - n_swa - (has_new_tokens ? 0 : 1);
++    if (n_past > 0) {
++        if (server_ckpt_need_restore(exact, live_pos_min, pos_next, has_new_tokens, thold)) {
++            r.searched = true;
++            r.i_ckpt = server_ckpt_select(v, exact, n_past, pos_next, has_new_tokens, thold);
++            if (r.i_ckpt >= 0) {
++                const auto & c = v[r.i_ckpt];
++                r.restored_pos_max = c.pos_max;
++                pos_next = server_ckpt_restore_pos_next(c, exact, pos_next);
++                n_past   = server_ckpt_restore_n_past(c, pos_next); // size_up_to_pos(p) == p for text
++            } else {
++                pos_next = 0;
++                n_past   = 0;
++            }
++        }
++    }
++    metas_t kept;
++    for (const auto & c : v) {
++        if (!server_ckpt_invalidated(c, exact, n_past, pos_next)) {
++            kept.push_back(c);
++        }
++    }
++    v = kept;
++    if (n_past == n_task && n_past > 0) {
++        n_past--;
++    }
++    r.n_past   = n_past;
++    r.pos_next = pos_next;
++    return r;
++}
++
++// the hybrid invariant: a restored state is never later than the position it stands for
++static void check_exact_invariant(const reuse_res & r, int64_t n_common) {
++    if (r.i_ckpt >= 0) {
++        CHECK(r.restored_pos_max < n_common);
++        CHECK(r.pos_next == r.restored_pos_max + 1);
++        CHECK(r.n_past == r.restored_pos_max + 1 || r.n_past == r.restored_pos_max);
++    }
++}
++
++static void test_identical() {
++    // a) identical prompt: N = 1000, checkpoints at 500, 996 (KPF-64 n-4) and 999 (end-1)
++    {
++        metas_t v = { mk(500, 1), mk(996, 1, false, true), mk(999, 1) };
++        auto r = reuse(v, true, 1000, 1000, 999);
++        CHECK(r.searched);
++        CHECK(r.i_ckpt == 2);
++        CHECK(r.n_past == 999); // exactly one token (the tail) re-processed
++        CHECK(v.size() == 3);
++        check_exact_invariant(r, 1000);
++    }
++    // the end checkpoint (n == N) cannot be used: it already holds the last token [TAG_PROMPT_LOGITS]
++    {
++        metas_t v = { mk(500, 1), mk(996, 1, false, true), mk(1000, 1, true) };
++        auto r = reuse(v, true, 1000, 1000, 999);
++        CHECK(r.i_ckpt == 1);
++        CHECK(r.n_past == 996); // n-4 tail
++        CHECK(!has(v, 1000));   // beyond the restored position 996 (same as the legacy pos_max > pos_next rule)
++        check_exact_invariant(r, 999);
++    }
++}
++
++static void test_extended() {
++    // b) extended: live state at 999 serves 1000 shared tokens directly, no restore
++    {
++        metas_t v = { mk(500, 1), mk(996, 1, false, true) };
++        auto r = reuse(v, true, 1000, 1200, 999);
++        CHECK(!r.searched);
++        CHECK(r.n_past == 1000);
++        CHECK(v.size() == 2);
++    }
++    // the live state went past the shared prefix (generated turn re-rendered): exact hit at the saved position
++    {
++        metas_t v = { mk(500, 1), mk(996, 1, false, true), mk(1000, 1) };
++        auto r = reuse(v, true, 1020, 1300, 1049);
++        CHECK(r.searched);
++        CHECK(r.i_ckpt == 2);
++        CHECK(r.n_past == 1000); // only the suffix [1000, 1300) processed
++        check_exact_invariant(r, 1020);
++    }
++}
++
++static void test_edited() {
++    const metas_t base = { mk(100, 1), mk(2000, 1), mk(3000, 2), mk(3996, 2, false, true) };
++    // earlier edit (token 1500 changed)
++    {
++        metas_t v = base;
++        auto r = reuse(v, true, 1500, 4000, 3999);
++        CHECK(r.i_ckpt == 0 && r.n_past == 100);
++        CHECK(v.size() == 1 && has(v, 100)); // diverged checkpoints invalidated
++        check_exact_invariant(r, 1500);
++    }
++    // recent edit (token 3998 changed)
++    {
++        metas_t v = base;
++        auto r = reuse(v, true, 3998, 4000, 3999);
++        CHECK(r.i_ckpt == 3 && r.n_past == 3996);
++        CHECK(v.size() == 4);
++        check_exact_invariant(r, 3998);
++    }
++    // exact boundary: the state at 2999 serves a 3000-token shared prefix with 0 replay
++    {
++        metas_t v = base;
++        auto r = reuse(v, true, 3000, 4000, 3999);
++        CHECK(r.i_ckpt == 2 && r.n_past == 3000);
++        CHECK(!has(v, 3996));
++        check_exact_invariant(r, 3000);
++    }
++    // one before the boundary: the 3000 state holds the edited token 2999 -> never used, fall back to 2000
++    {
++        metas_t v = base;
++        auto r = reuse(v, true, 2999, 4000, 3999);
++        CHECK(r.i_ckpt == 1 && r.n_past == 2000);
++        CHECK(!has(v, 3000) && !has(v, 3996));
++        check_exact_invariant(r, 2999);
++
++        // the legacy range rule with the un-normalized hybrid pos_min (attention min = 0) restores the later
++        // recurrent state onto an earlier position - the bug #25592 fixes
++        server_ckpt_meta bad = mk(3000, 2);
++        bad.pos_min = 0;
++        CHECK(server_ckpt_usable(bad, false, 2999, 2999, true, 2999));
++        CHECK(!server_ckpt_usable(bad, true, 2999, 2999, true, 2999));
++    }
++    // shortened prompt (prefix of the old one, 2500 tokens)
++    {
++        metas_t v = base;
++        auto r = reuse(v, true, 2500, 2500, 3999);
++        CHECK(r.i_ckpt == 1 && r.n_past == 2000);
++        check_exact_invariant(r, 2499);
++    }
++    // no eligible state: clean full re-processing, every checkpoint invalidated
++    {
++        metas_t v = { mk(2000, 1), mk(3000, 1) };
++        auto r = reuse(v, true, 50, 4000, 3999);
++        CHECK(r.searched && r.i_ckpt == -1);
++        CHECK(r.n_past == 0 && r.pos_next == 0);
++        CHECK(v.empty());
++    }
++    // exhaustive: for every shared-prefix length the chosen state is the newest one strictly inside it
++    for (int64_t nc = 1; nc <= 4000; ++nc) {
++        metas_t v = base;
++        auto r = reuse(v, true, nc, 4000, 3999);
++        int64_t want = 0;
++        for (const auto & c : base) {
++            if (c.pos_max < nc - (nc == 4000 ? 1 : 0)) {
++                want = c.n_tokens;
++            }
++        }
++        if (want == 0) {
++            CHECK(r.i_ckpt == -1 && r.n_past == 0);
++        } else {
++            CHECK(r.n_past == want);
++        }
++        check_exact_invariant(r, nc);
++        for (const auto & c : v) {
++            CHECK(c.pos_max < r.pos_next && c.n_tokens <= r.n_past + 1);
++        }
++    }
++    // non-exact (SWA) keeps the legacy range rule unchanged
++    {
++        server_ckpt_meta c;
++        c.n_tokens = 100; c.pos_min = 92; c.pos_max = 99;
++        CHECK(server_ckpt_usable(c, false, 104, 104, true, 97));
++        CHECK(server_ckpt_restore_pos_next(c, false, 104) == 99);
++        CHECK(!server_ckpt_invalidated(c, false, 99, 99));
++        CHECK(server_ckpt_invalidated(c, true, 99, 99));
++    }
++}
++
++static void test_pinned_anchor() {
++    const int64_t step = 1024;
++    // Superseding the anchor must not move it behind a later checkpoint.
++    {
++        metas_t v = { mk(100, 1, false, true), mk(500, 1) };
++        auto p = create(v, 100, 2, step, 2);
++        CHECK(p.insert_front && v.front().n_tokens == 100);
++        CHECK(!v.front().snapslot); // replacement is an ordinary checkpoint
++        create(v, 9000, 3, step, 2);
++        CHECK(v.size() == 2 && v.front().n_tokens == 100 && !has(v, 500));
++    }
++    // Pinned end state is usable for extension, but cannot replay its own last token.
++    {
++        metas_t v = { mk(1024, 1, true), mk(2048, 1, true) };
++        auto extended = v;
++        auto r = reuse(extended, true, 2048, 2304, 2063);
++        CHECK(r.i_ckpt == 1 && r.n_past == 2048 && r.pos_next == 2048);
++        auto identical = v;
++        r = reuse(identical, true, 2048, 2048, 2063);
++        CHECK(r.i_ckpt == 0 && r.n_past == 1024 && r.pos_next == 1024);
++        auto shortened = v;
++        r = reuse(shortened, true, 1536, 1536, 2063);
++        CHECK(r.i_ckpt == 0 && r.n_past == 1024 && r.pos_next == 1024);
++    }
++    // KPF-15 identity
++    {
++        metas_t v = { mk(100, 1), mk(500, 1) };
++        auto p = create(v, 500, 2, step, 32, true);
++        CHECK(p.action == SERVER_CKPT_PIN_EXISTS && v.size() == 2 && v[1].pinned);
++        p = create(v, 500, 3, step, 32, false);
++        CHECK(p.action == SERVER_CKPT_SKIP && v.size() == 2 && v[1].pinned);
++    }
++    // same n_tokens, different pos_max (mtmd): the pinned one is never superseded by an unpinned insert
++    {
++        metas_t v = { mk(100, 1), mk(500, 1, true) };
++        server_ckpt_new nw; nw.n_tokens = 500; nw.pos_max = 520; nw.id_task = 2;
++        auto p = server_ckpt_plan_create(v, nw, step, 32);
++        CHECK(p.action == SERVER_CKPT_INSERT && p.erase.empty());
++        // ... but a pinned insert supersedes an unpinned one at the same n_tokens
++        metas_t w = { mk(100, 1), mk(500, 1) };
++        nw.pinned = true;
++        p = server_ckpt_plan_create(w, nw, step, 32);
++        CHECK(p.action == SERVER_CKPT_INSERT && p.n_superseded == 1 && p.erase.size() == 1 && p.erase[0] == 1);
++    }
++    // #34101 thinning + capacity never drop the pinned junction or the PFXC-A2 anchor
++    {
++        metas_t v;
++        int task = 1;
++        for (int64_t n = 300; n <= 30000; n += 300) {
++            create(v, n, task++, step, 8, n == 4500);
++            CHECK(has(v, 300));
++            if (n >= 4500) {
++                CHECK(has(v, 4500) && find(v, 4500)->pinned);
++            }
++            CHECK(v.size() <= 8);
++        }
++        CHECK(v.front().n_tokens == 300);
++    }
++    // only pinned + anchor left: capacity may exceed nominally, never evicts them
++    {
++        metas_t v = { mk(100, 1), mk(2000, 1, true), mk(4000, 1, true) };
++        auto p = create(v, 6000, 2, step, 2);
++        CHECK(p.n_evicted == 0 && v.size() == 4 && has(v, 100) && has(v, 2000) && has(v, 4000));
++        // n_ctx_checkpoints == 1: the anchor is an ordinary victim
++        metas_t w = { mk(100, 1) };
++        p = create(w, 6000, 2, step, 1);
++        CHECK(w.size() == 1 && w[0].n_tokens == 6000);
++    }
++}
++
++static void test_snapslot() {
++    const int64_t step = 1024;
++    // KPF-64: the n-4 checkpoint position (live pos_max = N-1 -> saved N-5) is exact for hybrid memory
++    {
++        int32_t pos_max = 5999;
++        int32_t lo = 0, hi = pos_max - 4;
++        lo = lo < hi ? lo : hi;
++        server_ckpt_normalize_pos(true, lo, hi);
++        CHECK(lo == 5995 && hi == 5995);
++        int32_t lo2 = 3000, hi2 = 5995; // attention-only / SWA: the range is kept
++        server_ckpt_normalize_pos(false, lo2, hi2);
++        CHECK(lo2 == 3000 && hi2 == 5995);
++        CHECK(server_ckpt_state_exact(2) && server_ckpt_state_exact(3) && !server_ckpt_state_exact(1) && !server_ckpt_state_exact(0));
++    }
++    // #34101 thinning keeps the snapslot checkpoint (it would drop it otherwise)
++    for (int flag = 0; flag <= 1; ++flag) {
++        metas_t v = { mk(100, 1), mk(5000, 1), mk(5996, 1, false, flag == 1), mk(6500, 1) };
++        create(v, 9000, 2, step, 32);
++        CHECK(has(v, 5996) == (flag == 1));
++        CHECK(has(v, 100) && has(v, 6500));
++        if (flag == 1) {
++            // edit at 6000: exact restore at N-4
++            auto r = reuse(v, true, 6000, 7000, 8999);
++            CHECK(r.n_past == 5996 && r.restored_pos_max == 5995);
++            check_exact_invariant(r, 6000);
++        }
++    }
++}
++
++static void test_spec_and_history() {
++    const int64_t step = 1024;
++    // f) MTP/DFlash: generation accepted up to 2100, the post-generation checkpoint (PFXC-A1) sits at 2100;
++    // the live memory still carries unaccepted draft positions (2103). The next request shares 2050 tokens.
++    {
++        metas_t v = { mk(100, 1), mk(1996, 1, false, true), mk(2100, 1) };
++        auto r = reuse(v, true, 2050, 2400, 2103);
++        CHECK(r.searched);
++        CHECK(r.i_ckpt == 1 && r.n_past == 1996 && r.pos_next == 1996);
++        // the draft KV of the snapslot checkpoint is capped at N-5 = its pos_max: draft and target agree
++        CHECK(r.restored_pos_max + 1 == r.pos_next);
++        CHECK(!has(v, 2100));
++        check_exact_invariant(r, 2050);
++    }
++    // a draft rollback that leaves the live state exactly at the shared prefix needs no restore
++    {
++        metas_t v = { mk(100, 1), mk(1996, 1, false, true) };
++        auto r = reuse(v, true, 2100, 2400, 2099);
++        CHECK(!r.searched && r.n_past == 2100);
++    }
++    // #28302: same position from a later task supersedes, never duplicates
++    {
++        metas_t v = { mk(100, 1), mk(500, 1) };
++        auto p = create(v, 500, 2, step, 32);
++        CHECK(p.action == SERVER_CKPT_INSERT && p.n_superseded == 1);
++        CHECK(v.size() == 2 && v[1].n_tokens == 500 && v[1].id_task == 2);
++    }
++    // #34101 source example: min_step 8192, old [100,200,300] + new 400 -> all four kept
++    {
++        metas_t v = { mk(100, 1), mk(200, 1), mk(300, 1) };
++        create(v, 400, 2, 8192, 32);
++        CHECK(v.size() == 4);
++    }
++    // current-task checkpoints are never thinned
++    {
++        metas_t v = { mk(100, 1), mk(1200, 7), mk(1300, 7), mk(1400, 7) };
++        create(v, 9000, 7, step, 32);
++        CHECK(v.size() == 5);
++    }
++    // long history: 100 checkpoints every 128 tokens by distinct tasks, capacity 32
++    {
++        metas_t v, legacy;
++        int task = 1;
++        for (int64_t n = 128; n <= 12800; n += 128, ++task) {
++            create(v, n, task, step, 32);
++            // capacity-only reference (no thinning): oldest-but-anchor eviction
++            if (legacy.size() >= 32) {
++                legacy.erase(legacy.begin() + 1);
++            }
++            legacy.push_back(mk(n, task));
++        }
++        const int64_t last = 12800;
++        CHECK(v.size() < legacy.size());
++        // equal-size recurrent states: logical bytes scale with the count
++        printf("  long history: %zu checkpoints (capacity-only reference %zu)\n", v.size(), legacy.size());
++        // the recent min_step window is intact
++        for (int64_t n = 128; n <= last; n += 128) {
++            if (n + step >= last) {
++                CHECK(has(v, n));
++            }
++        }
++        // older checkpoints: at most one per min_step span, anchor kept
++        CHECK(v.front().n_tokens == 128);
++        for (size_t i = 1; i + 1 < v.size(); ++i) {
++            if (v[i].n_tokens + step < last && v[i + 1].n_tokens + step < last) {
++                CHECK(v[i].n_tokens + step <= v[i + 1].n_tokens);
++            }
++        }
++        // a short rewind inside the recent window still lands within 128 tokens
++        auto r = reuse(v, true, last - 300, last + 100, (int32_t) last - 1);
++        CHECK(r.n_past >= last - 300 - 128);
++        check_exact_invariant(r, last - 300);
++    }
++}
++
++int main() {
++    test_identical();
++    test_extended();
++    test_edited();
++    test_pinned_anchor();
++    test_snapslot();
++    test_spec_and_history();
++    printf("test-kpf-ckpt-thinning-25592: %d checks, %d failed\n", n_check, n_fail);
++    return n_fail == 0 ? 0 : 1;
++}
+diff --git a/tools/server/server-ckpt-policy.h b/tools/server/server-ckpt-policy.h
+new file mode 100644
+index 000000000..2531077c8
+--- /dev/null
++++ b/tools/server/server-ckpt-policy.h
+@@ -0,0 +1,268 @@
++#pragma once
++
++// [KPF-CKPT-THINNING-25592] pure context-checkpoint retention and restore-selection policy.
++//
++// server-context.cpp maps slot.prompt.checkpoints onto a vector of server_ckpt_meta (same order, oldest first),
++// asks this header for a plan and applies it; tests/test-kpf-ckpt-thinning-25592.cpp drives the very same functions.
++// No llama/ggml dependency on purpose.
++//
++// Retention (create_checkpoint), applied in this order:
++//   1. identity     [KPF-15]  same (n_tokens, pos_max) as an existing checkpoint:
++//                             new pinned   -> pin the existing one, no new copy
++//                             existing pinned, new unpinned -> no new copy (the pinned one already holds the state)
++//   2. supersede    [#28302]  every UNPINNED checkpoint with the new n_tokens is replaced by the new one
++//                             (a pinned checkpoint is never discarded or overwritten by an unpinned insert)
++//   3. thinning     [#34101]  reverse scan: keep current-task, pinned [KPF-15], oldest (PFXC-A2 shared-prefix
++//                             anchor), snapslot [KPF-64] and the last min_step tokens; older ones keep at most the
++//                             newest checkpoint of every min_step span
++//   4. capacity               evict the oldest unpinned non-anchor checkpoint until there is room (PFXC-A2 / KPF-15)
++//
++// Restore selection [#25592]: a hybrid/recurrent ("exact") checkpoint holds a state that is valid only at its
++// saved position. It is usable only when all of its tokens are a prefix of the new prompt and at least one token is
++// left to process; it is never used to stand for an earlier position (no trimming of a later recurrent state, the
++// #24797 approach is rejected). Non-exact (attention/SWA) keeps the legacy range rule unchanged.
++
++#include <cstddef>
++#include <cstdint>
++#include <vector>
++
++struct server_ckpt_meta {
++    int64_t n_tokens = 0;
++    int32_t pos_min  = 0;
++    int32_t pos_max  = 0;
++    int     id_task  = -1;
++    bool    pinned   = false; // [KPF-15]
++    bool    snapslot = false; // [KPF-64] n-4 checkpoint copied from rollback snapshot slot 4
++};
++
++enum server_ckpt_action {
++    SERVER_CKPT_INSERT     = 0, // erase `erase` (ascending original indices), then append the new checkpoint
++    SERVER_CKPT_PIN_EXISTS = 1, // set pinned on checkpoint `existing`, nothing else
++    SERVER_CKPT_SKIP       = 2, // an existing pinned checkpoint already holds the state
++};
++
++struct server_ckpt_plan {
++    server_ckpt_action action = SERVER_CKPT_INSERT;
++    int existing = -1;
++    bool insert_front = false; // replacing the shared-prefix anchor keeps it at the front
++    std::vector<size_t> erase; // original indices, ascending
++    size_t n_superseded = 0;   // #28302
++    size_t n_thinned    = 0;   // #34101
++    size_t n_evicted    = 0;   // capacity
++};
++
++struct server_ckpt_new {
++    int64_t n_tokens = 0;
++    int32_t pos_max  = 0;
++    int     id_task  = -1;
++    bool    pinned   = false;
++};
++
++// hybrid/recurrent memory: the state is valid only at its exact final position
++// seq_rm_type values follow common_context_seq_rm_type (FULL = 2, RS = 3)
++inline bool server_ckpt_state_exact(int seq_rm_type) {
++    return seq_rm_type == 2 || seq_rm_type == 3;
++}
++
++// [#25592] the position range recorded for a new checkpoint
++inline void server_ckpt_normalize_pos(bool exact, int32_t & pos_min, int32_t & pos_max) {
++    if (exact) {
++        pos_min = pos_max;
++    }
++}
++
++inline server_ckpt_plan server_ckpt_plan_create(
++        const std::vector<server_ckpt_meta> & ckpts,
++        const server_ckpt_new & nw,
++        int64_t min_step,
++        int32_t n_max) {
++    server_ckpt_plan plan;
++
++    // 1. identity [KPF-15]
++    for (size_t i = 0; i < ckpts.size(); ++i) {
++        const auto & c = ckpts[i];
++        if (c.n_tokens != nw.n_tokens || c.pos_max != nw.pos_max) {
++            continue;
++        }
++        if (nw.pinned) {
++            plan.action   = SERVER_CKPT_PIN_EXISTS;
++            plan.existing = (int) i;
++            return plan;
++        }
++        if (c.pinned) {
++            plan.action   = SERVER_CKPT_SKIP;
++            plan.existing = (int) i;
++            return plan;
++        }
++    }
++
++    // working list: original indices still alive
++    std::vector<size_t> live(ckpts.size());
++    for (size_t i = 0; i < ckpts.size(); ++i) {
++        live[i] = i;
++    }
++    std::vector<bool> erased(ckpts.size(), false);
++
++    // 2. supersede unpinned same-n_tokens [#28302]
++    for (size_t k = 0; k < live.size(); ) {
++        const auto & c = ckpts[live[k]];
++        if (!c.pinned && c.n_tokens == nw.n_tokens) {
++            if (live[k] == 0) {
++                plan.insert_front = true;
++            }
++            erased[live[k]] = true;
++            live.erase(live.begin() + k);
++            plan.n_superseded++;
++            continue;
++        }
++        ++k;
++    }
++
++    // 3. reverse-scan thinning [#34101]
++    {
++        int64_t next = nw.n_tokens;
++        for (size_t k = live.size(); k-- > 0; ) {
++            const auto & c = ckpts[live[k]];
++            const bool keep =
++                c.id_task == nw.id_task ||
++                c.pinned ||
++                c.snapslot ||
++                (k == 0 && !plan.insert_front) ||
++                c.n_tokens + min_step >= nw.n_tokens ||
++                c.n_tokens + min_step <= next;
++            if (!keep) {
++                erased[live[k]] = true;
++                live.erase(live.begin() + k);
++                plan.n_thinned++;
++                continue;
++            }
++            next = c.n_tokens;
++        }
++    }
++
++    // 4. capacity: oldest unpinned, never the PFXC-A2 anchor (index 0) while n_max > 1
++    while (n_max >= 0 && live.size() >= (size_t) n_max) {
++        size_t v = live.size();
++        for (size_t k = 0; k < live.size(); ++k) {
++            if (!ckpts[live[k]].pinned) {
++                v = k;
++                break;
++            }
++        }
++        if (v == live.size()) {
++            break; // only pinned left: bounded by the requests' checkpoint_at
++        }
++        if (v == 0 && live.size() > 1 && n_max > 1 && !plan.insert_front) {
++            size_t w = live.size();
++            for (size_t k = 1; k < live.size(); ++k) {
++                if (!ckpts[live[k]].pinned) {
++                    w = k;
++                    break;
++                }
++            }
++            if (w == live.size()) {
++                break; // all non-anchor checkpoints are pinned: keep the anchor
++            }
++            v = w;
++        }
++        erased[live[v]] = true;
++        live.erase(live.begin() + v);
++        plan.n_evicted++;
++    }
++
++    for (size_t i = 0; i < ckpts.size(); ++i) {
++        if (erased[i]) {
++            plan.erase.push_back(i);
++        }
++    }
++    return plan;
++}
++
++// apply an INSERT plan's erase list to any sequence container (std::list / std::vector), in place
++template <typename C>
++inline void server_ckpt_apply_erase(C & c, const std::vector<size_t> & erase) {
++    size_t idx = 0;
++    size_t e   = 0;
++    for (auto it = c.begin(); it != c.end() && e < erase.size(); ++idx) {
++        if (idx == erase[e]) {
++            it = c.erase(it);
++            ++e;
++        } else {
++            ++it;
++        }
++    }
++}
++
++// whether the live state cannot serve the shared prefix, i.e. a checkpoint must be searched
++//   live_pos_min: llama_memory_seq_pos_min() of the live state (hybrid: the recurrent cell, i.e. its last position)
++inline bool server_ckpt_need_restore(bool exact, int32_t live_pos_min, int32_t pos_next, bool has_new_tokens, int32_t pos_min_thold) {
++    if (exact) {
++        // the live recurrent state is valid only at its last position: it must lie strictly before the next token
++        return live_pos_min >= pos_next - (has_new_tokens ? 0 : 1);
++    }
++    return live_pos_min >= pos_min_thold;
++}
++
++// whether checkpoint c can restore the prompt prefix ending before pos_next (n_past tokens shared)
++//   has_new_tokens: the new prompt is longer than n_past
++//   pos_min_thold:  legacy (non-exact) threshold: pos_next - n_swa - (has_new_tokens ? 0 : 1), clamped at 0
++inline bool server_ckpt_usable(
++        const server_ckpt_meta & c,
++        bool exact,
++        int64_t n_past,
++        int32_t pos_next,
++        bool has_new_tokens,
++        int32_t pos_min_thold) {
++    if (exact) {
++        // [#25592] every token of the checkpoint (positions 0..pos_max) is in the shared prefix, and at least one
++        // token is left to process [TAG_PROMPT_LOGITS]; n_swa slack does not apply to a self-contained state
++        const int32_t pos_eval = pos_next - (has_new_tokens ? 0 : 1);
++        const int64_t n_eval   = n_past   - (has_new_tokens ? 0 : 1);
++        return c.pos_max < pos_eval && c.n_tokens <= n_eval;
++    }
++    // workaround for [TAG_CHECKPOINTS_FIX_POS_MIN]
++    if (c.pos_max > pos_next) {
++        return false;
++    }
++    return c.pos_min < pos_min_thold || c.pos_min == 0;
++}
++
++// newest usable checkpoint, -1 if none
++inline int server_ckpt_select(
++        const std::vector<server_ckpt_meta> & ckpts,
++        bool exact,
++        int64_t n_past,
++        int32_t pos_next,
++        bool has_new_tokens,
++        int32_t pos_min_thold) {
++    for (size_t k = ckpts.size(); k-- > 0; ) {
++        if (server_ckpt_usable(ckpts[k], exact, n_past, pos_next, has_new_tokens, pos_min_thold)) {
++            return (int) k;
++        }
++    }
++    return -1;
++}
++
++// pos_next after restoring c (exact: pos_max + 1, the state's own next position)
++inline int32_t server_ckpt_restore_pos_next(const server_ckpt_meta & c, bool exact, int32_t pos_next) {
++    if (exact) {
++        return c.pos_max + 1 < pos_next ? c.pos_max + 1 : pos_next;
++    }
++    const int32_t p = c.pos_min + 1 > c.pos_max ? c.pos_min + 1 : c.pos_max;
++    return p < pos_next ? p : pos_next;
++}
++
++// n_past after restoring c; n_up_to_pos = slot.prompt.tokens.size_up_to_pos(restored pos_next)
++inline int64_t server_ckpt_restore_n_past(const server_ckpt_meta & c, int64_t n_up_to_pos) {
++    return n_up_to_pos < c.n_tokens ? n_up_to_pos : c.n_tokens;
++}
++
++// a checkpoint that does not describe a prefix of the (possibly restored) shared prompt is stale
++//   exact:     any token at or after pos_next, or more tokens than n_past -> diverged
++//   non-exact: legacy rule pos_max > pos_next
++inline bool server_ckpt_invalidated(const server_ckpt_meta & c, bool exact, int64_t n_past, int32_t pos_next) {
++    if (exact) {
++        return c.pos_max >= pos_next || c.n_tokens > n_past;
++    }
++    return c.pos_max > pos_next;
++}
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index 4d5115d77..b0f9cdfea 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -13,6 +13,7 @@
+ #include "server-chunk-recompute.h"
+ #include "server-spec-replay.h"
+ #include "server-spec-clamp.h"
++#include "server-ckpt-policy.h"
+ 
+ #include "build-info.h"
+ #include "common.h"
+@@ -3711,6 +3712,17 @@ private:
+             const size_t max_probs = cur.size();
+             const size_t n_probs = std::min(max_probs, n_probs_request);
+ 
++            static const bool trace_logits = [] {
++                const char * value = std::getenv("LLAMA_KPF_REPLAY_LOGITS");
++                return value && std::strcmp(value, "1") == 0;
++            }();
++            if (trace_logits) {
++                for (size_t i = 0; i < n_probs; ++i) {
++                    SLT_TRC(slot, "KPF-REPLAY-LOGIT sampled=%d rank=%zu id=%d logit=%a\n",
++                            result.tok, i, cur[i].id, (double) cur[i].logit);
++                }
++            }
++
+             // set probability for sampled token
+             for (size_t i = 0; i < max_probs; i++) {
+                 // set probability for sampled token
+@@ -4073,82 +4085,85 @@ private:
+         return true;
+     }
+ 
++    // [KPF-CKPT-THINNING-25592] policy view of slot.prompt.checkpoints (same order)
++    std::vector<server_ckpt_meta> ckpt_metas(const server_slot & slot) const {
++        std::vector<server_ckpt_meta> metas;
++        metas.reserve(slot.prompt.checkpoints.size());
++        for (const auto & c : slot.prompt.checkpoints) {
++            server_ckpt_meta m;
++            m.n_tokens = c.n_tokens;
++            m.pos_min  = c.pos_min;
++            m.pos_max  = c.pos_max;
++            m.id_task  = c.id_task;
++            m.pinned   = c.pinned;
++            m.snapslot = c.snapslot;
++            metas.push_back(m);
++        }
++        return metas;
++    }
++
+     // n_tokens_cur: the number of tokens added to the batch for the current slot
+-    // pinned: [KPF-15] requested through `checkpoint_at`; the erase loops below never evict a pinned checkpoint
+-    void create_checkpoint(server_slot & slot, const int64_t n_tokens_cur, llama_pos pos_min, llama_pos pos_max, bool pinned = false) {
++    // pinned: [KPF-15] requested through `checkpoint_at`; the erase steps below never evict a pinned checkpoint
++    // snapslot: [KPF-64] the n-4 checkpoint copied from rollback snapshot slot 4 (kept by the min-step thinning)
++    // retention policy (identity / #28302 supersede / #34101 thinning / capacity): server-ckpt-policy.h
++    void create_checkpoint(server_slot & slot, const int64_t n_tokens_cur, llama_pos pos_min, llama_pos pos_max, bool pinned = false, bool snapslot = false) {
+         const int id_task = slot.task->id;
++        const bool exact = server_ckpt_state_exact((int) ctx_tgt_seq_rm_type);
+ 
+-        {
+-            const int64_t n_tokens = slot.prompt.n_tokens() - n_tokens_cur;
+-            for (auto & cur : slot.prompt.checkpoints) {
+-                if (cur.n_tokens != n_tokens || cur.pos_max != pos_max) {
+-                    continue;
+-                }
+-                if (pinned) {
+-                    // a checkpoint already taken at this exact point only needs the pin
+-                    cur.pinned = true;
+-                    SLT_TRC(slot, "pinned existing context checkpoint (n_tokens = %" PRId64 ")\n", n_tokens);
+-                    return;
+-                }
+-                if (cur.pinned) {
+-                    // [KPF-15] a pinned checkpoint (checkpoint_at, or inherited through a fork) already holds this
+-                    // exact state: an unpinned second copy only costs memory. Pinned checkpoints exist only when
+-                    // the fork features are in use, so the champion path is unchanged.
+-                    SLT_TRC(slot, "context checkpoint at n_tokens = %" PRId64 " already held (pinned)\n", n_tokens);
+-                    return;
+-                }
+-            }
+-        }
++        // [#25592] a hybrid/recurrent state is valid only at its exact final position (snapslot: N-5)
++        server_ckpt_normalize_pos(exact, pos_min, pos_max);
+ 
+-        // evict checkpoints within min-step of a previous checkpoint, unless they were
+-        // created by the current task
+-        int64_t last = -1;
+-        for (auto it = slot.prompt.checkpoints.begin(); it != slot.prompt.checkpoints.end(); ) {
+-            if (!it->pinned && it->id_task != id_task && last >= 0 && it->n_tokens <= last + params_base.checkpoint_min_step) {
+-                SLT_TRC(slot, "erasing context checkpoint too close to an earlier one (pos_min = %d, pos_max = %d, n_tokens = %" PRId64 ", size = %.3f MiB)\n",
+-                        it->pos_min, it->pos_max, it->n_tokens, (float) it->size() / 1024 / 1024);
++        std::vector<server_ckpt_meta> metas = ckpt_metas(slot);
+ 
+-                it = slot.prompt.checkpoints.erase(it);
+-                continue;
+-            }
++        server_ckpt_new nw;
++        nw.n_tokens = slot.prompt.n_tokens() - n_tokens_cur;
++        nw.pos_max  = pos_max;
++        nw.id_task  = id_task;
++        nw.pinned   = pinned;
++
++        const server_ckpt_plan plan = server_ckpt_plan_create(metas, nw, params_base.checkpoint_min_step, params_base.n_ctx_checkpoints);
+ 
+-            last = it->n_tokens;
+-            ++it;
++        if (plan.action == SERVER_CKPT_PIN_EXISTS) {
++            // a checkpoint already taken at this exact point only needs the pin
++            std::next(slot.prompt.checkpoints.begin(), plan.existing)->pinned = true;
++            SLT_TRC(slot, "pinned existing context checkpoint (n_tokens = %" PRId64 ")\n", nw.n_tokens);
++            return;
++        }
++        if (plan.action == SERVER_CKPT_SKIP) {
++            // [KPF-15] a pinned checkpoint (checkpoint_at, or inherited through a fork) already holds this exact state
++            SLT_TRC(slot, "context checkpoint at n_tokens = %" PRId64 " already held (pinned)\n", nw.n_tokens);
++            return;
+         }
+ 
+-        while (slot.prompt.checkpoints.size() >= (size_t) params_base.n_ctx_checkpoints) {
+-            // make room for the new checkpoint, if needed - the oldest unpinned one [KPF-15]
+-            // PFXC-A2: keep the oldest checkpoint (the shared system+tools prefix anchor, created at the first user
+-            // message) and evict the second-oldest unpinned one instead, so a new task sharing only that prefix can still roll back to it
+-            auto victim = std::find_if(slot.prompt.checkpoints.begin(), slot.prompt.checkpoints.end(),
+-                    [](const common_prompt_checkpoint & c) { return !c.pinned; });
+-            if (victim == slot.prompt.checkpoints.end()) {
+-                break; // only pinned checkpoints left: bounded by the request's checkpoint_at (<= 8 each)
+-            }
+-            if (victim == slot.prompt.checkpoints.begin() && slot.prompt.checkpoints.size() > 1 && params_base.n_ctx_checkpoints > 1) {
+-                auto next = std::find_if(std::next(victim), slot.prompt.checkpoints.end(),
+-                        [](const common_prompt_checkpoint & c) { return !c.pinned; });
+-                if (next == slot.prompt.checkpoints.end()) {
+-                    break; // all non-anchor checkpoints are pinned: keep the anchor (index 0) intact
++        {
++            size_t idx = 0;
++            size_t e   = 0;
++            for (const auto & cur : slot.prompt.checkpoints) {
++                if (e < plan.erase.size() && plan.erase[e] == idx) {
++                    SLT_TRC(slot, "erasing context checkpoint (pos_min = %d, pos_max = %d, n_tokens = %" PRId64 ", size = %.3f MiB)\n",
++                            cur.pos_min, cur.pos_max, cur.n_tokens, (float) cur.size() / 1024 / 1024);
++                    ++e;
+                 }
+-                victim = next;
++                ++idx;
+             }
+-            const auto & cur = *victim;
+-
+-            SLT_WRN(slot, "erasing old context checkpoint (pos_min = %d, pos_max = %d, n_tokens = %" PRId64 ", size = %.3f MiB)\n",
+-                    cur.pos_min, cur.pos_max, cur.n_tokens, (float) cur.size() / 1024 / 1024);
+-
+-            slot.prompt.checkpoints.erase(victim);
+         }
++        if (plan.n_evicted > 0) {
++            SLT_WRN(slot, "erased %zu old context checkpoint(s) for capacity (superseded = %zu, thinned = %zu)\n",
++                    plan.n_evicted, plan.n_superseded, plan.n_thinned);
++        }
++        server_ckpt_apply_erase(slot.prompt.checkpoints, plan.erase);
+ 
+-        auto & cur = slot.prompt.checkpoints.emplace_back();
++        auto & cur = *slot.prompt.checkpoints.emplace(
++                plan.insert_front ? slot.prompt.checkpoints.begin() : slot.prompt.checkpoints.end());
+ 
+         cur.id_task = id_task;
+         cur.pinned  = pinned;
++        cur.snapslot = snapslot;
+ 
+         // [TAG_CHECKPOINTS_FIX_POS_MIN]
+-        // TODO: here we incorrectly deterimne that the saved checkpoint data covers the [pos_min, pos_max] range
+-        //       this is not true for SWA models: https://github.com/ggml-org/llama.cpp/pull/24411#issuecomment-4677983225
++        // hybrid/recurrent: pos_min == pos_max (normalized above)
++        // TODO: for SWA models the saved range can still claim more than it actually covers:
++        //       https://github.com/ggml-org/llama.cpp/pull/24411#issuecomment-4677983225
+         cur.update_pos(slot.prompt.n_tokens() - n_tokens_cur, pos_min, pos_max);
+ 
+         cur.update_tgt(ctx_tgt, slot.id, LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY);
+@@ -4157,9 +4172,9 @@ private:
+         common_speculative_get_state(spec.get(), slot.id, cur.data_spec);
+ 
+         SLT_TRC(slot,
+-                "created context checkpoint %d of %d (pos_min = %d, pos_max = %d, n_tokens = %" PRId64 ", size = %.3f MiB%s)\n",
++                "created context checkpoint %d of %d (pos_min = %d, pos_max = %d, n_tokens = %" PRId64 ", size = %.3f MiB%s, bytes = %zu)\n",
+                 (int) slot.prompt.checkpoints.size(), params_base.n_ctx_checkpoints, cur.pos_min,
+-                cur.pos_max, cur.n_tokens, (float) cur.size() / 1024 / 1024, pinned ? ", pinned" : "");
++                cur.pos_max, cur.n_tokens, (float) cur.size() / 1024 / 1024, pinned ? ", pinned" : "", cur.size());
+     }
+ 
+     // [KPF-15] pinned checkpoint at the end of the prompt, for `checkpoint_at` -1 or == n_tokens
+@@ -4224,7 +4239,7 @@ private:
+             // the cut path reads the memory before the last 4 tokens are decoded: pos_min = pos_max = N-5 for the recurrent
+             // cell. The live pos_min after the decode is N-1 and would make the restore search (pos_min < pos_min_thold)
+             // reject this checkpoint forever.
+-            create_checkpoint(slot, 4, std::min(pos_min, pos_max - 4), pos_max - 4);
++            create_checkpoint(slot, 4, std::min(pos_min, pos_max - 4), pos_max - 4, /*pinned =*/ false, /*snapslot =*/ true);
+         } catch (...) {
+             if (mem_dft) {
+                 llama_memory_set_state_write_pos_cap(mem_dft, -1);
+@@ -6122,6 +6137,8 @@ private:
+ 
+                             // the largest pos_min required for a checkpoint to be useful
+                             const auto pos_min_thold = std::max(0, pos_next - n_swa - (has_new_tokens ? 0 : 1));
++                            // [#25592] hybrid/recurrent checkpoints are valid only at their exact saved position
++                            const bool ckpt_exact = server_ckpt_state_exact((int) ctx_tgt_seq_rm_type);
+ 
+                             if (n_past > 0 && n_past <= slot.prompt.n_tokens()) {
+                                 const auto pos_min = llama_memory_seq_pos_min(llama_get_memory(ctx_tgt), slot.id);
+@@ -6173,23 +6190,14 @@ private:
+                                     SLT_WRN(slot, "%s\n", st1.str().c_str());
+                                 }
+ 
+-                                if (pos_min >= pos_min_thold) {
+-                                    // search for a context checkpoint
+-                                    const auto it = std::find_if(
+-                                        slot.prompt.checkpoints.rbegin(),
+-                                        slot.prompt.checkpoints.rend(),
+-                                        [&](const auto & cur) {
+-                                            // guarantee that a checkpoint will result in at least one token being processed [TAG_PROMPT_LOGITS]
+-                                            SLT_TRC(slot, "checking checkpoint with [%d, %d] against %d...\n", cur.pos_min, cur.pos_max, pos_min_thold);
+-                                            // workaround for [TAG_CHECKPOINTS_FIX_POS_MIN]
+-                                            if (cur.pos_max > pos_next) {
+-                                                return false;
+-                                            }
+-                                            return cur.pos_min < pos_min_thold || cur.pos_min == 0;
+-                                        }
+-                                    );
++                                if (server_ckpt_need_restore(ckpt_exact, pos_min, pos_next, has_new_tokens, pos_min_thold)) {
++                                    // search for a context checkpoint (server-ckpt-policy.h)
++                                    // [#25592] hybrid/recurrent: only a state saved exactly inside the shared prefix,
++                                    // with at least one token left to process [TAG_PROMPT_LOGITS]
++                                    const int i_ckpt = server_ckpt_select(ckpt_metas(slot), ckpt_exact, n_past, pos_next, has_new_tokens, pos_min_thold);
++                                    const auto it = i_ckpt < 0 ? slot.prompt.checkpoints.end() : std::next(slot.prompt.checkpoints.begin(), i_ckpt);
+ 
+-                                    bool do_reset = it == slot.prompt.checkpoints.rend();
++                                    bool do_reset = it == slot.prompt.checkpoints.end();
+ 
+                                     if (!do_reset) {
+                                         // restore the context checkpoint
+@@ -6208,8 +6216,12 @@ private:
+                                         // restore the draft's speculative state
+                                         common_speculative_set_state(spec.get(), slot.id, it->data_spec);
+ 
+-                                        pos_next = std::min(pos_next, std::max(it->pos_min + 1, it->pos_max));
+-                                        n_past   = std::min(slot.prompt.tokens.size_up_to_pos(pos_next), (size_t) it->n_tokens);
++                                        server_ckpt_meta m;
++                                        m.n_tokens = it->n_tokens;
++                                        m.pos_min  = it->pos_min;
++                                        m.pos_max  = it->pos_max;
++                                        pos_next = server_ckpt_restore_pos_next(m, ckpt_exact, pos_next);
++                                        n_past   = (int32_t) server_ckpt_restore_n_past(m, (int64_t) slot.prompt.tokens.size_up_to_pos(pos_next));
+                                         SLT_TRC(slot, "restored context checkpoint (pos_min = %d, pos_max = %d, n_tokens = %" PRId64 ", n_past = %d, size = %.3f MiB)\n", it->pos_min, it->pos_max, it->n_tokens, n_past, (float) it->size() / 1024 / 1024);
+                                     }
+ 
+@@ -6223,10 +6235,15 @@ private:
+                             }
+ 
+                             {
+-                                // erase any checkpoints with pos_max > pos_next
++                                // erase any checkpoints that are not a prefix of the shared prompt
++                                // (non-exact: pos_max > pos_next; hybrid/recurrent [#25592]: pos_max >= pos_next or n_tokens > n_past)
+                                 for (auto it = slot.prompt.checkpoints.begin(); it != slot.prompt.checkpoints.end();) {
+                                     const auto & cur = *it;
+-                                    if (cur.pos_max > pos_next) {
++                                    server_ckpt_meta m;
++                                    m.n_tokens = cur.n_tokens;
++                                    m.pos_min  = cur.pos_min;
++                                    m.pos_max  = cur.pos_max;
++                                    if (server_ckpt_invalidated(m, ckpt_exact, n_past, pos_next)) {
+                                         SLT_TRC(slot, "erased invalidated context checkpoint (pos_min = %d, pos_max = %d, n_tokens = %" PRId64 ", n_swa = %d, pos_next = %d, size = %.3f MiB)\n", cur.pos_min, cur.pos_max, cur.n_tokens, n_swa, pos_next, (float) cur.size() / 1024 / 1024);
+                                         it = slot.prompt.checkpoints.erase(it);
+                                     } else {
+-- 
+2.56.0
+

@@ -1,0 +1,314 @@
+{
+  "task": "KPF-CKPT-THINNING-25592-RESTORE-1",
+  "date": "2026-12-09",
+  "owner": "S2",
+  "verdict": "PASS_READY_FOR_POST_V12_CHERRYPICK",
+  "freeze_isolation": {
+    "base_commit": "fdfabc802",
+    "experimental_branch": "exp/kpf-ckpt-thinning-25592-20261209",
+    "experimental_commit": "6d5698f0d",
+    "worktree": "/mnt/raid0/llm/llama-worktrees/cpu-kpf-ckpt-thinning-25592-20261209",
+    "touched_files": [
+      "common/common.cpp",
+      "common/common.h",
+      "tools/server/server-ckpt-policy.h",
+      "tools/server/server-context.cpp",
+      "tests/test-kpf-ckpt-thinning-25592.cpp",
+      "tests/CMakeLists.txt"
+    ],
+    "src_or_ggml_edits": 0,
+    "pr_24797_state_trimming_rejected": true,
+    "patch_file": "data/wave40-20261209/KPF-CKPT-THINNING-25592-RESTORE-1.patch",
+    "patch_sha256": "73c09cebde49d97137301a0e48885efb3ea0218c8f1e87aa405364fcfcc41b12"
+  },
+  "unit_tests": {
+    "test-kpf-ckpt-thinning-25592": {
+      "checks_passed": 23212,
+      "checks_failed": 0,
+      "long_history_retained_ckpts": 10,
+      "capacity_only_reference_ckpts": 32,
+      "scenarios": [
+        "identical",
+        "extended",
+        "edited_shortened",
+        "pinned_kpf15",
+        "oldest_anchor_pfxc_a2",
+        "snapslot_kpf64",
+        "spec_rollback",
+        "dup_replace_28302",
+        "thinning_34101",
+        "exact_hybrid_25592"
+      ]
+    },
+    "test-server-prompt-cache-restore": {
+      "checks_passed": 56,
+      "checks_failed": 0
+    },
+    "test-server-prompt-cache-sharing": {
+      "checks_passed": 55,
+      "checks_failed": 0
+    }
+  },
+  "live_replay_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf (hybrid GDN + MoE, CPU Node 1 18T 28-45, HIP_VISIBLE_DEVICES=-1)",
+  "suite_a_default_ub512": {
+    "A_restore": {
+      "identical": {
+        "exact_16_tokens": true,
+        "matching_tokens": 16,
+        "top5_ids_equal": true,
+        "max_abs_logit_diff": 0.0,
+        "max_abs_logprob_diff": 0.0,
+        "cold_prompt_n": 2048,
+        "warm_prompt_n": 4,
+        "checkpoint_restore_observed": true,
+        "snapslot_created": false
+      },
+      "extended": {
+        "exact_16_tokens": false,
+        "matching_tokens": 4,
+        "top5_ids_equal": false,
+        "max_abs_logit_diff": null,
+        "max_abs_logprob_diff": null,
+        "cold_prompt_n": 2304,
+        "warm_prompt_n": 256,
+        "checkpoint_restore_observed": true,
+        "snapslot_created": false
+      },
+      "edited_mid": {
+        "exact_16_tokens": true,
+        "matching_tokens": 16,
+        "top5_ids_equal": true,
+        "max_abs_logit_diff": 0.0,
+        "max_abs_logprob_diff": 0.0,
+        "cold_prompt_n": 2048,
+        "warm_prompt_n": 1024,
+        "checkpoint_restore_observed": true,
+        "snapslot_created": false
+      },
+      "shortened": {
+        "exact_16_tokens": true,
+        "matching_tokens": 16,
+        "top5_ids_equal": true,
+        "max_abs_logit_diff": 0.0,
+        "max_abs_logprob_diff": 0.0,
+        "cold_prompt_n": 1536,
+        "warm_prompt_n": 512,
+        "checkpoint_restore_observed": true,
+        "snapslot_created": false
+      }
+    },
+    "A_snapslot_on_mtp": {
+      "identical": {
+        "exact_16_tokens": true,
+        "matching_tokens": 16,
+        "top5_ids_equal": false,
+        "max_abs_logit_diff": null,
+        "max_abs_logprob_diff": null,
+        "cold_prompt_n": 2048,
+        "warm_prompt_n": 4,
+        "checkpoint_restore_observed": true,
+        "snapslot_created": true
+      },
+      "extended": {
+        "exact_16_tokens": false,
+        "matching_tokens": 3,
+        "top5_ids_equal": false,
+        "max_abs_logit_diff": null,
+        "max_abs_logprob_diff": null,
+        "cold_prompt_n": 2304,
+        "warm_prompt_n": 256,
+        "checkpoint_restore_observed": true,
+        "snapslot_created": true
+      },
+      "edited_mid": {
+        "exact_16_tokens": true,
+        "matching_tokens": 16,
+        "top5_ids_equal": true,
+        "max_abs_logit_diff": 0.0,
+        "max_abs_logprob_diff": 0.0,
+        "cold_prompt_n": 2048,
+        "warm_prompt_n": 1024,
+        "checkpoint_restore_observed": true,
+        "snapslot_created": true
+      }
+    },
+    "history_12turn_36req_vs_fdfabc802": {
+      "baseline_elapsed_s": 380.508997,
+      "experimental_elapsed_s": 366.6308,
+      "elapsed_s_delta": -13.878197,
+      "reprocessed_prompt_tokens_delta": 0,
+      "failure_count": 0
+    }
+  },
+  "suite_a_zero_ulp_exact_ubatch_proof": {
+    "extended_2048_to_2304_matched_ub256": {
+      "case": "extended_2048_to_2304_zero_ulp_exact_ubatch_v2",
+      "cold_prompt_n": 2304,
+      "warm_prompt_n": 256,
+      "exact_16_tokens": true,
+      "entries": 80,
+      "top5_ids_exact": true,
+      "max_abs_logit_diff": 0.0,
+      "restored_line": [
+        "0.14.039.449 I slot   operator(): id  0 | task 52 | restored context checkpoint (pos_min = 2047, pos_max = 2047, n_tokens = 2048, n_past = 2048, size = 62.813 MiB)"
+      ]
+    },
+    "ubatch_quant_split_explanation": "On default -ub 512, identical/edited_mid/shortened/snapslot.edited_mid all hit exact 0.000000e+00 raw logit diff across 80/80 top-5 logits. On extended (2048->2304) and snapslot.identical, cold vs warm crossed different ubatch sizes across GGML_IQK_Q8_0_PREFILL_MIN_ROWS=32 (Q8_2_X4_H vs GEMV) and GDN chunk boundaries; when ubatch boundaries are matched (setup2304_diff_tail -> ext2304 at -ub 256, restoring pos_max=2047 n_tokens=2048), extended hits exact 0.000000e+00 raw logit diff across all 80/80 logits and 16/16 bit-exact tokens.",
+    "uniform_quant_controls": {
+      "default_w40_ub256_base": {
+        "identical": {
+          "entries": 80,
+          "top5_ids_exact": true,
+          "max_abs_logit_diff": 0.0,
+          "tok0_top1_logit_diff": 0.0
+        },
+        "extended": {
+          "entries": 80,
+          "top5_ids_exact": false,
+          "max_abs_logit_diff": null,
+          "tok0_top1_logit_diff": 1.119492
+        },
+        "edited_mid": {
+          "entries": 80,
+          "top5_ids_exact": true,
+          "max_abs_logit_diff": 0.0,
+          "tok0_top1_logit_diff": 0.0
+        },
+        "shortened": {
+          "entries": 80,
+          "top5_ids_exact": true,
+          "max_abs_logit_diff": 0.0,
+          "tok0_top1_logit_diff": 0.0
+        }
+      },
+      "uniform_quant_base": {
+        "identical": {
+          "entries": 80,
+          "top5_ids_exact": true,
+          "max_abs_logit_diff": 0.0,
+          "tok0_top1_logit_diff": 0.0
+        },
+        "extended": {
+          "entries": 80,
+          "top5_ids_exact": false,
+          "max_abs_logit_diff": null,
+          "tok0_top1_logit_diff": 0.039516
+        },
+        "edited_mid": {
+          "entries": 80,
+          "top5_ids_exact": true,
+          "max_abs_logit_diff": 0.0,
+          "tok0_top1_logit_diff": 0.0
+        },
+        "shortened": {
+          "entries": 80,
+          "top5_ids_exact": true,
+          "max_abs_logit_diff": 0.0,
+          "tok0_top1_logit_diff": 0.0
+        }
+      },
+      "uniform_quant_snapslot_mtp": {
+        "identical": {
+          "entries": 80,
+          "top5_ids_exact": false,
+          "max_abs_logit_diff": null,
+          "tok0_top1_logit_diff": 0.163864
+        },
+        "extended": {
+          "entries": 80,
+          "top5_ids_exact": false,
+          "max_abs_logit_diff": null,
+          "tok0_top1_logit_diff": 0.669538
+        },
+        "edited_mid": {
+          "entries": 80,
+          "top5_ids_exact": true,
+          "max_abs_logit_diff": 0.0,
+          "tok0_top1_logit_diff": 0.0
+        },
+        "shortened": {
+          "entries": 80,
+          "top5_ids_exact": true,
+          "max_abs_logit_diff": 0.0,
+          "tok0_top1_logit_diff": 0.0
+        }
+      }
+    }
+  },
+  "suite_b_linux_mmap_rss_refault": {
+    "B_mmap_cacheram_0": {
+      "n_requests": 16,
+      "failure_count": 0,
+      "invalid_count": 0,
+      "reprocessed_prompt_tokens": 81920,
+      "elapsed_s": 183.098,
+      "VmRSS_MiB_peak": 36653.76,
+      "RssAnon_MiB_peak": 1450.41,
+      "RssFile_MiB_peak": 35203.34,
+      "VmSwap_MiB_peak": 0.0,
+      "host_file_refault_MiB_total": 2.1172,
+      "process_read_bytes_MiB_total": 0.0,
+      "host_pgmajfault_total": 1,
+      "retained_ckpt_refs_max": 6,
+      "active_ckpt_logical_MiB_max": 376.88,
+      "prompt_cache_logical_MiB_max": 0.0
+    },
+    "B_mmap_cacheram_4096": {
+      "n_requests": 16,
+      "failure_count": 0,
+      "invalid_count": 0,
+      "reprocessed_prompt_tokens": 32797,
+      "elapsed_s": 87.577,
+      "VmRSS_MiB_peak": 38660.24,
+      "RssAnon_MiB_peak": 3456.63,
+      "RssFile_MiB_peak": 35203.61,
+      "VmSwap_MiB_peak": 0.0,
+      "host_file_refault_MiB_total": 1.4961,
+      "process_read_bytes_MiB_total": 0.0,
+      "host_pgmajfault_total": 0,
+      "retained_ckpt_refs_max": 20,
+      "active_ckpt_logical_MiB_max": 314.07,
+      "prompt_cache_logical_MiB_max": 1988.96
+    },
+    "B_nommap_cacheram_0": {
+      "n_requests": 16,
+      "failure_count": 0,
+      "invalid_count": 0,
+      "reprocessed_prompt_tokens": 81920,
+      "elapsed_s": 182.696,
+      "VmRSS_MiB_peak": 36649.17,
+      "RssAnon_MiB_peak": 36628.58,
+      "RssFile_MiB_peak": 20.59,
+      "VmSwap_MiB_peak": 0.0,
+      "host_file_refault_MiB_total": 1.3789,
+      "process_read_bytes_MiB_total": 0.0,
+      "host_pgmajfault_total": 100,
+      "retained_ckpt_refs_max": 6,
+      "active_ckpt_logical_MiB_max": 376.88,
+      "prompt_cache_logical_MiB_max": 0.0
+    },
+    "B_nommap_cacheram_4096": {
+      "n_requests": 16,
+      "failure_count": 0,
+      "invalid_count": 0,
+      "reprocessed_prompt_tokens": 32797,
+      "elapsed_s": 85.047,
+      "VmRSS_MiB_peak": 38657.62,
+      "RssAnon_MiB_peak": 38637.12,
+      "RssFile_MiB_peak": 20.5,
+      "VmSwap_MiB_peak": 0.0,
+      "host_file_refault_MiB_total": 1.082,
+      "process_read_bytes_MiB_total": 0.0,
+      "host_pgmajfault_total": 3,
+      "retained_ckpt_refs_max": 20,
+      "active_ckpt_logical_MiB_max": 314.07,
+      "prompt_cache_logical_MiB_max": 1988.96
+    },
+    "finding": "On the 1.1 TiB EPYC host, bounded --cache-ram 4096 cuts reprocessed prompt tokens -60.0% (81,920 -> 32,797) and wall time 2.09-2.15x (183.1s -> 87.6s mmap, 182.7s -> 85.0s --no-mmap) with +2,007 MiB RssAnon (for 1,989 MiB prompt cache) and ZERO file-page eviction (RssFile constant at 35,204 MiB, process read_bytes = 0.0 MiB, host-wide refault <= 2.12 MiB). Under --no-mmap, weights occupy 36.6 GiB RssAnon (RssFile ~20 MiB), eliminating clean file-page eviction risk under tighter memory budgets while preserving identical 2.15x cache-ram speedup."
+  },
+  "raw_artifact": {
+    "path": "/mnt/raid0/llm/tmp/kpf_ckpt_25592_replay_20261209/KPF-CKPT-THINNING-25592-RESTORE-1.json",
+    "sha256": "24dfdb6535f07bf617ac230d249fe7855d96317ca1425730c573d529350dd744",
+    "bytes": 348671
+  }
+}
