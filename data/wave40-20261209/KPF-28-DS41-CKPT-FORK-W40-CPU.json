@@ -1,0 +1,1105 @@
+{
+  "row": "KPF-28",
+  "commit": "fdfabc802ac26c13b1b1bd9dfd6de53508b80972",
+  "build": "/mnt/raid0/llm/llama-worktrees/cpu-w40-final-fdfabc802-20261209/build-cpu/bin",
+  "model": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+  "surface": "numactl --physcpubind=48-95 --interleave=2,3 -t 48 -ngl 0",
+  "timestamp_utc": "2026-12-09T01:54:24+00:00",
+  "experiments": {
+    "q8_0": {
+      "kv_type": "q8_0",
+      "depths": {
+        "1024": {
+          "mode": "FULL",
+          "blob_bytes": 4569405,
+          "dsv4_full_bytes": 4569405,
+          "dsv4_partial_only_ckpt_bytes": 2828285,
+          "header_bytes": 12,
+          "kv_raw_window_ring": {
+            "total_bytes": 2788864,
+            "raw_base_bytes": 1552,
+            "raw_swa_bytes": 2787312,
+            "cell_count": 128,
+            "n_layer": 40,
+            "k_bytes": 2785280,
+            "pct_of_partial_ckpt": 98.61,
+            "pct_of_full_state": 61.03
+          },
+          "compressed_planes_total_bytes": 1741120,
+          "compressed_planes_pct_of_full": 38.1,
+          "compressor_states_total_bytes": 35308,
+          "compressor_states_pct_of_partial_ckpt": 1.25,
+          "engram_bytes": 4101,
+          "engram_pct_of_partial_ckpt": 0.14,
+          "components": {
+            "kv_csa": {
+              "total_bytes": 835696,
+              "data_bytes": 835584,
+              "meta_bytes": 112,
+              "version": 2,
+              "n_rows": 512,
+              "n_stream": 1,
+              "n_layer": 3,
+              "sample_layer": {
+                "il": 2,
+                "type": 8,
+                "ne0": 512,
+                "rows": 512,
+                "row_size": 544
+              }
+            },
+            "kv_hca": {
+              "total_bytes": 557104,
+              "data_bytes": 557056,
+              "meta_bytes": 48,
+              "version": 2,
+              "n_rows": 1024,
+              "n_stream": 1,
+              "n_layer": 1,
+              "sample_layer": {
+                "il": 20,
+                "type": 8,
+                "ne0": 512,
+                "rows": 1024,
+                "row_size": 544
+              }
+            },
+            "kv_lid": {
+              "total_bytes": 209008,
+              "data_bytes": 208896,
+              "meta_bytes": 112,
+              "version": 2,
+              "n_rows": 512,
+              "n_stream": 1,
+              "n_layer": 3,
+              "sample_layer": {
+                "il": 2,
+                "type": 8,
+                "ne0": 128,
+                "rows": 512,
+                "row_size": 136
+              }
+            },
+            "kv_lid_b": {
+              "total_bytes": 139312,
+              "data_bytes": 139264,
+              "meta_bytes": 48,
+              "version": 2,
+              "n_rows": 1024,
+              "n_stream": 1,
+              "n_layer": 1,
+              "sample_layer": {
+                "il": 20,
+                "type": 8,
+                "ne0": 128,
+                "rows": 1024,
+                "row_size": 136
+              }
+            },
+            "csa_state": {
+              "total_bytes": 24780,
+              "kv_bytes": 12288,
+              "score_bytes": 12288,
+              "ratio": 2,
+              "state_size": 2,
+              "n_embd_state": 512,
+              "n_stream": 1,
+              "n_layer": 3
+            },
+            "hca_state": {
+              "total_bytes": 4180,
+              "kv_bytes": 2048,
+              "score_bytes": 2048,
+              "ratio": 1,
+              "state_size": 1,
+              "n_embd_state": 512,
+              "n_stream": 1,
+              "n_layer": 1
+            },
+            "lid_state": {
+              "total_bytes": 6348,
+              "kv_bytes": 3072,
+              "score_bytes": 3072,
+              "ratio": 2,
+              "state_size": 2,
+              "n_embd_state": 128,
+              "n_stream": 1,
+              "n_layer": 3
+            },
+            "engram": {
+              "total_bytes": 4101,
+              "has_engram": true,
+              "n_entries": 1024
+            }
+          },
+          "file_bytes": 10227071,
+          "slot_prefix_bytes": 4108,
+          "embedded_partial_ckpts_count": 2,
+          "embedded_partial_ckpts": [
+            {
+              "mode": "PARTIAL_ONLY",
+              "blob_bytes": 2826717,
+              "kv_raw_bytes": 2787312,
+              "kv_raw_cells": 128,
+              "comp_bytes": 35308,
+              "engram_bytes": 4085,
+              "engram_entries": 1020
+            },
+            {
+              "mode": "PARTIAL_ONLY",
+              "blob_bytes": 2826733,
+              "kv_raw_bytes": 2787312,
+              "kv_raw_cells": 128,
+              "comp_bytes": 35308,
+              "engram_bytes": 4101,
+              "engram_entries": 1024
+            }
+          ],
+          "save_resp": {
+            "id_slot": 0,
+            "filename": "ds41_q8_0_d1024.bin",
+            "n_saved": 1024,
+            "n_written": 10227071,
+            "timings": {
+              "save_ms": 5.618
+            }
+          },
+          "prefill_prompt_n": 1024
+        },
+        "4096": {
+          "mode": "FULL",
+          "blob_bytes": 9804093,
+          "dsv4_full_bytes": 9804093,
+          "dsv4_partial_only_ckpt_bytes": 2840573,
+          "header_bytes": 12,
+          "kv_raw_window_ring": {
+            "total_bytes": 2788864,
+            "raw_base_bytes": 1552,
+            "raw_swa_bytes": 2787312,
+            "cell_count": 128,
+            "n_layer": 40,
+            "k_bytes": 2785280,
+            "pct_of_partial_ckpt": 98.18,
+            "pct_of_full_state": 28.45
+          },
+          "compressed_planes_total_bytes": 6963520,
+          "compressed_planes_pct_of_full": 71.03,
+          "compressor_states_total_bytes": 35308,
+          "compressor_states_pct_of_partial_ckpt": 1.24,
+          "engram_bytes": 16389,
+          "engram_pct_of_partial_ckpt": 0.58,
+          "components": {
+            "kv_csa": {
+              "total_bytes": 3342448,
+              "data_bytes": 3342336,
+              "meta_bytes": 112,
+              "version": 2,
+              "n_rows": 2048,
+              "n_stream": 1,
+              "n_layer": 3,
+              "sample_layer": {
+                "il": 2,
+                "type": 8,
+                "ne0": 512,
+                "rows": 2048,
+                "row_size": 544
+              }
+            },
+            "kv_hca": {
+              "total_bytes": 2228272,
+              "data_bytes": 2228224,
+              "meta_bytes": 48,
+              "version": 2,
+              "n_rows": 4096,
+              "n_stream": 1,
+              "n_layer": 1,
+              "sample_layer": {
+                "il": 20,
+                "type": 8,
+                "ne0": 512,
+                "rows": 4096,
+                "row_size": 544
+              }
+            },
+            "kv_lid": {
+              "total_bytes": 835696,
+              "data_bytes": 835584,
+              "meta_bytes": 112,
+              "version": 2,
+              "n_rows": 2048,
+              "n_stream": 1,
+              "n_layer": 3,
+              "sample_layer": {
+                "il": 2,
+                "type": 8,
+                "ne0": 128,
+                "rows": 2048,
+                "row_size": 136
+              }
+            },
+            "kv_lid_b": {
+              "total_bytes": 557104,
+              "data_bytes": 557056,
+              "meta_bytes": 48,
+              "version": 2,
+              "n_rows": 4096,
+              "n_stream": 1,
+              "n_layer": 1,
+              "sample_layer": {
+                "il": 20,
+                "type": 8,
+                "ne0": 128,
+                "rows": 4096,
+                "row_size": 136
+              }
+            },
+            "csa_state": {
+              "total_bytes": 24780,
+              "kv_bytes": 12288,
+              "score_bytes": 12288,
+              "ratio": 2,
+              "state_size": 2,
+              "n_embd_state": 512,
+              "n_stream": 1,
+              "n_layer": 3
+            },
+            "hca_state": {
+              "total_bytes": 4180,
+              "kv_bytes": 2048,
+              "score_bytes": 2048,
+              "ratio": 1,
+              "state_size": 1,
+              "n_embd_state": 512,
+              "n_stream": 1,
+              "n_layer": 1
+            },
+            "lid_state": {
+              "total_bytes": 6348,
+              "kv_bytes": 3072,
+              "score_bytes": 3072,
+              "ratio": 2,
+              "state_size": 2,
+              "n_embd_state": 128,
+              "n_stream": 1,
+              "n_layer": 3
+            },
+            "engram": {
+              "total_bytes": 16389,
+              "has_engram": true,
+              "n_entries": 4096
+            }
+          },
+          "file_bytes": 18333596,
+          "slot_prefix_bytes": 16396,
+          "embedded_partial_ckpts_count": 3,
+          "embedded_partial_ckpts": [
+            {
+              "mode": "PARTIAL_ONLY",
+              "blob_bytes": 2834925,
+              "kv_raw_bytes": 2787312,
+              "kv_raw_cells": 128,
+              "comp_bytes": 35308,
+              "engram_bytes": 12293,
+              "engram_entries": 3072
+            },
+            {
+              "mode": "PARTIAL_ONLY",
+              "blob_bytes": 2839005,
+              "kv_raw_bytes": 2787312,
+              "kv_raw_cells": 128,
+              "comp_bytes": 35308,
+              "engram_bytes": 16373,
+              "engram_entries": 4092
+            },
+            {
+              "mode": "PARTIAL_ONLY",
+              "blob_bytes": 2839021,
+              "kv_raw_bytes": 2787312,
+              "kv_raw_cells": 128,
+              "comp_bytes": 35308,
+              "engram_bytes": 16389,
+              "engram_entries": 4096
+            }
+          ],
+          "save_resp": {
+            "id_slot": 0,
+            "filename": "ds41_q8_0_d4096.bin",
+            "n_saved": 4096,
+            "n_written": 18333596,
+            "timings": {
+              "save_ms": 7.489
+            }
+          },
+          "prefill_prompt_n": 4096
+        },
+        "8192": {
+          "mode": "FULL",
+          "blob_bytes": 16783677,
+          "dsv4_full_bytes": 16783677,
+          "dsv4_partial_only_ckpt_bytes": 2856957,
+          "header_bytes": 12,
+          "kv_raw_window_ring": {
+            "total_bytes": 2788864,
+            "raw_base_bytes": 1552,
+            "raw_swa_bytes": 2787312,
+            "cell_count": 128,
+            "n_layer": 40,
+            "k_bytes": 2785280,
+            "pct_of_partial_ckpt": 97.62,
+            "pct_of_full_state": 16.62
+          },
+          "compressed_planes_total_bytes": 13926720,
+          "compressed_planes_pct_of_full": 82.98,
+          "compressor_states_total_bytes": 35308,
+          "compressor_states_pct_of_partial_ckpt": 1.24,
+          "engram_bytes": 32773,
+          "engram_pct_of_partial_ckpt": 1.15,
+          "components": {
+            "kv_csa": {
+              "total_bytes": 6684784,
+              "data_bytes": 6684672,
+              "meta_bytes": 112,
+              "version": 2,
+              "n_rows": 4096,
+              "n_stream": 1,
+              "n_layer": 3,
+              "sample_layer": {
+                "il": 2,
+                "type": 8,
+                "ne0": 512,
+                "rows": 4096,
+                "row_size": 544
+              }
+            },
+            "kv_hca": {
+              "total_bytes": 4456496,
+              "data_bytes": 4456448,
+              "meta_bytes": 48,
+              "version": 2,
+              "n_rows": 8192,
+              "n_stream": 1,
+              "n_layer": 1,
+              "sample_layer": {
+                "il": 20,
+                "type": 8,
+                "ne0": 512,
+                "rows": 8192,
+                "row_size": 544
+              }
+            },
+            "kv_lid": {
+              "total_bytes": 1671280,
+              "data_bytes": 1671168,
+              "meta_bytes": 112,
+              "version": 2,
+              "n_rows": 4096,
+              "n_stream": 1,
+              "n_layer": 3,
+              "sample_layer": {
+                "il": 2,
+                "type": 8,
+                "ne0": 128,
+                "rows": 4096,
+                "row_size": 136
+              }
+            },
+            "kv_lid_b": {
+              "total_bytes": 1114160,
+              "data_bytes": 1114112,
+              "meta_bytes": 48,
+              "version": 2,
+              "n_rows": 8192,
+              "n_stream": 1,
+              "n_layer": 1,
+              "sample_layer": {
+                "il": 20,
+                "type": 8,
+                "ne0": 128,
+                "rows": 8192,
+                "row_size": 136
+              }
+            },
+            "csa_state": {
+              "total_bytes": 24780,
+              "kv_bytes": 12288,
+              "score_bytes": 12288,
+              "ratio": 2,
+              "state_size": 2,
+              "n_embd_state": 512,
+              "n_stream": 1,
+              "n_layer": 3
+            },
+            "hca_state": {
+              "total_bytes": 4180,
+              "kv_bytes": 2048,
+              "score_bytes": 2048,
+              "ratio": 1,
+              "state_size": 1,
+              "n_embd_state": 512,
+              "n_stream": 1,
+              "n_layer": 1
+            },
+            "lid_state": {
+              "total_bytes": 6348,
+              "kv_bytes": 3072,
+              "score_bytes": 3072,
+              "ratio": 2,
+              "state_size": 2,
+              "n_embd_state": 128,
+              "n_stream": 1,
+              "n_layer": 3
+            },
+            "engram": {
+              "total_bytes": 32773,
+              "has_engram": true,
+              "n_entries": 8192
+            }
+          },
+          "file_bytes": 25378716,
+          "slot_prefix_bytes": 32780,
+          "embedded_partial_ckpts_count": 3,
+          "embedded_partial_ckpts": [
+            {
+              "mode": "PARTIAL_ONLY",
+              "blob_bytes": 2851309,
+              "kv_raw_bytes": 2787312,
+              "kv_raw_cells": 128,
+              "comp_bytes": 35308,
+              "engram_bytes": 28677,
+              "engram_entries": 7168
+            },
+            {
+              "mode": "PARTIAL_ONLY",
+              "blob_bytes": 2855389,
+              "kv_raw_bytes": 2787312,
+              "kv_raw_cells": 128,
+              "comp_bytes": 35308,
+              "engram_bytes": 32757,
+              "engram_entries": 8188
+            },
+            {
+              "mode": "PARTIAL_ONLY",
+              "blob_bytes": 2855405,
+              "kv_raw_bytes": 2787312,
+              "kv_raw_cells": 128,
+              "comp_bytes": 35308,
+              "engram_bytes": 32773,
+              "engram_entries": 8192
+            }
+          ],
+          "save_resp": {
+            "id_slot": 0,
+            "filename": "ds41_q8_0_d8192.bin",
+            "n_saved": 8192,
+            "n_written": 25378716,
+            "timings": {
+              "save_ms": 9.157
+            }
+          },
+          "prefill_prompt_n": 8192
+        }
+      },
+      "rewinds": {
+        "init_4096_plus_64": {
+          "content": "_17 bravo_18 india_",
+          "content_sha": "74bfb2b7aaebeee9",
+          "tokens_cached": 4167,
+          "tokens_evaluated": 4160,
+          "prompt_n": 4160,
+          "cache_n": 0,
+          "prompt_ms": 16075.449,
+          "predicted_n": 8,
+          "predicted_ms": 477.502
+        },
+        "cases": {
+          "aligned_3072": {
+            "cut_pos": 3072,
+            "is_128_aligned": true,
+            "prompt_len": 3136,
+            "cache_n": 0,
+            "prompt_n": 3136,
+            "reprocessed_prefix_tokens": 3072,
+            "content_sha": "335bb8df5048c0fe",
+            "fresh_ref_sha": null,
+            "bit_exact_parity": null
+          },
+          "offgrid_3136": {
+            "cut_pos": 3136,
+            "is_128_aligned": false,
+            "prompt_len": 3200,
+            "cache_n": 3136,
+            "prompt_n": 64,
+            "reprocessed_prefix_tokens": 0,
+            "content_sha": "24c440b8c429e70f",
+            "fresh_ref_sha": null,
+            "bit_exact_parity": null
+          },
+          "aligned128_3200": {
+            "cut_pos": 3200,
+            "is_128_aligned": true,
+            "prompt_len": 3264,
+            "cache_n": 3136,
+            "prompt_n": 128,
+            "reprocessed_prefix_tokens": 64,
+            "content_sha": "d07bff35a4cde908",
+            "fresh_ref_sha": null,
+            "bit_exact_parity": null
+          },
+          "aligned_2048": {
+            "cut_pos": 2048,
+            "is_128_aligned": true,
+            "prompt_len": 2112,
+            "cache_n": 0,
+            "prompt_n": 2112,
+            "reprocessed_prefix_tokens": 2048,
+            "content_sha": "fb2b95c47cda6c8a",
+            "fresh_ref_sha": "fb2b95c47cda6c8a",
+            "bit_exact_parity": true
+          },
+          "offgrid_2100": {
+            "cut_pos": 2100,
+            "is_128_aligned": false,
+            "prompt_len": 2164,
+            "cache_n": 0,
+            "prompt_n": 2164,
+            "reprocessed_prefix_tokens": 2100,
+            "content_sha": "24c440b8c429e70f",
+            "fresh_ref_sha": "24c440b8c429e70f",
+            "bit_exact_parity": true
+          },
+          "offgrid_2000": {
+            "cut_pos": 2000,
+            "is_128_aligned": false,
+            "prompt_len": 2064,
+            "cache_n": 0,
+            "prompt_n": 2064,
+            "reprocessed_prefix_tokens": 2000,
+            "content_sha": "f2ff4c60d94d683e",
+            "fresh_ref_sha": null,
+            "bit_exact_parity": null
+          }
+        }
+      },
+      "log_excerpt": [
+        "0.11.215.002 W operator(): DSV4 value-level rollback refused: need 1 snapshot planes, have 0. Every rejection will fall back to a full state-checkpoint restore. Raise n_rs_seq (it is sized from the speculative n_max: --spec-n-max <= n_rs_seq).",
+        "0.15.278.413 I slot save_slot_ch: id  0 | task -1 | appended 2 context checkpoint(s) (5.392 MiB) to '/mnt/raid0/llm/tmp/kpf28_ds41_ckpt_20261209/slots/ds41_q8_0_d1024.bin'",
+        "0.31.393.281 I slot save_slot_ch: id  0 | task -1 | appended 3 context checkpoint(s) (8.119 MiB) to '/mnt/raid0/llm/tmp/kpf28_ds41_ckpt_20261209/slots/ds41_q8_0_d4096.bin'",
+        "1.03.845.946 I slot save_slot_ch: id  0 | task -1 | appended 3 context checkpoint(s) (8.166 MiB) to '/mnt/raid0/llm/tmp/kpf28_ds41_ckpt_20261209/slots/ds41_q8_0_d8192.bin'"
+      ]
+    },
+    "f16": {
+      "kv_type": "f16",
+      "depths": {
+        "1024": {
+          "mode": "FULL",
+          "blob_bytes": 8563005,
+          "dsv4_full_bytes": 8563005,
+          "dsv4_partial_only_ckpt_bytes": 5285885,
+          "header_bytes": 12,
+          "kv_raw_window_ring": {
+            "total_bytes": 5246464,
+            "raw_base_bytes": 1552,
+            "raw_swa_bytes": 5244912,
+            "cell_count": 128,
+            "n_layer": 40,
+            "k_bytes": 5242880,
+            "pct_of_partial_ckpt": 99.25,
+            "pct_of_full_state": 61.27
+          },
+          "compressed_planes_total_bytes": 3277120,
+          "compressed_planes_pct_of_full": 38.27,
+          "compressor_states_total_bytes": 35308,
+          "compressor_states_pct_of_partial_ckpt": 0.67,
+          "engram_bytes": 4101,
+          "engram_pct_of_partial_ckpt": 0.08,
+          "components": {
+            "kv_csa": {
+              "total_bytes": 1572976,
+              "data_bytes": 1572864,
+              "meta_bytes": 112,
+              "version": 2,
+              "n_rows": 512,
+              "n_stream": 1,
+              "n_layer": 3,
+              "sample_layer": {
+                "il": 2,
+                "type": 1,
+                "ne0": 512,
+                "rows": 512,
+                "row_size": 1024
+              }
+            },
+            "kv_hca": {
+              "total_bytes": 1048624,
+              "data_bytes": 1048576,
+              "meta_bytes": 48,
+              "version": 2,
+              "n_rows": 1024,
+              "n_stream": 1,
+              "n_layer": 1,
+              "sample_layer": {
+                "il": 20,
+                "type": 1,
+                "ne0": 512,
+                "rows": 1024,
+                "row_size": 1024
+              }
+            },
+            "kv_lid": {
+              "total_bytes": 393328,
+              "data_bytes": 393216,
+              "meta_bytes": 112,
+              "version": 2,
+              "n_rows": 512,
+              "n_stream": 1,
+              "n_layer": 3,
+              "sample_layer": {
+                "il": 2,
+                "type": 1,
+                "ne0": 128,
+                "rows": 512,
+                "row_size": 256
+              }
+            },
+            "kv_lid_b": {
+              "total_bytes": 262192,
+              "data_bytes": 262144,
+              "meta_bytes": 48,
+              "version": 2,
+              "n_rows": 1024,
+              "n_stream": 1,
+              "n_layer": 1,
+              "sample_layer": {
+                "il": 20,
+                "type": 1,
+                "ne0": 128,
+                "rows": 1024,
+                "row_size": 256
+              }
+            },
+            "csa_state": {
+              "total_bytes": 24780,
+              "kv_bytes": 12288,
+              "score_bytes": 12288,
+              "ratio": 2,
+              "state_size": 2,
+              "n_embd_state": 512,
+              "n_stream": 1,
+              "n_layer": 3
+            },
+            "hca_state": {
+              "total_bytes": 4180,
+              "kv_bytes": 2048,
+              "score_bytes": 2048,
+              "ratio": 1,
+              "state_size": 1,
+              "n_embd_state": 512,
+              "n_stream": 1,
+              "n_layer": 1
+            },
+            "lid_state": {
+              "total_bytes": 6348,
+              "kv_bytes": 3072,
+              "score_bytes": 3072,
+              "ratio": 2,
+              "state_size": 2,
+              "n_embd_state": 128,
+              "n_stream": 1,
+              "n_layer": 3
+            },
+            "engram": {
+              "total_bytes": 4101,
+              "has_engram": true,
+              "n_entries": 1024
+            }
+          },
+          "file_bytes": 19135871,
+          "slot_prefix_bytes": 4108,
+          "embedded_partial_ckpts_count": 2,
+          "embedded_partial_ckpts": [
+            {
+              "mode": "PARTIAL_ONLY",
+              "blob_bytes": 5284317,
+              "kv_raw_bytes": 5244912,
+              "kv_raw_cells": 128,
+              "comp_bytes": 35308,
+              "engram_bytes": 4085,
+              "engram_entries": 1020
+            },
+            {
+              "mode": "PARTIAL_ONLY",
+              "blob_bytes": 5284333,
+              "kv_raw_bytes": 5244912,
+              "kv_raw_cells": 128,
+              "comp_bytes": 35308,
+              "engram_bytes": 4101,
+              "engram_entries": 1024
+            }
+          ],
+          "save_resp": {
+            "id_slot": 0,
+            "filename": "ds41_f16_d1024.bin",
+            "n_saved": 1024,
+            "n_written": 19135871,
+            "timings": {
+              "save_ms": 6.733
+            }
+          },
+          "prefill_prompt_n": 1024
+        },
+        "4096": {
+          "mode": "FULL",
+          "blob_bytes": 18405693,
+          "dsv4_full_bytes": 18405693,
+          "dsv4_partial_only_ckpt_bytes": 5298173,
+          "header_bytes": 12,
+          "kv_raw_window_ring": {
+            "total_bytes": 5246464,
+            "raw_base_bytes": 1552,
+            "raw_swa_bytes": 5244912,
+            "cell_count": 128,
+            "n_layer": 40,
+            "k_bytes": 5242880,
+            "pct_of_partial_ckpt": 99.02,
+            "pct_of_full_state": 28.5
+          },
+          "compressed_planes_total_bytes": 13107520,
+          "compressed_planes_pct_of_full": 71.21,
+          "compressor_states_total_bytes": 35308,
+          "compressor_states_pct_of_partial_ckpt": 0.67,
+          "engram_bytes": 16389,
+          "engram_pct_of_partial_ckpt": 0.31,
+          "components": {
+            "kv_csa": {
+              "total_bytes": 6291568,
+              "data_bytes": 6291456,
+              "meta_bytes": 112,
+              "version": 2,
+              "n_rows": 2048,
+              "n_stream": 1,
+              "n_layer": 3,
+              "sample_layer": {
+                "il": 2,
+                "type": 1,
+                "ne0": 512,
+                "rows": 2048,
+                "row_size": 1024
+              }
+            },
+            "kv_hca": {
+              "total_bytes": 4194352,
+              "data_bytes": 4194304,
+              "meta_bytes": 48,
+              "version": 2,
+              "n_rows": 4096,
+              "n_stream": 1,
+              "n_layer": 1,
+              "sample_layer": {
+                "il": 20,
+                "type": 1,
+                "ne0": 512,
+                "rows": 4096,
+                "row_size": 1024
+              }
+            },
+            "kv_lid": {
+              "total_bytes": 1572976,
+              "data_bytes": 1572864,
+              "meta_bytes": 112,
+              "version": 2,
+              "n_rows": 2048,
+              "n_stream": 1,
+              "n_layer": 3,
+              "sample_layer": {
+                "il": 2,
+                "type": 1,
+                "ne0": 128,
+                "rows": 2048,
+                "row_size": 256
+              }
+            },
+            "kv_lid_b": {
+              "total_bytes": 1048624,
+              "data_bytes": 1048576,
+              "meta_bytes": 48,
+              "version": 2,
+              "n_rows": 4096,
+              "n_stream": 1,
+              "n_layer": 1,
+              "sample_layer": {
+                "il": 20,
+                "type": 1,
+                "ne0": 128,
+                "rows": 4096,
+                "row_size": 256
+              }
+            },
+            "csa_state": {
+              "total_bytes": 24780,
+              "kv_bytes": 12288,
+              "score_bytes": 12288,
+              "ratio": 2,
+              "state_size": 2,
+              "n_embd_state": 512,
+              "n_stream": 1,
+              "n_layer": 3
+            },
+            "hca_state": {
+              "total_bytes": 4180,
+              "kv_bytes": 2048,
+              "score_bytes": 2048,
+              "ratio": 1,
+              "state_size": 1,
+              "n_embd_state": 512,
+              "n_stream": 1,
+              "n_layer": 1
+            },
+            "lid_state": {
+              "total_bytes": 6348,
+              "kv_bytes": 3072,
+              "score_bytes": 3072,
+              "ratio": 2,
+              "state_size": 2,
+              "n_embd_state": 128,
+              "n_stream": 1,
+              "n_layer": 3
+            },
+            "engram": {
+              "total_bytes": 16389,
+              "has_engram": true,
+              "n_entries": 4096
+            }
+          },
+          "file_bytes": 34307996,
+          "slot_prefix_bytes": 16396,
+          "embedded_partial_ckpts_count": 3,
+          "embedded_partial_ckpts": [
+            {
+              "mode": "PARTIAL_ONLY",
+              "blob_bytes": 5292525,
+              "kv_raw_bytes": 5244912,
+              "kv_raw_cells": 128,
+              "comp_bytes": 35308,
+              "engram_bytes": 12293,
+              "engram_entries": 3072
+            },
+            {
+              "mode": "PARTIAL_ONLY",
+              "blob_bytes": 5296605,
+              "kv_raw_bytes": 5244912,
+              "kv_raw_cells": 128,
+              "comp_bytes": 35308,
+              "engram_bytes": 16373,
+              "engram_entries": 4092
+            },
+            {
+              "mode": "PARTIAL_ONLY",
+              "blob_bytes": 5296621,
+              "kv_raw_bytes": 5244912,
+              "kv_raw_cells": 128,
+              "comp_bytes": 35308,
+              "engram_bytes": 16389,
+              "engram_entries": 4096
+            }
+          ],
+          "save_resp": {
+            "id_slot": 0,
+            "filename": "ds41_f16_d4096.bin",
+            "n_saved": 4096,
+            "n_written": 34307996,
+            "timings": {
+              "save_ms": 10.95
+            }
+          },
+          "prefill_prompt_n": 4096
+        },
+        "8192": {
+          "mode": "FULL",
+          "blob_bytes": 31529277,
+          "dsv4_full_bytes": 31529277,
+          "dsv4_partial_only_ckpt_bytes": 5314557,
+          "header_bytes": 12,
+          "kv_raw_window_ring": {
+            "total_bytes": 5246464,
+            "raw_base_bytes": 1552,
+            "raw_swa_bytes": 5244912,
+            "cell_count": 128,
+            "n_layer": 40,
+            "k_bytes": 5242880,
+            "pct_of_partial_ckpt": 98.72,
+            "pct_of_full_state": 16.64
+          },
+          "compressed_planes_total_bytes": 26214720,
+          "compressed_planes_pct_of_full": 83.14,
+          "compressor_states_total_bytes": 35308,
+          "compressor_states_pct_of_partial_ckpt": 0.66,
+          "engram_bytes": 32773,
+          "engram_pct_of_partial_ckpt": 0.62,
+          "components": {
+            "kv_csa": {
+              "total_bytes": 12583024,
+              "data_bytes": 12582912,
+              "meta_bytes": 112,
+              "version": 2,
+              "n_rows": 4096,
+              "n_stream": 1,
+              "n_layer": 3,
+              "sample_layer": {
+                "il": 2,
+                "type": 1,
+                "ne0": 512,
+                "rows": 4096,
+                "row_size": 1024
+              }
+            },
+            "kv_hca": {
+              "total_bytes": 8388656,
+              "data_bytes": 8388608,
+              "meta_bytes": 48,
+              "version": 2,
+              "n_rows": 8192,
+              "n_stream": 1,
+              "n_layer": 1,
+              "sample_layer": {
+                "il": 20,
+                "type": 1,
+                "ne0": 512,
+                "rows": 8192,
+                "row_size": 1024
+              }
+            },
+            "kv_lid": {
+              "total_bytes": 3145840,
+              "data_bytes": 3145728,
+              "meta_bytes": 112,
+              "version": 2,
+              "n_rows": 4096,
+              "n_stream": 1,
+              "n_layer": 3,
+              "sample_layer": {
+                "il": 2,
+                "type": 1,
+                "ne0": 128,
+                "rows": 4096,
+                "row_size": 256
+              }
+            },
+            "kv_lid_b": {
+              "total_bytes": 2097200,
+              "data_bytes": 2097152,
+              "meta_bytes": 48,
+              "version": 2,
+              "n_rows": 8192,
+              "n_stream": 1,
+              "n_layer": 1,
+              "sample_layer": {
+                "il": 20,
+                "type": 1,
+                "ne0": 128,
+                "rows": 8192,
+                "row_size": 256
+              }
+            },
+            "csa_state": {
+              "total_bytes": 24780,
+              "kv_bytes": 12288,
+              "score_bytes": 12288,
+              "ratio": 2,
+              "state_size": 2,
+              "n_embd_state": 512,
+              "n_stream": 1,
+              "n_layer": 3
+            },
+            "hca_state": {
+              "total_bytes": 4180,
+              "kv_bytes": 2048,
+              "score_bytes": 2048,
+              "ratio": 1,
+              "state_size": 1,
+              "n_embd_state": 512,
+              "n_stream": 1,
+              "n_layer": 1
+            },
+            "lid_state": {
+              "total_bytes": 6348,
+              "kv_bytes": 3072,
+              "score_bytes": 3072,
+              "ratio": 2,
+              "state_size": 2,
+              "n_embd_state": 128,
+              "n_stream": 1,
+              "n_layer": 3
+            },
+            "engram": {
+              "total_bytes": 32773,
+              "has_engram": true,
+              "n_entries": 8192
+            }
+          },
+          "file_bytes": 47497116,
+          "slot_prefix_bytes": 32780,
+          "embedded_partial_ckpts_count": 3,
+          "embedded_partial_ckpts": [
+            {
+              "mode": "PARTIAL_ONLY",
+              "blob_bytes": 5308909,
+              "kv_raw_bytes": 5244912,
+              "kv_raw_cells": 128,
+              "comp_bytes": 35308,
+              "engram_bytes": 28677,
+              "engram_entries": 7168
+            },
+            {
+              "mode": "PARTIAL_ONLY",
+              "blob_bytes": 5312989,
+              "kv_raw_bytes": 5244912,
+              "kv_raw_cells": 128,
+              "comp_bytes": 35308,
+              "engram_bytes": 32757,
+              "engram_entries": 8188
+            },
+            {
+              "mode": "PARTIAL_ONLY",
+              "blob_bytes": 5313005,
+              "kv_raw_bytes": 5244912,
+              "kv_raw_cells": 128,
+              "comp_bytes": 35308,
+              "engram_bytes": 32773,
+              "engram_entries": 8192
+            }
+          ],
+          "save_resp": {
+            "id_slot": 0,
+            "filename": "ds41_f16_d8192.bin",
+            "n_saved": 8192,
+            "n_written": 47497116,
+            "timings": {
+              "save_ms": 14.771
+            }
+          },
+          "prefill_prompt_n": 8192
+        }
+      },
+      "rewinds": {},
+      "log_excerpt": [
+        "0.10.656.960 W operator(): DSV4 value-level rollback refused: need 1 snapshot planes, have 0. Every rejection will fall back to a full state-checkpoint restore. Raise n_rs_seq (it is sized from the speculative n_max: --spec-n-max <= n_rs_seq).",
+        "0.14.630.722 I slot save_slot_ch: id  0 | task -1 | appended 2 context checkpoint(s) (10.079 MiB) to '/mnt/raid0/llm/tmp/kpf28_ds41_ckpt_20261209/slots/ds41_f16_d1024.bin'",
+        "0.30.471.877 I slot save_slot_ch: id  0 | task -1 | appended 3 context checkpoint(s) (15.150 MiB) to '/mnt/raid0/llm/tmp/kpf28_ds41_ckpt_20261209/slots/ds41_f16_d4096.bin'",
+        "1.03.280.183 I slot save_slot_ch: id  0 | task -1 | appended 3 context checkpoint(s) (15.197 MiB) to '/mnt/raid0/llm/tmp/kpf28_ds41_ckpt_20261209/slots/ds41_f16_d8192.bin'"
+      ]
+    },
+    "kpf11_fork_probe": {
+      "server_healthy": true,
+      "fork_log_lines": [
+        "0.10.782.961 W srv    operator(): --slot-fork-min-tokens 256: cross-slot prefix fork disabled: the target memory cannot share attention cells"
+      ],
+      "props_slot_fork": {
+        "min_tokens": 256,
+        "mode": "none",
+        "checkpoint_at": true
+      },
+      "fails_closed_safely": true
+    }
+  },
+  "total_wall_s": 332.82
+}
