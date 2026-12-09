@@ -1,0 +1,410 @@
+{
+  "row": "CS-26.F1",
+  "window": "S2-Node1-8T-first-window-screen",
+  "surface": "numactl --physcpubind=28-35 --membind=1 (same 8 cores for STT + 8T Qwen3-1.7B-Q8_0 neighbour)",
+  "neighbour_model": "/mnt/raid0/llm/models/Qwen3-1.7B-Q8_0.gguf",
+  "neighbour_binary": "/mnt/raid0/llm/llama-worktrees/cpu-w40-final-fdfabc802-20261209/build-cpu/bin/llama-bench",
+  "sp2_follow1_commit": "0e3be1cc",
+  "timestamp_utc": "2026-12-09T04:15:16+00:00",
+  "clips_count": 22,
+  "clips_total_audio_s": 187.98,
+  "clips": [
+    {
+      "id": "short_fleurs",
+      "duration_s": 3.6,
+      "sha256": "35fab7d4b59ccfc3de35fb785497db4b4122a62eaa41a0cb95fa13a3c18bb3a0",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "11s_jfk",
+      "duration_s": 11.0,
+      "sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+      "dataset": "whisper.cpp/samples/jfk.wav"
+    },
+    {
+      "id": "fleurs_01",
+      "duration_s": 6.54,
+      "sha256": "825af4ab7972a4faedb858351882779ac07d9ce3281f184333c4d95327fa0ed4",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_02",
+      "duration_s": 16.38,
+      "sha256": "d5ad36e14ae182d256b6ea49f36ce9001f5f8d9b20cd609d1f5fbcff815ad137",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_03",
+      "duration_s": 7.92,
+      "sha256": "9740f42ff1c2d1d6790e6cdc1a63229d0b5b58afc9193200b5d979b9a8e79ac4",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_04",
+      "duration_s": 4.14,
+      "sha256": "0f282c78215e345ad4cd79c05fa3dac23e44eb0b1823fcbdee26e269fd8d2397",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_05",
+      "duration_s": 4.92,
+      "sha256": "454963da641827fa0027968f34ea42ff131384ae3bda316aadb1867b3a31dce2",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_06",
+      "duration_s": 4.44,
+      "sha256": "286e2dc5572087a166b4e2e5678b659b47252709b0c0e20bcc73580b1861e0c6",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_07",
+      "duration_s": 6.84,
+      "sha256": "12d44bf9f0610cb9000c48f12233695096af71dae0a9e948b4596e5d89386081",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_08",
+      "duration_s": 10.02,
+      "sha256": "8333fb07e27cc8af853546852fcbbbe14c9b0d94affda0a7a4816716bff8549a",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_09",
+      "duration_s": 9.32,
+      "sha256": "d80187672a9504d9aa0cddfecce43e936a147dfaa9b6c450739c4f741e174629",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_10",
+      "duration_s": 9.48,
+      "sha256": "4072c2d9bf73f5eb641318b98faa6fb40399dbb33175f7a069c2fd5a19ef59b0",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_11",
+      "duration_s": 7.32,
+      "sha256": "c083cf7288057be4b80f55e25cfbf2d20ff420579f14d352c93b802729306dcc",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_12",
+      "duration_s": 8.16,
+      "sha256": "7a7802c8373c9c95e82d6a4b3b33e35765d3bf7e93e2831afa0c9002d165db93",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_13",
+      "duration_s": 7.08,
+      "sha256": "4cc13b6a730babba049ab9d8053a3cb2c155a87f543264aa18f5b1d224a3b8c4",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_14",
+      "duration_s": 7.54,
+      "sha256": "10c3c00ca40b110667dbf0312c5c968e62b76f9c601332aac7363d4cae0059fc",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_15",
+      "duration_s": 10.06,
+      "sha256": "9d23336f32a7dd70d095afff78a06fd8e40eb377b5c32f777d361b04aa5e18c2",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_16",
+      "duration_s": 17.54,
+      "sha256": "0eba9d483eebb4276f5830de751bc2d3b3544fb862aa5bfcf1c255643734ef55",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_17",
+      "duration_s": 12.58,
+      "sha256": "0276d1f6c38f01036419c8f328c6604621237423cfd996516d0716effeee1183",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_18",
+      "duration_s": 8.52,
+      "sha256": "a45c4ca34ea75bc0b6dfa01388eff26850a905af4ce8764928c1fe9964be1113",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_19",
+      "duration_s": 7.8,
+      "sha256": "451bf43df23d5f6b50ce6ebb6432972ab39f6437c92a416ec6e2fe7a87f7887c",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    },
+    {
+      "id": "fleurs_20",
+      "duration_s": 6.78,
+      "sha256": "2f71d5e0a0d6b1443b77dc572f466e635a7d81212c7ced1f3486f423d843cfa1",
+      "dataset": "stt-cs8-public-20261030/fleurs-validation-pcm/en_us"
+    }
+  ],
+  "passing_cs12_p95_rtf_lt_0_5": [
+    "parakeet_prod_t1",
+    "parakeet_sp2_t1",
+    "parakeet_sp2_t4",
+    "parakeet_sp2_t8"
+  ],
+  "arms": [
+    {
+      "id": "parakeet_prod_t1",
+      "threads": 1,
+      "binary": "/mnt/raid0/llm/kernels/production/stt/parakeet-cli",
+      "model": "/mnt/raid0/llm/models/ggml-parakeet-tdt-0.6b-v3-f16.bin",
+      "n_runs_per_mode": 44,
+      "solo": {
+        "ok": "44/44",
+        "mean_rtf": 0.2693,
+        "median_rtf": 0.2613,
+        "p95_rtf": 0.3024,
+        "max_rtf": 0.393
+      },
+      "corun": {
+        "ok": "44/44",
+        "timeouts": 0,
+        "mean_rtf": 0.2824,
+        "median_rtf": 0.266,
+        "p95_rtf": 0.348,
+        "max_rtf": 0.4223,
+        "transcript_parity_vs_solo": "22/22",
+        "passes_cs12_p95_rtf_lt_0_5": true
+      },
+      "neighbour_aba": {
+        "before_mean_ts": 43.494,
+        "corun_mean_ts": 18.73,
+        "corun_chunks": 1,
+        "after_mean_ts": 46.225,
+        "solo_avg_ts": 44.859,
+        "corun_vs_solo_pct": -58.25
+      }
+    },
+    {
+      "id": "parakeet_prod_t8",
+      "threads": 8,
+      "binary": "/mnt/raid0/llm/kernels/production/stt/parakeet-cli",
+      "model": "/mnt/raid0/llm/models/ggml-parakeet-tdt-0.6b-v3-f16.bin",
+      "n_runs_per_mode": 44,
+      "solo": {
+        "ok": "44/44",
+        "mean_rtf": 0.082,
+        "median_rtf": 0.0791,
+        "p95_rtf": 0.1167,
+        "max_rtf": 0.1239
+      },
+      "corun": {
+        "ok": "44/44",
+        "timeouts": 0,
+        "mean_rtf": 2.2053,
+        "median_rtf": 2.0462,
+        "p95_rtf": 3.3523,
+        "max_rtf": 3.5009,
+        "transcript_parity_vs_solo": "22/22",
+        "passes_cs12_p95_rtf_lt_0_5": false
+      },
+      "neighbour_aba": {
+        "before_mean_ts": 46.289,
+        "corun_mean_ts": 0.892,
+        "corun_chunks": 2,
+        "after_mean_ts": 45.511,
+        "solo_avg_ts": 45.9,
+        "corun_vs_solo_pct": -98.06
+      }
+    },
+    {
+      "id": "parakeet_sp2_t1",
+      "threads": 1,
+      "binary": "/mnt/raid0/llm/tmp/whisper_sp2_follow1_20261208/build-noomp/bin/parakeet-cli",
+      "model": "/mnt/raid0/llm/models/ggml-parakeet-tdt-0.6b-v3-f16.bin",
+      "n_runs_per_mode": 44,
+      "solo": {
+        "ok": "44/44",
+        "mean_rtf": 0.3072,
+        "median_rtf": 0.3044,
+        "p95_rtf": 0.3272,
+        "max_rtf": 0.332
+      },
+      "corun": {
+        "ok": "44/44",
+        "timeouts": 0,
+        "mean_rtf": 0.3208,
+        "median_rtf": 0.308,
+        "p95_rtf": 0.37,
+        "max_rtf": 0.5139,
+        "transcript_parity_vs_solo": "22/22",
+        "passes_cs12_p95_rtf_lt_0_5": true
+      },
+      "neighbour_aba": {
+        "before_mean_ts": 45.433,
+        "corun_mean_ts": 16.31,
+        "corun_chunks": 1,
+        "after_mean_ts": 45.582,
+        "solo_avg_ts": 45.508,
+        "corun_vs_solo_pct": -64.16
+      }
+    },
+    {
+      "id": "parakeet_sp2_t4",
+      "threads": 4,
+      "binary": "/mnt/raid0/llm/tmp/whisper_sp2_follow1_20261208/build-noomp/bin/parakeet-cli",
+      "model": "/mnt/raid0/llm/models/ggml-parakeet-tdt-0.6b-v3-f16.bin",
+      "n_runs_per_mode": 44,
+      "solo": {
+        "ok": "44/44",
+        "mean_rtf": 0.103,
+        "median_rtf": 0.1005,
+        "p95_rtf": 0.1205,
+        "max_rtf": 0.129
+      },
+      "corun": {
+        "ok": "44/44",
+        "timeouts": 0,
+        "mean_rtf": 0.2879,
+        "median_rtf": 0.2828,
+        "p95_rtf": 0.3418,
+        "max_rtf": 0.4063,
+        "transcript_parity_vs_solo": "22/22",
+        "passes_cs12_p95_rtf_lt_0_5": true
+      },
+      "neighbour_aba": {
+        "before_mean_ts": 45.459,
+        "corun_mean_ts": 16.127,
+        "corun_chunks": 1,
+        "after_mean_ts": 45.504,
+        "solo_avg_ts": 45.481,
+        "corun_vs_solo_pct": -64.54
+      }
+    },
+    {
+      "id": "parakeet_sp2_t8",
+      "threads": 8,
+      "binary": "/mnt/raid0/llm/tmp/whisper_sp2_follow1_20261208/build-noomp/bin/parakeet-cli",
+      "model": "/mnt/raid0/llm/models/ggml-parakeet-tdt-0.6b-v3-f16.bin",
+      "n_runs_per_mode": 44,
+      "solo": {
+        "ok": "44/44",
+        "mean_rtf": 0.0725,
+        "median_rtf": 0.0716,
+        "p95_rtf": 0.0889,
+        "max_rtf": 0.0979
+      },
+      "corun": {
+        "ok": "44/44",
+        "timeouts": 0,
+        "mean_rtf": 0.2896,
+        "median_rtf": 0.2912,
+        "p95_rtf": 0.3767,
+        "max_rtf": 0.4113,
+        "transcript_parity_vs_solo": "22/22",
+        "passes_cs12_p95_rtf_lt_0_5": true
+      },
+      "neighbour_aba": {
+        "before_mean_ts": 45.644,
+        "corun_mean_ts": 3.682,
+        "corun_chunks": 1,
+        "after_mean_ts": 45.636,
+        "solo_avg_ts": 45.64,
+        "corun_vs_solo_pct": -91.93
+      }
+    },
+    {
+      "id": "whisper_prod_t1",
+      "threads": 1,
+      "binary": "/mnt/raid0/llm/kernels/production/stt/whisper-cli",
+      "model": "/mnt/raid0/llm/models/whisper-ggml/ggml-large-v3-turbo.bin",
+      "n_runs_per_mode": 44,
+      "solo": {
+        "ok": "44/44",
+        "mean_rtf": 5.0025,
+        "median_rtf": 4.8842,
+        "p95_rtf": 9.0816,
+        "max_rtf": 10.2584
+      },
+      "corun": {
+        "ok": "44/44",
+        "timeouts": 0,
+        "mean_rtf": 5.8663,
+        "median_rtf": 5.4375,
+        "p95_rtf": 10.1042,
+        "max_rtf": 13.4517,
+        "transcript_parity_vs_solo": "22/22",
+        "passes_cs12_p95_rtf_lt_0_5": false
+      },
+      "neighbour_aba": {
+        "before_mean_ts": 45.264,
+        "corun_mean_ts": 10.091,
+        "corun_chunks": 26,
+        "after_mean_ts": 45.227,
+        "solo_avg_ts": 45.245,
+        "corun_vs_solo_pct": -77.7
+      }
+    },
+    {
+      "id": "whisper_prod_t8",
+      "threads": 8,
+      "binary": "/mnt/raid0/llm/kernels/production/stt/whisper-cli",
+      "model": "/mnt/raid0/llm/models/whisper-ggml/ggml-large-v3-turbo.bin",
+      "n_runs_per_mode": 44,
+      "solo": {
+        "ok": "44/44",
+        "mean_rtf": 0.9502,
+        "median_rtf": 0.8829,
+        "p95_rtf": 1.7693,
+        "max_rtf": 2.0464
+      },
+      "corun": {
+        "ok": "44/44",
+        "timeouts": 0,
+        "mean_rtf": 4.1982,
+        "median_rtf": 3.9505,
+        "p95_rtf": 6.7067,
+        "max_rtf": 7.6605,
+        "transcript_parity_vs_solo": "22/22",
+        "passes_cs12_p95_rtf_lt_0_5": false
+      },
+      "neighbour_aba": {
+        "before_mean_ts": 45.057,
+        "corun_mean_ts": 0.853,
+        "corun_chunks": 5,
+        "after_mean_ts": 45.498,
+        "solo_avg_ts": 45.278,
+        "corun_vs_solo_pct": -98.12
+      }
+    },
+    {
+      "id": "whisper_sp2_t8",
+      "threads": 8,
+      "binary": "/mnt/raid0/llm/tmp/whisper_sp2_follow1_20261208/build-noomp/bin/whisper-cli",
+      "model": "/mnt/raid0/llm/models/whisper-ggml/ggml-large-v3-turbo.bin",
+      "n_runs_per_mode": 44,
+      "solo": {
+        "ok": "44/44",
+        "mean_rtf": 0.9043,
+        "median_rtf": 0.8507,
+        "p95_rtf": 1.606,
+        "max_rtf": 1.862
+      },
+      "corun": {
+        "ok": "44/44",
+        "timeouts": 0,
+        "mean_rtf": 2.055,
+        "median_rtf": 1.9345,
+        "p95_rtf": 3.5116,
+        "max_rtf": 4.2642,
+        "transcript_parity_vs_solo": "22/22",
+        "passes_cs12_p95_rtf_lt_0_5": false
+      },
+      "neighbour_aba": {
+        "before_mean_ts": 45.145,
+        "corun_mean_ts": 2.135,
+        "corun_chunks": 6,
+        "after_mean_ts": 45.325,
+        "solo_avg_ts": 45.235,
+        "corun_vs_solo_pct": -95.28
+      }
+    }
+  ],
+  "total_wall_s": 7833.0
+}
