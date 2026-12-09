@@ -472,7 +472,11 @@ def photon_receipt():
            "abba_cycles": 3, "compressed_entries": 1000, "compression_ratio": 4.5,
            "budget_matched_control": {"entries": 1000, "kld_mean": 0.03, "retrieval_60_drop_pp": 5.0},
            "budget_matched_control_kld_delta": 0.01 - 0.03, "budget_matched_control_retrieval_delta": -3.0}
-    return {"receipts": [copy.deepcopy(row) | {"device": d, "context": n}
+    rungs = {name: {"token_ids": list(range(8)), "unit_ids": list(range(8)),
+                    "key_mask": [True] * 4 + [False] * 4, "per_token_kld": [value] * 8}
+             for name, value in zip(("C0", "C1", "C2", "C3"), (0.8, 0.6, 0.2, 0.1))}
+    return {"calkv": {"rungs": rungs, "gate": {"decision": "GO"}},
+            "receipts": [copy.deepcopy(row) | {"device": d, "context": n}
                          for d in ("MI210", "ZEN5") for n in (32768, 65536)]}
 
 

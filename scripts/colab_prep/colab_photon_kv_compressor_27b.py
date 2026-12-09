@@ -189,7 +189,8 @@ def attend(q, k, v, bias, entry_pos, query_pos):
     return torch.einsum("hgqn,hnd->hgqd", z.softmax(-1), v)
 
 
-def compressed_attention(model, layer: int, q, k, v, lexical, cfg: dict):
+def compressed_attention(model, layer: int, q, k, v, lexical, cfg: dict, *,
+                         control_rung="C3", constant_bias=None):
     """(compressed output, full output, entry count) for one layer; q [heads, NQ, D], k/v [KV, T, D]."""
     import torch
     kv_heads, total, dim = k.shape
@@ -198,9 +199,25 @@ def compressed_attention(model, layer: int, q, k, v, lexical, cfg: dict):
     q = q.reshape(kv_heads, q.shape[0] // kv_heads, q.shape[1], dim)
     exact, pooled = split_context(lexical, k.norm(dim=-1).mean(0).tolist(), cfg["sink"], cfg["local"],
                                   cfg["landmark_frac_of_middle"])
-    kp, vp, bias, last = model(layer, k[:, pooled], v[:, pooled], pooled, cfg["sink"])
+    if control_rung not in ("C0", "C1", "C2", "C3"):
+        raise cc.GateError("unknown CalKV rung")
+    if control_rung == "C3":
+        kp, vp, bias, last = model(layer, k[:, pooled], v[:, pooled], pooled, cfg["sink"])
+    else:
+        kp, vp, bias, last = pool_kv_chunks(
+            k[:, pooled], v[:, pooled], cfg["chunk_ratio"],
+            use_rope_center_align=cfg.get("use_rope_center_align", False),
+            positions=pooled, start=cfg["sink"], n_rot=cfg.get("n_rot", 64),
+            freq_base=cfg.get("freq_base", 1e7))
+    if control_rung == "C0":
+        bias = torch.zeros_like(bias)
     keys, values = torch.cat([k[:, exact], kp], 1), torch.cat([v[:, exact], vp], 1)
     cell_bias = torch.cat([bias.new_zeros(len(exact)), bias])
+    if control_rung == "C2":
+        if constant_bias is None or constant_bias.shape != (kv_heads,):
+            raise cc.GateError("C2 requires one calibrated scalar per KV head and layer")
+        merged = torch.cat([bias.new_zeros(len(exact)), (bias > 0).to(bias.dtype)])
+        cell_bias = cell_bias + constant_bias[:, None, None, None] * merged
     pos = torch.tensor(exact + last, device=k.device)
     query_pos = torch.arange(total - q.shape[2], total, device=k.device)
     with torch.no_grad():
@@ -221,7 +238,10 @@ class PhotonTrainer:
         if not captures:
             raise cc.GateError("no captures")
         self.layers = verify_full_attn_layer_scope(manifest["layers"])
-        self.cfg, geo = manifest["compressor"], manifest["geometry"]
+        geo = manifest["geometry"]
+        self.cfg = dict(manifest["compressor"], use_rope_center_align=use_rope_center_align,
+                        n_rot=geo["n_rot"], freq_base=geo["freq_base"])
+        self.kv_heads = geo["n_head_kv"]
         self.captures, self.device = captures, device
         self.model = PhotonKVCompressor(geo["head_dim"], self.cfg["residual_rank"], self.cfg["chunk_ratio"],
                                         self.layers, use_rope_center_align, geo["n_rot"], geo["freq_base"],
@@ -305,6 +325,7 @@ def export_compressor(out: Path, tensors: dict, manifest: dict, use_rope_center_
               "split": {k: manifest["compressor"][k] for k in ("sink", "local", "landmark_frac_of_middle")},
               "cell": "mean(chunk) + up @ sum_slot(slot_w[s] * (down @ x[s])); bias=log(members); pos=last member",
               "post_prefill_per_cell_bias_ref": manifest["export"]["post_prefill_per_cell_bias_ref"],
+              "calkv": calkv_summary(),
               "tensors": {n: list(shape) for n, (shape, _) in sorted(tensors.items())}}
     weights, layout_name = manifest["export"]["files"]
     files = {weights: sf.safetensors_bytes(tensors),
@@ -317,7 +338,7 @@ def export_compressor(out: Path, tensors: dict, manifest: dict, use_rope_center_
             raise cc.GateError(f"readback mismatch: {name}")
     cc.write_atomic(out / "SHA256SUMS", "".join(f"{d}  {n}\n" for n, d in digests.items()).encode())
     lv = manifest["local_validation"]
-    receipt = {"package": manifest["id"], "sha256": digests,
+    receipt = {"package": manifest["id"], "sha256": digests, "calkv": calkv_summary(),
                "checklist": [{"check": c, "result": None} for c in lv["checklist"]],
                "receipts": [{f: None for f in lv["receipt_fields"]} | {"device": d, "context": n}
                             for d in lv["devices"] for n in lv["contexts"]]}
@@ -329,9 +350,13 @@ def export_compressor(out: Path, tensors: dict, manifest: dict, use_rope_center_
 def train_photon_compressor_with_checkpoints(
         captures: list, root: Path, manifest: dict, total_steps: int | None = None, device: str = "cpu",
         use_rope_center_align: bool = False, session_age_s: float = 0.0, mode: str = "smoke",
-        allow_legacy_27b_full: bool = False) -> dict:
+        allow_legacy_27b_full: bool = False, calkv_receipt: dict | None = None) -> dict:
     """Fit with Drive checkpoint/resume; export once the fit is COMPLETE."""
     budget = mode_budget_g4h(manifest, mode, allow_legacy_27b_full)
+    if mode == "full":
+        ladder = (calkv_receipt or {}).get("calkv", {})
+        if evaluate_calkv_summary_gate(ladder)["decision"] != "GO":
+            raise cc.GateError("full training requires a held-out C3 > C2 smoke receipt")
     if total_steps is None:
         total_steps = manifest["smoke_steps"] if mode == "smoke" else manifest["compressor"]["total_steps"]
     trainer = PhotonTrainer(captures, manifest, use_rope_center_align, device)
@@ -352,9 +377,101 @@ def train_photon_compressor_with_checkpoints(
 
 
 # %%
-def run_smoke(captures: list, root: Path, manifest: dict, **kwargs) -> dict:
+def calkv_module():
+    """Upload inf59_calkv_control_eval.py beside this script in a standalone Colab package."""
+    import importlib
+    sys.path.insert(0, str(HERE.parent / "benchmark"))
+    return importlib.import_module("inf59_calkv_control_eval")
+
+
+def evaluate_calkv_summary_gate(summary):
+    """Recompute measurements and preserve the predeclared smoke margin/CI settings."""
+    if not isinstance(summary, dict) or not isinstance(summary.get("gate"), dict):
+        return {"decision": "INVALID_MISSING_RUNG", "reason": "missing CalKV summary"}
+    stored = summary["gate"]
+    if stored.get("decision") != "GO":
+        return {"decision": "STOP_C2_NOT_BEATEN", "reason": "smoke gate did not pass"}
+    options = {k: stored[k] for k in ("margin", "confidence", "bootstrap_samples", "seed") if k in stored}
+    return calkv_module().evaluate_calkv_ladder_gate(summary.get("rungs", {}), **options)
+
+
+def calkv_summary():
+    """Dry-run/export schema. Missing frozen-logit replay can never authorize spend."""
+    return {"rungs": {name: None for name in ("C0", "C1", "C2", "C3")},
+            "gate": {"decision": "INVALID_MISSING_RUNG", "reason": "held-out full-vocab replay required"},
+            "required": True, "full_training_spend_approved": False,
+            "constant_control_note": "~94% gain retention is a paper observation, not a local guarantee",
+            "metrics": ["full_kld", "key_kld", "non_key_kld", "per_token_kld"],
+            "selection": {"threshold": 0.1, "top_p": None, "direction": "KL(full||short)"}}
+
+
+def evaluate_calkv_harness(trainer, calibration, heldout, replay_logits, *,
+                           calibration_steps=100, threshold=0.1, top_p=None, margin=0.0,
+                           deadline=None):
+    """Joint full-vocab C2 KL calibration and disjoint, matched C0/C1/C2/C3 replay.
+
+    Notebook callers supply records {id, full_logits, short_window_logits} and a
+    differentiable frozen-trunk replay_logits(record, attention_fn). attention_fn
+    accepts (layer, q, k, v, lexical) and returns compressed attention output.
+    Replay must use identical full-vocabulary/causal token positions for every
+    arm, disable dropout, freeze trunk weights, and preserve autograd to C2.
+    This callback is required because Q/K/V captures alone cannot recover model
+    output logits. CLI smoke without it records INVALID, never synthetic GO.
+    Calibration/evaluation wall time is included in the smoke budget below.
+    """
+    import torch
+    ev = calkv_module()
+    cal_ids, test_ids = [r["id"] for r in calibration], [r["id"] for r in heldout]
+    if (not cal_ids or not test_ids or len(set(cal_ids)) != len(cal_ids)
+            or len(set(test_ids)) != len(test_ids) or set(cal_ids) & set(test_ids)):
+        raise cc.GateError("disjoint nonempty calibration and held-out request IDs required")
+    layers = trainer.layers
+
+    def replay(record, rung, constants=None):
+        if deadline is not None and time.monotonic() >= deadline:
+            raise TimeoutError("CalKV evaluation reached smoke/session ceiling")
+        def attention(layer, q, k, v, lexical):
+            return compressed_attention(
+                trainer.model, layer, q, k, v, lexical, trainer.cfg, control_rung=rung,
+                constant_bias=None if constants is None else constants[layers.index(layer)])[0]
+        logits = replay_logits(record, attention)
+        if deadline is not None and time.monotonic() >= deadline:
+            raise TimeoutError("CalKV replay reached smoke/session ceiling")
+        return logits
+
+    def loss(constants):
+        return torch.cat([ev.token_kld(r["full_logits"], replay(r, "C2", constants)).flatten()
+                          for r in calibration]).mean()
+
+    constants = ev.calibrate_constant_bias(loss, (len(layers), trainer.kv_heads),
+                                           steps=calibration_steps, device=trainer.device)
+    logits = {name: [] for name in ev.RUNGS}
+    full, short, ids, units = [], [], [], []
+    with torch.no_grad():
+        for r in heldout:
+            teacher = r["full_logits"]
+            full.append(teacher.reshape(-1, teacher.shape[-1]))
+            short.append(r["short_window_logits"].reshape_as(full[-1]))
+            ids.extend(f"{r['id']}:{i}" for i in range(len(full[-1])))
+            units.extend([r["id"]] * len(full[-1]))
+            for name in ev.RUNGS:
+                logits[name].append(replay(r, name, constants).reshape_as(full[-1]))
+    summary = ev.evaluate_logits_ladder(
+        torch.cat(full), torch.cat(short), {n: torch.cat(v) for n, v in logits.items()},
+        threshold=threshold, top_p=top_p, token_ids=ids, unit_ids=units, margin=margin)
+    summary.update({"constant_bias": constants.cpu().tolist(), "calibration_ids": cal_ids,
+                    "heldout_ids": test_ids, "required": True,
+                    "full_training_spend_approved": False})  # local hardware gate still required
+    return summary
+
+
+# %%
+def run_smoke(captures: list, root: Path, manifest: dict, *, calkv_evaluation=None, **kwargs) -> dict:
     """Stop at step 10, reload from Drive with a fresh trainer, finish step 20, record the burn."""
     start = time.monotonic()
+    prior_receipt = root / "smoke_receipt.json"
+    prior_eval_hours = (json.loads(prior_receipt.read_text()).get("calkv_eval_gpu_hours", 0.)
+                        if prior_receipt.exists() else 0.)
     for steps in (manifest["smoke_interrupt_at"], manifest["smoke_steps"]):
         result = train_photon_compressor_with_checkpoints(captures, root, manifest, total_steps=steps,
                                                           mode="smoke", **kwargs)
@@ -363,9 +480,26 @@ def run_smoke(captures: list, root: Path, manifest: dict, **kwargs) -> dict:
     progress, _ = cc.CheckpointStore(root / "ckpt", result["binding"]).load()
     receipt = {"package": manifest["id"], "mode": "smoke", "status": result["status"],
                "step": progress["step"], "interrupt_at": manifest["smoke_interrupt_at"],
-               "gpu_hours": progress["gpu_hours"], "wall_s": time.monotonic() - start,
+               "gpu_hours": progress["gpu_hours"] + prior_eval_hours, "wall_s": time.monotonic() - start,
                "ceiling_g4h": mode_budget_g4h(manifest, "smoke"),
                "compute_units_burned": None, "cpp_cache_rewrite_plumbing": None}   # operator fills
+    eval_start = time.monotonic()
+    receipt["calkv"] = calkv_summary()
+    if result["status"] == "COMPLETE" and calkv_evaluation:
+        remaining_s = max(0, (receipt["ceiling_g4h"] - receipt["gpu_hours"]) * 3600)
+        session_remaining_s = max(0, cc.SESSION_STOP_H * 3600
+                                  - kwargs.get("session_age_s", 0) - (eval_start - start))
+        try:
+            receipt["calkv"] = evaluate_calkv_harness(
+                result["trainer"], **calkv_evaluation,
+                deadline=eval_start + min(remaining_s, session_remaining_s))
+        except (TimeoutError, ValueError, cc.GateError) as exc:
+            receipt["calkv"]["gate"]["reason"] = str(exc)
+    eval_hours = (time.monotonic() - eval_start) / 3600
+    receipt["calkv_eval_gpu_hours"] = prior_eval_hours + eval_hours
+    receipt["gpu_hours"] += eval_hours
+    receipt["wall_s"] = time.monotonic() - start
+    result["calkv"] = receipt["calkv"]
     cc.write_atomic(root / "smoke_receipt.json", json.dumps(receipt, indent=1).encode())
     return result
 
@@ -378,6 +512,9 @@ def evaluate_photon_kv_gate(receipt: dict) -> dict:
         return float(v) if type(v) in (int, float) and math.isfinite(v) else float("nan")
 
     failed = []
+    ladder = receipt.get("calkv") or {}
+    if evaluate_calkv_summary_gate(ladder)["decision"] != "GO":
+        failed.append("calkv:C2_NOT_BEATEN")
     rows = receipt.get("receipts") or []
     for device in ("MI210", "ZEN5"):
         for context in CONTEXTS:
@@ -419,6 +556,8 @@ def parse_args(argv=None):
                     default=inspect.signature(pool_kv_chunks).parameters["use_rope_center_align"].default)
     ap.add_argument("--mode", choices=("smoke", "full"), default="smoke")
     ap.add_argument("--allow-legacy-27b-full", action="store_true")
+    ap.add_argument("--calkv-replay-module", help="notebook replay provider with evaluation_inputs()")
+    ap.add_argument("--calkv-receipt", type=Path, help="completed smoke receipt required before full fit")
     return ap.parse_args(argv)
 
 
@@ -426,6 +565,14 @@ def main(argv=None) -> int:
     args = parse_args(argv)
     m = json.loads(MANIFEST.read_text())
     mode_budget_g4h(m, args.mode, args.allow_legacy_27b_full)   # refuse before touching the GPU
+    calkv_receipt = None
+    if args.mode == "full":
+        if args.calkv_receipt is None:
+            raise cc.GateError("full training requires a smoke C3 > C2 receipt")
+        calkv_receipt = json.loads(args.calkv_receipt.read_text())
+        ladder = calkv_receipt.get("calkv", {})
+        if evaluate_calkv_summary_gate(ladder)["decision"] != "GO":
+            raise cc.GateError("full training refused: C2 not beaten on held-out key tokens")
     gpu = cc.require_colab()
     m["layers"] = list(verify_full_attn_layer_scope(args.layers))
     captures = sorted(Path(args.captures_dir).glob("*.pt")) if args.captures_dir else []
@@ -435,11 +582,21 @@ def main(argv=None) -> int:
               "session_age_s": cc.vm_uptime_s()}
     root = Path(args.drive_root) / args.mode    # smoke checkpoints never seed a full run
     if args.mode == "smoke":
-        result = run_smoke(captures, root, m, **kwargs)
+        evaluation = None
+        if args.calkv_replay_module:
+            import importlib
+            evaluation = importlib.import_module(args.calkv_replay_module).evaluation_inputs()
+        result = run_smoke(captures, root, m, calkv_evaluation=evaluation, **kwargs)
     else:
         result = train_photon_compressor_with_checkpoints(
-            captures, root, m, mode="full", allow_legacy_27b_full=args.allow_legacy_27b_full, **kwargs)
+            captures, root, m, mode="full", allow_legacy_27b_full=args.allow_legacy_27b_full,
+            calkv_receipt=calkv_receipt, **kwargs)
     print(result["status"], result["export"], gpu)
+    if args.mode == "smoke":
+        decision = result["calkv"]["gate"]["decision"]
+        print("CalKV control ladder:", decision)
+        if decision != "GO":
+            return 2
     return 0
 
 
