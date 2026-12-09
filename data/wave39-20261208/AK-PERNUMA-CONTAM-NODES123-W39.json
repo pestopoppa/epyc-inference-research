@@ -1,0 +1,181 @@
+{
+  "handoff": "AK-PERNUMA-CONTAM (S2 Nodes 1/2/3 Post-Nov-29 DDR5-5600 DF-ON)",
+  "commit": "3318353b4",
+  "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "mtp": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+  "victim_pin": "numactl --physcpubind=48-71 --membind=2 -t 24 -tb 24",
+  "node0_touched": false,
+  "timestamp_utc": "2026-12-09T00:28:20+00:00",
+  "row_verdict": "INCONCLUSIVE(n2<-n3_24t,n2<-n1n3_42t)",
+  "levels": {
+    "n2<-n2_ctl": {
+      "n_pairs": 4,
+      "a_med_ms": 43.701,
+      "b_med_ms": 361.176,
+      "shift_pct": 647.65,
+      "ci95_pct": [
+        432.63,
+        949.47
+      ],
+      "sd_d": 0.21314,
+      "sd_aa": 0.00688,
+      "scatter_ratio": 30.968,
+      "verdict": "CONTAMINATES",
+      "triad_gbs_med": 35.13,
+      "a_vals_ms": [
+        43.74,
+        43.6628,
+        43.9368,
+        43.611
+      ],
+      "b_vals_ms": [
+        237.8142,
+        353.8522,
+        368.7269,
+        368.4996
+      ],
+      "triad_gbs_per_pair": [
+        67.25,
+        34.77,
+        35.07,
+        35.19
+      ]
+    },
+    "n2<-n3_24t": {
+      "n_pairs": 8,
+      "a_med_ms": 43.912,
+      "b_med_ms": 44.078,
+      "shift_pct": 2.26,
+      "ci95_pct": [
+        -1.62,
+        6.28
+      ],
+      "sd_d": 0.04616,
+      "sd_aa": 0.05916,
+      "scatter_ratio": 0.78,
+      "verdict": "INCONCLUSIVE",
+      "triad_gbs_med": 80.14,
+      "a_vals_ms": [
+        43.916,
+        43.9251,
+        43.9075,
+        45.4099,
+        49.0901,
+        43.6629,
+        43.8105,
+        43.4382
+      ],
+      "b_vals_ms": [
+        43.9021,
+        43.7539,
+        48.4762,
+        49.6848,
+        47.9177,
+        43.9246,
+        43.5391,
+        44.2318
+      ],
+      "triad_gbs_per_pair": [
+        80.19,
+        79.99,
+        80.15,
+        80.08,
+        80.07,
+        80.21,
+        80.26,
+        80.13
+      ]
+    },
+    "n2<-n1_18t": {
+      "n_pairs": 8,
+      "a_med_ms": 44.504,
+      "b_med_ms": 44.321,
+      "shift_pct": -3.31,
+      "ci95_pct": [
+        -8.68,
+        2.38
+      ],
+      "sd_d": 0.06841,
+      "sd_aa": 0.05976,
+      "scatter_ratio": 1.145,
+      "verdict": "SAFE",
+      "triad_gbs_med": 74.16,
+      "a_vals_ms": [
+        55.4197,
+        49.1668,
+        43.9337,
+        44.3906,
+        44.5698,
+        43.4936,
+        44.4377,
+        44.5836
+      ],
+      "b_vals_ms": [
+        46.6757,
+        44.1346,
+        44.1697,
+        44.5713,
+        44.375,
+        44.4279,
+        44.2678,
+        44.0533
+      ],
+      "triad_gbs_per_pair": [
+        74.32,
+        74.3,
+        74.11,
+        73.98,
+        74.17,
+        74.17,
+        74.15,
+        71.94
+      ]
+    },
+    "n2<-n1n3_42t": {
+      "n_pairs": 8,
+      "a_med_ms": 44.3,
+      "b_med_ms": 44.46,
+      "shift_pct": 0.42,
+      "ci95_pct": [
+        -2.29,
+        3.21
+      ],
+      "sd_d": 0.03276,
+      "sd_aa": 0.15355,
+      "scatter_ratio": 0.213,
+      "verdict": "INCONCLUSIVE",
+      "triad_gbs_med": 154.26,
+      "a_vals_ms": [
+        44.2229,
+        43.5943,
+        44.3774,
+        44.4987,
+        43.8584,
+        43.5117,
+        47.2683,
+        71.0328
+      ],
+      "b_vals_ms": [
+        44.581,
+        44.811,
+        44.1258,
+        43.7276,
+        44.1797,
+        44.3391,
+        49.8316,
+        67.0668
+      ],
+      "triad_gbs_per_pair": [
+        154.31,
+        153.94,
+        154.2,
+        154.39,
+        154.25,
+        154.31,
+        154.27,
+        153.9
+      ]
+    }
+  },
+  "total_wall_s": 1049.77
+}
