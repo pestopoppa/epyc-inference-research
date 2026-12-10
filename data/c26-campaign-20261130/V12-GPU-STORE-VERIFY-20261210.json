@@ -1,0 +1,126 @@
+{
+  "store_bin": "/mnt/raid0/llm/kernels/builds/gpu-20261210-fdfabc802-v12/bin",
+  "started_utc": "2026-12-10T15:13:40Z",
+  "version_line": "version: 11498 (fdfabc802)",
+  "sha256": {
+    "llama_server": "0db7a441e2ed57bb900536c46ff034496533e964477bdcb61b0cc3234924343a",
+    "llama_bench": "1b9feb4ea0ada8a7bc8e493b79a74ff6833526eb99909ff630f7cef94873ba4d",
+    "libggml_hip": "32ead8ddc8b860b5f102c8471a9f8af0d24973bb27c3fdfac1214c151b54a16d",
+    "libllama": "f1301613828f818676bbbc35ab623a3e1d0118d4877028000443762ed3c752cc",
+    "SHA256SUMS": "56ff936fd4e3daa34f52eb116850ff0874d84fd25b62554a7531233894074717"
+  },
+  "test_grammar_llguidance": {
+    "rc": 0,
+    "status": "PASS"
+  },
+  "live_llguidance_2x_mi210": {
+    "hip_0": {
+      "hip_visible_devices": 0,
+      "draft_model": "Qwen3.8-27B-DFlash2-Q8_0.gguf",
+      "status": "PASS",
+      "parsed_json": {
+        "status": "ok",
+        "version": 12
+      },
+      "chat_parsed_json": {
+        "kernel": "v12",
+        "verified": true
+      },
+      "raw_content": "{\"status\":\"ok\",\"version\":12}",
+      "libs_loaded_in_store": 7,
+      "foreign_libs": [],
+      "device_lines": [
+        "ROCm0: AMD Instinct MI210 (65520 MiB, 65412 MiB free)"
+      ],
+      "llg_log_lines": []
+    },
+    "hip_1": {
+      "hip_visible_devices": 1,
+      "draft_model": null,
+      "status": "PASS",
+      "parsed_json": {
+        "status": "ok",
+        "version": 12
+      },
+      "chat_parsed_json": {
+        "kernel": "v12",
+        "verified": true
+      },
+      "raw_content": "{\"status\":\"ok\",\"version\":12}",
+      "libs_loaded_in_store": 7,
+      "foreign_libs": [],
+      "device_lines": [
+        "ROCm0: AMD Instinct MI210 (65520 MiB, 65412 MiB free)"
+      ],
+      "llg_log_lines": []
+    }
+  },
+  "hip_resources": {
+    "summary": {
+      "total_kernels": 8208,
+      "nonzero_agpr": 816,
+      "nonzero_scratch": 2653,
+      "nonzero_vgpr_spill": 432,
+      "nonzero_sgpr_spill": 1090,
+      "dynamic_stack": 0,
+      "max_total_vgpr": 512,
+      "max_scratch_size": 5596,
+      "max_lds_bytes": 65536,
+      "min_waves_per_simd_gfx90a": 0
+    },
+    "q4w40_kernels": [
+      {
+        "name": "_ZL10q4w40_preqPKfS0_iPv",
+        "vgpr": 13,
+        "agpr": 0,
+        "lds": 0,
+        "vspill": 0,
+        "sspill": 0,
+        "scratch": 0,
+        "occ": 8
+      },
+      {
+        "name": "_ZL8q4w40_dnILb0EEvPKcPKvPKiiiPfiiS1_S6_",
+        "vgpr": 44,
+        "agpr": 0,
+        "lds": 0,
+        "vspill": 0,
+        "sspill": 0,
+        "scratch": 0,
+        "occ": 8
+      },
+      {
+        "name": "_ZL8q4w40_dnILb1EEvPKcPKvPKiiiPfiiS1_S6_",
+        "vgpr": 54,
+        "agpr": 0,
+        "lds": 0,
+        "vspill": 0,
+        "sspill": 0,
+        "scratch": 0,
+        "occ": 8
+      },
+      {
+        "name": "_ZL8q4w40_guILb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_",
+        "vgpr": 44,
+        "agpr": 0,
+        "lds": 0,
+        "vspill": 0,
+        "sspill": 0,
+        "scratch": 0,
+        "occ": 8
+      },
+      {
+        "name": "_ZL8q4w40_guILb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_",
+        "vgpr": 52,
+        "agpr": 0,
+        "lds": 0,
+        "vspill": 0,
+        "sspill": 0,
+        "scratch": 0,
+        "occ": 8
+      }
+    ]
+  },
+  "finished_utc": "2026-12-10T15:13:59Z",
+  "verdict": "PASS"
+}
