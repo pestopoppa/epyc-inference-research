@@ -1,0 +1,67 @@
+{
+  "id": "INF50-PLASM-2BIT-HEAD-SCREEN-1",
+  "n_vectors": 1520,
+  "n_prompts": 20,
+  "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/mtp-Qwen4-35B-A3B-Q8_0-20261207.gguf",
+  "model_sha256_from_prior_receipt": "26cf4dec3de9cbca3ed3f5a72278b091f86ab90320d4eaffc2b1557b744f7eb2",
+  "recall_definition": "mean fraction of oracle top-k contained in exact-rescored candidates",
+  "byte_convention": "modeled packed weight reads per token, excludes projection matrix, activations, indices and intermediate buffers; MB is decimal",
+  "screen_storage_bytes": 135086080,
+  "methods": {
+    "chunk_lane_top4": {
+      "recall": {
+        "top1": 0.9888157894736842,
+        "top8": 0.8407894736842105,
+        "top16": 0.7955592105263158
+      },
+      "bytes_per_token": 135643136,
+      "screen_bytes": 135086080,
+      "exact_rescore_bytes": 557056,
+      "resident_bytes_including_q8_head": 675430400
+    },
+    "global_top256": {
+      "recall": {
+        "top1": 1.0,
+        "top8": 0.9999177631578947,
+        "top16": 0.9989309210526316
+      },
+      "bytes_per_token": 135643136,
+      "screen_bytes": 135086080,
+      "exact_rescore_bytes": 557056,
+      "resident_bytes_including_q8_head": 675430400
+    },
+    "exact_q8": {
+      "recall": {
+        "top1": 1.0,
+        "top8": 1.0,
+        "top16": 1.0
+      },
+      "bytes_per_token": 540344320,
+      "resident_bytes_including_q8_head": 540344320
+    },
+    "svd_r128_top8192": {
+      "recall": {
+        "top1": 0.9717105263157895,
+        "top8": 0.9162006578947368,
+        "top16": 0.8928865131578947
+      },
+      "bytes_per_token": 50604032,
+      "source": "reconstructed; top1 and top16 cross-checked against existing receipt",
+      "resident_bytes_including_q8_head": 573122560
+    },
+    "flash_rawmean_c7760_b32_int8_p512": {
+      "recall": {
+        "top1": 0.9822368421052632,
+        "top8": 0.9409539473684211,
+        "top16": 0.928125
+      },
+      "bytes_per_token": 51575104,
+      "source": "reconstructed; top1 and top16 cross-checked against existing receipt",
+      "resident_bytes_including_q8_head": 556267840
+    }
+  },
+  "boundary": "Draft head only; never approximate target LM head; reject lossy Q8_0 to Q4_0 repack.",
+  "verdict": "DROP",
+  "verdict_basis": "Screen traffic alone exceeds 60 MB and exceeds SVD and FlashHead traffic; offline recall does not establish speed or acceptance.",
+  "footprint_convention": "Q8 head plus packed screen weights; excludes projection matrix, cluster mapping, activations, temporary buffers and allocator overhead"
+}
