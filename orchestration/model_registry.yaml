@@ -945,155 +945,73 @@ server_mode:
   # (see server_mode.architect_critic.chat_template_kwargs), so hop 2 now differs from hop 1
   # in MODEL, DEVICE and THINKING MODE, not merely in sampling seed.
   frontdoor:
-    # 2026-07-30: private per-instance weights. Under shared mmap the GGUF's
-    # pages are placed ONCE by whichever process faults them first, and every
-    # later instance inherits that placement regardless of its own --membind /
-    # --interleave. Measured: 4 co-resident instances at 0.256/0.256/0.242/0.269
-    # node-local under mmap vs 1.00 each under --no-mmap, fleet decode 40.91 ->
-    # 52.13 tok/s. Without this the numactl policy in stack_numa.py is accepted
-    # and silently does nothing.
     no_mmap: true
     url: http://localhost:8070
     port: 8070
-    # 2026-08-02: was 2. This is now the COMPAT SCALAR for `serving_shape.slots_by_shape`
-    # and must equal the value of the role's primary (endpoint) instance, which is the
-    # full one on :8070. The guard enforces that equality.
     slots: 4
-    # llama-server --cache-ram (MiB), operator-approved 2026-09-24 (default 8192). ROLE-LEVEL: the
-    # launcher has no per-instance serving flags, so the :8080/:8180 halves get it too (host RAM
-    # cap, allocated on demand; 3 x 32 GiB worst case against ~840 GiB available).
     cache_ram: 32768
-    # ── 2026-10-24 (RATIFY-CTXCKPT-HYBRID-20261024, operator-signed): --ctx-checkpoints 32 DECLARED ──
-    # HYBRID model (GGUF ssm.* + full_attention_interval 4; llm_arch_is_hybrid in v10). Context
-    # checkpoints are its ONLY partial-restore point: without them any prefix divergence forces a
-    # full re-prefill (KPF-64.4: checkpoints off lose 3.9 pp prefix-hit share, ~1,400 uncached
-    # tok/req; root docs/design/ufh14-b4-prefix-cache-policy-20261003.md §3.7). 32 == the v10
-    # llama-server default (common/common.h:633), so behaviour is unchanged; it is declared so a
-    # kernel-default change cannot silently change production. NEVER 0 on a hybrid role.
     ctx_checkpoints: 32
-    # -- INF-86 (stack-change draft 20261111): --checkpoint-min-step 512 (v10 default 8192) --
-    # Spacing only; the 32-checkpoint cap above is unchanged. Evidence:
-    # handoffs/active/hybrid-checkpoint-prompt-reuse.md (INF-86 ckpt-spacing A/B).
     serving_shape:
       n_ctx: 262144
-      slots_by_shape: {full: 4, half: 1}   # 262144/4 = 65536 per slot on the full,
-                                            # 262144/1 = 262144 per slot on each half
-      kv_quant: {k: q8_0, v: q8_0}          # Q8 KV (lean parity) — moved here from the flat key
-      # ⚠ CORRECTED 2026-09-22 (was 82.0, i.e. 4.1x too high). KV LAYERS IS NOT block_count
-      # ON THIS MODEL. The GGUF header of /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf
-      # declares `qwen35moe.full_attention_interval: 4`, so only every 4th block keeps a KV
-      # cache — 41 // 4 = 10 KV layers. The other 31 are filtered out of the cache entirely,
-      # and llama-server says so itself in its own `llama_kv_cache: size = ... ( N cells,
-      # <KV layers> layers, ...)` line. The old 82.0 used the block_count form.
-      #   10 KV layers x 2 kv-heads x (256 + 256) x 2 / 1024 = 20.0 KiB/token f16
-      #   => 10.625 KiB/token at q8_0/q8_0 (q8_0 is 0.53125 of f16, NOT 0.5 — a q8_0 block is
-      #      34 B per 32 elements), i.e. 2.66 GiB per instance at n_ctx 262144. The figure
-      #      previously stated here was 10.25 GiB.
-      # CANONICAL DERIVATION — compute it with the code, never by hand:
-      # epyc-orchestrator scripts/server/stack_manifest.py `kv_layers()` /
-      # `kv_kib_per_token_f16()` (commit 44d7516a). DO NOT "restore" the block_count form.
-      kv_kib_per_token_f16: 20.0            # qwen35moe: 41 blocks / full_attention_interval 4
-                                            # = 10 KV layers x 2 kv-heads x (256+256) x 2 / 1024
-      kv_bytes_per_token: 10880
+      slots_by_shape:
+        gpu_host_lane: 4
+      kv_quant:
+        k: q8_0
+        v: q8_0
+      kv_kib_per_token_f16: 27.5
+      kv_bytes_per_token: 28160
       kv_bytes_per_token_by_dtype:
-        f16: 20480
-        q8_0: 10880
-        q4_0: 5760
+        f16: 28160
+        q8_0: 28160
+        q4_0: 28160
+      vram_non_kv_gib: 48.0
+      kv_geometry_source: 'Conservative f16 bound including QSA indexer: 10 full-attention layers * (2048 KV + 768 indexer) bytes; q8/q4 retain upper bound until measured.'
     chat_template_kwargs:
-      preserve_thinking: true
-      enable_thinking: false  # Qwen3.6 thinking OFF for task suites (lean parity; +33pp empirically)
-    # Terseness-template PILOT per operator directive 2026-08-21/22: serve the epyc-built
-    # terse template (sha256 first-12: 1443ea9ab4bb) instead of the GGUF-embedded one.
-    # CT-1b evidence: epyc-root handoffs/active/qwen-chat-template-evaluation.md — never worse,
-    # significantly better where budget binds, 34-99.5% fewer answer tokens on Qwen3.6-35B-A3B.
-    # REVERT: removing the single chat_template_file line below fully reverts the pilot.
-    chat_template_file: /mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja  # SEC-ART-6 store copy of epyc-qwen3x-v1-terse.jinja; publish BEFORE landing
-    chat_template:
-      provenance: epyc_built_terse_v1
-      served_template_bytes: 25808
-      served_template_sha256_12: 1443ea9ab4bb
-      served_template_sha256: 1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551
-      upstream_template_sha256: e84f32a23fdda27689f868aa4a1a5621f41133e51a48d7f3efcbea2839574259
-      template_diff: data/template_reviews/frontdoor.diff
-      upstream_ref: Qwen/Qwen3.6-35B-A3B
-      upstream_revision: 995ad96eacd98c81ed38be0c5b274b04031597b0
-      template_diff_reviewed: "SIGNED reviewed_by=\"Daniele\" reviewed_on=2026-10-24 diff=data/template_reviews/frontdoor.diff diff_sha256=98b0d55c261f388bf11b919be59e0ce2eb7971f89117d716414fa136388715df upstream_sha256_12=e84f32a23fdd served_sha256_12=1443ea9ab4bb review_digest_sha256=50c357749c54064da46aa8f9a0e49f9fd0d63f4cb08924469d8a6767b29e2516 gate=RATIFY-SEC-ART-POST-B-20261023"
-      base: froggeric v22.3 minus inline-tag scan plus Sharp terseness
-      evidence: 'CT-1b A/B artifacts: /workspace/artifacts/chat-templates/epyc-qwen3x-v1/ab-cpu-20260821/ct1b-terse/.
-        E-7: frontdoor''s calibration stamps are voided by the template axis and must re-measure.'
-    model_role: qwen36_35b_a3b_mtp_q8_local  # 2026-09-22: was qwen36_q8_0, whose model is the
-    # NON-MTP Qwen_Qwen3.6-35B-A3B-Q8_0.gguf (deleted 2026-11-04; the row now points at the MTP file), while roles.frontdoor / roles.worker_general
-    # and the live server all use Qwen3.6-35B-A3B-MTP-Q8_0.gguf. compile_descriptors
-    # refused the mismatch ('Role-server conflict') once the worker lane joined this
-    # server via shared_with. Points at the exact-artifact row, the same *_local
-    # convention architect_general already uses.
-    # toolrunner move here from the retiring gemma4 :8072 process. This process now serves
-    # SIX role names off ONE 35B allocation. registry_compiler.py:71-73 reads THIS list to
-    # resolve an alias to its serving process, so this line is the load-bearing half of the
-    # worker-lane merge — server_mode.worker.alias_of is documentation only.
-    # ORDER IS NOT ARBITRARY: the phase-2 parity guard derives `shared_with_first_n` from it.
-    shared_with: [worker_summarize, worker_general, worker_explore, worker_math, toolrunner, worker]  # `worker` added 2026-09-22: it is alias_of frontdoor but was
-                                   # absent from this list, so the registry validator could not
-                                   # resolve its numa_ports [8070] to any launching topology and
-                                   # refused to start the stack ('a fleet nothing launches is a
-                                   # phantom'). alias_of is documentation; THIS list is the binding.
-                       # it moved to architect_general's :8083 GPU process (Directive 3), so it is no
-                       # longer served by frontdoor.
-                       # registry_compiler.py:71-73 reads THIS to resolve an alias role to its serving
-                       # process. The list was [] until 596a1e24 restored it (a drift guard caught the
-                       # emptiness and was RIGHT — the data was wrong, not the guard); 596a1e24's own
-                       # comment required this narrowing to land in the SAME commit as the repoint,
-                       # never split. It did.
-    description: "Root LM — Qwen3.6-35B-A3B MTP Q8 (quality 93%, May-4 Claude-as-Judge 170/183;
-      v6 NEXTN self-draft). 2026-09-22: UNCHANGED MODEL, WIDENED TENANCY — this :8070 process
-      now also serves worker_general, worker_explore, worker_math and toolrunner, inherited
-      from the retired gemma4-26B-A4B. The 170/183 stamp is frontdoor's own and does NOT
-      transfer to the worker battery; see roles.worker_general.performance."
-    benchmark_date: 2026-05-04
-    benchmark_score: 170/183 (92.9%)
-    model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
-    model_path: /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf
-    # kv_quant MOVED 2026-08-02 into `serving_shape` above — it is one third of the
-    # KV-feasibility group, not a free-standing knob. The flat key is still READ for
-    # rows that have not migrated; leaving a second copy here would be the duplication
-    # the group exists to remove.
-    memory_gb: 37
+      enable_thinking: false
+    model_role: qwen4_35b_a3b_q8_local
+    shared_with:
+    - worker_summarize
+    - worker_general
+    - worker_explore
+    - worker_math
+    - toolrunner
+    - worker
+    description: 'v12: always-resident Qwen4 Q8 + MTP on MI210 #0; worker aliases share :8070.'
+    benchmark_date: null
+    benchmark_score: null
+    model: /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf
+    model_path: /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf
+    memory_gb: 46.0
     tier: hot
-    # 2026-07-30: quarters retired. These are the SUB-FULL instances only —
-    # the full lives at `port` above. Halves reuse the first two quarter port
-    # slots; 8280/8380/8282/8382/8385/8485 are FREED and must not be revived
-    # without a topology change, because several fail-open paths treat an
-    # unknown port as lock-free (backend.py:207, placement.py:186,
-    # cpu_region_lock.py:641).
-    numa_instances: 2  # 2×48t NUMA-half instances (nodes 0,1 and 2,3)
-    numa_ports: [8080, 8180]
+    numa_instances: 0
+    numa_ports: []
     acceleration:
       type: speculative_decoding
-      # CANONICAL: see top-level `speculative_decoding_policy`. MTP self-draft ALONE
-      # is the production recipe (was `draft-mtp` alone until 2026-07-31).
-      # 2026-11-23 CAFE-1-SERVED-T: --draft-p-min (== --spec-draft-p-min). 0.5 signed RATIFY-A3B-PMIN05-20261123;
-      # AMENDED to 0.75 by RATIFY-A3B-PMIN075-20261123. A3B CPU MTP decode vs p-min 0: 0.75 +23.0 % (T0.3) /
-      # +35.2 % (T1.0); 0.5 was +22.1 / +27.9 %; A/A floors 0.8 / 2.9 %. The r2 rank chi2 FAIL of 0.75 at
-      # T1.0 was a selection-bias artefact (p-min skips drafts at low-confidence positions); selection-
-      # matched + request-level permutation p = 0.53/0.71 (T0.3), 0.63/0.79 (T1.0); KS-PIT passes every arm.
-      # Evidence: data/pmin-dist-investigation-20261123/results.json. Applies to EVERY role
-      # on this process (shared_with list below).
       lookup: false
       corpus_retrieval: false
     recipe:
-      recipe_id: frontdoor-35b-a3b-v11-cpu
-      surface: cpu-decode
-      env:
-        GGML_NOHUGEPAGE_PROCESS: "1"   # POST1129-CPU-REBASELINE (E22 DDR5-5600): +12.4% tg128 / +56.5% pp512 @ 48T, neutral @ 24T
-      measured_on_kernel: "32a68f07a / build 10944 (production-consolidated-v11)"
-    throughput: 74.28  # category=OBSERVATION t/s, v11 (32a68f07a) 96T full-box (S2-C27R7-CPU-FINAL-96T-FULLBOX.json; 70.66 t/s lean gate; 87.95 t/s served MTP D4 @ d1k). Was 40.22 on v10.
-                       # Long ctx 22.59. Was 24.3 (a May-4 figure equal to its own baseline) until 2026-07-31.
-                       # q_scorer.registry_baseline_tps_by_role reads THIS FIRST, ahead of roles.*.performance,
-                       # so correcting roles/ alone left the cost model stale.
-    previous_model: Qwen3.5-35B-A3B-UD-Q4_K_M.gguf  # frontdoor swapped to Qwen3.6 Q8 2026-05-04 (lean)
-
-  # qwen25_coder_32b_q4km: launch spec preserved from the former coder_escalation model
-  # (role realigned to Qwen3.6 2026-05-27; kept per model_not_role_indexing). Not in process_layout.
+      recipe_id: frontdoor-qwen4-q8-mtp-v12-mi210-0
+      surface: gpu-serving
+      env: {}
+      kernel_target: production-consolidated-v12 fdfabc802 / b11498
+    throughput: null
+    previous_model: Qwen3.5-35B-A3B-UD-Q4_K_M.gguf
+    device: ROCm0
+    gpu_device: 0
+    ngl: all
+    chat_template:
+      served_template_sha256: fa5c7fb06ab489f810663114f507c0473460162d89721c3b6b85081a1b65da4f
+      upstream_template_sha256: 33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0
+      template_diff: data/template_reviews/frontdoor_v12.diff
+      template_diff_reviewed: pending operator review; offline staging only
+      upstream_ref: /mnt/raid0/llm/models/Qwen/Qwen4-35B-A3B-meta/tokenizer-compat/chat_template.jinja
+      upstream_template_kind: local upstream compatibility snapshot
+    runtime_requirements:
+      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261210-fdfabc802-v12/bin
+      ld_library_path:
+      - /mnt/raid0/llm/kernels/builds/gpu-20261210-fdfabc802-v12/bin
+      - /opt/rocm/lib
+    device_draft: ROCm0
   qwen25_coder_32b_q4km:
     deprecated: true
     deprecated_date: 2026-11-02
@@ -1116,167 +1034,60 @@ server_mode:
     throughput: 10.8   # t/s at 48t NUMA deployment (sweep 2026-03-21). 192t ref: 12.2. Old 39.44 was inflated.
 
   coder_escalation:
-    # 2026-07-31: GPU-RESIDENT ALIAS. The 2026-07-30 no_mmap rationale was a NUMA host-RAM
-    # placement remedy; it is inert for a role whose weights live in VRAM under -ngl all.
-    # Retained (harmless).
     no_mmap: true
     url: http://localhost:8083
     port: 8083
     slots: 1
     chat_template_kwargs:
-      # RI-23a (2026-09-29, OP-69 (a)): was `enable_thinking: false` — DEAD while this role
-      # rode /completion (the kwarg only applies on /v1/chat/completions), and it contradicted
-      # the :8083 process, which runs thinking ON at medium (server_mode.architect_critic).
-      # With orchestrator flag thinking_roles_chat_lane ON this row becomes LIVE, so it now
-      # mirrors the host row: coder_escalation is a thinking-on role (operator OP-69 (a)).
       enable_thinking: true
       reasoning_effort: medium
-    # 2026-08-20 Qwen3.6->Qwen3.8 swap: this MUST move with model_path. model_role is load-bearing —
-    # model_descriptors.py:1233-1244 substitutes the model_role role's config when an alias's model id
-    # differs from its server_mode entry (recording ignored_model_id), so a stale value here would
-    # silently serve the OLD artifact while the registry read as swapped.
     model_role: qwen38_27b_q8_local
-    description: "Coding escalation — Qwen3.8-27B dense Q8 MTP on MI210 (ROCm0). 2026-08-20: artifact swapped from Qwen3.6-27B-MTP-Q8_0. 2026-07-31: MOVED off frontdoor's :8070 shared 35B process onto architect_general's :8083 GPU process; alias, launches no server of its own. 2026-09-27 ARCHSWAP: the :8083 host role is now architect_critic (same process, same model). Quality on this model NOT yet measured for the coder suite. Former Qwen2.5-Coder-32B-Q4 was preserved as qwen25_coder_32b_q4km (deprecated, GGUF deleted 2026-11-02)."
-    alias_of: architect_critic    # documentation; the load-bearing binding is server_mode.architect_critic.shared_with (ARCHSWAP-20260927: the :8083 host row was renamed architect_general -> architect_critic)
-    benchmark_date: null   # 2026-07-31 model swap: 35B bench voided, 27B not yet run
-    benchmark_score: null  # was "170/183 (93%)" = Qwen3.6-35B-A3B May-4 Claude-as-Judge; belongs to frontdoor's model, NOT this one
-    model: Qwen3.8-27B-Q8_0.gguf
+    description: "Coding escalation \u2014 Qwen3.8-27B dense Q8 MTP on MI210 (ROCm0). 2026-08-20: artifact swapped from Qwen3.6-27B-MTP-Q8_0. 2026-07-31: MOVED off frontdoor's :8070 shared 35B process onto architect_general's :8083 GPU process; alias, launches no server of its own. 2026-09-27 ARCHSWAP: the :8083 host role is now architect_critic (same process, same model). Quality on this model NOT yet measured for the coder suite. Former Qwen2.5-Coder-32B-Q4 was preserved as qwen25_coder_32b_q4km (deprecated, GGUF deleted 2026-11-02)."
+    alias_of: architect_critic
+    benchmark_date: null
+    benchmark_score: null
+    model: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
     model_path: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
-    # FLAT `kv_quant` DELIBERATELY RETAINED (not migrated into `serving_shape`).
-    # coder_escalation is an ALIAS on the :8083 process (host role architect_critic since ARCHSWAP-20260927) — it launches
-    # no server, so it HAS no serving shape of its own; giving it a `serving_shape`
-    # block would assert one. This row is the back-compat read path the group's
-    # migration note describes, and it is exercised by the derived kv_quant table.
-    kv_quant: {k: q8_0, v: q8_0}
-    memory_gb: 27   # Qwen3.6-27B Q8 weights (27.05 GiB); GPU-resident on ROCm0 — VRAM, not host RAM
-    vram_gib: 36.70 # shared with the :8083 host (architect_critic since ARCHSWAP-20260927): ONE process, ONE allocation. This alias adds ZERO cost.
+    kv_quant:
+      k: q8_0
+      v: q8_0
+    memory_gb: 27
+    vram_gib: 36.7
     tier: hot
     acceleration:
-      # ALIAS ROLE — 2026-07-31: MOVED OFF frontdoor. coder_escalation now shares
-      # the :8083 host's (architect_critic since ARCHSWAP-20260927) MI210 llama-server process and does NOT launch its own server.
-      # It INHERITS the :8083 host's speculative recipe at runtime (draft-mtp self-draft,
-      # n-max 4) regardless of what this block says. `type: none` means "launches no draft of
-      # its own", NOT "runs without speculation". Do not read this as a recipe.
-      # (The prior comment also said "composed ngram-mod,draft-mtp" — stale since a126e43d
-      # reversed the recipe to draft-mtp alone. Do NOT reintroduce ngram-mod.)
-      # CANONICAL: see top-level `speculative_decoding_policy`.
-      type: none  # alias: no own draft; inherits the :8083 host's draft-mtp recipe
-      inherits_spec_from: architect_critic   # ARCHSWAP-20260927: :8083 host renamed
+      type: none
+      inherits_spec_from: architect_critic
       lookup: false
       corpus_retrieval: false
-    throughput: 47.79  # category=OPTIMUM t/s, MI210 ROCm0, Qwen3.6-27B dense Q8, draft-mtp, short
-                       # ctx. Long ctx 36.71. THE REPOINT THE 2026-07-31 NOTE REQUIRED — landed
-                       # WITH the model change, not after it. Source: published stack measurement
-                       # record §01. Baseline (spec OFF) 30.87; contended 19.81 (-35.8%).
-    previous_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf  # 2026-07-31: role moved OFF frontdoor's shared 35B :8070 process onto the 27B dense on :8083. Prior to 2026-05-06 the role ran Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.
-
+    throughput: 47.79
+    previous_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
+    device: ROCm1
+    gpu_device: 1
   worker:
-    # ── 2026-09-22 LINEUP CHANGE (operator-directed) ────────────────────────────────
-    # gemma-4-26B-A4B-it-ORIG-Q4_K_M IS RETIRED. worker_general (this row's primary role) and
-    # its worker_explore / worker_math / toolrunner aliases inherit Qwen3.6-35B-A3B-MTP-Q8_0 —
-    # the artifact server_mode.frontdoor ALREADY launches on :8070/:8080/:8180. Same GGUF =>
-    # ONE server, so this row becomes an ALIAS and :8072/:8082/:8182 are VACATED.
-    #
-    # WHY frontdoor IS THE PRIMARY AND THIS ROW IS THE ALIAS, not the reverse: :8070/:8080/:8180
-    # with interleave=all / 0,1 / 2,3 is the wiring EVERY measured figure for this artifact was
-    # taken under (P-BENCH-PLACEMENT-1, n=3, 2026-07-30). Moving the 35B onto :8072 would have
-    # re-pointed a measured placement for no gain and voided the attestation below.
-    #
-    # ⚠ VACATED PORTS. 8072/8082/8182 must NOT be revived without a topology change: several
-    # dispatch paths fail OPEN on an unknown port (backend.py:207, placement.py:186;
-    # cpu_region_lock.py:641 yields no lock at all). stack_topology.yaml's
-    # `numa_config.worker_general` block MUST BE DELETED in the same change — left in place it
-    # launches three CPU servers for a role that no longer has a process (the 2026-08-01 W1
-    # precedent: "a role with no process of its own must not carry NUMA wiring — that wiring is
-    # what would launch a second server"). See the companion .md, C3-adjacent scope note.
     url: http://localhost:8070
     port: 8070
-    # Compat scalar; inherited from frontdoor's full instance on :8070. It must equal the
-    # primary (endpoint) instance's value, which validate_declaration_parity() enforces.
     slots: 4
-    # NO `serving_shape` BLOCK — DELIBERATE. Same reasoning as coder_escalation: an alias
-    # launches no server, so it HAS no serving shape of its own, and declaring one would assert
-    # a second, uncheckable KV-feasibility group over a single allocation. The served shape is
-    # server_mode.frontdoor.serving_shape and it is UNCHANGED by this merge:
-    #   n_ctx 262144, slots_by_shape {full: 4, half: 1}, kv q8_0/q8_0, 20.0 KiB/token f16.
-    # ✓ THE WORKER LANE GAINS CONTEXT, AND BY MORE THAN THE FIRST DRAFT CLAIMED: it declared
-    #   the same 262144, but on gemma that cost 480.0 KiB/token f16 (255.0 at q8_0) = 63.75 GiB
-    #   per instance, 191 GiB across three. On the 35B it is 20.0 f16 (10.625 at q8_0) = 2.66 GiB
-    #   per instance, 7.97 GiB across three. (An earlier draft said 82.0 / 41.0 / 10.25 GiB —
-    #   that used the block_count KV form, corrected 2026-09-22; see
-    #   server_mode.frontdoor.serving_shape.kv_kib_per_token_f16.) gemma has no
-    #   `full_attention_interval` key at all, so its 480.0 is and stays correct: 8 kv-heads x
-    #   512-wide K/V over all 30 blocks was the fleet's outlier and it leaves with the model.
-    #   The "first thing to cap if host memory pressure appears" warning is DISCHARGED.
-    kv_quant: {k: q8_0, v: q8_0}    # flat back-compat key (alias rows carry the flat form)
-    alias_of: frontdoor             # documentation; the load-bearing binding is
-                                    # server_mode.frontdoor.shared_with
-    model_role: qwen36_35b_a3b_mtp_q8_local
-    # ⚠ model_role REPOINTED, and it is load-bearing, not documentation:
-    # model_descriptors.py:1233-1244 substitutes the model_role row's config when an alias's
-    # model id differs from its server_mode entry. It previously read `worker_general` — the
-    # ROLE row, not a catalogue row — which was the odd one out in this file (frontdoor,
-    # architect_general, architect_critic and coder_escalation all name a catalogue row).
-    # qwen36_35b_a3b_mtp_q8_local IS the exact-artifact row for the file this process launches.
-    description: "Try-cheap-first worker — ALIAS on frontdoor's :8070 Qwen3.6-35B-A3B MTP Q8
-      process. 2026-09-22: gemma4-26B-A4B Q4_K_M RETIRED; worker_general and its worker_explore /
-      worker_math / toolrunner aliases moved onto the 35B that was already serving frontdoor and
-      worker_summarize. Not a distinct model and not a distinct server."
-    model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
-    model_path: /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf
-    # draft_model REMOVED (DRAFT-SEL-2b): alias_of frontdoor inherits frontdoor's
-    # self-drafting MTP; no separate draft_model belongs on an alias row.
-    # The EXTERNAL gemma drafter is gone with gemma and is orphaned — see the
-    # deprecation marker on roles.draft_gemma4_26b_a4b_assistant_q8.
+    kv_quant:
+      k: q8_0
+      v: q8_0
+    alias_of: frontdoor
+    model_role: qwen4_35b_a3b_q8_local
+    description: "Try-cheap-first worker \u2014 ALIAS on frontdoor's :8070 Qwen3.6-35B-A3B MTP Q8 process. 2026-09-22: gemma4-26B-A4B Q4_K_M RETIRED; worker_general and its worker_explore / worker_math / toolrunner aliases moved onto the 35B that was already serving frontdoor and worker_summarize. Not a distinct model and not a distinct server."
+    model: /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf
+    model_path: /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf
     chat_template_kwargs:
-      enable_thinking: false  # Qwen3.6 thinking OFF (lean parity; +33pp empirically) — MANDATORY
-                              # on this artifact: without it the model returns 0 visible chars.
-                              # Inherited from the :8070 process; restated because the alias row
-                              # is what a per-role chat_template_kwargs lookup reads
-                              # (registry_loader.get_role_chat_template_kwargs).
-    # Terseness-template PILOT: inherited from the :8070 process, which carries the
-    # chat_template_file. Do NOT restate it here — one process serves one template.
-    memory_gb: 0    # ALIAS: adds ZERO host RAM. The 37 GiB is charged once, to
-                    # server_mode.frontdoor, which owns the process.
+      enable_thinking: false
+    memory_gb: 0
     tier: hot
-    previous_model: gemma-4-26B-A4B-it-ORIG-Q4_K_M.gguf   # RETIRED 2026-09-22
+    previous_model: gemma-4-26B-A4B-it-ORIG-Q4_K_M.gguf
     acceleration:
-      # ALIAS ROLE. `type: none` means "launches no draft of its own", NOT "runs without
-      # speculation" — it inherits frontdoor's draft-mtp self-draft recipe (n-max 4) at runtime.
-      # gemma's `draft_max: 2 / draft_p_min: 0.0 / threads_draft: 16 / ubatch: 512` are DELETED:
-      # every one of them tuned a separate 441 MB external drafter process that no longer exists,
-      # and depth is per-model AND per-drafter.
       type: none
       inherits_spec_from: frontdoor
-                                  # does not conclude the role serves without speculation
       lookup: false
       corpus_retrieval: false
-      # numa_instances/numa_ports DELETED 2026-09-22. They were retained as explicit
-      # singletons on the theory that dispatch paths fail OPEN on an unknown port, but
-      # the registry validator refuses them outright: this role launches nothing of its
-      # own, so a fanout declaration here is 'a fleet nothing launches is a phantom' and
-      # it HARD-REFUSES stack startup. The host's topology entry is the real one.
-    # NOT deleted. Several dispatch paths fail OPEN on an unknown port (see the vacated-port note
-    # above). Same precedent as server_mode.coder_escalation's and architect_general's cutovers.
-    # 2026-09-22 MODEL SWAP. 56.86 was gemma4-26B-A4B + its 8B-class external drafter and does
-    # NOT transfer — a different model with a different drafter. The figure below is the 35B's
-    # own OPTIMUM, measured on THIS artifact under THIS placement, and it is by construction the
-    # same number server_mode.frontdoor carries: it is the same process.
-    # ⚠ THIS IS A THROUGHPUT REGRESSION FOR EVERY WORKER ROLE: 56.86 -> 40.22 t/s short ctx
-    # (-29%), 27.01 -> 22.59 long ctx (-16%). q_scorer.registry_baseline_tps_by_role reads
-    # THIS FIRST, so the cost model will re-price the whole worker lane on it.
-    throughput: 40.22  # category=OPTIMUM t/s, full instance canonical placement, draft-mtp n-max 4,
-                       # short ctx. Long ctx 22.59.
-                       # [P-BENCH-PLACEMENT-1, n=3, 2026-07-30,
-                       #  attest data/numa_placement/20260730-P-BENCH-PLACEMENT-1/prodopt_results.txt]
-
-  # 2026-07-31 VISION UNIFICATION. worker_vision and vision_escalation were two CPU llama-server
-  # processes on two NPS4 nodes (:8086 / :8087) pointed at ONE Qwen2.5-VL-7B GGUF. They are now
-  # ONE MI210 (ROCm0) process on :8086 serving both role names. This row did not exist before:
-  # vision was launched purely from scripts/server/stack_manifest.py, so the master registry had
-  # no server_mode witness and the two sections could not be cross-checked. `shared_with` is the
-  # load-bearing alias binding (src/registry/stack_priors.py:683-685,
-  # src/registry/model_descriptors.py:236-238).
+    throughput: null
+    device: ROCm0
+    gpu_device: 0
   worker_vision:
     url: http://localhost:8086
     port: 8086
@@ -1286,56 +1097,23 @@ server_mode:
       template_diff: data/template_reviews/worker_vision.diff
       upstream_ref: Qwen/Qwen3-VL-30B-A3B-Instruct
       upstream_revision: 9c4b90e1e4ba969fd3b5378b57d966d725f1b86c
-      template_diff_reviewed: "SIGNED reviewed_by=\"Daniele\" reviewed_on=2026-10-24 diff=data/template_reviews/worker_vision.diff diff_sha256=05bdf611f26c4ad4af4a966400c697eb527ed5acb6d03fd01595d3101ea12bac upstream_sha256_12=3636d0f0bd6b served_sha256_12=3636d0f0bd6b review_digest_sha256=50c357749c54064da46aa8f9a0e49f9fd0d63f4cb08924469d8a6767b29e2516 gate=RATIFY-SEC-ART-POST-B-20261023"
-    # 2026-08-02: was 1. Single GPU_HOST_LANE instance, so there is no per-shape
-    # split — the flat scalar IS the declaration and `slots_by_shape` is absent.
+      template_diff_reviewed: SIGNED reviewed_by="Daniele" reviewed_on=2026-10-24 diff=data/template_reviews/worker_vision.diff diff_sha256=05bdf611f26c4ad4af4a966400c697eb527ed5acb6d03fd01595d3101ea12bac upstream_sha256_12=3636d0f0bd6b served_sha256_12=3636d0f0bd6b review_digest_sha256=50c357749c54064da46aa8f9a0e49f9fd0d63f4cb08924469d8a6767b29e2516 gate=RATIFY-SEC-ART-POST-B-20261023
     slots: 1
     serving_shape:
-      # 65536, NOT 131072, and NOT ctx_max 262144. DELIBERATE CAP — see the
-      # arithmetic on server_mode.architect_critic.serving_shape, which shares
-      # this card. 65536/1 = 65536 per slot. NOTE: the MMMU-250 cutover measured this
-      # model at 16384 per slot (65536/4); the 2026-08-03 -np/4 directive widened it.
       n_ctx: 65536
-      # SUPERSEDED 2026-08-02 (same day). The note here read "NO kv_quant KEY:
-      # vision stays at the f16 default ... a q8_0 KV quality check is running
-      # separately; do not pre-empt it by declaring q8_0 here." That check has now
-      # RUN and returned ADOPT, so the declaration below is the measured outcome,
-      # not a pre-emption.
-      #
-      # MMMU-val 250 paired A/B, same instrument and question set as the cutover:
-      #   f16 153/250 (61.2%)  vs  q8_0 155/250 (62.0%)
-      #   delta +0.80 pp, exact 95% CI [-1.90, +3.03], McNemar p=0.7539, d=10
-      # Non-inferior at the PRE-REGISTERED 3.0 pp margin. It does NOT show the arms
-      # are identical: exact power at n=250 is 0.041 for a true 1 pp degradation —
-      # the nominal type-I rate. A null here is not evidence of no harm, and this
-      # must not be restated as "q8_0 is free".
-      # Caveat: the arms run DIFFERENT attention kernels (f16 decode -> TILE,
-      # q8_0 -> VEC), so the delta bundles quantisation error with a kernel change.
-      #
-      # Saves 2880 MiB, server-reported: 6144.00 -> 3264.00 MiB at n_ctx 65536.
-      # Evidence: data/vision_kv_q8_ab_20260802/
-      kv_quant: {k: q8_0, v: q8_0}
-      # ✓ VERIFIED CORRECT 2026-09-22, NOT ASSUMED. The 2026-09-22 KV-layer correction that
-      # cut the Qwen3.6/3.8 rates by 4x does NOT touch this model: the GGUF header of
-      # Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf carries NO `qwen3vlmoe.full_attention_interval`
-      # key, so KV layers == block_count == 48 and the block_count form below is the right one.
-      # Cross-checked against the server's own KV buffer report in the A/B above: 3264.00 MiB
-      # at n_ctx 65536 q8_0/q8_0 = 3.19 GiB = 51.0 KiB/token, which is exactly 96.0 x 0.53125.
-      # That 0.53125 (not 0.5) is the true q8_0/f16 byte ratio — 34 B per 32-element block.
-      kv_kib_per_token_f16: 96.0   # qwen3vlmoe: 48 blocks x 4 kv-heads x (128+128) x 2 / 1024
-                                   # => 6.0 GiB of KV at n_ctx 65536, f16
-                                   # => 51.0 KiB/token, 3.19 GiB, at the served q8_0/q8_0
-      vram_non_kv_gib: 19.26       # 20.76 GiB resident (/sys/class/kfd, pid 2021852, 2026-08-02)
-                                   # minus the 1.50 GiB of f16 KV it was then holding at -c 16384.
-                                   # Weights+mmproj on disk are 17.28+1.01 = 18.29 GiB, so ~0.97 GiB
-                                   # is graph/image-preprocessing buffers.
+      kv_quant:
+        k: q8_0
+        v: q8_0
+      kv_kib_per_token_f16: 96.0
+      vram_non_kv_gib: 19.26
       kv_bytes_per_token: 52224
       kv_bytes_per_token_by_dtype:
         f16: 98304
         q8_0: 52224
         q4_0: 27648
-    shared_with: [vision_escalation]
-    description: Vision — Qwen3-VL-30B-A3B-Instruct Q4_K_M on MI210 (MMMU-250 63.6% vs Qwen2.5-VL-7B 52.4%, +11.2 pp, paired exact McNemar p=0.0011)
+    shared_with:
+    - vision_escalation
+    description: "Vision \u2014 Qwen3-VL-30B-A3B-Instruct Q4_K_M on MI210 (MMMU-250 63.6% vs Qwen2.5-VL-7B 52.4%, +11.2 pp, paired exact McNemar p=0.0011)"
     model:
       name: Qwen3-VL-30B-A3B-Instruct
       path: /mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf
@@ -1344,72 +1122,26 @@ server_mode:
       size_gb: 17.3
       architecture: qwen3vlmoe
       ctx_max: 262144
-    previous_model: Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf  # swapped 2026-07-31
-    # STACKCHG-DFLASH2-20261003: CPU placement (cold). Host RAM = weights + mmproj on disk,
-    # 17.28 + 1.01 GiB (18,556,687,200 + 1,083,499,584 B). Was 0 while -ngl 999 put them in VRAM.
+    previous_model: Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf
     memory_gb: 18.3
-    # (was, MI210) memory_gb: 0        # host RAM: weights are fully offloaded (-ngl 999)
-    vram_mb: 21049      # measured, MI210, 2026-07-31, at n_ctx 16384, np=1, LOAD TIME.
-                        # KV-INCLUSIVE at that context — do NOT feed it to the capacity
-                        # check; `serving_shape.vram_non_kv_gib` is the KV-free figure.
-    # n_ctx MOVED 2026-08-02 into `serving_shape` above (16384 -> 65536). It is one
-    # third of the KV-feasibility group; a flat copy here could be edited without the
-    # group's capacity check ever seeing it, which is the failure mode being closed.
-    # ── STACKCHG-DFLASH2-20261003: COLD. Operator 2026-10-03 "Vision down, canonical DFlash2", refined:
-    # CPU placement, registered but NOT started by a default `start` (WARM). It must not be
-    # hot-resident on CPU (DS41 runs continuous CPU A/Bs). Start on demand:
-    #   orchestrator_stack.py start --only worker_vision   (or --include-warm worker_vision)
-    # Returns to a GPU when the 2nd MI210 arrives; the operator reassesses topology then.
+    vram_mb: 21049
     tier: warm
-    # (was) tier: hot
-    # ── 2026-09-22: THIS ROLE STAYS ON THE MI210. ────────────────────────────────────
-    # ⚠ SUPERSEDED by STACKCHG-DFLASH2-20261003 (operator 2026-10-03): DFlash2 on the 27B needs ~43 GiB
-    # and does not fit beside this role (gate: 65.16 needed vs 62.00 budget). The GPU-only
-    # fields below (vram_mb, serving_shape.vram_non_kv_gib, the 112.20 t/s MI210 prior) are
-    # KEPT as the GPU-restore record; nothing reads them off the gpu_host_lane.
-    # An earlier draft of the 2026-09-22 lineup change migrated worker_vision and
-    # vision_escalation to `device: cpu`, deleted `vram_mb` and `serving_shape.vram_non_kv_gib`,
-    # and nulled the throughput. THAT MOVE IS WITHDRAWN IN FULL and this row is the pristine
-    # GPU row. Its only reason for existing was that the card looked full, and the card looked
-    # full only because server_mode.architect_critic declared a KV rate 4.06x too high
-    # (260.0 instead of 64.0 KiB/token f16 — see that row's serving_shape for the measurement).
-    # On the corrected rates both GPU roles fit with 3.15 GiB to spare at the operator's
-    # 2026-09-22 allocation (27B :8083 n_ctx 196608 q8_0/q8_0, this role :8086 n_ctx 65536
-    # q8_0/q8_0). Nothing about this row changes: device, vram_mb, vram_non_kv_gib, no_mmap's
-    # absence, `-ngl`, the 112.20 t/s MI210 prior and the MMMU-250 stamps all stand as measured.
-    device: none        # STACKCHG-DFLASH2-20261003: CPU (launcher emits --device none; CPU binary). Was ROCm0.
+    device: ROCm1
     acceleration:
-      type: baseline    # VL + mmproj is not supported by the speculative binary
+      type: baseline
     recipe:
-      recipe_id: worker-vision-vl30b-v11-cpu
-      surface: cpu-decode
-      env:
-        GGML_NOHUGEPAGE_PROCESS: "1"   # POST1129-CPU-REBASELINE (E22 DDR5-5600): +6.8% tg128 @ 48T (85.01 -> 90.79 t/s)
-      measured_on_kernel: "32a68f07a / build 10944 (production-consolidated-v11)"
-    throughput: 95.16  # t/s decode, v11 (32a68f07a) 96T CPU lean gate (V11-UNIFIED-32A68F07A-PROMOTION-GATE.json; 90.79 @ 48T, 104.72 @ 96T tg128). Was 112.20 MI210 figure.
-                        # STACKCHG-DFLASH2-20261003: MI210 figure. CPU throughput at the declared NUMA_HALF_A
-                        # placement is UNMEASURED (only CPU runs: 2026-07-17 K35, -t 96).
-    # GPU BUDGET NOTE — this row and server_mode.architect_critic share ONE MI210, and they
-    # STILL DO after 2026-09-22. The full post-change arithmetic lives in ONE place:
-    # server_mode.architect_critic.serving_shape. Summary: 63.98 usable - 4.68 (whisper.cpp +
-    # Qwen3-TTS, live-measured — REGISTERED 2026-09-24 (INF-41 S-11/S-12); still INVISIBLE to the gate)
-    # - 27.33 (27B weights) - 19.26 (this row's weights) = 12.71 GiB for both KV caches;
-    # 6.38 (27B @196608 q8_0) + 3.19 (this row @65536 q8_0) = 9.56 used, 3.15 free.
-    # ⚠ The 2026-08 "62.59 of 63.98, headroom 1.40" four-model steady-state figure that used to
-    # be quoted here is SUPERSEDED as a budget statement — it was taken with the 27B at -c 65536
-    # and is not the post-change shape. It is NOT superseded as a warning: VRAM grows on first
-    # EXECUTION, not at load. `voice_server` and `tts_server` are now registered rows with
-    # declared `vram_gib`, but the capacity gate does NOT read them yet: the orchestrator fold
-    # (`stack_manifest.aux_gpu_reserved_gib()`, branch noninf/inf41-speech) is PREPARED, NOT
-    # LANDED — it awaits a stack-change signature and a fresh contention matrix. Until it lands,
-    # a VRAM check derived from the gate still undercounts by 4.68 GiB. Still sample the card
-    # DURING the first post-cutover load: the gate is arithmetic on DECLARED figures, not a
-    # live measurement, and the unresolved 3.71 GiB reconciliation gap noted below this block
-    # is a separate, still-open question.
-
-  # REAP-25B: Permanently pruned Qwen3-Coder-30B-A3B (25% experts removed by Cerebras REAP)
-  # Pure MoE — speculative decoding IS viable (unlike Qwen3.5 hybrids)
-  # Direct A/B comparison target: worker (same arch unpruned, 39.1 t/s)
+      recipe_id: worker-vision-vl30b-v12-mi210-1
+      surface: gpu-serving
+      env: {}
+      kernel_target: production-consolidated-v12 fdfabc802 / b11498
+    throughput: 95.16
+    gpu_device: 1
+    ngl: all
+    runtime_requirements:
+      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261210-fdfabc802-v12/bin
+      ld_library_path:
+      - /mnt/raid0/llm/kernels/builds/gpu-20261210-fdfabc802-v12/bin
+      - /opt/rocm/lib
   reap_25b:
     deprecated: true
     deprecated_date: 2026-10-28
@@ -1459,381 +1191,35 @@ server_mode:
   # the aliases stay on the fast GPU process). The critic is reached by direct request and by the
   # critique_plan consult skill; the pydantic-graph never reaches it (RI-21, deliberately open).
   architect_critic:
-    # 2026-07-31: GPU-RESIDENT. The 2026-07-30 shared-mmap NUMA remedy is inert for a role whose
-    # weights live in VRAM under -ngl all. Retained (harmless).
     no_mmap: true
     url: http://localhost:8083
     port: 8083
-    # 2026-08-02: was 2. Single GPU_HOST_LANE instance, so no per-shape split — the
-    # flat scalar IS the declaration and `slots_by_shape` is absent. Total attention KV
-    # cells = -c whether or not the pool is unified, so slot count does not scale the
-    # ATTENTION KV; it DOES scale the GDN recurrent state (see serving_shape). Per-request
-    # context is -c (unified, serving_shape.kv_unified) — NOT -c/slots.
-    # 2026-09-24 (GPU-residency change set, operator-directed): 2 -> 4. Affordable only
-    # because whisper leaves the card in the same change set and draft depth drops 8 -> 4
-    # (the GDN recurrent state is 156,893,184 B x np x (1+draft_max)). Load-only footprint
-    # np4/196608/kvu/q8-draft/d4 = 40,522 MiB (epyc-inference-research
-    # artifacts/np_context_kvu_study_20260924/q38_27b_q8_loadonly/loadonly.txt).
     slots: 4
-    # llama-server --cache-ram (MiB): host-RAM prompt cache. Default is 8192. Operator-approved
-    # 2026-09-24. (Until 2026-10-04 idle slots were saved here AND cleared from VRAM at every
-    # task launch, server-context.cpp:2469-2484; see cache_idle_slots below for what changed.)
     cache_ram: 65536
-    # ── 2026-10-04 (STACKCHG-8083BATCH-20261004 part A, operator-decided): --no-cache-idle-slots ──
-    # false -> launcher emits `--no-cache-idle-slots`; true -> `--cache-idle-slots`; absent ->
-    # nothing (server default ON whenever --cache-ram > 0). With it ON, every task launch
-    # serialises each idle slot to this RAM cache and, under kv_unified, clears it from the
-    # pool, so the next turn of that conversation restores it from RAM. With it OFF, an idle
-    # slot keeps its KV in the pool; it reaches this cache only when the slot is reused for
-    # another prompt (slot selection, server-context.cpp:1650-1700), and it is DROPPED with no
-    # cache copy if the server purges idle slots because the pool is full (try_clear_idle_slots,
-    # :1716-1740, on "failed to find a memory slot").
-    # EVIDENCE (UFH14-B4i scratch A/B on :18083, this exact argv at -c 393216, n=1 rep per arm,
-    # 3 conversations x 6 turns, ~20k base + 1.5k per turn; durable copies
-    # data/stackchg-8083batch-20261004/b4i/{ON-r1-20261004T040819Z,OFF-r1-20261004T042211Z}/report.json
-    # (SHA256SUMS alongside; runners: epyc-root origin/main 67637155 gpu-block-27b-20261004):
-    #   turn-2+ TTFT median  ON 66.4 s  vs  OFF 16.3 s   (p90 81.0 vs 19.2)
-    #   hit_tok              ON 0.809   vs  OFF 0.808    (same cache reuse)
-    #   decode tok/s mean    ON 18.8    vs  OFF 20.8;   KFD peak 51.707 GiB in BOTH arms
-    #   ON cleared 9 idle slots of 20-29k tokens each; at the SAME hit rate every later turn
-    #   paid ~50 s more TTFT (66.4 - 16.3), the idle-slot save/restore through RAM.
-    # COST NOT MEASURED BY B4i: its 3 x ~30k never filled the 393216 pool. Under pool pressure
-    # (e.g. a 262144-token ingest_long_context request beside three idle ~60k conversations)
-    # OFF purges an idle conversation outright where ON would have kept a RAM copy, and its
-    # next turn re-prefills. The orchestrator's prefix credit models that loss path
-    # (src/scheduling/prefix_history.py, "Idle-slot purge").
     cache_idle_slots: false
-    # ── 2026-10-24 (RATIFY-CTXCKPT-HYBRID-20261024, operator-signed): --ctx-checkpoints 32 DECLARED ──
-    # HYBRID model (GGUF ssm.* + full_attention_interval 4; llm_arch_is_hybrid in v10). Context
-    # checkpoints are its ONLY partial-restore point: without them any prefix divergence forces a
-    # full re-prefill (KPF-64.4: checkpoints off lose 3.9 pp prefix-hit share, ~1,400 uncached
-    # tok/req; root docs/design/ufh14-b4-prefix-cache-policy-20261003.md §3.7). 32 == the v10
-    # llama-server default (common/common.h:633), so behaviour is unchanged; it is declared so a
-    # kernel-default change cannot silently change production. NEVER 0 on a hybrid role.
     ctx_checkpoints: 32
-    # -- INF-86 (stack-change draft 20261111): --checkpoint-min-step 512 (v10 default 8192) --
-    # Spacing only; the 32-checkpoint cap above is unchanged. Evidence:
-    # handoffs/active/hybrid-checkpoint-prompt-reuse.md (INF-86 ckpt-spacing A/B).
     serving_shape:
-      # ── THE GPU CAP, RECOMPUTED 2026-09-22 ON A CORRECTED KV RATE ───────────────
-      # ⚠ THE OLD BANNER'S ARITHMETIC WAS WRONG IN ITS INPUT, NOT IN ITS METHOD, AND
-      # EVERY CONCLUSION DRAWN FROM IT IS VOID. It read (kept verbatim so the history is
-      # auditable):
-      #   non-KV  27B 27.33 + VL 19.26 = 46.59;  KV @131072  16.25 + 12.00 = 28.25;
-      #   TOTAL 74.84 GiB against 63.98 usable — DOES NOT FIT.
-      # It reached that by charging this model 260.0 KiB/token f16 (130.0 at q8_0), which
-      # is 4.06x THE TRUE RATE.
-      #
-      # THE CORRECTION, MEASURED. `qwen35.full_attention_interval: 4` in the GGUF header of
-      # Qwen3.8-27B-Q8_0.gguf means only every 4th block keeps a KV cache: 65 // 4 = 16 KV
-      # layers, not 65. The server states it outright — live v10 GPU build, n_ctx 65536:
-      #     llama_kv_cache: size = 2176.00 MiB ( 65536 cells,  16 layers, ...)
-      #     K (q8_0): 1088.00 MiB, V (q8_0): 1088.00 MiB
-      #   f16 4096.00 MiB, q8_0 2176.00 MiB, q4_0 1152.00 MiB at that context
-      #   => 64.0 / 34.0 / 18.0 KiB per token.
-      # So the rate below is 64.0 f16 and the SERVED q8_0/q8_0 rate is 34.0 KiB/token, not
-      # 130.0. Canonical code: epyc-orchestrator scripts/server/stack_manifest.py
-      # `kv_layers()` / `kv_kib_per_token_f16()` (44d7516a). The error direction is what
-      # cost us: over-counting KV makes the capacity gate REFUSE lineups that fit, and it
-      # did — it nearly bought a vision migration and a KV-quantisation tradeoff that were
-      # never needed.
-      # (Note also q8_0 = 0.53125 of f16, NOT 0.5: a q8_0 block is 34 B per 32 elements.
-      # 64.0 x 0.53125 = 34.0, which is exactly what the server reports above.)
-      #
-      # ⚠ THE CAPACITY GATE IS BLIND TO 4.68 GiB OF LIVE VRAM — fix PREPARED 2026-09-24, NOT
-      # LANDED (INF-41). `stack_manifest.validate_serving_shape_capacity()` sums
-      # only the `vram_non_kv_gib` figures declared in THIS file, and whisper.cpp/Qwen3-TTS
-      # are aux_services, not `server_mode` roles, so neither could ever appear there.
-      # MEASURED 2026-09-22 from /sys/class/kfd/kfd/proc/<pid>/vram_57300, sampled DURING
-      # the live serving stack: whisper 2,210,533,376 B = 2.06 GiB, qwentts
-      # 2,815,950,848 B = 2.62 GiB, total 4.68 GiB. Registered as `server_mode.voice_server`
-      # (S-12) and `server_mode.tts_server` (S-11) in this file. The PREPARED orchestrator fix
-      # adds `AuxService.vram_gib` to the `whisper`/`tts` aux_services entries and folds them into
-      # GPU headroom via `stack_manifest.aux_gpu_reserved_gib()` (margin 5.85 -> 1.17 GiB for the
-      # 2026-09-22 lineup); until it lands, a gate PASS is NOT on its own evidence that a lineup
-      # fits — the arithmetic below (the operator's manual pre-adjustment) is.
-      #
-      # ── THE OPERATOR'S 2026-09-22 ALLOCATION, AND THE ARITHMETIC IT SATISFIES ──────
-      # BOTH GPU ROLES STAY ON THE CARD. worker_vision was NOT migrated to CPU; that move
-      # existed only to serve the inflated figure above and is withdrawn.
-      #     usable (rocm-smi, 68,702,699,520 B)                        63.98
-      #   - whisper.cpp + Qwen3-TTS, live-measured, gate-invisible       4.68
-      #   - 27B weights      (this row's vram_non_kv_gib)               27.33
-      #   - Qwen3-VL-30B     (server_mode.worker_vision's)              19.26
-      #   ---------------------------------------------------------------------
-      #   =                                                            12.71 GiB for BOTH KV
-      #
-      #     27B  @ -c 196608, q8_0/q8_0:  34.0 x 196608 / 1048576   =   6.38 GiB
-      #   + VL   @ -c  65536, q8_0/q8_0:  51.0 x  65536 / 1048576   =   3.19 GiB
-      #   ---------------------------------------------------------------------
-      #   =   9.56 GiB used,  3.15 GiB FREE      <= TAKEN (operator ruling, 2026-09-22)
-      #
-      # WHY NOT MORE. -c 262144 costs this model 8.50 GiB of q8_0 KV; with VL's 3.19 that is
-      # 11.69 of the 12.71, leaving 1.02 GiB. It is not arithmetically refused any more — it
-      # is refused on margin, on a card whose VRAM grows on first EXECUTION rather than at
-      # load and which carries two speech servers this file cannot see. 196608 is the
-      # operator's allocation and 3.15 GiB is the margin it buys.
-      #
-      # ⚠ ONE LIVE READING DOES NOT RECONCILE, AND IT IS NOT RESOLVED HERE. On 2026-09-22
-      # the :8083 process held 35,673,968,640 B = 33.22 GiB at -np 2 -c 65536 -ctk q8_0
-      # -ctv q8_0, while declared non-KV 27.33 + the server's own 2176 MiB of KV = 29.51 —
-      # a 3.71 GiB gap with no attribution. The same sample reconciles for VL to 0.11 GiB
-      # (22.34 measured vs 19.26 + 3.19). If the gap is real and scales, the headroom above
-      # is ~3.15 - 3.71 and the allocation is TIGHT rather than comfortable. VERIFY BY
-      # SAMPLING /sys/class/kfd DURING the first post-cutover load, before declaring the
-      # cutover good. Do not resolve it by editing vram_non_kv_gib: 27.33 is corroborated
-      # by the server's own buffer report (model 25972.29 + 1288.28 MiB = 26.62 GiB, plus
-      # ~0.39 GiB compute).
-      #
-      # ✗ CORRECTED 2026-09-24 (stack-change-kvu). This banner used to read "KV IS UNIFIED
-      # ON THIS SERVER". IT NEVER WAS: every production launch logged
-      # `kv_unified = 'false'` (logs/llama-server-8083.log:21283, :21620). llama-server
-      # turns the unified pool on by DEFAULT only when -np is left on auto
-      # (llama.cpp tools/server/server.cpp:145-150; common/arg.cpp:1216 sets the server's
-      # n_parallel = -1; common/common.h:580 kv_unified = false), and the launcher ALWAYS
-      # passes -np from `slots`. The "unified" readings this banner leaned on were bench
-      # launches that either omitted -np (2026-07-31, 2026-09-17: n_slots = 4 = auto) or
-      # passed --kv-unified by hand (2026-08-20, q38_vram_shape_20260820/server_command.txt).
-      # The fact is now DECLARED below (`kv_unified: true`) and emitted EXPLICITLY as
-      # --kv-unified by the launcher, so it can never again depend on a default.
-      #
-      # 2026-09-22: RAISED 65536 -> 196608 to carry ingest_long_context (operator ruling
-      # C2). 2026-09-24: with kv_unified, ONE request may use all 196608 tokens; the 4
-      # concurrent slots SHARE the pool (none is capped at 196608/4, and together they can
-      # exhaust it — llama-server then purges idle slots, halves the
-      # batch, and finally fails BOTH in-flight requests with "Context size has been
-      # exceeded.", tools/server/server-context.cpp:3759-3799 + :2949-2951).
-      # ingest_long_context declared 262144 on its retired Qwen3-Next-80B process, so for
-      # THAT role 196608 is still a reduction — see server_mode.ingest_long_context, C2.
-      #
-      # ── 2026-10-03 (STACKCHG-KVPOOL-20261003, operator-approved "yes"): 196608 -> 393216 ──
-      # ⚠ UNVALIDATED: this process has never been served at -c 393216. The VRAM figure below
-      # is DERIVED for this shape; the bring-up load-time KFD peak replaces it.
-      # WHY: every one of the 17 pool-exhaustion episodes in logs/llama-server-8083.log
-      # (lines 35063-213100, 456 "failed to find a memory slot") was FOUR live requests filling
-      # the whole 196608 pool (four ~45-55k contexts). 393216 holds four concurrent p90 prompts
-      # (4 x 86,988 = 347,952). Decision package (durable copy):
-      # data/stackchg-8083batch-20261004/kv-sizing-8083-20261003-DECISION.md (option (a) at 393216; np 4, kv_unified, q8_0 K/V all UNCHANGED).
-      # PER-REQUEST CAP = 262144 = n_ctx_train (GGUF `qwen35.context_length`, read 2026-10-03
-      # from Qwen3.8-27B-Q8_0.gguf). Under kv_unified n_ctx_seq = -c = 393216 > n_ctx_train, and
-      # the v10 server CAPS EVERY SLOT at n_ctx_train itself (llama.cpp ffc1bac82
-      # tools/server/server-context.cpp:1316-1322, WARN "the slot context (393216) exceeds the
-      # training context of the model (262144) - capping"; /props then reports n_ctx 262144).
-      # So no request — orchestrated or direct — can exceed 262144; the POOL all four slots
-      # share is still 393216. The orchestrator applies the same cap from the role's
-      # model.ctx_max (src/backends/context_limits.py) and keeps the pool at -c, so
-      # SharedKVPoolAdmission stays armed (STACKCHG-KVPOOL PACKAGE §1).
-      # ⚠ CONCURRENCY: 393216 = ONE full 262144 request + 131072 of others, or 4 x 98304.
-      # TWO concurrent full-262144 requests do NOT fit (they need -c 524288). Through the
-      # orchestrator the second one queues in SharedKVPoolAdmission; a direct client that
-      # does it reproduces the exhaustion cascade described above.
-      # (was) n_ctx: 196608   # 2026-09-22 .. 2026-10-03
       n_ctx: 393216
-      # ── 2026-10-04 (STACKCHG-8083BATCH-20261004 part B, operator-decided): -b 512 -ub 512 ──
-      # (was: -ub 2048 from launch_manifest default_ubatch_tokens, no -b = llama.cpp 2048.)
-      # WHY (KVU-16b root cause, data/stackchg-8083batch-20261004/kvu16b-rootcause-20261004-REPORT.md): the
-      # server packs up to n_batch PROMPT tokens into every iteration beside the decode/verify
-      # rows (update_slots), and llama_decode runs all of that batch's ubatches before it
-      # returns, so every decoding slot waits for a whole n_batch prefill chunk per step. With
-      # no masked-block skip in v10 the chunk's attention reads EVERY occupied cell: measured
-      # T = 2.6 s + 0.052 s per 1k occupied cells per 2048-token chunk, 17-19 s at 240-310k
-      # cells, three decoders summing to 0.52 tok/s. -b caps the prompt tokens per iteration;
-      # -ub alone does nothing (it only splits the same iteration). Expected ~4x decode while a
-      # prefill runs; prefill rate ~unchanged at depth. Measured: workspace-89 KVU-16b replay,
-      # -b 512 arm (STACKCHG-8083BATCH PACKAGE section 5, evidence slot B).
-      # ubatch is ALSO a VRAM fact: the KQ mask [n_kv, n_ubatch, 1, 1] f16 lives in
-      # vram_non_kv_gib below, which names the ubatch it was derived at (vram_non_kv_ubatch);
-      # the compiler refuses a mismatch, and refuses ubatch > batch (K4).
       batch: 512
       ubatch: 512
-      # ── UNIFIED KV POOL — DECLARED 2026-09-24 (stack-change-kvu, operator-signed) ──
-      # true -> launcher emits `--kv-unified`; false would emit `--no-kv-unified`;
-      # absent -> nothing (kernel default = split whenever -np is explicit).
-      # Effect on THIS process: n_ctx_seq 98304 -> 196608 for both the target AND the MTP
-      # draft context (the draft inherits kv_unified: common/speculative.cpp:2808 copies the
-      # base params, :2867 -> common/common.cpp:1692 forwards the flag). KV bytes are UNCHANGED
-      # (same 196608 cells); the price is the KQ mask, which is sized
-      # [n_kv, n_ubatch/n_stream, 1, n_stream] (src/llama-graph.cpp:30-38) and so doubles
-      # from 384 to 768 MiB F16 in EACH of the two compute graphs: +0.75 GiB VRAM, derived
-      # from source; confirm from the -lv 4 sched_reserve lines at bring-up.
       kv_unified: true
-      # ── MTP DRAFT-CONTEXT KV TYPES: DELIBERATELY UNDECLARED (draft KV stays F16) ──
-      # `draft_kv_quant: {k: q8_0, v: q8_0}` would emit -ctkd/-ctvd q8_0 (the launcher supports it).
-      # Speed-neutral on the 27B (np_context_kvu_study_20260924/q38_27b_q8_h, unified_o2 arms) but
-      # NOT a VRAM saving: KV drops 768 -> 408 MiB while a q8_0 draft KV makes the draft graph
-      # reserve the flash-attention F16 conversion scratch (196608 x 1024 x 2 B x K+V = 768 MiB;
-      # ggml-cuda fattn-common.cuh:68-71, sized into the FA tensor at ggml-cuda.cu:917-918): net
-      # ~ +0.40 GiB, DERIVED — the same model reproduces the load-only table (q38_27b_q8_loadonly)
-      # to within 29 MiB. At np 4 that 0.40 GiB is the difference between passing and failing the
-      # 2.0 GiB first-execution headroom gate (src/scheduling/device_model.py:97). Package N-A.
-      kv_quant: {k: q8_0, v: q8_0}   # RECORDED, NOT CHANGED: the live :8083 process was
-                                     # already running -ctk q8_0 -ctv q8_0 (verified from
-                                     # /proc/2019908/cmdline, 2026-08-02). Declared only in
-                                     # launch_manifest.yaml until now.
-      # ⚠ CORRECTED 2026-09-22 (was 260.0 — 4.06x too high). See the banner above for the
-      # measurement; do not hand-compute this, use stack_manifest.kv_kib_per_token_f16().
-      kv_kib_per_token_f16: 64.0     # qwen35 dense: 65 blocks / full_attention_interval 4
-                                     # = 16 KV layers x 4 kv-heads x (256+256) x 2 / 1024
-                                     # => 34.0 KiB/token at the served q8_0/q8_0 (x0.53125),
-                                     #    2.13 GiB at n_ctx 65536, 6.38 GiB at n_ctx 196608.
-                                     # Still the KV-densest model in the fleet per token —
-                                     # 3.2x the 35B's corrected 20.0 — but that density no
-                                     # longer caps this process anywhere near where the
-                                     # block_count form said it did.
-      # ── 2026-09-24 (GPU-residency change set): 27.33 -> 32.80. UNVALIDATED until bring-up. ──
-      # 27.33 was measured on a DIFFERENT artifact (Qwen3.6-27B-MTP, -c 16384, 2026-08-02) and
-      # ignored the GDN recurrent state, the MTP draft KV and the second compute graph (SSU-F3,
-      # /workspace/artifacts/operator/vram-gap-27b-20260923.md). This is a LOAD-TIME figure, the
-      # convention the capacity gate expects: vram_fit adds its own 2.0 GiB first-execution
-      # headroom on top (src/scheduling/device_model.py:81-97), so runtime growth is NOT added here.
-      # Shape: np 4, n_ctx 196608, kv_unified, draft KV F16, --spec-draft-n-max 4, -ub 2048.
-      #   load-only footprint, v10 binary, np4/196608/kvu/draft-q8/d4, MEASURED = 40,522 MiB
-      #     (epyc-inference-research artifacts/np_context_kvu_study_20260924/q38_27b_q8_loadonly)
-      #   - draft KV q8_0 -> F16 (+360) and no draft FA conversion scratch (-768), DERIVED = -408
-      #   = 40,114 MiB = 39.17 GiB load-time;  - attention KV 6.375  = 32.80 GiB
-      #   Re-read at bring-up from the -lv 4 buffer lines + KFD at load, and replace this line.
-      #   (Measured first-execution growth on the live split process was +0.55 GiB,
-      #   KFD 39,584.7 vs its load-only twin 39,018 MiB — inside the gate's 2.0 GiB.)
-      # ⚠ A SCALAR VALID AT ONE SHAPE ONLY. Each slot adds 0.73 GiB of GDN state at draft_max 4
-      # (1.315 at 8); each unit of draft depth adds 0.58 GiB at 4 slots.
-      # ── 2026-10-03 (STACKCHG-DFLASH2-20261003): 32.80 -> 37.92 for the DFlash2 drafter. ──
-      #    MEASURED on the first production-shape DFlash2 process: KFD pid 3737649 (started
-      #    2026-10-03T04:30:01Z, argv = this package's rendered :8083 argv, v10 ffc1bac82),
-      #    44.30 GiB at 04:32:13Z and 44.297 at 04:32:50Z (two samples, persistent), AFTER at
-      #    least one served request (log: draft acceptance 0.918 at 0:58). 44.30 - 6.38 KV
-      #    (stack_manifest kv rate, n_ctx 196608 q8_0) = 37.92. This is a RUNTIME reading, so it
-      #    is CONSERVATIVE against the gate's load-time convention (it already includes the
-      #    first-execution growth, +0.55 GiB on the MTP twin); the load-time peak was not sampled.
-      #    The derived estimate (dflash2-27b-20261001 PACKAGE §4) was 36.34 — 1.58 GiB LOW,
-      #    mostly the unmeasured drafter-graph term. The MTP figure 32.80 was CONFIRMED live the
-      #    same morning: KFD pid 29330 = 39.15 GiB vs declared 32.80 + 6.38 = 39.18.
-      # `vram_non_kv_drafter` names the drafter this figure was measured for. The compiler
-      # (src/registry/drafter_selection.py) REFUSES a topology drafter_selection that
-      # differs from it: flipping the drafter without re-measuring VRAM is a stale restatement.
-      # ── 2026-10-03 (STACKCHG-KVPOOL-20261003): 37.92 -> 39.15, DERIVED, UNVALIDATED. ──
-      #    This scalar is "not KV" but it is NOT independent of -c: two compute-graph buffers
-      #    of the TARGET scale with the total KV cells, and they live here, not in the
-      #    capacity gate's KV term (34.0 KiB/token x n_ctx):
-      #      KQ mask [n_kv, n_ubatch, 1, 1] f16 at -ub 2048               4,096 B/token
-      #      FA F16 conversion scratch for the q8_0 K+V (TILE/WMMA/MMA    4,096 B/token
-      #        path at ubatch 2048: ggml-cuda/fattn.cu:619-627, sized into
-      #        the FA tensor by ggml-cuda.cu:917-918; one layer's
-      #        1024 x n_kv x 2 B x (K+V), reused across the 16 layers)
-      #    MEASURED total slope that pins both terms (np_context_kvu_study_20260924/
-      #    q38_27b_q8_loadonly/loadonly.txt): np4 kvu -c 196608 -> 262144 = 40,522 -> 43,858 MiB
-      #    = 53,376 B/token = target KV 34,816 + target mask 4,096 + target FA scratch 4,096 +
-      #    MTP-draft KV 2,176 + draft mask 4,096 + draft FA scratch 4,096, exactly. The DFlash2
-      #    drafter keeps a 4096-cell SWA cache and ZERO non-SWA layers (tmp/mmvq-probe3.log
-      #    :6409-6425), so only the three target terms scale on this process: 43,008 B/token.
-      #    (DECISION.md §1.2's two-launch "mask only" slope — np2 split vs np4 unified at the
-      #    SAME -c — cannot see the FA scratch, which is sized by total cells in both; it
-      #    undercounts by 4,096 B/token = 0.75 GiB at +196608.)
-      #    Derivation, from the live STACK-launched process (KFD pid 3793153, started
-      #    2026-10-03T04:44:39Z by `reload architect_critic`, argv = this row at 196608/d8).
-      #    Runtime KFD readings: 47,716,892,672 B (05:01:32Z, 05:02:41Z) then
-      #    47,899,860,992 B = 44.61 GiB (05:18:12Z, 05:18:17Z) — still growing under
-      #    traffic (+0.17 GiB in 16 min), so the LATER, larger pair is used:
-      #      44.61 - 6.375 KV @196608                         = 38.24  non-KV, runtime [M]
-      #      + 196,608 x 4,096 B KQ mask                      +  0.75  [D, measured slope]
-      #      + 196,608 x 4,096 B FA F16 conversion scratch    +  0.75  [D, measured slope]
-      #      - GDN rollback ring n_rs_seq 8 -> 7 (drafters.dflash2.draft_max), 4 slots x
-      #        149.625 MiB (RS buffer = np x (1 + n_rs_seq) x 149.625 MiB, 8083 log :21631
-      #        and :35260)                                    -  0.58  [D]
-      #      = 39.15 non-KV;  + 12.75 KV @393216  = 51.90 GiB process (gate budget 62.00).
-      #    Conservative bound if the DFlash2 drafter graph ALSO carried a -c-sized mask:
-      #    +0.75 -> 52.65 GiB. It is runtime-based, so it already includes first-execution
-      #    growth. Replace it with the bring-up load-time KFD peak (PACKAGE §7.3).
-      # ── 2026-10-04 (STACKCHG-8083BATCH-20261004 part B): 39.15 -> 38.03 for -ub 2048 -> 512. ──
-      #    The 39.15 above was confirmed at load: KFD pid 1703677 (393216/d7/-ub 2048) read
-      #    51.694 GiB just after load vs the 51.90 derived (-0.21); B4i's two fresh launches
-      #    read 50.77 at load. ONLY the KQ-mask term depends on -ub, and it scales linearly:
-      #      KQ mask, 393216 cells x 2048 x 2 B = 1536 MiB  ->  x 512 x 2 B = 384 MiB   -1.125
-      #    Independent 2026-10-04 skip-OFF A/B (epyc-root,
-      #    /mnt/raid0/llm/epyc-root/artifacts/gpu-slot-ak-20261004/results/kvu_off_b512/replay/report.md)
-      #    recorded a 48.565 GiB
-      #    KFD runtime peak at -b/-ub 512 versus 51.69 GiB at -b/-ub 2048. The 512 arm
-      #    was capped with at most three requests decoding; its peak is not an isolated mask
-      #    measurement or a replacement for this load-time scalar. The mask sizes above are
-      #    derived from shape; the observed total difference includes other effects.
-      #      FA F16 conversion scratch (1024 x n_kv x 2 B x K+V): sized by n_kv, NOT by -ub;
-      #        gfx90a still takes the WMMA path at >=3 rows, so it stays             0
-      #      other target activations (~0.3 GiB at -ub 2048) shrink ~4x: NOT credited  0
-      #      DFlash2 drafter mask (4096-cell SWA cache): < 0.02 GiB, not credited       0
-      #    = 39.15 - 1.125 = 38.03 DERIVED;  + 12.75 KV @393216 = 50.78 GiB at load.
-      #    RUNTIME GROWTH IS NOT IN THIS SCALAR (gate convention = load-time figure + the
-      #    2.0 GiB first-execution headroom). The 393216/-ub 2048 process GREW while serving:
-      #    51.69 -> 58.88 -> 59.77 GiB and still rising (KVU-16b report section 3; mechanism
-      #    unattributed: legacy ggml-cuda pool, compute-buffer realloc, BLAS workspaces). At
-      #    -ub 512 the reserved mask is 1.125 GiB smaller; whether the growth shrinks too is
-      #    unmeasured. Margins against the 62.00 GiB gate: PACKAGE section 4.
-      # (was, -ub 2048, DERIVED + load-confirmed) vram_non_kv_gib: 39.15
-      # (was, DFlash2 d8 @196608, MEASURED pid 3737649) vram_non_kv_gib: 37.92
+      kv_quant:
+        k: q8_0
+        v: q8_0
+      kv_kib_per_token_f16: 64.0
       vram_non_kv_gib: 38.03
       vram_non_kv_drafter: dflash2
       vram_non_kv_ubatch: 512
-      # (was, MTP d4, live-confirmed 2026-10-03) vram_non_kv_gib: 32.80
-      # superseded provenance, kept for audit:
-      # (was) vram_non_kv_gib: 27.33 # 29.36 GiB resident (/sys/class/kfd, pid 2019908, 2026-08-02)
-                                     # minus the 2.03 GiB of q8_0 KV it was then holding at -c 16384.
-                                     # GGUF on disk is 27.05 GiB, so ~0.28 GiB is graph buffers.
-                                     # NOT `vram_gib: 36.70` below — that figure is KV-INCLUSIVE.
-                                     # ⚠ 2026-09-22: the note there calling its "at 262144 ctx"
-                                     # provenance impossible is ITSELF WRONG and is corrected in
-                                     # place; it relied on the 260.0 rate.
       kv_bytes_per_token: 34816
       kv_bytes_per_token_by_dtype:
         f16: 65536
         q8_0: 34816
         q4_0: 18432
-    # ── 2026-09-22: MEDIUM REASONING EFFORT (operator ruling C1) ──────────────────
-    # NOTHING IS INVENTED HERE. `chat_template_kwargs` is the existing deployment-time block
-    # (registry_loader.get_role_chat_template_kwargs() reads it from server_mode, NOT from
-    # roles; src/backends/openai.py:276-284 and src/backends/llama_server.py:639-647 inject it
-    # verbatim into the POST body). `reasoning_effort` is a kwarg THIS MODEL'S OWN Jinja
-    # template already understands: the served Qwen3.8-27B template (sha256 first-12
-    # 12827f24b742) branches on low/medium/high/xhigh at :58-66. That fact is already recorded
-    # in this file, under roles.qwen38_27b_q8_local.chat_template.evidence.
-    #
-    # ⚠ THREE THINGS HAD TO MOVE TOGETHER OR THE KWARG IS A NO-OP, and all three are in this
-    # change:
-    #   (1) enable_thinking false -> true. The template's whole reasoning_effort branch sits
-    #       INSIDE the enable_thinking gate at :58 and is UNREACHABLE while it is false — the
-    #       registry says exactly that in the evidence string cited above.
-    #   (2) `--reasoning off` -> `auto`. The live :8083 process is launched with
-    #       `--reasoning off` (read from /proc/1531282/cmdline, 2026-09-22), which disables
-    #       thinking at the SERVER regardless of any template kwarg. The source of that flag is
-    #       roles.architect_critic.model.reasoning, repointed in this change.
-    #       ⚠ THAT KEY ALREADY READ `auto` IN THIS FILE while the live server ran `off` — a
-    #       PRE-EXISTING master-vs-compiled drift, surfaced here, not created here.
-    #   (3) roles.architect_critic.model.disable_thinking true -> false.
-    #
-    # ⚠ `medium` IS DELIBERATE AND `high` IS NOT AVAILABLE ON THIS TEMPLATE: it silently
-    # coerces 'high' to 'xhigh' (:60-61) where stock raises, and xhigh injects a 209-char
-    # instruction (:59, :66). medium is the highest level that means what it says here.
-    #
-    # ⚠ THIS IS NOT `roles.<role>.reasoning_effort.level`. That is a DIFFERENT convention: an
-    # L0-L4 PROMPT-effort ladder (scripts/analysis/effort_ladder_spec.py) validated fail-closed
-    # by scripts/validate/reasoning_effort_certifications.py against
-    # orchestration/reasoning_effort_certifications.yaml, whose `role_certifications` map is
-    # EMPTY. Declaring a level there without a certificate FAILS stack_change_pipeline, and
-    # 'medium' is not one of its levels. The two must not be conflated.
-    #
-    # ⚠ UNMEASURED. No suite has been run on this role with thinking ON at any effort level.
-    # The +33pp "thinking OFF" finding elsewhere in this file was measured on Qwen3.6-35B-A3B
-    # frontdoor task suites, not on Qwen3.8-27B in the architect role, so it neither justifies
-    # nor refutes this setting. A quality gate is REQUIRED before cutover — .md C1.
     chat_template_kwargs:
       preserve_thinking: true
-      enable_thinking: true      # 2026-09-22: was false. REQUIRED for reasoning_effort to be
-                                 # reachable at all (template gate at :58).
-      reasoning_effort: medium   # 2026-09-22 operator ruling C1
-    # Terseness-template PILOT EXTENSION per operator directive 2026-08-22 ("can we have the
-    # pilot on architect_general also please"). CAVEATS RECORDED: CT-1b measured the terseness
-    # effect on Qwen3.6-35B-A3B (frontdoor's model), NOT on Qwen3.8-27B — this role's deployment
-    # is unmeasured-on-model (base-template fidelity on 3.8 shapes IS proven, CT-5 battery);
-    # coder_escalation aliases this server, so the pilot covers coding traffic where the CT-1b
-    # cruxeval watch-item applies. sha256 first-12: 1443ea9ab4bb. REVERT: delete the line below.
-    chat_template_file: /mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja  # SEC-ART-6 store copy of epyc-qwen3x-v1-terse.jinja; publish BEFORE landing
+      enable_thinking: true
+      reasoning_effort: medium
+    chat_template_file: /mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja
     chat_template:
       provenance: epyc_built_terse_v1
       served_template_bytes: 25808
@@ -1843,348 +1229,104 @@ server_mode:
       template_diff: data/template_reviews/architect_critic.diff
       upstream_ref: Qwen/Qwen3.8-27B
       upstream_revision: 1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0
-      template_diff_reviewed: "SIGNED reviewed_by=\"Daniele\" reviewed_on=2026-10-24 diff=data/template_reviews/architect_critic.diff diff_sha256=cfdc36542b761d30ece2d0c65fc33be67cbbf776b833cb39a0b7b251162d6cbc upstream_sha256_12=c3cf9e34abf4 served_sha256_12=1443ea9ab4bb review_digest_sha256=50c357749c54064da46aa8f9a0e49f9fd0d63f4cb08924469d8a6767b29e2516 gate=RATIFY-SEC-ART-POST-B-20261023"
+      template_diff_reviewed: SIGNED reviewed_by="Daniele" reviewed_on=2026-10-24 diff=data/template_reviews/architect_critic.diff diff_sha256=cfdc36542b761d30ece2d0c65fc33be67cbbf776b833cb39a0b7b251162d6cbc upstream_sha256_12=c3cf9e34abf4 served_sha256_12=1443ea9ab4bb review_digest_sha256=50c357749c54064da46aa8f9a0e49f9fd0d63f4cb08924469d8a6767b29e2516 gate=RATIFY-SEC-ART-POST-B-20261023
       base: froggeric v22.3 minus inline-tag scan plus Sharp terseness
-      evidence: 'CT-1b A/B artifacts: /workspace/artifacts/chat-templates/epyc-qwen3x-v1/ab-cpu-20260821/ct1b-terse/
-        (measured on Qwen3.6-35B-A3B; UNMEASURED on this role''s Qwen3.8-27B). E-7: this role''s
-        calibration stamps are voided by the template axis and must re-measure. NOTE this REPLACES
-        the Unsloth-embedded template documented under the qwen38_27b_q8_local role row.'
-    # 2026-08-20 Qwen3.6->Qwen3.8 swap: moved with model_path. See the note on coder_escalation —
-    # model_role is load-bearing, not documentation.
+      evidence: 'CT-1b A/B artifacts: /workspace/artifacts/chat-templates/epyc-qwen3x-v1/ab-cpu-20260821/ct1b-terse/ (measured on Qwen3.6-35B-A3B; UNMEASURED on this role''s Qwen3.8-27B). E-7: this role''s calibration stamps are voided by the template axis and must re-measure. NOTE this REPLACES the Unsloth-embedded template documented under the qwen38_27b_q8_local role row.'
     model_role: qwen38_27b_q8_local
-    description: "System architecture — Qwen3.8-27B dense Q8 MTP on MI210 (ROCm0), at MEDIUM
-      reasoning effort as of 2026-09-22. 2026-08-20: artifact swapped from Qwen3.6-27B-MTP-Q8_0
-      (former rollback anchor qwen36_27b_mtp_q8_local; GGUF deleted 2026-10-20, anchor withdrawn). 2026-07-31: 122B vacated to the new
-      architect_critic role. PRIMARY for the :8083 GPU process; coder_escalation AND, from
-      2026-09-22, ingest_long_context are aliases on it. n_ctx raised 65536 -> 196608 once
-      worker_vision vacated the card."
-    shared_with: [coder_escalation, ingest_long_context]  # 2026-07-31: the registry-native
-                                     # "one server, N roles" declaration
-                                     # (src/registry/stack_priors.py:683-685).
-                                     # Without it an alias exists only as a port collision.
-                                     # ⚠ 2026-09-22: ingest_long_context ADDED (operator ruling C2).
-                                     # frontdoor was NOT added — it stays on the CPU 35B (ruling C1),
-                                     # which is what keeps the coder and reasoning escalation chains
-                                     # from degenerating into one GGUF in one process. This process
-                                     # now serves THREE role names off ONE 27B allocation.
-                                     # registry_compiler.py:71-73 reads THIS list to resolve an alias
-                                     # to its serving process, so the addition here is the
-                                     # load-bearing half of the ingest migration —
-                                     # server_mode.ingest_long_context.alias_of is documentation.
-    # previous_wiring: 2x_cross_numa_8083_8183 REMOVED 2026-07-31 — a 122B-era CPU NUMA fact
-    # naming a sibling port 8183 that does not exist for a GPU-resident role.
-    agent_file_compression_operating_point: none  # 2026-07-31 model swap: the `aggressive` gate
-      # (Phase 3, 2026-05-07: 117% baseline compliance, 110% procedure, recall 0.93) was measured
-      # on the 122B and does NOT transfer. RE-PROBE via tests/compliance/agent_file/runner.py.
+    description: "System architecture \u2014 Qwen3.8-27B dense Q8 MTP on MI210 (ROCm0), at MEDIUM reasoning effort as of 2026-09-22. 2026-08-20: artifact swapped from Qwen3.6-27B-MTP-Q8_0 (former rollback anchor qwen36_27b_mtp_q8_local; GGUF deleted 2026-10-20, anchor withdrawn). 2026-07-31: 122B vacated to the new architect_critic role. PRIMARY for the :8083 GPU process; coder_escalation AND, from 2026-09-22, ingest_long_context are aliases on it. n_ctx raised 65536 -> 196608 once worker_vision vacated the card."
+    shared_with:
+    - coder_escalation
+    - ingest_long_context
+    agent_file_compression_operating_point: none
     model: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
-    # draft_model: REMOVED (DRAFT-SEL-1) — projected from roles.qwen38_27b_q8_local.drafters
-    # by the drafter stack_topology.yaml -> drafter_selection.architect_critic selects.
-    memory_gb: 27   # Qwen3.6-27B Q8 weights (27.05 GiB) — VRAM, not host RAM
-    vram_gib: 36.70 # measured total incl. q8_0 KV at 262144 ctx, n_slots=4, kv_unified=true (MI210, 2026-07-31)
-    # ✓ 2026-09-22 — THE 2026-08-02 "INTERNALLY INCONSISTENT" FLAG ON THIS LINE IS
-    # WITHDRAWN; THE PROVENANCE STRING WAS RIGHT ALL ALONG. That flag read: "at n_ctx
-    # 262144 with q8_0 KV this model's KV ALONE is 130.0 KiB/token x 262144 = 32.50 GiB,
-    # which with 27.05 GiB of weights is 59.55 GiB — not 36.70", and concluded the stated
-    # context must be wrong. It was the 130.0 that was wrong. On the measured rate
-    # (34.0 KiB/token at q8_0/q8_0 — see serving_shape above) KV at 262144 is 8.50 GiB,
-    # and 27.05 weights + 8.50 KV + ~1.15 graph = 36.70 GiB. The figure and its stated
-    # context agree exactly. This is a worked example of how far the block_count KV form
-    # propagated: it did not merely inflate a gate input, it convicted a correct
-    # measurement of being impossible.
-    # The capacity check still uses `serving_shape.vram_non_kv_gib` rather than this key,
-    # because that one is KV-free and carries no context ambiguity.
-    # WARNING for whoever changes memory_gb: src/registry/stack_priors.py thresholds on
-    # model.mem_gb at 64.0 (POLICY_TAP_SAFE_NON_STREAM_MIN_MEM_GB) and 60.0
-    # (POLICY_HIGH_COST_MIN_MEM_GB). Dropping 69 -> 27 silently removes architect_general from
-    # SAFE_NON_STREAM_ROLES and from high_cost_roles — streaming turns ON and the approval gate
-    # stops halting on escalation into it, at the same moment six routing_hints start sending all
-    # code traffic here. `vram_gib` is NOT read by that path. Intended, but verify.
-    tier: hot  # GPU-resident on ROCm0 as of 2026-07-31; the 'fits NUMA node0' rationale was the 122B's
-    # acceleration block was REMOVED 2026-05-11 — moved to roles.architect_critic
-    # (single source of truth). RegistryLoader reads from roles.X.acceleration;
-    # keeping a duplicate here silently no-op'd until the validator caught it
-    # on 2026-05-09.
-    # 2026-06-26 v6 cutover: re-added a minimal acceleration block here for record
-    # consistency with roles.architect_critic (deferred --compile-registry work).
-    # type/spec_type must match the roles block: native draft-mtp on v6, ik_llama deprecated.
+    memory_gb: 27
+    vram_gib: 36.7
+    tier: hot
     acceleration:
-      type: speculative_decoding   # matches roles.architect_critic
-      # CANONICAL: top-level speculative_decoding_policy. MTP self-draft ALONE = same-file draft
-      # path; launcher omits -md.
-      # 2026-07-31 model swap 122B->27B: draft_max is NOT inherited, it is the MEASURED optimum
-      # for THIS artifact (L8850 warns depth is per-model; the 122B-IQ2's was n-max 2).
-      # 2026-08-20 model swap Qwen3.6->Qwen3.8: RE-MEASURED, not carried over. 4 was correct for
-      # Qwen3.6-27B-MTP-Q8_0. Qwen3.8-27B sweep (np=1, 12 real olympiadbench prompts, v9
-      # 0db32c06e / build 10125, one flag varied): plain 27.78 / n2 39.77 / n3 46.61 / n4 51.03 /
-      # n6 55.22 / n8 55.46 / n12 51.14 t/s; draft acceptance 0.842 -> 0.482 across depth 2->8.
-      # Curve turns over: optimum 6-8 (n6 vs n8 inside noise), 8 chosen. MTP is worth 2.00x over
-      # plain at n-max 8.
-      # 2026-09-24: 8 -> 4 AT THE PRODUCTION SHAPE (np 2-4, unified KV). The 08-20 sweep was np=1.
-      # At np 2/4 depth 4 is speed-equal-or-better than 8 (acceptance 0.63-0.66 vs 0.40-0.46) and
-      # cuts the GDN rollback ring from 9 to 5 rows per slot (-1.0 GiB at np 2 alone):
-      # epyc-inference-research artifacts/np_context_kvu_study_20260924/q38_27b_q8_depth/.
-      # Olympiad workload only — confirm on production traffic (package M-3). Evidence: epyc-inference-research/artifacts/architect-bench-gpu-20260814/
-      # mtp_nmax_sweep_20260819/ and mtp_ab_20260819/.
-      # 2026-09-15 (NIB2-73a): that evidence was UNTRACKED — it resolved in one clone and read
-      # MISSING in every worktree. The distilled per-arm results plus the provenance chain are now
-      # carried in git (167 of 432 files, 362 KB of 22.4 MB). Raw prompts/completions, agentic
-      # trajectories, -lv 3 server logs and VRAM telemetry are deliberately NOT carried and remain
-      # only at the origin path. What was dropped and why:
-      # artifacts/architect-bench-gpu-20260814/README.md.
-      # spec_type / draft_max / draft_model: REMOVED (DRAFT-SEL-1). The history above is the
-      # MTP drafter's; it now lives in roles.qwen38_27b_q8_local.drafters.mtp. Which drafter
-      # this process runs is stack_topology.yaml -> drafter_selection.architect_critic.
+      type: speculative_decoding
       lookup: false
-    # 2026-07-31 GPU CUTOVER: no NUMA fanout. numa_instances/numa_ports are RETAINED as explicit
-    # singletons pointing at the primary port — NOT deleted, because several dispatch paths fail
-    # OPEN on an unknown port (backend.py:207, placement.py:186; cpu_region_lock.py:641 yields no
-    # lock at all). `device` below is what must tell the launcher to skip numactl binding.
-    # DECLARATIVE ONLY until stack_manifest.py/stack_numa.py read it — flag, do not assume.
-    device: ROCm0
+    device: ROCm1
     ngl: all
     recipe:
-      recipe_id: architect-critic-27b-dflash2-v11-mi210
+      recipe_id: architect-critic-27b-dflash2-v12-mi210-1
       surface: gpu-serving
       env:
-        LLAMA_KV_HEAD_MAJOR: "1"       # Wave 34 RF6-E: 0.000000 KLD / 100.0% Same top p, +61.7% @ 128k (live-verified on :8083 27B+DFlash2 --kv-unified)
-        GGML_HIP_I8PC: "1"             # C27-r12..r20 pondered-approved 27B dense decode turbo (EAR 99.54%, PPL 7.4581 vs 7.4645; live-verified 132.30 t/s on :8083 27B+DFlash2)
-      measured_on_kernel: "32a68f07a / build 10944 (production-consolidated-v11)"
+        LLAMA_KV_HEAD_MAJOR: '1'
+        GGML_HIP_I8PC: '1'
+      measured_on_kernel: 32a68f07a / build 10944 (production-consolidated-v11)
+      kernel_target: production-consolidated-v12 fdfabc802 / b11498
     numa_instances: 1
-    numa_ports: [8083]
-    throughput: 113.78  # category=OBSERVATION t/s, v11 (32a68f07a) MI210 ROCm0 Qwen3.8-27B Q8 + DFlash2 (C27-r20-gpu.serving-config.json Wave 30B np1 113.78 t/s, np4 sum 180.54 t/s; live HM1+I8PC1 smoke 132.30 t/s). Was 47.79 on v10.
-                       # short ctx. Long ctx 36.71. Source: published stack measurement record §01.
-                       # q_scorer.registry_baseline_tps_by_role reads THIS FIRST.
-                       # BASELINE (spec OFF) is 30.87 — verified, zero draft/spec occurrences in
-                       # data/gpu_coresidency_20260731/qwen27b.log. Never a headline.
-                       # CONTENDED: 19.81 (-35.8%) with vision+whisper+TTS active on the same
-                       # MI210, fully reversible (data/gpu_coresidency_20260731/gpu_coresidency_results.json).
-                       # THE ENTIRE 122B RECORD BELOW MOVED TO server_mode.architect_critic —
-                       # relocated, not deleted: 24.00 short / 15.76 long (OPTIMUM, draft-mtp),
-                       # 11.30 spec-off, 12.19 (2026-05-04 NO-MTP probe), live prod 2026-07-05
-                       # port 8083 telemetry n=287 median ~16 t/s, deployed quant UD-Q4_K_M,
-                       # bundle data/cpu_optimization/2026-05-04-qwen35-122b-arch-probe/.
-    previous_model: Qwen3-235B-A22B-Q4_K_M.gguf  # swapped 2026-03-19
-
-  # ── architect_critic — NEW 2026-07-31 (operator directive 4) ──────────────────────────────
-  # Takes over the Qwen3.5-122B-A10B UD-Q4_K_M that architect_general is VACATING. Same GGUF,
-  # same NEXTN self-draft, same 69 GB, same canonical placement. Only the ROLE identity changes.
-  #
-  # PORT 8074 IS DELIBERATE. 8084 and 8071 belonged to architect_coding (removed 2026-05-06) and
-  # scripts/validate/stack_change_guard.py L326/L346 carry regex rules that reject them. NOTE
-  # (corrected 2026-07-31): those rules are PATH-SCOPED — path_globs ('scripts/autopilot/program.md',)
-  # and ('scripts/server/*.sh',) — they do not inspect the registry. 8074 is still the right
-  # choice; the justification is narrower than "any stack change mentioning them".
-  #
-  # architect_critic is BOTH CONSULTABLE AND ROUTABLE (operator correction 2026-07-31,
-  # supersedes the "consult-only" framing in orchestrator commit 1fdc2758):
-  #   consult: interaction_skills.architect_critic.critique_plan via consultation.py::consult()
-  #   routed:  terminal hop of escalation_chains.reasoning + the B3 routing_hints
-  #   autopilot: MUST be a selectable arm. YAML ALONE IS NOT ENOUGH — see the code surfaces in
-  #     the change record (src/roles.py Role enum, q_scorer role tables, config ServerURLs/
-  #     Timeouts, config_applicator RoleRestartKnob, stack_manifest ROLE_LAUNCH_META + NUMA_CONFIG).
-  # ── ARCHSWAP-20260927 (operator-decided 2026-09-27) ──────────────────────────────────────
-  # THIS ROW IS NOW `architect_general`. It is the SAME :8074 CPU process (Qwen3.8-Flash-Next
-  # UD-IQ4_XS, full 0-95 instance, holds ALL FOUR CPU region locks) that was `architect_critic`
-  # until 2026-09-27; only the role LABEL moved. Purpose: the graph's existing escalation paths
-  # (CoderEscalationNode/ArchitectNode -> Role.ARCHITECT_GENERAL, chat_delegation) now reach the
-  # strongest model with no new routing code (arm A2 of the operator's thesis experiment).
-  # Every fact below — recipe, threads, env, kv_quant, chat_template_kwargs (thinking OFF: this
-  # model's measured serving config), evidence — is a fact about this PROCESS and moved with it.
-  # Dated comments below that say `architect_critic` describe this row BEFORE the swap.
-  # ⚠ DAR-LAT-3h/3i (the :8074 thread/env reconciliation) now apply to THIS role name.
-  # ⚠ D2 HAZARD NOW REACHABLE BY ROUTINE TRAFFIC: graph escalation into architect_general can
-  #   summon the whole-machine CPU region lock (the D2 ruling kept that behind explicit_request).
-  #   Accepted by the operator's swap decision; recorded in the package, not mitigated here.
+    numa_ports:
+    - 8083
+    throughput: 113.78
+    previous_model: Qwen3-235B-A22B-Q4_K_M.gguf
+    gpu_device: 1
+    device_draft: ROCm1
+    runtime_requirements:
+      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261210-fdfabc802-v12/bin
+      ld_library_path:
+      - /mnt/raid0/llm/kernels/builds/gpu-20261210-fdfabc802-v12/bin
+      - /opt/rocm/lib
   architect_general:
-    # 2026-07-30: private per-instance weights. Under shared mmap the GGUF's pages are placed
-    # ONCE by whichever process faults them first. Measured: 4 co-resident instances at
-    # 0.256/0.256/0.242/0.269 node-local under mmap vs 1.00 each under --no-mmap.
     no_mmap: true
     url: http://localhost:8074
     port: 8074
-    # 2026-08-02: was 2. Compat scalar for `serving_shape.slots_by_shape`; the role has
-    # exactly one instance and it is the full, so the two agree trivially.
     slots: 1
-    # llama-server --cache-ram (MiB), operator-approved range 16384-32768 (2026-09-24); upper end
-    # taken. Default 8192.
     cache_ram: 32768
-    # ── 2026-10-24 (RATIFY-CTXCKPT-HYBRID-20261024, operator-signed): --ctx-checkpoints 32 DECLARED ──
-    # HYBRID model (GGUF ssm.* + full_attention_interval 4; llm_arch_is_hybrid in v10). Context
-    # checkpoints are its ONLY partial-restore point: without them any prefix divergence forces a
-    # full re-prefill (KPF-64.4: checkpoints off lose 3.9 pp prefix-hit share, ~1,400 uncached
-    # tok/req; root docs/design/ufh14-b4-prefix-cache-policy-20261003.md §3.7). 32 == the v10
-    # llama-server default (common/common.h:633), so behaviour is unchanged; it is declared so a
-    # kernel-default change cannot silently change production. NEVER 0 on a hybrid role.
     ctx_checkpoints: 32
-    # -- INF-86 (stack-change draft 20261111): --checkpoint-min-step 512 (v10 default 8192) --
-    # Spacing only; the 32-checkpoint cap above is unchanged. Evidence:
-    # handoffs/active/hybrid-checkpoint-prompt-reuse.md (INF-86 ckpt-spacing A/B).
     serving_shape:
       n_ctx: 262144
-      # ONE INSTANCE, ONE CLASS. `slots_by_shape` is written out rather than left to the
-      # flat scalar because this role's single full instance on 0-95 holds all four CPU
-      # region locks, and a future reader adding a half here must be forced to state its
-      # slot count rather than inherit the full's.
-      slots_by_shape: {full: 1}            # 262144/1 = 262144 per slot
-      # ⚠ 2026-09-22: kv_quant CHANGED q4_0/f16 -> f16/f16, AND THE CHANGE IS FORCED, not chosen.
-      # scripts/lib/qwen38_flash_next_recipe.py:698-701 (KV_CACHE_FLAGS) and its assert at
-      # :995-997 refuse anything but f16 for this model: B9 measured MTP acceptance alpha
-      # 0.8274 -> 0.8166 under quantised KV, i.e. the KV saving is paid back out of the
-      # speculation multiplier. The critic's "K quarters cleanly, V at f16 preserves critic
-      # quality" rationale is SUPERSEDED, not overruled — it was a Qwen3.5-122B fact.
-      kv_quant: {k: f16, v: f16}
-      # ⚠ UPPER BOUND, NOT AN EXACT FIGURE — same convention and same reason as
-      # server_mode.ingest_long_context used to carry for Qwen3-Next. qwen4exp is an
-      # SSM/attention HYBRID: the GGUF header declares `qwen4exp.full_attention_interval: 4`,
-      # so only 12 of the 48 blocks carry attention KV; the other 36 hold a recurrent state
-      # whose size is context-INDEPENDENT. The formula below assumes all 48, so the REAL
-      # footprint is ~1/4 of it (~24.0 KiB/token f16, ~6.0 GiB at n_ctx 262144). Do NOT
-      # "correct" it downward without measuring the per-block layout AND the sparse-attention
-      # indexer cache (`qwen4exp.attention.indexer.top_k: 2048`,
-      # `qwen4exp.attention.indexer.key_length: 128`), which this formula ignores entirely.
-      # Over-stating a model that is not the binding constraint is the safe direction.
-      # ⚠ 2026-09-22 — DELIBERATELY NOT CORRECTED, AND THAT IS NOW AN EXCEPTION. The same
-      # `full_attention_interval` correction that cut server_mode.frontdoor from 82.0 to 20.0
-      # and server_mode.architect_critic from 260.0 to 64.0 applies to this model's ATTENTION
-      # term as well: 48 // 4 = 12 KV layers, hence the 24.0 carried below. It is NOT applied
-      # to the gate input here because this model — alone in the fleet — also carries an
-      # indexer cache that neither formula accounts for, and this role is a CPU role against a
-      # ~1069 GiB host budget, so the conservative direction costs nothing. Discharge the
-      # caveat with PROD-3/FN-CTX-1 (a real KV readback at the served shape), then set this to
-      # the measured figure. Until then 96.0 is an UPPER BOUND ON PURPOSE.
-      kv_kib_per_token_f16: 96.0           # qwen4exp: 48 blocks x 2 kv-heads x (256+256) x 2 / 1024
-                                           # => <= 24.0 GiB at n_ctx 262144, f16/f16 (no quantisation
-                                           # discount is available on this model — see above).
-      # THE MEASURED CONSTANT, for the reader who needs the real number rather than the gate's
-      # conservative one: 12 attention layers x 2 kv-heads x (256+256) x 2 / 1024 = 24.0 KiB/token
-      # f16, i.e. 6.00 GiB at n_ctx 262144 (progress/2026-09/2026-09-03-inf70-audit.md:929-940,
-      # read off the real GGUF header). PLUS the -md head's own KV: the one live readback is
-      # 264 MiB total at n_ctx 8192 against a 192 MiB trunk share, so the head adds ~9 KiB/token
-      # => ~2.25 GiB at 262144. Deepest context EVER served on this model is 8192 and the deepest
-      # ever benchmarked is d4096; everything above that is arithmetic, not measurement.
-      kv_kib_per_token_f16_measured: 24.0
-      kv_kib_per_token_f16_mtp_head_observed: 9.0
-      kv_bytes_per_token: 33792
-      kv_bytes_per_token_by_dtype:
-        f16: 33792
-        q8_0: 17952
-        q4_0: 9504
-      kv_bytes_per_token_trunk_only_by_dtype:
-        f16: 24576
-        q8_0: 13056
-        q4_0: 6912
-      kv_bytes_per_token_qsa_indexer_by_dtype:
-        f16: 9216
-        q8_0: 4896
-        q4_0: 2592
+      slots_by_shape:
+        full: 1
+      kv_quant:
+        k: f16
+        v: f16
+      kv_kib_per_token_f16: 85.0
+      kv_geometry_source: 'GGUF header: 40 layers * 1 KV head * ((512+64) K + 512 V) * 2 / 1024; conservative uncompressed upper bound'
     chat_template_kwargs:
       preserve_thinking: true
       enable_thinking: false
-    model_role: qwen38_flash_next_ud_iq4xs_local
+    model_role: deepseek_v41_flash_mxfp4_cpu_local
     chat_template:
-      served_template_sha256: 12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce
-      upstream_template_sha256: c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041
-      template_diff: data/template_reviews/architect_general.diff
-      upstream_ref: Qwen/Qwen3.8-Flash-Next
-      upstream_revision: de4b8e4d43b917e7706784d8bb445c9af86a3540
-      template_diff_reviewed: "SIGNED reviewed_by=\"Daniele\" reviewed_on=2026-10-24 diff=data/template_reviews/architect_general.diff diff_sha256=3f80812a214ada4967559cdc49edd473063d7b6cafc98ce2d936c5e9bd1659cd upstream_sha256_12=c3cf9e34abf4 served_sha256_12=12827f24b742 review_digest_sha256=50c357749c54064da46aa8f9a0e49f9fd0d63f4cb08924469d8a6767b29e2516 gate=RATIFY-SEC-ART-POST-B-20261023"
-    # ⚠ NO `shared_with`. An earlier draft merged ingest_long_context onto this process.
-    # OPERATOR RULING C2 WITHDREW IT: this role's single full instance on 0-95 holds ALL FOUR
-    # CPU region locks while it runs, and ingest_long_context is ROUTINE traffic (Stage 1 of
-    # three_stage_summarization). Putting routine traffic behind the whole-machine lock is the
-    # exact hazard the operator's own D2 ruling (2026-07-31) narrowed the `reasoning` chain to
-    # `explicit_request` to prevent, and the telemetry D2 named as the prerequisite
-    # (`region_lock_wait_s_by_holder`) still does not exist anywhere in the codebase.
-    # ingest_long_context is now an alias on the GPU 27B (:8083) instead. This row serves
-    # architect_critic and nothing else.
-    description: "Adversarial plan critic — Qwen3.8-Flash-Next UD-IQ4_XS (qwen4exp, 512 experts /
-      10 active, SSM+attention hybrid, trained ctx 262144 verified from the GGUF header).
-      2026-09-22: replaces Qwen3.5-122B-A10B UD-Q4_K_M (RETIRED). SOLE ROLE ON THIS PROCESS —
-      ingest_long_context is NOT an alias here (operator ruling C2). Consultable
-      (architect_critic.critique_plan) AND routable (boosted-reasoning escalation)."
-    previous_wiring: architect_general_8083  # identical GGUF + placement; role split 2026-07-31
-    previous_model: /mnt/raid0/llm/models/Qwen3.5-122B-A10B-MTP-GGUF/UD-Q4_K_M/Qwen3.5-122B-A10B-UD-Q4_K_M-00001-of-00003.gguf  # RETIRED 2026-09-22
-    # Phase 3 compliance gate (2026-05-07): aggressive passes (117% baseline compliance,
-    # 110% procedure, recall 0.93). Compression actively helps this model.
+      served_template_sha256: 4cab67bd5c8e33f4a06c0bd5f81d454fc9820ff2d288490ef990e609ee4bc7a8
+      upstream_template_sha256: 502bdaec8a3fd88ebc24c4721a7038fbe42f2063c664638127056107920035c1
+      template_diff: data/template_reviews/architect_general_v12.diff
+      template_diff_reviewed: pending operator review; offline staging only
+      upstream_ref: /mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash/encoding/encoding.py
+      upstream_template_kind: native_python_encoder; upstream has no Jinja template
+    description: 'v12: DeepSeek-V4.1-Flash MXFP4 target-only on EPYC 9655, 96 physical cores.'
+    previous_wiring: architect_general_8083
+    previous_model: /mnt/raid0/llm/models/Qwen3.5-122B-A10B-MTP-GGUF/UD-Q4_K_M/Qwen3.5-122B-A10B-UD-Q4_K_M-00001-of-00003.gguf
     agent_file_compression_operating_point: aggressive
-    model: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf
-    # ⚠ THE DRAFT IS A SEPARATE FILE ON THIS MODEL. Unlike every other MTP role in this
-    # registry (122B, 35B, 27B — all same-file NEXTN self-draft, launcher omits -md), the
-    # qwen4exp MTP head is its OWN GGUF and MUST be passed with -md. A launcher that omits
-    # -md here does not fall back to self-draft; it serves with no speculation at all and
-    # the only symptom is a ~2x slower role that still returns correct tokens.
-    # The head is the SHARED variant and that is deliberate: it carries no output.weight of
-    # its own and borrows the target's, so one 521.5 MB q6_K slab has two consumers. The
-    # self-contained head (mtp-Qwen3.8-Flash-Next-Q8_0.gguf, 4,137,429,120 B) exists and is
-    # the WRONG choice — B12 measured +64.8% head working set and a SLOWER wall clock.
-    # Canonical: scripts/lib/qwen38_flash_next_recipe.py MTP_HEAD_GGUF / MTP_HEAD_REJECTED.
-    memory_gb: 90   # 87.25 GiB UD-IQ4_XS trunk (93,682,584,224 B over 3 shards, verified on
-                    # disk) + 2.60 GiB MTP head (2,786,568,256 B). Was 69 (the 122B).
-                    # ⚠ WARNING for whoever changes this: src/registry/stack_priors.py
-                    # thresholds on model.mem_gb at 64.0 (POLICY_TAP_SAFE_NON_STREAM_MIN_MEM_GB)
-                    # and 60.0 (POLICY_HIGH_COST_MIN_MEM_GB). 69 -> 90 keeps this role on both
-                    # sides of both thresholds, so no routing behaviour flips. Verify anyway.
-    tier: hot  # OPERATOR DECISION 2026-07-31: "lets keep it hot, it costs us very little".
-               # THE REAL COST IS NOT RAM: this role's single full instance on 0-95 holds ALL
-               # FOUR CPU region locks, so while it runs it serializes the entire CPU NUMA
-               # topology (stack_numa.py:274-276). Inherent and accepted for this role.
+    model: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf
+    memory_gb: 467.16
+    tier: hot
     acceleration:
-      type: speculative_decoding
-      # CANONICAL: top-level speculative_decoding_policy. draft-mtp ALONE; no ngram lane.
-      # 2026-09-22: EXTERNAL head via -md (see the draft_model note above), not self-draft.
-                          # 0.8274 at f16 KV, reproducing to 4 dp across all seven n-max-4 arms.
-                          # NOT inherited from the 122B (whose 4 happened to match — coincidence,
-                          # not derivation; depth is per-model AND per-drafter). Operator ruling
-                          # 2026-09-04: 4 is the CODING-ROLE value; the fleet default is 3.
-                          # alpha rises monotonically 0.752 / 0.827 / 0.920 / 0.963 at p_min
-                          # 0 / 0.5 / 0.75 / 0.9, but throughput turns over at 0.5. Do not "improve"
-                          # this by chasing alpha. NOTE the fleet's other draft-mtp roles carry
-                          # draft_p_min 0.0 or omit it — this one is 0.5 on purpose.
-      lookup: false
-    # ── CODIFIED LAUNCH RECIPE — DO NOT RETYPE THESE, IMPORT THEM ──────────────────────────
-    # RECIPE_ID qwen38-flash-next-cpu-mtp, revision 2026-09-14, SURFACE "cpu-decode".
-    # scripts/lib/qwen38_flash_next_recipe.py is the SINGLE SOURCE; this block is a pointer
-    # plus the three facts a registry reader must not have to open a Python file to learn.
+      type: baseline
     recipe:
-      recipe_id: qwen38-flash-next-cpu-mtp
-      module: epyc-inference-research/scripts/lib/qwen38_flash_next_recipe.py
+      recipe_id: deepseek-v41-flash-cpu-v12-96t
       surface: cpu-decode
-      # DAR-LAT-3h signed result (2026-09-27): v10 served shape chose T96;
-      # this supersedes the older T48 C3 claim and does not adopt the THP shim.
-      # /mnt/raid0/llm/epyc-root/artifacts/operator/stack-change-dar-lat-3h-20260926/RESULT.md
       threads: 96
       cpu_shape: NUMA_FULL
-      no_mmap: true
-      flash_attn: on
       env:
-        GGML_FA_SPLIT_KV: "0"          # BE-2: makes 1-row decode and n-row verify row-exact
-        GGML_NOHUGEPAGE_PROCESS: "1"   # POST1129-CPU-REBASELINE (E22 DDR5-5600): +8.7% tg128 @ 48T, avoids 2 MiB THP NUMA stranding
-      measured_at_context: 65536       # S2-C27R7-CPU-FINAL-96T-FULLBOX.json: d1k/d32k/d64k verified
-      measured_on_kernel: "32a68f07a / build 10944 (production-consolidated-v11)"
-      measured_artifact: Qwen3.8-Flash-Next-UD-IQ4_XS (3-shard UD set)
+        LLAMA_DSV41_SPARSE: '1'
+        HIP_VISIBLE_DEVICES: '-1'
+        OMP_NUM_THREADS: '96'
+      kernel_target: production-consolidated-v12 fdfabc802 / b11498
     numa_instances: 1
-    numa_ports: [8074]
-    # ── THROUGHPUT PRIOR ── category=OPTIMUM, 2026-07-31. Full instance, canonical placement,
-    # production spec recipe (draft-mtp). Source: published stack measurement record §01
-    # (Qwen3.5-122B-A10B Q4_K_M row: FULL 24.00 short / 15.76 long).
-    # Does NOT inherit 12.19 (2026-05-04 spec-off probe). Do NOT use 8.21 / "~8 t/s" — that is
-    # Qwen3-235B-A22B, a different model.
-    # 2026-09-22 MODEL SWAP. THE ENTIRE 122B THROUGHPUT RECORD IS GONE WITH THE MODEL, not
-    # superseded: 24.00 / 15.76 / 11.30 belong to Qwen3.5-122B-A10B and copying any of them
-    # onto qwen4exp would be a false attestation.
-    throughput: 62.06    # category=OBSERVATION, v11 (32a68f07a) 96T full-box served MTP D4 (d1k 62.06 / d32k 58.79 / d64k 65.96 t/s; MTP D5 70.81 t/s; S2-C27R7-CPU-FINAL-96T-FULLBOX.json). Was 52.7 on b10241.
-                         # ⚠ THREE CAVEATS, none of which this scalar can carry:
-                         #   (1) measured at -c 8192 / -np 1, not at the 262144 declared above;
-                         #   (2) measured on kernel ef81196d5 build 10241, NOT on production
-                         #       v10 (ffc1bac82 / build 10303). qwen4exp IS present in v10's
-                         #       libllama.so (verified), so the model LOADS — but the number
-                         #       does not transfer across a kernel without a re-bench;
-                         #   (3) measured on the IQ4_XS-uniform single file, not UD-IQ4_XS
-                         #       (file retired 2026-10-20; keeper UD-IQ4_XS).
-                         # It is carried so the router has a non-null prior at cutover. It is
-                         # NOT decision-grade and must not appear in a headline table.
+    numa_ports:
+    - 8074
+    throughput: null
     throughput_measured_at_context: 8192
-    benchmark_date: 2026-09-14      # recipe revision; see recipe.module for the evidence chain
+    benchmark_date: null
+    model_path: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf
+    device: none
+    ngl: 0
+    chat_template_file: /mnt/raid0/llm/models/chat-templates/deepseek-v41-flash-epyc-v1.jinja
+    runtime_requirements:
+      binary_dir: /mnt/raid0/llm/kernels/builds/cpu-20261210-fdfabc802-v12/bin
+      ld_library_path:
+      - /mnt/raid0/llm/kernels/builds/cpu-20261210-fdfabc802-v12/bin
   architect_coding:
     deprecated: true
     deprecated_date: 2026-05-27
@@ -2259,123 +1401,33 @@ server_mode:
   ingest_long_context:
     url: http://localhost:8083
     port: 8083
-    slots: 4                       # compat scalar; inherited from the :8083 process (host architect_critic since ARCHSWAP-20260927) (2026-09-24: 2 -> 4)
-    # NO `serving_shape` BLOCK — DELIBERATE. An alias launches no server, so it HAS no serving
-    # shape of its own (same reasoning as coder_escalation and server_mode.worker). The served
-    # shape is server_mode.architect_critic.serving_shape: n_ctx 393216 unified (STACKCHG-KVPOOL-
-    # 20261003; was 196608), 4 slots, q8_0/q8_0, each request capped at n_ctx_train 262144.
-    kv_quant: {k: q8_0, v: q8_0}   # flat back-compat key (alias rows carry the flat form)
-    alias_of: architect_critic     # documentation; the load-bearing binding is
-                                   # server_mode.architect_critic.shared_with (ARCHSWAP-20260927)
-      # numa_instances/numa_ports DELETED 2026-09-22. They were retained as explicit
-      # singletons on the theory that dispatch paths fail OPEN on an unknown port, but
-      # the registry validator refuses them outright: this role launches nothing of its
-      # own, so a fanout declaration here is 'a fleet nothing launches is a phantom' and
-      # it HARD-REFUSES stack startup. The host's topology entry is the real one.
-    # port — NOT deleted. Several dispatch paths fail OPEN on an unknown port
-    # (backend.py:207, placement.py:186; cpu_region_lock.py:641 yields no lock at all).
+    slots: 4
+    kv_quant:
+      k: q8_0
+      v: q8_0
+    alias_of: architect_critic
     model_role: qwen38_27b_q8_local
-    # `thinking_control` DELETED 2026-09-22. It described the Qwen3-Next GGUF's template
-    # ("template ignores chat_template_kwargs.enable_thinking; preserve native behavior").
-    # That is an artifact fact about a retired artifact. This role now runs the Qwen3.8-27B
-    # template, which DOES honour enable_thinking and reasoning_effort — and the :8083
-    # process sets both (enable_thinking: true, reasoning_effort: medium). A stale block
-    # asserting "preserve native behavior" would contradict the process it now runs in.
     chat_template_kwargs:
-      enable_thinking: true      # inherited from the :8083 process; restated because a
-      reasoning_effort: medium   # per-role chat_template_kwargs lookup reads THIS row
-                                 # (registry_loader.get_role_chat_template_kwargs).
-    description: "Long-context ingest alias — resolves to the :8083 process (architect_general until 2026-09-27, architect_critic since the ARCHSWAP)
-      (Qwen3.8-27B dense Q8, MI210 ROCm0, :8083). Not a distinct model and not a distinct
-      server. 2026-09-22: replaces Qwen3-Next-80B-A3B-Instruct-Q4_K_M (RETIRED), which ran
-      three dedicated CPU instances on :8085/:8185/:8285."
-    alias_note: "2026-10-03 (STACKCHG-KVPOOL-20261003): the role's declared 262144 PER REQUEST
-      is restored. :8083 now runs a UNIFIED 393216-token pool, and every request is capped at
-      the model's training context 262144 (by the v10 server itself and by the orchestrator's
-      context limits). The pool is SHARED: one full 262144 request leaves 131072 for the other
-      three slots, and two concurrent full-262144 requests do not fit — through the
-      orchestrator the second one queues. History: 2026-09-24..10-03 the deployed context was a
-      UNIFIED 196608-token pool, the 2026-09-22 operator allocation (VL-30B then shared the
-      card). See server_mode.architect_critic.serving_shape."
-    previous_model: Qwen3-Next-80B-A3B-Instruct-Q4_K_M.gguf   # RETIRED 2026-09-22
-    # Phase 3 compliance gate (2026-05-07): medium passes; aggressive fails procedure (89%
-    # baseline). Compliance pinned 0.933 across all 4 levels, recall 0.93-1.00.
-    # ⚠ That gate scored Qwen3-Next-80B. It is NOT a Qwen3.8-27B result. the :8083 host (architect_general until ARCHSWAP-20260927, now architect_critic),
-    # which owns this process, carries `none` for exactly this reason (its own aggressive gate
-    # was measured on the 122B and did not transfer). RE-PROBE via
-    # tests/compliance/agent_file/runner.py before relying on it.
+      enable_thinking: true
+      reasoning_effort: medium
+    description: "Long-context ingest alias \u2014 resolves to the :8083 process (architect_general until 2026-09-27, architect_critic since the ARCHSWAP) (Qwen3.8-27B dense Q8, MI210 ROCm0, :8083). Not a distinct model and not a distinct server. 2026-09-22: replaces Qwen3-Next-80B-A3B-Instruct-Q4_K_M (RETIRED), which ran three dedicated CPU instances on :8085/:8185/:8285."
+    alias_note: "2026-10-03 (STACKCHG-KVPOOL-20261003): the role's declared 262144 PER REQUEST is restored. :8083 now runs a UNIFIED 393216-token pool, and every request is capped at the model's training context 262144 (by the v10 server itself and by the orchestrator's context limits). The pool is SHARED: one full 262144 request leaves 131072 for the other three slots, and two concurrent full-262144 requests do not fit \u2014 through the orchestrator the second one queues. History: 2026-09-24..10-03 the deployed context was a UNIFIED 196608-token pool, the 2026-09-22 operator allocation (VL-30B then shared the card). See server_mode.architect_critic.serving_shape."
+    previous_model: Qwen3-Next-80B-A3B-Instruct-Q4_K_M.gguf
     agent_file_compression_operating_point: medium
     model: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
-    memory_gb: 0    # ALIAS: adds ZERO host RAM and ZERO VRAM. The 27 GiB is charged once, to
-                    # server_mode.architect_critic, which owns the process.
+    memory_gb: 0
     tier: hot
-    device: ROCm0   # 2026-09-22: was CPU. Inherited from the :8083 process.
+    device: ROCm1
     acceleration:
-      # ⚠ THE `speculative_decoding_policy -> exceptions.ingest_long_context` ENTRY IS NOW
-      # STALE AND MUST BE AMENDED SEPARATELY. It records `none` as this ROLE's OPTIMUM on the
-      # grounds that "its recurrent state cannot fork, so NO draft-model path exists and none
-      # can be built". Every clause of that was true OF Qwen3-Next-80B and none of it is true
-      # of the Qwen3.8-27B, whose nextn/MTP head is embedded in the base GGUF. Amending a
-      # `canonical: true` operator-ratified policy block is NOT in this change's scope — it is
-      # flagged, not silently rewritten.
-      #
-      # ALIAS ROLE: launches no draft of its own; inherits the :8083 host's (architect_critic since ARCHSWAP-20260927) draft-mtp
-      # self-draft recipe (n-max 8, same file, launcher omits -md) at runtime.
       type: none
-      inherits_spec_from: architect_critic   # ARCHSWAP-20260927: :8083 host renamed
-      # spec_type / draft_max: REMOVED (DRAFT-SEL-1). The compiled lean writes the host's
-      # SELECTED drafter here, so a reader of this row still sees what the process runs.
+      inherits_spec_from: architect_critic
       lookup: false
-    # ⚠ THROUGHPUT IS UNMEASURED FOR THIS ROLE ON THIS MODEL AND ON THIS DEVICE. 14.4-20.8
-    # was Qwen3-Next-80B on CPU at ~12K context and is gone with the model. The 27B's own
-    # 55.46 t/s OPTIMUM lives on server_mode.architect_critic; it was measured at np=1 on 12
-    # olympiadbench prompts with thinking OFF, i.e. neither at this role's context nor at the
-    # medium reasoning effort the process now sets, so it is explicitly NOT copied down here.
-    throughput: null                # category=UNMEASURED for this role on this artifact/device
-    throughput_previous_model: 14.4-20.8   # Qwen3-Next-80B, CPU, @ ~12K ctx. Provenance only.
-    benchmark_score: null           # was 25/27 (93%) canonical long_context, May-4 — that is a
-                                    # Qwen3-Next-80B score and does not transfer
-    notes: "2026-09-22: ⚠ THE ARCHITECTURAL RATIONALE THAT SELECTED THE OLD MODEL DOES NOT
-      SURVIVE. Qwen3-Next-80B won this role because SSM-hybrid linear attention scales O(n) per
-      token and therefore outperforms pure-attention models at extreme context. The Qwen3.8-27B
-      is a DENSE model with 65 blocks x 4 kv-heads — the KV-densest artifact in the fleet, 3x
-      the 35B's per-token cost — and it is exactly that density that caps this process at
-      196608. The role keeps its name and loses its reason. Recorded here rather than argued
-      away; a long-context quality and cost re-measure is the gate, not an optional follow-up.
-      Stage-2 review of three_stage_summarization escalates to frontdoor, which is unchanged
-      (Qwen3.6-35B-A3B Q8, CPU :8070), so that pipeline hop is NOT affected by this change."
-
-  # Voice recognition service (separate from LLM inference)
-  # MRG-1 REGISTRATION (INF-41 S-12, 2026-09-24) — GPU whisper.cpp large-v3-turbo f16
-  # PROMOTED to the STT role; the CPU faster-whisper path below is RETIRED.
-  #   0 Identity     PASS — path/sha256 below, read from the GGUF header via ggufmeta.py-style
-  #                  inspection (whisper.cpp encoder/decoder header, not an LLM attention geometry).
-  #   1 Capacity     PASS (simplified) — this is a static VRAM-resident model with NO llama.cpp-style
-  #                  KV-growth-with-context axis (whisper's own cross-attention cache is bounded by
-  #                  its fixed 30s mel window, not `-c`); the only capacity fact is the resident
-  #                  weight footprint. Measured 2026-09-22 from live /sys/class/kfd/kfd/proc/<pid>/
-  #                  vram_57300 DURING the serving stack: 2,210,533,376 B = 2.06 GiB. See the capacity
-  #                  gate note at server_mode.architect_critic.serving_shape and the PREPARED (not
-  #                  landed) orchestrator-side fix at epyc-orchestrator scripts/server/stack_manifest.py
-  #                  (AUX_SERVICES[...].vram_gib, INF-41, branch noninf/inf41-speech).
-  #   2 Recipe       PASS, spec-dec N/A — `acceleration.type: none`; this is not a speculative-decoding
-  #                  role (R1-CHK's `type: none` carve-out applies).
-  #   3 Anchor       N/A, reason: no tok/s-shaped metric exists for this role. The MRG-1 anchor gate is
-  #                  scoped to `P-BENCH-*` decode-rate protocols; whisper's measured evidence is WER and
-  #                  wall-clock latency, captured under the ad hoc `stt_wer.py` harness (observation-
-  #                  grade, not a ratified P-BENCH-* id) rather than a registered anchor band.
-  #   4 Placement    N/A, reason: GPU-resident weights (-ngl equivalent full offload); no host NUMA
-  #                  placement axis. Host threads (`-t 8`) follow the GPU_HOST_LANE convention
-  #                  (physical 88-95 / logical 184-191), same as architect_general/worker_vision.
-  #   5 Shape x conc N/A, reason: single-instance aux service, not a multi-slot llama-server role.
-  #   6 Context      N/A, reason: no `-c`-shaped context axis; fixed 30s mel window per request.
-  #   7 Slot width   N/A, reason: single request in flight per the current aux-service wiring.
-  #   8 Co-residency PASS (informal) — MEASURED co-resident with architect_general + worker_vision on
-  #                  the same MI210 throughout 2026-09 (this is precisely the model that made the
-  #                  capacity gate's 4.68 GiB blind spot real). No isolated idle-vs-active A/B run.
-  # Full evidence: multimodal-pipeline.md S-10 (WER 2.35%, wall median 0.124s/max 0.218s, encode
-  # 3751ms->110ms, 2.56 GB VRAM at first measurement 2026-07-31); model_registry.yaml
-  # architect_general note (2026-09-22 live vram_57300 sample, 2.06 GiB).
+    throughput: null
+    throughput_previous_model: 14.4-20.8
+    benchmark_score: null
+    notes: "2026-09-22: \u26A0 THE ARCHITECTURAL RATIONALE THAT SELECTED THE OLD MODEL DOES NOT SURVIVE. Qwen3-Next-80B won this role because SSM-hybrid linear attention scales O(n) per token and therefore outperforms pure-attention models at extreme context. The Qwen3.8-27B is a DENSE model with 65 blocks x 4 kv-heads \u2014 the KV-densest artifact in the fleet, 3x the 35B's per-token cost \u2014 and it is exactly that density that caps this process at 196608. The role keeps its name and loses its reason. Recorded here rather than argued away; a long-context quality and cost re-measure is the gate, not an optional follow-up. Stage-2 review of three_stage_summarization escalates to frontdoor, which is unchanged (Qwen3.6-35B-A3B Q8, CPU :8070), so that pipeline hop is NOT affected by this change."
+    model_path: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
+    gpu_device: 1
   voice_server:
     url: http://localhost:9000
     port: 9000
@@ -2903,96 +1955,58 @@ roles:
   # =============================================================================
 
   frontdoor:
-    # ⚠ 2026-09-22 LINEUP CHANGE: THIS ROLE IS DELIBERATELY UNCHANGED. An earlier draft
-    # repointed it at the GPU Qwen3.8-27B; OPERATOR RULING C1 withdrew that. frontdoor keeps
-    # Qwen3.6-35B-A3B-MTP-Q8_0, keeps :8070, keeps its May-4 170/183 stamp and its E-7
-    # calibration stamps, and keeps `coder` off candidate_roles for the ORIGINAL 2026-07-31
-    # reason, which remains true: frontdoor and coder_escalation are still different GGUFs on
-    # different devices, so they are still not interchangeable coder arms.
-    # WHAT DID CHANGE IS AROUND IT: its :8070 process now also serves worker_general,
-    # worker_explore, worker_math and toolrunner (see server_mode.frontdoor.shared_with).
     tier: A
-    description: "Root LM — Qwen3.6-35B-A3B Q8 (E-7 2026-08-22 at terse template 1443ea9ab4bb: math 82.5%, mmlu_pro 37.5%, gpqa_diamond 55.0%, cruxeval 32.5%; May-4 judge 93% VOIDED by the template swap)"
-    # Phase 3 compliance gate (2026-05-07): NON-MONOTONIC. mild fails (compliance 83% baseline),
-    # medium fails (compliance 92%, procedure 90%); aggressive PASSES (108% C, 100% P,
-    # recall 1.00). Orchestrator routes to aggressive directly per user direction.
+    description: 'v12: always-resident Qwen4 Q8 + MTP on MI210 #0; worker aliases share :8070.'
     agent_file_compression_operating_point: aggressive
     backend:
       type: local
     model:
-      name: Qwen3.6-35B-A3B-MTP-Q8_0
-      path: /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf
-      uploader_class: allowlisted_requantizer
-      hf_repo: unsloth/Qwen3.6-35B-A3B-MTP-GGUF
-      hf_revision: 5bc3e238d916f48a861bac2f8a1990a0e9b7e98d
-      sha256: c1283d8b80c3e38b2735ddbc9766d3b3126f44d6c484be419d4e101d09a76131
+      name: Qwen4-35B-A3B-Q8_0
+      path: /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf
       quant: Q8_0
-      size_gb: 37
-      architecture: qwen35moe  # MoE variant, arch=qwen35moe in GGUF metadata
-      ctx_max: 262144
-      attention_layers: 28
-      previous_model: Qwen3.5-35B-A3B-UD-Q4_K_M (swapped 2026-05-04; +11pp, +80% t/s under canonical)
+      size_gb: 46.0
+      architecture: qwen4exp
+      ctx_max: 1048576
+      mtp_capable: true
       use_chat_api: true
       disable_thinking: true
-      reasoning: auto
-      max_tokens_multiplier: 4
+      hf_repo: ggml-org/Qwen4-35B-A3B-GGUF
+      hf_revision: 06c1bf24df22f0045948928730f4ac8169a81f30
+      sha256: b03df4acf9c15005f646f0fe5800e08f6612d8e91542037c5efec740752afe97
+      uploader_class: allowlisted_requantizer
+      attention_layers: 10
+      shard_sha256:
+        Qwen4-35B-A3B-Q8_0-00002-of-00003.gguf: 3c4409015f3c39342f41797094ba5d0789c4001c8cf5ad0162292f9737146ff7
+        Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf: 1711040e2f336c3772a028c25efd184327278ee07461ae4f2e913da883f15a8d
     candidate_roles:
     - frontdoor
     - general
     - ingest
-    # `coder` removed 2026-07-31 (Directive 3): frontdoor remains hop 1 of the coder escalation
-    # chain, but it is no longer a coder-lane MODEL CHOICE — that lane is the 27B on :8083.
-    # Kept off so autopilot does not treat frontdoor and coder_escalation as interchangeable
-    # coder arms, which they no longer are. OPERATOR CALL — see decisions.
     acceleration:
       type: speculative_decoding
-      # CANONICAL: see top-level `speculative_decoding_policy`. MTP self-draft ALONE
-      # is the production recipe (was `draft-mtp` alone until 2026-07-31).
       lookup: false
       corpus_retrieval: false
     performance:
-      # NOTE: baseline_tps == optimized_tps here because both rows were filled
-      # with the same May-4 figure. Neither is a measured spec-off BASELINE.
-      # CORRECTED 2026-07-31. Both rows previously held the same 2026-05-04 figure
-      # (24.3), so `optimized_tps` was NOT an optimized number -- routing and the
-      # cost model decided on a value ~40% below the ratified production optimum.
-      # category=OPTIMUM per MEASUREMENT.md §3.
-      baseline_tps: null      # category=BASELINE: spec-dec-off NOT measured for this model. Do not fabricate.
-      optimized_tps: 40.22    # category=OPTIMUM: full instance, interleave=all, draft-mtp n_max 4
-      optimized_tps_attest: "[P-BENCH-PLACEMENT-1, n=3, 2026-07-30, attest data/numa_placement/20260730-P-BENCH-PLACEMENT-1/prodopt_results.txt]"
-      # VOIDED 2026-08-22 (CT-2): the May-4 Claude-as-Judge 170/183 (93%) was measured
-      # through the GGUF-embedded template; the terse-template pilot (1443ea9ab4bb)
-      # invalidates it. Preserved above as the historical record; E-7 live-path
-      # re-stamps below carry the current authority.
-      quality_pct: null
-      benchmark_date: null  # superseded by the E-7 stamps below (2026-08-22)
-      math_suite: "33/40 (82.5%)"
-      mmlu_pro_suite: "15/40 (37.5%)"
-      gpqa_diamond_suite: "22/40 (55.0%)"
-      cruxeval_suite: "13/40 (32.5%)"
-      # E-7 stamp: (Qwen3.6-35B-A3B-MTP Q8_0, v9 0db32c06e/10125, template 1443ea9ab4bb,
-      # live production path :8070, prod sampling, maxtok 900). Belief rows grade
-      # Witnessed/Attested, e7-recal-20260822-frontdoor (results_arm0.jsonl sha256
-      # 6dbf36c4). math mmlu_pro gpqa_diamond cruxeval = CT-1b arm-2 REPRODUCED live.
+      baseline_tps: null
+      optimized_tps: null
     memory:
       residency: hot
       pinned: true
     tool_permissions:
       web_access: true
-      allowed_categories: [web, file, data]
+      allowed_categories:
+      - web
+      - file
+      - data
     generation_defaults:
       n_tokens: -1
-      # OFFICIAL-SAMPLING-20261124 (qwen36_nonthinking; was `temperature: 0.3`, no cited rationale): https://huggingface.co/Qwen/Qwen3.6-35B-A3B (Instruct/non-thinking) + GGUF general.sampling.* carries thinking values
-      temperature: 0.7
-      top_p: 0.8
+      temperature: 1.0
+      top_p: 0.95
       top_k: 20
       min_p: 0.0
-      presence_penalty: 1.5
+      presence_penalty: 0.0
       repeat_penalty: 1.0
-    system_prompt_suffix: |
-      Provide clear, user-friendly explanations.
-      Elaborate on specialist outputs when presenting to users.
-      Be direct — avoid filler, repetition, and unnecessary preamble.
+    system_prompt_suffix: "Provide clear, user-friendly explanations.\nElaborate on specialist outputs when presenting to users.\nBe direct \u2014 avoid filler, repetition, and unnecessary preamble.\n"
   nemotron_cascade_2:
     tier: D
     deprecated: true
@@ -3411,145 +2425,54 @@ roles:
       Cite source locations when referencing specific content.
       Be thorough but not verbose — prioritize signal over volume.
   architect_general:
-    # ── ARCHSWAP-20260927: this row is the Qwen3.8-Flash-Next model block that was
-    # roles.architect_critic until 2026-09-27. MODEL facts (model, acceleration, performance,
-    # memory, paged_attention, candidate_roles, compression point, generation_defaults) moved
-    # WITH the model; the role's IDENTITY (tier A, purpose, system_prompt_suffix) stayed here.
-    # RegistryLoader reads model + acceleration from THIS block; server_mode.architect_general
-    # (the :8074 row) holds port/slots/launch config. Keep in sync.
-    # NEW 2026-07-31 (operator directive 4). RegistryLoader reads model + acceleration from THIS
-    # block at runtime; server_mode.architect_general holds port/slots/launch config. Keep in sync.
     tier: A
-    description: "System architecture, invariants, acceptance tests - emits IR only. 2026-09-27 ARCHSWAP (operator-decided): served by Qwen3.8-Flash-Next UD-IQ4_XS on the full CPU instance (:8074, the process that was architect_critic) so the graph's existing escalation paths reach the strongest model. Top of the escalation chain. The 27B's E-7 stamps moved with the 27B to roles.architect_critic."
+    description: 'v12: DeepSeek-V4.1-Flash MXFP4 target-only on EPYC 9655, 96 physical cores.'
     agent_file_compression_operating_point: aggressive
     backend:
       type: local
     model:
-      name: Qwen3.8-Flash-Next-UD-IQ4_XS
-      huggingface_id: unsloth/Qwen3.8-Flash-Next-GGUF
-      path: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf
-      uploader_class: allowlisted_requantizer
-      hf_repo: unsloth/Qwen3.8-Flash-Next-GGUF
-      hf_revision: 766911a6b7369840a91dbcd95f9f997acaab6cd6
-      sha256: 5ce89370720f8bf90890f439361282104c1aa1482d4013bb9a50923e758e71a4
+      name: DeepSeek-V4.1-Flash-1017-MXFP4
+      path: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf
+      quant: MXFP4
+      architecture: deepseek41
+      ctx_max: 1048576
+      split_count: 9
+      use_chat_api: true
+      size_gb: 467.16
+      hf_repo: antirez/deepseek-v4.1-flash-gguf
+      hf_revision: 9dcee51692e6540f697141fc98b097e3c96492a3
+      sha256: 636918b09de6253bf41af29f06aac3ceeda220e46379d8a2058ef92c4e433ed8
       shard_sha256:
-        Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf: 577a38a2392b40ca2193cea502e1d92f60b8cd370675d308e0ec21885d9daaa7
-        Qwen3.8-Flash-Next-UD-IQ4_XS-00003-of-00003.gguf: d4634e6d84f0ebb0940be15c90d3790bf6464e3dea3a1cddc567dc0e83ad8833
-      quant: UD-IQ4_XS
-      size_gb: 87.25       # 93,682,584,224 B over 3 shards, verified on disk
-      split_count: 3
-      architecture: qwen4exp        # general.architecture, read from the GGUF header
-      block_count: 48
-      attention_layers: 12          # full_attention_interval 4 => 12 of 48 blocks carry KV;
-                                    # the other 36 are recurrent Gated-DeltaNet and carry none
-      expert_count: 512
-      expert_used_count: 10
-      ctx_max: 262144               # qwen4exp.context_length, GGUF-header verified
-      multimodal: true              # a `mmproj-F16.gguf` (904,004,000 B) ships beside the trunk.
-                                    # NEITHER role uses it and it is NOT launched. Recorded so
-                                    # nobody re-discovers it and assumes vision is wired here.
-      previous_model: Qwen3.5-122B-A10B-UD-Q4_K_M   # RETIRED 2026-09-22
+        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00002-of-00009.gguf: b26d3fc1e6ae1be6c52665542f3c1fee6a33791478f26e6cd90b5a75940a9f96
+        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00003-of-00009.gguf: 20c7fe7adb0578336d8a5e5f9eed521aeb88e8c119ba46e0916cdaab28931c80
+        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00004-of-00009.gguf: 67592ba15870c4292a615666adcc2736b53cc345b2cccb1c36710a0a6caf15b4
+        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00005-of-00009.gguf: ecd04e0aa71bfab8cfe79ea7fef7f35b6be0b6772455139e2081d6ce1dcc18ed
+        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00006-of-00009.gguf: 88214e0cc80fbae578b80c114527e6ce725199684e0b6849475c7d00b3d0f54c
+        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00007-of-00009.gguf: 38939faf3e4258f3ae333f0fa1954ce89515b75ceee90d37bf4ebe5fafe285e6
+        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00008-of-00009.gguf: a9d1634da2ac57459a64b10b69ddedfadda7dcde0e71ca6e55bea7c293c4a9f0
+        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00009-of-00009.gguf: b9832b355288c005da6ef444d02424464dd27f6ebdefeadbec2244264eb65285
+      uploader_class: allowlisted_requantizer
     candidate_roles:
     - architect
     - critic
     - reasoning
-    # ⚠ `ingest` NOT ADDED. An earlier draft aliased ingest_long_context onto this process;
-    # operator ruling C2 withdrew it (routine traffic must not sit behind this instance's
-    # all-four-region CPU lock). See server_mode.architect_general.
     acceleration:
-      # ⚠ EXTERNAL MTP HEAD VIA -md — NOT self-draft. This is the ONLY draft-mtp role in the
-      # registry whose draft is a different file from its target. See the extended note on
-      # server_mode.architect_general.draft_model.
-      type: speculative_decoding
-      p_split: 0                                  # linear only
-      lookup: false
-      kv_cache:
-        type_k: f16                               # FORCED: quantising KV costs alpha 0.8274 ->
-        type_v: f16                               # 0.8166 (B9). assert_kv_f16() refuses otherwise.
-      recipe_id: qwen38-flash-next-cpu-mtp        # scripts/lib/qwen38_flash_next_recipe.py
-      benchmarked: 2026-09-14
+      type: baseline
     performance:
-      # category=OPTIMUM, 2026-07-31. Full instance, canonical placement. Source: published
-      # stack measurement record §01 (Qwen3.5-122B-A10B Q4_K_M, draft-mtp, FULL instance).
-      # 2026-09-22 MODEL SWAP. The 122B block (11.30 / 24.00 / 15.76 / 2.12x / 2.57-of-3) is
-      # RELOCATED to the deprecated qwen35_122b_q4km row, not deleted, and is NOT re-attributable.
-      baseline_tps: 27.893      # category=BASELINE, spec OFF. CHAMPION_FINAL headline
-                                # 2026-09-08, n=6, between-launch sd 0.356-0.609%.
-      optimized_tps: 43.281     # category=OPTIMUM, draft-mtp n-max 4 / p-min 0.5. Same n=6 set.
-                                # ratio MTP/plain 1.5516.
-      speedup: 1.55x
-      # ⚠ SCOPE OF BOTH FIGURES, which the scalars cannot carry: measured at -c 8192, -np 1,
-      # on the IQ4_XS-uniform SINGLE-FILE artifact (retired 2026-10-20; keeper UD-IQ4_XS),
-      # on llama.cpp-experimental build 10241 —
-      # NOT at the 262144 this role serves, NOT on the UD-IQ4_XS shards it points at, and NOT
-      # on production v10 (ffc1bac82 / build 10303). qwen4exp IS compiled into v10's
-      # libllama.so (verified by symbol inspection), so the model loads; the NUMBERS still
-      # need a re-bench on the served artifact, the served kernel and the served shape.
-      # An operator-cited token-weighted figure of ~52.7 t/s also exists for this recipe;
-      # 43.281 is the one the recipe module carries as HEADLINES["champion_final_20260908"].
-      measurement_scope: "-c 8192, -np 1, IQ4_XS-uniform, build 10241 — NOT the served shape"
-      quality_score: null       # was 2.57/3 (Qwen3.5-122B-A10B). NO critic-suite quality gate
-                                # has ever been run on qwen4exp. This role's whole purpose is
-                                # adversarial critique quality; swapping it on speed alone
-                                # changes the thing the role exists to provide. See .md C5.
-      # ── General-suite quality, measured 2026-09-23. DELIBERATELY NOT `quality_score`. ──
-      # quality_score above is the CRITIC SUITE (adversarial critique, the thing this role
-      # exists to provide) and it stays null because that gate still has not been run on this
-      # model. mmlu_pro and gpqa are general-knowledge suites; recording them in that field
-      # would answer a different question than the field asks, which is the conflation this
-      # block exists to avoid. THIS DOES NOT CLOSE THE CRITIC-SUITE GAP.
-      general_suite_quality:
-        suite_mmlu_pro: {accuracy: 0.7550, n: 200, truncated: 0, max_tokens: 8192}
-        suite_gpqa:     {accuracy: 0.6513, n: 195, truncated: 0, max_tokens: 16384}
-        measured_on: 2026-09-23
-        kernel: "production-consolidated-v10 (ffc1bac82, build 10303)"
-        instrument_class: serving
-        scope: >-
-          Live :8074 IN ITS DEPLOYED CONFIGURATION (-t 96, -c 262144, -np 1, f16/f16,
-          --spec-draft-n-max 4, unsloth UD-IQ4_XS 3-shard). NOT a llama-bench arm and NOT the
-          recipe's measured shape -- the served process does not run its own recipe (SSU-F11:
-          threads 48 and the recipe env block are declared and never read). So these are never
-          comparable to optimized_tps above, which was taken at -t 48 on build 10241 with the
-          THP shim.
-        cap_convergence: >-
-          THE TOKEN CAP IS PART OF THE CLAIM, and these are the CONVERGED figures: the cap was
-          raised per suite until truncation reached zero, so pooled == untruncated and nothing
-          is scored wrong merely for being cut off. At the promotion gate's conventional
-          64-token cap this same model on these same 200 items scores 0.5650 with 46 truncated,
-          which reads as a regression against the retired Qwen3.5-122B's 0.6450 and is not one:
-          that model truncated 0/200 at the same cap because it answers with a letter while
-          this one derives in the visible channel. NEVER quote a capped figure against an
-          uncapped one. See promotion_gates.yaml gates.quality.truncation_audit.
-        incumbent_comparison: >-
-          Qwen3.5-122B (retired) recorded mmlu_pro 0.6450 / gpqa 0.5692 at max_tokens 64 with 0
-          truncated. Those are its GATE numbers and were never re-run at a raised cap, so the
-          comparison is like-for-like only in that both sides are untruncated; treat the
-          incumbent's as a lower bound of unknown tightness.
-      measurement_category: OBSERVATION   # NOT OPTIMUM: pre-ratification, off-shape, off-kernel
-      measurement_date: 2026-09-08
-      # DO NOT resurrect 12.19 (2026-05-04 NO-MTP probe) or 8.21 (Qwen3-235B-A22B, a DIFFERENT
-      # MODEL, quarantined under roles.architect_critic.performance.superseded_model_history).
-      contention_note: "This role's single full instance on 0-95 holds ALL FOUR CPU region locks; while it runs it serializes the entire CPU NUMA topology (stack_numa.py:274-276). That is inherent and accepted for this role, but it is the real cost of tier:hot — not the 69 GB — which is now 90 GiB. ⚠ 2026-09-22: THIS IS WHY ingest_long_context WAS NOT ALIASED HERE. An earlier draft merged it onto this instance, which would have put routine traffic (Stage 1 of three_stage_summarization) behind the whole-machine lock. The D2 ruling (2026-07-31) narrowed the `reasoning` escalation chain to explicit_request ONLY so routine traffic could never summon it, and D2's named prerequisite — `region_lock_wait_s_by_holder` telemetry — still does not exist anywhere in the codebase. Operator ruling C2 sent ingest_long_context to the GPU 27B instead. This instance remains single-role, and the `reasoning` chain remains the only routed path to it."
+      baseline_tps: null
+      optimized_tps: null
     memory:
-      residency: hot                              # operator decision 2026-07-31
+      residency: hot
       pinned: true
-    paged_attention:
-      recommended: true
-      block_size: 64
-      reason: "87 GiB model is memory-bound, benefits from block prefetching"
     generation_defaults:
       n_tokens: -1
-      # OFFICIAL-SAMPLING-20261124 (qwen38fn_thinking; was `temperature: 0.1`, no cited rationale): https://huggingface.co/Qwen/Qwen3.8-Flash-Next (thinking, default) == GGUF general.sampling
       temperature: 1.0
       top_p: 0.95
       top_k: 20
       min_p: 0.0
       presence_penalty: 0.0
       repeat_penalty: 1.0
-    system_prompt_suffix: |
-      Be maximally concise. Use bullet points, not prose.
-      Output structured plans, not narrative.
-      Other agents will elaborate — stop once the decision is clear.
+    system_prompt_suffix: "Be maximally concise. Use bullet points, not prose.\nOutput structured plans, not narrative.\nOther agents will elaborate \u2014 stop once the decision is clear.\n"
   architect_critic:
     # ── ARCHSWAP-20260927: this row is the Qwen3.8-27B Q8 model block that was
     # roles.architect_general until 2026-09-27. MODEL facts moved WITH the model; the role's
@@ -6574,152 +5497,80 @@ roles:
       temperature: 0.3
   worker_general:
     tier: C
-    description: "General worker — since the 2026-09-22 lineup change an ALIAS on frontdoor's :8070 process (Qwen3.6-35B-A3B-MTP-Q8_0, halves :8080/:8180; binding server_mode.frontdoor.shared_with). gemma4-26B-A4B Q4_K_M (MTP, 2026-05-08 .. 2026-09-22) is RETIRED; lineage before it: Meta-Llama-3-8B / Qwen3-Coder-30B-A3B. Mirrors the live orchestrator worker_general target for benchmark correctness."
+    description: "General worker \u2014 since the 2026-09-22 lineup change an ALIAS on frontdoor's :8070 process (Qwen3.6-35B-A3B-MTP-Q8_0, halves :8080/:8180; binding server_mode.frontdoor.shared_with). gemma4-26B-A4B Q4_K_M (MTP, 2026-05-08 .. 2026-09-22) is RETIRED; lineage before it: Meta-Llama-3-8B / Qwen3-Coder-30B-A3B. Mirrors the live orchestrator worker_general target for benchmark correctness."
     model:
-      name: Qwen3.6-35B-A3B-MTP-Q8_0
-      path: /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf
-      uploader_class: allowlisted_requantizer
-      hf_repo: unsloth/Qwen3.6-35B-A3B-MTP-GGUF
-      hf_revision: 5bc3e238d916f48a861bac2f8a1990a0e9b7e98d
-      sha256: c1283d8b80c3e38b2735ddbc9766d3b3126f44d6c484be419d4e101d09a76131
+      name: Qwen4-35B-A3B-Q8_0
+      path: /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf
       quant: Q8_0
-      size_gb: 35.2          # 37,801,097,504 B verified on disk
-      architecture: qwen35moe
+      size_gb: 46.0
+      architecture: qwen4exp
+      ctx_max: 1048576
       mtp_capable: true
       use_chat_api: true
-      disable_thinking: true # MANDATORY on this artifact: without enable_thinking=false the
-                             # model returns 0 visible chars
-      reasoning: auto
-      max_tokens_multiplier: 4
-      previous_model: gemma-4-26B-A4B-it-ORIG-Q4_K_M   # RETIRED 2026-09-22
-      env_vars:
-        OMP_PROC_BIND: spread
-        OMP_PLACES: cores
-        OMP_WAIT_POLICY: active
-        OMP_DYNAMIC: "false"
-      kv_cache:
-        type_k: q8_0
-        type_v: q8_0
-      # ⚠ PRE-EXISTING CONTRADICTION, CORRECTED WHILE THE ROW IS OPEN. This key read
-      # `max_context: 16384` (a gemma4 KV-cache NUMA-imbalance cap) while
-      # server_mode.worker.serving_shape.n_ctx has declared 262144 since 2026-08-02. Two values
-      # for the same quantity in one file, 246k tokens apart. The 16384 belonged to gemma, which
-      # is leaving; the served shape is and was 262144. Aligned here rather than carried forward.
-      max_context: 262144
+      disable_thinking: true
+      hf_repo: ggml-org/Qwen4-35B-A3B-GGUF
+      hf_revision: 06c1bf24df22f0045948928730f4ac8169a81f30
+      sha256: b03df4acf9c15005f646f0fe5800e08f6612d8e91542037c5efec740752afe97
+      uploader_class: allowlisted_requantizer
+      attention_layers: 10
+      shard_sha256:
+        Qwen4-35B-A3B-Q8_0-00002-of-00003.gguf: 3c4409015f3c39342f41797094ba5d0789c4001c8cf5ad0162292f9737146ff7
+        Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf: 1711040e2f336c3772a028c25efd184327278ee07461ae4f2e913da883f15a8d
     candidate_roles:
     - worker
     - general
     - frontdoor
-    - try_cheap_first   # 2026-09-22: operator-directed candidate-role tag for the new worker artifact
+    - try_cheap_first
     - coder
     acceleration:
       type: speculative_decoding
-      # CANONICAL: see top-level `speculative_decoding_policy`.
-      # 2026-07-31: restored to the composed production recipe.
-      # HISTORY — this is the exact field that caused the confusion:
-      #   9905c2fb (2026-07-16) set spec_type: draft-mtp  [K16 deployment,
-      #                         live worker cmdlines verified on 8072/8082/8182/8282/8382]
-      #   2370025f (2026-07-19) REVERTED it to draft-mtp and moved the composed
-      #                         value into `ngram_candidate_spec_type`, demoting a
-      #                         DEPLOYED recipe to a "candidate" on prompt-diverse
-      #                         MI210 evidence. The launcher reads `spec_type`
-      #                         verbatim, so that commit silently un-deployed
-      #                         composed speculation on every worker.
-      # `ngram_candidate_spec_type` is RETIRED — do not reintroduce it.
-      # 2026-09-22: `draft_role: draft_gemma4_26b_a4b_assistant_q8` DELETED — that drafter is a
-      # gemma4-assistant-arch GGUF and is ORPHANED by this change (see the deprecation markers
-      # on draft_gemma4_26b_a4b_assistant_q8). The 35B self-drafts from its own NEXTN head;
-      # the launcher omits -md. `threads_draft`/`ubatch` deleted with it: both were tuning for
-      # a separate 441 MB drafter process that no longer exists.
     constraints:
       forbid:
       - prompt_lookup
-      # CORRECTED 2026-09-14. The prior text read "v7 common_speculative composes
-      # ngram-mod with draft-mtp as one launch-time stack", which contradicted
-      # `speculative_decoding_policy` and read as a description of production.
-      # The composed recipe was REVERSED on 2026-07-31 by a126e43d
-      # (epyc-inference-research, "registry: REVERSE the composed spec recipe --
-      # draft-mtp alone, ngram nowhere"), propagated to the lean registry and the
-      # derived priors by epyc-orchestrator ed891211. Production launches
-      # `--spec-type draft-mtp` alone; no role composes ngram-mod.
-      reason: "legacy prompt_lookup remains disabled. It is NOT replaced by an ngram composition: production launches --spec-type draft-mtp ALONE (reversal a126e43d 2026-07-31; see top-level speculative_decoding_policy). common_speculative CAN compose ngram-* with draft-mtp, but only at launch time and only if a future operator decision re-enables it for a measured role — spec type is launch-fixed, see speculative_decoding_policy.runtime_switchability."
-    # 2026-06-26 v6 cutover: runtime_requirements (ik_llama binary_dir + ld_library_path) removed — native draft-mtp on production-consolidated-v6.
+      reason: "legacy prompt_lookup remains disabled. It is NOT replaced by an ngram composition: production launches --spec-type draft-mtp ALONE (reversal a126e43d 2026-07-31; see top-level speculative_decoding_policy). common_speculative CAN compose ngram-* with draft-mtp, but only at launch time and only if a future operator decision re-enables it for a measured role \u2014 spec type is launch-fixed, see speculative_decoding_policy.runtime_switchability."
     performance:
-      # CORRECTED 2026-07-31. Both rows held the same figure, so `optimized_tps`
-      # was not an optimized number. Baseline here IS measured (spec-dec off).
-      # 2026-09-22 MODEL SWAP gemma4-26B-A4B -> Qwen3.6-35B-A3B-MTP-Q8_0. NONE of gemma's numbers
-      # transfer; they are relocated to the deprecated gemma4_26b_a4b_q4km_mtp row, not deleted.
-      baseline_tps: null      # category=BASELINE: spec-dec-off NOT measured for the 35B. Do not
-                              # fabricate. (gemma's was 37.63.)
-      optimized_tps: 40.22    # category=OPTIMUM: full instance, interleave=all, draft-mtp n_max 4.
-                              # Carried from the retiring frontdoor row, where it was measured on
-                              # THIS artifact under THIS placement. (gemma's was 56.86 — a -29%
-                              # worker-lane throughput change, see server_mode.worker.throughput.)
-      optimized_tps_attest: "[P-BENCH-PLACEMENT-1, n=3, 2026-07-30, attest data/numa_placement/20260730-P-BENCH-PLACEMENT-1/prodopt_results.txt]"
-      # ⚠ QUALITY IS UNMEASURED FOR THE 35B ON THE WORKER SUITES. gemma's 90% full-suite and
-      # 96% tool_compliance were the REASON it beat Qwen3-Coder-30B-A3B into this role in
-      # 2026-05 (+6pp suite, +18pp tool_compliance). Retiring it gives that margin back to an
-      # artifact that has never run the worker battery. The 35B's own stamps
-      # (E-7 2026-08-22: math 82.5%, mmlu_pro 37.5%, gpqa_diamond 55.0%, cruxeval 32.5%) are
-      # FRONTDOOR-suite stamps on the terse template and are not the same instrument.
-      quality_pct: null       # was 90 (gemma4-26B-A4B). Re-measure on the worker battery.
-      tool_compliance_pct: null  # was 96 (gemma4-26B-A4B). THIS IS THE ONE TO RE-MEASURE FIRST:
-                              # toolrunner is an alias on this process and tool compliance is
-                              # the property that selected the outgoing model.
-      draft_depth_sweep_observation: "2026-07-17 T5 production-shaped CPU worker sweep at data/t5_gemma_worker_draft_depth_20260717T213641Z/summary.json confirms draft_max=2: depth2 87.76 t/s with 492/666 accepted; depth3 76.38 t/s with 492/812 accepted; depth4 84.40 t/s with 494/734 accepted."
-      mi210_ngram_mtp_repetition_observation: "2026-07-19 current-v7 MI210 strict repetitive JSON/tool-shaped fixture: no-spec passed at 74.15 t/s, draft-mtp passed at 113.45 t/s with 465/474 drafts accepted, and ngram-mod,draft-mtp passed at 183.50 t/s with 625/1454 accepted. Artifact: /mnt/raid0/llm/epyc-inference-research/data/k11_gemma4_determinism/k11_gemma4_mi210_modes_20260719T004400Z/summary.json."
-      mi210_ngram_mtp_prompt_diverse_observation: "2026-07-19 prompt-diverse MI210 follow-up: ngram-mod,draft-mtp reproduced the large repetitive-output speedup (330.57 t/s vs draft-mtp 143.58 and no-spec 85.77) but did not improve non-repetitive coding explanation speed and failed the required-heading contract under the 640-token cap; short edit was only marginally faster than draft-mtp and all modes failed the exact patch contract. Treat ngram-mod,draft-mtp as a task-specific token-reuse lane, not the broad worker default. Artifact: /mnt/raid0/llm/epyc-inference-research/data/k11_gemma4_determinism/k11_gemma4_mi210_prompt_diverse_20260719T004626Z/compact_summary.json."
+      baseline_tps: null
+      optimized_tps: null
     memory:
       residency: hot
       pinned: true
       max_instances: 4
     tool_permissions:
       web_access: false
-      allowed_categories: [file, data]
-      forbidden_tools: [write_file]
+      allowed_categories:
+      - file
+      - data
+      forbidden_tools:
+      - write_file
     generation_defaults:
       n_tokens: -1
-      # OFFICIAL-SAMPLING-20261124 (qwen36_nonthinking; was `temperature: 0.3`, no cited rationale): https://huggingface.co/Qwen/Qwen3.6-35B-A3B (Instruct/non-thinking) + GGUF general.sampling.* carries thinking values
-      temperature: 0.7
-      top_p: 0.8
+      temperature: 1.0
+      top_p: 0.95
       top_k: 20
       min_p: 0.0
-      presence_penalty: 1.5
+      presence_penalty: 0.0
       repeat_penalty: 1.0
   worker_math:
     tier: C
     description: Edge cases, invariants, property-test generation
-    # 2026-09-22 lineup change: this row described Qwen2.5-Math-7B-Instruct-Q4_K_M, an artifact this
-    # role has not been served by for two lineups. It is now an ALIAS on frontdoor's
-    # server (server_mode.frontdoor.shared_with), which runs Qwen3.6-35B-A3B-MTP-Q8_0.
-    # compile_descriptors refuses a role whose metadata names a different artifact than
-    # the shared server it is bound to ('Role-server conflict'), so this now mirrors
-    # roles.worker_general, which was already updated and is the same server.
     model:
-      name: Qwen3.6-35B-A3B-MTP-Q8_0
-      path: /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf
-      uploader_class: allowlisted_requantizer
-      hf_repo: unsloth/Qwen3.6-35B-A3B-MTP-GGUF
-      hf_revision: 5bc3e238d916f48a861bac2f8a1990a0e9b7e98d
-      sha256: c1283d8b80c3e38b2735ddbc9766d3b3126f44d6c484be419d4e101d09a76131
+      name: Qwen4-35B-A3B-Q8_0
+      path: /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf
       quant: Q8_0
-      size_gb: 35.2
-      architecture: qwen35moe
+      size_gb: 46.0
+      architecture: qwen4exp
+      ctx_max: 1048576
       mtp_capable: true
       use_chat_api: true
       disable_thinking: true
-      reasoning: auto
-      max_tokens_multiplier: 4
-      previous_model: gemma-4-26B-A4B-it-ORIG-Q4_K_M
-      env_vars:
-        OMP_PROC_BIND: spread
-        OMP_PLACES: cores
-        OMP_WAIT_POLICY: active
-        OMP_DYNAMIC: 'false'
-      kv_cache:
-        type_k: q8_0
-        type_v: q8_0
-      max_context: 262144
+      hf_repo: ggml-org/Qwen4-35B-A3B-GGUF
+      hf_revision: 06c1bf24df22f0045948928730f4ac8169a81f30
+      sha256: b03df4acf9c15005f646f0fe5800e08f6612d8e91542037c5efec740752afe97
+      uploader_class: allowlisted_requantizer
+      attention_layers: 10
+      shard_sha256:
+        Qwen4-35B-A3B-Q8_0-00002-of-00003.gguf: 3c4409015f3c39342f41797094ba5d0789c4001c8cf5ad0162292f9737146ff7
+        Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf: 1711040e2f336c3772a028c25efd184327278ee07461ae4f2e913da883f15a8d
     candidate_roles:
     - math
     - worker
@@ -6728,23 +5579,22 @@ roles:
       type: none
       inherits_spec_from: frontdoor
     performance:
-      baseline_tps: 12.44
-      optimized_tps: 48.5
-      speedup: 3.9x
+      baseline_tps: null
+      optimized_tps: null
     memory:
       residency: hot
       pinned: true
     generation_defaults:
       n_tokens: -1
-      # OFFICIAL-SAMPLING-20261124 (qwen36_nonthinking; was `temperature: 0.0`, no cited rationale): https://huggingface.co/Qwen/Qwen3.6-35B-A3B (Instruct/non-thinking) + GGUF general.sampling.* carries thinking values
-      temperature: 0.7
-      top_p: 0.8
+      temperature: 1.0
+      top_p: 0.95
       top_k: 20
       min_p: 0.0
-      presence_penalty: 1.5
+      presence_penalty: 0.0
       repeat_penalty: 1.0
-    system_prompt_suffix: |
-      Output final answer on last line.
+    system_prompt_suffix: 'Output final answer on last line.
+
+      '
   worker_vision:
     # OFFICIAL-SAMPLING-20261124: Qwen3-VL-30B-A3B-Instruct generation_config.json (https://huggingface.co/Qwen/Qwen3-VL-30B-A3B-Instruct/raw/main/generation_config.json); previously absent -> backend greedy fallback 0.0
     generation_defaults:
@@ -6826,7 +5676,7 @@ roles:
       vl_score_protocol: "MMMU-val, 250 multiple-choice single-image questions, MI210 (ROCm0), 2026-07-31. Paired exact McNemar vs Qwen2.5-VL-7B (131/250): +11.2 pp, p=0.0011."
       benchmark_date: 2026-07-31
       evidence: data/vision_mmmu_cutover_20260731/results.json  # sha256 2b93616fa2eba838…
-      # 2026-08-02: REPOINTED from /mnt/raid0/llm/tmp/vision_final_results.json. Ratified
+      # 2026-08-02: REPOINTED from [retired-scratch-location] Ratified
       # evidence for a live production model swap was living in a scratch directory; a /tmp
       # sweep would have destroyed the only artifact behind a deployed decision. Copied
       # byte-for-byte into the research data tree with hashes and a README.
@@ -6924,7 +5774,7 @@ roles:
       vl_score_protocol: "MMMU-val, 250 multiple-choice single-image questions, MI210 (ROCm0), 2026-07-31. Paired exact McNemar vs Qwen2.5-VL-7B (131/250): +11.2 pp, p=0.0011."
       benchmark_date: 2026-07-31
       evidence: data/vision_mmmu_cutover_20260731/results.json  # sha256 2b93616fa2eba838…
-      # 2026-08-02: REPOINTED from /mnt/raid0/llm/tmp/vision_final_results.json. Ratified
+      # 2026-08-02: REPOINTED from [retired-scratch-location] Ratified
       # evidence for a live production model swap was living in a scratch directory; a /tmp
       # sweep would have destroyed the only artifact behind a deployed decision. Copied
       # byte-for-byte into the research data tree with hashes and a README.
@@ -6982,38 +5832,25 @@ roles:
         chart-reading block into the next VL eval set.
   worker_summarize:
     tier: C
-    description: Short-context document summarization (sub-5000 tokens; longer inputs trigger three_stage_summarization). Qwen3.6-35B-A3B Q8 — same model as frontdoor, shared GGUF mmap.
+    description: "Short-context document summarization (sub-5000 tokens; longer inputs trigger three_stage_summarization). Qwen3.6-35B-A3B Q8 \u2014 same model as frontdoor, shared GGUF mmap."
     model:
-      name: Qwen3.6-35B-A3B-MTP-Q8_0
-      path: /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf
-      uploader_class: allowlisted_requantizer
-      hf_repo: unsloth/Qwen3.6-35B-A3B-MTP-GGUF
-      hf_revision: 5bc3e238d916f48a861bac2f8a1990a0e9b7e98d
-      sha256: c1283d8b80c3e38b2735ddbc9766d3b3126f44d6c484be419d4e101d09a76131
+      name: Qwen4-35B-A3B-Q8_0
+      path: /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf
       quant: Q8_0
-      size_gb: 37
-      architecture: qwen35moe
-      ctx_max: 262144
-      attention_layers: 28
-      previous_model: "Qwen2.5-Coder-32B-Instruct-Q4_K_M (swapped 2026-05-06; +16pp canonical quality, shared mmap with frontdoor). 2026-07-31 (Directive 3): coder_escalation left the :8070 process; worker_summarize is now frontdoor's ONLY alias."
+      size_gb: 46.0
+      architecture: qwen4exp
+      ctx_max: 1048576
+      mtp_capable: true
       use_chat_api: true
       disable_thinking: true
-      reasoning: auto
-      max_tokens_multiplier: 4
-    # 2026-08-02: ordered to lead with the role's ACTUAL job. `coder` was first,
-    # and the per-axis quality resolver walks candidate_roles in order taking the
-    # first RANKABLE axis — so `coder` -> coding -> livecodebench_v6 scored
-    # worker_summarize 0.804 on a CODING yardstick, for a summarization alias.
-    # With `summarization` first it resolves long_context (not rankable today —
-    # no two fleet models share a long-context benchmark) and falls back to
-    # reasoning/mmlu_pro 0.852, matching frontdoor as it should. It runs
-    # frontdoor's GGUF on frontdoor's server.
-    #
-    # 2026-08-03: this fix was originally written into the GENERATED lean
-    # registry (epyc-orchestrator/orchestration/model_registry.yaml) and was
-    # therefore reverted by the very next `stack_change_pipeline.py update`,
-    # one day later. The chain is master -> lean -> descriptors -> stack_priors,
-    # so it only survives HERE. Do not re-apply it downstream.
+      hf_repo: ggml-org/Qwen4-35B-A3B-GGUF
+      hf_revision: 06c1bf24df22f0045948928730f4ac8169a81f30
+      sha256: b03df4acf9c15005f646f0fe5800e08f6612d8e91542037c5efec740752afe97
+      uploader_class: allowlisted_requantizer
+      attention_layers: 10
+      shard_sha256:
+        Qwen4-35B-A3B-Q8_0-00002-of-00003.gguf: 3c4409015f3c39342f41797094ba5d0789c4001c8cf5ad0162292f9737146ff7
+        Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf: 1711040e2f336c3772a028c25efd184327278ee07461ae4f2e913da883f15a8d
     candidate_roles:
     - summarization
     - ingest
@@ -7022,76 +5859,59 @@ roles:
       type: none
       lookup: false
     performance:
-      # CORRECTED 2026-07-31. Both rows previously held the same 2026-05-04 figure
-      # (24.3), so `optimized_tps` was NOT an optimized number -- routing and the
-      # cost model decided on a value ~40% below the ratified production optimum.
-      # category=OPTIMUM per MEASUREMENT.md §3.
-      baseline_tps: null      # category=BASELINE: spec-dec-off NOT measured for this model. Do not fabricate.
-      optimized_tps: 40.22    # category=OPTIMUM: full instance, interleave=all, draft-mtp n_max 4
-      optimized_tps_attest: "[P-BENCH-PLACEMENT-1, n=3, 2026-07-30, attest data/numa_placement/20260730-P-BENCH-PLACEMENT-1/prodopt_results.txt]"
-      quality_pct: 93
-      general_suite: "30/30 (100%)"
-      coder_suite: "29/30 (97%)"
-      thinking_suite: "28/30 (93%)"
-      long_context: "27/27 (100%) — beats prior worker_summarize on every dimension"
-      speedup: shares_frontdoor_gguf
+      baseline_tps: null
+      optimized_tps: null
     memory:
       residency: hot
       pinned: true
-    benchmark_date: 2026-05-04
-    notes: |
-      Replaces Qwen2.5-Coder-32B-Instruct Q4_K_M (was 77% canonical, 3.1 t/s baseline).
+    benchmark_date: null
+    notes: 'Replaces Qwen2.5-Coder-32B-Instruct Q4_K_M (was 77% canonical, 3.1 t/s baseline).
+
       Long-document summarization (>=5000 tokens, or >=3500 multi-doc) is handled
+
       by three_stage_summarization which routes Stage 1 to ingest_long_context
+
       (Qwen3-Next-80B-A3B Q4, SSM-hybrid linear attention) and Stage 2 back to
+
       frontdoor (this same model). worker_summarize handles the short-context
-      single-pass summarization cases that don't trigger the three-stage pipeline.
+
+      single-pass summarization cases that don''t trigger the three-stage pipeline.
+
+      '
     generation_defaults:
       n_tokens: -1
-      # OFFICIAL-SAMPLING-20261124 (qwen36_nonthinking; was `temperature: 0.2`, no cited rationale): https://huggingface.co/Qwen/Qwen3.6-35B-A3B (Instruct/non-thinking) + GGUF general.sampling.* carries thinking values
-      temperature: 0.7
-      top_p: 0.8
+      temperature: 1.0
+      top_p: 0.95
       top_k: 20
       min_p: 0.0
-      presence_penalty: 1.5
+      presence_penalty: 0.0
       repeat_penalty: 1.0
-    system_prompt_suffix: |
-      Produce concise summaries. Focus on key points.
+    system_prompt_suffix: 'Produce concise summaries. Focus on key points.
+
       For document QA, cite specific sections.
+
+      '
   toolrunner:
     tier: C
     description: Summarize tool outputs, triage logs, propose next commands
-    # 2026-09-22 lineup change: this row described Qwen3-Coder-30B-A3B-Instruct-Q4_K_M, an artifact this
-    # role has not been served by for two lineups. It is now an ALIAS on frontdoor's
-    # server (server_mode.frontdoor.shared_with), which runs Qwen3.6-35B-A3B-MTP-Q8_0.
-    # compile_descriptors refuses a role whose metadata names a different artifact than
-    # the shared server it is bound to ('Role-server conflict'), so this now mirrors
-    # roles.worker_general, which was already updated and is the same server.
     model:
-      name: Qwen3.6-35B-A3B-MTP-Q8_0
-      path: /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf
-      uploader_class: allowlisted_requantizer
-      hf_repo: unsloth/Qwen3.6-35B-A3B-MTP-GGUF
-      hf_revision: 5bc3e238d916f48a861bac2f8a1990a0e9b7e98d
-      sha256: c1283d8b80c3e38b2735ddbc9766d3b3126f44d6c484be419d4e101d09a76131
+      name: Qwen4-35B-A3B-Q8_0
+      path: /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf
       quant: Q8_0
-      size_gb: 35.2
-      architecture: qwen35moe
+      size_gb: 46.0
+      architecture: qwen4exp
+      ctx_max: 1048576
       mtp_capable: true
       use_chat_api: true
       disable_thinking: true
-      reasoning: auto
-      max_tokens_multiplier: 4
-      previous_model: gemma-4-26B-A4B-it-ORIG-Q4_K_M
-      env_vars:
-        OMP_PROC_BIND: spread
-        OMP_PLACES: cores
-        OMP_WAIT_POLICY: active
-        OMP_DYNAMIC: 'false'
-      kv_cache:
-        type_k: q8_0
-        type_v: q8_0
-      max_context: 262144
+      hf_repo: ggml-org/Qwen4-35B-A3B-GGUF
+      hf_revision: 06c1bf24df22f0045948928730f4ac8169a81f30
+      sha256: b03df4acf9c15005f646f0fe5800e08f6612d8e91542037c5efec740752afe97
+      uploader_class: allowlisted_requantizer
+      attention_layers: 10
+      shard_sha256:
+        Qwen4-35B-A3B-Q8_0-00002-of-00003.gguf: 3c4409015f3c39342f41797094ba5d0789c4001c8cf5ad0162292f9737146ff7
+        Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf: 1711040e2f336c3772a028c25efd184327278ee07461ae4f2e913da883f15a8d
     candidate_roles:
     - worker
     - general
@@ -7100,24 +5920,24 @@ roles:
       inherits_spec_from: frontdoor
       lookup: false
     performance:
-      baseline_tps: 43.4
-      optimized_tps: 43.4
-      agentic_suite: "26/30 (87%)"
+      baseline_tps: null
+      optimized_tps: null
     memory:
       residency: hot
       pinned: true
     generation_defaults:
       n_tokens: -1
-      # OFFICIAL-SAMPLING-20261124 (qwen36_nonthinking; was `temperature: 0.2`, no cited rationale): https://huggingface.co/Qwen/Qwen3.6-35B-A3B (Instruct/non-thinking) + GGUF general.sampling.* carries thinking values
-      temperature: 0.7
-      top_p: 0.8
+      temperature: 1.0
+      top_p: 0.95
       top_k: 20
       min_p: 0.0
-      presence_penalty: 1.5
+      presence_penalty: 0.0
       repeat_penalty: 1.0
-    system_prompt_suffix: |
-      Summarize tool output briefly. Focus on actionable results.
+    system_prompt_suffix: 'Summarize tool output briefly. Focus on actionable results.
+
       Propose next command if appropriate.
+
+      '
   draft_qwen25_coder:
     tier: D
     description: Default draft for Qwen2.5-Coder family
@@ -9760,7 +8580,7 @@ roles:
         recorded at
         data/expert_routing_skew_glm52_20260717T0520Z_rebuilt/expert-routing-skew.imatrix.gguf.sha256
         (the 1.13 GB .imatrix.gguf itself was NEVER migrated out of the scratch root
-        and survives only at /mnt/raid0/llm/tmp/ — the hash is durable, the artifact
+        and survives only at [retired-scratch-location] — the hash is durable, the artifact
         it attests is not),
         and captured --show-statistics to
         data/expert_routing_skew_glm52_20260717T0520Z_rebuilt/expert-routing-skew.imatrix.stats.txt.
@@ -10005,7 +8825,7 @@ roles:
         commit: 98a1ad8cf
         binaries:
         - llama-cli
-        notes: "Experimental v7 now loads the AngelSlim GGUF after Hy3-specific router-bias tensor fix: `LLM_TENSOR_FFN_EXP_PROBS_B` must use the `bias` suffix to match `blk.N.exp_probs_b.bias`. Follow-up CPU and MI210-hybrid A/Bs on 2026-07-16 showed no-spec and `draft-mtp` both produce coherent output; `draft-mtp` was slower than no-spec on the longer CPU and hybrid samples. The 2026-07-18 task-quality / architecture-fit first slice passed 5/6 on both CPU no-spec and MI210-hybrid no-spec, failing only exact six-word instruction. A later CPU-only strict slice reproduced 5/6, failed exact word count, and exposed a code-only/no-fence strictness smell; a bounded CPU prompt-repair probe passed 2/2 repaired six-word variants, then a CPU repaired strict-suite probe passed 7/7 including an explicit code-only/no-fence prompt. The production-shaped MI210-hybrid repaired strict-suite gate also passed 7/7 at mean prompt 22.33 t/s and mean decode 11.43 t/s. The older patched throwaway build at /mnt/raid0/llm/tmp/llama.cpp-hyv3-20260716/build/bin remains a reference/fallback only. ARTIFACT LOST (build tree, not a measurement result) — recorded 2026-08-02: the path no longer exists on disk; it is kept verbatim so provenance survives, and it is a build tree, not a measurement result, so nothing reproducible is lost."
+        notes: "Experimental v7 now loads the AngelSlim GGUF after Hy3-specific router-bias tensor fix: `LLM_TENSOR_FFN_EXP_PROBS_B` must use the `bias` suffix to match `blk.N.exp_probs_b.bias`. Follow-up CPU and MI210-hybrid A/Bs on 2026-07-16 showed no-spec and `draft-mtp` both produce coherent output; `draft-mtp` was slower than no-spec on the longer CPU and hybrid samples. The 2026-07-18 task-quality / architecture-fit first slice passed 5/6 on both CPU no-spec and MI210-hybrid no-spec, failing only exact six-word instruction. A later CPU-only strict slice reproduced 5/6, failed exact word count, and exposed a code-only/no-fence strictness smell; a bounded CPU prompt-repair probe passed 2/2 repaired six-word variants, then a CPU repaired strict-suite probe passed 7/7 including an explicit code-only/no-fence prompt. The production-shaped MI210-hybrid repaired strict-suite gate also passed 7/7 at mean prompt 22.33 t/s and mean decode 11.43 t/s. The older patched throwaway build at [retired-scratch-location] remains a reference/fallback only. ARTIFACT LOST (build tree, not a measurement result) — recorded 2026-08-02: the path no longer exists on disk; it is kept verbatim so provenance survives, and it is a build tree, not a measurement result, so nothing reproducible is lost."
       runtime_observations:
         evidence_dir: data/hy3_mtp_closure_20260716T234610Z
         current_source_cpuonly_load_probe: "2026-07-18 rebuilt experimental-v7 `d1e5a20eb` CPU-only n=0 load probe with `-dev none -ngl 0 --no-op-offload -nkvo` reached about 175 GiB RSS and timed out after 300s without reproducing the old tensor-count mismatch; no decode/quality claim. Artifact: /mnt/raid0/llm/epyc-inference-research/data/hy3_current_v7/hy3-iq1m-mtp-load-n0-cpuonly-20260718T162550Z/summary.json"
@@ -10241,11 +9061,11 @@ roles:
       - data/context_sweep_mi210_20260716T221524_fixed/nemotron_diff14_buun-c8192/summary.txt
       - data/context_sweep_mi210_20260716T221524_fixed/nemotron_diff14_buun-c32768/summary.txt
       scratch_loader:
-        source: /mnt/raid0/llm/tmp/buun-llama-cpp-src  # ARTIFACT LOST (build tree, not a measurement result) — recorded 2026-08-02
+        source: [retired-scratch-location]  # ARTIFACT LOST (build tree, not a measurement result) — recorded 2026-08-02
         branch: rocm-fused-turbo-port
-        cpu_cli: /mnt/raid0/llm/tmp/buun-llama-cpp-src/build-cpu/bin/llama-diffusion-cli  # ARTIFACT LOST (build tree, not a measurement result) — recorded 2026-08-02
-        hip_cli: /mnt/raid0/llm/tmp/buun-llama-cpp-src/build-hip/bin/llama-diffusion-cli  # ARTIFACT LOST (build tree, not a measurement result) — recorded 2026-08-02
-        hip_server: /mnt/raid0/llm/tmp/buun-llama-cpp-src/build-hip/bin/llama-server  # ARTIFACT LOST (build tree, not a measurement result) — recorded 2026-08-02
+        cpu_cli: [retired-scratch-location]  # ARTIFACT LOST (build tree, not a measurement result) — recorded 2026-08-02
+        hip_cli: [retired-scratch-location]  # ARTIFACT LOST (build tree, not a measurement result) — recorded 2026-08-02
+        hip_server: [retired-scratch-location]  # ARTIFACT LOST (build tree, not a measurement result) — recorded 2026-08-02
         local_patch: "Gate HIP FP8 aliases in ggml/src/ggml-cuda/vendors/hip.h behind defined(CDNA3) for ROCm 6.2/gfx90a."
     memory:
       residency: cold
@@ -11852,37 +10672,14 @@ roles:
 
   qwen38_27b_q8_local:
     tier: A
-    description: "Qwen3.8-27B Q8_0 exact local artifact (unsloth build, embeds the nextn/MTP head).
-      2026-08-20: PROMOTED to the PRODUCTION model backing architect_general (:8083, MI210 ROCm0) and
-      its coder_escalation alias, replacing qwen36_27b_mtp_q8_local. 2026-09-22: it ALSO backs the
-      ingest_long_context alias on the same process (operator ruling C2), and the process now runs
-      thinking ON at MEDIUM reasoning effort (ruling C1) with n_ctx raised 65536 -> 196608.
-      ⚠ EVERY PERFORMANCE FIGURE BELOW WAS TAKEN WITH THINKING OFF, at np=1 and short context.
-      None of it transfers to the medium-effort, 196608-context, three-role configuration; those
-      are the re-measurements this lineup change owes. That row is RETAINED unmodified as
-      the rollback anchor — do not delete it. Same-file MTP self-draft, exactly like the Qwen3.6 it
-      replaces; the ggml-org mtp-*.gguf sidecar is redundant for this base."
+    description: "Qwen3.8-27B Q8_0 exact local artifact (unsloth build, embeds the nextn/MTP head). 2026-08-20: PROMOTED to the PRODUCTION model backing architect_general (:8083, MI210 ROCm0) and its coder_escalation alias, replacing qwen36_27b_mtp_q8_local. 2026-09-22: it ALSO backs the ingest_long_context alias on the same process (operator ruling C2), and the process now runs thinking ON at MEDIUM reasoning effort (ruling C1) with n_ctx raised 65536 -> 196608. \u26A0 EVERY PERFORMANCE FIGURE BELOW WAS TAKEN WITH THINKING OFF, at np=1 and short context. None of it transfers to the medium-effort, 196608-context, three-role configuration; those are the re-measurements this lineup change owes. That row is RETAINED unmodified as the rollback anchor \u2014 do not delete it. Same-file MTP self-draft, exactly like the Qwen3.6 it replaces; the ggml-org mtp-*.gguf sidecar is redundant for this base."
     production_throughput:
-      # Every figure below was measured on THIS artifact. Nothing is inherited from
-      # qwen36_27b_mtp_q8_local: its 30.87 baseline / 36.70 vram belong to a different file and
-      # copying them across would be a false attestation.
-      optimized_tps: 55.46        # category=OPTIMUM, draft-mtp n-max 8 (the MEASURED optimum),
-                                  # np=1, 12 real olympiadbench prompts, 2048-tok cap, v9 10125
-      baseline_tps: 27.78         # category=BASELINE, spec OFF, same 12 prompts / same server.
-                                  # MTP is worth 2.00x over this at n-max 8. Never a headline.
-      optimized_tps_long_context: null  # NOT MEASURED at n-max 8. The ~45 t/s flat 2k-32k figure in
-                                  # the np-depth grid was taken at n-max 4; do not reuse it here.
-      contended_tps: null         # NOT MEASURED — no co-residency run for this artifact yet.
-      vram_gib: 37.22             # measured 2026-08-20 at n_slots=4, n_ctx 262144, q8_0 KV,
-                                  # kv_unified=true; 39,963,078,656 B sampled DURING residency
-                                  # (KFD llama-server pid, 58% VRAM). Qwen3.6's was 36.70.
-      attest: "epyc-inference-research/artifacts/architect-bench-gpu-20260814/ —
-        mtp_ab_20260819/ (plain-vs-MTP), mtp_nmax_sweep_20260819/ (depth sweep),
-        q38_vram_shape_20260820/ (VRAM at production shape). All OBSERVATIONS per MEASUREMENT.md."
-      # 2026-09-15 (NIB2-73a): the attested tree was untracked. The distilled results and the
-      # provenance chain (preflight sha256s, linkage-report, server_command, geometry, rocm_during,
-      # kfd_line, capture completeness markers) are now in git; the bulk substrate is not. See
-      # artifacts/architect-bench-gpu-20260814/README.md for the carry boundary.
+      optimized_tps: 55.46
+      baseline_tps: 27.78
+      optimized_tps_long_context: null
+      contended_tps: null
+      vram_gib: 37.22
+      attest: "epyc-inference-research/artifacts/architect-bench-gpu-20260814/ \u2014 mtp_ab_20260819/ (plain-vs-MTP), mtp_nmax_sweep_20260819/ (depth sweep), q38_vram_shape_20260820/ (VRAM at production shape). All OBSERVATIONS per MEASUREMENT.md."
     model:
       name: Qwen3.8-27B-Q8_0
       path: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
@@ -11893,15 +10690,15 @@ roles:
       quant: Q8_0
       size_gb: 27.05
       architecture: qwen35
-      mtp_capable: true           # blk.64.nextn.* embedded in the base (GGUF-header verified)
+      mtp_capable: true
     artifact_status:
       download: present
       observed_date: 2026-08-20
       file_bytes: 29047086048
       provenance: unsloth/Qwen3.8-27B-GGUF
     candidate_roles:
-    - architect_critic    # 2026-09-27 ARCHSWAP: PRIMARY, :8083 MI210 ROCm0 (was architect_general 2026-08-20..09-27)
-    - coder_escalation    # 2026-08-20: alias on the same :8083 process
+    - architect_critic
+    - coder_escalation
     - architect
     - general
     - reasoning
@@ -11909,20 +10706,13 @@ roles:
       type: speculative_decoding
       spec_type: native_mtp_candidate
       optimal_gpu_serving:
-        # Measured optimum — launch with THIS, do not re-derive.
         date: 2026-08-19
         kernel: production-consolidated-v9
         binary: /mnt/raid0/llm/llama.cpp/build-hip/bin/llama-server
         device: MI210 (ROCm0)
         spec_type: draft-mtp
-        spec_draft_n_max: 8       # sweep: n4 51.03 / n6 55.22 / n8 55.46 / n12 51.14 t/s.
-                                  # ⚠ np=1 recipe. The :8083 PRODUCTION shape (np 4, unified) runs 4
-                                  # since 2026-09-24 — np_context_kvu_study_20260924/q38_27b_q8_depth.
-                                  # Curve turns over past 8; n6 vs n8 is inside noise.
-        flags: >-
-          -np 1 -c 32768 -t 8 -tb 8 -b 2048 -ub 2048 -ctk f16 -ctv f16
-          --device ROCm0 -ngl all -fa on --reasoning off
-          --spec-type draft-mtp --spec-draft-n-max 8
+        spec_draft_n_max: 8
+        flags: -np 1 -c 32768 -t 8 -tb 8 -b 2048 -ub 2048 -ctk f16 -ctv f16 --device ROCm0 -ngl all -fa on --reasoning off --spec-type draft-mtp --spec-draft-n-max 8
         decode_t_s: 55.46
         kv_quant:
           k: q8_0
@@ -11936,92 +10726,53 @@ roles:
         dflash2_kv_bytes_per_token_unbounded: 0
         dflash2_swa_window: 2048
         kv_source: gguf_header+c27r5_vram_verified
-      # HISTORY ONLY since DRAFT-SEL-1 (2026-10-01): the selectable list is `drafters` below.
-      # The 2026-08-20 "cannot run on v9" note is superseded: DFlash2 is in the v10
-      # production kernel (champion merge 5c278648a, an ancestor of ffc1bac82;
-      # common/speculative.cpp:42 maps "draft-dflash"). The blocker list is the 08-20 state.
       challenger_under_evaluation:
         name: dflash2-block8
         status: SUPERSEDED_BY_drafters.dflash2
         measured_2026_08_20:
           np: 1
           dflash2_block8_decode_t_s: 70.0
-          matched_mtp_n8_decode_t_s: 55.2      # fresh same-campaign arm; reproduces our 55.46 to 0.5%
+          matched_mtp_n8_decode_t_s: 55.2
           gain_vs_matched_mtp_pct: 26.81
-          mean_draft_acceptance: 0.62804        # vs MTP n-max 8 at 0.48246
+          mean_draft_acceptance: 0.62804
           paired_identity: same 12 prompt fingerprints in order, 36/36 requests, zero errors
         evidence:
         - artifacts/architect-bench-gpu-20260814/dflash2_np1_20260820/campaign-summary.json
         evidence_sha256: e4f9e21fd399c37fceca31e171be0299bcd4c35284d5a5828e3201a8bf50b053
         manifest_sha256: ebfc55f5706d549e7c5e00cf814e968f299491fe9ab23466f83a7dfb6cb6be4e
-        # 2026-09-15 (NIB2-73a): both hashes VERIFIED against the artifacts now carried in git —
-        # campaign-summary.json -> evidence_sha256, dflash2_np1_20260820/sha256sums.txt ->
-        # manifest_sha256. Until today they hashed untracked files, i.e. they were assertions in
-        # every checkout but one. Note sha256sums.txt intentionally seals substrate that was NOT
-        # carried (pq.jsonl, resource-samples.json), so it is not checkable from git alone.
-        build: "llama.cpp-experimental ak/dflash2-qwen38-20260820 @ 2046c64e (PR #27342 forward-port;
-          frozen v9 NOT edited). Requires this non-production binary — it cannot run on v9."
+        build: "llama.cpp-experimental ak/dflash2-qwen38-20260820 @ 2046c64e (PR #27342 forward-port; frozen v9 NOT edited). Requires this non-production binary \u2014 it cannot run on v9."
         blocking_before_selection:
-        - np2/4/8 scaling (this role serves np up to 8; the np1 win does not transfer by assumption,
-          and the upstream PR's own reviewers report scaling problems at concurrency >1)
-        - exact greedy parity vs --spec-type none at temp 0 (losslessness is CLAIMED, not yet verified
-          here; an unverified-parity config must not become a serving selection however fast it is)
-        - block-verify dispatch proof (our gfx90a MMQ patch a6b4b5263 is MTP-verify-shaped, ne11<=1;
-          a block verify is ne11~8 and may miss that path)
-    # DRAFTERS (DRAFT-SEL-1, 2026-10-01) — EVERY acceptable drafter for THIS MODEL, with the
-    # launch params the compiler projects. Which one a server runs is NOT decided here:
-    # epyc-orchestrator orchestration/stack_topology.yaml -> drafter_selection.<server>.
-    # Keys: spec_type, draft_model (required); draft_max, draft_min, draft_p_min,
-    # draft_p_split, ngld, threads_draft (optional launch params); everything else is
-    # metadata carried into the lean's drafter_selection stamp.
+        - np2/4/8 scaling (this role serves np up to 8; the np1 win does not transfer by assumption, and the upstream PR's own reviewers report scaling problems at concurrency >1)
+        - exact greedy parity vs --spec-type none at temp 0 (losslessness is CLAIMED, not yet verified here; an unverified-parity config must not become a serving selection however fast it is)
+        - block-verify dispatch proof (our gfx90a MMQ patch a6b4b5263 is MTP-verify-shaped, ne11<=1; a block verify is ne11~8 and may miss that path)
     drafters:
       mtp:
         spec_type: draft-mtp
-        draft_model: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf   # NEXTN self-draft = same file; launcher omits -md
-        draft_max: 4        # np 2-4 production shape (np_context_kvu_study_20260924/q38_27b_q8_depth);
-                            # np=1 optimum was 8 (mtp_nmax_sweep_20260819)
+        draft_model: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
+        draft_max: 4
         evidence:
         - artifacts/architect-bench-gpu-20260814/mtp_nmax_sweep_20260819/
         - artifacts/np_context_kvu_study_20260924/q38_27b_q8_depth/
       dflash2:
         spec_type: draft-dflash
         draft_model: /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf
-        # 2026-10-03 (STACKCHG-KVPOOL-20261003): 8 -> 7. Drafting is IDENTICAL: the drafter's
-        # trained block_size is 8 (GGUF `dflash.block_size`), a DFlash block yields at most
-        # block_size-1 = 7 draft tokens, and v10 clamps n_max 8 to 7 at load
-        # (common/speculative.cpp:1388-1395, WARN "requested draft size (n_max=8, ...) exceeds
-        # the trained block size 8 -- clamping to 7", logs/llama-server-8083.log:213191).
-        # What 8 DID change: the target's GDN rollback ring is sized from the UNCLAMPED value
-        # (common.h need_n_rs_seq() = draft.n_max; common.cpp:1665), so 8 reserved one ring
-        # snapshot per slot that no draft can use: 4 x 149.625 MiB = 0.58 GiB. 7 still covers
-        # every rollback: n_rollback = draft.size() + 1 - accepted <= 7 = n_rs_seq
-        # (server-context.cpp:4141-4162), so the checkpoint fallback stays off.
-        # 2026-11-24 (STACKCHG-27B-SERVED-RECIPE-20261124): `recipe:` repointed to the SERVED
-        # revision (research 3898a8b9c), which restates THIS row's serving_shape (ctx 393216,
-        # q8_0 KV, kv_unified, draft_n_max 7, batch/ubatch 512, no_mmap, ctx-checkpoints 32,
-        # cache-ram 65536, no-cache-idle-slots). Floor: ak-27b-served-np4-floor-gpu-20261124
-        # CALIBRATED (data/ak-27b-served-np4-floor-gpu-20261124/, 3.37 % serving floor).
-        # The ORIGINAL recipe artifacts/serving-recipes/qwen3.8-27b-q8-gpu-dflash2-np4.json
-        # (draft_n_max 8, ctx 16384, f16 KV, split) is LEFT AS IS and is NOT a served shape: it is the
-        # AutoKernel measurement identity (recipe_hash keys the standing serving floor and sealed
-        # rows; serving-floor identity tests pin it) and AK's DEFAULT_RECIPE still names it.
         draft_max: 7
         ngld: 99
         recipe: artifacts/serving-recipes/qwen3.8-27b-q8-gpu-dflash2-np4-served.json
-        min_kernel: production-consolidated-v10   # 5c278648a "champion: admit DFlash2" is in ffc1bac82
+        min_kernel: production-consolidated-v10
         operator_rulings:
-        - "2026-08-27 epyc-root handoffs/active/autokernel-champion-aggregate.md ruling 3: DFlash2 for Qwen3.8-27B, rest of stack on MTP; lean compiler selects per role"
-        - "2026-10-01 operator: ALWAYS use dflash2 (for the 27B)"
+        - '2026-08-27 epyc-root handoffs/active/autokernel-champion-aggregate.md ruling 3: DFlash2 for Qwen3.8-27B, rest of stack on MTP; lean compiler selects per role'
+        - '2026-10-01 operator: ALWAYS use dflash2 (for the 27B)'
         evidence:
         - artifacts/architect-bench-gpu-20260814/dflash2_np1_20260820/campaign-summary.json
-        qualification_note: "v10 was qualified on candidate DFlash2 vs v9 MTP self-draft (/workspace/artifacts/operator/v10-qualification-20260921-ffc1bac82.json)"
+        qualification_note: v10 was qualified on candidate DFlash2 vs v9 MTP self-draft (/workspace/artifacts/operator/v10-qualification-20260921-ffc1bac82.json)
+        device_draft: ROCm1
     memory:
       residency: cold
       pinned: false
-      cpu_only_candidate: false   # 29 GB dense Q8 — GPU-resident role
+      cpu_only_candidate: false
       gpu_only_candidate: true
       hybrid_candidate: false
-
     chat_template:
       provenance: unsloth_patched_not_stock
       evidence_strength: direct_artifact_digest
@@ -12031,14 +10782,7 @@ roles:
       upstream_template_sha256_12: c3cf9e34abf4
       upstream_ref: Qwen/Qwen3.8-27B
       trailing_marker: '{#- Unsloth fixes - developer role, merged system messages, tool calling #}'
-      evidence: 'Extracted 2026-08-21 from the GGUF header of /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
-        without loading the model; 1,041 bytes larger than stock. Divergences that matter: reasoning_effort
-        ''high'' is silently coerced to ''xhigh'' (template :60-61) where stock raises; the xhigh default
-        injects a 209-char instruction (:59, :66); and the assistant branch (:113-120) reads only
-        message.reasoning_content, never inline <think>, so inline-think history yields a duplicated blank
-        <think></think>. All three sit inside the enable_thinking gate (:58) and are unreachable while
-        chat_template_kwargs.enable_thinking is false. Reachability audit:
-        epyc-root handoffs/active/qwen38-27b-replace-qwen36.md -> Research Intake 2026-08-21 (Q38-T1/T3).'
+      evidence: 'Extracted 2026-08-21 from the GGUF header of /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf without loading the model; 1,041 bytes larger than stock. Divergences that matter: reasoning_effort ''high'' is silently coerced to ''xhigh'' (template :60-61) where stock raises; the xhigh default injects a 209-char instruction (:59, :66); and the assistant branch (:113-120) reads only message.reasoning_content, never inline <think>, so inline-think history yields a duplicated blank <think></think>. All three sit inside the enable_thinking gate (:58) and are unreachable while chat_template_kwargs.enable_thinking is false. Reachability audit: epyc-root handoffs/active/qwen38-27b-replace-qwen36.md -> Research Intake 2026-08-21 (Q38-T1/T3).'
   qwen36_35b_a3b_mtp_q8_local:
     tier: C
     description: >
@@ -12433,7 +11177,65 @@ roles:
     generation_defaults:
       n_tokens: -1
       temperature: 0.2
-
+  qwen4_35b_a3b_q8_local:
+    tier: C
+    description: Operator-authorized v12 frontdoor, 2026-12-10; prior quality stamps do not transfer.
+    model:
+      name: Qwen4-35B-A3B-Q8_0
+      path: /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf
+      quant: Q8_0
+      size_gb: 46.0
+      architecture: qwen4exp
+      ctx_max: 1048576
+      mtp_capable: true
+      use_chat_api: true
+      disable_thinking: true
+      hf_repo: ggml-org/Qwen4-35B-A3B-GGUF
+      hf_revision: 06c1bf24df22f0045948928730f4ac8169a81f30
+      sha256: b03df4acf9c15005f646f0fe5800e08f6612d8e91542037c5efec740752afe97
+      uploader_class: allowlisted_requantizer
+      attention_layers: 10
+      shard_sha256:
+        Qwen4-35B-A3B-Q8_0-00002-of-00003.gguf: 3c4409015f3c39342f41797094ba5d0789c4001c8cf5ad0162292f9737146ff7
+        Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf: 1711040e2f336c3772a028c25efd184327278ee07461ae4f2e913da883f15a8d
+    drafters:
+      mtp:
+        spec_type: draft-mtp
+        draft_model: /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/mtp-Qwen4-35B-A3B-Q8_0-20261207.gguf
+        draft_max: 4
+        draft_p_min: 0.0
+        device_draft: ROCm0
+    performance:
+      baseline_tps: null
+      optimized_tps: null
+  deepseek_v41_flash_mxfp4_cpu_local:
+    tier: C
+    description: Operator-authorized v12 CPU architect, target only; Flash-Next remains the registered fallback.
+    model:
+      name: DeepSeek-V4.1-Flash-1017-MXFP4
+      path: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf
+      quant: MXFP4
+      architecture: deepseek41
+      ctx_max: 1048576
+      split_count: 9
+      use_chat_api: true
+      size_gb: 467.16
+      hf_repo: antirez/deepseek-v4.1-flash-gguf
+      hf_revision: 9dcee51692e6540f697141fc98b097e3c96492a3
+      sha256: 636918b09de6253bf41af29f06aac3ceeda220e46379d8a2058ef92c4e433ed8
+      shard_sha256:
+        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00002-of-00009.gguf: b26d3fc1e6ae1be6c52665542f3c1fee6a33791478f26e6cd90b5a75940a9f96
+        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00003-of-00009.gguf: 20c7fe7adb0578336d8a5e5f9eed521aeb88e8c119ba46e0916cdaab28931c80
+        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00004-of-00009.gguf: 67592ba15870c4292a615666adcc2736b53cc345b2cccb1c36710a0a6caf15b4
+        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00005-of-00009.gguf: ecd04e0aa71bfab8cfe79ea7fef7f35b6be0b6772455139e2081d6ce1dcc18ed
+        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00006-of-00009.gguf: 88214e0cc80fbae578b80c114527e6ce725199684e0b6849475c7d00b3d0f54c
+        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00007-of-00009.gguf: 38939faf3e4258f3ae333f0fa1954ce89515b75ceee90d37bf4ebe5fafe285e6
+        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00008-of-00009.gguf: a9d1634da2ac57459a64b10b69ddedfadda7dcde0e71ca6e55bea7c293c4a9f0
+        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00009-of-00009.gguf: b9832b355288c005da6ef444d02424464dd27f6ebdefeadbec2244264eb65285
+      uploader_class: allowlisted_requantizer
+    drafters: {}
+    acceleration:
+      type: baseline
 process_layout:
   hot_resident:
   # 2026-07-31: this is a FLAT list — it encodes nothing about process sharing. Grouping is by
