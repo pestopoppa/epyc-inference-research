@@ -951,7 +951,10 @@ server_mode:
     slots: 4
     cache_ram: 32768
     ctx_checkpoints: 32
+    # S1 v12 Qwen4: unified QSA indexer O(np^2); split 254.68 vs 62 sum (+4.08x), np=4 at d256k.
+    kv_unified: false
     serving_shape:
+      kv_unified: false
       n_ctx: 262144
       slots_by_shape:
         gpu_host_lane: 4
@@ -1955,6 +1958,7 @@ roles:
   # =============================================================================
 
   frontdoor:
+    kv_unified: false
     tier: A
     description: 'v12: always-resident Qwen4 Q8 + MTP on MI210 #0; worker aliases share :8070.'
     agent_file_compression_operating_point: aggressive
