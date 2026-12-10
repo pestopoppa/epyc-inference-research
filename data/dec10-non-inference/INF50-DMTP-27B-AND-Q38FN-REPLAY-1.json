@@ -1,0 +1,638 @@
+{
+ "id": "INF50-DMTP-27B-AND-Q38FN-REPLAY-1",
+ "date": "2026-12-10",
+ "gpu_used": false,
+ "seed": 20261210,
+ "acceptance_replay": {
+  "run": false,
+  "per_prefix_acceptance_lengths": null,
+  "why": "needs target taps, target verification and native-MTP proposals on shared prefixes; no 27B/120B target forward was allowed and no such captures exist"
+ },
+ "provenance": {
+  "dmtp27": {
+   "repo": "Piggy12/Qwen3.8-27B-DMTP",
+   "revision": "08b5b46dd6371caec248b784c269ea7786492ead",
+   "bytes": 3854060992,
+   "sha256_hf_lfs": "690a4d6b6a5fc4bb0a2e381f987709611a2ed0666c0ec86ee532be212ff90e45",
+   "license": null,
+   "tensors": 83,
+   "arch": "DFlash2T1LowRankResidualDraftModel"
+  },
+  "z27": {
+   "repo": "z-lab/Qwen3.8-27B-DFlash2",
+   "revision": "50307d4c4cde6860d4eee73e2547cd786fe8e8a4",
+   "bytes": 3848817896,
+   "sha256_hf_lfs": "67fc76d68dc5a9415511a4f394ef744d67510cd20e93b37cc2cc7d28e4bab65c",
+   "license": "apache-2.0",
+   "tensors": 81,
+   "arch": "DFlash2DraftModel"
+  },
+  "q38fn": {
+   "repo": "Piggy12/Qwen3.8-next-120b-dmtp",
+   "revision": "99cf86c63a1fc9a7881f45f3c384737c53fb8574",
+   "bytes": 1232365016,
+   "sha256_hf_lfs": "e6df4debb5e55c70e7aea1043ea9d3df0160c66dcb1305059ef0af769c5c653b",
+   "license": "apache-2.0",
+   "tensors": 84,
+   "arch": "Qwen4DMTPT1DraftModel"
+  },
+  "q4": {
+   "repo": "Piggy12/Qwen4-35B-A3B-dmtp",
+   "revision": "dfa64aaed366e4e7082ab7959e0b1bd47c29d3fe",
+   "bytes": 717727840,
+   "sha256_hf_lfs": "63b3df9128975077d50b8242fa595bb0608e8fea17b44f04013b424acfbe4c6a",
+   "license": "apache-2.0",
+   "tensors": 121,
+   "arch": "DFlash2DraftModel"
+  }
+ },
+ "stock_gguf": {
+  "general.license": "apache-2.0",
+  "dflash.block_count": 5,
+  "dflash.context_length": 262144,
+  "dflash.embedding_length": 5120,
+  "dflash.feed_forward_length": 17408,
+  "dflash.attention.head_count": 32,
+  "dflash.attention.head_count_kv": 8,
+  "dflash.attention.causal": false,
+  "dflash.rope.freq_base": 10000000.0,
+  "dflash.attention.layer_norm_rms_epsilon": 9.999999974752427e-07,
+  "dflash.attention.key_length": 128,
+  "dflash.attention.value_length": 128,
+  "dflash.block_size": 8,
+  "dflash.conv_kernel_size": 2,
+  "dflash.conv_group_size": 16,
+  "dflash.selector_rank": 256,
+  "dflash.selector_top_k": 16,
+  "dflash.target_layers": [
+   6,
+   20,
+   34,
+   48,
+   62
+  ],
+  "dflash.attention.sliding_window": 2048,
+  "dflash.attention.sliding_window_pattern": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "tensor_count": 81
+ },
+ "tensor_diff_27b": {
+  "stock_count": 81,
+  "cand_count": 83,
+  "matching": 81,
+  "shape_or_dtype_mismatch": [],
+  "only_stock": [],
+  "only_cand": [
+   "mtp_prefix_conditioner.down.weight",
+   "mtp_prefix_conditioner.up.weight"
+  ]
+ },
+ "weight_delta_27b": {
+  "tensors": 81,
+  "identical": 0,
+  "global_delta_l2": 294.3378342987674,
+  "global_rel_l2": 0.03205979531492377,
+  "rel_median": 0.03973580088873727,
+  "cos_min": -0.9287712187346125,
+  "gguf_vs_stock_rel_max": 0.0055691546905414025,
+  "per_tensor": {
+   "hidden_norm.weight": [
+    1.206,
+    -0.9287712
+   ],
+   "candidate_selector.hidden_projection.weight": [
+    0.2185,
+    0.9780495
+   ],
+   "layers.4.mlp_conv.kernel_projection.weight": [
+    0.1282,
+    0.9919531
+   ],
+   "layers.0.mlp_conv.kernel_projection.weight": [
+    0.1202,
+    0.9929733
+   ],
+   "layers.4.attention_conv.kernel_projection.weight": [
+    0.1127,
+    0.9936944
+   ],
+   "layers.1.mlp_conv.kernel_projection.weight": [
+    0.1102,
+    0.9941514
+   ],
+   "layers.1.attention_conv.kernel_projection.weight": [
+    0.1082,
+    0.9942012
+   ],
+   "layers.3.attention_conv.kernel_projection.weight": [
+    0.1081,
+    0.9942127
+   ],
+   "layers.2.mlp_conv.kernel_projection.weight": [
+    0.1067,
+    0.9945351
+   ],
+   "layers.2.attention_conv.kernel_projection.weight": [
+    0.1062,
+    0.9944228
+   ],
+   "layers.0.attention_conv.kernel_projection.weight": [
+    0.1009,
+    0.9950349
+   ],
+   "layers.3.mlp_conv.kernel_projection.weight": [
+    0.09823,
+    0.9954347
+   ],
+   "candidate_selector.successor_codebook": [
+    0.05655,
+    0.9987014
+   ],
+   "layers.0.self_attn.v_proj.weight": [
+    0.05107,
+    0.9988894
+   ],
+   "layers.1.self_attn.v_proj.weight": [
+    0.04756,
+    0.9990298
+   ],
+   "layers.3.mlp.gate_proj.weight": [
+    0.04717,
+    0.999292
+   ],
+   "layers.0.mlp.gate_proj.weight": [
+    0.04705,
+    0.9992947
+   ],
+   "layers.2.mlp.gate_proj.weight": [
+    0.04675,
+    0.9993122
+   ],
+   "layers.0.mlp.up_proj.weight": [
+    0.04664,
+    0.9993099
+   ],
+   "layers.0.self_attn.o_proj.weight": [
+    0.04657,
+    0.9990968
+   ],
+   "layers.0.self_attn.q_proj.weight": [
+    0.04646,
+    0.9990795
+   ],
+   "layers.1.mlp.gate_proj.weight": [
+    0.04645,
+    0.9993259
+   ],
+   "layers.4.mlp.gate_proj.weight": [
+    0.04604,
+    0.9993428
+   ],
+   "layers.0.mlp.down_proj.weight": [
+    0.04539,
+    0.999372
+   ],
+   "layers.0.self_attn.k_proj.weight": [
+    0.04529,
+    0.9991378
+   ],
+   "layers.2.mlp.down_proj.weight": [
+    0.04526,
+    0.9993785
+   ],
+   "layers.1.mlp.down_proj.weight": [
+    0.04522,
+    0.9993804
+   ],
+   "layers.3.mlp.down_proj.weight": [
+    0.04487,
+    0.9993975
+   ],
+   "layers.1.self_attn.k_proj.weight": [
+    0.04483,
+    0.9991656
+   ],
+   "layers.1.mlp.up_proj.weight": [
+    0.04475,
+    0.9994014
+   ],
+   "layers.2.mlp.up_proj.weight": [
+    0.0444,
+    0.9994186
+   ],
+   "layers.3.mlp.up_proj.weight": [
+    0.04422,
+    0.9994267
+   ],
+   "layers.4.mlp.up_proj.weight": [
+    0.04338,
+    0.999463
+   ],
+   "layers.4.mlp.down_proj.weight": [
+    0.04299,
+    0.9994817
+   ],
+   "layers.1.self_attn.q_proj.weight": [
+    0.04208,
+    0.9992882
+   ],
+   "layers.3.self_attn.k_proj.weight": [
+    0.04165,
+    0.9993068
+   ],
+   "layers.1.self_attn.o_proj.weight": [
+    0.04123,
+    0.9993207
+   ],
+   "layers.4.self_attn.k_proj.weight": [
+    0.04117,
+    0.9993261
+   ],
+   "layers.2.self_attn.k_proj.weight": [
+    0.04092,
+    0.9993378
+   ],
+   "layers.3.self_attn.q_proj.weight": [
+    0.03999,
+    0.9993765
+   ],
+   "layers.0.input_layernorm.weight": [
+    0.03974,
+    0.9997939
+   ],
+   "layers.4.self_attn.q_proj.weight": [
+    0.03925,
+    0.9994084
+   ],
+   "layers.2.self_attn.q_proj.weight": [
+    0.03909,
+    0.9994115
+   ],
+   "layers.2.self_attn.v_proj.weight": [
+    0.03658,
+    0.9995055
+   ],
+   "layers.2.self_attn.o_proj.weight": [
+    0.03618,
+    0.9995225
+   ],
+   "layers.3.self_attn.o_proj.weight": [
+    0.03558,
+    0.999545
+   ],
+   "layers.3.self_attn.v_proj.weight": [
+    0.03347,
+    0.9996176
+   ],
+   "fc.weight": [
+    0.03306,
+    0.999632
+   ],
+   "layers.4.self_attn.o_proj.weight": [
+    0.03244,
+    0.999654
+   ],
+   "layers.4.post_attention_layernorm.weight": [
+    0.03218,
+    0.9999269
+   ],
+   "layers.3.post_attention_layernorm.weight": [
+    0.03166,
+    0.9999606
+   ],
+   "layers.2.post_attention_layernorm.weight": [
+    0.03098,
+    0.9999664
+   ],
+   "layers.1.post_attention_layernorm.weight": [
+    0.03041,
+    0.9999652
+   ],
+   "layers.0.post_attention_layernorm.weight": [
+    0.03035,
+    0.9999277
+   ],
+   "layers.3.mlp_conv.base_kernel": [
+    0.02987,
+    0.999978
+   ],
+   "layers.4.mlp_conv.base_kernel": [
+    0.02957,
+    0.9999819
+   ],
+   "layers.2.mlp_conv.base_kernel": [
+    0.02953,
+    0.9999788
+   ],
+   "layers.1.mlp_conv.base_kernel": [
+    0.02945,
+    0.999978
+   ],
+   "layers.0.mlp_conv.base_kernel": [
+    0.02927,
+    0.9999714
+   ],
+   "layers.4.self_attn.v_proj.weight": [
+    0.02863,
+    0.9997735
+   ],
+   "layers.0.self_attn.q_norm.weight": [
+    0.02244,
+    0.9999936
+   ],
+   "layers.0.self_attn.k_norm.weight": [
+    0.0224,
+    0.9999942
+   ],
+   "layers.0.attention_conv.base_kernel": [
+    0.02195,
+    0.9999598
+   ],
+   "layers.4.input_layernorm.weight": [
+    0.02187,
+    0.99999
+   ],
+   "layers.3.input_layernorm.weight": [
+    0.02087,
+    0.9999908
+   ],
+   "layers.2.input_layernorm.weight": [
+    0.0206,
+    0.9999886
+   ],
+   "layers.1.input_layernorm.weight": [
+    0.0205,
+    0.9999871
+   ],
+   "layers.4.attention_conv.base_kernel": [
+    0.02031,
+    0.9999764
+   ],
+   "layers.3.attention_conv.base_kernel": [
+    0.0202,
+    0.9999771
+   ],
+   "layers.2.attention_conv.base_kernel": [
+    0.02019,
+    0.9999787
+   ],
+   "candidate_selector.predecessor_codebook": [
+    0.02017,
+    0.9999959
+   ],
+   "layers.1.attention_conv.base_kernel": [
+    0.02015,
+    0.9999774
+   ],
+   "norm.weight": [
+    0.01977,
+    0.9999961
+   ],
+   "layers.4.self_attn.q_norm.weight": [
+    0.0187,
+    0.9999933
+   ],
+   "layers.4.self_attn.k_norm.weight": [
+    0.01816,
+    0.9999944
+   ],
+   "layers.3.self_attn.q_norm.weight": [
+    0.0169,
+    0.9999961
+   ],
+   "layers.3.self_attn.k_norm.weight": [
+    0.01675,
+    0.9999968
+   ],
+   "layers.2.self_attn.k_norm.weight": [
+    0.01673,
+    0.9999956
+   ],
+   "layers.2.self_attn.q_norm.weight": [
+    0.01669,
+    0.9999961
+   ],
+   "layers.1.self_attn.q_norm.weight": [
+    0.01451,
+    0.9999946
+   ],
+   "layers.1.self_attn.k_norm.weight": [
+    0.0144,
+    0.9999951
+   ]
+  },
+  "per_tensor_columns": [
+   "rel_l2",
+   "cosine"
+  ],
+  "global_rel_l2_hidden_norm_decoded": 0.03110454677777095
+ },
+ "tap_parity_hf_plus_1": true,
+ "hidden_norm_encoding_27b": {
+  "config_zero_centered": true,
+  "rel_l2_as_stored": 1.2064872980117798,
+  "rel_l2_after_plus_one": 0.006475718226283789,
+  "converter_must_add_one": true
+ },
+ "converter_audit_27b": {
+  "arch": "DFlash2T1LowRankResidualDraftModel",
+  "arch_registered": false,
+  "unmapped_tensors": [
+   "mtp_prefix_conditioner.down.weight",
+   "mtp_prefix_conditioner.up.weight"
+  ],
+  "stock_converter_emits_swa": false,
+  "loads_unmodified": false
+ },
+ "lowrank_contract_27b": {
+  "valid": true,
+  "errors": [],
+  "rank": 256,
+  "reference_main_missing_fields": [
+   "block_attention"
+  ]
+ },
+ "window_license_gate_27b": {
+  "hf_sliding_window": null,
+  "hf_use_sliding_window": false,
+  "runtime_swa_window_size": 2048,
+  "stock_hf_sliding_window": 2048,
+  "stock_gguf_sliding_window": 2048,
+  "window_conflict": true,
+  "required_gguf_sliding_window": 2048,
+  "license_declared": false,
+  "license_tag": null,
+  "license_gate": "BLOCK_UNSTATED"
+ },
+ "conditioner_27b": {
+  "spectrum": {
+   "rank": 256,
+   "sigma_max": 0.6155595897022893,
+   "sigma_median": 0.1227022034609478,
+   "sigma_min": 0.07425368559504508,
+   "fro": 2.2400328141380426,
+   "stable_rank": 13.242456581639331,
+   "k90": 194,
+   "k99": 248
+  },
+  "down_fro": 19.599591615609707,
+  "up_fro": 1.9675156922092827,
+  "residual_bound_sigma_max_sqrt_h": 44.04585877683835,
+  "synthetic_isotropic_hidden": {
+   "n": 512,
+   "delta_norm_median": 2.2016007900238037,
+   "delta_norm_p95": 2.5050904750823975,
+   "embedding_norm_median": 0.9568688273429871,
+   "delta_over_embedding_median": 2.332115650177002,
+   "delta_over_embedding_p95": 3.110682249069214
+  },
+  "proxy_27b_token_embedding_directions_NOT_hidden_states": {
+   "n": 512,
+   "delta_norm_median": 2.1996190547943115,
+   "delta_norm_p95": 2.4855027198791504,
+   "embedding_norm_median": 0.9568688273429871,
+   "delta_over_embedding_median": 2.311734676361084,
+   "delta_over_embedding_p95": 3.136338233947754
+  },
+  "embedding_source": "Qwen3.8-27B-Q8_0 token_embd, 512 random rows"
+ },
+ "conditioner_qwen4": {
+  "spectrum": {
+   "rank": 256,
+   "sigma_max": 27.46013255376416,
+   "sigma_median": 7.372569769265956,
+   "sigma_min": 4.289841245708058,
+   "fro": 130.88791865381603,
+   "stable_rank": 22.719243426288788,
+   "k90": 194,
+   "k99": 248
+  },
+  "captured_qwen4_mtp_head_input_hidden": {
+   "n": 1521,
+   "delta_norm_median": 1.1767336130142212,
+   "delta_norm_p95": 1.4542090892791748,
+   "embedding_norm_median": 0.5725179314613342,
+   "delta_over_embedding_median": 2.0824103355407715,
+   "delta_over_embedding_p95": 3.0856645107269287
+  },
+  "caveat": "real llama.cpp MTP hidden dump (2026-12-08); its step alignment to T1 was not checked; embedding rows are random, not the actual T1"
+ },
+ "qwen4_graph_delta": {
+  "dmtp": {
+   "ffn": 512,
+   "head_dim": 256,
+   "taps_hf": [
+    0,
+    10,
+    20,
+    30,
+    39
+   ],
+   "feature": "post_next_hc_mix",
+   "hc": "gated_residual_simple",
+   "output_gate": true,
+   "mrope": [
+    11,
+    11,
+    10
+   ],
+   "layer_types": [
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "full_attention"
+   ],
+   "window": 2048,
+   "tensors": 121
+  },
+  "our_gufo_dflash2": {
+   "ffn": 6144,
+   "head_dim": 128,
+   "taps_gguf": [
+    20,
+    24,
+    28,
+    32,
+    36
+   ],
+   "tensors": 81,
+   "window": 2048
+  },
+  "zero_centered_gamma": {
+   "block_norms": true,
+   "hidden_norm": true,
+   "pre_fc_norm": true,
+   "hc_norm": true
+  },
+  "hc_tensors": 43,
+  "output_gate_tensors": 5,
+  "unmapped_by_stock_dflash2_layout": 51
+ },
+ "q38fn": {
+  "hidden": 2560,
+  "taps": [
+   5,
+   15,
+   25,
+   35,
+   45
+  ],
+  "conditioner": {
+   "mtp_prefix_conditioner.linear_fc.weight": [
+    2560,
+    5120
+   ],
+   "mtp_prefix_conditioner.norm1.weight": [
+    2560
+   ],
+   "mtp_prefix_conditioner.norm2.weight": [
+    2560
+   ]
+  },
+  "conditioner_form": "E(T1) + linear_fc(cat(RMS(E_T1), RMS(h)))",
+  "sliding_window_hf": 2049,
+  "swa_window_size": 2048,
+  "dflash_proposals": 7,
+  "forward_replay": "not run (no 2560-wide MTP hidden captured); header and config audit only"
+ },
+ "layout_dependency": {
+  "affects": [
+   "COLAB-DF2-BLOCK16-SWEEP-1",
+   "COLAB-SELECTOR-FIT-1"
+  ],
+  "layout": "dual anchor [A,T1,MASK*(K-2)]; T1 from native MTP; drafter proposes and selector scores T2..K only",
+  "consequence": "A selector fit or block-16 sweep on the single-anchor [A,MASK*(K-1)] layout does not carry over; fix the layout first. The released drafters are block_size 8."
+ },
+ "verdict": {
+  "qwen38_27b_dmtp_minimal_port": {
+   "gate": "HOLD",
+   "blockers": [
+    "HF repo states no license: owner clarification required",
+    "no acceptance replay: DMTP vs native MTP and DFlash2 is unmeasured locally"
+   ],
+   "port_work": [
+    "converter arch + down/up mapping",
+    "add 1.0 to hidden_norm (zero-centered export)",
+    "write SWA 2048 explicitly",
+    "graph add on T1 row",
+    "MTP-first driver [A,T1,MASK*6], hidden from the step that predicted T1",
+    "selector slots T2..T7"
+   ]
+  },
+  "qwen4_35b_dmtp_graph_port": {
+   "gate": "HOLD",
+   "blockers": [
+    "new graph: gated-residual HC, attention output gate, MRoPE, post_next_hc_mix taps",
+    "no acceptance replay against gufo DFlash2 and native MTP",
+    "reopen after the 27B premise passes or a Qwen4 shared-prefix replay exists"
+   ]
+  },
+  "preferred_first": "qwen38_27b (cheaper port), once license is clarified"
+ }
+}
