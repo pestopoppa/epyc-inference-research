@@ -1,0 +1,171 @@
+{
+  "schema": "gpu-showcase-matrix.v2",
+  "corpus": "llama.cpp C++/HIP real source code (rotated per slot)",
+  "card_id": "gpu-qwen4-q8-ple-pure-np8-128k",
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+  "commit": "fdfabc802",
+  "build": "b11498",
+  "hip_visible_devices": "1",
+  "spec": {
+    "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+    "flags": [
+      "-fa",
+      "on",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0",
+      "--no-kv-unified",
+      "-np",
+      "8",
+      "-c",
+      "1064960",
+      "-b",
+      "2048",
+      "-ub",
+      "512",
+      "--ctx-checkpoints",
+      "40",
+      "--checkpoint-min-step",
+      "4096",
+      "--checkpoint-after-gen",
+      "--no-cache-idle-slots",
+      "--cache-ram",
+      "0",
+      "--reasoning",
+      "off"
+    ],
+    "env": {
+      "LLAMA_PLE_PINNED": "1"
+    },
+    "kv_unified": false,
+    "depths": [
+      [
+        "d128k",
+        131072
+      ]
+    ],
+    "nps": [
+      8
+    ],
+    "max_ctx_pool": 1064960,
+    "max_per_slot_ctx": 133120,
+    "conc_n_predict": 320,
+    "strict_cache_assert": true
+  },
+  "cells": {
+    "np8@d128k": {
+      "np": 8,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "status": "PASS",
+      "value": 316.55,
+      "overlap_s": 8.021,
+      "overlap_toks": 2539,
+      "steady_sum_tps": 316.55,
+      "n_predict": 320,
+      "cache_n": [
+        131009,
+        130922,
+        130968,
+        130912,
+        130956,
+        130910,
+        130620,
+        130412
+      ],
+      "prompt_n": [
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        39.61,
+        39.56,
+        39.52,
+        39.47,
+        39.43,
+        39.38,
+        39.34,
+        38.64
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 53.45
+    }
+  },
+  "calibration": {
+    "0": {
+      "segments": [
+        632
+      ],
+      "tokens": [
+        131013
+      ]
+    },
+    "1": {
+      "segments": [
+        553
+      ],
+      "tokens": [
+        130926
+      ]
+    },
+    "2": {
+      "segments": [
+        479
+      ],
+      "tokens": [
+        130972
+      ]
+    },
+    "3": {
+      "segments": [
+        427
+      ],
+      "tokens": [
+        130916
+      ]
+    },
+    "4": {
+      "segments": [
+        439
+      ],
+      "tokens": [
+        130960
+      ]
+    },
+    "5": {
+      "segments": [
+        507
+      ],
+      "tokens": [
+        130914
+      ]
+    },
+    "6": {
+      "segments": [
+        535
+      ],
+      "tokens": [
+        130624
+      ]
+    },
+    "7": {
+      "segments": [
+        361
+      ],
+      "tokens": [
+        130416
+      ]
+    }
+  },
+  "vram_loaded_gib": 53.29,
+  "vram_total_gib": 63.98,
+  "updated_at": "2026-12-10T20:31:20.286304+00:00",
+  "completed": true
+}

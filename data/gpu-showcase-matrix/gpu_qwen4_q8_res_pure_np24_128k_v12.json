@@ -1,0 +1,151 @@
+{
+  "schema": "gpu-showcase-matrix.v2",
+  "corpus": "llama.cpp C++/HIP real source code (rotated per slot)",
+  "card_id": "gpu-qwen4-q8-res-pure-np24-128k",
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+  "commit": "fdfabc802",
+  "build": "b11498",
+  "hip_visible_devices": "1",
+  "spec": {
+    "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+    "flags": [
+      "-fa",
+      "on",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0",
+      "--no-kv-unified",
+      "-np",
+      "4",
+      "-c",
+      "532480",
+      "-b",
+      "2048",
+      "-ub",
+      "1024",
+      "--ctx-checkpoints",
+      "40",
+      "--checkpoint-min-step",
+      "4096",
+      "--checkpoint-after-gen",
+      "--no-cache-idle-slots",
+      "--cache-ram",
+      "0",
+      "--reasoning",
+      "off"
+    ],
+    "env": {},
+    "kv_unified": false,
+    "depths": [
+      [
+        "d128k",
+        131072
+      ]
+    ],
+    "nps": [
+      2,
+      4
+    ],
+    "max_ctx_pool": 532480,
+    "max_per_slot_ctx": 133120,
+    "conc_n_predict": 320,
+    "strict_cache_assert": true
+  },
+  "cells": {
+    "np2@d128k": {
+      "np": 2,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "status": "PASS",
+      "value": 148.31,
+      "overlap_s": 4.2884,
+      "overlap_toks": 636,
+      "steady_sum_tps": 148.31,
+      "n_predict": 320,
+      "cache_n": [
+        131009,
+        130922
+      ],
+      "prompt_n": [
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        74.06,
+        73.41
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 57.19
+    },
+    "np4@d128k": {
+      "np": 4,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "status": "PASS",
+      "value": 243.25,
+      "overlap_s": 5.2169,
+      "overlap_toks": 1269,
+      "steady_sum_tps": 243.25,
+      "n_predict": 320,
+      "cache_n": [
+        131054,
+        130967,
+        130968,
+        130912
+      ],
+      "prompt_n": [
+        4,
+        4,
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        60.06,
+        59.94,
+        60.66,
+        59.84
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 57.19
+    }
+  },
+  "calibration": {
+    "0": {
+      "segments": [
+        632
+      ],
+      "tokens": [
+        131013
+      ]
+    },
+    "1": {
+      "segments": [
+        553
+      ],
+      "tokens": [
+        130926
+      ]
+    },
+    "2": {
+      "segments": [
+        479
+      ],
+      "tokens": [
+        130972
+      ]
+    },
+    "3": {
+      "segments": [
+        427
+      ],
+      "tokens": [
+        130916
+      ]
+    }
+  },
+  "vram_loaded_gib": 57.02,
+  "vram_total_gib": 63.98,
+  "updated_at": "2026-12-10T20:17:31.613289+00:00",
+  "completed": true
+}

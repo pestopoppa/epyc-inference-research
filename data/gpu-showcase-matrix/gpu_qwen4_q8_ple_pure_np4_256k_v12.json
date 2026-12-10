@@ -1,0 +1,127 @@
+{
+  "schema": "gpu-showcase-matrix.v2",
+  "corpus": "llama.cpp C++/HIP real source code (rotated per slot)",
+  "card_id": "gpu-qwen4-q8-ple-pure-np4-256k",
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+  "commit": "fdfabc802",
+  "build": "b11498",
+  "hip_visible_devices": "0",
+  "spec": {
+    "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+    "flags": [
+      "-fa",
+      "on",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0",
+      "--no-kv-unified",
+      "-np",
+      "4",
+      "-c",
+      "1056768",
+      "-b",
+      "2048",
+      "-ub",
+      "512",
+      "--ctx-checkpoints",
+      "40",
+      "--checkpoint-min-step",
+      "4096",
+      "--checkpoint-after-gen",
+      "--no-cache-idle-slots",
+      "--cache-ram",
+      "0",
+      "--reasoning",
+      "off"
+    ],
+    "env": {
+      "LLAMA_PLE_PINNED": "1"
+    },
+    "kv_unified": false,
+    "depths": [
+      [
+        "d256k",
+        262144
+      ]
+    ],
+    "nps": [
+      4
+    ],
+    "max_ctx_pool": 1056768,
+    "max_per_slot_ctx": 264192,
+    "conc_n_predict": 320,
+    "strict_cache_assert": true
+  },
+  "cells": {
+    "np4@d256k": {
+      "np": 4,
+      "depth_label": "d256k",
+      "depth": 262144,
+      "status": "PASS",
+      "value": 209.97,
+      "overlap_s": 6.0485,
+      "overlap_toks": 1270,
+      "steady_sum_tps": 209.97,
+      "n_predict": 320,
+      "cache_n": [
+        262036,
+        262139,
+        261977,
+        261937
+      ],
+      "prompt_n": [
+        49,
+        49,
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        52.34,
+        52.23,
+        52.14,
+        51.11
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 55.28
+    }
+  },
+  "calibration": {
+    "0": {
+      "segments": [
+        1231
+      ],
+      "tokens": [
+        262040
+      ]
+    },
+    "1": {
+      "segments": [
+        1013
+      ],
+      "tokens": [
+        262143
+      ]
+    },
+    "2": {
+      "segments": [
+        996
+      ],
+      "tokens": [
+        261981
+      ]
+    },
+    "3": {
+      "segments": [
+        844
+      ],
+      "tokens": [
+        261941
+      ]
+    }
+  },
+  "vram_loaded_gib": 55.12,
+  "vram_total_gib": 63.98,
+  "updated_at": "2026-12-10T20:23:45.501370+00:00",
+  "completed": true
+}

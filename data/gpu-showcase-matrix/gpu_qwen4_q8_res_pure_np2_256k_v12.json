@@ -1,0 +1,103 @@
+{
+  "schema": "gpu-showcase-matrix.v2",
+  "corpus": "llama.cpp C++/HIP real source code (rotated per slot)",
+  "card_id": "gpu-qwen4-q8-res-pure-np2-256k",
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+  "commit": "fdfabc802",
+  "build": "b11498",
+  "hip_visible_devices": "1",
+  "spec": {
+    "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+    "flags": [
+      "-fa",
+      "on",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0",
+      "--no-kv-unified",
+      "-np",
+      "2",
+      "-c",
+      "532480",
+      "-b",
+      "2048",
+      "-ub",
+      "512",
+      "--ctx-checkpoints",
+      "40",
+      "--checkpoint-min-step",
+      "4096",
+      "--checkpoint-after-gen",
+      "--no-cache-idle-slots",
+      "--cache-ram",
+      "0",
+      "--reasoning",
+      "off"
+    ],
+    "env": {},
+    "kv_unified": false,
+    "depths": [
+      [
+        "d256k",
+        262144
+      ]
+    ],
+    "nps": [
+      2
+    ],
+    "max_ctx_pool": 532480,
+    "max_per_slot_ctx": 266240,
+    "conc_n_predict": 320,
+    "strict_cache_assert": true
+  },
+  "cells": {
+    "np2@d256k": {
+      "np": 2,
+      "depth_label": "d256k",
+      "depth": 262144,
+      "status": "PASS",
+      "value": 141.62,
+      "overlap_s": 4.4838,
+      "overlap_toks": 635,
+      "steady_sum_tps": 141.62,
+      "n_predict": 320,
+      "cache_n": [
+        262036,
+        262139
+      ],
+      "prompt_n": [
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        70.68,
+        69.75
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 56.96
+    }
+  },
+  "calibration": {
+    "0": {
+      "segments": [
+        1231
+      ],
+      "tokens": [
+        262040
+      ]
+    },
+    "1": {
+      "segments": [
+        1013
+      ],
+      "tokens": [
+        262143
+      ]
+    }
+  },
+  "vram_loaded_gib": 56.8,
+  "vram_total_gib": 63.98,
+  "updated_at": "2026-12-10T20:22:23.580771+00:00",
+  "completed": true
+}

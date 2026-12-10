@@ -1,0 +1,100 @@
+[
+  {
+    "name": "q8_res_pure_np8_512k_ub1024",
+    "ctx": 532480,
+    "np": 8,
+    "ub": 1024,
+    "mtp": false,
+    "ple_pinned": false,
+    "fit": true,
+    "vram_gib": 56.57
+  },
+  {
+    "name": "q8_res_pure_np4_512k_ub1024",
+    "ctx": 532480,
+    "np": 4,
+    "ub": 1024,
+    "mtp": false,
+    "ple_pinned": false,
+    "fit": true,
+    "vram_gib": 56.85
+  },
+  {
+    "name": "q8_res_mtp_np1_512k_ub512",
+    "ctx": 528384,
+    "np": 1,
+    "ub": 512,
+    "mtp": true,
+    "ple_pinned": false,
+    "fit": true,
+    "vram_gib": 62.3
+  },
+  {
+    "name": "q8_ple_mtp_np1_1M_ub256",
+    "ctx": 1052672,
+    "np": 1,
+    "ub": 256,
+    "mtp": true,
+    "ple_pinned": true,
+    "fit": true,
+    "vram_gib": 60.92
+  },
+  {
+    "name": "q8_ple_pure_np8_1M_ub512",
+    "ctx": 1064960,
+    "np": 8,
+    "ub": 512,
+    "mtp": false,
+    "ple_pinned": true,
+    "fit": true,
+    "vram_gib": 53.11
+  },
+  {
+    "name": "q8_ple_pure_np4_1M_ub512",
+    "ctx": 1056768,
+    "np": 4,
+    "ub": 512,
+    "mtp": false,
+    "ple_pinned": true,
+    "fit": true,
+    "vram_gib": 55.12
+  },
+  {
+    "name": "q8_ple_pure_np2_1M_ub512",
+    "ctx": 1056768,
+    "np": 2,
+    "ub": 512,
+    "mtp": false,
+    "ple_pinned": true,
+    "fit": true,
+    "vram_gib": 56.38
+  },
+  {
+    "name": "q8_ple_pure_np8_2M_ub256",
+    "ctx": 2113536,
+    "np": 8,
+    "ub": 256,
+    "mtp": false,
+    "ple_pinned": true,
+    "fit": false,
+    "err": [
+      "0.04.652.805 E llama_init_from_model: failed to initialize the context: failed to allocate buffer for kv cache",
+      "0.04.652.811 E cmn  common_init_: failed to create context with model '/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf'",
+      "0.04.652.816 E cmn  common_init_: failed to create context with model '/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf'"
+    ]
+  },
+  {
+    "name": "q8_ple_pure_np2_2M_ub256",
+    "ctx": 2105344,
+    "np": 2,
+    "ub": 256,
+    "mtp": false,
+    "ple_pinned": true,
+    "fit": false,
+    "err": [
+      "0.04.699.022 E llama_init_from_model: failed to initialize the context: failed to allocate buffer for kv cache",
+      "0.04.699.026 E cmn  common_init_: failed to create context with model '/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf'",
+      "0.04.699.032 E cmn  common_init_: failed to create context with model '/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf'"
+    ]
+  }
+]

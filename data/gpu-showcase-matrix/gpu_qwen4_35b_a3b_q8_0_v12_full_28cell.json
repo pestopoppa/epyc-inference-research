@@ -1,0 +1,753 @@
+{
+  "schema": "gpu-showcase-matrix.v2.merged",
+  "card_id": "gpu-qwen4-35b-a3b",
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+  "commit": "fdfabc802ac26c13b1b1bd9dfd6de53508b80972",
+  "short_sha": "fdfabc802",
+  "build": "b11498",
+  "model": "Qwen4-35B-A3B",
+  "quant": "Q8_0 (canonical lossless Q8_0 GGUF; resident <=512k KV, LLAMA_PLE_PINNED=1 for 1.06M KV; 2.05M+ KV OOMs 64 GiB)",
+  "kv_quant": "q8_0/q8_0 (symmetric Q8_0 required for fused ggml_cuda_qsa_sparse top-k 2048)",
+  "native_ctx_train": 1048576,
+  "columns": [
+    "Short",
+    "d32k",
+    "d64k",
+    "d128k",
+    "d256k",
+    "d512k",
+    "d1M"
+  ],
+  "nps": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "measured_cells": 22,
+  "oom_cells": 6,
+  "total_cells": 28,
+  "updated_at": "2026-12-10T20:34:57.415126+00:00",
+  "vram_probe_receipt": "QWEN4_Q8_VRAM_FIT_PROBE_20261210.json",
+  "prefill_witness_tps": {
+    "d32k_ub1024_res": 3442.0,
+    "d64k_ub1024_res": 2994.0,
+    "d32k_np1_mtp_ub512": 2496.5,
+    "d64k_np1_mtp_ub512": 2325.2,
+    "d128k_np1_mtp_ub512": 2137.0,
+    "d256k_np1_mtp_ub512": 1828.7,
+    "d512k_np1_mtp_ub512": 1476.4,
+    "d1M_np1_mtp_ub256": 1045.5
+  },
+  "cells": {
+    "np1@Short": {
+      "np": 1,
+      "depth_label": "Short",
+      "depth": 1024,
+      "status": "PASS",
+      "value": 164.34,
+      "decode_tps": 164.34,
+      "pp_tps": 1351.6,
+      "warm_prompt_n": 940,
+      "warm_cache_n": 0,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 936,
+      "predicted_n": 160,
+      "draft_acc": 0.6667,
+      "vram_gib": 62.22,
+      "source_receipt": "np1_512k_res_mtp",
+      "ple_pinned": false,
+      "mode": "Q8_0 MTP d=2 (resident)"
+    },
+    "np1@d32k": {
+      "np": 1,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "status": "PASS",
+      "value": 168.13,
+      "decode_tps": 168.13,
+      "pp_tps": 2496.5,
+      "warm_prompt_n": 31667,
+      "warm_cache_n": 936,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 32599,
+      "predicted_n": 160,
+      "draft_acc": 0.9107,
+      "vram_gib": 62.24,
+      "source_receipt": "np1_512k_res_mtp",
+      "ple_pinned": false,
+      "mode": "Q8_0 MTP d=2 (resident)"
+    },
+    "np1@d64k": {
+      "np": 1,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "status": "PASS",
+      "value": 167.92,
+      "decode_tps": 167.92,
+      "pp_tps": 2325.2,
+      "warm_prompt_n": 32804,
+      "warm_cache_n": 32599,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 65399,
+      "predicted_n": 160,
+      "draft_acc": 0.963,
+      "vram_gib": 62.25,
+      "source_receipt": "np1_512k_res_mtp",
+      "ple_pinned": false,
+      "mode": "Q8_0 MTP d=2 (resident)"
+    },
+    "np1@d128k": {
+      "np": 1,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "status": "PASS",
+      "value": 131.78,
+      "decode_tps": 131.78,
+      "pp_tps": 2137.0,
+      "warm_prompt_n": 65614,
+      "warm_cache_n": 65399,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 131009,
+      "predicted_n": 160,
+      "draft_acc": 0.768,
+      "vram_gib": 62.25,
+      "source_receipt": "np1_512k_res_mtp",
+      "ple_pinned": false,
+      "mode": "Q8_0 MTP d=2 (resident)"
+    },
+    "np1@d256k": {
+      "np": 1,
+      "depth_label": "d256k",
+      "depth": 262144,
+      "status": "PASS",
+      "value": 103.23,
+      "decode_tps": 103.23,
+      "pp_tps": 1828.7,
+      "warm_prompt_n": 131031,
+      "warm_cache_n": 131009,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 262036,
+      "predicted_n": 160,
+      "draft_acc": 0.6496,
+      "vram_gib": 62.25,
+      "source_receipt": "np1_512k_res_mtp",
+      "ple_pinned": false,
+      "mode": "Q8_0 MTP d=2 (resident)"
+    },
+    "np1@d512k": {
+      "np": 1,
+      "depth_label": "d512k",
+      "depth": 524288,
+      "status": "PASS",
+      "value": 89.45,
+      "decode_tps": 89.45,
+      "pp_tps": 1476.4,
+      "warm_prompt_n": 262144,
+      "warm_cache_n": 262036,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 524176,
+      "predicted_n": 160,
+      "draft_acc": 0.8235,
+      "vram_gib": 62.25,
+      "source_receipt": "np1_512k_res_mtp",
+      "ple_pinned": false,
+      "mode": "Q8_0 MTP d=2 (resident)"
+    },
+    "np1@d1M": {
+      "np": 1,
+      "depth_label": "d1M",
+      "depth": 1048576,
+      "status": "PASS",
+      "value": 35.55,
+      "decode_tps": 35.55,
+      "pp_tps": 1045.5,
+      "warm_prompt_n": 1048486,
+      "warm_cache_n": 0,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 1048482,
+      "predicted_n": 44,
+      "draft_acc": 0.3208,
+      "vram_gib": 60.86,
+      "source_receipt": "np1_1M_ple_mtp",
+      "ple_pinned": true,
+      "mode": "Q8_0 MTP d=2 (LLAMA_PLE_PINNED=1, 1.05M KV)"
+    },
+    "np2@Short": {
+      "np": 2,
+      "depth_label": "Short",
+      "depth": 1024,
+      "status": "PASS",
+      "value": 191.63,
+      "overlap_s": 3.3241,
+      "overlap_toks": 637,
+      "steady_sum_tps": 191.63,
+      "n_predict": 320,
+      "cache_n": [
+        936,
+        781
+      ],
+      "prompt_n": [
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        96.26,
+        96.05
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 56.72,
+      "source_receipt": "np248_64k_res_pure",
+      "ple_pinned": false,
+      "mode": "Q8_0 pure (resident)"
+    },
+    "np2@d32k": {
+      "np": 2,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "status": "PASS",
+      "value": 165.44,
+      "overlap_s": 3.8382,
+      "overlap_toks": 635,
+      "steady_sum_tps": 165.44,
+      "n_predict": 320,
+      "cache_n": [
+        32599,
+        32535
+      ],
+      "prompt_n": [
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        82.76,
+        82.22
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 56.74,
+      "source_receipt": "np248_64k_res_pure",
+      "ple_pinned": false,
+      "mode": "Q8_0 pure (resident)"
+    },
+    "np2@d64k": {
+      "np": 2,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "status": "PASS",
+      "value": 154.14,
+      "overlap_s": 4.1262,
+      "overlap_toks": 636,
+      "steady_sum_tps": 154.14,
+      "n_predict": 320,
+      "cache_n": [
+        65399,
+        65381
+      ],
+      "prompt_n": [
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        76.91,
+        76.19
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 56.74,
+      "source_receipt": "np248_64k_res_pure",
+      "ple_pinned": false,
+      "mode": "Q8_0 pure (resident)"
+    },
+    "np2@d128k": {
+      "np": 2,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "status": "PASS",
+      "value": 148.31,
+      "overlap_s": 4.2884,
+      "overlap_toks": 636,
+      "steady_sum_tps": 148.31,
+      "n_predict": 320,
+      "cache_n": [
+        131009,
+        130922
+      ],
+      "prompt_n": [
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        74.06,
+        73.41
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 57.19,
+      "source_receipt": "np24_128k_res_pure",
+      "ple_pinned": false,
+      "mode": "Q8_0 pure (resident)"
+    },
+    "np2@d256k": {
+      "np": 2,
+      "depth_label": "d256k",
+      "depth": 262144,
+      "status": "PASS",
+      "value": 141.62,
+      "overlap_s": 4.4838,
+      "overlap_toks": 635,
+      "steady_sum_tps": 141.62,
+      "n_predict": 320,
+      "cache_n": [
+        262036,
+        262139
+      ],
+      "prompt_n": [
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        70.68,
+        69.75
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 56.96,
+      "source_receipt": "np2_256k_res_pure",
+      "ple_pinned": false,
+      "mode": "Q8_0 pure (resident)"
+    },
+    "np2@d512k": {
+      "np": 2,
+      "depth_label": "d512k",
+      "depth": 524288,
+      "status": "PASS",
+      "value": 127.84,
+      "overlap_s": 4.9749,
+      "overlap_toks": 636,
+      "steady_sum_tps": 127.84,
+      "n_predict": 320,
+      "cache_n": [
+        524176,
+        524198
+      ],
+      "prompt_n": [
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        63.48,
+        62.39
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 56.56,
+      "source_receipt": "np2_512k_ple_pure",
+      "ple_pinned": true,
+      "mode": "Q8_0 pure (LLAMA_PLE_PINNED=1, 1.06M KV)"
+    },
+    "np2@d1M": {
+      "np": 2,
+      "depth_label": "d1M",
+      "depth": 1048576,
+      "status": "OOM_64GIB",
+      "value": null,
+      "needed_kv_tokens": 2105344,
+      "note": "Verified 64 GiB HBM2e OOM ceiling in upfront Q8_0 probe (QWEN4_Q8_VRAM_FIT_PROBE_20261210.json: >=2.05M KV exceeds 64 GiB on Q8_0 even with LLAMA_PLE_PINNED=1; use Q4_K_M for 2.05M KV)"
+    },
+    "np4@Short": {
+      "np": 4,
+      "depth_label": "Short",
+      "depth": 1024,
+      "status": "PASS",
+      "value": 316.33,
+      "overlap_s": 4.0148,
+      "overlap_toks": 1270,
+      "steady_sum_tps": 316.33,
+      "n_predict": 320,
+      "cache_n": [
+        981,
+        826,
+        784,
+        967
+      ],
+      "prompt_n": [
+        4,
+        4,
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        78.65,
+        78.52,
+        79.05,
+        78.91
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 56.72,
+      "source_receipt": "np248_64k_res_pure",
+      "ple_pinned": false,
+      "mode": "Q8_0 pure (resident)"
+    },
+    "np4@d32k": {
+      "np": 4,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "status": "PASS",
+      "value": 279.16,
+      "overlap_s": 4.5385,
+      "overlap_toks": 1267,
+      "steady_sum_tps": 279.16,
+      "n_predict": 320,
+      "cache_n": [
+        32644,
+        32580,
+        32707,
+        32711
+      ],
+      "prompt_n": [
+        4,
+        4,
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        67.77,
+        65.01,
+        69.4,
+        69.28
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 56.74,
+      "source_receipt": "np248_64k_res_pure",
+      "ple_pinned": false,
+      "mode": "Q8_0 pure (resident)"
+    },
+    "np4@d64k": {
+      "np": 4,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "status": "PASS",
+      "value": 255.16,
+      "overlap_s": 4.9615,
+      "overlap_toks": 1266,
+      "steady_sum_tps": 255.16,
+      "n_predict": 320,
+      "cache_n": [
+        65444,
+        65426,
+        65383,
+        65424
+      ],
+      "prompt_n": [
+        4,
+        4,
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        62.75,
+        59.93,
+        63.4,
+        63.29
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 56.74,
+      "source_receipt": "np248_64k_res_pure",
+      "ple_pinned": false,
+      "mode": "Q8_0 pure (resident)"
+    },
+    "np4@d128k": {
+      "np": 4,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "status": "PASS",
+      "value": 243.25,
+      "overlap_s": 5.2169,
+      "overlap_toks": 1269,
+      "steady_sum_tps": 243.25,
+      "n_predict": 320,
+      "cache_n": [
+        131054,
+        130967,
+        130968,
+        130912
+      ],
+      "prompt_n": [
+        4,
+        4,
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        60.06,
+        59.94,
+        60.66,
+        59.84
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 57.19,
+      "source_receipt": "np24_128k_res_pure",
+      "ple_pinned": false,
+      "mode": "Q8_0 pure (resident)"
+    },
+    "np4@d256k": {
+      "np": 4,
+      "depth_label": "d256k",
+      "depth": 262144,
+      "status": "PASS",
+      "value": 209.97,
+      "overlap_s": 6.0485,
+      "overlap_toks": 1270,
+      "steady_sum_tps": 209.97,
+      "n_predict": 320,
+      "cache_n": [
+        262036,
+        262139,
+        261977,
+        261937
+      ],
+      "prompt_n": [
+        49,
+        49,
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        52.34,
+        52.23,
+        52.14,
+        51.11
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 55.28,
+      "source_receipt": "np4_256k_ple_pure",
+      "ple_pinned": true,
+      "mode": "Q8_0 pure (LLAMA_PLE_PINNED=1, 1.06M KV)"
+    },
+    "np4@d512k": {
+      "np": 4,
+      "depth_label": "d512k",
+      "depth": 524288,
+      "status": "OOM_64GIB",
+      "value": null,
+      "needed_kv_tokens": 2105344,
+      "note": "Verified 64 GiB HBM2e OOM ceiling in upfront Q8_0 probe (QWEN4_Q8_VRAM_FIT_PROBE_20261210.json: >=2.05M KV exceeds 64 GiB on Q8_0 even with LLAMA_PLE_PINNED=1; use Q4_K_M for 2.05M KV)"
+    },
+    "np4@d1M": {
+      "np": 4,
+      "depth_label": "d1M",
+      "depth": 1048576,
+      "status": "OOM_64GIB",
+      "value": null,
+      "needed_kv_tokens": 4210688,
+      "note": "Verified 64 GiB HBM2e OOM ceiling in upfront Q8_0 probe (QWEN4_Q8_VRAM_FIT_PROBE_20261210.json: >=2.05M KV exceeds 64 GiB on Q8_0 even with LLAMA_PLE_PINNED=1; use Q4_K_M for 2.05M KV)"
+    },
+    "np8@Short": {
+      "np": 8,
+      "depth_label": "Short",
+      "depth": 1024,
+      "status": "PASS",
+      "value": 501.89,
+      "overlap_s": 5.0549,
+      "overlap_toks": 2537,
+      "steady_sum_tps": 501.89,
+      "n_predict": 320,
+      "cache_n": [
+        981,
+        826,
+        829,
+        1012,
+        789,
+        824,
+        976,
+        1009
+      ],
+      "prompt_n": [
+        4,
+        4,
+        4,
+        4,
+        49,
+        49,
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        62.37,
+        62.28,
+        62.19,
+        62.1,
+        62.66,
+        62.57,
+        62.48,
+        62.39
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 56.73,
+      "source_receipt": "np248_64k_res_pure",
+      "ple_pinned": false,
+      "mode": "Q8_0 pure (resident)"
+    },
+    "np8@d32k": {
+      "np": 8,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "status": "PASS",
+      "value": 423.28,
+      "overlap_s": 5.9936,
+      "overlap_toks": 2537,
+      "steady_sum_tps": 423.28,
+      "n_predict": 320,
+      "cache_n": [
+        32644,
+        32580,
+        32752,
+        32756,
+        32485,
+        32635,
+        32660,
+        32546
+      ],
+      "prompt_n": [
+        4,
+        4,
+        4,
+        4,
+        49,
+        49,
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        52.18,
+        52.12,
+        52.05,
+        51.98,
+        52.73,
+        51.92,
+        52.67,
+        52.6
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 56.74,
+      "source_receipt": "np248_64k_res_pure",
+      "ple_pinned": false,
+      "mode": "Q8_0 pure (resident)"
+    },
+    "np8@d64k": {
+      "np": 8,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "status": "PASS",
+      "value": 354.03,
+      "overlap_s": 7.1688,
+      "overlap_toks": 2538,
+      "steady_sum_tps": 354.03,
+      "n_predict": 320,
+      "cache_n": [
+        65444,
+        65426,
+        65428,
+        65469,
+        65489,
+        65369,
+        65445,
+        65347
+      ],
+      "prompt_n": [
+        4,
+        4,
+        4,
+        4,
+        49,
+        49,
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        43.6,
+        43.55,
+        43.5,
+        43.45,
+        44.12,
+        43.4,
+        44.07,
+        44.02
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 56.74,
+      "source_receipt": "np248_64k_res_pure",
+      "ple_pinned": false,
+      "mode": "Q8_0 pure (resident)"
+    },
+    "np8@d128k": {
+      "np": 8,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "status": "PASS",
+      "value": 316.55,
+      "overlap_s": 8.021,
+      "overlap_toks": 2539,
+      "steady_sum_tps": 316.55,
+      "n_predict": 320,
+      "cache_n": [
+        131009,
+        130922,
+        130968,
+        130912,
+        130956,
+        130910,
+        130620,
+        130412
+      ],
+      "prompt_n": [
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        39.61,
+        39.56,
+        39.52,
+        39.47,
+        39.43,
+        39.38,
+        39.34,
+        38.64
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 53.45,
+      "source_receipt": "np8_128k_ple_pure",
+      "ple_pinned": true,
+      "mode": "Q8_0 pure (LLAMA_PLE_PINNED=1, 1.06M KV)"
+    },
+    "np8@d256k": {
+      "np": 8,
+      "depth_label": "d256k",
+      "depth": 262144,
+      "status": "OOM_64GIB",
+      "value": null,
+      "needed_kv_tokens": 2105344,
+      "note": "Verified 64 GiB HBM2e OOM ceiling in upfront Q8_0 probe (QWEN4_Q8_VRAM_FIT_PROBE_20261210.json: >=2.05M KV exceeds 64 GiB on Q8_0 even with LLAMA_PLE_PINNED=1; use Q4_K_M for 2.05M KV)"
+    },
+    "np8@d512k": {
+      "np": 8,
+      "depth_label": "d512k",
+      "depth": 524288,
+      "status": "OOM_64GIB",
+      "value": null,
+      "needed_kv_tokens": 4210688,
+      "note": "Verified 64 GiB HBM2e OOM ceiling in upfront Q8_0 probe (QWEN4_Q8_VRAM_FIT_PROBE_20261210.json: >=2.05M KV exceeds 64 GiB on Q8_0 even with LLAMA_PLE_PINNED=1; use Q4_K_M for 2.05M KV)"
+    },
+    "np8@d1M": {
+      "np": 8,
+      "depth_label": "d1M",
+      "depth": 1048576,
+      "status": "OOM_64GIB",
+      "value": null,
+      "needed_kv_tokens": 8421376,
+      "note": "Verified 64 GiB HBM2e OOM ceiling in upfront Q8_0 probe (QWEN4_Q8_VRAM_FIT_PROBE_20261210.json: >=2.05M KV exceeds 64 GiB on Q8_0 even with LLAMA_PLE_PINNED=1; use Q4_K_M for 2.05M KV)"
+    }
+  }
+}
