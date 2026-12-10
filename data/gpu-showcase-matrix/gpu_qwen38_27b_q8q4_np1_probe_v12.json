@@ -1,0 +1,171 @@
+{
+  "schema": "gpu-showcase-matrix.v2",
+  "corpus": "llama.cpp C++/HIP real source code (rotated per slot)",
+  "card_id": "gpu-qwen38-27b-q8q4-np1",
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+  "commit": "fdfabc802",
+  "build": "b11498",
+  "hip_visible_devices": "1",
+  "spec": {
+    "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+    "draft": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+    "flags": [
+      "-md",
+      "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+      "-ngld",
+      "99",
+      "--spec-type",
+      "draft-dflash",
+      "--spec-draft-n-max",
+      "7",
+      "--spec-draft-p-min",
+      "0.0",
+      "-fa",
+      "on",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q4_0",
+      "--kv-unified",
+      "-np",
+      "1",
+      "-c",
+      "135168",
+      "-b",
+      "2048",
+      "-ub",
+      "2048",
+      "--ctx-checkpoints",
+      "8",
+      "--checkpoint-min-step",
+      "16384",
+      "--checkpoint-after-gen",
+      "--no-cache-idle-slots",
+      "--cache-ram",
+      "0",
+      "--reasoning",
+      "off"
+    ],
+    "env": {
+      "LLAMA_KV_HEAD_MAJOR": "1",
+      "GGML_HIP_I8PC": "1",
+      "GGML_HIP_GV_Q4V": "1",
+      "GGML_HIP_FA_CK_HD256_Q4V": "1"
+    },
+    "kv_unified": true,
+    "loop_order": "np_outer",
+    "gen_suffix": "\n\n### Task\nFollowing the C++17 coding style of the repository above, write a complete, clean, self-contained C++17 header implementing a fixed-capacity ring buffer (`RingBuffer<T, N>`) with `push`, `pop`, `peek`, `size`, `empty`, `full`, and a `main()` unit test verifying wrap-around and FIFO ordering. Begin directly with `#pragma once`.\n",
+    "depths": [
+      [
+        "Short",
+        1024
+      ],
+      [
+        "d32k",
+        32768
+      ],
+      [
+        "d64k",
+        65536
+      ],
+      [
+        "d128k",
+        131072
+      ]
+    ],
+    "nps": [
+      1
+    ],
+    "max_ctx_pool": 135168,
+    "max_per_slot_ctx": 135168,
+    "np1_n_predict": 256,
+    "conc_n_predict": 320,
+    "strict_cache_assert": true
+  },
+  "cells": {
+    "np1@Short": {
+      "np": 1,
+      "depth_label": "Short",
+      "depth": 1024,
+      "status": "PASS",
+      "value": 138.51,
+      "decode_tps": 138.51,
+      "pp_tps": 781.6,
+      "warm_prompt_n": 940,
+      "warm_cache_n": 0,
+      "decode_prompt_n": 90,
+      "decode_cache_n": 936,
+      "predicted_n": 256,
+      "draft_acc": 0.6491,
+      "vram_gib": 37.94
+    },
+    "np1@d32k": {
+      "np": 1,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "status": "PASS",
+      "value": 85.89,
+      "decode_tps": 85.89,
+      "pp_tps": 1262.4,
+      "warm_prompt_n": 31667,
+      "warm_cache_n": 936,
+      "decode_prompt_n": 90,
+      "decode_cache_n": 32599,
+      "predicted_n": 256,
+      "draft_acc": 0.5222,
+      "vram_gib": 38.24
+    },
+    "np1@d64k": {
+      "np": 1,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "status": "PASS",
+      "value": 45.89,
+      "decode_tps": 45.89,
+      "pp_tps": 950.0,
+      "warm_prompt_n": 32804,
+      "warm_cache_n": 32599,
+      "decode_prompt_n": 90,
+      "decode_cache_n": 65399,
+      "predicted_n": 256,
+      "draft_acc": 0.4381,
+      "vram_gib": 38.6
+    },
+    "np1@d128k": {
+      "np": 1,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "status": "PASS",
+      "value": 43.3,
+      "decode_tps": 43.3,
+      "pp_tps": 692.0,
+      "warm_prompt_n": 65614,
+      "warm_cache_n": 65399,
+      "decode_prompt_n": 90,
+      "decode_cache_n": 131009,
+      "predicted_n": 256,
+      "draft_acc": 0.4565,
+      "vram_gib": 42.44
+    }
+  },
+  "calibration": {
+    "0": {
+      "segments": [
+        5,
+        151,
+        304,
+        632
+      ],
+      "tokens": [
+        940,
+        32603,
+        65403,
+        131013
+      ]
+    }
+  },
+  "vram_loaded_gib": 36.97,
+  "vram_total_gib": 63.98,
+  "updated_at": "2026-12-10T20:34:47.132871+00:00",
+  "completed": true
+}
