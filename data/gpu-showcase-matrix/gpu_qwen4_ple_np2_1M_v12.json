@@ -1,0 +1,105 @@
+{
+  "schema": "gpu-showcase-matrix.v2",
+  "corpus": "llama.cpp C++/HIP real source code (rotated per slot)",
+  "card_id": "gpu-qwen4-ple-np2-1M-split",
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+  "commit": "fdfabc802",
+  "build": "b11498",
+  "hip_visible_devices": "1",
+  "spec": {
+    "model": "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+    "flags": [
+      "-fa",
+      "on",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0",
+      "--no-kv-unified",
+      "-np",
+      "2",
+      "-c",
+      "2105344",
+      "-b",
+      "2048",
+      "-ub",
+      "256",
+      "--ctx-checkpoints",
+      "40",
+      "--checkpoint-min-step",
+      "4096",
+      "--checkpoint-after-gen",
+      "--no-cache-idle-slots",
+      "--cache-ram",
+      "0",
+      "--reasoning",
+      "off"
+    ],
+    "env": {
+      "LLAMA_PLE_PINNED": "1"
+    },
+    "kv_unified": false,
+    "depths": [
+      [
+        "d1M",
+        1048576
+      ]
+    ],
+    "nps": [
+      2
+    ],
+    "max_ctx_pool": 2105344,
+    "max_per_slot_ctx": 1052672,
+    "conc_n_predict": 320,
+    "strict_cache_assert": true
+  },
+  "cells": {
+    "np2@d1M": {
+      "np": 2,
+      "depth_label": "d1M",
+      "depth": 1048576,
+      "status": "PASS",
+      "value": 125.19,
+      "overlap_s": 0.7029,
+      "overlap_toks": 88,
+      "steady_sum_tps": 125.19,
+      "n_predict": 2560,
+      "cache_n": [
+        1048527,
+        1048521
+      ],
+      "prompt_n": [
+        4,
+        4
+      ],
+      "per_slot_decode_tps": [
+        64.0,
+        41.92
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 59.39
+    }
+  },
+  "calibration": {
+    "0": {
+      "segments": [
+        4177
+      ],
+      "tokens": [
+        1048486
+      ]
+    },
+    "1": {
+      "segments": [
+        3712
+      ],
+      "tokens": [
+        1048480
+      ]
+    }
+  },
+  "vram_loaded_gib": 59.19,
+  "vram_total_gib": 63.98,
+  "updated_at": "2026-12-10T19:32:07.515794+00:00",
+  "completed": true
+}
