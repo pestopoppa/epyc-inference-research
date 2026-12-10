@@ -1,0 +1,740 @@
+{
+ "receipt_id": "INF50-HIDRAFT-AND-WIN256-PROBE-1",
+ "date": "2026-12-10",
+ "script": "scripts/benchmark/inf50_hidraft_win256_probe.py",
+ "champion_contact": false,
+ "gpu_used": false,
+ "inputs": {
+  "dumps": [
+   "/mnt/raid0/llm/tmp/lod_offline_screen_20261209/dump_32k_p0",
+   "/mnt/raid0/llm/tmp/lod_offline_screen_20261209/dump_32k_p1"
+  ],
+  "layers": [
+   3,
+   7,
+   11,
+   15,
+   19,
+   23,
+   27,
+   31,
+   35,
+   39,
+   43,
+   47,
+   51,
+   55,
+   59,
+   63
+  ],
+  "selection_layer": 31
+ },
+ "config": {
+  "budget": 2048,
+  "page": 64,
+  "block": 8,
+  "score_queries": 8,
+  "top_k": 32,
+  "primary_hidraft_arm": "hidraft_r512"
+ },
+ "measured": {
+  "scope": "target attention on real captured 32K Qwen3.8-27B Q/K/V, equal-weight mean over layers, query heads, queries, 2 prompts",
+  "arms_mean": {
+   "win2048": {
+    "distant_mass_recall": 0.0,
+    "kl_full_vs_restricted_floor1e-6": 4.72354,
+    "mass": 0.30413,
+    "needle_mass_recall": 0.0,
+    "neg_log_mass": 1.91153,
+    "output_rel_l2": 0.36983,
+    "top32_overlap": 0.37148
+   },
+   "win256": {
+    "distant_mass_recall": 0.0,
+    "kl_full_vs_restricted_floor1e-6": 5.40602,
+    "mass": 0.21574,
+    "needle_mass_recall": 0.0,
+    "neg_log_mass": 2.87918,
+    "output_rel_l2": 0.51875,
+    "top32_overlap": 0.26762
+   },
+   "hidraft_r512": {
+    "distant_mass_recall": 0.294,
+    "kl_full_vs_restricted_floor1e-6": 3.16955,
+    "mass": 0.45689,
+    "needle_mass_recall": 0.71309,
+    "neg_log_mass": 0.98017,
+    "output_rel_l2": 0.24683,
+    "top32_overlap": 0.57911
+   },
+   "hidraft_r256": {
+    "distant_mass_recall": 0.31266,
+    "kl_full_vs_restricted_floor1e-6": 3.18847,
+    "mass": 0.45389,
+    "needle_mass_recall": 0.77045,
+    "neg_log_mass": 0.9912,
+    "output_rel_l2": 0.25374,
+    "top32_overlap": 0.57509
+   },
+   "hidraft_sink_r256": {
+    "distant_mass_recall": 0.31266,
+    "kl_full_vs_restricted_floor1e-6": 3.18847,
+    "mass": 0.45389,
+    "needle_mass_recall": 0.77045,
+    "neg_log_mass": 0.9912,
+    "output_rel_l2": 0.25374,
+    "top32_overlap": 0.57509
+   },
+   "hidraft_r512_firstlayer": {
+    "distant_mass_recall": 0.18172,
+    "kl_full_vs_restricted_floor1e-6": 3.63008,
+    "mass": 0.4093,
+    "needle_mass_recall": 0.58944,
+    "neg_log_mass": 1.18806,
+    "output_rel_l2": 0.29267,
+    "top32_overlap": 0.50668
+   },
+   "random_pages_r512": {
+    "distant_mass_recall": 0.04135,
+    "kl_full_vs_restricted_floor1e-6": 4.99544,
+    "mass": 0.26667,
+    "needle_mass_recall": 0.04612,
+    "neg_log_mass": 1.91845,
+    "output_rel_l2": 0.34186,
+    "top32_overlap": 0.31971
+   },
+   "oracle_per_query_top2048": {
+    "distant_mass_recall": 0.86216,
+    "kl_full_vs_restricted_floor1e-6": 0.1965,
+    "mass": 0.89482,
+    "needle_mass_recall": 0.97715,
+    "neg_log_mass": 0.12162,
+    "output_rel_l2": 0.05692,
+    "top32_overlap": 1.0
+   }
+  },
+  "prompts": {
+   "p0": {
+    "length": 32768,
+    "n_eval_queries": 248,
+    "context": {
+     "full_mass_older_than_2048": 0.66758,
+     "full_mass_on_needles": 0.07205
+    },
+    "arms": {
+     "win2048": {
+      "distant_mass_recall": 0.0,
+      "kl_full_vs_restricted_floor1e-6": 4.4753,
+      "mass": 0.33242,
+      "needle_mass_recall": 0.0,
+      "neg_log_mass": 1.74009,
+      "output_rel_l2": 0.38657,
+      "top32_overlap": 0.39973
+     },
+     "win256": {
+      "distant_mass_recall": 0.0,
+      "kl_full_vs_restricted_floor1e-6": 4.90953,
+      "mass": 0.27027,
+      "needle_mass_recall": 0.0,
+      "neg_log_mass": 2.2538,
+      "output_rel_l2": 0.51129,
+      "top32_overlap": 0.33489
+     },
+     "hidraft_r512": {
+      "distant_mass_recall": 0.32632,
+      "kl_full_vs_restricted_floor1e-6": 2.79102,
+      "mass": 0.50307,
+      "needle_mass_recall": 0.71309,
+      "neg_log_mass": 0.85344,
+      "output_rel_l2": 0.2383,
+      "top32_overlap": 0.63542
+     },
+     "hidraft_r256": {
+      "distant_mass_recall": 0.35092,
+      "kl_full_vs_restricted_floor1e-6": 2.76992,
+      "mass": 0.50454,
+      "needle_mass_recall": 0.77045,
+      "neg_log_mass": 0.85878,
+      "output_rel_l2": 0.24407,
+      "top32_overlap": 0.63738
+     },
+     "hidraft_sink_r256": {
+      "distant_mass_recall": 0.35092,
+      "kl_full_vs_restricted_floor1e-6": 2.76992,
+      "mass": 0.50454,
+      "needle_mass_recall": 0.77045,
+      "neg_log_mass": 0.85878,
+      "output_rel_l2": 0.24407,
+      "top32_overlap": 0.63738
+     },
+     "hidraft_r512_firstlayer": {
+      "distant_mass_recall": 0.19896,
+      "kl_full_vs_restricted_floor1e-6": 3.29314,
+      "mass": 0.44895,
+      "needle_mass_recall": 0.58944,
+      "neg_log_mass": 1.04257,
+      "output_rel_l2": 0.27926,
+      "top32_overlap": 0.55238
+     },
+     "random_pages_r512": {
+      "distant_mass_recall": 0.04232,
+      "kl_full_vs_restricted_floor1e-6": 4.56093,
+      "mass": 0.31577,
+      "needle_mass_recall": 0.04612,
+      "neg_log_mass": 1.64496,
+      "output_rel_l2": 0.35032,
+      "top32_overlap": 0.38043
+     },
+     "oracle_per_query_top2048": {
+      "distant_mass_recall": 0.85839,
+      "kl_full_vs_restricted_floor1e-6": 0.19014,
+      "mass": 0.89632,
+      "needle_mass_recall": 0.97715,
+      "neg_log_mass": 0.12021,
+      "output_rel_l2": 0.05591,
+      "top32_overlap": 1.0
+     }
+    },
+    "mass_by_layer": {
+     "3": {
+      "win2048": 0.40325,
+      "win256": 0.21347,
+      "hidraft_r512": 0.36819,
+      "hidraft_r256": 0.3269,
+      "hidraft_sink_r256": 0.3269,
+      "hidraft_r512_firstlayer": 0.4557,
+      "random_pages_r512": 0.29764,
+      "oracle_per_query_top2048": 0.71162
+     },
+     "7": {
+      "win2048": 0.53847,
+      "win256": 0.43174,
+      "hidraft_r512": 0.56585,
+      "hidraft_r256": 0.54004,
+      "hidraft_sink_r256": 0.54004,
+      "hidraft_r512_firstlayer": 0.60191,
+      "random_pages_r512": 0.48778,
+      "oracle_per_query_top2048": 0.85182
+     },
+     "11": {
+      "win2048": 0.43647,
+      "win256": 0.34349,
+      "hidraft_r512": 0.55,
+      "hidraft_r256": 0.5299,
+      "hidraft_sink_r256": 0.5299,
+      "hidraft_r512_firstlayer": 0.54214,
+      "random_pages_r512": 0.40168,
+      "oracle_per_query_top2048": 0.88744
+     },
+     "15": {
+      "win2048": 0.44908,
+      "win256": 0.38334,
+      "hidraft_r512": 0.56476,
+      "hidraft_r256": 0.55664,
+      "hidraft_sink_r256": 0.55664,
+      "hidraft_r512_firstlayer": 0.54001,
+      "random_pages_r512": 0.42652,
+      "oracle_per_query_top2048": 0.89755
+     },
+     "19": {
+      "win2048": 0.47758,
+      "win256": 0.44017,
+      "hidraft_r512": 0.66959,
+      "hidraft_r256": 0.67081,
+      "hidraft_sink_r256": 0.67081,
+      "hidraft_r512_firstlayer": 0.60318,
+      "random_pages_r512": 0.47278,
+      "oracle_per_query_top2048": 0.93657
+     },
+     "23": {
+      "win2048": 0.35602,
+      "win256": 0.30812,
+      "hidraft_r512": 0.56446,
+      "hidraft_r256": 0.56616,
+      "hidraft_sink_r256": 0.56616,
+      "hidraft_r512_firstlayer": 0.50713,
+      "random_pages_r512": 0.34719,
+      "oracle_per_query_top2048": 0.89365
+     },
+     "27": {
+      "win2048": 0.35034,
+      "win256": 0.30592,
+      "hidraft_r512": 0.61191,
+      "hidraft_r256": 0.62041,
+      "hidraft_sink_r256": 0.62041,
+      "hidraft_r512_firstlayer": 0.50961,
+      "random_pages_r512": 0.34384,
+      "oracle_per_query_top2048": 0.94572
+     },
+     "31": {
+      "win2048": 0.18904,
+      "win256": 0.16491,
+      "hidraft_r512": 0.47543,
+      "hidraft_r256": 0.49944,
+      "hidraft_sink_r256": 0.49944,
+      "hidraft_r512_firstlayer": 0.32526,
+      "random_pages_r512": 0.20238,
+      "oracle_per_query_top2048": 0.89227
+     },
+     "35": {
+      "win2048": 0.36737,
+      "win256": 0.3241,
+      "hidraft_r512": 0.56919,
+      "hidraft_r256": 0.58392,
+      "hidraft_sink_r256": 0.58392,
+      "hidraft_r512_firstlayer": 0.47397,
+      "random_pages_r512": 0.36103,
+      "oracle_per_query_top2048": 0.92786
+     },
+     "39": {
+      "win2048": 0.33569,
+      "win256": 0.28206,
+      "hidraft_r512": 0.51985,
+      "hidraft_r256": 0.53066,
+      "hidraft_sink_r256": 0.53066,
+      "hidraft_r512_firstlayer": 0.45099,
+      "random_pages_r512": 0.32147,
+      "oracle_per_query_top2048": 0.92244
+     },
+     "43": {
+      "win2048": 0.32032,
+      "win256": 0.27822,
+      "hidraft_r512": 0.48626,
+      "hidraft_r256": 0.49918,
+      "hidraft_sink_r256": 0.49918,
+      "hidraft_r512_firstlayer": 0.40009,
+      "random_pages_r512": 0.31733,
+      "oracle_per_query_top2048": 0.93282
+     },
+     "47": {
+      "win2048": 0.27419,
+      "win256": 0.22697,
+      "hidraft_r512": 0.47377,
+      "hidraft_r256": 0.48602,
+      "hidraft_sink_r256": 0.48602,
+      "hidraft_r512_firstlayer": 0.39458,
+      "random_pages_r512": 0.26832,
+      "oracle_per_query_top2048": 0.91985
+     },
+     "51": {
+      "win2048": 0.19907,
+      "win256": 0.1598,
+      "hidraft_r512": 0.4551,
+      "hidraft_r256": 0.46963,
+      "hidraft_sink_r256": 0.46963,
+      "hidraft_r512_firstlayer": 0.35778,
+      "random_pages_r512": 0.19946,
+      "oracle_per_query_top2048": 0.90121
+     },
+     "55": {
+      "win2048": 0.15346,
+      "win256": 0.11802,
+      "hidraft_r512": 0.40066,
+      "hidraft_r256": 0.41158,
+      "hidraft_sink_r256": 0.41158,
+      "hidraft_r512_firstlayer": 0.31617,
+      "random_pages_r512": 0.16437,
+      "oracle_per_query_top2048": 0.9084
+     },
+     "59": {
+      "win2048": 0.15002,
+      "win256": 0.10221,
+      "hidraft_r512": 0.3709,
+      "hidraft_r256": 0.37769,
+      "hidraft_sink_r256": 0.37769,
+      "hidraft_r512_firstlayer": 0.3132,
+      "random_pages_r512": 0.15158,
+      "oracle_per_query_top2048": 0.91875
+     },
+     "63": {
+      "win2048": 0.31835,
+      "win256": 0.2418,
+      "hidraft_r512": 0.4032,
+      "hidraft_r256": 0.40362,
+      "hidraft_sink_r256": 0.40362,
+      "hidraft_r512_firstlayer": 0.39155,
+      "random_pages_r512": 0.28899,
+      "oracle_per_query_top2048": 0.8931
+     }
+    },
+    "kind": "mk_niah"
+   },
+   "p1": {
+    "length": 32768,
+    "n_eval_queries": 248,
+    "context": {
+     "full_mass_older_than_2048": 0.72416
+    },
+    "arms": {
+     "win2048": {
+      "distant_mass_recall": 0.0,
+      "kl_full_vs_restricted_floor1e-6": 4.97179,
+      "mass": 0.27584,
+      "neg_log_mass": 2.08298,
+      "output_rel_l2": 0.35309,
+      "top32_overlap": 0.34323
+     },
+     "win256": {
+      "distant_mass_recall": 0.0,
+      "kl_full_vs_restricted_floor1e-6": 5.90251,
+      "mass": 0.16121,
+      "neg_log_mass": 3.50455,
+      "output_rel_l2": 0.5262,
+      "top32_overlap": 0.20035
+     },
+     "hidraft_r512": {
+      "distant_mass_recall": 0.26167,
+      "kl_full_vs_restricted_floor1e-6": 3.54807,
+      "mass": 0.41072,
+      "neg_log_mass": 1.1069,
+      "output_rel_l2": 0.25536,
+      "top32_overlap": 0.5228
+     },
+     "hidraft_r256": {
+      "distant_mass_recall": 0.27439,
+      "kl_full_vs_restricted_floor1e-6": 3.60702,
+      "mass": 0.40325,
+      "neg_log_mass": 1.12361,
+      "output_rel_l2": 0.26342,
+      "top32_overlap": 0.51281
+     },
+     "hidraft_sink_r256": {
+      "distant_mass_recall": 0.27439,
+      "kl_full_vs_restricted_floor1e-6": 3.60702,
+      "mass": 0.40325,
+      "neg_log_mass": 1.12361,
+      "output_rel_l2": 0.26342,
+      "top32_overlap": 0.51281
+     },
+     "hidraft_r512_firstlayer": {
+      "distant_mass_recall": 0.16448,
+      "kl_full_vs_restricted_floor1e-6": 3.96702,
+      "mass": 0.36964,
+      "neg_log_mass": 1.33356,
+      "output_rel_l2": 0.30607,
+      "top32_overlap": 0.46098
+     },
+     "random_pages_r512": {
+      "distant_mass_recall": 0.04038,
+      "kl_full_vs_restricted_floor1e-6": 5.42994,
+      "mass": 0.21757,
+      "neg_log_mass": 2.19193,
+      "output_rel_l2": 0.3334,
+      "top32_overlap": 0.259
+     },
+     "oracle_per_query_top2048": {
+      "distant_mass_recall": 0.86593,
+      "kl_full_vs_restricted_floor1e-6": 0.20287,
+      "mass": 0.89333,
+      "neg_log_mass": 0.12304,
+      "output_rel_l2": 0.05793,
+      "top32_overlap": 1.0
+     }
+    },
+    "mass_by_layer": {
+     "3": {
+      "win2048": 0.47211,
+      "win256": 0.26075,
+      "hidraft_r512": 0.43308,
+      "hidraft_r256": 0.40196,
+      "hidraft_sink_r256": 0.40196,
+      "hidraft_r512_firstlayer": 0.52069,
+      "random_pages_r512": 0.33904,
+      "oracle_per_query_top2048": 0.78917
+     },
+     "7": {
+      "win2048": 0.51448,
+      "win256": 0.38094,
+      "hidraft_r512": 0.54613,
+      "hidraft_r256": 0.51755,
+      "hidraft_sink_r256": 0.51755,
+      "hidraft_r512_firstlayer": 0.57029,
+      "random_pages_r512": 0.44832,
+      "oracle_per_query_top2048": 0.849
+     },
+     "11": {
+      "win2048": 0.42182,
+      "win256": 0.28102,
+      "hidraft_r512": 0.51399,
+      "hidraft_r256": 0.48675,
+      "hidraft_sink_r256": 0.48675,
+      "hidraft_r512_firstlayer": 0.51812,
+      "random_pages_r512": 0.3538,
+      "oracle_per_query_top2048": 0.87288
+     },
+     "15": {
+      "win2048": 0.40759,
+      "win256": 0.2347,
+      "hidraft_r512": 0.47619,
+      "hidraft_r256": 0.44656,
+      "hidraft_sink_r256": 0.44656,
+      "hidraft_r512_firstlayer": 0.4825,
+      "random_pages_r512": 0.31496,
+      "oracle_per_query_top2048": 0.87792
+     },
+     "19": {
+      "win2048": 0.47951,
+      "win256": 0.27693,
+      "hidraft_r512": 0.55871,
+      "hidraft_r256": 0.53199,
+      "hidraft_sink_r256": 0.53199,
+      "hidraft_r512_firstlayer": 0.56887,
+      "random_pages_r512": 0.34939,
+      "oracle_per_query_top2048": 0.91176
+     },
+     "23": {
+      "win2048": 0.35337,
+      "win256": 0.22605,
+      "hidraft_r512": 0.51664,
+      "hidraft_r256": 0.50364,
+      "hidraft_sink_r256": 0.50364,
+      "hidraft_r512_firstlayer": 0.49195,
+      "random_pages_r512": 0.28091,
+      "oracle_per_query_top2048": 0.8687
+     },
+     "27": {
+      "win2048": 0.26954,
+      "win256": 0.11054,
+      "hidraft_r512": 0.47283,
+      "hidraft_r256": 0.46105,
+      "hidraft_sink_r256": 0.46105,
+      "hidraft_r512_firstlayer": 0.40692,
+      "random_pages_r512": 0.17276,
+      "oracle_per_query_top2048": 0.91774
+     },
+     "31": {
+      "win2048": 0.16243,
+      "win256": 0.06413,
+      "hidraft_r512": 0.33746,
+      "hidraft_r256": 0.3452,
+      "hidraft_sink_r256": 0.3452,
+      "hidraft_r512_firstlayer": 0.26151,
+      "random_pages_r512": 0.11089,
+      "oracle_per_query_top2048": 0.90064
+     },
+     "35": {
+      "win2048": 0.20002,
+      "win256": 0.12042,
+      "hidraft_r512": 0.34159,
+      "hidraft_r256": 0.34555,
+      "hidraft_sink_r256": 0.34555,
+      "hidraft_r512_firstlayer": 0.26181,
+      "random_pages_r512": 0.16784,
+      "oracle_per_query_top2048": 0.89255
+     },
+     "39": {
+      "win2048": 0.2239,
+      "win256": 0.12384,
+      "hidraft_r512": 0.37917,
+      "hidraft_r256": 0.38073,
+      "hidraft_sink_r256": 0.38073,
+      "hidraft_r512_firstlayer": 0.30658,
+      "random_pages_r512": 0.17221,
+      "oracle_per_query_top2048": 0.91595
+     },
+     "43": {
+      "win2048": 0.22929,
+      "win256": 0.13072,
+      "hidraft_r512": 0.32179,
+      "hidraft_r256": 0.32079,
+      "hidraft_sink_r256": 0.32079,
+      "hidraft_r512_firstlayer": 0.27023,
+      "random_pages_r512": 0.18283,
+      "oracle_per_query_top2048": 0.91664
+     },
+     "47": {
+      "win2048": 0.17673,
+      "win256": 0.08086,
+      "hidraft_r512": 0.31329,
+      "hidraft_r256": 0.31773,
+      "hidraft_sink_r256": 0.31773,
+      "hidraft_r512_firstlayer": 0.24606,
+      "random_pages_r512": 0.13025,
+      "oracle_per_query_top2048": 0.90697
+     },
+     "51": {
+      "win2048": 0.11688,
+      "win256": 0.05822,
+      "hidraft_r512": 0.32565,
+      "hidraft_r256": 0.33338,
+      "hidraft_sink_r256": 0.33338,
+      "hidraft_r512_firstlayer": 0.2321,
+      "random_pages_r512": 0.10116,
+      "oracle_per_query_top2048": 0.91685
+     },
+     "55": {
+      "win2048": 0.07518,
+      "win256": 0.03646,
+      "hidraft_r512": 0.3671,
+      "hidraft_r256": 0.37601,
+      "hidraft_sink_r256": 0.37601,
+      "hidraft_r512_firstlayer": 0.24987,
+      "random_pages_r512": 0.07769,
+      "oracle_per_query_top2048": 0.92532
+     },
+     "59": {
+      "win2048": 0.07843,
+      "win256": 0.03321,
+      "hidraft_r512": 0.3416,
+      "hidraft_r256": 0.35101,
+      "hidraft_sink_r256": 0.35101,
+      "hidraft_r512_firstlayer": 0.23936,
+      "random_pages_r512": 0.07482,
+      "oracle_per_query_top2048": 0.93035
+     },
+     "63": {
+      "win2048": 0.23224,
+      "win256": 0.16056,
+      "hidraft_r512": 0.32627,
+      "hidraft_r256": 0.33211,
+      "hidraft_sink_r256": 0.33211,
+      "hidraft_r512_firstlayer": 0.28743,
+      "random_pages_r512": 0.20419,
+      "oracle_per_query_top2048": 0.9008
+     }
+    },
+    "kind": "mixed_code_tech"
+   }
+  }
+ },
+ "verdicts": {
+  "hidraft_gpu_resident": {
+   "mass_ratio_vs_win2048": 1.5023,
+   "gate": 1.15,
+   "verdict": "GO_LIVE_PROBE"
+  },
+  "win256": {
+   "mass_ratio_vs_win2048": 0.7094,
+   "gate": 0.8,
+   "verdict": "DROP"
+  },
+  "scope": "Target-attention proxy gate only. No arm is approved for serving; the d05 acceptance gate (tau +15% on real traces) is NOT evaluated."
+ },
+ "not_measured": {
+  "acceptance_length": null,
+  "draft_ms": null,
+  "why": "needs a live decode with the drafter; target attention is not drafter attention"
+ },
+ "caveats": [
+  "Two synthetic prompts built from a few repeated filler sentences, so recent tokens duplicate distant ones; not agentic traces.",
+  "Queries are the last 256 prompt positions, not generated tokens.",
+  "32K only; no 64K/128K dumps.",
+  "Slot re-positioning, drafter RoPE and PCIe offload are not modelled.",
+  "Qwen4-35B-A3B has no Q/K/V dump: only its GGUF metadata and override were checked."
+ ],
+ "draft_kv_overhead": {
+  "qwen38_27b": {
+   "bytes_per_token_f16": 20480,
+   "active_kv_mib": {
+    "win2048": 40.0,
+    "win256": 5.0,
+    "hidraft_active": 40.0
+   },
+   "hidraft_gpu_resident_retained_kv_mib_at_context": 640.0,
+   "context": 32768,
+   "win256_active_saving_x": 8.0
+  },
+  "qwen4_35b_a3b": {
+   "bytes_per_token_f16": 5120,
+   "active_kv_mib": {
+    "win2048": 10.0,
+    "win256": 1.25,
+    "hidraft_active": 10.0
+   },
+   "hidraft_gpu_resident_retained_kv_mib_at_context": 160.0,
+   "context": 32768,
+   "win256_active_saving_x": 8.0
+  }
+ },
+ "draft_kv_note": "Logical cells from GGUF shapes at f16; llama.cpp SWA allocation adds ubatch headroom, so real VRAM saving is below 8x (not measured).",
+ "gguf": {
+  "metadata": {
+   "qwen38_27b": {
+    "general.architecture": "dflash",
+    "dflash.attention.sliding_window": 2048,
+    "dflash.attention.sliding_window_pattern": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "dflash.context_length": 262144,
+    "dflash.block_size": 8,
+    "dflash.block_count": 5,
+    "dflash.attention.head_count_kv": 8,
+    "dflash.attention.key_length": 128,
+    "dflash.attention.value_length": 128,
+    "dflash.target_layers": [
+     6,
+     20,
+     34,
+     48,
+     62
+    ],
+    "bare_sliding_window_key_present": false,
+    "draft_kv_bytes_per_token_f16": 20480
+   },
+   "qwen4_35b_a3b": {
+    "general.architecture": "dflash",
+    "dflash.attention.sliding_window": 2048,
+    "dflash.attention.sliding_window_pattern": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "dflash.context_length": 1048576,
+    "dflash.block_size": 8,
+    "dflash.block_count": 5,
+    "dflash.attention.head_count_kv": 2,
+    "dflash.attention.key_length": 128,
+    "dflash.attention.value_length": 128,
+    "dflash.target_layers": [
+     20,
+     24,
+     28,
+     32,
+     36
+    ],
+    "bare_sliding_window_key_present": false,
+    "draft_kv_bytes_per_token_f16": 5120
+   }
+  },
+  "override_2048_to_256": {
+   "qwen38_27b": {
+    "src": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+    "dst": "/mnt/raid0/llm/tmp/dec10-ni/hidraft-win256-gguf/Qwen3.8-27B-DFlash2-Q8_0-swa256.gguf",
+    "old": 2048,
+    "new": 256,
+    "changed_fields": [
+     "dflash.attention.sliding_window"
+    ],
+    "header_bytes_changed": 1,
+    "same_size": true,
+    "same_tensor_index": true,
+    "tensor_data_sha256_src": "f1ebc79c740becfa3d93b48a3402418b3b30503ca17ccd3b86f232c530a3abe2",
+    "tensor_data_sha256_dst": "f1ebc79c740becfa3d93b48a3402418b3b30503ca17ccd3b86f232c530a3abe2",
+    "lossless": true
+   },
+   "qwen4_35b_a3b": {
+    "src": "/mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf",
+    "dst": "/mnt/raid0/llm/tmp/dec10-ni/hidraft-win256-gguf/Qwen4-35B-A3B-DFlash2-BF16-swa256.gguf",
+    "old": 2048,
+    "new": 256,
+    "changed_fields": [
+     "dflash.attention.sliding_window"
+    ],
+    "header_bytes_changed": 1,
+    "same_size": true,
+    "same_tensor_index": true,
+    "tensor_data_sha256_src": "0547296aa3481d0d0696104b5909f00ef313bb752821544d0ef40bb9f1f1836e",
+    "tensor_data_sha256_dst": "0547296aa3481d0d0696104b5909f00ef313bb752821544d0ef40bb9f1f1836e",
+    "lossless": true
+   }
+  },
+  "runtime_load_tested": false
+ },
+ "freelong_boundary_note": "INF50-FREELONG-DISTANCE-DIAG-1 NO-GO does not bound HiDraft: its needle depths d4k..d32k all lie outside the drafter's 2048-token window, so it compares out-of-window points with each other and has no in-window baseline. It tested decay with positional distance under a plain window; HiDraft instead selects high-attention distant pages into the same 2048 draft budget and assigns them slot positions, so it does not extrapolate positional distances."
+}
