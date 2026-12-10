@@ -1,0 +1,174 @@
+{
+  "task": "KPF-INDEXER-ROLLBACK-AND-BYTE-BUDGET-1",
+  "status": "pass",
+  "written_utc": "2026-12-10T19:57:10.379207+00:00",
+  "worktree": "/mnt/raid0/llm/tmp/dec10-ni/llama-kpf-indexer-rollback",
+  "head": "6d5698f0d9ceee27f555ebe64c1c66078c420aea",
+  "production_modified": false,
+  "commit_stash_push_performed": false,
+  "files_touched": {
+    "tools/server/server-context.cpp": "a7e133e329fba6918dc77925f50d9cbe140fa6e77f27551f9bfa77f290e356ec",
+    "src/llama-memory-hybrid-idx.cpp": "226257187270783ad3e3f1844066868a38940ecf2189f4008a9bcb49f3aaa8a2",
+    "common/common.h": "6a841806a734d7caaa57b37736d9a0cac8b3e52638a1fb866ab562542a97a72a",
+    "common/checkpoint-policy.h": "458ebf69177fe4a2ca6d7b81695c8eeaa97e75c8e886f944dcd883632fe412d0",
+    "tests/test-kpf-ckpt-thinning-25592.cpp": "0bbb73e8febea9bf769cde34ac6a98492f524cda43f2ccaa3b31531c0ea020d9",
+    "tests/test-snapslot-ckpt.cpp": "28ddd94168318064407faf33d2ba2c9b25116a6bf89067f00785f5e144b86e08"
+  },
+  "audit": {
+    "fdfabc802": {
+      "target_refusal_full_reprocess_present": true,
+      "draft_partial_cut_aborting_wrapper_present": true,
+      "failed_in_memory_checkpoint_abort_present": true,
+      "indexer_sha256": "feff4580760962129f7224465548cb842e51e5620b7ae93ca74e58f57ab85d16",
+      "indexer_storage": "context-sized per-token KV, no separate 8192-key rolling raw tail",
+      "partial_only": "recurrent state only; attention and indexer prefix must remain live",
+      "full_state": "attention + recurrent + indexer; derived pooled keys invalidated on restore"
+    },
+    "6d5698f0d": {
+      "target_refusal_full_reprocess_present": true,
+      "draft_partial_cut_aborting_wrapper_present": true,
+      "failed_in_memory_checkpoint_abort_present": true,
+      "indexer_sha256": "feff4580760962129f7224465548cb842e51e5620b7ae93ca74e58f57ab85d16",
+      "indexer_storage": "context-sized per-token KV, no separate 8192-key rolling raw tail",
+      "partial_only": "recurrent state only; attention and indexer prefix must remain live",
+      "full_state": "attention + recurrent + indexer; derived pooled keys invalidated on restore"
+    }
+  },
+  "changes": {
+    "fallback": "failed/missing partial load or target/draft cut refusal clears both contexts and prompt metadata before full reprocess",
+    "fatal_opt_in": "LLAMA_SERVER_SEQRM_FATAL=1 for rollback refusal",
+    "budget_env": "LLAMA_CHECKPOINT_BYTE_BUDGET (bytes, 0/unset disabled)",
+    "budget_contract": "optional per-slot admission budget; count unique shared allocations, spare capacity, erased-but-retained shared buffers, speculative vector capacity, and pending serialized candidate; refuse unpinned admission before erasures; preserve KPF-15 pins, PFXC first anchor, KPF-64 snapshots; required admission may exceed budget",
+    "thinning": "existing policy header and default thinning unchanged"
+  },
+  "build": {
+    "directory": "/mnt/raid0/llm/tmp/dec10-ni/build-kpf-rollback",
+    "cpu_only": true,
+    "HIP_VISIBLE_DEVICES": "-1",
+    "nice": 19,
+    "cpus": "20-23",
+    "jobs": 4,
+    "configure_exit_code": 0,
+    "build_exit_codes": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "targets": [
+      "test-kpf-ckpt-thinning-25592",
+      "llama-server",
+      "test-kpf-dasc-int8-ckpt",
+      "test-gdn-k5-rollback-guard",
+      "test-kpf-rs-refused-ctr",
+      "test-server-prompt-cache-sharing",
+      "test-snapslot-ckpt",
+      "test-llama-archs",
+      "test-recurrent-state-rollback",
+      "test-recurrent-rollback-guards",
+      "test-server-prompt-cache-restore",
+      "test-gdn-deltalog-rollback",
+      "test-dsv41-dspark-rollback"
+    ],
+    "logs": [
+      "/mnt/raid0/llm/tmp/dec10-ni/kpf-rollback-configure.log",
+      "/mnt/raid0/llm/tmp/dec10-ni/kpf-rollback-build-final.log",
+      "/mnt/raid0/llm/tmp/dec10-ni/kpf-rollback-build-snapslot.log",
+      "/mnt/raid0/llm/tmp/dec10-ni/kpf-rollback-build-verified.log"
+    ]
+  },
+  "tests": {
+    "expanded_checkpoint_checks": 23310,
+    "expanded_checkpoint_failed": 0,
+    "suite_total": 10,
+    "synthetic_fixtures": {
+      "seed": 1234,
+      "architectures": [
+        "qwen35",
+        "qwen3",
+        "nemotron_h"
+      ]
+    },
+    "snapshot_copy": {
+      "exit_code": 0,
+      "cases_passed": 3,
+      "mean_kld": 0,
+      "top1_agreement": "60/60"
+    },
+    "recurrent_guards": {
+      "exit_code": 0,
+      "cases_passed": 9
+    },
+    "coverage": [
+      "target/draft rollback refusal and joint reset",
+      "missing/failed/throwing partial load",
+      "truncated actual hybrid-indexer partial load",
+      "8191/8192/8193 and divergent 28971 prefix selection",
+      "10000 live indexer positions in 12288 cells",
+      "full-state byte round trip and rebuild parity",
+      "partial restore requires intact indexer prefix",
+      "budget overflow/shared retention/pin preservation",
+      "explicit full system/tools checkpoint eligibility at 513/2047/2048/2049 tokens"
+    ],
+    "logs": [
+      "/mnt/raid0/llm/tmp/dec10-ni/kpf-rollback-targeted-final.log",
+      "/mnt/raid0/llm/tmp/dec10-ni/kpf-rollback-suite.log",
+      "/mnt/raid0/llm/tmp/dec10-ni/kpf-rollback-snapslot.log",
+      "/mnt/raid0/llm/tmp/dec10-ni/kpf-rollback-guards.log",
+      "/mnt/raid0/llm/tmp/dec10-ni/kpf-rollback-gdn-unit.log",
+      "/mnt/raid0/llm/tmp/dec10-ni/kpf-rollback-gdn-ctest.log"
+    ],
+    "initial_ctest": {
+      "passed": 9,
+      "terminated": 1,
+      "exit_code": 8,
+      "terminated_test": "test-gdn-deltalog-rollback",
+      "reason": "Stopped after 417.71s without line-buffered progress; subsequent diagnostics showed progress and OpenMP oversubscription slowdown."
+    },
+    "diagnostic": {
+      "exit_code": 124,
+      "timeout_seconds": 60,
+      "operator_checks_passed": 580
+    },
+    "gdn_unit_rerun": {
+      "exit_code": 0,
+      "checks_passed": 7468,
+      "checks_failed": 0,
+      "max_abs_diff": 0,
+      "OMP_WAIT_POLICY": "PASSIVE",
+      "args": [
+        "--no-bench"
+      ]
+    },
+    "unique_programs_passed": 12,
+    "gdn_registered_ctest_rerun": {
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "seconds": 54.12,
+      "checks_passed": 7468,
+      "OMP_WAIT_POLICY": "PASSIVE",
+      "informational_benchmark_included": true
+    },
+    "final_outcome": {
+      "unique_programs_passed": 12,
+      "unique_programs_failed": 0,
+      "ctest_cases_passed_across_suite_and_successful_rerun": 10,
+      "manual_programs_passed": 2,
+      "expanded_model_free_checkpoint_checks": 23310
+    }
+  },
+  "limitations": [
+    "No real-weight Qwen4 logits/inference parity claim; indexer tests exercise the actual memory class with synthetic metadata/tensors.",
+    "Budget governs admission, not process RSS; serialization scratch and required anchors can exceed it.",
+    "Prefix tests validate explicit full-prefix checkpoint eligibility, not automatic system/tool detection."
+  ],
+  "verification": {
+    "diff_check": "pass",
+    "head_unchanged": true,
+    "file_hashes": "verified",
+    "production_access": "git show only; no production edits or process actions"
+  },
+  "experimental_branch": "experimental/kpf-indexer-rollback-byte-budget-20261210",
+  "experimental_commit": "16004cf6d"
+}
