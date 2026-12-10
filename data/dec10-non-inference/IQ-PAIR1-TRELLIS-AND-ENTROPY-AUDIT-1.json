@@ -1,0 +1,4295 @@
+{
+  "task": "IQ-PAIR1-TRELLIS-AND-ENTROPY-AUDIT-1",
+  "category": "CANDIDATE",
+  "instrument_class": "bench",
+  "status": "complete",
+  "date_utc": "2026-12-10T19:48:25Z",
+  "predeclared": {
+    "entropy_gate_bpw": 1.5,
+    "entropy_budget_seconds": 20,
+    "parity_pairs": 1376256,
+    "timing_reps": 5,
+    "stop": "stop after exact exhaustive parity and 84 bounded timing cells; no codec implementation after entropy DROP"
+  },
+  "host": {
+    "cpu": "AMD EPYC 9655 96-Core Processor",
+    "affinity": [
+      20,
+      21,
+      22,
+      23
+    ],
+    "nice": 19,
+    "HIP_VISIBLE_DEVICES": "-1",
+    "threads": 1,
+    "loadavg_start": [
+      67.5693359375,
+      63.22998046875,
+      57.216796875
+    ]
+  },
+  "provenance_schema": {
+    "base_weights": [
+      "stock",
+      "edited"
+    ],
+    "precision_scope": [
+      "whole_pack",
+      "isolated_codec"
+    ],
+    "drafting": [
+      "none",
+      "exact",
+      "mode_biased"
+    ],
+    "throughput_denominator": [
+      "single_user",
+      "aggregate"
+    ]
+  },
+  "provenance_rule": "whole-pack precision comparisons cannot establish isolated codec quality; stock and edited bases, exact and mode-biased drafting, single-user and aggregate denominators are separate cells",
+  "entropy": {
+    "elapsed_seconds": 3.85167306600124,
+    "budget_seconds": 20.0,
+    "tensors": [
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.6140973340546125,
+        "H_bpw": 8.114097334054613,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.38590266594538747,
+        "H_byte_bits": 7.6071048409205915,
+        "byte_stream_slack_bpw": 0.41745110652187156,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "file": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "tensor": "output.weight",
+        "tensor_class": "output",
+        "shape": [
+          5120,
+          248320
+        ],
+        "sample_block_starts": [
+          0,
+          13243648,
+          26487296,
+          39730944
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "0f2b48f018d257400f5f6dc42c096eb99c763dbe36d0b8eb37b5c32c2d8454eb"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.671811758153435,
+        "H_bpw": 8.171811758153435,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.3281882418465649,
+        "H_byte_bits": 7.660405682373712,
+        "byte_stream_slack_bpw": 0.3608189624779309,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "file": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "tensor": "blk.0.attn_qkv.weight",
+        "tensor_class": "attn_qkv_fused",
+        "shape": [
+          5120,
+          10240
+        ],
+        "sample_block_starts": [
+          0,
+          546048,
+          1092096,
+          1638144
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "097a172f734f3bc0a8034c42ddfd99038888abe934506d378549dd5f3b69beff"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.685868850214321,
+        "H_bpw": 8.185868850214321,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.3141311497856787,
+        "H_byte_bits": 7.67148268393724,
+        "byte_stream_slack_bpw": 0.34904964831668217,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "file": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "tensor": "blk.0.ffn_down.weight",
+        "tensor_class": "ffn_down",
+        "shape": [
+          17408,
+          5120
+        ],
+        "sample_block_starts": [
+          0,
+          928341,
+          1856682,
+          2785024
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "d13693573414925952c73f17e5ce122c4d58848cdb4ed3e2c0a6acd7a98c7e91"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.687462155577098,
+        "H_bpw": 8.187462155577098,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.3125378444229021,
+        "H_byte_bits": 7.674573533147044,
+        "byte_stream_slack_bpw": 0.34576562103126535,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "file": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "tensor": "blk.0.ffn_gate.weight",
+        "tensor_class": "ffn_gate",
+        "shape": [
+          5120,
+          17408
+        ],
+        "sample_block_starts": [
+          0,
+          928341,
+          1856682,
+          2785024
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "797d0723831468663370f3d7e6247805938f5fe10d7c39ea232220122adecbd1"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.678539722933485,
+        "H_bpw": 8.178539722933486,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.3214602770665138,
+        "H_byte_bits": 7.665084642821921,
+        "byte_stream_slack_bpw": 0.35584756700170866,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "file": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "tensor": "blk.0.ffn_up.weight",
+        "tensor_class": "ffn_up",
+        "shape": [
+          5120,
+          17408
+        ],
+        "sample_block_starts": [
+          0,
+          928341,
+          1856682,
+          2785024
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "9f5ca32c355ada37d7e2d00c2d0ae862262f30bc3b1c0821170f46828c77a186"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.635120463841933,
+        "H_bpw": 8.135120463841933,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.36487953615806745,
+        "H_byte_bits": 7.62367673944913,
+        "byte_stream_slack_bpw": 0.3998434643352993,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "file": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "tensor": "blk.3.attn_k.weight",
+        "tensor_class": "attn_k",
+        "shape": [
+          5120,
+          1024
+        ],
+        "sample_block_starts": [
+          0,
+          54528,
+          109056,
+          163584
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "0bed9e5c5d2e68c31a84939e4499be1a8ede39a86aa461f7d8e11af16b7efde2"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.680871279466248,
+        "H_bpw": 8.180871279466249,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.31912872053375096,
+        "H_byte_bits": 7.666003172540947,
+        "byte_stream_slack_bpw": 0.35487162917524406,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "file": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "tensor": "blk.3.attn_output.weight",
+        "tensor_class": "attn_output",
+        "shape": [
+          6144,
+          5120
+        ],
+        "sample_block_starts": [
+          0,
+          327594,
+          655189,
+          982784
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "f304eeea7f1b62f9d64d6636bdf239753058db7a8513d146ebd370d7fe2fa5cc"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.655044176853951,
+        "H_bpw": 8.155044176853952,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.3449558231460479,
+        "H_byte_bits": 7.64356895748918,
+        "byte_stream_slack_bpw": 0.37870798266774663,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "file": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "tensor": "blk.3.attn_q.weight",
+        "tensor_class": "attn_q",
+        "shape": [
+          5120,
+          12288
+        ],
+        "sample_block_starts": [
+          0,
+          655274,
+          1310549,
+          1965824
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "e77b1cba910c4e4acf7c8c6fa5278e9c8f513dc37b9f92b5d55cec98078695bc"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.664190161353282,
+        "H_bpw": 8.164190161353282,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.33580983864671765,
+        "H_byte_bits": 7.654648929188627,
+        "byte_stream_slack_bpw": 0.3669355127370835,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "file": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "tensor": "blk.3.attn_v.weight",
+        "tensor_class": "attn_v",
+        "shape": [
+          5120,
+          1024
+        ],
+        "sample_block_starts": [
+          0,
+          54528,
+          109056,
+          163584
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "c4bb8c0183a3bb903fbaee634426aea325c070d1ce462e1fbec4780101f81a47"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.617537883644483,
+        "H_bpw": 8.117537883644484,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.38246211635551575,
+        "H_byte_bits": 7.607037248866112,
+        "byte_stream_slack_bpw": 0.41752292307975625,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00002-of-00003.gguf",
+        "tensor": "blk.0.ffn_gate_exps.weight",
+        "tensor_class": "ffn_gate",
+        "shape": [
+          2048,
+          512,
+          256
+        ],
+        "sample_block_starts": [
+          0,
+          2796117,
+          5592234,
+          8388352
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "eafaf3eaa1622bf48a54b907fa71fb59f702cc782ca6040c7bf7df7b931eb7d0"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.611302627964823,
+        "H_bpw": 8.111302627964822,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.3886973720351783,
+        "H_byte_bits": 7.602281708310576,
+        "byte_stream_slack_bpw": 0.42257568492001296,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00002-of-00003.gguf",
+        "tensor": "blk.0.ffn_up_exps.weight",
+        "tensor_class": "ffn_up",
+        "shape": [
+          2048,
+          512,
+          256
+        ],
+        "sample_block_starts": [
+          0,
+          2796117,
+          5592234,
+          8388352
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "2d1d139ceae731dfdffa03da5e9969707b184b88aa24b9bfabe7e760e9df656e"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.6437892691603855,
+        "H_bpw": 8.143789269160386,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.35621073083961363,
+        "H_byte_bits": 7.634902191670655,
+        "byte_stream_slack_bpw": 0.3879164213499293,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00002-of-00003.gguf",
+        "tensor": "blk.0.ffn_down_exps.weight",
+        "tensor_class": "ffn_down",
+        "shape": [
+          512,
+          2048,
+          256
+        ],
+        "sample_block_starts": [
+          0,
+          2796117,
+          5592234,
+          8388352
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "44a2f2e1b3725e947e258d6f367c998e2a12f6a87ab852a06d5e9b71cd2b1ebf"
+      },
+      {
+        "quant": "BF16",
+        "sample_weights": 1024,
+        "nominal_bpw": 16.0,
+        "H_symbol_bits": 2.6920111751826505,
+        "H_bpw": 10.69201117518265,
+        "raw_metadata_bpw": 8.0,
+        "slack_bpw": 5.30798882481735,
+        "H_byte_bits": 6.1905642513361165,
+        "byte_stream_slack_bpw": 3.618871497327767,
+        "gate": "GO",
+        "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf",
+        "tensor": "blk.11.indexer.q_proj.weight",
+        "tensor_class": "indexer_q",
+        "shape": [
+          2048,
+          512
+        ],
+        "sample_block_starts": [
+          0,
+          349440,
+          698880,
+          1048320
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "25b0bb9f3780f82fbad2d798fe15b94d24f071cfb8fce1dedbb60db43a3289a6"
+      },
+      {
+        "quant": "BF16",
+        "sample_weights": 1024,
+        "nominal_bpw": 16.0,
+        "H_symbol_bits": 2.680047843076544,
+        "H_bpw": 10.680047843076544,
+        "raw_metadata_bpw": 8.0,
+        "slack_bpw": 5.319952156923456,
+        "H_byte_bits": 6.1628214779388415,
+        "byte_stream_slack_bpw": 3.674357044122317,
+        "gate": "GO",
+        "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf",
+        "tensor": "blk.11.indexer.k_proj.weight",
+        "tensor_class": "indexer_k",
+        "shape": [
+          2048,
+          128
+        ],
+        "sample_block_starts": [
+          0,
+          87296,
+          174592,
+          261888
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "340fc2defc5f09904fb27bb6f93a07fdf9bf809e35ae7b67ccfad81790926d8c"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.641088525069622,
+        "H_bpw": 8.141088525069623,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.3589114749303768,
+        "H_byte_bits": 7.633127081176633,
+        "byte_stream_slack_bpw": 0.389802476249827,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf",
+        "tensor": "blk.19.attn_output.weight",
+        "tensor_class": "attn_output",
+        "shape": [
+          4096,
+          2048
+        ],
+        "sample_block_starts": [
+          0,
+          87296,
+          174592,
+          261888
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "490337ebf3efb84e6744c36321e0df76e31a46a571cc4d8579abdf7d13a6a0b0"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.640419923835351,
+        "H_bpw": 8.140419923835351,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.35958007616464904,
+        "H_byte_bits": 7.636868433433744,
+        "byte_stream_slack_bpw": 0.38582728947664724,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf",
+        "tensor": "output.weight",
+        "tensor_class": "output",
+        "shape": [
+          2048,
+          248320
+        ],
+        "sample_block_starts": [
+          0,
+          5297408,
+          10594816,
+          15892224
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "98915cf30800b02919939fc80b9022f2ab9bba729396c46f2c04a5a33958e5c9"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.343759075835729,
+        "H_bpw": 7.843759075835729,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.6562409241642708,
+        "H_byte_bits": 7.358793671257125,
+        "byte_stream_slack_bpw": 0.6812817242893048,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf",
+        "tensor": "blk.11.attn_k.weight",
+        "tensor_class": "attn_k",
+        "shape": [
+          2048,
+          512
+        ],
+        "sample_block_starts": [
+          0,
+          10837,
+          21674,
+          32512
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "210642368f55ca6c6d8bfd01eae0ab6dc791bd76a216285042028c6c1939cfd4"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.564398195385147,
+        "H_bpw": 8.064398195385147,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.4356018046148531,
+        "H_byte_bits": 7.562622329881212,
+        "byte_stream_slack_bpw": 0.46471377450121193,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf",
+        "tensor": "blk.11.attn_q.weight",
+        "tensor_class": "attn_q",
+        "shape": [
+          2048,
+          8192
+        ],
+        "sample_block_starts": [
+          0,
+          174677,
+          349354,
+          524032
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "285bb609a9c1a3856334c20f6c9cbd97e867a2f640425de9f87c0ff7e638443e"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.415842819842011,
+        "H_bpw": 7.915842819842011,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.5841571801579892,
+        "H_byte_bits": 7.421868065522606,
+        "byte_stream_slack_bpw": 0.6142651803822312,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf",
+        "tensor": "blk.11.attn_v.weight",
+        "tensor_class": "attn_v",
+        "shape": [
+          2048,
+          512
+        ],
+        "sample_block_starts": [
+          0,
+          10837,
+          21674,
+          32512
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "72caa09732cad76ebfe5a3fe484df1122caf1646d7e84fc586f0ff0ec1e7d1fd"
+      },
+      {
+        "quant": "Q6_K",
+        "sample_weights": 262144,
+        "nominal_bpw": 6.5625,
+        "H_symbol_bits": 5.7600433843353605,
+        "H_bpw": 6.3225433843353605,
+        "raw_metadata_bpw": 0.5625,
+        "slack_bpw": 0.23995661566463955,
+        "H_byte_bits": 7.927239562589719,
+        "byte_stream_slack_bpw": 0.05968629631312117,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "tensor": "output.weight",
+        "tensor_class": "output",
+        "shape": [
+          2048,
+          151936
+        ],
+        "sample_block_starts": [
+          0,
+          405077,
+          810154,
+          1215232
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "81f73752aba9930b702f5135b39b649bd5ebfaa0f63a6cafac765f467df29dce"
+      },
+      {
+        "quant": "Q4_K",
+        "sample_weights": 262144,
+        "nominal_bpw": 4.5,
+        "H_symbol_bits": 3.8371678532844165,
+        "H_bpw": 4.3371678532844165,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.16283214671558355,
+        "H_byte_bits": 7.746203801233085,
+        "byte_stream_slack_bpw": 0.14276036180638985,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "tensor": "blk.0.attn_k.weight",
+        "tensor_class": "attn_k",
+        "shape": [
+          2048,
+          512
+        ],
+        "sample_block_starts": [
+          0,
+          1280,
+          2560,
+          3840
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "74a43a59ea867b72c6947767d3fd42a62cd42f04145a8ce5ce330f3fe2a19785"
+      },
+      {
+        "quant": "Q4_K",
+        "sample_weights": 262144,
+        "nominal_bpw": 4.5,
+        "H_symbol_bits": 3.856097955560833,
+        "H_bpw": 4.356097955560832,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.14390204443916765,
+        "H_byte_bits": 7.780458546625994,
+        "byte_stream_slack_bpw": 0.12349206752287856,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "tensor": "blk.0.attn_output.weight",
+        "tensor_class": "attn_output",
+        "shape": [
+          4096,
+          2048
+        ],
+        "sample_block_starts": [
+          0,
+          10837,
+          21674,
+          32512
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "392a708a7864e1c6a78df4350b5b22fbb856880a0962c6ad268247eceacb45b6"
+      },
+      {
+        "quant": "Q4_K",
+        "sample_weights": 262144,
+        "nominal_bpw": 4.5,
+        "H_symbol_bits": 3.8364897974929413,
+        "H_bpw": 4.336489797492941,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.16351020250705872,
+        "H_byte_bits": 7.746726235692371,
+        "byte_stream_slack_bpw": 0.1424664924230412,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "tensor": "blk.0.attn_q.weight",
+        "tensor_class": "attn_q",
+        "shape": [
+          2048,
+          4096
+        ],
+        "sample_block_starts": [
+          0,
+          10837,
+          21674,
+          32512
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "ba6b83875aa779617c6026355abd565c1606fb034ae144383a7d2f864a54ac0b"
+      },
+      {
+        "quant": "Q6_K",
+        "sample_weights": 262144,
+        "nominal_bpw": 6.5625,
+        "H_symbol_bits": 5.70627390797709,
+        "H_bpw": 6.26877390797709,
+        "raw_metadata_bpw": 0.5625,
+        "slack_bpw": 0.29372609202290967,
+        "H_byte_bits": 7.915806525723244,
+        "byte_stream_slack_bpw": 0.06906495936765109,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "tensor": "blk.0.attn_v.weight",
+        "tensor_class": "attn_v",
+        "shape": [
+          2048,
+          512
+        ],
+        "sample_block_starts": [
+          0,
+          1280,
+          2560,
+          3840
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "37f980b14121dfe6bf54c23ba802f357469aea6ce7242b5e4113e18f5b38ce9c"
+      },
+      {
+        "quant": "Q6_K",
+        "sample_weights": 262144,
+        "nominal_bpw": 6.5625,
+        "H_symbol_bits": 5.670063469591181,
+        "H_bpw": 6.232563469591181,
+        "raw_metadata_bpw": 0.5625,
+        "slack_bpw": 0.3299365304088191,
+        "H_byte_bits": 7.87161773506358,
+        "byte_stream_slack_bpw": 0.10531357670565678,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "tensor": "blk.0.ffn_down_exps.weight",
+        "tensor_class": "ffn_down",
+        "shape": [
+          768,
+          2048,
+          128
+        ],
+        "sample_block_starts": [
+          0,
+          262058,
+          524117,
+          786176
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "549f81c59125c27a7a8d09ff52444dc62cb63ea29c3be422e64e739ac34fa1ed"
+      },
+      {
+        "quant": "Q4_K",
+        "sample_weights": 262144,
+        "nominal_bpw": 4.5,
+        "H_symbol_bits": 3.859212727714974,
+        "H_bpw": 4.359212727714974,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.14078727228502608,
+        "H_byte_bits": 7.783838592432069,
+        "byte_stream_slack_bpw": 0.12159079175696119,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "tensor": "blk.0.ffn_gate_exps.weight",
+        "tensor_class": "ffn_gate",
+        "shape": [
+          2048,
+          768,
+          128
+        ],
+        "sample_block_starts": [
+          0,
+          262058,
+          524117,
+          786176
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "fdf846527c8a4e3ae9fbd81395ce31c5d55a1a9c0d2efd0c0001ceab9c68c11e"
+      },
+      {
+        "quant": "Q4_K",
+        "sample_weights": 262144,
+        "nominal_bpw": 4.5,
+        "H_symbol_bits": 3.858916300812502,
+        "H_bpw": 4.358916300812502,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.1410836991874982,
+        "H_byte_bits": 7.784629950242736,
+        "byte_stream_slack_bpw": 0.12114565298846108,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "tensor": "blk.0.ffn_up_exps.weight",
+        "tensor_class": "ffn_up",
+        "shape": [
+          2048,
+          768,
+          128
+        ],
+        "sample_block_starts": [
+          0,
+          262058,
+          524117,
+          786176
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "3d37bdc043e2065c70f28559705cd8cf2121a2ff607839e65e896ab518ed5731"
+      },
+      {
+        "quant": "Q4_K",
+        "sample_weights": 262144,
+        "nominal_bpw": 4.5,
+        "H_symbol_bits": 3.8321817758095933,
+        "H_bpw": 4.332181775809593,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.16781822419040715,
+        "H_byte_bits": 7.733989290108563,
+        "byte_stream_slack_bpw": 0.14963102431393321,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "tensor": "blk.6.attn_v.weight",
+        "tensor_class": "attn_v",
+        "shape": [
+          2048,
+          512
+        ],
+        "sample_block_starts": [
+          0,
+          1280,
+          2560,
+          3840
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "d5c980740585d80a1221c90a1efd3b9fb68468828bee9fc23c97451d153884ef"
+      },
+      {
+        "quant": "Q4_K",
+        "sample_weights": 262144,
+        "nominal_bpw": 4.5,
+        "H_symbol_bits": 3.866364643152867,
+        "H_bpw": 4.366364643152867,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.13363535684713312,
+        "H_byte_bits": 7.7912575797639505,
+        "byte_stream_slack_bpw": 0.11741761138277784,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "tensor": "blk.6.ffn_down_exps.weight",
+        "tensor_class": "ffn_down",
+        "shape": [
+          768,
+          2048,
+          128
+        ],
+        "sample_block_starts": [
+          0,
+          262058,
+          524117,
+          786176
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "24ef056fddda57cb997352774e0aad3fc534e7ce4f3006c93550f7d1af10ed88"
+      },
+      {
+        "quant": "Q6_K",
+        "sample_weights": 262144,
+        "nominal_bpw": 6.5625,
+        "H_symbol_bits": 5.750714734894171,
+        "H_bpw": 6.313214734894171,
+        "raw_metadata_bpw": 0.5625,
+        "slack_bpw": 0.24928526510582927,
+        "H_byte_bits": 7.9274280793319445,
+        "byte_stream_slack_bpw": 0.05953165367301429,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf",
+        "tensor": "output.weight",
+        "tensor_class": "output",
+        "shape": [
+          2560,
+          248320
+        ],
+        "sample_block_starts": [
+          0,
+          827648,
+          1655296,
+          2482944
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "ed71465057845936023d3ced19e45bcc645cbe2f3840aa6094562e730faf5717"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.58577545974695,
+        "H_bpw": 8.08577545974695,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.4142245402530502,
+        "H_byte_bits": 7.58101925378047,
+        "byte_stream_slack_bpw": 0.4451670428582507,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf",
+        "tensor": "blk.0.attn_qkv.weight",
+        "tensor_class": "attn_qkv_fused",
+        "shape": [
+          2560,
+          10240
+        ],
+        "sample_block_starts": [
+          0,
+          272981,
+          545962,
+          818944
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "2279d5155577563741fccb5099b2063d40cf2bba75b6840f829d5fb53cb90216"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.539880638906985,
+        "H_bpw": 8.039880638906986,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.4601193610930139,
+        "H_byte_bits": 7.535732222136316,
+        "byte_stream_slack_bpw": 0.4932845139801644,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf",
+        "tensor": "blk.0.ffn_down_shexp.weight",
+        "tensor_class": "ffn_down",
+        "shape": [
+          640,
+          2560
+        ],
+        "sample_block_starts": [
+          0,
+          16981,
+          33962,
+          50944
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "5081538a5cad16201a009c261dc13789d7e3b19488bd40cedc01d43bc46e9414"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.59447908187886,
+        "H_bpw": 8.094479081878859,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.405520918121141,
+        "H_byte_bits": 7.5872571462391125,
+        "byte_stream_slack_bpw": 0.43853928212094295,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf",
+        "tensor": "blk.0.ffn_gate_shexp.weight",
+        "tensor_class": "ffn_gate",
+        "shape": [
+          2560,
+          640
+        ],
+        "sample_block_starts": [
+          0,
+          16981,
+          33962,
+          50944
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "2e7d219523d7d08e15c47a4f1460f261292fd311382d4a1b5c1ba34681386dc1"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.565607675563353,
+        "H_bpw": 8.065607675563353,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.4343923244366472,
+        "H_byte_bits": 7.559474499252941,
+        "byte_stream_slack_bpw": 0.46805834454375017,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf",
+        "tensor": "blk.0.ffn_up_shexp.weight",
+        "tensor_class": "ffn_up",
+        "shape": [
+          2560,
+          640
+        ],
+        "sample_block_starts": [
+          0,
+          16981,
+          33962,
+          50944
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "eca37b130146effc59f1d100dee8153b58c74a8b1ddc0f1ae2c4e1e0849ff462"
+      },
+      {
+        "quant": "IQ4_XS",
+        "sample_weights": 262144,
+        "nominal_bpw": 4.25,
+        "H_symbol_bits": 3.892210664537033,
+        "H_bpw": 4.142210664537033,
+        "raw_metadata_bpw": 0.25,
+        "slack_bpw": 0.1077893354629671,
+        "H_byte_bits": 7.809512436501956,
+        "byte_stream_slack_bpw": 0.1011965181083358,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf",
+        "tensor": "blk.2.ffn_gate_exps.weight",
+        "tensor_class": "ffn_gate",
+        "shape": [
+          2560,
+          640,
+          512
+        ],
+        "sample_block_starts": [
+          0,
+          1092181,
+          2184362,
+          3276544
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "a85563a8ac12d3fd58d6f477ee2399a9975b75147e17505638079a24c0b7d914"
+      },
+      {
+        "quant": "IQ4_XS",
+        "sample_weights": 262144,
+        "nominal_bpw": 4.25,
+        "H_symbol_bits": 3.8946771885861784,
+        "H_bpw": 4.144677188586178,
+        "raw_metadata_bpw": 0.25,
+        "slack_bpw": 0.1053228114138216,
+        "H_byte_bits": 7.812290885699909,
+        "byte_stream_slack_bpw": 0.09972046697192338,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf",
+        "tensor": "blk.2.ffn_up_exps.weight",
+        "tensor_class": "ffn_up",
+        "shape": [
+          2560,
+          640,
+          512
+        ],
+        "sample_block_starts": [
+          0,
+          1092181,
+          2184362,
+          3276544
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "6a408d3bd76e47c26bfe9ca206103d90a6182e72484f90b799d07650113bea05"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.487116214725116,
+        "H_bpw": 7.987116214725116,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.5128837852748838,
+        "H_byte_bits": 7.492014317126616,
+        "byte_stream_slack_bpw": 0.5397347880529707,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf",
+        "tensor": "blk.3.attn_k.weight",
+        "tensor_class": "attn_k",
+        "shape": [
+          2560,
+          512
+        ],
+        "sample_block_starts": [
+          0,
+          13568,
+          27136,
+          40704
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "c2dfa4872e9dce7ce838228b001874111dfcec38931991124ff162abd6d254df"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.625163992367332,
+        "H_bpw": 8.125163992367332,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.374836007632668,
+        "H_byte_bits": 7.616823018485525,
+        "byte_stream_slack_bpw": 0.40712554285912944,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf",
+        "tensor": "blk.3.attn_output.weight",
+        "tensor_class": "attn_output",
+        "shape": [
+          6144,
+          2560
+        ],
+        "sample_block_starts": [
+          0,
+          163754,
+          327509,
+          491264
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "c6b53370e194d14866ef9d8851bda54d2d0968d9c6de1d463e8b84696c8a06ee"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.5665005425018625,
+        "H_bpw": 8.066500542501863,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.43349945749813656,
+        "H_byte_bits": 7.567822325880671,
+        "byte_stream_slack_bpw": 0.45918877875178665,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf",
+        "tensor": "blk.3.attn_q.weight",
+        "tensor_class": "attn_q",
+        "shape": [
+          2560,
+          12288
+        ],
+        "sample_block_starts": [
+          0,
+          327594,
+          655189,
+          982784
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "4b5150c499db4473a10dd7799eea7e6547f6053ade37d9003a04687282934e57"
+      },
+      {
+        "quant": "Q8_0",
+        "sample_weights": 32768,
+        "nominal_bpw": 8.5,
+        "H_symbol_bits": 7.355028380438714,
+        "H_bpw": 7.855028380438714,
+        "raw_metadata_bpw": 0.5,
+        "slack_bpw": 0.6449716195612858,
+        "H_byte_bits": 7.367857557614841,
+        "byte_stream_slack_bpw": 0.6716513450342312,
+        "gate": "DROP",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf",
+        "tensor": "blk.3.attn_v.weight",
+        "tensor_class": "attn_v",
+        "shape": [
+          2560,
+          512
+        ],
+        "sample_block_starts": [
+          0,
+          13568,
+          27136,
+          40704
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "f742a7a8c834be608e446622abcb8bbb38953857a96bbeaa1394afc332bbbc3e"
+      },
+      {
+        "quant": "BF16",
+        "sample_weights": 1024,
+        "nominal_bpw": 16.0,
+        "H_symbol_bits": 2.703913131629319,
+        "H_bpw": 10.703913131629319,
+        "raw_metadata_bpw": 8.0,
+        "slack_bpw": 5.296086868370681,
+        "H_byte_bits": 6.180633028883129,
+        "byte_stream_slack_bpw": 3.638733942233742,
+        "gate": "GO",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf",
+        "tensor": "blk.3.indexer.k_proj.weight",
+        "tensor_class": "indexer_k",
+        "shape": [
+          2560,
+          128
+        ],
+        "sample_block_starts": [
+          0,
+          109141,
+          218282,
+          327424
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "631dee7dd4bad68e8c3341b57a5d8af3f68f986790a10615d686a3f3c7cd2813"
+      },
+      {
+        "quant": "BF16",
+        "sample_weights": 1024,
+        "nominal_bpw": 16.0,
+        "H_symbol_bits": 2.725484194921302,
+        "H_bpw": 10.725484194921302,
+        "raw_metadata_bpw": 8.0,
+        "slack_bpw": 5.274515805078698,
+        "H_byte_bits": 6.226646914483081,
+        "byte_stream_slack_bpw": 3.546706171033838,
+        "gate": "GO",
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "file": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf",
+        "tensor": "blk.3.indexer.q_proj.weight",
+        "tensor_class": "indexer_q",
+        "shape": [
+          2560,
+          512
+        ],
+        "sample_block_starts": [
+          0,
+          436821,
+          873642,
+          1310464
+        ],
+        "blocks_per_slice": 256,
+        "sample_sha256": "429b9a28e4e4aea56da4e394e33537ee750a4ff46607df310b934f65a8244437"
+      }
+    ],
+    "files": [
+      {
+        "path": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "size_bytes": 29047086048,
+        "mtime_ns": 1786727071030792493,
+        "tensor_table_sha256": "c45e14281a6624d49f484de87d7b61581f66ea8752a7c2c5c6337d4de4d9ac7d"
+      },
+      {
+        "path": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+        "size_bytes": 10948032,
+        "mtime_ns": 1796392990543005231,
+        "tensor_table_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "path": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00002-of-00003.gguf",
+        "size_bytes": 42619392576,
+        "mtime_ns": 1796400479133887334,
+        "tensor_table_sha256": "9bb8e37878b1d794173b09556750a618a74635faf868a7c4039a7732d55c7f8f"
+      },
+      {
+        "path": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf",
+        "size_bytes": 6373625248,
+        "mtime_ns": 1796395092408971233,
+        "tensor_table_sha256": "2fb805161b055b843a455e8dbaed43ce8e312d5c163c29495e603d4bf94f2c57"
+      },
+      {
+        "path": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "size_bytes": 18556689568,
+        "mtime_ns": 1765849870082466973,
+        "tensor_table_sha256": "1cdcc3649b3ae56be562063a4fdcd463f0381ff6d3aecf9845a837446a411e27"
+      },
+      {
+        "path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "size_bytes": 10946624,
+        "mtime_ns": 1787946258053345946,
+        "tensor_table_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf",
+        "size_bytes": 49835229856,
+        "mtime_ns": 1787971384722588539,
+        "tensor_table_sha256": "b6cf2923c1ff7d354ed14f8b0f358af4f8b6ca3ffcfc79052eeaac09c04bf36f"
+      },
+      {
+        "path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00003-of-00003.gguf",
+        "size_bytes": 43836407744,
+        "mtime_ns": 1787972823021404632,
+        "tensor_table_sha256": "e49998b9b359cd52969a219aca711bfbdb08ec7400de318f5c819dd53625efa6"
+      }
+    ],
+    "by_quant_tensor_class": [
+      {
+        "quant": "BF16",
+        "tensor_class": "indexer_k",
+        "sample_weights": 2048,
+        "sample_weighted_slack_bpw": 5.308019512647069,
+        "gate": "GO"
+      },
+      {
+        "quant": "BF16",
+        "tensor_class": "indexer_q",
+        "sample_weights": 2048,
+        "sample_weighted_slack_bpw": 5.291252314948024,
+        "gate": "GO"
+      },
+      {
+        "quant": "IQ4_XS",
+        "tensor_class": "ffn_gate",
+        "sample_weights": 262144,
+        "sample_weighted_slack_bpw": 0.1077893354629671,
+        "gate": "DROP"
+      },
+      {
+        "quant": "IQ4_XS",
+        "tensor_class": "ffn_up",
+        "sample_weights": 262144,
+        "sample_weighted_slack_bpw": 0.1053228114138216,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q4_K",
+        "tensor_class": "attn_k",
+        "sample_weights": 262144,
+        "sample_weighted_slack_bpw": 0.16283214671558355,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q4_K",
+        "tensor_class": "attn_output",
+        "sample_weights": 262144,
+        "sample_weighted_slack_bpw": 0.14390204443916765,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q4_K",
+        "tensor_class": "attn_q",
+        "sample_weights": 262144,
+        "sample_weighted_slack_bpw": 0.16351020250705872,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q4_K",
+        "tensor_class": "attn_v",
+        "sample_weights": 262144,
+        "sample_weighted_slack_bpw": 0.16781822419040715,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q4_K",
+        "tensor_class": "ffn_down",
+        "sample_weights": 262144,
+        "sample_weighted_slack_bpw": 0.13363535684713312,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q4_K",
+        "tensor_class": "ffn_gate",
+        "sample_weights": 262144,
+        "sample_weighted_slack_bpw": 0.14078727228502608,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q4_K",
+        "tensor_class": "ffn_up",
+        "sample_weights": 262144,
+        "sample_weighted_slack_bpw": 0.1410836991874982,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q6_K",
+        "tensor_class": "attn_v",
+        "sample_weights": 262144,
+        "sample_weighted_slack_bpw": 0.29372609202290967,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q6_K",
+        "tensor_class": "ffn_down",
+        "sample_weights": 262144,
+        "sample_weighted_slack_bpw": 0.3299365304088191,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q6_K",
+        "tensor_class": "output",
+        "sample_weights": 524288,
+        "sample_weighted_slack_bpw": 0.2446209403852344,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q8_0",
+        "tensor_class": "attn_k",
+        "sample_weights": 98304,
+        "sample_weighted_slack_bpw": 0.5113347485324073,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q8_0",
+        "tensor_class": "attn_output",
+        "sample_weights": 98304,
+        "sample_weighted_slack_bpw": 0.3509587343655986,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q8_0",
+        "tensor_class": "attn_q",
+        "sample_weights": 98304,
+        "sample_weighted_slack_bpw": 0.40468569508634583,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q8_0",
+        "tensor_class": "attn_qkv_fused",
+        "sample_weights": 65536,
+        "sample_weighted_slack_bpw": 0.37120639104980757,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q8_0",
+        "tensor_class": "attn_v",
+        "sample_weights": 98304,
+        "sample_weighted_slack_bpw": 0.5216462127886642,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q8_0",
+        "tensor_class": "ffn_down",
+        "sample_weights": 98304,
+        "sample_weighted_slack_bpw": 0.37682041390610205,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q8_0",
+        "tensor_class": "ffn_gate",
+        "sample_weights": 98304,
+        "sample_weighted_slack_bpw": 0.3668402929665196,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q8_0",
+        "tensor_class": "ffn_up",
+        "sample_weights": 98304,
+        "sample_weighted_slack_bpw": 0.3815166578461131,
+        "gate": "DROP"
+      },
+      {
+        "quant": "Q8_0",
+        "tensor_class": "output",
+        "sample_weights": 65536,
+        "sample_weighted_slack_bpw": 0.37274137105501826,
+        "gate": "DROP"
+      }
+    ],
+    "by_model_quant": [
+      {
+        "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "quant": "Q8_0",
+        "sample_weighted_slack_bpw": 0.33633267750573675,
+        "gate": "DROP"
+      },
+      {
+        "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+        "quant": "BF16",
+        "sample_weighted_slack_bpw": 5.313970490870403,
+        "gate": "GO"
+      },
+      {
+        "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+        "quant": "Q8_0",
+        "sample_weighted_slack_bpw": 0.44023270990780583,
+        "gate": "DROP"
+      },
+      {
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "quant": "Q4_K",
+        "sample_weighted_slack_bpw": 0.15050984945312493,
+        "gate": "DROP"
+      },
+      {
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "quant": "Q6_K",
+        "sample_weighted_slack_bpw": 0.2878730793654561,
+        "gate": "DROP"
+      },
+      {
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "quant": "BF16",
+        "sample_weighted_slack_bpw": 5.2853013367246895,
+        "gate": "GO"
+      },
+      {
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "quant": "IQ4_XS",
+        "sample_weighted_slack_bpw": 0.10655607343839435,
+        "gate": "DROP"
+      },
+      {
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "quant": "Q6_K",
+        "sample_weighted_slack_bpw": 0.24928526510582927,
+        "gate": "DROP"
+      },
+      {
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "quant": "Q8_0",
+        "sample_weighted_slack_bpw": 0.4600560017338533,
+        "gate": "DROP"
+      }
+    ],
+    "coverage": [
+      {
+        "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+        "classes": [
+          "attn_k",
+          "attn_output",
+          "attn_q",
+          "attn_qkv_fused",
+          "attn_v",
+          "ffn_down",
+          "ffn_gate",
+          "ffn_up",
+          "output"
+        ],
+        "unsupported_class_quant_ids": [],
+        "missing_or_fused": []
+      },
+      {
+        "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+        "classes": [
+          "attn_k",
+          "attn_output",
+          "attn_q",
+          "attn_v",
+          "ffn_down",
+          "ffn_gate",
+          "ffn_up",
+          "indexer_k",
+          "indexer_q",
+          "output"
+        ],
+        "unsupported_class_quant_ids": [],
+        "missing_or_fused": []
+      },
+      {
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "classes": [
+          "attn_k",
+          "attn_output",
+          "attn_q",
+          "attn_v",
+          "ffn_down",
+          "ffn_gate",
+          "ffn_up",
+          "output"
+        ],
+        "unsupported_class_quant_ids": [],
+        "missing_or_fused": []
+      },
+      {
+        "model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+        "classes": [
+          "attn_k",
+          "attn_output",
+          "attn_q",
+          "attn_qkv_fused",
+          "attn_v",
+          "ffn_down",
+          "ffn_gate",
+          "ffn_up",
+          "indexer_k",
+          "indexer_q",
+          "output"
+        ],
+        "unsupported_class_quant_ids": [
+          [
+            "ffn_down",
+            20
+          ],
+          [
+            "ffn_gate",
+            21
+          ],
+          [
+            "ffn_up",
+            21
+          ]
+        ],
+        "missing_or_fused": []
+      }
+    ],
+    "by_quant": {
+      "BF16": {
+        "sample_weighted_slack_bpw": 5.299635913797546,
+        "min_slack_bpw": 5.274515805078698,
+        "max_slack_bpw": 5.319952156923456,
+        "gate": "GO"
+      },
+      "IQ4_XS": {
+        "sample_weighted_slack_bpw": 0.10655607343839435,
+        "min_slack_bpw": 0.1053228114138216,
+        "max_slack_bpw": 0.1077893354629671,
+        "gate": "DROP"
+      },
+      "Q4_K": {
+        "sample_weighted_slack_bpw": 0.15050984945312493,
+        "min_slack_bpw": 0.13363535684713312,
+        "max_slack_bpw": 0.16781822419040715,
+        "gate": "DROP"
+      },
+      "Q6_K": {
+        "sample_weighted_slack_bpw": 0.2782261258005494,
+        "min_slack_bpw": 0.23995661566463955,
+        "max_slack_bpw": 0.3299365304088191,
+        "gate": "DROP"
+      },
+      "Q8_0": {
+        "sample_weighted_slack_bpw": 0.4091721516273962,
+        "min_slack_bpw": 0.3125378444229021,
+        "max_slack_bpw": 0.6562409241642708,
+        "gate": "DROP"
+      }
+    },
+    "MINE_gate": "DROP",
+    "scope": "sampled zero-order code entropy, raw scales; no tANS implementation after DROP",
+    "bf16": "Real on-disk BF16 indexer q/k projections, exponent only; sign/mantissa byte retained. Not BF16 reconstructed from quantized weights.",
+    "selection": "one tensor per model/actual-quant/class, first matching tensor in shard order; four deterministic equally spaced 256-block slices; not a whole-checkpoint or cross-model matched estimate",
+    "input_note": "ThinkingCap IQ4_XS first shard was truncated and remaining shards absent; excluded in favor of complete unsloth UD-IQ4_XS shards. Mixed file label never treated as a uniform tensor quant.",
+    "estimand": "zero-order pooled code symbols with raw metadata; byte stream is a separate alternative; no independence or achieved compression claim"
+  },
+  "pair1": {
+    "codec": "PAIR1",
+    "table": "pair1-w16-v1",
+    "digest": "c089b4eb",
+    "exl3_mul1_mcg": "distinct codebook, constants, rate IDs, and pair-major layout; never substituted",
+    "parity_pairs": 1376256,
+    "parity": [
+      {
+        "n": 24,
+        "bpw": 1.5,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 39480,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 3,
+        "reference_sha256": "07bb2bfb3aa13d17b984553124e5c4c9b8b2ad25b99cb2dfbcf892217a197fa8"
+      },
+      {
+        "n": 26,
+        "bpw": 1.625,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 39480,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 3,
+        "reference_sha256": "07bb2bfb3aa13d17b984553124e5c4c9b8b2ad25b99cb2dfbcf892217a197fa8"
+      },
+      {
+        "n": 28,
+        "bpw": 1.75,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 39352,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 7,
+        "reference_sha256": "1f40c5455e388e7b9b699a1fa57230f163a7d5ffaaf097c921f28aac921aa3dd"
+      },
+      {
+        "n": 30,
+        "bpw": 1.875,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 39500,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 3,
+        "reference_sha256": "0424e32e4055fe6c4459151e699bc579ce47a01a219f24db5bbe62f366ecdc7b"
+      },
+      {
+        "n": 32,
+        "bpw": 2.0,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 39492,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 4,
+        "reference_sha256": "8bcc6d0a382e7cf96d82265d0d15debb7c0870f2dbbab9debf074e41dc68e9ab"
+      },
+      {
+        "n": 34,
+        "bpw": 2.125,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 26285,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 0,
+        "reference_sha256": "19fd83cc06a2b391ff00640396bb6f27ef1b4d50e7b7f39c2c25c61ca4c46706"
+      },
+      {
+        "n": 36,
+        "bpw": 2.25,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 26285,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 0,
+        "reference_sha256": "19fd83cc06a2b391ff00640396bb6f27ef1b4d50e7b7f39c2c25c61ca4c46706"
+      },
+      {
+        "n": 38,
+        "bpw": 2.375,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 26286,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 0,
+        "reference_sha256": "234c782807525359957315b4f81117bb73358fb097067e55d9872e7a5e56bec5"
+      },
+      {
+        "n": 40,
+        "bpw": 2.5,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 26285,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 0,
+        "reference_sha256": "19fd83cc06a2b391ff00640396bb6f27ef1b4d50e7b7f39c2c25c61ca4c46706"
+      },
+      {
+        "n": 42,
+        "bpw": 2.625,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 26258,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 1,
+        "reference_sha256": "99737f502b781b64064cd2b2aa922bdf0db8eb0fbf1acce3f4f87f0ef9c3c84e"
+      },
+      {
+        "n": 44,
+        "bpw": 2.75,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 26258,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 1,
+        "reference_sha256": "99737f502b781b64064cd2b2aa922bdf0db8eb0fbf1acce3f4f87f0ef9c3c84e"
+      },
+      {
+        "n": 46,
+        "bpw": 2.875,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 26258,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 1,
+        "reference_sha256": "99737f502b781b64064cd2b2aa922bdf0db8eb0fbf1acce3f4f87f0ef9c3c84e"
+      },
+      {
+        "n": 48,
+        "bpw": 3.0,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 26258,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 1,
+        "reference_sha256": "99737f502b781b64064cd2b2aa922bdf0db8eb0fbf1acce3f4f87f0ef9c3c84e"
+      },
+      {
+        "n": 50,
+        "bpw": 3.125,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 26258,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 1,
+        "reference_sha256": "99737f502b781b64064cd2b2aa922bdf0db8eb0fbf1acce3f4f87f0ef9c3c84e"
+      },
+      {
+        "n": 52,
+        "bpw": 3.25,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 26258,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 1,
+        "reference_sha256": "99737f502b781b64064cd2b2aa922bdf0db8eb0fbf1acce3f4f87f0ef9c3c84e"
+      },
+      {
+        "n": 54,
+        "bpw": 3.375,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 26258,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 1,
+        "reference_sha256": "99737f502b781b64064cd2b2aa922bdf0db8eb0fbf1acce3f4f87f0ef9c3c84e"
+      },
+      {
+        "n": 56,
+        "bpw": 3.5,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 25891,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 4,
+        "reference_sha256": "4c6e171cc1d31baeb2fe2ce6aa3708391e40ad1101a98d9d570c76c3c4aaaeab"
+      },
+      {
+        "n": 58,
+        "bpw": 3.625,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 22658,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 5,
+        "reference_sha256": "3c60f41b6e0290f58eb163d95dac9ee6f535ba3dcafa7803e6b245369a84e797"
+      },
+      {
+        "n": 60,
+        "bpw": 3.75,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 22362,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 9,
+        "reference_sha256": "b44e2ffbfc95524b67f14aaff16778c0a3a773a762992c076c6fac0d378155b9"
+      },
+      {
+        "n": 62,
+        "bpw": 3.875,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 22362,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 9,
+        "reference_sha256": "b44e2ffbfc95524b67f14aaff16778c0a3a773a762992c076c6fac0d378155b9"
+      },
+      {
+        "n": 64,
+        "bpw": 4.0,
+        "codeword_pairs": 65536,
+        "mismatches": 0,
+        "comparison": "AVX-512 int16 / 4096 rounded to FP16 versus stq.py FP16",
+        "unrounded_component_differences": 22362,
+        "max_unrounded_abs_error": 0.0009765625,
+        "signed_zero_bit_differences": 9,
+        "reference_sha256": "b44e2ffbfc95524b67f14aaff16778c0a3a773a762992c076c6fac0d378155b9"
+      }
+    ],
+    "row_fixture_parity": [
+      {
+        "n": 24,
+        "max_abs_error_vs_unrounded_math": 9.685754776000977e-07,
+        "max_abs_error_vs_fp16_weights": 0.004430785775184631
+      },
+      {
+        "n": 26,
+        "max_abs_error_vs_unrounded_math": 9.98377799987793e-07,
+        "max_abs_error_vs_fp16_weights": 0.0044838786125183105
+      },
+      {
+        "n": 28,
+        "max_abs_error_vs_unrounded_math": 8.046627044677734e-07,
+        "max_abs_error_vs_fp16_weights": 0.004281669855117798
+      },
+      {
+        "n": 30,
+        "max_abs_error_vs_unrounded_math": 8.791685104370117e-07,
+        "max_abs_error_vs_fp16_weights": 0.0043140798807144165
+      },
+      {
+        "n": 32,
+        "max_abs_error_vs_unrounded_math": 1.1920928955078125e-06,
+        "max_abs_error_vs_fp16_weights": 0.0031531155109405518
+      },
+      {
+        "n": 34,
+        "max_abs_error_vs_unrounded_math": 1.6242265701293945e-06,
+        "max_abs_error_vs_fp16_weights": 0.00386771559715271
+      },
+      {
+        "n": 36,
+        "max_abs_error_vs_unrounded_math": 1.1622905731201172e-06,
+        "max_abs_error_vs_fp16_weights": 0.003821924328804016
+      },
+      {
+        "n": 38,
+        "max_abs_error_vs_unrounded_math": 1.1473894119262695e-06,
+        "max_abs_error_vs_fp16_weights": 0.003544345498085022
+      },
+      {
+        "n": 40,
+        "max_abs_error_vs_unrounded_math": 9.387731552124023e-07,
+        "max_abs_error_vs_fp16_weights": 0.004075720906257629
+      },
+      {
+        "n": 42,
+        "max_abs_error_vs_unrounded_math": 2.428889274597168e-06,
+        "max_abs_error_vs_fp16_weights": 0.004301533102989197
+      },
+      {
+        "n": 44,
+        "max_abs_error_vs_unrounded_math": 9.387731552124023e-07,
+        "max_abs_error_vs_fp16_weights": 0.003578677773475647
+      },
+      {
+        "n": 46,
+        "max_abs_error_vs_unrounded_math": 1.2665987014770508e-06,
+        "max_abs_error_vs_fp16_weights": 0.0033233165740966797
+      },
+      {
+        "n": 48,
+        "max_abs_error_vs_unrounded_math": 1.3262033462524414e-06,
+        "max_abs_error_vs_fp16_weights": 0.00314350426197052
+      },
+      {
+        "n": 50,
+        "max_abs_error_vs_unrounded_math": 1.9669532775878906e-06,
+        "max_abs_error_vs_fp16_weights": 0.0033176690340042114
+      },
+      {
+        "n": 52,
+        "max_abs_error_vs_unrounded_math": 1.1175870895385742e-06,
+        "max_abs_error_vs_fp16_weights": 0.0035168081521987915
+      },
+      {
+        "n": 54,
+        "max_abs_error_vs_unrounded_math": 1.1771917343139648e-06,
+        "max_abs_error_vs_fp16_weights": 0.003844425082206726
+      },
+      {
+        "n": 56,
+        "max_abs_error_vs_unrounded_math": 8.940696716308594e-07,
+        "max_abs_error_vs_fp16_weights": 0.0042512863874435425
+      },
+      {
+        "n": 58,
+        "max_abs_error_vs_unrounded_math": 1.475214958190918e-06,
+        "max_abs_error_vs_fp16_weights": 0.004349797964096069
+      },
+      {
+        "n": 60,
+        "max_abs_error_vs_unrounded_math": 1.564621925354004e-06,
+        "max_abs_error_vs_fp16_weights": 0.003072962164878845
+      },
+      {
+        "n": 62,
+        "max_abs_error_vs_unrounded_math": 1.9222497940063477e-06,
+        "max_abs_error_vs_fp16_weights": 0.003364250063896179
+      },
+      {
+        "n": 64,
+        "max_abs_error_vs_unrounded_math": 1.2218952178955078e-06,
+        "max_abs_error_vs_fp16_weights": 0.0015266835689544678
+      }
+    ],
+    "fp16_numerical_parity": "PASS: all pairs after FP16 conversion",
+    "fp16_bitwise_parity": "FAIL: signed-zero signs are discarded by integer decode",
+    "raw_kernel_fp16_weight_parity": "FAIL: integer kernel retains unrounded half-sums; matrix fixture documents the resulting output difference",
+    "microbench": [
+      {
+        "n": 24,
+        "nominal_bpw": 1.5,
+        "M": 1,
+        "matrix_payload_bytes": 2211840,
+        "matrix_with_two_fp16_vectors_bytes": 2226688,
+        "matrix_packaged_bpw": 1.5100694444444445,
+        "full_three_matrix_expert_bytes": 6680064,
+        "us_samples": [
+          838.938,
+          834.618,
+          12838.134,
+          844.258,
+          839.418
+        ],
+        "us_per_call": 839.418,
+        "thread_cpu_us_samples": [
+          868.882,
+          835.091,
+          839.601,
+          844.491,
+          839.621
+        ],
+        "median_thread_cpu_us": 839.621,
+        "involuntary_context_switches": 1,
+        "effective_payload_GB_s": 2.6349685138989156
+      },
+      {
+        "n": 24,
+        "nominal_bpw": 1.5,
+        "M": 2,
+        "matrix_payload_bytes": 2211840,
+        "matrix_with_two_fp16_vectors_bytes": 2226688,
+        "matrix_packaged_bpw": 1.5100694444444445,
+        "full_three_matrix_expert_bytes": 6680064,
+        "us_samples": [
+          13037.956,
+          1028.28,
+          1026.62,
+          1026.52,
+          1022.04
+        ],
+        "us_per_call": 1026.62,
+        "thread_cpu_us_samples": [
+          1039.251,
+          1028.512,
+          1026.811,
+          1027.512,
+          1022.331
+        ],
+        "median_thread_cpu_us": 1027.512,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 2.1544875416415032
+      },
+      {
+        "n": 24,
+        "nominal_bpw": 1.5,
+        "M": 4,
+        "matrix_payload_bytes": 2211840,
+        "matrix_with_two_fp16_vectors_bytes": 2226688,
+        "matrix_packaged_bpw": 1.5100694444444445,
+        "full_three_matrix_expert_bytes": 6680064,
+        "us_samples": [
+          1427.194,
+          13435.3,
+          1425.303,
+          13422.1,
+          1417.303
+        ],
+        "us_per_call": 1427.194,
+        "thread_cpu_us_samples": [
+          1428.032,
+          1435.693,
+          1425.562,
+          1424.863,
+          1417.762
+        ],
+        "median_thread_cpu_us": 1425.562,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 1.5497823000937503
+      },
+      {
+        "n": 24,
+        "nominal_bpw": 1.5,
+        "M": 8,
+        "matrix_payload_bytes": 2211840,
+        "matrix_with_two_fp16_vectors_bytes": 2226688,
+        "matrix_packaged_bpw": 1.5100694444444445,
+        "full_three_matrix_expert_bytes": 6680064,
+        "us_samples": [
+          14099.756,
+          2110.72,
+          15118.895,
+          12188.288,
+          2105.39
+        ],
+        "us_per_call": 12188.288,
+        "thread_cpu_us_samples": [
+          2101.264,
+          2111.403,
+          2118.213,
+          2118.514,
+          2105.793
+        ],
+        "median_thread_cpu_us": 2111.403,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 0.1814725743270917
+      },
+      {
+        "n": 26,
+        "nominal_bpw": 1.625,
+        "M": 1,
+        "matrix_payload_bytes": 2396160,
+        "matrix_with_two_fp16_vectors_bytes": 2411008,
+        "matrix_packaged_bpw": 1.6350694444444445,
+        "full_three_matrix_expert_bytes": 7233024,
+        "us_samples": [
+          851.349,
+          843.278,
+          839.368,
+          14853.923,
+          841.958
+        ],
+        "us_per_call": 843.278,
+        "thread_cpu_us_samples": [
+          853.271,
+          843.472,
+          839.541,
+          850.231,
+          842.331
+        ],
+        "median_thread_cpu_us": 843.472,
+        "involuntary_context_switches": 1,
+        "effective_payload_GB_s": 2.841482879904373
+      },
+      {
+        "n": 26,
+        "nominal_bpw": 1.625,
+        "M": 2,
+        "matrix_payload_bytes": 2396160,
+        "matrix_with_two_fp16_vectors_bytes": 2411008,
+        "matrix_packaged_bpw": 1.6350694444444445,
+        "full_three_matrix_expert_bytes": 7233024,
+        "us_samples": [
+          10029.207,
+          1024.57,
+          1022.159,
+          13027.306,
+          1025.73
+        ],
+        "us_per_call": 1025.73,
+        "thread_cpu_us_samples": [
+          1029.981,
+          1024.852,
+          1022.461,
+          1027.982,
+          1026.142
+        ],
+        "median_thread_cpu_us": 1026.142,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 2.3360533473721152
+      },
+      {
+        "n": 26,
+        "nominal_bpw": 1.625,
+        "M": 4,
+        "matrix_payload_bytes": 2396160,
+        "matrix_with_two_fp16_vectors_bytes": 2411008,
+        "matrix_packaged_bpw": 1.6350694444444445,
+        "full_three_matrix_expert_bytes": 7233024,
+        "us_samples": [
+          1443.274,
+          14444.359,
+          1450.234,
+          1448.434,
+          1473.564
+        ],
+        "us_per_call": 1450.234,
+        "thread_cpu_us_samples": [
+          1444.462,
+          1447.592,
+          1450.502,
+          1448.632,
+          1474.632
+        ],
+        "median_thread_cpu_us": 1448.632,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 1.6522574977555349
+      },
+      {
+        "n": 26,
+        "nominal_bpw": 1.625,
+        "M": 8,
+        "matrix_payload_bytes": 2396160,
+        "matrix_with_two_fp16_vectors_bytes": 2411008,
+        "matrix_packaged_bpw": 1.6350694444444445,
+        "full_three_matrix_expert_bytes": 7233024,
+        "us_samples": [
+          2207.001,
+          2164.311,
+          14105.696,
+          14090.595,
+          2106.731
+        ],
+        "us_per_call": 2207.001,
+        "thread_cpu_us_samples": [
+          2209.134,
+          2166.044,
+          2106.773,
+          2091.574,
+          2107.063
+        ],
+        "median_thread_cpu_us": 2107.063,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 1.0857086154469344
+      },
+      {
+        "n": 28,
+        "nominal_bpw": 1.75,
+        "M": 1,
+        "matrix_payload_bytes": 2580480,
+        "matrix_with_two_fp16_vectors_bytes": 2595328,
+        "matrix_packaged_bpw": 1.7600694444444445,
+        "full_three_matrix_expert_bytes": 7785984,
+        "us_samples": [
+          927.359,
+          837.808,
+          835.568,
+          8489.561,
+          829.928
+        ],
+        "us_per_call": 837.808,
+        "thread_cpu_us_samples": [
+          931.232,
+          838.131,
+          835.761,
+          843.421,
+          830.092
+        ],
+        "median_thread_cpu_us": 838.131,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 3.0800374310104464
+      },
+      {
+        "n": 28,
+        "nominal_bpw": 1.75,
+        "M": 2,
+        "matrix_payload_bytes": 2580480,
+        "matrix_with_two_fp16_vectors_bytes": 2595328,
+        "matrix_packaged_bpw": 1.7600694444444445,
+        "full_three_matrix_expert_bytes": 7785984,
+        "us_samples": [
+          19036.924,
+          1035.71,
+          1018.2,
+          8031.927,
+          1022.65
+        ],
+        "us_per_call": 1035.71,
+        "thread_cpu_us_samples": [
+          1038.392,
+          1035.971,
+          1018.472,
+          1023.501,
+          1022.862
+        ],
+        "median_thread_cpu_us": 1023.501,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 2.4915082407237548
+      },
+      {
+        "n": 28,
+        "nominal_bpw": 1.75,
+        "M": 4,
+        "matrix_payload_bytes": 2580480,
+        "matrix_with_two_fp16_vectors_bytes": 2595328,
+        "matrix_packaged_bpw": 1.7600694444444445,
+        "full_three_matrix_expert_bytes": 7785984,
+        "us_samples": [
+          10437.8,
+          1430.454,
+          8942.506,
+          1413.514,
+          15422.548
+        ],
+        "us_per_call": 8942.506,
+        "thread_cpu_us_samples": [
+          1437.363,
+          1430.712,
+          1423.312,
+          1413.732,
+          1423.002
+        ],
+        "median_thread_cpu_us": 1423.312,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 0.28856340717020484
+      },
+      {
+        "n": 28,
+        "nominal_bpw": 1.75,
+        "M": 8,
+        "matrix_payload_bytes": 2580480,
+        "matrix_with_two_fp16_vectors_bytes": 2595328,
+        "matrix_packaged_bpw": 1.7600694444444445,
+        "full_three_matrix_expert_bytes": 7785984,
+        "us_samples": [
+          12113.006,
+          12463.93,
+          8389.541,
+          2147.47,
+          11120.217
+        ],
+        "us_per_call": 11120.217,
+        "thread_cpu_us_samples": [
+          2114.363,
+          2463.273,
+          2394.454,
+          2148.153,
+          2120.533
+        ],
+        "median_thread_cpu_us": 2148.153,
+        "involuntary_context_switches": 4,
+        "effective_payload_GB_s": 0.23205302558394317
+      },
+      {
+        "n": 30,
+        "nominal_bpw": 1.875,
+        "M": 1,
+        "matrix_payload_bytes": 2764800,
+        "matrix_with_two_fp16_vectors_bytes": 2779648,
+        "matrix_packaged_bpw": 1.8850694444444445,
+        "full_three_matrix_expert_bytes": 8338944,
+        "us_samples": [
+          833.928,
+          840.598,
+          839.768,
+          839.148,
+          9836.705
+        ],
+        "us_per_call": 839.768,
+        "thread_cpu_us_samples": [
+          834.401,
+          841.052,
+          839.951,
+          839.331,
+          837.631
+        ],
+        "median_thread_cpu_us": 839.331,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 3.2923378837964767
+      },
+      {
+        "n": 30,
+        "nominal_bpw": 1.875,
+        "M": 2,
+        "matrix_payload_bytes": 2764800,
+        "matrix_with_two_fp16_vectors_bytes": 2779648,
+        "matrix_packaged_bpw": 1.8850694444444445,
+        "full_three_matrix_expert_bytes": 8338944,
+        "us_samples": [
+          1019.18,
+          10019.556,
+          1013.2,
+          1014.62,
+          10017.906
+        ],
+        "us_per_call": 1019.18,
+        "thread_cpu_us_samples": [
+          1019.502,
+          1019.311,
+          1013.382,
+          1014.801,
+          1016.611
+        ],
+        "median_thread_cpu_us": 1016.611,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 2.7127690888753704
+      },
+      {
+        "n": 30,
+        "nominal_bpw": 1.875,
+        "M": 4,
+        "matrix_payload_bytes": 2764800,
+        "matrix_with_two_fp16_vectors_bytes": 2779648,
+        "matrix_packaged_bpw": 1.8850694444444445,
+        "full_three_matrix_expert_bytes": 8338944,
+        "us_samples": [
+          12414.369,
+          1411.554,
+          11415.93,
+          1419.114,
+          7418.301
+        ],
+        "us_per_call": 7418.301,
+        "thread_cpu_us_samples": [
+          1415.902,
+          1411.762,
+          1415.213,
+          1419.312,
+          1418.382
+        ],
+        "median_thread_cpu_us": 1415.902,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 0.3726998944906657
+      },
+      {
+        "n": 30,
+        "nominal_bpw": 1.875,
+        "M": 8,
+        "matrix_payload_bytes": 2764800,
+        "matrix_with_two_fp16_vectors_bytes": 2779648,
+        "matrix_packaged_bpw": 1.8850694444444445,
+        "full_three_matrix_expert_bytes": 8338944,
+        "us_samples": [
+          11080.807,
+          11082.787,
+          2083.02,
+          11082.837,
+          13101.656
+        ],
+        "us_per_call": 11082.787,
+        "thread_cpu_us_samples": [
+          2081.933,
+          2080.743,
+          2083.214,
+          2082.754,
+          2100.943
+        ],
+        "median_thread_cpu_us": 2082.754,
+        "involuntary_context_switches": 4,
+        "effective_payload_GB_s": 0.2494679361788691
+      },
+      {
+        "n": 32,
+        "nominal_bpw": 2.0,
+        "M": 1,
+        "matrix_payload_bytes": 2949120,
+        "matrix_with_two_fp16_vectors_bytes": 2963968,
+        "matrix_packaged_bpw": 2.0100694444444445,
+        "full_three_matrix_expert_bytes": 8891904,
+        "us_samples": [
+          835.648,
+          6836.076,
+          833.568,
+          834.138,
+          832.468
+        ],
+        "us_per_call": 834.138,
+        "thread_cpu_us_samples": [
+          836.371,
+          835.411,
+          833.872,
+          834.321,
+          832.661
+        ],
+        "median_thread_cpu_us": 834.321,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 3.5355300921430266
+      },
+      {
+        "n": 32,
+        "nominal_bpw": 2.0,
+        "M": 2,
+        "matrix_payload_bytes": 2949120,
+        "matrix_with_two_fp16_vectors_bytes": 2963968,
+        "matrix_packaged_bpw": 2.0100694444444445,
+        "full_three_matrix_expert_bytes": 8891904,
+        "us_samples": [
+          1022.119,
+          10023.517,
+          1032.24,
+          1142.531,
+          10341.429
+        ],
+        "us_per_call": 1142.531,
+        "thread_cpu_us_samples": [
+          1022.482,
+          1024.261,
+          1032.532,
+          1142.742,
+          1342.392
+        ],
+        "median_thread_cpu_us": 1032.532,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 2.5812166146914177
+      },
+      {
+        "n": 32,
+        "nominal_bpw": 2.0,
+        "M": 4,
+        "matrix_payload_bytes": 2949120,
+        "matrix_with_two_fp16_vectors_bytes": 2963968,
+        "matrix_packaged_bpw": 2.0100694444444445,
+        "full_three_matrix_expert_bytes": 8891904,
+        "us_samples": [
+          12418.26,
+          1414.694,
+          5949.117,
+          1422.084,
+          1416.893
+        ],
+        "us_per_call": 1422.084,
+        "thread_cpu_us_samples": [
+          1419.392,
+          1414.882,
+          1424.702,
+          1422.262,
+          1417.193
+        ],
+        "median_thread_cpu_us": 1419.392,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 2.073801547587906
+      },
+      {
+        "n": 32,
+        "nominal_bpw": 2.0,
+        "M": 8,
+        "matrix_payload_bytes": 2949120,
+        "matrix_with_two_fp16_vectors_bytes": 2963968,
+        "matrix_packaged_bpw": 2.0100694444444445,
+        "full_three_matrix_expert_bytes": 8891904,
+        "us_samples": [
+          14174.706,
+          12168.548,
+          2181.701,
+          8160.188,
+          11141.168
+        ],
+        "us_per_call": 11141.168,
+        "thread_cpu_us_samples": [
+          2176.123,
+          2170.854,
+          2181.963,
+          2160.464,
+          2142.323
+        ],
+        "median_thread_cpu_us": 2170.854,
+        "involuntary_context_switches": 4,
+        "effective_payload_GB_s": 0.2647047419085683
+      },
+      {
+        "n": 34,
+        "nominal_bpw": 2.125,
+        "M": 1,
+        "matrix_payload_bytes": 3133440,
+        "matrix_with_two_fp16_vectors_bytes": 3148288,
+        "matrix_packaged_bpw": 2.1350694444444445,
+        "full_three_matrix_expert_bytes": 9444864,
+        "us_samples": [
+          847.578,
+          854.459,
+          840.568,
+          835.128,
+          830.338
+        ],
+        "us_per_call": 840.568,
+        "thread_cpu_us_samples": [
+          848.551,
+          854.921,
+          840.751,
+          835.302,
+          830.511
+        ],
+        "median_thread_cpu_us": 840.751,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 3.7277650350715232
+      },
+      {
+        "n": 34,
+        "nominal_bpw": 2.125,
+        "M": 2,
+        "matrix_payload_bytes": 3133440,
+        "matrix_with_two_fp16_vectors_bytes": 3148288,
+        "matrix_packaged_bpw": 2.1350694444444445,
+        "full_three_matrix_expert_bytes": 9444864,
+        "us_samples": [
+          1007.05,
+          10061.417,
+          1977.549,
+          20457.086,
+          1076.181
+        ],
+        "us_per_call": 1977.549,
+        "thread_cpu_us_samples": [
+          1007.522,
+          1060.871,
+          1977.973,
+          1458.063,
+          1076.381
+        ],
+        "median_thread_cpu_us": 1076.381,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 1.5845068820039352
+      },
+      {
+        "n": 34,
+        "nominal_bpw": 2.125,
+        "M": 4,
+        "matrix_payload_bytes": 3133440,
+        "matrix_with_two_fp16_vectors_bytes": 3148288,
+        "matrix_packaged_bpw": 2.1350694444444445,
+        "full_three_matrix_expert_bytes": 9444864,
+        "us_samples": [
+          1467.995,
+          7467.642,
+          1463.664,
+          7465.502,
+          1451.724
+        ],
+        "us_per_call": 1467.995,
+        "thread_cpu_us_samples": [
+          1468.343,
+          1468.332,
+          1463.872,
+          1466.313,
+          1452.032
+        ],
+        "median_thread_cpu_us": 1466.313,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 2.1345031829127485
+      },
+      {
+        "n": 34,
+        "nominal_bpw": 2.125,
+        "M": 8,
+        "matrix_payload_bytes": 3133440,
+        "matrix_with_two_fp16_vectors_bytes": 3148288,
+        "matrix_packaged_bpw": 2.1350694444444445,
+        "full_three_matrix_expert_bytes": 9444864,
+        "us_samples": [
+          2142.941,
+          11120.717,
+          12216.648,
+          12117.986,
+          2094.14
+        ],
+        "us_per_call": 11120.717,
+        "thread_cpu_us_samples": [
+          2143.623,
+          2121.584,
+          2217.252,
+          2119.083,
+          2094.373
+        ],
+        "median_thread_cpu_us": 2121.584,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 0.2817660048358393
+      },
+      {
+        "n": 36,
+        "nominal_bpw": 2.25,
+        "M": 1,
+        "matrix_payload_bytes": 3317760,
+        "matrix_with_two_fp16_vectors_bytes": 3332608,
+        "matrix_packaged_bpw": 2.2600694444444445,
+        "full_three_matrix_expert_bytes": 9997824,
+        "us_samples": [
+          847.788,
+          8853.475,
+          843.719,
+          835.538,
+          832.838
+        ],
+        "us_per_call": 843.719,
+        "thread_cpu_us_samples": [
+          849.151,
+          855.102,
+          844.111,
+          835.941,
+          833.061
+        ],
+        "median_thread_cpu_us": 844.111,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 3.932304475779258
+      },
+      {
+        "n": 36,
+        "nominal_bpw": 2.25,
+        "M": 2,
+        "matrix_payload_bytes": 3317760,
+        "matrix_with_two_fp16_vectors_bytes": 3332608,
+        "matrix_packaged_bpw": 2.2600694444444445,
+        "full_three_matrix_expert_bytes": 9997824,
+        "us_samples": [
+          1033.89,
+          9029.767,
+          1025.55,
+          1027.53,
+          4020.069
+        ],
+        "us_per_call": 1033.89,
+        "thread_cpu_us_samples": [
+          1034.712,
+          1031.402,
+          1025.831,
+          1027.742,
+          1020.631
+        ],
+        "median_thread_cpu_us": 1027.742,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 3.2090067608739803
+      },
+      {
+        "n": 36,
+        "nominal_bpw": 2.25,
+        "M": 4,
+        "matrix_payload_bytes": 3317760,
+        "matrix_with_two_fp16_vectors_bytes": 3332608,
+        "matrix_packaged_bpw": 2.2600694444444445,
+        "full_three_matrix_expert_bytes": 9997824,
+        "us_samples": [
+          10428.951,
+          1509.904,
+          8215.409,
+          1469.724,
+          1426.364
+        ],
+        "us_per_call": 1509.904,
+        "thread_cpu_us_samples": [
+          1429.972,
+          1510.192,
+          1466.152,
+          1470.042,
+          1426.613
+        ],
+        "median_thread_cpu_us": 1466.152,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 2.197331750892772
+      },
+      {
+        "n": 36,
+        "nominal_bpw": 2.25,
+        "M": 8,
+        "matrix_payload_bytes": 3317760,
+        "matrix_with_two_fp16_vectors_bytes": 3332608,
+        "matrix_packaged_bpw": 2.2600694444444445,
+        "full_three_matrix_expert_bytes": 9997824,
+        "us_samples": [
+          8562.972,
+          2063.52,
+          2151.161,
+          10096.277,
+          11139.907
+        ],
+        "us_per_call": 8562.972,
+        "thread_cpu_us_samples": [
+          2093.523,
+          2063.963,
+          2151.934,
+          2095.693,
+          2140.283
+        ],
+        "median_thread_cpu_us": 2095.693,
+        "involuntary_context_switches": 4,
+        "effective_payload_GB_s": 0.38745426237525943
+      },
+      {
+        "n": 38,
+        "nominal_bpw": 2.375,
+        "M": 1,
+        "matrix_payload_bytes": 3502080,
+        "matrix_with_two_fp16_vectors_bytes": 3516928,
+        "matrix_packaged_bpw": 2.3850694444444445,
+        "full_three_matrix_expert_bytes": 10550784,
+        "us_samples": [
+          857.278,
+          845.488,
+          835.248,
+          8837.165,
+          852.429
+        ],
+        "us_per_call": 852.429,
+        "thread_cpu_us_samples": [
+          860.191,
+          845.762,
+          835.801,
+          837.712,
+          852.661
+        ],
+        "median_thread_cpu_us": 845.762,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 4.108353892230321
+      },
+      {
+        "n": 38,
+        "nominal_bpw": 2.375,
+        "M": 2,
+        "matrix_payload_bytes": 3502080,
+        "matrix_with_two_fp16_vectors_bytes": 3516928,
+        "matrix_packaged_bpw": 2.3850694444444445,
+        "full_three_matrix_expert_bytes": 10550784,
+        "us_samples": [
+          10024.326,
+          1024.55,
+          1022.9,
+          10017.866,
+          1269.673
+        ],
+        "us_per_call": 1269.673,
+        "thread_cpu_us_samples": [
+          1026.313,
+          1024.751,
+          1023.092,
+          1019.031,
+          1270.222
+        ],
+        "median_thread_cpu_us": 1024.751,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 2.7582535030673254
+      },
+      {
+        "n": 38,
+        "nominal_bpw": 2.375,
+        "M": 4,
+        "matrix_payload_bytes": 3502080,
+        "matrix_with_two_fp16_vectors_bytes": 3516928,
+        "matrix_packaged_bpw": 2.3850694444444445,
+        "full_three_matrix_expert_bytes": 10550784,
+        "us_samples": [
+          1428.253,
+          10417.741,
+          1412.443,
+          10766.864,
+          1511.245
+        ],
+        "us_per_call": 1511.245,
+        "thread_cpu_us_samples": [
+          1428.712,
+          1415.782,
+          1412.632,
+          1767.923,
+          1511.452
+        ],
+        "median_thread_cpu_us": 1428.712,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 2.317347617361844
+      },
+      {
+        "n": 38,
+        "nominal_bpw": 2.375,
+        "M": 8,
+        "matrix_payload_bytes": 3502080,
+        "matrix_with_two_fp16_vectors_bytes": 3516928,
+        "matrix_packaged_bpw": 2.3850694444444445,
+        "full_three_matrix_expert_bytes": 10550784,
+        "us_samples": [
+          11098.317,
+          2086.351,
+          2085.92,
+          9193.979,
+          13184.127
+        ],
+        "us_per_call": 9193.979,
+        "thread_cpu_us_samples": [
+          2098.413,
+          2086.543,
+          2086.263,
+          2169.474,
+          2183.734
+        ],
+        "median_thread_cpu_us": 2098.413,
+        "involuntary_context_switches": 4,
+        "effective_payload_GB_s": 0.38091015870277717
+      },
+      {
+        "n": 40,
+        "nominal_bpw": 2.5,
+        "M": 1,
+        "matrix_payload_bytes": 3686400,
+        "matrix_with_two_fp16_vectors_bytes": 3701248,
+        "matrix_packaged_bpw": 2.5100694444444445,
+        "full_three_matrix_expert_bytes": 11103744,
+        "us_samples": [
+          9847.015,
+          850.368,
+          842.128,
+          845.838,
+          9841.215
+        ],
+        "us_per_call": 850.368,
+        "thread_cpu_us_samples": [
+          846.741,
+          850.562,
+          842.341,
+          846.051,
+          842.681
+        ],
+        "median_thread_cpu_us": 846.051,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 4.335064348611424
+      },
+      {
+        "n": 40,
+        "nominal_bpw": 2.5,
+        "M": 2,
+        "matrix_payload_bytes": 3686400,
+        "matrix_with_two_fp16_vectors_bytes": 3701248,
+        "matrix_packaged_bpw": 2.5100694444444445,
+        "full_three_matrix_expert_bytes": 11103744,
+        "us_samples": [
+          1025.34,
+          10022.846,
+          1020.93,
+          1018.99,
+          10025.467
+        ],
+        "us_per_call": 1025.34,
+        "thread_cpu_us_samples": [
+          1025.701,
+          1023.482,
+          1021.421,
+          1019.412,
+          1025.321
+        ],
+        "median_thread_cpu_us": 1023.482,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 3.59529521914682
+      },
+      {
+        "n": 40,
+        "nominal_bpw": 2.5,
+        "M": 4,
+        "matrix_payload_bytes": 3686400,
+        "matrix_with_two_fp16_vectors_bytes": 3701248,
+        "matrix_packaged_bpw": 2.5100694444444445,
+        "full_three_matrix_expert_bytes": 11103744,
+        "us_samples": [
+          10413.671,
+          1415.223,
+          10416.061,
+          1424.583,
+          10419.49
+        ],
+        "us_per_call": 10413.671,
+        "thread_cpu_us_samples": [
+          1412.942,
+          1415.402,
+          1415.972,
+          1424.922,
+          1419.792
+        ],
+        "median_thread_cpu_us": 1415.972,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 0.3539962036442288
+      },
+      {
+        "n": 40,
+        "nominal_bpw": 2.5,
+        "M": 8,
+        "matrix_payload_bytes": 3686400,
+        "matrix_with_two_fp16_vectors_bytes": 3701248,
+        "matrix_packaged_bpw": 2.5100694444444445,
+        "full_three_matrix_expert_bytes": 11103744,
+        "us_samples": [
+          11085.937,
+          11087.547,
+          2088.65,
+          11210.758,
+          11101.817
+        ],
+        "us_per_call": 11087.547,
+        "thread_cpu_us_samples": [
+          2086.493,
+          2087.453,
+          2088.854,
+          2210.433,
+          2101.604
+        ],
+        "median_thread_cpu_us": 2088.854,
+        "involuntary_context_switches": 4,
+        "effective_payload_GB_s": 0.33248111597632907
+      },
+      {
+        "n": 42,
+        "nominal_bpw": 2.625,
+        "M": 1,
+        "matrix_payload_bytes": 3870720,
+        "matrix_with_two_fp16_vectors_bytes": 3885568,
+        "matrix_packaged_bpw": 2.6350694444444445,
+        "full_three_matrix_expert_bytes": 11656704,
+        "us_samples": [
+          832.788,
+          838.408,
+          835.678,
+          9838.465,
+          836.368
+        ],
+        "us_per_call": 836.368,
+        "thread_cpu_us_samples": [
+          834.431,
+          838.621,
+          835.992,
+          840.011,
+          836.671
+        ],
+        "median_thread_cpu_us": 836.671,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 4.628010636466244
+      },
+      {
+        "n": 42,
+        "nominal_bpw": 2.625,
+        "M": 2,
+        "matrix_payload_bytes": 3870720,
+        "matrix_with_two_fp16_vectors_bytes": 3885568,
+        "matrix_packaged_bpw": 2.6350694444444445,
+        "full_three_matrix_expert_bytes": 11656704,
+        "us_samples": [
+          10028.277,
+          1032.64,
+          1025.75,
+          7527.052,
+          1021.93
+        ],
+        "us_per_call": 1032.64,
+        "thread_cpu_us_samples": [
+          1028.431,
+          1032.862,
+          1026.041,
+          1027.572,
+          1022.121
+        ],
+        "median_thread_cpu_us": 1027.572,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 3.7483731019522777
+      },
+      {
+        "n": 42,
+        "nominal_bpw": 2.625,
+        "M": 4,
+        "matrix_payload_bytes": 3870720,
+        "matrix_with_two_fp16_vectors_bytes": 3885568,
+        "matrix_packaged_bpw": 2.6350694444444445,
+        "full_three_matrix_expert_bytes": 11656704,
+        "us_samples": [
+          1975.759,
+          9656.913,
+          1578.405,
+          10469.101,
+          1461.154
+        ],
+        "us_per_call": 1975.759,
+        "thread_cpu_us_samples": [
+          1979.253,
+          1655.152,
+          1578.853,
+          1468.672,
+          1461.542
+        ],
+        "median_thread_cpu_us": 1578.853,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 1.9591053362277484
+      },
+      {
+        "n": 42,
+        "nominal_bpw": 2.625,
+        "M": 8,
+        "matrix_payload_bytes": 3870720,
+        "matrix_with_two_fp16_vectors_bytes": 3885568,
+        "matrix_packaged_bpw": 2.6350694444444445,
+        "full_three_matrix_expert_bytes": 11656704,
+        "us_samples": [
+          11243.609,
+          2153.651,
+          9788.454,
+          11125.497,
+          2107.491
+        ],
+        "us_per_call": 9788.454,
+        "thread_cpu_us_samples": [
+          2251.044,
+          2154.074,
+          2138.803,
+          2125.163,
+          2107.823
+        ],
+        "median_thread_cpu_us": 2138.803,
+        "involuntary_context_switches": 5,
+        "effective_payload_GB_s": 0.39543731829357326
+      },
+      {
+        "n": 44,
+        "nominal_bpw": 2.75,
+        "M": 1,
+        "matrix_payload_bytes": 4055040,
+        "matrix_with_two_fp16_vectors_bytes": 4069888,
+        "matrix_packaged_bpw": 2.7600694444444445,
+        "full_three_matrix_expert_bytes": 12209664,
+        "us_samples": [
+          843.348,
+          835.048,
+          833.188,
+          835.528,
+          885.649
+        ],
+        "us_per_call": 835.528,
+        "thread_cpu_us_samples": [
+          844.551,
+          837.982,
+          833.401,
+          835.731,
+          886.392
+        ],
+        "median_thread_cpu_us": 837.982,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 4.8532664375101735
+      },
+      {
+        "n": 44,
+        "nominal_bpw": 2.75,
+        "M": 2,
+        "matrix_payload_bytes": 4055040,
+        "matrix_with_two_fp16_vectors_bytes": 4069888,
+        "matrix_packaged_bpw": 2.7600694444444445,
+        "full_three_matrix_expert_bytes": 12209664,
+        "us_samples": [
+          1006.529,
+          8436.592,
+          1005.239,
+          1368.913,
+          10686.353
+        ],
+        "us_per_call": 1368.913,
+        "thread_cpu_us_samples": [
+          1007.112,
+          1006.691,
+          1005.441,
+          1369.232,
+          1686.643
+        ],
+        "median_thread_cpu_us": 1007.112,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 2.9622335385813416
+      },
+      {
+        "n": 44,
+        "nominal_bpw": 2.75,
+        "M": 4,
+        "matrix_payload_bytes": 4055040,
+        "matrix_with_two_fp16_vectors_bytes": 4069888,
+        "matrix_packaged_bpw": 2.7600694444444445,
+        "full_three_matrix_expert_bytes": 12209664,
+        "us_samples": [
+          9231.529,
+          1485.774,
+          10485.371,
+          1467.374,
+          9101.257
+        ],
+        "us_per_call": 9101.257,
+        "thread_cpu_us_samples": [
+          1516.463,
+          1485.983,
+          1484.542,
+          1467.592,
+          1464.452
+        ],
+        "median_thread_cpu_us": 1484.542,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 0.44554724693523107
+      },
+      {
+        "n": 44,
+        "nominal_bpw": 2.75,
+        "M": 8,
+        "matrix_payload_bytes": 4055040,
+        "matrix_with_two_fp16_vectors_bytes": 4069888,
+        "matrix_packaged_bpw": 2.7600694444444445,
+        "full_three_matrix_expert_bytes": 12209664,
+        "us_samples": [
+          11139.587,
+          9690.413,
+          2116.41,
+          17196.186,
+          9940.296
+        ],
+        "us_per_call": 9940.296,
+        "thread_cpu_us_samples": [
+          2139.794,
+          2121.672,
+          2116.624,
+          2197.383,
+          2195.804
+        ],
+        "median_thread_cpu_us": 2139.794,
+        "involuntary_context_switches": 4,
+        "effective_payload_GB_s": 0.40793956236313283
+      },
+      {
+        "n": 46,
+        "nominal_bpw": 2.875,
+        "M": 1,
+        "matrix_payload_bytes": 4239360,
+        "matrix_with_two_fp16_vectors_bytes": 4254208,
+        "matrix_packaged_bpw": 2.8850694444444445,
+        "full_three_matrix_expert_bytes": 12762624,
+        "us_samples": [
+          8942.916,
+          921.909,
+          916.129,
+          9919.926,
+          917.568
+        ],
+        "us_per_call": 921.909,
+        "thread_cpu_us_samples": [
+          943.79,
+          922.232,
+          916.451,
+          920.371,
+          917.872
+        ],
+        "median_thread_cpu_us": 920.371,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 4.598458199236584
+      },
+      {
+        "n": 46,
+        "nominal_bpw": 2.875,
+        "M": 2,
+        "matrix_payload_bytes": 4239360,
+        "matrix_with_two_fp16_vectors_bytes": 4254208,
+        "matrix_packaged_bpw": 2.8850694444444445,
+        "full_three_matrix_expert_bytes": 12762624,
+        "us_samples": [
+          9432.541,
+          1155.821,
+          4157.17,
+          1130.681,
+          1124.191
+        ],
+        "us_per_call": 1155.821,
+        "thread_cpu_us_samples": [
+          1433.832,
+          1156.162,
+          1158.272,
+          1130.912,
+          1124.422
+        ],
+        "median_thread_cpu_us": 1156.162,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 3.6678343791988555
+      },
+      {
+        "n": 46,
+        "nominal_bpw": 2.875,
+        "M": 4,
+        "matrix_payload_bytes": 4239360,
+        "matrix_with_two_fp16_vectors_bytes": 4254208,
+        "matrix_packaged_bpw": 2.8850694444444445,
+        "full_three_matrix_expert_bytes": 12762624,
+        "us_samples": [
+          1506.245,
+          8000.117,
+          1473.944,
+          13505.01,
+          1527.505
+        ],
+        "us_per_call": 1527.505,
+        "thread_cpu_us_samples": [
+          1506.732,
+          1482.833,
+          1474.262,
+          1505.033,
+          1527.832
+        ],
+        "median_thread_cpu_us": 1505.033,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 2.775349344191999
+      },
+      {
+        "n": 46,
+        "nominal_bpw": 2.875,
+        "M": 8,
+        "matrix_payload_bytes": 4239360,
+        "matrix_with_two_fp16_vectors_bytes": 4254208,
+        "matrix_packaged_bpw": 2.8850694444444445,
+        "full_three_matrix_expert_bytes": 12762624,
+        "us_samples": [
+          11394.71,
+          8942.396,
+          2415.364,
+          11881.684,
+          9831.555
+        ],
+        "us_per_call": 9831.555,
+        "thread_cpu_us_samples": [
+          2395.344,
+          2376.264,
+          2415.603,
+          2395.565,
+          2362.334
+        ],
+        "median_thread_cpu_us": 2395.344,
+        "involuntary_context_switches": 4,
+        "effective_payload_GB_s": 0.431199337236073
+      },
+      {
+        "n": 48,
+        "nominal_bpw": 3.0,
+        "M": 1,
+        "matrix_payload_bytes": 4423680,
+        "matrix_with_two_fp16_vectors_bytes": 4438528,
+        "matrix_packaged_bpw": 3.0100694444444445,
+        "full_three_matrix_expert_bytes": 13315584,
+        "us_samples": [
+          819.318,
+          819.427,
+          819.488,
+          819.978,
+          822.928
+        ],
+        "us_per_call": 819.488,
+        "thread_cpu_us_samples": [
+          820.191,
+          819.781,
+          819.701,
+          820.222,
+          823.231
+        ],
+        "median_thread_cpu_us": 820.191,
+        "involuntary_context_switches": 0,
+        "effective_payload_GB_s": 5.398102229684876
+      },
+      {
+        "n": 48,
+        "nominal_bpw": 3.0,
+        "M": 2,
+        "matrix_payload_bytes": 4423680,
+        "matrix_with_two_fp16_vectors_bytes": 4438528,
+        "matrix_packaged_bpw": 3.0100694444444445,
+        "full_three_matrix_expert_bytes": 13315584,
+        "us_samples": [
+          1005.549,
+          1002.8,
+          1002.8,
+          1105.62,
+          1047.12
+        ],
+        "us_per_call": 1005.549,
+        "thread_cpu_us_samples": [
+          1005.921,
+          1003.032,
+          1003.021,
+          1106.032,
+          1047.352
+        ],
+        "median_thread_cpu_us": 1005.921,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 4.399268459319238
+      },
+      {
+        "n": 48,
+        "nominal_bpw": 3.0,
+        "M": 4,
+        "matrix_payload_bytes": 4423680,
+        "matrix_with_two_fp16_vectors_bytes": 4438528,
+        "matrix_packaged_bpw": 3.0100694444444445,
+        "full_three_matrix_expert_bytes": 13315584,
+        "us_samples": [
+          1427.944,
+          1425.834,
+          1422.604,
+          1485.525,
+          1456.064
+        ],
+        "us_per_call": 1427.944,
+        "thread_cpu_us_samples": [
+          1428.532,
+          1426.162,
+          1422.903,
+          1486.062,
+          1456.312
+        ],
+        "median_thread_cpu_us": 1428.532,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 3.097936613760764
+      },
+      {
+        "n": 48,
+        "nominal_bpw": 3.0,
+        "M": 8,
+        "matrix_payload_bytes": 4423680,
+        "matrix_with_two_fp16_vectors_bytes": 4438528,
+        "matrix_packaged_bpw": 3.0100694444444445,
+        "full_three_matrix_expert_bytes": 13315584,
+        "us_samples": [
+          24144.402,
+          20243.975,
+          2183.711,
+          2200.751,
+          20150.804
+        ],
+        "us_per_call": 20150.804,
+        "thread_cpu_us_samples": [
+          2569.065,
+          2246.353,
+          2184.103,
+          2201.443,
+          2152.124
+        ],
+        "median_thread_cpu_us": 2201.443,
+        "involuntary_context_switches": 4,
+        "effective_payload_GB_s": 0.21952870962369542
+      },
+      {
+        "n": 50,
+        "nominal_bpw": 3.125,
+        "M": 1,
+        "matrix_payload_bytes": 4608000,
+        "matrix_with_two_fp16_vectors_bytes": 4622848,
+        "matrix_packaged_bpw": 3.1350694444444445,
+        "full_three_matrix_expert_bytes": 13868544,
+        "us_samples": [
+          897.739,
+          896.558,
+          18919.233,
+          912.699,
+          907.968
+        ],
+        "us_per_call": 907.968,
+        "thread_cpu_us_samples": [
+          899.772,
+          896.921,
+          920.862,
+          913.192,
+          908.361
+        ],
+        "median_thread_cpu_us": 908.361,
+        "involuntary_context_switches": 1,
+        "effective_payload_GB_s": 5.075068724888983
+      },
+      {
+        "n": 50,
+        "nominal_bpw": 3.125,
+        "M": 2,
+        "matrix_payload_bytes": 4608000,
+        "matrix_with_two_fp16_vectors_bytes": 4622848,
+        "matrix_packaged_bpw": 3.1350694444444445,
+        "full_three_matrix_expert_bytes": 13868544,
+        "us_samples": [
+          1147.391,
+          19121.414,
+          1125.07,
+          1090.031,
+          19134.584
+        ],
+        "us_per_call": 1147.391,
+        "thread_cpu_us_samples": [
+          1149.282,
+          1122.231,
+          1125.362,
+          1090.251,
+          1135.983
+        ],
+        "median_thread_cpu_us": 1125.362,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 4.016067757198723
+      },
+      {
+        "n": 50,
+        "nominal_bpw": 3.125,
+        "M": 4,
+        "matrix_payload_bytes": 4608000,
+        "matrix_with_two_fp16_vectors_bytes": 4622848,
+        "matrix_packaged_bpw": 3.1350694444444445,
+        "full_three_matrix_expert_bytes": 13868544,
+        "us_samples": [
+          19516.798,
+          1519.455,
+          21473.117,
+          1551.185,
+          12038.236
+        ],
+        "us_per_call": 12038.236,
+        "thread_cpu_us_samples": [
+          1516.702,
+          1519.763,
+          1549.322,
+          1551.662,
+          2037.974
+        ],
+        "median_thread_cpu_us": 1549.322,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 0.3827803342615978
+      },
+      {
+        "n": 50,
+        "nominal_bpw": 3.125,
+        "M": 8,
+        "matrix_payload_bytes": 4608000,
+        "matrix_with_two_fp16_vectors_bytes": 4622848,
+        "matrix_packaged_bpw": 3.1350694444444445,
+        "full_three_matrix_expert_bytes": 13868544,
+        "us_samples": [
+          12555.251,
+          2524.784,
+          7532.063,
+          8531.862,
+          11488.801
+        ],
+        "us_per_call": 8531.862,
+        "thread_cpu_us_samples": [
+          2558.243,
+          2525.084,
+          2549.814,
+          2531.514,
+          2490.914
+        ],
+        "median_thread_cpu_us": 2531.514,
+        "involuntary_context_switches": 5,
+        "effective_payload_GB_s": 0.5400931238690923
+      },
+      {
+        "n": 52,
+        "nominal_bpw": 3.25,
+        "M": 1,
+        "matrix_payload_bytes": 4792320,
+        "matrix_with_two_fp16_vectors_bytes": 4807168,
+        "matrix_packaged_bpw": 3.2600694444444445,
+        "full_three_matrix_expert_bytes": 14421504,
+        "us_samples": [
+          935.429,
+          9927.716,
+          915.369,
+          904.828,
+          10358.17
+        ],
+        "us_per_call": 935.429,
+        "thread_cpu_us_samples": [
+          936.961,
+          927.551,
+          915.572,
+          905.051,
+          1356.462
+        ],
+        "median_thread_cpu_us": 927.551,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 5.123125325385465
+      },
+      {
+        "n": 52,
+        "nominal_bpw": 3.25,
+        "M": 2,
+        "matrix_payload_bytes": 4792320,
+        "matrix_with_two_fp16_vectors_bytes": 4807168,
+        "matrix_packaged_bpw": 3.2600694444444445,
+        "full_three_matrix_expert_bytes": 14421504,
+        "us_samples": [
+          1196.341,
+          10194.809,
+          1182.181,
+          10172.758,
+          1161.131
+        ],
+        "us_per_call": 1196.341,
+        "thread_cpu_us_samples": [
+          1196.892,
+          1194.102,
+          1182.411,
+          1173.422,
+          1161.372
+        ],
+        "median_thread_cpu_us": 1182.411,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 4.005814395728309
+      },
+      {
+        "n": 52,
+        "nominal_bpw": 3.25,
+        "M": 4,
+        "matrix_payload_bytes": 4792320,
+        "matrix_with_two_fp16_vectors_bytes": 4807168,
+        "matrix_packaged_bpw": 3.2600694444444445,
+        "full_three_matrix_expert_bytes": 14421504,
+        "us_samples": [
+          1564.245,
+          10560.812,
+          1553.985,
+          10545.422,
+          1532.735
+        ],
+        "us_per_call": 1564.245,
+        "thread_cpu_us_samples": [
+          1564.622,
+          1562.824,
+          1554.212,
+          1545.072,
+          1532.953
+        ],
+        "median_thread_cpu_us": 1554.212,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 3.063663300825638
+      },
+      {
+        "n": 52,
+        "nominal_bpw": 3.25,
+        "M": 8,
+        "matrix_payload_bytes": 4792320,
+        "matrix_with_two_fp16_vectors_bytes": 4807168,
+        "matrix_packaged_bpw": 3.2600694444444445,
+        "full_three_matrix_expert_bytes": 14421504,
+        "us_samples": [
+          11593.702,
+          11551.441,
+          11785.853,
+          11649.692,
+          11608.431
+        ],
+        "us_per_call": 11608.431,
+        "thread_cpu_us_samples": [
+          2594.494,
+          2551.834,
+          2788.414,
+          2649.684,
+          2607.474
+        ],
+        "median_thread_cpu_us": 2607.474,
+        "involuntary_context_switches": 5,
+        "effective_payload_GB_s": 0.41283098465244783
+      },
+      {
+        "n": 54,
+        "nominal_bpw": 3.375,
+        "M": 1,
+        "matrix_payload_bytes": 4976640,
+        "matrix_with_two_fp16_vectors_bytes": 4991488,
+        "matrix_packaged_bpw": 3.3850694444444445,
+        "full_three_matrix_expert_bytes": 14974464,
+        "us_samples": [
+          952.509,
+          928.919,
+          9945.696,
+          940.539,
+          928.529
+        ],
+        "us_per_call": 940.539,
+        "thread_cpu_us_samples": [
+          954.101,
+          929.462,
+          945.441,
+          941.011,
+          929.282
+        ],
+        "median_thread_cpu_us": 941.011,
+        "involuntary_context_switches": 1,
+        "effective_payload_GB_s": 5.291263839139047
+      },
+      {
+        "n": 54,
+        "nominal_bpw": 3.375,
+        "M": 2,
+        "matrix_payload_bytes": 4976640,
+        "matrix_with_two_fp16_vectors_bytes": 4991488,
+        "matrix_packaged_bpw": 3.3850694444444445,
+        "full_three_matrix_expert_bytes": 14974464,
+        "us_samples": [
+          1122.741,
+          1120.76,
+          1125.611,
+          1118.871,
+          10119.298
+        ],
+        "us_per_call": 1122.741,
+        "thread_cpu_us_samples": [
+          1123.452,
+          1121.012,
+          1126.152,
+          1119.221,
+          1118.653
+        ],
+        "median_thread_cpu_us": 1121.012,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 4.432580621888753
+      },
+      {
+        "n": 54,
+        "nominal_bpw": 3.375,
+        "M": 4,
+        "matrix_payload_bytes": 4976640,
+        "matrix_with_two_fp16_vectors_bytes": 4991488,
+        "matrix_packaged_bpw": 3.3850694444444445,
+        "full_three_matrix_expert_bytes": 14974464,
+        "us_samples": [
+          10985.376,
+          1532.615,
+          10510.841,
+          1505.485,
+          10580.432
+        ],
+        "us_per_call": 10510.841,
+        "thread_cpu_us_samples": [
+          1985.343,
+          1532.953,
+          1511.433,
+          1505.822,
+          1582.522
+        ],
+        "median_thread_cpu_us": 1532.953,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 0.4734768607002998
+      },
+      {
+        "n": 54,
+        "nominal_bpw": 3.375,
+        "M": 8,
+        "matrix_payload_bytes": 4976640,
+        "matrix_with_two_fp16_vectors_bytes": 4991488,
+        "matrix_packaged_bpw": 3.3850694444444445,
+        "full_three_matrix_expert_bytes": 14974464,
+        "us_samples": [
+          11581.312,
+          2475.794,
+          11791.823,
+          11524.651,
+          11711.623
+        ],
+        "us_per_call": 11581.312,
+        "thread_cpu_us_samples": [
+          2581.854,
+          2476.334,
+          2793.124,
+          2525.404,
+          2713.054
+        ],
+        "median_thread_cpu_us": 2581.854,
+        "involuntary_context_switches": 4,
+        "effective_payload_GB_s": 0.4297129720708673
+      },
+      {
+        "n": 56,
+        "nominal_bpw": 3.5,
+        "M": 1,
+        "matrix_payload_bytes": 5160960,
+        "matrix_with_two_fp16_vectors_bytes": 5175808,
+        "matrix_packaged_bpw": 3.5100694444444445,
+        "full_three_matrix_expert_bytes": 15527424,
+        "us_samples": [
+          13948.434,
+          955.33,
+          929.219,
+          13944.124,
+          1063.0
+        ],
+        "us_per_call": 1063.0,
+        "thread_cpu_us_samples": [
+          945.661,
+          955.732,
+          929.691,
+          936.042,
+          966.471
+        ],
+        "median_thread_cpu_us": 945.661,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 4.855089369708373
+      },
+      {
+        "n": 56,
+        "nominal_bpw": 3.5,
+        "M": 2,
+        "matrix_payload_bytes": 5160960,
+        "matrix_with_two_fp16_vectors_bytes": 5175808,
+        "matrix_packaged_bpw": 3.5100694444444445,
+        "full_three_matrix_expert_bytes": 15527424,
+        "us_samples": [
+          7127.049,
+          1145.991,
+          1138.921,
+          1133.101,
+          1131.741
+        ],
+        "us_per_call": 1138.921,
+        "thread_cpu_us_samples": [
+          1126.802,
+          1146.272,
+          1139.182,
+          1133.561,
+          1131.982
+        ],
+        "median_thread_cpu_us": 1133.561,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 4.531446869449241
+      },
+      {
+        "n": 56,
+        "nominal_bpw": 3.5,
+        "M": 4,
+        "matrix_payload_bytes": 5160960,
+        "matrix_with_two_fp16_vectors_bytes": 5175808,
+        "matrix_packaged_bpw": 3.5100694444444445,
+        "full_three_matrix_expert_bytes": 15527424,
+        "us_samples": [
+          1508.025,
+          10513.261,
+          1503.474,
+          12045.656,
+          1510.664
+        ],
+        "us_per_call": 1510.664,
+        "thread_cpu_us_samples": [
+          1508.633,
+          1514.822,
+          1503.712,
+          2044.703,
+          1510.902
+        ],
+        "median_thread_cpu_us": 1510.902,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 3.416352014743186
+      },
+      {
+        "n": 56,
+        "nominal_bpw": 3.5,
+        "M": 8,
+        "matrix_payload_bytes": 5160960,
+        "matrix_with_two_fp16_vectors_bytes": 5175808,
+        "matrix_packaged_bpw": 3.5100694444444445,
+        "full_three_matrix_expert_bytes": 15527424,
+        "us_samples": [
+          11396.44,
+          10524.012,
+          11780.073,
+          11417.02,
+          19280.397
+        ],
+        "us_per_call": 11417.02,
+        "thread_cpu_us_samples": [
+          2397.833,
+          2525.495,
+          2780.754,
+          2417.404,
+          2416.914
+        ],
+        "median_thread_cpu_us": 2417.404,
+        "involuntary_context_switches": 5,
+        "effective_payload_GB_s": 0.45204090034001865
+      },
+      {
+        "n": 58,
+        "nominal_bpw": 3.625,
+        "M": 1,
+        "matrix_payload_bytes": 5345280,
+        "matrix_with_two_fp16_vectors_bytes": 5360128,
+        "matrix_packaged_bpw": 3.6350694444444445,
+        "full_three_matrix_expert_bytes": 16080384,
+        "us_samples": [
+          906.719,
+          902.679,
+          903.689,
+          902.358,
+          903.009
+        ],
+        "us_per_call": 903.009,
+        "thread_cpu_us_samples": [
+          907.141,
+          902.941,
+          904.022,
+          902.701,
+          903.242
+        ],
+        "median_thread_cpu_us": 903.242,
+        "involuntary_context_switches": 1,
+        "effective_payload_GB_s": 5.919409441101916
+      },
+      {
+        "n": 58,
+        "nominal_bpw": 3.625,
+        "M": 2,
+        "matrix_payload_bytes": 5345280,
+        "matrix_with_two_fp16_vectors_bytes": 5360128,
+        "matrix_packaged_bpw": 3.6350694444444445,
+        "full_three_matrix_expert_bytes": 16080384,
+        "us_samples": [
+          1095.881,
+          4091.989,
+          1091.521,
+          1091.76,
+          4087.72
+        ],
+        "us_per_call": 1095.881,
+        "thread_cpu_us_samples": [
+          1096.382,
+          1095.911,
+          1091.872,
+          1091.992,
+          1088.871
+        ],
+        "median_thread_cpu_us": 1091.992,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 4.8776098864749
+      },
+      {
+        "n": 58,
+        "nominal_bpw": 3.625,
+        "M": 4,
+        "matrix_payload_bytes": 5345280,
+        "matrix_with_two_fp16_vectors_bytes": 5360128,
+        "matrix_packaged_bpw": 3.6350694444444445,
+        "full_three_matrix_expert_bytes": 16080384,
+        "us_samples": [
+          1449.384,
+          10453.91,
+          1462.084,
+          10471.6,
+          1475.815
+        ],
+        "us_per_call": 1475.815,
+        "thread_cpu_us_samples": [
+          1449.883,
+          1454.302,
+          1462.302,
+          1472.032,
+          1476.062
+        ],
+        "median_thread_cpu_us": 1462.302,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 3.6219173812435836
+      },
+      {
+        "n": 58,
+        "nominal_bpw": 3.625,
+        "M": 8,
+        "matrix_payload_bytes": 5345280,
+        "matrix_with_two_fp16_vectors_bytes": 5360128,
+        "matrix_packaged_bpw": 3.6350694444444445,
+        "full_three_matrix_expert_bytes": 16080384,
+        "us_samples": [
+          14371.448,
+          2382.843,
+          2391.903,
+          11381.39,
+          11382.45
+        ],
+        "us_per_call": 11381.39,
+        "thread_cpu_us_samples": [
+          2374.143,
+          2383.173,
+          2392.464,
+          2381.093,
+          2382.744
+        ],
+        "median_thread_cpu_us": 2382.744,
+        "involuntary_context_switches": 4,
+        "effective_payload_GB_s": 0.4696508950137022
+      },
+      {
+        "n": 60,
+        "nominal_bpw": 3.75,
+        "M": 1,
+        "matrix_payload_bytes": 5529600,
+        "matrix_with_two_fp16_vectors_bytes": 5544448,
+        "matrix_packaged_bpw": 3.7600694444444445,
+        "full_three_matrix_expert_bytes": 16633344,
+        "us_samples": [
+          913.399,
+          9920.185,
+          921.609,
+          920.149,
+          9921.346
+        ],
+        "us_per_call": 921.609,
+        "thread_cpu_us_samples": [
+          914.101,
+          921.672,
+          921.851,
+          920.381,
+          922.232
+        ],
+        "median_thread_cpu_us": 921.672,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 5.999941406822199
+      },
+      {
+        "n": 60,
+        "nominal_bpw": 3.75,
+        "M": 2,
+        "matrix_payload_bytes": 5529600,
+        "matrix_with_two_fp16_vectors_bytes": 5544448,
+        "matrix_packaged_bpw": 3.7600694444444445,
+        "full_three_matrix_expert_bytes": 16633344,
+        "us_samples": [
+          1116.361,
+          10113.787,
+          1107.941,
+          10111.677,
+          1103.911
+        ],
+        "us_per_call": 1116.361,
+        "thread_cpu_us_samples": [
+          1116.932,
+          1112.763,
+          1108.171,
+          1110.822,
+          1104.302
+        ],
+        "median_thread_cpu_us": 1110.822,
+        "involuntary_context_switches": 2,
+        "effective_payload_GB_s": 4.953236453082829
+      },
+      {
+        "n": 60,
+        "nominal_bpw": 3.75,
+        "M": 4,
+        "matrix_payload_bytes": 5529600,
+        "matrix_with_two_fp16_vectors_bytes": 5544448,
+        "matrix_packaged_bpw": 3.7600694444444445,
+        "full_three_matrix_expert_bytes": 16633344,
+        "us_samples": [
+          10620.483,
+          1581.665,
+          1537.755,
+          10520.661,
+          1525.145
+        ],
+        "us_per_call": 1581.665,
+        "thread_cpu_us_samples": [
+          1623.433,
+          1581.983,
+          1538.153,
+          1521.572,
+          1525.522
+        ],
+        "median_thread_cpu_us": 1538.153,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 3.496062693427496
+      },
+      {
+        "n": 60,
+        "nominal_bpw": 3.75,
+        "M": 8,
+        "matrix_payload_bytes": 5529600,
+        "matrix_with_two_fp16_vectors_bytes": 5544448,
+        "matrix_packaged_bpw": 3.7600694444444445,
+        "full_three_matrix_expert_bytes": 16633344,
+        "us_samples": [
+          11443.84,
+          2498.784,
+          2675.336,
+          11527.961,
+          11488.441
+        ],
+        "us_per_call": 11443.84,
+        "thread_cpu_us_samples": [
+          2444.253,
+          2499.104,
+          2675.734,
+          2528.954,
+          2489.294
+        ],
+        "median_thread_cpu_us": 2499.104,
+        "involuntary_context_switches": 4,
+        "effective_payload_GB_s": 0.483194452211845
+      },
+      {
+        "n": 62,
+        "nominal_bpw": 3.875,
+        "M": 1,
+        "matrix_payload_bytes": 5713920,
+        "matrix_with_two_fp16_vectors_bytes": 5728768,
+        "matrix_packaged_bpw": 3.8850694444444445,
+        "full_three_matrix_expert_bytes": 17186304,
+        "us_samples": [
+          940.259,
+          952.24,
+          938.749,
+          928.629,
+          930.009
+        ],
+        "us_per_call": 938.749,
+        "thread_cpu_us_samples": [
+          940.872,
+          952.491,
+          938.982,
+          929.001,
+          930.262
+        ],
+        "median_thread_cpu_us": 938.982,
+        "involuntary_context_switches": 1,
+        "effective_payload_GB_s": 6.086738840733785
+      },
+      {
+        "n": 62,
+        "nominal_bpw": 3.875,
+        "M": 2,
+        "matrix_payload_bytes": 5713920,
+        "matrix_with_two_fp16_vectors_bytes": 5728768,
+        "matrix_packaged_bpw": 3.8850694444444445,
+        "full_three_matrix_expert_bytes": 17186304,
+        "us_samples": [
+          1131.101,
+          1119.471,
+          10129.068,
+          1145.091,
+          1145.071
+        ],
+        "us_per_call": 1145.071,
+        "thread_cpu_us_samples": [
+          1131.592,
+          1119.692,
+          1129.731,
+          1145.422,
+          1145.642
+        ],
+        "median_thread_cpu_us": 1131.592,
+        "involuntary_context_switches": 1,
+        "effective_payload_GB_s": 4.990013719673279
+      },
+      {
+        "n": 62,
+        "nominal_bpw": 3.875,
+        "M": 4,
+        "matrix_payload_bytes": 5713920,
+        "matrix_with_two_fp16_vectors_bytes": 5728768,
+        "matrix_packaged_bpw": 3.8850694444444445,
+        "full_three_matrix_expert_bytes": 17186304,
+        "us_samples": [
+          1520.364,
+          10648.083,
+          1556.135,
+          1525.025,
+          10512.281
+        ],
+        "us_per_call": 1556.135,
+        "thread_cpu_us_samples": [
+          1520.863,
+          1638.542,
+          1556.492,
+          1525.463,
+          1512.112
+        ],
+        "median_thread_cpu_us": 1525.463,
+        "involuntary_context_switches": 4,
+        "effective_payload_GB_s": 3.6718665154372854
+      },
+      {
+        "n": 62,
+        "nominal_bpw": 3.875,
+        "M": 8,
+        "matrix_payload_bytes": 5713920,
+        "matrix_with_two_fp16_vectors_bytes": 5728768,
+        "matrix_packaged_bpw": 3.8850694444444445,
+        "full_three_matrix_expert_bytes": 17186304,
+        "us_samples": [
+          11469.761,
+          12231.418,
+          21931.071,
+          13080.597,
+          13135.006
+        ],
+        "us_per_call": 13080.597,
+        "thread_cpu_us_samples": [
+          2470.694,
+          3232.255,
+          3934.566,
+          4081.956,
+          4136.517
+        ],
+        "median_thread_cpu_us": 3934.566,
+        "involuntary_context_switches": 6,
+        "effective_payload_GB_s": 0.436824099083551
+      },
+      {
+        "n": 64,
+        "nominal_bpw": 4.0,
+        "M": 1,
+        "matrix_payload_bytes": 5898240,
+        "matrix_with_two_fp16_vectors_bytes": 5913088,
+        "matrix_packaged_bpw": 4.0100694444444445,
+        "full_three_matrix_expert_bytes": 17739264,
+        "us_samples": [
+          10587.532,
+          1427.184,
+          10722.733,
+          1420.144,
+          10364.38
+        ],
+        "us_per_call": 10364.38,
+        "thread_cpu_us_samples": [
+          1591.753,
+          1428.032,
+          1725.082,
+          1421.253,
+          1366.872
+        ],
+        "median_thread_cpu_us": 1428.032,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 0.5690875865223005
+      },
+      {
+        "n": 64,
+        "nominal_bpw": 4.0,
+        "M": 2,
+        "matrix_payload_bytes": 5898240,
+        "matrix_with_two_fp16_vectors_bytes": 5913088,
+        "matrix_packaged_bpw": 4.0100694444444445,
+        "full_three_matrix_expert_bytes": 17739264,
+        "us_samples": [
+          10802.324,
+          10736.894,
+          1617.495,
+          10517.282,
+          1420.054
+        ],
+        "us_per_call": 10517.282,
+        "thread_cpu_us_samples": [
+          1799.943,
+          1739.202,
+          1618.283,
+          1518.452,
+          1420.492
+        ],
+        "median_thread_cpu_us": 1618.283,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 0.5608140962655561
+      },
+      {
+        "n": 64,
+        "nominal_bpw": 4.0,
+        "M": 4,
+        "matrix_payload_bytes": 5898240,
+        "matrix_with_two_fp16_vectors_bytes": 5913088,
+        "matrix_packaged_bpw": 4.0100694444444445,
+        "full_three_matrix_expert_bytes": 17739264,
+        "us_samples": [
+          1829.807,
+          10827.444,
+          1787.407,
+          1805.118,
+          10799.044
+        ],
+        "us_per_call": 1829.807,
+        "thread_cpu_us_samples": [
+          1830.993,
+          1828.142,
+          1787.723,
+          1806.143,
+          1801.173
+        ],
+        "median_thread_cpu_us": 1806.143,
+        "involuntary_context_switches": 3,
+        "effective_payload_GB_s": 3.2234219237329405
+      },
+      {
+        "n": 64,
+        "nominal_bpw": 4.0,
+        "M": 8,
+        "matrix_payload_bytes": 5898240,
+        "matrix_with_two_fp16_vectors_bytes": 5913088,
+        "matrix_packaged_bpw": 4.0100694444444445,
+        "full_three_matrix_expert_bytes": 17739264,
+        "us_samples": [
+          14795.132,
+          15956.653,
+          15079.636,
+          14919.934,
+          11894.184
+        ],
+        "us_per_call": 14919.934,
+        "thread_cpu_us_samples": [
+          2966.515,
+          2958.654,
+          2923.614,
+          2921.224,
+          2894.285
+        ],
+        "median_thread_cpu_us": 2923.614,
+        "involuntary_context_switches": 6,
+        "effective_payload_GB_s": 0.39532614554461165
+      }
+    ],
+    "compile_command": [
+      "nice",
+      "-n",
+      "19",
+      "taskset",
+      "-c",
+      "20-23",
+      "g++",
+      "-O3",
+      "-march=native",
+      "-std=c++17",
+      "-I/mnt/raid0/llm/tmp/dive-20261210/repos/basalt",
+      "-I/mnt/raid0/llm/tmp/dive-20261210/repos/basalt/include",
+      "/mnt/raid0/llm/tmp/dec10-ni/iq-pair1-screen/screen.cpp",
+      "-o",
+      "/mnt/raid0/llm/tmp/dec10-ni/iq-pair1-screen/pair1-screen"
+    ],
+    "binary": "/mnt/raid0/llm/tmp/dec10-ni/iq-pair1-screen/pair1-screen",
+    "binary_sha256": "d5f00fef51ee4e9e29af3fbcb5007514b6452c7411cafa6f5ae8f0ace51721f8",
+    "scope": "CANDIDATE bench observation: prepared inner expert matrix 5120x2304, warm cache, light-footprint 1 thread allowed on cores 20-23; scheduler interference recorded, not certified idle/light host load; not full-box, DRAM bandwidth, complete expert, or serving throughput",
+    "GB_s_definition": "one packed matrix payload/call divided by wall time, decimal GB/s; no M multiplier; scales/prep excluded from timed row kernel",
+    "reps": 5,
+    "warmups": 1
+  },
+  "source_hashes": {
+    "/mnt/raid0/llm/tmp/dec10-ni/eir-iq-pair1-entropy/scripts/benchmark/iq_pair1_trellis_entropy_audit.py": "4727651c8f86f5c628ce1a2c4d1df46ddfe92eaa611b679cafdea0c06ada9b4d",
+    "/mnt/raid0/llm/tmp/dive-20261210/repos/basalt/tools/convert/stq.py": "49f309632feeb32bb0b62db91ebc2aedf1e43a03ebf84981046653860af9b96d",
+    "/mnt/raid0/llm/tmp/dive-20261210/repos/basalt/src/kernels/cpu/stq_pair_avx512.cpp": "dc546beb66aa365c16b22940c70996baeb12311d261d58faf66ad33b58301b98",
+    "tests/test_iq_pair1_entropy_audit.py": "e49a7c1b03cdc077b466fb5ff79d4c2f6c2af8bda400022608a083f056e7db1d"
+  },
+  "basalt_revision": "e744082af5cd732e6b126a39fba90333ec460784",
+  "validation": {
+    "pytest": {
+      "command": "nice -n 19 taskset -c 20-23 env HIP_VISIBLE_DEVICES=-1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 /mnt/raid0/llm/epyc-inference-research/.venv/bin/python3 -m pytest -q tests/test_iq_pair1_entropy_audit.py",
+      "passed": 27
+    },
+    "ruff": {
+      "command": "nice -n 19 taskset -c 20-23 env HIP_VISIBLE_DEVICES=-1 ruff check scripts/benchmark/iq_pair1_trellis_entropy_audit.py tests/test_iq_pair1_entropy_audit.py",
+      "status": "All checks passed"
+    }
+  },
+  "limitations": {
+    "gitnexus": "status: repository not indexed; impact/context unavailable (storage version 41 vs CLI version 40); only new files added, no production callers changed",
+    "microbench": "Bounded synthetic inner expert matrix; nice-19 scheduler delays observed. Not an idle-host, complete-expert, full-box, DRAM-bandwidth, inference, or canonical throughput claim.",
+    "packaged_bytes": "Matrix payload plus two fp16 scale vectors; three-matrix expert additionally reported. Headers, alignment, trunk and non-expert precision excluded."
+  }
+}
