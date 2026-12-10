@@ -1,0 +1,94 @@
+{
+  "id": "KPF-STAGED-DISK-CONVERSATION-1",
+  "suite": "test-kpf-staged-disk",
+  "result": "PASS",
+  "other_slot": "synthetic (no model)",
+  "gates": {
+    "roundtrip": "PASS",
+    "nonstall": "PASS",
+    "wrong_identity": "PASS",
+    "corruption": "PASS",
+    "enospc_floor": "PASS",
+    "cancel": "PASS",
+    "queue_cap": "PASS"
+  },
+  "nonstall": {
+    "payload_mib": 88,
+    "chunk_mib": 4,
+    "injected_write_delay_ms": 10,
+    "other_slot_steps_during_write": 22,
+    "publish_ms": 576.1,
+    "chunk_stall_ms": {
+      "p50": 23.92,
+      "p95": 33.48,
+      "p99": 33.81,
+      "max": 33.81
+    },
+    "step_ms_p50": 0.79,
+    "peak_rss_delta_mib": 80.1
+  },
+  "faults": {
+    "corrupt_variants_rejected": 87,
+    "write_faults_old_snapshot_intact": 7,
+    "temp_files_leaked": 0
+  },
+  "base": "6d5698f0d",
+  "server_smoke": {
+    "model": "stories15M-q4_0.gguf",
+    "backend": "cpu cores 20-23",
+    "chunk_mib": 1,
+    "host_loadavg": 61,
+    "t4": {
+      "other_slot_baseline_ms_per_token": 43.47826086956522,
+      "other_slot_tokens_during_save": 16,
+      "other_slot_gap_ms_during_save": {
+        "p50": 581.0298729993519,
+        "p95": 843.2283740003186,
+        "p99": 843.2283740003186,
+        "max": 843.2283740003186
+      },
+      "temp_files_leaked": 0,
+      "staged_save_ms": 7580.849,
+      "inline_save_ms": 27.322,
+      "staged_bytes": 15602112,
+      "staged_restore_completion_matches": true,
+      "inline_restore_completion_matches": true,
+      "corrupt_restore": {
+        "http": 400,
+        "error": "Unable to restore slot (staged): payload checksum mismatch",
+        "slot_still_matches": true
+      }
+    },
+    "t1": {
+      "other_slot_baseline_ms_per_token": 5.681818181818182,
+      "other_slot_tokens_during_save": 17,
+      "other_slot_gap_ms_during_save": {
+        "p50": 14.892975999828195,
+        "p95": 43.04457900070702,
+        "p99": 43.04457900070702,
+        "max": 43.04457900070702
+      },
+      "temp_files_leaked": 0,
+      "staged_save_ms": 243.125,
+      "inline_save_ms": 25.453,
+      "staged_bytes": 15602112,
+      "staged_restore_completion_matches": true,
+      "inline_restore_completion_matches": true,
+      "corrupt_restore": {
+        "http": 400,
+        "error": "Unable to restore slot (staged): payload checksum mismatch",
+        "slot_still_matches": true
+      }
+    }
+  },
+  "not_covered": [
+    "real draft context / drafter state",
+    "non-empty checkpoint section in live server",
+    "HTTP-disconnect cancel in live server",
+    "kv host mirror (staged path reads device state)",
+    "resume TTFT",
+    "GPU"
+  ],
+  "experimental_branch": "experimental/kpf-staged-disk-conversation-20261210",
+  "experimental_commit": "42667572c"
+}
