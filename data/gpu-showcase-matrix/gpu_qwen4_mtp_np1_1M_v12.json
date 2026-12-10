@@ -1,0 +1,229 @@
+{
+  "schema": "gpu-showcase-matrix.v2",
+  "corpus": "llama.cpp C++/HIP real source code (rotated per slot)",
+  "card_id": "gpu-qwen4-35b-a3b-mtp-np1-1M",
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+  "commit": "fdfabc802",
+  "build": "b11498",
+  "hip_visible_devices": "1",
+  "spec": {
+    "model": "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+    "draft": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/mtp-Qwen4-35B-A3B-Q8_0-20261207.gguf",
+    "flags": [
+      "-md",
+      "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/mtp-Qwen4-35B-A3B-Q8_0-20261207.gguf",
+      "-ngld",
+      "99",
+      "--spec-type",
+      "draft-mtp",
+      "--spec-draft-n-max",
+      "2",
+      "--spec-draft-p-min",
+      "0.0",
+      "-fa",
+      "on",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0",
+      "--no-kv-unified",
+      "-np",
+      "1",
+      "-c",
+      "1052672",
+      "-b",
+      "2048",
+      "-ub",
+      "256",
+      "--ctx-checkpoints",
+      "40",
+      "--checkpoint-min-step",
+      "4096",
+      "--checkpoint-after-gen",
+      "--no-cache-idle-slots",
+      "--cache-ram",
+      "0",
+      "--reasoning",
+      "off"
+    ],
+    "env": {},
+    "kv_unified": false,
+    "depths": [
+      [
+        "Short",
+        1024
+      ],
+      [
+        "d32k",
+        32768
+      ],
+      [
+        "d64k",
+        65536
+      ],
+      [
+        "d128k",
+        131072
+      ],
+      [
+        "d256k",
+        262144
+      ],
+      [
+        "d512k",
+        524288
+      ],
+      [
+        "d1M",
+        1048576
+      ]
+    ],
+    "nps": [
+      1
+    ],
+    "max_ctx_pool": 1052672,
+    "max_per_slot_ctx": 1048576,
+    "np1_n_predict": 160,
+    "strict_cache_assert": true
+  },
+  "cells": {
+    "np1@Short": {
+      "np": 1,
+      "depth_label": "Short",
+      "depth": 1024,
+      "status": "PASS",
+      "value": 166.28,
+      "decode_tps": 166.28,
+      "pp_tps": 1160.8,
+      "warm_prompt_n": 940,
+      "warm_cache_n": 0,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 936,
+      "predicted_n": 160,
+      "draft_acc": 0.5743,
+      "vram_gib": 56.85
+    },
+    "np1@d32k": {
+      "np": 1,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "status": "PASS",
+      "value": 179.96,
+      "decode_tps": 179.96,
+      "pp_tps": 1489.8,
+      "warm_prompt_n": 31667,
+      "warm_cache_n": 936,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 32599,
+      "predicted_n": 160,
+      "draft_acc": 0.9196,
+      "vram_gib": 56.86
+    },
+    "np1@d64k": {
+      "np": 1,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "status": "PASS",
+      "value": 125.64,
+      "decode_tps": 125.64,
+      "pp_tps": 1445.7,
+      "warm_prompt_n": 32804,
+      "warm_cache_n": 32599,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 65399,
+      "predicted_n": 160,
+      "draft_acc": 0.5782,
+      "vram_gib": 56.87
+    },
+    "np1@d128k": {
+      "np": 1,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "status": "PASS",
+      "value": 129.88,
+      "decode_tps": 129.88,
+      "pp_tps": 1352.2,
+      "warm_prompt_n": 65614,
+      "warm_cache_n": 65399,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 131009,
+      "predicted_n": 160,
+      "draft_acc": 0.6449,
+      "vram_gib": 56.87
+    },
+    "np1@d256k": {
+      "np": 1,
+      "depth_label": "d256k",
+      "depth": 262144,
+      "status": "PASS",
+      "value": 105.84,
+      "decode_tps": 105.84,
+      "pp_tps": 1227.9,
+      "warm_prompt_n": 131031,
+      "warm_cache_n": 131009,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 262036,
+      "predicted_n": 160,
+      "draft_acc": 0.6449,
+      "vram_gib": 56.87
+    },
+    "np1@d512k": {
+      "np": 1,
+      "depth_label": "d512k",
+      "depth": 524288,
+      "status": "PASS",
+      "value": 86.43,
+      "decode_tps": 86.43,
+      "pp_tps": 1037.9,
+      "warm_prompt_n": 262144,
+      "warm_cache_n": 262036,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 524176,
+      "predicted_n": 160,
+      "draft_acc": 0.76,
+      "vram_gib": 56.88
+    },
+    "np1@d1M": {
+      "np": 1,
+      "depth_label": "d1M",
+      "depth": 1048576,
+      "status": "PASS",
+      "value": 51.87,
+      "decode_tps": 51.87,
+      "pp_tps": 809.7,
+      "warm_prompt_n": 524310,
+      "warm_cache_n": 524176,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 1048482,
+      "predicted_n": 44,
+      "draft_acc": 0.6154,
+      "vram_gib": 57.02
+    }
+  },
+  "calibration": {
+    "0": {
+      "segments": [
+        5,
+        151,
+        304,
+        632,
+        1231,
+        2335,
+        4177
+      ],
+      "tokens": [
+        940,
+        32603,
+        65403,
+        131013,
+        262040,
+        524180,
+        1048486
+      ]
+    }
+  },
+  "vram_loaded_gib": 56.64,
+  "vram_total_gib": 63.98,
+  "updated_at": "2026-12-10T17:01:29.950045+00:00",
+  "completed": true
+}
