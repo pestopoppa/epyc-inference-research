@@ -1,0 +1,116 @@
+{
+  "rccl_shm_nomtp": {
+    "status": "PASS",
+    "ar_mode": "nccl",
+    "mtp": false,
+    "ctv": "q8_0",
+    "load_s": 15.02,
+    "vram": {
+      "ROCm0_gib": 59.52,
+      "ROCm1_gib": 59.52,
+      "total_gib": 119.04
+    },
+    "n01_gib": 0.301,
+    "cells": {
+      "d1k_np1": {
+        "tg_tps": 44.76,
+        "pp_tps": 1012.4,
+        "acc": null,
+        "sha": "bb049d496376cb70",
+        "sample": "\n\n<think>\nThe user is asking me to analyze C++/HIP source code and list key structs, memory-layout invariants, kernel la",
+        "thermals": {
+          "ROCm0": {
+            "hbm_c": 45.0,
+            "junc_c": 41.0,
+            "pwr_w": 109.0
+          },
+          "ROCm1": {
+            "hbm_c": 40.0,
+            "junc_c": 40.0,
+            "pwr_w": 106.0
+          }
+        }
+      },
+      "d1k_np4": {
+        "tg_sum_tps": 123.14,
+        "per_slot_tps": 30.79,
+        "pp_tps": 1470.4,
+        "acc": null,
+        "overlap_s": 6.18,
+        "thermals": {
+          "ROCm0": {
+            "hbm_c": 46.0,
+            "junc_c": 44.0,
+            "pwr_w": 134.0
+          },
+          "ROCm1": {
+            "hbm_c": 41.0,
+            "junc_c": 42.0,
+            "pwr_w": 131.0
+          }
+        }
+      }
+    },
+    "log_hints": [
+      "Beelzebub:2124728:2124728 [1] /long_pathname_so_that_rpms_can_package_the_debug_info/src/extlibs/rccl/build/hipify/src/init.cc:136 NCCL WARN Missing \"iommu=pt\" from kernel command line which can lead to system instablity or hang!",
+      "RCCL version 2.20.5+hip6.2 HEAD:45b618a+"
+    ]
+  },
+  "rccl_shm_mtp5": {
+    "status": "PASS",
+    "ar_mode": "nccl",
+    "mtp": true,
+    "ctv": "q4_0",
+    "load_s": 16.02,
+    "vram": {
+      "ROCm0_gib": 62.15,
+      "ROCm1_gib": 62.15,
+      "total_gib": 124.3
+    },
+    "n01_gib": 0.399,
+    "cells": {
+      "d1k_np1": {
+        "tg_tps": 67.58,
+        "pp_tps": 928.7,
+        "acc": 0.5536,
+        "sha": "b8623e4fb6816dfb",
+        "sample": "\n\nuser\n\n<think>\nThe user is asking me to analyze C++/HIP source code and list key structs, memory-layout invariants, ker",
+        "thermals": {
+          "ROCm0": {
+            "hbm_c": 44.0,
+            "junc_c": 42.0,
+            "pwr_w": 106.0
+          },
+          "ROCm1": {
+            "hbm_c": 39.0,
+            "junc_c": 40.0,
+            "pwr_w": 104.0
+          }
+        }
+      },
+      "d1k_np4": {
+        "tg_sum_tps": 144.0,
+        "per_slot_tps": 36.0,
+        "pp_tps": 1249.2,
+        "acc": 0.5818,
+        "overlap_s": 4.9862,
+        "thermals": {
+          "ROCm0": {
+            "hbm_c": 46.0,
+            "junc_c": 45.0,
+            "pwr_w": 107.0
+          },
+          "ROCm1": {
+            "hbm_c": 42.0,
+            "junc_c": 42.0,
+            "pwr_w": 105.0
+          }
+        }
+      }
+    },
+    "log_hints": [
+      "Beelzebub:2125747:2125747 [1] /long_pathname_so_that_rpms_can_package_the_debug_info/src/extlibs/rccl/build/hipify/src/init.cc:136 NCCL WARN Missing \"iommu=pt\" from kernel command line which can lead to system instablity or hang!",
+      "RCCL version 2.20.5+hip6.2 HEAD:45b618a+"
+    ]
+  }
+}

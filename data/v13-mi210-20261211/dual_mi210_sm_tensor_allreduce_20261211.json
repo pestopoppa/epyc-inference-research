@@ -1,0 +1,301 @@
+{
+  "schema": "dual-mi210-sm-tensor-allreduce-showdown.v1",
+  "timestamp_utc": "2026-12-11T07:00:23.964815+00:00",
+  "binary": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-sm-tensor-rccl-20261211/build-hip/bin/llama-server",
+  "arms": {
+    "ar_internal_nomtp": {
+      "status": "PASS",
+      "ar_mode": "internal",
+      "mtp": false,
+      "ctv": "q8_0",
+      "load_s": 19.2,
+      "vram": {
+        "ROCm0_gib": 59.43,
+        "ROCm1_gib": 59.43,
+        "total_gib": 118.86
+      },
+      "n01_gib": 0.152,
+      "cells": {
+        "d1k_np1": {
+          "tg_tps": 50.41,
+          "pp_tps": 975.6,
+          "acc": null,
+          "sha": "3988b17991d737df",
+          "sample": "### Response\n\n<think>\nThe user is asking me to analyze C++/HIP source code and list key structs, memory-layout invariant",
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 43.0,
+              "junc_c": 41.0,
+              "pwr_w": 113.0
+            },
+            "ROCm1": {
+              "hbm_c": 38.0,
+              "junc_c": 38.0,
+              "pwr_w": 111.0
+            }
+          }
+        },
+        "d1k_np4": {
+          "tg_sum_tps": 135.44,
+          "per_slot_tps": 33.86,
+          "pp_tps": 1449.4,
+          "acc": null,
+          "overlap_s": 5.6186,
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 45.0,
+              "junc_c": 43.0,
+              "pwr_w": 139.0
+            },
+            "ROCm1": {
+              "hbm_c": 40.0,
+              "junc_c": 41.0,
+              "pwr_w": 136.0
+            }
+          }
+        }
+      },
+      "log_hints": []
+    },
+    "ar_rccl_nomtp": {
+      "status": "PASS",
+      "ar_mode": "nccl",
+      "mtp": false,
+      "ctv": "q8_0",
+      "load_s": 15.07,
+      "vram": {
+        "ROCm0_gib": 59.46,
+        "ROCm1_gib": 59.46,
+        "total_gib": 118.92
+      },
+      "n01_gib": 0.244,
+      "cells": {
+        "d1k_np1": {
+          "tg_tps": 49.33,
+          "pp_tps": 1035.3,
+          "acc": null,
+          "sha": "f747c6792cb0b674",
+          "sample": "---\n\n<think>\nThe user is asking me to analyze C++ source code and list \"key structs, memory-layout invariants, kernel la",
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 46.0,
+              "junc_c": 43.0,
+              "pwr_w": 113.0
+            },
+            "ROCm1": {
+              "hbm_c": 41.0,
+              "junc_c": 41.0,
+              "pwr_w": 111.0
+            }
+          }
+        },
+        "d1k_np4": {
+          "tg_sum_tps": 132.91,
+          "per_slot_tps": 33.23,
+          "pp_tps": 1418.3,
+          "acc": null,
+          "overlap_s": 5.7256,
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 47.0,
+              "junc_c": 45.0,
+              "pwr_w": 137.0
+            },
+            "ROCm1": {
+              "hbm_c": 42.0,
+              "junc_c": 43.0,
+              "pwr_w": 135.0
+            }
+          }
+        }
+      },
+      "log_hints": [
+        "0.14.410.527 W NCCL init failed (unhandled cuda error (run with NCCL_DEBUG=INFO for details)); falling back to internal AllReduce"
+      ]
+    },
+    "ar_internal_mtp5_d1k": {
+      "status": "PASS",
+      "ar_mode": "internal",
+      "mtp": true,
+      "ctv": "q4_0",
+      "load_s": 15.53,
+      "vram": {
+        "ROCm0_gib": 62.05,
+        "ROCm1_gib": 62.05,
+        "total_gib": 124.1
+      },
+      "n01_gib": 0.158,
+      "cells": {
+        "d1k_np1": {
+          "tg_tps": 75.29,
+          "pp_tps": 954.3,
+          "acc": 0.609,
+          "sha": "c0a20cf3ce13f416",
+          "sample": "### Task\nAnalyze the C++/HIP source code above: list the key structs, memory-layout invariants, memory-safety issues (bu",
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 44.0,
+              "junc_c": 43.0,
+              "pwr_w": 108.0
+            },
+            "ROCm1": {
+              "hbm_c": 40.0,
+              "junc_c": 41.0,
+              "pwr_w": 106.0
+            }
+          }
+        },
+        "d1k_np4": {
+          "tg_sum_tps": 152.52,
+          "per_slot_tps": 38.13,
+          "pp_tps": 1344.2,
+          "acc": 0.5881,
+          "overlap_s": 4.2619,
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 47.0,
+              "junc_c": 46.0,
+              "pwr_w": 114.0
+            },
+            "ROCm1": {
+              "hbm_c": 42.0,
+              "junc_c": 43.0,
+              "pwr_w": 111.0
+            }
+          }
+        }
+      },
+      "log_hints": []
+    },
+    "ar_rccl_mtp5_d1k": {
+      "status": "PASS",
+      "ar_mode": "nccl",
+      "mtp": true,
+      "ctv": "q4_0",
+      "load_s": 15.54,
+      "vram": {
+        "ROCm0_gib": 62.08,
+        "ROCm1_gib": 62.08,
+        "total_gib": 124.16
+      },
+      "n01_gib": 0.284,
+      "cells": {
+        "d1k_np1": {
+          "tg_tps": 74.37,
+          "pp_tps": 898.3,
+          "acc": 0.64,
+          "sha": "3c9091a8f155bf2d",
+          "sample": "assistant\n<think>\nThe user is asking me to analyze C++/HIP source code and list key structs, memory-layout invariants, k",
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 44.0,
+              "junc_c": 43.0,
+              "pwr_w": 105.0
+            },
+            "ROCm1": {
+              "hbm_c": 39.0,
+              "junc_c": 40.0,
+              "pwr_w": 102.0
+            }
+          }
+        },
+        "d1k_np4": {
+          "tg_sum_tps": 145.79,
+          "per_slot_tps": 36.45,
+          "pp_tps": 1346.3,
+          "acc": 0.5805,
+          "overlap_s": 4.4311,
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 46.0,
+              "junc_c": 44.0,
+              "pwr_w": 109.0
+            },
+            "ROCm1": {
+              "hbm_c": 42.0,
+              "junc_c": 42.0,
+              "pwr_w": 106.0
+            }
+          }
+        }
+      },
+      "log_hints": [
+        "0.14.262.226 W NCCL init failed (unhandled cuda error (run with NCCL_DEBUG=INFO for details)); falling back to internal AllReduce",
+        "0.15.218.188 W NCCL init failed (unhandled cuda error (run with NCCL_DEBUG=INFO for details)); falling back to internal AllReduce"
+      ]
+    },
+    "ar_internal_mtp5_d32k": {
+      "status": "PASS",
+      "ar_mode": "internal",
+      "mtp": true,
+      "ctv": "q4_0",
+      "load_s": 15.58,
+      "vram": {
+        "ROCm0_gib": 62.37,
+        "ROCm1_gib": 62.37,
+        "total_gib": 124.74
+      },
+      "n01_gib": 0.158,
+      "cells": {
+        "d32k_np1": {
+          "tg_tps": 53.33,
+          "pp_tps": 1341.4,
+          "acc": 0.3509,
+          "sha": "bc56de6775998dc4",
+          "sample": "user\n**Analyze** the C++/HIP source code above: list the key structs, memory-layout invariants, kernel launch parameters",
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 54.0,
+              "junc_c": 54.0,
+              "pwr_w": 134.0
+            },
+            "ROCm1": {
+              "hbm_c": 51.0,
+              "junc_c": 52.0,
+              "pwr_w": 131.0
+            }
+          }
+        }
+      },
+      "log_hints": []
+    },
+    "ar_rccl_mtp5_d32k": {
+      "status": "PASS",
+      "ar_mode": "nccl",
+      "mtp": true,
+      "ctv": "q4_0",
+      "load_s": 15.59,
+      "vram": {
+        "ROCm0_gib": 62.4,
+        "ROCm1_gib": 62.4,
+        "total_gib": 124.8
+      },
+      "n01_gib": 0.284,
+      "cells": {
+        "d32k_np1": {
+          "tg_tps": 39.18,
+          "pp_tps": 1341.1,
+          "acc": 0.2152,
+          "sha": "09d06caa45ec14db",
+          "sample": "user\n**Audit scope \u2014 Stream 0 (chunk 0 of 4)**\nYou are auditing **one chunk of a four-way split** of the same file. The ",
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 58.0,
+              "junc_c": 57.0,
+              "pwr_w": 126.0
+            },
+            "ROCm1": {
+              "hbm_c": 54.0,
+              "junc_c": 54.0,
+              "pwr_w": 122.0
+            }
+          }
+        }
+      },
+      "log_hints": [
+        "0.14.306.629 W NCCL init failed (unhandled cuda error (run with NCCL_DEBUG=INFO for details)); falling back to internal AllReduce",
+        "0.15.272.863 W NCCL init failed (unhandled cuda error (run with NCCL_DEBUG=INFO for details)); falling back to internal AllReduce"
+      ]
+    }
+  }
+}
