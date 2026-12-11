@@ -1,0 +1,179 @@
+{
+  "schema": "gpu-27b-skinny-splitk-det-gate.v1",
+  "task": "GPU-27B-SKINNY-SPLITK-DETERMINISM-1",
+  "commit": "fdfabc802",
+  "build": "b11498",
+  "gpu": "MI210 ROCm1 (HIP=1, NUMA 2 64-71)",
+  "prompt_chars": [
+    28000,
+    28000
+  ],
+  "timestamp_utc": "2026-12-11T01:36:55.941370+00:00",
+  "trials": [
+    {
+      "tag": "off_1",
+      "det": "0",
+      "rows": [
+        {
+          "prompt_idx": 0,
+          "sha": "a567cd73668c288b",
+          "tg_tps": 95.97,
+          "ms_per_round": 40.418,
+          "steps": 33,
+          "pred_n": 128,
+          "draft_acc": 0.4338,
+          "hbm_post": 73.0
+        },
+        {
+          "prompt_idx": 1,
+          "sha": "da4d6701d040828f",
+          "tg_tps": 113.45,
+          "ms_per_round": 38.905,
+          "steps": 29,
+          "pred_n": 128,
+          "draft_acc": 0.5156,
+          "hbm_post": 77.0
+        }
+      ]
+    },
+    {
+      "tag": "on_1",
+      "det": "1",
+      "rows": [
+        {
+          "prompt_idx": 0,
+          "sha": "a567cd73668c288b",
+          "tg_tps": 91.85,
+          "ms_per_round": 42.228,
+          "steps": 33,
+          "pred_n": 128,
+          "draft_acc": 0.4338,
+          "hbm_post": 78.0
+        },
+        {
+          "prompt_idx": 1,
+          "sha": "da4d6701d040828f",
+          "tg_tps": 109.54,
+          "ms_per_round": 40.292,
+          "steps": 29,
+          "pred_n": 128,
+          "draft_acc": 0.5266,
+          "hbm_post": 82.0
+        }
+      ]
+    },
+    {
+      "tag": "on_2",
+      "det": "1",
+      "rows": [
+        {
+          "prompt_idx": 0,
+          "sha": "a567cd73668c288b",
+          "tg_tps": 90.25,
+          "ms_per_round": 42.977,
+          "steps": 33,
+          "pred_n": 128,
+          "draft_acc": 0.4338,
+          "hbm_post": 82.0
+        },
+        {
+          "prompt_idx": 1,
+          "sha": "da4d6701d040828f",
+          "tg_tps": 108.98,
+          "ms_per_round": 40.501,
+          "steps": 29,
+          "pred_n": 128,
+          "draft_acc": 0.5266,
+          "hbm_post": 85.0
+        }
+      ]
+    },
+    {
+      "tag": "off_2",
+      "det": "0",
+      "rows": [
+        {
+          "prompt_idx": 0,
+          "sha": "a567cd73668c288b",
+          "tg_tps": 89.82,
+          "ms_per_round": 43.183,
+          "steps": 33,
+          "pred_n": 128,
+          "draft_acc": 0.4338,
+          "hbm_post": 83.0
+        },
+        {
+          "prompt_idx": 1,
+          "sha": "da4d6701d040828f",
+          "tg_tps": 110.24,
+          "ms_per_round": 40.038,
+          "steps": 29,
+          "pred_n": 128,
+          "draft_acc": 0.5156,
+          "hbm_post": 85.0
+        }
+      ]
+    },
+    {
+      "tag": "off_3",
+      "det": "0",
+      "rows": [
+        {
+          "prompt_idx": 0,
+          "sha": "a567cd73668c288b",
+          "tg_tps": 91.27,
+          "ms_per_round": 42.498,
+          "steps": 33,
+          "pred_n": 128,
+          "draft_acc": 0.4338,
+          "hbm_post": 84.0
+        },
+        {
+          "prompt_idx": 1,
+          "sha": "da4d6701d040828f",
+          "tg_tps": 110.14,
+          "ms_per_round": 40.076,
+          "steps": 29,
+          "pred_n": 128,
+          "draft_acc": 0.5156,
+          "hbm_post": 84.0
+        }
+      ]
+    },
+    {
+      "tag": "on_3",
+      "det": "1",
+      "rows": [
+        {
+          "prompt_idx": 0,
+          "sha": "a567cd73668c288b",
+          "tg_tps": 92.31,
+          "ms_per_round": 42.018,
+          "steps": 33,
+          "pred_n": 128,
+          "draft_acc": 0.4338,
+          "hbm_post": 83.0
+        },
+        {
+          "prompt_idx": 1,
+          "sha": "da4d6701d040828f",
+          "tg_tps": 108.14,
+          "ms_per_round": 40.815,
+          "steps": 29,
+          "pred_n": 128,
+          "draft_acc": 0.5266,
+          "hbm_post": 85.0
+        }
+      ]
+    }
+  ],
+  "verdict": {
+    "on_3x_exact_identity": true,
+    "off_3x_exact_identity": true,
+    "mean_ms_round_on": 41.472,
+    "mean_ms_round_off": 40.853,
+    "ratio_on_vs_off": 1.0151,
+    "overhead_pct": 1.51,
+    "outcome": "KEEP"
+  }
+}
