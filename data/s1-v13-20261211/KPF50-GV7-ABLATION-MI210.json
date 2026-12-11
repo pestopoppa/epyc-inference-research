@@ -1,0 +1,506 @@
+{
+  "task_id": "KPF-50-GV7-ZERO-CODE-ABLATION",
+  "branch": "experimental/s1-v13-candidate-20261211",
+  "commit": "369c6be91",
+  "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+  "trunk_tokens": 59882,
+  "slot_totals": [
+    79898,
+    79686,
+    79680,
+    79835
+  ],
+  "arms": {
+    "arm0_default": {
+      "tag": "arm0_default",
+      "env": {},
+      "trunk_prime": {
+        "prompt_n": 59882,
+        "pp_tps": 970.24
+      },
+      "prefill": [
+        {
+          "slot": 1,
+          "prompt_n": 19808,
+          "cache_n": 59878,
+          "pp_tps": 386.8
+        },
+        {
+          "slot": 2,
+          "prompt_n": 19802,
+          "cache_n": 59878,
+          "pp_tps": 723.41
+        },
+        {
+          "slot": 3,
+          "prompt_n": 19957,
+          "cache_n": 59878,
+          "pp_tps": 722.24
+        },
+        {
+          "slot": 0,
+          "prompt_n": 20020,
+          "cache_n": 59878,
+          "pp_tps": 725.35
+        }
+      ],
+      "decode_4way": [
+        {
+          "slot": 0,
+          "cache_n": 79894,
+          "prompt_n": 4,
+          "pred_n": 128,
+          "tg_tps": 5.39,
+          "wall_s": 24.272
+        },
+        {
+          "slot": 1,
+          "cache_n": 79682,
+          "prompt_n": 4,
+          "pred_n": 128,
+          "tg_tps": 5.34,
+          "wall_s": 24.137
+        },
+        {
+          "slot": 2,
+          "cache_n": 79676,
+          "prompt_n": 4,
+          "pred_n": 128,
+          "tg_tps": 5.34,
+          "wall_s": 24.153
+        },
+        {
+          "slot": 3,
+          "cache_n": 79831,
+          "prompt_n": 4,
+          "pred_n": 128,
+          "tg_tps": 5.39,
+          "wall_s": 24.285
+        }
+      ],
+      "decode_wall_s": 24.291,
+      "decode_agg_tps": 21.08,
+      "trace_lines": [
+        "[LLAMA_QKV_CONCAT] engaged: 16 layers bound to a zero-copy Q|K|V view, 0 kept separate",
+        "FA_ROWS_TRACE llama: row list uploaded=1 key=1 n_rows=60416 n_slices=1 n_kv=80384 n_tokens=512 n_seqs_unq=1 mask=[80384,512,1,1] superset_violations=0 (-1 = not checked) used: s0=60390[0..80201]",
+        "FA_ROWS_TRACE llama: slice map s0=tok[0..511]seq{2}pos[59878..60389]contig seq_id_unq{2}",
+        "FA_ROWS_TRACE fattn: node=node_224 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "1.56.415.396 W ggml_cuda_fattn_rows_prefill_ck_try: GGML_HIP_FA_ROWS_PREFILL_CK engaged: n_kv=80384 -> n_rows=60416 x n_slices=1, n_q=512 per slice, L=60390 q8_0",
+        "FA_ROWS_TRACE fattn: node=node_463 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_702 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_941 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1180 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1419 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1658 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1897 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_2136 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_2375 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_2614 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_2853 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_3092 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_3331 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_3570 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_3809 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE llama: row list uploaded=1 key=1 n_rows=60928 n_slices=1 n_kv=80896 n_tokens=512 n_seqs_unq=1 mask=[80896,512,1,1] superset_violations=0 (-1 = not checked) used: s0=60902[0..80713]",
+        "FA_ROWS_TRACE llama: slice map s0=tok[0..511]seq{2}pos[60390..60901]contig seq_id_unq{2}",
+        "FA_ROWS_TRACE fattn: node=node_224 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80896,4,1] q8_0 mask=[80896,512,1,1] f16 rows_key=1 rows=[60928,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_463 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80896,4,1] q8_0 mask=[80896,512,1,1] f16 rows_key=1 rows=[60928,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_702 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80896,4,1] q8_0 mask=[80896,512,1,1] f16 rows_key=1 rows=[60928,1] n_seq_hint=0 src5=0 src6=0 src7=0"
+      ],
+      "greedy_match_vs_arm0": "baseline",
+      "decode_text_preview": [
+        "- What is the system's purpose?\n- What are the main components?\n- How do they interact?\n- What are the key design decisions?\n- What are the invariants and const",
+        "- What is the code doing?\n- What are the key design decisions?\n- What are the memory access patterns?\n-\n\n<think>\nThe user wants a detailed 500-word architectura",
+        "- What is the code doing?\n-\n\n<think>\nThe user wants a detailed 500-word architectural summary of the code shown. Let me analyze what's presented:\n\n1. **Stream 0",
+        "- What is the system?\n- What are the extensive features?\n- What is the inference pipeline?\n-\n\n<think>\nThe user wants a detailed 500-word architectural summary o"
+      ]
+    },
+    "arm1_gv7_any": {
+      "tag": "arm1_gv7_any",
+      "env": {
+        "GGML_HIP_FA_VEC_KVROWS": "0",
+        "GGML_CUDA_FA_ROWS_ANY_KERNEL": "1"
+      },
+      "trunk_prime": {
+        "prompt_n": 59882,
+        "pp_tps": 935.84
+      },
+      "prefill": [
+        {
+          "slot": 1,
+          "prompt_n": 19808,
+          "cache_n": 59878,
+          "pp_tps": 381.13
+        },
+        {
+          "slot": 2,
+          "prompt_n": 19802,
+          "cache_n": 59878,
+          "pp_tps": 723.33
+        },
+        {
+          "slot": 3,
+          "prompt_n": 19957,
+          "cache_n": 59878,
+          "pp_tps": 718.38
+        },
+        {
+          "slot": 0,
+          "prompt_n": 20020,
+          "cache_n": 59878,
+          "pp_tps": 722.97
+        }
+      ],
+      "decode_4way": [
+        {
+          "slot": 0,
+          "cache_n": 79894,
+          "prompt_n": 4,
+          "pred_n": 128,
+          "tg_tps": 10.76,
+          "wall_s": 12.33
+        },
+        {
+          "slot": 1,
+          "cache_n": 79682,
+          "prompt_n": 4,
+          "pred_n": 128,
+          "tg_tps": 10.62,
+          "wall_s": 12.231
+        },
+        {
+          "slot": 2,
+          "cache_n": 79676,
+          "prompt_n": 4,
+          "pred_n": 128,
+          "tg_tps": 10.6,
+          "wall_s": 12.247
+        },
+        {
+          "slot": 3,
+          "cache_n": 79831,
+          "prompt_n": 4,
+          "pred_n": 128,
+          "tg_tps": 10.75,
+          "wall_s": 12.344
+        }
+      ],
+      "decode_wall_s": 12.347,
+      "decode_agg_tps": 41.47,
+      "trace_lines": [
+        "[LLAMA_QKV_CONCAT] engaged: 16 layers bound to a zero-copy Q|K|V view, 0 kept separate",
+        "FA_ROWS_TRACE llama: row list uploaded=1 key=1 n_rows=60416 n_slices=1 n_kv=80384 n_tokens=512 n_seqs_unq=1 mask=[80384,512,1,1] superset_violations=0 (-1 = not checked) used: s0=60390[0..80201]",
+        "FA_ROWS_TRACE llama: slice map s0=tok[0..511]seq{2}pos[59878..60389]contig seq_id_unq{2}",
+        "FA_ROWS_TRACE fattn: node=node_224 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "1.59.441.957 W ggml_cuda_fattn_rows_prefill_ck_try: GGML_HIP_FA_ROWS_PREFILL_CK engaged: n_kv=80384 -> n_rows=60416 x n_slices=1, n_q=512 per slice, L=60390 q8_0",
+        "FA_ROWS_TRACE fattn: node=node_463 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_702 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_941 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1180 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1419 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1658 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1897 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_2136 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_2375 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_2614 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_2853 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_3092 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_3331 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_3570 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_3809 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE llama: row list uploaded=1 key=1 n_rows=60928 n_slices=1 n_kv=80896 n_tokens=512 n_seqs_unq=1 mask=[80896,512,1,1] superset_violations=0 (-1 = not checked) used: s0=60902[0..80713]",
+        "FA_ROWS_TRACE llama: slice map s0=tok[0..511]seq{2}pos[60390..60901]contig seq_id_unq{2}",
+        "FA_ROWS_TRACE fattn: node=node_224 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80896,4,1] q8_0 mask=[80896,512,1,1] f16 rows_key=1 rows=[60928,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_463 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80896,4,1] q8_0 mask=[80896,512,1,1] f16 rows_key=1 rows=[60928,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_702 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80896,4,1] q8_0 mask=[80896,512,1,1] f16 rows_key=1 rows=[60928,1] n_seq_hint=0 src5=0 src6=0 src7=0"
+      ],
+      "greedy_match_vs_arm0": {
+        "exact_slots": 2,
+        "common_char_prefix": [
+          455,
+          541,
+          561,
+          71
+        ]
+      },
+      "decode_text_preview": [
+        "- What is the system's purpose?\n- What are the main components?\n- How do they interact?\n- What are the key design decisions?\n- What are the invariants and const",
+        "- What is the code doing?\n- What are the key design decisions?\n- What are the memory access patterns?\n-\n\n<think>\nThe user wants a detailed 500-word architectura",
+        "- What is the code doing?\n-\n\n<think>\nThe user wants a detailed 500-word architectural summary of the code shown. Let me analyze what's presented:\n\n1. **Stream 0",
+        "- What is the system?\n- What are the extensive features?\n- What is the llama_memory_hybrid class?\nWhat is the llama_memory_recurrent class?\n\n<think>\nThe user wa"
+      ]
+    },
+    "arm2_gv7_any_wg0": {
+      "tag": "arm2_gv7_any_wg0",
+      "env": {
+        "GGML_HIP_FA_VEC_KVROWS": "0",
+        "GGML_CUDA_FA_ROWS_ANY_KERNEL": "1",
+        "GGML_HIP_VATTN_RF7_WG1": "0"
+      },
+      "trunk_prime": {
+        "prompt_n": 59882,
+        "pp_tps": 894.86
+      },
+      "prefill": [
+        {
+          "slot": 1,
+          "prompt_n": 19808,
+          "cache_n": 59878,
+          "pp_tps": 386.14
+        },
+        {
+          "slot": 2,
+          "prompt_n": 19802,
+          "cache_n": 59878,
+          "pp_tps": 703.45
+        },
+        {
+          "slot": 3,
+          "prompt_n": 19957,
+          "cache_n": 59878,
+          "pp_tps": 703.76
+        },
+        {
+          "slot": 0,
+          "prompt_n": 20020,
+          "cache_n": 59878,
+          "pp_tps": 711.84
+        }
+      ],
+      "decode_4way": [
+        {
+          "slot": 0,
+          "cache_n": 79894,
+          "prompt_n": 4,
+          "pred_n": 128,
+          "tg_tps": 10.12,
+          "wall_s": 13.086
+        },
+        {
+          "slot": 1,
+          "cache_n": 79682,
+          "prompt_n": 4,
+          "pred_n": 128,
+          "tg_tps": 9.99,
+          "wall_s": 12.991
+        },
+        {
+          "slot": 2,
+          "cache_n": 79676,
+          "prompt_n": 4,
+          "pred_n": 128,
+          "tg_tps": 9.98,
+          "wall_s": 13.007
+        },
+        {
+          "slot": 3,
+          "cache_n": 79831,
+          "prompt_n": 4,
+          "pred_n": 128,
+          "tg_tps": 10.1,
+          "wall_s": 13.101
+        }
+      ],
+      "decode_wall_s": 13.103,
+      "decode_agg_tps": 39.08,
+      "trace_lines": [
+        "[LLAMA_QKV_CONCAT] engaged: 16 layers bound to a zero-copy Q|K|V view, 0 kept separate",
+        "FA_ROWS_TRACE llama: row list uploaded=1 key=1 n_rows=60416 n_slices=1 n_kv=80384 n_tokens=512 n_seqs_unq=1 mask=[80384,512,1,1] superset_violations=0 (-1 = not checked) used: s0=60390[0..80201]",
+        "FA_ROWS_TRACE llama: slice map s0=tok[0..511]seq{2}pos[59878..60389]contig seq_id_unq{2}",
+        "FA_ROWS_TRACE fattn: node=node_224 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "2.01.768.736 W ggml_cuda_fattn_rows_prefill_ck_try: GGML_HIP_FA_ROWS_PREFILL_CK engaged: n_kv=80384 -> n_rows=60416 x n_slices=1, n_q=512 per slice, L=60390 q8_0",
+        "FA_ROWS_TRACE fattn: node=node_463 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_702 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_941 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1180 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1419 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1658 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1897 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_2136 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_2375 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_2614 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_2853 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_3092 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_3331 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_3570 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_3809 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80384,4,1] q8_0 mask=[80384,512,1,1] f16 rows_key=1 rows=[60416,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE llama: row list uploaded=1 key=1 n_rows=60928 n_slices=1 n_kv=80896 n_tokens=512 n_seqs_unq=1 mask=[80896,512,1,1] superset_violations=0 (-1 = not checked) used: s0=60902[0..80713]",
+        "FA_ROWS_TRACE llama: slice map s0=tok[0..511]seq{2}pos[60390..60901]contig seq_id_unq{2}",
+        "FA_ROWS_TRACE fattn: node=node_224 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80896,4,1] q8_0 mask=[80896,512,1,1] f16 rows_key=1 rows=[60928,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_463 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80896,4,1] q8_0 mask=[80896,512,1,1] f16 rows_key=1 rows=[60928,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_702 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80896,4,1] q8_0 mask=[80896,512,1,1] f16 rows_key=1 rows=[60928,1] n_seq_hint=0 src5=0 src6=0 src7=0"
+      ],
+      "greedy_match_vs_arm0": {
+        "exact_slots": 1,
+        "common_char_prefix": [
+          455,
+          541,
+          27,
+          71
+        ]
+      },
+      "decode_text_preview": [
+        "- What is the system's purpose?\n- What are the main components?\n- How do they interact?\n- What are the key design decisions?\n- What are the invariants and const",
+        "- What is the code doing?\n- What are the key design decisions?\n- What are the memory access patterns?\n-\n\n<think>\nThe user wants a detailed 500-word architectura",
+        "- What is the code doing?\n- How is it organized?\n- What are the key design decisions?\n- What is the\n\n<think>\nThe user wants a detailed 500-word architectural su",
+        "- What is the system?\n- What are the extensive features?\n- What is the llama_memory_hybrid class?\nWhat are the extensive features?\n\nHere is a detailed architect"
+      ]
+    }
+  },
+  "speedup_arm1_vs_arm0": 1.9673,
+  "speedup_arm2_vs_arm0": 1.8539,
+  "rocprofv3_post_gv7": {
+    "winning_arm": "arm1_gv7_any",
+    "env": {
+      "GGML_HIP_FA_VEC_KVROWS": "0",
+      "GGML_CUDA_FA_ROWS_ANY_KERNEL": "1"
+    },
+    "pure_4way_decode_gpu_ms": 11795.05,
+    "pure_4way_decode_fa_ms": 2484.87,
+    "pure_4way_decode_fa_share_pct": 21.067,
+    "pure_4way_decode_trunk_60k_share_pct": 15.8,
+    "post_gv7_gate_20pct_triggered": false,
+    "top20_decode_kernels": [
+      {
+        "name": "void q8mf6_mul_mat_det<2, 0, 0, false, true>(char const*, unsigned int, char const*, unsigned int, int, int, i",
+        "delta_calls": 31330,
+        "delta_ms": 4610.26,
+        "is_fa": false,
+        "pct": 39.086
+      },
+      {
+        "name": "void q8mf6_mul_mat_det_glu<0>(char const*, char const*, unsigned int, char const*, unsigned int, int, int, int",
+        "delta_calls": 8320,
+        "delta_ms": 3563.944,
+        "is_fa": false,
+        "pct": 30.216
+      },
+      {
+        "name": "void gv7_rows_kernel<false>(char const*, char const*, char const*, char const*, float*, HIP_vector_type<float,",
+        "delta_calls": 2048,
+        "delta_ms": 2421.424,
+        "is_fa": true,
+        "pct": 20.529
+      },
+      {
+        "name": "void gdn_sublayer_cuda<128, false, float, 2, false, true, true>(gdn_sublayer_params<float>)",
+        "delta_calls": 6144,
+        "delta_ms": 402.952,
+        "is_fa": false,
+        "pct": 3.416
+      },
+      {
+        "name": "q8mf_pre_i8(float const*, long, int, int, char*, int*, int, float*, long, int, float const*, long)",
+        "delta_calls": 39650,
+        "delta_ms": 197.125,
+        "is_fa": false,
+        "pct": 1.671
+      },
+      {
+        "name": "void mul_mat_vec_q<(ggml_type)8, 4, false, false, 0, false, false, false>(void const*, void const*, int const*",
+        "delta_calls": 12192,
+        "delta_ms": 172.76,
+        "is_fa": false,
+        "pct": 1.465
+      },
+      {
+        "name": "ak_add_rms_norm_mul_f32_5120(float const*, float const*, float*, float*, float const*, float, int*, float*)",
+        "delta_calls": 16510,
+        "delta_ms": 90.415,
+        "is_fa": false,
+        "pct": 0.767
+      },
+      {
+        "name": "void k_rms_norm_mul_rope_multi_256<64>(float const*, float const*, float*, long, long, long, long, int, float,",
+        "delta_calls": 2080,
+        "delta_ms": 49.325,
+        "is_fa": false,
+        "pct": 0.418
+      },
+      {
+        "name": "void fwht_cuda<256>(float const*, float*, long, float)",
+        "delta_calls": 2080,
+        "delta_ms": 45.638,
+        "is_fa": false,
+        "pct": 0.387
+      },
+      {
+        "name": "void k_norm_rope_set_rows_w32i<true, true, false>(w32i_args)",
+        "delta_calls": 2080,
+        "delta_ms": 44.413,
+        "is_fa": false,
+        "pct": 0.377
+      },
+      {
+        "name": "void gv7_rows_mt_kernel<2, false>(char const*, char const*, char const*, char const*, float*, HIP_vector_type<",
+        "delta_calls": 32,
+        "delta_ms": 32.598,
+        "is_fa": true,
+        "pct": 0.276
+      },
+      {
+        "name": "void quantize_q8_1<0>(float const*, void*, long, long, long, long, long, unsigned int, HIP_vector_type<unsigne",
+        "delta_calls": 6432,
+        "delta_ms": 31.283,
+        "is_fa": false,
+        "pct": 0.265
+      },
+      {
+        "name": "k_get_rows_wave6d(float const*, int const*, float*, long, long, HIP_vector_type<unsigned int, 3u>, unsigned lo",
+        "delta_calls": 514,
+        "delta_ms": 27.775,
+        "is_fa": false,
+        "pct": 0.235
+      },
+      {
+        "name": "gv7_merge_kernel(float const*, HIP_vector_type<float, 2u> const*, float*, int, int, int, int, int, int, int)",
+        "delta_calls": 2048,
+        "delta_ms": 15.659,
+        "is_fa": true,
+        "pct": 0.133
+      },
+      {
+        "name": "ggml_cuda_fattn_rows_gather_mask(__half const*, __half*, int const*, int, int, long, long)",
+        "delta_calls": 2080,
+        "delta_ms": 14.69,
+        "is_fa": true,
+        "pct": 0.125
+      },
+      {
+        "name": "k_sigmoid_mul_strided_3d_vec4_f32(float const*, float const*, float*, long, long, long, long, long, int*, floa",
+        "delta_calls": 2080,
+        "delta_ms": 13.136,
+        "is_fa": false,
+        "pct": 0.111
+      },
+      {
+        "name": "void fwht_cuda<64>(float const*, float*, long, float)",
+        "delta_calls": 2048,
+        "delta_ms": 13.052,
+        "is_fa": false,
+        "pct": 0.111
+      },
+      {
+        "name": "void k_fwht_set_rows_q8_0<64, long>(float const*, long const*, block_q8_0*, long, long, long, float)",
+        "delta_calls": 2080,
+        "delta_ms": 11.739,
+        "is_fa": false,
+        "pct": 0.1
+      },
+      {
+        "name": "void cpy_scalar<&(void cpy_1_scalar<float, float>(char const*, char*))>(char const*, char*, long, long, long, ",
+        "delta_calls": 2080,
+        "delta_ms": 10.652,
+        "is_fa": false,
+        "pct": 0.09
+      },
+      {
+        "name": "void q8sk_mul_mat<true>(char const*, long, int, int, int, signed char const*, float const*, int, int, float*, ",
+        "delta_calls": 192,
+        "delta_ms": 4.912,
+        "is_fa": false,
+        "pct": 0.042
+      }
+    ]
+  }
+}
