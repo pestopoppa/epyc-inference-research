@@ -1,0 +1,320 @@
+{
+  "schema": "q4k-roofline-sprint-rocm1.v1",
+  "timestamp_utc": "2026-12-11T01:28:05.767827+00:00",
+  "gpu": "MI210 ROCm1 (HIP=1, NUMA 2 64-71)",
+  "tbo": {
+    "all_on": {
+      "rc": 0,
+      "passed": "1057/1057",
+      "tail": "ggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nAK_SEED_SCHEME=ak-served-shape-fnv1a64-casekey-v1"
+    },
+    "compact_g4_direct": {
+      "rc": 0,
+      "passed": "1057/1057",
+      "tail": "ggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nAK_SEED_SCHEME=ak-served-shape-fnv1a64-casekey-v1"
+    },
+    "w33j_q4k_min1": {
+      "rc": 0,
+      "passed": "1057/1057",
+      "tail": "ggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\nAK_SEED_SCHEME=ak-served-shape-fnv1a64-casekey-v1"
+    }
+  },
+  "ab_sweep": {
+    "v12_q8_ref": {
+      "B1_pp512": {
+        "pp_tps": 2113.03,
+        "tg_tps": 138.46,
+        "t_pp_s": 0.242,
+        "t_tg_s": 0.462,
+        "hbm_pre": 42.0,
+        "hbm_post": 45.0
+      },
+      "B4_pp64": {
+        "pp_tps": 1210.5,
+        "tg_tps": 325.09,
+        "t_pp_s": 0.211,
+        "t_tg_s": 0.591,
+        "hbm_pre": 45.0,
+        "hbm_post": 45.0
+      },
+      "B8_pp64": {
+        "pp_tps": 1813.94,
+        "tg_tps": 549.05,
+        "t_pp_s": 0.282,
+        "t_tg_s": 0.699,
+        "hbm_pre": 45.0,
+        "hbm_post": 46.0
+      },
+      "B24_pp64": {
+        "pp_tps": 2450.77,
+        "tg_tps": 465.11,
+        "t_pp_s": 0.627,
+        "t_tg_s": 1.651,
+        "hbm_pre": 46.0,
+        "hbm_post": 48.0
+      }
+    },
+    "v12_q4_base": {
+      "B1_pp512": {
+        "pp_tps": 1846.5,
+        "tg_tps": 128.07,
+        "t_pp_s": 0.277,
+        "t_tg_s": 0.5,
+        "hbm_pre": 48.0,
+        "hbm_post": 48.0
+      },
+      "B4_pp64": {
+        "pp_tps": 1099.14,
+        "tg_tps": 378.99,
+        "t_pp_s": 0.233,
+        "t_tg_s": 0.507,
+        "hbm_pre": 48.0,
+        "hbm_post": 48.0
+      },
+      "B8_pp64": {
+        "pp_tps": 1711.26,
+        "tg_tps": 526.7,
+        "t_pp_s": 0.299,
+        "t_tg_s": 0.729,
+        "hbm_pre": 48.0,
+        "hbm_post": 48.0
+      },
+      "B24_pp64": {
+        "pp_tps": 2066.55,
+        "tg_tps": 368.56,
+        "t_pp_s": 0.743,
+        "t_tg_s": 2.084,
+        "hbm_pre": 48.0,
+        "hbm_post": 50.0
+      }
+    },
+    "new_q4_opt0": {
+      "B1_pp512": {
+        "pp_tps": 2021.66,
+        "tg_tps": 145.64,
+        "t_pp_s": 0.253,
+        "t_tg_s": 0.439,
+        "hbm_pre": 50.0,
+        "hbm_post": 50.0
+      },
+      "B4_pp64": {
+        "pp_tps": 1219.22,
+        "tg_tps": 364.43,
+        "t_pp_s": 0.21,
+        "t_tg_s": 0.527,
+        "hbm_pre": 50.0,
+        "hbm_post": 50.0
+      },
+      "B8_pp64": {
+        "pp_tps": 1844.45,
+        "tg_tps": 574.83,
+        "t_pp_s": 0.278,
+        "t_tg_s": 0.668,
+        "hbm_pre": 50.0,
+        "hbm_post": 50.0
+      },
+      "B24_pp64": {
+        "pp_tps": 2454.75,
+        "tg_tps": 473.16,
+        "t_pp_s": 0.626,
+        "t_tg_s": 1.623,
+        "hbm_pre": 50.0,
+        "hbm_post": 52.0
+      }
+    },
+    "new_q4_opt1": {
+      "B1_pp512": {
+        "pp_tps": 1957.82,
+        "tg_tps": 125.56,
+        "t_pp_s": 0.262,
+        "t_tg_s": 0.51,
+        "hbm_pre": 52.0,
+        "hbm_post": 51.0
+      },
+      "B4_pp64": {
+        "pp_tps": 1224.04,
+        "tg_tps": 370.55,
+        "t_pp_s": 0.209,
+        "t_tg_s": 0.518,
+        "hbm_pre": 51.0,
+        "hbm_post": 51.0
+      },
+      "B8_pp64": {
+        "pp_tps": 1925.59,
+        "tg_tps": 571.88,
+        "t_pp_s": 0.266,
+        "t_tg_s": 0.671,
+        "hbm_pre": 51.0,
+        "hbm_post": 51.0
+      },
+      "B24_pp64": {
+        "pp_tps": 2533.51,
+        "tg_tps": 473.44,
+        "t_pp_s": 0.606,
+        "t_tg_s": 1.622,
+        "hbm_pre": 51.0,
+        "hbm_post": 53.0
+      }
+    },
+    "new_q4_opt3": {
+      "B1_pp512": {
+        "pp_tps": 1950.76,
+        "tg_tps": 141.89,
+        "t_pp_s": 0.262,
+        "t_tg_s": 0.451,
+        "hbm_pre": 53.0,
+        "hbm_post": 52.0
+      },
+      "B4_pp64": {
+        "pp_tps": 1218.11,
+        "tg_tps": 368.97,
+        "t_pp_s": 0.21,
+        "t_tg_s": 0.52,
+        "hbm_pre": 52.0,
+        "hbm_post": 52.0
+      },
+      "B8_pp64": {
+        "pp_tps": 1940.78,
+        "tg_tps": 601.94,
+        "t_pp_s": 0.264,
+        "t_tg_s": 0.638,
+        "hbm_pre": 52.0,
+        "hbm_post": 52.0
+      },
+      "B24_pp64": {
+        "pp_tps": 2465.33,
+        "tg_tps": 509.61,
+        "t_pp_s": 0.623,
+        "t_tg_s": 1.507,
+        "hbm_pre": 52.0,
+        "hbm_post": 53.0
+      }
+    },
+    "new_q4_opt1_g4only": {
+      "B1_pp512": {
+        "pp_tps": 1960.18,
+        "tg_tps": 144.67,
+        "t_pp_s": 0.261,
+        "t_tg_s": 0.442,
+        "hbm_pre": 53.0,
+        "hbm_post": 53.0
+      },
+      "B4_pp64": {
+        "pp_tps": 1218.56,
+        "tg_tps": 334.9,
+        "t_pp_s": 0.21,
+        "t_tg_s": 0.573,
+        "hbm_pre": 53.0,
+        "hbm_post": 52.0
+      },
+      "B8_pp64": {
+        "pp_tps": 1938.79,
+        "tg_tps": 576.75,
+        "t_pp_s": 0.264,
+        "t_tg_s": 0.666,
+        "hbm_pre": 52.0,
+        "hbm_post": 52.0
+      },
+      "B24_pp64": {
+        "pp_tps": 2517.82,
+        "tg_tps": 380.68,
+        "t_pp_s": 0.61,
+        "t_tg_s": 2.017,
+        "hbm_pre": 52.0,
+        "hbm_post": 54.0
+      }
+    }
+  },
+  "abba_pairs": {
+    "B1_pp512": {
+      "v12_tg": [
+        129.35,
+        125.38,
+        128.83
+      ],
+      "new_tg": [
+        137.58,
+        142.7,
+        121.26
+      ],
+      "v12_tg_med": 128.83,
+      "new_tg_med": 137.58,
+      "tg_gain_pct": 6.79,
+      "v12_pp": [
+        1685.11,
+        1734.12,
+        1738.22
+      ],
+      "new_pp": [
+        1953.36,
+        1952.16,
+        1960.3
+      ],
+      "v12_pp_med": 1734.12,
+      "new_pp_med": 1953.36,
+      "pp_gain_pct": 12.64
+    },
+    "B8_pp64": {
+      "v12_tg": [
+        569.79,
+        521.33,
+        574.89
+      ],
+      "new_tg": [
+        612.0,
+        607.79,
+        611.47
+      ],
+      "v12_tg_med": 569.79,
+      "new_tg_med": 611.47,
+      "tg_gain_pct": 7.31,
+      "v12_pp": [
+        1612.25,
+        1628.76,
+        1636.96
+      ],
+      "new_pp": [
+        1882.24,
+        1930.64,
+        1939.94
+      ],
+      "v12_pp_med": 1628.76,
+      "new_pp_med": 1930.64,
+      "pp_gain_pct": 18.53
+    },
+    "B24_pp64": {
+      "v12_tg": [
+        379.96,
+        379.32,
+        378.71
+      ],
+      "new_tg": [
+        509.29,
+        507.6,
+        514.55
+      ],
+      "v12_tg_med": 379.32,
+      "new_tg_med": 509.29,
+      "tg_gain_pct": 34.26,
+      "v12_pp": [
+        2003.18,
+        2030.9,
+        2082.74
+      ],
+      "new_pp": [
+        2530.38,
+        2486.39,
+        2617.94
+      ],
+      "v12_pp_med": 2030.9,
+      "new_pp_med": 2530.38,
+      "pp_gain_pct": 24.59
+    }
+  },
+  "winning_config": {
+    "name": "new_q4_opt3",
+    "env": {
+      "GGML_HIP_Q4_W40_OPT": "3"
+    }
+  }
+}
