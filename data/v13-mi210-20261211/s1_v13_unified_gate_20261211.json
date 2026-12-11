@@ -1,0 +1,100 @@
+{
+  "schema": "s1-v13-unified-gate.v1",
+  "timestamp_utc": "2026-12-11T03:01:49.560373+00:00",
+  "branch": "experimental/s1-v13-unified-20261211",
+  "base_commit": "fdfabc802",
+  "ck_fmha_hd256": true,
+  "rocm1_tbo": {
+    "ADD_ID": {
+      "rc": 0,
+      "passed": 38,
+      "total": 38,
+      "elapsed_s": 2.0,
+      "pass": true
+    },
+    "MUL_MAT_ID": {
+      "rc": 0,
+      "passed": 1087,
+      "total": 1087,
+      "elapsed_s": 63.4,
+      "pass": true
+    },
+    "MUL_MAT_IQ_EXACT": {
+      "rc": 0,
+      "passed": 12,
+      "total": 12,
+      "elapsed_s": 0.7,
+      "pass": true
+    },
+    "FLASH_ATTN_EXT_qsa_def": {
+      "rc": 0,
+      "passed": 69,
+      "total": 69,
+      "elapsed_s": 12.9,
+      "pass": true
+    },
+    "FLASH_ATTN_EXT_qsa_min1": {
+      "rc": 0,
+      "passed": 69,
+      "total": 69,
+      "elapsed_s": 13.2,
+      "pass": true
+    },
+    "EXTRA_w33j_w41": {
+      "rc": 0,
+      "passed": 1094,
+      "total": 1094,
+      "elapsed_s": 67.2,
+      "pass": true
+    }
+  },
+  "kld_20k_vs_v12": {
+    "tokens": 20480,
+    "ck_fmha_hd256_matched": true,
+    "mean_ppl_v13": 3.008986,
+    "mean_ppl_v12": 3.008414,
+    "cor_ln_ppl_pct": 100.0,
+    "mean_kld": 0.0,
+    "mean_kld_se": 0.0,
+    "median_kld": 0.0,
+    "p99_kld": 3.3e-05,
+    "p999_kld": 4.8e-05,
+    "max_kld": 6.3e-05,
+    "rms_delta_p_pct": 0.002,
+    "max_delta_p_pct": 0.054,
+    "same_top_p": "100.000 \u00b1 0.000 %",
+    "pass": true
+  },
+  "live_mtp2_q8v": {
+    "ctk": "q8_0",
+    "ctv": "q8_0",
+    "np1_mtp2_tps": 178.99,
+    "np8_mtp2_steady_sum_tps": 528.1,
+    "np8_per_slot_mean": 66.01,
+    "overlap_s": 3.2172,
+    "overlap_toks": 1699,
+    "acc_mean": 0.7416,
+    "hbm_post": 61.0
+  },
+  "live_mtp2_q4v": {
+    "ctk": "q8_0",
+    "ctv": "q4_0",
+    "np1_mtp2_tps": 183.55,
+    "np8_mtp2_steady_sum_tps": 543.04,
+    "np8_per_slot_mean": 67.88,
+    "overlap_s": 3.1508,
+    "overlap_toks": 1711,
+    "acc_mean": 0.7822,
+    "hbm_post": 61.0
+  },
+  "qsa_q4v_witness": {
+    "d32k_tps": 122.26,
+    "witness_count": 1,
+    "witness_sample": [
+      "0.09.527.172 W ggml_cuda_qsa_sparse: fused QSA sparse attention ran with K=q8_0 V=q4_0 (call 1): G=8 n_tps=1024 n_stream=1 n_kv=17408 width=2051"
+    ],
+    "pass": true
+  },
+  "elapsed_s": 232.5,
+  "all_pass": true
+}
