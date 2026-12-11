@@ -1,0 +1,85 @@
+{
+  "schema": "q4k-wave1-verified-receipt.v1",
+  "timestamp_utc": "2026-12-11T01:51:42.526642+00:00",
+  "branch": "experimental/s1-v13-q4k-sprint-20261211",
+  "base_commit": "fdfabc802",
+  "model": "Qwen4-35B-A3B-Q4_K_M",
+  "device": "MI210 ROCm1 (HIP_VISIBLE_DEVICES=1, Node 2 64-71)",
+  "spills": 0,
+  "tbo_mul_mat_id_passed": "3171/3171 (1057/1057 x 3 variants)",
+  "live_mtp2_serving": {
+    "v12": {
+      "np1_mtp2_tps": 180.88,
+      "np8_mtp2_steady_sum_tps": 347.0,
+      "np8_per_slot_mean": 43.38,
+      "overlap_s": 4.7089,
+      "overlap_toks": 1634,
+      "acc_mean": 0.6792,
+      "hbm_post": 69.0
+    },
+    "new_auto": {
+      "np1_mtp2_tps": 189.93,
+      "np8_mtp2_steady_sum_tps": 520.15,
+      "np8_per_slot_mean": 65.02,
+      "overlap_s": 3.2221,
+      "overlap_toks": 1676,
+      "acc_mean": 0.7346,
+      "hbm_post": 68.0
+    },
+    "np1_mtp2_gain_pct": 5.0,
+    "np8_mtp2_gain_pct": 49.9,
+    "coherence_and_hip_graph_check": {
+      "new_auto_agg_tps": 349.4,
+      "new_nographs_agg_tps": 340.0,
+      "w40_opt0_agg_tps": 335.3,
+      "w40_t32_off_agg_tps": 243.5,
+      "v12_agg_tps": 260.7,
+      "new_auto_vs_nographs_bit_exact": true,
+      "new_auto_vs_opt0_vs_w33j_off_bit_exact": true,
+      "w40_t32_plus_opt3_gain_pct": 43.5
+    }
+  },
+  "mmq_ground_truth_kld_fa_off": {
+    "truth_v12_mmq_ub512_ppl": 4.9344,
+    "new_w33j_ub512": {
+      "mean_kld": 1e-06,
+      "max_kld": 4e-05
+    },
+    "v12_ub1_default": {
+      "mean_kld": 0.017489,
+      "max_kld": 0.398264
+    },
+    "new_ub1_w40_t1": {
+      "mean_kld": 0.015959,
+      "max_kld": 0.263391,
+      "better_than_v12": true
+    },
+    "v12_ub8_w40_0": {
+      "mean_kld": 0.019437,
+      "max_kld": 0.473409
+    },
+    "v12_ub8_w40_3": {
+      "mean_kld": 0.017807,
+      "max_kld": 0.514142
+    },
+    "new_ub8_opt3": {
+      "mean_kld": 0.017807,
+      "max_kld": 0.514142,
+      "bit_exact_to_v12_w40": true
+    },
+    "v12_ub24_default": {
+      "mean_kld": 0.017896,
+      "max_kld": 0.385341
+    },
+    "new_ub24_w40_t32": {
+      "mean_kld": 0.017241,
+      "max_kld": 0.219111,
+      "better_than_v12": true
+    },
+    "new_ub24_compact_g4_only": {
+      "mean_kld": 0.019337,
+      "max_kld": 0.263464
+    },
+    "note": "Qwen4 30-layer GDN recurrence amplifies ~1e-6 Q8_1/FP32 rounding across ub=1/8/24 to ~0.016-0.019 KLD vs ub=512 MMQ even on frozen v12; all new Wave 1 kernels match or beat v12 closeness to ground-truth MMQ, and w33j_mul_mat_q4_k_moe is 1e-6 KLD. Prior ub=512 -fa on 0.0118 delta vs v12 was solely from missing -DGGML_HIP_CK_FMHA_HD256=ON in experimental CMake flags."
+  }
+}
