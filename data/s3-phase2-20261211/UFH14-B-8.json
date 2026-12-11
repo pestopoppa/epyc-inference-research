@@ -1,0 +1,41 @@
+{
+  "task_id": "UFH14-B-8",
+  "date": "2026-12-11",
+  "model": "Qwen4-35B-A3B-Q8_0 + MTP (v12 fdfabc802, ROCm0 :8070 via :8000 @ 963f0f3c)",
+  "flag": "ORCHESTRATOR_PREFIX_STABLE_ORDER",
+  "baseline": {
+    "arm": "baseline",
+    "n": 8,
+    "completed": 7,
+    "accuracy": 0.8571,
+    "mean_turns": 2,
+    "mean_tokens_used": 167.3,
+    "prompt_tokens_total": 34525,
+    "cached_tokens_total": 0,
+    "cache_hit_rate": 0.0,
+    "mean_wall_s": 2.885
+  },
+  "treatment": {
+    "arm": "prefix_stable",
+    "n": 8,
+    "completed": 8,
+    "accuracy": 0.5,
+    "mean_turns": 2.25,
+    "mean_tokens_used": 249.1,
+    "prompt_tokens_total": 34343,
+    "cached_tokens_total": 0,
+    "cache_hit_rate": 0.0,
+    "mean_wall_s": 3.49
+  },
+  "deltas": {
+    "accuracy_delta": -0.3571,
+    "cache_hit_rate_delta": 0.0,
+    "mean_wall_delta_s": 0.605
+  },
+  "s4_omega_live_preflight": {
+    "returncode": 2,
+    "stdout_tail": "",
+    "stderr_tail": "live run refused before inference: S4 Omega Vidya adapter/source table missing\n"
+  },
+  "verdict": "KEEP_DEFAULT_OFF"
+}
