@@ -1,0 +1,253 @@
+{
+  "task_id": "KPF-50",
+  "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+  "fork_min_tokens": 256,
+  "trunk_tokens": 59882,
+  "slot_totals": [
+    79898,
+    79686,
+    79680,
+    79835
+  ],
+  "phaseA": {
+    "prefill": [
+      {
+        "slot": 1,
+        "prompt_n": 19808,
+        "cache_n": 59878,
+        "pp_tps": 396.8
+      },
+      {
+        "slot": 2,
+        "prompt_n": 19802,
+        "cache_n": 59878,
+        "pp_tps": 385.71
+      },
+      {
+        "slot": 3,
+        "prompt_n": 19957,
+        "cache_n": 59878,
+        "pp_tps": 381.32
+      },
+      {
+        "slot": 0,
+        "prompt_n": 20020,
+        "cache_n": 59878,
+        "pp_tps": 389.0
+      }
+    ]
+  },
+  "phaseB": {
+    "prefill": [
+      {
+        "slot": 1,
+        "prompt_n": 19808,
+        "cache_n": 59878,
+        "pp_tps": 388.41
+      },
+      {
+        "slot": 2,
+        "prompt_n": 19802,
+        "cache_n": 59878,
+        "pp_tps": 382.37
+      },
+      {
+        "slot": 3,
+        "prompt_n": 19957,
+        "cache_n": 59878,
+        "pp_tps": 379.17
+      },
+      {
+        "slot": 0,
+        "prompt_n": 20020,
+        "cache_n": 59878,
+        "pp_tps": 389.94
+      }
+    ],
+    "decode_4way": [
+      {
+        "slot": 0,
+        "cache_n": 79894,
+        "prompt_n": 4,
+        "pred_n": 128,
+        "tg_tps": 5.54,
+        "wall_s": 23.473
+      },
+      {
+        "slot": 1,
+        "cache_n": 79682,
+        "prompt_n": 4,
+        "pred_n": 128,
+        "tg_tps": 5.53,
+        "wall_s": 23.489
+      },
+      {
+        "slot": 2,
+        "cache_n": 79676,
+        "prompt_n": 4,
+        "pred_n": 128,
+        "tg_tps": 5.53,
+        "wall_s": 23.514
+      },
+      {
+        "slot": 3,
+        "cache_n": 79831,
+        "prompt_n": 4,
+        "pred_n": 128,
+        "tg_tps": 5.52,
+        "wall_s": 23.529
+      }
+    ],
+    "decode_wall_s": 23.534,
+    "decode_agg_tps": 21.76
+  },
+  "pure_4way_decode_gpu_ms": 23275.9,
+  "pure_4way_decode_fa_ms": 13199.78,
+  "pure_4way_decode_fa_share_pct": 56.71,
+  "pure_4way_decode_trunk_60k_share_pct": 42.532,
+  "gate_20pct_triggered": true,
+  "verdict": "DESIGN_TRIGGER (>=20%)",
+  "top20_decode_kernels": [
+    {
+      "name": "void flash_attn_ext_vec_kvrows<256, (ggml_type)8, (ggml_type)8, false>(char const*, char const*, cha",
+      "delta_calls": 2032,
+      "delta_ms": 13166.992,
+      "is_fa": true,
+      "pct": 56.569
+    },
+    {
+      "name": "void q8mf6_mul_mat_det<2, 0, 0, false, true>(char const*, unsigned int, char const*, unsigned int, i",
+      "delta_calls": 30848,
+      "delta_ms": 4820.287,
+      "is_fa": false,
+      "pct": 20.709
+    },
+    {
+      "name": "void q8mf6_mul_mat_det_glu<0>(char const*, char const*, unsigned int, char const*, unsigned int, int",
+      "delta_calls": 8192,
+      "delta_ms": 3769.574,
+      "is_fa": false,
+      "pct": 16.195
+    },
+    {
+      "name": "void gdn_sublayer_cuda<128, false, float, 2, false, true, true>(gdn_sublayer_params<float>)",
+      "delta_calls": 6096,
+      "delta_ms": 437.763,
+      "is_fa": false,
+      "pct": 1.881
+    },
+    {
+      "name": "q8mf_pre_i8(float const*, long, int, int, char*, int*, int, float*, long, int, float const*, long)",
+      "delta_calls": 39040,
+      "delta_ms": 209.897,
+      "is_fa": false,
+      "pct": 0.902
+    },
+    {
+      "name": "void mul_mat_vec_q<(ggml_type)8, 4, false, false, 0, false, false, false>(void const*, void const*, ",
+      "delta_calls": 12192,
+      "delta_ms": 177.468,
+      "is_fa": false,
+      "pct": 0.762
+    },
+    {
+      "name": "ak_add_rms_norm_mul_f32_5120(float const*, float const*, float*, float*, float const*, float, int*, ",
+      "delta_calls": 16256,
+      "delta_ms": 138.385,
+      "is_fa": false,
+      "pct": 0.595
+    },
+    {
+      "name": "k_sigmoid_mul_strided_3d_vec4_f32(float const*, float const*, float*, long, long, long, long, long, ",
+      "delta_calls": 2048,
+      "delta_ms": 91.462,
+      "is_fa": false,
+      "pct": 0.393
+    },
+    {
+      "name": "void fwht_cuda<256>(float const*, float*, long, float)",
+      "delta_calls": 2048,
+      "delta_ms": 73.334,
+      "is_fa": false,
+      "pct": 0.315
+    },
+    {
+      "name": "void k_rms_norm_mul_rope_multi_256<64>(float const*, float const*, float*, long, long, long, long, i",
+      "delta_calls": 2048,
+      "delta_ms": 67.21,
+      "is_fa": false,
+      "pct": 0.289
+    },
+    {
+      "name": "void cpy_scalar<&(void cpy_1_scalar<float, float>(char const*, char*))>(char const*, char*, long, lo",
+      "delta_calls": 2048,
+      "delta_ms": 65.013,
+      "is_fa": false,
+      "pct": 0.279
+    },
+    {
+      "name": "void k_norm_rope_set_rows_w32i<true, true, false>(w32i_args)",
+      "delta_calls": 2048,
+      "delta_ms": 48.645,
+      "is_fa": false,
+      "pct": 0.209
+    },
+    {
+      "name": "void fwht_cuda<64>(float const*, float*, long, float)",
+      "delta_calls": 2032,
+      "delta_ms": 47.009,
+      "is_fa": false,
+      "pct": 0.202
+    },
+    {
+      "name": "k_get_rows_wave6d(float const*, int const*, float*, long, long, HIP_vector_type<unsigned int, 3u>, u",
+      "delta_calls": 128,
+      "delta_ms": 42.24,
+      "is_fa": false,
+      "pct": 0.181
+    },
+    {
+      "name": "void quantize_q8_1<0>(float const*, void*, long, long, long, long, long, unsigned int, HIP_vector_ty",
+      "delta_calls": 6240,
+      "delta_ms": 33.248,
+      "is_fa": false,
+      "pct": 0.143
+    },
+    {
+      "name": "void flash_attn_combine_results<256, false>(float const*, HIP_vector_type<float, 2u> const*, float*,",
+      "delta_calls": 2032,
+      "delta_ms": 32.616,
+      "is_fa": true,
+      "pct": 0.14
+    },
+    {
+      "name": "void gv7_rows_mt_kernel<2, false>(char const*, char const*, char const*, char const*, float*, HIP_ve",
+      "delta_calls": 16,
+      "delta_ms": 20.699,
+      "is_fa": false,
+      "pct": 0.089
+    },
+    {
+      "name": "void k_fwht_set_rows_q8_0<64, long>(float const*, long const*, block_q8_0*, long, long, long, float)",
+      "delta_calls": 2048,
+      "delta_ms": 13.015,
+      "is_fa": false,
+      "pct": 0.056
+    },
+    {
+      "name": "void rms_norm_f32<1024, true, false, false>(float const*, float*, int, long, long, long, float, floa",
+      "delta_calls": 256,
+      "delta_ms": 6.145,
+      "is_fa": false,
+      "pct": 0.026
+    },
+    {
+      "name": "void gdn_sublayer_cuda<128, false, float, 2, false, false, false>(gdn_sublayer_params<float>)",
+      "delta_calls": 48,
+      "delta_ms": 2.976,
+      "is_fa": false,
+      "pct": 0.013
+    }
+  ]
+}
