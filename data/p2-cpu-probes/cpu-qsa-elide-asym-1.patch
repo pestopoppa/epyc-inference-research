@@ -1,0 +1,302 @@
+From 92cc6bbc25d86b172fc1f97b3affe67018b1e4c5 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Fri, 11 Dec 2026 16:45:27 +0000
+Subject: [PATCH] exp(cpu-qsa): unify asymmetric K/V mask-elision predicate +
+ bit-exact unit test (CPU-QSA-ELIDE-ASYM-1)
+
+---
+ ggml/src/ggml-cpu/ggml-cpu.c      |   5 +-
+ ggml/src/ggml-cpu/ops.cpp         |  12 +-
+ tests/CMakeLists.txt              |   1 +
+ tests/test-cpu-qsa-mask-elide.cpp | 214 ++++++++++++++++++++++++++++++
+ 4 files changed, 229 insertions(+), 3 deletions(-)
+ create mode 100644 tests/test-cpu-qsa-mask-elide.cpp
+
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index b181e1fd0..e80ac9764 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -4485,6 +4485,7 @@ static void ggml_cpu_conv_fwd_teardown(struct ggml_threadpool * tp) {
+ 
+ extern int ggml_cpu_fa_sparse_topk_enabled_c(void);
+ extern int ggml_cpu_fa_sp_prefill_enabled_c(void);
++extern int ggml_cpu_fa_sparse_topk_kv_types_ok_c(enum ggml_type k_type, enum ggml_type v_type);
+ 
+ // [Wave28C] GGML_CPU_QSA_MASK_ELIDE_PREFILL (default 1; =0 restores the rows<=64 cap). Safe because ops.cpp
+ // re-materialises the exact elided mask if sparse FA ever declines to the dense path (see ops.cpp Wave28C).
+@@ -4527,8 +4528,8 @@ static void ggml_cpu_qsa_mask_elide_setup(struct ggml_threadpool * tp, struct gg
+         if (q->type != GGML_TYPE_F32 || fa->type != GGML_TYPE_F32 || !ggml_is_contiguous(fa)) continue;
+         if (bm->type != GGML_TYPE_F16 || bm->nb[0] != sizeof(ggml_fp16_t)) continue;
+         if (tk->type != GGML_TYPE_I32 || tk->nb[0] != sizeof(int32_t)) continue;
+-        if (k->type != GGML_TYPE_F16 && k->type != GGML_TYPE_Q8_0) continue;
+-        if (v->type != k->type || k->ne[0] != v->ne[0]) continue;
++        // K and V types may differ (e.g. q8_0/q4_0): same predicate as the sparse path itself
++        if (!ggml_cpu_fa_sparse_topk_kv_types_ok_c(k->type, v->type) || k->ne[0] != v->ne[0]) continue;
+         const int64_t rows = q->ne[1] * q->ne[3];
+         const int rows_cap_lifted = ggml_cpu_fa_sp_prefill_enabled_c() && ggml_cpu_qsa_mask_elide_prefill_enabled();
+         // [Wave28C] mirror ops.cpp static declines so elision only happens where sparse FA will engage
+diff --git a/ggml/src/ggml-cpu/ops.cpp b/ggml/src/ggml-cpu/ops.cpp
+index de05595c8..8a9fe538a 100644
+--- a/ggml/src/ggml-cpu/ops.cpp
++++ b/ggml/src/ggml-cpu/ops.cpp
+@@ -17445,6 +17445,16 @@ extern "C" int ggml_cpu_fa_sp_prefill_enabled_c(void) {
+     return ggml_cpu_fa_sp_prefill_enabled() ? 1 : 0;
+ }
+ 
++// K/V type pairs the sparse path can run. Single source of truth: also gates QSA mask elision at plan time
++// (ggml_cpu_qsa_mask_elide_setup), so a pair the sparse path declines is never elided. K and V are independent.
++extern "C" int ggml_cpu_fa_sparse_topk_kv_types_ok_c(enum ggml_type k_type, enum ggml_type v_type) {
++    const ggml_type_traits_cpu * kt = ggml_get_type_traits_cpu(k_type);
++    const bool k_ok = k_type == GGML_TYPE_F16 ||
++        (kt->vec_dot && ggml_get_type_traits_cpu(kt->vec_dot_type)->from_float);
++    const bool v_ok = v_type == GGML_TYPE_F32 || ggml_get_type_traits(v_type)->to_float;
++    return k_ok && v_ok ? 1 : 0;
++}
++
+ struct fa_sp_q8blk { ggml_fp16_t d; int8_t qs[32]; };
+ 
+ #if defined(__AVX512F__)
+@@ -17717,7 +17727,7 @@ static bool ggml_cpu_try_flash_attn_ext_sparse_topk(
+     ggml_vec_dot_t    const kq_vec_dot     = ggml_get_type_traits_cpu(k->type)->vec_dot;
+     ggml_to_float_t   const v_to_float     = ggml_get_type_traits(v->type)->to_float;
+     const bool k_f16 = k->type == GGML_TYPE_F16;
+-    if ((!k_f16 && (!q_to_vec_dot || !kq_vec_dot)) || (v->type != GGML_TYPE_F32 && !v_to_float)) {
++    if (!ggml_cpu_fa_sparse_topk_kv_types_ok_c(k->type, v->type)) {
+         return false;
+     }
+ 
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 722c7efa3..9b4ab0784 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -281,6 +281,7 @@ if (NOT WIN32 OR NOT BUILD_SHARED_LIBS)
+     target_include_directories(test-mixed-slot-graph-reuse PRIVATE ${CMAKE_SOURCE_DIR}/src)
+     llama_build_and_test(test-topk-exact.cpp)
+     llama_build_and_test(test-fa-sparse-topk.cpp)
++    llama_build_and_test(test-cpu-qsa-mask-elide.cpp) # CPU-QSA-ELIDE-ASYM-1: mask elision parity, K type != V type
+     llama_build_and_test(test-kld-ear.cpp)
+     target_include_directories(test-kld-ear PRIVATE ${PROJECT_SOURCE_DIR}/tools/perplexity)
+     llama_build_and_test(test-kld-mask.cpp)
+diff --git a/tests/test-cpu-qsa-mask-elide.cpp b/tests/test-cpu-qsa-mask-elide.cpp
+new file mode 100644
+index 000000000..eb03e9e52
+--- /dev/null
++++ b/tests/test-cpu-qsa-mask-elide.cpp
+@@ -0,0 +1,214 @@
++// CPU-QSA-ELIDE-ASYM-1: QSA mask elision (ggml_cpu_qsa_mask_elide_setup) with K type != V type.
++// The graph is the one qwen4exp builds: FILL(-inf) -> SET_ROWS(FILL(0), top_k) -> ADD(base) -> FLASH_ATTN_EXT.
++//   elided : the four mask buffers are poisoned; they must come back untouched (never written) and the output
++//            must equal the reference (never read).
++//   ref    : same graph with the ADD flagged OUTPUT, which blocks elision, so the mask is really built.
++//   leaf   : hand-built leaf mask, for top_k rows SET_ROWS would assert on (-1 padding, -2 overflow sentinel).
++// All comparisons are bit-exact.
++#include "ggml.h"
++#include "ggml-cpu.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <numeric>
++#include <random>
++#include <vector>
++
++extern "C" void ggml_cpu_set_fa_sparse_topk(int on);
++extern "C" int  ggml_cpu_fa_sparse_topk_kv_types_ok_c(enum ggml_type k_type, enum ggml_type v_type);
++
++enum tk_kind { TK_FULL, TK_PAD, TK_OVERFLOW };  // all valid / -1 padded tail / -2 sentinel (sparse FA declines)
++enum mode    { M_ELIDED, M_REF, M_LEAF };
++
++struct tcase {
++    ggml_type kt, vt;
++    int64_t   D, n_kv, n_tk, n_q, n_s;
++    tk_kind   kind;
++};
++
++static constexpr int POISON = 0x7E; // F16 and F32 NaN / huge
++
++static double g_max_abs = 0.0;
++static int    g_runs    = 0;
++
++static bool all_poison(const ggml_tensor * t) {
++    const uint8_t * p = (const uint8_t *) t->data;
++    return std::all_of(p, p + ggml_nbytes(t), [](uint8_t b) { return b == POISON; });
++}
++
++static void fill_rand(ggml_tensor * t, std::mt19937 & rng) {
++    std::uniform_real_distribution<float> u(-1.0f, 1.0f);
++    std::vector<float> f(ggml_nelements(t));
++    for (float & x : f) x = u(rng);
++    switch (t->type) {
++        case GGML_TYPE_F32:  memcpy(t->data, f.data(), f.size() * sizeof(float)); break;
++        case GGML_TYPE_F16:  ggml_fp32_to_fp16_row(f.data(), (ggml_fp16_t *) t->data, f.size()); break;
++        case GGML_TYPE_BF16: ggml_fp32_to_bf16_row(f.data(), (ggml_bf16_t *) t->data, f.size()); break;
++        default:             ggml_quantize_chunk(t->type, f.data(), t->data, 0, ggml_nrows(t), t->ne[0], nullptr);
++    }
++}
++
++// returns false on a failed elision/poison check; out receives the attention output
++static bool run(const tcase & c, mode m, int nth, std::vector<float> & out) {
++    const int64_t n_head = 4, n_head_kv = 2;
++    ggml_init_params ip = { (size_t) 96 << 20, nullptr, false };
++    ggml_context * ctx = ggml_init(ip);
++    std::mt19937 rng(1234);
++
++    ggml_tensor * q    = ggml_new_tensor_4d(ctx, GGML_TYPE_F32, c.D, c.n_q,  n_head,    c.n_s);
++    ggml_tensor * k    = ggml_new_tensor_4d(ctx, c.kt,          c.D, c.n_kv, n_head_kv, c.n_s);
++    ggml_tensor * v    = ggml_new_tensor_4d(ctx, c.vt,          c.D, c.n_kv, n_head_kv, c.n_s);
++    ggml_tensor * base = ggml_new_tensor_4d(ctx, GGML_TYPE_F16, c.n_kv, c.n_q, 1, c.n_s);
++    ggml_tensor * tk   = ggml_new_tensor_4d(ctx, GGML_TYPE_I32, c.n_tk, c.n_q, c.n_s, 1);
++    ggml_tensor * leaf = ggml_new_tensor_4d(ctx, GGML_TYPE_F16, c.n_kv, c.n_q, 1, c.n_s);
++    fill_rand(q, rng);
++    fill_rand(k, rng);
++    fill_rand(v, rng);
++
++    // causal base mask: row r sees cells < end(r); row 0 of a multi-row batch sees a single cell, and the
++    // trailing cells are padding for every row
++    const ggml_fp16_t h0 = ggml_fp32_to_fp16(0.0f), hinf = ggml_fp32_to_fp16(-INFINITY);
++    ggml_fp16_t * bm = (ggml_fp16_t *) base->data;
++    ggml_fp16_t * lm = (ggml_fp16_t *) leaf->data;
++    int32_t     * td = (int32_t *) tk->data;
++    std::vector<int32_t> perm(c.n_kv);
++    for (int64_t r = 0; r < c.n_q * c.n_s; ++r) {
++        const int64_t iq  = r % c.n_q;
++        const int64_t end = c.n_q == 1 ? c.n_kv - 3 : 1 + (c.n_kv - 4) * iq / (c.n_q - 1);
++        for (int64_t i = 0; i < c.n_kv; ++i) {
++            // a few finite non-zero biases as well
++            bm[r*c.n_kv + i] = i >= end ? hinf : (i % 7 == 3 ? ggml_fp32_to_fp16(-0.5f) : h0);
++            lm[r*c.n_kv + i] = hinf;
++        }
++        std::iota(perm.begin(), perm.end(), 0);
++        std::shuffle(perm.begin() + 1, perm.end(), rng); // cell 0 is always selected
++        for (int64_t t = 0; t < c.n_tk; ++t) {
++            int32_t ic = perm[t];
++            if (c.kind == TK_PAD && t >= c.n_tk / 2) ic = -1;
++            if (c.kind == TK_OVERFLOW && t == c.n_tk - 1) ic = -1;
++            td[r*c.n_tk + t] = ic;
++            if (ic >= 0) lm[r*c.n_kv + ic] = bm[r*c.n_kv + ic];
++        }
++        if (c.kind == TK_OVERFLOW) {
++            // sentinel in slot 0; keep cell 0 selected through the last slot
++            td[r*c.n_tk]              = -2;
++            td[r*c.n_tk + c.n_tk - 1] = 0;
++        }
++    }
++
++    ggml_tensor * fill = nullptr, * zeros = nullptr, * sr = nullptr, * add = leaf;
++    if (m != M_LEAF) {
++        fill  = ggml_fill(ctx, base, -INFINITY);
++        ggml_tensor * a = ggml_view_4d(ctx, fill, 1, c.n_kv, c.n_q, c.n_s, fill->nb[0], fill->nb[1], fill->nb[2], 0);
++        zeros = ggml_fill(ctx, ggml_new_tensor_4d(ctx, GGML_TYPE_F32, 1, c.n_tk, c.n_q, c.n_s), 0.0f);
++        sr    = ggml_set_rows(ctx, a, zeros, tk);
++        ggml_tensor * b = ggml_view_4d(ctx, sr, c.n_kv, c.n_q, 1, c.n_s, sr->nb[2], sr->nb[3], sr->nb[3], 0);
++        add   = ggml_add(ctx, b, base);
++        if (m == M_REF) ggml_set_output(add);
++        memset(fill->data,  POISON, ggml_nbytes(fill));
++        memset(zeros->data, POISON, ggml_nbytes(zeros));
++        memset(add->data,   POISON, ggml_nbytes(add));
++    }
++    ggml_tensor * fa = ggml_flash_attn_ext(ctx, q, k, v, add, 1.0f / std::sqrt((float) c.D), 0.0f, 0.0f);
++    ggml_flash_attn_ext_set_prec(fa, GGML_PREC_F32);
++    if (!(m == M_LEAF && c.kind == TK_OVERFLOW)) { // overflow reference: plain dense attention on the leaf mask
++        fa->src[5] = tk;
++        fa->src[6] = base;
++    }
++    ggml_cgraph * gf = ggml_new_graph(ctx);
++    ggml_build_forward_expand(gf, fa);
++
++    bool ok = ggml_graph_compute_with_ctx(ctx, gf, nth) == GGML_STATUS_SUCCESS;
++    if (m == M_ELIDED) {
++        ok = ok && all_poison(fill) && all_poison(zeros);                  // chain never executed
++        ok = ok && all_poison(add) == (c.kind != TK_OVERFLOW);             // rebuilt only if sparse FA declines
++        if (c.kind == TK_OVERFLOW) ok = ok && memcmp(add->data, leaf->data, ggml_nbytes(add)) == 0;
++    } else if (m == M_REF) {
++        ok = ok && memcmp(add->data, leaf->data, ggml_nbytes(add)) == 0;   // mask really built
++    }
++    const float * f = (const float *) fa->data;
++    out.assign(f, f + ggml_nelements(fa));
++    ggml_free(ctx);
++    return ok;
++}
++
++static int check(const tcase & c, int nth) {
++    std::vector<float> e, r;
++    const mode ref = c.kind == TK_FULL ? M_REF : M_LEAF;
++    const bool ok_e = run(c, M_ELIDED, nth, e);
++    const bool ok_r = run(c, ref,      nth, r);
++    double max_abs = 0.0;
++    bool   finite  = true;
++    for (size_t i = 0; i < e.size(); ++i) {
++        finite  = finite && std::isfinite(e[i]);
++        max_abs = std::max(max_abs, (double) std::fabs(e[i] - r[i]));
++    }
++    const bool same = memcmp(e.data(), r.data(), e.size() * sizeof(float)) == 0;
++    g_max_abs = std::max(g_max_abs, max_abs);
++    g_runs++;
++    if (ok_e && ok_r && finite && same && max_abs == 0.0) return 0;
++    printf("FAIL k=%s v=%s D=%d n_kv=%d n_tk=%d n_q=%d n_s=%d kind=%d nth=%d: elided=%d ref=%d finite=%d memcmp=%d max_abs=%g\n",
++           ggml_type_name(c.kt), ggml_type_name(c.vt), (int) c.D, (int) c.n_kv, (int) c.n_tk, (int) c.n_q, (int) c.n_s,
++           (int) c.kind, nth, ok_e, ok_r, finite, same, max_abs);
++    return 1;
++}
++
++int main() {
++    ggml_cpu_init();
++    ggml_cpu_set_fa_sparse_topk(1);
++    int bad = 0;
++
++    // type predicate: every pair against the type traits, plus pinned accept/reject examples
++    int n_ok = 0;
++    for (int kt = 0; kt < GGML_TYPE_COUNT; ++kt) {
++        for (int vt = 0; vt < GGML_TYPE_COUNT; ++vt) {
++            const auto * t = ggml_get_type_traits_cpu((ggml_type) kt);
++            const bool k_ok = kt == GGML_TYPE_F16 || (t->vec_dot && ggml_get_type_traits_cpu(t->vec_dot_type)->from_float);
++            const bool v_ok = vt == GGML_TYPE_F32 || ggml_get_type_traits((ggml_type) vt)->to_float;
++            const bool got  = ggml_cpu_fa_sparse_topk_kv_types_ok_c((ggml_type) kt, (ggml_type) vt) != 0;
++            n_ok += got;
++            if (got != (k_ok && v_ok)) { printf("FAIL predicate k=%d v=%d\n", kt, vt); bad++; }
++        }
++    }
++    bad += !ggml_cpu_fa_sparse_topk_kv_types_ok_c(GGML_TYPE_Q8_0, GGML_TYPE_Q4_0);
++    bad += !ggml_cpu_fa_sparse_topk_kv_types_ok_c(GGML_TYPE_Q4_0, GGML_TYPE_Q8_0);
++    bad +=  ggml_cpu_fa_sparse_topk_kv_types_ok_c(GGML_TYPE_I32,  GGML_TYPE_Q8_0);
++    bad +=  ggml_cpu_fa_sparse_topk_kv_types_ok_c(GGML_TYPE_Q8_0, GGML_TYPE_I32);
++    bad +=  ggml_cpu_fa_sparse_topk_kv_types_ok_c(GGML_TYPE_Q8_1, GGML_TYPE_Q8_0);
++    printf("accepted K/V type pairs: %d\n", n_ok);
++
++    const ggml_type pairs[][2] = {
++        { GGML_TYPE_Q8_0, GGML_TYPE_Q4_0 }, { GGML_TYPE_Q4_0, GGML_TYPE_Q8_0 },
++        { GGML_TYPE_F16,  GGML_TYPE_Q8_0 }, { GGML_TYPE_Q8_0, GGML_TYPE_F16  },
++        { GGML_TYPE_F16,  GGML_TYPE_Q4_0 }, { GGML_TYPE_Q4_0, GGML_TYPE_F16  },
++        { GGML_TYPE_F32,  GGML_TYPE_Q8_0 }, { GGML_TYPE_Q8_0, GGML_TYPE_F32  },
++        { GGML_TYPE_BF16, GGML_TYPE_Q8_0 }, { GGML_TYPE_Q8_0, GGML_TYPE_BF16 },
++        { GGML_TYPE_Q4_K, GGML_TYPE_Q8_0 }, { GGML_TYPE_Q8_0, GGML_TYPE_Q4_K },
++        { GGML_TYPE_Q5_1, GGML_TYPE_Q4_1 }, { GGML_TYPE_Q4_0, GGML_TYPE_Q4_0 },
++        { GGML_TYPE_F16,  GGML_TYPE_F16  }, { GGML_TYPE_Q8_0, GGML_TYPE_Q8_0 },
++    };
++    for (const auto & p : pairs) {
++        const int64_t D = ggml_blck_size(p[0]) == 256 || ggml_blck_size(p[1]) == 256 ? 256 : 64;
++        const int     bad0 = bad, runs0 = g_runs;
++        for (int nth : { 1, 4, 8 }) {
++            for (int64_t n_q : { 1, 2, 5, 64, 65 }) { // 64 | 65: last untiled | first tiled row count
++                // { n_kv, n_top_k }: around the 32-cell score block and 64-cell bitset word, top_k = n_kv - 1,
++                // and top_k >= 128 (split-KV when threads outnumber groups)
++                const int64_t kvtk[][2] = { { 33, 32 }, { 63, 31 }, { 64, 33 }, { 65, 64 }, { 257, 1 }, { 513, 200 } };
++                for (const auto & kt : kvtk) {
++                    for (tk_kind kind : { TK_FULL, TK_PAD, TK_OVERFLOW }) {
++                        if (kind != TK_FULL && kt[1] < 4) continue;
++                        bad += check({ p[0], p[1], D, kt[0], kt[1], n_q, 1, kind }, nth);
++                    }
++                }
++            }
++            bad += check({ p[0], p[1], D, 257, 130, 3, 2, TK_FULL }, nth); // two streams
++        }
++        printf("  k=%-5s v=%-5s: %d cases %s\n", ggml_type_name(p[0]), ggml_type_name(p[1]), g_runs - runs0, bad == bad0 ? "OK" : "FAIL");
++    }
++    printf("%s: %d cases, max_abs=%g\n", bad ? "FAILED" : "ALL OK", g_runs, g_max_abs);
++    return bad ? 1 : 0;
++}
+-- 
+2.56.0
+
