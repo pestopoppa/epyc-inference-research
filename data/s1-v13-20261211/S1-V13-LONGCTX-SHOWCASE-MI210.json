@@ -1,0 +1,106 @@
+{
+  "task_id": "S1-V13-LONGCTX-SHOWCASE",
+  "v12_commit": "fdfabc802",
+  "v13_commit": "058f8ae0b",
+  "q4_q4km_path": null,
+  "cells": {
+    "v12_q38_np4_d80k": {
+      "pp_slots": [
+        969.83,
+        534.77,
+        528.82,
+        523.5
+      ],
+      "pp_wall_s": 535.52,
+      "pp_parked_mean": 529.03,
+      "agg_tg_tps": 21.11,
+      "per_slot_tg_tps": 5.28
+    },
+    "v13_q38_np4_d80k": {
+      "pp_slots": [
+        865.43,
+        817.65,
+        810.96,
+        808.58
+      ],
+      "pp_wall_s": 387.43,
+      "pp_parked_mean": 812.4,
+      "agg_tg_tps": 35.47,
+      "per_slot_tg_tps": 8.87
+    },
+    "v12_q38_np1_d128k": {
+      "pp": 754.84,
+      "tg": 12.03
+    },
+    "v12_q38_np2_d128k": {
+      "slot1_parked_pp": 393.79,
+      "agg_tg_tps": 12.72,
+      "per_slot_tg_tps": 6.36
+    },
+    "v13_q38_np1_d128k": {
+      "pp": 756.33,
+      "tg": 12.02
+    },
+    "v13_q38_np2_d128k": {
+      "slot1_parked_pp": 729.45,
+      "agg_tg_tps": 19.41,
+      "per_slot_tg_tps": 9.71
+    },
+    "v12_q4_np4_d64k": {
+      "pp_slots": [
+        2478.48,
+        1857.91,
+        1536.14,
+        1389.31
+      ],
+      "pp_wall_s": 151.34,
+      "pp_parked_mean": 1594.45,
+      "agg_tg_tps": 132.97,
+      "per_slot_tg_tps": 33.24
+    },
+    "v12_q4_np8_d32k": {
+      "pp_slots": [
+        2628.72,
+        2319.22,
+        1982.75,
+        1790.07,
+        1664.89,
+        1630.67,
+        1544.49,
+        1437.57
+      ],
+      "pp_wall_s": 144.74,
+      "pp_parked_mean": 1767.09,
+      "agg_tg_tps": 197.31,
+      "per_slot_tg_tps": 24.66
+    },
+    "v13_q4_np4_d64k": {
+      "pp_slots": [
+        2516.16,
+        1928.83,
+        1757.28,
+        1738.9
+      ],
+      "pp_wall_s": 134.83,
+      "pp_parked_mean": 1808.34,
+      "agg_tg_tps": 125.18,
+      "per_slot_tg_tps": 31.3
+    },
+    "v13_q4_np8_d32k": {
+      "pp_slots": [
+        2624.94,
+        2367.48,
+        2146.07,
+        1918.95,
+        1877.03,
+        1856.07,
+        1718.87,
+        1683.06
+      ],
+      "pp_wall_s": 131.83,
+      "pp_parked_mean": 1938.22,
+      "agg_tg_tps": 188.74,
+      "per_slot_tg_tps": 23.59
+    }
+  }
+}
