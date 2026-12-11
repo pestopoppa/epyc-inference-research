@@ -1,0 +1,233 @@
+{
+  "task_id": "KPF-42-PREFILL-DENSE-SHARE-1",
+  "date": "2026-12-11",
+  "session": "s1-gpu-lead",
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server (frozen v12 fdfabc802)",
+  "model": "Qwen3.8-27B-Q8_0.gguf (-fa on -ctk q8_0 -ctv q8_0 --kv-unified -np 4 -b 2048 -ub 512)",
+  "gpu": "MI210 ROCm1 (HIP_VISIBLE_DEVICES=1, cores 8-15)",
+  "shapes": {
+    "4x16k": {
+      "depth": 16384,
+      "n_ctx": 69632,
+      "steps": [
+        {
+          "slot": 0,
+          "n_parked_neighbours": 0,
+          "prompt_n": 16255,
+          "prompt_ms": 13596.07,
+          "pp_tps": 1195.57,
+          "tg_tps": 1000000.0,
+          "wall_s": 13.6
+        },
+        {
+          "slot": 1,
+          "n_parked_neighbours": 1,
+          "prompt_n": 21206,
+          "prompt_ms": 21283.27,
+          "pp_tps": 996.37,
+          "tg_tps": 1000000.0,
+          "wall_s": 21.56
+        },
+        {
+          "slot": 2,
+          "n_parked_neighbours": 2,
+          "prompt_n": 21037,
+          "prompt_ms": 20964.92,
+          "pp_tps": 1003.44,
+          "tg_tps": 1000000.0,
+          "wall_s": 21.0
+        },
+        {
+          "slot": 3,
+          "n_parked_neighbours": 3,
+          "prompt_n": 17451,
+          "prompt_ms": 17317.1,
+          "pp_tps": 1007.73,
+          "tg_tps": 1000000.0,
+          "wall_s": 17.52
+        }
+      ],
+      "fa_rows_trace_sample": [
+        "FA_ROWS_TRACE llama: row list uploaded=1 key=1 n_rows=512 n_slices=1 n_kv=16896 n_tokens=512 n_seqs_unq=1 mask=[16896,512,1,1] superset_violations=0 (-1 = not checked) used: s0=512[16255..16766]",
+        "FA_ROWS_TRACE llama: slice map s0=tok[0..511]seq{1}pos[0..511]contig seq_id_unq{1}",
+        "FA_ROWS_TRACE fattn: node=node_224 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,16896,4,1] q8_0 mask=[16896,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_463 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,16896,4,1] q8_0 mask=[16896,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_702 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,16896,4,1] q8_0 mask=[16896,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_941 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,16896,4,1] q8_0 mask=[16896,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1180 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,16896,4,1] q8_0 mask=[16896,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1419 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,16896,4,1] q8_0 mask=[16896,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1658 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,16896,4,1] q8_0 mask=[16896,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1897 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,16896,4,1] q8_0 mask=[16896,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0"
+      ],
+      "fa_rows_trace_summary": {
+        "prefill_dense_r7_parity_traced": 20,
+        "gather_traced": 10,
+        "inplace_traced": 10
+      },
+      "total_gpu_kernel_ms": 71515.17,
+      "dense_fallback_r7_ms": 13278.96,
+      "dense_fallback_r7_pct": 18.568,
+      "ck_tile_fmha_ms": 863.54,
+      "ck_tile_fmha_pct": 1.207,
+      "dense_fallback_kernels": [
+        {
+          "name": "void flash_attn_ext_f16<256, 16, 4, 64, float, false>(char const*, char const*, char const*, char const*, char const*, i",
+          "calls": 1872,
+          "ms": 12822.33,
+          "pct": 17.93
+        },
+        {
+          "name": "void flash_attn_combine_results<256, false>(float const*, HIP_vector_type<float, 2u> const*, float*, int, float const*, ",
+          "calls": 1872,
+          "ms": 210.74,
+          "pct": 0.295
+        },
+        {
+          "name": "flash_attn_convert_live_q8_0_f16(void const*, __half*, unsigned char const*, int, int, long, int)",
+          "calls": 3744,
+          "ms": 161.79,
+          "pct": 0.226
+        },
+        {
+          "name": "void flash_attn_mask_to_KV_live<16>(__half const*, unsigned char*, int, int, int, long, long)",
+          "calls": 1872,
+          "ms": 84.1,
+          "pct": 0.118
+        }
+      ],
+      "ck_tile_kernels": [
+        {
+          "name": "void ck_tile::kentry<256, 1, ck_tile::FmhaFwdKernel<ck_tile::FmhaFwdTilePartitioner<ck_tile::TileFmhaShape<ck_tile::sequ",
+          "calls": 512,
+          "ms": 836.54,
+          "pct": 1.17
+        },
+        {
+          "name": "void (anonymous namespace)::fa_ck_q_to_f16_bshd<float>(char const*, long, long, int, long, __half*)",
+          "calls": 512,
+          "ms": 15.4,
+          "pct": 0.022
+        },
+        {
+          "name": "(anonymous namespace)::fa_ck_o_f16_to_f32(__half const*, long, float*)",
+          "calls": 512,
+          "ms": 11.6,
+          "pct": 0.016
+        }
+      ]
+    },
+    "4x80k": {
+      "depth": 81920,
+      "n_ctx": 331776,
+      "steps": [
+        {
+          "slot": 0,
+          "n_parked_neighbours": 0,
+          "prompt_n": 81953,
+          "prompt_ms": 90243.14,
+          "pp_tps": 908.14,
+          "tg_tps": 15.34,
+          "wall_s": 90.53
+        },
+        {
+          "slot": 1,
+          "n_parked_neighbours": 1,
+          "prompt_n": 105856,
+          "prompt_ms": 230426.62,
+          "pp_tps": 459.39,
+          "tg_tps": 1000000.0,
+          "wall_s": 230.45
+        },
+        {
+          "slot": 2,
+          "n_parked_neighbours": 2,
+          "prompt_n": 114107,
+          "prompt_ms": 262685.46,
+          "pp_tps": 434.39,
+          "tg_tps": 1000000.0,
+          "wall_s": 262.71
+        },
+        {
+          "slot": 3,
+          "n_parked_neighbours": 3,
+          "prompt_n": 94393,
+          "prompt_ms": 196734.08,
+          "pp_tps": 479.8,
+          "tg_tps": 1000000.0,
+          "wall_s": 196.82
+        }
+      ],
+      "fa_rows_trace_sample": [
+        "FA_ROWS_TRACE llama: row list uploaded=1 key=1 n_rows=512 n_slices=1 n_kv=82688 n_tokens=512 n_seqs_unq=1 mask=[82688,512,1,1] superset_violations=0 (-1 = not checked) used: s0=512[81956..82467]",
+        "FA_ROWS_TRACE llama: slice map s0=tok[0..511]seq{1}pos[0..511]contig seq_id_unq{1}",
+        "FA_ROWS_TRACE fattn: node=node_224 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,82688,4,1] q8_0 mask=[82688,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_463 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,82688,4,1] q8_0 mask=[82688,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_702 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,82688,4,1] q8_0 mask=[82688,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_941 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,82688,4,1] q8_0 mask=[82688,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1180 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,82688,4,1] q8_0 mask=[82688,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1419 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,82688,4,1] q8_0 mask=[82688,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1658 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,82688,4,1] q8_0 mask=[82688,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+        "FA_ROWS_TRACE fattn: node=node_1897 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,82688,4,1] q8_0 mask=[82688,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0"
+      ],
+      "fa_rows_trace_summary": {
+        "prefill_dense_r7_parity_traced": 20,
+        "gather_traced": 10,
+        "inplace_traced": 10
+      },
+      "total_gpu_kernel_ms": 766566.31,
+      "dense_fallback_r7_ms": 405706.2,
+      "dense_fallback_r7_pct": 52.925,
+      "ck_tile_fmha_ms": 21974.15,
+      "ck_tile_fmha_pct": 2.867,
+      "dense_fallback_kernels": [
+        {
+          "name": "void flash_attn_ext_f16<256, 16, 4, 64, float, false>(char const*, char const*, char const*, char const*, char const*, i",
+          "calls": 9840,
+          "ms": 392337.81,
+          "pct": 51.181
+        },
+        {
+          "name": "flash_attn_convert_live_q8_0_f16(void const*, __half*, unsigned char const*, int, int, long, int)",
+          "calls": 19680,
+          "ms": 9071.03,
+          "pct": 1.183
+        },
+        {
+          "name": "void flash_attn_mask_to_KV_live<16>(__half const*, unsigned char*, int, int, int, long, long)",
+          "calls": 9840,
+          "ms": 2242.15,
+          "pct": 0.292
+        },
+        {
+          "name": "void flash_attn_combine_results<256, false>(float const*, HIP_vector_type<float, 2u> const*, float*, int, float const*, ",
+          "calls": 9840,
+          "ms": 2055.21,
+          "pct": 0.268
+        }
+      ],
+      "ck_tile_kernels": [
+        {
+          "name": "void ck_tile::kentry<256, 1, ck_tile::FmhaFwdKernel<ck_tile::FmhaFwdTilePartitioner<ck_tile::TileFmhaShape<ck_tile::sequ",
+          "calls": 2560,
+          "ms": 21813.24,
+          "pct": 2.846
+        },
+        {
+          "name": "void (anonymous namespace)::fa_ck_q_to_f16_bshd<float>(char const*, long, long, int, long, __half*)",
+          "calls": 2560,
+          "ms": 86.93,
+          "pct": 0.011
+        },
+        {
+          "name": "(anonymous namespace)::fa_ck_o_f16_to_f32(__half const*, long, float*)",
+          "calls": 2560,
+          "ms": 73.98,
+          "pct": 0.01
+        }
+      ]
+    }
+  },
+  "verdict": "MFMA-PREFILL-ARM",
+  "threshold_pct": 3.0,
+  "verdict_rationale": "r7 parity rule forces 100% of parked-neighbour prefill FA nodes onto dense flash_attn_ext_f16<256,16,4,64> + live q8_0->f16 conversion: 18.57% of total GPU kernel time on 4x16k (6.2x threshold; pp 1196 -> 996-1008 t/s) and 52.92% on 4x80k (17.6x threshold; pp cut in half from 908 -> 434-480 t/s). Filing compile-time CDNA2 MFMA/CK kv_rows prefill arm (do NOT cherry-pick RDNA3/4 PR #33992)."
+}
