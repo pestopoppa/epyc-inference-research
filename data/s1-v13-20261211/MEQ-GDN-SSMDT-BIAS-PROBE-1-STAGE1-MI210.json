@@ -1,0 +1,101 @@
+{
+  "model_stock": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+  "model_plus0p5": "/mnt/raid0/llm/tmp/Qwen3.8-27B-Q8_0-ssmdt-plus0p5.gguf",
+  "server": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+  "n_items": 420,
+  "max_tokens": 2048,
+  "enable_thinking": true,
+  "interim_N2_plus_vs_stock1": {
+    "n": 210,
+    "x_pass": 168,
+    "y_pass": 168,
+    "x_trunc": 34,
+    "y_trunc": 37,
+    "x_only": 9,
+    "y_only": 9,
+    "delta_pp": 0.0,
+    "mcnemar_exact_p": 1.0
+  },
+  "full_plus_vs_stock1": {
+    "n": 420,
+    "x_pass": 348,
+    "y_pass": 342,
+    "x_trunc": 62,
+    "y_trunc": 70,
+    "x_only": 15,
+    "y_only": 9,
+    "delta_pp": -1.43,
+    "mcnemar_exact_p": 0.307456
+  },
+  "full_plus_vs_stock2": {
+    "n": 420,
+    "x_pass": 347,
+    "y_pass": 342,
+    "x_trunc": 61,
+    "y_trunc": 70,
+    "x_only": 16,
+    "y_only": 11,
+    "delta_pp": -1.19,
+    "mcnemar_exact_p": 0.442068
+  },
+  "stock1_vs_stock2_rerun_control": {
+    "n": 420,
+    "x_pass": 348,
+    "y_pass": 347,
+    "x_trunc": 62,
+    "y_trunc": 61,
+    "x_only": 5,
+    "y_only": 4,
+    "delta_pp": -0.24,
+    "mcnemar_exact_p": 1.0
+  },
+  "math_only_plus_vs_stock1": {
+    "n": 250,
+    "x_pass": 238,
+    "y_pass": 238,
+    "x_trunc": 8,
+    "y_trunc": 11,
+    "x_only": 4,
+    "y_only": 4,
+    "delta_pp": 0.0,
+    "mcnemar_exact_p": 1.0
+  },
+  "code_only_plus_vs_stock1": {
+    "n": 170,
+    "x_pass": 110,
+    "y_pass": 104,
+    "x_trunc": 54,
+    "y_trunc": 59,
+    "x_only": 11,
+    "y_only": 5,
+    "delta_pp": -3.53,
+    "mcnemar_exact_p": 0.210114
+  },
+  "recall_stock1": {
+    "rate": 1.0,
+    "pass": 24,
+    "n": 24
+  },
+  "recall_plus0p5": {
+    "rate": 1.0,
+    "pass": 24,
+    "n": 24
+  },
+  "dflash_stock1": {
+    "draft_n": 12319,
+    "draft_n_accepted": 7566,
+    "acc_rate": 0.61417,
+    "tokens": 9355,
+    "n": 32,
+    "median_tg_tps": 99.54
+  },
+  "dflash_plus0p5": {
+    "draft_n": 12622,
+    "draft_n_accepted": 7721,
+    "acc_rate": 0.61171,
+    "tokens": 9554,
+    "n": 32,
+    "median_tg_tps": 97.98
+  },
+  "verdict": "DROP"
+}
