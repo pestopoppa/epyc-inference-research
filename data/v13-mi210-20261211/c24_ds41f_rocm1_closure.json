@@ -1,0 +1,104 @@
+{
+  "schema": "c24-moe-cache-cpushare-ds41f-ub1.v1",
+  "task": "C24-MOE-CACHE-CPUSHARE-SMOKE",
+  "arm": "DS41F_ub1_final_closure",
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+  "commit": "fdfabc802",
+  "build": "b11498",
+  "gpu": "ROCm1 (0000:23:00.0, HIP_VISIBLE_DEVICES=1) + cool Nodes 2+3 (--membind=2,3 --no-mmap)",
+  "timestamp_utc": "2026-12-11T02:19:06.212766+00:00",
+  "arms": {
+    "static_ncmoe35_nocache": {
+      "status": "PASS",
+      "ncmoe": 35,
+      "moe_cache_mib": 0,
+      "share": 0.0,
+      "cpus": "48-71",
+      "threads": 24,
+      "load_s": 132.46,
+      "vram_gib": 48.2,
+      "numa_rss": {
+        "node0_gib": 0.03,
+        "node1_gib": 0.0,
+        "node2_gib": 210.291,
+        "node3_gib": 214.312
+      },
+      "thermals": {
+        "edge_c": 48.0,
+        "junc_c": 49.0,
+        "hbm_c": 48.0,
+        "pwr_w": 82.0
+      },
+      "pp_tps": 60.9,
+      "tg_cold_tps": 10.05,
+      "tg_warm_tps": 10.28,
+      "sha_cold": "948f7577b090",
+      "sha_warm": "5406d927e335"
+    },
+    "moecache_14g_nc37_share0.0": {
+      "status": "PASS",
+      "ncmoe": 37,
+      "moe_cache_mib": 14336,
+      "share": 0.0,
+      "cpus": "48-71",
+      "threads": 24,
+      "load_s": 130.85,
+      "vram_gib": 48.76,
+      "numa_rss": {
+        "node0_gib": 0.03,
+        "node1_gib": 0.0,
+        "node2_gib": 227.818,
+        "node3_gib": 206.061
+      },
+      "thermals": {
+        "edge_c": 48.0,
+        "junc_c": 49.0,
+        "hbm_c": 49.0,
+        "pwr_w": 94.0
+      },
+      "pp_tps": 53.9,
+      "tg_cold_tps": 8.67,
+      "tg_warm_tps": 9.24,
+      "sha_cold": "6cbc38ba3141",
+      "sha_warm": "0e306f682d74",
+      "ratio_vs_static": 0.8988,
+      "greedy_match_vs_static": false
+    },
+    "moecache_14g_nc37_share0.95": {
+      "status": "PASS",
+      "ncmoe": 37,
+      "moe_cache_mib": 14336,
+      "share": 0.95,
+      "cpus": "48-71",
+      "threads": 24,
+      "load_s": 132.61,
+      "vram_gib": 48.77,
+      "numa_rss": {
+        "node0_gib": 0.03,
+        "node1_gib": 0.0,
+        "node2_gib": 237.619,
+        "node3_gib": 196.658
+      },
+      "thermals": {
+        "edge_c": 47.0,
+        "junc_c": 49.0,
+        "hbm_c": 48.0,
+        "pwr_w": 100.0
+      },
+      "pp_tps": 57.3,
+      "tg_cold_tps": 12.2,
+      "tg_warm_tps": 13.56,
+      "sha_cold": "ab0b356ef645",
+      "sha_warm": "a184df35a085",
+      "ratio_vs_static": 1.3191,
+      "greedy_match_vs_static": false
+    }
+  },
+  "verdict": {
+    "static_warm_tps": 10.28,
+    "share0_ratio": 0.8988,
+    "share95_ratio": 1.3191,
+    "rule_threshold": 1.15,
+    "ds41f_ub1_verdict": "KEEP"
+  }
+}
