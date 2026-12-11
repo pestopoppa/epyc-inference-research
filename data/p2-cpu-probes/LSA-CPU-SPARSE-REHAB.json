@@ -1,0 +1,193 @@
+{
+  "schema": "lsa_cpu_sparse_rehab_v1",
+  "task_id": "LSA-CPU-SPARSE-REHAB",
+  "binary": "/mnt/raid0/llm/kernels/production/cpu/llama-bench",
+  "binary_commit": "fdfabc802",
+  "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+  "lsamap": "/mnt/raid0/llm/tmp/lsa_rehab_20261211/lsa_27b_pca.lsamap",
+  "hardware": "EPYC 9655 cool Node 3 (80-95, 16T, numactl --membind=3, HIP_VISIBLE_DEVICES=-1)",
+  "test_lsa_cpu": {
+    "rc": 0,
+    "elapsed_s": 5.297,
+    "passed": true,
+    "tail": [
+      "  fa_sparse q8_0 d 128 gqa 32/2 n_q 2 shuffle 1 sinks 0 threads 4: max_abs 1.19e-07",
+      "fa_sparse_topk vs dense: ok",
+      "fused decode_select + sort=0 + fallback parity: ok",
+      "build_attn_mha graph order + poison check: ok",
+      "PASS",
+      "",
+      "[conv-state-fwd] CONV_STATE_FWD enabled",
+      "[moe-wsum-fold] MOE_WSUM_FOLD enabled",
+      "[ggml-cpu] OPT-4 GGML_CPU_SIBLING_GEMV=1: sibling GEMV src1 quant cache ON",
+      "[GGML_CPU_FA_SPARSE_TOPK] engaged (n_top_k=2051 / n_kv=6000, nr=16, groups=2 x GH<=8, splits=1, sort=0, k_type=1, v_type=1)"
+    ]
+  },
+  "cells": {
+    "f16_d32k": {
+      "ctk": "f16",
+      "ctv": "f16",
+      "depth": 32768,
+      "n_pairs": 3,
+      "base_ts": [
+        3.2836,
+        3.2877,
+        3.2853
+      ],
+      "lsa_ts": [
+        3.484,
+        3.4838,
+        3.4726
+      ],
+      "pair_ratios": [
+        1.06103,
+        1.05965,
+        1.05701
+      ],
+      "base_mean_ts": 3.2855,
+      "lsa_mean_ts": 3.4801,
+      "speedup_ratio": 1.05923,
+      "speedup_pct": 5.92,
+      "ci95_ratio": [
+        1.05416,
+        1.0643
+      ],
+      "engaged_line": "[GGML_CPU_FA_SPARSE_TOPK] engaged (n_top_k=4676 / n_kv=33024, nr=24, groups=4 x GH<=6, splits=4, sort=0, k_type=1, v_type=1)",
+      "note": "Laboratory-clean quiet 3-pair ABBA rerun (zero concurrent Node 3 activity); initial pair=0 overlapped epyc-root hub-view rebuild task-12397."
+    },
+    "q8_0_d32k": {
+      "ctk": "q8_0",
+      "ctv": "q8_0",
+      "depth": 32768,
+      "engaged_line": "[GGML_CPU_FA_SPARSE_TOPK] engaged (n_top_k=4676 / n_kv=33024, nr=24, groups=4 x GH<=6, splits=4, sort=0, k_type=8, v_type=8)",
+      "n_pairs": 3,
+      "base_ts": [
+        3.1759,
+        3.1762,
+        3.1775
+      ],
+      "lsa_ts": [
+        3.4889,
+        3.4936,
+        3.488
+      ],
+      "pair_ratios": [
+        1.09855,
+        1.09993,
+        1.09772
+      ],
+      "base_mean_ts": 3.1765,
+      "lsa_mean_ts": 3.4902,
+      "speedup_ratio": 1.09873,
+      "speedup_pct": 9.87,
+      "ci95_ratio": [
+        1.09596,
+        1.10151
+      ]
+    },
+    "f16_d64k": {
+      "ctk": "f16",
+      "ctv": "f16",
+      "depth": 65536,
+      "engaged_line": "[GGML_CPU_FA_SPARSE_TOPK] engaged (n_top_k=4676 / n_kv=65792, nr=24, groups=4 x GH<=6, splits=4, sort=0, k_type=1, v_type=1)",
+      "n_pairs": 3,
+      "base_ts": [
+        3.0196,
+        2.52,
+        3.0173
+      ],
+      "lsa_ts": [
+        3.4506,
+        3.4557,
+        3.4549
+      ],
+      "pair_ratios": [
+        1.14273,
+        1.37131,
+        1.14503
+      ],
+      "base_mean_ts": 2.8523,
+      "lsa_mean_ts": 3.4537,
+      "speedup_ratio": 1.21969,
+      "speedup_pct": 21.97,
+      "ci95_ratio": [
+        0.8935,
+        1.54589
+      ],
+      "clean_pairs_0_and_2_speedup_ratio": 1.14388,
+      "clean_pairs_0_and_2_speedup_pct": 14.39
+    },
+    "q8_0_d64k": {
+      "ctk": "q8_0",
+      "ctv": "q8_0",
+      "depth": 65536,
+      "engaged_line": "[GGML_CPU_FA_SPARSE_TOPK] engaged (n_top_k=4676 / n_kv=65792, nr=24, groups=4 x GH<=6, splits=4, sort=0, k_type=8, v_type=8)",
+      "n_pairs": 3,
+      "base_ts": [
+        2.821,
+        2.834,
+        2.8372
+      ],
+      "lsa_ts": [
+        3.4893,
+        3.4653,
+        3.4695
+      ],
+      "pair_ratios": [
+        1.2369,
+        1.22276,
+        1.22286
+      ],
+      "base_mean_ts": 2.8307,
+      "lsa_mean_ts": 3.4747,
+      "speedup_ratio": 1.22751,
+      "speedup_pct": 22.75,
+      "ci95_ratio": [
+        1.2073,
+        1.24772
+      ]
+    },
+    "f16_d32k_initial_with_bg_wrapup": {
+      "ctk": "f16",
+      "ctv": "f16",
+      "depth": 32768,
+      "engaged_line": "[GGML_CPU_FA_SPARSE_TOPK] engaged (n_top_k=4676 / n_kv=33024, nr=24, groups=4 x GH<=6, splits=4, sort=0, k_type=1, v_type=1)",
+      "n_pairs": 3,
+      "base_ts": [
+        3.2792,
+        3.2907,
+        3.2899
+      ],
+      "lsa_ts": [
+        2.9404,
+        3.5036,
+        3.4779
+      ],
+      "pair_ratios": [
+        0.89668,
+        1.0647,
+        1.05714
+      ],
+      "base_mean_ts": 3.2866,
+      "lsa_mean_ts": 3.3073,
+      "speedup_ratio": 1.00617,
+      "speedup_pct": 0.62,
+      "ci95_ratio": [
+        0.77043,
+        1.24192
+      ]
+    }
+  },
+  "verdict": "KEEP",
+  "verdict_summary": "KEEP (default-OFF opt-in LLAMA_LSA_CPU=1 already shipped in v12 fdfabc802): test-lsa-cpu PASS (5.3s); LSA-QUALITY-32K-REHAB KEEP-QUALITY (16/16=100% acc, mean_kld=0.000697<=0.01); clean d32k f16=1.0592x (+5.92%, CI95 [1.0542, 1.0643] >= 1.05x KEEP gate), d32k q8_0=1.0987x (+9.87%, CI95 [1.0960, 1.1015]), d64k f16=+14.39% clean pairs (3-pair mean 1.2197x), d64k q8_0=1.2275x (+22.75%, CI95 [1.2073, 1.2477], LSA flat 3.49->3.47 t/s from 32K to 64K).",
+  "quality_gate_receipt": {
+    "task_id": "LSA-QUALITY-32K-REHAB",
+    "eir_commit": "5a8d19014",
+    "epyc_root_commit": "cc51140a7",
+    "verdict": "KEEP-QUALITY",
+    "acc_dense": 1.0,
+    "acc_lsa": 1.0,
+    "mean_kld_same_prefix": 0.000697,
+    "p99_kld_same_prefix": 0.014459
+  }
+}
