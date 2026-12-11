@@ -1,0 +1,88 @@
+{
+  "task_id": "STREAM-DEGEN-GUARD-AB",
+  "date": "2026-12-11",
+  "model": "Qwen4-35B-A3B-Q8_0 + MTP (v12 fdfabc802, ROCm0 :8070 via :8000 @ 963f0f3c)",
+  "paired_requests": 300,
+  "workload_shape": "300 streamed requests/arm (150 normal coding/DB + 150 repetition-stress, max_tokens=1024, T=0)",
+  "baseline": {
+    "requests": 300,
+    "abort_or_incomplete_count": 0,
+    "normal": {
+      "n": 150,
+      "finish_reasons": {
+        "length": 63,
+        "stop": 87
+      },
+      "total_tokens": 104778,
+      "mean_tokens": 698.52,
+      "mean_wall_s": 4.976
+    },
+    "stress": {
+      "n": 150,
+      "finish_reasons": {
+        "stop": 98,
+        "length": 52
+      },
+      "total_tokens": 56248,
+      "mean_tokens": 374.99,
+      "mean_wall_s": 2.611
+    },
+    "telemetry_after_stream_degeneration": {
+      "stream_degeneration_aborts_total": {},
+      "stream_degeneration_abort_tokens_total": {},
+      "recent": []
+    }
+  },
+  "treatment": {
+    "requests": 300,
+    "abort_or_incomplete_count": 0,
+    "normal": {
+      "n": 150,
+      "finish_reasons": {
+        "stop": 110,
+        "length": 40
+      },
+      "total_tokens": 96625,
+      "mean_tokens": 644.17,
+      "mean_wall_s": 4.694
+    },
+    "stress": {
+      "n": 150,
+      "finish_reasons": {
+        "stop": 150
+      },
+      "total_tokens": 2989,
+      "mean_tokens": 19.93,
+      "mean_wall_s": 1.737
+    },
+    "telemetry_after_stream_degeneration": {
+      "stream_degeneration_aborts_total": {
+        "repetition/frontdoor": 2
+      },
+      "stream_degeneration_abort_tokens_total": {
+        "repetition/frontdoor": 998
+      },
+      "recent": [
+        {
+          "reason": "repetition",
+          "role": "frontdoor",
+          "tokens": 499,
+          "ts": 1796963964.0067775
+        },
+        {
+          "reason": "repetition",
+          "role": "frontdoor",
+          "tokens": 499,
+          "ts": 1796964145.2692287
+        }
+      ]
+    }
+  },
+  "stress_tokens_saved": 53259,
+  "stress_tokens_saved_pct": 94.69,
+  "paired_wall_delta_s": -0.578,
+  "normal_false_aborts": 0,
+  "verdict": "GO_KEEP_DEFAULT_ON",
+  "raw_artifact": "/mnt/raid0/llm/tmp/s3-phase2-prep/runners/results/stream_degen_ab_20261211/STREAM-DEGEN-GUARD-AB.json",
+  "raw_sha256": "70b0e0c6f4aa92fe8c26fdc7261b384d7fe15ca2a41a8d56859218304a166ee8"
+}
