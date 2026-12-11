@@ -1,0 +1,143 @@
+{
+  "schema": "gpu-v12-27b-cool-reverify.v1",
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+  "commit": "fdfabc802",
+  "build": "b11498",
+  "gpu": "ROCm1 (0000:23:00.0, HIP_VISIBLE_DEVICES=1, NUMA 2 64-71)",
+  "thermal_guard": "wait_hbm_cool(<=68C before warm, <=74C before decode)",
+  "timestamp_utc": "2026-12-11T00:48:59.077989+00:00",
+  "cells": {
+    "Short": {
+      "depth_label": "Short",
+      "depth": 1024,
+      "tg_tps": 167.7,
+      "pp_tps": 857.7,
+      "ms_per_step": 39.75,
+      "steps": 24,
+      "draft_acc": 0.8718,
+      "warm_cache_n": 0,
+      "warm_prompt_n": 940,
+      "vram_gib": 37.94,
+      "thermals_pre": {
+        "edge_c": 42.0,
+        "junc_c": 42.0,
+        "hbm_c": 41.0,
+        "pwr_w": 50.0,
+        "sclk": "800Mhz"
+      },
+      "thermals_mid": {
+        "edge_c": 44.0,
+        "junc_c": 48.0,
+        "hbm_c": 48.0,
+        "pwr_w": 148.0,
+        "sclk": "1700Mhz"
+      },
+      "thermals_post": {
+        "edge_c": 45.0,
+        "junc_c": 52.0,
+        "hbm_c": 55.0,
+        "pwr_w": 197.0,
+        "sclk": "1700Mhz"
+      }
+    },
+    "d32k": {
+      "depth_label": "d32k",
+      "depth": 32768,
+      "tg_tps": 95.4,
+      "pp_tps": 1303.5,
+      "ms_per_step": 43.0,
+      "steps": 39,
+      "draft_acc": 0.4601,
+      "warm_cache_n": 936,
+      "warm_prompt_n": 31667,
+      "vram_gib": 38.24,
+      "thermals_pre": {
+        "edge_c": 44.0,
+        "junc_c": 44.0,
+        "hbm_c": 43.0,
+        "pwr_w": 91.0,
+        "sclk": "800Mhz"
+      },
+      "thermals_mid": {
+        "edge_c": 67.0,
+        "junc_c": 71.0,
+        "hbm_c": 71.0,
+        "pwr_w": 274.0,
+        "sclk": "1700Mhz"
+      },
+      "thermals_post": {
+        "edge_c": 68.0,
+        "junc_c": 74.0,
+        "hbm_c": 76.0,
+        "pwr_w": 262.0,
+        "sclk": "1700Mhz"
+      }
+    },
+    "d64k": {
+      "depth_label": "d64k",
+      "depth": 65536,
+      "tg_tps": 80.47,
+      "pp_tps": 1054.8,
+      "ms_per_step": 44.19,
+      "steps": 45,
+      "draft_acc": 0.3859,
+      "warm_cache_n": 32599,
+      "warm_prompt_n": 32804,
+      "vram_gib": 38.6,
+      "thermals_pre": {
+        "edge_c": 65.0,
+        "junc_c": 65.0,
+        "hbm_c": 63.0,
+        "pwr_w": 91.0,
+        "sclk": "800Mhz"
+      },
+      "thermals_mid": {
+        "edge_c": 70.0,
+        "junc_c": 70.0,
+        "hbm_c": 69.0,
+        "pwr_w": 46.0,
+        "sclk": "800Mhz"
+      },
+      "thermals_post": {
+        "edge_c": 73.0,
+        "junc_c": 78.0,
+        "hbm_c": 82.0,
+        "pwr_w": 210.0,
+        "sclk": "1700Mhz"
+      }
+    },
+    "d128k": {
+      "depth_label": "d128k",
+      "depth": 131072,
+      "tg_tps": 66.58,
+      "pp_tps": 775.2,
+      "ms_per_step": 47.12,
+      "steps": 51,
+      "draft_acc": 0.3225,
+      "warm_cache_n": 65399,
+      "warm_prompt_n": 65614,
+      "vram_gib": 42.44,
+      "thermals_pre": {
+        "edge_c": 66.0,
+        "junc_c": 66.0,
+        "hbm_c": 66.0,
+        "pwr_w": 47.0,
+        "sclk": "800Mhz"
+      },
+      "thermals_mid": {
+        "edge_c": 71.0,
+        "junc_c": 71.0,
+        "hbm_c": 71.0,
+        "pwr_w": 46.0,
+        "sclk": "800Mhz"
+      },
+      "thermals_post": {
+        "edge_c": 74.0,
+        "junc_c": 79.0,
+        "hbm_c": 85.0,
+        "pwr_w": 230.0,
+        "sclk": "1700Mhz"
+      }
+    }
+  }
+}
