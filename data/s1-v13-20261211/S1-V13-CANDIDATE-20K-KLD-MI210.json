@@ -1,0 +1,63 @@
+{
+  "task_id": "S1-V13-CANDIDATE-20K-KLD",
+  "commit": "48822efca",
+  "baseline": "frozen production v12 (fdfabc802)",
+  "models": {
+    "qwen38_27b_q8": {
+      "summary_lines": [
+        "chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              \u0394p RMS            Same top p",
+        "Mean PPL(Q)                   :   6.063013 \u00b1   0.145866",
+        "Mean PPL(base)                :   6.059559 \u00b1   0.145563",
+        "Cor(ln(PPL(Q)), ln(PPL(base))):  99.99%",
+        "Mean ln(PPL(Q)/PPL(base))     :   0.000570 \u00b1   0.000378",
+        "Mean PPL(Q)/PPL(base)         :   1.000570 \u00b1   0.000378",
+        "Mean PPL(Q)-PPL(base)         :   0.003454 \u00b1   0.002302",
+        "Mean    KLD:   0.000000 \u00b1   0.000000",
+        "Maximum KLD:   0.000066",
+        "99.9%   KLD:   0.000054",
+        "99.0%   KLD:   0.000038",
+        "95.0%   KLD:   0.000023",
+        "90.0%   KLD:   0.000015",
+        "Median  KLD:  -0.000000",
+        "10.0%   KLD:  -0.000015",
+        " 5.0%   KLD:  -0.000023",
+        " 1.0%   KLD:  -0.000038",
+        " 0.1%   KLD:  -0.000050",
+        "Minimum KLD:  -0.000061",
+        "RMS \u0394p    :  0.001 \u00b1 0.000 %",
+        "Same top p: 100.000 \u00b1 0.000 %",
+        "EAR full vocab   :  99.998846 \u00b1   0.000012 %",
+        "EAR Pinsker floor:  99.980500 %",
+        "EAR Pinsker check: pass"
+      ]
+    },
+    "qwen4_35b_a3b_q8": {
+      "summary_lines": [
+        "chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              \u0394p RMS            Same top p",
+        "Mean PPL(Q)                   :   6.688970 \u00b1   0.177914",
+        "Mean PPL(base)                :   6.678873 \u00b1   0.177043",
+        "Cor(ln(PPL(Q)), ln(PPL(base))):  99.96%",
+        "Mean ln(PPL(Q)/PPL(base))     :   0.001511 \u00b1   0.000731",
+        "Mean PPL(Q)/PPL(base)         :   1.001512 \u00b1   0.000732",
+        "Mean PPL(Q)-PPL(base)         :   0.010097 \u00b1   0.004924",
+        "Mean    KLD:  -0.000000 \u00b1   0.000000",
+        "Maximum KLD:   0.000067",
+        "99.9%   KLD:   0.000053",
+        "99.0%   KLD:   0.000038",
+        "95.0%   KLD:   0.000023",
+        "90.0%   KLD:   0.000016",
+        "Median  KLD:  -0.000000",
+        "10.0%   KLD:  -0.000016",
+        " 5.0%   KLD:  -0.000024",
+        " 1.0%   KLD:  -0.000039",
+        " 0.1%   KLD:  -0.000053",
+        "Minimum KLD:  -0.000065",
+        "RMS \u0394p    :  0.001 \u00b1 0.000 %",
+        "Same top p: 100.000 \u00b1 0.000 %",
+        "EAR full vocab   :  99.998936 \u00b1   0.000012 %",
+        "EAR Pinsker floor: 100.000000 %",
+        "EAR Pinsker check: pass"
+      ]
+    }
+  }
+}
