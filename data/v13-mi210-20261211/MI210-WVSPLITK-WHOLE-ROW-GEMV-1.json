@@ -1,0 +1,258 @@
+{
+  "schema": "mi210-wvsplitk-whole-row-gemv-1.v1",
+  "box_id": "MI210-WVSPLITK-WHOLE-ROW-GEMV-1",
+  "timestamp_utc": "2026-12-11T02:09:30.394483+00:00",
+  "gemv_verdict": "DROP",
+  "neg_id_conformance_verdict": "KEEP",
+  "device": "AMD Instinct MI210 ROCm1 (HIP_VISIBLE_DEVICES=1, Node 2 64-71)",
+  "branch": "experimental/s1-v13-mi210-20261211",
+  "base_commit": "fdfabc802",
+  "gemv_abba_microbench": {
+    "bench": "MI210-WVSPLITK-WHOLE-ROW-GEMV-1",
+    "device": "AMD Instinct MI210",
+    "ncu": 104,
+    "iters": 40,
+    "abba_pairs": 3,
+    "note": "P_q8m1_prod timing includes in-kernel f32->q8 quantization; A/B consume pre-quantized q8_1. gbps uses q8_1 byte count for all arms.",
+    "shapes": [
+      {
+        "N": 2048,
+        "K": 2048,
+        "bytes": 4466944,
+        "q8m1_yt": 2,
+        "arms": [
+          {
+            "kernel": "A_eight_warp",
+            "median_us": 16.48,
+            "gbps": 271.05,
+            "speedup_pct_vs_A": 0.0,
+            "speedup_pct_vs_prod": 7.77,
+            "max_abs_err": 5.96046e-08,
+            "n": 240
+          },
+          {
+            "kernel": "P_q8m1_prod",
+            "median_us": 17.76,
+            "gbps": 251.52,
+            "speedup_pct_vs_A": -7.21,
+            "speedup_pct_vs_prod": 0.0,
+            "max_abs_err": 5.96046e-08,
+            "n": 240
+          },
+          {
+            "kernel": "B1_wvsplitk_yt4",
+            "median_us": 16.32,
+            "gbps": 273.71,
+            "speedup_pct_vs_A": 0.98,
+            "speedup_pct_vs_prod": 8.82,
+            "max_abs_err": 5.96046e-08,
+            "n": 240
+          },
+          {
+            "kernel": "B2_wvsplitk_yt8",
+            "median_us": 17.601,
+            "gbps": 253.8,
+            "speedup_pct_vs_A": -6.37,
+            "speedup_pct_vs_prod": 0.91,
+            "max_abs_err": 5.96046e-08,
+            "n": 240
+          }
+        ]
+      },
+      {
+        "N": 2048,
+        "K": 5120,
+        "bytes": 11155072,
+        "q8m1_yt": 2,
+        "arms": [
+          {
+            "kernel": "A_eight_warp",
+            "median_us": 22.24,
+            "gbps": 501.58,
+            "speedup_pct_vs_A": 0.0,
+            "speedup_pct_vs_prod": 13.67,
+            "max_abs_err": 8.9407e-08,
+            "n": 240
+          },
+          {
+            "kernel": "P_q8m1_prod",
+            "median_us": 25.28,
+            "gbps": 441.26,
+            "speedup_pct_vs_A": -12.03,
+            "speedup_pct_vs_prod": 0.0,
+            "max_abs_err": 7.45058e-08,
+            "n": 240
+          },
+          {
+            "kernel": "B1_wvsplitk_yt4",
+            "median_us": 23.04,
+            "gbps": 484.16,
+            "speedup_pct_vs_A": -3.47,
+            "speedup_pct_vs_prod": 9.72,
+            "max_abs_err": 8.9407e-08,
+            "n": 240
+          },
+          {
+            "kernel": "B2_wvsplitk_yt8",
+            "median_us": 25.28,
+            "gbps": 441.26,
+            "speedup_pct_vs_A": -12.03,
+            "speedup_pct_vs_prod": 0.0,
+            "max_abs_err": 8.9407e-08,
+            "n": 240
+          }
+        ]
+      },
+      {
+        "N": 5120,
+        "K": 5120,
+        "bytes": 27879040,
+        "q8m1_yt": 2,
+        "arms": [
+          {
+            "kernel": "A_eight_warp",
+            "median_us": 35.68,
+            "gbps": 781.36,
+            "speedup_pct_vs_A": 0.0,
+            "speedup_pct_vs_prod": 8.97,
+            "max_abs_err": 8.9407e-08,
+            "n": 240
+          },
+          {
+            "kernel": "P_q8m1_prod",
+            "median_us": 38.881,
+            "gbps": 717.04,
+            "speedup_pct_vs_A": -8.23,
+            "speedup_pct_vs_prod": 0.0,
+            "max_abs_err": 7.45058e-08,
+            "n": 240
+          },
+          {
+            "kernel": "B1_wvsplitk_yt4",
+            "median_us": 38.72,
+            "gbps": 720.02,
+            "speedup_pct_vs_A": -7.85,
+            "speedup_pct_vs_prod": 0.42,
+            "max_abs_err": 8.9407e-08,
+            "n": 240
+          },
+          {
+            "kernel": "B2_wvsplitk_yt8",
+            "median_us": 40.16,
+            "gbps": 694.2,
+            "speedup_pct_vs_A": -11.16,
+            "speedup_pct_vs_prod": -3.18,
+            "max_abs_err": 8.9407e-08,
+            "n": 240
+          }
+        ]
+      },
+      {
+        "N": 248320,
+        "K": 2048,
+        "bytes": 541339904,
+        "q8m1_yt": 4,
+        "arms": [
+          {
+            "kernel": "A_eight_warp",
+            "median_us": 432.482,
+            "gbps": 1251.71,
+            "speedup_pct_vs_A": 0.0,
+            "speedup_pct_vs_prod": 3.61,
+            "max_abs_err": 5.96046e-08,
+            "n": 240
+          },
+          {
+            "kernel": "P_q8m1_prod",
+            "median_us": 448.082,
+            "gbps": 1208.13,
+            "speedup_pct_vs_A": -3.48,
+            "speedup_pct_vs_prod": 0.0,
+            "max_abs_err": 5.96046e-08,
+            "n": 240
+          },
+          {
+            "kernel": "B1_wvsplitk_yt4",
+            "median_us": 461.762,
+            "gbps": 1172.34,
+            "speedup_pct_vs_A": -6.34,
+            "speedup_pct_vs_prod": -2.96,
+            "max_abs_err": 5.96046e-08,
+            "n": 240
+          },
+          {
+            "kernel": "B2_wvsplitk_yt8",
+            "median_us": 472.722,
+            "gbps": 1145.15,
+            "speedup_pct_vs_A": -8.51,
+            "speedup_pct_vs_prod": -5.21,
+            "max_abs_err": 5.96046e-08,
+            "n": 240
+          }
+        ]
+      },
+      {
+        "N": 248320,
+        "K": 5120,
+        "bytes": 1351859840,
+        "q8m1_yt": 4,
+        "arms": [
+          {
+            "kernel": "A_eight_warp",
+            "median_us": 1108.084,
+            "gbps": 1220.0,
+            "speedup_pct_vs_A": 0.0,
+            "speedup_pct_vs_prod": 0.09,
+            "max_abs_err": 1.19209e-07,
+            "n": 240
+          },
+          {
+            "kernel": "P_q8m1_prod",
+            "median_us": 1109.043,
+            "gbps": 1218.94,
+            "speedup_pct_vs_A": -0.09,
+            "speedup_pct_vs_prod": 0.0,
+            "max_abs_err": 1.19209e-07,
+            "n": 240
+          },
+          {
+            "kernel": "B1_wvsplitk_yt4",
+            "median_us": 1137.363,
+            "gbps": 1188.59,
+            "speedup_pct_vs_A": -2.57,
+            "speedup_pct_vs_prod": -2.49,
+            "max_abs_err": 1.19209e-07,
+            "n": 240
+          },
+          {
+            "kernel": "B2_wvsplitk_yt8",
+            "median_us": 1147.044,
+            "gbps": 1178.56,
+            "speedup_pct_vs_A": -3.4,
+            "speedup_pct_vs_prod": -3.31,
+            "max_abs_err": 1.19209e-07,
+            "n": 240
+          }
+        ]
+      }
+    ],
+    "all_exact_within_1e-3": true
+  },
+  "pr33618_neg_id_conformance": {
+    "kernels_covered": [
+      "mmvq.cu",
+      "mmvq-q4-moe-w39.cuh",
+      "q4k-moe-w40.cuh",
+      "mmq-q8-m1.cu",
+      "mmq.cu",
+      "mmvf.cu",
+      "add-id.cu",
+      "ggml-cuda.cu (rocBLAS ggml_cuda_mul_mat_id)"
+    ],
+    "cpu_add_id": "38/38 PASS",
+    "cpu_mul_mat_id": "1087/1087 PASS",
+    "rocm0_add_id": "38/38 PASS",
+    "rocm0_mul_mat_id": "1087/1087 PASS"
+  },
+  "stop_rule_eval": "Max B1_wvsplitk_yt4 speedup over A_eight_warp across 5 shapes is +0.98% (2048x2048) and -2.57%..-7.85% on the other 4 shapes (< +3% stop-on-answer threshold -> DROP GEMV). PR #33618 negative-ID skip conformance passed 38/38 ADD_ID and 1087/1087 MUL_MAT_ID on both CPU and ROCm0 -> KEEP."
+}
