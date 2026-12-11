@@ -1,0 +1,124 @@
+{
+  "task_id": "SELECTOR-HARDEN",
+  "row": "Qwen4-35B-A3B-Q8_0 (arms A, B, A_pick; 3 stages x 3 seeds = 198 units)",
+  "date": "2026-12-11",
+  "model": "Qwen4-35B-A3B-Q8_0 + MTP (v12 fdfabc802, ROCm0 :8070)",
+  "units": 198,
+  "arms": {
+    "A": {
+      "n": 66,
+      "success": 32,
+      "success_rate": 0.4848,
+      "by_stage": {
+        "stage1": {
+          "success": 14,
+          "n": 30,
+          "rate": 0.4667
+        },
+        "stage2": {
+          "success": 6,
+          "n": 12,
+          "rate": 0.5
+        },
+        "stage3": {
+          "success": 12,
+          "n": 24,
+          "rate": 0.5
+        }
+      },
+      "mean_turns": 24.09,
+      "mean_wall_s": 32.98,
+      "in_tokens": 16155738,
+      "in_cached_tokens": 15681811,
+      "cache_hit_rate": 0.9707,
+      "out_tokens": 365285,
+      "mean_param_accuracy": 0.514
+    },
+    "A_pick": {
+      "n": 66,
+      "success": 51,
+      "success_rate": 0.7727,
+      "by_stage": {
+        "stage1": {
+          "success": 24,
+          "n": 30,
+          "rate": 0.8
+        },
+        "stage2": {
+          "success": 10,
+          "n": 12,
+          "rate": 0.8333
+        },
+        "stage3": {
+          "success": 17,
+          "n": 24,
+          "rate": 0.7083
+        }
+      },
+      "mean_turns": 11.64,
+      "mean_wall_s": 35.75,
+      "in_tokens": 7256564,
+      "in_cached_tokens": 6327151,
+      "cache_hit_rate": 0.8719,
+      "out_tokens": 443983,
+      "mean_param_accuracy": 0.8997
+    },
+    "B": {
+      "n": 66,
+      "success": 1,
+      "success_rate": 0.0152,
+      "by_stage": {
+        "stage1": {
+          "success": 1,
+          "n": 30,
+          "rate": 0.0333
+        },
+        "stage2": {
+          "success": 0,
+          "n": 12,
+          "rate": 0.0
+        },
+        "stage3": {
+          "success": 0,
+          "n": 24,
+          "rate": 0.0
+        }
+      },
+      "mean_turns": 5.82,
+      "mean_wall_s": 6.19,
+      "in_tokens": 1003724,
+      "in_cached_tokens": 472145,
+      "cache_hit_rate": 0.4704,
+      "out_tokens": 53290,
+      "mean_param_accuracy": 0.232
+    }
+  },
+  "deltas_apick_vs_a": {
+    "success_rate_delta_pp": 28.79,
+    "param_accuracy_delta_pp": 38.57,
+    "mean_turns_delta": -12.45,
+    "mean_wall_delta_s": 2.77
+  },
+  "picker_telemetry": {
+    "event_counts": {
+      "selection": 66,
+      "selection_reuse": 702,
+      "outcome": 66
+    },
+    "rung_counts": {
+      "core_search": 66
+    },
+    "elapsed_ms_n": 66,
+    "elapsed_ms_median": 0.94,
+    "elapsed_ms_p95": 1.08,
+    "elapsed_ms_mean": 1.66
+  },
+  "verdict_35b_row": "STRONG_GO_APICK",
+  "remaining_to_close_box": "Flash (:8074 DS41F) row (paused for Node 0/1 thermal safety) + embedder-backed arms B1/B2/C3",
+  "raw_artifacts": {
+    "results_jsonl": "/mnt/raid0/llm/tmp/s3-phase2-prep/runners/results/selector_harden_35b_20261211/results.jsonl",
+    "results_sha256": "0933967cfbfbbd7805137efe8f1c0d29b5ce36662ef00d990a4b86d3a48f8e21",
+    "picker_events_jsonl": "/mnt/raid0/llm/tmp/s3-phase2-prep/runners/results/selector_harden_35b_20261211/picker_events.jsonl",
+    "picker_events_sha256": "b4e4171204397963af5719ee6fe0d4c151874f84ac5aba08c5fe0707edeb65e5"
+  }
+}
