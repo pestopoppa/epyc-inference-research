@@ -17,8 +17,8 @@ struct Cap { int T = 0, nq = 256; std::map<std::pair<char, int>, Buf> bufs; };
 static bool on_eval(ggml_tensor * t, bool ask, void * ud) {
     char kind = 0; int il = -1;
     if (sscanf(t->name, "%ccur-%d", &kind, &il) != 2 || !strchr("QKV", kind) || il % 4 != 3) return !ask;
-    // raw projections share the K/V names: take Q/K only after RoPE, V only once reshaped
-    if (kind == 'V' ? t->op == GGML_OP_MUL_MAT : t->op != GGML_OP_ROPE) return !ask;
+    // raw 2D projections share the K/V names ([n_embd_v_gqa, n_tokens, 1]): take Q/K only after RoPE, V only once 3D [head_dim, n_head_kv, n_tokens]
+    if (kind == 'V' ? (t->op == GGML_OP_MUL_MAT || t->ne[0] != 256 || t->ne[1] > 32) : t->op != GGML_OP_ROPE) return !ask;
     if (ask) return true;
     Cap & c = *(Cap *) ud;
     Buf & b = c.bufs[{kind, il}];
@@ -53,6 +53,7 @@ int main(int argc, char ** argv) {
     if (!in) die("cannot read prompt file");
     const std::string text((std::istreambuf_iterator<char>(in)), {});
 
+    setenv("GGML_CUDA_DISABLE_GRAPHS", "1", 1);
     ggml_backend_load_all();
     llama_backend_init();
     auto mp = llama_model_default_params();
@@ -70,6 +71,7 @@ int main(int argc, char ** argv) {
     cp.cb_eval = on_eval; cp.cb_eval_user_data = &cap;
     llama_context * ctx = llama_init_from_model(model, cp);
     if (!ctx) die("context init failed");
+    cap.bufs.clear(); // discard any warmup pass triggered during context init
     if (llama_decode(ctx, llama_batch_get_one(tok.data(), cap.T)) != 0) die("decode failed");
     llama_synchronize(ctx);
 
@@ -78,7 +80,11 @@ int main(int argc, char ** argv) {
     int64_t nhq = 0, nhkv = 0, dim = 0;
     for (auto & [key, b] : cap.bufs) {
         const int64_t rows = key.first == 'Q' ? cap.nq : cap.T;
-        if (b.seen != cap.T || (int64_t) b.data.size() != rows * b.heads * b.dim) die("incomplete capture");
+        if (b.seen != cap.T || (int64_t) b.data.size() != rows * b.heads * b.dim) {
+            die(std::string("incomplete capture ") + key.first + "-" + std::to_string(key.second) +
+                " seen=" + std::to_string(b.seen) + " T=" + std::to_string(cap.T) +
+                " data=" + std::to_string(b.data.size()) + " exp=" + std::to_string(rows * b.heads * b.dim));
+        }
         (key.first == 'Q' ? nhq : nhkv) = b.heads; dim = b.dim;
         // file order: [token, head, dim], little-endian fp32
         std::ofstream f(out + (char) tolower(key.first) + "_" + std::to_string(key.second) + ".bin", std::ios::binary);

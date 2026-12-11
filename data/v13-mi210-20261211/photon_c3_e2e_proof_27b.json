@@ -1,0 +1,54 @@
+{
+  "schema": "photon-c3-e2e-proof-27b.v1",
+  "timestamp_utc": "2026-12-11T02:57:55.469066+00:00",
+  "model": "Qwen3.8-27B-Q8_0",
+  "capture": {
+    "layers": 16,
+    "T": 4096,
+    "NQ": 256,
+    "n_head_q": 24,
+    "n_head_kv": 4,
+    "head_dim": 256
+  },
+  "trainer_5step_losses": [
+    0.016047,
+    0.023185,
+    0.043592,
+    0.065004,
+    0.044176
+  ],
+  "loss_decreased": false,
+  "safetensors_file": "qwen-kv-compressor.safetensors",
+  "safetensors_bytes": 1479600,
+  "safetensors_tensors": 96,
+  "c3_compact_http": 200,
+  "c3_compact_response": {
+    "id_slot": 0,
+    "scorer": "photon_pool",
+    "beta": 0.0,
+    "n_beta_set": 434,
+    "am_beta_env": true,
+    "n_evicted": 3384,
+    "keep_ratio": 0.3764510750770569,
+    "pos_max_after": 5426,
+    "compact_positions": false,
+    "logical_context_reclaimed": false,
+    "reclaim_mode": "photon_pool",
+    "photon": {
+      "rung": "C3",
+      "n_before": 5427,
+      "n_after": 2043,
+      "n_exact": 1609,
+      "n_landmarks": 521,
+      "n_protected": 0,
+      "n_pooled_cells": 434,
+      "n_merged_cells": 433
+    }
+  },
+  "post_c3_gen_http": 200,
+  "post_c3_gen_tps": 40.3,
+  "post_c3_gen_n": 32,
+  "post_c3_gen_sample": "\n\nThis C++ header file defines a specialized GPU kernel (`W32X`) for efficient sparse attention prefill operations, utilizing matrix fused multiply-add (MF",
+  "elapsed_s": 34.6,
+  "pass": true
+}
