@@ -1,0 +1,370 @@
+{
+  "arms": {
+    "v12_A": {
+      "pp_slots": [
+        2688.15,
+        2216.4,
+        1694.12,
+        1478.69
+      ],
+      "pp_parked_mean": 1796.4,
+      "waves_agg_tg": [
+        132.81,
+        133.12
+      ],
+      "best_agg_tg": 133.12,
+      "mean_agg_tg": 132.97
+    },
+    "v13_default": {
+      "pp_slots": [
+        2577.42,
+        2051.49,
+        1787.08,
+        1762.86
+      ],
+      "pp_parked_mean": 1867.14,
+      "waves_agg_tg": [
+        124.69,
+        122.59
+      ],
+      "best_agg_tg": 124.69,
+      "mean_agg_tg": 123.64
+    },
+    "v13_fa_gv7_off": {
+      "pp_slots": [
+        2566.16,
+        1962.88,
+        1763.22,
+        1738.6
+      ],
+      "pp_parked_mean": 1821.57,
+      "waves_agg_tg": [
+        124.88,
+        122.95
+      ],
+      "best_agg_tg": 124.88,
+      "mean_agg_tg": 123.91
+    },
+    "v13_hc_mmvf_off": {
+      "pp_slots": [
+        2536.09,
+        1934.69,
+        1738.6,
+        1735.09
+      ],
+      "pp_parked_mean": 1802.79,
+      "waves_agg_tg": [
+        124.31,
+        121.52
+      ],
+      "best_agg_tg": 124.31,
+      "mean_agg_tg": 122.91
+    },
+    "ds41f_opt_732c2be79": {
+      "pp_slots": [
+        2411.02,
+        1948.53,
+        1562.13,
+        1398.16
+      ],
+      "pp_parked_mean": 1636.27,
+      "waves_agg_tg": [
+        133.97,
+        130.88
+      ],
+      "best_agg_tg": 133.97,
+      "mean_agg_tg": 132.43
+    },
+    "kpf42_94670eadf": {
+      "pp_slots": [
+        2521.62,
+        1911.8,
+        1555.04,
+        1394.1
+      ],
+      "pp_parked_mean": 1620.31,
+      "waves_agg_tg": [
+        133.88,
+        131.92
+      ],
+      "best_agg_tg": 133.88,
+      "mean_agg_tg": 132.9
+    },
+    "qsa_seqfix_369c6be91": {
+      "pp_slots": [
+        2374.92,
+        1918.48,
+        1737.38,
+        1718.65
+      ],
+      "pp_parked_mean": 1791.5,
+      "waves_agg_tg": [
+        125.73,
+        122.75
+      ],
+      "best_agg_tg": 125.73,
+      "mean_agg_tg": 124.24
+    },
+    "v12_B": {
+      "pp_slots": [
+        2525.98,
+        1912.76,
+        1551.1,
+        1398.31
+      ],
+      "pp_parked_mean": 1620.72,
+      "waves_agg_tg": [
+        133.9,
+        131.7
+      ],
+      "best_agg_tg": 133.9,
+      "mean_agg_tg": 132.8
+    }
+  },
+  "profile_top": {
+    "v12": [
+      {
+        "name": "w33j_mul_mat_q8_0_moe(char const*, int const*, int const*, int const*, float*, int, int, i",
+        "calls": 29952,
+        "total_ms": 16161.87,
+        "pct": 31.04
+      },
+      {
+        "name": "Cijk_Alik_Bljk_HSS_BH_MT64x32x64_MI16x16x16x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS",
+        "calls": 7681,
+        "total_ms": 5543.55,
+        "pct": 10.65
+      },
+      {
+        "name": "void k_qsa_sparse_attn_w32x<256, 8, (ggml_type)8, false, qsa_params>(qsa_params)",
+        "calls": 3570,
+        "total_ms": 2980.87,
+        "pct": 5.72
+      },
+      {
+        "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMA",
+        "calls": 9984,
+        "total_ms": 1934.19,
+        "pct": 3.71
+      },
+      {
+        "name": "void gdn_ch_scan<128, 1, float, true>(float const*, float const*, float const*, float cons",
+        "calls": 7680,
+        "total_ms": 1784.48,
+        "pct": 3.43
+      },
+      {
+        "name": "void k_top_k_w34c<top_k_w34c_blocks>(top_k_w34c_blocks, int*, unsigned int*, int, int)",
+        "calls": 2426,
+        "total_ms": 1217.5,
+        "pct": 2.34
+      },
+      {
+        "name": "Cijk_Alik_Bljk_HSS_BH_MT64x64x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS0",
+        "calls": 10240,
+        "total_ms": 1107.55,
+        "pct": 2.13
+      },
+      {
+        "name": "Cijk_Alik_Bljk_HSS_BH_MT128x96x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS",
+        "calls": 10080,
+        "total_ms": 1038.83,
+        "pct": 1.99
+      },
+      {
+        "name": "Cijk_Alik_Bljk_HSS_BH_MT16x16x128_MI16x16x16x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMA",
+        "calls": 10240,
+        "total_ms": 993.58,
+        "pct": 1.91
+      },
+      {
+        "name": "h20_q8_0_packed_to_f16_vec(void const*, __half*, long, int)",
+        "calls": 20736,
+        "total_ms": 874.01,
+        "pct": 1.68
+      },
+      {
+        "name": "void w32w_mm_ids<8>(int const*, int*, int*, int*, int, int, int, int, int, bool)",
+        "calls": 19968,
+        "total_ms": 800.83,
+        "pct": 1.54
+      },
+      {
+        "name": "void rms_norm_w32v_f32<256, true, false>(float const*, float*, int, long, long, long, floa",
+        "calls": 21400,
+        "total_ms": 728.98,
+        "pct": 1.4
+      },
+      {
+        "name": "k_q4hc_combine(float const*, long, long, float const*, long, char const*, long, float*, in",
+        "calls": 19968,
+        "total_ms": 715.74,
+        "pct": 1.37
+      },
+      {
+        "name": "void gdn_ch_prep<128, true>(float const*, float const*, float const*, float const*, float*",
+        "calls": 7680,
+        "total_ms": 676.85,
+        "pct": 1.3
+      },
+      {
+        "name": "h20_f32_to_f16_vec(float const*, __half*, long)",
+        "calls": 61184,
+        "total_ms": 654.99,
+        "pct": 1.26
+      },
+      {
+        "name": "void k_qsa_idxfuse_reduce<true>(float const*, float const*, float*, int)",
+        "calls": 2501,
+        "total_ms": 612.09,
+        "pct": 1.18
+      },
+      {
+        "name": "void concat_dim0_tiled_w29g<unsigned int>(char const*, char const*, char*, long, long, lon",
+        "calls": 7936,
+        "total_ms": 593.95,
+        "pct": 1.14
+      },
+      {
+        "name": "void ssm_conv_prefill_w32y_f32<true>(float const*, float const*, float const*, float*, lon",
+        "calls": 7680,
+        "total_ms": 591.31,
+        "pct": 1.14
+      },
+      {
+        "name": "Cijk_Alik_Bljk_HSS_BH_MT160x256x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMA",
+        "calls": 2772,
+        "total_ms": 585.44,
+        "pct": 1.12
+      },
+      {
+        "name": "void k_get_rows<32, 1, &(dequantize_q8_0(void const*, long, int, HIP_vector_type<float, 2u",
+        "calls": 4252,
+        "total_ms": 541.57,
+        "pct": 1.04
+      }
+    ],
+    "v13": [
+      {
+        "name": "w33j_mul_mat_q8_0_moe(char const*, int const*, int const*, int const*, float*, int, int, i",
+        "calls": 29952,
+        "total_ms": 17587.27,
+        "pct": 32.5
+      },
+      {
+        "name": "Cijk_Alik_Bljk_HSS_BH_MT64x32x64_MI16x16x16x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS",
+        "calls": 7681,
+        "total_ms": 5745.19,
+        "pct": 10.62
+      },
+      {
+        "name": "void k_qsa_sparse_attn_w32x<256, 8, (ggml_type)8, (ggml_type)8, false, qsa_params>(qsa_par",
+        "calls": 3570,
+        "total_ms": 2984.89,
+        "pct": 5.52
+      },
+      {
+        "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMA",
+        "calls": 9984,
+        "total_ms": 1937.93,
+        "pct": 3.58
+      },
+      {
+        "name": "void gdn_ch_scan<128, 1, float, true>(float const*, float const*, float const*, float cons",
+        "calls": 7680,
+        "total_ms": 1790.69,
+        "pct": 3.31
+      },
+      {
+        "name": "void k_top_k_w34c<top_k_w34c_blocks>(top_k_w34c_blocks, int*, unsigned int*, int, int)",
+        "calls": 2426,
+        "total_ms": 1240.74,
+        "pct": 2.29
+      },
+      {
+        "name": "Cijk_Alik_Bljk_HSS_BH_MT64x64x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS0",
+        "calls": 10240,
+        "total_ms": 1114.91,
+        "pct": 2.06
+      },
+      {
+        "name": "Cijk_Alik_Bljk_HSS_BH_MT128x96x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS",
+        "calls": 10080,
+        "total_ms": 1052.86,
+        "pct": 1.95
+      },
+      {
+        "name": "Cijk_Alik_Bljk_HSS_BH_MT16x16x128_MI16x16x16x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMA",
+        "calls": 10240,
+        "total_ms": 1008.16,
+        "pct": 1.86
+      },
+      {
+        "name": "h20_q8_0_packed_to_f16_vec(void const*, __half*, long, int)",
+        "calls": 20736,
+        "total_ms": 920.16,
+        "pct": 1.7
+      },
+      {
+        "name": "void w32w_mm_ids<8>(int const*, int*, int*, int*, int, int, int, int, int, bool, int)",
+        "calls": 19968,
+        "total_ms": 761.65,
+        "pct": 1.41
+      },
+      {
+        "name": "void rms_norm_w32v_f32<256, true, false>(float const*, float*, int, long, long, long, floa",
+        "calls": 21400,
+        "total_ms": 746.9,
+        "pct": 1.38
+      },
+      {
+        "name": "k_q4hc_combine(float const*, long, long, float const*, long, char const*, long, float*, in",
+        "calls": 19968,
+        "total_ms": 729.14,
+        "pct": 1.35
+      },
+      {
+        "name": "void gdn_ch_prep<128, true>(float const*, float const*, float const*, float const*, float*",
+        "calls": 7680,
+        "total_ms": 678.14,
+        "pct": 1.25
+      },
+      {
+        "name": "void k_qsa_idxfuse_reduce<true>(float const*, float const*, float*, int)",
+        "calls": 2501,
+        "total_ms": 673.68,
+        "pct": 1.24
+      },
+      {
+        "name": "h20_f32_to_f16_vec(float const*, __half*, long)",
+        "calls": 61184,
+        "total_ms": 664.45,
+        "pct": 1.23
+      },
+      {
+        "name": "void ssm_conv_prefill_w32y_f32<true>(float const*, float const*, float const*, float*, lon",
+        "calls": 7680,
+        "total_ms": 613.34,
+        "pct": 1.13
+      },
+      {
+        "name": "void concat_dim0_tiled_w29g<unsigned int>(char const*, char const*, char*, long, long, lon",
+        "calls": 7936,
+        "total_ms": 607.35,
+        "pct": 1.12
+      },
+      {
+        "name": "Cijk_Alik_Bljk_HSS_BH_MT160x256x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMA",
+        "calls": 2772,
+        "total_ms": 590.97,
+        "pct": 1.09
+      },
+      {
+        "name": "void k_get_rows<32, 1, &(dequantize_q8_0(void const*, long, int, HIP_vector_type<float, 2u",
+        "calls": 4252,
+        "total_ms": 549.18,
+        "pct": 1.01
+      }
+    ]
+  }
+}
