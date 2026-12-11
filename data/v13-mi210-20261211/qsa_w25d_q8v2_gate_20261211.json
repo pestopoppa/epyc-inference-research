@@ -1,0 +1,142 @@
+{
+  "schema": "qsa-w25d-q8v2-gate.v1",
+  "timestamp_utc": "2026-12-11T03:24:01.233382+00:00",
+  "tbo": {
+    "qsa_def_v2": {
+      "rc": 0,
+      "passed": 69,
+      "total": 69,
+      "pass": true
+    },
+    "qsa_min1_v2": {
+      "rc": 0,
+      "passed": 69,
+      "total": 69,
+      "pass": true
+    }
+  },
+  "kernel_perf_abba": {},
+  "live_abba": {
+    "d64k_np1_mr4": {
+      "old_tps": 116.77,
+      "new_tps": 121.99,
+      "gain_pct": 4.47,
+      "greedy_match": true,
+      "runs": {
+        "old": [
+          {
+            "tps": 119.15,
+            "sha": "e3b0c44298fc1c14",
+            "hbm_post": 67.0
+          },
+          {
+            "tps": 114.39,
+            "sha": "e3b0c44298fc1c14",
+            "hbm_post": 75.0
+          }
+        ],
+        "new": [
+          {
+            "tps": 121.09,
+            "sha": "e3b0c44298fc1c14",
+            "hbm_post": 74.0
+          },
+          {
+            "tps": 122.89,
+            "sha": "e3b0c44298fc1c14",
+            "hbm_post": 75.0
+          }
+        ]
+      }
+    },
+    "d128k_np1_def": {
+      "old_tps": 116.34,
+      "new_tps": 117.77,
+      "gain_pct": 1.23,
+      "greedy_match": true,
+      "runs": {
+        "old": [
+          {
+            "tps": 116.68,
+            "sha": "e3b0c44298fc1c14",
+            "hbm_post": 76.0
+          },
+          {
+            "tps": 116.01,
+            "sha": "e3b0c44298fc1c14",
+            "hbm_post": 76.0
+          }
+        ],
+        "new": [
+          {
+            "tps": 117.91,
+            "sha": "e3b0c44298fc1c14",
+            "hbm_post": 76.0
+          },
+          {
+            "tps": 117.62,
+            "sha": "e3b0c44298fc1c14",
+            "hbm_post": 76.0
+          }
+        ]
+      }
+    },
+    "d32k_np4_mr4": {
+      "old_tps": 270.29,
+      "new_tps": 277.25,
+      "gain_pct": 2.58,
+      "greedy_match": true,
+      "runs": {
+        "old": [
+          {
+            "tps": 265.09,
+            "per_slot": 66.27,
+            "shas": [
+              "e3b0c44298fc",
+              "e3b0c44298fc",
+              "e3b0c44298fc",
+              "e3b0c44298fc"
+            ],
+            "hbm_post": 74.0
+          },
+          {
+            "tps": 275.5,
+            "per_slot": 68.88,
+            "shas": [
+              "e3b0c44298fc",
+              "e3b0c44298fc",
+              "e3b0c44298fc",
+              "e3b0c44298fc"
+            ],
+            "hbm_post": 74.0
+          }
+        ],
+        "new": [
+          {
+            "tps": 275.86,
+            "per_slot": 68.97,
+            "shas": [
+              "e3b0c44298fc",
+              "e3b0c44298fc",
+              "e3b0c44298fc",
+              "e3b0c44298fc"
+            ],
+            "hbm_post": 74.0
+          },
+          {
+            "tps": 278.64,
+            "per_slot": 69.66,
+            "shas": [
+              "e3b0c44298fc",
+              "e3b0c44298fc",
+              "e3b0c44298fc",
+              "e3b0c44298fc"
+            ],
+            "hbm_post": 75.0
+          }
+        ]
+      }
+    }
+  },
+  "all_tbo_pass": true
+}
