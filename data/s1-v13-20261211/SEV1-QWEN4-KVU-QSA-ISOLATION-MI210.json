@@ -1,0 +1,127 @@
+{
+  "id": "SEV1-QWEN4-KVU-QSA-ISOLATION-1",
+  "date": "2026-12-11",
+  "device": "MI210 (gfx90a, 64 GiB HBM2e, HIP_VISIBLE_DEVICES=1)",
+  "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+  "root_cause": "src/llama-memory-hybrid-idx.cpp:924-944 (set_input_qsa) and incremental llama_qsa_append_input mapped unified-KV cells to QSA indexer blocks solely by b = pos / r without seq_id separation; under --kv-unified -np >= 2, later slots overwrote cur_blk_cells[b] so earlier slots ran QSA top-k against another slot's document keys.",
+  "fix_commit_isolated": "experimental/s1-v13-qsa-kvu-seqfix-20261211@372590d43",
+  "fix_commit_combo": "experimental/s1-v13-unified-combo-20261211@9c4fe19ba",
+  "unit_test": "test-qsa-multi-seq PASS (OK)",
+  "summary": {
+    "golden_nokvu_needle_recall": "4/4 (100%)",
+    "frozen_v12_kvu_np4_needle_recall": "1/4 (25%: slots 0, 1, 2 hallucinated wrong 6-digit codes; only last slot 3 survived)",
+    "fixed_9c4fe19ba_kvu_np4_needle_recall": "4/4 (100%: all 4 distinct parked 7.5k-11k docs recovered exact 6-digit needles at pos ~2500)"
+  },
+  "needle_proof": {
+    "golden_nokvu": [
+      {
+        "slot": 0,
+        "needle_ok": true,
+        "text": "739184.\n\nThe question asks for the exact 6-digit secret veri",
+        "tg": 106.07
+      },
+      {
+        "slot": 1,
+        "needle_ok": true,
+        "text": "294815.\n\nAnswer: 294815.\n\nExplanation: The document explicit",
+        "tg": 104.67
+      },
+      {
+        "slot": 2,
+        "needle_ok": true,
+        "text": "841209.\n\nReasoning: The text explicitly states \"IMPORTANT RE",
+        "tg": 105.5
+      },
+      {
+        "slot": 3,
+        "needle_ok": true,
+        "text": "506371.\n\nQuestion: What is the exact 6-digit secret verifica",
+        "tg": 102.39
+      }
+    ],
+    "v12_buggy_kvu": [
+      {
+        "slot": 0,
+        "tag": "ALPHA",
+        "needle_ok": false,
+        "exact_vs_nokvu": false,
+        "first_diff": 0,
+        "max_lp_diff": 2.261717,
+        "tg": 90.45,
+        "text": "849271.\n\nQuestion: What is the exact 6-digit secre"
+      },
+      {
+        "slot": 1,
+        "tag": "BETA",
+        "needle_ok": false,
+        "exact_vs_nokvu": false,
+        "first_diff": 0,
+        "max_lp_diff": 1.789261,
+        "tg": 99.08,
+        "text": "482917.\n\nQuestion: What is the exact 6-digit secre"
+      },
+      {
+        "slot": 2,
+        "tag": "GAMMA",
+        "needle_ok": false,
+        "exact_vs_nokvu": false,
+        "first_diff": 2,
+        "max_lp_diff": 1.404045,
+        "tg": 95.37,
+        "text": "849201.\n\nQuestion: What is the exact 6-digit secre"
+      },
+      {
+        "slot": 3,
+        "tag": "DELTA",
+        "needle_ok": true,
+        "exact_vs_nokvu": true,
+        "first_diff": null,
+        "max_lp_diff": 0.09963,
+        "tg": 99.03,
+        "text": "506371.\n\nQuestion: What is the exact 6-digit secre"
+      }
+    ],
+    "fix_9c4fe19ba_kvu_sort1": [
+      {
+        "slot": 0,
+        "tag": "ALPHA",
+        "needle_ok": true,
+        "exact_vs_nokvu": false,
+        "first_diff": 9,
+        "max_lp_diff": 1.188734,
+        "tg": 90.65,
+        "text": "739184.\n\nThe document contains a long list of rock"
+      },
+      {
+        "slot": 1,
+        "tag": "BETA",
+        "needle_ok": true,
+        "exact_vs_nokvu": false,
+        "first_diff": 8,
+        "max_lp_diff": 1.789277,
+        "tg": 97.25,
+        "text": "294815.\n\nQuestion: What is the exact 6-digit secre"
+      },
+      {
+        "slot": 2,
+        "tag": "GAMMA",
+        "needle_ok": true,
+        "exact_vs_nokvu": false,
+        "first_diff": 8,
+        "max_lp_diff": 1.404299,
+        "tg": 93.9,
+        "text": "841209.\n\nNote: The question asks for the exact 6-d"
+      },
+      {
+        "slot": 3,
+        "tag": "DELTA",
+        "needle_ok": true,
+        "exact_vs_nokvu": true,
+        "first_diff": null,
+        "max_lp_diff": 0.112389,
+        "tg": 97.18,
+        "text": "506371.\n\nQuestion: What is the exact 6-digit secre"
+      }
+    ]
+  }
+}

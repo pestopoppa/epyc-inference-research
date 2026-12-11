@@ -1,0 +1,41 @@
+{
+  "id": "W32X-2TOK-UNION-EVAL-1",
+  "date": "2026-12-11",
+  "device": "MI210 (gfx90a, 64 GiB HBM2e)",
+  "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+  "branch": "experimental/s1-v13-w32x-2tok-20261211",
+  "verdict": "DROP",
+  "correctness": "38/38 union_shift TBO PASS + 41/41 width=2051 TBO PASS, 0 VGPR spills",
+  "progression_d32k_prefill_rocprof": {
+    "baseline_1tok_w32x": {
+      "pp_tps": 2889.52,
+      "w32x_ms": 345.31,
+      "avg_us": 2031.2,
+      "vgpr": 220,
+      "occ_waves_per_simd": 2
+    },
+    "r1_64t_bitonic_union": {
+      "pp_tps": 2570.64,
+      "delta_pct": -9.3,
+      "note": "64-thread 91-barrier N=8192 bitonic union bottleneck"
+    },
+    "r2_256t_fib_hash_union": {
+      "pp_tps": 2784.58,
+      "union_ms": 13.17,
+      "union_avg_us": 77.5,
+      "w32x_ms": 704.98,
+      "w32x_avg_us": 4146.9,
+      "note": "pre-score prep_v/finite_v forced exposed vmcnt(0) stall"
+    },
+    "r3_deferred_vprep_mod_hash": {
+      "pp_tps": 2774.93,
+      "union_ms": 117.34,
+      "union_avg_us": 690.2,
+      "w32x_ms": 557.32,
+      "w32x_avg_us": 3278.4,
+      "vgpr": 250,
+      "occ_waves_per_simd": 2
+    }
+  },
+  "first_principles_reason": "Even with 0 spills, 2 waves/SIMD, 77.5us 256-thread LDS hash union, and deferred V-prep, paired=true climbs from 220 -> 250 VGPRs (250/256), starving instruction scheduling/pipelining (3278 vs 2031 us/call, 1.61x slower). Meanwhile 1-token W32X already executes adjacent query waves concurrently across MI210's 8 MiB shared L2, deduplicating ~60% shared KV cells for free without VGPR or union overhead."
+}
