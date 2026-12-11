@@ -1,0 +1,488 @@
+{
+  "task_id": "KPF-50-GV7-ROUTE-GATE",
+  "branch": "experimental/s1-v13-candidate-20261211",
+  "commit": "48822efca",
+  "tbo_kv_rows": {
+    "passed": 74,
+    "total": 74,
+    "ok": true
+  },
+  "inplace_bitwise_verify": {
+    "exact": 16,
+    "total": 16,
+    "ok": true,
+    "lines": [
+      "FA_ROWS_INPLACE_VERIFY fattn: node=node_224 Q=[256,512,24] K=[16896,4] q8_0/q8_0 n=3145728 n_bitwise_diff=0 max_abs_diff=0 BITWISE_IDENTICAL",
+      "FA_ROWS_INPLACE_VERIFY fattn: node=node_463 Q=[256,512,24] K=[16896,4] q8_0/q8_0 n=3145728 n_bitwise_diff=0 max_abs_diff=0 BITWISE_IDENTICAL",
+      "FA_ROWS_INPLACE_VERIFY fattn: node=node_702 Q=[256,512,24] K=[16896,4] q8_0/q8_0 n=3145728 n_bitwise_diff=0 max_abs_diff=0 BITWISE_IDENTICAL",
+      "FA_ROWS_INPLACE_VERIFY fattn: node=node_941 Q=[256,512,24] K=[16896,4] q8_0/q8_0 n=3145728 n_bitwise_diff=0 max_abs_diff=0 BITWISE_IDENTICAL",
+      "FA_ROWS_INPLACE_VERIFY fattn: node=node_1180 Q=[256,512,24] K=[16896,4] q8_0/q8_0 n=3145728 n_bitwise_diff=0 max_abs_diff=0 BITWISE_IDENTICAL",
+      "FA_ROWS_INPLACE_VERIFY fattn: node=node_1419 Q=[256,512,24] K=[16896,4] q8_0/q8_0 n=3145728 n_bitwise_diff=0 max_abs_diff=0 BITWISE_IDENTICAL",
+      "FA_ROWS_INPLACE_VERIFY fattn: node=node_1658 Q=[256,512,24] K=[16896,4] q8_0/q8_0 n=3145728 n_bitwise_diff=0 max_abs_diff=0 BITWISE_IDENTICAL",
+      "FA_ROWS_INPLACE_VERIFY fattn: node=node_1897 Q=[256,512,24] K=[16896,4] q8_0/q8_0 n=3145728 n_bitwise_diff=0 max_abs_diff=0 BITWISE_IDENTICAL",
+      "FA_ROWS_INPLACE_VERIFY fattn: node=node_2136 Q=[256,512,24] K=[16896,4] q8_0/q8_0 n=3145728 n_bitwise_diff=0 max_abs_diff=0 BITWISE_IDENTICAL",
+      "FA_ROWS_INPLACE_VERIFY fattn: node=node_2375 Q=[256,512,24] K=[16896,4] q8_0/q8_0 n=3145728 n_bitwise_diff=0 max_abs_diff=0 BITWISE_IDENTICAL",
+      "FA_ROWS_INPLACE_VERIFY fattn: node=node_2614 Q=[256,512,24] K=[16896,4] q8_0/q8_0 n=3145728 n_bitwise_diff=0 max_abs_diff=0 BITWISE_IDENTICAL",
+      "FA_ROWS_INPLACE_VERIFY fattn: node=node_2853 Q=[256,512,24] K=[16896,4] q8_0/q8_0 n=3145728 n_bitwise_diff=0 max_abs_diff=0 BITWISE_IDENTICAL",
+      "FA_ROWS_INPLACE_VERIFY fattn: node=node_3092 Q=[256,512,24] K=[16896,4] q8_0/q8_0 n=3145728 n_bitwise_diff=0 max_abs_diff=0 BITWISE_IDENTICAL",
+      "FA_ROWS_INPLACE_VERIFY fattn: node=node_3331 Q=[256,512,24] K=[16896,4] q8_0/q8_0 n=3145728 n_bitwise_diff=0 max_abs_diff=0 BITWISE_IDENTICAL",
+      "FA_ROWS_INPLACE_VERIFY fattn: node=node_3570 Q=[256,512,24] K=[16896,4] q8_0/q8_0 n=3145728 n_bitwise_diff=0 max_abs_diff=0 BITWISE_IDENTICAL",
+      "FA_ROWS_INPLACE_VERIFY fattn: node=node_3809 Q=[256,512,24] K=[16896,4] q8_0/q8_0 n=3145728 n_bitwise_diff=0 max_abs_diff=0 BITWISE_IDENTICAL"
+    ]
+  },
+  "unshared_4x16k": {
+    "gv7_on": {
+      "tag": "q38_4x16k_gv7_ON",
+      "prefill": [
+        {
+          "slot": 0,
+          "prompt_n": 16221,
+          "pp_tps": 1210.81
+        },
+        {
+          "slot": 1,
+          "prompt_n": 16170,
+          "pp_tps": 1186.11
+        },
+        {
+          "slot": 2,
+          "prompt_n": 16356,
+          "pp_tps": 1035.84
+        },
+        {
+          "slot": 3,
+          "prompt_n": 16243,
+          "pp_tps": 991.24
+        }
+      ],
+      "decode_4way": [
+        {
+          "slot": 0,
+          "cache_n": 16217,
+          "pred_n": 128,
+          "tg_tps": 13.26,
+          "wall_s": 9.833
+        },
+        {
+          "slot": 1,
+          "cache_n": 16166,
+          "pred_n": 128,
+          "tg_tps": 13.24,
+          "wall_s": 9.848
+        },
+        {
+          "slot": 2,
+          "cache_n": 16352,
+          "pred_n": 128,
+          "tg_tps": 13.22,
+          "wall_s": 9.863
+        },
+        {
+          "slot": 3,
+          "cache_n": 16239,
+          "pred_n": 128,
+          "tg_tps": 13.2,
+          "wall_s": 9.878
+        }
+      ],
+      "decode_agg_tps": 51.82,
+      "decode_wall_s": 9.88,
+      "inplace_verify_lines": [],
+      "engaged_lines": [
+        "[LLAMA_QKV_CONCAT] engaged: 16 layers bound to a zero-copy Q|K|V view, 0 kept separate",
+        "0.16.779.883 W ggml_cuda_fattn_rows_prefill_ck_try: GGML_HIP_FA_ROWS_PREFILL_CK engaged: n_kv=16896 -> n_rows=512 x n_slices=1, n_q=512 per slice, L=512 q8_0",
+        "0.30.339.655 W ggml_cuda_fattn_rows_gather_run: GGML_CUDA_FA_ROWS_INPLACE engaged: n_kv=32512 -> n_rows=16384 x n_slices=1, in-place K/V read (no K/V gather)"
+      ]
+    },
+    "gv7_off": {
+      "tag": "q38_4x16k_gv7_OFF",
+      "prefill": [
+        {
+          "slot": 0,
+          "prompt_n": 16221,
+          "pp_tps": 1186.03
+        },
+        {
+          "slot": 1,
+          "prompt_n": 16170,
+          "pp_tps": 995.19
+        },
+        {
+          "slot": 2,
+          "prompt_n": 16356,
+          "pp_tps": 976.2
+        },
+        {
+          "slot": 3,
+          "prompt_n": 16243,
+          "pp_tps": 975.93
+        }
+      ],
+      "decode_4way": [
+        {
+          "slot": 0,
+          "cache_n": 16217,
+          "pred_n": 128,
+          "tg_tps": 11.15,
+          "wall_s": 11.668
+        },
+        {
+          "slot": 1,
+          "cache_n": 16166,
+          "pred_n": 128,
+          "tg_tps": 11.13,
+          "wall_s": 11.683
+        },
+        {
+          "slot": 2,
+          "cache_n": 16352,
+          "pred_n": 128,
+          "tg_tps": 11.12,
+          "wall_s": 11.698
+        },
+        {
+          "slot": 3,
+          "cache_n": 16239,
+          "pred_n": 128,
+          "tg_tps": 11.1,
+          "wall_s": 11.713
+        }
+      ],
+      "decode_agg_tps": 43.71,
+      "decode_wall_s": 11.714,
+      "inplace_verify_lines": [],
+      "engaged_lines": [
+        "[LLAMA_QKV_CONCAT] engaged: 16 layers bound to a zero-copy Q|K|V view, 0 kept separate",
+        "0.16.639.433 W ggml_cuda_fattn_rows_prefill_ck_try: GGML_HIP_FA_ROWS_PREFILL_CK engaged: n_kv=16896 -> n_rows=512 x n_slices=1, n_q=512 per slice, L=512 q8_0",
+        "0.32.800.870 W ggml_cuda_fattn_rows_gather_run: GGML_CUDA_FA_ROWS_INPLACE engaged: n_kv=32512 -> n_rows=16384 x n_slices=1, in-place K/V read (no K/V gather)",
+        "1.06.481.693 W ggml_cuda_fattn_rows_gather_run: GGML_HIP_FA_VEC_KVROWS_V1 engaged: D=256 type=q8_0 n_kv=65024 -> n_rows=16384 x n_slices=4 (zero-copy K/V/mask indexed vec FA)"
+      ]
+    },
+    "speedup": 1.1855
+  },
+  "unshared_4x32k": {
+    "gv7_on": {
+      "tag": "q38_4x32k_gv7_ON",
+      "prefill": [
+        {
+          "slot": 0,
+          "prompt_n": 32614,
+          "pp_tps": 1028.88
+        },
+        {
+          "slot": 1,
+          "prompt_n": 32517,
+          "pp_tps": 931.26
+        },
+        {
+          "slot": 2,
+          "prompt_n": 32597,
+          "pp_tps": 927.79
+        },
+        {
+          "slot": 3,
+          "prompt_n": 32406,
+          "pp_tps": 923.46
+        }
+      ],
+      "decode_4way": [
+        {
+          "slot": 0,
+          "cache_n": 32610,
+          "pred_n": 128,
+          "tg_tps": 11.55,
+          "wall_s": 11.286
+        },
+        {
+          "slot": 1,
+          "cache_n": 32513,
+          "pred_n": 128,
+          "tg_tps": 11.54,
+          "wall_s": 11.302
+        },
+        {
+          "slot": 2,
+          "cache_n": 32593,
+          "pred_n": 128,
+          "tg_tps": 11.52,
+          "wall_s": 11.317
+        },
+        {
+          "slot": 3,
+          "cache_n": 32402,
+          "pred_n": 128,
+          "tg_tps": 11.5,
+          "wall_s": 11.332
+        }
+      ],
+      "decode_agg_tps": 45.18,
+      "decode_wall_s": 11.333,
+      "inplace_verify_lines": [],
+      "engaged_lines": [
+        "[LLAMA_QKV_CONCAT] engaged: 16 layers bound to a zero-copy Q|K|V view, 0 kept separate",
+        "0.34.655.654 W ggml_cuda_fattn_rows_prefill_ck_try: GGML_HIP_FA_ROWS_PREFILL_CK engaged: n_kv=33280 -> n_rows=512 x n_slices=1, n_q=512 per slice, L=512 q8_0",
+        "1.09.479.565 W ggml_cuda_fattn_rows_gather_run: GGML_CUDA_FA_ROWS_INPLACE engaged: n_kv=65280 -> n_rows=32768 x n_slices=1, in-place K/V read (no K/V gather)"
+      ]
+    },
+    "gv7_off": {
+      "tag": "q38_4x32k_gv7_OFF",
+      "prefill": [
+        {
+          "slot": 0,
+          "prompt_n": 32614,
+          "pp_tps": 1030.12
+        },
+        {
+          "slot": 1,
+          "prompt_n": 32517,
+          "pp_tps": 928.94
+        },
+        {
+          "slot": 2,
+          "prompt_n": 32597,
+          "pp_tps": 927.57
+        },
+        {
+          "slot": 3,
+          "prompt_n": 32406,
+          "pp_tps": 921.57
+        }
+      ],
+      "decode_4way": [
+        {
+          "slot": 0,
+          "cache_n": 32610,
+          "pred_n": 128,
+          "tg_tps": 8.68,
+          "wall_s": 15.027
+        },
+        {
+          "slot": 1,
+          "cache_n": 32513,
+          "pred_n": 128,
+          "tg_tps": 8.67,
+          "wall_s": 15.042
+        },
+        {
+          "slot": 2,
+          "cache_n": 32593,
+          "pred_n": 128,
+          "tg_tps": 8.66,
+          "wall_s": 15.057
+        },
+        {
+          "slot": 3,
+          "cache_n": 32402,
+          "pred_n": 128,
+          "tg_tps": 8.65,
+          "wall_s": 15.073
+        }
+      ],
+      "decode_agg_tps": 33.96,
+      "decode_wall_s": 15.075,
+      "inplace_verify_lines": [],
+      "engaged_lines": [
+        "[LLAMA_QKV_CONCAT] engaged: 16 layers bound to a zero-copy Q|K|V view, 0 kept separate",
+        "0.35.070.833 W ggml_cuda_fattn_rows_prefill_ck_try: GGML_HIP_FA_ROWS_PREFILL_CK engaged: n_kv=33280 -> n_rows=512 x n_slices=1, n_q=512 per slice, L=512 q8_0",
+        "1.09.980.517 W ggml_cuda_fattn_rows_gather_run: GGML_CUDA_FA_ROWS_INPLACE engaged: n_kv=65280 -> n_rows=32768 x n_slices=1, in-place K/V read (no K/V gather)",
+        "2.20.669.739 W ggml_cuda_fattn_rows_gather_run: GGML_HIP_FA_VEC_KVROWS_V1 engaged: D=256 type=q8_0 n_kv=130304 -> n_rows=32768 x n_slices=4 (zero-copy K/V/mask indexed vec FA)"
+      ]
+    },
+    "speedup": 1.3304
+  },
+  "forked_60k_4x80k": {
+    "gv7_on": {
+      "tag": "q38_4x80k_fork_gv7_ON",
+      "trunk_pp_tps": 898.03,
+      "prefill": [
+        {
+          "slot": 1,
+          "prompt_n": 19808,
+          "cache_n": 59878,
+          "pp_tps": 385.63
+        },
+        {
+          "slot": 2,
+          "prompt_n": 19802,
+          "cache_n": 59878,
+          "pp_tps": 716.48
+        },
+        {
+          "slot": 3,
+          "prompt_n": 19957,
+          "cache_n": 59878,
+          "pp_tps": 706.06
+        },
+        {
+          "slot": 0,
+          "prompt_n": 20020,
+          "cache_n": 59878,
+          "pp_tps": 714.3
+        }
+      ],
+      "decode_4way": [
+        {
+          "slot": 0,
+          "cache_n": 79894,
+          "pred_n": 128,
+          "tg_tps": 11.16,
+          "wall_s": 11.913
+        },
+        {
+          "slot": 1,
+          "cache_n": 79682,
+          "pred_n": 128,
+          "tg_tps": 10.99,
+          "wall_s": 11.821
+        },
+        {
+          "slot": 2,
+          "cache_n": 79676,
+          "pred_n": 128,
+          "tg_tps": 10.97,
+          "wall_s": 11.837
+        },
+        {
+          "slot": 3,
+          "cache_n": 79831,
+          "pred_n": 128,
+          "tg_tps": 11.15,
+          "wall_s": 11.927
+        }
+      ],
+      "decode_agg_tps": 42.92,
+      "decode_wall_s": 11.93,
+      "engaged_lines": [
+        "[LLAMA_QKV_CONCAT] engaged: 16 layers bound to a zero-copy Q|K|V view, 0 kept separate",
+        "2.01.505.212 W ggml_cuda_fattn_rows_prefill_ck_try: GGML_HIP_FA_ROWS_PREFILL_CK engaged: n_kv=80384 -> n_rows=60416 x n_slices=1, n_q=512 per slice, L=60390 q8_0",
+        "2.29.042.282 W ggml_cuda_fattn_rows_gather_run: GGML_CUDA_FA_ROWS_INPLACE engaged: n_kv=99584 -> n_rows=79872 x n_slices=1, in-place K/V read (no K/V gather)"
+      ]
+    },
+    "gv7_off": {
+      "tag": "q38_4x80k_fork_gv7_OFF",
+      "trunk_pp_tps": 897.08,
+      "prefill": [
+        {
+          "slot": 1,
+          "prompt_n": 19808,
+          "cache_n": 59878,
+          "pp_tps": 388.2
+        },
+        {
+          "slot": 2,
+          "prompt_n": 19802,
+          "cache_n": 59878,
+          "pp_tps": 715.77
+        },
+        {
+          "slot": 3,
+          "prompt_n": 19957,
+          "cache_n": 59878,
+          "pp_tps": 705.84
+        },
+        {
+          "slot": 0,
+          "prompt_n": 20020,
+          "cache_n": 59878,
+          "pp_tps": 714.15
+        }
+      ],
+      "decode_4way": [
+        {
+          "slot": 0,
+          "cache_n": 79894,
+          "pred_n": 128,
+          "tg_tps": 5.42,
+          "wall_s": 24.128
+        },
+        {
+          "slot": 1,
+          "cache_n": 79682,
+          "pred_n": 128,
+          "tg_tps": 5.38,
+          "wall_s": 23.987
+        },
+        {
+          "slot": 2,
+          "cache_n": 79676,
+          "pred_n": 128,
+          "tg_tps": 5.37,
+          "wall_s": 24.003
+        },
+        {
+          "slot": 3,
+          "cache_n": 79831,
+          "pred_n": 128,
+          "tg_tps": 5.42,
+          "wall_s": 24.142
+        }
+      ],
+      "decode_agg_tps": 21.21,
+      "decode_wall_s": 24.145,
+      "engaged_lines": [
+        "[LLAMA_QKV_CONCAT] engaged: 16 layers bound to a zero-copy Q|K|V view, 0 kept separate",
+        "2.01.236.975 W ggml_cuda_fattn_rows_prefill_ck_try: GGML_HIP_FA_ROWS_PREFILL_CK engaged: n_kv=80384 -> n_rows=60416 x n_slices=1, n_q=512 per slice, L=60390 q8_0",
+        "2.28.803.100 W ggml_cuda_fattn_rows_gather_run: GGML_CUDA_FA_ROWS_INPLACE engaged: n_kv=99584 -> n_rows=79872 x n_slices=1, in-place K/V read (no K/V gather)",
+        "3.25.493.424 W ggml_cuda_fattn_rows_gather_run: GGML_HIP_FA_VEC_KVROWS_V1 engaged: D=256 type=q8_0 n_kv=139520 -> n_rows=80128 x n_slices=4 (zero-copy K/V/mask indexed vec FA)"
+      ]
+    },
+    "speedup": 2.0236
+  },
+  "qwen4_sev1_resident": {
+    "park": [
+      {
+        "slot": 0,
+        "prompt_n": 14510,
+        "pp_tps": 2890.75
+      },
+      {
+        "slot": 1,
+        "prompt_n": 15860,
+        "pp_tps": 2840.79
+      },
+      {
+        "slot": 2,
+        "prompt_n": 15411,
+        "pp_tps": 2697.09
+      },
+      {
+        "slot": 3,
+        "prompt_n": 16311,
+        "pp_tps": 2665.72
+      }
+    ],
+    "recalls": [
+      {
+        "slot": 0,
+        "expected": "482917",
+        "hit": true,
+        "cache_n": 14510,
+        "out": "482917\nQuestion: What is the exact 6"
+      },
+      {
+        "slot": 1,
+        "expected": "739154",
+        "hit": true,
+        "cache_n": 15860,
+        "out": "739154.\nIMPORTANT SECRET ARCHIVE CODE FOR DOCUME"
+      },
+      {
+        "slot": 2,
+        "expected": "265843",
+        "hit": true,
+        "cache_n": 15411,
+        "out": "265843"
+      },
+      {
+        "slot": 3,
+        "expected": "914628",
+        "hit": true,
+        "cache_n": 16311,
+        "out": "914628.\nIMPORTANT SECRET ARCHIVE CODE FOR DOCUME"
+      }
+    ],
+    "ok": true
+  },
+  "all_gates_passed": true,
+  "verdict": "KEEP_DEFAULT_ON_CLOSE_KPF50"
+}
