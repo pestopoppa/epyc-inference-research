@@ -1,0 +1,306 @@
+{
+  "schema": "dual-mi210-ds41f-moecache.v1",
+  "timestamp_utc": "2026-12-11T06:45:33.621980+00:00",
+  "binary": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-multigpu-moecache-20261211/build-hip/bin/llama-server",
+  "arms": {
+    "2gpu_nc40_c72g_sh95": {
+      "status": "PASS",
+      "ncmoe": 40,
+      "moe_cache_mib": 73728,
+      "share": 0.95,
+      "dspark_nmax": 0,
+      "ts": "1,1",
+      "profile": false,
+      "load_s": 179.16,
+      "vram": {
+        "ROCm0_gib": 46.0,
+        "ROCm1_gib": 41.04,
+        "total_gib": 87.04
+      },
+      "numa_rss": {
+        "node0_gib": 0.055,
+        "node1_gib": 0.062,
+        "node2_gib": 240.786,
+        "node3_gib": 218.718
+      },
+      "n01_gib": 0.117,
+      "thermals": {
+        "ROCm0": {
+          "hbm_c": 39.0,
+          "junc_c": 37.0,
+          "pwr_w": 49.0
+        },
+        "ROCm1": {
+          "hbm_c": 33.0,
+          "junc_c": 34.0,
+          "pwr_w": 47.0
+        }
+      },
+      "pp_tps": 54.3,
+      "tg_cold": 10.24,
+      "tg_warm1": 17.33,
+      "tg_warm2": 16.23,
+      "acc_warm1": null,
+      "acc_warm2": null,
+      "sha_warm1": "1eb724266794",
+      "profile_lines": []
+    },
+    "2gpu_nc40_c88g_sh95": {
+      "status": "PASS",
+      "ncmoe": 40,
+      "moe_cache_mib": 90112,
+      "share": 0.95,
+      "dspark_nmax": 0,
+      "ts": "1,1",
+      "profile": false,
+      "load_s": 165.07,
+      "vram": {
+        "ROCm0_gib": 53.99,
+        "ROCm1_gib": 49.04,
+        "total_gib": 103.03
+      },
+      "numa_rss": {
+        "node0_gib": 0.055,
+        "node1_gib": 0.062,
+        "node2_gib": 267.978,
+        "node3_gib": 191.526
+      },
+      "n01_gib": 0.117,
+      "thermals": {
+        "ROCm0": {
+          "hbm_c": 39.0,
+          "junc_c": 37.0,
+          "pwr_w": 54.0
+        },
+        "ROCm1": {
+          "hbm_c": 32.0,
+          "junc_c": 33.0,
+          "pwr_w": 50.0
+        }
+      },
+      "pp_tps": 56.7,
+      "tg_cold": 10.31,
+      "tg_warm1": 16.46,
+      "tg_warm2": 16.94,
+      "acc_warm1": null,
+      "acc_warm2": null,
+      "sha_warm1": "5406d927e335",
+      "profile_lines": []
+    },
+    "2gpu_nc40_c96g_sh95": {
+      "status": "PASS",
+      "ncmoe": 40,
+      "moe_cache_mib": 98304,
+      "share": 0.95,
+      "dspark_nmax": 0,
+      "ts": "1,1",
+      "profile": false,
+      "load_s": 138.1,
+      "vram": {
+        "ROCm0_gib": 58.0,
+        "ROCm1_gib": 53.06,
+        "total_gib": 111.06
+      },
+      "numa_rss": {
+        "node0_gib": 0.055,
+        "node1_gib": 0.062,
+        "node2_gib": 277.217,
+        "node3_gib": 179.364
+      },
+      "n01_gib": 0.117,
+      "thermals": {
+        "ROCm0": {
+          "hbm_c": 39.0,
+          "junc_c": 37.0,
+          "pwr_w": 52.0
+        },
+        "ROCm1": {
+          "hbm_c": 32.0,
+          "junc_c": 33.0,
+          "pwr_w": 49.0
+        }
+      },
+      "pp_tps": 56.2,
+      "tg_cold": 9.31,
+      "tg_warm1": 18.2,
+      "tg_warm2": 17.51,
+      "acc_warm1": null,
+      "acc_warm2": null,
+      "sha_warm1": "2991526ca395",
+      "profile_lines": []
+    },
+    "2gpu_nc40_c96g_sh95_prf": {
+      "status": "PASS",
+      "ncmoe": 40,
+      "moe_cache_mib": 98304,
+      "share": 0.95,
+      "dspark_nmax": 0,
+      "ts": "1,1",
+      "profile": true,
+      "load_s": 134.52,
+      "vram": {
+        "ROCm0_gib": 58.0,
+        "ROCm1_gib": 53.06,
+        "total_gib": 111.06
+      },
+      "numa_rss": {
+        "node0_gib": 0.055,
+        "node1_gib": 0.062,
+        "node2_gib": 269.326,
+        "node3_gib": 190.178
+      },
+      "n01_gib": 0.117,
+      "thermals": {
+        "ROCm0": {
+          "hbm_c": 38.0,
+          "junc_c": 36.0,
+          "pwr_w": 51.0
+        },
+        "ROCm1": {
+          "hbm_c": 32.0,
+          "junc_c": 33.0,
+          "pwr_w": 48.0
+        }
+      },
+      "pp_tps": 56.8,
+      "tg_cold": 10.03,
+      "tg_warm1": 17.95,
+      "tg_warm2": 18.13,
+      "acc_warm1": null,
+      "acc_warm2": null,
+      "sha_warm1": "5406d927e335",
+      "profile_lines": []
+    },
+    "2gpu_nc40_c88g_sh0": {
+      "status": "PASS",
+      "ncmoe": 40,
+      "moe_cache_mib": 90112,
+      "share": 0.0,
+      "dspark_nmax": 0,
+      "ts": "1,1",
+      "profile": false,
+      "load_s": 125.39,
+      "vram": {
+        "ROCm0_gib": 53.99,
+        "ROCm1_gib": 49.09,
+        "total_gib": 103.08
+      },
+      "numa_rss": {
+        "node0_gib": 0.055,
+        "node1_gib": 0.041,
+        "node2_gib": 269.335,
+        "node3_gib": 190.144
+      },
+      "n01_gib": 0.096,
+      "thermals": {
+        "ROCm0": {
+          "hbm_c": 39.0,
+          "junc_c": 38.0,
+          "pwr_w": 55.0
+        },
+        "ROCm1": {
+          "hbm_c": 32.0,
+          "junc_c": 34.0,
+          "pwr_w": 51.0
+        }
+      },
+      "pp_tps": 57.4,
+      "tg_cold": 10.97,
+      "tg_warm1": 16.82,
+      "tg_warm2": 13.97,
+      "acc_warm1": null,
+      "acc_warm2": null,
+      "sha_warm1": "bb6ca448bebc",
+      "profile_lines": []
+    },
+    "2gpu_nc40_c82g_sh95_ds4": {
+      "status": "PASS",
+      "ncmoe": 40,
+      "moe_cache_mib": 83968,
+      "share": 0.95,
+      "dspark_nmax": 4,
+      "ts": "1,1",
+      "profile": false,
+      "load_s": 127.45,
+      "vram": {
+        "ROCm0_gib": 56.44,
+        "ROCm1_gib": 49.99,
+        "total_gib": 106.43
+      },
+      "numa_rss": {
+        "node0_gib": 0.056,
+        "node1_gib": 0.064,
+        "node2_gib": 269.334,
+        "node3_gib": 191.45
+      },
+      "n01_gib": 0.12,
+      "thermals": {
+        "ROCm0": {
+          "hbm_c": 40.0,
+          "junc_c": 38.0,
+          "pwr_w": 58.0
+        },
+        "ROCm1": {
+          "hbm_c": 34.0,
+          "junc_c": 35.0,
+          "pwr_w": 53.0
+        }
+      },
+      "pp_tps": 56.8,
+      "tg_cold": 10.21,
+      "tg_warm1": 16.18,
+      "tg_warm2": 16.68,
+      "acc_warm1": 0.3775,
+      "acc_warm2": 0.3973,
+      "sha_warm1": "802194b2f3fd",
+      "profile_lines": []
+    },
+    "2gpu_nc40_c82g_sh95_ds2": {
+      "status": "PASS",
+      "ncmoe": 40,
+      "moe_cache_mib": 83968,
+      "share": 0.95,
+      "dspark_nmax": 2,
+      "ts": "1,1",
+      "profile": false,
+      "load_s": 130.44,
+      "vram": {
+        "ROCm0_gib": 56.44,
+        "ROCm1_gib": 49.99,
+        "total_gib": 106.43
+      },
+      "numa_rss": {
+        "node0_gib": 0.056,
+        "node1_gib": 0.064,
+        "node2_gib": 269.31,
+        "node3_gib": 191.474
+      },
+      "n01_gib": 0.12,
+      "thermals": {
+        "ROCm0": {
+          "hbm_c": 40.0,
+          "junc_c": 38.0,
+          "pwr_w": 48.0
+        },
+        "ROCm1": {
+          "hbm_c": 33.0,
+          "junc_c": 35.0,
+          "pwr_w": 46.0
+        }
+      },
+      "pp_tps": 56.0,
+      "tg_cold": 9.69,
+      "tg_warm1": 16.67,
+      "tg_warm2": 15.45,
+      "acc_warm1": 0.5326,
+      "acc_warm2": 0.675,
+      "sha_warm1": "3f0d36ec195d",
+      "profile_lines": []
+    },
+    "2gpu_nc36_c64g_sh95_ds4": {
+      "status": "FAIL",
+      "rc": 1,
+      "tail": "l_load: error loading model: unable to allocate ROCm1 buffer\n2.11.583.228 E llama_model_load_from_file_impl: failed to load model\n2.11.583.236 E common_speculative_init_result: failed to load draft model, '/mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf'\n2.11.583.256 E srv    load_model: failed to load draft model, '/mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf'\n2.11.583.272 I srv    operator(): operator(): cleaning up before exit...\n2.11.588.142 E srv  llama_server: exiting due to model loading error\nllama_device_accept: lazy_skipped=1 flushed=0"
+    }
+  }
+}

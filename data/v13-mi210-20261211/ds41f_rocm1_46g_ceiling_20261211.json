@@ -1,0 +1,104 @@
+{
+  "nc40_c46g_sh95_24t": {
+    "status": "PASS",
+    "ncmoe": 40,
+    "moe_cache_mib": 47104,
+    "share": 0.95,
+    "dspark_nmax": 0,
+    "staged_h2d": false,
+    "profile": false,
+    "cpus": "56-71",
+    "threads": 16,
+    "load_s": 106.37,
+    "vram_gib": 61.17,
+    "numa_rss": {
+      "node0_gib": 0.03,
+      "node1_gib": 0.004,
+      "node2_gib": 267.043,
+      "node3_gib": 191.224
+    },
+    "n01_gib": 0.034,
+    "thermals": {
+      "edge_c": 39.0,
+      "junc_c": 42.0,
+      "hbm_c": 42.0,
+      "pwr_w": 110.0
+    },
+    "pp_tps": 59.1,
+    "tg_cold": 13.07,
+    "tg_warm1": 15.07,
+    "tg_warm2": 15.37,
+    "acc_warm1": null,
+    "acc_warm2": null,
+    "sha_warm1": "f7510c1a4acf",
+    "profile_lines": []
+  },
+  "nc40_c46g_sh99_24t": {
+    "status": "PASS",
+    "ncmoe": 40,
+    "moe_cache_mib": 47104,
+    "share": 0.99,
+    "dspark_nmax": 0,
+    "staged_h2d": false,
+    "profile": false,
+    "cpus": "48-71",
+    "threads": 24,
+    "load_s": 135.5,
+    "vram_gib": 61.17,
+    "numa_rss": {
+      "node0_gib": 0.03,
+      "node1_gib": 0.004,
+      "node2_gib": 267.68,
+      "node3_gib": 190.589
+    },
+    "n01_gib": 0.034,
+    "thermals": {
+      "edge_c": 40.0,
+      "junc_c": 42.0,
+      "hbm_c": 41.0,
+      "pwr_w": 108.0
+    },
+    "pp_tps": 59.0,
+    "tg_cold": 13.07,
+    "tg_warm1": 14.73,
+    "tg_warm2": 15.0,
+    "acc_warm1": null,
+    "acc_warm2": null,
+    "sha_warm1": "c2c367e3cddd",
+    "profile_lines": []
+  },
+  "nc40_c46g_sh95_prof": {
+    "status": "PASS",
+    "ncmoe": 40,
+    "moe_cache_mib": 47104,
+    "share": 0.95,
+    "dspark_nmax": 0,
+    "staged_h2d": false,
+    "profile": true,
+    "cpus": "48-71",
+    "threads": 24,
+    "load_s": 131.41,
+    "vram_gib": 61.17,
+    "numa_rss": {
+      "node0_gib": 0.03,
+      "node1_gib": 0.004,
+      "node2_gib": 267.689,
+      "node3_gib": 190.58
+    },
+    "n01_gib": 0.034,
+    "thermals": {
+      "edge_c": 40.0,
+      "junc_c": 41.0,
+      "hbm_c": 42.0,
+      "pwr_w": 112.0
+    },
+    "pp_tps": 59.7,
+    "tg_cold": 13.58,
+    "tg_warm1": 15.68,
+    "tg_warm2": 16.13,
+    "acc_warm1": null,
+    "acc_warm2": null,
+    "sha_warm1": "5406d927e335",
+    "profile_lines": []
+  }
+}
