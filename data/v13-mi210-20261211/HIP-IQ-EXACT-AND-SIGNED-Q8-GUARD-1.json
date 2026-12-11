@@ -1,0 +1,82 @@
+{
+  "base": "fdfabc802",
+  "scope": "HIP-IQ-EXACT-AND-SIGNED-Q8-GUARD-1",
+  "modified_files": [
+    "tests/test-backend-ops.cpp",
+    "ggml/src/ggml-cuda/fattn-common.cuh",
+    "ggml/src/ggml-hip/CMakeLists.txt"
+  ],
+  "iq_exact": {
+    "source": "https://github.com/ggml-org/llama.cpp/pull/34170",
+    "types": [
+      "IQ2_XXS",
+      "IQ2_XS",
+      "IQ2_S",
+      "IQ3_XXS"
+    ],
+    "n": [
+      1,
+      8,
+      16
+    ],
+    "absolute_error_limit": 0,
+    "fixture": "raw deterministic grid blocks, d=1, activations -127 and 9",
+    "arithmetic_negative_control": {
+      "method": "CPU dequantize fixture and simulate PR old truncating formulas; no GPU execution",
+      "IQ2_XXS": {
+        "exact": -235.875,
+        "truncated": -235,
+        "absolute_error": 0.875
+      },
+      "IQ2_XS": {
+        "exact": 18.125,
+        "truncated": 18,
+        "absolute_error": 0.125
+      },
+      "IQ2_S": {
+        "exact": 18.125,
+        "truncated": 18,
+        "absolute_error": 0.125
+      },
+      "IQ3_XXS": {
+        "exact": 37.5,
+        "truncated": 37,
+        "absolute_error": 0.5
+      }
+    }
+  },
+  "signed_q8": {
+    "source": "https://github.com/ggml-org/llama.cpp/pull/33585",
+    "findings": [
+      "fattn-common.cuh Q8_0 vector converter reads char2 as numeric codes; cast each lane to int8_t before half conversion",
+      "other attention Q8 unpack paths use int8_t; char pointers elsewhere are byte addressing",
+      "q2_K reference quantization/dequantization uses uint8_t packed codes and scales; q2_K Q8_1 vecdot uses packed integer dp4a and signed dot operands; no plain-char arithmetic found",
+      "convert.cu Q8_0 converter uses char2 numeric lanes and remains signed-char dependent",
+      "quantize.cu Q8_1 vector paths use char4 numeric lanes; integer correction sums depend on signedness, including local vec4 and DS4 paths; D2S6 sums original float values",
+      "vecdotq.cuh char4 table results are repacked as raw bytes, not summed as chars",
+      "HIP CMake had no explicit -fsigned-char; added target option. Generated HIP and CXX flags include -fsigned-char",
+      "convert.cu and quantize.cu explicit-int8 upstream port is outside permitted edit scope; HIP target flag guards those paths, other backends are not guarded"
+    ],
+    "gpu_execution": true
+  },
+  "configure": "passed",
+  "build": "passed",
+  "cpu_test": {
+    "passed": 12,
+    "total": 12,
+    "status": "passed",
+    "backend": "CPU",
+    "devices_hidden": "ROCR_VISIBLE_DEVICES=-1 HIP_VISIBLE_DEVICES=-1",
+    "hip_runtime": "reported no ROCm-capable device"
+  },
+  "diff_check": "passed",
+  "timestamp_utc": "2026-12-11T02:12:06.046683+00:00",
+  "branch": "experimental/s1-v13-iq-exact-guard-20261211",
+  "rocm_test": {
+    "passed": 12,
+    "total": 12,
+    "status": "passed",
+    "backend": "ROCm0 (AMD Instinct MI210 ROCm1, HIP_VISIBLE_DEVICES=1)",
+    "command": "test-backend-ops test -b ROCm0 -o MUL_MAT_IQ_EXACT"
+  }
+}
