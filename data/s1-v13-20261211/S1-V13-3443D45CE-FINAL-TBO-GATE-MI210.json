@@ -1,0 +1,102 @@
+{
+  "task_id": "S1-V13-3443D45CE-FINAL-TBO-GATE",
+  "commit": "3443d45ce",
+  "results": {
+    "test_qsa_multi_seq": {
+      "rc": 0,
+      "passed": null,
+      "total": null,
+      "wall_s": 0.02,
+      "ok": true
+    },
+    "tbo_top_k": {
+      "rc": 0,
+      "passed": 472,
+      "total": 472,
+      "wall_s": 1.13,
+      "ok": true
+    },
+    "tbo_top_k_sort1": {
+      "rc": 0,
+      "passed": 472,
+      "total": 472,
+      "wall_s": 1.06,
+      "ok": true
+    },
+    "tbo_fa_kv_rows": {
+      "rc": 0,
+      "passed": 74,
+      "total": 74,
+      "wall_s": 147.5,
+      "ok": true
+    },
+    "tbo_fa_kv_rows_inplace": {
+      "rc": 0,
+      "passed": 0,
+      "total": 0,
+      "wall_s": 0.26,
+      "ok": true
+    },
+    "tbo_fa_mla_d512": {
+      "rc": 0,
+      "passed": 257,
+      "total": 257,
+      "wall_s": 15.53,
+      "ok": true
+    },
+    "tbo_mm_f16": {
+      "rc": 0,
+      "passed": 289,
+      "total": 289,
+      "wall_s": 12.22,
+      "ok": true
+    },
+    "tbo_dsv4_hc_post": {
+      "rc": 0,
+      "passed": 7,
+      "total": 7,
+      "wall_s": 0.64,
+      "ok": true
+    },
+    "tbo_mm_id_mxfp4": {
+      "rc": 0,
+      "passed": 74,
+      "total": 74,
+      "wall_s": 3.58,
+      "ok": true
+    },
+    "tbo_fa_kv_rows_inplace_verify": {
+      "rc": 0,
+      "passed": 74,
+      "total": 74,
+      "wall_s": 147.11,
+      "ok": true,
+      "inplace_hits": 0
+    },
+    "tbo_mm_q2_0": {
+      "rc": 0,
+      "passed": 173,
+      "total": 173,
+      "wall_s": 6.12,
+      "ok": true,
+      "inplace_hits": 0
+    },
+    "tbo_mm_iq3_xxs": {
+      "rc": 0,
+      "passed": 19,
+      "total": 19,
+      "wall_s": 1.19,
+      "ok": true,
+      "inplace_hits": 0
+    },
+    "tbo_mm_id_q4_k": {
+      "rc": 0,
+      "passed": 0,
+      "total": 0,
+      "wall_s": 0.25,
+      "ok": true,
+      "inplace_hits": 0
+    }
+  },
+  "all_passed": true
+}
