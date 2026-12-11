@@ -1,0 +1,1520 @@
+{
+  "task_id": "QSA-TOPK-ORDER-REPEAT-1",
+  "date": "2026-12-11",
+  "device": "MI210 (gfx90a, 64 GiB HBM2e, HIP_VISIBLE_DEVICES=0)",
+  "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+  "local_worktree_commit": "d0e965164",
+  "branch": "experimental/s1-v13-qsa-topk-sort-20261211",
+  "verdict": {
+    "repro_nondeterminism": "CONFIRMED (1/5 greedy repeatability at d=32k & d=130k on both frozen v12 and s1-v13 with fused ggml_cuda_qsa_sparse engaged; d=1024 below k=2048 is 5/5 bit-exact 0.0000000)",
+    "sorted_row_fix_repeatability": "5/5 BIT-EXACT (max_top1_logprob_abs_diff = 0.0000000) at both d=32k & d=130k; 472/472 TBO TOP_K PASS; 0 VGPR spills",
+    "sorted_row_abba_verdict": "OPT_IN_ONLY (GGML_HIP_QSA_TOPK_SORT=1, default=0): multi-WG parallel bitmap sort cut sort latency from 118us (bitonic) -> 20.29us (1-WG bitmap) -> 11.31us (16-64 WG bitmap), reducing ABBA decode cost from -11.9%/-12.9% -> -5.52%/-3.08% -> -3.642% @ 32k / -1.241% @ 130k; rocprofv3 proves +113us/tok sort + +47us/tok downstream w25d ascending-order HBM/L2 slowdown (22.27->26.96us/call) exceeds <=1.0% default-ON gate",
+    "kld_drift": "0 set drift (472/472 TBO TOP_K exact index-set match + deterministic lowest-cell cutoff tie-break; only FP accumulation order in W25D changes)",
+    "two_token_w32x_gate": "GO (<= 1.60): d=32k median adjacent-token union ratio /2051 = 1.3935 (p10=1.2716, p90=1.5753); d=130k = 1.3715 (p10=1.2496, p90=1.5597) across all 10 QSA layers, 380 adjacent pairs each"
+  },
+  "adjacent_token_union_ratio_2051": {
+    "d32k": {
+      "median": 1.3935,
+      "p10": 1.2716,
+      "p90": 1.5753,
+      "n_pairs": 380,
+      "n_layers": 10,
+      "gate": "GO (<=1.60)"
+    },
+    "d130k": {
+      "median": 1.3715,
+      "p10": 1.2496,
+      "p90": 1.5597,
+      "n_pairs": 380,
+      "n_layers": 10,
+      "gate": "GO (<=1.60)"
+    }
+  },
+  "round1_bitonic_abba": {
+    "d32k_delta_pct": -11.9,
+    "d130k_delta_pct": -12.9,
+    "repeatability": "5/5 bit-exact 0.0000000"
+  },
+  "round2_1wg_bitmap": {
+    "tbo_top_k": [
+      "  472/472 tests passed",
+      "  Backend ROCm0: \u001b[1;32mOK\u001b[0m"
+    ],
+    "repeatability": {
+      "32768": {
+        "actual_prompt_tokens": 32603,
+        "exact_token_match": "5/5",
+        "exact_logprob_match": "5/5",
+        "first_diff_token_idx": null,
+        "max_top1_logprob_abs_diff": 0.0,
+        "tg_tps_runs": [
+          103.49,
+          106.74,
+          106.37,
+          102.6,
+          106.97
+        ],
+        "pp_tps_runs": [
+          2910.33,
+          2934.48,
+          2921.08,
+          2951.8,
+          2947.1
+        ]
+      },
+      "130048": {
+        "actual_prompt_tokens": 129954,
+        "exact_token_match": "5/5",
+        "exact_logprob_match": "5/5",
+        "first_diff_token_idx": null,
+        "max_top1_logprob_abs_diff": 0.0,
+        "tg_tps_runs": [
+          94.28,
+          93.58,
+          97.05,
+          94.19,
+          96.87
+        ],
+        "pp_tps_runs": [
+          2978.84,
+          2703.8,
+          2612.62,
+          2600.42,
+          2598.39
+        ]
+      }
+    },
+    "abba_decode": {
+      "A1_sort0": {
+        "32768": {
+          "tg_runs": [
+            114.44,
+            110.51,
+            114.6
+          ],
+          "median_tg": 114.44
+        },
+        "130048": {
+          "tg_runs": [
+            106.12,
+            110.06,
+            106.29
+          ],
+          "median_tg": 106.29
+        }
+      },
+      "B1_sort1": {
+        "32768": {
+          "tg_runs": [
+            113.09,
+            109.21,
+            113.1
+          ],
+          "median_tg": 113.09
+        },
+        "130048": {
+          "tg_runs": [
+            107.58,
+            108.83,
+            108.85
+          ],
+          "median_tg": 108.83
+        }
+      },
+      "B2_sort1": {
+        "32768": {
+          "tg_runs": [
+            109.48,
+            113.61,
+            113.51
+          ],
+          "median_tg": 113.51
+        },
+        "130048": {
+          "tg_runs": [
+            107.24,
+            104.67,
+            108.53
+          ],
+          "median_tg": 107.24
+        }
+      },
+      "A2_sort0": {
+        "32768": {
+          "tg_runs": [
+            115.34,
+            115.5,
+            111.25
+          ],
+          "median_tg": 115.34
+        },
+        "130048": {
+          "tg_runs": [
+            104.91,
+            110.34,
+            110.69
+          ],
+          "median_tg": 110.34
+        }
+      },
+      "summary_32768": {
+        "sort0_tps": 114.89,
+        "sort1_tps": 113.3,
+        "delta_pct": -1.384
+      },
+      "summary_130048": {
+        "sort0_tps": 108.31,
+        "sort1_tps": 108.03,
+        "delta_pct": -0.259
+      }
+    }
+  },
+  "round2_abba5_and_kld": {
+    "abba5": {
+      "A1_0": {
+        "32768": {
+          "runs": [
+            123.05,
+            119.3,
+            123.23,
+            118.78,
+            123.22
+          ],
+          "median": 123.05,
+          "mean": 121.52
+        },
+        "130048": {
+          "runs": [
+            110.63,
+            108.51,
+            111.39,
+            109.8,
+            113.24
+          ],
+          "median": 110.63,
+          "mean": 110.71
+        }
+      },
+      "B1_1": {
+        "32768": {
+          "runs": [
+            115.71,
+            113.32,
+            115.78,
+            113.53,
+            117.23
+          ],
+          "median": 115.71,
+          "mean": 115.11
+        },
+        "130048": {
+          "runs": [
+            108.41,
+            102.31,
+            107.67,
+            107.68,
+            107.73
+          ],
+          "median": 107.68,
+          "mean": 106.76
+        }
+      },
+      "B2_1": {
+        "32768": {
+          "runs": [
+            110.13,
+            112.77,
+            109.87,
+            113.12,
+            109.84
+          ],
+          "median": 110.13,
+          "mean": 111.15
+        },
+        "130048": {
+          "runs": [
+            107.7,
+            104.93,
+            107.81,
+            105.37,
+            107.87
+          ],
+          "median": 107.7,
+          "mean": 106.74
+        }
+      },
+      "A2_0": {
+        "32768": {
+          "runs": [
+            116.9,
+            113.4,
+            115.98,
+            114.01,
+            116.63
+          ],
+          "median": 115.98,
+          "mean": 115.38
+        },
+        "130048": {
+          "runs": [
+            111.61,
+            109.07,
+            111.6,
+            109.2,
+            112.0
+          ],
+          "median": 111.6,
+          "mean": 110.7
+        }
+      },
+      "summary_32768": {
+        "sort0_med": 119.52,
+        "sort1_med": 112.92,
+        "delta_pct": -5.518
+      },
+      "summary_130048": {
+        "sort0_med": 111.11,
+        "sort1_med": 107.69,
+        "delta_pct": -3.082
+      }
+    },
+    "kld_d32k_matched_prefix": {
+      "n_matched_tokens": 5,
+      "first_diff_vs_sort0": 5,
+      "mean_kl": 0.03307318,
+      "max_kl": 0.06377471
+    }
+  },
+  "round2_rocprof_ab": {
+    "sort0": {
+      "tg1": 108.86,
+      "tg2": 112.54,
+      "total_gpu_ms": 13770.37,
+      "kernels": [
+        {
+          "name": "void k_qsa_sparse_attn_w32x<256, 8, (ggml_type)8, (ggml_type)8, false, qsa_params>(qsa_params)",
+          "calls": 180,
+          "total_ms": 349.459,
+          "avg_us": 1941.44,
+          "pct": 2.538
+        },
+        {
+          "name": "void rms_norm_w32v_f32<256, true, false>(float const*, float*, int, long, long, long, float, float c",
+          "calls": 3830,
+          "total_ms": 162.096,
+          "avg_us": 42.32,
+          "pct": 1.177
+        },
+        {
+          "name": "void ssm_conv_prefill_w32y_f32<true>(float const*, float const*, float const*, float*, long, long, l",
+          "calls": 960,
+          "total_ms": 148.803,
+          "avg_us": 155.0,
+          "pct": 1.081
+        },
+        {
+          "name": "void k_topk_moe_fused_w32q<256, 8>(unsigned int const*, unsigned int*, int*, int)",
+          "calls": 16080,
+          "total_ms": 131.181,
+          "avg_us": 8.16,
+          "pct": 0.953
+        },
+        {
+          "name": "void w32w_mm_ids<8>(int const*, int*, int*, int*, int, int, int, int, int, bool, int)",
+          "calls": 2496,
+          "total_ms": 114.651,
+          "avg_us": 45.93,
+          "pct": 0.833
+        },
+        {
+          "name": "void k_norm_rope_set_rows_w32i<true, true, true>(w32i_args)",
+          "calls": 4340,
+          "total_ms": 101.052,
+          "avg_us": 23.28,
+          "pct": 0.734
+        },
+        {
+          "name": "void moe_weighted_reduction_f32_w32z<8>(HIP_vector_type<float, 4u> const*, float const*, float const",
+          "calls": 1248,
+          "total_ms": 100.181,
+          "avg_us": 80.27,
+          "pct": 0.728
+        },
+        {
+          "name": "void k_qsa_sparse_attn_w25d<256, 8, (ggml_type)8, (ggml_type)8, false, true>(qsa_params)",
+          "calls": 3980,
+          "total_ms": 88.631,
+          "avg_us": 22.27,
+          "pct": 0.644
+        },
+        {
+          "name": "void k_top_k_w34c<top_k_w34c_blocks>(top_k_w34c_blocks, int*, unsigned int*, int, int)",
+          "calls": 257,
+          "total_ms": 78.455,
+          "avg_us": 305.27,
+          "pct": 0.57
+        },
+        {
+          "name": "void mul_mat_vec_f_cdna_w32l<float, true, 0u>(float const*, float const*, float*, long, long, long, ",
+          "calls": 15924,
+          "total_ms": 74.028,
+          "avg_us": 4.65,
+          "pct": 0.538
+        },
+        {
+          "name": "void k_bin_bcast_w32z<&(op_mul(float, float)), 0>(HIP_vector_type<float, 4u> const*, float const*, H",
+          "calls": 2986,
+          "total_ms": 52.056,
+          "avg_us": 17.43,
+          "pct": 0.378
+        },
+        {
+          "name": "void rms_norm_w32v_f32<64, true, false>(float const*, float*, int, long, long, long, float, float co",
+          "calls": 960,
+          "total_ms": 43.431,
+          "avg_us": 45.24,
+          "pct": 0.315
+        },
+        {
+          "name": "qsa_score_blk_kernel(float const*, float const*, float const*, float*, int, int, long, long, long, l",
+          "calls": 4000,
+          "total_ms": 39.541,
+          "avg_us": 9.89,
+          "pct": 0.287
+        },
+        {
+          "name": "void k_qsa_idxfuse_reduce<true>(float const*, float const*, float*, int)",
+          "calls": 293,
+          "total_ms": 37.041,
+          "avg_us": 126.42,
+          "pct": 0.269
+        },
+        {
+          "name": "void k_cand_w25c_threshold<20, 12, true>(int*, int*, int, int const*, unsigned int const*, int, bool",
+          "calls": 4000,
+          "total_ms": 35.225,
+          "avg_us": 8.81,
+          "pct": 0.256
+        },
+        {
+          "name": "void k_qsa_sparse_combine_w25d<256, false>(float const*, HIP_vector_type<float, 2u> const*, float*, ",
+          "calls": 4000,
+          "total_ms": 25.619,
+          "avg_us": 6.4,
+          "pct": 0.186
+        },
+        {
+          "name": "k_q4t_qsa_pool(q4t_pool_args)",
+          "calls": 4300,
+          "total_ms": 23.849,
+          "avg_us": 5.55,
+          "pct": 0.173
+        },
+        {
+          "name": "void k_bin_bcast_w32z<&(op_add(float, float)), 0>(HIP_vector_type<float, 4u> const*, float const*, H",
+          "calls": 2173,
+          "total_ms": 22.61,
+          "avg_us": 10.4,
+          "pct": 0.164
+        },
+        {
+          "name": "void k_set_rows_quant_q8_0_w32<long>(float const*, long const*, block_q8_0*, long, long, long, long,",
+          "calls": 4340,
+          "total_ms": 21.699,
+          "avg_us": 5.0,
+          "pct": 0.158
+        },
+        {
+          "name": "void k_cand_w25c_threshold<0, 10, false>(int*, int*, int, int const*, unsigned int const*, int, bool",
+          "calls": 4000,
+          "total_ms": 21.412,
+          "avg_us": 5.35,
+          "pct": 0.155
+        },
+        {
+          "name": "k_cand_w25c_collect(float const*, int const*, unsigned int const*, int*, int*, int*, int, int, bool)",
+          "calls": 4000,
+          "total_ms": 20.246,
+          "avg_us": 5.06,
+          "pct": 0.147
+        },
+        {
+          "name": "void k_cand_w25c_threshold<10, 10, false>(int*, int*, int, int const*, unsigned int const*, int, boo",
+          "calls": 4000,
+          "total_ms": 19.196,
+          "avg_us": 4.8,
+          "pct": 0.139
+        },
+        {
+          "name": "void k_cand_w25c_hist<20, 12, true>(float const*, unsigned int const*, int const*, int*, int, int)",
+          "calls": 4000,
+          "total_ms": 18.259,
+          "avg_us": 4.56,
+          "pct": 0.133
+        },
+        {
+          "name": "void k_cand_w25c_hist<10, 10, false>(float const*, unsigned int const*, int const*, int*, int, int)",
+          "calls": 4000,
+          "total_ms": 18.11,
+          "avg_us": 4.53,
+          "pct": 0.132
+        },
+        {
+          "name": "void k_cand_w25c_hist<0, 10, false>(float const*, unsigned int const*, int const*, int*, int, int)",
+          "calls": 4000,
+          "total_ms": 18.092,
+          "avg_us": 4.52,
+          "pct": 0.131
+        },
+        {
+          "name": "void k_cand_exact_split<12, 10>(float const*, int*, int*, int*, unsigned int*, int, int, int, bool)",
+          "calls": 4000,
+          "total_ms": 18.087,
+          "avg_us": 4.52,
+          "pct": 0.131
+        },
+        {
+          "name": "qsa_score_expand_kernel(float const*, int const*, float const*, float*, int, int, int, long, long, l",
+          "calls": 4000,
+          "total_ms": 18.079,
+          "avg_us": 4.52,
+          "pct": 0.131
+        },
+        {
+          "name": "void k_bin_bcast_w32z<&(op_mul(float, float)), 2>(HIP_vector_type<float, 4u> const*, float const*, H",
+          "calls": 1104,
+          "total_ms": 11.746,
+          "avg_us": 10.64,
+          "pct": 0.085
+        },
+        {
+          "name": "void k_top_k_w34c<top_k_w34c_dense>(top_k_w34c_dense, int*, unsigned int*, int, int)",
+          "calls": 33,
+          "total_ms": 7.362,
+          "avg_us": 223.1,
+          "pct": 0.053
+        },
+        {
+          "name": "void k_qsa_idxfuse_expand<false>(float const*, float const*, int const*, float const*, float*, int, ",
+          "calls": 33,
+          "total_ms": 4.193,
+          "avg_us": 127.07,
+          "pct": 0.03
+        },
+        {
+          "name": "void k_bin_bcast_w32z<&(op_mul(float, float)), 3>(HIP_vector_type<float, 4u> const*, float const*, H",
+          "calls": 434,
+          "total_ms": 3.405,
+          "avg_us": 7.84,
+          "pct": 0.025
+        },
+        {
+          "name": "void k_q4hc_batch_down_w39m<(ggml_type)30, true, 4, false>(q4hc_down_args, q4w32o_cmb_args, float*, ",
+          "calls": 156,
+          "total_ms": 1.798,
+          "avg_us": 11.52,
+          "pct": 0.013
+        },
+        {
+          "name": "void k_q4hc_batch_down_w39m<(ggml_type)8, false, 4, false>(q4hc_down_args, q4w32o_cmb_args, float*, ",
+          "calls": 160,
+          "total_ms": 1.699,
+          "avg_us": 10.62,
+          "pct": 0.012
+        },
+        {
+          "name": "void k_top_k_radix<256>(float const*, int*, int, int, bool)",
+          "calls": 10,
+          "total_ms": 1.582,
+          "avg_us": 158.23,
+          "pct": 0.011
+        },
+        {
+          "name": "void mul_mat_vec_f_cdna_w32l<__hip_bfloat16, false, 0u>(__hip_bfloat16 const*, float const*, float*,",
+          "calls": 160,
+          "total_ms": 0.763,
+          "avg_us": 4.77,
+          "pct": 0.006
+        },
+        {
+          "name": "void mul_mat_vec_f_cdna_w32l<float, false, 65535u>(float const*, float const*, float*, long, long, l",
+          "calls": 78,
+          "total_ms": 0.574,
+          "avg_us": 7.36,
+          "pct": 0.004
+        },
+        {
+          "name": "void mul_mat_vec_f_cdna_w32l<float, false, 2u>(float const*, float const*, float*, long, long, long,",
+          "calls": 78,
+          "total_ms": 0.405,
+          "avg_us": 5.2,
+          "pct": 0.003
+        },
+        {
+          "name": "void k_qsa_idxfuse_expand<true>(float const*, float const*, int const*, float const*, float*, int, i",
+          "calls": 7,
+          "total_ms": 0.316,
+          "avg_us": 45.17,
+          "pct": 0.002
+        },
+        {
+          "name": "k_qsa_idxfuse_copy(float const*, float*, long)",
+          "calls": 2,
+          "total_ms": 0.025,
+          "avg_us": 12.64,
+          "pct": 0.0
+        }
+      ]
+    },
+    "sort1": {
+      "tg1": 110.12,
+      "tg2": 106.35,
+      "total_gpu_ms": 13863.83,
+      "kernels": [
+        {
+          "name": "void k_qsa_sparse_attn_w32x<256, 8, (ggml_type)8, (ggml_type)8, false, qsa_params>(qsa_params)",
+          "calls": 180,
+          "total_ms": 349.757,
+          "avg_us": 1943.1,
+          "pct": 2.523
+        },
+        {
+          "name": "void rms_norm_w32v_f32<256, true, false>(float const*, float*, int, long, long, long, float, float c",
+          "calls": 3830,
+          "total_ms": 162.103,
+          "avg_us": 42.32,
+          "pct": 1.169
+        },
+        {
+          "name": "void ssm_conv_prefill_w32y_f32<true>(float const*, float const*, float const*, float*, long, long, l",
+          "calls": 960,
+          "total_ms": 148.814,
+          "avg_us": 155.01,
+          "pct": 1.073
+        },
+        {
+          "name": "void k_topk_moe_fused_w32q<256, 8>(unsigned int const*, unsigned int*, int*, int)",
+          "calls": 16080,
+          "total_ms": 135.938,
+          "avg_us": 8.45,
+          "pct": 0.981
+        },
+        {
+          "name": "void w32w_mm_ids<8>(int const*, int*, int*, int*, int, int, int, int, int, bool, int)",
+          "calls": 2496,
+          "total_ms": 111.892,
+          "avg_us": 44.83,
+          "pct": 0.807
+        },
+        {
+          "name": "void k_qsa_sparse_attn_w25d<256, 8, (ggml_type)8, (ggml_type)8, false, true>(qsa_params)",
+          "calls": 3980,
+          "total_ms": 105.647,
+          "avg_us": 26.54,
+          "pct": 0.762
+        },
+        {
+          "name": "void moe_weighted_reduction_f32_w32z<8>(HIP_vector_type<float, 4u> const*, float const*, float const",
+          "calls": 1248,
+          "total_ms": 99.968,
+          "avg_us": 80.1,
+          "pct": 0.721
+        },
+        {
+          "name": "void k_norm_rope_set_rows_w32i<true, true, true>(w32i_args)",
+          "calls": 4340,
+          "total_ms": 99.126,
+          "avg_us": 22.84,
+          "pct": 0.715
+        },
+        {
+          "name": "void k_top_k_index_sort<2048, false>(int*, int, int, int const*, int const*)",
+          "calls": 4300,
+          "total_ms": 87.247,
+          "avg_us": 20.29,
+          "pct": 0.629
+        },
+        {
+          "name": "void k_top_k_w34c<top_k_w34c_blocks>(top_k_w34c_blocks, int*, unsigned int*, int, int)",
+          "calls": 257,
+          "total_ms": 78.485,
+          "avg_us": 305.39,
+          "pct": 0.566
+        },
+        {
+          "name": "void mul_mat_vec_f_cdna_w32l<float, true, 0u>(float const*, float const*, float*, long, long, long, ",
+          "calls": 15924,
+          "total_ms": 73.055,
+          "avg_us": 4.59,
+          "pct": 0.527
+        },
+        {
+          "name": "void k_bin_bcast_w32z<&(op_mul(float, float)), 0>(HIP_vector_type<float, 4u> const*, float const*, H",
+          "calls": 2986,
+          "total_ms": 52.074,
+          "avg_us": 17.44,
+          "pct": 0.376
+        },
+        {
+          "name": "void rms_norm_w32v_f32<64, true, false>(float const*, float*, int, long, long, long, float, float co",
+          "calls": 960,
+          "total_ms": 43.404,
+          "avg_us": 45.21,
+          "pct": 0.313
+        },
+        {
+          "name": "qsa_score_blk_kernel(float const*, float const*, float const*, float*, int, int, long, long, long, l",
+          "calls": 4000,
+          "total_ms": 39.137,
+          "avg_us": 9.78,
+          "pct": 0.282
+        },
+        {
+          "name": "void k_qsa_idxfuse_reduce<true>(float const*, float const*, float*, int)",
+          "calls": 293,
+          "total_ms": 37.041,
+          "avg_us": 126.42,
+          "pct": 0.267
+        },
+        {
+          "name": "void k_cand_w25c_threshold<20, 12, true>(int*, int*, int, int const*, unsigned int const*, int, bool",
+          "calls": 4000,
+          "total_ms": 36.796,
+          "avg_us": 9.2,
+          "pct": 0.265
+        },
+        {
+          "name": "void k_qsa_sparse_combine_w25d<256, false>(float const*, HIP_vector_type<float, 2u> const*, float*, ",
+          "calls": 4000,
+          "total_ms": 26.332,
+          "avg_us": 6.58,
+          "pct": 0.19
+        },
+        {
+          "name": "k_cand_w25c_collect(float const*, int const*, unsigned int const*, int*, int*, int*, int, int, bool)",
+          "calls": 4000,
+          "total_ms": 22.594,
+          "avg_us": 5.65,
+          "pct": 0.163
+        },
+        {
+          "name": "void k_bin_bcast_w32z<&(op_add(float, float)), 0>(HIP_vector_type<float, 4u> const*, float const*, H",
+          "calls": 2173,
+          "total_ms": 22.549,
+          "avg_us": 10.38,
+          "pct": 0.163
+        },
+        {
+          "name": "k_q4t_qsa_pool(q4t_pool_args)",
+          "calls": 4300,
+          "total_ms": 21.983,
+          "avg_us": 5.11,
+          "pct": 0.159
+        },
+        {
+          "name": "void k_set_rows_quant_q8_0_w32<long>(float const*, long const*, block_q8_0*, long, long, long, long,",
+          "calls": 4340,
+          "total_ms": 21.347,
+          "avg_us": 4.92,
+          "pct": 0.154
+        },
+        {
+          "name": "void k_cand_w25c_threshold<0, 10, false>(int*, int*, int, int const*, unsigned int const*, int, bool",
+          "calls": 4000,
+          "total_ms": 21.122,
+          "avg_us": 5.28,
+          "pct": 0.152
+        },
+        {
+          "name": "void k_cand_w25c_threshold<10, 10, false>(int*, int*, int, int const*, unsigned int const*, int, boo",
+          "calls": 4000,
+          "total_ms": 18.55,
+          "avg_us": 4.64,
+          "pct": 0.134
+        },
+        {
+          "name": "void k_cand_w25c_hist<20, 12, true>(float const*, unsigned int const*, int const*, int*, int, int)",
+          "calls": 4000,
+          "total_ms": 18.32,
+          "avg_us": 4.58,
+          "pct": 0.132
+        },
+        {
+          "name": "void k_cand_exact_split<12, 10>(float const*, int*, int*, int*, unsigned int*, int, int, int, bool)",
+          "calls": 4000,
+          "total_ms": 18.25,
+          "avg_us": 4.56,
+          "pct": 0.132
+        },
+        {
+          "name": "void k_cand_w25c_hist<0, 10, false>(float const*, unsigned int const*, int const*, int*, int, int)",
+          "calls": 4000,
+          "total_ms": 18.036,
+          "avg_us": 4.51,
+          "pct": 0.13
+        },
+        {
+          "name": "void k_cand_w25c_hist<10, 10, false>(float const*, unsigned int const*, int const*, int*, int, int)",
+          "calls": 4000,
+          "total_ms": 18.031,
+          "avg_us": 4.51,
+          "pct": 0.13
+        },
+        {
+          "name": "qsa_score_expand_kernel(float const*, int const*, float const*, float*, int, int, int, long, long, l",
+          "calls": 4000,
+          "total_ms": 18.017,
+          "avg_us": 4.5,
+          "pct": 0.13
+        },
+        {
+          "name": "void k_bin_bcast_w32z<&(op_mul(float, float)), 2>(HIP_vector_type<float, 4u> const*, float const*, H",
+          "calls": 1104,
+          "total_ms": 11.76,
+          "avg_us": 10.65,
+          "pct": 0.085
+        },
+        {
+          "name": "void k_top_k_w34c<top_k_w34c_dense>(top_k_w34c_dense, int*, unsigned int*, int, int)",
+          "calls": 33,
+          "total_ms": 7.355,
+          "avg_us": 222.87,
+          "pct": 0.053
+        },
+        {
+          "name": "void k_qsa_idxfuse_expand<false>(float const*, float const*, int const*, float const*, float*, int, ",
+          "calls": 33,
+          "total_ms": 4.183,
+          "avg_us": 126.76,
+          "pct": 0.03
+        },
+        {
+          "name": "void k_bin_bcast_w32z<&(op_mul(float, float)), 3>(HIP_vector_type<float, 4u> const*, float const*, H",
+          "calls": 434,
+          "total_ms": 3.411,
+          "avg_us": 7.86,
+          "pct": 0.025
+        },
+        {
+          "name": "void k_top_k_radix<256>(float const*, int*, int, int, bool)",
+          "calls": 10,
+          "total_ms": 1.945,
+          "avg_us": 194.51,
+          "pct": 0.014
+        },
+        {
+          "name": "void k_q4hc_batch_down_w39m<(ggml_type)30, true, 4, false>(q4hc_down_args, q4w32o_cmb_args, float*, ",
+          "calls": 156,
+          "total_ms": 1.773,
+          "avg_us": 11.37,
+          "pct": 0.013
+        },
+        {
+          "name": "void k_q4hc_batch_down_w39m<(ggml_type)8, false, 4, false>(q4hc_down_args, q4w32o_cmb_args, float*, ",
+          "calls": 160,
+          "total_ms": 1.71,
+          "avg_us": 10.69,
+          "pct": 0.012
+        },
+        {
+          "name": "void mul_mat_vec_f_cdna_w32l<__hip_bfloat16, false, 0u>(__hip_bfloat16 const*, float const*, float*,",
+          "calls": 160,
+          "total_ms": 0.759,
+          "avg_us": 4.74,
+          "pct": 0.005
+        },
+        {
+          "name": "void mul_mat_vec_f_cdna_w32l<float, false, 65535u>(float const*, float const*, float*, long, long, l",
+          "calls": 78,
+          "total_ms": 0.57,
+          "avg_us": 7.31,
+          "pct": 0.004
+        },
+        {
+          "name": "void mul_mat_vec_f_cdna_w32l<float, false, 2u>(float const*, float const*, float*, long, long, long,",
+          "calls": 78,
+          "total_ms": 0.406,
+          "avg_us": 5.21,
+          "pct": 0.003
+        },
+        {
+          "name": "void k_qsa_idxfuse_expand<true>(float const*, float const*, int const*, float const*, float*, int, i",
+          "calls": 7,
+          "total_ms": 0.314,
+          "avg_us": 44.82,
+          "pct": 0.002
+        },
+        {
+          "name": "k_qsa_idxfuse_copy(float const*, float*, long)",
+          "calls": 2,
+          "total_ms": 0.025,
+          "avg_us": 12.64,
+          "pct": 0.0
+        }
+      ]
+    }
+  },
+  "round3_multiwg_bitmap": {
+    "tbo_top_k": "472/472 PASS (verified immediately prior)",
+    "repeatability": {
+      "32768": {
+        "tok_match": "5/5",
+        "lp_match": "5/5",
+        "max_lp_diff": 0.0
+      },
+      "130048": {
+        "tok_match": "5/5",
+        "lp_match": "5/5",
+        "max_lp_diff": 0.0
+      }
+    },
+    "abba5": {
+      "A1_0": {
+        "32768": {
+          "runs": [
+            114.8,
+            111.76,
+            114.53,
+            111.19,
+            114.59
+          ],
+          "median": 114.53,
+          "mean": 113.37
+        },
+        "130048": {
+          "runs": [
+            107.59,
+            109.86,
+            107.77,
+            109.88,
+            107.79
+          ],
+          "median": 107.79,
+          "mean": 108.58
+        }
+      },
+      "B1_1": {
+        "32768": {
+          "runs": [
+            110.97,
+            113.47,
+            110.99,
+            113.67,
+            110.81
+          ],
+          "median": 110.99,
+          "mean": 111.98
+        },
+        "130048": {
+          "runs": [
+            106.92,
+            109.56,
+            106.9,
+            109.73,
+            107.07
+          ],
+          "median": 107.07,
+          "mean": 108.04
+        }
+      },
+      "B2_1": {
+        "32768": {
+          "runs": [
+            109.74,
+            112.78,
+            110.18,
+            112.94,
+            109.9
+          ],
+          "median": 110.18,
+          "mean": 111.11
+        },
+        "130048": {
+          "runs": [
+            106.0,
+            108.69,
+            105.73,
+            108.59,
+            108.72
+          ],
+          "median": 108.59,
+          "mean": 107.55
+        }
+      },
+      "A2_0": {
+        "32768": {
+          "runs": [
+            115.83,
+            116.06,
+            111.57,
+            115.0,
+            112.06
+          ],
+          "median": 115.0,
+          "mean": 114.1
+        },
+        "130048": {
+          "runs": [
+            110.6,
+            110.58,
+            107.41,
+            110.58,
+            107.29
+          ],
+          "median": 110.58,
+          "mean": 109.29
+        }
+      },
+      "summary_32768": {
+        "sort0_med": 114.77,
+        "sort1_med": 110.59,
+        "delta_pct": -3.642
+      },
+      "summary_130048": {
+        "sort0_med": 109.19,
+        "sort1_med": 107.83,
+        "delta_pct": -1.241
+      }
+    },
+    "rocprof_multiwg": [
+      {
+        "name": "void k_qsa_sparse_attn_w25d<256, 8, (ggml_type)8, (ggml_type)8, false, true>(qsa_params)",
+        "calls": 2540,
+        "avg_us": 26.96,
+        "min_us": 24.48
+      },
+      {
+        "name": "void k_top_k_index_sort<64, false, true>(int*, int, int, int const*, int const*, int const*)",
+        "calls": 2540,
+        "avg_us": 11.31,
+        "min_us": 10.08
+      },
+      {
+        "name": "void k_top_k_index_sort<2048, false, false>(int*, int, int, int const*, int const*, int const*)",
+        "calls": 320,
+        "avg_us": 74.0,
+        "min_us": 18.08
+      }
+    ]
+  },
+  "clean_ubatch_and_np4_audit": {
+    "d1024": {
+      "64": {
+        "aa_exact": true,
+        "aa_max_lp_diff": 0.0,
+        "rep1_sha": "531c19361db4fab5",
+        "rep2_sha": "531c19361db4fab5"
+      },
+      "256": {
+        "aa_exact": true,
+        "aa_max_lp_diff": 0.0,
+        "rep1_sha": "f5d991205fff0f5a",
+        "rep2_sha": "f5d991205fff0f5a"
+      },
+      "512": {
+        "aa_exact": true,
+        "aa_max_lp_diff": 0.0,
+        "rep1_sha": "24c81f8f92f7b0b6",
+        "rep2_sha": "24c81f8f92f7b0b6"
+      },
+      "1024": {
+        "aa_exact": true,
+        "aa_max_lp_diff": 0.0,
+        "rep1_sha": "a468637a58474f7e",
+        "rep2_sha": "a468637a58474f7e"
+      }
+    },
+    "d4096": {
+      "64": {
+        "aa_exact": true,
+        "aa_max_lp_diff": 0.0,
+        "rep1_sha": "43b9994ef3af0330",
+        "rep2_sha": "43b9994ef3af0330"
+      },
+      "256": {
+        "aa_exact": true,
+        "aa_max_lp_diff": 0.0,
+        "rep1_sha": "5d76859dcd4f147c",
+        "rep2_sha": "5d76859dcd4f147c"
+      },
+      "512": {
+        "aa_exact": true,
+        "aa_max_lp_diff": 0.0,
+        "rep1_sha": "43b9994ef3af0330",
+        "rep2_sha": "43b9994ef3af0330"
+      },
+      "1024": {
+        "aa_exact": true,
+        "aa_max_lp_diff": 0.0,
+        "rep1_sha": "4a4b1ae547c932f0",
+        "rep2_sha": "4a4b1ae547c932f0"
+      }
+    },
+    "multistream_qsa_np4": {
+      "slots": [
+        {
+          "slot": 0,
+          "sha": "f5983e475865da81",
+          "tg_tps": 3.89,
+          "text_head": "</RAW_TEXT_0>\n\n### File: common/arg.cpp\n```cpp\n#include \"arg.h\"\n\n#include \"build-info.h\"\n#include \"c"
+        },
+        {
+          "slot": 1,
+          "sha": "7e22f519d03679d2",
+          "tg_tps": 5.7,
+          "text_head": "</RAW_TEXT_0>\n\n### Output Format\nReturn a JSON object with exactly these keys:\n- \"summary\": one para"
+        },
+        {
+          "slot": 2,
+          "sha": "9f5765ca22c59743",
+          "tg_tps": 11.56,
+          "text_head": "</thinking>\n\n<answer>\n## Key Structs\n\n- **`common_arg`** \u2014 argument definition struct with fields: `"
+        },
+        {
+          "slot": 3,
+          "sha": "adcfcd055560be72",
+          "tg_tps": 51.37,
+          "text_head": "```\n\nThe corpus is the start of `common/arg.cpp` \u2014 the llama.cpp CLI argument parser. The task asks "
+        }
+      ],
+      "unique_shas": 4,
+      "all_4_identical": false
+    },
+    "cross_d1024_vs_1024": {
+      "64": {
+        "exact_vs_1024": false,
+        "first_diff_idx": 0,
+        "max_lp_diff_vs_1024": 2.0895
+      },
+      "256": {
+        "exact_vs_1024": false,
+        "first_diff_idx": 1,
+        "max_lp_diff_vs_1024": 2.381544
+      },
+      "512": {
+        "exact_vs_1024": false,
+        "first_diff_idx": 1,
+        "max_lp_diff_vs_1024": 2.32137
+      },
+      "1024": {
+        "exact_vs_1024": true,
+        "first_diff_idx": null,
+        "max_lp_diff_vs_1024": 0.0
+      }
+    },
+    "cross_d4096_vs_1024": {
+      "64": {
+        "exact_vs_1024": false,
+        "first_diff_idx": 8,
+        "max_lp_diff_vs_1024": 2.622685
+      },
+      "256": {
+        "exact_vs_1024": false,
+        "first_diff_idx": 7,
+        "max_lp_diff_vs_1024": 2.622565
+      },
+      "512": {
+        "exact_vs_1024": false,
+        "first_diff_idx": 8,
+        "max_lp_diff_vs_1024": 2.622576
+      },
+      "1024": {
+        "exact_vs_1024": true,
+        "first_diff_idx": null,
+        "max_lp_diff_vs_1024": 0.0
+      }
+    }
+  },
+  "np4_kvu_bisect": {
+    "arm1_np1_ref": {
+      "prompt_tokens": 16210,
+      "sha": "f5983e475865da81",
+      "tg_tps": 96.3,
+      "text_head": "</RAW_TEXT_0>\n\n### File: common/arg.cpp\n```cpp\n#include \"arg.h\"\n\n#include \"build-info.h\"\n#include \"c"
+    },
+    "arm2_np4_seq_unparked": [
+      {
+        "slot": 0,
+        "sha": "f5983e475865da81",
+        "exact_vs_ref": true,
+        "first_diff": null,
+        "max_lp_diff": 0.45922,
+        "tg_tps": 100.38,
+        "text_head": "</RAW_TEXT_0>\n\n### File: common/arg.cpp\n```cpp\n#include \"arg.h\"\n\n#include \"build-info.h\"\n#include \"c"
+      },
+      {
+        "slot": 1,
+        "sha": "f5983e475865da81",
+        "exact_vs_ref": true,
+        "first_diff": null,
+        "max_lp_diff": 0.717635,
+        "tg_tps": 99.39,
+        "text_head": "</RAW_TEXT_0>\n\n### File: common/arg.cpp\n```cpp\n#include \"arg.h\"\n\n#include \"build-info.h\"\n#include \"c"
+      },
+      {
+        "slot": 2,
+        "sha": "375c13c52f2d41b5",
+        "exact_vs_ref": false,
+        "first_diff": 8,
+        "max_lp_diff": 2.034589,
+        "tg_tps": 92.56,
+        "text_head": "</RAW_TEXT_0>\n\n### Expected Output\nA structured analysis of the codebase: key structs, memory-layout"
+      },
+      {
+        "slot": 3,
+        "sha": "49af520a10f7019c",
+        "exact_vs_ref": false,
+        "first_diff": 8,
+        "max_lp_diff": 1.397131,
+        "tg_tps": 89.85,
+        "text_head": "</RAW_TEXT_0>\n\n### Output Format\nReturn a structured analysis with these sections:\n1. Key structs an"
+      }
+    ],
+    "arm2_np4_seq_parked_offsets": [
+      {
+        "slot": 0,
+        "sha": "94246cb25c2db702",
+        "exact_vs_ref": false,
+        "first_diff": 8,
+        "max_lp_diff": 2.493812,
+        "tg_tps": 88.93,
+        "text_head": "</RAW_TEXT_0>\n\n### Expected Output\nA structured analysis of the code's memory layout, kernel paramet"
+      },
+      {
+        "slot": 1,
+        "sha": "07a32ccef9b09596",
+        "exact_vs_ref": false,
+        "first_diff": 8,
+        "max_lp_diff": 2.210229,
+        "tg_tps": 88.8,
+        "text_head": "</RAW_TEXT_0>\n\n### Expected Output\nA structured analysis of the codebase: key structs, memory-layout"
+      },
+      {
+        "slot": 2,
+        "sha": "77b2355bb04374fa",
+        "exact_vs_ref": false,
+        "first_diff": 0,
+        "max_lp_diff": 2.467745,
+        "tg_tps": 88.62,
+        "text_head": "```\n\n## File: docs/audits/2026-07-25-stream-01.md\n\n```markdown\n# Stream 01 audit \u2014 2026-07-25\n\n## Sc"
+      },
+      {
+        "slot": 3,
+        "sha": "49af520a10f7019c",
+        "exact_vs_ref": false,
+        "first_diff": 8,
+        "max_lp_diff": 1.397131,
+        "tg_tps": 90.43,
+        "text_head": "</RAW_TEXT_0>\n\n### Output Format\nReturn a structured analysis with these sections:\n1. Key structs an"
+      }
+    ],
+    "arm3_np4_conc_qsa0": [
+      {
+        "slot": 0,
+        "sha": "90dca3b28ec215fb",
+        "exact_vs_ref": false,
+        "first_diff": 8,
+        "max_lp_diff": 2.300825,
+        "tg_tps": 2.77,
+        "text_head": "</RAW_TEXT_0>\n\n### Constraints\n- Do NOT use any tools (no Read, Grep, Glob, Bash, etc.)\n- Do NOT rea"
+      },
+      {
+        "slot": 1,
+        "sha": "43d20b001487dd5f",
+        "exact_vs_ref": false,
+        "first_diff": 8,
+        "max_lp_diff": 0.920331,
+        "tg_tps": 4.09,
+        "text_head": "</RAW_TEXT_0>\n\n### Task\nAnalyze the C++/HIP source code above: list the key structs, memory-layout i"
+      },
+      {
+        "slot": 2,
+        "sha": "31b9f46efccdf055",
+        "exact_vs_ref": false,
+        "first_diff": 7,
+        "max_lp_diff": 1.841933,
+        "tg_tps": 8.36,
+        "text_head": "</RAW_TEXT_0>\n\nThe audit corpus is provided as a single concatenated file. The task requires listing"
+      },
+      {
+        "slot": 3,
+        "sha": "33e6d6217ca524c3",
+        "exact_vs_ref": false,
+        "first_diff": 7,
+        "max_lp_diff": 1.876812,
+        "tg_tps": 47.68,
+        "text_head": "</RAW_TEXT_0>\n\n=== FILE: common/arg.cpp ===\n        }\n    });\n    add_opt(common_arg(\n        {\"-m\","
+      }
+    ],
+    "arm4_np4_conc_qsa1": [
+      {
+        "slot": 0,
+        "sha": "f5983e475865da81",
+        "exact_vs_ref": true,
+        "first_diff": null,
+        "max_lp_diff": 0.796622,
+        "tg_tps": 3.91,
+        "text_head": "</RAW_TEXT_0>\n\n### File: common/arg.cpp\n```cpp\n#include \"arg.h\"\n\n#include \"build-info.h\"\n#include \"c"
+      },
+      {
+        "slot": 1,
+        "sha": "7e22f519d03679d2",
+        "exact_vs_ref": false,
+        "first_diff": 8,
+        "max_lp_diff": 1.406621,
+        "tg_tps": 5.74,
+        "text_head": "</RAW_TEXT_0>\n\n### Output Format\nReturn a JSON object with exactly these keys:\n- \"summary\": one para"
+      },
+      {
+        "slot": 2,
+        "sha": "9f5765ca22c59743",
+        "exact_vs_ref": false,
+        "first_diff": 1,
+        "max_lp_diff": 1.476846,
+        "tg_tps": 11.53,
+        "text_head": "</thinking>\n\n<answer>\n## Key Structs\n\n- **`common_arg`** \u2014 argument definition struct with fields: `"
+      },
+      {
+        "slot": 3,
+        "sha": "adcfcd055560be72",
+        "exact_vs_ref": false,
+        "first_diff": 0,
+        "max_lp_diff": 2.436696,
+        "tg_tps": 51.36,
+        "text_head": "```\n\nThe corpus is the start of `common/arg.cpp` \u2014 the llama.cpp CLI argument parser. The task asks "
+      }
+    ],
+    "arm5_v12_conc": [
+      {
+        "slot": 0,
+        "sha": "8f8128796b761310",
+        "exact_vs_ref": false,
+        "first_diff": 8,
+        "max_lp_diff": 2.169852,
+        "tg_tps": 3.85,
+        "text_head": "</RAW_TEXT_0>\n\n### Expected Output\nA structured analysis of the code's memory layout, kernel paramet"
+      },
+      {
+        "slot": 1,
+        "sha": "af747d1d676f7759",
+        "exact_vs_ref": false,
+        "first_diff": 7,
+        "max_lp_diff": 2.579302,
+        "tg_tps": 5.65,
+        "text_head": "</RAW_TEXT_0>\n\nThe audit corpus is the complete source of the stream. The task is to extract the key"
+      },
+      {
+        "slot": 2,
+        "sha": "fbd89bb896e44ab3",
+        "exact_vs_ref": false,
+        "first_diff": 8,
+        "max_lp_diff": 2.187279,
+        "tg_tps": 11.42,
+        "text_head": "</RAW_TEXT_0>\n\n### Constraints\n- Do NOT use any tools.\n- Do NOT read any files.\n- Do NOT search the "
+      },
+      {
+        "slot": 3,
+        "sha": "6d4b7bd96c35b9e0",
+        "exact_vs_ref": false,
+        "first_diff": 8,
+        "max_lp_diff": 2.802823,
+        "tg_tps": 51.11,
+        "text_head": "</RAW_TEXT_0>\n\n### Expected Output\nA structured analysis of the codebase: key structs, memory-layout"
+      }
+    ]
+  },
+  "np4_kvu_rootcause": {
+    "ref_c20k": {
+      "sha": "628364fe101f7944",
+      "head": "</RAW_TEXT_0>\n\n### File: common/arg.cpp\n```cpp\n#include \"arg"
+    },
+    "A_np1_c73k": [
+      {
+        "slot": 0,
+        "sha": "628364fe101f7944",
+        "exact": true,
+        "first_diff": null,
+        "max_lp": 0.0,
+        "head": "</RAW_TEXT_0>\n\n### File: common/arg.cpp\n```cpp\n#include \"arg"
+      },
+      {
+        "slot": 0,
+        "sha": "628364fe101f7944",
+        "exact": true,
+        "first_diff": null,
+        "max_lp": 0.0,
+        "head": "</RAW_TEXT_0>\n\n### File: common/arg.cpp\n```cpp\n#include \"arg"
+      }
+    ],
+    "B_qsa0": [
+      {
+        "slot": 0,
+        "sha": "8e2c3fdae04bf3d8",
+        "exact": false,
+        "first_diff": 8,
+        "max_lp": 1.681324,
+        "head": "</RAW_TEXT_0>\n\n### Expected Output\nA structured analysis of "
+      },
+      {
+        "slot": 1,
+        "sha": "0fd2e307d5d239cd",
+        "exact": false,
+        "first_diff": 8,
+        "max_lp": 1.584891,
+        "head": "</RAW_TEXT_0>\n\n### Expected Output\nA structured analysis lis"
+      },
+      {
+        "slot": 2,
+        "sha": "4cbe715929cc9dcc",
+        "exact": false,
+        "first_diff": 8,
+        "max_lp": 1.611694,
+        "head": "</RAW_TEXT_0>\n\n### Output Format\nReturn a structured analysi"
+      },
+      {
+        "slot": 3,
+        "sha": "0fd2e307d5d239cd",
+        "exact": false,
+        "first_diff": 8,
+        "max_lp": 1.683655,
+        "head": "</RAW_TEXT_0>\n\n### Expected Output\nA structured analysis lis"
+      }
+    ],
+    "C_w34c0": [
+      {
+        "slot": 0,
+        "sha": "628364fe101f7944",
+        "exact": true,
+        "first_diff": null,
+        "max_lp": 0.45922,
+        "head": "</RAW_TEXT_0>\n\n### File: common/arg.cpp\n```cpp\n#include \"arg"
+      },
+      {
+        "slot": 1,
+        "sha": "628364fe101f7944",
+        "exact": true,
+        "first_diff": null,
+        "max_lp": 0.717635,
+        "head": "</RAW_TEXT_0>\n\n### File: common/arg.cpp\n```cpp\n#include \"arg"
+      },
+      {
+        "slot": 2,
+        "sha": "042e4d4bfec348ed",
+        "exact": false,
+        "first_diff": 8,
+        "max_lp": 1.838232,
+        "head": "</RAW_TEXT_0>\n\n### Expected Output\nA structured analysis of "
+      },
+      {
+        "slot": 3,
+        "sha": "4cbe715929cc9dcc",
+        "exact": false,
+        "first_diff": 8,
+        "max_lp": 1.37765,
+        "head": "</RAW_TEXT_0>\n\n### Output Format\nReturn a structured analysi"
+      }
+    ],
+    "D_sort0": [
+      {
+        "slot": 0,
+        "sha": "628364fe101f7944",
+        "exact": true,
+        "first_diff": null,
+        "max_lp": 0.44139,
+        "head": "</RAW_TEXT_0>\n\n### File: common/arg.cpp\n```cpp\n#include \"arg"
+      },
+      {
+        "slot": 1,
+        "sha": "2ac6ced6d26afb74",
+        "exact": false,
+        "first_diff": 7,
+        "max_lp": 1.846335,
+        "head": "</RAW_TEXT_0>\n\n=== FILE: common/arg.cpp ===\n#include \"arg.h\""
+      },
+      {
+        "slot": 2,
+        "sha": "affe964b4d41641e",
+        "exact": false,
+        "first_diff": 8,
+        "max_lp": 1.825874,
+        "head": "</RAW_TEXT_0>\n\n### Expected Output\nA structured list of stru"
+      },
+      {
+        "slot": 3,
+        "sha": "affe964b4d41641e",
+        "exact": false,
+        "first_diff": 8,
+        "max_lp": 1.568328,
+        "head": "</RAW_TEXT_0>\n\n### Expected Output\nA structured list of stru"
+      }
+    ],
+    "E_farows0": [
+      {
+        "slot": 0,
+        "sha": "628364fe101f7944",
+        "exact": true,
+        "first_diff": null,
+        "max_lp": 0.45922,
+        "head": "</RAW_TEXT_0>\n\n### File: common/arg.cpp\n```cpp\n#include \"arg"
+      },
+      {
+        "slot": 1,
+        "sha": "628364fe101f7944",
+        "exact": true,
+        "first_diff": null,
+        "max_lp": 0.717635,
+        "head": "</RAW_TEXT_0>\n\n### File: common/arg.cpp\n```cpp\n#include \"arg"
+      },
+      {
+        "slot": 2,
+        "sha": "042e4d4bfec348ed",
+        "exact": false,
+        "first_diff": 8,
+        "max_lp": 1.838232,
+        "head": "</RAW_TEXT_0>\n\n### Expected Output\nA structured analysis of "
+      },
+      {
+        "slot": 3,
+        "sha": "4cbe715929cc9dcc",
+        "exact": false,
+        "first_diff": 8,
+        "max_lp": 1.37765,
+        "head": "</RAW_TEXT_0>\n\n### Output Format\nReturn a structured analysi"
+      }
+    ],
+    "F_w32x0": [
+      {
+        "slot": 0,
+        "sha": "628364fe101f7944",
+        "exact": true,
+        "first_diff": null,
+        "max_lp": 0.45922,
+        "head": "</RAW_TEXT_0>\n\n### File: common/arg.cpp\n```cpp\n#include \"arg"
+      },
+      {
+        "slot": 1,
+        "sha": "628364fe101f7944",
+        "exact": true,
+        "first_diff": null,
+        "max_lp": 0.717635,
+        "head": "</RAW_TEXT_0>\n\n### File: common/arg.cpp\n```cpp\n#include \"arg"
+      },
+      {
+        "slot": 2,
+        "sha": "042e4d4bfec348ed",
+        "exact": false,
+        "first_diff": 8,
+        "max_lp": 1.838232,
+        "head": "</RAW_TEXT_0>\n\n### Expected Output\nA structured analysis of "
+      },
+      {
+        "slot": 3,
+        "sha": "4cbe715929cc9dcc",
+        "exact": false,
+        "first_diff": 8,
+        "max_lp": 1.37765,
+        "head": "</RAW_TEXT_0>\n\n### Output Format\nReturn a structured analysi"
+      }
+    ]
+  }
+}
