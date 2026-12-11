@@ -1,0 +1,123 @@
+{
+  "schema": "mi210-dpp-warp-reduce-max-isa-audit.v1",
+  "task": "MI210-DPP-WARP-REDUCE-MAX-1",
+  "commit": "fdfabc802",
+  "build": "b11498",
+  "gpu": "MI210 ROCm1 (gfx90a)",
+  "timestamp_utc": "2026-12-11T00:57:38.052894+00:00",
+  "isa_summary": {
+    "quantize_q8_1_kernels": 9,
+    "quantize_q8_1_max_ds_bpermute": 0,
+    "topk_moe_kernels": 55,
+    "topk_moe_ds_bpermute_range": [
+      0,
+      25
+    ],
+    "flash_attn_ext_vec_kernels": 95,
+    "flash_attn_ext_vec_ds_bpermute_range": [
+      0,
+      49
+    ]
+  },
+  "served_qwen4_step_share": {
+    "q4_t1": {
+      "total_ms": 363.03,
+      "incl_w32q_pct": 5.865,
+      "matched": [
+        [
+          "void k_topk_moe_fused_w32q<256, 8>(unsigned int const*, unsigned ",
+          2.57
+        ],
+        [
+          "void quantize_q8_1<2>(float const*, void*, long, long, long, long",
+          1.6
+        ],
+        [
+          "void quantize_q8_1_1d<2>(float const*, void*, long, long)",
+          1.59
+        ],
+        [
+          "void quantize_q8_1_vec4<2, false>(float const*, void*, long, long",
+          0.102
+        ]
+      ],
+      "bperm_gt0_kernels_pct": 0.0,
+      "quantize_q8_1_bperm0_pct": 3.292
+    },
+    "q8_t1": {
+      "total_ms": 308.32,
+      "incl_w32q_pct": 3.314,
+      "matched": [
+        [
+          "void k_topk_moe_fused_w32q<256, 8>(unsigned int const*, unsigned ",
+          3.31
+        ]
+      ],
+      "bperm_gt0_kernels_pct": 0.0,
+      "quantize_q8_1_bperm0_pct": 0.0
+    },
+    "q4_t8": {
+      "total_ms": 687.39,
+      "incl_w32q_pct": 2.522,
+      "matched": [
+        [
+          "void k_topk_moe_fused_w32q<256, 8>(unsigned int const*, unsigned ",
+          1.62
+        ],
+        [
+          "void quantize_q8_1<2>(float const*, void*, long, long, long, long",
+          0.847
+        ],
+        [
+          "void quantize_q8_1_vec4<2, false>(float const*, void*, long, long",
+          0.053
+        ]
+      ],
+      "bperm_gt0_kernels_pct": 0.0,
+      "quantize_q8_1_bperm0_pct": 0.9
+    },
+    "q8_t8": {
+      "total_ms": 659.06,
+      "incl_w32q_pct": 1.6,
+      "matched": [
+        [
+          "void k_topk_moe_fused_w32q<256, 8>(unsigned int const*, unsigned ",
+          1.6
+        ]
+      ],
+      "bperm_gt0_kernels_pct": 0.0,
+      "quantize_q8_1_bperm0_pct": 0.0
+    },
+    "q4_t24": {
+      "total_ms": 2708.47,
+      "incl_w32q_pct": 1.036,
+      "matched": [
+        [
+          "void quantize_q8_1_vec4<2, false>(float const*, void*, long, long",
+          0.465
+        ],
+        [
+          "void k_topk_moe_fused_w32q<256, 8>(unsigned int const*, unsigned ",
+          0.408
+        ],
+        [
+          "void quantize_q8_1_vec4<0, false>(float const*, void*, long, long",
+          0.162
+        ],
+        [
+          "void quantize_q8_1<2>(float const*, void*, long, long, long, long",
+          0.001
+        ]
+      ],
+      "bperm_gt0_kernels_pct": 0.0,
+      "quantize_q8_1_bperm0_pct": 0.628
+    }
+  },
+  "spill_gate_experimental_dpp_max": {
+    "tbo_soft_max_pass": "212/212",
+    "tbo_top_k_pass": "472/472",
+    "spill_gate_v4": "FAIL (+16 B/lane scratch spill across 25+ flash_attn_ext_f16 kernels due to live signed-zero/NaN fallback branch)"
+  },
+  "verdict": "DROP",
+  "rationale": "Stop-on-answer DROP per both ISA and Spill Gate criteria: (1) quantize_q8_1 already emits 0 ds_bpermute (already uses DPP); (2) served Qwen4 decode uses k_topk_moe_fused_w32q + gv7_kernel rather than topk_moe_cuda/flash_attn_ext_vec, putting target ds_bpermute kernel share at <0.1% (<< 1.0% ISA gate); (3) experimental DPP warp_reduce_max with bit-exact NaN/signed-zero fallback passed TBO (212/212 SOFT_MAX, 472/472 TOP_K) but triggered +16 B/lane scratch spills across flash_attn_ext_f16 kernels."
+}
