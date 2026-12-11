@@ -1,0 +1,509 @@
+{
+  "schema": "dual-mi210-feasibility.v1",
+  "probe": "1A_qwen38_flash_next_125b_ud_iq4_xs_resident",
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+  "commit": "fdfabc802",
+  "build": "b11498",
+  "hardware": "2x AMD Instinct MI210 (128 GiB HBM2e) + cool Nodes 2+3 host (0 GiB Node 0/1)",
+  "timestamp_utc": "2026-12-11T00:08:32.746665+00:00",
+  "split_mode_screen": {
+    "row": {
+      "status": "UNSUPPORTED",
+      "error": "device ROCm0 does not support split buffers (v12 HIP backend)"
+    },
+    "tensor": {
+      "status": "FAIL_BUG_V13_CANDIDATE",
+      "error": "llama_memory_hybrid_idx::idxk_init -> ggml_backend_reg_name GGML_ASSERT(reg) on meta-backend"
+    },
+    "layer_solo": {
+      "status": "PASS",
+      "tg_tps": 63.31,
+      "pp_tps": 1185.5,
+      "acc": null,
+      "vram": {
+        "ROCm0_used_gib": 31.94,
+        "ROCm1_used_gib": 31.18,
+        "total_used_gib": 63.12
+      },
+      "numa_rss": {
+        "node0_gib": 0.035,
+        "node1_gib": 27.465,
+        "node2_gib": 0.525,
+        "node3_gib": 0.045
+      },
+      "thermals": {
+        "ROCm0": {
+          "edge_c": 41.0,
+          "junc_c": 46.0,
+          "hbm_c": 49.0,
+          "pwr_w": 99.0,
+          "sclk": "800Mhz"
+        },
+        "ROCm1": {
+          "edge_c": 43.0,
+          "junc_c": 44.0,
+          "hbm_c": 44.0,
+          "pwr_w": 105.0,
+          "sclk": "1700Mhz"
+        }
+      }
+    },
+    "layer_mtp_d5": {
+      "status": "PASS",
+      "tg_tps": 72.0,
+      "pp_tps": 1077.1,
+      "acc": 0.538,
+      "vram": {
+        "ROCm0_used_gib": 32.23,
+        "ROCm1_used_gib": 34.52,
+        "total_used_gib": 66.75
+      },
+      "numa_rss": {
+        "node0_gib": 0.035,
+        "node1_gib": 27.465,
+        "node2_gib": 0.782,
+        "node3_gib": 0.046
+      },
+      "thermals": {
+        "ROCm0": {
+          "edge_c": 42.0,
+          "junc_c": 45.0,
+          "hbm_c": 48.0,
+          "pwr_w": 93.0,
+          "sclk": "1700Mhz"
+        },
+        "ROCm1": {
+          "edge_c": 43.0,
+          "junc_c": 45.0,
+          "hbm_c": 45.0,
+          "pwr_w": 112.0,
+          "sclk": "1700Mhz"
+        }
+      }
+    }
+  },
+  "matrix": {
+    "np1@Short": {
+      "np": 1,
+      "depth_label": "Short",
+      "depth": 1024,
+      "status": "PASS",
+      "value": 74.38,
+      "pp_tps": 1075.4,
+      "warm_cache_n": 0,
+      "warm_prompt_n": 940,
+      "draft_acc": 0.5476,
+      "vram": {
+        "ROCm0_used_gib": 41.69,
+        "ROCm1_used_gib": 57.11,
+        "total_used_gib": 98.8
+      },
+      "thermals": {
+        "ROCm0": {
+          "edge_c": 40.0,
+          "junc_c": 44.0,
+          "hbm_c": 46.0,
+          "pwr_w": 66.0,
+          "sclk": "800Mhz"
+        },
+        "ROCm1": {
+          "edge_c": 43.0,
+          "junc_c": 43.0,
+          "hbm_c": 42.0,
+          "pwr_w": 74.0,
+          "sclk": "800Mhz"
+        }
+      }
+    },
+    "np2@Short": {
+      "np": 2,
+      "depth_label": "Short",
+      "depth": 1024,
+      "status": "PASS",
+      "value": 92.45,
+      "overlap_s": 6.3926,
+      "overlap_toks": 591,
+      "per_slot_tps": [
+        49.17,
+        45.86
+      ],
+      "draft_acc_mean": 0.5761,
+      "vram": {
+        "ROCm0_used_gib": 41.69,
+        "ROCm1_used_gib": 57.11,
+        "total_used_gib": 98.8
+      },
+      "thermals": {
+        "ROCm0": {
+          "edge_c": 43.0,
+          "junc_c": 46.0,
+          "hbm_c": 47.0,
+          "pwr_w": 71.0,
+          "sclk": "800Mhz"
+        },
+        "ROCm1": {
+          "edge_c": 45.0,
+          "junc_c": 45.0,
+          "hbm_c": 44.0,
+          "pwr_w": 81.0,
+          "sclk": "800Mhz"
+        }
+      }
+    },
+    "np4@Short": {
+      "np": 4,
+      "depth_label": "Short",
+      "depth": 1024,
+      "status": "PASS",
+      "value": 124.7,
+      "overlap_s": 8.869,
+      "overlap_toks": 1106,
+      "per_slot_tps": [
+        32.75,
+        29.44,
+        31.65,
+        36.08
+      ],
+      "draft_acc_mean": 0.6231,
+      "vram": {
+        "ROCm0_used_gib": 41.69,
+        "ROCm1_used_gib": 57.11,
+        "total_used_gib": 98.8
+      },
+      "thermals": {
+        "ROCm0": {
+          "edge_c": 44.0,
+          "junc_c": 48.0,
+          "hbm_c": 49.0,
+          "pwr_w": 65.0,
+          "sclk": "800Mhz"
+        },
+        "ROCm1": {
+          "edge_c": 48.0,
+          "junc_c": 48.0,
+          "hbm_c": 47.0,
+          "pwr_w": 70.0,
+          "sclk": "800Mhz"
+        }
+      }
+    },
+    "np1@d32k": {
+      "np": 1,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "status": "PASS",
+      "value": 72.68,
+      "pp_tps": 1148.0,
+      "warm_cache_n": 936,
+      "warm_prompt_n": 31667,
+      "draft_acc": 0.595,
+      "vram": {
+        "ROCm0_used_gib": 41.7,
+        "ROCm1_used_gib": 57.13,
+        "total_used_gib": 98.83
+      },
+      "thermals": {
+        "ROCm0": {
+          "edge_c": 51.0,
+          "junc_c": 55.0,
+          "hbm_c": 56.0,
+          "pwr_w": 66.0,
+          "sclk": "800Mhz"
+        },
+        "ROCm1": {
+          "edge_c": 54.0,
+          "junc_c": 54.0,
+          "hbm_c": 53.0,
+          "pwr_w": 74.0,
+          "sclk": "800Mhz"
+        }
+      }
+    },
+    "np2@d32k": {
+      "np": 2,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "status": "PASS",
+      "value": 86.71,
+      "overlap_s": 7.0463,
+      "overlap_toks": 611,
+      "per_slot_tps": [
+        44.58,
+        43.88
+      ],
+      "draft_acc_mean": 0.6082,
+      "vram": {
+        "ROCm0_used_gib": 41.7,
+        "ROCm1_used_gib": 57.13,
+        "total_used_gib": 98.83
+      },
+      "thermals": {
+        "ROCm0": {
+          "edge_c": 54.0,
+          "junc_c": 57.0,
+          "hbm_c": 59.0,
+          "pwr_w": 71.0,
+          "sclk": "800Mhz"
+        },
+        "ROCm1": {
+          "edge_c": 57.0,
+          "junc_c": 57.0,
+          "hbm_c": 56.0,
+          "pwr_w": 82.0,
+          "sclk": "800Mhz"
+        }
+      }
+    },
+    "np4@d32k": {
+      "np": 4,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "status": "PASS",
+      "value": 110.18,
+      "overlap_s": 9.4303,
+      "overlap_toks": 1039,
+      "per_slot_tps": [
+        25.36,
+        33.14,
+        26.08,
+        25.1
+      ],
+      "draft_acc_mean": 0.5933,
+      "vram": {
+        "ROCm0_used_gib": 41.7,
+        "ROCm1_used_gib": 57.13,
+        "total_used_gib": 98.83
+      },
+      "thermals": {
+        "ROCm0": {
+          "edge_c": 56.0,
+          "junc_c": 59.0,
+          "hbm_c": 61.0,
+          "pwr_w": 59.0,
+          "sclk": "800Mhz"
+        },
+        "ROCm1": {
+          "edge_c": 59.0,
+          "junc_c": 59.0,
+          "hbm_c": 59.0,
+          "pwr_w": 65.0,
+          "sclk": "800Mhz"
+        }
+      }
+    },
+    "np1@d64k": {
+      "np": 1,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "status": "PASS",
+      "value": 51.36,
+      "pp_tps": 1088.7,
+      "warm_cache_n": 31575,
+      "warm_prompt_n": 33828,
+      "draft_acc": 0.363,
+      "vram": {
+        "ROCm0_used_gib": 41.7,
+        "ROCm1_used_gib": 57.19,
+        "total_used_gib": 98.89
+      },
+      "thermals": {
+        "ROCm0": {
+          "edge_c": 57.0,
+          "junc_c": 61.0,
+          "hbm_c": 62.0,
+          "pwr_w": 72.0,
+          "sclk": "800Mhz"
+        },
+        "ROCm1": {
+          "edge_c": 61.0,
+          "junc_c": 61.0,
+          "hbm_c": 60.0,
+          "pwr_w": 85.0,
+          "sclk": "800Mhz"
+        }
+      }
+    },
+    "np2@d64k": {
+      "np": 2,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "status": "PASS",
+      "value": 87.33,
+      "overlap_s": 6.9625,
+      "overlap_toks": 608,
+      "per_slot_tps": [
+        42.79,
+        45.96
+      ],
+      "draft_acc_mean": 0.6151,
+      "vram": {
+        "ROCm0_used_gib": 41.7,
+        "ROCm1_used_gib": 57.19,
+        "total_used_gib": 98.89
+      },
+      "thermals": {
+        "ROCm0": {
+          "edge_c": 57.0,
+          "junc_c": 61.0,
+          "hbm_c": 62.0,
+          "pwr_w": 60.0,
+          "sclk": "800Mhz"
+        },
+        "ROCm1": {
+          "edge_c": 61.0,
+          "junc_c": 61.0,
+          "hbm_c": 60.0,
+          "pwr_w": 67.0,
+          "sclk": "800Mhz"
+        }
+      }
+    },
+    "np4@d64k": {
+      "np": 4,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "status": "PASS",
+      "value": 88.17,
+      "overlap_s": 9.7081,
+      "overlap_toks": 856,
+      "per_slot_tps": [
+        23.69,
+        31.88,
+        25.58,
+        12.44
+      ],
+      "draft_acc_mean": 0.4569,
+      "vram": {
+        "ROCm0_used_gib": 41.7,
+        "ROCm1_used_gib": 57.19,
+        "total_used_gib": 98.89
+      },
+      "thermals": {
+        "ROCm0": {
+          "edge_c": 55.0,
+          "junc_c": 59.0,
+          "hbm_c": 60.0,
+          "pwr_w": 54.0,
+          "sclk": "800Mhz"
+        },
+        "ROCm1": {
+          "edge_c": 61.0,
+          "junc_c": 61.0,
+          "hbm_c": 60.0,
+          "pwr_w": 60.0,
+          "sclk": "800Mhz"
+        }
+      }
+    },
+    "np1@d128k": {
+      "np": 1,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "status": "PASS",
+      "value": 67.55,
+      "pp_tps": 992.4,
+      "warm_cache_n": 64375,
+      "warm_prompt_n": 66638,
+      "draft_acc": 0.6154,
+      "vram": {
+        "ROCm0_used_gib": 41.7,
+        "ROCm1_used_gib": 58.35,
+        "total_used_gib": 100.05
+      },
+      "thermals": {
+        "ROCm0": {
+          "edge_c": 59.0,
+          "junc_c": 62.0,
+          "hbm_c": 63.0,
+          "pwr_w": 65.0,
+          "sclk": "800Mhz"
+        },
+        "ROCm1": {
+          "edge_c": 62.0,
+          "junc_c": 62.0,
+          "hbm_c": 62.0,
+          "pwr_w": 76.0,
+          "sclk": "800Mhz"
+        }
+      }
+    },
+    "np2@d128k": {
+      "np": 2,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "status": "PASS",
+      "value": 81.31,
+      "overlap_s": 7.1699,
+      "overlap_toks": 583,
+      "per_slot_tps": [
+        37.78,
+        44.63
+      ],
+      "draft_acc_mean": 0.5818,
+      "vram": {
+        "ROCm0_used_gib": 41.7,
+        "ROCm1_used_gib": 58.35,
+        "total_used_gib": 100.05
+      },
+      "thermals": {
+        "ROCm0": {
+          "edge_c": 58.0,
+          "junc_c": 62.0,
+          "hbm_c": 62.0,
+          "pwr_w": 62.0,
+          "sclk": "800Mhz"
+        },
+        "ROCm1": {
+          "edge_c": 63.0,
+          "junc_c": 63.0,
+          "hbm_c": 62.0,
+          "pwr_w": 74.0,
+          "sclk": "800Mhz"
+        }
+      }
+    },
+    "np4@d128k": {
+      "np": 4,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "status": "PASS",
+      "value": 99.13,
+      "overlap_s": 10.8039,
+      "overlap_toks": 1071,
+      "per_slot_tps": [
+        24.53,
+        23.41,
+        28.81,
+        23.05
+      ],
+      "draft_acc_mean": 0.617,
+      "vram": {
+        "ROCm0_used_gib": 41.7,
+        "ROCm1_used_gib": 58.35,
+        "total_used_gib": 100.05
+      },
+      "thermals": {
+        "ROCm0": {
+          "edge_c": 57.0,
+          "junc_c": 61.0,
+          "hbm_c": 63.0,
+          "pwr_w": 67.0,
+          "sclk": "800Mhz"
+        },
+        "ROCm1": {
+          "edge_c": 63.0,
+          "junc_c": 63.0,
+          "hbm_c": 62.0,
+          "pwr_w": 81.0,
+          "sclk": "800Mhz"
+        }
+      }
+    }
+  },
+  "winning_split_mode": "layer",
+  "matrix_vram_loaded": {
+    "ROCm0_used_gib": 41.46,
+    "ROCm1_used_gib": 56.77,
+    "total_used_gib": 98.23
+  }
+}
