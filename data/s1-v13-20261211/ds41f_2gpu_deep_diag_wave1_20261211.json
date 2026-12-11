@@ -1,0 +1,233 @@
+{
+  "date": "2026-12-11",
+  "session": "s1-gpu-lead",
+  "experiment": "ds41f-468b-mxfp4-2x-mi210-deep-diag-rocprof-wave1",
+  "model": "DeepSeek-V4.1-Flash-1017-MXFP4-experts (467.15 GiB: 268.95 GiB MXFP4 routed experts across 40 layers x 384 experts x 17.93 MiB/expert, ~9.4 GiB dense attn/shexp/lm_head, 188.83 GiB I8 engram_embd on host RAM)",
+  "branches": {
+    "baseline_moecache": "experimental/s1-v13-multigpu-moecache-20261211@dac4cbfa2",
+    "wave1_opt": "experimental/s1-v13-ds41f-opt-20261211@6030be042"
+  },
+  "hardware_controls": {
+    "gpus": "2x MI210 gfx90a (128 GiB HBM2e total; 122.2 GiB resident used = 108 GiB MoE cache, 6,153-6,165 slots = 40.1% of all 15,360 experts)",
+    "cpu_pin": "24T Node 2 (48-71), --membind=2,3 --no-mmap --fit off, GGML_CUDA_NO_PINNED=1, N01 <= 0.123 GiB (strictly <= 2.0 GiB)",
+    "stream_ro_24t_node2_gbps": {
+      "local_node2": 125.2,
+      "remote_node3": 99.5,
+      "interleave_2_3": 157.9
+    }
+  },
+  "baseline_108gib_1024tok_diag": {
+    "sh95_turns": [
+      {
+        "turn": 1,
+        "n_pred": 256,
+        "tg_tps": 13.23,
+        "ms_per_tok": 75.59
+      },
+      {
+        "turn": 2,
+        "n_pred": 256,
+        "tg_tps": 18.07,
+        "ms_per_tok": 55.34
+      },
+      {
+        "turn": 3,
+        "n_pred": 256,
+        "tg_tps": 18.28,
+        "ms_per_tok": 54.7
+      },
+      {
+        "turn": 4,
+        "n_pred": 256,
+        "tg_tps": 18.5,
+        "ms_per_tok": 54.05
+      }
+    ],
+    "sh95_cache": {
+      "hits": 226702,
+      "misses": 24963,
+      "cpu_misses": 17847,
+      "hit_rate_pct": 90.08,
+      "uploaded_mib": 127587.66,
+      "evictions": 963
+    },
+    "sh00_turns": [
+      {
+        "turn": 1,
+        "n_pred": 256,
+        "tg_tps": 13.78,
+        "ms_per_tok": 72.57
+      },
+      {
+        "turn": 2,
+        "n_pred": 256,
+        "tg_tps": 17.21,
+        "ms_per_tok": 58.11
+      },
+      {
+        "turn": 3,
+        "n_pred": 256,
+        "tg_tps": 17.34,
+        "ms_per_tok": 57.67
+      },
+      {
+        "turn": 4,
+        "n_pred": 256,
+        "tg_tps": 18.3,
+        "ms_per_tok": 54.64
+      }
+    ],
+    "sh00_cache": {
+      "hits": 227341,
+      "misses": 24337,
+      "cpu_misses": 0,
+      "hit_rate_pct": 90.33,
+      "uploaded_mib": 436354.8,
+      "evictions": 18172
+    },
+    "threads_32t_48_79_n23": {
+      "turn1_tps": 13.13,
+      "turn2_tps": 16.37,
+      "turn3_tps": 18.24,
+      "hit_rate_pct": 89.02,
+      "hits": 167266,
+      "misses": 20629,
+      "cpu_misses": 13732,
+      "note": "Identical to 24T Node 2 (18.28 t/s Turn 3) \u2014 proved CPU DDR5 BW is not the primary ceiling at 90% hit rate; cores 72-79 returned cleanly to S3."
+    }
+  },
+  "rocprofv3_turn2_steady_state_anatomy": {
+    "profiled_step_ms": 69.23,
+    "unprofiled_step_ms": 54.05,
+    "total_gpu_kernels_per_tok": 4095,
+    "gpu_kernel_union_ms": 39.97,
+    "rocm0_busy_ms": 19.9,
+    "rocm1_busy_ms": 19.94,
+    "gpu_overlap_ms": 0.0,
+    "kernel_categories_ms": {
+      "DENSE_GEMV_551k": 12.95,
+      "TINY_ELEMWISE_1748k": 6.54,
+      "MXFP4_MMID_120k": 5.21,
+      "MLA_FLASH_ATTN_D512_80k": 5.14,
+      "RMS_NORM_249k": 2.14,
+      "OTHER_429k": 1.91,
+      "COPY_CONCAT_421k": 1.78,
+      "DSV4_HC_FUSED_160k": 1.77,
+      "ROPE_FWHT_272k": 1.35,
+      "ROUTER_INDEXER_65k": 1.19
+    },
+    "gpu_idle_gap_histogram_ms": {
+      "lt_20us_75.5_gaps": 1.19,
+      "20_100us_224.2_gaps": 6.57,
+      "100_500us_40.9_gaps": 9.72,
+      "ge_500us_9.5_gaps": 10.29
+    },
+    "single_token_stall_signature": "46 gaps >=150us; ~18 0-miss layers stalled 155-180us each waiting on empty CPU split + blocking 120 KiB H2D copy (>64 KiB staging cap); ~12 1-miss layers 370-410us; ~8 2-miss layers 550-770us; ~2 3-4-miss layers 1300-1355us."
+  },
+  "wave1_6fix_pack_results": {
+    "commit": "6030be042",
+    "fixes": [
+      "resolve_fused_ops cross-GPU boundary fix (src/llama-context.cpp:744-749): re-enabled DSV4_HC_PRE across ROCm0/ROCm1 (-1,106 graph nodes: 7,575 -> 6,469)",
+      "ggml_cuda_staged_h2d_dev cap raised 64 KiB -> 256 KiB / 2 MiB ring (ggml-cuda.cu:901-902) for 120 KiB 5120x6 F32 MoE outputs",
+      "DS41F MXFP4 clamp(limit=10) GPU gate+up+SwiGLU fusion (GGML_HIP_MMID_CLAMP_FUSE=1, 0 spills, 61-63 VGPRs)",
+      "3-op SIGMOID->SCALE->DSV4_HC_POST fusion (GGML_HIP_HC_POST_3OP=1, 0 spills, 17 VGPRs, +4 PR #33710 gate_prescaled=0 TBO tests)",
+      "0-miss CPU MoE split fast-skip + GPU memset (LLAMA_MOE_CACHE_SKIP_EMPTY=1, ggml-backend.cpp)",
+      "GPU ffn_shexp overlap with CPU MoE misses via llama_moe_cache::set_parallel_ffn (deepseek41.cpp)"
+    ],
+    "tbo_rocm1": "51/51 PASS (DSV4_HC_PRE, DSV4_HC_COMB, DSV4_HC_POST + 4 gate_prescaled=0, MUL_MAT_ID_FUSION + 24 clamp cases)",
+    "vgpr_spills": {
+      "dsv4_hc": "0/5 kernels (10-42 VGPRs)",
+      "mxfp4_lowquant_wpr": "0 spills (61-63 VGPRs)"
+    },
+    "greedy_parity_240chars": "100% EXACT MATCH (Wave-1 ON vs OFF)",
+    "sh95_turns": [
+      {
+        "turn": 1,
+        "n_pred": 256,
+        "tg_tps": 14.31,
+        "ms_per_tok": 69.88,
+        "pp_tps": 52.86
+      },
+      {
+        "turn": 2,
+        "n_pred": 256,
+        "tg_tps": 16.95,
+        "ms_per_tok": 59.0,
+        "pp_tps": 50.49
+      },
+      {
+        "turn": 3,
+        "n_pred": 256,
+        "tg_tps": 19.46,
+        "ms_per_tok": 51.39,
+        "pp_tps": 46.84
+      },
+      {
+        "turn": 4,
+        "n_pred": 256,
+        "tg_tps": 19.45,
+        "ms_per_tok": 51.41,
+        "pp_tps": 50.18
+      }
+    ],
+    "sh95_cache": {
+      "hits": 217667,
+      "misses": 34020,
+      "cpu_misses": 26447,
+      "hit_rate_pct": 86.48,
+      "uploaded_mib": 135781.52,
+      "evictions": 1420
+    },
+    "sh00_turns": [
+      {
+        "turn": 1,
+        "n_pred": 256,
+        "tg_tps": 14.32,
+        "ms_per_tok": 69.83,
+        "pp_tps": 53.04
+      },
+      {
+        "turn": 2,
+        "n_pred": 256,
+        "tg_tps": 17.5,
+        "ms_per_tok": 57.14,
+        "pp_tps": 24.29
+      },
+      {
+        "turn": 3,
+        "n_pred": 256,
+        "tg_tps": 17.25,
+        "ms_per_tok": 57.97,
+        "pp_tps": 22.32
+      },
+      {
+        "turn": 4,
+        "n_pred": 256,
+        "tg_tps": 18.6,
+        "ms_per_tok": 53.76,
+        "pp_tps": 22.8
+      }
+    ],
+    "sh00_cache": {
+      "hits": 227427,
+      "misses": 24262,
+      "cpu_misses": 0,
+      "hit_rate_pct": 90.36,
+      "uploaded_mib": 435010.08,
+      "evictions": 18097
+    },
+    "off_parity_turn1": {
+      "turn": 1,
+      "n_pred": 256,
+      "tg_tps": 14.29,
+      "ms_per_tok": 69.98,
+      "pp_tps": 51.93
+    },
+    "speedup_summary": "18.50 -> 19.46 t/s (+5.2% raw steady-state despite 86.48% vs 90.08% hit rate; ~20.5 t/s hit-rate-adjusted; Turn 1 cold fill 13.23 -> 14.31 t/s = +8.2%, -5.7 ms/tok)"
+  },
+  "ceiling_analysis_and_next_options": {
+    "sm_layer_hard_ceiling_tps": "25-28 t/s (even at 100% hit rate, ROCm0 + ROCm1 run strictly serially ~35-36 ms/tok)",
+    "wave2_gpu_kernels_sm_layer": "MLA D=512 q8_0 decode kernel (5.14 -> ~1.5 ms) + F16 cdna_m1 half-acc (3.67 -> ~1.8 ms) = ~5.5 ms/tok saved (~21.8-23 t/s on -sm layer)",
+    "sm_tensor_option_b_with_attn_sharding": "Estimated ~40-45 ms/tok (22-25 t/s; major effort: DEEPSEEK41 currently return false in llm_arch_supports_sm_tensor + missing meta LIGHTNING_INDEXER/ARANGE/MQA-FA + strided K-split down upload; mirrored tiny kernels still run all 40 layers on both GPUs + 80 AllReduces)."
+  }
+}
