@@ -1,0 +1,135 @@
+{
+  "schema": "dual-mi210-q38fn-w41-layer-complete.v1",
+  "timestamp_utc": "2026-12-11T06:51:07.645494+00:00",
+  "arms": {
+    "layer_w41off_mtp5": {
+      "status": "PASS",
+      "split_mode": "layer",
+      "mtp": true,
+      "p2p": false,
+      "w41": 0,
+      "load_s": 13.56,
+      "vram": {
+        "ROCm0_gib": 33.94,
+        "ROCm1_gib": 36.95,
+        "total_gib": 70.89
+      },
+      "n01_gib": 0.087,
+      "cells": {
+        "d1k_np1": {
+          "tg_tps": 62.67,
+          "pp_tps": 1021.9,
+          "acc": 0.4213,
+          "sha": "e3b0c44298fc1c14",
+          "sample": "",
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 43.0,
+              "junc_c": 41.0,
+              "pwr_w": 95.0
+            },
+            "ROCm1": {
+              "hbm_c": 41.0,
+              "junc_c": 42.0,
+              "pwr_w": 118.0
+            }
+          }
+        },
+        "d1k_np4": {
+          "tg_sum_tps": 111.49,
+          "per_slot_tps": 27.87,
+          "pp_tps": 1266.5,
+          "acc": 0.5414,
+          "overlap_s": 6.422,
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 45.0,
+              "junc_c": 42.0,
+              "pwr_w": 96.0
+            },
+            "ROCm1": {
+              "hbm_c": 43.0,
+              "junc_c": 44.0,
+              "pwr_w": 115.0
+            }
+          }
+        }
+      },
+      "log_hints": []
+    },
+    "layer_w41_mtp5_long": {
+      "status": "PASS",
+      "split_mode": "layer",
+      "mtp": true,
+      "p2p": false,
+      "w41": 2,
+      "load_s": 17.54,
+      "vram": {
+        "ROCm0_gib": 41.02,
+        "ROCm1_gib": 55.99,
+        "total_gib": 97.01
+      },
+      "n01_gib": 0.086,
+      "cells": {
+        "d64k_np1": {
+          "tg_tps": 78.16,
+          "pp_tps": 1083.1,
+          "acc": 0.5871,
+          "sha": "e3b0c44298fc1c14",
+          "sample": "",
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 55.0,
+              "junc_c": 52.0,
+              "pwr_w": 99.0
+            },
+            "ROCm1": {
+              "hbm_c": 53.0,
+              "junc_c": 54.0,
+              "pwr_w": 129.0
+            }
+          }
+        },
+        "d128k_np1": {
+          "tg_tps": 77.31,
+          "pp_tps": 984.9,
+          "acc": 0.59,
+          "sha": "e3b0c44298fc1c14",
+          "sample": "",
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 57.0,
+              "junc_c": 55.0,
+              "pwr_w": 98.0
+            },
+            "ROCm1": {
+              "hbm_c": 56.0,
+              "junc_c": 56.0,
+              "pwr_w": 131.0
+            }
+          }
+        },
+        "d64k_np4": {
+          "tg_sum_tps": 127.15,
+          "per_slot_tps": 31.79,
+          "pp_tps": 1079.4,
+          "acc": 0.5765,
+          "overlap_s": 5.6312,
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 60.0,
+              "junc_c": 57.0,
+              "pwr_w": 94.0
+            },
+            "ROCm1": {
+              "hbm_c": 59.0,
+              "junc_c": 59.0,
+              "pwr_w": 122.0
+            }
+          }
+        }
+      },
+      "log_hints": []
+    }
+  }
+}

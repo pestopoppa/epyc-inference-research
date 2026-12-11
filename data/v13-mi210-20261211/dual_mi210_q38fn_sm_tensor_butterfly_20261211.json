@@ -1,0 +1,269 @@
+{
+  "schema": "dual-mi210-q38fn-sm-tensor.v1",
+  "timestamp_utc": "2026-12-11T06:45:34.324171+00:00",
+  "binary": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-sm-tensor-20261211/build-hip/bin/llama-server",
+  "arms": {
+    "layer_w41_nomtp": {
+      "status": "PASS",
+      "split_mode": "layer",
+      "mtp": false,
+      "p2p": false,
+      "w41": 2,
+      "load_s": 26.04,
+      "vram": {
+        "ROCm0_gib": 32.79,
+        "ROCm1_gib": 32.68,
+        "total_gib": 65.47
+      },
+      "n01_gib": 0.085,
+      "cells": {
+        "d1k_np1": {
+          "tg_tps": 64.15,
+          "pp_tps": 1112.9,
+          "acc": null,
+          "sha": "e3b0c44298fc1c14",
+          "sample": "",
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 40.0,
+              "junc_c": 36.0,
+              "pwr_w": 97.0
+            },
+            "ROCm1": {
+              "hbm_c": 36.0,
+              "junc_c": 36.0,
+              "pwr_w": 105.0
+            }
+          }
+        },
+        "d1k_np4": {
+          "tg_sum_tps": 153.66,
+          "per_slot_tps": 38.41,
+          "pp_tps": 1338.5,
+          "acc": null,
+          "overlap_s": 4.9525,
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 41.0,
+              "junc_c": 39.0,
+              "pwr_w": 113.0
+            },
+            "ROCm1": {
+              "hbm_c": 39.0,
+              "junc_c": 38.0,
+              "pwr_w": 123.0
+            }
+          }
+        }
+      },
+      "log_hints": []
+    },
+    "tensor_w41_nomtp": {
+      "status": "PASS",
+      "split_mode": "tensor",
+      "mtp": false,
+      "p2p": false,
+      "w41": 2,
+      "load_s": 19.53,
+      "vram": {
+        "ROCm0_gib": 59.9,
+        "ROCm1_gib": 59.9,
+        "total_gib": 119.8
+      },
+      "n01_gib": 0.275,
+      "cells": {
+        "d1k_np1": {
+          "tg_tps": 47.92,
+          "pp_tps": 938.8,
+          "acc": null,
+          "sha": "e3b0c44298fc1c14",
+          "sample": "",
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 43.0,
+              "junc_c": 40.0,
+              "pwr_w": 113.0
+            },
+            "ROCm1": {
+              "hbm_c": 38.0,
+              "junc_c": 38.0,
+              "pwr_w": 111.0
+            }
+          }
+        },
+        "d1k_np4": {
+          "tg_sum_tps": 129.83,
+          "per_slot_tps": 32.46,
+          "pp_tps": 1406.6,
+          "acc": null,
+          "overlap_s": 5.8615,
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 44.0,
+              "junc_c": 43.0,
+              "pwr_w": 137.0
+            },
+            "ROCm1": {
+              "hbm_c": 40.0,
+              "junc_c": 42.0,
+              "pwr_w": 134.0
+            }
+          }
+        }
+      },
+      "log_hints": [
+        "0.18.716.703 W internal AllReduce init failed (n_devices != 2?); falling back to meta-backend butterfly"
+      ]
+    },
+    "tensor_w41_p2p": {
+      "status": "PASS",
+      "split_mode": "tensor",
+      "mtp": false,
+      "p2p": true,
+      "w41": 2,
+      "load_s": 15.02,
+      "vram": {
+        "ROCm0_gib": 59.9,
+        "ROCm1_gib": 59.9,
+        "total_gib": 119.8
+      },
+      "n01_gib": 0.275,
+      "cells": {
+        "d1k_np1": {
+          "tg_tps": 47.88,
+          "pp_tps": 933.9,
+          "acc": null,
+          "sha": "e3b0c44298fc1c14",
+          "sample": "",
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 45.0,
+              "junc_c": 42.0,
+              "pwr_w": 113.0
+            },
+            "ROCm1": {
+              "hbm_c": 40.0,
+              "junc_c": 41.0,
+              "pwr_w": 111.0
+            }
+          }
+        },
+        "d1k_np4": {
+          "tg_sum_tps": 129.2,
+          "per_slot_tps": 32.3,
+          "pp_tps": 1403.3,
+          "acc": null,
+          "overlap_s": 5.89,
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 46.0,
+              "junc_c": 44.0,
+              "pwr_w": 136.0
+            },
+            "ROCm1": {
+              "hbm_c": 42.0,
+              "junc_c": 43.0,
+              "pwr_w": 134.0
+            }
+          }
+        }
+      },
+      "log_hints": [
+        "0.14.158.818 W internal AllReduce init failed (n_devices != 2?); falling back to meta-backend butterfly"
+      ]
+    },
+    "layer_w41_mtp5": {
+      "status": "PASS",
+      "split_mode": "layer",
+      "mtp": true,
+      "p2p": false,
+      "w41": 2,
+      "load_s": 14.02,
+      "vram": {
+        "ROCm0_gib": 34.97,
+        "ROCm1_gib": 39.84,
+        "total_gib": 74.81
+      },
+      "n01_gib": 0.087,
+      "cells": {
+        "d1k_np1": {
+          "tg_tps": 89.58,
+          "pp_tps": 1027.9,
+          "acc": 0.596,
+          "sha": "e3b0c44298fc1c14",
+          "sample": "",
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 43.0,
+              "junc_c": 40.0,
+              "pwr_w": 88.0
+            },
+            "ROCm1": {
+              "hbm_c": 40.0,
+              "junc_c": 41.0,
+              "pwr_w": 110.0
+            }
+          }
+        },
+        "d1k_np4": {
+          "tg_sum_tps": 145.87,
+          "per_slot_tps": 36.47,
+          "pp_tps": 1272.6,
+          "acc": 0.5353,
+          "overlap_s": 4.9839,
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 44.0,
+              "junc_c": 41.0,
+              "pwr_w": 96.0
+            },
+            "ROCm1": {
+              "hbm_c": 43.0,
+              "junc_c": 43.0,
+              "pwr_w": 120.0
+            }
+          }
+        },
+        "d32k_np1": {
+          "tg_tps": 91.8,
+          "pp_tps": 1078.9,
+          "acc": 0.6833,
+          "sha": "e3b0c44298fc1c14",
+          "sample": "",
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 52.0,
+              "junc_c": 49.0,
+              "pwr_w": 103.0
+            },
+            "ROCm1": {
+              "hbm_c": 49.0,
+              "junc_c": 51.0,
+              "pwr_w": 130.0
+            }
+          }
+        },
+        "d32k_np4": {
+          "tg_sum_tps": 134.48,
+          "per_slot_tps": 33.62,
+          "pp_tps": 1081.5,
+          "acc": 0.6008,
+          "overlap_s": 4.9673,
+          "thermals": {
+            "ROCm0": {
+              "hbm_c": 56.0,
+              "junc_c": 54.0,
+              "pwr_w": 90.0
+            },
+            "ROCm1": {
+              "hbm_c": 54.0,
+              "junc_c": 55.0,
+              "pwr_w": 116.0
+            }
+          }
+        }
+      },
+      "log_hints": []
+    }
+  }
+}
