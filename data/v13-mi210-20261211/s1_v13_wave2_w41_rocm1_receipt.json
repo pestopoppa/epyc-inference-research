@@ -1,0 +1,174 @@
+{
+  "schema": "s1-v13-lower-quant-wave2-w41.v1",
+  "timestamp_utc": "2026-12-11T02:33:16.610927+00:00",
+  "branch": "experimental/s1-v13-q4k-sprint-20261211",
+  "base_commit": "fdfabc802",
+  "device": "AMD Instinct MI210 ROCm1 (HIP_VISIBLE_DEVICES=1, Node 2 64-71)",
+  "w33j_multi_quant_mmq": {
+    "kernels": [
+      {
+        "quant": "Q4_K",
+        "vgpr": 126,
+        "sgpr": 73,
+        "lds": 30720,
+        "spills": "0/0",
+        "scratch": 0,
+        "rocm_tbo": "PASS",
+        "perf_note": "Qwen4-35B-A3B B=24 PP +24.59% (2031->2530 t/s), KLD 1e-6 vs v12 MMQ"
+      },
+      {
+        "quant": "IQ4_XS",
+        "vgpr": 110,
+        "sgpr": 73,
+        "lds": 30720,
+        "spills": "0/0",
+        "scratch": 0,
+        "rocm_tbo": "3/3 PASS (MIN_T=1 & 64)",
+        "cpu_parity": "6144/6144 exact"
+      },
+      {
+        "quant": "IQ4_NL",
+        "vgpr": 108,
+        "sgpr": 72,
+        "lds": 30720,
+        "spills": "0/0",
+        "scratch": 0,
+        "rocm_tbo": "PASS (n=256)",
+        "dense_n16_us": {
+          "off": 402.3,
+          "on": 403.21,
+          "note": "n_mats=16 dense tie; sparse E=512 pending"
+        }
+      },
+      {
+        "quant": "MXFP4",
+        "vgpr": 110,
+        "sgpr": 74,
+        "lds": 30720,
+        "spills": "0/0",
+        "scratch": 0,
+        "rocm_tbo": "PASS (n=256)",
+        "served_n256": {
+          "off_us": 1467.37,
+          "on_us": 1110.78,
+          "off_tflops": 32.93,
+          "on_tflops": 43.5,
+          "gain_pct": 32.1,
+          "verdict": "KEEP"
+        }
+      },
+      {
+        "quant": "IQ3_S",
+        "vgpr": 118,
+        "sgpr": 74,
+        "lds": 30720,
+        "spills": "0/0",
+        "scratch": 0,
+        "rocm_tbo": "PASS (n=256)",
+        "dense_n16_us": {
+          "off": 341.74,
+          "on": 479.0,
+          "note": "n_mats=16 dense slower; gate to sparse E>=128 or opt-in"
+        }
+      }
+    ]
+  },
+  "wave41_q38fn_single_flight": {
+    "header": "ggml/src/ggml-cuda/q38fn-moe-w41.cuh",
+    "target_model": "Q38FN 125B UD-IQ4_XS (47/48 IQ3_S gate/up [2560,640,512] + 43/48 IQ4_NL down [640,2560,512], top-10, T=1..32)",
+    "resources": {
+      "gu_opt0": {
+        "vgpr": "46-54",
+        "lds": 2048,
+        "spills": "0/0",
+        "scratch": 0
+      },
+      "gu_opt1": {
+        "vgpr": "69-70",
+        "lds": 2048,
+        "spills": "0/0",
+        "scratch": 0
+      },
+      "dn_opt0": {
+        "vgpr": "42-44",
+        "lds": 0,
+        "spills": "0/0",
+        "scratch": 0
+      },
+      "dn_opt1": {
+        "vgpr": "64-67",
+        "lds": 0,
+        "spills": "0/0",
+        "scratch": 0
+      }
+    },
+    "rocm_tbo": {
+      "iq3_s_fused_swiglu": "4/4 PASS",
+      "iq4_nl_down": "6/6 PASS"
+    },
+    "cpu_emulation": {
+      "iq3_s_max_rel_err": 7.6e-07,
+      "iq4_nl_max_rel_err": 1.4e-06
+    },
+    "perf_ab_iq4_nl_down_n64_top10": [
+      {
+        "T": 1,
+        "v12_us": 21.79,
+        "w41_us": 14.03,
+        "speedup_x": 1.553,
+        "gain_pct": 55.3
+      },
+      {
+        "T": 6,
+        "v12_us": 88.0,
+        "w41_us": 44.92,
+        "speedup_x": 1.959,
+        "gain_pct": 95.9
+      },
+      {
+        "T": 12,
+        "v12_us": 185.3,
+        "w41_us": 67.05,
+        "speedup_x": 2.764,
+        "gain_pct": 176.4
+      },
+      {
+        "T": 24,
+        "v12_us": 369.59,
+        "w41_us": 106.01,
+        "speedup_x": 3.486,
+        "gain_pct": 248.6
+      }
+    ],
+    "perf_ab_iq3_s_fused_gu_n64_top10": [
+      {
+        "T": 1,
+        "v12_us": 1.69,
+        "w41_us": 1.7,
+        "speedup_x": 0.994,
+        "gain_pct": -0.6
+      },
+      {
+        "T": 6,
+        "v12_us": 2.27,
+        "w41_us": 2.04,
+        "speedup_x": 1.113,
+        "gain_pct": 11.3
+      },
+      {
+        "T": 12,
+        "v12_us": 3.86,
+        "w41_us": 3.0,
+        "speedup_x": 1.287,
+        "gain_pct": 28.7
+      },
+      {
+        "T": 24,
+        "v12_us": 7.5,
+        "w41_us": 4.79,
+        "speedup_x": 1.566,
+        "gain_pct": 56.6
+      }
+    ]
+  }
+}
