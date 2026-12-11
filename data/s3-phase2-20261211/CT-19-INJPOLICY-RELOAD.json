@@ -1,0 +1,128 @@
+{
+  "task_id": "CT-19-INJPOLICY-RELOAD",
+  "repo": "/mnt/raid0/llm/worktrees/v12-deploy-orchestrator",
+  "api_health": {
+    "status": "degraded",
+    "models_loaded": 1,
+    "mock_mode_available": true,
+    "version": "0.1.0",
+    "backend_health": {},
+    "backend_probes": {
+      "frontdoor/worker_summarize": {
+        "ok": true,
+        "latency_ms": 4.2,
+        "url": "http://localhost:8070",
+        "status_code": 200,
+        "failure_reason": "",
+        "failure_detail": ""
+      },
+      "architect_critic": {
+        "ok": false,
+        "latency_ms": null,
+        "url": null,
+        "status_code": null,
+        "failure_reason": "not_realized",
+        "failure_detail": "live stack-prior role has no runtime-selected endpoint"
+      },
+      "architect_general": {
+        "ok": false,
+        "latency_ms": null,
+        "url": null,
+        "status_code": null,
+        "failure_reason": "not_realized",
+        "failure_detail": "live stack-prior role has no runtime-selected endpoint"
+      },
+      "coder_escalation": {
+        "ok": false,
+        "latency_ms": null,
+        "url": null,
+        "status_code": null,
+        "failure_reason": "not_realized",
+        "failure_detail": "live stack-prior role has no runtime-selected endpoint"
+      },
+      "ingest_long_context": {
+        "ok": false,
+        "latency_ms": null,
+        "url": null,
+        "status_code": null,
+        "failure_reason": "not_realized",
+        "failure_detail": "live stack-prior role has no runtime-selected endpoint"
+      },
+      "toolrunner": {
+        "ok": false,
+        "latency_ms": null,
+        "url": null,
+        "status_code": null,
+        "failure_reason": "not_realized",
+        "failure_detail": "live stack-prior role has no runtime-selected endpoint"
+      },
+      "worker": {
+        "ok": false,
+        "latency_ms": null,
+        "url": null,
+        "status_code": null,
+        "failure_reason": "not_realized",
+        "failure_detail": "live stack-prior role has no runtime-selected endpoint"
+      },
+      "worker_explore": {
+        "ok": false,
+        "latency_ms": null,
+        "url": null,
+        "status_code": null,
+        "failure_reason": "not_realized",
+        "failure_detail": "live stack-prior role has no runtime-selected endpoint"
+      },
+      "worker_general": {
+        "ok": false,
+        "latency_ms": null,
+        "url": null,
+        "status_code": null,
+        "failure_reason": "not_realized",
+        "failure_detail": "live stack-prior role has no runtime-selected endpoint"
+      },
+      "worker_math": {
+        "ok": false,
+        "latency_ms": null,
+        "url": null,
+        "status_code": null,
+        "failure_reason": "not_realized",
+        "failure_detail": "live stack-prior role has no runtime-selected endpoint"
+      }
+    },
+    "knowledge_tools": {
+      "available": false,
+      "tools": {
+        "search_arxiv": {
+          "available": false,
+          "error": "No module named 'arxiv'"
+        },
+        "search_papers": {
+          "available": false,
+          "error": "No module named 'semanticscholar'"
+        },
+        "search_wikipedia": {
+          "available": false,
+          "error": "No module named 'mwclient'"
+        },
+        "get_wikipedia_article": {
+          "available": false,
+          "error": "No module named 'mwclient'"
+        },
+        "search_books": {
+          "available": false,
+          "error": "No module named 'googleapiclient'"
+        }
+      }
+    }
+  },
+  "default_policy": "warn",
+  "expected_policy": "warn",
+  "production_injection_scanning": true,
+  "fixture_flags": [
+    "page 1: prompt_injection"
+  ],
+  "fixture_warnings": [
+    "Document body injection scan warning (page 1: prompt_injection)"
+  ],
+  "passed": true
+}
