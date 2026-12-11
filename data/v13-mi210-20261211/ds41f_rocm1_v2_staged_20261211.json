@@ -1,0 +1,221 @@
+{
+  "schema": "ds41f-rocm1-v2-staged-sweep.v1",
+  "timestamp_utc": "2026-12-11T06:09:52.508774+00:00",
+  "binary": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-multigpu-moecache-20261211/build-hip/bin/llama-server",
+  "arms": {
+    "nc40_c40g_sh95_prof": {
+      "status": "FAIL",
+      "rc": 1,
+      "tail": " ('*') and no API key is set\n0.00.091.396 W srv  llama_server: this can be a security risk (cross-origin attacks)\n0.00.091.396 W srv  llama_server: more info: https://github.com/ggml-org/llama.cpp/pull/25655\n0.00.091.396 W srv  llama_server: -----------------\n0.00.091.473 E srv         start: couldn't bind HTTP server socket, hostname: 127.0.0.1, port: 18397\n0.00.091.473 I srv    operator(): operator(): cleaning up before exit...\n0.00.091.527 E srv  llama_server: exiting due to HTTP server error"
+    },
+    "nc37_c14g_sh95_24t": {
+      "status": "FAIL",
+      "rc": 1,
+      "tail": " ('*') and no API key is set\n0.00.093.238 W srv  llama_server: this can be a security risk (cross-origin attacks)\n0.00.093.238 W srv  llama_server: more info: https://github.com/ggml-org/llama.cpp/pull/25655\n0.00.093.238 W srv  llama_server: -----------------\n0.00.096.360 E srv         start: couldn't bind HTTP server socket, hostname: 127.0.0.1, port: 18397\n0.00.096.362 I srv    operator(): operator(): cleaning up before exit...\n0.00.096.428 E srv  llama_server: exiting due to HTTP server error"
+    },
+    "nc39_c28g_sh95_24t": {
+      "status": "PASS",
+      "ncmoe": 39,
+      "moe_cache_mib": 28672,
+      "share": 0.95,
+      "dspark_nmax": 0,
+      "staged_h2d": false,
+      "profile": false,
+      "cpus": "48-71",
+      "threads": 24,
+      "load_s": 132.45,
+      "vram_gib": 49.88,
+      "numa_rss": {
+        "node0_gib": 0.03,
+        "node1_gib": 0.0,
+        "node2_gib": 231.109,
+        "node3_gib": 220.439
+      },
+      "n01_gib": 0.03,
+      "thermals": {
+        "edge_c": 41.0,
+        "junc_c": 42.0,
+        "hbm_c": 42.0,
+        "pwr_w": 105.0
+      },
+      "pp_tps": 58.8,
+      "tg_cold": 13.14,
+      "tg_warm1": 14.54,
+      "tg_warm2": 14.17,
+      "acc_warm1": null,
+      "acc_warm2": null,
+      "sha_warm1": "b90eb42fa9c0",
+      "profile_lines": []
+    },
+    "nc40_c40g_sh95_24t": {
+      "status": "PASS",
+      "ncmoe": 40,
+      "moe_cache_mib": 40960,
+      "share": 0.95,
+      "dspark_nmax": 0,
+      "staged_h2d": false,
+      "profile": false,
+      "cpus": "48-71",
+      "threads": 24,
+      "load_s": 130.96,
+      "vram_gib": 55.16,
+      "numa_rss": {
+        "node0_gib": 0.03,
+        "node1_gib": 0.0,
+        "node2_gib": 237.773,
+        "node3_gib": 220.5
+      },
+      "n01_gib": 0.03,
+      "thermals": {
+        "edge_c": 40.0,
+        "junc_c": 43.0,
+        "hbm_c": 42.0,
+        "pwr_w": 111.0
+      },
+      "pp_tps": 59.9,
+      "tg_cold": 13.47,
+      "tg_warm1": 15.43,
+      "tg_warm2": 15.74,
+      "acc_warm1": null,
+      "acc_warm2": null,
+      "sha_warm1": "fbc4a3e3839e",
+      "profile_lines": []
+    },
+    "nc40_c40g_sh50_24t": {
+      "status": "PASS",
+      "ncmoe": 40,
+      "moe_cache_mib": 40960,
+      "share": 0.5,
+      "dspark_nmax": 0,
+      "staged_h2d": false,
+      "profile": false,
+      "cpus": "48-71",
+      "threads": 24,
+      "load_s": 132.44,
+      "vram_gib": 55.17,
+      "numa_rss": {
+        "node0_gib": 0.03,
+        "node1_gib": 0.0,
+        "node2_gib": 239.754,
+        "node3_gib": 218.519
+      },
+      "n01_gib": 0.03,
+      "thermals": {
+        "edge_c": 40.0,
+        "junc_c": 43.0,
+        "hbm_c": 42.0,
+        "pwr_w": 106.0
+      },
+      "pp_tps": 58.0,
+      "tg_cold": 11.2,
+      "tg_warm1": 13.23,
+      "tg_warm2": 13.55,
+      "acc_warm1": null,
+      "acc_warm2": null,
+      "sha_warm1": "fbc4a3e3839e",
+      "profile_lines": []
+    },
+    "nc40_c36g_sh95_ds4": {
+      "status": "PASS",
+      "ncmoe": 40,
+      "moe_cache_mib": 36864,
+      "share": 0.95,
+      "dspark_nmax": 4,
+      "staged_h2d": false,
+      "profile": false,
+      "cpus": "48-71",
+      "threads": 24,
+      "load_s": 134.97,
+      "vram_gib": 60.77,
+      "numa_rss": {
+        "node0_gib": 0.035,
+        "node1_gib": 0.0,
+        "node2_gib": 239.815,
+        "node3_gib": 218.499
+      },
+      "n01_gib": 0.035,
+      "thermals": {
+        "edge_c": 42.0,
+        "junc_c": 43.0,
+        "hbm_c": 43.0,
+        "pwr_w": 108.0
+      },
+      "pp_tps": 57.4,
+      "tg_cold": 12.3,
+      "tg_warm1": 13.94,
+      "tg_warm2": 13.26,
+      "acc_warm1": 0.3709,
+      "acc_warm2": 0.5294,
+      "sha_warm1": "3f0d36ec195d",
+      "profile_lines": []
+    },
+    "nc40_c36g_sh95_ds2": {
+      "status": "PASS",
+      "ncmoe": 40,
+      "moe_cache_mib": 36864,
+      "share": 0.95,
+      "dspark_nmax": 2,
+      "staged_h2d": false,
+      "profile": false,
+      "cpus": "48-71",
+      "threads": 24,
+      "load_s": 138.97,
+      "vram_gib": 60.77,
+      "numa_rss": {
+        "node0_gib": 0.031,
+        "node1_gib": 0.001,
+        "node2_gib": 277.089,
+        "node3_gib": 178.917
+      },
+      "n01_gib": 0.032,
+      "thermals": {
+        "edge_c": 41.0,
+        "junc_c": 42.0,
+        "hbm_c": 42.0,
+        "pwr_w": 105.0
+      },
+      "pp_tps": 56.0,
+      "tg_cold": 12.29,
+      "tg_warm1": 13.19,
+      "tg_warm2": 13.51,
+      "acc_warm1": 0.5618,
+      "acc_warm2": 0.6047,
+      "sha_warm1": "fbc4a3e3839e",
+      "profile_lines": []
+    },
+    "nc39_c24g_sh95_ds4": {
+      "status": "PASS",
+      "ncmoe": 39,
+      "moe_cache_mib": 24576,
+      "share": 0.95,
+      "dspark_nmax": 4,
+      "staged_h2d": false,
+      "profile": false,
+      "cpus": "48-71",
+      "threads": 24,
+      "load_s": 132.45,
+      "vram_gib": 55.77,
+      "numa_rss": {
+        "node0_gib": 0.031,
+        "node1_gib": 0.004,
+        "node2_gib": 261.157,
+        "node3_gib": 190.429
+      },
+      "n01_gib": 0.035,
+      "thermals": {
+        "edge_c": 41.0,
+        "junc_c": 42.0,
+        "hbm_c": 42.0,
+        "pwr_w": 108.0
+      },
+      "pp_tps": 59.6,
+      "tg_cold": 12.4,
+      "tg_warm1": 13.49,
+      "tg_warm2": 13.73,
+      "acc_warm1": 0.4692,
+      "acc_warm2": 0.3684,
+      "sha_warm1": "fbc4a3e3839e",
+      "profile_lines": []
+    }
+  }
+}
