@@ -720,19 +720,16 @@ runtime_defaults:
       use_faiss: true  # O(log n) search; set to false for O(n) NumPy fallback
     embedding:
       # BGE-large-en-v1.5: Purpose-built for embeddings, 1024 dims, better MTEB scores
-      # Parallel fan-out to 6 instances (ports 8090-8095) for redundancy
       model_path: /mnt/raid0/llm/models/bge-large-en-v1.5-f16.gguf
       dim: 1024
-      threads: 8
+      threads: 2
       fallback_enabled: true
-      # Parallel embedding servers (2026-02-05): 6 instances for redundancy
+      # THERMAL-SAFE default (2026-12-11): single primary :8090 on cool node 3. Replaces the 6x fan-out.
       server_urls:
         - "http://127.0.0.1:8090"
-        - "http://127.0.0.1:8091"
-        - "http://127.0.0.1:8092"
-        - "http://127.0.0.1:8093"
-        - "http://127.0.0.1:8094"
-        - "http://127.0.0.1:8095"
+      env: {HIP_VISIBLE_DEVICES: "-1"}
+      numactl: --cpunodebind=3 --membind=3
+      cpus: 72-79  # shared with uvicorn :8000
       server_url: "http://127.0.0.1:8090"  # Primary (for single-server fallback)
       use_server: true  # Try HTTP server first (2-5ms vs 50-200ms subprocess)
       pooling: cls  # BGE uses CLS token pooling
@@ -1284,7 +1281,7 @@ server_mode:
       kv_unified: false
       n_ctx: 262144
       slots_by_shape:
-        full: 1
+        half: 1
       kv_quant:
         k: q8_0
         v: q8_0
@@ -1301,7 +1298,7 @@ server_mode:
       template_diff_reviewed: pending operator review; offline staging only
       upstream_ref: /mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash/encoding/encoding.py
       upstream_template_kind: native_python_encoder; upstream has no Jinja template
-    description: 'v12: DeepSeek-V4.1-Flash MXFP4 target-only on EPYC 9655, 80 physical cores.'
+    description: 'v12: DeepSeek-V4.1-Flash MXFP4 target-only on EPYC 9655, 32 physical cores, NUMA nodes 2+3 only (DIMMA-F thermal constraint).'
     previous_wiring: architect_general_8083
     previous_model: /mnt/raid0/llm/models/Qwen3.5-122B-A10B-MTP-GGUF/UD-Q4_K_M/Qwen3.5-122B-A10B-UD-Q4_K_M-00001-of-00003.gguf
     agent_file_compression_operating_point: aggressive
@@ -1311,14 +1308,20 @@ server_mode:
     acceleration:
       type: baseline
     recipe:
-      recipe_id: deepseek-v41-flash-cpu-v12-80t
+      recipe_id: deepseek-v41-flash-cpu-v12-cool32t
       surface: cpu-decode
-      threads: 80
-      cpu_shape: CPU_80T_GPU_DISJOINT
+      threads: 32
+      # THERMAL-SAFE (2026-12-11): Node 0/1 (DIMMA-F) airflow limit, so no sustained DDR5
+      # traffic there. CPU_32T_COOL_DISJOINT = "48-63,80-95", excluding GPU_Q2_LANE (64-71)
+      # and uvicorn :8000 + embedder :8090 (72-79). NEW constant: it must exist in
+      # epyc-orchestrator stack_numa.py (class half) and stack_topology.yaml
+      # (numactl_policy: interleave=2,3) in the same landing. 32T throughput is UNMEASURED.
+      cpu_shape: CPU_32T_COOL_DISJOINT
+      numactl: --cpunodebind=2,3 --interleave=2,3
       env:
         LLAMA_DSV41_SPARSE: '1'
         HIP_VISIBLE_DEVICES: '-1'
-        OMP_NUM_THREADS: '80'
+        OMP_NUM_THREADS: '32'
       kernel_target: production-consolidated-v12 fdfabc802 / b11498
     numa_instances: 1
     numa_ports:
@@ -1334,6 +1337,38 @@ server_mode:
       binary_dir: /mnt/raid0/llm/kernels/builds/cpu-20261210-fdfabc802-v12/bin
       ld_library_path:
       - /mnt/raid0/llm/kernels/builds/cpu-20261210-fdfabc802-v12/bin
+    # Optional alternate launch, NOT consumed by the launcher or compiler; the primary stays CPU-only above.
+    thermal_safe_profiles:
+      rocm1_dynamic_moe_cache:
+        status: staged_not_wired
+        exclusive_with: architect_critic  # same card (ROCm1)
+        binary: /mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-multigpu-moecache-20261211/build-hip/bin/llama-server
+        model: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf
+        env:
+          HIP_VISIBLE_DEVICES: '1'
+          GGML_CUDA_NO_PINNED: '1'
+          GGML_IQK: '1'
+          GGML_IQK_MXFP4: '1'
+          GGML_IQK_MXFP4_FUSE_UPGATE: '1'
+          OMP_PLACES: cores
+          OMP_PROC_BIND: close
+        numactl: --cpunodebind=2,3 --interleave=2,3
+        cpus: 48-71  # includes GPU_Q2_LANE; ROCm1 is exclusive to this profile
+        args: >-
+          --device ROCm0 -ngl 99 --fit off -ncmoe 40 --no-mmap -t 24 -tb 24 -fa on
+          -ctk q8_0 -ctv q8_0 --kv-unified -np 1 -c 8192 -b 1024 -ub 512
+          --no-cache-idle-slots --cache-ram 0 --reasoning off
+          --moe-cache-mib 46080 --moe-cache-cpu-share 0.95
+        moe_cache_mib_ceiling: 47104
+        measured:
+          tg_tps: 16.13
+          at_moe_cache_mib: 47104  # 46080 itself has no receipt
+          placement: --cpunodebind=2 --interleave=2,3, cpus 48-71
+          hbm_c: 42
+          node01_gib: 0.034
+          receipt: data/v13-mi210-20261211/ds41f_rocm1_46g_ceiling_20261211.json
+          commits: [420ddb30e, c06078ecb]
+
   architect_coding:
     deprecated: true
     deprecated_date: 2026-05-27
@@ -2434,13 +2469,14 @@ roles:
       Be thorough but not verbose — prioritize signal over volume.
   architect_general:
     tier: A
-    description: 'v12: DeepSeek-V4.1-Flash MXFP4 target-only on EPYC 9655, 80 physical cores.'
+    description: 'v12: DeepSeek-V4.1-Flash MXFP4 target-only on EPYC 9655, 32 physical cores, NUMA nodes 2+3 only (DIMMA-F thermal constraint).'
     agent_file_compression_operating_point: aggressive
     # S2 live-verified v12 KV configuration: EIR@a5eb397fa.
     kv_quant: {k: q8_0, v: q8_0}
     kv_unified: false
     backend:
       type: local
+    # Launch shape and numactl policy: server_mode.architect_general.recipe.
     model:
       name: DeepSeek-V4.1-Flash-1017-MXFP4
       path: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf
@@ -7472,19 +7508,21 @@ roles:
     candidate_roles:
     - embedder
     server_config:
-      ports: [8090, 8091, 8092, 8093, 8094, 8095]  # 6 parallel instances
-      threads_per_instance: 4
+      ports: [8090]  # single primary: thermal-safe default
+      threads_per_instance: 2
+      env: {HIP_VISIBLE_DEVICES: "-1"}
+      numactl: --cpunodebind=3 --membind=3
+      cpus: 72-79
       context_size: 512
       parallel_slots: 4
       pooling: cls  # BERT-style CLS token pooling
     memory:
       residency: hot
       pinned: true
-      total_gb: 4.0  # 6 instances × ~670MB
+      total_gb: 0.67  # 1 instance
     notes: |
-      Parallel BGE embedder (2026-02-05):
-      - 6 instances for redundancy and reduced latency
-      - Probe-first approach: health probe all servers, first responder gets request
+      Single BGE embedder on :8090, node 3 (2026-12-11 thermal constraint; replaces the
+      2026-02-05 6-instance fan-out).
       - CLS pooling (standard BERT approach)
       - Source: CompendiumLabs/bge-large-en-v1.5-gguf
 
@@ -7950,6 +7988,37 @@ roles:
   # ── 2026-09-22: NEW. The artifact backing architect_critic (single-role; ingest_long_context went to :8083).
   # Registered BEFORE cutover, which is the rule the retired 2.6B rungs broke.
   qwen38_flash_next_ud_iq4xs_local:
+    # Optional 2x MI210 launches, NOT consumed by the launcher or compiler. Both take ROCm0 and
+    # ROCm1, so every other GPU tenant must be down. S1 research builds, not production kernels.
+    thermal_safe_profiles:
+      common:
+        status: staged_not_wired
+        model: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf
+        draft: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
+        env: {HIP_VISIBLE_DEVICES: '0,1', GGML_CUDA_NO_PINNED: '1', GGML_IQK: '1', GGML_HIP_Q38FN_W41: '2'}
+        numactl: --cpunodebind=2 --membind=2,3
+        cpus: 48-71
+        common_args: --device ROCm0,ROCm1 -ngl 99 -ts 1,1 --no-mmap -t 16 -tb 16 -fa on -ctk q8_0 --no-kv-unified -b 2048 -ub 1024
+        draft_args: -ngld 99 --device-draft ROCm0,ROCm1 --spec-type draft-mtp --spec-draft-n-max 5 --spec-draft-p-min 0.0
+        other_args: --no-cache-idle-slots --cache-ram 0 --reasoning off
+      dual_mi210_sm_layer:
+        binary: /mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-sm-tensor-20261211/build-hip/bin/llama-server  # worktree absent on 2026-12-11: rebuild before use
+        args: -sm layer -ctv q8_0
+        measured:
+          mtp_d32k_np1_tg_tps: 91.8   # arm layer_w41_mtp5
+          nomtp_d1k_np4_sum_tps: 153.66  # arm layer_w41_nomtp (no draft args)
+          receipt: data/v13-mi210-20261211/dual_mi210_q38fn_sm_tensor_butterfly_20261211.json
+          commit: a73e6f604
+      dual_mi210_sm_tensor:
+        binary: /mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-sm-tensor-rccl-20261211/build-hip/bin/llama-server
+        env: {GGML_CUDA_ALLREDUCE: internal}
+        args: -sm tensor -ctv q4_0
+        measured:
+          mtp_d1k_np4_sum_tps: 152.52  # arm ar_internal_mtp5_d1k
+          mtp_d32k_np1_pp_tps: 1341.4  # +24.3% vs -sm layer per commit message
+          mtp_d32k_np1_tg_tps: 53.33  # well below -sm layer's 91.8
+          receipt: data/v13-mi210-20261211/dual_mi210_sm_tensor_allreduce_20261211.json
+          commit: 9300776de
     tier: A
     description: "Qwen3.8-Flash-Next UD-IQ4_XS exact local artifact (3 shards). 2026-09-22: PROMOTED
       from research-campaign artifact to the PRODUCTION model backing architect_critic (:8074, CPU),
