@@ -1,0 +1,303 @@
+{
+  "experiment": "CPU-GDN-OPT229-KLD-AND-PREFILL-PROBE-1",
+  "binary_commit": "fdfabc802",
+  "binary_build": "b11498",
+  "config": {
+    "cores": "80-95",
+    "membind": "3",
+    "interleave": null,
+    "threads": 16,
+    "out": "/mnt/raid0/llm/tmp/p2_cpu_probes_20261210/CPU-GDN-OPT229-KLD-AND-PREFILL-PROBE-1.json",
+    "wikitext": "/mnt/raid0/llm/data/wiki.test.raw"
+  },
+  "raw_artifact_path": "/mnt/raid0/llm/tmp/p2_cpu_probes_20261210/CPU-GDN-OPT229-KLD-AND-PREFILL-PROBE-1.json",
+  "raw_artifact_sha256": "3cf34a85680eb3f3636bb547c83e699b58f478cf2f73ef7a9244cc8b0166b81b",
+  "models": {
+    "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf": {
+      "opt229_verdict": "DROP",
+      "kda_valuesplit_extension_verdict": "NO_GO",
+      "max_gdn_share_pct": 6.479942576337187,
+      "prefill": {
+        "1024": {
+          "paired_ratios": [
+            0.9967835866859379,
+            1.0077051280532534,
+            0.9746858208644361
+          ],
+          "mean_ratio": 0.9930581785345424,
+          "median_ratio": 0.9967835866859379,
+          "delta_pct": -0.6941821465457632,
+          "mean_tok_s": {
+            "A": 313.6535231666667,
+            "B": 311.441202
+          },
+          "median_tok_s": {
+            "A": 312.7578155,
+            "B": 311.1680465
+          },
+          "bootstrap_95_ci": [
+            0.9746858208644361,
+            1.0077051280532534
+          ],
+          "t_95_ci": [
+            0.9512701633010809,
+            1.0348461937680038
+          ]
+        },
+        "4096": {
+          "paired_ratios": [
+            1.0027789090851784,
+            0.9954402722899591,
+            1.0049116090202643
+          ],
+          "mean_ratio": 1.0010435967984674,
+          "median_ratio": 1.0027789090851784,
+          "delta_pct": 0.10435967984674388,
+          "mean_tok_s": {
+            "A": 292.38253050000003,
+            "B": 292.68506933333333
+          },
+          "median_tok_s": {
+            "A": 292.134962,
+            "B": 292.656133
+          },
+          "bootstrap_95_ci": [
+            0.9954402722899592,
+            1.0049116090202643
+          ],
+          "t_95_ci": [
+            0.9887013975281442,
+            1.0133857960687906
+          ]
+        },
+        "16384": {
+          "paired_ratios": [
+            1.000989839234365,
+            1.0035311555788498,
+            0.9983233151861696
+          ],
+          "mean_ratio": 1.0009481033331282,
+          "median_ratio": 1.000989839234365,
+          "delta_pct": 0.09481033331282251,
+          "mean_tok_s": {
+            "A": 270.12498833333336,
+            "B": 270.38030416666663
+          },
+          "median_tok_s": {
+            "A": 270.16659949999996,
+            "B": 270.25584249999997
+          },
+          "bootstrap_95_ci": [
+            0.9983233151861696,
+            1.0035311555788498
+          ],
+          "t_95_ci": [
+            0.9944789838460456,
+            1.0074172228202107
+          ]
+        }
+      },
+      "profile": {
+        "1024_opt0": {
+          "prompt_tokens": 1024,
+          "total_prefill_ms": 3697.649,
+          "gdn_ms": 160.724001,
+          "profiled_graph_wall_ms": 3745.644,
+          "gdn_share_pct": 4.290957736506726,
+          "share_denominator": "profiled graph wall time, excludes non-graph prefill overhead"
+        },
+        "1024_opt1": {
+          "prompt_tokens": 1024,
+          "total_prefill_ms": 3735.764,
+          "gdn_ms": 162.183,
+          "profiled_graph_wall_ms": 3779.160999,
+          "gdn_share_pct": 4.291508089835682,
+          "share_denominator": "profiled graph wall time, excludes non-graph prefill overhead"
+        },
+        "4096_opt0": {
+          "prompt_tokens": 4096,
+          "total_prefill_ms": 14955.158,
+          "gdn_ms": 969.018,
+          "profiled_graph_wall_ms": 14954.114,
+          "gdn_share_pct": 6.479942576337187,
+          "share_denominator": "profiled graph wall time, excludes non-graph prefill overhead"
+        },
+        "4096_opt1": {
+          "prompt_tokens": 4096,
+          "total_prefill_ms": 15121.284,
+          "gdn_ms": 944.974,
+          "profiled_graph_wall_ms": 15121.328,
+          "gdn_share_pct": 6.249279163840637,
+          "share_denominator": "profiled graph wall time, excludes non-graph prefill overhead"
+        },
+        "16384_opt0": {
+          "prompt_tokens": 16384,
+          "total_prefill_ms": 64344.705,
+          "gdn_ms": 3867.559,
+          "profiled_graph_wall_ms": 64165.909,
+          "gdn_share_pct": 6.027435846034691,
+          "share_denominator": "profiled graph wall time, excludes non-graph prefill overhead"
+        },
+        "16384_opt1": {
+          "prompt_tokens": 16384,
+          "total_prefill_ms": 64476.431,
+          "gdn_ms": 3847.646,
+          "profiled_graph_wall_ms": 64380.495,
+          "gdn_share_pct": 5.97641568304189,
+          "share_denominator": "profiled graph wall time, excludes non-graph prefill overhead"
+        }
+      },
+      "kld": {
+        "mean_kld": -0.0,
+        "max_kld": 6.1e-05,
+        "same_top_p": 100.0,
+        "ppl_base": 3.367026,
+        "ppl_opt": 3.367024,
+        "pass": true
+      }
+    },
+    "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf": {
+      "opt229_verdict": "DROP",
+      "kda_valuesplit_extension_verdict": "NO_GO",
+      "max_gdn_share_pct": 6.7967603964872705,
+      "prefill": {
+        "1024": {
+          "paired_ratios": [
+            0.9950804023911858,
+            1.0018565916532929,
+            0.9688997442100427
+          ],
+          "mean_ratio": 0.9886122460848403,
+          "median_ratio": 0.9950804023911858,
+          "delta_pct": -1.138775391515967,
+          "mean_tok_s": {
+            "A": 559.2911326666667,
+            "B": 552.8575218333333
+          },
+          "median_tok_s": {
+            "A": 551.7527015000001,
+            "B": 551.10297
+          },
+          "bootstrap_95_ci": [
+            0.9688997442100428,
+            1.0018565916532929
+          ],
+          "t_95_ci": [
+            0.9453770989272825,
+            1.0318473932423982
+          ]
+        },
+        "4096": {
+          "paired_ratios": [
+            1.0033013118411254,
+            0.9964354705809714,
+            0.9985933476951618
+          ],
+          "mean_ratio": 0.9994433767057528,
+          "median_ratio": 0.9985933476951618,
+          "delta_pct": -0.0556623294247216,
+          "mean_tok_s": {
+            "A": 515.0659223333333,
+            "B": 514.7758235
+          },
+          "median_tok_s": {
+            "A": 514.521269,
+            "B": 515.127716
+          },
+          "bootstrap_95_ci": [
+            0.9964354705809714,
+            1.0033013118411254
+          ],
+          "t_95_ci": [
+            0.9907216629333251,
+            1.0081650904781805
+          ]
+        },
+        "16384": {
+          "paired_ratios": [
+            1.013603858491884,
+            1.0112321432636044,
+            1.0268699116693296
+          ],
+          "mean_ratio": 1.0172353044749396,
+          "median_ratio": 1.013603858491884,
+          "delta_pct": 1.7235304474939594,
+          "mean_tok_s": {
+            "A": 454.549461,
+            "B": 462.36413616666664
+          },
+          "median_tok_s": {
+            "A": 456.598913,
+            "B": 462.4332695
+          },
+          "bootstrap_95_ci": [
+            1.0112321432636044,
+            1.0268699116693296
+          ],
+          "t_95_ci": [
+            0.996299829513186,
+            1.0381707794366932
+          ]
+        }
+      },
+      "profile": {
+        "1024_opt0": {
+          "prompt_tokens": 1024,
+          "total_prefill_ms": 1961.855,
+          "gdn_ms": 95.169,
+          "profiled_graph_wall_ms": 1989.945,
+          "gdn_share_pct": 4.782493988527321,
+          "share_denominator": "profiled graph wall time, excludes non-graph prefill overhead"
+        },
+        "1024_opt1": {
+          "prompt_tokens": 1024,
+          "total_prefill_ms": 1952.222,
+          "gdn_ms": 92.724999,
+          "profiled_graph_wall_ms": 1981.9869989999997,
+          "gdn_share_pct": 4.678385834356323,
+          "share_denominator": "profiled graph wall time, excludes non-graph prefill overhead"
+        },
+        "4096_opt0": {
+          "prompt_tokens": 4096,
+          "total_prefill_ms": 8265.835,
+          "gdn_ms": 561.607,
+          "profiled_graph_wall_ms": 8262.863,
+          "gdn_share_pct": 6.7967603964872705,
+          "share_denominator": "profiled graph wall time, excludes non-graph prefill overhead"
+        },
+        "4096_opt1": {
+          "prompt_tokens": 4096,
+          "total_prefill_ms": 8257.428,
+          "gdn_ms": 553.744,
+          "profiled_graph_wall_ms": 8254.272,
+          "gdn_share_pct": 6.708574662913943,
+          "share_denominator": "profiled graph wall time, excludes non-graph prefill overhead"
+        },
+        "16384_opt0": {
+          "prompt_tokens": 16384,
+          "total_prefill_ms": 39493.156,
+          "gdn_ms": 2585.959,
+          "profiled_graph_wall_ms": 39393.86,
+          "gdn_share_pct": 6.564370691270162,
+          "share_denominator": "profiled graph wall time, excludes non-graph prefill overhead"
+        },
+        "16384_opt1": {
+          "prompt_tokens": 16384,
+          "total_prefill_ms": 36583.993,
+          "gdn_ms": 2371.001,
+          "profiled_graph_wall_ms": 36488.869,
+          "gdn_share_pct": 6.497874735443294,
+          "share_denominator": "profiled graph wall time, excludes non-graph prefill overhead"
+        }
+      },
+      "kld": {
+        "mean_kld": 0.0,
+        "max_kld": 6.5e-05,
+        "same_top_p": 100.0,
+        "ppl_base": 6.634505,
+        "ppl_opt": 6.639965,
+        "pass": true
+      }
+    }
+  }
+}
