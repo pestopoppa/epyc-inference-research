@@ -226,6 +226,16 @@ def compressed_attention(model, layer: int, q, k, v, lexical, cfg: dict, *,
 
 
 # %%
+def logit_distillation_loss(student, teacher, temperature=1.0):
+    """Full-vocabulary teacher-to-student KL with temperature-squared scaling."""
+    import torch.nn.functional as F
+    if not math.isfinite(temperature) or temperature <= 0 or student.shape != teacher.shape:
+        raise cc.GateError("invalid distillation temperature or logits shape")
+    return F.kl_div(F.log_softmax(student.float() / temperature, -1),
+                    F.log_softmax(teacher.detach().float() / temperature, -1),
+                    reduction="none", log_target=True).sum(-1).mean() * temperature**2
+
+
 class PhotonTrainer:
     """cc.run_session adapter. One step = one (capture, layer) pair.
 
@@ -233,10 +243,19 @@ class PhotonTrainer:
     (post-RoPE; q [24, NQ, 256] for the last NQ positions, k/v [4, T, 256]) and lexical [T].
     """
 
-    def __init__(self, captures: list, manifest: dict, use_rope_center_align: bool = False, device: str = "cpu"):
+    def __init__(self, captures: list, manifest: dict, use_rope_center_align: bool = False, device: str = "cpu",
+                 objective: str = "mse", temperature: float = 1.0, alpha: float = 1.0,
+                 replay_logits=None, replay_id: str | None = None):
         import torch
         if not captures:
             raise cc.GateError("no captures")
+        if (objective not in ("mse", "logit_distill", "hybrid") or not math.isfinite(temperature)
+                or temperature <= 0 or not math.isfinite(alpha) or alpha < 0):
+            raise cc.GateError("invalid objective, temperature or alpha")
+        if objective != "mse" and (not callable(replay_logits) or not replay_id):
+            raise cc.GateError("distillation requires a frozen-trunk replay provider and stable replay_id")
+        self.objective = {"mode": objective, "temperature": temperature, "alpha": alpha, "replay_id": replay_id}
+        self.replay_logits, self.metrics = replay_logits, {}
         self.layers = verify_full_attn_layer_scope(manifest["layers"])
         geo = manifest["geometry"]
         self.cfg = dict(manifest["compressor"], use_rope_center_align=use_rope_center_align,
@@ -284,7 +303,17 @@ class PhotonTrainer:
         c, layer = self._capture(self.order[self.data_cursor]), self.layers[self.layer_cursor]
         q, k, v = (c[key][layer].to(self.device).float() for key in ("q", "k", "v"))
         got, full, _ = compressed_attention(self.model, layer, q, k, v, c["lexical"].tolist(), self.cfg)
-        loss = ((got - full).square().sum(-1) / full.square().sum(-1).clamp(min=1e-12)).mean()
+        mse = ((got - full).square().sum(-1) / full.square().sum(-1).clamp(min=1e-12)).mean()
+        kl = None
+        if self.objective["mode"] != "mse":
+            # Replay the frozen trunk downstream of this attention; teacher is full-KV logits.
+            student, teacher = self.replay_logits(c, layer, got)
+            if not student.requires_grad:
+                raise cc.GateError("student replay must retain gradients to the compressor")
+            kl = logit_distillation_loss(student, teacher, self.objective["temperature"])
+        loss = mse if kl is None else self.objective["alpha"] * kl
+        if kl is not None and self.objective["mode"] == "hybrid":
+            loss = mse + loss
         self.opt.zero_grad(set_to_none=True)
         loss.backward()
         self.opt.step()
@@ -295,11 +324,12 @@ class PhotonTrainer:
             if self.data_cursor == len(self.captures):
                 self.data_cursor, self.epoch = 0, self.epoch + 1
                 self.order = self._permutation(self.epoch)
-        return {"epoch": epoch, "loss": loss.item(), "val_kl": None}
+        self.metrics = {"loss": loss.item(), "mse": mse.item(), "logit_kl": None if kl is None else kl.item()}
+        return {"epoch": epoch, **self.metrics, "val_kl": None}
 
     def state_blobs(self):
         weights = {k: v.detach().cpu() for k, v in self.model.state_dict().items()}
-        cursor = {"data_cursor": self.data_cursor, "epoch": self.epoch, "order": self.order}
+        cursor = {"data_cursor": self.data_cursor, "epoch": self.epoch, "order": self.order, "metrics": self.metrics}
         return {"model": sf._torch_blob(weights), "optimizer": sf._torch_blob(self.opt.state_dict()),
                 "scheduler": b"-", "scaler": b"-", "data_cursor": json.dumps(cursor).encode(),
                 "layer_cursor": str(self.layer_cursor).encode(), "chunk_split_hash": self.split_hash.encode()}
@@ -315,6 +345,27 @@ class PhotonTrainer:
 
 
 # %%
+def actual_byte_accounting(manifest: dict, tensors: dict, *, n_kv: int = 32768,
+                           kv_elem_bytes: float = 1.0625, scratch_bytes_per_layer: int = 0) -> dict:
+    """Actual physical byte accounting: compressed KV + projection maps + per-block scales + scratch."""
+    geo = manifest["geometry"]
+    cmp_cfg = manifest["compressor"]
+    n_layers = len(verify_full_attn_layer_scope(manifest["layers"]))
+    n_kv_heads, head_dim = int(geo["n_head_kv"]), int(geo["head_dim"])
+    sink, local = int(cmp_cfg["sink"]), int(cmp_cfg["local"])
+    mid = max(0, n_kv - sink - local)
+    n_eff = sink + local + math.ceil(mid / max(1, int(cmp_cfg["chunk_ratio"])))
+    kv_bytes = int(round(n_layers * 2 * n_kv_heads * n_eff * head_dim * kv_elem_bytes))
+    map_bytes = sum(len(raw) for _, raw in tensors.values())
+    scale_bytes = n_layers * n_kv_heads * n_eff * 4  # F32 per-cell log-member bias / scale
+    scratch_bytes = n_layers * max(0, int(scratch_bytes_per_layer))
+    total = kv_bytes + map_bytes + scale_bytes + scratch_bytes
+    full_kv = int(round(n_layers * 2 * n_kv_heads * n_kv * head_dim * kv_elem_bytes))
+    return {"n_kv": n_kv, "n_eff": n_eff, "kv_bytes": kv_bytes, "map_bytes": map_bytes,
+            "scale_bytes": scale_bytes, "scratch_bytes": scratch_bytes, "total_bytes": total,
+            "full_kv_bytes": full_kv, "effective_ratio": full_kv / max(1, total)}
+
+
 def export_compressor(out: Path, tensors: dict, manifest: dict, use_rope_center_align: bool = False) -> Path:
     """tensors: {name: (shape, F32 bytes)}. Writes weights, layout, SHA256SUMS and the receipt template."""
     layout = {"package": manifest["id"], "layers": list(verify_full_attn_layer_scope(manifest["layers"])),
@@ -325,6 +376,7 @@ def export_compressor(out: Path, tensors: dict, manifest: dict, use_rope_center_
               "split": {k: manifest["compressor"][k] for k in ("sink", "local", "landmark_frac_of_middle")},
               "cell": "mean(chunk) + up @ sum_slot(slot_w[s] * (down @ x[s])); bias=log(members); pos=last member",
               "post_prefill_per_cell_bias_ref": manifest["export"]["post_prefill_per_cell_bias_ref"],
+              "actual_byte_accounting_32k": actual_byte_accounting(manifest, tensors, n_kv=32768),
               "calkv": calkv_summary(),
               "tensors": {n: list(shape) for n, (shape, _) in sorted(tensors.items())}}
     weights, layout_name = manifest["export"]["files"]
@@ -350,7 +402,9 @@ def export_compressor(out: Path, tensors: dict, manifest: dict, use_rope_center_
 def train_photon_compressor_with_checkpoints(
         captures: list, root: Path, manifest: dict, total_steps: int | None = None, device: str = "cpu",
         use_rope_center_align: bool = False, session_age_s: float = 0.0, mode: str = "smoke",
-        allow_legacy_27b_full: bool = False, calkv_receipt: dict | None = None) -> dict:
+        allow_legacy_27b_full: bool = False, calkv_receipt: dict | None = None,
+        objective: str = "mse", temperature: float = 1.0, alpha: float = 1.0,
+        replay_logits=None, replay_id: str | None = None) -> dict:
     """Fit with Drive checkpoint/resume; export once the fit is COMPLETE."""
     budget = mode_budget_g4h(manifest, mode, allow_legacy_27b_full)
     if mode == "full":
@@ -359,11 +413,16 @@ def train_photon_compressor_with_checkpoints(
             raise cc.GateError("full training requires a held-out C3 > C2 smoke receipt")
     if total_steps is None:
         total_steps = manifest["smoke_steps"] if mode == "smoke" else manifest["compressor"]["total_steps"]
-    trainer = PhotonTrainer(captures, manifest, use_rope_center_align, device)
+    if mode == "smoke" and (manifest["smoke_steps"] != 20 or total_steps > 20):
+        raise cc.GateError("smoke exceeds the 20-step ceiling")
+    trainer = PhotonTrainer(captures, manifest, use_rope_center_align, device, objective, temperature, alpha,
+                            replay_logits, replay_id)
     binding = {"target": manifest["target"]["model_id"], "chunk_split_hash": trainer.split_hash,
                "layers": list(trainer.layers), "geometry": manifest["geometry"],
                "config": {k: manifest["compressor"][k] for k in ("residual_rank", "lr", "weight_decay")},
                "use_rope_center_align": use_rope_center_align}
+    if objective != "mse":
+        binding["objective"] = trainer.objective
     status = cc.run_session(trainer, cc.CheckpointStore(root / "ckpt", binding),
                             total_steps, budget, session_age_s=session_age_s)
     export = None
@@ -556,6 +615,10 @@ def parse_args(argv=None):
                     default=inspect.signature(pool_kv_chunks).parameters["use_rope_center_align"].default)
     ap.add_argument("--mode", choices=("smoke", "full"), default="smoke")
     ap.add_argument("--allow-legacy-27b-full", action="store_true")
+    ap.add_argument("--objective", choices=("mse", "logit_distill", "hybrid"), default="mse")
+    ap.add_argument("--temperature", type=float, default=1.0)
+    ap.add_argument("--alpha", type=float, default=1.0)
+    ap.add_argument("--distill-replay-module", help="provider exposing replay_logits(capture, layer, attention)")
     ap.add_argument("--calkv-replay-module", help="notebook replay provider with evaluation_inputs()")
     ap.add_argument("--calkv-receipt", type=Path, help="completed smoke receipt required before full fit")
     return ap.parse_args(argv)
@@ -580,6 +643,13 @@ def main(argv=None) -> int:
         raise cc.GateError("--captures-dir with at least one *.pt capture is required")
     kwargs = {"device": "cuda", "use_rope_center_align": args.use_rope_center_align,
               "session_age_s": cc.vm_uptime_s()}
+    if args.objective != "mse":
+        if not args.distill_replay_module:
+            raise cc.GateError("distillation requires --distill-replay-module")
+        import importlib
+        provider = importlib.import_module(args.distill_replay_module)
+        kwargs.update(objective=args.objective, temperature=args.temperature, alpha=args.alpha,
+                      replay_logits=provider.replay_logits, replay_id=args.distill_replay_module)
     root = Path(args.drive_root) / args.mode    # smoke checkpoints never seed a full run
     if args.mode == "smoke":
         evaluation = None

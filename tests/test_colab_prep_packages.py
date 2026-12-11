@@ -569,13 +569,13 @@ def test_photon_real_fit_resume_tamper_and_export(tmp_path):
         fresh(4, k, k, list(range(20)), 0)
     with pytest.raises(cc.GateError, match="recurrent"):
         bad = captures[0] | {"k": captures[0]["k"] | {4: captures[0]["k"][3]}}
-        fit(tmp_path / "c", 40, [bad])
+        fit(tmp_path / "c", 20, [bad])
     with pytest.raises(cc.GateError, match="binding"):
         fit(tmp_path / "b", 20, captures[:1])
     store = tmp_path / "b" / "ckpt"
     (store / (store / "LATEST").read_text() / "layer_cursor.bin").write_bytes(b"0")
     with pytest.raises(cc.GateError, match="sha256"):
-        fit(tmp_path / "b", 30)
+        fit(tmp_path / "b", 20)
 
 
 def test_block16_no_throwaway_target():

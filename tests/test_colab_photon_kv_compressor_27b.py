@@ -191,3 +191,49 @@ def test_smoke_executes_replay_with_remaining_budget(tmp_path, monkeypatch):
     receipt = json.loads((tmp_path / "smoke_receipt.json").read_text())
     assert receipt["gpu_hours"] >= 1.99
     assert receipt["calkv_eval_gpu_hours"] >= 0
+
+
+def test_distillation_identity_gradient_and_resume(tmp_path):
+    x = torch.randn(3, 5, requires_grad=True)
+    assert pk.logit_distillation_loss(x, x, 2).item() == pytest.approx(0, abs=1e-7)
+    loss = pk.logit_distillation_loss(x, torch.zeros_like(x), 2)
+    loss.backward()
+    assert torch.isfinite(loss) and x.grad.abs().sum() > 0
+    m = manifest()
+    m['geometry'] |= {'head_dim': 4, 'n_rot': 4}
+    m['compressor'] |= {'sink': 1, 'local': 2, 'suffix_queries': 2, 'lr': .01}
+    g = torch.Generator().manual_seed(7)
+    capture = {key: {il: torch.randn(*shape, generator=g) for il in pk.FULL_ATTN_LAYERS}
+               for key, shape in (('q', (4, 2, 4)), ('k', (2, 12, 4)), ('v', (2, 12, 4)))}
+    capture['lexical'] = torch.zeros(12)
+
+    def replay(c, layer, attention):
+        logits = attention.reshape(2, -1)
+        return logits, torch.zeros_like(logits)
+
+    def fit(root, steps, **kwargs):
+        return pk.train_photon_compressor_with_checkpoints(
+            [capture], root, m, total_steps=steps, objective='hybrid', temperature=2., alpha=.5,
+            replay_logits=replay, replay_id='test-frozen-v1', **kwargs)
+
+    straight = fit(tmp_path / 'a', 4)['trainer']
+    fit(tmp_path / 'b', 2)
+    resumed = fit(tmp_path / 'b', 4)['trainer']
+    assert resumed.metrics == straight.metrics and resumed.metrics['logit_kl'] >= 0
+    assert all(torch.equal(a, b) for a, b in zip(straight.model.parameters(), resumed.model.parameters()))
+    with pytest.raises(pk.cc.GateError, match='binding'):
+        pk.train_photon_compressor_with_checkpoints(
+            [capture], tmp_path / 'b', m, total_steps=4, objective='logit_distill',
+            replay_logits=replay, replay_id='test-frozen-v1')
+    with pytest.raises(pk.cc.GateError, match='20-step'):
+        fit(tmp_path / 'c', 21)
+    assert pk.mode_budget_g4h(m, 'smoke') <= 2 and m['smoke_steps'] == 20
+    # Verify actual-byte accounting includes KV + exported maps + per-cell scales + scratch
+    res_full = fit(tmp_path / 'a', 4)
+    layout = json.loads((res_full['export'].parent / m['export']['files'][1]).read_text())
+    acct = layout['actual_byte_accounting_32k']
+    assert acct['map_bytes'] > 0 and acct['scale_bytes'] > 0
+    assert acct['total_bytes'] == acct['kv_bytes'] + acct['map_bytes'] + acct['scale_bytes'] + acct['scratch_bytes']
+    acct_sc = pk.actual_byte_accounting(m, {'w': ([2], b'\x00' * 8)}, n_kv=32768, scratch_bytes_per_layer=4096)
+    assert acct_sc['map_bytes'] == 8 and acct_sc['scratch_bytes'] == 16 * 4096
+    assert acct_sc['total_bytes'] == acct_sc['kv_bytes'] + 8 + acct_sc['scale_bytes'] + 16 * 4096
