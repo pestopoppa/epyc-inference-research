@@ -1,0 +1,73 @@
+{
+  "task_id": "TOOLCALL-PARSE-CLIENT-AB",
+  "date": "2026-12-11",
+  "model": "Qwen4-35B-A3B-Q8_0 + MTP (v12 fdfabc802, ROCm0 :8070 via :8000 @ 963f0f3c)",
+  "workload_shape": "n=120 paired client tool-calling requests/arm (x_tool_mode=client, x_memory=off, tool_choice=required; escaped quotes, nested JSON, multiline Python code)",
+  "toggled_flags": [
+    "ORCHESTRATOR_TOOL_CALL_PARSE_ERROR_RETRY",
+    "ORCHESTRATOR_TOOL_CALL_ARG_LEAK_GUARD"
+  ],
+  "adequate_tool_calls": true,
+  "baseline": {
+    "completed_requests": 120,
+    "infra_failed_count": 0,
+    "total_tool_calls": 120,
+    "fully_valid_calls": 120,
+    "full_validity_rate": 1.0,
+    "schema_match_rate": 1.0,
+    "tool_call_propensity": 1.0,
+    "invalid_json_count": 0,
+    "arg_leak_calls": 0,
+    "mean_latency_ms": 701.25,
+    "telemetry_after_parse_retry": {
+      "tool_call_parse_retry_total": {},
+      "recent": []
+    }
+  },
+  "treatment": {
+    "completed_requests": 120,
+    "infra_failed_count": 0,
+    "total_tool_calls": 120,
+    "fully_valid_calls": 120,
+    "full_validity_rate": 1.0,
+    "schema_match_rate": 1.0,
+    "tool_call_propensity": 1.0,
+    "invalid_json_count": 0,
+    "arg_leak_calls": 0,
+    "mean_latency_ms": 695.19,
+    "telemetry_after_parse_retry": {
+      "tool_call_parse_retry_total": {},
+      "recent": []
+    }
+  },
+  "metrics": {
+    "total_tool_calls": {
+      "baseline": 120,
+      "treatment": 120,
+      "delta": 0
+    },
+    "full_validity_rate": {
+      "baseline": 1.0,
+      "treatment": 1.0,
+      "delta": 0.0
+    },
+    "tool_call_propensity": {
+      "baseline": 1.0,
+      "treatment": 1.0,
+      "delta": 0.0
+    },
+    "arg_leak_calls": {
+      "baseline": 0,
+      "treatment": 0,
+      "delta": 0
+    },
+    "invalid_json_count": {
+      "baseline": 0,
+      "treatment": 0,
+      "delta": 0
+    }
+  },
+  "verdict": "SAFE_ZERO_REGRESSION",
+  "raw_artifact": "/mnt/raid0/llm/tmp/s3-phase2-prep/runners/results/toolcall_parse_ab_v3_20261211/TOOLCALL-PARSE-CLIENT-AB.json",
+  "raw_sha256": "36bbc7cdc87c096566b4338cb7fb52719a0d2abc037a9a6b19163ee81e7160bf"
+}
