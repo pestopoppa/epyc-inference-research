@@ -1,0 +1,248 @@
+{
+  "tbo_kv_rows": {
+    "rc": 0,
+    "tail": [
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr2=6,kv=12288,nb=36,n_seq=4,run=300,n_free=1024,max_bias=0.000000,logit_softcap=0.000000,type_K=q8_0,type_V=f16,hint=4,n_shared=0,kv_rows=1): not supported [ROCm0] ",
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr2=6,kv=163840,nb=4,n_seq=4,run=2048,n_free=131072,max_bias=0.000000,logit_softcap=0.000000,type_K=f16,type_V=q8_0,hint=4,n_shared=0,kv_rows=1,q_perm=1): \u001b[1;32mOK\u001b[0m",
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr2=6,kv=163840,nb=32,n_seq=4,run=2048,n_free=131072,max_bias=0.000000,logit_softcap=0.000000,type_K=f16,type_V=q8_0,hint=4,n_shared=0,kv_rows=1,q_perm=1): \u001b[1;32mOK\u001b[0m",
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr2=6,kv=163840,nb=36,n_seq=4,run=2048,n_free=131072,max_bias=0.000000,logit_softcap=0.000000,type_K=f16,type_V=q8_0,hint=4,n_shared=0,kv_rows=1,q_perm=1): \u001b[1;32mOK\u001b[0m",
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr2=6,kv=12288,nb=36,n_seq=4,run=300,n_free=1024,max_bias=0.000000,logit_softcap=0.000000,type_K=f16,type_V=q8_0,hint=4,n_shared=0,kv_rows=1): \u001b[1;32mOK\u001b[0m",
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr2=6,kv=32768,nb=512,n_seq=4,run=2048,n_free=256,max_bias=0.000000,logit_softcap=0.000000,type_K=q8_0,type_V=q8_0,hint=0,n_shared=0,kv_rows=1,q_perm=1,one_slot=1,zero_mask=1): \u001b[1;32mOK\u001b[0m",
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr2=6,kv=32768,nb=512,n_seq=4,run=300,n_free=256,max_bias=0.000000,logit_softcap=0.000000,type_K=q8_0,type_V=q8_0,hint=0,n_shared=0,kv_rows=1,q_perm=1,one_slot=1,zero_mask=1): \u001b[1;32mOK\u001b[0m",
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr2=6,kv=32768,nb=512,n_seq=4,run=2048,n_free=256,max_bias=0.000000,logit_softcap=0.000000,type_K=q8_0,type_V=q8_0,hint=4,n_shared=0,kv_rows=1,q_perm=1,zero_mask=1): \u001b[1;32mOK\u001b[0m",
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr2=6,kv=32768,nb=512,n_seq=2,run=2048,n_free=256,max_bias=0.000000,logit_softcap=0.000000,type_K=q8_0,type_V=q8_0,hint=2,n_shared=0,kv_rows=1,q_perm=1,q_interleave=1,zero_mask=1): \u001b[1;32mOK\u001b[0m",
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr2=6,kv=32768,nb=512,n_seq=4,run=2048,n_free=256,max_bias=0.000000,logit_softcap=0.000000,type_K=f16,type_V=f16,hint=0,n_shared=0,kv_rows=1,q_perm=1,one_slot=1,zero_mask=1): \u001b[1;32mOK\u001b[0m",
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr2=6,kv=32768,nb=512,n_seq=4,run=300,n_free=256,max_bias=0.000000,logit_softcap=0.000000,type_K=f16,type_V=f16,hint=0,n_shared=0,kv_rows=1,q_perm=1,one_slot=1,zero_mask=1): \u001b[1;32mOK\u001b[0m",
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr2=6,kv=32768,nb=512,n_seq=4,run=2048,n_free=256,max_bias=0.000000,logit_softcap=0.000000,type_K=f16,type_V=f16,hint=4,n_shared=0,kv_rows=1,q_perm=1,zero_mask=1): \u001b[1;32mOK\u001b[0m",
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr2=6,kv=32768,nb=512,n_seq=2,run=2048,n_free=256,max_bias=0.000000,logit_softcap=0.000000,type_K=f16,type_V=f16,hint=2,n_shared=0,kv_rows=1,q_perm=1,q_interleave=1,zero_mask=1): \u001b[1;32mOK\u001b[0m",
+      "  74/74 tests passed",
+      "  Backend ROCm0: \u001b[1;32mOK\u001b[0m"
+    ]
+  },
+  "tbo_hd256_q8": {
+    "rc": 0,
+    "tail": [
+      "  0/0 tests passed",
+      "  Backend ROCm0: \u001b[1;32mOK\u001b[0m"
+    ]
+  },
+  "4x16k_ab": [
+    {
+      "slot": 0,
+      "parked": 0,
+      "ck0_pp_tps": 1239.39,
+      "ck1_pp_tps": 1200.0,
+      "pp_speedup": 0.968,
+      "ck0_tg_tps": 1000000.0,
+      "ck1_tg_tps": 1000000.0,
+      "greedy_exact": true,
+      "first_diff": null,
+      "max_lp_diff": 0.0
+    },
+    {
+      "slot": 1,
+      "parked": 1,
+      "ck0_pp_tps": 1051.78,
+      "ck1_pp_tps": 1146.03,
+      "pp_speedup": 1.09,
+      "ck0_tg_tps": 1000000.0,
+      "ck1_tg_tps": 1000000.0,
+      "greedy_exact": true,
+      "first_diff": null,
+      "max_lp_diff": 0.056907
+    },
+    {
+      "slot": 2,
+      "parked": 2,
+      "ck0_pp_tps": 1054.38,
+      "ck1_pp_tps": 993.07,
+      "pp_speedup": 0.942,
+      "ck0_tg_tps": 1000000.0,
+      "ck1_tg_tps": 1000000.0,
+      "greedy_exact": true,
+      "first_diff": null,
+      "max_lp_diff": 0.015949
+    },
+    {
+      "slot": 3,
+      "parked": 3,
+      "ck0_pp_tps": 1017.28,
+      "ck1_pp_tps": 986.13,
+      "pp_speedup": 0.969,
+      "ck0_tg_tps": 1000000.0,
+      "ck1_tg_tps": 1000000.0,
+      "greedy_exact": true,
+      "first_diff": null,
+      "max_lp_diff": 0.0667
+    }
+  ],
+  "4x80k_ab": [
+    {
+      "slot": 0,
+      "parked": 0,
+      "ck0_pp_tps": 868.98,
+      "ck1_pp_tps": 847.58,
+      "pp_speedup": 0.975,
+      "ck0_tg_tps": 1000000.0,
+      "ck1_tg_tps": 1000000.0,
+      "greedy_exact": true,
+      "first_diff": null,
+      "max_lp_diff": 0.0
+    },
+    {
+      "slot": 1,
+      "parked": 1,
+      "ck0_pp_tps": 542.22,
+      "ck1_pp_tps": 804.0,
+      "pp_speedup": 1.483,
+      "ck0_tg_tps": 1000000.0,
+      "ck1_tg_tps": 1000000.0,
+      "greedy_exact": true,
+      "first_diff": null,
+      "max_lp_diff": 0.001753
+    },
+    {
+      "slot": 2,
+      "parked": 2,
+      "ck0_pp_tps": 540.04,
+      "ck1_pp_tps": 806.82,
+      "pp_speedup": 1.494,
+      "ck0_tg_tps": 1000000.0,
+      "ck1_tg_tps": 1000000.0,
+      "greedy_exact": true,
+      "first_diff": null,
+      "max_lp_diff": 0.007334
+    },
+    {
+      "slot": 3,
+      "parked": 3,
+      "ck0_pp_tps": 529.98,
+      "ck1_pp_tps": 801.33,
+      "pp_speedup": 1.512,
+      "ck0_tg_tps": 12.78,
+      "ck1_tg_tps": 12.53,
+      "greedy_exact": false,
+      "first_diff": 23,
+      "max_lp_diff": 0.061224
+    }
+  ],
+  "4x16k_trace_sample": {
+    "ck0_count": 80,
+    "ck0_head": [
+      "FA_ROWS_TRACE llama: row list uploaded=1 key=1 n_rows=512 n_slices=1 n_kv=16896 n_tokens=512 n_seqs_unq=1 mask=[16896,512,1,1] superset_violations=0 (-1 = not checked) used: s0=512[16255..16766]",
+      "FA_ROWS_TRACE llama: slice map s0=tok[0..511]seq{1}pos[0..511]contig seq_id_unq{1}",
+      "FA_ROWS_TRACE fattn: node=node_224 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,16896,4,1] q8_0 mask=[16896,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+      "FA_ROWS_TRACE fattn: node=node_463 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,16896,4,1] q8_0 mask=[16896,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+      "FA_ROWS_TRACE fattn: node=node_702 path=dense why=gathered kernel != dense kernel (r7 parity rule) kernel=300 knob=1 Q=[256,512,24,1] K=[256,16896,4,1] q8_0 mask=[16896,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0"
+    ],
+    "ck1_count": 60,
+    "ck1_head": [
+      "FA_ROWS_TRACE llama: row list uploaded=1 key=1 n_rows=512 n_slices=1 n_kv=16896 n_tokens=512 n_seqs_unq=1 mask=[16896,512,1,1] superset_violations=0 (-1 = not checked) used: s0=512[16255..16766]",
+      "FA_ROWS_TRACE llama: slice map s0=tok[0..511]seq{1}pos[0..511]contig seq_id_unq{1}",
+      "FA_ROWS_TRACE fattn: node=node_224 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,16896,4,1] q8_0 mask=[16896,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+      "FA_ROWS_TRACE fattn: node=node_463 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,16896,4,1] q8_0 mask=[16896,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+      "FA_ROWS_TRACE fattn: node=node_702 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,16896,4,1] q8_0 mask=[16896,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0"
+    ]
+  },
+  "4x80k_trace_sample": {
+    "ck1_count": 60,
+    "ck1_head": [
+      "FA_ROWS_TRACE llama: row list uploaded=1 key=1 n_rows=512 n_slices=1 n_kv=80640 n_tokens=512 n_seqs_unq=1 mask=[80640,512,1,1] superset_violations=0 (-1 = not checked) used: s0=512[79961..80472]",
+      "FA_ROWS_TRACE llama: slice map s0=tok[0..511]seq{1}pos[0..511]contig seq_id_unq{1}",
+      "FA_ROWS_TRACE fattn: node=node_224 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80640,4,1] q8_0 mask=[80640,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+      "FA_ROWS_TRACE fattn: node=node_463 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80640,4,1] q8_0 mask=[80640,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0",
+      "FA_ROWS_TRACE fattn: node=node_702 path=gather why=prefill_ck (CK-tile hd256; kernel = the dense selection it replaces) kernel=300 knob=1 Q=[256,512,24,1] K=[256,80640,4,1] q8_0 mask=[80640,512,1,1] f16 rows_key=1 rows=[512,1] n_seq_hint=0 src5=0 src6=0 src7=0"
+    ]
+  },
+  "4x80k_ck1_rocprof": {
+    "total_gpu_s": 380.949,
+    "dense_fallback_pct": 0.0,
+    "ck_fmha_pct": 23.055,
+    "gather_dequant_pct": 0.586,
+    "top15": [
+      {
+        "name": "Cijk_Alik_Bljk_HSS_BH_MT128x96x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS",
+        "calls": 149760,
+        "pct": 24.45
+      },
+      {
+        "name": "void ck_tile::kentry<256, 1, ck_tile::FmhaFwdKernel<ck_tile::FmhaFwdTilePartitioner<ck_til",
+        "calls": 10000,
+        "pct": 23.06
+      },
+      {
+        "name": "Cijk_Alik_Bljk_HSS_BH_MT128x256x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMA",
+        "calls": 109296,
+        "pct": 18.2
+      },
+      {
+        "name": "h20_q8_0_packed_to_f16_vec(void const*, __half*, long, int)",
+        "calls": 229632,
+        "pct": 14.47
+      },
+      {
+        "name": "Cijk_Alik_Bljk_HSS_BH_MT128x96x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS",
+        "calls": 29808,
+        "pct": 5.84
+      },
+      {
+        "name": "void gdn_ch_scan<128, 1, float, true>(float const*, float const*, float const*, float cons",
+        "calls": 30000,
+        "pct": 2.54
+      },
+      {
+        "name": "void unary_gated_op_kernel<&(op_silu(float)), float>(float const*, float const*, float*, l",
+        "calls": 40000,
+        "pct": 1.57
+      },
+      {
+        "name": "void gdn_ch_prep<128, true>(float const*, float const*, float const*, float const*, float*",
+        "calls": 30000,
+        "pct": 1.41
+      },
+      {
+        "name": "h20_f32_to_f16_vec(float const*, __half*, long)",
+        "calls": 159744,
+        "pct": 1.3
+      },
+      {
+        "name": "ak_add_rms_norm_mul_f32_5120(float const*, float const*, float*, float*, float const*, flo",
+        "calls": 80098,
+        "pct": 0.94
+      },
+      {
+        "name": "void ssm_conv_prefill_w32y_f32<true>(float const*, float const*, float const*, float*, lon",
+        "calls": 30000,
+        "pct": 0.93
+      },
+      {
+        "name": "void concat_dim0_tiled_w29g<unsigned int>(char const*, char const*, char*, long, long, lon",
+        "calls": 30000,
+        "pct": 0.83
+      },
+      {
+        "name": "void (anonymous namespace)::fa_q8_0_cvt_bshd_vec<256, false>(char const*, long, long, int,",
+        "calls": 20000,
+        "pct": 0.72
+      },
+      {
+        "name": "void ak_tf2_g5_kernel<256>(float const*, long, long, long, float const*, float const*, lon",
+        "calls": 30000,
+        "pct": 0.66
+      },
+      {
+        "name": "void ggml_cuda_fattn_rows_gather_kv<unsigned int>(char const*, char*, int const*, long, in",
+        "calls": 14976,
+        "pct": 0.56
+      }
+    ]
+  },
+  "task_id": "KPF-42-CDNA2-MFMA-PREFILL-1",
+  "date": "2026-12-11",
+  "device": "MI210 (gfx90a, 64 GiB HBM2e, HIP_VISIBLE_DEVICES=1)",
+  "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+  "branch": "experimental/s1-v13-kpf42-ck-prefill-20261211",
+  "local_worktree_commit": "ad776c3e0",
+  "vgpr_spills_fattn_cu_o": 0,
+  "verdict": "KEEP_DEFAULT_ON (GGML_HIP_FA_ROWS_PREFILL_CK=1): 74/74 kv_rows TBO PASS, 0 spills, 4x80k dense fallback 52.92% -> 0.000%, parked slots 1-3 +48.3%/+49.4%/+51.2% (542/540/530 -> 804/807/801 t/s, saving 145.4s per 4x80k wave)"
+}
