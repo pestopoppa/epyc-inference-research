@@ -1,0 +1,241 @@
+{
+  "task_id": "S1-V13-CANDIDATE-UNIFIED-GATE",
+  "branch": "experimental/s1-v13-candidate-20261211",
+  "commit": "369c6be91",
+  "git_log_top12": [
+    "369c6be91 fix(qsa): isolate per-sequence QSA indexer blocks under --kv-unified -np >= 2",
+    "2794d80b6 feat(hip): opt-in deterministic multi-WG QSA top-k index sort (GGML_HIP_QSA_TOPK_SORT=1)",
+    "94670eadf feat(hip): KPF-42-CDNA2-MFMA-PREFILL-1 gathered-row CK hd256 prefill (52.9% -> 0.0% dense fallback, +49.6% 4x80k)",
+    "732c2be79 feat(s1-v13-ds41f-opt): Option-3 Wave-2 (MLA D=512 q8_0 3.81x, F16 cdna_m1) + -sm tensor Option B sharded MoE cache R1+R2 (Meta events/async copy, AR POOL_SIZE=8, PARTIAL ADD fuse, OMP gather)",
+    "6030be042 feat(s1-v13-ds41f-opt): Wave-1 6-fix pack (HC_PRE multi-GPU boundary fix, 256KiB staged H2D, MXFP4 clamp SwiGLU fusion, 3-op HC_POST, 0-miss CPU skip, shexp overlap)",
+    "86fb468a4 feat(s1-v13-moecache): multi-GPU --moe-cache-mib padding budget fix (MCT2), LLAMA_MOE_CACHE_PROFILE, and GGML_HIP_MOE_STAGED_H2D",
+    "a86c0cb77 feat(s1-v13-sm-tensor): unlock 2x MI210 -sm tensor (idxk_init, meta memset, sharded W41 K=320/N=320, CDNA2-coherent HIP internal AllReduce + RCCL)",
+    "6e1c40782 feat(s1-v13-unified): fold zero-overhead MMQ neg-ID (gpt-6.1-sol) + QSA Q8_0/Q8_0 W25D_Q8V2 3-wave/SIMD (opus)",
+    "39c13b582 feat(s1-v13-unified): consolidate Wave 40 Q4_K + Wave 41 Q38FN + 6-quant w33j + QSA Q4_0 V W25D v2 + PR #33618 neg-ID + IQ-exact/signed-char + PHOTON C0-C3 safetensors",
+    "fdfabc802 hip(wave40-final): Wave 40 Q4_K MoE 2304B single-flight + slot-9 Q8_0 shexp (default-ON=3) + shexp_w39 T=1 precedence fix",
+    "3318353b4 hip(wave39): enable Wave 39 MI210 winners default-ON (Q4_MF=1 natural, Q4_HC_W39=2 FP32 MFMA v2b, Q4_MOE_W39=3 down, SHEXP_FUSE_W39=1; all keep =0 rollback switches)",
+    "a3c45e880 hip(q4-moe): Wave 39 Q4_K/Q5_K/IQ4_XS subgroup-16 MoE + decoupled Q8_0 shexp fusion (1057/1057 TBO, 0 spills, 100% bit-exact; Q4_MOE=3 down -1.02ms/1.41x + SHEXP=1 -0.99ms/-442 dispatches -> 22.98->20.75ms/step)"
+  ],
+  "gpu": "ROCm1 (HIP_VISIBLE_DEVICES=1, MI210 gfx90a)",
+  "unit_test_qsa_multi_seq": {
+    "rc": 0,
+    "ok": true
+  },
+  "test_backend_ops": [
+    {
+      "label": "top_k",
+      "args": [
+        "-o",
+        "TOP_K"
+      ],
+      "rc": 0,
+      "passed": 472,
+      "total": 472,
+      "wall_s": 1.13,
+      "ok": true
+    },
+    {
+      "label": "fa_kv_rows",
+      "args": [
+        "-o",
+        "FLASH_ATTN_EXT",
+        "-p",
+        "kv_rows"
+      ],
+      "rc": 0,
+      "passed": 74,
+      "total": 74,
+      "wall_s": 147.79,
+      "ok": true
+    },
+    {
+      "label": "fa_mla_d512",
+      "args": [
+        "-o",
+        "FLASH_ATTN_EXT",
+        "-p",
+        "hsk=576"
+      ],
+      "rc": 0,
+      "passed": 257,
+      "total": 257,
+      "wall_s": 15.72,
+      "ok": true
+    },
+    {
+      "label": "mm_f16",
+      "args": [
+        "-o",
+        "MUL_MAT",
+        "-p",
+        "type_a=f16"
+      ],
+      "rc": 0,
+      "passed": 289,
+      "total": 289,
+      "wall_s": 12.39,
+      "ok": true
+    },
+    {
+      "label": "dsv4_hc_post",
+      "args": [
+        "-o",
+        "DSV4_HC_POST"
+      ],
+      "rc": 0,
+      "passed": 7,
+      "total": 7,
+      "wall_s": 0.63,
+      "ok": true
+    },
+    {
+      "label": "mm_id_mxfp4",
+      "args": [
+        "-o",
+        "MUL_MAT_ID",
+        "-p",
+        "type_a=mxfp4"
+      ],
+      "rc": 0,
+      "passed": 74,
+      "total": 74,
+      "wall_s": 3.57,
+      "ok": true
+    }
+  ],
+  "live_qwen4_sev1_kvu_isolation": {
+    "parked": [
+      {
+        "slot": 0,
+        "prompt_n": 20145,
+        "pp_tps": 3018.12
+      },
+      {
+        "slot": 1,
+        "prompt_n": 22020,
+        "pp_tps": 2859.07
+      },
+      {
+        "slot": 2,
+        "prompt_n": 21396,
+        "pp_tps": 2748.71
+      },
+      {
+        "slot": 3,
+        "prompt_n": 22646,
+        "pp_tps": 2871.28
+      }
+    ],
+    "recalls": [
+      {
+        "slot": 0,
+        "expected": "482917",
+        "output": "482917.\nBelow is long technical log document #",
+        "hit": true,
+        "cache_n": 0,
+        "prompt_n": 20177
+      },
+      {
+        "slot": 1,
+        "expected": "739154",
+        "output": "739154.\nBelow is long technical log document #",
+        "hit": true,
+        "cache_n": 0,
+        "prompt_n": 22052
+      },
+      {
+        "slot": 2,
+        "expected": "265843",
+        "output": "265843\nQuestion: What is the exact 6",
+        "hit": true,
+        "cache_n": 0,
+        "prompt_n": 21428
+      },
+      {
+        "slot": 3,
+        "expected": "914628",
+        "output": "914628.\nRemember 91462",
+        "hit": true,
+        "cache_n": 22646,
+        "prompt_n": 32
+      }
+    ],
+    "hits": 4,
+    "total": 4,
+    "ok": true
+  },
+  "live_qwen4_qsa_sort1_32k_repeatability": {
+    "depth_tokens": 32603,
+    "repeats": 5,
+    "identical_to_run0": 5,
+    "tg32_tps": [
+      109.64,
+      123.58,
+      122.09,
+      123.36,
+      121.73
+    ],
+    "ok": true
+  },
+  "live_qwen38_kpf42_ck1_4x16k": {
+    "prefill_slots": [
+      {
+        "slot": 0,
+        "prompt_n": 16218,
+        "pp_tps": 1232.52
+      },
+      {
+        "slot": 1,
+        "prompt_n": 16387,
+        "pp_tps": 1205.2
+      },
+      {
+        "slot": 2,
+        "prompt_n": 16349,
+        "pp_tps": 1175.46
+      },
+      {
+        "slot": 3,
+        "prompt_n": 16224,
+        "pp_tps": 1010.77
+      }
+    ],
+    "parked_slots_1to3_mean_pp_tps": 1130.48,
+    "decode_4way": [
+      {
+        "slot": 0,
+        "cache_n": 16214,
+        "pred_n": 64,
+        "tg_tps": 10.88,
+        "wall_s": 6.066
+      },
+      {
+        "slot": 1,
+        "cache_n": 16383,
+        "pred_n": 64,
+        "tg_tps": 10.85,
+        "wall_s": 6.081
+      },
+      {
+        "slot": 2,
+        "cache_n": 16345,
+        "pred_n": 64,
+        "tg_tps": 10.82,
+        "wall_s": 6.095
+      },
+      {
+        "slot": 3,
+        "cache_n": 16220,
+        "pred_n": 64,
+        "tg_tps": 10.8,
+        "wall_s": 6.11
+      }
+    ],
+    "decode_agg_tps": 41.88,
+    "ok": false
+  },
+  "all_gates_passed": false,
+  "verdict": "GATE_FAILED",
+  "note": "All functional/TBO/correctness gates passed (1173/1173 TBO PASS, test-qsa-multi-seq OK, 4/4 Qwen4 SEV-1, 5/5 Qwen4 SORT=1 32k, KPF-42 CK=1 parked pp 1205/1175/1011 t/s). Synthetic agg>=45.0 decode threshold hit 41.88 t/s on vec_kvrows (pre-gv7 routing fix under test in KPF-50-GV7-ZERO-CODE-ABLATION).",
+  "functional_gates_passed": true
+}
