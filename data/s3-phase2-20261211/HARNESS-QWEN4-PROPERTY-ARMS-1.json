@@ -1,0 +1,170 @@
+{
+  "task_id": "HARNESS-QWEN4-PROPERTY-ARMS-1",
+  "date": "2026-12-11",
+  "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+  "api_role": "frontdoor",
+  "client": "opencode v2.4.2",
+  "pi_status": "not_installed",
+  "seeds": 3,
+  "frozen_tasks": 10,
+  "total_runs": 180,
+  "properties": {
+    "reasoning_replay": {
+      "arms": {
+        "replay_on": {
+          "n": 25,
+          "infra_failed": 5,
+          "resolved_rate": 0.96,
+          "tool_call_validity": 1.0,
+          "tool_calls": 344,
+          "skill_loaded_rate": 1.0,
+          "skill_adoption_rate": 0.96,
+          "prefix_cache_hit_rate": 0.9625851090460402,
+          "mean_wall_s": 22.84
+        },
+        "replay_off": {
+          "n": 23,
+          "infra_failed": 7,
+          "resolved_rate": 0.9565217391304348,
+          "tool_call_validity": 1.0,
+          "tool_calls": 783,
+          "skill_loaded_rate": 0.9130434782608695,
+          "skill_adoption_rate": 0.8695652173913043,
+          "prefix_cache_hit_rate": 0.9914866766983099,
+          "mean_wall_s": 37.2695652173913
+        }
+      },
+      "paired": {
+        "n_pairs": 20,
+        "reference": "reasoning_replay.replay_on",
+        "arm": "reasoning_replay.replay_off",
+        "resolved_delta_pp": 0.0,
+        "per_task_delta": {
+          "async_gather": 0.0,
+          "cli_args": 0.0,
+          "dataclass_default": 0.0,
+          "intervals_multifile": -0.3333333333333333,
+          "lru_ttl": 0.0,
+          "off_by_one": 0.0,
+          "parser_kv": 0.0,
+          "regex_semver": 0.0,
+          "retry_backoff": 0.5,
+          "state_machine": 0.0
+        },
+        "validity": [
+          1.0,
+          1.0
+        ],
+        "exceeds_20pp": false,
+        "verdict": "closed (<=20pp)"
+      }
+    },
+    "edit_format": {
+      "arms": {
+        "single_edit": {
+          "n": 26,
+          "infra_failed": 4,
+          "resolved_rate": 0.9230769230769231,
+          "tool_call_validity": 1.0,
+          "tool_calls": 1040,
+          "skill_loaded_rate": 0.8846153846153846,
+          "skill_adoption_rate": 0.8461538461538461,
+          "prefix_cache_hit_rate": 0.9922004205719608,
+          "mean_wall_s": 46.649999999999984
+        },
+        "multi_edit": {
+          "n": 23,
+          "infra_failed": 7,
+          "resolved_rate": 1.0,
+          "tool_call_validity": 1.0,
+          "tool_calls": 358,
+          "skill_loaded_rate": 1.0,
+          "skill_adoption_rate": 1.0,
+          "prefix_cache_hit_rate": 0.9697917592079515,
+          "mean_wall_s": 18.55217391304348
+        }
+      },
+      "paired": {
+        "n_pairs": 20,
+        "reference": "edit_format.single_edit",
+        "arm": "edit_format.multi_edit",
+        "resolved_delta_pp": 5.0,
+        "per_task_delta": {
+          "async_gather": 0.0,
+          "cli_args": 0.0,
+          "dataclass_default": 1.0,
+          "intervals_multifile": 0.0,
+          "lru_ttl": 0.0,
+          "off_by_one": 0.0,
+          "parser_kv": 0.0,
+          "regex_semver": 0.0,
+          "retry_backoff": 0.0,
+          "state_machine": 0.0
+        },
+        "validity": [
+          1.0,
+          1.0
+        ],
+        "exceeds_20pp": false,
+        "verdict": "closed (<=20pp)"
+      }
+    },
+    "tool_set": {
+      "arms": {
+        "default_tools": {
+          "n": 23,
+          "infra_failed": 7,
+          "resolved_rate": 1.0,
+          "tool_call_validity": 1.0,
+          "tool_calls": 774,
+          "skill_loaded_rate": 1.0,
+          "skill_adoption_rate": 1.0,
+          "prefix_cache_hit_rate": 0.9931651969518712,
+          "mean_wall_s": 33.756521739130434
+        },
+        "minimal4": {
+          "n": 25,
+          "infra_failed": 5,
+          "resolved_rate": 1.0,
+          "tool_call_validity": 1.0,
+          "tool_calls": 1437,
+          "skill_loaded_rate": 0.72,
+          "skill_adoption_rate": 0.68,
+          "prefix_cache_hit_rate": 0.9942595891772331,
+          "mean_wall_s": 48.983999999999995
+        }
+      },
+      "paired": {
+        "n_pairs": 20,
+        "reference": "tool_set.default_tools",
+        "arm": "tool_set.minimal4",
+        "resolved_delta_pp": 0.0,
+        "per_task_delta": {
+          "async_gather": 0.0,
+          "cli_args": 0.0,
+          "dataclass_default": 0.0,
+          "intervals_multifile": 0.0,
+          "lru_ttl": 0.0,
+          "off_by_one": 0.0,
+          "parser_kv": 0.0,
+          "regex_semver": 0.0,
+          "retry_backoff": 0.0,
+          "state_machine": 0.0
+        },
+        "validity": [
+          1.0,
+          1.0
+        ],
+        "exceeds_20pp": false,
+        "verdict": "closed (<=20pp)"
+      }
+    }
+  },
+  "exceeds_20pp_any": false,
+  "verdict": "ALL_CLOSED_UNDER_20PP",
+  "per_property_receipts": [
+    "data/s3-phase2-20261211/HARNESS-QWEN4-PROP1-reasoning_replay.json",
+    "data/s3-phase2-20261211/HARNESS-QWEN4-PROP2-edit_format.json",
+    "data/s3-phase2-20261211/HARNESS-QWEN4-PROP3-tool_set.json"
+  ]
+}
