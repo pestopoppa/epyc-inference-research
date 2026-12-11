@@ -1,0 +1,520 @@
+From 59f58fe0acd7f96e0628b57b375055553e7e0ceb Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Fri, 11 Dec 2026 07:37:03 +0000
+Subject: [PATCH] exp(cpu-fa): port upstream #33664 tiled quantized-KV FA
+ prefill (GGML_CPU_FA_QUANT_TILED)
+
+---
+ ggml/src/ggml-cpu/ggml-cpu.c       |   7 +-
+ ggml/src/ggml-cpu/ops.cpp          | 144 ++++++++++++++++++++++++-----
+ ggml/src/ggml-cpu/spacemit/ime.cpp |   4 +-
+ tests/test-backend-ops.cpp         | 143 +++++++++++++++++++++++++++-
+ 4 files changed, 269 insertions(+), 29 deletions(-)
+
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index b181e1fd0..5d51bd8f6 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -6239,8 +6239,11 @@ struct ggml_cplan ggml_graph_plan_impl(
+                         const int64_t DV = node->src[2]->ne[0];
+ 
+                         // Tiled flash attention scratch (tile sizes defined in common.h)
+-                        // Per-thread: Q_q + KQ + mask + VKQ32 + V32 + K_f32 + padding
+-                        size_t prefill  = sizeof(float)*(GGML_FA_TILE_Q*DK + 2*GGML_FA_TILE_Q*GGML_FA_TILE_KV + GGML_FA_TILE_Q*DV + GGML_FA_TILE_KV*DV + GGML_FA_TILE_KV*DK)*n_tasks;
++                        // Per-thread: Q_q + KQ + mask + VKQ32 + V32 + K_f32 + k_tmp + padding
++                        // k_tmp (#33664): only a tiled node (>= GGML_FA_TILE_Q query rows) whose K is neither F16 nor F32
++                        const enum ggml_type k_type = node->src[1]->type;
++                        const int64_t k_tmp = node->src[0]->ne[1] >= GGML_FA_TILE_Q && k_type != GGML_TYPE_F16 && k_type != GGML_TYPE_F32 ? DK : 0;
++                        size_t prefill  = sizeof(float)*(GGML_FA_TILE_Q*DK + 2*GGML_FA_TILE_Q*GGML_FA_TILE_KV + GGML_FA_TILE_Q*DV + GGML_FA_TILE_KV*DV + GGML_FA_TILE_KV*DK + k_tmp)*n_tasks;
+ 
+                         // Decode path: up to 192 fixed KV chunks (CPU-FA-SPLITKV-NTH-INVARIANT-1), or n_tasks in legacy mode
+                         // Per-thread: VKQ accmulator (DV), partial M, partial S + intra-thread scratch for V, Q and VKQ
+diff --git a/ggml/src/ggml-cpu/ops.cpp b/ggml/src/ggml-cpu/ops.cpp
+index de05595c8..c25e0642e 100644
+--- a/ggml/src/ggml-cpu/ops.cpp
++++ b/ggml/src/ggml-cpu/ops.cpp
+@@ -15674,7 +15674,9 @@ static inline bool ggml_fa_w66_load_mask_row(float * mask32, const ggml_fp16_t *
+ 
+ // One-pass tiled score epilogue for one row of KV floats (KV % 16 == 0 on the SIMD path), in the reference order:
+ // x *= scale; x[kv_tile..) = -INF; if softcap: x = tanh(x) * softcap; if mrow: x += mrow; returns max(x).
+-static inline float ggml_fa_w66_score_row(float * x, int KV, int kv_tile, float scale, float softcap, const float * mrow) {
++// strict (#33664): the KV pad is written after the softcap (tanh would turn -INF into -softcap) and a -INF mask value
++// overrides the score even when it is inf/NaN.
++static inline float ggml_fa_w66_score_row(float * x, int KV, int kv_tile, float scale, float softcap, const float * mrow, bool strict) {
+ #if defined(__AVX512F__) && defined(__AVX512DQ__)
+     if (KV % 16 == 0) {
+         const __m512 vscale = _mm512_set1_ps(scale);
+@@ -15684,17 +15686,26 @@ static inline float ggml_fa_w66_score_row(float * x, int KV, int kv_tile, float
+         __mmask16 has_nan = 0;
+         for (int tk = 0; tk < KV; tk += 16) {
+             __m512 v = _mm512_mul_ps(_mm512_loadu_ps(x + tk), vscale);
++            __mmask16 pad = 0;
+             if (tk + 16 > kv_tile) {
+                 const int nv = kv_tile > tk ? kv_tile - tk : 0;
+-                const __mmask16 pad = (__mmask16) ~((1u << nv) - 1u);
++                pad = (__mmask16) ~((1u << nv) - 1u);
++            }
++            if (!strict) {
+                 v = _mm512_mask_mov_ps(v, pad, ninf);
+             }
+             if (softcap != 0.0f) {
+                 v = _mm512_mul_ps(ggml_v_tanh(v), vcap);
+             }
++            __mmask16 dead = strict ? pad : (__mmask16) 0;
+             if (mrow) {
+-                v = _mm512_add_ps(v, _mm512_loadu_ps(mrow + tk));
++                const __m512 vm = _mm512_loadu_ps(mrow + tk);
++                v = _mm512_add_ps(v, vm);
++                if (strict) {
++                    dead |= _mm512_cmp_ps_mask(vm, ninf, _CMP_EQ_OQ);
++                }
+             }
++            v = _mm512_mask_mov_ps(v, dead, ninf);
+             _mm512_storeu_ps(x + tk, v);
+             has_nan |= _mm512_cmp_ps_mask(v, v, _CMP_UNORD_Q);
+             vmax = _mm512_max_ps(vmax, v);
+@@ -15710,14 +15721,25 @@ static inline float ggml_fa_w66_score_row(float * x, int KV, int kv_tile, float
+ #endif
+     // scalar / non-AVX512DQ fallback: the reference vec ops, applied per row (cache-local)
+     ggml_vec_scale_f32(KV, x, scale);
+-    for (int tk = kv_tile; tk < KV; tk++) {
+-        x[tk] = -INFINITY;
++    if (!strict) {
++        for (int tk = kv_tile; tk < KV; tk++) {
++            x[tk] = -INFINITY;
++        }
+     }
+     if (softcap != 0.0f) {
+         ggml_vec_tanh_f32(KV, x, x);
+         ggml_vec_scale_f32(KV, x, softcap);
+     }
+-    if (mrow) {
++    if (strict) {
++        for (int tk = kv_tile; tk < KV; tk++) {
++            x[tk] = -INFINITY;
++        }
++        if (mrow) {
++            for (int tk = 0; tk < KV; tk++) {
++                x[tk] = mrow[tk] == -INFINITY ? -INFINITY : x[tk] + mrow[tk];
++            }
++        }
++    } else if (mrow) {
+         ggml_vec_add_f32(KV, x, x, mrow);
+     }
+     float m;
+@@ -16746,6 +16768,37 @@ static inline void ggml_flash_attn_ext_pack_k_f16_16x16(
+ }
+ #endif
+ 
++// CPU-FA-QUANT-ASYM-PREFILL-33664-1 (ggml-org/llama.cpp#33664), default ON: the dense tiled path takes any K and V types
++// with a to_float (independently), runs on the valid query rows only, and forces masked/padded cells to -INF.
++// GGML_CPU_FA_QUANT_TILED=0 restores the equal-F16/F32 gate and the previous tile arithmetic.
++static bool ggml_cpu_fa_quant_tiled_enabled(void) {
++    static std::atomic<int> cached{-1};
++    return ggml_opt_enabled(cached, "GGML_CPU_FA_QUANT_TILED", true);
++}
++
++static bool ggml_fa_tiled_type_ok(ggml_type type) {
++    return type == GGML_TYPE_F32 || type == GGML_TYPE_F16 || ggml_get_type_traits(type)->to_float != nullptr;
++}
++
++// GGML_CPU_FA_QUANT_TILED_DEBUG=1: one line per (K type, V type, dense route), printed by thread 0 as the route starts
++static void ggml_fa_quant_tiled_witness(const ggml_tensor * dst, bool use_tiled) {
++    static std::atomic<int> cached{-1};
++    if (!ggml_opt_enabled(cached, "GGML_CPU_FA_QUANT_TILED_DEBUG")) {
++        return;
++    }
++    static std::atomic<bool> seen[GGML_TYPE_COUNT][GGML_TYPE_COUNT][2];
++    const ggml_tensor * q = dst->src[0];
++    const ggml_tensor * k = dst->src[1];
++    const ggml_tensor * v = dst->src[2];
++    if (seen[k->type][v->type][use_tiled].exchange(true, std::memory_order_relaxed)) {
++        return;
++    }
++    fprintf(stderr, "FA_QUANT_TILED_WITNESS route=%s enabled=%d k=%s v=%s dk=%lld dv=%lld n_q=%lld n_head=%lld n_kv=%lld mask=%d\n",
++            use_tiled ? "tiled" : "one_chunk", ggml_cpu_fa_quant_tiled_enabled() ? 1 : 0,
++            ggml_type_name(k->type), ggml_type_name(v->type), (long long) k->ne[0], (long long) v->ne[0],
++            (long long) q->ne[1], (long long) q->ne[2], (long long) k->ne[1], dst->src[3] != nullptr ? 1 : 0);
++}
++
+ static void ggml_compute_forward_flash_attn_ext_tiled(
+         const ggml_compute_params * params,
+         ggml_tensor * dst,
+@@ -16789,9 +16842,14 @@ static void ggml_compute_forward_flash_attn_ext_tiled(
+     GGML_ASSERT(nb1 <= nb2);
+     GGML_ASSERT(nb2 <= nb3);
+ 
+-    GGML_ASSERT(k->type == v->type);
+-    const ggml_type kv_type = k->type;
++    const bool quant_tiled = ggml_cpu_fa_quant_tiled_enabled();
++
++    const ggml_type k_type = k->type;
++    const ggml_type v_type = v->type;
++    ggml_to_float_t const k_to_float = ggml_get_type_traits(k_type)->to_float;
++    ggml_to_float_t const v_to_float = ggml_get_type_traits(v_type)->to_float;
+ 
++    GGML_ASSERT(quant_tiled ? ggml_fa_tiled_type_ok(k_type) && ggml_fa_tiled_type_ok(v_type) : k_type == v_type);
+ 
+     // broadcast factors
+     const int64_t rk2 = neq2/nek2;
+@@ -16869,7 +16927,9 @@ static void ggml_compute_forward_flash_attn_ext_tiled(
+         // VKQ32:  Q_TILE_SZ * DV (FP32 output accumulator)
+         // V32:    KV_TILE_SZ * DV (F32 buffer for V tile)
+         // K_f32:  KV_TILE_SZ * DK (F32 buffer for K tile — GEMM path)
+-        float * base  = (float *) params->wdata + ith*(Q_TILE_SZ*DK + 2*Q_TILE_SZ*KV_TILE_SZ + Q_TILE_SZ*DV + KV_TILE_SZ*DV + KV_TILE_SZ*DK + CACHE_LINE_SIZE_F32);
++        // k_tmp:  DK (one K row in F32, only when K is neither F16 nor F32 - keep in sync with ggml_graph_plan)
++        const int64_t k_tmp_sz = k_type == GGML_TYPE_F16 || k_type == GGML_TYPE_F32 ? 0 : DK;
++        float * base  = (float *) params->wdata + ith*(Q_TILE_SZ*DK + 2*Q_TILE_SZ*KV_TILE_SZ + Q_TILE_SZ*DV + KV_TILE_SZ*DV + KV_TILE_SZ*DK + k_tmp_sz + CACHE_LINE_SIZE_F32);
+ 
+         void  * Q_q    = base;
+         float * KQ     = (float *)((char *)base + Q_TILE_SZ * DK * sizeof(float));
+@@ -16877,9 +16937,13 @@ static void ggml_compute_forward_flash_attn_ext_tiled(
+         float * VKQ32  = mask32 + Q_TILE_SZ * KV_TILE_SZ;
+         float * V32    = VKQ32 + Q_TILE_SZ * DV;
+         float * K_f32  = V32 + KV_TILE_SZ * DV;
++        float * k_tmp  = K_f32 + KV_TILE_SZ * DK; // k_tmp_sz floats
++
++        // Q rows fed to the GEMMs when nothing is compacted: the valid ones, or the whole tile on the legacy path
++        const int q_rows = w66 || quant_tiled ? tile_rows : Q_TILE_SZ;
+ 
+-        memset(VKQ32, 0, Q_TILE_SZ * DV * sizeof(float));
+-        memset(mask32, 0, Q_TILE_SZ * KV_TILE_SZ * sizeof(float));
++        memset(VKQ32, 0, q_rows * DV * sizeof(float));
++        memset(mask32, 0, q_rows * KV_TILE_SZ * sizeof(float));
+ 
+         // k indices
+         const int ik3 = iq3 / rk3;
+@@ -16895,7 +16959,7 @@ static void ggml_compute_forward_flash_attn_ext_tiled(
+                 const float * pq = (const float *) ((char *) q->data + ((iq1 + tq)*nbq1 + iq2*nbq2 + iq3*nbq3));
+                 memcpy(Q_f32 + tq * DK, pq, DK * sizeof(float));
+             }
+-            for (int tq = tile_rows; tq < Q_TILE_SZ; tq++) {
++            for (int tq = tile_rows; tq < q_rows; tq++) {
+                 memset(Q_f32 + tq * DK, 0, DK * sizeof(float));
+             }
+         }
+@@ -16914,7 +16978,7 @@ static void ggml_compute_forward_flash_attn_ext_tiled(
+             const int kv_tile = (int)std::min((int64_t)KV_TILE_SZ, nek1 - ic);
+ 
+             // OPT-303 W66-01: without compaction slots == tile rows, so slots >= tile_rows are dummies -> drop them
+-            int gemm_rows = w66 ? tile_rows : Q_TILE_SZ;  // rows (slots) fed to the GEMMs / softmax
++            int gemm_rows = q_rows;  // rows (slots) fed to the GEMMs / softmax
+             int mask_rows = tile_rows;  // rows (slots) the mask is added to
+ 
+             if (compact_rows) {
+@@ -16996,7 +17060,7 @@ static void ggml_compute_forward_flash_attn_ext_tiled(
+ 
+             // Pack K tile transposed: K_f32[dk][kv] so KV_TILE is contiguous (SIMD dim)
+             // Zero-pad the last tile so the GEMM always operates on KV_TILE_SZ columns
+-            if (kv_type == GGML_TYPE_F16) {
++            if (k_type == GGML_TYPE_F16) {
+                 int tk = 0;
+ #if defined(__AVX512F__) && defined(__F16C__)
+                 for (; tk + 16 <= kv_tile; tk += 16) {
+@@ -17021,7 +17085,7 @@ static void ggml_compute_forward_flash_attn_ext_tiled(
+                         K_f32[dk * KV_TILE_SZ + tk] = GGML_CPU_FP16_TO_FP32(k_f16[dk]);
+                     }
+                 }
+-            } else {
++            } else if (k_type == GGML_TYPE_F32) {
+                 int tk = 0;
+ #if defined(__AVX512F__)
+                 // [OPT-306/W66-05] 16x16 register transpose pack for F32 K (exact copy)
+@@ -17047,8 +17111,16 @@ static void ggml_compute_forward_flash_attn_ext_tiled(
+                         K_f32[dk * KV_TILE_SZ + tk] = k_f32_src[dk];
+                     }
+                 }
++            } else {
++                for (int tk = 0; tk < kv_tile; tk++) {
++                    const char * k_data = (const char *) k->data + (ic + tk)*nbk1 + ik2*nbk2 + ik3*nbk3;
++                    k_to_float(k_data, k_tmp, DK);
++                    for (int64_t dk = 0; dk < DK; dk++) {
++                        K_f32[dk * KV_TILE_SZ + tk] = k_tmp[dk];
++                    }
++                }
+             }
+-            memset(KQ, 0, (w66 ? gemm_rows : Q_TILE_SZ) * KV_TILE_SZ * sizeof(float));
++            memset(KQ, 0, gemm_rows * KV_TILE_SZ * sizeof(float));
+             simd_gemm(KQ, (const float *)Q_q, K_f32, gemm_rows, DK, KV_TILE_SZ);
+ 
+             float row_max[Q_TILE_SZ];
+@@ -17056,18 +17128,22 @@ static void ggml_compute_forward_flash_attn_ext_tiled(
+                 // OPT-303 W66-03: scale / pad / softcap / mask / max in one pass per row
+                 for (int tq = 0; tq < gemm_rows; tq++) {
+                     const float * mrow = (mask && tq < mask_rows) ? mask32 + tq * KV_TILE_SZ : nullptr;
+-                    row_max[tq] = ggml_fa_w66_score_row(KQ + tq * KV_TILE_SZ, KV_TILE_SZ, kv_tile, scale, logit_softcap, mrow);
++                    row_max[tq] = ggml_fa_w66_score_row(KQ + tq * KV_TILE_SZ, KV_TILE_SZ, kv_tile, scale, logit_softcap, mrow, quant_tiled);
+                 }
+             } else {
+             ggml_vec_scale_f32(gemm_rows * KV_TILE_SZ, KQ, scale);
+ 
+             // Set padded KQ entries to -inf so softmax gives them zero weight
+-            if (kv_tile < KV_TILE_SZ) {
++            const auto pad_kq = [&]() {
+                 for (int tq = 0; tq < gemm_rows; tq++) {
+                     for (int tk = kv_tile; tk < KV_TILE_SZ; tk++) {
+                         KQ[tq * KV_TILE_SZ + tk] = -INFINITY;
+                     }
+                 }
++            };
++
++            if (!quant_tiled) {
++                pad_kq();
+             }
+ 
+             if (logit_softcap != 0.0f) {
+@@ -17075,7 +17151,18 @@ static void ggml_compute_forward_flash_attn_ext_tiled(
+                 ggml_vec_scale_f32(gemm_rows * KV_TILE_SZ, KQ, logit_softcap);
+             }
+ 
+-            if (mask) {
++            if (quant_tiled) {
++                // after the softcap: tanh(-inf)*softcap is finite and would give the padding a weight
++                pad_kq();
++            }
++
++            if (mask && quant_tiled) {
++                // a masked cell stays -inf even if its score is inf/NaN
++                const int n_kq = mask_rows * KV_TILE_SZ;
++                for (int i = 0; i < n_kq; i++) {
++                    KQ[i] = mask32[i] == -INFINITY ? -INFINITY : KQ[i] + mask32[i];
++                }
++            } else if (mask) {
+                 ggml_vec_add_f32(mask_rows * KV_TILE_SZ, KQ, KQ, mask32);
+             }
+             }
+@@ -17115,12 +17202,18 @@ static void ggml_compute_forward_flash_attn_ext_tiled(
+             // Pack V tile to contiguous F32, zero-padded
+             for (int tk = 0; tk < kv_tile; tk++) {
+                 const char * v_data = (const char *)v->data + (ic + tk)*nbv1 + iv2*nbv2 + iv3*nbv3;
+-                if (kv_type == GGML_TYPE_F16) {
++                if (v_type == GGML_TYPE_F16) {
+                     ggml_fp16_to_fp32_row((const ggml_fp16_t *)v_data, V32 + tk * DV, DV);
+-                } else {
++                } else if (v_type == GGML_TYPE_F32) {
+                     memcpy(V32 + tk * DV, v_data, DV * sizeof(float));
++                } else {
++                    v_to_float(v_data, V32 + tk * DV, DV);
+                 }
+             }
++            if (quant_tiled && kv_tile < KV_TILE_SZ) {
++                // drop the previous tile's rows
++                memset(V32 + kv_tile * DV, 0, (KV_TILE_SZ - kv_tile) * DV * sizeof(float));
++            }
+             for (int tq = 0; tq < gemm_rows; tq++) {
+                 if (skip[tq]) {
+                     memset(KQ + tq * KV_TILE_SZ, 0, KV_TILE_SZ * sizeof(float));
+@@ -19524,10 +19617,12 @@ static void ggml_compute_forward_flash_attn_ext_f16(
+         const int64_t dr = (nr + nchunk - 1) / nchunk;
+ 
+         static constexpr int64_t Q_TILE_SZ  = ggml_fa_tile_config::Q;
++        const bool kv_tiled_ok = ggml_cpu_fa_quant_tiled_enabled()
++            ? ggml_fa_tiled_type_ok(k->type) && ggml_fa_tiled_type_ok(v->type)
++            : kv_is_f32_or_f16 && k->type == v->type;
+         bool use_tiled = !use_ref &&
+                                (q->type == GGML_TYPE_F32 &&
+-                                kv_is_f32_or_f16 &&
+-                                k->type == v->type &&
++                                kv_tiled_ok &&
+                                 neq1 >= Q_TILE_SZ);
+ #ifdef GGML_SIMD
+ #if defined(__ARM_FEATURE_SVE)
+@@ -19537,6 +19632,9 @@ static void ggml_compute_forward_flash_attn_ext_f16(
+ #endif
+         use_tiled &= (DV % f32_epr == 0);
+ #endif
++        if (ith == 0 && !use_ref) {
++            ggml_fa_quant_tiled_witness(dst, use_tiled);
++        }
+         int current_chunk = ith;
+ 
+         while (current_chunk < nchunk) {
+diff --git a/ggml/src/ggml-cpu/spacemit/ime.cpp b/ggml/src/ggml-cpu/spacemit/ime.cpp
+index 9563ea3e4..ce9b10891 100644
+--- a/ggml/src/ggml-cpu/spacemit/ime.cpp
++++ b/ggml/src/ggml-cpu/spacemit/ime.cpp
+@@ -946,10 +946,10 @@ class tensor_traits_common : public tensor_traits_base {
+                     const int64_t DV      = op->src[2]->ne[0];  // DV
+ 
+                     // Tiled flash attention scratch (tile sizes defined in common.h)
+-                    // Per-thread: Q_q + KQ + mask + VKQ32 + V32 + K_f32 + padding
++                    // Per-thread: Q_q + KQ + mask + VKQ32 + V32 + K_f32 + k_tmp + padding
+                     size_t prefill = sizeof(float) *
+                                      (GGML_FA_TILE_Q * DK + 2 * GGML_FA_TILE_Q * GGML_FA_TILE_KV + GGML_FA_TILE_Q * DV +
+-                                      GGML_FA_TILE_KV * DV + GGML_FA_TILE_KV * DK) *
++                                      GGML_FA_TILE_KV * DV + GGML_FA_TILE_KV * DK + DK) *
+                                      n_tasks;
+ 
+                     // Decode path: n_kv_chunks = n_tasks (one chunk per thread)
+diff --git a/tests/test-backend-ops.cpp b/tests/test-backend-ops.cpp
+index 7f2174470..463b804f8 100644
+--- a/tests/test-backend-ops.cpp
++++ b/tests/test-backend-ops.cpp
+@@ -11082,9 +11082,10 @@ struct test_flash_attn_ext_allmask : public test_flash_attn_ext {
+     }
+ 
+     test_flash_attn_ext_allmask(int64_t hs, int64_t nh, std::array<int64_t, 2> nr23, int64_t kv, int64_t nb,
+-                                fa_allmask_mode mode, bool sinks = false)
++                                fa_allmask_mode mode, bool sinks = false,
++                                ggml_type type_K = GGML_TYPE_F16, ggml_type type_V = GGML_TYPE_F16)
+         : test_flash_attn_ext(hs, hs, nh, nr23, kv, nb, /*mask*/ true, sinks, 0.0f, 0.0f, GGML_PREC_F32,
+-                              GGML_TYPE_F16, GGML_TYPE_F16),
++                              type_K, type_V),
+           mode(mode) {}
+ 
+     void initialize_tensors(ggml_context * ctx) override {
+@@ -11124,6 +11125,95 @@ struct test_flash_attn_ext_allmask : public test_flash_attn_ext {
+     }
+ };
+ 
++// [CPU-FA-QUANT-ASYM-PREFILL-33664-1] GGML_OP_FLASH_ATTN_EXT score extremes for the tiled CPU prefill path:
++//   LARGE_LOGITS : Q = +-15.875, K = +-1 -> scores of a few tens, near one-hot softmax. Q has an exact Q8_0 encoding,
++//                  so quantizing Q (what the CPU reference does for a quantized K) adds no score error.
++//   MASKED_NAN   : every third KV cell is -inf for all rows and its K row holds NaN (an unwritten cache cell). The
++//                  reference never reads masked cells, so a NaN in the output means a masked score leaked.
++// The amplitude and the NaNs are applied on host buffers only: other backends score in FP16 / mask by addition.
++enum fa_extreme_mode { FA_LARGE_LOGITS, FA_MASKED_NAN };
++
++struct test_flash_attn_ext_extreme : public test_flash_attn_ext {
++    const fa_extreme_mode mode;
++
++    std::string vars() override {
++        return test_flash_attn_ext::vars() + ",extreme=" + (mode == FA_LARGE_LOGITS ? "large_logits" : "masked_nan");
++    }
++
++    test_flash_attn_ext_extreme(int64_t hs, int64_t nh, std::array<int64_t, 2> nr23, int64_t kv, int64_t nb,
++                                fa_extreme_mode mode, ggml_type type_K, ggml_type type_V, float logit_softcap = 0.0f)
++        : test_flash_attn_ext(hs, hs, nh, nr23, kv, nb, /*mask*/ true, false, 0.0f, logit_softcap, GGML_PREC_F32,
++                              type_K, type_V, {0, 1, 2, 3}, 0, /*kv_view*/ false),
++          mode(mode) {}
++
++    static void set_random_signs(ggml_tensor * t, float amp) {
++        GGML_ASSERT(ggml_is_contiguous(t));
++        std::mt19937 gen = suite_seed_rng();
++        std::vector<float> data(ggml_nelements(t));
++        for (float & x : data) {
++            x = (gen() & 1) ? amp : -amp;
++        }
++        if (t->type == GGML_TYPE_F32) {
++            ggml_backend_tensor_set(t, data.data(), 0, ggml_nbytes(t));
++            return;
++        }
++        std::vector<uint8_t> dataq(ggml_nbytes(t));
++        ggml_quantize_chunk(t->type, data.data(), dataq.data(), 0, ggml_nrows(t), t->ne[0], nullptr);
++        ggml_backend_tensor_set(t, dataq.data(), 0, dataq.size());
++    }
++
++    // overwrite K row `row` with NaN: every element of a float type, every block scale of Q8_0/Q4_0
++    static void set_row_nan(ggml_tensor * t, int64_t row) {
++        const size_t row_size = ggml_row_size(t->type, t->ne[0]);
++        std::vector<uint8_t> data(row_size, 0);
++        if (t->type == GGML_TYPE_F32) {
++            const float nan_f32 = NAN;
++            for (size_t off = 0; off < row_size; off += sizeof(float)) {
++                memcpy(data.data() + off, &nan_f32, sizeof(float));
++            }
++        } else {
++            GGML_ASSERT(t->type == GGML_TYPE_F16 || t->type == GGML_TYPE_Q8_0 || t->type == GGML_TYPE_Q4_0);
++            const ggml_fp16_t nan_f16 = 0x7E00; // Q8_0/Q4_0 blocks start with their FP16 scale
++            for (size_t off = 0; off < row_size; off += ggml_type_size(t->type)) {
++                memcpy(data.data() + off, &nan_f16, sizeof(nan_f16));
++            }
++        }
++        ggml_backend_tensor_set(t, data.data(), row*t->nb[1], row_size);
++    }
++
++    void initialize_tensors(ggml_context * ctx) override {
++        test_flash_attn_ext::initialize_tensors(ctx);
++
++        ggml_tensor * q = ggml_get_tensor(ctx, "q");
++        ggml_tensor * k = ggml_get_tensor(ctx, "k");
++        ggml_tensor * m = ggml_get_tensor(ctx, "m");
++        const bool host = ggml_backend_buffer_is_host(k->buffer);
++
++        if (mode == FA_LARGE_LOGITS) {
++            set_random_signs(q, host ? 127.0f/8.0f : 1.0f);
++            set_random_signs(k, 1.0f);
++            return;
++        }
++
++        GGML_ASSERT(m->type == GGML_TYPE_F16 && ggml_is_contiguous(m) && ggml_is_contiguous(k));
++        std::vector<ggml_fp16_t> mask_data(ggml_nelements(m));
++        ggml_backend_tensor_get(m, mask_data.data(), 0, ggml_nbytes(m));
++        for (size_t i = 0; i < mask_data.size(); ++i) {
++            if ((int64_t) i % m->ne[0] % 3 == 1) {
++                mask_data[i] = ggml_fp32_to_fp16(-INFINITY);
++            }
++        }
++        ggml_backend_tensor_set(m, mask_data.data(), 0, ggml_nbytes(m));
++        if (host) {
++            for (int64_t row = 0; row < ggml_nrows(k); ++row) {
++                if (row % k->ne[1] % 3 == 1) {
++                    set_row_nan(k, row);
++                }
++            }
++        }
++    }
++};
++
+ // [INF48-FA-HS256-MMA-PRECISION] the five default-corpus D=256 no-mask shapes that exceeded the 5e-4 NMSE limit on the
+ // HIP MMA_F16 kernel (GGML_HIP_ROCWMMA_FATTN=OFF, gfx90a). They are ordinary test_flash_attn_ext cases; the subclass
+ // only tags the name (",inf48_hs256=1") so a run can select exactly these with -p inf48_hs256.
+@@ -16789,6 +16879,55 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
+         }
+     }
+ 
++    // [CPU-FA-QUANT-ASYM-PREFILL-33664-1] quantized and asymmetric K/V on the tiled CPU prefill path (nb >= 64, KV not a
++    // multiple of 32 so the iqk path declines). Appended last: existing case order unchanged.
++    // Rerun with GGML_CPU_FA_SKIP_MASKED_BLOCKS=1 and/or GGML_CPU_W66_FA_OPT=1 to cover the compacted / fused tiles.
++    {
++        const std::pair<ggml_type, ggml_type> kv_types[] = {
++            { GGML_TYPE_Q8_0, GGML_TYPE_Q8_0 }, { GGML_TYPE_Q4_0, GGML_TYPE_Q4_0 },
++            { GGML_TYPE_Q8_0, GGML_TYPE_Q4_0 }, { GGML_TYPE_Q4_0, GGML_TYPE_Q8_0 },
++            { GGML_TYPE_F16,  GGML_TYPE_Q4_0 }, { GGML_TYPE_Q4_0, GGML_TYPE_F16  },
++            { GGML_TYPE_F16,  GGML_TYPE_F32  }, { GGML_TYPE_F16,  GGML_TYPE_F16  },
++        };
++        for (const auto & [tk, tv] : kv_types) {
++            // head sizes x partial tails
++            for (const auto & d : { std::array<int64_t, 2>{256, 256}, std::array<int64_t, 2>{576, 512}, std::array<int64_t, 2>{512, 512},
++                                    std::array<int64_t, 2>{256, 512}, std::array<int64_t, 2>{576, 256} }) {
++                for (const auto & n : { std::array<int64_t, 2>{113, 75}, std::array<int64_t, 2>{129, 113}, std::array<int64_t, 2>{75, 129} }) {
++                    test_cases.emplace_back(new test_flash_attn_ext(d[0], d[1], 1, {4, 1}, n[0], n[1], true, false, 0, 0, GGML_PREC_F32, tk, tv));
++                }
++            }
++            // ALiBi, softcap, sinks; softcap without a mask checks the weight of the padded tail cells (must be 0)
++            for (int64_t kv : { 113, 129 }) {
++                test_cases.emplace_back(new test_flash_attn_ext(256, 256, 2, {4, 1}, kv, 75, true,  false, 8,  0,    GGML_PREC_F32, tk, tv));
++                test_cases.emplace_back(new test_flash_attn_ext(256, 256, 2, {4, 1}, kv, 75, true,  false, 0, 10,    GGML_PREC_F32, tk, tv));
++                test_cases.emplace_back(new test_flash_attn_ext(256, 256, 2, {4, 1}, kv, 75, true,  true,  8, 30,    GGML_PREC_F32, tk, tv));
++                test_cases.emplace_back(new test_flash_attn_ext(256, 256, 2, {4, 1}, kv, 75, false, false, 0, 0,     GGML_PREC_F32, tk, tv));
++                test_cases.emplace_back(new test_flash_attn_ext(256, 256, 2, {4, 1}, kv, 75, false, false, 0, 0.5f,  GGML_PREC_F32, tk, tv));
++            }
++            // streams, and a cache-like permuted K/V
++            test_cases.emplace_back(new test_flash_attn_ext(64, 64, 2, {4, 3}, 129, 75, true, false, 0, 0, GGML_PREC_F32, tk, tv));
++            test_cases.emplace_back(new test_flash_attn_ext(64, 64, 4, {4, 1}, 129, 75, true, false, 0, 0, GGML_PREC_F32, tk, tv, {0, 2, 1, 3}));
++            // fully masked rows / KV tiles
++            for (int64_t nb : { 75, 129 }) {
++                test_cases.emplace_back(new test_flash_attn_ext_allmask(256, 2, {4, 1}, 300, nb, ALLMASK_MIXED, false, tk, tv));
++                test_cases.emplace_back(new test_flash_attn_ext_allmask(256, 2, {4, 1}, 300, nb, ALLMASK_PREFIX, false, tk, tv));
++            }
++            test_cases.emplace_back(new test_flash_attn_ext_allmask(256, 2, {4, 1}, 129, 75, ALLMASK_ALL, false, tk, tv));
++            test_cases.emplace_back(new test_flash_attn_ext_allmask(256, 2, {4, 1}, 300, 75, ALLMASK_MIXED, true, tk, tv));
++            // large scores, NaN under the mask
++            for (int64_t kv : { 113, 129, 1025 }) {
++                test_cases.emplace_back(new test_flash_attn_ext_extreme(128, 4, {4, 1}, kv, 75, FA_LARGE_LOGITS, tk, tv));
++                test_cases.emplace_back(new test_flash_attn_ext_extreme(128, 4, {4, 1}, kv, 75, FA_MASKED_NAN, tk, tv));
++            }
++            test_cases.emplace_back(new test_flash_attn_ext_extreme(128, 4, {4, 1}, 129, 75, FA_MASKED_NAN, tk, tv, 10.0f));
++        }
++        for (ggml_type t : { GGML_TYPE_BF16, GGML_TYPE_Q1_0, GGML_TYPE_Q5_0, GGML_TYPE_Q4_K }) {
++            test_cases.emplace_back(new test_flash_attn_ext(256, 256, 2, {4, 1}, 129, 75, true, false, 0, 0, GGML_PREC_F32, t, GGML_TYPE_Q4_0));
++        }
++        test_cases.emplace_back(new test_flash_attn_ext(256, 256, 2, {4, 1}, 1025, 512, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_Q8_0, GGML_TYPE_Q4_0));
++    }
++
+     if (canary_boundary || canary_race) {
+         p8_add_canaries(test_cases);
+     }
+-- 
+2.56.0
+
