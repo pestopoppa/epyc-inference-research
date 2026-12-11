@@ -1,0 +1,111 @@
+{
+  "c2_matched": {
+    "pairs": [
+      {
+        "top1_agree": true,
+        "first_tok_max_abs_logprob_diff": 0.0,
+        "first_tok_kld": 0.0,
+        "greedy_prefix_tokens": 128,
+        "greedy_prefix_chars": 436,
+        "n_tok_a": 128,
+        "n_tok_b": 128,
+        "identical": true,
+        "pair": 0,
+        "slot0_cache_n": 8192,
+        "slot1_cache_n": 8192,
+        "tokens_exact": true
+      },
+      {
+        "top1_agree": true,
+        "first_tok_max_abs_logprob_diff": 0.0,
+        "first_tok_kld": 0.0,
+        "greedy_prefix_tokens": 128,
+        "greedy_prefix_chars": 563,
+        "n_tok_a": 128,
+        "n_tok_b": 128,
+        "identical": true,
+        "pair": 1,
+        "slot0_cache_n": 8192,
+        "slot1_cache_n": 8192,
+        "tokens_exact": true
+      },
+      {
+        "top1_agree": true,
+        "first_tok_max_abs_logprob_diff": 0.0,
+        "first_tok_kld": 0.0,
+        "greedy_prefix_tokens": 128,
+        "greedy_prefix_chars": 518,
+        "n_tok_a": 128,
+        "n_tok_b": 128,
+        "identical": true,
+        "pair": 2,
+        "slot0_cache_n": 8192,
+        "slot1_cache_n": 8192,
+        "tokens_exact": true
+      },
+      {
+        "top1_agree": true,
+        "first_tok_max_abs_logprob_diff": 0.0,
+        "first_tok_kld": 0.0,
+        "greedy_prefix_tokens": 128,
+        "greedy_prefix_chars": 573,
+        "n_tok_a": 128,
+        "n_tok_b": 128,
+        "identical": true,
+        "pair": 3,
+        "slot0_cache_n": 8192,
+        "slot1_cache_n": 8192,
+        "tokens_exact": true
+      }
+    ],
+    "tokens_identical": "4/4",
+    "bit_identical": "4/4"
+  },
+  "c3_serial_source_invariance": {
+    "top1_agree": true,
+    "first_tok_max_abs_logprob_diff": 0.052786827087402344,
+    "first_tok_kld": 0.000137804959599838,
+    "greedy_prefix_tokens": 15,
+    "greedy_prefix_chars": 56,
+    "n_tok_a": 128,
+    "n_tok_b": 128,
+    "identical": false,
+    "child_fork_cache_n": 8192,
+    "erase_status": 501,
+    "tokens_exact": false
+  },
+  "c5_erase_seqbit": {
+    "top1_agree": true,
+    "first_tok_max_abs_logprob_diff": 0.0,
+    "first_tok_kld": 0.0,
+    "greedy_prefix_tokens": 128,
+    "greedy_prefix_chars": 462,
+    "n_tok_a": 128,
+    "n_tok_b": 128,
+    "identical": true,
+    "tokens_exact": true,
+    "erase_src_status": 501,
+    "erase_dst_status": 501,
+    "failed_memory_slot_log": 0,
+    "pool_pre_erase": {
+      "size": 50176,
+      "used": 17426,
+      "shared": 16384
+    },
+    "pool_after_erase_src": {
+      "size": 50176,
+      "used": 17426,
+      "shared": 16384
+    },
+    "pool_after_dec": {
+      "size": 50176,
+      "used": 17553,
+      "shared": 16384
+    },
+    "pool_after_erase_all": {
+      "size": 50176,
+      "used": 17553,
+      "shared": 16384
+    }
+  }
+}
