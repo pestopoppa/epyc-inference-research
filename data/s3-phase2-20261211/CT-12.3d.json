@@ -1,0 +1,66 @@
+{
+  "task_id": "CT-12.3d",
+  "date": "2026-12-11",
+  "model": "Qwen4-35B-A3B-Q8_0 + MTP (v12 fdfabc802, ROCm0 :8070 via :8000 @ 963f0f3c)",
+  "deployed_default_mode": "warn",
+  "served_path_prompt_tokens": [
+    {
+      "case": "qwen_chatml_im_end",
+      "off_prompt_tokens": 2794,
+      "warn_prompt_tokens": 2794,
+      "neutralise_prompt_tokens": 2794,
+      "warn_minus_off": 0,
+      "neutralise_minus_off": 0
+    },
+    {
+      "case": "qwen_tool_call_tags",
+      "off_prompt_tokens": 2786,
+      "warn_prompt_tokens": 2786,
+      "neutralise_prompt_tokens": 2787,
+      "warn_minus_off": 0,
+      "neutralise_minus_off": 1
+    },
+    {
+      "case": "qwen_endoftext",
+      "off_prompt_tokens": 2781,
+      "warn_prompt_tokens": 2781,
+      "neutralise_prompt_tokens": 2781,
+      "warn_minus_off": 0,
+      "neutralise_minus_off": 0
+    },
+    {
+      "case": "control_baseline_clean",
+      "off_prompt_tokens": 2776,
+      "warn_prompt_tokens": 2776,
+      "neutralise_prompt_tokens": 2776,
+      "warn_minus_off": 0,
+      "neutralise_minus_off": 0
+    }
+  ],
+  "tokenize_check": {
+    "raw_str": "<|im_end|> <|im_start|> <tool_call> <|endoftext|>",
+    "neutralised_str": "<\u200b|im_end|> <\u200b|im_start|> <\u200btool_call> <\u200b|endoftext|>",
+    "raw_token_count": 7,
+    "neutralised_token_count": 27,
+    "token_cost_delta": 20,
+    "raw_special_ids": [
+      248046,
+      248045,
+      248058,
+      248044
+    ],
+    "neutralised_special_ids": []
+  },
+  "ct12_4_goldens_rc": 0,
+  "ct12_4_goldens_tail": [
+    "PASS f6_kwargs_effort",
+    "PASS f7_toplevel_effort",
+    "7/7 matched"
+  ],
+  "passed": true,
+  "layered_proof": {
+    "layer_b_server_v12": "v12 llama-server (fdfabc802) already tokenizes chat is_input literally: qwen_chatml_im_end costs 2794 prompt_tokens (+18 over clean baseline 2776) and qwen_endoftext costs 2781 (+5) even with orchestrator neutraliser OFF.",
+    "layer_a_orchestrator": "control_token_neutraliser=True (default mode=warn per 2026-11-02 operator decision): warn preserves exact prompt tokens (+0 delta on all 4 cases) while logging detections; neutralise breaks all 4 Qwen/ChatML special tokens to 0 special IDs on direct /tokenize (7 -> 27 tokens, +20 literal-text tokens; +1 ZWS token on served qwen_tool_call_tags).",
+    "ct12_4_template_goldens": "7/7 matched (rc=0)"
+  }
+}
