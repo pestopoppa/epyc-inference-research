@@ -1,0 +1,151 @@
+{
+  "accuracy": {
+    "acc_delta": 0.0,
+    "acc_delta_ci95_bootstrap": [
+      0.0,
+      0.0
+    ],
+    "acc_delta_pts": 0.0,
+    "dense_acc": 1.0,
+    "dense_acc_ci95_wilson": [
+      0.8063923194655637,
+      1.0
+    ],
+    "lsa_acc": 1.0,
+    "lsa_acc_ci95_wilson": [
+      0.8063923194655637,
+      1.0
+    ]
+  },
+  "by_split": {
+    "dev": {
+      "acc_delta_pts": 0.0,
+      "dense_acc": 1.0,
+      "lsa_acc": 1.0,
+      "mean_kld": 0.0007363133225190982,
+      "n": 8
+    },
+    "heldout": {
+      "acc_delta_pts": 0.0,
+      "dense_acc": 1.0,
+      "lsa_acc": 1.0,
+      "mean_kld": 0.0006769098334610308,
+      "n": 8
+    }
+  },
+  "by_task_type": {
+    "kv_retrieval": {
+      "acc_delta_pts": 0.0,
+      "dense_acc": 1.0,
+      "lsa_acc": 1.0,
+      "mean_kld": 0.0013847963717227177,
+      "n": 4
+    },
+    "multidoc_qa": {
+      "acc_delta_pts": 0.0,
+      "dense_acc": 1.0,
+      "lsa_acc": 1.0,
+      "mean_kld": 0.00022967114288065206,
+      "n": 4
+    },
+    "ruler_needle": {
+      "acc_delta_pts": 0.0,
+      "dense_acc": 1.0,
+      "lsa_acc": 1.0,
+      "mean_kld": 0.0010357524460246602,
+      "n": 4
+    },
+    "summarization_citation": {
+      "acc_delta_pts": 0.0,
+      "dense_acc": 1.0,
+      "lsa_acc": 1.0,
+      "mean_kld": 0.0008534851353813091,
+      "n": 4
+    }
+  },
+  "cohort_source": "builtin-32k-multitask",
+  "counts": {
+    "cohort_size": 16,
+    "coverage": 1.0,
+    "invalid_pairs": 0,
+    "paired_total": 16,
+    "valid_pairs": 16
+  },
+  "diagnostics": {
+    "divergent_items": 5,
+    "first_divergence_pos": 2,
+    "free_running_post_divergence_kld": {
+      "gating": false,
+      "n_post_divergence_tokens": 656,
+      "n_same_prefix_tokens": 1581,
+      "raw_all_token_max_kld": 27.631020987941667,
+      "raw_all_token_mean_kld": 6.4520943452454835,
+      "raw_all_token_mean_sym_kld": 6.0361263272952534,
+      "raw_all_token_p95_kld": 27.63101411153756,
+      "raw_all_token_p99_kld": 27.63101985392316
+    },
+    "gating": false,
+    "greedy_identical_rate": 0.6875,
+    "note": "Non-gating diagnostics only; greedy token divergence (e.g. token-56) never causes DROP-QUALITY.",
+    "per_item_first_divergence_pos": {
+      "dev-multidoc_qa-00": 2,
+      "dev-summarization_citation-00": 34,
+      "dev-summarization_citation-01": 36,
+      "heldout-kv_retrieval-02": 47,
+      "heldout-summarization_citation-02": 36
+    },
+    "top1_agreement_rate": 0.7299955297273134
+  },
+  "gate_reasons": [],
+  "interim_50pct": false,
+  "invalid_items": [],
+  "kld": {
+    "max_kld": 0.06767068535784634,
+    "max_sym_kld": 0.06473650455109099,
+    "mean_kld": 0.0006965982763872973,
+    "mean_sym_kld": 0.0007006905012279413,
+    "n_tokens": 1581,
+    "p95_kld": 0.003312439929088442,
+    "p95_sym_kld": 0.00350171601314389,
+    "p99_kld": 0.014459323216123168,
+    "p99_sym_kld": 0.01427973382914768
+  },
+  "manifest_sha256": "f70fd7efe513231c820625f80ce4140cc4b6394b9038c9199329e22f0ca15a74",
+  "mcnemar": {
+    "b": 0,
+    "b_lsa_only": 0,
+    "both_correct": 16,
+    "both_wrong": 0,
+    "c": 0,
+    "c_dense_only": 0,
+    "discordant_total": 0,
+    "p_two_sided": 1.0
+  },
+  "mode": "replay-json",
+  "schema": "lsa-quality-32k-rehab.v1",
+  "thresholds": {
+    "interim_futility_drop_pts": -3.0,
+    "max_mean_kld": 0.01,
+    "max_p99_kld": 0.05,
+    "min_acc_delta_pts": -1.0
+  },
+  "verdict": "KEEP-QUALITY",
+  "run_metadata": {
+    "task_id": "LSA-QUALITY-32K-REHAB",
+    "date": "2026-12-11",
+    "session": "antigravity-cpu-v12 (S2)",
+    "hardware": "EPYC 9655 cool Node 3 (80-95, 16T, numactl --membind=3, HIP_VISIBLE_DEVICES=-1)",
+    "binary": "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+    "binary_commit": "fdfabc802",
+    "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+    "kv_cache_type": "q8_0/q8_0",
+    "context_size": 65536,
+    "nominal_prompt_tokens": 32996,
+    "lsamap_path": "/mnt/raid0/llm/tmp/lsa_rehab_20261211/lsa_27b_pca.lsamap",
+    "lsamap_sha256": "5a1df36f2c0f1d241d7720f194f7d7c47b59dd37afa138d3a121398d12fc9d14",
+    "lsamap_details": "joint Q/K 32K PCA map from real Qwen3.8-27B 32K dumps (16 global layers, q=24, kv=4, d=256, rope=64, idx=64)",
+    "lsa_engagement_proof": "[GGML_CPU_FA_SPARSE_TOPK] engaged (n_top_k=4676 / n_kv=33024, nr=24, groups=4 x GH<=6, splits=4, sort=0, k_type=8, v_type=8)",
+    "raw_checkpoint_path": "/mnt/raid0/llm/tmp/lsa_rehab_20261211/lsa_quality_32k_ckpt.jsonl",
+    "raw_checkpoint_sha256": "29ed27cf23af6c5b22bb248a5156d626839848bdaa2ad8c2ba2a82df7754af6b"
+  }
+}

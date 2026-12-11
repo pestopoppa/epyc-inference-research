@@ -2,6 +2,7 @@
 """Unit tests for scripts/benchmark/lsa_quality_32k_harness.py (LSA-QUALITY-32K-REHAB)."""
 from __future__ import annotations
 
+from dataclasses import replace
 import gzip
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -280,6 +281,39 @@ def test_true_quality_drops_and_interim_futility() -> None:
     # 5. Incomplete coverage -> INCONCLUSIVE
     res_inc = lq.evaluate_paired_results(acc_drop_pairs[:5], cohort_size=10)
     assert res_inc["verdict"] == "INCONCLUSIVE"
+
+
+def test_post_divergence_mismatched_prefix_kld_does_not_gate() -> None:
+    """Greedy tie flip at pos 2: later floor-clamped KLDs are diagnostic only."""
+    klds = (0.000178, 0.0002, 0.002) + (27.631,) * 13
+    pairs = [
+        replace(
+            _make_pair(f"i-{i}", dense_ok=True, lsa_ok=True, fwd_klds=klds),
+            first_divergence_pos=2,
+        )
+        for i in range(4)
+    ]
+    report = lq.evaluate_paired_results(pairs, cohort_size=4)
+    assert report["verdict"] == "KEEP-QUALITY"
+    assert report["kld"]["n_tokens"] == 12
+    assert report["kld"]["max_kld"] == pytest.approx(0.002)
+    assert report["kld"]["max_sym_kld"] == pytest.approx(0.002)
+    assert report["by_split"]["dev"]["mean_kld"] <= 0.002
+    assert report["by_task_type"]["ruler_needle"]["mean_kld"] <= 0.002
+    raw = report["diagnostics"]["free_running_post_divergence_kld"]
+    assert raw["n_same_prefix_tokens"] == 12
+    assert raw["n_post_divergence_tokens"] == 52
+    assert raw["raw_all_token_mean_kld"] > 20.0
+
+
+def test_replay_skips_checkpoint_header(tmp_path: Path) -> None:
+    ckpt = tmp_path / "ckpt.jsonl"
+    rows = [
+        {"record_type": "checkpoint_header", "manifest_sha256": "x"},
+        {"item_id": "i-0", "dense_correct": True, "lsa_correct": True},
+    ]
+    ckpt.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    assert [p.item_id for p in lq.load_replay_records(ckpt)] == ["i-0"]
 
 
 def test_mcnemar_symmetry_exact_values_and_cis() -> None:

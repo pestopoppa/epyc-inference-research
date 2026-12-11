@@ -952,6 +952,15 @@ def _kld_summary(values: Sequence[float]) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
+def _same_prefix(values: Sequence[float], first_div: int | None) -> Sequence[float]:
+    """Tokens conditioned on an identical generated prefix (`i <= first_div`).
+
+    Free-running arms diverge at `first_div`; every later position compares
+    distributions over different prefixes and must not gate.
+    """
+    return values if first_div is None else values[: first_div + 1]
+
+
 def evaluate_paired_results(
     results: Sequence[PairedItemResult],
     *,
@@ -992,13 +1001,17 @@ def evaluate_paired_results(
     all_fwd: list[float] = []
     all_sym: list[float] = []
     all_top1: list[bool] = []
+    raw_fwd: list[float] = []
+    raw_sym: list[float] = []
     div_positions: list[int] = []
     greedy_identical_items = 0
     greedy_checked_items = 0
 
     for r in valid:
-        all_fwd.extend(r.forward_klds)
-        all_sym.extend(r.symmetric_klds)
+        all_fwd.extend(_same_prefix(r.forward_klds, r.first_divergence_pos))
+        all_sym.extend(_same_prefix(r.symmetric_klds, r.first_divergence_pos))
+        raw_fwd.extend(r.forward_klds)
+        raw_sym.extend(r.symmetric_klds)
         all_top1.extend(r.top1_matches)
         if r.first_divergence_pos is not None:
             div_positions.append(r.first_divergence_pos)
@@ -1009,6 +1022,8 @@ def evaluate_paired_results(
 
     fwd_summary = _kld_summary(all_fwd)
     sym_summary = _kld_summary(all_sym)
+    raw_fwd_summary = _kld_summary(raw_fwd)
+    raw_sym_summary = _kld_summary(raw_sym)
 
     top1_agreement_rate = (
         sum(1 for m in all_top1 if m) / len(all_top1) if all_top1 else None
@@ -1032,7 +1047,7 @@ def evaluate_paired_results(
         for name, grp in sorted(bucket.items()):
             da = sum(1 for x in grp if x.dense_correct) / len(grp)
             la = sum(1 for x in grp if x.lsa_correct) / len(grp)
-            gfwd = [v for x in grp for v in x.forward_klds]
+            gfwd = [v for x in grp for v in _same_prefix(x.forward_klds, x.first_divergence_pos)]
             target[name] = {
                 "n": len(grp),
                 "dense_acc": da,
@@ -1045,7 +1060,7 @@ def evaluate_paired_results(
     for name, grp in sorted(split_groups.items()):
         da = sum(1 for x in grp if x.dense_correct) / len(grp)
         la = sum(1 for x in grp if x.lsa_correct) / len(grp)
-        gfwd = [v for x in grp for v in x.forward_klds]
+        gfwd = [v for x in grp for v in _same_prefix(x.forward_klds, x.first_divergence_pos)]
         by_split[name] = {
             "n": len(grp),
             "dense_acc": da,
@@ -1161,6 +1176,16 @@ def evaluate_paired_results(
                 r.item_id: r.first_divergence_pos
                 for r in valid
                 if r.first_divergence_pos is not None
+            },
+            "free_running_post_divergence_kld": {
+                "gating": False,
+                "n_same_prefix_tokens": len(all_fwd),
+                "n_post_divergence_tokens": len(raw_fwd) - len(all_fwd),
+                "raw_all_token_mean_kld": raw_fwd_summary["mean"],
+                "raw_all_token_p95_kld": raw_fwd_summary["p95"],
+                "raw_all_token_p99_kld": raw_fwd_summary["p99"],
+                "raw_all_token_max_kld": raw_fwd_summary["max"],
+                "raw_all_token_mean_sym_kld": raw_sym_summary["mean"],
             },
             "note": (
                 "Non-gating diagnostics only; greedy token divergence "
@@ -1333,6 +1358,8 @@ def load_replay_records(
         if isinstance(parsed, list):
             return [_pair_from_dict(r, item_meta) for r in parsed]
         raise ValueError(f"unsupported replay JSON type: {type(parsed).__name__}")
+
+    lines = [row for row in lines if row.get("record_type") != "checkpoint_header"]
 
     # JSONL: either paired records or per-arm records keyed by (item_id, arm)
     if lines and "arm" in lines[0] and "dense" not in lines[0] and "dense_text" not in lines[0]:
