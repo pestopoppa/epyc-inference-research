@@ -1,0 +1,247 @@
+{
+  "task_id": "V11-FA-4",
+  "branch": "experimental/s1-v13-candidate-20261211",
+  "commit": "48822efca",
+  "tbo_off": [
+    {
+      "label": "kv_rows",
+      "passed": 73,
+      "total": 74,
+      "ok": false,
+      "note": "1 fail: hsk=256 nb=32 type_K=f16 type_V=q8_0 kv_rows=1 ERR=0.000841>0.0005"
+    },
+    {
+      "label": "hsk256",
+      "passed": 321,
+      "total": 325,
+      "ok": false,
+      "note": "4 fails: nb=3/8/32 f16/bf16/f16+q8_0 ERR=0.00083-0.00098>0.0005"
+    },
+    {
+      "label": "hsk128",
+      "passed": 644,
+      "total": 667,
+      "ok": false,
+      "note": "23 fails: nb=3/4/8 f16/q8_0/q4_0/bf16 prec=f32&def ERR=0.00072-0.00106>0.0005"
+    }
+  ],
+  "band_comparison": {
+    "tg128_np1_d1024": {
+      "on_mean": 29.71,
+      "off_mean": 21.84,
+      "off_vs_on_pct": -26.46
+    },
+    "tg128_np1_d16384": {
+      "on_mean": 23.08,
+      "off_mean": 14.69,
+      "off_vs_on_pct": -36.35
+    },
+    "tg128_np1_d65536": {
+      "on_mean": 13.84,
+      "off_mean": 13.77,
+      "off_vs_on_pct": -0.51
+    },
+    "pp512_ub512": {
+      "on_mean": 734.66,
+      "off_mean": 713.4,
+      "off_vs_on_pct": -2.89
+    },
+    "pp2048_ub512": {
+      "on_mean": 1059.88,
+      "off_mean": 1054.36,
+      "off_vs_on_pct": -0.52
+    },
+    "pp8192_ub512": {
+      "on_mean": 1091.6,
+      "off_mean": 1079.22,
+      "off_vs_on_pct": -1.13
+    },
+    "pp32768_ub512": {
+      "on_mean": 937.12,
+      "off_mean": 929.43,
+      "off_vs_on_pct": -0.82
+    },
+    "pp512_ub2048": {
+      "on_mean": 772.23,
+      "off_mean": 762.13,
+      "off_vs_on_pct": -1.31
+    },
+    "pp2048_ub2048": {
+      "on_mean": 767.15,
+      "off_mean": 748.04,
+      "off_vs_on_pct": -2.49
+    },
+    "pp8192_ub2048": {
+      "on_mean": 961.88,
+      "off_mean": 936.27,
+      "off_vs_on_pct": -2.66
+    },
+    "pp32768_ub2048": {
+      "on_mean": 1033.96,
+      "off_mean": 1026.87,
+      "off_vs_on_pct": -0.69
+    },
+    "df2_np1_d1024_tg": {
+      "on_mean": 56.47,
+      "off_mean": 56.23,
+      "off_vs_on_pct": -0.42
+    },
+    "df2_np1_d16384_tg": {
+      "on_mean": 50.22,
+      "off_mean": 50.45,
+      "off_vs_on_pct": 0.48
+    },
+    "df2_np2_d16k_agg_tg": {
+      "on_mean": 61.64,
+      "off_mean": 63.57,
+      "off_vs_on_pct": 3.13
+    },
+    "np4_4x16k_parked_pp_mean": {
+      "on_mean": 953.44,
+      "off_mean": 951.33,
+      "off_vs_on_pct": -0.22
+    },
+    "np4_4x16k_agg_tg": {
+      "on_mean": 49.58,
+      "off_mean": 48.25,
+      "off_vs_on_pct": -2.69
+    }
+  },
+  "losing_bands_gt2pct": [
+    [
+      "tg128_np1_d1024",
+      -26.46
+    ],
+    [
+      "tg128_np1_d16384",
+      -36.35
+    ],
+    [
+      "pp512_ub512",
+      -2.89
+    ],
+    [
+      "pp2048_ub2048",
+      -2.49
+    ],
+    [
+      "pp8192_ub2048",
+      -2.66
+    ],
+    [
+      "np4_4x16k_agg_tg",
+      -2.69
+    ]
+  ],
+  "raw_arms": {
+    "on_A": {
+      "tg128_np1_d1024": 37.88,
+      "text_np1_d1024": "- `common_arg` (fields: `examples`, `excludes`, `env`, `is_sampling`, `is_spec`, `is_preset_only`, `help`)\n- `common_par",
+      "tg128_np1_d16384": 31.56,
+      "text_np1_d16384": "- `common_arg` holds `args`, `args_neg`, `env`, `value_hint`, `value_hint_2`, `help`, `examples`, `excludes`, `is_sampli",
+      "tg128_np1_d65536": 13.91,
+      "text_np1_d65536": "- common_arg: CLI option descriptor with args/args_neg, env, value hints, and handler callbacks (void/bool/int/string/st",
+      "pp512_ub512": 746.36,
+      "pp2048_ub512": 1061.2,
+      "pp8192_ub512": 1101.43,
+      "pp32768_ub512": 943.6,
+      "pp512_ub2048": 782.75,
+      "pp2048_ub2048": 781.09,
+      "pp8192_ub2048": 968.49,
+      "pp32768_ub2048": 1038.5,
+      "df2_np1_d1024_tg": 56.26,
+      "df2_np1_d1024_acc": 0.3235,
+      "df2_np1_d16384_tg": 49.68,
+      "df2_np1_d16384_acc": 0.4133,
+      "df2_np2_d16k_agg_tg": 61.38,
+      "df2_np2_d16k_acc": 0.3088,
+      "np4_4x16k_parked_pp_mean": 958.81,
+      "np4_4x16k_agg_tg": 49.84
+    },
+    "off_A": {
+      "tg128_np1_d1024": 21.7,
+      "text_np1_d1024": "- `common_arg` (fields: `examples`, `excludes`, `env`, `is_sampling`, `is_spec`, `is_preset_only`, `help`)\n- `common_par",
+      "tg128_np1_d16384": 14.62,
+      "text_np1_d16384": "- `common_arg` holds `args`, `args_neg`, `env`, `value_hint`, `value_hint_2`, `help`, `examples`, `excludes`, `is_sampli",
+      "tg128_np1_d65536": 13.78,
+      "text_np1_d65536": "- common_arg: CLI option descriptor with args/args_neg, env, value hints, and handler callbacks (void/bool/int/string/st",
+      "pp512_ub512": 719.63,
+      "pp2048_ub512": 1054.29,
+      "pp8192_ub512": 1082.62,
+      "pp32768_ub512": 931.52,
+      "pp512_ub2048": 768.74,
+      "pp2048_ub2048": 752.07,
+      "pp8192_ub2048": 943.14,
+      "pp32768_ub2048": 1025.73,
+      "df2_np1_d1024_tg": 56.86,
+      "df2_np1_d1024_acc": 0.3235,
+      "df2_np1_d16384_tg": 51.73,
+      "df2_np1_d16384_acc": 0.4133,
+      "df2_np2_d16k_agg_tg": 63.94,
+      "df2_np2_d16k_acc": 0.3204,
+      "np4_4x16k_parked_pp_mean": 954.26,
+      "np4_4x16k_agg_tg": 48.61
+    },
+    "off_B": {
+      "tg128_np1_d1024": 21.99,
+      "text_np1_d1024": "- `common_arg` (fields: `examples`, `excludes`, `env`, `is_sampling`, `is_spec`, `is_preset_only`, `help`)\n- `common_par",
+      "tg128_np1_d16384": 14.76,
+      "text_np1_d16384": "- `common_arg` holds `args`, `args_neg`, `env`, `value_hint`, `value_hint_2`, `help`, `examples`, `excludes`, `is_sampli",
+      "tg128_np1_d65536": 13.75,
+      "text_np1_d65536": "- common_arg: CLI option descriptor with args/args_neg, env, value hints, and handler callbacks (void/bool/int/string/st",
+      "pp512_ub512": 707.17,
+      "pp2048_ub512": 1054.43,
+      "pp8192_ub512": 1075.82,
+      "pp32768_ub512": 927.35,
+      "pp512_ub2048": 755.52,
+      "pp2048_ub2048": 744.0,
+      "pp8192_ub2048": 929.4,
+      "pp32768_ub2048": 1028.01,
+      "df2_np1_d1024_tg": 55.6,
+      "df2_np1_d1024_acc": 0.3235,
+      "df2_np1_d16384_tg": 49.18,
+      "df2_np1_d16384_acc": 0.4133,
+      "df2_np2_d16k_agg_tg": 63.2,
+      "df2_np2_d16k_acc": 0.3204,
+      "np4_4x16k_parked_pp_mean": 948.39,
+      "np4_4x16k_agg_tg": 47.88
+    },
+    "on_B": {
+      "tg128_np1_d1024": 21.53,
+      "text_np1_d1024": "- `common_arg` (fields: `examples`, `excludes`, `env`, `is_sampling`, `is_spec`, `is_preset_only`, `help`)\n- `common_par",
+      "tg128_np1_d16384": 14.6,
+      "text_np1_d16384": "- `common_arg` holds `args`, `args_neg`, `env`, `value_hint`, `value_hint_2`, `help`, `examples`, `excludes`, `is_sampli",
+      "tg128_np1_d65536": 13.76,
+      "text_np1_d65536": "- common_arg: CLI option descriptor with args/args_neg, env, value hints, and handler callbacks (void/bool/int/string/st",
+      "pp512_ub512": 722.97,
+      "pp2048_ub512": 1058.55,
+      "pp8192_ub512": 1081.77,
+      "pp32768_ub512": 930.65,
+      "pp512_ub2048": 761.7,
+      "pp2048_ub2048": 753.22,
+      "pp8192_ub2048": 955.27,
+      "pp32768_ub2048": 1029.42,
+      "df2_np1_d1024_tg": 56.67,
+      "df2_np1_d1024_acc": 0.3235,
+      "df2_np1_d16384_tg": 50.75,
+      "df2_np1_d16384_acc": 0.4133,
+      "df2_np2_d16k_agg_tg": 61.9,
+      "df2_np2_d16k_acc": 0.3088,
+      "np4_4x16k_parked_pp_mean": 948.08,
+      "np4_4x16k_agg_tg": 49.32
+    }
+  },
+  "eval_200": {
+    "n": 200,
+    "on_pass": 135,
+    "off_pass": 133,
+    "delta_pp": -1.0,
+    "on_only": 9,
+    "off_only": 7,
+    "mcnemar_exact_p": 0.803619,
+    "on_nonfinite": 2,
+    "off_nonfinite": 2,
+    "agree_within_2pp": false
+  },
+  "verdict": "KEEP_ROCWMMA_ARM_LOSING_BANDS"
+}
