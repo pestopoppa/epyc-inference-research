@@ -1,0 +1,102 @@
+{
+  "task_id": "QWEN4-HC-POST-3OP-FUSION-1",
+  "date": "2026-12-11",
+  "session": "s1-gpu-lead",
+  "branch": "experimental/s1-v13-ds41f-opt-20261211",
+  "tbo_gate_prescaled_0": "51/51 PASS on ROCm1 (including 4/4 new gate_prescaled=0 PR #33710 DSV4_HC_POST cases), 0 VGPR spills (dsv4_hc_post_f32<true/false> = 17 VGPRs)",
+  "qwen4_35b_a3b_q8_0_mi210": {
+    "paired_tg128_3x5": {
+      "rounds": [
+        {
+          "round": 1,
+          "hc3op": 0,
+          "tgs": [
+            141.15,
+            132.58,
+            141.21,
+            141.48,
+            141.57
+          ],
+          "med": 141.21,
+          "sha": "fa38be1c03c8aa66"
+        },
+        {
+          "round": 1,
+          "hc3op": 1,
+          "tgs": [
+            140.11,
+            140.66,
+            140.58,
+            140.46,
+            131.63
+          ],
+          "med": 140.46,
+          "sha": "fa38be1c03c8aa66"
+        },
+        {
+          "round": 2,
+          "hc3op": 1,
+          "tgs": [
+            141.42,
+            141.54,
+            132.42,
+            141.3,
+            141.45
+          ],
+          "med": 141.42,
+          "sha": "fa38be1c03c8aa66"
+        },
+        {
+          "round": 2,
+          "hc3op": 0,
+          "tgs": [
+            132.38,
+            141.34,
+            141.49,
+            141.72,
+            141.69
+          ],
+          "med": 141.49,
+          "sha": "fa38be1c03c8aa66"
+        },
+        {
+          "round": 3,
+          "hc3op": 0,
+          "tgs": [
+            141.58,
+            141.54,
+            141.57,
+            142.38,
+            142.47
+          ],
+          "med": 141.58,
+          "sha": "fa38be1c03c8aa66"
+        },
+        {
+          "round": 3,
+          "hc3op": 1,
+          "tgs": [
+            141.74,
+            132.27,
+            141.41,
+            141.58,
+            142.66
+          ],
+          "med": 141.58,
+          "sha": "fa38be1c03c8aa66"
+        }
+      ],
+      "off_mean_tps": 141.43,
+      "on_mean_tps": 141.15,
+      "delta_pct": -0.198,
+      "greedy_sha_match": true
+    },
+    "rocprof_dispatch_off": 145498,
+    "rocprof_dispatch_on": 145498,
+    "rocprof_dispatch_delta": 0,
+    "dsv4_hc_post_calls_on_qwen4": 0,
+    "q4_20k_kld_note": "0.000000 by identity on Qwen4-35B-A3B: qwen4exp.cpp does not emit GGML_OP_DSV4_HC_POST; Wave 30/33E/39 fused kernels (k_q4hc_cmix8 10,164 calls, k_q4hc_mix8 10,160 calls, k_q4_moe_shexp_hc_combine_w30 10,320 calls) already claim all HC ops (0 dispatch delta, 100% greedy SHA match fa38be1c03c8aa66)."
+  },
+  "verdict": "DROP_FOR_QWEN4_SUBSUMED / KEEP_FOR_DSV4_DS41F",
+  "summary": "On Qwen4-35B-A3B, 3-op SIGMOID->SCALE->DSV4_HC_POST is a 0-dispatch no-op (-0.198% noise on 3x5 paired tg128, 141.43 vs 141.15 t/s, 100% greedy SHA match) because local Wave 30/33E/39 k_q4hc_* kernels already fuse qwen4exp w_down_inject. Kept in experimental s1-v13-ds41f-opt where DeepSeek-V4/DS41F actively emits DSV4_HC_POST (4/4 gate_prescaled=0 TBO PASS, 0 spills, 100% DS41F greedy parity)."
+}
