@@ -1,0 +1,152 @@
+{
+  "schema": "dual-mi210-ds41f-hybrid-and-c24-cpushare.v1",
+  "probe": "1B_ds41f_468b_dual_mi210_cool_nodes23_hybrid",
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+  "commit": "fdfabc802",
+  "build": "b11498",
+  "hardware": "2x AMD Instinct MI210 (128 GiB HBM2e) + cool Nodes 2+3 DDR5 (--membind=2,3 --no-mmap, 0 GiB Node 0/1)",
+  "timestamp_utc": "2026-12-11T00:25:59.046498+00:00",
+  "c24_moe_cache_cpushare_ds41f_ub1": {
+    "static_ncmoe28_nocache": {
+      "status": "FAIL",
+      "ncmoe": 28,
+      "moe_cache_mib": 0,
+      "share": 0.0,
+      "error": "static_ncmoe28_nocache exited rc=1:\n[moe-wsum-fold] MOE_WSUM_FOLD enabled\n[ggml-cpu] OPT-4 GGML_CPU_SIBLING_GEMV=1: sibling GEMV src1 quant cache ON\n0.00.042.656 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)\n0.00.042.986 W srv  llama_server: -----------------\n0.00.042.995 W srv  llama_server: CORS is set to allow all origins ('*') and no API key is "
+    },
+    "moecache_24g_nc32_share0.0": {
+      "status": "FAIL",
+      "ncmoe": 32,
+      "moe_cache_mib": 20480,
+      "share": 0.0,
+      "error": "moecache_24g_nc32_share0.0 exited rc=-11:\n0.00.207.025 W model has unused tensor blk.27.exp_probs_b_vl.bias (size = 1536 bytes) -- ignoring\n0.00.208.661 W model has unused tensor blk.28.exp_probs_b_vl.bias (size = 1536 bytes) -- ignoring\n0.00.210.175 W model has unused tensor blk.29.exp_probs_b_vl.bias (size = 1536 bytes) -- ignoring\n0.00.211.715 W model has unused tensor blk.30.exp_probs_b_vl.bia"
+    },
+    "moecache_24g_nc32_share0.95": {
+      "status": "FAIL",
+      "ncmoe": 32,
+      "moe_cache_mib": 20480,
+      "share": 0.95,
+      "error": "moecache_24g_nc32_share0.95 exited rc=-11:\n0.00.206.947 W model has unused tensor blk.27.exp_probs_b_vl.bias (size = 1536 bytes) -- ignoring\n0.00.208.574 W model has unused tensor blk.28.exp_probs_b_vl.bias (size = 1536 bytes) -- ignoring\n0.00.210.084 W model has unused tensor blk.29.exp_probs_b_vl.bias (size = 1536 bytes) -- ignoring\n0.00.211.608 W model has unused tensor blk.30.exp_probs_b_vl.bi"
+    }
+  },
+  "static_ncmoe_dspark_depths": {
+    "Short": {
+      "depth_label": "Short",
+      "depth": 1024,
+      "status": "PASS",
+      "tg_tps": 12.63,
+      "pp_tps": 101.0,
+      "warm_cache_n": 0,
+      "warm_prompt_n": 897,
+      "draft_n": 154,
+      "draft_acc": 0.5714,
+      "vram": {
+        "ROCm0_used_gib": 63.34,
+        "ROCm1_used_gib": 37.75,
+        "total_used_gib": 101.09
+      },
+      "thermals": {
+        "ROCm0": {
+          "edge_c": 42.0,
+          "junc_c": 44.0,
+          "hbm_c": 46.0,
+          "pwr_w": 58.0,
+          "sclk": "800Mhz"
+        },
+        "ROCm1": {
+          "edge_c": 40.0,
+          "junc_c": 40.0,
+          "hbm_c": 38.0,
+          "pwr_w": 45.0,
+          "sclk": "800Mhz"
+        }
+      }
+    },
+    "d32k": {
+      "depth_label": "d32k",
+      "depth": 32768,
+      "status": "PASS",
+      "tg_tps": 12.22,
+      "pp_tps": 93.7,
+      "warm_cache_n": 893,
+      "warm_prompt_n": 31803,
+      "draft_n": 164,
+      "draft_acc": 0.5183,
+      "vram": {
+        "ROCm0_used_gib": 63.49,
+        "ROCm1_used_gib": 37.75,
+        "total_used_gib": 101.24
+      },
+      "thermals": {
+        "ROCm0": {
+          "edge_c": 53.0,
+          "junc_c": 56.0,
+          "hbm_c": 58.0,
+          "pwr_w": 57.0,
+          "sclk": "800Mhz"
+        },
+        "ROCm1": {
+          "edge_c": 43.0,
+          "junc_c": 43.0,
+          "hbm_c": 42.0,
+          "pwr_w": 45.0,
+          "sclk": "800Mhz"
+        }
+      }
+    },
+    "d64k": {
+      "depth_label": "d64k",
+      "depth": 65536,
+      "status": "PASS",
+      "tg_tps": 12.16,
+      "pp_tps": 63.6,
+      "warm_cache_n": 32692,
+      "warm_prompt_n": 32797,
+      "draft_n": 122,
+      "draft_acc": 0.7869,
+      "vram": {
+        "ROCm0_used_gib": 63.5,
+        "ROCm1_used_gib": 37.75,
+        "total_used_gib": 101.25
+      },
+      "thermals": {
+        "ROCm0": {
+          "edge_c": 56.0,
+          "junc_c": 59.0,
+          "hbm_c": 61.0,
+          "pwr_w": 63.0,
+          "sclk": "800Mhz"
+        },
+        "ROCm1": {
+          "edge_c": 43.0,
+          "junc_c": 43.0,
+          "hbm_c": 42.0,
+          "pwr_w": 44.0,
+          "sclk": "800Mhz"
+        }
+      }
+    }
+  },
+  "c24_verdict": {
+    "static_ncmoe28_tps": null,
+    "share0_ratio": null,
+    "share95_ratio": null,
+    "rule_threshold": 1.15,
+    "ds41f_ub1_verdict": "DROP_STOP_ON_FUTILITY"
+  },
+  "dspark_config": {
+    "ncmoe": 29,
+    "load_s": 134.02,
+    "numa_rss": {
+      "node0_gib": 0.054,
+      "node1_gib": 0.046,
+      "node2_gib": 134.15,
+      "node3_gib": 251.425
+    },
+    "vram_loaded": {
+      "ROCm0_used_gib": 62.94,
+      "ROCm1_used_gib": 37.55,
+      "total_used_gib": 100.49
+    }
+  }
+}
