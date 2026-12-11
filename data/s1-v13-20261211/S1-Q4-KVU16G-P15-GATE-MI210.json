@@ -1,0 +1,100 @@
+{
+  "task_id": "S1-Q4-KVU16G-P15-GATE",
+  "v13_commit": "3443d45ce",
+  "v12_commit": "fdfabc802",
+  "gate_a_kvu16g": {
+    "off": {
+      "slot0_decode": {
+        "wall_s": 32.919,
+        "ttft_ms": 59.2,
+        "n_toks": 512,
+        "itl_p95_ms": 647.4,
+        "itl_max_ms": 788.6,
+        "dec_tps": 15.58,
+        "sha": "8c1048fcbdd4a0f0",
+        "prompt_n": 4,
+        "cache_n": 20298
+      },
+      "slot1_solo_ttft_s": 24.848,
+      "slot1_conc": {
+        "conc_ttft_s": 27.107,
+        "pp_tps": 3018.37
+      },
+      "ttft_overhead_pct": 9.09
+    },
+    "t150ms": {
+      "slot0_decode": {
+        "wall_s": 74.938,
+        "ttft_ms": 49.6,
+        "n_toks": 512,
+        "itl_p95_ms": 182.3,
+        "itl_max_ms": 333.8,
+        "dec_tps": 6.84,
+        "sha": "663c1e1ea566a1d8",
+        "prompt_n": 4,
+        "cache_n": 20298
+      },
+      "slot1_solo_ttft_s": 26.351,
+      "slot1_conc": {
+        "conc_ttft_s": 75.891,
+        "pp_tps": 1077.63
+      },
+      "ttft_overhead_pct": 188.0
+    },
+    "bit_exact": false
+  },
+  "gate_b_p15": {
+    "v12": {
+      "golden_sha": "0b87a76f3b6dd42f",
+      "returning": {
+        "wall_s": 13.149,
+        "ttft_ms": 12204.7,
+        "n_toks": 64,
+        "itl_p95_ms": 14.6,
+        "itl_max_ms": 25.5,
+        "dec_tps": 67.89,
+        "sha": "024de44aba3b77e0",
+        "prompt_n": 24578,
+        "cache_n": 0
+      },
+      "returning_bit_exact": false,
+      "peer": {
+        "wall_s": 14.143,
+        "ttft_ms": 43.4,
+        "n_toks": 160,
+        "itl_p95_ms": 974.6,
+        "itl_max_ms": 1094.2,
+        "dec_tps": 11.35,
+        "sha": "013f657f0320bf02",
+        "prompt_n": 4,
+        "cache_n": 5698
+      }
+    },
+    "v13": {
+      "golden_sha": "a5b63a0985747cb1",
+      "returning": {
+        "wall_s": 1.124,
+        "ttft_ms": 198.9,
+        "n_toks": 64,
+        "itl_p95_ms": 14.3,
+        "itl_max_ms": 24.3,
+        "dec_tps": 69.25,
+        "sha": "fee16cf4f14a1b63",
+        "prompt_n": 4,
+        "cache_n": 24574
+      },
+      "returning_bit_exact": false,
+      "peer": {
+        "wall_s": 2.24,
+        "ttft_ms": 43.9,
+        "n_toks": 160,
+        "itl_p95_ms": 21.1,
+        "itl_max_ms": 185.2,
+        "dec_tps": 72.88,
+        "sha": "09227e662d7d5c98",
+        "prompt_n": 4,
+        "cache_n": 5698
+      }
+    }
+  }
+}
