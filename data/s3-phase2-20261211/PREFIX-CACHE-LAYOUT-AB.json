@@ -1,0 +1,140 @@
+{
+  "task_id": "PREFIX-CACHE-LAYOUT-AB",
+  "date": "2026-12-11",
+  "model": "Qwen4-35B-A3B-Q8_0 + MTP (v12 fdfabc802, ROCm0 :8070 via :8000 @ 963f0f3c)",
+  "knobs": {
+    "common": {
+      "ORCHESTRATOR_REPL_TURN_MEMORY": 4
+    },
+    "toggled": [
+      "ORCHESTRATOR_PROMPT_STABLE_PREFIX",
+      "ORCHESTRATOR_HISTORY_APPEND_ONLY",
+      "ORCHESTRATOR_TOOL_OUTPUT_BOUND"
+    ]
+  },
+  "paired_tasks": 30,
+  "baseline": {
+    "tasks": 30,
+    "turns": 120,
+    "errors": 0,
+    "prompt_tokens": 352082,
+    "cached_tokens": 95885,
+    "hit_rate": 0.272337,
+    "total_wall_s": 222.72,
+    "mean_task_wall_s": 7.424,
+    "prefix_cache_report": {
+      "directions": {
+        "cold_large_share": "lower_better",
+        "hit_tok": "higher_better",
+        "missed_prefill_share": "lower_better",
+        "prefill_s": "lower_better"
+      },
+      "log": [
+        "/mnt/raid0/llm/worktrees/v12-deploy-orchestrator/logs/serving_calls/serving_calls.jsonl"
+      ],
+      "ports": {
+        "8070": {
+          "calls": 127,
+          "cold_large": 0,
+          "cold_large_s": 0.0,
+          "cold_large_share": 0.0,
+          "concurrent_dupes": 0,
+          "fp_coverage": 1.0,
+          "hit_tok": 0.2723,
+          "missed_prefill_s": 67.325,
+          "missed_prefill_share": 0.9719,
+          "missed_reuse": 126,
+          "missed_tokens": 248933,
+          "prefill_s": 69.273,
+          "prompt_tokens": 352082
+        }
+      },
+      "roles": {
+        "8070:frontdoor": {
+          "calls": 127,
+          "cold_large": 0,
+          "cold_large_s": 0.0,
+          "cold_large_share": 0.0,
+          "concurrent_dupes": 0,
+          "fp_coverage": 1.0,
+          "hit_tok": 0.2723,
+          "missed_prefill_s": 67.325,
+          "missed_prefill_share": 0.9719,
+          "missed_reuse": 126,
+          "missed_tokens": 248933,
+          "prefill_s": 69.273,
+          "prompt_tokens": 352082
+        }
+      },
+      "schema": "epyc.orchestrator.prefix_cache_report.v1",
+      "window_min": 60.0
+    }
+  },
+  "treatment": {
+    "tasks": 30,
+    "turns": 120,
+    "errors": 0,
+    "prompt_tokens": 410212,
+    "cached_tokens": 111740,
+    "hit_rate": 0.272396,
+    "total_wall_s": 236.06,
+    "mean_task_wall_s": 7.869,
+    "prefix_cache_report": {
+      "directions": {
+        "cold_large_share": "lower_better",
+        "hit_tok": "higher_better",
+        "missed_prefill_share": "lower_better",
+        "prefill_s": "lower_better"
+      },
+      "log": [
+        "/mnt/raid0/llm/worktrees/v12-deploy-orchestrator/logs/serving_calls/serving_calls.jsonl"
+      ],
+      "ports": {
+        "8070": {
+          "calls": 148,
+          "cold_large": 0,
+          "cold_large_s": 0.0,
+          "cold_large_share": 0.0,
+          "concurrent_dupes": 0,
+          "fp_coverage": 1.0,
+          "hit_tok": 0.2724,
+          "missed_prefill_s": 78.676,
+          "missed_prefill_share": 0.9733,
+          "missed_reuse": 147,
+          "missed_tokens": 290422,
+          "prefill_s": 80.838,
+          "prompt_tokens": 410212
+        }
+      },
+      "roles": {
+        "8070:frontdoor": {
+          "calls": 148,
+          "cold_large": 0,
+          "cold_large_s": 0.0,
+          "cold_large_share": 0.0,
+          "concurrent_dupes": 0,
+          "fp_coverage": 1.0,
+          "hit_tok": 0.2724,
+          "missed_prefill_s": 78.676,
+          "missed_prefill_share": 0.9733,
+          "missed_reuse": 147,
+          "missed_tokens": 290422,
+          "prefill_s": 80.838,
+          "prompt_tokens": 410212
+        }
+      },
+      "schema": "epyc.orchestrator.prefix_cache_report.v1",
+      "window_min": 60.0
+    }
+  },
+  "mean_hit_rate_delta": 4.689046568618719e-05,
+  "bootstrap_95_ci": [
+    -4.333459739602752e-06,
+    0.00011126235380439775
+  ],
+  "wall_delta_s_per_task": 0.445,
+  "verdict": "DROP_DEFAULT_PROMOTION_INCONCLUSIVE",
+  "runner_verdict": "INCONCLUSIVE",
+  "raw_artifact": "/mnt/raid0/llm/tmp/s3-phase2-prep/runners/results/prefix_cache_layout_ab_20261211/PREFIX-CACHE-LAYOUT-AB.json",
+  "raw_sha256": "baa6b6cc9139481e43f567c78053108103535ca23c539144e08f00bf1a499b71"
+}
