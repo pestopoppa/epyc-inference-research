@@ -1002,11 +1002,19 @@ server_mode:
     thermal_safe_profiles:
       post_v13_gpu0_qwen4:
         status: staged_post_v13
-        note: Operator-approved post-v13 lineup keeps Qwen4-35B-A3B on ROCm0 :8070 (frontdoor / worker / try-cheap-first), kv_unified false. Identical to the v12 primary; nothing to switch.
+        note: Operator-approved post-v13 lineup keeps Qwen4-35B-A3B on ROCm0 :8070 (frontdoor / worker / try-cheap-first). The v12 primary above is unchanged (kv_unified false). v13 unlocks safe --kv-unified + QSA-MULTI-SEQ-IDXK-CACHE + 1M resident context; any v12-compatible fallback MUST enforce --no-kv-unified (kv_unified false).
+        requires_v13_promoted_binary: true  # production-consolidated-v13@940a961bf
+        model: /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf  # 3 shards, split_tensors_count 882, file_type 15, official QAT-trained ggml-org Q4_K_M
+        worker_aliases_shared: [worker, worker_explore, worker_general, worker_math, worker_summarize, toolrunner]
         device: ROCm0
         port: 8070
-        kv_unified: false
-        draft: /mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf  # on disk 2026-12-12; no receipt in data/2026-12-12 cited here
+        env: {HIP_VISIBLE_DEVICES: '0', LLAMA_PLE_PINNED: '1'}
+        kv_quant: {k: q8_0, v: q4_0}
+        kv_unified: true
+        v12_fallback_kv_flag: --no-kv-unified
+        args: -ngl 99 -fa on -ctk q8_0 -ctv q4_0 --kv-unified
+        receipts: [data/2026-12-12/Q4W40-GROUPED-MOE-MI210.json, data/2026-12-12/QSA-1M-NIAH-CERT-MI210.json]
+        draft: /mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf  # on disk 2026-12-12; see Q4W40 receipt for DFlash2 arm
     ngl: all
     chat_template:
       served_template_sha256: fa5c7fb06ab489f810663114f507c0473460162d89721c3b6b85081a1b65da4f
@@ -1377,23 +1385,24 @@ server_mode:
           node01_gib: 0.034
           receipt: data/v13-mi210-20261211/ds41f_rocm1_46g_ceiling_20261211.json
           commits: [420ddb30e, c06078ecb]
-      cpu_48t_half_b_nodes23:
+      cpu_40t_cool_disjoint_nodes23:
         status: staged_post_v13
-        note: Compressed-consultation / escalation experiments only. The v12 primary above (CPU_32T_COOL_DISJOINT, 32T) stays as is; this profile is an alternate and is not consumed.
+        note: Compressed-consultation / escalation experiments only. The v12 primary above (CPU_32T_COOL_DISJOINT, 32T) stays as is; this profile is an alternate and is not consumed. When ROCm1 GPU_Q2_LANE (64-71) is active, use CPU_32T_COOL_DISJOINT instead.
         model: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf
-        env: {HIP_VISIBLE_DEVICES: '-1', LLAMA_DSV41_SPARSE: '1', OMP_NUM_THREADS: '48'}
+        env: {HIP_VISIBLE_DEVICES: '-1', LLAMA_DSV41_SPARSE: '1', OMP_NUM_THREADS: '40'}
         numactl: --cpunodebind=2,3 --interleave=2,3
-        cpus: 48-95  # DIMMG-L; 0% traffic on Node 0/1
-        cpu_shape: CPU_48T_HALF_B  # already declared in epyc-orchestrator/scripts/server/stack_numa.py ("48-95", 48)
-        threads: 48
+        cpus: 48-71,80-95  # 0% traffic on Node 0/1; strictly disjoint from Node 3 72-79 (:8000/:8090)
+        cpu_shape: CPU_40T_COOL_DISJOINT
+        threads: 40
         operator_stated_tps: 15  # approximate, operator-supplied; no receipt cited, so unverified
+        gpu1_concurrent_shape: {cpu_shape: CPU_32T_COOL_DISJOINT, cpus: '48-63,80-95', threads: 32, omp_num_threads: '32', reason: excludes ROCm1 GPU_Q2_LANE 64-71}
       cool_node3_services:
         status: staged_post_v13
-        note: Operator-approved placement. These services are separate from the architect_general server, which takes the 48-95 CPUs under cpu_48t_half_b_nodes23 (CPU_48T_HALF_B).
+        note: Operator-approved placement. These services are separate from the architect_general server, which takes 48-71,80-95 (CPU_40T_COOL_DISJOINT) or 48-63,80-95 (CPU_32T_COOL_DISJOINT) under cpu_40t_cool_disjoint_nodes23. ZERO overlap with 72-79 for both shapes.
         env: {HIP_VISIBLE_DEVICES: '-1'}
         cpus: 72-79  # Node 3, 2T
         services: {orchestrator_api: ':8000', bge_large_embedder: ':8090'}
-        overlap_warning: 72-79 lies inside 48-95, so 48T CPU_48T_HALF_B and these services share cores unless the shape excludes them; resolve in the stack_numa landing.
+        overlap_check: 72-79 is disjoint from CPU_40T_COOL_DISJOINT (48-71,80-95) and CPU_32T_COOL_DISJOINT (48-63,80-95); zero shared cores.
       exl3_x0b_operator_ruling:
         status: ruling_note
         note: EXL3-X0b on Qwen3.8-27B. Operator ruling is to defer the quant switch until Qwen4-27B releases. No change to the architect_critic Q8 config.
@@ -8067,6 +8076,11 @@ roles:
           receipt: data/2026-12-12/YARN-FN-0-Q38FN-EXL3-262K-MI210.json
           ctx_receipt: data/2026-12-12/EXL3-27B-W5-Q8HEAD-AND-Q38FN-CTX-MI210.json
           moe_k5_receipt: data/2026-12-12/EXL3-6-Q38FN-MOE-K5-FAST-MI210.json
+          v13_cert_receipt: data/2026-12-12/V13-Q38FN-EXL3-SPECIALIST-CERT-MI210.json  # 08e22a681; production-consolidated-v13@940a961bf (llama.cpp 996847587)
+          v13_np4_4x32k_primed_decode_agg_tps: 104.01  # slot mean 26.00; vram 58314 MiB; wall_agg 98.89
+          v13_plain_np1_decode_tps: {d2k: 44.57, d16k: 44.91, d64k: 46.12}
+          v13_dflash2_q4km_np1_decode_tps: {d2k: 65.09, d16k: 57.81, d64k: 53.19}  # draft_acc 0.391/0.332/0.299
+          v13_dflash2_q8_0_np1_decode_tps: {d2k: 55.41, d16k: 56.88, d64k: 58.20}  # draft_acc 0.330/0.353/0.370
           small_tg_receipt: data/2026-12-12/EXL3-W5-SMALLM-TG-OPT-MI210.json
         unverified_operator_figures: {vram_gib: [47.4, 54.2], d2k_tps_dflash2: 75.3}  # not found in the four cited receipts; 74.47 / 79.35 d2k are 27B figures
         naming_note: the on-disk model is Qwen3.8-Flash-Next-EXL3-3.05bpw. The receipts do not support the '125B' label.
