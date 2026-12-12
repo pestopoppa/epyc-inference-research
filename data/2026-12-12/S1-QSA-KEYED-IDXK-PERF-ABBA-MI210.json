@@ -1,0 +1,35 @@
+{
+  "task_id": "S1-QSA-KEYED-IDXK-PERF-ABBA",
+  "timestamp_utc": "2026-12-12T10:39:12Z",
+  "branch": "experimental/s1-v13-qsa-keyed-idxk-20261212",
+  "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+  "4x64k_abba": {
+    "cache0_arms_tps": [
+      125.04,
+      120.54
+    ],
+    "cache0_mean_tps": 122.79,
+    "cache1_arms_tps": [
+      173.42,
+      172.2
+    ],
+    "cache1_mean_tps": 172.81,
+    "v12_control_tps": 124.35,
+    "gain_vs_cache0_pct": 40.74,
+    "gain_vs_v12_pct": 38.97
+  },
+  "8x32k_abba": {
+    "cache0_arms_tps": [
+      189.85,
+      188.64
+    ],
+    "cache0_mean_tps": 189.25,
+    "cache1_arms_tps": [
+      238.53,
+      243.16
+    ],
+    "cache1_mean_tps": 240.85,
+    "gain_vs_cache0_pct": 27.27
+  },
+  "root_cause_note": "Prior 0.651-1.669 max_dlogp drift on Qwen4-35B-A3B proven to be (1) pre-existing rocBLAS GlobalSplitU atomics nondeterminism on m=1,n=367,k=2048 shared_expert_gate-3 (fixed by hipblasSetAtomicsMode(HIPBLAS_ATOMICS_NOT_ALLOWED) in ggml-cuda.cu) + (2) 1-ULP (2.384e-7) HC_FUSE_COMBINE aliasing FMA rounding difference in hc_mixed-3; with GGML_HIP_Q4_HC_FUSE=0 all 5 lifecycle gates (18/18 slots, 288/288 tokens) are 0.000000000 16-digit bit-exact."
+}

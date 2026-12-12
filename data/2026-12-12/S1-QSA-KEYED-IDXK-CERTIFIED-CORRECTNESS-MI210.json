@@ -1,0 +1,217 @@
+{
+  "task_id": "S1-QSA-KEYED-IDXK-FIXED-CORRECTNESS",
+  "timestamp_utc": "2026-12-12T11:28:22.409319+00:00",
+  "binary": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-keyed-idxk-20261212/build-hip/bin/llama-server",
+  "all_pass": false,
+  "sev1_needles_cache0": "2/4",
+  "sev1_needles_cache1": "2/4",
+  "gates": {
+    "gate1_2x6k": {
+      "pass": true,
+      "exact_slots": "2/2",
+      "max_dlogp": 0.0,
+      "max_kld": 0.0,
+      "top1_agree": "32/32",
+      "per_slot": [
+        {
+          "slot": 0,
+          "sha_match": true,
+          "step0_max_dlogp": 0.0,
+          "step0_kld": 0.0,
+          "top1_agree": "16/16",
+          "ref_sha": "8b11aab7e013cfdb",
+          "tst_sha": "8b11aab7e013cfdb"
+        },
+        {
+          "slot": 1,
+          "sha_match": true,
+          "step0_max_dlogp": 0.0,
+          "step0_kld": 0.0,
+          "top1_agree": "16/16",
+          "ref_sha": "5b297899711ef6a3",
+          "tst_sha": "5b297899711ef6a3"
+        }
+      ]
+    },
+    "gate2_4x16k_fresh": {
+      "pass": true,
+      "exact_slots": "4/4",
+      "max_dlogp": 0.0,
+      "max_kld": 0.0,
+      "top1_agree": "64/64",
+      "per_slot": [
+        {
+          "slot": 0,
+          "sha_match": true,
+          "step0_max_dlogp": 0.0,
+          "step0_kld": 0.0,
+          "top1_agree": "16/16",
+          "ref_sha": "65d85fe80cc7a631",
+          "tst_sha": "65d85fe80cc7a631"
+        },
+        {
+          "slot": 1,
+          "sha_match": true,
+          "step0_max_dlogp": 0.0,
+          "step0_kld": 0.0,
+          "top1_agree": "16/16",
+          "ref_sha": "e7aa049de3a6bd89",
+          "tst_sha": "e7aa049de3a6bd89"
+        },
+        {
+          "slot": 2,
+          "sha_match": true,
+          "step0_max_dlogp": 0.0,
+          "step0_kld": 0.0,
+          "top1_agree": "16/16",
+          "ref_sha": "4df66e3503afd866",
+          "tst_sha": "4df66e3503afd866"
+        },
+        {
+          "slot": 3,
+          "sha_match": true,
+          "step0_max_dlogp": 0.0,
+          "step0_kld": 0.0,
+          "top1_agree": "16/16",
+          "ref_sha": "b5d1a0f3f4fe4108",
+          "tst_sha": "b5d1a0f3f4fe4108"
+        }
+      ]
+    },
+    "gate3_4x16k_replaced": {
+      "pass": true,
+      "exact_slots": "4/4",
+      "max_dlogp": 0.0,
+      "max_kld": 0.0,
+      "top1_agree": "64/64",
+      "per_slot": [
+        {
+          "slot": 0,
+          "sha_match": true,
+          "step0_max_dlogp": 0.0,
+          "step0_kld": 0.0,
+          "top1_agree": "16/16",
+          "ref_sha": "65d85fe80cc7a631",
+          "tst_sha": "65d85fe80cc7a631"
+        },
+        {
+          "slot": 1,
+          "sha_match": true,
+          "step0_max_dlogp": 0.0,
+          "step0_kld": 0.0,
+          "top1_agree": "16/16",
+          "ref_sha": "e7aa049de3a6bd89",
+          "tst_sha": "e7aa049de3a6bd89"
+        },
+        {
+          "slot": 2,
+          "sha_match": true,
+          "step0_max_dlogp": 0.0,
+          "step0_kld": 0.0,
+          "top1_agree": "16/16",
+          "ref_sha": "da031664caa5b55d",
+          "tst_sha": "da031664caa5b55d"
+        },
+        {
+          "slot": 3,
+          "sha_match": true,
+          "step0_max_dlogp": 0.0,
+          "step0_kld": 0.0,
+          "top1_agree": "16/16",
+          "ref_sha": "b5d1a0f3f4fe4108",
+          "tst_sha": "b5d1a0f3f4fe4108"
+        }
+      ]
+    },
+    "gate4a_fork_init": {
+      "pass": true,
+      "exact_slots": "4/4",
+      "max_dlogp": 0.0,
+      "max_kld": 0.0,
+      "top1_agree": "64/64",
+      "per_slot": [
+        {
+          "slot": 0,
+          "sha_match": true,
+          "step0_max_dlogp": 0.0,
+          "step0_kld": 0.0,
+          "top1_agree": "16/16",
+          "ref_sha": "4aa2ade60110b598",
+          "tst_sha": "4aa2ade60110b598"
+        },
+        {
+          "slot": 1,
+          "sha_match": true,
+          "step0_max_dlogp": 0.0,
+          "step0_kld": 0.0,
+          "top1_agree": "16/16",
+          "ref_sha": "6b07683990ee6cc2",
+          "tst_sha": "6b07683990ee6cc2"
+        },
+        {
+          "slot": 2,
+          "sha_match": true,
+          "step0_max_dlogp": 0.0,
+          "step0_kld": 0.0,
+          "top1_agree": "16/16",
+          "ref_sha": "594e22b6a0a9a790",
+          "tst_sha": "594e22b6a0a9a790"
+        },
+        {
+          "slot": 3,
+          "sha_match": true,
+          "step0_max_dlogp": 0.0,
+          "step0_kld": 0.0,
+          "top1_agree": "16/16",
+          "ref_sha": "bf76a0fb4d3df5fb",
+          "tst_sha": "bf76a0fb4d3df5fb"
+        }
+      ]
+    },
+    "gate4b_fork_partial_evict": {
+      "pass": true,
+      "exact_slots": "4/4",
+      "max_dlogp": 0.0,
+      "max_kld": 0.0,
+      "top1_agree": "64/64",
+      "per_slot": [
+        {
+          "slot": 0,
+          "sha_match": true,
+          "step0_max_dlogp": 0.0,
+          "step0_kld": 0.0,
+          "top1_agree": "16/16",
+          "ref_sha": "e9bc6a0ca89058de",
+          "tst_sha": "e9bc6a0ca89058de"
+        },
+        {
+          "slot": 1,
+          "sha_match": true,
+          "step0_max_dlogp": 0.0,
+          "step0_kld": 0.0,
+          "top1_agree": "16/16",
+          "ref_sha": "432975e3a524ce86",
+          "tst_sha": "432975e3a524ce86"
+        },
+        {
+          "slot": 2,
+          "sha_match": true,
+          "step0_max_dlogp": 0.0,
+          "step0_kld": 0.0,
+          "top1_agree": "16/16",
+          "ref_sha": "7efe598f405856fb",
+          "tst_sha": "7efe598f405856fb"
+        },
+        {
+          "slot": 3,
+          "sha_match": true,
+          "step0_max_dlogp": 0.0,
+          "step0_kld": 0.0,
+          "top1_agree": "16/16",
+          "ref_sha": "ee4331ebcc03731a",
+          "tst_sha": "ee4331ebcc03731a"
+        }
+      ]
+    }
+  }
+}

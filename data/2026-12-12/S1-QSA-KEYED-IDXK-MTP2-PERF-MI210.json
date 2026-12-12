@@ -1,0 +1,53 @@
+{
+  "task_id": "S1-QSA-KEYED-IDXK-MTP2-PERF",
+  "timestamp_utc": "2026-12-12T11:08:24.170669+00:00",
+  "c0_mean": 111.01,
+  "c1_mean": 105.69,
+  "gain_pct": -4.79,
+  "arms": [
+    {
+      "tag": "c0_r1_mtp2",
+      "agg_tps": 117.88,
+      "draft_acc": 0.8435,
+      "shas": [
+        "d4c5ecfd6f77",
+        "42a94100ac33",
+        "0488322eb1eb",
+        "0283c84c3683"
+      ]
+    },
+    {
+      "tag": "c1_r1_mtp2",
+      "agg_tps": 113.26,
+      "draft_acc": 0.7803,
+      "shas": [
+        "1dad05e372c5",
+        "953a070dfe12",
+        "5767f65b6460",
+        "0283c84c3683"
+      ]
+    },
+    {
+      "tag": "c1_r2_mtp2",
+      "agg_tps": 98.13,
+      "draft_acc": 0.8435,
+      "shas": [
+        "27d6bef58434",
+        "953a070dfe12",
+        "0283c84c3683",
+        "b5dac9ad9bb6"
+      ]
+    },
+    {
+      "tag": "c0_r2_mtp2",
+      "agg_tps": 104.14,
+      "draft_acc": 0.9213,
+      "shas": [
+        "38da9a81eb8a",
+        "953a070dfe12",
+        "0283c84c3683",
+        "0283c84c3683"
+      ]
+    }
+  ]
+}
