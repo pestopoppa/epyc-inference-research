@@ -1,0 +1,40 @@
+{
+ "device": "HIP_VISIBLE_DEVICES=0 (bus 43:00.0; busy GPU untouched)",
+ "model": "Qwen3.8-Flash-Next-EXL3-3.05bpw",
+ "tensors": {
+  "exl3_3": 144,
+  "exl3_5": 301,
+  "codebook": "mul1",
+  "layout": "band8-v1",
+  "other": "f32 557,f16 890,q8_0 197,bf16 24,iq4_nl 1"
+ },
+ "buffers_MiB": {
+  "ROCm0_model": 47425.4,
+  "CPU_mapped": 27465.95,
+  "ROCm0_kv": 208.5,
+  "ROCm0_compute": 283.07,
+  "smi_used_bytes": 50968252416
+ },
+ "load": "clean, no HIP-graph warnings; 3 greedy prompts coherent; no NaN/Inf",
+ "oracle_parity": "oracle (GGML_HIP_EXL3_FAST=0) did not finish 16 tok in the 600s window; not compared",
+ "bench_exl3_fast": {
+  "4/0": 9.947357,
+  "8/0": 17.604376,
+  "16/0": 51.787971,
+  "512/0": 286.107669,
+  "2048/0": 281.756168,
+  "0/128": 2.909099
+ },
+ "bench_ud_iq4_xs": {
+  "pp512": 1062.66,
+  "tg64": 65.35,
+  "model_bytes": 93671559680,
+  "fits_1xMI210": true
+ },
+ "rocprof_tg16": "oracle gemv = 93.5% of GPU time (5117 calls); fast moe_small only 1.9% (2448 calls). Cause: fast path in exl3.cu:1096 only handles nhw 48 (K=3), 64 (K=4), 96 (K=6 dense); model has K=5 (nhw 80) tensors -> oracle fallback",
+ "ppl_16chunks_c512": {
+  "exl3": 2.3824,
+  "ud_iq4_xs": 2.4932
+ },
+ "dflash2": "not run: decode dominated by K=5 oracle fallback (2.9 t/s)"
+}
