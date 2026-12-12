@@ -1,0 +1,175 @@
+{
+ "binary": "s1-v13-candidate-20261211@996847587",
+ "gpu": "HIP_VISIBLE_DEVICES=1",
+ "part1_w5_exl3_dflash2": {
+  "d2k_np1_temp0": {
+   "decode_tps": 74.46986762981028,
+   "accept": 0.3974358974358974
+  },
+  "d2k_np1_def": {
+   "decode_tps": 48.80461112066445,
+   "accept": 0.20441988950276244
+  },
+  "d2k_np4_temp0": {
+   "decode_tps": 32.10694491018586,
+   "accept": 0.4098360655737705
+  },
+  "d2k_np4_def": {
+   "decode_tps": 27.29694485369708,
+   "accept": 0.280672268907563
+  },
+  "d50k_np1_temp0": {
+   "decode_tps": 46.08515799835568,
+   "accept": 0.2
+  },
+  "d50k_np1_def": {
+   "decode_tps": 52.710223946574196,
+   "accept": 0.2792207792207792
+  },
+  "d50k_np4_temp0": {
+   "decode_tps": 11.504594338144098,
+   "accept": 0.17687074829931973
+  },
+  "d50k_np4_def": {
+   "decode_tps": 8.518368839506268,
+   "accept": 0.2059800664451827
+  }
+ },
+ "prior_prewave5_d2k_np1_temp0": 61.8,
+ "q8head_gguf": "/mnt/raid0/llm/tmp/exl3_27b_w5_and_q8head_mi210/Qwen3.8-27B-EXL3-4.00bpw-q8head.gguf",
+ "q8head_output_bytes_GiB": 1.258,
+ "q8head_tensors": 1682,
+ "kld_16chunk_q8_ref": {
+  "exl3_head": {
+   "mean_kld": 0.011471,
+   "same_top_p": 95.637
+  },
+  "q8head": {
+   "mean_kld": 0.011361,
+   "same_top_p": 95.98
+  }
+ },
+ "bench": {
+  "exl3_head": {
+   "pp4": 121.2,
+   "pp8": 196.8,
+   "pp16": 271.2,
+   "pp512": 1204.0,
+   "tg128": 40.6
+  },
+  "q8head": {
+   "pp4": 120.6,
+   "pp8": 196.6,
+   "pp16": 227.5,
+   "pp512": 1220.7,
+   "tg128": 40.6
+  }
+ },
+ "part2c_q8head_dflash2": {
+  "d2k_np1_temp0": {
+   "decode_tps": 79.34648253323563,
+   "accept": 0.3974358974358974
+  },
+  "d2k_np1_def": {
+   "decode_tps": 74.92447554330488,
+   "accept": 0.3684210526315789
+  },
+  "d2k_np4_temp0": {
+   "decode_tps": 32.12462773497936,
+   "accept": 0.4098360655737705
+  },
+  "d2k_np4_def": {
+   "decode_tps": 26.369101345632018,
+   "accept": 0.26525630593978844
+  },
+  "d50k_np1_temp0": {
+   "decode_tps": 59.851428544778585,
+   "accept": 0.30952380952380953
+  }
+ },
+ "part3_ctx": {
+  "q38fn_exl3_np1_c32768": {
+   "status": "ok",
+   "vram_mib": 12
+  },
+  "q38fn_exl3_np1_c65536": {
+   "status": "ok",
+   "vram_mib": 12
+  },
+  "q38fn_exl3_np1_c131072": {
+   "status": "ok",
+   "vram_mib": 38293,
+   "tg": {
+    "16000": {
+     "prompt_n": 16000,
+     "pp_tps": 723.4222793082781,
+     "tg_tps": 37.665149173117555
+    },
+    "64000": {
+     "prompt_n": 64000,
+     "pp_tps": 720.4466913575756,
+     "tg_tps": 40.043008694025424
+    }
+   },
+   "vram_after_fill_mib": 15753
+  },
+  "q38fn_exl3_np1_c262144": {
+   "status": "ok",
+   "vram_mib": 50194
+  },
+  "q38fn_exl3_np4_c32768": {
+   "status": "ok",
+   "vram_mib": 50235
+  },
+  "q38fn_exl3_np4_c65536": {
+   "status": "ok",
+   "vram_mib": 50357
+  },
+  "q38fn_exl3_np4_c131072": {
+   "status": "ok",
+   "vram_mib": 50358
+  },
+  "q38fn_exl3_np4_c262144": {
+   "status": "ok",
+   "vram_mib": 50358
+  },
+  "ud_iq4_xs_np1_c32768": {
+   "status": "ok",
+   "vram_mib": 50358
+  },
+  "ud_iq4_xs_np1_c65536": {
+   "status": "ok",
+   "vram_mib": 50358
+  },
+  "ud_iq4_xs_np1_c131072": {
+   "status": "ok",
+   "vram_mib": 34737,
+   "tg": {
+    "16000": "RemoteDisconnected('Remote end closed connection without response')",
+    "64000": "URLError(ConnectionRefusedError(111, 'Connection refused'))"
+   },
+   "vram_after_fill_mib": 34739
+  },
+  "ud_iq4_xs_np1_c262144": {
+   "status": "died",
+   "log_tail": "o allocate compute pp buffers\n0.06.593.600 E cmn  common_init_: failed to create context with model '/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf'\n0.06.593.605 E cmn  common_init_: failed to create context with model '/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf'\n"
+  },
+  "ud_iq4_xs_np4_c32768": {
+   "status": "ok",
+   "vram_mib": 34818
+  },
+  "ud_iq4_xs_np4_c65536": {
+   "status": "ok",
+   "vram_mib": 34819
+  },
+  "ud_iq4_xs_np4_c131072": {
+   "status": "died",
+   "log_tail": "o allocate compute pp buffers\n0.06.303.965 E cmn  common_init_: failed to create context with model '/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf'\n0.06.303.971 E cmn  common_init_: failed to create context with model '/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf'\n"
+  },
+  "ud_iq4_xs_np4_c262144": {
+   "status": "died",
+   "log_tail": " allocate buffer for kv cache\n0.05.910.756 E cmn  common_init_: failed to create context with model '/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf'\n0.05.910.763 E cmn  common_init_: failed to create context with model '/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf'\n"
+  }
+ },
+ "caveat": "part3 vram_mib read via rocm-smi right after health is unreliable/stale in several rows; status ok/died is reliable"
+}
