@@ -1,0 +1,117 @@
+{
+  "checkpoint": {
+    "every_s": 1800,
+    "session_stop_h": 3.0,
+    "flush_deadline_h": 3.0,
+    "hard_cap_h": 24,
+    "keep_generations": 2,
+    "storage": "google_drive; immutable per-seed export; no training optimizer",
+    "resume": "fail_closed",
+    "state": [
+      "model",
+      "optimizer",
+      "scheduler",
+      "scaler",
+      "rng",
+      "data_cursor",
+      "lattice_ids",
+      "candidate_vocab_map"
+    ],
+    "ledger": [
+      "gpu_hours",
+      "seeds",
+      "captures_sha256"
+    ],
+    "smoke": "interrupt a 20-step fit after 10; resume; selector.safetensors must match uninterrupted"
+  },
+  "local_validation": {
+    "devices": [
+      "MI210",
+      "ZEN5"
+    ],
+    "min_abba_cycles": 3,
+    "kld_max_mean": 0.005,
+    "inside_aa_band": true,
+    "heldout_acceptance_delta_min": 0.02,
+    "decode_speedup_min": 1.05,
+    "prefill_ratio_min": 0.98,
+    "receipt_fields": [
+      "device",
+      "binary_sha256",
+      "argv",
+      "artifact_sha256",
+      "kld_mean",
+      "aa_band",
+      "inside_aa_band",
+      "acceptance_delta",
+      "projection_overhead_ms",
+      "prefill_tok_s",
+      "decode_tok_s",
+      "prefill_ratio",
+      "decode_ratio",
+      "abba_cycles",
+      "verdict"
+    ],
+    "checklist": [
+      "G1-G6 evidence mandatory; missing = DROP",
+      "External non-self-authored frozen hard suite, >=2 seeds",
+      "D3: >=150 paired tasks, gain >=10 pp, CI low >=5 pp per seed",
+      "MI210 + ZEN5 full-vocabulary KLD <= A/A floor and <=0.005",
+      "Both pure Q4_K_M and mixed Q4_K_M + exactly 80 dense Q8_0; validate mapping",
+      "No deployment or production registry change"
+    ]
+  },
+  "id": "COLAB-TSUKI-QWEN4-REPLICATION-SMOKE-1",
+  "script": "colab_tsuki_qwen4_smoke.py",
+  "status": "HOLD: explicit operator K4 ruling before execution",
+  "target": {
+    "model_id": "Qwen/Qwen4-35B-A3B",
+    "trunk": "frozen",
+    "layer_count": 40,
+    "overlay_tensor_count": 80,
+    "layer_types_source": "pinned HF config; 30 linear_attention + 10 full_attention"
+  },
+  "budget": {
+    "max_gpu_hours": 3.0,
+    "min_seeds": 2,
+    "runtime": "throwaway Colab Ultra 20x G4",
+    "clock": "whole VM uptime; SIGALRM hard stop"
+  },
+  "proxy": {
+    "host": "127.0.0.1",
+    "enabled": false,
+    "allowed_hosts": [
+      "127.0.0.1",
+      "::1"
+    ]
+  },
+  "grounding": {
+    "tsuki": "intake-3937 / Tsuki@22f46c78",
+    "opsd": "intake-3949",
+    "note": "d08-tsuki-opsd-es-colab.md sections 1.1 and 2.2"
+  },
+  "gates": [
+    "G1",
+    "G2",
+    "G3",
+    "G4",
+    "G5",
+    "G6"
+  ],
+  "export": {
+    "format": "safetensors",
+    "dtype": "BF16",
+    "tensor_count": 80,
+    "sha256": true,
+    "files": [
+      "tsuki_delta.safetensors",
+      "tsuki.receipt.json",
+      "tsuki.receipt.schema.json",
+      "SHA256SUMS"
+    ],
+    "gguf_arms": [
+      "Q4_K_M",
+      "Q4_K_M+dense-Q8_0"
+    ]
+  }
+}

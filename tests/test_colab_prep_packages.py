@@ -243,8 +243,8 @@ SELECTOR = "colab_selector_fit"
 
 def test_selector_package_valid():
     assert val.validate_all() == []
-    assert len(list((PREP / "manifests").glob("*.manifest.json"))) == 5
-    assert len(make_notebooks.SCRIPTS) == 5 and f"{SELECTOR}.py" in make_notebooks.SCRIPTS
+    assert len(list((PREP / "manifests").glob("*.manifest.json"))) == len(make_notebooks.SCRIPTS)
+    assert len(make_notebooks.SCRIPTS) == 6 and f"{SELECTOR}.py" in make_notebooks.SCRIPTS
     for script in make_notebooks.SCRIPTS:
         assert val.validate_script(PREP / script) == []
         assert (PREP / script).with_suffix(".ipynb").read_text() == make_notebooks.render(script)

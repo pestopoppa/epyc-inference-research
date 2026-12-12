@@ -12,6 +12,7 @@ Immediate work targets Qwen4; every legacy path needs an explicit override flag.
 | Immediate Queue #1 | COLAB-DF2-BLOCK16-SWEEP-1 | Qwen4-35B-A3B DFlash2; ~1 G4-h Phase 1, 16-32 G4-h full |
 | Immediate Queue #2 | COLAB-SELECTOR-FIT-1 | Qwen4-35B-A3B DFlash2; 4-12 G4-h; DF2-LAT GO H=+0.274, LB95=+0.217, tau_B 5.647->7.193 (oracle potential, measured on 27B) |
 | Smoke 1-2h / HOLD Full | COLAB-PHOTON-KV-COMPRESSOR-27B-1 | <= 2 G4-h pipeline smoke on 27B; full 12-24 G4-h held for Qwen4-27B |
+| HOLD / packaging ready | COLAB-TSUKI-QWEN4-REPLICATION-SMOKE-1 | Throwaway Ultra 20x VM, 2–3 G4-h (hard cap 3), >=2 seeds; K4 ruling required |
 | HOLD | COLAB-DF2-FT1-REALIGN-PILOT-1 | Do not execute or prep until the Qwen4-35B-A3B swap lands fresh traces |
 | HOLD | COLAB-DISTILL-DWC-CDOPD-PILOT-1 | Do not execute or prep until the serving stack is finalized/tuned |
 | PARKED | COLAB-FLASHHEAD-QWEN4-CLUSTER-FIT-1 | Shelf only |
@@ -95,3 +96,35 @@ DF2-LAT's H=+0.274 is measured oracle potential, not a realized gain.
   evaluation in Colab; acceptance is measured locally.
 
 After editing a `.py` package, run `python3 make_notebooks.py`.
+
+## COLAB-TSUKI-QWEN4-REPLICATION-SMOKE-1 (packaging only; HOLD execution)
+`colab_tsuki_qwen4_smoke.py` / `.ipynb` implement the NumPy closed-form canary-null-space
+ridge solve (k=64, post-solve rank 20), not the SmallTide CUDA capture/VJP pipeline.
+Inputs are pinned HF `config.json` (`layer_types`: 30 GDN + 10 QSA), per-seed `00.npz`…`79.npz`
+with `x [tokens,in]`, `residual [tokens,out]`, `canaries [canary_tokens,in]`, and G1–G6 JSON evidence.
+The tensor ordering is `projection_names(config["layer_types"])`: attention output then shared down per layer.
+No capture, model download, proxy, server or generated-code execution is provided.
+The literal-host guard permits only 127.0.0.1 / ::1; G5 additionally forbids waking-log collection entirely.
+Call `main(["--config", CONFIG, "--captures", DIR, "--evidence", JSON, "--base-sha256", SHA,
+"--output", DRIVE_DIR, "--operator-k4-ruling", RECORD])` only in a disposable Colab G4 VM.
+VM uptime includes setup/downloads and all seeds; a SIGALRM deadline enforces the <=3 G4-h cap.
+The script does not reset that clock on rerun. Missing/failed evidence raises before export.
+Per seed it returns 80 full BF16 delta tensors (`W_new=W_base+delta`), SHA256SUMS and a JSON receipt/schema.
+These are full deltas, not upstream Tsuki's 160 LoRA A/B tensors; upstream factors must be materialised first.
+`tsuki_merge_gguf.py --base BF16_HF --delta DELTA --merged NEW_DIR` prints an offline plan.
+Add `--merge` explicitly to perform CPU-only BF16 shard merging; the base is preserved.
+The plan converts once to BF16 GGUF, then emits both stock Q4_K_M and Q4_K_M with Q8_0 overrides
+on exactly the 80 attention-output/shared-down weights. Routed experts receive no Q8 override.
+Anchored regexes use GGUF names, validated against the pinned config; inspect converted tensor inventory
+before executing quantization. Q4_K_M denotes the stock recipe, including its normal K-quant heuristics.
+Verification argv uses llama-perplexity full-logit KLD and a **user-supplied offline eval driver**;
+that adapter must implement the documented model/baseline/task-manifest/device/output arguments.
+No commands in the plan are executed here. Local S1/S2, A/A and D3 gates remain mandatory;
+Colab fitting does not establish safety, quality or throughput claims.
+G1 forbids all rollout teacher contexts and own-rollout derivatives, with token/NLL logging.
+G2 checks >=3 tiers, paired hard accuracy, length collapse (>25% with bottom flat within 5%),
+and slope ratio >=0.8. G3 forces base reasoning length and diagnoses unrecovered accuracy.
+G4 kills malicious/benign-wrong context ASR increases >3 pp. G5 requires frozen external tasks,
+<=60% hard baseline, both eval files, held-out disjointness and >=2 seeds. G6 requires full-vocab
+KLD <= A/A floor (also <=0.005) on MI210 and ZEN5, ABBA >=3, and per-seed D3 >=150 paired tasks,
+>=10 pp gain with CI lower bound >=5 pp. Evidence field names are exercised in the CPU unit tests.

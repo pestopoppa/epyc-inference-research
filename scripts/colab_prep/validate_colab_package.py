@@ -13,6 +13,7 @@ import colab_common as cc  # noqa: E402
 import colab_flashhead_qwen4_cluster_fit as fh  # noqa: E402
 import colab_photon_kv_compressor_27b as pk  # noqa: E402
 import colab_selector_fit as sf  # noqa: E402
+import colab_tsuki_qwen4_smoke as ts  # noqa: E402
 import make_notebooks  # noqa: E402
 
 REQUIRED = ("id", "script", "target", "checkpoint", "export", "local_validation")
@@ -149,7 +150,22 @@ def validate_manifest(m: dict, allow_fp32_c15520: bool = False) -> list[str]:
             and {"MI210", "ZEN5"} <= set(lv["devices"])
             and {"decode_tok_s", "prefill_tok_s", "kld_mean"} <= set(lv["receipt_fields"])):
         errs.append("local KLD/ABBA gate incomplete")
-    if "FLASHHEAD" in m["id"]:
+    if "TSUKI" in m["id"]:
+        try:
+            ts.validate_budget(m["budget"]["max_gpu_hours"], range(m["budget"]["min_seeds"]))
+            ts.require_loopback(m["proxy"]["host"])
+            cc.check_target([m["target"]["model_id"]])
+        except (ValueError, KeyError, TypeError, cc.GateError) as exc:
+            errs.append(str(exc))
+        if (m.get("gates") != ts.RECEIPT_SCHEMA["gates"]
+                or m["export"].get("tensor_count") != 80
+                or m["export"].get("dtype") != "BF16"
+                or m["export"].get("format") != "safetensors"
+                or m["export"].get("sha256") is not True
+                or m.get("proxy", {}).get("enabled") is not False
+                or m["target"].get("overlay_tensor_count") != 80):
+            errs.append("Tsuki 80 BF16 dense tensor / G1-G6 / no-proxy contract violated")
+    elif "FLASHHEAD" in m["id"]:
         errs += validate_flashhead(m, allow_fp32_c15520)
     elif "PHOTON" in m["id"]:
         errs += validate_photon_kv(m)
@@ -196,8 +212,8 @@ def validate_script(path: Path) -> list[str]:
 def validate_all() -> list[str]:
     errs = []
     paths = sorted((HERE / "manifests").glob("*.manifest.json"))
-    if len(paths) != 5:
-        errs.append(f"expected 5 manifests, found {len(paths)}")
+    if len(paths) != len(make_notebooks.SCRIPTS):
+        errs.append(f"expected {len(make_notebooks.SCRIPTS)} manifests, found {len(paths)}")
     for p in paths:
         m = json.loads(p.read_text())
         errs += [f"{p.name}: {e}" for e in validate_manifest(m)]
