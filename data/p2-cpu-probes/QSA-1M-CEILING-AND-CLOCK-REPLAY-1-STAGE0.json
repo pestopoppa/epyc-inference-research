@@ -1,0 +1,101 @@
+{
+  "task_id": "QSA-1M-CEILING-AND-CLOCK-REPLAY-1",
+  "stage": "0 offline CPU only",
+  "verdict": "NEEDS_RAW_INDEX_TRACE",
+  "raw_trace_availability": "No relevant raw step-by-step index arrays identified in filename searches under /mnt/raid0/llm/tmp; search encountered a permission-denied directory. Receipt contains no raw arrays or trace paths. No traces fabricated.",
+  "source": {
+    "path": "data/s1-v13-20261211/QSA-TOPK-ORDER-REPEAT-1-MI210.json",
+    "sha256": "b7dc92a3f25e4a4dcc8fd2cfd45f755f8dd91881505863343bcc9e61c5574d37",
+    "pairs_per_context": 380,
+    "layers": 10
+  },
+  "model": {
+    "qsa_layers": 10,
+    "n_head_kv": 2,
+    "head_dim": 256,
+    "tokens_per_page": 4,
+    "q8_0_k_bytes_per_token": 544,
+    "q4_0_v_bytes_per_token": 288,
+    "bytes_per_page_per_layer": 3328,
+    "metadata_source": "Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf GGUF metadata; q8_0 34 bytes and q4_0 18 bytes per 32 values"
+  },
+  "union_ratio_summaries": {
+    "d32k": {
+      "p10": {
+        "published_ratio": 1.2716,
+        "implied_new_cells_rounded_interval": [
+          557,
+          557
+        ],
+        "interpretation": "rounded summary statistic; not a per-step CLOCK bound"
+      },
+      "median": {
+        "published_ratio": 1.3935,
+        "implied_new_cells_rounded_interval": [
+          807,
+          807
+        ],
+        "interpretation": "rounded summary statistic; not a per-step CLOCK bound"
+      },
+      "p90": {
+        "published_ratio": 1.5753,
+        "implied_new_cells_rounded_interval": [
+          1180,
+          1180
+        ],
+        "interpretation": "rounded summary statistic; not a per-step CLOCK bound"
+      }
+    },
+    "d130k": {
+      "p10": {
+        "published_ratio": 1.2496,
+        "implied_new_cells_rounded_interval": [
+          512,
+          512
+        ],
+        "interpretation": "rounded summary statistic; not a per-step CLOCK bound"
+      },
+      "median": {
+        "published_ratio": 1.3715,
+        "implied_new_cells_rounded_interval": [
+          762,
+          762
+        ],
+        "interpretation": "rounded summary statistic; not a per-step CLOCK bound"
+      },
+      "p90": {
+        "published_ratio": 1.5597,
+        "implied_new_cells_rounded_interval": [
+          1148,
+          1148
+        ],
+        "interpretation": "rounded summary statistic; not a per-step CLOCK bound"
+      }
+    }
+  },
+  "bounds": {
+    "reason": "Rounded aggregate cell-union quantiles do not specify per-step values, page alignment, selection size per page, cache state, or selection order. They do not determine exact CLOCK misses; 0 through the number of selected pages are universally valid. Adjacent new cells can already be resident and CLOCK can evict older pages.",
+    "pool_sizes_pages_per_layer": [
+      1024,
+      2048,
+      4096
+    ],
+    "conservative_1024_capacity_all_miss_upper": {
+      "miss_pages_all_layers": 10240,
+      "h2d_bytes": 34078720,
+      "latency_ms_24gbps_one_transfer_20us": 1.4399466666666667,
+      "latency_ms_24gbps_ten_transfers_50us": 1.9199466666666667,
+      "latency_ms_28_9gbps_one_transfer_20us": 1.19919446366782,
+      "assumption": "each layer selects at most its capacity, one transfer per step or ten serial layer transfers respectively; bandwidth time plus transfer floors; not measured latency"
+    }
+  },
+  "limitations": [
+    "1M context ceiling and 1M selection distributions not measured",
+    "PCIe transfer count and overlap not measured",
+    "No exact per-step CLOCK or tight overlap-derived page bounds can be inferred from aggregate rounded percentiles"
+  ],
+  "verification": {
+    "pytest": "4 passed",
+    "ruff": "passed"
+  }
+}
