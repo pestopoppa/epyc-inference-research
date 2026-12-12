@@ -1,0 +1,120 @@
+{
+  "task_id": "QSA-1M-RAW-TOPK-TRACES-FOR-S2-CLOCK",
+  "timestamp_utc": "2026-12-12T11:31:51.714154+00:00",
+  "model": "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+  "kv_types": "q8_0 K + q4_0 V",
+  "traces": {
+    "32k": {
+      "depth": 32768,
+      "wall_s": 8.04,
+      "bin_path": "/mnt/raid0/llm/tmp/qsa_topk_traces_20261212/qwen4_q4km_d32768_n64_topk.bin",
+      "bin_bytes": 5173560,
+      "sha256": "c723c58329b6c5aef4a6956e4eefe70e8c356f2e43a2121f5129b296145a864c",
+      "format": "repeated records: <int32 layer_id><int32 n_idx><int32[n_idx] cell_indices> for ne[1]==1 decode steps",
+      "layers_captured": [
+        3,
+        7,
+        11,
+        15,
+        19,
+        23,
+        27,
+        31,
+        35,
+        39
+      ],
+      "steps_per_layer": {
+        "3": 63,
+        "7": 63,
+        "11": 63,
+        "15": 63,
+        "19": 63,
+        "23": 63,
+        "27": 63,
+        "31": 63,
+        "35": 63,
+        "39": 63
+      },
+      "clock_pool_1024_blocks": {
+        "pool_blocks_per_layer": 1024,
+        "pool_tokens_per_layer": 4096,
+        "steady_mean_missed_blocks_all10layers": 1157.0,
+        "steady_miss_rate_pct": 22.53,
+        "steady_h2d_mb_per_tok": 3.672,
+        "est_pcie_24gbs_ms_per_tok": 0.153
+      },
+      "clock_pool_2048_blocks": {
+        "pool_blocks_per_layer": 2048,
+        "pool_tokens_per_layer": 8192,
+        "steady_mean_missed_blocks_all10layers": 509.5,
+        "steady_miss_rate_pct": 9.92,
+        "steady_h2d_mb_per_tok": 1.617,
+        "est_pcie_24gbs_ms_per_tok": 0.067
+      },
+      "clock_pool_512_blocks": {
+        "pool_blocks_per_layer": 512,
+        "pool_tokens_per_layer": 2048,
+        "steady_mean_missed_blocks_all10layers": 3357.7,
+        "steady_miss_rate_pct": 65.39,
+        "steady_h2d_mb_per_tok": 10.657,
+        "est_pcie_24gbs_ms_per_tok": 0.444
+      }
+    },
+    "130k": {
+      "depth": 131072,
+      "wall_s": 34.09,
+      "bin_path": "/mnt/raid0/llm/tmp/qsa_topk_traces_20261212/qwen4_q4km_d131072_n64_topk.bin",
+      "bin_bytes": 5173560,
+      "sha256": "e553dbb667a790cf516403e70ca0d378e7b7776980f367ddf8fe5c668e1c8d8c",
+      "format": "repeated records: <int32 layer_id><int32 n_idx><int32[n_idx] cell_indices> for ne[1]==1 decode steps",
+      "layers_captured": [
+        3,
+        7,
+        11,
+        15,
+        19,
+        23,
+        27,
+        31,
+        35,
+        39
+      ],
+      "steps_per_layer": {
+        "3": 63,
+        "7": 63,
+        "11": 63,
+        "15": 63,
+        "19": 63,
+        "23": 63,
+        "27": 63,
+        "31": 63,
+        "35": 63,
+        "39": 63
+      },
+      "clock_pool_1024_blocks": {
+        "pool_blocks_per_layer": 1024,
+        "pool_tokens_per_layer": 4096,
+        "steady_mean_missed_blocks_all10layers": 1641.1,
+        "steady_miss_rate_pct": 31.96,
+        "steady_h2d_mb_per_tok": 5.209,
+        "est_pcie_24gbs_ms_per_tok": 0.217
+      },
+      "clock_pool_2048_blocks": {
+        "pool_blocks_per_layer": 2048,
+        "pool_tokens_per_layer": 8192,
+        "steady_mean_missed_blocks_all10layers": 901.0,
+        "steady_miss_rate_pct": 17.55,
+        "steady_h2d_mb_per_tok": 2.86,
+        "est_pcie_24gbs_ms_per_tok": 0.119
+      },
+      "clock_pool_512_blocks": {
+        "pool_blocks_per_layer": 512,
+        "pool_tokens_per_layer": 2048,
+        "steady_mean_missed_blocks_all10layers": 3505.4,
+        "steady_miss_rate_pct": 68.26,
+        "steady_h2d_mb_per_tok": 11.126,
+        "est_pcie_24gbs_ms_per_tok": 0.464
+      }
+    }
+  }
+}

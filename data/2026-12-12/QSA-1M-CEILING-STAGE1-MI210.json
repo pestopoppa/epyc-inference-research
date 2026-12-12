@@ -1,0 +1,482 @@
+{
+  "task_id": "QSA-1M-CEILING-AND-CLOCK-REPLAY-1-STAGE1",
+  "timestamp_utc": "2026-12-12T11:41:36.341100+00:00",
+  "binary_srv": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-candidate-20261211/build-hip/bin/llama-server",
+  "binary_bench": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-candidate-20261211/build-hip/bin/llama-bench",
+  "model": "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+  "kv_types": "q8_0 K + q4_0 V",
+  "max_resident_depth": 720896,
+  "hbm2e_exhausted_at_1m": true,
+  "vram_sweep": {
+    "262144": {
+      "ctx": 262144,
+      "status": "PASS",
+      "vram_gib": 43.1,
+      "free_gib": 20.9,
+      "mem_lines": []
+    },
+    "524288": {
+      "ctx": 524288,
+      "status": "PASS",
+      "vram_gib": 54.61,
+      "free_gib": 9.39,
+      "mem_lines": []
+    },
+    "655360": {
+      "ctx": 655360,
+      "status": "PASS",
+      "vram_gib": 60.4,
+      "free_gib": 3.6,
+      "mem_lines": []
+    },
+    "720896": {
+      "ctx": 720896,
+      "status": "PASS",
+      "vram_gib": 63.28,
+      "free_gib": 0.72,
+      "mem_lines": []
+    },
+    "786432": {
+      "ctx": 786432,
+      "status": "OOM_OR_FAIL",
+      "rc": -11,
+      "tail": "0: cudaMalloc failed: out of memory\n0.03.570.107 E ggml_gallocr_reserve_n_impl: failed to allocate ROCm0 buffer of size 27795382528\n0.03.570.108 E graph_reserve: failed to allocate compute buffers\n0.03.571.667 E llama_init_from_model: failed to initialize the context: failed to allocate compute pp buffers\n0.03.571.673 E cmn  common_init_: failed to create context with model '/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf'\n0.03.571.679 E cmn  common_init_: failed to create context with model '/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf'"
+    },
+    "1048576": {
+      "ctx": 1048576,
+      "status": "OOM_OR_FAIL",
+      "rc": -11,
+      "tail": "0: cudaMalloc failed: out of memory\n0.03.754.080 E ggml_gallocr_reserve_n_impl: failed to allocate ROCm0 buffer of size 36925333760\n0.03.754.081 E graph_reserve: failed to allocate compute buffers\n0.03.755.580 E llama_init_from_model: failed to initialize the context: failed to allocate compute pp buffers\n0.03.755.586 E cmn  common_init_: failed to create context with model '/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf'\n0.03.755.591 E cmn  common_init_: failed to create context with model '/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf'"
+    }
+  },
+  "bench_sweep": {
+    "262144": {
+      "depth": 262144,
+      "status": "PASS",
+      "tg64_tps": 109.81,
+      "tg64_std": 0.34,
+      "wall_s": 81.46,
+      "temp_post": {
+        "hbm_c": 79.0,
+        "junc_c": 77.0
+      },
+      "raw": {
+        "build_commit": "a4fe45b8d",
+        "build_number": 11510,
+        "cpu_info": "AMD EPYC 9655 96-Core Processor",
+        "gpu_info": "AMD Instinct MI210",
+        "backends": "ROCm",
+        "model_filename": "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+        "model_type": "qwen4exp 35B.A3B Q4_K - Medium",
+        "model_size": 32886833664,
+        "model_n_params": 55518065792,
+        "n_batch": 2048,
+        "n_ubatch": 2048,
+        "n_threads": 8,
+        "cpu_mask": "0x0",
+        "cpu_strict": false,
+        "poll": 50,
+        "type_k": "q8_0",
+        "type_v": "q4_0",
+        "n_gpu_layers": 99,
+        "n_cpu_moe": 0,
+        "split_mode": "layer",
+        "main_gpu": 0,
+        "no_kv_offload": false,
+        "flash_attn": 1,
+        "devices": "auto",
+        "tensor_split": "0.00",
+        "tensor_buft_overrides": "none",
+        "use_mmap": true,
+        "use_direct_io": false,
+        "embeddings": false,
+        "no_op_offload": 0,
+        "cpu_fused_moe_upgate": false,
+        "no_host": false,
+        "fit_target": 0,
+        "fit_min_ctx": 0,
+        "n_prompt": 0,
+        "n_gen": 64,
+        "n_depth": 262144,
+        "autokernel_hardened": false,
+        "autokernel_output_invariant": false,
+        "autokernel_hybrid_ab_complete": false,
+        "autokernel_input_working_set_bytes": 0,
+        "autokernel_thread_set_stable": false,
+        "autokernel_escape_checks_complete": false,
+        "autokernel_input_hashes": "",
+        "autokernel_input_addresses": "",
+        "autokernel_context_addresses": "",
+        "autokernel_output_hashes": "",
+        "autokernel_unsynchronized_samples_ns": "",
+        "autokernel_thread_set_hashes": "",
+        "autokernel_device_sync_mode": "",
+        "test_time": "2026-12-12T11:08:34Z",
+        "avg_ns": 582851522,
+        "stddev_ns": 1783007,
+        "avg_ts": 109.805494,
+        "stddev_ts": 0.335907,
+        "samples_ns": [
+          581590745,
+          584112299
+        ],
+        "samples_ts": [
+          110.043,
+          109.568
+        ]
+      }
+    },
+    "524288": {
+      "depth": 524288,
+      "status": "PASS",
+      "tg64_tps": 91.83,
+      "tg64_std": 9.14,
+      "wall_s": 289.21,
+      "temp_post": {
+        "hbm_c": 84.0,
+        "junc_c": 82.0
+      },
+      "raw": {
+        "build_commit": "a4fe45b8d",
+        "build_number": 11510,
+        "cpu_info": "AMD EPYC 9655 96-Core Processor",
+        "gpu_info": "AMD Instinct MI210",
+        "backends": "ROCm",
+        "model_filename": "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+        "model_type": "qwen4exp 35B.A3B Q4_K - Medium",
+        "model_size": 32886833664,
+        "model_n_params": 55518065792,
+        "n_batch": 2048,
+        "n_ubatch": 2048,
+        "n_threads": 8,
+        "cpu_mask": "0x0",
+        "cpu_strict": false,
+        "poll": 50,
+        "type_k": "q8_0",
+        "type_v": "q4_0",
+        "n_gpu_layers": 99,
+        "n_cpu_moe": 0,
+        "split_mode": "layer",
+        "main_gpu": 0,
+        "no_kv_offload": false,
+        "flash_attn": 1,
+        "devices": "auto",
+        "tensor_split": "0.00",
+        "tensor_buft_overrides": "none",
+        "use_mmap": true,
+        "use_direct_io": false,
+        "embeddings": false,
+        "no_op_offload": 0,
+        "cpu_fused_moe_upgate": false,
+        "no_host": false,
+        "fit_target": 0,
+        "fit_min_ctx": 0,
+        "n_prompt": 0,
+        "n_gen": 64,
+        "n_depth": 524288,
+        "autokernel_hardened": false,
+        "autokernel_output_invariant": false,
+        "autokernel_hybrid_ab_complete": false,
+        "autokernel_input_working_set_bytes": 0,
+        "autokernel_thread_set_stable": false,
+        "autokernel_escape_checks_complete": false,
+        "autokernel_input_hashes": "",
+        "autokernel_input_addresses": "",
+        "autokernel_context_addresses": "",
+        "autokernel_output_hashes": "",
+        "autokernel_unsynchronized_samples_ns": "",
+        "autokernel_thread_set_hashes": "",
+        "autokernel_device_sync_mode": "",
+        "test_time": "2026-12-12T11:10:02Z",
+        "avg_ns": 700409603,
+        "stddev_ns": 69675649,
+        "avg_ts": 91.829474,
+        "stddev_ts": 9.135052,
+        "samples_ns": [
+          749677727,
+          651141479
+        ],
+        "samples_ts": [
+          85.37,
+          98.2889
+        ]
+      }
+    },
+    "655360": {
+      "depth": 655360,
+      "status": "PASS",
+      "tg64_tps": 94.26,
+      "tg64_std": 1.74,
+      "wall_s": 437.01,
+      "temp_post": {
+        "hbm_c": 83.0,
+        "junc_c": 82.0
+      },
+      "raw": {
+        "build_commit": "a4fe45b8d",
+        "build_number": 11510,
+        "cpu_info": "AMD EPYC 9655 96-Core Processor",
+        "gpu_info": "AMD Instinct MI210",
+        "backends": "ROCm",
+        "model_filename": "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+        "model_type": "qwen4exp 35B.A3B Q4_K - Medium",
+        "model_size": 32886833664,
+        "model_n_params": 55518065792,
+        "n_batch": 2048,
+        "n_ubatch": 2048,
+        "n_threads": 8,
+        "cpu_mask": "0x0",
+        "cpu_strict": false,
+        "poll": 50,
+        "type_k": "q8_0",
+        "type_v": "q4_0",
+        "n_gpu_layers": 99,
+        "n_cpu_moe": 0,
+        "split_mode": "layer",
+        "main_gpu": 0,
+        "no_kv_offload": false,
+        "flash_attn": 1,
+        "devices": "auto",
+        "tensor_split": "0.00",
+        "tensor_buft_overrides": "none",
+        "use_mmap": true,
+        "use_direct_io": false,
+        "embeddings": false,
+        "no_op_offload": 0,
+        "cpu_fused_moe_upgate": false,
+        "no_host": false,
+        "fit_target": 0,
+        "fit_min_ctx": 0,
+        "n_prompt": 0,
+        "n_gen": 64,
+        "n_depth": 655360,
+        "autokernel_hardened": false,
+        "autokernel_output_invariant": false,
+        "autokernel_hybrid_ab_complete": false,
+        "autokernel_input_working_set_bytes": 0,
+        "autokernel_thread_set_stable": false,
+        "autokernel_escape_checks_complete": false,
+        "autokernel_input_hashes": "",
+        "autokernel_input_addresses": "",
+        "autokernel_context_addresses": "",
+        "autokernel_output_hashes": "",
+        "autokernel_unsynchronized_samples_ns": "",
+        "autokernel_thread_set_hashes": "",
+        "autokernel_device_sync_mode": "",
+        "test_time": "2026-12-12T11:14:58Z",
+        "avg_ns": 679106168,
+        "stddev_ns": 12520380,
+        "avg_ts": 94.257543,
+        "stddev_ts": 1.737777,
+        "samples_ns": [
+          670252961,
+          687959376
+        ],
+        "samples_ts": [
+          95.4863,
+          93.0287
+        ]
+      }
+    },
+    "720896": {
+      "depth": 720896,
+      "status": "PASS",
+      "tg64_tps": 89.17,
+      "tg64_std": 4.57,
+      "wall_s": 519.23,
+      "temp_post": {
+        "hbm_c": 84.0,
+        "junc_c": 82.0
+      },
+      "raw": {
+        "build_commit": "a4fe45b8d",
+        "build_number": 11510,
+        "cpu_info": "AMD EPYC 9655 96-Core Processor",
+        "gpu_info": "AMD Instinct MI210",
+        "backends": "ROCm",
+        "model_filename": "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+        "model_type": "qwen4exp 35B.A3B Q4_K - Medium",
+        "model_size": 32886833664,
+        "model_n_params": 55518065792,
+        "n_batch": 2048,
+        "n_ubatch": 2048,
+        "n_threads": 8,
+        "cpu_mask": "0x0",
+        "cpu_strict": false,
+        "poll": 50,
+        "type_k": "q8_0",
+        "type_v": "q4_0",
+        "n_gpu_layers": 99,
+        "n_cpu_moe": 0,
+        "split_mode": "layer",
+        "main_gpu": 0,
+        "no_kv_offload": false,
+        "flash_attn": 1,
+        "devices": "auto",
+        "tensor_split": "0.00",
+        "tensor_buft_overrides": "none",
+        "use_mmap": true,
+        "use_direct_io": false,
+        "embeddings": false,
+        "no_op_offload": 0,
+        "cpu_fused_moe_upgate": false,
+        "no_host": false,
+        "fit_target": 0,
+        "fit_min_ctx": 0,
+        "n_prompt": 0,
+        "n_gen": 64,
+        "n_depth": 720896,
+        "autokernel_hardened": false,
+        "autokernel_output_invariant": false,
+        "autokernel_hybrid_ab_complete": false,
+        "autokernel_input_working_set_bytes": 0,
+        "autokernel_thread_set_stable": false,
+        "autokernel_escape_checks_complete": false,
+        "autokernel_input_hashes": "",
+        "autokernel_input_addresses": "",
+        "autokernel_context_addresses": "",
+        "autokernel_output_hashes": "",
+        "autokernel_unsynchronized_samples_ns": "",
+        "autokernel_thread_set_hashes": "",
+        "autokernel_device_sync_mode": "",
+        "test_time": "2026-12-12T11:22:23Z",
+        "avg_ns": 718676769,
+        "stddev_ns": 36848102,
+        "avg_ts": 89.169758,
+        "stddev_ts": 4.571925,
+        "samples_ns": [
+          744732312,
+          692621226
+        ],
+        "samples_ts": [
+          85.9369,
+          92.4026
+        ]
+      }
+    }
+  },
+  "rocprof_topk_share": {
+    "262144": {
+      "depth": 262144,
+      "status": "PASS",
+      "total_gpu_ms": 78346.47,
+      "topk_ms": 13453.88,
+      "topk_share_pct": 17.17,
+      "fattn_share_pct": 0.38,
+      "gdn_share_pct": 8.73,
+      "top10_kernels": [
+        {
+          "name": "w33j_mul_mat_q4_k_moe",
+          "ms": 20545.72,
+          "pct": 26.22
+        },
+        {
+          "name": "Cijk_Alik_Bljk_HSS_BH_MT128x96x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_",
+          "ms": 11089.16,
+          "pct": 14.15
+        },
+        {
+          "name": "void k_qsa_sparse_attn_w32x<256, 8, ",
+          "ms": 5912.73,
+          "pct": 7.55
+        },
+        {
+          "name": "void k_top_k_w34c<top_k_w34c_blocks>",
+          "ms": 4996.9,
+          "pct": 6.38
+        },
+        {
+          "name": "void gdn_ch_scan<128, 1, float, true>",
+          "ms": 3711.55,
+          "pct": 4.74
+        },
+        {
+          "name": "Cijk_Alik_Bljk_SB_MT128x64x16_MI32x32x2x1_SN_1LDSB1_APM1_ABV0_ACED0_AF0E",
+          "ms": 2343.65,
+          "pct": 2.99
+        },
+        {
+          "name": "void k_qsa_idxfuse_reduce<true>",
+          "ms": 2326.4,
+          "pct": 2.97
+        },
+        {
+          "name": "Cijk_Alik_Bljk_HSS_BH_MT64x64x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_A",
+          "ms": 1833.01,
+          "pct": 2.34
+        },
+        {
+          "name": "void gdn_ch_prep<128, true>",
+          "ms": 1569.04,
+          "pct": 2.0
+        },
+        {
+          "name": "void ssm_conv_prefill_w32y_f32<true>",
+          "ms": 1545.87,
+          "pct": 1.97
+        }
+      ]
+    },
+    "720896": {
+      "depth": 720896,
+      "status": "PASS",
+      "total_gpu_ms": 436107.15,
+      "topk_ms": 68437.03,
+      "topk_share_pct": 15.69,
+      "fattn_share_pct": 0.07,
+      "gdn_share_pct": 4.84,
+      "top10_kernels": [
+        {
+          "name": "w33j_mul_mat_q4_k_moe",
+          "ms": 63434.37,
+          "pct": 14.55
+        },
+        {
+          "name": "void cpy_transpose_w33q<unsigned int, 32>",
+          "ms": 50286.01,
+          "pct": 11.53
+        },
+        {
+          "name": "void k_top_k_w34c<top_k_w34c_dense>",
+          "ms": 39928.61,
+          "pct": 9.16
+        },
+        {
+          "name": "void k_bin_bcast_w32z<&",
+          "ms": 31503.82,
+          "pct": 7.22
+        },
+        {
+          "name": "Cijk_Alik_Bljk_HSS_BH_MT128x96x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_",
+          "ms": 26796.23,
+          "pct": 6.14
+        },
+        {
+          "name": "void cpy_scalar_transpose<float>",
+          "ms": 22400.7,
+          "pct": 5.14
+        },
+        {
+          "name": "void k_qsa_sparse_attn_w32x<256, 8, ",
+          "ms": 21683.33,
+          "pct": 4.97
+        },
+        {
+          "name": "Cijk_Alik_Bljk_SB_MT128x64x16_MI32x32x2x1_SN_1LDSB1_APM1_ABV0_ACED0_AF0E",
+          "ms": 20125.32,
+          "pct": 4.61
+        },
+        {
+          "name": "k_get_rows_wave6d",
+          "ms": 19066.78,
+          "pct": 4.37
+        },
+        {
+          "name": "void unary_op_kernel<&",
+          "ms": 16008.62,
+          "pct": 3.67
+        }
+      ]
+    }
+  }
+}
