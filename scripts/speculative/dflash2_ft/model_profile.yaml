@@ -171,3 +171,66 @@ profiles:
       target_speedup_floor: 2.2
       max_kld: 0.015
       min_zero_shot_accept: 0.55
+
+  qwen4_35b_a3b:
+    # Verified geometry, read directly from the RadixArk drafter GGUF (gufo-org BF16 conversion, 81 tensors,
+    # sha256 f06ee289...) and the ggml-org Qwen4-35B-A3B target. Tap source per QWEN4-DFLASH-TAP-SOURCE-1
+    # (Dec 8: attn_mix vs mean +18.7 pp Zen 5 / +11.78 pp MI210, bit-exact self-check).
+    profile_id: qwen4-35b-a3b-dflash2-v1
+    base_model: Qwen/Qwen4-35B-A3B
+    arch_family: qwen4_moe_hc
+    target:
+      num_layers: 40
+      hidden_size: 2048
+      vocab_size: 248320
+      target_layer_ids: [19, 23, 27, 31, 35]   # GGUF dflash.target_layers = [20, 24, 28, 32, 36]
+      hc_streams: 4                            # 4-stream Hyper-Connections
+      tap_source: attn_mix                     # mix the HC streams with the tapped layer's attention-input mix
+      target_feature: hc_mixed                 # GGUF dflash.target_feature
+      mask_token_id: 248077
+      pad_token_id: 248044
+      eos_token_id: 248046
+      context_length: 1048576
+      target_gguf: /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf
+      target_tokenizer_dir: null
+    drafter:
+      hidden_size: 2048
+      intermediate_size: 6144
+      num_hidden_layers: 5
+      num_attention_heads: 16
+      num_key_value_heads: 2
+      head_dim: 128
+      rms_norm_eps: 1.0e-6
+      rope_theta: 1.0e7
+      sliding_window: 2048
+      block_size: 16                           # BLOCK16 target; the shipped RadixArk GGUF carries 8
+      reference_block_size: 8
+      conv_kernel_size: 2
+      conv_group_size: 16
+      selector_rank: 256
+      selector_top_k: 16
+      gguf_tensor_count: 81                    # 6 global + 15 x 5 layers, incl. selector_{hidden,predecessor,successor}
+      fc_bias: false
+      warm_start_from: RadixArk/Qwen4-35B-A3B-Dflash2
+      reference_gguf: /mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf
+    speczip:
+      enabled: true
+      target_ratio: 16.0
+      basis_mode: mean_in_subspace
+      min_bits: 0
+      max_bits: 8
+      clip_sigma: 3.0
+      escape_frac: 0.0012
+      n_sink_coords: 8
+      fold_fc_on_export: true
+      cache_backend: speczip_epyc_ram
+    dpace:
+      loss_weighting: dpace
+      dpace_alpha: 0.5
+      dpace_norm: valid_tokens
+      selector_weighting: fixed
+      objective: ce
+    gates:
+      target_speedup_floor: 1.5
+      max_kld: 0.005
+      min_zero_shot_accept: 0.55

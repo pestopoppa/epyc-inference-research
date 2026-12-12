@@ -6,7 +6,12 @@
   "model_id": "Qwen/Qwen4-35B-A3B",
   "drafter": "RadixArk/Qwen4-35B-A3B-Dflash2",
   "frozen": true,
-  "blocked_on": "QWEN4-DFLASH-TAP-SOURCE-1 (local attn_mix runtime tap)",
+  "profile": "qwen4_35b_a3b",
+  "tap_source": "attn_mix",
+  "target_feature": "hc_mixed",
+  "tap_source_receipt": "QWEN4-DFLASH-TAP-SOURCE-1 (Dec 8, landed: attn_mix +18.7 pp Zen 5 / +11.78 pp MI210 vs mean; data/dec8-intake/QWEN4-DFLASH-TAP-SOURCE-1-*-27094716a.json)",
+  "trainer": "df2_colab_trainer:make_block16_trainer",
+  "trainer_source": "scripts/colab_prep/df2_colab_trainer.py (+ scripts/speculative/dflash2_ft/, or DF2_FT_DIR)",
   "legacy_27b_requires_override": true,
   "legacy": {"model_id": "Qwen/Qwen3.8-27B", "drafter": "z-lab/Qwen3.8-27B-DFlash2"},
   "note": "no-throwaway base-model rule (INF-89): retiring Qwen3.8-27B refused without --allow-legacy-27b"
@@ -54,7 +59,8 @@
    "best_val_kl",
    "gpu_hours"
   ],
-  "smoke": "interrupt a 20-step run after 10; resume; steps 11-20 must match uninterrupted"
+  "smoke": "interrupt a 20-step run after 10; resume; steps 11-20 must match uninterrupted",
+  "smoke_steps": 20
  },
  "export": {
   "format": "gguf",

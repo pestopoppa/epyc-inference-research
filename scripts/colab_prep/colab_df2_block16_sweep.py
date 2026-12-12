@@ -14,6 +14,7 @@ sys.path.insert(0, str(HERE))
 import colab_common as cc  # noqa: E402
 
 MANIFEST = HERE / "manifests" / "colab_df2_block16_sweep.manifest.json"
+DEFAULT_TRAINER = "df2_colab_trainer:make_block16_trainer"   # shipped adapter (scripts/colab_prep/df2_colab_trainer.py)
 
 
 # %%
@@ -35,12 +36,21 @@ def decide(metrics: dict, gate: dict) -> tuple[str, list[str]]:
 def parse_args(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--phase", type=int, choices=(1, 2), default=1)
-    ap.add_argument("--trainer", help="module:factory adapter")
+    ap.add_argument("--trainer", default=DEFAULT_TRAINER, help="module:factory adapter")
     ap.add_argument("--drive-root", default="/content/drive/MyDrive/colab_runs/df2-block16")
-    ap.add_argument("--data-manifest")
+    ap.add_argument("--data-manifest", help="df2-data-manifest-v1 JSON (default: <drive-root>/data after capture)")
     ap.add_argument("--total-steps", type=int)
     ap.add_argument("--target-id", help="override manifest target")
     ap.add_argument("--allow-legacy-27b", action="store_true")
+    ap.add_argument("--profile-name", help="model_profile.yaml entry (default: resolved from the target)")
+    ap.add_argument("--init-dir", help="warm start: HF dir, DFlash2 GGUF or Hub id (default: manifest drafter)")
+    ap.add_argument("--capture-prompts", help="JSONL prompts; captures df2-feat-v1 shards from the target first")
+    ap.add_argument("--target-model", help="capture model: HF id/dir or module:factory (default: manifest target)")
+    ap.add_argument("--max-new-tokens", type=int, default=256, help="greedy completion length per captured prompt")
+    ap.add_argument("--resume-smoke-steps", type=int, default=0,
+                    help="in-run resume smoke length; 0 = manifest default (20, interrupt at 10), <0 = off (DROP)")
+    ap.add_argument("--device", default="cuda")
+    ap.add_argument("--trainer-kwargs", default="{}", help="JSON kwargs forwarded to the trainer factory")
     return ap.parse_args(argv)
 
 
@@ -66,6 +76,28 @@ def read_decision(root: Path) -> dict:
     return receipt
 
 
+def resolve_data(args, m: dict, root: Path) -> tuple[str, dict]:
+    """--data-manifest, else a previous capture under <root>/data, else capture now from --capture-prompts."""
+    kwargs = json.loads(args.trainer_kwargs)
+    if args.data_manifest:
+        return args.data_manifest, kwargs
+    prior = root / "data" / "data_manifest.json"
+    if prior.exists() and not args.capture_prompts:
+        return str(prior), kwargs
+    if not args.capture_prompts:
+        raise cc.GateError("--data-manifest or --capture-prompts is required")
+    if args.phase == 2:
+        raise cc.GateError("Phase 2 reuses the Phase 1 data; do not recapture")
+    import df2_colab_trainer as dct
+    profile = args.profile_name or m["target"].get("profile") or dct.profile_name_for(m["target"]["model_id"])
+    got = dct.capture_from_prompts(args.target_model or m["target"]["model_id"], args.capture_prompts,
+                                   root / "data", profile, device=args.device, max_new_tokens=args.max_new_tokens,
+                                   profile_overrides=kwargs.get("profile_overrides"))
+    if args.trainer == DEFAULT_TRAINER and "frozen" not in kwargs:
+        kwargs["frozen"] = got["model"]          # reuse the loaded target's embedding / lm_head
+    return got["data_manifest"], kwargs
+
+
 # %%
 def main(argv=None) -> int:
     args = parse_args(argv)
@@ -74,16 +106,24 @@ def main(argv=None) -> int:
     if args.phase == 2:
         read_decision(root)
     gpu = cc.require_colab()
-    if not (args.trainer and args.data_manifest):
-        raise cc.GateError("--trainer and --data-manifest are required")
-    adapter = cc.load_adapter(args.trainer, manifest=m, phase=args.phase)
-    binding = {"phase": args.phase, "data": cc.sha256_file(Path(args.data_manifest)),
+    data_manifest, kwargs = resolve_data(args, m, root)
+    steps = args.total_steps or (m["phase1"]["steps"] if args.phase == 1 else m["phase2"]["total_steps"])
+    if args.trainer == DEFAULT_TRAINER:
+        smoke = args.resume_smoke_steps or int(m["checkpoint"].get("smoke_steps", 20))
+        if args.target_model:
+            kwargs.setdefault("frozen", args.target_model)   # same target embeddings in both phases
+        kwargs = {"profile_name": args.profile_name, "init_dir": args.init_dir, "data_manifest": data_manifest,
+                  "device": args.device, "total_steps": steps, "drive_root": str(root),
+                  "resume_smoke_steps": max(smoke, 0)} | kwargs
+    adapter = cc.load_adapter(args.trainer, manifest=m, phase=args.phase, **kwargs)
+    kwargs.clear()                              # drop the capture-time target model before training
+    __import__("gc").collect()
+    binding = {"phase": args.phase, "data": cc.sha256_file(Path(data_manifest)),
                "target": m["target"]["model_id"]}
     if args.phase == 2 and read_decision(root).get("data") != binding["data"]:
         raise cc.GateError("data manifest differs from Phase 1")
     if args.phase == 2 and read_decision(root).get("target") != binding["target"]:
         raise cc.GateError("target differs from Phase 1")
-    steps = args.total_steps or (m["phase1"]["steps"] if args.phase == 1 else m["phase2"]["total_steps"])
     budget = m["phase1"]["ceiling_g4h"] if args.phase == 1 else m["phase2"]["ceiling_g4h"]
     store = cc.CheckpointStore(root / f"phase{args.phase}", binding)
     status = cc.run_session(adapter, store, steps, budget, session_age_s=cc.vm_uptime_s())
@@ -102,6 +142,7 @@ def main(argv=None) -> int:
 
 
 # %%
-# In Colab: mount Drive, then call main(["--phase", "1", ...]).
+# In Colab: mount Drive, then main(["--phase", "1", "--capture-prompts", "prompts.jsonl"]); after GO,
+# main(["--phase", "2"]) reuses <drive-root>/data and exports df2-block16-Q8_0.gguf.
 if __name__ == "__main__" and "ipykernel" not in sys.modules:
     sys.exit(main())

@@ -350,6 +350,17 @@ def parse_args(argv=None):
     ap.add_argument("--parity-records", help="JSONL: draft_tokens, target_tokens, live_accepted_count")
     ap.add_argument("--drive-root", help="default: MyDrive/colab_runs/selector-fit/<target>")
     ap.add_argument("--allow-legacy-27b", action="store_true")
+    ap.add_argument("--target-model", help="auto-capture: HF id/dir or module:factory (default: manifest target)")
+    ap.add_argument("--capture-prompts", help="auto-capture: JSONL prompts (used when --lattice/--parity-records "
+                                              "are omitted)")
+    ap.add_argument("--drafter-id", help="auto-capture: drafter HF dir, DFlash2 GGUF or Hub id "
+                                         "(default: manifest target.drafter_id)")
+    ap.add_argument("--max-new-tokens", type=int, default=128)
+    ap.add_argument("--max-anchors-per-prompt", type=int, default=32)
+    ap.add_argument("--device", default="cuda")
+    ap.add_argument("--total-steps", type=int, help="override manifest selector.total_steps")
+    ap.add_argument("--profile-override", action="append", default=[],
+                    help="model_profile.yaml dotted key=value override (auto-capture geometry)")
     return ap.parse_args(argv)
 
 
@@ -359,6 +370,9 @@ def preflight(args) -> dict:
     tgt = m["target"]
     chosen = tgt["fallback"] if args.target == FALLBACK else tgt
     ids = [chosen["model_id"], chosen["drafter"]]
+    for spec in (getattr(args, "drafter_id", None), getattr(args, "target_model", None)):
+        if spec and "27b" in spec.lower():
+            ids.append(spec)
     if args.drafter_dir:   # a 27B drafter must not slip in under the Qwen4 target
         config = Path(args.drafter_dir) / "config.json"
         seen = args.drafter_dir + (config.read_text() if config.exists() else "")
@@ -370,10 +384,43 @@ def preflight(args) -> dict:
     return m
 
 
+def auto_capture(args, m: dict, root: Path) -> dict:
+    """Capture lattice + parity records with df2_colab_trainer (real target + DF2Drafter forwards) and point
+    args.drafter_dir / --lattice / --parity-records at them. The gates in main() still run afterwards."""
+    if not args.capture_prompts:
+        raise cc.GateError("--lattice/--parity-records omitted: auto-capture needs --capture-prompts")
+    import df2_colab_trainer as dct
+    tgt = m["target"]["fallback"] if args.target == FALLBACK else m["target"]
+    profile_name = "qwen38_27b" if args.target == FALLBACK else args.target
+    prof = dct.load_profile(profile_name, args.profile_override)
+    cap = root / "capture"
+    if not args.drafter_dir:
+        spec = args.drafter_id or tgt.get("drafter_id") or tgt["drafter"]
+        args.drafter_dir = str(dct.load_or_capture_warm_start(spec, cap / "drafter-hf", block_size=8))
+    print(verify_candidate_lattice_preflight(drafter_geometry(Path(args.drafter_dir)), args.target))
+    model, tok = dct.load_target_model(args.target_model or tgt["model_id"], args.device)
+    drafter = dct.load_drafter(args.drafter_dir, model, profile_name=profile_name, block_size=8,
+                               device=args.device, profile_overrides=args.profile_override)
+    geometry = dct.capture_selector_lattice_and_parity(
+        model, drafter, dct.read_prompts(args.capture_prompts, tok), prof.target["target_layer_ids"],
+        cap / "lattice.pt", cap / "parity.jsonl", block_size=8, top_k=TOP_K, tap_source=prof.tap_source,
+        device=args.device, hc_streams=int(prof.target.get("hc_streams", 1)), max_new_tokens=args.max_new_tokens,
+        max_anchors_per_prompt=args.max_anchors_per_prompt, eos_token_id=prof.target.get("eos_token_id"),
+        hidden_size=int(prof.target["hidden_size"]))
+    del model, drafter
+    args.lattice, args.parity_records = geometry["lattice"], geometry["parity"]
+    cc.write_atomic(cap / "capture.json", json.dumps({k: v for k, v in geometry.items() if k != "tensor_names"},
+                                                     indent=1).encode())
+    return geometry
+
+
 def main(argv=None) -> int:
     args = parse_args(argv)
     m = preflight(args)
     gpu = cc.require_colab()
+    root = Path(args.drive_root or f"/content/drive/MyDrive/colab_runs/selector-fit/{args.target}")
+    if not (args.lattice and args.parity_records):
+        auto_capture(args, m, root)
     if not (args.drafter_dir and args.lattice and args.parity_records):
         raise cc.GateError("--drafter-dir, --lattice and --parity-records are required")
     drafter = Path(args.drafter_dir)
@@ -382,14 +429,15 @@ def main(argv=None) -> int:
     print(verify_offline_server_parity(records))
     import torch
     lattice = torch.load(args.lattice, map_location="cpu", weights_only=True)
-    root = Path(args.drive_root or f"/content/drive/MyDrive/colab_runs/selector-fit/{args.target}")
     result = train_selector_with_checkpoints(load_base_selector(drafter), lattice, records, root, m,
-                                             device="cuda", target=args.target, session_age_s=cc.vm_uptime_s())
+                                             total_steps=args.total_steps, device=args.device, target=args.target,
+                                             session_age_s=cc.vm_uptime_s())
     print(result["status"], result["export"], gpu)
     return 0
 
 
 # %%
-# In Colab: mount Drive, then call main(["--drafter-dir", ..., "--lattice", ..., "--parity-records", ...]).
+# In Colab: mount Drive, then main(["--capture-prompts", "prompts.jsonl"]) (auto-capture with the shipped
+# df2_colab_trainer adapter), or main(["--drafter-dir", ..., "--lattice", ..., "--parity-records", ...]).
 if __name__ == "__main__" and "ipykernel" not in sys.modules:
     sys.exit(main())

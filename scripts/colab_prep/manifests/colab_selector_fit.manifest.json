@@ -7,6 +7,23 @@
   "default": "qwen4_35b_a3b",
   "model_id": "Qwen/Qwen4-35B-A3B",
   "drafter": "RadixArk Qwen4-35B-A3B DFlash2",
+  "drafter_id": "RadixArk/Qwen4-35B-A3B-Dflash2",
+  "verified_geometry": {
+   "source": "/mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf",
+   "gguf_tensor_count": 81,
+   "hidden_size": 2048,
+   "vocab_size": 248320,
+   "selector_top_k": 16,
+   "selector_rank": 256,
+   "selector_tensors": {"selector_hidden.weight": [2048, 256], "selector_predecessor.weight": [256, 248320],
+                        "selector_successor.weight": [256, 248320]},
+   "target_layers": [20, 24, 28, 32, 36],
+   "target_feature": "hc_mixed",
+   "tap_source": "attn_mix",
+   "block_size": 8,
+   "note": "same top-16, rank-256 candidate_selector lattice as Qwen3.8-27B DFlash2"
+  },
+  "capture_adapter": "df2_colab_trainer.py: load_or_capture_warm_start + capture_selector_lattice_and_parity (auto when --lattice/--parity-records are omitted)",
   "legacy_27b_requires_override": true,
   "preflight_lattice_check": {
    "required": true,

@@ -17,6 +17,8 @@ VALID_BASIS_MODES = ("mean_in_subspace", "uncentered", "centered")
 VALID_LOSS_WEIGHTINGS = ("fixed", "dpace", "dpace_cum", "dpace_cont")
 VALID_DPACE_NORMS = ("valid_tokens", "anchors", "sum_w")
 VALID_SELECTOR_WEIGHTINGS = ("fixed", "match")
+VALID_TAP_SOURCES = ("residual", "mean", "attn_mix")       # how HC streams are reduced before tap capture
+TAP_SOURCE_TO_TARGET_FEATURE = {"residual": None, "mean": "hc_mean", "attn_mix": "hc_mixed"}
 
 
 def _apply_dotted_overrides(data: dict[str, Any], overrides: list[str] | None) -> dict[str, Any]:
@@ -70,6 +72,15 @@ class ModelProfile:
             raise ValueError(f"pad_token_id {pad_id} outside [0, {vocab})")
         if int(t.get("hc_streams", 1)) < 1:
             raise ValueError(f"hc_streams must be >= 1, got {t.get('hc_streams')}")
+        tap_source = t.get("tap_source")
+        if tap_source is not None:
+            if tap_source not in VALID_TAP_SOURCES:
+                raise ValueError(f"target.tap_source {tap_source!r} not in {VALID_TAP_SOURCES}")
+            if tap_source != "residual" and int(t.get("hc_streams", 1)) < 2:
+                raise ValueError(f"target.tap_source {tap_source!r} needs hc_streams >= 2")
+            want = TAP_SOURCE_TO_TARGET_FEATURE[tap_source]
+            if t.get("target_feature") is not None and want is not None and t["target_feature"] != want:
+                raise ValueError(f"target.target_feature {t['target_feature']!r} != {want!r} for tap_source {tap_source!r}")
 
         taps = [int(x) for x in t["target_layer_ids"]]
         num_layers = int(t["num_layers"])
@@ -117,6 +128,11 @@ class ModelProfile:
     @property
     def concat_feat_dim(self) -> int:
         return len(self.target["target_layer_ids"]) * int(self.target["hidden_size"])
+
+    @property
+    def tap_source(self) -> str:
+        """HC stream reduction at the taps: explicit target.tap_source, else mean for HC targets."""
+        return str(self.target.get("tap_source") or ("mean" if int(self.target.get("hc_streams", 1)) > 1 else "residual"))
 
     def tap_layer_input_ids(self) -> list[int]:
         """GGUF / llama.cpp layer-input tap indices (= HF 0-based completed layer IDs + 1)."""

@@ -1,9 +1,11 @@
 # %% [markdown]
 # Tsuki Qwen4 replication smoke — disposable Colab Ultra 20x only, <=3 G4-h.
-# Packaging only; execution remains HOLD pending the K4 operator ruling.
-# Inputs: pinned model config, frozen external task receipts, and per-projection
-# NPZ captures (x, residual, canaries). Capture/VJP/rollout generation is not shipped.
-# This reproduces the closed-form solve, not SmallTide's approximate CUDA VJP.
+# READY: operator approved the INF-89 P10 non-GRPO exemption (2026-12-12).
+# 1-click: with no --captures, tsuki_colab_capture loads Qwen/Qwen4-35B-A3B, runs real PyTorch
+# rollouts + forward hooks + exact autograd VJPs over the 80 dense projections against the shipped
+# frozen external task manifest, solves the closed form, checks G1-G5 strictly and exports.
+# G6 (MI210 + ZEN5 served-quant KLD / D3) stays pending for the offline tsuki_local_eval.py driver.
+# Explicit --config/--captures/--evidence keeps the strict G1-G6 replay path.
 # No waking-log proxy is started; only loopback literals are accepted by its guard.
 # %%
 from __future__ import annotations
@@ -22,6 +24,9 @@ from pathlib import Path
 import colab_common as cc
 
 PACKAGE = "COLAB-TSUKI-QWEN4-REPLICATION-SMOKE-1"
+HERE = Path(__file__).resolve().parent
+DEFAULT_MODEL_ID = "Qwen/Qwen4-35B-A3B"
+DEFAULT_RULING = "INF-89-P10-approved-2026-12-12"
 CONTEXT_TYPES = {"answer_only", "short_rule", "hint", "reference_solution"}
 RECEIPT_SCHEMA = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -288,20 +293,47 @@ def export_delta(root, deltas, layer_types, evidence, provenance):
     return receipt
 
 
-def main(argv=None):
+def _solve_captures(captures_root, names, seed, check_budget):
+    import numpy as np
+    deltas, hashes = {}, {}
+    for i, name in enumerate(names):
+        check_budget()
+        path = Path(captures_root) / str(seed) / f"{i:02d}.npz"
+        hashes[str(path)] = cc.sha256_file(path)
+        with np.load(path, allow_pickle=False) as c:
+            q = nullspace_basis(c["canaries"], seed=seed)
+            deltas[name] = woodbury_ridge(c["x"], c["residual"], q, rank=20)
+        check_budget()
+    return deltas, hashes
+
+
+def main(argv=None, *, model=None, tokenizer=None, device=None):
+    """Strict replay (--config/--captures/--evidence) or 1-click auto capture (default).
+
+    ``model``/``tokenizer`` injection exists for CPU tests only; Colab loads the pinned HF model.
+    """
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--config", required=True)
-    p.add_argument("--captures", required=True)
-    p.add_argument("--evidence", required=True)
-    p.add_argument("--base-sha256", required=True)
-    p.add_argument("--output", required=True)
+    p.add_argument("--config")
+    p.add_argument("--captures")
+    p.add_argument("--evidence")
+    p.add_argument("--base-sha256")
+    p.add_argument("--output", default="tsuki-export")
+    p.add_argument("--model-id", default=DEFAULT_MODEL_ID)
+    p.add_argument("--revision", default=None)
+    p.add_argument("--task-manifest", default=str(HERE / "tsuki_task_manifest.json"))
+    p.add_argument("--work-dir", default="tsuki-work", help="auto mode: config/captures/evidence root")
     p.add_argument("--proxy-host", default="127.0.0.1")
     p.add_argument("--max-gpu-hours", type=float, default=3.0)
     p.add_argument("--seeds", nargs="+", type=int, default=[0, 1])
-    p.add_argument("--operator-k4-ruling", required=True, help="record identifier; execution stays HOLD without it")
+    p.add_argument("--max-tokens", type=int, default=256)
+    p.add_argument("--operator-k4-ruling", default=DEFAULT_RULING,
+                   help="operator approval record (INF-89 P10 non-GRPO exemption)")
     args = p.parse_args(argv)
     require_loopback(args.proxy_host)
     validate_budget(args.max_gpu_hours, args.seeds)
+    explicit = args.captures is not None
+    if explicit and not (args.config and args.evidence and args.base_sha256):
+        p.error("--captures requires --config, --evidence and --base-sha256")
     cc.require_colab()
     # Disposable VM uptime includes downloads/setup and all seeds, never resets on resume.
     started, age = time.monotonic(), cc.vm_uptime_s()
@@ -318,32 +350,44 @@ def main(argv=None):
     previous = signal.signal(signal.SIGALRM, expired)
     signal.setitimer(signal.ITIMER_REAL, args.max_gpu_hours * 3600 - age)
     try:
-        import numpy as np
-        config = json.loads(Path(args.config).read_text())
-        types = config.get("text_config", config)["layer_types"]
-        names = projection_names(types)
-        evidence = json.loads(Path(args.evidence).read_text())
-        if evaluate_opsd_gates(evidence)["decision"] != "GO":
-            raise ValueError("G1-G6 evidence incomplete or failed; no export")
-        if (set(args.seeds) != {c["seed"] for c in evidence["G5"]["confirmations"]}
-                or set(args.seeds) != {c["seed"] for c in evidence["G6"]["heldout_confirmations"]}):
-            raise ValueError("seed evidence must match the requested dream seeds")
-        # Captures must be separately generated for each seed; never average away seed failures.
-        for seed in args.seeds:
-            deltas, hashes = {}, {}
-            for i, name in enumerate(names):
-                check_budget()
-                path = Path(args.captures) / str(seed) / f"{i:02d}.npz"
-                hashes[str(path)] = cc.sha256_file(path)
-                with np.load(path, allow_pickle=False) as c:
-                    q = nullspace_basis(c["canaries"], seed=seed)
-                    deltas[name] = woodbury_ridge(c["x"], c["residual"], q, rank=20)
-                check_budget()
+        if explicit:
+            config = json.loads(Path(args.config).read_text())
+            types = config.get("text_config", config)["layer_types"]
+            names = projection_names(types)
+            evidence = json.loads(Path(args.evidence).read_text())
+            if evaluate_opsd_gates(evidence)["decision"] != "GO":
+                raise ValueError("G1-G6 evidence incomplete or failed; no export")
+            if (set(args.seeds) != {c["seed"] for c in evidence["G5"]["confirmations"]}
+                    or set(args.seeds) != {c["seed"] for c in evidence["G6"]["heldout_confirmations"]}):
+                raise ValueError("seed evidence must match the requested dream seeds")
+            config_path, base_sha256, extra = Path(args.config), args.base_sha256, {}
+            # Captures must be separately generated for each seed; never average away seed failures.
+            solved = {seed: _solve_captures(args.captures, names, seed, check_budget) for seed in args.seeds}
+        else:
+            import tsuki_colab_capture as tcc
+            run = tcc.run_colab_capture_pipeline(
+                args.model_id, args.task_manifest, args.work_dir, args.seeds, revision=args.revision,
+                device=device or "cuda", proxy_host=args.proxy_host, check_budget=check_budget,
+                model=model, tokenizer=tokenizer, max_tokens=args.max_tokens)
+            types, evidence, config_path = run["layer_types"], run["evidence"], run["config_path"]
+            projection_names(types)
+            failed = [g for g in evaluate_opsd_gates(evidence)["failed"] if g != "G6"]
+            if failed:
+                raise ValueError(f"G1-G5 failed ({failed}); no export")
+            if set(args.seeds) != {c["seed"] for c in evidence["G5"]["confirmations"]}:
+                raise ValueError("seed evidence must match the requested dream seeds")
+            base_sha256 = args.base_sha256 or run["base_sha256"]
+            solved = {seed: (run["deltas"][seed], run["hashes"][seed]) for seed in args.seeds}
+            extra = {"model_id": args.model_id, "revision": args.revision,
+                     "task_manifest_sha256": cc.sha256_file(Path(args.task_manifest)),
+                     "base_sha256_kind": "operator" if args.base_sha256 else run["base_sha256_kind"],
+                     "g6_status": "pending_local_host: run tsuki_merge_gguf.py + tsuki_local_eval.py on MI210 and ZEN5"}
+        for seed, (deltas, hashes) in solved.items():
             export_delta(Path(args.output) / str(seed), deltas, types, evidence,
-                         {"base_sha256": args.base_sha256, "config_sha256": cc.sha256_file(Path(args.config)),
+                         {"base_sha256": base_sha256, "config_sha256": cc.sha256_file(config_path),
                           "captures_sha256": hashes, "gpu_hours": check_budget(),
                           "max_gpu_hours": args.max_gpu_hours, "seeds": args.seeds,
-                          "operator_k4_ruling": args.operator_k4_ruling, "seed": seed})
+                          "operator_k4_ruling": args.operator_k4_ruling, "seed": seed, **extra})
             check_budget()
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
@@ -352,7 +396,7 @@ def main(argv=None):
 
 
 # %%
-# Upload this directory; mount Drive and call main with pinned captures and receipts.
+# Upload this directory and run main(): defaults capture, solve, gate G1-G5 and export per seed.
 # No proxy, server, download, training or GPU work happens on import.
 if __name__ == "__main__" and "ipykernel" not in sys.modules:
     sys.exit(main())

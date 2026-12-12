@@ -63,7 +63,7 @@
   },
   "id": "COLAB-TSUKI-QWEN4-REPLICATION-SMOKE-1",
   "script": "colab_tsuki_qwen4_smoke.py",
-  "status": "HOLD: explicit operator K4 ruling before execution",
+  "status": "READY: operator-approved INF-89 P10 non-GRPO exemption (2026-12-12)",
   "target": {
     "model_id": "Qwen/Qwen4-35B-A3B",
     "trunk": "frozen",
@@ -113,5 +113,14 @@
       "Q4_K_M",
       "Q4_K_M+dense-Q8_0"
     ]
+  },
+  "operator_ruling": "INF-89-P10-approved-2026-12-12",
+  "assets": {
+    "capture": "tsuki_colab_capture.py",
+    "task_manifest": "tsuki_task_manifest.json",
+    "eval_driver": "tsuki_local_eval.py",
+    "merge": "tsuki_merge_gguf.py",
+    "capture_method": "PyTorch forward hooks + exact torch.autograd.grad VJP on 80 dense projection outputs; no SmallTide CUDA binary",
+    "g6": "pending local MI210 + ZEN5 via tsuki_local_eval.py; Colab export fails closed on G1-G5"
   }
 }

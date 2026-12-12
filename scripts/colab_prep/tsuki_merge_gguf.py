@@ -13,6 +13,8 @@ import shutil
 from pathlib import Path
 
 import colab_common as cc
+
+HERE = Path(__file__).resolve().parent
 from colab_tsuki_qwen4_smoke import (bf16_array, bf16_bytes, projection_names, read_bf16,
                                      write_bf16)
 
@@ -35,7 +37,7 @@ def build_plan(base_dir, delta, merged_dir, output_dir, layer_types, *,
 
     Q4_K_M means llama.cpp's stock recipe (including its usual mixed K heuristics).
     Only the mixed arm adds Q8_0 overrides; inspect resulting tensor types before use.
-    Eval driver is a supplied offline harness adapter, not shipped here.
+    Eval driver defaults to the shipped offline tsuki_local_eval.py (G6 receipt per device/seed).
     """
     if Path(base_dir).resolve() == Path(merged_dir).resolve():
         raise ValueError("merge destination must differ from base")
@@ -58,6 +60,7 @@ def build_plan(base_dir, delta, merged_dir, output_dir, layer_types, *,
             [ppl, "-m", artifact, *common, "--kl-divergence", "--kl-divergence-base", logits],
             ["python3", str(eval_driver), "--model", artifact, "--baseline", str(reference_gguf),
              "--task-manifest", str(task_manifest), "--device", "MI210",
+             "--llama-dir", str(llama_dir), "--heldout-file", str(heldout_file),
              "--output", artifact + ".heldout.json"],
         ])
     return {"dry_run": True, "merge": ["python3", str(Path(__file__).resolve()),
@@ -68,7 +71,9 @@ def build_plan(base_dir, delta, merged_dir, output_dir, layer_types, *,
                              "requires": ["pinned binary/model/task SHA256", "A/A KLD floor",
                                           "G1-G6 receipts on both MI210 and ZEN5", "paired ABBA >=3",
                                           "confirm 80 mapped dense tensor types before eval"]},
-            "eval_driver_contract": "user-supplied offline adapter; no server launch; paired held-out task scores"}
+            "eval_driver_contract": ("shipped tsuki_local_eval.py: offline llama-perplexity full-vocab KLD + "
+                                     "llama-completion paired D3 (>=150) bootstrap CI + paired ABBA timing; "
+                                     "no server launch; emits G6 receipt for evaluate_opsd_gates")}
 
 
 def merge_bf16(base_dir, delta_path, destination, layer_types):
@@ -133,8 +138,8 @@ def main(argv=None):
     p.add_argument("--llama-dir", default="/mnt/raid0/llm/llama.cpp-experimental")
     p.add_argument("--reference-gguf", default="PINNED-BASE.gguf")
     p.add_argument("--heldout-file", default="FROZEN-HELDOUT.txt")
-    p.add_argument("--eval-driver", default="SUPPLY-OFFLINE-EVAL-DRIVER.py")
-    p.add_argument("--task-manifest", default="FROZEN-EXTERNAL-TASKS.json")
+    p.add_argument("--eval-driver", default=str(HERE / "tsuki_local_eval.py"))
+    p.add_argument("--task-manifest", default=str(HERE / "tsuki_task_manifest.json"))
     a = p.parse_args(argv)
     config = json.loads((Path(a.base) / "config.json").read_text())
     types = config.get("text_config", config)["layer_types"]

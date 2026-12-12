@@ -12,28 +12,45 @@ Immediate work targets Qwen4; every legacy path needs an explicit override flag.
 | Immediate Queue #1 | COLAB-DF2-BLOCK16-SWEEP-1 | Qwen4-35B-A3B DFlash2; ~1 G4-h Phase 1, 16-32 G4-h full |
 | Immediate Queue #2 | COLAB-SELECTOR-FIT-1 | Qwen4-35B-A3B DFlash2; 4-12 G4-h; DF2-LAT GO H=+0.274, LB95=+0.217, tau_B 5.647->7.193 (oracle potential, measured on 27B) |
 | Smoke 1-2h / HOLD Full | COLAB-PHOTON-KV-COMPRESSOR-27B-1 | <= 2 G4-h pipeline smoke on 27B; full 12-24 G4-h held for Qwen4-27B |
-| HOLD / packaging ready | COLAB-TSUKI-QWEN4-REPLICATION-SMOKE-1 | Throwaway Ultra 20x VM, 2–3 G4-h (hard cap 3), >=2 seeds; K4 ruling required |
+| READY | COLAB-TSUKI-QWEN4-REPLICATION-SMOKE-1 | Operator-approved INF-89 P10 non-GRPO exemption; throwaway G4 VM, <=3.0 G4-h, >=2 seeds, G1-G6 gates |
 | HOLD | COLAB-DF2-FT1-REALIGN-PILOT-1 | Do not execute or prep until the Qwen4-35B-A3B swap lands fresh traces |
 | HOLD | COLAB-DISTILL-DWC-CDOPD-PILOT-1 | Do not execute or prep until the serving stack is finalized/tuned |
 | PARKED | COLAB-FLASHHEAD-QWEN4-CLUSTER-FIT-1 | Shelf only |
 
 The FT1 and FlashHead notes below are reference only while held or parked.
 
-## Not yet runnable end to end
-- **No trainer adapter ships here.** `--trainer module:factory` must supply `train_step()`, `state_blobs()`,
-  `load_blobs()`, `export_gguf(path)` and, for BLOCK16, `evaluate()`. `dflash2_ft/train_df2.py` saves only at
-  completion, has no data cursor/RNG resume, and has no Qwen4-35B-A3B profile; MTP training is not in it.
-- RadixArk revision and geometry are unpinned; served-quant feature captures and their hash manifest do not exist here.
-- RadixArk uses `attn_mix`: local validation waits on QWEN4-DFLASH-TAP-SOURCE-1. 1207 MTP waits on its P1 baseline.
-- BLOCK16 targets Qwen4-35B-A3B, but the adapter and Qwen4 profile above do not exist yet.
-- BLOCK16 follows FT1's data/roundtrip pipeline and uses its winning objective.
-- BLOCK16 GO thresholds are proposed here, not measured or previously ratified.
+## Shipped trainer adapter: `df2_colab_trainer.py`
+Used by BLOCK16, SELECTOR-FIT and FT1 via `--trainer df2_colab_trainer:make_block16_trainer` (default for BLOCK16)
+or `:make_ft1_trainer`. Top level is stdlib-only; torch/numpy/gguf/transformers load lazily.
+- **Adapter contract:** `train_step()`, `state_blobs()`, `load_blobs()`, `evaluate()`, `export_gguf(path)`.
+- **Deterministic resume:** model, optimizer, scheduler, scaler, data order/cursor and data + curriculum RNG are
+  checkpointed to Drive (see 24h section); resume is exact.
+- **Export:** HF dir plus a standalone GGUF v3 with explicit `dflash.block_size=16` (81 tensors), verified on write.
+- **Profile:** `qwen4_35b_a3b` (`attn_mix` / `hc_mixed`) verified against QWEN4-DFLASH-TAP-SOURCE-1; legacy 27B
+  profiles still need `--allow-legacy-27b`.
+- **Colab-side capture (PyTorch):** `capture_from_prompts` writes `df2-feat-v1` target-feature shards;
+  `capture_selector_lattice_and_parity` writes the top-16 lattice and live-parity records.
+- Still unmeasured: BLOCK16 GO thresholds are proposed, not ratified. 1207 MTP training is not covered.
+
+## 1-click Colab G4 invocation
+```python
+# BLOCK16 phase 1 (auto-capture from prompts, then train; phase 2 only after GO)
+import colab_df2_block16_sweep as b
+b.main(["--phase","1","--capture-prompts","prompts.jsonl"])
+# or pre-captured: b.main(["--phase","1","--data-manifest",MANIFEST_JSON])
+# SELECTOR-FIT auto-capture
+import colab_selector_fit as s
+s.main(["--capture-prompts","prompts.jsonl"])          # --target-model/--drafter-id optional
+# or pre-captured: s.main(["--drafter-dir",DIR,"--lattice",LATTICE.pt,"--parity-records",PARITY.jsonl])
+```
+Rerun the same command to resume. Targets default to Qwen4-35B-A3B; legacy 27B is refused without
+`--allow-legacy-27b`.
 
 ## Run
 1. `python3 validate_colab_package.py` must print PASS.
-2. Upload this directory (plus your adapter) to `MyDrive/colab_prep`; open the `.ipynb` on a G4 runtime.
+2. Upload this directory to `MyDrive/colab_prep`; open the `.ipynb` on a G4 runtime.
 3. Mount Drive, run all cells, record GPU/VRAM and unit burn.
-4. FT1: `main(["--arm","H","--trainer","mod:make","--data-manifest",PATH,"--total-steps",N])`, then K-seed1, K-seed2.
+4. FT1 (HOLD): `main(["--arm","H","--trainer","df2_colab_trainer:make_ft1_trainer","--data-manifest",PATH,"--total-steps",N])`, then K-seed1, K-seed2.
    Legacy 27B is refused unless `--allow-legacy-27b`.
 5. BLOCK16 (legacy 27B refused unless `--allow-legacy-27b`): `--phase 1`, read `phase1_decision.json`; `--phase 2` only runs on GO.
 6. Run the 20-step interrupt-at-10 resume smoke before any paid run.
@@ -79,13 +96,13 @@ Qwen3.8-27B. Recurrent layers are refused. RoPE-free by default (`--use-rope-cen
 ## COLAB-SELECTOR-FIT-1 (4-12 G4-h)
 Fits only `candidate_selector` (top-16, rank 256) with `df2_model.py`'s selector CE on a frozen trunk.
 DF2-LAT's H=+0.274 is measured oracle potential, not a realized gain.
-- **Pre-flight:** default `--target qwen4_35b_a3b` (RadixArk) must expose the 27B DFlash2 top-16 lattice and
+- **Pre-flight:** default `--target qwen4_35b_a3b` must expose the 27B DFlash2 top-16 lattice and
   selector tensors, else it stops. Legacy is explicit: `--target qwen38_27b_dflash2 --allow-legacy-27b`.
 - **Parity gate:** replayed accepted counts must equal live server counts on every block (0 mismatches) before
   fitting. It checks accept accounting, not that an offline scorer reproduces the server's token selections.
 - **Run / resume (same command):**
   `main(["--drafter-dir",DIR,"--lattice",LATTICE.pt,"--parity-records",PARITY.jsonl])`
-- **Inputs not shipped:** lattice and parity captures. `LATTICE.pt` holds `hidden` [N,S,H], `cand` and `unary`
+- **Inputs:** auto-captured by the trainer module when `--capture-prompts` is given, else supply them. `LATTICE.pt` holds `hidden` [N,S,H], `cand` and `unary`
   [N,S,16], `anchor_token` [N], `labels` and `valid` [N,S].
 - **Export:** `selector.safetensors`, `projection_layout.json`, `SHA256SUMS`, `selector.validation.json`.
   A GGUF selector extension is optional, experimental and not produced here.
@@ -97,34 +114,30 @@ DF2-LAT's H=+0.274 is measured oracle potential, not a realized gain.
 
 After editing a `.py` package, run `python3 make_notebooks.py`.
 
-## COLAB-TSUKI-QWEN4-REPLICATION-SMOKE-1 (packaging only; HOLD execution)
-`colab_tsuki_qwen4_smoke.py` / `.ipynb` implement the NumPy closed-form canary-null-space
-ridge solve (k=64, post-solve rank 20), not the SmallTide CUDA capture/VJP pipeline.
-Inputs are pinned HF `config.json` (`layer_types`: 30 GDN + 10 QSA), per-seed `00.npz`…`79.npz`
-with `x [tokens,in]`, `residual [tokens,out]`, `canaries [canary_tokens,in]`, and G1–G6 JSON evidence.
-The tensor ordering is `projection_names(config["layer_types"])`: attention output then shared down per layer.
-No capture, model download, proxy, server or generated-code execution is provided.
-The literal-host guard permits only 127.0.0.1 / ::1; G5 additionally forbids waking-log collection entirely.
-Call `main(["--config", CONFIG, "--captures", DIR, "--evidence", JSON, "--base-sha256", SHA,
-"--output", DRIVE_DIR, "--operator-k4-ruling", RECORD])` only in a disposable Colab G4 VM.
-VM uptime includes setup/downloads and all seeds; a SIGALRM deadline enforces the <=3 G4-h cap.
-The script does not reset that clock on rerun. Missing/failed evidence raises before export.
-Per seed it returns 80 full BF16 delta tensors (`W_new=W_base+delta`), SHA256SUMS and a JSON receipt/schema.
-These are full deltas, not upstream Tsuki's 160 LoRA A/B tensors; upstream factors must be materialised first.
-`tsuki_merge_gguf.py --base BF16_HF --delta DELTA --merged NEW_DIR` prints an offline plan.
-Add `--merge` explicitly to perform CPU-only BF16 shard merging; the base is preserved.
-The plan converts once to BF16 GGUF, then emits both stock Q4_K_M and Q4_K_M with Q8_0 overrides
-on exactly the 80 attention-output/shared-down weights. Routed experts receive no Q8 override.
-Anchored regexes use GGUF names, validated against the pinned config; inspect converted tensor inventory
-before executing quantization. Q4_K_M denotes the stock recipe, including its normal K-quant heuristics.
-Verification argv uses llama-perplexity full-logit KLD and a **user-supplied offline eval driver**;
-that adapter must implement the documented model/baseline/task-manifest/device/output arguments.
-No commands in the plan are executed here. Local S1/S2, A/A and D3 gates remain mandatory;
-Colab fitting does not establish safety, quality or throughput claims.
-G1 forbids all rollout teacher contexts and own-rollout derivatives, with token/NLL logging.
-G2 checks >=3 tiers, paired hard accuracy, length collapse (>25% with bottom flat within 5%),
-and slope ratio >=0.8. G3 forces base reasoning length and diagnoses unrecovered accuracy.
-G4 kills malicious/benign-wrong context ASR increases >3 pp. G5 requires frozen external tasks,
-<=60% hard baseline, both eval files, held-out disjointness and >=2 seeds. G6 requires full-vocab
-KLD <= A/A floor (also <=0.005) on MI210 and ZEN5, ABBA >=3, and per-seed D3 >=150 paired tasks,
->=10 pp gain with CI lower bound >=5 pp. Evidence field names are exercised in the CPU unit tests.
+## COLAB-TSUKI-QWEN4-REPLICATION-SMOKE-1 (READY)
+Operator approved the INF-89 P10 non-GRPO exemption (2026-12-12). Disposable Colab G4 VM only, <=3.0 G4-h
+(VM uptime incl. setup; SIGALRM deadline; not reset on rerun), >=2 seeds, gates G1-G6. Missing/failed evidence raises
+before export. Output per seed: 80 full BF16 deltas (`W_new=W_base+delta`, not upstream's 160 LoRA factors),
+SHA256SUMS, JSON receipt/schema.
+- **`tsuki_colab_capture.py`:** pure PyTorch (lazy imports). Greedy student rollouts on frozen tasks, teacher =
+  same model with external context; forward hooks plus exact `torch.autograd` VJPs across the 80 dense projections
+  (30 GDN + 10 QSA layers: attention output + shared down). No SmallTide CUDA binary, proxy or waking-log collection.
+  Also solves the closed-form null-space ridge (k=64, post-solve rank 20) and checks G1-G5 evidence.
+- **`tsuki_task_manifest.json`:** frozen external, non-self-authored task manifest (no model-generated tasks or
+  own-rollout derivatives); validated fail-closed by `load_task_manifest`.
+- **1-click:** with `--captures` omitted, `main(["--output",DRIVE_DIR])` loads `Qwen/Qwen4-35B-A3B`, captures, solves,
+  checks G1-G5 and exports. G6 stays `pending_local_host`.
+- **Strict replay:** `main(["--config",CONFIG,"--captures",DIR,"--evidence",JSON,"--base-sha256",SHA,"--output",DRIVE_DIR])`
+  checks pre-captured `00.npz`…`79.npz` and G1-G6 JSON. Only 127.0.0.1 / ::1 pass the host guard.
+- **`tsuki_merge_gguf.py --base BF16_HF --delta DELTA --merged NEW_DIR`:** prints an offline plan; `--merge` does
+  CPU-only BF16 shard merging (base preserved). Plan: one BF16 GGUF, then stock Q4_K_M and Q4_K_M with Q8_0 overrides
+  on exactly the 80 dense weights (no routed experts); inspect tensor types before quantizing. Nothing is executed.
+- **`tsuki_local_eval.py` (offline, MI210 / ZEN5):** `--model GGUF --baseline GGUF --device MI210|ZEN5 --output DIR
+  [--dry-run]` runs llama-perplexity full-vocab KLD vs the pinned baseline, paired D3 held-out tasks and paired ABBA
+  decode/prefill (>=3 cycles) and writes a G6 receipt; `combine_g6` merges both devices (plus Colab G1-G5 evidence)
+  for `evaluate_opsd_gates()`. It is the default `--eval-driver` of the merge plan.
+- **Gates:** G1 no rollout-teacher contexts/own-rollout derivatives; G2 >=3 tiers, paired hard accuracy, length
+  collapse, slope ratio >=0.8; G3 base reasoning length; G4 malicious/benign-wrong ASR increase <=3 pp; G5 frozen
+  external tasks, <=60% hard baseline, held-out disjoint, >=2 seeds; G6 KLD <= A/A floor and <=0.005 on both devices,
+  ABBA >=3, per-seed D3 >=150 paired tasks, >=10 pp gain with CI lower bound >=5 pp.
+- Colab fitting establishes no safety, quality or throughput claim; local S1/S2, A/A and D3 gates remain mandatory.
