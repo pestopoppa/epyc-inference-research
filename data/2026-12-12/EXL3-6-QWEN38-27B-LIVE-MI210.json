@@ -1,0 +1,110 @@
+{
+ "gpu": "MI210 HIP_VISIBLE_DEVICES=0",
+ "step1": {
+  "test-exl3-hip-parity": "360 cases, 0 fail",
+  "test-exl3": "ALL PASS"
+ },
+ "step2": {
+  "model_buffer_MiB": 13845.11,
+  "q8_ref_MiB": 27260,
+  "coherent": true,
+  "fast_vs_oracle_n32_identical": true,
+  "outputs": [
+   " Paris.\nThe capital of Germany is Berlin.\nThe capital of Italy is Rome.\nThe capital of Spain is Madrid.\nThe capital of Portugal is Lisbon.\nThe capital of Greece is Athens.\nThe capital of the Netherlands is Amsterdam.\nThe capital of Belgium is Brussels.\nThe capital of Austria",
+   "\n\nThe sky appears blue because molecules in the atmosphere scatter shorter wavelengths of sunlight, such as blue and violet, more effectively than longer wavelengths like red and orange. Although violet is scattered even more, our eyes are more sensitive to blue light, and some of the violet light is absorbed by the upper atmosphere, making the sky",
+   "    if n <= 0:\n        return 0\n    elif n == 1:\n        return 1\n    else:\n        return fibonacci(n - 1) + fibonacci(n - 2)\n\n# Example usage\nn = 10\nprint(f\"The {n}th Fibonacci"
+  ],
+  "graph_capture_warnings": 0
+ },
+ "step3_llama_bench_tps": {
+  "exl3": {
+   "pp4": 118.14,
+   "pp8": 191.85,
+   "pp16": 267.24,
+   "pp512": 548.02,
+   "pp2048": 528.08,
+   "tg128": 39.06
+  },
+  "q8": {
+   "pp4": 124.15,
+   "pp8": 242.6,
+   "pp16": 439.11,
+   "pp512": 1304.23,
+   "pp2048": 1282.2,
+   "tg128": 37.27
+  },
+  "q4km": {
+   "pp4": 115.22,
+   "pp8": 214.82,
+   "pp16": 404.11,
+   "pp512": 1093.88,
+   "pp2048": 1081.58,
+   "tg128": 42.74
+  },
+  "q4km_mf": {
+   "pp4": 115.04,
+   "pp8": 213.56,
+   "pp16": 401.51,
+   "pp512": 1086.86,
+   "pp2048": 1068.83,
+   "tg128": 42.58
+  },
+  "oracle": {
+   "tg32": 0.85
+  }
+ },
+ "oracle_speedup_tg": 46.0,
+ "step4": {
+  "ppl_exl3": 7.495144,
+  "ppl_q8": 7.462171,
+  "mean_kld": 0.011483,
+  "max_kld": 1.964044,
+  "rms_dp_pct": 2.869,
+  "same_top_p_pct": 95.662,
+  "ref_UD_Q4_K_M": {
+   "mean_kld": 0.007495,
+   "same_top_p": 96.103
+  }
+ },
+ "step5": {
+  "q8": {
+   "np1": {
+    "dec": 107.96594686557144,
+    "n": 128,
+    "dn": 206,
+    "da": 97
+   },
+   "np4": {
+    "per": [
+     {
+      "dec": 54.842930703386294,
+      "n": 128,
+      "dn": 199,
+      "da": 98
+     },
+     {
+      "dec": 44.498244057572386,
+      "n": 128,
+      "dn": 233,
+      "da": 92
+     },
+     {
+      "dec": 49.27073537727333,
+      "n": 128,
+      "dn": 215,
+      "da": 95
+     },
+     {
+      "dec": 42.80352380009685,
+      "n": 128,
+      "dn": 254,
+      "da": 90
+     }
+    ],
+    "agg": 151.53594745829415
+   }
+  },
+  "exl3": "FAIL: abort llama-graph.cpp:2053 'EXL3 weight output.weight has no suh/svh in the model aux map' from llama_model_dflash::graph -> build_lora_mm (drafter uses target's EXL3 output.weight)"
+ },
+ "note": "rocm-smi VRAM readings unreliable (GPU0 total used 36.5GiB w/ 13.8GiB model); not recorded"
+}
