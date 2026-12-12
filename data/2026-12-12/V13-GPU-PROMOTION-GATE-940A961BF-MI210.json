@@ -45,5 +45,22 @@
     "tbo_DSV4_HC_POST_ROCm0": "OK (2/2 backends passed)",
     "tbo_FLASH_ATTN_EXT_ROCm0": "0 failures on all production head sizes (hsk=64/80/96/112/128/256/512/576), kv_rows, gqav, and asymmetric KV; 37 known pre-existing hsk=192 f16/f16 tolerance overruns (ERR 0.00068-0.00127 > 0.000500)"
   },
-  "sha256sums_verified": true
+  "sha256sums_verified": true,
+  "self_contained_origin_runpath": {
+    "cmake_flags": "-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH='$ORIGIN:/opt/rocm/lib'",
+    "runpath_verified": "$ORIGIN:/opt/rocm/lib",
+    "zero_worktree_ldd_refs": true,
+    "sha256sums_verified": true,
+    "sha256_llama_server": "38947ce00805524fb81b738fda636473e0f123b7c5d7c318777e4cfc6a2ee63d",
+    "sha256_libggml_hip": "1556aed73f8b6fdfdaa48e4e9d4bac906659df68696f9e79fd39809271b01b35",
+    "post_relink_test_fold_guard_h12": "PASS (11/11, 5 loud death guards)",
+    "post_relink_test_exl3_hip_parity": "PASS (1520/1520, fail=0)",
+    "post_relink_live_smoke_qwen4_q4km": {
+      "decode_tps": 152.2,
+      "content": "OK",
+      "hip_graph_warnings": 0,
+      "nan_inf_lines": 0
+    },
+    "build_worktree_detached_branch_free": true
+  }
 }
