@@ -1,0 +1,216 @@
+{
+  "task_id": "S1-DS41F-OFFICIAL-DSPARK",
+  "commit": "3443d45ce",
+  "draft": "/mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf",
+  "baseline_t1_sha": "51f8a3b11bdb63ec",
+  "arms": {
+    "sm_layer_dspark4": {
+      "status": "PASS",
+      "split_mode": "layer",
+      "cache_mib": 98304,
+      "load_s": 145.37,
+      "numa": {
+        "node0_gib": 0.091,
+        "node1_gib": 0.019,
+        "node2_gib": 276.177,
+        "node3_gib": 179.623
+      },
+      "n01_gib": 0.11,
+      "vram": {
+        "ROCm0_gib": 62.48,
+        "ROCm1_gib": 56.59,
+        "total_gib": 119.07
+      },
+      "thermals_pre": {
+        "ROCm0": {
+          "hbm_c": 48.0,
+          "junc_c": 46.0
+        },
+        "ROCm1": {
+          "hbm_c": 46.0,
+          "junc_c": 48.0
+        }
+      },
+      "thermals_post": {
+        "ROCm0": {
+          "hbm_c": 55.0,
+          "junc_c": 52.0
+        },
+        "ROCm1": {
+          "hbm_c": 50.0,
+          "junc_c": 51.0
+        }
+      },
+      "turns": [
+        {
+          "turn": 1,
+          "n_pred": 256,
+          "pp_tps": 11.45,
+          "tg_tps": 15.82,
+          "ms_per_tok": 63.19,
+          "draft_n": 431,
+          "draft_acc": 0.3364,
+          "sha": "4c52106d74e9721e"
+        },
+        {
+          "turn": 2,
+          "n_pred": 256,
+          "pp_tps": 53.74,
+          "tg_tps": 19.81,
+          "ms_per_tok": 50.49,
+          "draft_n": 436,
+          "draft_acc": 0.3326,
+          "sha": "b5ebc929df74fde0"
+        },
+        {
+          "turn": 3,
+          "n_pred": 256,
+          "pp_tps": 59.15,
+          "tg_tps": 20.73,
+          "ms_per_tok": 48.25,
+          "draft_n": 349,
+          "draft_acc": 0.4785,
+          "sha": "33d8dccb812371db"
+        },
+        {
+          "turn": 4,
+          "n_pred": 256,
+          "pp_tps": 64.3,
+          "tg_tps": 21.17,
+          "ms_per_tok": 47.24,
+          "draft_n": 232,
+          "draft_acc": 0.8448,
+          "sha": "1ae04af657a73887"
+        }
+      ],
+      "peak_tg_tps": 21.17,
+      "turn1_sha_match_baseline": false,
+      "shutdown_tail": [
+        "3.30.591.438 I slot print_timing: id  0 | task 317 | prompt processing, n_tokens =    301, progress = 1.00, t =   4.63 s / 65.07 tokens per second",
+        "3.30.707.534 I srv  prefill_budg: prefill-budget: iter 8: decode_rows = 0 (slots 0), prompt = 4 (slots 1), budget = 0, t_iter = 114.5 ms, kv_pos = 961, ms/tok = 16.413",
+        "3.35.797.112 I slot print_timing: id  0 | task 317 | n_decoded =    100, tg =  19.65 t/s, tg_3s =  19.65 t/s",
+        "3.38.954.885 I slot print_timing: id  0 | task 317 | n_decoded =    170, tg =  20.61 t/s, tg_3s =  22.17 t/s",
+        "3.42.027.703 I slot print_timing: id  0 | task 317 | n_decoded =    240, tg =  21.20 t/s, tg_3s =  22.78 t/s",
+        "3.42.801.188 I slot print_timing: id  0 | task 317 | prompt eval time =    4743.55 ms /   305 tokens (   15.55 ms per token,    64.30 tokens per second)",
+        "3.42.801.233 I slot print_timing: id  0 | task 317 |        eval time =   12093.38 ms /   256 tokens (   47.24 ms per token,    21.17 tokens per second)",
+        "3.42.801.239 I slot print_timing: id  0 | task 317 |       total time =   16836.93 ms /   561 tokens",
+        "3.42.801.246 I slot print_timing: id  0 | task 317 |    graphs reused =       1009",
+        "3.42.801.256 I slot print_timing: id  0 | task 317 | draft acceptance = 0.84483 (  196 accepted /   232 generated), mean len =  4.38",
+        "3.42.804.722 I slot      release: id  0 | task 317 | stop processing: n_tokens = 1216, truncated = 0",
+        "3.42.804.753 I srv    operator(): operator(): cleaning up before exit...",
+        "llama_device_accept: lazy_skipped=364 flushed=364",
+        "3.42.810.943 W ~llama_context:  ROCm_Host compute buffer size of  70.7812 MiB, does not match expectation of  13.0312 MiB",
+        "llama_device_accept: lazy_skipped=1026 flushed=4"
+      ]
+    },
+    "sm_layer_dspark6": {
+      "status": "PASS",
+      "split_mode": "layer",
+      "cache_mib": 98304,
+      "load_s": 124.93,
+      "numa": {
+        "node0_gib": 0.091,
+        "node1_gib": 0.065,
+        "node2_gib": 269.316,
+        "node3_gib": 191.422
+      },
+      "n01_gib": 0.156,
+      "vram": {
+        "ROCm0_gib": 62.48,
+        "ROCm1_gib": 56.6,
+        "total_gib": 119.08
+      },
+      "thermals_pre": {
+        "ROCm0": {
+          "hbm_c": 49.0,
+          "junc_c": 47.0
+        },
+        "ROCm1": {
+          "hbm_c": 46.0,
+          "junc_c": 47.0
+        }
+      },
+      "thermals_post": {
+        "ROCm0": {
+          "hbm_c": 55.0,
+          "junc_c": 53.0
+        },
+        "ROCm1": {
+          "hbm_c": 50.0,
+          "junc_c": 51.0
+        }
+      },
+      "turns": [
+        {
+          "turn": 1,
+          "n_pred": 256,
+          "pp_tps": 13.81,
+          "tg_tps": 16.48,
+          "ms_per_tok": 60.69,
+          "draft_n": 517,
+          "draft_acc": 0.2882,
+          "sha": "51f8a3b11bdb63ec"
+        },
+        {
+          "turn": 2,
+          "n_pred": 256,
+          "pp_tps": 55.34,
+          "tg_tps": 20.04,
+          "ms_per_tok": 49.9,
+          "draft_n": 492,
+          "draft_acc": 0.3171,
+          "sha": "08100345c517fccf"
+        },
+        {
+          "turn": 3,
+          "n_pred": 256,
+          "pp_tps": 58.46,
+          "tg_tps": 20.58,
+          "ms_per_tok": 48.6,
+          "draft_n": 491,
+          "draft_acc": 0.3157,
+          "sha": "c6d040c9f69cc47c"
+        },
+        {
+          "turn": 4,
+          "n_pred": 256,
+          "pp_tps": 66.46,
+          "tg_tps": 20.47,
+          "ms_per_tok": 48.86,
+          "draft_n": 355,
+          "draft_acc": 0.5155,
+          "sha": "f954b67fa8aad69a"
+        }
+      ],
+      "peak_tg_tps": 20.58,
+      "turn1_sha_match_baseline": true,
+      "shutdown_tail": [
+        "3.07.570.883 I slot print_timing: id  0 | task 314 | prompt processing, n_tokens =    301, progress = 1.00, t =   4.48 s / 67.24 tokens per second",
+        "3.07.684.219 I srv  prefill_budg: prefill-budget: iter 8: decode_rows = 0 (slots 0), prompt = 4 (slots 1), budget = 0, t_iter = 111.7 ms, kv_pos = 960, ms/tok = 16.162",
+        "3.12.995.434 I slot print_timing: id  0 | task 314 | n_decoded =    102, tg =  19.20 t/s, tg_3s =  19.20 t/s",
+        "3.16.199.795 I slot print_timing: id  0 | task 314 | n_decoded =    170, tg =  19.96 t/s, tg_3s =  21.22 t/s",
+        "3.19.318.242 I slot print_timing: id  0 | task 314 | n_decoded =    237, tg =  20.37 t/s, tg_3s =  21.49 t/s",
+        "3.20.192.204 I slot print_timing: id  0 | task 314 | prompt eval time =    4589.55 ms /   305 tokens (   15.05 ms per token,    66.46 tokens per second)",
+        "3.20.192.249 I slot print_timing: id  0 | task 314 |        eval time =   12508.00 ms /   256 tokens (   48.86 ms per token,    20.47 tokens per second)",
+        "3.20.192.258 I slot print_timing: id  0 | task 314 |       total time =   17097.55 ms /   561 tokens",
+        "3.20.192.266 I slot print_timing: id  0 | task 314 |    graphs reused =       1009",
+        "3.20.192.277 I slot print_timing: id  0 | task 314 | draft acceptance = 0.51549 (  183 accepted /   355 generated), mean len =  3.58",
+        "3.20.194.308 I slot      release: id  0 | task 314 | stop processing: n_tokens = 1215, truncated = 0",
+        "3.20.194.338 I srv    operator(): operator(): cleaning up before exit...",
+        "llama_device_accept: lazy_skipped=374 flushed=374",
+        "3.20.199.230 W ~llama_context:  ROCm_Host compute buffer size of  70.5469 MiB, does not match expectation of  13.0312 MiB",
+        "llama_device_accept: lazy_skipped=1026 flushed=13"
+      ]
+    },
+    "sm_tensor_dspark4": {
+      "status": "FAIL",
+      "rc": -6,
+      "tail": "41d1a473 in common_speculative_init_result::common_speculative_init_result(common_params&, llama_model*, llama_context*) () from /mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-candidate-20261211/build-hip/bin/libllama-common.so.0\n#15 0x000073ba41d1a9e0 in common_speculative_init_from_params(common_params&, llama_model*, llama_context*) () from /mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-candidate-20261211/build-hip/bin/libllama-common.so.0\n#16 0x000073ba42622da8 in server_context_impl::load_model(common_params&) () from /mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-candidate-20261211/build-hip/bin/libllama-server-impl.so\n#17 0x000073ba42503357 in llama_server(common_params&, int, char**) () from /mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-candidate-20261211/build-hip/bin/libllama-server-impl.so\n#18 0x000073ba425057c0 in llama_server(int, char**) () from /mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-candidate-20261211/build-hip/bin/libllama-server-impl.so\n#19 0x000073ba41f481ca in ?? () from /lib/x86_64-linux-gnu/libc.so.6\n#20 0x000073ba41f4828b in __libc_start_main () from /lib/x86_64-linux-gnu/libc.so.6\n#21 0x0000637abb9cb325 in _start ()\n[Inferior 1 (process 1113737) detached]"
+    },
+    "sm_tensor_dspark6": {
+      "status": "FAIL",
+      "rc": -6,
+      "tail": "1af1a473 in common_speculative_init_result::common_speculative_init_result(common_params&, llama_model*, llama_context*) () from /mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-candidate-20261211/build-hip/bin/libllama-common.so.0\n#15 0x00007b9c1af1a9e0 in common_speculative_init_from_params(common_params&, llama_model*, llama_context*) () from /mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-candidate-20261211/build-hip/bin/libllama-common.so.0\n#16 0x00007b9c1b822da8 in server_context_impl::load_model(common_params&) () from /mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-candidate-20261211/build-hip/bin/libllama-server-impl.so\n#17 0x00007b9c1b703357 in llama_server(common_params&, int, char**) () from /mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-candidate-20261211/build-hip/bin/libllama-server-impl.so\n#18 0x00007b9c1b7057c0 in llama_server(int, char**) () from /mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-candidate-20261211/build-hip/bin/libllama-server-impl.so\n#19 0x00007b9c1b1761ca in ?? () from /lib/x86_64-linux-gnu/libc.so.6\n#20 0x00007b9c1b17628b in __libc_start_main () from /lib/x86_64-linux-gnu/libc.so.6\n#21 0x00005aa88698b325 in _start ()\n[Inferior 1 (process 1119443) detached]"
+    }
+  }
+}

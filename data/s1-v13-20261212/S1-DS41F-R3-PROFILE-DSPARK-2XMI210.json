@@ -1,0 +1,188 @@
+{
+  "task_id": "S1-DS41F-R3-PROFILE-DSPARK",
+  "commit": "3443d45ce",
+  "baseline_t1_sha": "51f8a3b11bdb63ec",
+  "arms": {
+    "sm_layer_prof": {
+      "status": "PASS",
+      "split_mode": "layer",
+      "cache_mib": 110592,
+      "load_s": 129.93,
+      "numa": {
+        "node0_gib": 0.065,
+        "node1_gib": 0.063,
+        "node2_gib": 240.243,
+        "node3_gib": 219.184
+      },
+      "n01_gib": 0.128,
+      "vram": {
+        "ROCm0_gib": 63.23,
+        "ROCm1_gib": 58.68,
+        "total_gib": 121.91
+      },
+      "thermals_pre": {
+        "ROCm0": {
+          "hbm_c": 41.0,
+          "junc_c": 39.0
+        },
+        "ROCm1": {
+          "hbm_c": 42.0,
+          "junc_c": 43.0
+        }
+      },
+      "thermals_post": {
+        "ROCm0": {
+          "hbm_c": 53.0,
+          "junc_c": 51.0
+        },
+        "ROCm1": {
+          "hbm_c": 49.0,
+          "junc_c": 50.0
+        }
+      },
+      "turns": [
+        {
+          "turn": 1,
+          "n_pred": 256,
+          "pp_tps": 13.95,
+          "tg_tps": 16.92,
+          "ms_per_tok": 59.09,
+          "draft_n": 0,
+          "draft_acc": null,
+          "sha": "51f8a3b11bdb63ec"
+        },
+        {
+          "turn": 2,
+          "n_pred": 256,
+          "pp_tps": 55.48,
+          "tg_tps": 22.13,
+          "ms_per_tok": 45.19,
+          "draft_n": 0,
+          "draft_acc": null,
+          "sha": "688fa3c3335ee8f9"
+        },
+        {
+          "turn": 3,
+          "n_pred": 256,
+          "pp_tps": 59.14,
+          "tg_tps": 22.22,
+          "ms_per_tok": 44.99,
+          "draft_n": 0,
+          "draft_acc": null,
+          "sha": "e8757a1c54960d9e"
+        },
+        {
+          "turn": 4,
+          "n_pred": 256,
+          "pp_tps": 62.68,
+          "tg_tps": 21.91,
+          "ms_per_tok": 45.63,
+          "draft_n": 0,
+          "draft_acc": null,
+          "sha": "cca4c45ab3596d1c"
+        }
+      ],
+      "peak_tg_tps": 22.22,
+      "turn1_sha_match_baseline": true,
+      "profile_tail": []
+    },
+    "sm_layer_dspark4": {
+      "status": "FAIL",
+      "rc": 1,
+      "tail": "P_FA_MLA_D512_V1 engaged: n_head=64 n_head_kv=1 n_kv=256 n_q=2 sinks=1 splits=16 x 16 cells\nggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G2 swiglu into the q8mf6 down-proj pre-pass fused path ran (call 1, GGML_CUDA_AK_TF2_G2=1)\nllama_device_accept: ENABLED (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\n2.06.538.846 W load_arch_hparams: missing target_hidden_size; using legacy draft hidden size 5120 and requiring the runtime target model to match\n2.06.635.135 E llama_model_load: error loading model: check_tensor_dims: tensor 'output_hc_fn.weight' not found\n2.06.635.191 E llama_model_load_from_file_impl: failed to load model\n2.06.635.199 E common_speculative_init_result: failed to load draft model, '/mnt/raid0/llm/models/unsloth/DeepSeek-V4.1-Flash-1017-GGUF/dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf'\n2.06.635.219 E srv    load_model: failed to load draft model, '/mnt/raid0/llm/models/unsloth/DeepSeek-V4.1-Flash-1017-GGUF/dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf'\n2.06.635.232 I srv    operator(): operator(): cleaning up before exit...\n2.06.751.877 E srv  llama_server: exiting due to model loading error\nllama_device_accept: lazy_skipped=1 flushed=0"
+    },
+    "sm_layer_dspark6": {
+      "status": "FAIL",
+      "rc": 1,
+      "tail": "P_FA_MLA_D512_V1 engaged: n_head=64 n_head_kv=1 n_kv=256 n_q=2 sinks=1 splits=16 x 16 cells\nggml_cuda_ak_tf2: AK-RF-27B-TAIL-FUSE-2 G2 swiglu into the q8mf6 down-proj pre-pass fused path ran (call 1, GGML_CUDA_AK_TF2_G2=1)\nllama_device_accept: ENABLED (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\n2.04.417.115 W load_arch_hparams: missing target_hidden_size; using legacy draft hidden size 5120 and requiring the runtime target model to match\n2.04.579.885 E llama_model_load: error loading model: check_tensor_dims: tensor 'output_hc_fn.weight' not found\n2.04.579.944 E llama_model_load_from_file_impl: failed to load model\n2.04.579.952 E common_speculative_init_result: failed to load draft model, '/mnt/raid0/llm/models/unsloth/DeepSeek-V4.1-Flash-1017-GGUF/dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf'\n2.04.579.971 E srv    load_model: failed to load draft model, '/mnt/raid0/llm/models/unsloth/DeepSeek-V4.1-Flash-1017-GGUF/dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf'\n2.04.579.985 I srv    operator(): operator(): cleaning up before exit...\n2.04.623.782 E srv  llama_server: exiting due to model loading error\nllama_device_accept: lazy_skipped=1 flushed=0"
+    },
+    "sm_tensor_dspark4": {
+      "status": "FAIL",
+      "rc": 1,
+      "tail": "ring\nllama_device_sampled_accept: ENABLED (LLAMA_DEVICE_SAMPLED_ACCEPT=1)\n2.05.136.432 W ggml_cuda_flash_attn_ext_mla_d512: GGML_HIP_FA_MLA_D512_V1 engaged: n_head=32 n_head_kv=1 n_kv=256 n_q=2 sinks=1 splits=16 x 16 cells\nllama_device_accept: ENABLED (LLAMA_DEVICE_ACCEPT default on, =0 disables; lazy logits download behind device argmax)\n2.06.033.378 W load_arch_hparams: missing target_hidden_size; using legacy draft hidden size 5120 and requiring the runtime target model to match\n2.06.125.246 E llama_model_load: error loading model: check_tensor_dims: tensor 'output_hc_fn.weight' not found\n2.06.125.300 E llama_model_load_from_file_impl: failed to load model\n2.06.125.308 E common_speculative_init_result: failed to load draft model, '/mnt/raid0/llm/models/unsloth/DeepSeek-V4.1-Flash-1017-GGUF/dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf'\n2.06.125.327 E srv    load_model: failed to load draft model, '/mnt/raid0/llm/models/unsloth/DeepSeek-V4.1-Flash-1017-GGUF/dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf'\n2.06.125.340 I srv    operator(): operator(): cleaning up before exit...\n2.06.140.706 E srv  llama_server: exiting due to model loading error\nllama_device_accept: lazy_skipped=0 flushed=0"
+    },
+    "sm_tensor_prof": {
+      "status": "PASS",
+      "split_mode": "tensor",
+      "cache_mib": 112640,
+      "load_s": 125.87,
+      "numa": {
+        "node0_gib": 0.067,
+        "node1_gib": 0.183,
+        "node2_gib": 276.954,
+        "node3_gib": 181.52
+      },
+      "n01_gib": 0.25,
+      "vram": {
+        "ROCm0_gib": 61.82,
+        "ROCm1_gib": 61.82,
+        "total_gib": 123.64
+      },
+      "thermals_pre": {
+        "ROCm0": {
+          "hbm_c": 42.0,
+          "junc_c": 40.0
+        },
+        "ROCm1": {
+          "hbm_c": 42.0,
+          "junc_c": 43.0
+        }
+      },
+      "thermals_post": {
+        "ROCm0": {
+          "hbm_c": 54.0,
+          "junc_c": 52.0
+        },
+        "ROCm1": {
+          "hbm_c": 51.0,
+          "junc_c": 51.0
+        }
+      },
+      "turns": [
+        {
+          "turn": 1,
+          "n_pred": 256,
+          "pp_tps": 18.48,
+          "tg_tps": 13.11,
+          "ms_per_tok": 76.26,
+          "draft_n": 0,
+          "draft_acc": null,
+          "sha": "33615d3a892400bb"
+        },
+        {
+          "turn": 2,
+          "n_pred": 256,
+          "pp_tps": 125.18,
+          "tg_tps": 19.64,
+          "ms_per_tok": 50.91,
+          "draft_n": 0,
+          "draft_acc": null,
+          "sha": "3fdaf361908216af"
+        },
+        {
+          "turn": 3,
+          "n_pred": 256,
+          "pp_tps": 124.23,
+          "tg_tps": 20.25,
+          "ms_per_tok": 49.37,
+          "draft_n": 0,
+          "draft_acc": null,
+          "sha": "c3d8019df93b1f29"
+        },
+        {
+          "turn": 4,
+          "n_pred": 256,
+          "pp_tps": 126.73,
+          "tg_tps": 20.4,
+          "ms_per_tok": 49.02,
+          "draft_n": 0,
+          "draft_acc": null,
+          "sha": "eb7730d1be3921ec"
+        }
+      ],
+      "peak_tg_tps": 20.4,
+      "turn1_sha_match_baseline": false,
+      "profile_tail": []
+    }
+  }
+}
