@@ -1,0 +1,297 @@
+{
+ "model": "Qwen3.8-27B-Q8_0",
+ "gpu": "HIP_VISIBLE_DEVICES=1 (rocm-smi GPU[0])",
+ "binary": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-candidate-20261211/build-hip/bin/llama-server",
+ "protocol": "preheated thermal-steady A1/B_k6/B_k64/B_k128/A2 (HBM 63-70C matched)",
+ "arms": {
+  "A1_off": {
+   "name": "A1_off",
+   "spec": null,
+   "ms_per_tok_mean": 33.420802083333335,
+   "ms_per_tok_sd": 0.2759690226249458,
+   "agg_tok_s_mean": 119.69140327256619,
+   "waves_ms_per_tok": [
+    33.569796875,
+    33.102359375,
+    33.59025
+   ],
+   "wave0_contents": [
+    " tok0 tok11 tok22 tok33 tok44 tok55 tok66 tok77 tok88 tok99 tok110 tok121 tok132 tok143 tok154 tok165 tok176 tok187 tok19",
+    " tok73 tok84 tok95 tok106 tok117 tok128 tok139 tok150 tok161 tok172 tok183 tok194 tok205 tok216 tok227 tok238 tok24",
+    " tok0 tok1 tok2 tok3 tok4 tok5 tok6 tok7 tok8 tok9 tok10 tok11 tok12 tok13 tok14 tok15 tok16 tok17 tok18 tok19 tok20 tok21 tok22 tok23 tok2",
+    " 100 tokens, wave1: 100 tokens, wave2: 100 tokens, wave3: 100 tokens, wave4: 100 tokens, wave5: 100 tokens, wave6: 100 tokens, wave7: "
+   ],
+   "tel_pre": {
+    "edge_c": 66.0,
+    "junction_c": 66.0,
+    "hbm_c": 65.0,
+    "sclk_mhz": 800.0,
+    "mclk_mhz": 1600.0
+   },
+   "tel_post": {
+    "edge_c": 74.0,
+    "junction_c": 74.0,
+    "hbm_c": 73.0,
+    "sclk_mhz": 800.0,
+    "mclk_mhz": 1600.0
+   }
+  },
+  "B_k6": {
+   "name": "B_k6",
+   "spec": "k=6,node=3,mode=lag,path=auto",
+   "ms_per_tok_mean": 37.785635416666665,
+   "ms_per_tok_sd": 0.44776145860474414,
+   "agg_tok_s_mean": 105.87030701564771,
+   "waves_ms_per_tok": [
+    38.10821875,
+    37.274421875,
+    37.974265625
+   ],
+   "wave0_contents": [
+    " tok0 tok11 tok22 tok33 tok44 tok55 tok66 tok77 tok88 tok99 tok110 tok121 tok132 tok143 tok154 tok165 tok176 tok187 tok19",
+    " tok73 tok84 tok95 tok106 tok117 tok128 tok139 tok150 tok161 tok172 tok183 tok194 tok205 tok216 tok227 tok238 tok24",
+    " tok0 tok1 tok2 tok3 tok4 tok5 tok6 tok7 tok8 tok9 tok10 tok11 tok12 tok13 tok14 tok15 tok16 tok17 tok18 tok19 tok20 tok21 tok22 tok23 tok2",
+    " 100 tokens, wave1: 100 tokens, wave2: 100 tokens, wave3: 100 tokens, wave4: 100 tokens, wave5: 100 tokens, wave6: 100 tokens, wave7: "
+   ],
+   "tel_pre": {
+    "edge_c": 65.0,
+    "junction_c": 65.0,
+    "hbm_c": 65.0,
+    "sclk_mhz": 800.0,
+    "mclk_mhz": 1600.0
+   },
+   "tel_post": {
+    "edge_c": 74.0,
+    "junction_c": 74.0,
+    "hbm_c": 72.0,
+    "sclk_mhz": 800.0,
+    "mclk_mhz": 1600.0
+   }
+  },
+  "B_k64": {
+   "name": "B_k64",
+   "spec": "k=64,node=3,mode=lag,path=auto",
+   "ms_per_tok_mean": 33.677703125,
+   "ms_per_tok_sd": 0.4540614120018803,
+   "agg_tok_s_mean": 118.78745330796006,
+   "waves_ms_per_tok": [
+    33.9551875,
+    33.153703125,
+    33.92421875
+   ],
+   "wave0_contents": [
+    " tok0 tok11 tok22 tok33 tok44 tok55 tok66 tok77 tok88 tok99 tok110 tok121 tok132 tok143 tok154 tok165 tok176 tok187 tok19",
+    " tok73 tok84 tok95 tok106 tok117 tok128 tok139 tok150 tok161 tok172 tok183 tok194 tok205 tok216 tok227 tok238 tok24",
+    " tok0 tok1 tok2 tok3 tok4 tok5 tok6 tok7 tok8 tok9 tok10 tok11 tok12 tok13 tok14 tok15 tok16 tok17 tok18 tok19 tok20 tok21 tok22 tok23 tok2",
+    " 100 tokens, wave1: 100 tokens, wave2: 100 tokens, wave3: 100 tokens, wave4: 100 tokens, wave5: 100 tokens, wave6: 100 tokens, wave7: "
+   ],
+   "tel_pre": {
+    "edge_c": 66.0,
+    "junction_c": 66.0,
+    "hbm_c": 65.0,
+    "sclk_mhz": 800.0,
+    "mclk_mhz": 1600.0
+   },
+   "tel_post": {
+    "edge_c": 74.0,
+    "junction_c": 74.0,
+    "hbm_c": 73.0,
+    "sclk_mhz": 800.0,
+    "mclk_mhz": 1600.0
+   }
+  },
+  "B_k128": {
+   "name": "B_k128",
+   "spec": "k=128,node=3,mode=lag,path=auto",
+   "ms_per_tok_mean": 33.47065625,
+   "ms_per_tok_sd": 0.3975568245055524,
+   "agg_tok_s_mean": 119.51897195222138,
+   "waves_ms_per_tok": [
+    33.7725625,
+    33.02021875,
+    33.6191875
+   ],
+   "wave0_contents": [
+    " tok0 tok11 tok22 tok33 tok44 tok55 tok66 tok77 tok88 tok99 tok110 tok121 tok132 tok143 tok154 tok165 tok176 tok187 tok19",
+    " tok73 tok84 tok95 tok106 tok117 tok128 tok139 tok150 tok161 tok172 tok183 tok194 tok205 tok216 tok227 tok238 tok24",
+    " tok0 tok1 tok2 tok3 tok4 tok5 tok6 tok7 tok8 tok9 tok10 tok11 tok12 tok13 tok14 tok15 tok16 tok17 tok18 tok19 tok20 tok21 tok22 tok23 tok2",
+    " 100 tokens, wave1: 100 tokens, wave2: 100 tokens, wave3: 100 tokens, wave4: 100 tokens, wave5: 100 tokens, wave6: 100 tokens, wave7: "
+   ],
+   "tel_pre": {
+    "edge_c": 66.0,
+    "junction_c": 66.0,
+    "hbm_c": 66.0,
+    "sclk_mhz": 800.0,
+    "mclk_mhz": 1600.0
+   },
+   "tel_post": {
+    "edge_c": 75.0,
+    "junction_c": 75.0,
+    "hbm_c": 74.0,
+    "sclk_mhz": 800.0,
+    "mclk_mhz": 1600.0
+   }
+  },
+  "A2_off": {
+   "name": "A2_off",
+   "spec": null,
+   "ms_per_tok_mean": 33.07972916666667,
+   "ms_per_tok_sd": 0.3047889035318481,
+   "agg_tok_s_mean": 120.92679080754014,
+   "waves_ms_per_tok": [
+    33.42184375,
+    32.83715625,
+    32.9801875
+   ],
+   "wave0_contents": [
+    " tok0 tok11 tok22 tok33 tok44 tok55 tok66 tok77 tok88 tok99 tok110 tok121 tok132 tok143 tok154 tok165 tok176 tok187 tok19",
+    " tok73 tok84 tok95 tok106 tok117 tok128 tok139 tok150 tok161 tok172 tok183 tok194 tok205 tok216 tok227 tok238 tok24",
+    " tok0 tok1 tok2 tok3 tok4 tok5 tok6 tok7 tok8 tok9 tok10 tok11 tok12 tok13 tok14 tok15 tok16 tok17 tok18 tok19 tok20 tok21 tok22 tok23 tok2",
+    " 100 tokens, wave1: 100 tokens, wave2: 100 tokens, wave3: 100 tokens, wave4: 100 tokens, wave5: 100 tokens, wave6: 100 tokens, wave7: "
+   ],
+   "tel_pre": {
+    "edge_c": 64.0,
+    "junction_c": 64.0,
+    "hbm_c": 64.0,
+    "sclk_mhz": 800.0,
+    "mclk_mhz": 1600.0
+   },
+   "tel_post": {
+    "edge_c": 74.0,
+    "junction_c": 74.0,
+    "hbm_c": 73.0,
+    "sclk_mhz": 800.0,
+    "mclk_mhz": 1600.0
+   }
+  }
+ },
+ "summary": {
+  "a1_ms_per_tok": 33.421,
+  "a2_ms_per_tok": 33.08,
+  "a_mean_ms_per_tok": 33.25,
+  "aa_spread_pct": 1.026,
+  "aa_gate_pass_lte_3pct": true,
+  "all_exact_match": true,
+  "arms": {
+   "A1_off": {
+    "ms_per_tok": 33.421,
+    "delta_ms": 0.171,
+    "delta_pct": 0.513,
+    "meets_lte_3pct": true,
+    "exact_match": true
+   },
+   "B_k6": {
+    "ms_per_tok": 37.786,
+    "delta_ms": 4.535,
+    "delta_pct": 13.64,
+    "meets_lte_3pct": false,
+    "exact_match": true
+   },
+   "B_k64": {
+    "ms_per_tok": 33.678,
+    "delta_ms": 0.427,
+    "delta_pct": 1.286,
+    "meets_lte_3pct": true,
+    "exact_match": true
+   },
+   "B_k128": {
+    "ms_per_tok": 33.471,
+    "delta_ms": 0.22,
+    "delta_pct": 0.663,
+    "meets_lte_3pct": true,
+    "exact_match": true
+   },
+   "A2_off": {
+    "ms_per_tok": 33.08,
+    "delta_ms": -0.171,
+    "delta_pct": -0.513,
+    "meets_lte_3pct": true,
+    "exact_match": true
+   }
+  },
+  "verdict": "PASS_KEEP_K64_K128"
+ },
+ "rocprof_attribution": {
+  "source": "HSF-5P-NEXT-ATTRIBUTION-MI210.json (rocprofv3 P_off vs P_auto_k6)",
+  "hipGraphLaunch_off_vs_on": [
+   153,
+   153
+  ],
+  "hipGraphInstantiate_off_vs_on": [
+   6,
+   6
+  ],
+  "graph_breaks": 0,
+  "memcpy_d2h_off_vs_on_calls": [
+   3636,
+   9016
+  ],
+  "memcpy_d2h_off_vs_on_ms": [
+   219.91,
+   919.66
+  ],
+  "memcpy_d2h_delta_calls": 5380,
+  "memcpy_d2h_delta_ms": 699.75,
+  "memcpy_h2d_off_vs_on_ms": [
+   1063.73,
+   1065.5
+  ],
+  "hipStreamSynchronize_off_vs_on_ms": [
+   14358.22,
+   15180.24
+  ],
+  "hipDeviceSynchronize_on_calls_ms": [
+   177,
+   9.66
+  ],
+  "hipHostRegister_on_startup_ms": 383.38,
+  "path_and_numa_invariance_from_prior_run": {
+   "B1_auto_k6": 37.914,
+   "B2_ce_k6": 38.722,
+   "B3_kernel_k6": 38.414,
+   "B5_auto_k6_n1": 38.259,
+   "B6_auto_k6_r2": 38.277
+  }
+ },
+ "prior_11arm_k_sweep": {
+  "a_off_ms_per_tok_arms": [
+   31.874,
+   32.77,
+   33.64
+  ],
+  "a_mean_ms_per_tok": 32.761,
+  "aa_spread_pct": 5.39,
+  "aa_gate_pass_lte_3pct": false,
+  "all_11_arms_exact_match": true,
+  "grouped_variants": {
+   "k6": {
+    "ms_per_tok": 37.225,
+    "delta_ms": 4.464,
+    "delta_pct": 13.625,
+    "meets_lte_3pct": false,
+    "exact_match": true
+   },
+   "k32": {
+    "ms_per_tok": 34.152,
+    "delta_ms": 1.391,
+    "delta_pct": 4.246,
+    "meets_lte_3pct": false,
+    "exact_match": true
+   },
+   "k64": {
+    "ms_per_tok": 33.627,
+    "delta_ms": 0.866,
+    "delta_pct": 2.642,
+    "meets_lte_3pct": true,
+    "exact_match": true
+   },
+   "k128": {
+    "ms_per_tok": 33.392,
+    "delta_ms": 0.631,
+    "delta_pct": 1.926,
+    "meets_lte_3pct": true,
+    "exact_match": true
+   }
+  }
+ }
+}
