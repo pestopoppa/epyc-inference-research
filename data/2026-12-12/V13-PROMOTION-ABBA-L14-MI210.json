@@ -1,0 +1,1825 @@
+{
+  "device": "HIP_VISIBLE_DEVICES=0 (rocm-smi GPU[1], PCI 0000:43:00.0)",
+  "v12_bin": "/mnt/raid0/llm/kernels/builds/gpu-20261210-fdfabc802-v12/bin",
+  "v13_bin": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-candidate-20261211/build-hip/bin",
+  "v12_version": "[moe-wsum-fold] MOE_WSUM_FOLD enabled\n[ggml-cpu] OPT-4 GGML_CPU_SIBLING_GEMV=1: sibling GEMV src1 quant cache ON\nversion: 11498 (fdfabc802)\nbuilt with GNU 15.2.0 for Linux x86_64",
+  "v13_version": "[moe-wsum-fold] MOE_WSUM_FOLD enabled\n[ggml-cpu] OPT-4 GGML_CPU_SIBLING_GEMV=1: sibling GEMV src1 quant cache ON\nversion: 11515 (996847587)\nbuilt with GNU 15.2.0 for Linux x86_64",
+  "launches": [
+    {
+      "lane": "L1_qwen4_q8",
+      "ver": "v12",
+      "round": 0,
+      "hbm_before_c": [
+        30.0,
+        32.0,
+        29.0,
+        35.0
+      ],
+      "cases": {
+        "d2k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            2010
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 126.03995269563025,
+          "decode_tps_agg_sum": 126.03995269563025,
+          "prefill_tps_slot_mean": 2622.1039448966817,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 1.7846567630767822,
+          "vram_mib": 49227.04296875,
+          "text0_prefix": "In 2000 Boulter had a guest @-@ starring role on the television series The Bill ; he portrayed \" Scott Parry \" in the episode , \" In Safe Hands \" . Boulter star",
+          "all_finite": true
+        },
+        "d2k_np8_primed": {
+          "n_slots": 8,
+          "primed": true,
+          "prompt_n_each": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "cache_n_each": [
+            2010,
+            2008,
+            2008,
+            2007,
+            2008,
+            2009,
+            2006,
+            2007
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 47.50380791737325,
+          "decode_tps_agg_sum": 380.030463338986,
+          "prefill_tps_slot_mean": 13.52175054703824,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 2.8324193954467773,
+          "vram_mib": 49228.359375,
+          "text0_prefix": " \"In 2000 Boulter had a guest @-@ starring role on the television series The Bill ; he portrayed \" Scott Parry \" in the episode , \" In Safe Hands \" . Boulter st",
+          "all_finite": false
+        }
+      },
+      "load_s": 4.494858503341675,
+      "hip_graph_warnings": 0,
+      "nan_inf_log_lines": 0,
+      "port_free_after": true
+    },
+    {
+      "lane": "L1_qwen4_q8",
+      "ver": "v13",
+      "round": 1,
+      "hbm_before_c": [
+        38.0,
+        40.0,
+        37.0,
+        42.0
+      ],
+      "cases": {
+        "d2k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            2010
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 121.8882779662179,
+          "decode_tps_agg_sum": 121.8882779662179,
+          "prefill_tps_slot_mean": 2650.3898446555086,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 1.81608247756958,
+          "vram_mib": 49217.85546875,
+          "text0_prefix": "In 2000 Boulter had a guest @-@ starring role on the television series The Bill ; he portrayed \" Scott Parry \" in the episode , \" In Safe Hands \" . Boulter star",
+          "all_finite": true
+        },
+        "d2k_np8_primed": {
+          "n_slots": 8,
+          "primed": true,
+          "prompt_n_each": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "cache_n_each": [
+            2010,
+            2008,
+            2008,
+            2007,
+            2008,
+            2009,
+            2006,
+            2007
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 46.857193899330014,
+          "decode_tps_agg_sum": 374.8575511946401,
+          "prefill_tps_slot_mean": 15.33151101253731,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 3.1862313747406006,
+          "vram_mib": 49220.00390625,
+          "text0_prefix": " \"In 2000 Boulter had a guest @-@ starring role on the television series The Bill ; he portrayed \" Scott Parry \" in the episode , \" In Safe Hands \" . Boulter st",
+          "all_finite": false
+        }
+      },
+      "load_s": 4.3932788372039795,
+      "hip_graph_warnings": 0,
+      "nan_inf_log_lines": 0,
+      "port_free_after": true
+    },
+    {
+      "lane": "L1_qwen4_q8",
+      "ver": "v13",
+      "round": 2,
+      "hbm_before_c": [
+        41.0,
+        43.0,
+        41.0,
+        45.0
+      ],
+      "cases": {
+        "d2k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            2010
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 123.05018332554656,
+          "decode_tps_agg_sum": 123.05018332554656,
+          "prefill_tps_slot_mean": 2654.905830093952,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 1.8046777248382568,
+          "vram_mib": 49217.859375,
+          "text0_prefix": "In 2000 Boulter had a guest @-@ starring role on the television series The Bill ; he portrayed \" Scott Parry \" in the episode , \" In Safe Hands \" . Boulter star",
+          "all_finite": true
+        },
+        "d2k_np8_primed": {
+          "n_slots": 8,
+          "primed": true,
+          "prompt_n_each": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "cache_n_each": [
+            2010,
+            2008,
+            2008,
+            2007,
+            2008,
+            2009,
+            2006,
+            2007
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 45.00832849224457,
+          "decode_tps_agg_sum": 360.0666279379566,
+          "prefill_tps_slot_mean": 3.8056660636517576,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 3.7676889896392822,
+          "vram_mib": 49219.9296875,
+          "text0_prefix": " \"In 2000 Boulter had a guest @-@ starring role on the television series The Bill ; he portrayed \" Scott Parry \" in the episode , \" In Safe Hands \" . Boulter st",
+          "all_finite": false
+        }
+      },
+      "load_s": 4.428637266159058,
+      "hip_graph_warnings": 0,
+      "nan_inf_log_lines": 0,
+      "port_free_after": true
+    },
+    {
+      "lane": "L1_qwen4_q8",
+      "ver": "v12",
+      "round": 3,
+      "hbm_before_c": [
+        45.0,
+        46.0,
+        44.0,
+        49.0
+      ],
+      "cases": {
+        "d2k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            2010
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 124.61277553539684,
+          "decode_tps_agg_sum": 124.61277553539684,
+          "prefill_tps_slot_mean": 2481.046532583177,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 1.8447656631469727,
+          "vram_mib": 49226.9453125,
+          "text0_prefix": "In 2000 Boulter had a guest @-@ starring role on the television series The Bill ; he portrayed \" Scott Parry \" in the episode , \" In Safe Hands \" . Boulter star",
+          "all_finite": true
+        },
+        "d2k_np8_primed": {
+          "n_slots": 8,
+          "primed": true,
+          "prompt_n_each": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "cache_n_each": [
+            2010,
+            2008,
+            2008,
+            2007,
+            2008,
+            2009,
+            2006,
+            2007
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 44.98556977221476,
+          "decode_tps_agg_sum": 359.8845581777181,
+          "prefill_tps_slot_mean": 8.914974553178745,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 3.3114774227142334,
+          "vram_mib": 49228.265625,
+          "text0_prefix": " \"In 2000 Boulter had a guest @-@ starring role on the television series The Bill ; he portrayed \" Scott Parry \" in the episode , \" In Safe Hands \" . Boulter st",
+          "all_finite": false
+        }
+      },
+      "load_s": 4.379589796066284,
+      "hip_graph_warnings": 0,
+      "nan_inf_log_lines": 0,
+      "port_free_after": true
+    },
+    {
+      "lane": "L2_qwen4_q4",
+      "ver": "v12",
+      "round": 0,
+      "hbm_before_c": [
+        47.0,
+        48.0,
+        46.0,
+        51.0
+      ],
+      "cases": {
+        "d2k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            2010
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 115.75319609947903,
+          "decode_tps_agg_sum": 115.75319609947903,
+          "prefill_tps_slot_mean": 2204.520253618539,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 2.0248188972473145,
+          "vram_mib": 35094.4453125,
+          "text0_prefix": "In 2000 Boulter had a guest @-@ starring role on the television series The Bill ; he portrayed \" Scott Parry \" in the episode , \" In Safe Hands \" . Boulter star",
+          "all_finite": true
+        },
+        "d2k_np8_primed": {
+          "n_slots": 8,
+          "primed": true,
+          "prompt_n_each": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "cache_n_each": [
+            2010,
+            2008,
+            2008,
+            2007,
+            2008,
+            2009,
+            2006,
+            2007
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 52.144492734563684,
+          "decode_tps_agg_sum": 417.1559418765095,
+          "prefill_tps_slot_mean": 15.17397216623699,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 2.5884156227111816,
+          "vram_mib": 35096.703125,
+          "text0_prefix": " \u2022 In 2000 Boulter had a guest @-@ starring role on the television series The Bill ; he portrayed \" Scott Parry \" in the episode , \" In Safe Hands \" . Boulter s",
+          "all_finite": false
+        },
+        "d16k_np4_primed": {
+          "n_slots": 4,
+          "primed": true,
+          "prompt_n_each": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "cache_n_each": [
+            16018,
+            16019,
+            16024,
+            16011
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 42.85254402196163,
+          "decode_tps_agg_sum": 171.4101760878465,
+          "prefill_tps_slot_mean": 22.495124475138102,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 3.1645071506500244,
+          "vram_mib": 35096.703125,
+          "text0_prefix": " * The discussion is a continuation of the previous conversation.\n  * The discussion is a continuation of the previous conversation.\n  * The discussion is a con",
+          "all_finite": true
+        }
+      },
+      "load_s": 3.4916300773620605,
+      "hip_graph_warnings": 0,
+      "nan_inf_log_lines": 0,
+      "port_free_after": true
+    },
+    {
+      "lane": "L2_qwen4_q4",
+      "ver": "v13",
+      "round": 1,
+      "hbm_before_c": [
+        58.0,
+        59.0,
+        57.0,
+        61.0
+      ],
+      "cases": {
+        "d2k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            2010
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 126.82923929209467,
+          "decode_tps_agg_sum": 126.82923929209467,
+          "prefill_tps_slot_mean": 2686.565967223895,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 1.7655692100524902,
+          "vram_mib": 35078.89453125,
+          "text0_prefix": "In 2000 Boulter had a guest @-@ starring role on the television series The Bill ; he portrayed \" Scott Parry \" in the episode , \" In Safe Hands \" . Boulter star",
+          "all_finite": true
+        },
+        "d2k_np8_primed": {
+          "n_slots": 8,
+          "primed": true,
+          "prompt_n_each": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "cache_n_each": [
+            2010,
+            2008,
+            2008,
+            2007,
+            2008,
+            2009,
+            2006,
+            2007
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 54.502367941905455,
+          "decode_tps_agg_sum": 436.01894353524364,
+          "prefill_tps_slot_mean": 14.718549464654977,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 2.4897615909576416,
+          "vram_mib": 35082.01171875,
+          "text0_prefix": " \u2022 In 2000 Boulter had a guest @-@ starring role on the television series The Bill ; he portrayed \" Scott Parry \" in the episode , \" In Safe Hands \" . Boulter s",
+          "all_finite": false
+        },
+        "d16k_np4_primed": {
+          "n_slots": 4,
+          "primed": true,
+          "prompt_n_each": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "cache_n_each": [
+            16018,
+            16019,
+            16024,
+            16011
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 69.3535475526189,
+          "decode_tps_agg_sum": 277.4141902104756,
+          "prefill_tps_slot_mean": 24.16120894871738,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 1.9474704265594482,
+          "vram_mib": 35082.4765625,
+          "text0_prefix": " - The previous discussion:\n    - \"The Ise-class battleships were a pair of dreadnought battleships built for the Imperial Japanese Navy (IJN) during World War ",
+          "all_finite": true
+        }
+      },
+      "load_s": 3.5208640098571777,
+      "hip_graph_warnings": 0,
+      "nan_inf_log_lines": 0,
+      "port_free_after": true
+    },
+    {
+      "lane": "L2_qwen4_q4",
+      "ver": "v13",
+      "round": 2,
+      "hbm_before_c": [
+        63.0,
+        64.0,
+        63.0,
+        66.0
+      ],
+      "cases": {
+        "d2k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            2010
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 125.82078402076043,
+          "decode_tps_agg_sum": 125.82078402076043,
+          "prefill_tps_slot_mean": 2709.6288886881757,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 1.7663750648498535,
+          "vram_mib": 35078.8671875,
+          "text0_prefix": "In 2000 Boulter had a guest @-@ starring role on the television series The Bill ; he portrayed \" Scott Parry \" in the episode , \" In Safe Hands \" . Boulter star",
+          "all_finite": true
+        },
+        "d2k_np8_primed": {
+          "n_slots": 8,
+          "primed": true,
+          "prompt_n_each": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "cache_n_each": [
+            2010,
+            2008,
+            2008,
+            2007,
+            2008,
+            2009,
+            2006,
+            2007
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 54.115408771763526,
+          "decode_tps_agg_sum": 432.9232701741082,
+          "prefill_tps_slot_mean": 15.685622608966643,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 2.495722770690918,
+          "vram_mib": 35081.8984375,
+          "text0_prefix": " \u2022 In 2000 Boulter had a guest @-@ starring role on the television series The Bill ; he portrayed \" Scott Parry \" in the episode , \" In Safe Hands \" . Boulter s",
+          "all_finite": false
+        },
+        "d16k_np4_primed": {
+          "n_slots": 4,
+          "primed": true,
+          "prompt_n_each": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "cache_n_each": [
+            16018,
+            16019,
+            16024,
+            16011
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 71.70399363806501,
+          "decode_tps_agg_sum": 286.81597455226006,
+          "prefill_tps_slot_mean": 20.419169140494297,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 1.9462597370147705,
+          "vram_mib": 35082.1796875,
+          "text0_prefix": " - The discussion should be clear and easy to understand.\n  - The discussion should be clear and easy to understand.\n  - The discussion should be clear and easy",
+          "all_finite": true
+        }
+      },
+      "load_s": 3.4978294372558594,
+      "hip_graph_warnings": 0,
+      "nan_inf_log_lines": 0,
+      "port_free_after": true
+    },
+    {
+      "lane": "L2_qwen4_q4",
+      "ver": "v12",
+      "round": 3,
+      "hbm_before_c": [
+        66.0,
+        66.0,
+        65.0,
+        69.0
+      ],
+      "cases": {
+        "d2k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            2010
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 108.72492000648953,
+          "decode_tps_agg_sum": 108.72492000648953,
+          "prefill_tps_slot_mean": 2175.9157520062267,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 2.108473300933838,
+          "vram_mib": 35094.43359375,
+          "text0_prefix": "In 2000 Boulter had a guest @-@ starring role on the television series The Bill ; he portrayed \" Scott Parry \" in the episode , \" In Safe Hands \" . Boulter star",
+          "all_finite": true
+        },
+        "d2k_np8_primed": {
+          "n_slots": 8,
+          "primed": true,
+          "prompt_n_each": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "cache_n_each": [
+            2010,
+            2008,
+            2008,
+            2007,
+            2008,
+            2009,
+            2006,
+            2007
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 50.94000518882387,
+          "decode_tps_agg_sum": 407.52004151059094,
+          "prefill_tps_slot_mean": 14.590546486947483,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 2.739635467529297,
+          "vram_mib": 35096.6953125,
+          "text0_prefix": " \u2022 In 2000 Boulter had a guest @-@ starring role on the television series The Bill ; he portrayed \" Scott Parry \" in the episode , \" In Safe Hands \" . Boulter s",
+          "all_finite": false
+        },
+        "d16k_np4_primed": {
+          "n_slots": 4,
+          "primed": true,
+          "prompt_n_each": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "cache_n_each": [
+            16018,
+            16019,
+            16024,
+            16011
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 44.00517448286293,
+          "decode_tps_agg_sum": 176.0206979314517,
+          "prefill_tps_slot_mean": 22.756261218977745,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "wall_s": 3.014463424682617,
+          "vram_mib": 35096.69921875,
+          "text0_prefix": " - What is the most important thing to remember about Du Fu?\n  - What is the most important thing to remember about One Direction?\n  - What is the most importan",
+          "all_finite": true
+        }
+      },
+      "load_s": 3.455233097076416,
+      "hip_graph_warnings": 0,
+      "nan_inf_log_lines": 0,
+      "port_free_after": true
+    },
+    {
+      "lane": "L3_27b_q8_df2",
+      "ver": "v12",
+      "round": 0,
+      "hbm_before_c": [
+        66.0,
+        67.0,
+        65.0,
+        69.0
+      ],
+      "cases": {
+        "d2k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            2010
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 86.99020680562445,
+          "decode_tps_agg_sum": 86.99020680562445,
+          "prefill_tps_slot_mean": 727.9406811641546,
+          "draft_n": 239,
+          "draft_n_accepted": 92,
+          "draft_acc": 0.38493723849372385,
+          "wall_s": 4.23502254486084,
+          "vram_mib": 43550.73828125,
+          "text0_prefix": "What is the life of Du Fu?\n\nBased on the text provided, the life of Du Fu (712\u2013770) can be summarized as a journey from a promising scholar to a wandering poet ",
+          "all_finite": false
+        },
+        "d2k_np4": {
+          "n_slots": 4,
+          "primed": false,
+          "prompt_n_each": [
+            2010,
+            2008,
+            2008,
+            2007
+          ],
+          "cache_n_each": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 36.595120694549585,
+          "decode_tps_agg_sum": 146.38048277819834,
+          "prefill_tps_slot_mean": 347.66484091174306,
+          "draft_n": 870,
+          "draft_n_accepted": 381,
+          "draft_acc": 0.4379310344827586,
+          "wall_s": 14.24973464012146,
+          "vram_mib": 43682.828125,
+          "text0_prefix": "What is the life of Du Fu?\n\nBased on the text provided, the life of Du Fu (712\u2013770) can be summarized as a journey from a promising scholar to a wandering poet ",
+          "all_finite": false
+        },
+        "d16k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            16018
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 86.54478726547546,
+          "decode_tps_agg_sum": 86.54478726547546,
+          "prefill_tps_slot_mean": 1095.0553581315723,
+          "draft_n": 235,
+          "draft_n_accepted": 93,
+          "draft_acc": 0.39574468085106385,
+          "wall_s": 16.118119478225708,
+          "vram_mib": 43689.97265625,
+          "text0_prefix": "What is the fate of Hy\u016bga?\n\nBased on the text provided, the fate of **Hy\u016bga** is as follows:\n\nDuring the American airstrikes in **July 1945**, Hy\u016bga was a prima",
+          "all_finite": true
+        },
+        "d16k_np4": {
+          "n_slots": 4,
+          "primed": false,
+          "prompt_n_each": [
+            16018,
+            16019,
+            16024,
+            16011
+          ],
+          "cache_n_each": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 12.380631398175678,
+          "decode_tps_agg_sum": 49.52252559270271,
+          "prefill_tps_slot_mean": 551.2032608934265,
+          "draft_n": 967,
+          "draft_n_accepted": 366,
+          "draft_acc": 0.3784901758014478,
+          "wall_s": 82.16606545448303,
+          "vram_mib": 43690.66015625,
+          "text0_prefix": "What is the fate of Hy\u016bga?\n\nBased on the text provided, the fate of **Hy\u016bga** is as follows:\n\nDuring the American airstrikes in **July 1945**, Hy\u016bga was a prima",
+          "all_finite": true
+        }
+      },
+      "load_s": 3.4774506092071533,
+      "hip_graph_warnings": 0,
+      "nan_inf_log_lines": 0,
+      "port_free_after": true
+    },
+    {
+      "lane": "L3_27b_q8_df2",
+      "ver": "v13",
+      "round": 1,
+      "hbm_before_c": [
+        80.0,
+        80.0,
+        80.0,
+        83.0
+      ],
+      "cases": {
+        "d2k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            2010
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 64.53942047634126,
+          "decode_tps_agg_sum": 64.53942047634126,
+          "prefill_tps_slot_mean": 835.3236338822227,
+          "draft_n": 286,
+          "draft_n_accepted": 85,
+          "draft_acc": 0.2972027972027972,
+          "wall_s": 4.405366659164429,
+          "vram_mib": 43558.1640625,
+          "text0_prefix": "What is the next sentence?\n\nBased on the text provided, the narrative follows Du Fu's life chronologically. The last sentence ends with the year 754, and the pr",
+          "all_finite": true
+        },
+        "d2k_np4": {
+          "n_slots": 4,
+          "primed": false,
+          "prompt_n_each": [
+            2010,
+            2008,
+            2008,
+            2007
+          ],
+          "cache_n_each": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 35.17021827570958,
+          "decode_tps_agg_sum": 140.68087310283832,
+          "prefill_tps_slot_mean": 323.93169392964626,
+          "draft_n": 927,
+          "draft_n_accepted": 371,
+          "draft_acc": 0.4002157497303128,
+          "wall_s": 14.704318046569824,
+          "vram_mib": 43688.10546875,
+          "text0_prefix": "What is the next sentence?\n\nBased on the text provided, the narrative follows Du Fu's life chronologically. The last sentence ends with the year 754, and the pr",
+          "all_finite": false
+        },
+        "d16k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            16018
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 51.60605709968314,
+          "decode_tps_agg_sum": 51.60605709968314,
+          "prefill_tps_slot_mean": 1188.7829298549052,
+          "draft_n": 245,
+          "draft_n_accepted": 91,
+          "draft_acc": 0.37142857142857144,
+          "wall_s": 15.986696004867554,
+          "vram_mib": 43785.5390625,
+          "text0_prefix": "What is the final outcome for the Ise-class battleships?\n\nBased on the text provided, the final outcome for the *Ise*-class battleships (*Ise* and *Hy\u016bga*) was ",
+          "all_finite": true
+        },
+        "d16k_np4": {
+          "n_slots": 4,
+          "primed": false,
+          "prompt_n_each": [
+            16018,
+            16019,
+            16024,
+            16011
+          ],
+          "cache_n_each": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 11.571736230320367,
+          "decode_tps_agg_sum": 46.28694492128147,
+          "prefill_tps_slot_mean": 612.9817167964763,
+          "draft_n": 996,
+          "draft_n_accepted": 363,
+          "draft_acc": 0.3644578313253012,
+          "wall_s": 82.90580606460571,
+          "vram_mib": 43785.8203125,
+          "text0_prefix": "What is the fate of Hy\u016bga?\n\nBased on the text provided, the fate of **Hy\u016bga** is as follows:\n\nDuring the American airstrikes in **July 1945**, Hy\u016bga was a prima",
+          "all_finite": true
+        }
+      },
+      "load_s": 3.383943557739258,
+      "hip_graph_warnings": 0,
+      "nan_inf_log_lines": 0,
+      "port_free_after": true
+    },
+    {
+      "lane": "L3_27b_q8_df2",
+      "ver": "v13",
+      "round": 2,
+      "hbm_before_c": [
+        77.0,
+        77.0,
+        77.0,
+        80.0
+      ],
+      "cases": {
+        "d2k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            2010
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 69.06215216010764,
+          "decode_tps_agg_sum": 69.06215216010764,
+          "prefill_tps_slot_mean": 954.5818504070508,
+          "draft_n": 286,
+          "draft_n_accepted": 85,
+          "draft_acc": 0.2972027972027972,
+          "wall_s": 3.974886178970337,
+          "vram_mib": 43558.17578125,
+          "text0_prefix": "What is the next sentence?\n\nBased on the text provided, the narrative follows Du Fu's life chronologically. The last sentence ends with the year 754, and the pr",
+          "all_finite": true
+        },
+        "d2k_np4": {
+          "n_slots": 4,
+          "primed": false,
+          "prompt_n_each": [
+            2010,
+            2008,
+            2008,
+            2007
+          ],
+          "cache_n_each": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 36.154643734111005,
+          "decode_tps_agg_sum": 144.61857493644402,
+          "prefill_tps_slot_mean": 334.87559576043043,
+          "draft_n": 927,
+          "draft_n_accepted": 371,
+          "draft_acc": 0.4002157497303128,
+          "wall_s": 14.053958654403687,
+          "vram_mib": 43688.15234375,
+          "text0_prefix": "What is the next sentence?\n\nBased on the text provided, the narrative follows Du Fu's life chronologically. The last sentence ends with the year 754, and the pr",
+          "all_finite": false
+        },
+        "d16k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            16018
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 51.75759492160948,
+          "decode_tps_agg_sum": 51.75759492160948,
+          "prefill_tps_slot_mean": 1184.2833810174118,
+          "draft_n": 245,
+          "draft_n_accepted": 91,
+          "draft_acc": 0.37142857142857144,
+          "wall_s": 16.028002500534058,
+          "vram_mib": 43785.5625,
+          "text0_prefix": "What is the final outcome for the Ise-class battleships?\n\nBased on the text provided, the final outcome for the *Ise*-class battleships (*Ise* and *Hy\u016bga*) was ",
+          "all_finite": true
+        },
+        "d16k_np4": {
+          "n_slots": 4,
+          "primed": false,
+          "prompt_n_each": [
+            16018,
+            16019,
+            16024,
+            16011
+          ],
+          "cache_n_each": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 12.850531564331153,
+          "decode_tps_agg_sum": 51.40212625732461,
+          "prefill_tps_slot_mean": 616.9581342394354,
+          "draft_n": 996,
+          "draft_n_accepted": 363,
+          "draft_acc": 0.3644578313253012,
+          "wall_s": 81.66316771507263,
+          "vram_mib": 43785.921875,
+          "text0_prefix": "What is the fate of Hy\u016bga?\n\nBased on the text provided, the fate of **Hy\u016bga** is as follows:\n\nDuring the American airstrikes in **July 1945**, Hy\u016bga was a prima",
+          "all_finite": true
+        }
+      },
+      "load_s": 3.4495368003845215,
+      "hip_graph_warnings": 0,
+      "nan_inf_log_lines": 0,
+      "port_free_after": true
+    },
+    {
+      "lane": "L3_27b_q8_df2",
+      "ver": "v12",
+      "round": 3,
+      "hbm_before_c": [
+        77.0,
+        77.0,
+        77.0,
+        80.0
+      ],
+      "cases": {
+        "d2k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            2010
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 85.76335077411474,
+          "decode_tps_agg_sum": 85.76335077411474,
+          "prefill_tps_slot_mean": 920.7221576596984,
+          "draft_n": 239,
+          "draft_n_accepted": 92,
+          "draft_acc": 0.38493723849372385,
+          "wall_s": 3.6913042068481445,
+          "vram_mib": 43551.37109375,
+          "text0_prefix": "What is the life of Du Fu?\n\nBased on the text provided, the life of Du Fu (712\u2013770) can be summarized as a journey from a promising scholar to a wandering poet ",
+          "all_finite": false
+        },
+        "d2k_np4": {
+          "n_slots": 4,
+          "primed": false,
+          "prompt_n_each": [
+            2010,
+            2008,
+            2008,
+            2007
+          ],
+          "cache_n_each": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 36.664125993574345,
+          "decode_tps_agg_sum": 146.65650397429738,
+          "prefill_tps_slot_mean": 330.41886445380464,
+          "draft_n": 870,
+          "draft_n_accepted": 381,
+          "draft_acc": 0.4379310344827586,
+          "wall_s": 14.041515588760376,
+          "vram_mib": 43681.203125,
+          "text0_prefix": "What is the life of Du Fu?\n\nBased on the text provided, the life of Du Fu (712\u2013770) can be summarized as a journey from a promising scholar to a wandering poet ",
+          "all_finite": false
+        },
+        "d16k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            16018
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 49.94601538103152,
+          "decode_tps_agg_sum": 49.94601538103152,
+          "prefill_tps_slot_mean": 1020.461599287193,
+          "draft_n": 242,
+          "draft_n_accepted": 92,
+          "draft_acc": 0.38016528925619836,
+          "wall_s": 18.287769556045532,
+          "vram_mib": 43688.55859375,
+          "text0_prefix": "What is the fate of Hy\u016bga?\n\nBased on the text provided, the fate of **Hy\u016bga** is as follows:\n\nDuring the American airstrikes in **July 1945**, Hy\u016bga was a prima",
+          "all_finite": true
+        },
+        "d16k_np4": {
+          "n_slots": 4,
+          "primed": false,
+          "prompt_n_each": [
+            16018,
+            16019,
+            16024,
+            16011
+          ],
+          "cache_n_each": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 12.38030127293581,
+          "decode_tps_agg_sum": 49.52120509174324,
+          "prefill_tps_slot_mean": 569.7256192430823,
+          "draft_n": 928,
+          "draft_n_accepted": 373,
+          "draft_acc": 0.4019396551724138,
+          "wall_s": 88.50895738601685,
+          "vram_mib": 43688.92578125,
+          "text0_prefix": "What is the fate of Hy\u016bga?\n\nBased on the text provided, the fate of **Hy\u016bga** is as follows:\n\nDuring the American airstrikes in **July 1945**, Hy\u016bga was a prima",
+          "all_finite": true
+        }
+      },
+      "load_s": 3.4525837898254395,
+      "hip_graph_warnings": 0,
+      "nan_inf_log_lines": 0,
+      "port_free_after": true
+    },
+    {
+      "lane": "L4_27b_q4_df2",
+      "ver": "v12",
+      "round": 0,
+      "hbm_before_c": [
+        78.0,
+        79.0,
+        78.0,
+        81.0
+      ],
+      "cases": {
+        "d2k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            2010
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 88.89271621417032,
+          "decode_tps_agg_sum": 88.89271621417032,
+          "prefill_tps_slot_mean": 902.3949832226365,
+          "draft_n": 198,
+          "draft_n_accepted": 98,
+          "draft_acc": 0.494949494949495,
+          "wall_s": 3.6831836700439453,
+          "vram_mib": 31723.6484375,
+          "text0_prefix": "What was the name of the actor who played the role of \"Scott\" in the play Herons?\n\nBased on the text provided, the actor who played the role of \"Scott\" in the p",
+          "all_finite": true
+        },
+        "d2k_np4": {
+          "n_slots": 4,
+          "primed": false,
+          "prompt_n_each": [
+            2010,
+            2008,
+            2008,
+            2007
+          ],
+          "cache_n_each": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 26.734232541548494,
+          "decode_tps_agg_sum": 106.93693016619397,
+          "prefill_tps_slot_mean": 313.3192071581396,
+          "draft_n": 921,
+          "draft_n_accepted": 372,
+          "draft_acc": 0.40390879478827363,
+          "wall_s": 14.708953857421875,
+          "vram_mib": 31878.8515625,
+          "text0_prefix": "What was the name of the actor who played the role of \"Scott\" in the play Herons?\n\nBased on the text provided, the actor who played the role of \"Scott\" in the p",
+          "all_finite": true
+        },
+        "d16k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            16018
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 71.00771598688797,
+          "decode_tps_agg_sum": 71.00771598688797,
+          "prefill_tps_slot_mean": 965.8117241150188,
+          "draft_n": 230,
+          "draft_n_accepted": 93,
+          "draft_acc": 0.4043478260869565,
+          "wall_s": 18.415774822235107,
+          "vram_mib": 31886.5078125,
+          "text0_prefix": "What is the fate of Hy\u016bga?\n\nBased on the text provided, the fate of **Hy\u016bga** is as follows:\n\nDuring the American airstrikes in **July 1945**, Hy\u016bga was a prima",
+          "all_finite": true
+        },
+        "d16k_np4": {
+          "n_slots": 4,
+          "primed": false,
+          "prompt_n_each": [
+            16018,
+            16019,
+            16024,
+            16011
+          ],
+          "cache_n_each": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 16.923487837285872,
+          "decode_tps_agg_sum": 67.69395134914349,
+          "prefill_tps_slot_mean": 558.5022431489366,
+          "draft_n": 827,
+          "draft_n_accepted": 386,
+          "draft_acc": 0.4667472793228537,
+          "wall_s": 88.75469207763672,
+          "vram_mib": 31887.2109375,
+          "text0_prefix": "What is the fate of Hy\u016bga?\n\nBased on the text provided, the fate of **Hy\u016bga** is as follows:\n\nDuring the American airstrikes in **July 1945**, Hy\u016bga was a prima",
+          "all_finite": true
+        }
+      },
+      "load_s": 2.744096517562866,
+      "hip_graph_warnings": 0,
+      "nan_inf_log_lines": 0,
+      "port_free_after": true
+    },
+    {
+      "lane": "L4_27b_q4_df2",
+      "ver": "v13",
+      "round": 1,
+      "hbm_before_c": [
+        80.0,
+        80.0,
+        80.0,
+        83.0
+      ],
+      "cases": {
+        "d2k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            2010
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 75.86988078352249,
+          "decode_tps_agg_sum": 75.86988078352249,
+          "prefill_tps_slot_mean": 917.0088721748941,
+          "draft_n": 218,
+          "draft_n_accepted": 95,
+          "draft_acc": 0.43577981651376146,
+          "wall_s": 3.8951332569122314,
+          "vram_mib": 31730.30859375,
+          "text0_prefix": "What was the name of the actor who played the role of \"Scott\" in the play Herons?\n\nBased on the text provided, the actor who played the role of \"Scott\" in the p",
+          "all_finite": true
+        },
+        "d2k_np4": {
+          "n_slots": 4,
+          "primed": false,
+          "prompt_n_each": [
+            2010,
+            2008,
+            2008,
+            2007
+          ],
+          "cache_n_each": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 25.960429927049844,
+          "decode_tps_agg_sum": 103.84171970819938,
+          "prefill_tps_slot_mean": 312.39976854176086,
+          "draft_n": 946,
+          "draft_n_accepted": 368,
+          "draft_acc": 0.3890063424947146,
+          "wall_s": 15.091830015182495,
+          "vram_mib": 31885.90234375,
+          "text0_prefix": "What was the name of the actor who played the role of \"Scott\" in the play Herons?\n\nBased on the text provided, the actor who played the role of \"Scott\" in the p",
+          "all_finite": true
+        },
+        "d16k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            16018
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 76.84037193141276,
+          "decode_tps_agg_sum": 76.84037193141276,
+          "prefill_tps_slot_mean": 1085.9705928275364,
+          "draft_n": 209,
+          "draft_n_accepted": 97,
+          "draft_acc": 0.46411483253588515,
+          "wall_s": 16.4453604221344,
+          "vram_mib": 31983.32421875,
+          "text0_prefix": "What is the fate of Hy\u016bga?\n\nBased on the text provided, the fate of **Hy\u016bga** is as follows:\n\nDuring the American airstrikes in **July 1945**, Hy\u016bga was a prima",
+          "all_finite": true
+        },
+        "d16k_np4": {
+          "n_slots": 4,
+          "primed": false,
+          "prompt_n_each": [
+            16018,
+            16019,
+            16024,
+            16011
+          ],
+          "cache_n_each": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 17.376124905445266,
+          "decode_tps_agg_sum": 69.50449962178106,
+          "prefill_tps_slot_mean": 590.1821751865522,
+          "draft_n": 812,
+          "draft_n_accepted": 389,
+          "draft_acc": 0.479064039408867,
+          "wall_s": 83.59627866744995,
+          "vram_mib": 31984.359375,
+          "text0_prefix": "What is the fate of Hy\u016bga?\n\nBased on the text provided, the fate of **Hy\u016bga** is as follows:\n\nDuring the American airstrikes in **July 1945**, Hy\u016bga was a prima",
+          "all_finite": true
+        }
+      },
+      "load_s": 2.8178422451019287,
+      "hip_graph_warnings": 0,
+      "nan_inf_log_lines": 0,
+      "port_free_after": true
+    },
+    {
+      "lane": "L4_27b_q4_df2",
+      "ver": "v13",
+      "round": 2,
+      "hbm_before_c": [
+        78.0,
+        79.0,
+        79.0,
+        81.0
+      ],
+      "cases": {
+        "d2k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            2010
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 79.63774779471878,
+          "decode_tps_agg_sum": 79.63774779471878,
+          "prefill_tps_slot_mean": 911.6026609727028,
+          "draft_n": 218,
+          "draft_n_accepted": 95,
+          "draft_acc": 0.43577981651376146,
+          "wall_s": 3.828376293182373,
+          "vram_mib": 31730.30859375,
+          "text0_prefix": "What was the name of the actor who played the role of \"Scott\" in the play Herons?\n\nBased on the text provided, the actor who played the role of \"Scott\" in the p",
+          "all_finite": true
+        },
+        "d2k_np4": {
+          "n_slots": 4,
+          "primed": false,
+          "prompt_n_each": [
+            2010,
+            2008,
+            2008,
+            2007
+          ],
+          "cache_n_each": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 26.7127161351445,
+          "decode_tps_agg_sum": 106.850864540578,
+          "prefill_tps_slot_mean": 316.59269387526297,
+          "draft_n": 946,
+          "draft_n_accepted": 368,
+          "draft_acc": 0.3890063424947146,
+          "wall_s": 14.757627725601196,
+          "vram_mib": 31885.90234375,
+          "text0_prefix": "What was the name of the actor who played the role of \"Scott\" in the play Herons?\n\nBased on the text provided, the actor who played the role of \"Scott\" in the p",
+          "all_finite": true
+        },
+        "d16k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            16018
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 77.53689514407021,
+          "decode_tps_agg_sum": 77.53689514407021,
+          "prefill_tps_slot_mean": 1098.9022297397191,
+          "draft_n": 209,
+          "draft_n_accepted": 97,
+          "draft_acc": 0.46411483253588515,
+          "wall_s": 16.25472593307495,
+          "vram_mib": 31983.32421875,
+          "text0_prefix": "What is the fate of Hy\u016bga?\n\nBased on the text provided, the fate of **Hy\u016bga** is as follows:\n\nDuring the American airstrikes in **July 1945**, Hy\u016bga was a prima",
+          "all_finite": true
+        },
+        "d16k_np4": {
+          "n_slots": 4,
+          "primed": false,
+          "prompt_n_each": [
+            16018,
+            16019,
+            16024,
+            16011
+          ],
+          "cache_n_each": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 17.176184195213914,
+          "decode_tps_agg_sum": 68.70473678085565,
+          "prefill_tps_slot_mean": 594.7668999097006,
+          "draft_n": 812,
+          "draft_n_accepted": 389,
+          "draft_acc": 0.479064039408867,
+          "wall_s": 83.14915800094604,
+          "vram_mib": 31984.50390625,
+          "text0_prefix": "What is the fate of Hy\u016bga?\n\nBased on the text provided, the fate of **Hy\u016bga** is as follows:\n\nDuring the American airstrikes in **July 1945**, Hy\u016bga was a prima",
+          "all_finite": true
+        }
+      },
+      "load_s": 2.7339210510253906,
+      "hip_graph_warnings": 0,
+      "nan_inf_log_lines": 0,
+      "port_free_after": true
+    },
+    {
+      "lane": "L4_27b_q4_df2",
+      "ver": "v12",
+      "round": 3,
+      "hbm_before_c": [
+        80.0,
+        80.0,
+        80.0,
+        83.0
+      ],
+      "cases": {
+        "d2k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            2010
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 87.24689029589646,
+          "decode_tps_agg_sum": 87.24689029589646,
+          "prefill_tps_slot_mean": 899.5663284714982,
+          "draft_n": 198,
+          "draft_n_accepted": 98,
+          "draft_acc": 0.494949494949495,
+          "wall_s": 3.717677593231201,
+          "vram_mib": 31723.91015625,
+          "text0_prefix": "What was the name of the actor who played the role of \"Scott\" in the play Herons?\n\nBased on the text provided, the actor who played the role of \"Scott\" in the p",
+          "all_finite": true
+        },
+        "d2k_np4": {
+          "n_slots": 4,
+          "primed": false,
+          "prompt_n_each": [
+            2010,
+            2008,
+            2008,
+            2007
+          ],
+          "cache_n_each": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 26.138345863896383,
+          "decode_tps_agg_sum": 104.55338345558553,
+          "prefill_tps_slot_mean": 306.0938742005435,
+          "draft_n": 921,
+          "draft_n_accepted": 372,
+          "draft_acc": 0.40390879478827363,
+          "wall_s": 15.12633228302002,
+          "vram_mib": 31878.96484375,
+          "text0_prefix": "What was the name of the actor who played the role of \"Scott\" in the play Herons?\n\nBased on the text provided, the actor who played the role of \"Scott\" in the p",
+          "all_finite": true
+        },
+        "d16k_np1": {
+          "n_slots": 1,
+          "primed": false,
+          "prompt_n_each": [
+            16018
+          ],
+          "cache_n_each": [
+            0
+          ],
+          "predicted_n_each": [
+            128
+          ],
+          "decode_tps_slot_mean": 68.59684615281556,
+          "decode_tps_agg_sum": 68.59684615281556,
+          "prefill_tps_slot_mean": 944.9070465832448,
+          "draft_n": 230,
+          "draft_n_accepted": 93,
+          "draft_acc": 0.4043478260869565,
+          "wall_s": 18.84533166885376,
+          "vram_mib": 31886.2578125,
+          "text0_prefix": "What is the fate of Hy\u016bga?\n\nBased on the text provided, the fate of **Hy\u016bga** is as follows:\n\nDuring the American airstrikes in **July 1945**, Hy\u016bga was a prima",
+          "all_finite": true
+        },
+        "d16k_np4": {
+          "n_slots": 4,
+          "primed": false,
+          "prompt_n_each": [
+            16018,
+            16019,
+            16024,
+            16011
+          ],
+          "cache_n_each": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "predicted_n_each": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "decode_tps_slot_mean": 16.67322418515232,
+          "decode_tps_agg_sum": 66.69289674060929,
+          "prefill_tps_slot_mean": 553.5533021567543,
+          "draft_n": 827,
+          "draft_n_accepted": 386,
+          "draft_acc": 0.4667472793228537,
+          "wall_s": 89.51707744598389,
+          "vram_mib": 31887.23828125,
+          "text0_prefix": "What is the fate of Hy\u016bga?\n\nBased on the text provided, the fate of **Hy\u016bga** is as follows:\n\nDuring the American airstrikes in **July 1945**, Hy\u016bga was a prima",
+          "all_finite": true
+        }
+      },
+      "load_s": 2.861903429031372,
+      "hip_graph_warnings": 0,
+      "nan_inf_log_lines": 0,
+      "port_free_after": true
+    }
+  ]
+}
