@@ -1,0 +1,49 @@
+{
+  "branch": "production-consolidated-v13",
+  "commit": "940a961bf10a1f0663a0695acfb196e32b18ae61",
+  "short_sha": "940a961bf",
+  "sealed_dir": "/mnt/raid0/llm/kernels/builds/gpu-20261212-940a961bf-v13",
+  "sha256sums_entries": 23,
+  "llama_server_version": "[moe-wsum-fold] MOE_WSUM_FOLD enabled\n[ggml-cpu] OPT-4 GGML_CPU_SIBLING_GEMV=1: sibling GEMV src1 quant cache ON\nversion: 11517 (940a961bf)\nbuilt with GNU 15.2.0 for Linux x86_64",
+  "device": "HIP_VISIBLE_DEVICES=1 (rocm-smi GPU[0])",
+  "unit_and_tbo_gate_log": "/mnt/raid0/llm/tmp/v13_gpu_gate_940a961bf.log",
+  "live_role_smokes": {
+    "gpu0_role_qwen4_35b_a3b_q4km": {
+      "decode_tps": 145.56537363674616,
+      "prefill_tps": 285.8542959817053,
+      "predicted_n": 64,
+      "draft_n": 0,
+      "draft_n_accepted": 0,
+      "text": "1.  The first paragraph must describe the fundamental operational differences between the two protocols.\n2.  The second paragraph must explain why a developer would choose one over the other, specific",
+      "hip_graph_warnings": 0,
+      "nan_inf_lines": 0,
+      "port_free_after": true
+    },
+    "gpu1_role_q38fn_exl3_dflash2": {
+      "decode_tps": 56.21416895695488,
+      "prefill_tps": 50.146858657496956,
+      "predicted_n": 64,
+      "draft_n": 144,
+      "draft_n_accepted": 41,
+      "text": "1. First paragraph: TCP\n2. Second paragraph: UDP\n\n<think>\nThe user wants a clear, concise explanation of TCP vs UDP in exactly two paragraphs. Let me structure this clearly: first paragraph covers TCP",
+      "hip_graph_warnings": 0,
+      "nan_inf_lines": 0,
+      "port_free_after": true
+    }
+  },
+  "production_symlinks_untouched": true,
+  "unit_and_kernel_gates": {
+    "test-fold-guard-h12": "PASS (11/11, 5 loud death guards)",
+    "test-qsa-multi-seq": "PASS",
+    "test-cpu-qsa-mask-elide": "PASS (3888/3888 bit-exact, max_abs=0)",
+    "test-exl3": "ALL PASS",
+    "test-exl3-hip-parity": "PASS (1520/1520, fail=0)",
+    "test-inkling2-anchor-strided": "OK",
+    "test-inkling2-dspark": "PASS (r=1..7 rollback verified)",
+    "tbo_MUL_MAT_ID_ROCm0": "OK (2/2 backends passed)",
+    "tbo_CUMSUM_ROCm0": "OK (2/2 backends passed)",
+    "tbo_DSV4_HC_POST_ROCm0": "OK (2/2 backends passed)",
+    "tbo_FLASH_ATTN_EXT_ROCm0": "0 failures on all production head sizes (hsk=64/80/96/112/128/256/512/576), kv_rows, gqav, and asymmetric KV; 37 known pre-existing hsk=192 f16/f16 tolerance overruns (ERR 0.00068-0.00127 > 0.000500)"
+  },
+  "sha256sums_verified": true
+}
