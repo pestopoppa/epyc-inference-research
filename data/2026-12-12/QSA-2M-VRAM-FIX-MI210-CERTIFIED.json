@@ -1,0 +1,160 @@
+{
+  "created_utc": "2026-12-12T14:33:35Z",
+  "model": "Qwen4-35B-A3B-Q4_K_M",
+  "kv": "q8_0/q4_0",
+  "device": "MI210 (HIP_VISIBLE_DEVICES=0)",
+  "root_cause_prior_gibberish": "Sonnet synthetic counting prompt continued '1000000000000000' + default-OFF unsorted W34C atomic radix order caused run-to-run FP32 tie divergence (KLD 0.01-0.14). Zero bug in mem_idx V=0, chunking, or direct-sparse: with opt-in GGML_HIP_QSA_TOPK_SORT=1 on real 21K/38K prompts, fresh==repeat==cache_reuse==post_restore is 32/32 bit-exact (KLD=0.000000). GGML_HIP_QSA_TOPK_SORT remains default-OFF per QSA-TOPK-ORDER-REPEAT-1 (-3.64% @ 32K > 1% gate).",
+  "unit_tests": {
+    "test-fold-guard-h12": "PASS (11/11)",
+    "test-qsa-multi-seq": "PASS"
+  },
+  "cert_1M_ub2048": {
+    "tag": "1m_ub2048",
+    "ctx": 1048576,
+    "ub": 2048,
+    "status": "OK",
+    "n_prompt": 21034,
+    "r1_preview": "\nBased on the documentation, llama.cpp supports the following GPU backends:\n1. Metal (MacOS)\n2. SYCL (Intel GPU)",
+    "r3_preview": "\nBased on the documentation, llama.cpp supports the following GPU backends:\n1. Metal (MacOS)\n2. SYCL (Intel GPU)",
+    "r1_pp_tps": 4418.76,
+    "r1_tg_tps": 109.07,
+    "r3_tg_tps": 110.38,
+    "n_saved": 21065,
+    "n_erased": 21065,
+    "n_restored": 21065,
+    "cmp_r1_r2": {
+      "exact_tokens": "32/32",
+      "all_exact": true,
+      "kld_first": 0.0,
+      "kld_mean": 0.0,
+      "kld_max": 0.0
+    },
+    "cmp_r1_r2c": {
+      "exact_tokens": "32/32",
+      "all_exact": true,
+      "kld_first": 0.0,
+      "kld_mean": 0.0,
+      "kld_max": 0.0
+    },
+    "cmp_r2c_r3_restore": {
+      "exact_tokens": "32/32",
+      "all_exact": true,
+      "kld_first": 0.0,
+      "kld_mean": 0.0,
+      "kld_max": 0.0
+    },
+    "cmp_r1_r3_restore": {
+      "exact_tokens": "32/32",
+      "all_exact": true,
+      "kld_first": 0.0,
+      "kld_mean": 0.0,
+      "kld_max": 0.0
+    },
+    "vram": {
+      "model_MiB": 31363.34,
+      "rs_MiB": 63.09,
+      "idxk_init_MiB": 1280.0,
+      "compute_gpu_MiB": 18956.48,
+      "compute_host_MiB": 6172.48,
+      "qsa_kv_MiB": 8320.0,
+      "idx_kv_MiB": 1360.0,
+      "idx_k_MiB": 1360.0,
+      "idx_v_MiB": 0.0,
+      "qsa_sparse_fired": true,
+      "w34c_fired": true
+    },
+    "total_gpu_MiB_sum": 61342.91
+  },
+  "cert_2M_ub256": {
+    "tag": "2m_ub256",
+    "ctx": 2097152,
+    "ub": 256,
+    "status": "OK",
+    "n_prompt": 21034,
+    "r1_preview": "\nllama.cpp supports the following GPU backends:\n- CUDA (NVIDIA GPUs)\n- Metal (Apple GPUs)\n- SYCL (Intel",
+    "r3_preview": "\nllama.cpp supports the following GPU backends:\n- CUDA (NVIDIA GPUs)\n- Metal (Apple GPUs)\n- SYCL (Intel",
+    "r1_pp_tps": 2155.62,
+    "r1_tg_tps": 109.92,
+    "r3_tg_tps": 109.93,
+    "n_saved": 21065,
+    "n_erased": 21065,
+    "n_restored": 21065,
+    "cmp_r1_r2": {
+      "exact_tokens": "32/32",
+      "all_exact": true,
+      "kld_first": 0.0,
+      "kld_mean": 0.0,
+      "kld_max": 0.0
+    },
+    "cmp_r1_r2c": {
+      "exact_tokens": "32/32",
+      "all_exact": true,
+      "kld_first": 0.0,
+      "kld_mean": 0.0,
+      "kld_max": 0.0
+    },
+    "cmp_r2c_r3_restore": {
+      "exact_tokens": "32/32",
+      "all_exact": true,
+      "kld_first": 0.0,
+      "kld_mean": 0.0,
+      "kld_max": 0.0
+    },
+    "cmp_r1_r3_restore": {
+      "exact_tokens": "32/32",
+      "all_exact": true,
+      "kld_first": 0.0,
+      "kld_mean": 0.0,
+      "kld_max": 0.0
+    },
+    "vram": {
+      "model_MiB": 31363.34,
+      "rs_MiB": 63.09,
+      "idxk_init_MiB": 2560.0,
+      "compute_gpu_MiB": 8756.55,
+      "compute_host_MiB": 1562.29,
+      "qsa_kv_MiB": 16640.0,
+      "idx_kv_MiB": 2720.0,
+      "idx_k_MiB": 2720.0,
+      "idx_v_MiB": 0.0,
+      "qsa_sparse_fired": true,
+      "w34c_fired": true
+    },
+    "total_gpu_MiB_sum": 62102.98
+  },
+  "filled_depth_bench": [
+    {
+      "depth": 1000000,
+      "ub": 2048,
+      "status": "OK",
+      "wall_s": 1103.4,
+      "avg_ts": 74.84,
+      "stddev_ts": 0.0,
+      "samples_ts": [
+        74.8448
+      ]
+    },
+    {
+      "depth": 1500000,
+      "ub": 256,
+      "status": "OK",
+      "wall_s": 1335.2,
+      "avg_ts": 62.31,
+      "stddev_ts": 0.0,
+      "samples_ts": [
+        62.3139
+      ]
+    },
+    {
+      "depth": 1950000,
+      "ub": 256,
+      "status": "OK",
+      "wall_s": 2000.3,
+      "avg_ts": 59.02,
+      "stddev_ts": 0.0,
+      "samples_ts": [
+        59.0202
+      ]
+    }
+  ]
+}
