@@ -998,6 +998,15 @@ server_mode:
     previous_model: Qwen3.5-35B-A3B-UD-Q4_K_M.gguf
     device: ROCm0
     gpu_device: 0
+    # Optional post-v13 staging note, NOT consumed by the launcher or compiler; primary above is unchanged.
+    thermal_safe_profiles:
+      post_v13_gpu0_qwen4:
+        status: staged_post_v13
+        note: Operator-approved post-v13 lineup keeps Qwen4-35B-A3B on ROCm0 :8070 (frontdoor / worker / try-cheap-first), kv_unified false. Identical to the v12 primary; nothing to switch.
+        device: ROCm0
+        port: 8070
+        kv_unified: false
+        draft: /mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf  # on disk 2026-12-12; no receipt in data/2026-12-12 cited here
     ngl: all
     chat_template:
       served_template_sha256: fa5c7fb06ab489f810663114f507c0473460162d89721c3b6b85081a1b65da4f
@@ -1368,6 +1377,27 @@ server_mode:
           node01_gib: 0.034
           receipt: data/v13-mi210-20261211/ds41f_rocm1_46g_ceiling_20261211.json
           commits: [420ddb30e, c06078ecb]
+      cpu_48t_half_b_nodes23:
+        status: staged_post_v13
+        note: Compressed-consultation / escalation experiments only. The v12 primary above (CPU_32T_COOL_DISJOINT, 32T) stays as is; this profile is an alternate and is not consumed.
+        model: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf
+        env: {HIP_VISIBLE_DEVICES: '-1', LLAMA_DSV41_SPARSE: '1', OMP_NUM_THREADS: '48'}
+        numactl: --cpunodebind=2,3 --interleave=2,3
+        cpus: 48-95  # DIMMG-L; 0% traffic on Node 0/1
+        cpu_shape: CPU_48T_HALF_B  # already declared in epyc-orchestrator/scripts/server/stack_numa.py ("48-95", 48)
+        threads: 48
+        operator_stated_tps: 15  # approximate, operator-supplied; no receipt cited, so unverified
+      cool_node3_services:
+        status: staged_post_v13
+        note: Operator-approved placement. These services are separate from the architect_general server, which takes the 48-95 CPUs under cpu_48t_half_b_nodes23 (CPU_48T_HALF_B).
+        env: {HIP_VISIBLE_DEVICES: '-1'}
+        cpus: 72-79  # Node 3, 2T
+        services: {orchestrator_api: ':8000', bge_large_embedder: ':8090'}
+        overlap_warning: 72-79 lies inside 48-95, so 48T CPU_48T_HALF_B and these services share cores unless the shape excludes them; resolve in the stack_numa landing.
+      exl3_x0b_operator_ruling:
+        status: ruling_note
+        note: EXL3-X0b on Qwen3.8-27B. Operator ruling is to defer the quant switch until Qwen4-27B releases. No change to the architect_critic Q8 config.
+        receipts: [data/2026-12-12/EXL3-27B-W5-Q8HEAD-AND-Q38FN-CTX-MI210.json]
 
   architect_coding:
     deprecated: true
@@ -8019,6 +8049,27 @@ roles:
           mtp_d32k_np1_tg_tps: 53.33  # well below -sm layer's 91.8
           receipt: data/v13-mi210-20261211/dual_mi210_sm_tensor_allreduce_20261211.json
           commit: 9300776de
+      exl3_3p05bpw_dflash2_rocm1:
+        status: staged_post_v13
+        requires_v13_promoted_binary: true
+        role: specialist
+        port: 8083
+        device: ROCm1
+        model: /mnt/raid0/llm/models/exl3-gguf/Qwen3.8-Flash-Next-EXL3-3.05bpw/model-00001-of-00002.gguf  # shard 2 is a symlink to exl3-gguf/qwen4exp-ple-table-ud-iq4nl.split2of2.gguf
+        draft: /mnt/raid0/llm/models/incoai/Qwen3.8-Flash-Next-DFlash2-GGUF/Qwen3.8-Flash-Next-DFlash2-Q8_0.gguf
+        env: {HIP_VISIBLE_DEVICES: '1'}
+        args: -ngl 99 -ot per_layer_token_embd=CPU -fa on -ctk q8_0 -ctv q4_0 -b 2048 -ub 2048 --cache-ram 0 --reasoning off --fit off
+        measured:
+          niah_240K_9of9_exact: true  # 245.6-245.8K tokens, np1 -c 262144
+          niah_decode_tps_range: [37.95, 46.22]
+          vram_peak_np1_mib: 37255  # YARN-FN-0
+          vram_c262144_np1_mib: 50194  # ctx-envelope run
+          receipt: data/2026-12-12/YARN-FN-0-Q38FN-EXL3-262K-MI210.json
+          ctx_receipt: data/2026-12-12/EXL3-27B-W5-Q8HEAD-AND-Q38FN-CTX-MI210.json
+          moe_k5_receipt: data/2026-12-12/EXL3-6-Q38FN-MOE-K5-FAST-MI210.json
+          small_tg_receipt: data/2026-12-12/EXL3-W5-SMALLM-TG-OPT-MI210.json
+        unverified_operator_figures: {vram_gib: [47.4, 54.2], d2k_tps_dflash2: 75.3}  # not found in the four cited receipts; 74.47 / 79.35 d2k are 27B figures
+        naming_note: the on-disk model is Qwen3.8-Flash-Next-EXL3-3.05bpw. The receipts do not support the '125B' label.
     tier: A
     description: "Qwen3.8-Flash-Next UD-IQ4_XS exact local artifact (3 shards). 2026-09-22: PROMOTED
       from research-campaign artifact to the PRODUCTION model backing architect_critic (:8074, CPU),
