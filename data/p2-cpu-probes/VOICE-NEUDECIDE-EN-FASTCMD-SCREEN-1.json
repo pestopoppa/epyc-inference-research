@@ -1,5 +1,261 @@
-{"task":"VOICE-NEUDECIDE-EN-FASTCMD-SCREEN-1","verdict":"BLOCKED_FAIL_CLOSED","reason":"HF repo neuphonic/neudecide (rev fb0157e06da16d887caf041ca7929f96da419e6b, Apache-2.0) is gated (extra_gated_fields: affiliation/role; gated=auto). Unauthenticated resolve/ returns HTTP 401 for all ONNX/config/tokenizer files; no HF_TOKEN on host.",
-"expected_sha256_from_hf_api":{"audio_encoder_q4.onnx":"2ac5c48e1766382736ed8dd4d468568ee583536550fb741ac187219f8cd8da9b","tool_encoder_q4.onnx":"4a5075ee2868d90ea4be3234eae04001be6886c9730e8746421fa17e84313d85","decoder_step_q4.onnx":"ee68bbb4bbca552b909b41cb1fdbfdf0f9f3c852561e18036044ee2ff461e50d","tokenizer.model":"b39d6892d3b27e66a1782ee624d965e5e656c03e9226cbe036a80389090947ad"},
-"downloaded":{"README.md":"9ef0d88c6462dd0f66a5e1fb4dc356480b6d7ec53d6678a756d2c4164b8f6017"},
-"local_tts":"none (piper/espeak-ng/espeak/flite absent)","harness_built":false,"gates":{"false_trigger_le_2pct":null,"tool_acc_ge_85pct":null},
-"unblock":"accept terms on HF with a user account and supply HF_TOKEN (or pre-place files in /mnt/raid0/llm/models/neudecide/); also need a TTS engine for positive corpus."}
+{
+ "task": "VOICE-NEUDECIDE-EN-FASTCMD-SCREEN-1",
+ "model": {
+  "repo": "neuphonic/neudecide",
+  "rev": "fb0157e06da16d887caf041ca7929f96da419e6b",
+  "variant": "q4"
+ },
+ "sha256_verified": {
+  "audio_encoder_q4.onnx": true,
+  "tool_encoder_q4.onnx": true,
+  "decoder_step_q4.onnx": true,
+  "tokenizer.model": true,
+  "README.md": true,
+  "config.json": true,
+  "tokenizer.json": true
+ },
+ "tools": [
+  "search_code",
+  "read_file",
+  "run_tests",
+  "git_status",
+  "check_health",
+  "list_models",
+  "switch_mode",
+  "cancel_task",
+  "summarize_logs",
+  "no_action"
+ ],
+ "corpus": {
+  "commands": 28,
+  "conversation": 24,
+  "noise": 21,
+  "tts": "piper en_US-lessac-medium (qwentts CPU unusable: 134 s prefill/18 tokens)",
+  "real_speech": "10 earnings22 clips"
+ },
+ "whisper_cpp": {
+  "intelligibility_wer_vs_prompt": {
+   "base_1T": 0.121,
+   "base_4T": 0.121,
+   "large-v3-turbo_1T": 0.089,
+   "large-v3-turbo_4T": 0.089
+  },
+  "latency": {
+   "base_1T": {
+    "n": 28,
+    "median_ms": 1390.6,
+    "p90_ms": 1432.8,
+    "mean_ms": 1395.5
+   },
+   "base_4T": {
+    "n": 28,
+    "median_ms": 400.5,
+    "p90_ms": 424.8,
+    "mean_ms": 404.6
+   },
+   "large-v3-turbo_1T": {
+    "n": 28,
+    "median_ms": 27943.0,
+    "p90_ms": 28063.9,
+    "mean_ms": 28034.2
+   },
+   "large-v3-turbo_4T": {
+    "n": 28,
+    "median_ms": 7752.7,
+    "p90_ms": 7804.2,
+    "mean_ms": 7801.5
+   }
+  },
+  "gate_baseline": "base (faster of the two)"
+ },
+ "neudecide": {
+  "1T": {
+   "commands": 28,
+   "tool_name_acc_pct": 100.0,
+   "json_exact_pct": 89.3,
+   "cmd_failures": [
+    {
+     "text": "search the code for retry logic",
+     "got": [
+      {
+       "name": "search_code",
+       "arguments": {
+        "query": "retral logic"
+       }
+      }
+     ]
+    },
+    {
+     "text": "find database timeout in the code base",
+     "got": [
+      {
+       "name": "search_code",
+       "arguments": {
+        "query": "data time out"
+       }
+      }
+     ]
+    },
+    {
+     "text": "search the code for auth middleware",
+     "got": [
+      {
+       "name": "search_code",
+       "arguments": {
+        "query": "off-middleware"
+       }
+      }
+     ]
+    }
+   ],
+   "latency": {
+    "n": 28,
+    "median_ms": 38.9,
+    "p90_ms": 46.3,
+    "mean_ms": 39.5
+   },
+   "latency_all_clips": {
+    "n": 73,
+    "median_ms": 46.3,
+    "p90_ms": 64.6,
+    "mean_ms": 45.9
+   },
+   "tool_encoder_ms": {
+    "n": 73,
+    "median_ms": 102.3,
+    "p90_ms": 106.0,
+    "mean_ms": 103.9
+   },
+   "vad_ms_median": 6.9,
+   "conversation": {
+    "false_trigger_raw_count": 8,
+    "n": 24,
+    "false_trigger_raw_pct": 33.33,
+    "false_trigger_vad_gated_pct": 33.33,
+    "vad_pass_pct": 100.0
+   },
+   "noise": {
+    "false_trigger_raw_count": 21,
+    "n": 21,
+    "false_trigger_raw_pct": 100.0,
+    "false_trigger_vad_gated_pct": 0.0,
+    "vad_pass_pct": 0.0
+   },
+   "combined_false_trigger_raw_pct": 64.44,
+   "combined_false_trigger_vad_gated_pct": 17.78,
+   "commands_passing_vad": 28
+  },
+  "4T": {
+   "commands": 28,
+   "tool_name_acc_pct": 100.0,
+   "json_exact_pct": 89.3,
+   "cmd_failures": [
+    {
+     "text": "search the code for retry logic",
+     "got": [
+      {
+       "name": "search_code",
+       "arguments": {
+        "query": "retral logic"
+       }
+      }
+     ]
+    },
+    {
+     "text": "find database timeout in the code base",
+     "got": [
+      {
+       "name": "search_code",
+       "arguments": {
+        "query": "data time out"
+       }
+      }
+     ]
+    },
+    {
+     "text": "search the code for auth middleware",
+     "got": [
+      {
+       "name": "search_code",
+       "arguments": {
+        "query": "off-middleware"
+       }
+      }
+     ]
+    }
+   ],
+   "latency": {
+    "n": 28,
+    "median_ms": 57.4,
+    "p90_ms": 74.1,
+    "mean_ms": 59.4
+   },
+   "latency_all_clips": {
+    "n": 73,
+    "median_ms": 62.6,
+    "p90_ms": 78.6,
+    "mean_ms": 61.0
+   },
+   "tool_encoder_ms": {
+    "n": 73,
+    "median_ms": 70.6,
+    "p90_ms": 84.1,
+    "mean_ms": 73.7
+   },
+   "vad_ms_median": 8.3,
+   "conversation": {
+    "false_trigger_raw_count": 8,
+    "n": 24,
+    "false_trigger_raw_pct": 33.33,
+    "false_trigger_vad_gated_pct": 33.33,
+    "vad_pass_pct": 100.0
+   },
+   "noise": {
+    "false_trigger_raw_count": 21,
+    "n": 21,
+    "false_trigger_raw_pct": 100.0,
+    "false_trigger_vad_gated_pct": 0.0,
+    "vad_pass_pct": 0.0
+   },
+   "combined_false_trigger_raw_pct": 64.44,
+   "combined_false_trigger_vad_gated_pct": 17.78,
+   "commands_passing_vad": 28
+  }
+ },
+ "gate": {
+  "false_trigger": {
+   "value_pct": 64.44,
+   "limit": "<=2.0",
+   "pass": false
+  },
+  "json_arg_exact_match": {
+   "value_pct": 89.3,
+   "limit": ">=85.0",
+   "pass": true
+  },
+  "latency_lt_whisper": {
+   "neudecide_median_ms": {
+    "1T": 38.9,
+    "4T": 57.4
+   },
+   "whisper_median_ms": {
+    "1T": 1390.6,
+    "4T": 400.5
+   },
+   "pass": true
+  },
+  "verdict": "DROP"
+ },
+ "verdict": "DROP",
+ "pin": "taskset 92-95, HIP_VISIBLE_DEVICES=-1",
+ "per_class_counts": {
+  "1T": {
+   "conversation": 8,
+   "noise": 21
+  },
+  "4T": {
+   "conversation": 8,
+   "noise": 21
+  }
+ }
+}
