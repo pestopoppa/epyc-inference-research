@@ -1,0 +1,55 @@
+{
+ "model": "Qwen4-35B-A3B-Q4_K_M",
+ "binary": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-candidate-20261211/build-hip/bin/llama-bench",
+ "kv": "q8_0/q4_0",
+ "results": [
+  {
+   "depth": 262144,
+   "ub": 256,
+   "status": "OK",
+   "wall_s": 138.7,
+   "avg_ts": 105.999557,
+   "stddev_ts": 1.587665,
+   "samples_ts": [
+    107.122,
+    104.877
+   ]
+  },
+  {
+   "depth": 524288,
+   "ub": 256,
+   "status": "OK",
+   "wall_s": 318.1,
+   "avg_ts": 95.896241,
+   "stddev_ts": 2.967306,
+   "samples_ts": [
+    97.9944,
+    93.798
+   ]
+  },
+  {
+   "depth": 786432,
+   "ub": 256,
+   "status": "OK",
+   "wall_s": 536.2,
+   "avg_ts": 88.470789,
+   "stddev_ts": 2.851129,
+   "samples_ts": [
+    90.4868,
+    86.4547
+   ]
+  },
+  {
+   "depth": 1000000,
+   "ub": 256,
+   "status": "OK",
+   "wall_s": 732.2,
+   "avg_ts": 85.157388,
+   "stddev_ts": 6.743892,
+   "samples_ts": [
+    89.926,
+    80.3887
+   ]
+  }
+ ]
+}
