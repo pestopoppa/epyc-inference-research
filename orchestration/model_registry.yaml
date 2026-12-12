@@ -354,6 +354,15 @@ speculative_decoding_policy:
 # the comprehensive research record (per memory `feedback_registry_scope`).
 #
 kernel_audits:
+  - audit_date: 2026-12-12
+    branch: production-consolidated-v13
+    tip_sha: 940a961bf
+    base_sha: fdfabc802  # v12
+    summary: >
+        ACTIVE PRODUCTION PIN (b11517). Operator cutover executed live: /mnt/raid0/llm/kernels/production/{cpu,gpu}
+        -> *-20261212-940a961bf-v13/bin. GPU-0 :8070 Qwen4-35B-A3B-Q4_K_M --kv-unified -ctk q8_0 -ctv q4_0
+        LLAMA_PLE_PINNED=1 1M ctx (v12 fallback strictly --no-kv-unified); CPU :8074 DS41F 48T cool Nodes 2+3 (48-95);
+        :8000/:8090/:9000/:9002 on Node 0/1 (0-47).
   - audit_date: 2026-04-30
     branch: production-consolidated-v5
     tip_sha: 23bcd6aaf
@@ -728,8 +737,8 @@ runtime_defaults:
       server_urls:
         - "http://127.0.0.1:8090"
       env: {HIP_VISIBLE_DEVICES: "-1"}
-      numactl: --cpunodebind=3 --membind=3
-      cpus: 72-79  # shared with uvicorn :8000
+      numactl: --cpunodebind=0,1 --membind=0,1  # v13 placement: light bursty Node 0/1, disjoint from Nodes 2+3 (48-95)
+      cpus: 0-47  # shared with uvicorn :8000 (2T embedder)
       server_url: "http://127.0.0.1:8090"  # Primary (for single-server fallback)
       use_server: true  # Try HTTP server first (2-5ms vs 50-200ms subprocess)
       pooling: cls  # BGE uses CLS token pooling
@@ -993,7 +1002,7 @@ server_mode:
       recipe_id: frontdoor-qwen4-q8-mtp-v12-mi210-0
       surface: gpu-serving
       env: {}
-      kernel_target: production-consolidated-v12 fdfabc802 / b11498
+      kernel_target: production-consolidated-v13 940a961bf / b11517
     throughput: null
     previous_model: Qwen3.5-35B-A3B-UD-Q4_K_M.gguf
     device: ROCm0
@@ -1001,7 +1010,9 @@ server_mode:
     # Optional post-v13 staging note, NOT consumed by the launcher or compiler; primary above is unchanged.
     thermal_safe_profiles:
       post_v13_gpu0_qwen4:
-        status: staged_post_v13
+        status: promoted_v13_production  # operator cutover executed live 2026-12-12
+        kernel_pin: production-consolidated-v13@940a961bf / b11517  # /mnt/raid0/llm/kernels/production/{cpu,gpu} -> *-20261212-940a961bf-v13/bin
+        n_ctx: 1048576  # 1M resident context
         note: Operator-approved post-v13 lineup keeps Qwen4-35B-A3B on ROCm0 :8070 (frontdoor / worker / try-cheap-first). The v12 primary above is unchanged (kv_unified false). v13 unlocks safe --kv-unified + QSA-MULTI-SEQ-IDXK-CACHE + 1M resident context; any v12-compatible fallback MUST enforce --no-kv-unified (kv_unified false).
         requires_v13_promoted_binary: true  # production-consolidated-v13@940a961bf
         model: /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf  # 3 shards, split_tensors_count 882, file_type 15, official QAT-trained ggml-org Q4_K_M
@@ -1012,7 +1023,7 @@ server_mode:
         kv_quant: {k: q8_0, v: q4_0}
         kv_unified: true
         v12_fallback_kv_flag: --no-kv-unified
-        args: -ngl 99 -fa on -ctk q8_0 -ctv q4_0 --kv-unified
+        args: -ngl 99 -fa on -ctk q8_0 -ctv q4_0 --kv-unified -c 1048576
         receipts: [data/2026-12-12/Q4W40-GROUPED-MOE-MI210.json, data/2026-12-12/QSA-1M-NIAH-CERT-MI210.json]
         draft: /mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf  # on disk 2026-12-12; see Q4W40 receipt for DFlash2 arm
     ngl: all
@@ -1024,9 +1035,9 @@ server_mode:
       upstream_ref: /mnt/raid0/llm/models/Qwen/Qwen4-35B-A3B-meta/tokenizer-compat/chat_template.jinja
       upstream_template_kind: local upstream compatibility snapshot
     runtime_requirements:
-      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261210-fdfabc802-v12/bin
+      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261212-940a961bf-v13/bin
       ld_library_path:
-      - /mnt/raid0/llm/kernels/builds/gpu-20261210-fdfabc802-v12/bin
+      - /mnt/raid0/llm/kernels/builds/gpu-20261212-940a961bf-v13/bin
       - /opt/rocm/lib
     device_draft: ROCm0
   qwen25_coder_32b_q4km:
@@ -1150,14 +1161,14 @@ server_mode:
       recipe_id: worker-vision-vl30b-v12-mi210-1
       surface: gpu-serving
       env: {}
-      kernel_target: production-consolidated-v12 fdfabc802 / b11498
+      kernel_target: production-consolidated-v13 940a961bf / b11517
     throughput: 95.16
     gpu_device: 1
     ngl: all
     runtime_requirements:
-      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261210-fdfabc802-v12/bin
+      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261212-940a961bf-v13/bin
       ld_library_path:
-      - /mnt/raid0/llm/kernels/builds/gpu-20261210-fdfabc802-v12/bin
+      - /mnt/raid0/llm/kernels/builds/gpu-20261212-940a961bf-v13/bin
       - /opt/rocm/lib
   reap_25b:
     deprecated: true
@@ -1271,7 +1282,7 @@ server_mode:
         LLAMA_KV_HEAD_MAJOR: '1'
         GGML_HIP_I8PC: '1'
       measured_on_kernel: 32a68f07a / build 10944 (production-consolidated-v11)
-      kernel_target: production-consolidated-v12 fdfabc802 / b11498
+      kernel_target: production-consolidated-v13 940a961bf / b11517
     numa_instances: 1
     numa_ports:
     - 8083
@@ -1280,9 +1291,9 @@ server_mode:
     gpu_device: 1
     device_draft: ROCm1
     runtime_requirements:
-      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261210-fdfabc802-v12/bin
+      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261212-940a961bf-v13/bin
       ld_library_path:
-      - /mnt/raid0/llm/kernels/builds/gpu-20261210-fdfabc802-v12/bin
+      - /mnt/raid0/llm/kernels/builds/gpu-20261212-940a961bf-v13/bin
       - /opt/rocm/lib
   architect_general:
     no_mmap: true
@@ -1339,7 +1350,7 @@ server_mode:
         LLAMA_DSV41_SPARSE: '1'
         HIP_VISIBLE_DEVICES: '-1'
         OMP_NUM_THREADS: '32'
-      kernel_target: production-consolidated-v12 fdfabc802 / b11498
+      kernel_target: production-consolidated-v13 940a961bf / b11517
     numa_instances: 1
     numa_ports:
     - 8074
@@ -1351,9 +1362,9 @@ server_mode:
     ngl: 0
     chat_template_file: /mnt/raid0/llm/models/chat-templates/deepseek-v41-flash-epyc-v1.jinja
     runtime_requirements:
-      binary_dir: /mnt/raid0/llm/kernels/builds/cpu-20261210-fdfabc802-v12/bin
+      binary_dir: /mnt/raid0/llm/kernels/builds/cpu-20261212-940a961bf-v13/bin
       ld_library_path:
-      - /mnt/raid0/llm/kernels/builds/cpu-20261210-fdfabc802-v12/bin
+      - /mnt/raid0/llm/kernels/builds/cpu-20261212-940a961bf-v13/bin
     # Optional alternate launch, NOT consumed by the launcher or compiler; the primary stays CPU-only above.
     thermal_safe_profiles:
       rocm1_dynamic_moe_cache:
@@ -1386,23 +1397,26 @@ server_mode:
           receipt: data/v13-mi210-20261211/ds41f_rocm1_46g_ceiling_20261211.json
           commits: [420ddb30e, c06078ecb]
       cpu_40t_cool_disjoint_nodes23:
-        status: staged_post_v13
-        note: Compressed-consultation / escalation experiments only. The v12 primary above (CPU_32T_COOL_DISJOINT, 32T) stays as is; this profile is an alternate and is not consumed. When ROCm1 GPU_Q2_LANE (64-71) is active, use CPU_32T_COOL_DISJOINT instead.
+        status: promoted_v13_production
+        kernel_pin: production-consolidated-v13@940a961bf / b11517
+        note: v13 operator-approved production placement for :8074 (name kept for schema stability; shape is now 48T). DS41F 468B MXFP4 gets 100% clean cool Nodes 2+3 (48-95), ZERO core overlap with Node 0/1 services (see node01_light_services). v12 primary above (CPU_32T_COOL_DISJOINT, 32T) is the fallback; when ROCm1 GPU_Q2_LANE (64-71) is active use that instead.
         model: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf
-        env: {HIP_VISIBLE_DEVICES: '-1', LLAMA_DSV41_SPARSE: '1', OMP_NUM_THREADS: '40'}
+        env: {HIP_VISIBLE_DEVICES: '-1', LLAMA_DSV41_SPARSE: '1', OMP_NUM_THREADS: '48'}
         numactl: --cpunodebind=2,3 --interleave=2,3
-        cpus: 48-71,80-95  # 0% traffic on Node 0/1; strictly disjoint from Node 3 72-79 (:8000/:8090)
-        cpu_shape: CPU_40T_COOL_DISJOINT
-        threads: 40
+        cpus: 48-95  # full cool Nodes 2+3; 0% traffic on Node 0/1; strictly disjoint from 0-47 (:8000/:8090/:9000/:9002)
+        cpu_shape: CPU_48T_COOL_NODES23
+        threads: 48
         operator_stated_tps: 15  # approximate, operator-supplied; no receipt cited, so unverified
         gpu1_concurrent_shape: {cpu_shape: CPU_32T_COOL_DISJOINT, cpus: '48-63,80-95', threads: 32, omp_num_threads: '32', reason: excludes ROCm1 GPU_Q2_LANE 64-71}
-      cool_node3_services:
-        status: staged_post_v13
-        note: Operator-approved placement. These services are separate from the architect_general server, which takes 48-71,80-95 (CPU_40T_COOL_DISJOINT) or 48-63,80-95 (CPU_32T_COOL_DISJOINT) under cpu_40t_cool_disjoint_nodes23. ZERO overlap with 72-79 for both shapes.
+      node01_light_services:
+        status: promoted_v13_production
+        kernel_pin: production-consolidated-v13@940a961bf / b11517
+        note: Operator-approved v13 placement. Light/passive bursty services live on Node 0/1 (cores 0-47, light bursty RAM only), disjoint from the architect_general server which takes ALL of cool Nodes 2+3 (48-95, 48T). Replaces the prior cool_node3_services (72-79) placement.
         env: {HIP_VISIBLE_DEVICES: '-1'}
-        cpus: 72-79  # Node 3, 2T
-        services: {orchestrator_api: ':8000', bge_large_embedder: ':8090'}
-        overlap_check: 72-79 is disjoint from CPU_40T_COOL_DISJOINT (48-71,80-95) and CPU_32T_COOL_DISJOINT (48-63,80-95); zero shared cores.
+        cpus: 0-47  # Node 0/1
+        services: {orchestrator_api: ':8000', bge_large_embedder: ':8090 (2T)', whisper: ':9000', tts: ':9002'}
+        service_env: {whisper: {OMP_WAIT_POLICY: passive}, tts: {OMP_WAIT_POLICY: passive}}
+        overlap_check: 0-47 is disjoint from 48-95 (CPU_48T_COOL_NODES23) and from the v12 fallback CPU_32T_COOL_DISJOINT (48-63,80-95); zero shared cores.
       exl3_x0b_operator_ruling:
         status: ruling_note
         note: EXL3-X0b on Qwen3.8-27B. Operator ruling is to defer the quant switch until Qwen4-27B releases. No change to the architect_critic Q8 config.
@@ -1512,6 +1526,7 @@ server_mode:
   voice_server:
     url: http://localhost:9000
     port: 9000
+    placement: {cpus: 0-47, nodes: '0,1', env: {OMP_WAIT_POLICY: passive}, kernel_pin: production-consolidated-v13@940a961bf}  # v13: light passive bursty on Node 0/1
     model_role: voice_transcription
     description: "whisper.cpp large-v3-turbo f16 (HIP/gfx90a, MI210) — PROMOTED 2026-09-24 (INF-41 S-12).
       Replaces the CPU faster-whisper path below on the SAME port (9000); this is an implementation
@@ -1608,6 +1623,7 @@ server_mode:
   tts_server:
     url: http://localhost:9002
     port: 9002
+    placement: {cpus: 0-47, nodes: '0,1', env: {OMP_WAIT_POLICY: passive}, kernel_pin: production-consolidated-v13@940a961bf}  # v13: light passive bursty on Node 0/1
     model_role: voice_synthesis
     description: "qwentts.cpp (Qwen3-TTS 12Hz 0.6B Talker Q8_0 + 12Hz codec Q8_0), HIP/gfx90a, MI210 —
       REGISTERED 2026-09-24 (INF-41 S-11), first registry entry for this model. Decision record:
