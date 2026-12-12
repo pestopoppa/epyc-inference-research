@@ -1,0 +1,603 @@
+{
+ "task": "ROTLUT-GFX90A-ZEN5-MATH-SCREEN-1",
+ "schema_version": 1,
+ "source": {
+  "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00002-of-00003.gguf",
+  "tensors": "blk.0.ffn_{gate,up,down}_exps expert slices, Q8_0->F32",
+  "activations": "Gaussian+lognormal channel scale+0.5% x15-40 outlier proxy (no 32K capture)",
+  "act_quant": "int8 per-256 (Q8_K-like); ROTLUT acts FWHT-rotated first",
+  "baselines": "IQ4_XS/Q4_K numpy re-implementations of ggml ref quantizers (no imatrix), cross-checked vs gguf-py dequantize of packed ggml blocks",
+  "kl_proxy": "KL(softmax(4*y_ref/std) || softmax(4*y_q/std)) over output rows, token mean"
+ },
+ "host": {
+  "cpu": "AMD EPYC 9655 96-Core Processor",
+  "threads": 1,
+  "affinity": [
+   89,
+   90,
+   91
+  ],
+  "build": "g++ -std=c++17 -O3 -march=native -ffp-contract=off"
+ },
+ "results": {
+  "blk0.gate.e0": {
+   "shape": [
+    512,
+    2048
+   ],
+   "formats": {
+    "rotlut3": {
+     "bpw_nominal": 3.2656,
+     "bpw_stored": 3.2656,
+     "weight_nmse": 0.02597789110968438,
+     "out_nmse": 0.0313720589732015,
+     "out_nmse_fp_act": 0.031358227424313,
+     "kl_proxy": 0.1380456845168784,
+     "k32_int_max_abs": 0,
+     "cpp_scalar_vs_avx_y_max_abs": 0,
+     "cpp_vs_numpy_y_max_abs": 0.0,
+     "ggml_gguf_dequant_crosscheck_max_abs": null,
+     "zen5": {
+      "ns_per_row": 44.6275,
+      "GBps": 18.7328,
+      "GFLOPs": 91.782,
+      "act_prep_ns": 8670.0,
+      "bench_rows": 32768
+     },
+     "lut": [
+      -126,
+      -80,
+      -45,
+      -15,
+      15,
+      46,
+      81,
+      127
+     ]
+    },
+    "rotlut4": {
+     "bpw_nominal": 4.2656,
+     "bpw_stored": 4.2656,
+     "weight_nmse": 0.005921998923014643,
+     "out_nmse": 0.006259652416884896,
+     "out_nmse_fp_act": 0.006241892051354798,
+     "kl_proxy": 0.031345466580579955,
+     "k32_int_max_abs": 0,
+     "cpp_scalar_vs_avx_y_max_abs": 0,
+     "cpp_vs_numpy_y_max_abs": 0.0,
+     "ggml_gguf_dequant_crosscheck_max_abs": null,
+     "zen5": {
+      "ns_per_row": 40.8711,
+      "GBps": 26.7182,
+      "GFLOPs": 100.2176,
+      "act_prep_ns": 8920.0,
+      "bench_rows": 32768
+     },
+     "lut": [
+      -127,
+      -96,
+      -74,
+      -57,
+      -42,
+      -29,
+      -17,
+      -6,
+      5,
+      17,
+      29,
+      42,
+      57,
+      74,
+      96,
+      126
+     ]
+    },
+    "rotlut5": {
+     "bpw_nominal": 5.2656,
+     "bpw_stored": 5.2656,
+     "weight_nmse": 0.0016185532733005111,
+     "out_nmse": 0.0017690457510831877,
+     "out_nmse_fp_act": 0.0017552925605979165,
+     "kl_proxy": 0.009995930499620801,
+     "k32_int_max_abs": 0,
+     "cpp_scalar_vs_avx_y_max_abs": 0,
+     "cpp_vs_numpy_y_max_abs": 0.0,
+     "ggml_gguf_dequant_crosscheck_max_abs": null,
+     "zen5": {
+      "ns_per_row": 49.0434,
+      "GBps": 27.4858,
+      "GFLOPs": 83.5178,
+      "act_prep_ns": 8960.0,
+      "bench_rows": 32768
+     },
+     "lut": [
+      -126,
+      -102,
+      -85,
+      -72,
+      -62,
+      -53,
+      -45,
+      -39,
+      -33,
+      -28,
+      -23,
+      -18,
+      -14,
+      -10,
+      -6,
+      -2,
+      2,
+      6,
+      10,
+      14,
+      18,
+      23,
+      28,
+      33,
+      39,
+      45,
+      53,
+      62,
+      72,
+      85,
+      102,
+      127
+     ]
+    },
+    "iq4xs": {
+     "bpw_nominal": 4.25,
+     "bpw_stored": 4.375,
+     "weight_nmse": 0.006253343053609906,
+     "out_nmse": 0.007823353299332637,
+     "out_nmse_fp_act": 0.006592792400035978,
+     "kl_proxy": 0.05030898690993736,
+     "k32_int_max_abs": 0,
+     "cpp_scalar_vs_avx_y_max_abs": 0,
+     "cpp_vs_numpy_y_max_abs": 0.0,
+     "ggml_gguf_dequant_crosscheck_max_abs": 0.0,
+     "zen5": {
+      "ns_per_row": 40.9248,
+      "GBps": 27.3673,
+      "GFLOPs": 100.0861,
+      "act_prep_ns": 5510.0,
+      "bench_rows": 32768
+     },
+     "lut": null
+    },
+    "q4k": {
+     "bpw_nominal": 4.5,
+     "bpw_stored": 4.75,
+     "weight_nmse": 0.005578294476569064,
+     "out_nmse": 0.006669289894352122,
+     "out_nmse_fp_act": 0.005503184675298209,
+     "kl_proxy": 0.0367216739925669,
+     "k32_int_max_abs": 0,
+     "cpp_scalar_vs_avx_y_max_abs": 0,
+     "cpp_vs_numpy_y_max_abs": 0.0,
+     "ggml_gguf_dequant_crosscheck_max_abs": 0.0,
+     "zen5": {
+      "ns_per_row": 41.3569,
+      "GBps": 29.4026,
+      "GFLOPs": 99.0403,
+      "act_prep_ns": 5320.0,
+      "bench_rows": 32768
+     },
+     "lut": null
+    }
+   }
+  },
+  "blk0.up.e0": {
+   "shape": [
+    512,
+    2048
+   ],
+   "formats": {
+    "rotlut3": {
+     "bpw_nominal": 3.2656,
+     "bpw_stored": 3.2656,
+     "weight_nmse": 0.02605378274823404,
+     "out_nmse": 0.025493503162983232,
+     "out_nmse_fp_act": 0.025483062213276553,
+     "kl_proxy": 0.12485023000863232,
+     "k32_int_max_abs": 0,
+     "cpp_scalar_vs_avx_y_max_abs": 0,
+     "cpp_vs_numpy_y_max_abs": 0.0,
+     "ggml_gguf_dequant_crosscheck_max_abs": null,
+     "zen5": {
+      "ns_per_row": 44.8204,
+      "GBps": 18.6522,
+      "GFLOPs": 91.387,
+      "act_prep_ns": 8550.0,
+      "bench_rows": 32768
+     },
+     "lut": [
+      -127,
+      -80,
+      -45,
+      -15,
+      15,
+      46,
+      81,
+      127
+     ]
+    },
+    "rotlut4": {
+     "bpw_nominal": 4.2656,
+     "bpw_stored": 4.2656,
+     "weight_nmse": 0.005943344873691499,
+     "out_nmse": 0.006024245821171477,
+     "out_nmse_fp_act": 0.005998622501832244,
+     "kl_proxy": 0.037812659480724486,
+     "k32_int_max_abs": 0,
+     "cpp_scalar_vs_avx_y_max_abs": 0,
+     "cpp_vs_numpy_y_max_abs": 0.0,
+     "ggml_gguf_dequant_crosscheck_max_abs": null,
+     "zen5": {
+      "ns_per_row": 41.9304,
+      "GBps": 26.0432,
+      "GFLOPs": 97.6858,
+      "act_prep_ns": 8781.0,
+      "bench_rows": 32768
+     },
+     "lut": [
+      -127,
+      -96,
+      -74,
+      -57,
+      -42,
+      -29,
+      -17,
+      -6,
+      6,
+      17,
+      29,
+      42,
+      57,
+      74,
+      95,
+      127
+     ]
+    },
+    "rotlut5": {
+     "bpw_nominal": 5.2656,
+     "bpw_stored": 5.2656,
+     "weight_nmse": 0.001622188652147936,
+     "out_nmse": 0.0016313028936545421,
+     "out_nmse_fp_act": 0.0016067446192109841,
+     "kl_proxy": 0.009143597511242113,
+     "k32_int_max_abs": 0,
+     "cpp_scalar_vs_avx_y_max_abs": 0,
+     "cpp_vs_numpy_y_max_abs": 0.0,
+     "ggml_gguf_dequant_crosscheck_max_abs": null,
+     "zen5": {
+      "ns_per_row": 49.6297,
+      "GBps": 27.1612,
+      "GFLOPs": 82.5312,
+      "act_prep_ns": 8850.0,
+      "bench_rows": 32768
+     },
+     "lut": [
+      -126,
+      -101,
+      -85,
+      -72,
+      -61,
+      -53,
+      -45,
+      -38,
+      -33,
+      -27,
+      -23,
+      -18,
+      -14,
+      -10,
+      -6,
+      -2,
+      2,
+      6,
+      10,
+      14,
+      18,
+      23,
+      28,
+      33,
+      39,
+      45,
+      53,
+      62,
+      72,
+      85,
+      102,
+      127
+     ]
+    },
+    "iq4xs": {
+     "bpw_nominal": 4.25,
+     "bpw_stored": 4.375,
+     "weight_nmse": 0.006150460153447526,
+     "out_nmse": 0.006850626206499613,
+     "out_nmse_fp_act": 0.006007376114436691,
+     "kl_proxy": 0.036738108758046305,
+     "k32_int_max_abs": 0,
+     "cpp_scalar_vs_avx_y_max_abs": 0,
+     "cpp_vs_numpy_y_max_abs": 0.0,
+     "ggml_gguf_dequant_crosscheck_max_abs": 0.0,
+     "zen5": {
+      "ns_per_row": 42.4287,
+      "GBps": 26.3972,
+      "GFLOPs": 96.5384,
+      "act_prep_ns": 5281.0,
+      "bench_rows": 32768
+     },
+     "lut": null
+    },
+    "q4k": {
+     "bpw_nominal": 4.5,
+     "bpw_stored": 4.75,
+     "weight_nmse": 0.005485663017725727,
+     "out_nmse": 0.00614598630975755,
+     "out_nmse_fp_act": 0.005338842366966103,
+     "kl_proxy": 0.027183835901139798,
+     "k32_int_max_abs": 0,
+     "cpp_scalar_vs_avx_y_max_abs": 0,
+     "cpp_vs_numpy_y_max_abs": 0.0,
+     "ggml_gguf_dequant_crosscheck_max_abs": 0.0,
+     "zen5": {
+      "ns_per_row": 42.5667,
+      "GBps": 28.567,
+      "GFLOPs": 96.2256,
+      "act_prep_ns": 5880.0,
+      "bench_rows": 32768
+     },
+     "lut": null
+    }
+   }
+  },
+  "blk0.down.e0": {
+   "shape": [
+    2048,
+    512
+   ],
+   "formats": {
+    "rotlut3": {
+     "bpw_nominal": 3.3125,
+     "bpw_stored": 3.3125,
+     "weight_nmse": 0.025973626221192342,
+     "out_nmse": 0.0274151122188347,
+     "out_nmse_fp_act": 0.02739627794212437,
+     "kl_proxy": 0.15247250877531948,
+     "k32_int_max_abs": 0,
+     "cpp_scalar_vs_avx_y_max_abs": 0,
+     "cpp_vs_numpy_y_max_abs": 0.0,
+     "ggml_gguf_dequant_crosscheck_max_abs": null,
+     "zen5": {
+      "ns_per_row": 12.3484,
+      "GBps": 17.1683,
+      "GFLOPs": 82.9259,
+      "act_prep_ns": 2230.0,
+      "bench_rows": 131072
+     },
+     "lut": [
+      -127,
+      -81,
+      -46,
+      -15,
+      15,
+      45,
+      80,
+      127
+     ]
+    },
+    "rotlut4": {
+     "bpw_nominal": 4.3125,
+     "bpw_stored": 4.3125,
+     "weight_nmse": 0.005930318994013295,
+     "out_nmse": 0.006336968682254383,
+     "out_nmse_fp_act": 0.00630892175835304,
+     "kl_proxy": 0.041518702127909916,
+     "k32_int_max_abs": 0,
+     "cpp_scalar_vs_avx_y_max_abs": 0,
+     "cpp_vs_numpy_y_max_abs": 0.0,
+     "ggml_gguf_dequant_crosscheck_max_abs": null,
+     "zen5": {
+      "ns_per_row": 10.8125,
+      "GBps": 25.526,
+      "GFLOPs": 94.7053,
+      "act_prep_ns": 2310.0,
+      "bench_rows": 131072
+     },
+     "lut": [
+      -127,
+      -96,
+      -74,
+      -57,
+      -42,
+      -29,
+      -17,
+      -6,
+      5,
+      17,
+      29,
+      42,
+      57,
+      74,
+      96,
+      127
+     ]
+    },
+    "rotlut5": {
+     "bpw_nominal": 5.3125,
+     "bpw_stored": 5.3125,
+     "weight_nmse": 0.00161373961741741,
+     "out_nmse": 0.0017096102485789928,
+     "out_nmse_fp_act": 0.0016778712307461226,
+     "kl_proxy": 0.012977138910752346,
+     "k32_int_max_abs": 0,
+     "cpp_scalar_vs_avx_y_max_abs": 0,
+     "cpp_vs_numpy_y_max_abs": 0.0,
+     "ggml_gguf_dequant_crosscheck_max_abs": null,
+     "zen5": {
+      "ns_per_row": 13.456,
+      "GBps": 25.2675,
+      "GFLOPs": 76.0998,
+      "act_prep_ns": 2600.0,
+      "bench_rows": 131072
+     },
+     "lut": [
+      -127,
+      -102,
+      -85,
+      -72,
+      -62,
+      -53,
+      -46,
+      -39,
+      -33,
+      -28,
+      -23,
+      -19,
+      -14,
+      -10,
+      -6,
+      -2,
+      2,
+      6,
+      10,
+      14,
+      18,
+      23,
+      28,
+      33,
+      39,
+      45,
+      53,
+      62,
+      73,
+      86,
+      102,
+      127
+     ]
+    },
+    "iq4xs": {
+     "bpw_nominal": 4.25,
+     "bpw_stored": 4.375,
+     "weight_nmse": 0.006046678329219631,
+     "out_nmse": 0.007296226994765731,
+     "out_nmse_fp_act": 0.006342258049437018,
+     "kl_proxy": 0.11126770824403578,
+     "k32_int_max_abs": 0,
+     "cpp_scalar_vs_avx_y_max_abs": 0,
+     "cpp_vs_numpy_y_max_abs": 0.0,
+     "ggml_gguf_dequant_crosscheck_max_abs": 0.0,
+     "zen5": {
+      "ns_per_row": 10.7108,
+      "GBps": 26.1419,
+      "GFLOPs": 95.6046,
+      "act_prep_ns": 1540.0,
+      "bench_rows": 131072
+     },
+     "lut": null
+    },
+    "q4k": {
+     "bpw_nominal": 4.5,
+     "bpw_stored": 4.75,
+     "weight_nmse": 0.005412032443868733,
+     "out_nmse": 0.006849031077926991,
+     "out_nmse_fp_act": 0.005903263021422704,
+     "kl_proxy": 0.05932196874357906,
+     "k32_int_max_abs": 0,
+     "cpp_scalar_vs_avx_y_max_abs": 0,
+     "cpp_vs_numpy_y_max_abs": 0.0,
+     "ggml_gguf_dequant_crosscheck_max_abs": 0.0,
+     "zen5": {
+      "ns_per_row": 10.9051,
+      "GBps": 27.8769,
+      "GFLOPs": 93.901,
+      "act_prep_ns": 1640.0,
+      "bench_rows": 131072
+     },
+     "lut": null
+    }
+   }
+  }
+ },
+ "gfx90a_budget": {
+  "gfx90a_wave64": {
+   "lanes": 64,
+   "fwht_elems_per_lane": 4,
+   "fwht_inreg_stages": 2,
+   "fwht_crosslane_stages": 6,
+   "crosslane_note": "DPP row ops cover <=16 lanes; stages over 16/32 lanes need ds_swizzle/ds_bpermute/permlane (LDS crossbar) on gfx90a",
+   "lut_unpack": "no byte-permute across >8B on gfx90a: 16-entry LUT = 2x v_perm_b32 + v_cndmask per 4 idx, or LDS table (ds_read_u8)",
+   "int_dot": "v_dot4_i32_i8 (gfx90a has sdot4) per 4 decoded int8",
+   "est_vgprs": 53,
+   "lds_bytes_per_wg": 2368,
+   "occupancy": {
+    "vgpr_alloc": 56,
+    "waves_per_simd_vgpr": 8,
+    "waves_per_simd_lds": 27.0,
+    "waves_per_simd": 8,
+    "max_waves": 8
+   }
+  },
+  "gfx1151_wave32": {
+   "lanes": 32,
+   "fwht_elems_per_lane": 8,
+   "fwht_inreg_stages": 3,
+   "fwht_crosslane_stages": 5,
+   "crosslane_note": "wave32: 5 cross-lane stages, DPP16 + permlanex16",
+   "lut_unpack": "v_perm_b32 x2",
+   "int_dot": "v_dot4_i32_i8 (gfx90a has sdot4) per 4 decoded int8",
+   "est_vgprs": 58,
+   "lds_bytes_per_wg": 2368,
+   "occupancy": {
+    "vgpr_alloc": 64,
+    "waves_per_simd_vgpr": 12,
+    "waves_per_simd_lds": 27.0,
+    "waves_per_simd": 12,
+    "max_waves": 16
+   }
+  },
+  "note": "Analytic only, not device-measured. FWHT on activations is per-token (amortized over all rows of the matvec); weight-side cost is LUT unpack identical in shape to IQ4_XS kvalues decode.",
+  "arch_constants": {
+   "gfx90a": {
+    "arch_vgprs_per_lane_max": 256,
+    "unified_vgpr_agpr_per_simd_lane": 512,
+    "lds_per_cu_kib": 64,
+    "simds_per_cu": 4,
+    "wave": 64,
+    "max_waves_per_simd": 8
+   }
+  }
+ },
+ "verdict": {
+  "rule": "KEEP iff rotlut4 beats iq4xs on out_nmse AND kl_proxy AND Zen5 ns/row on every slice",
+  "per_slice": {
+   "blk0.gate.e0": {
+    "err": true,
+    "kl": true,
+    "speed": true,
+    "speed_ratio_rotlut4_over_iq4xs": 0.9987,
+    "nmse_ratio_rotlut4_over_iq4xs": 0.8001
+   },
+   "blk0.up.e0": {
+    "err": true,
+    "kl": false,
+    "speed": true,
+    "speed_ratio_rotlut4_over_iq4xs": 0.9883,
+    "nmse_ratio_rotlut4_over_iq4xs": 0.8794
+   },
+   "blk0.down.e0": {
+    "err": true,
+    "kl": true,
+    "speed": false,
+    "speed_ratio_rotlut4_over_iq4xs": 1.0095,
+    "nmse_ratio_rotlut4_over_iq4xs": 0.8685
+   }
+  },
+  "decision": "DROP",
+  "k32_parity_all_exact": true,
+  "llama_cpp_changes": 0
+ }
+}
