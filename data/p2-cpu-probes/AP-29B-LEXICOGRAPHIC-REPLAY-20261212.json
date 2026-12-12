@@ -1,0 +1,517 @@
+{
+  "task": "AP-29b",
+  "specification": "Offline AP-29b replay. No inference and no production writes.\n\nSpecification (closes apr2 ranking ambiguity): gates are inclusive and jointly\nmandatory; selection abstains if no survivor. Pareto layers minimize recorded\ncost and maximize speed; within each layer order by quality descending, cost\nascending, speed descending, reliability descending, then source-line identity.\nGate failures appear only in diagnostic full permutations, never selections.\nChapter-08 uses clamp(q-lambda*max(0,ratio-1),-1,1) for q>0,\notherwise clamp(q,-1,1). Legacy quality is normalized from 0..3 to 0..1;\nmetric-v2 quality is already 0..1. Legacy ratio=seed median speed / speed\nis ONLY a trial speed proxy, not measured role cost. The original replay's\n1-speed/baseline penalty is retained as a separately named diagnostic.\n",
+  "sources": [
+    {
+      "path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/autopilot_journal.jsonl",
+      "sha256": "1c5a665922de5c81c53cc6dd4218a9597123c1a1d42347344104683758f70dbc",
+      "lines": 883,
+      "partitions": [
+        {
+          "status": "corrupted",
+          "era": [
+            1,
+            "legacy_4d_v1",
+            "aggregate_batch_tps"
+          ],
+          "count": 2
+        },
+        {
+          "status": "corrupted",
+          "era": [
+            1,
+            "legacy_4d_v1",
+            "median_request_tps"
+          ],
+          "count": 7
+        },
+        {
+          "status": "corrupted",
+          "era": [
+            1,
+            null,
+            "aggregate_batch_tps"
+          ],
+          "count": 113
+        },
+        {
+          "status": "corrupted",
+          "era": [
+            1,
+            null,
+            null
+          ],
+          "count": 47
+        },
+        {
+          "status": "missing_evaluation",
+          "era": [
+            1,
+            null,
+            null
+          ],
+          "count": 47
+        },
+        {
+          "status": "missing_evaluation",
+          "era": [
+            null,
+            null,
+            null
+          ],
+          "count": 4
+        },
+        {
+          "status": "nonpositive_speed_or_negative_cost",
+          "era": [
+            1,
+            null,
+            "median_request_tps"
+          ],
+          "count": 1
+        },
+        {
+          "status": "unknown_era",
+          "era": [
+            1,
+            null,
+            "aggregate_batch_tps"
+          ],
+          "count": 499
+        },
+        {
+          "status": "valid",
+          "era": [
+            1,
+            "legacy_4d_v1",
+            "aggregate_batch_tps"
+          ],
+          "count": 80
+        },
+        {
+          "status": "valid",
+          "era": [
+            1,
+            "legacy_4d_v1",
+            "median_request_tps"
+          ],
+          "count": 83
+        }
+      ]
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/autopilot_journal_1.jsonl",
+      "sha256": "9f9fd39b8ed1db90b073782b9fe4c57a368b6c6e9c9bef6d4819b4b98aec408a",
+      "lines": 507,
+      "partitions": [
+        {
+          "status": "corrupted",
+          "era": [
+            1,
+            "legacy_4d_v1",
+            "aggregate_batch_tps"
+          ],
+          "count": 10
+        },
+        {
+          "status": "corrupted",
+          "era": [
+            1,
+            "legacy_4d_v1",
+            "median_request_tps"
+          ],
+          "count": 3
+        },
+        {
+          "status": "corrupted",
+          "era": [
+            1,
+            "task_rate_4d_v7_physical_cohort_exclusion",
+            "aggregate_batch_tps"
+          ],
+          "count": 1
+        },
+        {
+          "status": "corrupted",
+          "era": [
+            1,
+            "task_rate_4d_v7_physical_cohort_exclusion",
+            "median_request_tps_partition_filtered"
+          ],
+          "count": 2
+        },
+        {
+          "status": "corrupted",
+          "era": [
+            1,
+            null,
+            null
+          ],
+          "count": 70
+        },
+        {
+          "status": "missing_evaluation",
+          "era": [
+            1,
+            null,
+            null
+          ],
+          "count": 61
+        },
+        {
+          "status": "missing_evaluation",
+          "era": [
+            null,
+            null,
+            null
+          ],
+          "count": 14
+        },
+        {
+          "status": "nonpositive_speed_or_negative_cost",
+          "era": [
+            1,
+            "legacy_4d_v1",
+            "median_request_tps"
+          ],
+          "count": 2
+        },
+        {
+          "status": "valid",
+          "era": [
+            1,
+            "legacy_4d_v1",
+            "aggregate_batch_tps"
+          ],
+          "count": 241
+        },
+        {
+          "status": "valid",
+          "era": [
+            1,
+            "legacy_4d_v1",
+            "consult_gate_tasks_per_hour"
+          ],
+          "count": 1
+        },
+        {
+          "status": "valid",
+          "era": [
+            1,
+            "legacy_4d_v1",
+            "median_request_tps"
+          ],
+          "count": 61
+        },
+        {
+          "status": "valid",
+          "era": [
+            1,
+            "legacy_4d_v1",
+            "median_request_tps_partition_filtered"
+          ],
+          "count": 18
+        },
+        {
+          "status": "valid",
+          "era": [
+            1,
+            "task_rate_4d_v1",
+            "median_request_tps_partition_filtered"
+          ],
+          "count": 1
+        },
+        {
+          "status": "valid",
+          "era": [
+            1,
+            "task_rate_4d_v7_physical_cohort_exclusion",
+            "median_request_tps_partition_filtered"
+          ],
+          "count": 22
+        }
+      ]
+    }
+  ],
+  "audit": [
+    {
+      "status": "corrupted",
+      "era": [
+        1,
+        "legacy_4d_v1",
+        "aggregate_batch_tps"
+      ],
+      "count": 12
+    },
+    {
+      "status": "corrupted",
+      "era": [
+        1,
+        "legacy_4d_v1",
+        "median_request_tps"
+      ],
+      "count": 10
+    },
+    {
+      "status": "corrupted",
+      "era": [
+        1,
+        "task_rate_4d_v7_physical_cohort_exclusion",
+        "aggregate_batch_tps"
+      ],
+      "count": 1
+    },
+    {
+      "status": "corrupted",
+      "era": [
+        1,
+        "task_rate_4d_v7_physical_cohort_exclusion",
+        "median_request_tps_partition_filtered"
+      ],
+      "count": 2
+    },
+    {
+      "status": "corrupted",
+      "era": [
+        1,
+        null,
+        "aggregate_batch_tps"
+      ],
+      "count": 113
+    },
+    {
+      "status": "corrupted",
+      "era": [
+        1,
+        null,
+        null
+      ],
+      "count": 117
+    },
+    {
+      "status": "missing_evaluation",
+      "era": [
+        1,
+        null,
+        null
+      ],
+      "count": 108
+    },
+    {
+      "status": "missing_evaluation",
+      "era": [
+        null,
+        null,
+        null
+      ],
+      "count": 18
+    },
+    {
+      "status": "nonpositive_speed_or_negative_cost",
+      "era": [
+        1,
+        "legacy_4d_v1",
+        "median_request_tps"
+      ],
+      "count": 2
+    },
+    {
+      "status": "nonpositive_speed_or_negative_cost",
+      "era": [
+        1,
+        null,
+        "median_request_tps"
+      ],
+      "count": 1
+    },
+    {
+      "status": "unknown_era",
+      "era": [
+        1,
+        null,
+        "aggregate_batch_tps"
+      ],
+      "count": 499
+    },
+    {
+      "status": "valid",
+      "era": [
+        1,
+        "legacy_4d_v1",
+        "aggregate_batch_tps"
+      ],
+      "count": 321
+    },
+    {
+      "status": "valid",
+      "era": [
+        1,
+        "legacy_4d_v1",
+        "consult_gate_tasks_per_hour"
+      ],
+      "count": 1
+    },
+    {
+      "status": "valid",
+      "era": [
+        1,
+        "legacy_4d_v1",
+        "median_request_tps"
+      ],
+      "count": 144
+    },
+    {
+      "status": "valid",
+      "era": [
+        1,
+        "legacy_4d_v1",
+        "median_request_tps_partition_filtered"
+      ],
+      "count": 18
+    },
+    {
+      "status": "valid",
+      "era": [
+        1,
+        "task_rate_4d_v1",
+        "median_request_tps_partition_filtered"
+      ],
+      "count": 1
+    },
+    {
+      "status": "valid",
+      "era": [
+        1,
+        "task_rate_4d_v7_physical_cohort_exclusion",
+        "median_request_tps_partition_filtered"
+      ],
+      "count": 22
+    }
+  ],
+  "metric_v2_rows": [],
+  "log_v2_declarations": [],
+  "logs_scanned": 329,
+  "log_inventory_sha256": "09ccd0e4d3331628d4f3aa4b662c104ad1812c61f4ecc68c1d4e33fb5702804c",
+  "verdict": "KEEP_LEXICOGRAPHIC",
+  "reason": "Retain hard gates if any scalar top-10 violates them; no promotion on unmeasured cost. No v2 means measured cost axis awaits post-hold trials. Legacy equivalence label means insufficient measured-cost evidence, not rank identity.",
+  "regret_definition": "Top-1 marginal opportunity loss vs era ideal; quality normalized, speed native era units, cost recorded journal units (legacy placeholder, not role cost).",
+  "limitations": "Descriptive in-sample quantile sensitivity, not causal validation; baseline is first five valid positive-speed era rows. Log declarations are candidates and never pooled into trial rankings. No KEEP_SCALARIZED promotion without measured cost and operator review. Full-rank overlaps include gate failures; eligible overlaps do not.",
+  "replay_summary": {
+    "total_comparisons": 144,
+    "unsafe_top10_comparisons": 91,
+    "unsafe_top1_comparisons": 46,
+    "era_summaries": [
+      {
+        "era": [
+          1,
+          "legacy_4d_v1",
+          "aggregate_batch_tps"
+        ],
+        "n_trials": 321,
+        "comparisons": 24,
+        "distinct_recorded_costs": 1,
+        "cost_instrument": "trial_speed_proxy",
+        "kendall_tau_min": 0.4055,
+        "kendall_tau_max": 0.9605,
+        "spearman_rho_min": 0.5698,
+        "spearman_rho_max": 0.9959,
+        "unsafe_top10_comparisons": 19,
+        "unsafe_top1_comparisons": 8,
+        "max_scalar_top10_gate_violations": 9
+      },
+      {
+        "era": [
+          1,
+          "legacy_4d_v1",
+          "consult_gate_tasks_per_hour"
+        ],
+        "n_trials": 1,
+        "comparisons": 24,
+        "distinct_recorded_costs": 1,
+        "cost_instrument": "trial_speed_proxy",
+        "kendall_tau_min": null,
+        "kendall_tau_max": null,
+        "spearman_rho_min": null,
+        "spearman_rho_max": null,
+        "unsafe_top10_comparisons": 0,
+        "unsafe_top1_comparisons": 0,
+        "max_scalar_top10_gate_violations": 0
+      },
+      {
+        "era": [
+          1,
+          "legacy_4d_v1",
+          "median_request_tps"
+        ],
+        "n_trials": 144,
+        "comparisons": 24,
+        "distinct_recorded_costs": 1,
+        "cost_instrument": "trial_speed_proxy",
+        "kendall_tau_min": 0.0657,
+        "kendall_tau_max": 0.9481,
+        "spearman_rho_min": 0.0395,
+        "spearman_rho_max": 0.9908,
+        "unsafe_top10_comparisons": 24,
+        "unsafe_top1_comparisons": 16,
+        "max_scalar_top10_gate_violations": 10
+      },
+      {
+        "era": [
+          1,
+          "legacy_4d_v1",
+          "median_request_tps_partition_filtered"
+        ],
+        "n_trials": 18,
+        "comparisons": 24,
+        "distinct_recorded_costs": 1,
+        "cost_instrument": "trial_speed_proxy",
+        "kendall_tau_min": 0.2418,
+        "kendall_tau_max": 0.9869,
+        "spearman_rho_min": 0.2508,
+        "spearman_rho_max": 0.9979,
+        "unsafe_top10_comparisons": 24,
+        "unsafe_top1_comparisons": 4,
+        "max_scalar_top10_gate_violations": 9
+      },
+      {
+        "era": [
+          1,
+          "task_rate_4d_v1",
+          "median_request_tps_partition_filtered"
+        ],
+        "n_trials": 1,
+        "comparisons": 24,
+        "distinct_recorded_costs": 1,
+        "cost_instrument": "trial_speed_proxy",
+        "kendall_tau_min": null,
+        "kendall_tau_max": null,
+        "spearman_rho_min": null,
+        "spearman_rho_max": null,
+        "unsafe_top10_comparisons": 0,
+        "unsafe_top1_comparisons": 0,
+        "max_scalar_top10_gate_violations": 0
+      },
+      {
+        "era": [
+          1,
+          "task_rate_4d_v7_physical_cohort_exclusion",
+          "median_request_tps_partition_filtered"
+        ],
+        "n_trials": 22,
+        "comparisons": 24,
+        "distinct_recorded_costs": 1,
+        "cost_instrument": "trial_speed_proxy",
+        "kendall_tau_min": 0.3506,
+        "kendall_tau_max": 1.0,
+        "spearman_rho_min": 0.4986,
+        "spearman_rho_max": 1.0,
+        "unsafe_top10_comparisons": 24,
+        "unsafe_top1_comparisons": 18,
+        "max_scalar_top10_gate_violations": 10
+      }
+    ],
+    "full_artifact_path": "/mnt/raid0/llm/tmp/track3_s2/AP-29B-LEXICOGRAPHIC-REPLAY-FULL-20261212.json",
+    "full_artifact_sha256": "c8a5db1818b8e12194820ae660e223bc9290b6f3a458a5c97ead9e3466a4146b",
+    "full_artifact_bytes": 267388
+  }
+}
