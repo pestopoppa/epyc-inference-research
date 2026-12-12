@@ -1,0 +1,5 @@
+{"task":"VOICE-NEUDECIDE-EN-FASTCMD-SCREEN-1","verdict":"BLOCKED_FAIL_CLOSED","reason":"HF repo neuphonic/neudecide (rev fb0157e06da16d887caf041ca7929f96da419e6b, Apache-2.0) is gated (extra_gated_fields: affiliation/role; gated=auto). Unauthenticated resolve/ returns HTTP 401 for all ONNX/config/tokenizer files; no HF_TOKEN on host.",
+"expected_sha256_from_hf_api":{"audio_encoder_q4.onnx":"2ac5c48e1766382736ed8dd4d468568ee583536550fb741ac187219f8cd8da9b","tool_encoder_q4.onnx":"4a5075ee2868d90ea4be3234eae04001be6886c9730e8746421fa17e84313d85","decoder_step_q4.onnx":"ee68bbb4bbca552b909b41cb1fdbfdf0f9f3c852561e18036044ee2ff461e50d","tokenizer.model":"b39d6892d3b27e66a1782ee624d965e5e656c03e9226cbe036a80389090947ad"},
+"downloaded":{"README.md":"9ef0d88c6462dd0f66a5e1fb4dc356480b6d7ec53d6678a756d2c4164b8f6017"},
+"local_tts":"none (piper/espeak-ng/espeak/flite absent)","harness_built":false,"gates":{"false_trigger_le_2pct":null,"tool_acc_ge_85pct":null},
+"unblock":"accept terms on HF with a user account and supply HF_TOKEN (or pre-place files in /mnt/raid0/llm/models/neudecide/); also need a TTS engine for positive corpus."}
