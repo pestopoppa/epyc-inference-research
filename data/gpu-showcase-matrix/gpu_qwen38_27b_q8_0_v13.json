@@ -1,0 +1,745 @@
+{
+  "schema": "gpu-showcase-matrix.v2",
+  "corpus": "llama.cpp C++/HIP real source code (rotated per slot)",
+  "card_id": "gpu-qwen38-27b",
+  "model": "Qwen3.8-27B",
+  "quant": "Q8_0 + DFlash2-Q8_0",
+  "kv_quant": "q8_0/q4_0",
+  "native_ctx_train": 262144,
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+  "binary_version": "[moe-wsum-fold] MOE_WSUM_FOLD enabled\n[ggml-cpu] OPT-4 GGML_CPU_SIBLING_GEMV=1: sibling GEMV src1 quant cache ON\nversion: 11517 (940a961bf)\nbuilt with GNU 15.2.0 for Linux x86_64",
+  "commit": "940a961bf10a1f0663a0695acfb196e32b18ae61",
+  "short_sha": "940a961bf",
+  "build": "b11517",
+  "hip_visible_devices": "0",
+  "columns": [
+    "Short",
+    "d32k",
+    "d64k",
+    "d128k",
+    "d256k"
+  ],
+  "nps": [
+    1,
+    2,
+    4
+  ],
+  "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -md /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf -ngld 99 --spec-type draft-dflash --spec-draft-n-max 7 --spec-draft-p-min 0.0 -fa on -ctk q8_0 -ctv q4_0 --kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --ctx-checkpoints 40 --checkpoint-min-step 4096 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --reasoning off --fit off",
+  "command_argv": [
+    "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+    "-m",
+    "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18310",
+    "--device",
+    "ROCm0",
+    "-ngl",
+    "99",
+    "--no-mmap",
+    "-t",
+    "8",
+    "-tb",
+    "8",
+    "-md",
+    "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash",
+    "--spec-draft-n-max",
+    "7",
+    "--spec-draft-p-min",
+    "0.0",
+    "-fa",
+    "on",
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q4_0",
+    "--kv-unified",
+    "-np",
+    "4",
+    "-c",
+    "540672",
+    "-b",
+    "2048",
+    "-ub",
+    "2048",
+    "--ctx-checkpoints",
+    "40",
+    "--checkpoint-min-step",
+    "4096",
+    "--checkpoint-after-gen",
+    "--no-cache-idle-slots",
+    "--cache-ram",
+    "0",
+    "--reasoning",
+    "off",
+    "--fit",
+    "off"
+  ],
+  "env": {
+    "LLAMA_KV_HEAD_MAJOR": "1",
+    "GGML_HIP_I8PC": "1",
+    "GGML_HIP_GV_Q4V": "1",
+    "GGML_HIP_FA_CK_HD256_Q4V": "1"
+  },
+  "spec": {
+    "card_id": "gpu-qwen38-27b",
+    "model_name": "Qwen3.8-27B",
+    "quant": "Q8_0 + DFlash2-Q8_0",
+    "kv_quant": "q8_0/q4_0",
+    "native_ctx_train": 262144,
+    "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+    "draft": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+    "flags": [
+      "-md",
+      "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+      "-ngld",
+      "99",
+      "--spec-type",
+      "draft-dflash",
+      "--spec-draft-n-max",
+      "7",
+      "--spec-draft-p-min",
+      "0.0",
+      "-fa",
+      "on",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q4_0",
+      "--kv-unified",
+      "-np",
+      "4",
+      "-c",
+      "540672",
+      "-b",
+      "2048",
+      "-ub",
+      "2048",
+      "--ctx-checkpoints",
+      "40",
+      "--checkpoint-min-step",
+      "4096",
+      "--checkpoint-after-gen",
+      "--no-cache-idle-slots",
+      "--cache-ram",
+      "0",
+      "--reasoning",
+      "off",
+      "--fit",
+      "off"
+    ],
+    "env": {
+      "LLAMA_KV_HEAD_MAJOR": "1",
+      "GGML_HIP_I8PC": "1",
+      "GGML_HIP_GV_Q4V": "1",
+      "GGML_HIP_FA_CK_HD256_Q4V": "1"
+    },
+    "depths": [
+      [
+        "Short",
+        1024
+      ],
+      [
+        "d32k",
+        32768
+      ],
+      [
+        "d64k",
+        65536
+      ],
+      [
+        "d128k",
+        131072
+      ],
+      [
+        "d256k",
+        260608
+      ]
+    ],
+    "nps": [
+      1,
+      2,
+      4
+    ],
+    "kv_unified": true,
+    "loop_order": "np_outer",
+    "max_ctx_pool": 540672,
+    "max_per_slot_ctx": 262144,
+    "np1_n_predict": 160,
+    "conc_n_predict": 320
+  },
+  "cells": {
+    "np1@Short": {
+      "np": 1,
+      "depth_label": "Short",
+      "depth": 1024,
+      "status": "PASS",
+      "value": 152.03,
+      "decode_tps": 152.03,
+      "pp_tps": 719.1,
+      "warm_prompt_n": 940,
+      "warm_cache_n": 0,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 936,
+      "predicted_n": 160,
+      "draft_acc": 0.7389,
+      "vram_gib": 54.73,
+      "hbm_c_pre": 57.0,
+      "hbm_c_post": 55.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -md /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf -ngld 99 --spec-type draft-dflash --spec-draft-n-max 7 --spec-draft-p-min 0.0 -fa on -ctk q8_0 -ctv q4_0 --kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --ctx-checkpoints 40 --checkpoint-min-step 4096 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --reasoning off --fit off",
+      "env": {
+        "LLAMA_KV_HEAD_MAJOR": "1",
+        "GGML_HIP_I8PC": "1",
+        "GGML_HIP_GV_Q4V": "1",
+        "GGML_HIP_FA_CK_HD256_Q4V": "1"
+      }
+    },
+    "np1@d32k": {
+      "np": 1,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "status": "PASS",
+      "value": 109.96,
+      "decode_tps": 109.96,
+      "pp_tps": 1267.8,
+      "warm_prompt_n": 31667,
+      "warm_cache_n": 936,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 32599,
+      "predicted_n": 160,
+      "draft_acc": 0.5167,
+      "vram_gib": 55.04,
+      "hbm_c_pre": 70.0,
+      "hbm_c_post": 67.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -md /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf -ngld 99 --spec-type draft-dflash --spec-draft-n-max 7 --spec-draft-p-min 0.0 -fa on -ctk q8_0 -ctv q4_0 --kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --ctx-checkpoints 40 --checkpoint-min-step 4096 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --reasoning off --fit off",
+      "env": {
+        "LLAMA_KV_HEAD_MAJOR": "1",
+        "GGML_HIP_I8PC": "1",
+        "GGML_HIP_GV_Q4V": "1",
+        "GGML_HIP_FA_CK_HD256_Q4V": "1"
+      }
+    },
+    "np1@d64k": {
+      "np": 1,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "status": "PASS",
+      "value": 80.57,
+      "decode_tps": 80.57,
+      "pp_tps": 1030.6,
+      "warm_prompt_n": 32804,
+      "warm_cache_n": 32599,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 65399,
+      "predicted_n": 160,
+      "draft_acc": 0.3808,
+      "vram_gib": 55.39,
+      "hbm_c_pre": 71.0,
+      "hbm_c_post": 69.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -md /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf -ngld 99 --spec-type draft-dflash --spec-draft-n-max 7 --spec-draft-p-min 0.0 -fa on -ctk q8_0 -ctv q4_0 --kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --ctx-checkpoints 40 --checkpoint-min-step 4096 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --reasoning off --fit off",
+      "env": {
+        "LLAMA_KV_HEAD_MAJOR": "1",
+        "GGML_HIP_I8PC": "1",
+        "GGML_HIP_GV_Q4V": "1",
+        "GGML_HIP_FA_CK_HD256_Q4V": "1"
+      }
+    },
+    "np1@d128k": {
+      "np": 1,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "status": "PASS",
+      "value": 64.61,
+      "decode_tps": 64.61,
+      "pp_tps": 781.2,
+      "warm_prompt_n": 65614,
+      "warm_cache_n": 65399,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 131009,
+      "predicted_n": 160,
+      "draft_acc": 0.3014,
+      "vram_gib": 59.24,
+      "hbm_c_pre": 74.0,
+      "hbm_c_post": 73.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -md /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf -ngld 99 --spec-type draft-dflash --spec-draft-n-max 7 --spec-draft-p-min 0.0 -fa on -ctk q8_0 -ctv q4_0 --kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --ctx-checkpoints 40 --checkpoint-min-step 4096 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --reasoning off --fit off",
+      "env": {
+        "LLAMA_KV_HEAD_MAJOR": "1",
+        "GGML_HIP_I8PC": "1",
+        "GGML_HIP_GV_Q4V": "1",
+        "GGML_HIP_FA_CK_HD256_Q4V": "1"
+      }
+    },
+    "np1@d256k": {
+      "np": 1,
+      "depth_label": "d256k",
+      "depth": 260608,
+      "status": "PASS",
+      "value": 63.37,
+      "decode_tps": 63.37,
+      "pp_tps": 517.8,
+      "warm_prompt_n": 129592,
+      "warm_cache_n": 131009,
+      "decode_prompt_n": 49,
+      "decode_cache_n": 260597,
+      "predicted_n": 160,
+      "draft_acc": 0.3544,
+      "vram_gib": 60.27,
+      "hbm_c_pre": 72.0,
+      "hbm_c_post": 70.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -md /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf -ngld 99 --spec-type draft-dflash --spec-draft-n-max 7 --spec-draft-p-min 0.0 -fa on -ctk q8_0 -ctv q4_0 --kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --ctx-checkpoints 40 --checkpoint-min-step 4096 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --reasoning off --fit off",
+      "env": {
+        "LLAMA_KV_HEAD_MAJOR": "1",
+        "GGML_HIP_I8PC": "1",
+        "GGML_HIP_GV_Q4V": "1",
+        "GGML_HIP_FA_CK_HD256_Q4V": "1"
+      }
+    },
+    "np2@Short": {
+      "np": 2,
+      "depth_label": "Short",
+      "depth": 1024,
+      "status": "PASS",
+      "value": 148.15,
+      "decode_tps": 148.15,
+      "pp_tps": 909.9,
+      "overlap_s": 3.8205,
+      "overlap_toks": 566,
+      "steady_sum_tps": 148.15,
+      "n_predict": 320,
+      "cache_n": [
+        936,
+        837
+      ],
+      "prompt_n": [
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        83.76,
+        66.51
+      ],
+      "draft_acc_mean": 0.4759,
+      "vram_gib": 60.28,
+      "hbm_c_pre": 69.0,
+      "hbm_c_post": 68.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -md /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf -ngld 99 --spec-type draft-dflash --spec-draft-n-max 7 --spec-draft-p-min 0.0 -fa on -ctk q8_0 -ctv q4_0 --kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --ctx-checkpoints 40 --checkpoint-min-step 4096 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --reasoning off --fit off",
+      "env": {
+        "LLAMA_KV_HEAD_MAJOR": "1",
+        "GGML_HIP_I8PC": "1",
+        "GGML_HIP_GV_Q4V": "1",
+        "GGML_HIP_FA_CK_HD256_Q4V": "1"
+      }
+    },
+    "np2@d32k": {
+      "np": 2,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "status": "PASS",
+      "value": 134.41,
+      "decode_tps": 134.41,
+      "pp_tps": 910.0,
+      "overlap_s": 4.2778,
+      "overlap_toks": 575,
+      "steady_sum_tps": 134.41,
+      "n_predict": 320,
+      "cache_n": [
+        32599,
+        32681
+      ],
+      "prompt_n": [
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        60.73,
+        72.62
+      ],
+      "draft_acc_mean": 0.5161,
+      "vram_gib": 60.28,
+      "hbm_c_pre": 73.0,
+      "hbm_c_post": 71.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -md /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf -ngld 99 --spec-type draft-dflash --spec-draft-n-max 7 --spec-draft-p-min 0.0 -fa on -ctk q8_0 -ctv q4_0 --kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --ctx-checkpoints 40 --checkpoint-min-step 4096 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --reasoning off --fit off",
+      "env": {
+        "LLAMA_KV_HEAD_MAJOR": "1",
+        "GGML_HIP_I8PC": "1",
+        "GGML_HIP_GV_Q4V": "1",
+        "GGML_HIP_FA_CK_HD256_Q4V": "1"
+      }
+    },
+    "np2@d64k": {
+      "np": 2,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "status": "PASS",
+      "value": 94.72,
+      "decode_tps": 94.72,
+      "pp_tps": 518.4,
+      "overlap_s": 6.1232,
+      "overlap_toks": 580,
+      "steady_sum_tps": 94.72,
+      "n_predict": 320,
+      "cache_n": [
+        65399,
+        65342
+      ],
+      "prompt_n": [
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        52.26,
+        44.17
+      ],
+      "draft_acc_mean": 0.3776,
+      "vram_gib": 60.28,
+      "hbm_c_pre": 71.0,
+      "hbm_c_post": 70.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -md /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf -ngld 99 --spec-type draft-dflash --spec-draft-n-max 7 --spec-draft-p-min 0.0 -fa on -ctk q8_0 -ctv q4_0 --kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --ctx-checkpoints 40 --checkpoint-min-step 4096 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --reasoning off --fit off",
+      "env": {
+        "LLAMA_KV_HEAD_MAJOR": "1",
+        "GGML_HIP_I8PC": "1",
+        "GGML_HIP_GV_Q4V": "1",
+        "GGML_HIP_FA_CK_HD256_Q4V": "1"
+      }
+    },
+    "np2@d128k": {
+      "np": 2,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "status": "PASS",
+      "value": 100.54,
+      "decode_tps": 100.54,
+      "pp_tps": 296.6,
+      "overlap_s": 5.3012,
+      "overlap_toks": 533,
+      "steady_sum_tps": 100.54,
+      "n_predict": 320,
+      "cache_n": [
+        131009,
+        130873
+      ],
+      "prompt_n": [
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        60.36,
+        46.23
+      ],
+      "draft_acc_mean": 0.5638,
+      "vram_gib": 60.28,
+      "hbm_c_pre": 73.0,
+      "hbm_c_post": 72.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -md /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf -ngld 99 --spec-type draft-dflash --spec-draft-n-max 7 --spec-draft-p-min 0.0 -fa on -ctk q8_0 -ctv q4_0 --kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --ctx-checkpoints 40 --checkpoint-min-step 4096 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --reasoning off --fit off",
+      "env": {
+        "LLAMA_KV_HEAD_MAJOR": "1",
+        "GGML_HIP_I8PC": "1",
+        "GGML_HIP_GV_Q4V": "1",
+        "GGML_HIP_FA_CK_HD256_Q4V": "1"
+      }
+    },
+    "np2@d256k": {
+      "np": 2,
+      "depth_label": "d256k",
+      "depth": 260608,
+      "status": "PASS",
+      "value": 60.44,
+      "decode_tps": 60.44,
+      "pp_tps": 157.6,
+      "overlap_s": 9.9107,
+      "overlap_toks": 599,
+      "steady_sum_tps": 60.44,
+      "n_predict": 320,
+      "cache_n": [
+        260597,
+        260387
+      ],
+      "prompt_n": [
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        29.29,
+        31.58
+      ],
+      "draft_acc_mean": 0.42,
+      "vram_gib": 60.53,
+      "hbm_c_pre": 73.0,
+      "hbm_c_post": 71.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -md /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf -ngld 99 --spec-type draft-dflash --spec-draft-n-max 7 --spec-draft-p-min 0.0 -fa on -ctk q8_0 -ctv q4_0 --kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --ctx-checkpoints 40 --checkpoint-min-step 4096 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --reasoning off --fit off",
+      "env": {
+        "LLAMA_KV_HEAD_MAJOR": "1",
+        "GGML_HIP_I8PC": "1",
+        "GGML_HIP_GV_Q4V": "1",
+        "GGML_HIP_FA_CK_HD256_Q4V": "1"
+      }
+    },
+    "np4@Short": {
+      "np": 4,
+      "depth_label": "Short",
+      "depth": 1024,
+      "status": "PASS",
+      "value": 202.29,
+      "decode_tps": 202.29,
+      "pp_tps": 884.5,
+      "overlap_s": 4.0535,
+      "overlap_toks": 820,
+      "steady_sum_tps": 202.29,
+      "n_predict": 320,
+      "cache_n": [
+        936,
+        837,
+        887,
+        846
+      ],
+      "prompt_n": [
+        49,
+        49,
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        78.94,
+        46.42,
+        43.28,
+        38.51
+      ],
+      "draft_acc_mean": 0.4837,
+      "vram_gib": 60.53,
+      "hbm_c_pre": 71.0,
+      "hbm_c_post": 68.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -md /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf -ngld 99 --spec-type draft-dflash --spec-draft-n-max 7 --spec-draft-p-min 0.0 -fa on -ctk q8_0 -ctv q4_0 --kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --ctx-checkpoints 40 --checkpoint-min-step 4096 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --reasoning off --fit off",
+      "env": {
+        "LLAMA_KV_HEAD_MAJOR": "1",
+        "GGML_HIP_I8PC": "1",
+        "GGML_HIP_GV_Q4V": "1",
+        "GGML_HIP_FA_CK_HD256_Q4V": "1"
+      }
+    },
+    "np4@d32k": {
+      "np": 4,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "status": "PASS",
+      "value": 170.19,
+      "decode_tps": 170.19,
+      "pp_tps": 841.6,
+      "overlap_s": 5.541,
+      "overlap_toks": 943,
+      "steady_sum_tps": 170.19,
+      "n_predict": 320,
+      "cache_n": [
+        32599,
+        32681,
+        32664,
+        32534
+      ],
+      "prompt_n": [
+        49,
+        49,
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        57.75,
+        40.15,
+        34.51,
+        31.96
+      ],
+      "draft_acc_mean": 0.4803,
+      "vram_gib": 60.53,
+      "hbm_c_pre": 73.0,
+      "hbm_c_post": 68.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -md /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf -ngld 99 --spec-type draft-dflash --spec-draft-n-max 7 --spec-draft-p-min 0.0 -fa on -ctk q8_0 -ctv q4_0 --kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --ctx-checkpoints 40 --checkpoint-min-step 4096 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --reasoning off --fit off",
+      "env": {
+        "LLAMA_KV_HEAD_MAJOR": "1",
+        "GGML_HIP_I8PC": "1",
+        "GGML_HIP_GV_Q4V": "1",
+        "GGML_HIP_FA_CK_HD256_Q4V": "1"
+      }
+    },
+    "np4@d64k": {
+      "np": 4,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "status": "PASS",
+      "value": 153.37,
+      "decode_tps": 153.37,
+      "pp_tps": 468.2,
+      "overlap_s": 6.5591,
+      "overlap_toks": 1006,
+      "steady_sum_tps": 153.37,
+      "n_predict": 320,
+      "cache_n": [
+        65399,
+        65342,
+        65442,
+        65503
+      ],
+      "prompt_n": [
+        49,
+        49,
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        29.02,
+        48.78,
+        30.51,
+        30.12
+      ],
+      "draft_acc_mean": 0.506,
+      "vram_gib": 60.53,
+      "hbm_c_pre": 72.0,
+      "hbm_c_post": 66.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -md /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf -ngld 99 --spec-type draft-dflash --spec-draft-n-max 7 --spec-draft-p-min 0.0 -fa on -ctk q8_0 -ctv q4_0 --kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --ctx-checkpoints 40 --checkpoint-min-step 4096 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --reasoning off --fit off",
+      "env": {
+        "LLAMA_KV_HEAD_MAJOR": "1",
+        "GGML_HIP_I8PC": "1",
+        "GGML_HIP_GV_Q4V": "1",
+        "GGML_HIP_FA_CK_HD256_Q4V": "1"
+      }
+    },
+    "np4@d128k": {
+      "np": 4,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "status": "PASS",
+      "value": 101.24,
+      "decode_tps": 101.24,
+      "pp_tps": 278.3,
+      "overlap_s": 8.6725,
+      "overlap_toks": 878,
+      "steady_sum_tps": 101.24,
+      "n_predict": 320,
+      "cache_n": [
+        131009,
+        130873,
+        130993,
+        131029
+      ],
+      "prompt_n": [
+        49,
+        49,
+        49,
+        49
+      ],
+      "per_slot_decode_tps": [
+        36.9,
+        24.73,
+        26.69,
+        21.14
+      ],
+      "draft_acc_mean": 0.4783,
+      "vram_gib": 60.54,
+      "hbm_c_pre": 73.0,
+      "hbm_c_post": 69.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -md /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf -ngld 99 --spec-type draft-dflash --spec-draft-n-max 7 --spec-draft-p-min 0.0 -fa on -ctk q8_0 -ctv q4_0 --kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --ctx-checkpoints 40 --checkpoint-min-step 4096 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --reasoning off --fit off",
+      "env": {
+        "LLAMA_KV_HEAD_MAJOR": "1",
+        "GGML_HIP_I8PC": "1",
+        "GGML_HIP_GV_Q4V": "1",
+        "GGML_HIP_FA_CK_HD256_Q4V": "1"
+      }
+    },
+    "np4@d256k": {
+      "np": 4,
+      "depth_label": "d256k",
+      "depth": 260608,
+      "status": "OOM",
+      "oom_reason": "OOM_64GIB",
+      "value": null,
+      "decode_tps": null,
+      "pp_tps": null,
+      "needed_kv_tokens": 1046528,
+      "max_ctx_pool": 540672,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -md /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf -ngld 99 --spec-type draft-dflash --spec-draft-n-max 7 --spec-draft-p-min 0.0 -fa on -ctk q8_0 -ctv q4_0 --kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --ctx-checkpoints 40 --checkpoint-min-step 4096 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --reasoning off --fit off",
+      "env": {
+        "LLAMA_KV_HEAD_MAJOR": "1",
+        "GGML_HIP_I8PC": "1",
+        "GGML_HIP_GV_Q4V": "1",
+        "GGML_HIP_FA_CK_HD256_Q4V": "1"
+      }
+    }
+  },
+  "calibration": {
+    "0": {
+      "segments": [
+        5,
+        151,
+        304,
+        632,
+        1223
+      ],
+      "tokens": [
+        940,
+        32603,
+        65403,
+        131013,
+        260601
+      ]
+    },
+    "1": {
+      "segments": [
+        5,
+        149,
+        297,
+        551,
+        1000
+      ],
+      "tokens": [
+        841,
+        32685,
+        65346,
+        130877,
+        260391
+      ]
+    },
+    "2": {
+      "segments": [
+        4,
+        115,
+        236,
+        472,
+        994
+      ],
+      "tokens": [
+        891,
+        32668,
+        65446,
+        130997,
+        260477
+      ]
+    },
+    "3": {
+      "segments": [
+        4,
+        108,
+        217,
+        428,
+        840
+      ],
+      "tokens": [
+        850,
+        32538,
+        65507,
+        131033,
+        260411
+      ]
+    }
+  },
+  "vram_loaded_gib": 53.77,
+  "vram_total_gib": 63.98,
+  "updated_at": "2026-12-12T23:58:05.278588+00:00",
+  "hip_graph_warnings": 0,
+  "nan_inf_lines": 0,
+  "measured_cells": 14,
+  "oom_cells": 1,
+  "total_cells": 15,
+  "completed": true
+}
