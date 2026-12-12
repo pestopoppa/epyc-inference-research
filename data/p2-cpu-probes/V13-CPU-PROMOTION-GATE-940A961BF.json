@@ -1,0 +1,78 @@
+{
+  "schema": "epyc.v13_cpu_promotion_gate.v1",
+  "date": "2026-12-12",
+  "session": "S2 (antigravity-cpu-v12)",
+  "branch": "production-consolidated-v13",
+  "commit": "940a961bf10a1f0663a0695acfb196e32b18ae61",
+  "commit_short": "940a961bf",
+  "llama_version": "11517 (940a961bf)",
+  "compiler": "GNU 15.2.0 (Linux x86_64)",
+  "cmake_profile": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "BUILD_SHARED_LIBS": "ON",
+    "GGML_NATIVE": "ON",
+    "GGML_CPU": "ON",
+    "GGML_CPU_REPACK": "ON",
+    "GGML_OPENMP": "ON",
+    "GGML_HIP": "OFF",
+    "GGML_CUDA": "OFF",
+    "GGML_BLAS": "OFF",
+    "RUNPATH": "$ORIGIN"
+  },
+  "sealed_dir": "/mnt/raid0/llm/kernels/builds/cpu-20261212-940a961bf-v13",
+  "sealed_file_count": 270,
+  "sha256sums_file_sha256": "e1e1b6bae64917962c6ff5752a1d58652a249210881ab2e759627fb0461ecd40",
+  "sha256sums_verify": "PASS",
+  "production_symlinks_untouched": true,
+  "hardware_partition": "cool Node 3 (cores 80-91), HIP_VISIBLE_DEVICES=-1, zero Node 0/1 load, zero GPU",
+  "pre_existing_omitted_targets": [
+    "tests/test-dflash-dev-inject.cpp (pre-existing Dec 8 0a183dfce result_p brace-init mismatch; also absent from frozen v12)",
+    "examples/speculative-simple/speculative-simple.cpp (same pre-existing Dec 8 0a183dfce mismatch; also absent from frozen v12)"
+  ],
+  "unit_and_kernel_gates": {
+    "gate1a_test_qsa_multi_seq": {
+      "status": "PASS",
+      "detail": "OK \u2014 all fresh/replace(4x8192->4x16384: 2,412,928 & 1,942,656 F32 rows)/same-cell/steady/evict cases bit-exact (SEV-1 372590d43)"
+    },
+    "gate1b_test_cpu_qsa_mask_elide": {
+      "status": "PASS",
+      "detail": "ALL OK: 3,888/3,888 cases, max_abs=0, accepted K/V type pairs=784 (CPU-QSA-ELIDE-ASYM-1 92cc6bbc2)"
+    },
+    "gate1c_test_qsa_idxk_cache": {
+      "status": "PASS",
+      "detail": "OK \u2014 np=2/4/8/16 unified/separate byte-exact through 256k cells; random traffic 3,670,412 reused / 0 stale (9,041 negative control)"
+    },
+    "gate1d_test_backend_ops_flash_attn_ext": {
+      "status": "PASS",
+      "detail": "6,112/6,112 tests passed on Backend CPU (covers #33664 tiled quantized-KV FA prefill + asymmetric KV pairs)"
+    }
+  },
+  "live_qsa_isolation_gates": {
+    "model": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf",
+    "context_per_slot_tokens": "4,508..5,320 (>2,048 QSA sparse top-k threshold)",
+    "log_proof_unified_np4": "[GGML_CPU_FA_SPARSE_TOPK] engaged (n_top_k=2051 / n_kv=2560, k_type=8, v_type=8) + [GGML_CPU_FA_SP_PREFILL] tiled",
+    "log_proof_asym_q8_q4_np2": "[GGML_CPU_FA_SPARSE_TOPK] engaged (n_top_k=2051 / n_kv=2304, k_type=8, v_type=2) + [GGML_CPU_FA_SP_PREFILL] tiled",
+    "gate2a_v13_unified_np4": {
+      "status": "PASS",
+      "needle_exact": "4/4",
+      "top1_match_vs_np1_ref": "4/4",
+      "five_token_prefix_match_vs_np1_ref": "4/4",
+      "cross_slot_bleed": 0,
+      "nan_inf_log_lines": 0,
+      "max_first_tok_kl_vs_np1_top16_clamped": 0.326832
+    },
+    "gate2a_v12_unified_np4_control": {
+      "needle_exact": "4/4",
+      "top1_match_vs_np1_ref": "2/4 (slot0 and slot1 flipped)",
+      "max_first_tok_kl_vs_np1_top16_clamped": 10.699763,
+      "kl_reduction_v12_to_v13": "32.7x max / 26.2x mean reduction"
+    },
+    "gate2b_v13_asym_q8_q4_unified_np2": {
+      "status": "PASS",
+      "needle_exact": "2/2",
+      "cross_slot_bleed": 0,
+      "nan_inf_log_lines": 0
+    }
+  },
+  "verdict": "PASS_READY_FOR_V13_PROMOTION"
+}
