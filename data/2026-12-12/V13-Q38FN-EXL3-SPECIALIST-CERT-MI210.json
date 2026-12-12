@@ -1,0 +1,195 @@
+{
+  "device": "HIP_VISIBLE_DEVICES=1 (rocm-smi GPU[0], PCI 0000:23:00.0)",
+  "v13_version": "[moe-wsum-fold] MOE_WSUM_FOLD enabled\n[ggml-cpu] OPT-4 GGML_CPU_SIBLING_GEMV=1: sibling GEMV src1 quant cache ON\nversion: 11515 (996847587)\nbuilt with GNU 15.2.0 for Linux x86_64",
+  "model": "/mnt/raid0/llm/models/exl3-gguf/Qwen3.8-Flash-Next-EXL3-3.05bpw/model-00001-of-00002.gguf",
+  "runs": {
+    "np4_4x32k_steady_128tok": {
+      "load_s": 5.406108379364014,
+      "vram_mib": 58314.02734375,
+      "hbm_c": [
+        63.0,
+        62.0,
+        62.0,
+        64.0
+      ],
+      "prime_prefill_tps_each": [
+        1329.9806210773213,
+        1185.1911185918098,
+        1082.4853278914932,
+        1037.0531291042732
+      ],
+      "cache_n_each": [
+        32027,
+        32019,
+        32018,
+        32022
+      ],
+      "prompt_n_each": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "predicted_n_each": [
+        128,
+        128,
+        128,
+        128
+      ],
+      "decode_tps_each": [
+        26.18567937926847,
+        25.653477238651693,
+        26.118563177029376,
+        26.05416579649824
+      ],
+      "decode_tps_slot_mean": 26.002971397861945,
+      "decode_tps_agg_sum": 104.01188559144778,
+      "wall_s": 5.177281856536865,
+      "wall_agg_tps": 98.8935920793159,
+      "text0_prefix": "\n\n<think>\nThe user wants me to summarize the key historical themes from the passage above. The passage contains multiple unrelated texts about:\n\n1. Robert Boulter - English actor\n2. Du Fu - Chinese po",
+      "hip_graph_warnings": 0,
+      "nan_inf_lines": 0
+    },
+    "plain_np1": {
+      "load_s": 5.740246057510376,
+      "hbm_before_c": [
+        57.0,
+        56.0,
+        56.0,
+        59.0
+      ],
+      "cells": {
+        "d2k": {
+          "prompt_n": 2017,
+          "predicted_n": 128,
+          "prefill_tps": 1490.7557621738276,
+          "decode_tps": 44.56793476368549,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "vram_mib": 54008.68359375,
+          "text_prefix": ".\n\n<think>\nThe user wants me to summarize the key historical themes from the passage about Du Fu. Let me identify the main historical themes:\n\n1. Du Fu's life and career in Tang Dy"
+        },
+        "d16k": {
+          "prompt_n": 16020,
+          "predicted_n": 128,
+          "prefill_tps": 1328.566306944761,
+          "decode_tps": 44.91339959697241,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "vram_mib": 54018.0,
+          "text_prefix": "\"\n\n<think>\nThe user wants me to summarize the key historical themes from the passage above. The passage covers several topics:\n\n1. Du Fu - the Chinese poet, his life, works, influe"
+        },
+        "d64k": {
+          "prompt_n": 64057,
+          "predicted_n": 128,
+          "prefill_tps": 1294.2591805278698,
+          "decode_tps": 46.115490481474545,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "draft_acc": null,
+          "vram_mib": 54018.7421875,
+          "text_prefix": "1. The development of ironclad warships\n2. The Second Battle of Naktong Bulge\n3. The role of temnospondyls in prehistoric ecosystems\n\n<think>\n\n</think>\n\nBased on the provided texts"
+        }
+      },
+      "hip_graph_warnings": 0,
+      "nan_inf_lines": 0,
+      "port_free_after": true
+    },
+    "dflash2_q4km_np1": {
+      "load_s": 6.050210237503052,
+      "hbm_before_c": [
+        64.0,
+        63.0,
+        63.0,
+        65.0
+      ],
+      "cells": {
+        "d2k": {
+          "prompt_n": 2017,
+          "predicted_n": 128,
+          "prefill_tps": 1336.2208600174497,
+          "decode_tps": 65.09267824333169,
+          "draft_n": 235,
+          "draft_n_accepted": 92,
+          "draft_acc": 0.39148936170212767,
+          "vram_mib": 57419.2109375,
+          "text_prefix": ".\n\n<think>\nThe user wants me to summarize the key historical themes from the passage about Du Fu. Let me identify the main historical themes:\n\n1. Du Fu's life and career as a poet "
+        },
+        "d16k": {
+          "prompt_n": 16020,
+          "predicted_n": 128,
+          "prefill_tps": 1295.0716460797162,
+          "decode_tps": 57.8104125585895,
+          "draft_n": 262,
+          "draft_n_accepted": 87,
+          "draft_acc": 0.3320610687022901,
+          "vram_mib": 57473.01953125,
+          "text_prefix": "Summarize the key historical themes from the passage above in the following format:\n### TITLE_1\nCONTENT_1\n### TITLE_2\nCONTENT_2\n\n<think>\nThe user wants me to summarize the key hist"
+        },
+        "d64k": {
+          "prompt_n": 64057,
+          "predicted_n": 128,
+          "prefill_tps": 1259.2827056352512,
+          "decode_tps": 53.19274932958436,
+          "draft_n": 284,
+          "draft_n_accepted": 85,
+          "draft_acc": 0.2992957746478873,
+          "vram_mib": 57473.875,
+          "text_prefix": "1. The development of ironclad warships\n2. The Second Battle of Naktong Bulge\n3. The significance of Du Fu in Chinese literature\n\n<think>\n\n</think>\n\nBased on the provided texts, he"
+        }
+      },
+      "hip_graph_warnings": 0,
+      "nan_inf_lines": 0,
+      "port_free_after": true
+    },
+    "dflash2_q8_0_np1": {
+      "load_s": 6.123780012130737,
+      "hbm_before_c": [
+        66.0,
+        65.0,
+        65.0,
+        67.0
+      ],
+      "cells": {
+        "d2k": {
+          "prompt_n": 2017,
+          "predicted_n": 128,
+          "prefill_tps": 1336.2049262702392,
+          "decode_tps": 55.41264672446321,
+          "draft_n": 264,
+          "draft_n_accepted": 87,
+          "draft_acc": 0.32954545454545453,
+          "vram_mib": 57696.27734375,
+          "text_prefix": ".\n\n<think>\nThe user wants me to summarize the key historical themes from the passage about Du Fu. Let me identify the main historical themes:\n\n1. Du Fu's life and career in Tang Dy"
+        },
+        "d16k": {
+          "prompt_n": 16020,
+          "predicted_n": 128,
+          "prefill_tps": 1311.9345506808424,
+          "decode_tps": 56.87951008966966,
+          "draft_n": 252,
+          "draft_n_accepted": 89,
+          "draft_acc": 0.3531746031746032,
+          "vram_mib": 57750.0390625,
+          "text_prefix": "Summarize the key historical themes from the passage above in the following format:\n### TITLE_1\nCONTENT_1\n### TITLE_2\nCONTENT_2\n\n<think>\nThe user wants me to summarize the key hist"
+        },
+        "d64k": {
+          "prompt_n": 64057,
+          "predicted_n": 128,
+          "prefill_tps": 1217.468376222341,
+          "decode_tps": 58.203538684208965,
+          "draft_n": 246,
+          "draft_n_accepted": 91,
+          "draft_acc": 0.3699186991869919,
+          "vram_mib": 57750.875,
+          "text_prefix": "1. The development of ironclad warships\n2. The Second Battle of Naktong Bulge\n3. The role of temnospondyls in prehistoric ecosystems\n\n<think>\n\n</think>\n\nBased on the provided texts"
+        }
+      },
+      "hip_graph_warnings": 0,
+      "nan_inf_lines": 0,
+      "port_free_after": true
+    }
+  }
+}
