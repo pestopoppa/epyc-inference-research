@@ -1,0 +1,154 @@
+{
+  "arm_availability": {
+    "arms": {
+      "a_task_root_lexical": {
+        "needs": [
+          "orchestrator src (pure python)"
+        ],
+        "tool_present": true
+      },
+      "b_colgrep": {
+        "needs": [
+          "colgrep",
+          "per-repo index"
+        ],
+        "tool_present": true
+      },
+      "c_colgrep_gitnexus_append": {
+        "needs": [
+          "colgrep",
+          "gitnexus per-repo analyze index"
+        ],
+        "tool_present": true
+      },
+      "d_colgrep_gitnexus_rerank": {
+        "needs": [
+          "colgrep",
+          "gitnexus per-repo analyze index"
+        ],
+        "tool_present": true
+      },
+      "e_ripwire_pack_task": {
+        "needs": [
+          "ripwire binary"
+        ],
+        "tool_present": false
+      }
+    },
+    "tools": {
+      "colgrep": "/mnt/raid0/llm/UTILS/bin/colgrep-1.2.0",
+      "gitnexus": "/usr/local/share/npm-global/bin/gitnexus",
+      "rg": "/usr/bin/rg",
+      "ripwire": null
+    }
+  },
+  "arm_descriptions": {
+    "a_task_root_lexical": "discover_candidates over task-root lexical code search",
+    "b_colgrep": "ColGREP (LateOn-Code-edge) top-k",
+    "c_colgrep_gitnexus_append": "ColGREP + 1-hop GitNexus edges conf>=0.9 appended",
+    "d_colgrep_gitnexus_rerank": "ColGREP re-ranked by same GitNexus edges (rerank-only)",
+    "e_ripwire_pack_task": "ripwire --for/--pack-task at pinned SHA"
+  },
+  "arms_run": [],
+  "blockers": [
+    "no ContextBench dataset (jsonl/json/parquet with gold_context) found under /mnt/raid0/llm/tmp/contextbench_work, /mnt/raid0/llm/data, /mnt/raid0/llm/artifacts/ni38-contextbench-score-run-37345306976, /home/node/.cache/huggingface",
+    "b_colgrep: NOT RUN (per-repo index requires dataset checkouts (none))",
+    "c_colgrep_gitnexus_append: NOT RUN (per-repo index requires dataset checkouts (none))",
+    "d_colgrep_gitnexus_rerank: NOT RUN (per-repo index requires dataset checkouts (none))",
+    "e_ripwire_pack_task: NOT RUN (tool missing)"
+  ],
+  "contextbench_macro_results": null,
+  "contextbench_tmp_root": "/mnt/raid0/llm/tmp/contextbench_work",
+  "dataset_files_found": [],
+  "date": "2026-12-12",
+  "expected_cohort": {
+    "c_cpp": 128,
+    "lite_python": 266
+  },
+  "gpu_used": false,
+  "pipeline_selfcheck": {
+    "full_cohort": {
+      "a_task_root_lexical": {
+        "1x": {
+          "file_f1": 1.0,
+          "file_precision": 1.0,
+          "file_recall": 1.0,
+          "line_f1": 0.047619,
+          "line_precision": 0.02439,
+          "line_recall": 1.0
+        },
+        "2x": {
+          "file_f1": 1.0,
+          "file_precision": 1.0,
+          "file_recall": 1.0,
+          "line_f1": 0.047619,
+          "line_precision": 0.02439,
+          "line_recall": 1.0
+        },
+        "4x": {
+          "file_f1": 1.0,
+          "file_precision": 1.0,
+          "file_recall": 1.0,
+          "line_f1": 0.047619,
+          "line_precision": 0.02439,
+          "line_recall": 1.0
+        },
+        "denominator_count": 1,
+        "raw_discovery": {
+          "file_f1": 1.0,
+          "file_precision": 1.0,
+          "file_recall": 1.0,
+          "line_f1": 0.222222,
+          "line_precision": 0.125,
+          "line_recall": 1.0
+        }
+      }
+    },
+    "label": "pipeline_selfcheck_fixture_not_contextbench",
+    "resolvable_only": {
+      "a_task_root_lexical": {
+        "1x": {
+          "file_f1": 1.0,
+          "file_precision": 1.0,
+          "file_recall": 1.0,
+          "line_f1": 0.047619,
+          "line_precision": 0.02439,
+          "line_recall": 1.0
+        },
+        "2x": {
+          "file_f1": 1.0,
+          "file_precision": 1.0,
+          "file_recall": 1.0,
+          "line_f1": 0.047619,
+          "line_precision": 0.02439,
+          "line_recall": 1.0
+        },
+        "4x": {
+          "file_f1": 1.0,
+          "file_precision": 1.0,
+          "file_recall": 1.0,
+          "line_f1": 0.047619,
+          "line_precision": 0.02439,
+          "line_recall": 1.0
+        },
+        "denominator_count": 1,
+        "raw_discovery": {
+          "file_f1": 1.0,
+          "file_precision": 1.0,
+          "file_recall": 1.0,
+          "line_f1": 0.222222,
+          "line_precision": 0.125,
+          "line_recall": 1.0
+        }
+      }
+    }
+  },
+  "schema": "epyc.dcp10.zero_decode_eval.v1",
+  "scorer": "/mnt/raid0/llm/epyc-orchestrator/scripts/benchmark/dcp10_contextbench_scorer.py",
+  "scorer_sha256": "6df7a8d9518cc7f1ecc97eb5487909b94bd3cb632288ce6802bcea25d4b0765f",
+  "status": "BLOCKED_DATASET_MISSING",
+  "task_id": "DCP-10",
+  "tasks_loaded": 0,
+  "tasks_with_cached_checkout": 0,
+  "zero_inference": true
+}
