@@ -1,0 +1,3302 @@
+{
+  "artifact_archive": {
+    "full_json_path": "/mnt/raid0/llm/tmp/q4w40_grouped_moe_mi210/Q4W40-GROUPED-MOE-MI210-FULL.json",
+    "sha256": "1079e3f353a2246d5fe29ff3ff63c0766546fd79fafb4e2e8b0498a02ccbd2fe",
+    "bytes": 14389476
+  },
+  "status": "completed_with_limitations",
+  "updated_utc": "2026-12-12T19:04:51.232613+00:00",
+  "head": "9968475870515f92acdcc57ff28f66b8fbef86b9",
+  "branch": "experimental/s1-v13-q4w40-grouped-20261212",
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212",
+  "device": {
+    "HIP_VISIBLE_DEVICES": "0",
+    "gfx": "gfx90a",
+    "pci": "0000:43:00.0"
+  },
+  "nice": 19,
+  "cpu_affinity": "20-23",
+  "build_jobs": 4,
+  "build": {
+    "targets": [
+      "llama-bench",
+      "llama-server",
+      "test-backend-ops"
+    ],
+    "log": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence/build-final.log",
+    "command": [
+      "nice",
+      "-n",
+      "19",
+      "taskset",
+      "-c",
+      "20-23",
+      "cmake",
+      "--build",
+      "build-hip",
+      "--target",
+      "llama-bench",
+      "llama-server",
+      "test-backend-ops",
+      "-j",
+      "4"
+    ]
+  },
+  "artifacts": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence",
+  "source_findings": [
+    "Original q4w40_claim elects a single owner per expert and reuses decoded rows over every matching entry.",
+    "Original SHEXP only computes at blockIdx.z=0 and already reuses Q8_0 row loads across all T tokens.",
+    "The new opportunity is eliminating repeated per-row ID scanning and inactive workgroups; the claimed 1.8-3x weight-read reduction was already implemented in the original.",
+    "Q8 skinny and MF6 are separate dense Q8 dispatch paths; no minimal W40 dispatch fix was justified, so ggml-cuda.cu was not changed."
+  ],
+  "implementation": {
+    "grouped_env": "GGML_HIP_Q4W40_GROUPED",
+    "default": 0,
+    "eligibility": "T=4..32, n_experts<=256, existing gfx90a Q4_K shape guards; generic quantization also requires aligned float4 input strides.",
+    "algorithm": "One 256-thread bucketing block fused into quantization emits compact expert masks. A bounded persistent row grid visits each active expert once; shared expert is scheduled first and interleaves reductions for two tokens.",
+    "workspace": "ctx.pool(), warmed on all eight streams before capture; no new host synchronization or dynamic host allocation in the captured launch path.",
+    "group_grid_env": "GGML_HIP_Q4W40_GROUPED_GRID",
+    "group_grid_default": 64,
+    "non_gfx90a_device_definitions": "NO_DEVICE_CODE guards; eligibility remains CDNA2 only.",
+    "rejected_experiments": [
+      "Compact schedule with shared expert last regressed; retained logs and profiles.",
+      "Paired routed-token reductions changed roundoff (max_abs_err 4.57763671875e-05 on an early case) and were removed."
+    ]
+  },
+  "suite_commands_count": 13,
+  "quality": {
+    "numerical_comparisons": 3072,
+    "max_abs_err": 0,
+    "max_rel_rms": 0,
+    "unequal_elements": 0,
+    "quantization_checks": 96,
+    "quantization_unequal_bytes": 0,
+    "kernels_with_zero_scratch_and_spills": 98,
+    "greedy_parity": false,
+    "greedy_prefix512_parity": true,
+    "greedy_prefix2000_QSA_TOPK_SORT1_parity": true,
+    "greedy_QSA_TOPK_SORT1_baseline_repeat_stable": true,
+    "bitwise_comparisons": 3072,
+    "bitwise_unequal_elements": 0,
+    "greedy_grouped0_2k_repeat_stable": false,
+    "live_server_launches": 36,
+    "live_timed_batches": 60,
+    "live_timed_responses": 348,
+    "live_all_timed_generated_128": true,
+    "live_all_finite": true,
+    "live_hip_graph_warning_lines": 0,
+    "live_nonfinite_log_lines": 0,
+    "all_servers_stopped_and_port_18389_free": true,
+    "same_binary": true,
+    "read_only_models_unchanged": true,
+    "only_allowed_source_changed": true,
+    "fallback_source_matches_original_HEAD": true,
+    "all_suite_hip_graph_warning_lines": 0,
+    "live_graph_reuse_sum": 236699,
+    "live_timed_prompt_n_histogram": {
+      "4": 348
+    },
+    "live_timed_cache_n_histogram": {
+      "1996": 348
+    },
+    "final_source_diff_check_passed": true,
+    "new_source_ascii_only": true,
+    "command_affinity_audit_passed": true
+  },
+  "routing_histogram_protocol": {
+    "prompt": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence/prompt.txt",
+    "prefix_tokens_per_sequence": 128,
+    "n_sequences": 8,
+    "same": "All slots have the same prompt prefix.",
+    "mixed": "Each sequence starts at a different 17-token offset in the supplied text.",
+    "batch_layout": "T/8 contiguous continuation tokens per sequence, real model forward passes.",
+    "note": "Last-layer output pruning can reduce actual_T; summaries select full-T layers and retain all raw records."
+  },
+  "routing_histograms": [
+    {
+      "T": 8,
+      "mode": "same",
+      "full_T_layers": 40,
+      "mean_unique_experts": 8.275,
+      "mean_unique_fraction": 0.129296875,
+      "expert_multiplicity_histogram_sum_across_layers": {
+        "8": 309,
+        "1": 9,
+        "7": 9,
+        "2": 2,
+        "6": 2
+      }
+    },
+    {
+      "T": 16,
+      "mode": "same",
+      "full_T_layers": 39,
+      "mean_unique_experts": 12.153846153846153,
+      "mean_unique_fraction": 0.09495192307692307,
+      "expert_multiplicity_histogram_sum_across_layers": {
+        "8": 284,
+        "16": 158,
+        "4": 3,
+        "3": 2,
+        "6": 2,
+        "7": 8,
+        "1": 3,
+        "5": 4,
+        "10": 1,
+        "12": 1,
+        "2": 3,
+        "14": 2,
+        "9": 3
+      }
+    },
+    {
+      "T": 24,
+      "mode": "same",
+      "full_T_layers": 39,
+      "mean_unique_experts": 14.256410256410257,
+      "mean_unique_fraction": 0.07425213675213675,
+      "expert_multiplicity_histogram_sum_across_layers": {
+        "8": 257,
+        "16": 119,
+        "24": 125,
+        "5": 3,
+        "11": 3,
+        "2": 3,
+        "10": 5,
+        "14": 5,
+        "19": 1,
+        "21": 2,
+        "3": 3,
+        "4": 3,
+        "17": 4,
+        "1": 5,
+        "9": 2,
+        "15": 4,
+        "23": 2,
+        "6": 6,
+        "7": 3,
+        "18": 1
+      }
+    },
+    {
+      "T": 32,
+      "mode": "same",
+      "full_T_layers": 39,
+      "mean_unique_experts": 22.025641025641026,
+      "mean_unique_fraction": 0.08603766025641026,
+      "expert_multiplicity_histogram_sum_across_layers": {
+        "8": 472,
+        "16": 139,
+        "24": 57,
+        "32": 45,
+        "2": 14,
+        "10": 8,
+        "14": 5,
+        "7": 7,
+        "17": 3,
+        "6": 15,
+        "1": 22,
+        "3": 6,
+        "12": 3,
+        "18": 1,
+        "4": 15,
+        "23": 5,
+        "31": 3,
+        "5": 14,
+        "15": 7,
+        "9": 8,
+        "30": 1,
+        "13": 2,
+        "20": 2,
+        "25": 1,
+        "28": 2,
+        "11": 2
+      }
+    },
+    {
+      "T": 8,
+      "mode": "mixed",
+      "full_T_layers": 40,
+      "mean_unique_experts": 32.475,
+      "mean_unique_fraction": 0.507421875,
+      "expert_multiplicity_histogram_sum_across_layers": {
+        "1": 744,
+        "2": 255,
+        "3": 130,
+        "4": 63,
+        "8": 22,
+        "5": 40,
+        "6": 27,
+        "7": 18
+      }
+    },
+    {
+      "T": 16,
+      "mode": "mixed",
+      "full_T_layers": 39,
+      "mean_unique_experts": 43.30769230769231,
+      "mean_unique_fraction": 0.33834134615384615,
+      "expert_multiplicity_histogram_sum_across_layers": {
+        "1": 762,
+        "2": 343,
+        "3": 154,
+        "4": 122,
+        "6": 51,
+        "7": 43,
+        "5": 64,
+        "8": 29,
+        "10": 18,
+        "16": 13,
+        "11": 17,
+        "15": 10,
+        "9": 24,
+        "12": 20,
+        "13": 12,
+        "14": 7
+      }
+    },
+    {
+      "T": 24,
+      "mode": "mixed",
+      "full_T_layers": 39,
+      "mean_unique_experts": 48.43589743589744,
+      "mean_unique_fraction": 0.25227029914529914,
+      "expert_multiplicity_histogram_sum_across_layers": {
+        "1": 738,
+        "2": 355,
+        "3": 195,
+        "4": 122,
+        "5": 100,
+        "6": 72,
+        "7": 35,
+        "9": 22,
+        "8": 36,
+        "10": 28,
+        "12": 25,
+        "17": 14,
+        "24": 15,
+        "14": 23,
+        "18": 12,
+        "11": 19,
+        "13": 17,
+        "23": 5,
+        "19": 8,
+        "20": 5,
+        "21": 11,
+        "15": 12,
+        "16": 10,
+        "22": 10
+      }
+    },
+    {
+      "T": 32,
+      "mode": "mixed",
+      "full_T_layers": 39,
+      "mean_unique_experts": 59.61538461538461,
+      "mean_unique_fraction": 0.23287259615384615,
+      "expert_multiplicity_histogram_sum_across_layers": {
+        "1": 880,
+        "2": 453,
+        "3": 252,
+        "4": 156,
+        "5": 96,
+        "6": 68,
+        "7": 44,
+        "8": 42,
+        "9": 34,
+        "12": 39,
+        "17": 16,
+        "10": 46,
+        "15": 21,
+        "16": 15,
+        "18": 20,
+        "21": 11,
+        "32": 10,
+        "13": 21,
+        "14": 15,
+        "20": 9,
+        "11": 19,
+        "29": 4,
+        "19": 10,
+        "22": 4,
+        "25": 5,
+        "27": 7,
+        "26": 4,
+        "28": 4,
+        "30": 4,
+        "23": 7,
+        "24": 6,
+        "31": 3
+      }
+    }
+  ],
+  "routing_histograms_raw_summary": {
+    "omitted_bytes": 285107,
+    "type": "list",
+    "len": 320
+  },
+  "numerical_parity_summary": {
+    "omitted_bytes": 444256,
+    "type": "list",
+    "len": 3072
+  },
+  "quantization_parity": [
+    {
+      "T": 1,
+      "K": 2048,
+      "shared": false,
+      "bytes": 2304,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 1,
+      "K": 512,
+      "shared": false,
+      "bytes": 4608,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 1,
+      "K": 512,
+      "shared": true,
+      "bytes": 5184,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 2,
+      "K": 2048,
+      "shared": false,
+      "bytes": 4608,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 2,
+      "K": 512,
+      "shared": false,
+      "bytes": 9216,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 2,
+      "K": 512,
+      "shared": true,
+      "bytes": 10368,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 3,
+      "K": 2048,
+      "shared": false,
+      "bytes": 6912,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 3,
+      "K": 512,
+      "shared": false,
+      "bytes": 13824,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 3,
+      "K": 512,
+      "shared": true,
+      "bytes": 15552,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 4,
+      "K": 2048,
+      "shared": false,
+      "bytes": 9216,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 4,
+      "K": 512,
+      "shared": false,
+      "bytes": 18432,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 4,
+      "K": 512,
+      "shared": true,
+      "bytes": 20736,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 5,
+      "K": 2048,
+      "shared": false,
+      "bytes": 11520,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 5,
+      "K": 512,
+      "shared": false,
+      "bytes": 23040,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 5,
+      "K": 512,
+      "shared": true,
+      "bytes": 25920,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 6,
+      "K": 2048,
+      "shared": false,
+      "bytes": 13824,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 6,
+      "K": 512,
+      "shared": false,
+      "bytes": 27648,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 6,
+      "K": 512,
+      "shared": true,
+      "bytes": 31104,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 7,
+      "K": 2048,
+      "shared": false,
+      "bytes": 16128,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 7,
+      "K": 512,
+      "shared": false,
+      "bytes": 32256,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 7,
+      "K": 512,
+      "shared": true,
+      "bytes": 36288,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 8,
+      "K": 2048,
+      "shared": false,
+      "bytes": 18432,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 8,
+      "K": 512,
+      "shared": false,
+      "bytes": 36864,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 8,
+      "K": 512,
+      "shared": true,
+      "bytes": 41472,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 9,
+      "K": 2048,
+      "shared": false,
+      "bytes": 20736,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 9,
+      "K": 512,
+      "shared": false,
+      "bytes": 41472,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 9,
+      "K": 512,
+      "shared": true,
+      "bytes": 46656,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 10,
+      "K": 2048,
+      "shared": false,
+      "bytes": 23040,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 10,
+      "K": 512,
+      "shared": false,
+      "bytes": 46080,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 10,
+      "K": 512,
+      "shared": true,
+      "bytes": 51840,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 11,
+      "K": 2048,
+      "shared": false,
+      "bytes": 25344,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 11,
+      "K": 512,
+      "shared": false,
+      "bytes": 50688,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 11,
+      "K": 512,
+      "shared": true,
+      "bytes": 57024,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 12,
+      "K": 2048,
+      "shared": false,
+      "bytes": 27648,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 12,
+      "K": 512,
+      "shared": false,
+      "bytes": 55296,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 12,
+      "K": 512,
+      "shared": true,
+      "bytes": 62208,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 13,
+      "K": 2048,
+      "shared": false,
+      "bytes": 29952,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 13,
+      "K": 512,
+      "shared": false,
+      "bytes": 59904,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 13,
+      "K": 512,
+      "shared": true,
+      "bytes": 67392,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 14,
+      "K": 2048,
+      "shared": false,
+      "bytes": 32256,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 14,
+      "K": 512,
+      "shared": false,
+      "bytes": 64512,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 14,
+      "K": 512,
+      "shared": true,
+      "bytes": 72576,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 15,
+      "K": 2048,
+      "shared": false,
+      "bytes": 34560,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 15,
+      "K": 512,
+      "shared": false,
+      "bytes": 69120,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 15,
+      "K": 512,
+      "shared": true,
+      "bytes": 77760,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 16,
+      "K": 2048,
+      "shared": false,
+      "bytes": 36864,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 16,
+      "K": 512,
+      "shared": false,
+      "bytes": 73728,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 16,
+      "K": 512,
+      "shared": true,
+      "bytes": 82944,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 17,
+      "K": 2048,
+      "shared": false,
+      "bytes": 39168,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 17,
+      "K": 512,
+      "shared": false,
+      "bytes": 78336,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 17,
+      "K": 512,
+      "shared": true,
+      "bytes": 88128,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 18,
+      "K": 2048,
+      "shared": false,
+      "bytes": 41472,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 18,
+      "K": 512,
+      "shared": false,
+      "bytes": 82944,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 18,
+      "K": 512,
+      "shared": true,
+      "bytes": 93312,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 19,
+      "K": 2048,
+      "shared": false,
+      "bytes": 43776,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 19,
+      "K": 512,
+      "shared": false,
+      "bytes": 87552,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 19,
+      "K": 512,
+      "shared": true,
+      "bytes": 98496,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 20,
+      "K": 2048,
+      "shared": false,
+      "bytes": 46080,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 20,
+      "K": 512,
+      "shared": false,
+      "bytes": 92160,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 20,
+      "K": 512,
+      "shared": true,
+      "bytes": 103680,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 21,
+      "K": 2048,
+      "shared": false,
+      "bytes": 48384,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 21,
+      "K": 512,
+      "shared": false,
+      "bytes": 96768,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 21,
+      "K": 512,
+      "shared": true,
+      "bytes": 108864,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 22,
+      "K": 2048,
+      "shared": false,
+      "bytes": 50688,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 22,
+      "K": 512,
+      "shared": false,
+      "bytes": 101376,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 22,
+      "K": 512,
+      "shared": true,
+      "bytes": 114048,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 23,
+      "K": 2048,
+      "shared": false,
+      "bytes": 52992,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 23,
+      "K": 512,
+      "shared": false,
+      "bytes": 105984,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 23,
+      "K": 512,
+      "shared": true,
+      "bytes": 119232,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 24,
+      "K": 2048,
+      "shared": false,
+      "bytes": 55296,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 24,
+      "K": 512,
+      "shared": false,
+      "bytes": 110592,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 24,
+      "K": 512,
+      "shared": true,
+      "bytes": 124416,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 25,
+      "K": 2048,
+      "shared": false,
+      "bytes": 57600,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 25,
+      "K": 512,
+      "shared": false,
+      "bytes": 115200,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 25,
+      "K": 512,
+      "shared": true,
+      "bytes": 129600,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 26,
+      "K": 2048,
+      "shared": false,
+      "bytes": 59904,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 26,
+      "K": 512,
+      "shared": false,
+      "bytes": 119808,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 26,
+      "K": 512,
+      "shared": true,
+      "bytes": 134784,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 27,
+      "K": 2048,
+      "shared": false,
+      "bytes": 62208,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 27,
+      "K": 512,
+      "shared": false,
+      "bytes": 124416,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 27,
+      "K": 512,
+      "shared": true,
+      "bytes": 139968,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 28,
+      "K": 2048,
+      "shared": false,
+      "bytes": 64512,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 28,
+      "K": 512,
+      "shared": false,
+      "bytes": 129024,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 28,
+      "K": 512,
+      "shared": true,
+      "bytes": 145152,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 29,
+      "K": 2048,
+      "shared": false,
+      "bytes": 66816,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 29,
+      "K": 512,
+      "shared": false,
+      "bytes": 133632,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 29,
+      "K": 512,
+      "shared": true,
+      "bytes": 150336,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 30,
+      "K": 2048,
+      "shared": false,
+      "bytes": 69120,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 30,
+      "K": 512,
+      "shared": false,
+      "bytes": 138240,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 30,
+      "K": 512,
+      "shared": true,
+      "bytes": 155520,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 31,
+      "K": 2048,
+      "shared": false,
+      "bytes": 71424,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 31,
+      "K": 512,
+      "shared": false,
+      "bytes": 142848,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 31,
+      "K": 512,
+      "shared": true,
+      "bytes": 160704,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 32,
+      "K": 2048,
+      "shared": false,
+      "bytes": 73728,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 32,
+      "K": 512,
+      "shared": false,
+      "bytes": 147456,
+      "unequal_bytes": 0
+    },
+    {
+      "T": 32,
+      "K": 512,
+      "shared": true,
+      "bytes": 165888,
+      "unequal_bytes": 0
+    }
+  ],
+  "kernel_resources": [
+    {
+      "name": "_ZL16q4w40_group_preqPKfS0_iiiiiPvPKiiiiP10q4w40_planPfiii",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "16",
+      "sgpr_count": "32",
+      "group_segment_fixed_size": "8208"
+    },
+    {
+      "name": "_ZL10q4w40_preqPKfS0_iPv",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "13",
+      "sgpr_count": "14",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi1ELi0ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "59",
+      "sgpr_count": "40",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi1ELi0ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "52",
+      "sgpr_count": "22",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi1ELi1ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "57",
+      "sgpr_count": "40",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi1ELi1ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "49",
+      "sgpr_count": "22",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi1ELi2ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "73",
+      "sgpr_count": "40",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi1ELi2ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "62",
+      "sgpr_count": "22",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi1ELi3ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "75",
+      "sgpr_count": "40",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi1ELi3ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "64",
+      "sgpr_count": "22",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi8ELi0ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "51",
+      "sgpr_count": "43",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi8ELi0ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "44",
+      "sgpr_count": "28",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi8ELi1ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "52",
+      "sgpr_count": "43",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi8ELi1ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "44",
+      "sgpr_count": "28",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi8ELi2ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "79",
+      "sgpr_count": "42",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi8ELi2ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "70",
+      "sgpr_count": "28",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi8ELi3ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "80",
+      "sgpr_count": "42",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi8ELi3ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "70",
+      "sgpr_count": "28",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi32ELi0ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "51",
+      "sgpr_count": "48",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi32ELi0ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "44",
+      "sgpr_count": "33",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi32ELi1ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "52",
+      "sgpr_count": "48",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi32ELi1ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "44",
+      "sgpr_count": "33",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi32ELi2ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "79",
+      "sgpr_count": "48",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi32ELi2ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "70",
+      "sgpr_count": "33",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi32ELi3ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "80",
+      "sgpr_count": "48",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb0ELi32ELi3ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "70",
+      "sgpr_count": "33",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi1ELi0ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "51",
+      "sgpr_count": "32",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi1ELi0ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "45",
+      "sgpr_count": "20",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi1ELi1ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "52",
+      "sgpr_count": "32",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi1ELi1ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "45",
+      "sgpr_count": "20",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi1ELi2ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "68",
+      "sgpr_count": "32",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi1ELi2ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "61",
+      "sgpr_count": "20",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi1ELi3ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "69",
+      "sgpr_count": "32",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi1ELi3ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "61",
+      "sgpr_count": "20",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi8ELi0ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "49",
+      "sgpr_count": "34",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi8ELi0ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "44",
+      "sgpr_count": "23",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi8ELi1ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "50",
+      "sgpr_count": "34",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi8ELi1ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "44",
+      "sgpr_count": "23",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi8ELi2ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "74",
+      "sgpr_count": "34",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi8ELi2ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "69",
+      "sgpr_count": "23",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi8ELi3ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "75",
+      "sgpr_count": "34",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi8ELi3ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "69",
+      "sgpr_count": "23",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi32ELi0ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "49",
+      "sgpr_count": "43",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi32ELi0ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "44",
+      "sgpr_count": "31",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi32ELi1ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "50",
+      "sgpr_count": "43",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi32ELi1ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "44",
+      "sgpr_count": "31",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi32ELi2ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "74",
+      "sgpr_count": "43",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi32ELi2ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "69",
+      "sgpr_count": "31",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi32ELi3ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "75",
+      "sgpr_count": "43",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb0ELi32ELi3ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "69",
+      "sgpr_count": "31",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi1ELi0ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "60",
+      "sgpr_count": "43",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi1ELi0ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "52",
+      "sgpr_count": "27",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi1ELi1ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "59",
+      "sgpr_count": "43",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi1ELi1ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "52",
+      "sgpr_count": "27",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi1ELi2ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "73",
+      "sgpr_count": "46",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi1ELi2ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "62",
+      "sgpr_count": "44",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi1ELi3ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "75",
+      "sgpr_count": "46",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi1ELi3ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "64",
+      "sgpr_count": "44",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi8ELi0ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "52",
+      "sgpr_count": "45",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi8ELi0ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "52",
+      "sgpr_count": "33",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi8ELi1ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "53",
+      "sgpr_count": "45",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi8ELi1ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "52",
+      "sgpr_count": "33",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi8ELi2ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "80",
+      "sgpr_count": "46",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi8ELi2ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "71",
+      "sgpr_count": "44",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi8ELi3ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "80",
+      "sgpr_count": "46",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi8ELi3ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "71",
+      "sgpr_count": "44",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi32ELi0ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "52",
+      "sgpr_count": "52",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi32ELi0ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "52",
+      "sgpr_count": "40",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi32ELi1ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "53",
+      "sgpr_count": "52",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi32ELi1ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "52",
+      "sgpr_count": "40",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi32ELi2ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "80",
+      "sgpr_count": "52",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi32ELi2ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "71",
+      "sgpr_count": "44",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi32ELi3ELb1EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "80",
+      "sgpr_count": "52",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_guILb1ELi32ELi3ELb0EEvPKcS1_PKvPKiiiPfiiS1_S1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "71",
+      "sgpr_count": "44",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi1ELi0ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "60",
+      "sgpr_count": "36",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi1ELi0ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "54",
+      "sgpr_count": "25",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi1ELi1ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "60",
+      "sgpr_count": "36",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi1ELi1ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "54",
+      "sgpr_count": "25",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi1ELi2ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "69",
+      "sgpr_count": "42",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi1ELi2ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "64",
+      "sgpr_count": "40",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi1ELi3ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "70",
+      "sgpr_count": "42",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi1ELi3ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "64",
+      "sgpr_count": "40",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi8ELi0ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "60",
+      "sgpr_count": "40",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi8ELi0ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "54",
+      "sgpr_count": "27",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi8ELi1ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "60",
+      "sgpr_count": "40",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi8ELi1ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "54",
+      "sgpr_count": "27",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi8ELi2ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "75",
+      "sgpr_count": "42",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi8ELi2ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "70",
+      "sgpr_count": "40",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi8ELi3ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "78",
+      "sgpr_count": "42",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi8ELi3ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "70",
+      "sgpr_count": "40",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi32ELi0ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "60",
+      "sgpr_count": "47",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi32ELi0ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "54",
+      "sgpr_count": "34",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi32ELi1ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "60",
+      "sgpr_count": "47",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi32ELi1ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "54",
+      "sgpr_count": "34",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi32ELi2ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "75",
+      "sgpr_count": "47",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi32ELi2ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "70",
+      "sgpr_count": "40",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi32ELi3ELb1EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "78",
+      "sgpr_count": "47",
+      "group_segment_fixed_size": "0"
+    },
+    {
+      "name": "_ZL8q4w40_dnILb1ELi32ELi3ELb0EEvPKcPKvPKiiiPfiiS1_S6_PK10q4w40_plani",
+      "private_segment_fixed_size": "0",
+      "sgpr_spill_count": "0",
+      "vgpr_spill_count": "0",
+      "vgpr_count": "70",
+      "sgpr_count": "40",
+      "group_segment_fixed_size": "0"
+    }
+  ],
+  "greedy_summary": {
+    "omitted_bytes": 50942,
+    "type": "dict",
+    "len": 2
+  },
+  "greedy_controls": {
+    "unchanged_grouped0_2k_repeat": {
+      "np1": {
+        "equal": false,
+        "compared_tokens": 128,
+        "first_difference_per_slot": [
+          52
+        ]
+      },
+      "np8": {
+        "equal": false,
+        "compared_tokens": 1024,
+        "first_difference_per_slot": [
+          50,
+          59,
+          50,
+          53,
+          71,
+          88,
+          56,
+          58
+        ]
+      }
+    },
+    "prefix512_grouped0_vs_grouped1": {
+      "np1": {
+        "equal": true,
+        "compared_tokens": 128,
+        "first_difference_per_slot": [
+          null
+        ]
+      },
+      "np8": {
+        "equal": true,
+        "compared_tokens": 1024,
+        "first_difference_per_slot": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    "unchanged_grouped0_prefix512_repeat": {
+      "np1": {
+        "equal": true,
+        "compared_tokens": 128,
+        "first_difference_per_slot": [
+          null
+        ]
+      },
+      "np8": {
+        "equal": true,
+        "compared_tokens": 1024,
+        "first_difference_per_slot": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    "prefix2000_QSA_TOPK_SORT1_grouped0_vs_grouped1": {
+      "np1": {
+        "equal": true,
+        "compared_tokens": 128,
+        "first_difference_per_slot": [
+          null
+        ]
+      },
+      "np8": {
+        "equal": true,
+        "compared_tokens": 1024,
+        "first_difference_per_slot": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    "unchanged_grouped0_QSA_TOPK_SORT1_repeat": {
+      "np1": {
+        "equal": true,
+        "compared_tokens": 128,
+        "first_difference_per_slot": [
+          null
+        ]
+      },
+      "np8": {
+        "equal": true,
+        "compared_tokens": 1024,
+        "first_difference_per_slot": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    }
+  },
+  "greedy_postverification_commands": [
+    {
+      "tag": "greedy-control-2k-g0",
+      "rc": 0,
+      "seconds": 11.610301733016968,
+      "grouped": 0,
+      "prefix_tokens": 2000,
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "20-23",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence/greedy",
+        "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence/prompt.txt",
+        "2000"
+      ]
+    },
+    {
+      "tag": "greedy-short-g0",
+      "rc": 0,
+      "seconds": 9.228499412536621,
+      "grouped": 0,
+      "prefix_tokens": 512,
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "20-23",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence/greedy",
+        "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence/prompt.txt",
+        "512"
+      ]
+    },
+    {
+      "tag": "greedy-short-g1",
+      "rc": 0,
+      "seconds": 9.210793018341064,
+      "grouped": 1,
+      "prefix_tokens": 512,
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "20-23",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence/greedy",
+        "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence/prompt.txt",
+        "512"
+      ]
+    },
+    {
+      "tag": "greedy-short-control-g0",
+      "rc": 0,
+      "seconds": 9.252812147140503,
+      "grouped": 0,
+      "prefix_tokens": 512,
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "20-23",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence/greedy",
+        "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence/prompt.txt",
+        "512"
+      ]
+    }
+  ],
+  "greedy_sorted_verification_commands": [
+    {
+      "tag": "greedy-sorted-g0",
+      "rc": 0,
+      "seconds": 11.61370325088501,
+      "grouped": 0,
+      "prefix_tokens": 2000,
+      "env": {
+        "HIP_VISIBLE_DEVICES": "0",
+        "GGML_HIP_Q4W40_GROUPED": "0",
+        "GGML_HIP_QSA_TOPK_SORT": "1"
+      },
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "20-23",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence/greedy",
+        "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence/prompt.txt",
+        "2000"
+      ]
+    },
+    {
+      "tag": "greedy-sorted-g1",
+      "rc": 0,
+      "seconds": 11.716660261154175,
+      "grouped": 1,
+      "prefix_tokens": 2000,
+      "env": {
+        "HIP_VISIBLE_DEVICES": "0",
+        "GGML_HIP_Q4W40_GROUPED": "1",
+        "GGML_HIP_QSA_TOPK_SORT": "1"
+      },
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "20-23",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence/greedy",
+        "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence/prompt.txt",
+        "2000"
+      ]
+    },
+    {
+      "tag": "greedy-sorted-control-g0",
+      "rc": 0,
+      "seconds": 11.69985318183899,
+      "grouped": 0,
+      "prefix_tokens": 2000,
+      "env": {
+        "HIP_VISIBLE_DEVICES": "0",
+        "GGML_HIP_Q4W40_GROUPED": "0",
+        "GGML_HIP_QSA_TOPK_SORT": "1"
+      },
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "taskset",
+        "-c",
+        "20-23",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence/greedy",
+        "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence/prompt.txt",
+        "2000"
+      ]
+    }
+  ],
+  "greedy_control_tokens_summary": {
+    "omitted_bytes": 46578,
+    "type": "dict",
+    "len": 7
+  },
+  "bitwise_verification_commands_count": 2,
+  "bitwise_parity_summary": {
+    "omitted_bytes": 444256,
+    "type": "list",
+    "len": 3072
+  },
+  "backend_ops": [
+    {
+      "grouped": 0,
+      "passed": true,
+      "summaries": [
+        "1087/1087 tests passed"
+      ],
+      "failed_lines": [],
+      "log": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence/backend-g0.out"
+    },
+    {
+      "grouped": 1,
+      "passed": true,
+      "summaries": [
+        "1087/1087 tests passed"
+      ],
+      "failed_lines": [],
+      "log": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/q4w40-grouped-evidence/backend-g1.out"
+    }
+  ],
+  "kernel_summary": [
+    {
+      "metric": "T8 gu",
+      "grouped0_us": 50.829057692,
+      "grouped1_us": 52.013589743999994,
+      "speedup": 0.9772264891189012,
+      "change_percent": 2.330423001696591
+    },
+    {
+      "metric": "T8 dn",
+      "grouped0_us": 25.684205128000002,
+      "grouped1_us": 27.709948718,
+      "speedup": 0.9268947189106812,
+      "change_percent": 7.887118094192469
+    },
+    {
+      "metric": "T24 gu",
+      "grouped0_us": 130.319782051,
+      "grouped1_us": 117.25825,
+      "speedup": 1.1113911562811145,
+      "change_percent": -10.02267794300672
+    },
+    {
+      "metric": "T24 dn",
+      "grouped0_us": 61.863923077,
+      "grouped1_us": 60.801282051,
+      "speedup": 1.0174772799216414,
+      "change_percent": -1.7177071435921842
+    }
+  ],
+  "trace_witnesses": [
+    {
+      "grouped": 0,
+      "w40_dispatches": 960,
+      "w40_max_private_segment_bytes": 0,
+      "total_dispatches": 11908,
+      "agents": [
+        {
+          "Node_Id": "0",
+          "Logical_Node_Id": "0",
+          "Agent_Type": "CPU",
+          "Cpu_Cores_Count": "48",
+          "Simd_Count": "0",
+          "Cpu_Core_Id_Base": "0",
+          "Simd_Id_Base": "0",
+          "Max_Waves_Per_Simd": "0",
+          "Lds_Size_In_Kb": "0",
+          "Gds_Size_In_Kb": "0",
+          "Num_Gws": "0",
+          "Wave_Front_Size": "0",
+          "Num_Xcc": "1",
+          "Cu_Count": "48",
+          "Array_Count": "0",
+          "Num_Shader_Banks": "0",
+          "Simd_Arrays_Per_Engine": "0",
+          "Cu_Per_Simd_Array": "0",
+          "Simd_Per_Cu": "0",
+          "Max_Slots_Scratch_Cu": "0",
+          "Gfx_Target_Version": "0",
+          "Vendor_Id": "0",
+          "Device_Id": "0",
+          "Location_Id": "0",
+          "Domain": "0",
+          "Drm_Render_Minor": "0",
+          "Num_Sdma_Engines": "0",
+          "Num_Sdma_Xgmi_Engines": "0",
+          "Num_Sdma_Queues_Per_Engine": "0",
+          "Num_Cp_Queues": "0",
+          "Max_Engine_Clk_Ccompute": "4510",
+          "Max_Engine_Clk_Fcompute": "0",
+          "Sdma_Fw_Version": "0",
+          "Fw_Version": "0",
+          "Capability": "0",
+          "Cu_Per_Engine": "0",
+          "Max_Waves_Per_Cu": "0",
+          "Family_Id": "26",
+          "Workgroup_Max_Size": "0",
+          "Grid_Max_Size": "0",
+          "Local_Mem_Size": "0",
+          "Hive_Id": "0",
+          "Gpu_Id": "0",
+          "Workgroup_Max_Dim_X": "0",
+          "Workgroup_Max_Dim_Y": "0",
+          "Workgroup_Max_Dim_Z": "0",
+          "Grid_Max_Dim_X": "0",
+          "Grid_Max_Dim_Y": "0",
+          "Grid_Max_Dim_Z": "0",
+          "Name": "AMD EPYC 9655 96-Core Processor",
+          "Vendor_Name": "CPU",
+          "Product_Name": "AMD EPYC 9655 96-Core Processor",
+          "Model_Name": ""
+        },
+        {
+          "Node_Id": "1",
+          "Logical_Node_Id": "1",
+          "Agent_Type": "CPU",
+          "Cpu_Cores_Count": "48",
+          "Simd_Count": "0",
+          "Cpu_Core_Id_Base": "32",
+          "Simd_Id_Base": "0",
+          "Max_Waves_Per_Simd": "0",
+          "Lds_Size_In_Kb": "0",
+          "Gds_Size_In_Kb": "0",
+          "Num_Gws": "0",
+          "Wave_Front_Size": "0",
+          "Num_Xcc": "1",
+          "Cu_Count": "48",
+          "Array_Count": "0",
+          "Num_Shader_Banks": "0",
+          "Simd_Arrays_Per_Engine": "0",
+          "Cu_Per_Simd_Array": "0",
+          "Simd_Per_Cu": "0",
+          "Max_Slots_Scratch_Cu": "0",
+          "Gfx_Target_Version": "0",
+          "Vendor_Id": "0",
+          "Device_Id": "0",
+          "Location_Id": "0",
+          "Domain": "0",
+          "Drm_Render_Minor": "0",
+          "Num_Sdma_Engines": "0",
+          "Num_Sdma_Xgmi_Engines": "0",
+          "Num_Sdma_Queues_Per_Engine": "0",
+          "Num_Cp_Queues": "0",
+          "Max_Engine_Clk_Ccompute": "4510",
+          "Max_Engine_Clk_Fcompute": "0",
+          "Sdma_Fw_Version": "0",
+          "Fw_Version": "0",
+          "Capability": "0",
+          "Cu_Per_Engine": "0",
+          "Max_Waves_Per_Cu": "0",
+          "Family_Id": "26",
+          "Workgroup_Max_Size": "0",
+          "Grid_Max_Size": "0",
+          "Local_Mem_Size": "0",
+          "Hive_Id": "0",
+          "Gpu_Id": "0",
+          "Workgroup_Max_Dim_X": "0",
+          "Workgroup_Max_Dim_Y": "0",
+          "Workgroup_Max_Dim_Z": "0",
+          "Grid_Max_Dim_X": "0",
+          "Grid_Max_Dim_Y": "0",
+          "Grid_Max_Dim_Z": "0",
+          "Name": "AMD EPYC 9655 96-Core Processor",
+          "Vendor_Name": "CPU",
+          "Product_Name": "AMD EPYC 9655 96-Core Processor",
+          "Model_Name": ""
+        },
+        {
+          "Node_Id": "2",
+          "Logical_Node_Id": "2",
+          "Agent_Type": "CPU",
+          "Cpu_Cores_Count": "48",
+          "Simd_Count": "0",
+          "Cpu_Core_Id_Base": "48",
+          "Simd_Id_Base": "0",
+          "Max_Waves_Per_Simd": "0",
+          "Lds_Size_In_Kb": "0",
+          "Gds_Size_In_Kb": "0",
+          "Num_Gws": "0",
+          "Wave_Front_Size": "0",
+          "Num_Xcc": "1",
+          "Cu_Count": "48",
+          "Array_Count": "0",
+          "Num_Shader_Banks": "0",
+          "Simd_Arrays_Per_Engine": "0",
+          "Cu_Per_Simd_Array": "0",
+          "Simd_Per_Cu": "0",
+          "Max_Slots_Scratch_Cu": "0",
+          "Gfx_Target_Version": "0",
+          "Vendor_Id": "0",
+          "Device_Id": "0",
+          "Location_Id": "0",
+          "Domain": "0",
+          "Drm_Render_Minor": "0",
+          "Num_Sdma_Engines": "0",
+          "Num_Sdma_Xgmi_Engines": "0",
+          "Num_Sdma_Queues_Per_Engine": "0",
+          "Num_Cp_Queues": "0",
+          "Max_Engine_Clk_Ccompute": "4510",
+          "Max_Engine_Clk_Fcompute": "0",
+          "Sdma_Fw_Version": "0",
+          "Fw_Version": "0",
+          "Capability": "0",
+          "Cu_Per_Engine": "0",
+          "Max_Waves_Per_Cu": "0",
+          "Family_Id": "26",
+          "Workgroup_Max_Size": "0",
+          "Grid_Max_Size": "0",
+          "Local_Mem_Size": "0",
+          "Hive_Id": "0",
+          "Gpu_Id": "0",
+          "Workgroup_Max_Dim_X": "0",
+          "Workgroup_Max_Dim_Y": "0",
+          "Workgroup_Max_Dim_Z": "0",
+          "Grid_Max_Dim_X": "0",
+          "Grid_Max_Dim_Y": "0",
+          "Grid_Max_Dim_Z": "0",
+          "Name": "AMD EPYC 9655 96-Core Processor",
+          "Vendor_Name": "CPU",
+          "Product_Name": "AMD EPYC 9655 96-Core Processor",
+          "Model_Name": ""
+        },
+        {
+          "Node_Id": "3",
+          "Logical_Node_Id": "3",
+          "Agent_Type": "CPU",
+          "Cpu_Cores_Count": "48",
+          "Simd_Count": "0",
+          "Cpu_Core_Id_Base": "16",
+          "Simd_Id_Base": "0",
+          "Max_Waves_Per_Simd": "0",
+          "Lds_Size_In_Kb": "0",
+          "Gds_Size_In_Kb": "0",
+          "Num_Gws": "0",
+          "Wave_Front_Size": "0",
+          "Num_Xcc": "1",
+          "Cu_Count": "48",
+          "Array_Count": "0",
+          "Num_Shader_Banks": "0",
+          "Simd_Arrays_Per_Engine": "0",
+          "Cu_Per_Simd_Array": "0",
+          "Simd_Per_Cu": "0",
+          "Max_Slots_Scratch_Cu": "0",
+          "Gfx_Target_Version": "0",
+          "Vendor_Id": "0",
+          "Device_Id": "0",
+          "Location_Id": "0",
+          "Domain": "0",
+          "Drm_Render_Minor": "0",
+          "Num_Sdma_Engines": "0",
+          "Num_Sdma_Xgmi_Engines": "0",
+          "Num_Sdma_Queues_Per_Engine": "0",
+          "Num_Cp_Queues": "0",
+          "Max_Engine_Clk_Ccompute": "4510",
+          "Max_Engine_Clk_Fcompute": "0",
+          "Sdma_Fw_Version": "0",
+          "Fw_Version": "0",
+          "Capability": "0",
+          "Cu_Per_Engine": "0",
+          "Max_Waves_Per_Cu": "0",
+          "Family_Id": "26",
+          "Workgroup_Max_Size": "0",
+          "Grid_Max_Size": "0",
+          "Local_Mem_Size": "0",
+          "Hive_Id": "0",
+          "Gpu_Id": "0",
+          "Workgroup_Max_Dim_X": "0",
+          "Workgroup_Max_Dim_Y": "0",
+          "Workgroup_Max_Dim_Z": "0",
+          "Grid_Max_Dim_X": "0",
+          "Grid_Max_Dim_Y": "0",
+          "Grid_Max_Dim_Z": "0",
+          "Name": "AMD EPYC 9655 96-Core Processor",
+          "Vendor_Name": "CPU",
+          "Product_Name": "AMD EPYC 9655 96-Core Processor",
+          "Model_Name": ""
+        },
+        {
+          "Node_Id": "4",
+          "Logical_Node_Id": "4",
+          "Agent_Type": "GPU",
+          "Cpu_Cores_Count": "0",
+          "Simd_Count": "416",
+          "Cpu_Core_Id_Base": "0",
+          "Simd_Id_Base": "2147487744",
+          "Max_Waves_Per_Simd": "8",
+          "Lds_Size_In_Kb": "64",
+          "Gds_Size_In_Kb": "0",
+          "Num_Gws": "64",
+          "Wave_Front_Size": "64",
+          "Num_Xcc": "1",
+          "Cu_Count": "104",
+          "Array_Count": "8",
+          "Num_Shader_Banks": "8",
+          "Simd_Arrays_Per_Engine": "1",
+          "Cu_Per_Simd_Array": "14",
+          "Simd_Per_Cu": "4",
+          "Max_Slots_Scratch_Cu": "32",
+          "Gfx_Target_Version": "90010",
+          "Vendor_Id": "4098",
+          "Device_Id": "29711",
+          "Location_Id": "17152",
+          "Domain": "0",
+          "Drm_Render_Minor": "128",
+          "Num_Sdma_Engines": "2",
+          "Num_Sdma_Xgmi_Engines": "3",
+          "Num_Sdma_Queues_Per_Engine": "8",
+          "Num_Cp_Queues": "24",
+          "Max_Engine_Clk_Ccompute": "4510",
+          "Max_Engine_Clk_Fcompute": "1700",
+          "Sdma_Fw_Version": "9",
+          "Fw_Version": "96",
+          "Capability": "2893521536",
+          "Cu_Per_Engine": "13",
+          "Max_Waves_Per_Cu": "32",
+          "Family_Id": "141",
+          "Workgroup_Max_Size": "1024",
+          "Grid_Max_Size": "4294967295",
+          "Local_Mem_Size": "0",
+          "Hive_Id": "0",
+          "Gpu_Id": "57300",
+          "Workgroup_Max_Dim_X": "1024",
+          "Workgroup_Max_Dim_Y": "1024",
+          "Workgroup_Max_Dim_Z": "1024",
+          "Grid_Max_Dim_X": "4294967295",
+          "Grid_Max_Dim_Y": "4294967295",
+          "Grid_Max_Dim_Z": "4294967295",
+          "Name": "gfx90a",
+          "Vendor_Name": "AMD",
+          "Product_Name": "AMD Instinct MI210",
+          "Model_Name": "aldebaran"
+        },
+        {
+          "Node_Id": "5",
+          "Logical_Node_Id": "5",
+          "Agent_Type": "GPU",
+          "Cpu_Cores_Count": "0",
+          "Simd_Count": "416",
+          "Cpu_Core_Id_Base": "0",
+          "Simd_Id_Base": "2147487856",
+          "Max_Waves_Per_Simd": "8",
+          "Lds_Size_In_Kb": "64",
+          "Gds_Size_In_Kb": "0",
+          "Num_Gws": "64",
+          "Wave_Front_Size": "64",
+          "Num_Xcc": "1",
+          "Cu_Count": "104",
+          "Array_Count": "8",
+          "Num_Shader_Banks": "8",
+          "Simd_Arrays_Per_Engine": "1",
+          "Cu_Per_Simd_Array": "14",
+          "Simd_Per_Cu": "4",
+          "Max_Slots_Scratch_Cu": "32",
+          "Gfx_Target_Version": "90010",
+          "Vendor_Id": "4098",
+          "Device_Id": "29711",
+          "Location_Id": "8960",
+          "Domain": "0",
+          "Drm_Render_Minor": "129",
+          "Num_Sdma_Engines": "2",
+          "Num_Sdma_Xgmi_Engines": "3",
+          "Num_Sdma_Queues_Per_Engine": "8",
+          "Num_Cp_Queues": "24",
+          "Max_Engine_Clk_Ccompute": "4510",
+          "Max_Engine_Clk_Fcompute": "1700",
+          "Sdma_Fw_Version": "9",
+          "Fw_Version": "96",
+          "Capability": "2893521536",
+          "Cu_Per_Engine": "13",
+          "Max_Waves_Per_Cu": "32",
+          "Family_Id": "141",
+          "Workgroup_Max_Size": "1024",
+          "Grid_Max_Size": "4294967295",
+          "Local_Mem_Size": "0",
+          "Hive_Id": "0",
+          "Gpu_Id": "63484",
+          "Workgroup_Max_Dim_X": "1024",
+          "Workgroup_Max_Dim_Y": "1024",
+          "Workgroup_Max_Dim_Z": "1024",
+          "Grid_Max_Dim_X": "4294967295",
+          "Grid_Max_Dim_Y": "4294967295",
+          "Grid_Max_Dim_Z": "4294967295",
+          "Name": "gfx90a",
+          "Vendor_Name": "AMD",
+          "Product_Name": "AMD Instinct MI210",
+          "Model_Name": "aldebaran"
+        }
+      ]
+    },
+    {
+      "grouped": 1,
+      "w40_dispatches": 1272,
+      "w40_max_private_segment_bytes": 0,
+      "total_dispatches": 11908,
+      "agents": [
+        {
+          "Node_Id": "0",
+          "Logical_Node_Id": "0",
+          "Agent_Type": "CPU",
+          "Cpu_Cores_Count": "48",
+          "Simd_Count": "0",
+          "Cpu_Core_Id_Base": "0",
+          "Simd_Id_Base": "0",
+          "Max_Waves_Per_Simd": "0",
+          "Lds_Size_In_Kb": "0",
+          "Gds_Size_In_Kb": "0",
+          "Num_Gws": "0",
+          "Wave_Front_Size": "0",
+          "Num_Xcc": "1",
+          "Cu_Count": "48",
+          "Array_Count": "0",
+          "Num_Shader_Banks": "0",
+          "Simd_Arrays_Per_Engine": "0",
+          "Cu_Per_Simd_Array": "0",
+          "Simd_Per_Cu": "0",
+          "Max_Slots_Scratch_Cu": "0",
+          "Gfx_Target_Version": "0",
+          "Vendor_Id": "0",
+          "Device_Id": "0",
+          "Location_Id": "0",
+          "Domain": "0",
+          "Drm_Render_Minor": "0",
+          "Num_Sdma_Engines": "0",
+          "Num_Sdma_Xgmi_Engines": "0",
+          "Num_Sdma_Queues_Per_Engine": "0",
+          "Num_Cp_Queues": "0",
+          "Max_Engine_Clk_Ccompute": "4510",
+          "Max_Engine_Clk_Fcompute": "0",
+          "Sdma_Fw_Version": "0",
+          "Fw_Version": "0",
+          "Capability": "0",
+          "Cu_Per_Engine": "0",
+          "Max_Waves_Per_Cu": "0",
+          "Family_Id": "26",
+          "Workgroup_Max_Size": "0",
+          "Grid_Max_Size": "0",
+          "Local_Mem_Size": "0",
+          "Hive_Id": "0",
+          "Gpu_Id": "0",
+          "Workgroup_Max_Dim_X": "0",
+          "Workgroup_Max_Dim_Y": "0",
+          "Workgroup_Max_Dim_Z": "0",
+          "Grid_Max_Dim_X": "0",
+          "Grid_Max_Dim_Y": "0",
+          "Grid_Max_Dim_Z": "0",
+          "Name": "AMD EPYC 9655 96-Core Processor",
+          "Vendor_Name": "CPU",
+          "Product_Name": "AMD EPYC 9655 96-Core Processor",
+          "Model_Name": ""
+        },
+        {
+          "Node_Id": "1",
+          "Logical_Node_Id": "1",
+          "Agent_Type": "CPU",
+          "Cpu_Cores_Count": "48",
+          "Simd_Count": "0",
+          "Cpu_Core_Id_Base": "32",
+          "Simd_Id_Base": "0",
+          "Max_Waves_Per_Simd": "0",
+          "Lds_Size_In_Kb": "0",
+          "Gds_Size_In_Kb": "0",
+          "Num_Gws": "0",
+          "Wave_Front_Size": "0",
+          "Num_Xcc": "1",
+          "Cu_Count": "48",
+          "Array_Count": "0",
+          "Num_Shader_Banks": "0",
+          "Simd_Arrays_Per_Engine": "0",
+          "Cu_Per_Simd_Array": "0",
+          "Simd_Per_Cu": "0",
+          "Max_Slots_Scratch_Cu": "0",
+          "Gfx_Target_Version": "0",
+          "Vendor_Id": "0",
+          "Device_Id": "0",
+          "Location_Id": "0",
+          "Domain": "0",
+          "Drm_Render_Minor": "0",
+          "Num_Sdma_Engines": "0",
+          "Num_Sdma_Xgmi_Engines": "0",
+          "Num_Sdma_Queues_Per_Engine": "0",
+          "Num_Cp_Queues": "0",
+          "Max_Engine_Clk_Ccompute": "4510",
+          "Max_Engine_Clk_Fcompute": "0",
+          "Sdma_Fw_Version": "0",
+          "Fw_Version": "0",
+          "Capability": "0",
+          "Cu_Per_Engine": "0",
+          "Max_Waves_Per_Cu": "0",
+          "Family_Id": "26",
+          "Workgroup_Max_Size": "0",
+          "Grid_Max_Size": "0",
+          "Local_Mem_Size": "0",
+          "Hive_Id": "0",
+          "Gpu_Id": "0",
+          "Workgroup_Max_Dim_X": "0",
+          "Workgroup_Max_Dim_Y": "0",
+          "Workgroup_Max_Dim_Z": "0",
+          "Grid_Max_Dim_X": "0",
+          "Grid_Max_Dim_Y": "0",
+          "Grid_Max_Dim_Z": "0",
+          "Name": "AMD EPYC 9655 96-Core Processor",
+          "Vendor_Name": "CPU",
+          "Product_Name": "AMD EPYC 9655 96-Core Processor",
+          "Model_Name": ""
+        },
+        {
+          "Node_Id": "2",
+          "Logical_Node_Id": "2",
+          "Agent_Type": "CPU",
+          "Cpu_Cores_Count": "48",
+          "Simd_Count": "0",
+          "Cpu_Core_Id_Base": "48",
+          "Simd_Id_Base": "0",
+          "Max_Waves_Per_Simd": "0",
+          "Lds_Size_In_Kb": "0",
+          "Gds_Size_In_Kb": "0",
+          "Num_Gws": "0",
+          "Wave_Front_Size": "0",
+          "Num_Xcc": "1",
+          "Cu_Count": "48",
+          "Array_Count": "0",
+          "Num_Shader_Banks": "0",
+          "Simd_Arrays_Per_Engine": "0",
+          "Cu_Per_Simd_Array": "0",
+          "Simd_Per_Cu": "0",
+          "Max_Slots_Scratch_Cu": "0",
+          "Gfx_Target_Version": "0",
+          "Vendor_Id": "0",
+          "Device_Id": "0",
+          "Location_Id": "0",
+          "Domain": "0",
+          "Drm_Render_Minor": "0",
+          "Num_Sdma_Engines": "0",
+          "Num_Sdma_Xgmi_Engines": "0",
+          "Num_Sdma_Queues_Per_Engine": "0",
+          "Num_Cp_Queues": "0",
+          "Max_Engine_Clk_Ccompute": "4510",
+          "Max_Engine_Clk_Fcompute": "0",
+          "Sdma_Fw_Version": "0",
+          "Fw_Version": "0",
+          "Capability": "0",
+          "Cu_Per_Engine": "0",
+          "Max_Waves_Per_Cu": "0",
+          "Family_Id": "26",
+          "Workgroup_Max_Size": "0",
+          "Grid_Max_Size": "0",
+          "Local_Mem_Size": "0",
+          "Hive_Id": "0",
+          "Gpu_Id": "0",
+          "Workgroup_Max_Dim_X": "0",
+          "Workgroup_Max_Dim_Y": "0",
+          "Workgroup_Max_Dim_Z": "0",
+          "Grid_Max_Dim_X": "0",
+          "Grid_Max_Dim_Y": "0",
+          "Grid_Max_Dim_Z": "0",
+          "Name": "AMD EPYC 9655 96-Core Processor",
+          "Vendor_Name": "CPU",
+          "Product_Name": "AMD EPYC 9655 96-Core Processor",
+          "Model_Name": ""
+        },
+        {
+          "Node_Id": "3",
+          "Logical_Node_Id": "3",
+          "Agent_Type": "CPU",
+          "Cpu_Cores_Count": "48",
+          "Simd_Count": "0",
+          "Cpu_Core_Id_Base": "16",
+          "Simd_Id_Base": "0",
+          "Max_Waves_Per_Simd": "0",
+          "Lds_Size_In_Kb": "0",
+          "Gds_Size_In_Kb": "0",
+          "Num_Gws": "0",
+          "Wave_Front_Size": "0",
+          "Num_Xcc": "1",
+          "Cu_Count": "48",
+          "Array_Count": "0",
+          "Num_Shader_Banks": "0",
+          "Simd_Arrays_Per_Engine": "0",
+          "Cu_Per_Simd_Array": "0",
+          "Simd_Per_Cu": "0",
+          "Max_Slots_Scratch_Cu": "0",
+          "Gfx_Target_Version": "0",
+          "Vendor_Id": "0",
+          "Device_Id": "0",
+          "Location_Id": "0",
+          "Domain": "0",
+          "Drm_Render_Minor": "0",
+          "Num_Sdma_Engines": "0",
+          "Num_Sdma_Xgmi_Engines": "0",
+          "Num_Sdma_Queues_Per_Engine": "0",
+          "Num_Cp_Queues": "0",
+          "Max_Engine_Clk_Ccompute": "4510",
+          "Max_Engine_Clk_Fcompute": "0",
+          "Sdma_Fw_Version": "0",
+          "Fw_Version": "0",
+          "Capability": "0",
+          "Cu_Per_Engine": "0",
+          "Max_Waves_Per_Cu": "0",
+          "Family_Id": "26",
+          "Workgroup_Max_Size": "0",
+          "Grid_Max_Size": "0",
+          "Local_Mem_Size": "0",
+          "Hive_Id": "0",
+          "Gpu_Id": "0",
+          "Workgroup_Max_Dim_X": "0",
+          "Workgroup_Max_Dim_Y": "0",
+          "Workgroup_Max_Dim_Z": "0",
+          "Grid_Max_Dim_X": "0",
+          "Grid_Max_Dim_Y": "0",
+          "Grid_Max_Dim_Z": "0",
+          "Name": "AMD EPYC 9655 96-Core Processor",
+          "Vendor_Name": "CPU",
+          "Product_Name": "AMD EPYC 9655 96-Core Processor",
+          "Model_Name": ""
+        },
+        {
+          "Node_Id": "4",
+          "Logical_Node_Id": "4",
+          "Agent_Type": "GPU",
+          "Cpu_Cores_Count": "0",
+          "Simd_Count": "416",
+          "Cpu_Core_Id_Base": "0",
+          "Simd_Id_Base": "2147487744",
+          "Max_Waves_Per_Simd": "8",
+          "Lds_Size_In_Kb": "64",
+          "Gds_Size_In_Kb": "0",
+          "Num_Gws": "64",
+          "Wave_Front_Size": "64",
+          "Num_Xcc": "1",
+          "Cu_Count": "104",
+          "Array_Count": "8",
+          "Num_Shader_Banks": "8",
+          "Simd_Arrays_Per_Engine": "1",
+          "Cu_Per_Simd_Array": "14",
+          "Simd_Per_Cu": "4",
+          "Max_Slots_Scratch_Cu": "32",
+          "Gfx_Target_Version": "90010",
+          "Vendor_Id": "4098",
+          "Device_Id": "29711",
+          "Location_Id": "17152",
+          "Domain": "0",
+          "Drm_Render_Minor": "128",
+          "Num_Sdma_Engines": "2",
+          "Num_Sdma_Xgmi_Engines": "3",
+          "Num_Sdma_Queues_Per_Engine": "8",
+          "Num_Cp_Queues": "24",
+          "Max_Engine_Clk_Ccompute": "4510",
+          "Max_Engine_Clk_Fcompute": "1700",
+          "Sdma_Fw_Version": "9",
+          "Fw_Version": "96",
+          "Capability": "2893521536",
+          "Cu_Per_Engine": "13",
+          "Max_Waves_Per_Cu": "32",
+          "Family_Id": "141",
+          "Workgroup_Max_Size": "1024",
+          "Grid_Max_Size": "4294967295",
+          "Local_Mem_Size": "0",
+          "Hive_Id": "0",
+          "Gpu_Id": "57300",
+          "Workgroup_Max_Dim_X": "1024",
+          "Workgroup_Max_Dim_Y": "1024",
+          "Workgroup_Max_Dim_Z": "1024",
+          "Grid_Max_Dim_X": "4294967295",
+          "Grid_Max_Dim_Y": "4294967295",
+          "Grid_Max_Dim_Z": "4294967295",
+          "Name": "gfx90a",
+          "Vendor_Name": "AMD",
+          "Product_Name": "AMD Instinct MI210",
+          "Model_Name": "aldebaran"
+        },
+        {
+          "Node_Id": "5",
+          "Logical_Node_Id": "5",
+          "Agent_Type": "GPU",
+          "Cpu_Cores_Count": "0",
+          "Simd_Count": "416",
+          "Cpu_Core_Id_Base": "0",
+          "Simd_Id_Base": "2147487856",
+          "Max_Waves_Per_Simd": "8",
+          "Lds_Size_In_Kb": "64",
+          "Gds_Size_In_Kb": "0",
+          "Num_Gws": "64",
+          "Wave_Front_Size": "64",
+          "Num_Xcc": "1",
+          "Cu_Count": "104",
+          "Array_Count": "8",
+          "Num_Shader_Banks": "8",
+          "Simd_Arrays_Per_Engine": "1",
+          "Cu_Per_Simd_Array": "14",
+          "Simd_Per_Cu": "4",
+          "Max_Slots_Scratch_Cu": "32",
+          "Gfx_Target_Version": "90010",
+          "Vendor_Id": "4098",
+          "Device_Id": "29711",
+          "Location_Id": "8960",
+          "Domain": "0",
+          "Drm_Render_Minor": "129",
+          "Num_Sdma_Engines": "2",
+          "Num_Sdma_Xgmi_Engines": "3",
+          "Num_Sdma_Queues_Per_Engine": "8",
+          "Num_Cp_Queues": "24",
+          "Max_Engine_Clk_Ccompute": "4510",
+          "Max_Engine_Clk_Fcompute": "1700",
+          "Sdma_Fw_Version": "9",
+          "Fw_Version": "96",
+          "Capability": "2893521536",
+          "Cu_Per_Engine": "13",
+          "Max_Waves_Per_Cu": "32",
+          "Family_Id": "141",
+          "Workgroup_Max_Size": "1024",
+          "Grid_Max_Size": "4294967295",
+          "Local_Mem_Size": "0",
+          "Hive_Id": "0",
+          "Gpu_Id": "63484",
+          "Workgroup_Max_Dim_X": "1024",
+          "Workgroup_Max_Dim_Y": "1024",
+          "Workgroup_Max_Dim_Z": "1024",
+          "Grid_Max_Dim_X": "4294967295",
+          "Grid_Max_Dim_Y": "4294967295",
+          "Grid_Max_Dim_Z": "4294967295",
+          "Name": "gfx90a",
+          "Vendor_Name": "AMD",
+          "Product_Name": "AMD Instinct MI210",
+          "Model_Name": "aldebaran"
+        }
+      ]
+    }
+  ],
+  "traces_summary": {
+    "omitted_bytes": 56351,
+    "type": "list",
+    "len": 2
+  },
+  "bench_summary": [
+    {
+      "metric": "pp4",
+      "grouped0_tps": 329.2767965,
+      "grouped1_tps": 326.17085,
+      "change_percent": -0.9432630944585907,
+      "launch_samples": {
+        "0": [
+          328.89664,
+          329.656953
+        ],
+        "1": [
+          327.585002,
+          324.756698
+        ]
+      }
+    },
+    {
+      "metric": "pp8",
+      "grouped0_tps": 578.692933,
+      "grouped1_tps": 578.5255099999999,
+      "change_percent": -0.02893123286163979,
+      "launch_samples": {
+        "0": [
+          576.805936,
+          580.57993
+        ],
+        "1": [
+          577.467595,
+          579.583425
+        ]
+      }
+    },
+    {
+      "metric": "pp12",
+      "grouped0_tps": 667.9128694999999,
+      "grouped1_tps": 674.8329765,
+      "change_percent": 1.036079302556403,
+      "launch_samples": {
+        "0": [
+          666.730962,
+          669.094777
+        ],
+        "1": [
+          675.904511,
+          673.761442
+        ]
+      }
+    },
+    {
+      "metric": "pp16",
+      "grouped0_tps": 791.46128,
+      "grouped1_tps": 807.620407,
+      "change_percent": 2.0416825697398666,
+      "launch_samples": {
+        "0": [
+          792.359873,
+          790.562687
+        ],
+        "1": [
+          808.633949,
+          806.606865
+        ]
+      }
+    },
+    {
+      "metric": "pp24",
+      "grouped0_tps": 801.8864149999999,
+      "grouped1_tps": 822.060153,
+      "change_percent": 2.515784981841862,
+      "launch_samples": {
+        "0": [
+          802.781503,
+          800.991327
+        ],
+        "1": [
+          824.025333,
+          820.094973
+        ]
+      }
+    },
+    {
+      "metric": "pp32",
+      "grouped0_tps": 937.2461955,
+      "grouped1_tps": 972.974926,
+      "change_percent": 3.8120966157605407,
+      "launch_samples": {
+        "0": [
+          937.854813,
+          936.637578
+        ],
+        "1": [
+          974.027754,
+          971.922098
+        ]
+      }
+    },
+    {
+      "metric": "pp512",
+      "grouped0_tps": 3521.963937,
+      "grouped1_tps": 3523.239415,
+      "change_percent": 0.036214964798486626,
+      "launch_samples": {
+        "0": [
+          3522.318593,
+          3521.609281
+        ],
+        "1": [
+          3523.51042,
+          3522.96841
+        ]
+      }
+    },
+    {
+      "metric": "tg128",
+      "grouped0_tps": 141.2440735,
+      "grouped1_tps": 141.16393,
+      "change_percent": -0.05674114177967038,
+      "launch_samples": {
+        "0": [
+          142.996444,
+          139.491703
+        ],
+        "1": [
+          139.316553,
+          143.011307
+        ]
+      }
+    }
+  ],
+  "bench_runs_summary": {
+    "omitted_bytes": 51031,
+    "type": "list",
+    "len": 4
+  },
+  "live_protocol": {
+    "schedule": "3 rounds ABBA (0,1,1,0), one warmup and one timed batch per cell per launch",
+    "requests": {
+      "prompt_tokens": 2000,
+      "temperature": 0,
+      "seed": 42,
+      "n_predict": 128,
+      "ignore_eos": false,
+      "cache_prompt": true,
+      "return_tokens": true
+    },
+    "prime": "Before each warmup/timed batch: same 2000-token prompt, n_predict=0, cache_prompt=false for every used slot.",
+    "launch_barrier": true,
+    "metric": "sum of per-slot predicted_per_second; wall throughput and complete responses retained.",
+    "draft_tokens": {
+      "mtp2": 2,
+      "dflash2": 3
+    },
+    "server_slots": 8,
+    "server_context": 65536,
+    "kv_types": [
+      "q8_0",
+      "q4_0"
+    ]
+  },
+  "live_summary": [
+    {
+      "metric": "d2k_np8_pure",
+      "grouped0_tps": 470.059737021914,
+      "grouped1_tps": 471.554023029689,
+      "change_percent": 0.3178927889553318,
+      "grouped0_stddev": 5.84855638143236,
+      "grouped1_stddev": 7.183266475204277,
+      "samples": {
+        "0": [
+          465.6549277507784,
+          474.9192267020487,
+          464.1651050895133,
+          473.6644964292631,
+          464.7089148977833,
+          477.2457512620969
+        ],
+        "1": [
+          477.3147722973139,
+          461.4081615768887,
+          476.04243133439087,
+          463.6075519656922,
+          473.49799306676766,
+          477.45322793708067
+        ]
+      },
+      "approx_95pct_delta_tps_interval": [
+        -6.931213924771496,
+        9.919785940321558
+      ],
+      "causal_gain_established": false
+    },
+    {
+      "metric": "d2k_np8_mtp2",
+      "grouped0_tps": 327.04948732541,
+      "grouped1_tps": 329.4269065551674,
+      "change_percent": 0.7269295081915095,
+      "grouped0_stddev": 11.589543498098674,
+      "grouped1_stddev": 10.350914904842014,
+      "samples": {
+        "0": [
+          327.5370508705049,
+          317.3491681427964,
+          338.23163581875457,
+          343.71979028884476,
+          317.1841551908344,
+          318.275123640725
+        ],
+        "1": [
+          318.79233451070036,
+          325.81253250718964,
+          336.9532684417188,
+          329.2115725531083,
+          345.7175178147524,
+          320.07421350353496
+        ]
+      },
+      "approx_95pct_delta_tps_interval": [
+        -11.756454994257638,
+        16.51129345377251
+      ],
+      "causal_gain_established": false
+    },
+    {
+      "metric": "d2k_np1_dflash2",
+      "grouped0_tps": 104.97075752080625,
+      "grouped1_tps": 103.64171416298755,
+      "change_percent": -1.2661081897548998,
+      "grouped0_stddev": 4.742069110402226,
+      "grouped1_stddev": 3.1515420994541925,
+      "samples": {
+        "0": [
+          105.2085636483042,
+          102.00137861238281,
+          106.40305310260497,
+          100.1960084415137,
+          113.49711203051655,
+          102.51842928951524
+        ],
+        "1": [
+          100.19663589794972,
+          105.12198667414566,
+          108.62103055899945,
+          102.89877092241512,
+          104.46498015573444,
+          100.54688076868091
+        ]
+      },
+      "approx_95pct_delta_tps_interval": [
+        -6.508000247924297,
+        3.849913532286916
+      ],
+      "causal_gain_established": false
+    },
+    {
+      "metric": "d2k_np4_dflash2",
+      "grouped0_tps": 209.14110848573006,
+      "grouped1_tps": 215.9070135168958,
+      "change_percent": 3.235090929829032,
+      "grouped0_stddev": 6.453696142874512,
+      "grouped1_stddev": 5.150342032188309,
+      "samples": {
+        "0": [
+          219.66516859404885,
+          203.815548073759,
+          208.5447801379109,
+          205.15088652278115,
+          213.96683988450653,
+          203.70342770137384
+        ],
+        "1": [
+          210.89802261777913,
+          219.8477351689439,
+          212.30889230312252,
+          224.2871331758143,
+          213.0647392996903,
+          215.03555853602464
+        ]
+      },
+      "approx_95pct_delta_tps_interval": [
+        -0.7443729279115452,
+        14.276182990243033
+      ],
+      "causal_gain_established": false
+    },
+    {
+      "metric": "d2k_np8_dflash2",
+      "grouped0_tps": 249.18634711296465,
+      "grouped1_tps": 252.2910474635398,
+      "change_percent": 1.245935175239632,
+      "grouped0_stddev": 10.391728687800422,
+      "grouped1_stddev": 9.658168213407176,
+      "samples": {
+        "0": [
+          256.7518596430192,
+          242.73182143639463,
+          233.03216637358105,
+          246.29700857329027,
+          260.4923303917355,
+          255.81289625976734
+        ],
+        "1": [
+          246.41460136375346,
+          251.6458449791348,
+          244.76823884104533,
+          259.51616835094165,
+          243.46540880527226,
+          267.9360224410913
+        ]
+      },
+      "approx_95pct_delta_tps_interval": [
+        -9.799383724656401,
+        16.008784425806688
+      ],
+      "causal_gain_established": false
+    }
+  ],
+  "live_count": 36,
+  "dflash2_smoke_summary": {
+    "omitted_bytes": 150811,
+    "type": "list",
+    "len": 1
+  },
+  "binary_hashes_before": {
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/bin/libggml-hip.so.0.16.0": "051c42f857db425f0330d989d868b0a3d8c87b278d18acccd58d71191f37c216",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/bin/libllama-server-impl.so": "c9e56da4ded127cce199a7cba9b9b66189b2a3120a2b8a148105dda7f9a68c4c",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/bin/libllama-bench-impl.so": "34f31cba693f170848e1d0a726e547746b54cbc6b35ccdf64eb46762267bcd7a",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/bin/libllama.so.0.0.11515": "ba80ff99332e333eacabb8bd56d6c44f558eee030122700b44f331af08778e97",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/bin/llama-bench": "64b3140b9d76c5a0485143542e95c3903bbf6c0655ff706bb704216d624e5e57",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/bin/llama-server": "a9ef3a902e71b4daf7fa65dd8e2195e17708ef2c7fe5e8bbc7d8e83737969897",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/bin/test-backend-ops": "89dcab8cfe843aca1c7fd41672e0d8631ecfd96ff1310740849cb9cbb641f2cd"
+  },
+  "binary_hashes_after": {
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/bin/libggml-hip.so.0.16.0": "051c42f857db425f0330d989d868b0a3d8c87b278d18acccd58d71191f37c216",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/bin/libllama-server-impl.so": "c9e56da4ded127cce199a7cba9b9b66189b2a3120a2b8a148105dda7f9a68c4c",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/bin/libllama-bench-impl.so": "34f31cba693f170848e1d0a726e547746b54cbc6b35ccdf64eb46762267bcd7a",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/bin/libllama.so.0.0.11515": "ba80ff99332e333eacabb8bd56d6c44f558eee030122700b44f331af08778e97",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/bin/llama-bench": "64b3140b9d76c5a0485143542e95c3903bbf6c0655ff706bb704216d624e5e57",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/bin/llama-server": "a9ef3a902e71b4daf7fa65dd8e2195e17708ef2c7fe5e8bbc7d8e83737969897",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-qsa-2m-vram-20261212/build-hip/bin/test-backend-ops": "89dcab8cfe843aca1c7fd41672e0d8631ecfd96ff1310740849cb9cbb641f2cd"
+  },
+  "models_read_only": [
+    {
+      "path": "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+      "bytes": 10948032,
+      "mtime_ns": 1796754452971090434
+    },
+    {
+      "path": "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf",
+      "bytes": 27989660224,
+      "mtime_ns": 1796757033099315873
+    },
+    {
+      "path": "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf",
+      "bytes": 4897230240,
+      "mtime_ns": 1796757481161850154
+    },
+    {
+      "path": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/mtp-Qwen4-35B-A3B-Q8_0.gguf",
+      "bytes": 2006806176,
+      "mtime_ns": 1796394303569392271
+    },
+    {
+      "path": "/mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf",
+      "bytes": 801484032,
+      "mtime_ns": 1796730802637587941
+    }
+  ],
+  "changed_files": [
+    "ggml/src/ggml-cuda/q4k-moe-w40.cuh"
+  ],
+  "source_diff": "diff --git a/ggml/src/ggml-cuda/q4k-moe-w40.cuh b/ggml/src/ggml-cuda/q4k-moe-w40.cuh\nindex bcecdf5e6..a42215de8 100644\n--- a/ggml/src/ggml-cuda/q4k-moe-w40.cuh\n+++ b/ggml/src/ggml-cuda/q4k-moe-w40.cuh\n@@ -4,6 +4,8 @@\n //   1: q4w40_gu, fused gate + up + SwiGLU.\n //   2: 1 and q4w40_dn, down. Neither kernel needs the compact pair list.\n //   3: 2 and the Q8_0 shared expert as slot 8 of both kernels (graph order: ggml_cuda_shexp9_order).\n+// GGML_HIP_Q4W40_GROUPED (default 0): compact expert masks and paired shared-expert reductions at T >= 4.\n+// GGML_HIP_Q4W40_GROUPED_GRID (default 64): maximum concurrent expert groups per row tile.\n // GGML_HIP_Q4_W40_T1  (default 1, 0 = off): also T = 1.\n // GGML_HIP_Q4_W40_T32 (default 1, 0 = off): also T = 9..32.\n // GGML_HIP_Q4_W40_OPT (default auto: 0 at T = 1, 3 at T >= 2; bit mask, 0 = off): 1 = one header dword per lane + quad DPP instead of a 16-B load per lane.\n@@ -150,6 +152,21 @@ Q4W40_D int q4w40_vec_dn_shexp(const int T, const int tok) { return 8 * T + tok;\n static_assert(Q4W40_MAX_T * (Q4W40_E / 32) * 36 <= Q4W40_Y_BYTES, \"q4w40 activation buffer\");\n static_assert(sizeof(block_q4_K) == 144 && sizeof(block_q8_1) == 36, \"q4w40 layouts\");\n \n+struct q4w40_group {\n+    unsigned long long mask[4];\n+    int expert;\n+};\n+\n+struct q4w40_plan {\n+    q4w40_group groups[256];\n+    int count;\n+};\n+\n+static bool q4w40_grouped(const int T, const int n_experts) {\n+    static const bool enabled = q8m1_env_int(\"GGML_HIP_Q4W40_GROUPED\", 0) != 0;\n+    return enabled && T >= 4 && n_experts <= 256;\n+}\n+\n // ---------------------------------------------------------------- device helpers\n \n #if defined(__gfx90a__)\n@@ -287,8 +304,9 @@ Q4W40_D bool q4w40_claim(const int32_t * ids, const int ids_ld, const int n_expe\n }\n \n // Shared expert, gate + up: one Q8_0 row of each, 64 blocks (2 x 32) per row, reused for all tokens.\n+template <bool BATCH = false>\n Q4W40_D void q4w40_gu_shexp(const char * __restrict__ U, const char * __restrict__ G, const q4w40_q8 * __restrict__ y,\n-                            float * __restrict__ dst, const int row) {\n+                            float * __restrict__ dst, const int row, const int T) {\n     constexpr int RB = Q4W40_E / 32 * 34;\n     const int L = threadIdx.x, q = L & 3;\n     const uint32_t sh = (q & 2) ? 0u : 2u;\n@@ -304,27 +322,57 @@ Q4W40_D void q4w40_gu_shexp(const char * __restrict__ U, const char * __restrict\n         tg[k] = q8m1_buf_x1(rg, x1, k * 1088 + 16, 0);\n     }\n     __builtin_amdgcn_sched_barrier(0);\n-    for (int t = 0; t < (int) gridDim.z; ++t) {\n-        float u = 0.0f, g = 0.0f;\n+    if constexpr (BATCH) {\n+        for (int t = 0; t < T; t += 2) {\n+            float v[4] = { 0.0f, 0.0f, 0.0f, 0.0f };\n #pragma unroll\n-        for (int k = 0; k < 2; ++k) {\n-            const q4w40_q8 * b = y + t * (Q4W40_E / 32) + 32 * k + (L >> 1);\n-            const q8m1_int4 a  = q4w40_load4(b->qs + 4 * (L & 1));\n-            const float     da = q4w40_h2f(b->ds);\n-            q8m1_dot_row(wu[k], tu[k], q, sh, a, da, u);\n-            q8m1_dot_row(wg[k], tg[k], q, sh, a, da, g);\n-            __builtin_amdgcn_sched_barrier(0);\n+            for (int k = 0; k < 2; ++k) {\n+#pragma unroll\n+                for (int b = 0; b < 2; ++b) {\n+                    if (t + b < T) {\n+                        const q4w40_q8 * x = y + (t + b) * (Q4W40_E / 32) + 32 * k + (L >> 1);\n+                        const q8m1_int4 a = q4w40_load4(x->qs + 4 * (L & 1));\n+                        const float da = q4w40_h2f(x->ds);\n+                        q8m1_dot_row(wu[k], tu[k], q, sh, a, da, v[2 * b]);\n+                        q8m1_dot_row(wg[k], tg[k], q, sh, a, da, v[2 * b + 1]);\n+                    }\n+                }\n+                __builtin_amdgcn_sched_barrier(0);\n+            }\n+            q4w40_reduce<64>(v);\n+            if (L == 63) {\n+#pragma unroll\n+                for (int b = 0; b < 2; ++b) {\n+                    if (t + b < T) {\n+                        dst[(t + b) * Q4W40_F + row] = v[2 * b] * ggml_cuda_op_silu_single(v[2 * b + 1]);\n+                    }\n+                }\n+            }\n         }\n-        u = q4w40_red64(u);\n-        g = q4w40_red64(g);\n-        if (L == 63) {\n-            dst[t * Q4W40_F + row] = u * ggml_cuda_op_silu_single(g);\n+    } else {\n+        for (int t = 0; t < T; ++t) {\n+            float u = 0.0f, g = 0.0f;\n+#pragma unroll\n+            for (int k = 0; k < 2; ++k) {\n+                const q4w40_q8 * b = y + t * (Q4W40_E / 32) + 32 * k + (L >> 1);\n+                const q8m1_int4 a  = q4w40_load4(b->qs + 4 * (L & 1));\n+                const float     da = q4w40_h2f(b->ds);\n+                q8m1_dot_row(wu[k], tu[k], q, sh, a, da, u);\n+                q8m1_dot_row(wg[k], tg[k], q, sh, a, da, g);\n+                __builtin_amdgcn_sched_barrier(0);\n+            }\n+            u = q4w40_red64(u);\n+            g = q4w40_red64(g);\n+            if (L == 63) {\n+                dst[t * Q4W40_F + row] = u * ggml_cuda_op_silu_single(g);\n+            }\n         }\n     }\n }\n \n // Shared expert, down: 4 Q8_0 rows of 16 blocks per half wave.\n-Q4W40_D void q4w40_dn_shexp(const char * __restrict__ W, const q4w40_q8 * __restrict__ y, float * __restrict__ dst, const int group) {\n+template <bool BATCH = false>\n+Q4W40_D void q4w40_dn_shexp(const char * __restrict__ W, const q4w40_q8 * __restrict__ y, float * __restrict__ dst, const int group, const int T) {\n     constexpr int RB = Q4W40_F / 32 * 34;\n     const int L = threadIdx.x & 31, q = L & 3;\n     const int row = group * 8 + ((int) threadIdx.x >> 5) * 4;\n@@ -339,175 +387,354 @@ Q4W40_D void q4w40_dn_shexp(const char * __restrict__ W, const q4w40_q8 * __rest\n         tl[r] = q8m1_buf_x1(rs, x1, r * RB + 16, 0);\n     }\n     __builtin_amdgcn_sched_barrier(0);\n-    for (int t = 0; t < (int) gridDim.z; ++t) {\n-        const q4w40_q8 * b = y + q4w40_vec_dn_shexp(gridDim.z, t) * (Q4W40_F / 32) + (L >> 1);\n-        const q8m1_int4 a  = q4w40_load4(b->qs + 4 * (L & 1));\n-        const float     da = q4w40_h2f(b->ds);\n-        float s[4] = { 0.0f, 0.0f, 0.0f, 0.0f };\n-#pragma unroll\n-        for (int r = 0; r < 4; ++r) {\n-            q8m1_dot_row(w[r], tl[r], q, sh, a, da, s[r]);\n-        }\n+    if constexpr (BATCH) {\n+        for (int t = 0; t < T; t += 2) {\n+            float v[8] = {};\n+#pragma unroll\n+            for (int b = 0; b < 2; ++b) {\n+                if (t + b < T) {\n+                    const q4w40_q8 * x = y + q4w40_vec_dn_shexp(T, t + b) * (Q4W40_F / 32) + (L >> 1);\n+                    const q8m1_int4 a = q4w40_load4(x->qs + 4 * (L & 1));\n+                    const float da = q4w40_h2f(x->ds);\n #pragma unroll\n-        for (int r = 0; r < 4; ++r) {\n-            s[r] = q4w40_red32(s[r]);\n+                    for (int r = 0; r < 4; ++r) {\n+                        q8m1_dot_row(w[r], tl[r], q, sh, a, da, v[4 * b + r]);\n+                    }\n+                }\n+            }\n+            q4w40_reduce<32>(v);\n+            if (L == 31) {\n+#pragma unroll\n+                for (int b = 0; b < 2; ++b) {\n+                    if (t + b < T) {\n+                        float * o = dst + (t + b) * Q4W40_E + row;\n+#pragma unroll\n+                        for (int r = 0; r < 4; ++r) {\n+                            o[r] = v[4 * b + r];\n+                        }\n+                    }\n+                }\n+            }\n         }\n-        if (L == 31) {\n-            float * o = dst + t * Q4W40_E + row;\n+    } else {\n+        for (int t = 0; t < T; ++t) {\n+            const q4w40_q8 * b = y + q4w40_vec_dn_shexp(T, t) * (Q4W40_F / 32) + (L >> 1);\n+            const q8m1_int4 a  = q4w40_load4(b->qs + 4 * (L & 1));\n+            const float     da = q4w40_h2f(b->ds);\n+            float s[4] = { 0.0f, 0.0f, 0.0f, 0.0f };\n+#pragma unroll\n+            for (int r = 0; r < 4; ++r) {\n+                q8m1_dot_row(w[r], tl[r], q, sh, a, da, s[r]);\n+            }\n #pragma unroll\n             for (int r = 0; r < 4; ++r) {\n-                o[r] = s[r];\n+                s[r] = q4w40_red32(s[r]);\n+            }\n+            if (L == 31) {\n+                float * o = dst + t * Q4W40_E + row;\n+#pragma unroll\n+                for (int r = 0; r < 4; ++r) {\n+                    o[r] = s[r];\n+                }\n             }\n         }\n     }\n }\n+\n #endif // __gfx90a__\n \n // ---------------------------------------------------------------- kernels\n \n+// A single block buckets every (token, slot), including duplicate slots, into expert masks.\n+static __device__ __forceinline__ void q4w40_group_ids(const int32_t * __restrict__ ids, const int ids_ld, const int n_experts, const int T,\n+                q4w40_plan * __restrict__ plan, float * __restrict__ dst, const int N, const int s1, const int s2) {\n+#if defined(__gfx90a__)\n+    __shared__ uint32_t masks[8][256];\n+    __shared__ int totals[4];\n+    const int tid = threadIdx.x, lane = tid & 63, wave = tid >> 6;\n+#pragma unroll\n+    for (int w = 0; w < 8; ++w) {\n+        masks[w][tid] = 0;\n+    }\n+    __syncthreads();\n+    if (tid < 8 * T) {\n+        const int e = ids[(tid >> 3) * ids_ld + (tid & 7)];\n+        if ((unsigned) e < (unsigned) n_experts) {\n+            atomicOr(&masks[tid >> 5][e], 1u << (tid & 31));\n+        } else if (e < 0) {\n+            float * o = dst + (size_t) (tid >> 3) * s2 + (tid & 7) * s1;\n+            for (int r = 0; r < N; ++r) {\n+                o[r] = 0.0f;\n+            }\n+        }\n+    }\n+    __syncthreads();\n+    unsigned long long m[4];\n+    unsigned long long any = 0;\n+#pragma unroll\n+    for (int w = 0; w < 4; ++w) {\n+        m[w] = (unsigned long long) masks[2 * w][tid] | ((unsigned long long) masks[2 * w + 1][tid] << 32);\n+        any |= m[w];\n+    }\n+    const unsigned long long active = __ballot(any != 0);\n+    if (lane == 0) {\n+        totals[wave] = __popcll(active);\n+    }\n+    __syncthreads();\n+    int rank = __popcll(active & ((1ull << lane) - 1));\n+#pragma unroll\n+    for (int w = 0; w < 4; ++w) {\n+        rank += w < wave ? totals[w] : 0;\n+    }\n+    if (any != 0) {\n+        plan->groups[rank].expert = tid;\n+#pragma unroll\n+        for (int w = 0; w < 4; ++w) {\n+            plan->groups[rank].mask[w] = m[w];\n+        }\n+    }\n+    if (tid == 0) {\n+        plan->count = totals[0] + totals[1] + totals[2] + totals[3];\n+    }\n+#else\n+    GGML_UNUSED_VARS(ids, ids_ld, n_experts, T, plan, dst, N, s1, s2);\n+    NO_DEVICE_CODE;\n+#endif\n+}\n+\n+// Quantization and routing are independent; only the first workgroup builds the compact plan.\n+static __global__ void __launch_bounds__(256)\n+q4w40_group_preq(const float * __restrict__ routed, const float * __restrict__ shared, const int K,\n+                 const int n_routed, const int n_used, const int x_s1, const int x_s2, void * __restrict__ yv,\n+                 const int32_t * __restrict__ ids, const int ids_ld, const int n_experts, const int T,\n+                 q4w40_plan * __restrict__ plan, float * __restrict__ dst, const int N, const int s1, const int s2) {\n+#if defined(__gfx90a__)\n+    if (blockIdx.x == 0 && blockIdx.y == 0) {\n+        q4w40_group_ids(ids, ids_ld, n_experts, T, plan, dst, N, s1, s2);\n+    }\n+    const int vec = blockIdx.y, i4 = threadIdx.x & 7, bl = (int) blockIdx.x * 32 + ((int) threadIdx.x >> 3);\n+    if (bl >= K / 32) {\n+        return;\n+    }\n+    const float * x = vec < n_routed ? routed + (size_t) (vec / n_used) * x_s2 + (vec % n_used) * x_s1 :\n+        shared + (size_t) (vec - n_routed) * K;\n+    const float4 v = *(const float4 *) (x + bl * 32 + i4 * 4);\n+    float amax = fmaxf(fmaxf(fabsf(v.x), fabsf(v.y)), fmaxf(fabsf(v.z), fabsf(v.w)));\n+    amax = fmaxf(amax, Q4W40_DPP(amax, 0xB1));\n+    amax = fmaxf(amax, Q4W40_DPP(amax, 0x4E));\n+    amax = fmaxf(amax, Q4W40_DPP(amax, 0x141));\n+    const float d = amax / 127.0f;\n+    const bool nz = d > 0.0f;\n+    const int q0 = nz ? (int8_t) roundf(v.x / d) : 0;\n+    const int q1 = nz ? (int8_t) roundf(v.y / d) : 0;\n+    const int q2 = nz ? (int8_t) roundf(v.z / d) : 0;\n+    const int q3 = nz ? (int8_t) roundf(v.w / d) : 0;\n+    float sum = (float) (q0 + q1 + q2 + q3);\n+    sum += Q4W40_DPP(sum, 0xB1);\n+    sum += Q4W40_DPP(sum, 0x4E);\n+    sum += Q4W40_DPP(sum, 0x141);\n+    q4w40_q8 * y = (q4w40_q8 *) yv + vec * (K / 32) + bl;\n+    y->qs[i4] = (q0 & 255) | ((q1 & 255) << 8) | ((q2 & 255) << 16) | (int) ((unsigned) q3 << 24);\n+    if (i4 == 0) {\n+        union { _Float16 h; uint16_t u; } c;\n+        c.h = (_Float16) d;\n+        y->ds = (uint32_t) c.u | ((uint32_t) (int) sum << 16);\n+    }\n+#else\n+    GGML_UNUSED_VARS(routed, shared, K, n_routed, n_used, x_s1, x_s2, yv, ids, ids_ld, n_experts, T, plan, dst, N, s1, s2);\n+    NO_DEVICE_CODE;\n+#endif\n+}\n+\n // TM: largest T (1, 8, 32). OPT: GGML_HIP_Q4_W40_OPT. R = 2 needs more than the 64 VGPRs that 8 waves per SIMD allow.\n #define Q4W40_LAUNCH_BOUNDS(OPT) __launch_bounds__(64, ((OPT) & 2) ? 4 : 8)\n \n // grid (512 / R rows, 8 + SHEXP slots, T tokens)\n-template <bool SHEXP, int TM, int OPT>\n+template <bool SHEXP, int TM, int OPT, bool GROUPED = false>\n static __global__ void Q4W40_LAUNCH_BOUNDS(OPT)\n q4w40_gu(const char * __restrict__ U, const char * __restrict__ G, const void * __restrict__ yv,\n          const int32_t * __restrict__ ids, const int ids_ld, const int n_experts,\n          float * __restrict__ dst, const int dst_s1, const int dst_s2,\n-         const char * __restrict__ SU, const char * __restrict__ SG, float * __restrict__ sdst) {\n+         const char * __restrict__ SU, const char * __restrict__ SG, float * __restrict__ sdst,\n+         const q4w40_plan * __restrict__ plan = nullptr, const int n_tokens = 0) {\n #if defined(__gfx90a__)\n     constexpr int  R   = (OPT & 2) ? 2 : 1;\n     constexpr bool DPP = (OPT & 1) != 0;\n     const q4w40_q8 * y = (const q4w40_q8 *) yv;\n+    const int T = GROUPED ? n_tokens : (int) gridDim.z;\n     const int row = (int) blockIdx.x * R;\n     if constexpr (SHEXP) {\n-        if (blockIdx.y == 8) {\n+        if (blockIdx.y == (GROUPED ? 0 : 8)) {\n             if (blockIdx.z == 0) {\n #pragma unroll 1\n                 for (int r = 0; r < R; ++r) {\n-                    q4w40_gu_shexp(SU, SG, y, sdst, row + r);\n+                    if constexpr (GROUPED) {\n+                        q4w40_gu_shexp<true>(SU, SG, y, sdst, row + r, T);\n+                    } else {\n+                        q4w40_gu_shexp(SU, SG, y, sdst, row + r, T);\n+                    }\n                 }\n             }\n             return;\n         }\n     }\n     constexpr int RB = Q4W40_E / 256 * Q4W40_BLOCK;\n-    const int first = (int) (blockIdx.z * 8 + blockIdx.y);\n-    int e;\n-    q4w40_set<TM> set;\n-    if (!q4w40_claim<TM>(ids, ids_ld, n_experts, first, e, set)) {\n-        if (e < 0) {\n-            zero_mmid_row(dst + (size_t) blockIdx.z * dst_s2 + blockIdx.y * dst_s1, Q4W40_F);\n-        }\n-        return;\n-    }\n-    const int L = threadIdx.x;\n-    const q4w40_lane l(L);\n-    const size_t off = (size_t) e * (Q4W40_F * RB) + (size_t) (unsigned) (row * RB) + l.sb * Q4W40_BLOCK;\n-    q4w40_i4  h[2 * R], q[2 * R];  // up, gate of each row\n-    q4w40_row w[2 * R];\n+    int group_index = (int) blockIdx.y - (GROUPED && SHEXP);\n+    do {\n+        int first, e;\n+        q4w40_set<TM> set;\n+        if constexpr (GROUPED) {\n+            if (group_index >= plan->count) {\n+                return;\n+            }\n+            const q4w40_group & group = plan->groups[group_index];\n+            e = group.expert;\n #pragma unroll\n-    for (int i = 0; i < 2 * R; ++i) {\n-        const char * p = ((i & 1) ? G : U) + off + (i >> 1) * RB;\n-        h[i] = q4w40_header_load<DPP>(p);\n-        q[i] = q4w40_load4(p + 16 + 16 * l.c);\n-    }\n-    __builtin_amdgcn_sched_barrier(0);\n+            for (int w = 0; w < q4w40_set<TM>::NW; ++w) {\n+                set.m[w] = group.mask[w];\n+            }\n+            first = set.pop();\n+        } else {\n+            first = (int) (blockIdx.z * 8 + blockIdx.y);\n+            if (!q4w40_claim<TM>(ids, ids_ld, n_experts, first, e, set)) {\n+                if (e < 0) {\n+                    zero_mmid_row(dst + (size_t) blockIdx.z * dst_s2 + blockIdx.y * dst_s1, Q4W40_F);\n+                }\n+                return;\n+            }\n+        }\n+        const int L = threadIdx.x;\n+        const q4w40_lane l(L);\n+        const size_t off = (size_t) e * (Q4W40_F * RB) + (size_t) (unsigned) (row * RB) + l.sb * Q4W40_BLOCK;\n+        q4w40_i4  h[2 * R], q[2 * R];  // up, gate of each row\n+        q4w40_row w[2 * R];\n #pragma unroll\n-    for (int i = 0; i < 2 * R; ++i) {\n-        w[i] = q4w40_decode(q4w40_header_get<DPP>(h[i]), q[i], l);\n-    }\n-    int en = first;\n-    do {\n-        const q4w40_act a = q4w40_load_act(y + q4w40_vec_gu(en) * (Q4W40_E / 32), l);\n-        float v[2 * R];\n+        for (int i = 0; i < 2 * R; ++i) {\n+            const char * p = ((i & 1) ? G : U) + off + (i >> 1) * RB;\n+            h[i] = q4w40_header_load<DPP>(p);\n+            q[i] = q4w40_load4(p + 16 + 16 * l.c);\n+        }\n+        __builtin_amdgcn_sched_barrier(0);\n #pragma unroll\n         for (int i = 0; i < 2 * R; ++i) {\n-            v[i] = q4w40_dot(w[i], a);\n+            w[i] = q4w40_decode(q4w40_header_get<DPP>(h[i]), q[i], l);\n         }\n-        q4w40_reduce<64>(v);\n-        if (L == 63) {\n-            float * o = dst + (size_t) (en >> 3) * dst_s2 + (en & 7) * dst_s1 + row;\n+        int en = first;\n+        do {\n+            const q4w40_act a = q4w40_load_act(y + q4w40_vec_gu(en) * (Q4W40_E / 32), l);\n+            float v[2 * R];\n #pragma unroll\n-            for (int r = 0; r < R; ++r) {\n-                o[r] = v[2 * r] * ggml_cuda_op_silu_single(v[2 * r + 1]);\n+            for (int i = 0; i < 2 * R; ++i) {\n+                v[i] = q4w40_dot(w[i], a);\n             }\n-        }\n-        en = TM == 1 ? -1 : set.pop();\n-    } while (en >= 0);\n+            q4w40_reduce<64>(v);\n+            if (L == 63) {\n+                float * o = dst + (size_t) (en >> 3) * dst_s2 + (en & 7) * dst_s1 + row;\n+#pragma unroll\n+                for (int r = 0; r < R; ++r) {\n+                    o[r] = v[2 * r] * ggml_cuda_op_silu_single(v[2 * r + 1]);\n+                }\n+            }\n+            en = TM == 1 ? -1 : set.pop();\n+        } while (en >= 0);\n+        group_index += GROUPED ? (int) gridDim.y - SHEXP : 0;\n+    } while (GROUPED && group_index < plan->count);\n #else\n-    GGML_UNUSED_VARS(U, G, yv, ids, ids_ld, n_experts, dst, dst_s1, dst_s2, SU, SG, sdst);\n+    GGML_UNUSED_VARS(U, G, yv, ids, ids_ld, n_experts, dst, dst_s1, dst_s2, SU, SG, sdst, plan, n_tokens);\n     NO_DEVICE_CODE;\n #endif\n }\n \n // grid (2048 / 8 / R rows, 8 + SHEXP slots, T tokens): 4 rows across the wave x 2 R\n-template <bool SHEXP, int TM, int OPT>\n+template <bool SHEXP, int TM, int OPT, bool GROUPED = false>\n static __global__ void Q4W40_LAUNCH_BOUNDS(OPT)\n q4w40_dn(const char * __restrict__ W, const void * __restrict__ yv,\n          const int32_t * __restrict__ ids, const int ids_ld, const int n_experts,\n          float * __restrict__ dst, const int dst_s1, const int dst_s2,\n-         const char * __restrict__ SW, float * __restrict__ sdst) {\n+         const char * __restrict__ SW, float * __restrict__ sdst,\n+         const q4w40_plan * __restrict__ plan = nullptr, const int n_tokens = 0) {\n #if defined(__gfx90a__)\n     constexpr int  R   = (OPT & 2) ? 2 : 1;\n     constexpr bool DPP = (OPT & 1) != 0;\n     const q4w40_q8 * y = (const q4w40_q8 *) yv;\n+    const int T = GROUPED ? n_tokens : (int) gridDim.z;\n     if constexpr (SHEXP) {\n-        if (blockIdx.y == 8) {\n+        if (blockIdx.y == (GROUPED ? 0 : 8)) {\n             if (blockIdx.z == 0) {\n #pragma unroll 1\n                 for (int r = 0; r < R; ++r) {\n-                    q4w40_dn_shexp(SW, y, sdst, (int) blockIdx.x * R + r);\n+                    if constexpr (GROUPED) {\n+                        q4w40_dn_shexp<true>(SW, y, sdst, (int) blockIdx.x * R + r, T);\n+                    } else {\n+                        q4w40_dn_shexp(SW, y, sdst, (int) blockIdx.x * R + r, T);\n+                    }\n                 }\n             }\n             return;\n         }\n     }\n     constexpr int RB = Q4W40_F / 256 * Q4W40_BLOCK;\n-    const int first = (int) (blockIdx.z * 8 + blockIdx.y);\n-    int e;\n-    q4w40_set<TM> set;\n-    if (!q4w40_claim<TM>(ids, ids_ld, n_experts, first, e, set)) {\n-        if (e < 0) {\n-            zero_mmid_row(dst + (size_t) blockIdx.z * dst_s2 + blockIdx.y * dst_s1, Q4W40_E);\n-        }\n-        return;\n-    }\n-    const int L = threadIdx.x, row = (int) blockIdx.x * (8 * R) + (L >> 4);\n-    const q4w40_lane l(L & 15);\n-    const char * p = W + (size_t) e * (Q4W40_E * RB) + (size_t) (unsigned) (row * RB + l.sb * Q4W40_BLOCK);\n-    q4w40_i4  h[2 * R], q[2 * R];\n-    q4w40_row w[2 * R];\n+    int group_index = (int) blockIdx.y - (GROUPED && SHEXP);\n+    do {\n+        int first, e;\n+        q4w40_set<TM> set;\n+        if constexpr (GROUPED) {\n+            if (group_index >= plan->count) {\n+                return;\n+            }\n+            const q4w40_group & group = plan->groups[group_index];\n+            e = group.expert;\n #pragma unroll\n-    for (int i = 0; i < 2 * R; ++i) {\n-        h[i] = q4w40_header_load<DPP>(p + i * (4 * RB));\n-        q[i] = q4w40_load4(p + i * (4 * RB) + 16 + 16 * l.c);\n-    }\n-    __builtin_amdgcn_sched_barrier(0);\n+            for (int w = 0; w < q4w40_set<TM>::NW; ++w) {\n+                set.m[w] = group.mask[w];\n+            }\n+            first = set.pop();\n+        } else {\n+            first = (int) (blockIdx.z * 8 + blockIdx.y);\n+            if (!q4w40_claim<TM>(ids, ids_ld, n_experts, first, e, set)) {\n+                if (e < 0) {\n+                    zero_mmid_row(dst + (size_t) blockIdx.z * dst_s2 + blockIdx.y * dst_s1, Q4W40_E);\n+                }\n+                return;\n+            }\n+        }\n+        const int L = threadIdx.x, row = (int) blockIdx.x * (8 * R) + (L >> 4);\n+        const q4w40_lane l(L & 15);\n+        const char * p = W + (size_t) e * (Q4W40_E * RB) + (size_t) (unsigned) (row * RB + l.sb * Q4W40_BLOCK);\n+        q4w40_i4  h[2 * R], q[2 * R];\n+        q4w40_row w[2 * R];\n #pragma unroll\n-    for (int i = 0; i < 2 * R; ++i) {\n-        w[i] = q4w40_decode(q4w40_header_get<DPP>(h[i]), q[i], l);\n-    }\n-    int en = first;\n-    do {\n-        const q4w40_act a = q4w40_load_act(y + q4w40_vec_dn(en) * (Q4W40_F / 32), l);\n-        float v[2 * R];\n+        for (int i = 0; i < 2 * R; ++i) {\n+            h[i] = q4w40_header_load<DPP>(p + i * (4 * RB));\n+            q[i] = q4w40_load4(p + i * (4 * RB) + 16 + 16 * l.c);\n+        }\n+        __builtin_amdgcn_sched_barrier(0);\n #pragma unroll\n         for (int i = 0; i < 2 * R; ++i) {\n-            v[i] = q4w40_dot(w[i], a);\n+            w[i] = q4w40_decode(q4w40_header_get<DPP>(h[i]), q[i], l);\n         }\n-        q4w40_reduce<16>(v);\n-        if ((L & 15) == 0) {\n-            float * o = dst + (size_t) (en >> 3) * dst_s2 + (en & 7) * dst_s1 + row;\n+        int en = first;\n+        do {\n+            const q4w40_act a = q4w40_load_act(y + q4w40_vec_dn(en) * (Q4W40_F / 32), l);\n+            float v[2 * R];\n #pragma unroll\n             for (int i = 0; i < 2 * R; ++i) {\n-                o[4 * i] = v[i];\n+                v[i] = q4w40_dot(w[i], a);\n             }\n-        }\n-        en = TM == 1 ? -1 : set.pop();\n-    } while (en >= 0);\n+            q4w40_reduce<16>(v);\n+            if ((L & 15) == 0) {\n+                float * o = dst + (size_t) (en >> 3) * dst_s2 + (en & 7) * dst_s1 + row;\n+#pragma unroll\n+                for (int i = 0; i < 2 * R; ++i) {\n+                    o[4 * i] = v[i];\n+                }\n+            }\n+            en = TM == 1 ? -1 : set.pop();\n+        } while (en >= 0);\n+        group_index += GROUPED ? (int) gridDim.y - SHEXP : 0;\n+    } while (GROUPED && group_index < plan->count);\n #else\n-    GGML_UNUSED_VARS(W, yv, ids, ids_ld, n_experts, dst, dst_s1, dst_s2, SW, sdst);\n+    GGML_UNUSED_VARS(W, yv, ids, ids_ld, n_experts, dst, dst_s1, dst_s2, SW, sdst, plan, n_tokens);\n     NO_DEVICE_CODE;\n #endif\n }\n@@ -614,7 +841,7 @@ bool ggml_cuda_q4_moe_w40_eligible(\n // The node test covers everything ggml_cuda_q4_moe_w40_eligible accepts. Never resized: captured graphs keep the pointer.\n void ggml_cuda_q4_moe_w40_prepare(ggml_backend_cuda_context & ctx, const ggml_cgraph * graph) {\n #if defined(GGML_USE_HIP)\n-    if (!ggml_cuda_q4_moe_w40_mode() || !graph || ctx.w40_q8_buf != nullptr ||\n+    if (!ggml_cuda_q4_moe_w40_mode() || !graph ||\n             !GGML_CUDA_CC_IS_CDNA2(ggml_cuda_info().devices[ctx.device].cc)) {\n         return;\n     }\n@@ -622,7 +849,17 @@ void ggml_cuda_q4_moe_w40_prepare(ggml_backend_cuda_context & ctx, const ggml_cg\n         const ggml_tensor * n = graph->nodes[i];\n         if (n->op == GGML_OP_MUL_MAT_ID && n->src[0]->type == GGML_TYPE_Q4_K && q4w40_t_ok(n->ne[2])) {\n             ggml_cuda_set_device(ctx.device);\n-            CUDA_CHECK(cudaMalloc(&ctx.w40_q8_buf, (size_t) GGML_CUDA_MAX_STREAMS * Q4W40_Y_STRIDE));\n+            if (q4w40_grouped(4, (int) n->src[0]->ne[2])) {\n+                const int saved_stream = ctx.curr_stream_no;\n+                for (int stream = 0; stream < GGML_CUDA_MAX_STREAMS; ++stream) {\n+                    ctx.curr_stream_no = stream;\n+                    ggml_cuda_pool_alloc<q4w40_plan> warm(ctx.pool(), 1);\n+                }\n+                ctx.curr_stream_no = saved_stream;\n+            }\n+            if (ctx.w40_q8_buf == nullptr) {\n+                CUDA_CHECK(cudaMalloc(&ctx.w40_q8_buf, (size_t) GGML_CUDA_MAX_STREAMS * Q4W40_Y_STRIDE));\n+            }\n             return;\n         }\n     }\n@@ -648,19 +885,29 @@ static int q4w40_opt(const int T) {\n     return env == -1 ? (T == 1 ? 0 : 3) : env & 3;\n }\n \n-static void q4w40_log(const bool up, const bool shexp, const int T) {\n+static void q4w40_log(const bool up, const bool shexp, const int T, const bool grouped) {\n     static std::atomic<unsigned> seen{0};\n     const unsigned bit = 1u << (4 * (T == 1 ? 0 : T <= 8 ? 1 : 2) + 2 * up + shexp);\n     if (!(seen.fetch_or(bit) & bit)) {\n-        GGML_LOG_INFO(\"W40 Q4_K MoE: projection=%s shexp=%d T=%d mode=%d opt=%d\\n\", up ? \"gate_up\" : \"down\", shexp, T,\n-            ggml_cuda_q4_moe_w40_mode(), q4w40_opt(T));\n+        GGML_LOG_INFO(\"W40 Q4_K MoE: projection=%s shexp=%d T=%d mode=%d opt=%d grouped=%d\\n\", up ? \"gate_up\" : \"down\", shexp, T,\n+            ggml_cuda_q4_moe_w40_mode(), q4w40_opt(T), grouped);\n     }\n }\n \n // args: the kernel arguments.\n template <bool UP, bool SHEXP, int TM, int OPT, typename... A>\n-static void q4w40_launch_opt(const int T, cudaStream_t stream, A... args) {\n+static void q4w40_launch_opt(const int T, cudaStream_t stream, const q4w40_plan * plan, A... args) {\n     constexpr int R = (OPT & 2) ? 2 : 1;\n+    if (plan != nullptr) {\n+        static const int max_groups = std::max(1, q8m1_env_int(\"GGML_HIP_Q4W40_GROUPED_GRID\", 64));\n+        const dim3 grid(UP ? Q4W40_F / R : Q4W40_E / (8 * R), std::min(8 * T, max_groups) + SHEXP);\n+        if constexpr (UP) {\n+            q4w40_gu<SHEXP, TM, OPT, true><<<grid, 64, 0, stream>>>(args..., plan, T);\n+        } else {\n+            q4w40_dn<SHEXP, TM, OPT, true><<<grid, 64, 0, stream>>>(args..., plan, T);\n+        }\n+        return;\n+    }\n     if constexpr (UP) {\n         q4w40_gu<SHEXP, TM, OPT><<<dim3(Q4W40_F / R, SHEXP ? 9 : 8, T), 64, 0, stream>>>(args...);\n     } else {\n@@ -668,22 +915,22 @@ static void q4w40_launch_opt(const int T, cudaStream_t stream, A... args) {\n     }\n }\n template <bool UP, bool SHEXP, int TM, typename... A>\n-static void q4w40_launch_tm(const int T, cudaStream_t stream, A... args) {\n+static void q4w40_launch_tm(const int T, cudaStream_t stream, const q4w40_plan * plan, A... args) {\n     switch (q4w40_opt(T)) {\n-        case 0:  q4w40_launch_opt<UP, SHEXP, TM, 0>(T, stream, args...); break;\n-        case 1:  q4w40_launch_opt<UP, SHEXP, TM, 1>(T, stream, args...); break;\n-        case 2:  q4w40_launch_opt<UP, SHEXP, TM, 2>(T, stream, args...); break;\n-        default: q4w40_launch_opt<UP, SHEXP, TM, 3>(T, stream, args...); break;\n+        case 0:  q4w40_launch_opt<UP, SHEXP, TM, 0>(T, stream, plan, args...); break;\n+        case 1:  q4w40_launch_opt<UP, SHEXP, TM, 1>(T, stream, plan, args...); break;\n+        case 2:  q4w40_launch_opt<UP, SHEXP, TM, 2>(T, stream, plan, args...); break;\n+        default: q4w40_launch_opt<UP, SHEXP, TM, 3>(T, stream, plan, args...); break;\n     }\n }\n template <bool UP, bool SHEXP, typename... A>\n-static void q4w40_launch(const int T, cudaStream_t stream, A... args) {\n+static void q4w40_launch(const int T, cudaStream_t stream, const q4w40_plan * plan, A... args) {\n     if (T == 1) {\n-        q4w40_launch_tm<UP, SHEXP, 1>(T, stream, args...);\n+        q4w40_launch_tm<UP, SHEXP, 1>(T, stream, plan, args...);\n     } else if (T <= 8) {\n-        q4w40_launch_tm<UP, SHEXP, 8>(T, stream, args...);\n+        q4w40_launch_tm<UP, SHEXP, 8>(T, stream, plan, args...);\n     } else {\n-        q4w40_launch_tm<UP, SHEXP, 32>(T, stream, args...);\n+        q4w40_launch_tm<UP, SHEXP, 32>(T, stream, plan, args...);\n     }\n }\n #endif\n@@ -701,18 +948,28 @@ bool ggml_cuda_q4_moe_w40_try(\n     const int    ids_ld = (int) (ids->nb[1] / sizeof(int32_t));\n     const int    s1     = (int) (dst->nb[1] / sizeof(float));\n     const int    s2     = (int) (dst->nb[2] / sizeof(float));\n-    q4w40_quantize(x, y, stream);\n+    ggml_cuda_pool_alloc<q4w40_plan> groups;\n+    if (q4w40_grouped(T, (int) w->ne[2]) && ((uintptr_t) x->data & 15u) == 0 &&\n+            x->nb[1] % 16 == 0 && x->nb[2] % 16 == 0) {\n+        groups.alloc(ctx.pool(), 1);\n+        q4w40_group_preq<<<dim3((unsigned) GGML_PAD(x->ne[0] / 32, 32) / 32, x->ne[1] * T), 256, 0, stream>>>(\n+            (const float *) x->data, nullptr, (int) x->ne[0], (int) x->ne[1] * T, (int) x->ne[1],\n+            (int) (x->nb[1] / sizeof(float)), (int) (x->nb[2] / sizeof(float)), y,\n+            (const int32_t *) ids->data, ids_ld, (int) w->ne[2], T, groups.get(), (float *) dst->data, (int) dst->ne[0], s1, s2);\n+    } else {\n+        q4w40_quantize(x, y, stream);\n+    }\n     if (fusion) {\n-        q4w40_launch<true, false>(T, stream, (const char *) w->data, (const char *) fusion->gate->data, y,\n+        q4w40_launch<true, false>(T, stream, groups.get(), (const char *) w->data, (const char *) fusion->gate->data, y,\n             (const int32_t *) ids->data, ids_ld, (int) w->ne[2], (float *) dst->data, s1, s2,\n             (const char *) nullptr, (const char *) nullptr, (float *) nullptr);\n     } else {\n-        q4w40_launch<false, false>(T, stream, (const char *) w->data, y,\n+        q4w40_launch<false, false>(T, stream, groups.get(), (const char *) w->data, y,\n             (const int32_t *) ids->data, ids_ld, (int) w->ne[2], (float *) dst->data, s1, s2,\n             (const char *) nullptr, (float *) nullptr);\n     }\n     CUDA_CHECK(cudaGetLastError());\n-    q4w40_log(fusion != nullptr, false, T);\n+    q4w40_log(fusion != nullptr, false, T, groups.get() != nullptr);\n     return true;\n #else\n     GGML_UNUSED_VARS(ctx, w, x, ids, dst, fusion);\n@@ -770,19 +1027,34 @@ bool ggml_cuda_q4_moe_w40_shexp_try(\n     void *       y      = q4w40_y(ctx);\n     const int    ids_ld = (int) (ids->nb[1] / sizeof(int32_t));\n     const int    n_exp  = (int) rm->src[0]->ne[2];\n+    ggml_cuda_pool_alloc<q4w40_plan> groups;\n+    if (q4w40_grouped((int) T, n_exp)) {\n+        groups.alloc(ctx.pool(), 1);\n+        const int n_routed = (up ? 1 : 8) * (int) T;\n+        q4w40_group_preq<<<dim3((unsigned) GGML_PAD(K / 32, 32) / 32, (up ? 1 : 9) * T), 256, 0, stream>>>(\n+            (const float *) rx->data, up ? nullptr : (const float *) sx->data, (int) K, n_routed, up ? 1 : 8,\n+            (int) (rx->nb[1] / sizeof(float)), (int) (rx->nb[2] / sizeof(float)), y,\n+            (const int32_t *) ids->data, ids_ld, n_exp, (int) T, groups.get(), (float *) routed->data,\n+            (int) N, (int) N, 8 * (int) N);\n+    }\n     if (up) {\n-        q4w40_quantize(rx, y, stream);\n-        q4w40_launch<true, true>((int) T, stream, (const char *) rm->src[0]->data, (const char *) fusion.gate->data, y,\n+        if (groups.get() == nullptr) {\n+            q4w40_quantize(rx, y, stream);\n+        }\n+        q4w40_launch<true, true>((int) T, stream, groups.get(), (const char *) rm->src[0]->data, (const char *) fusion.gate->data, y,\n             (const int32_t *) ids->data, ids_ld, n_exp, (float *) routed->data, Q4W40_F, 8 * Q4W40_F,\n             (const char *) sm->src[0]->data, (const char *) sg->data, (float *) shared->data);\n     } else {\n-        q4w40_preq<<<dim3(Q4W40_F / 256, 9 * T), 64, 0, stream>>>((const float *) rx->data, (const float *) sx->data, 8 * (int) T, y);\n-        q4w40_launch<false, true>((int) T, stream, (const char *) rm->src[0]->data, y,\n+        if (groups.get() == nullptr) {\n+            q4w40_preq<<<dim3(Q4W40_F / 256, 9 * T), 64, 0, stream>>>(\n+                (const float *) rx->data, (const float *) sx->data, 8 * (int) T, y);\n+        }\n+        q4w40_launch<false, true>((int) T, stream, groups.get(), (const char *) rm->src[0]->data, y,\n             (const int32_t *) ids->data, ids_ld, n_exp, (float *) routed->data, Q4W40_E, 8 * Q4W40_E,\n             (const char *) sm->src[0]->data, (float *) shared->data);\n     }\n     CUDA_CHECK(cudaGetLastError());\n-    q4w40_log(up, true, (int) T);\n+    q4w40_log(up, true, (int) T, groups.get() != nullptr);\n     return true;\n #else\n     GGML_UNUSED_VARS(ctx, routed, shared, up);\n",
+  "limitations": [
+    "At the 2000-token prefix, greedy token sequences differ between arms, including np=1 where grouping is disabled; see unchanged-baseline repeat and prefix512 controls. Do not treat this as a passed end-to-end greedy gate.",
+    "Grouped remains opt-in (default 0): T=8 did not show a reliable kernel improvement; no general production speedup is claimed."
+  ],
+  "assessment": {
+    "routing": "Original already reused weights across expert matches and shared tokens. The new path reduces repeated ID scans and bounds inactive workgroups; it does not deliver another 1.8-3x reduction in weight reads.",
+    "throughput": "pp16-32 improved 2-4%; T24 GU is about 1.11x faster, DN about 1.02x. T8 kernel latency regressed. Serving results vary by workload; no blanket production win is established.",
+    "greedy": "Default unordered QSA top-k produces different greedy tokens even when GROUPED=0 is repeated. Prefix512 is stable and equal across grouped arms; prefix2000 with GGML_HIP_QSA_TOPK_SORT=1 is stable and equal across arms. This correctness setting was not enabled for performance runs.",
+    "promotion": "Default remains 0; explicit GROUPED=1 selects the experimental grouped path."
+  },
+  "prohibited_actions_run": []
+}
