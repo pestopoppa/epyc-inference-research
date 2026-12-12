@@ -1,0 +1,237 @@
+{
+  "task_id": "HIP-MULTIGPU-RECEIVER-PROMPT-1-STEP1",
+  "timestamp_utc": "2026-12-12T11:43:24.519913+00:00",
+  "binary": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-candidate-20261211/build-hip/bin/llama-bench",
+  "model": "/mnt/raid0/llm/tmp/qwen4-np8-xray/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+  "split_mode": "layer (2x MI210 -ts 1,1)",
+  "ab_wall_clock": {
+    "ub512_graphs1": {
+      "status": "PASS",
+      "ub": 512,
+      "hip_graphs": 1,
+      "pp_tps": 3286.97,
+      "pp_std": 82.78,
+      "pp_ms": 1246.13,
+      "tg_tps": 99.85,
+      "tg_std": 2.84
+    },
+    "ub512_graphs0": {
+      "status": "PASS",
+      "ub": 512,
+      "hip_graphs": 0,
+      "pp_tps": 3257.74,
+      "pp_std": 108.53,
+      "pp_ms": 1257.31,
+      "tg_tps": 95.69,
+      "tg_std": 0.76
+    },
+    "ub2048_graphs1": {
+      "status": "PASS",
+      "ub": 2048,
+      "hip_graphs": 1,
+      "pp_tps": 5065.56,
+      "pp_std": 79.38,
+      "pp_ms": 808.6,
+      "tg_tps": 98.07,
+      "tg_std": 2.62
+    },
+    "ub2048_graphs0": {
+      "status": "PASS",
+      "ub": 2048,
+      "hip_graphs": 0,
+      "pp_tps": 5062.01,
+      "pp_std": 55.37,
+      "pp_ms": 809.16,
+      "tg_tps": 92.94,
+      "tg_std": 2.13
+    }
+  },
+  "rocprof_timelines": {
+    "ub512": {
+      "status": "PASS",
+      "ub": 512,
+      "pp_len": 4096,
+      "wall_s": 12.78,
+      "kernel_count": 144630,
+      "window_ms": 10175.44,
+      "gpu_busy_ms": 7080.59,
+      "gpu_idle_ms": 3094.85,
+      "gpu_idle_pct": 30.41,
+      "hip_graph_api_ms": 0.01,
+      "hip_launch_api_ms": 472.51,
+      "hip_sync_api_ms": 7526.33,
+      "hip_memcpy_api_ms": 0.0,
+      "combined_graph_plus_launch_ms": 472.51,
+      "combined_graph_plus_launch_pct": 4.64,
+      "top12_hip_api": [
+        {
+          "name": "hipMemcpyAsync",
+          "calls": 5080,
+          "ms": 5532.21,
+          "pct": 54.37
+        },
+        {
+          "name": "hipStreamSynchronize",
+          "calls": 1514,
+          "ms": 1967.63,
+          "pct": 19.34
+        },
+        {
+          "name": "hipLaunchKernel",
+          "calls": 110063,
+          "ms": 399.66,
+          "pct": 3.93
+        },
+        {
+          "name": "hipMemset",
+          "calls": 85,
+          "ms": 266.21,
+          "pct": 2.62
+        },
+        {
+          "name": "hipStreamCreateWithFlags",
+          "calls": 4,
+          "ms": 186.71,
+          "pct": 1.83
+        },
+        {
+          "name": "hipModuleLoadData",
+          "calls": 12,
+          "ms": 75.26,
+          "pct": 0.74
+        },
+        {
+          "name": "hipExtModuleLaunchKernel",
+          "calls": 27072,
+          "ms": 67.68,
+          "pct": 0.67
+        },
+        {
+          "name": "hipMemcpy2DAsync",
+          "calls": 1680,
+          "ms": 25.38,
+          "pct": 0.25
+        },
+        {
+          "name": "hipHostMalloc",
+          "calls": 5,
+          "ms": 20.32,
+          "pct": 0.2
+        },
+        {
+          "name": "hipOccupancyMaxActiveBlocksPerMultiprocessor",
+          "calls": 480,
+          "ms": 7.57,
+          "pct": 0.07
+        },
+        {
+          "name": "__hipPopCallConfiguration",
+          "calls": 110063,
+          "ms": 6.74,
+          "pct": 0.07
+        },
+        {
+          "name": "__hipPushCallConfiguration",
+          "calls": 110063,
+          "ms": 6.71,
+          "pct": 0.07
+        }
+      ]
+    },
+    "ub2048": {
+      "status": "PASS",
+      "ub": 2048,
+      "pp_len": 4096,
+      "wall_s": 9.41,
+      "kernel_count": 35760,
+      "window_ms": 7493.82,
+      "gpu_busy_ms": 4708.35,
+      "gpu_idle_ms": 2785.46,
+      "gpu_idle_pct": 37.17,
+      "hip_graph_api_ms": 0.01,
+      "hip_launch_api_ms": 190.12,
+      "hip_sync_api_ms": 6054.84,
+      "hip_memcpy_api_ms": 0.0,
+      "combined_graph_plus_launch_ms": 190.13,
+      "combined_graph_plus_launch_pct": 2.54,
+      "top12_hip_api": [
+        {
+          "name": "hipMemcpyAsync",
+          "calls": 2063,
+          "ms": 6006.52,
+          "pct": 80.15
+        },
+        {
+          "name": "hipMemset",
+          "calls": 85,
+          "ms": 191.42,
+          "pct": 2.55
+        },
+        {
+          "name": "hipStreamCreateWithFlags",
+          "calls": 4,
+          "ms": 184.85,
+          "pct": 2.47
+        },
+        {
+          "name": "hipLaunchKernel",
+          "calls": 28091,
+          "ms": 174.31,
+          "pct": 2.33
+        },
+        {
+          "name": "hipModuleLoadData",
+          "calls": 12,
+          "ms": 146.51,
+          "pct": 1.96
+        },
+        {
+          "name": "hipHostMalloc",
+          "calls": 5,
+          "ms": 30.38,
+          "pct": 0.41
+        },
+        {
+          "name": "hipStreamSynchronize",
+          "calls": 1206,
+          "ms": 24.61,
+          "pct": 0.33
+        },
+        {
+          "name": "hipMemcpy2DAsync",
+          "calls": 420,
+          "ms": 23.3,
+          "pct": 0.31
+        },
+        {
+          "name": "hipExtModuleLaunchKernel",
+          "calls": 5592,
+          "ms": 14.49,
+          "pct": 0.19
+        },
+        {
+          "name": "hipOccupancyMaxActiveBlocksPerMultiprocessor",
+          "calls": 120,
+          "ms": 7.42,
+          "pct": 0.1
+        },
+        {
+          "name": "hipMalloc",
+          "calls": 120,
+          "ms": 3.24,
+          "pct": 0.04
+        },
+        {
+          "name": "hipFree",
+          "calls": 101,
+          "ms": 2.52,
+          "pct": 0.03
+        }
+      ]
+    }
+  },
+  "max_combined_graph_launch_pct": 4.64,
+  "max_gpu_idle_pct": 37.17,
+  "gate_decision": "DROP (<5% combined host launch + graph rebuild: 4.64% @ ub=512, 2.54% @ ub=2048; hip_graph_api=0.01 ms)",
+  "gate_note": "gpu_idle_pct (30-37%) reflects llama-bench model H2D load + inter-GPU -sm layer serial handoff (hipMemcpyAsync 54-80% of trace window), NOT host launch blocking (3.4 us/launch avg) or graph capture/rebuild (0.01 ms total). Untrace graphs=1 vs graphs=0 prompt delta is +0.90% (ub=512) and +0.07% (ub=2048)."
+}
