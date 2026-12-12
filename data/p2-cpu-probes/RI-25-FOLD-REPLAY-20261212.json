@@ -1,0 +1,53 @@
+{
+  "legacy_logs": {
+    "/mnt/raid0/llm/epyc-orchestrator/logs/dispatch/dispatch.jsonl": {
+      "delegation_keyword_lines": 60,
+      "lines": 1100,
+      "role_mentions": {
+        "worker_general": 60
+      }
+    },
+    "/mnt/raid0/llm/epyc-orchestrator/logs/serving_calls/serving_calls.jsonl": {
+      "delegation_keyword_lines": 8,
+      "lines": 258,
+      "role_mentions": {
+        "worker_general": 8,
+        "worker_math": 4,
+        "worker_summarize": 4
+      }
+    }
+  },
+  "legacy_reask_observable": false,
+  "legacy_truncation_observable": false,
+  "real_ri25a_records": 0,
+  "roles": {
+    "worker_general": {
+      "caller_reask": 0,
+      "caller_reask_rate": null,
+      "role_context_required": 0,
+      "total_records": 0,
+      "truncated_4000": 0,
+      "truncation_rate": null,
+      "verdict": "INSUFFICIENT_REPLAYABLE_RECORDS"
+    },
+    "worker_math": {
+      "caller_reask": 0,
+      "caller_reask_rate": null,
+      "role_context_required": 0,
+      "total_records": 0,
+      "truncated_4000": 0,
+      "truncation_rate": null,
+      "verdict": "INSUFFICIENT_REPLAYABLE_RECORDS"
+    },
+    "worker_summarize": {
+      "caller_reask": 0,
+      "caller_reask_rate": null,
+      "role_context_required": 0,
+      "total_records": 0,
+      "truncated_4000": 0,
+      "truncation_rate": null,
+      "verdict": "INSUFFICIENT_REPLAYABLE_RECORDS"
+    }
+  },
+  "schema": "epyc.ri25.fold_replay_audit.v1"
+}
