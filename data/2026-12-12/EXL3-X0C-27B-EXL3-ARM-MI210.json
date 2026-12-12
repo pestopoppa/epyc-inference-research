@@ -1,0 +1,1461 @@
+{
+ "binary": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-exl3-fast-hip-20261212/build-hip/bin/llama-server",
+ "commit": "110e7f86f",
+ "argv_note": "see launches",
+ "launches": [
+  {
+   "round": 0,
+   "arm": "exl3",
+   "pre_smi": {
+    "hbm_temp_max": 36.0,
+    "gpu0_vram_used_mib": 12
+   },
+   "cells": {
+    "d2k_np1_temp0": {
+     "wall_s": 3.743171453475952,
+     "n_predicted": [
+      128
+     ],
+     "n_prompt": [
+      2000
+     ],
+     "decode_tps_per_slot": [
+      61.503481433396296
+     ],
+     "decode_tps_mean": 61.503481433396296,
+     "decode_tps_std": 0.0,
+     "decode_tps_agg_wall": 34.19560166850966,
+     "decode_tps_agg_sum": 61.503481433396296,
+     "prefill_tps": [
+      1217.759067586237
+     ],
+     "prefill_tps_mean": 1217.759067586237,
+     "draft_n": 227,
+     "draft_accepted": 94,
+     "accept_rate": 0.41409691629955947,
+     "verify_rounds": 33,
+     "verify_rate_per_s": 8.816053555162647,
+     "text_head": [
+      "ucian classics , and the writing of poetry . The Confucian classics were the bas"
+     ],
+     "text_hash": null
+    },
+    "d2k_np1_def": {
+     "wall_s": 4.420867919921875,
+     "n_predicted": [
+      128
+     ],
+     "n_prompt": [
+      2000
+     ],
+     "decode_tps_per_slot": [
+      46.045749329818506
+     ],
+     "decode_tps_mean": 46.045749329818506,
+     "decode_tps_std": 0.0,
+     "decode_tps_agg_wall": 28.95359063390928,
+     "decode_tps_agg_sum": 46.045749329818506,
+     "prefill_tps": [
+      1221.5859116939978
+     ],
+     "prefill_tps_mean": 1221.5859116939978,
+     "draft_n": 310,
+     "draft_accepted": 82,
+     "accept_rate": 0.2645161290322581,
+     "verify_rounds": 45,
+     "verify_rate_per_s": 10.17899670723373,
+     "text_head": [
+      "ucian classics , and the writing of \" fu \" ( \u8ce6 ) . Fu is a type of classical Chi"
+     ],
+     "text_hash": null
+    },
+    "d2k_np4_temp0": {
+     "wall_s": 12.408369064331055,
+     "n_predicted": [
+      128,
+      128,
+      128,
+      128
+     ],
+     "n_prompt": [
+      2000,
+      2000,
+      2000,
+      2000
+     ],
+     "decode_tps_per_slot": [
+      24.150132316310888,
+      25.784477623605852,
+      37.93003922795776,
+      19.723200292642982
+     ],
+     "decode_tps_mean": 26.89696236512937,
+     "decode_tps_std": 6.744893345171183,
+     "decode_tps_agg_wall": 41.262473524565685,
+     "decode_tps_agg_sum": 107.58784946051748,
+     "prefill_tps": [
+      281.5411619513449,
+      365.6045792704763,
+      373.39793615492727,
+      531.0880347459037
+     ],
+     "prefill_tps_mean": 387.907928030663,
+     "draft_n": 936,
+     "draft_accepted": 372,
+     "accept_rate": 0.3974358974358974,
+     "verify_rounds": 136,
+     "verify_rate_per_s": 10.960344529962759,
+     "text_head": [
+      "ucian classics , and the writing of poetry . The Confucian classics were the bas"
+     ],
+     "text_hash": null
+    },
+    "d2k_np4_def": {
+     "wall_s": 14.085257768630981,
+     "n_predicted": [
+      128,
+      128,
+      128,
+      128
+     ],
+     "n_prompt": [
+      2000,
+      2000,
+      2000,
+      2000
+     ],
+     "decode_tps_per_slot": [
+      17.802847648932296,
+      12.240451037669892,
+      29.20166969672013,
+      22.358625363764354
+     ],
+     "decode_tps_mean": 20.40089843677167,
+     "decode_tps_std": 6.217496263374567,
+     "decode_tps_agg_wall": 36.35006248449821,
+     "decode_tps_agg_sum": 81.60359374708668,
+     "prefill_tps": [
+      356.2758344514457,
+      551.9497902314823,
+      360.39146441647847,
+      506.74605688224483
+     ],
+     "prefill_tps_mean": 443.84078649541283,
+     "draft_n": 1261,
+     "draft_accepted": 322,
+     "accept_rate": 0.25535289452815224,
+     "verify_rounds": 183,
+     "verify_rate_per_s": 12.992307489576508,
+     "text_head": [
+      "ucian classics , poetry , calligraphy , and the \" Five Arts \" ( music , dance , "
+     ],
+     "text_hash": null
+    },
+    "d50k_np1_temp0": {
+     "wall_s": 67.03995609283447,
+     "n_predicted": [
+      25
+     ],
+     "n_prompt": [
+      50000
+     ],
+     "decode_tps_per_slot": [
+      35.68186619014724
+     ],
+     "decode_tps_mean": 35.68186619014724,
+     "decode_tps_std": 0.0,
+     "decode_tps_agg_wall": 0.37291193874561784,
+     "decode_tps_agg_sum": 35.68186619014724,
+     "prefill_tps": [
+      754.0643085949667
+     ],
+     "prefill_tps_mean": 754.0643085949667,
+     "draft_n": 70,
+     "draft_accepted": 14,
+     "accept_rate": 0.2,
+     "verify_rounds": 10,
+     "verify_rate_per_s": 0.14916477549824714,
+     "text_head": [
+      "3 was the first to arrive in Constantinople , on 25 April 3 , 1915 ."
+     ],
+     "text_hash": null
+    },
+    "d50k_np1_def": {
+     "wall_s": 67.88308334350586,
+     "n_predicted": [
+      19
+     ],
+     "n_prompt": [
+      50000
+     ],
+     "decode_tps_per_slot": [
+      33.43375190044485
+     ],
+     "decode_tps_mean": 33.43375190044485,
+     "decode_tps_std": 0.0,
+     "decode_tps_agg_wall": 0.2798930022647191,
+     "decode_tps_agg_sum": 33.43375190044485,
+     "prefill_tps": [
+      743.1464986243986
+     ],
+     "prefill_tps_mean": 743.1464986243986,
+     "draft_n": 49,
+     "draft_accepted": 11,
+     "accept_rate": 0.22448979591836735,
+     "verify_rounds": 7,
+     "verify_rate_per_s": 0.10311847451858072,
+     "text_head": [
+      "3 , UB @ Pola Flotilla before sailing on to join the Constantinople Flo"
+     ],
+     "text_hash": null
+    },
+    "d50k_np4_temp0": {
+     "wall_s": 288.88290548324585,
+     "n_predicted": [
+      21,
+      21,
+      25,
+      25
+     ],
+     "n_prompt": [
+      50000,
+      50000,
+      50000,
+      50000
+     ],
+     "decode_tps_per_slot": [
+      0.953728412754764,
+      0.860205081903198,
+      36.82036961759837,
+      0.9564940956193374
+     ],
+     "decode_tps_mean": 9.897699301968917,
+     "decode_tps_std": 15.543859273930007,
+     "decode_tps_agg_wall": 0.31846813450626854,
+     "decode_tps_agg_sum": 39.59079720787567,
+     "prefill_tps": [
+      600.7681373342505,
+      678.5429782336984,
+      629.1456213786299,
+      614.1490231376346
+     ],
+     "prefill_tps_mean": 630.6514400210533,
+     "draft_n": 273,
+     "draft_accepted": 49,
+     "accept_rate": 0.1794871794871795,
+     "verify_rounds": 39,
+     "verify_rate_per_s": 0.13500279614939645,
+     "text_head": [
+      "14 was the first to arrive in Constantinople , on 25 April 1 chris"
+     ],
+     "text_hash": null
+    },
+    "d50k_np4_def": {
+     "wall_s": 295.7609107494354,
+     "n_predicted": [
+      66,
+      21,
+      25,
+      19
+     ],
+     "n_prompt": [
+      50000,
+      50000,
+      50000,
+      50000
+     ],
+     "decode_tps_per_slot": [
+      44.47166649484433,
+      0.9916822884173824,
+      1.2788495673907683,
+      1.2140649552866267
+     ],
+     "decode_tps_mean": 11.989065826484776,
+     "decode_tps_std": 18.754140655828184,
+     "decode_tps_agg_wall": 0.4429253333987107,
+     "decode_tps_agg_sum": 47.9562633059391,
+     "prefill_tps": [
+      640.5602165421499,
+      595.2646057725023,
+      665.0753099357356,
+      569.3900574133077
+     ],
+     "prefill_tps_mean": 617.5725474159239,
+     "draft_n": 301,
+     "draft_accepted": 84,
+     "accept_rate": 0.27906976744186046,
+     "verify_rounds": 43,
+     "verify_rate_per_s": 0.14538770485606534,
+     "text_head": [
+      "3 , UB @ Pola Flotilla before sailing on to join the Constantinople Flotilla . U"
+     ],
+     "text_hash": null
+    }
+   },
+   "argv": [
+    "nice",
+    "-n",
+    "19",
+    "taskset",
+    "-c",
+    "16-19",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-exl3-fast-hip-20261212/build-hip/bin/llama-server",
+    "-m",
+    "/mnt/raid0/llm/tmp/exl3-27b-gguf/Qwen3.8-27B-EXL3-4.00bpw.gguf",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18391",
+    "--device",
+    "ROCm0",
+    "--spec-type",
+    "draft-dflash",
+    "--spec-draft-model",
+    "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+    "--gpu-layers-draft",
+    "99",
+    "--device-draft",
+    "ROCm0",
+    "--spec-draft-n-max",
+    "7",
+    "-ngl",
+    "99",
+    "-fa",
+    "on",
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "-c",
+    "262144",
+    "-np",
+    "4",
+    "--kv-unified",
+    "-b",
+    "2048",
+    "-ub",
+    "2048",
+    "--cache-ram",
+    "0",
+    "-t",
+    "4",
+    "-tb",
+    "4",
+    "-v"
+   ],
+   "env": {},
+   "load_s": 6.013576507568359,
+   "post_load_smi": {
+    "hbm_temp_max": 36.0,
+    "gpu0_vram_used_mib": 34422
+   },
+   "warmup": true,
+   "vram_after": {
+    "d2k_np1_temp0": 35378,
+    "d2k_np1_def": 35378,
+    "d2k_np4_temp0": 35510,
+    "d2k_np4_def": 35511,
+    "d50k_np1_temp0": 35511,
+    "d50k_np1_def": 35511,
+    "d50k_np4_temp0": 35512,
+    "d50k_np4_def": 35512
+   },
+   "post_smi": {
+    "hbm_temp_max": 83.0,
+    "gpu0_vram_used_mib": 35512
+   },
+   "port_free": true
+  },
+  {
+   "round": 1,
+   "arm": "q8_0",
+   "pre_smi": {
+    "hbm_temp_max": 81.0,
+    "gpu0_vram_used_mib": 12
+   },
+   "cells": {
+    "d2k_np1_temp0": {
+     "wall_s": 3.3634591102600098,
+     "n_predicted": [
+      128
+     ],
+     "n_prompt": [
+      2000
+     ],
+     "decode_tps_per_slot": [
+      111.07755643260543
+     ],
+     "decode_tps_mean": 111.07755643260543,
+     "decode_tps_std": 0.0,
+     "decode_tps_agg_wall": 38.056059492307924,
+     "decode_tps_agg_sum": 111.07755643260543,
+     "prefill_tps": [
+      906.0810725100439
+     ],
+     "prefill_tps_mean": 906.0810725100439,
+     "draft_n": 184,
+     "draft_accepted": 100,
+     "accept_rate": 0.5434782608695652,
+     "verify_rounds": 27,
+     "verify_rate_per_s": 8.027450049158702,
+     "text_head": [
+      "ucian classics , and the writing of poetry . The son of a minor scholar @-@ offi"
+     ],
+     "text_hash": null
+    },
+    "d2k_np1_def": {
+     "wall_s": 3.607588052749634,
+     "n_predicted": [
+      128
+     ],
+     "n_prompt": [
+      2000
+     ],
+     "decode_tps_per_slot": [
+      76.50569788138986
+     ],
+     "decode_tps_mean": 76.50569788138986,
+     "decode_tps_std": 0.0,
+     "decode_tps_agg_wall": 35.480769458264746,
+     "decode_tps_agg_sum": 76.50569788138986,
+     "prefill_tps": [
+      1035.9334226307944
+     ],
+     "prefill_tps_mean": 1035.9334226307944,
+     "draft_n": 280,
+     "draft_accepted": 87,
+     "accept_rate": 0.3107142857142857,
+     "verify_rounds": 40,
+     "verify_rate_per_s": 11.087740455707733,
+     "text_head": [
+      "ucian classics , and the arts of rhetoric and poetry . The standard education of"
+     ],
+     "text_hash": null
+    },
+    "d2k_np4_temp0": {
+     "wall_s": 12.937633991241455,
+     "n_predicted": [
+      128,
+      128,
+      128,
+      128
+     ],
+     "n_prompt": [
+      2000,
+      2000,
+      2000,
+      2000
+     ],
+     "decode_tps_per_slot": [
+      20.847204324752536,
+      15.039042764928011,
+      56.22713301802211,
+      56.834933591932284
+     ],
+     "decode_tps_mean": 37.23707842490874,
+     "decode_tps_std": 19.40411593436947,
+     "decode_tps_agg_wall": 39.57446936175616,
+     "decode_tps_agg_sum": 148.94831369963495,
+     "prefill_tps": [
+      303.76758377644165,
+      459.63645054943794,
+      243.7434410163419,
+      318.1900332699499
+     ],
+     "prefill_tps_mean": 331.33437715304285,
+     "draft_n": 771,
+     "draft_accepted": 395,
+     "accept_rate": 0.5123216601815823,
+     "verify_rounds": 113,
+     "verify_rate_per_s": 8.73420905835634,
+     "text_head": [
+      "ucian classics , and the writing of poetry . The son of a minor scholar @-@ offi"
+     ],
+     "text_hash": null
+    },
+    "d2k_np4_def": {
+     "wall_s": 12.08583116531372,
+     "n_predicted": [
+      128,
+      128,
+      128,
+      128
+     ],
+     "n_prompt": [
+      2000,
+      2000,
+      2000,
+      2000
+     ],
+     "decode_tps_per_slot": [
+      34.831818103891884,
+      25.241181460825487,
+      21.45037731716444,
+      59.299780776122944
+     ],
+     "decode_tps_mean": 35.20578941450119,
+     "decode_tps_std": 14.74080262327223,
+     "decode_tps_agg_wall": 42.36365649964047,
+     "decode_tps_agg_sum": 140.82315765800476,
+     "prefill_tps": [
+      318.92402687508985,
+      310.06622239344773,
+      472.10496970738467,
+      463.0358482353704
+     ],
+     "prefill_tps_mean": 391.0327668028232,
+     "draft_n": 1056,
+     "draft_accepted": 355,
+     "accept_rate": 0.33617424242424243,
+     "verify_rounds": 153,
+     "verify_rate_per_s": 12.659452039931626,
+     "text_head": [
+      "ucian classics , poetry , and calligraphy . As a boy , he wrote that he had memo"
+     ],
+     "text_hash": null
+    },
+    "d50k_np1_temp0": {
+     "wall_s": 64.30238127708435,
+     "n_predicted": [
+      17
+     ],
+     "n_prompt": [
+      50000
+     ],
+     "decode_tps_per_slot": [
+      30.40747809320071
+     ],
+     "decode_tps_mean": 30.40747809320071,
+     "decode_tps_std": 0.0,
+     "decode_tps_agg_wall": 0.2643759012087838,
+     "decode_tps_agg_sum": 30.40747809320071,
+     "prefill_tps": [
+      784.777525930462
+     ],
+     "prefill_tps_mean": 784.777525930462,
+     "draft_n": 49,
+     "draft_accepted": 9,
+     "accept_rate": 0.1836734693877551,
+     "verify_rounds": 7,
+     "verify_rate_per_s": 0.10886066520361685,
+     "text_head": [
+      "3 was the first to arrive in Constantinople , on 25 April "
+     ],
+     "text_hash": null
+    },
+    "d50k_np1_def": {
+     "wall_s": 68.28033375740051,
+     "n_predicted": [
+      82
+     ],
+     "n_prompt": [
+      50000
+     ],
+     "decode_tps_per_slot": [
+      46.167713791703655
+     ],
+     "decode_tps_mean": 46.167713791703655,
+     "decode_tps_std": 0.0,
+     "decode_tps_agg_wall": 1.200931446693646,
+     "decode_tps_agg_sum": 46.167713791703655,
+     "prefill_tps": [
+      752.2136594899667
+     ],
+     "prefill_tps_mean": 752.2136594899667,
+     "draft_n": 168,
+     "draft_accepted": 57,
+     "accept_rate": 0.3392857142857143,
+     "verify_rounds": 24,
+     "verify_rate_per_s": 0.3514921307396037,
+     "text_head": [
+      "3 was the first to arrive , in September 1915 . UB @ with the Constantinople Flo"
+     ],
+     "text_hash": null
+    },
+    "d50k_np4_temp0": {
+     "wall_s": 318.042377948761,
+     "n_predicted": [
+      51,
+      26,
+      26,
+      26
+     ],
+     "n_prompt": [
+      50000,
+      50000,
+      50000,
+      50000
+     ],
+     "decode_tps_per_slot": [
+      28.562115881544507,
+      0.7703031086441133,
+      0.7844172969685922,
+      0.7848922253919457
+     ],
+     "decode_tps_mean": 7.72543212813729,
+     "decode_tps_std": 12.030066401992599,
+     "decode_tps_agg_wall": 0.4056063246413749,
+     "decode_tps_agg_sum": 30.90172851254916,
+     "prefill_tps": [
+      551.7308165374426,
+      696.5086639548521,
+      510.8362049479758,
+      516.0076246525036
+     ],
+     "prefill_tps_mean": 568.7708275231935,
+     "draft_n": 385,
+     "draft_accepted": 70,
+     "accept_rate": 0.18181818181818182,
+     "verify_rounds": 55,
+     "verify_rate_per_s": 0.1729329291106637,
+     "text_head": [
+      "3 was the first to arrive in Constantinople , on 15 May 1officer , and was the f"
+     ],
+     "text_hash": null
+    },
+    "d50k_np4_def": {
+     "wall_s": 336.022362947464,
+     "n_predicted": [
+      30,
+      27,
+      17,
+      57
+     ],
+     "n_prompt": [
+      50000,
+      50000,
+      50000,
+      50000
+     ],
+     "decode_tps_per_slot": [
+      0.48189696233358403,
+      30.081319834619585,
+      0.8929853688024321,
+      0.682872214685536
+     ],
+     "decode_tps_mean": 8.034768595110284,
+     "decode_tps_std": 12.729412196735428,
+     "decode_tps_agg_wall": 0.38985500503870163,
+     "decode_tps_agg_sum": 32.13907438044114,
+     "prefill_tps": [
+      553.148872418746,
+      467.6237559489575,
+      694.4678634440618,
+      466.8926121873146
+     ],
+     "prefill_tps_mean": 545.53327599977,
+     "draft_n": 392,
+     "draft_accepted": 71,
+     "accept_rate": 0.18112244897959184,
+     "verify_rounds": 56,
+     "verify_rate_per_s": 0.16665557467303277,
+     "text_head": [
+      "3 was the first to arrive , in February 1915 , in a state of poor repair and wit"
+     ],
+     "text_hash": null
+    }
+   },
+   "argv": [
+    "nice",
+    "-n",
+    "19",
+    "taskset",
+    "-c",
+    "16-19",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-exl3-fast-hip-20261212/build-hip/bin/llama-server",
+    "-m",
+    "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18391",
+    "--device",
+    "ROCm0",
+    "--spec-type",
+    "draft-dflash",
+    "--spec-draft-model",
+    "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+    "--gpu-layers-draft",
+    "99",
+    "--device-draft",
+    "ROCm0",
+    "--spec-draft-n-max",
+    "7",
+    "-ngl",
+    "99",
+    "-fa",
+    "on",
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "-c",
+    "262144",
+    "-np",
+    "4",
+    "--kv-unified",
+    "-b",
+    "2048",
+    "-ub",
+    "2048",
+    "--cache-ram",
+    "0",
+    "-t",
+    "4",
+    "-tb",
+    "4",
+    "-v"
+   ],
+   "env": {},
+   "load_s": 6.0018088817596436,
+   "post_load_smi": {
+    "hbm_temp_max": 74.0,
+    "gpu0_vram_used_mib": 47871
+   },
+   "vram_after": {
+    "d2k_np1_temp0": 48926,
+    "d2k_np1_def": 48926,
+    "d2k_np4_temp0": 49060,
+    "d2k_np4_def": 49060,
+    "d50k_np1_temp0": 49067,
+    "d50k_np1_def": 49067,
+    "d50k_np4_temp0": 49067,
+    "d50k_np4_def": 49068
+   },
+   "post_smi": {
+    "hbm_temp_max": 80.0,
+    "gpu0_vram_used_mib": 49068
+   },
+   "port_free": true
+  },
+  {
+   "round": 2,
+   "arm": "exl3",
+   "pre_smi": {
+    "hbm_temp_max": 79.0,
+    "gpu0_vram_used_mib": 12
+   },
+   "cells": {
+    "d2k_np1_temp0": {
+     "wall_s": 3.9869792461395264,
+     "n_predicted": [
+      128
+     ],
+     "n_prompt": [
+      2000
+     ],
+     "decode_tps_per_slot": [
+      62.1466018917814
+     ],
+     "decode_tps_mean": 62.1466018917814,
+     "decode_tps_std": 0.0,
+     "decode_tps_agg_wall": 32.104506218320196,
+     "decode_tps_agg_sum": 62.1466018917814,
+     "prefill_tps": [
+      1039.7501688294337
+     ],
+     "prefill_tps_mean": 1039.7501688294337,
+     "draft_n": 227,
+     "draft_accepted": 94,
+     "accept_rate": 0.41409691629955947,
+     "verify_rounds": 33,
+     "verify_rate_per_s": 8.276943009410676,
+     "text_head": [
+      "ucian classics , and the writing of poetry . The Confucian classics were the bas"
+     ],
+     "text_hash": null
+    },
+    "d2k_np1_def": {
+     "wall_s": 4.472784996032715,
+     "n_predicted": [
+      128
+     ],
+     "n_prompt": [
+      2000
+     ],
+     "decode_tps_per_slot": [
+      45.59788083848803
+     ],
+     "decode_tps_mean": 45.59788083848803,
+     "decode_tps_std": 0.0,
+     "decode_tps_agg_wall": 28.61751685214779,
+     "decode_tps_agg_sum": 45.59788083848803,
+     "prefill_tps": [
+      1203.4831208483592
+     ],
+     "prefill_tps_mean": 1203.4831208483592,
+     "draft_n": 310,
+     "draft_accepted": 82,
+     "accept_rate": 0.2645161290322581,
+     "verify_rounds": 45,
+     "verify_rate_per_s": 10.060845768333207,
+     "text_head": [
+      "ucian classics , and the writing of \" fu \" ( \u8ce6 ) . Fu is a type of classical Chi"
+     ],
+     "text_hash": null
+    },
+    "d2k_np4_temp0": {
+     "wall_s": 12.788016080856323,
+     "n_predicted": [
+      128,
+      128,
+      128,
+      128
+     ],
+     "n_prompt": [
+      2000,
+      2000,
+      2000,
+      2000
+     ],
+     "decode_tps_per_slot": [
+      15.12903292148481,
+      19.266329154697335,
+      37.824176090451786,
+      36.77059914818609
+     ],
+     "decode_tps_mean": 27.247534328705008,
+     "decode_tps_std": 10.162576283831392,
+     "decode_tps_agg_wall": 40.03748484227078,
+     "decode_tps_agg_sum": 108.99013731482003,
+     "prefill_tps": [
+      525.5037478927301,
+      345.325092495326,
+      360.43381092615454,
+      279.9617124362072
+     ],
+     "prefill_tps_mean": 377.80609093760444,
+     "draft_n": 915,
+     "draft_accepted": 375,
+     "accept_rate": 0.4098360655737705,
+     "verify_rounds": 133,
+     "verify_rate_per_s": 10.400362273480495,
+     "text_head": [
+      "ucian classics , and the writing of poetry . The Confucian classics were the bas"
+     ],
+     "text_hash": null
+    },
+    "d2k_np4_def": {
+     "wall_s": 13.648847103118896,
+     "n_predicted": [
+      128,
+      128,
+      128,
+      128
+     ],
+     "n_prompt": [
+      2000,
+      2000,
+      2000,
+      2000
+     ],
+     "decode_tps_per_slot": [
+      12.82861679548569,
+      49.07429771996212,
+      18.81910968850404,
+      22.142241064654307
+     ],
+     "decode_tps_mean": 25.716066317151537,
+     "decode_tps_std": 13.892746012879917,
+     "decode_tps_agg_wall": 37.5123258493388,
+     "decode_tps_agg_sum": 102.86426526860615,
+     "prefill_tps": [
+      545.4518181954545,
+      356.89596161512554,
+      353.1343409550907,
+      502.3520121207493
+     ],
+     "prefill_tps_mean": 439.458533221605,
+     "draft_n": 1171,
+     "draft_accepted": 339,
+     "accept_rate": 0.28949615713065757,
+     "verify_rounds": 168,
+     "verify_rate_per_s": 12.308731919314294,
+     "text_head": [
+      "ucian classics , and the writing of \" fu \" ( \u8ce6 ) . He took the civil service exa"
+     ],
+     "text_hash": null
+    },
+    "d50k_np1_temp0": {
+     "wall_s": 68.4698896408081,
+     "n_predicted": [
+      25
+     ],
+     "n_prompt": [
+      50000
+     ],
+     "decode_tps_per_slot": [
+      38.754702883194874
+     ],
+     "decode_tps_mean": 38.754702883194874,
+     "decode_tps_std": 0.0,
+     "decode_tps_agg_wall": 0.3651240002160012,
+     "decode_tps_agg_sum": 38.754702883194874,
+     "prefill_tps": [
+      737.5373700966211
+     ],
+     "prefill_tps_mean": 737.5373700966211,
+     "draft_n": 63,
+     "draft_accepted": 15,
+     "accept_rate": 0.23809523809523808,
+     "verify_rounds": 9,
+     "verify_rate_per_s": 0.13144464007776044,
+     "text_head": [
+      "3 was the first to arrive in Constantinople , on 25 April 3 , 1915 ."
+     ],
+     "text_hash": null
+    },
+    "d50k_np1_def": {
+     "wall_s": 70.57444167137146,
+     "n_predicted": [
+      63
+     ],
+     "n_prompt": [
+      50000
+     ],
+     "decode_tps_per_slot": [
+      42.07256114378598
+     ],
+     "decode_tps_mean": 42.07256114378598,
+     "decode_tps_std": 0.0,
+     "decode_tps_agg_wall": 0.8926744372043112,
+     "decode_tps_agg_sum": 42.07256114378598,
+     "prefill_tps": [
+      724.1772828280316
+     ],
+     "prefill_tps_mean": 724.1772828280316,
+     "draft_n": 140,
+     "draft_accepted": 42,
+     "accept_rate": 0.3,
+     "verify_rounds": 20,
+     "verify_rate_per_s": 0.28338871022359086,
+     "text_head": [
+      "3 , UB @ Pola Flotilla before sailing on to join the Constantinople Flotilla . U"
+     ],
+     "text_hash": null
+    },
+    "d50k_np4_temp0": {
+     "wall_s": 296.7132000923157,
+     "n_predicted": [
+      21,
+      25,
+      69,
+      25
+     ],
+     "n_prompt": [
+      50000,
+      50000,
+      50000,
+      50000
+     ],
+     "decode_tps_per_slot": [
+      0.6524240224264855,
+      0.8688874247556523,
+      0.8798803536144777,
+      36.01376590187834
+     ],
+     "decode_tps_mean": 9.603739425668739,
+     "decode_tps_std": 15.248105640614286,
+     "decode_tps_agg_wall": 0.47183610286445676,
+     "decode_tps_agg_sum": 38.414957702674954,
+     "prefill_tps": [
+      574.225146329794,
+      659.7705513314552,
+      333.6589110255338,
+      610.712913398747
+     ],
+     "prefill_tps_mean": 544.5918805213826,
+     "draft_n": 413,
+     "draft_accepted": 77,
+     "accept_rate": 0.1864406779661017,
+     "verify_rounds": 59,
+     "verify_rate_per_s": 0.1988452147785925,
+     "text_head": [
+      " most active boat in the flotilla , with 11 ships sunk in 13 patrols ."
+     ],
+     "text_hash": null
+    },
+    "d50k_np4_def": {
+     "wall_s": 305.69627809524536,
+     "n_predicted": [
+      21,
+      21,
+      19,
+      128
+     ],
+     "n_prompt": [
+      50000,
+      50000,
+      50000,
+      50000
+     ],
+     "decode_tps_per_slot": [
+      0.973222568864534,
+      0.9874935354441055,
+      35.70898306454493,
+      0.8178648310832136
+     ],
+     "decode_tps_mean": 9.621890999984196,
+     "decode_tps_std": 15.061536561508783,
+     "decode_tps_agg_wall": 0.6182607167402723,
+     "decode_tps_agg_sum": 38.48756399993678,
+     "prefill_tps": [
+      533.7678231881702,
+      564.1539512947842,
+      618.1930607532198,
+      662.5492762742363
+     ],
+     "prefill_tps_mean": 594.6660278776026,
+     "draft_n": 504,
+     "draft_accepted": 112,
+     "accept_rate": 0.2222222222222222,
+     "verify_rounds": 72,
+     "verify_rate_per_s": 0.2355278920915323,
+     "text_head": [
+      "14 was the first to arrive , reaching Constantinople on 17 May 1 Seafood"
+     ],
+     "text_hash": null
+    }
+   },
+   "argv": [
+    "nice",
+    "-n",
+    "19",
+    "taskset",
+    "-c",
+    "16-19",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-exl3-fast-hip-20261212/build-hip/bin/llama-server",
+    "-m",
+    "/mnt/raid0/llm/tmp/exl3-27b-gguf/Qwen3.8-27B-EXL3-4.00bpw.gguf",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18391",
+    "--device",
+    "ROCm0",
+    "--spec-type",
+    "draft-dflash",
+    "--spec-draft-model",
+    "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+    "--gpu-layers-draft",
+    "99",
+    "--device-draft",
+    "ROCm0",
+    "--spec-draft-n-max",
+    "7",
+    "-ngl",
+    "99",
+    "-fa",
+    "on",
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "-c",
+    "262144",
+    "-np",
+    "4",
+    "--kv-unified",
+    "-b",
+    "2048",
+    "-ub",
+    "2048",
+    "--cache-ram",
+    "0",
+    "-t",
+    "4",
+    "-tb",
+    "4",
+    "-v"
+   ],
+   "env": {},
+   "load_s": 6.0017008781433105,
+   "post_load_smi": {
+    "hbm_temp_max": 72.0,
+    "gpu0_vram_used_mib": 34422
+   },
+   "vram_after": {
+    "d2k_np1_temp0": 35378,
+    "d2k_np1_def": 35378,
+    "d2k_np4_temp0": 35511,
+    "d2k_np4_def": 35512,
+    "d50k_np1_temp0": 35512,
+    "d50k_np1_def": 35512,
+    "d50k_np4_temp0": 35512,
+    "d50k_np4_def": 35512
+   },
+   "post_smi": {
+    "hbm_temp_max": 82.0,
+    "gpu0_vram_used_mib": 35512
+   },
+   "port_free": true
+  },
+  {
+   "round": 3,
+   "arm": "exl3",
+   "pre_smi": {
+    "hbm_temp_max": 81.0,
+    "gpu0_vram_used_mib": 12
+   },
+   "cells": {
+    "d2k_np1_temp0": {
+     "wall_s": 4.007347583770752,
+     "n_predicted": [
+      128
+     ],
+     "n_prompt": [
+      2000
+     ],
+     "decode_tps_per_slot": [
+      61.61103222545787
+     ],
+     "decode_tps_mean": 61.61103222545787,
+     "decode_tps_std": 0.0,
+     "decode_tps_agg_wall": 31.94132710583522,
+     "decode_tps_agg_sum": 61.61103222545787,
+     "prefill_tps": [
+      1038.4027289223716
+     ],
+     "prefill_tps_mean": 1038.4027289223716,
+     "draft_n": 227,
+     "draft_accepted": 94,
+     "accept_rate": 0.41409691629955947,
+     "verify_rounds": 33,
+     "verify_rate_per_s": 8.234873394473142,
+     "text_head": [
+      "ucian classics , and the writing of poetry . The Confucian classics were the bas"
+     ],
+     "text_hash": null
+    },
+    "d2k_np1_def": {
+     "wall_s": 4.490219831466675,
+     "n_predicted": [
+      128
+     ],
+     "n_prompt": [
+      2000
+     ],
+     "decode_tps_per_slot": [
+      45.32964746637372
+     ],
+     "decode_tps_mean": 45.32964746637372,
+     "decode_tps_std": 0.0,
+     "decode_tps_agg_wall": 28.506399420134933,
+     "decode_tps_agg_sum": 45.32964746637372,
+     "prefill_tps": [
+      1202.8989865576038
+     ],
+     "prefill_tps_mean": 1202.8989865576038,
+     "draft_n": 310,
+     "draft_accepted": 82,
+     "accept_rate": 0.2645161290322581,
+     "verify_rounds": 45,
+     "verify_rate_per_s": 10.021781046141188,
+     "text_head": [
+      "ucian classics , and the writing of \" fu \" ( \u8ce6 ) . Fu is a type of classical Chi"
+     ],
+     "text_hash": null
+    },
+    "d2k_np4_temp0": {
+     "wall_s": 11.22426962852478,
+     "n_predicted": [
+      128,
+      128,
+      128,
+      128
+     ],
+     "n_prompt": [
+      2000,
+      2000,
+      2000,
+      2000
+     ],
+     "decode_tps_per_slot": [
+      24.327986878092076,
+      35.464254801804685,
+      36.109159116420166,
+      24.804653663085364
+     ],
+     "decode_tps_mean": 30.176513614850574,
+     "decode_tps_std": 5.617353332296775,
+     "decode_tps_agg_wall": 45.61544019744765,
+     "decode_tps_agg_sum": 120.7060544594023,
+     "prefill_tps": [
+      358.68938485667223,
+      366.29808532327826,
+      260.58536854849257,
+      547.6643212029337
+     ],
+     "prefill_tps_mean": 383.3092899828442,
+     "draft_n": 922,
+     "draft_accepted": 374,
+     "accept_rate": 0.40563991323210413,
+     "verify_rounds": 134,
+     "verify_rate_per_s": 11.93841598917575,
+     "text_head": [
+      "ucian classics , and the writing of poetry . The Confucian classics were the bas"
+     ],
+     "text_hash": null
+    },
+    "d2k_np4_def": {
+     "wall_s": 11.746163368225098,
+     "n_predicted": [
+      128,
+      128,
+      128,
+      100
+     ],
+     "n_prompt": [
+      2000,
+      2000,
+      2000,
+      2000
+     ],
+     "decode_tps_per_slot": [
+      22.218816108572245,
+      15.607519654195894,
+      47.620978678078835,
+      21.871950229939813
+     ],
+     "decode_tps_mean": 26.8298161676967,
+     "decode_tps_std": 12.288756383093324,
+     "decode_tps_agg_wall": 41.20494367627161,
+     "decode_tps_agg_sum": 107.3192646707868,
+     "prefill_tps": [
+      527.2330362111558,
+      581.0728871681383,
+      504.64220363120336,
+      360.285511856726
+     ],
+     "prefill_tps_mean": 493.30840971680584,
+     "draft_n": 1046,
+     "draft_accepted": 329,
+     "accept_rate": 0.31453154875717015,
+     "verify_rounds": 151,
+     "verify_rate_per_s": 12.855261353547549,
+     "text_head": [
+      "ucian classics , and the writing of \" fu \" ( \u8ce6 ) . He took the civil service exa"
+     ],
+     "text_hash": null
+    },
+    "d50k_np1_temp0": {
+     "wall_s": 68.18533992767334,
+     "n_predicted": [
+      25
+     ],
+     "n_prompt": [
+      50000
+     ],
+     "decode_tps_per_slot": [
+      35.14558002156532
+     ],
+     "decode_tps_mean": 35.14558002156532,
+     "decode_tps_std": 0.0,
+     "decode_tps_agg_wall": 0.36664772847826826,
+     "decode_tps_agg_sum": 35.14558002156532,
+     "prefill_tps": [
+      741.3793154577884
+     ],
+     "prefill_tps_mean": 741.3793154577884,
+     "draft_n": 70,
+     "draft_accepted": 14,
+     "accept_rate": 0.2,
+     "verify_rounds": 10,
+     "verify_rate_per_s": 0.1466590913913073,
+     "text_head": [
+      "3 was the first to arrive in Constantinople , on 25 April 3 , 1915 ."
+     ],
+     "text_hash": null
+    },
+    "d50k_np1_def": {
+     "wall_s": 70.08532643318176,
+     "n_predicted": [
+      63
+     ],
+     "n_prompt": [
+      50000
+     ],
+     "decode_tps_per_slot": [
+      42.91085440278989
+     ],
+     "decode_tps_mean": 42.91085440278989,
+     "decode_tps_std": 0.0,
+     "decode_tps_agg_wall": 0.8989042814841306,
+     "decode_tps_agg_sum": 42.91085440278989,
+     "prefill_tps": [
+      729.0287799857921
+     ],
+     "prefill_tps_mean": 729.0287799857921,
+     "draft_n": 140,
+     "draft_accepted": 42,
+     "accept_rate": 0.3,
+     "verify_rounds": 20,
+     "verify_rate_per_s": 0.28536643856639066,
+     "text_head": [
+      "3 , UB @ Pola Flotilla before sailing on to join the Constantinople Flotilla . U"
+     ],
+     "text_hash": null
+    },
+    "d50k_np4_temp0": {
+     "wall_s": 293.606858253479,
+     "n_predicted": [
+      64,
+      21,
+      21,
+      25
+     ],
+     "n_prompt": [
+      50000,
+      50000,
+      50000,
+      50000
+     ],
+     "decode_tps_per_slot": [
+      0.9298881346027024,
+      0.9779614523919749,
+      0.8504647303771665,
+      35.70066845931623
+     ],
+     "decode_tps_mean": 9.614745694172019,
+     "decode_tps_std": 15.060783347741863,
+     "decode_tps_agg_wall": 0.4461748638272749,
+     "decode_tps_agg_sum": 38.458982776688075,
+     "prefill_tps": [
+      586.3011418320272,
+      598.7819649123588,
+      659.5920059348505,
+      638.8352796067667
+     ],
+     "prefill_tps_mean": 620.8775980715008,
+     "draft_n": 378,
+     "draft_accepted": 73,
+     "accept_rate": 0.1931216931216931,
+     "verify_rounds": 54,
+     "verify_rate_per_s": 0.1839194095165866,
+     "text_head": [
+      "14 was the first to arrive in Constantinople , on 25 April 1915 . UB @ Constanti"
+     ],
+     "text_hash": null
+    },
+    "d50k_np4_def": {
+     "wall_s": 293.6541395187378,
+     "n_predicted": [
+      19,
+      28,
+      109,
+      53
+     ],
+     "n_prompt": [
+      50000,
+      50000,
+      50000,
+      50000
+     ],
+     "decode_tps_per_slot": [
+      35.82033275203846,
+      0.9005608435630613,
+      1.1010072428397837,
+      1.4495464041102355
+     ],
+     "decode_tps_mean": 9.817861810637885,
+     "decode_tps_std": 15.01381870057586,
+     "decode_tps_agg_wall": 0.7117216203474084,
+     "decode_tps_agg_sum": 39.27144724255154,
+     "prefill_tps": [
+      629.6405690515164,
+      563.3533740287041,
+      593.1421990329458,
+      672.9041018928617
+     ],
+     "prefill_tps_mean": 614.760061001507,
+     "draft_n": 476,
+     "draft_accepted": 137,
+     "accept_rate": 0.28781512605042014,
+     "verify_rounds": 68,
+     "verify_rate_per_s": 0.23156492910824772,
+     "text_head": [
+      "3 , UB @ Pola Flotilla before sailing on to join the Constantinople Flo"
+     ],
+     "text_hash": null
+    }
+   },
+   "argv": [
+    "nice",
+    "-n",
+    "19",
+    "taskset",
+    "-c",
+    "16-19",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-exl3-fast-hip-20261212/build-hip/bin/llama-server",
+    "-m",
+    "/mnt/raid0/llm/tmp/exl3-27b-gguf/Qwen3.8-27B-EXL3-4.00bpw.gguf",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18391",
+    "--device",
+    "ROCm0",
+    "--spec-type",
+    "draft-dflash",
+    "--spec-draft-model",
+    "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+    "--gpu-layers-draft",
+    "99",
+    "--device-draft",
+    "ROCm0",
+    "--spec-draft-n-max",
+    "7",
+    "-ngl",
+    "99",
+    "-fa",
+    "on",
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "-c",
+    "262144",
+    "-np",
+    "4",
+    "--kv-unified",
+    "-b",
+    "2048",
+    "-ub",
+    "2048",
+    "--cache-ram",
+    "0",
+    "-t",
+    "4",
+    "-tb",
+    "4",
+    "-v"
+   ],
+   "env": {},
+   "load_s": 6.015754699707031,
+   "post_load_smi": {
+    "hbm_temp_max": 73.0,
+    "gpu0_vram_used_mib": 34422
+   },
+   "vram_after": {
+    "d2k_np1_temp0": 35378,
+    "d2k_np1_def": 35378,
+    "d2k_np4_temp0": 35511,
+    "d2k_np4_def": 35511,
+    "d50k_np1_temp0": 35512,
+    "d50k_np1_def": 35512,
+    "d50k_np4_temp0": 35513,
+    "d50k_np4_def": 35513
+   },
+   "post_smi": {
+    "hbm_temp_max": 82.0,
+    "gpu0_vram_used_mib": 35513
+   },
+   "port_free": true
+  }
+ ],
+ "warmup_done": true,
+ "prompt_ntok": {
+  "2k_ntok": 2000,
+  "50k_ntok": 50000
+ }
+}
