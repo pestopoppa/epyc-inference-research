@@ -511,3 +511,22 @@ def test_hygiene_checker_rejects_violations() -> None:
     assert "long_12_to_19_digit_token_present" in violations
     assert "belief_tag_present" in violations
     assert "float_exceeds_6_decimals" in violations
+
+
+def _bench():
+    import importlib.util
+
+    path = RESEARCH_ROOT / "scripts" / "benchmark" / "cf_akv0_resident_context_screen.py"
+    spec = importlib.util.spec_from_file_location("cf_akv0_replay_bench", path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_replay_verdict_fail_closed():
+    b = _bench()
+    good = {"long_loops": 30, "old_tool_share_median": 0.5, "gt48k_step_share": 0.3}
+    assert b.verdict(good, False) == "BLOCKED_INSUFFICIENT_ORCHESTRATOR_TRACES"
+    assert b.verdict({**good, "long_loops": 5}, True) == "BLOCKED_INSUFFICIENT_ORCHESTRATOR_TRACES"
+    assert b.verdict(good, True) == "ESCALATE_KV_DROP_PROBE"
+    assert b.verdict({**good, "gt48k_step_share": 0.1}, True) == "DROP_NO_ESCALATION"

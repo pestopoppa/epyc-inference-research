@@ -1,0 +1,26 @@
+{
+  "auxiliary_claude_code": {
+    "gt48k_step_share": 0.988263,
+    "long_loops": 134,
+    "old_tool_share_median": 0.356725,
+    "total_turns": 25476
+  },
+  "gates": {
+    "gt48k_step_share_min": 0.2,
+    "long_loop": ">=8 turns & final prompt >16K tok",
+    "min_long_loops": 20,
+    "old_tool_share_median_min": 0.4
+  },
+  "generated_utc": "2026-12-12T15:15:33Z",
+  "gpu_touches": 0,
+  "orchestrator_native": {
+    "gt48k_step_share": null,
+    "long_loops": 0,
+    "old_tool_share_median": null,
+    "sources_with_per_turn_tool_attribution": [],
+    "total_turns": 0
+  },
+  "task_id": "CF-AKV-0-REPLAY-20261212",
+  "verdict": "BLOCKED_INSUFFICIENT_ORCHESTRATOR_TRACES",
+  "zero_inference": true
+}
