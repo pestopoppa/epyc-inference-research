@@ -1,0 +1,174 @@
+{
+ "server_cfg": "-c 262144 -np 1 -ngl 99 -ot per_layer_token_embd=CPU -fa on -ctk q8_0 -ctv q4_0 -b 2048 -ub 2048 --cache-ram 0 --reasoning off --fit off",
+ "niah": [
+  {
+   "len": "64K",
+   "depth_pct": 10,
+   "prompt_n_tokenized": 65456,
+   "prompt_n_server": 65468,
+   "needle_expected": "100003",
+   "response_text": "100003",
+   "exact_match": true,
+   "prefill_tps": 1291.3270312334746,
+   "decode_tps": 44.40750867532402,
+   "wall_s": 50.9,
+   "all_finite": 1
+  },
+  {
+   "len": "64K",
+   "depth_pct": 50,
+   "prompt_n_tokenized": 65279,
+   "prompt_n_server": 65291,
+   "needle_expected": "191120",
+   "response_text": "191120",
+   "exact_match": true,
+   "prefill_tps": 1291.3604561816699,
+   "decode_tps": 45.08246871598689,
+   "wall_s": 50.8,
+   "all_finite": 1
+  },
+  {
+   "len": "64K",
+   "depth_pct": 90,
+   "prompt_n_tokenized": 65432,
+   "prompt_n_server": 65444,
+   "needle_expected": "282237",
+   "response_text": "282237",
+   "exact_match": true,
+   "prefill_tps": 1291.8772418938079,
+   "decode_tps": 46.22109530789852,
+   "wall_s": 50.9,
+   "all_finite": 1
+  },
+  {
+   "len": "128K",
+   "depth_pct": 10,
+   "prompt_n_tokenized": 130979,
+   "prompt_n_server": 130991,
+   "needle_expected": "373354",
+   "response_text": "373354",
+   "exact_match": true,
+   "prefill_tps": 1161.7298270734143,
+   "decode_tps": 45.568466621098196,
+   "wall_s": 113.0,
+   "all_finite": 1
+  },
+  {
+   "len": "128K",
+   "depth_pct": 50,
+   "prompt_n_tokenized": 130859,
+   "prompt_n_server": 130871,
+   "needle_expected": "464471",
+   "response_text": "464471",
+   "exact_match": true,
+   "prefill_tps": 1161.8655229103758,
+   "decode_tps": 37.9516929165876,
+   "wall_s": 112.9,
+   "all_finite": 1
+  },
+  {
+   "len": "128K",
+   "depth_pct": 90,
+   "prompt_n_tokenized": 130817,
+   "prompt_n_server": 130829,
+   "needle_expected": "555588",
+   "response_text": "555588",
+   "exact_match": true,
+   "prefill_tps": 1162.518203749831,
+   "decode_tps": 45.71876428711384,
+   "wall_s": 112.8,
+   "all_finite": 1
+  },
+  {
+   "len": "240K",
+   "depth_pct": 10,
+   "prompt_n_tokenized": 245738,
+   "prompt_n_server": 245750,
+   "needle_expected": "646705",
+   "response_text": "646705",
+   "exact_match": true,
+   "prefill_tps": 1005.5180045783046,
+   "decode_tps": 44.14092304975944,
+   "wall_s": 244.7,
+   "all_finite": 1
+  },
+  {
+   "len": "240K",
+   "depth_pct": 50,
+   "prompt_n_tokenized": 245804,
+   "prompt_n_server": 245816,
+   "needle_expected": "737822",
+   "response_text": "737822",
+   "exact_match": true,
+   "prefill_tps": 1025.9698642763608,
+   "decode_tps": 44.36304178364779,
+   "wall_s": 239.9,
+   "all_finite": 1
+  },
+  {
+   "len": "240K",
+   "depth_pct": 90,
+   "prompt_n_tokenized": 245587,
+   "prompt_n_server": 245599,
+   "needle_expected": "828939",
+   "response_text": "828939",
+   "exact_match": true,
+   "prefill_tps": 1029.0817033736423,
+   "decode_tps": 44.55221838224531,
+   "wall_s": 238.9,
+   "all_finite": 1
+  }
+ ],
+ "commit": "996847587",
+ "vram_idle_loaded_MiB": 12.64453125,
+ "buffers": [],
+ "hipgraph_warnings": 0,
+ "vram_peak_np1_MiB": 37255.015625,
+ "multislot_4x32K": {
+  "slots": [
+   {
+    "prompt_n": 32724,
+    "needle": "700000",
+    "response_text": "700000",
+    "exact_match": true,
+    "prefill_tps": 1124.3591987487328,
+    "decode_tps": 0.7614186142485788,
+    "predicted_n": 7,
+    "wall_s": 60.9
+   },
+   {
+    "prompt_n": 32599,
+    "needle": "712345",
+    "response_text": "712345",
+    "exact_match": true,
+    "prefill_tps": 1121.9247091776979,
+    "decode_tps": 0.7362921337914333,
+    "predicted_n": 7,
+    "wall_s": 85.6
+   },
+   {
+    "prompt_n": 32626,
+    "needle": "724690",
+    "response_text": "724690",
+    "exact_match": true,
+    "prefill_tps": 334.9849991897975,
+    "decode_tps": 44.83586869495596,
+    "predicted_n": 7,
+    "wall_s": 97.6
+   },
+   {
+    "prompt_n": 32690,
+    "needle": "737035",
+    "response_text": "737035",
+    "exact_match": true,
+    "prefill_tps": 1251.799485693835,
+    "decode_tps": 0.7542765324313049,
+    "predicted_n": 7,
+    "wall_s": 36.7
+   }
+  ],
+  "wall_s": 97.6,
+  "agg_decode_tps_sum": 47.08785597542728,
+  "peak_vram_MiB": 37255.015625
+ }
+}
