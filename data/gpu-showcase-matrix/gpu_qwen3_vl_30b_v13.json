@@ -1,0 +1,645 @@
+{
+  "schema": "gpu-showcase-matrix.v2",
+  "corpus": "llama.cpp C++/HIP real source code (rotated per slot)",
+  "card_id": "gpu-qwen3-vl-30b",
+  "model": "Qwen3-VL-30B-A3B-Instruct",
+  "quant": "Q4_K_M",
+  "kv_quant": "q8_0/q8_0",
+  "native_ctx_train": 262144,
+  "binary": "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+  "binary_version": "[moe-wsum-fold] MOE_WSUM_FOLD enabled\n[ggml-cpu] OPT-4 GGML_CPU_SIBLING_GEMV=1: sibling GEMV src1 quant cache ON\nversion: 11517 (940a961bf)\nbuilt with GNU 15.2.0 for Linux x86_64",
+  "commit": "940a961bf10a1f0663a0695acfb196e32b18ae61",
+  "short_sha": "940a961bf",
+  "build": "b11517",
+  "hip_visible_devices": "0",
+  "columns": [
+    "Short",
+    "d8k",
+    "d32k",
+    "d64k",
+    "d128k"
+  ],
+  "nps": [
+    1,
+    2,
+    4
+  ],
+  "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --no-cache-idle-slots --cache-ram 0 --fit off",
+  "command_argv": [
+    "/mnt/raid0/llm/kernels/production/gpu/llama-server",
+    "-m",
+    "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18310",
+    "--device",
+    "ROCm0",
+    "-ngl",
+    "99",
+    "--no-mmap",
+    "-t",
+    "8",
+    "-tb",
+    "8",
+    "-fa",
+    "on",
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "--no-kv-unified",
+    "-np",
+    "4",
+    "-c",
+    "540672",
+    "-b",
+    "2048",
+    "-ub",
+    "2048",
+    "--no-cache-idle-slots",
+    "--cache-ram",
+    "0",
+    "--fit",
+    "off"
+  ],
+  "env": {},
+  "spec": {
+    "model_name": "Qwen3-VL-30B-A3B-Instruct",
+    "quant": "Q4_K_M",
+    "kv_quant": "q8_0/q8_0",
+    "native_ctx_train": 262144,
+    "model": "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+    "flags": [
+      "-fa",
+      "on",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0",
+      "--no-kv-unified",
+      "-np",
+      "4",
+      "-c",
+      "540672",
+      "-b",
+      "2048",
+      "-ub",
+      "2048",
+      "--no-cache-idle-slots",
+      "--cache-ram",
+      "0",
+      "--fit",
+      "off"
+    ],
+    "env": {},
+    "depths": [
+      [
+        "Short",
+        1024
+      ],
+      [
+        "d8k",
+        8192
+      ],
+      [
+        "d32k",
+        32768
+      ],
+      [
+        "d64k",
+        65536
+      ],
+      [
+        "d128k",
+        131072
+      ]
+    ],
+    "nps": [
+      1,
+      2,
+      4
+    ],
+    "kv_unified": false,
+    "loop_order": "depth_outer",
+    "np1_n_predict": 160,
+    "conc_n_predict": 320
+  },
+  "cells": {
+    "np1@Short": {
+      "np": 1,
+      "depth_label": "Short",
+      "depth": 1024,
+      "status": "PASS",
+      "value": 115.0,
+      "decode_tps": 115.0,
+      "pp_tps": 2776.2,
+      "warm_prompt_n": 841,
+      "warm_cache_n": 0,
+      "decode_prompt_n": 45,
+      "decode_cache_n": 840,
+      "predicted_n": 160,
+      "draft_acc": null,
+      "vram_gib": 45.85,
+      "hbm_c_pre": 36.0,
+      "hbm_c_post": 36.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --no-cache-idle-slots --cache-ram 0 --fit off",
+      "env": {}
+    },
+    "np2@Short": {
+      "np": 2,
+      "depth_label": "Short",
+      "depth": 1024,
+      "status": "PASS",
+      "value": 181.98,
+      "decode_tps": 181.98,
+      "pp_tps": 3969.7,
+      "overlap_s": 3.4893,
+      "overlap_toks": 635,
+      "steady_sum_tps": 181.98,
+      "n_predict": 320,
+      "cache_n": [
+        884,
+        993
+      ],
+      "prompt_n": [
+        1,
+        45
+      ],
+      "per_slot_decode_tps": [
+        91.36,
+        91.11
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 45.85,
+      "hbm_c_pre": 36.0,
+      "hbm_c_post": 38.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --no-cache-idle-slots --cache-ram 0 --fit off",
+      "env": {}
+    },
+    "np4@Short": {
+      "np": 4,
+      "depth_label": "Short",
+      "depth": 1024,
+      "status": "PASS",
+      "value": 210.64,
+      "decode_tps": 210.64,
+      "pp_tps": 3657.9,
+      "overlap_s": 6.0339,
+      "overlap_toks": 1271,
+      "steady_sum_tps": 210.64,
+      "n_predict": 320,
+      "cache_n": [
+        884,
+        1037,
+        859,
+        788
+      ],
+      "prompt_n": [
+        1,
+        1,
+        45,
+        45
+      ],
+      "per_slot_decode_tps": [
+        52.91,
+        52.77,
+        52.78,
+        52.78
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 45.85,
+      "hbm_c_pre": 38.0,
+      "hbm_c_post": 41.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --no-cache-idle-slots --cache-ram 0 --fit off",
+      "env": {}
+    },
+    "np1@d8k": {
+      "np": 1,
+      "depth_label": "d8k",
+      "depth": 8192,
+      "status": "PASS",
+      "value": 78.06,
+      "decode_tps": 78.06,
+      "pp_tps": 2264.7,
+      "warm_prompt_n": 7345,
+      "warm_cache_n": 840,
+      "decode_prompt_n": 45,
+      "decode_cache_n": 8184,
+      "predicted_n": 160,
+      "draft_acc": null,
+      "vram_gib": 45.86,
+      "hbm_c_pre": 42.0,
+      "hbm_c_post": 42.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --no-cache-idle-slots --cache-ram 0 --fit off",
+      "env": {}
+    },
+    "np2@d8k": {
+      "np": 2,
+      "depth_label": "d8k",
+      "depth": 8192,
+      "status": "PASS",
+      "value": 104.88,
+      "decode_tps": 104.88,
+      "pp_tps": 2298.3,
+      "overlap_s": 6.0543,
+      "overlap_toks": 635,
+      "steady_sum_tps": 104.88,
+      "n_predict": 320,
+      "cache_n": [
+        8228,
+        7953
+      ],
+      "prompt_n": [
+        1,
+        45
+      ],
+      "per_slot_decode_tps": [
+        52.7,
+        52.57
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 45.86,
+      "hbm_c_pre": 43.0,
+      "hbm_c_post": 45.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --no-cache-idle-slots --cache-ram 0 --fit off",
+      "env": {}
+    },
+    "np4@d8k": {
+      "np": 4,
+      "depth_label": "d8k",
+      "depth": 8192,
+      "status": "PASS",
+      "value": 110.65,
+      "decode_tps": 110.65,
+      "pp_tps": 2280.7,
+      "overlap_s": 11.469,
+      "overlap_toks": 1269,
+      "steady_sum_tps": 110.65,
+      "n_predict": 320,
+      "cache_n": [
+        8228,
+        7997,
+        8012,
+        7826
+      ],
+      "prompt_n": [
+        1,
+        1,
+        45,
+        45
+      ],
+      "per_slot_decode_tps": [
+        27.81,
+        27.55,
+        27.55,
+        27.81
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 45.86,
+      "hbm_c_pre": 48.0,
+      "hbm_c_post": 50.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --no-cache-idle-slots --cache-ram 0 --fit off",
+      "env": {}
+    },
+    "np1@d32k": {
+      "np": 1,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "status": "PASS",
+      "value": 39.94,
+      "decode_tps": 39.94,
+      "pp_tps": 724.8,
+      "warm_prompt_n": 24481,
+      "warm_cache_n": 8184,
+      "decode_prompt_n": 46,
+      "decode_cache_n": 32664,
+      "predicted_n": 160,
+      "draft_acc": null,
+      "vram_gib": 45.86,
+      "hbm_c_pre": 57.0,
+      "hbm_c_post": 55.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --no-cache-idle-slots --cache-ram 0 --fit off",
+      "env": {}
+    },
+    "np2@d32k": {
+      "np": 2,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "status": "PASS",
+      "value": 47.57,
+      "decode_tps": 47.57,
+      "pp_tps": 730.2,
+      "overlap_s": 13.3687,
+      "overlap_toks": 636,
+      "steady_sum_tps": 47.57,
+      "n_predict": 320,
+      "cache_n": [
+        32709,
+        32587
+      ],
+      "prompt_n": [
+        1,
+        45
+      ],
+      "per_slot_decode_tps": [
+        23.88,
+        23.83
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 45.86,
+      "hbm_c_pre": 58.0,
+      "hbm_c_post": 59.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --no-cache-idle-slots --cache-ram 0 --fit off",
+      "env": {}
+    },
+    "np4@d32k": {
+      "np": 4,
+      "depth_label": "d32k",
+      "depth": 32768,
+      "status": "PASS",
+      "value": 40.97,
+      "decode_tps": 40.97,
+      "pp_tps": 732.9,
+      "overlap_s": 30.9745,
+      "overlap_toks": 1269,
+      "steady_sum_tps": 40.97,
+      "n_predict": 320,
+      "cache_n": [
+        32709,
+        32631,
+        32717,
+        32735
+      ],
+      "prompt_n": [
+        1,
+        1,
+        46,
+        45
+      ],
+      "per_slot_decode_tps": [
+        10.31,
+        10.23,
+        10.31,
+        10.23
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 45.86,
+      "hbm_c_pre": 63.0,
+      "hbm_c_post": 64.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --no-cache-idle-slots --cache-ram 0 --fit off",
+      "env": {}
+    },
+    "np1@d64k": {
+      "np": 1,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "status": "PASS",
+      "value": 24.58,
+      "decode_tps": 24.58,
+      "pp_tps": 320.7,
+      "warm_prompt_n": 32872,
+      "warm_cache_n": 32664,
+      "decode_prompt_n": 45,
+      "decode_cache_n": 65535,
+      "predicted_n": 160,
+      "draft_acc": null,
+      "vram_gib": 45.86,
+      "hbm_c_pre": 64.0,
+      "hbm_c_post": 63.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --no-cache-idle-slots --cache-ram 0 --fit off",
+      "env": {}
+    },
+    "np2@d64k": {
+      "np": 2,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "status": "PASS",
+      "value": 27.08,
+      "decode_tps": 27.08,
+      "pp_tps": 321.1,
+      "overlap_s": 23.4465,
+      "overlap_toks": 635,
+      "steady_sum_tps": 27.08,
+      "n_predict": 320,
+      "cache_n": [
+        65579,
+        65378
+      ],
+      "prompt_n": [
+        1,
+        45
+      ],
+      "per_slot_decode_tps": [
+        13.62,
+        13.59
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 45.86,
+      "hbm_c_pre": 64.0,
+      "hbm_c_post": 66.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --no-cache-idle-slots --cache-ram 0 --fit off",
+      "env": {}
+    },
+    "np4@d64k": {
+      "np": 4,
+      "depth_label": "d64k",
+      "depth": 65536,
+      "status": "PASS",
+      "value": 23.27,
+      "decode_tps": 23.27,
+      "pp_tps": 322.4,
+      "overlap_s": 54.6552,
+      "overlap_toks": 1272,
+      "steady_sum_tps": 23.27,
+      "n_predict": 320,
+      "cache_n": [
+        65579,
+        65422,
+        65492,
+        65270
+      ],
+      "prompt_n": [
+        1,
+        1,
+        45,
+        45
+      ],
+      "per_slot_decode_tps": [
+        5.84,
+        5.84,
+        5.84,
+        5.8
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 45.86,
+      "hbm_c_pre": 65.0,
+      "hbm_c_post": 67.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --no-cache-idle-slots --cache-ram 0 --fit off",
+      "env": {}
+    },
+    "np1@d128k": {
+      "np": 1,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "status": "PASS",
+      "value": 13.89,
+      "decode_tps": 13.89,
+      "pp_tps": 163.0,
+      "warm_prompt_n": 65386,
+      "warm_cache_n": 65535,
+      "decode_prompt_n": 45,
+      "decode_cache_n": 130920,
+      "predicted_n": 160,
+      "draft_acc": null,
+      "vram_gib": 45.86,
+      "hbm_c_pre": 63.0,
+      "hbm_c_post": 62.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --no-cache-idle-slots --cache-ram 0 --fit off",
+      "env": {}
+    },
+    "np2@d128k": {
+      "np": 2,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "status": "PASS",
+      "value": 14.71,
+      "decode_tps": 14.71,
+      "pp_tps": 162.7,
+      "overlap_s": 43.2262,
+      "overlap_toks": 636,
+      "steady_sum_tps": 14.71,
+      "n_predict": 320,
+      "cache_n": [
+        130964,
+        131020
+      ],
+      "prompt_n": [
+        1,
+        45
+      ],
+      "per_slot_decode_tps": [
+        7.39,
+        7.37
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 45.86,
+      "hbm_c_pre": 63.0,
+      "hbm_c_post": 69.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --no-cache-idle-slots --cache-ram 0 --fit off",
+      "env": {}
+    },
+    "np4@d128k": {
+      "np": 4,
+      "depth_label": "d128k",
+      "depth": 131072,
+      "status": "PASS",
+      "value": 12.38,
+      "decode_tps": 12.38,
+      "pp_tps": 164.2,
+      "overlap_s": 102.4835,
+      "overlap_toks": 1269,
+      "steady_sum_tps": 12.38,
+      "n_predict": 320,
+      "cache_n": [
+        130964,
+        131064,
+        131050,
+        130778
+      ],
+      "prompt_n": [
+        1,
+        1,
+        45,
+        45
+      ],
+      "per_slot_decode_tps": [
+        3.12,
+        3.12,
+        3.12,
+        3.09
+      ],
+      "draft_acc_mean": null,
+      "vram_gib": 45.86,
+      "hbm_c_pre": 65.0,
+      "hbm_c_post": 71.0,
+      "command": "/mnt/raid0/llm/kernels/production/gpu/llama-server -m /mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18310 --device ROCm0 -ngl 99 --no-mmap -t 8 -tb 8 -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --no-cache-idle-slots --cache-ram 0 --fit off",
+      "env": {}
+    }
+  },
+  "calibration": {
+    "0": {
+      "segments": [
+        5,
+        43,
+        165,
+        332,
+        679
+      ],
+      "tokens": [
+        841,
+        8185,
+        32665,
+        65536,
+        130921
+      ]
+    },
+    "1": {
+      "segments": [
+        6,
+        38,
+        160,
+        319,
+        587
+      ],
+      "tokens": [
+        994,
+        7954,
+        32588,
+        65379,
+        131021
+      ]
+    },
+    "2": {
+      "segments": [
+        4,
+        30,
+        123,
+        249,
+        506
+      ],
+      "tokens": [
+        860,
+        8013,
+        32718,
+        65493,
+        131051
+      ]
+    },
+    "3": {
+      "segments": [
+        4,
+        28,
+        114,
+        226,
+        447
+      ],
+      "tokens": [
+        789,
+        7827,
+        32736,
+        65271,
+        130779
+      ]
+    }
+  },
+  "vram_loaded_gib": 45.74,
+  "vram_total_gib": 63.98,
+  "updated_at": "2026-12-12T22:43:53.310845+00:00",
+  "hip_graph_warnings": 0,
+  "nan_inf_lines": 0,
+  "measured_cells": 15,
+  "oom_cells": 0,
+  "total_cells": 15,
+  "completed": true
+}
