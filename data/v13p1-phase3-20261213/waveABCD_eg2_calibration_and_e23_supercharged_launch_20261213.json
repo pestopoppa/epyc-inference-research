@@ -1,0 +1,71 @@
+{
+  "schema": "epyc.v13p1.waveABCD_live_verification_and_e23_launch.v1",
+  "captured_utc": "2026-12-13T22:31:25Z",
+  "commits": {
+    "earlystop_chunk_tokens": "6a369e03",
+    "memrl_4store_dim256": "77d6417b",
+    "wave_bcd": "d73ec1fa",
+    "wave_a": "4852fb65",
+    "seeder_side_doc_and_wave_abc_defaults": "daeb4f8e",
+    "gate_cpu_timeout_4s": "82368be9"
+  },
+  "wave_b_eg2_256_calibration_and_seeding": {
+    "calibration_n": 300,
+    "percentiles": {
+      "p10": 0.740165,
+      "p25": 0.768988,
+      "p50": 0.896472,
+      "p75": 0.955614,
+      "p90": 0.968470,
+      "p95": 0.972600,
+      "p99": 0.976916
+    },
+    "recommended_min_similarity": 0.769,
+    "seeded_v13p1_rows": 753,
+    "episodic_store_total_rows": 65268,
+    "check_episodic_integrity_semantic": {
+      "ok": true,
+      "ntotal": 65268,
+      "desync": 0,
+      "mean_cosine": 1.0,
+      "median_cosine": 1.0,
+      "min_cosine": 1.0,
+      "below_floor": 0,
+      "cross_row_hits": 0
+    },
+    "live_memrl_init_errors": 0,
+    "era_decay_env": {
+      "EPYC_EG2_MIN_SIMILARITY": "0.769",
+      "EPYC_MEMRL_ERA_DECAY_HALF_LIFE_DAYS": "14",
+      "EPYC_MEMRL_ERA_MODEL_MISMATCH_PENALTY": "0.6",
+      "EPYC_MEMRL_ERA_CURRENT_MODEL_ID": "v13.1"
+    }
+  },
+  "wave_a_sidecar_benchmarks_and_pre_routing": {
+    "note": "Qwen3.5 hybrid GatedDeltaNet + LLAMA_QWEN35_EULER_LOOP kv=overwrite intentionally disables KV prefix reuse (cache_n=0); CPU timeout lifted 0.6s -> 4.0s (82368be9)",
+    "knowline_8198_direct_ms": {"cold": 392.2, "warm_avg": 411.1, "cache_n": 0, "accuracy": "3/3 (A/B/C)"},
+    "elephant_8197_direct_ms": {"cold": 367.6, "warm_avg": 399.2, "cache_n": 0, "accuracy": "3/3 (A/B/C)"},
+    "knowline_8198_native_2q_ms": {"easy": 1332.9, "code": 1353.0, "hard": 1383.4, "accuracy": "3/3 (easy/medium/hard)"},
+    "elephant_8197_native_2q_ms": {"easy": 2081.0, "code": 2193.9, "hard": 2212.3},
+    "live_8000_chat_unforced_smoke": [
+      {"label": "easy", "elapsed_s": 2.40, "routed_to": "frontdoor", "strategy": "decision_model_pre_routing", "tokens": 2},
+      {"label": "code", "elapsed_s": 3.25, "routed_to": "frontdoor", "strategy": "decision_model_pre_routing", "tokens": 128},
+      {"label": "hard", "elapsed_s": 13.91, "routed_to": "architect_general", "strategy": "decision_model_pre_routing", "tokens": 128}
+    ]
+  },
+  "prior_validation_1511_1515_highlight": {
+    "trial_1513": {"aggregate_tps": 50.7, "reliability": 0.78, "tokens_per_solved_task": 2309.05},
+    "trial_1515": {"quality": 1.429, "aggregate_tps": 28.9, "pareto_status": "frontier", "hv": 219.329, "quality_rescue_per_8074_s": 0.0656, "tokens_per_solved_task": 1867}
+  },
+  "supercharged_e23_launch": {
+    "supervisor_pid": 2382153,
+    "runtime_sha": "82368be9",
+    "log_path": "/mnt/raid0/llm/tmp/autopilot_authority_20261213T223100Z.log",
+    "start_trial_counter": 1516,
+    "max_trials": 5,
+    "active_speed_era": "E23-autopilot-relaunch-v13p1-speed",
+    "pareto_epoch_ts": 1797201060.360488,
+    "tournament_n": 2,
+    "roster": "codex2_v13p1_20261213.json (draft=gpt-6.1-terra low, critic=gpt-6.1-sol medium)"
+  }
+}
