@@ -1,0 +1,121 @@
+{
+  "schema": "epyc.phase2_b_trace_capture.v1",
+  "created_utc": "2026-12-13T18:04:44.726735+00:00",
+  "orchestrator_sha": "225bc2f0",
+  "kernel_sha": "b50185a545b9a21511a828424ae4be5f69121d56",
+  "delegation_probe_rows": [
+    {
+      "id": "tr_01_repl_multistep_math",
+      "role": "frontdoor",
+      "force_mode": "repl",
+      "http": 200,
+      "wall_s": 3.23,
+      "routed_to": "frontdoor",
+      "role_history": [
+        "frontdoor"
+      ],
+      "turns": 1,
+      "prompt_tokens": 2517,
+      "tokens_used": 0,
+      "delegation_events": 0,
+      "answer_preview": "7368,10239"
+    },
+    {
+      "id": "tr_02_repl_to_coder_algo",
+      "role": "coder_escalation",
+      "force_mode": "repl",
+      "http": 200,
+      "wall_s": 27.16,
+      "routed_to": "coder_escalation",
+      "role_history": [
+        "coder_escalation"
+      ],
+      "turns": 3,
+      "prompt_tokens": null,
+      "tokens_used": 1019,
+      "delegation_events": 0,
+      "answer_preview": "5"
+    },
+    {
+      "id": "tr_03_arch_delegation_numa",
+      "role": "architect_general",
+      "force_mode": "direct",
+      "http": 200,
+      "wall_s": 35.391,
+      "routed_to": "architect_general",
+      "role_history": [
+        "architect_general"
+      ],
+      "turns": 1,
+      "prompt_tokens": 176,
+      "tokens_used": 2048,
+      "delegation_events": 0,
+      "answer_preview": "## Eliminating Node-0 Spill on the 4-NUMA EPYC 9655 (Turin) Host\n\n- **Hard-bind all host-memory allocations to Nodes 2 & 3 with `--membind=2"
+    },
+    {
+      "id": "tr_04_frontdoor_escalate_design",
+      "role": "frontdoor",
+      "force_mode": "repl",
+      "http": 200,
+      "wall_s": 76.219,
+      "routed_to": "architect_general",
+      "role_history": [
+        "architect_general"
+      ],
+      "turns": 1,
+      "prompt_tokens": 2726,
+      "tokens_used": 0,
+      "delegation_events": 0,
+      "answer_preview": "Ellipsis"
+    },
+    {
+      "id": "tr_05_coder_json_schema_check",
+      "role": "coder_escalation",
+      "force_mode": "repl",
+      "http": 200,
+      "wall_s": 32.981,
+      "routed_to": "coder_escalation",
+      "role_history": [
+        "coder_escalation"
+      ],
+      "turns": 4,
+      "prompt_tokens": 13299,
+      "tokens_used": 2755,
+      "delegation_events": 0,
+      "answer_preview": "{\"p50_latency_ms\":28.5,\"p95_latency_ms\":152.5,\"pass_rate\":0.7}"
+    },
+    {
+      "id": "tr_06_arch_direct_verifier",
+      "role": "architect_general",
+      "force_mode": "direct",
+      "http": 200,
+      "wall_s": 6.404,
+      "routed_to": "architect_general",
+      "role_history": [
+        "architect_general"
+      ],
+      "turns": 1,
+      "prompt_tokens": 79,
+      "tokens_used": 77,
+      "delegation_events": 0,
+      "answer_preview": "The two Wilson intervals overlap substantially (0.7018\u20130.9881 vs 0.3575\u20130.8018), so the apparent advantage of the 14/15 configuration is not"
+    }
+  ],
+  "trajectory_capture": {
+    "dir": "/mnt/raid0/llm/tmp/sprint_b_trajectories",
+    "before_probe_files": 129,
+    "total_jsonl_files": 133,
+    "multi_turn_jsonl_files": 74,
+    "total_records": 418,
+    "schemas": [
+      "epyc.orchestrator.trajectory_event.v1"
+    ],
+    "event_kinds": {
+      "turn": 285,
+      "final": 133
+    },
+    "archive_path": "/mnt/raid0/llm/tmp/sprint_b_trajectories_20261213.tar.gz",
+    "archive_bytes": 20281,
+    "archive_sha256": "d85fba9038fcf1127ada5089b31b729fea4e205b8dd9345ff8d65aa13ac6a45b"
+  }
+}
