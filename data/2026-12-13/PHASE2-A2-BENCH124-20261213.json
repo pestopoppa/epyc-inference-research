@@ -1,0 +1,288 @@
+{
+  "schema": "epyc.phase2_a2_live_benchmarks.v1",
+  "created_utc": "2026-12-13T16:38:20.334334+00:00",
+  "orchestrator_sha": "2842f91f",
+  "kernel_sha": "b50185a545b9a21511a828424ae4be5f69121d56",
+  "compressed_consultation": {
+    "n": 6,
+    "full_pass": 6,
+    "comp_pass": 4,
+    "full_wall_median_s": 26.468,
+    "comp_total_wall_median_s": 9.137,
+    "median_wall_speedup_x": 2.9,
+    "full_ds41f_prompt_tokens_median": 10554.0,
+    "comp_ds41f_prompt_tokens_median": 214.0,
+    "ds41f_prompt_token_cut_pct": 98.0,
+    "rows": [
+      {
+        "case_id": "cc_01_wave64_ballot",
+        "full_wall_s": 5.847,
+        "full_prompt_tokens": 10510,
+        "full_pass": true,
+        "full_http": 200,
+        "comp_extract_s": 1.217,
+        "comp_ds41f_s": 7.697,
+        "comp_total_wall_s": 8.914,
+        "comp_ds41f_prompt_tokens": 297,
+        "comp_pass": true,
+        "comp_http": 200,
+        "ds41f_prompt_cut_pct": 97.2,
+        "wall_speedup_x": 0.66
+      },
+      {
+        "case_id": "cc_02_numa_spill",
+        "full_wall_s": 27.54,
+        "full_prompt_tokens": 10656,
+        "full_pass": true,
+        "full_http": 200,
+        "comp_extract_s": 3.435,
+        "comp_ds41f_s": 6.821,
+        "comp_total_wall_s": 10.256,
+        "comp_ds41f_prompt_tokens": 179,
+        "comp_pass": false,
+        "comp_http": 200,
+        "ds41f_prompt_cut_pct": 98.3,
+        "wall_speedup_x": 2.69
+      },
+      {
+        "case_id": "cc_03_kv_qsa_fallback",
+        "full_wall_s": 24.203,
+        "full_prompt_tokens": 10598,
+        "full_pass": true,
+        "full_http": 200,
+        "comp_extract_s": 3.279,
+        "comp_ds41f_s": 3.424,
+        "comp_total_wall_s": 6.703,
+        "comp_ds41f_prompt_tokens": 164,
+        "comp_pass": true,
+        "comp_http": 200,
+        "ds41f_prompt_cut_pct": 98.5,
+        "wall_speedup_x": 3.61
+      },
+      {
+        "case_id": "cc_04_reasoning_breaker",
+        "full_wall_s": 27.655,
+        "full_prompt_tokens": 10504,
+        "full_pass": true,
+        "full_http": 200,
+        "comp_extract_s": 2.83,
+        "comp_ds41f_s": 6.53,
+        "comp_total_wall_s": 9.36,
+        "comp_ds41f_prompt_tokens": 249,
+        "comp_pass": true,
+        "comp_http": 200,
+        "ds41f_prompt_cut_pct": 97.6,
+        "wall_speedup_x": 2.95
+      },
+      {
+        "case_id": "cc_05_glibc_tts",
+        "full_wall_s": 45.483,
+        "full_prompt_tokens": 4972,
+        "full_pass": true,
+        "full_http": 200,
+        "comp_extract_s": 3.337,
+        "comp_ds41f_s": 14.433,
+        "comp_total_wall_s": 17.77,
+        "comp_ds41f_prompt_tokens": 173,
+        "comp_pass": false,
+        "comp_http": 200,
+        "ds41f_prompt_cut_pct": 96.5,
+        "wall_speedup_x": 2.56
+      },
+      {
+        "case_id": "cc_06_lora_heretic",
+        "full_wall_s": 25.396,
+        "full_prompt_tokens": 10638,
+        "full_pass": true,
+        "full_http": 200,
+        "comp_extract_s": 3.257,
+        "comp_ds41f_s": 4.942,
+        "comp_total_wall_s": 8.199,
+        "comp_ds41f_prompt_tokens": 323,
+        "comp_pass": true,
+        "comp_http": 200,
+        "ds41f_prompt_cut_pct": 97.0,
+        "wall_speedup_x": 3.1
+      }
+    ]
+  },
+  "hil_lb1a_live_readout": {
+    "n": 12,
+    "valid_json_pass": 12,
+    "valid_json_rate": 1.0,
+    "valid_json_wilson_95ci": [
+      0.7575,
+      1.0
+    ],
+    "false_guard_cuts": 0,
+    "verdict": "GO",
+    "rows": [
+      {
+        "case_id": "hil_json_01",
+        "http": 200,
+        "wall_s": 3.142,
+        "tps": 145.61,
+        "valid_json": true,
+        "n_items": 16,
+        "finish_reason": "stop",
+        "guard_cut": false
+      },
+      {
+        "case_id": "hil_json_02",
+        "http": 200,
+        "wall_s": 3.933,
+        "tps": 145.08,
+        "valid_json": true,
+        "n_items": 20,
+        "finish_reason": "stop",
+        "guard_cut": false
+      },
+      {
+        "case_id": "hil_json_03",
+        "http": 200,
+        "wall_s": 4.643,
+        "tps": 143.21,
+        "valid_json": true,
+        "n_items": 24,
+        "finish_reason": "stop",
+        "guard_cut": false
+      },
+      {
+        "case_id": "hil_json_04",
+        "http": 200,
+        "wall_s": 2.575,
+        "tps": 140.25,
+        "valid_json": true,
+        "n_items": 12,
+        "finish_reason": "stop",
+        "guard_cut": false
+      },
+      {
+        "case_id": "hil_json_05",
+        "http": 200,
+        "wall_s": 3.159,
+        "tps": 144.67,
+        "valid_json": true,
+        "n_items": 16,
+        "finish_reason": "stop",
+        "guard_cut": false
+      },
+      {
+        "case_id": "hil_json_06",
+        "http": 200,
+        "wall_s": 3.939,
+        "tps": 142.19,
+        "valid_json": true,
+        "n_items": 20,
+        "finish_reason": "stop",
+        "guard_cut": false
+      },
+      {
+        "case_id": "hil_json_07",
+        "http": 200,
+        "wall_s": 4.645,
+        "tps": 142.78,
+        "valid_json": true,
+        "n_items": 24,
+        "finish_reason": "stop",
+        "guard_cut": false
+      },
+      {
+        "case_id": "hil_json_08",
+        "http": 200,
+        "wall_s": 2.494,
+        "tps": 140.69,
+        "valid_json": true,
+        "n_items": 12,
+        "finish_reason": "stop",
+        "guard_cut": false
+      },
+      {
+        "case_id": "hil_json_09",
+        "http": 200,
+        "wall_s": 3.144,
+        "tps": 145.24,
+        "valid_json": true,
+        "n_items": 16,
+        "finish_reason": "stop",
+        "guard_cut": false
+      },
+      {
+        "case_id": "hil_json_10",
+        "http": 200,
+        "wall_s": 3.934,
+        "tps": 142.14,
+        "valid_json": true,
+        "n_items": 20,
+        "finish_reason": "stop",
+        "guard_cut": false
+      },
+      {
+        "case_id": "hil_json_11",
+        "http": 200,
+        "wall_s": 5.489,
+        "tps": 142.51,
+        "valid_json": true,
+        "n_items": 24,
+        "finish_reason": "stop",
+        "guard_cut": false
+      },
+      {
+        "case_id": "hil_json_12",
+        "http": 200,
+        "wall_s": 2.492,
+        "tps": 140.9,
+        "valid_json": true,
+        "n_items": 12,
+        "finish_reason": "stop",
+        "guard_cut": false
+      }
+    ]
+  },
+  "prefix_group_policy_live_ab": {
+    "n_waves": 4,
+    "requests_per_wave_per_arm": 8,
+    "ungrouped_wall_median_s": 2.146,
+    "grouped_wall_median_s": 3.091,
+    "ungrouped_cache_tokens_mean": 16416.8,
+    "grouped_cache_tokens_mean": 16474.5,
+    "ungrouped_walls": [
+      5.166,
+      2.169,
+      2.087,
+      2.122
+    ],
+    "grouped_walls": [
+      2.908,
+      3.082,
+      3.109,
+      3.099
+    ],
+    "ungrouped_cache": [
+      10276,
+      18464,
+      18464,
+      18463
+    ],
+    "grouped_cache": [
+      16472,
+      16476,
+      16475,
+      16475
+    ]
+  },
+  "trajectory_artifact_files_count": 0,
+  "thermals_after": {
+    "GPU[0]:Temperature (Sensor junction) (C)": "39.0",
+    "GPU[0]:Temperature (Sensor HBM 0) (C)": "37.0",
+    "GPU[0]:Temperature (Sensor HBM 1) (C)": "37.0",
+    "GPU[0]:Temperature (Sensor HBM 2) (C)": "36.0",
+    "GPU[0]:Temperature (Sensor HBM 3) (C)": "39.0",
+    "GPU[1]:Temperature (Sensor junction) (C)": "61.0",
+    "GPU[1]:Temperature (Sensor HBM 0) (C)": "59.0",
+    "GPU[1]:Temperature (Sensor HBM 1) (C)": "60.0",
+    "GPU[1]:Temperature (Sensor HBM 2) (C)": "59.0",
+    "GPU[1]:Temperature (Sensor HBM 3) (C)": "62.0",
+    "k10temp/Tctl": 46.8
+  }
+}
