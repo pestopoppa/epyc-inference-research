@@ -354,12 +354,21 @@ speculative_decoding_policy:
 # the comprehensive research record (per memory `feedback_registry_scope`).
 #
 kernel_audits:
+  - audit_date: 2026-12-13
+    branch: production-consolidated-v13.1
+    tip_sha: b50185a54
+    base_sha: 940a961bf  # v13
+    summary: >
+        ACTIVE PRODUCTION PIN (b11518), promoted 2026-12-13, -DGGML_IQK_FLASH_ATTENTION=ON -DLLAMA_LLGUIDANCE=ON.
+        Operator cutover executed live: /mnt/raid0/llm/kernels/production/cpu -> builds/cpu-20261213-b50185a54-v13.1/bin;
+        production/gpu -> builds/gpu-20261213-b50185a54-v13.1/bin; /mnt/raid0/llm/llama.cpp -> production-consolidated-v13.1@b50185a54.
+        Supersedes v13@940a961bf (b11517).
   - audit_date: 2026-12-12
     branch: production-consolidated-v13
     tip_sha: 940a961bf
     base_sha: fdfabc802  # v12
     summary: >
-        ACTIVE PRODUCTION PIN (b11517). Operator cutover executed live: /mnt/raid0/llm/kernels/production/{cpu,gpu}
+        PRIOR PRODUCTION PIN (b11517; superseded by v13.1). Operator cutover executed live: /mnt/raid0/llm/kernels/production/{cpu,gpu}
         -> *-20261212-940a961bf-v13/bin. GPU-0 :8070 Qwen4-35B-A3B-Q4_K_M --no-kv-unified -ctk q8_0 -ctv q8_0
         LLAMA_PLE_PINNED=1 1M ctx (S1 v13.1@b50185a54: --kv-unified -ctv q4_0 hits set_input_qsa dense fallback); CPU :8074 DS41F 48T cool Nodes 2+3 (48-95);
         :8000/:8090/:9000/:9002 on Node 0/1 (0-47).
@@ -1002,7 +1011,7 @@ server_mode:
       recipe_id: frontdoor-qwen4-q8-mtp-v12-mi210-0
       surface: gpu-serving
       env: {}
-      kernel_target: production-consolidated-v13 940a961bf / b11517
+      kernel_target: production-consolidated-v13.1 b50185a54 / b11518
     throughput: null
     previous_model: Qwen3.5-35B-A3B-UD-Q4_K_M.gguf
     device: ROCm0
@@ -1011,10 +1020,10 @@ server_mode:
     thermal_safe_profiles:
       post_v13_gpu0_qwen4:
         status: promoted_v13_production  # operator cutover executed live 2026-12-12
-        kernel_pin: production-consolidated-v13@940a961bf / b11517  # /mnt/raid0/llm/kernels/production/{cpu,gpu} -> *-20261212-940a961bf-v13/bin
+        kernel_pin: production-consolidated-v13.1@b50185a54 / b11518  # /mnt/raid0/llm/kernels/production/{cpu,gpu} -> *-20261213-b50185a54-v13.1/bin
         n_ctx: 1048576  # 1M resident context
         note: Operator-approved post-v13 lineup keeps Qwen4-35B-A3B on ROCm0 :8070 (frontdoor / worker / try-cheap-first). S0+S1 controlled A/B at v13.1@b50185a54 - --kv-unified -ctv q4_0 triggers set_input_qsa non-incremental multi-seq copy + dense fallback (-25%..-77% vs v12); --no-kv-unified -ctk q8_0 -ctv q8_0 eliminates the dense fallback, Q4_K_M np8=561.76 t/s (beats v12 554.98 with 2.7 GiB less VRAM), np1 MTP=215.84 t/s, tighter symmetric q8_0/q8_0 KV KLD. Always --no-kv-unified; keep LLAMA_PLE_PINNED=1.
-        requires_v13_promoted_binary: true  # production-consolidated-v13@940a961bf
+        requires_v13_promoted_binary: true  # production-consolidated-v13.1@b50185a54 (b11518)
         model: /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf  # 3 shards, split_tensors_count 882, file_type 15, official QAT-trained ggml-org Q4_K_M
         worker_aliases_shared: [worker, worker_explore, worker_general, worker_math, worker_summarize, toolrunner]
         device: ROCm0
@@ -1035,9 +1044,9 @@ server_mode:
       upstream_ref: /mnt/raid0/llm/models/Qwen/Qwen4-35B-A3B-meta/tokenizer-compat/chat_template.jinja
       upstream_template_kind: local upstream compatibility snapshot
     runtime_requirements:
-      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261212-940a961bf-v13/bin
+      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261213-b50185a54-v13.1/bin
       ld_library_path:
-      - /mnt/raid0/llm/kernels/builds/gpu-20261212-940a961bf-v13/bin
+      - /mnt/raid0/llm/kernels/builds/gpu-20261213-b50185a54-v13.1/bin
       - /opt/rocm/lib
     device_draft: ROCm0
   qwen25_coder_32b_q4km:
@@ -1161,14 +1170,14 @@ server_mode:
       recipe_id: worker-vision-vl30b-v12-mi210-1
       surface: gpu-serving
       env: {}
-      kernel_target: production-consolidated-v13 940a961bf / b11517
+      kernel_target: production-consolidated-v13.1 b50185a54 / b11518
     throughput: 95.16
     gpu_device: 1
     ngl: all
     runtime_requirements:
-      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261212-940a961bf-v13/bin
+      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261213-b50185a54-v13.1/bin
       ld_library_path:
-      - /mnt/raid0/llm/kernels/builds/gpu-20261212-940a961bf-v13/bin
+      - /mnt/raid0/llm/kernels/builds/gpu-20261213-b50185a54-v13.1/bin
       - /opt/rocm/lib
   reap_25b:
     deprecated: true
@@ -1282,7 +1291,7 @@ server_mode:
         LLAMA_KV_HEAD_MAJOR: '1'
         GGML_HIP_I8PC: '1'
       measured_on_kernel: 32a68f07a / build 10944 (production-consolidated-v11)
-      kernel_target: production-consolidated-v13 940a961bf / b11517
+      kernel_target: production-consolidated-v13.1 b50185a54 / b11518
     numa_instances: 1
     numa_ports:
     - 8083
@@ -1291,9 +1300,9 @@ server_mode:
     gpu_device: 1
     device_draft: ROCm1
     runtime_requirements:
-      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261212-940a961bf-v13/bin
+      binary_dir: /mnt/raid0/llm/kernels/builds/gpu-20261213-b50185a54-v13.1/bin
       ld_library_path:
-      - /mnt/raid0/llm/kernels/builds/gpu-20261212-940a961bf-v13/bin
+      - /mnt/raid0/llm/kernels/builds/gpu-20261213-b50185a54-v13.1/bin
       - /opt/rocm/lib
   architect_general:
     no_mmap: true
@@ -1350,7 +1359,7 @@ server_mode:
         LLAMA_DSV41_SPARSE: '1'
         HIP_VISIBLE_DEVICES: '-1'
         OMP_NUM_THREADS: '32'
-      kernel_target: production-consolidated-v13 940a961bf / b11517
+      kernel_target: production-consolidated-v13.1 b50185a54 / b11518
     numa_instances: 1
     numa_ports:
     - 8074
@@ -1362,9 +1371,9 @@ server_mode:
     ngl: 0
     chat_template_file: /mnt/raid0/llm/models/chat-templates/deepseek-v41-flash-epyc-v1.jinja
     runtime_requirements:
-      binary_dir: /mnt/raid0/llm/kernels/builds/cpu-20261212-940a961bf-v13/bin
+      binary_dir: /mnt/raid0/llm/kernels/builds/cpu-20261213-b50185a54-v13.1/bin
       ld_library_path:
-      - /mnt/raid0/llm/kernels/builds/cpu-20261212-940a961bf-v13/bin
+      - /mnt/raid0/llm/kernels/builds/cpu-20261213-b50185a54-v13.1/bin
     # Optional alternate launch, NOT consumed by the launcher or compiler; the primary stays CPU-only above.
     thermal_safe_profiles:
       rocm1_dynamic_moe_cache:
@@ -1398,7 +1407,7 @@ server_mode:
           commits: [420ddb30e, c06078ecb]
       cpu_40t_cool_disjoint_nodes23:
         status: promoted_v13_production
-        kernel_pin: production-consolidated-v13@940a961bf / b11517
+        kernel_pin: production-consolidated-v13.1@b50185a54 / b11518
         note: v13 operator-approved production placement for :8074 (name kept for schema stability; shape is now 48T). DS41F 468B MXFP4 gets 100% clean cool Nodes 2+3 (48-95), ZERO core overlap with Node 0/1 services (see node01_light_services). v12 primary above (CPU_32T_COOL_DISJOINT, 32T) is the fallback; when ROCm1 GPU_Q2_LANE (64-71) is active use that instead.
         model: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf
         env: {HIP_VISIBLE_DEVICES: '-1', LLAMA_DSV41_SPARSE: '1', OMP_NUM_THREADS: '48'}
@@ -1412,10 +1421,10 @@ server_mode:
         lora_flag: --lora /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/ds41f-1017-heretic-s25-lora.gguf
         lora_scaled_example: --lora-scaled /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/ds41f-1017-heretic-s25-lora.gguf:0.8  # scale 0.8 (s=2.0): Mean KLD 0.0113 / median 0.00033 / 97.89% top-1; scale 1.0 (s=2.5): Mean KLD 0.0136 / median 0.00040 / 97.38% top-1
         lora_evidence: {receipt: data/p2-cpu-probes/DS41F-HERETIC-RANK1-LORA-AB-20261213.json, commit: 'EIR@db71c70d1', operator_override: 'eval-tower-program.md rule #4 overridden by operator 2026-12-13', live_paired_ab: '+0.21%..+0.85% decode, 0 NaN/Inf, 0/4 refusals'}
-        lora_kernel_note: production-consolidated-v13.1@b50185a54 (b11518) double-green sealed (cpu+gpu); awaiting operator chattr cutover
+        lora_kernel_note: production-consolidated-v13.1@b50185a54 (b11518) LIVE (operator cutover executed 2026-12-13)
       node01_light_services:
         status: promoted_v13_production
-        kernel_pin: production-consolidated-v13@940a961bf / b11517
+        kernel_pin: production-consolidated-v13.1@b50185a54 / b11518
         note: Operator-approved v13 placement. Light/passive bursty services live on Node 0/1 (cores 0-47, light bursty RAM only), disjoint from the architect_general server which takes ALL of cool Nodes 2+3 (48-95, 48T). Replaces the prior cool_node3_services (72-79) placement.
         env: {HIP_VISIBLE_DEVICES: '-1'}
         cpus: 0-47  # Node 0/1
@@ -1531,7 +1540,7 @@ server_mode:
   voice_server:
     url: http://localhost:9000
     port: 9000
-    placement: {cpus: 0-47, nodes: '0,1', env: {OMP_WAIT_POLICY: passive}, kernel_pin: production-consolidated-v13@940a961bf}  # v13: light passive bursty on Node 0/1
+    placement: {cpus: 0-47, nodes: '0,1', env: {OMP_WAIT_POLICY: passive}, kernel_pin: production-consolidated-v13.1@b50185a54 (b11518)}  # v13: light passive bursty on Node 0/1
     model_role: voice_transcription
     description: "whisper.cpp large-v3-turbo f16 (HIP/gfx90a, MI210) — PROMOTED 2026-09-24 (INF-41 S-12).
       Replaces the CPU faster-whisper path below on the SAME port (9000); this is an implementation
@@ -1628,7 +1637,7 @@ server_mode:
   tts_server:
     url: http://localhost:9002
     port: 9002
-    placement: {cpus: 0-47, nodes: '0,1', env: {OMP_WAIT_POLICY: passive}, kernel_pin: production-consolidated-v13@940a961bf}  # v13: light passive bursty on Node 0/1
+    placement: {cpus: 0-47, nodes: '0,1', env: {OMP_WAIT_POLICY: passive}, kernel_pin: production-consolidated-v13.1@b50185a54 (b11518)}  # v13: light passive bursty on Node 0/1
     model_role: voice_synthesis
     description: "qwentts.cpp (Qwen3-TTS 12Hz 0.6B Talker Q8_0 + 12Hz codec Q8_0), HIP/gfx90a, MI210 —
       REGISTERED 2026-09-24 (INF-41 S-11), first registry entry for this model. Decision record:

@@ -61,7 +61,7 @@ Escalations are decision packages (options + tradeoffs + recommendation + defaul
 
 - [epyc-root](https://github.com/pestopoppa/epyc-root) — Governance, agents, handoffs, progress
 - [epyc-orchestrator](https://github.com/pestopoppa/epyc-orchestrator) — Production orchestration system
-- [epyc-llama](https://github.com/pestopoppa/llama.cpp) — Custom llama.cpp fork for AMD EPYC. Its working tree (`/mnt/raid0/llm/llama.cpp`) is the **FROZEN production kernel** (`production-consolidated-v13` at `940a961bf`, b11517, promoted 2026-12-12; `production-consolidated-v13.1` at `b50185a54`, b11518, sealed and queued for imminent cutover) with only upstream agent files — never build, edit, or commit there; kernel work happens in `llama.cpp-experimental` (epyc-root CLAUDE.md § Experimental Kernel Workflow)
+- [epyc-llama](https://github.com/pestopoppa/llama.cpp) — Custom llama.cpp fork for AMD EPYC. Its working tree (`/mnt/raid0/llm/llama.cpp`) is the **FROZEN production kernel** (`production-consolidated-v13.1` at `b50185a54`, b11518, promoted 2026-12-13, `-DGGML_IQK_FLASH_ATTENTION=ON -DLLAMA_LLGUIDANCE=ON`; live) with only upstream agent files — never build, edit, or commit there; kernel work happens in `llama.cpp-experimental` (epyc-root CLAUDE.md § Experimental Kernel Workflow)
 
 Agent files, hooks, and handoffs live in `epyc-root` — not here. Orchestrator runtime code (`src/`) lives in `epyc-orchestrator` — not here.
 
