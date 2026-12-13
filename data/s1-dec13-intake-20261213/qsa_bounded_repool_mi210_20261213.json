@@ -1,0 +1,191 @@
+{
+  "task_id": "QSA-BOUNDED-REPOOL-1",
+  "date": "2026-12-13",
+  "session": "S1",
+  "base_commit": "b50185a545b9a21511a828424ae4be5f69121d56",
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v14-qsa-repool-20261213",
+  "patch_sha256": "0297b855d2b138e525f00d50b530e6f0df958b69c518bf3c205ce88348420300",
+  "verdict": "PASS_READY_FOR_V14",
+  "implementation": {
+    "env": "LLAMA_QSA_REPOOL_CHUNK (default 32768 blocks, 0=unbounded)",
+    "files_modified": [
+      "src/llama-memory-hybrid-idx.h",
+      "src/llama-memory-hybrid-idx.cpp",
+      "src/models/qwen4exp.cpp",
+      "tests/test-qsa-multi-seq.cpp",
+      "tests/test-qsa-bounded-repool.cpp",
+      "tests/CMakeLists.txt"
+    ],
+    "idxk_cache_and_stream_isolation_preserved": true,
+    "ctx0_pool_floor_note": "At chunk=4 and n_ctx=16384 (n_span=1024 across QSA layers), ctx0 node pool (11.6 MB) overflows during graph_reserve(); default chunk=32768 at 1M ctx is n_span=8 (~1.4k extra nodes, well within pool)."
+  },
+  "tests": {
+    "cpu_test_qsa_bounded_repool": "PASS (486 bit-exact cases: 1/all/empty selected-row, chunk-tail remainders, forced KV edit/shift/seq_rm re-pool)",
+    "cpu_test_qsa_multi_seq": "PASS (10/10 suites OK: fresh/replace/remove-all x ratio 4/16, same-cell replace, steady gran 1/4, evict)",
+    "mi210_live_qwen4_35b_a3b_q4km": {
+      "model": "Qwen4-35B-A3B-Q4_K_M",
+      "device": "MI210 ROCm0 (HIP_VISIBLE_DEVICES=0)",
+      "chunk64_vs_chunk32768": "4/4 bit-exact (step1 9-chunk+tail, step2 partial edit seq_rm, step3 full eviction/replace, step4 prefix return)",
+      "chunk64_vs_chunk0": "3/4",
+      "raw": {
+        "chunk0_vs_chunk64_exact": "3/4",
+        "chunk0_vs_chunk32768_exact": "3/4",
+        "chunk0": {
+          "step1_full_prefix": {
+            "sha": "72e154de6111ece0",
+            "cache_n": 0,
+            "prompt_n": 2172
+          },
+          "step2_edit_half": {
+            "sha": "dea368f1181de97a",
+            "cache_n": 13,
+            "prompt_n": 621
+          },
+          "step3_full_replace": {
+            "sha": "3f179f9e5ab2e9ec",
+            "cache_n": 13,
+            "prompt_n": 1614
+          },
+          "step4_return_prefix": {
+            "sha": "44fd535eb93ed60e",
+            "cache_n": 13,
+            "prompt_n": 2159
+          }
+        },
+        "chunk64": {
+          "step1_full_prefix": {
+            "sha": "d8070403cffeb20f",
+            "cache_n": 0,
+            "prompt_n": 2172
+          },
+          "step2_edit_half": {
+            "sha": "dea368f1181de97a",
+            "cache_n": 13,
+            "prompt_n": 621
+          },
+          "step3_full_replace": {
+            "sha": "3f179f9e5ab2e9ec",
+            "cache_n": 13,
+            "prompt_n": 1614
+          },
+          "step4_return_prefix": {
+            "sha": "44fd535eb93ed60e",
+            "cache_n": 13,
+            "prompt_n": 2159
+          }
+        },
+        "chunk32768": {
+          "step1_full_prefix": {
+            "sha": "d8070403cffeb20f",
+            "cache_n": 0,
+            "prompt_n": 2172
+          },
+          "step2_edit_half": {
+            "sha": "dea368f1181de97a",
+            "cache_n": 13,
+            "prompt_n": 621
+          },
+          "step3_full_replace": {
+            "sha": "3f179f9e5ab2e9ec",
+            "cache_n": 13,
+            "prompt_n": 1614
+          },
+          "step4_return_prefix": {
+            "sha": "44fd535eb93ed60e",
+            "cache_n": 13,
+            "prompt_n": 2159
+          }
+        }
+      }
+    }
+  },
+  "non_qsa_row_list_fa_scratch_audit": {
+    "task": "QSA-BOUNDED-REPOOL-1",
+    "base": "b50185a54",
+    "scope": "non-QSA row-list FlashAttention scratch reservation (UP-FAROWS-HIP C13 side channel), quantized + asymmetric K/V",
+    "files": [
+      "src/llama-graph.cpp:3326,3534",
+      "src/llama-kv-cache.cpp:3350 (get_kv_rows)",
+      "ggml/src/ggml-cuda/fattn.cu:1355-1450,1766-1845,2066-2260",
+      "ggml/src/ggml-cuda/fattn-common.cuh:73-105",
+      "ggml/src/ggml-cuda/fattn-tile.cuh:1235-1290"
+    ],
+    "symbols": {
+      "D_K": "K->ne[0]",
+      "D_V": "V->ne[0]",
+      "H_kv": "K->ne[2] (== V->ne[2])",
+      "n_kv": "K->ne[1]",
+      "R": "GGML_PAD(max rows per slice,256) (llama_kv_cache::get_kv_rows; pad rows = -1 -> zero K/V, -inf mask)",
+      "S": "n_slices (sequences)",
+      "T": "Q->ne[1]/S",
+      "rs(t,D)": "ggml_row_size(t,D): F16 2D, Q8_0 34*D/32, Q4_0 18*D/32"
+    },
+    "formulas": {
+      "dense_f16_extra": "nbytes(dst) + [need_f16_K && K!=F16] pad128 + n_kv*D_K*H_kv*2 + [need_f16_V && V!=F16 && !V_is_K_view] pad128 + n_kv*D_V*H_kv*2",
+      "need_f16_by_kernel": {
+        "TILE": "K,V",
+        "WMMA_F16": "K,V",
+        "MMA_F16": "K,V unless ggml_cuda_fattn_mma_q_applies",
+        "VEC": "only F32 K/V",
+        "GQA_VERIFY|MLA_D512|NONE": "none"
+      },
+      "gather_plan_end": "nbytes(dst) + f16_extra(gathered: R*D*H_kv*S*2 each, kernel = ggml_cuda_fattn_rows_kernel incl. TILE->MMA_F16 promotion) + pad128 + R*H_kv*S*rs(K.type,D_K) + pad128 + R*H_kv*S*rs(V.type,D_V) + pad128 + R*T*S*2 (F16 mask) [+4 guard bands if GGML_CUDA_FA_ROWS_SCRATCH_CANARY]",
+      "reserved": "ggml_cuda_flash_attn_ext_get_alloc_size = max(dense_f16_extra, gather_plan_end) - dst->data"
+    },
+    "checks": [
+      {
+        "item": "asymmetric K/V types (e.g. K=Q8_0, V=Q4_0)",
+        "result": "OK",
+        "why": "p.K/p.V sized independently with their own type and ne[0] via ggml_cuda_fattn_rows_set_contiguous -> ggml_row_size; gather kernel copies exactly rs(src->type, src->ne[0]) per head-row"
+      },
+      {
+        "item": "quantized row size vs gather word width",
+        "result": "OK",
+        "why": "Q8_0 D=128/256 -> 136/272 B, Q4_0 -> 72/144 B: all %4==0 -> uint32 words; otherwise uint16 path; writes stay inside R*H*S*rs"
+      },
+      {
+        "item": "f16 conversion of gathered quantized K/V",
+        "result": "OK",
+        "why": "extra_end evaluates need_f16 with the SAME ggml_cuda_fattn_rows_kernel the run path uses (2076), launch_fattn computes f16 extra from KQV=&p.dst, i.e. nelements(p.K)=R*D*H*S"
+      },
+      {
+        "item": "mask scratch",
+        "result": "OK",
+        "why": "gather_mask writes dst[(s*T+t)*R+i], i<R: exactly R*T*S halves = nbytes(p.mask)"
+      },
+      {
+        "item": "alignment determinism alloc vs run",
+        "result": "OK",
+        "why": "pads are on absolute addresses; CUDA buft alignment 128 so dst->data == 0 mod 128 at both sizing and run time -> identical offsets"
+      },
+      {
+        "item": "fallback to dense after gather refused",
+        "result": "OK",
+        "why": "reserved = max(dense, gather); the dense path only needs dense_f16_extra"
+      },
+      {
+        "item": "V_is_K_view (MLA) aliasing",
+        "result": "OK",
+        "why": "dense path shares one f16 area; gathered p.K/p.V have no view_src, so two areas -> never under-reserved"
+      }
+    ],
+    "findings": [
+      {
+        "id": "FA-ROWS-OVER-1",
+        "kind": "over-reservation (memory, not correctness)",
+        "where": "fattn.cu ggml_cuda_fattn_rows_build_plan",
+        "detail": "K/V gather areas R*H_kv*S*(rs(K)+rs(V)) are reserved even when the call ends on the in-place paths (GQA_VERIFY FA_ROWS_INPLACE: mask-only gather; VEC kv_rows in-place: no gather). Example Q8_0/Q4_0, D=256, H_kv=2, R=4096, S=4: 4096*2*4*(272+144) = 13.6 MB per FA node scratch, unused.",
+        "fixed": false,
+        "reason_not_fixed": "the in-place decision depends on runtime state (row-list lookup, FA_ROWS_INPLACE_VERIFY reference arm runs the full gather, canary); dropping the K/V areas at sizing time would under-reserve for those arms. Correct, only conservative."
+      }
+    ],
+    "under_reservation_bug": false,
+    "code_changes_fattn": "none (fattn.cu / fattn-tile.cuh / llama-graph.cpp untouched); no env mutated",
+    "qsa_bounded_repool": {
+      "env": "LLAMA_QSA_REPOOL_CHUNK (default 32768 blocks, 0 = unbounded)",
+      "scratch_before": "per QSA layer re-pool: gather r*n_rc*D_idx*n_stream*4 B + r slices + pooled/norm/rope n_rc*D_idx*n_stream*4 B each",
+      "scratch_after": "same formulas with n_rc -> min(n_rc, chunk); spans are stored into idxk_rows before the next span is built, so gallocr recycles span scratch",
+      "applies": "idxk cache ON only (store target exists); cache OFF / n_rc <= chunk = the unchanged graph (no views, legacy blk_pos layout)"
+    }
+  }
+}

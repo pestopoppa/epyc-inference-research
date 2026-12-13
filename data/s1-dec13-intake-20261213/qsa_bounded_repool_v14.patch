@@ -1,0 +1,357 @@
+diff --git a/src/llama-memory-hybrid-idx.cpp b/src/llama-memory-hybrid-idx.cpp
+index 58057249f..ff92b9689 100644
+--- a/src/llama-memory-hybrid-idx.cpp
++++ b/src/llama-memory-hybrid-idx.cpp
+@@ -839,7 +839,8 @@ void llama_memory_hybrid_idx_context::set_input_qsa(
+         uint32_t ratio,
+         bool blk_bias,
+         uint32_t blk0,
+-        qsa_input_state * input_state) const {
++        qsa_input_state * input_state,
++        int64_t pos_span) const {
+     GGML_ASSERT(ratio > 0);
+     GGML_ASSERT(mem != nullptr && mem->get_mem_idx() != nullptr);
+ 
+@@ -931,7 +932,7 @@ void llama_memory_hybrid_idx_context::set_input_qsa(
+             for (int64_t sec = 0; sec < 4; ++sec)
+                 for (int64_t s = 0; s < n_ns; ++s)
+                     for (int64_t b = 0; b < n_pb; ++b)
+-                        dst_blk_pos[sec*n_ns*n_pb + s*n_pb + b] = (blk0 + b)*ratio;
++                        dst_blk_pos[llama_qsa_blk_pos_index(sec, s, b, n_ns, n_pb, pos_span)] = (blk0 + b)*ratio;
+         }
+         for (int64_t s = 0; s < n_ns; ++s) {
+             const auto & cells = get_idx()->get_cells(seqs[s*n_tps]);
+@@ -1020,7 +1021,13 @@ void llama_memory_hybrid_idx_context::set_input_qsa(
+             std::copy(map.blk_cells.begin() + bc0*r, map.blk_cells.end(), dst_blk_cells);
+         }
+         for (int64_t sec = 0; dst_blk_pos && sec < 4; ++sec) {
+-            std::copy(map.blk_pos.begin() + blk0, map.blk_pos.end(), dst_blk_pos + sec*n_pb);
++            if (llama_qsa_repool_span(n_pb, pos_span) == 0) {
++                std::copy(map.blk_pos.begin() + blk0, map.blk_pos.end(), dst_blk_pos + sec*n_pb);
++                continue;
++            }
++            for (int64_t b = 0; b < n_pb; ++b) {   // [TAG_QSA_BOUNDED_REPOOL] span-major
++                dst_blk_pos[llama_qsa_blk_pos_index(sec, 0, b, 1, n_pb, pos_span)] = map.blk_pos[blk0 + b];
++            }
+         }
+         for (int64_t i = 0; dst_bias && i < n_tokens; ++i) {
+             const size_t    k    = map.seq_index(q_seq[i]);
+@@ -1047,7 +1054,7 @@ void llama_memory_hybrid_idx_context::set_input_qsa(
+         for (int64_t sec = 0; sec < 4; ++sec) {
+             for (int64_t s = 0; s < n_ns; ++s) {
+                 for (int64_t b = 0; b < n_pb; ++b) {
+-                    dst_blk_pos[sec*(n_pb*n_ns) + s*n_pb + b] = (int32_t) ((blk0 + b)*r);
++                    dst_blk_pos[llama_qsa_blk_pos_index(sec, s, b, n_ns, n_pb, pos_span)] = (int32_t) ((blk0 + b)*r);
+                 }
+             }
+         }
+diff --git a/src/llama-memory-hybrid-idx.h b/src/llama-memory-hybrid-idx.h
+index c2d668a83..340ab0ab9 100644
+--- a/src/llama-memory-hybrid-idx.h
++++ b/src/llama-memory-hybrid-idx.h
+@@ -247,6 +247,82 @@ static inline bool llama_qsa_multi_seq_idxk_cache_enabled() {
+     return enabled;
+ }
+ 
++// [TAG_QSA_BOUNDED_REPOOL] bounded indexer re-pool. After a KV edit (seq_rm, shift, clear, slot replace) the idxk
++// split c drops and n_rc = n_blocks - c blocks are re-pooled, normed and roped in one graph: the gather alone is
++// r*n_rc*idx_dim floats of scratch, sized by the context. With the cache on, the re-pool is cut into spans of at most
++// LLAMA_QSA_REPOOL_CHUNK blocks (default 32768, 0 = unbounded), each written straight into the persistent rows, so the
++// allocator recycles one span's scratch for the next. n_rc <= chunk is the unchunked graph, node for node.
++static inline int64_t llama_qsa_repool_chunk_parse(const char * e) {
++    if (e == nullptr || e[0] == 0) {
++        return 32768;
++    }
++    const long long v = std::atoll(e);
++    return v > 0 ? (int64_t) v : 0;
++}
++
++static inline int64_t llama_qsa_repool_chunk() {
++    static const int64_t chunk = llama_qsa_repool_chunk_parse(std::getenv("LLAMA_QSA_REPOOL_CHUNK"));
++    return chunk;
++}
++
++// the span length the graph and set_input_qsa agree on: 0 = one span (the legacy layout), else the chunk
++static inline int64_t llama_qsa_repool_span(int64_t n_rc, int64_t chunk) {
++    return chunk > 0 && n_rc > chunk ? chunk : 0;
++}
++
++// blk_pos element of (section sec, stream s, recomputed block b) for n_pb blocks over n_ns streams. Span-major so each
++// span's mrope positions are one contiguous [4, n_ns, len] slice; span == 0 (or n_pb <= span) is [4, n_ns, n_pb].
++static inline size_t llama_qsa_blk_pos_index(int64_t sec, int64_t s, int64_t b, int64_t n_ns, int64_t n_pb, int64_t span) {
++    if (span <= 0 || n_pb <= span) {
++        return (size_t) (sec*n_ns*n_pb + s*n_pb + b);
++    }
++    const int64_t c0  = b/span*span;
++    const int64_t len = std::min(span, n_pb - c0);
++    return (size_t) (4*n_ns*c0 + sec*n_ns*len + s*len + (b - c0));
++}
++
++// Mean-pool, norm and rope recomputed blocks [b0, b0 + len) of every stream: the qwen4exp indexer key chain.
++//   k_all     [idx_dim, n_kv, n_stream] raw keys
++//   blk_cells I32 [r*n_bc, n_stream]; block b0 + i of the span is at cell offset r*(bc_off + i)
++//   blk_pos   I32 span-major (llama_qsa_blk_pos_index); the span's slice starts at 4*n_stream*pos_off
++//   on_pooled(t)        sees the scaled mean [idx_dim, len, n_stream] (naming/eval callbacks)
++//   norm_rope(t, pos)   maps [idx_dim, 1, len*n_stream] to the normed, roped keys
++// returns [idx_dim, len, n_stream]. A span covering the whole of both inputs uses them directly (no views).
++template <typename OnPooled, typename NormRope>
++static inline ggml_tensor * llama_qsa_pool_span(ggml_context * ctx, ggml_tensor * k_all, ggml_tensor * blk_cells,
++        int64_t bc_off, ggml_tensor * blk_pos, int64_t pos_off, int64_t r, int64_t len,
++        OnPooled && on_pooled, NormRope && norm_rope) {
++    const int64_t idx_dim  = k_all->ne[0];
++    const int64_t n_stream = k_all->ne[2];
++
++    ggml_tensor * bc = blk_cells;
++    if (bc_off != 0 || blk_cells->ne[0] != r*len) {
++        bc = ggml_view_2d(ctx, blk_cells, r*len, n_stream, blk_cells->nb[1], r*bc_off*ggml_element_size(blk_cells));
++    }
++    ggml_tensor * pos = blk_pos;
++    if (pos_off != 0 || blk_pos->ne[0] != 4*len*n_stream) {
++        pos = ggml_view_1d(ctx, blk_pos, 4*len*n_stream, 4*n_stream*pos_off*ggml_element_size(blk_pos));
++    }
++
++    ggml_tensor * members = ggml_get_rows(ctx, k_all, bc);
++    members = ggml_reshape_4d(ctx, members, idx_dim, r, len, n_stream);
++
++    // mean over the block members; r is small, so summing slices beats a transpose plus sum_rows
++    ggml_tensor * pooled = nullptr;
++    for (int64_t i = 0; i < r; ++i) {
++        ggml_tensor * slice = ggml_cont(ctx,
++                ggml_view_3d(ctx, members, idx_dim, len, n_stream, members->nb[2], members->nb[3], i*members->nb[1]));
++        pooled = pooled ? ggml_add(ctx, pooled, slice) : slice;
++    }
++    pooled = ggml_scale(ctx, pooled, 1.0f/(float) r);
++    on_pooled(pooled);
++
++    // rope wants [n_dims, n_head, n_tokens]: lay every stream's blocks flat, split after
++    pooled = ggml_reshape_3d(ctx, pooled, idx_dim, 1, len*n_stream);
++    pooled = norm_rope(pooled, pos);
++    return ggml_reshape_3d(ctx, pooled, idx_dim, len, n_stream);
++}
++
+ // [TAG_QSA_MULTI_SEQ_IDXK] what happened to the indexer cells of the stream since some point:
+ //   - every K write of a ubatch is logged cell by cell (llama_kv_cache::write_observer::on_cells_written)
+ //   - data: K rewritten in place without a log entry (clear, K-shift, stream copy, cell rewrite, state read)
+@@ -978,7 +1054,8 @@ public:
+ 
+     void set_input_qsa(ggml_tensor * cell_blk, ggml_tensor * blk_cells, ggml_tensor * blk_pos,
+                        ggml_tensor * bias, const llama_ubatch * ubatch, uint32_t ratio,
+-                       bool blk_bias, uint32_t blk0 = 0, qsa_input_state * input_state = nullptr) const;
++                       bool blk_bias, uint32_t blk0 = 0, qsa_input_state * input_state = nullptr,
++                       int64_t pos_span = 0) const;   // [TAG_QSA_BOUNDED_REPOOL] blk_pos span (llama_qsa_repool_span)
+ 
+     // [TAG_QSA_IDXK_CACHE] the pooled-key split for the current ubatch and ratio: blocks [0, c) come from
+     // the persistent rows, blocks [c, n_blocks) are recomputed and written back. on == false: full recompute.
+diff --git a/src/models/qwen4exp.cpp b/src/models/qwen4exp.cpp
+index 501fc2aa3..ea13bd352 100644
+--- a/src/models/qwen4exp.cpp
++++ b/src/models/qwen4exp.cpp
+@@ -879,7 +879,7 @@ public:
+         mctx->get_idx()->set_input_k_idxs(k_idxs, ubatch);
+         if (cell_blk->buffer != nullptr || blk_cells->buffer != nullptr ||
+             blk_pos->buffer != nullptr || bias->buffer != nullptr) {
+-            mctx->set_input_qsa(cell_blk, blk_cells, blk_pos, bias, ubatch, ratio, blk_bias, idxk_on ? idxk_c : 0, &input_state);
++            mctx->set_input_qsa(cell_blk, blk_cells, blk_pos, bias, ubatch, ratio, blk_bias, idxk_on ? idxk_c : 0, &input_state, repool_span);
+         }
+ 
+         // [TAG_QSA_IDXK_CACHE] this graph writes rows [idxk_c, n_blocks) of idxk_layers layers
+@@ -940,6 +940,8 @@ public:
+     uint32_t idxk_c      = 0;
+     std::vector<uint32_t> idxk_streams;
+     int32_t  idxk_layers = 0;
++    // [TAG_QSA_BOUNDED_REPOOL] 0 = one re-pool span (legacy blk_pos layout), else the span length (cache on only)
++    int64_t  repool_span = 0;
+ };
+ 
+ ggml_tensor * llama_model_qwen4exp::graph::build_qsa_top_k(
+@@ -1010,6 +1012,7 @@ ggml_tensor * llama_model_qwen4exp::graph::build_qsa_top_k(
+         qsa->idxk_on = idxk_plan.on;
+         qsa->idxk_c  = (uint32_t) idxk_c;
+         qsa->idxk_streams = idxk_plan.streams;
++        qsa->repool_span  = idxk_plan.on ? llama_qsa_repool_span(n_rc, llama_qsa_repool_chunk()) : 0;
+ 
+         inp = qsa.get();
+         res->add_input(std::move(qsa));
+@@ -1051,46 +1054,44 @@ ggml_tensor * llama_model_qwen4exp::graph::build_qsa_top_k(
+     // gathers per stream: blk_cells row s indexes stream s's own cells
+     // [TAG_QSA_IDXK_CACHE] with the cache on, only blocks [idxk_c, n_blocks): the same ops on fewer rows
+     // [TAG_W37B_P1] by default the input already holds just those blocks: no per-layer view, so one upload
+-    ggml_tensor * blk_cells = inp->idxk_on && !llama_qsa_blk_cells_tail() ?
+-        ggml_view_2d(ctx0, inp->blk_cells, r*n_rc, n_stream, inp->blk_cells->nb[1],
+-                r*idxk_c*ggml_element_size(inp->blk_cells)) : inp->blk_cells;
+-    ggml_tensor * members = ggml_get_rows(ctx0, k_all, blk_cells);
+-    members = ggml_reshape_4d(ctx0, members, idx_dim, r, n_rc, n_stream);
+-
+-    // mean over the block members; r is small, so summing slices beats a transpose plus sum_rows
+-    ggml_tensor * pooled = nullptr;
+-    for (int64_t i = 0; i < r; ++i) {
+-        ggml_tensor * slice = ggml_cont(ctx0,
+-                ggml_view_3d(ctx0, members, idx_dim, n_rc, n_stream,
+-                        members->nb[2], members->nb[3], i*members->nb[1]));
+-        pooled = pooled ? ggml_add(ctx0, pooled, slice) : slice;
+-    }
+-    pooled = ggml_scale(ctx0, pooled, 1.0f/(float) r);
+-    cb(pooled, "indexer_k_pooled", il);
++    const int64_t bc_base = inp->idxk_on && !llama_qsa_blk_cells_tail() ? idxk_c : 0;
++    auto on_pooled = [&](ggml_tensor * t) { cb(t, "indexer_k_pooled", il); };
++    auto norm_rope = [&](ggml_tensor * t, ggml_tensor * pos) {
++        t = build_norm(t, model.layers[il].index_k_norm, nullptr, LLM_NORM_RMS, il);
++        return ggml_rope_multi(ctx0, t, pos, nullptr,
++                n_rot, sections, rope_type, n_ctx_orig, freq_base, freq_scale,
++                ext_factor, attn_factor, beta_fast, beta_slow);
++    };
+ 
+-    // rope wants [n_dims, n_head, n_tokens]: lay every stream's blocks flat, split after.
+-    pooled = ggml_reshape_3d(ctx0, pooled, idx_dim, 1, n_rc*n_stream);
+-    pooled = build_norm(pooled, model.layers[il].index_k_norm, nullptr, LLM_NORM_RMS, il);
+-    pooled = ggml_rope_multi(ctx0, pooled, inp->blk_pos, nullptr,
+-            n_rot, sections, rope_type, n_ctx_orig, freq_base, freq_scale,
+-            ext_factor, attn_factor, beta_fast, beta_slow);
+-    pooled = ggml_reshape_3d(ctx0, pooled, idx_dim, n_rc, n_stream);
++    // [TAG_QSA_BOUNDED_REPOOL] span == 0 (n_rc <= LLAMA_QSA_REPOOL_CHUNK, or the cache off): one span, the plain graph
++    const int64_t span = inp->idxk_on ? inp->repool_span : 0;
++    ggml_tensor * pooled = span == 0 ?
++        llama_qsa_pool_span(ctx0, k_all, inp->blk_cells, bc_base, inp->blk_pos, 0, r, n_rc, on_pooled, norm_rope) : nullptr;
+ 
+     if (inp->idxk_on) {
+         // [TAG_QSA_IDXK_CACHE] write the fresh rows back, then score against rows [0, n_blocks) of the store.
+         // the copy is expanded first, so it runs before every reader, as with cpy_k and get_k above
+         const bool contiguous = idxk_plan.streams.back() - idxk_plan.streams.front() + 1 == (uint32_t) n_stream;
+-        if (contiguous) {
+-            ggml_tensor * dst = ggml_view_3d(ctx0, idxk_rows, idx_dim, n_rc, n_stream,
+-                    idxk_rows->nb[1], idxk_rows->nb[2],
+-                    idxk_c*idxk_rows->nb[1] + idxk_plan.streams.front()*idxk_rows->nb[2]);
+-            ggml_build_forward_expand(gf, ggml_cpy(ctx0, pooled, dst));
+-        } else {
+-            for (int64_t s = 0; s < n_stream; ++s) {
+-                ggml_tensor * src = ggml_view_2d(ctx0, pooled, idx_dim, n_rc, pooled->nb[1], s*pooled->nb[2]);
+-                ggml_tensor * dst = ggml_view_2d(ctx0, idxk_rows, idx_dim, n_rc, idxk_rows->nb[1],
+-                        idxk_c*idxk_rows->nb[1] + idxk_plan.streams[s]*idxk_rows->nb[2]);
+-                ggml_build_forward_expand(gf, ggml_cpy(ctx0, src, dst));
++        // [TAG_QSA_BOUNDED_REPOOL] each span is gathered, pooled, roped and stored before the next is built, so its
++        // scratch is dead when the next one allocates: peak ~ r*span*idx_dim*n_stream floats instead of r*n_rc*...
++        const int64_t n_span = span ? (n_rc + span - 1)/span : 1;
++        for (int64_t k = 0; k < n_span; ++k) {
++            const int64_t c0  = k*span;
++            const int64_t len = span ? std::min(span, n_rc - c0) : n_rc;
++            ggml_tensor * part = span == 0 ? pooled :
++                llama_qsa_pool_span(ctx0, k_all, inp->blk_cells, bc_base + c0, inp->blk_pos, c0, r, len, on_pooled, norm_rope);
++            if (contiguous) {
++                ggml_tensor * dst = ggml_view_3d(ctx0, idxk_rows, idx_dim, len, n_stream,
++                        idxk_rows->nb[1], idxk_rows->nb[2],
++                        (idxk_c + c0)*idxk_rows->nb[1] + idxk_plan.streams.front()*idxk_rows->nb[2]);
++                ggml_build_forward_expand(gf, ggml_cpy(ctx0, part, dst));
++            } else {
++                for (int64_t s = 0; s < n_stream; ++s) {
++                    ggml_tensor * src = ggml_view_2d(ctx0, part, idx_dim, len, part->nb[1], s*part->nb[2]);
++                    ggml_tensor * dst = ggml_view_2d(ctx0, idxk_rows, idx_dim, len, idxk_rows->nb[1],
++                            (idxk_c + c0)*idxk_rows->nb[1] + idxk_plan.streams[s]*idxk_rows->nb[2]);
++                    ggml_build_forward_expand(gf, ggml_cpy(ctx0, src, dst));
++                }
+             }
+         }
+         inp->idxk_layers++;
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 413d2ce42..6fa7352ea 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -282,6 +282,8 @@ if (NOT WIN32 OR NOT BUILD_SHARED_LIBS)
+     llama_build_and_test(test-qsa-idxk-cache.cpp)
+     llama_build_and_test(test-qsa-multi-seq.cpp) # QSA block isolation between the slots of a unified KV cache (no model)
+     target_include_directories(test-qsa-multi-seq PRIVATE ${PROJECT_SOURCE_DIR}/src)
++    llama_build_and_test(test-qsa-bounded-repool.cpp) # QSA-BOUNDED-REPOOL-1: chunked indexer re-pool == one-span re-pool
++    target_include_directories(test-qsa-bounded-repool PRIVATE ${PROJECT_SOURCE_DIR}/src)
+     llama_build_and_test(test-mixed-slot-graph-reuse.cpp)
+     target_include_directories(test-mixed-slot-graph-reuse PRIVATE ${CMAKE_SOURCE_DIR}/src)
+     llama_build_and_test(test-topk-exact.cpp)
+diff --git a/tests/test-qsa-multi-seq.cpp b/tests/test-qsa-multi-seq.cpp
+index 28daa8e6e..672f55a0e 100644
+--- a/tests/test-qsa-multi-seq.cpp
++++ b/tests/test-qsa-multi-seq.cpp
+@@ -717,12 +717,43 @@ static ggml_tensor * lifecycle_pool(ggml_context * ctx, const llama_qsa_seq_map
+     return ggml_reshape_3d(ctx, pooled, raw->ne[0], nr, 1);
+ }
+ 
++// [TAG_QSA_BOUNDED_REPOOL] the same tail as lifecycle_pool, cut into spans of `chunk` blocks (span-major blk_pos) and
++// stored span by span into store rows [c, n_blocks), as qwen4exp does when n_rc > LLAMA_QSA_REPOOL_CHUNK.
++static void lifecycle_pool_bounded(ggml_context * ctx, ggml_cgraph * graph, const llama_qsa_seq_map & m,
++        ggml_tensor * raw, ggml_tensor * weight, uint32_t c, int64_t chunk, ggml_tensor * store) {
++    const int64_t nr   = m.n_blocks - c;
++    const int64_t span = llama_qsa_repool_span(nr, chunk);
++    ggml_tensor * bc = ggml_new_tensor_2d(ctx, GGML_TYPE_I32, (int64_t) m.r*nr, 1);
++    ggml_tensor * bp = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, 4*nr);
++    std::copy(m.blk_cells.begin() + (size_t) c*m.r, m.blk_cells.end(), (int32_t *) bc->data);
++    for (int64_t sec = 0; sec < 4; ++sec) {
++        for (int64_t b = 0; b < nr; ++b) {
++            ((int32_t *) bp->data)[llama_qsa_blk_pos_index(sec, 0, b, 1, nr, span)] = m.blk_pos[c + b];
++        }
++    }
++    auto norm_rope = [&](ggml_tensor * t, ggml_tensor * pos) {
++        t = ggml_mul(ctx, ggml_rms_norm(ctx, t, 1e-6f), weight);
++        int sections[4] = { 2, 1, 1, 0 };
++        return ggml_rope_multi(ctx, t, pos, nullptr, 8, sections, GGML_ROPE_TYPE_MROPE, 262144,
++                10000000.0f, 1.0f, 0.0f, 1.0f, 32.0f, 1.0f);
++    };
++    const int64_t n_span = span ? (nr + span - 1)/span : 1;
++    for (int64_t k = 0; k < n_span; ++k) {
++        const int64_t c0  = k*span;
++        const int64_t len = span ? std::min(span, nr - c0) : nr;
++        ggml_tensor * part = llama_qsa_pool_span(ctx, raw, bc, c0, bp, c0, (int64_t) m.r, len,
++                [](ggml_tensor *) {}, norm_rope);
++        ggml_tensor * dst = ggml_view_3d(ctx, store, raw->ne[0], len, 1, store->nb[1], store->nb[2], (c + c0)*store->nb[1]);
++        ggml_build_forward_expand(graph, ggml_cpy(ctx, part, dst));
++    }
++}
++
+ // Model the persistent idxk_rows buffer and the runtime's single/multi/short-skip dispatch.
+ struct lifecycle_sim : sim {
+     static constexpr uint32_t dim = 8;
+     std::vector<float> idxk_rows;
+     llama_qsa_idxk_validity position;
+-    uint64_t checked = 0, skips = 0, single = 0, multi = 0;
++    uint64_t checked = 0, skips = 0, single = 0, multi = 0, bounded = 0;
+     uint32_t last_nk = 0;
+     bool grew = false, shrank = false;
+ 
+@@ -753,6 +784,23 @@ struct lifecycle_sim : sim {
+         ggml_tensor * full = lifecycle_pool(ctx.get(), ref, raw, weight, 0);
+         ggml_build_forward_expand(graph, full);
+         CHECK(ggml_graph_compute_with_ctx(ctx.get(), graph, 1) == GGML_STATUS_SUCCESS);
++        // [TAG_QSA_BOUNDED_REPOOL] the same post-edit re-pool in ~5 spans with an odd tail must write the same rows
++        if (m.n_blocks - c > 8) {
++            ggml_context_ptr bctx(ggml_init({ 48*1024*1024, nullptr, false }));
++            CHECK(bctx != nullptr);
++            ggml_tensor * braw    = ggml_dup_tensor(bctx.get(), raw);
++            ggml_tensor * bweight = ggml_dup_tensor(bctx.get(), weight);
++            ggml_tensor * bstore  = ggml_dup_tensor(bctx.get(), store);
++            std::memcpy(braw->data, raw->data, ggml_nbytes(raw));
++            std::memcpy(bweight->data, weight->data, ggml_nbytes(weight));
++            std::memcpy(bstore->data, idxk_rows.data(), ggml_nbytes(bstore));
++            ggml_cgraph * bgraph = ggml_new_graph_custom(bctx.get(), 4096, false);
++            const int64_t chunk = (m.n_blocks - c)/5 + 3;
++            lifecycle_pool_bounded(bctx.get(), bgraph, m, braw, bweight, c, chunk, bstore);
++            CHECK(ggml_graph_compute_with_ctx(bctx.get(), bgraph, 2) == GGML_STATUS_SUCCESS);
++            CHECK(std::memcmp(bstore->data, store->data, ggml_nbytes(store)) == 0);
++            ++bounded;
++        }
+         std::memcpy(idxk_rows.data(), store->data, ggml_nbytes(store));
+         for (uint32_t id = 0; id < m.n_blocks; ++id) {
+             CHECK(std::memcmp(idxk_rows.data() + (size_t) id*dim,
+@@ -848,7 +896,7 @@ static void test_cache_live_lifecycles() {
+         }
+         fresh.concurrent(2);
+         fresh.steady(2);
+-        CHECK(fresh.skips > 0 && fresh.single > 0 && fresh.multi > 0 && fresh.grew);
++        CHECK(fresh.skips > 0 && fresh.single > 0 && fresh.multi > 0 && fresh.grew && fresh.bounded > 0);
+         printf("fresh 2x6144 (ratio %u): %llu F32 rows bit-exact, %llu reused\n", r,
+                 (unsigned long long) fresh.checked, (unsigned long long) fresh.n_reused);
+ 
+@@ -869,7 +917,7 @@ static void test_cache_live_lifecycles() {
+             }
+             replace.concurrent(4);
+             replace.steady(4);
+-            CHECK(replace.grew && (!remove_all || replace.shrank));
++            CHECK(replace.grew && (!remove_all || replace.shrank) && replace.bounded > 0);
+             printf("replace 4x8192 -> 4x16384 (%s, ratio %u): %llu F32 rows bit-exact, %llu reused\n",
+                     remove_all ? "remove all" : "per slot", r,
+                     (unsigned long long) replace.checked, (unsigned long long) replace.n_reused);
