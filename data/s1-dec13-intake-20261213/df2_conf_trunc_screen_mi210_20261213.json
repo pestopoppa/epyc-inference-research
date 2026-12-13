@@ -1,0 +1,222 @@
+{
+  "task": "DF2-CONFIDENCE-TRUNC-SCREEN-1",
+  "base_commit": "b50185a54",
+  "target": "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+  "draft": "/mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf",
+  "train_telemetry": {
+    "name": "train_log",
+    "env": {
+      "LLAMA_DF2_CONF_LOG": "/mnt/raid0/llm/tmp/df2_conf_train_log.jsonl"
+    },
+    "tps": 177.896,
+    "alpha": 0.34674,
+    "draft_n": 3109,
+    "draft_n_accepted": 1078,
+    "predicted_n": 1536,
+    "predicted_ms": 8634.26,
+    "rows": [
+      {
+        "id": "train_code_ringbuf",
+        "sha16": "e6c7a6d446ed2380",
+        "predicted_n": 256,
+        "predicted_ms": 1585.156,
+        "draft_n": 563,
+        "draft_n_accepted": 173
+      },
+      {
+        "id": "train_math_euler",
+        "sha16": "681627f3cde0719d",
+        "predicted_n": 256,
+        "predicted_ms": 1119.24,
+        "draft_n": 411,
+        "draft_n_accepted": 196
+      },
+      {
+        "id": "train_sys_numa",
+        "sha16": "b3419f309ef14f94",
+        "predicted_n": 256,
+        "predicted_ms": 1251.543,
+        "draft_n": 456,
+        "draft_n_accepted": 189
+      },
+      {
+        "id": "train_json_schema",
+        "sha16": "82e3070e3c50f024",
+        "predicted_n": 256,
+        "predicted_ms": 1019.008,
+        "draft_n": 378,
+        "draft_n_accepted": 201
+      },
+      {
+        "id": "train_prose_history",
+        "sha16": "623a48e9f33958f6",
+        "predicted_n": 256,
+        "predicted_ms": 2272.659,
+        "draft_n": 791,
+        "draft_n_accepted": 138
+      },
+      {
+        "id": "train_algo_dp",
+        "sha16": "6645dc24c4549690",
+        "predicted_n": 256,
+        "predicted_ms": 1386.655,
+        "draft_n": 510,
+        "draft_n_accepted": 181
+      }
+    ],
+    "log_notes": [
+      "0.08.560.927 I slot      release: id  0 | task 158 | stop processing: n_tokens = 316, truncated = 0",
+      "0.09.750.680 I slot      release: id  0 | task 228 | stop processing: n_tokens = 310, truncated = 0",
+      "0.12.209.177 I slot      release: id  0 | task 286 | stop processing: n_tokens = 318, truncated = 0",
+      "0.13.778.174 I slot      release: id  0 | task 407 | stop processing: n_tokens = 307, truncated = 0",
+      "0.13.782.919 I df2-conf: cycles=455 total_drafted=3185 total_truncated_tokens=0 mean_draft_len=7.000"
+    ]
+  },
+  "calibration": {
+    "cycles": 455,
+    "observations": 1491,
+    "ece": 0.06505,
+    "rates": [
+      0.025,
+      0.075,
+      0.0,
+      0.09825,
+      0.17133,
+      0.23263,
+      0.23695,
+      0.43703,
+      0.28204,
+      0.3405,
+      0.37613,
+      0.2856,
+      0.43111,
+      0.512,
+      0.51455,
+      0.70341,
+      0.81734,
+      0.80897,
+      0.83528,
+      0.96808
+    ],
+    "counts": [
+      0,
+      0,
+      3,
+      10,
+      29,
+      35,
+      39,
+      44,
+      53,
+      41,
+      58,
+      41,
+      60,
+      50,
+      54,
+      46,
+      48,
+      74,
+      94,
+      712
+    ],
+    "calib_path": "/mnt/raid0/llm/tmp/df2_conf_calib_20bins.txt"
+  },
+  "abba_summary": {
+    "fixed_devsel": {
+      "tps_abba_mean": 177.645,
+      "tps_reps": [
+        178.683,
+        176.607
+      ],
+      "alpha_mean": 0.34463,
+      "draft_n_per_rep": 3128,
+      "accepted_per_rep": 1078,
+      "greedy_match_vs_fixed_devsel": "6/6",
+      "greedy_match_vs_fixed_hostsel": "6/6",
+      "log_notes": [
+        "0.07.055.853 I slot      release: id  0 | task 104 | stop processing: n_tokens = 330, truncated = 0",
+        "0.09.071.076 I slot      release: id  0 | task 157 | stop processing: n_tokens = 322, truncated = 0",
+        "0.10.567.192 I slot      release: id  0 | task 255 | stop processing: n_tokens = 313, truncated = 0",
+        "0.12.306.572 I slot      release: id  0 | task 326 | stop processing: n_tokens = 306, truncated = 0",
+        "0.13.922.473 I slot      release: id  0 | task 411 | stop processing: n_tokens = 307, truncated = 0"
+      ]
+    },
+    "fixed_hostsel": {
+      "tps_abba_mean": 178.219,
+      "tps_reps": [
+        179.364,
+        177.074
+      ],
+      "alpha_mean": 0.34463,
+      "draft_n_per_rep": 3128,
+      "accepted_per_rep": 1078,
+      "greedy_match_vs_fixed_devsel": "6/6",
+      "greedy_match_vs_fixed_hostsel": "6/6",
+      "log_notes": [
+        "0.07.051.223 I slot      release: id  0 | task 104 | stop processing: n_tokens = 330, truncated = 0",
+        "0.09.068.009 I slot      release: id  0 | task 157 | stop processing: n_tokens = 322, truncated = 0",
+        "0.10.515.641 I slot      release: id  0 | task 255 | stop processing: n_tokens = 313, truncated = 0",
+        "0.12.223.531 I slot      release: id  0 | task 326 | stop processing: n_tokens = 306, truncated = 0",
+        "0.13.817.539 I slot      release: id  0 | task 411 | stop processing: n_tokens = 307, truncated = 0"
+      ],
+      "delta_vs_fixed_devsel_pct": 0.32,
+      "delta_vs_fixed_hostsel_pct": 0.0
+    },
+    "trunc_t0p25": {
+      "tps_abba_mean": 122.71,
+      "tps_reps": [
+        124.992,
+        120.427
+      ],
+      "alpha_mean": 0.4139,
+      "draft_n_per_rep": 2532,
+      "accepted_per_rep": 1048,
+      "greedy_match_vs_fixed_devsel": "0/6",
+      "greedy_match_vs_fixed_hostsel": "0/6",
+      "log_notes": [
+        "0.10.629.653 I slot      release: id  0 | task 170 | stop processing: n_tokens = 322, truncated = 0",
+        "0.12.958.741 I slot      release: id  0 | task 256 | stop processing: n_tokens = 313, truncated = 0",
+        "0.15.694.432 I slot      release: id  0 | task 341 | stop processing: n_tokens = 306, truncated = 0",
+        "0.17.920.691 I slot      release: id  0 | task 437 | stop processing: n_tokens = 307, truncated = 0",
+        "0.17.926.773 I df2-conf: cycles=484 total_drafted=2587 total_truncated_tokens=801 mean_draft_len=5.345"
+      ],
+      "delta_vs_fixed_devsel_pct": -30.92,
+      "delta_vs_fixed_hostsel_pct": -31.15
+    },
+    "trunc_t0p10": {
+      "tps_abba_mean": 132.404,
+      "tps_reps": [
+        133.243,
+        131.564
+      ],
+      "alpha_mean": 0.35055,
+      "draft_n_per_rep": 3001,
+      "accepted_per_rep": 1052,
+      "greedy_match_vs_fixed_devsel": "0/6",
+      "greedy_match_vs_fixed_hostsel": "0/6",
+      "log_notes": [
+        "0.10.723.455 I slot      release: id  0 | task 182 | stop processing: n_tokens = 322, truncated = 0",
+        "0.12.875.096 I slot      release: id  0 | task 268 | stop processing: n_tokens = 313, truncated = 0",
+        "0.14.985.394 I slot      release: id  0 | task 353 | stop processing: n_tokens = 306, truncated = 0",
+        "0.16.845.851 I slot      release: id  0 | task 436 | stop processing: n_tokens = 307, truncated = 0",
+        "0.16.851.865 I df2-conf: cycles=483 total_drafted=3080 total_truncated_tokens=301 mean_draft_len=6.377"
+      ],
+      "delta_vs_fixed_devsel_pct": -25.47,
+      "delta_vs_fixed_hostsel_pct": -25.71
+    }
+  },
+  "verdict": "DROP",
+  "date": "2026-12-13",
+  "session": "S1",
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v14-df2-conf-20261213",
+  "hip_graph_reuse_mechanism": {
+    "fixed_devsel_graphs_reused": 433,
+    "fixed_hostsel_graphs_reused": 433,
+    "trunc_t0p10_graphs_reused": 296,
+    "trunc_t0p10_stats": "cycles=483 total_drafted=3080 total_truncated_tokens=301 mean_draft_len=6.377",
+    "trunc_t0p25_graphs_reused": 180,
+    "trunc_t0p25_stats": "cycles=484 total_drafted=2587 total_truncated_tokens=801 mean_draft_len=5.345",
+    "root_cause": "DFlash2 lattice probabilities are genuinely well-calibrated (ECE=0.0651, monotonic 0.025->0.968 across 20 bins) and host-select costs 0% (178.22 vs 177.65 t/s, 6/6 greedy match), BUT dynamic early truncation varies verify batch size M in {3..8} every step, thrashing MI210 HIP-graph reuse (433 -> 296 -> 180 graphs reused, -31.6%..-58.4%) while saving zero parallel-block DFlash2 draft compute and forfeiting accepted tokens (1078 -> 1048) + breaking variable-M FP16 GEMM greedy bit-identity (0/6)."
+  }
+}
