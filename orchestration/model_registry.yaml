@@ -1032,7 +1032,7 @@ server_mode:
         kv_quant: {k: q8_0, v: q8_0}
         kv_unified: false
         v12_fallback_kv_flag: --no-kv-unified
-        args: -ngl 99 -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -c 1048576
+        args: -ngl 99 -fa on -np 4 -c 1048576 --no-kv-unified -ctk q8_0 -ctv q8_0 --no-mmap --jinja --fit off  # PURE (no -md MTP); no --reasoning off (per-request via --jinja)
         receipts: [data/2026-12-12/Q4W40-GROUPED-MOE-MI210.json, data/2026-12-12/QSA-1M-NIAH-CERT-MI210.json]
         draft: /mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf  # on disk 2026-12-12; see Q4W40 receipt for DFlash2 arm
     ngl: all
@@ -1415,6 +1415,8 @@ server_mode:
         cpus: 48-95  # full cool Nodes 2+3; 0% traffic on Node 0/1; strictly disjoint from 0-47 (:8000/:8090/:9000/:9002)
         cpu_shape: CPU_48T_COOL_NODES23
         threads: 48
+        args: -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified --no-mmap -np 2 -c 131072 -b 2048 -ub 2048 --jinja --cache-ram 32768 --ctx-checkpoints 32
+        chat_template_file: /mnt/raid0/llm/models/chat-templates/deepseek-v41-flash-epyc-v1.jinja  # pinned; same as architect_general.chat_template_file
         operator_stated_tps: 15  # approximate, operator-supplied; no receipt cited, so unverified
         gpu1_concurrent_shape: {cpu_shape: CPU_32T_COOL_DISJOINT, cpus: '48-63,80-95', threads: 32, omp_num_threads: '32', reason: excludes ROCm1 GPU_Q2_LANE 64-71}
         lora_adapter: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/ds41f-1017-heretic-s25-lora.gguf  # 2.03 MB, 76 F32 tensors on blk.2..39.attn_output_b.weight; zero 468 GB duplication
@@ -8096,8 +8098,8 @@ roles:
         device: ROCm1
         model: /mnt/raid0/llm/models/exl3-gguf/Qwen3.8-Flash-Next-EXL3-3.05bpw/model-00001-of-00002.gguf  # shard 2 is a symlink to exl3-gguf/qwen4exp-ple-table-ud-iq4nl.split2of2.gguf
         draft: /mnt/raid0/llm/models/incoai/Qwen3.8-Flash-Next-DFlash2-GGUF/Qwen3.8-Flash-Next-DFlash2-Q8_0.gguf
-        env: {HIP_VISIBLE_DEVICES: '1'}
-        args: -ngl 99 -ot per_layer_token_embd=CPU -fa on -ctk q8_0 -ctv q4_0 -b 2048 -ub 2048 --cache-ram 0 --reasoning off --fit off
+        env: {HIP_VISIBLE_DEVICES: '1', LLAMA_DFLASH_NP4_NMAX: '3'}
+        args: -ngl 99 -ot per_layer_token_embd=CPU -ngld 99 --spec-type draft-dflash --spec-draft-n-max 7 --spec-draft-p-min 0.0 -fa on -ctk q8_0 -ctv q4_0 --kv-unified --no-mmap -np 4 -c 268288 -b 2048 -ub 1024 --ctx-checkpoints 8 --checkpoint-min-step 8192 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --jinja --fit off  # S1 v13.1 EIR@d9a124d21 recipe; no --reasoning off (per-request via --jinja)
         measured:
           niah_240K_9of9_exact: true  # 245.6-245.8K tokens, np1 -c 262144
           niah_decode_tps_range: [37.95, 46.22]
