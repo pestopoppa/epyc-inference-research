@@ -1,0 +1,234 @@
+{
+  "schema": "epyc.phase1_v13p1_4tier_baseline.v1",
+  "created_utc": "2026-12-13T16:14:14.401852+00:00",
+  "kernel": {
+    "branch": "production-consolidated-v13.1",
+    "sha": "b50185a545b9a21511a828424ae4be5f69121d56",
+    "build": "b11518",
+    "flags": [
+      "-DGGML_IQK_FLASH_ATTENTION=ON",
+      "-DLLAMA_LLGUIDANCE=ON"
+    ]
+  },
+  "views": {
+    "epyc_orchestrator": "96b6b363",
+    "epyc_inference_research": "870f4889c"
+  },
+  "thermals_before": {
+    "GPU[0]:Temperature (Sensor edge) (C)": "39.0",
+    "GPU[0]:Temperature (Sensor junction) (C)": "39.0",
+    "GPU[0]:Temperature (Sensor memory) (C)": "38.0",
+    "GPU[0]:Temperature (Sensor HBM 0) (C)": "37.0",
+    "GPU[0]:Temperature (Sensor HBM 1) (C)": "36.0",
+    "GPU[0]:Temperature (Sensor HBM 2) (C)": "36.0",
+    "GPU[0]:Temperature (Sensor HBM 3) (C)": "38.0",
+    "GPU[1]:Temperature (Sensor edge) (C)": "37.0",
+    "GPU[1]:Temperature (Sensor junction) (C)": "41.0",
+    "GPU[1]:Temperature (Sensor memory) (C)": "43.0",
+    "GPU[1]:Temperature (Sensor HBM 0) (C)": "39.0",
+    "GPU[1]:Temperature (Sensor HBM 1) (C)": "40.0",
+    "GPU[1]:Temperature (Sensor HBM 2) (C)": "38.0",
+    "GPU[1]:Temperature (Sensor HBM 3) (C)": "43.0",
+    "GPU[0]:VRAM Total Used Memory (B)": "65112416256",
+    "GPU[1]:VRAM Total Used Memory (B)": "40237412352",
+    "k10temp/Tctl": 42.9
+  },
+  "tier_direct_probes": {
+    "gpu0_8070_qwen4_q4km": [
+      {
+        "prompt": "math",
+        "http": 200,
+        "wall_s": 0.148,
+        "pp_tps": 387.71,
+        "tg_tps": 131.36,
+        "n_tokens": 5,
+        "answer_preview": "1610",
+        "math_exact": true
+      },
+      {
+        "prompt": "code",
+        "http": 200,
+        "wall_s": 0.387,
+        "pp_tps": 450.89,
+        "tg_tps": 146.62,
+        "n_tokens": 42,
+        "answer_preview": "```python\ndef fib(n):\n    a, b = 0, 1\n    for _ in range(n): a, b = b, a + b\n    return a\n```",
+        "math_exact": null
+      }
+    ],
+    "gpu1_8083_q38fn_exl3_df2": [
+      {
+        "prompt": "math",
+        "http": 200,
+        "wall_s": 0.393,
+        "pp_tps": 123.78,
+        "tg_tps": 36.8,
+        "n_tokens": 5,
+        "answer_preview": "1610",
+        "math_exact": true
+      },
+      {
+        "prompt": "code",
+        "http": 200,
+        "wall_s": 0.639,
+        "pp_tps": 128.26,
+        "tg_tps": 123.78,
+        "n_tokens": 42,
+        "answer_preview": "```python\ndef fib(n):\n    a, b = 0, 1\n    for _ in range(n): a, b = b, a + b\n    return a\n```",
+        "math_exact": null
+      }
+    ],
+    "cpu_8074_ds41f_heretic_lora": [
+      {
+        "prompt": "math",
+        "http": 200,
+        "wall_s": 2.184,
+        "pp_tps": 51.68,
+        "tg_tps": 14.71,
+        "n_tokens": 24,
+        "answer_preview": "37 * 43 = 1591. 1591 + 19 = 1610.</think>1610",
+        "math_exact": true
+      },
+      {
+        "prompt": "code",
+        "http": 200,
+        "wall_s": 2.982,
+        "pp_tps": 64.32,
+        "tg_tps": 15.04,
+        "n_tokens": 36,
+        "answer_preview": "def fib(n):\n    a, b = 0, 1\n    for _ in range(n): a, b = b, a + b\n    return a",
+        "math_exact": null
+      }
+    ]
+  },
+  "llguidance_json_schema_probes": {
+    "gpu0_8070_qwen4_q4km": {
+      "http": 200,
+      "wall_s": 0.492,
+      "tg_tps": 135.09,
+      "valid_schema_json": true,
+      "parsed": {
+        "action": "escalate",
+        "target_role": "coder_escalation",
+        "confidence": 0.95
+      },
+      "raw_preview": "{\n  \"action\": \"escalate\",\n  \"target_role\": \"coder_escalation\",\n  \"confidence\": 0.95\n}"
+    },
+    "gpu1_8083_q38fn_exl3_df2": {
+      "http": 200,
+      "wall_s": 1.145,
+      "tg_tps": 42.8,
+      "valid_schema_json": true,
+      "parsed": {
+        "action": "answer",
+        "target_role": "coder_escalation",
+        "confidence": 0.95
+      },
+      "raw_preview": "{\n  \"action\": \"answer\",\n  \"target_role\": \"coder_escalation\",\n  \"confidence\": 0.95\n}"
+    },
+    "cpu_8074_ds41f_heretic_lora": {
+      "http": 200,
+      "wall_s": 2.669,
+      "tg_tps": 14.97,
+      "valid_schema_json": true,
+      "parsed": {
+        "action": "escalate",
+        "target_role": "architect_general",
+        "confidence": 0.9
+      },
+      "raw_preview": "{\"action\": \"escalate\", \"target_role\": \"architect_general\", \"confidence\": 0.9}"
+    }
+  },
+  "orchestrator_8000_routing_probes": {
+    "frontdoor_direct_math": {
+      "http": 200,
+      "wall_s": 0.943,
+      "routed_to": "frontdoor",
+      "role_history": [
+        "frontdoor"
+      ],
+      "mode": "direct",
+      "turns": 1,
+      "tools_called": [],
+      "predicted_tps": 129.18,
+      "answer_preview": "1610"
+    },
+    "architect_general_8074": {
+      "http": 200,
+      "wall_s": 3.653,
+      "routed_to": "architect_general",
+      "role_history": [
+        "architect_general"
+      ],
+      "mode": "direct",
+      "turns": 1,
+      "tools_called": [],
+      "predicted_tps": 15.01,
+      "answer_preview": "NPS4 with interleave=2,3 splits memory into four NUMA nodes with two memory controllers per node, enabling finer-grained locality and lower latency for workload"
+    },
+    "frontdoor_repl_python": {
+      "http": 200,
+      "wall_s": 0.462,
+      "routed_to": "frontdoor",
+      "role_history": [
+        "frontdoor"
+      ],
+      "mode": "repl",
+      "turns": 1,
+      "tools_called": [],
+      "predicted_tps": 109.77,
+      "answer_preview": "1610"
+    }
+  },
+  "ds41f_lora_adapters": [
+    {
+      "id": 0,
+      "path": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/ds41f-1017-heretic-s25-lora.gguf",
+      "scale": 1.0,
+      "task_name": "",
+      "prompt_prefix": ""
+    }
+  ],
+  "sec_exec_audit_counts": {
+    "file": "logs/tool_call_audit.jsonl",
+    "seen_hosts_file": "logs/tool_audit_seen_hosts.txt",
+    "seen_hosts_exists": true,
+    "total_calls": 7,
+    "by_tool": {
+      "run_python_code": 4,
+      "web_fetch": 3
+    },
+    "by_outcome": {
+      "ok": 6,
+      "refused": 1
+    },
+    "first_seen_true": 2,
+    "first_seen_false": 1,
+    "write_outside_root_checked": 4
+  },
+  "thermals_after": {
+    "GPU[0]:Temperature (Sensor edge) (C)": "40.0",
+    "GPU[0]:Temperature (Sensor junction) (C)": "40.0",
+    "GPU[0]:Temperature (Sensor memory) (C)": "39.0",
+    "GPU[0]:Temperature (Sensor HBM 0) (C)": "37.0",
+    "GPU[0]:Temperature (Sensor HBM 1) (C)": "37.0",
+    "GPU[0]:Temperature (Sensor HBM 2) (C)": "37.0",
+    "GPU[0]:Temperature (Sensor HBM 3) (C)": "39.0",
+    "GPU[1]:Temperature (Sensor edge) (C)": "38.0",
+    "GPU[1]:Temperature (Sensor junction) (C)": "41.0",
+    "GPU[1]:Temperature (Sensor memory) (C)": "43.0",
+    "GPU[1]:Temperature (Sensor HBM 0) (C)": "39.0",
+    "GPU[1]:Temperature (Sensor HBM 1) (C)": "40.0",
+    "GPU[1]:Temperature (Sensor HBM 2) (C)": "38.0",
+    "GPU[1]:Temperature (Sensor HBM 3) (C)": "43.0",
+    "GPU[0]:VRAM Total Used Memory (B)": "65112440832",
+    "GPU[1]:VRAM Total Used Memory (B)": "40237555712",
+    "k10temp/Tctl": 55.6
+  },
+  "reasoning_default_finding": {
+    "gpu0_8070_default_without_kwarg": "finish=length content=empty reasoning_len=229",
+    "gpu1_8083_default_without_kwarg": "finish=length content=empty reasoning_len=241 (caused :8000 coder_escalation empty-stream circuit open!)",
+    "cpu_8074_default_without_kwarg": "finish=stop content=empty reasoning_len=0",
+    "recommendation": "Add --reasoning off on :8070 & :8083 (or ensure orchestrator sends chat_template_kwargs.enable_thinking=False on coder_escalation/worker_summarize) before Phase 2 EvalTower"
+  }
+}
