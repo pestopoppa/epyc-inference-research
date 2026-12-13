@@ -1,0 +1,86 @@
+{
+  "receipt_id": "e23-supercharged-scorecard-1516-1519-20261213",
+  "captured_utc": "2026-12-13T23:25:00Z",
+  "orchestrator_sha": "82368be9",
+  "next_wave_head_sha": "8288d83b",
+  "era": "E23-autopilot-relaunch-v13p1-speed",
+  "stack_release": "production-consolidated-v13.1@b50185a54",
+  "trials": [
+    {
+      "trial_id": 1516,
+      "surface": "chat_summarization",
+      "params": {"chat.summarization_threshold_tokens": 13112},
+      "aggregate_speed_tps": 69.46,
+      "per_slot_speed_tps": 19.36,
+      "task_rate_qph": 324.94,
+      "reliability": 0.94,
+      "infra_errors": 1,
+      "answer_without_generation_excluded": 0,
+      "quality": 1.4681,
+      "pareto_status": "frontier",
+      "hypervolume": 291.4669,
+      "north_star": {"quality_rescue_per_8074_s": 0.1810, "tokens_per_solved_task": 1839.0, "decision_model_coverage_pct": null}
+    },
+    {
+      "trial_id": 1517,
+      "surface": "chat_review_skip",
+      "params": {"chat.review_skip_q_threshold": 0.581089},
+      "aggregate_speed_tps": 62.30,
+      "per_slot_speed_tps": 22.41,
+      "task_rate_qph": 283.51,
+      "reliability": 0.96,
+      "infra_errors": 1,
+      "answer_without_generation_excluded": 0,
+      "quality": 1.3750,
+      "pareto_status": "dominated",
+      "hypervolume": 296.5346,
+      "safety_violation": "quality_regression_vs_legacy_v10_1.500_baseline",
+      "north_star": {"quality_rescue_per_8074_s": 0.1446, "tokens_per_solved_task": 1915.7}
+    },
+    {
+      "trial_id": 1518,
+      "surface": "monitor",
+      "params": {"monitor.entropy_threshold": 3.49816, "monitor.repetition_threshold": 0.57536, "monitor.entropy_spike_threshold": 3.19598},
+      "aggregate_speed_tps": 84.62,
+      "per_slot_speed_tps": 21.75,
+      "task_rate_qph": 371.03,
+      "reliability": 0.98,
+      "infra_errors": 0,
+      "answer_without_generation_excluded": 0,
+      "quality": 1.4082,
+      "pareto_status": "dominated",
+      "hypervolume": 339.5877,
+      "safety_violation": "quality_regression_vs_legacy_v10_1.500_baseline",
+      "north_star": {"quality_rescue_per_8074_s": null, "tokens_per_solved_task": 1676.1}
+    },
+    {
+      "trial_id": 1519,
+      "surface": "escalation",
+      "params": {"escalation.max_retries": 2, "escalation.max_escalations": 5},
+      "aggregate_speed_tps": 65.26,
+      "quality": 1.3750,
+      "outcome": "triggered_3_consecutive_rollback_against_legacy_1.500_baseline"
+    }
+  ],
+  "live_incidents_caught_and_fixed": [
+    {
+      "incident": ":8197 elephant-1 abort llama-context.cpp:2931 (n_ubatch 512 < n_tokens)",
+      "live_fix": "relaunched detached pid=2407001 with -b 4096 -ub 4096 (verified 787-token HTTP 200)",
+      "code_fix": "epyc-orchestrator@e4928d62"
+    },
+    {
+      "incident": "decision_model_coverage_pct=null & routing_distribution[unknown]=0.50",
+      "code_fix": "epyc-orchestrator@e4928d62"
+    },
+    {
+      "incident": "2-question :8198 pre-routing gate took ~1.39s/req (~35% wall time) under Euler kv=overwrite",
+      "code_fix": "epyc-orchestrator@318de0c4 (single 4-way A/B/C/D question + max_prob<0.50 abstention -> :8197 tie-break)"
+    },
+    {
+      "incident": "Trial 1519 rollback restored stale 1024-d multitier_v10_20260810 production_best over live 256-d sessions/ and crashed on symlink rmtree(STRATEGY_STORE_DIR)",
+      "recovery": "Restored pristine 256-d sessions/ from 20261213_222347 (64,515 rows, 5/5 semantic PASS mean=1.0000) + re-seeded v13.1 episodes",
+      "code_fix": "epyc-orchestrator@8288d83b"
+    }
+  ],
+  "operator_approved_promotions_queued": ["architect_delegation=True (ad799176)", "parallel_execution=True (ad799176)"]
+}
