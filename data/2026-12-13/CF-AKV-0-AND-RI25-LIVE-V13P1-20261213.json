@@ -1,0 +1,48 @@
+{
+  "task_id": "CF-AKV-0-AND-RI25-LIVE-V13P1-20261213",
+  "zero_inference": true,
+  "gpu_touches": 0,
+  "cf_akv0": {
+    "trajectory_files": 133,
+    "turn_events": 285,
+    "turn_count_distribution": {
+      "1": 59,
+      "2": 34,
+      "3": 18,
+      "4": 14,
+      "5": 3,
+      "6": 2,
+      "7": 3
+    },
+    "multi_turn_files": 74,
+    "max_turns": 7,
+    "max_prompt_tokens": 3986,
+    "tool_output_chars_total": 25474,
+    "roles": {
+      "coder_escalation": 142,
+      "frontdoor": 128,
+      "architect_general": 15
+    },
+    "stale_tool_share_observed": null,
+    "stale_note": "no repl_tool_use/repl_tool_result events (133/133 files lack them); per-turn attribution absent so stale share not computable",
+    "steps_ge_48K": 0,
+    "share_ge_48K": 0.0,
+    "long_loops(>=8 turns & final>16K)": 0,
+    "files_gt_16k_tokens": 0,
+    "gates": {
+      "min_long_loops": 20,
+      "stale_share_min": 0.4,
+      "gt48k_share_min": 0.2
+    },
+    "verdict": "BLOCKED_INSUFFICIENT_ORCHESTRATOR_TRACES (screen signal INSUFFICIENT_DATA)",
+    "needs": "TOC-SUPERSEDE-REPL-LOG emission (per-turn tool_result text) AND tasks >=8 turns with final prompt >16K; current max 7 turns / 3,986 tok"
+  },
+  "ri25": {
+    "records_found": 0,
+    "delegation_records_files_found": 0,
+    "default_path": "logs/delegation_records/delegation_records.jsonl (dir absent in both roots)",
+    "status": "NO_DATA",
+    "capture_flag": "ORCHESTRATOR_FEATURE_RI25_DELEGATION_RECORD_CAPTURE=0 in running :8000 process env; default off",
+    "enable_needed": true
+  }
+}

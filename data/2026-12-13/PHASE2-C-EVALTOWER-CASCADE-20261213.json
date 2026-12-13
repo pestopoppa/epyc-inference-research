@@ -1,0 +1,231 @@
+{
+  "schema": "epyc.phase2_c_evaltower_cascade.v1",
+  "created_utc": "2026-12-13T19:06:48.909592+00:00",
+  "orchestrator_sha": "b7f18706",
+  "kernel_sha": "b50185a545b9a21511a828424ae4be5f69121d56",
+  "verdict": "PARTIAL",
+  "summary": {
+    "n_total": 12,
+    "pass_total": 11,
+    "wilson_95_total": [
+      0.6461,
+      0.9851
+    ],
+    "http_200_total": 12,
+    "n_cascade": 6,
+    "pass_cascade": 5,
+    "wilson_95_cascade": [
+      0.4365,
+      0.9699
+    ],
+    "cascade_strategy_triggered": 6,
+    "cascade_resolved_at_tier2": 6,
+    "cascade_wall_median_s": 12.303,
+    "speedup_vs_sprint_b_full_8074_x": 4.89,
+    "health_after": {
+      "status": "ok",
+      "models_loaded": 3,
+      "degraded_reasons": null
+    },
+    "sprint_c_trajectory_files": 3,
+    "sprint_c_trajectory_event_kinds": {
+      "unknown": 12
+    }
+  },
+  "thermals_after": {
+    "GPU[0]\t\t: Temperature (Sensor junction) (C)": "50.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 0) (C)": "48.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 1) (C)": "48.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 2) (C)": "48.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 3) (C)": "50.0",
+    "GPU[1]\t\t: Temperature (Sensor junction) (C)": "50.0",
+    "GPU[1]\t\t: Temperature (Sensor HBM 0) (C)": "47.0",
+    "GPU[1]\t\t: Temperature (Sensor HBM 1) (C)": "49.0",
+    "GPU[1]\t\t: Temperature (Sensor HBM 2) (C)": "47.0",
+    "GPU[1]\t\t: Temperature (Sensor HBM 3) (C)": "51.0"
+  },
+  "rows": [
+    {
+      "tier": "T0",
+      "case_id": "t0_math_direct",
+      "http": 200,
+      "pass": true,
+      "wall_s": 1.215,
+      "routed_to": "frontdoor",
+      "role_history": [
+        "frontdoor"
+      ],
+      "routing_strategy": "learned",
+      "turns": 1,
+      "answer_preview": "1610"
+    },
+    {
+      "tier": "T0",
+      "case_id": "t0_repl_primes",
+      "http": 200,
+      "pass": true,
+      "wall_s": 2.584,
+      "routed_to": "frontdoor",
+      "role_history": [
+        "frontdoor"
+      ],
+      "routing_strategy": "learned",
+      "turns": 1,
+      "answer_preview": "1060"
+    },
+    {
+      "tier": "T0",
+      "case_id": "t0_json_hil_lb1a",
+      "http": 200,
+      "pass": true,
+      "wall_s": 2.43,
+      "routed_to": "frontdoor",
+      "role_history": [
+        "frontdoor"
+      ],
+      "routing_strategy": "learned",
+      "turns": 1,
+      "answer_preview": "[{\"id\":1,\"host\":\"epyc-01\",\"status\":\"ok\"},{\"id\":2,\"host\":\"epyc-02\",\"status\":\"ok\"},{\"id\":3,\"host\":\"epyc-03\",\"status\":\"ok\"}"
+    },
+    {
+      "tier": "T1",
+      "case_id": "t1_coder_repl_lev",
+      "http": 200,
+      "pass": true,
+      "wall_s": 5.257,
+      "routed_to": "coder_escalation",
+      "role_history": [
+        "coder_escalation"
+      ],
+      "routing_strategy": "explicit",
+      "turns": 1,
+      "answer_preview": "3,3"
+    },
+    {
+      "tier": "T1",
+      "case_id": "t1_coder_repl_stats",
+      "http": 200,
+      "pass": true,
+      "wall_s": 13.861,
+      "routed_to": "coder_escalation",
+      "role_history": [
+        "coder_escalation"
+      ],
+      "routing_strategy": "explicit",
+      "turns": 2,
+      "answer_preview": "9455"
+    },
+    {
+      "tier": "T2",
+      "case_id": "t2_short_arch_8074",
+      "http": 200,
+      "pass": true,
+      "wall_s": 3.654,
+      "routed_to": "architect_general",
+      "role_history": [
+        "architect_general"
+      ],
+      "routing_strategy": "explicit",
+      "turns": 1,
+      "answer_preview": "To solve for x: 5x + 7 = 122. Subtract 7 from both sides: 5x = 115. Divide by 5: x = 23.</think>23"
+    },
+    {
+      "tier": "T2_CASCADE",
+      "case_id": "t2c_01_tts_glibc",
+      "prompt_chars": 18787,
+      "http": 200,
+      "pass": true,
+      "missing": [],
+      "wall_s": 13.834,
+      "routed_to": "coder_escalation",
+      "role_history": [
+        "frontdoor",
+        "coder_escalation"
+      ],
+      "routing_strategy": "tier2_first_consultation_cascade",
+      "answer_preview": "# The recommendation and explanation.\n# Recommendation: Rebuild primary binary against GLIBC 2.39 (lower-risk, preserves container image stability).\n# Upgrading"
+    },
+    {
+      "tier": "T2_CASCADE",
+      "case_id": "t2c_02_numa_spill",
+      "prompt_chars": 18767,
+      "http": 200,
+      "pass": false,
+      "missing": [
+        "--membind=2,3"
+      ],
+      "wall_s": 10.773,
+      "routed_to": "coder_escalation",
+      "role_history": [
+        "frontdoor",
+        "coder_escalation"
+      ],
+      "routing_strategy": "tier2_first_consultation_cascade",
+      "answer_preview": "// t2c_02_numa_spill :: cpu-ds41f-8074\nN0_spill = 18.95 // GiB\nnumactl_flag = --membind=0,1 // for cpu-ds41f-8074"
+    },
+    {
+      "tier": "T2_CASCADE",
+      "case_id": "t2c_03_read_file_tooloutput",
+      "prompt_chars": 18822,
+      "http": 200,
+      "pass": true,
+      "missing": [],
+      "wall_s": 15.793,
+      "routed_to": "coder_escalation",
+      "role_history": [
+        "frontdoor",
+        "coder_escalation"
+      ],
+      "routing_strategy": "tier2_first_consultation_cascade",
+      "answer_preview": "```python\n# t2c_03_read_file_tooloutput \u2013 unwrap at the boundary where pre-binding (environment.py:491) injects ToolOutput.\n# Contract: read_file(...) -> str | "
+    },
+    {
+      "tier": "T2_CASCADE",
+      "case_id": "t2c_04_circuit_breaker",
+      "prompt_chars": 18771,
+      "http": 200,
+      "pass": true,
+      "missing": [],
+      "wall_s": 15.223,
+      "routed_to": "coder_escalation",
+      "role_history": [
+        "frontdoor",
+        "coder_escalation"
+      ],
+      "routing_strategy": "tier2_first_consultation_cascade",
+      "answer_preview": "# Cannot verify \u2014 no access to epyc-orchestrator repo, commit f97e335f, or b-7741\n\n```sh\n# t2c_04_circuit_breaker / b-7741 / epyc-orchestrator@f97e335f\n# No cre"
+    },
+    {
+      "tier": "T2_CASCADE",
+      "case_id": "t2c_05_iqk_symbols",
+      "prompt_chars": 18767,
+      "http": 200,
+      "pass": true,
+      "missing": [],
+      "wall_s": 10.72,
+      "routed_to": "coder_escalation",
+      "role_history": [
+        "frontdoor",
+        "coder_escalation"
+      ],
+      "routing_strategy": "tier2_first_consultation_cascade",
+      "answer_preview": "```bash\n# Bundle: t2c_05_iqk_symbols | Node: b-7741 | Path: /health\n# Model: production-consolidated-v13.1@b50185a54\n# Script: verify_llama_cpp.sh -> check_cpu_"
+    },
+    {
+      "tier": "T2_CASCADE",
+      "case_id": "t2c_06_cow_fork_drop",
+      "prompt_chars": 18723,
+      "http": 200,
+      "pass": true,
+      "missing": [],
+      "wall_s": 10.334,
+      "routed_to": "coder_escalation",
+      "role_history": [
+        "frontdoor",
+        "coder_escalation"
+      ],
+      "routing_strategy": "tier2_first_consultation_cascade",
+      "answer_preview": "```c\n// unshare -Urm failure: errno + path\n// HARNESS-COW-SANDBOX-FORK-1 on b-7741 / 0-37-generic\nerrno = EPERM;              // writing /proc/self/uid_map\npath"
+    }
+  ]
+}
