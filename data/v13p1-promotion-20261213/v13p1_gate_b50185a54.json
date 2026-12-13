@@ -1,0 +1,173 @@
+{
+  "schema": "v13p1_promotion_gate_v1",
+  "generated_utc": "2026-12-13T01:32:34Z",
+  "branch": "production-consolidated-v13.1",
+  "parent_commit": "940a961bf10a1f0663a0695acfb196e32b18ae61",
+  "commit": "b50185a545b9a21511a828424ae4be5f69121d56",
+  "short_sha": "b50185a54",
+  "build": "b11518",
+  "sealed_gpu_dir": "/mnt/raid0/llm/kernels/builds/gpu-20261213-b50185a54-v13.1",
+  "sha256sums_count": 35,
+  "ldd_clean_origin_rpath": true,
+  "fixes": [
+    "exl3.cu:948,981 fix M=33..63 uninitialized/NaN output (guard ws.alloc and stage3_out on bm>=64 instead of rows>=64); poisoned-output test-exl3-hip-parity 1984/1984 PASS",
+    "exl3.cu: 4-wave BK32 load_tile + GGML_HIP_EXL3_MOE_SMALL32=1 single-launch MoE path for M=17..32 (avg routes/expert <= 8)",
+    "fattn.cu:1305 enable zero-copy FA_ROWS_INPLACE for mixed K=Q8_0/V=Q4_0 (18/18 BITWISE_IDENTICAL live on 27B-EXL3, 4/4 TBO mixed-FA PASS) + fix FA_ROWS_VERIFY fused FWHT/sigmoid epilogue save/restore",
+    "fattn-gqa-verify.{cu,cuh} + fattn-kv-rows.cuh: guard -1 padding rows across legacy/minmax/RF7 kv_rows paths + test-kv-fa-rows-unified PASS",
+    "common/speculative.{h,cpp}: opt-in LLAMA_DFLASH_NP4_NMAX (default 0) capping active_slots>=4 DFlash2 draft width (+56% on MoE Q38FN 4x32k while keeping dense 27B-EXL3 at full nmax=7=141.56 sum)"
+  ],
+  "spill_audit": {
+    "exl3.cu.o": {
+      "kernels": 162,
+      "nonzero_private": 0,
+      "max_bytes": 0
+    },
+    "fattn-gqa-verify.cu.o": {
+      "kernels": 48,
+      "nonzero_private": 0,
+      "max_bytes": 0
+    },
+    "fattn.cu.o_rows_kernels": {
+      "kernels": 5,
+      "nonzero_private": 0,
+      "max_bytes": 0
+    }
+  },
+  "cpu_unit_suites": {
+    "test-kv-fa-rows-unified": "PASS",
+    "test-fold-guard-h12": "PASS",
+    "test-qsa-multi-seq": "PASS",
+    "test-cpu-qsa-mask-elide": "PASS",
+    "test-exl3": "PASS"
+  },
+  "uncontended_q38fn_4x32k_ablation_note": {
+    "q38fn_np4_32k_df2_nmax3_uncontended_sum_tps": 101.92,
+    "q38fn_np4_32k_pure_uncontended_sum_tps": 91.99,
+    "note": "task-14279 Q38FN 4x32k ran while S2 48T CPU bench overlapped cores 56-63; GPU 1 migrated to Node 0 cores 0-7 afterwards"
+  },
+  "mi210_gates": {
+    "test_exl3_hip_parity": {
+      "rc": 0,
+      "tail": "exl3m_5  MUL_MAT_ID  M=8   E=128 topk=8 native=1 svh=1 nhw=0 window=16 max_abs=4.768372e-07 rel_l2=3.443038e-07 oracle_rel_rms=2.012767e-04 ablate=0 ablate_oracle_rel_rms=0.000000e+00 PASS\nexl3m_5  MUL_MAT_ID  M=16  E=128 topk=8 native=1 svh=1 nhw=0 window=16 max_abs=5.364418e-07 rel_l2=3.505956e-07 oracle_rel_rms=2.092141e-04 ablate=0 ablate_oracle_rel_rms=0.000000e+00 PASS\nexl3m_5  MUL_MAT_ID  M=24  E=128 topk=8 native=1 svh=1 nhw=0 window=16 max_abs=5.960464e-07 rel_l2=3.504978e-07 oracle_rel_rms=2.067877e-04 ablate=1 ablate_oracle_rel_rms=7.424610e-06 PASS\nexl3m_5  MUL_MAT_ID  M=32  E=128 topk=8 native=1 svh=1 nhw=0 window=16 max_abs=5.215406e-07 rel_l2=3.498433e-07 oracle_rel_rms=2.088006e-04 ablate=1 ablate_oracle_rel_rms=1.241164e-05 PASS\nSUMMARY cases=1984 fail=0 PASS"
+    },
+    "q38fn_np4_32k_df2_nmax7": {
+      "name": "q38fn_np4_32k_df2_nmax7",
+      "status": "PASS",
+      "np": 4,
+      "depth": 32768,
+      "steady_sum_tps": 65.38,
+      "overlap_s": 11.5322,
+      "overlap_toks": 754,
+      "per_slot_tps": [
+        27.73,
+        14.19,
+        15.42,
+        14.07
+      ],
+      "warm_pp_mean": 828.6,
+      "acc_mean": 0.4564,
+      "vram_gib": 59.78,
+      "nonfinite_lines": 0,
+      "graph_warnings": 0
+    },
+    "q38fn_np4_32k_df2_nmax3": {
+      "name": "q38fn_np4_32k_df2_nmax3",
+      "status": "PASS",
+      "np": 4,
+      "depth": 32768,
+      "steady_sum_tps": 68.13,
+      "overlap_s": 15.8518,
+      "overlap_toks": 1080,
+      "per_slot_tps": [
+        20.19,
+        16.65,
+        14.52,
+        15.75
+      ],
+      "warm_pp_mean": 831.4,
+      "acc_mean": 0.6474,
+      "vram_gib": 59.78,
+      "nonfinite_lines": 0,
+      "graph_warnings": 0
+    },
+    "q38fn_np4_32k_pure": {
+      "name": "q38fn_np4_32k_pure",
+      "status": "PASS",
+      "np": 4,
+      "depth": 32768,
+      "steady_sum_tps": 79.47,
+      "overlap_s": 15.968,
+      "overlap_toks": 1269,
+      "per_slot_tps": [
+        19.47,
+        19.88,
+        19.86,
+        19.84
+      ],
+      "warm_pp_mean": 911.0,
+      "acc_mean": null,
+      "vram_gib": 54.91,
+      "nonfinite_lines": 0,
+      "graph_warnings": 0
+    },
+    "q38fn_kvu_np2_d128k": {
+      "name": "q38fn_kvu_np2_d128k",
+      "status": "PASS",
+      "np": 2,
+      "depth": 131072,
+      "steady_sum_tps": 85.88,
+      "overlap_s": 4.588,
+      "overlap_toks": 394,
+      "per_slot_tps": [
+        55.8,
+        34.1
+      ],
+      "warm_pp_mean": 713.4,
+      "acc_mean": 0.5576,
+      "vram_gib": 59.78,
+      "nonfinite_lines": 0,
+      "graph_warnings": 0
+    },
+    "m27b_exl3_np4_d2k_df2_nmax7": {
+      "name": "m27b_exl3_np4_d2k_df2_nmax7",
+      "status": "PASS",
+      "np": 4,
+      "depth": 2048,
+      "steady_sum_tps": 141.56,
+      "overlap_s": 7.1063,
+      "overlap_toks": 1006,
+      "per_slot_tps": [
+        44.98,
+        32.6,
+        27.24,
+        25.25
+      ],
+      "warm_pp_mean": 778.5,
+      "acc_mean": 0.5556,
+      "vram_gib": 27.36,
+      "nonfinite_lines": 0,
+      "graph_warnings": 0
+    },
+    "m27b_exl3_np4_d2k_df2_nmax3": {
+      "name": "m27b_exl3_np4_d2k_df2_nmax3",
+      "status": "PASS",
+      "np": 4,
+      "depth": 2048,
+      "steady_sum_tps": 100.88,
+      "overlap_s": 11.4396,
+      "overlap_toks": 1154,
+      "per_slot_tps": [
+        27.97,
+        25.12,
+        23.34,
+        20.53
+      ],
+      "warm_pp_mean": 797.5,
+      "acc_mean": 0.7306,
+      "vram_gib": 27.36,
+      "nonfinite_lines": 0,
+      "graph_warnings": 0
+    }
+  },
+  "cutover_command_pending_s2_cpu_build": "sudo chattr -i /mnt/raid0/llm/kernels/production && ln -sfn /mnt/raid0/llm/kernels/builds/cpu-20261213-b50185a54-v13.1/bin /mnt/raid0/llm/kernels/production/cpu && ln -sfn /mnt/raid0/llm/kernels/builds/gpu-20261213-b50185a54-v13.1/bin /mnt/raid0/llm/kernels/production/gpu && sudo chattr +i /mnt/raid0/llm/kernels/production && git -C /mnt/raid0/llm/llama.cpp checkout production-consolidated-v13.1"
+}
