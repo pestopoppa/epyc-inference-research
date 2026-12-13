@@ -5,22 +5,21 @@
   "quant": "UD-IQ4_XS",
   "tier": "48t",
   "serving_mode": "multi-instance",
-  "binary": "/mnt/raid0/llm/kernels/production/cpu/llama-server",
-  "commit": "940a961bf10a1f0663a0695acfb196e32b18ae61",
-  "short_sha": "940a961bf",
-  "build": "b11517",
+  "binary": "/mnt/raid0/llm/kernels/builds/cpu-20261213-b50185a54-v13.1/bin/llama-server",
+  "commit": "b50185a545b9a21511a828424ae4be5f69121d56",
+  "short_sha": "b50185a54",
+  "build": "b11518",
   "model_path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
-  "command": "taskset -c 48-95 numactl --cpunodebind=2,3 --interleave=2,3 /mnt/raid0/llm/kernels/production/cpu/llama-server -m /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf -t 48 -tb 48 --host 127.0.0.1 --port 0 -md /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf --spec-type draft-mtp --spec-draft-n-max 5 --spec-draft-p-min 0.0 --no-mmap -fa on -ctk q8_0 -ctv q4_0 --kv-unified -b 2048 -ub 1024 --ctx-checkpoints 40 --checkpoint-min-step 4096 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --no-warmup -np 1 -c 135168",
+  "command": "numactl --interleave=2,3 taskset -c 48-95 /mnt/raid0/llm/kernels/builds/cpu-20261213-b50185a54-v13.1/bin/llama-server -m /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf -t 48 -tb 48 --host 127.0.0.1 --port 0 -md /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf --spec-type draft-mtp --spec-draft-n-max 5 --spec-draft-p-min 0.0 --no-mmap -fa on -ctk q8_0 -ctv q4_0 --kv-unified -b 2048 -ub 1024 --ctx-checkpoints 40 --checkpoint-min-step 4096 --checkpoint-after-gen --no-cache-idle-slots --cache-ram 0 --no-warmup -np 1 -c 135168",
   "server_cmd": {
     "1": [
       [
+        "numactl",
+        "--interleave=2,3",
         "taskset",
         "-c",
         "48-95",
-        "numactl",
-        "--cpunodebind=2,3",
-        "--interleave=2,3",
-        "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+        "/mnt/raid0/llm/kernels/builds/cpu-20261213-b50185a54-v13.1/bin/llama-server",
         "-m",
         "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
         "-t",
@@ -68,13 +67,12 @@
     ],
     "2": [
       [
+        "numactl",
+        "--membind=2",
         "taskset",
         "-c",
         "48-71",
-        "numactl",
-        "--cpunodebind=2",
-        "--membind=2",
-        "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+        "/mnt/raid0/llm/kernels/builds/cpu-20261213-b50185a54-v13.1/bin/llama-server",
         "-m",
         "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
         "-t",
@@ -120,13 +118,12 @@
         "135168"
       ],
       [
+        "numactl",
+        "--membind=3",
         "taskset",
         "-c",
         "72-95",
-        "numactl",
-        "--cpunodebind=3",
-        "--membind=3",
-        "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+        "/mnt/raid0/llm/kernels/builds/cpu-20261213-b50185a54-v13.1/bin/llama-server",
         "-m",
         "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
         "-t",
@@ -174,13 +171,12 @@
     ],
     "4": [
       [
+        "numactl",
+        "--membind=2",
         "taskset",
         "-c",
         "48-59",
-        "numactl",
-        "--cpunodebind=2",
-        "--membind=2",
-        "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+        "/mnt/raid0/llm/kernels/builds/cpu-20261213-b50185a54-v13.1/bin/llama-server",
         "-m",
         "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
         "-t",
@@ -226,13 +222,12 @@
         "135168"
       ],
       [
+        "numactl",
+        "--membind=2",
         "taskset",
         "-c",
         "60-71",
-        "numactl",
-        "--cpunodebind=2",
-        "--membind=2",
-        "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+        "/mnt/raid0/llm/kernels/builds/cpu-20261213-b50185a54-v13.1/bin/llama-server",
         "-m",
         "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
         "-t",
@@ -278,13 +273,12 @@
         "135168"
       ],
       [
+        "numactl",
+        "--membind=3",
         "taskset",
         "-c",
         "72-83",
-        "numactl",
-        "--cpunodebind=3",
-        "--membind=3",
-        "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+        "/mnt/raid0/llm/kernels/builds/cpu-20261213-b50185a54-v13.1/bin/llama-server",
         "-m",
         "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
         "-t",
@@ -330,13 +324,12 @@
         "135168"
       ],
       [
+        "numactl",
+        "--membind=3",
         "taskset",
         "-c",
         "84-95",
-        "numactl",
-        "--cpunodebind=3",
-        "--membind=3",
-        "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+        "/mnt/raid0/llm/kernels/builds/cpu-20261213-b50185a54-v13.1/bin/llama-server",
         "-m",
         "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
         "-t",
@@ -398,7 +391,7 @@
     "taskset": "48-95",
     "thermal_envelope": "cool-nodes-2-3-only-96t-excluded"
   },
-  "spec_label": "UD-IQ4_XS + draft-mtp D5 + v13 #33664 (-ctk q8_0 -ctv q4_0 --kv-unified)",
+  "spec_label": "UD-IQ4_XS + draft-mtp D5 + v13.1 IQK_FA=ON + #33664 (-ctk q8_0 -ctv q4_0 --kv-unified)",
   "grid": {
     "np": [
       1,
@@ -481,19 +474,20 @@
     }
   },
   "caveats": [
-    "Cool Nodes 2+3 (48T, 48-95, --cpunodebind=2,3 --interleave=2,3) only; 96T hot-DIMM Node 0/1 excluded under thermal law."
+    "Cool Nodes 2+3 (48T physical cores 48-95, numactl --interleave=2,3, zero SMT) only; 96T hot-DIMM Node 0/1 excluded under thermal law.",
+    "v13.1 b50185a54 (GGML_IQK_FLASH_ATTENTION=ON, iqk_fused_delta_net + #33664 tiled quantized-KV FA prefill)."
   ],
-  "created_at": "2026-12-13T03:20:52.963362+00:00",
+  "created_at": "2026-12-13T09:53:39.417196+00:00",
   "cells": {
     "np1@Short": {
       "np": 1,
       "depth_label": "Short",
       "depth": 1024,
-      "value": 27.625,
-      "decode_tps": 27.625,
-      "pp_tps": 431.35,
-      "warm_pp_tps": 431.35,
-      "warm_wall_s": 2.348,
+      "value": 32.553,
+      "decode_tps": 32.553,
+      "pp_tps": 457.73,
+      "warm_pp_tps": 457.73,
+      "warm_wall_s": 2.203,
       "warm_prompt_n": 1007,
       "warm_cache_n": 0,
       "decode_prompt_n": 25,
@@ -504,84 +498,84 @@
       "serving_mode": "multi-instance",
       "instances": 1,
       "placement": "48T Nodes 2+3 (48-95)",
-      "measured_at": "2026-12-13T03:21:20.974819+00:00"
+      "measured_at": "2026-12-13T09:54:06.753926+00:00"
     },
     "np1@d32k": {
       "np": 1,
       "depth_label": "d32k",
       "depth": 32768,
-      "value": 32.067,
-      "decode_tps": 32.067,
-      "pp_tps": 393.27,
-      "warm_pp_tps": 393.27,
-      "warm_wall_s": 80.803,
+      "value": 44.457,
+      "decode_tps": 44.457,
+      "pp_tps": 414.59,
+      "warm_pp_tps": 414.59,
+      "warm_wall_s": 76.653,
       "warm_prompt_n": 31765,
       "warm_cache_n": 1003,
       "decode_prompt_n": 25,
       "decode_cache_n": 32764,
       "predicted_n": 96,
-      "draft_n": 126,
-      "draft_n_accepted": 69,
+      "draft_n": 112,
+      "draft_n_accepted": 72,
       "serving_mode": "multi-instance",
       "instances": 1,
       "placement": "48T Nodes 2+3 (48-95)",
-      "measured_at": "2026-12-13T03:22:45.215543+00:00"
+      "measured_at": "2026-12-13T09:55:25.967932+00:00"
     },
     "np1@d64k": {
       "np": 1,
       "depth_label": "d64k",
       "depth": 65536,
-      "value": 23.001,
-      "decode_tps": 23.001,
-      "pp_tps": 339.09,
-      "warm_pp_tps": 339.09,
-      "warm_wall_s": 96.61,
+      "value": 34.065,
+      "decode_tps": 34.065,
+      "pp_tps": 348.84,
+      "warm_pp_tps": 348.84,
+      "warm_wall_s": 93.916,
       "warm_prompt_n": 32742,
       "warm_cache_n": 32764,
       "decode_prompt_n": 25,
       "decode_cache_n": 65502,
       "predicted_n": 96,
-      "draft_n": 159,
-      "draft_n_accepted": 62,
+      "draft_n": 138,
+      "draft_n_accepted": 66,
       "serving_mode": "multi-instance",
       "instances": 1,
       "placement": "48T Nodes 2+3 (48-95)",
-      "measured_at": "2026-12-13T03:24:26.520834+00:00"
+      "measured_at": "2026-12-13T09:57:03.266966+00:00"
     },
     "np1@d128k": {
       "np": 1,
       "depth_label": "d128k",
       "depth": 131072,
-      "value": 20.434,
-      "decode_tps": 20.434,
-      "pp_tps": 303.12,
-      "warm_pp_tps": 303.12,
-      "warm_wall_s": 216.35,
+      "value": 26.765,
+      "decode_tps": 26.765,
+      "pp_tps": 310.7,
+      "warm_pp_tps": 310.7,
+      "warm_wall_s": 211.079,
       "warm_prompt_n": 65557,
       "warm_cache_n": 65502,
       "decode_prompt_n": 25,
       "decode_cache_n": 131055,
       "predicted_n": 96,
-      "draft_n": 154,
-      "draft_n_accepted": 63,
+      "draft_n": 161,
+      "draft_n_accepted": 62,
       "serving_mode": "multi-instance",
       "instances": 1,
       "placement": "48T Nodes 2+3 (48-95)",
-      "measured_at": "2026-12-13T03:28:08.301626+00:00"
+      "measured_at": "2026-12-13T10:00:38.606036+00:00"
     },
     "np2@Short": {
       "np": 2,
       "depth_label": "Short",
       "depth": 1024,
-      "value": 39.019,
-      "decode_tps": 39.019,
-      "pp_tps": 623.88,
-      "warm_pp_sum_tps": 623.88,
-      "overlap_s": 5.92,
+      "value": 35.668,
+      "decode_tps": 35.668,
+      "pp_tps": 621.56,
+      "warm_pp_sum_tps": 621.56,
+      "overlap_s": 6.476,
       "overlap_toks": 231,
       "per_stream_tps": [
-        18.2,
-        21.28
+        19.71,
+        17.23
       ],
       "cache_ns": [
         1003,
@@ -591,21 +585,21 @@
       "serving_mode": "multi-instance",
       "instances": 2,
       "placement": "2x24T NUMA-local Nodes 2+3",
-      "measured_at": "2026-12-13T03:30:07.617774+00:00"
+      "measured_at": "2026-12-13T10:01:36.318545+00:00"
     },
     "np2@d32k": {
       "np": 2,
       "depth_label": "d32k",
       "depth": 32768,
-      "value": 30.47,
-      "decode_tps": 30.47,
-      "pp_tps": 512.63,
-      "warm_pp_sum_tps": 512.63,
-      "overlap_s": 8.008,
-      "overlap_toks": 244,
+      "value": 33.658,
+      "decode_tps": 33.658,
+      "pp_tps": 517.47,
+      "warm_pp_sum_tps": 517.47,
+      "overlap_s": 7.368,
+      "overlap_toks": 248,
       "per_stream_tps": [
-        15.09,
-        15.93
+        16.91,
+        17.29
       ],
       "cache_ns": [
         32764,
@@ -615,21 +609,21 @@
       "serving_mode": "multi-instance",
       "instances": 2,
       "placement": "2x24T NUMA-local Nodes 2+3",
-      "measured_at": "2026-12-13T03:32:22.073538+00:00"
+      "measured_at": "2026-12-13T10:03:47.318802+00:00"
     },
     "np2@d64k": {
       "np": 2,
       "depth_label": "d64k",
       "depth": 65536,
-      "value": 33.212,
-      "decode_tps": 33.212,
-      "pp_tps": 441.69,
-      "warm_pp_sum_tps": 441.69,
-      "overlap_s": 6.925,
-      "overlap_toks": 230,
+      "value": 35.493,
+      "decode_tps": 35.493,
+      "pp_tps": 444.24,
+      "warm_pp_sum_tps": 444.24,
+      "overlap_s": 6.762,
+      "overlap_toks": 240,
       "per_stream_tps": [
-        14.7,
-        18.38
+        17.12,
+        18.79
       ],
       "cache_ns": [
         65502,
@@ -639,21 +633,21 @@
       "serving_mode": "multi-instance",
       "instances": 2,
       "placement": "2x24T NUMA-local Nodes 2+3",
-      "measured_at": "2026-12-13T03:35:01.217718+00:00"
+      "measured_at": "2026-12-13T10:06:23.833343+00:00"
     },
     "np2@d128k": {
       "np": 2,
       "depth_label": "d128k",
       "depth": 131072,
-      "value": 26.59,
-      "decode_tps": 26.59,
-      "pp_tps": 369.81,
-      "warm_pp_sum_tps": 369.81,
-      "overlap_s": 8.011,
-      "overlap_toks": 213,
+      "value": 32.527,
+      "decode_tps": 32.527,
+      "pp_tps": 370.32,
+      "warm_pp_sum_tps": 370.32,
+      "overlap_s": 6.61,
+      "overlap_toks": 215,
       "per_stream_tps": [
-        12.12,
-        15.85
+        15.13,
+        19.12
       ],
       "cache_ns": [
         131055,
@@ -663,23 +657,23 @@
       "serving_mode": "multi-instance",
       "instances": 2,
       "placement": "2x24T NUMA-local Nodes 2+3",
-      "measured_at": "2026-12-13T03:41:10.118555+00:00"
+      "measured_at": "2026-12-13T10:12:27.549111+00:00"
     },
     "np4@Short": {
       "np": 4,
       "depth_label": "Short",
       "depth": 1024,
-      "value": 30.134,
-      "decode_tps": 30.134,
-      "pp_tps": 461.99,
-      "warm_pp_sum_tps": 461.99,
-      "overlap_s": 12.71,
-      "overlap_toks": 383,
+      "value": 40.881,
+      "decode_tps": 40.881,
+      "pp_tps": 713.07,
+      "warm_pp_sum_tps": 713.07,
+      "overlap_s": 10.934,
+      "overlap_toks": 447,
       "per_stream_tps": [
-        7.18,
-        6.68,
-        10.04,
-        8.73
+        10.08,
+        10.2,
+        11.21,
+        11.65
       ],
       "cache_ns": [
         1003,
@@ -691,23 +685,23 @@
       "serving_mode": "multi-instance",
       "instances": 4,
       "placement": "4x12T NUMA-local Nodes 2+3",
-      "measured_at": "2026-12-13T03:42:40.354876+00:00"
+      "measured_at": "2026-12-13T10:13:38.194903+00:00"
     },
     "np4@d32k": {
       "np": 4,
       "depth_label": "d32k",
       "depth": 32768,
-      "value": 25.579,
-      "decode_tps": 25.579,
-      "pp_tps": 400.01,
-      "warm_pp_sum_tps": 400.01,
-      "overlap_s": 18.414,
-      "overlap_toks": 471,
+      "value": 34.702,
+      "decode_tps": 34.702,
+      "pp_tps": 589.05,
+      "warm_pp_sum_tps": 589.05,
+      "overlap_s": 13.803,
+      "overlap_toks": 479,
       "per_stream_tps": [
-        6.01,
-        6.27,
-        6.93,
-        6.87
+        9.25,
+        8.91,
+        8.83,
+        8.91
       ],
       "cache_ns": [
         32764,
@@ -719,23 +713,23 @@
       "serving_mode": "multi-instance",
       "instances": 4,
       "placement": "4x12T NUMA-local Nodes 2+3",
-      "measured_at": "2026-12-13T03:48:32.983913+00:00"
+      "measured_at": "2026-12-13T10:17:30.896979+00:00"
     },
     "np4@d64k": {
       "np": 4,
       "depth_label": "d64k",
       "depth": 65536,
-      "value": 28.299,
-      "decode_tps": 28.299,
-      "pp_tps": 367.85,
-      "warm_pp_sum_tps": 367.85,
-      "overlap_s": 17.209,
-      "overlap_toks": 487,
+      "value": 41.42,
+      "decode_tps": 41.42,
+      "pp_tps": 516.15,
+      "warm_pp_sum_tps": 516.15,
+      "overlap_s": 9.995,
+      "overlap_toks": 414,
       "per_stream_tps": [
-        7.39,
-        7.36,
-        7.32,
-        6.95
+        12.73,
+        10.12,
+        11.15,
+        9.49
       ],
       "cache_ns": [
         65502,
@@ -747,23 +741,23 @@
       "serving_mode": "multi-instance",
       "instances": 4,
       "placement": "4x12T NUMA-local Nodes 2+3",
-      "measured_at": "2026-12-13T03:54:51.353442+00:00"
+      "measured_at": "2026-12-13T10:22:01.236644+00:00"
     },
     "np4@d128k": {
       "np": 4,
       "depth_label": "d128k",
       "depth": 131072,
-      "value": 24.503,
-      "decode_tps": 24.503,
-      "pp_tps": 315.85,
-      "warm_pp_sum_tps": 315.85,
-      "overlap_s": 17.794,
-      "overlap_toks": 436,
+      "value": 38.322,
+      "decode_tps": 38.322,
+      "pp_tps": 437.64,
+      "warm_pp_sum_tps": 437.64,
+      "overlap_s": 11.795,
+      "overlap_toks": 452,
       "per_stream_tps": [
-        6.34,
-        6.17,
-        6.55,
-        7.17
+        10.72,
+        9.68,
+        9.06,
+        10.7
       ],
       "cache_ns": [
         131055,
@@ -775,8 +769,8 @@
       "serving_mode": "multi-instance",
       "instances": 4,
       "placement": "4x12T NUMA-local Nodes 2+3",
-      "measured_at": "2026-12-13T04:09:11.552171+00:00"
+      "measured_at": "2026-12-13T10:32:17.026379+00:00"
     }
   },
-  "updated_at": "2026-12-13T04:09:11.552188+00:00"
+  "updated_at": "2026-12-13T10:32:17.026394+00:00"
 }
