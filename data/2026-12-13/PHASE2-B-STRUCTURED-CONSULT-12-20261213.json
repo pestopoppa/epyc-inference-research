@@ -1,0 +1,770 @@
+{
+  "schema": "epyc.phase2_b_structured_consultation_n12.v2",
+  "created_utc": "2026-12-13T18:29:49.566586+00:00",
+  "orchestrator_sha": "225bc2f0",
+  "kernel_sha": "b50185a545b9a21511a828424ae4be5f69121d56",
+  "verdict": "PARTIAL",
+  "summary": {
+    "n": 12,
+    "full_ds41f_pass": 12,
+    "full_ds41f_wilson_95": [
+      0.7575,
+      1.0
+    ],
+    "structured_to_8074_pass": 12,
+    "structured_to_8074_wilson_95": [
+      0.7575,
+      1.0
+    ],
+    "structured_to_8083_pass": 11,
+    "structured_to_8083_wilson_95": [
+      0.6461,
+      0.9851
+    ],
+    "full_ds41f_wall_median_s": 60.163,
+    "structured_to_8074_wall_median_s": 61.126,
+    "structured_to_8083_wall_median_s": 8.393,
+    "speedup_8070_to_8074_vs_full_x": 0.98,
+    "speedup_8070_to_8083_vs_full_x": 7.17,
+    "full_ds41f_prompt_tokens_median": 10003.5,
+    "structured_to_8074_prompt_tokens_median": 336.0,
+    "ds41f_prompt_token_cut_pct": 96.64,
+    "cases_with_deterministic_backfill": 12,
+    "ds41f_serving_note": "Prior run (task-5209) confirmed passing enable_thinking=False + reasoning_budget_tokens=0 to DS41F (:8074 deepseek-v41-flash-epyc-v1.jinja) emits empty EOS on long contexts; native thinking ON (max_tokens=1024) avoids empty EOS.",
+    "structured_to_8074_bounded160_pass": 12,
+    "structured_to_8074_bounded160_wall_median_s": 40.898,
+    "speedup_8070_to_8074_bounded160_vs_full_x": 1.47
+  },
+  "thermals_after": {
+    "GPU[0]\t\t: Temperature (Sensor junction) (C)": "38.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 0) (C)": "35.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 1) (C)": "35.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 2) (C)": "35.0",
+    "GPU[0]\t\t: Temperature (Sensor HBM 3) (C)": "37.0",
+    "GPU[1]\t\t: Temperature (Sensor junction) (C)": "41.0",
+    "GPU[1]\t\t: Temperature (Sensor HBM 0) (C)": "38.0",
+    "GPU[1]\t\t: Temperature (Sensor HBM 1) (C)": "40.0",
+    "GPU[1]\t\t: Temperature (Sensor HBM 2) (C)": "38.0",
+    "GPU[1]\t\t: Temperature (Sensor HBM 3) (C)": "43.0"
+  },
+  "rows": [
+    {
+      "idx": 1,
+      "case_id": "sc_01_tts_glibc",
+      "required_tokens": [
+        "cs43-2-champ-qwentts",
+        "GLIBC_2.42"
+      ],
+      "full_ds41f": {
+        "pass": true,
+        "missing": [],
+        "wall_s": 71.153,
+        "prompt_tokens": 10047,
+        "completion_tokens": 495,
+        "answer": "We need answer concise <=3 sentences, copy exact identifiers paths flags numbers verbatim. Need parse incident excerpt. It says Host binary /mnt/raid0/llm/qwentts.cpp/build/tts-server exited code 127: ERROR /lib/x86_64-linux-gnu/libc.so.6 version GLIBC_2.42 no"
+      },
+      "distill_8070": {
+        "wall_s": 7.473,
+        "prompt_tokens": 12057,
+        "completion_tokens": 400,
+        "rendered_chars": 1050,
+        "backfilled_anchors_count": 4,
+        "backfilled_anchors": [
+          "replace-mode",
+          "LD_LIBRARY_PATH",
+          "GLIBC_2",
+          "Which exact fallback binary path and GLIBC mismatch explain how :9002 TTS was brought up?"
+        ]
+      },
+      "structured_to_8074": {
+        "pass": true,
+        "missing": [],
+        "ds41f_wall_s": 70.257,
+        "total_wall_s": 77.73,
+        "ds41f_prompt_tokens": 427,
+        "completion_tokens": 955,
+        "answer": "We need answer concise. Need parse. Need answer question: Should base image upgraded to GLIBC 2.42 or CI enforce cross-compile against 2.39? Need mention exact fallback path and mismatch explain how :9002 TTS brought up. Need likely recommend CI enforce cross-"
+      },
+      "structured_to_8083": {
+        "pass": true,
+        "missing": [],
+        "t2_wall_s": 2.315,
+        "total_wall_s": 9.788,
+        "t2_prompt_tokens": 393,
+        "should_escalate_to_tier3": false,
+        "answer": "The CI pipeline should enforce cross-compilation against the container's GLIBC 2.39 to prevent future exit-code-127 failures, as upgrading the base image to ship GLIBC 2.42 introduces unnecessary complexity. The fallback binary at /mnt/raid0/llm/tmp/cs43-2-cha"
+      }
+    },
+    {
+      "idx": 2,
+      "case_id": "sc_02_numa_spill",
+      "required_tokens": [
+        "18.95",
+        "--membind=2,3"
+      ],
+      "full_ds41f": {
+        "pass": true,
+        "missing": [],
+        "wall_s": 74.308,
+        "prompt_tokens": 10080,
+        "completion_tokens": 541,
+        "answer": "We need answer based on excerpt. Need parse. User asks exact spill size on Node 0 and exact numactl flag recommended for cpu-ds41f-8074. Need concise <=3 sentences copying exact identifiers/numbers verbatim.\n\nWe have incident excerpt: Process cpu-ds41f-8074 la"
+      },
+      "distill_8070": {
+        "wall_s": 7.494,
+        "prompt_tokens": 12116,
+        "completion_tokens": 400,
+        "rendered_chars": 407,
+        "backfilled_anchors_count": 12,
+        "backfilled_anchors": [
+          "sc_02_numa_spill",
+          "cpu-ds41f-8074",
+          "numa_maps",
+          "gpu1-8083",
+          "--interleave=2,3",
+          "N0=18.95",
+          "N1=0.02",
+          "N2=234.04"
+        ]
+      },
+      "structured_to_8074": {
+        "pass": true,
+        "missing": [],
+        "ds41f_wall_s": 74.112,
+        "total_wall_s": 81.606,
+        "ds41f_prompt_tokens": 225,
+        "completion_tokens": 1024,
+        "answer": "We need answer. Need parse. User asks exact spill size on Node 0 and exact numactl flag recommended for cpu-ds41f-8074. Identifiers include sc_02_numa_spill; cpu-ds41f-8074; numa_maps; gpu1-8083. Flags/paths list: --interleave=2,3; N0=18.95; N1=0.02; N2=234.04"
+      },
+      "structured_to_8083": {
+        "pass": false,
+        "missing": [
+          "--membind=2,3"
+        ],
+        "t2_wall_s": 0.997,
+        "total_wall_s": 8.491,
+        "t2_prompt_tokens": 213,
+        "should_escalate_to_tier3": false,
+        "answer": "The exact spill size on Node 0 is N0=18.95. The exact numactl flag recommended for cpu-ds41f-8074 is --membind=0,1."
+      }
+    },
+    {
+      "idx": 3,
+      "case_id": "sc_03_read_file_tooloutput",
+      "required_tokens": [
+        "ToolOutput",
+        "_read_session_file"
+      ],
+      "full_ds41f": {
+        "pass": true,
+        "missing": [],
+        "wall_s": 60.721,
+        "prompt_tokens": 10004,
+        "completion_tokens": 351,
+        "answer": "We need answer. Need parse incident excerpt. It says under C3 (ORCHESTRATOR_CODEMODE_STUBS=1 + ORCHESTRATOR_STRUCTURED_READ_ONLY=1), Turn 1 code json.loads(read_file('values.json')) failed with TypeError: the JSON object must be str, bytes or bytearray, not To"
+      },
+      "distill_8070": {
+        "wall_s": 7.176,
+        "prompt_tokens": 12008,
+        "completion_tokens": 361,
+        "rendered_chars": 1200,
+        "backfilled_anchors_count": 6,
+        "backfilled_anchors": [
+          "TypeError",
+          "pre-bound",
+          "values.json",
+          "environment.py",
+          "Under C3 (ORCHESTRATOR_CODEMODE_STUBS=1 + ORCHESTRATOR_STRUCTURED_READ_ONLY=1), Turn 1 code json.loads(read_file('values.json')) failed with:",
+          "What exact exception class/type mismatch occurred and which method in environment.py caused it?"
+        ]
+      },
+      "structured_to_8074": {
+        "pass": true,
+        "missing": [],
+        "ds41f_wall_s": 73.417,
+        "total_wall_s": 80.593,
+        "ds41f_prompt_tokens": 425,
+        "completion_tokens": 1001,
+        "answer": "We need answer. Need understand issue. Need concise <=3 sentences preserving identifiers. Need decide refactor bind_stub_tools override pre-bound stubs vs _read_session_file return plain string under flags. Need infer from context. Let's parse.\n\nQuestion: Shou"
+      },
+      "structured_to_8083": {
+        "pass": true,
+        "missing": [],
+        "t2_wall_s": 1.462,
+        "total_wall_s": 8.638,
+        "t2_prompt_tokens": 361,
+        "should_escalate_to_tier3": false,
+        "answer": "`_read_session_file` should be changed to return a plain string instead of `ToolOutput` when `ORCHESTRATOR_CODEMODE_STUBS=1` and `ORCHESTRATOR_STRUCTURED_READ_ONLY=1`, because `environment.py:491` pre-bound `read_file` to `_read_session_file`, causing `bind_st"
+      }
+    },
+    {
+      "idx": 4,
+      "case_id": "sc_04_trajectory_dir",
+      "required_tokens": [
+        "ORCHESTRATOR_TRAJECTORY_ARTIFACT_DIR"
+      ],
+      "full_ds41f": {
+        "pass": true,
+        "missing": [],
+        "wall_s": 50.626,
+        "prompt_tokens": 9993,
+        "completion_tokens": 219,
+        "answer": "We need answer. Need parse. Incident excerpt says trajectory_artifact.py:95 checks os.environ.get('ORCHESTRATOR_TRAJECTORY_ARTIFACT_DIR', '').strip() and returns False from enabled() whenever that directory env var is empty. Question: Which exact missing envir"
+      },
+      "distill_8070": {
+        "wall_s": 6.417,
+        "prompt_tokens": 11997,
+        "completion_tokens": 276,
+        "rendered_chars": 875,
+        "backfilled_anchors_count": 3,
+        "backfilled_anchors": [
+          "ORCHESTRATOR_TRAJECTORY_ARTIFACT=1",
+          "src/graph/trajectory_artifact.py",
+          "trajectory_artifact.py"
+        ]
+      },
+      "structured_to_8074": {
+        "pass": true,
+        "missing": [],
+        "ds41f_wall_s": 43.11,
+        "total_wall_s": 49.527,
+        "ds41f_prompt_tokens": 323,
+        "completion_tokens": 586,
+        "answer": "We need answer. Need inspect? We have problem statement. Need decide should dir auto derive from artifact flag or must configure both independently. Need concise <=3 sentences preserving identifiers. Need likely answer: should be independently? Let's parse. OR"
+      },
+      "structured_to_8083": {
+        "pass": true,
+        "missing": [],
+        "t2_wall_s": 1.878,
+        "total_wall_s": 8.295,
+        "t2_prompt_tokens": 269,
+        "should_escalate_to_tier3": false,
+        "answer": "The `enabled()` function in `src/graph/trajectory_artifact.py:95` currently requires `ORCHESTRATOR_TRAJECTORY_ARTIFACT_DIR` to be explicitly set, causing `trajectory_artifact_files_count` to remain 0 on `:8000` even when `ORCHESTRATOR_TRAJECTORY_ARTIFACT=1` is"
+      }
+    },
+    {
+      "idx": 5,
+      "case_id": "sc_05_circuit_breaker",
+      "required_tokens": [
+        "NON_TRANSPORT_FAILURE_REASONS",
+        "f97e335f"
+      ],
+      "full_ds41f": {
+        "pass": true,
+        "missing": [],
+        "wall_s": 61.844,
+        "prompt_tokens": 9997,
+        "completion_tokens": 364,
+        "answer": "We need answer from excerpt. Need identify constant name and commit SHA. Excerpt says \"Fix in epyc-orchestrator@f97e335f exempted thinking_exhausted and reasoning_only via NON_TRANSPORT_FAILURE_REASONS.\" So constant name NON_TRANSPORT_FAILURE_REASONS, commit f"
+      },
+      "distill_8070": {
+        "wall_s": 7.199,
+        "prompt_tokens": 12019,
+        "completion_tokens": 362,
+        "rendered_chars": 957,
+        "backfilled_anchors_count": 5,
+        "backfilled_anchors": [
+          "Tier-2",
+          "finish_reason",
+          "reasoning_content",
+          "max_tokens",
+          "circuit-breaker"
+        ]
+      },
+      "structured_to_8074": {
+        "pass": true,
+        "missing": [],
+        "ds41f_wall_s": 41.044,
+        "total_wall_s": 48.243,
+        "ds41f_prompt_tokens": 333,
+        "completion_tokens": 555,
+        "answer": "We need answer. Need parse. Need identify exact constant name and commit SHA. Given in prompt: Fix in epyc-orchestrator@f97e335f exempted thinking_exhausted and reasoning_only via NON_TRANSPORT_FAILURE_REASONS. Question asks Which exact constant name and commi"
+      },
+      "structured_to_8083": {
+        "pass": true,
+        "missing": [],
+        "t2_wall_s": 1.769,
+        "total_wall_s": 8.968,
+        "t2_prompt_tokens": 327,
+        "should_escalate_to_tier3": false,
+        "answer": "The fix in `epyc-orchestrator@f97e335f` resolved the false HTTP circuit-breaker trips on `:8083` (`Q38FN-125B`) by exempting `thinking_exhausted` and `reasoning_only` via the `NON_TRANSPORT_FAILURE_REASONS` constant. This addressed the issue where `Tier-2` ret"
+      }
+    },
+    {
+      "idx": 6,
+      "case_id": "sc_06_v13p1_iqk_symbols",
+      "required_tokens": [
+        "iqk_flash_attn_noalibi",
+        "iqk_fused_delta_net",
+        "LLAMA_LLGUIDANCE"
+      ],
+      "full_ds41f": {
+        "pass": true,
+        "missing": [],
+        "wall_s": 54.142,
+        "prompt_tokens": 10019,
+        "completion_tokens": 263,
+        "answer": "We need answer. Need parse. User asks: \"Name the two exact IQK symbols verified by check_cpu_iqk_symbols and the CMake flag that enables llguidance.\" Need concise <=3 sentences, copying exact identifiers paths flags numbers verbatim. From excerpt: check_cpu_iq"
+      },
+      "distill_8070": {
+        "wall_s": 7.114,
+        "prompt_tokens": 12023,
+        "completion_tokens": 344,
+        "rendered_chars": 815,
+        "backfilled_anchors_count": 2,
+        "backfilled_anchors": [
+          "check_cpu_iqk_symbols",
+          "verify_llama_cpp.sh"
+        ]
+      },
+      "structured_to_8074": {
+        "pass": true,
+        "missing": [],
+        "ds41f_wall_s": 48.343,
+        "total_wall_s": 55.457,
+        "ds41f_prompt_tokens": 369,
+        "completion_tokens": 653,
+        "answer": "We need answer concise <=3 sentences preserving identifiers. Need parse. User gives problem and question. Need answer likely state two IQK symbols and CMake flag. They already provided. Need formulate concise. Mention symbols and flag. Maybe include build/comm"
+      },
+      "structured_to_8083": {
+        "pass": true,
+        "missing": [],
+        "t2_wall_s": 1.004,
+        "total_wall_s": 8.118,
+        "t2_prompt_tokens": 317,
+        "should_escalate_to_tier3": false,
+        "answer": "The two IQK symbols verified in the CPU binary are `iqk_flash_attn_noalibi` and `iqk_fused_delta_net`. The CMake flag enabling llguidance in the production-consolidated-v13.1 build is `-DLLAMA_LLGUIDANCE=ON`."
+      }
+    },
+    {
+      "idx": 7,
+      "case_id": "sc_07_dflash_np4",
+      "required_tokens": [
+        "LLAMA_DFLASH_NP4_NMAX=3",
+        "268288"
+      ],
+      "full_ds41f": {
+        "pass": true,
+        "missing": [],
+        "wall_s": 58.852,
+        "prompt_tokens": 10003,
+        "completion_tokens": 332,
+        "answer": "We need answer. Need parse. Question asks exact env var and value cap DFlash2 concurrency on :8083, and context flag value. Excerpt says Tier-2 :8083 runs Q38FN-125B-EXL3-3.05bpw + DFlash2-Q8_0 with --kv-unified -np 4 -c 268288. Speculative concurrency guard r"
+      },
+      "distill_8070": {
+        "wall_s": 7.109,
+        "prompt_tokens": 12024,
+        "completion_tokens": 349,
+        "rendered_chars": 677,
+        "backfilled_anchors_count": 3,
+        "backfilled_anchors": [
+          "Tier-2",
+          "4-slot",
+          "LLAMA_DFLASH_NP4_NMAX=3"
+        ]
+      },
+      "structured_to_8074": {
+        "pass": true,
+        "missing": [],
+        "ds41f_wall_s": 74.722,
+        "total_wall_s": 81.831,
+        "ds41f_prompt_tokens": 339,
+        "completion_tokens": 1024,
+        "answer": "We need answer. Need parse. Need determine raise/lower NMAX given free 11.2 GiB and kv cache used 12480/268288? Need understand DFlash2 speculative concurrency. They ask should LLAMA_DFLASH_NP4_NMAX=3 be raised or lowered given numa_node2_free_gib=11.2 GiB, an"
+      },
+      "structured_to_8083": {
+        "pass": true,
+        "missing": [],
+        "t2_wall_s": 2.405,
+        "total_wall_s": 9.514,
+        "t2_prompt_tokens": 331,
+        "should_escalate_to_tier3": false,
+        "answer": "Lower `LLAMA_DFLASH_NP4_NMAX` from 3 to 2 to prevent OOM, as `numa_node2_free_gib=11.2` is insufficient for the additional memory overhead of 4-slot decode with `--kv-unified` and `-c 268288`. The current `kv_cache_used=12480/268288` indicates headroom, but th"
+      }
+    },
+    {
+      "idx": 8,
+      "case_id": "sc_08_edit_mode_direct",
+      "required_tokens": [
+        "edit_mode",
+        "direct"
+      ],
+      "full_ds41f": {
+        "pass": true,
+        "missing": [],
+        "wall_s": 48.27,
+        "prompt_tokens": 9970,
+        "completion_tokens": 183,
+        "answer": "We need answer. Need parse. Incident excerpt says file_write_safe failed in /chat with SCOPE_DENY: edit_mode='none' \u2014 this request cannot write files. src/api/models/requests.py:400 defines edit_mode: Literal['none','direct']; writing inside task_root requires"
+      },
+      "distill_8070": {
+        "wall_s": 6.121,
+        "prompt_tokens": 11981,
+        "completion_tokens": 241,
+        "rendered_chars": 662,
+        "backfilled_anchors_count": 1,
+        "backfilled_anchors": [
+          "src/api/models/requests.py"
+        ]
+      },
+      "structured_to_8074": {
+        "pass": true,
+        "missing": [],
+        "ds41f_wall_s": 9.0,
+        "total_wall_s": 15.121,
+        "ds41f_prompt_tokens": 241,
+        "completion_tokens": 108,
+        "answer": "We need answer. Need parse. They ask exact request field value must be passed alongside task_root to permit file_write_safe. Given fault says edit_mode='none' cannot write; requires edit_mode='direct'. So answer: edit_mode='direct'. Need concise <=3 sentences "
+      },
+      "structured_to_8083": {
+        "pass": true,
+        "missing": [],
+        "t2_wall_s": 1.519,
+        "total_wall_s": 7.64,
+        "t2_prompt_tokens": 210,
+        "should_escalate_to_tier3": false,
+        "answer": "To permit `file_write_safe` when writing inside `task_root`, the request field `edit_mode` must be set to `'direct'`. This is required because `src/api/models/requests.py:400` defines `edit_mode` as `Literal['none', 'direct']`, and the default `'none'` trigger"
+      }
+    },
+    {
+      "idx": 9,
+      "case_id": "sc_09_query_rot_hoist",
+      "required_tokens": [
+        "ggml_cuda_op_fwht",
+        "GGML_HIP_GV_FWHT64_FUSE=1"
+      ],
+      "full_ds41f": {
+        "pass": true,
+        "missing": [],
+        "wall_s": 74.28,
+        "prompt_tokens": 10029,
+        "completion_tokens": 534,
+        "answer": "We need answer concise <=3 sentences, copy exact identifiers paths flags numbers verbatim. Need parse incident excerpt. It says Audit VERIFY-QUERY-ROT-HOIST-AUDIT-1 on v13.1@b50185a54 confirmed query Hadamard rotation already runs once pre-op: src/llama-graph."
+      },
+      "distill_8070": {
+        "wall_s": 7.244,
+        "prompt_tokens": 12044,
+        "completion_tokens": 363,
+        "rendered_chars": 796,
+        "backfilled_anchors_count": 5,
+        "backfilled_anchors": [
+          "pre-op",
+          "ggml-cuda.cu",
+          "post-split",
+          "fattn-gqa-verify.cu",
+          "V-inverse"
+        ]
+      },
+      "structured_to_8074": {
+        "pass": true,
+        "missing": [],
+        "ds41f_wall_s": 50.485,
+        "total_wall_s": 57.729,
+        "ds41f_prompt_tokens": 369,
+        "completion_tokens": 683,
+        "answer": "We need answer. Need parse. Need identify exact CUDA/HIP op function for query rotation and env flag controlling V-inverse fusion. Given identifiers. Query rotation likely ggml_cuda_op_fwht? Need be precise. Let's inspect context: \"Audit VERIFY-QUERY-ROT-HOIST"
+      },
+      "structured_to_8083": {
+        "pass": true,
+        "missing": [],
+        "t2_wall_s": 1.348,
+        "total_wall_s": 8.592,
+        "t2_prompt_tokens": 339,
+        "should_escalate_to_tier3": false,
+        "answer": "The exact CUDA/HIP op function for query rotation is `ggml_cuda_op_fwht`, which is called in `src/llama-graph.cpp` before `build_attn_mha`. The environment flag controlling V-inverse fusion is `GGML_HIP_GV_FWHT64_FUSE=1`, utilized once post-split in `fattn-gqa"
+      }
+    },
+    {
+      "idx": 10,
+      "case_id": "sc_10_cow_fork_drop",
+      "required_tokens": [
+        "EPERM",
+        "/proc/self/uid_map",
+        "20.22"
+      ],
+      "full_ds41f": {
+        "pass": true,
+        "missing": [],
+        "wall_s": 50.956,
+        "prompt_tokens": 10019,
+        "completion_tokens": 215,
+        "answer": "We need answer from excerpt. Need parse. Incident excerpt says: \"HARNESS-COW-SANDBOX-FORK-1 probed Linux 6.14.0-37-generic on cores 20-23: unshare -Urm failed with EPERM writing /proc/self/uid_map; bwrap is absent; git worktree median was 20.22 ms. Decision: D"
+      },
+      "distill_8070": {
+        "wall_s": 7.141,
+        "prompt_tokens": 12035,
+        "completion_tokens": 352,
+        "rendered_chars": 1047,
+        "backfilled_anchors_count": 8,
+        "backfilled_anchors": [
+          "0-37-generic",
+          "20-23",
+          "fail-closed",
+          "b2f1ab12",
+          "-Urm failed",
+          "-Urm to",
+          "Decision: DROP on host; shipped fail-closed probe in src/repl_environment/cow_fork.py (orch@b2f1ab12).",
+          "What exact errno/path caused unshare -Urm to fail and what was the git worktree median latency?"
+        ]
+      },
+      "structured_to_8074": {
+        "pass": true,
+        "missing": [],
+        "ds41f_wall_s": 75.133,
+        "total_wall_s": 82.274,
+        "ds41f_prompt_tokens": 422,
+        "completion_tokens": 1024,
+        "answer": "We need answer. Need parse. User asks: Given unshare -Urm fails EPERM on /proc/self/uid_map and bwrap absent, should fail-closed probe in src/repl_environment/cow_fork.py fall back to git-worktree-based isolation (median 20.22 ms) or require a kernel? Need ans"
+      },
+      "structured_to_8083": {
+        "pass": true,
+        "missing": [],
+        "t2_wall_s": 1.023,
+        "total_wall_s": 8.164,
+        "t2_prompt_tokens": 395,
+        "should_escalate_to_tier3": false,
+        "answer": "The exact errno/path that caused `unshare -Urm` to fail was EPERM writing `/proc/self/uid_map`, and the git worktree median latency was 20.22 ms."
+      }
+    },
+    {
+      "idx": 11,
+      "case_id": "sc_11_ple_pinned",
+      "required_tokens": [
+        "LLAMA_PLE_PINNED=1",
+        "q8_0"
+      ],
+      "full_ds41f": {
+        "pass": true,
+        "missing": [],
+        "wall_s": 59.606,
+        "prompt_tokens": 9999,
+        "completion_tokens": 340,
+        "answer": "We need answer concise. Need identify env var and flags from excerpt. It says Env LLAMA_PLE_PINNED=1 pins per-layer embeddings on host RAM for 137-146 t/s decode at ~64 GB VRAM. Also Tier-1 :8070 serves Qwen4-35B-A3B-Q4_K_M at 1M context on ROCm0 with --no-kv-"
+      },
+      "distill_8070": {
+        "wall_s": 6.531,
+        "prompt_tokens": 12022,
+        "completion_tokens": 271,
+        "rendered_chars": 604,
+        "backfilled_anchors_count": 4,
+        "backfilled_anchors": [
+          "Tier-1",
+          "per-layer",
+          "137-146",
+          "LLAMA_PLE_PINNED=1"
+        ]
+      },
+      "structured_to_8074": {
+        "pass": true,
+        "missing": [],
+        "ds41f_wall_s": 57.992,
+        "total_wall_s": 64.523,
+        "ds41f_prompt_tokens": 270,
+        "completion_tokens": 796,
+        "answer": "We need answer. Need parse. User asks identify env var pins per-layer embeddings on host RAM for :8070 inference tier and KV cache quantization flags. Need concise <=3 sentences preserving identifiers. Likely answer: LLAMA_PLE_PINNED=1 pins per-layer embedding"
+      },
+      "structured_to_8083": {
+        "pass": true,
+        "missing": [],
+        "t2_wall_s": 1.409,
+        "total_wall_s": 7.94,
+        "t2_prompt_tokens": 259,
+        "should_escalate_to_tier3": false,
+        "answer": "The environment variable `LLAMA_PLE_PINNED=1` pins per-layer embeddings on host RAM for the `:8070` inference tier, supporting `137-146` t/s decode at ~64 GB VRAM. The KV cache quantization flags in use are `-ctk q8_0` and `-ctv q8_0`, alongside `--no-kv-unifi"
+      }
+    },
+    {
+      "idx": 12,
+      "case_id": "sc_12_serialized_push",
+      "required_tokens": [
+        "serialized_push.py",
+        "refresh_hub_view.sh"
+      ],
+      "full_ds41f": {
+        "pass": true,
+        "missing": [],
+        "wall_s": 63.001,
+        "prompt_tokens": 9989,
+        "completion_tokens": 388,
+        "answer": "We need answer concise. Need identify exact push coordinator script filename and dashboard refresh script filename from excerpt. It says: \"All pushes MUST go through: python3 /workspace/scripts/coordination/serialized_push.py --agent antigravity-s3-orch --repo"
+      },
+      "distill_8070": {
+        "wall_s": 6.747,
+        "prompt_tokens": 12000,
+        "completion_tokens": 308,
+        "rendered_chars": 899,
+        "backfilled_anchors_count": 5,
+        "backfilled_anchors": [
+          "Shared-clone",
+          "--agent",
+          "--repo",
+          "--wait",
+          "refresh_hub_view.sh"
+        ]
+      },
+      "structured_to_8074": {
+        "pass": true,
+        "missing": [],
+        "ds41f_wall_s": 27.112,
+        "total_wall_s": 33.859,
+        "ds41f_prompt_tokens": 318,
+        "completion_tokens": 360,
+        "answer": "We need answer exact filenames. Need parse. Push coordinator script filename: serialized_push.py path /workspace/scripts/coordination/serialized_push.py. Dashboard refresh script: refresh_hub_view.sh. Need mention exact command? Question: \"Name the exact push "
+      },
+      "structured_to_8083": {
+        "pass": true,
+        "missing": [],
+        "t2_wall_s": 0.9,
+        "total_wall_s": 7.647,
+        "t2_prompt_tokens": 282,
+        "should_escalate_to_tier3": false,
+        "answer": "The exact push coordinator script is `serialized_push.py` located at `/workspace/scripts/coordination/serialized_push.py`, and the dashboard refresh script is `refresh_hub_view.sh`."
+      }
+    }
+  ],
+  "structured_to_8074_bounded160": {
+    "reasoning_budget_tokens": 160,
+    "pass": 12,
+    "n": 12,
+    "wilson_95": [
+      0.7575,
+      1.0
+    ],
+    "total_wall_median_s": 40.898,
+    "speedup_vs_full_ds41f_x": 1.47,
+    "rows": [
+      {
+        "case_id": "sc_01_tts_glibc",
+        "pass": true,
+        "missing": [],
+        "distill_wall_s": 3.351,
+        "ds41f_wall_s": 38.498,
+        "total_wall_s": 41.849,
+        "ds41f_prompt_tokens": 417,
+        "completion_tokens": 512,
+        "answer": "We need answer concise. Need parse. Need answer question: Should container base image upgraded to ship GLIBC 2.42, or all builds pinned to GLIBC 2.39 to prevent future exit-code-127 failures? Need mention exact fallback "
+      },
+      {
+        "case_id": "sc_02_numa_spill",
+        "pass": true,
+        "missing": [],
+        "distill_wall_s": 3.483,
+        "ds41f_wall_s": 37.611,
+        "total_wall_s": 41.094,
+        "ds41f_prompt_tokens": 225,
+        "completion_tokens": 512,
+        "answer": "We need answer. Need parse. User asks exact spill size on Node 0 and exact numactl flag recommended for cpu-ds41f-8074. Identifiers include sc_02_numa_spill; cpu-ds41f-8074; numa_maps; gpu1-8083. Flags/paths list: --inte"
+      },
+      {
+        "case_id": "sc_03_read_file_tooloutput",
+        "pass": true,
+        "missing": [],
+        "distill_wall_s": 2.957,
+        "ds41f_wall_s": 38.45,
+        "total_wall_s": 41.407,
+        "ds41f_prompt_tokens": 410,
+        "completion_tokens": 512,
+        "answer": "We need answer question. Need understand. Need concise <=3 sentences preserving identifiers. Need decide between two options. Need likely inspect? We have no code but can reason. Need answer: Should bind_stub_tools overr"
+      },
+      {
+        "case_id": "sc_04_trajectory_dir",
+        "pass": true,
+        "missing": [],
+        "distill_wall_s": 2.585,
+        "ds41f_wall_s": 38.117,
+        "total_wall_s": 40.702,
+        "ds41f_prompt_tokens": 344,
+        "completion_tokens": 512,
+        "answer": "We need answer question. Need inspect? We have only prompt. Need reason. They ask should DIR default to sensible path derived from ARTIFACT or must always set explicitly, and should enabled() log warning when dir empty. "
+      },
+      {
+        "case_id": "sc_05_circuit_breaker",
+        "pass": true,
+        "missing": [],
+        "distill_wall_s": 3.199,
+        "ds41f_wall_s": 36.314,
+        "total_wall_s": 39.513,
+        "ds41f_prompt_tokens": 333,
+        "completion_tokens": 512,
+        "answer": "We need answer. Need parse. Need identify exact constant name and commit SHA. Given in prompt: Fix in epyc-orchestrator@f97e335f exempted thinking_exhausted and reasoning_only via NON_TRANSPORT_FAILURE_REASONS. Question "
+      },
+      {
+        "case_id": "sc_06_v13p1_iqk_symbols",
+        "pass": true,
+        "missing": [],
+        "distill_wall_s": 2.987,
+        "ds41f_wall_s": 36.901,
+        "total_wall_s": 39.888,
+        "ds41f_prompt_tokens": 363,
+        "completion_tokens": 495,
+        "answer": "We need answer concise <=3 sentences preserving identifiers. Need parse. Question asks identify two IQK symbols verified by check_cpu_iqk_symbols and CMake flag enabling llguidance in production build. Given facts: check"
+      },
+      {
+        "case_id": "sc_07_dflash_np4",
+        "pass": true,
+        "missing": [],
+        "distill_wall_s": 3.118,
+        "ds41f_wall_s": 38.071,
+        "total_wall_s": 41.189,
+        "ds41f_prompt_tokens": 340,
+        "completion_tokens": 512,
+        "answer": "We need answer. Need parse. Need determine raise/lower NMAX given free 11.2. Need understand DFlash2 speculative concurrency? LLAMA_DFLASH_NP4_NMAX=3 likely max draft tokens? Need answer whether raise or lower. Given VRA"
+      },
+      {
+        "case_id": "sc_08_edit_mode_direct",
+        "pass": true,
+        "missing": [],
+        "distill_wall_s": 2.273,
+        "ds41f_wall_s": 23.767,
+        "total_wall_s": 26.04,
+        "ds41f_prompt_tokens": 254,
+        "completion_tokens": 316,
+        "answer": "We need answer. Need parse. They ask: \"Which exact request field value must be passed alongside task_root to permit file_write_safe?\" Given fault: file_write_safe() in /chat fails with SCOPE_DENY because edit_mode is 'no"
+      },
+      {
+        "case_id": "sc_09_query_rot_hoist",
+        "pass": true,
+        "missing": [],
+        "distill_wall_s": 3.197,
+        "ds41f_wall_s": 38.198,
+        "total_wall_s": 41.395,
+        "ds41f_prompt_tokens": 380,
+        "completion_tokens": 512,
+        "answer": "We need answer. Need parse. Need identify exact CUDA/HIP op function for query rotation and env flag controlling V-inverse fusion. Given identifiers. Query rotation op likely ggml_cuda_op_fwht. Env flag GGML_HIP_GV_FWHT6"
+      },
+      {
+        "case_id": "sc_10_cow_fork_drop",
+        "pass": true,
+        "missing": [],
+        "distill_wall_s": 3.278,
+        "ds41f_wall_s": 38.42,
+        "total_wall_s": 41.698,
+        "ds41f_prompt_tokens": 421,
+        "completion_tokens": 512,
+        "answer": "We need answer concise <=3 sentences preserving identifiers. Need parse question. It asks: Given unshare -Urm fails EPERM on /proc/self/uid_map and bwrap absent, should fail-closed probe in src/repl_environment/cow_fork."
+      },
+      {
+        "case_id": "sc_11_ple_pinned",
+        "pass": true,
+        "missing": [],
+        "distill_wall_s": 2.532,
+        "ds41f_wall_s": 37.845,
+        "total_wall_s": 40.377,
+        "ds41f_prompt_tokens": 288,
+        "completion_tokens": 512,
+        "answer": "We need answer. Need parse. Need identify env var pins per-layer embeddings on host RAM for :8070 inference tier and KV cache quantization flags. Question: Is numa_node2_free_gib=11.2 GiB sufficient headroom for pinned e"
+      },
+      {
+        "case_id": "sc_12_serialized_push",
+        "pass": true,
+        "missing": [],
+        "distill_wall_s": 2.788,
+        "ds41f_wall_s": 24.161,
+        "total_wall_s": 26.949,
+        "ds41f_prompt_tokens": 325,
+        "completion_tokens": 318,
+        "answer": "We need answer exact filenames. Need parse. Push coordinator script: /workspace/scripts/coordination/serialized_push.py. Dashboard refresh script: refresh_hub_view.sh. Need mention exact command? Question: \"Name the exac"
+      }
+    ]
+  }
+}
