@@ -1,0 +1,31 @@
+{
+  "schema": "epyc.v13p1.e23_smoke_scorecard.v1",
+  "captured_utc": "2026-12-13T21:28:00Z",
+  "runtime_sha": "1a16d2ec",
+  "post_smoke_deployed_sha": "bfdc3d59",
+  "log_path": "/mnt/raid0/llm/tmp/autopilot_authority_20261213T203456Z.log",
+  "journal_path": "/mnt/raid0/llm/tmp/autopilot-e23-runtime/orchestration/autopilot_journal_1.jsonl",
+  "wall_minutes_total": 51.0,
+  "gpu_thermals_post_run_c": {"gpu0_hbm_max": 48.0, "gpu1_hbm_max": 48.0},
+  "trials": [
+    {"trial_id": 1506, "surface": "thinking_headroom", "wall_s": 771.2, "sum_req_s": 2303.6, "eff_concurrency": 2.99, "quality": 1.714, "reliability": 0.70, "median_tps": 15.1, "aggregate_tps": 30.9, "task_rate_qph": 233.4, "goodput_qph": 133.4, "infra_bad": 16, "n_questions": 65, "archive_updated": false},
+    {"trial_id": 1507, "surface": "pdf_lighton", "wall_s": 962.0, "sum_req_s": 2354.4, "eff_concurrency": 2.45, "quality": 1.800, "reliability": 0.60, "median_tps": 11.3, "aggregate_tps": 16.1, "task_rate_qph": 187.1, "goodput_qph": 112.3, "infra_bad": 24, "n_questions": 65, "archive_updated": false},
+    {"trial_id": 1508, "surface": "kv_compaction", "skipped": true, "reason": "staged multi-tier policy requires a reversible surface"},
+    {"trial_id": 1509, "surface": "gpu_placement_policy", "wall_s": 528.9, "sum_req_s": 1850.4, "eff_concurrency": 3.50, "quality": 1.588, "reliability": 0.68, "median_tps": 11.8, "aggregate_tps": 31.4, "task_rate_qph": 340.3, "goodput_qph": 180.2, "infra_bad": 19, "n_questions": 65, "archive_updated": false},
+    {"trial_id": 1510, "surface": "review_plane", "wall_s": 692.1, "sum_req_s": 2386.5, "eff_concurrency": 3.45, "quality": 1.765, "reliability": 0.68, "median_tps": 10.9, "aggregate_tps": 29.8, "task_rate_qph": 260.1, "goodput_qph": 153.0, "infra_bad": 20, "n_questions": 65, "archive_updated": false}
+  ],
+  "infra_failure_anatomy_79_total": {
+    "answer_without_generation_coder_escalation": 36,
+    "vision_unavailable_worker_vision_8086_cold": 15,
+    "no_progress_nudges_coder_escalation": 14,
+    "no_progress_nudges_frontdoor": 9,
+    "answer_without_generation_frontdoor": 2,
+    "other_http_500": 3
+  },
+  "actionable_blockers": [
+    "Fix coder_escalation (:8083 Q38FN-125B) thinking_exhausted -> answer_without_generation (36+14 = 63.3% of infra errors)",
+    "Gate/skip vl questions when worker_vision (:8086) is cold on exclusive MI210_1 (15 = 19.0% of infra errors)",
+    "Reseat throughput floor in safety_gate/autopilot_baseline.yaml for E23 v13.1 concurrency=4 (agg_tps 29.8-31.4 vs legacy per-slot 19.1)",
+    "Wire compute_north_star_telemetry(eval_details) into autopilot.py journal.record() and advance autopilot_state.json E16 -> E23"
+  ]
+}
