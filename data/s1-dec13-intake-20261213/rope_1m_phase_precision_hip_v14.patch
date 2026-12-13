@@ -1,0 +1,821 @@
+diff --git a/ggml/src/ggml-cuda/rope.cu b/ggml/src/ggml-cuda/rope.cu
+index 12285d0a7..9ee0a2382 100644
+--- a/ggml/src/ggml-cuda/rope.cu
++++ b/ggml/src/ggml-cuda/rope.cu
+@@ -53,7 +53,129 @@ static __device__ void rope_yarn(
+     }
+ }
+ 
+-template <bool forward, bool has_ff, typename T, typename D>
++// ROPE-1M-PHASE-PRECISION-1: RoPE phase precision, GGML_HIP_ROPE_PREC (read once, cached):
++//   0 | fp32 (default) - theta = pos * powf(theta_scale, i) in FP32 + sinf/cosf; bit-identical to the previous code.
++//                        At pos >= 1M the FP32 theta alone is off by up to ~0.5 rad (ulp(1e6) = 0.0625, powf error * pos).
++//   1 | cw72           - theta built in FP64 (exp2 of an FP64 log2(base) exponent, freq_factors / YaRN mix in FP64),
++//                        reduced by a 72-bit Cody-Waite pi/2 (3 x fp24 chunks), FP32 sincosf on |r| <= pi/4.
++//   2 | fp64           - theta built in FP64 as above + IEEE-754 FP64 sincos (gfx90a: full-rate FP64 VALU).
++// Every RoPE kernel (norm / neox / multi / imrope / vision, rope+set_rows, rms_norm+mul+rope, w32i) takes the mode as a
++// template parameter, so each specialisation carries no runtime branch on it; the switch happens once on the host.
++enum rope_prec_mode : int {
++    ROPE_PREC_FP32 = 0,
++    ROPE_PREC_CW72 = 1,
++    ROPE_PREC_FP64 = 2,
++};
++
++static int ggml_cuda_rope_prec() {
++    static const int prec = [] {
++        const char * e = getenv("GGML_HIP_ROPE_PREC");
++        if (e == nullptr || *e == '\0' || strcmp(e, "0") == 0 || strcmp(e, "fp32") == 0) {
++            return (int) ROPE_PREC_FP32;
++        }
++        if (strcmp(e, "1") == 0 || strcmp(e, "cw72") == 0) {
++            return (int) ROPE_PREC_CW72;
++        }
++        if (strcmp(e, "2") == 0 || strcmp(e, "fp64") == 0) {
++            return (int) ROPE_PREC_FP64;
++        }
++        GGML_LOG_WARN("%s: unknown GGML_HIP_ROPE_PREC=%s, using fp32\n", __func__, e);
++        return (int) ROPE_PREC_FP32;
++    }();
++    return prec;
++}
++
++// host: runs f(std::integral_constant<int, prec>) for the cached mode
++template <typename F>
++static void rope_prec_dispatch(F && f) {
++    switch (ggml_cuda_rope_prec()) {
++        case ROPE_PREC_CW72: f(std::integral_constant<int, ROPE_PREC_CW72>{}); break;
++        case ROPE_PREC_FP64: f(std::integral_constant<int, ROPE_PREC_FP64>{}); break;
++        default:             f(std::integral_constant<int, ROPE_PREC_FP32>{}); break;
++    }
++}
++
++// inv_freq(p) = freq_base^(-2p/n_dims) = exp2(p * theta_log2); FP64 so that pos * inv_freq keeps ~1e-15 relative error
++static double rope_theta_log2(const float freq_base, const int n_dims) {
++    return -2.0 * log2((double) freq_base) / (double) n_dims;
++}
++
++template <int prec>
++static __device__ __forceinline__ void rope_sincos_prec(const double theta, float & s, float & c) {
++    static_assert(prec == ROPE_PREC_CW72 || prec == ROPE_PREC_FP64, "FP64-theta modes only");
++    if constexpr (prec == ROPE_PREC_CW72) {
++        // pi/2 = p1 + p2 + p3, each an fp24 value (72 bits total). |k| < 2^29 for |theta| < 8e8, so k * p1 is exact in
++        // FP64 and theta - k * p1 cancels exactly; the remaining terms are far below FP32 resolution of r.
++        constexpr double p1 = (double) 1.57079625129699707031f;
++        constexpr double p2 = (double) 7.54978941586159635335e-08f;
++        constexpr double p3 = (double) 5.39030252995776476554e-15f;
++        const double k = rint(theta * 0.63661977236758134);   // 2/pi
++        const double r = ((theta - k * p1) - k * p2) - k * p3;
++        float sr, cr;
++        sincosf((float) r, &sr, &cr);
++        const int q = (int) ((long long) k & 3);
++        const float s0 = (q & 1) ? cr : sr;
++        const float c0 = (q & 1) ? sr : cr;
++        s = (q & 2)             ? -s0 : s0;   // q = 0: ( s,  c)  1: ( c, -s)  2: (-s, -c)  3: (-c,  s)
++        c = ((q + 1) & 2)       ? -c0 : c0;
++    } else {
++        double sd, cd;
++        sincos(theta, &sd, &cd);
++        s = (float) sd;
++        c = (float) cd;
++    }
++}
++
++// FP64-theta twin of rope_yarn: theta_interp, the YaRN ramp and the mix are all FP64 (an FP32 ramp_mix alone would
++// put ~1e-7 * theta = 0.2 rad of error on theta at pos 2M); mscale stays FP32 (relative, ~1e-7).
++template <bool forward, int prec>
++static __device__ __forceinline__ void rope_yarn_prec(
++        const double theta_extrap, const float freq_scale, const rope_corr_dims corr_dims, const int i0, const float ext_factor,
++        float mscale, float & cos_theta, float & sin_theta) {
++    const double theta_interp = (double) freq_scale * theta_extrap;
++    double theta = theta_interp;
++    if (ext_factor != 0.0f) {
++        const double y        = ((double) (i0 / 2) - (double) corr_dims.v[0]) /
++                                fmax(0.001, (double) corr_dims.v[1] - (double) corr_dims.v[0]);
++        const double ramp_mix = (1.0 - fmin(1.0, fmax(0.0, y))) * (double) ext_factor;
++        theta = theta_interp * (1.0 - ramp_mix) + theta_extrap * ramp_mix;
++        mscale *= 1.0f + 0.1f * logf(1.0f / freq_scale);
++    }
++    float s, c;
++    rope_sincos_prec<prec>(theta, s, c);
++    cos_theta = c * mscale;
++    sin_theta = s * mscale;
++    if (!forward) {
++        sin_theta *= -1.0f;
++    }
++}
++
++// The single RoPE phase entry point of every kernel below: pos_v = selected position, p = frequency exponent index
++// (i0/2 for norm/neox/multi, the in-section index for vision). prec == FP32 is exactly the previous arithmetic,
++// including the exponent expression: powf(theta_scale, i0/2.0f), or powf(theta_scale, int p) for vision (int_exp).
++template <bool forward, int prec, bool int_exp = false>
++static __device__ __forceinline__ void rope_cos_sin(
++        const int32_t pos_v, const int p, const float theta_scale, const double theta_log2, const float freq_factor,
++        const float freq_scale, const rope_corr_dims corr_dims, const int i0, const float ext_factor, const float attn_factor,
++        float & cos_theta, float & sin_theta) {
++    if constexpr (prec == ROPE_PREC_FP32) {
++        GGML_UNUSED(theta_log2);
++        float theta_pow;
++        if constexpr (int_exp) {
++            theta_pow = powf(theta_scale, p);
++        } else {
++            theta_pow = powf(theta_scale, i0/2.0f);
++        }
++        const float theta_base = pos_v*theta_pow;
++        rope_yarn<forward>(theta_base/freq_factor, freq_scale, corr_dims, i0, ext_factor, attn_factor, cos_theta, sin_theta);
++    } else {
++        GGML_UNUSED(theta_scale);
++        const double theta_extrap = (double) pos_v * exp2((double) p * theta_log2) / (double) freq_factor;
++        rope_yarn_prec<forward, prec>(theta_extrap, freq_scale, corr_dims, i0, ext_factor, attn_factor, cos_theta, sin_theta);
++    }
++}
++
++template <bool forward, bool has_ff, typename T, typename D, int prec>
+ static __global__ void rope_norm(const T *            x,
+                                  D *                  dst,
+                                  const int            ne00,
+@@ -72,6 +194,7 @@ static __global__ void rope_norm(const T *            x,
+                                  const float          attn_factor,
+                                  const rope_corr_dims corr_dims,
+                                  const float          theta_scale,
++                                 const double         theta_log2,
+                                  const float *        freq_factors,
+                                  const int64_t *      row_indices,
+                                  const int            set_rows_stride) {
+@@ -110,14 +233,13 @@ static __global__ void rope_norm(const T *            x,
+         return;
+     }
+ 
+-    const float theta_base = pos[i2]*powf(theta_scale, i0/2.0f);
+-
+     const float freq_factor = has_ff ? freq_factors[i0/2] : 1.0f;
+ 
+     float cos_theta;
+     float sin_theta;
+ 
+-    rope_yarn<forward>(theta_base/freq_factor, freq_scale, corr_dims, i0, ext_factor, attn_factor, cos_theta, sin_theta);
++    rope_cos_sin<forward, prec>(pos[i2], i0/2, theta_scale, theta_log2, freq_factor, freq_scale, corr_dims, i0, ext_factor,
++                                attn_factor, cos_theta, sin_theta);
+ 
+     const float x0 = x[ix + 0];
+     const float x1 = x[ix + 1];
+@@ -125,7 +247,7 @@ static __global__ void rope_norm(const T *            x,
+     store_coaelsced(x0 * cos_theta - x1 * sin_theta, x0 * sin_theta + x1 * cos_theta);
+ }
+ 
+-template <bool forward, bool has_ff, typename T, typename D>
++template <bool forward, bool has_ff, typename T, typename D, int prec>
+ static __global__ void rope_neox(const T *            x,
+                                  D *                  dst,
+                                  const int            ne00,
+@@ -144,6 +266,7 @@ static __global__ void rope_neox(const T *            x,
+                                  const float          attn_factor,
+                                  const rope_corr_dims corr_dims,
+                                  const float          theta_scale,
++                                 const double         theta_log2,
+                                  const float *        freq_factors,
+                                  const int64_t *      row_indices,
+                                  const int            set_rows_stride) {
+@@ -182,9 +305,9 @@ static __global__ void rope_neox(const T *            x,
+ #if defined(__gfx90a__)
+         if (threadIdx.x == 0) {
+ #endif // defined(__gfx90a__)
+-            const float theta_base = pos[i2]*powf(theta_scale, i0/2.0f);
+             const float freq_factor = has_ff ? freq_factors[i0/2] : 1.0f;
+-            rope_yarn<forward>(theta_base/freq_factor, freq_scale, corr_dims, i0, ext_factor, attn_factor, cos_theta, sin_theta);
++            rope_cos_sin<forward, prec>(pos[i2], i0/2, theta_scale, theta_log2, freq_factor, freq_scale, corr_dims, i0,
++                                        ext_factor, attn_factor, cos_theta, sin_theta);
+ #if defined(__gfx90a__)
+         }
+         cos_theta = rope_neox_quad_broadcast(cos_theta);
+@@ -224,7 +347,7 @@ static __global__ void rope_neox(const T *            x,
+ 
+ // AK-RF-27B-TAIL-FUSE-2 G6: D may differ from T (F32 rope -> F16 KV cache) and set_rows_stride != 0 writes row
+ // row_indices[i2] of the cache (ROPE + VIEW + SET_ROWS, as rope_norm / rope_neox); the knob-off call passes D = T, 0.
+-template <bool forward, bool has_ff, typename T, typename D = T>
++template <bool forward, bool has_ff, typename T, typename D, int prec>
+ static __global__ void rope_multi(const T *            x,
+                                   D *                  dst,
+                                   const int            ne00,
+@@ -243,6 +366,7 @@ static __global__ void rope_multi(const T *            x,
+                                   const float          attn_factor,
+                                   const rope_corr_dims corr_dims,
+                                   const float          theta_scale,
++                                  const double         theta_log2,
+                                   const float *        freq_factors,
+                                   const mrope_sections sections,
+                                   const bool           is_imrope,
+@@ -279,27 +403,27 @@ static __global__ void rope_multi(const T *            x,
+     const int sec_w = sections.v[1] + sections.v[0];
+     const int sector = (i0 / 2) % sect_dims;
+ 
+-    const float theta_pow = powf(theta_scale, i0 / 2.0f); // hoisted out of the 8 M-RoPE sector branches
+-    float theta_base = 0.0;
++    // the position is selected per sector, the frequency term (powf / exp2) is computed once after the 8 branches
++    int pos_sel;
+     if (is_imrope) {
+         if (sector % 3 == 1 && sector < 3 * sections.v[1]) {         // h
+-            theta_base = pos[i2 + ne02 * 1] * theta_pow;
++            pos_sel = 1;
+         } else if (sector % 3 == 2 && sector < 3 * sections.v[2]) {  // w
+-            theta_base = pos[i2 + ne02 * 2] * theta_pow;
++            pos_sel = 2;
+         } else if (sector % 3 == 0 && sector < 3 * sections.v[0]) {  // t
+-            theta_base = pos[i2] * theta_pow;
++            pos_sel = 0;
+         } else {
+-            theta_base = pos[i2 + ne02 * 3] * theta_pow;
++            pos_sel = 3;
+         }
+     } else {
+         if (sector < sections.v[0]) {
+-            theta_base = pos[i2] * theta_pow;
+-        } else if (sector >= sections.v[0] && sector < sec_w) {
+-            theta_base = pos[i2 + ne02 * 1] * theta_pow;
+-        } else if (sector >= sec_w && sector < sec_w + sections.v[2]) {
+-            theta_base = pos[i2 + ne02 * 2] * theta_pow;
+-        } else if (sector >= sec_w + sections.v[2]) {
+-            theta_base = pos[i2 + ne02 * 3] * theta_pow;
++            pos_sel = 0;
++        } else if (sector < sec_w) {
++            pos_sel = 1;
++        } else if (sector < sec_w + sections.v[2]) {
++            pos_sel = 2;
++        } else {
++            pos_sel = 3;
+         }
+     }
+ 
+@@ -308,7 +432,8 @@ static __global__ void rope_multi(const T *            x,
+     float cos_theta;
+     float sin_theta;
+ 
+-    rope_yarn<forward>(theta_base/freq_factor, freq_scale, corr_dims, i0, ext_factor, attn_factor, cos_theta, sin_theta);
++    rope_cos_sin<forward, prec>(pos[i2 + ne02 * pos_sel], i0/2, theta_scale, theta_log2, freq_factor, freq_scale, corr_dims,
++                                i0, ext_factor, attn_factor, cos_theta, sin_theta);
+ 
+     const float x0 = x[ix + 0];
+     const float x1 = x[ix + n_dims/2];
+@@ -317,7 +442,7 @@ static __global__ void rope_multi(const T *            x,
+     dst[idst + n_dims/2] = ggml_cuda_cast<D>(x0*sin_theta + x1*cos_theta);
+ }
+ 
+-template <bool forward, bool has_ff, typename T>
++template <bool forward, bool has_ff, typename T, int prec>
+ static __global__ void rope_vision(const T *            x,
+                                    T *                  dst,
+                                    const int            ne00,
+@@ -336,6 +461,7 @@ static __global__ void rope_vision(const T *            x,
+                                    const float          attn_factor,
+                                    const rope_corr_dims corr_dims,
+                                    const float          theta_scale,
++                                   const double         theta_log2,
+                                    const float *        freq_factors,
+                                    const mrope_sections sections) {
+     const int i0 = 2*(blockDim.y*blockIdx.y + threadIdx.y);
+@@ -358,13 +484,15 @@ static __global__ void rope_vision(const T *            x,
+     const int sec_w     = sections.v[1] + sections.v[0];
+     const int sector    = (i0 / 2) % sect_dims;
+ 
+-    float theta_base = 0.0;
++    // sections reset the exponent: p is the index inside the t / h section (sect_dims = s0 + s1, so one always matches)
++    int32_t pos_v = 0;
++    int     p     = 0;
+     if (sector < sections.v[0]) {
+-        const int p = sector;
+-        theta_base  = pos[i2] * powf(theta_scale, p);
+-    } else if (sector >= sections.v[0] && sector < sec_w) {
+-        const int p = sector - sections.v[0];
+-        theta_base  = pos[i2 + ne02] * powf(theta_scale, p);
++        p     = sector;
++        pos_v = pos[i2];
++    } else if (sector < sec_w) {
++        p     = sector - sections.v[0];
++        pos_v = pos[i2 + ne02];
+     }
+ 
+     const float freq_factor = has_ff ? freq_factors[i0/2] : 1.0f;
+@@ -372,7 +500,8 @@ static __global__ void rope_vision(const T *            x,
+     float cos_theta;
+     float sin_theta;
+ 
+-    rope_yarn<forward>(theta_base/freq_factor, freq_scale, corr_dims, i0, ext_factor, attn_factor, cos_theta, sin_theta);
++    rope_cos_sin<forward, prec, true>(pos_v, p, theta_scale, theta_log2, freq_factor, freq_scale, corr_dims, i0, ext_factor,
++                                attn_factor, cos_theta, sin_theta);
+ 
+     const float x0 = x[ix + 0];
+     const float x1 = x[ix + n_dims];
+@@ -381,7 +510,7 @@ static __global__ void rope_vision(const T *            x,
+     dst[idst + n_dims] = x0*sin_theta + x1*cos_theta;
+ }
+ 
+-template <bool forward, typename T, typename D>
++template <bool forward, int prec, typename T, typename D>
+ static void rope_norm_cuda(const T *            x,
+                            D *                  dst,
+                            const int            ne00,
+@@ -410,20 +539,21 @@ static void rope_norm_cuda(const T *            x,
+     const int  n_blocks_x = (ne00 + 2 * CUDA_ROPE_BLOCK_SIZE - 1) / (2 * CUDA_ROPE_BLOCK_SIZE);
+     const dim3 block_nums(nr, n_blocks_x, 1);
+ 
+-    const float theta_scale = powf(freq_base, -2.0f / n_dims);
++    const float  theta_scale = powf(freq_base, -2.0f / n_dims);
++    const double theta_log2  = rope_theta_log2(freq_base, n_dims);
+ 
+     if (freq_factors == nullptr) {
+-        rope_norm<forward, false><<<block_nums, block_dims, 0, stream>>>(
++        rope_norm<forward, false, T, D, prec><<<block_nums, block_dims, 0, stream>>>(
+             x, dst, ne00, ne01, ne02, s01, s02, s03, s1, s2, s3, n_dims, pos, freq_scale, ext_factor,
+-            attn_factor, corr_dims, theta_scale, freq_factors, row_indices, set_rows_stride);
++            attn_factor, corr_dims, theta_scale, theta_log2, freq_factors, row_indices, set_rows_stride);
+     } else {
+-        rope_norm<forward, true><<<block_nums, block_dims, 0, stream>>>(
++        rope_norm<forward, true, T, D, prec><<<block_nums, block_dims, 0, stream>>>(
+             x, dst, ne00, ne01, ne02, s01, s02, s03, s1, s2, s3, n_dims, pos, freq_scale, ext_factor,
+-            attn_factor, corr_dims, theta_scale, freq_factors, row_indices, set_rows_stride);
++            attn_factor, corr_dims, theta_scale, theta_log2, freq_factors, row_indices, set_rows_stride);
+     }
+ }
+ 
+-template <bool forward, typename T, typename D>
++template <bool forward, int prec, typename T, typename D>
+ static void rope_neox_cuda(const T *            x,
+                            D *                  dst,
+                            const int            ne00,
+@@ -455,21 +585,22 @@ static void rope_neox_cuda(const T *            x,
+     const int n_blocks_x = use_quad_broadcast ? (nr / ne01) * ((ne01 + 3) / 4) : nr;
+     const dim3 block_nums(n_blocks_x, n_blocks_y, 1);
+ 
+-    const float theta_scale = powf(freq_base, -2.0f / n_dims);
++    const float  theta_scale = powf(freq_base, -2.0f / n_dims);
++    const double theta_log2  = rope_theta_log2(freq_base, n_dims);
+     const ggml_cuda_kernel_launch_params launch_params = {block_nums, block_dims, 0, stream};
+ 
+     if (freq_factors == nullptr) {
+-        ggml_cuda_kernel_launch(rope_neox<forward, false, T, D>, launch_params,
++        ggml_cuda_kernel_launch(rope_neox<forward, false, T, D, prec>, launch_params,
+             x, dst, ne00, ne01, ne02, s01, s02, s03, s1, s2, s3, n_dims, pos, freq_scale, ext_factor,
+-            attn_factor, corr_dims, theta_scale, freq_factors, row_indices, set_rows_stride);
++            attn_factor, corr_dims, theta_scale, theta_log2, freq_factors, row_indices, set_rows_stride);
+     } else {
+-        ggml_cuda_kernel_launch(rope_neox<forward, true, T, D>, launch_params,
++        ggml_cuda_kernel_launch(rope_neox<forward, true, T, D, prec>, launch_params,
+             x, dst, ne00, ne01, ne02, s01, s02, s03, s1, s2, s3, n_dims, pos, freq_scale, ext_factor,
+-            attn_factor, corr_dims, theta_scale, freq_factors, row_indices, set_rows_stride);
++            attn_factor, corr_dims, theta_scale, theta_log2, freq_factors, row_indices, set_rows_stride);
+     }
+ }
+ 
+-template <bool forward, typename T, typename D = T>
++template <bool forward, int prec, typename T, typename D = T>
+ static void rope_multi_cuda(const T *            x,
+                             D *                  dst,
+                             const int            ne00,
+@@ -500,22 +631,23 @@ static void rope_multi_cuda(const T *            x,
+     const int  n_blocks_x = (ne00 + 2 * CUDA_ROPE_BLOCK_SIZE - 1) / (2 * CUDA_ROPE_BLOCK_SIZE);
+     const dim3 block_nums(nr, n_blocks_x, 1);
+ 
+-    const float theta_scale = powf(freq_base, -2.0f / n_dims);
++    const float  theta_scale = powf(freq_base, -2.0f / n_dims);
++    const double theta_log2  = rope_theta_log2(freq_base, n_dims);
+ 
+     if (freq_factors == nullptr) {
+         const ggml_cuda_kernel_launch_params launch_params = ggml_cuda_kernel_launch_params(block_nums, block_dims, 0, stream);
+-        ggml_cuda_kernel_launch(rope_multi<forward, false, T, D>, launch_params,
++        ggml_cuda_kernel_launch(rope_multi<forward, false, T, D, prec>, launch_params,
+             x, dst, ne00, ne01, ne02, s01, s02, s03, s1, s2, s3, n_dims, pos, freq_scale, ext_factor,
+-            attn_factor, corr_dims, theta_scale, freq_factors, sections, is_imrope, row_indices, set_rows_stride);
++            attn_factor, corr_dims, theta_scale, theta_log2, freq_factors, sections, is_imrope, row_indices, set_rows_stride);
+     } else {
+         const ggml_cuda_kernel_launch_params launch_params = ggml_cuda_kernel_launch_params(block_nums, block_dims, 0, stream);
+-        ggml_cuda_kernel_launch(rope_multi<forward, true, T, D>, launch_params,
++        ggml_cuda_kernel_launch(rope_multi<forward, true, T, D, prec>, launch_params,
+             x, dst, ne00, ne01, ne02, s01, s02, s03, s1, s2, s3, n_dims, pos, freq_scale, ext_factor,
+-            attn_factor, corr_dims, theta_scale, freq_factors, sections, is_imrope, row_indices, set_rows_stride);
++            attn_factor, corr_dims, theta_scale, theta_log2, freq_factors, sections, is_imrope, row_indices, set_rows_stride);
+     }
+ }
+ 
+-template <bool forward, typename T>
++template <bool forward, int prec, typename T>
+ static void rope_vision_cuda(const T *            x,
+                              T *                  dst,
+                              const int            ne00,
+@@ -545,23 +677,24 @@ static void rope_vision_cuda(const T *            x,
+     // break down (head_dim, heads, seq) into (CUDA_ROPE_BLOCK_SIZE, x, heads * seq)
+     // where x ~= ceil(head_dim / CUDA_ROPE_BLOCK_SIZE);
+ 
+-    const float theta_scale = powf(freq_base, -2.0f/n_dims);
++    const float  theta_scale = powf(freq_base, -2.0f/n_dims);
++    const double theta_log2  = rope_theta_log2(freq_base, n_dims);
+ 
+     if (freq_factors == nullptr) {
+-        rope_vision<forward, false, T><<<block_nums, block_dims, 0, stream>>>(
++        rope_vision<forward, false, T, prec><<<block_nums, block_dims, 0, stream>>>(
+             x, dst, ne00, ne01, ne02, s01, s02, s03, s1, s2, s3, n_dims, pos, freq_scale, ext_factor,
+-            attn_factor, corr_dims, theta_scale, freq_factors, sections);
++            attn_factor, corr_dims, theta_scale, theta_log2, freq_factors, sections);
+     } else {
+-        rope_vision<forward, true, T><<<block_nums, block_dims, 0, stream>>>(
++        rope_vision<forward, true, T, prec><<<block_nums, block_dims, 0, stream>>>(
+             x, dst, ne00, ne01, ne02, s01, s02, s03, s1, s2, s3, n_dims, pos, freq_scale, ext_factor,
+-            attn_factor, corr_dims, theta_scale, freq_factors, sections);
++            attn_factor, corr_dims, theta_scale, theta_log2, freq_factors, sections);
+     }
+ }
+ 
+-template <bool forward>
+-void ggml_cuda_op_rope_impl(ggml_backend_cuda_context & ctx,
+-                            ggml_tensor *               dst,
+-                            const ggml_tensor *         set_rows = nullptr) {
++template <bool forward, int prec>
++static void ggml_cuda_op_rope_impl_prec(ggml_backend_cuda_context & ctx,
++                                        ggml_tensor *               dst,
++                                        const ggml_tensor *         set_rows) {
+     const ggml_tensor * src0 = dst->src[0];
+     const ggml_tensor * src1 = dst->src[1];
+     const ggml_tensor * src2 = dst->src[2];
+@@ -651,17 +784,17 @@ void ggml_cuda_op_rope_impl(ggml_backend_cuda_context & ctx,
+     // compute
+     if (is_neox) {
+         if (src0->type == GGML_TYPE_F32 && dst_type == GGML_TYPE_F32) {
+-            rope_neox_cuda<forward, float, float>((const float *) src0_d, (float *) dst_d, ne00, ne01, ne02, s01, s02,
++            rope_neox_cuda<forward, prec, float, float>((const float *) src0_d, (float *) dst_d, ne00, ne01, ne02, s01, s02,
+                                                   s03, s1, s2, s3, n_dims, nr, pos, freq_scale, freq_base,
+                                                   ext_factor, attn_factor, corr_dims, freq_factors, row_indices,
+                                                   set_rows_stride, stream);
+         } else if (src0->type == GGML_TYPE_F32 && dst_type == GGML_TYPE_F16) {
+-            rope_neox_cuda<forward, float, half>((const float *) src0_d, (half *) dst_d, ne00, ne01, ne02, s01, s02,
++            rope_neox_cuda<forward, prec, float, half>((const float *) src0_d, (half *) dst_d, ne00, ne01, ne02, s01, s02,
+                                                  s03, s1, s2, s3, n_dims, nr, pos, freq_scale, freq_base,
+                                                  ext_factor, attn_factor, corr_dims, freq_factors, row_indices,
+                                                  set_rows_stride, stream);
+         } else if (src0->type == GGML_TYPE_F16 && dst_type == GGML_TYPE_F16) {
+-            rope_neox_cuda<forward, half, half>((const half *) src0_d, (half *) dst_d, ne00, ne01, ne02, s01, s02,
++            rope_neox_cuda<forward, prec, half, half>((const half *) src0_d, (half *) dst_d, ne00, ne01, ne02, s01, s02,
+                                                 s03, s1, s2, s3, n_dims, nr, pos, freq_scale, freq_base,
+                                                 ext_factor, attn_factor, corr_dims, freq_factors, row_indices,
+                                                 set_rows_stride, stream);
+@@ -671,15 +804,15 @@ void ggml_cuda_op_rope_impl(ggml_backend_cuda_context & ctx,
+     } else if (is_mrope && !is_vision) {
+         if (src0->type == GGML_TYPE_F32 && dst_type == GGML_TYPE_F16) {   // AK-RF-27B-TAIL-FUSE-2 G6 fused set_rows only
+             GGML_ASSERT(set_rows != nullptr);
+-            rope_multi_cuda<forward, float, half>((const float *) src0_d, (half *) dst_d, ne00, ne01, ne02, s01, s02, s03, s1,
++            rope_multi_cuda<forward, prec, float, half>((const float *) src0_d, (half *) dst_d, ne00, ne01, ne02, s01, s02, s03, s1,
+                                      s2, s3, n_dims, nr, pos, freq_scale, freq_base, ext_factor, attn_factor,
+                                      corr_dims, freq_factors, sections, is_imrope, stream, row_indices, set_rows_stride);
+         } else if (src0->type == GGML_TYPE_F32) {
+-            rope_multi_cuda<forward>((const float *) src0_d, (float *) dst_d, ne00, ne01, ne02, s01, s02, s03, s1,
++            rope_multi_cuda<forward, prec>((const float *) src0_d, (float *) dst_d, ne00, ne01, ne02, s01, s02, s03, s1,
+                                      s2, s3, n_dims, nr, pos, freq_scale, freq_base, ext_factor, attn_factor,
+                                      corr_dims, freq_factors, sections, is_imrope, stream, row_indices, set_rows_stride);
+         } else if (src0->type == GGML_TYPE_F16) {
+-            rope_multi_cuda<forward>((const half *) src0_d, (half *) dst_d, ne00, ne01, ne02, s01, s02, s03, s1,
++            rope_multi_cuda<forward, prec>((const half *) src0_d, (half *) dst_d, ne00, ne01, ne02, s01, s02, s03, s1,
+                                      s2, s3, n_dims, nr, pos, freq_scale, freq_base, ext_factor, attn_factor,
+                                      corr_dims, freq_factors, sections, is_imrope, stream, row_indices, set_rows_stride);
+         } else {
+@@ -687,11 +820,11 @@ void ggml_cuda_op_rope_impl(ggml_backend_cuda_context & ctx,
+         }
+     } else if (is_vision) {
+         if (src0->type == GGML_TYPE_F32) {
+-            rope_vision_cuda<forward>((const float *) src0_d, (float *) dst_d, ne00, ne01, ne02, s01, s02, s03, s1,
++            rope_vision_cuda<forward, prec>((const float *) src0_d, (float *) dst_d, ne00, ne01, ne02, s01, s02, s03, s1,
+                                       s2, s3, n_dims, nr, pos, freq_scale, freq_base, ext_factor, attn_factor,
+                                       corr_dims, freq_factors, sections, stream);
+         } else if (src0->type == GGML_TYPE_F16) {
+-            rope_vision_cuda<forward>((const half *) src0_d, (half *) dst_d, ne00, ne01, ne02, s01, s02, s03, s1,
++            rope_vision_cuda<forward, prec>((const half *) src0_d, (half *) dst_d, ne00, ne01, ne02, s01, s02, s03, s1,
+                                       s2, s3, n_dims, nr, pos, freq_scale, freq_base, ext_factor, attn_factor,
+                                       corr_dims, freq_factors, sections, stream);
+         } else {
+@@ -699,17 +832,17 @@ void ggml_cuda_op_rope_impl(ggml_backend_cuda_context & ctx,
+         }
+     } else {
+         if (src0->type == GGML_TYPE_F32 && dst_type == GGML_TYPE_F32) {
+-            rope_norm_cuda<forward, float, float>((const float *) src0_d, (float *) dst_d, ne00, ne01, ne02, s01, s02,
++            rope_norm_cuda<forward, prec, float, float>((const float *) src0_d, (float *) dst_d, ne00, ne01, ne02, s01, s02,
+                                                   s03, s1, s2, s3, n_dims, nr, pos, freq_scale, freq_base,
+                                                   ext_factor, attn_factor, corr_dims, freq_factors, row_indices,
+                                                   set_rows_stride, stream);
+         } else if (src0->type == GGML_TYPE_F32 && dst_type == GGML_TYPE_F16) {
+-            rope_norm_cuda<forward, float, half>((const float *) src0_d, (half *) dst_d, ne00, ne01, ne02, s01, s02,
++            rope_norm_cuda<forward, prec, float, half>((const float *) src0_d, (half *) dst_d, ne00, ne01, ne02, s01, s02,
+                                                  s03, s1, s2, s3, n_dims, nr, pos, freq_scale, freq_base,
+                                                  ext_factor, attn_factor, corr_dims, freq_factors, row_indices,
+                                                  set_rows_stride, stream);
+         } else if (src0->type == GGML_TYPE_F16 && dst_type == GGML_TYPE_F16) {
+-            rope_norm_cuda<forward, half, half>((const half *) src0_d, (half *) dst_d, ne00, ne01, ne02, s01, s02,
++            rope_norm_cuda<forward, prec, half, half>((const half *) src0_d, (half *) dst_d, ne00, ne01, ne02, s01, s02,
+                                                 s03, s1, s2, s3, n_dims, nr, pos, freq_scale, freq_base,
+                                                 ext_factor, attn_factor, corr_dims, freq_factors, row_indices,
+                                                 set_rows_stride, stream);
+@@ -719,6 +852,15 @@ void ggml_cuda_op_rope_impl(ggml_backend_cuda_context & ctx,
+     }
+ }
+ 
++template <bool forward>
++static void ggml_cuda_op_rope_impl(ggml_backend_cuda_context & ctx,
++                                   ggml_tensor *               dst,
++                                   const ggml_tensor *         set_rows = nullptr) {
++    rope_prec_dispatch([&](auto prec_c) {
++        ggml_cuda_op_rope_impl_prec<forward, decltype(prec_c)::value>(ctx, dst, set_rows);
++    });
++}
++
+ void ggml_cuda_op_rope(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
+     ggml_cuda_op_rope_impl<true>(ctx, dst);
+ }
+@@ -735,45 +877,46 @@ void ggml_cuda_op_rope_fused(ggml_backend_cuda_context & ctx, ggml_tensor * rope
+ // WAVE 25C: 1-wave64-per-head fused RMS_NORM(256) + MUL(w) + ROPE_MULTI (forward, F32->F32, !has_ff).
+ // Eliminates rms_norm_f32<256> launches (340/tg16 on 35B, 544/tg16 on 27B) and replaces 256T rope_multi
+ // with 0-LDS, 0-barrier, 0-divmod in-register RMSNorm -> weight mul -> IMRoPE/MRoPE.
++template <int prec>
+ static __device__ __forceinline__ void rope_multi_cos_sin_f32(
+         const int i0, const int i2, const int ne02,
+         const int32_t * __restrict__ pos,
+         const float freq_scale, const float ext_factor, const float attn_factor,
+-        const rope_corr_dims corr_dims, const float theta_scale,
++        const rope_corr_dims corr_dims, const float theta_scale, const double theta_log2,
+         const mrope_sections sections, const bool is_imrope,
+         float & cos_theta, float & sin_theta) {
+     const int sect_dims = sections.v[0] + sections.v[1] + sections.v[2] + sections.v[3];
+     const int sec_w     = sections.v[1] + sections.v[0];
+     const int sector    = (i0 / 2) % sect_dims;
+ 
+-    // Wave 18E-RoPE: hoist powf(theta_scale, i0 / 2.0f) once out of all 8 divergent M-RoPE branches (-58% gfx90a ISA, 7->1 v_exp_f32)
+-    const float theta_power = powf(theta_scale, i0 / 2.0f);
+-    float theta_base = 0.0f;
++    // Wave 18E-RoPE: select the position in the 8 divergent M-RoPE branches, compute the frequency term (powf / exp2) once
++    int pos_sel;
+     if (is_imrope) {
+         if (sector % 3 == 1 && sector < 3 * sections.v[1]) {
+-            theta_base = pos[i2 + ne02 * 1] * theta_power;
++            pos_sel = 1;
+         } else if (sector % 3 == 2 && sector < 3 * sections.v[2]) {
+-            theta_base = pos[i2 + ne02 * 2] * theta_power;
++            pos_sel = 2;
+         } else if (sector % 3 == 0 && sector < 3 * sections.v[0]) {
+-            theta_base = pos[i2] * theta_power;
++            pos_sel = 0;
+         } else {
+-            theta_base = pos[i2 + ne02 * 3] * theta_power;
++            pos_sel = 3;
+         }
+     } else {
+         if (sector < sections.v[0]) {
+-            theta_base = pos[i2] * theta_power;
++            pos_sel = 0;
+         } else if (sector < sec_w) {
+-            theta_base = pos[i2 + ne02 * 1] * theta_power;
++            pos_sel = 1;
+         } else if (sector < sec_w + sections.v[2]) {
+-            theta_base = pos[i2 + ne02 * 2] * theta_power;
++            pos_sel = 2;
+         } else {
+-            theta_base = pos[i2 + ne02 * 3] * theta_power;
++            pos_sel = 3;
+         }
+     }
+-    rope_yarn<true>(theta_base, freq_scale, corr_dims, i0, ext_factor, attn_factor, cos_theta, sin_theta);
++    rope_cos_sin<true, prec>(pos[i2 + ne02 * pos_sel], i0 / 2, theta_scale, theta_log2, 1.0f, freq_scale, corr_dims, i0,
++                             ext_factor, attn_factor, cos_theta, sin_theta);
+ }
+ 
+-template <int N_DIMS>
++template <int N_DIMS, int prec>
+ static __global__ void __launch_bounds__(64, 8)
+ k_rms_norm_mul_rope_multi_256(
+         const float * __restrict__   x,
+@@ -791,6 +934,7 @@ k_rms_norm_mul_rope_multi_256(
+         const float                  attn_factor,
+         const rope_corr_dims         corr_dims,
+         const float                  theta_scale,
++        const double                 theta_log2,
+         const mrope_sections         sections,
+         const bool                   is_imrope) {
+ #if defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
+@@ -821,8 +965,8 @@ k_rms_norm_mul_rope_multi_256(
+     if constexpr (N_DIMS == 64) {
+         const int i0 = 2 * (lane & 31);
+         float c, s;
+-        rope_multi_cos_sin_f32(i0, i2, ne02, pos, freq_scale, ext_factor, attn_factor,
+-                               corr_dims, theta_scale, sections, is_imrope, c, s);
++        rope_multi_cos_sin_f32<prec>(i0, i2, ne02, pos, freq_scale, ext_factor, attn_factor,
++                                     corr_dims, theta_scale, theta_log2, sections, is_imrope, c, s);
+         const float vp = __shfl_xor(v0, 32, 64);
+         dst_row[lane +   0] = (lane < 32) ? (v0 * c - vp * s) : (vp * s + v0 * c);
+         dst_row[lane +  64] = v1;
+@@ -831,8 +975,8 @@ k_rms_norm_mul_rope_multi_256(
+     } else if constexpr (N_DIMS == 128) {
+         const int i0 = 2 * lane;
+         float c, s;
+-        rope_multi_cos_sin_f32(i0, i2, ne02, pos, freq_scale, ext_factor, attn_factor,
+-                               corr_dims, theta_scale, sections, is_imrope, c, s);
++        rope_multi_cos_sin_f32<prec>(i0, i2, ne02, pos, freq_scale, ext_factor, attn_factor,
++                                     corr_dims, theta_scale, theta_log2, sections, is_imrope, c, s);
+         dst_row[lane +   0] = v0 * c - v1 * s;
+         dst_row[lane +  64] = v0 * s + v1 * c;
+         dst_row[lane + 128] = v2;
+@@ -840,10 +984,10 @@ k_rms_norm_mul_rope_multi_256(
+     } else {
+         static_assert(N_DIMS == 256, "N_DIMS must be 64, 128, or 256");
+         float c0, s0, c1, s1_;
+-        rope_multi_cos_sin_f32(2 * lane,       i2, ne02, pos, freq_scale, ext_factor, attn_factor,
+-                               corr_dims, theta_scale, sections, is_imrope, c0, s0);
+-        rope_multi_cos_sin_f32(2 * lane + 128, i2, ne02, pos, freq_scale, ext_factor, attn_factor,
+-                               corr_dims, theta_scale, sections, is_imrope, c1, s1_);
++        rope_multi_cos_sin_f32<prec>(2 * lane,       i2, ne02, pos, freq_scale, ext_factor, attn_factor,
++                                     corr_dims, theta_scale, theta_log2, sections, is_imrope, c0, s0);
++        rope_multi_cos_sin_f32<prec>(2 * lane + 128, i2, ne02, pos, freq_scale, ext_factor, attn_factor,
++                                     corr_dims, theta_scale, theta_log2, sections, is_imrope, c1, s1_);
+         dst_row[lane +   0] = v0 * c0 - v2 * s0;
+         dst_row[lane +  64] = v1 * c1 - v3 * s1_;
+         dst_row[lane + 128] = v0 * s0 + v2 * c0;
+@@ -851,7 +995,7 @@ k_rms_norm_mul_rope_multi_256(
+     }
+ #else
+     GGML_UNUSED_VARS(x, w, dst, s01, s02, s1, s2, ne02, eps, pos, freq_scale, ext_factor, attn_factor,
+-                     corr_dims, theta_scale, sections, is_imrope);
++                     corr_dims, theta_scale, theta_log2, sections, is_imrope);
+     NO_DEVICE_CODE;
+ #endif
+ }
+@@ -860,7 +1004,7 @@ k_rms_norm_mul_rope_multi_256(
+ // Qwen4 QSA indexer q/k (idx_dim=128, n_rot=64), which the ne[0]==256 planner check used to reject (20 rms_norm_f32<256>
+ // + 20 rope_multi launches/tok). Bit-exact vs rms_norm_f32<256,true> + rope_multi: thread t of warps 0/1 holds x[t] /
+ // x[64+t] there too, warps 2/3 add 0.0f, and the DPP block reduce yields (sq0 + sq1) + 0; mean = sum / 128.
+-template <int N_DIMS>
++template <int N_DIMS, int prec>
+ static __global__ void __launch_bounds__(64, 8)
+ k_rms_norm_mul_rope_multi_128(
+         const float * __restrict__   x,
+@@ -878,6 +1022,7 @@ k_rms_norm_mul_rope_multi_128(
+         const float                  attn_factor,
+         const rope_corr_dims         corr_dims,
+         const float                  theta_scale,
++        const double                 theta_log2,
+         const mrope_sections         sections,
+         const bool                   is_imrope) {
+ #if defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
+@@ -902,8 +1047,8 @@ k_rms_norm_mul_rope_multi_128(
+     if constexpr (N_DIMS == 64) {
+         const int i0 = 2 * (lane & 31);
+         float c, s;
+-        rope_multi_cos_sin_f32(i0, i2, ne02, pos, freq_scale, ext_factor, attn_factor,
+-                               corr_dims, theta_scale, sections, is_imrope, c, s);
++        rope_multi_cos_sin_f32<prec>(i0, i2, ne02, pos, freq_scale, ext_factor, attn_factor,
++                                     corr_dims, theta_scale, theta_log2, sections, is_imrope, c, s);
+         const float vp = __shfl_xor(v0, 32, 64);
+         dst_row[lane +  0] = (lane < 32) ? (v0 * c - vp * s) : (vp * s + v0 * c);
+         dst_row[lane + 64] = v1;
+@@ -911,14 +1056,14 @@ k_rms_norm_mul_rope_multi_128(
+         static_assert(N_DIMS == 128, "N_DIMS must be 64 or 128");
+         const int i0 = 2 * lane;
+         float c, s;
+-        rope_multi_cos_sin_f32(i0, i2, ne02, pos, freq_scale, ext_factor, attn_factor,
+-                               corr_dims, theta_scale, sections, is_imrope, c, s);
++        rope_multi_cos_sin_f32<prec>(i0, i2, ne02, pos, freq_scale, ext_factor, attn_factor,
++                                     corr_dims, theta_scale, theta_log2, sections, is_imrope, c, s);
+         dst_row[lane +  0] = v0 * c - v1 * s;
+         dst_row[lane + 64] = v0 * s + v1 * c;
+     }
+ #else
+     GGML_UNUSED_VARS(x, w, dst, s01, s02, s1, s2, ne02, eps, pos, freq_scale, ext_factor, attn_factor,
+-                     corr_dims, theta_scale, sections, is_imrope);
++                     corr_dims, theta_scale, theta_log2, sections, is_imrope);
+     NO_DEVICE_CODE;
+ #endif
+ }
+@@ -1005,34 +1150,33 @@ bool ggml_cuda_op_rms_norm_mul_rope_multi_256(
+     const dim3 block(64, 1, 1);
+     cudaStream_t stream = ctx.stream();
+ 
+-    if (head_dim == 128) {
+-        if (n_dims == 64) {
+-            k_rms_norm_mul_rope_multi_128<64><<<grid, block, 0, stream>>>(
+-                (const float *) x->data, (const float *) w->data, (float *) rope_node->data,
+-                s01, s02, s1, s2, (int) x->ne[2], eps, (const int32_t *) pos_t->data,
+-                freq_scale, ext_factor, attn_factor, corr_dims, theta_scale, sections, is_imrope);
++    const double theta_log2 = rope_theta_log2(freq_base, n_dims);
++    const float * x_d   = (const float *) x->data;
++    const float * w_d   = (const float *) w->data;
++    float *       dst_d = (float *) rope_node->data;
++    const int32_t * pos_d = (const int32_t *) pos_t->data;
++    const int     ne02  = (int) x->ne[2];
++
++    rope_prec_dispatch([&](auto prec_c) {
++        constexpr int prec = decltype(prec_c)::value;
++#define RMS_ROPE_LAUNCH(KERN, ND) \
++        KERN<ND, prec><<<grid, block, 0, stream>>>(x_d, w_d, dst_d, s01, s02, s1, s2, ne02, eps, pos_d, \
++            freq_scale, ext_factor, attn_factor, corr_dims, theta_scale, theta_log2, sections, is_imrope)
++        if (head_dim == 128) {
++            if (n_dims == 64) {
++                RMS_ROPE_LAUNCH(k_rms_norm_mul_rope_multi_128, 64);
++            } else {
++                RMS_ROPE_LAUNCH(k_rms_norm_mul_rope_multi_128, 128);
++            }
++        } else if (n_dims == 64) {
++            RMS_ROPE_LAUNCH(k_rms_norm_mul_rope_multi_256, 64);
++        } else if (n_dims == 128) {
++            RMS_ROPE_LAUNCH(k_rms_norm_mul_rope_multi_256, 128);
+         } else {
+-            k_rms_norm_mul_rope_multi_128<128><<<grid, block, 0, stream>>>(
+-                (const float *) x->data, (const float *) w->data, (float *) rope_node->data,
+-                s01, s02, s1, s2, (int) x->ne[2], eps, (const int32_t *) pos_t->data,
+-                freq_scale, ext_factor, attn_factor, corr_dims, theta_scale, sections, is_imrope);
++            RMS_ROPE_LAUNCH(k_rms_norm_mul_rope_multi_256, 256);
+         }
+-    } else if (n_dims == 64) {
+-        k_rms_norm_mul_rope_multi_256<64><<<grid, block, 0, stream>>>(
+-            (const float *) x->data, (const float *) w->data, (float *) rope_node->data,
+-            s01, s02, s1, s2, (int) x->ne[2], eps, (const int32_t *) pos_t->data,
+-            freq_scale, ext_factor, attn_factor, corr_dims, theta_scale, sections, is_imrope);
+-    } else if (n_dims == 128) {
+-        k_rms_norm_mul_rope_multi_256<128><<<grid, block, 0, stream>>>(
+-            (const float *) x->data, (const float *) w->data, (float *) rope_node->data,
+-            s01, s02, s1, s2, (int) x->ne[2], eps, (const int32_t *) pos_t->data,
+-            freq_scale, ext_factor, attn_factor, corr_dims, theta_scale, sections, is_imrope);
+-    } else {
+-        k_rms_norm_mul_rope_multi_256<256><<<grid, block, 0, stream>>>(
+-            (const float *) x->data, (const float *) w->data, (float *) rope_node->data,
+-            s01, s02, s1, s2, (int) x->ne[2], eps, (const int32_t *) pos_t->data,
+-            freq_scale, ext_factor, attn_factor, corr_dims, theta_scale, sections, is_imrope);
+-    }
++#undef RMS_ROPE_LAUNCH
++    });
+     CUDA_CHECK(cudaGetLastError());
+     return true;
+ #else
+@@ -1065,6 +1209,7 @@ struct w32i_args {
+     int             ne02;
+     float           eps;
+     float           freq_scale, ext_factor, attn_factor, theta_scale;
++    double          theta_log2;
+     float           fwht_scale;
+     rope_corr_dims  corr_dims;
+     mrope_sections  sections;
+@@ -1101,7 +1246,7 @@ static __device__ __forceinline__ void w32i_store(char * head, const int seg, co
+     }
+ }
+ 
+-template <bool Q8, bool FWHT, bool HAS_V>
++template <bool Q8, bool FWHT, bool HAS_V, int prec>
+ static __global__ void __launch_bounds__(64, 8)
+ k_norm_rope_set_rows_w32i(const w32i_args a) {
+ #if defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
+@@ -1132,8 +1277,8 @@ k_norm_rope_set_rows_w32i(const w32i_args a) {
+     {
+         const int i0 = 2 * (lane & 31);
+         float c, s;
+-        rope_multi_cos_sin_f32(i0, i2, a.ne02, a.pos, a.freq_scale, a.ext_factor, a.attn_factor,
+-                               a.corr_dims, a.theta_scale, a.sections, a.is_imrope, c, s);
++        rope_multi_cos_sin_f32<prec>(i0, i2, a.ne02, a.pos, a.freq_scale, a.ext_factor, a.attn_factor,
++                                     a.corr_dims, a.theta_scale, a.theta_log2, a.sections, a.is_imrope, c, s);
+         const float v0 = r[0];
+         const float vp = __shfl_xor(v0, 32, 64);
+         r[0] = (lane < 32) ? (v0 * c - vp * s) : (vp * s + v0 * c);
+@@ -1232,11 +1377,14 @@ static bool w32i_map_set_rows(const ggml_tensor * sr, const int64_t n_head, cons
+ template <bool Q8, bool FWHT>
+ static void w32i_launch(const w32i_args & a, const bool has_v, const dim3 grid, cudaStream_t stream) {
+     const dim3 block(64, 1, 1);
+-    if (has_v) {
+-        k_norm_rope_set_rows_w32i<Q8, FWHT, true ><<<grid, block, 0, stream>>>(a);
+-    } else {
+-        k_norm_rope_set_rows_w32i<Q8, FWHT, false><<<grid, block, 0, stream>>>(a);
+-    }
++    rope_prec_dispatch([&](auto prec_c) {
++        constexpr int prec = decltype(prec_c)::value;
++        if (has_v) {
++            k_norm_rope_set_rows_w32i<Q8, FWHT, true,  prec><<<grid, block, 0, stream>>>(a);
++        } else {
++            k_norm_rope_set_rows_w32i<Q8, FWHT, false, prec><<<grid, block, 0, stream>>>(a);
++        }
++    });
+ }
+ #endif // GGML_USE_HIP
+ 
+@@ -1293,6 +1441,7 @@ bool ggml_cuda_op_norm_rope_set_rows_w32i(
+     }
+     ggml_rope_yarn_corr_dims(n_dims, n_ctx_orig, freq_base, beta_fast, beta_slow, a.corr_dims.v);
+     a.theta_scale = powf(freq_base, -2.0f / n_dims);
++    a.theta_log2  = rope_theta_log2(freq_base, n_dims);
+     a.is_imrope   = mode == GGML_ROPE_TYPE_IMROPE;
+ 
+     if (fwht_node != nullptr) {
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 413d2ce42..f9e634a17 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -185,6 +185,12 @@ llama_build_and_test(test-spec-suffix-v5.cpp)
+ llama_build_and_test(test-i8gemm-asm-dispatch.cpp) # Wave 32A AITER i8gemm: BpreShuffle map, selector, kernargs (no GPU)
+ llama_build_and_test(test-qwen4-hc-alloc-guard.cpp) # QWEN4-HC-OVERLAP-AND-ALLOC-GUARD-1 (CPU always, GPU when visible)
+ llama_build_and_test(test-hip-ple-pinned.cpp) # LLAMA_PLE_PINNED mapped-host GET_ROWS parity (skips without ROCm)
++# ROPE-1M-PHASE-PRECISION-1: GGML_HIP_ROPE_PREC fp32 / cw72 / fp64 at 64K..2M positions vs the shared FP64 oracle
++set(LLAMA_ROPE_FP64_ORACLE_DIR "/mnt/raid0/llm/tmp/rope_fp64_oracle" CACHE PATH "directory holding rope_fp64_oracle.h")
++if (EXISTS "${LLAMA_ROPE_FP64_ORACLE_DIR}/rope_fp64_oracle.h")
++    llama_build_and_test(test-rope-1m-precision.cpp)
++    target_include_directories(test-rope-1m-precision PRIVATE ${LLAMA_ROPE_FP64_ORACLE_DIR})
++endif()
+ llama_build(test-multiseq-ubatch.cpp)
+ llama_build(test-recurrent-state-rollback.cpp get-model.cpp)
+ llama_build(test-kshift-probe.cpp)

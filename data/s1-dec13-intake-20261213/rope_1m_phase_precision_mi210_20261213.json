@@ -1,0 +1,196 @@
+{
+  "task_id": "ROPE-1M-PHASE-PRECISION-1",
+  "leg": "S1_MI210_GFX90A_AND_SHARED_FP64_ORACLE",
+  "date": "2026-12-13",
+  "session": "S1",
+  "base_commit": "b50185a545b9a21511a828424ae4be5f69121d56",
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v14-rope-fp64-20261213",
+  "patch_sha256": "fd69aa4d7505a1954b22a69152653c62df264c0bb8ae2a1eeac335a7c17dbca0",
+  "gfx90a_winner": "native_fp64 (GGML_HIP_ROPE_PREC=fp64; cw72 also retained for non-full-rate-FP64 GPUs)",
+  "verdict": "MI210_LEG_DONE_PASS_READY_FOR_V14 (box remains OPEN awaiting S2 CPU ops.cpp leg)",
+  "shared_stage0_fp64_oracle": {
+    "path": "/mnt/raid0/llm/tmp/rope_fp64_oracle/{rope_fp64_oracle.py,rope_fp64_oracle.h,oracle_report.json}",
+    "cases": 5760,
+    "float32_cuda_powf_max_err_1m_2m": {
+      "1M": "0.53/0.53/0.56",
+      "2M": "1.03/1.05/1.20"
+    },
+    "float32_cpu_recurrence_max_err_1m_2m": {
+      "1M": "2.28/2.28/3.14",
+      "2M": "2.28/2.28/3.17 (saturated)"
+    },
+    "cw72_max_err_1m_2m": {
+      "1M": "9.3e-8/9.3e-8/1.2e-7",
+      "2M": "9.2e-8/9.2e-8/1.0e-7"
+    },
+    "fp64_max_err_1m_2m": {
+      "1M": "0/0/0",
+      "2M": "0/0/0"
+    },
+    "shared_with_s2": true,
+    "findings_shared": [
+      "YaRN ramp and mix MUST also be computed in FP64 (FP32 ramp rounding alone adds ~0.2 rad at 2M).",
+      "Stage-0 oracle header VISION branch uses n_dims/2 pairs without per-section exponent reset; test-rope-1m-precision.cpp uses exact GGML VISION layout."
+    ]
+  },
+  "gfx90a_isa_audit": {
+    "total_rope_kernels": 165,
+    "vgpr_spills": 0,
+    "sgpr_spills": 0,
+    "scratch_bytes": 0,
+    "occupancy": 8,
+    "vgpr_by_family_fp32_cw72_fp64": {
+      "norm": "25-26 / 36-38 / 45-46",
+      "neox": "23 / 23-34 / 30-34",
+      "multi": "24-25 / 34-35 / 34-35",
+      "vision": "25-26 / 25-36 / 32-36",
+      "rms_norm_mul_rope_256": "30-37 / 41-53 / 41-54",
+      "rms_norm_mul_rope_128": "26-27 / 37-38 / 37-38",
+      "w32i": "31-32 / 41-43 / 41-43"
+    }
+  },
+  "mi210_oracle_unit_test_249_cases": {
+    "fp32_worst_abs_err": 0.4577,
+    "fp32_by_mode": {
+      "NORMAL": 0.2825,
+      "NEOX": 0.2738,
+      "MROPE": 0.2591,
+      "IMROPE": 0.3047,
+      "VISION": 0.3577,
+      "rope+set_rows": 0.2825,
+      "rms_norm+mul+rope": 0.4577
+    },
+    "cw72_worst_abs_err": 4.129e-07,
+    "cw72_by_mode": {
+      "NORMAL": 1.691e-07,
+      "NEOX": 1.788e-07,
+      "MROPE": 1.893e-07,
+      "IMROPE": 1.695e-07,
+      "VISION": 1.875e-07,
+      "rope+set_rows": 1.788e-07,
+      "rms_norm+mul+rope": 4.129e-07
+    },
+    "fp64_worst_abs_err": 4.129e-07,
+    "fp64_by_mode": {
+      "NORMAL": 1.674e-07,
+      "NEOX": 1.788e-07,
+      "MROPE": 1.893e-07,
+      "IMROPE": 1.658e-07,
+      "VISION": 1.835e-07,
+      "rope+set_rows": 1.788e-07,
+      "rms_norm+mul+rope": 4.129e-07
+    },
+    "gate_1e_5": "PASS (24x tighter than 1e-5)"
+  },
+  "mi210_tbo_rope": {
+    "fp32": "428/428 PASS",
+    "cw72": "428/428 PASS",
+    "fp64": "428/428 PASS"
+  },
+  "mi210_qwen4_35b_a3b_q4km_abba": {
+    "pp512_ts": {
+      "fp32": 3517.69,
+      "cw72": 3505.13,
+      "cw72_delta_pct": -0.36,
+      "fp64": 3510.29,
+      "fp64_delta_pct": -0.21
+    },
+    "tg128_ts": {
+      "fp32": 144.91,
+      "cw72": 144.18,
+      "cw72_delta_pct": -0.51,
+      "fp64": 144.86,
+      "fp64_delta_pct": -0.03
+    },
+    "gate_le_1pct_latency": "PASS (native fp64 beats cw72 at -0.03% tg128 / -0.21% pp512)"
+  },
+  "mi210_1m_2m_microbench_and_rocprofv3": {
+    "microbench_1m_2m_abba": [
+      {
+        "shape": "NEOX_d256_h16_T1_pos1M",
+        "fp32_us": 18.081,
+        "cw72_us": 18.154,
+        "fp64_us": 18.561,
+        "cw72_delta_pct": 0.4,
+        "fp64_delta_pct": 2.65
+      },
+      {
+        "shape": "NEOX_d256_h16_T8_pos1M",
+        "fp32_us": 18.454,
+        "cw72_us": 18.329,
+        "fp64_us": 18.486,
+        "cw72_delta_pct": -0.68,
+        "fp64_delta_pct": 0.17
+      },
+      {
+        "shape": "NEOX_d256_h16_T512_pos1M",
+        "fp32_us": 53.168,
+        "cw72_us": 37.318,
+        "fp64_us": 39.381,
+        "cw72_delta_pct": -29.81,
+        "fp64_delta_pct": -25.93
+      },
+      {
+        "shape": "NEOX_d256_h16_T1_pos2M",
+        "fp32_us": 18.16,
+        "cw72_us": 18.185,
+        "fp64_us": 18.223,
+        "cw72_delta_pct": 0.14,
+        "fp64_delta_pct": 0.35
+      },
+      {
+        "shape": "NEOX_d256_h16_T512_pos2M",
+        "fp32_us": 53.284,
+        "cw72_us": 37.316,
+        "fp64_us": 39.445,
+        "cw72_delta_pct": -29.97,
+        "fp64_delta_pct": -25.97
+      },
+      {
+        "shape": "IMROPE_d128_h32_T1_pos2M",
+        "fp32_us": 18.32,
+        "cw72_us": 17.608,
+        "fp64_us": 17.339,
+        "cw72_delta_pct": -3.89,
+        "fp64_delta_pct": -5.36
+      },
+      {
+        "shape": "IMROPE_d128_h32_T512_pos2M",
+        "fp32_us": 82.01,
+        "cw72_us": 49.252,
+        "fp64_us": 51.587,
+        "cw72_delta_pct": -39.94,
+        "fp64_delta_pct": -37.1
+      },
+      {
+        "shape": "NORM_d128_h32_T512_pos2M",
+        "fp32_us": 76.436,
+        "cw72_us": 43.21,
+        "fp64_us": 46.328,
+        "cw72_delta_pct": -43.47,
+        "fp64_delta_pct": -39.39
+      }
+    ],
+    "rocprofv3_qwen4_share": {
+      "fp32": {
+        "rope_calls": 380,
+        "rope_ms": 6.333,
+        "gpu_ms": 409.936,
+        "rope_share_pct": 1.545
+      },
+      "cw72": {
+        "rope_calls": 380,
+        "rope_ms": 5.477,
+        "gpu_ms": 409.478,
+        "rope_share_pct": 1.338
+      },
+      "fp64": {
+        "rope_calls": 380,
+        "rope_ms": 5.449,
+        "gpu_ms": 409.02,
+        "rope_share_pct": 1.332
+      }
+    }
+  },
+  "mechanism_note": "At pos=1M..2M and T=512 prefill, both cw72 (-29.8%..-43.5%) and native fp64 (-25.9%..-39.4%) are dramatically FASTER than fp32 on gfx90a because large |theta| triggers AMD's slow multi-word Payne-Hanek range-reduction path in sinf/cosf, which fp64/cw72 avoid. In Qwen4-35B-A3B rocprofv3 (380 calls), total RoPE GPU time drops 14.0% (6.333ms -> 5.449ms for fp64, 5.477ms for cw72)."
+}
