@@ -1408,6 +1408,11 @@ server_mode:
         threads: 48
         operator_stated_tps: 15  # approximate, operator-supplied; no receipt cited, so unverified
         gpu1_concurrent_shape: {cpu_shape: CPU_32T_COOL_DISJOINT, cpus: '48-63,80-95', threads: 32, omp_num_threads: '32', reason: excludes ROCm1 GPU_Q2_LANE 64-71}
+        lora_adapter: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/ds41f-1017-heretic-s25-lora.gguf  # 2.03 MB, 76 F32 tensors on blk.2..39.attn_output_b.weight; zero 468 GB duplication
+        lora_flag: --lora /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/ds41f-1017-heretic-s25-lora.gguf
+        lora_scaled_example: --lora-scaled /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/ds41f-1017-heretic-s25-lora.gguf:0.8  # scale 0.8 (s=2.0): Mean KLD 0.0113 / median 0.00033 / 97.89% top-1; scale 1.0 (s=2.5): Mean KLD 0.0136 / median 0.00040 / 97.38% top-1
+        lora_evidence: {receipt: data/p2-cpu-probes/DS41F-HERETIC-RANK1-LORA-AB-20261213.json, commit: 'EIR@db71c70d1', operator_override: 'eval-tower-program.md rule #4 overridden by operator 2026-12-13', live_paired_ab: '+0.21%..+0.85% decode, 0 NaN/Inf, 0/4 refusals'}
+        lora_kernel_note: production-consolidated-v13.1@b50185a54 (b11518) double-green sealed (cpu+gpu); awaiting operator chattr cutover
       node01_light_services:
         status: promoted_v13_production
         kernel_pin: production-consolidated-v13@940a961bf / b11517
