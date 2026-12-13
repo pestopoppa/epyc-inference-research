@@ -1,0 +1,98 @@
+{
+  "schema": "epyc.v13p1.phase3_cutover_and_e23_launch.v1",
+  "captured_utc": "2026-12-13T20:35:05Z",
+  "commits": {
+    "epyc_orchestrator_sidecars_eg2_w17": "37967e01",
+    "epyc_orchestrator_e23_ratified": "8d794ada",
+    "epyc_orchestrator_w17_roster_flip": "15cc373f",
+    "epyc_orchestrator_td1d2b_concurrency_matrix": "e194e9f8",
+    "epyc_orchestrator_eg2_integrity_gate": "1a16d2ec",
+    "epyc_inference_research_master_registry": "90e0cbb4b"
+  },
+  "live_ports_9_of_9_http_200": [8070, 8083, 8074, 8000, 8090, 8197, 8198, 9000, 9002],
+  "option_c_cpu_decision_sidecars": {
+    "vram_overhead_mib": 0,
+    "cpuset": "24-47 (Node 1, numactl --cpunodebind=1 --membind=1, zero overlap with :8074 Nodes 2+3 48-95)",
+    "domain_8197": {
+      "model": "elephant-1-decision.Q8_0.gguf",
+      "file_sha256": "032fdd1ad995560b406c3a852570df292816a0914ee60d4173072d4fc869a4f9",
+      "tensor_sha256_verified_0_weight_bytes_changed": "c6ab7640c7543ac7d4f2fb078de6fed735c769fa0bf1ca8299fad2adfabcffa5",
+      "header_fix": "block_count 33->32, nextn_predict_layers 1->0, recurrent_layers len 33->32",
+      "euler_loop": "14:18:2:block:0.0:overwrite",
+      "smoke": {
+        "billing": {"token": "A", "logprob": -0.0374, "latency_ms": 327.9},
+        "routing_hip_kernel": {"token": "B", "logprob": -0.0740, "latency_ms": 382.0}
+      }
+    },
+    "priority_8198": {
+      "model": "KnowLine-4B-Gen5.5.Q8_0.gguf",
+      "euler_loop": "12:16:2:block:0.0:overwrite",
+      "smoke": {
+        "priority_p0": {"token": "A", "logprob": -0.0743, "latency_ms": 257.4}
+      }
+    }
+  },
+  "eg2_256_and_epd3_migration": {
+    "embedder_8090": "embeddinggemma-2-BF16.gguf (-np 4 -c 8192 -t 2 --pooling mean -b 2048 -ub 2048 --embd-normalize 2, Node 0 16-23)",
+    "gguf_sha256": "68bae29d62fb8c7d23e98d21fd4662753ddd636e6b62b8a70dfe059a9844f216",
+    "throughput_rows_per_s": 115.8,
+    "run_id": "20261213T194022Z-f00d3f",
+    "episodic_rows_migrated": 64515,
+    "strategy_rows_migrated": 1428,
+    "total_rows_migrated": 65943,
+    "dim": 256,
+    "native_dim": 768,
+    "m17_check_marker": "PASS (sessions + strategies)",
+    "check_episodic_integrity_semantic": {
+      "ok": true,
+      "mean_cosine": 1.0,
+      "median_cosine": 1.0,
+      "min_cosine": 1.0,
+      "sampled": 60,
+      "below_floor": 0,
+      "cross_row_hits": 0
+    }
+  },
+  "orthogonal_concurrency_and_contention_matrix": {
+    "topology_hash": "783e5518085107d0",
+    "host_health_status": "clean",
+    "catastrophic_pairs": [],
+    "pairs": {
+      "architect_critic_8083_vs_frontdoor_8070": {"seq_tps": 82.92, "par_tps": 115.04, "ratio": 1.39, "verdict": "allow"},
+      "architect_critic_8083_vs_architect_general_8074": {"seq_tps": 22.99, "par_tps": 29.21, "ratio": 1.27, "verdict": "allow"},
+      "architect_general_8074_vs_frontdoor_8070": {"seq_tps": 26.62, "par_tps": 28.96, "ratio": 1.09, "verdict": "allow"}
+    },
+    "decide_eval_concurrency": {
+      "frontdoor": 4,
+      "coder_escalation": 4,
+      "architect_critic": 4,
+      "frontdoor_plus_coder_escalation": 4,
+      "architect_general": 1
+    },
+    "live_4way_chat_proof": {
+      "frontdoor_8070": {"wall_s": 7.04, "sum_s": 27.35, "speedup": 3.88, "http_200": "4/4"},
+      "coder_escalation_8083": {"wall_s": 16.57, "sum_s": 63.71, "speedup": 3.84, "http_200": "4/4"},
+      "cross_island_8070_8083": {"wall_s": 3.25, "sum_s": 4.41, "speedup": 1.36, "http_200": "2/2"}
+    },
+    "rocm_smi_snapshot": {
+      "gpu0_edge_c": 51.0,
+      "gpu0_hbm_max_c": 50.0,
+      "gpu1_edge_c": 37.0,
+      "gpu1_hbm_max_c": 42.0
+    }
+  },
+  "autopilot_e23_smoke_launch": {
+    "supervisor_pid": 2198483,
+    "child_pid": 2198490,
+    "runtime_dir": "/mnt/raid0/llm/tmp/autopilot-e23-runtime",
+    "runtime_sha": "1a16d2ec",
+    "log_path": "/mnt/raid0/llm/tmp/autopilot_authority_20261213T203456Z.log",
+    "max_trials": 5,
+    "start_trial_counter": 1506,
+    "roster": "codex2_v13p1_20261213.json (draft=gpt-6.1-terra low, critic=gpt-6.1-sol medium)",
+    "w21_active_count": 8,
+    "selection_mode": "lexicographic",
+    "ap55_gate": "shadow",
+    "episodic_integrity_gate": "PASS (5 checks, semantic verified)"
+  }
+}
