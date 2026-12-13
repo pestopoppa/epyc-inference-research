@@ -1,0 +1,79 @@
+diff --git a/common/chat.h b/common/chat.h
+index 09f045c5e..73bb37b2b 100644
+--- a/common/chat.h
++++ b/common/chat.h
+@@ -201,6 +201,15 @@ struct common_chat_msg_spans {
+         return false;
+     }
+ 
++    int32_t first_user_message_pos() const {
++        for (auto it = spans.begin(); it != spans.end(); ++it) {
++            if (it->role == COMMON_CHAT_ROLE_USER) {
++                return (int32_t) it->pos;
++            }
++        }
++        return -1;
++    }
++
+     int32_t last_user_message_pos() const {
+         for (auto it = spans.rbegin(); it != spans.rend(); ++it) {
+             if (it->role == COMMON_CHAT_ROLE_USER) {
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index 7937f1c19..a691af043 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -6429,6 +6429,7 @@ private:
+                     }
+ 
+                     const auto & spans = slot.task->params.message_spans;
++                    const auto first_user_pos = spans.first_user_message_pos();
+                     const auto last_user_pos = spans.last_user_message_pos();
+ 
+                     // [KPF-15] explicit junction checkpoints: end a chunk exactly at each requested position
+@@ -6473,7 +6474,7 @@ private:
+                             const auto pos = slot.prompt.n_tokens();
+                             const auto & checkpoints = slot.prompt.checkpoints;
+ 
+-                            if (pos == last_user_pos || checkpoints.empty() || pos > checkpoints.back().n_tokens + params_base.checkpoint_min_step) {
++                            if (pos == first_user_pos || pos == last_user_pos || checkpoints.empty() || pos > checkpoints.back().n_tokens + params_base.checkpoint_min_step) {
+                                 break;
+                             }
+                         }
+@@ -6526,15 +6527,11 @@ private:
+                         pb_iter.n_prompt += n_tokens_cur;
+                     }
+ 
+-                    bool near_prompt_end = slot.task->n_tokens() < slot.prompt.n_tokens() + n_ubatch;
+-
+-                    // with a prefill budget, the last n_ubatch tokens of the prompt arrive in several smaller
+-                    // chunks, and each would make a near-end checkpoint; keep only the two that a full chunk
+-                    // makes (4 + n_ubatch and 4 tokens before the end, see checkpoint_offsets above)
+-                    if (near_prompt_end && pb_iter.budget > 0) {
+-                        const int n_left = slot.task->n_tokens() - n_tokens_start;
+-                        near_prompt_end = n_left == std::min(n_batch, 4 + n_ubatch) || n_left == std::min(n_batch, 4);
+-                    }
++                    // match the exact pre-batch checkpoint offsets (4 + n_ubatch and 4 tokens before the end, see
++                    // checkpoint_offsets above); a post-batch test misfires on partial-batch mid-prompt cuts
++                    const int64_t n_left_start = (int64_t) slot.task->n_tokens() - (int64_t) n_tokens_start;
++                    const bool near_prompt_end = n_left_start == std::min<int64_t>(n_batch, 4 + n_ubatch) ||
++                                                 n_left_start == std::min<int64_t>(n_batch, 4);
+ 
+                     // reorder planner junction (always false unless the request sent `kv_reorder`)
+                     const bool is_junction = !slot.task->params.kv_reorder_junctions.empty() &&
+@@ -6544,6 +6541,7 @@ private:
+                                      [&](const auto & ck) { return ck.n_tokens == (int64_t) n_tokens_start; });
+ 
+                     const bool is_user_start = spans.is_ckpt_start(n_tokens_start) || is_junction;
++                    const bool is_first_user_message = first_user_pos >= 0 && n_tokens_start == first_user_pos;
+                     const bool is_last_user_message = n_tokens_start == last_user_pos;
+ 
+                     // entire prompt has been processed
+@@ -6599,7 +6597,7 @@ private:
+                     do_checkpoint = do_checkpoint && (
+                             ckpt_pinned ||
+                             slot.prompt.checkpoints.empty() ||
+-                            is_last_user_message || near_prompt_end || is_junction ||
++                            is_first_user_message || is_last_user_message || near_prompt_end || is_junction ||
+                             n_tokens_start > slot.prompt.checkpoints.back().n_tokens + params_base.checkpoint_min_step);
+                     SLT_DBG(slot, "main/do_checkpoint = %s, pos_min = %d, pos_max = %d\n", do_checkpoint ? "yes" : "no", pos_min, pos_max);
+ 
