@@ -738,8 +738,8 @@ runtime_defaults:
       use_faiss: true  # O(log n) search; set to false for O(n) NumPy fallback
     embedding:
       # BGE-large-en-v1.5: Purpose-built for embeddings, 1024 dims, better MTEB scores
-      model_path: /mnt/raid0/llm/models/bge-large-en-v1.5-f16.gguf
-      dim: 1024
+      model_path: /mnt/raid0/llm/models/embeddinggemma-2-BF16.gguf
+      dim: 256
       threads: 2
       fallback_enabled: true
       # THERMAL-SAFE default (2026-12-11): single primary :8090 on cool node 3. Replaces the 6x fan-out.
