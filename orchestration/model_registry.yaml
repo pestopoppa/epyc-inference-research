@@ -360,8 +360,8 @@ kernel_audits:
     base_sha: fdfabc802  # v12
     summary: >
         ACTIVE PRODUCTION PIN (b11517). Operator cutover executed live: /mnt/raid0/llm/kernels/production/{cpu,gpu}
-        -> *-20261212-940a961bf-v13/bin. GPU-0 :8070 Qwen4-35B-A3B-Q4_K_M --kv-unified -ctk q8_0 -ctv q4_0
-        LLAMA_PLE_PINNED=1 1M ctx (v12 fallback strictly --no-kv-unified); CPU :8074 DS41F 48T cool Nodes 2+3 (48-95);
+        -> *-20261212-940a961bf-v13/bin. GPU-0 :8070 Qwen4-35B-A3B-Q4_K_M --no-kv-unified -ctk q8_0 -ctv q8_0
+        LLAMA_PLE_PINNED=1 1M ctx (S1 v13.1@b50185a54: --kv-unified -ctv q4_0 hits set_input_qsa dense fallback); CPU :8074 DS41F 48T cool Nodes 2+3 (48-95);
         :8000/:8090/:9000/:9002 on Node 0/1 (0-47).
   - audit_date: 2026-04-30
     branch: production-consolidated-v5
@@ -1013,17 +1013,17 @@ server_mode:
         status: promoted_v13_production  # operator cutover executed live 2026-12-12
         kernel_pin: production-consolidated-v13@940a961bf / b11517  # /mnt/raid0/llm/kernels/production/{cpu,gpu} -> *-20261212-940a961bf-v13/bin
         n_ctx: 1048576  # 1M resident context
-        note: Operator-approved post-v13 lineup keeps Qwen4-35B-A3B on ROCm0 :8070 (frontdoor / worker / try-cheap-first). The v12 primary above is unchanged (kv_unified false). v13 unlocks safe --kv-unified + QSA-MULTI-SEQ-IDXK-CACHE + 1M resident context; any v12-compatible fallback MUST enforce --no-kv-unified (kv_unified false).
+        note: Operator-approved post-v13 lineup keeps Qwen4-35B-A3B on ROCm0 :8070 (frontdoor / worker / try-cheap-first). S0+S1 controlled A/B at v13.1@b50185a54 - --kv-unified -ctv q4_0 triggers set_input_qsa non-incremental multi-seq copy + dense fallback (-25%..-77% vs v12); --no-kv-unified -ctk q8_0 -ctv q8_0 eliminates the dense fallback, Q4_K_M np8=561.76 t/s (beats v12 554.98 with 2.7 GiB less VRAM), np1 MTP=215.84 t/s, tighter symmetric q8_0/q8_0 KV KLD. Always --no-kv-unified; keep LLAMA_PLE_PINNED=1.
         requires_v13_promoted_binary: true  # production-consolidated-v13@940a961bf
         model: /mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf  # 3 shards, split_tensors_count 882, file_type 15, official QAT-trained ggml-org Q4_K_M
         worker_aliases_shared: [worker, worker_explore, worker_general, worker_math, worker_summarize, toolrunner]
         device: ROCm0
         port: 8070
         env: {HIP_VISIBLE_DEVICES: '0', LLAMA_PLE_PINNED: '1'}
-        kv_quant: {k: q8_0, v: q4_0}
-        kv_unified: true
+        kv_quant: {k: q8_0, v: q8_0}
+        kv_unified: false
         v12_fallback_kv_flag: --no-kv-unified
-        args: -ngl 99 -fa on -ctk q8_0 -ctv q4_0 --kv-unified -c 1048576
+        args: -ngl 99 -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -c 1048576
         receipts: [data/2026-12-12/Q4W40-GROUPED-MOE-MI210.json, data/2026-12-12/QSA-1M-NIAH-CERT-MI210.json]
         draft: /mnt/raid0/llm/models/gufo-org/Qwen4-35B-A3B-DFlash2-GGUF/Qwen4-35B-A3B-DFlash2-BF16.gguf  # on disk 2026-12-12; see Q4W40 receipt for DFlash2 arm
     ngl: all
