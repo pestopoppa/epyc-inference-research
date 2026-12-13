@@ -1,0 +1,203 @@
+diff --git a/ggml/src/ggml-cuda/convert.cu b/ggml/src/ggml-cuda/convert.cu
+index 9ba43b08f..2ebb5c595 100644
+--- a/ggml/src/ggml-cuda/convert.cu
++++ b/ggml/src/ggml-cuda/convert.cu
+@@ -455,7 +455,7 @@ static __global__ void dequantize_block_iq1_m(const void * __restrict__ vx, dst_
+     }
+ }
+ 
+-template<typename dst_t>
++template<typename dst_t, bool use_table16>
+ static __global__ void dequantize_block_iq4_nl(const void * __restrict__ vx, dst_t * __restrict__ yy) {
+ 
+     const int64_t i   = blockIdx.x;
+@@ -467,13 +467,26 @@ static __global__ void dequantize_block_iq4_nl(const void * __restrict__ vx, dst
+     dst_t * y = yy + i*QK_K + 32*ib + 4*il;
+     const uint8_t  * q4 = x[ib].qs + 4*il;
+     const float d = (float)x[ib].d;
++#if defined(GGML_USE_HIP)
++    if constexpr (use_table16) {
++        uint32_t q;
++        memcpy(&q, q4, sizeof(q));
++        const uint32_t lo = ggml_hip_table16<false>(q);
++        const uint32_t hi = ggml_hip_table16<false>(q >> 4);
++        for (int j = 0; j < 4; ++j) {
++            y[j+ 0] = ggml_cuda_cast<dst_t>(d * ggml_hip_table16_byte(lo, j));
++            y[j+16] = ggml_cuda_cast<dst_t>(d * ggml_hip_table16_byte(hi, j));
++        }
++        return;
++    }
++#endif
+     for (int j = 0; j < 4; ++j) {
+         y[j+ 0] = ggml_cuda_cast<dst_t>(d * kvalues_iq4nl[q4[j] & 0xf]);
+         y[j+16] = ggml_cuda_cast<dst_t>(d * kvalues_iq4nl[q4[j] >>  4]);
+     }
+ }
+ 
+-template<typename dst_t>
++template<typename dst_t, bool use_table16>
+ static __global__ void dequantize_block_iq4_xs(const void * __restrict__ vx, dst_t * __restrict__ yy) {
+     const int64_t i   = blockIdx.x;
+     const block_iq4_xs * x = (const block_iq4_xs *)vx;
+@@ -484,13 +497,26 @@ static __global__ void dequantize_block_iq4_xs(const void * __restrict__ vx, dst
+     dst_t * y = yy + i*QK_K + 32*ib + 4*il;
+     const uint8_t  * q4 = x[i].qs + 16*ib + 4*il;
+     const float d = (float)x[i].d * ((((x[i].scales_l[ib/2] >> 4*(ib%2)) & 0xf) | (((x[i].scales_h >> 2*ib) & 3) << 4)) - 32);
++#if defined(GGML_USE_HIP)
++    if constexpr (use_table16) {
++        uint32_t q;
++        memcpy(&q, q4, sizeof(q));
++        const uint32_t lo = ggml_hip_table16<false>(q);
++        const uint32_t hi = ggml_hip_table16<false>(q >> 4);
++        for (int j = 0; j < 4; ++j) {
++            y[j+ 0] = ggml_cuda_cast<dst_t>(d * ggml_hip_table16_byte(lo, j));
++            y[j+16] = ggml_cuda_cast<dst_t>(d * ggml_hip_table16_byte(hi, j));
++        }
++        return;
++    }
++#endif
+     for (int j = 0; j < 4; ++j) {
+         y[j+ 0] = ggml_cuda_cast<dst_t>(d * kvalues_iq4nl[q4[j] & 0xf]);
+         y[j+16] = ggml_cuda_cast<dst_t>(d * kvalues_iq4nl[q4[j] >>  4]);
+     }
+ }
+ 
+-template<typename dst_t>
++template<typename dst_t, bool use_table16>
+ static __global__ void dequantize_block_mxfp4(const void * __restrict__ vx, dst_t * __restrict__ yy) {
+ 
+     const int64_t i   = blockIdx.x;
+@@ -502,6 +528,19 @@ static __global__ void dequantize_block_mxfp4(const void * __restrict__ vx, dst_
+     dst_t * y = yy + i*QK_K + 32*ib + 4*il;
+     const uint8_t  * q4 = x[ib].qs + 4*il;
+     const float d = ggml_cuda_e8m0_to_fp32(x[ib].e);
++#if defined(GGML_USE_HIP)
++    if constexpr (use_table16) {
++        uint32_t q;
++        memcpy(&q, q4, sizeof(q));
++        const uint32_t lo = ggml_hip_table16<true>(q);
++        const uint32_t hi = ggml_hip_table16<true>(q >> 4);
++        for (int j = 0; j < 4; ++j) {
++            y[j+ 0] = ggml_cuda_cast<dst_t>(d * ggml_hip_table16_byte(lo, j)*0.5f);
++            y[j+16] = ggml_cuda_cast<dst_t>(d * ggml_hip_table16_byte(hi, j)*0.5f);
++        }
++        return;
++    }
++#endif
+     for (int j = 0; j < 4; ++j) {
+         y[j+ 0] = ggml_cuda_cast<dst_t>(d * kvalues_mxfp4[q4[j] & 0xf]*0.5f);
+         y[j+16] = ggml_cuda_cast<dst_t>(d * kvalues_mxfp4[q4[j] >>  4]*0.5f);
+@@ -618,7 +657,13 @@ static void dequantize_row_iq1_s_cuda(const void * vx, dst_t * y, const int64_t
+ template<typename dst_t>
+ static void dequantize_row_iq4_nl_cuda(const void * vx, dst_t * y, const int64_t k, cudaStream_t stream) {
+     const int nb = (k + QK_K - 1) / QK_K;
+-    dequantize_block_iq4_nl<<<nb, 32, 0, stream>>>(vx, y);
++#if defined(GGML_USE_HIP)
++    if (ggml_hip_table16_enabled() && !std::is_same_v<dst_t, nv_bfloat16>) {
++        dequantize_block_iq4_nl<dst_t, true><<<nb, 32, 0, stream>>>(vx, y);
++        return;
++    }
++#endif
++    dequantize_block_iq4_nl<dst_t, false><<<nb, 32, 0, stream>>>(vx, y);
+ }
+ 
+ template<typename dst_t>
+@@ -630,13 +675,25 @@ static void dequantize_row_iq1_m_cuda(const void * vx, dst_t * y, const int64_t
+ template<typename dst_t>
+ static void dequantize_row_iq4_xs_cuda(const void * vx, dst_t * y, const int64_t k, cudaStream_t stream) {
+     const int nb = (k + QK_K - 1) / QK_K;
+-    dequantize_block_iq4_xs<<<nb, 32, 0, stream>>>(vx, y);
++#if defined(GGML_USE_HIP)
++    if (ggml_hip_table16_enabled() && !std::is_same_v<dst_t, nv_bfloat16>) {
++        dequantize_block_iq4_xs<dst_t, true><<<nb, 32, 0, stream>>>(vx, y);
++        return;
++    }
++#endif
++    dequantize_block_iq4_xs<dst_t, false><<<nb, 32, 0, stream>>>(vx, y);
+ }
+ 
+ template<typename dst_t>
+ static void dequantize_row_mxfp4_cuda(const void * vx, dst_t * y, const int64_t k, cudaStream_t stream) {
+     const int nb = (k + QK_K - 1) / QK_K;
+-    dequantize_block_mxfp4<<<nb, 32, 0, stream>>>(vx, y);
++#if defined(GGML_USE_HIP)
++    if (ggml_hip_table16_enabled() && !std::is_same_v<dst_t, nv_bfloat16>) {
++        dequantize_block_mxfp4<dst_t, true><<<nb, 32, 0, stream>>>(vx, y);
++        return;
++    }
++#endif
++    dequantize_block_mxfp4<dst_t, false><<<nb, 32, 0, stream>>>(vx, y);
+ }
+ 
+ template <typename dst_t>
+diff --git a/ggml/src/ggml-cuda/dequantize.cuh b/ggml/src/ggml-cuda/dequantize.cuh
+index ffe109054..14c383191 100644
+--- a/ggml/src/ggml-cuda/dequantize.cuh
++++ b/ggml/src/ggml-cuda/dequantize.cuh
+@@ -1,5 +1,27 @@
+ #include "common.cuh"
+ 
++#if defined(GGML_USE_HIP)
++static inline bool ggml_hip_table16_enabled() {
++    static const bool enabled = [] { const char * e = getenv("GGML_HIP_TABLE16"); return !e || atoi(e) != 0; }();
++    return enabled;
++}
++
++template<bool mxfp4>
++static __device__ __forceinline__ uint32_t ggml_hip_table16(uint32_t q) {
++    const uint32_t a = mxfp4 ? 0x03020100u : 0xbfad9881u;
++    const uint32_t b = mxfp4 ? 0x0c080604u : 0xf6eaddcfu;
++    const uint32_t c = mxfp4 ? 0xfdfeff00u : 0x26190d01u;
++    const uint32_t d = mxfp4 ? 0xf4f8fafcu : 0x71594535u;
++    const uint32_t lo = __builtin_amdgcn_perm(b, a, q & 0x07070707u);
++    const uint32_t hi = __builtin_amdgcn_perm(d, c, q & 0x07070707u);
++    return __builtin_amdgcn_perm(hi, lo, 0x03020100u | ((q & 0x08080808u) >> 1));
++}
++
++static __device__ __forceinline__ int ggml_hip_table16_byte(uint32_t v, int i) {
++    return (int8_t) (v >> (8*i));
++}
++#endif
++
+ static __device__ __forceinline__ void dequantize_q1_0(const void * vx, const int64_t ib, const int iqs, float2 & v){
+     const block_q1_0 * x = (const block_q1_0 *) vx;
+ 
+@@ -35,10 +57,18 @@ static __device__ __forceinline__ void dequantize_q2_0(const void * vx, const in
+     v.y = (((q >> 2) & 3) - 1) * d;
+ }
+ 
++template<bool use_table16 = false>
+ static __device__ __forceinline__ void dequantize_iq4_nl(const void * vx, const int64_t ib, const int iqs, float2 & v) {
+     const block_iq4_nl * x = (const block_iq4_nl *) vx;
+     const float d = x[ib].d;
+     const int q = x[ib].qs[iqs];
++#if defined(GGML_USE_HIP)
++    if constexpr (use_table16) {
++        v.x = d * ggml_hip_table16_byte(ggml_hip_table16<false>(q), 0);
++        v.y = d * ggml_hip_table16_byte(ggml_hip_table16<false>(q >> 4), 0);
++        return;
++    }
++#endif
+     v.x = d * kvalues_iq4nl[q & 0xf];
+     v.y = d * kvalues_iq4nl[q >> 4];
+ }
+diff --git a/ggml/src/ggml-cuda/getrows.cu b/ggml/src/ggml-cuda/getrows.cu
+index e5c3cb17c..66e7c330e 100644
+--- a/ggml/src/ggml-cuda/getrows.cu
++++ b/ggml/src/ggml-cuda/getrows.cu
+@@ -395,7 +395,14 @@ static void ggml_cuda_get_rows_switch_src0_type(
+                 ne00, nb01, nb02, nb03, ne10, ne11, ne12, nb10, nb11, nb12, nb1, nb2, nb3, stream);
+             break;
+         case GGML_TYPE_IQ4_NL:
+-            get_rows_cuda_q<QK4_NL, QR4_NL, dequantize_iq4_nl>(src0_d, src1_d, dst_d,
++#if defined(GGML_USE_HIP)
++            if (ggml_hip_table16_enabled() && !std::is_same_v<dst_t, nv_bfloat16>) {
++                get_rows_cuda_q<QK4_NL, QR4_NL, dequantize_iq4_nl<true>>(src0_d, src1_d, dst_d,
++                    ne00, nb01, nb02, nb03, ne10, ne11, ne12, nb10, nb11, nb12, nb1, nb2, nb3, stream);
++                break;
++            }
++#endif
++            get_rows_cuda_q<QK4_NL, QR4_NL, dequantize_iq4_nl<false>>(src0_d, src1_d, dst_d,
+                 ne00, nb01, nb02, nb03, ne10, ne11, ne12, nb10, nb11, nb12, nb1, nb2, nb3, stream);
+             break;
+         case GGML_TYPE_Q4_0:

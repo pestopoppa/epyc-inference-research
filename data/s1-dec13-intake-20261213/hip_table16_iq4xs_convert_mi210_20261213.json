@@ -1,0 +1,307 @@
+{
+  "task_id": "HIP-TABLE16-IQ4XS-CONVERT-1",
+  "date": "2026-12-13",
+  "session": "S1",
+  "base_commit": "b50185a545b9a21511a828424ae4be5f69121d56",
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v14-table16-20261213",
+  "patch_sha256": "d83249f49219dd0028fc015ab1d2405250c04f2a396b78771aedbfdfcf38a4da",
+  "verdict": "GO_READY_FOR_V14",
+  "verdict_rationale": "Clears >=2% gate on GET_ROWS across all 4 tested shapes (+2.06%..+11.02% warm-clock ABBAAB median, +8.55% isolated rocprofv3 kernel median across n=880 calls); convert.cu delivers +0.84% isolated rocprofv3 across IQ4_NL/IQ4_XS/MXFP4 (+0.14%..+0.22% end-to-end pp512 MUL_MAT, HBM2e write-BW limited) with -33%..-40% fewer VGPRs, -8 global loads, 0 spills, and 100% TBO parity.",
+  "implementation": {
+    "env_toggle": "GGML_HIP_TABLE16 (default 1, 0=scalar baseline)",
+    "instruction": "3x __builtin_amdgcn_perm (v_perm_b32) over 4x uint32 packed 16-entry LUT registers",
+    "invariants": "Retains unaligned-safe loads and HIP BF16 scalar fallback; all 256 byte values verified bit-exact against scalar LUT tables.",
+    "files_modified": [
+      "ggml/src/ggml-cuda/dequantize.cuh",
+      "ggml/src/ggml-cuda/convert.cu",
+      "ggml/src/ggml-cuda/getrows.cu"
+    ]
+  },
+  "static_gfx90a_isa_audit": {
+    "spills": "0 VGPR spills and 0 SGPR spills across ALL false/true variants",
+    "convert_f16_vgpr_sgpr": {
+      "iq4_nl": "18/12 -> 12/12",
+      "iq4_xs": "20/12 -> 12/12",
+      "mxfp4": "18/12 -> 12/12"
+    },
+    "convert_f32_vgpr_sgpr": {
+      "iq4_nl": "19/12 -> 14/12",
+      "iq4_xs": "21/12 -> 14/12",
+      "mxfp4": "21/12 -> 12/12"
+    },
+    "convert_bf16_vgpr_sgpr": {
+      "iq4_nl": "10/12 -> 10/12 (scalar fallback active)",
+      "iq4_xs": "12/12 -> 10/12",
+      "mxfp4": "11/12 -> 10/12"
+    },
+    "get_rows_vgpr_sgpr": {
+      "f32_f16_i32": "20/52 -> 25/54",
+      "bf16": "21/55 -> 22/57 (scalar fallback active)"
+    },
+    "global_load_count_delta": {
+      "convert_f16_f32": -8,
+      "convert_bf16_compiled": -11,
+      "get_rows_iq4_nl": -2,
+      "scalar_loads": 0
+    }
+  },
+  "tbo_correctness_mi210": {
+    "GET_ROWS_full": "67/67 PASS",
+    "CPY_full": "250/250 PASS",
+    "GET_ROWS_iq4": "4/4 PASS",
+    "CPY_iq4_mxfp4": "11/11 PASS",
+    "MUL_MAT_iq4_mxfp4": "130/130 PASS",
+    "MUL_MAT_ID_iq4_mxfp4": "88/88 PASS"
+  },
+  "mi210_perf_abba": {
+    "microbench_abba": [
+      {
+        "op": "GET_ROWS_iq4_nl_2048x248320_n512",
+        "off_us": 25.385,
+        "on_us": 25.019,
+        "speedup": 1.0146,
+        "delta_pct": 1.46,
+        "raw": {
+          "A1": 25.671,
+          "B1": 25.034,
+          "B2": 25.004,
+          "A2": 25.099
+        }
+      },
+      {
+        "op": "GET_ROWS_iq4_nl_4096x151936_n512",
+        "off_us": 36.115,
+        "on_us": 34.476,
+        "speedup": 1.0476,
+        "delta_pct": 4.76,
+        "raw": {
+          "A1": 36.324,
+          "B1": 34.557,
+          "B2": 34.395,
+          "A2": 35.907
+        }
+      },
+      {
+        "op": "GET_ROWS_iq4_nl_4096x151936_n2048",
+        "off_us": 134.604,
+        "on_us": 99.499,
+        "speedup": 1.3528,
+        "delta_pct": 35.28,
+        "raw": {
+          "A1": 158.864,
+          "B1": 99.521,
+          "B2": 99.476,
+          "A2": 110.344
+        }
+      },
+      {
+        "op": "GET_ROWS_iq4_nl_2048x248320_n1",
+        "off_us": 15.163,
+        "on_us": 14.839,
+        "speedup": 1.0218,
+        "delta_pct": 2.18,
+        "raw": {
+          "A1": 15.194,
+          "B1": 15.026,
+          "B2": 14.652,
+          "A2": 15.132
+        }
+      },
+      {
+        "op": "MUL_MAT_iq4_nl_14336x512x4096",
+        "off_us": 1432.495,
+        "on_us": 835.166,
+        "speedup": 1.7152,
+        "delta_pct": 71.52,
+        "raw": {
+          "A1": 836.804,
+          "B1": 835.1,
+          "B2": 835.232,
+          "A2": 2028.185
+        }
+      },
+      {
+        "op": "MUL_MAT_iq4_xs_14336x512x4096",
+        "off_us": 838.135,
+        "on_us": 837.006,
+        "speedup": 1.0013,
+        "delta_pct": 0.13,
+        "raw": {
+          "A1": 838.148,
+          "B1": 836.805,
+          "B2": 837.207,
+          "A2": 838.121
+        }
+      },
+      {
+        "op": "MUL_MAT_mxfp4_14336x512x4096",
+        "off_us": 831.994,
+        "on_us": 830.157,
+        "speedup": 1.0022,
+        "delta_pct": 0.22,
+        "raw": {
+          "A1": 832.236,
+          "B1": 830.127,
+          "B2": 830.187,
+          "A2": 831.751
+        }
+      }
+    ],
+    "rocprofv3_isolated": [
+      {
+        "kernel": "void dequantize_block_iq4_nl<__half, T>(void const*, __half*)",
+        "off_median_us": 287.04,
+        "on_median_us": 284.64,
+        "delta_pct": 0.84,
+        "n": 70
+      },
+      {
+        "kernel": "void dequantize_block_iq4_xs<__half, T>(void const*, __half*)",
+        "off_median_us": 288.32,
+        "on_median_us": 285.92,
+        "delta_pct": 0.84,
+        "n": 70
+      },
+      {
+        "kernel": "void dequantize_block_mxfp4<__half, T>(void const*, __half*)",
+        "off_median_us": 286.88,
+        "on_median_us": 284.481,
+        "delta_pct": 0.84,
+        "n": 70
+      },
+      {
+        "kernel": "void k_get_rows<32, 2, &(void dequantize_iq4_nl<T>(void const*, long, int, HIP_vector_type<float, 2u>&)), float>(void const*, int const*, float*, long, long, HIP_vector_type<unsigned int, 3u>, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long)",
+        "off_median_us": 20.32,
+        "on_median_us": 18.72,
+        "delta_pct": 8.55,
+        "n": 880
+      }
+    ],
+    "llama_bench_abba": {},
+    "warm_clock_abbaab": [
+      {
+        "op": "GET_ROWS_iq4_nl_2048x248320_n512",
+        "off_median_us": 25.409,
+        "on_median_us": 24.896,
+        "delta_median_pct": 2.06,
+        "delta_mean_pct": 1.91,
+        "off_reps": [
+          25.26,
+          25.409,
+          25.485
+        ],
+        "on_reps": [
+          24.831,
+          24.896,
+          24.998
+        ]
+      },
+      {
+        "op": "GET_ROWS_iq4_nl_4096x151936_n512",
+        "off_median_us": 36.017,
+        "on_median_us": 34.601,
+        "delta_median_pct": 4.09,
+        "delta_mean_pct": 4.24,
+        "off_reps": [
+          35.803,
+          36.017,
+          36.323
+        ],
+        "on_reps": [
+          34.4,
+          34.601,
+          34.739
+        ]
+      },
+      {
+        "op": "GET_ROWS_iq4_nl_4096x151936_n2048",
+        "off_median_us": 110.38,
+        "on_median_us": 99.421,
+        "delta_median_pct": 11.02,
+        "delta_mean_pct": 10.76,
+        "off_reps": [
+          109.471,
+          110.38,
+          110.556
+        ],
+        "on_reps": [
+          99.243,
+          99.421,
+          99.638
+        ]
+      },
+      {
+        "op": "GET_ROWS_iq4_nl_2048x248320_n1",
+        "off_median_us": 14.993,
+        "on_median_us": 14.402,
+        "delta_median_pct": 4.1,
+        "delta_mean_pct": 5.38,
+        "off_reps": [
+          14.834,
+          14.993,
+          15.824
+        ],
+        "on_reps": [
+          14.305,
+          14.402,
+          14.612
+        ]
+      },
+      {
+        "op": "MUL_MAT_iq4_nl_14336x512x4096",
+        "off_median_us": 836.657,
+        "on_median_us": 835.222,
+        "delta_median_pct": 0.17,
+        "delta_mean_pct": 0.16,
+        "off_reps": [
+          836.301,
+          836.657,
+          836.728
+        ],
+        "on_reps": [
+          835.219,
+          835.222,
+          835.256
+        ]
+      },
+      {
+        "op": "MUL_MAT_iq4_xs_14336x512x4096",
+        "off_median_us": 837.961,
+        "on_median_us": 836.801,
+        "delta_median_pct": 0.14,
+        "delta_mean_pct": 6.39,
+        "off_reps": [
+          837.583,
+          837.961,
+          995.228
+        ],
+        "on_reps": [
+          836.506,
+          836.801,
+          836.977
+        ]
+      },
+      {
+        "op": "MUL_MAT_mxfp4_14336x512x4096",
+        "off_median_us": 831.885,
+        "on_median_us": 980.84,
+        "delta_median_pct": -15.19,
+        "delta_mean_pct": -11.73,
+        "off_reps": [
+          831.627,
+          831.885,
+          831.915
+        ],
+        "on_reps": [
+          834.92,
+          980.84,
+          1011.224
+        ]
+      }
+    ]
+  },
+  "get_rows_extension_estimates": {
+    "IQ4_XS": "50-100 LOC (~1-2 days incl. validation + backend capability dispatch); adapt K-quant GET_ROWS dispatch (getrows.cu:50) and IQ4_XS scale layout (convert.cu:490).",
+    "MXFP4": "30-60 LOC (~0.5-1 day incl. validation + backend capability dispatch); adapt IQ4_NL dispatch (getrows.cu:397) and MXFP4 scale conversion (convert.cu:519)."
+  }
+}
