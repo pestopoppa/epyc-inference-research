@@ -5,20 +5,19 @@
   "quant": "MXFP4",
   "tier": "48t",
   "serving_mode": "single-server",
-  "binary": "/mnt/raid0/llm/kernels/production/cpu/llama-server",
-  "commit": "940a961bf10a1f0663a0695acfb196e32b18ae61",
-  "short_sha": "940a961bf",
-  "build": "b11517",
+  "binary": "/mnt/raid0/llm/kernels/builds/cpu-20261213-b50185a54-v13.1/bin/llama-server",
+  "commit": "b50185a545b9a21511a828424ae4be5f69121d56",
+  "short_sha": "b50185a54",
+  "build": "b11518",
   "model_path": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
-  "command": "taskset -c 48-95 numactl --cpunodebind=2,3 --interleave=2,3 /mnt/raid0/llm/kernels/production/cpu/llama-server -m /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf -t 48 -tb 48 --host 127.0.0.1 --port 0 --no-mmap -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --no-cache-idle-slots --cache-ram 0 --no-warmup",
+  "command": "numactl --interleave=2,3 taskset -c 48-95 /mnt/raid0/llm/kernels/builds/cpu-20261213-b50185a54-v13.1/bin/llama-server -m /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf -t 48 -tb 48 --host 127.0.0.1 --port 0 --no-mmap -fa on -ctk q8_0 -ctv q8_0 --no-kv-unified -np 4 -c 540672 -b 2048 -ub 2048 --no-cache-idle-slots --cache-ram 0 --no-warmup",
   "server_cmd": [
+    "numactl",
+    "--interleave=2,3",
     "taskset",
     "-c",
     "48-95",
-    "numactl",
-    "--cpunodebind=2,3",
-    "--interleave=2,3",
-    "/mnt/raid0/llm/kernels/production/cpu/llama-server",
+    "/mnt/raid0/llm/kernels/builds/cpu-20261213-b50185a54-v13.1/bin/llama-server",
     "-m",
     "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
     "-t",
@@ -68,7 +67,7 @@
     "taskset": "48-95",
     "thermal_envelope": "cool-nodes-2-3-only-96t-excluded"
   },
-  "spec_label": "MXFP4 + v13 production 48T cool Nodes 2+3 baseline",
+  "spec_label": "MXFP4 + v13.1 IQK_FA=ON production 48T cool Nodes 2+3 baseline",
   "grid": {
     "np": [
       1,
@@ -151,37 +150,37 @@
     }
   },
   "caveats": [
-    "Cool Nodes 2+3 (48T, 48-95, --cpunodebind=2,3 --interleave=2,3) only; 96T hot-DIMM Node 0/1 excluded under thermal law.",
-    "Live production architect_general 48T v13 baseline (468 GiB MXFP4 resident within 567 GiB Nodes 2+3 DDR5)."
+    "Cool Nodes 2+3 (48T physical cores 48-95, numactl --interleave=2,3, zero SMT) only; 96T hot-DIMM Node 0/1 excluded under thermal law.",
+    "Live production architect_general 48T v13.1 (b50185a54, GGML_IQK_FLASH_ATTENTION=ON) baseline (468 GiB MXFP4 resident within 567 GiB Nodes 2+3 DDR5)."
   ],
-  "created_at": "2026-12-13T02:21:06.379361+00:00",
+  "created_at": "2026-12-13T09:08:43.735091+00:00",
   "cells": {
     "np1@Short": {
       "np": 1,
       "depth_label": "Short",
       "depth": 1024,
-      "value": 14.11,
-      "decode_tps": 14.11,
-      "pp_tps": 229.15,
-      "warm_pp_tps": 229.15,
+      "value": 14.246,
+      "decode_tps": 14.246,
+      "pp_tps": 265.8,
+      "warm_pp_tps": 265.8,
       "decode_cache_n": 1011,
       "predicted_n": 96,
       "serving_mode": "single-server",
       "placement": "48T Nodes 2+3 (48-95)",
-      "measured_at": "2026-12-13T02:24:06.268122+00:00"
+      "measured_at": "2026-12-13T09:11:40.519927+00:00"
     },
     "np2@Short": {
       "np": 2,
       "depth_label": "Short",
       "depth": 1024,
-      "value": 20.577,
-      "decode_tps": 20.577,
+      "value": 20.818,
+      "decode_tps": 20.818,
       "pp_tps": 0.0,
-      "overlap_s": 12.198,
+      "overlap_s": 12.057,
       "overlap_toks": 251,
       "per_stream_tps": [
-        10.32,
-        10.43
+        10.43,
+        10.55
       ],
       "cache_ns": [
         1031,
@@ -190,22 +189,22 @@
       "n_predict": 128,
       "serving_mode": "single-server",
       "placement": "48T Nodes 2+3 (48-95)",
-      "measured_at": "2026-12-13T02:24:19.237510+00:00"
+      "measured_at": "2026-12-13T09:11:53.366653+00:00"
     },
     "np4@Short": {
       "np": 4,
       "depth_label": "Short",
       "depth": 1024,
-      "value": 28.502,
-      "decode_tps": 28.502,
+      "value": 28.69,
+      "decode_tps": 28.69,
       "pp_tps": 0.0,
-      "overlap_s": 17.437,
+      "overlap_s": 17.323,
       "overlap_toks": 497,
       "per_stream_tps": [
         7.02,
         7.02,
-        7.26,
-        7.26
+        7.25,
+        7.31
       ],
       "cache_ns": [
         1031,
@@ -216,34 +215,34 @@
       "n_predict": 128,
       "serving_mode": "single-server",
       "placement": "48T Nodes 2+3 (48-95)",
-      "measured_at": "2026-12-13T02:24:37.829869+00:00"
+      "measured_at": "2026-12-13T09:12:12.314731+00:00"
     },
     "np1@d32k": {
       "np": 1,
       "depth_label": "d32k",
       "depth": 32768,
-      "value": 13.839,
-      "decode_tps": 13.839,
-      "pp_tps": 240.29,
-      "warm_pp_tps": 240.29,
+      "value": 13.957,
+      "decode_tps": 13.957,
+      "pp_tps": 273.64,
+      "warm_pp_tps": 273.64,
       "decode_cache_n": 32760,
       "predicted_n": 96,
       "serving_mode": "single-server",
       "placement": "48T Nodes 2+3 (48-95)",
-      "measured_at": "2026-12-13T02:33:35.500771+00:00"
+      "measured_at": "2026-12-13T09:20:04.814773+00:00"
     },
     "np2@d32k": {
       "np": 2,
       "depth_label": "d32k",
       "depth": 32768,
-      "value": 20.45,
-      "decode_tps": 20.45,
+      "value": 20.083,
+      "decode_tps": 20.083,
       "pp_tps": 0.0,
-      "overlap_s": 12.274,
-      "overlap_toks": 251,
+      "overlap_s": 12.399,
+      "overlap_toks": 249,
       "per_stream_tps": [
-        10.25,
-        10.36
+        9.77,
+        10.2
       ],
       "cache_ns": [
         32780,
@@ -252,22 +251,22 @@
       "n_predict": 128,
       "serving_mode": "single-server",
       "placement": "48T Nodes 2+3 (48-95)",
-      "measured_at": "2026-12-13T02:33:48.621347+00:00"
+      "measured_at": "2026-12-13T09:20:18.248799+00:00"
     },
     "np4@d32k": {
       "np": 4,
       "depth_label": "d32k",
       "depth": 32768,
-      "value": 30.724,
-      "decode_tps": 30.724,
+      "value": 30.21,
+      "decode_tps": 30.21,
       "pp_tps": 0.0,
-      "overlap_s": 16.176,
+      "overlap_s": 16.451,
       "overlap_toks": 497,
       "per_stream_tps": [
         7.37,
-        7.72,
-        7.8,
-        7.8
+        7.37,
+        7.69,
+        7.69
       ],
       "cache_ns": [
         32780,
@@ -278,34 +277,34 @@
       "n_predict": 128,
       "serving_mode": "single-server",
       "placement": "48T Nodes 2+3 (48-95)",
-      "measured_at": "2026-12-13T02:34:06.396307+00:00"
+      "measured_at": "2026-12-13T09:20:36.070979+00:00"
     },
     "np1@d64k": {
       "np": 1,
       "depth_label": "d64k",
       "depth": 65536,
-      "value": 13.748,
-      "decode_tps": 13.748,
-      "pp_tps": 205.05,
-      "warm_pp_tps": 205.05,
+      "value": 14.014,
+      "decode_tps": 14.014,
+      "pp_tps": 238.78,
+      "warm_pp_tps": 238.78,
       "decode_cache_n": 65491,
       "predicted_n": 96,
       "serving_mode": "single-server",
       "placement": "48T Nodes 2+3 (48-95)",
-      "measured_at": "2026-12-13T02:44:53.540818+00:00"
+      "measured_at": "2026-12-13T09:29:51.880599+00:00"
     },
     "np2@d64k": {
       "np": 2,
       "depth_label": "d64k",
       "depth": 65536,
-      "value": 19.648,
-      "decode_tps": 19.648,
+      "value": 20.021,
+      "decode_tps": 20.021,
       "pp_tps": 0.0,
-      "overlap_s": 12.826,
-      "overlap_toks": 252,
+      "overlap_s": 12.537,
+      "overlap_toks": 251,
       "per_stream_tps": [
-        9.8,
-        9.92
+        9.97,
+        10.14
       ],
       "cache_ns": [
         65511,
@@ -314,22 +313,22 @@
       "n_predict": 128,
       "serving_mode": "single-server",
       "placement": "48T Nodes 2+3 (48-95)",
-      "measured_at": "2026-12-13T02:45:07.289224+00:00"
+      "measured_at": "2026-12-13T09:30:05.423586+00:00"
     },
     "np4@d64k": {
       "np": 4,
       "depth_label": "d64k",
       "depth": 65536,
-      "value": 28.127,
-      "decode_tps": 28.127,
+      "value": 28.794,
+      "decode_tps": 28.794,
       "pp_tps": 0.0,
-      "overlap_s": 17.67,
-      "overlap_toks": 497,
+      "overlap_s": 17.399,
+      "overlap_toks": 501,
       "per_stream_tps": [
-        6.75,
-        7.07,
-        7.15,
-        7.15
+        7.24,
+        7.23,
+        7.31,
+        7.31
       ],
       "cache_ns": [
         65511,
@@ -340,34 +339,34 @@
       "n_predict": 128,
       "serving_mode": "single-server",
       "placement": "48T Nodes 2+3 (48-95)",
-      "measured_at": "2026-12-13T02:45:26.735332+00:00"
+      "measured_at": "2026-12-13T09:30:24.282923+00:00"
     },
     "np1@d128k": {
       "np": 1,
       "depth_label": "d128k",
       "depth": 131072,
-      "value": 13.485,
-      "decode_tps": 13.485,
-      "pp_tps": 178.85,
-      "warm_pp_tps": 178.85,
+      "value": 13.803,
+      "decode_tps": 13.803,
+      "pp_tps": 202.29,
+      "warm_pp_tps": 202.29,
       "decode_cache_n": 131049,
       "predicted_n": 96,
       "serving_mode": "single-server",
       "placement": "48T Nodes 2+3 (48-95)",
-      "measured_at": "2026-12-13T03:09:55.924883+00:00"
+      "measured_at": "2026-12-13T09:52:03.733177+00:00"
     },
     "np2@d128k": {
       "np": 2,
       "depth_label": "d128k",
       "depth": 131072,
-      "value": 19.109,
-      "decode_tps": 19.109,
+      "value": 19.932,
+      "decode_tps": 19.932,
       "pp_tps": 0.0,
-      "overlap_s": 13.135,
-      "overlap_toks": 251,
+      "overlap_s": 12.492,
+      "overlap_toks": 249,
       "per_stream_tps": [
-        9.58,
-        9.68
+        9.67,
+        10.12
       ],
       "cache_ns": [
         131069,
@@ -376,22 +375,22 @@
       "n_predict": 128,
       "serving_mode": "single-server",
       "placement": "48T Nodes 2+3 (48-95)",
-      "measured_at": "2026-12-13T03:10:10.139391+00:00"
+      "measured_at": "2026-12-13T09:52:17.400670+00:00"
     },
     "np4@d128k": {
       "np": 4,
       "depth_label": "d128k",
       "depth": 131072,
-      "value": 28.115,
-      "decode_tps": 28.115,
+      "value": 26.552,
+      "decode_tps": 26.552,
       "pp_tps": 0.0,
-      "overlap_s": 17.677,
+      "overlap_s": 18.718,
       "overlap_toks": 497,
       "per_stream_tps": [
-        6.64,
-        7.02,
-        7.12,
-        7.12
+        6.45,
+        6.45,
+        6.76,
+        6.76
       ],
       "cache_ns": [
         131069,
@@ -402,8 +401,8 @@
       "n_predict": 128,
       "serving_mode": "single-server",
       "placement": "48T Nodes 2+3 (48-95)",
-      "measured_at": "2026-12-13T03:10:30.051741+00:00"
+      "measured_at": "2026-12-13T09:52:37.968810+00:00"
     }
   },
-  "updated_at": "2026-12-13T03:10:30.051758+00:00"
+  "updated_at": "2026-12-13T09:52:37.968828+00:00"
 }
