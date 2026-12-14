@@ -1,0 +1,13 @@
+{
+  "status": "BLOCKED_MISSING_TENSORS",
+  "verdict": null,
+  "searched_paths": [
+    "/mnt/raid0/llm/epyc-inference-research/data",
+    "/mnt/raid0/llm/tmp",
+    "/mnt/raid0/llm/tmp/photon_c3_e2e_work/export",
+    "qsa_topk_traces_20261212 (top-k indices only)",
+    "qwen-kv-compressor.safetensors (compressor weights, not K/V)"
+  ],
+  "capture_command": "Capture pre-RoPE K and V for the 10 global-attention layers of Qwen4-35B-A3B (e.g. llama-eval-callback / photon capture hook) and save np.savez(path, k_<L>=[tokens,heads,head_dim], v_<L>=...) then run: python scripts/analysis/aquakv_hybrid_predict_probe.py --npz <path> --receipt <out.json>",
+  "generated_utc": "2026-12-14T10:28:24.579427+00:00"
+}
