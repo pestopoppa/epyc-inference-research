@@ -1,0 +1,33 @@
+{
+  "receipt_id": "e23-wave6-scorecard-1560-1569-20261214",
+  "captured_utc": "2026-12-14T13:31:00Z",
+  "orchestrator_sha": "451c0d7e",
+  "next_wave_head_sha": "053d6b70",
+  "era": "E23-autopilot-relaunch-v13p1-speed",
+  "stack_release": "production-consolidated-v13.1@b50185a54",
+  "summary": {
+    "trials_budgeted": 10,
+    "trials_executed": 9,
+    "trials_skipped": 1,
+    "skipped_reason": "Trial 1562 chat_pipeline reload exit-2 (fixed in Wave I 053d6b70)",
+    "t3_deep_eval": {"trial_id": 1563, "n_completed": 160, "quality": 1.2968, "reliability": 0.9688, "agg_tps": 93.55, "task_rate_qph": 326.74, "dm_cov": 85.0},
+    "reliability_range_executed": [0.96, 1.0],
+    "dm_cov_pct_range": [85.0, 95.3],
+    "peak_dm_cov": {"trial_id": 1561, "dm_cov": 95.3},
+    "peak_t1_quality": {"trial_id": 1564, "quality": 1.6531, "reliability": 0.98, "dm_cov": 93.8},
+    "consult_gate_probe_fallbacks_observed": 6,
+    "shutdown_checkpoint": "20261214_133037 (includes embedding_model.json)"
+  },
+  "trials": [
+    {"trial_id": 1560, "action": "seed_batch", "tier": 1, "quality": 1.4375, "reliability": 0.96, "agg_tps": 59.34, "qph": 282.57, "tok_per_solved": 1716.7, "dm_cov": 87.7},
+    {"trial_id": 1561, "action": "seed_batch", "tier": 1, "quality": 1.2857, "reliability": 0.98, "agg_tps": 56.81, "qph": 254.79, "tok_per_solved": 1950.0, "dm_cov": 95.3},
+    {"trial_id": 1562, "surface": "chat_pipeline", "pareto": "skipped", "reason": "reload exit-2"},
+    {"trial_id": 1563, "action": "deep_eval", "tier": 3, "n_completed": 160, "quality": 1.2968, "reliability": 0.9688, "agg_tps": 93.55, "qph": 326.74, "tok_per_solved": 2587.4, "dm_cov": 85.0},
+    {"trial_id": 1564, "action": "seed_batch", "tier": 1, "quality": 1.6531, "reliability": 0.98, "agg_tps": 73.37, "qph": 299.59, "tok_per_solved": 1756.9, "dm_cov": 93.8},
+    {"trial_id": 1565, "action": "seed_batch", "tier": 1, "quality": 1.5000, "reliability": 0.96, "agg_tps": 70.85, "qph": 284.33, "tok_per_solved": 1847.1, "dm_cov": 90.8},
+    {"trial_id": 1566, "surface": "monitor", "tier": 1, "quality": 1.3200, "reliability": 1.00, "agg_tps": 55.80, "qph": 230.64, "tok_per_solved": 1898.6, "dm_cov": 90.6},
+    {"trial_id": 1567, "action": "seed_batch", "tier": 1, "quality": 1.3750, "reliability": 0.96, "agg_tps": 54.72, "qph": 262.25, "tok_per_solved": 1912.8, "dm_cov": 85.9},
+    {"trial_id": 1568, "action": "seed_batch", "tier": 1, "quality": 1.4082, "reliability": 0.98, "agg_tps": 60.57, "qph": 231.18, "tok_per_solved": 2379.5, "dm_cov": 93.8},
+    {"trial_id": 1569, "action": "seed_batch", "tier": 1, "quality": 1.6250, "reliability": 0.96, "agg_tps": 68.60, "qph": 314.65, "tok_per_solved": 1576.2, "dm_cov": 89.1}
+  ]
+}
