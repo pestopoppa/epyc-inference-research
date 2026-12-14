@@ -1,0 +1,304 @@
+{
+  "task_id": "QSA-GVR-TOPK-1",
+  "stage": "STAGE0_STAGE1_OFFLINE_READY",
+  "status": "READY_FOR_MI210_WINDOW",
+  "timestamp_utc": "2026-12-14T10:58:43Z",
+  "posture": "ZERO_GPU_OFFLINE_PREP (HIP_VISIBLE_DEVICES=-1, taskset -c 40-43, -j 2)",
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v14-qsa-gvr-topk-20261214",
+  "base_commit": "b50185a54",
+  "diff_stat": "ggml/src/ggml-cuda/top-k.cu  | 845 ++++++++++++++++++++++++++++++++++++++++++-\n ggml/src/ggml-cuda/top-k.cuh |   6 +\n src/llama-context.cpp        |   7 +\n src/llama-context.h          |   4 +\n tests/CMakeLists.txt         |   1 +\n 5 files changed, 861 insertions(+), 2 deletions(-)",
+  "env_flags": {
+    "GGML_HIP_QSA_GVR": "default 0 (=1 enables single-launch prefill k_top_k_gvr_w34c<dense/blocks>, zero quads scratch)",
+    "GGML_HIP_QSA_GVR_DECODE": "default 0 (=1 enables 3-launch multi-CU probe/filter/refine ahead of W25C for nrows<=32)",
+    "LLAMA_QSA_TOPK_SCORE_DUMP": "default unset (=dir dumps F32 indexer_score_tokens/indexer_score + I32 indexer_top_k + manifest.jsonl; zero overhead when unset)"
+  },
+  "design_parameters": {
+    "GVR_NT": 256,
+    "GVR_SAMPLES": 2048,
+    "GVR_MAX_CAND_GT": 3072,
+    "GVR_MAX_EQ": 960,
+    "GVR_EXPECT": 2400,
+    "GVR_KMAX": 4096,
+    "shape_gate": "ncols >= 16384 && ncols % 16 == 0 && ncols <= (1<<29) && 0 < k <= 4096",
+    "lds_bytes": 32596,
+    "lds_cap_bytes": 32768,
+    "hip_graph_safe": true,
+    "host_sync_on_fallback": false
+  },
+  "stage0_trace_analysis": {
+    "32768": {
+      "steps": 63,
+      "layers": [
+        3,
+        7,
+        11,
+        15,
+        19,
+        23,
+        27,
+        31,
+        35,
+        39
+      ],
+      "complete_blocks_mean": 512.0,
+      "partial_blocks_mean": 1.5079,
+      "overlap": {
+        "delta_1": {
+          "block_mean": 0.6046,
+          "block_min_layer": 0.4967,
+          "block_max_layer": 0.7249,
+          "block_p10_mean": 0.4347
+        },
+        "delta_2": {
+          "block_mean": 0.5633,
+          "block_min_layer": 0.4654,
+          "block_max_layer": 0.67,
+          "block_p10_mean": 0.397
+        },
+        "delta_3": {
+          "block_mean": 0.5347,
+          "block_min_layer": 0.4277,
+          "block_max_layer": 0.6454,
+          "block_p10_mean": 0.372
+        },
+        "delta_4": {
+          "block_mean": 0.5222,
+          "block_min_layer": 0.4257,
+          "block_max_layer": 0.6262,
+          "block_p10_mean": 0.3775
+        },
+        "delta_7": {
+          "block_mean": 0.5114,
+          "block_min_layer": 0.3998,
+          "block_max_layer": 0.647,
+          "block_p10_mean": 0.3571
+        }
+      }
+    },
+    "131072": {
+      "steps": 63,
+      "layers": [
+        3,
+        7,
+        11,
+        15,
+        19,
+        23,
+        27,
+        31,
+        35,
+        39
+      ],
+      "complete_blocks_mean": 512.0,
+      "partial_blocks_mean": 1.4921,
+      "overlap": {
+        "delta_1": {
+          "block_mean": 0.5468,
+          "block_min_layer": 0.4298,
+          "block_max_layer": 0.6105,
+          "block_p10_mean": 0.3305
+        },
+        "delta_2": {
+          "block_mean": 0.4886,
+          "block_min_layer": 0.4079,
+          "block_max_layer": 0.5384,
+          "block_p10_mean": 0.2893
+        },
+        "delta_3": {
+          "block_mean": 0.4566,
+          "block_min_layer": 0.4086,
+          "block_max_layer": 0.5053,
+          "block_p10_mean": 0.2775
+        },
+        "delta_4": {
+          "block_mean": 0.4224,
+          "block_min_layer": 0.3632,
+          "block_max_layer": 0.4796,
+          "block_p10_mean": 0.2554
+        },
+        "delta_7": {
+          "block_mean": 0.4327,
+          "block_min_layer": 0.346,
+          "block_max_layer": 0.5075,
+          "block_p10_mean": 0.2326
+        }
+      }
+    }
+  },
+  "stage0_simulation_summary": {
+    "best_config": "S=2048, z=3.5-4.0, MAX_CAND=3072 (quad-entry storage + strict_gt/eq separation)",
+    "comparisons": 9720,
+    "mismatches": 0,
+    "k2051_one_pass_hit_rates_16k_to_1m": {
+      "heavy_tail_relu4": 1.0,
+      "sink_plus_recent": 1.0,
+      "monotonic_inc": 1.0,
+      "extreme_skew_90pct_neginf": 0.8333,
+      "narrow_ties": 0.6111,
+      "all_equal_clean_fallback": 0.1111
+    },
+    "raw_dump_path": "/mnt/raid0/llm/tmp/qsa_gvr_stage0_results.json",
+    "raw_dump_sha256": "42f373da2235a6e5699c6233064ad50d8e2325e073e34eec45a8a1c4a22d1d91"
+  },
+  "stage0_roofline_summary": {
+    "clarification_vs_w1a": "QSA-1M-CEILING-STAGE1-MI210.json rocprof_topk_share (17.17% total / 6.38% k_top_k_w34c<blocks> @ 262K; 15.69% total / 9.16% k_top_k_w34c<dense> @ 720K) measures combined prefill+decode where k_top_k_w34c runs ONLY for prefill (nrows>32). Decode (nrows<=32) runs Wave 28D expand + 9-launch top_k_cand_w25c_cuda.",
+    "prefill_traffic_speedup_ideal": {
+      "dense": "2.00x (8N->4N B/row + 190->1 barriers)",
+      "blocks": "1.44x (13N->9N B/row + 190->1 barriers)"
+    },
+    "decode_10layer_modeled_wall_savings_pct": {
+      "262144_tg64_9.11ms": {
+        "launch_2.5us_hipgraph": {
+          "np1": 1.75,
+          "np4": 2.07,
+          "np8": 2.48,
+          "plus_28d_fusion_delta": "0.38-1.11"
+        },
+        "launch_4.5us_eager": {
+          "np1": 3.07,
+          "np4": 3.38,
+          "np8": 3.8,
+          "plus_28d_fusion_delta": "0.60-1.33"
+        }
+      },
+      "720896_tg64_11.21ms": {
+        "launch_2.5us_hipgraph": {
+          "np1": 1.57,
+          "np4": 2.27,
+          "np8": 3.21,
+          "plus_28d_fusion_delta": "0.46-2.09"
+        },
+        "launch_4.5us_eager": {
+          "np1": 2.64,
+          "np4": 3.34,
+          "np8": 4.28,
+          "plus_28d_fusion_delta": "0.64-2.27"
+        }
+      }
+    }
+  },
+  "stage1_static_isa_gfx90a": [
+    {
+      "name": "_ZL18k_gvr_decode_probeI16top_k_w34c_denseEvT_Piiii",
+      "sgprs": 36,
+      "vgprs": 27,
+      "agprs": 0,
+      "scratch_b": 0,
+      "dyn_stack": "False",
+      "occ_waves_simd": 2,
+      "sgpr_spill": 0,
+      "vgpr_spill": 0,
+      "lds_b": 32596
+    },
+    {
+      "name": "_ZL19k_gvr_decode_filterI16top_k_w34c_denseEvT_PiPji",
+      "sgprs": 59,
+      "vgprs": 30,
+      "agprs": 0,
+      "scratch_b": 0,
+      "dyn_stack": "False",
+      "occ_waves_simd": 8,
+      "sgpr_spill": 0,
+      "vgpr_spill": 0,
+      "lds_b": 0
+    },
+    {
+      "name": "_ZL19k_gvr_decode_refineI16top_k_w34c_denseEvT_PKiPKjPiii",
+      "sgprs": 66,
+      "vgprs": 62,
+      "agprs": 0,
+      "scratch_b": 0,
+      "dyn_stack": "False",
+      "occ_waves_simd": 2,
+      "sgpr_spill": 0,
+      "vgpr_spill": 0,
+      "lds_b": 32596
+    },
+    {
+      "name": "_ZL16k_top_k_gvr_w34cI16top_k_w34c_denseEvT_Piiii",
+      "sgprs": 77,
+      "vgprs": 69,
+      "agprs": 0,
+      "scratch_b": 0,
+      "dyn_stack": "False",
+      "occ_waves_simd": 2,
+      "sgpr_spill": 0,
+      "vgpr_spill": 0,
+      "lds_b": 32596
+    },
+    {
+      "name": "_ZL12k_top_k_w34cI16top_k_w34c_denseEvT_PiPjii",
+      "sgprs": 59,
+      "vgprs": 43,
+      "agprs": 0,
+      "scratch_b": 0,
+      "dyn_stack": "False",
+      "occ_waves_simd": 3,
+      "sgpr_spill": 0,
+      "vgpr_spill": 0,
+      "lds_b": 16424
+    },
+    {
+      "name": "_ZL16k_top_k_gvr_w34cI17top_k_w34c_blocksEvT_Piiii",
+      "sgprs": 81,
+      "vgprs": 69,
+      "agprs": 0,
+      "scratch_b": 0,
+      "dyn_stack": "False",
+      "occ_waves_simd": 2,
+      "sgpr_spill": 0,
+      "vgpr_spill": 0,
+      "lds_b": 32596
+    },
+    {
+      "name": "_ZL12k_top_k_w34cI17top_k_w34c_blocksEvT_PiPjii",
+      "sgprs": 65,
+      "vgprs": 43,
+      "agprs": 0,
+      "scratch_b": 0,
+      "dyn_stack": "False",
+      "occ_waves_simd": 3,
+      "sgpr_spill": 0,
+      "vgpr_spill": 0,
+      "lds_b": 16424
+    }
+  ],
+  "stage1_adversarial_audit": {
+    "auditor": "codex gpt-6.1-sol (cross-family review of claude opus kernels + sonnet hook)",
+    "p0_bugs": 0,
+    "p1_bugs": 0,
+    "p2_fixed": [
+      "src/llama-qsa-score-dump.h: exact prev_cb ask/eval chaining via prev_wanted map",
+      "ggml/src/ggml-cuda/top-k.cu: std::atomic<int> n_calls[2] for thread-safe call-1 banner"
+    ]
+  },
+  "stage1_cpu_mirror_verification": {
+    "command": "test-qsa-gvr-topk --cpu-only --full",
+    "cases": 350,
+    "rows": 13751,
+    "checks_per_row": 10,
+    "total_exact_checks": 137510,
+    "bad_rows": 0,
+    "probe_fast_patterns": {
+      "uniform4": "949/949 (100.0%)",
+      "ties@T_lo": "956/956 (100.0%)",
+      "inc": "980/980 (100.0%)",
+      "dec": "1012/1012 (100.0%)",
+      "tail1e9": "1009/1012 (99.7%)",
+      "mask50": "953/956 (99.7%)",
+      "mixquad10": "938/949 (98.8%)",
+      "all_equal_fallback": "1076/1076 clean eq-ovf fallback"
+    }
+  },
+  "ready_binaries": [
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v14-qsa-gvr-topk-20261214/build-hip/bin/test-qsa-gvr-topk",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v14-qsa-gvr-topk-20261214/build-hip/bin/test-backend-ops",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v14-qsa-gvr-topk-20261214/build-hip/bin/llama-bench",
+    "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v14-qsa-gvr-topk-20261214/build-hip/bin/llama-server"
+  ],
+  "next_live_mi210_gates": [
+    "1. Score+index dump on Qwen4-35B-A3B-Q4_K_M @ 32K/256K/704K (single-row + MTP/DFlash2 multi-row) via LLAMA_QSA_TOPK_SCORE_DUMP",
+    "2. GGML_HIP_QSA_GVR=1 GGML_HIP_QSA_GVR_DECODE=1 test-qsa-gvr-topk --gpu --full + test-backend-ops -b ROCm0 -o TOP_K",
+    "3. 32/32 KLD=0 bit-exactness + rocprofv3 isolated kernel speedup (>=1.4x gate) + 256K/704K decode & prefill ABBA -> GO/DROP"
+  ]
+}
