@@ -1,0 +1,37 @@
+{
+  "receipt_id": "e23-wave4-scorecard-1540-1549-20261214",
+  "captured_utc": "2026-12-14T05:56:00Z",
+  "orchestrator_sha": "ea964504",
+  "era": "E23-autopilot-relaunch-v13p1-speed",
+  "stack_release": "production-consolidated-v13.1@b50185a54",
+  "active_waves": ["Wave E (2b9deb62 bimodal v13.1-graded)", "Wave F (94394a55 proactive long-context bypass)", "ea964504 (EPYC_MEMRL_ERA_CURRENT_MODEL_ID=v13.1-graded)"],
+  "summary": {
+    "trials_budgeted": 10,
+    "trials_executed": 10,
+    "trials_skipped": 0,
+    "safety_gate_pass_count": 10,
+    "safety_violations": 0,
+    "rollbacks": 0,
+    "mean_reliability": 1.0,
+    "mean_quality": 1.788,
+    "peak_quality": {"trial_id": 1543, "quality": 1.920, "delta_vs_1.500_pct": 28.0},
+    "peak_hypervolume": {"trial_id": 1543, "hv": 526.4939},
+    "peak_aggregate_speed_tps": {"trial_id": 1548, "agg_tps": 93.96},
+    "peak_task_rate_qph": {"trial_id": 1540, "qph": 429.08},
+    "best_tokens_per_solved_task": {"trial_id": 1540, "tok_per_solved": 1247.5},
+    "dm_cov_pct_range": [78.5, 90.6],
+    "shutdown_checkpoint": "20261214_055527 (includes embedding_model.json)"
+  },
+  "trials": [
+    {"trial_id": 1540, "action": "seed_batch", "quality": 1.80, "reliability": 1.0, "agg_tps": 91.75, "qph": 429.08, "hv": 494.2950, "pareto": "frontier", "tok_per_solved": 1247.5, "dm_cov": 84.4, "proactive_count": 2},
+    {"trial_id": 1541, "action": "seed_batch", "quality": 1.80, "reliability": 1.0, "agg_tps": 58.20, "qph": 278.90, "hv": 494.2950, "pareto": "dominated", "tok_per_solved": 1602.7, "dm_cov": 87.3, "proactive_count": 2},
+    {"trial_id": 1542, "surface": "thinking_headroom", "quality": 1.74, "reliability": 1.0, "agg_tps": 73.23, "qph": 313.92, "hv": 494.2950, "pareto": "dominated", "tok_per_solved": 1858.1, "dm_cov": 81.2, "proactive_count": 3},
+    {"trial_id": 1543, "action": "seed_batch", "quality": 1.92, "reliability": 1.0, "agg_tps": 85.42, "qph": 419.26, "hv": 526.4939, "pareto": "frontier", "tok_per_solved": 1291.1, "dm_cov": 87.5, "proactive_count": 1},
+    {"trial_id": 1544, "action": "seed_batch", "quality": 1.86, "reliability": 1.0, "agg_tps": 70.32, "qph": 322.50, "hv": 515.6574, "pareto": "frontier", "tok_per_solved": 1327.9, "dm_cov": 90.6, "proactive_count": 2},
+    {"trial_id": 1545, "action": "seed_batch", "quality": 1.68, "reliability": 1.0, "agg_tps": 82.14, "qph": 369.93, "hv": 508.7221, "pareto": "dominated", "tok_per_solved": 1472.1, "dm_cov": 89.2, "proactive_count": 2},
+    {"trial_id": 1546, "surface": "think_harder", "quality": 1.80, "reliability": 1.0, "agg_tps": 77.94, "qph": 349.27, "hv": 508.7221, "pareto": "dominated", "tok_per_solved": 1523.4, "dm_cov": 87.7, "proactive_count": 3},
+    {"trial_id": 1547, "action": "seed_batch", "quality": 1.80, "reliability": 1.0, "agg_tps": 89.62, "qph": 388.01, "hv": 501.6266, "pareto": "dominated", "tok_per_solved": 1518.7, "dm_cov": 87.5, "proactive_count": 2},
+    {"trial_id": 1548, "action": "seed_batch", "quality": 1.80, "reliability": 1.0, "agg_tps": 93.96, "qph": 421.28, "hv": 494.2950, "pareto": "dominated", "tok_per_solved": 1424.1, "dm_cov": 87.5, "proactive_count": 3},
+    {"trial_id": 1549, "action": "seed_batch", "quality": 1.68, "reliability": 1.0, "agg_tps": 86.00, "qph": 385.98, "hv": 494.2950, "pareto": "dominated", "tok_per_solved": 1399.2, "dm_cov": 78.5, "proactive_count": 3}
+  ]
+}
