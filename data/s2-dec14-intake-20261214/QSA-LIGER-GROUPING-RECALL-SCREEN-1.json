@@ -1,0 +1,25 @@
+{
+  "id": "QSA-LIGER-GROUPING-RECALL-SCREEN-1",
+  "lane": "S2",
+  "verdict": "BLOCKED_MISSING_KV_DUMPS",
+  "ts": "2026-12-14T10:40:38+00:00",
+  "dump_dir": "/mnt/raid0/llm/tmp/qsa_idxk_dumps_256k_1m",
+  "missing_paths": [
+    "/mnt/raid0/llm/tmp/qsa_idxk_dumps_256k_1m",
+    "/mnt/raid0/llm/tmp/qsa_idxk_dumps_256k_1m/256k.npz",
+    "/mnt/raid0/llm/tmp/qsa_idxk_dumps_256k_1m/1m.npz"
+  ],
+  "checked_paths": [
+    "/mnt/raid0/llm/tmp/qsa_idxk_dumps_256k_1m/256k.npz",
+    "/mnt/raid0/llm/tmp/qsa_idxk_dumps_256k_1m/1m.npz",
+    "/mnt/raid0/llm/tmp/qsa_topk_traces_20261212/"
+  ],
+  "existing_assets_note": "/mnt/raid0/llm/tmp/qsa_topk_traces_20261212/ holds only int32 top-k indices at 32K/130K; no indexer_q/indexer_k tensors",
+  "structural_finding": "Qwen4 QSA indexer_n_heads=4 (not 64): head-grouping sweep is G in {1,2,4}; kv_heads=1, idx_dim=128, ratio=4, top_k=2048, no per-head weights",
+  "gate": {
+    "recall": 0.995,
+    "flop_reduction": 2.0
+  },
+  "unblock": "Add dump hooks at qwen4exp.cpp:1118 (indexer_q) and :1126 (indexer_k pooled), batched with S1 QSA-GVR-TOPK-1 capture; run 256K and 1M prefill on Qwen4-35B-A3B, save <dump-dir>/{256k,1m}.npz with q_<L>[T,4,128], k_<L>[NB,128] for L in 3,7,..,39; then run: python scripts/analysis/qsa_liger_grouping_recall_screen.py --dump-dir <dump-dir> --out <receipt.json>",
+  "note": "No GO/DROP emitted: synthetic data is never used for verdicts."
+}
