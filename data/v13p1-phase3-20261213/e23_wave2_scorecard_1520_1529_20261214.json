@@ -1,0 +1,46 @@
+{
+  "receipt_id": "e23-wave2-scorecard-1520-1529-20261214",
+  "captured_utc": "2026-12-14T00:40:00Z",
+  "orchestrator_sha": "8288d83b",
+  "era": "E23-autopilot-relaunch-v13p1-speed",
+  "stack_release": "production-consolidated-v13.1@b50185a54",
+  "promoted_features": [
+    "architect_delegation=True",
+    "parallel_execution=True",
+    "decision_model_pre_routing=True (single 4-way A/B/C/D 318de0c4)",
+    "decision_model_prefix_cache=True",
+    "EPYC_EG2_MIN_SIMILARITY=0.769",
+    "EPYC_EMBEDDING_TRUNCATE_DIM=256"
+  ],
+  "summary": {
+    "trials_budgeted": 10,
+    "trials_executed": 7,
+    "trials_skipped_suppressed_or_restart_gate": 3,
+    "frontier_entries": 3,
+    "mean_reliability_executed": 0.9771,
+    "peak_quality": 1.625,
+    "peak_hypervolume": 367.267,
+    "peak_aggregate_speed_tps": 81.72,
+    "peak_task_rate_qph": 379.56,
+    "best_tokens_per_solved_task": 1631.4,
+    "live_dm_cov_pct_range": [66.2, 78.5],
+    "t2_promotion_candidate": {"trial_id": 1522, "candidate_id": "d4cf8832616320ea", "surface": "codemode_bounds", "quality": 1.625},
+    "shutdown_checkpoint": "20261214_003937 (includes embedding_model.json)"
+  },
+  "trials": [
+    {"trial_id": 1520, "surface": "repl_executor", "quality": 1.3469, "reliability": 0.98, "agg_tps": 68.72, "qph": 276.8, "hv": 339.5877, "pareto": "dominated", "dm_cov": 76.9, "rescue_8074s": 0.1421, "tok_per_solved": 2031.5},
+    {"trial_id": 1521, "surface": "repl_budget", "quality": 1.1633, "reliability": 0.98, "agg_tps": 79.50, "qph": 340.71, "hv": 339.5877, "pareto": "dominated", "dm_cov": 66.2, "tok_per_solved": 2274.5},
+    {"trial_id": 1522, "surface": "codemode_bounds", "quality": 1.6250, "reliability": 0.96, "agg_tps": 53.18, "qph": 280.46, "hv": 367.2670, "pareto": "frontier", "dm_cov": 78.5, "rescue_8074s": 0.1159, "tok_per_solved": 1814.6, "t2_candidate": "d4cf8832616320ea"},
+    {"trial_id": 1523, "surface": "codemode_bounds", "quality": 1.4694, "reliability": 0.98, "agg_tps": 81.72, "qph": 379.56, "hv": 356.6192, "pareto": "frontier", "dm_cov": 78.5, "tok_per_solved": 1631.4},
+    {"trial_id": 1524, "surface": "thinking_headroom", "quality": 1.3469, "reliability": 0.98, "agg_tps": 66.06, "qph": 284.29, "hv": 356.6192, "pareto": "dominated", "dm_cov": 78.5, "rescue_8074s": 0.0047, "tok_per_solved": 1782.6},
+    {"trial_id": 1525, "surface": "pdf_lighton", "pareto": "skipped", "reason": "planner convention suppresses numeric surface"},
+    {"trial_id": 1526, "surface": "kv_compaction", "pareto": "skipped", "reason": "planner convention suppresses numeric surface"},
+    {"trial_id": 1527, "surface": "gpu_placement_policy", "quality": 1.5306, "reliability": 0.98, "agg_tps": 67.32, "qph": 294.45, "hv": 356.8463, "pareto": "frontier", "dm_cov": 76.2, "rescue_8074s": 0.0082, "tok_per_solved": 1811.0},
+    {"trial_id": 1528, "surface": "review_plane", "quality": 1.1633, "reliability": 0.98, "agg_tps": 79.18, "qph": 358.48, "hv": 356.8463, "pareto": "dominated", "dm_cov": 66.2, "rescue_8074s": 0.0072, "tok_per_solved": 1985.6},
+    {"trial_id": 1529, "surface": "spec_decode_role_restart", "pareto": "skipped", "reason": "restart-class gate requires explicit affected_roles"}
+  ],
+  "efficiency_findings": [
+    "3 of 10 trial slots (30%) wasted by frontier_rerun proposing suppressed (pdf_lighton, kv_compaction) or restart-class (spec_decode_role_restart) surfaces.",
+    "north_star_telemetry.py DECISION_MODEL_STRATEGIES omits cheap_first:decision_model_pre_routing (~5-6 rows/trial), under-reporting true ~88-90% decision-model coverage as 78.5%."
+  ]
+}
