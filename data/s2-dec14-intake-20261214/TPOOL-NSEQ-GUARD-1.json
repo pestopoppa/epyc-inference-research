@@ -1,0 +1,45 @@
+{
+  "task_id": "TPOOL-NSEQ-GUARD-1",
+  "verdict": "GO_PATCH_VERIFIED",
+  "created_at": "2026-12-14T10:37:05.114948+00:00",
+  "base_commit": "b50185a545b9a21511a828424ae4be5f69121d56",
+  "base_short_sha": "b50185a54",
+  "branch": "s2-tpool-nseq-guard-v13.1",
+  "branch_commit": "d09dcd78b70f9fb2b6b10813f2dcbfd40501825f",
+  "branch_short_sha": "d09dcd78b",
+  "upstream_pr": "llama.cpp#34649",
+  "patch_file": "data/s2-dec14-intake-20261214/tpool_nseq_guard_v13_1.patch",
+  "patch_bytes": 8602,
+  "patch_sha256": "3c1ba9ecc6f19282da7f0bb70fada8e48cdbaab6f09f6fc9af25da36e8664d25",
+  "files_changed": [
+    "src/llama-batch.h",
+    "src/llama-batch.cpp",
+    "src/llama-kv-cache-dsv4.cpp",
+    "src/llama-context.cpp",
+    "tests/test-batch-alloc.cpp"
+  ],
+  "build": {
+    "cmake_flags": "-DCMAKE_BUILD_TYPE=Release -DLLAMA_BUILD_TESTS=ON -DGGML_IQK_FLASH_ATTENTION=ON -DGGML_IQK_Q8_0_PREFILL=ON -DGGML_CUDA=OFF -DGGML_HIP=OFF -DGGML_VULKAN=OFF",
+    "target": "test-batch-alloc",
+    "placement": "taskset -c 44-47 nice -n 19 -j 2",
+    "production_binary_untouched": true
+  },
+  "verification": {
+    "binary": "test-batch-alloc",
+    "tests": 32,
+    "assertions": 258,
+    "failures": 0,
+    "exceptions": 0,
+    "cases_covered": [
+      "single-token decode -> decode pool (-t)",
+      "multi-token prefill -> batch pool (-tb)",
+      "two-sequence decode -> decode pool (-t)",
+      "four-sequence decode -> decode pool (-t)",
+      "multi-sequence prefill -> batch pool (-tb)",
+      "shared prefix -> batch pool (-tb)",
+      "one sequence with two tokens -> batch pool (-tb)",
+      "split -t 4 -tb 16 selector parity + -t 8 -tb 8 zero-regression invariance"
+    ]
+  },
+  "notes": "All llama_ubatch aggregate initializers in src/ audited (init, ubatch_reserve, ubatch_add, dsv4_build_raw_write_ubatch). Process-level live stack untouched; branch ready for v14 cherry-pick."
+}

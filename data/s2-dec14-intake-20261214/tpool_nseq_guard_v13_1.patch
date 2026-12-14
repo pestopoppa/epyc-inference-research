@@ -1,0 +1,182 @@
+From d09dcd78b70f9fb2b6b10813f2dcbfd40501825f Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Mon, 14 Dec 2026 10:37:05 +0000
+Subject: [PATCH] fix(batch,context): backport PR #34649 needs_batch_threads()
+ decode-threadpool selector (TPOOL-NSEQ-GUARD-1)
+
+---
+ src/llama-batch.cpp         | 10 +++++++++
+ src/llama-batch.h           |  6 +++++
+ src/llama-context.cpp       |  2 +-
+ src/llama-kv-cache-dsv4.cpp |  1 +
+ tests/test-batch-alloc.cpp  | 44 +++++++++++++++++++++++++++++++++++++
+ 5 files changed, 62 insertions(+), 1 deletion(-)
+
+diff --git a/src/llama-batch.cpp b/src/llama-batch.cpp
+index f05fbed10..d3ead683e 100644
+--- a/src/llama-batch.cpp
++++ b/src/llama-batch.cpp
+@@ -238,12 +238,18 @@ bool llama_batch_allocr::init(
+     if (debug > 0) {
+         LLAMA_LOG_DEBUG("%s: input batch info:\n", __func__);
+ 
++        uint32_t n_seq_tokens_total = 0;
++        for (int32_t i = 0; i < batch.n_tokens; ++i) {
++            n_seq_tokens_total += batch.n_seq_id[i];
++        }
++
+         llama_ubatch ubatch {
+             /*.b_equal_seqs =*/ false,
+             /*.n_tokens     =*/ (uint32_t) batch.n_tokens,
+             /*.n_seq_tokens =*/ (uint32_t) 1,
+             /*.n_seqs       =*/ (uint32_t) batch.n_tokens,
+             /*.n_seqs_unq   =*/ (uint32_t) this->seq_id_unq.size(),
++            /*.n_seq_tokens_total =*/ n_seq_tokens_total,
+             /*.n_pos        =*/ n_pos_per_embd,
+             /*.token        =*/ batch.token,
+             /*.embd         =*/ batch.embd,
+@@ -476,6 +482,7 @@ llama_ubatch llama_batch_allocr::ubatch_reserve(uint32_t n_seq_tokens, uint32_t
+         /*.n_seq_tokens =*/ n_seq_tokens,
+         /*.n_seqs       =*/ n_seqs,
+         /*.n_seqs_unq   =*/ n_seqs,
++        /*.n_seq_tokens_total =*/ n_tokens,
+         /*.n_pos        =*/ n_pos_per_embd,
+ 
+         /*.token        =*/ udata->token.data(),
+@@ -838,6 +845,7 @@ llama_ubatch llama_batch_allocr::ubatch_add(const std::vector<int32_t> & idxs, u
+     udata->seq_id_data.reserve(n_tokens);
+ 
+     seq_set_t seq_set_unq;
++    uint32_t n_seq_tokens_total = 0;
+ 
+     for (size_t i = 0; i < idxs.size(); ++i) {
+         if (batch.token) {
+@@ -858,6 +866,7 @@ llama_ubatch llama_batch_allocr::ubatch_add(const std::vector<int32_t> & idxs, u
+         }
+ 
+         udata->n_seq_id[i] = batch.n_seq_id[idxs[i]];
++        n_seq_tokens_total += udata->n_seq_id[i];
+         udata->output[i]   = batch.logits[idxs[i]];
+ 
+         for (int s = 0; s < udata->n_seq_id[i]; ++s) {
+@@ -891,6 +900,7 @@ llama_ubatch llama_batch_allocr::ubatch_add(const std::vector<int32_t> & idxs, u
+         /*.n_seq_tokens =*/ n_tokens/n_seqs,
+         /*.n_seqs       =*/ n_seqs,
+         /*.n_seqs_unq   =*/ (uint32_t) udata->seq_id_unq.size(),
++        /*.n_seq_tokens_total =*/ n_seq_tokens_total,
+         /*.n_pos        =*/ n_pos_per_embd,
+ 
+         /*.token        =*/ batch.token ? udata->token.data() : nullptr,
+diff --git a/src/llama-batch.h b/src/llama-batch.h
+index abce6617c..7653dbcd9 100644
+--- a/src/llama-batch.h
++++ b/src/llama-batch.h
+@@ -33,6 +33,11 @@ struct llama_ubatch {
+         return is_pos_2d() && token == nullptr;
+     }
+ 
++    // true when at least one sequence has more than one token
++    bool needs_batch_threads() const {
++        return n_seq_tokens_total > n_seqs_unq;
++    }
++
+     uint32_t b_equal_seqs; // note: this is a boolean, but we use an int32_t for alignment
+                            //       otherwise address sanitizer complains
+     // TODO: whole_seqs for embeddings?
+@@ -41,6 +46,7 @@ struct llama_ubatch {
+     uint32_t n_seq_tokens; // tokens per sequence set
+     uint32_t n_seqs;       // sequence sets in the ubatch
+     uint32_t n_seqs_unq;   // unique sequence ids in the ubatch
++    uint32_t n_seq_tokens_total; // sequence-token pairs (sum of n_seq_id); can exceed n_tokens for shared tokens
+     uint32_t n_pos;        // number of position inputs for each token/embedding
+ 
+     // seq_id_unq: unique sequence ids in the ubatch
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index b357f1845..9919ec478 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -2298,7 +2298,7 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+             }
+         }
+     }
+-    const auto status = graph_compute(res->get_gf(), ubatch.n_tokens > 1);
++    const auto status = graph_compute(res->get_gf(), ubatch.needs_batch_threads());
+     if (getenv("GGML_FUSED_DUMP_GLAYERS") != NULL && ubatch.n_tokens == 1) {
+         const ggml_tensor * tk = res->get_inp_tokens();
+         fprintf(stderr, "after compute:  inp_tokens %02x %02x %02x %02x\n",
+diff --git a/src/llama-kv-cache-dsv4.cpp b/src/llama-kv-cache-dsv4.cpp
+index 44fb85e91..1219a2acd 100644
+--- a/src/llama-kv-cache-dsv4.cpp
++++ b/src/llama-kv-cache-dsv4.cpp
+@@ -186,6 +186,7 @@ static llama_ubatch dsv4_build_raw_write_ubatch(const llama_ubatch & ubatch) {
+         /*.n_seq_tokens =*/ n_seq_tokens,
+         /*.n_seqs       =*/ ubatch.n_seqs_unq,
+         /*.n_seqs_unq   =*/ ubatch.n_seqs_unq,
++        /*.n_seq_tokens_total =*/ n_tokens,
+         /*.n_pos        =*/ ubatch.n_pos,
+         /*.token        =*/ data->token.empty() ? nullptr : data->token.data(),
+         /*.embd         =*/ nullptr,
+diff --git a/tests/test-batch-alloc.cpp b/tests/test-batch-alloc.cpp
+index d0cb6fdf3..00d6d96b5 100644
+--- a/tests/test-batch-alloc.cpp
++++ b/tests/test-batch-alloc.cpp
+@@ -459,12 +459,56 @@ static void test_split(testing & t) {
+         t.assert_equal(3u, ub.n_seq_tokens);
+         t.assert_equal(2u, ub.n_seqs);
+         t.assert_equal(2u, ub.n_seqs_unq);
++        t.assert_equal(6u, ub.n_seq_tokens_total);
++        t.assert_true(ub.needs_batch_threads());
+         t.assert_true(ub.equal_seqs());
+         t.assert_equal(0, ub.seq_id_unq[0]);
+         t.assert_equal(1, ub.seq_id_unq[1]);
+         t.assert_true(ub.token != nullptr);
+         t.assert_true(ub.embd == nullptr);
+     });
++
++    t.test("batch_threads_predicate", [&](testing & t) {
++        auto init = [&](llama_batch_allocr & ba, batch_builder & bb) {
++            t.assert_true(ba.init(bb.make(), vocab, nullptr, bb.n_embd, 4, false));
++        };
++        // mirrors process_ubatch -> graph_compute(batched): pool/threads chosen by the predicate
++        auto route = [](const llama_ubatch & ub, int n_threads, int n_threads_batch) {
++            return ub.needs_batch_threads() ? n_threads_batch : n_threads;
++        };
++        const int NT = 4, NTB = 16;
++
++        auto check = [&](const char * name, const llama_ubatch & ub, uint32_t n_tokens, uint32_t n_unq, uint32_t total, bool batch) {
++            t.assert_equal(n_tokens, ub.n_tokens);
++            t.assert_equal(n_unq,    ub.n_seqs_unq);
++            t.assert_equal(total,    ub.n_seq_tokens_total);
++            t.assert_true(name, ub.needs_batch_threads() == batch);
++            t.assert_equal(batch ? NTB : NT, route(ub, NT, NTB));  // -t != -tb
++            t.assert_equal(route(ub, 8, 8), 8);                    // -t == -tb: no change
++        };
++
++        { batch_builder bb; bb.add(0, {0}, true);
++          llama_batch_allocr ba(1); init(ba, bb);
++          check("single-token decode", ba.split_simple(1), 1, 1, 1, false); }
++        { batch_builder bb; for (int i = 0; i < 3; ++i) bb.add(i, {0}, i == 2);
++          llama_batch_allocr ba(1); init(ba, bb);
++          check("multi-token prefill", ba.split_simple(3), 3, 1, 3, true); }
++        { batch_builder bb; bb.add(0, {0}, false); bb.add(0, {1}, true);
++          llama_batch_allocr ba(1); init(ba, bb);
++          check("two-seq decode", ba.split_simple(2), 2, 2, 2, false); }
++        { batch_builder bb; for (llama_seq_id s = 0; s < 4; ++s) bb.add(0, {s}, s == 3);
++          llama_batch_allocr ba(1); init(ba, bb);
++          check("four-seq decode", ba.split_simple(4), 4, 4, 4, false); }
++        { batch_builder bb; for (llama_seq_id s = 0; s < 2; ++s) { bb.add(0, {s}, false); bb.add(1, {s}, true); }
++          llama_batch_allocr ba(1); init(ba, bb);
++          check("multi-seq prefill", ba.split_equal(4, false, 0), 4, 2, 4, true); }
++        { batch_builder bb; bb.add(0, {0, 1}, false); bb.add(1, {0, 1}, true);
++          llama_batch_allocr ba(1); init(ba, bb);
++          check("shared prefix", ba.split_simple(2), 2, 2, 4, true); }
++        { batch_builder bb; bb.add(0, {0, 1}, false); bb.add(1, {0}, true);
++          llama_batch_allocr ba(1); init(ba, bb);
++          check("seq 0 has two tokens", ba.split_simple(2), 2, 2, 3, true); }
++    });
+ }
+ 
+ static void test_keep_tail(testing & t) {
+-- 
+2.56.0
+
