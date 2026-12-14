@@ -1,0 +1,31 @@
+{
+  "receipt_id": "e23-wave3-scorecard-1530-1539-20261214",
+  "captured_utc": "2026-12-14T03:23:00Z",
+  "orchestrator_sha": "cbcf1719",
+  "era": "E23-autopilot-relaunch-v13p1-speed",
+  "stack_release": "production-consolidated-v13.1@b50185a54",
+  "summary": {
+    "trials_budgeted": 10,
+    "trials_executed": 10,
+    "trials_skipped": 0,
+    "frontier_rerun_completed": "16/16",
+    "t3_deep_eval_completed": {"trial_id": 1538, "n_questions": 160, "reliability": 0.9812, "speed_tps": 77.16, "quality": 1.2803, "dm_cov_pct": 80.0},
+    "reliability_range": [0.96, 0.9812],
+    "dm_cov_pct_range": [76.9, 92.3],
+    "peak_quality_wave3": {"trial_id": 1534, "surface": "chat_summarization", "quality": 1.5306, "tok_per_solved": 1609.8},
+    "rollback_safety_live_passes": 3,
+    "shutdown_checkpoint": "20261214_032226 (includes embedding_model.json)"
+  },
+  "trials": [
+    {"trial_id": 1530, "surface": "memrl_retrieval", "tier": 1, "quality": 1.3469, "reliability": 0.98, "agg_tps": 78.37, "qph": 334.86, "dm_cov": 92.3, "rescue_8074s": 0.5329, "tok_per_solved": 2159.0},
+    {"trial_id": 1531, "surface": "think_harder", "tier": 1, "quality": 1.1633, "reliability": 0.98, "agg_tps": 56.74, "qph": 226.52, "dm_cov": 85.9, "rescue_8074s": 0.0042, "tok_per_solved": 3007.5},
+    {"trial_id": 1532, "surface": "chat_pipeline", "tier": 1, "quality": 1.4082, "reliability": 0.98, "agg_tps": 76.35, "qph": 346.61, "dm_cov": 87.5, "rescue_8074s": 0.4909, "tok_per_solved": 1853.1},
+    {"trial_id": 1533, "surface": "chat_long_context", "tier": 1, "quality": 1.3469, "reliability": 0.98, "agg_tps": 61.91, "qph": 269.90, "dm_cov": 82.8, "rescue_8074s": 0.1332, "tok_per_solved": 2177.4},
+    {"trial_id": 1534, "surface": "chat_summarization", "tier": 1, "quality": 1.5306, "reliability": 0.98, "agg_tps": 65.26, "qph": 287.00, "dm_cov": 85.7, "rescue_8074s": 0.0039, "tok_per_solved": 1609.8},
+    {"trial_id": 1535, "surface": "chat_review_skip", "tier": 1, "quality": 1.3750, "reliability": 0.96, "agg_tps": 79.94, "qph": 335.70, "dm_cov": 81.2, "rescue_8074s": 0.2320, "tok_per_solved": 2229.9},
+    {"trial_id": 1536, "action": "rollback", "tier": 1, "quality": 1.2245, "reliability": 0.98, "agg_tps": 73.66, "qph": 315.04, "dm_cov": 78.5, "rescue_8074s": 0.5183, "tok_per_solved": 2354.4},
+    {"trial_id": 1537, "action": "seed_batch", "tier": 1, "quality": 1.2245, "reliability": 0.98, "agg_tps": 37.09, "qph": 158.91, "dm_cov": 76.9, "rescue_8074s": 0.0012, "tok_per_solved": 2483.2},
+    {"trial_id": 1538, "action": "deep_eval", "tier": 3, "n_completed": 160, "quality": 1.2803, "reliability": 0.9812, "speed_tps": 77.16, "qph": 233.12, "dm_cov": 80.0, "rescue_8074s": 0.0007, "tok_per_solved": 2896.0},
+    {"trial_id": 1539, "action": "seed_batch", "tier": 1, "quality": 1.2857, "reliability": 0.98, "agg_tps": 72.30, "qph": 294.37, "dm_cov": 84.6, "rescue_8074s": 0.1418, "tok_per_solved": 1889.0}
+  ]
+}
