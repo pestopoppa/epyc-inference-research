@@ -1,0 +1,53 @@
+{
+  "campaign": "E23_v13.1_live_stack",
+  "waves": ["Wave 7", "Wave 7b", "Wave 8"],
+  "timestamp_utc": "2026-12-14T17:02:37Z",
+  "trial_range": [1570, 1576],
+  "orchestrator_commits": {
+    "wave7": "053d6b70",
+    "wave7b_ev14_fix": "82b2f218",
+    "wave8_wave_k": "9aefb9e8",
+    "wave9_launched_wave_l": "5e326019"
+  },
+  "trials": [
+    {"trial_id": 1570, "wave": "7", "action": "numeric_trial", "quality": 1.5625, "speed": 17.38, "reliability": 0.96, "dm_cov_pct": 92.3, "pareto_status": "dominated", "note": "exposed over-eager EV14 INVALIDATE, fixed in 82b2f218"},
+    {"trial_id": 1571, "wave": "7b", "action": "seed_batch", "quality": 1.4694, "speed": 16.61, "reliability": 0.98, "dm_cov_pct": 90.6, "pareto_status": "dominated", "note": "0 false INVALIDATEs"},
+    {"trial_id": 1572, "wave": "7b", "action": "seed_batch", "quality": 1.4375, "speed": 17.48, "reliability": 0.96, "dm_cov_pct": 89.2, "pareto_status": "dominated", "note": "0 false INVALIDATEs"},
+    {"trial_id": 1573, "wave": "8", "action": "numeric_trial(memrl_retrieval.semantic_k=15)", "quality": 1.5306, "speed": 19.29, "aggregate_speed_tps": 74.8, "goodput_qph": 417.87, "reliability": 0.98, "tok_per_solved": 1560, "dm_cov_pct": 95.3, "pareto_status": "dominated"},
+    {"trial_id": 1574, "wave": "8", "action": "numeric_trial(review_plane)", "quality": 1.5306, "speed": 15.91, "aggregate_speed_tps": 62.9, "goodput_qph": 365.94, "reliability": 0.98, "tok_per_solved": 1612, "dm_cov_pct": 93.8, "pareto_status": "dominated"},
+    {"trial_id": 1575, "wave": "8", "action": "deep_eval(tier=2, 500Q)", "quality": 1.4356, "speed": 19.29, "aggregate_speed_tps": 77.7, "reliability": 0.978, "tok_per_solved": 2009, "dm_cov_pct": 90.9, "pareto_status": "dominated"},
+    {"trial_id": 1576, "wave": "8", "action": "numeric_trial(memrl_retrieval.semantic_k=15)", "quality": 1.5625, "speed": 18.58, "aggregate_speed_tps": 74.1, "goodput_qph": 413.96, "reliability": 0.96, "tok_per_solved": 1893, "dm_cov_pct": 89.2, "pareto_status": "dominated"}
+  ],
+  "proposer_genwise_eval": {
+    "reference": 1.5,
+    "wave8_gen9_era": "fp:5bd2c4ea",
+    "wave8_n": 4,
+    "wave8_mean": 1.5148,
+    "wave8_delta": 0.0148,
+    "consecutive_regressions": 0,
+    "stop_triggered": false
+  },
+  "episodic_store": {
+    "total_rows": 68841,
+    "desync": 0,
+    "semantic_self_match": "5/5 PASS (0/60 below 0.9, mean=1.0000, median=1.0000)",
+    "seed_graded_total_rows": 4669,
+    "seed_graded_unique_pairs": 1380,
+    "seed_graded_inserted_delta": 89,
+    "resolved_prompt_pct": 99.28,
+    "q_ge_0_7": 578,
+    "q_le_0_3": 754,
+    "production_best_checkpoint": "20261214_170204"
+  },
+  "benchmark_venn_v13p1_graded": {
+    "n_items": 795,
+    "raw_rows": 1853,
+    "dedup_rows": 1380,
+    "grouped_cv_ece": 0.04349,
+    "ece_upper_bound": 0.07439,
+    "auroc": 0.73504,
+    "awr_vs_knn": 0.4717,
+    "gate_pass": false
+  },
+  "wave8_pause_root_cause": "Pre-Wave-L empty falsifier on T1574 caused critic rejection -> T1575/T1576 deterministic guard hit called _mark_failure(codex) opening codex circuit 15m -> T1577 fallback draft without critic paused critic_unavailable. Fixed by Wave L (5e326019) now live in Wave 9; recommend Wave M prevent deterministic action blocks from tripping provider transport circuit breaker."
+}
