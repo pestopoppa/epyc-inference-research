@@ -1,0 +1,163 @@
+{
+  "schema": "kpf_ckpt_geometric_sim.v1",
+  "results": {
+    "archived_kpf_lengths_inferred_prefixes": {
+      "2": {
+        "lru": {
+          "re_prefill_tokens": 9917,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "lru_firstuser": {
+          "re_prefill_tokens": 9917,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "geometric": {
+          "re_prefill_tokens": 11965,
+          "reduction_vs_lru_firstuser_pct": -20.65140667540587
+        },
+        "geometric_firstuser_coupled": {
+          "re_prefill_tokens": 9917,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "verdict": "DROP"
+      },
+      "4": {
+        "lru": {
+          "re_prefill_tokens": 9917,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "lru_firstuser": {
+          "re_prefill_tokens": 9917,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "geometric": {
+          "re_prefill_tokens": 9917,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "geometric_firstuser_coupled": {
+          "re_prefill_tokens": 9917,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "verdict": "DROP"
+      },
+      "8": {
+        "lru": {
+          "re_prefill_tokens": 9917,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "lru_firstuser": {
+          "re_prefill_tokens": 9917,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "geometric": {
+          "re_prefill_tokens": 9917,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "geometric_firstuser_coupled": {
+          "re_prefill_tokens": 9917,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "verdict": "DROP"
+      },
+      "16": {
+        "lru": {
+          "re_prefill_tokens": 9917,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "lru_firstuser": {
+          "re_prefill_tokens": 9917,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "geometric": {
+          "re_prefill_tokens": 9917,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "geometric_firstuser_coupled": {
+          "re_prefill_tokens": 9917,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "verdict": "DROP"
+      }
+    },
+    "synthetic_agentic_stress": {
+      "2": {
+        "lru": {
+          "re_prefill_tokens": 77928,
+          "reduction_vs_lru_firstuser_pct": -1.3315302194944347
+        },
+        "lru_firstuser": {
+          "re_prefill_tokens": 76904,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "geometric": {
+          "re_prefill_tokens": 54976,
+          "reduction_vs_lru_firstuser_pct": 28.51347134089254
+        },
+        "geometric_firstuser_coupled": {
+          "re_prefill_tokens": 156236,
+          "reduction_vs_lru_firstuser_pct": -103.15718298137938
+        },
+        "verdict": "DROP"
+      },
+      "4": {
+        "lru": {
+          "re_prefill_tokens": 36544,
+          "reduction_vs_lru_firstuser_pct": 18.311874105865524
+        },
+        "lru_firstuser": {
+          "re_prefill_tokens": 44736,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "geometric": {
+          "re_prefill_tokens": 50408,
+          "reduction_vs_lru_firstuser_pct": -12.678826895565093
+        },
+        "geometric_firstuser_coupled": {
+          "re_prefill_tokens": 91400,
+          "reduction_vs_lru_firstuser_pct": -104.30972818311874
+        },
+        "verdict": "DROP"
+      },
+      "8": {
+        "lru": {
+          "re_prefill_tokens": 24664,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "lru_firstuser": {
+          "re_prefill_tokens": 24664,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "geometric": {
+          "re_prefill_tokens": 49032,
+          "reduction_vs_lru_firstuser_pct": -98.79987025624392
+        },
+        "geometric_firstuser_coupled": {
+          "re_prefill_tokens": 71720,
+          "reduction_vs_lru_firstuser_pct": -190.78819331819656
+        },
+        "verdict": "DROP"
+      },
+      "16": {
+        "lru": {
+          "re_prefill_tokens": 24664,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "lru_firstuser": {
+          "re_prefill_tokens": 24664,
+          "reduction_vs_lru_firstuser_pct": 0.0
+        },
+        "geometric": {
+          "re_prefill_tokens": 49032,
+          "reduction_vs_lru_firstuser_pct": -98.79987025624392
+        },
+        "geometric_firstuser_coupled": {
+          "re_prefill_tokens": 63400,
+          "reduction_vs_lru_firstuser_pct": -157.05481673694453
+        },
+        "verdict": "DROP"
+      }
+    }
+  },
+  "source": "data/c26-campaign-20261130/KPF-HYBRID-PREFIX-REPLAY-CPU-Q38FN.json baseline A turns",
+  "limitations": "Archived lengths measured; token identities, first-user boundary, A2 edit and A4 prefix inferred. Synthetic stress is not production frequency. Coupled tail eviction modeled as descendant invalidation, no byte budget or latency. Verdict is per workload and K."
+}

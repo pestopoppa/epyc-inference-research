@@ -1,0 +1,24 @@
+{
+ "task": "AKX-FPA-GFX90A-1",
+ "verdict": "DROP",
+ "heldout_spearman_rho": 0.69955625194977,
+ "p_value": 2.0350325687505925e-16,
+ "train_rho": 0.7097589042043981,
+ "n_train": 70,
+ "n_test": 103,
+ "split": "sha256(kernel_name)%2, configs deduped by (name,wg,grid,lds,scratch), median latency",
+ "calibration_coef_train_only": [
+  21.789470224120784,
+  0.0,
+  3.088455171878847,
+  15.757620304556218
+ ],
+ "trace_paths": [
+  "/mnt/raid0/llm/tmp/rocprof_rope_cw72/1486066_kernel_trace.csv",
+  "/mnt/raid0/llm/tmp/rocprof_rope_fp32/1486002_kernel_trace.csv",
+  "/mnt/raid0/llm/tmp/rocprof_rope_fp64/1486101_kernel_trace.csv",
+  "/mnt/raid0/llm/tmp/rocprof_table16_off/1260713_kernel_trace.csv",
+  "/mnt/raid0/llm/tmp/rocprof_table16_on/1260954_kernel_trace.csv"
+ ],
+ "diagnosis": "traces lack per-dispatch bytes/FLOPs/VGPR counts; model sees only launch geometry+LDS, so per-kernel arithmetic intensity is unobserved"
+}
