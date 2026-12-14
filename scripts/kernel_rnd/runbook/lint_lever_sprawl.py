@@ -1,5 +1,6 @@
 """Reject kernel environment variables absent from the lever registry."""
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -63,18 +64,62 @@ def lint_sources(roots, registered):
     return violations
 
 
-def main():
+WHOLE_ENV = re.compile(r'\bgetenv\s*\(\s*"((?:GGML_HIP_|GGML_CPU_|LLAMA_)[A-Z0-9_]+)"\s*\)')
+
+
+def lint_whole_tree(repo_root, registered, baseline_json=None):
+    """Baseline JSON is a reviewed list, {"exemptions": [names]}, or {"exemptions": {name: meta}}."""
+    allowed = set(registered) | META_ENVS
+    if baseline_json:
+        baseline = json.loads(Path(baseline_json).read_text())
+        if isinstance(baseline, dict):
+            baseline = baseline.get("exemptions")
+        names = list(baseline.keys()) if isinstance(baseline, dict) else baseline
+        if not isinstance(names, list) or any(
+                not isinstance(name, str) or not NAME.fullmatch(name) for name in names):
+            raise ValueError("baseline must contain an exemptions list or mapping of environment names")
+        allowed.update(names)
+    violations, warnings = [], []
+    for directory in ("ggml", "src", "common", "tools"):
+        for path in (Path(repo_root) / directory).rglob("*"):
+            if not path.is_file() or path.name == "ggml-lever-registry.def":
+                continue
+            try:
+                content = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+            code = COMMENT.sub(lambda m: m[1] or "", content)
+            violations.extend((str(path), name) for name in WHOLE_ENV.findall(code)
+                              if name not in allowed)
+            if re.search(r'\b\w*getenv\w*\s*\(\s*(?!")\w', code):
+                warnings.append(f"{path}: advisory: custom or nonliteral getenv wrapper; review manually")
+    return violations, warnings
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--registry", default="ggml/src/ggml-lever-registry.def")
     parser.add_argument("--allowlist")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--diff", help="unified diff file; default stdin")
     mode.add_argument("--src-root", nargs="+")
-    args = parser.parse_args()
+    mode.add_argument("--whole-tree", type=Path)
+    parser.add_argument("--baseline-json", type=Path)
+    args = parser.parse_args(argv)
     try:
-        registered = registered_envs(args.registry, args.allowlist)
-        violations = (lint_sources(args.src_root, registered) if args.src_root else
-                      lint_diff(Path(args.diff).read_text() if args.diff else sys.stdin.read(), registered))
+        registry = args.registry
+        if args.whole_tree and registry == "ggml/src/ggml-lever-registry.def":
+            registry = args.whole_tree / registry
+        registered = registered_envs(registry, args.allowlist)
+        if args.whole_tree:
+            # Whole-tree exemptions must come from the reviewed JSON baseline.
+            registered = registered_envs(registry)
+            violations, warnings = lint_whole_tree(args.whole_tree, registered, args.baseline_json)
+            for warning in warnings:
+                print(warning, file=sys.stderr)
+        else:
+            violations = (lint_sources(args.src_root, registered) if args.src_root else
+                          lint_diff(Path(args.diff).read_text() if args.diff else sys.stdin.read(), registered))
     except (OSError, ValueError) as exc:
         print(exc, file=sys.stderr)
         return 2

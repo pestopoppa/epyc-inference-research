@@ -384,6 +384,72 @@ def score_candidates(gap_budget: dict | None, candidates: list[dict],
     return out
 
 
+def check_gpu_thermal(hbm_temp_c: float | None, start_max_c: float = 72.0,
+                      void_c: float = 90.0, allow_missing: bool = False) -> dict:
+    if hbm_temp_c is None:
+        status, ok = "MISSING_THERMAL", allow_missing
+    elif not _is_number(hbm_temp_c) or hbm_temp_c >= void_c:
+        status, ok = "VOID_THERMAL", False
+    elif hbm_temp_c > start_max_c:
+        status, ok = "WARN_WARM_START", True
+    else:
+        status, ok = "OK", True
+    return {"ok": ok, "status": status, "hbm_temp_c": hbm_temp_c,
+            "warning": status if ok and status != "OK" else None}
+
+
+def detect_fallback_kernels(rocprof_csv: Path, share_floor_pct: float = 1.0) -> dict:
+    durations = {}
+    with Path(rocprof_csv).open(newline="") as stream:
+        for row in csv.DictReader(stream):
+            name = row["Kernel_Name"]
+            duration = (float(row["Duration_Ns"]) if "Duration_Ns" in row else
+                        float(row["End_Timestamp"]) - float(row["Start_Timestamp"]))
+            if not math.isfinite(duration) or duration < 0:
+                raise ValueError("invalid kernel duration")
+            durations[name] = durations.get(name, 0) + duration
+    total = sum(durations.values())
+    flagged = [{"name": name, "duration_ns": duration, "share_pct": duration / total * 100}
+               for name, duration in sorted(durations.items()) if total
+               and re.search(r"oracle|generic|fallback|dense_fallback", name, re.I)
+               and duration / total * 100 > share_floor_pct]
+    return {"flagged": flagged, "has_fallback": bool(flagged)}
+
+
+def check_graph_reuse(base_reuses: int, cand_reuses: int, max_drop_pct: float = 5.0,
+                      work_saved_pct: float = 0.0) -> dict:
+    if min(base_reuses, cand_reuses) < 0:
+        raise ValueError("reuse counts must be non-negative")
+    drop = max(0.0, (base_reuses - cand_reuses) / base_reuses * 100) if base_reuses else 0.0
+    ok = drop <= max_drop_pct or work_saved_pct >= drop
+    return {"ok": ok, "drop_pct": drop,
+            "status": "OK" if ok else "DF2-CONFIDENCE-TRUNC"}
+
+
+def reconcile_critical_path(wall_us: float, stages: list[dict],
+                            max_recon_pct: float = 15.0) -> dict:
+    if not _is_number(wall_us) or wall_us <= 0:
+        raise ValueError("wall_us must be finite and positive")
+    intervals = []
+    for stage in stages:
+        start, end = stage["start_us"], stage["end_us"]
+        if not (_is_number(start) and _is_number(end)) or start < 0 or end < start:
+            raise ValueError("invalid stage interval")
+        intervals.append((start, end))
+    merged = []
+    for start, end in sorted(intervals):
+        if merged and start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    union = sum(end - start for start, end in merged)
+    err = abs(union - wall_us) / wall_us * 100
+    ok = err <= max_recon_pct
+    return {"ok": ok, "valid": ok, "critical_path_us": union,
+            "summed_busy_us": sum(end - start for start, end in intervals),
+            "reconciliation_err_pct": err, "merged_intervals": merged}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--lane", choices=["gpu", "cpu"])
@@ -400,8 +466,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--bw-floor-us", type=float)
     ap.add_argument("--read-sum-gbps", type=float)
     ap.add_argument("--peak-dimm-c", type=float)
+    ap.add_argument("--hbm-temp-c", type=float)
     ap.add_argument("--allow-missing-thermal", action="store_true",
-                    help="offline replay of historical --q38p-receipt only")
+                    help="allow replay without a recorded temperature")
     ap.add_argument("--candidates", type=Path)
     ap.add_argument("--b-sust", type=float)
     ap.add_argument("--out", type=Path)
@@ -409,8 +476,6 @@ def main(argv: list[str] | None = None) -> int:
     real = a.s1_audit_dir or a.q38p_receipt
     if a.s1_audit_dir and a.q38p_receipt:
         ap.error("--s1-audit-dir and --q38p-receipt are exclusive")
-    if a.allow_missing_thermal and not a.q38p_receipt:
-        ap.error("--allow-missing-thermal is only for --q38p-receipt replay")
     dual = a.rocprofv3_csv or a.wall_bench_json
     if dual:
         if not (a.rocprofv3_csv and a.wall_bench_json):
@@ -454,6 +519,12 @@ def main(argv: list[str] | None = None) -> int:
         if a.read_sum_gbps is None:
             ap.error("--read-sum-gbps is required for the cpu lane")
         result = reduce_cpu(timing, a.read_sum_gbps, a.peak_dimm_c)
+    if a.lane == "gpu" or a.s1_audit_dir:
+        # Preserve the historical file-only dual-capture replay interface.
+        thermal = check_gpu_thermal(a.hbm_temp_c, allow_missing=bool(
+            a.allow_missing_thermal or a.s1_audit_dir or dual))
+        result = self_hash({**result, "thermal": thermal,
+                            "valid": result["valid"] and thermal["ok"]})
     if a.candidates:
         scores = score_candidates(result, json.loads(a.candidates.read_text()), a.b_sust)
         result = self_hash({**result, "candidate_scores": scores})

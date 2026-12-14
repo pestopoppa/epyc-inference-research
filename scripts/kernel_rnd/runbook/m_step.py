@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 from .gguf_reader import load_model_spec, to_m_step_spec
@@ -11,6 +12,10 @@ from .gguf_reader import load_model_spec, to_m_step_spec
 CENSUS_PATH = Path(__file__).resolve().parents[1] / "autokernel/loop/census/mi210_bandwidth_census.json"
 
 MI210 = {"sheet": 1638.0, "achievable": 1433.0, "conservative": 1250.0}
+MI210_COMPUTE_TF = {"practical": 80.0, "best_measured_exl3": 82.42, "hipblas_fp16": 78.78}
+MI210_GEMV_MEASURED_GBPS = 1251.7
+MI210_SMALL_GEMV_LATENCY_GBPS = {"2048x2048": 271.0, "2048x5120": 502.0, "5120x5120": 781.0}
+MI210_LAUNCH_US = 3.4
 CPU_GBPS = {"cpu_24t": 124.0, "cpu_48t": 249.0,
             "cpu_96t_local": 539.3, "cpu_96t_interleaved": 485.9}
 
@@ -27,6 +32,39 @@ ALPHA_MI210 = {"dense": {"R1": 1.24, "R2": 1.10}, "moe": {"R1": 0.55, "R2": 0.50
                "longctx_fa_op": {"R1": None, "R2": 1.17}}
 CUDA_REF_BANDS = {"dense": (0.70, 0.80), "moe": (0.60, 0.72),
                   "hybrid_gdn_hc": (0.60, 0.72), "longctx_fa_op": (0.75, 0.85)}
+
+
+def compute_multidevice_m_step(devices: list[dict], host_bytes: float = 0.0,
+                               h2d_bytes: float = 0.0, d2h_bytes: float = 0.0,
+                               peer_bytes: float = 0.0) -> dict:
+    """Explicit active-byte vector; mirrored bytes count on each consuming device.
+
+    Device records use device/id and sharded_bytes, mirrored_bytes,
+    selected_kv_bytes, indexer_bytes, state_bytes, distinct_expert_bytes.
+    Transfer scalars are directional aggregate bytes, never added to M_HBM.
+    """
+    def byte_count(value):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+            raise ValueError("active bytes must be finite and non-negative")
+        return float(value)
+
+    hbm, detail, warnings = {}, [], []
+    for i, device in enumerate(devices):
+        key = str(device.get("device", device.get("id", i)))
+        if key in hbm:
+            raise ValueError(f"duplicate device: {key}")
+        parts = {k: byte_count(device.get(k, 0)) for k in (
+            "sharded_bytes", "mirrored_bytes", "selected_kv_bytes", "indexer_bytes",
+            "state_bytes", "distinct_expert_bytes")}
+        hbm[key] = sum(parts.values())
+        source = device.get("distinct_expert_bytes_source", "unspecified")
+        if source == "synthetic_bench":
+            warnings.append(f"C8: device {key} synthetic MoE active bytes require real-text calibration")
+        detail.append({"device": key, **parts, "M_HBM": hbm[key],
+                       "distinct_expert_bytes_source": source})
+    return {"M_HBM": hbm, "devices": detail, "M_host": byte_count(host_bytes),
+            "M_H2D": byte_count(h2d_bytes), "M_D2H": byte_count(d2h_bytes),
+            "M_peer": byte_count(peer_bytes), "warnings": warnings}
 
 
 def quant_bytes(name: str) -> float:

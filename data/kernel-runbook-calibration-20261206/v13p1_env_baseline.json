@@ -1,0 +1,2132 @@
+{
+ "schema": "epyc.runbook.env_sprawl_baseline.v1",
+ "base_commit": "b50185a545b9a21511a828424ae4be5f69121d56",
+ "total_unique_vars": 531,
+ "registered_legacy_aliases": 6,
+ "exemptions": {
+  "GGML_CPU_ADD3_RESIDUAL_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:8152"
+  },
+  "GGML_CPU_ADD_RMS_NORM_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:7789"
+  },
+  "GGML_CPU_ARGMAX_FAST": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:5302"
+  },
+  "GGML_CPU_ARGSORT_RADIX": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:14595"
+  },
+  "GGML_CPU_BCAST_SIGMOID_MUL_ADD_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:8448"
+  },
+  "GGML_CPU_BF16_ZMM": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:1579"
+  },
+  "GGML_CPU_BINARY_BCAST_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/binary-ops.cpp:160"
+  },
+  "GGML_CPU_BINARY_OPS_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/binary-ops.cpp:102"
+  },
+  "GGML_CPU_BINARY_SPLAT": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/binary-ops.cpp:63"
+  },
+  "GGML_CPU_BLOCK8_MAXPOOL_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:10866"
+  },
+  "GGML_CPU_CCD_BARRIER": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:12172"
+  },
+  "GGML_CPU_CLAMP_LRELU_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/opt168-avx512.h:19"
+  },
+  "GGML_CPU_CONCAT_DIM0_ROWS": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:3214"
+  },
+  "GGML_CPU_CONV_DW_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:13028"
+  },
+  "GGML_CPU_CONV_TRANSPOSE_1D_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:11697"
+  },
+  "GGML_CPU_CONV_TRANSPOSE_2D_GEMM": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:12632"
+  },
+  "GGML_CPU_CSA2_SOFTPOOL": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:2297"
+  },
+  "GGML_CPU_D1_MAX_K": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:12862"
+  },
+  "GGML_CPU_D6_SMALL_GEMV": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:1520"
+  },
+  "GGML_CPU_DEP_BARRIER_ELIDE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:11402"
+  },
+  "GGML_CPU_DEP_BARRIER_ELIDE_STATS": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:12855"
+  },
+  "GGML_CPU_DEQUANT_IQ_ZOO_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-quants.c:2352"
+  },
+  "GGML_CPU_DEQUANT_Q80_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-quants.c:1202"
+  },
+  "GGML_CPU_DEQUANT_ZOO2_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-quants.c:2255"
+  },
+  "GGML_CPU_DEQUANT_ZOO3_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-quants.c:1074"
+  },
+  "GGML_CPU_DEQUANT_ZOO4_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-quants.c:915"
+  },
+  "GGML_CPU_DEQUANT_ZOO6_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-quants.c:3395"
+  },
+  "GGML_CPU_DEQUANT_ZOO_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-quants.c:742"
+  },
+  "GGML_CPU_DISABLE_FUSION": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:12849"
+  },
+  "GGML_CPU_DS41_ENGRAM_GATE_FUSED": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "src/models/deepseek41.cpp:476"
+  },
+  "GGML_CPU_DS41_MLA_STORE_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:9546"
+  },
+  "GGML_CPU_DS41_MOE_ROUTE_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:7029"
+  },
+  "GGML_CPU_DS41_MOE_ROUTE_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:11231"
+  },
+  "GGML_CPU_DS41_ROPE_CONCAT_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:11149"
+  },
+  "GGML_CPU_ENGRAM_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:9034"
+  },
+  "GGML_CPU_F16_ACTIVATION_ZMM": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/vec.cpp:83"
+  },
+  "GGML_CPU_F16_NARROW_PP": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:27025"
+  },
+  "GGML_CPU_F32_KSPLIT_MM": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:2101"
+  },
+  "GGML_CPU_FA_GQA_GROUP": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:19000"
+  },
+  "GGML_CPU_FA_KV_SPLIT64": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:18373"
+  },
+  "GGML_CPU_FA_SKIP_MASKED_BLOCKS": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:16891"
+  },
+  "GGML_CPU_FA_SPARSE_TOPK": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:17511"
+  },
+  "GGML_CPU_FA_SPLIT_KV": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:19445"
+  },
+  "GGML_CPU_FA_SPLIT_KV_FIXED_CHUNKS": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:19542"
+  },
+  "GGML_CPU_FA_SP_PREFILL": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:17531"
+  },
+  "GGML_CPU_FLOAT_MULTIROW_DOT": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/vec.cpp:56"
+  },
+  "GGML_CPU_FP16_BF16_ROW_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml.c:513"
+  },
+  "GGML_CPU_FUSED_UPGATE_QUANTS": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:412"
+  },
+  "GGML_CPU_FUSED_UPGATE_SWIGLU": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:411"
+  },
+  "GGML_CPU_FUSE_EXPF_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:5735"
+  },
+  "GGML_CPU_FWHT_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:25873"
+  },
+  "GGML_CPU_GDN_CHUNK_CS": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:23595"
+  },
+  "GGML_CPU_GDN_CHUNK_OPT": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:23592"
+  },
+  "GGML_CPU_GDN_COL_SHARD_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:23319"
+  },
+  "GGML_CPU_GDN_CONV_2SRC": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/gdn-conv-l2-fuse.cpp:407"
+  },
+  "GGML_CPU_GDN_CONV_L2_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/gdn-conv-l2-fuse.cpp:33"
+  },
+  "GGML_CPU_GDN_CONV_L2_FUSE_VERBOSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/gdn-conv-l2-fuse.cpp:385"
+  },
+  "GGML_CPU_GDN_CONV_SCATTER_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:10938"
+  },
+  "GGML_CPU_GDN_CONV_T4": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/gdn-conv-l2-fuse.cpp:652"
+  },
+  "GGML_CPU_GDN_DT_SIGMOID_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:8283"
+  },
+  "GGML_CPU_GDN_GATED_RMSNORM_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:7443"
+  },
+  "GGML_CPU_GDN_GATED_RMSNORM_VERBOSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:7459"
+  },
+  "GGML_CPU_GDN_GATE_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:10824"
+  },
+  "GGML_CPU_GDN_ROW_TILE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:22852"
+  },
+  "GGML_CPU_GDN_STATE_FWD": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:4609"
+  },
+  "GGML_CPU_GDN_VERIFY_ROWTILE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:22859"
+  },
+  "GGML_CPU_GDN_VERIFY_TILE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:22889"
+  },
+  "GGML_CPU_GEGLU_REGLU_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:4600"
+  },
+  "GGML_CPU_GELU_ERF_SIGMOID_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/unary-ops.cpp:446"
+  },
+  "GGML_CPU_GEMMA4_POST_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:9631"
+  },
+  "GGML_CPU_GET_ROWS_IQ_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:8564"
+  },
+  "GGML_CPU_GET_ROWS_Q8_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:8575"
+  },
+  "GGML_CPU_GET_ROWS_QUANT_PREFETCH": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:8670"
+  },
+  "GGML_CPU_GET_ROWS_Q_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:8657"
+  },
+  "GGML_CPU_GLU_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:5133"
+  },
+  "GGML_CPU_GRAPH_DISPATCH_PLAN": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:11538"
+  },
+  "GGML_CPU_GRAPH_SETUP_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:4376"
+  },
+  "GGML_CPU_HC_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/hc-fuse-cpu.cpp:36"
+  },
+  "GGML_CPU_HC_FUSE_MERGED_SCALE_SILU": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/hc-fuse-cpu.cpp:56"
+  },
+  "GGML_CPU_HC_FUSE_QUIET": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/hc-fuse-cpu.cpp:39"
+  },
+  "GGML_CPU_HC_FUSE_VERBOSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/hc-fuse-cpu.cpp:39"
+  },
+  "GGML_CPU_HC_MIXES_NORM_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:27262"
+  },
+  "GGML_CPU_HC_MIXES_NORM_PP": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:9691"
+  },
+  "GGML_CPU_HC_POST_ADD_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:9854"
+  },
+  "GGML_CPU_HC_PRE_NORM_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:24581"
+  },
+  "GGML_CPU_HC_RMS_KSPLIT_MIN_E": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/hc-fuse-cpu.cpp:137"
+  },
+  "GGML_CPU_INK2_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:9892"
+  },
+  "GGML_CPU_INKLING_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:8858"
+  },
+  "GGML_CPU_INKLING_RELBIAS_FA": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:8888"
+  },
+  "GGML_CPU_IQ4NL_ZMM": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/repack.cpp:5425"
+  },
+  "GGML_CPU_K27_Q5_REPACK": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/repack.cpp:5124"
+  },
+  "GGML_CPU_K27_Q8_REPACK": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/repack.cpp:5136"
+  },
+  "GGML_CPU_LID_F16_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:26275"
+  },
+  "GGML_CPU_LID_TOPK_FUSED": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:26603"
+  },
+  "GGML_CPU_LID_VNNI": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:26032"
+  },
+  "GGML_CPU_LIGHTNING_INDEXER_F16_TILED": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:26228"
+  },
+  "GGML_CPU_LIGHTNING_INDEXER_TILED": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:26081"
+  },
+  "GGML_CPU_LOGIT_SOFTCAP_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:7632"
+  },
+  "GGML_CPU_MAMBA2_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:20428"
+  },
+  "GGML_CPU_MAMBA2_STATE_FWD": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:4942"
+  },
+  "GGML_CPU_MEAN_D1_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:2575"
+  },
+  "GGML_CPU_MMID_DOWN_WSUM_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:8384"
+  },
+  "GGML_CPU_MOE_SIGMOID_ROUTER_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:9269"
+  },
+  "GGML_CPU_MOE_SOFTMAX_TOPK_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:9449"
+  },
+  "GGML_CPU_MOE_WSUM_FOLD": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:12900"
+  },
+  "GGML_CPU_MOE_WSUM_FOLD_QUIET": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:12902"
+  },
+  "GGML_CPU_MOE_WSUM_RESIDUAL_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:8093"
+  },
+  "GGML_CPU_MQA512_K2TILE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:18273"
+  },
+  "GGML_CPU_MQA512_Q8_K2TILE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:18279"
+  },
+  "GGML_CPU_NORM_SOFTMAX_BACK_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:7175"
+  },
+  "GGML_CPU_NUMA_PIN_ONCE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:4023"
+  },
+  "GGML_CPU_OPT_BACK_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:25624"
+  },
+  "GGML_CPU_PAD_FAST": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:14155"
+  },
+  "GGML_CPU_POST_SILU_CLAMP_GLU_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:7645"
+  },
+  "GGML_CPU_PROF": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:6526"
+  },
+  "GGML_CPU_PROF_EVAL_FILE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:13086"
+  },
+  "GGML_CPU_PROF_JSON_FILE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:6780"
+  },
+  "GGML_CPU_PROF_MM": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:115"
+  },
+  "GGML_CPU_PROF_NODES": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:6694"
+  },
+  "GGML_CPU_PROF_NODES_FILE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:6699"
+  },
+  "GGML_CPU_PROF_NODE_ALIAS": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:11646"
+  },
+  "GGML_CPU_PROF_PERNODE_FILE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:7016"
+  },
+  "GGML_CPU_PROF_SKIP": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:6558"
+  },
+  "GGML_CPU_PROF_SPIKE_US": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:6443"
+  },
+  "GGML_CPU_PROF_THREADS": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:6413"
+  },
+  "GGML_CPU_PROF_VERBOSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:6489"
+  },
+  "GGML_CPU_Q2_0_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/arch/x86/quants.c:1025"
+  },
+  "GGML_CPU_Q8H_BATCH_SCALE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/arch/x86/quants.c:652"
+  },
+  "GGML_CPU_Q8_0_4ROW_ZMM": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:1484"
+  },
+  "GGML_CPU_Q8_0_DENSE_UPGATE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp:426"
+  },
+  "GGML_CPU_Q8_0_NARROW": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/arch/x86/quants.c:354"
+  },
+  "GGML_CPU_Q8_QUANT_ZMM": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/arch/x86/quants.c:311"
+  },
+  "GGML_CPU_QKV_SHARED_QUANT_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:7566"
+  },
+  "GGML_CPU_QSA_IDXK_POOL_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:11029"
+  },
+  "GGML_CPU_QSA_MASK_ELIDE_PREFILL": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:4495"
+  },
+  "GGML_CPU_QUANT_REF2_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-quants.c:370"
+  },
+  "GGML_CPU_QUANT_REF_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-quants.c:121"
+  },
+  "GGML_CPU_REPACK_FLATSLAB": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/repack.cpp:4623"
+  },
+  "GGML_CPU_REPACK_IQ4NL_MR": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/repack.cpp:5435"
+  },
+  "GGML_CPU_REPACK_MLOCK": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/repack.cpp:5220"
+  },
+  "GGML_CPU_REPACK_MXFP4_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/arch/x86/repack.cpp:2501"
+  },
+  "GGML_CPU_REPACK_NUMA_INTERLEAVE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/repack.cpp:5215"
+  },
+  "GGML_CPU_REPACK_Q8_ZMM_4ROW": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/arch/x86/repack.cpp:190"
+  },
+  "GGML_CPU_REPEAT_CONCAT_MT": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:2930"
+  },
+  "GGML_CPU_RMS_NORM_GATED_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:10694"
+  },
+  "GGML_CPU_RMS_NORM_ZMM": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:5750"
+  },
+  "GGML_CPU_RMS_PAD_PARTIALS": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:5893"
+  },
+  "GGML_CPU_RMS_ROPE_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:9112"
+  },
+  "GGML_CPU_ROPE_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:10657"
+  },
+  "GGML_CPU_ROPE_CONCAT_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:11136"
+  },
+  "GGML_CPU_ROPE_SET_ROWS_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:9126"
+  },
+  "GGML_CPU_ROUTER_CACHELINE_OWN": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:1941"
+  },
+  "GGML_CPU_ROUTER_SMALLN_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:26953"
+  },
+  "GGML_CPU_SET_ROWS_COLSPLIT": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:9435"
+  },
+  "GGML_CPU_SGEMM_STATIC_JOBS": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/llamafile/sgemm.cpp:616"
+  },
+  "GGML_CPU_SHEXP_GATE_ADD_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:11101"
+  },
+  "GGML_CPU_SIBLING_GEMV": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:12918"
+  },
+  "GGML_CPU_SIGMOID_MUL_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:8740"
+  },
+  "GGML_CPU_SIGMOID_MUL_FUSE": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:8536"
+  },
+  "GGML_CPU_SIGMOID_MUL_STRIDED_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:8752"
+  },
+  "GGML_CPU_SIN_COS_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/unary-ops.cpp:739"
+  },
+  "GGML_CPU_SOFTMAX_FUSED": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:9920"
+  },
+  "GGML_CPU_SOFTMAX_SHARD_3D": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:9908"
+  },
+  "GGML_CPU_SOFTPLUS_LOG_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/unary-ops.cpp:309"
+  },
+  "GGML_CPU_SOLO_EXT": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:4236"
+  },
+  "GGML_CPU_SOLO_EXT2": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:5142"
+  },
+  "GGML_CPU_SSM_CONV_PREFILL_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:20302"
+  },
+  "GGML_CPU_SSM_CONV_TREE_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:20232"
+  },
+  "GGML_CPU_SUM_ROWS_MEAN_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:2503"
+  },
+  "GGML_CPU_SUM_ROWS_MT": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:5286"
+  },
+  "GGML_CPU_TANH_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/unary-ops.cpp:554"
+  },
+  "GGML_CPU_TINY_SOLO_VERIFY": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ggml-cpu.c:4211"
+  },
+  "GGML_CPU_TOPK_EXACT": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:15099"
+  },
+  "GGML_CPU_TOPK_PREFILL_RADIX": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:15219"
+  },
+  "GGML_CPU_TOPK_SELECT": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/ops.cpp:14973"
+  },
+  "GGML_CPU_UNARY_EXP_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/unary-ops.cpp:629"
+  },
+  "GGML_CPU_UNARY_ROUND_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/unary-ops.cpp:895"
+  },
+  "GGML_CPU_VEC_DOT_IQ4XS_Q2K_AVX512": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/arch/x86/quants.c:2889"
+  },
+  "GGML_CPU_VEC_DOT_KQ_ZMM": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/arch/x86/quants.c:830"
+  },
+  "GGML_CPU_VEC_DOT_MXFP4_ZMM": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/arch/x86/quants.c:1403"
+  },
+  "GGML_CPU_VEC_DOT_Q3K_Q5K_ZMM": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/arch/x86/quants.c:3163"
+  },
+  "GGML_CPU_VEC_DOT_Q50_ZMM": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/arch/x86/quants.c:1124"
+  },
+  "GGML_CPU_W63_Q40_IQ4NL_GEMM_ZMM": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/arch/x86/repack.cpp:798"
+  },
+  "GGML_CPU_W63_Q40_Q80_Q81_ZMM": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/arch/x86/repack.cpp:1730"
+  },
+  "GGML_CPU_W63_Q80_NRC2_ZMM": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/arch/x86/quants.c:1950"
+  },
+  "GGML_CPU_W63_TQ_VNNI": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/arch/x86/quants.c:2592"
+  },
+  "GGML_CPU_W66_VEC_FA_PACK": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cpu/vec.cpp:972"
+  },
+  "GGML_CPU_W69_IQ4_INDEX_SIMD": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-quants.c:6129"
+  },
+  "GGML_CPU_W69_NVFP4_QUANT_SIMD": {
+   "category": "legacy_cpu_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-quants.c:459"
+  },
+  "GGML_HIP_BF16_SEAM_W29D": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/convert.cu:11"
+  },
+  "GGML_HIP_BINBCAST_W32Z": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/binbcast.cu:75"
+  },
+  "GGML_HIP_CONCAT_FAST_W29G": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/concat.cu:247"
+  },
+  "GGML_HIP_CPY_TRANSPOSE_W33Q": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/cpy.cu:150"
+  },
+  "GGML_HIP_DF2_SINGLE_SYNC": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "src/llama-sync-plan.h:32"
+  },
+  "GGML_HIP_EXL3_FAST": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/exl3.cu:1137"
+  },
+  "GGML_HIP_EXL3_MOE_SMALL32": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/exl3.cu:999"
+  },
+  "GGML_HIP_EXL3_ORACLE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/exl3.cu:1138"
+  },
+  "GGML_HIP_FA256_GQA": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn-vec.cuh:1434"
+  },
+  "GGML_HIP_FA256_GQA_EXACT_PB": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn-vec.cuh:1453"
+  },
+  "GGML_HIP_FA256_GQA_G": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn-vec.cuh:1445"
+  },
+  "GGML_HIP_FA256_GQA_MIN_KV": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn-vec.cuh:1449"
+  },
+  "GGML_HIP_FA256_GQA_Q8": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn-vec.cuh:1439"
+  },
+  "GGML_HIP_FA256_WAVE10C": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn-vec.cuh:1557"
+  },
+  "GGML_HIP_FATTN_PREFILL_W32T": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn-wmma-f16.cu:595"
+  },
+  "GGML_HIP_FA_ASM": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn-asm-gfx90a.cu:106"
+  },
+  "GGML_HIP_FA_ASM_MIN_BATCH": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn-asm-gfx90a.cu:161"
+  },
+  "GGML_HIP_FA_D256_PREFILL_MFMA": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn.cu:775"
+  },
+  "GGML_HIP_FA_MLA_D512": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn-mla-d512.cuh:357"
+  },
+  "GGML_HIP_FA_MMA_Q": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn-mma-f16.cuh:365"
+  },
+  "GGML_HIP_FA_ROWS_GQA_VERIFY": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn.cu:1323"
+  },
+  "GGML_HIP_FA_ROWS_PREFILL_CK": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn.cu:1535"
+  },
+  "GGML_HIP_FA_SIGMOID_W18B": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:6333"
+  },
+  "GGML_HIP_FA_SIGMOID_W26A": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn-common.cuh:1692"
+  },
+  "GGML_HIP_FA_VEC_KVROWS": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn-vec-kvrows-plan.h:18"
+  },
+  "GGML_HIP_FA_VEC_LONGCTX_MIN_KV": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn-common.cuh:1623"
+  },
+  "GGML_HIP_FA_VEC_LONGCTX_PB": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn-common.cuh:1619"
+  },
+  "GGML_HIP_FWHT_SET_ROWS_FUSE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:6266"
+  },
+  "GGML_HIP_GATE_SIGMOID_FUSE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:6337"
+  },
+  "GGML_HIP_GDN_ELIDE_BATCH": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/gdn-sublayer-plan.h:201"
+  },
+  "GGML_HIP_GDN_ELIDE_GETROWS": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/gdn-sublayer-plan.h:739"
+  },
+  "GGML_HIP_GDN_FUSED": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/gated_delta_net.cu:1264"
+  },
+  "GGML_HIP_GDN_FUSED_COLS": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/gated_delta_net.cu:1598"
+  },
+  "GGML_HIP_GDN_FUSED_K1": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/gated_delta_net.cu:1570"
+  },
+  "GGML_HIP_GDN_FUSED_NT": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/gated_delta_net.cu:1594"
+  },
+  "GGML_HIP_GDN_FUSED_TREE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/gated_delta_net.cu:1258"
+  },
+  "GGML_HIP_GDN_HOIST_W15C": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/gdn-sublayer.cu:1054"
+  },
+  "GGML_HIP_GDN_INPLACE_BATCH_W31J": {
+   "category": "registered_legacy_alias",
+   "first_seen": "ggml/src/ggml-cuda/gdn-sublayer-plan.h:206"
+  },
+  "GGML_HIP_GDN_PREFILL_W32S": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/gated_delta_net.cu:85"
+  },
+  "GGML_HIP_GDN_SIGMOID_T32": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/gdn-sublayer-plan.h:266"
+  },
+  "GGML_HIP_GDN_SUBLAYER": {
+   "category": "registered_legacy_alias",
+   "first_seen": "ggml/src/ggml-cuda/gdn-sublayer.cu:41"
+  },
+  "GGML_HIP_GDN_SUBLAYER_CTAS": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/gdn-sublayer.cu:1168"
+  },
+  "GGML_HIP_GDN_SUBLAYER_DEBUG": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/gdn-sublayer.cu:950"
+  },
+  "GGML_HIP_GDN_TREE_FUSE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:3697"
+  },
+  "GGML_HIP_GDN_W32H": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/gdn-sublayer.cu:1162"
+  },
+  "GGML_HIP_GDN_WAVE11B": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/gdn-sublayer.cu:1048"
+  },
+  "GGML_HIP_GEMM_DOWN_TILE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:276"
+  },
+  "GGML_HIP_GET_ROWS_Q4K": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:8959"
+  },
+  "GGML_HIP_GLU_MMQ": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:2219"
+  },
+  "GGML_HIP_GRAPHS": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/common.cuh:1332"
+  },
+  "GGML_HIP_GRAPH_FAST_REUSE": {
+   "category": "registered_legacy_alias",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:7661"
+  },
+  "GGML_HIP_GRAPH_MMID_MAX_NE2": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmid-graph-cap.h:38"
+  },
+  "GGML_HIP_GV_FWHT64_FUSE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:6454"
+  },
+  "GGML_HIP_GV_LDS_ALIAS": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn-gqa-verify.cu:106"
+  },
+  "GGML_HIP_GV_MINMAX_SPLIT": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn-gv-minmax-plan.h:71"
+  },
+  "GGML_HIP_H20": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/convert.cu:1092"
+  },
+  "GGML_HIP_H20_REUSE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/convert.cu:1100"
+  },
+  "GGML_HIP_HC_POST_3OP": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:5434"
+  },
+  "GGML_HIP_I8GEMM_ASM_FORCE_TILE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/i8gemm-asm-gfx90a.cu:85"
+  },
+  "GGML_HIP_I8PC": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:2851"
+  },
+  "GGML_HIP_I8PC_F16_DIRECT": {
+   "category": "registered_legacy_alias",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:2847"
+  },
+  "GGML_HIP_LOWQUANT_RPB4": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmvq.cu:2133"
+  },
+  "GGML_HIP_MMID_CLAMP_FUSE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:5374"
+  },
+  "GGML_HIP_MMID_COMPACT_FAST": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmid.cu:624"
+  },
+  "GGML_HIP_MMID_COMPACT_FUSE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmid.cu:309"
+  },
+  "GGML_HIP_MMID_COMPACT_WPR": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmid.cu:262"
+  },
+  "GGML_HIP_MMID_EXPERT_MMQ": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmid-tile-dispatch.h:50"
+  },
+  "GGML_HIP_MMID_Q8_DIRECT_MAX": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq-q8-m1.cu:2507"
+  },
+  "GGML_HIP_MMID_Q8_PAIR": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmid-compact-plan.h:89"
+  },
+  "GGML_HIP_MMID_Q8_PAIR_HW": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq-q8-m1.cu:2515"
+  },
+  "GGML_HIP_MMID_TILED_SK": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmid-tile-dispatch.h:55"
+  },
+  "GGML_HIP_MMQ_MOE_W33J": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq.cu:484"
+  },
+  "GGML_HIP_MMQ_PREFILL_W32W": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq.cu:104"
+  },
+  "GGML_HIP_MMQ_SK_MAX_PER_TILE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq.cuh:1396"
+  },
+  "GGML_HIP_MMVF_CDNA_F16_M1": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmvf.cu:1177"
+  },
+  "GGML_HIP_MMVF_CDNA_M1": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmvf.cu:1106"
+  },
+  "GGML_HIP_MMVF_CDNA_MAX_NE11": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmvf.cu:1309"
+  },
+  "GGML_HIP_MMVF_CHUNK": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:2481"
+  },
+  "GGML_HIP_MMVF_M1_PAIR": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmvf.cu:1608"
+  },
+  "GGML_HIP_MMVF_TINY_K": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmvf.cu:1409"
+  },
+  "GGML_HIP_MMVF_W32L": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmvf.cu:325"
+  },
+  "GGML_HIP_MMVF_WAVE6G": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmvf.cu:333"
+  },
+  "GGML_HIP_MMVQ_W33S": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmvq.cu:1295"
+  },
+  "GGML_HIP_MOERED_W32Z": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/moe-weighted-reduction.cu:125"
+  },
+  "GGML_HIP_MOE_PACKED_WPR": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmvq.cu:2140"
+  },
+  "GGML_HIP_MOE_ROUTER_PLAN": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/moe-router-plan.cu:20"
+  },
+  "GGML_HIP_MOE_SHEXP_NORM_FUSE": {
+   "category": "registered_legacy_alias",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:4204"
+  },
+  "GGML_HIP_MOE_STAGED_H2D": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:886"
+  },
+  "GGML_HIP_NORM_ROPE_FUSE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:7065"
+  },
+  "GGML_HIP_NO_ATOMICS": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:1748"
+  },
+  "GGML_HIP_NVFP4_WPR": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmid.cu:277"
+  },
+  "GGML_HIP_OUTPROJ_PREQ": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/gdn-sublayer.cu:54"
+  },
+  "GGML_HIP_Q36_MOE_NORM_W18B": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/q36-norm-w13b.cuh:17"
+  },
+  "GGML_HIP_Q36_NORM_W13B": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/q36-norm-w13b.cuh:9"
+  },
+  "GGML_HIP_Q4_COMPACT_G4": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmvq.cu:3729"
+  },
+  "GGML_HIP_Q4_HC_SLICE_T32": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/qwen4-hc-fuse-plan.h:111"
+  },
+  "GGML_HIP_Q4_MOE_W39": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmvq.cu:42"
+  },
+  "GGML_HIP_Q4_REUSE_FUSE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/gdn-sublayer-plan.h:229"
+  },
+  "GGML_HIP_Q4_WAVE2B": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq-q8-m1.cu:2548"
+  },
+  "GGML_HIP_Q4_WAVE3B": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/qwen4-wave3b-plan.h:8"
+  },
+  "GGML_HIP_Q4_WAVE6C": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/argsort.cu:223"
+  },
+  "GGML_HIP_Q4_WAVE6D": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/getrows.cu:319"
+  },
+  "GGML_HIP_Q8IP_NOPACK_GETROWS": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq-q8-mf.cu:1241"
+  },
+  "GGML_HIP_Q8MF_BATCH_NE2": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq-q8-mf.cu:1775"
+  },
+  "GGML_HIP_Q8MF_QUAD_W17A": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "src/models/qwen35moe.cpp:39"
+  },
+  "GGML_HIP_Q8MF_TRIPLE_W16B": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "src/models/qwen35moe.cpp:49"
+  },
+  "GGML_HIP_Q8W8_MIN_BYTES": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq-q8-w8.cu:68"
+  },
+  "GGML_HIP_Q8_1_PRODUCER_FUSE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmvq.cu:6231"
+  },
+  "GGML_HIP_Q8_1_REUSE_BATCH": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmvq.cu:6215"
+  },
+  "GGML_HIP_Q8_1_REUSE_MOE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmvq.cu:6223"
+  },
+  "GGML_HIP_Q8_M1_BEFORE_MF": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq-q8-m1.cu:61"
+  },
+  "GGML_HIP_Q8_M1_OPT": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq-q8-m1.cu:59"
+  },
+  "GGML_HIP_Q8_M1_PAIR": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq-q8-m1.cu:725"
+  },
+  "GGML_HIP_Q8_M1_PREQUANT": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq-q8-m1.cu:1654"
+  },
+  "GGML_HIP_Q8_MF": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq-q8-mf.cu:134"
+  },
+  "GGML_HIP_Q8_MF_DET": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq-q8-mf.cu:140"
+  },
+  "GGML_HIP_Q8_MF_INPLACE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq-q8-mf.cu:1170"
+  },
+  "GGML_HIP_Q8_MF_MIN_BYTES": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq-q8-mf.cu:150"
+  },
+  "GGML_HIP_Q8_MOE_W64": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq-q8-m1.cu:2531"
+  },
+  "GGML_HIP_Q8_SKINNY_DET": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq-q8-skinny.cu:58"
+  },
+  "GGML_HIP_Q8_SKINNY_MAX_BYTES": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq-q8-skinny.cu:65"
+  },
+  "GGML_HIP_Q8_WVSK_MIN_BYTES": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq-q8-wvsk.cu:117"
+  },
+  "GGML_HIP_QSA_ELIDE_MASK": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:5174"
+  },
+  "GGML_HIP_QSA_FUSE_W37D": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/qsa-indexer-fuse-plan.h:34"
+  },
+  "GGML_HIP_QSA_IDXFUSE_W33X": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/qsa-indexer-fuse.cu:56"
+  },
+  "GGML_HIP_QSA_NORM_ROPE_W30D": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/rope.cu:928"
+  },
+  "GGML_HIP_QSA_SCORE_FUSE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/qsa-score-fuse.cuh:119"
+  },
+  "GGML_HIP_QSA_SCORE_FUSE_ALIAS": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/qsa-score-fuse.cuh:123"
+  },
+  "GGML_HIP_QSA_SCORE_FUSE_DEBUG": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/qsa-score-fuse.cuh:127"
+  },
+  "GGML_HIP_QSA_SIGMOID_W32F": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/qsa-sparse-plan.h:402"
+  },
+  "GGML_HIP_QSA_TOPK_DUMP": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/qsa-sparse.cu:85"
+  },
+  "GGML_HIP_QSA_TOPK_SORT": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/top-k.cu:70"
+  },
+  "GGML_HIP_QSA_W34C": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/top-k.cu:1674"
+  },
+  "GGML_HIP_QUANT_Q81_VEC4": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/quantize.cu:794"
+  },
+  "GGML_HIP_RMSNORM_W32V": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/norm.cu:330"
+  },
+  "GGML_HIP_ROPE_SETROWS_W32I": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:6094"
+  },
+  "GGML_HIP_SET_ROWS_PAIR": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:6215"
+  },
+  "GGML_HIP_SHEXP_GATE_FUSE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:4013"
+  },
+  "GGML_HIP_SHEXP_NORM_FUSE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:4073"
+  },
+  "GGML_HIP_SHORTROW_MAX_COLS": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/shortrow-plan.h:58"
+  },
+  "GGML_HIP_SHORTROW_OPT": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/shortrow-plan.h:53"
+  },
+  "GGML_HIP_SSM_CONV_FAST_W29I": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ssm-conv.cu:363"
+  },
+  "GGML_HIP_SSM_CONV_FUSION_STATS": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ssm-conv.cu:604"
+  },
+  "GGML_HIP_SSM_CONV_VEC4": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ssm-conv.cu:666"
+  },
+  "GGML_HIP_SSM_CONV_W32Y": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ssm-conv.cu:354"
+  },
+  "GGML_HIP_STAGED_H2D": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:894"
+  },
+  "GGML_HIP_TOPK_CAND": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/top-k.cu:544"
+  },
+  "GGML_HIP_TOPK_FAST": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/top-k.cu:406"
+  },
+  "GGML_HIP_TOPK_MOE_STAGE": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:4736"
+  },
+  "GGML_HIP_TOPK_MOE_W64": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/topk-moe.cu:279"
+  },
+  "GGML_HIP_TOPK_PREFILL_W29E": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/top-k.cu:1217"
+  },
+  "GGML_HIP_TOPK_W25C": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/top-k.cu:935"
+  },
+  "GGML_HIP_UNARY_STRIDED": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/ggml-cuda.cu:8866"
+  },
+  "GGML_HIP_VATTN_RF": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/fattn-gqa-verify.cu:143"
+  },
+  "GGML_HIP_W33J_IQ3S": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq.cu:1512"
+  },
+  "GGML_HIP_W33J_IQ3S_MIN_T": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq.cu:1521"
+  },
+  "GGML_HIP_W33J_IQ4NL": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq.cu:1529"
+  },
+  "GGML_HIP_W33J_IQ4NL_MIN_T": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq.cu:1538"
+  },
+  "GGML_HIP_W33J_IQ4XS": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq.cu:1495"
+  },
+  "GGML_HIP_W33J_IQ4XS_MIN_T": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq.cu:1504"
+  },
+  "GGML_HIP_W33J_MXFP4": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq.cu:1546"
+  },
+  "GGML_HIP_W33J_MXFP4_MIN_T": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq.cu:1555"
+  },
+  "GGML_HIP_W33J_Q4K": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq.cu:1478"
+  },
+  "GGML_HIP_W33J_Q4K_MIN_T": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmq.cu:1487"
+  },
+  "GGML_HIP_WPR_MOE_M1_R8": {
+   "category": "legacy_hip_tuning_or_diag",
+   "first_seen": "ggml/src/ggml-cuda/mmvq.cu:2730"
+  },
+  "LLAMA_AK_DF2_CONV": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/dflash.cpp:853"
+  },
+  "LLAMA_APP_CMD": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/server/server-models.cpp:208"
+  },
+  "LLAMA_ARG_LOAD_THREADS": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-model-loader.cpp:2488"
+  },
+  "LLAMA_ARG_MOE_SPEC_BUDGET": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/llama-bench/llama-bench.cpp:1451"
+  },
+  "LLAMA_ARG_MOE_SPEC_MIN_BATCH": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/llama-bench/llama-bench.cpp:1454"
+  },
+  "LLAMA_ATTN_ROT_DISABLE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cache.cpp:626"
+  },
+  "LLAMA_ATTN_ROT_K": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cache.cpp:627"
+  },
+  "LLAMA_ATTN_ROT_V": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cache.cpp:628"
+  },
+  "LLAMA_BATCH_DEBUG": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-batch.cpp:28"
+  },
+  "LLAMA_BATCH_LAZY_CLEAR": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-batch.cpp:20"
+  },
+  "LLAMA_BPE_WORD_CACHE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-vocab.cpp:615"
+  },
+  "LLAMA_CACHE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/common.cpp:1079"
+  },
+  "LLAMA_CAFE3_ADAPTIVE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative-cafe3.h:316"
+  },
+  "LLAMA_CAFE3_ALPHA": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative-cafe3.h:320"
+  },
+  "LLAMA_CAFE3_CONF_MIN": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative-cafe3.h:311"
+  },
+  "LLAMA_CAFE3_GAP": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative-cafe3.h:324"
+  },
+  "LLAMA_CAFE5_RAW_GATES": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/qwen35moe.cpp:473"
+  },
+  "LLAMA_CB_EVAL_NODE_HASH": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/server/server-context.cpp:66"
+  },
+  "LLAMA_CPU_SCHED_OUTPUT_FAST": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-context.cpp:109"
+  },
+  "LLAMA_DEBUG_JINJA": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/parser/debug-template-parser.cpp:369"
+  },
+  "LLAMA_DEVICE_ACCEPT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/sampling.cpp:1542"
+  },
+  "LLAMA_DEVICE_ARGMAX": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-graph.cpp:4775"
+  },
+  "LLAMA_DEVICE_SAMPLED_ACCEPT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/sampling.cpp:1097"
+  },
+  "LLAMA_DF2_LAT_DUMP": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/dflash.cpp:1121"
+  },
+  "LLAMA_DFLASH_DEV_INJECT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:1889"
+  },
+  "LLAMA_DFLASH_DEV_INJECT_MULTI": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:1890"
+  },
+  "LLAMA_DFLASH_DEV_SELECT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:1478"
+  },
+  "LLAMA_DFLASH_DRAFT_LOG": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:1481"
+  },
+  "LLAMA_DFLASH_NP4_NMAX": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:1636"
+  },
+  "LLAMA_DFLASH_TAP_SOURCE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:1858"
+  },
+  "LLAMA_DSPARK_ALLOW_MULTI_SLOT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/server/server.cpp:164"
+  },
+  "LLAMA_DSPARK_BATCH_SLOTS": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:1372"
+  },
+  "LLAMA_DSPARK_CONF_LOG": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:162"
+  },
+  "LLAMA_DSPARK_CONF_PMIN_LOG": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:169"
+  },
+  "LLAMA_DSPARK_DEV_ARGMAX": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:1376"
+  },
+  "LLAMA_DSPARK_HOST_ARGMAX": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/sampling.cpp:1571"
+  },
+  "LLAMA_DSPARK_PROFILE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:1460"
+  },
+  "LLAMA_DSPARK_SPECFIT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:1740"
+  },
+  "LLAMA_DSPARK_SPECFIT_COSTS": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:1751"
+  },
+  "LLAMA_DSPARK_SPECFIT_CUM": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:1744"
+  },
+  "LLAMA_DSPARK_SPECFIT_D0_SUNK": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:1765"
+  },
+  "LLAMA_DSV41_CAND_COMPACT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/deepseek41.cpp:732"
+  },
+  "LLAMA_DSV41_CED_LAYER": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/deepseek41.cpp:1666"
+  },
+  "LLAMA_DSV41_CED_TAIL": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-context.cpp:3008"
+  },
+  "LLAMA_DSV41_DECODE_GATHER": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/deepseek41.cpp:1289"
+  },
+  "LLAMA_DSV41_FUSED_INDEXER": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/deepseek41.cpp:721"
+  },
+  "LLAMA_DSV41_FUSED_LID": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/deepseek41.cpp:723"
+  },
+  "LLAMA_DSV41_PREFILL_SPARSE_CHUNK": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/deepseek41.cpp:1310"
+  },
+  "LLAMA_DSV41_PREFILL_SPARSE_GATHER": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/deepseek41.cpp:1272"
+  },
+  "LLAMA_DSV41_SPARSE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/deepseek41.cpp:1630"
+  },
+  "LLAMA_DSV41_SPARSE_CHUNK_PREALLOC": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/deepseek41.cpp:1315"
+  },
+  "LLAMA_DSV41_ZERO_CONCAT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/deepseek41.cpp:1273"
+  },
+  "LLAMA_DSV4_COMPRESS_DEBUG": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-graph.cpp:1208"
+  },
+  "LLAMA_DTREE_BATCH_PAD": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/server/server-context.cpp:1085"
+  },
+  "LLAMA_DTREE_CONV_FUSED": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/delta-net-base.cpp:517"
+  },
+  "LLAMA_DTREE_DEVICE_ACCEPT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative-tree.cpp:341"
+  },
+  "LLAMA_DTREE_MIN_PROB": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative-tree.cpp:259"
+  },
+  "LLAMA_DTREE_POLICY": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative-tree.cpp:251"
+  },
+  "LLAMA_DTREE_SAMPLED": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative-tree.cpp:589"
+  },
+  "LLAMA_DTREE_SAMPLED_W": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative-tree.cpp:547"
+  },
+  "LLAMA_DUMP_POST_ROPE_KQ_DIR": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kvq-dump.cpp:109"
+  },
+  "LLAMA_DUMP_POST_ROPE_KQ_MAX_PROMPTS": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kvq-dump.cpp:115"
+  },
+  "LLAMA_ENGRAM_PROFILE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-dsv41-engram.cpp:513"
+  },
+  "LLAMA_ENGRAM_PROFILE_LEVEL": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-dsv41-engram.cpp:523"
+  },
+  "LLAMA_ENGRAM_PROF_JSON_FILE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-dsv41-engram.cpp:510"
+  },
+  "LLAMA_GDN_DELTALOG": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-memory-recurrent.cpp:165"
+  },
+  "LLAMA_GDN_SNAP_INPLACE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-memory-recurrent.cpp:172"
+  },
+  "LLAMA_GEMMA4_SHARED_NORM": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/gemma4.cpp:303"
+  },
+  "LLAMA_GRAMMAR_CACHE_UTF8": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-grammar.cpp:1589"
+  },
+  "LLAMA_GRAMMAR_FAST_APPLY": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-grammar.cpp:1356"
+  },
+  "LLAMA_GRAMMAR_PREFIX_TRIE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-grammar.cpp:1672"
+  },
+  "LLAMA_GRAPH_CACHE_SLOTS": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-context.cpp:826"
+  },
+  "LLAMA_GRAPH_INPUT_DEBUG": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-graph.h:120"
+  },
+  "LLAMA_GRAPH_RESULT_DEBUG": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-graph.cpp:1711"
+  },
+  "LLAMA_GRAPH_REUSE_DISABLE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-context.cpp:408"
+  },
+  "LLAMA_HOST_PROF_JSON_FILE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-graph.cpp:1781"
+  },
+  "LLAMA_HYBRID_MIXED_SLOT_PACK": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-memory-hybrid.cpp:80"
+  },
+  "LLAMA_HYBRID_RS_COMPACT_IDLE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-memory-hybrid-iswa.cpp:11"
+  },
+  "LLAMA_INK2_DSPARK_DEV_RING": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-sync-plan.h:44"
+  },
+  "LLAMA_INKLING2_ALLOW_STALE_FLOOR": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/inkling2.cpp:50"
+  },
+  "LLAMA_KPF30_MIXED_BLOCKS": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cache.cpp:3313"
+  },
+  "LLAMA_KPF30_TARGET_ONLY": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cache.cpp:3314"
+  },
+  "LLAMA_KVQ_KMEAN_FILE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cache.cpp:338"
+  },
+  "LLAMA_KV_AFFINE_CHUNK": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-context.cpp:387"
+  },
+  "LLAMA_KV_AM_BETA": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cells.h:60"
+  },
+  "LLAMA_KV_CACHE_DEBUG": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cache.cpp:688"
+  },
+  "LLAMA_KV_FAST_MASK_BUILD": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cache.cpp:2909"
+  },
+  "LLAMA_KV_FAST_MASK_IMROPE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cache.cpp:3050"
+  },
+  "LLAMA_KV_FAST_ROLLBACK": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cache.cpp:58"
+  },
+  "LLAMA_KV_FA_ROWS_COMPACT_HOLES": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cache.cpp:3426"
+  },
+  "LLAMA_KV_FIND_SLOT_BITMAP": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cells.h:48"
+  },
+  "LLAMA_KV_HEAD_MAJOR": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cache.cpp:303"
+  },
+  "LLAMA_KV_KSHIFT_FAST": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cache.cpp:69"
+  },
+  "LLAMA_KV_POS_GATHER_HOST_DIRECT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cache.cpp:96"
+  },
+  "LLAMA_KV_PREV_FAST": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cache.cpp:3850"
+  },
+  "LLAMA_KV_PREV_PROBE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cache.cpp:3858"
+  },
+  "LLAMA_KV_SEQ_RM_FAST": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cache.cpp:45"
+  },
+  "LLAMA_KV_SINGLE_UBATCH_PLAN": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-kv-cache.cpp:84"
+  },
+  "LLAMA_LAZY_VERIFY_ARGMAX": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-context.cpp:1109"
+  },
+  "LLAMA_MEDIA_MARKER": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/server/server-common.cpp:122"
+  },
+  "LLAMA_MMAP_EVICT_LAST_USE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-context.cpp:256"
+  },
+  "LLAMA_MOE_CACHE_PROFILE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-moe-cache.cpp:561"
+  },
+  "LLAMA_MOE_CACHE_SKIP_EMPTY": {
+   "category": "server_or_runtime_control",
+   "first_seen": "ggml/src/ggml-backend.cpp:2057"
+  },
+  "LLAMA_MOE_CACHE_TRACE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-moe-cache.cpp:692"
+  },
+  "LLAMA_MTP_DIAG_FORCE_MASKED": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-context.cpp:1620"
+  },
+  "LLAMA_MTP_DRAFT_FA_SPLIT_KV": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/qwen4exp.cpp:728"
+  },
+  "LLAMA_MTP_DRAFT_HEAD_SVD": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-mtp-svd.cpp:30"
+  },
+  "LLAMA_MTP_DRAFT_HEAD_SVD_C": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-mtp-svd.cpp:51"
+  },
+  "LLAMA_MTP_DRAFT_SINK": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-model.cpp:2722"
+  },
+  "LLAMA_MTP_DRAFT_VOCAB": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-mtp-vocab.cpp:136"
+  },
+  "LLAMA_MTP_DRAFT_VOCAB_CTX": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-mtp-vocab.cpp:171"
+  },
+  "LLAMA_MTP_DRAFT_VOCAB_K": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-mtp-vocab.cpp:146"
+  },
+  "LLAMA_MTP_DRAFT_VOCAB_TOP": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/qwen35moe.cpp:15"
+  },
+  "LLAMA_MTP_DRAFT_WINDOW": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-model.cpp:2721"
+  },
+  "LLAMA_MTP_DRAFT_WINDOW_MIN_POS": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-model.cpp:2727"
+  },
+  "LLAMA_MTP_FAST_GAP": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-context.cpp:3863"
+  },
+  "LLAMA_MTP_GRAPH_CACHE_W32K": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-context.cpp:416"
+  },
+  "LLAMA_MTP_KV_ONLY_CATCHUP": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:3283"
+  },
+  "LLAMA_MTP_VOCAB_TOP_COMPACT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-graph.h:969"
+  },
+  "LLAMA_MTP_ZEROCOPY_H": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:3286"
+  },
+  "LLAMA_NOMMAP_FADVISE_DONTNEED": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-model-loader.cpp:2403"
+  },
+  "LLAMA_NO_MMAP_PREFETCH": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-model.cpp:1742"
+  },
+  "LLAMA_PLE_GPU": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-model-loader.cpp:1493"
+  },
+  "LLAMA_PLE_PINNED": {
+   "category": "registered_legacy_alias",
+   "first_seen": "src/llama-model-loader.cpp:1229"
+  },
+  "LLAMA_Q4_QSA_SHORT_SKIP": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-memory-hybrid-idx.cpp:697"
+  },
+  "LLAMA_QKV_CONCAT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-model.cpp:1900"
+  },
+  "LLAMA_QSA_BLK_CELLS_TAIL": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-qsa-idxk-cache.h:74"
+  },
+  "LLAMA_QSA_DIRECT_SPARSE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/qwen4exp.cpp:1311"
+  },
+  "LLAMA_QSA_DIRECT_SPARSE_MIN_ELEMS": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/qwen4exp.cpp:1313"
+  },
+  "LLAMA_QSA_IDXK_CACHE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-memory-hybrid-idx.cpp:78"
+  },
+  "LLAMA_QSA_IDXK_CACHE_GPU": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-memory-hybrid-idx.cpp:94"
+  },
+  "LLAMA_QSA_INCR_INPUT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-qsa-idxk-cache.h:64"
+  },
+  "LLAMA_QSA_MULTI_SEQ_IDXK_CACHE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-memory-hybrid-idx.h:244"
+  },
+  "LLAMA_QSA_TOPK_CHUNK": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/qwen4exp.cpp:1135"
+  },
+  "LLAMA_QSA_TOPK_CHUNK_MIN_ELEMS": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/qwen4exp.cpp:1139"
+  },
+  "LLAMA_QWEN35_EULER_DECODE_BYPASS": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/qwen35.cpp:173"
+  },
+  "LLAMA_QWEN35_EULER_LOOP": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-memory-recurrent.cpp:173"
+  },
+  "LLAMA_QWEN35_EULER_STEP": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/qwen35.cpp:157"
+  },
+  "LLAMA_QWEN4_MTP_HNORM_GLOBAL": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/qwen4exp.cpp:631"
+  },
+  "LLAMA_QWEN4_PLE_CONV_IM2COL": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/models/qwen4exp.cpp:1991"
+  },
+  "LLAMA_RECURRENT_CKPT_MT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-ckpt-mt.h:37"
+  },
+  "LLAMA_RECURRENT_FAST_CHECKPOINT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-fast-copy.h:32"
+  },
+  "LLAMA_RNG_POSKEY": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/rng-poskey.h:36"
+  },
+  "LLAMA_RS_CKPT_COMP": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-memory-recurrent.cpp:38"
+  },
+  "LLAMA_RS_REPLAY": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-context.cpp:148"
+  },
+  "LLAMA_RS_STABLE_HEAD": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-memory-recurrent.cpp:1008"
+  },
+  "LLAMA_SAMPLER_AVX512_SOFTMAX": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-sampler.cpp:476"
+  },
+  "LLAMA_SAMPLER_FAST_FILTER": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-sampler.cpp:280"
+  },
+  "LLAMA_SAMPLER_FAST_GREEDY": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/sampling.cpp:919"
+  },
+  "LLAMA_SAMPLER_FAST_TOPK": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/sampling-fast-topk.h:108"
+  },
+  "LLAMA_SEQMOE_SLOT_POOL": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-seqmoe-pool.h:34"
+  },
+  "LLAMA_SERVER_BATCH_STREAM_TOKENS": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/server/server-context.cpp:3792"
+  },
+  "LLAMA_SERVER_CHILD_MODE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/server/server-models.cpp:1324"
+  },
+  "LLAMA_SERVER_FAST_STREAM_SCAN": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/server/server-common.cpp:762"
+  },
+  "LLAMA_SERVER_LCP_FAST": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/server/server-common.cpp:518"
+  },
+  "LLAMA_SERVER_ROUTER_PORT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/server/server-models.cpp:1319"
+  },
+  "LLAMA_SERVER_SLOTS_DEBUG": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/server/server-context.cpp:2235"
+  },
+  "LLAMA_SNAPSLOT_CKPT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/server/server-context.cpp:2108"
+  },
+  "LLAMA_SPEC_CLAMP_DRAFT_RS": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/server/server-spec-clamp.h:18"
+  },
+  "LLAMA_SPEC_CONF_BUDGET": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:4482"
+  },
+  "LLAMA_SPEC_DIAG_ACCEPT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/sampling.cpp:1183"
+  },
+  "LLAMA_SPEC_EXACT": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/server/server-context.cpp:179"
+  },
+  "LLAMA_SPEC_PIT_DIAG": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/sampling.cpp:1980"
+  },
+  "LLAMA_SPEC_REPLAY_WATCHDOG_MAX": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/server/server-spec-replay.h:54"
+  },
+  "LLAMA_SPEC_REUSE_CHECKPOINT_BUF": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/common.cpp:2254"
+  },
+  "LLAMA_SPEC_SUFFIX_MIN_MATCH": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:3808"
+  },
+  "LLAMA_SPEC_SYNC_STATS": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:1787"
+  },
+  "LLAMA_SPEC_VERIFY_LAZY_MAP": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/sampling.cpp:1770"
+  },
+  "LLAMA_TOKEN_EMBD_ON_CPU": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-model.cpp:1532"
+  },
+  "LLAMA_TRACE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/speculative.cpp:3998"
+  },
+  "LLAMA_VERIFY_BORROW_HOST_LOGITS": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-context.cpp:1251"
+  },
+  "LLAMA_W64_DENSE_PENALTY_COUNTS": {
+   "category": "server_or_runtime_control",
+   "first_seen": "src/llama-sampler.cpp:2869"
+  },
+  "LLAMA_W64_NGRAM_FAST": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/ngram-cache.h:20"
+  },
+  "LLAMA_W65_SCHEMA_ASCII_SCAN": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/json-schema-to-grammar.cpp:311"
+  },
+  "LLAMA_W69_JINJA_FAST": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/jinja/runtime.cpp:32"
+  },
+  "LLAMA_W69_PEG_INCREMENTAL_PARSE": {
+   "category": "server_or_runtime_control",
+   "first_seen": "common/chat.cpp:3131"
+  },
+  "LLAMA_ZOS2": {
+   "category": "server_or_runtime_control",
+   "first_seen": "tools/server/server-context.cpp:247"
+  }
+ }
+}

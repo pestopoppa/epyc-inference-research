@@ -140,8 +140,108 @@ def _relocatable(directory, names):
     return False
 
 
-def precheck_champion_fold(build_dir, incumbent_dir=None):
-    """Runbook P1-P4. P2/P3 fail closed without an incumbent; added binaries are allowed."""
+def check_branch_capabilities(repo_dir: Path) -> dict:
+    root = Path(repo_dir)
+    files = ["ggml/src/ggml-lever-registry.def", "ggml/include/ggml-lever-registry.h",
+             "ggml/src/ggml-canonical-match.cpp"]
+    missing = [name for name in files if not (root / name).is_file()]
+    witness = "ggml/src/ggml-lever-registry.cpp"
+    try:
+        if not re.search(r"\bGGML_LEVER_WITNESS\b", (root / witness).read_text()):
+            missing.append(witness + ":GGML_LEVER_WITNESS")
+    except (OSError, UnicodeError):
+        missing.append(witness + ":GGML_LEVER_WITNESS")
+    return {"ok": not missing, "status": "CAPABILITY_BLOCKED" if missing else "READY",
+            "missing": missing}
+
+
+def _inspect_elf(path):
+    return {key: subprocess.run(cmd + [str(path)], capture_output=True, text=True,
+                               check=True).stdout
+            for key, cmd in (("runpath", ["readelf", "-d"]), ("ldd", ["ldd"]))}
+
+
+def attest_champion_fold(candidate_dir: Path, incumbent_dir: Path | None = None,
+                         required_targets: list[str] | None = None,
+                         require_runpath_substr: str = "$ORIGIN",
+                         forbidden_ldd_substrs: tuple[str, ...] = ("/tmp/", "/dev/shm/", "worktree"),
+                         *, elf_inspector=None) -> dict:
+    """Verify release identity and every artifact; inspector returns runpath/ldd text."""
+    errors = []
+    root = Path(candidate_dir).resolve()
+
+    def safe(name):
+        path = Path(name)
+        if path.is_absolute() or ".." in path.parts or not path.parts:
+            raise ValueError(f"invalid artifact path: {name}")
+        result = root / path
+        if not result.resolve(strict=True).is_relative_to(root):
+            raise ValueError(f"artifact escapes store: {name}")
+        return result
+
+    try:
+        for path in root.rglob("*"):
+            if path.is_symlink():
+                safe(str(path.relative_to(root)))
+        manifest = json.loads(safe("manifest.json").read_text())
+        if not isinstance(manifest, dict):
+            raise ValueError("manifest must be an object")
+        for key in ("schema", "commit"):
+            if not isinstance(manifest.get(key), str) or not manifest[key].strip():
+                raise ValueError(f"manifest requires non-empty {key}")
+        targets = manifest.get("required_targets")
+        omissions = manifest.get("documented_omissions", [])
+        if (not isinstance(targets, list) or not targets or not isinstance(omissions, list)
+                or any(not isinstance(t, str) or not t.strip()
+                       for t in targets + omissions + (required_targets or []))):
+            raise ValueError("invalid required_targets/documented_omissions")
+        for name in targets + omissions + (required_targets or []):
+            if Path(name).is_absolute() or ".." in Path(name).parts:
+                raise ValueError(f"invalid target: {name}")
+        for name in set(targets + (required_targets or [])) - set(omissions):
+            path = safe(name if (root / name).is_file() else "bin/" + name)
+            if not path.is_file():
+                raise ValueError(f"missing target: {name}")
+        sums = {}
+        for line in safe("SHA256SUMS").read_text().splitlines():
+            match = re.fullmatch(r"([a-fA-F0-9]{64}) [ *](.+)", line)
+            if not match or match[2] in sums:
+                raise ValueError("invalid or duplicate SHA256SUMS entry")
+            digest, name = match.groups()
+            with safe(name).open("rb") as stream:
+                actual = hashlib.file_digest(stream, "sha256").hexdigest()
+            if actual != digest.lower():
+                raise ValueError(f"SHA256 mismatch: {name}")
+            sums[name] = digest
+        if not sums:
+            raise ValueError("empty SHA256SUMS")
+        for path in root.rglob("*"):
+            if not path.is_file() or not (path.stat().st_mode & 0o111 or ".so" in path.name):
+                continue
+            name = str(path.relative_to(root))
+            if name not in sums:
+                raise ValueError(f"unhashed artifact: {name}")
+            with path.open("rb") as stream:
+                elf = stream.read(4) == b"\x7fELF"
+            if elf:
+                info = (elf_inspector or _inspect_elf)(path)
+                paths = re.findall(r"\(RUNPATH\)[^\[]*\[([^\]]*)\]", info["runpath"])
+                if not any(require_runpath_substr in p for p in paths):
+                    raise ValueError(f"missing RUNPATH {require_runpath_substr}: {name}")
+                if any(ref in info["ldd"] for ref in forbidden_ldd_substrs) or "not found" in info["ldd"]:
+                    raise ValueError(f"unsafe ldd dependency: {name}")
+        if incumbent_dir:
+            missing = _executables(_bin_dir(Path(incumbent_dir))) - _executables(_bin_dir(root))
+            if missing - set(omissions):
+                raise ValueError(f"missing incumbent targets: {sorted(missing)}")
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError, UnicodeError, subprocess.SubprocessError) as exc:
+        errors.append(str(exc))
+    return {"ok": not errors, "passed": not errors,
+            "status": "READY" if not errors else "ATTESTATION_BLOCKED", "errors": errors}
+
+
+def precheck_champion_fold(build_dir, incumbent_dir=None, strict_manifest=False):
+    """P1-P4; legacy calls may omit the manifest, CLI calls require attestation."""
     root = Path(build_dir).resolve()
     allowed = Path("/mnt/raid0/llm/kernels/builds")
     p4 = root != allowed and root.is_relative_to(allowed)
@@ -159,6 +259,8 @@ def precheck_champion_fold(build_dir, incumbent_dir=None):
     parity = bool(incumbent) and not missing
     checks = {"P1": _relocatable(binary_dir, binaries), "P2": parity and manifest_ok and required <= binaries,
               "P3": parity, "P4": p4}
+    if strict_manifest or manifest_path.exists():
+        checks["P2"] = checks["P2"] and attest_champion_fold(root, incumbent_dir)["ok"]
     return {"schema": "epyc.runbook.champion_fold_precheck.v1", "checks": checks,
             "passed": all(checks.values()),
             "binary_set_diff": sorted(missing) if incumbent else None,
@@ -232,6 +334,10 @@ def main(argv=None):
     p = command("precheck-fold", run_dir=False)
     p.add_argument("--build-dir", required=True)
     p.add_argument("--incumbent-dir")
+    command("check-capabilities", run_dir=False).add_argument("--repo", type=Path, required=True)
+    p = command("attest-fold", run_dir=False)
+    p.add_argument("--candidate", type=Path, required=True)
+    p.add_argument("--incumbent", type=Path)
     p = command("log-telemetry")
     p.add_argument("--phase", type=int, required=True)
     for flag in ("--agent-tier", "--decision-kind", "--inputs-sha", "--outcome"):
@@ -242,7 +348,13 @@ def main(argv=None):
 
     code = 0
     try:
-        if a.command == "check-stop":
+        if a.command == "check-capabilities":
+            result = check_branch_capabilities(a.repo)
+            code = 0 if result["ok"] else 2
+        elif a.command == "attest-fold":
+            result = attest_champion_fold(a.candidate, a.incumbent)
+            code = 0 if result["ok"] else 2
+        elif a.command == "check-stop":
             result = {"stopped": check_stop_latch(a.run_dir)}
             code = 2 if result["stopped"] else 0
         elif a.command == "record-phase":
@@ -253,7 +365,7 @@ def main(argv=None):
             result = {"rerun_gates": detect_and_ingest_manual_patch(
                 a.run_dir, a.tree_sha, a.changed_paths, a.hotspots)}
         elif a.command == "precheck-fold":
-            result = precheck_champion_fold(a.build_dir, a.incumbent_dir)
+            result = precheck_champion_fold(a.build_dir, a.incumbent_dir, strict_manifest=True)
             code = 0 if result["passed"] else 2
         else:
             result = log_decision_telemetry(a.run_dir, a.phase, a.agent_tier, a.decision_kind,
