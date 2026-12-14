@@ -1,0 +1,34 @@
+{
+  "receipt_id": "e23-wave5-scorecard-1550-1559-20261214",
+  "captured_utc": "2026-12-14T10:15:00Z",
+  "orchestrator_sha": "d9592c81",
+  "era": "E23-autopilot-relaunch-v13p1-speed",
+  "stack_release": "production-consolidated-v13.1@b50185a54",
+  "summary": {
+    "trials_budgeted": 10,
+    "trials_executed": 10,
+    "trials_skipped": 0,
+    "t2_deep_eval": {"trial_id": 1550, "n_completed": 500, "quality": 1.460, "reliability": 0.974, "agg_tps": 82.37, "task_rate_qph": 343.41, "dm_cov": 90.9, "tok_per_solved": 1914.2},
+    "t1_trials_count": 9,
+    "t1_safety_gate_pass_count": 9,
+    "t1_mean_quality": 1.8207,
+    "t1_peak_quality": {"trial_id": 1553, "quality": 1.8667, "tok_per_solved": 1154.2, "rescue_8074s": 0.4981},
+    "t1_frontier_admissions": [1551, 1556, 1559],
+    "t1_reliability_1_0_count": 8,
+    "dm_cov_pct_range": [83.1, 92.3],
+    "wave_g_architect_general_breakdown": {"n": 37, "accuracy": 0.351, "wins": 13, "tok_ge_2500": 20, "avg_tok": 2278, "avg_lat_s": 145.8},
+    "shutdown_checkpoint": "20261214_101430 (includes embedding_model.json)"
+  },
+  "trials": [
+    {"trial_id": 1550, "action": "deep_eval", "tier": 2, "n_completed": 500, "quality": 1.460, "reliability": 0.974, "agg_tps": 82.37, "qph": 343.41, "tok_per_solved": 1914.2, "dm_cov": 90.9},
+    {"trial_id": 1551, "action": "seed_batch", "tier": 1, "quality": 1.860, "reliability": 1.0, "agg_tps": 61.18, "qph": 272.79, "pareto": "frontier", "tok_per_solved": 1470.2, "dm_cov": 83.1},
+    {"trial_id": 1552, "action": "seed_batch", "tier": 1, "quality": 1.800, "reliability": 1.0, "agg_tps": 67.70, "qph": 306.77, "tok_per_solved": 1361.6, "dm_cov": 86.2},
+    {"trial_id": 1553, "action": "seed_batch", "tier": 1, "quality": 1.8667, "reliability": 0.90, "agg_tps": 56.86, "qph": 329.57, "tok_per_solved": 1154.2, "rescue_8074s": 0.4981, "dm_cov": 84.7},
+    {"trial_id": 1554, "surface": "repl_budget", "tier": 1, "quality": 1.740, "reliability": 1.0, "agg_tps": 57.66, "qph": 254.90, "tok_per_solved": 1533.7, "dm_cov": 89.1},
+    {"trial_id": 1555, "action": "seed_batch", "tier": 1, "quality": 1.800, "reliability": 1.0, "agg_tps": 70.85, "qph": 319.62, "tok_per_solved": 1359.7, "dm_cov": 92.3},
+    {"trial_id": 1556, "action": "seed_batch", "tier": 1, "quality": 1.860, "reliability": 1.0, "agg_tps": 70.05, "qph": 300.98, "pareto": "frontier", "tok_per_solved": 1371.3, "dm_cov": 89.1},
+    {"trial_id": 1557, "action": "seed_batch", "tier": 1, "quality": 1.800, "reliability": 1.0, "agg_tps": 61.19, "qph": 275.59, "tok_per_solved": 1547.0, "dm_cov": 86.2},
+    {"trial_id": 1558, "surface": "gpu_placement_policy", "tier": 1, "quality": 1.800, "reliability": 1.0, "agg_tps": 52.37, "qph": 250.83, "tok_per_solved": 1482.9, "dm_cov": 86.2},
+    {"trial_id": 1559, "action": "seed_batch", "tier": 1, "quality": 1.860, "reliability": 1.0, "agg_tps": 62.98, "qph": 294.11, "pareto": "frontier", "tok_per_solved": 1485.9, "dm_cov": 87.3}
+  ]
+}
