@@ -1,0 +1,108 @@
+{
+  "receipt_id": "p6-autopilot-eval-rigor-offline-verify-20261214",
+  "captured_utc": "2026-12-14T10:31:00Z",
+  "orchestrator_base_sha": "d86825fd",
+  "journal_rows_total": 541,
+  "e23_executed_rows_1516_1559": 40,
+  "proposer_genwise_e23": {
+    "reference": 1.5,
+    "max_consecutive": 2,
+    "n_generations": 5,
+    "series": [
+      {
+        "generation": 0,
+        "era": "fp:acee0ced50fe",
+        "n": 3,
+        "mean": 1.4170827905630337,
+        "delta_vs_reference": -0.08291720943696634,
+        "noise_band": {
+          "n": 3,
+          "mad_sigma": 0.04916785714285715,
+          "boot_se": 0.022226984223503596,
+          "half_width": 0.05677415111381128
+        },
+        "within_noise_of_reference": false,
+        "regressed": false,
+        "consecutive_regressions": 0
+      },
+      {
+        "generation": 1,
+        "era": "fp:7b3422079fd6",
+        "n": 7,
+        "mean": 1.3779154518950436,
+        "delta_vs_reference": -0.12208454810495639,
+        "noise_band": {
+          "n": 7,
+          "mad_sigma": 0.2723142857142857,
+          "boot_se": 0.06062805984490954,
+          "half_width": 0.20585025098576823
+        },
+        "within_noise_of_reference": true,
+        "regressed": false,
+        "consecutive_regressions": 0
+      },
+      {
+        "generation": 2,
+        "era": "fp:ff7c910f03eb",
+        "n": 10,
+        "mean": 1.3185867021968023,
+        "delta_vs_reference": -0.1814132978031977,
+        "noise_band": {
+          "n": 10,
+          "mad_sigma": 0.11157321428571426,
+          "boot_se": 0.03225487401690229,
+          "half_width": 0.07056509660177873
+        },
+        "within_noise_of_reference": false,
+        "regressed": false,
+        "consecutive_regressions": 0
+      },
+      {
+        "generation": 3,
+        "era": "fp:1663361bbe67",
+        "n": 10,
+        "mean": 1.7879999999999998,
+        "delta_vs_reference": 0.2879999999999998,
+        "noise_band": {
+          "n": 10,
+          "mad_sigma": 0.04447800000000004,
+          "boot_se": 0.023171111324233003,
+          "half_width": 0.046342222648466005
+        },
+        "within_noise_of_reference": false,
+        "regressed": false,
+        "consecutive_regressions": 0
+      },
+      {
+        "generation": 4,
+        "era": "fp:77516600",
+        "n": 10,
+        "mean": 1.7846625598904857,
+        "delta_vs_reference": 0.2846625598904857,
+        "noise_band": {
+          "n": 10,
+          "mad_sigma": 0.08895600000000008,
+          "boot_se": 0.038050874933177305,
+          "half_width": 0.07610174986635461
+        },
+        "within_noise_of_reference": false,
+        "regressed": false,
+        "consecutive_regressions": 0
+      }
+    ],
+    "consecutive_regressions": 0,
+    "max_consecutive_seen": 0,
+    "stop_triggered": false
+  },
+  "predeclared_calibration": {
+    "n_scored": 0,
+    "sign_accuracy": null,
+    "mae": null,
+    "bias": null,
+    "n_entries": 541,
+    "n_declared": 0,
+    "coverage_pct": 0.0,
+    "per_signal": {}
+  },
+  "champion_transfer_audit": []
+}
