@@ -1,0 +1,63 @@
+{
+  "task": "EV-RLVR-ONESIDED-QPOS-AUDIT-1",
+  "observe_only": true,
+  "colab_g4_hours": 0,
+  "qwen4_rl": "BLOCKED",
+  "caveat": "intake-4118 is stage1-unverified, PDF-only, without verbatim anchors",
+  "tier_log": {
+    "path": "/mnt/raid0/llm/tmp/autopilot-e23-runtime/orchestration/autopilot_journal_1.jsonl",
+    "present": true,
+    "rows": 616,
+    "tiers": {
+      "0": 137,
+      "1": 446,
+      "2": 10,
+      "3": 9,
+      "None": 14
+    },
+    "labels": {
+      "TRUSTED_NEGATIVE": 1,
+      "UNKNOWN": 615
+    },
+    "malformed_lines": 0
+  },
+  "q_pos_audit": {
+    "gold_n": 0,
+    "true_fail_n": 0,
+    "q_pos": null,
+    "q_pos_ub95": null,
+    "threshold": 0.05,
+    "min_gold_n": 30,
+    "verdict": "RL_USE_BLOCKED",
+    "reasons": [
+      "insufficient_gold"
+    ],
+    "qwen4_rl": "BLOCKED"
+  },
+  "synthetic_controls": {
+    "low_false_positive": {
+      "gold_n": 100,
+      "true_fail_n": 0,
+      "q_pos": 0.0,
+      "q_pos_ub95": 0.03699480747600191,
+      "threshold": 0.05,
+      "min_gold_n": 30,
+      "verdict": "AUDIT_THRESHOLD_MET",
+      "reasons": [],
+      "qwen4_rl": "BLOCKED"
+    },
+    "high_false_positive": {
+      "gold_n": 100,
+      "true_fail_n": 10,
+      "q_pos": 0.1,
+      "q_pos_ub95": 0.1743673043676654,
+      "threshold": 0.05,
+      "min_gold_n": 30,
+      "verdict": "RL_USE_BLOCKED",
+      "reasons": [
+        "q_pos_ub95_exceeds_threshold"
+      ],
+      "qwen4_rl": "BLOCKED"
+    }
+  }
+}

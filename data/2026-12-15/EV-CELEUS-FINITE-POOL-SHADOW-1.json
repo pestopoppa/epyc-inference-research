@@ -1,0 +1,202 @@
+{
+  "cj16_fixture_replay": {
+    "cost": {
+      "baseline": 18,
+      "components": {
+        "ci": 0.65,
+        "oracle": 13,
+        "retries": 0,
+        "surrogate": 1.8
+      },
+      "full_budget_savings_percent": 14.16666666666667,
+      "total": 15.45,
+      "units": "assumed oracle-label equivalents"
+    },
+    "fixture": {
+      "label": "frozen expected criterion verdict",
+      "rows": 6,
+      "sha256": "01f2c0cedc015413bb8f64dbd88f03593c547d04cf1c86b3f231401fbd88060c",
+      "split": "calibration_reference",
+      "surrogate": "constant 0.5; no live calls"
+    },
+    "interval": [
+      0.44444444444444436,
+      0.7222222222222223
+    ],
+    "labels_used": 13,
+    "n": 18,
+    "trajectory": [
+      {
+        "fail_closed": false,
+        "floor": 0.022222222222222223,
+        "index": 2,
+        "interval": [
+          0.055555555555555546,
+          1.0
+        ],
+        "probability": 0.05555555555555554,
+        "signal": 1.0000000000000002
+      },
+      {
+        "fail_closed": false,
+        "floor": 0.023529411764705882,
+        "index": 15,
+        "interval": [
+          0.11111111111111109,
+          1.0
+        ],
+        "probability": 0.058823529411764705,
+        "signal": 1.0
+      },
+      {
+        "fail_closed": false,
+        "floor": 0.025,
+        "index": 13,
+        "interval": [
+          0.11111111111111109,
+          0.9444444444444445
+        ],
+        "probability": 0.0625,
+        "signal": 0.11111111111111116
+      },
+      {
+        "fail_closed": false,
+        "floor": 0.02666666666666667,
+        "index": 4,
+        "interval": [
+          0.11111111111111109,
+          0.888888888888889
+        ],
+        "probability": 0.06666666666666668,
+        "signal": 0.11111111111111116
+      },
+      {
+        "fail_closed": false,
+        "floor": 0.028571428571428574,
+        "index": 8,
+        "interval": [
+          0.16666666666666663,
+          0.888888888888889
+        ],
+        "probability": 0.07142857142857145,
+        "signal": 0.8888888888888888
+      },
+      {
+        "fail_closed": false,
+        "floor": 0.03076923076923077,
+        "index": 7,
+        "interval": [
+          0.16666666666666663,
+          0.8333333333333335
+        ],
+        "probability": 0.07692307692307694,
+        "signal": 0.1666666666666668
+      },
+      {
+        "fail_closed": false,
+        "floor": 0.03333333333333333,
+        "index": 11,
+        "interval": [
+          0.22222222222222218,
+          0.8333333333333335
+        ],
+        "probability": 0.08333333333333333,
+        "signal": 0.8333333333333333
+      },
+      {
+        "fail_closed": false,
+        "floor": 0.03636363636363637,
+        "index": 14,
+        "interval": [
+          0.22222222222222218,
+          0.7777777777777779
+        ],
+        "probability": 0.0909090909090909,
+        "signal": 0.2222222222222222
+      },
+      {
+        "fail_closed": false,
+        "floor": 0.04,
+        "index": 0,
+        "interval": [
+          0.27777777777777773,
+          0.7777777777777779
+        ],
+        "probability": 0.10000000000000002,
+        "signal": 0.7777777777777777
+      },
+      {
+        "fail_closed": false,
+        "floor": 0.044444444444444446,
+        "index": 1,
+        "interval": [
+          0.33333333333333326,
+          0.7777777777777779
+        ],
+        "probability": 0.11111111111111108,
+        "signal": 0.7777777777777779
+      },
+      {
+        "fail_closed": false,
+        "floor": 0.05,
+        "index": 16,
+        "interval": [
+          0.38888888888888884,
+          0.7777777777777779
+        ],
+        "probability": 0.125,
+        "signal": 0.7777777777777778
+      },
+      {
+        "fail_closed": false,
+        "floor": 0.05714285714285715,
+        "index": 9,
+        "interval": [
+          0.44444444444444436,
+          0.7777777777777779
+        ],
+        "probability": 0.14285714285714288,
+        "signal": 0.7777777777777778
+      },
+      {
+        "fail_closed": false,
+        "floor": 0.06666666666666667,
+        "index": 12,
+        "interval": [
+          0.44444444444444436,
+          0.7222222222222223
+        ],
+        "probability": 0.16666666666666669,
+        "signal": 0.44444444444444453
+      }
+    ],
+    "true_mean": 0.5555555555555556
+  },
+  "guarantee": "finite-pool mean; conditional on fixed losses and predictable sampling; not population coverage",
+  "mode": "offline_observe_only",
+  "stress": {
+    "between_grid": {
+      "all_steps_cover": true,
+      "steps": 8,
+      "true_mean": 0.125
+    },
+    "boundary_one": {
+      "all_steps_cover": true,
+      "steps": 8,
+      "true_mean": 1.0
+    },
+    "boundary_zero": {
+      "all_steps_cover": true,
+      "steps": 8,
+      "true_mean": 0.0
+    },
+    "empty_intersection": {
+      "fail_closed": true,
+      "interval": [
+        0.0,
+        1.0
+      ]
+    }
+  },
+  "study": "EV-CELEUS-FINITE-POOL-SHADOW-1"
+}

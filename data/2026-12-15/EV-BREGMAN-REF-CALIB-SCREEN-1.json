@@ -1,0 +1,68 @@
+{
+  "fixture": "synthetic binary; seeds 10/11/12; disjoint generated rows",
+  "fit_labels_used": "supervised baselines only",
+  "limitations": "Synthetic screen; diagnostic gate is necessary, not proof of reference calibration. No compatible local JSONL selected.",
+  "n_fit": 1200,
+  "n_diagnostic": 1200,
+  "n_evaluation": 1200,
+  "solver": {
+    "residual": 5.551115123125783e-17,
+    "success": true,
+    "status": "Optimization terminated successfully",
+    "objective": 0.13977866668265082
+  },
+  "reference_gate_passed": true,
+  "refused": false,
+  "coverage": 1.0,
+  "metrics": {
+    "primary": {
+      "log_loss": 0.6082830012798688,
+      "brier": 0.34550000000000003,
+      "ece": 0.1391666666666881
+    },
+    "bregman": {
+      "log_loss": 0.4853842346260557,
+      "brier": 0.30700000000000005,
+      "ece": 0.010833333333350237
+    },
+    "temperature_scaling": {
+      "log_loss": 0.48759108236672577,
+      "brier": 0.30846666589616845,
+      "ece": 0.02916666006239932
+    },
+    "daca_dirichlet_affine": {
+      "log_loss": 0.4908201344069257,
+      "brier": 0.31077421518740267,
+      "ece": 0.035637304013930025
+    }
+  },
+  "deltas_bregman_minus_baseline": {
+    "primary": {
+      "log_loss": -0.12289876665381311,
+      "brier": -0.03849999999999998,
+      "ece": -0.12833333333333785
+    },
+    "temperature_scaling": {
+      "log_loss": -0.0022068477406700926,
+      "brier": -0.0014666658961683954,
+      "ece": -0.018333326729049082
+    },
+    "daca_dirichlet_affine": {
+      "log_loss": -0.005435899780870002,
+      "brier": -0.0037742151874026186,
+      "ece": -0.02480397068057979
+    }
+  },
+  "negative_controls": {
+    "dummy": {
+      "gate_passed": false,
+      "refused": true,
+      "identity": true
+    },
+    "shuffled": {
+      "gate_passed": false,
+      "refused": true,
+      "identity": true
+    }
+  }
+}

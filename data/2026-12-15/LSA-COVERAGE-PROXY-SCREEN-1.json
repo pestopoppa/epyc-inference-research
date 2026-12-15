@@ -1,0 +1,441 @@
+{
+  "id": "LSA-COVERAGE-PROXY-SCREEN-1",
+  "real_dumps": {
+    "files": [
+      {
+        "path": "/mnt/raid0/llm/tmp/lsa_rehab_20261211/LSA-CPU-SPARSE-REHAB.final.json",
+        "bytes": 5510,
+        "top_level_keys": [
+          "binary",
+          "binary_commit",
+          "cells",
+          "hardware",
+          "lsamap",
+          "model",
+          "quality_gate_receipt",
+          "schema",
+          "task_id",
+          "test_lsa_cpu",
+          "verdict",
+          "verdict_summary"
+        ]
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/lsa_rehab_20261211/LSA-CPU-SPARSE-REHAB.json",
+        "bytes": 3930,
+        "top_level_keys": [
+          "binary",
+          "binary_commit",
+          "cells",
+          "hardware",
+          "lsamap",
+          "model",
+          "schema",
+          "task_id",
+          "test_lsa_cpu",
+          "verdict",
+          "verdict_summary"
+        ]
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/lsa_rehab_20261211/LSA-QUALITY-32K-REHAB.json",
+        "bytes": 2989,
+        "top_level_keys": [
+          "accuracy",
+          "by_split",
+          "by_task_type",
+          "cohort_source",
+          "counts",
+          "diagnostics",
+          "gate_reasons",
+          "interim_50pct",
+          "invalid_items",
+          "kld",
+          "manifest_sha256",
+          "mcnemar",
+          "mode",
+          "schema",
+          "thresholds",
+          "verdict"
+        ]
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/lsa_rehab_20261211/LSA-QUALITY-32K-REHAB.replayed.json",
+        "bytes": 3356,
+        "top_level_keys": [
+          "accuracy",
+          "by_split",
+          "by_task_type",
+          "cohort_source",
+          "counts",
+          "diagnostics",
+          "gate_reasons",
+          "interim_50pct",
+          "invalid_items",
+          "kld",
+          "manifest_sha256",
+          "mcnemar",
+          "mode",
+          "schema",
+          "thresholds",
+          "verdict"
+        ]
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/lsa_rehab_20261211/f16_d32k_clean_confirm.json",
+        "bytes": 388,
+        "top_level_keys": [
+          "base_mean_ts",
+          "base_ts",
+          "ci95_ratio",
+          "ctk",
+          "ctv",
+          "depth",
+          "lsa_mean_ts",
+          "lsa_ts",
+          "n_pairs",
+          "pair_ratios",
+          "speedup_pct",
+          "speedup_ratio"
+        ]
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/lsa_rehab_20261211/lsa_quality_32k_ckpt.jsonl",
+        "bytes": 161396,
+        "record_types": [
+          "checkpoint_header",
+          "paired_result"
+        ],
+        "keys": [
+          "dense_correct",
+          "dense_latency_ms",
+          "dense_text",
+          "dense_tokens",
+          "dense_valid",
+          "expected",
+          "first_divergence_pos",
+          "forward_klds",
+          "invalid_reason",
+          "item_id",
+          "lsa_correct",
+          "lsa_latency_ms",
+          "lsa_text",
+          "lsa_tokens",
+          "lsa_valid",
+          "manifest_sha256",
+          "record_type",
+          "schema",
+          "seed",
+          "split",
+          "symmetric_klds",
+          "task_type",
+          "top1_matches"
+        ],
+        "records": 17
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/qsa_topk_traces_20261212/qwen4_q4km_d131072_n64_topk.bin",
+        "bytes": 5173560,
+        "schema": "QSA top-k int32 indices, no scores"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/qsa_topk_traces_20261212/qwen4_q4km_d32768_n64_topk.bin",
+        "bytes": 5173560,
+        "schema": "QSA top-k int32 indices, no scores"
+      }
+    ],
+    "compatible": [],
+    "verdict": "BLOCKED_MISSING_HEAD_LOGITS"
+  },
+  "synthetic_diagnostics": [
+    {
+      "context": 32768,
+      "heads": 8,
+      "distribution": "spike",
+      "proxy_coverage": [
+        0.9373752161259616,
+        0.9328095452900023,
+        0.9069308592017066,
+        0.9336631793887182,
+        0.9366532087635705,
+        0.9041276142023905,
+        0.9275347939022759,
+        0.9351971635443198
+      ],
+      "attention_coverage": [
+        0.9161154354060883,
+        0.9181664510525649,
+        0.8853886222025819,
+        0.8939841920450683,
+        0.8924580270848435,
+        0.8867307666193579,
+        0.8957788232489454,
+        0.920976552749632
+      ],
+      "samples": 8,
+      "bad_samples": 0,
+      "error_threshold": 0.5,
+      "auroc_bad_vs_one_minus_coverage": null,
+      "thresholds": {
+        "0.9": {
+          "accepted": 8,
+          "false_accept_rate_among_bad": null,
+          "bad_fraction_among_accepted": 0.0
+        },
+        "0.95": {
+          "accepted": 0,
+          "false_accept_rate_among_bad": null,
+          "bad_fraction_among_accepted": null
+        },
+        "0.99": {
+          "accepted": 0,
+          "false_accept_rate_among_bad": null,
+          "bad_fraction_among_accepted": null
+        }
+      }
+    },
+    {
+      "context": 32768,
+      "heads": 8,
+      "distribution": "flat",
+      "proxy_coverage": [
+        0.3264307529660918,
+        0.32932645279909895,
+        0.32760258051623087,
+        0.32958585628901993,
+        0.32764638620684006,
+        0.3299318666780023,
+        0.3280377601952118,
+        0.3258828139208869
+      ],
+      "attention_coverage": [
+        0.1281032323174098,
+        0.1281185749320984,
+        0.12809692922032578,
+        0.12798546953404571,
+        0.12809437214401267,
+        0.1279360978584938,
+        0.12782914122600492,
+        0.12772519839043958
+      ],
+      "samples": 8,
+      "bad_samples": 8,
+      "error_threshold": 0.5,
+      "auroc_bad_vs_one_minus_coverage": null,
+      "thresholds": {
+        "0.9": {
+          "accepted": 0,
+          "false_accept_rate_among_bad": 0.0,
+          "bad_fraction_among_accepted": null
+        },
+        "0.95": {
+          "accepted": 0,
+          "false_accept_rate_among_bad": 0.0,
+          "bad_fraction_among_accepted": null
+        },
+        "0.99": {
+          "accepted": 0,
+          "false_accept_rate_among_bad": 0.0,
+          "bad_fraction_among_accepted": null
+        }
+      }
+    },
+    {
+      "context": 32768,
+      "heads": 8,
+      "distribution": "heavy_tail",
+      "proxy_coverage": [
+        0.7845308109574154,
+        0.7818606029051817,
+        0.7887205818295615,
+        0.7812177697927062,
+        0.7775568794458646,
+        0.7738883596044491,
+        0.7812995096906263,
+        0.7884008575473243
+      ],
+      "attention_coverage": [
+        0.6983045791003811,
+        0.7025049775577547,
+        0.7015664045943149,
+        0.6986722021634677,
+        0.6974618821846782,
+        0.6938618165670086,
+        0.7014998411592029,
+        0.7055476282997474
+      ],
+      "samples": 8,
+      "bad_samples": 0,
+      "error_threshold": 0.5,
+      "auroc_bad_vs_one_minus_coverage": null,
+      "thresholds": {
+        "0.9": {
+          "accepted": 0,
+          "false_accept_rate_among_bad": null,
+          "bad_fraction_among_accepted": null
+        },
+        "0.95": {
+          "accepted": 0,
+          "false_accept_rate_among_bad": null,
+          "bad_fraction_among_accepted": null
+        },
+        "0.99": {
+          "accepted": 0,
+          "false_accept_rate_among_bad": null,
+          "bad_fraction_among_accepted": null
+        }
+      }
+    },
+    {
+      "context": 65536,
+      "heads": 8,
+      "distribution": "spike",
+      "proxy_coverage": [
+        0.8776664029720675,
+        0.8850389588931173,
+        0.8720753766647933,
+        0.8637742413093332,
+        0.8799027177406868,
+        0.8780912302866332,
+        0.8882971315826554,
+        0.8853550482407267
+      ],
+      "attention_coverage": [
+        0.835383230027414,
+        0.8439037434460872,
+        0.8356626939639903,
+        0.823460782876818,
+        0.8597021741949317,
+        0.8191579591572815,
+        0.8510716544446527,
+        0.8488209232018764
+      ],
+      "samples": 8,
+      "bad_samples": 0,
+      "error_threshold": 0.5,
+      "auroc_bad_vs_one_minus_coverage": null,
+      "thresholds": {
+        "0.9": {
+          "accepted": 0,
+          "false_accept_rate_among_bad": null,
+          "bad_fraction_among_accepted": null
+        },
+        "0.95": {
+          "accepted": 0,
+          "false_accept_rate_among_bad": null,
+          "bad_fraction_among_accepted": null
+        },
+        "0.99": {
+          "accepted": 0,
+          "false_accept_rate_among_bad": null,
+          "bad_fraction_among_accepted": null
+        }
+      }
+    },
+    {
+      "context": 65536,
+      "heads": 8,
+      "distribution": "flat",
+      "proxy_coverage": [
+        0.329367267214589,
+        0.3288275249422873,
+        0.32781172626031946,
+        0.3290506167775241,
+        0.32859541696845207,
+        0.3298406202294277,
+        0.32858910048032075,
+        0.32792768019408036
+      ],
+      "attention_coverage": [
+        0.12771111312275313,
+        0.1279527117579109,
+        0.12822986049823953,
+        0.12776652329790303,
+        0.12752576061637672,
+        0.12785090903473229,
+        0.1280672426632311,
+        0.1279385092945427
+      ],
+      "samples": 8,
+      "bad_samples": 8,
+      "error_threshold": 0.5,
+      "auroc_bad_vs_one_minus_coverage": null,
+      "thresholds": {
+        "0.9": {
+          "accepted": 0,
+          "false_accept_rate_among_bad": 0.0,
+          "bad_fraction_among_accepted": null
+        },
+        "0.95": {
+          "accepted": 0,
+          "false_accept_rate_among_bad": 0.0,
+          "bad_fraction_among_accepted": null
+        },
+        "0.99": {
+          "accepted": 0,
+          "false_accept_rate_among_bad": 0.0,
+          "bad_fraction_among_accepted": null
+        }
+      }
+    },
+    {
+      "context": 65536,
+      "heads": 8,
+      "distribution": "heavy_tail",
+      "proxy_coverage": [
+        0.7754598026063061,
+        0.777252189573011,
+        0.7797003564312996,
+        0.7810721223861202,
+        0.7806146803951786,
+        0.7891489852202499,
+        0.7799557580871048,
+        0.7850047409292445
+      ],
+      "attention_coverage": [
+        0.6968484627737243,
+        0.6928807977736686,
+        0.6963198695919809,
+        0.6889270151225229,
+        0.6947190179519493,
+        0.7002205314972132,
+        0.6970388791161064,
+        0.7055552737671171
+      ],
+      "samples": 8,
+      "bad_samples": 0,
+      "error_threshold": 0.5,
+      "auroc_bad_vs_one_minus_coverage": null,
+      "thresholds": {
+        "0.9": {
+          "accepted": 0,
+          "false_accept_rate_among_bad": null,
+          "bad_fraction_among_accepted": null
+        },
+        "0.95": {
+          "accepted": 0,
+          "false_accept_rate_among_bad": null,
+          "bad_fraction_among_accepted": null
+        },
+        "0.99": {
+          "accepted": 0,
+          "false_accept_rate_among_bad": null,
+          "bad_fraction_among_accepted": null
+        }
+      }
+    }
+  ],
+  "timing": {
+    "full_score_pass_median_ns": 342273.0,
+    "coverage_from_precomputed_lse_median_ns": 7600.0,
+    "overhead_percent": 2.22044975794176,
+    "repeats": 15,
+    "scope": "NumPy CPU microbenchmark; excludes computing both LSEs and production integration"
+  },
+  "gate": {
+    "auroc_min": 0.85,
+    "overhead_percent_max": 2
+  },
+  "limitations": "Synthetic omitted attention mass is an error proxy, not KLD. Timing excludes LSE production; GO requires production overhead validation. Qwen head-level over-accept risk requires paired captures.",
+  "capture_needed": "Capture per-step per-head scorer selected/all LSE and aligned dense-vs-sparse error, with error metric and threshold calibrated, before LSA-CPU-COVERAGE-GATE-1."
+}

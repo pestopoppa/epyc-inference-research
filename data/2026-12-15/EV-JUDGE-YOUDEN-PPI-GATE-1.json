@@ -1,0 +1,181 @@
+{
+  "task": "EV-JUDGE-YOUDEN-PPI-GATE-1",
+  "synthetic_diagnostic": {
+    "counts": {
+      "tp": 43825,
+      "fp": 15895,
+      "tn": 29193,
+      "fn": 11087
+    },
+    "sensitivity": 0.798095134032634,
+    "specificity": 0.6474671753016323,
+    "fpr": 0.35253282469836766,
+    "youden_j": 0.44556230933426644,
+    "sensitivity_ci": {
+      "wilson": [
+        0.7947168409070611,
+        0.8014317226098793
+      ],
+      "clopper_pearson": [
+        0.7947128195450232,
+        0.8014459123581669
+      ]
+    },
+    "specificity_ci": {
+      "wilson": [
+        0.6430449074061788,
+        0.6518643171847964
+      ],
+      "clopper_pearson": [
+        0.6430368265608026,
+        0.6518785290059618
+      ]
+    },
+    "k1_pass_rate": 0.5972,
+    "k1_pass_rate_ci": {
+      "wilson": [
+        0.5941564683664694,
+        0.6002360641244443
+      ],
+      "clopper_pearson": [
+        0.5941523628301806,
+        0.600241998447693
+      ]
+    },
+    "retry_curve": {
+      "1": {
+        "judge_pass_rate": 0.5972,
+        "inflation_vs_k1": 0.0
+      },
+      "2": {
+        "judge_pass_rate": 0.83775216,
+        "inflation_vs_k1": 0.24055216000000001
+      },
+      "3": {
+        "judge_pass_rate": 0.934646570048,
+        "inflation_vs_k1": 0.33744657004800005
+      },
+      "5": {
+        "judge_pass_rate": 0.9893965471536967,
+        "inflation_vs_k1": 0.3921965471536968
+      },
+      "10": {
+        "judge_pass_rate": 0.9998875667877363,
+        "inflation_vs_k1": 0.4026875667877363
+      }
+    },
+    "curve_assumptions": "independent identically distributed attempts; report is any judge PASS",
+    "gate": "NOT_FLAGGED",
+    "gate_policy": "unsafe if J <= 0 or J < 0.3 and FPR >= 0.2; heuristic, not authorization"
+  },
+  "synthetic_optional_stopping": {
+    "1": {
+      "label": "synthetic",
+      "ground_truth_selected": 0.54971,
+      "naive_judge_pass_rate": 0.59791,
+      "ppi": {
+        "estimate": 0.5441857438851829,
+        "ci95": [
+          0.4934271977533339,
+          0.594944290017032
+        ],
+        "lambda_hat": 0.4674550232464129,
+        "n_pool": 100000,
+        "n_gold": 2000,
+        "n_tune": 1000,
+        "interval": "finite-sample Hoeffding union bound; independent tuning, gold and pool",
+        "assumptions": "independent representative i.i.d. loops; gold is correct; fixed retry budget and selection rule"
+      },
+      "naive_minus_truth": 0.04820000000000002,
+      "ppi_minus_truth": -0.0055242561148171054
+    },
+    "2": {
+      "label": "synthetic",
+      "ground_truth_selected": 0.66297,
+      "naive_judge_pass_rate": 0.83939,
+      "ppi": {
+        "estimate": 0.6512095032751222,
+        "ci95": [
+          0.6026243463944317,
+          0.6997946601558126
+        ],
+        "lambda_hat": 0.40992639612656295,
+        "n_pool": 100000,
+        "n_gold": 2000,
+        "n_tune": 1000,
+        "interval": "finite-sample Hoeffding union bound; independent tuning, gold and pool",
+        "assumptions": "independent representative i.i.d. loops; gold is correct; fixed retry budget and selection rule"
+      },
+      "naive_minus_truth": 0.17642000000000002,
+      "ppi_minus_truth": -0.011760496724877778
+    },
+    "3": {
+      "label": "synthetic",
+      "ground_truth_selected": 0.7047,
+      "naive_judge_pass_rate": 0.93454,
+      "ppi": {
+        "estimate": 0.6927396175356185,
+        "ci95": [
+          0.6383985215199477,
+          0.7470807135512894
+        ],
+        "lambda_hat": 0.5622834927876044,
+        "n_pool": 100000,
+        "n_gold": 2000,
+        "n_tune": 1000,
+        "interval": "finite-sample Hoeffding union bound; independent tuning, gold and pool",
+        "assumptions": "independent representative i.i.d. loops; gold is correct; fixed retry budget and selection rule"
+      },
+      "naive_minus_truth": 0.22984000000000004,
+      "ppi_minus_truth": -0.01196038246438147
+    },
+    "5": {
+      "label": "synthetic",
+      "ground_truth_selected": 0.73264,
+      "naive_judge_pass_rate": 0.98996,
+      "ppi": {
+        "estimate": 0.7340362903225806,
+        "ci95": [
+          0.6738310495243361,
+          0.794241531120825
+        ],
+        "lambda_hat": 0.7175047438330154,
+        "n_pool": 100000,
+        "n_gold": 2000,
+        "n_tune": 1000,
+        "interval": "finite-sample Hoeffding union bound; independent tuning, gold and pool",
+        "assumptions": "independent representative i.i.d. loops; gold is correct; fixed retry budget and selection rule"
+      },
+      "naive_minus_truth": 0.25732,
+      "ppi_minus_truth": 0.0013962903225805956
+    },
+    "10": {
+      "label": "synthetic",
+      "ground_truth_selected": 0.73483,
+      "naive_judge_pass_rate": 0.99987,
+      "ppi": {
+        "estimate": 0.737,
+        "ci95": [
+          0.7039015610841165,
+          0.7700984389158835
+        ],
+        "lambda_hat": 0.0,
+        "n_pool": 100000,
+        "n_gold": 2000,
+        "n_tune": 1000,
+        "interval": "finite-sample Hoeffding union bound; independent tuning, gold and pool",
+        "assumptions": "independent representative i.i.d. loops; gold is correct; fixed retry budget and selection rule"
+      },
+      "naive_minus_truth": 0.26504000000000005,
+      "ppi_minus_truth": 0.0021700000000000053
+    }
+  },
+  "local_gold": {
+    "source": "/mnt/raid0/llm/tmp/e23_smoke_1506_1510_archive/autopilot_journal_1.jsonl",
+    "label": "local records",
+    "paired_gold_judge_rows": 0,
+    "status": "no explicit paired correct/judge_pass labels; no judge inferred"
+  },
+  "caveat": "intake-4102 is abstract-only; paper derivations and implementation unverified. Synthetic results are not a replication.",
+  "estimand": "true correctness of the final selected attempt, including the last attempt when no judge passes"
+}
