@@ -1326,7 +1326,8 @@ server_mode:
       kv_geometry_source: 'GGUF header: 40 layers * 1 KV head * ((512+64) K + 512 V) * 2 / 1024; conservative uncompressed upper bound'
     chat_template_kwargs:
       preserve_thinking: true
-      enable_thinking: false
+      enable_thinking: true
+      reasoning_effort: 20
     model_role: deepseek_v41_flash_mxfp4_cpu_local
     chat_template:
       served_template_sha256: 4cab67bd5c8e33f4a06c0bd5f81d454fc9820ff2d288490ef990e609ee4bc7a8
