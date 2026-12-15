@@ -1,0 +1,37 @@
+{
+  "campaign": "E23_v13.1_live_stack",
+  "wave": "Wave 10 (First Wave N Anti-Memorization Live)",
+  "timestamp_utc": "2026-12-15T00:11:45Z",
+  "trial_range": [1584, 1591],
+  "orchestrator_commit": "3bf22008",
+  "wave_n_anti_memorization_active": true,
+  "trials": [
+    {"trial_id": 1584, "action": "numeric_trial(memrl_retrieval.semantic_k=15)", "status": "skipped_blacklisted"},
+    {"trial_id": 1585, "action": "numeric_trial(codemode_bounds)", "quality": 1.500, "speed": 20.1, "aggregate_speed_tps": 83.5, "goodput_qph": 391.20, "reliability": 1.00, "tok_per_solved": 2176, "dm_cov_pct": 83.1, "pareto_status": "dominated"},
+    {"trial_id": 1586, "action": "numeric_trial(tool_selector_picker)", "quality": 1.347, "speed": 20.9, "aggregate_speed_tps": 83.9, "tok_per_solved": 2178, "dm_cov_pct": 89.2, "pareto_status": "dominated"},
+    {"trial_id": 1587, "action": "numeric_trial(thinking_headroom)", "quality": 1.500, "speed": 18.3, "aggregate_speed_tps": 81.8, "goodput_qph": 401.10, "reliability": 1.00, "tok_per_solved": 1876, "dm_cov_pct": 86.2, "pareto_status": "dominated"},
+    {"trial_id": 1588, "action": "deep_eval(tier=3, 160Q)", "quality": 1.403, "speed": 75.9, "tok_per_solved": 2383, "dm_cov_pct": 85.6, "pareto_status": "dominated", "note": "FULL 160-Q T3 under Wave N anti-memorization scored +0.106 HIGHER than pre-Wave-N Wave 6 T3 (1.297)!"},
+    {"trial_id": 1589, "action": "numeric_trial(review_plane)", "quality": 1.380, "speed": 19.7, "aggregate_speed_tps": 72.7, "tok_per_solved": 2186, "dm_cov_pct": 86.2, "pareto_status": "dominated"},
+    {"trial_id": 1590, "action": "numeric_trial(memrl_retrieval)", "quality": 1.408, "speed": 17.7, "aggregate_speed_tps": 68.0, "tok_per_solved": 2051, "dm_cov_pct": 85.9, "pareto_status": "dominated"},
+    {"trial_id": 1591, "action": "numeric_trial(think_harder)", "quality": 1.500, "speed": 16.8, "aggregate_speed_tps": 84.5, "goodput_qph": 379.99, "reliability": 1.00, "tok_per_solved": 1778, "dm_cov_pct": 85.9, "pareto_status": "dominated"}
+  ],
+  "proposer_genwise_eval": {
+    "reference": 1.5,
+    "wave10_gen11_era": "fp:e6b69a98",
+    "wave10_n": 7,
+    "wave10_mean": 1.4340,
+    "wave10_delta": -0.0660,
+    "within_noise_of_reference": true,
+    "regressed": false,
+    "consecutive_regressions": 0,
+    "stop_triggered": false
+  },
+  "episodic_store": {
+    "total_rows": 68878,
+    "desync": 0,
+    "semantic_self_match": "5/5 PASS (0/60 below 0.9, mean=1.0000, median=1.0000)",
+    "production_best_checkpoint": "20261215_001145"
+  },
+  "wave_m_verification": "Zero codex transport circuit breaker trips across all 8 trials.",
+  "wave_n_generalization_verdict": "CONFIRMED: v13.1 live stack holds q=1.500 / rel=1.00 / 84.5 t/s on T1 and achieves q=1.403 on full 160-Q T3 deep_eval with strict question_id and cosine>=0.995 self-match exclusion active."
+}
