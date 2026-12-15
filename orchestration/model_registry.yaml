@@ -1339,8 +1339,8 @@ server_mode:
     previous_wiring: architect_general_8083
     previous_model: /mnt/raid0/llm/models/Qwen3.5-122B-A10B-MTP-GGUF/UD-Q4_K_M/Qwen3.5-122B-A10B-UD-Q4_K_M-00001-of-00003.gguf
     agent_file_compression_operating_point: aggressive
-    model: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf
-    memory_gb: 467.16
+    model: /mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf
+    memory_gb: 403.30
     tier: hot
     acceleration:
       type: baseline
@@ -1366,7 +1366,7 @@ server_mode:
     throughput: null
     throughput_measured_at_context: 8192
     benchmark_date: null
-    model_path: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf
+    model_path: /mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf
     device: none
     ngl: 0
     chat_template_file: /mnt/raid0/llm/models/chat-templates/deepseek-v41-flash-epyc-v1.jinja
@@ -1380,7 +1380,7 @@ server_mode:
         status: staged_not_wired
         exclusive_with: architect_critic  # same card (ROCm1)
         binary: /mnt/raid0/llm/worktrees-cow/worktrees/s1-v13-multigpu-moecache-20261211/build-hip/bin/llama-server
-        model: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf
+        model: /mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf
         env:
           HIP_VISIBLE_DEVICES: '1'
           GGML_CUDA_NO_PINNED: '1'
@@ -1409,7 +1409,7 @@ server_mode:
         status: promoted_v13_production
         kernel_pin: production-consolidated-v13.1@b50185a54 / b11518
         note: v13 operator-approved production placement for :8074 (name kept for schema stability; shape is now 48T). DS41F 468B MXFP4 gets 100% clean cool Nodes 2+3 (48-95), ZERO core overlap with Node 0/1 services (see node01_light_services). v12 primary above (CPU_32T_COOL_DISJOINT, 32T) is the fallback; when ROCm1 GPU_Q2_LANE (64-71) is active use that instead.
-        model: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf
+        model: /mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf
         env: {HIP_VISIBLE_DEVICES: '-1', LLAMA_DSV41_SPARSE: '1', OMP_NUM_THREADS: '48'}
         numactl: --cpunodebind=2,3 --interleave=2,3
         cpus: 48-95  # full cool Nodes 2+3; 0% traffic on Node 0/1; strictly disjoint from 0-47 (:8000/:8090/:9000/:9002)
@@ -1419,10 +1419,10 @@ server_mode:
         chat_template_file: /mnt/raid0/llm/models/chat-templates/deepseek-v41-flash-epyc-v1.jinja  # pinned; same as architect_general.chat_template_file
         operator_stated_tps: 15  # approximate, operator-supplied; no receipt cited, so unverified
         gpu1_concurrent_shape: {cpu_shape: CPU_32T_COOL_DISJOINT, cpus: '48-63,80-95', threads: 32, omp_num_threads: '32', reason: excludes ROCm1 GPU_Q2_LANE 64-71}
-        lora_adapter: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/ds41f-1017-heretic-s25-lora.gguf  # 2.03 MB, 76 F32 tensors on blk.2..39.attn_output_b.weight; zero 468 GB duplication
-        lora_flag: --lora /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/ds41f-1017-heretic-s25-lora.gguf
-        lora_scaled_example: --lora-scaled /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/ds41f-1017-heretic-s25-lora.gguf:0.8  # scale 0.8 (s=2.0): Mean KLD 0.0113 / median 0.00033 / 97.89% top-1; scale 1.0 (s=2.5): Mean KLD 0.0136 / median 0.00040 / 97.38% top-1
-        lora_evidence: {receipt: data/p2-cpu-probes/DS41F-HERETIC-RANK1-LORA-AB-20261213.json, commit: 'EIR@db71c70d1', operator_override: 'eval-tower-program.md rule #4 overridden by operator 2026-12-13', live_paired_ab: '+0.21%..+0.85% decode, 0 NaN/Inf, 0/4 refusals'}
+        lora_adapter: /mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/lora/DeepSeek-V4.1-Flash-1214-Uncensored-LoRA.gguf  # 439 MiB
+        lora_flag: --lora /mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/lora/DeepSeek-V4.1-Flash-1214-Uncensored-LoRA.gguf
+        lora_scaled_example: --lora-scaled /mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/lora/DeepSeek-V4.1-Flash-1214-Uncensored-LoRA.gguf:0.8
+        lora_sha256: ad8274802a3d9c53035052f592e4b0101f30164a79540c6a43bc9bf69158a4f6
         lora_kernel_note: production-consolidated-v13.1@b50185a54 (b11518) LIVE (operator cutover executed 2026-12-13)
       node01_light_services:
         status: promoted_v13_production
@@ -2549,26 +2549,27 @@ roles:
       type: local
     # Launch shape and numactl policy: server_mode.architect_general.recipe.
     model:
-      name: DeepSeek-V4.1-Flash-1017-MXFP4
-      path: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf
-      quant: MXFP4
+      name: DeepSeek-V4.1-Flash-1214-AD-MXFP4
+      path: /mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf
+      quant: AD-MXFP4
       architecture: deepseek41
       ctx_max: 1048576
-      split_count: 9
+      split_count: 10
       use_chat_api: true
-      size_gb: 467.16
-      hf_repo: antirez/deepseek-v4.1-flash-gguf
-      hf_revision: 9dcee51692e6540f697141fc98b097e3c96492a3
-      sha256: 636918b09de6253bf41af29f06aac3ceeda220e46379d8a2058ef92c4e433ed8
+      size_gb: 403.3
+      hf_repo: AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF
+      hf_revision: main
+      sha256: f7999b2a81cd6dd83cd993d4675e043b6769b1e3d0abca8545903116a9fac3ef
       shard_sha256:
-        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00002-of-00009.gguf: b26d3fc1e6ae1be6c52665542f3c1fee6a33791478f26e6cd90b5a75940a9f96
-        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00003-of-00009.gguf: 20c7fe7adb0578336d8a5e5f9eed521aeb88e8c119ba46e0916cdaab28931c80
-        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00004-of-00009.gguf: 67592ba15870c4292a615666adcc2736b53cc345b2cccb1c36710a0a6caf15b4
-        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00005-of-00009.gguf: ecd04e0aa71bfab8cfe79ea7fef7f35b6be0b6772455139e2081d6ce1dcc18ed
-        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00006-of-00009.gguf: 88214e0cc80fbae578b80c114527e6ce725199684e0b6849475c7d00b3d0f54c
-        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00007-of-00009.gguf: 38939faf3e4258f3ae333f0fa1954ce89515b75ceee90d37bf4ebe5fafe285e6
-        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00008-of-00009.gguf: a9d1634da2ac57459a64b10b69ddedfadda7dcde0e71ca6e55bea7c293c4a9f0
-        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00009-of-00009.gguf: b9832b355288c005da6ef444d02424464dd27f6ebdefeadbec2244264eb65285
+        DeepSeek-V4.1-Flash-1214-AD-MXFP4-00002-of-00010.gguf: 6426e005ff89b1785bfa1d40e0db4dda2e2d6a60a504a77d588dd7b91129d351
+        DeepSeek-V4.1-Flash-1214-AD-MXFP4-00003-of-00010.gguf: 818094fe3abcbdf701611469635cc1be0afeb114e7e6bbe1055286d89d606e6c
+        DeepSeek-V4.1-Flash-1214-AD-MXFP4-00004-of-00010.gguf: f86d1dbe82762e3fe9db9642587e41bdb50d81753b395c965c06e57e90a94764
+        DeepSeek-V4.1-Flash-1214-AD-MXFP4-00005-of-00010.gguf: 389bd3bcb20f9fe69250cdcaf96d93131aad42eda587cba9fbd18ac9c06fea9f
+        DeepSeek-V4.1-Flash-1214-AD-MXFP4-00006-of-00010.gguf: aa74f6811c09f5a1e61025f9fcea5eb69154bf9ab3cc8c6340628656bc6e5e13
+        DeepSeek-V4.1-Flash-1214-AD-MXFP4-00007-of-00010.gguf: c49234173f4a1f24cacf44bb2c9211c3207584821ddfeaa86353e71b1aa9c191
+        DeepSeek-V4.1-Flash-1214-AD-MXFP4-00008-of-00010.gguf: 1b3f7dc43a8b395e01f4f8d9556875d2cfd5a195ef73d97c972e606a472bb20f
+        DeepSeek-V4.1-Flash-1214-AD-MXFP4-00009-of-00010.gguf: 42ed0cf63fa53226faab010ab42731221f49b9e8db1a10f0fc7534deee81a214
+        DeepSeek-V4.1-Flash-1214-AD-MXFP4-00010-of-00010.gguf: b57cebc240b5963a931c2fd9537aedecebc677f287995ed54657b9d4aa09103c
       uploader_class: allowlisted_requantizer
     candidate_roles:
     - architect
@@ -11389,26 +11390,27 @@ roles:
     tier: C
     description: Operator-authorized v12 CPU architect, target only; Flash-Next remains the registered fallback.
     model:
-      name: DeepSeek-V4.1-Flash-1017-MXFP4
-      path: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf
-      quant: MXFP4
+      name: DeepSeek-V4.1-Flash-1214-AD-MXFP4
+      path: /mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf
+      quant: AD-MXFP4
       architecture: deepseek41
       ctx_max: 1048576
-      split_count: 9
+      split_count: 10
       use_chat_api: true
-      size_gb: 467.16
-      hf_repo: antirez/deepseek-v4.1-flash-gguf
-      hf_revision: 9dcee51692e6540f697141fc98b097e3c96492a3
-      sha256: 636918b09de6253bf41af29f06aac3ceeda220e46379d8a2058ef92c4e433ed8
+      size_gb: 403.3
+      hf_repo: AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF
+      hf_revision: main
+      sha256: f7999b2a81cd6dd83cd993d4675e043b6769b1e3d0abca8545903116a9fac3ef
       shard_sha256:
-        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00002-of-00009.gguf: b26d3fc1e6ae1be6c52665542f3c1fee6a33791478f26e6cd90b5a75940a9f96
-        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00003-of-00009.gguf: 20c7fe7adb0578336d8a5e5f9eed521aeb88e8c119ba46e0916cdaab28931c80
-        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00004-of-00009.gguf: 67592ba15870c4292a615666adcc2736b53cc345b2cccb1c36710a0a6caf15b4
-        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00005-of-00009.gguf: ecd04e0aa71bfab8cfe79ea7fef7f35b6be0b6772455139e2081d6ce1dcc18ed
-        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00006-of-00009.gguf: 88214e0cc80fbae578b80c114527e6ce725199684e0b6849475c7d00b3d0f54c
-        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00007-of-00009.gguf: 38939faf3e4258f3ae333f0fa1954ce89515b75ceee90d37bf4ebe5fafe285e6
-        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00008-of-00009.gguf: a9d1634da2ac57459a64b10b69ddedfadda7dcde0e71ca6e55bea7c293c4a9f0
-        DeepSeek-V4.1-Flash-1017-MXFP4-experts-00009-of-00009.gguf: b9832b355288c005da6ef444d02424464dd27f6ebdefeadbec2244264eb65285
+        DeepSeek-V4.1-Flash-1214-AD-MXFP4-00002-of-00010.gguf: 6426e005ff89b1785bfa1d40e0db4dda2e2d6a60a504a77d588dd7b91129d351
+        DeepSeek-V4.1-Flash-1214-AD-MXFP4-00003-of-00010.gguf: 818094fe3abcbdf701611469635cc1be0afeb114e7e6bbe1055286d89d606e6c
+        DeepSeek-V4.1-Flash-1214-AD-MXFP4-00004-of-00010.gguf: f86d1dbe82762e3fe9db9642587e41bdb50d81753b395c965c06e57e90a94764
+        DeepSeek-V4.1-Flash-1214-AD-MXFP4-00005-of-00010.gguf: 389bd3bcb20f9fe69250cdcaf96d93131aad42eda587cba9fbd18ac9c06fea9f
+        DeepSeek-V4.1-Flash-1214-AD-MXFP4-00006-of-00010.gguf: aa74f6811c09f5a1e61025f9fcea5eb69154bf9ab3cc8c6340628656bc6e5e13
+        DeepSeek-V4.1-Flash-1214-AD-MXFP4-00007-of-00010.gguf: c49234173f4a1f24cacf44bb2c9211c3207584821ddfeaa86353e71b1aa9c191
+        DeepSeek-V4.1-Flash-1214-AD-MXFP4-00008-of-00010.gguf: 1b3f7dc43a8b395e01f4f8d9556875d2cfd5a195ef73d97c972e606a472bb20f
+        DeepSeek-V4.1-Flash-1214-AD-MXFP4-00009-of-00010.gguf: 42ed0cf63fa53226faab010ab42731221f49b9e8db1a10f0fc7534deee81a214
+        DeepSeek-V4.1-Flash-1214-AD-MXFP4-00010-of-00010.gguf: b57cebc240b5963a931c2fd9537aedecebc677f287995ed54657b9d4aa09103c
       uploader_class: allowlisted_requantizer
     drafters: {}
     acceleration:
@@ -12806,6 +12808,14 @@ deprecated_models:
       Operator-approved 2026-11-09 disk reclaim (NIB2-65 safe set). Catalogue-only candidate, no live role bound;
       roles.qwen3_4b_thinking_2507_local_q8 and roles.thinking_qwen3_4b_thinking_2507 deprecated in the same change.
     deleted: 2026-11-09
+  - model: DeepSeek-V4.1-Flash-1017-MXFP4 (9 shards)
+    path_was: /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf
+    size_gb: 467.16
+    reason: >-
+      Superseded by DeepSeek-V4.1-Flash-1214-AD-MXFP4 (10 shards, 403.30 GB) + Uncensored LoRA (439 MiB)
+      live on :8074 via dual-schema v13.1.1@a9333421a (14.43 t/s, 404.4 GiB RSS). Deleted on operator
+      directive 2026-12-15 together with unused unsloth 8.2 GiB copy (~476 GiB reclaimed).
+    deleted: 2026-12-15
 
 
 
