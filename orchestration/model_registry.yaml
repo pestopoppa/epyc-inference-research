@@ -13891,22 +13891,41 @@ champion_kernel_profiles:
             cpu_48t_mxfp4_mul_mat_id_n1_us: 21.95
             mi210_mxfp4_n8_us: 89.50
         routing_decider_domain:
-          model: elephant-1-decision.Q8_0.gguf
-          device: GPU
-          recommended_topology: mi210_shared_hip0
+          model: elephant-1.Q8_0.gguf
+          device: CPU
+          recommended_topology: half_cpu
           feature_flag: typed_decisions_cpu_sidecar
           feature_flag_default: false
-          orchestrator_commit: b3da44c4
+          orchestrator_commit: 3c6d38b6
           env:
-            HIP_VISIBLE_DEVICES: '0'
             LLAMA_QWEN35_EULER_LOOP: '14:18:2:block:0.0:overwrite'
           cli_flags:
+            - -ngl
+            - '0'
+            - -dev
+            - none
+            - -t
+            - '48'
+          live_gpu_placement_20261215:
+            status: active_production
+            operator_approved_gpu_move: true
+            port: 8197
+            model: elephant-1-decision.Q8_0.gguf
+            device: GPU
+            recommended_topology: mi210_shared_hip0
+            gpu_bus: '0000:43:00.0'
+            shared_with_port: 8070
+            orchestrator_commit: b3da44c4
+            env:
+              HIP_VISIBLE_DEVICES: '0'
+              LLAMA_QWEN35_EULER_LOOP: 14:18:2:block:0.0:overwrite
+            cli_flags:
             - --device
             - ROCm0
             - -ngl
             - '99'
             - -fa
-            - on
+            - 'on'
             - -t
             - '4'
             - -np
@@ -13923,11 +13942,7 @@ champion_kernel_profiles:
             - --checkpoint-min-step
             - '32'
             - --fit
-            - off
-          evidence_20261215:
-            operator_approved_gpu_move: true
-            gpu_bus: '0000:43:00.0'
-            shared_with_port: 8070
+            - 'off'
             vram_gib: 10.27
             cold_ms: 59.7
             warm_ms: 32.7
@@ -13945,21 +13960,40 @@ champion_kernel_profiles:
             receipt: data/c26-campaign-20261130/elephant1_euler_sweep_summary.json
         routing_decider_priority:
           model: KnowLine-4B-Gen5.5.Q8_0.gguf
-          device: GPU
-          recommended_topology: mi210_shared_hip0
+          device: CPU
+          recommended_topology: half_cpu
           feature_flag: typed_decisions_cpu_sidecar
           feature_flag_default: false
-          orchestrator_commit: b3da44c4
+          orchestrator_commit: 3c6d38b6
           env:
-            HIP_VISIBLE_DEVICES: '0'
             LLAMA_QWEN35_EULER_LOOP: '12:16:2:block:0.0:overwrite'
           cli_flags:
+            - -ngl
+            - '0'
+            - -dev
+            - none
+            - -t
+            - '48'
+          live_gpu_placement_20261215:
+            status: active_production
+            operator_approved_gpu_move: true
+            port: 8198
+            model: KnowLine-4B-Gen5.5.Q8_0.gguf
+            device: GPU
+            recommended_topology: mi210_shared_hip0
+            gpu_bus: '0000:43:00.0'
+            shared_with_port: 8070
+            orchestrator_commit: b3da44c4
+            env:
+              HIP_VISIBLE_DEVICES: '0'
+              LLAMA_QWEN35_EULER_LOOP: 12:16:2:block:0.0:overwrite
+            cli_flags:
             - --device
             - ROCm0
             - -ngl
             - '99'
             - -fa
-            - on
+            - 'on'
             - -t
             - '4'
             - -np
@@ -13976,11 +14010,7 @@ champion_kernel_profiles:
             - --checkpoint-min-step
             - '32'
             - --fit
-            - off
-          evidence_20261215:
-            operator_approved_gpu_move: true
-            gpu_bus: '0000:43:00.0'
-            shared_with_port: 8070
+            - 'off'
             vram_gib: 5.06
             cold_ms: 52.2
             warm_ms: 30.8
