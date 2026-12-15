@@ -1,0 +1,90 @@
+{
+  "experiment": "QUANT-LLVQ-SPHERICAL-GPTQ-1",
+  "seed": 91,
+  "arms": {
+    "euclidean_off": {
+      "layers": {
+        "linear": {
+          "weighted_mse": 0.2553211147581691,
+          "proxy_kld": 0.10566351080823333
+        },
+        "moe": {
+          "weighted_mse": 0.28518903824290415,
+          "proxy_kld": 0.1440486319063384
+        }
+      },
+      "weighted_mse": 0.2702550765005366,
+      "proxy_kld": 0.12485607135728587
+    },
+    "spherical_off": {
+      "layers": {
+        "linear": {
+          "weighted_mse": 0.25446739213639175,
+          "proxy_kld": 0.09715299348278175
+        },
+        "moe": {
+          "weighted_mse": 0.3263557120688187,
+          "proxy_kld": 0.1384416404697209
+        }
+      },
+      "weighted_mse": 0.2904115521026052,
+      "proxy_kld": 0.11779731697625133
+    },
+    "euclidean_on": {
+      "layers": {
+        "linear": {
+          "weighted_mse": 0.2935667568815296,
+          "proxy_kld": 0.11114436607953365
+        },
+        "moe": {
+          "weighted_mse": 0.2750563449720717,
+          "proxy_kld": 0.12162183263527664
+        }
+      },
+      "weighted_mse": 0.28431155092680066,
+      "proxy_kld": 0.11638309935740515
+    },
+    "spherical_on": {
+      "layers": {
+        "linear": {
+          "weighted_mse": 0.27413497988446905,
+          "proxy_kld": 0.10804779549468396
+        },
+        "moe": {
+          "weighted_mse": 0.25926508609440535,
+          "proxy_kld": 0.10814770897981699
+        }
+      },
+      "weighted_mse": 0.26670003298943723,
+      "proxy_kld": 0.10809775223725047
+    }
+  },
+  "spherical_minus_euclidean": {
+    "off": {
+      "weighted_mse": 0.020156475602068624,
+      "proxy_kld": -0.007058754381034538
+    },
+    "on": {
+      "weighted_mse": -0.01761151793736343,
+      "proxy_kld": -0.008285347120154676
+    }
+  },
+  "verdict": "HOLD",
+  "verdict_rule": "GO if both metrics improve in both rotation settings; DROP if both worsen in both; otherwise HOLD",
+  "accounting": {
+    "block_weights": 8,
+    "shape_index_bits": 8,
+    "gain_bits": 8,
+    "gain_step": 0.03125,
+    "codebook": "fixed deterministic 256 unit vectors, shared external specification",
+    "effective_bpw": 2.0,
+    "metadata": "fixed codebook, gain grid and Hadamard are shared specifications; no per-layer metadata or padding",
+    "finetune_tokens": 0
+  },
+  "limitations": [
+    "Synthetic heavy-tailed layers only; no model quality or throughput claim",
+    "Random spherical codebook is a mechanism proxy, not the Leech lattice or LLVQ codec",
+    "Codebook specification and transform compute are excluded from per-weight storage",
+    "Shell reset uses the current pre-update radius per eight output weights and future column"
+  ]
+}
