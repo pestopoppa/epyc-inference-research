@@ -68,6 +68,42 @@ def test_fixture_urls_are_rejected():
         assert not hsf4.is_production_url(url)
 
 
+def test_trajectory_turns_and_hit_rates(tmp_path):
+    base = {"schema": "epyc.orchestrator.trajectory_event.v1", "event": "turn",
+            "role": "frontdoor"}
+    records = [{**base, "prompt_tokens": 1000, "cached_prompt_tokens": 500},
+               {**base, "prompt_tokens": 8000, "cached_prompt_tokens": 0},
+               {**base, "prompt_tokens": 100, "cached_prompt_tokens": 150},
+               {**base, "prompt_tokens": 0, "cached_prompt_tokens": 0},
+               {**base, "event": "other", "prompt_tokens": 10, "cached_prompt_tokens": 0},
+               {**base, "schema": "other", "prompt_tokens": 10, "cached_prompt_tokens": 0}]
+    (tmp_path / "x.jsonl").write_text("\n".join(map(json.dumps, records)) + "\ninvalid\n")
+    turns = hsf4.mine_trajectories(str(tmp_path / "*.jsonl"))["frontdoor"]
+    assert [t["uncached"] for t in turns] == [500, 8000, 0]
+    table = hsf4.trajectory_summary(turns, 2)
+    assert table["hit_rate_requests"] == pytest.approx(2 / 3)
+    assert table["hit_rate_tokens"] == pytest.approx(650 / 9100)
+    assert [c["B"] for c in table["cuts"]] == list(hsf4.CUTS)
+    assert table["cuts"][0]["alpha_requests"] == pytest.approx(2 / 3)
+    assert table["cuts"][0]["alpha_uncached_tokens"] == pytest.approx(500 / 8500)
+    assert table["cuts"][3]["alpha_requests"] == 1
+    assert table["cuts"][0]["ceiling_requests"] == pytest.approx(1 / 3)
+    assert [c["mechanism"] for c in table["cuts"]] == [hsf4.CUT_MECHANISM[b] for b in hsf4.CUTS]
+
+
+def test_deepseek41_shared_sources_are_not_attention_layer_count():
+    meta = {"general.architecture": "deepseek41", "deepseek41.block_count": 4,
+            "deepseek41.attention.head_count": 2, "deepseek41.attention.head_count_kv": 1,
+            "deepseek41.attention.key_length": 4, "deepseek41.embedding_length": 8,
+            "deepseek41.attention.kv_source_layers": [1, 3],
+            "deepseek41.attention.compress_ratios": [0, 2, 2, 1]}
+    arch = hsf4.architecture(meta, [(f"blk.{i}.attn_kv.weight", [8, 4]) for i in range(4)])
+    assert arch["n_full_attention_layers"] == 4
+    assert arch["kv_source_layers"] == [1, 3]
+    row = hsf4.model_row(arch, "fp16", 8192, 0, {"test": 10}, None)
+    assert row["kv_bytes_per_token"] == 12
+
+
 def test_receipt_integrity():
     data = json.loads(RECEIPT.read_text())
     assert data["schema"] == hsf4.SCHEMA and data["inference_run"] is False

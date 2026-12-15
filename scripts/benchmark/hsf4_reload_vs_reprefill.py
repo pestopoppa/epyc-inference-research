@@ -8,6 +8,7 @@ append lengths from llama-server logs (per server) and dispatch/serving_call JSO
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import re
 import statistics
@@ -151,6 +152,9 @@ def architecture(meta: dict, tensors: list) -> dict:
     recurrent = {int(m.group(1)) for name, _ in tensors
                  if (m := re.match(r"blk\.(\d+)\.ssm_", name)) and int(m.group(1)) < n_layers}
     full = sorted(attn_layers - recurrent)
+    kv_sources = get("attention.kv_source_layers", []) if arch == "deepseek41" else []
+    if arch == "deepseek41":
+        full = list(range(n_layers))
     used, total = get("expert_used_count"), get("expert_count")
     active = 0.0
     for name, shape in tensors:
@@ -174,6 +178,8 @@ def architecture(meta: dict, tensors: list) -> dict:
         "gguf_architecture": arch,
         "n_layers": n_layers,
         "n_full_attention_layers": len(full),
+        "kv_source_layers": kv_sources,
+        "kv_source_ratios": [get("attention.compress_ratios")[i] for i in kv_sources],
         "n_recurrent_layers": len(recurrent),
         "full_attention_fraction": len(full) / n_layers,
         "full_attention_interval": interval or None,
@@ -194,6 +200,10 @@ def model_row(arch: dict, quant: str, context: int, extra_kv_f16: float,
               bandwidths: dict, prefill_tok_s: float | None) -> dict:
     trunk = kv_bytes_per_token(arch["n_full_attention_layers"], arch["n_kv_heads"],
                                arch["head_dim"], quant, arch["value_dim"])
+    if arch["gguf_architecture"] == "deepseek41":
+        # One shared KV latent per compressed source, not a separate K and V pair.
+        trunk = (sum(1 / ratio for ratio in arch["kv_source_ratios"] if ratio)
+                 * arch["head_dim"] * BYTES_PER_ELEM[quant])
     extra = extra_kv_f16 * BYTES_PER_ELEM[quant] / 2
     kv = trunk + extra
     base = 2 * arch["n_active_params"]
@@ -314,6 +324,44 @@ def mine_server_log(path: Path) -> tuple[list, list]:
 
 # ---------------------------------------------------------------- receipt
 
+LIVE_V13_LINEUP = {
+    "/mnt/raid0/llm/models/ggml-org/Qwen4-35B-A3B-GGUF/"
+    "Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf": ("frontdoor", 8070),
+    "/mnt/raid0/llm/models/exl3-gguf/Qwen3.8-Flash-Next-EXL3-3.05bpw/"
+    "model-00001-of-00002.gguf": ("coder_escalation", 8083),
+    "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/"
+    "DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf": ("architect_general", 8074),
+}
+
+
+def mine_trajectories(pattern: str) -> dict:
+    """Collect valid trajectory turns, retaining token counts for audit."""
+    roles = defaultdict(list)
+    for filename in sorted(glob.glob(pattern)) if pattern else []:
+        for rec in iter_jsonl(Path(filename)):
+            prompt, cached, role = (rec.get("prompt_tokens"),
+                                    rec.get("cached_prompt_tokens"), rec.get("role"))
+            if (rec.get("schema") != "epyc.orchestrator.trajectory_event.v1"
+                    or rec.get("event") != "turn" or not role
+                    or not isinstance(prompt, int) or isinstance(prompt, bool) or prompt <= 0
+                    or not isinstance(cached, int) or isinstance(cached, bool) or cached < 0):
+                continue
+            roles[role].append({"role": role, "prompt_tokens": prompt,
+                                "cached_prompt_tokens": cached,
+                                "uncached": max(0, prompt - cached)})
+    return dict(roles)
+
+
+def trajectory_summary(turns: list, rho: float | None) -> dict:
+    result = summarize([turn["uncached"] for turn in turns], rho,
+                       "trajectory_event.v1: prompt_tokens - cached_prompt_tokens")
+    if turns:
+        result["hit_rate_requests"] = sum(t["cached_prompt_tokens"] > 0 for t in turns) / len(turns)
+        result["hit_rate_tokens"] = (sum(t["cached_prompt_tokens"] for t in turns)
+                                     / sum(t["prompt_tokens"] for t in turns))
+    result["turns"] = turns
+    return result
+
 def lineup(registry: dict) -> dict:
     """model path -> {roles, ports, registry entry of the first (owning) role}."""
     models: dict = {}
@@ -336,7 +384,8 @@ def lineup(registry: dict) -> dict:
 def build(args: argparse.Namespace) -> dict:
     import yaml
 
-    registry = yaml.safe_load((args.orch / "orchestration/model_registry.yaml").read_text())
+    registry = (None if getattr(args, "live_v13_lineup", False) else
+                yaml.safe_load((args.orch / "orchestration/model_registry.yaml").read_text()))
     bandwidths = {k: v[0] for k, v in BANDWIDTH_GBPS.items()}
     bandwidths["mi210_h2d"] = args.h2d_gbps
     bandwidths["zen5_dram_copy"] = args.dram_gbps
@@ -354,14 +403,18 @@ def build(args: argparse.Namespace) -> dict:
         }
 
     models = []
-    for path, slot in lineup(registry).items():
+    model_lineup = ({path: {"roles": {role}, "ports": {port}, "shapes": {}}
+                     for path, (role, port) in LIVE_V13_LINEUP.items()}
+                    if registry is None else lineup(registry))
+    for path, slot in model_lineup.items():
         meta, tensors = read_gguf(Path(path))
         arch = architecture(meta, tensors)
         extra = 0.0
         for shape in slot["shapes"].values():
             idx = shape.get("kv_bytes_per_token_qsa_indexer_by_dtype")
             extra = idx["f16"] if idx else extra
-        port = next((p for p, r in PORT_ARCH_ROLE.items() if r in slot["roles"]), None)
+        port = next(iter(slot["ports"])) if len(slot["ports"]) == 1 else next(
+            (p for p, r in PORT_ARCH_ROLE.items() if r in slot["roles"]), None)
         row = {
             "model": Path(path).name,
             "path": path,
@@ -379,18 +432,24 @@ def build(args: argparse.Namespace) -> dict:
         }
         if arch["gguf_architecture"] == "qwen4exp":
             row["note"] = "q8_0 is hypothetical: the serving recipe asserts f16 KV"
+        if arch["gguf_architecture"] == "deepseek41":
+            row["note"] = ("Compressed shared KV latent estimate only; sliding-window KV, "
+                           "indexer and fixed state omitted; not a full reload cost.")
         models.append(row)
 
     dispatch = mine_jsonl(args.orch / "logs/dispatch/dispatch.jsonl",
                           "epyc.orchestrator.dispatch.v1")
     calls = mine_jsonl(args.orch / "logs/serving_calls/serving_calls.jsonl",
                        "epyc.orchestrator.serving_call.v1")
+    trajectories = mine_trajectories(getattr(args, "trajectory_glob", ""))
     all_roles = sorted({r for m in models for r in m["roles"]}
-                       | set(dispatch["roles"]) | set(calls["roles"]))
+                       | set(dispatch["roles"]) | set(calls["roles"]) | set(trajectories))
     roles = {}
     for role in all_roles:
         rho = RHO_Q36["value"] if role in RHO_ROLES else None
         entry = {"rho": rho}
+        if getattr(args, "trajectory_glob", ""):
+            entry["trajectory_event_v1"] = trajectory_summary(trajectories.get(role, []), rho)
         for key, mined, label in (("serving_call_v1", calls, "serving_call.v1"),
                                   ("dispatch_v1", dispatch, "dispatch.v1")):
             data = mined["roles"].get(role, {})
@@ -417,7 +476,7 @@ def build(args: argparse.Namespace) -> dict:
             "reference_prefill_tok_s": "median of server-log requests >=1024 tokens; "
             "mixed ctx/concurrency, not a controlled benchmark",
         },
-        "not_found": ["Qwen4-35B-A3B: no registry entry or GGUF under /mnt/raid0/llm/models; "
+        "not_found": [] if registry is None else ["Qwen4-35B-A3B: no registry entry or GGUF under /mnt/raid0/llm/models; "
                       "the served qwen4exp model is Qwen3.8-Flash-Next",
                       "Qwen2.5 roles: none in server_mode"],
         "models": models,
@@ -437,6 +496,8 @@ def main() -> int:
     parser.add_argument("--h2d-gbps", type=float, default=BANDWIDTH_GBPS["mi210_h2d"][0])
     parser.add_argument("--dram-gbps", type=float, default=BANDWIDTH_GBPS["zen5_dram_copy"][0])
     parser.add_argument("--context", type=int, default=8192)
+    parser.add_argument("--trajectory-glob", default="")
+    parser.add_argument("--live-v13-lineup", action="store_true")
     args = parser.parse_args()
     receipt = build(args)
     args.out.parent.mkdir(parents=True, exist_ok=True)
