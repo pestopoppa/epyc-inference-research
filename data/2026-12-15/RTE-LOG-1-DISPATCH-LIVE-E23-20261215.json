@@ -1,0 +1,1913 @@
+{
+  "classes": [
+    "first",
+    "prefix_repeat",
+    "moved_repeat",
+    "pred_repeat"
+  ],
+  "inputs": {
+    "analysed_requests": 3404,
+    "filtered_out": 0,
+    "records": 10009,
+    "window": 50,
+    "with_blocks": 3404
+  },
+  "per_kind_role_source": [
+    {
+      "chars": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 1284
+      },
+      "chars_by_class": {
+        "first": 1284,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "kind": "context",
+      "n": {
+        "first": 4,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "occurrences": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 4
+      },
+      "role": "architect_general",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 0.6837060702875399,
+        "moved_repeat": 0.31629392971246006,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 939
+      },
+      "chars_by_class": {
+        "first": 642,
+        "moved_repeat": 297,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "kind": "context",
+      "n": {
+        "first": 2,
+        "moved_repeat": 3,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "occurrences": {
+        "first": 0.4,
+        "moved_repeat": 0.6,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 5
+      },
+      "role": "coder_escalation",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.7093363136176066,
+        "moved_repeat": 0.20813273727647869,
+        "pred_repeat": 0.0436726272352132,
+        "prefix_repeat": 0.03885832187070151,
+        "total": 11632
+      },
+      "chars_by_class": {
+        "first": 8251,
+        "moved_repeat": 2421,
+        "pred_repeat": 508,
+        "prefix_repeat": 452
+      },
+      "kind": "context",
+      "n": {
+        "first": 27,
+        "moved_repeat": 11,
+        "pred_repeat": 4,
+        "prefix_repeat": 4
+      },
+      "occurrences": {
+        "first": 0.5869565217391305,
+        "moved_repeat": 0.2391304347826087,
+        "pred_repeat": 0.08695652173913043,
+        "prefix_repeat": 0.08695652173913043,
+        "total": 46
+      },
+      "role": "coder_escalation",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 0.7642857142857142,
+        "moved_repeat": 0.11785714285714285,
+        "pred_repeat": 0.11785714285714285,
+        "prefix_repeat": 0.0,
+        "total": 840
+      },
+      "chars_by_class": {
+        "first": 642,
+        "moved_repeat": 99,
+        "pred_repeat": 99,
+        "prefix_repeat": 0
+      },
+      "kind": "context",
+      "n": {
+        "first": 2,
+        "moved_repeat": 1,
+        "pred_repeat": 1,
+        "prefix_repeat": 0
+      },
+      "occurrences": {
+        "first": 0.5,
+        "moved_repeat": 0.25,
+        "pred_repeat": 0.25,
+        "prefix_repeat": 0.0,
+        "total": 4
+      },
+      "role": "frontdoor",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.9082058414464534,
+        "moved_repeat": 0.0917941585535466,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 6471
+      },
+      "chars_by_class": {
+        "first": 5877,
+        "moved_repeat": 594,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "kind": "context",
+      "n": {
+        "first": 19,
+        "moved_repeat": 6,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "occurrences": {
+        "first": 0.76,
+        "moved_repeat": 0.24,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 25
+      },
+      "role": "frontdoor",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 6970
+      },
+      "chars_by_class": {
+        "first": 6970,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "kind": "rules",
+      "n": {
+        "first": 1,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "occurrences": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 1
+      },
+      "role": "architect_critic",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.0,
+        "moved_repeat": 1.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 6970
+      },
+      "chars_by_class": {
+        "first": 0,
+        "moved_repeat": 6970,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "kind": "rules",
+      "n": {
+        "first": 0,
+        "moved_repeat": 1,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "occurrences": {
+        "first": 0.0,
+        "moved_repeat": 1.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 1
+      },
+      "role": "architect_general",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.3914995742045367,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.6085004257954634,
+        "total": 25834
+      },
+      "chars_by_class": {
+        "first": 10114,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 15720
+      },
+      "kind": "rules",
+      "n": {
+        "first": 2,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 5
+      },
+      "occurrences": {
+        "first": 0.2857142857142857,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.7142857142857143,
+        "total": 7
+      },
+      "role": "architect_general",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 0.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 1.0,
+        "total": 97580
+      },
+      "chars_by_class": {
+        "first": 0,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 97580
+      },
+      "kind": "rules",
+      "n": {
+        "first": 0,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 14
+      },
+      "occurrences": {
+        "first": 0.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 1.0,
+        "total": 14
+      },
+      "role": "coder_escalation",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.017681268930954088,
+        "moved_repeat": 0.035362537861908176,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.9469561932071378,
+        "total": 619356
+      },
+      "chars_by_class": {
+        "first": 10951,
+        "moved_repeat": 21902,
+        "pred_repeat": 0,
+        "prefix_repeat": 586503
+      },
+      "kind": "rules",
+      "n": {
+        "first": 3,
+        "moved_repeat": 6,
+        "pred_repeat": 0,
+        "prefix_repeat": 156
+      },
+      "occurrences": {
+        "first": 0.01818181818181818,
+        "moved_repeat": 0.03636363636363636,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.9454545454545454,
+        "total": 165
+      },
+      "role": "coder_escalation",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 0.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 1.0,
+        "total": 766700
+      },
+      "chars_by_class": {
+        "first": 0,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 766700
+      },
+      "kind": "rules",
+      "n": {
+        "first": 0,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 110
+      },
+      "occurrences": {
+        "first": 0.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 1.0,
+        "total": 110
+      },
+      "role": "frontdoor",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.014964143992478984,
+        "moved_repeat": 0.029063316462061502,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.9559725395454595,
+        "total": 731816
+      },
+      "chars_by_class": {
+        "first": 10951,
+        "moved_repeat": 21269,
+        "pred_repeat": 0,
+        "prefix_repeat": 699596
+      },
+      "kind": "rules",
+      "n": {
+        "first": 3,
+        "moved_repeat": 8,
+        "pred_repeat": 0,
+        "prefix_repeat": 164
+      },
+      "occurrences": {
+        "first": 0.017142857142857144,
+        "moved_repeat": 0.045714285714285714,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.9371428571428572,
+        "total": 175
+      },
+      "role": "frontdoor",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 62
+      },
+      "chars_by_class": {
+        "first": 62,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "kind": "state",
+      "n": {
+        "first": 1,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "occurrences": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 1
+      },
+      "role": "architect_critic",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 62
+      },
+      "chars_by_class": {
+        "first": 62,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "kind": "state",
+      "n": {
+        "first": 1,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "occurrences": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 1
+      },
+      "role": "architect_general",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.8642396662874479,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.13576033371255214,
+        "total": 2637
+      },
+      "chars_by_class": {
+        "first": 2279,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 358
+      },
+      "kind": "state",
+      "n": {
+        "first": 6,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 1
+      },
+      "occurrences": {
+        "first": 0.8571428571428571,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.14285714285714285,
+        "total": 7
+      },
+      "role": "architect_general",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 0.42857142857142855,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.5714285714285714,
+        "total": 868
+      },
+      "chars_by_class": {
+        "first": 372,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 496
+      },
+      "kind": "state",
+      "n": {
+        "first": 6,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 8
+      },
+      "occurrences": {
+        "first": 0.42857142857142855,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.5714285714285714,
+        "total": 14
+      },
+      "role": "coder_escalation",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.8501821727305383,
+        "moved_repeat": 0.03158515933699389,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.1182326679324678,
+        "total": 38974
+      },
+      "chars_by_class": {
+        "first": 33135,
+        "moved_repeat": 1231,
+        "pred_repeat": 0,
+        "prefix_repeat": 4608
+      },
+      "kind": "state",
+      "n": {
+        "first": 80,
+        "moved_repeat": 20,
+        "pred_repeat": 0,
+        "prefix_repeat": 65
+      },
+      "occurrences": {
+        "first": 0.48484848484848486,
+        "moved_repeat": 0.12121212121212122,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.3939393939393939,
+        "total": 165
+      },
+      "role": "coder_escalation",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 0.389770305470045,
+        "moved_repeat": 0.04428131659957376,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.5659483779303812,
+        "total": 8446
+      },
+      "chars_by_class": {
+        "first": 3292,
+        "moved_repeat": 374,
+        "pred_repeat": 0,
+        "prefix_repeat": 4780
+      },
+      "kind": "state",
+      "n": {
+        "first": 27,
+        "moved_repeat": 6,
+        "pred_repeat": 0,
+        "prefix_repeat": 77
+      },
+      "occurrences": {
+        "first": 0.24545454545454545,
+        "moved_repeat": 0.05454545454545454,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.7,
+        "total": 110
+      },
+      "role": "frontdoor",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.8291656099416688,
+        "moved_repeat": 0.03743342632513315,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.13340096373319807,
+        "total": 39430
+      },
+      "chars_by_class": {
+        "first": 32694,
+        "moved_repeat": 1476,
+        "pred_repeat": 0,
+        "prefix_repeat": 5260
+      },
+      "kind": "state",
+      "n": {
+        "first": 68,
+        "moved_repeat": 24,
+        "pred_repeat": 0,
+        "prefix_repeat": 83
+      },
+      "occurrences": {
+        "first": 0.38857142857142857,
+        "moved_repeat": 0.13714285714285715,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.4742857142857143,
+        "total": 175
+      },
+      "role": "frontdoor",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 574
+      },
+      "chars_by_class": {
+        "first": 574,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "kind": "system",
+      "n": {
+        "first": 1,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "occurrences": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 1
+      },
+      "role": "architect_critic",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 1.0,
+        "total": 574
+      },
+      "chars_by_class": {
+        "first": 0,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 574
+      },
+      "kind": "system",
+      "n": {
+        "first": 0,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 1
+      },
+      "occurrences": {
+        "first": 0.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 1.0,
+        "total": 1
+      },
+      "role": "architect_general",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.3423952975753123,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.6576047024246877,
+        "total": 2722
+      },
+      "chars_by_class": {
+        "first": 932,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 1790
+      },
+      "kind": "system",
+      "n": {
+        "first": 2,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 5
+      },
+      "occurrences": {
+        "first": 0.2857142857142857,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.7142857142857143,
+        "total": 7
+      },
+      "role": "architect_general",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 0.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 1.0,
+        "total": 8036
+      },
+      "chars_by_class": {
+        "first": 0,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 8036
+      },
+      "kind": "system",
+      "n": {
+        "first": 0,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 14
+      },
+      "occurrences": {
+        "first": 0.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 1.0,
+        "total": 14
+      },
+      "role": "coder_escalation",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.024271691443360794,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.9757283085566392,
+        "total": 63366
+      },
+      "chars_by_class": {
+        "first": 1538,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 61828
+      },
+      "kind": "system",
+      "n": {
+        "first": 4,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 161
+      },
+      "occurrences": {
+        "first": 0.024242424242424242,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.9757575757575757,
+        "total": 165
+      },
+      "role": "coder_escalation",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 0.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 1.0,
+        "total": 63140
+      },
+      "chars_by_class": {
+        "first": 0,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 63140
+      },
+      "kind": "system",
+      "n": {
+        "first": 0,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 110
+      },
+      "occurrences": {
+        "first": 0.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 1.0,
+        "total": 110
+      },
+      "role": "frontdoor",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.01865471862935723,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.9813452813706428,
+        "total": 70974
+      },
+      "chars_by_class": {
+        "first": 1324,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 69650
+      },
+      "kind": "system",
+      "n": {
+        "first": 4,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 171
+      },
+      "occurrences": {
+        "first": 0.022857142857142857,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.9771428571428571,
+        "total": 175
+      },
+      "role": "frontdoor",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 2236
+      },
+      "chars_by_class": {
+        "first": 2236,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "kind": "task",
+      "n": {
+        "first": 2,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "occurrences": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 2
+      },
+      "role": "architect_critic",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.9917720676341366,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0082279323658634,
+        "total": 112665
+      },
+      "chars_by_class": {
+        "first": 111738,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 927
+      },
+      "kind": "task",
+      "n": {
+        "first": 88,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 5
+      },
+      "occurrences": {
+        "first": 0.946236559139785,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.053763440860215055,
+        "total": 93
+      },
+      "role": "architect_critic",
+      "source": "benchmark"
+    },
+    {
+      "chars": {
+        "first": 0.8354304675284372,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.16456953247156275,
+        "total": 418905
+      },
+      "chars_by_class": {
+        "first": 349966,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 68939
+      },
+      "kind": "task",
+      "n": {
+        "first": 146,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 44
+      },
+      "occurrences": {
+        "first": 0.7684210526315789,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.23157894736842105,
+        "total": 190
+      },
+      "role": "architect_critic",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 0.5104355789778113,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.48956442102218867,
+        "total": 62239
+      },
+      "chars_by_class": {
+        "first": 31769,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 30470
+      },
+      "kind": "task",
+      "n": {
+        "first": 42,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 40
+      },
+      "occurrences": {
+        "first": 0.5121951219512195,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.4878048780487805,
+        "total": 82
+      },
+      "role": "architect_general",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 115165
+      },
+      "chars_by_class": {
+        "first": 115165,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "kind": "task",
+      "n": {
+        "first": 91,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "occurrences": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 91
+      },
+      "role": "architect_general",
+      "source": "benchmark"
+    },
+    {
+      "chars": {
+        "first": 0.8382106764213528,
+        "moved_repeat": 0.013340360014053362,
+        "pred_repeat": 0.00472234277801889,
+        "prefix_repeat": 0.14372662078657492,
+        "total": 96774
+      },
+      "chars_by_class": {
+        "first": 81117,
+        "moved_repeat": 1291,
+        "pred_repeat": 457,
+        "prefix_repeat": 13909
+      },
+      "kind": "task",
+      "n": {
+        "first": 32,
+        "moved_repeat": 3,
+        "pred_repeat": 1,
+        "prefix_repeat": 5
+      },
+      "occurrences": {
+        "first": 0.7804878048780488,
+        "moved_repeat": 0.07317073170731707,
+        "pred_repeat": 0.024390243902439025,
+        "prefix_repeat": 0.12195121951219512,
+        "total": 41
+      },
+      "role": "architect_general",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 0.7478270846313014,
+        "moved_repeat": 0.004246440287685323,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.24792647508101323,
+        "total": 749569
+      },
+      "chars_by_class": {
+        "first": 560548,
+        "moved_repeat": 3183,
+        "pred_repeat": 0,
+        "prefix_repeat": 185838
+      },
+      "kind": "task",
+      "n": {
+        "first": 110,
+        "moved_repeat": 4,
+        "pred_repeat": 0,
+        "prefix_repeat": 77
+      },
+      "occurrences": {
+        "first": 0.5759162303664922,
+        "moved_repeat": 0.020942408376963352,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.4031413612565445,
+        "total": 191
+      },
+      "role": "coder_escalation",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.9919306400647638,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.008069359935236204,
+        "total": 114879
+      },
+      "chars_by_class": {
+        "first": 113952,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 927
+      },
+      "kind": "task",
+      "n": {
+        "first": 90,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 5
+      },
+      "occurrences": {
+        "first": 0.9473684210526315,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.05263157894736842,
+        "total": 95
+      },
+      "role": "coder_escalation",
+      "source": "benchmark"
+    },
+    {
+      "chars": {
+        "first": 0.49868613485844737,
+        "moved_repeat": 0.24417678323008693,
+        "pred_repeat": 0.008370688322651986,
+        "prefix_repeat": 0.24876639358881372,
+        "total": 84103
+      },
+      "chars_by_class": {
+        "first": 41941,
+        "moved_repeat": 20536,
+        "pred_repeat": 704,
+        "prefix_repeat": 20922
+      },
+      "kind": "task",
+      "n": {
+        "first": 69,
+        "moved_repeat": 66,
+        "pred_repeat": 4,
+        "prefix_repeat": 57
+      },
+      "occurrences": {
+        "first": 0.3520408163265306,
+        "moved_repeat": 0.336734693877551,
+        "pred_repeat": 0.02040816326530612,
+        "prefix_repeat": 0.29081632653061223,
+        "total": 196
+      },
+      "role": "coder_escalation",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 0.3775314731686714,
+        "moved_repeat": 0.007016055514568843,
+        "pred_repeat": 3.7547976073064264e-05,
+        "prefix_repeat": 0.6154149233406867,
+        "total": 21971890
+      },
+      "chars_by_class": {
+        "first": 8295080,
+        "moved_repeat": 154156,
+        "pred_repeat": 825,
+        "prefix_repeat": 13521829
+      },
+      "kind": "task",
+      "n": {
+        "first": 656,
+        "moved_repeat": 15,
+        "pred_repeat": 1,
+        "prefix_repeat": 886
+      },
+      "occurrences": {
+        "first": 0.42105263157894735,
+        "moved_repeat": 0.009627727856225931,
+        "pred_repeat": 0.0006418485237483953,
+        "prefix_repeat": 0.5686777920410783,
+        "total": 1558
+      },
+      "role": "frontdoor",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.8049024334902717,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.1950975665097283,
+        "total": 141032
+      },
+      "chars_by_class": {
+        "first": 113517,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 27515
+      },
+      "kind": "task",
+      "n": {
+        "first": 88,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 60
+      },
+      "occurrences": {
+        "first": 0.5945945945945946,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.40540540540540543,
+        "total": 148
+      },
+      "role": "frontdoor",
+      "source": "benchmark"
+    },
+    {
+      "chars": {
+        "first": 0.965128143182814,
+        "moved_repeat": 0.00445006656225857,
+        "pred_repeat": 0.00012750426342380823,
+        "prefix_repeat": 0.03029428599150363,
+        "total": 3576351
+      },
+      "chars_by_class": {
+        "first": 3451637,
+        "moved_repeat": 15915,
+        "pred_repeat": 456,
+        "prefix_repeat": 108343
+      },
+      "kind": "task",
+      "n": {
+        "first": 287,
+        "moved_repeat": 49,
+        "pred_repeat": 1,
+        "prefix_repeat": 90
+      },
+      "occurrences": {
+        "first": 0.6721311475409836,
+        "moved_repeat": 0.11475409836065574,
+        "pred_repeat": 0.00234192037470726,
+        "prefix_repeat": 0.2107728337236534,
+        "total": 427
+      },
+      "role": "frontdoor",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 0.8571568753890063,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.14284312461099366,
+        "total": 356678
+      },
+      "chars_by_class": {
+        "first": 305729,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 50949
+      },
+      "kind": "task",
+      "n": {
+        "first": 6,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 1
+      },
+      "occurrences": {
+        "first": 0.8571428571428571,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.14285714285714285,
+        "total": 7
+      },
+      "role": "ingest_long_context",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.9919306400647638,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.008069359935236204,
+        "total": 114879
+      },
+      "chars_by_class": {
+        "first": 113952,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 927
+      },
+      "kind": "task",
+      "n": {
+        "first": 90,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 5
+      },
+      "occurrences": {
+        "first": 0.9473684210526315,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.05263157894736842,
+        "total": 95
+      },
+      "role": "ingest_long_context",
+      "source": "benchmark"
+    },
+    {
+      "chars": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 12041
+      },
+      "chars_by_class": {
+        "first": 12041,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "kind": "task",
+      "n": {
+        "first": 3,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "occurrences": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 3
+      },
+      "role": "worker_general",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.5,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.5,
+        "total": 227904
+      },
+      "chars_by_class": {
+        "first": 113952,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 113952
+      },
+      "kind": "task",
+      "n": {
+        "first": 90,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 90
+      },
+      "occurrences": {
+        "first": 0.5,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.5,
+        "total": 180
+      },
+      "role": "worker_general",
+      "source": "benchmark"
+    },
+    {
+      "chars": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 19544
+      },
+      "chars_by_class": {
+        "first": 19544,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "kind": "task",
+      "n": {
+        "first": 5,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "occurrences": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 5
+      },
+      "role": "worker_general",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 0.7880706431189604,
+        "moved_repeat": 0.10596467844051982,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.10596467844051982,
+        "total": 3001
+      },
+      "chars_by_class": {
+        "first": 2365,
+        "moved_repeat": 318,
+        "pred_repeat": 0,
+        "prefix_repeat": 318
+      },
+      "kind": "tool_output",
+      "n": {
+        "first": 4,
+        "moved_repeat": 1,
+        "pred_repeat": 0,
+        "prefix_repeat": 1
+      },
+      "occurrences": {
+        "first": 0.6666666666666666,
+        "moved_repeat": 0.16666666666666666,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.16666666666666666,
+        "total": 6
+      },
+      "role": "architect_general",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 0.2987438558164937,
+        "moved_repeat": 0.4751501911523758,
+        "pred_repeat": 0.22610595303113054,
+        "prefix_repeat": 0.0,
+        "total": 1831
+      },
+      "chars_by_class": {
+        "first": 547,
+        "moved_repeat": 870,
+        "pred_repeat": 414,
+        "prefix_repeat": 0
+      },
+      "kind": "tool_output",
+      "n": {
+        "first": 2,
+        "moved_repeat": 2,
+        "pred_repeat": 1,
+        "prefix_repeat": 0
+      },
+      "occurrences": {
+        "first": 0.4,
+        "moved_repeat": 0.4,
+        "pred_repeat": 0.2,
+        "prefix_repeat": 0.0,
+        "total": 5
+      },
+      "role": "coder_escalation",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.4485254691689008,
+        "moved_repeat": 0.40273458445040217,
+        "pred_repeat": 0.06659517426273459,
+        "prefix_repeat": 0.08214477211796246,
+        "total": 18650
+      },
+      "chars_by_class": {
+        "first": 8365,
+        "moved_repeat": 7511,
+        "pred_repeat": 1242,
+        "prefix_repeat": 1532
+      },
+      "kind": "tool_output",
+      "n": {
+        "first": 18,
+        "moved_repeat": 21,
+        "pred_repeat": 3,
+        "prefix_repeat": 4
+      },
+      "occurrences": {
+        "first": 0.391304347826087,
+        "moved_repeat": 0.45652173913043476,
+        "pred_repeat": 0.06521739130434782,
+        "prefix_repeat": 0.08695652173913043,
+        "total": 46
+      },
+      "role": "coder_escalation",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 0.6154696132596685,
+        "moved_repeat": 0.28375690607734805,
+        "pred_repeat": 0.10077348066298343,
+        "prefix_repeat": 0.0,
+        "total": 4525
+      },
+      "chars_by_class": {
+        "first": 2785,
+        "moved_repeat": 1284,
+        "pred_repeat": 456,
+        "prefix_repeat": 0
+      },
+      "kind": "tool_output",
+      "n": {
+        "first": 4,
+        "moved_repeat": 3,
+        "pred_repeat": 1,
+        "prefix_repeat": 0
+      },
+      "occurrences": {
+        "first": 0.5,
+        "moved_repeat": 0.375,
+        "pred_repeat": 0.125,
+        "prefix_repeat": 0.0,
+        "total": 8
+      },
+      "role": "frontdoor",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.4800366758356256,
+        "moved_repeat": 0.4256064016004001,
+        "pred_repeat": 0.0345086271567892,
+        "prefix_repeat": 0.05984829540718513,
+        "total": 11997
+      },
+      "chars_by_class": {
+        "first": 5759,
+        "moved_repeat": 5106,
+        "pred_repeat": 414,
+        "prefix_repeat": 718
+      },
+      "kind": "tool_output",
+      "n": {
+        "first": 14,
+        "moved_repeat": 13,
+        "pred_repeat": 1,
+        "prefix_repeat": 2
+      },
+      "occurrences": {
+        "first": 0.4666666666666667,
+        "moved_repeat": 0.43333333333333335,
+        "pred_repeat": 0.03333333333333333,
+        "prefix_repeat": 0.06666666666666667,
+        "total": 30
+      },
+      "role": "frontdoor",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 1288
+      },
+      "chars_by_class": {
+        "first": 1288,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "kind": "tools",
+      "n": {
+        "first": 1,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "occurrences": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 1
+      },
+      "role": "architect_critic",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 1503
+      },
+      "chars_by_class": {
+        "first": 1503,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "kind": "tools",
+      "n": {
+        "first": 1,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 0
+      },
+      "occurrences": {
+        "first": 1.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.0,
+        "total": 1
+      },
+      "role": "architect_general",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.2860652860652861,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.713934713934714,
+        "total": 14245
+      },
+      "chars_by_class": {
+        "first": 4075,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 10170
+      },
+      "kind": "tools",
+      "n": {
+        "first": 2,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 5
+      },
+      "occurrences": {
+        "first": 0.2857142857142857,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.7142857142857143,
+        "total": 7
+      },
+      "role": "architect_general",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 0.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 1.0,
+        "total": 20182
+      },
+      "chars_by_class": {
+        "first": 0,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 20182
+      },
+      "kind": "tools",
+      "n": {
+        "first": 0,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 14
+      },
+      "occurrences": {
+        "first": 0.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 1.0,
+        "total": 14
+      },
+      "role": "coder_escalation",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.04154961486180335,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.9584503851381967,
+        "total": 264840
+      },
+      "chars_by_class": {
+        "first": 11004,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 253836
+      },
+      "kind": "tools",
+      "n": {
+        "first": 9,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 156
+      },
+      "occurrences": {
+        "first": 0.05454545454545454,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.9454545454545454,
+        "total": 165
+      },
+      "role": "coder_escalation",
+      "source": "unlabelled"
+    },
+    {
+      "chars": {
+        "first": 0.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 1.0,
+        "total": 160600
+      },
+      "chars_by_class": {
+        "first": 0,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 160600
+      },
+      "kind": "tools",
+      "n": {
+        "first": 0,
+        "moved_repeat": 0,
+        "pred_repeat": 0,
+        "prefix_repeat": 110
+      },
+      "occurrences": {
+        "first": 0.0,
+        "moved_repeat": 0.0,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 1.0,
+        "total": 110
+      },
+      "role": "frontdoor",
+      "source": "autopilot"
+    },
+    {
+      "chars": {
+        "first": 0.03853370061448963,
+        "moved_repeat": 0.003956619729162252,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.9575096796563481,
+        "total": 259565
+      },
+      "chars_by_class": {
+        "first": 10002,
+        "moved_repeat": 1027,
+        "pred_repeat": 0,
+        "prefix_repeat": 248536
+      },
+      "kind": "tools",
+      "n": {
+        "first": 9,
+        "moved_repeat": 2,
+        "pred_repeat": 0,
+        "prefix_repeat": 164
+      },
+      "occurrences": {
+        "first": 0.05142857142857143,
+        "moved_repeat": 0.011428571428571429,
+        "pred_repeat": 0.0,
+        "prefix_repeat": 0.9371428571428572,
+        "total": 175
+      },
+      "role": "frontdoor",
+      "source": "unlabelled"
+    }
+  ],
+  "per_request": [
+    {
+      "chunk_length_mean": null,
+      "chunk_length_median": null,
+      "distinct_chunks_mean": 0.0,
+      "plain_prefix_share_mean": 0.0,
+      "reconstructible_minus_plain_mean": 0.0,
+      "reconstructible_share_mean": 0.0,
+      "requests": 2,
+      "role": "architect_critic",
+      "source": "autopilot"
+    },
+    {
+      "chunk_length_mean": null,
+      "chunk_length_median": null,
+      "distinct_chunks_mean": 0.0,
+      "plain_prefix_share_mean": 0.053763440860215055,
+      "reconstructible_minus_plain_mean": 0.0,
+      "reconstructible_share_mean": 0.053763440860215055,
+      "requests": 93,
+      "role": "architect_critic",
+      "source": "benchmark"
+    },
+    {
+      "chunk_length_mean": null,
+      "chunk_length_median": null,
+      "distinct_chunks_mean": 0.0,
+      "plain_prefix_share_mean": 0.13157894736842105,
+      "reconstructible_minus_plain_mean": 0.0,
+      "reconstructible_share_mean": 0.13157894736842105,
+      "requests": 190,
+      "role": "architect_critic",
+      "source": "unlabelled"
+    },
+    {
+      "chunk_length_mean": null,
+      "chunk_length_median": null,
+      "distinct_chunks_mean": 0.0,
+      "plain_prefix_share_mean": 0.3048780487804878,
+      "reconstructible_minus_plain_mean": 0.0,
+      "reconstructible_share_mean": 0.3048780487804878,
+      "requests": 82,
+      "role": "architect_general",
+      "source": "autopilot"
+    },
+    {
+      "chunk_length_mean": null,
+      "chunk_length_median": null,
+      "distinct_chunks_mean": 0.0,
+      "plain_prefix_share_mean": 0.0,
+      "reconstructible_minus_plain_mean": 0.0,
+      "reconstructible_share_mean": 0.0,
+      "requests": 91,
+      "role": "architect_general",
+      "source": "benchmark"
+    },
+    {
+      "chunk_length_mean": null,
+      "chunk_length_median": null,
+      "distinct_chunks_mean": 0.0,
+      "plain_prefix_share_mean": 0.21903904926389134,
+      "reconstructible_minus_plain_mean": 0.0,
+      "reconstructible_share_mean": 0.21903904926389134,
+      "requests": 41,
+      "role": "architect_general",
+      "source": "unlabelled"
+    },
+    {
+      "chunk_length_mean": null,
+      "chunk_length_median": null,
+      "distinct_chunks_mean": 0.0,
+      "plain_prefix_share_mean": 0.2217212138728572,
+      "reconstructible_minus_plain_mean": 0.0,
+      "reconstructible_share_mean": 0.2217212138728572,
+      "requests": 191,
+      "role": "coder_escalation",
+      "source": "autopilot"
+    },
+    {
+      "chunk_length_mean": null,
+      "chunk_length_median": null,
+      "distinct_chunks_mean": 0.0,
+      "plain_prefix_share_mean": 0.05263157894736842,
+      "reconstructible_minus_plain_mean": 0.0,
+      "reconstructible_share_mean": 0.05263157894736842,
+      "requests": 95,
+      "role": "coder_escalation",
+      "source": "benchmark"
+    },
+    {
+      "chunk_length_mean": null,
+      "chunk_length_median": null,
+      "distinct_chunks_mean": 0.0,
+      "plain_prefix_share_mean": 0.7214858789499161,
+      "reconstructible_minus_plain_mean": 0.0,
+      "reconstructible_share_mean": 0.7214858789499161,
+      "requests": 196,
+      "role": "coder_escalation",
+      "source": "unlabelled"
+    },
+    {
+      "chunk_length_mean": null,
+      "chunk_length_median": null,
+      "distinct_chunks_mean": 0.0,
+      "plain_prefix_share_mean": 0.06341227793550587,
+      "reconstructible_minus_plain_mean": 0.0,
+      "reconstructible_share_mean": 0.06341227793550587,
+      "requests": 1558,
+      "role": "frontdoor",
+      "source": "autopilot"
+    },
+    {
+      "chunk_length_mean": null,
+      "chunk_length_median": null,
+      "distinct_chunks_mean": 0.0,
+      "plain_prefix_share_mean": 0.3918918918918919,
+      "reconstructible_minus_plain_mean": 0.0,
+      "reconstructible_share_mean": 0.3918918918918919,
+      "requests": 148,
+      "role": "frontdoor",
+      "source": "benchmark"
+    },
+    {
+      "chunk_length_mean": null,
+      "chunk_length_median": null,
+      "distinct_chunks_mean": 0.0,
+      "plain_prefix_share_mean": 0.372321842938411,
+      "reconstructible_minus_plain_mean": 0.0,
+      "reconstructible_share_mean": 0.372321842938411,
+      "requests": 427,
+      "role": "frontdoor",
+      "source": "unlabelled"
+    },
+    {
+      "chunk_length_mean": null,
+      "chunk_length_median": null,
+      "distinct_chunks_mean": 0.0,
+      "plain_prefix_share_mean": 0.14285714285714285,
+      "reconstructible_minus_plain_mean": 0.0,
+      "reconstructible_share_mean": 0.14285714285714285,
+      "requests": 7,
+      "role": "ingest_long_context",
+      "source": "autopilot"
+    },
+    {
+      "chunk_length_mean": null,
+      "chunk_length_median": null,
+      "distinct_chunks_mean": 0.0,
+      "plain_prefix_share_mean": 0.05263157894736842,
+      "reconstructible_minus_plain_mean": 0.0,
+      "reconstructible_share_mean": 0.05263157894736842,
+      "requests": 95,
+      "role": "ingest_long_context",
+      "source": "benchmark"
+    },
+    {
+      "chunk_length_mean": null,
+      "chunk_length_median": null,
+      "distinct_chunks_mean": 0.0,
+      "plain_prefix_share_mean": 0.0,
+      "reconstructible_minus_plain_mean": 0.0,
+      "reconstructible_share_mean": 0.0,
+      "requests": 3,
+      "role": "worker_general",
+      "source": "autopilot"
+    },
+    {
+      "chunk_length_mean": null,
+      "chunk_length_median": null,
+      "distinct_chunks_mean": 0.0,
+      "plain_prefix_share_mean": 0.5,
+      "reconstructible_minus_plain_mean": 0.0,
+      "reconstructible_share_mean": 0.5,
+      "requests": 180,
+      "role": "worker_general",
+      "source": "benchmark"
+    },
+    {
+      "chunk_length_mean": null,
+      "chunk_length_median": null,
+      "distinct_chunks_mean": 0.0,
+      "plain_prefix_share_mean": 0.0,
+      "reconstructible_minus_plain_mean": 0.0,
+      "reconstructible_share_mean": 0.0,
+      "requests": 5,
+      "role": "worker_general",
+      "source": "unlabelled"
+    }
+  ],
+  "schema": "epyc.orchestrator.prompt_layout_report.v1",
+  "units": "characters of the rendered prompt; block-granular, typed blocks only"
+}
