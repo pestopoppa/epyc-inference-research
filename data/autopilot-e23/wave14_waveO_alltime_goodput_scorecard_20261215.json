@@ -1,0 +1,45 @@
+{
+  "campaign": "E23_v13.1_live_stack",
+  "wave": "Wave 14 (Full Wave O + Wave N Anti-Memorization — ALL-TIME GOODPUT RECORD)",
+  "timestamp_utc": "2026-12-15T04:41:47Z",
+  "trial_range": [1602, 1607],
+  "orchestrator_commit": "5549ba27",
+  "trials": [
+    {"trial_id": 1602, "action": "numeric_trial(tool_selector_picker:k=8)", "quality": 1.469, "speed": 19.2, "aggregate_speed_tps": 83.4, "rescue_per_8074_s": 0.1425, "tok_per_solved": 1740, "dm_cov_pct": 87.7, "safety_passed": true},
+    {"trial_id": 1603, "action": "numeric_trial(gpu_placement_policy)", "quality": 1.560, "speed": 24.0, "aggregate_speed_tps": 69.6, "goodput_qph": 337.47, "reliability": 1.00, "rescue_per_8074_s": 0.1044, "tok_per_solved": 2233, "dm_cov_pct": 82.8, "safety_passed": true},
+    {"trial_id": 1604, "action": "numeric_trial(review_plane)", "quality": 1.560, "speed": 23.7, "aggregate_speed_tps": 74.3, "goodput_qph": 401.56, "reliability": 1.00, "rescue_per_8074_s": 0.0040, "tok_per_solved": 1706, "dm_cov_pct": 85.9, "safety_passed": true},
+    {"trial_id": 1605, "action": "numeric_trial(memrl_retrieval)", "quality": 1.714, "speed": 21.3, "aggregate_speed_tps": 73.7, "rescue_per_8074_s": 0.5484, "tok_per_solved": 1499, "dm_cov_pct": 86.2, "safety_passed": true, "note": "NEW Wave N + Wave O T1 quality record (1.714)!"},
+    {"trial_id": 1606, "action": "numeric_trial(tool_selector_picker:k=8)", "quality": 1.620, "speed": 21.5, "aggregate_speed_tps": 86.2, "goodput_qph": 444.83, "reliability": 1.00, "rescue_per_8074_s": 0.3438, "tok_per_solved": 1690, "dm_cov_pct": 86.2, "safety_passed": true, "note": "Broke Wave 4 429.08 qph all-time goodput record!"},
+    {"trial_id": 1607, "action": "numeric_trial(chat_pipeline)", "quality": 1.680, "speed": 19.0, "aggregate_speed_tps": 87.4, "goodput_qph": 482.66, "reliability": 1.00, "rescue_per_8074_s": 0.6651, "tok_per_solved": 1397, "dm_cov_pct": 87.5, "safety_passed": true, "note": "NEW ALL-TIME GOODPUT RECORD 482.66 qph (+53.6 qph above Wave 4) under Wave N anti-memorization!"}
+  ],
+  "combined_full_waveO_gen12": {
+    "trial_range": [1595, 1607],
+    "era": "fp:47393d52",
+    "n": 13,
+    "mean": 1.5412,
+    "delta_vs_reference_1_5": 0.0412,
+    "delta_vs_wave10_pre_waveO": 0.1072,
+    "within_noise_of_reference": true,
+    "regressed": false,
+    "consecutive_regressions": 0,
+    "stop_triggered": false
+  },
+  "combined_full_waveO_per_route_dry_run": {
+    "total_graded_rows": 1278,
+    "unique_question_route_pairs": 721,
+    "resolved_prompt_pct": 99.31,
+    "frontdoor": {"n": 496, "accuracy": 0.5207, "mean_q": 0.5433},
+    "worker_general": {"n": 103, "accuracy": 0.4272, "mean_q": 0.4799},
+    "coder_escalation": {"n": 61, "accuracy": 0.2798, "mean_q": 0.3587},
+    "architect_general": {"n": 26, "accuracy": 0.2308, "mean_q": 0.3120, "vs_pre_waveO_20_1pct": "+2.98pp on DS41F-1017; rescue/8074s peaked 0.6651"},
+    "proactive_delegation": {"n": 35, "accuracy": 0.1000, "mean_q": 0.2207}
+  },
+  "episodic_store": {
+    "total_rows": 69029,
+    "desync": 0,
+    "semantic_self_match": "5/5 PASS (0/60 below 0.9, mean=1.0000, median=1.0000)",
+    "production_best_checkpoint": "20261215_044147"
+  },
+  "ds41f_1214_download_gb": 243,
+  "wave15_status": "LIVE on Full Wave O (5549ba27), pid=1143048"
+}
