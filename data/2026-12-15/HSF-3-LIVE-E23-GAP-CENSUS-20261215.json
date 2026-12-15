@@ -1,0 +1,908 @@
+{
+ "all_rows_including_non_production": {
+  "autopilot": {
+   "n_gaps": 12,
+   "qualified_sessions": 11,
+   "status": "deferred_insufficient_n",
+   "total_sessions": 1831
+  },
+  "benchmark": {
+   "n_gaps": 0,
+   "qualified_sessions": 0,
+   "status": "deferred_insufficient_n",
+   "total_sessions": 702
+  },
+  "chat_repl": {
+   "n_gaps": 2603,
+   "qualified_sessions": 1628,
+   "status": "measured",
+   "total_sessions": 3948
+  },
+  "opencode_v1": {
+   "n_gaps": 0,
+   "qualified_sessions": 0,
+   "status": "deferred_insufficient_n",
+   "total_sessions": 0
+  }
+ },
+ "classes": {
+  "autopilot": {
+   "calls_without_session_key_or_enqueue": 0,
+   "n_gaps": 12,
+   "n_overlaps_skipped": 0,
+   "n_qualified_sessions": 11,
+   "overlapping_pairs_excluded": 0,
+   "p50_s": null,
+   "p90_s": null,
+   "p99_s": null,
+   "per_role": {
+    "architect_critic": {
+     "n_gaps": 0,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "qualified_sessions": 0,
+     "replicate": {
+      "early": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      },
+      "late": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      }
+     },
+     "return_within": null,
+     "status": "deferred_insufficient_n",
+     "total_sessions": 2
+    },
+    "architect_general": {
+     "n_gaps": 0,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "qualified_sessions": 0,
+     "replicate": {
+      "early": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      },
+      "late": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      }
+     },
+     "return_within": null,
+     "status": "deferred_insufficient_n",
+     "total_sessions": 82
+    },
+    "coder_escalation": {
+     "n_gaps": 4,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 4,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "qualified_sessions": 4,
+     "replicate": {
+      "early": {
+       "n_gaps": 2,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 2
+      },
+      "late": {
+       "n_gaps": 2,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 2
+      }
+     },
+     "return_within": null,
+     "status": "deferred_insufficient_n",
+     "total_sessions": 187
+    },
+    "frontdoor": {
+     "n_gaps": 8,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 7,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "qualified_sessions": 7,
+     "replicate": {
+      "early": {
+       "n_gaps": 3,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 3
+      },
+      "late": {
+       "n_gaps": 5,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 4
+      }
+     },
+     "return_within": null,
+     "status": "deferred_insufficient_n",
+     "total_sessions": 1550
+    },
+    "ingest_long_context": {
+     "n_gaps": 0,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "qualified_sessions": 0,
+     "replicate": {
+      "early": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      },
+      "late": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      }
+     },
+     "return_within": null,
+     "status": "deferred_insufficient_n",
+     "total_sessions": 7
+    },
+    "worker_general": {
+     "n_gaps": 0,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "qualified_sessions": 0,
+     "replicate": {
+      "early": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      },
+      "late": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      }
+     },
+     "return_within": null,
+     "status": "deferred_insufficient_n",
+     "total_sessions": 3
+    }
+   },
+   "qualified_sessions": 11,
+   "replicate": {
+    "early": {
+     "n_gaps": 5,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "return_within": null,
+     "sessions": 5
+    },
+    "late": {
+     "n_gaps": 7,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "return_within": null,
+     "sessions": 6
+    }
+   },
+   "return_within": null,
+   "status": "deferred_insufficient_n",
+   "total_sessions": 1831
+  },
+  "benchmark": {
+   "calls_without_session_key_or_enqueue": 0,
+   "n_gaps": 0,
+   "n_overlaps_skipped": 0,
+   "n_qualified_sessions": 0,
+   "overlapping_pairs_excluded": 0,
+   "p50_s": null,
+   "p90_s": null,
+   "p99_s": null,
+   "per_role": {
+    "architect_critic": {
+     "n_gaps": 0,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "qualified_sessions": 0,
+     "replicate": {
+      "early": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      },
+      "late": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      }
+     },
+     "return_within": null,
+     "status": "deferred_insufficient_n",
+     "total_sessions": 93
+    },
+    "architect_general": {
+     "n_gaps": 0,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "qualified_sessions": 0,
+     "replicate": {
+      "early": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      },
+      "late": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      }
+     },
+     "return_within": null,
+     "status": "deferred_insufficient_n",
+     "total_sessions": 91
+    },
+    "coder_escalation": {
+     "n_gaps": 0,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "qualified_sessions": 0,
+     "replicate": {
+      "early": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      },
+      "late": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      }
+     },
+     "return_within": null,
+     "status": "deferred_insufficient_n",
+     "total_sessions": 95
+    },
+    "frontdoor": {
+     "n_gaps": 0,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "qualified_sessions": 0,
+     "replicate": {
+      "early": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      },
+      "late": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      }
+     },
+     "return_within": null,
+     "status": "deferred_insufficient_n",
+     "total_sessions": 148
+    },
+    "ingest_long_context": {
+     "n_gaps": 0,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "qualified_sessions": 0,
+     "replicate": {
+      "early": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      },
+      "late": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      }
+     },
+     "return_within": null,
+     "status": "deferred_insufficient_n",
+     "total_sessions": 95
+    },
+    "worker_general": {
+     "n_gaps": 0,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "qualified_sessions": 0,
+     "replicate": {
+      "early": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      },
+      "late": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      }
+     },
+     "return_within": null,
+     "status": "deferred_insufficient_n",
+     "total_sessions": 180
+    }
+   },
+   "qualified_sessions": 0,
+   "replicate": {
+    "early": {
+     "n_gaps": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "return_within": null,
+     "sessions": 0
+    },
+    "late": {
+     "n_gaps": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "return_within": null,
+     "sessions": 0
+    }
+   },
+   "return_within": null,
+   "status": "deferred_insufficient_n",
+   "total_sessions": 702
+  },
+  "chat_repl": {
+   "calls_without_session_key_or_enqueue": 0,
+   "n_gaps": 2603,
+   "n_overlaps_skipped": 0,
+   "n_qualified_sessions": 1628,
+   "overlapping_pairs_excluded": 0,
+   "p50_s": 4.210999965667725,
+   "p90_s": 25.157999944686896,
+   "p99_s": 96.32150004386912,
+   "per_role": {
+    "architect_critic": {
+     "n_gaps": 308,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 163,
+     "p50_s": 2.609499931335449,
+     "p90_s": 25.87669997215272,
+     "p99_s": 76.15046014547364,
+     "qualified_sessions": 163,
+     "replicate": {
+      "early": {
+       "n_gaps": 155,
+       "p50_s": 2.682000160217285,
+       "p90_s": 27.4518000125885,
+       "p99_s": 93.63652007102993,
+       "return_within": {
+        "1h": 1.0,
+        "24h": 1.0,
+        "3m": 1.0,
+        "72h": 1.0,
+        "7d": 1.0
+       },
+       "sessions": 81
+      },
+      "late": {
+       "n_gaps": 153,
+       "p50_s": 2.36899995803833,
+       "p90_s": 25.118799924850467,
+       "p99_s": 49.294039897918616,
+       "return_within": {
+        "1h": 1.0,
+        "24h": 1.0,
+        "3m": 1.0,
+        "72h": 1.0,
+        "7d": 1.0
+       },
+       "sessions": 82
+      }
+     },
+     "return_within": {
+      "1h": 1.0,
+      "24h": 1.0,
+      "3m": 1.0,
+      "72h": 1.0,
+      "7d": 1.0
+     },
+     "status": "measured",
+     "total_sessions": 477
+    },
+    "architect_general": {
+     "n_gaps": 41,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 34,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "qualified_sessions": 34,
+     "replicate": {
+      "early": {
+       "n_gaps": 21,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 17
+      },
+      "late": {
+       "n_gaps": 20,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 17
+      }
+     },
+     "return_within": null,
+     "status": "deferred_insufficient_n",
+     "total_sessions": 117
+    },
+    "coder_escalation": {
+     "n_gaps": 163,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 78,
+     "p50_s": 0.10499978065490723,
+     "p90_s": 1.2116000175476078,
+     "p99_s": 37.30056008338926,
+     "qualified_sessions": 78,
+     "replicate": {
+      "early": {
+       "n_gaps": 97,
+       "p50_s": 0.09200000762939453,
+       "p90_s": 0.6794000625610352,
+       "p99_s": 1.1478799819946293,
+       "return_within": {
+        "1h": 1.0,
+        "24h": 1.0,
+        "3m": 1.0,
+        "72h": 1.0,
+        "7d": 1.0
+       },
+       "sessions": 39
+      },
+      "late": {
+       "n_gaps": 66,
+       "p50_s": 0.24399995803833008,
+       "p90_s": 15.903499960899353,
+       "p99_s": 41.278999888896934,
+       "return_within": {
+        "1h": 1.0,
+        "24h": 1.0,
+        "3m": 1.0,
+        "72h": 1.0,
+        "7d": 1.0
+       },
+       "sessions": 39
+      }
+     },
+     "return_within": {
+      "1h": 1.0,
+      "24h": 1.0,
+      "3m": 1.0,
+      "72h": 1.0,
+      "7d": 1.0
+     },
+     "status": "measured",
+     "total_sessions": 273
+    },
+    "frontdoor": {
+     "n_gaps": 375,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 322,
+     "p50_s": 5.309999942779541,
+     "p90_s": 30.4564000606537,
+     "p99_s": 68.89429996490475,
+     "qualified_sessions": 322,
+     "replicate": {
+      "early": {
+       "n_gaps": 209,
+       "p50_s": 0.38000011444091797,
+       "p90_s": 20.03040013313293,
+       "p99_s": 53.396440143585146,
+       "return_within": {
+        "1h": 1.0,
+        "24h": 1.0,
+        "3m": 1.0,
+        "72h": 1.0,
+        "7d": 1.0
+       },
+       "sessions": 161
+      },
+      "late": {
+       "n_gaps": 166,
+       "p50_s": 12.157000064849854,
+       "p90_s": 38.20799994468689,
+       "p99_s": 79.48594995737069,
+       "return_within": {
+        "1h": 1.0,
+        "24h": 1.0,
+        "3m": 1.0,
+        "72h": 1.0,
+        "7d": 1.0
+       },
+       "sessions": 161
+      }
+     },
+     "return_within": {
+      "1h": 1.0,
+      "24h": 1.0,
+      "3m": 1.0,
+      "72h": 1.0,
+      "7d": 1.0
+     },
+     "status": "measured",
+     "total_sessions": 1096
+    },
+    "ingest_long_context": {
+     "n_gaps": 6,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 6,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "qualified_sessions": 6,
+     "replicate": {
+      "early": {
+       "n_gaps": 3,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 3
+      },
+      "late": {
+       "n_gaps": 3,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 3
+      }
+     },
+     "return_within": null,
+     "status": "deferred_insufficient_n",
+     "total_sessions": 6
+    },
+    "worker_general": {
+     "n_gaps": 1510,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 1398,
+     "p50_s": 6.700999975204468,
+     "p90_s": 26.33659996986388,
+     "p99_s": 132.7939700317383,
+     "qualified_sessions": 1398,
+     "replicate": {
+      "early": {
+       "n_gaps": 801,
+       "p50_s": 4.939000129699707,
+       "p90_s": 26.246999979019165,
+       "p99_s": 144.61500000953674,
+       "return_within": {
+        "1h": 1.0,
+        "24h": 1.0,
+        "3m": 0.9975031210986267,
+        "72h": 1.0,
+        "7d": 1.0
+       },
+       "sessions": 699
+      },
+      "late": {
+       "n_gaps": 709,
+       "p50_s": 8.307999849319458,
+       "p90_s": 26.830200052261358,
+       "p99_s": 95.87868003845186,
+       "return_within": {
+        "1h": 1.0,
+        "24h": 1.0,
+        "3m": 0.998589562764457,
+        "72h": 1.0,
+        "7d": 1.0
+       },
+       "sessions": 699
+      }
+     },
+     "return_within": {
+      "1h": 1.0,
+      "24h": 1.0,
+      "3m": 0.9980132450331126,
+      "72h": 1.0,
+      "7d": 1.0
+     },
+     "status": "measured",
+     "total_sessions": 3178
+    },
+    "worker_math": {
+     "n_gaps": 0,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "qualified_sessions": 0,
+     "replicate": {
+      "early": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      },
+      "late": {
+       "n_gaps": 0,
+       "p50_s": null,
+       "p90_s": null,
+       "p99_s": null,
+       "return_within": null,
+       "sessions": 0
+      }
+     },
+     "return_within": null,
+     "status": "deferred_insufficient_n",
+     "total_sessions": 1
+    },
+    "worker_summarize": {
+     "n_gaps": 200,
+     "n_overlaps_skipped": 0,
+     "n_qualified_sessions": 151,
+     "p50_s": 0.026000022888183594,
+     "p90_s": 0.03699994087219238,
+     "p99_s": 25.245340054035115,
+     "qualified_sessions": 151,
+     "replicate": {
+      "early": {
+       "n_gaps": 105,
+       "p50_s": 0.02500009536743164,
+       "p90_s": 0.03399991989135742,
+       "p99_s": 0.03600001335144043,
+       "return_within": {
+        "1h": 1.0,
+        "24h": 1.0,
+        "3m": 1.0,
+        "72h": 1.0,
+        "7d": 1.0
+       },
+       "sessions": 75
+      },
+      "late": {
+       "n_gaps": 95,
+       "p50_s": 0.028999805450439453,
+       "p90_s": 5.9843999385833735,
+       "p99_s": 39.68067993164088,
+       "return_within": {
+        "1h": 1.0,
+        "24h": 1.0,
+        "3m": 1.0,
+        "72h": 1.0,
+        "7d": 1.0
+       },
+       "sessions": 76
+      }
+     },
+     "return_within": {
+      "1h": 1.0,
+      "24h": 1.0,
+      "3m": 1.0,
+      "72h": 1.0,
+      "7d": 1.0
+     },
+     "status": "measured",
+     "total_sessions": 151
+    }
+   },
+   "qualified_sessions": 1628,
+   "replicate": {
+    "early": {
+     "n_gaps": 1538,
+     "p50_s": 0.7890000343322754,
+     "p90_s": 21.148400020599365,
+     "p99_s": 110.20510998725949,
+     "return_within": {
+      "1h": 1.0,
+      "24h": 1.0,
+      "3m": 0.9986996098829649,
+      "72h": 1.0,
+      "7d": 1.0
+     },
+     "sessions": 814
+    },
+    "late": {
+     "n_gaps": 1065,
+     "p50_s": 8.113999843597412,
+     "p90_s": 28.163800001144413,
+     "p99_s": 90.14143995285018,
+     "return_within": {
+      "1h": 1.0,
+      "24h": 1.0,
+      "3m": 0.9990610328638497,
+      "72h": 1.0,
+      "7d": 1.0
+     },
+     "sessions": 814
+    }
+   },
+   "return_within": {
+    "1h": 1.0,
+    "24h": 1.0,
+    "3m": 0.9988474836726854,
+    "72h": 1.0,
+    "7d": 1.0
+   },
+   "status": "measured",
+   "total_sessions": 3948
+  },
+  "opencode_v1": {
+   "calls_without_session_key_or_enqueue": 0,
+   "n_gaps": 0,
+   "n_overlaps_skipped": 0,
+   "n_qualified_sessions": 0,
+   "overlapping_pairs_excluded": 0,
+   "p50_s": null,
+   "p90_s": null,
+   "p99_s": null,
+   "per_role": {},
+   "qualified_sessions": 0,
+   "replicate": {
+    "early": {
+     "n_gaps": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "return_within": null,
+     "sessions": 0
+    },
+    "late": {
+     "n_gaps": 0,
+     "p50_s": null,
+     "p90_s": null,
+     "p99_s": null,
+     "return_within": null,
+     "sessions": 0
+    }
+   },
+   "return_within": null,
+   "status": "deferred_insufficient_n",
+   "total_sessions": 0
+  }
+ },
+ "generated_at": "2026-12-15T13:56:38.003917+00:00",
+ "horizons_s": {
+  "1h": 3600,
+  "24h": 86400,
+  "3m": 180,
+  "72h": 259200,
+  "7d": 604800
+ },
+ "inference_calls": 0,
+ "item": "HSF-3",
+ "method": {
+  "class_mapping": "source autopilot or benchmark; all other sources chat_repl; opencode_v1 unavailable",
+  "gap": "next ts_start - previous ts_end, same session key, negatives excluded",
+  "population": "serving_call.v1 records; no backend filtering",
+  "replicate": "qualified sessions split in half by first enqueue time",
+  "return_within": "share of observed gaps <= T; sessions that never return are not seen",
+  "session_key": "x_session_id when present, otherwise caller.task_id (episode scoped, not cross-episode)"
+ },
+ "min_qualified_sessions": 50,
+ "progress_log_distinct_session_keys": 0,
+ "scanned_sources": [
+  {
+   "bytes": 46740618,
+   "kind": "serving_calls",
+   "path": "/mnt/raid0/llm/views/epyc-orchestrator-main/logs/serving_calls/serving_calls.jsonl",
+   "pricing": {
+    "records": 9096,
+    "session_key_basis:caller.task_id": 9096
+   },
+   "sha256": "5796828269421b3339a96bcfd289ca8013bd2e3fab99cc6e5500bbe1d0d0d59c",
+   "stable_during_scan": true
+  }
+ ],
+ "schema": "epyc.hsf3.intercall_gap_census.v1",
+ "session_key_basis": "caller.task_id"
+}

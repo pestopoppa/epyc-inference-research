@@ -102,6 +102,7 @@ def summarize(sessions: list[tuple[float, list[float]]]) -> dict:
     out: dict[str, Any] = {
         "status": "measured" if ok else "deferred_insufficient_n",
         "qualified_sessions": len(ordered),
+        "n_qualified_sessions": len(ordered),
     }
     blank = {"p50_s": None, "p90_s": None, "p99_s": None, "return_within": None}
     out.update(stats(gaps) if ok else {"n_gaps": len(gaps), **blank})
@@ -114,7 +115,7 @@ def summarize(sessions: list[tuple[float, list[float]]]) -> dict:
     return out
 
 
-def census(calls: Iterable[dict]) -> dict:
+def census(calls: Iterable[dict], extra_classes: tuple[str, ...] = ()) -> dict:
     """Calls: {client_class, key, request_id, role, enqueue, completion}."""
     by_class: dict[str, dict[str, dict[str, dict]]] = defaultdict(lambda: defaultdict(dict))
     unkeyed: Counter = Counter()
@@ -125,14 +126,19 @@ def census(calls: Iterable[dict]) -> dict:
         # one row per (session, request): the same call may appear in two sources
         by_class[c["client_class"]][c["key"]][c["request_id"] or f"row{i}"] = c
     result = {}
-    for cls in sorted(set(CLASSES) | set(by_class) | set(unkeyed)):
+    for cls in sorted(set(CLASSES) | set(extra_classes) | set(by_class) | set(unkeyed)):
         sessions, roles, negative = [], defaultdict(list), 0
+        role_negative: Counter = Counter()
         role_keys: dict[str, set] = defaultdict(set)
         for key, rows in by_class.get(cls, {}).items():
             for row in rows.values():
                 role_keys[row["role"]].add(key)
             gaps, neg = session_gaps(rows.values())
             negative += neg
+            ordered_rows = sorted(rows.values(), key=lambda r: r["enqueue"])
+            for prev, nxt in zip(ordered_rows, ordered_rows[1:]):
+                if prev["completion"] is not None and nxt["enqueue"] < prev["completion"]:
+                    role_negative[prev["role"]] += 1
             if not gaps:
                 continue
             first = min(r["enqueue"] for r in rows.values())
@@ -146,9 +152,11 @@ def census(calls: Iterable[dict]) -> dict:
             "total_sessions": len(by_class.get(cls, {})),
             "calls_without_session_key_or_enqueue": unkeyed[cls],
             "overlapping_pairs_excluded": negative,
+            "n_overlaps_skipped": negative,
             **summarize(sessions),
             "per_role": {
-                role: {"total_sessions": len(keys), **summarize(roles.get(role, []))}
+                role: {"total_sessions": len(keys), "n_overlaps_skipped": role_negative[role],
+                       **summarize(roles.get(role, []))}
                 for role, keys in sorted(role_keys.items())
             },
         }
@@ -203,6 +211,28 @@ def read_dispatch(path: Path) -> tuple[list[dict], dict]:
         c["non_production_backend_rows"] += not call["production"]
         calls.append(call)
     return calls, dict(c)
+
+
+def read_serving_calls(path: Path) -> tuple[list[dict], dict]:
+    calls, counts = [], Counter()
+    for row in jsonl(path, counts):
+        if row.get("schema") != "epyc.orchestrator.serving_call.v1":
+            continue
+        caller = row.get("caller") or {}
+        sid = row.get("x_session_id") or caller.get("x_session_id")
+        basis = "x_session_id" if sid else "caller.task_id"
+        sid = sid or caller.get("task_id")
+        source = row.get("source") or caller.get("source")
+        cls = source if source in ("autopilot", "benchmark") else "chat_repl"
+        counts["records"] += 1
+        counts[f"session_key_basis:{basis}" if sid else "missing_session_key"] += 1
+        calls.append({
+            "client_class": cls, "key": f"{basis}:{sid}" if sid else None,
+            "request_id": row.get("record_id"), "role": row.get("role")
+            or caller.get("role") or "unrecorded", "enqueue": parse_ts(row.get("ts_start")),
+            "completion": parse_ts(row.get("ts_end")), "production": True,
+        })
+    return calls, dict(counts)
 
 
 def read_tap_events(path: Path) -> tuple[list[dict], dict]:
@@ -331,6 +361,7 @@ def default_sources() -> list[tuple[str, Path]]:
 
 
 READERS = {
+    "serving_calls": read_serving_calls,
     "dispatch_ledger": read_dispatch,
     "inference_tap_events": read_tap_events,
     "inference_tap_text": read_tap_text,
@@ -339,7 +370,7 @@ READERS = {
 }
 
 
-def build_receipt(sources: list[tuple[str, Path]]) -> dict:
+def build_receipt(sources: list[tuple[str, Path]], serving_calls: bool = False) -> dict:
     scanned, calls, progress_keys = [], [], set()
     for kind, path in sources:
         before = path.stat()
@@ -355,7 +386,7 @@ def build_receipt(sources: list[tuple[str, Path]]) -> dict:
             "pricing": info,
         })
     production = [c for c in calls if c["production"]]
-    return {
+    receipt = {
         "schema": SCHEMA,
         "item": "HSF-3",
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -372,7 +403,7 @@ def build_receipt(sources: list[tuple[str, Path]]) -> dict:
                              "x_session_id (not proof the client was OpenCode); "
                              "autopilot = campaign workload; chat_repl = session_messages",
         },
-        "classes": census(production),
+        "classes": census(production, ("benchmark",) if serving_calls else ()),
         "all_rows_including_non_production": {
             name: {k: row[k] for k in ("total_sessions", "qualified_sessions", "n_gaps", "status")}
             for name, row in census(calls).items()
@@ -380,13 +411,27 @@ def build_receipt(sources: list[tuple[str, Path]]) -> dict:
         "progress_log_distinct_session_keys": len(progress_keys),
         "scanned_sources": scanned,
     }
+    if serving_calls:
+        receipt["session_key_basis"] = "caller.task_id"
+        receipt["method"].update({
+            "gap": "next ts_start - previous ts_end, same session key, negatives excluded",
+            "population": "serving_call.v1 records; no backend filtering",
+            "class_mapping": "source autopilot or benchmark; all other sources chat_repl; "
+                             "opencode_v1 unavailable",
+            "session_key": "x_session_id when present, otherwise caller.task_id "
+                           "(episode scoped, not cross-episode)",
+        })
+    return receipt
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=OUT)
+    parser.add_argument("--serving-calls-path", type=Path, default=None)
     args = parser.parse_args(argv)
-    receipt = build_receipt(default_sources())
+    sources = ([('serving_calls', args.serving_calls_path)] if args.serving_calls_path
+               else default_sources())
+    receipt = build_receipt(sources, serving_calls=args.serving_calls_path is not None)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(receipt, indent=1, sort_keys=True) + "\n")
     for name, row in receipt["classes"].items():

@@ -103,3 +103,31 @@ def test_generated_receipt_integrity():
     assert receipt["scanned_sources"]
     for source in receipt["scanned_sources"]:
         assert source["path"].startswith("/") and len(source["sha256"]) == 64
+
+
+def test_serving_calls_census(tmp_path):
+    path = tmp_path / "serving.jsonl"
+    rows = []
+    for i in range(50):
+        for start, end in ((i * 10000, i * 10000 + 10),
+                           (i * 10000 + 11 + i, i * 10000 + 12 + i)):
+            rows.append({"schema": "epyc.orchestrator.serving_call.v1", "ts_start": start,
+                         "ts_end": end, "caller": {"task_id": str(i), "role": "worker",
+                                                     "source": "autopilot"}})
+    rows += [{"schema": "epyc.orchestrator.serving_call.v1", "ts_start": 5, "ts_end": 6,
+              "caller": {"task_id": "0", "role": "worker", "source": "autopilot"}},
+             {"schema": "epyc.orchestrator.serving_call.v1", "ts_start": 0, "ts_end": 1,
+              "x_session_id": "x", "role": "other", "source": "benchmark"},
+             {"schema": "other", "ts_start": 0}]
+    path.write_text("\n".join(json.dumps(row) for row in rows) + "\n")
+    receipt = hsf3.build_receipt([("serving_calls", path)], serving_calls=True)
+    row = receipt["classes"]["autopilot"]
+    assert receipt["session_key_basis"] == "caller.task_id"
+    assert (row["n_qualified_sessions"], row["n_overlaps_skipped"]) == (50, 1)
+    assert row["per_role"]["worker"]["n_overlaps_skipped"] == 1
+    assert row["status"] == "measured"
+    assert row["return_within"]["3m"] == 1
+    assert row["replicate"]["early"]["sessions"] == 25
+    assert row["replicate"]["early"]["p50_s"] < row["replicate"]["late"]["p50_s"]
+    assert receipt["classes"]["benchmark"]["status"] == "deferred_insufficient_n"
+    assert receipt["classes"]["opencode_v1"]["total_sessions"] == 0
