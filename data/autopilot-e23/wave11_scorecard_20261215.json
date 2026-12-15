@@ -1,0 +1,23 @@
+{
+  "campaign": "E23_v13.1_live_stack",
+  "wave": "Wave 11 (Pre-Wave-O, Wave N Anti-Memorization Live)",
+  "timestamp_utc": "2026-12-15T00:49:48Z",
+  "trial_range": [1592, 1594],
+  "orchestrator_commits": {
+    "wave11_executed": "3bf22008",
+    "wave12_launched_full_wave_o": "5549ba27"
+  },
+  "trials": [
+    {"trial_id": 1592, "action": "numeric_trial(chat_pipeline)", "quality": 1.347, "speed": 16.6, "aggregate_speed_tps": 84.5, "tok_per_solved": 2127, "dm_cov_pct": 87.5, "pareto_status": "dominated"},
+    {"trial_id": 1593, "action": "numeric_trial(chat_long_context)", "quality": 1.592, "speed": 17.0, "aggregate_speed_tps": 80.4, "tok_per_solved": 1953, "dm_cov_pct": 89.1, "pareto_status": "dominated", "note": "New Wave N anti-memorization T1 quality peak (1.592)"},
+    {"trial_id": 1594, "action": "numeric_trial(chat_summarization)", "quality": 1.408, "speed": 17.3, "aggregate_speed_tps": 64.6, "tok_per_solved": 2435, "dm_cov_pct": 76.9, "pareto_status": "dominated"}
+  ],
+  "episodic_store": {
+    "total_rows": 68890,
+    "desync": 0,
+    "semantic_self_match": "5/5 PASS (0/60 below 0.9, mean=1.0000, median=1.0000)",
+    "production_best_checkpoint": "20261215_004933"
+  },
+  "ds41f_1214_download_gb": 96,
+  "wave12_status": "LIVE on Full Wave O (5549ba27, :8074 DS41F Architect Rescue O.1+O.2+O.3), pid=725403, :8000 pid=725179"
+}
