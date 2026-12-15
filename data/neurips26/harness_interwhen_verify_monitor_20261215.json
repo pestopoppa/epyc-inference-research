@@ -1,0 +1,103 @@
+{
+  "box": "HARNESS-INTERWHEN-VERIFY-MONITOR-1",
+  "repeats": 20,
+  "fixture_sha256": "a628a7e7754efb85b0ad5ceca61fd5912c69004636ab6a85ae5ff77db8ec61b3",
+  "scope": "scripted feedback continuation; no model recovery claim",
+  "aa_repeat_identical": true,
+  "false_positive_rate": 0.0,
+  "pass_at_1": {
+    "off": 0.375,
+    "on": 1.0
+  },
+  "defect_recovery_rate": 1.0,
+  "monitor_overhead_ms": {
+    "p50": 0.016959995264187455,
+    "p95": 0.021190033294260502
+  },
+  "outcomes": {
+    "off": [
+      {
+        "case": "python",
+        "passed": false,
+        "interventions": 0
+      },
+      {
+        "case": "json_parse",
+        "passed": false,
+        "interventions": 0
+      },
+      {
+        "case": "json_schema",
+        "passed": false,
+        "interventions": 0
+      },
+      {
+        "case": "tool_policy",
+        "passed": false,
+        "interventions": 0
+      },
+      {
+        "case": "tool_shape",
+        "passed": false,
+        "interventions": 0
+      },
+      {
+        "case": "clean_python",
+        "passed": true,
+        "interventions": 0
+      },
+      {
+        "case": "clean_json",
+        "passed": true,
+        "interventions": 0
+      },
+      {
+        "case": "clean_tool",
+        "passed": true,
+        "interventions": 0
+      }
+    ],
+    "on": [
+      {
+        "case": "python",
+        "passed": true,
+        "interventions": 1
+      },
+      {
+        "case": "json_parse",
+        "passed": true,
+        "interventions": 1
+      },
+      {
+        "case": "json_schema",
+        "passed": true,
+        "interventions": 1
+      },
+      {
+        "case": "tool_policy",
+        "passed": true,
+        "interventions": 1
+      },
+      {
+        "case": "tool_shape",
+        "passed": true,
+        "interventions": 1
+      },
+      {
+        "case": "clean_python",
+        "passed": true,
+        "interventions": 0
+      },
+      {
+        "case": "clean_json",
+        "passed": true,
+        "interventions": 0
+      },
+      {
+        "case": "clean_tool",
+        "passed": true,
+        "interventions": 0
+      }
+    ]
+  }
+}
