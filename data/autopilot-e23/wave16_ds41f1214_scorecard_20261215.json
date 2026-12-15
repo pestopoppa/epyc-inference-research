@@ -1,0 +1,23 @@
+{
+  "campaign": "E23_v13.1.1_ds41f1214_live_stack",
+  "wave": "Wave 16 (First DS41F-1214 AD-MXFP4 + LoRA + Waves P-S Live; T1618 aborted for Wave T+U+V upgrade)",
+  "timestamp_utc": "2026-12-15T11:49:18Z",
+  "trial_range": [1614, 1617],
+  "orchestrator_commits": {
+    "wave16_executed": "4022822e",
+    "wave17_launched_waves_tuv": "6080db4e"
+  },
+  "trials": [
+    {"trial_id": 1614, "action": "structural_experiment(step_feedback_in_prompt=true)", "quality": 1.800, "speed": 22.1, "aggregate_speed_tps": 88.1, "tok_per_solved": 1153, "dm_cov_pct": 89.2, "pareto_status": "frontier", "hypervolume": 535.5483, "note": "NEW Wave N+DS41F-1214 T1 quality jump (1.800) & ALL-TIME efficiency record 1,153 tok/solved!"},
+    {"trial_id": 1615, "action": "deep_eval(tier=2, 500Q)", "quality": 1.491, "speed": 19.3, "aggregate_speed_tps": 88.2, "tok_per_solved": 1774, "dm_cov_pct": 94.7, "pareto_status": "dominated", "note": "Failed SafetyGate per_suite_regression under step_feedback_in_prompt=true"},
+    {"trial_id": 1616, "action": "rollback(production_best)", "quality": 1.740, "speed": 18.1, "aggregate_speed_tps": 75.1, "goodput_qph": 474.59, "reliability": 1.00, "rescue_per_8074_s": 0.5186, "tok_per_solved": 1494, "dm_cov_pct": 88.9, "pareto_status": "observational"},
+    {"trial_id": 1617, "action": "structural_experiment(step_feedback_in_prompt=true)", "quality": 1.740, "speed": 24.4, "aggregate_speed_tps": 57.4, "goodput_qph": 388.04, "reliability": 1.00, "tok_per_solved": 1439, "dm_cov_pct": 84.6, "pareto_status": "frontier", "note": "Re-proposed T1614 flag before Wave U rejection guard; duplicate T2 T1618 cleanly aborted to roll in Waves T+U+V (6080db4e)."}
+  ],
+  "episodic_store": {
+    "total_rows": 69587,
+    "desync": 0,
+    "semantic_self_match": "5/5 PASS (0/60 below 0.9, mean=1.0000, median=1.0000)",
+    "production_best_checkpoint": "20261215_114902"
+  },
+  "wave17_status": "LIVE on Waves T+U+V (6080db4e) + DS41F-1214 (:8074 PID 1774741 untouched), :8000 pid=2124163, Wave 17 pid=2124337, :8100 SSE log symlink updated."
+}
