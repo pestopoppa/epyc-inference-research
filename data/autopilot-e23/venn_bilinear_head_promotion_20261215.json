@@ -1,0 +1,31 @@
+{
+  "artifact": "venn_bilinear_head.npz",
+  "promoted_path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/repl_memory/sessions/venn_bilinear_head.npz",
+  "file_sha256": "11446f6e9fed073f7738c468ac01443c72643bf690faa8fa1f83b91ee47a7674",
+  "timestamp_utc": "2026-12-15T13:31:09Z",
+  "orchestrator_commit": "4790423c",
+  "calibration_rows_total": 889,
+  "strictly_disjoint_exclusions": [
+    "core_*.jsonl",
+    "t3_*.jsonl",
+    "t4_suite.jsonl",
+    "autopilot_journal.jsonl",
+    "autopilot_journal_1.jsonl"
+  ],
+  "grouped_cv": {
+    "n_items": 550,
+    "n_groups": 868,
+    "grouped_cv_ece": 0.0016723839884120275,
+    "ece_upper_bound": 0.04452720089363161,
+    "awr_vs_knn": 0.5942028985507246,
+    "gate_pass": true,
+    "options": ["coder_escalation", "frontdoor", "worker_general"],
+    "input_dim": 256,
+    "option_dim": 3
+  },
+  "live_activation": {
+    "env": ["ORCHESTRATOR_VENN_BILINEAR_HEAD=1", "ORCHESTRATOR_FEATURE_VENN_BILINEAR_HEAD=1"],
+    "uvicorn_pid": 2346215,
+    "verified_loaded": true
+  }
+}
