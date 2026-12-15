@@ -1,0 +1,1206 @@
+{
+ "cells": [
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 1,
+    "5": 1
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "median",
+   "lambda": 0,
+   "n": 4,
+   "survivors": 1,
+   "tau": -1.0,
+   "top10_violations": 3,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 1,
+    "5": 1
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "median",
+   "lambda": 0.05,
+   "n": 4,
+   "survivors": 1,
+   "tau": -1.0,
+   "top10_violations": 3,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 1,
+    "5": 1
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "median",
+   "lambda": 0.15,
+   "n": 4,
+   "survivors": 1,
+   "tau": -1.0,
+   "top10_violations": 3,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 1,
+    "5": 1
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "median",
+   "lambda": 0.3,
+   "n": 4,
+   "survivors": 1,
+   "tau": -1.0,
+   "top10_violations": 3,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 1,
+    "5": 1
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "median",
+   "lambda": 0.5,
+   "n": 4,
+   "survivors": 1,
+   "tau": -1.0,
+   "top10_violations": 3,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 1,
+    "5": 1
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "median",
+   "lambda": 1.0,
+   "n": 4,
+   "survivors": 1,
+   "tau": -1.0,
+   "top10_violations": 3,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "p75",
+   "lambda": 0,
+   "n": 4,
+   "survivors": 0,
+   "tau": -1.0,
+   "top10_violations": 4,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "p75",
+   "lambda": 0.05,
+   "n": 4,
+   "survivors": 0,
+   "tau": -1.0,
+   "top10_violations": 4,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "p75",
+   "lambda": 0.15,
+   "n": 4,
+   "survivors": 0,
+   "tau": -1.0,
+   "top10_violations": 4,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "p75",
+   "lambda": 0.3,
+   "n": 4,
+   "survivors": 0,
+   "tau": -1.0,
+   "top10_violations": 4,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "p75",
+   "lambda": 0.5,
+   "n": 4,
+   "survivors": 0,
+   "tau": -1.0,
+   "top10_violations": 4,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "p75",
+   "lambda": 1.0,
+   "n": 4,
+   "survivors": 0,
+   "tau": -1.0,
+   "top10_violations": 4,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "p90",
+   "lambda": 0,
+   "n": 4,
+   "survivors": 0,
+   "tau": -1.0,
+   "top10_violations": 4,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "p90",
+   "lambda": 0.05,
+   "n": 4,
+   "survivors": 0,
+   "tau": -1.0,
+   "top10_violations": 4,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "p90",
+   "lambda": 0.15,
+   "n": 4,
+   "survivors": 0,
+   "tau": -1.0,
+   "top10_violations": 4,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "p90",
+   "lambda": 0.3,
+   "n": 4,
+   "survivors": 0,
+   "tau": -1.0,
+   "top10_violations": 4,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "p90",
+   "lambda": 0.5,
+   "n": 4,
+   "survivors": 0,
+   "tau": -1.0,
+   "top10_violations": 4,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "p90",
+   "lambda": 1.0,
+   "n": 4,
+   "survivors": 0,
+   "tau": -1.0,
+   "top10_violations": 4,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 1,
+    "5": 1
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "era_baseline",
+   "lambda": 0,
+   "n": 4,
+   "survivors": 1,
+   "tau": -1.0,
+   "top10_violations": 3,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 1,
+    "5": 1
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "era_baseline",
+   "lambda": 0.05,
+   "n": 4,
+   "survivors": 1,
+   "tau": -1.0,
+   "top10_violations": 3,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 1,
+    "5": 1
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "era_baseline",
+   "lambda": 0.15,
+   "n": 4,
+   "survivors": 1,
+   "tau": -1.0,
+   "top10_violations": 3,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 1,
+    "5": 1
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "era_baseline",
+   "lambda": 0.3,
+   "n": 4,
+   "survivors": 1,
+   "tau": -1.0,
+   "top10_violations": 3,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 1,
+    "5": 1
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "era_baseline",
+   "lambda": 0.5,
+   "n": 4,
+   "survivors": 1,
+   "tau": -1.0,
+   "top10_violations": 3,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 1,
+    "5": 1
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "aggregate_batch_tps"
+   ],
+   "gate": "era_baseline",
+   "lambda": 1.0,
+   "n": 4,
+   "survivors": 1,
+   "tau": -1.0,
+   "top10_violations": 3,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "median",
+   "lambda": 0,
+   "n": 91,
+   "survivors": 42,
+   "tau": -0.24884004884004884,
+   "top10_violations": 10,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "median",
+   "lambda": 0.05,
+   "n": 91,
+   "survivors": 42,
+   "tau": -0.24884004884004884,
+   "top10_violations": 10,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "median",
+   "lambda": 0.15,
+   "n": 91,
+   "survivors": 42,
+   "tau": -0.24884004884004884,
+   "top10_violations": 10,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "median",
+   "lambda": 0.3,
+   "n": 91,
+   "survivors": 42,
+   "tau": -0.24884004884004884,
+   "top10_violations": 10,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "median",
+   "lambda": 0.5,
+   "n": 91,
+   "survivors": 42,
+   "tau": -0.24884004884004884,
+   "top10_violations": 10,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "median",
+   "lambda": 1.0,
+   "n": 91,
+   "survivors": 42,
+   "tau": -0.21074481074481066,
+   "top10_violations": 10,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "p75",
+   "lambda": 0,
+   "n": 91,
+   "survivors": 20,
+   "tau": -0.11892551892551895,
+   "top10_violations": 10,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "p75",
+   "lambda": 0.05,
+   "n": 91,
+   "survivors": 20,
+   "tau": -0.11892551892551895,
+   "top10_violations": 10,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "p75",
+   "lambda": 0.15,
+   "n": 91,
+   "survivors": 20,
+   "tau": -0.11892551892551895,
+   "top10_violations": 10,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "p75",
+   "lambda": 0.3,
+   "n": 91,
+   "survivors": 20,
+   "tau": -0.11892551892551895,
+   "top10_violations": 10,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "p75",
+   "lambda": 0.5,
+   "n": 91,
+   "survivors": 20,
+   "tau": -0.11892551892551895,
+   "top10_violations": 10,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "p75",
+   "lambda": 1.0,
+   "n": 91,
+   "survivors": 20,
+   "tau": -0.08083028083028077,
+   "top10_violations": 10,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "p90",
+   "lambda": 0,
+   "n": 91,
+   "survivors": 14,
+   "tau": -0.11404151404151408,
+   "top10_violations": 10,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "p90",
+   "lambda": 0.05,
+   "n": 91,
+   "survivors": 14,
+   "tau": -0.11404151404151408,
+   "top10_violations": 10,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "p90",
+   "lambda": 0.15,
+   "n": 91,
+   "survivors": 14,
+   "tau": -0.11404151404151408,
+   "top10_violations": 10,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "p90",
+   "lambda": 0.3,
+   "n": 91,
+   "survivors": 14,
+   "tau": -0.11404151404151408,
+   "top10_violations": 10,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "p90",
+   "lambda": 0.5,
+   "n": 91,
+   "survivors": 14,
+   "tau": -0.11404151404151408,
+   "top10_violations": 10,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "p90",
+   "lambda": 1.0,
+   "n": 91,
+   "survivors": 14,
+   "tau": -0.0759462759462759,
+   "top10_violations": 10,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 3,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "era_baseline",
+   "lambda": 0,
+   "n": 91,
+   "survivors": 83,
+   "tau": -0.1355311355311355,
+   "top10_violations": 4,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 3,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "era_baseline",
+   "lambda": 0.05,
+   "n": 91,
+   "survivors": 83,
+   "tau": -0.1355311355311355,
+   "top10_violations": 4,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 3,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "era_baseline",
+   "lambda": 0.15,
+   "n": 91,
+   "survivors": 83,
+   "tau": -0.1355311355311355,
+   "top10_violations": 4,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 3,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "era_baseline",
+   "lambda": 0.3,
+   "n": 91,
+   "survivors": 83,
+   "tau": -0.1355311355311355,
+   "top10_violations": 4,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 3,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "era_baseline",
+   "lambda": 0.5,
+   "n": 91,
+   "survivors": 83,
+   "tau": -0.1355311355311355,
+   "top10_violations": 4,
+   "top1_violation": true
+  },
+  {
+   "cost_instrument": "role_priced_elapsed_over_tokens_per_baseline_tps",
+   "eligible_overlap": {
+    "1": 0,
+    "10": 3,
+    "5": 0
+   },
+   "era": [
+    "task_rate_4d_v7_physical_cohort_exclusion",
+    "median_request_tps_partition_filtered"
+   ],
+   "gate": "era_baseline",
+   "lambda": 1.0,
+   "n": 91,
+   "survivors": 83,
+   "tau": -0.09743589743589753,
+   "top10_violations": 3,
+   "top1_violation": true
+  }
+ ],
+ "closure": "role-priced v2 replay",
+ "cost_definition": "cost_ratio=sum(per_role_elapsed_s)/sum(per_role_tokens/baseline_tps) over roles with baseline_tps>0; proactive_delegation (baseline None) and unknown unpriced, excluded. scalar=clamp(q-lam*max(0,ratio-1),-1,1)",
+ "full_matrix": {
+  "bytes": 392370,
+  "path": "/mnt/raid0/llm/tmp/churn_receipts/ap29b_e23_full_a.json",
+  "sha256": "7eec32e61514cd77e69468fb8ef4ccea52dce637a622f1e4661d293f980eb960"
+ },
+ "quality_note": "v2 quality unclamped (max 1.92); prior 0..1 range filter would drop all v2 rows, relaxed for v2 only",
+ "repeat_run_sha256_identical": true,
+ "sources": [
+  {
+   "lines": 883,
+   "partitions": [
+    {
+     "count": 2,
+     "era": [
+      1,
+      "legacy_4d_v1",
+      "aggregate_batch_tps"
+     ],
+     "status": "corrupted"
+    },
+    {
+     "count": 7,
+     "era": [
+      1,
+      "legacy_4d_v1",
+      "median_request_tps"
+     ],
+     "status": "corrupted"
+    },
+    {
+     "count": 113,
+     "era": [
+      1,
+      null,
+      "aggregate_batch_tps"
+     ],
+     "status": "corrupted"
+    },
+    {
+     "count": 47,
+     "era": [
+      1,
+      null,
+      null
+     ],
+     "status": "corrupted"
+    },
+    {
+     "count": 47,
+     "era": [
+      1,
+      null,
+      null
+     ],
+     "status": "missing_evaluation"
+    },
+    {
+     "count": 4,
+     "era": [
+      null,
+      null,
+      null
+     ],
+     "status": "missing_evaluation"
+    },
+    {
+     "count": 1,
+     "era": [
+      1,
+      null,
+      "median_request_tps"
+     ],
+     "status": "nonpositive_speed_or_negative_cost"
+    },
+    {
+     "count": 499,
+     "era": [
+      1,
+      null,
+      "aggregate_batch_tps"
+     ],
+     "status": "unknown_era"
+    },
+    {
+     "count": 80,
+     "era": [
+      1,
+      "legacy_4d_v1",
+      "aggregate_batch_tps"
+     ],
+     "status": "valid"
+    },
+    {
+     "count": 83,
+     "era": [
+      1,
+      "legacy_4d_v1",
+      "median_request_tps"
+     ],
+     "status": "valid"
+    }
+   ],
+   "path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/autopilot_journal.jsonl",
+   "sha256": "1c5a665922de5c81c53cc6dd4218a9597123c1a1d42347344104683758f70dbc"
+  },
+  {
+   "lines": 609,
+   "partitions": [
+    {
+     "count": 10,
+     "era": [
+      1,
+      "legacy_4d_v1",
+      "aggregate_batch_tps"
+     ],
+     "status": "corrupted"
+    },
+    {
+     "count": 3,
+     "era": [
+      1,
+      "legacy_4d_v1",
+      "median_request_tps"
+     ],
+     "status": "corrupted"
+    },
+    {
+     "count": 1,
+     "era": [
+      1,
+      "task_rate_4d_v7_physical_cohort_exclusion",
+      "aggregate_batch_tps"
+     ],
+     "status": "corrupted"
+    },
+    {
+     "count": 2,
+     "era": [
+      1,
+      "task_rate_4d_v7_physical_cohort_exclusion",
+      "median_request_tps_partition_filtered"
+     ],
+     "status": "corrupted"
+    },
+    {
+     "count": 71,
+     "era": [
+      1,
+      null,
+      null
+     ],
+     "status": "corrupted"
+    },
+    {
+     "count": 1,
+     "era": [
+      2,
+      "task_rate_4d_v7_physical_cohort_exclusion",
+      "median_request_tps_partition_filtered"
+     ],
+     "status": "corrupted"
+    },
+    {
+     "count": 62,
+     "era": [
+      1,
+      null,
+      null
+     ],
+     "status": "missing_evaluation"
+    },
+    {
+     "count": 14,
+     "era": [
+      null,
+      null,
+      null
+     ],
+     "status": "missing_evaluation"
+    },
+    {
+     "count": 2,
+     "era": [
+      1,
+      "legacy_4d_v1",
+      "median_request_tps"
+     ],
+     "status": "nonpositive_speed_or_negative_cost"
+    },
+    {
+     "count": 4,
+     "era": [
+      1,
+      null,
+      null
+     ],
+     "status": "nonpositive_speed_or_negative_cost"
+    },
+    {
+     "count": 241,
+     "era": [
+      1,
+      "legacy_4d_v1",
+      "aggregate_batch_tps"
+     ],
+     "status": "valid"
+    },
+    {
+     "count": 1,
+     "era": [
+      1,
+      "legacy_4d_v1",
+      "consult_gate_tasks_per_hour"
+     ],
+     "status": "valid"
+    },
+    {
+     "count": 61,
+     "era": [
+      1,
+      "legacy_4d_v1",
+      "median_request_tps"
+     ],
+     "status": "valid"
+    },
+    {
+     "count": 18,
+     "era": [
+      1,
+      "legacy_4d_v1",
+      "median_request_tps_partition_filtered"
+     ],
+     "status": "valid"
+    },
+    {
+     "count": 1,
+     "era": [
+      1,
+      "task_rate_4d_v1",
+      "median_request_tps_partition_filtered"
+     ],
+     "status": "valid"
+    },
+    {
+     "count": 22,
+     "era": [
+      1,
+      "task_rate_4d_v7_physical_cohort_exclusion",
+      "median_request_tps_partition_filtered"
+     ],
+     "status": "valid"
+    },
+    {
+     "count": 4,
+     "era": [
+      2,
+      "task_rate_4d_v7_physical_cohort_exclusion",
+      "aggregate_batch_tps"
+     ],
+     "status": "valid"
+    },
+    {
+     "count": 91,
+     "era": [
+      2,
+      "task_rate_4d_v7_physical_cohort_exclusion",
+      "median_request_tps_partition_filtered"
+     ],
+     "status": "valid"
+    }
+   ],
+   "path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/autopilot_journal_1.jsonl",
+   "sha256": "ce97f137a74ca8553c89d13d56e1ad1be8f896f0bc13a891f98678751d8adda8"
+  }
+ ],
+ "summary": {
+  "abstained": 0,
+  "cells_with_top10_violation": 48,
+  "comparisons": 48,
+  "tau_max": -0.0759462759462759,
+  "tau_min": -1.0,
+  "top10_violation_total": 287,
+  "top1_violations": 48
+ },
+ "task": "AP-29b",
+ "v2_rows": 96,
+ "v2_rows_scored": 95,
+ "verdict": "KEEP_LEXICOGRAPHIC"
+}

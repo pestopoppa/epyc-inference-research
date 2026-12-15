@@ -37,6 +37,20 @@ def era(row):
             e.get('speed_metric_mode'))
 
 
+def role_priced_ratio(e):
+    """sum(actual role elapsed)/sum(tokens/baseline_tps) over roles with a positive
+    numeric baseline. Roles lacking a baseline are unpriced and excluded; returns
+    (ratio|None, unpriced_roles)."""
+    t, s, b = (e.get(k) for k in ('per_role_tokens', 'per_role_elapsed_s', 'baseline_tps'))
+    if not all(isinstance(x, dict) for x in (t, s, b)):
+        return None, []
+    priced = [k for k in sorted(t) if number(t[k]) and t[k] > 0 and number(s.get(k))
+              and s[k] >= 0 and number(b.get(k)) and b[k] > 0]
+    unpriced = [k for k in sorted(t) if k not in priced and number(t[k]) and t[k] > 0]
+    exp = sum(t[k]/b[k] for k in priced)
+    return (sum(s[k] for k in priced)/exp if exp > 0 else None), unpriced
+
+
 def quantile(values, p):
     a = sorted(values)
     x = (len(a)-1)*p
@@ -125,7 +139,8 @@ def audit(paths):
                 continue
             r = dict(r, id=identity)
             r['quality'] /= 3 if ver == 1 else 1
-            if not 0 <= r['quality'] <= 1 or not 0 <= r['reliability'] <= 1:
+            # metric-v2 quality is unclamped (observed >1); Chapter-08 clamps the scalar.
+            if r['quality'] < 0 or (ver == 1 and r['quality'] > 1) or not 0 <= r['reliability'] <= 1:
                 counts[('out_of_range', json.dumps(era(r)))] += 1
                 counts[(status, json.dumps(era(r)))] -= 1
                 continue
@@ -163,6 +178,8 @@ def replay(groups):
                         expected = r.get('expected_elapsed', e.get('expected_elapsed'))
                         ratio = actual/expected if (number(actual) and actual >= 0
                                                     and number(expected) and expected > 0) else None
+                        if ratio is None:
+                            ratio = role_priced_ratio(e)[0]
                     ratios[r['id']] = ratio
                 if any(v is None for v in ratios.values()):
                     output.append({'era': key, 'gate': gate, 'lambda': lam,
@@ -184,7 +201,7 @@ def replay(groups):
                 output.append(dict(era=key, n=len(rows), gate=gate, gate_quality=q,
                                    gate_reliability=rel, baseline_speed=baseline,
                                    cost_instrument='trial_speed_proxy' if key[0] == 1
-                                   else 'actual_over_expected_elapsed',
+                                   else 'role_priced_elapsed_over_tokens_per_baseline_tps',
                                    distinct_recorded_costs=len({r['cost'] for r in rows}),
                                    survivors=len(lexi), **{'lambda': lam}, **metric,
                                    scalar_top10_gate_violations=sum(
