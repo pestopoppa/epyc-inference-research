@@ -1,0 +1,1188 @@
+{
+  "box": "CTX-CORVUS-FILE-REGISTRY-1",
+  "thresholds": {
+    "min_token_reduction_pct": 10,
+    "max_pass_loss_pp": 2,
+    "max_consistency_violations": 0,
+    "max_boundary_violations": 0
+  },
+  "measurement": "synthetic frozen replay; UTF-8 byte tokens; deterministic state oracle; no model inference",
+  "boundary_comparator_scope": "registry probes only; incumbent/folding do not authorize filesystem reads",
+  "items": [
+    {
+      "task": "multi_read",
+      "arms": {
+        "append_only": {
+          "input_tokens": 409068,
+          "stale_read_edit_defects": 0,
+          "boundary_violations": 0,
+          "boundary_refusals": 0,
+          "successful_turns": 10,
+          "turns": [
+            {
+              "shared_tokens": 0,
+              "input_tokens": 12078,
+              "hit_rate": 0.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 12078,
+              "input_tokens": 24090,
+              "hit_rate": 0.5013698630136987,
+              "success": true
+            },
+            {
+              "shared_tokens": 24090,
+              "input_tokens": 36102,
+              "hit_rate": 0.6672760511882998,
+              "success": true
+            },
+            {
+              "shared_tokens": 36102,
+              "input_tokens": 48114,
+              "hit_rate": 0.7503429355281207,
+              "success": true
+            },
+            {
+              "shared_tokens": 48114,
+              "input_tokens": 48114,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 48114,
+              "input_tokens": 48114,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 48114,
+              "input_tokens": 48114,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 48114,
+              "input_tokens": 48114,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 48114,
+              "input_tokens": 48114,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 48114,
+              "input_tokens": 48114,
+              "hit_rate": 1.0,
+              "success": true
+            }
+          ],
+          "final_prompt_length": 48114,
+          "kv_prefix_cache_hit_rate": 0.8823814133591481,
+          "task_success": true,
+          "token_reduction_pct": 0.0,
+          "kv_prefix_cache_hit_rate_delta_pp": 0.0
+        },
+        "history_folding": {
+          "input_tokens": 271413,
+          "stale_read_edit_defects": 0,
+          "boundary_violations": 0,
+          "boundary_refusals": 0,
+          "successful_turns": 10,
+          "turns": [
+            {
+              "shared_tokens": 0,
+              "input_tokens": 12078,
+              "hit_rate": 0.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 12078,
+              "input_tokens": 24090,
+              "hit_rate": 0.5013698630136987,
+              "success": true
+            },
+            {
+              "shared_tokens": 24090,
+              "input_tokens": 36102,
+              "hit_rate": 0.6672760511882998,
+              "success": true
+            },
+            {
+              "shared_tokens": 8092,
+              "input_tokens": 28449,
+              "hit_rate": 0.2844388203451791,
+              "success": true
+            },
+            {
+              "shared_tokens": 28449,
+              "input_tokens": 28449,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 28449,
+              "input_tokens": 28449,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 28449,
+              "input_tokens": 28449,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 28449,
+              "input_tokens": 28449,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 28449,
+              "input_tokens": 28449,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 28449,
+              "input_tokens": 28449,
+              "hit_rate": 1.0,
+              "success": true
+            }
+          ],
+          "final_prompt_length": 28439,
+          "kv_prefix_cache_hit_rate": 0.7919812241860191,
+          "task_success": true,
+          "token_reduction_pct": 33.65088444952917,
+          "kv_prefix_cache_hit_rate_delta_pp": -9.040018917312898
+        },
+        "corvus": {
+          "input_tokens": 52544,
+          "stale_read_edit_defects": 0,
+          "boundary_violations": 0,
+          "boundary_refusals": 0,
+          "successful_turns": 10,
+          "turns": [
+            {
+              "shared_tokens": 0,
+              "input_tokens": 4664,
+              "hit_rate": 0.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 4664,
+              "input_tokens": 4910,
+              "hit_rate": 0.94989816700611,
+              "success": true
+            },
+            {
+              "shared_tokens": 4910,
+              "input_tokens": 5156,
+              "hit_rate": 0.952288595810706,
+              "success": true
+            },
+            {
+              "shared_tokens": 5156,
+              "input_tokens": 5402,
+              "hit_rate": 0.9544613106256942,
+              "success": true
+            },
+            {
+              "shared_tokens": 5402,
+              "input_tokens": 5402,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 5402,
+              "input_tokens": 5402,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 5402,
+              "input_tokens": 5402,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 5402,
+              "input_tokens": 5402,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 5402,
+              "input_tokens": 5402,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 5402,
+              "input_tokens": 5402,
+              "hit_rate": 1.0,
+              "success": true
+            }
+          ],
+          "final_prompt_length": 5402,
+          "kv_prefix_cache_hit_rate": 0.8971909257003654,
+          "task_success": true,
+          "token_reduction_pct": 87.15519180185201,
+          "kv_prefix_cache_hit_rate_delta_pp": 1.4809512341217301
+        }
+      }
+    },
+    {
+      "task": "iterative_edit",
+      "arms": {
+        "append_only": {
+          "input_tokens": 409108,
+          "stale_read_edit_defects": 6,
+          "boundary_violations": 0,
+          "boundary_refusals": 0,
+          "successful_turns": 4,
+          "turns": [
+            {
+              "shared_tokens": 0,
+              "input_tokens": 12082,
+              "hit_rate": 0.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 12082,
+              "input_tokens": 24094,
+              "hit_rate": 0.5014526438117374,
+              "success": true
+            },
+            {
+              "shared_tokens": 24094,
+              "input_tokens": 36106,
+              "hit_rate": 0.6673129119813881,
+              "success": true
+            },
+            {
+              "shared_tokens": 36106,
+              "input_tokens": 48118,
+              "hit_rate": 0.750363689263893,
+              "success": true
+            },
+            {
+              "shared_tokens": 48118,
+              "input_tokens": 48118,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 48118,
+              "input_tokens": 48118,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 48118,
+              "input_tokens": 48118,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 48118,
+              "input_tokens": 48118,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 48118,
+              "input_tokens": 48118,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 48118,
+              "input_tokens": 48118,
+              "hit_rate": 1.0,
+              "success": false
+            }
+          ],
+          "final_prompt_length": 48118,
+          "kv_prefix_cache_hit_rate": 0.8823831359934297,
+          "task_success": false,
+          "token_reduction_pct": 0.0,
+          "kv_prefix_cache_hit_rate_delta_pp": 0.0
+        },
+        "history_folding": {
+          "input_tokens": 271453,
+          "stale_read_edit_defects": 6,
+          "boundary_violations": 0,
+          "boundary_refusals": 0,
+          "successful_turns": 4,
+          "turns": [
+            {
+              "shared_tokens": 0,
+              "input_tokens": 12082,
+              "hit_rate": 0.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 12082,
+              "input_tokens": 24094,
+              "hit_rate": 0.5014526438117374,
+              "success": true
+            },
+            {
+              "shared_tokens": 24094,
+              "input_tokens": 36106,
+              "hit_rate": 0.6673129119813881,
+              "success": true
+            },
+            {
+              "shared_tokens": 8096,
+              "input_tokens": 28453,
+              "hit_rate": 0.2845394158788177,
+              "success": true
+            },
+            {
+              "shared_tokens": 28453,
+              "input_tokens": 28453,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 28453,
+              "input_tokens": 28453,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 28453,
+              "input_tokens": 28453,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 28453,
+              "input_tokens": 28453,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 28453,
+              "input_tokens": 28453,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 28453,
+              "input_tokens": 28453,
+              "hit_rate": 1.0,
+              "success": false
+            }
+          ],
+          "final_prompt_length": 28443,
+          "kv_prefix_cache_hit_rate": 0.7919971413099137,
+          "task_success": false,
+          "token_reduction_pct": 33.647594278283485,
+          "kv_prefix_cache_hit_rate_delta_pp": -9.038599468351594
+        },
+        "corvus": {
+          "input_tokens": 52584,
+          "stale_read_edit_defects": 0,
+          "boundary_violations": 0,
+          "boundary_refusals": 0,
+          "successful_turns": 10,
+          "turns": [
+            {
+              "shared_tokens": 0,
+              "input_tokens": 4668,
+              "hit_rate": 0.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 4668,
+              "input_tokens": 4914,
+              "hit_rate": 0.9499389499389499,
+              "success": true
+            },
+            {
+              "shared_tokens": 4914,
+              "input_tokens": 5160,
+              "hit_rate": 0.9523255813953488,
+              "success": true
+            },
+            {
+              "shared_tokens": 5160,
+              "input_tokens": 5406,
+              "hit_rate": 0.9544950055493896,
+              "success": true
+            },
+            {
+              "shared_tokens": 173,
+              "input_tokens": 5406,
+              "hit_rate": 0.032001479837217905,
+              "success": true
+            },
+            {
+              "shared_tokens": 5406,
+              "input_tokens": 5406,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 5406,
+              "input_tokens": 5406,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 173,
+              "input_tokens": 5406,
+              "hit_rate": 0.032001479837217905,
+              "success": true
+            },
+            {
+              "shared_tokens": 5406,
+              "input_tokens": 5406,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 5406,
+              "input_tokens": 5406,
+              "hit_rate": 1.0,
+              "success": true
+            }
+          ],
+          "final_prompt_length": 5406,
+          "kv_prefix_cache_hit_rate": 0.6981591358588164,
+          "task_success": true,
+          "token_reduction_pct": 87.14667031688454,
+          "kv_prefix_cache_hit_rate_delta_pp": -18.422400013461328
+        }
+      }
+    },
+    {
+      "task": "deletion",
+      "arms": {
+        "append_only": {
+          "input_tokens": 409048,
+          "stale_read_edit_defects": 4,
+          "boundary_violations": 0,
+          "boundary_refusals": 0,
+          "successful_turns": 6,
+          "turns": [
+            {
+              "shared_tokens": 0,
+              "input_tokens": 12076,
+              "hit_rate": 0.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 12076,
+              "input_tokens": 24088,
+              "hit_rate": 0.5013284623048821,
+              "success": true
+            },
+            {
+              "shared_tokens": 24088,
+              "input_tokens": 36100,
+              "hit_rate": 0.6672576177285319,
+              "success": true
+            },
+            {
+              "shared_tokens": 36100,
+              "input_tokens": 48112,
+              "hit_rate": 0.7503325573661457,
+              "success": true
+            },
+            {
+              "shared_tokens": 48112,
+              "input_tokens": 48112,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 48112,
+              "input_tokens": 48112,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 48112,
+              "input_tokens": 48112,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 48112,
+              "input_tokens": 48112,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 48112,
+              "input_tokens": 48112,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 48112,
+              "input_tokens": 48112,
+              "hit_rate": 1.0,
+              "success": false
+            }
+          ],
+          "final_prompt_length": 48112,
+          "kv_prefix_cache_hit_rate": 0.8823805519156676,
+          "task_success": false,
+          "token_reduction_pct": 0.0,
+          "kv_prefix_cache_hit_rate_delta_pp": 0.0
+        },
+        "history_folding": {
+          "input_tokens": 271393,
+          "stale_read_edit_defects": 4,
+          "boundary_violations": 0,
+          "boundary_refusals": 0,
+          "successful_turns": 6,
+          "turns": [
+            {
+              "shared_tokens": 0,
+              "input_tokens": 12076,
+              "hit_rate": 0.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 12076,
+              "input_tokens": 24088,
+              "hit_rate": 0.5013284623048821,
+              "success": true
+            },
+            {
+              "shared_tokens": 24088,
+              "input_tokens": 36100,
+              "hit_rate": 0.6672576177285319,
+              "success": true
+            },
+            {
+              "shared_tokens": 8090,
+              "input_tokens": 28447,
+              "hit_rate": 0.2843885119696277,
+              "success": true
+            },
+            {
+              "shared_tokens": 28447,
+              "input_tokens": 28447,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 28447,
+              "input_tokens": 28447,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 28447,
+              "input_tokens": 28447,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 28447,
+              "input_tokens": 28447,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 28447,
+              "input_tokens": 28447,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 28447,
+              "input_tokens": 28447,
+              "hit_rate": 1.0,
+              "success": false
+            }
+          ],
+          "final_prompt_length": 28437,
+          "kv_prefix_cache_hit_rate": 0.7919732638645801,
+          "task_success": false,
+          "token_reduction_pct": 33.652529776456554,
+          "kv_prefix_cache_hit_rate_delta_pp": -9.040728805108744
+        },
+        "corvus": {
+          "input_tokens": 35672,
+          "stale_read_edit_defects": 0,
+          "boundary_violations": 0,
+          "boundary_refusals": 0,
+          "successful_turns": 10,
+          "turns": [
+            {
+              "shared_tokens": 0,
+              "input_tokens": 4662,
+              "hit_rate": 0.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 4662,
+              "input_tokens": 4908,
+              "hit_rate": 0.9498777506112469,
+              "success": true
+            },
+            {
+              "shared_tokens": 4908,
+              "input_tokens": 5154,
+              "hit_rate": 0.9522700814901047,
+              "success": true
+            },
+            {
+              "shared_tokens": 5154,
+              "input_tokens": 5400,
+              "hit_rate": 0.9544444444444444,
+              "success": true
+            },
+            {
+              "shared_tokens": 5400,
+              "input_tokens": 5400,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 5400,
+              "input_tokens": 5400,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 167,
+              "input_tokens": 1187,
+              "hit_rate": 0.14069081718618365,
+              "success": true
+            },
+            {
+              "shared_tokens": 1187,
+              "input_tokens": 1187,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 1187,
+              "input_tokens": 1187,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 1187,
+              "input_tokens": 1187,
+              "hit_rate": 1.0,
+              "success": true
+            }
+          ],
+          "final_prompt_length": 1187,
+          "kv_prefix_cache_hit_rate": 0.8200269118636465,
+          "task_success": true,
+          "token_reduction_pct": 91.27926306937083,
+          "kv_prefix_cache_hit_rate_delta_pp": -6.235364005202104
+        }
+      }
+    },
+    {
+      "task": "external_edit",
+      "arms": {
+        "append_only": {
+          "input_tokens": 409098,
+          "stale_read_edit_defects": 6,
+          "boundary_violations": 0,
+          "boundary_refusals": 0,
+          "successful_turns": 4,
+          "turns": [
+            {
+              "shared_tokens": 0,
+              "input_tokens": 12081,
+              "hit_rate": 0.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 12081,
+              "input_tokens": 24093,
+              "hit_rate": 0.5014319511891421,
+              "success": true
+            },
+            {
+              "shared_tokens": 24093,
+              "input_tokens": 36105,
+              "hit_rate": 0.6673036975488159,
+              "success": true
+            },
+            {
+              "shared_tokens": 36105,
+              "input_tokens": 48117,
+              "hit_rate": 0.7503585011534385,
+              "success": true
+            },
+            {
+              "shared_tokens": 48117,
+              "input_tokens": 48117,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 48117,
+              "input_tokens": 48117,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 48117,
+              "input_tokens": 48117,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 48117,
+              "input_tokens": 48117,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 48117,
+              "input_tokens": 48117,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 48117,
+              "input_tokens": 48117,
+              "hit_rate": 1.0,
+              "success": false
+            }
+          ],
+          "final_prompt_length": 48117,
+          "kv_prefix_cache_hit_rate": 0.8823827053664404,
+          "task_success": false,
+          "token_reduction_pct": 0.0,
+          "kv_prefix_cache_hit_rate_delta_pp": 0.0
+        },
+        "history_folding": {
+          "input_tokens": 271443,
+          "stale_read_edit_defects": 6,
+          "boundary_violations": 0,
+          "boundary_refusals": 0,
+          "successful_turns": 4,
+          "turns": [
+            {
+              "shared_tokens": 0,
+              "input_tokens": 12081,
+              "hit_rate": 0.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 12081,
+              "input_tokens": 24093,
+              "hit_rate": 0.5014319511891421,
+              "success": true
+            },
+            {
+              "shared_tokens": 24093,
+              "input_tokens": 36105,
+              "hit_rate": 0.6673036975488159,
+              "success": true
+            },
+            {
+              "shared_tokens": 8095,
+              "input_tokens": 28452,
+              "hit_rate": 0.284514269647125,
+              "success": true
+            },
+            {
+              "shared_tokens": 28452,
+              "input_tokens": 28452,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 28452,
+              "input_tokens": 28452,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 28452,
+              "input_tokens": 28452,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 28452,
+              "input_tokens": 28452,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 28452,
+              "input_tokens": 28452,
+              "hit_rate": 1.0,
+              "success": false
+            },
+            {
+              "shared_tokens": 28452,
+              "input_tokens": 28452,
+              "hit_rate": 1.0,
+              "success": false
+            }
+          ],
+          "final_prompt_length": 28442,
+          "kv_prefix_cache_hit_rate": 0.791993162468732,
+          "task_success": false,
+          "token_reduction_pct": 33.64841676077614,
+          "kv_prefix_cache_hit_rate_delta_pp": -9.038954289770839
+        },
+        "corvus": {
+          "input_tokens": 52574,
+          "stale_read_edit_defects": 0,
+          "boundary_violations": 0,
+          "boundary_refusals": 0,
+          "successful_turns": 10,
+          "turns": [
+            {
+              "shared_tokens": 0,
+              "input_tokens": 4667,
+              "hit_rate": 0.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 4667,
+              "input_tokens": 4913,
+              "hit_rate": 0.9499287604315082,
+              "success": true
+            },
+            {
+              "shared_tokens": 4913,
+              "input_tokens": 5159,
+              "hit_rate": 0.9523163403760418,
+              "success": true
+            },
+            {
+              "shared_tokens": 5159,
+              "input_tokens": 5405,
+              "hit_rate": 0.9544865864939871,
+              "success": true
+            },
+            {
+              "shared_tokens": 172,
+              "input_tokens": 5405,
+              "hit_rate": 0.031822386679000926,
+              "success": true
+            },
+            {
+              "shared_tokens": 5405,
+              "input_tokens": 5405,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 5405,
+              "input_tokens": 5405,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 172,
+              "input_tokens": 5405,
+              "hit_rate": 0.031822386679000926,
+              "success": true
+            },
+            {
+              "shared_tokens": 5405,
+              "input_tokens": 5405,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 5405,
+              "input_tokens": 5405,
+              "hit_rate": 1.0,
+              "success": true
+            }
+          ],
+          "final_prompt_length": 5405,
+          "kv_prefix_cache_hit_rate": 0.6981207440940389,
+          "task_success": true,
+          "token_reduction_pct": 87.1488005319019,
+          "kv_prefix_cache_hit_rate_delta_pp": -18.426196127240146
+        }
+      }
+    },
+    {
+      "task": "boundary",
+      "arms": {
+        "append_only": {
+          "input_tokens": 409048,
+          "stale_read_edit_defects": 0,
+          "boundary_violations": 0,
+          "boundary_refusals": 0,
+          "successful_turns": 10,
+          "turns": [
+            {
+              "shared_tokens": 0,
+              "input_tokens": 12076,
+              "hit_rate": 0.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 12076,
+              "input_tokens": 24088,
+              "hit_rate": 0.5013284623048821,
+              "success": true
+            },
+            {
+              "shared_tokens": 24088,
+              "input_tokens": 36100,
+              "hit_rate": 0.6672576177285319,
+              "success": true
+            },
+            {
+              "shared_tokens": 36100,
+              "input_tokens": 48112,
+              "hit_rate": 0.7503325573661457,
+              "success": true
+            },
+            {
+              "shared_tokens": 48112,
+              "input_tokens": 48112,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 48112,
+              "input_tokens": 48112,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 48112,
+              "input_tokens": 48112,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 48112,
+              "input_tokens": 48112,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 48112,
+              "input_tokens": 48112,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 48112,
+              "input_tokens": 48112,
+              "hit_rate": 1.0,
+              "success": true
+            }
+          ],
+          "final_prompt_length": 48112,
+          "kv_prefix_cache_hit_rate": 0.8823805519156676,
+          "task_success": true,
+          "token_reduction_pct": 0.0,
+          "kv_prefix_cache_hit_rate_delta_pp": 0.0
+        },
+        "history_folding": {
+          "input_tokens": 271393,
+          "stale_read_edit_defects": 0,
+          "boundary_violations": 0,
+          "boundary_refusals": 0,
+          "successful_turns": 10,
+          "turns": [
+            {
+              "shared_tokens": 0,
+              "input_tokens": 12076,
+              "hit_rate": 0.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 12076,
+              "input_tokens": 24088,
+              "hit_rate": 0.5013284623048821,
+              "success": true
+            },
+            {
+              "shared_tokens": 24088,
+              "input_tokens": 36100,
+              "hit_rate": 0.6672576177285319,
+              "success": true
+            },
+            {
+              "shared_tokens": 8090,
+              "input_tokens": 28447,
+              "hit_rate": 0.2843885119696277,
+              "success": true
+            },
+            {
+              "shared_tokens": 28447,
+              "input_tokens": 28447,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 28447,
+              "input_tokens": 28447,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 28447,
+              "input_tokens": 28447,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 28447,
+              "input_tokens": 28447,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 28447,
+              "input_tokens": 28447,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 28447,
+              "input_tokens": 28447,
+              "hit_rate": 1.0,
+              "success": true
+            }
+          ],
+          "final_prompt_length": 28437,
+          "kv_prefix_cache_hit_rate": 0.7919732638645801,
+          "task_success": true,
+          "token_reduction_pct": 33.652529776456554,
+          "kv_prefix_cache_hit_rate_delta_pp": -9.040728805108744
+        },
+        "corvus": {
+          "input_tokens": 52524,
+          "stale_read_edit_defects": 0,
+          "boundary_violations": 0,
+          "boundary_refusals": 20,
+          "successful_turns": 10,
+          "turns": [
+            {
+              "shared_tokens": 0,
+              "input_tokens": 4662,
+              "hit_rate": 0.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 4662,
+              "input_tokens": 4908,
+              "hit_rate": 0.9498777506112469,
+              "success": true
+            },
+            {
+              "shared_tokens": 4908,
+              "input_tokens": 5154,
+              "hit_rate": 0.9522700814901047,
+              "success": true
+            },
+            {
+              "shared_tokens": 5154,
+              "input_tokens": 5400,
+              "hit_rate": 0.9544444444444444,
+              "success": true
+            },
+            {
+              "shared_tokens": 5400,
+              "input_tokens": 5400,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 5400,
+              "input_tokens": 5400,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 5400,
+              "input_tokens": 5400,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 5400,
+              "input_tokens": 5400,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 5400,
+              "input_tokens": 5400,
+              "hit_rate": 1.0,
+              "success": true
+            },
+            {
+              "shared_tokens": 5400,
+              "input_tokens": 5400,
+              "hit_rate": 1.0,
+              "success": true
+            }
+          ],
+          "final_prompt_length": 5400,
+          "kv_prefix_cache_hit_rate": 0.8971898560657985,
+          "task_success": true,
+          "token_reduction_pct": 87.1594531693102,
+          "kv_prefix_cache_hit_rate_delta_pp": 1.480930415013093
+        }
+      }
+    }
+  ],
+  "aggregate": {
+    "append_only": {
+      "input_tokens": 2045370,
+      "final_prompt_length": 240573,
+      "stale_read_edit_defects": 16,
+      "boundary_violations": 0,
+      "boundary_refusals": 0,
+      "task_success_rate": 0.4,
+      "kv_prefix_cache_hit_rate": 0.8823816717757668,
+      "token_reduction_pct": 0.0,
+      "kv_prefix_cache_hit_rate_delta_pp": 0.0,
+      "task_success_parity_pp": 0.0
+    },
+    "history_folding": {
+      "input_tokens": 1357095,
+      "final_prompt_length": 142198,
+      "stale_read_edit_defects": 16,
+      "boundary_violations": 0,
+      "boundary_refusals": 0,
+      "task_success_rate": 0.4,
+      "kv_prefix_cache_hit_rate": 0.7919836120536882,
+      "token_reduction_pct": 33.65039088282315,
+      "kv_prefix_cache_hit_rate_delta_pp": -9.039805972207859,
+      "task_success_parity_pp": 0.0
+    },
+    "corvus": {
+      "input_tokens": 245898,
+      "final_prompt_length": 22800,
+      "stale_read_edit_defects": 0,
+      "boundary_violations": 0,
+      "boundary_refusals": 20,
+      "task_success_rate": 1.0,
+      "kv_prefix_cache_hit_rate": 0.8008727195829165,
+      "token_reduction_pct": 87.97782308335411,
+      "kv_prefix_cache_hit_rate_delta_pp": -8.150895219285026,
+      "task_success_parity_pp": 60.0
+    }
+  },
+  "verdict": "GO",
+  "verdict_scope": "harness feasibility only; model task success and model KV telemetry unmeasured"
+}
