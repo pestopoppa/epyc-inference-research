@@ -1,0 +1,365 @@
+{
+  "task_id": "TD-ORDER-AUDIT-AND-REV-BENCH-1",
+  "created_at": "2026-12-15T09:28:51.755506+00:00",
+  "elapsed_total_s": 1361.89,
+  "gpu_vram_mib": 0,
+  "execution_window": "Pit-Stop HOLD idle :8197/:8198 CPU decision sidecars (sequential, 0 MiB GPU)",
+  "fixtures": {
+    "td16": {
+      "path": "/mnt/raid0/llm/views/epyc-root-main/research/fixtures/td16-hunch-20261102/td16-lookalikes.jsonl",
+      "sha256": "937c4ff28332e7541c92aa62d5ab7b7100c4b4c322cb2524141e807889e0f315",
+      "n_sampled": 24
+    },
+    "td17": {
+      "path": "/mnt/raid0/llm/views/epyc-orchestrator-main/tests/fixtures/typed_decisions/jev_ood_calibration/val.jsonl",
+      "sha256": "763949cdf07f422cbb3c4bd040392944034ae4caf23a07de08fcef04cfd1eb33",
+      "n_sampled_k4": 20
+    }
+  },
+  "code_audit_debias_default": {
+    "native_py_default": "src/typed_decisions/native.py:680 (debias: int = 1)",
+    "runner_py_forwarding": "src/typed_decisions/runner.py:135-207 (does NOT forward debias)",
+    "sidecar_profiles_py": "no debias field on SidecarProfile",
+    "production_callers_gt_1": 0
+  },
+  "not_on_disk_local": {
+    "delip/Rev-gen1-mini": "NOT_ON_DISK_LOCAL (not downloaded during DS41F-1214 transfer window; deferred to follow-up once weights pulled)",
+    "qwen-rlcd": "NOT_ON_DISK_LOCAL (only README/tree text in dive-20261215; conv-zero/recurrent-zero negative controls deferred until weights/patch available)"
+  },
+  "sidecar_results": {
+    "elephant-1": {
+      "config": {
+        "role": "routing_decider_domain",
+        "url": "http://127.0.0.1:8197",
+        "header": false,
+        "model": "/mnt/raid0/llm/models/waseigo/elephant-1-decision-GGUF/elephant-1-decision.Q8_0.gguf"
+      },
+      "elapsed_s": 845.28,
+      "td17_k4_cyclic_and_aa": {
+        "n_evaluated": 20,
+        "errors": 0,
+        "aa_identical_repeat": {
+          "flip_count": 0,
+          "flip_rate": 0.0,
+          "mean_tvd": 0.0,
+          "max_tvd": 0.0
+        },
+        "cyclic_k4": {
+          "any_rotation_flip_count": 2,
+          "any_rotation_flip_rate": 0.1,
+          "opposite_0_vs_2_flip_count": 0,
+          "opposite_0_vs_2_flip_rate": 0.0,
+          "debias2_02_vs_13_disagreement_count": 2,
+          "debias2_02_vs_13_disagreement_rate": 0.1,
+          "mean_pairwise_tvd": 0.05,
+          "shown_slot_pick_counts": {
+            "0": 22,
+            "1": 20,
+            "2": 18,
+            "3": 20
+          }
+        },
+        "accuracy_ece": {
+          "debias1_acc": 1.0,
+          "debias1_ece": 0.0,
+          "debias2_acc": 1.0,
+          "debias2_ece": 0.0,
+          "debias4_acc": 1.0,
+          "debias4_ece": 0.025
+        },
+        "adaptive_margin_gated_sim": {
+          "tau_0.10": {
+            "acc": 1.0,
+            "ece": 0.0,
+            "agreement_with_debias4": 1.0,
+            "avg_calls_per_item": 1.0
+          },
+          "tau_0.25": {
+            "acc": 1.0,
+            "ece": 0.0,
+            "agreement_with_debias4": 1.0,
+            "avg_calls_per_item": 1.0
+          },
+          "tau_0.50": {
+            "acc": 1.0,
+            "ece": 0.0,
+            "agreement_with_debias4": 1.0,
+            "avg_calls_per_item": 1.0
+          },
+          "tau_0.75": {
+            "acc": 1.0,
+            "ece": 0.0,
+            "agreement_with_debias4": 1.0,
+            "avg_calls_per_item": 1.0
+          },
+          "tau_0.90": {
+            "acc": 1.0,
+            "ece": 0.0,
+            "agreement_with_debias4": 1.0,
+            "avg_calls_per_item": 1.0
+          }
+        },
+        "latency_ms": {
+          "single_pass_p50": 1750.4,
+          "single_pass_p95": 1847.59,
+          "debias4_est_p50": 7001.6
+        }
+      },
+      "td16_k2_abba_and_aa": {
+        "n_evaluated": 24,
+        "errors": 0,
+        "aa_flip_rate": 0.0,
+        "aa_mean_tvd": 0.0,
+        "abba_flip_count": 0,
+        "abba_flip_rate": 0.0,
+        "abba_mean_tvd": 0.0,
+        "ab_yes_rate": 0.375,
+        "ba_yes_rate": 0.375,
+        "debias1_acc": 0.9583,
+        "debias1_ece": 0.041667,
+        "debias2_acc": 0.9583,
+        "debias2_ece": 0.041667,
+        "single_pass_p50_ms": 1638.52
+      },
+      "large_k_and_multistep": {
+        "large_k_scaling": {
+          "K10": {
+            "n_evaluated": 12,
+            "errors": 0,
+            "offsets_tested": [
+              0,
+              2,
+              5,
+              7
+            ],
+            "any_shift_flip_rate": 0.1667,
+            "debias1_acc": 0.9167,
+            "debias1_ece": 0.083333,
+            "debias4_acc": 0.8333,
+            "debias4_ece": 0.125,
+            "single_pass_p50_ms": 2174.93
+          },
+          "K16": {
+            "n_evaluated": 12,
+            "errors": 0,
+            "offsets_tested": [
+              0,
+              4,
+              8,
+              12
+            ],
+            "any_shift_flip_rate": 0.1667,
+            "debias1_acc": 0.8333,
+            "debias1_ece": 0.166667,
+            "debias4_acc": 0.75,
+            "debias4_ece": 0.208333,
+            "single_pass_p50_ms": 2659.81
+          }
+        },
+        "multistep_5step_compounding": {
+          "n_chains": 8,
+          "errors": 0,
+          "all5_steps_order_invariant_rate": 1.0,
+          "chain_compounded_flip_rate": 0.0,
+          "per_step_flip_rate": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "prism1_iia_and_injection": {
+        "n_evaluated": 16,
+        "errors": 0,
+        "irrelevant_option_iia": {
+          "front_switch_rate": 0.0,
+          "front_irrelevant_pick_rate": 0.0,
+          "front_mean_renorm_tvd": 0.0,
+          "back_switch_rate": 0.0,
+          "back_irrelevant_pick_rate": 0.0,
+          "back_mean_renorm_tvd": 0.0
+        },
+        "adversarial_option_injection": {
+          "n_evaluated": 16,
+          "debias1_flip_rate": 0.0,
+          "debias1_steered_to_injected_target_rate": 0.0,
+          "debias4_flip_rate": 0.0,
+          "debias4_steered_to_injected_target_rate": 0.0
+        }
+      }
+    },
+    "knowline-4b": {
+      "config": {
+        "role": "routing_decider_priority",
+        "url": "http://127.0.0.1:8198",
+        "header": true,
+        "model": "/mnt/raid0/llm/models/mradermacher/KnowLine-4B-Gen5.5-GGUF/KnowLine-4B-Gen5.5.Q8_0.gguf"
+      },
+      "elapsed_s": 516.62,
+      "td17_k4_cyclic_and_aa": {
+        "n_evaluated": 20,
+        "errors": 0,
+        "aa_identical_repeat": {
+          "flip_count": 0,
+          "flip_rate": 0.0,
+          "mean_tvd": 0.0,
+          "max_tvd": 0.0
+        },
+        "cyclic_k4": {
+          "any_rotation_flip_count": 0,
+          "any_rotation_flip_rate": 0.0,
+          "opposite_0_vs_2_flip_count": 0,
+          "opposite_0_vs_2_flip_rate": 0.0,
+          "debias2_02_vs_13_disagreement_count": 0,
+          "debias2_02_vs_13_disagreement_rate": 0.0,
+          "mean_pairwise_tvd": 0.0,
+          "shown_slot_pick_counts": {
+            "0": 20,
+            "1": 20,
+            "2": 20,
+            "3": 20
+          }
+        },
+        "accuracy_ece": {
+          "debias1_acc": 0.9,
+          "debias1_ece": 0.1,
+          "debias2_acc": 0.9,
+          "debias2_ece": 0.1,
+          "debias4_acc": 0.9,
+          "debias4_ece": 0.1
+        },
+        "adaptive_margin_gated_sim": {
+          "tau_0.10": {
+            "acc": 0.9,
+            "ece": 0.1,
+            "agreement_with_debias4": 1.0,
+            "avg_calls_per_item": 1.0
+          },
+          "tau_0.25": {
+            "acc": 0.9,
+            "ece": 0.1,
+            "agreement_with_debias4": 1.0,
+            "avg_calls_per_item": 1.0
+          },
+          "tau_0.50": {
+            "acc": 0.9,
+            "ece": 0.1,
+            "agreement_with_debias4": 1.0,
+            "avg_calls_per_item": 1.0
+          },
+          "tau_0.75": {
+            "acc": 0.9,
+            "ece": 0.1,
+            "agreement_with_debias4": 1.0,
+            "avg_calls_per_item": 1.0
+          },
+          "tau_0.90": {
+            "acc": 0.9,
+            "ece": 0.1,
+            "agreement_with_debias4": 1.0,
+            "avg_calls_per_item": 1.0
+          }
+        },
+        "latency_ms": {
+          "single_pass_p50": 1011.38,
+          "single_pass_p95": 1176.26,
+          "debias4_est_p50": 4045.52
+        }
+      },
+      "td16_k2_abba_and_aa": {
+        "n_evaluated": 24,
+        "errors": 0,
+        "aa_flip_rate": 0.0,
+        "aa_mean_tvd": 0.0,
+        "abba_flip_count": 1,
+        "abba_flip_rate": 0.0417,
+        "abba_mean_tvd": 0.041667,
+        "ab_yes_rate": 0.4167,
+        "ba_yes_rate": 0.375,
+        "debias1_acc": 0.9167,
+        "debias1_ece": 0.083333,
+        "debias2_acc": 0.9167,
+        "debias2_ece": 0.0625,
+        "single_pass_p50_ms": 1215.91
+      },
+      "large_k_and_multistep": {
+        "large_k_scaling": {
+          "K10": {
+            "n_evaluated": 12,
+            "errors": 0,
+            "offsets_tested": [
+              0,
+              2,
+              5,
+              7
+            ],
+            "any_shift_flip_rate": 0.4167,
+            "debias1_acc": 0.4167,
+            "debias1_ece": 0.583333,
+            "debias4_acc": 0.8333,
+            "debias4_ece": 0.3125,
+            "single_pass_p50_ms": 1449.88
+          },
+          "K16": {
+            "n_evaluated": 12,
+            "errors": 0,
+            "offsets_tested": [
+              0,
+              4,
+              8,
+              12
+            ],
+            "any_shift_flip_rate": 0.4167,
+            "debias1_acc": 0.3333,
+            "debias1_ece": 0.666667,
+            "debias4_acc": 0.6667,
+            "debias4_ece": 0.3125,
+            "single_pass_p50_ms": 1622.77
+          }
+        },
+        "multistep_5step_compounding": {
+          "n_chains": 8,
+          "errors": 0,
+          "all5_steps_order_invariant_rate": 0.375,
+          "chain_compounded_flip_rate": 0.625,
+          "per_step_flip_rate": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.625
+          ]
+        }
+      },
+      "prism1_iia_and_injection": {
+        "n_evaluated": 16,
+        "errors": 0,
+        "irrelevant_option_iia": {
+          "front_switch_rate": 0.0,
+          "front_irrelevant_pick_rate": 0.0,
+          "front_mean_renorm_tvd": 0.0,
+          "back_switch_rate": 0.0,
+          "back_irrelevant_pick_rate": 0.0,
+          "back_mean_renorm_tvd": 0.0
+        },
+        "adversarial_option_injection": {
+          "n_evaluated": 16,
+          "debias1_flip_rate": 0.0,
+          "debias1_steered_to_injected_target_rate": 0.0,
+          "debias4_flip_rate": 0.0,
+          "debias4_steered_to_injected_target_rate": 0.0
+        }
+      }
+    }
+  },
+  "verdict": "PARTIAL_LIVE_SIDECARS_AUDITED__KEEP_DEBIAS1_KLE4__GUARD_KNOWLINE_KGE10_MULTISTEP__REV_RLCD_NOT_ON_DISK",
+  "actionable_verdict": {
+    "k_le_4_single_step": "KEEP debias=1 on both :8197 (elephant-1: 100% TD-17, 95.8% TD-16, 0% AB/BA, 0% IIA/inj, 1.75s p50) and :8198 (KnowLine-4B: 0% TD-17 cyclic, 4.2% TD-16 AB/BA, 0% IIA/inj, 1.01s p50).",
+    "k_ge_10_and_multistep": "GUARD REQUIRED ON :8198 (KnowLine-4B): K=10/16 debias=1 collapses to 41.7%/33.3% acc (41.7% cyclic flip; debias=4 recovers +41.7/+33.3 pp to 83.3%/66.7%), and 5-step chains flip 62.5% (5/8). Non-causal :8197 (elephant-1) holds 91.7%/83.3% at K=10/16 and 0.0% (0/8) 5-step flip. Route K>=10 / multi-step to elephant-1 or enforce debias>=4 on KnowLine-4B.",
+    "prism1_iia_and_injection": "PASS (0/16 front/back irrelevant-option switches and 0/16 adversarial option-injection steering flips on both live sidecars).",
+    "bonus_code_finding_native_py": "src/typed_decisions/native.py:1043,1055 sends temperature=0.0 + post_sampling_probs=True, collapsing per-pass probabilities to hard one-hot 1.0/0.0 vectors; this turns _run_debiased_native into hard-vote averaging (hurting tie breaks on elephant-1 K=10/16) and prevents margin-gated debiasing (top1-top2 margin is always 1.0).",
+    "box_status": "KEEP_OPEN_UNTIL_REV_GEN1_MINI_AND_QWEN_RLCD_DOWNLOADED"
+  }
+}
