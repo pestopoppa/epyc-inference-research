@@ -1,0 +1,43 @@
+{
+  "campaign": "E23_v13.1_live_stack",
+  "wave": "Wave 13 (Full Wave O :8074 Architect Rescue + Wave N Anti-Memorization)",
+  "timestamp_utc": "2026-12-15T03:37:09Z",
+  "trial_range": [1598, 1601],
+  "orchestrator_commit": "5549ba27",
+  "trials": [
+    {"trial_id": 1598, "action": "numeric_trial(repl_executor)", "quality": 1.347, "speed": 19.0, "aggregate_speed_tps": 86.0, "tok_per_solved": 2110, "dm_cov_pct": 87.5, "pareto_status": "dominated"},
+    {"trial_id": 1599, "action": "deep_eval(tier=2, 500Q)", "quality": 1.375, "speed": 19.2, "aggregate_speed_tps": 81.3, "tok_per_solved": 2028, "dm_cov_pct": 91.3, "pareto_status": "dominated"},
+    {"trial_id": 1600, "action": "numeric_trial(codemode_bounds)", "quality": 1.500, "speed": 15.2, "aggregate_speed_tps": 63.3, "goodput_qph": 362.62, "reliability": 1.00, "tok_per_solved": 1818, "dm_cov_pct": 86.2, "pareto_status": "dominated"},
+    {"trial_id": 1601, "action": "numeric_trial(tool_selector_picker)", "quality": 1.680, "speed": 18.3, "aggregate_speed_tps": 88.0, "rescue_per_8074_s": 0.6016, "tok_per_solved": 1590, "dm_cov_pct": 93.8, "pareto_status": "dominated", "note": "NEW Wave N + Wave O T1 quality record (1.680) at 88.0 t/s with 0.6016 rescue/8074s!"}
+  ],
+  "combined_full_waveO_gen12": {
+    "trial_range": [1595, 1601],
+    "era": "fp:47393d52",
+    "n": 7,
+    "mean": 1.4903,
+    "delta_vs_reference_1_5": -0.0097,
+    "delta_vs_wave10_pre_waveO": 0.0563,
+    "within_noise_of_reference": true,
+    "regressed": false,
+    "consecutive_regressions": 0,
+    "stop_triggered": false
+  },
+  "combined_full_waveO_per_route_dry_run": {
+    "total_graded_rows": 891,
+    "unique_question_route_pairs": 660,
+    "resolved_prompt_pct": 99.24,
+    "frontdoor": {"n": 458, "accuracy": 0.5202, "mean_q": 0.5434},
+    "worker_general": {"n": 96, "accuracy": 0.4062, "mean_q": 0.4636},
+    "coder_escalation": {"n": 55, "accuracy": 0.2667, "mean_q": 0.3478},
+    "architect_general": {"n": 23, "accuracy": 0.2174, "mean_q": 0.3027, "vs_pre_waveO_20_1pct": "+1.64pp on DS41F-1017; awaiting 1017->1214 swap"},
+    "proactive_delegation": {"n": 28, "accuracy": 0.1190, "mean_q": 0.2341}
+  },
+  "episodic_store": {
+    "total_rows": 68973,
+    "desync": 0,
+    "semantic_self_match": "5/5 PASS (0/60 below 0.9, mean=1.0000, median=1.0000)",
+    "production_best_checkpoint": "20261215_033708"
+  },
+  "ds41f_1214_download_gb": 202,
+  "wave14_status": "LIVE on Full Wave O (5549ba27), pid=1026333"
+}
