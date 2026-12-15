@@ -1,0 +1,88 @@
+{
+  "bundle_id": "DEC15-S1-V14-4BOX-OFFLINE-READY",
+  "stage": "OFFLINE_PATCH_AUDIT_CPU_VERIFIED_READY",
+  "status": "READY_FOR_MI210_V14_WINDOW",
+  "timestamp_utc": "2026-12-15T08:59:07Z",
+  "posture": "ZERO_GPU_OFFLINE_PREP (HIP_VISIBLE_DEVICES=-1, nice -n 19 taskset -c 40-43, -j 2 max)",
+  "boxes": {
+    "DF2-SKIP-ANCHOR-LMHEAD-1": {
+      "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v14-df2-skip-anchor-20261215",
+      "base_commit": "b50185a54",
+      "diff_stat": "src/models/dflash.cpp | 27 +++++++++++++++++++++------\n tests/CMakeLists.txt  |  1 +\n 2 files changed, 22 insertions(+), 6 deletions(-)",
+      "new_files": [
+        "tests/test-df2-skip-anchor.cpp"
+      ],
+      "env_flag": "LLAMA_DF2_SKIP_ANCHOR_LMHEAD=1 (default 0)",
+      "summary": "Skips unused anchor row 0 before lm_head, ggml_top_k, and unary ggml_get_rows on DFlash2 selector path (n_outputs==0, samplers.empty(), block_size>1, preserving full res->t_embd and guarding block_size=1/LiLiCorr/DSpark/lat_dump). Cuts lm_head & top-k rows 12.5% (B=8) / 6.25% (B=16).",
+      "offline_verification": {
+        "test-df2-skip-anchor": "PASS 6/6 ((B,n_blocks) in {(1,1),(1,4),(8,1),(8,4),(16,1),(16,4)}; bitwise exact logits/top-k/unary/selector views)",
+        "test-dflash-dev-select": "PASS 200/200 (0 mismatches)"
+      }
+    },
+    "DF2-GRAPH-DIRECT-CAPTURE-1": {
+      "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v14-df2-direct-capture-20261215",
+      "base_commit": "b50185a54",
+      "diff_stat": "ggml/src/ggml-cuda/common.cuh   | 14 ++++++-\n ggml/src/ggml-cuda/ggml-cuda.cu | 86 +++++++++++++++++------------------------\n tests/CMakeLists.txt            |  2 +\n 3 files changed, 50 insertions(+), 52 deletions(-)",
+      "new_files": [
+        "ggml/src/ggml-cuda/hip-graph-state.h",
+        "tests/test-hip-graph-direct-capture.cpp"
+      ],
+      "env_flag": "GGML_HIP_GRAPH_DIRECT_CAPTURE=1 (default 0; >=2 sets explicit threshold; 1=3 replays) + GGML_HIP_GRAPH_DIRECT_STATS=1",
+      "summary": "Pure-C++ replay state machine (ggml/src/ggml-cuda/hip-graph-state.h) wired into GGML_HIP_GRAPH_FAST_REUSE early return and post-warmup properties_changed. Direct recapture fires iff !mode_changed && has_instance && n_replays >= threshold while strictly preserving GPU-LEAK-1c cudaStreamSynchronize + release_captured() and keeping recoverable cudaGraphExecUpdateFailure re-instantiation warmup_complete intact.",
+      "offline_verification": {
+        "test-hip-graph-direct-capture": "PASS (disabled/enabled threshold parsing, 0/1/2/3/4/10 replay transitions, fast-reuse counting, !mode_changed guard, GPU-LEAK-1c release, capture-failure/incompat resets, DFlash2 B=8/16 traces)",
+        "ggml-cuda.cu_gfx90a_compile": "PASS (rc=0 with exact ROCm clang++ --offload-arch=gfx90a flags)"
+      }
+    },
+    "DTREE-UNIFIED-GRAPH-AND-TOPK-D2H-1": {
+      "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v14-dtree-unified-20261215",
+      "base_commit": "b50185a54",
+      "diff_stat": "src/llama-batch.h     | 28 +++++++++++++++\n src/llama-context.cpp | 94 ++++++++++++++++++++++++++++++++++++++++++++++-----\n src/llama-context.h   |  4 +++\n src/llama-graph.cpp   | 14 ++++++++\n src/llama-graph.h     |  1 +\n tests/CMakeLists.txt  |  4 +++\n 6 files changed, 137 insertions(+), 8 deletions(-)",
+      "new_files": [
+        "src/llama-tree-history.h",
+        "tests/test-dtree-unified-topk-d2h.cpp"
+      ],
+      "env_flags": [
+        "LLAMA_DTREE_UNIFIED_GRAPH=1 (default 0)",
+        "LLAMA_DTREE_TOPK_D2H=1 (default 0)"
+      ],
+      "summary": "Synthetic graph-view chain parents (llama_batch_unify_graph) unify full-width chain & tree allow_reuse() topology while keeping chain rollback metadata intact. Compact top-9 verifier history (src/llama-tree-history.h: ggml_top_k(9) + ggml_get_rows + softmax) cuts D2H from 7,946,240 B to 864 B at V=248320, W=8 (9,197x reduction; 108 B/row) with 9th-slot tie detection, PR #34666 mass-scaled FP rounding guard nu=(V+16)*eps/2, and lazy full-row fallback.",
+      "offline_verification": {
+        "test-dtree-unified-topk-d2h": "PASS (unified allow_reuse(), F16/F32 causal masks, 24 GDN comparisons, V in {1024,32000,248320} x W in {1,8} x 6 tie/rounding/entropy/fallback scenarios)",
+        "test-dtree-device-accept": "PASS 930/930 (source untouched)"
+      }
+    },
+    "GDN-REPLAY-NP48-AUDIT-1": {
+      "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v14-gdn-replay-np48-20261215",
+      "base_commit": "b50185a54",
+      "diff_stat": "ggml/src/ggml-cpu/ops.cpp      | 25 +++++++++++++++++++++++++\n src/llama-memory-recurrent.cpp | 13 ++++---------\n tests/CMakeLists.txt           |  3 +++\n 3 files changed, 32 insertions(+), 9 deletions(-)",
+      "new_files": [
+        "tests/test-gdn-replay-np48.cpp"
+      ],
+      "env_flag": "LLAMA_RS_REPLAY (default 0 unchanged; qwen4exp allowlist unchanged pending live MI210 prompt replay)",
+      "bugs_found_and_fixed": [
+        "ggml/src/ggml-cpu/ops.cpp: AVX-512 GDN replay dot-product accumulation order diverged from forward GDN on 2,785/4,096 f32 rows (1 ULP); fixed to match forward AVX-512 reduction identically.",
+        "src/llama-memory-recurrent.cpp: seq_clear_rollback cleared rs_pend=0, discarding uncommitted replay inputs that are part of retained state.",
+        "src/llama-memory-recurrent.cpp: find_slot unconditionally zeroed dst_cell.rs_max/src_cell.rs_max after replay cell moves even though replay histories & logs move cleanly with group 0."
+      ],
+      "exact_f32_vram_savings_mib_w8_excl_ple": {
+        "qwen38_27b_48_gdn_layers": {
+          "np1": 1166.47,
+          "np4": 4665.87,
+          "np8": 9331.73
+        },
+        "qwen38fn_qwen4_30_gdn_layers": {
+          "np1": 487.67,
+          "np4": 1950.67,
+          "np8": 3901.35
+        }
+      },
+      "audit_report_path": "/mnt/raid0/llm/tmp/gdn_replay_np48_audit.md",
+      "audit_report_sha256": "2a95cc22e3c87fd368d9c9ae5e98a0315821dbd369b1d954efa6ec10938d4478",
+      "offline_verification": {
+        "test-gdn-replay-np48": "PASS 13/13 (qwen4exp np=1 + {qwen35,qwen35moe,qwen4exp} x np={4,8} x unified={0,1}: mixed acceptance, checkpoint save/restore, release, cell move, COW, reuse, chunked prefill, PLE history)",
+        "test-gdn-replay-identity": "PASS 50/50 bit-identical"
+      }
+    }
+  }
+}
