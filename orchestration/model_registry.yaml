@@ -13891,21 +13891,48 @@ champion_kernel_profiles:
             cpu_48t_mxfp4_mul_mat_id_n1_us: 21.95
             mi210_mxfp4_n8_us: 89.50
         routing_decider_domain:
-          model: elephant-1.Q8_0.gguf
-          device: CPU
-          recommended_topology: half_cpu
+          model: elephant-1-decision.Q8_0.gguf
+          device: GPU
+          recommended_topology: mi210_shared_hip0
           feature_flag: typed_decisions_cpu_sidecar
           feature_flag_default: false
-          orchestrator_commit: 3c6d38b6
+          orchestrator_commit: b3da44c4
           env:
+            HIP_VISIBLE_DEVICES: '0'
             LLAMA_QWEN35_EULER_LOOP: '14:18:2:block:0.0:overwrite'
           cli_flags:
+            - --device
+            - ROCm0
             - -ngl
-            - '0'
-            - -dev
-            - none
+            - '99'
+            - -fa
+            - on
             - -t
-            - '48'
+            - '4'
+            - -np
+            - '1'
+            - -c
+            - '4096'
+            - -b
+            - '4096'
+            - -ub
+            - '4096'
+            - --no-mmap
+            - --ctx-checkpoints
+            - '4'
+            - --checkpoint-min-step
+            - '32'
+            - --fit
+            - off
+          evidence_20261215:
+            operator_approved_gpu_move: true
+            gpu_bus: '0000:43:00.0'
+            shared_with_port: 8070
+            vram_gib: 10.27
+            cold_ms: 59.7
+            warm_ms: 32.7
+            long_737tok_ms: 264.8
+            concurrent_8070_tps: 118.85
           evidence_20261130:
             known_acc_pct: 81.85
             known_gain_pp: 1.62
@@ -13918,20 +13945,46 @@ champion_kernel_profiles:
             receipt: data/c26-campaign-20261130/elephant1_euler_sweep_summary.json
         routing_decider_priority:
           model: KnowLine-4B-Gen5.5.Q8_0.gguf
-          device: CPU
-          recommended_topology: half_cpu
+          device: GPU
+          recommended_topology: mi210_shared_hip0
           feature_flag: typed_decisions_cpu_sidecar
           feature_flag_default: false
-          orchestrator_commit: 3c6d38b6
+          orchestrator_commit: b3da44c4
           env:
+            HIP_VISIBLE_DEVICES: '0'
             LLAMA_QWEN35_EULER_LOOP: '12:16:2:block:0.0:overwrite'
           cli_flags:
+            - --device
+            - ROCm0
             - -ngl
-            - '0'
-            - -dev
-            - none
+            - '99'
+            - -fa
+            - on
             - -t
-            - '48'
+            - '4'
+            - -np
+            - '1'
+            - -c
+            - '4096'
+            - -b
+            - '2048'
+            - -ub
+            - '2048'
+            - --no-mmap
+            - --ctx-checkpoints
+            - '8'
+            - --checkpoint-min-step
+            - '32'
+            - --fit
+            - off
+          evidence_20261215:
+            operator_approved_gpu_move: true
+            gpu_bus: '0000:43:00.0'
+            shared_with_port: 8070
+            vram_gib: 5.06
+            cold_ms: 52.2
+            warm_ms: 30.8
+            concurrent_8070_tps: 118.85
           evidence_20261130:
             pfc_acc_pct: 55.15
             pfc_gain_pp: 0.63
