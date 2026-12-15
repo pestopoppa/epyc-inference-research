@@ -1,0 +1,29 @@
+{
+  "campaign": "E23_v13.1.1_ds41f1214_live_stack",
+  "wave": "Wave 17 T1618 (Waves T+U+V 6080db4e) & Pre-Direct-Sprint Pause",
+  "timestamp_utc": "2026-12-15T12:04:15Z",
+  "orchestrator_commit": "6080db4e",
+  "trial": {
+    "trial_id": 1618,
+    "action": "numeric_trial(gpu_placement_policy)",
+    "quality": 1.776,
+    "speed": 20.4,
+    "aggregate_speed_tps": 72.9,
+    "goodput_qph": 498.80,
+    "reliability": 0.98,
+    "rescue_per_8074_s": 0.2259,
+    "tok_per_solved": 1363,
+    "dm_cov_pct": 89.1,
+    "pareto_status": "frontier",
+    "hypervolume": 460.9821
+  },
+  "per_route_dry_run_t1618": {
+    "total_graded_rows": 63,
+    "frontdoor": {"n": 55, "accuracy": 0.5818, "mean_q": 0.5905},
+    "coder_escalation": {"n": 2, "accuracy": 0.5000},
+    "worker_general": {"n": 5, "accuracy": 0.2000},
+    "ingest_long_context": {"n": 1, "accuracy": 0.0000},
+    "architect_general_calls": 0
+  },
+  "sprint_handoff": "AutoPilot cleanly stopped & paused at trial_counter=1619 (paused=True, pause_owner=operator_direct_sprint); all 9/9 live ports HTTP 200 warm & idle for S0 Neon-Driven Direct Orchestrator Sprint."
+}
