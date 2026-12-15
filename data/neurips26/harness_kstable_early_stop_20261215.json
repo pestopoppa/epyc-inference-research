@@ -1,0 +1,119 @@
+{
+  "method": {
+    "real_token_positions": "estimated proportionally from output characters; not tokenizer checkpoints",
+    "frozen_token_positions": "synthetic predetermined checkpoints",
+    "accuracy": "exact normalized match against recorded expected; baseline uses extracted final answer",
+    "verdict": "GO: any savings with nonnegative accuracy delta; CONDITIONAL: savings with negative delta; DROP: no scored savings",
+    "flip_rate_denominator": "early stops"
+  },
+  "real_log": {
+    "discovery": {
+      "files_read": [
+        "/mnt/raid0/llm/epyc-orchestrator/logs/seeding_diagnostics.jsonl",
+        "/mnt/raid0/llm/epyc-orchestrator/orchestration/autopilot_journal_1.jsonl",
+        "/mnt/raid0/llm/epyc-orchestrator/orchestration/autopilot_journal.jsonl"
+      ],
+      "missing_research_directory": true,
+      "rows_seen": 4686,
+      "eligible_outputs": 31
+    },
+    "trace_count": 31,
+    "rows": [
+      {
+        "k": null,
+        "total_tokens": 16213,
+        "tokens_saved": 0,
+        "tokens_saved_pct": 0.0,
+        "accuracy_delta_pp": 0.0,
+        "scored_traces": 31,
+        "stops": 0,
+        "flip_after_k_rate_pct": null,
+        "pareto": true
+      },
+      {
+        "k": 2,
+        "total_tokens": 16213,
+        "tokens_saved": 4038,
+        "tokens_saved_pct": 24.905939678036145,
+        "accuracy_delta_pp": -6.451612903225806,
+        "scored_traces": 31,
+        "stops": 9,
+        "flip_after_k_rate_pct": 44.44444444444444,
+        "pareto": true
+      },
+      {
+        "k": 3,
+        "total_tokens": 16213,
+        "tokens_saved": 3475,
+        "tokens_saved_pct": 21.43341762782952,
+        "accuracy_delta_pp": -6.451612903225806,
+        "scored_traces": 31,
+        "stops": 7,
+        "flip_after_k_rate_pct": 57.142857142857146,
+        "pareto": false
+      },
+      {
+        "k": 4,
+        "total_tokens": 16213,
+        "tokens_saved": 3038,
+        "tokens_saved_pct": 18.738049713193117,
+        "accuracy_delta_pp": -6.451612903225806,
+        "scored_traces": 31,
+        "stops": 6,
+        "flip_after_k_rate_pct": 66.66666666666667,
+        "pareto": false
+      }
+    ],
+    "verdict": "CONDITIONAL"
+  },
+  "frozen_corpus": {
+    "trace_count": 10,
+    "rows": [
+      {
+        "k": null,
+        "total_tokens": 3840,
+        "tokens_saved": 0,
+        "tokens_saved_pct": 0.0,
+        "accuracy_delta_pp": 0.0,
+        "scored_traces": 10,
+        "stops": 0,
+        "flip_after_k_rate_pct": null,
+        "pareto": false
+      },
+      {
+        "k": 2,
+        "total_tokens": 3840,
+        "tokens_saved": 2112,
+        "tokens_saved_pct": 55.0,
+        "accuracy_delta_pp": -30.0,
+        "scored_traces": 10,
+        "stops": 9,
+        "flip_after_k_rate_pct": 44.44444444444444,
+        "pareto": true
+      },
+      {
+        "k": 3,
+        "total_tokens": 3840,
+        "tokens_saved": 1216,
+        "tokens_saved_pct": 31.666666666666668,
+        "accuracy_delta_pp": -20.0,
+        "scored_traces": 10,
+        "stops": 8,
+        "flip_after_k_rate_pct": 25.0,
+        "pareto": true
+      },
+      {
+        "k": 4,
+        "total_tokens": 3840,
+        "tokens_saved": 448,
+        "tokens_saved_pct": 11.666666666666666,
+        "accuracy_delta_pp": 0.0,
+        "scored_traces": 10,
+        "stops": 4,
+        "flip_after_k_rate_pct": 0.0,
+        "pareto": true
+      }
+    ],
+    "verdict": "GO"
+  }
+}
