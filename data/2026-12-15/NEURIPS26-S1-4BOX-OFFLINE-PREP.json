@@ -1,0 +1,166 @@
+{
+  "bundle_id": "NEURIPS26-S1-4BOX-OFFLINE-PREP",
+  "stage": "ZERO_GPU_OFFLINE_DESIGN_AUDIT_AND_FIXTURES_READY",
+  "status": "READY_FOR_PRE_V14_MI210_WINDOW",
+  "timestamp_utc": "2026-12-15T16:31:20Z",
+  "posture": "ZERO_GPU_OFFLINE_PREP (HIP_VISIBLE_DEVICES=-1, nice -n 19 taskset -c 40-43, zero CMake/heavy builds during Wave 18)",
+  "boxes": {
+    "GDN-KVBUFFER-VERIFY-AND-FOLD-1": {
+      "status": "OFFLINE_REF_AND_ROOFLINE_READY",
+      "key_findings": {
+        "formula_match_b50185a54": "gated_delta_net.cu:~788 decays state BEFORE reading -> u_t = beta*(v - alpha_t * S_{t-1}^T k_t); bounded log-decay sums avoid cumulative-product underflow",
+        "cpp_reference_tests": "29/29 PASS (g++ -O2 standalone; 1,024-step FP32 drift <=7.5e-8 across m in {4,8,16,22,32} for W=1 & W=8; np=1/4/8 multi-seq isolation 0 bit mismatches; ~1,000 byte-identical save/load round-trips; ~600 rollbacks; 500 folds)",
+        "factor_precision_1024_steps": {
+          "fp32": {
+            "max_out_err": "7.5e-8",
+            "lds_kib_m32": 38.6,
+            "ctas_per_cu_gfx90a": 1
+          },
+          "fp16": {
+            "max_out_err": "~3e-5 (0 drift)",
+            "lds_kib_m22": 22.6,
+            "ctas_per_cu_gfx90a": 2
+          },
+          "bf16": {
+            "max_out_err": "~2.5e-4 (0 drift)"
+          }
+        },
+        "qwen38_27b_modeled_w8_hbm_and_vram": {
+          "hbm_mb_per_tok": {
+            "snapshots": 385,
+            "rs_replay": 96,
+            "kvbuffer_m22": 60
+          },
+          "mi210_us_per_tok": {
+            "snapshots": 350,
+            "rs_replay": 87,
+            "kvbuffer_m22": 55
+          },
+          "zen5_us_per_tok": {
+            "snapshots": 1012,
+            "rs_replay": 253,
+            "kvbuffer_m22": 158
+          },
+          "pure_decode_w1_us_mi210": {
+            "rs_replay": 277,
+            "kvbuffer_m22": 155
+          },
+          "vram_np8_mib": {
+            "snapshots": 10368,
+            "rs_replay": 1346,
+            "kvbuffer_m22": 1328
+          },
+          "flush_p99_np8_ms": {
+            "rs_replay": 2.5,
+            "kvbuffer_m22": 1.9
+          },
+          "recommended_hip_design": "FP16 factors, m=22, fold merged into next verify kernel (22.6 KiB LDS -> 2 CTAs/CU on gfx90a)"
+        }
+      },
+      "artifacts": {
+        "ref_hpp": {
+          "path": "/mnt/raid0/llm/tmp/gdn_kvbuffer_ref.hpp",
+          "sha256": "aadf1d9dbed3df474aaddb7f56751e4561665fdc16219d26a7636fd44f93b93c"
+        },
+        "test_cpp": {
+          "path": "/mnt/raid0/llm/tmp/test_gdn_kvbuffer_ref.cpp",
+          "sha256": "c4ac2e7fcce515d8a8be3bacec8a62277b21a326d2b84c4307b3738c1d3a1d25"
+        },
+        "results_json": {
+          "path": "/mnt/raid0/llm/tmp/gdn_kvbuffer_offline_results.json",
+          "sha256": "99d13c02200518e5bc718a28f99fd1fb9b04b572611af606c667c14bc057e819"
+        }
+      }
+    },
+    "GDN-MXR-PREFILL-INV-1": {
+      "status": "OFFLINE_AUDIT_AND_MXR81_REF_READY",
+      "s3_gate": "GDN-INV-REGRESSION-CORPUS-1 CLOSED [x] (epyc-orchestrator@f4d8bf2a)",
+      "key_findings": {
+        "live_b50185a54_kernel": "gdn_ch_prep computes T=(I+A)^-1 via FP32 forward substitution on wave 0 ONLY (waves 1-3 sit idle; 64-row serial dep chain, 2,016 fmaf/lane; 17.2-17.9 KB LDS)",
+        "gpu_share_256k": "gdn_ch_prep = 1,569 ms (2.0%) vs gdn_ch_scan = 3,712 ms (4.74%) => prep is 29.7% of prep+scan; first MI210 step MUST isolate inversion-only share inside prep (which also runs KKT/QKT GEMMs)",
+        "mxr_8_1_independent_cpp_corpus_216": {
+          "fp32_max_resid": 0.000983696,
+          "fp16_max_resid": 0.001717159,
+          "bf16_max_resid": 0.003011116,
+          "failures": 1,
+          "note": "FP32 (72/72) and FP16 (72/72) clear tol=2e-3 cleanly; 1/72 BF16 collinear beta=1.99 g=0 case hit 3.01e-3 (err vs fp64 2.9e-4) -> design gfx90a MXR in FP16/FP32 MFMA, NOT BF16 (or use 2 refinements if BF16); alias X over A in LDS to stay <=32 KB"
+        },
+        "extra_stress_189": "0 NaN/Inf; KDA vec decay, beta=2.0, d=4/128 all 0 failures; mxr_8_1 beats mxr_16_1 (7 vs 12 fails, 6/7 off-spec unnormalized norm=2 keys)"
+      },
+      "artifacts": {
+        "design_md": {
+          "path": "/mnt/raid0/llm/tmp/gdn_mxr81_design.md",
+          "sha256": "c56f3ade8f051327ba1a4d2ac0c4da5e01d3e856392d9aa96cf1353613250a56"
+        },
+        "ref_hpp": {
+          "path": "/mnt/raid0/llm/tmp/gdn_mxr81_ref.hpp",
+          "sha256": "761c47479b335c6e1d80d39a2794a69ede36e7da1fe31692d6d6a5b403e921e9"
+        },
+        "audit_json": {
+          "path": "/mnt/raid0/llm/tmp/gdn_mxr81_audit.json",
+          "sha256": "adb3695a736001d7ba801d046d2747d2d1fd9a2c247e155e9dcbc417af81e25d"
+        }
+      }
+    },
+    "SPEC-INSTEP-HETERO-FFN-1": {
+      "status": "LICENSE_AND_ROOFLINE_AUDIT_DONE_CAUTION",
+      "joint_owner": "S1 + S2",
+      "key_findings": {
+        "repo_pin": "amd/AMD-PACE@d3db9aba191dd5c04bc71695f021cab53351b753 (v1.3.0, 2026-12-07)",
+        "license_verdict": "LICENSE_REUSABLE_WITH_ATTRIBUTION (verbatim MIT text inside non-standard AMD PACE v1.3.0 preamble; NOASSERTION due to missing MIT title; no patent/non-commercial clause; clean-room still recommended due to AI-generated file headers / missing SPDX)",
+        "mechanism": "Offline saliency ||W_down[:,i]||^2 * E[Phi_i^2]; exact SwiGLU channel permutation (FP sum order differs); lossless sample-then-match at T=0.6 (ignores draft probs -> lower acceptance than Leviathan); upstream is LIBXSMM BF16 CPU + PyTorch GPU, B=1 only, no GGUF/quant/MoE",
+        "mi210_epyc_roofline_verdict": "CAUTION: resident 27B & 35B-A3B gain 0%. Realistic >=1.05x window exists ONLY for quantized VRAM-limited dense models at np=1 (70B Q8_0 on 64 GiB: ~11 vs ~18 t/s ~1.6x driven mainly by GPU+CPU overlap; 70B Q4_K_M @ 32 GiB cap: ~17 vs ~27 t/s); shrinks to ~1.0-1.15x at np=4, W=8"
+      },
+      "artifacts": {
+        "audit_md": {
+          "path": "/mnt/raid0/llm/tmp/spec_instep_pace_audit.md",
+          "sha256": "29e1788dc290b3755356043ef2e0b4d08dab5780e3d597017d64ce55a1153fb6"
+        },
+        "audit_json": {
+          "path": "/mnt/raid0/llm/tmp/spec_instep_pace_audit.json",
+          "sha256": "97528eda90fdb28413c899b9400652403d8de64478a01ebdc6df513ca2a9c92a"
+        }
+      }
+    },
+    "VLM-TWINPRUNE-EVAL-AND-QVID-1": {
+      "status": "OFFLINE_HARNESS_AND_TESTS_READY",
+      "key_findings": {
+        "pytest": "23/23 PASS (exact budget parity, Qwen mRoPE (t,h,w) preservation, short-query SVD rank clamping, zero_visual_kv confound detector, first-token-probe vs full-sequence OCR divergence detector, merge conservation, BF16 KV byte accounting)",
+        "offline_bench_36_cases": {
+          "models_verified_hf_config": [
+            "LightOnOCR-2-1B (28L x 8 KV heads x 128)",
+            "Qwen3-VL-30B (48L x 4 KV heads x 128)"
+          ],
+          "twinprune_density_merge_cpu_ms": {
+            "min": 12.14,
+            "median": 24.4,
+            "max": 74.53
+          },
+          "qvid_svd_cpu_ms": {
+            "min": 1.47,
+            "median": 21.48,
+            "max": 228.76
+          }
+        }
+      },
+      "artifacts": {
+        "harness_py": {
+          "path": "/mnt/raid0/llm/tmp/vlm_twinprune_qvid_harness.py",
+          "sha256": "06d5a2c8c34e6f345960a0dd67d010dc3bec5c4e39c14f4c515da89d770c7110"
+        },
+        "tests_py": {
+          "path": "/mnt/raid0/llm/tmp/test_vlm_twinprune_qvid_harness.py",
+          "sha256": "feed6a1875c97e2f9485ecbf383eb438970b7ce8d30c96a70ac867b0edde0c4e"
+        },
+        "bench_json": {
+          "path": "/mnt/raid0/llm/tmp/vlm_twinprune_qvid_offline_results.json",
+          "sha256": "b0c74c2958670d64961c0389dcc1a3f94239e833dc710ab76bd95a77a55b8654"
+        }
+      }
+    },
+    "QUANT-LLVQ-CODEC-AND-GEMV-1": {
+      "status": "PARKED_BEHIND_S3_HOLD",
+      "s3_gate": "QUANT-LLVQ-SPHERICAL-GPTQ-1 CLOSED HOLD (EIR@36d917549)"
+    }
+  }
+}
