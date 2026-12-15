@@ -1,0 +1,199 @@
+{
+  "date_utc": "2026-12-15T14:40:00Z",
+  "sprint": "Neon Direct Orchestrator Sprint (Waves W-AF)",
+  "orchestrator_commits": {
+    "wave_w_tool_unwrap": "8ab30e0f",
+    "wave_x1_memrl_decision": "6f96b595",
+    "wave_y_ds41f_delegation": "b3da44c4",
+    "wave_z_decision_timeout_mcq": "b218d1ae",
+    "wave_aa_ds41f_nonthinking": "45ea2f08",
+    "s3_gpu_decision_sync": "23c13ad6",
+    "wave_ac_teacher_distill": "990930a0",
+    "wave_ab_specialist_handoff": "4790423c",
+    "wave_ad_split_system_think_cap": "e6c650e8",
+    "wave_ae_autopilot_forensics": "d6d4ddbb",
+    "wave_af_skillbank_dir_threadsafe": "d261d896"
+  },
+  "t4_baseline_pre_wave_af": {
+    "orchestrator_commit": "e6c650e8",
+    "suite_path": "/mnt/raid0/llm/tmp/t4_agent_eval_curated/t4_suite.jsonl",
+    "raw_results_path": "/mnt/raid0/llm/tmp/t4_baseline_20261215.json",
+    "raw_results_sha256": "8218a44501cf0833d178f50305284b75b48a39d857ad64333df010aac164a6a6",
+    "n_tasks": 60,
+    "n_ok": 44,
+    "ok_rate": 0.7333,
+    "non_timeout_ok_rate": 0.9167,
+    "http_statuses": {
+      "200": 44,
+      "None": 12,
+      "500": 4
+    },
+    "by_domain": {
+      "engineering": {
+        "n": 13,
+        "ok": 10,
+        "timeout": 2,
+        "http_500": 1
+      },
+      "debugging": {
+        "n": 28,
+        "ok": 24,
+        "timeout": 2,
+        "http_500": 2
+      },
+      "architecture": {
+        "n": 19,
+        "ok": 10,
+        "timeout": 8,
+        "http_500": 1
+      }
+    },
+    "by_role": {
+      "frontdoor": {
+        "n": 17,
+        "ok": 14
+      },
+      "coder_escalation": {
+        "n": 21,
+        "ok": 20
+      },
+      "none": {
+        "n": 12,
+        "ok": 0
+      },
+      "architect_general": {
+        "n": 2,
+        "ok": 2
+      },
+      "proactive_delegation": {
+        "n": 8,
+        "ok": 8
+      }
+    },
+    "routing_strategies": {
+      "rules": 1,
+      "decision_model_pre_routing": 37,
+      "delegated": 2,
+      "proactive": 8
+    },
+    "route_ms": {
+      "n": 48,
+      "median": 706.3,
+      "p95": 908.0,
+      "max": 1399.3
+    },
+    "elapsed_ok_s": {
+      "median": 40.8,
+      "max": 175.4
+    },
+    "skills_db_unchanged": true,
+    "skills_retrieved_gt0_pre_af": 0,
+    "note": "skills_retrieved was 0 pre-Wave AF due to memrl.py Path(episodic_store.db_path).parent bug opening empty orchestration/repl_memory/skills.db"
+  },
+  "wave_af_live_verification": {
+    "orchestrator_commit": "d261d896",
+    "live_pid": 2612705,
+    "skillbank_total_skills": 300,
+    "skillbank_by_type": {
+      "routing": 173,
+      "tool_use": 122,
+      "decomposition": 5
+    },
+    "skillbank_embedding_dim": 256,
+    "skillbank_rows_unchanged_after_probe": true,
+    "t4_3domain_concurrent_smoke": [
+      {
+        "task_id": "t4_8c18cd45299414e76bf3",
+        "domain_tag": "debugging",
+        "ok": true,
+        "dt_s": 20.5,
+        "role": "coder_escalation",
+        "strategy": "decision_model_pre_routing",
+        "skills_retrieved": 6,
+        "skill_ids": [
+          "route_f0861172",
+          "route_bd4b6346",
+          "route_cb8856e2",
+          "route_4679b8c1",
+          "route_d4aee338",
+          "route_645661e3"
+        ],
+        "skill_types": [
+          "routing",
+          "tool_use",
+          "routing",
+          "routing",
+          "tool_use",
+          "routing"
+        ],
+        "answer_len": 203
+      },
+      {
+        "task_id": "t4_21e271cd1367b962e82b",
+        "domain_tag": "architecture",
+        "ok": true,
+        "dt_s": 45.69,
+        "role": "frontdoor",
+        "strategy": "decision_model_pre_routing",
+        "skills_retrieved": 6,
+        "skill_ids": [
+          "route_8eb6679b",
+          "route_9fefcf3d",
+          "route_f351efa4",
+          "route_2844c5df",
+          "route_cd6a57ee",
+          "route_26841f7d"
+        ],
+        "skill_types": [
+          "routing",
+          "routing",
+          "tool_use",
+          "tool_use",
+          "tool_use",
+          "routing"
+        ],
+        "answer_len": 544
+      },
+      {
+        "task_id": "t4_5028669ad0715e17b917",
+        "domain_tag": "engineering",
+        "ok": true,
+        "dt_s": 18.83,
+        "role": "coder_escalation",
+        "strategy": "decision_model_pre_routing",
+        "skills_retrieved": 6,
+        "skill_ids": [
+          "route_a296f071",
+          "route_85e9bd7e",
+          "route_2e79212b",
+          "route_6f7b8993",
+          "route_5a982a91",
+          "route_f0ba835e"
+        ],
+        "skill_types": [
+          "routing",
+          "routing",
+          "tool_use",
+          "tool_use",
+          "routing",
+          "routing"
+        ],
+        "answer_len": 2793
+      }
+    ],
+    "tool_sentinels_live": {
+      "passed": 5,
+      "total": 5,
+      "pass_rate": 1.0,
+      "latencies_s": {
+        "alpha": 9.63,
+        "bravo": 3.4,
+        "charlie": 1.81,
+        "delta": 2.15,
+        "echo": 3.13
+      },
+      "skills_retrieved_per_sentinel": 6
+    },
+    "sqlite_or_thread_errors_in_log": 0
+  }
+}
