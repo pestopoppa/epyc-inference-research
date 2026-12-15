@@ -1,0 +1,48 @@
+{
+  "campaign": "E23_v13.1_live_stack",
+  "wave": "Wave 15 (Full Wave O + Wave N Anti-Memorization — 523.23 QPH ALL-TIME RECORD + Pre-Pit-Stop Hold)",
+  "timestamp_utc": "2026-12-15T06:04:56Z",
+  "trial_range": [1608, 1613],
+  "orchestrator_commits": {
+    "wave15_executed": "5549ba27",
+    "pitstop_synced_and_live_8000": "56b78019"
+  },
+  "trials": [
+    {"trial_id": 1608, "action": "numeric_trial(chat_long_context)", "quality": 1.620, "speed": 19.1, "aggregate_speed_tps": 89.5, "goodput_qph": 478.59, "reliability": 1.00, "rescue_per_8074_s": 0.2566, "tok_per_solved": 1628, "dm_cov_pct": 87.7, "safety_passed": true},
+    {"trial_id": 1609, "action": "numeric_trial(chat_summarization)", "quality": 1.531, "speed": 16.6, "aggregate_speed_tps": 92.1, "goodput_qph": 523.23, "reliability": 0.98, "rescue_per_8074_s": 0.4138, "tok_per_solved": 1604, "dm_cov_pct": 89.1, "safety_passed": true, "note": "NEW ALL-TIME GOODPUT RECORD 523.23 qph (first time >500 qph!) at 92.1 t/s!"},
+    {"trial_id": 1610, "action": "numeric_trial(chat_review_skip:0.7)", "quality": 1.653, "speed": 22.4, "aggregate_speed_tps": 77.9, "goodput_qph": 410.36, "reliability": 0.98, "rescue_per_8074_s": 0.5819, "tok_per_solved": 2000, "dm_cov_pct": 86.2, "safety_passed": true},
+    {"trial_id": 1611, "action": "numeric_trial(monitor)", "quality": 1.560, "speed": 18.7, "aggregate_speed_tps": 81.2, "goodput_qph": 465.14, "reliability": 1.00, "rescue_per_8074_s": 0.2524, "tok_per_solved": 1610, "dm_cov_pct": 84.6, "safety_passed": true},
+    {"trial_id": 1612, "action": "deep_eval(tier=3, 160Q)", "quality": 1.413, "speed": 90.0, "rescue_per_8074_s": 0.1109, "tok_per_solved": 2371, "dm_cov_pct": 83.8, "note": "NEW Wave N anti-memorization T3 quality record (1.413) at 90.0 t/s!"},
+    {"trial_id": 1613, "action": "numeric_trial(repl_executor)", "quality": 1.653, "speed": 16.8, "aggregate_speed_tps": 81.5, "goodput_qph": 431.12, "reliability": 0.98, "rescue_per_8074_s": 0.3606, "tok_per_solved": 1832, "dm_cov_pct": 87.7, "safety_passed": true}
+  ],
+  "combined_full_waveO_gen12": {
+    "trial_range": [1595, 1613],
+    "era": "fp:47393d52",
+    "n": 19,
+    "mean": 1.5508,
+    "delta_vs_reference_1_5": 0.0508,
+    "delta_vs_wave10_pre_waveO": 0.1168,
+    "within_noise_of_reference": true,
+    "regressed": false,
+    "consecutive_regressions": 0,
+    "stop_triggered": false
+  },
+  "combined_full_waveO_per_route_dry_run": {
+    "total_graded_rows": 1761,
+    "unique_question_route_pairs": 909,
+    "resolved_prompt_pct": 99.45,
+    "frontdoor": {"n": 631, "accuracy": 0.5041, "mean_q": 0.5305},
+    "worker_general": {"n": 125, "accuracy": 0.4240, "mean_q": 0.4775},
+    "coder_escalation": {"n": 81, "accuracy": 0.3424, "mean_q": 0.4035},
+    "architect_general": {"n": 29, "accuracy": 0.2069, "mean_q": 0.2952},
+    "proactive_delegation": {"n": 41, "accuracy": 0.1323, "mean_q": 0.2432},
+    "ingest_long_context": {"n": 2, "accuracy": 0.5000, "mean_q": 0.5138}
+  },
+  "episodic_store": {
+    "total_rows": 69087,
+    "desync": 0,
+    "semantic_self_match": "5/5 PASS (0/60 below 0.9, mean=1.0000, median=1.0000)"
+  },
+  "ds41f_1214_download_gb": 296,
+  "pitstop_hold_status": "HELD BEFORE WAVE 16 (trial_counter=1614, paused=True, views+RT+:8000 synced & live on 56b78019 Waves P+Q.1-Q.5b+R, 9/9 ports HTTP 200) — GPUs & :8000 idle for S0 Pit-Stop."
+}
