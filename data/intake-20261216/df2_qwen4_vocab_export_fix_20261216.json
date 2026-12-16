@@ -1,0 +1,47 @@
+{
+  "schema": "epyc.df2_qwen4_vocab_export_fix.v1",
+  "task": "DF2-QWEN4-VOCAB-EXPORT-FIX-1",
+  "date": "2026-12-16",
+  "modified_files": [
+    "conversion/base.py",
+    "conversion/qwen.py",
+    "conversion/qwen4exp.py",
+    "tests/test_dflash_vocab_export.py"
+  ],
+  "upstream_pr": "https://github.com/ggml-org/llama.cpp/pull/34791",
+  "real_tokenizer_smoke": {
+    "found": true,
+    "directory": "/mnt/raid0/llm/models/Qwen/Qwen4-35B-A3B-meta",
+    "tokenizer_subdirectory": "tokenizer-compat",
+    "result": "passed",
+    "exporters": [
+      "Qwen4ExpTextModel",
+      "DFlashModel"
+    ],
+    "format": "GGUF",
+    "vocab_only": true,
+    "tensor_count": 0,
+    "tokenizer_model": "gpt2",
+    "tokenizer_pre": "qwen4",
+    "minimum_token_count": 248001,
+    "mask_token_verified": true
+  },
+  "pytest": {
+    "command": "nice -n 19 taskset -c 24-26 /mnt/raid0/llm/epyc-orchestrator/.venv/bin/python -m pytest -p no:cacheprovider -o addopts=\"\" --tb=short tests/test_dflash_vocab_export.py",
+    "environment": {
+      "PYTHONPATH": "/tmp/df2-vocab-deps"
+    },
+    "passed": 26,
+    "failed": 0,
+    "skipped": 0,
+    "warnings": 1,
+    "duration_seconds": 21.17
+  },
+  "dependencies": {
+    "location": "/tmp/df2-vocab-deps",
+    "torch": "2.6.0+cpu",
+    "transformers": "4.57.6",
+    "reason": "Acceptance interpreter lacks conversion dependencies"
+  },
+  "full_target_weight_conversion_modified": false
+}
