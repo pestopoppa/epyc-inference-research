@@ -1,0 +1,52 @@
+{
+  "existing_skills_n": 300,
+  "rejection_reasons": {
+    "duplicate": 2
+  },
+  "schema": "epyc.vault_skill_distill.v1",
+  "skill_type_counts": {
+    "decomposition": 6,
+    "escalation": 10,
+    "failure_lesson": 11,
+    "general": 9
+  },
+  "staged_skills_n": 36,
+  "titles": [
+    "Gitignore-aware search hides nested repo files",
+    "Verify repo root before auditing referenced paths",
+    "Diagnose cascading seeding timeouts from logs and recovery code",
+    "Triage repeated evaluation timeouts before reading code",
+    "Verify a directory purge with layered dependency scans",
+    "Implement under a no-execution constraint and report it",
+    "Fix oversized instruction file by extracting reference content",
+    "Trace log labels to classifier code to debug infra misrouting",
+    "Verify plan implementation by checking adoption claims with search",
+    "Audit optimization work by separating tested from proposed",
+    "Locate data and read formula sources before analysis",
+    "Extend dataclasses backward-compatibly with defaults and serialization",
+    "Check branch state before reviewing a PR in a dirty checkout",
+    "Check module wiring conventions before adding preflight helpers",
+    "Consult project graph standards before designing new graph",
+    "Clone registry profile blocks with simple sed commands",
+    "Check recorded measurements before re-litigating a hardware hypothesis",
+    "Search broadly when a named design has no exact doc",
+    "Resolve a missing handoff path before auditing",
+    "Symlink skills into Codex skills directory and verify",
+    "Verify fork feature support in code, not docs",
+    "Read large registry files by targeted grep and offsets",
+    "Hand off self-config edits blocked by guard",
+    "Verify edits landed after aborted Python patch",
+    "Map production user actions to protocol state before judging a PoC",
+    "Inventory repo state from commits, logs and progress docs first",
+    "Add targeted syntax hints when tool-call translation errors",
+    "Extend a simulator additively and disclose unrun tests",
+    "Read oversized HTML demos with grep and line ranges",
+    "Locate file's owning repo before diffing against remote",
+    "Add targeted syntax hints to REPL error feedback",
+    "Verify target paths exist before writing a code-backed handoff",
+    "Trace UI regressions through render, state and git history",
+    "Refresh stale code-graph index before auditing a handoff",
+    "Verify PR scope against handoff before auditing",
+    "Fall back to authenticated CLI when connector lacks repo access"
+  ]
+}
