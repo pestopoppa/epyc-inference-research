@@ -1,0 +1,108 @@
+{
+  "schema": "epyc.qsa_lease_quest_offline_screen.v1",
+  "verdict": "PARTIAL_BLOCKED",
+  "DATA_COVERAGE": {
+    "trace_directory": "/mnt/raid0/llm/tmp/qsa_topk_traces_20261212",
+    "files": [
+      {
+        "file": "qwen4_q4km_d131072_n64_topk.bin",
+        "bytes": 5173560,
+        "fields": [
+          "layer:int32",
+          "k:int32",
+          "selected_cell_ids:int32[k]"
+        ],
+        "records": 630,
+        "k_values": [
+          2051
+        ],
+        "layers": [
+          3,
+          7,
+          11,
+          15,
+          19,
+          23,
+          27,
+          31,
+          35,
+          39
+        ]
+      },
+      {
+        "file": "qwen4_q4km_d32768_n64_topk.bin",
+        "bytes": 5173560,
+        "fields": [
+          "layer:int32",
+          "k:int32",
+          "selected_cell_ids:int32[k]"
+        ],
+        "records": 630,
+        "k_values": [
+          2051
+        ],
+        "layers": [
+          3,
+          7,
+          11,
+          15,
+          19,
+          23,
+          27,
+          31,
+          35,
+          39
+        ]
+      }
+    ],
+    "interpretation": "Selected IDs only; no scores or vectors. Existing stage0 simulation is synthetic; roofline is analytical.",
+    "lease": {
+      "32768": {
+        "status": "BLOCKED_MISSING_TENSORS",
+        "certified_fraction": null,
+        "missing": [
+          "per-step indexer Q_ind and w",
+          "frozen K_ind for all eligible keys",
+          "causal mask and appended-key identity"
+        ],
+        "trace_present": true
+      },
+      "262144": {
+        "status": "BLOCKED_MISSING_TENSORS",
+        "certified_fraction": null,
+        "missing": [
+          "per-step indexer Q_ind and w",
+          "frozen K_ind for all eligible keys",
+          "causal mask and appended-key identity"
+        ],
+        "trace_present": false
+      },
+      "720896": {
+        "status": "BLOCKED_MISSING_TENSORS",
+        "certified_fraction": null,
+        "missing": [
+          "per-step indexer Q_ind and w",
+          "frozen K_ind for all eligible keys",
+          "causal mask and appended-key identity"
+        ],
+        "trace_present": false
+      }
+    },
+    "quest": {
+      "status": "BLOCKED_MISSING_TENSORS",
+      "missing": [
+        "full attention Q, K, V per query",
+        "causal masks and token positions",
+        "QSA and LSA per-token scores or selections",
+        "key/value precision and byte accounting",
+        "prompt/context split"
+      ]
+    },
+    "other_trace_depth": 131072
+  },
+  "notes": [
+    "704K means 720896 tokens.",
+    "No synthetic results are model telemetry.",
+    "No real certified fraction or attention quality can be inferred from selected IDs."
+  ]
+}
