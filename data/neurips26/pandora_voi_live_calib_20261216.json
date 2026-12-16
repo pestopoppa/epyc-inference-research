@@ -1,0 +1,86 @@
+{
+  "schema": "epyc.pandora_voi_calibration.v1",
+  "sigma_floor": 0.05,
+  "input_n": 560,
+  "calibration_n": 336,
+  "validation_n": 224,
+  "calibration_end": 1797357270.7253907,
+  "validation_start": 1797357274.6455312,
+  "split_disjoint_verified": true,
+  "calibration_ids_sha256": "744449da80641c9e04c947064dd2f1ce49b08f750550d831705749341e59001d",
+  "validation_ids_sha256": "2a3fe311b31eb2c6300c88b18e37da87d455f82158e4bd949b624411cd7bc6e7",
+  "residuals": {
+    "frontdoor": {
+      "mu": 0.0,
+      "sigma": 0.24746829310016236,
+      "n": 305,
+      "tail_3sigma_rate": 0.05245901639344262
+    },
+    "coder_escalation": {
+      "mu": 0.0,
+      "sigma": 0.28349209393905844,
+      "n": 15,
+      "tail_3sigma_rate": 0
+    },
+    "architect_general": {
+      "mu": 0.0,
+      "sigma": 0.36568927953478025,
+      "n": 16,
+      "tail_3sigma_rate": 0
+    }
+  },
+  "legacy_winner_only_calibration": true,
+  "legacy_observed_raw_mu": {
+    "frontdoor": 0.11647151817533856,
+    "coder_escalation": 0.17350608695652173,
+    "architect_general": 0.2586875
+  },
+  "validation": {
+    "agreement_rate": 0.75,
+    "sidecar_latency_ms": {
+      "p50": 388.89,
+      "p95": 972.45375,
+      "mean": 506.3182455357143
+    },
+    "legacy_single_route_n": 224,
+    "curves": [
+      {
+        "c_g": 0.005,
+        "evaluable_n": 0,
+        "expected_sidecar_latency_saved_ms": null,
+        "disagreement_rate": null,
+        "inspection_fraction": null
+      },
+      {
+        "c_g": 0.01,
+        "evaluable_n": 0,
+        "expected_sidecar_latency_saved_ms": null,
+        "disagreement_rate": null,
+        "inspection_fraction": null
+      },
+      {
+        "c_g": 0.025,
+        "evaluable_n": 0,
+        "expected_sidecar_latency_saved_ms": null,
+        "disagreement_rate": null,
+        "inspection_fraction": null
+      },
+      {
+        "c_g": 0.05,
+        "evaluable_n": 0,
+        "expected_sidecar_latency_saved_ms": null,
+        "disagreement_rate": null,
+        "inspection_fraction": null
+      },
+      {
+        "c_g": 0.1,
+        "evaluable_n": 0,
+        "expected_sidecar_latency_saved_ms": null,
+        "disagreement_rate": null,
+        "inspection_fraction": null
+      }
+    ]
+  },
+  "limitations": "Legacy single-route rows fit observed residuals only; policy savings and disagreement curves require full multi-route rows. Agreement measures sidecar agreement, not correctness.",
+  "input": "/mnt/raid0/llm/views/epyc-orchestrator-main/logs/pandora_fg_telemetry.jsonl"
+}
