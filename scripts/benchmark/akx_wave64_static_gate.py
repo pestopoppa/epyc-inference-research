@@ -428,6 +428,19 @@ def build_receipt() -> dict:
     }
 
 
+def gfx90a_hazard_advisory() -> dict:
+    """Advisory hook: offline gfx90a CFG hazard audit (kept out of build_receipt on purpose)."""
+    import importlib.util
+
+    path = REPO / "scripts" / "analysis" / "gfx90a_hazard_gate.py"
+    spec = importlib.util.spec_from_file_location("gfx90a_hazard_gate", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    r = mod.build_receipt()
+    return {"advisory": True, "blocking": False, "loop_held": r["loop_held"],
+            "all_fixtures_pass": r["all_fixtures_pass"]}
+
+
 def main() -> int:
     receipt = build_receipt()
     RECEIPT.parent.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,195 @@
+{
+  "task": "AKX-GFX90A-HAZARD-AND-RECEIPT-GATE-1",
+  "mode": "advisory_offline",
+  "loop_held": true,
+  "megaverify_hip": "separate_contract_not_modified",
+  "rules": {
+    "VALU_SGPR_VMEM_WS": 5,
+    "DGEMM_VALU_VMEM_WS": 2,
+    "MFMA_VALU_RAW_WS": {
+      "2": 5,
+      "4": 7,
+      "8": 11,
+      "16": 19
+    },
+    "DGEMM_VALU_RAW_WS": {
+      "4": 9,
+      "16": 18
+    }
+  },
+  "fixtures": [
+    {
+      "id": "neg-sload-dest-overwrite",
+      "expect": "HAZARDS",
+      "status": "HAZARDS",
+      "rules": [
+        "SMEM_DEST_OUTSTANDING"
+      ],
+      "pass": true
+    },
+    {
+      "id": "neg-sload-loop-backedge",
+      "expect": "HAZARDS",
+      "status": "HAZARDS",
+      "rules": [
+        "SMEM_DEST_OUTSTANDING"
+      ],
+      "pass": true
+    },
+    {
+      "id": "neg-valu-sgpr-vmem-5ws",
+      "expect": "HAZARDS",
+      "status": "HAZARDS",
+      "rules": [
+        "VALU_SGPR_VMEM_5WS"
+      ],
+      "pass": true
+    },
+    {
+      "id": "neg-dgemm-valu-vmem-2ws",
+      "expect": "HAZARDS",
+      "status": "HAZARDS",
+      "rules": [
+        "DGEMM_VALU_VMEM_2WS"
+      ],
+      "pass": true
+    },
+    {
+      "id": "neg-mfma-raw-valu",
+      "expect": "HAZARDS",
+      "status": "HAZARDS",
+      "rules": [
+        "MFMA_RESULT_RAW"
+      ],
+      "pass": true
+    },
+    {
+      "id": "neg-unsupported-isa-target",
+      "expect": "REJECTED_UNSUPPORTED_ISA",
+      "status": "REJECTED_UNSUPPORTED_ISA",
+      "rules": [],
+      "pass": true
+    },
+    {
+      "id": "neg-unsupported-isa-op",
+      "expect": "REJECTED_UNSUPPORTED_ISA",
+      "status": "REJECTED_UNSUPPORTED_ISA",
+      "rules": [],
+      "pass": true
+    },
+    {
+      "id": "pos-sload-waited",
+      "expect": "OK",
+      "status": "OK",
+      "rules": [],
+      "pass": true
+    },
+    {
+      "id": "pos-valu-sgpr-spaced",
+      "expect": "OK",
+      "status": "OK",
+      "rules": [],
+      "pass": true
+    },
+    {
+      "id": "pos-dgemm-spaced",
+      "expect": "OK",
+      "status": "OK",
+      "rules": [],
+      "pass": true
+    },
+    {
+      "id": "pos-vmcnt-not-spacing",
+      "expect": "OK",
+      "status": "OK",
+      "rules": [],
+      "pass": true
+    },
+    {
+      "id": "neg-spacing-is-not-completion",
+      "expect": "HAZARDS",
+      "status": "HAZARDS",
+      "rules": [
+        "SMEM_DEST_OUTSTANDING"
+      ],
+      "pass": true
+    },
+    {
+      "id": "neg-descriptor-byte-mismatch",
+      "expect": "FAIL",
+      "status": "FAIL",
+      "detail": {
+        "ok": false,
+        "first_diff": 2,
+        "n_diff": 1
+      },
+      "pass": true
+    },
+    {
+      "id": "neg-nan-output",
+      "expect": "FAIL",
+      "status": "FAIL",
+      "detail": {
+        "ok": false,
+        "nan_or_inf_indices": [
+          1
+        ]
+      },
+      "pass": true
+    }
+  ],
+  "all_fixtures_pass": true,
+  "meako_schema": {
+    "type": "object",
+    "required": [
+      "direction",
+      "parent_rev",
+      "measured_bottleneck",
+      "counter_availability",
+      "falsifier",
+      "loop_held"
+    ],
+    "properties": {
+      "direction": {
+        "type": "string",
+        "minLength": 1
+      },
+      "parent_rev": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{7,40}$"
+      },
+      "measured_bottleneck": {
+        "type": "string",
+        "minLength": 1
+      },
+      "counter_availability": {
+        "type": "object",
+        "description": "counter name -> bool|'missing'"
+      },
+      "falsifier": {
+        "type": "string",
+        "minLength": 1
+      },
+      "loop_held": {
+        "const": true
+      }
+    }
+  },
+  "meako_selftest": {
+    "valid": {
+      "ok": true,
+      "errors": []
+    },
+    "missing_falsifier": {
+      "ok": false,
+      "errors": [
+        "missing:falsifier"
+      ]
+    }
+  },
+  "limitations": [
+    "Text-level ISA parse; not a compiler pass and not run on gfx90a hardware.",
+    "MFMA wait-state values are an approximation of LLVM tables; verify against GCNHazardRecognizer.cpp.",
+    "SMEM treated as out-of-order: only lgkmcnt(0) counts as completion."
+  ]
+}
