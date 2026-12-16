@@ -1,0 +1,261 @@
+{
+  "schema": "epyc.harness_failure_code_tagger.v1",
+  "generated_at": "2026-12-16T09:40:47.247532+00:00",
+  "inputs": {
+    "paths": [
+      "/mnt/raid0/llm/views/epyc-orchestrator-main/orchestration/autopilot_journal_1.jsonl",
+      "/mnt/raid0/llm/tmp/vault_clean_trajectories/harvest_20261216.jsonl"
+    ],
+    "missing": [],
+    "max_trials": 5
+  },
+  "total_items_scanned": 533,
+  "failure_items_tagged": 112,
+  "failure_code_counts": {
+    "PREMATURE_SUCCESS_NO_CHECK": {
+      "count": 84,
+      "share_pct": 50.3
+    },
+    "WRONG_TIER_OR_TOOL_UNDERUSE": {
+      "count": 36,
+      "share_pct": 21.56
+    },
+    "LOOP_OR_BUDGET_STALL": {
+      "count": 32,
+      "share_pct": 19.16
+    },
+    "FORMAT_OR_CONTRACT_MISMATCH": {
+      "count": 9,
+      "share_pct": 5.39
+    },
+    "CONTEXT_OVERFLOW_OR_TRUNCATION": {
+      "count": 6,
+      "share_pct": 3.59
+    }
+  },
+  "ranked_fix_recommendations": [
+    {
+      "rank": 1,
+      "code": "PREMATURE_SUCCESS_NO_CHECK",
+      "count": 84,
+      "action": "Add a mandatory verify/execute step before final answer; gate confident answers on a tool check.",
+      "target_module": "src/graph/helpers.py (final-answer gate)"
+    },
+    {
+      "rank": 2,
+      "code": "WRONG_TIER_OR_TOOL_UNDERUSE",
+      "count": 36,
+      "action": "Route hard/tool suites to coder_escalation/architect_general and require tool use on first turn.",
+      "target_module": "src/typed_decisions/predispatch_classifier.py (decision_model_routing_v2 tier policy)"
+    },
+    {
+      "rank": 3,
+      "code": "LOOP_OR_BUDGET_STALL",
+      "count": 32,
+      "action": "Add repeat-call detector with forced strategy change plus per-turn token/latency budget and early escalation.",
+      "target_module": "src/graph/nodes.py (loop/budget escalation guard)"
+    },
+    {
+      "rank": 4,
+      "code": "FORMAT_OR_CONTRACT_MISMATCH",
+      "count": 9,
+      "action": "Enforce structured output contract with strict extractor and one-shot reformat retry.",
+      "target_module": "src/api/routes/chat_pipeline/direct_stage.py (concise output contract)"
+    },
+    {
+      "rank": 5,
+      "code": "CONTEXT_OVERFLOW_OR_TRUNCATION",
+      "count": 6,
+      "action": "Raise compaction fidelity floor, chunk-and-verify long context, and re-retrieve on truncation.",
+      "target_module": "src/repl_environment/context_bundle.py (compaction/bounded-read policy)"
+    }
+  ],
+  "per_suite_top_failure_code": {
+    "aime": {
+      "top_code": "PREMATURE_SUCCESS_NO_CHECK",
+      "top_count": 6,
+      "counts": {
+        "PREMATURE_SUCCESS_NO_CHECK": 6,
+        "WRONG_TIER_OR_TOOL_UNDERUSE": 6
+      }
+    },
+    "aime25": {
+      "top_code": "PREMATURE_SUCCESS_NO_CHECK",
+      "top_count": 8,
+      "counts": {
+        "PREMATURE_SUCCESS_NO_CHECK": 8,
+        "LOOP_OR_BUDGET_STALL": 5,
+        "WRONG_TIER_OR_TOOL_UNDERUSE": 1
+      }
+    },
+    "bigcodebench": {
+      "top_code": "LOOP_OR_BUDGET_STALL",
+      "top_count": 1,
+      "counts": {
+        "LOOP_OR_BUDGET_STALL": 1
+      }
+    },
+    "coder": {
+      "top_code": "PREMATURE_SUCCESS_NO_CHECK",
+      "top_count": 1,
+      "counts": {
+        "PREMATURE_SUCCESS_NO_CHECK": 1,
+        "WRONG_TIER_OR_TOOL_UNDERUSE": 1
+      }
+    },
+    "cruxeval": {
+      "top_code": "PREMATURE_SUCCESS_NO_CHECK",
+      "top_count": 6,
+      "counts": {
+        "PREMATURE_SUCCESS_NO_CHECK": 6,
+        "LOOP_OR_BUDGET_STALL": 2
+      }
+    },
+    "debugbench": {
+      "top_code": "PREMATURE_SUCCESS_NO_CHECK",
+      "top_count": 2,
+      "counts": {
+        "PREMATURE_SUCCESS_NO_CHECK": 2,
+        "WRONG_TIER_OR_TOOL_UNDERUSE": 2
+      }
+    },
+    "gpqa": {
+      "top_code": "PREMATURE_SUCCESS_NO_CHECK",
+      "top_count": 2,
+      "counts": {
+        "PREMATURE_SUCCESS_NO_CHECK": 2
+      }
+    },
+    "gpqa_diamond_cot": {
+      "top_code": "PREMATURE_SUCCESS_NO_CHECK",
+      "top_count": 4,
+      "counts": {
+        "PREMATURE_SUCCESS_NO_CHECK": 4
+      }
+    },
+    "leval": {
+      "top_code": "LOOP_OR_BUDGET_STALL",
+      "top_count": 2,
+      "counts": {
+        "LOOP_OR_BUDGET_STALL": 2
+      }
+    },
+    "livecodebench": {
+      "top_code": "PREMATURE_SUCCESS_NO_CHECK",
+      "top_count": 5,
+      "counts": {
+        "PREMATURE_SUCCESS_NO_CHECK": 5,
+        "WRONG_TIER_OR_TOOL_UNDERUSE": 5,
+        "LOOP_OR_BUDGET_STALL": 2
+      }
+    },
+    "longbench": {
+      "top_code": "CONTEXT_OVERFLOW_OR_TRUNCATION",
+      "top_count": 6,
+      "counts": {
+        "LOOP_OR_BUDGET_STALL": 4,
+        "CONTEXT_OVERFLOW_OR_TRUNCATION": 6
+      }
+    },
+    "longcot_mini": {
+      "top_code": "FORMAT_OR_CONTRACT_MISMATCH",
+      "top_count": 5,
+      "counts": {
+        "FORMAT_OR_CONTRACT_MISMATCH": 5,
+        "LOOP_OR_BUDGET_STALL": 3
+      }
+    },
+    "mmlu_pro": {
+      "top_code": "FORMAT_OR_CONTRACT_MISMATCH",
+      "top_count": 4,
+      "counts": {
+        "FORMAT_OR_CONTRACT_MISMATCH": 4,
+        "LOOP_OR_BUDGET_STALL": 1
+      }
+    },
+    "mode_advantage_hard": {
+      "top_code": "PREMATURE_SUCCESS_NO_CHECK",
+      "top_count": 6,
+      "counts": {
+        "PREMATURE_SUCCESS_NO_CHECK": 6,
+        "WRONG_TIER_OR_TOOL_UNDERUSE": 6
+      }
+    },
+    "olympiadbench": {
+      "top_code": "PREMATURE_SUCCESS_NO_CHECK",
+      "top_count": 11,
+      "counts": {
+        "PREMATURE_SUCCESS_NO_CHECK": 11
+      }
+    },
+    "physics": {
+      "top_code": "LOOP_OR_BUDGET_STALL",
+      "top_count": 5,
+      "counts": {
+        "LOOP_OR_BUDGET_STALL": 5
+      }
+    },
+    "physreason": {
+      "top_code": "PREMATURE_SUCCESS_NO_CHECK",
+      "top_count": 3,
+      "counts": {
+        "PREMATURE_SUCCESS_NO_CHECK": 3,
+        "LOOP_OR_BUDGET_STALL": 2
+      }
+    },
+    "real_suite_v1": {
+      "top_code": "PREMATURE_SUCCESS_NO_CHECK",
+      "top_count": 1,
+      "counts": {
+        "PREMATURE_SUCCESS_NO_CHECK": 1
+      }
+    },
+    "ruler": {
+      "top_code": "PREMATURE_SUCCESS_NO_CHECK",
+      "top_count": 5,
+      "counts": {
+        "PREMATURE_SUCCESS_NO_CHECK": 5
+      }
+    },
+    "scoring_verifiers": {
+      "top_code": "PREMATURE_SUCCESS_NO_CHECK",
+      "top_count": 5,
+      "counts": {
+        "PREMATURE_SUCCESS_NO_CHECK": 5
+      }
+    },
+    "tool_use": {
+      "top_code": "PREMATURE_SUCCESS_NO_CHECK",
+      "top_count": 7,
+      "counts": {
+        "PREMATURE_SUCCESS_NO_CHECK": 7,
+        "WRONG_TIER_OR_TOOL_UNDERUSE": 7
+      }
+    },
+    "usaco": {
+      "top_code": "PREMATURE_SUCCESS_NO_CHECK",
+      "top_count": 10,
+      "counts": {
+        "PREMATURE_SUCCESS_NO_CHECK": 10,
+        "WRONG_TIER_OR_TOOL_UNDERUSE": 6,
+        "LOOP_OR_BUDGET_STALL": 3
+      }
+    },
+    "web_research": {
+      "top_code": "PREMATURE_SUCCESS_NO_CHECK",
+      "top_count": 2,
+      "counts": {
+        "PREMATURE_SUCCESS_NO_CHECK": 2,
+        "WRONG_TIER_OR_TOOL_UNDERUSE": 2
+      }
+    },
+    "zeroscrolls": {
+      "top_code": "LOOP_OR_BUDGET_STALL",
+      "top_count": 2,
+      "counts": {
+        "LOOP_OR_BUDGET_STALL": 2
+      }
+    }
+  },
+  "note": "Qwen4 own-harness RL remains BLOCKED behind HARNESS-ADAPTER-LOCAL-PILOT-1 NO_GO (-8.00 pp) at 0 Colab G4-h."
+}
