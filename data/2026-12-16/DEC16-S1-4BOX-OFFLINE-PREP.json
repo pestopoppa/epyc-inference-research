@@ -1,0 +1,242 @@
+{
+  "schema": "epyc.s1.offline_prep_receipt.v1",
+  "date": "2026-12-16",
+  "session": "S1-GPU-Lead",
+  "intake_source": "epyc-root@81f4ef6e4 (intake-20261216-dec16)",
+  "silicon_posture": "STRICT_ZERO_GPU (HIP_VISIBLE_DEVICES=-1, nice -n 19 taskset -c 16-23; Wave 20 T1632 live on GPU0 :8070/:8197/:8198 & GPU1 :8083 untouched)",
+  "base_llama_cpp_commit": "b50185a54",
+  "all_boxes_kept_open_for_mi210_gates": true,
+  "boxes": {
+    "QWEN4-PLE-OFFLOAD-AND-Q8-AB-1": {
+      "handoff": "handoffs/active/quantization-and-low-bit.md",
+      "status": "OFFLINE_AUDIT_AND_HARNESS_READY",
+      "tests": {
+        "suite": "tests/test_ple_offload_ab.py",
+        "passed": 16,
+        "failed": 0,
+        "ruff": "clean"
+      },
+      "key_findings": {
+        "ple_shard_location": "shard 2 (118 tensors), NOT shard 3 (764 ordinary tensors); shard 1 metadata only",
+        "ple_tensor": "per_layer_token_embd.weight [128, 160003584] IQ4_NL = 11,520,258,048 B (10.73 GiB) in BOTH Q4_K_M and Q8_0",
+        "vram_freed_by_ot_cpu_gib": 10.73,
+        "h2d_bytes_per_token_cpu_gather": 8192,
+        "h2d_bytes_per_token_gpu_baseline": 64,
+        "ple_cli_override_already_implemented": true,
+        "ple_cli_override_citation": "src/llama-model-loader.cpp:712-713,767-771,790-800",
+        "arm_b_ready_for_mi210_window": true,
+        "arm_c_q8_table_on_disk": false,
+        "arm_c_q8_table_required_bytes": 21760487424,
+        "exl3_iq4nl_table_incompatible": "[160, 320001536] rejected fail-closed by shape check",
+        "cpu_get_rows_avx512_controls": [
+          "GGML_CPU_GET_ROWS_Q_AVX512=0",
+          "GGML_CPU_GET_ROWS_Q8_AVX512=0"
+        ]
+      },
+      "artifacts": {
+        "audit_md": {
+          "path": "/mnt/raid0/llm/tmp/qwen4_ple_offload_ab/ple_offload_audit.md",
+          "sha256": "e84daf384f9ef3b36840cb541e13ed9dfa224941c5c0d5ec5930a51eeaf1b499"
+        },
+        "audit_json": {
+          "path": "/mnt/raid0/llm/tmp/qwen4_ple_offload_ab/ple_offload_audit.json",
+          "sha256": "0cbf8d9c96b6408ada1f168d69625644ac71020406e4e7b572cc8d8009209ca6"
+        },
+        "harness_py": {
+          "path": "/mnt/raid0/llm/tmp/qwen4_ple_offload_ab/ple_offload_ab_harness.py",
+          "sha256": "ab62097e36f75ce1d5d68f05c43ff2400135df471180d6ce4fb298a7f7786c17"
+        },
+        "test_py": {
+          "path": "/mnt/raid0/llm/tmp/qwen4_ple_offload_ab/tests/test_ple_offload_ab.py",
+          "sha256": "dfdd6b2b51bb7bd84c36060cd3eded30463b2ac445215e802afa01c1a481f3eb"
+        }
+      },
+      "audit_summary_keys": [
+        "avx512_get_rows_exactness_verified",
+        "cpu_read_bytes_per_token",
+        "fork",
+        "gather_rows_per_token",
+        "h2d_bytes_per_token",
+        "load_test_run",
+        "override_verdict",
+        "ple_in_shard",
+        "q8_0_ple_only_gguf_exists",
+        "q8_0_table_bytes",
+        "shard3_ple_only",
+        "shards",
+        "vram_freed_bytes"
+      ]
+    },
+    "HIP-VERIFY-DEDUP-AND-UNFUSED-GATE-1": {
+      "handoff": "handoffs/active/kernel-champion-and-promotion.md",
+      "status": "OFFLINE_AUDIT_AND_GATE_MODULE_READY",
+      "tests": {
+        "suite": "tests/test_hip_verify_unfused_gate.py",
+        "passed": 109,
+        "failed": 0,
+        "citations_verified": 140,
+        "ruff": "clean"
+      },
+      "key_findings": {
+        "already_deduplicated_default_routes": [
+          "dense Q8_0 n=1..32 (Q8 MFMA inplace)",
+          "dense Q4_K/Q5_K/IQ4_XS n>=3 (Q4 MFMA default-on)",
+          "dense Q6_K n>=5 (MMQ)",
+          "EXL3 fast path",
+          "F16/BF16",
+          "MoE K-quants n=9..32 (up to 4 tokens/expert share decode)",
+          "Qwen4 HC mix T=2..16"
+        ],
+        "uncovered_duplicated_default_cells_count": 41,
+        "uncovered_clusters": [
+          "dense generic MMVQ per-column weight decode: Q4_K/Q5_K/IQ4_XS n=2, Q6_K n=2..4 (mmvq.cu:1662,1736)",
+          "MoE n=2..8 all K-quants & Q8_0 + Q6_K/Q8_0 n=9..16 shared-expert re-decode (mmvq.cu:2040,2634)",
+          "verify attention <16k with GQA*n>16 (27B n=3..32) 16-row tile K/V re-stream (fattn-gqa-verify.cu:3327-3328,3358)",
+          "BF16 HC mix T=17..32 3-4 slices re-decoding weights (qwen4-hc-fuse.cu:2125,2160)"
+        ],
+        "bit_exact_n_gt_1_cells": [
+          "EXL3 n=2..8",
+          "MoE K-quant n=2..8 (static code read)",
+          "verify attention GQA*n<=16"
+        ],
+        "kld_envelope_n_gt_1_cells": "nearly all other n>1 cells (e.g. mmvq.cu:1310,1360-1367: 8 warps + DPP tree at n=1 vs 2 warps at n>1)",
+        "ple_gate_nan_backend_divergence": "HIP clamp.cu:4 returns 0.5 on NaN vs CPU ops.cpp:10300/10304 returns NaN",
+        "kernelfuser_gate_features": [
+          "frozen shape manifest",
+          "fastest-valid-unfused selector retaining mandatory default fused champion arm",
+          "predeclared anchor-only headroom SKIP_AUTHORING futility",
+          "paired ABBA permutation test + Holm-Bonferroni + A/A floor + KLD<=0.005 + held-out shape + full failure denominator"
+        ]
+      },
+      "artifacts": {
+        "audit_md": {
+          "path": "/mnt/raid0/llm/tmp/hip_verify_unfused_gate/hip_verify_dedup_audit.md",
+          "sha256": "6453c9c713e1752724bc32e52bf12bc0e2cdf4ecfd1a690fe20c30d00029eae9"
+        },
+        "audit_json": {
+          "path": "/mnt/raid0/llm/tmp/hip_verify_unfused_gate/hip_verify_dedup_audit.json",
+          "sha256": "781360603e6b74214c35cbdd71837c18181616250c0e62ab21f19176d2ff7cbd"
+        },
+        "gate_py": {
+          "path": "/mnt/raid0/llm/tmp/hip_verify_unfused_gate/hip_verify_unfused_gate.py",
+          "sha256": "f969be8f6df693db534b471e41e81b0aa277d7bfe0416afdba71c8c999110abd"
+        },
+        "test_py": {
+          "path": "/mnt/raid0/llm/tmp/hip_verify_unfused_gate/tests/test_hip_verify_unfused_gate.py",
+          "sha256": "9c6a990b5e3b99d7b4302188e59e4594a7a47cdb9eea4b6ac8653c21edc50bb6"
+        }
+      },
+      "audit_summary_keys": [
+        "cells",
+        "comment_vs_code_default_mismatches",
+        "commit",
+        "conditional_uncovered_not_default",
+        "global_citations",
+        "ple_oracle_note",
+        "ple_oracle_vectors",
+        "quants",
+        "schema",
+        "target",
+        "uncovered_v14_candidates",
+        "verify_widths"
+      ]
+    },
+    "DF2-SLOTMIX-CAPTURE-CONTRACT-1": {
+      "handoff": "handoffs/active/speculative-decoding.md",
+      "status": "EXPERIMENTAL_WORKTREE_CPU_VERIFIED",
+      "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v14-df2-slotmix-20261216",
+      "worktree_status": [
+        "M common/speculative.cpp",
+        " M src/llama-arch.cpp",
+        " M src/llama-arch.h",
+        " M src/llama-model.h",
+        " M src/models/dflash.cpp",
+        " M tests/CMakeLists.txt",
+        "?? src/llama-dflash-slotmix.h",
+        "?? tests/test-dflash-slotmix.cpp"
+      ],
+      "tests": {
+        "command": "ctest --test-dir build-cpu -R test-dflash --output-on-failure",
+        "passed": 4,
+        "failed": 0,
+        "targets": [
+          "test-dflash-dev-select",
+          "test-dflash-slotmix",
+          "test-dflash-hc-last-layer",
+          "test-dflash-dev-select-inject"
+        ]
+      },
+      "key_findings": {
+        "opt_in_backward_compatible": true,
+        "post_residual_signed_slotmix": "distinct from dynamic causal conv (dflash.cpp:827,1346,1408,1434); preserves signed cancellation (no sigmoid/softmax); applied after attn & FFN residual sums (dflash.cpp:1413,1439)",
+        "sequence_isolation": "mixed-length np=4 + partial-block + anchor row 0 isolated per segment with zero cross-sequence bleed",
+        "qwen4_provenance_enforced": "validates attn_mix/HC tap semantics (rejects mismatched tap mode)",
+        "target_side_capture_removal": "unwired pending Colab +1 G4-h feasibility; serving uses dense-union fallback",
+        "mi210_tiling_spec": "64-channel wave64 tile = 4 KiB residual + 32 KiB FP16 weights <= 64 KiB LDS, FP32 accumulation"
+      },
+      "artifacts": {
+        "audit_md": {
+          "path": "/mnt/raid0/llm/tmp/df2_slotmix_contract_audit.md",
+          "sha256": "61db0da323f8e9bb1ff1c8055a4d799339154187728ba6817f86021993c03f77"
+        },
+        "audit_json": {
+          "path": "/mnt/raid0/llm/tmp/df2_slotmix_contract_audit.json",
+          "sha256": "28355ac68690b6211ba6262ef2eb138961fad232c008de536965b4e506a52045"
+        }
+      },
+      "audit_summary_keys": [
+        "contract",
+        "file_sha256",
+        "mi210_blueprint",
+        "promotion_gate",
+        "scope",
+        "status",
+        "task",
+        "tests",
+        "verification",
+        "worktree"
+      ]
+    },
+    "HIP-GATED-RMSNORM-SIGMOID-VIEW-1": {
+      "handoff": "handoffs/active/autokernel-loop.md",
+      "status": "READ_ONLY_AUDIT_AND_BLUEPRINT_READY_GATED_ON_AK_TF2_SIGNOFF",
+      "gate_verdict": "PARSER_FIXED_AWAITING_SIGN_OFF",
+      "tests": {
+        "suite": "scripts/coordination/tests/test_ak_gate.py",
+        "passed": 140,
+        "failed": 0
+      },
+      "key_findings": {
+        "parser_fix_verified": "scripts/coordination/rowflow/ak_gate.py:710-748 (witness_for) + 575-607 (witness_scope_errors); test_ak_gate.py 140/140 PASS",
+        "unblock_steps": [
+          "file fresh mk_ak_row gate new TF2 row",
+          "replay offline against r4 logs",
+          "obtain SMOKE_PASS with live G5 witness line (old fixture lacks G5 line)",
+          "operator un-pauses AK-RF-27B-TAIL-FUSE-2 in autokernel-loop.md:399 & negatives.json:~591"
+        ],
+        "cont_elision_shortcut": "unary_mul (unary.cu:~620-665) ALREADY dispatches SIGMOID and accepts uniform row-strided inputs -> reshape cur to 3D in qwen4exp.cpp:1443 / qwen3next.cpp:274 instead of adding a new kernel",
+        "g5_extension": "template activation in norm.cu:1498-1640 for SIGMOID + reuse exact-range overlap/alias guard at ggml-cuda.cu:5727-5745"
+      },
+      "artifacts": {
+        "blueprint_md": {
+          "path": "/mnt/raid0/llm/tmp/hip_gated_rmsnorm_sigmoid_view/audit_and_blueprint.md",
+          "sha256": "a5ea21faf0f0de7008543aaa752294b8dde9fbf8f929c4d9f6555e76395ba381"
+        },
+        "blueprint_json": {
+          "path": "/mnt/raid0/llm/tmp/hip_gated_rmsnorm_sigmoid_view/audit_and_blueprint.json",
+          "sha256": "8aaad3cb03c0fc1a2f332b03505acbcb0f9918fab27cecd291426b5ce806b524"
+        }
+      },
+      "audit_summary_keys": [
+        "blueprint",
+        "clearing_step",
+        "existing",
+        "gate_verdict",
+        "missing",
+        "parser_fix",
+        "pytest",
+        "run"
+      ]
+    }
+  }
+}
