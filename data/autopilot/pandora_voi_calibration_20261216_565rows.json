@@ -1,0 +1,145 @@
+{
+  "schema": "epyc.pandora_voi_calibration.v1",
+  "sigma_floor": 0.05,
+  "input_n": 565,
+  "multi_route_only": true,
+  "multi_route_calibration_n": 339,
+  "multi_route_validation_n": 226,
+  "calibration_n": 339,
+  "validation_n": 226,
+  "calibration_end": 1797415851.9201229,
+  "validation_start": 1797415881.8642988,
+  "split_disjoint_verified": true,
+  "calibration_ids_sha256": "e3f152254efbaef3561e3a8e4d2f274205cb03539d9009a72c52cc4d147f4c5e",
+  "validation_ids_sha256": "1d4f1a58c1475092ea371ab2712e17c387f8f91fd44310066e1fc8a2c2b1d5ff",
+  "residuals": {
+    "architect_critic": {
+      "mu": -0.045151981531358215,
+      "sigma": 0.09037732924893532,
+      "n": 339,
+      "tail_3sigma_rate": 0.008849557522123894
+    },
+    "architect_general": {
+      "mu": -0.17660100038476337,
+      "sigma": 0.36267839541407976,
+      "n": 339,
+      "tail_3sigma_rate": 0.008849557522123894
+    },
+    "coder_escalation": {
+      "mu": -0.3332142747210466,
+      "sigma": 0.4067582370334086,
+      "n": 339,
+      "tail_3sigma_rate": 0.008849557522123894
+    },
+    "frontdoor": {
+      "mu": 0.025983916891111958,
+      "sigma": 0.40109854068686424,
+      "n": 339,
+      "tail_3sigma_rate": 0
+    },
+    "ingest_long_context": {
+      "mu": -0.15958808516095935,
+      "sigma": 0.318041836986899,
+      "n": 339,
+      "tail_3sigma_rate": 0
+    },
+    "toolrunner": {
+      "mu": -0.036634282416313974,
+      "sigma": 0.05,
+      "n": 339,
+      "tail_3sigma_rate": 0
+    },
+    "vision_escalation": {
+      "mu": -0.036634282416313974,
+      "sigma": 0.05,
+      "n": 339,
+      "tail_3sigma_rate": 0
+    },
+    "worker": {
+      "mu": -0.036634282416313974,
+      "sigma": 0.05,
+      "n": 339,
+      "tail_3sigma_rate": 0
+    },
+    "worker_explore": {
+      "mu": -0.036634282416313974,
+      "sigma": 0.05,
+      "n": 339,
+      "tail_3sigma_rate": 0
+    },
+    "worker_general": {
+      "mu": -0.15454762087982557,
+      "sigma": 0.3076280037858763,
+      "n": 339,
+      "tail_3sigma_rate": 0
+    },
+    "worker_math": {
+      "mu": -0.036634282416313974,
+      "sigma": 0.05,
+      "n": 339,
+      "tail_3sigma_rate": 0
+    },
+    "worker_summarize": {
+      "mu": -0.036634282416313974,
+      "sigma": 0.05,
+      "n": 339,
+      "tail_3sigma_rate": 0
+    },
+    "worker_vision": {
+      "mu": -0.06785434141336412,
+      "sigma": 0.170901315888158,
+      "n": 339,
+      "tail_3sigma_rate": 0.032448377581120944
+    }
+  },
+  "legacy_winner_only_calibration": false,
+  "legacy_observed_raw_mu": {},
+  "validation": {
+    "agreement_rate": 0.7610619469026548,
+    "sidecar_latency_ms": {
+      "p50": 387.8715,
+      "p95": 942.0355000000001,
+      "mean": 496.999796460177
+    },
+    "legacy_single_route_n": 0,
+    "curves": [
+      {
+        "c_g": 0.005,
+        "evaluable_n": 226,
+        "expected_sidecar_latency_saved_ms": 165.51107522123894,
+        "disagreement_rate": 0.03982300884955752,
+        "inspection_fraction": 0.6327433628318584
+      },
+      {
+        "c_g": 0.01,
+        "evaluable_n": 226,
+        "expected_sidecar_latency_saved_ms": 181.39590265486726,
+        "disagreement_rate": 0.03982300884955752,
+        "inspection_fraction": 0.5973451327433629
+      },
+      {
+        "c_g": 0.025,
+        "evaluable_n": 226,
+        "expected_sidecar_latency_saved_ms": 248.87034513274335,
+        "disagreement_rate": 0.04424778761061947,
+        "inspection_fraction": 0.4778761061946903
+      },
+      {
+        "c_g": 0.05,
+        "evaluable_n": 226,
+        "expected_sidecar_latency_saved_ms": 319.1659203539823,
+        "disagreement_rate": 0.09734513274336283,
+        "inspection_fraction": 0.3495575221238938
+      },
+      {
+        "c_g": 0.1,
+        "evaluable_n": 226,
+        "expected_sidecar_latency_saved_ms": 474.9525663716814,
+        "disagreement_rate": 0.3008849557522124,
+        "inspection_fraction": 0.048672566371681415
+      }
+    ]
+  },
+  "limitations": "Legacy single-route rows fit observed residuals only; policy savings and disagreement curves require full multi-route rows. Agreement measures sidecar agreement, not correctness.",
+  "input": "/mnt/raid0/llm/tmp/pandora_fg_t1632_snapshot_20261216.jsonl"
+}
