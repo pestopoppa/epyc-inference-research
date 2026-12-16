@@ -1,0 +1,395 @@
+From 1044ca98a3cbd16d15259d3bae4f14605d81840e Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Wed, 16 Dec 2026 09:47:06 +0000
+Subject: [PATCH] perf(cpu-tinyblas): fold n=6,7 column tails in single job
+ loop per PR #34844 (CPU-TINYBLAS-N67-TAIL-1)
+
+---
+ ggml/src/ggml-cpu/llamafile/sgemm.cpp | 116 ++++++++++++++++++--------
+ tests/CMakeLists.txt                  |   6 ++
+ tests/test-tinyblas-n67-parity.cpp    | 105 +++++++++++++++++++++++
+ 3 files changed, 192 insertions(+), 35 deletions(-)
+ create mode 100644 tests/test-tinyblas-n67-parity.cpp
+
+diff --git a/ggml/src/ggml-cpu/llamafile/sgemm.cpp b/ggml/src/ggml-cpu/llamafile/sgemm.cpp
+index 3021769f9..d095e3d3b 100644
+--- a/ggml/src/ggml-cpu/llamafile/sgemm.cpp
++++ b/ggml/src/ggml-cpu/llamafile/sgemm.cpp
+@@ -65,6 +65,11 @@
+ #else
+ #define NOINLINE __attribute__((__noinline__))
+ #endif
++#ifdef _MSC_VER
++#define ALWAYS_INLINE __forceinline
++#else
++#define ALWAYS_INLINE inline __attribute__((__always_inline__))
++#endif
+ 
+ #if defined(__ARM_NEON) || defined(__AVX512F__) || defined(__VXE__) || defined(__VXE2__)
+ #define VECTOR_REGISTERS 32
+@@ -1403,7 +1408,10 @@ class tinyBLAS_Q0_AVX {
+   private:
+     void mnpack(int64_t m0, int64_t m, int64_t n0, int64_t n) {
+         int64_t mc, nc, mp, np;
++        bool folded = false;
+ #if defined(__AVX2__) && defined(__F16C__)
++        // CPU-TINYBLAS-N67-TAIL-1: GGML_TINYBLAS_TAIL_FOLD=0 restores the recursive column-tail split.
++        static const bool tail_fold = [] { const char * e = getenv("GGML_TINYBLAS_TAIL_FOLD"); return e == nullptr || atoi(e) != 0; }();
+         if (n - n0 == 5 && m - m0 >= 4) {
+             gemm4xN<5>(m0, m, n0, n);
+             mp = m0 + (m - m0) / 4 * 4;
+@@ -1417,7 +1425,12 @@ class tinyBLAS_Q0_AVX {
+             mc = 4;
+             nc = 4;
+ #if defined(__AVX2__) && defined(__F16C__)
+-            gemm4xN<4>(m0, m, n0, n);
++            switch (tail_fold ? (n - n0) % 4 : 0) {
++            case 1: gemm4xN<4, 1>(m0, m, n0, n); folded = true; break;
++            case 2: gemm4xN<4, 2>(m0, m, n0, n); folded = true; break;
++            case 3: gemm4xN<4, 3>(m0, m, n0, n); folded = true; break;
++            default: gemm4xN<4>(m0, m, n0, n); break;
++            }
+ #else
+             gemm<4, 4>(m0, m, n0, n);
+ #endif
+@@ -1549,29 +1562,18 @@ class tinyBLAS_Q0_AVX {
+             return;
+         }
+         mp = m0 + (m - m0) / mc * mc;
+-        np = n0 + (n - n0) / nc * nc;
++        // folded: gemm4xN<4, RTail> already covered all columns n0..n on rows m0..mp; row tails still span n0..n
++        np = folded ? n : n0 + (n - n0) / nc * nc;
+         mnpack(mp, m, n0, np);
+-        mnpack(m0, m, np, n);
++        if (!folded)
++            mnpack(m0, m, np, n);
+     }
+ 
+ #if defined(__AVX2__) && defined(__F16C__)
+ // Templated functions for gemm of dimensions 4xN
+-    template <int RN>
+-    NOINLINE void gemm4xN(int64_t m0, int64_t m, int64_t n0, int64_t n) {
+-        const int64_t tiles4 = (m - m0) / 4 * ((n - n0) / RN);
+-        const int64_t rows4 = 4 * ((tiles4 + nth - 1) / nth);
+-        const int64_t rows2 = 2 * ((2 * tiles4 + nth - 1) / nth);
+-        auto run = [&](auto row_tile) {
+-        constexpr int RM = decltype(row_tile)::value;
+-        int64_t ytiles = (m - m0) / 4 * (4 / RM);
+-        int64_t xtiles = (n - n0) / RN;
+-        int64_t tiles = xtiles * ytiles;
+-        int64_t start = tiles * ith / nth;
+-        int64_t end = tiles * (ith + 1) / nth;
+-        for (int64_t job = start; job < end; ++job) {
+-            int64_t ii = m0 + job / xtiles * RM;
+-            int64_t jj = n0 + job % xtiles * RN;
+-            __m256 Cv[RN][4] = {};
++    template <int RM, int TileN>
++    ALWAYS_INLINE void gemm4xN_tile(int64_t ii, int64_t jj) {
++            __m256 Cv[TileN][4] = {};
+ #if defined(__AVX512VNNI__) && defined(__AVX512VL__)
+             const __m256i off8 = _mm256_set1_epi8((int8_t)0x80);
+             const __m256i one8 = _mm256_set1_epi8(1);
+@@ -1583,7 +1585,7 @@ class tinyBLAS_Q0_AVX {
+             const int64_t l8 = (k / 8) * 8;
+             {
+             // Widen the dot product to zmm by packing two consecutive blocks per register
+-            __m512 Cw[RN][4] = {};
++            __m512 Cw[TileN][4] = {};
+             const __m512i off8b = _mm512_set1_epi8((int8_t)0x80);
+             const __m512i one8b = _mm512_set1_epi8(1);
+             const __m512i m128b = _mm512_set1_epi32(-128);
+@@ -1606,7 +1608,7 @@ class tinyBLAS_Q0_AVX {
+                 const __m512i a1o = _mm512_xor_si512(_mm512_inserti64x4(_mm512_castsi256_si512(load(A + lda * (ii + 1) + l)), load(A + lda * (ii + 1) + l + 1), 1), off8b);
+                 const __m512i a2o = _mm512_xor_si512(_mm512_inserti64x4(_mm512_castsi256_si512((RM == 4 ? load(A + lda * (ii + 2) + l) : _mm256_setzero_si256())), (RM == 4 ? load(A + lda * (ii + 2) + l + 1) : _mm256_setzero_si256()), 1), off8b);
+                 const __m512i a3o = _mm512_xor_si512(_mm512_inserti64x4(_mm512_castsi256_si512((RM == 4 ? load(A + lda * (ii + 3) + l) : _mm256_setzero_si256())), (RM == 4 ? load(A + lda * (ii + 3) + l + 1) : _mm256_setzero_si256()), 1), off8b);
+-                for (int64_t j = 0; j < RN; ++j) {
++                for (int64_t j = 0; j < TileN; ++j) {
+                         const __m512i bz = _mm512_inserti64x4(_mm512_castsi256_si512(load(B + ldb * (jj + j) + l)), load(B + ldb * (jj + j) + l + 1), 1);
+                         __m256 bbs = _mm256_permutevar8x32_ps(_mm256_cvtph_ps(_mm_cvtsi32_si128((int)(((uint32_t)B[ldb * (jj + j) + l + 1].d << 16) | (uint32_t)B[ldb * (jj + j) + l].d))), prmb);
+                         __m512 dvec = _mm512_castps256_ps512(_mm256_mul_ps(da8, bbs));
+@@ -1628,7 +1630,7 @@ class tinyBLAS_Q0_AVX {
+                 }
+             };
+             int64_t l = 0;
+-            if constexpr (RN == 3 && RM == 4) {
++            if constexpr (TileN == 3 && RM == 4) {
+                 for (; l < l8; l += 2)
+                     block_pair(l);
+             } else {
+@@ -1639,7 +1641,7 @@ class tinyBLAS_Q0_AVX {
+                 for (; l < l8; l += 2)
+                     block_pair(l);
+             }
+-            for (int64_t j = 0; j < RN; ++j)
++            for (int64_t j = 0; j < TileN; ++j)
+                 for (int64_t i = 0; i < RM; ++i) {
+                     const __m512i cib = _mm512_castps_si512(Cw[j][i]);
+                     Cv[j][i] = add(Cv[j][i], add(_mm256_castsi256_ps(_mm512_castsi512_si256(cib)),
+@@ -1668,7 +1670,7 @@ class tinyBLAS_Q0_AVX {
+                 const __m256i a2o = _mm256_xor_si256(avec2, off8);
+                 const __m256i a3o = _mm256_xor_si256(avec3, off8);
+ #endif
+-                for (int64_t j = 0; j < RN; ++j) {
++                for (int64_t j = 0; j < TileN; ++j) {
+                         const __m256i bvec0 = load(B + ldb * (jj + j) + l);
+                         __m128 db = _mm_set1_ps(unhalf(B[ldb * (jj + j) + l].d));
+                         // Computation of product of delta values for four blocks and replicate it across 256 bit lane
+@@ -1729,7 +1731,7 @@ class tinyBLAS_Q0_AVX {
+                 const __m256i a2o = _mm256_xor_si256(avec2, off8);
+                 const __m256i a3o = _mm256_xor_si256(avec3, off8);
+ #endif
+-                for (int64_t j = 0; j < RN; ++j) {
++                for (int64_t j = 0; j < TileN; ++j) {
+                         const __m256i bvec0 = load(B + ldb * (jj + j) + l + 1);
+                         __m128 db = _mm_set1_ps(unhalf(B[ldb * (jj + j) + l + 1].d));
+                         __m256 dvec =  _mm256_castps128_ps256(_mm_mul_ps(da, db));
+@@ -1787,7 +1789,7 @@ class tinyBLAS_Q0_AVX {
+                 const __m256i a2o = _mm256_xor_si256(avec2, off8);
+                 const __m256i a3o = _mm256_xor_si256(avec3, off8);
+ #endif
+-                for (int64_t j = 0; j < RN; ++j) {
++                for (int64_t j = 0; j < TileN; ++j) {
+                         const __m256i bvec0 = load(B + ldb * (jj + j) + l + 2);
+                         __m128 db = _mm_set1_ps(unhalf(B[ldb * (jj + j) + l + 2].d));
+                         __m256 dvec =  _mm256_castps128_ps256(_mm_mul_ps(da, db));
+@@ -1845,7 +1847,7 @@ class tinyBLAS_Q0_AVX {
+                 const __m256i a2o = _mm256_xor_si256(avec2, off8);
+                 const __m256i a3o = _mm256_xor_si256(avec3, off8);
+ #endif
+-                for (int64_t j = 0; j < RN; ++j) {
++                for (int64_t j = 0; j < TileN; ++j) {
+                         const __m256i bvec0 = load(B + ldb * (jj + j) + l + 3);
+                         __m128 db = _mm_set1_ps(unhalf(B[ldb * (jj + j) + l + 3].d));
+                         __m256 dvec =  _mm256_castps128_ps256(_mm_mul_ps(da, db));
+@@ -1910,7 +1912,7 @@ class tinyBLAS_Q0_AVX {
+                 const __m256i a2o = _mm256_xor_si256(avec2, off8);
+                 const __m256i a3o = _mm256_xor_si256(avec3, off8);
+ #endif
+-                for (int64_t j = 0; j < RN; ++j) {
++                for (int64_t j = 0; j < TileN; ++j) {
+                         const __m256i bvec0 = load(B + ldb * (jj + j) + l);
+                         __m128 db = _mm_set1_ps(unhalf(B[ldb * (jj + j) + l].d));
+                         // Computation of product of delta values for four blocks and replicate it across 256 bit lane
+@@ -1971,7 +1973,7 @@ class tinyBLAS_Q0_AVX {
+                 const __m256i a2o = _mm256_xor_si256(avec2, off8);
+                 const __m256i a3o = _mm256_xor_si256(avec3, off8);
+ #endif
+-                for (int64_t j = 0; j < RN; ++j) {
++                for (int64_t j = 0; j < TileN; ++j) {
+                         const __m256i bvec0 = load(B + ldb * (jj + j) + l + 1);
+                         __m128 db = _mm_set1_ps(unhalf(B[ldb * (jj + j) + l + 1].d));
+                         __m256 dvec =  _mm256_castps128_ps256(_mm_mul_ps(da, db));
+@@ -2031,7 +2033,7 @@ class tinyBLAS_Q0_AVX {
+                 const __m256i a2o = _mm256_xor_si256(avec2, off8);
+                 const __m256i a3o = _mm256_xor_si256(avec3, off8);
+ #endif
+-                for (int64_t j = 0; j < RN; ++j) {
++                for (int64_t j = 0; j < TileN; ++j) {
+                         const __m256i bvec0 = load(B + ldb * (jj + j) + k - 1);
+                         __m128 db = _mm_set1_ps(unhalf(B[ldb * (jj + j) + k - 1].d));
+                         __m256 dvec =  _mm256_castps128_ps256(_mm_mul_ps(da, db));
+@@ -2078,16 +2080,60 @@ class tinyBLAS_Q0_AVX {
+ #endif
+             }
+ 
++            for (int64_t j = 0; j < TileN; ++j)
++                for (int64_t i = 0; i < RM; ++i)
++                    C[ldc * (jj + j) + (ii + i)] = hsum(Cv[j][i]);
++    }
++
++    // CPU-TINYBLAS-N67-TAIL-1 (upstream #34844 pattern): RTail > 0 folds the narrow RTail-column tile into the same job
++    // loop right after the RN main column tiles on the same 4 rows, so A[ii..ii+3] stays hot. RTail == 0 compiles tail-free.
++    template <int RN, int RTail = 0>
++    NOINLINE void gemm4xN(int64_t m0, int64_t m, int64_t n0, int64_t n) {
++        static_assert(RTail >= 0 && RTail < 4, "RTail must be 0..3");
++        const int64_t tiles4 = (m - m0) / 4 * ((n - n0) / RN);
++        const int64_t rows4 = 4 * ((tiles4 + nth - 1) / nth);
++        const int64_t rows2 = 2 * ((2 * tiles4 + nth - 1) / nth);
++        auto run = [&](auto row_tile) {
++        constexpr int RM = decltype(row_tile)::value;
++        int64_t ytiles = (m - m0) / 4 * (4 / RM);
++        int64_t xtiles = (n - n0) / RN;
++        if constexpr (RTail > 0) {
++            const int64_t xper = xtiles + 1;          // RN main tiles + 1 folded RTail tile per row strip
++            const int64_t jtail = n0 + xtiles * RN;
++            int64_t tiles = xper * ytiles;
++            int64_t start = tiles * ith / nth;
++            int64_t end = tiles * (ith + 1) / nth;
++            for (int64_t job = start; job < end; ++job) {
++                const int64_t ii = m0 + job / xper * RM;
++                const int64_t x = job % xper;
++                if (x < xtiles) {
++                    gemm4xN_tile<RM, RN>(ii, n0 + x * RN);
++                } else {
++                    gemm4xN_tile<RM, RTail>(ii, jtail);
++                    // moving to a new row strip: warm the next A rows
++                    if (job + 1 < end) {
++                        const int64_t next_ii = m0 + (job + 1) / xper * RM;
++                        for (int64_t i = 0; i < RM; ++i)
++                            for (int64_t l = 0; l < 2 && l < k; ++l)
++                                __builtin_prefetch(A + lda * (next_ii + i) + l, 0, 1);
++                    }
++                }
++            }
++        } else {
++        int64_t tiles = xtiles * ytiles;
++        int64_t start = tiles * ith / nth;
++        int64_t end = tiles * (ith + 1) / nth;
++        for (int64_t job = start; job < end; ++job) {
++            int64_t ii = m0 + job / xtiles * RM;
++            int64_t jj = n0 + job % xtiles * RN;
++            gemm4xN_tile<RM, RN>(ii, jj);
+             if (job + 1 < end) {
+                 const int64_t next_ii = m0 + (job + 1) / xtiles * 4;
+                 for (int64_t i = 0; i < 4; ++i)
+                     for (int64_t l = 0; l < 2 && l < k; ++l)
+                         __builtin_prefetch(A + lda * (next_ii + i) + l, 0, 1);
+             }
+-
+-            for (int64_t j = 0; j < RN; ++j)
+-                for (int64_t i = 0; i < RM; ++i)
+-                    C[ldc * (jj + j) + (ii + i)] = hsum(Cv[j][i]);
++        }
+         }
+         };
+         // AK-CPU-A3B-SHEXP-Q0RM4 (9cc0611d7, C20 default ON): keep the 4-row tiles at RN = 2/3 instead of the c08cd5df7 two-row
+@@ -2095,7 +2141,7 @@ class tinyBLAS_Q0_AVX {
+         // accumulation is row-independent, so the result is bit-identical; only the A-row grouping per tile changes.
+         // GGML_Q0_RM4=0 restores the two-row tails.
+         static const bool q0_rm4 = [] { const char * e = getenv("GGML_Q0_RM4"); return e == nullptr || atoi(e) != 0; }();
+-        if ((RN == 2 || RN == 3) && rows2 < rows4 && !q0_rm4)
++        if (RTail == 0 && (RN == 2 || RN == 3) && rows2 < rows4 && !q0_rm4)
+             run(std::integral_constant<int, 2>{});
+         else
+             run(std::integral_constant<int, 4>{});
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 413d2ce42..03d8e7816 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -225,6 +225,12 @@ if (NOT WIN32 OR NOT BUILD_SHARED_LIBS)
+     target_link_libraries(test-gdn-conv-l2-fuse PRIVATE ggml)
+     add_test(NAME test-gdn-conv-l2-fuse COMMAND $<TARGET_FILE:test-gdn-conv-l2-fuse>)
+     set_property(TEST test-gdn-conv-l2-fuse PROPERTY LABELS main)
++    # CPU-TINYBLAS-N67-TAIL-1: tinyBLAS_Q0_AVX column-tail fold == recursive split (bitwise) and == FP32 reference
++    add_executable(test-tinyblas-n67-parity test-tinyblas-n67-parity.cpp)
++    target_include_directories(test-tinyblas-n67-parity PRIVATE ${PROJECT_SOURCE_DIR}/ggml/src/ggml-cpu ${PROJECT_SOURCE_DIR}/ggml/src)
++    target_link_libraries(test-tinyblas-n67-parity PRIVATE ggml ggml-cpu)
++    add_test(NAME test-tinyblas-n67-parity COMMAND $<TARGET_FILE:test-tinyblas-n67-parity> WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
++    set_property(TEST test-tinyblas-n67-parity PROPERTY LABELS main)
+     # LSA-CPU-SPARSE-REHAB: selection == brute-force top-k, all-keys == dense FA bitwise (CPU only;
+     # pass the released map as argv[1] / LLAMA_LSA_CPU_TEST_MAP to also check the loader on it)
+     add_executable(test-lsa-cpu test-lsa-cpu.cpp)
+diff --git a/tests/test-tinyblas-n67-parity.cpp b/tests/test-tinyblas-n67-parity.cpp
+new file mode 100644
+index 000000000..d7b45a9b0
+--- /dev/null
++++ b/tests/test-tinyblas-n67-parity.cpp
+@@ -0,0 +1,105 @@
++// CPU-TINYBLAS-N67-TAIL-1: llamafile_sgemm / tinyBLAS_Q0_AVX column-tail fold parity.
++//  (a) bit-exact: GGML_TINYBLAS_TAIL_FOLD=0 vs =1 (two child runs with --dump, memcmp)
++//  (b) accuracy: vs scalar FP32 reference on dequantized operands (rel err < 1e-4)
++#include "ggml.h"
++#include "ggml-cpu.h"
++#include "ggml-cpu-impl.h"
++#include "llamafile/sgemm.h"
++
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <random>
++#include <string>
++#include <thread>
++#include <vector>
++
++static const ggml_type kTypes[] = { GGML_TYPE_Q8_0, GGML_TYPE_Q4_0, GGML_TYPE_Q5_0, GGML_TYPE_IQ4_NL };
++static const int kN[]  = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16 };
++static const int kM[]  = { 1, 3, 4, 5, 7, 16, 64, 259 };
++static const int kK[]  = { 32, 64, 96, 160, 256 };
++static const int kNT[] = { 1, 4, 8 };
++
++struct stats { long cases = 0, sgemm = 0, declined = 0, ref_fail = 0; };
++
++// runs every case, appends all outputs to `out`; checks vs reference
++static bool run_all(std::vector<float> & out, stats & st) {
++    std::mt19937 rng(1234);
++    std::uniform_real_distribution<float> U(-1.f, 1.f);
++    for (ggml_type t : kTypes) {
++        const auto * tt = ggml_get_type_traits(t);
++        const auto * t8 = ggml_get_type_traits(GGML_TYPE_Q8_0);
++        for (int k : kK) for (int m : kM) for (int n : kN) {
++            std::vector<float> af((size_t)m * k), bf((size_t)n * k);
++            for (auto & v : af) v = U(rng);
++            for (auto & v : bf) v = U(rng);
++            std::vector<uint8_t> aq(ggml_row_size(t, k) * m), bq(ggml_row_size(GGML_TYPE_Q8_0, k) * n);
++            ggml_quantize_chunk(t, af.data(), aq.data(), 0, m, k, nullptr);
++            ggml_quantize_chunk(GGML_TYPE_Q8_0, bf.data(), bq.data(), 0, n, k, nullptr);
++            std::vector<float> ad((size_t)m * k), bd((size_t)n * k);
++            for (int i = 0; i < m; ++i) tt->to_float(aq.data() + i * ggml_row_size(t, k), ad.data() + (size_t)i * k, k);
++            for (int j = 0; j < n; ++j) t8->to_float(bq.data() + j * ggml_row_size(GGML_TYPE_Q8_0, k), bd.data() + (size_t)j * k, k);
++            const int kb = k / 32;
++            for (int nt : kNT) {
++                ++st.cases;
++                std::vector<float> C((size_t)m * n, NAN);
++                std::vector<char> ok(nt, 0);
++                std::vector<std::thread> th;
++                for (int ith = 0; ith < nt; ++ith) th.emplace_back([&, ith] {
++                    ggml_compute_params p = {};
++                    p.ith = ith; p.nth = nt;
++                    ok[ith] = llamafile_sgemm(&p, m, n, kb, aq.data(), kb, bq.data(), kb, C.data(), m,
++                                              t, GGML_TYPE_Q8_0, GGML_TYPE_F32);
++                });
++                for (auto & x : th) x.join();
++                if (!ok[0]) {
++                    if (n != 1) { fprintf(stderr, "FAIL: llamafile_sgemm declined %s m=%d n=%d k=%d\n", ggml_type_name(t), m, n, k); return false; }
++                    ++st.declined; continue; // n == 1 decode path: never tinyBLAS (by design)
++                }
++                ++st.sgemm;
++                for (int j = 0; j < n; ++j) for (int i = 0; i < m; ++i) {
++                    double s = 0, sa = 0;
++                    for (int l = 0; l < k; ++l) { double p = (double)ad[(size_t)i*k+l] * bd[(size_t)j*k+l]; s += p; sa += fabs(p); }
++                    const double err = fabs((double)C[(size_t)j*m+i] - s) / (sa > 0 ? sa : 1.0);
++                    if (!(err < 1e-4)) {
++                        if (st.ref_fail++ < 10) fprintf(stderr, "REF FAIL %s m=%d n=%d k=%d nt=%d (%d,%d) got %g want %g\n",
++                                                        ggml_type_name(t), m, n, k, nt, i, j, C[(size_t)j*m+i], s);
++                    }
++                }
++                out.insert(out.end(), C.begin(), C.end());
++            }
++        }
++    }
++    return st.ref_fail == 0;
++}
++
++int main(int argc, char ** argv) {
++    ggml_cpu_init();
++    if (argc == 3 && strcmp(argv[1], "--dump") == 0) {
++        std::vector<float> out; stats st;
++        const bool ok = run_all(out, st);
++        FILE * f = fopen(argv[2], "wb");
++        if (!f) return 2;
++        fwrite(out.data(), sizeof(float), out.size(), f); fclose(f);
++        printf("  [TAIL_FOLD=%s] cases=%ld sgemm=%ld declined(n=1)=%ld ref_fail=%ld floats=%zu\n",
++               getenv("GGML_TINYBLAS_TAIL_FOLD") ? getenv("GGML_TINYBLAS_TAIL_FOLD") : "unset", st.cases, st.sgemm, st.declined, st.ref_fail, out.size());
++        return ok ? 0 : 1;
++    }
++    const std::string self = argv[0];
++    const std::string f0 = "tinyblas-n67-fold0.bin", f1 = "tinyblas-n67-fold1.bin";
++    int r0 = system(("GGML_TINYBLAS_TAIL_FOLD=0 '" + self + "' --dump " + f0).c_str());
++    int r1 = system(("GGML_TINYBLAS_TAIL_FOLD=1 '" + self + "' --dump " + f1).c_str());
++    if (r0 != 0 || r1 != 0) { fprintf(stderr, "FAIL: child run (fold0=%d fold1=%d)\n", r0, r1); return 1; }
++    auto rd = [](const std::string & p) { std::vector<char> v; FILE * f = fopen(p.c_str(), "rb"); if (!f) return v;
++        fseek(f, 0, SEEK_END); v.resize(ftell(f)); fseek(f, 0, SEEK_SET); if (fread(v.data(), 1, v.size(), f) != v.size()) v.clear(); fclose(f); return v; };
++    auto a = rd(f0), b = rd(f1);
++    remove(f0.c_str()); remove(f1.c_str());
++    long diff = 0;
++    if (a.size() != b.size() || a.empty()) { fprintf(stderr, "FAIL: dump size %zu vs %zu\n", a.size(), b.size()); return 1; }
++    for (size_t i = 0; i < a.size(); i += 4) diff += memcmp(&a[i], &b[i], 4) != 0;
++    printf("bit-exact TAIL_FOLD=0 vs 1: %zu floats, %ld differ, memcmp=%d\n", a.size() / 4, diff, memcmp(a.data(), b.data(), a.size()));
++    if (diff) { printf("FAIL\n"); return 1; }
++    printf("PASS\n");
++    return 0;
++}
+-- 
+2.56.0
+
