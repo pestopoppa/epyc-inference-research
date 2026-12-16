@@ -1,0 +1,78 @@
+{
+  "suite": "SPEC-CACHE-IDENTITY-AND-PARITY-CORPUS-1",
+  "scope": "synthetic offline contract; not model or kernel inference",
+  "numeric_policy": "exact integer equality",
+  "cases": [
+    {
+      "name": "batch_only_collision",
+      "expected": true,
+      "observed": true,
+      "verdict": "pass"
+    },
+    {
+      "name": "source_only_collision",
+      "expected": true,
+      "observed": true,
+      "verdict": "pass"
+    },
+    {
+      "name": "joint_identity_clean",
+      "expected": false,
+      "observed": false,
+      "verdict": "pass"
+    },
+    {
+      "name": "batch_one_vs_verify",
+      "expected": [],
+      "observed": [],
+      "verdict": "pass"
+    },
+    {
+      "name": "verify_logit_drift",
+      "expected": [
+        "logits"
+      ],
+      "observed": [
+        "logits"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "name": "verify_state_drift",
+      "expected": [
+        "logits",
+        "recurrent",
+        "kv"
+      ],
+      "observed": [
+        "logits",
+        "recurrent",
+        "kv"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "name": "prefill_chunk_invariance",
+      "expected": [],
+      "observed": [],
+      "verdict": "pass"
+    },
+    {
+      "name": "fresh_process_long_context",
+      "expected": [],
+      "observed": [],
+      "verdict": "pass"
+    },
+    {
+      "name": "fresh_process_planted_drift",
+      "expected": [
+        "logits"
+      ],
+      "observed": [
+        "logits"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "verdict": "pass"
+}
