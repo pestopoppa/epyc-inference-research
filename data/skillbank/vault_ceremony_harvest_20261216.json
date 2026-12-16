@@ -1,0 +1,21 @@
+{
+  "agy_sessions": 809,
+  "ceremony_chars_removed": 6947703,
+  "ceremony_reduction_pct": 4.57,
+  "clean_chars": 145190689,
+  "files_scanned": 300,
+  "high_signal_kept": {
+    "architecture_tradeoff": 139,
+    "debugging_recovery": 71,
+    "decomposition": 64,
+    "tool_orchestration": 149
+  },
+  "leakage_rejections": 4,
+  "low_signal_dropped": 889,
+  "raw_chars": 152138392,
+  "schema": "epyc.vault_ceremony_harvest.v1",
+  "secret_redactions": 2699,
+  "sessions_parsed": 1104,
+  "turns_clean": 76689,
+  "turns_raw": 79702
+}
