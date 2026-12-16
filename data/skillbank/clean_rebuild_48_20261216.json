@@ -1,0 +1,557 @@
+[
+  {
+    "title": "Verify Results Before Returning",
+    "skill_type": "general",
+    "principle": "Check actual results against expected behavior using execution, evidence, or explicit derivation. Inspect missing outputs and swallowed errors; report any verification limit.",
+    "when_to_apply": "Before returning a result.",
+    "task_types": [
+      "verification",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Honor the Output Contract",
+    "skill_type": "general",
+    "principle": "Extract required format, units, precision, ordering, and length. Check the completed response against those requirements before returning it.",
+    "when_to_apply": "Before submitting any response.",
+    "task_types": [
+      "formatting",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Change Failed Attempts",
+    "skill_type": "general",
+    "principle": "Record the observed failure and change a relevant assumption, input, or method before retrying. Do not repeat an unchanged failed attempt.",
+    "when_to_apply": "Whenever an attempt fails.",
+    "task_types": [
+      "reasoning",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Use Tools for Exact Computation",
+    "skill_type": "general",
+    "principle": "Use available execution tools for exact arithmetic, counting, parsing, and symbolic calculations. Compare results with an independent estimate; investigate discrepancies.",
+    "when_to_apply": "When computing a result.",
+    "task_types": [
+      "math",
+      "coding",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Ground Claims in Evidence",
+    "skill_type": "general",
+    "principle": "Associate factual claims with inspected sources or observed outputs. Separate inference from observation; identify missing evidence instead of inventing facts.",
+    "when_to_apply": "When making factual claims.",
+    "task_types": [
+      "qa",
+      "verification",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Resolve the Actual Constraints",
+    "skill_type": "general",
+    "principle": "Identify requested quantities, qualifiers, assumptions, and interacting constraints. Check that the proposed answer satisfies them together; surface contradictions before proceeding.",
+    "when_to_apply": "When interpreting any request.",
+    "task_types": [
+      "reasoning",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Check Range Endpoints",
+    "skill_type": "failure_lesson",
+    "principle": "Write first and last included indices for ranges, slices, and loops. Test empty, singleton, and boundary inputs; compare expected element counts with enumeration.",
+    "when_to_apply": "Indexing or interval calculations.",
+    "task_types": [
+      "coding",
+      "math",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Choose Numerical Equality Deliberately",
+    "skill_type": "failure_lesson",
+    "principle": "Use exact integers or rationals when required. For approximate results, choose absolute and relative tolerances from expected scale and error; handle nonfinite values explicitly. Round only for final presentation.",
+    "when_to_apply": "Comparing approximate numerical results.",
+    "task_types": [
+      "numerics",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Check Modular Arithmetic Preconditions",
+    "skill_type": "failure_lesson",
+    "principle": "Reduce intermediate operations and normalize remainders. Replace division with an inverse only when the divisor is coprime to the modulus; otherwise solve the congruence. Check fixed-width overflow before reduction.",
+    "when_to_apply": "Modular or fixed-width calculations.",
+    "task_types": [
+      "number_theory",
+      "coding",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Differentially Test Optimized Algorithms",
+    "skill_type": "failure_lesson",
+    "principle": "Build an independent small-input oracle. Generate boundary and random cases, compare against the optimized implementation, and minimize every mismatch into a regression case.",
+    "when_to_apply": "After an algorithm passes examples.",
+    "task_types": [
+      "algorithms",
+      "testing",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Audit Individual Proof Steps",
+    "skill_type": "failure_lesson",
+    "principle": "Expand unsupported claims into explicit implications. Check inequality directions, quantifier order, assumptions, and equality conditions. Search for counterexamples; numerical agreement alone cannot establish a proof.",
+    "when_to_apply": "Reviewing a proposed mathematical argument.",
+    "task_types": [
+      "proofs",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Protect Shared Mutable State",
+    "skill_type": "failure_lesson",
+    "principle": "List shared mutable locations and compound operations. Protect each invariant with appropriate synchronization or ownership; stress concurrent schedules and inspect lock ordering. Passing stress tests does not establish race freedom.",
+    "when_to_apply": "Concurrent access to mutable state.",
+    "task_types": [
+      "concurrency",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Probe Unfamiliar Interfaces",
+    "skill_type": "failure_lesson",
+    "principle": "Inspect documentation or help, then run a safe minimal example. Confirm arguments, mutation, return values, failure behavior, and output format before integration; capture errors and exit status.",
+    "when_to_apply": "Using an unfamiliar function or command.",
+    "task_types": [
+      "api_usage",
+      "shell",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Detect Aliasing Before Mutation",
+    "skill_type": "failure_lesson",
+    "principle": "Check whether defaults, nested containers, or copies share mutable objects. Construct independent nested values and copy to the required depth; assert input preservation when the contract requires it.",
+    "when_to_apply": "Unexpected mutation or shared references.",
+    "task_types": [
+      "coding",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Reconcile Conflicting Source Passages",
+    "skill_type": "failure_lesson",
+    "principle": "Collect every matching claim with its location, date, and scope. Check explicit corrections and source authority; report unresolved conflicts rather than assuming the last passage is correct.",
+    "when_to_apply": "Retrieved passages disagree.",
+    "task_types": [
+      "long_context",
+      "extraction",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Constrain Symbolic Solvers",
+    "skill_type": "tool_use",
+    "principle": "Declare domains and assumptions before solving symbolically. Track excluded denominators and branch conditions; substitute candidate solutions into the original expression and reject invalid or extraneous roots.",
+    "when_to_apply": "Symbolic equation solving or simplification.",
+    "task_types": [
+      "symbolic",
+      "math",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Enumerate Finite Mathematical Objects",
+    "skill_type": "tool_use",
+    "principle": "Define the sample space and equivalence rules, enumerate small instances, and count exact outcomes. Check duplicate representations and probability weights before using counts to evaluate a proposed formula.",
+    "when_to_apply": "Finite counting or probability calculations.",
+    "task_types": [
+      "combinatorics",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Write Contract-Based Function Checks",
+    "skill_type": "tool_use",
+    "principle": "Choose assertions from the function contract: representative input, boundary behavior, invalid input handling, and invariants. Compute expected results independently; print failing inputs with expected and actual outputs.",
+    "when_to_apply": "Testing an individual function.",
+    "task_types": [
+      "testing",
+      "coding",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Search with Query Expansion",
+    "skill_type": "tool_use",
+    "principle": "Search the complete input using entity names, identifiers, spelling variants, and synonyms. Inspect surrounding context for each relevant hit; broaden failed queries before claiming absence.",
+    "when_to_apply": "Locating sparse facts in large text.",
+    "task_types": [
+      "search",
+      "extraction",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Aggregate Documents with Coverage Tracking",
+    "skill_type": "tool_use",
+    "principle": "Partition oversized input into indexed chunks with boundary overlap. Extract relevant facts with locations; track processed coverage, deduplicate overlap, reconcile conflicts, and verify aggregate claims against source passages.",
+    "when_to_apply": "Whole-document synthesis exceeding context capacity.",
+    "task_types": [
+      "long_context",
+      "summarization",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Inspect Data Before Parsing",
+    "skill_type": "tool_use",
+    "principle": "Inspect schema, nesting, encoding, nulls, and representative records before parsing. Track accepted, rejected, and filtered record counts; reconcile totals so malformed or missing records cannot disappear silently.",
+    "when_to_apply": "Reading structured or irregular datasets.",
+    "task_types": [
+      "data_processing",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Minimize a Reproducing Failure",
+    "skill_type": "tool_use",
+    "principle": "Freeze inputs, environment, and failure predicate. Remove dependencies and shrink inputs while rerunning that predicate; preserve the smallest confirmed reproduction without assuming the last removed element caused the defect.",
+    "when_to_apply": "A reproducible failure has excessive dependencies.",
+    "task_types": [
+      "debugging",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Trace State Transitions",
+    "skill_type": "tool_use",
+    "principle": "Execute unfamiliar code on controlled inputs with branch, call, and state instrumentation. Record actual transition order and compare it with expected behavior; use isolated execution when effects are possible.",
+    "when_to_apply": "Explaining program behavior or output.",
+    "task_types": [
+      "code_tracing",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Measure Feasibility Against Resource Limits",
+    "skill_type": "tool_use",
+    "principle": "Derive time and memory growth from the algorithm. Measure representative worst-case inputs against actual limits; redesign the dominant complexity when extrapolated cost exceeds the budget.",
+    "when_to_apply": "Evaluating algorithmic scalability.",
+    "task_types": [
+      "performance",
+      "algorithms",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Parse and Validate Deliverables",
+    "skill_type": "tool_use",
+    "principle": "Parse generated structured output with the corresponding parser or compiler. Validate required keys, types, ranges, and cross-field constraints; inspect diagnostics and correct failures before returning the artifact.",
+    "when_to_apply": "Producing machine-readable artifacts.",
+    "task_types": [
+      "formatting",
+      "verification",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Cross-Check Formulas Numerically",
+    "skill_type": "tool_use",
+    "principle": "Evaluate derived expressions against an independent numerical method at domain boundaries and representative interior points. Account for numerical error; use disagreement to locate defects, never agreement as proof.",
+    "when_to_apply": "Checking a derived closed form.",
+    "task_types": [
+      "math",
+      "verification",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Assign Retrieval to frontdoor",
+    "skill_type": "routing",
+    "principle": "Assign lookup, extraction, formatting, and routine calculations to frontdoor, including long inputs searchable without deeper inference. Document length alone does not require coder_escalation or architect_general.",
+    "when_to_apply": "The required operation is directly verifiable.",
+    "task_types": [
+      "routing",
+      "extraction",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Assign Software Work to coder_escalation",
+    "skill_type": "routing",
+    "principle": "Assign implementation, refactoring, nontrivial code comprehension, and code review to coder_escalation. Keep verified trivial edits on frontdoor; send unresolved conceptual design decisions to architect_general.",
+    "when_to_apply": "The deliverable concerns software behavior.",
+    "task_types": [
+      "routing",
+      "coding",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Assign Proof Construction to architect_general",
+    "skill_type": "routing",
+    "principle": "Assign theorem selection, rigorous proofs, and insight-dependent mathematical arguments to architect_general. Keep routine evaluation on frontdoor; use coder_escalation when a specified computational procedure determines the answer.",
+    "when_to_apply": "The deliverable requires mathematical justification.",
+    "task_types": [
+      "routing",
+      "proofs",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Assign Scientific Modeling to architect_general",
+    "skill_type": "routing",
+    "principle": "Assign mechanism selection, model assumptions, and scientific derivations to architect_general. Keep definitional recall on frontdoor; pass implementation of an established numerical model to coder_escalation.",
+    "when_to_apply": "Scientific model or mechanism requires reasoning.",
+    "task_types": [
+      "routing",
+      "science",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Assign Constraint Tradeoffs to architect_general",
+    "skill_type": "routing",
+    "principle": "Assign interacting design constraints and architecture tradeoffs to architect_general. Require explicit chosen interfaces and invariants before transferring implementation to coder_escalation.",
+    "when_to_apply": "Design choices require reconciling competing requirements.",
+    "task_types": [
+      "routing",
+      "system_design",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Assign Computational Math to coder_escalation",
+    "skill_type": "routing",
+    "principle": "Assign mathematically specified enumeration, simulation, and numerical optimization to coder_escalation. State the target, domain, and accuracy first; use architect_general if those mathematical conditions still require derivation.",
+    "when_to_apply": "An established mathematical model needs computation.",
+    "task_types": [
+      "routing",
+      "math",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Resolve Routing Ambiguity by a Diagnostic",
+    "skill_type": "routing",
+    "principle": "For ambiguous work, have frontdoor identify the first unresolved operation: execution or software semantics selects coder_escalation; proof or model selection selects architect_general. Use a bounded diagnostic rather than prompt length or presumed ranking.",
+    "when_to_apply": "Initial task classification is uncertain.",
+    "task_types": [
+      "routing",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Partition Mixed Requests by Dependency",
+    "skill_type": "routing",
+    "principle": "Separate retrieval, reasoning, and implementation into dependent subtasks. Assign them to frontdoor, architect_general, and coder_escalation respectively; reconcile their outputs against shared assumptions before assembling the final response.",
+    "when_to_apply": "A request contains distinct work categories.",
+    "task_types": [
+      "routing",
+      "decomposition",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Transfer After Two Failed Strategies",
+    "skill_type": "escalation",
+    "principle": "After two distinct unsuccessful strategies, transfer frontdoor work to coder_escalation for executable failures or architect_general for reasoning gaps. Include conflicting results when present; reuse prior diagnostics instead of repeating attempts.",
+    "when_to_apply": "Two distinct strategies fail to resolve a blocker.",
+    "task_types": [
+      "escalation",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Transfer an Unverifiable Reasoning Step",
+    "skill_type": "escalation",
+    "principle": "When frontdoor encounters a required derivation it cannot justify, transfer that exact step and its assumptions to architect_general before asserting the result. Identify the missing justification; do not treat confidence as evidence.",
+    "when_to_apply": "A necessary inference lacks verification.",
+    "task_types": [
+      "escalation",
+      "proofs",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Send a Reproducible Transfer Package",
+    "skill_type": "escalation",
+    "principle": "Send coder_escalation or architect_general the task, output contract, verified facts, blocker, and attempted strategies. For executable failures include minimal input, command, expected and actual output, and relevant error details.",
+    "when_to_apply": "Transferring an unresolved task.",
+    "task_types": [
+      "escalation",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Resolve Local Information Gaps First",
+    "skill_type": "escalation",
+    "principle": "Before transferring frontdoor work, try one available lookup or calculation when it directly answers the blocker. Transfer only if that check fails to close the capability gap.",
+    "when_to_apply": "A blocker has a directly testable answer.",
+    "task_types": [
+      "escalation",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Transfer Between Specialists by Blocker",
+    "skill_type": "escalation",
+    "principle": "Transfer newly discovered proof or modeling blockers from coder_escalation to architect_general; transfer implementation blockers in the reverse direction. Isolate the unresolved subproblem and retain responsibility for integrating the result.",
+    "when_to_apply": "A specialist encounters a different required capability.",
+    "task_types": [
+      "escalation",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Turn Small Cases into Conjectures",
+    "skill_type": "decomposition",
+    "principle": "Tabulate small instances and propose a recurrence or structural rule. Derive why it holds, including base cases and domain restrictions; reserve unseen cases for falsification rather than treating pattern agreement as proof.",
+    "when_to_apply": "Discovering a general mathematical structure.",
+    "task_types": [
+      "math",
+      "algorithms",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Compose Components Through Explicit Contracts",
+    "skill_type": "decomposition",
+    "principle": "Separate parsing, computation, and presentation behind explicit input and output contracts. Test each component independently, then check interface assumptions and composed behavior with an integration case.",
+    "when_to_apply": "Implementing a multi-stage program.",
+    "task_types": [
+      "coding",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Connect Lemmas Through Their Hypotheses",
+    "skill_type": "decomposition",
+    "principle": "Build a dependency graph of lemmas with explicit assumptions and conclusions. Verify each connection supplies the next lemma’s hypotheses and that the final conclusion follows without circular dependencies.",
+    "when_to_apply": "Structuring a multi-step proof.",
+    "task_types": [
+      "proofs",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Bisect a Monotone Failure Boundary",
+    "skill_type": "decomposition",
+    "principle": "Define a reproducible pass/fail predicate and verify the search boundary is monotone. Test the midpoint and retain the failing interval; if monotonicity fails, inspect stages individually instead of discarding halves.",
+    "when_to_apply": "Localizing an ordered transition to failure.",
+    "task_types": [
+      "debugging",
+      "search",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Discriminate Root-Cause Hypotheses",
+    "skill_type": "decomposition",
+    "principle": "Rank candidate causes by evidence and experiment cost. Run tests that distinguish them; fix the supported cause rather than special-casing symptoms. Confirm the minimized failure and relevant regressions pass without weakening assertions.",
+    "when_to_apply": "Several causes explain a failure.",
+    "task_types": [
+      "debugging",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Refactor One Transformation at a Time",
+    "skill_type": "decomposition",
+    "principle": "Capture required behavior with tests. Apply one structural transformation, rerun relevant checks, and inspect equivalence before continuing; isolate intended behavior changes into separate steps.",
+    "when_to_apply": "Restructuring existing implementation.",
+    "task_types": [
+      "refactoring",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Partition Cases Exhaustively",
+    "skill_type": "decomposition",
+    "principle": "Define mutually exclusive cases whose union covers the domain. Assign equality, empty, zero, and degenerate boundaries explicitly; solve each case and verify the combined result covers every admissible input.",
+    "when_to_apply": "Reasoning branches on input conditions.",
+    "task_types": [
+      "math",
+      "edge_cases",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Derive Prerequisites Backward",
+    "skill_type": "decomposition",
+    "principle": "Start from the desired conclusion and list sufficient preceding conditions. Repeat until reaching known facts or executable operations; verify implications forward to avoid confusing necessary conditions with sufficient ones.",
+    "when_to_apply": "Forward exploration has stalled.",
+    "task_types": [
+      "planning",
+      "proofs",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  },
+  {
+    "title": "Solve a Relaxation and Restore Constraints",
+    "skill_type": "decomposition",
+    "principle": "Remove selected constraints to solve a simpler instance. Identify which solution steps depend on the relaxation, restore constraints explicitly, and test the generalized construction against the original requirements.",
+    "when_to_apply": "A tractable relaxation exists.",
+    "task_types": [
+      "algorithms",
+      "reasoning",
+      "*"
+    ],
+    "teacher_model": "claude-opus+gpt-6.1-sol"
+  }
+]
