@@ -1,0 +1,149 @@
+{
+ "schema": "epyc.orchestrator.runtime_facts",
+ "schema_version": 1,
+ "generated_at": "2026-12-16T15:37:10Z",
+ "source": "w30-dryrun",
+ "repo": {
+  "short_sha": null
+ },
+ "runtime_stack": {
+  "stack_numa_mode": null,
+  "selected_servers": [
+   {
+    "port": 8070,
+    "roles": [
+     "frontdoor",
+     "toolrunner",
+     "worker",
+     "worker_explore",
+     "worker_general",
+     "worker_math",
+     "worker_summarize"
+    ],
+    "numa_instance": 0,
+    "topology_role": "frontdoor"
+   },
+   {
+    "port": 8074,
+    "roles": [
+     "architect_general"
+    ],
+    "numa_instance": 0,
+    "topology_role": "architect_general"
+   },
+   {
+    "port": 8083,
+    "roles": [
+     "architect_critic",
+     "coder_escalation"
+    ],
+    "numa_instance": 0,
+    "topology_role": "architect_critic"
+   },
+   {
+    "port": 8090,
+    "roles": [
+     "embedder"
+    ]
+   },
+   {
+    "port": 8197,
+    "roles": [
+     "routing_decider_domain"
+    ]
+   },
+   {
+    "port": 8198,
+    "roles": [
+     "routing_decider_priority"
+    ]
+   }
+  ],
+  "selected_ports": [
+   8070,
+   8074,
+   8083,
+   8090,
+   8197,
+   8198
+  ],
+  "paths": {
+   "tmp_dir": "/mnt/raid0/llm/tmp",
+   "state_file": "/mnt/raid0/llm/tmp/wt-s3-w30-runtime-facts/logs/orchestrator_state.json",
+   "stack_priors_path": "/mnt/raid0/llm/tmp/none.json",
+   "log_dir": "/mnt/raid0/llm/tmp/wt-s3-w30-runtime-facts/logs",
+   "llama_server": "/mnt/raid0/llm/kernels/builds/cpu-20261215-ds41f1214-v13.1.1/bin/llama-server"
+  }
+ },
+ "stack_priors": {
+  "path": "/mnt/raid0/llm/tmp/none.json",
+  "available": false,
+  "live_role_count": 0,
+  "live_roles": []
+ },
+ "launch_contracts": {},
+ "state": {
+  "orchestrator": {
+   "role": "orchestrator",
+   "port": 8000,
+   "pid": 1
+  }
+ },
+ "fleet_markers": {
+  "orchestrator": {
+   "started_at": 1797434917.9878073,
+   "git_sha": "39fb001e"
+  },
+  "llama": {
+   "8070": {
+    "started_at": 1797177569.136518,
+    "source": "stack_commands",
+    "roles": [
+     "frontdoor",
+     "worker_summarize",
+     "worker_general",
+     "worker_explore",
+     "worker_math",
+     "toolrunner",
+     "worker"
+    ]
+   },
+   "8074": {
+    "started_at": 1797326843.136518,
+    "source": "stack_commands",
+    "roles": [
+     "architect_general"
+    ]
+   },
+   "8083": {
+    "started_at": 1797177569.136518,
+    "source": "stack_commands",
+    "roles": [
+     "coder_escalation",
+     "architect_critic"
+    ]
+   },
+   "8090": {
+    "started_at": 1797190581.136518,
+    "source": "stack_commands",
+    "roles": [
+     "embedder"
+    ]
+   },
+   "8197": {
+    "started_at": 1797339730.136518,
+    "source": "stack_commands",
+    "roles": [
+     "routing_decider_domain"
+    ]
+   },
+   "8198": {
+    "started_at": 1797339730.136518,
+    "source": "stack_commands",
+    "roles": [
+     "routing_decider_priority"
+    ]
+   }
+  }
+ }
+}
