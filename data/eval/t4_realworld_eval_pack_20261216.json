@@ -1,0 +1,121 @@
+{
+  "accepted": 19,
+  "by_category": {
+    "architecture_tradeoff": 4,
+    "debugging_recovery": 5,
+    "decomposition": 5,
+    "tool_orchestration": 5
+  },
+  "by_difficulty": {
+    "expert": 5,
+    "hard": 14
+  },
+  "created_at": "2026-12-16T09:53:10.369276+00:00",
+  "items": [
+    {
+      "category": "debugging_recovery",
+      "id": "t4_rw_4b750c26",
+      "rubric_count": 5
+    },
+    {
+      "category": "decomposition",
+      "id": "t4_rw_4bc38a58",
+      "rubric_count": 5
+    },
+    {
+      "category": "architecture_tradeoff",
+      "id": "t4_rw_0c6e4629",
+      "rubric_count": 5
+    },
+    {
+      "category": "tool_orchestration",
+      "id": "t4_rw_0357b4a8",
+      "rubric_count": 5
+    },
+    {
+      "category": "debugging_recovery",
+      "id": "t4_rw_c56f3996",
+      "rubric_count": 5
+    },
+    {
+      "category": "decomposition",
+      "id": "t4_rw_30046218",
+      "rubric_count": 5
+    },
+    {
+      "category": "architecture_tradeoff",
+      "id": "t4_rw_6d84e27a",
+      "rubric_count": 5
+    },
+    {
+      "category": "tool_orchestration",
+      "id": "t4_rw_e48220ea",
+      "rubric_count": 5
+    },
+    {
+      "category": "debugging_recovery",
+      "id": "t4_rw_d823411b",
+      "rubric_count": 5
+    },
+    {
+      "category": "decomposition",
+      "id": "t4_rw_e0709adb",
+      "rubric_count": 5
+    },
+    {
+      "category": "architecture_tradeoff",
+      "id": "t4_rw_4894e468",
+      "rubric_count": 5
+    },
+    {
+      "category": "tool_orchestration",
+      "id": "t4_rw_0b4f5b54",
+      "rubric_count": 5
+    },
+    {
+      "category": "debugging_recovery",
+      "id": "t4_rw_24f98382",
+      "rubric_count": 5
+    },
+    {
+      "category": "decomposition",
+      "id": "t4_rw_a295327a",
+      "rubric_count": 5
+    },
+    {
+      "category": "architecture_tradeoff",
+      "id": "t4_rw_1cff90e6",
+      "rubric_count": 5
+    },
+    {
+      "category": "tool_orchestration",
+      "id": "t4_rw_7a69d412",
+      "rubric_count": 5
+    },
+    {
+      "category": "debugging_recovery",
+      "id": "t4_rw_465317e6",
+      "rubric_count": 5
+    },
+    {
+      "category": "decomposition",
+      "id": "t4_rw_411541dd",
+      "rubric_count": 5
+    },
+    {
+      "category": "tool_orchestration",
+      "id": "t4_rw_a504f4e7",
+      "rubric_count": 5
+    }
+  ],
+  "rejections": {
+    "duplicate": 0,
+    "leakage": 0,
+    "schema": 0,
+    "security": 0
+  },
+  "schema": "epyc.t4_realworld_eval_pack_receipt.v1",
+  "teacher": "claude",
+  "teacher_errors": 1,
+  "trajectories_sampled": 24
+}
