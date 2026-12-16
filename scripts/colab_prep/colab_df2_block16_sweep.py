@@ -17,6 +17,53 @@ MANIFEST = HERE / "manifests" / "colab_df2_block16_sweep.manifest.json"
 DEFAULT_TRAINER = "df2_colab_trainer:make_block16_trainer"   # shipped adapter (scripts/colab_prep/df2_colab_trainer.py)
 
 
+# %% DFusion/SlotMix arm + SpeCo hygiene (COLAB-DF2-DFUSION-AND-SPECO-HYGIENE-1)
+DFUSION_CAP_G4H = 1.0                      # the single extra G4-h; vanilla Phase-1 ceiling is unchanged
+SPEND_G4H = {"vanilla_phase1": 1.0, "dfusion_slotmix": DFUSION_CAP_G4H, "healing_kv_maps": 0.0,
+             "qwen4_rl": 0.0, "speco_prefetch_telemetry": 0.0}
+ZERO_SPEND_REASON = {"healing_kv_maps": "COLAB-HEALING-KV-MAPS-PILOT-1 declined (kept behind PHOTON-KV-COMPRESSOR-27B-1)",
+                     "qwen4_rl": "Qwen4 own-harness RL blocked by -8.00 pp NO_GO"}
+DFUSION_PRECHECKS = ("export_ok", "load_ok", "identity_parity_ok")   # all required before any spend
+SPECO_PREFETCH = {"max_queue_depth": 4, "prefetch_batches": 2, "pin_in_background": True,
+                  "queue_carries": "metadata_and_feature_refs", "cpu_align_pack": True}
+SPECO_TELEMETRY_FIELDS = ("accepted_tokens", "verify_rounds", "drafter_version")
+
+
+def arm_budget(arm: str, requested_g4h: float | None = None) -> float:
+    """Approved G4-h for an arm; Healing/RL are hard zero, DFusion is capped at +1."""
+    if arm in ZERO_SPEND_REASON:
+        raise cc.GateError(f"{arm}: 0 G4-h - {ZERO_SPEND_REASON[arm]}")
+    if arm not in SPEND_G4H:
+        raise cc.GateError(f"unknown arm {arm!r}")
+    cap = SPEND_G4H[arm]
+    if requested_g4h is not None and requested_g4h > cap:
+        raise cc.GateError(f"{arm}: requested {requested_g4h} G4-h exceeds cap {cap}")
+    return cap if requested_g4h is None else requested_g4h
+
+
+def dfusion_gate(checks: dict) -> None:
+    """Refuse spend unless export, load and identity-init parity checks all passed."""
+    missing = [k for k in DFUSION_PRECHECKS if checks.get(k) is not True]
+    if missing:
+        raise cc.GateError(f"DFusion arm refused before spend; failed/missing: {missing}")
+
+
+def speco_telemetry(accepted_tokens, verify_rounds, drafter_version) -> dict:
+    """Separate raw counters (no accepted/drafted substitution); a = 1 + A/R only when R > 0."""
+    ok = isinstance(verify_rounds, int) and verify_rounds > 0 and isinstance(accepted_tokens, int) \
+        and accepted_tokens >= 0
+    return {"accepted_tokens": accepted_tokens, "verify_rounds": verify_rounds,
+            "drafter_version": drafter_version,
+            "tokens_per_round": (1 + accepted_tokens / verify_rounds) if ok else None}
+
+
+def verl_speco_export_diff(verl: dict, ours: dict) -> dict:
+    """Field-wise diff of two export descriptors (offline fixture; no verl import)."""
+    keys = sorted(set(verl) | set(ours))
+    diff = {k: {"verl_speco": verl.get(k), "ours": ours.get(k)} for k in keys if verl.get(k) != ours.get(k)}
+    return {"identical": not diff, "diff": diff, "n_fields": len(keys)}
+
+
 # %%
 def decide(metrics: dict, gate: dict) -> tuple[str, list[str]]:
     """GO only if every Phase 1 criterion is present and passes; anything missing is DROP."""
@@ -49,6 +96,8 @@ def parse_args(argv=None):
     ap.add_argument("--max-new-tokens", type=int, default=256, help="greedy completion length per captured prompt")
     ap.add_argument("--resume-smoke-steps", type=int, default=0,
                     help="in-run resume smoke length; 0 = manifest default (20, interrupt at 10), <0 = off (DROP)")
+    ap.add_argument("--arm", default="vanilla", choices=("vanilla", "dfusion_slotmix", "healing_kv_maps", "qwen4_rl"))
+    ap.add_argument("--dfusion-checks", help="JSON {export_ok, load_ok, identity_parity_ok}; required for dfusion_slotmix")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--trainer-kwargs", default="{}", help="JSON kwargs forwarded to the trainer factory")
     return ap.parse_args(argv)
@@ -101,6 +150,13 @@ def resolve_data(args, m: dict, root: Path) -> tuple[str, dict]:
 # %%
 def main(argv=None) -> int:
     args = parse_args(argv)
+    if args.arm == "dfusion_slotmix":
+        if args.phase != 1:
+            raise cc.GateError("DFusion arm is Phase-1 feasibility only (+1 G4-h cap)")
+        arm_budget(args.arm)
+        dfusion_gate(json.loads(Path(args.dfusion_checks).read_text()) if args.dfusion_checks else {})
+    elif args.arm != "vanilla":
+        arm_budget(args.arm)    # raises: 0 G4-h
     m = preflight(args)
     root = Path(args.drive_root)
     if args.phase == 2:
@@ -125,6 +181,8 @@ def main(argv=None) -> int:
     if args.phase == 2 and read_decision(root).get("target") != binding["target"]:
         raise cc.GateError("target differs from Phase 1")
     budget = m["phase1"]["ceiling_g4h"] if args.phase == 1 else m["phase2"]["ceiling_g4h"]
+    if args.arm == "dfusion_slotmix":
+        budget = arm_budget(args.arm)
     store = cc.CheckpointStore(root / f"phase{args.phase}", binding)
     status = cc.run_session(adapter, store, steps, budget, session_age_s=cc.vm_uptime_s())
     print(status, gpu)
