@@ -1,0 +1,95 @@
+{
+ "package": "COLAB-DF2-BLOCK16-SWEEP-1",
+ "gguf": "df2-block16-Q8_0.gguf",
+ "sha256": "1007c843ba20687386f4266203e7a007995e03b0a6beee159af35046bc802bde",
+ "checklist": [
+  {
+   "check": "sha256 of returned GGUF matches the .sha256 sidecar",
+   "result": null
+  },
+  {
+   "check": "untrained conversion-roundtrip control and incumbent pinned (binary/store SHA + argv)",
+   "result": null
+  },
+  {
+   "check": "full-vocabulary frozen-verifier KLD mean <= 0.005, and mean/p95/max inside measured A/A band",
+   "result": null
+  },
+  {
+   "check": "zero greedy output differences versus no-spec target",
+   "result": null
+  },
+  {
+   "check": "MI210: verify_ggml_linkage.sh, nonzero VRAM and KFD process during run",
+   "result": null
+  },
+  {
+   "check": "Zen 5: preflight_membw.sh, DIMM < 85C, CPU-only 24T and 48T",
+   "result": null
+  },
+  {
+   "check": "A/A before A/B; paired ABBA >= 3 cycles (max 5, else INCONCLUSIVE), fresh server per arm, np 1/4",
+   "result": null
+  },
+  {
+   "check": "GGUF carries explicit dflash.block_size == 16 (absence is a failure)",
+   "result": null
+  },
+  {
+   "check": "B8 n_max 7 vs B16 n_max 7/11/15 at 1K and 32K context",
+   "result": null
+  },
+  {
+   "check": "slots 1-7 acceptance loss <= 0.02; decode >= 1.05x best B8; prefill >= 0.98x on each device",
+   "result": null
+  }
+ ],
+ "receipts": [
+  {
+   "device": "MI210",
+   "binary_sha256": null,
+   "argv": null,
+   "gguf_sha256": null,
+   "kld_mean": null,
+   "kld_p95": null,
+   "kld_max": null,
+   "aa_band": null,
+   "greedy_diffs": null,
+   "accepted": null,
+   "drafted": null,
+   "accepted_per_verify": null,
+   "prefill_tok_s": null,
+   "decode_tok_s": null,
+   "wall_tok_s": null,
+   "ttft_ms": null,
+   "p95_ms": null,
+   "abba_cycles": null,
+   "decode_ratio": null,
+   "prefill_ratio": null,
+   "verdict": null
+  },
+  {
+   "device": "ZEN5",
+   "binary_sha256": null,
+   "argv": null,
+   "gguf_sha256": null,
+   "kld_mean": null,
+   "kld_p95": null,
+   "kld_max": null,
+   "aa_band": null,
+   "greedy_diffs": null,
+   "accepted": null,
+   "drafted": null,
+   "accepted_per_verify": null,
+   "prefill_tok_s": null,
+   "decode_tok_s": null,
+   "wall_tok_s": null,
+   "ttft_ms": null,
+   "p95_ms": null,
+   "abba_cycles": null,
+   "decode_ratio": null,
+   "prefill_ratio": null,
+   "verdict": null
+  }
+ ]
+}

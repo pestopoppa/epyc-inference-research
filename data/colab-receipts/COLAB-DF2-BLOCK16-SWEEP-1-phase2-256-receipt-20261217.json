@@ -1,0 +1,89 @@
+{
+  "task_id": "COLAB-DF2-BLOCK16-SWEEP-1",
+  "run_label": "phase1+2-256-shuffled",
+  "phase1_started_utc": "2026-12-17T16:45:42Z",
+  "phase2_started_utc": "2026-12-17T16:57:06Z",
+  "completed_utc": "2026-12-17T18:00:09Z",
+  "phase1_wall_s": 684,
+  "phase2_wall_s": 3783,
+  "total_wall_s": 4467,
+  "phase2_gpu_hours": 1.040721459341668,
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+  "endpoint": "gpu-g4-s-use5a2-1c3agdwgrwsdr",
+  "region": "us-east5",
+  "bundle_commit": "0de599ca0",
+  "balance_before_cu": 2468.87,
+  "balance_after_download_cu": 2452.40,
+  "target": "Qwen/Qwen4-35B-A3B",
+  "drafter_warm_start": "RadixArk/Qwen4-35B-A3B-Dflash2",
+  "source_completions": {
+    "from_task": "COLAB-SELECTOR-FIT-1",
+    "file": "/mnt/raid0/llm/tmp/colab_results/selector-fit/capture/completions.jsonl",
+    "sha256": "16065da5e0ac70ec418c04fe659efe0769dd27fedc5d075bce1eb30c76b2e88d",
+    "rows": 256,
+    "prompt_mix": {"phase1": 64, "gsm8k": 64, "mbpp": 64, "ultrachat_200k": 64},
+    "shuffle": "random.Random(42).shuffle(rows)",
+    "split": {"train": 230, "val": 26},
+    "data_manifest_sha256": "2d6616ea31df2150933a5d285e9506362a7d3dbc89a0dd42fe501b0a90143bf3"
+  },
+  "phase1_summary": {
+    "decision": "GO",
+    "failed": [],
+    "steps": 200,
+    "n_rounds": 1664,
+    "val_loss": 0.7609784740668076,
+    "accepted_per_round_b8": 3.8046875,
+    "accepted_per_round_b16": 4.245793269230769,
+    "accepted_per_round_ratio_b16_over_b8": 1.1159374506397093,
+    "slots_1_7_acceptance_drop": 0.006009615384615419,
+    "resume_smoke_pass": true,
+    "peak_vram_frac": 0.3390640494446983,
+    "projected_full_g4h": 1.1031062391823803
+  },
+  "phase2_summary": {
+    "step": 15600,
+    "epoch": 271,
+    "best_val_kl": null,
+    "final_checkpoint": "gen-000015600",
+    "tap_source": "attn_mix",
+    "taps": [20, 24, 28, 32, 36]
+  },
+  "gguf_header_verified": {
+    "version": 3,
+    "n_tensors": 81,
+    "n_kv": 28,
+    "general.architecture": "dflash",
+    "general.name": "Qwen4-35B-A3B-DFlash2-B16",
+    "general.file_type": 7,
+    "quantization_version": 2,
+    "dflash.block_size": 16,
+    "dflash.target_layers": [20, 24, 28, 32, 36],
+    "dflash.target_feature": "hc_mixed",
+    "dflash.selector_rank": 256,
+    "dflash.selector_top_k": 16,
+    "dflash.conv_kernel_size": 2,
+    "dflash.conv_group_size": 16,
+    "tokenizer.ggml.mask_token_id": 248077
+  },
+  "local_artifacts_dir": "/mnt/raid0/llm/tmp/colab_results/df2-block16-256",
+  "bytes": {
+    "df2-block16-Q8_0.gguf": 420178944,
+    "df2-block16-Q8_0-hf/model.safetensors": 790326840
+  },
+  "sha256": {
+    "df2-block16-Q8_0.gguf": "1007c843ba20687386f4266203e7a007995e03b0a6beee159af35046bc802bde",
+    "df2-block16-Q8_0-hf/model.safetensors": "6ea9de84725f38944278a7f0b263f550e0418c19ea800e5890d7403bb329fae8",
+    "df2-block16-Q8_0-hf/config.json": "f3c86b961f94a36884e37d5cf3a96cad6567f359d575bbe5e702732b510b966e",
+    "df2-block16-Q8_0.gguf.export.json": "409cf20f349226f437d7ece94722e75b6e61cb827b04ee8b57495606d0b7a820",
+    "df2-block16-Q8_0.gguf.validation.json": "e7b01fff39dfdd97f749343d2fa7373a495eada3b2644572bf54c64eeed77bf3",
+    "phase1_decision.json": "48280ef61f063b781af309b5d7cc1ad857529be7700e773304093c5770fe1ed9",
+    "data_manifest.json": "2d6616ea31df2150933a5d285e9506362a7d3dbc89a0dd42fe501b0a90143bf3",
+    "ledger_15600.json": "5d45c54b5d24bb7f24dfbd5098dcef9db0f477a02a89eaa7f968e8b1a6e24757"
+  },
+  "sha256sum_verified": true,
+  "notes": [
+    "df2-block16-Q8_0-hf/config.json retains top-level block_size=8 from the warm-start B8 config while dflash_config.block_size=16 and exported GGUF KV dflash.block_size=16.",
+    "Phase 2 ran 15,600 steps (271 epochs over 230 train completions); ledger_15600.json records best_val_kl=null. Check for out-of-distribution overfitting during local MI210/Zen 5 KLD and paired ABBA gating."
+  ],
+  "status": "colab_export_complete_pending_local_host_gates"
+}

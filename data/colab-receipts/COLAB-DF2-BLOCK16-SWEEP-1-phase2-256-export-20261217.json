@@ -1,0 +1,13 @@
+{
+ "writer": "gguf.GGUFWriter",
+ "quant": "Q8_0",
+ "n_tensors": 81,
+ "block_size": 16,
+ "tokenizer_from": null,
+ "tokenizer_embedded": false,
+ "verified": true,
+ "verify_drafter_gguf": true,
+ "reference": null,
+ "metadata_block_size": 16,
+ "hf_dir": "/content/work/df2-block16-256/df2-block16-Q8_0-hf"
+}
