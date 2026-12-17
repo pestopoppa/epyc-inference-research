@@ -1,0 +1,101 @@
+{
+ "decision": "GO",
+ "failed": [],
+ "metrics": {
+  "finite_loss": true,
+  "resume_smoke_pass": true,
+  "peak_vram_frac": 0.34017458857674254,
+  "projected_full_g4h": 1.1485643701968156,
+  "mean_step_s": 0.2524317297135858,
+  "val_loss": 0.794282078742981,
+  "steps": 200,
+  "device": "cuda",
+  "profile": "qwen4_35b_a3b",
+  "e0": {
+   "n_rounds": 256,
+   "slots_1_7_acceptance_b8": [
+    0.62109375,
+    0.4140625,
+    0.23828125,
+    0.16015625,
+    0.08984375,
+    0.05859375,
+    0.01953125
+   ],
+   "slots_1_7_acceptance_b16": [
+    0.59375,
+    0.39453125,
+    0.22265625,
+    0.15234375,
+    0.0859375,
+    0.05078125,
+    0.01953125
+   ],
+   "slots_1_7_acceptance_drop": 0.02734375,
+   "accepted_per_round_b8": 2.6015625,
+   "accepted_per_round_b16": 2.546875,
+   "accepted_per_round_ratio_b16_over_b8": 0.978978978978979
+  },
+  "resume_smoke": {
+   "pass": true,
+   "steps": 20,
+   "interrupt_at": 10,
+   "weights_equal": true,
+   "losses_equal": true,
+   "cursor_equal": true,
+   "losses_uninterrupted": [
+    0.6672945618629456,
+    0.7349591255187988,
+    0.6661316901445389,
+    0.6636469066143036,
+    0.6429526805877686,
+    0.654813788831234,
+    0.686010405421257,
+    0.6567746102809906,
+    0.67373988032341,
+    0.7273905575275421
+   ],
+   "losses_resumed": [
+    0.6672945618629456,
+    0.7349591255187988,
+    0.6661316901445389,
+    0.6636469066143036,
+    0.6429526805877686,
+    0.654813788831234,
+    0.686010405421257,
+    0.6567746102809906,
+    0.67373988032341,
+    0.7273905575275421
+   ]
+  },
+  "tap_source": "attn_mix",
+  "warm_start": "/content/work/df2-block16/init-hf/hf",
+  "n_rounds": 384,
+  "slots_1_7_acceptance_b8": [
+   0.6927083333333334,
+   0.4505208333333333,
+   0.2604166666666667,
+   0.17447916666666666,
+   0.11979166666666667,
+   0.07552083333333333,
+   0.0546875
+  ],
+  "slots_1_7_acceptance_b16": [
+   0.6953125,
+   0.4401041666666667,
+   0.25,
+   0.171875,
+   0.1171875,
+   0.07552083333333333,
+   0.0546875
+  ],
+  "slots_1_7_acceptance_drop": 0.010416666666666685,
+  "accepted_per_round_b8": 2.828125,
+  "accepted_per_round_b16": 2.9296875,
+  "accepted_per_round_ratio_b16_over_b8": 1.0359116022099448
+ },
+ "status": "COMPLETE",
+ "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+ "data": "044abc94e9c9d8749f9820ccc7ddea23c3dd4b7614b1cd464438f0e73d3b2a15",
+ "target": "Qwen/Qwen4-35B-A3B"
+}

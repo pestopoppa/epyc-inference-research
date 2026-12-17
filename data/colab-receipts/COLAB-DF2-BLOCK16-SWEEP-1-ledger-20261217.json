@@ -1,0 +1,21 @@
+{
+ "binding": {
+  "data": "044abc94e9c9d8749f9820ccc7ddea23c3dd4b7614b1cd464438f0e73d3b2a15",
+  "phase": 1,
+  "target": "Qwen/Qwen4-35B-A3B"
+ },
+ "files": {
+  "data_cursor": "34add9fac8edd4a5a05d19ff473617cc77c0303a28f5a96d1cb1dae218456d2d",
+  "model": "57f10db03fe65704c50040e320c23ee52277b46852e596f01de2fb9cb1bc2efd",
+  "optimizer": "4a4b110984d054718dd839fed605a7dc406a5567c45f5e445ccc65ccd8d1d6af",
+  "rng": "daefd7e147fc76eccdaf448c7413af38db6b9db65d653ec7b3c1f7e974786398",
+  "scaler": "07c7431cf6005e7d8f367d79e995f63e2f9b981a37e3437b795d058f9af4308b",
+  "scheduler": "0ca2f2ad7120f3f8731820c1f955c16de88e3ffcc35b29605a2b7cfce3427ce6"
+ },
+ "progress": {
+  "best_val_kl": null,
+  "epoch": 13,
+  "gpu_hours": 0.014825006391944402,
+  "step": 200
+ }
+}

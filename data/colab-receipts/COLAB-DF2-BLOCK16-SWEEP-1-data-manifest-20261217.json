@@ -1,0 +1,26 @@
+{
+ "format": "df2-data-manifest-v1",
+ "model": "Qwen/Qwen4-35B-A3B",
+ "n_embd": 2048,
+ "requested_tap_source": "attn_mix",
+ "shard_sha256": {
+  "shard-00000": "dc89b34576c97e42abfe84f3334d7bf0d5de33b05493023714fef397b336a46f",
+  "val-00000": "ea7d544fb25222dfa668196e1a8b41fa4f616271e9dc6692f080ab8d9bc178d9"
+ },
+ "shards": [
+  "shard-00000"
+ ],
+ "tap_source": [
+  "attn_mix"
+ ],
+ "taps": [
+  20,
+  24,
+  28,
+  32,
+  36
+ ],
+ "val_shards": [
+  "val-00000"
+ ]
+}
