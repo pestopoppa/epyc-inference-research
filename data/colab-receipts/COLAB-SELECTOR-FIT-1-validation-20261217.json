@@ -1,0 +1,72 @@
+{
+ "package": "COLAB-SELECTOR-FIT-1",
+ "sha256": {
+  "selector.safetensors": "050db749ade66ae323f8d4f546409cbc053df1a70beb22870d2eb4695f15f86e",
+  "projection_layout.json": "b1b3c19565c15bd8391c1582a7ab4b45c30e7418e0260452158f42b3534fafcd"
+ },
+ "colab_parity": {
+  "passed": true,
+  "total_steps": 8185,
+  "mismatches": 0,
+  "first_mismatch": null
+ },
+ "parity_mismatches": null,
+ "checklist": [
+  {
+   "check": "sha256sum -c SHA256SUMS passes",
+   "result": null
+  },
+  {
+   "check": "offline server-parity replay on this host has 0 mismatches (record parity_mismatches)",
+   "result": null
+  },
+  {
+   "check": "held-out acceptance delta >= +0.02 (absolute) over the stock selector",
+   "result": null
+  },
+  {
+   "check": "KLD mean <= 0.005 and inside the measured A/A band on MI210 and Zen 5",
+   "result": null
+  },
+  {
+   "check": "decode >= 1.05x and prefill >= 0.98x on MI210 and Zen 5; paired ABBA >= 3 cycles",
+   "result": null
+  }
+ ],
+ "receipts": [
+  {
+   "device": "MI210",
+   "binary_sha256": null,
+   "argv": null,
+   "artifact_sha256": null,
+   "kld_mean": null,
+   "aa_band": null,
+   "inside_aa_band": null,
+   "acceptance_delta": null,
+   "projection_overhead_ms": null,
+   "prefill_tok_s": null,
+   "decode_tok_s": null,
+   "prefill_ratio": null,
+   "decode_ratio": null,
+   "abba_cycles": null,
+   "verdict": null
+  },
+  {
+   "device": "ZEN5",
+   "binary_sha256": null,
+   "argv": null,
+   "artifact_sha256": null,
+   "kld_mean": null,
+   "aa_band": null,
+   "inside_aa_band": null,
+   "acceptance_delta": null,
+   "projection_overhead_ms": null,
+   "prefill_tok_s": null,
+   "decode_tok_s": null,
+   "prefill_ratio": null,
+   "decode_ratio": null,
+   "abba_cycles": null,
+   "verdict": null
+  }
+ ]
+}

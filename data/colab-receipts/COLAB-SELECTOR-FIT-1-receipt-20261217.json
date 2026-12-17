@@ -1,0 +1,31 @@
+{
+  "task_id": "COLAB-SELECTOR-FIT-1",
+  "completed_utc": "2026-12-17T16:45:23Z",
+  "started_utc": "2026-12-17T15:38:01Z",
+  "wall_s": 4042,
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+  "endpoint": "gpu-g4-s-use5a2-1c3agdwgrwsdr",
+  "region": "us-east5",
+  "bundle_commit": "0de599ca0",
+  "balance_after_cu": 2468.87,
+  "target": "Qwen/Qwen4-35B-A3B",
+  "drafter": "RadixArk/Qwen4-35B-A3B-Dflash2",
+  "prompts": 256,
+  "prompt_mix": {"phase1": 64, "gsm8k": 64, "mbpp": 64, "ultrachat_200k": 64},
+  "max_new_tokens": 128,
+  "max_anchors_per_prompt": 32,
+  "n_lattice": 8185,
+  "n_parity": 8185,
+  "parity_mismatches": 0,
+  "trained_vocab_rows": 27300,
+  "local_artifacts_dir": "/mnt/raid0/llm/tmp/colab_results/selector-fit",
+  "sha256": {
+    "export/selector.safetensors": "050db749ade66ae323f8d4f546409cbc053df1a70beb22870d2eb4695f15f86e",
+    "export/projection_layout.json": "b1b3c19565c15bd8391c1582a7ab4b45c30e7418e0260452158f42b3534fafcd",
+    "capture/completions.jsonl": "16065da5e0ac70ec418c04fe659efe0769dd27fedc5d075bce1eb30c76b2e88d",
+    "capture/parity.jsonl": "ba548f4028004335e2b8390f8b7a3cadfe0c5df4912b1cd364f7365b776a4e49",
+    "capture/lattice.pt": "18a5933e6884f09438a123748cfc9a66ba2599dc4dca7a71ed149ef41b5893b8"
+  },
+  "sha256sum_verified": true,
+  "status": "colab_export_complete_pending_local_host_gates"
+}

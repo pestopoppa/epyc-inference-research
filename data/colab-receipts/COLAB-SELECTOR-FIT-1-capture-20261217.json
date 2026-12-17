@@ -1,0 +1,17 @@
+{
+ "selector_top_k": 16,
+ "selector_rank": 256,
+ "vocab_size": 248320,
+ "hidden_size": 2048,
+ "has_candidate_selector": true,
+ "block_size": 8,
+ "n_lattice": 8185,
+ "n_parity": 8185,
+ "parity_mismatches": 0,
+ "tap_source_used": [
+  "attn_mix"
+ ],
+ "lattice": "/content/work/selector-fit/capture/lattice.pt",
+ "parity": "/content/work/selector-fit/capture/parity.jsonl",
+ "lattice_sha256": "18a5933e6884f09438a123748cfc9a66ba2599dc4dca7a71ed149ef41b5893b8"
+}

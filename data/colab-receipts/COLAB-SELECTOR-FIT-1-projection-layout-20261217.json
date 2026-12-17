@@ -1,0 +1,26 @@
+{
+ "dtype": "F32",
+ "gguf_note": "optional experimental GGUF selector extension (selector_predecessor/successor/hidden.weight); not produced here",
+ "hidden_projection_layout": "row-major [selector_rank, hidden_size], no bias",
+ "hidden_size": 2048,
+ "package": "COLAB-SELECTOR-FIT-1",
+ "score": "unary + sum_r(predecessor[prev] * (hidden_projection @ h) * successor[cand])",
+ "selector_rank": 256,
+ "tensors": {
+  "model.candidate_selector.hidden_projection.weight": [
+   256,
+   2048
+  ],
+  "model.candidate_selector.predecessor_codebook": [
+   248320,
+   256
+  ],
+  "model.candidate_selector.successor_codebook": [
+   248320,
+   256
+  ]
+ },
+ "top_k": 16,
+ "trained_vocab_rows": 27300,
+ "vocab_size": 248320
+}
