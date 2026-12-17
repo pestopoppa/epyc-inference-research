@@ -1,0 +1,304 @@
+{
+  "schema": "epyc.s1.offline_prep_receipt.v1",
+  "date": "2026-12-17",
+  "session": "S1-GPU-Lead",
+  "intake_source": "epyc-root@1a8b1f5ac (intake-20261217-dec17)",
+  "silicon_posture": "STRICT_ZERO_GPU (HIP_VISIBLE_DEVICES=-1, nice -n 19 taskset -c 16-23; Wave 31 live on :8070 GPU0 & :8083 GPU1 untouched; zero heavy CMake builds)",
+  "base_llama_cpp_commit": "b50185a54",
+  "all_boxes_kept_open_for_mi210_gates": true,
+  "totals": {
+    "pytest_passed": 139,
+    "pytest_failed": 0,
+    "cpp17_refs_passed": 2,
+    "ruff": "clean_all_5"
+  },
+  "boxes": {
+    "DF2-DRAFT-SHARED-COMPUTE-BUF-1": {
+      "handoff": "handoffs/active/speculative-decoding.md",
+      "status": "OFFLINE_REBASE_AUDIT_AND_GATE_READY",
+      "upstream_commit": "d316259 (PR #34202)",
+      "tests": {
+        "suite": "tests/test_df2_shared_compute_buf.py",
+        "passed": 34,
+        "failed": 0,
+        "ruff": "clean"
+      },
+      "key_findings": {
+        "hunk_conflicts_vs_b50185a54": "14/31 hunks across 6/8 files (ggml-backend.h & ggml-impl.h clean; ggml-alloc.h:1, ggml-alloc.c:1, ggml-backend.cpp:3, llama-context.h:2, llama-context.cpp:4, test-alloc.cpp:3)",
+        "hazard_verdict": "NOT_SAFE_AS_IS \u2014 b50185a54 replaces schedulers at llama-context.cpp:874-877 (PP fallback), :2027 (sched_catchup), and :2156-2166 (graph cache)",
+        "hip_graph_requirement": "can_reuse (:2128,:2133) and GGML_HIP_GRAPH_FAST_REUSE (ggml-cuda.cu:7661) require generation-counter invalidation; LLAMA_SHARE_COMPUTE_BUFFERS kill switch must be added",
+        "vram_savings_estimate": "0.65-1.8 GiB/server realistic (upstream 13 GB claim unsupported by PR data; likely smaller with extra fork schedulers)"
+      },
+      "artifacts": {
+        "patch": {
+          "path": "/mnt/raid0/llm/tmp/df2_shared_compute_buf/pr34202_d316259.patch",
+          "bytes": 43494,
+          "sha256": "439c9148f683850c32a3e0296948d4e690cd995aad4c60b8a3337a0e03dfe403"
+        },
+        "audit_md": {
+          "path": "/mnt/raid0/llm/tmp/df2_shared_compute_buf/shared_compute_buf_audit.md",
+          "bytes": 3916,
+          "sha256": "e43fa36fa6ae3a60b9f1ea1404252f726a5b4eeaf08778653a8b124d99987857"
+        },
+        "audit_json": {
+          "path": "/mnt/raid0/llm/tmp/df2_shared_compute_buf/shared_compute_buf_audit.json",
+          "bytes": 5671,
+          "sha256": "13fcafd54c91b389f64380d5fcbacf251e98f4851f2e3831b7985375770c64ac"
+        },
+        "gate_py": {
+          "path": "/mnt/raid0/llm/tmp/df2_shared_compute_buf/df2_shared_compute_buf_gate.py",
+          "bytes": 5192,
+          "sha256": "fb1b1ea15d961c20659a464b080ab9b906d4cc47591aa39ce833df305d4fe44d"
+        },
+        "test_py": {
+          "path": "/mnt/raid0/llm/tmp/df2_shared_compute_buf/tests/test_df2_shared_compute_buf.py",
+          "bytes": 5203,
+          "sha256": "dcf6e998d5a865fab8b19bbd1a309e268f7432b0633101e194cea86af9b7e8f2"
+        }
+      },
+      "audit_keys": [
+        "citations",
+        "conflicts",
+        "d316259_is_ancestor_of_fork",
+        "fork_head",
+        "fork_vs_upstream_parent_diffstat",
+        "hazards",
+        "hunk_map",
+        "task",
+        "upstream",
+        "v14_rebase_checklist",
+        "vram"
+      ]
+    },
+    "MOE-CACHE-HOST-SWIGLU-KLD-FIX-1": {
+      "handoff": "handoffs/active/deepseek-v41-flash-evaluation.md",
+      "status": "OFFLINE_AUDIT_AND_GATE_READY",
+      "upstream_commits": [
+        "4fd791031 (PR #34973)",
+        "c8e03ce81 (PR #26649 ggml_build_forward_order)"
+      ],
+      "tests": {
+        "suite": "tests/test_moe_cache_swiglu_kld.py",
+        "passed": 15,
+        "failed": 0,
+        "ruff": "clean"
+      },
+      "key_findings": {
+        "defusion_mechanism": "ggml_view_3d (llama-moe-cache.cpp:763) interleaves view_gate, gate, view_up, up, GLU, breaking consecutive-index ggml_can_fuse_ext (ggml-impl.h:669) for {MUL_MAT_ID, MUL_MAT_ID, GLU} (ggml-cuda.cu:4807), DS4 clamp (:5382), and Q8 MF6 GLU (:5793)",
+        "minimal_patch_surface": "~10 lines total \u2014 ggml.c:7695-7752 already has ggml_build_forward_impl(..., compute); add ggml_build_forward_order wrapper + guarded gate/up order calls after llama-moe-cache.cpp:1286 (drop il arg on 1-arg get_experts)",
+        "standalone_gpu_moe_untouched": "guarded by moe_cache != nullptr (llama-graph.cpp:2766); merged gate_up_exps skipped; ggml_build_forward_expand unchanged",
+        "s2_cpu_leg_note": "cpu_ids chain (L1290, build_experts L1306-1320) uses host weights, not bank views; measure KLD with cpu_map enabled"
+      },
+      "artifacts": {
+        "diff_34973": {
+          "path": "/mnt/raid0/llm/tmp/moe_cache_swiglu_kld/upstream_4fd791031.diff",
+          "bytes": 1087,
+          "sha256": "e1f2c84bd5514d611676406f23bec6b5e9531abb8fe42b5a4242fb326c2f1ed5"
+        },
+        "diff_26649": {
+          "path": "/mnt/raid0/llm/tmp/moe_cache_swiglu_kld/upstream_c8e03ce81.diff",
+          "bytes": 3032,
+          "sha256": "7c37f40f425b27ee412cca6ec91dab0750db72ca6adf2c719ff9bf82f3444f69"
+        },
+        "audit_md": {
+          "path": "/mnt/raid0/llm/tmp/moe_cache_swiglu_kld/moe_cache_swiglu_audit.md",
+          "bytes": 1566,
+          "sha256": "03c1b8d0b764c47f36e1fdd1b553d40eeda910ae24cbb47716dd993a05f8745b"
+        },
+        "audit_json": {
+          "path": "/mnt/raid0/llm/tmp/moe_cache_swiglu_kld/moe_cache_swiglu_audit.json",
+          "bytes": 1857,
+          "sha256": "841922b03026670d50ed616e1eab4005c192c7fb4d53107575f91d10907c8d22"
+        },
+        "gate_py": {
+          "path": "/mnt/raid0/llm/tmp/moe_cache_swiglu_kld/moe_cache_swiglu_gate.py",
+          "bytes": 2923,
+          "sha256": "5ccfd6252612be30d7820c0b5ad1bcc3e37abf111a93b5e341b98e94eb7addd9"
+        },
+        "test_py": {
+          "path": "/mnt/raid0/llm/tmp/moe_cache_swiglu_kld/tests/test_moe_cache_swiglu_kld.py",
+          "bytes": 3254,
+          "sha256": "62dfd7ad7a61a2048d447647986a3a35c164addaf0616e82e8a069c206726c2d"
+        }
+      },
+      "audit_keys": [
+        "caveat",
+        "diagnosis",
+        "fork",
+        "fork_has",
+        "gate",
+        "patch",
+        "s2_cpu_leg",
+        "standalone_gpu_untouched",
+        "task",
+        "upstream"
+      ]
+    },
+    "DF2-COMPACT-VOCAB-SUBHEAD-1": {
+      "handoff": "handoffs/active/speculative-decoding.md",
+      "status": "OFFLINE_CPP17_REF_AND_HARNESS_READY",
+      "tests": {
+        "suite": "tests/test_df2_compact_vocab_subhead.py",
+        "passed": 5,
+        "failed": 0,
+        "cpp17_ref": "PASS (-Wall -Wextra -Werror)",
+        "ruff": "clean"
+      },
+      "key_findings": {
+        "contract": "draft-only device-resident compact subhead (49,152/248,320 = 19.79% style; Q4/Q8/BF16 only, MXFP8/NVFP4 rejected fail-closed); target verification logits NEVER pruned",
+        "lossless_rejection_sampling": "exact analytical marginal distribution verified across 0%/25%/50%/90% OOV target mass (TVD < 1e-12)",
+        "stratification": "separates code, prose, rare IDs, and multilingual slices (never pools regressions)",
+        "width_caveat": "byte table uses illustrative head width 2,048 (parametric); models weight traffic only"
+      },
+      "artifacts": {
+        "ref_hpp": {
+          "path": "/mnt/raid0/llm/tmp/df2_compact_vocab_subhead/compact_vocab_subhead_ref.hpp",
+          "bytes": 3865,
+          "sha256": "47aba25cde20ff8b47932105af04a5b800b3b4a49db3af0f5ddfbbe19f4ecb40"
+        },
+        "audit_md": {
+          "path": "/mnt/raid0/llm/tmp/df2_compact_vocab_subhead/compact_vocab_audit.md",
+          "bytes": 5770,
+          "sha256": "32ceecc3e451067398feaa0b0850c5f0c73c5b58d7cf1324abdb2fb36945a078"
+        },
+        "audit_json": {
+          "path": "/mnt/raid0/llm/tmp/df2_compact_vocab_subhead/compact_vocab_audit.json",
+          "bytes": 4067,
+          "sha256": "7e32514e89a49e1b82597ca1ed98866c85b89fdc5f33c3b7d6e4d0f20a8a4780"
+        },
+        "harness_py": {
+          "path": "/mnt/raid0/llm/tmp/df2_compact_vocab_subhead/df2_compact_vocab_subhead.py",
+          "bytes": 3798,
+          "sha256": "e09846d7daa410c70186211c24a69adf7e692febc02c20496c8027ae8c71e37b"
+        },
+        "test_py": {
+          "path": "/mnt/raid0/llm/tmp/df2_compact_vocab_subhead/tests/test_df2_compact_vocab_subhead.py",
+          "bytes": 2424,
+          "sha256": "430edd867eeb1237bd10e48da2365784087e6a4c09c28f347c4f7432c3930e8c"
+        }
+      },
+      "audit_keys": [
+        "accounting",
+        "full_vocab",
+        "llama_commit",
+        "measurement",
+        "results",
+        "sources",
+        "width_assumption",
+        "width_verified"
+      ]
+    },
+    "DF2-SURVIVAL-CUTOFF-AND-REPLAY-1": {
+      "handoff": "handoffs/active/speculative-decoding.md",
+      "status": "OFFLINE_AUDIT_AND_CALIBRATOR_READY",
+      "tests": {
+        "suite": "tests/test_df2_survival_cutoff_replay.py",
+        "passed": 54,
+        "failed": 0,
+        "citations_verified": 18,
+        "ruff": "clean"
+      },
+      "key_findings": {
+        "specfit_sunk_cost_bug_for_df2": "llama-sync-plan.h:88-124 (speculative.cpp:1738-1781) adds d0_sunk only at d=0 (:115); full-block DFlash2 passing a verify-only table picks too shallow a depth (-6.9% concave / -13.3% convex at T_sunk=2.0). Fix needs zero C++ formula change: c[d>=1]=T_sunk+T_v(d), d0_sunk=T_sunk",
+        "rs_replay_tree_guard": "intact at llama-memory-recurrent.cpp:1245-1248 (aborts on any ubatch with parent pointers); untouched by 3 Dec 15 fixes in s1-v14-gdn-replay-np48-20261215",
+        "solospec_litetree_fixtures": "none exist locally yet (only unrelated selector-hygiene spec in tmp); validator enforces paired control, >=2 bit-identical runs/arm, identical stop rules, greedy parity",
+        "open_input": "Kaplan-Meier + isotonic calibrator tested on synthetic data; needs real DF2 per-round (depth, concurrency, accepted) logs"
+      },
+      "artifacts": {
+        "audit_md": {
+          "path": "/mnt/raid0/llm/tmp/df2_survival_cutoff_replay/survival_cutoff_replay_audit.md",
+          "bytes": 3508,
+          "sha256": "ac446a49ad7364bc0de1e24de095459f56b58cbeb34f7f1967b025bd4dc5a160"
+        },
+        "audit_json": {
+          "path": "/mnt/raid0/llm/tmp/df2_survival_cutoff_replay/survival_cutoff_replay_audit.json",
+          "bytes": 3959,
+          "sha256": "861022d925bd9dfe6bdee044a3ede8072eaf696872a5f216cdca179fc29c1e1c"
+        },
+        "module_py": {
+          "path": "/mnt/raid0/llm/tmp/df2_survival_cutoff_replay/df2_survival_cutoff_replay.py",
+          "bytes": 19061,
+          "sha256": "b9cb21ad45c84d8d6dd24524648411faf8b6737b587976617848814ddac8b40b"
+        },
+        "test_py": {
+          "path": "/mnt/raid0/llm/tmp/df2_survival_cutoff_replay/tests/test_df2_survival_cutoff_replay.py",
+          "bytes": 9198,
+          "sha256": "d1fbaad134269642312ea81a22786054172ab5f283b8fe91547c5a4b5bb10502"
+        }
+      },
+      "audit_keys": [
+        "citations",
+        "gpu_used",
+        "litetree_fixtures_found_locally",
+        "llama_rev",
+        "rs_replay",
+        "specfit",
+        "task"
+      ]
+    },
+    "HIP-FA-SPLITKV-MERGE-AND-LAYOUT-1": {
+      "handoff": "handoffs/active/kernel-champion-and-promotion.md",
+      "status": "OFFLINE_PROTOTYPE_AND_AUDIT_READY_CAUTION",
+      "verdict": "CAUTION",
+      "tests": {
+        "suite": "tests/test_hip_fa_splitkv_merge.py",
+        "passed": 31,
+        "failed": 0,
+        "cpp17_replays": "9600/9600 PASS (max err vs FP64 4.9e-7, 10/10 missing-reset caught)",
+        "hipcc_gfx90a_compile_only": "PASS (59 VGPR, 1040/1048 B LDS, 4 buffer_wbinvl1_vol, 0 buffer_wbl2)",
+        "ruff": "clean"
+      },
+      "key_findings": {
+        "vllm_direct_read": "vllm-project/vllm csrc/rocm rdna_decode_attn.cu:436-466 & :1129-1229 (SHA-256 recorded in audit JSON); no RDNA WMMA tables or wave32 layouts ported",
+        "gfx90a_protocol": "wave64, AGENT-scope release fence + __syncthreads + thread-0 AGENT-scope acq_rel fetch_add; last WG resets counter to 0 with release store (zero-memset HIP-graph safe), then acquires and merges",
+        "llm_asm_comparison": "separate-plane Q8_0 uses identical 272 B/cell (0 bytes saved); live gdn-sublayer already fuses epilogue and already uses self-resetting counter pattern",
+        "caution_reason": "best-case Qwen3.8-27B ceiling ~32-96 us/tok (unmeasured 2-6 us HIP-graph boundary cost); existing combine kernel already carries fused sigmoid gate + Q8_1 pre-quantization that must be matched bit-identically; requires on-device gfx90a memory-ordering litmus test"
+      },
+      "artifacts": {
+        "proto_cuh": {
+          "path": "/mnt/raid0/llm/tmp/hip_fa_splitkv_merge/fattn_splitkv_lastwg_merge_gfx90a.cuh",
+          "bytes": 9930,
+          "sha256": "d089d54920b942916235f193d6835283acb4b017e4879ef78506578186581d49"
+        },
+        "verifier_cpp": {
+          "path": "/mnt/raid0/llm/tmp/hip_fa_splitkv_merge/test_splitkv_lastwg_merge.cpp",
+          "bytes": 11675,
+          "sha256": "655b8004d3b30d67f61652c58d6028ee0273239a3d0f68cf8abd87152a38b9fd"
+        },
+        "audit_md": {
+          "path": "/mnt/raid0/llm/tmp/hip_fa_splitkv_merge/hip_fa_splitkv_audit.md",
+          "bytes": 6354,
+          "sha256": "a34e9948eb1b6be28dd738ae1b77fbfe849c80a883f66c397c6d8a98b8627721"
+        },
+        "audit_json": {
+          "path": "/mnt/raid0/llm/tmp/hip_fa_splitkv_merge/hip_fa_splitkv_audit.json",
+          "bytes": 7140,
+          "sha256": "a673a055685a40f5b3766fab6d6ee0e5087e31616095016efdfae02f0aabda7b"
+        },
+        "harness_py": {
+          "path": "/mnt/raid0/llm/tmp/hip_fa_splitkv_merge/hip_fa_splitkv_merge.py",
+          "bytes": 7724,
+          "sha256": "0178b213db641411638e054a1de02476c43820f6aa8d001331095fafc3789120"
+        },
+        "test_py": {
+          "path": "/mnt/raid0/llm/tmp/hip_fa_splitkv_merge/tests/test_hip_fa_splitkv_merge.py",
+          "bytes": 7084,
+          "sha256": "3e85af057ffbff0ebed588b96af12b3acd08b7bba9017fcb696c5fd304c730e3"
+        }
+      },
+      "audit_keys": [
+        "assessment",
+        "date",
+        "gpu_used",
+        "llama_cpp_head",
+        "llm_asm_comparison",
+        "prototype",
+        "roofline",
+        "row",
+        "transfer_law",
+        "verifier",
+        "vllm_ref"
+      ]
+    }
+  }
+}
