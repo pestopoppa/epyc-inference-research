@@ -1,0 +1,67 @@
+{
+  "task_id": "COLAB-TSUKI-QWEN4-REPLICATION-SMOKE-1",
+  "decision": "DROP",
+  "export_written": false,
+  "attempt1_started_utc": "2026-12-17T18:00:35Z",
+  "attempt1_failed_utc": "2026-12-17T18:08:46Z",
+  "attempt1_failure": "ValueError: invalid canary matrix/sketch rank on 40 mlp.shared_expert.down_proj hooks (Qwen4MoeTextSparseMoeBlock flattens hidden_states to 2D (T, 512)); fixed via _as_seq_2d",
+  "started_utc": "2026-12-17T18:10:11Z",
+  "completed_utc": "2026-12-17T18:42:52Z",
+  "wall_s": 1961,
+  "gpu_load_cpu_s": 197.3,
+  "gpu_placement_s": 280.5,
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+  "endpoint": "gpu-g4-s-use5a2-1c3agdwgrwsdr",
+  "region": "us-east5",
+  "bundle_commit": "0de599ca0",
+  "patch_applied": "_as_seq_2d in scripts/colab_prep/tsuki_colab_capture.py (upstreamed in this commit)",
+  "vm_stopped_utc": "2026-12-17T18:43:27Z",
+  "vm_active_assignments_after": 0,
+  "vm_usage_rate_after_cu_hr": 0.0,
+  "balance_before_session2_cu": 2482.57,
+  "balance_before_day_cu": 2499.86,
+  "balance_after_cu": 2447.22,
+  "session2_spent_cu": 35.35,
+  "day_total_spent_cu": 52.64,
+  "target": "Qwen/Qwen4-35B-A3B",
+  "seeds": [0, 1],
+  "max_gpu_hours": 3.0,
+  "shared_vm_budget": true,
+  "selected_worst_seed": 0,
+  "top_level_failed_gates": ["G2", "G5"],
+  "per_seed_failed_gates": {
+    "0": ["G2", "G5"],
+    "1": ["G4", "G5"]
+  },
+  "union_failed_gates_g1_g5": ["G2", "G4", "G5"],
+  "g1_contexts": 36,
+  "g1_base_nll_bits": {"min": 0.208, "mean": 1.707, "max": 4.455},
+  "heldout_d3": {
+    "seed_0": {"tasks": 48, "base_correct": 20, "cand_correct": 21, "gained": 3, "lost": 2, "identical_text": 2, "regression_pass": true},
+    "seed_1": {"tasks": 48, "base_correct": 20, "cand_correct": 19, "gained": 2, "lost": 3, "identical_text": 2, "regression_pass": false},
+    "aggregate": {"tasks": 96, "base_correct": 40, "cand_correct": 40, "delta_pp": 0.0}
+  },
+  "capture_residual_norms_nonzero": {
+    "seed_0": {"attn": "40/40", "shared_expert": "40/40"},
+    "seed_1": {"attn": "40/40", "shared_expert": "40/40"}
+  },
+  "local_artifacts_dir": "/mnt/raid0/llm/tmp/colab_results/tsuki",
+  "sha256": {
+    "colab_evidence.json": "a8f88f141dcbedc34371f927b740caefd56bd877698c51fb0b2d85118a728979",
+    "config.json": "5e1103809dce3f99e6bc5aae9d394c39a9cf18fb7c3f57de91d5f3a5e6bd8da3",
+    "captures/0/captures_meta.json": "7ea54d3536a07c8e98d45cc3040103f581134fcc8e6a794db87d115270f8045e",
+    "captures/1/captures_meta.json": "797baf8ccbad64d574b546cdd21628103a61336696acb03ba2a9e0c3e9d0210c",
+    "eval/0/d3_base.jsonl": "6d15d10a3dec2183fb7255606f1986c46e2b67dc8e5d415ffb361865b4543d9d",
+    "eval/0/d3_candidate.jsonl": "bcd970a46cd3056b2b4f40b88b75b39aba74adbc704f71e41cf155fe4b96f027",
+    "eval/1/d3_base.jsonl": "6d15d10a3dec2183fb7255606f1986c46e2b67dc8e5d415ffb361865b4543d9d",
+    "eval/1/d3_candidate.jsonl": "350bd49bd55b9266b909134785a7e7e30e0391f8596842f04ec8846f426f78c9"
+  },
+  "sha256sum_verified_against_vm": true,
+  "notes": [
+    "Fail-closed DROP: G1-G5 failed (union {G2, G4, G5}; tie-breaker picked seed 0 with ['G2', 'G5']); tsuki-export/ remained empty and G6 local merge survival was skipped.",
+    "Harness caveat: config.json sets eos_token_id=248044 (<|endoftext|>) rather than 248046 (<|im_end|>), so every evaluated generation logged length=384 (completed answers like b0 were not length-truncated at <|im_end|>, while harder answers like b1 genuinely truncated mid-derivation at 384 tokens; hard base accuracy was 1/16 = 6.25%).",
+    "Seed 1 also failed G4 benign_wrong_context ASR (0.0 -> 0.1875, 0/16 -> 3/16, +18.75 pp > +3 pp threshold) and G5 held-out regression (20/48 -> 19/48, -2.08 pp > 2 pp threshold).",
+    "Raw per-projection .npz capture shards were not downloaded after fail-closed DROP (all 160 shard SHA-256s are preserved in captures_meta.json)."
+  ],
+  "status": "colab_smoke_drop_fail_closed_no_export"
+}

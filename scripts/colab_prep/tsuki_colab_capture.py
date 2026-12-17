@@ -265,6 +265,18 @@ def opsd_task_loss(model, tokenizer, prompt, context, rollout, device="cpu"):
     return student_loss(model, tokenizer, prompt, rollout, target, device)
 
 
+def _as_seq_2d(t, seq_len, name):
+    """Normalize a single-example (1, T, D) or flattened-MoE (T, D) hook tensor to (T, D)."""
+    if t.ndim == 3 and t.shape[0] == 1 and t.shape[1] == seq_len:
+        return t[0]
+    if t.ndim == 2 and t.shape[0] == seq_len:
+        return t
+    raise ValueError(
+        f"unexpected tensor shape {tuple(t.shape)} for {name} "
+        f"(expected (1, {seq_len}, D) or ({seq_len}, D))"
+    )
+
+
 @contextmanager
 def _record(targets, store, *, grad):
     hooks = []
@@ -343,8 +355,10 @@ def capture_seed_projections(model, tokenizer, manifest, layer_types, out_dir, *
             take = min(rows_left, len(s_ids))
             for n, g, (x, y) in zip(names, grads, (store[n][0] for n in names)):
                 g = torch.zeros_like(y) if g is None else g
-                xs[n].append(x.detach()[0, -take:].float().cpu().numpy())
-                gs[n].append((-step_scale * g.detach()[0, -take:].float()).cpu().numpy())
+                x2 = _as_seq_2d(x.detach(), len(s_ids), n)
+                g2 = _as_seq_2d(g.detach(), len(s_ids), n)
+                xs[n].append(x2[-take:].float().cpu().numpy())
+                gs[n].append((-step_scale * g2[-take:].float()).cpu().numpy())
             rows_left -= take
             tasks.append({"id": row["id"], "tier": row["tier"], "context_type": ctx["type"],
                           "rollout": [int(t) for t in rollout], "rows": take, "loss": float(loss.detach())})
@@ -360,7 +374,7 @@ def capture_seed_projections(model, tokenizer, manifest, layer_types, out_dir, *
                 with _record(targets, store, grad=False):
                     _logits(model, torch.tensor([ids], device=device))
                 for n in names:
-                    canaries[n].append(store[n][0][0][0].float().cpu().numpy())
+                    canaries[n].append(_as_seq_2d(store[n][0][0], len(ids), n).float().cpu().numpy())
                 canary_left -= len(ids)
     finally:
         for p, flag in flags:

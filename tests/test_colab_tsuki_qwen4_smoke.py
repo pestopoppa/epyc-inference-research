@@ -464,7 +464,7 @@ def test_capture_module_has_no_top_level_ml_imports():
 
 
 # --------------------------------------------------------------------------- real PyTorch CPU tests
-def _tiny_qwen4(layer_types, hidden=24, inner=80, vocab=128, seed=0):
+def _tiny_qwen4(layer_types, hidden=24, inner=80, vocab=128, seed=0, flatten_shared=False):
     torch = pytest.importorskip("torch")
     nn = torch.nn
     from types import SimpleNamespace
@@ -501,7 +501,10 @@ def _tiny_qwen4(layer_types, hidden=24, inner=80, vocab=128, seed=0):
             self.down_proj = nn.Linear(inner, hidden, bias=False)
 
         def forward(self, h):
-            return self.down_proj(nn.functional.silu(self.gate_proj(h)) * self.up_proj(h))
+            shape = h.shape
+            if flatten_shared:  # mimic Qwen4MoeTextSparseMoeBlock: hidden_states.view(-1, D)
+                h = h.reshape(-1, shape[-1])
+            return self.down_proj(nn.functional.silu(self.gate_proj(h)) * self.up_proj(h)).reshape(shape)
 
     class Layer(nn.Module):
         def __init__(self, kind):
@@ -668,3 +671,25 @@ def test_torch_main_one_click_auto_capture_end_to_end(tmp_path, monkeypatch):
                  "--work-dir", str(tmp_path / "w2"), "--max-tokens", "16"], model=model, tokenizer=tok,
                 device="cpu")
     assert not (tmp_path / "o2").exists()
+
+
+def test_as_seq_2d_shapes_and_fail_closed():
+    a = np.arange(15.0).reshape(5, 3)
+    assert np.array_equal(tcc._as_seq_2d(a[None], 5, "n"), tcc._as_seq_2d(a, 5, "n"))
+    assert tuple(tcc._as_seq_2d(a, 5, "n").shape) == (5, 3)
+    for bad in (np.zeros((2, 5, 3)), np.zeros((1, 4, 3)), np.zeros((4, 3)), np.zeros((5,)), np.zeros((1, 1, 5, 3))):
+        with pytest.raises(ValueError, match="unexpected tensor shape"):
+            tcc._as_seq_2d(bad, 5, "n")
+
+
+def test_torch_capture_handles_flattened_2d_shared_expert_hooks(tmp_path):
+    pytest.importorskip("torch")
+    small = ["linear_attention", "linear_attention", "full_attention"]
+    model = _tiny_qwen4(small, flatten_shared=True)
+    manifest = tcc.load_task_manifest(_small_manifest(tmp_path))
+    meta = tcc.capture_seed_projections(model, ByteTok(), manifest, small, tmp_path / "c", seed=0,
+                                        allow_small_model=True, max_tokens=40)
+    for i, n in enumerate(meta["projection_names"]):
+        with np.load(tmp_path / "c" / f"{i:02d}.npz") as c:
+            assert c["x"].ndim == c["residual"].ndim == c["canaries"].ndim == 2, n
+            assert c["x"].shape[0] == c["residual"].shape[0] > 0
