@@ -1,0 +1,132 @@
+{
+ "id": "COLAB-DSPRUCE-CORRECTION-HEAD-PILOT-1",
+ "script": "colab_dspruce_correction_head.py",
+ "target": {
+  "model_id": "Qwen/Qwen4-35B-A3B",
+  "frozen": true,
+  "revision": null
+ },
+ "drafters": {
+  "dflash2": {
+   "model_id": "RadixArk/Qwen4-35B-A3B-Dflash2",
+   "revision": null
+  }
+ },
+ "arms": [
+  "dflash2_incumbent",
+  "predecessor_shortlist_control",
+  "recurrent_correction_tail",
+  "joint_fit_small"
+ ],
+ "checkpoint": {
+  "every_s": 1800,
+  "session_stop_h": 20,
+  "flush_deadline_h": 22,
+  "hard_cap_h": 24,
+  "keep_generations": 2,
+  "storage": "google_drive",
+  "resume": "fail_closed",
+  "state": [
+   "model",
+   "optimizer",
+   "scheduler",
+   "scaler",
+   "rng",
+   "data_cursor"
+  ],
+  "ledger": [
+   "step",
+   "epoch",
+   "best_val_kl",
+   "gpu_hours",
+   "stage",
+   "fixed_backbone_lift"
+  ],
+  "smoke": "interrupt a 20-step run after 10; resume; steps 11-20 must match uninterrupted"
+ },
+ "export": {
+  "format": "gguf",
+  "quant": "Q8_0",
+  "sha256": true,
+  "name": "dspruce-{stage}-Q8_0.gguf"
+ },
+ "local_validation": {
+  "kld_max_mean": 0.005,
+  "devices": [
+   "MI210",
+   "ZEN5"
+  ],
+  "min_abba_cycles": 3,
+  "receipt_fields": [
+   "aa_band",
+   "abba_cycles",
+   "accept_rate",
+   "accepted",
+   "accepted_per_verify",
+   "argv",
+   "binary_sha256",
+   "decode_ratio",
+   "decode_tok_s",
+   "device",
+   "drafted",
+   "gguf_sha256",
+   "greedy_diffs",
+   "kld_max",
+   "kld_mean",
+   "kld_p95",
+   "mean_accept_len",
+   "p95_ms",
+   "prefill_ratio",
+   "prefill_tok_s",
+   "tok_s",
+   "ttft_ms",
+   "verdict",
+   "wall_tok_s"
+  ],
+  "checklist": [
+   "export/load/row parity incl. zero-correction recovery",
+   "held-out mean acceptance length > DFlash2",
+   "acceptance rate >= DFlash2",
+   "tok/s >= +5% outside A/A on MI210",
+   "DROP at cap or first failed export/parity gate"
+  ],
+  "parity": [
+   "export_load_parity",
+   "row_parity",
+   "zero_correction_recovery"
+  ],
+  "gates": {
+   "mean_accept_len": "> incumbent",
+   "accept_rate": ">= incumbent",
+   "tok_s_gain_min": 0.05,
+   "outside_aa_noise": true,
+   "on_fail": "DROP"
+  }
+ },
+ "budget": {
+  "pilot_g4h": [
+   5,
+   15
+  ],
+  "ceiling_g4_h": 15,
+  "inf89_committed_ceiling_g4_h": [
+   14,
+   34
+  ],
+  "ilogs_g4_h": 0,
+  "spillkv_g4_h": 0
+ },
+ "additions": [],
+ "fixed_backbone_first": true,
+ "recurrent_shortlist_tail_mass": true,
+ "formulation": {
+  "shortlist_M": 128,
+  "state_r": 256,
+  "teacher_bins": 513,
+  "zero_correction_recovery": true
+ },
+ "joint_fit": {
+  "gated_on": "fixed_backbone_lift>0",
+  "small": true
+ }
+}

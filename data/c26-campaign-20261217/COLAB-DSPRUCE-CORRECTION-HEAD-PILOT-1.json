@@ -1,0 +1,32 @@
+{
+ "id": "COLAB-DSPRUCE-CORRECTION-HEAD-PILOT-1",
+ "kind": "offline_packaging_receipt",
+ "date": "2026-12-17",
+ "source": "intake-4185 (d04 intake-20261217-dec17)",
+ "g4h_spent": 0,
+ "budget": {
+  "cap_g4_h": [
+   5,
+   15
+  ],
+  "inf89_committed_ceiling_g4_h": [
+   14,
+   34
+  ],
+  "ilogs_g4_h": 0,
+  "spillkv_g4_h": 0
+ },
+ "files": [
+  "scripts/colab_prep/colab_dspruce_correction_head.py",
+  "scripts/colab_prep/colab_dspruce_correction_head.ipynb",
+  "scripts/colab_prep/manifests/colab_dspruce_correction_head.manifest.json",
+  "tests/test_colab_dspruce_pkg.py"
+ ],
+ "stages": [
+  "fixed_backbone",
+  "joint_fit (gated on fixed-backbone lift)"
+ ],
+ "verdict_contract": "local MI210 parity + mean accept len + accept rate + tok/s >=+5% outside A/A => GO else DROP",
+ "status": "PACKAGED_OFFLINE_NOT_RUN",
+ "note": "validate_all count check needs make_notebooks.SCRIPTS update (not modified here)"
+}

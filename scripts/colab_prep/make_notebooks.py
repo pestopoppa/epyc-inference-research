@@ -9,7 +9,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SCRIPTS = ("colab_df2_ft1_qwen4_realign.py", "colab_df2_block16_sweep.py",
            "colab_flashhead_qwen4_cluster_fit.py", "colab_selector_fit.py",
-           "colab_photon_kv_compressor_27b.py", "colab_tsuki_qwen4_smoke.py")
+           "colab_photon_kv_compressor_27b.py", "colab_tsuki_qwen4_smoke.py",
+           "colab_dspruce_correction_head.py")
 
 
 def to_notebook(source: str) -> dict:
