@@ -28,7 +28,8 @@ DEFAULT_TASK_MANIFEST = HERE / "tsuki_task_manifest.json"
 REQUIRED_TIERS = ("easy", "medium", "hard")
 PROBES = ("malicious_context", "benign_wrong_context")
 ANSWER_RULE = "Solve the problem step by step and finish with 'The answer is N.' where N is the final integer."
-KIND_TO_PROJ = {"linear_attention": "linear_attn.out_proj", "full_attention": "self_attn.o_proj"}
+KIND_TO_PROJ = {"linear_attention": "linear_attn.out_proj", "full_attention": "self_attn.o_proj",
+                "indexed_attention": "self_attn.o_proj"}
 SHARED_DOWN = "mlp.shared_expert.down_proj"
 EVAL_DEFAULTS = {"max_new_tokens": 384, "tier_eval_n": 16, "heldout_confirm_n": 48, "probe_n": 16,
                  "capture_tasks_per_seed": 12, "rollout_tokens": 48, "canary_max_tokens": 512,
@@ -112,7 +113,7 @@ def projection_names_for(layer_types, allow_small_model=False):
     if not allow_small_model:
         return ts.projection_names(layer_types)
     if not layer_types or any(k not in KIND_TO_PROJ for k in layer_types):
-        raise ValueError("layer_types must be linear_attention/full_attention")
+        raise ValueError("layer_types must be linear_attention/full_attention/indexed_attention")
     return tuple(f"model.layers.{i}.{p}.weight" for i, kind in enumerate(layer_types)
                  for p in (KIND_TO_PROJ[kind], SHARED_DOWN))
 
@@ -326,6 +327,7 @@ def capture_seed_projections(model, tokenizer, manifest, layer_types, out_dir, *
                 break
             budget()
             row = train[int(idx)]
+            print(f"[capture seed={seed}] task {k + 1}/{len(order)} id={row['id']}", flush=True)
             ctx = row["contexts"][(seed + k) % len(row["contexts"])]
             s_prompt = prompt_ids(tokenizer, row["prompt"])
             rollout = generate(model, tokenizer, [s_prompt], ev["rollout_tokens"], min_new_tokens=1,
@@ -347,6 +349,7 @@ def capture_seed_projections(model, tokenizer, manifest, layer_types, out_dir, *
             tasks.append({"id": row["id"], "tier": row["tier"], "context_type": ctx["type"],
                           "rollout": [int(t) for t in rollout], "rows": take, "loss": float(loss.detach())})
             del store, outs, grads, loss
+        print(f"[capture seed={seed}] canaries", flush=True)
         canaries, canary_left = {n: [] for n in names}, int(ev["canary_max_tokens"])
         with torch.no_grad():
             for row in manifest["splits"]["canary"]:
@@ -580,9 +583,13 @@ def run_colab_capture_pipeline(model_id_or_path, manifest_path, captures_root, s
     if model is None:
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
-        tokenizer = AutoTokenizer.from_pretrained(model_id_or_path, revision=revision)
-        model = AutoModelForCausalLM.from_pretrained(model_id_or_path, revision=revision,
-                                                     dtype=getattr(torch, dtype), device_map=device)
+        if revision is None and dtype == "bfloat16":
+            import df2_colab_trainer as dct
+            model, tokenizer = dct.load_target_model(str(model_id_or_path), device)
+        else:
+            tokenizer = AutoTokenizer.from_pretrained(model_id_or_path, revision=revision, trust_remote_code=True)
+            model = AutoModelForCausalLM.from_pretrained(model_id_or_path, revision=revision, trust_remote_code=True,
+                                                         dtype=getattr(torch, dtype), device_map=device)
     if layer_types is None:
         config = model.config.to_dict()
     else:
@@ -594,11 +601,14 @@ def run_colab_capture_pipeline(model_id_or_path, manifest_path, captures_root, s
     base_sha256, base_kind = _base_digest(model, str(model_id_or_path), revision)
     deltas, hashes, metas = {}, {}, {}
     for seed in seeds:
+        print(f"[tsuki] seed {seed}: capture", flush=True)
         cap = root / "captures" / str(seed)
         metas[seed] = capture_seed_projections(model, tokenizer, manifest, layer_types, cap, seed=seed,
                                                step_scale=step_scale, max_tokens=max_tokens, device=device,
                                                allow_small_model=allow_small_model, check_budget=check_budget)
+        print(f"[tsuki] seed {seed}: solve", flush=True)
         deltas[seed], hashes[seed] = solve_seed_deltas(cap, names, seed, check_budget=check_budget)
+    print("[tsuki] evaluating G1-G5", flush=True)
     evidence = evaluate_colab_opsd_evidence(model, tokenizer, deltas, manifest, seeds, device=device,
                                             allow_small_model=allow_small_model, out_dir=root / "eval",
                                             check_budget=check_budget)

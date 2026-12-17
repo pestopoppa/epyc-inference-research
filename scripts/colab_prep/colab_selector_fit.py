@@ -146,8 +146,12 @@ def load_base_selector(drafter_dir: Path) -> dict:
     for path in sorted(drafter_dir.glob("*.safetensors")):
         header, base = read_safetensors_header(path)
         with open(path, "rb") as f:
-            for name in set(TENSORS) & set(header):
-                info = header[name]
+            for name in TENSORS:
+                bare = name.removeprefix("model.")
+                hkey = next((k for k in (name, bare, "model." + name) if k in header), None)
+                if hkey is None or name in out:
+                    continue
+                info = header[hkey]
                 begin, end = info["data_offsets"]
                 f.seek(base + begin)
                 raw = torch.frombuffer(bytearray(f.read(end - begin)), dtype=torch.uint8)
@@ -408,6 +412,10 @@ def auto_capture(args, m: dict, root: Path) -> dict:
         max_anchors_per_prompt=args.max_anchors_per_prompt, eos_token_id=prof.target.get("eos_token_id"),
         hidden_size=int(prof.target["hidden_size"]))
     del model, drafter
+    __import__("gc").collect()
+    import torch
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
     args.lattice, args.parity_records = geometry["lattice"], geometry["parity"]
     cc.write_atomic(cap / "capture.json", json.dumps({k: v for k, v in geometry.items() if k != "tensor_names"},
                                                      indent=1).encode())

@@ -75,8 +75,8 @@ def validate_budget(max_gpu_hours=3.0, seeds=(0, 1), consumed_gpu_hours=0.0):
 def projection_names(layer_types):
     """Use the pinned HF config, never guess which layers are full attention."""
     if (len(layer_types) != 40 or layer_types.count("linear_attention") != 30
-            or layer_types.count("full_attention") != 10):
-        raise ValueError("Qwen4 requires 40 layers: 30 GDN + 10 QSA")
+            or layer_types.count("full_attention") + layer_types.count("indexed_attention") != 10):
+        raise ValueError("Qwen4 requires 40 layers: 30 GDN + 10 QSA/indexed attention")
     names = []
     for i, kind in enumerate(layer_types):
         prefix = f"model.layers.{i}."
@@ -324,6 +324,8 @@ def main(argv=None, *, model=None, tokenizer=None, device=None):
     p.add_argument("--work-dir", default="tsuki-work", help="auto mode: config/captures/evidence root")
     p.add_argument("--proxy-host", default="127.0.0.1")
     p.add_argument("--max-gpu-hours", type=float, default=3.0)
+    p.add_argument("--shared-vm-budget", action="store_true",
+                   help="count only this job's wall-clock against --max-gpu-hours, not VM uptime")
     p.add_argument("--seeds", nargs="+", type=int, default=[0, 1])
     p.add_argument("--max-tokens", type=int, default=256)
     p.add_argument("--operator-k4-ruling", default=DEFAULT_RULING,
@@ -336,7 +338,8 @@ def main(argv=None, *, model=None, tokenizer=None, device=None):
         p.error("--captures requires --config, --evidence and --base-sha256")
     cc.require_colab()
     # Disposable VM uptime includes downloads/setup and all seeds, never resets on resume.
-    started, age = time.monotonic(), cc.vm_uptime_s()
+    started, vm_uptime = time.monotonic(), cc.vm_uptime_s()
+    age = 0.0 if args.shared_vm_budget else vm_uptime
     validate_budget(args.max_gpu_hours, args.seeds, age / 3600)
 
     def check_budget():
@@ -382,6 +385,8 @@ def main(argv=None, *, model=None, tokenizer=None, device=None):
                      "task_manifest_sha256": cc.sha256_file(Path(args.task_manifest)),
                      "base_sha256_kind": "operator" if args.base_sha256 else run["base_sha256_kind"],
                      "g6_status": "pending_local_host: run tsuki_merge_gguf.py + tsuki_local_eval.py on MI210 and ZEN5"}
+        if args.shared_vm_budget:
+            extra = {**extra, "vm_uptime_at_start_s": round(vm_uptime, 2), "budget_scope": "job_only_shared_vm"}
         for seed, (deltas, hashes) in solved.items():
             export_delta(Path(args.output) / str(seed), deltas, types, evidence,
                          {"base_sha256": base_sha256, "config_sha256": cc.sha256_file(config_path),

@@ -49,6 +49,8 @@ HC_MIX_ATTRS = ("hc_attn_mix", "attn_mix", "attn_hc_mix", "hc_attn_pre", "attn_h
 LAYER_PATHS = ("model.layers", "model.language_model.layers", "language_model.model.layers",
                "model.model.layers", "transformer.h", "layers")
 NORM_PATHS = ("model.norm", "model.language_model.norm", "language_model.model.norm", "model.model.norm",
+              "model.hyper_connection_mixer", "model.language_model.hyper_connection_mixer",
+              "language_model.model.hyper_connection_mixer", "hyper_connection_mixer",
               "transformer.ln_f", "norm")
 # gguf-py GGUFValueType / GGMLQuantizationType codes (also used by the no-gguf fallback writer)
 U32, I32, F32V, BOOL, STR, ARR = 4, 5, 6, 7, 8, 9
@@ -1120,11 +1122,16 @@ class _TapCapture:
         self.layers = find_layers(model)
         self.ids = [int(t) for t in target_layer_ids]
         self.tap_source, self.hc, self.hidden, self.tap_fn = tap_source, int(hc_streams), hidden_size, tap_fn
-        self.feats, self.final, self.used, self.handles = {}, None, set(), []
+        self.feats, self.final, self.used, self.handles, self.enabled = {}, None, set(), [], False
         for tid in self.ids:
             if tid + 1 < len(self.layers):
                 layer = self.layers[tid + 1]
-                self.handles.append(layer.register_forward_pre_hook(self._pre(tid, layer), with_kwargs=True))
+                hc_mod = getattr(layer, "attn_hyper_connection", None) \
+                    if tap_fn is None and tap_source == "attn_mix" else None
+                if hc_mod is not None:
+                    self.handles.append(hc_mod.register_forward_hook(self._post_mixed(tid)))
+                else:
+                    self.handles.append(layer.register_forward_pre_hook(self._pre(tid, layer), with_kwargs=True))
             else:
                 self.handles.append(self.layers[tid].register_forward_hook(self._post(tid)))
         norm = next((n for n in (_attr_path(model, p) for p in NORM_PATHS) if n is not None), None)
@@ -1139,30 +1146,48 @@ class _TapCapture:
         else:
             y, used = reduce_streams(x, layer, self.tap_source, self.hc, self.hidden)
         self.used.add(used)
-        self.feats[tid] = y.detach().float()
+        self.feats[tid] = y.detach().float().cpu()
+
+    def _post_mixed(self, tid):
+        def hook(mod, args, out):
+            if not self.enabled:
+                return
+            y = out[0] if isinstance(out, (tuple, list)) else out
+            self.used.add("attn_mix")
+            self.feats[tid] = y.detach().float().cpu()
+        return hook
 
     def _pre(self, tid, layer):
         def hook(mod, args, kwargs):
+            if not self.enabled:
+                return
             x = args[0] if args else kwargs.get("hidden_states")
             self._store(tid, x, layer)
         return hook
 
     def _post(self, tid):
         def hook(mod, args, out):
+            if not self.enabled:
+                return
             self._store(tid, out[0] if isinstance(out, (tuple, list)) else out, None)
         return hook
 
     def _final(self, mod, args, out):
+        if not self.enabled:
+            return
         x = out[0] if isinstance(out, (tuple, list)) else out
         if x.dim() == 4:
             x = x.mean(-2)
-        self.final = x.detach().float()
+        self.final = x.detach().float().cpu()
 
     def run(self, model, ids):
         import torch
-        self.feats, self.final = {}, None
-        with torch.no_grad():
-            out = model(input_ids=ids)
+        self.feats, self.final, self.enabled = {}, None, True
+        try:
+            with torch.no_grad():
+                out = model(input_ids=ids)
+        finally:
+            self.enabled = False
         missing = [t for t in self.ids if t not in self.feats]
         if missing:
             raise cc.GateError(f"taps {missing} did not fire")
@@ -1199,11 +1224,14 @@ def capture_target_features_to_shard(model, prompt_token_ids, target_layer_ids, 
     cap = _TapCapture(model, target_layer_ids, tap_source, hc_streams, hidden_size, tap_fn, include_final)
     writer = None
     try:
-        for p in _prompt_list(prompt_token_ids):
+        plist = _prompt_list(prompt_token_ids)
+        for pi, p in enumerate(plist, 1):
+            t0 = time.monotonic()
             comp = p["completion_tokens"]
             if comp is None:
                 comp = _greedy_generate(model, p["prompt_tokens"], max_new_tokens, eos_token_id, device)
             if not comp:
+                print(f"[capture {pi}/{len(plist)}] id={p['id']} EMPTY", flush=True)
                 continue
             toks = p["prompt_tokens"] + [int(x) for x in comp]
             feats, final, _ = cap.run(model, torch.tensor([toks], dtype=torch.long, device=device))
@@ -1214,6 +1242,10 @@ def capture_target_features_to_shard(model, prompt_token_ids, target_layer_ids, 
                                      model=model_name)
             writer.add(p["id"], np.asarray(toks), feats.cpu().numpy(), len(p["prompt_tokens"]),
                        None if final is None else final.cpu().numpy())
+            if pi <= 3 or pi % 4 == 0 or pi == len(plist):
+                dt = time.monotonic() - t0
+                print(f"[capture {pi}/{len(plist)}] id={p['id']} p={len(p['prompt_tokens'])} c={len(comp)} "
+                      f"dt={dt:.1f}s ({len(comp) / max(dt, 1e-3):.1f} tok/s)", flush=True)
     finally:
         cap.close()
     if writer is None:
@@ -1259,10 +1291,15 @@ def capture_selector_lattice_and_parity(target_model, drafter, prompt_token_ids,
     records = []
     dt = next(drafter.parameters()).dtype
     try:
-        for p in _prompt_list(prompt_token_ids):
+        plist = _prompt_list(prompt_token_ids)
+        completions_path = Path(out_parity_jsonl).parent / "completions.jsonl"
+        for pi, p in enumerate(plist, 1):
+            t0 = time.monotonic()
             comp = p["completion_tokens"]
-            if comp is None:
+            generated = comp is None
+            if generated:
                 comp = _greedy_generate(target_model, p["prompt_tokens"], max_new_tokens, eos_token_id, device)
+            t1 = time.monotonic()
             toks_l = p["prompt_tokens"] + [int(x) for x in comp]
             n, ls = len(toks_l), len(p["prompt_tokens"])
             toks = torch.tensor(toks_l, dtype=torch.long, device=device)
@@ -1290,12 +1327,23 @@ def capture_selector_lattice_and_parity(target_model, drafter, prompt_token_ids,
                 draft = picks[row].tolist()
                 ver = torch.tensor([toks_l[:anc + 1] + draft], dtype=torch.long, device=device)
                 with torch.no_grad():
-                    tgt = _logits(target_model(input_ids=ver))[0, anc:anc + len(draft)].float().argmax(-1).tolist()
+                    if hasattr(target_model, "config") and hasattr(target_model.config, "to_dict"):
+                        lg_v = _logits(target_model(input_ids=ver, use_cache=False, logits_to_keep=len(draft) + 1))
+                        tgt = lg_v[0, :len(draft)].float().argmax(-1).tolist()
+                    else:
+                        tgt = _logits(target_model(input_ids=ver))[0, anc:anc + len(draft)].float().argmax(-1).tolist()
                 live = 0
                 while live < len(draft) and draft[live] == tgt[live]:
                     live += 1
                 records.append({"step": len(records), "prompt_id": p["id"], "anchor": anc, "block_size": block_size,
                                 "draft_tokens": draft, "target_tokens": tgt, "live_accepted_count": live})
+            completions_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(completions_path, "a") as fh:
+                fh.write(json.dumps({"id": p["id"], "prompt_tokens": list(p["prompt_tokens"]),
+                                     "completion_tokens": [int(x) for x in comp]}) + "\n")
+            if pi <= 3 or pi % 4 == 0 or pi == len(plist):
+                print(f"[sel-capture {pi}/{len(plist)}] id={p['id']} gen={generated} c={len(comp)} "
+                      f"anc={len(anchors)} gen_s={t1 - t0:.1f}s ver_s={time.monotonic() - t1:.1f}s", flush=True)
     finally:
         cap.close()
     if not records:
@@ -1318,6 +1366,22 @@ def capture_selector_lattice_and_parity(target_model, drafter, prompt_token_ids,
             "lattice_sha256": hashlib.sha256(out_lattice_pt.read_bytes()).hexdigest()}
 
 
+def _move_module_except(module, device: str, skip_prefixes: set[str], prefix: str = ""):
+    if prefix in skip_prefixes:
+        return
+    if (prefix and not any(s.startswith(prefix + ".") for s in skip_prefixes)) or (not prefix and not skip_prefixes):
+        module.to(device)
+        return
+    for name, param in list(module._parameters.items()):
+        if param is not None and (f"{prefix}.{name}" if prefix else name) not in skip_prefixes:
+            param.data = param.data.to(device)
+    for name, buf in list(module._buffers.items()):
+        if buf is not None and (f"{prefix}.{name}" if prefix else name) not in skip_prefixes:
+            module._buffers[name] = buf.to(device)
+    for name, child in module.named_children():
+        _move_module_except(child, device, skip_prefixes, f"{prefix}.{name}" if prefix else name)
+
+
 # %% ------------------------------------------------------------------------------------------ Colab glue
 def load_target_model(spec: str, device: str = "cuda"):
     """(model, tokenizer|None): 'module:factory' (returns a module or (module, tokenizer)) or an HF id/dir."""
@@ -1328,9 +1392,39 @@ def load_target_model(spec: str, device: str = "cuda"):
         got = getattr(importlib.import_module(mod), fn)()
         model, tok = got if isinstance(got, tuple) else (got, None)
         return model.to(device).eval(), tok
-    from transformers import AutoModelForCausalLM, AutoTokenizer
-    tok = AutoTokenizer.from_pretrained(spec)
-    model = AutoModelForCausalLM.from_pretrained(spec, torch_dtype=torch.bfloat16,
+    from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
+    tok = AutoTokenizer.from_pretrained(spec, trust_remote_code=True)
+    if str(device).startswith("cuda") and torch.cuda.is_available():
+        try:
+            from accelerate import init_empty_weights
+            cfg = AutoConfig.from_pretrained(spec, trust_remote_code=True)
+            with init_empty_weights():
+                empty = AutoModelForCausalLM.from_config(cfg, trust_remote_code=True, dtype=torch.bfloat16)
+            ngram_mods = {
+                n for n, m in empty.named_modules()
+                if n.endswith(".ngram_embedding") and sum(p.numel() for p in m.parameters()) * 2 > 8_000_000_000
+            }
+            non_ngram_bytes = sum(
+                p.numel() for n, p in empty.named_parameters()
+                if not any(n == nm or n.startswith(nm + ".") for nm in ngram_mods)
+            ) * 2
+            vram_bytes = torch.cuda.get_device_properties(0).total_memory
+            del empty
+            if ngram_mods and non_ngram_bytes < vram_bytes * 0.88:
+                print(f"[load_target_model] loading to CPU then placing {non_ngram_bytes/1e9:.1f} GB on cuda:0; keeping {sorted(ngram_mods)} on CPU (native explicit-device lookup, no accelerate offload hook)", flush=True)
+                t0 = time.monotonic()
+                model = AutoModelForCausalLM.from_pretrained(spec, dtype=torch.bfloat16, trust_remote_code=True,
+                                                             low_cpu_mem_usage=True, device_map="cpu")
+                print(f"[load_target_model] CPU load done in {time.monotonic()-t0:.1f}s; moving active weights to cuda:0...", flush=True)
+                t1 = time.monotonic()
+                _move_module_except(model, "cuda:0", ngram_mods)
+                torch.cuda.synchronize()
+                print(f"[load_target_model] GPU placement done in {time.monotonic()-t1:.1f}s; allocated={torch.cuda.memory_allocated()/1e9:.1f} GB", flush=True)
+                return model.eval(), tok
+        except Exception as exc:
+            print(f"[load_target_model] custom ngram-CPU placement skipped ({exc}); falling back to device_map=auto", flush=True)
+    model = AutoModelForCausalLM.from_pretrained(spec, dtype=torch.bfloat16, trust_remote_code=True,
+                                                 low_cpu_mem_usage=True,
                                                  device_map="auto" if str(device).startswith("cuda") else None)
     return model.eval(), tok
 

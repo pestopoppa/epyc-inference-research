@@ -174,6 +174,10 @@ def main(argv=None) -> int:
     adapter = cc.load_adapter(args.trainer, manifest=m, phase=args.phase, **kwargs)
     kwargs.clear()                              # drop the capture-time target model before training
     __import__("gc").collect()
+    import torch
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+        torch.cuda.reset_peak_memory_stats()
     binding = {"phase": args.phase, "data": cc.sha256_file(Path(data_manifest)),
                "target": m["target"]["model_id"]}
     if args.phase == 2 and read_decision(root).get("data") != binding["data"]:
