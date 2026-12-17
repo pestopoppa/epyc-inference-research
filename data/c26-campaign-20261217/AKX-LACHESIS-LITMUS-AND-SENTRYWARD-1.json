@@ -1,0 +1,53 @@
+{
+  "adapter_examples": [
+    {
+      "concept": "async_copy_complete",
+      "detail": "vmcnt(0)",
+      "gfx90a_event": "s_waitcnt",
+      "status": "MAPPED_ADVISORY"
+    },
+    {
+      "concept": "shared_memory_complete",
+      "detail": "lgkmcnt(0)",
+      "gfx90a_event": "s_waitcnt",
+      "status": "MAPPED_ADVISORY"
+    },
+    {
+      "concept": "workgroup_barrier",
+      "detail": "workgroup",
+      "gfx90a_event": "s_barrier",
+      "status": "MAPPED_ADVISORY"
+    },
+    {
+      "concept": "unknown_ptx",
+      "reason": "unmapped_ptx_construct",
+      "status": "UNSUPPORTED"
+    }
+  ],
+  "autonomous_search_loop_status": "HARD_HELD",
+  "litmus": {
+    "lds_reuse": {
+      "positive": {
+        "reason": "bounded_pattern_matched",
+        "status": "PASS"
+      },
+      "weakened": {
+        "reason": "ordering_or_event_mismatch",
+        "status": "FAIL"
+      }
+    },
+    "publication": {
+      "positive": {
+        "reason": "bounded_pattern_matched",
+        "status": "PASS"
+      },
+      "weakened": {
+        "reason": "ordering_or_event_mismatch",
+        "status": "FAIL"
+      }
+    }
+  },
+  "receipt_validation": "available; no real experiment receipt supplied",
+  "schema": "akx-lachesis-litmus-sentryward-report/v1",
+  "scope": "synthetic bounded fixtures; no hardware execution or proof"
+}
