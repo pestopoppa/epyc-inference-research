@@ -1,0 +1,492 @@
+{
+  "deterministic": true,
+  "ocyroe_lse": {
+    "cases": [
+      {
+        "head_dim": 8,
+        "max_abs_err": 3.331e-16,
+        "max_rel_err": 3.819e-15,
+        "nodes": 7,
+        "prefix_len": 1,
+        "topology": "chain"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 6.661e-16,
+        "max_rel_err": 8.434e-15,
+        "nodes": 7,
+        "prefix_len": 17,
+        "topology": "chain"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 6.661e-16,
+        "max_rel_err": 2.848e-14,
+        "nodes": 7,
+        "prefix_len": 128,
+        "topology": "chain"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 4.441e-16,
+        "max_rel_err": 2.109e-14,
+        "nodes": 16,
+        "prefix_len": 1,
+        "topology": "chain"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 3.886e-16,
+        "max_rel_err": 1.932e-13,
+        "nodes": 16,
+        "prefix_len": 17,
+        "topology": "chain"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 9.992e-16,
+        "max_rel_err": 1.6e-13,
+        "nodes": 16,
+        "prefix_len": 128,
+        "topology": "chain"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 6.661e-16,
+        "max_rel_err": 8.981e-15,
+        "nodes": 31,
+        "prefix_len": 1,
+        "topology": "chain"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 5.551e-16,
+        "max_rel_err": 1.962e-14,
+        "nodes": 31,
+        "prefix_len": 17,
+        "topology": "chain"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 8.882e-16,
+        "max_rel_err": 1.882e-14,
+        "nodes": 31,
+        "prefix_len": 128,
+        "topology": "chain"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 2.22e-16,
+        "max_rel_err": 3.111e-15,
+        "nodes": 7,
+        "prefix_len": 1,
+        "topology": "binary"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 2.776e-16,
+        "max_rel_err": 1.599e-13,
+        "nodes": 7,
+        "prefix_len": 17,
+        "topology": "binary"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 3.331e-16,
+        "max_rel_err": 5.829e-14,
+        "nodes": 7,
+        "prefix_len": 128,
+        "topology": "binary"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 4.441e-16,
+        "max_rel_err": 7.345e-15,
+        "nodes": 16,
+        "prefix_len": 1,
+        "topology": "binary"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 3.331e-16,
+        "max_rel_err": 7.485e-15,
+        "nodes": 16,
+        "prefix_len": 17,
+        "topology": "binary"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 1.943e-16,
+        "max_rel_err": 3.655e-14,
+        "nodes": 16,
+        "prefix_len": 128,
+        "topology": "binary"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 6.661e-16,
+        "max_rel_err": 2.75e-14,
+        "nodes": 31,
+        "prefix_len": 1,
+        "topology": "binary"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 4.441e-16,
+        "max_rel_err": 5.287e-14,
+        "nodes": 31,
+        "prefix_len": 17,
+        "topology": "binary"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 4.996e-16,
+        "max_rel_err": 2.277e-14,
+        "nodes": 31,
+        "prefix_len": 128,
+        "topology": "binary"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 2.22e-16,
+        "max_rel_err": 1.529e-15,
+        "nodes": 7,
+        "prefix_len": 1,
+        "topology": "wide"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 5.551e-16,
+        "max_rel_err": 3.554e-15,
+        "nodes": 7,
+        "prefix_len": 17,
+        "topology": "wide"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 5.551e-16,
+        "max_rel_err": 3.395e-15,
+        "nodes": 7,
+        "prefix_len": 128,
+        "topology": "wide"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 4.441e-16,
+        "max_rel_err": 4.391e-15,
+        "nodes": 16,
+        "prefix_len": 1,
+        "topology": "wide"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 5.551e-16,
+        "max_rel_err": 9.565e-14,
+        "nodes": 16,
+        "prefix_len": 17,
+        "topology": "wide"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 2.776e-16,
+        "max_rel_err": 1.063e-14,
+        "nodes": 16,
+        "prefix_len": 128,
+        "topology": "wide"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 1.332e-15,
+        "max_rel_err": 4.865e-13,
+        "nodes": 31,
+        "prefix_len": 1,
+        "topology": "wide"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 6.661e-16,
+        "max_rel_err": 2.194e-12,
+        "nodes": 31,
+        "prefix_len": 17,
+        "topology": "wide"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 4.996e-16,
+        "max_rel_err": 3.111e-14,
+        "nodes": 31,
+        "prefix_len": 128,
+        "topology": "wide"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 5.551e-16,
+        "max_rel_err": 5.845e-16,
+        "nodes": 7,
+        "prefix_len": 1,
+        "topology": "forest"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 4.441e-16,
+        "max_rel_err": 6.33e-15,
+        "nodes": 7,
+        "prefix_len": 17,
+        "topology": "forest"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 4.441e-16,
+        "max_rel_err": 4.168e-15,
+        "nodes": 7,
+        "prefix_len": 128,
+        "topology": "forest"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 4.441e-16,
+        "max_rel_err": 1.272e-15,
+        "nodes": 16,
+        "prefix_len": 1,
+        "topology": "forest"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 4.441e-16,
+        "max_rel_err": 3.13e-15,
+        "nodes": 16,
+        "prefix_len": 17,
+        "topology": "forest"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 3.331e-16,
+        "max_rel_err": 1.446e-13,
+        "nodes": 16,
+        "prefix_len": 128,
+        "topology": "forest"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 5.551e-16,
+        "max_rel_err": 2.092e-14,
+        "nodes": 31,
+        "prefix_len": 1,
+        "topology": "forest"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 6.661e-16,
+        "max_rel_err": 2.109e-13,
+        "nodes": 31,
+        "prefix_len": 17,
+        "topology": "forest"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 4.441e-16,
+        "max_rel_err": 7.361e-14,
+        "nodes": 31,
+        "prefix_len": 128,
+        "topology": "forest"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 4.441e-16,
+        "max_rel_err": 2.865e-15,
+        "nodes": 7,
+        "prefix_len": 1,
+        "topology": "skewed"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 4.441e-16,
+        "max_rel_err": 9.019e-15,
+        "nodes": 7,
+        "prefix_len": 17,
+        "topology": "skewed"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 3.331e-16,
+        "max_rel_err": 1.185e-14,
+        "nodes": 7,
+        "prefix_len": 128,
+        "topology": "skewed"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 4.441e-16,
+        "max_rel_err": 6.19e-15,
+        "nodes": 16,
+        "prefix_len": 1,
+        "topology": "skewed"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 5.551e-16,
+        "max_rel_err": 7.586e-14,
+        "nodes": 16,
+        "prefix_len": 17,
+        "topology": "skewed"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 4.163e-16,
+        "max_rel_err": 9.639e-14,
+        "nodes": 16,
+        "prefix_len": 128,
+        "topology": "skewed"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 4.441e-16,
+        "max_rel_err": 2.549e-14,
+        "nodes": 31,
+        "prefix_len": 1,
+        "topology": "skewed"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 4.441e-16,
+        "max_rel_err": 5.124e-14,
+        "nodes": 31,
+        "prefix_len": 17,
+        "topology": "skewed"
+      },
+      {
+        "head_dim": 8,
+        "max_abs_err": 4.441e-16,
+        "max_rel_err": 3.033e-14,
+        "nodes": 31,
+        "prefix_len": 128,
+        "topology": "skewed"
+      }
+    ],
+    "dtype": "python float64",
+    "n_cases": 45,
+    "parity_pass_abs_1e-12": true,
+    "provenance": {
+      "algorithm_source": "PDF sections 3.2-3.3 (PDF-supported, not machine-anchored)",
+      "anchored_html_note": "1659-char titleless HTML boilerplate with arXiv id + conversion error; no abstract/claims",
+      "anchored_html_substantive": false,
+      "arxiv_id": "2612.26162v1",
+      "intake_id": "intake-4186",
+      "measures_wallclock": false,
+      "merge_formula": "(exp(lP-m)*OP + exp(lT-m)*OT)/(exp(lP-m)+exp(lT-m)), m=max(lP,lT)",
+      "pdf_speedups_used": false,
+      "pdf_text_truncated_at_chars": 60000,
+      "pdf_truncation_note": "ends mid-Table 9, page 14 of declared 15",
+      "reference": "exact full-tree attention (single softmax over prefix + ancestor-masked suffix)",
+      "speedup_claims_recorded": null,
+      "status": "experimental-equivalence-microprobe; provenance repair pending"
+    },
+    "worst_max_abs_err": 1.332e-15,
+    "worst_max_rel_err": 2.194e-12
+  },
+  "retree": {
+    "arms": {
+      "combined": {
+        "blocked": {
+          "floor": 36,
+          "freq": 28,
+          "stop": 0,
+          "syntax": 36
+        },
+        "committed_per_round": 4.1739,
+        "gdn_rollback_parity": true,
+        "greedy_event_tv_vs_target": 1.0,
+        "nodes_per_round_set": [
+          12
+        ],
+        "output_identical_to_exact": false,
+        "recoveries": 84,
+        "recoveries_per_round": 0.3043,
+        "rounds": 276,
+        "target_divergence_events": 84,
+        "target_equivalent": false,
+        "token_mismatch_vs_exact": 0.7361
+      },
+      "exact_ak_dtree": {
+        "blocked": {
+          "floor": 0,
+          "freq": 0,
+          "stop": 0,
+          "syntax": 0
+        },
+        "committed_per_round": 2.4615,
+        "gdn_rollback_parity": true,
+        "greedy_event_tv_vs_target": 0.0,
+        "nodes_per_round_set": [
+          12
+        ],
+        "output_identical_to_exact": true,
+        "recoveries": 0,
+        "recoveries_per_round": 0.0,
+        "rounds": 468,
+        "target_divergence_events": 0,
+        "target_equivalent": true,
+        "token_mismatch_vs_exact": 0.0
+      },
+      "guidance_only": {
+        "blocked": {
+          "floor": 0,
+          "freq": 0,
+          "stop": 0,
+          "syntax": 0
+        },
+        "committed_per_round": 4.2353,
+        "gdn_rollback_parity": true,
+        "greedy_event_tv_vs_target": 0.0,
+        "nodes_per_round_set": [
+          12
+        ],
+        "output_identical_to_exact": true,
+        "recoveries": 0,
+        "recoveries_per_round": 0.0,
+        "rounds": 272,
+        "target_divergence_events": 0,
+        "target_equivalent": true,
+        "token_mismatch_vs_exact": 0.0
+      },
+      "recovery_only": {
+        "blocked": {
+          "floor": 0,
+          "freq": 24,
+          "stop": 0,
+          "syntax": 0
+        },
+        "committed_per_round": 3.3103,
+        "gdn_rollback_parity": true,
+        "greedy_event_tv_vs_target": 1.0,
+        "nodes_per_round_set": [
+          12
+        ],
+        "output_identical_to_exact": false,
+        "recoveries": 40,
+        "recoveries_per_round": 0.1149,
+        "rounds": 348,
+        "target_divergence_events": 40,
+        "target_equivalent": false,
+        "token_mismatch_vs_exact": 0.75
+      }
+    },
+    "budget_nodes": 12,
+    "config_key": "toy-v1",
+    "history_frozen": true,
+    "history_pairs": 33,
+    "length": 48,
+    "n_prompts": 24
+  },
+  "scope_note": "Toy offline replay: synthetic hash-seeded target/draft, pure python. No real-model, wall-clock or speedup claims. Target equivalence is NOT claimed for any arm in which recovery fires.",
+  "source_intake": {
+    "ocyroe": [
+      "intake-4186"
+    ],
+    "retree": [
+      "intake-4187",
+      "intake-4239"
+    ]
+  },
+  "spec": "SPEC-RETREE-AND-OCYROE-PROBE-1"
+}
