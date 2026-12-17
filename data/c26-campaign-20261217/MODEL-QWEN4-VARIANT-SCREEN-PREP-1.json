@@ -1,0 +1,96 @@
+{
+  "receipt_id": "MODEL-QWEN4-VARIANT-SCREEN-PREP-1",
+  "status": "offline_plan_only",
+  "training_triggered": false,
+  "inference_executed": false,
+  "production_weights_changed": false,
+  "gate_status": "pending",
+  "variants": {
+    "lean_v3": {
+      "intake": "intake-4197",
+      "formula": "base + 1.15*(Swift-base)",
+      "attention_delta_only": true,
+      "nvfp4_changed": false,
+      "expert_quantization_changed": false,
+      "gates": [
+        "conversion",
+        "load",
+        "metadata_parity",
+        "tensor_diff",
+        "kld_parity"
+      ],
+      "metadata_checklist": [
+        "source_revision_and_sha256",
+        "base_revision_and_sha256",
+        "tensor_names_shapes_dtypes",
+        "architecture_and_quantization",
+        "tokenizer_special_tokens_and_chat_template",
+        "conversion_tool_revision_and_arguments",
+        "loader_revision_and_arguments"
+      ]
+    },
+    "hyperalignment": {
+      "intake": "intake-4200",
+      "adapter": "LoRA",
+      "scale": 1.0,
+      "comparisons": [
+        "base_vs_adapter_dflash2_interactive",
+        "base_vs_adapter_mtp_batch"
+      ],
+      "gates": [
+        "conversion",
+        "load",
+        "metadata_parity",
+        "refusal_recheck",
+        "safety_recheck"
+      ],
+      "metadata_checklist": [
+        "source_revision_and_sha256",
+        "base_revision_and_sha256",
+        "tensor_names_shapes_dtypes",
+        "architecture_and_quantization",
+        "tokenizer_special_tokens_and_chat_template",
+        "conversion_tool_revision_and_arguments",
+        "loader_revision_and_arguments",
+        "adapter_revision_sha256_and_target_modules"
+      ]
+    },
+    "tablefree": {
+      "intake": "intake-4201",
+      "formats": [
+        "Q3_GGUF",
+        "Q4_GGUF"
+      ],
+      "reported_triviaqa_closed_book_drop_pp": -22.9,
+      "evaluation_slices": [
+        "closed_book_trivia",
+        "retrieval_grounded"
+      ],
+      "gates": [
+        "conversion",
+        "load",
+        "metadata_parity",
+        "closed_book_trivia",
+        "retrieval_grounded"
+      ],
+      "metadata_checklist": [
+        "source_revision_and_sha256",
+        "base_revision_and_sha256",
+        "tensor_names_shapes_dtypes",
+        "architecture_and_quantization",
+        "tokenizer_special_tokens_and_chat_template",
+        "conversion_tool_revision_and_arguments",
+        "loader_revision_and_arguments"
+      ]
+    }
+  },
+  "graphene_side_quest_carryover": {
+    "status": "separate_pending_study",
+    "study": [
+      "footprint",
+      "ABI",
+      "thermal"
+    ],
+    "phone_fit_claimed": false
+  }
+}
