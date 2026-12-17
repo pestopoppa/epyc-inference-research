@@ -1,0 +1,354 @@
+{
+  "task": "DS41F-1214-GAP-96T-DSPARK-PREP-1",
+  "offline": true,
+  "live_server_contacted": false,
+  "files": {
+    "model": {
+      "path": "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf",
+      "exists": true,
+      "size_bytes": 5779040
+    },
+    "lora": {
+      "path": "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/lora/DeepSeek-V4.1-Flash-1214-Uncensored-LoRA.gguf",
+      "exists": true,
+      "size_bytes": 459721984
+    },
+    "template": {
+      "path": "/mnt/raid0/llm/models/chat-templates/deepseek-v41-flash-epyc-v1.jinja",
+      "exists": true,
+      "size_bytes": 12011
+    },
+    "binary": {
+      "path": "/mnt/raid0/llm/kernels/builds/cpu-20261215-ds41f1214-v13.1.1/bin/llama-server",
+      "exists": true,
+      "size_bytes": 17912
+    },
+    "dspark_1017": {
+      "path": "/mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf",
+      "exists": true,
+      "size_bytes": 10004006720
+    },
+    "model_shards_found": 10
+  },
+  "arms_48T_vs_96T": [
+    {
+      "arm": "48T",
+      "command": [
+        "numactl",
+        "--interleave=2,3",
+        "taskset",
+        "-c",
+        "48-95",
+        "/mnt/raid0/llm/kernels/builds/cpu-20261215-ds41f1214-v13.1.1/bin/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf",
+        "--lora",
+        "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/lora/DeepSeek-V4.1-Flash-1214-Uncensored-LoRA.gguf",
+        "--chat-template-file",
+        "/mnt/raid0/llm/models/chat-templates/deepseek-v41-flash-epyc-v1.jinja",
+        "-t",
+        "48",
+        "-tb",
+        "48",
+        "-np",
+        "2",
+        "-c",
+        "131072",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0",
+        "--port",
+        "18099"
+      ],
+      "numa_policy": "interleave=2,3",
+      "requires_region_lock": false,
+      "requires_preflight_membw_min_socket_gbs": null,
+      "requires_e22_preflight": false,
+      "requires_dimm_thermal_guard": true,
+      "executed": false
+    },
+    {
+      "arm": "96T",
+      "command": [
+        "numactl",
+        "--interleave=all",
+        "taskset",
+        "-c",
+        "0-95",
+        "/mnt/raid0/llm/kernels/builds/cpu-20261215-ds41f1214-v13.1.1/bin/llama-server",
+        "-m",
+        "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf",
+        "--lora",
+        "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/lora/DeepSeek-V4.1-Flash-1214-Uncensored-LoRA.gguf",
+        "--chat-template-file",
+        "/mnt/raid0/llm/models/chat-templates/deepseek-v41-flash-epyc-v1.jinja",
+        "-t",
+        "96",
+        "-tb",
+        "96",
+        "-np",
+        "2",
+        "-c",
+        "131072",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0",
+        "--port",
+        "18099"
+      ],
+      "numa_policy": "interleave=all",
+      "requires_region_lock": true,
+      "requires_preflight_membw_min_socket_gbs": 420.0,
+      "requires_e22_preflight": true,
+      "requires_dimm_thermal_guard": true,
+      "executed": false
+    }
+  ],
+  "plain_vs_dspark": {
+    "plain": [
+      "numactl",
+      "--interleave=2,3",
+      "taskset",
+      "-c",
+      "48-95",
+      "/mnt/raid0/llm/kernels/builds/cpu-20261215-ds41f1214-v13.1.1/bin/llama-server",
+      "-m",
+      "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/AD-MXFP4/DeepSeek-V4.1-Flash-1214-AD-MXFP4-00001-of-00010.gguf",
+      "--lora",
+      "/mnt/raid0/llm/models/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF/lora/DeepSeek-V4.1-Flash-1214-Uncensored-LoRA.gguf",
+      "--chat-template-file",
+      "/mnt/raid0/llm/models/chat-templates/deepseek-v41-flash-epyc-v1.jinja",
+      "-t",
+      "48",
+      "-tb",
+      "48",
+      "-np",
+      "2",
+      "-c",
+      "131072",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0",
+      "--port",
+      "18099"
+    ],
+    "dspark_1017_on_1214": {
+      "target_id": "1214",
+      "drafter_path": "/mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf",
+      "ok": false,
+      "reason": "REJECT_VERSION_MISMATCH: drafter 1017 cannot be used as a 1214 benchmark; 1017 receipts are historical context only"
+    },
+    "dspark_1214_placeholder": {
+      "target_id": "1214",
+      "drafter_path": "<UNBOUND:compatible-1214-DSpark-drafter.gguf>",
+      "ok": true,
+      "reason": "drafter version matches target"
+    },
+    "note": "Nov 30 1017 feasibility only; never 1214 performance or quality evidence.",
+    "historical_1017_feasibility_context": [
+      "c26_step35g_lid_recheck_ds41f.json",
+      "c26_ds41f_post1129_recheck_59536262b_mmap.json"
+    ],
+    "usable_as_1214_performance": false
+  },
+  "np_table": [
+    {
+      "np": 1,
+      "per_slot_ctx": 65536,
+      "total_c": 65536,
+      "kv_k": "q8_0",
+      "kv_v": "q8_0",
+      "kv_bytes": null,
+      "ttft_s": null,
+      "p95_tpot_ms": null,
+      "steady_overlap_tps": null,
+      "whole_run_wall_aggregate_tps": null,
+      "sum_slot_tps": null
+    },
+    {
+      "np": 2,
+      "per_slot_ctx": 65536,
+      "total_c": 131072,
+      "kv_k": "q8_0",
+      "kv_v": "q8_0",
+      "kv_bytes": null,
+      "ttft_s": null,
+      "p95_tpot_ms": null,
+      "steady_overlap_tps": null,
+      "whole_run_wall_aggregate_tps": null,
+      "sum_slot_tps": null
+    },
+    {
+      "np": 4,
+      "per_slot_ctx": 65536,
+      "total_c": 262144,
+      "kv_k": "q8_0",
+      "kv_v": "q8_0",
+      "kv_bytes": null,
+      "ttft_s": null,
+      "p95_tpot_ms": null,
+      "steady_overlap_tps": null,
+      "whole_run_wall_aggregate_tps": null,
+      "sum_slot_tps": null
+    },
+    {
+      "np": 8,
+      "per_slot_ctx": 65536,
+      "total_c": 524288,
+      "kv_k": "q8_0",
+      "kv_v": "q8_0",
+      "kv_bytes": null,
+      "ttft_s": null,
+      "p95_tpot_ms": null,
+      "steady_overlap_tps": null,
+      "whole_run_wall_aggregate_tps": null,
+      "sum_slot_tps": null
+    },
+    {
+      "np": 16,
+      "per_slot_ctx": 65536,
+      "total_c": 1048576,
+      "kv_k": "q8_0",
+      "kv_v": "q8_0",
+      "kv_bytes": null,
+      "ttft_s": null,
+      "p95_tpot_ms": null,
+      "steady_overlap_tps": null,
+      "whole_run_wall_aggregate_tps": null,
+      "sum_slot_tps": null
+    }
+  ],
+  "accounting_examples": {
+    "nov30_np16": {
+      "steady_overlap_tps": 84.3,
+      "whole_run_wall_aggregate_tps": 26.14,
+      "sum_slot_tps": 52.04,
+      "gap": {
+        "steady_over_whole": 3.225,
+        "mismatch": true,
+        "rule": "never present steady-overlap and whole-run-wall as one throughput"
+      }
+    },
+    "exo_c8": {
+      "implied_per_user": 106.75,
+      "claimed_per_user": 123.1,
+      "rel_diff": 0.1328,
+      "mismatch": true
+    },
+    "exo_c16": {
+      "implied_per_user": 70.44,
+      "claimed_per_user": 80.4,
+      "rel_diff": 0.1239,
+      "mismatch": true
+    }
+  },
+  "thermal_guard_96T_no_sensors": {
+    "mode": "96T",
+    "stop_c": 80.0,
+    "host_alarm_c": 85.0,
+    "readings_c": {},
+    "status": "BLOCKED_NO_DIMM_SENSORS",
+    "ok": false,
+    "missing": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F"
+    ]
+  },
+  "maxcrush": {
+    "capacity": {
+      "backbone_gib": 91.47,
+      "w_43L_mtp_1m_mla_gib": 94.02,
+      "packed_mla_1m_mib": 895.38,
+      "host_engram_ram_gib": 24.32,
+      "single_mi210_gib": 64.0,
+      "full_in_gb_decimal": 100.95,
+      "nominal_96gb_in_gib": 89.41,
+      "nominal_96gb_vs_94_02gib_unit_note": "96 GB decimal = 89.41 GiB < 94.02 GiB; do not conflate GB/GiB",
+      "exceeds_single_mi210_64gib": true,
+      "dual_mi210_no_xgmi_pcie_accounting_required": true,
+      "host_dependence": "optional Engram tables stay in host RAM; not zero host dependence"
+    },
+    "checklist": [
+      {
+        "item": "Obtain codec/decoder access (closed invram-run, NVIDIA-specific kernels): not available locally",
+        "status": "OPEN"
+      },
+      {
+        "item": "Paired KLD vs AD-MXFP4 1214 on identical prompts/tokenizer/template (none in supplied evidence)",
+        "status": "OPEN"
+      },
+      {
+        "item": "Confirm LoRA parity (comparator runs uncensored LoRA; card does not)",
+        "status": "OPEN"
+      },
+      {
+        "item": "GiB/GB device-capacity accounting incl. 1M packed MLA and host Engram RAM",
+        "status": "OPEN"
+      },
+      {
+        "item": "Dual MI210 split: PCIe traffic accounting, no XGMI",
+        "status": "OPEN"
+      },
+      {
+        "item": "Matched 1214 baseline from this prep (not the 1017 artifact)",
+        "status": "OPEN"
+      }
+    ]
+  },
+  "exo_4230": {
+    "claims": [
+      {
+        "intake": "intake-4230",
+        "claim": "single_stream_tps",
+        "value": "~201",
+        "status": "QUARANTINED_STAGE1_UNVERIFIED",
+        "claim_anchors": [],
+        "promotable_to_baseline": false
+      },
+      {
+        "intake": "intake-4230",
+        "claim": "c8_aggregate_tps",
+        "value": "854 (claimed 123.1/user; 854/8=106.75)",
+        "status": "QUARANTINED_STAGE1_UNVERIFIED",
+        "claim_anchors": [],
+        "promotable_to_baseline": false
+      },
+      {
+        "intake": "intake-4230",
+        "claim": "c16_aggregate_tps",
+        "value": "1127 (claimed 80.4/user; 1127/16=70.44)",
+        "status": "QUARANTINED_STAGE1_UNVERIFIED",
+        "claim_anchors": [],
+        "promotable_to_baseline": false
+      },
+      {
+        "intake": "intake-4230",
+        "claim": "c32_aggregate_tps",
+        "value": "~1802",
+        "status": "QUARANTINED_STAGE1_UNVERIFIED",
+        "claim_anchors": [],
+        "promotable_to_baseline": false
+      },
+      {
+        "intake": "intake-4230",
+        "claim": "ttft_25k_s",
+        "value": "5.01",
+        "status": "QUARANTINED_STAGE1_UNVERIFIED",
+        "claim_anchors": [],
+        "promotable_to_baseline": false
+      }
+    ],
+    "quarantine": {
+      "ok": true,
+      "violations": [],
+      "n": 5
+    }
+  }
+}
