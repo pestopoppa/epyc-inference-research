@@ -33,9 +33,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import re
-import sys
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -597,7 +595,7 @@ def setup_model_and_lora(config: MementoTrainingConfig, tokenizer, num_added_tok
 
     print(f"Loading model: {config.model_name_or_path}")
     print(f"  dtype: {config.torch_dtype}")
-    print(f"  device: cpu")
+    print("  device: cpu")
 
     model = AutoModelForCausalLM.from_pretrained(
         config.model_name_or_path,
@@ -672,6 +670,20 @@ def setup_model_and_lora(config: MementoTrainingConfig, tokenizer, num_added_tok
 # ---------------------------------------------------------------------------
 # Training Loop
 # ---------------------------------------------------------------------------
+
+def count_supervised_tokens(labels, ignore_index: int = -100) -> int:
+    """Count supervised positions in the provided label tensor."""
+    return int((labels != ignore_index).sum().item())
+
+
+def scale_accumulated_gradients(params, total_tokens: int) -> None:
+    """Normalize summed token gradients; reject an empty window."""
+    if total_tokens <= 0:
+        raise ValueError("total_tokens must be positive")
+    for param in params:
+        if param.grad is not None:
+            param.grad.div_(total_tokens)
+
 
 def train_stage(
     model,
@@ -800,59 +812,71 @@ def train_stage(
     t_start = time.time()
     for epoch in range(epochs):
         epoch_loss = 0.0
-        n_batches = 0
+        epoch_tokens = 0
         pending = 0
+        pending_tokens = 0
+        window_loss_sum = 0.0
         for step, batch_start in enumerate(range(0, len(train_data), config.per_device_batch_size)):
             batch = train_data[batch_start:batch_start + config.per_device_batch_size]
             inputs = collator(batch)
             inputs = {k: v.to("cpu") for k, v in inputs.items()}
 
+            # Causal LM loss predicts labels from the preceding position.
+            n_tok = count_supervised_tokens(inputs["labels"][..., 1:])
+            if n_tok == 0:
+                continue
             outputs = model(**inputs)
-            loss = outputs.loss / config.gradient_accumulation_steps
+            loss_sum = outputs.loss * n_tok
 
-            # A non-finite loss must never reach backward(): one nan gradient
-            # propagates through clip_grad_norm_ into every LoRA weight and
-            # silently kills the run. The prompt-only filter above removes the
-            # known cause; this catches anything else.
-            if not torch.isfinite(loss):
+            # Never propagate a non-finite loss into the accumulated gradients.
+            if not torch.isfinite(loss_sum):
                 n_nonfinite += 1
                 print(f"  [WARN] non-finite loss at step {step}; sample skipped")
                 continue
 
-            loss.backward()
-            epoch_loss += loss.item()
-            loss_history.append(loss.item() * config.gradient_accumulation_steps)
-            n_batches += 1
+            loss_sum.backward()
+            value = loss_sum.item()
+            epoch_loss += value
+            epoch_tokens += n_tok
+            window_loss_sum += value
+            pending_tokens += n_tok
             pending += 1
 
             if pending == config.gradient_accumulation_steps:
+                # Unequal supervised-token counts: global summed token loss /
+                # total accumulated supervised tokens, before clipping.
+                scale_accumulated_gradients(trainable, pending_tokens)
                 torch.nn.utils.clip_grad_norm_(trainable, config.max_grad_norm)
                 optimizer.step()
                 scheduler.step()
                 optimizer.zero_grad()
                 global_step += 1
+                window_mean = window_loss_sum / pending_tokens
+                loss_history.append(window_mean)
+                if global_step % max(1, config.logging_steps) == 0:
+                    print(
+                        f"  Epoch {epoch+1}/{epochs}, Step {step}, "
+                        f"Loss: {window_mean:.4f}, {time.time() - t_start:.1f}s",
+                        flush=True,
+                    )
                 pending = 0
+                pending_tokens = 0
+                window_loss_sum = 0.0
 
-            if step % max(1, config.logging_steps) == 0:
-                print(
-                    f"  Epoch {epoch+1}/{epochs}, Step {step}, "
-                    f"seq {inputs['input_ids'].shape[1]}, "
-                    f"Loss: {loss.item() * config.gradient_accumulation_steps:.4f}, "
-                    f"{time.time() - t_start:.1f}s",
-                    flush=True,
-                )
-
-        # Flush a partial accumulation window. Without this the gradients from
-        # the tail of the epoch are discarded by the next zero_grad().
-        if pending:
+        # Apply the same token normalization to a partial final window.
+        if pending and pending_tokens > 0:
+            scale_accumulated_gradients(trainable, pending_tokens)
             torch.nn.utils.clip_grad_norm_(trainable, config.max_grad_norm)
             optimizer.step()
             scheduler.step()
             optimizer.zero_grad()
             global_step += 1
+            window_mean = window_loss_sum / pending_tokens
+            loss_history.append(window_mean)
+            print(f"  Epoch {epoch+1} partial window loss: {window_mean:.4f}")
 
-        avg_loss = epoch_loss / max(n_batches, 1)
-        print(f"  Epoch {epoch+1} avg loss: {avg_loss * config.gradient_accumulation_steps:.4f}")
+        avg_loss = epoch_loss / max(epoch_tokens, 1)
+        print(f"  Epoch {epoch+1} avg loss: {avg_loss:.4f}")
 
         # Save adapter checkpoint after each epoch
         epoch_dir = output_dir / f"epoch-{epoch+1}"
@@ -1187,7 +1211,7 @@ def dry_run(config: MementoTrainingConfig):
     print("\n[1/6] Loading dataset...")
     data = load_parquet_dataset(DATA_DIR, max_samples=100)
     print(f"  Sample record keys: {list(data[0].keys())}")
-    print(f"  Domain distribution: ", end="")
+    print("  Domain distribution: ", end="")
     domains = {}
     for r in data:
         domains[r["domain"]] = domains.get(r["domain"], 0) + 1
@@ -1214,7 +1238,7 @@ def dry_run(config: MementoTrainingConfig):
         )
 
         # 4. Tokenization test
-        print(f"\n[4/6] Tokenization test...")
+        print("\n[4/6] Tokenization test...")
         messages = format_as_chat(sample)
         encoded = tokenizer.apply_chat_template(
             messages,
@@ -1233,7 +1257,7 @@ def dry_run(config: MementoTrainingConfig):
         print(f"  Block starts in tokenized: {block_count_in_tokens}")
 
         # 5. Collator test
-        print(f"\n[5/6] Collator test...")
+        print("\n[5/6] Collator test...")
         collator = MementoDataCollator(tokenizer, config.stage1_max_seq_len)
         batch = collator(data[:2])
         print(f"  input_ids shape: {batch['input_ids'].shape}")
@@ -1241,7 +1265,7 @@ def dry_run(config: MementoTrainingConfig):
         print(f"  attention_mask shape: {batch['attention_mask'].shape}")
 
         # Test memento attention mask
-        print(f"\n  Testing memento attention mask (Stage 2)...")
+        print("\n  Testing memento attention mask (Stage 2)...")
         collator_s2 = MementoDataCollator(
             tokenizer, config.stage2_max_seq_len, use_memento_attention=True
         )
@@ -1262,7 +1286,7 @@ def dry_run(config: MementoTrainingConfig):
         tokenizer = None
 
     # 6. Config summary
-    print(f"\n[6/6] Training configuration summary")
+    print("\n[6/6] Training configuration summary")
     print(f"  Model: {config.model_name_or_path}")
     print(f"  LoRA rank: {config.lora_rank}")
     print(f"  LoRA alpha: {config.lora_alpha}")
@@ -1275,7 +1299,7 @@ def dry_run(config: MementoTrainingConfig):
     print(f"  Dataset: {len(data)} samples loaded (228,557 total)")
 
     # Memory estimates
-    print(f"\n  --- Memory Estimates ---")
+    print("\n  --- Memory Estimates ---")
     model_sizes = {
         "Qwen/Qwen3-0.6B": (0.6, 1024),
         "Qwen/Qwen3-1.7B": (1.7, 2048),
@@ -1305,7 +1329,7 @@ def dry_run(config: MementoTrainingConfig):
         print(f"  Estimated peak (BF16 + LoRA + optimizer + activations): ~{bf16_gb * 2.5:.0f} GB")
 
     # Prerequisite check
-    print(f"\n  --- Prerequisites ---")
+    print("\n  --- Prerequisites ---")
     # bitsandbytes is only needed for GPU QLoRA (4-bit NF4). CPU training does
     # not import it, so a missing bitsandbytes must not gate a CPU run.
     required = {"peft": False, "trl": False}
@@ -1363,7 +1387,7 @@ def export_lora_for_gguf(adapter_path: str, output_path: str):
         print("  Check llama.cpp installation path")
         return
 
-    print(f"[STUB] Would convert LoRA adapter to GGUF:")
+    print("[STUB] Would convert LoRA adapter to GGUF:")
     print(f"  Input:  {adapter_path}")
     print(f"  Output: {output_path}")
     print(f"  Script: {convert_script}")
@@ -1509,7 +1533,7 @@ def main():
 
     # Export hint
     print("\nTo convert adapter to GGUF for llama.cpp inference:")
-    print(f"  python /mnt/raid0/llm/llama.cpp/convert_lora_to_gguf.py \\")
+    print("  python /mnt/raid0/llm/llama.cpp/convert_lora_to_gguf.py \\")
     print(f"    --base {config.model_name_or_path} \\")
     print(f"    --lora {final_dir} \\")
     print(f"    --outfile {final_dir}/memento-lora.gguf")
