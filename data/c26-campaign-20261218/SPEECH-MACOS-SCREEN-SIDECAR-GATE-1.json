@@ -1,0 +1,73 @@
+{
+  "manifest": {
+    "sha256": "be6ec4fbf82e7b89c60b7446c645b02a30c6e9febc3c42e413e5d472f4fe668d",
+    "counts": {
+      "calibration": 200,
+      "held_out": 1000
+    },
+    "critical_events": 300
+  },
+  "threshold": 0.49206349206349204,
+  "added_critical_misses": 0,
+  "vlm_call_reduction": 0.75,
+  "p95_latency_ms": 0.14580249999999997,
+  "peak_rss_mib": 36.40625,
+  "decision": "PASS",
+  "id": "SPEECH-MACOS-SCREEN-SIDECAR-GATE-1",
+  "status": "OFFLINE_HARNESS_READY_AWAITING_MAC_TRANSITIONS",
+  "dataset_kind": "synthetic_fixture_only",
+  "real_mac_dataset_present": false,
+  "cpu_affinity_count": 4,
+  "failures": 0,
+  "abstentions": 1200,
+  "sample_records": [
+    {
+      "id": "synthetic-0000",
+      "split": "calibration",
+      "critical": true,
+      "features": {
+        "pixel_l1": 0.25,
+        "pixel_l2": 0.5,
+        "changed_tile_ratio": 0.25,
+        "dhash_distance": 0.0625,
+        "phash_distance": 0.49206349206349204,
+        "text_jaccard_distance": null,
+        "text_token_delta": null,
+        "embedding_distance": null,
+        "embedding_abstention": "weights_or_hook_unavailable"
+      },
+      "score": 0.49206349206349204,
+      "failure": null,
+      "abstentions": [
+        "weights_or_hook_unavailable",
+        "text_annotations_unavailable"
+      ],
+      "latency_ms": 3.758161,
+      "invoke_vlm": true
+    },
+    {
+      "id": "synthetic-0001",
+      "split": "calibration",
+      "critical": false,
+      "features": {
+        "pixel_l1": 0.0,
+        "pixel_l2": 0.0,
+        "changed_tile_ratio": 0.0,
+        "dhash_distance": 0.0,
+        "phash_distance": 0.0,
+        "text_jaccard_distance": null,
+        "text_token_delta": null,
+        "embedding_distance": null,
+        "embedding_abstention": "weights_or_hook_unavailable"
+      },
+      "score": 0.0,
+      "failure": null,
+      "abstentions": [
+        "weights_or_hook_unavailable",
+        "text_annotations_unavailable"
+      ],
+      "latency_ms": 0.243153,
+      "invoke_vlm": false
+    }
+  ]
+}
