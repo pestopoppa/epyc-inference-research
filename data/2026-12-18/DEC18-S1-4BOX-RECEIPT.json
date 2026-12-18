@@ -1,0 +1,170 @@
+{
+  "schema": "epyc.s1.dec18_receipt.v1",
+  "date": "2026-12-18",
+  "session": "S1-GPU-Lead",
+  "intake_source": "epyc-root@8e748200d15a (intake-20261218-dec18)",
+  "silicon_posture": "STRICT_ZERO_GPU (HIP_VISIBLE_DEVICES=-1, nice -n 19 taskset -c 16-19 ONLY; Wave 38 live on :8070/:8083/:8197/:8198 & CPU 48-95 :8074 untouched)",
+  "base_llama_cpp_commit": "b50185a54",
+  "totals": {
+    "pytest_passed": 103,
+    "pytest_failed": 0,
+    "ruff": "0_errors_all_4",
+    "boxes_closed": 1,
+    "boxes_staged_open": 3
+  },
+  "boxes": {
+    "AKX-NOISY-INCUMBENT-RECEIPT-CHECK-1": {
+      "kind": "non-inference",
+      "handoff": "handoffs/active/autokernel-akx-program.md",
+      "status": "CLOSED_VERIFIED",
+      "tests": {
+        "suite": "tests/test_akx_noisy_incumbent_receipt.py",
+        "passed": 48,
+        "failed": 0,
+        "ruff": "clean"
+      },
+      "deliverables": {
+        "checker": "scripts/kernel_rnd/autokernel/noisy_incumbent_receipt_check.py",
+        "tests": "tests/test_akx_noisy_incumbent_receipt.py",
+        "runbook_snippet": {
+          "path": "/mnt/raid0/llm/tmp/akx_noisy_incumbent/runbook_checklist_snippet.md",
+          "bytes": 1226,
+          "sha256": "785d684364eb5e297322185b4db17ff0110bbe3387cde2aa7aab6c4a15adf455"
+        },
+        "summary": {
+          "path": "/mnt/raid0/llm/tmp/akx_noisy_incumbent/summary.json",
+          "bytes": 496,
+          "sha256": "7568844b920823502723204aab1133df9ebea9cbaafa0fb6a698c3b555c1cf1f"
+        }
+      },
+      "notes": "Reuses autokernel_aa_noise_floor.py and controller/gate_parameters.py conventions; fail-closed loop.autonomous_loop_enabled: false guard (AutoKernel daemon stays HARD-HELD); canonical SHA-256 gate-parameter snapshot & regression-to-the-mean warning; folded into epyc-root docs/guides/kernel-performance-runbook.md."
+    },
+    "HIP-TOPK-MOE-BITPACK-SHUFFLE-1": {
+      "kind": "inference",
+      "handoff": "handoffs/active/kernel-champion-and-promotion.md",
+      "status": "OFFLINE_PATCH_AND_ISA_AB_READY",
+      "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/s1-v14-topk-moe-bitpack-20261218",
+      "modified_files": [
+        "ggml/src/ggml-cuda/topk-moe.cu"
+      ],
+      "argsort_untouched": true,
+      "knob": "GGML_HIP_TOPK_MOE_BITPACK (default 0)",
+      "tests": {
+        "suite": "tests/test_topk_moe_bitpack_offline.py",
+        "passed": 4,
+        "failed": 0,
+        "cpp17_butterfly_checks": "144170/144170 PASS",
+        "ieee754_exhaustive": "all 2^32 float bit patterns verified",
+        "ruff": "clean"
+      },
+      "key_findings": {
+        "packing": "(to_ordered_f32_canon_zero(v) << 32) | ~((expert << 1) | is_neg_zero); preserves -0.0f/+0.0f tie AND exact -0.0f sign bit without extra shuffle; (-INF, INT_MAX) sentinel low word = 1",
+        "bias_option_b": "1x 64-bit shuffle/step + 1x post-loop __shfl_sync reading max_val from lane (max_expert & 31); cuts ds_bpermute 15->11/round on WARP_SIZE=32 (5 steps)",
+        "nan_fix": "bias path ranks NaN as -INF (baseline emitted duplicate/INT_MAX IDs in 36/240 NaN cases; new path always emits unique valid IDs; differs on 130/240 NaN cases)",
+        "gfx90a_isa_24_kernels": {
+          "spills_lds": "0->0",
+          "scratch": "unchanged (96 B in 576-expert kernels)",
+          "vgpr_delta": -11,
+          "sgpr_delta": -19,
+          "ds_bpermute_delta_per_bias_kernel": -4,
+          "v_cmp_delta": -303,
+          "v_cndmask_delta": 237,
+          "s_waitcnt_lgkmcnt_delta": -403,
+          "instructions_delta": -1659,
+          "per_step_instructions": "~21-24 (2 branches) -> 6 (0 branches)",
+          "occupancy_288_expert_bias": "7->8"
+        }
+      },
+      "artifacts": {
+        "audit_md": {
+          "path": "/mnt/raid0/llm/tmp/hip_topk_moe_bitpack/topk_moe_bitpack_audit.md",
+          "bytes": 5116,
+          "sha256": "f9b97d1835d21ffcc3b753bdbfc95c6be42e54d082756e73a1d668c5b9bb6870"
+        },
+        "audit_json": {
+          "path": "/mnt/raid0/llm/tmp/hip_topk_moe_bitpack/topk_moe_bitpack_audit.json",
+          "bytes": 43970,
+          "sha256": "bf3048b85888beb323ec4dc548e4c3cba89f1bdad7f37434a3c20fae98c4c8ad"
+        },
+        "ref_cpp": {
+          "path": "/mnt/raid0/llm/tmp/hip_topk_moe_bitpack/test_topk_moe_bitpack_ref.cpp",
+          "bytes": 16433,
+          "sha256": "e83d810568aae8090c1b0126add298b89d3eba9ebb709858dd9a7e73dbc3cea4"
+        }
+      }
+    },
+    "LLAMA-LFM3-ARCH-FORWARD-PORT-PLAN-1": {
+      "kind": "inference",
+      "handoff": "handoffs/active/kernel-champion-and-promotion.md",
+      "status": "OFFLINE_DIFF_AND_PLAN_READY",
+      "tests": {
+        "suite": "tests/test_lfm3_plan_citations.py",
+        "passed": 48,
+        "failed": 0,
+        "ruff": "clean"
+      },
+      "key_findings": {
+        "merge_base": "a8dc0e326 (origin/master 2af321339 is 3418 commits ahead)",
+        "new_ggml_ops_needed": 0,
+        "upstream_loc": "lfm3.cpp=211, lfm-base.cpp=120; prism.hadamard (#33387) is +4-line folded-weight allow-list, not an op",
+        "revised_estimate_option_a_backport_days": "3.0 (range 2.5-3.5), ~500-650 LOC text-only (LFM3-VL/mtmd, NVFP4, spec-dec, d1, Metal cleanly deferrable)",
+        "revised_estimate_option_b_v14_rebase_days": "0.5-1.0 (smoke only)",
+        "hf_availability": "LiquidAI/LFM3-1.7B(-GGUF) and Akahsizrr/voltron-1.4-mini(-GGUF) public & ungated; none on local disk yet (only LFM2.5 & LFM3-Audio-2B-GGUF)"
+      },
+      "artifacts": {
+        "plan_md": {
+          "path": "/mnt/raid0/llm/tmp/lfm3_forward_port/lfm3_forward_port_plan.md",
+          "bytes": 3486,
+          "sha256": "4f4f45598c2c3e34fab91c7e5b9618600e7ad06d2d9f807c3bdf06dc9b75bb21"
+        },
+        "plan_json": {
+          "path": "/mnt/raid0/llm/tmp/lfm3_forward_port/lfm3_forward_port_plan.json",
+          "bytes": 3326,
+          "sha256": "498a7056d6774400d361b50ed26ea94dd359f1cbe142a16ac0b7acc6da4a9864"
+        }
+      }
+    },
+    "QUANT-ATOMICCHAT-AD-V2-KLD-1": {
+      "kind": "inference",
+      "handoff": "handoffs/active/quantization-and-low-bit.md",
+      "status": "OFFLINE_HF_AUDIT_AND_HARNESS_READY",
+      "tests": {
+        "suite": "tests/test_quant_atomicchat_ad_v2.py",
+        "passed": 3,
+        "failed": 0,
+        "ruff": "clean"
+      },
+      "key_findings": {
+        "v2_gguf_bytes": 37893312800,
+        "readme_size_discrepancy": "README claims 38.58 GB vs HF actual 37,893,312,800 B (37.89 GB / 35.29 GiB)",
+        "mtp_verified_via_http_range": true,
+        "nextn_tensor_count": 6,
+        "embedded_ple": "11,520,258,048 B (10.73 GiB) IQ4_NL per_layer_token_embd.weight",
+        "bonus_q8_ple_shard": "AtomicChat Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf (21.76 GB) confirmed standalone Q8_0 PLE-only shard (unblocks Dec 16 QWEN4-PLE-OFFLOAD-AND-Q8-AB-1 Arm C)",
+        "bf16_reference_gb": 110.85,
+        "s2_cpu_recommendation": "110.85 GB BF16 exceeds single 64 GiB MI210; generate one-shot BF16 reference logits on S2 CPU post-Wave-38",
+        "excluded": [
+          "NoMTP variants",
+          "FIT17 FTQ Swift fine-tune (intake-4242)"
+        ]
+      },
+      "artifacts": {
+        "audit_md": {
+          "path": "/mnt/raid0/llm/tmp/quant_atomicchat_ad_v2/atomicchat_ad_v2_audit.md",
+          "bytes": 3997,
+          "sha256": "4cc927d3018e4a0995b9b5688e069b8f979c081861a59f3b722d6d5ba03fa874"
+        },
+        "audit_json": {
+          "path": "/mnt/raid0/llm/tmp/quant_atomicchat_ad_v2/atomicchat_ad_v2_audit.json",
+          "bytes": 3998,
+          "sha256": "6469ae0b5fa55af3a1929e4ff2b7a200dc40607a966b0f41a68da6a888e7b0ab"
+        },
+        "harness_py": {
+          "path": "/mnt/raid0/llm/tmp/quant_atomicchat_ad_v2/atomicchat_ad_v2_kld_harness.py",
+          "bytes": 5037,
+          "sha256": "2b4a0b3a880f732c4371f670d0df69847ef96214157db0b2593dd4ef0b0ed8b7"
+        }
+      }
+    }
+  }
+}
