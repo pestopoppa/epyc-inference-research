@@ -1,0 +1,32 @@
+{
+  "arms": {
+    "dflash2_incumbent": 8.024106787519578,
+    "predecessor": 6.623042523860931,
+    "recurrent": 6.701334089040756
+  },
+  "binding": {
+    "data_sha256": "5fbcf6405aa0900405d6f3226efde22c343268506837facb293a8a212b896480",
+    "lr": 0.0003,
+    "models": {
+      "block_size": 8,
+      "drafter_id": "RadixArk/Qwen4-35B-A3B-Dflash2",
+      "drafter_revision": "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8",
+      "eos_ids": [
+        248046,
+        248044
+      ],
+      "incumbent_distribution": "df2-full-unary-plus-topk-serial-candidate-selector-v1",
+      "max_new_tokens": 32,
+      "prompts_sha256": "a9988ef1509ba2eeef220428d2a962aa3c487ef97ae3fd82f2bf8c8ea20683dd",
+      "tap_source": "attn_mix",
+      "target_id": "Qwen/Qwen4-35B-A3B",
+      "target_revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8"
+    },
+    "seed": 4185,
+    "stage": "fixed_backbone",
+    "trainer_sha256": "556bec187f65e80f58e373044386f5f8b9f02412cb509137847f89faaaac35b9"
+  },
+  "local_acceptance_speed_verdict": "NO_GO",
+  "metric": "heldout_513_bin_kld",
+  "reason": "MI210/Zen5 measured receipts required"
+}

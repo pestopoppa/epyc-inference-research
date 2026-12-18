@@ -1,0 +1,81 @@
+{
+ "package": "COLAB-DSPRUCE-CORRECTION-HEAD-PILOT-1",
+ "gguf": "dspruce-head-Q8_0.gguf",
+ "sha256": "429788b0fe641af3b40be2c0b154df38b55c755f33b3fd4262ae01693e307716",
+ "checklist": [
+  {
+   "check": "export/load/row parity incl. zero-correction recovery",
+   "result": null
+  },
+  {
+   "check": "held-out mean acceptance length > DFlash2",
+   "result": null
+  },
+  {
+   "check": "acceptance rate >= DFlash2",
+   "result": null
+  },
+  {
+   "check": "tok/s >= +5% outside A/A on MI210",
+   "result": null
+  },
+  {
+   "check": "DROP at cap or first failed export/parity gate",
+   "result": null
+  }
+ ],
+ "receipts": [
+  {
+   "aa_band": null,
+   "abba_cycles": null,
+   "accept_rate": null,
+   "accepted": null,
+   "accepted_per_verify": null,
+   "argv": null,
+   "binary_sha256": null,
+   "decode_ratio": null,
+   "decode_tok_s": null,
+   "device": "MI210",
+   "drafted": null,
+   "gguf_sha256": null,
+   "greedy_diffs": null,
+   "kld_max": null,
+   "kld_mean": null,
+   "kld_p95": null,
+   "mean_accept_len": null,
+   "p95_ms": null,
+   "prefill_ratio": null,
+   "prefill_tok_s": null,
+   "tok_s": null,
+   "ttft_ms": null,
+   "verdict": null,
+   "wall_tok_s": null
+  },
+  {
+   "aa_band": null,
+   "abba_cycles": null,
+   "accept_rate": null,
+   "accepted": null,
+   "accepted_per_verify": null,
+   "argv": null,
+   "binary_sha256": null,
+   "decode_ratio": null,
+   "decode_tok_s": null,
+   "device": "ZEN5",
+   "drafted": null,
+   "gguf_sha256": null,
+   "greedy_diffs": null,
+   "kld_max": null,
+   "kld_mean": null,
+   "kld_p95": null,
+   "mean_accept_len": null,
+   "p95_ms": null,
+   "prefill_ratio": null,
+   "prefill_tok_s": null,
+   "tok_s": null,
+   "ttft_ms": null,
+   "verdict": null,
+   "wall_tok_s": null
+  }
+ ]
+}

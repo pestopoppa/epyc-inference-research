@@ -1,0 +1,48 @@
+{
+  "binding": {
+    "data_sha256": "432ddbc7546f40accb596db587078e69cc744e992a08c3dfbcac1949e788e028",
+    "lr": 0.0003,
+    "models": {
+      "block_size": 8,
+      "drafter_id": "RadixArk/Qwen4-35B-A3B-Dflash2",
+      "drafter_revision": "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8",
+      "eos_ids": [
+        248046,
+        248044
+      ],
+      "incumbent_distribution": "df2-full-unary-plus-topk-serial-candidate-selector-v1",
+      "max_new_tokens": 32,
+      "prompts_sha256": "42064b5a1baecb8e8a6691d9f5e6d8ba912e3ee5eebcc9c88c9c4c0ab71431be",
+      "tap_source": "attn_mix",
+      "target_id": "Qwen/Qwen4-35B-A3B",
+      "target_revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8"
+    },
+    "seed": 4185,
+    "stage": "fixed_backbone",
+    "trainer_sha256": "556bec187f65e80f58e373044386f5f8b9f02412cb509137847f89faaaac35b9"
+  },
+  "export_load_parity": true,
+  "format": "dspruce-export-v1",
+  "metadata": {
+    "dspruce.rank": 256,
+    "dspruce.shortlist": 128,
+    "dspruce.teacher_bins": 513,
+    "general.alignment": 32,
+    "general.architecture": "dspruce",
+    "general.file_type": 7,
+    "general.name": "DSpruce correction head"
+  },
+  "quantization_kld": 1.9099903661667976e-06,
+  "row_max_abs": {
+    "gate": 0.0,
+    "input.bias": 0.0,
+    "input.weight": 0.0004425235092639923,
+    "output.weight": 0.0005136951804161072
+  },
+  "row_parity": true,
+  "sha256": {
+    "dspruce-head-Q8_0.gguf": "429788b0fe641af3b40be2c0b154df38b55c755f33b3fd4262ae01693e307716",
+    "dspruce-head.safetensors": "6247d294dd5b759a55b63afd7a8d718ab578d7d25fd66d34476a9bf7fed3c2b9"
+  },
+  "zero_correction_recovery": true
+}

@@ -1,0 +1,21 @@
+{
+  "allocations": [
+    {
+      "charged_h": 0.2004313690794839,
+      "estimated_cu": 2.475327408131626,
+      "id": "49ffd3deedc948ecb6237000d6d14c36",
+      "start": 1797610850.0142493,
+      "status": "closed"
+    },
+    {
+      "charged_h": 0.18199104679955377,
+      "estimated_cu": 2.2475894279744892,
+      "id": "2c835b207b394b398fed5001f8daadbd",
+      "start": 1797611622.0747287,
+      "status": "closed"
+    }
+  ],
+  "cap_g4_h": 15.0,
+  "format": "dspruce-budget-v1",
+  "pilot": "COLAB-DSPRUCE-CORRECTION-HEAD-PILOT-1"
+}
