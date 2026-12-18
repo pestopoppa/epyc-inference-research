@@ -102,5 +102,19 @@
    "12 DF2-4 prompts acceptance >= incumbent - 0.02; coherence clean; DF2-6 greedy pass count not lower",
    "K-H >= 0.02 on both reps and seed2 same sign picks KL; |K-H| < 0.01 picks hard labels"
   ]
+ },
+ "runtime": {
+  "transformers": "transformers>=5.27.1",
+  "eos_stop_ids": [
+   248046,
+   248044
+  ],
+  "qwen4_moe_ngram_offload": {
+   "device": "cpu",
+   "placement": "native explicit-device lookup",
+   "accelerate_offload_hooks": false
+  },
+  "heartbeat": "foreground, flushed after each training step",
+  "drive_fallback": "/content/work"
  }
 }

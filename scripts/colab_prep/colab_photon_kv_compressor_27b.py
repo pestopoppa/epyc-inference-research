@@ -26,6 +26,7 @@ FULL_ATTN_LAYERS = tuple(range(3, 64, 4))
 RESIDUAL_RANK = 22
 CONTEXTS = (32768, 65536)
 SMOKE_CEILING_G4H = 2.0
+EOS_STOP_IDS = [248046, 248044]
 
 
 # %%
@@ -41,7 +42,7 @@ def mode_budget_g4h(manifest: dict, mode: str, allow_legacy_27b_full: bool = Fal
     model = manifest["target"]["model_id"]
     if "qwen4-27b" not in model.lower() and not allow_legacy_27b_full:
         raise cc.GateError(f"full run on {model} refused: {manifest['full_hold_reason']}; "
-                           "pass --allow-legacy-27b-full to override")
+                           "pass --allow-legacy-27b to override")
     return manifest["budget_g4h"]["ceiling_g4h"]
 
 
@@ -417,6 +418,14 @@ def train_photon_compressor_with_checkpoints(
         raise cc.GateError("smoke exceeds the 20-step ceiling")
     trainer = PhotonTrainer(captures, manifest, use_rope_center_align, device, objective, temperature, alpha,
                             replay_logits, replay_id)
+    step = trainer.train_step
+
+    def heartbeat_step():
+        result = step()
+        print("[heartbeat] training step complete", flush=True)
+        return result
+
+    trainer.train_step = heartbeat_step
     binding = {"target": manifest["target"]["model_id"], "chunk_split_hash": trainer.split_hash,
                "layers": list(trainer.layers), "geometry": manifest["geometry"],
                "config": {k: manifest["compressor"][k] for k in ("residual_rank", "lr", "weight_decay")},
@@ -609,12 +618,14 @@ def evaluate_photon_kv_gate(receipt: dict) -> dict:
 def parse_args(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--captures-dir", help="directory of per-prompt *.pt captures (see PhotonTrainer)")
-    ap.add_argument("--drive-root", default="/content/drive/MyDrive/colab_runs/photon-kv-27b")
+    ap.add_argument("--drive-root", default=None)
     ap.add_argument("--layers", type=int, nargs="+", default=list(FULL_ATTN_LAYERS))
     ap.add_argument("--use-rope-center-align", action="store_true",
                     default=inspect.signature(pool_kv_chunks).parameters["use_rope_center_align"].default)
     ap.add_argument("--mode", choices=("smoke", "full"), default="smoke")
-    ap.add_argument("--allow-legacy-27b-full", action="store_true")
+    ap.add_argument("--smoke", action="store_true", help="explicitly authorize the capped smoke run")
+    ap.add_argument("--allow-legacy-27b", "--allow-legacy-27b-full", dest="allow_legacy_27b_full",
+                    action="store_true")
     ap.add_argument("--objective", choices=("mse", "logit_distill", "hybrid"), default="mse")
     ap.add_argument("--temperature", type=float, default=1.0)
     ap.add_argument("--alpha", type=float, default=1.0)
@@ -627,6 +638,10 @@ def parse_args(argv=None):
 def main(argv=None) -> int:
     args = parse_args(argv)
     m = json.loads(MANIFEST.read_text())
+    if args.mode == "smoke" and not args.smoke:
+        raise cc.GateError("smoke requires explicit --smoke")
+    if args.mode == "full" and args.smoke:
+        raise cc.GateError("--smoke cannot authorize a full run")
     mode_budget_g4h(m, args.mode, args.allow_legacy_27b_full)   # refuse before touching the GPU
     calkv_receipt = None
     if args.mode == "full":
@@ -650,7 +665,9 @@ def main(argv=None) -> int:
         provider = importlib.import_module(args.distill_replay_module)
         kwargs.update(objective=args.objective, temperature=args.temperature, alpha=args.alpha,
                       replay_logits=provider.replay_logits, replay_id=args.distill_replay_module)
-    root = Path(args.drive_root) / args.mode    # smoke checkpoints never seed a full run
+    drive = Path("/content/drive/MyDrive")
+    default_root = (drive / "colab_runs" if drive.is_dir() and drive.parent.is_mount() else Path("/content/work")) / "photon-kv-27b"
+    root = Path(args.drive_root or default_root) / args.mode    # smoke checkpoints never seed a full run
     if args.mode == "smoke":
         evaluation = None
         if args.calkv_replay_module:
@@ -661,7 +678,7 @@ def main(argv=None) -> int:
         result = train_photon_compressor_with_checkpoints(
             captures, root, m, mode="full", allow_legacy_27b_full=args.allow_legacy_27b_full,
             calkv_receipt=calkv_receipt, **kwargs)
-    print(result["status"], result["export"], gpu)
+    print(result["status"], result["export"], gpu, flush=True)
     if args.mode == "smoke":
         decision = result["calkv"]["gate"]["decision"]
         print("CalKV control ladder:", decision)

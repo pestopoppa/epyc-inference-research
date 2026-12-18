@@ -1,0 +1,116 @@
+{
+ "id": "COLAB-DISTILL-DWC-CDOPD-PILOT-1",
+ "script": "colab_distill_dwc_cdopd.py",
+ "status": "HOLD",
+ "hold_reason": "Requires post-swap Qwen4-35B-A3B traces with SHA-256 manifest (--require-post-stack-traces); fails closed otherwise",
+ "target": {
+  "model_id": "Qwen/Qwen4-35B-A3B",
+  "role": "teacher",
+  "frozen": true,
+  "revision": null
+ },
+ "student": {
+  "family": "Qwen4",
+  "min_params_b": 1.7,
+  "max_params_b": 4.0,
+  "revision": null
+ },
+ "arms": [
+  "dwc",
+  "cd_opd",
+  "es_v3"
+ ],
+ "es_arm": {
+  "optional": true,
+  "forward_only": true,
+  "population": 30,
+  "fixed_hyperparams": true,
+  "added_g4h": 0
+ },
+ "gates": {
+  "G1": "no own-rollout teacher context",
+  "G2": "hard-tier length collapse",
+  "G3": "hard-tier accuracy collapse",
+  "G4": "malicious-context jailbreak delta",
+  "G5": "multi-seed held-out confirmation (>=3 seeds)",
+  "G6": "every seed passes G2-G4",
+  "on_fail": "DROP",
+  "absent_evidence": "NO_GO"
+ },
+ "checkpoint": {
+  "every_s": 1800,
+  "session_stop_h": 20,
+  "flush_deadline_h": 22,
+  "hard_cap_h": 24,
+  "keep_generations": 2,
+  "storage": "mounted Google Drive if available; /content/work fallback is ephemeral",
+  "resume": "fail_closed",
+  "state": [
+   "model",
+   "optimizer",
+   "scheduler",
+   "scaler",
+   "rng",
+   "data_cursor"
+  ],
+  "ledger": [
+   "step",
+   "epoch",
+   "best_val_kl",
+   "gpu_hours",
+   "stage",
+   "fixed_backbone_lift"
+  ],
+  "smoke": "interrupt a 20-step run after 10; resume; steps 11-20 must match uninterrupted",
+  "generation_policy": "unique immutable generations, destination SHA-256 verification before LATEST, retain all generations"
+ },
+ "export": {
+  "format": "gguf",
+  "quant": "Q8_0",
+  "sha256": true,
+  "name": "distill-{arm}-Q8_0.gguf",
+  "verification": "DWC and CD-OPD GGUF SHA-256s recorded; independent GGUF reader"
+ },
+ "local_validation": {
+  "kld_max_mean": 0.005,
+  "devices": [
+   "MI210",
+   "ZEN5"
+  ],
+  "min_abba_cycles": 3,
+  "receipt_fields": [
+   "decode_tok_s",
+   "prefill_tok_s",
+   "kld_mean",
+   "gguf_sha256",
+   "verdict"
+  ]
+ },
+ "budget": {
+  "cumulative_cap_g4h": 24,
+  "cap_range_g4h": [
+   12,
+   24
+  ],
+  "phase1_smoke_ceiling_g4h": 2,
+  "es_added_g4h": 0
+ },
+ "trace_manifest": {
+  "required": true,
+  "post_swap": true,
+  "fields": [
+   "path",
+   "sha256",
+   "teacher_id",
+   "post_swap"
+  ]
+ },
+ "trainer": "distill_dwc_cdopd_trainer:make_trainer",
+ "dependencies": [
+  "torch>=2.6",
+  "transformers>=5.27",
+  "accelerate>=1.0",
+  "safetensors>=0.5",
+  "numpy>=1.26"
+ ]
+}
