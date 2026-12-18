@@ -1,0 +1,89 @@
+{
+  "schema": "epyc.s1.dec18_erratum_addendum.v1",
+  "date": "2026-12-18",
+  "supersedes_fields_in": "data/2026-12-18/DEC18-S1-4BOX-RECEIPT.json (EIR@00a5e7ab4)",
+  "session": "S1-GPU-Lead",
+  "A2_01_HIP_TOPK_MOE_BITPACK_SHUFFLE_1": {
+    "status": "ALREADY_SATISFIED_NO_CODE_REWRITE_NEEDED",
+    "details": "64-bit shuffle verified as 2x ds_bpermute_b32 on gfx90a; bias branch retains original wt bit-for-bit via Option B post-loop __shfl_sync (15->11 ds_bpermute/round; no-bias 10->10); exhaustive 2^32 float bit patterns + 144,170 butterfly checks + 240 NaN cases separately logged; 24-kernel gfx90a ISA shows real win (-1,659 insts, -403 lgkmcnt, -11 VGPR, -19 SGPR, 288-expert bias occupancy 7->8, 0->0 spills).",
+    "tests": {
+      "passed": 4,
+      "failed": 0,
+      "ruff": "clean"
+    },
+    "artifacts": {
+      "audit_md": {
+        "path": "/mnt/raid0/llm/tmp/hip_topk_moe_bitpack/topk_moe_bitpack_audit.md",
+        "bytes": 5700,
+        "sha256": "37a162c4446703a8fd3d1e1a0e5788eb6c07412fe9a3d755e6b270fcbc9ed441"
+      },
+      "audit_json": {
+        "path": "/mnt/raid0/llm/tmp/hip_topk_moe_bitpack/topk_moe_bitpack_audit.json",
+        "bytes": 57455,
+        "sha256": "28e6d02e465a1686a4934d3caeee6e416fadc61c70689284975167f445aae33e"
+      }
+    }
+  },
+  "A2_04_05_QUANT_ATOMICCHAT_AD_V2_KLD_1": {
+    "status": "HARNESS_HARDENED_AND_S2_ALERTED",
+    "independent_header_verification": {
+      "atomicchat_bf16_shard3_dtype_counts": {
+        "BF16": 466,
+        "F32": 331,
+        "Q4_K": 18
+      },
+      "atomicchat_bf16_contaminated_examples": [
+        "output.weight (Q4_K)",
+        "blk.40.nextn.* (Q4_K)",
+        "blk.40.attn_q/k/v/output (Q4_K)",
+        "blk.40.ffn_gate/up/down_exps (Q4_K)"
+      ],
+      "v2_output_weight_dtype": "Q4_K",
+      "v2_total_vs_core_minus_ple_bytes": [
+        37893312800,
+        26373054752
+      ],
+      "baseline_live_8070_output_weight_dtype": "Q8_0",
+      "baseline_live_8070_total_vs_core_minus_ple_bytes": [
+        32897838496,
+        21377580448
+      ],
+      "q8_ple_shard_21_76gb_unaffected": true
+    },
+    "hard_blocks_enforced": [
+      "Reject AtomicChat BF16 path and all 3 LFS SHA-256s fail-closed",
+      "Require reference output.weight == BF16/F32 and 0 quantized tensors (Qwen/Qwen4-35B-A3B@c93e56b8 model-00032-of-00033.safetensors)",
+      "Exclude 87-window calibration/selection corpus (AtomicChat/calib-corpora@272005d1 / eval_neutral.txt); require held_out=True",
+      "Invalidate historical pre-Dec-14 KLD claims (0.03609 vs 0.04247)",
+      "Require pinned SHA-256s, separate total_bytes & core_hbm_bytes, kld_delta_ci95, and alternating A/A2 floor"
+    ],
+    "unsloth_bf16_candidate_note": "unsloth/Qwen4-35B-A3B-GGUF/BF16 (112.81 GB total; shard 2 blk.40.* & shard 3 per_layer_token_embd verified BF16; shard 1 output.weight must still be checked before use)",
+    "tests": {
+      "passed": 5,
+      "failed": 0,
+      "ruff": "clean"
+    },
+    "artifacts": {
+      "harness_py": {
+        "path": "/mnt/raid0/llm/tmp/quant_atomicchat_ad_v2/atomicchat_ad_v2_kld_harness.py",
+        "bytes": 11147,
+        "sha256": "79cfbdb535546985bba37236fb840c835cf536f13d05d3592ab28f0fea2e5349"
+      },
+      "audit_md": {
+        "path": "/mnt/raid0/llm/tmp/quant_atomicchat_ad_v2/atomicchat_ad_v2_audit.md",
+        "bytes": 5856,
+        "sha256": "f24e7ba3f1329e5a6fb082ab86e83d0cd8cb7150430824a5eb0e724783491795"
+      },
+      "audit_json": {
+        "path": "/mnt/raid0/llm/tmp/quant_atomicchat_ad_v2/atomicchat_ad_v2_audit.json",
+        "bytes": 5920,
+        "sha256": "f576b4a4bad0250f373796e11fe417a84d656e586881bf76b2f553c74cdcdb6d"
+      }
+    }
+  },
+  "A2_14_bonus_urls": {
+    "Ocyroe": "https://github.com/hzeng2000/Ocyroe",
+    "Ocyroe_checkpoints": "https://huggingface.co/collections/naughtyrabbit/ocyroe-6b222710b5da0b60e4f001a9",
+    "LuckySpec": "https://github.com/larryllr/LuckySpec"
+  }
+}
