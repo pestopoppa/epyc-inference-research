@@ -1,0 +1,127 @@
+{
+ "task": "HARNESS-REPL-TOOL-AND-FINAL-RETRY-1",
+ "base": "84cbc8a8",
+ "sources": {
+  "trial_1675/question_results.jsonl": {
+   "sha256": "302e8d8605a1062128c105fd50788e325f7859fc62c06e5edbe65edc76f4ade8",
+   "lines": 67
+  },
+  "trial_1676/question_results.jsonl": {
+   "sha256": "c027c30bfd876b2f22d563141b943b40ee9a7e5eaec5e7c56a59c4a7d446cd61",
+   "lines": 66
+  }
+ },
+ "journal_T1676": {
+  "timestamp": "2026-12-17T23:36:58.712679Z",
+  "flags": {
+   "repl_tool_search": true
+  },
+  "pareto_status": "dominated",
+  "parent_trial": 1673,
+  "meta_n_requested": 50,
+  "meta_n_completed": 50,
+  "actual_question_result_rows": 64
+ },
+ "denominators": {
+  "T1675": {
+   "rows": 65,
+   "core": {
+    "n": 50,
+    "pass": 33,
+    "fail": 17,
+    "error_rows": 3
+   },
+   "tool_sentinel": {
+    "n": 5,
+    "pass": 5,
+    "fail": 0
+   },
+   "audit": {
+    "n": 10,
+    "pass": 6,
+    "fail": 4,
+    "error_rows": 1
+   }
+  },
+  "T1676": {
+   "rows": 64,
+   "core": {
+    "n": 50,
+    "pass": 32,
+    "fail": 18,
+    "error_rows": 0
+   },
+   "tool_sentinel": {
+    "n": 5,
+    "pass": 3,
+    "fail": 2
+   },
+   "audit": {
+    "n": 9,
+    "pass": 7,
+    "fail": 2,
+    "error_rows": 0
+   }
+  },
+  "note": "partition field is 'tool_sentinel' (not 'sentinel'); journal metadata says 50 but batch has 64 rows (50 core+9 audit+5 sentinel)"
+ },
+ "paired": {
+  "qids_in_both": 55,
+  "core_discordant": {
+   "1676_lost": [
+    "gpqa_diamond c77b1516",
+    "gpqa eb2e6584",
+    "agentic 557bdfb1"
+   ],
+   "1676_won": [
+    "mode_advantage 99326fb6",
+    "simpleqa 458e202e"
+   ]
+  },
+  "sentinel_discordant": {
+   "1676_lost": [
+    "5b82684f",
+    "fe6d5a78"
+   ],
+   "detail": "5/5 -> 3/5; both lost rows tools_used 1->0 and the model refused ('I cannot fulfill / not able to help') instead of returning EVS-<hash>"
+  },
+  "caveat": "observed core discordance is 3 losses vs 2 wins (not 5-0); the 5-0 framing only holds if core+sentinel losses (5) are counted against 0 sentinel wins; no source file supports a pure 5-0 core split"
+ },
+ "exposure": {
+  "search_tools_mentions": 0,
+  "describe_tool_mentions": 0,
+  "CALL_mentions": 0,
+  "repl_tool_search_mentions_in_rows": 0,
+  "tools_used_total": {
+   "T1675": {
+    "core": 6,
+    "sentinel": 5,
+    "audit": 1
+   },
+   "T1676": {
+    "core": 4,
+    "sentinel": 3,
+    "audit": 0
+   }
+  },
+  "conclusion": "question_results carry only tools_used counts; no per-tool names. No evidence search_tools/describe_tool were invoked on any failed row. Flag can only expose them if env_registry present (tool_registry not None) and install() runs; the data cannot prove exposure or effect. The sentinel losses are refusals, not tool-search failures."
+ },
+ "wiring": {
+  "src/repl_environment/codemode_tools.py:31": "ENV_SEARCH=ORCHESTRATOR_REPL_TOOL_SEARCH",
+  "codemode_tools.py:46,64": "search_tools/describe_tool",
+  "codemode_tools.py:364-374": "install(): gated by flag(ENV_SEARCH) or selector_variant != off AND env.tool_registry not None",
+  "codemode_tools.py:398": "stubs gated by ENV_STUBS (ORCHESTRATOR_CODEMODE_STUBS)",
+  "codemode_tools.py:409": "READ_ONLY_NAMES",
+  "src/repl_environment/environment.py:567-569": "install call",
+  "src/features.py:465,1247": "repl_tool_search flag",
+  "scripts/autopilot/config_applicator.py:79": "mutable surface",
+  "REPL-EMB-A7": "harness-program.md:610 (bounded-read vs native-context probe; not wired in src)"
+ },
+ "conformance": {
+  "test": "tests/unit/test_final_retry_conformance.py",
+  "result": "7 passed",
+  "ruff": "clean",
+  "src_bug_found": false,
+  "mechanisms": "context.py:196-255 _final refuses callable/empty (vacuity guard) via ValueError before FinalSignal; _globals/artifacts untouched; write_dedupe.py:86 guarded_call skips repeat of succeeded (slot,fp)"
+ }
+}

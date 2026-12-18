@@ -1,0 +1,81 @@
+{
+ "task": "AUTOPILOT-ANCHOROPT-BOUNDARY-GUARD-1",
+ "base": "84cbc8a8",
+ "sidecar_replay": {
+  "trials": [
+   "T1662",
+   "T1665"
+  ],
+  "source": "autopilot_journal_1.jsonl question_results",
+  "guard_counters": "unobservable offline: journal stores answer_hash only, no raw answer text/is_final events; eligible/fired/executed NOT fabricated (null)",
+  "eligible": null,
+  "fired": null,
+  "executed": null,
+  "active_vs_noop_proxy": "T1665 (web_research_rerank flag) vs T1662 matched by qid; NOT a guard A/B - flag trial differs, deltas not attributable to the guard",
+  "marginal_proxy": {
+   "n_matched": 505,
+   "marginal_gains": 16,
+   "regressions": 29,
+   "net_gain": -13,
+   "marginal_task_value": -0.02574257425742574,
+   "overhead_extra_retries": 0,
+   "net_gain_per_retry": null
+  },
+  "discordant_pairs": 45
+ },
+ "copied_store_write_eval": {
+  "source": "/mnt/raid0/llm/epyc-orchestrator/orchestration/autopilot_checkpoints/20261217_184328/episodic.db",
+  "n_rows": 20000,
+  "n_construction": 14000,
+  "n_heldout": 6000,
+  "heldout_acc_noop": 0.752,
+  "heldout_acc_candidate": 0.752,
+  "heldout_delta": 0.0,
+  "admitted_candidate_rows": 13692,
+  "isolation": {
+   "source_sha256_before": "a5740c5a06de4541c69695c7a8345fe870ce96bde7fe9820d9b6d632478a67b2",
+   "source_sha256_after": "a5740c5a06de4541c69695c7a8345fe870ce96bde7fe9820d9b6d632478a67b2",
+   "source_unchanged": true,
+   "copies_in_tempdir": true,
+   "live_write_enabled": false
+  }
+ },
+ "live_write_isolation": "source opened mode=ro; copies in TemporaryDirectory; no live episodic/skills writes; source sha256+mtime asserted unchanged",
+ "sidecar_text_only_replay": {
+  "trials": [
+   "T1662",
+   "T1665"
+  ],
+  "source": "/mnt/raid0/llm/tmp/eval_tower_trials/trial_{1662,1665}/question_results.jsonl",
+  "note": "Lower-bound replay over top-level r['answer'] with empty _tool_outputs/_invoked_tools (not persisted in sidecar); covers [STDERR], empty <answer></answer>, and raw CALL(...). Raw JSON tool-output matches require live _tool_outputs/_invoked_tools (21 rows identified in separate Wave-BI forensic audit).",
+  "n_core_rows": 1000,
+  "active_snapshot": {
+   "name": "raw_tool_final_sidecar_active",
+   "eligible": 1000,
+   "fired": 4,
+   "executed": 4,
+   "outcomes": {
+    "retry_emitted": 4,
+    "noop_bypassed": 0,
+    "already_sent": 0,
+    "budget_exhausted": 0,
+    "passed": 996,
+    "failed": 0
+   }
+  },
+  "noop_snapshot": {
+   "name": "raw_tool_final_sidecar_noop",
+   "eligible": 1000,
+   "fired": 4,
+   "executed": 0,
+   "outcomes": {
+    "retry_emitted": 0,
+    "noop_bypassed": 4,
+    "already_sent": 0,
+    "budget_exhausted": 0,
+    "passed": 996,
+    "failed": 0
+   }
+  }
+ }
+}
