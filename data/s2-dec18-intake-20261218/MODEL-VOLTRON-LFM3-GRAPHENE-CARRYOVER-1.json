@@ -1,0 +1,182 @@
+{
+  "packet_a": {
+    "architecture": {
+      "conv": 13,
+      "d_model": 2048,
+      "full_attn": 6,
+      "kv_heads": 4,
+      "layers": 24,
+      "q_heads": 16,
+      "swa": 5,
+      "vocab": 128000
+    },
+    "budget_flags": {
+      "eval_ctx": "32k",
+      "eval_max_output": "24k",
+      "note": "262k is a card spec; accuracy only evaluated at 32k; set output budget explicitly",
+      "quickstart_default_output": 8192,
+      "spec_ctx": "262k"
+    },
+    "candidates": [
+      {
+        "desc": "actual graphene-root phone incumbent",
+        "id": "incumbent"
+      },
+      {
+        "desc": "official LFM3-1.7B",
+        "id": "lfm3_1p7b_official"
+      },
+      {
+        "desc": "Voltron-1.4-mini standalone GGUF",
+        "file_gb": 3.99,
+        "id": "voltron_1p4_mini_bf16"
+      },
+      {
+        "desc": "Voltron-1.4-mini standalone GGUF",
+        "file_gb": 2.12,
+        "id": "voltron_1p4_mini_q8_0"
+      },
+      {
+        "desc": "Voltron-1.4-mini standalone GGUF",
+        "file_gb": 1.64,
+        "id": "voltron_1p4_mini_q6_k"
+      },
+      {
+        "desc": "Voltron-1.4-mini standalone GGUF",
+        "file_gb": 1.25,
+        "id": "voltron_1p4_mini_q4_k_m"
+      },
+      {
+        "desc": "Voltron-1.4-mini standalone GGUF",
+        "file_gb": 0.836,
+        "id": "voltron_1p4_mini_q2_k"
+      }
+    ],
+    "freeze": [
+      "tokenizers",
+      "chat_templates",
+      "equal_output_budget",
+      "equal_wall_budget",
+      "untouched_later_private_tasks"
+    ],
+    "gates": {
+      "no_inherit_bf16_m85_scores_to_standalone_gguf": true,
+      "no_phone_fit_from_1p25_gb_q4_k_m_weights": true,
+      "phone_fit_claimed": false,
+      "scores_inherited": false
+    },
+    "inference_executed": false,
+    "llama_cpp_gap": {
+      "archs_found": [
+        "lfm2",
+        "lfm2moe"
+      ],
+      "has_lfm2": true,
+      "has_lfm2moe": true,
+      "has_lfm3": false,
+      "requires": ">= b12128 or 2-5 eng-day forward-port"
+    },
+    "packet": "A_graphene_root_lfm3_upgrade_carryover",
+    "phone_peak_ram_components": [
+      "weights",
+      "hybrid_conv_swa_fullattn_state",
+      "kv_cache",
+      "runtime_scratch",
+      "abi_thermal_throttling_budget"
+    ],
+    "priority": "PRIMARY",
+    "stage3_rule": {
+      "median_ttva_speedup_ge": 0.1,
+      "noninferiority_lb_pp_gt": -2.0,
+      "require": [
+        "phone_peak_ram",
+        "abi",
+        "thermal"
+      ]
+    },
+    "status": "offline_plan_only"
+  },
+  "packet_b": {
+    "cpu_reference": "m85_cpu_reference in scripts/analysis/voltron_lfm3_packet.py",
+    "decontamination": {
+      "fail_closed": true,
+      "ngram13_sufficient": false,
+      "teacher_trace_decontamination_verified": false
+    },
+    "full_m85_table_gb": 2.43,
+    "license": {
+      "fail_closed": true,
+      "license": "LFM Open License v1.0",
+      "note": "resolve model, runtime/table, teacher-output licensing before redistribution",
+      "revenue_threshold_usd": "10M annual",
+      "standalone_license_file": false
+    },
+    "memory_accounting": {
+      "cold_warm": "measure separately; host copy + device copy",
+      "plugin_audit": {
+        "copies_to_device": true,
+        "memmap_copy_lines_225_260": [
+          232,
+          235,
+          238,
+          241,
+          244,
+          255
+        ],
+        "n_memmap_copies": 14,
+        "present": true,
+        "zero_vram_claim_refuted": true
+      }
+    },
+    "packet": "B_m85_optional_ablation",
+    "port_estimate_eng_days": "3-7 (ROCm gfx90a, logits hook) only after CPU reference parity",
+    "priority": "SEPARATE_OPTIONAL",
+    "rollback_slot_reuse_checklist": [
+      "accept/reject equality vs M8.5 target distribution",
+      "draft rollback resets zone/h_cnt/last_pos",
+      "slot reuse clears state",
+      "batch reorder invariance"
+    ],
+    "score_ledger": [
+      {
+        "bench": "HumanEval",
+        "config_tag": "BF16+M8.5+long-think",
+        "inherit_to_gguf": false,
+        "value": "97.0% (164x1)"
+      },
+      {
+        "bench": "MATH-500",
+        "config_tag": "BF16+M8.5+long-think",
+        "inherit_to_gguf": false,
+        "value": "472/500"
+      },
+      {
+        "bench": "GPQA",
+        "config_tag": "BF16+M8.5+long-think",
+        "inherit_to_gguf": false,
+        "value": "63.6% (198x1)"
+      },
+      {
+        "bench": "AIME26",
+        "config_tag": "BF16+M8.5+long-think",
+        "inherit_to_gguf": false,
+        "value": "61.7% (30x4)"
+      },
+      {
+        "bench": "LCB test6",
+        "config_tag": "BF16+M8.5+long-think",
+        "inherit_to_gguf": false,
+        "value": "47.7%"
+      },
+      {
+        "bench": "IFEval",
+        "config_tag": "BF16+M8.5+long-think",
+        "inherit_to_gguf": false,
+        "value": "93.8%"
+      }
+    ],
+    "status": "offline_plan_only"
+  },
+  "receipt_id": "MODEL-VOLTRON-LFM3-GRAPHENE-CARRYOVER-1",
+  "status": "offline_plan_only"
+}

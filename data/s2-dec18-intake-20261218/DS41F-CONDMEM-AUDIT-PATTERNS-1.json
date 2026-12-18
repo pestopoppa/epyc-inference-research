@@ -1,0 +1,101 @@
+{
+  "id": "DS41F-CONDMEM-AUDIT-PATTERNS-1",
+  "non_goal": "no unlicensed CHORUS code copied; no retraining",
+  "reference_numbers": {
+    "chorus_bytes_per_tok": 640,
+    "ple_bank_params_millions": 1258.291,
+    "param_growth_pct_1b": 50.65,
+    "linear_flops_pct": 0.91,
+    "sigsoftmax_buffer_gib": 0.489,
+    "moe_1b_8task_mean": [
+      54.84,
+      54.67
+    ],
+    "sigsoftmax_142m_8task_mean": [
+      45.17,
+      44.71
+    ],
+    "boolq": [
+      60.24,
+      52.63
+    ]
+  },
+  "gates": [
+    {
+      "gate": "residency_and_bytes",
+      "passed": false,
+      "failures": [
+        "simulated prefetch: nn.Embedding + model.to(device) without real CPU offload",
+        "FSDP FULL_SHARD/HYBRID_SHARD without real CPU offload is not residency evidence",
+        "missing measured counter minflt (ggml_gather_rows_e4m3_e8m0_prof_read)",
+        "missing measured counter majflt (ggml_gather_rows_e4m3_e8m0_prof_read)",
+        "missing measured counter n_bytes_src (ggml_gather_rows_e4m3_e8m0_prof_read)"
+      ]
+    },
+    {
+      "gate": "distribution_parity",
+      "passed": true,
+      "failures": [],
+      "stats": {
+        "argmax_preserved": true,
+        "rank_preserved": true,
+        "kl_p_q": 0.004842,
+        "max_prob_diff": 0.005524,
+        "entropy_delta": -0.06929
+      }
+    },
+    {
+      "gate": "serving_cost",
+      "passed": false,
+      "failures": [
+        "stored param growth (+50.65% on 1B) ignored",
+        "learned linear FLOPs (+0.91%) ignored",
+        "chunked FP32 Sigsoftmax buffer (0.49 GiB) ignored",
+        "depth comparison not compute-matched (24L+250M vs 28L)",
+        "exporter format mismatch (torch.save .pt vs documented BF16 safetensors)"
+      ],
+      "peak_buffer_gib": 0.489
+    },
+    {
+      "gate": "aggregate_task_means",
+      "passed": false,
+      "failures": [
+        "win claimed on 7/8 tasks but full mean 54.84->54.67 does not improve"
+      ],
+      "wins": 7,
+      "n_tasks": 8,
+      "mean_baseline": 54.84,
+      "mean_candidate": 54.67
+    },
+    {
+      "gate": "license_eval_reference",
+      "passed": false,
+      "failures": [
+        "repository has no LICENSE: no code copying or reproduction claim",
+        "eval_paper_suite.py depends on missing external eval_reference (paper_eval_reference)"
+      ]
+    },
+    {
+      "gate": "dsv41_engram_receipts",
+      "passed": true,
+      "failures": [],
+      "counters": [
+        "n_calls",
+        "n_rows",
+        "n_bytes_src",
+        "us_span_ith0",
+        "us_cpu",
+        "minflt",
+        "majflt"
+      ],
+      "simulated_cache_caps": [
+        "4K",
+        "64K",
+        "1M",
+        "4M"
+      ],
+      "chorus_voltron_loader": false
+    }
+  ],
+  "note": "example plans are the CHORUS claims; failures are expected and prove fail-closed behaviour"
+}
