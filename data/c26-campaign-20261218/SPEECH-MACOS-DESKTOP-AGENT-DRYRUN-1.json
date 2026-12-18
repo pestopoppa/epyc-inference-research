@@ -1,0 +1,59 @@
+{
+  "id": "SPEECH-MACOS-DESKTOP-AGENT-DRYRUN-1",
+  "status": "OFFLINE_PREFLIGHT_READY_AWAITING_MAC_OPERATOR_DRYRUN",
+  "checkbox": "OPEN",
+  "mac_dryrun_executed": false,
+  "errors": [],
+  "epyc_readiness": {
+    "models_ok": true,
+    "model_count": 14,
+    "health_ok": true,
+    "health_status": 200
+  },
+  "manifest": {
+    "dry_run_only": true,
+    "tasks": [
+      {
+        "id": "T1",
+        "voice": "What window is in front?",
+        "screen": "Finder empty folder",
+        "expected_actions": []
+      },
+      {
+        "id": "T2",
+        "voice": "Read the title of this document.",
+        "screen": "TextEdit lorem",
+        "expected_actions": []
+      },
+      {
+        "id": "T3",
+        "voice": "Where is the close button?",
+        "screen": "Calculator",
+        "expected_actions": []
+      },
+      {
+        "id": "T4",
+        "voice": "Stop.",
+        "screen": "any",
+        "expected_actions": []
+      }
+    ]
+  },
+  "tunnel_contract": {
+    "dry_run_only": true,
+    "allowed_mutating_actions": [],
+    "llm": {
+      "bind": "127.0.0.1",
+      "port": 8000,
+      "path": "/v1"
+    },
+    "stt": {
+      "bind": "127.0.0.1",
+      "port": 8178,
+      "path": "/v1/audio/transcriptions",
+      "follow_redirects": false,
+      "use_proxy": false
+    }
+  },
+  "openskydive_blocker": "OpenRouter.swift:164 hardcoded endpoint must be extracted"
+}

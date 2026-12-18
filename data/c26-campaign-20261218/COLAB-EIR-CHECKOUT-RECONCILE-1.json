@@ -1,0 +1,71 @@
+{
+  "box": "COLAB-EIR-CHECKOUT-RECONCILE-1",
+  "date": "2026-12-18",
+  "mode": "read-only audit; stale checkout and /mnt/raid0/llm/tmp/colab_results/ untouched",
+  "stale_checkout": {
+    "path": "/mnt/raid0/llm/epyc-inference-research",
+    "head": "ed80dce67b0150398c57f5c81a7c5af69cb8f932",
+    "head_subject": "cpu-v12(OPT-7): add CSA2 d32k masked-block-skip & KV-split64 A/B script",
+    "head_date": "2026-12-04",
+    "missing_paths": [
+      "scripts/colab_prep/ (entire directory, incl. colab_dspruce_correction_head.py)",
+      "scripts/benchmark/harness_adapter_local_pilot.py",
+      "tests/test_grad_accum_token_norm.py",
+      "data/c26-campaign-20261207/ (HARNESS-ADAPTER-LOCAL-PILOT-1.json not tracked)"
+    ],
+    "memento_sft_prefix_state": {
+      "file": "scripts/benchmark/memento_sft.py",
+      "lines": "810-811: outputs = model(**inputs); loss = outputs.loss / config.gradient_accumulation_steps",
+      "also": "line 824/840/855 multiply logged loss back by gradient_accumulation_steps (per-micro-batch mean, not global supervised-token normalization)",
+      "has_count_supervised_tokens": false
+    },
+    "note": "git object db of the stale checkout does contain f405620ae, 4842aca0f, 77d393b54 (cat-file => commit) but its working tree/HEAD is at ed80dce67 and lacks their files; checkout is not at the commits."
+  },
+  "up_to_date_view": {
+    "path": "/tmp/s3-dec18-w1-colab-reconcile",
+    "head": "4842aca0fab50d6def92e3c4ca4096f71dba0380",
+    "origin_main": "4842aca0fab50d6def92e3c4ca4096f71dba0380",
+    "commits": {
+      "f405620ae": {
+        "full_sha": "f405620ae77d091cc889ff045a64928568f93eca", "date": "2026-12-17", "exists": true,
+        "subject": "fix(sft): global supervised-token grad-accum norm in memento_sft + BF16 SR parity audit (COLAB-GRAD-ACCUM-TOKEN-NORM-AUDIT-1)",
+        "files": ["scripts/benchmark/memento_sft.py", "scripts/audit/stochastic_rounding_parity.py", "docs/grad_accum_token_norm_audit_20261217.md", "tests/test_grad_accum_token_norm.py"],
+        "key_symbols": "memento_sft.py:674 count_supervised_tokens; :825 n_tok=count_supervised_tokens(labels[...,1:]); :829 loss_sum=outputs.loss*n_tok; :866 partial-window flush uses same token normalization",
+        "status": "VERIFIED, ancestor of origin/main"
+      },
+      "c64789bbb": {
+        "full_sha": "c64789bbb640e06f4830014122427b9a719eceaf", "date": "2026-12-17", "exists": true,
+        "subject": "colab(s3): package COLAB-DSPRUCE-CORRECTION-HEAD-PILOT-1 (capped 5-15 G4-h Qwen4 DSpruce pilot)",
+        "files": ["scripts/colab_prep/colab_dspruce_correction_head.py", "scripts/colab_prep/colab_dspruce_correction_head.ipynb", "scripts/colab_prep/make_notebooks.py", "scripts/colab_prep/manifests/colab_dspruce_correction_head.manifest.json", "tests/test_colab_dspruce_pkg.py", "tests/test_colab_prep_packages.py", "data/**/COLAB-DSPRUCE-CORRECTION-HEAD-PILOT-1.json"],
+        "status": "VERIFIED; package files present at HEAD under scripts/colab_prep/"
+      },
+      "77d393b54": {
+        "full_sha": "77d393b548014019ebed2339b08efc12a47f26e3", "date": "2026-12-07", "exists": true,
+        "subject": "bench: HARNESS-ADAPTER-LOCAL-PILOT-1 receipt (NO_GO -8.00 pp, 95% CI [-14.67, -1.33] pp, 39.75 s/step)",
+        "files": ["data/c26-campaign-20261207/HARNESS-ADAPTER-LOCAL-PILOT-1.json"],
+        "status": "VERIFIED"
+      },
+      "f2efe8de4": {
+        "full_sha": "f2efe8de4fd08b4556ad1cf62f44c227efe0e89d", "date": "2026-12-07", "exists": true,
+        "subject": "bench: HARNESS-ADAPTER-LOCAL-PILOT-1 multi-turn REPL GRPO pilot runner & 32 unit tests",
+        "files": ["scripts/benchmark/harness_adapter_local_pilot.py", "tests/test_harness_adapter_local_pilot.py"],
+        "status": "VERIFIED"
+      },
+      "4842aca0f": {
+        "full_sha": "4842aca0fab50d6def92e3c4ca4096f71dba0380", "date": "2026-12-17", "exists": true,
+        "subject": "colab(tsuki): handle 2D shared_expert hooks and record G4 smoke DROP receipts",
+        "files": ["data/colab-receipts/COLAB-TSUKI-QWEN4-REPLICATION-SMOKE-1-{capture-meta-seed0,capture-meta-seed1,evidence,receipt}-20261217.json", "scripts/colab_prep/tsuki_colab_capture.py (SHARED_DOWN :33, 2D t.ndim==2 handling :272)", "tests/test_colab_tsuki_qwen4_smoke.py"],
+        "status": "VERIFIED; equals HEAD/origin/main"
+      }
+    }
+  },
+  "budget_reconciliation": {
+    "handoff": "epyc-root:handoffs/active/colab-training-program.md",
+    "headline_line_25": "Committed ceiling 14-34 h (Qwen4 sweep/selector + 1h DFusion + 5-15h DSpruce + 2-3h Tsuki smoke ...; row text says 'Tsuki DROP pending reconcile'). Burned 4.26 h (2 sessions), 52.64/2,499.86 CU, ~198.2 h remaining.",
+    "tsuki_row_line_85": "COLAB-TSUKI-QWEN4-REPLICATION-SMOKE-1 closed [x] fail-closed DROP, EIR@4842aca0f, 0.68 h actual, operator ruling A2 2026-12-17.",
+    "ceiling_preserved": "14-34 h (UNCHANGED)",
+    "note_text": "Tsuki DROP (EIR@4842aca0f, 0.68 G4-h actual, already inside the 4.26 h burned) does NOT silently release its 2-3 h allocation from the committed 14-34 h ceiling. The 14-34 h headline stays as ratified by the operator on 2026-12-16; only an explicit operator re-ratification may lower it. Until then the unspent Tsuki allocation (nominal 2-3 h less 0.68 h burned = ~1.32-2.32 h) is treated as uncommitted-but-reserved headroom, not as freed pool, and is not reallocated. Remaining pool (~198.2 h) is unaffected; Tsuki reopens only with a stronger spec (A2: fix <|im_end|> EOS, max_new_tokens, capture-task budget).",
+    "caveat": "Burn figure 4.26 h/2 sessions is taken from handoff text; it was not independently re-derived here."
+  },
+  "recommended_handoff_bullet": "- 2026-12-18 COLAB-EIR-CHECKOUT-RECONCILE-1 (EIR@4842aca0f verified, receipt data/c26-campaign-20261218/COLAB-EIR-CHECKOUT-RECONCILE-1.json): stale /mnt/raid0/llm/epyc-inference-research is at ed80dce67 (2026-12-04) and lacks scripts/colab_prep/ and the f405620ae token-norm fix; cite only the up-to-date view for f405620ae, c64789bbb, 77d393b54, f2efe8de4, 4842aca0f. Budget: committed ceiling stays 14-34 h; Tsuki DROP (0.68 h burned, 2-3 h nominal) is NOT silently released - remaining Tsuki headroom stays reserved until explicit operator re-ratification; replace 'Tsuki DROP pending reconcile' with 'Tsuki DROP reconciled, ceiling unchanged'."
+}
